@@ -2,6 +2,7 @@
 // along by its own choice. Wrong answers only mean "try again".
 import './encounter.css';
 import { CATEGORIES, SUBJECTS } from '../data/dragons.js';
+import { mountDragon } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { load } from '../storage/storage.js';
 import { check, newTask } from '../tasks/tasks.js';
@@ -26,7 +27,7 @@ export async function startEncounter(dragon) {
         sheet.innerHTML = `
             <div class="encounter-card">
                 <button type="button" class="encounter-close secondary">Später</button>
-                <div class="encounter-picture">${dragonSvg(dragon, 200)}</div>
+                <div class="encounter-picture"></div>
                 <h2></h2>
                 <p class="encounter-category"></p>
                 <p class="encounter-say" role="status"></p>
@@ -51,7 +52,11 @@ export async function startEncounter(dragon) {
         $('h2').textContent = dragon.name;
         $('.encounter-category').textContent = `${CATEGORIES[dragon.category]?.name ?? ''} · mag ${subject}`;
 
+        // Live animated dragon; the drawn picture is the fallback if the canvas rig fails.
+        let live = null;
+
         function close(joined) {
+            live?.destroy();
             sheet.remove();
             done({ joined });
         }
@@ -90,6 +95,7 @@ export async function startEncounter(dragon) {
             picture.classList.remove('happy', 'unsure');
             void picture.offsetWidth; // restart the animation
             picture.classList.add(className);
+            if (className === 'happy') live?.action('happy');
         }
 
         function answer(input) {
@@ -139,5 +145,11 @@ export async function startEncounter(dragon) {
         showStars();
         nextTask();
         document.body.append(sheet);
+        try {
+            live = mountDragon($('.encounter-picture'), dragon, { mood: 'curious' });
+        } catch (error) {
+            console.warn(error);
+            $('.encounter-picture').innerHTML = dragonSvg(dragon, 200);
+        }
     });
 }

@@ -1,6 +1,7 @@
 // "Meine Drachen": the befriended dragons, how they feel, feeding and learning with them.
 import './home.css';
 import { feed, newRecord, taskSolved } from '../care/care.js';
+import { dragonImage } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { load, update } from '../storage/storage.js';
 import { askTask } from './task.js';
@@ -12,6 +13,9 @@ const element = (tag, className, text) => {
     if (text != null) node.textContent = text;
     return node;
 };
+
+/** How a care mood looks on the dragon. */
+const RIG_MOOD = { happy: 'happy', hungry: 'grumpy', curious: 'curious', sick: 'sleepy' };
 
 function meter(label, value) {
     const row = element('div', 'home-meter');
@@ -53,7 +57,12 @@ export async function openHome() {
             const { friend } = view;
             const item = element('article', `home-card home-${view.mood}${reply ? ' home-cheer' : ''}`);
             const picture = element('div', 'home-picture');
-            picture.innerHTML = dragonSvg(friend, 96);
+            try {
+                picture.append(dragonImage(friend, 96, { mood: RIG_MOOD[view.mood] }));
+            } catch (error) {
+                console.warn(error);
+                picture.innerHTML = dragonSvg(friend, 96);
+            }
             const body = element('div', 'home-body');
             const says = element('p', 'home-says', reply ?? view.says);
             says.setAttribute('role', 'status');

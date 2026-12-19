@@ -5,6 +5,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 ships its worker as a separate file; the bundler has to emit it and tell MapLibre where.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { pickSpecies } from '../data/dragons.js';
+import { dragonImage } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { startEncounter } from '../encounter/encounter.js';
 import { emit } from '../events.js';
@@ -106,7 +107,12 @@ export async function openMap(root, { test = false } = {}) {
         element.type = 'button';
         element.className = 'dragon-marker';
         element.setAttribute('aria-label', dragon.name);
-        element.innerHTML = dragonSvg(dragon, 56);
+        try {
+            element.append(dragonImage(dragon, 56));
+        } catch (error) {
+            console.warn(error);
+            element.innerHTML = dragonSvg(dragon, 56);
+        }
         element.addEventListener('click', (event) => {
             event.stopPropagation();
             meet(dragon);

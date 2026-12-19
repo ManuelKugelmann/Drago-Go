@@ -29,9 +29,13 @@
     font-size: 16px;
 }
 
+.encounter-picture {
+    width: min(46vw, 26vh, 200px);
+}
+
 .encounter-picture svg {
     display: block;
-    width: min(34vw, 23vh, 160px);
+    width: 100%;
     height: auto;
 }
 
