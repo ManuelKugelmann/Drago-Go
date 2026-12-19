@@ -1,6 +1,14 @@
 import { registerSW } from 'virtual:pwa-register';
 
-registerSW({ immediate: true });
+// A new version is only switched on while the start screen shows; reloading in the middle of an
+// encounter would throw the child out. Otherwise it waits for the next start.
+let playing = false;
+const applyUpdate = registerSW({
+    immediate: true,
+    onNeedRefresh() {
+        if (!playing) applyUpdate(true);
+    }
+});
 
 const app = document.getElementById('app');
 // ?test: no GPS; start in a park and walk by tapping the map (for developing at a desk).
@@ -20,6 +28,7 @@ app.innerHTML = `
 
 const goButton = document.getElementById('go');
 goButton.addEventListener('click', async () => {
+    playing = true;
     goButton.disabled = true;
     goButton.textContent = 'Die Karte wird geladen …';
     try {
@@ -30,6 +39,7 @@ goButton.addEventListener('click', async () => {
         await openMap(app, { test });
     } catch (error) {
         console.error(error);
+        playing = false;
         goButton.disabled = false;
         goButton.textContent = 'Nochmal versuchen';
     }

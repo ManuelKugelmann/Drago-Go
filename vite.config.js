@@ -17,7 +17,8 @@ export default defineConfig(({ command }) => ({
     build: { chunkSizeWarningLimit: 1200 },
     plugins: [
         VitePWA({
-            registerType: 'autoUpdate',
+            // 'prompt': the page decides when a new version takes over (see src/main.js).
+            registerType: 'prompt',
             manifest: false, // own public/manifest.json
             workbox: {
                 cleanupOutdatedCaches: true,
