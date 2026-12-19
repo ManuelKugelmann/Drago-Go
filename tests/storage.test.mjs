@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createStore } from '../src/storage/store.js';
+import { GRADES, validGrade } from '../src/storage/grade-value.js';
+
+function fakeBackend() {
+    const data = new Map();
+    return { data, get: async (key) => data.get(key), set: async (key, text) => void data.set(key, text) };
+}
+
+const brokenBackend = {
+    get: async () => {
+        throw new Error('storage blocked');
+    },
+    set: async () => {
+        throw new Error('storage blocked');
+    },
+};
+
+test('load gives the fallback until something is saved, then the saved value', async () => {
+    const { load, save } = createStore(fakeBackend());
+    assert.equal(await load('grade', null), null);
+    await save('grade', 3);
+    assert.equal(await load('grade', null), 3);
+    assert.deepEqual(await load('friends', []), []);
+});
+
+test('a second store on the same backend sees the data (next app start)', async () => {
+    const backend = fakeBackend();
+    await createStore(backend).save('friends', [{ id: 'a', seed: 7 }]);
+    assert.deepEqual(await createStore(backend).load('friends', []), [{ id: 'a', seed: 7 }]);
+});
+
+test('callers get their own copy and cannot change what is stored', async () => {
+    const { load, save } = createStore(fakeBackend());
+    const friends = [{ id: 'a' }];
+    await save('friends', friends);
+    friends.push({ id: 'b' });
+    (await load('friends', [])).push({ id: 'c' });
+    assert.deepEqual(await load('friends', []), [{ id: 'a' }]);
+});
+
+test('a broken backend falls back to memory for the session', async () => {
+    const { load, save } = createStore(brokenBackend);
+    assert.equal(await load('grade', null), null);
+    await save('grade', 5);
+    assert.equal(await load('grade', null), 5);
+});
+
+test('a backend that breaks later keeps what was saved this session', async () => {
+    const backend = fakeBackend();
+    const { load, save } = createStore(backend);
+    await save('grade', 2);
+    backend.get = brokenBackend.get;
+    assert.equal(await load('grade', null), 2);
+});
+
+test('unreadable stored text gives the fallback', async () => {
+    const backend = fakeBackend();
+    backend.data.set('friends', '{not json');
+    assert.deepEqual(await createStore(backend).load('friends', []), []);
+});
+
+test('save rejects values that are not JSON-serialisable', async () => {
+    const { save } = createStore(fakeBackend());
+    await assert.rejects(save('grade', undefined), TypeError);
+    await assert.rejects(save('grade', () => 1), TypeError);
+});
+
+test('grades are 1 to 13, anything else counts as not chosen', () => {
+    assert.deepEqual(GRADES, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    for (const grade of GRADES) assert.equal(validGrade(grade), grade);
+    for (const other of [0, 14, 2.5, '3', null, undefined, NaN, {}]) assert.equal(validGrade(other), null);
+});
