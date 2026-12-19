@@ -324,7 +324,8 @@ export function drawDragon(ctx, d, view) {
   // ---- painting ----
   // Parts are painted far to near. Body sections and limb groups share one depth-sorted list, so a far leg can sit
   // between the rear body and the chest. Consecutive body sections are outlined together as one silhouette.
-  const outline = list => { ctx.fillStyle = ctx.strokeStyle = col.edge; ctx.lineWidth = ow * 2; ctx.lineJoin = "round";
+  // limbs lie on the body: a soft seam in a deep skin tone instead of a dark line keeps the dragon one rounded form
+  const outline = (list, seam) => { ctx.fillStyle = ctx.strokeStyle = seam ? col.seam : col.edge; ctx.lineWidth = ow * (seam ? 1.3 : 2); ctx.lineJoin = "round";
     list.forEach(q => { if (!q.nol && !q.paint) { q.p(ctx); ctx.fill(); ctx.stroke(); } }); };
   const scalesOn = q => {                                            // rows of scales that sit on the centre line and move with the body
     const sm = q.sm, tone = shd[q.f]; let acc = 0, row = 0; ctx.beginPath();
@@ -390,7 +391,7 @@ export function drawDragon(ctx, d, view) {
   };
   order.forEach(it => {
     if (it.q) { run.push(it.q); return; }
-    flush(); outline(it.Gr.sh); fills(it.Gr.sh.sort((a, b) => b.k - a.k)); it.Gr.det.forEach(fn => fn());
+    flush(); outline(it.Gr.sh, it.Gr !== head); fills(it.Gr.sh.sort((a, b) => b.k - a.k)); it.Gr.det.forEach(fn => fn());
   });
   flush();
 }
