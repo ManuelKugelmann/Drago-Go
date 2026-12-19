@@ -11,11 +11,11 @@ import { dragonImage } from '../../dragons/canvas.js';
 
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
 
-export function start(stage, { friend, grade, random, say, finish }) {
+export function start(stage, { friend, grade, random, say, finish, memory = {} }) {
     const root = document.createElement('div');
     root.className = 'ride';
     stage.append(root);
-    let row = defaultRow(grade, random);
+    let row = memory.row ?? defaultRow(grade, random); // "Nochmal" keeps the row the child chose
 
     function menu() {
         root.innerHTML = `
@@ -48,6 +48,7 @@ export function start(stage, { friend, grade, random, say, finish }) {
     }
 
     function ride() {
+        memory.row = row;
         root.innerHTML = `
             <div class="ride-hud">
                 <span class="ride-badge">${row}er</span>
