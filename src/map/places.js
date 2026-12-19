@@ -7,8 +7,8 @@ import { DURATION_MS, hash } from './spawn.js';
 const LURE_CLASSES = new Set(['bus', 'railway', 'playground']);
 const LURE_SUBCLASSES = new Set(['bus_stop', 'bus_station', 'tram_stop', 'station', 'halt', 'subway', 'playground']);
 
-/** Places closer together than this are merged into one, so the map does not fill up. */
-export const PLACE_GRID_M = 70;
+/** Places of one kind closer together than this are merged into one, so the map does not fill up. */
+export const PLACE_GRID_M = { bush: 160, lure: 90 };
 /** A berry bush can be picked again after this long. */
 export const BUSH_REST_MS = 5 * 60 * 1000;
 
@@ -25,14 +25,14 @@ const quant = (degrees) => Math.round(degrees * 1e5);
  * (the most important one), nearest first.
  */
 export function placesAround(pois, center, radius) {
-    const cellLat = PLACE_GRID_M / 111_320;
-    const cellLon = cellLat / Math.cos(((Math.floor(center.lat) + 0.5) * Math.PI) / 180);
+    const shrink = Math.cos(((Math.floor(center.lat) + 0.5) * Math.PI) / 180);
     const best = new Map();
     for (const poi of pois) {
         const distance = distanceMeters(center, poi);
         if (!(distance <= radius)) continue;
         const kind = placeKind(poi);
-        const cell = `${kind}:${Math.floor(poi.lat / cellLat)}:${Math.floor(poi.lon / cellLon)}`;
+        const cellLat = PLACE_GRID_M[kind] / 111_320;
+        const cell = `${kind}:${Math.floor(poi.lat / cellLat)}:${Math.floor(poi.lon / (cellLat / shrink))}`;
         const key = `${kind}:${quant(poi.lat)}:${quant(poi.lon)}`;
         const rank = poi.rank ?? 99;
         const old = best.get(cell);
@@ -62,7 +62,7 @@ export function spawnsAtLure(lure, now, worldSeed = 0) {
     const slot = Math.floor((now + shift) / DURATION_MS);
     const rnd = randomFrom(hash(a, b, slot, worldSeed, 12));
     const r = rnd();
-    const count = r < 0.25 ? 0 : r < 0.75 ? 1 : 2;
+    const count = r < 0.4 ? 0 : r < 0.88 ? 1 : 2;
     const spawns = [];
     for (let i = 0; i < count; i++) {
         const point = offset(lure, 12 + rnd() * 33, rnd() * 360);

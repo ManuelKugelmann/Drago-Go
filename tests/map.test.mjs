@@ -156,7 +156,7 @@ test('places: only within the radius, thinned to one per kind and grid cell, nea
     }
     const bushes = places.filter((p) => p.kind === 'bush');
     for (const a of bushes) for (const b of bushes) if (a !== b) assert.ok(distanceMeters(a, b) > 1, 'no two bushes on one spot');
-    assert.ok(PLACE_GRID_M > 0);
+    assert.ok(PLACE_GRID_M.bush > PLACE_GRID_M.lure);
 });
 
 test('places: a meeting point attracts 0 to 2 dragons close by, the same for everyone', () => {
@@ -173,7 +173,7 @@ test('places: a meeting point attracts 0 to 2 dragons close by, the same for eve
         }
         total += spawns.length;
     }
-    assert.ok(total > 150 && total < 250, String(total)); // about one per meeting point
+    assert.ok(total > 100 && total < 190, String(total)); // on average less than one per meeting point
 });
 
 test('berries: a bush gives 1 to 3, the same within one rest period; the basket has a limit', () => {
@@ -186,4 +186,55 @@ test('berries: a bush gives 1 to 3, the same within one rest period; the basket 
     assert.equal(addFood(MAX_FOOD - 1, 3), MAX_FOOD);
     assert.equal(useFood(1), 0);
     assert.equal(useFood(0), 0);
+});
+
+import { FLAT_ABOVE_M, roofFor } from '../src/map/roofs.js';
+
+// A 12 m x 8 m house, turned by 30 degrees.
+function house(longM, shortM, turn = 30) {
+    const corner = (a, b) => {
+        const along = offset(PLACE, (a * longM) / 2, turn);
+        const p = offset(along, (b * shortM) / 2, turn + 90);
+        return [p.lon, p.lat];
+    };
+    const first = corner(-1, -1);
+    return [first, corner(1, -1), corner(1, 1), corner(-1, 1), first];
+}
+
+test('roofs: a small house gets a sloped roof that narrows to the ridge and starts on the walls', () => {
+    const roof = roofFor(house(12, 8), 6);
+    assert.ok(roof.kind === 'gabled' || roof.kind === 'hipped');
+    assert.equal(roof.parts[0].base, 6);
+    const width = (part) => Math.min(
+        distanceMeters({ lon: part.ring[0][0], lat: part.ring[0][1] }, { lon: part.ring[1][0], lat: part.ring[1][1] }),
+        distanceMeters({ lon: part.ring[1][0], lat: part.ring[1][1] }, { lon: part.ring[2][0], lat: part.ring[2][1] })
+    );
+    assert.ok(Math.abs(width(roof.parts[0]) - 8) < 0.1, String(width(roof.parts[0])));
+    for (const [i, part] of roof.parts.entries()) {
+        assert.deepEqual(part.ring[0], part.ring.at(-1));
+        assert.ok(part.top > part.base);
+        if (i) {
+            assert.ok(Math.abs(part.base - roof.parts[i - 1].top) < 1e-9);
+            assert.ok(width(part) < width(roof.parts[i - 1]));
+        }
+    }
+    assert.ok(roof.parts.at(-1).top - 6 <= 4.5 + 1e-9);
+});
+
+test('roofs: tall buildings, sheds and odd shapes stay flat', () => {
+    assert.equal(roofFor(house(30, 15), FLAT_ABOVE_M + 1).kind, 'flat');
+    assert.equal(roofFor(house(4, 3), 3).kind, 'flat');
+    // A triangle fills only half of its bounding rectangle: a roof would hang over.
+    const [a, b, c] = house(20, 20);
+    assert.equal(roofFor([a, b, c, a], 6).kind, 'flat');
+    assert.equal(roofFor(null, 6).kind, 'flat');
+});
+
+test('roofs: both roof kinds occur', () => {
+    const kinds = new Set();
+    for (let i = 0; i < 40; i++) {
+        const ring = house(12, 8, i * 9).map(([lon, lat]) => [lon + i * 0.001, lat]);
+        kinds.add(roofFor(ring, 6).kind);
+    }
+    assert.ok(kinds.has('gabled') && kinds.has('hipped'));
 });

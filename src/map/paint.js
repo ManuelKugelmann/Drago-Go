@@ -1,5 +1,7 @@
 // Gives the map its storybook look: a warm palette, brush-stroke textures for land, water and
 // roofs, painted trees in woods and parks, and less clutter. Everything is drawn by code.
+import { distanceMeters } from './geo.js';
+import { roofFor } from './roofs.js';
 import { growsTree, treeSpots } from './trees.js';
 
 const COLORS = {
@@ -16,7 +18,8 @@ const COLORS = {
     roadEdge: '#cdb787',
     path: '#c4a171',
     rail: '#b5a890',
-    roof: '#eab58c',
+    wall: '#f3e2c0',
+    roof: '#d9774f',
     text: '#6a5035',
     halo: '#fff5d9'
 };
@@ -24,6 +27,9 @@ const COLORS = {
 const TREE_RADIUS_M = 420;
 const TREE_SPACING_M = 26;
 const TREE_KINDS = 4;
+const ROOF_RADIUS_M = 450;
+/** Houses looked at per idle moment, so a dense town does not freeze the map. */
+const ROOFS_PER_PASS = 250;
 
 /* ---------- small seeded painter ---------- */
 
@@ -161,8 +167,8 @@ function restyle(map, layer) {
         } else if (source === 'landuse') fill(/pitch|track/.test(id) ? COLORS.pitch : COLORS.settled, undefined);
         else if (source === 'building') hide(); // the 3D layer draws the houses
     } else if (type === 'fill-extrusion') {
-        paint('fill-extrusion-color', COLORS.roof);
-        paint('fill-extrusion-pattern', 'paint-roof');
+        paint('fill-extrusion-color', COLORS.wall);
+        paint('fill-extrusion-pattern', 'paint-wall');
         paint('fill-extrusion-opacity', 1);
     } else if (type === 'line') {
         if (source === 'waterway') paint('line-color', COLORS.water);
@@ -194,7 +200,7 @@ function treeGround(map, spot, layers) {
 
 /**
  * Paints the map. Call once when the style has loaded.
- * Returns growTrees(center): call it when the map is idle to plant trees around the player.
+ * Returns decorate(center): call it when the map is idle to plant trees and raise roofs around the player.
  */
 export function paintMap(map) {
     const patterns = {
@@ -203,7 +209,8 @@ export function paintMap(map) {
         'paint-wood': brushPattern(COLORS.wood, 3, { angle: -1.0, strength: 0.2, strokes: 60, length: 9 }),
         'paint-water': brushPattern(COLORS.water, 4, { angle: 0, spread: 0.25, strength: 0.16, length: 18, strokes: 34 }),
         'paint-sand': brushPattern(COLORS.sand, 5, { strength: 0.09 }),
-        'paint-roof': brushPattern(COLORS.roof, 6, { angle: 0.6, strength: 0.16, length: 10 })
+        'paint-wall': brushPattern(COLORS.wall, 7, { angle: 1.5, spread: 0.2, strength: 0.08, length: 10, strokes: 30 }),
+        'paint-roof': brushPattern(COLORS.roof, 6, { angle: 0.6, strength: 0.18, length: 10 })
     };
     for (const [name, image] of Object.entries(patterns)) if (!map.hasImage(name)) map.addImage(name, image, { pixelRatio: 2 });
     for (let kind = 0; kind < TREE_KINDS; kind++) if (!map.hasImage(`tree-${kind}`)) map.addImage(`tree-${kind}`, treeImage(kind), { pixelRatio: 2 });
@@ -233,12 +240,55 @@ export function paintMap(map) {
         }
     });
 
+    // Sloped roofs sit on top of the houses as stacked blocks (see roofs.js).
+    map.addSource('roofs', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({
+        id: 'roofs',
+        type: 'fill-extrusion',
+        source: 'roofs',
+        paint: {
+            'fill-extrusion-color': COLORS.roof,
+            'fill-extrusion-pattern': 'paint-roof',
+            'fill-extrusion-base': ['get', 'base'],
+            'fill-extrusion-height': ['get', 'top']
+        }
+    }, 'trees');
+    const houseLayers = ['building-3d'].filter((id) => map.getLayer(id));
+    /** House key -> roof features (empty for a flat roof). Each house is looked at once. */
+    const roofs = new Map();
+
+    function raiseRoofs(center) {
+        if (!houseLayers.length) return;
+        let looked = 0, changed = false;
+        for (const house of map.queryRenderedFeatures({ layers: houseLayers })) {
+            const ring = house.geometry.type === 'Polygon' ? house.geometry.coordinates[0]
+                : house.geometry.type === 'MultiPolygon' ? house.geometry.coordinates[0][0] : null;
+            if (!ring) continue;
+            const key = `${ring[0][0].toFixed(6)}:${ring[0][1].toFixed(6)}:${ring.length}`;
+            if (roofs.has(key)) continue;
+            if (distanceMeters(center, { lon: ring[0][0], lat: ring[0][1] }) > ROOF_RADIUS_M) continue;
+            const base = Number(house.properties.render_min_height) || 0;
+            // A house standing on another part (base above ground) keeps its flat top.
+            const roof = base > 0 ? { parts: [] } : roofFor(ring, Number(house.properties.render_height) || 0);
+            roofs.set(key, roof.parts.map((part) => ({
+                type: 'Feature',
+                geometry: { type: 'Polygon', coordinates: [part.ring] },
+                properties: { base: part.base, top: part.top }
+            })));
+            changed ||= roof.parts.length > 0;
+            if (++looked >= ROOFS_PER_PASS) break;
+        }
+        if (changed) map.getSource('roofs').setData({ type: 'FeatureCollection', features: [...roofs.values()].flat() });
+    }
+
     const groundLayers = ['landcover_wood', 'park'].filter((id) => map.getLayer(id));
     /** Spot key -> feature, or null when the spot stays empty. Each spot is looked at once. */
     const known = new Map();
 
-    return function growTrees(center) {
-        if (!groundLayers.length || !map.areTilesLoaded()) return;
+    return function decorate(center) {
+        if (!map.areTilesLoaded()) return;
+        raiseRoofs(center);
+        if (!groundLayers.length) return;
         const bounds = map.getBounds();
         let changed = false;
         for (const spot of treeSpots(center, TREE_RADIUS_M, TREE_SPACING_M)) {
