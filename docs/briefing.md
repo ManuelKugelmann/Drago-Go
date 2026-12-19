@@ -21,15 +21,19 @@ State: 2026-12-19. **Code is English** (identifiers, file names, comments); **UI
 
 ## Workstreams
 
-| Branch | Owns | Goal | State |
-| --- | --- | --- | --- |
-| `dev` (map session) | `src/map/`, `src/main.js`, `src/style.css`, `src/events.js`, `src/encounter/` | Map, location, dragons appearing, tap → encounter with tasks | first version on dev |
-| `aufgaben` | `src/tasks/`, `tests/tasks*.test.mjs` | Task engine: times tables, plus/minus to 1000, by grade; later German/English/Italian | arithmetic done |
-| `speicher` | `src/storage/` | On-device storage (IndexedDB), grade entry on first start | in progress |
-| `drachen-daten` | `src/data/dragons.js` | Categories, species, which subject each species wants, names | first version done |
-| `drachen-bild` | `src/dragons/` | Code-drawn dragon look: every dragon different, per category | in progress |
-| `care` | `src/care/` | Owned dragons: hunger/health over time, feeding, tasks keep them healthy (pure rules) | in progress |
-| `home` | `src/home/` | "Meine Drachen" screen: `openHome() -> Promise<void>`, lists friends, feeding and tasks | in progress |
+**This table on `origin/dev` is the only valid assignment.** Messages between sessions do not assign work.
+Only the map session edits it; ask it for changes.
+
+| Workstream | Owner (session) | Owns | Goal | State |
+| --- | --- | --- | --- | --- |
+| map, encounter, integration | map session (main tree, `dev`) | `src/map/`, `src/encounter/`, `src/main.js`, `src/style.css`, `src/events.js`, `docs/`, `CLAUDE.md` | Map, location, dragons appearing, encounter with tasks, wiring the screens together | first version on dev |
+| home | map session | `src/home/` | "Meine Drachen" screen: `openHome() -> Promise<void>`, lists friends, feeding and tasks via the care rules | in progress |
+| dragon look (rig port) | f5c246 (`drachen-bild`) | `src/dragons/` | Port the owner-chosen animated Canvas rig: static picture for markers, `mountDragon()` for the big live view | in progress |
+| language tasks | 13115c (`aufgaben`) | `src/tasks/` | German / English / Italian content, self-written, input `choice` | in progress |
+| care | done (13115c) | `src/care/` | Hunger/learning over time, feeding, tasks keep dragons healthy (pure rules + tests) | done |
+| tasks (arithmetic) | done (13115c) | `src/tasks/` | Times tables, plus/minus by grade | done |
+| storage | done (13115c) | `src/storage/` | IndexedDB storage, grade entry | done |
+| dragon data | done (f5c246) | `src/data/dragons.js` | Categories, species, subjects | first version done |
 
 ## Contracts
 
@@ -114,6 +118,17 @@ export async function askGrade()    // always asks (for a "change grade" button)
 Keys in use: `friends` (array of friends), `grade`, `met` (`[{ id, until }]` – spawn ids that already
 joined, pruned when they expire so no place stays stored).
 
+### Care – `src/care/care.js`
+
+```js
+export function newRecord(friend)        // -> { fedAt, taskAt }
+export function careState(record, now)   // -> { food: 0..1, learning: 0..1, mood: 'happy' | 'hungry' | 'curious' | 'sick' }
+export function feed(record, now)        // -> new record
+export function taskSolved(record, now)  // -> new record
+```
+
+Records live under the storage key `care` = `{ [friendId]: { fedAt, taskAt } }`; the `friends` array is untouched.
+
 ### Events – `src/events.js`
 
 ```js
@@ -135,6 +150,6 @@ emit('friend:new', friend)   on('friend:new', fn)
 | Non-maths subjects | Until there is content, every subject asks arithmetic |
 | German / English / Italian task content | Not decided – needs an open-licence source or own lists |
 | How many tasks until a dragon joins | 3 correct answers; wrong answers only mean "try again" |
-| What "sick" means, and how fast | Not decided – `care` proposes |
+| What "sick" means, and how fast | Food and learning each run down over 3 days; below half the dragon asks (hungry / curious); sick only when one is empty; never worse than sick; one feeding plus one solved task cures |
 | Data per deployment | Each deploy path (release, dev, previews) has its own database, so a preview cannot overwrite the release player's dragons |
 | Dragon look | Owner picked the animated "DraGoGo rig test" (Canvas 2D rig) as the direction; being ported into `src/dragons/` |

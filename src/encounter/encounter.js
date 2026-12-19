@@ -67,9 +67,11 @@ export async function startEncounter(dragon) {
         function nextTask() {
             task = newTask({ subject: dragon.subject, grade, random: Math.random });
             entry = '';
-            $('.encounter-question').textContent = `${task.question} = ?`;
-            const choices = $('.encounter-choices');
             const isChoice = task.input === 'choice';
+            // Choice tasks bring a full question; arithmetic is just the term.
+            $('.encounter-question').textContent = isChoice ? task.question : `${task.question} = ?`;
+            $('.encounter-question').classList.toggle('long', isChoice);
+            const choices = $('.encounter-choices');
             choices.hidden = !isChoice;
             $('.encounter-pad').hidden = isChoice;
             $('.encounter-entry').hidden = isChoice;
