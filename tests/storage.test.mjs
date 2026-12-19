@@ -67,6 +67,23 @@ test('save rejects values that are not JSON-serialisable', async () => {
     await assert.rejects(save('grade', () => 1), TypeError);
 });
 
+test('updates started together all land', async () => {
+    const { load, update } = createStore(fakeBackend());
+    const added = await Promise.all(['a', 'b', 'c'].map((id) => update('friends', [], (friends) => [...friends, { id }])));
+    assert.deepEqual(await load('friends', []), [{ id: 'a' }, { id: 'b' }, { id: 'c' }]);
+    assert.equal(added[2].length, 3);
+});
+
+test('a failing update does not block the next one', async () => {
+    const { load, update } = createStore(fakeBackend());
+    const failing = update('grade', null, () => {
+        throw new Error('bad change');
+    });
+    await assert.rejects(failing, /bad change/);
+    assert.equal(await update('grade', null, () => 4), 4);
+    assert.equal(await load('grade', null), 4);
+});
+
 test('grades are 1 to 13, anything else counts as not chosen', () => {
     assert.deepEqual(GRADES, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
     for (const grade of GRADES) assert.equal(validGrade(grade), grade);

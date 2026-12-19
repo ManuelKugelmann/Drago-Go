@@ -1,5 +1,7 @@
-// IndexedDB as a backend for createStore: one database, one object store, string values.
-const DB_NAME = 'drago-go';
+// IndexedDB as a backend for createStore: one database per deployment, one object store, string values.
+// Release, dev and branch previews share one origin, and IndexedDB is per origin:
+// the deploy path goes into the name so a preview never touches the release player's data.
+const DB_NAME = `drago-go:${import.meta.env.BASE_URL}`;
 const STORE_NAME = 'keyval';
 
 let opening;

@@ -38,5 +38,18 @@ export function createStore(backend) {
         }
     }
 
-    return { load, save };
+    // Read, change and write back as one step. Updates run one after another, so two modules
+    // changing the same key (a new friend joins while another is fed) never lose each other's change.
+    let queue = Promise.resolve();
+    function update(key, fallback, change) {
+        const result = queue.then(async () => {
+            const next = change(await load(key, fallback));
+            await save(key, next);
+            return next;
+        });
+        queue = result.catch(() => {});
+        return result;
+    }
+
+    return { load, save, update };
 }

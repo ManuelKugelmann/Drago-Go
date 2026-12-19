@@ -10,7 +10,7 @@
     justify-content: center;
     gap: 12px;
     text-align: center;
-    background: var(--grund, #0d2833);
+    background: var(--ground, #0d2833);
     color: var(--text, #f3f7f4);
 }
 
@@ -23,7 +23,7 @@
     margin: 0;
     max-width: 20em;
     font-size: clamp(16px, 4.6vw, 20px);
-    color: var(--leise, #9fbcc2);
+    color: var(--muted, #9fbcc2);
 }
 
 .grade-grid {

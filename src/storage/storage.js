@@ -3,4 +3,4 @@
 import { createStore } from './store.js';
 import { idbBackend } from './idb.js';
 
-export const { load, save } = createStore(idbBackend);
+export const { load, save, update } = createStore(idbBackend);
