@@ -6,7 +6,7 @@ export const CATEGORY_RIGS = {
         c: { body: '#d9583b', belly: '#ffd08a', wing: '#ff8a3d', accent: '#ffe14d', line: '#4a1420', iris: '#ffb300' },
         p: { chestR: 1.15, hipR: 1.1, neckLen: 0.85, horn: 1.3, spike: 1.4 },
         m: { fidget: 1.7, cadence: 1.1 } },
-    desert: { kind: 'storm', tip: 'tuft', ease: 'expo', build: [0.5, 0.05], dart: 1,
+    desert: { kind: 'storm', tip: 'tuft', ease: 'expo', build: [0.5, 0.05],
         c: { body: '#e0a458', belly: '#fff1d0', wing: '#f6c97a', accent: '#fff07a', line: '#5a3312', iris: '#c2571a' },
         p: { legU: 1.25, legL: 1.25, wing: 1.3, bodyLen: 0.9, chestR: 0.88, hipR: 0.85, tailR: 0.8, horn: 1.2 },
         m: { cadence: 1.35, holdMin: 0.5, holdMax: 0.6, accel: 1.4 } },
@@ -23,7 +23,7 @@ export const CATEGORY_RIGS = {
         p: { neckLen: 1.25, headR: 1.1, eyeR: 1.15, wing: 1.15, chestR: 0.9, legR: 0.85, tailLen: 1.15 },
         m: { cadence: 0.75, headK: 0.45, accel: 0.5, holdMin: 1.2, holdMax: 1.2 } },
     mountain: { kind: 'fire', tip: 'orb', ease: 'quad', build: [0.9, 0.5],
-        c: { body: '#9a8f86', belly: '#ece4d8', wing: '#b9a892', accent: '#e8dcc4', line: '#3a302b', iris: '#6d4c41' },
+        c: { body: '#a58a70', belly: '#ece4d8', wing: '#c2a37f', accent: '#e8dcc4', line: '#3a302b', iris: '#6d4c41' },
         p: { chestR: 1.3, hipR: 1.3, legR: 1.4, neckLen: 0.85, horn: 1.2, spike: 1.5, wing: 0.8, tailR: 1.2 },
         m: { cadence: 0.85, accel: 0.7, wag: 0.6 } },
 };

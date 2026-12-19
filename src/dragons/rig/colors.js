@@ -14,10 +14,12 @@ function turnHue(color, degrees) {
 }
 
 // palette: { body, belly, wing, accent, line, iris } as '#rrggbb'. hueShift: degrees for this species and individual.
+// tone: -1..1 makes skin and wings darker or lighter, so grey dragons differ too.
 // -> { rgb, rgbS (shade), rgbL (light), rgbD (deep shade) }, each a table of [r, g, b].
-export function rigColors(palette, hueShift) {
+export function rigColors(palette, hueShift, tone) {
     const c = {};
     for (const k in palette) c[k] = turnHue(hex(palette[k]), hueShift);
+    for (const k of ['body', 'wing']) c[k] = mixc(c[k], tone > 0 ? WHITE : c.line, Math.abs(tone));
     c.shade = mixc(c.body, c.line, 0.3); c.light = mixc(c.body, WHITE, 0.24); c.wingIn = mixc(c.wing, c.line, 0.22);
     c.jaw = mixc(c.body, c.line, 0.16); c.claw = mixc(c.belly, WHITE, 0.45); c.irisD = mixc(c.iris, c.line, 0.5);
     const rgbS = {}, rgbL = {}, rgbD = {};

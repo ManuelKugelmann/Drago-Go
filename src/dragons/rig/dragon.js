@@ -12,8 +12,18 @@ const FACING = -0.6; // resting heading: a front diagonal, looking to the right
 
 const SPECIES_SHAPE = ['neckLen', 'tailLen', 'wing', 'horn', 'snout', 'headR', 'spike', 'legU'];
 const INDIVIDUAL_SHAPE = ['neckLen', 'tailLen', 'wing', 'horn', 'legU'];
-const SPECIES_HUE = 44; // degrees a species may sit away from its category palette
-const INDIVIDUAL_HUE = 16;
+const SPECIES_HUE = 30; // degrees a species may sit away from its category palette
+const INDIVIDUAL_HUE = 14;
+const SPECIES_TONE = 0.5; // how far a species may be lighter or darker than its category palette
+const INDIVIDUAL_TONE = 0.12;
+
+const knownMood = (mood) => (MOODS[mood] ? mood : 'calm');
+
+// The dragon's own mood from now on; a running cheer ends first.
+export function setMood(d, mood) {
+    d.baseMood = knownMood(mood);
+    if (!(d.cheer > 0)) d.mood = d.baseMood;
+}
 
 // dragon: { seed, species, category } (a spawned dragon or a stored friend).
 export function createDragon(dragon, { growth = DEFAULT_GROWTH, mood = 'calm' } = {}) {
@@ -25,9 +35,10 @@ export function createDragon(dragon, { growth = DEFAULT_GROWTH, mood = 'calm' } 
     INDIVIDUAL_SHAPE.forEach((k) => { ind[k] *= 0.93 + R() * 0.14; });
     ind.legL = ind.legU;
     const hue = (kind() - 0.5) * SPECIES_HUE + (R() - 0.5) * INDIVIDUAL_HUE;
-    const baseMood = MOODS[mood] ? mood : 'calm';
+    const tone = (kind() - 0.5) * SPECIES_TONE + (R() - 0.5) * INDIVIDUAL_TONE;
+    const baseMood = knownMood(mood);
     return {
-        t: { ...rig, ...rigColors(rig.c, hue) }, ind, g: clamp(growth, 0, 1), rng: R, rand: (a, b) => a + R() * (b - a),
+        t: { ...rig, ...rigColors(rig.c, hue, tone) }, ind, g: clamp(growth, 0, 1), rng: R, rand: (a, b) => a + R() * (b - a),
         muscle: clamp(rig.build[0] + (kind() - 0.5) * 0.3, 0, 1), fat: clamp(rig.build[1] + (kind() - 0.5) * 0.3 + (R() - 0.5) * 0.1, 0, 1),
         x: 0, z: 0.5, th: FACING, thT: FACING, state: 'idle', speed: 0, phase: R(), mv: 0,
         look: { x: 0, y: 0 }, lookT: { x: 0, y: 0 }, head: null, tail: null, wing: 0, stretch: 0, jaw: 0, breath: 0,

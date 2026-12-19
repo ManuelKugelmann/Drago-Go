@@ -48,7 +48,6 @@ export function update(d, dt) {
   d.poseT.air = d.alt > legLen * 0.35 ? 1 : 0;
   for (const k in d.pose) { const dur = M.dur * (k === "air" ? 0.5 : k === "lie" ? 1.6 : 1); d.pose[k] += clamp(d.poseT[k] - d.pose[k], -dt / dur, dt / dur); E[k] = easeOf(d, d.pose[k]); }
   d.landT += dt;
-  d.full = Math.max(0, d.full - dt);
   const striking = d.state === "play" && (d.sub === "windup" || d.sub === "strike" || d.sub === "follow");
   d.hitK += ((striking ? 1 : 0) - d.hitK) * Math.min(1, dt * 10); if (d.state !== "play") d.hitU *= 1 - Math.min(1, dt * 8);
   const kk = Math.min(1, dt * 7), flyAir = d.state === "fly" && d.sub === "air";

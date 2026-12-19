@@ -1,5 +1,5 @@
 // The rigged dragon on a canvas: a still picture, and a live animated view.
-import { createDragon } from './rig/dragon.js';
+import { createDragon, setMood } from './rig/dragon.js';
 import { drawDragon, drawFood } from './rig/draw.js';
 import { cheer, startEating, update } from './rig/update.js';
 import { fitView } from './rig/view.js';
@@ -90,9 +90,9 @@ export function mountDragon(container, dragon, options = {}) {
 
     return {
         set(changes) {
+            const grown = changes.growth != null && changes.growth !== current.growth;
             current = { ...current, ...changes };
-            d = settled(dragon, current);
-            layout();
+            if (grown) { d = settled(dragon, current); layout(); } else if (changes.mood) setMood(d, changes.mood);
         },
         action(name) {
             if (name === 'happy') cheer(d);

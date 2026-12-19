@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SPECIES } from '../src/data/dragons.js';
-import { createDragon, props } from '../src/dragons/rig/dragon.js';
+import { createDragon, props, setMood } from '../src/dragons/rig/dragon.js';
 import { drawDragon } from '../src/dragons/rig/draw.js';
 import { cheer, startEating, update } from '../src/dragons/rig/update.js';
 
@@ -78,9 +78,28 @@ test('the same dragon moves the same way; another seed gives another body and po
 test('species of one category differ in build, categories in palette', () => {
     const builds = new Set(SPECIES.map((species) => JSON.stringify(props(createDragon(dragonOf(species, 7))))));
     assert.equal(builds.size, SPECIES.length);
-    const firstOfCategory = new Map(SPECIES.map((species) => [species.category, species]).reverse());
-    const bodies = new Set([...firstOfCategory.values()].map((species) => createDragon(dragonOf(species, 7)).t.rgb.body.map(Math.round).join()));
-    assert.equal(bodies.size, firstOfCategory.size);
+    const bodies = SPECIES.map((species) => createDragon(dragonOf(species, 7)).t.rgb.body);
+    const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    for (let i = 0; i < bodies.length; i++) {
+        for (let j = i + 1; j < bodies.length; j++) assert.ok(apart(bodies[i], bodies[j]) > 8, `${SPECIES[i].id} and ${SPECIES[j].id} have the same skin colour`);
+    }
+});
+
+test('a new mood does not interrupt eating or a cheer', () => {
+    const d = run(createDragon(dragonOf(SPECIES[0], 7)), 0.5);
+    startEating(d);
+    run(d, 1);
+    setMood(d, 'sleepy');
+    assert.equal(d.state, 'eat');
+    assert.ok(d.food);
+    while (d.state === 'eat') update(d, STEP);
+    assert.equal(d.mood, 'happy');
+    setMood(d, 'curious');
+    assert.equal(d.mood, 'happy');
+    run(d, 5);
+    assert.equal(d.mood, 'curious');
+    setMood(d, 'furious');
+    assert.equal(d.mood, 'calm');
 });
 
 test('growth and an unknown category or mood are accepted', () => {
