@@ -38,6 +38,7 @@ when it closes. One folder per game: `src/games/<id>/` with `rules.js` (pure), `
 - **Higher or lower**: compare two terms (3 × 8 or 5 × 5), then fractions and decimals.
 - **Fraction kitchen**: cut and combine food portions to feed the dragon exactly ¾.
 - **Maths match-3**: connect three tiles into a valid equation (3, 4, 12).
+- **Times-table ride** (owner's prototype "Ridgeline Rows"): ride downhill, numbers of the chosen row help, all others hurt.
 
 ### Space, time and measures
 
