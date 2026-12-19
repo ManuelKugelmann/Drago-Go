@@ -9,6 +9,7 @@ import { ADULT, MOODS, M_ADULT, M_YOUNG, YOUNG } from './shapes.js';
 export const DEPTH = 700; // depth units of the rig's floor; only the food position uses it
 export const DEFAULT_GROWTH = 0.3; // 0 = hatchling, 1 = elder
 const FACING = -0.6; // resting heading: a front diagonal, looking to the right
+const COMPACT_FACING = -1.05; // turned further towards the viewer, so the body is short on screen
 
 const SPECIES_SHAPE = ['neckLen', 'tailLen', 'wing', 'horn', 'snout', 'headR', 'spike', 'legU'];
 const INDIVIDUAL_SHAPE = ['neckLen', 'tailLen', 'wing', 'horn', 'legU'];
@@ -26,7 +27,9 @@ export function setMood(d, mood) {
 }
 
 // dragon: { seed, species, category } (a spawned dragon or a stored friend).
-export function createDragon(dragon, { growth = DEFAULT_GROWTH, mood = 'calm' } = {}) {
+// compact: a pose that fills a square, turned to the viewer with the tail curled in.
+export function createDragon(dragon, { growth = DEFAULT_GROWTH, mood = 'calm', compact = false } = {}) {
+    const facing = compact ? COMPACT_FACING : FACING;
     const rig = CATEGORY_RIGS[dragon.category] ?? CATEGORY_RIGS[FALLBACK_CATEGORY];
     const kind = seeded(hashText(dragon.species));
     const R = seeded((dragon.seed ^ hashText(dragon.species)) >>> 0);
@@ -40,7 +43,7 @@ export function createDragon(dragon, { growth = DEFAULT_GROWTH, mood = 'calm' } 
     return {
         t: { ...rig, ...rigColors(rig.c, hue, tone) }, ind, g: clamp(growth, 0, 1), rng: R, rand: (a, b) => a + R() * (b - a),
         muscle: clamp(rig.build[0] + (kind() - 0.5) * 0.3, 0, 1), fat: clamp(rig.build[1] + (kind() - 0.5) * 0.3 + (R() - 0.5) * 0.1, 0, 1),
-        x: 0, z: 0.5, th: FACING, thT: FACING, state: 'idle', speed: 0, phase: R(), mv: 0,
+        x: 0, z: 0.5, th: facing, thT: facing, curl: compact ? 1 : 0, state: 'idle', speed: 0, phase: R(), mv: 0,
         look: { x: 0, y: 0 }, lookT: { x: 0, y: 0 }, head: null, tail: null, wing: 0, stretch: 0, jaw: 0, breath: 0,
         blink: 0, blinkT: 1 + R() * 3, clock: R() * 10, seed: R() * TAU, fr: null,
         mood: baseMood, baseMood, cheer: 0, emote: { t: 0, kind: 'calm' }, pose: { crouch: 0, sit: 0, lie: 0, eat: 0, air: 0 },

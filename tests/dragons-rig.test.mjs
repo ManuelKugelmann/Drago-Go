@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SPECIES } from '../src/data/dragons.js';
 import { createDragon, props, setMood } from '../src/dragons/rig/dragon.js';
-import { drawDragon } from '../src/dragons/rig/draw.js';
+import { drawDragon, drawShadow } from '../src/dragons/rig/draw.js';
 import { cheer, startEating, update } from '../src/dragons/rig/update.js';
 
 const STEP = 1 / 60;
@@ -142,4 +142,25 @@ test('the rig uses no clock and no chance of its own', (t) => {
     const d = run(createDragon(dragonOf(SPECIES[9], 5)), 1);
     startEating(d);
     run(d, 3);
+});
+
+test('the compact pose is narrower on screen than the resting pose', () => {
+    const width = (d) => {
+        const xs = [...d.fr.body, ...d.tail, d.head].map((p) => p.x);
+        return Math.max(...xs) - Math.min(...xs);
+    };
+    for (const species of SPECIES) {
+        const resting = run(createDragon(dragonOf(species, 9)), 1.5);
+        const compact = run(createDragon(dragonOf(species, 9), { compact: true }), 1.5);
+        assert.ok(pose(compact).every(Number.isFinite), species.id);
+        assert.ok(width(compact) < width(resting) * 0.85, `${species.id}: compact pose is not narrower`);
+    }
+});
+
+test('the ground shadow is painted with finite numbers', () => {
+    const d = run(createDragon(dragonOf(SPECIES[2], 4)), 1);
+    const { context, calls } = recordingContext();
+    drawShadow(context, d, VIEW);
+    assert.ok(calls.length > 5);
+    assert.ok(calls.flat().filter((value) => typeof value === 'number').every(Number.isFinite));
 });

@@ -6,6 +6,7 @@ import { DEPTH } from './dragon.js';
 // ---------- smooth body parts ----------
 // A part is a tube: a smooth centre line with a radius at every sample. One closed outline is built around it,
 // so tail, body and neck flow into each other without joints.
+const EYE_SIZE = 1.16;                                               // large, readable eyes
 const LX = 0.42, LY = 0.9;                                           // screen direction away from the light
 function smoothPath(pts, rad, sub) {
   const n = pts.length, out = [];
@@ -92,6 +93,18 @@ function bodyParts(e) {
   return parts;
 }
 
+// The soft shadow on the ground under a dragon; it follows the body direction.
+export function drawShadow(ctx, d, view) {
+  const fr = d.fr; if (!fr) return;
+  const P = d.P, s = view.s, K = view.K;
+  const shK = clamp(1 - d.alt / (P.bodyLen * 5 + 60), 0.4, 1), sa = (P.bodyLen * 0.7 + P.chestR) * shK, sw = P.chestR * 1.3 * shK;
+  ctx.save(); ctx.transform(sa * fr.cx * s, -sa * fr.cz * K * s, -sw * fr.cz * s, -sw * fr.cx * K * s, view.x + d.x * s, view.gy);
+  const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1), sal = (d.t.hover ? 0.24 : 0.46) * shK;
+  sg.addColorStop(0, "rgba(6,8,28," + sal + ")"); sg.addColorStop(0.55, "rgba(6,8,28," + sal * 0.75 + ")"); sg.addColorStop(1, "rgba(6,8,28,0)");
+  ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, 1, 0, TAU); ctx.fill(); ctx.restore();
+}
+
+// The dragon itself, without its shadow.
 export function drawDragon(ctx, d, view) {
   const fr = d.fr; if (!fr) return;
   const P = d.P, T = d.t, g = d.g, s = view.s, gy = view.gy, bd = d.z * DEPTH, hd = s > 0.5 && view.quality > 1;
@@ -115,13 +128,6 @@ export function drawDragon(ctx, d, view) {
     const u = norm3(V(b.x - a.x, b.d - a.d, b.h - a.h)), n = norm3(V(-u.h * u.x, -u.h * u.d, 1 - u.h * u.h)), m = mixv(a, b, 0.5);
     const base = add(m, n, r * 0.7); cone(Gr, base, add(add(base, n, sz * 1.25), u, -sz * 0.45), sz * 0.55, col.accent, 0.5);
   };
-
-  // soft ground shadow that follows the body direction
-  const shK = clamp(1 - d.alt / (P.bodyLen * 5 + 60), 0.4, 1), sa = (P.bodyLen * 0.7 + P.chestR) * shK, sw = P.chestR * 1.3 * shK;
-  ctx.save(); ctx.transform(sa * fr.cx * s, -sa * fr.cz * K * s, -sw * fr.cz * s, -sw * fr.cx * K * s, view.x + d.x * s, gy);
-  const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1), sal = (T.hover ? 0.24 : 0.46) * shK;
-  sg.addColorStop(0, "rgba(6,8,28," + sal + ")"); sg.addColorStop(0.55, "rgba(6,8,28," + sal * 0.75 + ")"); sg.addColorStop(1, "rgba(6,8,28,0)");
-  ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, 1, 0, TAU); ctx.fill(); ctx.restore();
 
   // ---- joints of the bone tree for this frame
   const tl = d.tail, nT = tl.length, bp = fr.body, core = G(0);
@@ -264,7 +270,7 @@ export function drawDragon(ctx, d, view) {
     const dl = Math.hypot(np[3].x - np[2].x, np[3].d - np[2].d, np[3].h - np[2].h) || 1; patch(mixv(np[3], np[2], Math.min(1, P.headR * 0.95 / dl)), P.headR * 0.8); });
 
   // eyes: the eyeball sits behind an upper and a lower lid. Each eye is placed by the blended view.
-  const er = P.eyeR * s;
+  const er = P.eyeR * s * EYE_SIZE;
   const eye = (lx, ly, ws, al, inner) => {
     if (al < 0.06 || ws < 0.12) return;
     const mo = d.M.mo, open = d.eye, joy = d.mood === "happy" && d.emote.t > 0.9;
@@ -288,10 +294,11 @@ export function drawDragon(ctx, d, view) {
     ctx.fillStyle = col.iris; ctx.beginPath(); ctx.ellipse(px, py, er * 0.95 * ws, er * 1.15, 0, 0, TAU); ctx.fill();
     ctx.save(); ctx.beginPath(); ctx.ellipse(px, py, er * 0.95 * ws, er * 1.15, 0, 0, TAU); ctx.clip();
     ctx.fillStyle = col.irisD; ctx.fillRect(px - er * 1.2, py - er * 1.3, er * 2.4, er * 1.15); ctx.restore();   // darker upper iris
+    ctx.fillStyle = lit[col.iris]; ctx.globalAlpha = Math.min(1, al * 1.5) * 0.75; ctx.beginPath(); ctx.ellipse(px, py + er * 0.62, er * 0.62 * ws, er * 0.4, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = Math.min(1, al * 1.5);   // glow in the lower iris
     ctx.fillStyle = col.line; ctx.beginPath(); ctx.ellipse(px, py + er * 0.08, er * 0.42 * ws, er * 0.62, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = "rgba(40,40,110,0.24)"; ctx.fillRect(ex - rx * 1.4, ey - ry * 2.2, rx * 2.8, lerp(lowY, ey - ry * 0.8, open) - (ey - ry * 2.2));   // shadow of the upper lid on the eyeball
-    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(px - er * 0.3 * ws, py - er * 0.42, er * 0.32 * Math.min(1, ws * 1.3), 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.arc(px + er * 0.32 * ws, py + er * 0.5, er * 0.14, 0, TAU); ctx.fill(); ctx.restore();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(px - er * 0.32 * ws, py - er * 0.44, er * 0.38 * Math.min(1, ws * 1.3), 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(px + er * 0.34 * ws, py + er * 0.5, er * 0.18, 0, TAU); ctx.fill(); ctx.restore();
     ctx.lineWidth = ow * 2.1; ctx.beginPath(); upper(); ctx.stroke();                                        // heavy upper lid
     ctx.lineWidth = ow * 1.1; ctx.beginPath(); ctx.moveTo(Ox, Oy); ctx.lineTo(Ox - sx * rx * 0.4, Oy - ry * 0.5); ctx.stroke();   // lash flick at the outer corner
     ctx.lineWidth = ow * 0.8; ctx.beginPath(); ctx.moveTo(Ix, Iy); lower(); ctx.stroke();                    // thin lower lid
@@ -317,7 +324,7 @@ export function drawDragon(ctx, d, view) {
   // ---- painting ----
   // Parts are painted far to near. Body sections and limb groups share one depth-sorted list, so a far leg can sit
   // between the rear body and the chest. Consecutive body sections are outlined together as one silhouette.
-  const outline = list => { ctx.fillStyle = ctx.strokeStyle = col.line; ctx.lineWidth = ow * 2; ctx.lineJoin = "round";
+  const outline = list => { ctx.fillStyle = ctx.strokeStyle = col.edge; ctx.lineWidth = ow * 2; ctx.lineJoin = "round";
     list.forEach(q => { if (!q.nol && !q.paint) { q.p(ctx); ctx.fill(); ctx.stroke(); } }); };
   const scalesOn = q => {                                            // rows of scales that sit on the centre line and move with the body
     const sm = q.sm, tone = shd[q.f]; let acc = 0, row = 0; ctx.beginPath();
