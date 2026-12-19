@@ -26,12 +26,11 @@ Only the map session edits it; ask it for changes.
 
 | Workstream | Owner (session) | Owns | Goal | State |
 | --- | --- | --- | --- | --- |
-| map, encounter, integration | map session (main tree, `dev`) | `src/map/`, `src/encounter/`, `src/main.js`, `src/style.css`, `src/events.js`, `docs/`, `CLAUDE.md` | Map, location, dragons appearing, encounter with tasks, wiring the screens together | first version on dev |
-| home | map session | `src/home/` | "Meine Drachen" screen: `openHome() -> Promise<void>`, lists friends, feeding and tasks via the care rules | in progress |
+| map, encounter, home, integration | map session (main tree, `dev`) | `src/map/`, `src/encounter/`, `src/home/`, `src/main.js`, `src/style.css`, `src/events.js`, `docs/`, `CLAUDE.md`, `README.md` | Map, dragons appearing, encounter with tasks, "Meine Drachen", wiring the screens together | working on dev, checked in desktop Chrome |
 | dragon look (rig port) | f5c246 (`drachen-bild`) | `src/dragons/` | Port the owner-chosen animated Canvas rig: static picture for markers, `mountDragon()` for the big live view | in progress |
-| language tasks | 13115c (`aufgaben`) | `src/tasks/` | German / English / Italian content, self-written, input `choice` | in progress |
+| curriculum | 13115c (`aufgaben`) | `src/tasks/`, `src/data/words.js` | Tasks graded by the Bavarian curriculum (LehrplanPLUS), grades 1–13: maths beyond grade 3 (division, larger numbers, later fractions, decimals, negative numbers, percent, terms – quick-answer only), language tasks by grade | in progress |
 | care | done (13115c) | `src/care/` | Hunger/learning over time, feeding, tasks keep dragons healthy (pure rules + tests) | done |
-| tasks (arithmetic) | done (13115c) | `src/tasks/` | Times tables, plus/minus by grade | done |
+| tasks | done (13115c) | `src/tasks/` | Arithmetic by grade + first German / English / Italian content | done |
 | storage | done (13115c) | `src/storage/` | IndexedDB storage, grade entry | done |
 | dragon data | done (f5c246) | `src/data/dragons.js` | Categories, species, subjects | first version done |
 
@@ -101,6 +100,8 @@ export function check(task, input) // -> boolean
 
 `grade` is the school grade 1–13 (number, numeric string, or missing → grade 1).
 Arithmetic is generated, never copied from books or sites. Grade table in `src/tasks/grades.js`.
+Maths and unknown subjects return `input: 'number'`. German, English and Italian return `input: 'choice'`
+with exactly 3 `choices` and a full German question.
 
 ### Storage – `src/storage/`
 
@@ -147,8 +148,7 @@ emit('friend:new', friend)   on('friend:new', fn)
 | How long a dragon stays | 30 minutes per slot, staggered per tile |
 | No GPS / permission denied | Test mode: start in a public park, walk by tapping the map |
 | Arithmetic per grade | Grade 1: plus/minus to 20. Grade 2: to 100 + times tables 1–10. Grade 3+: to 1000 + times tables |
-| Non-maths subjects | Until there is content, every subject asks arithmetic |
-| German / English / Italian task content | Not decided – needs an open-licence source or own lists |
+| Language content | Own list of 74 everyday words in `src/data/words.js` (nouns with article, verbs, adjectives, each with English + Italian). German: der/die/das, from grade 3 also Nomen/Verb/Adjektiv. English and Italian: pick the translation, same words in every grade for now |
 | How many tasks until a dragon joins | 3 correct answers; wrong answers only mean "try again" |
 | What "sick" means, and how fast | Food and learning each run down over 3 days; below half the dragon asks (hungry / curious); sick only when one is empty; never worse than sick; one feeding plus one solved task cures |
 | Data per deployment | Each deploy path (release, dev, previews) has its own database, so a preview cannot overwrite the release player's dragons |

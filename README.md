@@ -8,7 +8,10 @@ Ein Drachen-Lernspiel für Android-Handys. Läuft im Browser und lässt sich als
 | **Dev** | https://manuelkugelmann.github.io/Drago-Go/dev/ | `dev` |
 
 Auf dem Handy in Chrome öffnen und **App installieren** antippen (oder Menü ⋮ → „Zum Startbildschirm hinzufügen“).
-Release und Dev lassen sich nebeneinander installieren.
+Release und Dev lassen sich nebeneinander installieren und haben getrennte Spielstände.
+
+Am Schreibtisch ausprobieren, ohne GPS: [Dev im Testmodus](https://manuelkugelmann.github.io/Drago-Go/dev/?test) –
+man startet in einem Park und läuft, indem man auf die Karte tippt.
 
 ## Die Idee
 
@@ -18,16 +21,26 @@ Aufgaben lösen, damit sie gesund bleiben. Verschiedene Drachenarten (z. B. Eisd
 verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richten sich nach der Jahrgangsstufe
 (Lehrplan bayerische Grundschule und Gymnasium).
 
-Im Moment gibt es nur das Startbild.
+## Was schon geht
+
+- Karte, die dem eigenen Standort folgt; Drachen tauchen in der Umgebung auf und bleiben etwa 30 Minuten.
+- Das Gelände bestimmt die Drachen: am Wasser eher Wasserdrachen, im Park und Wald eher Walddrachen.
+- Wer näher als 60 m ist, kann einen Drachen antippen. Nach drei gelösten Aufgaben kommt er mit.
+- Beim ersten Start fragt das Spiel nach der Klasse; danach richten sich die Aufgaben.
+- „Meine Drachen“: Futter und Lernen nehmen über Tage ab; füttern und Aufgaben lösen hält die Drachen gesund.
+- Der Standort bleibt auf dem Gerät. Es gibt kein Konto, keinen Chat und keine Werbung.
 
 ## Entwickeln
 
 ```bash
 npm install
-npm run dev      # http://localhost:8080
+npm run dev      # http://localhost:8080  (mit ?test ohne GPS)
 npm test
 npm run build
 ```
+
+Arbeitsregeln und Aufbau: [`CLAUDE.md`](CLAUDE.md). Aufteilung und Schnittstellen: [`docs/briefing.md`](docs/briefing.md).
+Bibliotheken und Kartendaten: [`CREDITS.md`](CREDITS.md).
 
 ## Veröffentlichen
 

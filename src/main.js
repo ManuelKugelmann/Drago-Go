@@ -12,6 +12,7 @@ app.innerHTML = `
         <h1>Drago-Go</h1>
         <p class="start-claim">Drachen finden. Aufgaben lösen. Drachen pflegen.</p>
         <button type="button" id="go">Los geht’s!</button>
+        <button type="button" id="grade" class="secondary">Meine Klasse ändern</button>
         <button type="button" id="install" class="secondary" hidden>App installieren</button>
         <p class="start-build">Version ${__VERSION__} · ${__BUILD__}</p>
     </div>
@@ -32,6 +33,11 @@ goButton.addEventListener('click', async () => {
         goButton.disabled = false;
         goButton.textContent = 'Nochmal versuchen';
     }
+});
+
+document.getElementById('grade').addEventListener('click', async () => {
+    const { askGrade } = await import('./storage/grade.js');
+    await askGrade();
 });
 
 // Android/Chrome: offer our own install button once the PWA is installable.
