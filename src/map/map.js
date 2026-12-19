@@ -5,6 +5,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 ships its worker as a separate file; the bundler has to emit it and tell MapLibre where.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { pickSpecies } from '../data/dragons.js';
+import { dragonImage } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { startEncounter } from '../encounter/encounter.js';
 // Loaded with the map, not on demand: after an app update mid-game an on-demand chunk would be gone.
@@ -25,6 +26,7 @@ const VIEW_RADIUS_M = 350;
 /** A dragon can be met from this distance. Generous: dragons also land on roads and water. */
 const REACH_M = 60;
 const REFRESH_MS = 15000;
+const MARKER_PX = 76;
 
 const ERROR_TEXT = {
     denied: 'Ich darf deinen Standort nicht sehen. Erlaube den Standort für diese Seite und tippe dann auf „Nochmal“.',
@@ -110,8 +112,13 @@ export async function openMap(root, { test = false } = {}) {
         element.type = 'button';
         element.className = 'dragon-marker';
         element.setAttribute('aria-label', dragon.name);
-        // The drawn head reads better at marker size than the full rigged figure.
-        element.innerHTML = dragonSvg(dragon, 56);
+        // The rigged dragon itself stands on the map; the drawn head is the fallback.
+        try {
+            element.append(dragonImage(dragon, MARKER_PX));
+        } catch (error) {
+            console.warn(error);
+            element.innerHTML = dragonSvg(dragon, MARKER_PX);
+        }
         element.addEventListener('click', (event) => {
             event.stopPropagation();
             meet(dragon);
