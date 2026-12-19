@@ -1,10 +1,10 @@
 // Task engine. Pure: all chance comes from the injected `random`, so the same draws give the same task.
-import { arithmeticTask } from './arithmetic.js';
+import { mathsTask } from './maths.js';
 import { languageTask } from './language.js';
 
-// Maths and any unknown subject get arithmetic.
+// Maths and any unknown subject get maths.
 export function newTask({ subject, grade, random }) {
-    return languageTask(subject, grade, random) ?? arithmeticTask(grade, random);
+    return languageTask(subject, grade, random) ?? mathsTask(grade, random);
 }
 
 // 'choice': the tapped answer must be the right one.

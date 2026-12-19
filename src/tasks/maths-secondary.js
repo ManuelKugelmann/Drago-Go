@@ -1,0 +1,99 @@
+// Maths of the Gymnasium, as far as it fits a quick answer: negative numbers, powers, fractions,
+// decimals, percent, linear equations and functions. Each generator takes (random) and returns a task.
+import { integer, pick } from './chance.js';
+import { typed, tapped } from './answers.js';
+import { whole, decimal, bracketed } from './notation.js';
+
+const SUPERSCRIPT = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶'];
+const PRIME_DENOMINATORS = [5, 7, 11, 13]; // sums of such fractions never need shortening
+const SHORT_FRACTIONS = [[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [2, 5], [3, 5], [1, 6], [5, 6], [3, 8], [5, 8]];
+const PERCENTS = [5, 10, 20, 25, 50, 75];
+
+function nonZero(random, reach) {
+    const size = integer(random, 1, reach);
+    return integer(random, 0, 1) ? size : -size;
+}
+
+// Plus and minus across zero: −7 + 12, 5 − (−3).
+export function negativeSums(random) {
+    const first = nonZero(random, 20);
+    const b = nonZero(random, 20);
+    const adding = integer(random, 0, 1) === 1;
+    const plain = first > 0 && b > 0 && (adding || first >= b); // nothing negative in it or in its result
+    const a = plain ? -first : first;
+    const answer = adding ? a + b : a - b;
+    const mixedUp = adding ? a - b : a + b;
+    return tapped(random, `${whole(a)} ${adding ? '+' : '−'} ${bracketed(b)} = ?`, whole(answer), [mixedUp, -answer, answer + 2, answer - 2].map(whole));
+}
+
+// Times with signs: (−4) · 6.
+export function negativeTimes(random) {
+    const first = nonZero(random, 10);
+    const b = nonZero(random, 10);
+    const a = first > 0 && b > 0 ? -first : first;
+    const answer = a * b;
+    return tapped(random, `${bracketed(a)} · ${bracketed(b)} = ?`, whole(answer), [-answer, answer + a, answer - a].map(whole));
+}
+
+export function power(random) {
+    const base = integer(random, 2, 10);
+    const highest = base === 2 ? 6 : base === 10 ? 4 : base <= 5 ? 3 : 2;
+    const exponent = integer(random, 2, highest);
+    return typed(`${base}${SUPERSCRIPT[exponent]}`, base ** exponent);
+}
+
+// Same denominator: 3/11 + 5/11.
+export function fractionSums(random) {
+    const bottom = pick(random, PRIME_DENOMINATORS);
+    const sum = integer(random, 2, bottom - 1);
+    const a = integer(random, 1, sum - 1);
+    const adding = integer(random, 0, 1) === 1;
+    const top = adding ? sum : a;
+    const question = adding ? `${a}/${bottom} + ${sum - a}/${bottom}` : `${sum}/${bottom} − ${sum - a}/${bottom}`;
+    return tapped(random, `${question} = ?`, `${top}/${bottom}`, [`${top}/${2 * bottom}`, `${top + 1}/${bottom}`]);
+}
+
+export function shortenFraction(random) {
+    const [top, bottom] = pick(random, SHORT_FRACTIONS);
+    const factor = integer(random, 2, 5);
+    return tapped(random, `Kürze ${top * factor}/${bottom * factor} so weit wie möglich.`, `${top}/${bottom}`, [`${top}/${bottom + 1}`, `${top + 1}/${bottom + 1}`]);
+}
+
+// One and two places after the comma: 3,4 + 0,25.
+export function decimalSums(random) {
+    const a = integer(random, 11, 99) * 10;
+    const b = integer(random, 1, 99);
+    const adding = integer(random, 0, 1) === 1;
+    const answer = adding ? a + b : a - b;
+    const misaligned = adding ? a / 10 + b : Math.abs(a / 10 - b);
+    return tapped(random, `${decimal(a)} ${adding ? '+' : '−'} ${decimal(b)} = ?`, decimal(answer), [misaligned, answer + 10, answer - 10, answer + 100].map(decimal));
+}
+
+export function percent(random) {
+    const share = pick(random, PERCENTS);
+    const base = integer(random, 1, 25) * 20;
+    return typed(`${share} % von ${base}`, (base * share) / 100);
+}
+
+// a · x + b = c with a whole solution from 1 up.
+export function equation(random) {
+    const a = integer(random, 2, 9);
+    const x = integer(random, 1, 12);
+    const b = integer(random, 1, 20);
+    return typed(`${a} · x + ${b} = ${a * x + b};  x`, x);
+}
+
+// The same with negative numbers in it; the solution may be negative, so it is tapped.
+export function equationWithSigns(random) {
+    const a = integer(random, 2, 9);
+    const x = nonZero(random, 9);
+    const b = integer(random, 1, 20);
+    return tapped(random, `${a} · x − ${b} = ${whole(a * x - b)};  x = ?`, whole(x), [-x, x + 1, x - 1].map(whole));
+}
+
+export function functionValue(random) {
+    const slope = integer(random, 2, 5);
+    const start = integer(random, 1, 9);
+    const x = integer(random, 1, 6);
+    return typed(`f(x) = ${slope} · x + ${start};  f(${x})`, slope * x + start);
+}

@@ -1,0 +1,39 @@
+// Which maths a grade (Jahrgangsstufe) gets, as data: task kind -> weight (how often it comes).
+// The order of topics follows the Bavarian LehrplanPLUS (Grundschule 1–4, Gymnasium from 5);
+// only what fits a quick answer is in. The owner's brief – times tables, plus/minus up to 1000 –
+// stays the larger part in grades 2 to 4. From grade 8 on the mix stays the same for now.
+// `max` is the largest number in plus/minus tasks.
+export const MATHS_BY_GRADE = [
+    { from: 1, max: 20, kinds: { plus: 1, minus: 1 } },
+    { from: 2, max: 100, kinds: { plus: 3, minus: 3, times: 4 } },
+    { from: 3, max: 1000, kinds: { plus: 3, minus: 3, times: 3, divide: 1 } },
+    { from: 4, max: 1000, kinds: { plus: 3, minus: 3, times: 3, divide: 2, remainder: 1, timesTens: 1, largeNumbers: 1 } },
+    { from: 5, max: 1000, kinds: { plus: 1, minus: 1, times: 2, divide: 1, remainder: 1, timesTens: 1, largeNumbers: 1, negativeSums: 2, negativeTimes: 1, power: 2 } },
+    { from: 6, max: 1000, kinds: { times: 1, negativeSums: 1, power: 1, fractionSums: 2, shortenFraction: 2, decimalSums: 2, percent: 1 } },
+    { from: 7, max: 1000, kinds: { negativeSums: 1, negativeTimes: 2, fractionSums: 1, decimalSums: 1, percent: 2, power: 1, equation: 3 } },
+    { from: 8, max: 1000, kinds: { negativeTimes: 1, percent: 2, power: 1, equation: 2, equationWithSigns: 2, functionValue: 2, shortenFraction: 1 } },
+];
+
+export const HIGHEST_GRADE = 13;
+
+// Which language tasks a grade gets, per subject. A grade below the first row has no tasks in that
+// subject yet and gets maths instead.
+// German (LehrplanPLUS Deutsch): nouns with article, plural, the kinds of word and first spelling in
+// grades 1/2; tenses and cases in 3/4; harder spelling from 5.
+// English starts in grade 3 in Bavaria; grammar from grade 5 follows the Gymnasium plan.
+// Italian is a beginner's subject in every grade: at school it starts in grade 8 at the earliest,
+// but a dragon that wants Italian should have something to ask a younger child too.
+export const LANGUAGE_BY_GRADE = {
+    german: [
+        { from: 1, kinds: { article: 1 } },
+        { from: 2, kinds: { article: 2, plural: 2, wordKind: 1, spelling: 2 } },
+        { from: 3, kinds: { article: 1, plural: 1, wordKind: 2, spelling: 2, tense: 1 } },
+        { from: 4, kinds: { wordKind: 1, spelling: 2, tense: 2, caseGap: 2 } },
+        { from: 5, kinds: { wordKind: 1, spelling: 3, tense: 2, caseGap: 3 } },
+    ],
+    english: [
+        { from: 3, kinds: { words: 1 } },
+        { from: 5, kinds: { words: 1, moreWords: 2, grammar: 3 } },
+    ],
+    italian: [{ from: 3, kinds: { italianWords: 1 } }],
+};

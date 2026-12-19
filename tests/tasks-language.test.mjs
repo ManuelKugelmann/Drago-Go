@@ -2,67 +2,123 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newTask, check } from '../src/tasks/tasks.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
+import { PLURALS, SPELLINGS, CASE_GAPS, TENSE_NAMES, TENSE_SENTENCES } from '../src/data/german.js';
+import { MORE_WORDS, GRAMMAR_GAPS } from '../src/data/english.js';
 import { seeded } from './seeded.mjs';
 
-const WORDS = [...NOUNS, ...VERBS, ...ADJECTIVES];
+const GRADES = Array.from({ length: 13 }, (_, index) => index + 1);
+const FIRST_WORDS = [...NOUNS, ...VERBS, ...ADJECTIVES];
+const ALL_WORDS = [...FIRST_WORDS, ...MORE_WORDS.flat()];
 const KIND_OF = new Map([
     ...NOUNS.map((word) => [word.de, 'Nomen']),
     ...VERBS.map((word) => [word.de, 'Verb']),
     ...ADJECTIVES.map((word) => [word.de, 'Adjektiv']),
 ]);
 const quoted = (question) => /„(.+)“/.exec(question)?.[1];
+const afterGap = (question) => question.split('?  ')[1];
 
-function tasks(subject, grade, count = 400) {
+function tasks(subject, grade, count = 500) {
     const random = seeded(grade * 31 + subject.length);
     return Array.from({ length: count }, () => newTask({ subject, grade, random }));
 }
 
 function assertChoiceTask(task) {
-    assert.deepEqual(Object.keys(task).sort(), ['answer', 'choices', 'input', 'question']);
+    assert.deepEqual(Object.keys(task).sort(), ['answer', 'choices', 'input', 'question'], task.question);
     assert.equal(task.input, 'choice');
-    assert.equal(task.choices.length, 3);
+    assert.equal(task.choices.length, 3, task.question);
     assert.equal(new Set(task.choices).size, 3, `${task.question}: ${task.choices}`);
     assert.ok(task.choices.includes(task.answer), task.question);
     for (const choice of task.choices) assert.equal(check(task, choice), choice === task.answer);
 }
 
-test('the word lists are complete and have no doubles', () => {
-    for (const word of WORDS) for (const field of ['de', 'en', 'it']) assert.ok(word[field], JSON.stringify(word));
+// What kind of language task a question is, and the answer the data says is right.
+function rightAnswer(question) {
+    if (question.startsWith('der, die oder das?')) return ['article', NOUNS.find((noun) => question.endsWith(`___ ${noun.de}`)).article];
+    if (question.startsWith('Was ist die Mehrzahl')) return ['plural', PLURALS.find((entry) => entry.word === quoted(question)).forms[0]];
+    if (question.startsWith('Welche Wortart')) return ['wordKind', KIND_OF.get(quoted(question))];
+    if (question.startsWith('Welche Zeit')) {
+        for (const sentence of TENSE_SENTENCES) for (const key in sentence) if (sentence[key] === quoted(question)) return ['tense', TENSE_NAMES[key]];
+    }
+    if (question.startsWith('Welches Wort ist richtig geschrieben?')) return ['spelling', null];
+    if (question.startsWith('Welches Wort passt?')) {
+        const german = CASE_GAPS.find((entry) => entry.text === afterGap(question));
+        if (german) return ['caseGap', german.forms[0]];
+        return ['grammar', GRAMMAR_GAPS.find((entry) => entry.text === afterGap(question)).forms[0]];
+    }
+    const field = question.endsWith('auf Englisch?') ? 'en' : question.endsWith('auf Italienisch?') ? 'it' : null;
+    assert.ok(field, `unexpected question: ${question}`);
+    return [field === 'en' ? 'english words' : 'italian words', ALL_WORDS.find((word) => word.de === quoted(question))[field]];
+}
+
+function kindsIn(subject, grade) {
+    const kinds = new Set();
+    for (const task of tasks(subject, grade)) {
+        assertChoiceTask(task);
+        const [kind, answer] = rightAnswer(task.question);
+        if (kind === 'spelling') assert.ok(SPELLINGS.some((entry) => entry.forms[0] === task.answer && entry.from <= grade), task.answer);
+        else assert.equal(task.answer, answer, task.question);
+        kinds.add(kind);
+    }
+    return [...kinds].sort();
+}
+
+test('the lists are complete, have no doubles, and every entry has one right and two wrong forms', () => {
+    for (const word of FIRST_WORDS) for (const field of ['de', 'en', 'it']) assert.ok(word[field], JSON.stringify(word));
     for (const noun of NOUNS) assert.ok(['der', 'die', 'das'].includes(noun.article), noun.de);
     for (const list of [NOUNS, VERBS, ADJECTIVES]) {
         for (const field of ['de', 'en', 'it']) assert.equal(new Set(list.map((word) => word[field])).size, list.length, field);
     }
-    assert.equal(KIND_OF.size, WORDS.length);
+    for (const list of MORE_WORDS) {
+        assert.ok(list.length >= 3);
+        for (const field of ['de', 'en']) assert.equal(new Set(list.map((word) => word[field])).size, list.length, field);
+    }
+    assert.equal(new Set(ALL_WORDS.map((word) => word.de)).size, ALL_WORDS.length, 'a German word is in two lists');
+    for (const entry of [...PLURALS, ...SPELLINGS, ...CASE_GAPS, ...GRAMMAR_GAPS]) {
+        assert.equal(entry.forms.length, 3, JSON.stringify(entry));
+        assert.equal(new Set(entry.forms).size, 3, JSON.stringify(entry));
+    }
+    for (const entry of [...CASE_GAPS, ...GRAMMAR_GAPS]) assert.equal(entry.text.split('___').length, 2, entry.text);
+    for (const list of [CASE_GAPS, GRAMMAR_GAPS]) assert.equal(new Set(list.map((entry) => entry.text)).size, list.length);
+    const sentences = TENSE_SENTENCES.flatMap((sentence) => Object.keys(TENSE_NAMES).map((key) => sentence[key]));
+    assert.equal(new Set(sentences).size, TENSE_SENTENCES.length * 4);
 });
 
-test('English and Italian ask for the right translation in every grade', () => {
-    for (const [subject, field, name] of [['english', 'en', 'Englisch'], ['italian', 'it', 'Italienisch']]) {
-        for (const grade of [1, 4, 9, 13]) {
-            for (const task of tasks(subject, grade, 150)) {
-                assertChoiceTask(task);
-                assert.ok(task.question.endsWith(`auf ${name}?`), task.question);
-                const word = WORDS.find((each) => each.de === quoted(task.question));
-                assert.equal(task.answer, word[field], task.question);
+test('German grows with the grade: articles first, then plural, word kinds, spelling, tenses, cases', () => {
+    assert.deepEqual(kindsIn('german', 1), ['article']);
+    assert.deepEqual(kindsIn('german', 2), ['article', 'plural', 'spelling', 'wordKind']);
+    assert.deepEqual(kindsIn('german', 3), ['article', 'plural', 'spelling', 'tense', 'wordKind']);
+    assert.deepEqual(kindsIn('german', 4), ['caseGap', 'spelling', 'tense', 'wordKind']);
+    for (const grade of [5, 9, 13]) assert.deepEqual(kindsIn('german', grade), ['caseGap', 'spelling', 'tense', 'wordKind']);
+});
+
+test('English starts in grade 3 with words and gets grammar from grade 5', () => {
+    for (const grade of [3, 4]) assert.deepEqual(kindsIn('english', grade), ['english words']);
+    for (const grade of [5, 6, 10, 13]) assert.deepEqual(kindsIn('english', grade), ['english words', 'grammar']);
+    const gaps = (grade) => new Set(tasks('english', grade, 1500).map((task) => afterGap(task.question)).filter(Boolean));
+    for (const text of gaps(5)) assert.equal(GRAMMAR_GAPS.find((entry) => entry.text === text).from, 5, text);
+    assert.equal(gaps(6).size, GRAMMAR_GAPS.length);
+});
+
+test('Italian stays with the first words from grade 3 on', () => {
+    for (const grade of [3, 8, 13]) {
+        assert.deepEqual(kindsIn('italian', grade), ['italian words']);
+        for (const task of tasks('italian', grade, 200)) assert.ok(FIRST_WORDS.some((word) => word.de === quoted(task.question)));
+    }
+});
+
+test('before a language starts at school its dragons ask maths', () => {
+    for (const subject of ['english', 'italian']) {
+        for (const grade of [1, 2, undefined, 'abc']) {
+            for (const task of tasks(subject, grade ?? 1, 50).concat(newTask({ subject, grade, random: seeded(1) }))) {
+                assert.equal(task.input, 'number', task.question);
             }
         }
     }
 });
 
-test('German asks for the article, and from grade 3 also for the kind of word', () => {
-    for (const grade of [1, 2, 3, 8]) {
-        const all = tasks('german', grade);
-        const kinds = all.filter((task) => task.question.startsWith('Welche Wortart'));
-        assert.equal(kinds.length > 0, grade >= 3, `grade ${grade}`);
-        assert.ok(kinds.length < all.length);
-        for (const task of all) {
-            assertChoiceTask(task);
-            if (kinds.includes(task)) {
-                assert.equal(task.answer, KIND_OF.get(quoted(task.question)), task.question);
-            } else {
-                const noun = NOUNS.find((each) => task.question.endsWith(`___ ${each.de}`));
-                assert.equal(task.answer, noun.article, task.question);
-            }
-        }
+test('every subject gives a task in every grade', () => {
+    for (const subject of ['german', 'english', 'italian']) {
+        for (const grade of GRADES) for (const task of tasks(subject, grade, 30)) assert.ok(task.question && task.answer);
     }
 });
 
@@ -71,15 +127,26 @@ test('language tasks are the same for the same draws and use no other chance', (
         throw new Error('Math.random must not be used');
     });
     for (const subject of ['german', 'english', 'italian']) {
-        assert.deepEqual(newTask({ subject, grade: 4, random: seeded(5) }), newTask({ subject, grade: 4, random: seeded(5) }));
-        for (const value of [0, 0.999999, 1]) assertChoiceTask(newTask({ subject, grade: 4, random: () => value }));
+        for (const grade of [4, 7]) {
+            assert.deepEqual(newTask({ subject, grade, random: seeded(5) }), newTask({ subject, grade, random: seeded(5) }));
+            for (let step = 0; step <= 20; step++) assertChoiceTask(newTask({ subject, grade, random: () => step / 20 }));
+        }
+    }
+});
+
+test('the right answer is not always in the same place', () => {
+    for (const [subject, grade] of [['english', 4], ['english', 7], ['german', 5], ['italian', 3]]) {
+        const places = new Set(tasks(subject, grade, 200).map((task) => task.choices.indexOf(task.answer)));
+        assert.deepEqual([...places].sort(), [0, 1, 2], subject);
     }
 });
 
 test('changing the choices of one task does not change the next task', () => {
-    const first = newTask({ subject: 'german', grade: 1, random: seeded(1) });
-    first.choices.length = 0;
-    assertChoiceTask(newTask({ subject: 'german', grade: 1, random: seeded(1) }));
+    for (const grade of [1, 3]) {
+        const first = newTask({ subject: 'german', grade, random: seeded(1) });
+        first.choices.length = 0;
+        assertChoiceTask(newTask({ subject: 'german', grade, random: seeded(1) }));
+    }
 });
 
 test('check on a choice task wants exactly the right answer and never throws', () => {
@@ -87,9 +154,4 @@ test('check on a choice task wants exactly the right answer and never throws', (
     assert.equal(check(task, 'dog'), true);
     assert.equal(check(task, ' dog '), true);
     for (const wrong of ['cat', 'Dog', '', null, undefined, 1, {}]) assert.equal(check(task, wrong), false);
-});
-
-test('the right translation is not always in the same place', () => {
-    const places = new Set(tasks('english', 4, 60).map((task) => task.choices.indexOf(task.answer)));
-    assert.deepEqual([...places].sort(), [0, 1, 2]);
 });

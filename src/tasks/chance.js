@@ -20,3 +20,15 @@ export function shuffled(random, list) {
     }
     return copy;
 }
+
+// One key of `weights` ({ key: weight }), drawn in proportion to its weight.
+export function weighted(random, weights) {
+    const entries = Object.entries(weights);
+    const total = entries.reduce((sum, [, weight]) => sum + weight, 0);
+    let rest = Math.min(Math.max(random(), 0), 1) * total;
+    for (const [key, weight] of entries) {
+        rest -= weight;
+        if (rest < 0) return key;
+    }
+    return entries.at(-1)[0];
+}

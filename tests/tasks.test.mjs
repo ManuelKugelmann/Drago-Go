@@ -1,58 +1,133 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newTask, check } from '../src/tasks/tasks.js';
-import { arithmeticLevel } from '../src/tasks/grades.js';
 import { seeded } from './seeded.mjs';
 
-const ARITHMETIC_SUBJECTS = ['math', 'something-new', undefined];
-const OPERATORS = { '+': (a, b) => a + b, '−': (a, b) => a - b, '·': (a, b) => a * b };
+const GRADES = Array.from({ length: 13 }, (_, index) => index + 1);
+const SUPERSCRIPT = '⁰¹²³⁴⁵⁶';
+const CORE = /^\d+ [+−·] \d+$/; // the brief: plus, minus, times tables
 
-function parse(question) {
-    const match = /^(\d+) ([+−·]) (\d+)$/.exec(question);
-    assert.ok(match, `unexpected question format: ${question}`);
-    return { a: Number(match[1]), operator: match[2], b: Number(match[3]) };
+// What a number written for the player is worth: '−24', '340 000', '3,65', '5/8'.
+function value(text) {
+    const plain = text.replace(/\u00a0/g, '').replace(/−/g, '-').replace(',', '.').replace(/[()]/g, '');
+    const fraction = /^(-?\d+)\/(\d+)$/.exec(plain);
+    const number = fraction ? Number(fraction[1]) / Number(fraction[2]) : Number(plain);
+    assert.ok(Number.isFinite(number), `not a number: "${text}"`);
+    return number;
 }
 
-function assertTask(task, grade) {
-    const { max, kinds } = arithmeticLevel(grade);
-    assert.deepEqual(Object.keys(task).sort(), ['answer', 'input', 'question']);
-    assert.equal(task.input, 'number');
-    assert.equal(typeof task.answer, 'string');
+const same = (a, b) => Math.abs(a - b) < 1e-9;
+const gcd = (a, b) => (b ? gcd(b, a % b) : a);
 
-    const { a, operator, b } = parse(task.question);
-    const result = OPERATORS[operator](a, b);
-    assert.equal(task.answer, String(result), task.question);
-    assert.ok(a >= 1 && b >= 1 && result >= 1, `${task.question} has a number below 1`);
+// The right result of a question, worked out here independently of the generators.
+function solve(question) {
+    let m;
+    if ((m = /^Kürze (\d+)\/(\d+) so weit wie möglich\.$/.exec(question))) return m[1] / m[2];
+    if ((m = /^(\d+) % von (\d+)$/.exec(question))) return (m[1] * m[2]) / 100;
+    if ((m = /^(\d+) · x ([+−]) (\d+) = ([^ ]+);  x( = \?)?$/.exec(question))) {
+        return (value(m[4]) + (m[2] === '+' ? -m[3] : +m[3])) / m[1];
+    }
+    if ((m = /^f\(x\) = (\d+) · x \+ (\d+);  f\((\d+)\)$/.exec(question))) return m[1] * m[3] + +m[2];
+    if ((m = /^(\d+)([⁰¹²³⁴⁵⁶])$/.exec(question))) return m[1] ** SUPERSCRIPT.indexOf(m[2]);
+    m = /^([^ ]+) ([+−·:]) ([^ ]+)( = \?)?$/.exec(question);
+    assert.ok(m, `unexpected question: ${question}`);
+    const [a, b] = [value(m[1]), value(m[3])];
+    return { '+': a + b, '−': a - b, '·': a * b, ':': a / b }[m[2]];
+}
 
-    if (operator === '·') {
-        assert.ok(kinds.includes('times'), `grade ${grade} must not get ${task.question}`);
-        assert.ok(a <= 10 && b <= 10, `${task.question} is outside the times tables`);
-    } else {
-        assert.ok(Math.max(a, b, result) <= max, `${task.question} leaves 1..${max} in grade ${grade}`);
+function assertRemainder(task) {
+    const [, number, divisor] = /^(\d+) : (\d+) = \?$/.exec(task.question).map(Number);
+    const right = task.choices.filter((choice) => {
+        const [, whole, rest] = /^(\d+) Rest (\d+)$/.exec(choice).map(Number);
+        return whole * divisor + rest === number && rest < divisor;
+    });
+    assert.deepEqual(right, [task.answer], task.question);
+    assert.ok(!task.answer.endsWith('Rest 0'), task.question);
+}
+
+function assertTask(task) {
+    const text = `${task.question} -> ${task.answer}`;
+    if (task.input === 'number') {
+        assert.deepEqual(Object.keys(task).sort(), ['answer', 'input', 'question'], text);
+        assert.match(task.answer, /^\d{1,5}$/, `${text}: must fit the number pad`);
+        assert.ok(same(solve(task.question), Number(task.answer)), text);
+        return;
+    }
+    assert.deepEqual(Object.keys(task).sort(), ['answer', 'choices', 'input', 'question'], text);
+    assert.equal(task.input, 'choice', text);
+    assert.equal(task.choices.length, 3, text);
+    assert.equal(new Set(task.choices).size, 3, `${text}: ${task.choices}`);
+    assert.ok(/( = \?|\.)$/.test(task.question), `${text}: a tapped question is shown as it is`);
+    if (task.answer.includes('Rest')) return assertRemainder(task);
+    const result = solve(task.question);
+    const right = task.choices.filter((choice) => same(value(choice), result));
+    assert.deepEqual(right, [task.answer], `${text}: exactly one choice may be right (${task.choices})`);
+    if (task.question.startsWith('Kürze')) {
+        const [top, bottom] = task.answer.split('/').map(Number);
+        assert.equal(gcd(top, bottom), 1, text);
     }
 }
 
-test('maths and unknown subjects get a valid sum inside the number range of every grade', () => {
-    for (let grade = 1; grade <= 13; grade++) {
-        for (const subject of ARITHMETIC_SUBJECTS) {
-            const random = seeded(grade * 100 + String(subject).length);
-            for (let i = 0; i < 300; i++) assertTask(newTask({ subject, grade, random }), grade);
+function tasks(grade, count = 600, subject = 'math') {
+    const random = seeded(grade * 100 + 7);
+    return Array.from({ length: count }, () => newTask({ subject, grade, random }));
+}
+
+test('every grade gets right maths tasks that the screens can ask', () => {
+    for (const grade of GRADES) for (const task of tasks(grade)) assertTask(task);
+});
+
+test('an unknown or missing subject gets maths', () => {
+    for (const subject of ['something-new', undefined]) for (const task of tasks(4, 50, subject)) assertTask(task);
+});
+
+test('grades 1 to 3 stay in their number range and type every answer', () => {
+    for (const [grade, max] of [[1, 20], [2, 100], [3, 1000]]) {
+        for (const task of tasks(grade)) {
+            assert.equal(task.input, 'number', task.question);
+            const numbers = [...task.question.matchAll(/\d+/g)].map(Number);
+            if (/[+−]/.test(task.question)) assert.ok(Math.max(...numbers, Number(task.answer)) <= max, `grade ${grade}: ${task.question}`);
+            assert.ok(Number(task.answer) >= 1, task.question);
         }
+    }
+    assert.ok(tasks(1).every((task) => /^\d+ [+−] \d+$/.test(task.question)));
+    assert.ok(tasks(2).some((task) => task.question.includes('·')));
+    assert.ok(tasks(3).some((task) => Number(task.answer) > 100));
+});
+
+test('times tables and plus/minus stay the larger part in grades 2 to 4', () => {
+    for (const grade of [2, 3, 4]) {
+        const all = tasks(grade, 1000);
+        const core = all.filter((task) => CORE.test(task.question) && !/0 · /.test(task.question));
+        assert.ok(core.length > all.length / 2, `grade ${grade}: ${core.length} of ${all.length}`);
     }
 });
 
-test('grade 1 stays within 20 without times tables, grade 3 reaches beyond 100', () => {
-    const random = seeded(7);
-    const tasks = (grade) => Array.from({ length: 400 }, () => newTask({ subject: 'math', grade, random }));
-    assert.ok(tasks(1).every((a) => !a.question.includes('·') && Number(a.answer) <= 20));
-    assert.ok(tasks(2).some((a) => a.question.includes('·')));
-    assert.ok(tasks(3).some((a) => Number(a.answer) > 100));
+test('each topic first appears in its grade', () => {
+    const firstGrade = (pattern) => GRADES.find((grade) => tasks(grade).some((task) => pattern.test(task.question)));
+    assert.equal(firstGrade(/ : \d+$/), 3, 'division');
+    assert.equal(firstGrade(/ : \d+ = \?$/), 4, 'division with remainder');
+    assert.equal(firstGrade(/000/), 4, 'large numbers');
+    assert.equal(firstGrade(/−\d/), 5, 'negative numbers');
+    assert.equal(firstGrade(/[²³⁴⁵⁶]/), 5, 'powers');
+    assert.equal(firstGrade(/\//), 6, 'fractions');
+    assert.equal(firstGrade(/,\d/), 6, 'decimals');
+    assert.equal(firstGrade(/%/), 6, 'percent');
+    assert.equal(firstGrade(/x/), 7, 'equations');
+    assert.equal(firstGrade(/f\(/), 8, 'functions');
+});
+
+test('sign tasks always have something negative in them', () => {
+    for (const task of tasks(7, 2000)) {
+        const signs = /^\(?[−\d]+\)? [+−·] \(?[−\d]+\)? = \?$/.test(task.question);
+        if (signs) assert.ok(/−\d/.test(task.question) || task.answer.startsWith('−'), task.question);
+    }
 });
 
 test('the same draws give the same task', () => {
-    const one = newTask({ subject: 'math', grade: 3, random: seeded(42) });
-    const two = newTask({ subject: 'math', grade: 3, random: seeded(42) });
-    assert.deepEqual(one, two);
+    for (const grade of GRADES) {
+        assert.deepEqual(newTask({ subject: 'math', grade, random: seeded(42) }), newTask({ subject: 'math', grade, random: seeded(42) }));
+    }
 });
 
 test('chance comes only from the injected random', (t) => {
@@ -62,20 +137,21 @@ test('chance comes only from the injected random', (t) => {
     t.mock.method(Date, 'now', () => {
         throw new Error('Date.now must not be used');
     });
-    newTask({ subject: 'math', grade: 2, random: seeded(1) });
+    for (const grade of GRADES) for (const task of tasks(grade, 50)) assertTask(task);
 });
 
-test('the edges of random stay in range', () => {
-    for (const value of [0, 0.999999, 1]) {
-        for (let grade = 1; grade <= 4; grade++) assertTask(newTask({ subject: 'math', grade, random: () => value }), grade);
+test('the edges of random give right tasks too', () => {
+    for (const grade of GRADES) {
+        for (let step = 0; step <= 40; step++) assertTask(newTask({ subject: 'math', grade, random: () => step / 40 }));
+        assertTask(newTask({ subject: 'math', grade, random: () => 0.999999 }));
     }
 });
 
 test('a missing or odd grade still gives a task', () => {
-    const odd = [undefined, null, '', 'abc', 0, -3];
-    for (const grade of odd) assertTask(newTask({ subject: 'math', grade, random: seeded(3) }), 1);
-    assertTask(newTask({ subject: 'math', grade: '2', random: seeded(3) }), 2);
-    assertTask(newTask({ subject: 'math', grade: 99, random: seeded(3) }), 13);
+    const easy = (task) => /^\d+ [+−] \d+$/.test(task.question) && Number(task.answer) <= 20;
+    for (const grade of [undefined, null, '', 'abc', 0, -3]) assert.ok(easy(newTask({ subject: 'math', grade, random: seeded(3) })), String(grade));
+    assertTask(newTask({ subject: 'math', grade: '2', random: seeded(3) }));
+    assertTask(newTask({ subject: 'math', grade: 99, random: seeded(3) }));
 });
 
 test('check accepts what a child types and rejects the rest without throwing', () => {
