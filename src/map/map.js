@@ -15,6 +15,8 @@ import { load, update } from '../storage/storage.js';
 import { circlePolygon, distanceMeters } from './geo.js';
 import { TEST_START, watchLocation } from './location.js';
 import { paintMap } from './paint.js';
+import { createPlaceMarkers } from './placeMarkers.js';
+import { spawnsAtLure } from './places.js';
 import { spawnsAround } from './spawn.js';
 import { categoryFromTerrain, followsTerrain } from './terrain.js';
 
@@ -43,6 +45,7 @@ export async function openMap(root, { test = false } = {}) {
             <p class="map-hint" hidden></p>
             <div class="map-bar">
                 <button type="button" class="map-friends"></button>
+                <span class="map-food" hidden></span>
                 <button type="button" class="map-center" hidden aria-label="Zu mir zurück">◎</button>
             </div>
             <p class="map-toast" role="status" hidden></p>
@@ -72,6 +75,10 @@ export async function openMap(root, { test = false } = {}) {
     let inEncounter = false;
     let stopWatching = () => {};
     let growTrees = () => {};
+    /** Berry bushes and meeting points; set once the map has loaded. */
+    let placeMarkers = null;
+    /** Meeting points around the player: each attracts a few extra dragons. */
+    let lures = [];
     let toastTimer = 0;
     /** Spawn id -> species id, so a dragon keeps its kind for the whole session. */
     const resolved = new Map();
@@ -133,7 +140,15 @@ export async function openMap(root, { test = false } = {}) {
     function refresh() {
         if (!me || !map) return;
         const live = new Set();
-        for (const spawn of spawnsAround(me, VIEW_RADIUS_M, Date.now())) {
+        const now = Date.now();
+        const spawns = spawnsAround(me, VIEW_RADIUS_M, now);
+        for (const lure of lures) {
+            for (const spawn of spawnsAtLure(lure, now)) {
+                const distance = distanceMeters(me, spawn);
+                if (distance <= VIEW_RADIUS_M) spawns.push({ ...spawn, distance });
+            }
+        }
+        for (const spawn of spawns) {
             if (metIds.has(spawn.id)) continue;
             let entry = shown.get(spawn.id);
             if (!entry) {
@@ -192,6 +207,7 @@ export async function openMap(root, { test = false } = {}) {
         if (!map) createMap();
         meMarker.setLngLat([me.lon, me.lat]);
         drawReach();
+        if (placeMarkers) lures = placeMarkers.refresh(me);
         if (following) map.easeTo({ center: [me.lon, me.lat], duration: 600 });
         refresh();
     }
@@ -227,10 +243,25 @@ export async function openMap(root, { test = false } = {}) {
             map.addLayer({ id: 'reach-fill', type: 'fill', source: 'reach', paint: { 'fill-color': '#ffb347', 'fill-opacity': 0.14 } });
             map.addLayer({ id: 'reach-line', type: 'line', source: 'reach', paint: { 'line-color': '#ffb347', 'line-width': 2, 'line-opacity': 0.8 } });
             mapReady = true;
+            createPlaceMarkers(map, {
+                viewRadius: VIEW_RADIUS_M,
+                reach: REACH_M,
+                toast,
+                onFood(count) {
+                    const el = $('.map-food');
+                    el.textContent = count === 1 ? '1 Beere' : `${count} Beeren`;
+                    el.hidden = false;
+                }
+            }).then((markers) => {
+                placeMarkers = markers;
+                if (me) lures = markers.refresh(me);
+                refresh();
+            });
             refresh();
         });
         // Terrain is only known once the tiles under a dragon are drawn.
         map.on('idle', () => {
+            if (me && placeMarkers) lures = placeMarkers.refresh(me);
             refresh();
             if (me) growTrees(me);
         });

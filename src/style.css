@@ -159,6 +159,14 @@ button:disabled { opacity: 0.7; }
     box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
 }
 
+.map-food {
+    margin-right: auto;
+    padding: 8px 14px;
+    border-radius: 20px;
+    background: rgb(13 40 51 / 0.92);
+    font-weight: 600;
+}
+
 .map-center {
     pointer-events: auto;
     width: 56px;
@@ -212,6 +220,22 @@ button:disabled { opacity: 0.7; }
     cursor: pointer;
     filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.45));
 }
+
+.place-marker {
+    min-height: 0;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border-radius: 50%;
+    background: transparent;
+    filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.35));
+}
+
+.place-bush { cursor: pointer; }
+.place-bush.near svg { animation: hop 1.4s ease-in-out infinite; transform-origin: 50% 100%; }
+.place-bush.resting .berries { display: none; }
+.place-bush.resting { opacity: 0.75; }
+.place-lure .spark { animation: twinkle 1.8s ease-in-out infinite; transform-origin: 12px 14px; }
 
 .dragon-marker > * {
     display: block;
@@ -272,6 +296,11 @@ button:disabled { opacity: 0.7; }
 @keyframes float {
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(-10px); }
+}
+
+@keyframes twinkle {
+    0%, 100% { transform: scale(0.7); opacity: 0.5; }
+    50% { transform: scale(1.15); opacity: 1; }
 }
 
 @keyframes breathe {

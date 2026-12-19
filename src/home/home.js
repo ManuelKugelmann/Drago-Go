@@ -1,6 +1,7 @@
 // "Meine Drachen": the befriended dragons, how they feel, feeding and learning with them.
 import './home.css';
 import { feed, newRecord, taskSolved } from '../care/care.js';
+import { START_FOOD, useFood } from '../care/food.js';
 import { dragonImage } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { gamesFor, playGame } from '../games/games.js';
@@ -33,6 +34,7 @@ function meter(label, value) {
 export async function openHome() {
     const [friends, grade] = await Promise.all([load('friends', []), load('grade', 1)]);
     let records = await load('care', {});
+    let food = await load('food', START_FOOD);
 
     return new Promise((done) => {
         const screen = element('div', 'home');
@@ -44,9 +46,10 @@ export async function openHome() {
         title.id = 'home-title';
         const back = element('button', 'home-close secondary', 'Zurück');
         back.type = 'button';
+        const basket = element('p', 'home-food');
         header.append(title, back);
         const list = element('div', 'home-list');
-        screen.append(header, list);
+        screen.append(header, basket, list);
 
         // Applies one care step to one friend and shows what the dragon says about it.
         async function care(friend, step, reply) {
@@ -67,10 +70,14 @@ export async function openHome() {
             const body = element('div', 'home-body');
             const says = element('p', 'home-says', reply ?? view.says);
             says.setAttribute('role', 'status');
-            const feedButton = element('button', 'home-feed', view.canFeed ? 'Füttern' : 'Ich bin satt');
+            const feedButton = element('button', 'home-feed', !view.canFeed ? 'Ich bin satt' : food > 0 ? 'Füttern' : 'Keine Beeren');
             feedButton.type = 'button';
-            feedButton.disabled = !view.canFeed;
-            feedButton.addEventListener('click', () => care(friend, feed, 'Mmh, lecker! Danke!'));
+            feedButton.disabled = !view.canFeed || food <= 0;
+            feedButton.addEventListener('click', async () => {
+                // One berry per feeding; berries come from the bushes on the map.
+                food = await update('food', START_FOOD, useFood);
+                care(friend, feed, 'Mmh, lecker! Danke!');
+            });
             const taskButton = element('button', 'home-learn', 'Aufgabe lösen');
             taskButton.type = 'button';
             taskButton.addEventListener('click', async () => {
@@ -100,6 +107,9 @@ export async function openHome() {
         }
 
         function render(replies = {}) {
+            basket.textContent = food > 0
+                ? `Im Korb: ${food === 1 ? '1 Beere' : `${food} Beeren`}`
+                : 'Dein Korb ist leer. Pflücke Beeren an den Büschen auf der Karte!';
             const cards = homeCards(friends, records, Date.now());
             list.replaceChildren(...cards.map((view) => card(view, replies[view.friend.id])));
             if (cards.length === 0) {

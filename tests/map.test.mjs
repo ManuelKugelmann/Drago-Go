@@ -131,3 +131,59 @@ test('trees: woods are dense, parks are light, other ground stays empty', () => 
     assert.ok(Math.abs(share('park') - TREE_DENSITY.park) < 0.06);
     assert.equal(share(null), 0);
 });
+
+import { BUSH_REST_MS, PLACE_GRID_M, berriesAt, placeKind, placesAround, spawnsAtLure } from '../src/map/places.js';
+import { MAX_FOOD, START_FOOD, addFood, useFood } from '../src/care/food.js';
+
+test('places: bus stops and playgrounds are meeting points, the rest are berry bushes', () => {
+    assert.equal(placeKind({ class: 'bus', subclass: 'bus_stop' }), 'lure');
+    assert.equal(placeKind({ class: 'park', subclass: 'playground' }), 'lure');
+    assert.equal(placeKind({ class: 'railway', subclass: 'tram_stop' }), 'lure');
+    assert.equal(placeKind({ class: 'bakery', subclass: 'bakery' }), 'bush');
+    assert.equal(placeKind({}), 'bush');
+});
+
+test('places: only within the radius, thinned to one per kind and grid cell, nearest first', () => {
+    const pois = [];
+    for (let i = 0; i < 40; i++) pois.push({ ...offset(PLACE, 5 + i * 12, (i * 47) % 360), class: i % 4 ? 'shop' : 'bus', rank: i });
+    pois.push({ ...offset(PLACE, 3, 10), class: 'shop', rank: 1 }, { ...offset(PLACE, 4, 200), class: 'shop', rank: 2 });
+    const places = placesAround([...pois, ...pois], PLACE, 350);
+    assert.ok(places.length > 5 && places.length < pois.length);
+    assert.equal(new Set(places.map((p) => p.key)).size, places.length);
+    for (const [i, p] of places.entries()) {
+        assert.ok(p.distance <= 350);
+        if (i) assert.ok(p.distance >= places[i - 1].distance);
+    }
+    const bushes = places.filter((p) => p.kind === 'bush');
+    for (const a of bushes) for (const b of bushes) if (a !== b) assert.ok(distanceMeters(a, b) > 1, 'no two bushes on one spot');
+    assert.ok(PLACE_GRID_M > 0);
+});
+
+test('places: a meeting point attracts 0 to 2 dragons close by, the same for everyone', () => {
+    let total = 0;
+    for (let i = 0; i < 200; i++) {
+        const lure = offset(PLACE, i * 37, (i * 71) % 360);
+        const spawns = spawnsAtLure(lure, NOW);
+        assert.deepEqual(spawns, spawnsAtLure(lure, NOW));
+        assert.ok(spawns.length <= 2);
+        for (const s of spawns) {
+            assert.ok(distanceMeters(lure, s) <= 46);
+            assert.ok(s.until > NOW && s.until <= NOW + DURATION_MS);
+            assert.ok(s.id.startsWith('L-'));
+        }
+        total += spawns.length;
+    }
+    assert.ok(total > 150 && total < 250, String(total)); // about one per meeting point
+});
+
+test('berries: a bush gives 1 to 3, the same within one rest period; the basket has a limit', () => {
+    const bush = { key: 'bush:4815170:1159230' };
+    const n = berriesAt(bush, NOW);
+    assert.ok(n >= 1 && n <= 3);
+    assert.equal(berriesAt(bush, NOW), n);
+    assert.ok(BUSH_REST_MS > 0);
+    assert.equal(addFood(START_FOOD, 2), START_FOOD + 2);
+    assert.equal(addFood(MAX_FOOD - 1, 3), MAX_FOOD);
+    assert.equal(useFood(1), 0);
+    assert.equal(useFood(0), 0);
+});
