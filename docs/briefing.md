@@ -27,7 +27,8 @@ Only the map session edits it; ask it for changes.
 | Workstream | Owner (session) | Owns | Goal | State |
 | --- | --- | --- | --- | --- |
 | map, encounter, home, integration | map session (main tree, `dev`) | `src/map/`, `src/encounter/`, `src/home/`, `src/main.js`, `src/style.css`, `src/events.js`, `docs/`, `CLAUDE.md`, `README.md` | Map, dragons appearing, encounter with tasks, "Meine Drachen", wiring the screens together | working on dev, checked in desktop Chrome |
-| dragon look (rig port) | f5c246 (`drachen-bild`) | `src/dragons/` | Port the owner-chosen animated Canvas rig: static picture for markers, `mountDragon()` for the big live view | in progress |
+| dragon look (rig port) | f5c246 (`drachen-bild`) | `src/dragons/` | Owner-chosen animated Canvas rig: `dragonImage()` stills and `mountDragon()` live view (96 px and up); `dragonSvg()` head for map markers | first version on dev |
+| qa | f5c246 | `src/dragons/`, reports for the rest | Phone-size check (360x740, 412x915) of every screen on the dev URL, frame times under CPU throttling | in progress |
 | curriculum | 13115c (`aufgaben`) | `src/tasks/`, `src/data/words.js` | Tasks graded by the Bavarian curriculum (LehrplanPLUS), grades 1–13: maths beyond grade 3 (division, larger numbers, later fractions, decimals, negative numbers, percent, terms – quick-answer only), language tasks by grade | in progress |
 | care | done (13115c) | `src/care/` | Hunger/learning over time, feeding, tasks keep dragons healthy (pure rules + tests) | done |
 | tasks | done (13115c) | `src/tasks/` | Arithmetic by grade + first German / English / Italian content | done |
@@ -79,7 +80,16 @@ export function dragonSvg(dragon, size) // -> SVG markup string, square, transpa
 ```
 
 Must be deterministic in `dragon.seed` and `dragon.species`, cheap (dozens on screen), no network.
-Works for dragons and for friends (both have `seed`, `species`, `category`).
+Works for dragons and for friends (both have `seed`, `species`, `category`). Used for map markers.
+
+```js
+// src/dragons/canvas.js – the animated rig, for 96 px and up
+export function dragonImage(dragon, size, options?)   // -> HTMLCanvasElement, deterministic still
+export function mountDragon(container, dragon, options?) // -> { set(options), action('happy' | 'eat'), destroy() }
+// options: { mood?: 'calm' | 'happy' | 'curious' | 'sleepy' | 'grumpy', growth?: 0..1 }
+```
+
+Only one live `mountDragon` at a time (encounter, or the card being fed); stills everywhere else.
 
 ### Encounter – `src/encounter/encounter.js`
 
