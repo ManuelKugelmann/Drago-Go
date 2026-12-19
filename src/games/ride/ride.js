@@ -1,0 +1,95 @@
+// "Reihen-Rutsch" screen: pick a times-table row, then ride down the hill with your dragon and
+// collect only the numbers of that row. Rules in rules.js, the ride in sim.js, the picture in scene.js.
+import './ride.css';
+import { ROWS, NEEDED, defaultRow, isWon } from './rules.js';
+import { atFork } from './track.js';
+import { createRun, advance } from './sim.js';
+import { createScene, resizeScene, drawScene } from './scene.js';
+import { attachInput } from './input.js';
+import { themeFor } from './themes.js';
+import { dragonImage } from '../../dragons/canvas.js';
+
+const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
+
+export function start(stage, { friend, grade, random, say, finish }) {
+    const root = document.createElement('div');
+    root.className = 'ride';
+    stage.append(root);
+    let row = defaultRow(grade, random);
+
+    function menu() {
+        root.innerHTML = `
+            <div class="ride-menu">
+                <div class="ride-picker">
+                    <button type="button" class="secondary" data-step="-1" aria-label="Kleinere Reihe">−</button>
+                    <p><strong class="ride-row"></strong><span class="ride-example"></span></p>
+                    <button type="button" class="secondary" data-step="1" aria-label="Größere Reihe">+</button>
+                </div>
+                <ul class="ride-how">
+                    <li><b>Tippen:</b> springen. <b>Länger drücken:</b> höher. <b>Nochmal tippen:</b> Salto.</li>
+                    <li><b>Wegweiser:</b> nach oben oder unten wischen und den Weg mit der richtigen Zahl nehmen.</li>
+                    <li><b>Gelbe Fahne:</b> gleich kommt eine Lücke. Spring drüber!</li>
+                </ul>
+                <button type="button" class="ride-go">Los!</button>
+            </div>`;
+        const show = () => {
+            root.querySelector('.ride-row').textContent = `${row}er-Reihe`;
+            root.querySelector('.ride-example').textContent = `${row}, ${row * 2}, ${row * 3} … ${row * 10}`;
+        };
+        root.querySelector('.ride-picker').addEventListener('click', (event) => {
+            const step = Number(event.target.closest('button')?.dataset.step);
+            if (!step) return;
+            row = ROWS[(ROWS.indexOf(row) + step + ROWS.length) % ROWS.length];
+            show();
+        });
+        root.querySelector('.ride-go').addEventListener('click', ride);
+        show();
+        say('Sammle nur Zahlen aus deiner Reihe. Lass die anderen liegen!');
+    }
+
+    function ride() {
+        root.innerHTML = `
+            <div class="ride-hud">
+                <span class="ride-badge">${row}er</span>
+                <span class="ride-way" aria-hidden="true"><span></span></span>
+                <span class="ride-count"></span>
+            </div>
+            <div class="ride-frame">
+                <canvas class="ride-view" tabindex="0" aria-label="Rutschbahn"></canvas>
+                <p class="ride-fork" hidden>Wegweiser! Wische ↑ oder ↓</p>
+            </div>`;
+        const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d');
+        const way = root.querySelector('.ride-way span'), count = root.querySelector('.ride-count'), fork = root.querySelector('.ride-fork');
+        const run = createRun({ row, grade, random });
+        const scene = createScene(themeFor(friend.category), dragonImage(friend, 96));
+        const poll = attachInput(canvas, run);
+        const sizes = new ResizeObserver(() => resizeScene(scene, canvas));
+        sizes.observe(canvas);
+        resizeScene(scene, canvas);
+        canvas.focus({ preventScroll: true });
+        say(`Sammle die Zahlen der ${row}er-Reihe!`);
+        let last = 0;
+
+        function frame(ms) {
+            if (!canvas.isConnected) return sizes.disconnect(); // the game was closed
+            const dt = Math.min(MAX_FRAME, (ms - last) / 1000 || 0);
+            last = ms;
+            poll();
+            advance(run, dt);
+            for (const note of run.notes.splice(0)) say(note.text);
+            way.style.transform = `scaleX(${Math.min(1, run.rider.x / run.length)})`;
+            count.textContent = `✓ ${run.good}  ✗ ${run.bad}  ★ ${run.points}`;
+            fork.hidden = !atFork(run.track, run.rider.x);
+            drawScene(ctx, scene, run, dt);
+            if (!run.done) return requestAnimationFrame(frame);
+            sizes.disconnect();
+            const won = isWon(run);
+            finish(won, won
+                ? `Im Tal! ${run.good} richtige Zahlen und ${run.points} Punkte. ${friend.name} freut sich.`
+                : `Im Tal! ${run.good} richtig, ${run.bad} falsch. Sammle mindestens ${NEEDED} richtige und spring über die falschen. Nochmal?`);
+        }
+        requestAnimationFrame(frame);
+    }
+
+    menu();
+}

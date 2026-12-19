@@ -1,0 +1,122 @@
+.ride {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ride-menu {
+    margin: auto 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.ride-picker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.ride-picker button {
+    flex: none;
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    font-size: 28px;
+}
+
+.ride-picker p {
+    flex: 1;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ride-row { font-size: clamp(24px, 7vw, 32px); }
+.ride-example { color: var(--muted, #9fbcc2); font-variant-numeric: tabular-nums; }
+
+.ride-how {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 8px;
+    text-align: left;
+    font-size: 16px;
+    line-height: 1.35;
+}
+
+.ride-how b { color: var(--accent, #ffb347); }
+
+.ride-go { min-height: 56px; font-size: 22px; }
+
+.ride-hud {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.ride-badge {
+    padding: 6px 10px;
+    border-radius: 12px;
+    background: var(--accent, #ffb347);
+    color: var(--accent-text, #2a1a00);
+}
+
+.ride-way {
+    flex: 1;
+    height: 10px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--surface, #123a4a);
+}
+
+.ride-way span {
+    display: block;
+    height: 100%;
+    background: var(--accent, #ffb347);
+    transform-origin: left;
+    transform: scaleX(0);
+}
+
+.ride-count { white-space: pre; }
+
+.ride-frame {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 260px;
+}
+
+.ride-view {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 16px;
+    touch-action: none;
+    user-select: none;
+    outline: none;
+}
+
+.ride-fork {
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    transform: translateX(-50%);
+    margin: 0;
+    padding: 8px 14px;
+    border-radius: 14px;
+    background: #e4572e;
+    color: #fff;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.ride-fork[hidden] { display: none; }

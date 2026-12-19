@@ -1,0 +1,124 @@
+// The hill: one trunk that forks into a front (0) and a back (1) route and joins again, and what
+// stands on it. Pure; chance comes from track.random. Lengths are world units, x runs downhill.
+import { goodNumber, badNumber, KINDS } from './rules.js';
+import { pick } from '../../tasks/chance.js';
+
+export const RAMP = 260; // length of a fork or join ramp
+export const CHASM_DEPTH = 520;
+export const BUBBLE = 30; // radius of a number
+const SLOPE = 0.26;
+const FORK_LEAD = 420; // a route can be picked from here before the fork
+const LOW = 22, HIGH = 112; // a number sits on the snow or needs a jump
+const SLOT_MIN = 230, SLOT_MAX = 360;
+const SAFE_START = 2500, SAFE_CHASM = 4000; // no rocks / chasms before these
+const GOOD_SHARE = 0.5; // half of the numbers are wrong, so collecting everything never wins
+const END_CLEAR = 500; // nothing new this close to the finish
+
+export const groundAt = (x) => SLOPE * x + 110 * Math.sin(x / 330) + 18 * Math.sin(x / 95 + 1.3) + 5 * Math.sin(x / 34 + 0.5);
+export const slopeAt = (x) => SLOPE + (110 / 330) * Math.cos(x / 330) + (18 / 95) * Math.cos(x / 95 + 1.3) + (5 / 34) * Math.cos(x / 34 + 0.5);
+
+const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+const backOffset = (x) => -55 + 24 * Math.sin(x / 120 + 1.7) + 9 * Math.sin(x / 41);
+
+/** 0 = one trunk, 1 = the two routes are fully apart. */
+export function splitAt(track, x) {
+    for (const s of track.splits) if (x > s.a && x < s.b) return Math.min(smooth((x - s.a) / RAMP), smooth((s.b - x) / RAMP));
+    return 0;
+}
+
+/** Height of route `d` (0..1, between front and back) relative to the trunk. */
+export function laneOffset(track, d, x) {
+    const k = splitAt(track, x);
+    return k ? k * (42 * (1 - d) + backOffset(x) * d) : 0;
+}
+
+export function inChasm(track, lane, x) {
+    for (const c of track.chasms) if (x > c.a && x < c.b && (c.lane === 2 || c.lane === lane)) return true;
+    return false;
+}
+
+export const rimAt = (track, lane, x) => groundAt(x) + laneOffset(track, lane, x);
+export const heightAt = (track, lane, x) => rimAt(track, lane, x) + (inChasm(track, lane, x) ? CHASM_DEPTH : 0);
+export const atFork = (track, x) => track.splits.some((s) => x > s.a - s.lead && x < s.a + RAMP * 0.5);
+
+export function createTrack({ row, random, length }) {
+    const track = { row, random, length, splits: [], chasms: [], ents: [], nextSlot: 500, forksDone: false };
+    track.ents.push({ type: 'finish', x: length, lane: 0 });
+    return track;
+}
+
+function numberAt(track, x, lane, good, h) {
+    const n = good ? goodNumber(track.row, track.random) : badNumber(track.row, track.random);
+    return { type: 'num', x, lane, good, n, kind: pick(track.random, KINDS), h, taken: false };
+}
+
+// The signpost before a fork shows the first number of each route; exactly one of the two is right.
+function addFork(track, a) {
+    const goodLane = track.random() < 0.5 ? 0 : 1;
+    const gate = [0, 1].map((lane) => numberAt(track, a + RAMP + 40, lane, lane === goodLane, LOW));
+    track.ents.push(...gate, { type: 'sign', x: a - 30, lane: 0, gate });
+}
+
+function addForks(track, toX) {
+    const { random, splits } = track;
+    let end = splits.length ? splits.at(-1).b : 200;
+    while (!track.forksDone && end < toX) {
+        const last = splits.at(-1);
+        const chain = Boolean(last) && random() < 0.35; // the join runs straight into the next fork
+        const a = chain ? end : end + 700 + random() * 400;
+        const b = a + 1300 + random() * 900;
+        if (b > track.length - END_CLEAR) { track.forksDone = true; break; }
+        if (chain) {
+            last.chain = true;
+            track.ents = track.ents.filter((e) => !(e.type === 'gate' && e.x === last.b + 70));
+        }
+        splits.push({ a, b, lead: chain ? RAMP : FORK_LEAD, chain: false, joined: false });
+        addFork(track, a);
+        track.ents.push({ type: 'gate', x: b + 70, lane: 0, passed: false }); // checkpoint after a plain join
+        end = b;
+    }
+}
+
+function addSlot(track, x) {
+    const { random, ents } = track;
+    const k = splitAt(track, x);
+    if (k > 0.05 && k < 0.95) return; // keep ramps clear
+    for (const s of track.splits) if (x > s.a - 480 && x < s.a + RAMP + 150) return; // keep the way to a fork readable
+    const number = (lane, high) => ents.push(numberAt(track, x, lane, random() < GOOD_SHARE, high ? HIGH : LOW));
+    const coins = (x0, lane, n, arc, lift = 16) => {
+        for (let i = 0; i < n; i++) ents.push({ type: 'coin', x: x0 + i * 26, lane, h: lift + (arc ? Math.sin((Math.PI * i) / (n - 1)) * arc : 0), taken: false });
+    };
+    const chasm = (lane) => { // a gap to jump, flagged ahead, with coins across
+        const a = Math.round(x / 8) * 8, width = 96 + 8 * Math.floor(random() * 5), on = lane === 2 ? 0 : lane;
+        track.chasms.push({ a, b: a + width, lane });
+        ents.push({ type: 'warn', x: a - 240, lane: on });
+        coins(a - 10, on, Math.round(width / 26) + 2, 55, 30);
+    };
+    if (k <= 0.05) { // trunk: one shared line
+        const r = random();
+        if (r < 0.65) number(0, random() < 0.35);
+        else if (r < 0.75 && x > SAFE_START) ents.push({ type: 'rock', x, lane: 0, hit: false });
+        else if (r < 0.85 && x > SAFE_CHASM && splitAt(track, x - 200) === 0 && splitAt(track, x + 450) === 0) chasm(2);
+        else coins(x, 0, 6, random() < 0.4 ? 60 : 0);
+        return;
+    }
+    for (const lane of [0, 1]) { // the back route is rougher and has more air
+        const r = random();
+        if (r < 0.6) number(lane, random() < (lane ? 0.4 : 0.15));
+        else if (r < (lane ? 0.72 : 0.66) && x > SAFE_START) ents.push({ type: 'rock', x, lane, hit: false });
+        else if (lane && r < 0.82 && x > SAFE_CHASM && splitAt(track, x - 300) > 0.95 && splitAt(track, x + 450) > 0.95) chasm(1);
+        else if (r < 0.92) coins(x, lane, 5, random() < 0.4 ? 60 : 0);
+    }
+}
+
+/** Builds the hill ahead of the rider at `x` and forgets what lies far behind. */
+export function extendTrack(track, x) {
+    addForks(track, x + 4000);
+    while (track.nextSlot < x + 1200 && track.nextSlot < track.length - END_CLEAR) {
+        addSlot(track, track.nextSlot);
+        track.nextSlot += SLOT_MIN + track.random() * (SLOT_MAX - SLOT_MIN);
+    }
+    track.ents = track.ents.filter((e) => e.x > x - 300);
+    track.chasms = track.chasms.filter((c) => c.b > x - 700);
+    while (track.splits.length && track.splits[0].b < x - 1500) track.splits.shift();
+}
