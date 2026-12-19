@@ -1,7 +1,8 @@
 // The frame around every mini-game: title, the dragon, the way out and the end of a round.
-// A game screen exports start(stage, { friend, grade, random, say, finish }):
+// A game screen exports start(stage, { friend, grade, random, say, finish, memory }):
 //   it draws itself into `stage`, tells the child things with say(text) and ends the round with
-//   finish(won, text?). It keeps nothing outside `stage`; the shell empties it.
+//   finish(won, text?). It keeps nothing outside `stage`; the shell empties it. What must survive "Nochmal"
+//   (a choice the child made) goes into `memory`, an object that lives as long as the game stays open.
 import './shell.css';
 import { dragonImage } from '../dragons/canvas.js';
 
@@ -25,6 +26,7 @@ export function openShell(game, screen, { friend, grade }) {
                 <button type="button" class="game-done">Fertig</button>
             </div>`;
         const $ = (selector) => overlay.querySelector(selector);
+        const memory = {};
         const say = (text) => { $('.game-say').textContent = text; };
         $('#game-title').textContent = game.name;
         $('.game-dragon').append(dragonImage(friend, 56)); // same size as .game-dragon in shell.css
@@ -49,7 +51,7 @@ export function openShell(game, screen, { friend, grade }) {
             $('.game-close').hidden = false;
             $('.game-stage').replaceChildren();
             say('');
-            screen.start($('.game-stage'), { friend, grade, random: Math.random, say, finish });
+            screen.start($('.game-stage'), { friend, grade, random: Math.random, say, finish, memory });
         }
 
         $('.game-close').addEventListener('click', () => close(false));
