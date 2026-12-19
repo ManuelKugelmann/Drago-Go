@@ -29,10 +29,10 @@
     font-size: 16px;
 }
 
-/* The live figure fills about two thirds of its square, so the square is generous and overlaps its neighbours. */
+/* The live figure stands in the lower two thirds of its square, so the square is generous and its empty top overlaps the button above. */
 .encounter-picture {
-    width: min(78vw, 36vh, 300px);
-    margin: -8% 0 -6%;
+    width: min(78vw, 34vh, 300px);
+    margin: -12% 0 0;
     pointer-events: none;
 }
 

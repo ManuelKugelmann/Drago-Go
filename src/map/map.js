@@ -191,10 +191,12 @@ export async function openMap(root, { test = false } = {}) {
             container: $('.map-gl'),
             style: STYLE_URL,
             center: [me.lon, me.lat],
-            // Zoom 16 is about 0.8 m per CSS px here: a phone screen shows roughly 300 m across,
-            // enough to see dragons beyond the reach circle.
-            zoom: 16,
-            minZoom: 14.5,
+            // Zoom 15.5 is about 1.1 m per CSS px here: a phone screen shows roughly 400 m across,
+            // so several dragons beyond the reach circle are in view.
+            zoom: 15.5,
+            minZoom: 14,
+            // Compact: on a phone the full attribution line would cover the bottom of the screen.
+            attributionControl: { compact: true },
             maxZoom: 19,
             pitch: 45,
             maxPitch: 60
