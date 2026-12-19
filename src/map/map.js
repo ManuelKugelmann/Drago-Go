@@ -7,6 +7,8 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { pickSpecies } from '../data/dragons.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { startEncounter } from '../encounter/encounter.js';
+// Loaded with the map, not on demand: after an app update mid-game an on-demand chunk would be gone.
+import { openHome } from '../home/home.js';
 import { emit } from '../events.js';
 import { load, update } from '../storage/storage.js';
 import { circlePolygon, distanceMeters } from './geo.js';
@@ -227,10 +229,7 @@ export async function openMap(root, { test = false } = {}) {
         setInterval(refresh, REFRESH_MS);
     }
 
-    $('.map-friends').addEventListener('click', async () => {
-        const { openHome } = await import('../home/home.js');
-        await openHome();
-    });
+    $('.map-friends').addEventListener('click', () => openHome());
 
     centerButton.addEventListener('click', () => {
         following = true;

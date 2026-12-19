@@ -1,14 +1,15 @@
-import { registerSW } from 'virtual:pwa-register';
-
-// A new version is only switched on while the start screen shows; reloading in the middle of an
-// encounter would throw the child out. Otherwise it waits for the next start.
+// The service worker of a new version takes over at once (so no open page can hold an update back),
+// but the page only reloads while the start screen shows: reloading in the middle of an encounter
+// would throw the child out. While playing, everything needed is already loaded (see map.js).
 let playing = false;
-const applyUpdate = registerSW({
-    immediate: true,
-    onNeedRefresh() {
-        if (!playing) applyUpdate(true);
-    }
-});
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+    let controlled = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (controlled && !playing) location.reload();
+        controlled = true;
+    });
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL });
+}
 
 const app = document.getElementById('app');
 // ?test: no GPS; start in a park and walk by tapping the map (for developing at a desk).
