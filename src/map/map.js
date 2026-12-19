@@ -1,0 +1,253 @@
+// The map screen: shows where the player is, lets dragons appear around them, and starts an
+// encounter when a nearby dragon is tapped.
+import { Map as GlMap, Marker } from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { pickSpecies } from '../data/dragons.js';
+import { dragonSvg } from '../dragons/sprite.js';
+import { startEncounter } from '../encounter/encounter.js';
+import { emit } from '../events.js';
+import { load, update } from '../storage/storage.js';
+import { circlePolygon, distanceMeters } from './geo.js';
+import { TEST_START, watchLocation } from './location.js';
+import { spawnsAround } from './spawn.js';
+import { categoryFromTerrain, followsTerrain } from './terrain.js';
+
+const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
+/** Dragons are shown up to this distance. */
+const VIEW_RADIUS_M = 350;
+/** A dragon can be met from this distance. Generous: dragons also land on roads and water. */
+const REACH_M = 60;
+const REFRESH_MS = 15000;
+
+const ERROR_TEXT = {
+    denied: 'Ich darf deinen Standort nicht sehen. Erlaube den Standort für diese Seite und tippe dann auf „Nochmal“.',
+    unsupported: 'Dieses Gerät kann mir keinen Standort sagen.',
+    unavailable: 'Ich finde deinen Standort gerade nicht. Draußen klappt es am besten.',
+    timeout: 'Ich finde deinen Standort gerade nicht. Draußen klappt es am besten.'
+};
+
+/** Opens the map inside root. test: no GPS, start in a park and walk by tapping the map. */
+export async function openMap(root, { test = false } = {}) {
+    root.innerHTML = `
+        <div class="map-screen">
+            <div class="map-gl"></div>
+            <p class="map-hint" hidden></p>
+            <div class="map-bar">
+                <span class="map-friends"></span>
+                <button type="button" class="map-center" hidden aria-label="Zu mir zurück">◎</button>
+            </div>
+            <p class="map-toast" role="status" hidden></p>
+            <div class="map-wait">
+                <p class="map-wait-text">Ich suche deinen Standort …</p>
+                <div class="map-wait-buttons" hidden>
+                    <button type="button" class="map-retry">Nochmal</button>
+                    <button type="button" class="map-try secondary">Ohne Standort ausprobieren</button>
+                </div>
+            </div>
+        </div>`;
+    const $ = (selector) => root.querySelector(selector);
+    const hint = $('.map-hint');
+    const wait = $('.map-wait');
+    const centerButton = $('.map-center');
+
+    let friends = await load('friends', []);
+    // Spawn ids that already joined. Pruned on expiry, so no place stays stored.
+    const met = await update('met', [], (list) => list.filter((m) => m.until > Date.now()));
+    const metIds = new Set(met.map((m) => m.id));
+
+    let map = null;
+    let mapReady = false;
+    let me = null;
+    let meMarker = null;
+    let following = true;
+    let inEncounter = false;
+    let stopWatching = () => {};
+    let toastTimer = 0;
+    /** Spawn id -> species id, so a dragon keeps its kind for the whole session. */
+    const resolved = new Map();
+    /** Spawn id -> { dragon, marker, element } for dragons on the map. */
+    const shown = new Map();
+
+    const showFriends = () => {
+        $('.map-friends').textContent = friends.length === 1 ? '1 Drachen-Freund' : `${friends.length} Drachen-Freunde`;
+    };
+    showFriends();
+
+    function toast(text) {
+        const el = $('.map-toast');
+        el.textContent = text;
+        el.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
+    }
+
+    /** Species for a spawn, or null while the terrain under it is not known yet. */
+    function resolve(spawn) {
+        if (resolved.has(spawn.id)) return resolved.get(spawn.id);
+        let category;
+        if (followsTerrain(spawn.seed)) {
+            const at = [spawn.lon, spawn.lat];
+            if (!mapReady || !map.areTilesLoaded() || !map.getBounds().contains(at)) return null;
+            const features = map.queryRenderedFeatures(map.project(at));
+            category = categoryFromTerrain(features.map((f) => ({ layer: f.sourceLayer, class: f.properties?.class })));
+        }
+        const species = pickSpecies(spawn.roll, category);
+        resolved.set(spawn.id, species);
+        return species;
+    }
+
+    function addDragon(spawn, species) {
+        const dragon = { ...spawn, species: species.id, name: species.name, category: species.category, subject: species.subject };
+        const element = document.createElement('button');
+        element.type = 'button';
+        element.className = 'dragon-marker';
+        element.setAttribute('aria-label', dragon.name);
+        element.innerHTML = dragonSvg(dragon, 56);
+        element.addEventListener('click', (event) => {
+            event.stopPropagation();
+            meet(dragon);
+        });
+        const marker = new Marker({ element, anchor: 'bottom' }).setLngLat([dragon.lon, dragon.lat]).addTo(map);
+        const entry = { dragon, marker, element };
+        shown.set(dragon.id, entry);
+        return entry;
+    }
+
+    /** Brings the dragons on the map in line with place and time. */
+    function refresh() {
+        if (!me || !map) return;
+        const live = new Set();
+        for (const spawn of spawnsAround(me, VIEW_RADIUS_M, Date.now())) {
+            if (metIds.has(spawn.id)) continue;
+            let entry = shown.get(spawn.id);
+            if (!entry) {
+                const species = resolve(spawn);
+                if (!species) continue;
+                entry = addDragon(spawn, species);
+            }
+            live.add(spawn.id);
+            entry.element.classList.toggle('near', spawn.distance <= REACH_M);
+        }
+        for (const [id, entry] of shown) {
+            if (live.has(id)) continue;
+            entry.marker.remove();
+            shown.delete(id);
+        }
+    }
+
+    async function meet(dragon) {
+        if (inEncounter || !me) return;
+        const distance = distanceMeters(me, dragon);
+        if (distance > REACH_M) {
+            toast(`${dragon.name} ist noch ${Math.round(distance - REACH_M)} m zu weit weg. Geh näher ran!`);
+            return;
+        }
+        inEncounter = true;
+        const { joined } = await startEncounter(dragon);
+        inEncounter = false;
+        if (!joined) return;
+        const friend = {
+            id: `${dragon.seed}-${Date.now()}`,
+            species: dragon.species,
+            name: dragon.name,
+            category: dragon.category,
+            subject: dragon.subject,
+            seed: dragon.seed,
+            since: Date.now()
+        };
+        metIds.add(dragon.id);
+        // update() is a serialized read-change-write, so other screens never lose this write.
+        [friends] = await Promise.all([
+            update('friends', [], (list) => [...list, friend]),
+            update('met', [], (list) => [...list.filter((m) => m.until > Date.now()), { id: dragon.id, until: dragon.until }])
+        ]);
+        emit('friend:new', friend);
+        showFriends();
+        refresh();
+        toast(`${dragon.name} kommt mit dir mit!`);
+    }
+
+    function drawReach() {
+        if (mapReady && me) map.getSource('reach')?.setData(circlePolygon(me, REACH_M));
+    }
+
+    function setPlace(place) {
+        me = { lat: place.lat, lon: place.lon };
+        if (!map) createMap();
+        meMarker.setLngLat([me.lon, me.lat]);
+        drawReach();
+        if (following) map.easeTo({ center: [me.lon, me.lat], duration: 600 });
+        refresh();
+    }
+
+    function createMap() {
+        wait.hidden = true;
+        map = new GlMap({
+            container: $('.map-gl'),
+            style: STYLE_URL,
+            center: [me.lon, me.lat],
+            zoom: 17,
+            minZoom: 15,
+            maxZoom: 19,
+            pitch: 45,
+            maxPitch: 60
+        });
+        const dot = document.createElement('div');
+        dot.className = 'me-marker';
+        meMarker = new Marker({ element: dot }).setLngLat([me.lon, me.lat]).addTo(map);
+
+        map.on('load', () => {
+            map.addSource('reach', { type: 'geojson', data: circlePolygon(me, REACH_M) });
+            map.addLayer({ id: 'reach-fill', type: 'fill', source: 'reach', paint: { 'fill-color': '#ffb347', 'fill-opacity': 0.14 } });
+            map.addLayer({ id: 'reach-line', type: 'line', source: 'reach', paint: { 'line-color': '#ffb347', 'line-width': 2, 'line-opacity': 0.8 } });
+            mapReady = true;
+            refresh();
+        });
+        // Terrain is only known once the tiles under a dragon are drawn.
+        map.on('idle', refresh);
+        map.on('dragstart', () => {
+            following = false;
+            centerButton.hidden = false;
+        });
+        if (test) {
+            map.on('click', (event) => {
+                if (event.originalEvent?.target?.closest?.('.dragon-marker')) return;
+                setPlace({ lat: event.lngLat.lat, lon: event.lngLat.lng });
+            });
+        }
+        setInterval(refresh, REFRESH_MS);
+    }
+
+    centerButton.addEventListener('click', () => {
+        following = true;
+        centerButton.hidden = true;
+        if (me) map.easeTo({ center: [me.lon, me.lat], duration: 600 });
+    });
+
+    function startTest() {
+        test = true;
+        stopWatching();
+        hint.textContent = 'Testmodus: Tippe auf die Karte, um dorthin zu laufen.';
+        hint.hidden = false;
+        setPlace(TEST_START);
+    }
+
+    function startGps() {
+        $('.map-wait-text').textContent = 'Ich suche deinen Standort …';
+        $('.map-wait-buttons').hidden = true;
+        stopWatching();
+        stopWatching = watchLocation(setPlace, (reason) => {
+            // Once the map is up, a lost signal is not worth a message: the last place stays.
+            if (map) return;
+            stopWatching();
+            $('.map-wait-text').textContent = ERROR_TEXT[reason] ?? ERROR_TEXT.unavailable;
+            $('.map-wait-buttons').hidden = false;
+        });
+    }
+
+    $('.map-retry').addEventListener('click', startGps);
+    $('.map-try').addEventListener('click', startTest);
+
+    if (test) startTest();
+    else startGps();
+}

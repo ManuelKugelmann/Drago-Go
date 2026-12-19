@@ -1,0 +1,101 @@
+// Geo maths, deterministic spawning and terrain -> category.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { circlePolygon, distanceMeters, offset, pointOfTile, tileAt } from '../src/map/geo.js';
+import { DURATION_MS, MAX_PER_TILE, ZOOM, spawnsAround, spawnsInTile } from '../src/map/spawn.js';
+import { categoryFromTerrain, followsTerrain, TERRAIN_SHARE } from '../src/map/terrain.js';
+
+// A public landmark, not anybody's home.
+const PLACE = { lat: 48.1517, lon: 11.5923 };
+const NOW = 1_797_724_000_000;
+
+test('distance: one degree of latitude is about 111 km', () => {
+    const d = distanceMeters({ lat: 48, lon: 11 }, { lat: 49, lon: 11 });
+    assert.ok(Math.abs(d - 111_195) < 100, String(d));
+});
+
+test('tile <-> point round trip', () => {
+    const t = tileAt(PLACE.lat, PLACE.lon, ZOOM);
+    const p = pointOfTile(t.x, t.y, ZOOM);
+    assert.ok(distanceMeters(PLACE, p) < 0.01);
+});
+
+test('offset and circle keep the radius', () => {
+    assert.ok(Math.abs(distanceMeters(PLACE, offset(PLACE, 60, 135)) - 60) < 0.01);
+    const ring = circlePolygon(PLACE, 60).geometry.coordinates[0];
+    assert.deepEqual(ring[0], ring.at(-1));
+    for (const [lon, lat] of ring) assert.ok(Math.abs(distanceMeters(PLACE, { lat, lon }) - 60) < 0.01);
+});
+
+test('spawns: same tile and time give the same dragons', () => {
+    const t = tileAt(PLACE.lat, PLACE.lon, ZOOM);
+    const x = Math.floor(t.x), y = Math.floor(t.y);
+    assert.deepEqual(spawnsInTile(x, y, NOW), spawnsInTile(x, y, NOW));
+    assert.notDeepEqual(spawnsInTile(x, y, NOW, 1), spawnsInTile(x, y, NOW, 2));
+});
+
+test('spawns: stay inside their tile, within the count limit, and expire in the future', () => {
+    const t = tileAt(PLACE.lat, PLACE.lon, ZOOM);
+    const x0 = Math.floor(t.x), y0 = Math.floor(t.y);
+    let total = 0;
+    const ids = new Set();
+    for (let dx = 0; dx < 20; dx++) {
+        for (let dy = 0; dy < 20; dy++) {
+            const spawns = spawnsInTile(x0 + dx, y0 + dy, NOW);
+            assert.ok(spawns.length <= MAX_PER_TILE);
+            for (const s of spawns) {
+                const at = tileAt(s.lat, s.lon, ZOOM);
+                assert.equal(Math.floor(at.x), x0 + dx);
+                assert.equal(Math.floor(at.y), y0 + dy);
+                assert.ok(s.roll >= 0 && s.roll < 1);
+                assert.ok(Number.isInteger(s.seed) && s.seed >= 0 && s.seed <= 0xffffffff);
+                assert.ok(s.until > NOW && s.until <= NOW + DURATION_MS);
+                ids.add(s.id);
+                total++;
+            }
+        }
+    }
+    assert.equal(ids.size, total, 'ids are unique');
+    // 400 tiles, expected about 0.85 dragons per tile.
+    assert.ok(total > 250 && total < 430, String(total));
+});
+
+test('spawns: a dragon stays until its time is up, then the tile changes', () => {
+    const t = tileAt(PLACE.lat, PLACE.lon, ZOOM);
+    for (let dx = 0; dx < 30; dx++) {
+        const x = Math.floor(t.x) + dx, y = Math.floor(t.y);
+        const [first] = spawnsInTile(x, y, NOW);
+        if (!first) continue;
+        assert.deepEqual(spawnsInTile(x, y, first.until - 1)[0], first);
+        assert.notEqual(spawnsInTile(x, y, first.until)[0]?.id, first.id);
+        return;
+    }
+    assert.fail('no dragon in 30 tiles');
+});
+
+test('spawnsAround: only within the radius, nearest first', () => {
+    const spawns = spawnsAround(PLACE, 350, NOW);
+    assert.ok(spawns.length > 0);
+    for (const [i, s] of spawns.entries()) {
+        assert.ok(s.distance <= 350);
+        assert.ok(Math.abs(s.distance - distanceMeters(PLACE, s)) < 1e-9);
+        if (i) assert.ok(s.distance >= spawns[i - 1].distance);
+    }
+});
+
+test('terrain: the topmost meaningful feature decides', () => {
+    assert.equal(categoryFromTerrain([{ layer: 'transportation', class: 'path' }, { layer: 'water' }]), 'water');
+    assert.equal(categoryFromTerrain([{ layer: 'landcover', class: 'wood' }, { layer: 'park' }]), 'forest');
+    assert.equal(categoryFromTerrain([{ layer: 'landcover', class: 'sand' }]), 'desert');
+    assert.equal(categoryFromTerrain([{ layer: 'landcover', class: 'ice' }]), 'ice');
+    assert.equal(categoryFromTerrain([{ layer: 'landcover', class: 'rock' }]), 'mountain');
+    assert.equal(categoryFromTerrain([{ layer: 'landcover', class: 'grass' }, { layer: 'building' }]), null);
+    assert.equal(categoryFromTerrain([]), null);
+});
+
+test('terrain: about the configured share of dragons follows it', () => {
+    let follows = 0;
+    const spawns = spawnsAround(PLACE, 3000, NOW);
+    for (const s of spawns) if (followsTerrain(s.seed)) follows++;
+    assert.ok(Math.abs(follows / spawns.length - TERRAIN_SHARE) < 0.08, `${follows}/${spawns.length}`);
+});

@@ -23,12 +23,13 @@ State: 2026-12-19. **Code is English** (identifiers, file names, comments); **UI
 
 | Branch | Owns | Goal | State |
 | --- | --- | --- | --- |
-| `dev` (map session) | `src/map/`, `src/main.js`, `src/style.css`, `src/events.js`, `src/encounter/` | Map, location, dragons appearing, tap → encounter with tasks | in progress |
+| `dev` (map session) | `src/map/`, `src/main.js`, `src/style.css`, `src/events.js`, `src/encounter/` | Map, location, dragons appearing, tap → encounter with tasks | first version on dev |
 | `aufgaben` | `src/tasks/`, `tests/tasks*.test.mjs` | Task engine: times tables, plus/minus to 1000, by grade; later German/English/Italian | arithmetic done |
 | `speicher` | `src/storage/` | On-device storage (IndexedDB), grade entry on first start | in progress |
 | `drachen-daten` | `src/data/dragons.js` | Categories, species, which subject each species wants, names | first version done |
 | `drachen-bild` | `src/dragons/` | Code-drawn dragon look: every dragon different, per category | in progress |
-| `care` | `src/care/` | Owned dragons: hunger/health over time, feeding, tasks keep them healthy | free |
+| `care` | `src/care/` | Owned dragons: hunger/health over time, feeding, tasks keep them healthy (pure rules) | in progress |
+| `home` | `src/home/` | "Meine Drachen" screen: `openHome() -> Promise<void>`, lists friends, feeding and tasks | in progress |
 
 ## Contracts
 
@@ -103,6 +104,8 @@ Arithmetic is generated, never copied from books or sites. Grade table in `src/t
 // storage.js
 export async function load(key, fallback)   // -> stored value or fallback
 export async function save(key, value)      // value must be JSON-serialisable
+export function update(key, fallback, change) // serialized read-change-write -> Promise<new value>;
+                                              // use it for shared keys (friends, met, care), not load-then-save
 // grade.js
 export async function ensureGrade() // stored grade 1–13, or asks once ("Welche Klasse?") and saves
 export async function askGrade()    // always asks (for a "change grade" button)
@@ -133,3 +136,5 @@ emit('friend:new', friend)   on('friend:new', fn)
 | German / English / Italian task content | Not decided – needs an open-licence source or own lists |
 | How many tasks until a dragon joins | 3 correct answers; wrong answers only mean "try again" |
 | What "sick" means, and how fast | Not decided – `care` proposes |
+| Data per deployment | Each deploy path (release, dev, previews) has its own database, so a preview cannot overwrite the release player's dragons |
+| Dragon look | Owner picked the animated "DraGoGo rig test" (Canvas 2D rig) as the direction; being ported into `src/dragons/` |

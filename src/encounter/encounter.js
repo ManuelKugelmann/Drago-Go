@@ -1,0 +1,141 @@
+// Meeting a dragon: it asks tasks in its favourite subject. After enough right answers it comes
+// along by its own choice. Wrong answers only mean "try again".
+import './encounter.css';
+import { CATEGORIES, SUBJECTS } from '../data/dragons.js';
+import { dragonSvg } from '../dragons/sprite.js';
+import { load } from '../storage/storage.js';
+import { check, newTask } from '../tasks/tasks.js';
+import { NEEDED, applyAnswer, startProgress } from './progress.js';
+
+const MAX_DIGITS = 5;
+const PRAISE = ['Richtig!', 'Super!', 'Genau!', 'Toll gemacht!'];
+
+/** Opens the encounter over the map. Resolves with { joined } when it closes. */
+export async function startEncounter(dragon) {
+    const grade = await load('grade', 1);
+    return new Promise((done) => {
+        let progress = startProgress();
+        let task = null;
+        let entry = '';
+        let locked = false;
+
+        const sheet = document.createElement('div');
+        sheet.className = 'encounter';
+        sheet.setAttribute('role', 'dialog');
+        sheet.setAttribute('aria-modal', 'true');
+        sheet.innerHTML = `
+            <div class="encounter-card">
+                <button type="button" class="encounter-close secondary">Später</button>
+                <div class="encounter-picture">${dragonSvg(dragon, 200)}</div>
+                <h2></h2>
+                <p class="encounter-category"></p>
+                <p class="encounter-say" role="status"></p>
+                <div class="encounter-stars" aria-hidden="true"></div>
+                <div class="encounter-task">
+                    <p class="encounter-question"></p>
+                    <output class="encounter-entry" aria-label="Deine Antwort"></output>
+                    <div class="encounter-choices" hidden></div>
+                    <div class="encounter-pad">
+                        ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button" data-key="${n}">${n}</button>`).join('')}
+                        <button type="button" data-key="back" class="secondary" aria-label="Löschen">⌫</button>
+                        <button type="button" data-key="0">0</button>
+                        <button type="button" data-key="ok" aria-label="Fertig">✓</button>
+                    </div>
+                </div>
+                <button type="button" class="encounter-done" hidden>Juhu!</button>
+            </div>`;
+        const $ = (selector) => sheet.querySelector(selector);
+        const say = (text) => { $('.encounter-say').textContent = text; };
+        const subject = SUBJECTS[dragon.subject]?.name ?? 'Aufgaben';
+
+        $('h2').textContent = dragon.name;
+        $('.encounter-category').textContent = `${CATEGORIES[dragon.category]?.name ?? ''} · mag ${subject}`;
+
+        function close(joined) {
+            sheet.remove();
+            done({ joined });
+        }
+
+        function showStars() {
+            $('.encounter-stars').textContent = '★'.repeat(progress.solved) + '☆'.repeat(NEEDED - progress.solved);
+        }
+
+        function showEntry() {
+            $('.encounter-entry').textContent = entry || ' ';
+        }
+
+        function nextTask() {
+            task = newTask({ subject: dragon.subject, grade, random: Math.random });
+            entry = '';
+            $('.encounter-question').textContent = `${task.question} = ?`;
+            const choices = $('.encounter-choices');
+            const isChoice = task.input === 'choice';
+            choices.hidden = !isChoice;
+            $('.encounter-pad').hidden = isChoice;
+            $('.encounter-entry').hidden = isChoice;
+            choices.replaceChildren(...(isChoice ? task.choices : []).map((choice) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = choice;
+                button.addEventListener('click', () => answer(choice));
+                return button;
+            }));
+            showEntry();
+        }
+
+        function hop(className) {
+            const picture = $('.encounter-picture');
+            picture.classList.remove('happy', 'unsure');
+            void picture.offsetWidth; // restart the animation
+            picture.classList.add(className);
+        }
+
+        function answer(input) {
+            if (locked || input === '') return;
+            const result = applyAnswer(progress, check(task, input));
+            progress = result.progress;
+            showStars();
+            if (result.step === 'joined') {
+                hop('happy');
+                $('.encounter-task').hidden = true;
+                $('.encounter-close').hidden = true;
+                $('.encounter-done').hidden = false;
+                say(`${dragon.name} mag dich und kommt mit!`);
+                $('.encounter-done').focus();
+                return;
+            }
+            if (result.step === 'next') {
+                hop('happy');
+                say(PRAISE[Math.floor(Math.random() * PRAISE.length)]);
+                // Short pause so the child sees the right answer before the next task.
+                locked = true;
+                setTimeout(() => { locked = false; nextTask(); }, 700);
+                return;
+            }
+            hop('unsure');
+            entry = '';
+            showEntry();
+            if (result.step === 'swap') {
+                say('Die war knifflig. Probier diese hier!');
+                nextTask();
+            } else {
+                say('Fast! Versuch es nochmal.');
+            }
+        }
+
+        $('.encounter-pad').addEventListener('click', (event) => {
+            const key = event.target.closest('[data-key]')?.dataset.key;
+            if (!key || locked) return;
+            if (key === 'ok') return answer(entry);
+            entry = key === 'back' ? entry.slice(0, -1) : (entry + key).slice(0, MAX_DIGITS);
+            showEntry();
+        });
+        $('.encounter-close').addEventListener('click', () => close(false));
+        $('.encounter-done').addEventListener('click', () => close(true));
+
+        say(`Löse ${NEEDED} Aufgaben, dann komme ich mit!`);
+        showStars();
+        nextTask();
+        document.body.append(sheet);
+    });
+}

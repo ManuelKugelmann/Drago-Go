@@ -3,29 +3,52 @@ import { registerSW } from 'virtual:pwa-register';
 registerSW({ immediate: true });
 
 const app = document.getElementById('app');
+// ?test: no GPS; start in a park and walk by tapping the map (for developing at a desk).
+const test = new URLSearchParams(location.search).has('test');
+
 app.innerHTML = `
-    <div class="drache" aria-hidden="true">🐉</div>
-    <h1>Drago-Go</h1>
-    <p class="claim">Drachen finden. Aufgaben lösen. Drachen pflegen.</p>
-    <button id="installieren" hidden>App installieren</button>
-    <p class="stand">Version ${__VERSION__} · ${__BUILD__}</p>
+    <div class="start">
+        <div class="start-dragon" aria-hidden="true">🐉</div>
+        <h1>Drago-Go</h1>
+        <p class="start-claim">Drachen finden. Aufgaben lösen. Drachen pflegen.</p>
+        <button type="button" id="go">Los geht’s!</button>
+        <button type="button" id="install" class="secondary" hidden>App installieren</button>
+        <p class="start-build">Version ${__VERSION__} · ${__BUILD__}</p>
+    </div>
 `;
 
-// Android/Chrome: eigenen Installieren-Knopf anbieten, sobald die PWA installierbar ist.
-const knopf = document.getElementById('installieren');
-let installFrage = null;
-window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    installFrage = e;
-    knopf.hidden = false;
+const goButton = document.getElementById('go');
+goButton.addEventListener('click', async () => {
+    goButton.disabled = true;
+    goButton.textContent = 'Die Karte wird geladen …';
+    try {
+        // First start: ask for the school grade, so the tasks fit.
+        const { ensureGrade } = await import('./storage/grade.js');
+        await ensureGrade();
+        const { openMap } = await import('./map/map.js');
+        await openMap(app, { test });
+    } catch (error) {
+        console.error(error);
+        goButton.disabled = false;
+        goButton.textContent = 'Nochmal versuchen';
+    }
 });
-knopf.addEventListener('click', async () => {
-    if (!installFrage) return;
-    installFrage.prompt();
-    await installFrage.userChoice;
-    installFrage = null;
-    knopf.hidden = true;
+
+// Android/Chrome: offer our own install button once the PWA is installable.
+const installButton = document.getElementById('install');
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    installPrompt = event;
+    installButton.hidden = false;
 });
-window.addEventListener('appinstalled', () => { knopf.hidden = true; });
+installButton.addEventListener('click', async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+    installButton.hidden = true;
+});
+window.addEventListener('appinstalled', () => { installButton.hidden = true; });
 
 console.info(`Drago-Go ${__VERSION__} (${__BUILD__})`);
