@@ -1,7 +1,9 @@
 // The map screen: shows where the player is, lets dragons appear around them, and starts an
 // encounter when a nearby dragon is tapped.
-import { Map as GlMap, Marker } from 'maplibre-gl';
+import { Map as GlMap, Marker, setWorkerUrl } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+// MapLibre 6 ships its worker as a separate file; the bundler has to emit it and tell MapLibre where.
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { pickSpecies } from '../data/dragons.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { startEncounter } from '../encounter/encounter.js';
@@ -12,7 +14,9 @@ import { TEST_START, watchLocation } from './location.js';
 import { spawnsAround } from './spawn.js';
 import { categoryFromTerrain, followsTerrain } from './terrain.js';
 
-const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
+setWorkerUrl(workerUrl);
+
+const STYLE_URL ='https://tiles.openfreemap.org/styles/liberty';
 /** Dragons are shown up to this distance. */
 const VIEW_RADIUS_M = 350;
 /** A dragon can be met from this distance. Generous: dragons also land on roads and water. */

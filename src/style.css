@@ -97,7 +97,8 @@ button:disabled { opacity: 0.7; }
     overflow: hidden;
 }
 
-.map-gl {
+/* Two classes on purpose: MapLibre's own .maplibregl-map sets position: relative. */
+.map-screen .map-gl {
     position: absolute;
     inset: 0;
 }
