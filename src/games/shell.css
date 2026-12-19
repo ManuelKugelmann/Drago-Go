@@ -1,0 +1,96 @@
+.game {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    overflow-y: auto;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    background: var(--ground, #0d2833);
+    color: var(--text, #f3f7f4);
+    text-align: center;
+}
+
+.game-head {
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.game-dragon { width: 56px; height: 56px; flex: none; }
+.game-dragon canvas { width: 100%; height: 100%; }
+
+.game-head h2 {
+    flex: 1;
+    margin: 0;
+    font-size: clamp(20px, 6vw, 28px);
+    text-align: left;
+}
+
+.game-close {
+    min-height: 48px;
+    padding: 0 18px;
+    font-size: 16px;
+}
+
+.game-say {
+    min-height: 1.5em;
+    margin: 0;
+    max-width: 22em;
+    font-size: clamp(16px, 4.6vw, 20px);
+    color: var(--muted, #9fbcc2);
+}
+
+.game-stage {
+    width: 100%;
+    max-width: 420px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+}
+
+.game-stage:empty { display: none; }
+
+.game-end {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 320px;
+}
+
+.game-end[hidden] { display: none; }
+
+/* Number pad shared by the games (src/games/pad.js). */
+.game-pad {
+    width: 100%;
+    max-width: 320px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.game-pad button {
+    min-height: 56px;
+    padding: 0;
+    border-radius: 16px;
+    font-size: 26px;
+    background: var(--surface, #123a4a);
+    color: var(--text, #f3f7f4);
+    border: 2px solid rgb(255 255 255 / 0.12);
+}
+
+.game-pad button[data-key='ok'] {
+    background: var(--accent, #ffb347);
+    color: var(--accent-text, #2a1a00);
+    border-color: transparent;
+}

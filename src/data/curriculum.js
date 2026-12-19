@@ -37,3 +37,12 @@ export const LANGUAGE_BY_GRADE = {
     ],
     italian: [{ from: 3, kinds: { italianWords: 1 } }],
 };
+
+// "Was ist mehr?" (src/games/compare): which kinds of pairs a grade compares, kind -> weight.
+export const COMPARE_BY_GRADE = [
+    { from: 1, kinds: { sums: 1 } },
+    { from: 2, kinds: { sums: 2, products: 2, productAndSum: 1 } },
+    { from: 3, kinds: { sums: 1, products: 2, productAndSum: 1, quotients: 1 } },
+    { from: 5, kinds: { products: 1, quotients: 1, negatives: 2, powers: 2 } },
+    { from: 6, kinds: { negatives: 1, powers: 1, fractions: 3, decimals: 3 } },
+];

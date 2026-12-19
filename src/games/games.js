@@ -1,0 +1,25 @@
+// The mini-games a child can play with a dragon. This file must stay free of screens and styles
+// (they are loaded when a game is played), so the list can be read and tested anywhere.
+// A new game is one line in GAMES plus its folder src/games/<id>/ – see docs/minigames.md.
+export const GAMES = [
+    { id: 'pyramid', name: 'Zahlenmauer', subjects: ['math'], fromGrade: 1, load: () => import('./pyramid/pyramid.js') },
+    { id: 'compare', name: 'Was ist mehr?', subjects: ['math'], fromGrade: 1, load: () => import('./compare/compare.js') },
+];
+
+// The games that fit the dragon's subject and the grade. Like the tasks, a subject that has no
+// game for this grade gets the maths games, so there is always something to play.
+export function gamesFor(friend, grade) {
+    const number = Math.round(Number(grade)) || 1;
+    const fits = (subject) => GAMES.filter((game) => game.subjects.includes(subject) && game.fromGrade <= number);
+    const own = fits(friend.subject);
+    return own.length > 0 ? own : fits('math');
+}
+
+// Opens the game full-screen over everything else. Resolves with { won } when it closes.
+// Winning is reported, not stored: the caller decides what a won round is worth.
+export async function playGame(id, { friend, grade }) {
+    const game = GAMES.find((each) => each.id === id);
+    if (!game) return { won: false };
+    const [{ openShell }, screen] = await Promise.all([import('./shell.js'), game.load()]);
+    return openShell(game, screen, { friend, grade });
+}

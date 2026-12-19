@@ -1,0 +1,114 @@
+// "Was ist mehr?" (higher or lower), pure rules. A pair is two terms with different values that are
+// close together, so the child has to work them out. Chance comes from the injected `random`.
+// A term is { text, value, shown }: `value` is a fraction [top, bottom] so nothing is rounded;
+// `shown` is the worked-out value as text, or null when the term is already a plain number.
+import { COMPARE_BY_GRADE } from '../../data/curriculum.js';
+import { mathsLevel } from '../../tasks/maths.js';
+import { integer, pick, weighted } from '../../tasks/chance.js';
+import { whole, decimal } from '../../tasks/notation.js';
+
+export const PAIRS = 10; // pairs in a round
+export const NEEDED = 8; // right answers to win – tapping at random wins about once in 18 rounds
+
+const SUPERSCRIPT = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶'];
+const POWERS = [[2, 3], [2, 4], [2, 5], [2, 6], [3, 2], [3, 3], [3, 4], [4, 2], [4, 3], [5, 2], [5, 3], [6, 2], [7, 2], [8, 2], [9, 2], [10, 2]];
+const FRACTIONS = [[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [4, 5], [1, 6], [5, 6], [3, 8], [5, 8], [7, 8], [3, 10], [7, 10]];
+
+const worked = (text, number) => ({ text, value: [number, 1], shown: whole(number) });
+const plain = (text, value) => ({ text, value, shown: null });
+
+// left − right, as a whole number with the right sign (fractions are compared by cross-multiplying).
+export function difference(left, right) {
+    return left.value[0] * right.value[1] - right.value[0] * left.value[1];
+}
+
+const either = (random) => integer(random, 0, 1) === 1;
+const step = (random, most) => integer(random, 1, most) * (either(random) ? 1 : -1);
+
+// A sum or a difference with the given result, inside 1..max.
+function sumTerm(random, result, max) {
+    if (either(random) && result < max) {
+        const taken = integer(random, 1, max - result);
+        return worked(`${result + taken} − ${taken}`, result);
+    }
+    const first = integer(random, 1, result - 1);
+    return worked(`${first} + ${result - first}`, result);
+}
+
+const tableNumber = (number) => Math.min(Math.max(number, 1), 10);
+
+// Two factors from the times tables whose product is as near to `near` as the tables allow.
+function productNear(random, near, factor) {
+    const a = Math.max(tableNumber(factor + integer(random, -2, 2)), 2);
+    return [a, tableNumber(Math.round(near / a))];
+}
+
+// From a list of [top, bottom] pairs: one at random and one of its nearest different neighbours.
+function closePair(random, list, valueOf) {
+    const first = pick(random, list);
+    const others = list.filter((each) => valueOf(each) !== valueOf(first));
+    others.sort((a, b) => Math.abs(valueOf(a) - valueOf(first)) - Math.abs(valueOf(b) - valueOf(first)));
+    return [first, pick(random, others.slice(0, 3))];
+}
+
+const KINDS = {
+    sums(random, { max }) {
+        const reach = max <= 20 ? 3 : 10;
+        const result = integer(random, 2 + reach, max - reach);
+        return [sumTerm(random, result, max), sumTerm(random, result + step(random, reach), max)];
+    },
+    products(random) {
+        const [a, b] = [integer(random, 2, 10), integer(random, 2, 10)];
+        let [c, d] = productNear(random, a * b + step(random, 8), a);
+        if (c * d === a * b) d += d < 10 ? 1 : -1;
+        return [worked(`${a} · ${b}`, a * b), worked(`${c} · ${d}`, c * d)];
+    },
+    productAndSum(random, { max }) {
+        const [a, b] = [integer(random, 2, 10), integer(random, 2, 10)];
+        const result = Math.max(a * b + step(random, 6), 2);
+        return [worked(`${a} · ${b}`, a * b), sumTerm(random, result, Math.max(max, result))];
+    },
+    quotients(random) {
+        const first = integer(random, 2, 9);
+        const second = first + (either(random) ? 1 : -1);
+        const [a, b] = [integer(random, 2, 10), integer(random, 2, 10)];
+        return [worked(`${first * a} : ${a}`, first), worked(`${second * b} : ${b}`, second)];
+    },
+    negatives(random) {
+        const a = -integer(random, 1, 20);
+        const b = a + step(random, 5);
+        const c = integer(random, 1, 9);
+        return either(random)
+            ? [plain(whole(a), [a, 1]), plain(whole(b), [b, 1])]
+            : [worked(`${whole(a + c)} − ${c}`, a), worked(`${whole(b - c)} + ${c}`, b)];
+    },
+    powers(random) {
+        return closePair(random, POWERS, ([base, exponent]) => base ** exponent).map(([base, exponent]) =>
+            worked(`${base}${SUPERSCRIPT[exponent]}`, base ** exponent));
+    },
+    fractions(random) {
+        return closePair(random, FRACTIONS, ([top, bottom]) => top / bottom).map(([top, bottom]) => plain(`${top}/${bottom}`, [top, bottom]));
+    },
+    // One place against two places after the comma: 0,5 and 0,45.
+    decimals(random) {
+        const tenths = integer(random, 1, 29) * 10;
+        const hundredths = tenths + step(random, 9);
+        return [plain(decimal(tenths), [tenths, 100]), plain(decimal(hundredths), [hundredths, 100])];
+    },
+};
+
+// -> { left, right, larger: 'left' | 'right' }
+export function newPair({ grade, random }) {
+    const level = mathsLevel(grade);
+    const row = COMPARE_BY_GRADE.findLast((each) => each.from <= level.from);
+    const terms = KINDS[weighted(random, row.kinds)](random, level);
+    const [left, right] = either(random) ? terms : [terms[1], terms[0]];
+    return { left, right, larger: difference(left, right) > 0 ? 'left' : 'right' };
+}
+
+export function newRound({ grade, random }) {
+    return Array.from({ length: PAIRS }, () => newPair({ grade, random }));
+}
+
+export const isRight = (pair, side) => side === pair.larger;
+export const isWon = (rightAnswers) => rightAnswers >= NEEDED;

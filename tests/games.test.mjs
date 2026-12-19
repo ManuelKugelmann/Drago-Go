@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, existsSync } from 'node:fs';
+import { GAMES, gamesFor, playGame } from '../src/games/games.js';
+import { SUBJECTS } from '../src/data/dragons.js';
+
+const ids = (games) => games.map((game) => game.id);
+
+test('every game is complete: one line in GAMES, its folder, pure rules', () => {
+    assert.equal(new Set(ids(GAMES)).size, GAMES.length);
+    for (const game of GAMES) {
+        assert.ok(game.name && game.fromGrade >= 1 && typeof game.load === 'function', game.id);
+        assert.ok(game.subjects.length > 0 && game.subjects.every((subject) => subject in SUBJECTS), game.id);
+        for (const file of ['rules.js', `${game.id}.js`, `${game.id}.css`]) {
+            assert.ok(existsSync(new URL(`../src/games/${game.id}/${file}`, import.meta.url)), `${game.id}/${file}`);
+        }
+    }
+    const folders = readdirSync(new URL('../src/games/', import.meta.url), { withFileTypes: true }).filter((entry) => entry.isDirectory());
+    assert.deepEqual(folders.map((entry) => entry.name).sort(), ids(GAMES).sort(), 'a game folder is not in GAMES');
+});
+
+test('a dragon gets the games of its subject from their grade on', () => {
+    const maths = { subject: 'math' };
+    assert.ok(ids(gamesFor(maths, 1)).includes('pyramid'));
+    for (const grade of [1, 4, 13]) {
+        for (const game of gamesFor(maths, grade)) assert.ok(game.subjects.includes('math') && game.fromGrade <= grade);
+    }
+    assert.deepEqual(gamesFor(maths, '3'), gamesFor(maths, 3));
+    for (const grade of [undefined, null, '', 'abc', 0]) assert.deepEqual(gamesFor(maths, grade), gamesFor(maths, 1));
+});
+
+test('a dragon whose subject has no game yet plays the maths games', () => {
+    for (const subject of Object.keys(SUBJECTS)) {
+        for (const grade of [1, 5, 13]) {
+            const games = gamesFor({ subject }, grade);
+            assert.ok(games.length > 0, `${subject} grade ${grade}`);
+            const own = games.every((game) => game.subjects.includes(subject));
+            assert.ok(own || games.every((game) => game.subjects.includes('math')), subject);
+        }
+    }
+    assert.ok(gamesFor({ subject: 'something-new' }, 2).length > 0);
+});
+
+test('an unknown game is simply not won', async () => {
+    assert.deepEqual(await playGame('no-such-game', { friend: { subject: 'math' }, grade: 1 }), { won: false });
+});
