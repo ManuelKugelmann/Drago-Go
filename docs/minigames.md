@@ -1,0 +1,70 @@
+# Mini-games
+
+Mini-games are another way to do the "tasks that keep a dragon healthy": the child plays with a dragon in
+"Meine Drachen", and winning a round counts like a solved task (`taskSolved` in `src/care/care.js`).
+
+The list below is the owner's idea pool (2026-12-20). **Ideas, not decisions** – what gets built is in the
+workstream table of [`briefing.md`](briefing.md).
+
+## Rules for every mini-game
+
+- Every move is a learning step in the dragon's subject; no round can be won by tapping at random.
+- Content comes from `src/tasks/` and `src/data/` (grade tables, word list), so the grade decides the difficulty.
+- Gentle: a wrong move costs nothing but the move. No lives, no countdown for grades 1–4, nothing scary.
+- A round is short: 1–2 minutes, one-handed, portrait, touch targets ≥ 48 px.
+- Pure rules (board generation, move check, win check) in their own module with tests; chance is injected.
+
+## Contract – `src/games/games.js`
+
+```js
+export const GAMES = [{ id: 'pyramid', name: 'Zahlenmauer', subjects: ['math'], fromGrade: 1 }, …];
+export function gamesFor(friend, grade) // -> entries of GAMES that fit the dragon's subject and the grade
+export function playGame(id, { friend, grade }) // -> Promise<{ won: boolean }>
+```
+
+`playGame` opens a full-screen overlay on `document.body` (z-index 20, above "Meine Drachen") and resolves
+when it closes. One folder per game: `src/games/<id>/` with `rules.js` (pure), `<id>.js` (screen), `<id>.css`.
+
+## Idea pool
+
+### Numbers and arithmetic
+
+- **2048 variant**: tiles merge by doubling, or by a target row (3, 6, 12, 24).
+- **Target number**: reach 24 from four numbers using + − × ÷.
+- **Balance scale**: put weights on both sides until it levels – equations, later solving for x.
+- **Bowling or darts**: knock down pins whose numbers sum to the target, or subtract from 301.
+- **Number pyramid (Zahlenmauer)**: fill the missing bricks. A standard Grundschule format.
+- **Number path**: draw a path through a grid so the running total hits the goal.
+- **Higher or lower**: compare two terms (3 × 8 or 5 × 5), then fractions and decimals.
+- **Fraction kitchen**: cut and combine food portions to feed the dragon exactly ¾.
+- **Maths match-3**: connect three tiles into a valid equation (3, 4, 12).
+
+### Space, time and measures
+
+- **Clock tower**: set the hands to the time shown, or read the time before the bell rings.
+- **Mirror cave**: complete a symmetric crystal pattern.
+- **Tangram or pentomino**: fill a dragon silhouette, later with area counting.
+- **Treasure grid**: follow coordinates to dig, then negative coordinates in grade 5.
+- **Angle shot**: estimate the angle to hit the target (Gymnasium geometry).
+- **Potion mixing**: units and conversion, such as 250 ml + ¼ l.
+
+### Language
+
+- **Word snake**: collect letters in the right order to spell the word.
+- **Wake the dragon**: guess letters; the dragon slowly wakes up (hangman without the gallows).
+- **Sentence builder**: put word tiles in order – English word order, German cases.
+- **Bubble sort**: pop only nouns, or only verbs, or sort words by article (der, die, das).
+- **Listen and tap**: hear the English word and tap the picture or the translation.
+- **Latin ending forge**: attach the right ending to a stem.
+
+### Logic and memory
+
+- **Pattern continuation**: which gem comes next in the sequence.
+- **Simon says**: repeat a growing sequence of dragon sounds, with numbers as a variant.
+- **Sudoku 4×4**, later KenKen with arithmetic cages.
+- **Sorting gates**: route items by rule (even or odd, prime or not, divisible by 3).
+
+### Fit to the game
+
+- Calm puzzle games (pyramid, balance, tangram, KenKen) suit calm dragons; fast ones suit lively dragons.
+- Pure logic games carry no curriculum items, so they fit best as earned fun or mood boosters, not as care tasks.
