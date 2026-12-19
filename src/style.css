@@ -140,7 +140,7 @@ button:disabled { opacity: 0.7; }
 }
 
 .map-screen[data-daytime='night'] .map-gl::after {
-    background: radial-gradient(ellipse at 50% 45%, rgb(70 90 160 / 0.45) 30%, rgb(25 30 80 / 0.7) 100%);
+    background: radial-gradient(ellipse at 50% 45%, rgb(90 110 180 / 0.3) 30%, rgb(35 40 100 / 0.55) 100%);
 }
 
 .map-hint,

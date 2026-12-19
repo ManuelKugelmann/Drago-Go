@@ -43,6 +43,12 @@ A `GAMES` entry is one line: `{ id, name, subjects, fromGrade, load: () => impor
   Nomen/Verb/Adjektiv. English and Italian dragons get a translation variant from grade 3 (German word → one
   of three translations of the same word kind; English adds harder words from grade 5); in grades 1–2 they
   stay on the maths games, as with tasks.
+- **Reihen-Rutsch** (`ride`, port of the owner's runner prototype): fixed course of about 80–95 s, no clock.
+  A right number of the chosen times-table row gives a boost or points; a wrong one slows for 2 s and the
+  dragon explains ("37 ist nicht in der 5er-Reihe."). Rocks and gaps only slow. Won with at least 6 right
+  numbers and at least 3 right for every wrong one. From grade 2. Random pressing wins about 11 % of rides
+  (accepted; a child who knows the row wins 94–98 %). Left out of the prototype: the four rideables,
+  gliding, the day cycle, best score. Own look: the child's dragon on a sled, landscape in the dragon's colours.
 - Optional `GAMES` field `fromGradeFor: { english: 3, italian: 3 }`: a subject joins a game later than `fromGrade`.
 - A game folder needs `rules.js` and `<id>.js`; a stylesheet is optional (canvas games).
 
