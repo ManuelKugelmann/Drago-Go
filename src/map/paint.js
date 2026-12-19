@@ -34,7 +34,7 @@ const DECOR_KINDS = 4;
 const DECOR_DENSITY = 0.4;
 const ROOF_RADIUS_M = 450;
 /** Houses looked at per idle moment, so a dense town does not freeze the map. */
-const ROOFS_PER_PASS = 250;
+const ROOFS_PER_PASS = 400;
 
 /* ---------- small seeded painter ---------- */
 
@@ -317,23 +317,27 @@ export function paintMap(map) {
     function raiseRoofs(center) {
         if (!houseLayers.length) return;
         let looked = 0, changed = false;
-        for (const house of map.queryRenderedFeatures({ layers: houseLayers })) {
-            const ring = house.geometry.type === 'Polygon' ? house.geometry.coordinates[0]
-                : house.geometry.type === 'MultiPolygon' ? house.geometry.coordinates[0][0] : null;
-            if (!ring) continue;
-            const key = `${ring[0][0].toFixed(6)}:${ring[0][1].toFixed(6)}:${ring.length}`;
-            if (roofs.has(key)) continue;
-            if (distanceMeters(center, { lon: ring[0][0], lat: ring[0][1] }) > ROOF_RADIUS_M) continue;
-            const base = Number(house.properties.render_min_height) || 0;
-            // A house standing on another part (base above ground) keeps its flat top.
-            const roof = base > 0 ? { parts: [] } : roofFor(ring, Number(house.properties.render_height) || 0);
-            roofs.set(key, roof.parts.map((part) => ({
-                type: 'Feature',
-                geometry: { type: 'Polygon', coordinates: [part.ring] },
-                properties: { base: part.base, top: part.top }
-            })));
-            changed ||= roof.parts.length > 0;
-            if (++looked >= ROOFS_PER_PASS) break;
+        // The map tiles merge the houses of a tile into a few multi-polygons: look at every single house.
+        houses: for (const feature of map.queryRenderedFeatures({ layers: houseLayers })) {
+            const polygons = feature.geometry.type === 'Polygon' ? [feature.geometry.coordinates]
+                : feature.geometry.type === 'MultiPolygon' ? feature.geometry.coordinates : [];
+            const base = Number(feature.properties.render_min_height) || 0;
+            const height = Number(feature.properties.render_height) || 0;
+            for (const [ring] of polygons) {
+                if (!ring || ring.length < 4) continue;
+                const key = `${ring[0][0].toFixed(6)}:${ring[0][1].toFixed(6)}:${ring.length}`;
+                if (roofs.has(key)) continue;
+                if (distanceMeters(center, { lon: ring[0][0], lat: ring[0][1] }) > ROOF_RADIUS_M) continue;
+                // A part standing on another part (base above ground) keeps its flat top.
+                const roof = base > 0 ? { parts: [] } : roofFor(ring, height);
+                roofs.set(key, roof.parts.map((part) => ({
+                    type: 'Feature',
+                    geometry: { type: 'Polygon', coordinates: [part.ring] },
+                    properties: { base: part.base, top: part.top }
+                })));
+                changed ||= roof.parts.length > 0;
+                if (++looked >= ROOFS_PER_PASS) break houses;
+            }
         }
         if (changed) map.getSource('roofs').setData({ type: 'FeatureCollection', features: [...roofs.values()].flat() });
     }
