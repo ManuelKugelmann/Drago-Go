@@ -1,0 +1,85 @@
+# Drago-Go – working instructions
+
+Location-based dragon learning game for children. Installable PWA for **Android phones (Chrome, portrait)**,
+static on GitHub Pages. Vite + plain JavaScript (ESM), no framework. Map: MapLibre GL + OpenFreeMap tiles.
+
+- Release: https://manuelkugelmann.github.io/Drago-Go/ (`main`)
+- Dev: https://manuelkugelmann.github.io/Drago-Go/dev/ (`dev`)
+- Any other branch: `https://manuelkugelmann.github.io/Drago-Go/<branch-slug>/`
+
+## What the game is (the owner's brief – this is the authority)
+
+- Like Pokémon Go in one respect only: while walking, **dragons appear on the map**, based on map data.
+- Dragons are **not caught**. A dragon **comes along voluntarily when the child solves a task**
+  (times tables; plus/minus up to 1000).
+- Owned dragons must be kept healthy, Tamagotchi-style: **feed them and solve tasks**, or they get sick.
+- **Dragon species want different subjects**: Maths, German, English, Italian.
+- Dragons belong to **categories**, e.g. ice dragons, desert dragons.
+- Every dragon looks different (style: the owner's "Super Lompi Land").
+- Tasks follow the **Bavarian curriculum** (Grundschule + Gymnasium, LehrplanPLUS). On first start the
+  player enters their **grade (Jahrgangsstufe)** and gets matching tasks.
+
+Not in the brief = not decided. Older brainstorm notes (egg rescue, monsters, caves, duels, multiplayer)
+are ideas only and lose against the brief. Open decisions are listed in [`docs/briefing.md`](docs/briefing.md).
+
+## Rules
+
+- **UI text is German**, written for primary-school children: short, friendly, no jargon. Code comments
+  and docs may be English or German.
+- **Nintendo-level gentleness**: nothing scary, nothing dies, no punishment for wrong answers beyond
+  "try again". No shop, no paid currency, no ads.
+- **Privacy**: no accounts, no personal data, no free-text chat. Location never leaves the device and
+  is never stored, logged, put in URLs, tests or commits. Progress lives on the device.
+- **Public repo**: `References/` is local, git-ignored material for implementation tricks (read-only,
+  never commit, never copy wholesale). In a worktree it is not present; read it at
+  `C:\Projects\Drago-Go\References\`.
+- Only free libraries/assets (open source, CC0/CC-BY). Record source + licence in `CREDITS.md`.
+- Every graphic has a code-drawn fallback; the game runs without image files.
+- Content first as **data** in `src/daten/`, not as special cases in code.
+- Pure logic (no DOM, no `Math.random`, no `Date.now` inside) goes in its own module with a test in
+  `tests/`. Tests run in the deploy; a red test blocks the deploy.
+- Small files, one job per file, no dead code. Touch targets ≥ 48 px. Must work one-handed outdoors.
+
+## Branches and deploy
+
+- Work happens on `dev` or on a branch off `dev`. **Never push to `main`** – a merge to `main` is a
+  release and only the owner decides that.
+- Every push deploys its branch (see `.github/workflows/deploy.yml`). Check the result on the branch URL.
+- Several Claude sessions work in parallel: read [`docs/briefing.md`](docs/briefing.md) first, take one
+  workstream, stay inside its files.
+
+## Layout
+
+```
+index.html              shell
+src/main.js             start screen, opens the map
+src/style.css           global style + colour tokens
+src/daten/              game content as data (categories, species, texts)
+src/karte/              map, location, dragon spawning
+src/drachen/            how a dragon looks (code-drawn)
+src/begegnung/          meeting a dragon (task goes here)
+src/speicher/           on-device storage
+src/ereignisse.js       tiny event bus between modules
+public/manifest.json    PWA manifest (relative paths – release and dev share one origin)
+scripts/gen-icons.mjs   generates PWA icons (prebuild)
+tests/                  node --test
+```
+
+## Commands
+
+```bash
+npm ci
+npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map)
+npm test
+npm run build      # -> dist/
+npm run preview    # serves dist/ on :8080 (real service worker)
+```
+
+## Environment traps (Windows)
+
+- `git` is only on the Git Bash PATH, not PowerShell.
+- In Git Bash, `--base=/Drago-Go/` gets mangled into a Windows path: prefix `MSYS_NO_PATHCONV=1`.
+- Release and dev share one origin. The service worker has no navigation fallback on purpose
+  (the release worker would otherwise answer `/dev/`). Keep manifest paths relative.
+- After a deploy the old service worker may still serve the previous page once: compare the build
+  stamp at the bottom of the start screen before trusting what you see.

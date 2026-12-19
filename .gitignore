@@ -22,3 +22,6 @@ public/pwa-*.png
 public/maskable-*.png
 dev-dist/
 *.log
+
+# Parallel sessions
+.worktrees/
