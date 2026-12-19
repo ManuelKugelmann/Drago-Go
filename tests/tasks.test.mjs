@@ -7,18 +7,6 @@ import { seeded } from './seeded.mjs';
 const ARITHMETIC_SUBJECTS = ['math', 'something-new', undefined];
 const OPERATORS = { '+': (a, b) => a + b, '−': (a, b) => a - b, '·': (a, b) => a * b };
 
-// Small seeded generator (mulberry32) so every run sees the same tasks.
-function seeded(start) {
-    let a = start >>> 0;
-    return () => {
-        a = (a + 0x6d2b79f5) >>> 0;
-        let t = a;
-        t = Math.imul(t ^ (t >>> 15), t | 1);
-        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-}
-
 function parse(question) {
     const match = /^(\d+) ([+−·]) (\d+)$/.exec(question);
     assert.ok(match, `unexpected question format: ${question}`);
