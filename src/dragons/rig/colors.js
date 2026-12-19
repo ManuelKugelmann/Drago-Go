@@ -2,6 +2,7 @@
 import { hex, mixc } from './math.js';
 
 const WHITE = [255, 255, 255];
+const LIGHTER = 0.55; // a lighter dragon keeps a strong skin colour instead of turning pastel
 
 // Turns the hue of an [r, g, b] colour by `degrees`, keeping its brightness.
 function turnHue(color, degrees) {
@@ -19,7 +20,7 @@ function turnHue(color, degrees) {
 export function rigColors(palette, hueShift, tone) {
     const c = {};
     for (const k in palette) c[k] = turnHue(hex(palette[k]), hueShift);
-    for (const k of ['body', 'wing']) c[k] = mixc(c[k], tone > 0 ? WHITE : c.line, Math.abs(tone));
+    for (const k of ['body', 'wing']) c[k] = mixc(c[k], tone > 0 ? WHITE : c.line, Math.abs(tone) * (tone > 0 ? LIGHTER : 1));
     c.shade = mixc(c.body, c.line, 0.3); c.light = mixc(c.body, WHITE, 0.24); c.wingIn = mixc(c.wing, c.line, 0.22);
     c.edge = mixc(c.line, mixc(c.body, [20, 0, 40], 0.62), 0.5); c.jaw = mixc(c.body, c.line, 0.16); c.claw = mixc(c.belly, WHITE, 0.45); c.irisD = mixc(c.iris, c.line, 0.5);
     const rgbS = {}, rgbL = {}, rgbD = {};

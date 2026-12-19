@@ -91,8 +91,8 @@ export function update(d, dt) {
     d.tail[0].x = fr.tb.x; d.tail[0].d = fr.tb.d; d.tail[0].h = fr.tb.h;
     for (let i = 1; i < n; i++) {
       const p = d.tail[i], q = d.tail[i - 1];
-      const a = lerp(-0.14 + i * 0.12 + (mo.bounce ? 0.12 : 0), 0.02, fr.lie) * (1 - 0.7 * fr.air) - 0.35 * d.landK;                 // curl up; flat when lying or flying
-      const wg = Math.sin(d.clock * M.wagSp - i * 0.75 + d.seed) * M.wag * (1 - 0.85 * fr.lie) + fr.lie * d.sleepSide * i * 0.33 + d.asym.tail * i * 0.06 * (1 - fr.lie) + d.curl * i * 0.3;   // wag; wrap around when asleep
+      const a = lerp(-0.14 + i * 0.12 + (mo.bounce ? 0.12 : 0), 0.02, fr.lie) * (1 - 0.7 * fr.air) - 0.35 * d.landK - d.curl * i * 0.09;                 // curl up; flat when lying or flying
+      const wg = Math.sin(d.clock * M.wagSp - i * 0.75 + d.seed) * M.wag * (1 - 0.85 * fr.lie) + fr.lie * d.sleepSide * i * 0.33 + d.asym.tail * i * 0.06 * (1 - fr.lie) - d.curl * i * 0.5;   // wag; wrap around when asleep
       const la = -Math.cos(a) * Math.cos(wg), ll = Math.sin(wg) * Math.cos(a), lh = Math.sin(a);
       const rx = q.x + (la * fr.cx - ll * fr.cz) * seg, rd = q.d + (la * fr.cz + ll * fr.cx) * seg, rh = q.h + lh * seg;
       p.vx += (rx - p.x) * M.tailK * h; p.vd += (rd - p.d) * M.tailK * h; p.vh += (rh - p.h) * M.tailK * h;

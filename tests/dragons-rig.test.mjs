@@ -4,6 +4,7 @@ import { SPECIES } from '../src/data/dragons.js';
 import { createDragon, props, setMood } from '../src/dragons/rig/dragon.js';
 import { drawDragon, drawShadow } from '../src/dragons/rig/draw.js';
 import { cheer, startEating, update } from '../src/dragons/rig/update.js';
+import { fitView } from '../src/dragons/rig/view.js';
 
 const STEP = 1 / 60;
 const VIEW = { x: 100, gy: 160, s: 1.2, K: 0.3, quality: 2 };
@@ -144,16 +145,13 @@ test('the rig uses no clock and no chance of its own', (t) => {
     run(d, 3);
 });
 
-test('the compact pose is narrower on screen than the resting pose', () => {
-    const width = (d) => {
-        const xs = [...d.fr.body, ...d.tail, d.head].map((p) => p.x);
-        return Math.max(...xs) - Math.min(...xs);
-    };
+test('the compact pose fills a square better than the resting pose', () => {
+    const scale = (d) => fitView(d, 100, 100, 1, 2).s;
     for (const species of SPECIES) {
         const resting = run(createDragon(dragonOf(species, 9)), 1.5);
         const compact = run(createDragon(dragonOf(species, 9), { compact: true }), 1.5);
         assert.ok(pose(compact).every(Number.isFinite), species.id);
-        assert.ok(width(compact) < width(resting) * 0.85, `${species.id}: compact pose is not narrower`);
+        assert.ok(scale(compact) > scale(resting), `${species.id}: compact pose is not larger in a square`);
     }
 });
 

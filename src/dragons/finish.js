@@ -31,7 +31,7 @@ function grainTile() {
     for (let i = 0; i < GRAIN_STROKES; i++) {
         const x = chance() * GRAIN_SIZE, y = chance() * GRAIN_SIZE, length = 5 + chance() * 16, lean = -0.6 + (chance() - 0.5) * 0.5;
         const dx = Math.cos(lean) * length, dy = Math.sin(lean) * length;
-        ctx.strokeStyle = chance() < 0.5 ? `rgba(255,250,235,${0.03 + chance() * 0.06})` : `rgba(40,24,90,${0.03 + chance() * 0.05})`;
+        ctx.strokeStyle = chance() < 0.5 ? `rgba(255,250,235,${0.02 + chance() * 0.035})` : `rgba(40,24,90,${0.015 + chance() * 0.03})`;
         ctx.lineWidth = 1 + chance() * 3.5;
         // drawn nine times around the tile so strokes continue across its borders
         for (let ox = -1; ox <= 1; ox++) {
