@@ -33,7 +33,7 @@ export async function openMap(root, { test = false } = {}) {
             <div class="map-gl"></div>
             <p class="map-hint" hidden></p>
             <div class="map-bar">
-                <span class="map-friends"></span>
+                <button type="button" class="map-friends"></button>
                 <button type="button" class="map-center" hidden aria-label="Zu mir zurück">◎</button>
             </div>
             <p class="map-toast" role="status" hidden></p>
@@ -69,7 +69,7 @@ export async function openMap(root, { test = false } = {}) {
     const shown = new Map();
 
     const showFriends = () => {
-        $('.map-friends').textContent = friends.length === 1 ? '1 Drachen-Freund' : `${friends.length} Drachen-Freunde`;
+        $('.map-friends').textContent = `Meine Drachen (${friends.length})`;
     };
     showFriends();
 
@@ -217,6 +217,11 @@ export async function openMap(root, { test = false } = {}) {
         }
         setInterval(refresh, REFRESH_MS);
     }
+
+    $('.map-friends').addEventListener('click', async () => {
+        const { openHome } = await import('../home/home.js');
+        await openHome();
+    });
 
     centerButton.addEventListener('click', () => {
         following = true;
