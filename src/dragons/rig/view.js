@@ -20,9 +20,9 @@ function box(d) {
     return { left, right, top, bottom };
 }
 
-// A view that centres the posed dragon in a square of `size` px and lets it fill `fill` (0..1) of it.
-export function fitView(d, size, fill, quality) {
+// A view that centres the posed dragon in a box of width x height px and lets it fill `fill` (0..1) of it.
+export function fitView(d, width, height, fill, quality) {
     const { left, right, top, bottom } = box(d);
-    const s = (size * fill) / Math.max(right - left, bottom - top);
-    return { x: size / 2 - ((left + right) / 2) * s, gy: size / 2 - ((top + bottom) / 2) * s, s, K: DEPTH_LIFT, quality };
+    const s = Math.min((width * fill) / (right - left), (height * fill) / (bottom - top));
+    return { x: width / 2 - ((left + right) / 2) * s, gy: height / 2 - ((top + bottom) / 2) * s, s, K: DEPTH_LIFT, quality };
 }

@@ -8,7 +8,8 @@ const STEP = 1 / 60;
 const SETTLE_SECONDS = 1.5; // lets the springs of head and tail come to rest before the first picture
 const MAX_FRAME = 0.05; // a longer gap (tab was hidden) counts as this many seconds
 const STILL_FILL = 0.92;
-const LIVE_FILL = 0.7; // room for a hop, a stretch of the wings, the reach for the berry
+const LIVE_FILL = 0.78; // room for a hop, a stretch of the wings, the reach for the berry
+const LIVE_ASPECT = 1.5; // a dragon with its tail is wider than tall, so the live view is too
 const SLOW_FRAME_MS = 30;
 const SLOW_FRAMES_BEFORE_STEP_DOWN = 50;
 
@@ -19,13 +20,13 @@ function settled(dragon, options) {
 }
 
 // Sizes the canvas for the screen and clears it. -> its 2D context, scaled to CSS px.
-function prepare(canvas, size, quality) {
+function prepare(canvas, width, height, quality) {
     const ratio = Math.min(window.devicePixelRatio || 1, quality > 0 ? 2 : 1);
-    const pixels = Math.round(size * ratio);
-    if (canvas.width !== pixels) canvas.width = canvas.height = pixels;
+    const pixels = Math.round(width * ratio);
+    if (canvas.width !== pixels) { canvas.width = pixels; canvas.height = Math.round(height * ratio); }
     const ctx = canvas.getContext('2d');
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    ctx.clearRect(0, 0, size, size);
+    ctx.clearRect(0, 0, width, height);
     return ctx;
 }
 
@@ -34,27 +35,28 @@ export function dragonImage(dragon, size, options) {
     const d = settled(dragon, options);
     const canvas = document.createElement('canvas');
     canvas.style.width = canvas.style.height = `${size}px`;
-    const ctx = prepare(canvas, size, 2);
-    drawDragon(ctx, d, fitView(d, size, STILL_FILL, 2));
+    const ctx = prepare(canvas, size, size, 2);
+    drawDragon(ctx, d, fitView(d, size, size, STILL_FILL, 2));
     return canvas;
 }
 
 /**
- * A live dragon inside `container` (it fills the container's width, square).
+ * A live dragon inside `container`: a canvas as wide as the container and two thirds as high.
  * options: { mood?: 'calm' | 'happy' | 'curious' | 'sleepy' | 'grumpy', growth?: 0..1 }
  * -> { set(options), action('happy' | 'eat'), destroy() }
  */
 export function mountDragon(container, dragon, options = {}) {
     let current = { ...options };
     let d = settled(dragon, current);
-    let size = 0, view = null, quality = 2, slow = 0, last = 0, frame = 0, onScreen = true;
+    let width = 0, height = 0, view = null, quality = 2, slow = 0, last = 0, frame = 0, onScreen = true;
     const canvas = document.createElement('canvas');
-    canvas.style.cssText = 'display:block;width:100%;aspect-ratio:1';
+    canvas.style.cssText = `display:block;width:100%;aspect-ratio:${LIVE_ASPECT}`;
     container.append(canvas);
 
     function layout() {
-        size = canvas.clientWidth || 200;
-        view = fitView(d, size, LIVE_FILL, quality);
+        width = canvas.clientWidth || 200;
+        height = width / LIVE_ASPECT;
+        view = fitView(d, width, height, LIVE_FILL, quality);
     }
 
     function tick(ms) {
@@ -66,7 +68,7 @@ export function mountDragon(container, dragon, options = {}) {
             if (slow > SLOW_FRAMES_BEFORE_STEP_DOWN && quality > 0) { quality -= 1; slow = 0; view.quality = quality; }
         }
         update(d, Math.min(MAX_FRAME, real / 1000 || STEP));
-        const ctx = prepare(canvas, size, quality);
+        const ctx = prepare(canvas, width, height, quality);
         const foodBehind = d.food && d.food.z > d.z;
         if (foodBehind) drawFood(ctx, d, view);
         drawDragon(ctx, d, view);
