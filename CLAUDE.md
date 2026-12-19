@@ -24,8 +24,9 @@ are ideas only and lose against the brief. Open decisions are listed in [`docs/b
 
 ## Rules
 
-- **UI text is German**, written for primary-school children: short, friendly, no jargon. Code comments
-  and docs may be English or German.
+- **Code is English**: identifiers, file and directory names, comments, docs, commit messages.
+- **UI text is German**, written for primary-school children: short, friendly, no jargon. German
+  appears only in strings the player reads (labels, dragon names, questions).
 - **Nintendo-level gentleness**: nothing scary, nothing dies, no punishment for wrong answers beyond
   "try again". No shop, no paid currency, no ads.
 - **Privacy**: no accounts, no personal data, no free-text chat. Location never leaves the device and
@@ -35,7 +36,7 @@ are ideas only and lose against the brief. Open decisions are listed in [`docs/b
   `C:\Projects\Drago-Go\References\`.
 - Only free libraries/assets (open source, CC0/CC-BY). Record source + licence in `CREDITS.md`.
 - Every graphic has a code-drawn fallback; the game runs without image files.
-- Content first as **data** in `src/daten/`, not as special cases in code.
+- Content first as **data** in `src/data/`, not as special cases in code.
 - Pure logic (no DOM, no `Math.random`, no `Date.now` inside) goes in its own module with a test in
   `tests/`. Tests run in the deploy; a red test blocks the deploy.
 - Small files, one job per file, no dead code. Touch targets ≥ 48 px. Must work one-handed outdoors.
@@ -54,12 +55,14 @@ are ideas only and lose against the brief. Open decisions are listed in [`docs/b
 index.html              shell
 src/main.js             start screen, opens the map
 src/style.css           global style + colour tokens
-src/daten/              game content as data (categories, species, texts)
-src/karte/              map, location, dragon spawning
-src/drachen/            how a dragon looks (code-drawn)
-src/begegnung/          meeting a dragon (task goes here)
-src/speicher/           on-device storage
-src/ereignisse.js       tiny event bus between modules
+src/data/               game content as data (categories, species, texts)
+src/map/                map, location, dragon spawning
+src/dragons/            how a dragon looks (code-drawn)
+src/encounter/          meeting a dragon (tasks are asked here)
+src/tasks/              task engine (by subject and grade)
+src/storage/            on-device storage, grade entry
+src/care/               keeping owned dragons healthy
+src/events.js           tiny event bus between modules
 public/manifest.json    PWA manifest (relative paths – release and dev share one origin)
 scripts/gen-icons.mjs   generates PWA icons (prebuild)
 tests/                  node --test

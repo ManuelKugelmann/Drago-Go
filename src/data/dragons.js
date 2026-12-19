@@ -1,0 +1,61 @@
+// Dragon content as data: subjects, categories, species. Names are German because the player reads them.
+// First draft – only ice and desert are from the owner's brief; the other categories and the
+// species → subject table are open decisions (docs/briefing.md).
+// Every category has one species per subject, so each kind of place can ask for each subject.
+
+export const SUBJECTS = {
+  math: { name: 'Mathe' },
+  german: { name: 'Deutsch' },
+  english: { name: 'Englisch' },
+  italian: { name: 'Italienisch' },
+};
+
+export const CATEGORIES = {
+  ice: { name: 'Eisdrachen', color: '#8fd3ff' },
+  desert: { name: 'Wüstendrachen', color: '#f2c879' },
+  forest: { name: 'Walddrachen', color: '#7fc97a' },
+  water: { name: 'Wasserdrachen', color: '#5aa9e6' },
+  fire: { name: 'Feuerdrachen', color: '#ff8a5c' },
+  mountain: { name: 'Bergdrachen', color: '#b3a59b' },
+};
+
+export const SPECIES = [
+  { id: 'frostling', name: 'Frostling', category: 'ice', subject: 'math' },
+  { id: 'schneeflitz', name: 'Schneeflitz', category: 'ice', subject: 'german' },
+  { id: 'zapfenzahn', name: 'Zapfenzahn', category: 'ice', subject: 'english' },
+  { id: 'glitzerfirn', name: 'Glitzerfirn', category: 'ice', subject: 'italian' },
+
+  { id: 'sandschnauz', name: 'Sandschnauz', category: 'desert', subject: 'math' },
+  { id: 'duenenhuepfer', name: 'Dünenhüpfer', category: 'desert', subject: 'german' },
+  { id: 'sonnenschuppe', name: 'Sonnenschuppe', category: 'desert', subject: 'english' },
+  { id: 'kaktuskralle', name: 'Kaktuskralle', category: 'desert', subject: 'italian' },
+
+  { id: 'moosruecken', name: 'Moosrücken', category: 'forest', subject: 'math' },
+  { id: 'blattwedel', name: 'Blattwedel', category: 'forest', subject: 'german' },
+  { id: 'pilzhuetchen', name: 'Pilzhütchen', category: 'forest', subject: 'english' },
+  { id: 'farnfluegel', name: 'Farnflügel', category: 'forest', subject: 'italian' },
+
+  { id: 'plitschling', name: 'Plitschling', category: 'water', subject: 'math' },
+  { id: 'wellenwusel', name: 'Wellenwusel', category: 'water', subject: 'german' },
+  { id: 'perlenauge', name: 'Perlenauge', category: 'water', subject: 'english' },
+  { id: 'seerosenschweif', name: 'Seerosenschweif', category: 'water', subject: 'italian' },
+
+  { id: 'glutnase', name: 'Glutnase', category: 'fire', subject: 'math' },
+  { id: 'funkenfloh', name: 'Funkenfloh', category: 'fire', subject: 'german' },
+  { id: 'kohlebauch', name: 'Kohlebauch', category: 'fire', subject: 'english' },
+  { id: 'flackerschweif', name: 'Flackerschweif', category: 'fire', subject: 'italian' },
+
+  { id: 'kieselkopf', name: 'Kieselkopf', category: 'mountain', subject: 'math' },
+  { id: 'gipfelgucker', name: 'Gipfelgucker', category: 'mountain', subject: 'german' },
+  { id: 'felsenpurzel', name: 'Felsenpurzel', category: 'mountain', subject: 'english' },
+  { id: 'echohorn', name: 'Echohorn', category: 'mountain', subject: 'italian' },
+];
+
+// roll: 0..1 from the spawn. category: from the terrain under the dragon; without one
+// (or with one this file does not know) every species can appear.
+export function pickSpecies(roll, category) {
+  const matching = SPECIES.filter((species) => species.category === category);
+  const pool = matching.length > 0 ? matching : SPECIES;
+  const share = Math.min(Math.max(Number(roll) || 0, 0), 1);
+  return pool[Math.min(Math.floor(share * pool.length), pool.length - 1)];
+}

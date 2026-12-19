@@ -1,12 +1,11 @@
 # Briefing for parallel sessions
 
 Read `CLAUDE.md` first. This file says who builds what, and the contracts between the parts.
-State: 2026-12-19. The PWA shell and deploy exist. Map + spawning is being built on `dev`.
+State: 2026-12-19. **Code is English** (identifiers, file names, comments); **UI text is German**.
 
 ## How to work in parallel
 
-1. Pick **one** workstream below that nobody has taken (check `git branch -r` – a branch named like
-   the workstream means it is taken).
+1. Pick **one** workstream below that nobody has taken (check `git branch -r`).
 2. Create your own worktree and branch off `dev`:
    ```bash
    git fetch origin
@@ -22,86 +21,100 @@ State: 2026-12-19. The PWA shell and deploy exist. Map + spawning is being built
 
 ## Workstreams
 
-| Branch | Owns | Goal |
-| --- | --- | --- |
-| `dev` (map session) | `src/karte/`, `src/main.js`, `src/ereignisse.js` | Map, location, dragons appearing, tap → encounter |
-| `aufgaben` | `src/aufgaben/`, `tests/aufgaben*.test.mjs` | Task engine: times tables, plus/minus to 1000, by grade; later German/English/Italian |
-| `begegnung` | `src/begegnung/` | Meeting a dragon: show it, ask tasks, dragon joins when solved |
-| `drachen-daten` | `src/daten/drachen.js` | Categories, species, which subject each species wants, names |
-| `drachen-bild` | `src/drachen/` | Code-drawn dragon look: every dragon different, per category |
-| `pflege` | `src/pflege/` | Owned dragons: hunger/health over time, feeding, tasks keep them healthy |
-| `speicher` | `src/speicher/` | On-device storage (IndexedDB), grade entry on first start |
+| Branch | Owns | Goal | State |
+| --- | --- | --- | --- |
+| `dev` (map session) | `src/map/`, `src/main.js`, `src/style.css`, `src/events.js`, `src/encounter/` | Map, location, dragons appearing, tap → encounter with tasks | in progress |
+| `aufgaben` | `src/tasks/`, `tests/tasks*.test.mjs` | Task engine: times tables, plus/minus to 1000, by grade; later German/English/Italian | arithmetic done |
+| `speicher` | `src/storage/` | On-device storage (IndexedDB), grade entry on first start | in progress |
+| `drachen-daten` | `src/data/dragons.js` | Categories, species, which subject each species wants, names | first version done |
+| `drachen-bild` | `src/dragons/` | Code-drawn dragon look: every dragon different, per category | in progress |
+| `care` | `src/care/` | Owned dragons: hunger/health over time, feeding, tasks keep them healthy | free |
 
 ## Contracts
 
-### Spawn (a dragon on the map) – produced by `src/karte/spawn.js`
+### Spawn (a dragon on the map) – produced by `src/map/spawn.js`
 
 ```js
 {
   id: '17-69794-45466-482113-0', // unique and stable: zoom-x-y-timeslot-index
   lat: 48.15, lon: 11.59,        // WGS84
   seed: 2891336453,              // uint32; drives the individual look – same id => same seed
-  wurf: 0.4127,                  // 0..1; drives which species it is
-  bis: 1797724800000             // ms timestamp when it leaves the map
+  roll: 0.4127,                  // 0..1; drives which species it is
+  until: 1797724800000           // ms timestamp when it leaves the map
 }
 ```
 
-The map turns a spawn into a **Drache** by adding the species (from `src/daten/drachen.js`):
+The map turns a spawn into a **dragon** by adding the species (from `src/data/dragons.js`):
 
 ```js
-{ ...spawn, art: 'frostling', kategorie: 'eis', fach: 'mathe' }
+{ ...spawn, species: 'frostling', name: 'Frostling', category: 'ice', subject: 'math' }
 ```
 
-### Data – `src/daten/drachen.js`
+A **friend** (befriended dragon, stored on the device) never contains a location:
 
 ```js
-export const FAECHER = { mathe: { name: 'Mathe' }, deutsch: …, englisch: …, italienisch: … };
-export const KATEGORIEN = { eis: { name: 'Eisdrachen', farbe: '#8fd3ff' }, … };
-export const ARTEN = [{ id: 'frostling', name: 'Frostling', kategorie: 'eis', fach: 'mathe' }, …];
-export function waehleArt(wurf, kategorie) // -> entry of ARTEN; kategorie optional (from map terrain)
+{ id: '2891336453-1797724000000', species, name, category, subject, seed, since: 1797724000000 }
 ```
 
-### Look – `src/drachen/bild.js`
+### Data – `src/data/dragons.js`
 
 ```js
-export function drachenSvg(drache, groesse) // -> SVG markup string, square, transparent background
+export const SUBJECTS = { math: { name: 'Mathe' }, german: …, english: …, italian: … };
+export const CATEGORIES = { ice: { name: 'Eisdrachen', color: '#8fd3ff' }, … };
+export const SPECIES = [{ id: 'frostling', name: 'Frostling', category: 'ice', subject: 'math' }, …];
+export function pickSpecies(roll, category) // -> entry of SPECIES; category optional (from map terrain)
 ```
 
-Must be deterministic in `drache.seed` and `drache.art`, cheap (dozens on screen), no network.
+The map's terrain lookup returns these category ids: `ice`, `desert`, `forest`, `water`, `mountain`
+(never `fire` – fire dragons appear by chance only).
 
-### Encounter – `src/begegnung/begegnung.js`
+### Look – `src/dragons/sprite.js`
 
 ```js
-export function starteBegegnung(drache) // -> Promise<{ mitgekommen: boolean }>
+export function dragonSvg(dragon, size) // -> SVG markup string, square, transparent background
 ```
 
-Opens a full-screen panel over the map, resolves when it closes. On `mitgekommen: true` the map calls
-`merkeFreund(drache)` and the dragon disappears from the map.
+Must be deterministic in `dragon.seed` and `dragon.species`, cheap (dozens on screen), no network.
+Works for dragons and for friends (both have `seed`, `species`, `category`).
 
-### Tasks – `src/aufgaben/aufgaben.js` (to be built)
+### Encounter – `src/encounter/encounter.js`
 
 ```js
-export function neueAufgabe({ fach, stufe, zufall }) // zufall: () => 0..1, injected for tests
-// -> { frage: '7 · 8', antwort: '56', eingabe: 'zahl' | 'auswahl', auswahl?: ['54', '56', '63'] }
-export function pruefe(aufgabe, eingabe) // -> boolean
+export function startEncounter(dragon) // -> Promise<{ joined: boolean }>
 ```
 
-`stufe` is the school grade 1–13. Arithmetic is generated, never copied from books or sites.
+Opens a full-screen panel over the map, resolves when it closes. On `joined: true` the map stores the
+friend and the dragon disappears from the map.
 
-### Storage – `src/speicher/speicher.js`
+### Tasks – `src/tasks/tasks.js`
 
 ```js
-export async function lade(schluessel, ersatz)   // -> stored value or ersatz
-export async function speichere(schluessel, wert) // wert must be JSON-serialisable
+export function newTask({ subject, grade, random }) // random: () => 0..1, injected for tests
+// -> { question: '7 · 8', answer: '56', input: 'number' | 'choice', choices?: ['54', '56', '63'] }
+export function check(task, input) // -> boolean
 ```
 
-Keys in use: `freunde` (array of befriended dragons), `stufe` (grade). Currently backed by
-`localStorage`; the `speicher` workstream moves it to IndexedDB behind the same two functions.
+`grade` is the school grade 1–13 (number, numeric string, or missing → grade 1).
+Arithmetic is generated, never copied from books or sites. Grade table in `src/tasks/grades.js`.
 
-### Events – `src/ereignisse.js`
+### Storage – `src/storage/`
 
 ```js
-sende('freund:neu', drache)   hoere('freund:neu', fn)
+// storage.js
+export async function load(key, fallback)   // -> stored value or fallback
+export async function save(key, value)      // value must be JSON-serialisable
+// grade.js
+export async function ensureGrade() // stored grade 1–13, or asks once ("Welche Klasse?") and saves
+export async function askGrade()    // always asks (for a "change grade" button)
+```
+
+Keys in use: `friends` (array of friends), `grade`, `met` (`[{ id, until }]` – spawn ids that already
+joined, pruned when they expire so no place stays stored).
+
+### Events – `src/events.js`
+
+```js
+emit('friend:new', friend)   on('friend:new', fn)
 ```
 
 ## Open decisions (defaults in use until the owner rules)
@@ -109,12 +122,14 @@ sende('freund:neu', drache)   hoere('freund:neu', fn)
 | Topic | Default in use |
 | --- | --- |
 | Map library and tiles | MapLibre GL + OpenFreeMap "liberty" (free, no key, OSM data) |
-| How map data drives spawning | Position from a hash of map tile + time slot; category from the terrain under the dragon (water, wood/park, sand, ice, rock) when there is one, else by chance |
+| How map data drives spawning | Position from a hash of map tile + time slot; 70 % of dragons take the category of the terrain under them (water, wood/park, sand, ice, rock) when there is one, the rest is chance |
 | Categories | Eis, Wüste, Wald, Wasser, Feuer, Berg – first draft, only Eis and Wüste are from the brief |
-| Species → subject | Draft table in `src/daten/drachen.js` |
+| Species → subject | Draft table in `src/data/dragons.js`: every category has one species per subject |
 | How close you must be | 60 m |
 | How long a dragon stays | 30 minutes per slot, staggered per tile |
 | No GPS / permission denied | Test mode: start in a public park, walk by tapping the map |
-| What "sick" means, and how fast | Not decided – `pflege` proposes |
+| Arithmetic per grade | Grade 1: plus/minus to 20. Grade 2: to 100 + times tables 1–10. Grade 3+: to 1000 + times tables |
+| Non-maths subjects | Until there is content, every subject asks arithmetic |
 | German / English / Italian task content | Not decided – needs an open-licence source or own lists |
-| How many tasks until a dragon joins | Not decided – `begegnung` proposes (suggest 3 in a row) |
+| How many tasks until a dragon joins | 3 correct answers; wrong answers only mean "try again" |
+| What "sick" means, and how fast | Not decided – `care` proposes |
