@@ -57,11 +57,12 @@ src/main.js             start screen, opens the map
 src/style.css           global style + colour tokens
 src/data/               game content as data (categories, species, texts)
 src/map/                map, location, dragon spawning
-src/dragons/            how a dragon looks (code-drawn)
+src/dragons/            how a dragon looks: sprite.js (drawn head, map markers), canvas.js + rig/ (animated rig)
 src/encounter/          meeting a dragon (tasks are asked here)
 src/tasks/              task engine (by subject and grade)
 src/storage/            on-device storage, grade entry
-src/care/               keeping owned dragons healthy
+src/care/               keeping owned dragons healthy (pure rules)
+src/home/               "Meine Drachen" screen: friends, feeding, tasks
 src/events.js           tiny event bus between modules
 public/manifest.json    PWA manifest (relative paths – release and dev share one origin)
 scripts/gen-icons.mjs   generates PWA icons (prebuild)

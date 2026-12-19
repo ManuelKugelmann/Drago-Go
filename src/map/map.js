@@ -191,8 +191,10 @@ export async function openMap(root, { test = false } = {}) {
             container: $('.map-gl'),
             style: STYLE_URL,
             center: [me.lon, me.lat],
-            zoom: 17,
-            minZoom: 15,
+            // Zoom 16 is about 0.8 m per CSS px here: a phone screen shows roughly 300 m across,
+            // enough to see dragons beyond the reach circle.
+            zoom: 16,
+            minZoom: 14.5,
             maxZoom: 19,
             pitch: 45,
             maxPitch: 60

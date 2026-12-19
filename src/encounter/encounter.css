@@ -29,8 +29,11 @@
     font-size: 16px;
 }
 
+/* The live figure fills about two thirds of its square, so the square is generous and overlaps its neighbours. */
 .encounter-picture {
-    width: min(46vw, 26vh, 200px);
+    width: min(78vw, 36vh, 300px);
+    margin: -8% 0 -6%;
+    pointer-events: none;
 }
 
 .encounter-picture svg {
