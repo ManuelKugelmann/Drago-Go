@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newTask, check } from '../src/tasks/tasks.js';
 import { arithmeticLevel } from '../src/tasks/grades.js';
+import { seeded } from './seeded.mjs';
 
 const ARITHMETIC_SUBJECTS = ['math', 'something-new', undefined];
 const OPERATORS = { '+': (a, b) => a + b, '−': (a, b) => a - b, '·': (a, b) => a * b };

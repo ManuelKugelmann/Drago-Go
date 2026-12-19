@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newTask, check } from '../src/tasks/tasks.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
-import { seeded } from '../src/dragons/random.js';
+import { seeded } from './seeded.mjs';
 
 const WORDS = [...NOUNS, ...VERBS, ...ADJECTIVES];
 const KIND_OF = new Map([
