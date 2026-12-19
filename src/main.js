@@ -15,7 +15,10 @@ import { setArt } from './art.js';
 
 const app = document.getElementById('app');
 // ?test: no GPS; start in a park and walk by tapping the map (for developing at a desk).
-const test = new URLSearchParams(location.search).has('test');
+// ?test=48.05,11.6 starts at that place instead (to look at a village, a lake, a town).
+const testParam = new URLSearchParams(location.search).get('test');
+const [testLat, testLon] = (testParam ?? '').split(',').map(Number);
+const test = testParam === null ? false : Number.isFinite(testLat) && Number.isFinite(testLon) ? { lat: testLat, lon: testLon } : true;
 
 app.innerHTML = `
     <div class="start">

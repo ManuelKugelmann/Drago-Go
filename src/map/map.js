@@ -38,7 +38,7 @@ const ERROR_TEXT = {
     timeout: 'Ich finde deinen Standort gerade nicht. Draußen klappt es am besten.'
 };
 
-/** Opens the map inside root. test: no GPS, start in a park and walk by tapping the map. */
+/** Opens the map inside root. test: no GPS, start in a park (or at test = { lat, lon }) and walk by tapping the map. */
 export async function openMap(root, { test = false } = {}) {
     root.innerHTML = `
         <div class="map-screen">
@@ -288,12 +288,14 @@ export async function openMap(root, { test = false } = {}) {
         if (me) map.easeTo({ center: [me.lon, me.lat], duration: 600 });
     });
 
+    const testStart = test;
+
     function startTest() {
         test = true;
         stopWatching();
         hint.textContent = 'Testmodus: Tippe auf die Karte, um dorthin zu laufen.';
         hint.hidden = false;
-        setPlace(TEST_START);
+        setPlace(typeof testStart === 'object' ? testStart : TEST_START);
     }
 
     function startGps() {
