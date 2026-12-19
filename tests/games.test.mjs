@@ -6,12 +6,13 @@ import { SUBJECTS } from '../src/data/dragons.js';
 
 const ids = (games) => games.map((game) => game.id);
 
-test('every game is complete: one line in GAMES, its folder, pure rules', () => {
+test('every game is complete: one line in GAMES, its folder with rules and screen', () => {
     assert.equal(new Set(ids(GAMES)).size, GAMES.length);
     for (const game of GAMES) {
         assert.ok(game.name && game.fromGrade >= 1 && typeof game.load === 'function', game.id);
         assert.ok(game.subjects.length > 0 && game.subjects.every((subject) => subject in SUBJECTS), game.id);
-        for (const file of ['rules.js', `${game.id}.js`, `${game.id}.css`]) {
+        // Styles are up to the game: a canvas game may have none.
+        for (const file of ['rules.js', `${game.id}.js`]) {
             assert.ok(existsSync(new URL(`../src/games/${game.id}/${file}`, import.meta.url)), `${game.id}/${file}`);
         }
     }
@@ -39,6 +40,16 @@ test('a dragon whose subject has no game yet plays the maths games', () => {
         }
     }
     assert.ok(gamesFor({ subject: 'something-new' }, 2).length > 0);
+});
+
+test('a subject can join a game later than the game starts', () => {
+    assert.ok(ids(gamesFor({ subject: 'german' }, 1)).includes('articles'));
+    for (const subject of ['english', 'italian']) {
+        assert.ok(!ids(gamesFor({ subject }, 2)).includes('articles'), `${subject} grade 2`);
+        assert.ok(gamesFor({ subject }, 2).every((game) => game.subjects.includes('math')));
+        assert.ok(ids(gamesFor({ subject }, 3)).includes('articles'), `${subject} grade 3`);
+    }
+    assert.ok(!ids(gamesFor({ subject: 'math' }, 5)).includes('articles'));
 });
 
 test('an unknown game is simply not won', async () => {

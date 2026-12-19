@@ -4,13 +4,15 @@
 export const GAMES = [
     { id: 'pyramid', name: 'Zahlenmauer', subjects: ['math'], fromGrade: 1, load: () => import('./pyramid/pyramid.js') },
     { id: 'compare', name: 'Was ist mehr?', subjects: ['math'], fromGrade: 1, load: () => import('./compare/compare.js') },
+    { id: 'articles', name: 'Wörter sortieren', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./articles/articles.js') },
 ];
 
 // The games that fit the dragon's subject and the grade. Like the tasks, a subject that has no
 // game for this grade gets the maths games, so there is always something to play.
 export function gamesFor(friend, grade) {
     const number = Math.round(Number(grade)) || 1;
-    const fits = (subject) => GAMES.filter((game) => game.subjects.includes(subject) && game.fromGrade <= number);
+    // `fromGradeFor` gives a subject a later start than the game's own `fromGrade`.
+    const fits = (subject) => GAMES.filter((game) => game.subjects.includes(subject) && (game.fromGradeFor?.[subject] ?? game.fromGrade) <= number);
     const own = fits(friend.subject);
     return own.length > 0 ? own : fits('math');
 }

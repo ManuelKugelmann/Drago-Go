@@ -1,0 +1,55 @@
+.sort {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+}
+
+.sort-dots { display: flex; gap: 6px; }
+
+.sort-dots span {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.15);
+}
+
+.sort-dots span.right { background: #5fd08f; }
+.sort-dots span.wrong { background: var(--muted, #9fbcc2); }
+
+.sort-word {
+    width: 100%;
+    min-height: 112px;
+    margin: 0;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 24px;
+    background: var(--surface, #123a4a);
+    font-size: clamp(26px, 8.5vw, 38px);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.sort-word.solved { color: #5fd08f; }
+
+.sort-bins {
+    width: 100%;
+    display: grid;
+    gap: 10px;
+}
+
+.sort-bin {
+    min-height: 64px;
+    padding: 0 12px;
+    border-radius: 20px;
+    font-size: clamp(20px, 6vw, 26px);
+    background: var(--surface, #123a4a);
+    color: var(--text, #f3f7f4);
+    border: 3px solid rgb(255 255 255 / 0.12);
+}
+
+.sort-bin.picked { border-color: var(--muted, #9fbcc2); }
+.sort-bin.right { border-color: #5fd08f; }

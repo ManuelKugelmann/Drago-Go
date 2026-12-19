@@ -1,0 +1,68 @@
+// "Wörter sortieren" screen: a word, three bins, tap the right one. After every tap the right bin
+// is shown, so a wrong tap still teaches; then the next word comes.
+import './articles.css';
+import { WORDS, NEEDED, newRound, isRight, isWon } from './rules.js';
+
+const PAUSE = 1200; // ms to read the answer before the next word
+
+export function start(stage, { friend, grade, random, say, finish }) {
+    const { prompt, items } = newRound({ subject: friend.subject, grade, random });
+    let current = 0;
+    let right = 0;
+    let locked = false;
+
+    const board = document.createElement('div');
+    board.className = 'sort';
+    board.innerHTML = `
+        <div class="sort-dots" aria-hidden="true"></div>
+        <p class="sort-word"></p>
+        <div class="sort-bins"></div>`;
+    const dots = Array.from({ length: items.length }, () => board.querySelector('.sort-dots').appendChild(document.createElement('span')));
+    const word = board.querySelector('.sort-word');
+    const bins = board.querySelector('.sort-bins');
+
+    function show() {
+        const item = items[current];
+        word.textContent = item.word;
+        word.classList.remove('solved');
+        bins.replaceChildren(...item.bins.map((text) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'sort-bin';
+            button.textContent = text;
+            return button;
+        }));
+        say(`${prompt} (${current + 1} von ${items.length})`);
+    }
+
+    function answer(button) {
+        const item = items[current];
+        const correct = isRight(item, button.textContent);
+        if (correct) right += 1;
+        dots[current].className = correct ? 'right' : 'wrong';
+        button.classList.add('picked');
+        [...bins.children].find((each) => each.textContent === item.right).classList.add('right');
+        word.textContent = item.solved;
+        word.classList.add('solved');
+        say(correct ? 'Richtig!' : 'Schau, so ist es richtig.');
+        locked = true;
+        setTimeout(next, PAUSE);
+    }
+
+    function next() {
+        if (!board.isConnected) return; // the game was closed during the pause
+        locked = false;
+        current += 1;
+        if (current < items.length) return show();
+        const won = isWon(right);
+        finish(won, won ? undefined : `${right} von ${WORDS} richtig. Ab ${NEEDED} freut sich dein Drache. Nochmal?`);
+    }
+
+    bins.addEventListener('click', (event) => {
+        const button = event.target.closest('.sort-bin');
+        if (button && !locked) answer(button);
+    });
+
+    stage.append(board);
+    show();
+}
