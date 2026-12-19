@@ -3,6 +3,7 @@ import './home.css';
 import { feed, newRecord, taskSolved } from '../care/care.js';
 import { dragonImage } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
+import { gamesFor, playGame } from '../games/games.js';
 import { load, update } from '../storage/storage.js';
 import { askTask } from './task.js';
 import { homeCards } from './view.js';
@@ -77,6 +78,16 @@ export async function openHome() {
             });
             const actions = element('div', 'home-actions');
             actions.append(feedButton, taskButton);
+            // Playing a mini-game with the dragon counts like a solved task when the round is won.
+            for (const game of gamesFor(friend, grade)) {
+                const playButton = element('button', 'home-play secondary', game.name);
+                playButton.type = 'button';
+                playButton.addEventListener('click', async () => {
+                    const { won } = await playGame(game.id, { friend, grade });
+                    if (won) care(friend, taskSolved, 'Das hat Spaß gemacht!');
+                });
+                actions.append(playButton);
+            }
             body.append(
                 element('h3', '', friend.name),
                 element('p', 'home-about', view.about),

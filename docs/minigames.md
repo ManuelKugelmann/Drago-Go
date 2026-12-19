@@ -25,6 +25,20 @@ export function playGame(id, { friend, grade }) // -> Promise<{ won: boolean }>
 `playGame` opens a full-screen overlay on `document.body` (z-index 20, above "Meine Drachen") and resolves
 when it closes. One folder per game: `src/games/<id>/` with `rules.js` (pure), `<id>.js` (screen), `<id>.css`.
 
+A game screen exports `start(stage, { friend, grade, random, say, finish })`: draw into `stage`, talk via
+`say(text)`, end with `finish(won, text?)`. The shell (`src/games/shell.js`) owns the title, the dragon picture,
+"Zurück" (= not won), the end screen and "Nochmal". Shared number pad: `src/games/pad.js` `createPad(onKey)`.
+A `GAMES` entry is one line: `{ id, name, subjects, fromGrade, load: () => import('./<id>/<id>.js') }`.
+`tests/games.test.mjs` fails if a folder under `src/games/` is not registered or lacks its three files.
+
+## Decisions so far
+
+- A dragon whose subject has no game for the grade gets the maths games (as with tasks).
+- Winning is reported, not stored: "Meine Drachen" calls `taskSolved` on a won round.
+- **Zahlenmauer** (`pyramid`) cannot be lost; a wrong number is rejected without revealing the right one.
+- **Was ist mehr?** (`compare`): 10 pairs, 8 right win; a wrong tap shows both values and moves on;
+  not winning just offers "Nochmal".
+
 ## Idea pool
 
 ### Numbers and arithmetic
