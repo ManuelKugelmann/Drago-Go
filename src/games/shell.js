@@ -27,7 +27,7 @@ export function openShell(game, screen, { friend, grade }) {
         const $ = (selector) => overlay.querySelector(selector);
         const say = (text) => { $('.game-say').textContent = text; };
         $('#game-title').textContent = game.name;
-        $('.game-dragon').append(dragonImage(friend, 96));
+        $('.game-dragon').append(dragonImage(friend, 56)); // same size as .game-dragon in shell.css
 
         function close(won) {
             overlay.remove();

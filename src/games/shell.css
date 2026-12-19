@@ -22,7 +22,6 @@
 }
 
 .game-dragon { width: 56px; height: 56px; flex: none; }
-.game-dragon canvas { width: 100%; height: 100%; }
 
 .game-head h2 {
     flex: 1;
