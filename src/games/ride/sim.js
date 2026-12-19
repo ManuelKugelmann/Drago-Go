@@ -20,7 +20,8 @@ const angle = (a) => { a %= TAU; if (a > Math.PI) a -= TAU; if (a < -Math.PI) a 
 export function createRun({ row, grade, random }) {
     const pace = paceFor(grade);
     const length = Math.round(SECONDS * SLED.max * pace * 0.85);
-    const track = createTrack({ row, random, length });
+    // a slower ride is shorter; numbers move a little closer so it still has enough of them
+    const track = createTrack({ row, random, length, spacing: (1 + pace) / 2 });
     extendTrack(track, 0);
     return {
         row, pace, length, track, t: 0, rest: 0, points: 0, streak: 0, good: 0, bad: 0, coins: 0,

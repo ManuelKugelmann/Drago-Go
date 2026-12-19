@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ROWS, NEEDED, defaultRow, paceFor, inRow, goodNumber, badNumber, explain, starPoints, isWon } from '../src/games/ride/rules.js';
+import { ROWS, NEEDED, defaultRow, paceFor, inRow, goodNumber, badNumber, explain, starPoints, isWon, advice } from '../src/games/ride/rules.js';
 import { createTrack, extendTrack, splitAt, RAMP } from '../src/games/ride/track.js';
 import { createRun, advance, press, tap, release, chooseLane, thrust } from '../src/games/ride/sim.js';
 import { seeded } from '../src/dragons/random.js';
@@ -26,7 +26,7 @@ test('the row and the pace fit the grade', () => {
         assert.ok(ROWS.includes(defaultRow(undefined, seeded(seed))));
     }
     assert.ok(paceFor(2) < paceFor(3) && paceFor(3) < paceFor(4) && paceFor(4) < paceFor(5));
-    assert.equal(paceFor('9'), 1);
+    assert.equal(paceFor('9'), paceFor(5));
 });
 
 test('the child is told why a number counts or not', () => {
@@ -42,6 +42,8 @@ test('a round is won with enough right numbers and few wrong ones', () => {
     assert.equal(isWon({ good: NEEDED, bad: 2 }), true);
     assert.equal(isWon({ good: NEEDED, bad: 3 }), false);
     assert.equal(isWon({ good: 12, bad: 4 }), true);
+    assert.match(advice({ good: NEEDED - 1, bad: 0 }, 6), /mindestens 6 Zahlen aus der 6er-Reihe/);
+    assert.match(advice({ good: 7, bad: 3 }, 6), /Spring über/);
     assert.equal(isWon({ good: 20, bad: 20 }), false);
 });
 
@@ -120,7 +122,7 @@ test('every ride reaches the valley in good time, whatever the child presses', (
 });
 
 test('riding along without doing anything never wins; pressing at random seldom does', () => {
-    for (const [play, most] of [[undefined, 2], [wild, 15]]) {
+    for (const [play, most] of [[undefined, 2], [wild, 12]]) {
         let won = 0;
         for (let seed = 1; seed <= 60; seed++) if (isWon(ride(seed, 6, 3, play))) won += 1;
         assert.ok(won <= most, `${won} of 60 rides won without thinking`);
@@ -141,8 +143,8 @@ const attentive = (run) => {
     for (const c of track.chasms) if (p.ground && c.a > p.x && c.a - p.x < 40 && (c.lane === 2 || c.lane === p.lane)) press(run);
 };
 
-test('a child who knows the row wins most rides, in every grade', () => {
-    for (const grade of [2, 3, 5]) {
+test('a child who knows the row wins nearly every ride, in every grade', () => {
+    for (const grade of [2, 3, 4, 5]) {
         let won = 0;
         const tally = [];
         for (let seed = 1; seed <= 30; seed++) {
@@ -150,7 +152,7 @@ test('a child who knows the row wins most rides, in every grade', () => {
             tally.push(run.good + ':' + run.bad);
             if (isWon(run)) won += 1;
         }
-        assert.ok(won >= 24, grade + ': ' + won + ' of 30 won, right:wrong ' + tally.join(' '));
+        assert.ok(won >= 27, grade + ': ' + won + ' of 30 won, right:wrong ' + tally.join(' '));
     }
 });
 

@@ -20,10 +20,10 @@ export function defaultRow(grade, random) {
     return gradeNumber(grade) <= 2 ? pick(random, FIRST_ROWS) : integer(random, 3, 9);
 }
 
-/** How fast the ride is, 0..1: younger children get more time to read a number. */
+/** How fast the ride is, 0..1: a number is in view for about 3 s in grade 2 and 2 s from grade 5 on. */
 export function paceFor(grade) {
     const number = gradeNumber(grade);
-    return number <= 2 ? 0.55 : number === 3 ? 0.65 : number === 4 ? 0.78 : 1;
+    return number <= 2 ? 0.55 : number === 3 ? 0.62 : number === 4 ? 0.7 : 0.85;
 }
 
 export const inRow = (number, row) => number % row === 0;
@@ -51,8 +51,15 @@ export function starPoints(streak) {
 
 /**
  * Won: enough right numbers and few wrong ones. Riding along and collecting everything never wins;
- * jumping about at random wins about one ride in six (tests/games-ride.test.mjs keeps an eye on it).
+ * jumping about at random wins about one ride in nine (tests/games-ride.test.mjs keeps an eye on it).
  */
 export function isWon({ good, bad }) {
     return good >= NEEDED && bad * RIGHT_PER_WRONG <= good;
+}
+
+/** What the child is told at the end of a round that was not won: what to do better next time. */
+export function advice({ good, bad }, row) {
+    return good < NEEDED
+        ? `Sammle mindestens ${NEEDED} Zahlen aus der ${row}er-Reihe.`
+        : `Spring über die Zahlen, die nicht in der ${row}er-Reihe sind.`;
 }

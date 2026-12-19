@@ -41,8 +41,9 @@ export const rimAt = (track, lane, x) => groundAt(x) + laneOffset(track, lane, x
 export const heightAt = (track, lane, x) => rimAt(track, lane, x) + (inChasm(track, lane, x) ? CHASM_DEPTH : 0);
 export const atFork = (track, x) => track.splits.some((s) => x > s.a - s.lead && x < s.a + RAMP * 0.5);
 
-export function createTrack({ row, random, length }) {
-    const track = { row, random, length, splits: [], chasms: [], ents: [], nextSlot: 500, forksDone: false };
+/** `spacing` (1 = normal) pulls the numbers closer together for a slower ride. */
+export function createTrack({ row, random, length, spacing = 1 }) {
+    const track = { row, random, length, spacing, splits: [], chasms: [], ents: [], nextSlot: 500, forksDone: false };
     track.ents.push({ type: 'finish', x: length, lane: 0 });
     return track;
 }
@@ -116,7 +117,7 @@ export function extendTrack(track, x) {
     addForks(track, x + 4000);
     while (track.nextSlot < x + 1200 && track.nextSlot < track.length - END_CLEAR) {
         addSlot(track, track.nextSlot);
-        track.nextSlot += SLOT_MIN + track.random() * (SLOT_MAX - SLOT_MIN);
+        track.nextSlot += (SLOT_MIN + track.random() * (SLOT_MAX - SLOT_MIN)) * track.spacing;
     }
     track.ents = track.ents.filter((e) => e.x > x - 300);
     track.chasms = track.chasms.filter((c) => c.b > x - 700);

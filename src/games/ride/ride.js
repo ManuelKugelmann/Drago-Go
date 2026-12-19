@@ -1,7 +1,7 @@
 // "Reihen-Rutsch" screen: pick a times-table row, then ride down the hill with your dragon and
 // collect only the numbers of that row. Rules in rules.js, the ride in sim.js, the picture in scene.js.
 import './ride.css';
-import { ROWS, NEEDED, defaultRow, isWon } from './rules.js';
+import { ROWS, defaultRow, isWon, advice } from './rules.js';
 import { atFork } from './track.js';
 import { createRun, advance } from './sim.js';
 import { createScene, resizeScene, drawScene } from './scene.js';
@@ -86,7 +86,7 @@ export function start(stage, { friend, grade, random, say, finish }) {
             const won = isWon(run);
             finish(won, won
                 ? `Im Tal! ${run.good} richtige Zahlen und ${run.points} Punkte. ${friend.name} freut sich.`
-                : `Im Tal! ${run.good} richtig, ${run.bad} falsch. Sammle mindestens ${NEEDED} richtige und spring über die falschen. Nochmal?`);
+                : `Im Tal! ${run.good} richtig, ${run.bad} falsch. ${advice(run, row)} Nochmal?`);
         }
         requestAnimationFrame(frame);
     }
