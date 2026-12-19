@@ -16,3 +16,9 @@ Thumbs.db
 desktop.ini
 .DS_Store
 .vscode/
+
+# Erzeugte Icons (npm run icons)
+public/pwa-*.png
+public/maskable-*.png
+dev-dist/
+*.log

@@ -1,0 +1,102 @@
+name: Deploy to GitHub Pages
+
+# Release/Dev-Routing:
+#   main           -> https://<owner>.github.io/<repo>/            (RELEASE)
+#   dev            -> https://<owner>.github.io/<repo>/dev/        (DEV)
+#   <other branch> -> https://<owner>.github.io/<repo>/<slug>/     (Vorschau)
+# keep_files: true => a push only writes its own subfolder; other branches stay.
+# Branch deletes are cleaned up by cleanup.yml.
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+# One queue per branch, so pushing main and dev together loses neither deploy.
+# Two branches may publish at the same time; the publish step is retried once
+# if the other one got to gh-pages first.
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  statuses: write
+
+jobs:
+  deploy:
+    if: github.ref_name != 'gh-pages'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Compute deploy paths
+        id: vars
+        env:
+          REPO: ${{ github.event.repository.name }}
+          OWNER: ${{ github.repository_owner }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          owner_lc="$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')"
+          if [ "$BRANCH" = "main" ]; then
+            dest=""
+            base="/$REPO/"
+          else
+            dest="$(echo "$BRANCH" | sed 's/[^a-zA-Z0-9]/-/g')"
+            base="/$REPO/$dest/"
+          fi
+          url="https://$owner_lc.github.io$base"
+          {
+            echo "dest=$dest"
+            echo "base=$base"
+            echo "url=$url"
+          } >> "$GITHUB_OUTPUT"
+          echo "Deploying $BRANCH -> ${dest:-<root>}  ($url)"
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build -- --base="${{ steps.vars.outputs.base }}"
+
+      - name: Publish subfolder to gh-pages
+        id: publish
+        continue-on-error: true
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+          destination_dir: ${{ steps.vars.outputs.dest }}
+          keep_files: true
+          user_name: 'github-actions[bot]'
+          user_email: 'github-actions[bot]@users.noreply.github.com'
+          commit_message: 'deploy ${{ github.ref_name }} -> ${{ steps.vars.outputs.dest || ''<root>'' }} (${{ github.sha }})'
+
+      - name: Publish again if another branch pushed first
+        if: steps.publish.outcome == 'failure'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+          destination_dir: ${{ steps.vars.outputs.dest }}
+          keep_files: true
+          user_name: 'github-actions[bot]'
+          user_email: 'github-actions[bot]@users.noreply.github.com'
+          commit_message: 'deploy ${{ github.ref_name }} -> ${{ steps.vars.outputs.dest || ''<root>'' }} (${{ github.sha }})'
+
+      - name: Attach preview URL status
+        if: github.ref_name != 'main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          URL: ${{ steps.vars.outputs.url }}
+        run: |
+          gh api "repos/${{ github.repository }}/statuses/${{ github.sha }}" \
+            -f state=success -f context=github-pages-preview \
+            -f description="Dev preview deployed" -f target_url="$URL"

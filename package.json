@@ -1,0 +1,19 @@
+{
+    "name": "drago-go",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "description": "Drago-Go – Drachen finden und pflegen, ein Lernspiel für Android (PWA)",
+    "scripts": {
+        "dev": "vite --port 8080",
+        "prebuild": "node scripts/gen-icons.mjs",
+        "build": "vite build",
+        "preview": "vite preview --port 8080",
+        "icons": "node scripts/gen-icons.mjs",
+        "test": "node --test tests/*.test.mjs"
+    },
+    "devDependencies": {
+        "vite": "^8.0.0",
+        "vite-plugin-pwa": "^2.0.0"
+    }
+}
