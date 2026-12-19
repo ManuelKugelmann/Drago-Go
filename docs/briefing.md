@@ -132,7 +132,8 @@ export async function askGrade()    // always asks (for a "change grade" button)
 ```
 
 Keys in use: `friends` (array of friends), `grade`, `met` (`[{ id, until }]` – spawn ids that already
-joined, pruned when they expire so no place stays stored).
+joined, pruned when they expire so no place stays stored), `care` (care records), `food` (number of berries,
+see `src/care/food.js`), `bushes` (`{ [placeKey]: restsUntil }`, pruned after five minutes).
 
 ### Care – `src/care/care.js`
 
@@ -160,6 +161,8 @@ emit('friend:new', friend)   on('friend:new', fn)
 | Categories | Eis, Wüste, Wald, Wasser, Feuer, Berg – first draft, only Eis and Wüste are from the brief |
 | Species → subject | Draft table in `src/data/dragons.js`: every category has one species per subject |
 | How close you must be | 60 m |
+| Places of the real map | Points of interest become berry bushes (tap in reach: 1–3 berries, then the bush rests 5 minutes; feeding costs 1 berry; start 3, basket holds 20). Bus stops, stations and playgrounds are meeting points that attract 0–2 extra dragons each |
+| Map look | Painted by code: storybook palette, brush textures, painted trees in woods and parks, shop/POI labels hidden |
 | How long a dragon stays | 30 minutes per slot, staggered per tile |
 | No GPS / permission denied | Test mode: start in a public park, walk by tapping the map |
 | Maths by grade | 1 plus/minus to 20; 2 to 100 + times tables; 3 to 1000 + table division; 4 + remainders, tens, round numbers to a million; 5 + negative numbers, powers; 6 fractions, decimals, percent; 7 linear equations; 8+ equations with signs, linear functions – grades 9–13 get the grade-8 mix. Topic order from LehrplanPLUS; the brief's core stays over half in grades 2–4 |

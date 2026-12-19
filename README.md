@@ -25,6 +25,8 @@ verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richt
 
 - Karte, die dem eigenen Standort folgt; Drachen tauchen in der Umgebung auf und bleiben etwa 30 Minuten.
 - Das Gelände bestimmt die Drachen: am Wasser eher Wasserdrachen, im Park und Wald eher Walddrachen.
+- Gemalte Karte mit Bäumen. An Bushaltestellen und Spielplätzen kommen mehr Drachen vorbei.
+- An Geschäften und anderen Orten wachsen Beerenbüsche: dort pflückt man Futter für die Drachen.
 - Wer näher als 60 m ist, kann einen Drachen antippen. Nach drei gelösten Aufgaben kommt er mit.
 - Beim ersten Start fragt das Spiel nach der Klasse; danach richten sich die Aufgaben.
 - „Meine Drachen“: Futter und Lernen nehmen über Tage ab; füttern und Aufgaben lösen hält die Drachen gesund.
