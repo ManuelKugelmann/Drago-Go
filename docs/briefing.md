@@ -27,8 +27,9 @@ Only the map session edits it; ask it for changes.
 | Workstream | Owner (session) | Owns | Goal | State |
 | --- | --- | --- | --- | --- |
 | map, encounter, home, integration | map session (main tree, `dev`) | `src/map/`, `src/encounter/`, `src/home/`, `src/main.js`, `src/style.css`, `src/events.js`, `docs/`, `CLAUDE.md`, `README.md` | Map, dragons appearing, encounter with tasks, "Meine Drachen", wiring the screens together | working on dev, checked in desktop Chrome |
-| dragon look (rig port) | f5c246 (`drachen-bild`) | `src/dragons/` | Owner-chosen animated Canvas rig: `dragonImage()` stills and `mountDragon()` live view (96 px and up); `dragonSvg()` head for map markers | first version on dev |
-| qa | f5c246 | `src/dragons/`, reports for the rest | Phone-size check (360x740, 412x915) of every screen on the dev URL, frame times under CPU throttling | in progress |
+| dragon look (rig port) | done (f5c246) | `src/dragons/` | Animated Canvas rig: `dragonImage()` stills and `mountDragon()` live view | first version done |
+| dragon look: HD | 13115c (`drachen-hd`) | `src/dragons/` | Owner feedback 2026-12-20: closer to the original rig test, "or even more HD anime painterly"; map markers in the same look | in progress |
+| qa | done (f5c246 + map session) | – | Phone-size check at 360x640, 360x740, 412x915 of every screen | done |
 | curriculum | done (13115c) | `src/tasks/`, `src/data/curriculum.js`, `src/data/words.js` | Tasks graded by the Bavarian curriculum (LehrplanPLUS), grades 1–13 | first version done |
 | mini-games: framework + maths | done (13115c) | `src/games/games.js`, `src/games/shell.js`, `src/games/pyramid/`, `src/games/compare/` | Framework, Zahlenmauer and "Was ist mehr?" | done |
 | mini-games: language | done (13115c) | `src/games/articles/` | "Wörter sortieren": articles / word kinds for German, translations for English and Italian | done |
@@ -168,4 +169,4 @@ emit('friend:new', friend)   on('friend:new', fn)
 | How many tasks until a dragon joins | 3 correct answers; wrong answers only mean "try again" |
 | What "sick" means, and how fast | Food and learning each run down over 3 days; below half the dragon asks (hungry / curious); sick only when one is empty; never worse than sick; one feeding plus one solved task cures |
 | Data per deployment | Each deploy path (release, dev, previews) has its own database, so a preview cannot overwrite the release player's dragons |
-| Dragon look | Owner picked the animated "DraGoGo rig test" (Canvas 2D rig) as the direction; being ported into `src/dragons/` |
+| Dragon look | Owner picked the animated "DraGoGo rig test" and asked (2026-12-20) for it to be matched more closely, or pushed further towards HD anime painterly |
