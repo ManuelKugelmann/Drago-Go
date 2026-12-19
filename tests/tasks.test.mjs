@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { newTask, check } from '../src/tasks/tasks.js';
 import { arithmeticLevel } from '../src/tasks/grades.js';
 
-const SUBJECTS = ['math', 'german', 'english', 'italian'];
+const ARITHMETIC_SUBJECTS = ['math', 'something-new', undefined];
 const OPERATORS = { '+': (a, b) => a + b, '−': (a, b) => a - b, '·': (a, b) => a * b };
 
 // Small seeded generator (mulberry32) so every run sees the same tasks.
@@ -43,10 +43,10 @@ function assertTask(task, grade) {
     }
 }
 
-test('every grade and subject gets a valid task inside its number range', () => {
+test('maths and unknown subjects get a valid sum inside the number range of every grade', () => {
     for (let grade = 1; grade <= 13; grade++) {
-        for (const subject of SUBJECTS) {
-            const random = seeded(grade * 100 + subject.length);
+        for (const subject of ARITHMETIC_SUBJECTS) {
+            const random = seeded(grade * 100 + String(subject).length);
             for (let i = 0; i < 300; i++) assertTask(newTask({ subject, grade, random }), grade);
         }
     }
