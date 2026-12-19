@@ -31,7 +31,7 @@ Only the map session edits it; ask it for changes.
 | qa | f5c246 | `src/dragons/`, reports for the rest | Phone-size check (360x740, 412x915) of every screen on the dev URL, frame times under CPU throttling | in progress |
 | curriculum | done (13115c) | `src/tasks/`, `src/data/curriculum.js`, `src/data/words.js` | Tasks graded by the Bavarian curriculum (LehrplanPLUS), grades 1–13 | first version done |
 | mini-games: framework + maths | done (13115c) | `src/games/games.js`, `src/games/shell.js`, `src/games/pyramid/`, `src/games/compare/` | Framework, Zahlenmauer and "Was ist mehr?" | done |
-| mini-games: language | 13115c (`games-language`) | `src/games/articles/` | Bubble sort: pop/sort words by article (der, die, das) or word kind, from `src/data/words.js` | open |
+| mini-games: language | done (13115c) | `src/games/articles/` | "Wörter sortieren": articles / word kinds for German, translations for English and Italian | done |
 | mini-games: times-table ride | f5c246 (`games-ride`) | `src/games/ride/` | Port the owner's "Ridgeline Rows" runner (ride downhill, collect only numbers of the chosen times-table row): German UI, system fonts, row from the grade, one round = one care task | open |
 | care | done (13115c) | `src/care/` | Hunger/learning over time, feeding, tasks keep dragons healthy (pure rules + tests) | done |
 | tasks | done (13115c) | `src/tasks/` | Arithmetic by grade + first German / English / Italian content | done |

@@ -38,6 +38,13 @@ A `GAMES` entry is one line: `{ id, name, subjects, fromGrade, load: () => impor
 - **Zahlenmauer** (`pyramid`) cannot be lost; a wrong number is rejected without revealing the right one.
 - **Was ist mehr?** (`compare`): 10 pairs, 8 right win; a wrong tap shows both values and moves on;
   not winning just offers "Nochmal".
+- **Wörter sortieren** (`articles`): 10 words a round, 3 bins, 8 right win; a wrong tap shows the right bin and
+  moves on. German dragons sort nouns by der/die/das; from grade 2 a round is either articles or
+  Nomen/Verb/Adjektiv. English and Italian dragons get a translation variant from grade 3 (German word → one
+  of three translations of the same word kind; English adds harder words from grade 5); in grades 1–2 they
+  stay on the maths games, as with tasks.
+- Optional `GAMES` field `fromGradeFor: { english: 3, italian: 3 }`: a subject joins a game later than `fromGrade`.
+- A game folder needs `rules.js` and `<id>.js`; a stylesheet is optional (canvas games).
 
 ## Idea pool
 
