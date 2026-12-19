@@ -23,6 +23,9 @@ export default defineConfig(({ command }) => ({
             manifest: false, // own public/manifest.json
             workbox: {
                 cleanupOutdatedCaches: true,
+                // A new worker takes over at once, so no open page can hold an update back.
+                skipWaiting: true,
+                clientsClaim: true,
                 // mjs: the MapLibre worker.
                 globPatterns: ['**/*.{js,mjs,css,html,ico,png,jpg,webp,svg,woff2}'],
                 // No navigation fallback: the release service worker (/Drago-Go/) would
