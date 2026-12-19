@@ -13,6 +13,7 @@ import { emit } from '../events.js';
 import { load, update } from '../storage/storage.js';
 import { circlePolygon, distanceMeters } from './geo.js';
 import { TEST_START, watchLocation } from './location.js';
+import { paintMap } from './paint.js';
 import { spawnsAround } from './spawn.js';
 import { categoryFromTerrain, followsTerrain } from './terrain.js';
 
@@ -68,6 +69,7 @@ export async function openMap(root, { test = false } = {}) {
     let following = true;
     let inEncounter = false;
     let stopWatching = () => {};
+    let growTrees = () => {};
     let toastTimer = 0;
     /** Spawn id -> species id, so a dragon keeps its kind for the whole session. */
     const resolved = new Map();
@@ -208,6 +210,12 @@ export async function openMap(root, { test = false } = {}) {
         meMarker = new Marker({ element: dot }).setLngLat([me.lon, me.lat]).addTo(map);
 
         map.on('load', () => {
+            try {
+                growTrees = paintMap(map);
+            } catch (error) {
+                // Without the painted look the plain map still works.
+                console.warn(error);
+            }
             map.addSource('reach', { type: 'geojson', data: circlePolygon(me, REACH_M) });
             map.addLayer({ id: 'reach-fill', type: 'fill', source: 'reach', paint: { 'fill-color': '#ffb347', 'fill-opacity': 0.14 } });
             map.addLayer({ id: 'reach-line', type: 'line', source: 'reach', paint: { 'line-color': '#ffb347', 'line-width': 2, 'line-opacity': 0.8 } });
@@ -215,7 +223,10 @@ export async function openMap(root, { test = false } = {}) {
             refresh();
         });
         // Terrain is only known once the tiles under a dragon are drawn.
-        map.on('idle', refresh);
+        map.on('idle', () => {
+            refresh();
+            if (me) growTrees(me);
+        });
         map.on('dragstart', () => {
             following = false;
             centerButton.hidden = false;

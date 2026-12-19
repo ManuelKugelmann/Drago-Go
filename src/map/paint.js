@@ -1,0 +1,257 @@
+// Gives the map its storybook look: a warm palette, brush-stroke textures for land, water and
+// roofs, painted trees in woods and parks, and less clutter. Everything is drawn by code.
+import { growsTree, treeSpots } from './trees.js';
+
+const COLORS = {
+    land: '#efe5c4',
+    grass: '#b7d988',
+    wood: '#8cc36c',
+    water: '#78c6d8',
+    sand: '#f2dc9f',
+    ice: '#e6f5fa',
+    wetland: '#a7d4b2',
+    settled: '#ead8b2',
+    pitch: '#a6d27c',
+    road: '#fff5d9',
+    roadEdge: '#cdb787',
+    path: '#c4a171',
+    rail: '#b5a890',
+    roof: '#eab58c',
+    text: '#6a5035',
+    halo: '#fff5d9'
+};
+
+const TREE_RADIUS_M = 420;
+const TREE_SPACING_M = 26;
+const TREE_KINDS = 4;
+
+/* ---------- small seeded painter ---------- */
+
+function randomFrom(seed) {
+    let a = seed >>> 0;
+    return () => {
+        a = (a + 0x6d2b79f5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+function shade(hex, amount) {
+    const n = parseInt(hex.slice(1), 16);
+    const mix = (c) => Math.round(Math.max(0, Math.min(255, amount > 0 ? c + (255 - c) * amount : c * (1 + amount))));
+    return `rgb(${mix(n >> 16)},${mix((n >> 8) & 255)},${mix(n & 255)})`;
+}
+
+function canvasOf(width, height) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    return [canvas, canvas.getContext('2d')];
+}
+
+/** A tileable square of short brush strokes in lighter and darker tones of one colour. */
+function brushPattern(base, seed, { size = 64, strokes = 46, length = 12, angle = -0.5, spread = 0.5, strength = 0.13 } = {}) {
+    const [canvas, ctx] = canvasOf(size, size);
+    const rnd = randomFrom(seed);
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, size, size);
+    ctx.lineCap = 'round';
+    for (let i = 0; i < strokes; i++) {
+        const x = rnd() * size, y = rnd() * size;
+        const a = angle + (rnd() - 0.5) * spread;
+        const l = length * (0.5 + rnd());
+        ctx.strokeStyle = shade(base, (rnd() - 0.5) * 2 * strength);
+        ctx.globalAlpha = 0.55 + rnd() * 0.4;
+        ctx.lineWidth = 2 + rnd() * 3.5;
+        // Draw each stroke nine times so it wraps around the edges.
+        for (const ox of [-size, 0, size]) {
+            for (const oy of [-size, 0, size]) {
+                ctx.beginPath();
+                ctx.moveTo(x + ox, y + oy);
+                ctx.lineTo(x + ox + Math.cos(a) * l, y + oy + Math.sin(a) * l);
+                ctx.stroke();
+            }
+        }
+    }
+    return ctx.getImageData(0, 0, size, size);
+}
+
+/** One painted tree, 96 x 120 px (drawn at half size). kind 0..3: two leaf trees, a fir, a blossom tree. */
+function treeImage(kind) {
+    const [canvas, ctx] = canvasOf(96, 120);
+    const rnd = randomFrom(900 + kind * 31);
+    const greens = ['#6fb457', '#58a650', '#3f8f5a', '#e7a0b4'][kind];
+    // soft shadow on the ground
+    ctx.fillStyle = 'rgba(60, 70, 40, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(50, 112, 26, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // trunk
+    ctx.fillStyle = '#8a6238';
+    ctx.beginPath();
+    ctx.roundRect(43, 74, 10, 38, 4);
+    ctx.fill();
+    ctx.fillStyle = '#6d4a28';
+    ctx.fillRect(43, 78, 4, 32);
+
+    const dab = (x, y, r, color, alpha = 1) => {
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.ellipse(x, y, r, r * (0.78 + rnd() * 0.3), rnd() * 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+    };
+    const blobs = [];
+    if (kind === 2) {
+        // fir: three tiers, narrow at the top
+        for (let tier = 0; tier < 3; tier++) {
+            const y = 82 - tier * 24, half = 30 - tier * 8;
+            for (let i = 0; i < 7; i++) blobs.push([48 + (i / 6 - 0.5) * 2 * half, y - Math.abs(i / 6 - 0.5) * -6 - rnd() * 6, 9 + rnd() * 4]);
+            blobs.push([48, y - 14, 11]);
+        }
+        blobs.push([48, 20, 7]);
+    } else {
+        for (let i = 0; i < 16; i++) {
+            const a = rnd() * Math.PI * 2, d = rnd() * 22;
+            blobs.push([48 + Math.cos(a) * d * 1.15, 48 + Math.sin(a) * d * 0.9, 13 + rnd() * 9]);
+        }
+    }
+    // dark outline behind, then the body, then shadow below-left and light above-right
+    for (const [x, y, r] of blobs) dab(x, y, r + 2.5, shade(greens, -0.45));
+    for (const [x, y, r] of blobs) dab(x, y, r, shade(greens, (rnd() - 0.5) * 0.16));
+    for (const [x, y, r] of blobs) dab(x - r * 0.3, y + r * 0.35, r * 0.6, shade(greens, -0.22), 0.5);
+    for (const [x, y, r] of blobs) dab(x + r * 0.3, y - r * 0.38, r * 0.5, shade(greens, 0.32), 0.6);
+    for (let i = 0; i < 9; i++) {
+        const [x, y, r] = blobs[Math.floor(rnd() * blobs.length)];
+        dab(x + r * 0.25, y - r * 0.45, 2.5 + rnd() * 2, shade(greens, 0.55), 0.8);
+    }
+    return ctx.getImageData(0, 0, 96, 120);
+}
+
+/* ---------- restyling the base map ---------- */
+
+function restyle(map, layer) {
+    const { id, type } = layer;
+    const source = layer['source-layer'];
+    const paint = (property, value) => map.setPaintProperty(id, property, value);
+    const hide = () => map.setLayoutProperty(id, 'visibility', 'none');
+    const fill = (color, pattern) => {
+        paint('fill-color', color);
+        paint('fill-opacity', 1);
+        paint('fill-pattern', pattern);
+        if (map.getPaintProperty(id, 'fill-outline-color') !== undefined) paint('fill-outline-color', color);
+    };
+
+    if (type === 'background') {
+        paint('background-color', COLORS.land);
+        paint('background-pattern', 'paint-land');
+    } else if (type === 'fill') {
+        if (source === 'water') fill(COLORS.water, 'paint-water');
+        else if (source === 'park') fill(COLORS.grass, 'paint-grass');
+        else if (source === 'landcover') {
+            const cls = id.replace('landcover_', '');
+            if (cls === 'wood') fill(COLORS.wood, 'paint-wood');
+            else if (cls === 'sand') fill(COLORS.sand, 'paint-sand');
+            else if (cls === 'ice') fill(COLORS.ice, undefined);
+            else if (cls === 'wetland') fill(COLORS.wetland, 'paint-grass');
+            else fill(COLORS.grass, 'paint-grass');
+        } else if (source === 'landuse') fill(/pitch|track/.test(id) ? COLORS.pitch : COLORS.settled, undefined);
+        else if (source === 'building') hide(); // the 3D layer draws the houses
+    } else if (type === 'fill-extrusion') {
+        paint('fill-extrusion-color', COLORS.roof);
+        paint('fill-extrusion-pattern', 'paint-roof');
+        paint('fill-extrusion-opacity', 1);
+    } else if (type === 'line') {
+        if (source === 'waterway') paint('line-color', COLORS.water);
+        else if (source === 'park') paint('line-color', shade(COLORS.grass, -0.18));
+        else if (source === 'transportation') {
+            if (/rail|transit/.test(id)) paint('line-color', COLORS.rail);
+            else if (/casing/.test(id)) paint('line-color', COLORS.roadEdge);
+            else if (/path|pedestrian|track/.test(id)) paint('line-color', COLORS.path);
+            else paint('line-color', COLORS.road);
+        }
+    } else if (type === 'symbol') {
+        // Shops, bus stops and road shields are clutter in a dragon world; names of streets and places stay.
+        if (source === 'poi' || source === 'aerodrome_label' || /shield/.test(id)) hide();
+        else {
+            paint('text-color', COLORS.text);
+            paint('text-halo-color', COLORS.halo);
+            paint('text-halo-width', 1.5);
+        }
+    }
+}
+
+/* ---------- trees ---------- */
+
+function treeGround(map, spot, layers) {
+    const hits = map.queryRenderedFeatures(map.project([spot.lon, spot.lat]), { layers });
+    if (!hits.length) return null;
+    return hits.some((f) => f.sourceLayer === 'landcover') ? 'wood' : 'park';
+}
+
+/**
+ * Paints the map. Call once when the style has loaded.
+ * Returns growTrees(center): call it when the map is idle to plant trees around the player.
+ */
+export function paintMap(map) {
+    const patterns = {
+        'paint-land': brushPattern(COLORS.land, 1, { strokes: 30, strength: 0.07, length: 9 }),
+        'paint-grass': brushPattern(COLORS.grass, 2, { angle: -1.2, strength: 0.14 }),
+        'paint-wood': brushPattern(COLORS.wood, 3, { angle: -1.0, strength: 0.2, strokes: 60, length: 9 }),
+        'paint-water': brushPattern(COLORS.water, 4, { angle: 0, spread: 0.25, strength: 0.16, length: 18, strokes: 34 }),
+        'paint-sand': brushPattern(COLORS.sand, 5, { strength: 0.09 }),
+        'paint-roof': brushPattern(COLORS.roof, 6, { angle: 0.6, strength: 0.16, length: 10 })
+    };
+    for (const [name, image] of Object.entries(patterns)) if (!map.hasImage(name)) map.addImage(name, image, { pixelRatio: 2 });
+    for (let kind = 0; kind < TREE_KINDS; kind++) if (!map.hasImage(`tree-${kind}`)) map.addImage(`tree-${kind}`, treeImage(kind), { pixelRatio: 2 });
+
+    for (const layer of map.getStyle().layers) {
+        try {
+            restyle(map, layer);
+        } catch (error) {
+            // A layer the base style changed: leave it as it is rather than lose the whole map.
+            console.warn(`map layer ${layer.id}:`, error);
+        }
+    }
+
+    map.addSource('trees', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({
+        id: 'trees',
+        type: 'symbol',
+        source: 'trees',
+        layout: {
+            'icon-image': ['concat', 'tree-', ['to-string', ['get', 'kind']]],
+            'icon-anchor': 'bottom',
+            'icon-allow-overlap': true,
+            'icon-ignore-placement': true,
+            'icon-pitch-alignment': 'viewport',
+            'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.22, 15.5, 0.42, 17, 0.8, 19, 1.5],
+            'symbol-sort-key': ['get', 'order']
+        }
+    });
+
+    const groundLayers = ['landcover_wood', 'park'].filter((id) => map.getLayer(id));
+    /** Spot key -> feature, or null when the spot stays empty. Each spot is looked at once. */
+    const known = new Map();
+
+    return function growTrees(center) {
+        if (!groundLayers.length || !map.areTilesLoaded()) return;
+        const bounds = map.getBounds();
+        let changed = false;
+        for (const spot of treeSpots(center, TREE_RADIUS_M, TREE_SPACING_M)) {
+            if (known.has(spot.key) || !bounds.contains([spot.lon, spot.lat])) continue;
+            const grows = growsTree(spot, treeGround(map, spot, groundLayers));
+            known.set(spot.key, grows ? {
+                type: 'Feature',
+                geometry: { type: 'Point', coordinates: [spot.lon, spot.lat] },
+                // Trees further south are drawn later, so they overlap the ones behind them.
+                properties: { kind: spot.kind, order: -spot.lat }
+            } : null);
+            changed ||= grows;
+        }
+        if (changed) map.getSource('trees').setData({ type: 'FeatureCollection', features: [...known.values()].filter(Boolean) });
+    };
+}

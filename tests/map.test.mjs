@@ -99,3 +99,35 @@ test('terrain: about the configured share of dragons follows it', () => {
     for (const s of spawns) if (followsTerrain(s.seed)) follows++;
     assert.ok(Math.abs(follows / spawns.length - TERRAIN_SHARE) < 0.08, `${follows}/${spawns.length}`);
 });
+
+import { growsTree, treeSpots, TREE_DENSITY } from '../src/map/trees.js';
+
+test('trees: the same spots every time, all within the radius, keys unique', () => {
+    const spots = treeSpots(PLACE, 420, 26);
+    assert.deepEqual(spots, treeSpots(PLACE, 420, 26));
+    assert.equal(new Set(spots.map((s) => s.key)).size, spots.length);
+    for (const s of spots) assert.ok(distanceMeters(PLACE, s) <= 420);
+    // about pi * 420^2 / 26^2 spots
+    assert.ok(spots.length > 650 && spots.length < 1000, String(spots.length));
+});
+
+test('trees: walking a little keeps the spots that are still in range', () => {
+    const before = new Map(treeSpots(PLACE, 420, 26).map((s) => [s.key, s]));
+    const after = treeSpots(offset(PLACE, 60, 90), 420, 26);
+    let shared = 0;
+    for (const s of after) {
+        const old = before.get(s.key);
+        if (!old) continue;
+        shared++;
+        assert.deepEqual(old, s);
+    }
+    assert.ok(shared > after.length * 0.7);
+});
+
+test('trees: woods are dense, parks are light, other ground stays empty', () => {
+    const spots = treeSpots(PLACE, 420, 26);
+    const share = (ground) => spots.filter((s) => growsTree(s, ground)).length / spots.length;
+    assert.ok(Math.abs(share('wood') - TREE_DENSITY.wood) < 0.06);
+    assert.ok(Math.abs(share('park') - TREE_DENSITY.park) < 0.06);
+    assert.equal(share(null), 0);
+});

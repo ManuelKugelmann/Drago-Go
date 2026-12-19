@@ -103,6 +103,17 @@ button:disabled { opacity: 0.7; }
     inset: 0;
 }
 
+/* Soft warm light over the painted map, darker towards the edges. */
+.map-screen .map-gl::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 45%, rgb(255 244 214 / 0) 55%, rgb(120 84 40 / 0.22) 100%);
+    mix-blend-mode: multiply;
+}
+
 .map-hint,
 .map-toast {
     position: absolute;
