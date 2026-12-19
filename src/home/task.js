@@ -1,5 +1,6 @@
 // One task for a befriended dragon, asked over the "Meine Drachen" screen.
 // Wrong answers only mean "try again"; after two misses the dragon offers another task.
+import { dragonImage } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { check, newTask } from '../tasks/tasks.js';
 
@@ -20,7 +21,7 @@ export function askTask(friend, grade) {
         sheet.innerHTML = `
             <div class="home-task-card">
                 <button type="button" class="home-task-close secondary">Später</button>
-                <div class="home-task-picture">${dragonSvg(friend, 140)}</div>
+                <div class="home-task-picture"></div>
                 <p class="home-task-say" role="status"></p>
                 <p class="home-task-question"></p>
                 <output class="home-task-entry" aria-label="Deine Antwort"></output>
@@ -33,6 +34,13 @@ export function askTask(friend, grade) {
                 </div>
             </div>`;
         const $ = (selector) => sheet.querySelector(selector);
+        // Same rigged look as the cards; the drawn head is the fallback.
+        try {
+            $('.home-task-picture').append(dragonImage(friend, 140));
+        } catch (error) {
+            console.warn(error);
+            $('.home-task-picture').innerHTML = dragonSvg(friend, 140);
+        }
         const say = (text) => { $('.home-task-say').textContent = text; };
         const showEntry = () => { $('.home-task-entry').textContent = entry || ' '; };
 

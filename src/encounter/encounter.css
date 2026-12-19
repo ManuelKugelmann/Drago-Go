@@ -146,6 +146,13 @@
     75% { transform: translateX(6px); }
 }
 
+/* Short screens: keep the whole number pad in view. */
+@media (max-height: 700px) {
+    .encounter-picture { width: min(60vw, 26vh); }
+    .encounter-pad button { min-height: 48px; }
+    .encounter-entry { min-height: 48px; line-height: 36px; font-size: 30px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .encounter-picture svg { animation: none !important; }
 }
