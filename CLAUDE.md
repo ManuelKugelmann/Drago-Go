@@ -29,8 +29,9 @@ are ideas only and lose against the brief. Open decisions are listed in [`docs/b
   appears only in strings the player reads (labels, dragon names, questions).
 - **Nintendo-level gentleness**: nothing scary, nothing dies, no punishment for wrong answers beyond
   "try again". No shop, no paid currency, no ads.
-- **Privacy**: no accounts, no personal data, no free-text chat. Location never leaves the device and
-  is never stored, logged, put in URLs, tests or commits. Progress lives on the device.
+- **Privacy**: no accounts, no personal data, no free-text chat. Location is never stored, logged,
+  sent to any server of ours, or put in URLs, tests or commits; the only thing that reveals the rough area is
+  the map-tile download from OpenFreeMap. Progress lives on the device.
 - **Public repo**: `References/` is local, git-ignored material for implementation tricks (read-only,
   never commit, never copy wholesale). In a worktree it is not present; read it at
   `C:\Projects\Drago-Go\References\`.

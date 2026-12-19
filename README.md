@@ -28,7 +28,10 @@ verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richt
 - Wer näher als 60 m ist, kann einen Drachen antippen. Nach drei gelösten Aufgaben kommt er mit.
 - Beim ersten Start fragt das Spiel nach der Klasse; danach richten sich die Aufgaben.
 - „Meine Drachen“: Futter und Lernen nehmen über Tage ab; füttern und Aufgaben lösen hält die Drachen gesund.
-- Der Standort bleibt auf dem Gerät. Es gibt kein Konto, keinen Chat und keine Werbung.
+- Minispiele mit den eigenen Drachen: Zahlenmauer, „Was ist mehr?“ und „Wörter sortieren“. Eine gewonnene Runde
+  zählt wie eine gelöste Aufgabe.
+- Der Standort wird nirgends gespeichert und nicht an uns geschickt. Nur die Kartenbilder für die Umgebung
+  werden von OpenFreeMap geladen. Es gibt kein Konto, keinen Chat und keine Werbung.
 
 ## Entwickeln
 

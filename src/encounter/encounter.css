@@ -154,8 +154,9 @@
 }
 
 @media (max-height: 680px) {
-    .encounter-picture { width: min(46vw, 18vh); }
-    .encounter-category { display: none; }
+    .encounter-card { gap: 3px; }
+    .encounter-picture { width: min(40vw, 15vh); }
+    .encounter-say { margin-top: 2px; font-size: 16px; }
     .encounter-question { font-size: 30px; }
     .encounter-stars { font-size: 24px; }
     .encounter-close { min-height: 44px; }
