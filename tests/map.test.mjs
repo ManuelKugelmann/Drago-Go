@@ -238,3 +238,13 @@ test('roofs: both roof kinds occur', () => {
     }
     assert.ok(kinds.has('gabled') && kinds.has('hipped'));
 });
+
+import { daytime } from '../src/map/life.js';
+
+test('life: the light follows the time of day', () => {
+    assert.equal(daytime(12), 'day');
+    assert.equal(daytime(19), 'dusk');
+    assert.equal(daytime(6), 'dusk');
+    assert.equal(daytime(23), 'night');
+    assert.equal(daytime(3), 'night');
+});

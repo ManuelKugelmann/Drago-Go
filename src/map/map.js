@@ -13,6 +13,7 @@ import { openHome } from '../home/home.js';
 import { emit } from '../events.js';
 import { load, update } from '../storage/storage.js';
 import { circlePolygon, distanceMeters } from './geo.js';
+import { startLife } from './life.js';
 import { TEST_START, watchLocation } from './location.js';
 import { paintMap } from './paint.js';
 import { createPlaceMarkers } from './placeMarkers.js';
@@ -228,6 +229,7 @@ export async function openMap(root, { test = false } = {}) {
             pitch: 45,
             maxPitch: 60
         });
+        startLife($('.map-screen'));
         const dot = document.createElement('div');
         dot.className = 'me-marker';
         meMarker = new Marker({ element: dot }).setLngLat([me.lon, me.lat]).addTo(map);

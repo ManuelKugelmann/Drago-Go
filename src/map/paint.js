@@ -27,6 +27,11 @@ const COLORS = {
 const TREE_RADIUS_M = 420;
 const TREE_SPACING_M = 26;
 const TREE_KINDS = 4;
+const DECOR_RADIUS_M = 260;
+const DECOR_SPACING_M = 15;
+const DECOR_KINDS = 4;
+/** Share of meadow spots that carry a tuft, a flower patch or a bush. */
+const DECOR_DENSITY = 0.4;
 const ROOF_RADIUS_M = 450;
 /** Houses looked at per idle moment, so a dense town does not freeze the map. */
 const ROOFS_PER_PASS = 250;
@@ -137,6 +142,57 @@ function treeImage(kind) {
     return ctx.getImageData(0, 0, 96, 120);
 }
 
+/** Small things on the meadow, 56 x 48 px (drawn at half size). kind 0: grass tuft, 1 and 2: flowers, 3: bush. */
+function decorImage(kind) {
+    const [canvas, ctx] = canvasOf(56, 48);
+    const rnd = randomFrom(500 + kind * 17);
+    ctx.lineCap = 'round';
+    if (kind === 3) {
+        ctx.fillStyle = 'rgba(60, 70, 40, 0.25)';
+        ctx.beginPath();
+        ctx.ellipse(28, 43, 18, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        for (const tone of [-0.4, 0, 0.25]) {
+            for (let i = 0; i < 7; i++) {
+                ctx.fillStyle = shade('#5aa558', tone + (rnd() - 0.5) * 0.1);
+                ctx.beginPath();
+                const grow = tone < 0 ? 2 : 0, lift = tone > 0 ? -4 : 0;
+                ctx.ellipse(12 + i * 5.2 + rnd() * 3, 32 - Math.sin((i / 6) * Math.PI) * 9 + lift, 8 + grow - (tone > 0 ? 4 : 0), 7 + grow - (tone > 0 ? 3 : 0), 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        return ctx.getImageData(0, 0, 56, 48);
+    }
+    // blades of grass
+    for (let i = 0; i < 11; i++) {
+        const x = 12 + rnd() * 32, lean = (rnd() - 0.5) * 12, tall = 12 + rnd() * 14;
+        ctx.strokeStyle = shade('#5f9f48', (rnd() - 0.5) * 0.5);
+        ctx.lineWidth = 2 + rnd() * 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x, 44);
+        ctx.quadraticCurveTo(x + lean * 0.3, 44 - tall * 0.6, x + lean, 44 - tall);
+        ctx.stroke();
+    }
+    if (kind > 0) {
+        const petals = kind === 1 ? '#ffd84d' : '#ffffff';
+        const heart = kind === 1 ? '#e8892b' : '#ffd84d';
+        for (let i = 0; i < 4; i++) {
+            const x = 14 + rnd() * 28, y = 18 + rnd() * 14;
+            ctx.fillStyle = petals;
+            for (let p = 0; p < 5; p++) {
+                ctx.beginPath();
+                ctx.arc(x + Math.cos((p / 5) * Math.PI * 2) * 3.2, y + Math.sin((p / 5) * Math.PI * 2) * 3.2, 2.6, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.fillStyle = heart;
+            ctx.beginPath();
+            ctx.arc(x, y, 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+    return ctx.getImageData(0, 0, 56, 48);
+}
+
 /* ---------- restyling the base map ---------- */
 
 function restyle(map, layer) {
@@ -214,6 +270,7 @@ export function paintMap(map) {
     };
     for (const [name, image] of Object.entries(patterns)) if (!map.hasImage(name)) map.addImage(name, image, { pixelRatio: 2 });
     for (let kind = 0; kind < TREE_KINDS; kind++) if (!map.hasImage(`tree-${kind}`)) map.addImage(`tree-${kind}`, treeImage(kind), { pixelRatio: 2 });
+    for (let kind = 0; kind < DECOR_KINDS; kind++) if (!map.hasImage(`decor-${kind}`)) map.addImage(`decor-${kind}`, decorImage(kind), { pixelRatio: 2 });
 
     for (const layer of map.getStyle().layers) {
         try {
@@ -230,7 +287,7 @@ export function paintMap(map) {
         type: 'symbol',
         source: 'trees',
         layout: {
-            'icon-image': ['concat', 'tree-', ['to-string', ['get', 'kind']]],
+            'icon-image': ['get', 'icon'],
             'icon-anchor': 'bottom',
             'icon-allow-overlap': true,
             'icon-ignore-placement': true,
@@ -282,6 +339,7 @@ export function paintMap(map) {
     }
 
     const groundLayers = ['landcover_wood', 'park'].filter((id) => map.getLayer(id));
+    const meadowLayers = ['landcover_grass', 'park', 'landcover_wood'].filter((id) => map.getLayer(id));
     /** Spot key -> feature, or null when the spot stays empty. Each spot is looked at once. */
     const known = new Map();
 
@@ -298,7 +356,20 @@ export function paintMap(map) {
                 type: 'Feature',
                 geometry: { type: 'Point', coordinates: [spot.lon, spot.lat] },
                 // Trees further south are drawn later, so they overlap the ones behind them.
-                properties: { kind: spot.kind, order: -spot.lat }
+                properties: { icon: `tree-${spot.kind}`, order: -spot.lat }
+            } : null);
+            changed ||= grows;
+        }
+        // Tufts, flowers and bushes on meadows and parks, closer around the player.
+        for (const spot of treeSpots(center, DECOR_RADIUS_M, DECOR_SPACING_M)) {
+            const key = `d${spot.key}`;
+            if (known.has(key) || !bounds.contains([spot.lon, spot.lat])) continue;
+            const hits = meadowLayers.length ? map.queryRenderedFeatures(map.project([spot.lon, spot.lat]), { layers: meadowLayers }) : [];
+            const grows = hits.length > 0 && !hits.some((f) => f.layer.id === 'landcover_wood') && spot.roll < DECOR_DENSITY;
+            known.set(key, grows ? {
+                type: 'Feature',
+                geometry: { type: 'Point', coordinates: [spot.lon, spot.lat] },
+                properties: { icon: `decor-${spot.kind}`, order: -spot.lat }
             } : null);
             changed ||= grows;
         }

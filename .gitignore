@@ -12,6 +12,7 @@ dist/
 .claude/settings.local.json
 .env
 .env.*
+replicate.txt
 Thumbs.db
 desktop.ini
 .DS_Store
