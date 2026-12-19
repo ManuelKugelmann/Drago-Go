@@ -5,7 +5,10 @@
     z-index: 10;
     overflow-y: auto;
     padding: max(12px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
-    background: radial-gradient(circle at 50% 10%, var(--surface, #123a4a), var(--ground, #0d2833) 70%);
+    background:
+        linear-gradient(rgb(13 40 51 / 0.72), rgb(13 40 51 / 0.86)),
+        var(--art, none) center / cover no-repeat,
+        radial-gradient(circle at 50% 10%, var(--surface, #123a4a), var(--ground, #0d2833) 70%);
     color: var(--text, #f3f7f4);
 }
 
@@ -55,7 +58,7 @@
 .home-card {
     padding: 12px;
     border-radius: 20px;
-    background: var(--surface, #123a4a);
+    background: rgb(18 58 74 / 0.88);
     border: 2px solid rgb(255 255 255 / 0.1);
     display: grid;
     grid-template-columns: 96px 1fr;

@@ -1,5 +1,6 @@
 // "Meine Drachen": the befriended dragons, how they feel, feeding and learning with them.
 import './home.css';
+import { setArt } from '../art.js';
 import { feed, newRecord, taskSolved } from '../care/care.js';
 import { START_FOOD, useFood } from '../care/food.js';
 import { dragonImage } from '../dragons/canvas.js';
@@ -38,6 +39,7 @@ export async function openHome() {
 
     return new Promise((done) => {
         const screen = element('div', 'home');
+        setArt(screen, 'home');
         screen.setAttribute('role', 'dialog');
         screen.setAttribute('aria-modal', 'true');
         screen.setAttribute('aria-labelledby', 'home-title');

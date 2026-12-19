@@ -11,13 +11,15 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL });
 }
 
+import { setArt } from './art.js';
+
 const app = document.getElementById('app');
 // ?test: no GPS; start in a park and walk by tapping the map (for developing at a desk).
 const test = new URLSearchParams(location.search).has('test');
 
 app.innerHTML = `
     <div class="start">
-        <div class="start-dragon" aria-hidden="true">🐉</div>
+        <div class="start-dragon" aria-hidden="true"><span class="start-emoji">🐉</span></div>
         <h1>Drago-Go</h1>
         <p class="start-claim">Drachen finden. Aufgaben lösen. Drachen pflegen.</p>
         <button type="button" id="go">Los geht’s!</button>
@@ -26,6 +28,21 @@ app.innerHTML = `
         <p class="start-build">Version ${__VERSION__} · ${__BUILD__}</p>
     </div>
 `;
+
+setArt(app.querySelector('.start'), 'start');
+
+// A live dragon greets the child: a different one on every visit. The emoji stays if the rig fails.
+import('./dragons/canvas.js').then(({ mountDragon }) => {
+    const stage = app.querySelector('.start-dragon');
+    if (!stage) return;
+    const categories = ['ice', 'desert', 'forest', 'water', 'fire', 'mountain'];
+    const seed = Math.floor(Math.random() * 0xffffffff);
+    const greeter = { seed, species: 'greeter', category: categories[seed % categories.length] };
+    stage.querySelector('.start-emoji').remove();
+    const live = mountDragon(stage, greeter, { mood: 'happy', growth: 0.35 });
+    stage.addEventListener('click', () => live.action('happy'));
+    setTimeout(() => live.action('happy'), 1200);
+}).catch((error) => console.warn(error));
 
 const goButton = document.getElementById('go');
 goButton.addEventListener('click', async () => {

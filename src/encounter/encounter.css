@@ -5,8 +5,12 @@
     padding: max(16px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom));
     display: flex;
     justify-content: center;
-    background: radial-gradient(circle at 50% 20%, var(--surface, #123a4a), var(--ground, #0d2833) 70%);
+    background:
+        linear-gradient(rgb(13 40 51 / 0.25), rgb(13 40 51 / 0.78) 42%, rgb(13 40 51 / 0.94) 70%),
+        var(--art, none) center top / cover no-repeat,
+        radial-gradient(circle at 50% 20%, var(--surface, #123a4a), var(--ground, #0d2833) 70%);
     color: var(--text, #f3f7f4);
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
     overflow-y: auto;
 }
 

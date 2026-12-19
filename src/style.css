@@ -49,6 +49,10 @@ button:disabled { opacity: 0.7; }
 /* ---------- Start screen ---------- */
 
 .start {
+    background:
+        linear-gradient(rgb(13 40 51 / 0.05) 20%, rgb(13 40 51 / 0.55) 55%, rgb(13 40 51 / 0.9) 88%),
+        var(--art, none) center top / cover no-repeat;
+    text-shadow: 0 2px 6px rgb(0 0 0 / 0.55);
     min-height: 100dvh;
     padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
     display: flex;
@@ -60,6 +64,12 @@ button:disabled { opacity: 0.7; }
 }
 
 .start-dragon {
+    width: min(80vw, 38vh, 340px);
+    cursor: pointer;
+}
+
+.start-emoji {
+    display: block;
     font-size: clamp(96px, 34vw, 180px);
     line-height: 1;
     animation: float 3.2s ease-in-out infinite;
@@ -75,7 +85,7 @@ button:disabled { opacity: 0.7; }
     margin: 0 0 16px;
     max-width: 22em;
     font-size: clamp(16px, 4.6vw, 20px);
-    color: var(--muted);
+    color: var(--text);
 }
 
 .start-build {
@@ -339,7 +349,7 @@ button:disabled { opacity: 0.7; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .start-dragon,
+    .start-emoji,
     .encounter-picture svg,
     .dragon-marker > *,
     .dragon-marker.near > *,

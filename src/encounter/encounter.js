@@ -1,6 +1,7 @@
 // Meeting a dragon: it asks tasks in its favourite subject. After enough right answers it comes
 // along by its own choice. Wrong answers only mean "try again".
 import './encounter.css';
+import { setArt } from '../art.js';
 import { CATEGORIES, SUBJECTS } from '../data/dragons.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
@@ -22,6 +23,8 @@ export async function startEncounter(dragon) {
 
         const sheet = document.createElement('div');
         sheet.className = 'encounter';
+        // The place where this kind of dragon lives.
+        setArt(sheet, `encounter-${dragon.category}`);
         sheet.setAttribute('role', 'dialog');
         sheet.setAttribute('aria-modal', 'true');
         sheet.innerHTML = `
