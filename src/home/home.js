@@ -1,0 +1,98 @@
+// "Meine Drachen": the befriended dragons, how they feel, feeding and learning with them.
+import './home.css';
+import { feed, newRecord, taskSolved } from '../care/care.js';
+import { dragonSvg } from '../dragons/sprite.js';
+import { load, update } from '../storage/storage.js';
+import { askTask } from './task.js';
+import { homeCards } from './view.js';
+
+const element = (tag, className, text) => {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+};
+
+function meter(label, value) {
+    const row = element('div', 'home-meter');
+    row.setAttribute('role', 'img');
+    row.setAttribute('aria-label', `${label}: ${value} %`);
+    const bar = element('span', 'home-meter-bar');
+    bar.append(element('span', 'home-meter-fill'));
+    bar.firstChild.style.width = `${value}%`;
+    row.append(element('span', 'home-meter-label', label), bar);
+    return row;
+}
+
+/** Opens the screen over the map. Resolves when the child closes it. */
+export async function openHome() {
+    const [friends, grade] = await Promise.all([load('friends', []), load('grade', 1)]);
+    let records = await load('care', {});
+
+    return new Promise((done) => {
+        const screen = element('div', 'home');
+        screen.setAttribute('role', 'dialog');
+        screen.setAttribute('aria-modal', 'true');
+        screen.setAttribute('aria-labelledby', 'home-title');
+        const header = element('header', 'home-header');
+        const title = element('h2', '', 'Meine Drachen');
+        title.id = 'home-title';
+        const back = element('button', 'home-close secondary', 'Zurück');
+        back.type = 'button';
+        header.append(title, back);
+        const list = element('div', 'home-list');
+        screen.append(header, list);
+
+        // Applies one care step to one friend and shows what the dragon says about it.
+        async function care(friend, step, reply) {
+            records = await update('care', {}, (all) => ({ ...all, [friend.id]: step(all[friend.id] ?? newRecord(friend), Date.now()) }));
+            render({ [friend.id]: reply });
+        }
+
+        function card(view, reply) {
+            const { friend } = view;
+            const item = element('article', `home-card home-${view.mood}${reply ? ' home-cheer' : ''}`);
+            const picture = element('div', 'home-picture');
+            picture.innerHTML = dragonSvg(friend, 96);
+            const body = element('div', 'home-body');
+            const says = element('p', 'home-says', reply ?? view.says);
+            says.setAttribute('role', 'status');
+            const feedButton = element('button', 'home-feed', view.canFeed ? 'Füttern' : 'Ich bin satt');
+            feedButton.type = 'button';
+            feedButton.disabled = !view.canFeed;
+            feedButton.addEventListener('click', () => care(friend, feed, 'Mmh, lecker! Danke!'));
+            const taskButton = element('button', 'home-learn', 'Aufgabe lösen');
+            taskButton.type = 'button';
+            taskButton.addEventListener('click', async () => {
+                if (await askTask(friend, grade)) care(friend, taskSolved, 'Juhu, wieder etwas gelernt!');
+            });
+            const actions = element('div', 'home-actions');
+            actions.append(feedButton, taskButton);
+            body.append(
+                element('h3', '', friend.name),
+                element('p', 'home-about', view.about),
+                says,
+                meter('Futter', view.food),
+                meter('Lernen', view.learning),
+            );
+            item.append(picture, body, actions);
+            return item;
+        }
+
+        function render(replies = {}) {
+            const cards = homeCards(friends, records, Date.now());
+            list.replaceChildren(...cards.map((view) => card(view, replies[view.friend.id])));
+            if (cards.length === 0) {
+                list.append(element('p', 'home-empty', 'Du hast noch keinen Drachen-Freund. Geh raus und finde einen!'));
+            }
+        }
+
+        back.addEventListener('click', () => {
+            screen.remove();
+            done();
+        });
+        render();
+        document.body.append(screen);
+        back.focus();
+    });
+}
