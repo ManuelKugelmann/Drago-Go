@@ -255,6 +255,33 @@ function restyle(map, layer) {
 
 /* ---------- trees ---------- */
 
+/** The painted trees in public/art/sprites, in the order of the kinds: two leaf trees, a fir, a blossom tree. */
+const PAINTED_TREES = ['tree-oak', 'tree-linden', 'tree-fir', 'tree-blossom'];
+
+/**
+ * Swaps the code-drawn trees for the painted ones as soon as each has loaded; without the files the drawn ones
+ * stay. Same size on the map as before (48 x 60), at twice the sharpness: 192 x 240 px at pixelRatio 4.
+ */
+function usePaintedTrees(map) {
+    PAINTED_TREES.forEach((file, kind) => {
+        const picture = new Image();
+        picture.onload = () => {
+            const [canvas, ctx] = canvasOf(192, 240);
+            // soft shadow on the ground, as under the drawn trees
+            ctx.fillStyle = 'rgba(60, 70, 40, 0.28)';
+            ctx.beginPath();
+            ctx.ellipse(98, 224, 52, 14, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // the sprite is square with the foot at the bottom centre
+            ctx.drawImage(picture, 0, 36, 192, 192);
+            const name = `tree-${kind}`;
+            if (map.hasImage(name)) map.removeImage(name);
+            map.addImage(name, ctx.getImageData(0, 0, canvas.width, canvas.height), { pixelRatio: 4 });
+        };
+        picture.src = `${import.meta.env.BASE_URL}art/sprites/${file}.webp`;
+    });
+}
+
 function treeGround(map, spot, layers) {
     const hits = map.queryRenderedFeatures(map.project([spot.lon, spot.lat]), { layers });
     if (!hits.length) return null;
@@ -278,6 +305,7 @@ export function paintMap(map) {
     for (const [name, image] of Object.entries(patterns)) if (!map.hasImage(name)) map.addImage(name, image, { pixelRatio: 2 });
     for (let kind = 0; kind < TREE_KINDS; kind++) if (!map.hasImage(`tree-${kind}`)) map.addImage(`tree-${kind}`, treeImage(kind), { pixelRatio: 2 });
     for (let kind = 0; kind < DECOR_KINDS; kind++) if (!map.hasImage(`decor-${kind}`)) map.addImage(`decor-${kind}`, decorImage(kind), { pixelRatio: 2 });
+    usePaintedTrees(map);
 
     for (const layer of map.getStyle().layers) {
         try {
