@@ -28,10 +28,10 @@ test('index.html bindet das Manifest relativ ein', () => {
 test('credits shown to players name every outside source of CREDITS.md', async () => {
     const { CREDITS, ABOUT } = await import('../src/data/credits.js');
     const shown = JSON.stringify(CREDITS);
-    for (const name of ['OpenStreetMap', 'OpenFreeMap', 'Bayerische Vermessungsverwaltung', 'Mapterhorn', 'MapLibre', 'straight-skeleton', 'FLUX']) {
-        assert.ok(shown.includes(name), name);
-        assert.ok(lies('CREDITS.md').includes(name), `${name} in CREDITS.md`);
-    }
+    // every linked name in the table of CREDITS.md, so a newly added source fails here until players see it too
+    const names = [...lies('CREDITS.md').matchAll(/\[([^\]]+)\]\(https?:/g)].map((m) => m[1]);
+    assert.ok(names.length >= 10, 'CREDITS.md table was read');
+    for (const name of names) assert.ok(shown.includes(name), `${name} is missing in src/data/credits.js`);
     for (const credit of CREDITS) assert.ok(credit.link.startsWith('https://'), credit.link);
     assert.ok(ABOUT.length >= 3);
 });

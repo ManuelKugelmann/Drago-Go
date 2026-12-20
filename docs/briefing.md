@@ -1,7 +1,7 @@
 # Briefing for parallel sessions
 
 Read `CLAUDE.md` first. This file says who builds what, and the contracts between the parts.
-State: 2026-12-19. **Code is English** (identifiers, file names, comments); **UI text is German**.
+State: 2026-12-20. **Code is English** (identifiers, file names, comments); **UI text is German**.
 
 ## How to work in parallel
 
@@ -29,13 +29,14 @@ Only the map session edits it; ask it for changes.
 | map, encounter, home, integration | map session (main tree, `dev`) | `src/map/`, `src/encounter/`, `src/home/`, `src/main.js`, `src/style.css`, `src/events.js`, `docs/`, `CLAUDE.md`, `README.md` | Map, dragons appearing, encounter with tasks, "Meine Drachen", wiring the screens together | working on dev, checked in desktop Chrome |
 | dragon look (rig port) | done (f5c246) | `src/dragons/` | Animated Canvas rig: `dragonImage()` stills and `mountDragon()` live view | first version done |
 | dragon look: HD | done (13115c) | `src/dragons/` | Painterly finish, two-tone palettes, compact marker pose; three.js spike decided against (2.5D rig stays, hybrid 3D body is proven and available if wanted) | done |
-| qa | done (f5c246 + map session) | – | Phone-size check at 360x640, 360x740, 412x915 of every screen | done |
+| qa | f5c246 | – | Second play-through of the dev deploy at 360x640 and 412x915: games clock/pairs/path, a base discovery, garden with the shared stars, cave from the base tunnel, goals board, about page; pictures in `devlog/review/qa2/` | first pass done; second pass in progress |
+| mini-games: batch 2 | done (13115c, "techartist") | `src/games/clock/`, `src/games/pairs/`, `src/games/path/`, `src/base/toys.js` | "Uhrenturm", "Drachen-Paare", "Zahlenweg"; each game has a toy on the base ledge; decisions in `docs/minigames.md` | done; next for this session: dragons moving on their own in the base, keepsake shelf for the crystals |
 | curriculum | done (13115c) | `src/tasks/`, `src/data/curriculum.js`, `src/data/words.js` | Tasks graded by the Bavarian curriculum (LehrplanPLUS), grades 1–13 | first version done |
 | mini-games: framework + maths | done (13115c) | `src/games/games.js`, `src/games/shell.js`, `src/games/pyramid/`, `src/games/compare/` | Framework, Zahlenmauer and "Was ist mehr?" | done |
 | mini-games: language | done (13115c) | `src/games/articles/` | "Wörter sortieren": articles / word kinds for German, translations for English and Italian | done |
 | mini-games: times-table ride | done (f5c246) | `src/games/ride/` | "Reihen-Rutsch", port of the owner's runner prototype | done |
 | growth + dragon book | done (f5c246) | `src/care/growth.js`, `src/book/` | Friends gain experience (task 10, game 15, feeding 3; at most 60 a day), levels 1–10, visible growth; "Drachenbuch" with all species | done |
-| adventure | f5c246 ("coder and architect") | `src/adventure/`, `src/data/islands.js` | Levels as data with a theme: island "Insel der vier Steine" and cave "Das Höhlenmeer" done; cave levels 'cavern' and 'crystal', an exit to the surface and one secret per level next | in progress |
+| adventure | f5c246 ("coder and architect") | `src/adventure/`, `src/data/islands.js` | Levels as data with a theme: island "Insel der vier Steine", caves "Das Höhlenmeer", 'cavern' and "Die Kristallhalle"; one secret crystal per level (`secret:found`), shown per species in the Drachenbuch; a played cave leaves a cave mouth at the camp (`cave:exit`) | four levels done; next: a forest and a snow level |
 | quests | done (f5c246) | `src/quests/`, `src/data/quests.js` | Three reachable daily goals, 2 stars + 2 berries each, a streak that only counts up; board at the camp | done |
 | dragon garden | done (13115c) | `src/garden/`, `src/data/garden.js` | "Drachengarten": 23 steps in 5 areas, 230 stars, 2–3 looks per step | done |
 | dragon base | done (13115c, "techartist") | `src/base/`, `src/home/`, `src/data/base.js` | 2.5D side-view home in a floating rock; caverns and passages are discovered with stars and tasks; `openHome()` | first version done |

@@ -7,10 +7,7 @@ import { earnStars } from '../garden/earn.js';
 import { load, update } from '../storage/storage.js';
 import { campSpots } from './camp.js';
 import { distanceMeters } from './geo.js';
-import { BUSH_REST_MS, berriesAt, placesAround } from './places.js';
-
-/** Bushes and signposts this close to a camp place are hidden while the camp stands there. */
-const CAMP_CLEAR_M = 50; // a camp object is about 60 px wide, roughly 65 m at the usual zoom
+import { BUSH_REST_MS, berriesAt, hiddenByCamp, placesAround } from './places.js';
 
 const BUSH_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
 <ellipse cx="24" cy="42" rx="15" ry="4" fill="rgb(60 70 40 / 0.3)"/>
@@ -110,8 +107,8 @@ export async function createPlaceMarkers(map, { viewRadius, reach, onFood, toast
         const now = Date.now();
         const camp = me ? campSpots(me) : [];
         for (const { place, element } of shown.values()) {
-            // The camp travels with the child; a bush or signpost it would cover steps aside for a moment.
-            element.classList.toggle('under-camp', camp.some((spot) => distanceMeters(spot, place) < CAMP_CLEAR_M));
+            // The camp travels with the child; a far bush or signpost it would cover steps aside for a moment.
+            element.classList.toggle('under-camp', Boolean(me) && hiddenByCamp(place, me, camp, reach));
             element.classList.toggle('near', Boolean(me) && distanceMeters(me, place) <= reach);
             element.classList.toggle('resting', resting[place.key] > now);
         }
