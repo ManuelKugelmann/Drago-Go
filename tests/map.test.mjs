@@ -279,3 +279,15 @@ test('roof planes: the slope facing the light is brighter than the one facing aw
     assert.ok(towardsLight > awayFromLight);
     assert.ok(awayFromLight >= 0.55 && towardsLight <= 1.1);
 });
+
+test('sounds: every tune stays inside the scale and is short', async () => {
+    const source = (await import('node:fs')).readFileSync(new URL('../src/sound.js', import.meta.url), 'utf8');
+    const notes = source.match(/const NOTES = [([^]]+)]/)[1].split(',').length;
+    const tunes = [...source.matchAll(/'([a-z:]+)': { steps: [([^]]+)], gap: ([d.]+)/g)];
+    assert.ok(tunes.length >= 6);
+    for (const [, name, steps, gap] of tunes) {
+        const list = steps.split(',').map(Number);
+        assert.ok(list.every((step) => Number.isInteger(step) && step >= 0 && step < notes), name);
+        assert.ok(list.length * Number(gap) < 1, name + ' is longer than a second');
+    }
+});

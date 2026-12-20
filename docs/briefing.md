@@ -171,6 +171,7 @@ emit('friend:new', friend)   on('friend:new', fn)
 | Places of the real map | Points of interest become berry bushes (tap in reach: 1–3 berries, then the bush rests 5 minutes; feeding costs 1 berry; start 3, basket holds 20). Bus stops, stations and playgrounds are meeting points that attract 0–2 extra dragons each |
 | Map look | Painted by code: storybook palette, brush textures, painted trees, tufts and flowers, two-slope roofs on small houses (flat above four levels), green garden plots with hedges around houses, cloud shadows / birds / butterflies / fireflies, light by time of day; shop/POI labels hidden. Real cadastral parcels are not in the map tiles (open Bavarian parcel data would be a separate overlay – not built) |
 | Growth | Wild dragons are hatchlings (growth 0); friends grow with their level; the daily growth limit is 60 per dragon |
+| Sound | Code-made tones in one pentatonic scale (`src/sound.js`), played from the game events; on by default, switch on the start screen, stored under `sound`. No sound files yet |
 | UI in the world | Owner 2026-12-20: "make ui integrated into the game world, not lame buttons". On the map the camp (dragon cave + garden gate) stands next to the player and replaces the bottom buttons; markers scale with the map |
 | Garden stars | 1 per right answer, 3 per won game, 5 per new dragon, 1 per berry picking; stars are only ever added, the garden spends them |
 | How long a dragon stays | 30 minutes per slot, staggered per tile |

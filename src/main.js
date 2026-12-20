@@ -13,6 +13,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 
 import { setArt } from './art.js';
 import { startQuests } from './quests/watch.js';
+import { setSound, soundOn, startSound } from './sound.js';
 
 // Daily goals count from the first moment, not only while their board is open.
 startQuests();
@@ -31,6 +32,7 @@ app.innerHTML = `
         <p class="start-claim">Drachen finden. Aufgaben lösen. Drachen pflegen.</p>
         <button type="button" id="go">Los geht’s!</button>
         <button type="button" id="grade" class="secondary">Meine Klasse ändern</button>
+        <button type="button" id="sound" class="secondary" aria-pressed="true">Töne: an</button>
         <button type="button" id="install" class="secondary" hidden>App installieren</button>
         <p class="start-build">Version ${__VERSION__} · ${__BUILD__}</p>
     </div>
@@ -68,6 +70,18 @@ goButton.addEventListener('click', async () => {
         goButton.disabled = false;
         goButton.textContent = 'Nochmal versuchen';
     }
+});
+
+// Small sounds for right answers, new dragons, berries: on by default, the child can switch them off.
+const soundButton = document.getElementById('sound');
+const showSound = () => {
+    soundButton.textContent = soundOn() ? 'Töne: an' : 'Töne: aus';
+    soundButton.setAttribute('aria-pressed', String(soundOn()));
+};
+startSound().then(showSound);
+soundButton.addEventListener('click', async () => {
+    await setSound(!soundOn());
+    showSound();
 });
 
 document.getElementById('grade').addEventListener('click', async () => {
