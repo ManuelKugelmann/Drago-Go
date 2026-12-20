@@ -228,7 +228,7 @@ test('maths topics the class has not had yet stay off the cards', async () => {
         const shut = newBoard({ subject: 'math', grade, random: seeded(grade), closed: closedOf(grade) });
         const open = newBoard({ subject: 'math', grade, random: seeded(grade) });
         assert.notDeepEqual(terms(shut), terms(open), `grade ${grade}: closing topics changes the cards`);
+        // every topic closed: the cards of the grade below
+        assert.deepEqual(terms(shut), terms(newBoard({ subject: 'math', grade: grade - 1, random: seeded(grade) })), `grade ${grade}`);
     }
-    // all of grade 4 closed: the cards of grade 3
-    assert.deepEqual(terms(newBoard({ subject: 'math', grade: 4, random: seeded(4), closed: closedOf(4) })), terms(newBoard({ subject: 'math', grade: 3, random: seeded(4) })));
 });
