@@ -114,3 +114,10 @@
 /* Not met yet: only the outline of the dragon. */
 .book-unknown .book-picture { filter: brightness(0) opacity(0.5); }
 .book-unknown h4 { color: var(--muted, #9fbcc2); }
+
+.book-photo {
+    min-height: 48px;
+    margin: 8px 0 0;
+    padding: 0 18px;
+    font-size: 15px;
+}

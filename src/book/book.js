@@ -1,6 +1,7 @@
 // "Drachenbuch": every kind of dragon there is. The ones the child has befriended are shown;
 // the others are dark outlines with "???", so there is something left to find.
 import './book.css';
+import { openPhoto } from '../ar/photo.js';
 import { setArt } from '../art.js';
 import { dragonImage } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
@@ -38,6 +39,11 @@ function card(entry, crystals) {
             element('p', 'book-count', `${entry.count === 1 ? '1 Freund' : `${entry.count} Freunde`} · Stufe ${entry.level}`),
             element('p', `book-crystals${entry.crystals > 0 ? ' book-crystals-some' : ''}`, `✨ ${entry.crystals} von ${crystals} Glitzerkristallen`),
         );
+        const photo = element('button', 'book-photo secondary', 'Foto');
+        photo.type = 'button';
+        photo.setAttribute('aria-label', `Foto mit ${entry.name}`);
+        photo.addEventListener('click', () => openPhoto(entry.dragon, { growth: entry.growth }).then(() => photo.focus()));
+        item.append(photo);
     } else item.append(element('p', 'book-about', 'Noch nicht getroffen'));
     return { item, draw: () => frame.append(picture(entry)) };
 }
