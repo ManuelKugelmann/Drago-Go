@@ -43,7 +43,7 @@
     white-space: nowrap;
     transition: transform 0.3s ease, opacity 0.3s ease;
 }
-.gems-board[data-mode='words'] .gems-stone { border-width: 2px; letter-spacing: -0.045em; }
+.gems-board[data-size='5'] .gems-stone { border-width: 2px; letter-spacing: -0.045em; }
 .gems-board[data-mode='sums'] .gems-stone { font-size: clamp(16px, 4.8vw, 21px); }
 .game .gems-stone.chosen { border-color: #ffb347; background: #ffe3a8; transform: scale(1.06); }
 .game .gems-stone.gone { transform: scale(0.2); opacity: 0; }

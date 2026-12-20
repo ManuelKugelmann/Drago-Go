@@ -97,15 +97,20 @@ A `GAMES` entry is one line: `{ id, name, subjects, fromGrade, load: () => impor
   - *numbers* (6x6, maths and English dragons, boards 1, 2 and 4): four values a board, each stone another writing
     of its value ("6", "4+2", "9−3", "2·3", "12:2", at most 5 characters); no two stones on a fresh board look
     alike. Goal: "Sammle 6 Steine, die 29 ergeben!"
+  - *numbers as words* (5x5, from grade 3: English dragons on boards 1, 2 and 4, Italian ones on boards 2 and
+    4): the same, but the goal names the number in the dragon's language ("Sammle 6 Steine, die eleven
+    ergeben!") and one stone in about five is the word. To twenty in grade 3, tens to a hundred from grade 4
+    (`GEMS_NUMBER_WORDS`, words in `src/data/numberwords.js`); only words of at most 7 letters.
   - *sums* (6x6, board 3 only): plain numbers; three in a line that add up to the goal ("Lege drei Steine in
     eine Reihe, die zusammen 90 ergeben!"). Ranges by grade in `GEMS_BY_GRADE` (grade 2 to 20, grade 3 fives to
     100, grade 4 fifties to 1000): few different stones, so a board offers about ten moves. With wide ranges a
     board had three, and a simulated child worked out some thirty pairs of stones for each move.
   - *words* (5x5, German from grade 2, Italian from grade 3): the three word kinds, in the dragon's language.
     From grade 3 German boards add words whose kind the ending does not show (`GEMS_TRICKY_WORDS`: "Essen",
-    "golden"). English dragons get the number boards: "run", "drink", "cold" are of two kinds.
+    "golden"). No word kinds in English: "run", "drink", "cold" are of two kinds.
   Text is one size per board and never under 14 px at 360 px wide, measured in the page; so German words have at
-  most 8 letters and Italian ones 7 ("montagna" does not fit).
+  most 8 letters, Italian and English ones 7 ("montagna" does not fit). The page font is the system's, so a
+  phone sets it a little differently; the limits leave 1–4 px of 58.
   A run is 4 boards of 2 goals; a goal has 5 swaps, right or wrong, and ends reached or "Fast!" – the run goes
   on either way. 6 of 8 goals win. Lines of another class clear but do not count; new stones are chosen so
   that they lay no line by themselves. One hint a goal after 14 s without a swap: a stone that can lay a line

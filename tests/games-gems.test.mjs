@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GEMS_BY_GRADE, GEMS_TRICKY_WORDS } from '../src/data/curriculum.js';
+import { NUMBER_WORDS } from '../src/data/numberwords.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
 import { BOARDS, COLLECT, GOALS, NEEDED, TRIES, alike, areNeighbours, goalMoves, goalsFor, hintFor, isCalm, isWon, linesIn, linesOfSwap, movesOn, newCells, reshuffled, swap } from '../src/games/gems/rules.js';
 import { LONGEST, NUMBER_CLASSES, newBoard, stoneOf, textsOf } from '../src/games/gems/stones.js';
@@ -21,7 +22,7 @@ test('number stones of a class are the same number written differently, and stay
     for (let grade = 2; grade <= 8; grade++) {
         const random = seeded(grade);
         for (let i = 0; i < 60; i++) {
-            const { mode, size, classes } = newBoard({ subject: i % 2 ? 'math' : 'english', grade, random, index: [0, 1, 3][i % 3] });
+            const { mode, size, classes } = newBoard({ subject: i % 2 || grade > 2 ? 'math' : 'english', grade, random, index: [0, 1, 3][i % 3] });
             assert.deepEqual([mode, size], ['numbers', 6]);
             assert.equal(new Set(classes.map((cls) => cls.value)).size, NUMBER_CLASSES);
             for (const cls of classes) {
@@ -39,6 +40,34 @@ test('number stones of a class are the same number written differently, and stay
             }
         }
     }
+});
+
+test('English and Italian dragons get numbers named in their language', () => {
+    for (const [subject, grade, indexes, most, field] of [['english', 3, [0, 1, 3], 20, 'en'], ['english', 6, [0, 1, 3], 100, 'en'], ['italian', 3, [1, 3], 20, 'it'], ['italian', 4, [1, 3], 100, 'it']]) {
+        const random = seeded(grade + subject.length);
+        const seen = new Set();
+        for (let i = 0; i < 60; i++) {
+            const board = newBoard({ subject, grade, random, index: indexes[i % indexes.length] });
+            assert.deepEqual([board.mode, board.size, board.classes.length], ['numbers', 5, NUMBER_CLASSES]);
+            for (const cls of board.classes) {
+                seen.add(cls.value);
+                assert.equal(cls.name, NUMBER_WORDS[subject][cls.value]);
+                assert.ok(cls.value <= most && cls.name.length <= LONGEST[field], cls.name);
+                const texts = textsOf(cls);
+                assert.ok(texts.includes(cls.name) && texts.includes(String(cls.value)) && texts.length >= 8, texts.join());
+                for (const text of texts) if (text !== cls.name) assert.equal(worth(text), cls.value);
+                // the word comes early: it is one of three kinds of writing a new stone is drawn from
+                let words = 0;
+                for (let draw = 0; draw < 200; draw++) if (stoneOf(random, cls).text === cls.name) words += 1;
+                assert.ok(words > 10, `${cls.name} drawn ${words} of 200 times`);
+            }
+        }
+        assert.ok(seen.size >= (most === 20 ? 12 : 16), `${subject} ${grade}: only ${seen.size} numbers`);
+        assert.equal([...seen].some((value) => value > 20), most === 100);
+    }
+    assert.equal(newBoard({ subject: 'english', grade: 2, random: seeded(1), index: 0 }).size, 6, 'no number words before grade 3');
+    assert.equal(newBoard({ subject: 'english', grade: 4, random: seeded(1), index: 2 }).mode, 'sums');
+    assert.equal(newBoard({ subject: 'italian', grade: 4, random: seeded(1), index: 2 }).mode, 'words');
 });
 
 test('the third board of numbers asks for three stones that add up', () => {
@@ -71,7 +100,7 @@ test('the third board of numbers asks for three stones that add up', () => {
 test('German and Italian dragons sort words by their kind on a smaller board', () => {
     const kindOf = (text, field) => [['Nomen', NOUNS], ['Verben', VERBS], ['Adjektive', ADJECTIVES]]
         .filter(([name, words]) => words.some((word) => word[field] === text) || (field === 'de' && GEMS_TRICKY_WORDS[name]?.includes(text))).map(([name]) => name);
-    for (const [subject, grade, field] of [['german', 2, 'de'], ['german', 3, 'de'], ['italian', 3, 'it'], ['italian', 5, 'it'], ['english', 4, null], ['italian', 2, null], ['german', 1, null], ['math', 4, null]]) {
+    for (const [subject, grade, field] of [['german', 2, 'de'], ['german', 3, 'de'], ['italian', 3, 'it'], ['italian', 5, 'it'], ['english', 2, null], ['italian', 2, null], ['german', 1, null], ['math', 4, null]]) {
         const made = newBoard({ subject, grade, random: seeded(grade), index: 0 });
         assert.equal(made.mode, field ? 'words' : 'numbers');
         if (!field) continue;
@@ -110,7 +139,7 @@ test('a swap counts only when it lays a line; every move is found', () => {
     for (const move of movesOn(plain, SAME)) assert.ok(linesOfSwap(plain, move.a, move.b, SAME).size >= 3);
 });
 
-const KINDS = [['math', 2, 0], ['math', 4, 0], ['math', 2, 2], ['math', 3, 2], ['math', 4, 2], ['german', 2, 0], ['german', 4, 0], ['italian', 3, 0]];
+const KINDS = [['english', 3, 0], ['english', 4, 1], ['italian', 4, 1], ['math', 2, 0], ['math', 4, 0], ['math', 2, 2], ['math', 3, 2], ['math', 4, 2], ['german', 2, 0], ['german', 4, 0], ['italian', 3, 0]];
 
 test('a board starts calm, stays whole, and always offers the goal', () => {
     for (const [subject, grade, index] of KINDS) {
@@ -195,7 +224,7 @@ function run(random, subject, grade, player) {
 
 test('who knows what belongs together wins every run; blind swapping and leaning on the hints do not', () => {
     assert.ok(isWon(NEEDED) && !isWon(NEEDED - 1));
-    for (const [subject, grade] of [['math', 2], ['math', 3], ['math', 4], ['german', 2], ['german', 4], ['italian', 3]]) {
+    for (const [subject, grade] of [['math', 2], ['math', 3], ['math', 4], ['german', 2], ['german', 4], ['italian', 3], ['english', 3], ['english', 4]]) {
         const random = seeded(grade * 5 + subject.length);
         const share = (player, runs = 300) => { let won = 0, reached = 0; for (let i = 0; i < runs; i++) { const r = run(random, subject, grade, PLAYERS[player]); reached += r; if (isWon(r)) won += 1; } return { won: won / runs, reached: reached / runs }; };
         const knowing = share('knowing'), blind = share('blind'), hinted = share('hinted');

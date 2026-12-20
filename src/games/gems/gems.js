@@ -34,6 +34,7 @@ export function start(stage, { friend, grade, random, say, finish }) {
     function layStones() {
         grid.style.setProperty('--size', board.size);
         grid.dataset.mode = board.mode;
+        grid.dataset.size = board.size;
         buttons = Array.from({ length: board.size * board.size }, (_, cell) => {
             const button = document.createElement('button');
             button.type = 'button';
@@ -44,12 +45,13 @@ export function start(stage, { friend, grade, random, say, finish }) {
         grid.replaceChildren(...buttons);
     }
 
+    // how the goal is called: the number, the number as a word in the dragon's language, or the kind of word
+    const nameOf = (goal) => board.classes.find((cls) => cls.value === goal)?.name ?? goal;
     const ASK = {
         words: (goal) => `Sammle ${COLLECT} ${goal}!`,
-        numbers: (goal) => `Sammle ${COLLECT} Steine, die ${goal} ergeben!`,
+        numbers: (goal) => `Sammle ${COLLECT} Steine, die ${nameOf(goal)} ergeben!`,
         sums: (goal) => `Lege drei Steine in eine Reihe, die zusammen ${goal} ergeben!`,
     };
-    const OTHER_LINE = { words: (goal) => `Eine Reihe – aber wir sammeln gerade ${goal}.`, numbers: (goal) => `Eine Reihe – aber wir sammeln gerade ${goal}.` };
     const WRONG = {
         words: 'Das gibt keine Dreierreihe. Welche drei Steine gehören zusammen?',
         numbers: 'Das gibt keine Dreierreihe. Welche drei Steine gehören zusammen?',
@@ -153,7 +155,7 @@ export function start(stage, { friend, grade, random, say, finish }) {
         have += result.gained;
         if (hinted != null) hinted = 'given'; // the stones move: the lit stone has done its work
         const laidGoal = result.gained > 0;
-        say(laidGoal ? `${result.gained} Steine gesammelt!` : OTHER_LINE[board.mode](goal));
+        say(laidGoal ? `${result.gained} Steine gesammelt!` : `Eine Reihe – aber wir sammeln gerade ${nameOf(goal)}.`);
         if (laidGoal) { $('.gems-dragon').classList.remove('glad'); void $('.gems-dragon').offsetWidth; $('.gems-dragon').classList.add('glad'); }
         // the two stones change places, then the lines go
         [cells[a], cells[b]] = [cells[b], cells[a]];

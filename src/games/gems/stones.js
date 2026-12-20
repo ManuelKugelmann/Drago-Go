@@ -1,13 +1,15 @@
 // What lies on the stones of "Drachensteine": a board { mode, size, classes, targets? } (see rules.js). Pure.
 // A class is { value, name, plain, forms }: `plain` is the stone that says it outright ("6"; words have none),
 // `forms` are groups of other writings ("4+2", "9−3" | "2·3"), so no kind of writing crowds out another.
-import { GEMS_BY_GRADE, GEMS_TRICKY_WORDS } from '../../data/curriculum.js';
+import { GEMS_BY_GRADE, GEMS_NUMBER_WORDS, GEMS_TRICKY_WORDS } from '../../data/curriculum.js';
+import { NUMBER_WORDS } from '../../data/numberwords.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../../data/words.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 
 export const NUMBER_CLASSES = 4; // different values on one board of numbers
-// Letters of a word that fit a stone at 14 px on a 360 px screen, measured in the page ("montagna" does not).
-export const LONGEST = { de: 8, it: 7 };
+// Letters of a word that fit a stone at 14 px on a 360 px screen, measured in the page with some room to
+// spare, as phones set other fonts ("montagna", "eighteen" and "quaranta" do not fit).
+export const LONGEST = { de: 8, en: 7, it: 7 };
 const SIZE = 6, WORD_SIZE = 5; // stones a side; words need wider stones
 const SUM_GOALS = 4; // sums a board of sums can ask for
 const SUM_BOARD = 2; // which board of a run asks for sums: one only, the search for a sum takes a child long
@@ -15,6 +17,9 @@ const PLAIN_SHARE = 0.15; // share of stones that show their value outright
 // No English: "run", "drink", "play" and "cold" are of two kinds, so a child's right reading could lay no line.
 const WORDS_FROM_GRADE = { german: 2, italian: 3 };
 const FIELD = { german: 'de', italian: 'it' };
+// Which boards of a run show numbers as words: all the number boards of an English dragon, every second
+// board of an Italian one.
+const NUMBER_WORD_BOARDS = { english: [0, 1, 3], italian: [1, 3] };
 const KINDS = [['Nomen', NOUNS], ['Verben', VERBS], ['Adjektive', ADJECTIVES]];
 
 const levelOf = (grade) => GEMS_BY_GRADE.findLast((level) => level.from <= grade) ?? GEMS_BY_GRADE[0];
@@ -47,6 +52,20 @@ function wordClasses(field, grade) {
     }));
 }
 
+// A smaller board of numbers for a language: the goal and one kind of stone name the number as a word.
+function numberWordBoard(random, grade, subject) {
+    const level = GEMS_NUMBER_WORDS.findLast((each) => each.from <= grade);
+    const words = Object.entries(NUMBER_WORDS[subject]).map(([value, word]) => [Number(value), word])
+        .filter(([value, word]) => value >= 4 && value <= level.max && word.length <= LONGEST[subject === 'english' ? 'en' : 'it']);
+    const forms = levelOf(grade);
+    return {
+        mode: 'numbers',
+        size: WORD_SIZE,
+        classes: shuffled(random, words).slice(0, NUMBER_CLASSES)
+            .map(([value, word]) => ({ value, name: word, plain: String(value), forms: [[word], ...writtenForms(value, forms)] })),
+    };
+}
+
 const range = ([from, to, step]) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, index) => from + index * step);
 
 // A board of plain numbers: every number is a class of its own, three of them add up to a goal.
@@ -62,12 +81,14 @@ function sumBoard(random, grade) {
 
 /**
  * The board number `index` of a run. -> { mode: 'numbers' | 'sums' | 'words', size, classes, targets? }
- * German and Italian dragons sort words by their kind (German from grade 2, Italian from grade 3);
- * everybody else, and they before that, get numbers: the same number written differently, and on the third
+ * German and Italian dragons sort words by their kind (German from grade 2, Italian from grade 3). English
+ * dragons, and Italian ones on every second board, get numbers named in their language from grade 3.
+ * Everybody else, and they before that, get numbers: the same number written differently, and on the third
  * board three numbers that add up.
  */
 export function newBoard({ subject, grade, random, index = 0 }) {
     const number = Math.round(Number(grade)) || 2;
+    if (number >= GEMS_NUMBER_WORDS[0].from && NUMBER_WORD_BOARDS[subject]?.includes(index)) return numberWordBoard(random, number, subject);
     if (FIELD[subject] && number >= WORDS_FROM_GRADE[subject]) return { mode: 'words', size: WORD_SIZE, classes: wordClasses(FIELD[subject], number) };
     if (index === SUM_BOARD) return sumBoard(random, number);
     return { mode: 'numbers', size: SIZE, classes: numberClasses(random, number) };

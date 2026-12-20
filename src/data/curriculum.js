@@ -77,6 +77,9 @@ export const GEMS_BY_GRADE = [
     { from: 4, max: 60, forms: ['plus', 'minus', 'times', 'divide'], sums: { stones: [50, 700, 50], goals: [750, 1000, 50] } },
 ];
 
+// Boards of "Drachensteine" with numbers as words, for English and Italian dragons: the largest number by grade.
+export const GEMS_NUMBER_WORDS = [{ from: 3, max: 20 }, { from: 4, max: 100 }];
+
 // German words whose kind cannot be read off the ending: nouns that look like verbs, adjectives on -en.
 // On the word boards of "Drachensteine" from this grade on.
 export const GEMS_TRICKY_WORDS = { from: 3, Nomen: ['Essen', 'Leben', 'Lachen', 'Kuchen', 'Regen', 'Wagen', 'Ofen'], Adjektive: ['golden', 'offen', 'trocken', 'selten'] };
