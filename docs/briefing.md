@@ -36,7 +36,7 @@ Only the map session edits it; ask it for changes.
 | mini-games: language | done (13115c) | `src/games/articles/` | "Wörter sortieren": articles / word kinds for German, translations for English and Italian | done |
 | mini-games: times-table ride | done (f5c246) | `src/games/ride/` | "Reihen-Rutsch", port of the owner's runner prototype | done |
 | growth + dragon book | done (f5c246) | `src/care/growth.js`, `src/book/` | Friends gain experience (task 10, game 15, feeding 3; at most 60 a day), levels 1–10, visible growth; "Drachenbuch" with all species | done |
-| adventure | f5c246 ("coder and architect") | `src/adventure/`, `src/data/islands.js` | Levels as data with a theme: island "Insel der vier Steine", caves "Das Höhlenmeer", 'cavern' and "Die Kristallhalle", "Der Flüsterwald" and "Die Schneeinsel"; one secret crystal per level (`secret:found`), shown per species in the Drachenbuch; a played cave leaves a cave mouth at the camp (`cave:exit`) | six levels, a level chooser and category abilities done |
+| adventure | f5c246 ("coder and architect") | `src/adventure/`, `src/data/islands.js` | Levels as data with a theme: island "Insel der vier Steine", caves "Das Höhlenmeer", 'cavern' and "Die Kristallhalle", "Der Flüsterwald" and "Die Schneeinsel"; one secret crystal per level (`secret:found`), shown per species in the Drachenbuch; a played cave leaves a cave mouth at the camp (`cave:exit`) | six places, a level chooser, category abilities, the story "Die Sternenkarte" (`src/data/story.js`) and the finale "Der Sternengipfel" done; finale not yet played through in a browser |
 | quests | done (f5c246) | `src/quests/`, `src/data/quests.js` | Three reachable daily goals, 2 stars + 2 berries each, a streak that only counts up; board at the camp | done |
 | dragon garden | done (13115c) | `src/garden/`, `src/data/garden.js` | "Drachengarten": 23 steps in 5 areas, 230 stars, 2–3 looks per step | done |
 | dragon base | done (13115c, "techartist") | `src/base/`, `src/home/`, `src/data/base.js` | 2.5D side-view home in a floating rock; caverns and passages are discovered with stars and tasks; `openHome()` | first version done |
@@ -148,6 +148,7 @@ Further keys, each owned by its module: `growth` (experience per friend), `stars
 `adventure` (progress per friend), `quests` (today's goals), `sound` (on/off),
 `cave` (`{ friendId, level }`: the cave whose entrance stands at the camp).
 `salt` (`{ day, value }`: a random string that stays on the device and is replaced every day; `met` and `bushes` hold only tags made with it by `src/map/tag.js`, never spawn ids or place keys, because those contain map coordinates),
+`keepsakes` (`{ 'star-lantern': true }`: per child, set once when the adventure's finale is finished),
 `walk` (a number: metres walked in total – never where; every 300 m pays one berry, `src/map/walk.js`).
 
 ### Care – `src/care/care.js`
@@ -165,7 +166,7 @@ Records live under the storage key `care` = `{ [friendId]: { fedAt, taskAt } }`;
 
 ```js
 emit('friend:new', friend)   on('friend:new', fn)
-// also: 'walk:stretch' { meters } (a full stretch was walked), 'cave:exit' { friendId, level }, 'quest:done' { id, stars, berries }, 'quests:changed' {},
+// also: 'keepsake:earned' { id: 'star-lantern' } (once, after it is stored), 'walk:stretch' { meters } (a full stretch was walked), 'cave:exit' { friendId, level }, 'quest:done' { id, stars, berries }, 'quests:changed' {},
 //       'task:solved' { friendId | null }, 'game:won' { friendId, game }, 'dragon:fed' { friendId },
 //       'berries:picked' { count }, 'island:done' { friendId }
 ```
