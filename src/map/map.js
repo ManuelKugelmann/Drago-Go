@@ -9,6 +9,7 @@ import { dragonImage, dragonStripSteps } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { createCamp } from './camp.js';
 import { pin } from './pin.js';
+import { WALKABLE_WAYS, isPrivateGround, nearestOnWays } from './publicLand.js';
 import { startEncounter } from '../encounter/encounter.js';
 import { sceneFor } from '../encounter/place.js';
 import { SCENES } from '../data/scenes.js';
@@ -215,19 +216,36 @@ export async function openMap(root, { test = false } = {}) {
         toastTimer = setTimeout(nextToast, toastQueue.length > 1 ? Math.min(next.ms, 2200) : next.ms);
     }
 
-    /** Species for a spawn, or null while the terrain under it is not known yet. */
+    /** Ways within this many screen pixels are looked at when a dragon has to step off private ground. */
+    const WAY_SEARCH_PX = 90;
+    const WAY_SEARCH_M = 80;
+
+    /**
+     * Where and what a spawn is: { species, lat, lon }. null while the map under it is not known yet; false when
+     * it would stand in a garden or on a house and no way is near – then it does not appear at all.
+     */
     function resolve(spawn) {
         if (resolved.has(spawn.id)) return resolved.get(spawn.id);
-        let category;
-        if (followsTerrain(spawn.seed)) {
-            const at = [spawn.lon, spawn.lat];
-            if (!mapReady || !map.areTilesLoaded() || !map.getBounds().contains(at)) return null;
-            const features = map.queryRenderedFeatures(map.project(at));
-            category = categoryFromTerrain(features.map((f) => ({ layer: f.sourceLayer, class: f.properties?.class })));
+        const at = [spawn.lon, spawn.lat];
+        if (!mapReady || !map.areTilesLoaded() || !map.getBounds().contains(at)) {
+            // Without a map (no network) the dragons still come; their place cannot be checked then.
+            return mapMissing ? { species: pickSpecies(spawn.roll, undefined), lat: spawn.lat, lon: spawn.lon } : null;
         }
-        const species = pickSpecies(spawn.roll, category);
-        resolved.set(spawn.id, species);
-        return species;
+        const point = map.project(at);
+        const under = map.queryRenderedFeatures(point).map((f) => ({ layer: f.sourceLayer, class: f.properties?.class }));
+        const species = pickSpecies(spawn.roll, followsTerrain(spawn.seed) ? categoryFromTerrain(under) : undefined);
+        let home = { species, lat: spawn.lat, lon: spawn.lon };
+        if (isPrivateGround(under)) {
+            // Not in a garden: the dragon waits on the nearest way a child can walk on.
+            const around = [[point.x - WAY_SEARCH_PX, point.y - WAY_SEARCH_PX], [point.x + WAY_SEARCH_PX, point.y + WAY_SEARCH_PX]];
+            const ways = map.queryRenderedFeatures(around)
+                .filter((f) => f.sourceLayer === 'transportation' && WALKABLE_WAYS.has(f.properties?.class))
+                .flatMap((f) => (f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : []));
+            const onWay = nearestOnWays(spawn, ways, WAY_SEARCH_M);
+            home = onWay ? { species, ...onWay } : false;
+        }
+        resolved.set(spawn.id, home);
+        return home;
     }
 
     function addDragon(spawn, species) {
@@ -320,12 +338,12 @@ export async function openMap(root, { test = false } = {}) {
             if (wasMet(spawn.id)) continue;
             let entry = shown.get(spawn.id);
             if (!entry) {
-                const species = resolve(spawn);
-                if (!species) continue;
-                entry = addDragon(spawn, species);
+                const home = resolve(spawn);
+                if (!home) continue;
+                entry = addDragon({ ...spawn, lat: home.lat, lon: home.lon }, home.species);
             }
             live.add(spawn.id);
-            entry.element.classList.toggle('near', spawn.distance <= reach);
+            entry.element.classList.toggle('near', distanceMeters(me, entry.dragon) <= reach);
         }
         for (const [id, entry] of shown) {
             if (live.has(id)) continue;
