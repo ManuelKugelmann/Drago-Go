@@ -1,7 +1,8 @@
-// Grade entry: asked once on first start, stored on the device, changeable later.
+// Grade entry: asked once on first start, stored on the device, changeable later. The subjects follow the grade.
 import './grade.css';
 import { load, save } from './storage.js';
 import { GRADES, validGrade } from './grade-value.js';
+import { askSubjects, ensureSubjects } from './subjects.js';
 
 const KEY = 'grade';
 
@@ -22,10 +23,12 @@ export function askGrade() {
         `;
         panel.addEventListener('click', async (event) => {
             const button = event.target.closest('[data-grade]');
-            if (!button) return;
+            if (!button || panel.dataset.chosen) return;
+            panel.dataset.chosen = 'yes'; // a second tap while the grade is saved must not ask twice
             const grade = Number(button.dataset.grade);
             await save(KEY, grade);
             panel.remove();
+            await askSubjects(grade);
             resolve(grade);
         });
         document.body.append(panel);
@@ -35,5 +38,8 @@ export function askGrade() {
 
 // The stored grade, or the answer to the panel when none is stored yet.
 export async function ensureGrade() {
-    return validGrade(await load(KEY, null)) ?? askGrade();
+    const stored = validGrade(await load(KEY, null));
+    if (stored === null) return askGrade();
+    await ensureSubjects(stored);
+    return stored;
 }

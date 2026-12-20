@@ -7,6 +7,7 @@ import { mountDragon } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
+import { asked } from '../storage/learned.js';
 import { load } from '../storage/storage.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
 import { NEEDED, applyAnswer, startProgress } from './progress.js';
@@ -88,7 +89,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
 
         function nextTask() {
             // the last few tasks are remembered, so the same one does not come twice in a row
-            task = newTask({ subject: dragon.subject, grade, random: Math.random, recent });
+            task = newTask({ subject: asked(dragon.subject), grade, random: Math.random, recent });
             recent = remembered(recent, task);
             entry = '';
             const isChoice = task.input === 'choice';

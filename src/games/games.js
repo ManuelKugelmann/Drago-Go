@@ -1,6 +1,8 @@
 // The mini-games a child can play with a dragon. This file must stay free of screens and styles
 // (they are loaded when a game is played), so the list can be read and tested anywhere.
 // A new game is one line in GAMES plus its folder src/games/<id>/ – see docs/minigames.md.
+import { asked } from '../storage/learned.js';
+
 export const GAMES = [
     { id: 'pyramid', name: 'Zahlenmauer', subjects: ['math'], fromGrade: 1, load: () => import('./pyramid/pyramid.js') },
     { id: 'compare', name: 'Was ist mehr?', subjects: ['math'], fromGrade: 1, load: () => import('./compare/compare.js') },
@@ -15,12 +17,13 @@ export const GAMES = [
 ];
 
 // The games that fit the dragon's subject and the grade. Like the tasks, a subject that has no
-// game for this grade gets the maths games, so there is always something to play.
+// game for this grade gets the maths games, so there is always something to play. A dragon whose subject
+// the child does not learn plays the games of the subject it asks instead.
 export function gamesFor(friend, grade) {
     const number = Math.round(Number(grade)) || 1;
     // `fromGradeFor` gives a subject a later start than the game's own `fromGrade`.
     const fits = (subject) => GAMES.filter((game) => game.subjects.includes(subject) && (game.fromGradeFor?.[subject] ?? game.fromGrade) <= number);
-    const own = fits(friend.subject);
+    const own = fits(asked(friend.subject));
     return own.length > 0 ? own : fits('math');
 }
 
@@ -33,5 +36,5 @@ export async function playGame(id, { friend, grade }) {
     // the games this child has played right once: those explain themselves no more. Never in the way of playing.
     const seen = await store.load('gamesSeen', {}).catch(() => ({}));
     const learned = () => store.update('gamesSeen', {}, (have) => ({ ...have, [id]: true })).catch(() => {});
-    return openShell(game, screen, { friend, grade, seen: seen?.[id] === true, learned });
+    return openShell(game, screen, { friend: { ...friend, subject: asked(friend.subject) }, grade, seen: seen?.[id] === true, learned });
 }
