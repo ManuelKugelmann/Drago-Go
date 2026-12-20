@@ -176,11 +176,14 @@ export function withSecretTaken(island, state) {
     return secret && !state.done[secret.id] ? { ...state, done: { ...state.done, [secret.id]: true } } : state;
 }
 
-/** The levels this friend has finished at least once. A save from before this was noted only counted; those were played in order. */
-export function savedFinished(saved, levelIds) {
+/**
+ * The levels this friend has finished at least once. A save from before this was noted only counted; those were played in order.
+ * `extra`: ids outside the row of levels (the finale), which only count when they were noted.
+ */
+export function savedFinished(saved, levelIds, extra = []) {
     const own = saved?.version === SAVE_VERSION && saved.finished && typeof saved.finished === 'object' ? saved.finished : null;
     const count = Number.isInteger(saved?.count) && saved.count > 0 ? saved.count : 0;
-    const ids = own ? levelIds.filter((id) => own[id] === true) : levelIds.slice(0, count);
+    const ids = own ? [...levelIds, ...extra].filter((id) => own[id] === true) : levelIds.slice(0, count);
     return Object.fromEntries(ids.map((id) => [id, true]));
 }
 

@@ -1,0 +1,101 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { CATEGORIES } from '../src/data/dragons.js';
+import { FINALE, ISLANDS } from '../src/data/islands.js';
+import { STORY } from '../src/data/story.js';
+import { pathNextTo } from '../src/adventure/path.js';
+import { SAVE_VERSION, approach, complete, newState, readIsland, restore, savedFinished } from '../src/adventure/rules.js';
+import { finaleChoice, mapPieces, withKeepsake } from '../src/adventure/story.js';
+
+const IDS = ISLANDS.map((level) => level.id);
+const summit = readIsland(FINALE);
+const save = (finished, states = {}) => ({ version: SAVE_VERSION, count: Object.keys(finished).length, states, secrets: {}, finished });
+
+// Plays like a child who tries everything in reach, from `state` for `turns` visits at most.
+function play(island, dragon, state = newState(island), turns = 400) {
+    let tasks = 0, steps = 0;
+    const order = [];
+    for (let turn = 0; turn < turns && !state.finished; turn++) {
+        const open = island.things
+            .map((each) => ({ each, way: pathNextTo(island, state, each), plan: approach(island, state, each, dragon) }))
+            .filter(({ way, plan }) => way && plan.can)
+            .sort((a, b) => a.way.length - b.way.length)[0];
+        if (!open) break;
+        const there = open.way.at(-1);
+        steps += open.way.length;
+        if (there) state = { ...state, x: there.x, y: there.y };
+        if (open.plan.ask) tasks += 1;
+        state = complete(island, state, open.each, dragon).state;
+        order.push(open.each.kind);
+    }
+    return { state, tasks, steps, order };
+}
+
+test('every place and the finale have two short story lines a first-grader can read', () => {
+    assert.deepEqual(Object.keys(STORY.places).sort(), [...IDS, FINALE.id].sort());
+    for (const [id, lines] of Object.entries(STORY.places)) {
+        for (const line of [lines.start, lines.end]) {
+            assert.ok(line.length <= 100, `${id}: ${line.length} letters`);
+            assert.ok(line.match(/[.!?]/g).length <= 2, `${id}: two sentences at most`);
+        }
+    }
+});
+
+test('a place finished by any dragon gives its piece of the star map; all six open the finale', () => {
+    assert.deepEqual(mapPieces(undefined, IDS), {});
+    const book = { a: save({ [IDS[0]]: true, [IDS[1]]: true }), b: save({ [IDS[1]]: true, [IDS[2]]: true }), c: { version: 1, count: 1 } };
+    assert.deepEqual(Object.keys(mapPieces(book, IDS)).sort(), IDS.slice(0, 3).sort());
+    let choice = finaleChoice(book, 'a', IDS, FINALE);
+    assert.deepEqual([choice.pieces, choice.total, choice.open, choice.finished, choice.begun], [3, 6, false, false, false]);
+    const full = { ...book, d: save(Object.fromEntries(IDS.slice(3).map((id) => [id, true])), { [FINALE.id]: newState(summit) }) };
+    choice = finaleChoice(full, 'd', IDS, FINALE);
+    assert.deepEqual([choice.pieces, choice.open, choice.finished, choice.begun], [6, true, false, true]);
+    assert.equal(finaleChoice(full, 'a', IDS, FINALE).begun, false);
+    // an old save that only counted, however high, is never a finished finale
+    assert.equal(finaleChoice({ old: { version: SAVE_VERSION, count: 9, states: {} } }, 'old', IDS, FINALE).finished, false);
+    assert.equal(finaleChoice({ ...full, e: save({ [FINALE.id]: true }) }, 'a', IDS, FINALE).finished, true);
+});
+
+test('the finished finale stays noted when another level is saved, and is no place of the row', () => {
+    const saved = save({ [IDS[0]]: true, [FINALE.id]: true });
+    assert.deepEqual(savedFinished(saved, IDS), { [IDS[0]]: true });
+    assert.deepEqual(savedFinished(saved, IDS, [FINALE.id]), { [IDS[0]]: true, [FINALE.id]: true });
+    assert.ok(!IDS.includes(FINALE.id));
+});
+
+test('the keepsake is given once', () => {
+    const first = withKeepsake(undefined, STORY.keepsake);
+    assert.deepEqual(first, { keepsakes: { [STORY.keepsake]: true }, fresh: true });
+    const again = withKeepsake(first.keepsakes, STORY.keepsake);
+    assert.equal(again.fresh, false);
+    assert.equal(again.keepsakes, first.keepsakes);
+});
+
+test('the finale has one spot for every kind of dragon and is finished by each of them, and by none, in 15 to 20 minutes', () => {
+    assert.match(FINALE.rows.join(''), /^[~,.TR=@SCbDBGFP]+$/);
+    assert.ok(FINALE.rows.every((row) => row.length === FINALE.rows[0].length));
+    assert.deepEqual(summit.things.filter((each) => each.kind === 'power').map((each) => each.needs).sort(), Object.keys(CATEGORIES).sort());
+    assert.equal(summit.things.filter((each) => each.kind === 'chest').length, FINALE.chests.length);
+    for (const category of [undefined, ...Object.keys(CATEGORIES)]) {
+        const dragon = category && { name: 'Testdrache', category };
+        const { state, tasks, steps, order } = play(summit, dragon);
+        assert.ok(state.finished, `with ${category}: got as far as ${order.join(', ')}`);
+        assert.equal(state.placed, summit.gems);
+        const minutes = (tasks * 25 + order.length * 4 + steps * 2 * 0.17) / 60;
+        assert.ok(minutes >= 15 && minutes <= 20, `with ${category}: ${tasks} tasks, ${steps} steps, about ${minutes.toFixed(1)} minutes`);
+    }
+});
+
+test('the finale can be left mid-way and finished from the save', () => {
+    const half = play(summit, undefined, newState(summit), 25).state;
+    assert.equal(half.finished, false);
+    const back = restore(summit, JSON.parse(JSON.stringify(half)));
+    assert.deepEqual(back, half);
+    assert.ok(play(summit, undefined, back).state.finished);
+});
+
+test('the story rules stay pure', () => {
+    const source = readFileSync(new URL('../src/adventure/story.js', import.meta.url), 'utf8');
+    assert.ok(!/Math\.random|Date\.now|document\.|window\./.test(source));
+});

@@ -1,9 +1,36 @@
 /* The adventure's map: places on a strip, joined by a dotted way. Sits on the adventure's own layer. */
 .chooser { overflow-y: auto; }
-.chooser-found {
+.chooser-map {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 48px;
     margin: 0;
-    color: var(--muted, #9fbcc2);
+    padding: 4px 12px;
+    border: 2px dashed rgb(255 255 255 / 0.3);
+    border-radius: 14px;
+    background: none;
+    color: var(--text, #f4f7f8);
+    font: inherit;
+    text-align: left;
 }
+.chooser-map-open {
+    border: 3px solid var(--accent, #ffb347);
+    background: var(--surface, #123a4a);
+}
+.chooser-pieces {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    line-height: 1;
+}
+.chooser-pieces i {
+    font-style: normal;
+    color: rgb(255 255 255 / 0.25);
+}
+.chooser-pieces .chooser-piece-found { color: #ffd65c; }
+.chooser-map .chooser-words b { font-size: 0.95rem; }
 .chooser-can {
     margin: 0;
     font-size: 0.95rem;
@@ -77,6 +104,7 @@
 /* a small phone: all six places still fit without scrolling */
 @media (max-height: 660px) {
     .chooser-strip { gap: 8px; }
-    .chooser-place { min-height: 62px; padding-block: 4px; }
+    .chooser-strip { padding-bottom: 4px; }
+    .chooser-place { min-height: 58px; padding-block: 2px; }
     .chooser-spot { width: 46px; height: 46px; }
 }

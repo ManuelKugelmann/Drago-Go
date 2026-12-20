@@ -15,6 +15,7 @@
 //   E exit: the way out of a cave, open once the shrine is full (a level without one ends at the shrine)
 // Things block the way, so in a tunnel one tile wide they stand in a niche or at its end.
 // Every level must be finishable: tests/adventure.test.mjs plays each one to the end.
+// FINALE (at the end of this file) is the long last level of the story (src/data/story.js); it is not one of the row.
 export const ISLANDS = [
     {
         id: 'four-stones',
@@ -193,3 +194,62 @@ export const ISLANDS = [
         ],
     },
 ];
+
+// The climb to the summit: fourteen ledges, one above the other, with a river, a gate or a guardian between them.
+// Every kind of dragon finds one spot for its ability on the way. tests/story.test.mjs plays it to the end.
+export const FINALE = {
+    id: 'summit',
+    name: 'Der Sternengipfel',
+    theme: 'snow',
+    berry: 'Schneebeere',
+    gems: 6,
+    wish: 3,
+    creature: 'Flöckchen',
+    chests: ['gem', 'key', 'gem', 'key', 'gem', 'gem', 'key'],
+    powers: [{ needs: 'fire' }, { needs: 'ice' }, { needs: 'desert' }, { needs: 'mountain' }, { needs: 'water' }, { needs: 'forest' }],
+    rows: [
+        '~~~~~~~~~~~~~~~~',
+        '~~~,...S...,~~~~',
+        '~~,.........,~~~',
+        '~TTTTTTGTTTTTTT~',
+        '~,............,~',
+        '~,..b.......b.,~',
+        '~=====B========~',
+        '~,............,~',
+        '~,.....b......,~',
+        '~TTTTTTTTTGTTTT~',
+        '~,............,~',
+        '~,....R...b...,~',
+        '~TTTDTTTTTTTTTT~',
+        '~,............,~',
+        '~,.b...F......,~',
+        '~=========B====~',
+        '~,............,~',
+        '~,..C.....b...,~',
+        '~TTTTTGTTTTTPTT~',
+        '~,............,~',
+        '~,......C....b,~',
+        '~===P======B===~',
+        '~,............,~',
+        '~,.b...C......,~',
+        '~TTTTTTTTDTTPTT~',
+        '~,............,~',
+        '~,...b..R.....,~',
+        '~==B===========~',
+        '~,............,~',
+        '~,...C....b...,~',
+        '~TTPTTTTTTTGTTT~',
+        '~,............,~',
+        '~,....C...b...,~',
+        '~=======B===P==~',
+        '~,............,~',
+        '~,.F.....b....,~',
+        '~TTTTTDTTTTPTTT~',
+        '~,............,~',
+        '~,..b.....C...,~',
+        '~====B=========~',
+        '~,............,~',
+        '~,.@...b...C..,~',
+        '~~~~~~~~~~~~~~~~',
+    ],
+};

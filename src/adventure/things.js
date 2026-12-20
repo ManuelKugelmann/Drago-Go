@@ -36,6 +36,24 @@ function line(ctx, T, points, color = INK) {
 }
 const shadow = (ctx, px, py, T, wide = 0.36) => ellipse(ctx, px + T / 2, py + T * 0.86, T * wide, T * 0.11, 'rgb(40 60 40 / 0.26)');
 
+// Funkel, the small star of the story (src/data/story.js), sits on every shrine.
+function funkel(ctx, cx, cy, r) {
+    ctx.fillStyle = 'rgb(255 236 150 / 0.35)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffd65c';
+    ctx.beginPath();
+    for (let n = 0; n < 10; n++) {
+        const turn = -Math.PI / 2 + n * Math.PI / 5, far = n % 2 ? r * 0.55 : r;
+        ctx.lineTo(cx + Math.cos(turn) * far, cy + Math.sin(turn) * far);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ellipse(ctx, cx - r * 0.22, cy + r * 0.05, r * 0.09, r * 0.12, INK);
+    ellipse(ctx, cx + r * 0.22, cy + r * 0.05, r * 0.09, r * 0.12, INK);
+}
+
 const DRAW = {
     bush(ctx, px, py, T, { done, cave }) {
         shadow(ctx, px, py, T);
@@ -188,11 +206,13 @@ const DRAW = {
         box(ctx, px + T * 0.04, py + T * 0.62, T * 0.92, T * 0.24, T * 0.05, STONE_DARK);
         box(ctx, px + T * 0.1, py + T * 0.2, T * 0.8, T * 0.5, T * 0.1, STONE);
         box(ctx, px + T * 0.16, py + T * 0.24, T * 0.68, T * 0.12, T * 0.05, STONE_LIT);
+        const apart = Math.min(0.19, 0.62 / Math.max(1, wanted - 1));
         for (let n = 0; n < wanted; n++) {
-            const x = px + T * (0.5 + (n - (wanted - 1) / 2) * 0.19), y = py + T * 0.5;
+            const x = px + T * (0.5 + (n - (wanted - 1) / 2) * apart), y = py + T * 0.5;
             ellipse(ctx, x, y, T * 0.075, T * 0.075, n < placed ? GEM : STONE_DARK);
             if (n < placed) ellipse(ctx, x - T * 0.025, y - T * 0.03, T * 0.025, T * 0.025, '#ffffff');
         }
+        funkel(ctx, px + T * 0.5, py + T * 0.06, T * 0.2);
     },
 };
 

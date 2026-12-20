@@ -17,11 +17,30 @@ function about(place) {
     return place.crystal ? 'Geschafft! Nochmal spielen?' : 'Geschafft! Hier glitzert noch etwas …';
 }
 
+// The star map: its pieces, and the crystals found. With all pieces it is a button that leads to the finale.
+function starMap(map, crystals, places, leave) {
+    const row = element(map?.open ? 'button' : 'div', `chooser-map${map?.open ? ' chooser-map-open' : ''}`);
+    const stars = element('span', 'chooser-pieces');
+    stars.setAttribute('aria-hidden', 'true');
+    for (let n = 0; n < (map?.total ?? 0); n++) stars.append(element('i', n < map.pieces ? 'chooser-piece-found' : '', '★'));
+    const words = element('span', 'chooser-words');
+    const first = !map ? 'Wohin soll es gehen?' : !map.open ? `Sternenkarte: ${map.pieces} von ${map.total} Stücken`
+        : map.begun ? `${map.name}: Weiter geht es!` : map.finished ? `${map.name}: Nochmal spielen?` : `Die Sternenkarte ist fertig! Auf zum Sternengipfel!`;
+    words.append(element('b', '', first), element('small', '', `✨ ${crystals} von ${places} Kristallen`));
+    row.append(stars, words);
+    if (map?.open) {
+        row.type = 'button';
+        row.addEventListener('click', () => leave(map.id));
+    }
+    return row;
+}
+
 /**
- * Shows the places (see levelChoices in rules.js) and what the dragon that comes along is good at.
+ * Shows the places (see levelChoices in rules.js), the star map (`map`, see finaleChoice in story.js) and what the
+ * dragon that comes along is good at. The finished star map is the way to the finale.
  * Resolves with the id of the chosen one, or null for "Zurück".
  */
-export function chooseLevel(places, friend) {
+export function chooseLevel(places, friend, map) {
     return new Promise((done) => {
         const root = element('div', 'adventure chooser');
         root.setAttribute('role', 'dialog');
@@ -60,7 +79,7 @@ export function chooseLevel(places, friend) {
             strip.append(item);
         });
         back.addEventListener('click', () => leave(null));
-        root.append(header, element('p', 'chooser-found', `Wohin soll es gehen? ✨ ${found} von ${places.length} Kristallen`));
+        root.append(header, starMap(map, found, places.length, leave));
         const ability = ABILITIES[friend?.category];
         if (ability) root.append(element('p', 'chooser-can', `${friend.name} kommt mit. ${ability.can}`));
         root.append(strip);

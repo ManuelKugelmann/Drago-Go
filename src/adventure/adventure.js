@@ -3,7 +3,8 @@
 // Progress is kept per friend and level under the storage key `adventure` (see savedStates in rules.js),
 // so the child can stop and go on later. Without a level the child picks one on the chooser (chooser.js).
 import './adventure.css';
-import { ISLANDS } from '../data/islands.js';
+import { FINALE, ISLANDS } from '../data/islands.js';
+import { STORY } from '../data/story.js';
 import { newRecord, taskSolved } from '../care/care.js';
 import { earn } from '../care/growth.js';
 import { dragonImage } from '../dragons/canvas.js';
@@ -16,11 +17,13 @@ import { chooseLevel } from './chooser.js';
 import { pathNextTo, pathTo } from './path.js';
 import { SAVE_VERSION, approach, complete, levelChoices, readIsland, restore, savedFinished, savedSecrets, savedStates, thingAt, withSecretTaken } from './rules.js';
 import { createScene, drawScene, resizeScene, tileAt } from './scene.js';
+import { finaleChoice, mapPieces, withKeepsake } from './story.js';
 
 const STEP = 0.17; // seconds per tile
 const MAX_FRAME = 0.05;
 const TOP_GRADE = 13;
 const LEVEL_IDS = ISLANDS.map((level) => level.id);
+const PLACES = [...ISLANDS, FINALE]; // everything that can be played
 const SKY = { island: '#78c6d8', cave: '#2b2a38', forest: '#2f5d3a', snow: '#5b8fb0' }; // what shows where the level ends
 
 function pictureOf(friend) {
@@ -42,21 +45,25 @@ const quietly = (promise) => Promise.resolve(promise).catch((error) => console.w
  * Resolves when it is closed: { finished: was a level finished? }.
  */
 export async function openAdventure({ friend, grade, level }) {
-    if (LEVEL_IDS.includes(level)) return playLevel({ friend, grade, level });
+    if (PLACES.some((place) => place.id === level)) return playLevel({ friend, grade, level });
     let finished = false;
     for (;;) {
         const book = (await load('adventure', {})) ?? {};
         const others = Object.keys(book).filter((id) => id !== friend.id).map((id) => book[id]);
-        const picked = await chooseLevel(levelChoices(ISLANDS, book[friend.id], others), friend);
+        const picked = await chooseLevel(levelChoices(ISLANDS, book[friend.id], others), friend, finaleChoice(book, friend.id, LEVEL_IDS, FINALE));
         if (!picked) return { finished };
         finished = (await playLevel({ friend, grade, level: picked })).finished || finished;
     }
 }
 
 async function playLevel({ friend, grade, level }) {
-    const saved = (await load('adventure', {}))?.[friend.id];
+    const book = (await load('adventure', {})) ?? {};
+    const saved = book[friend.id];
     let islandsDone = Number.isInteger(saved?.count) && saved.count >= 0 ? saved.count : 0;
-    const island = readIsland(ISLANDS.find((one) => one.id === level) ?? ISLANDS[islandsDone % ISLANDS.length]);
+    const island = readIsland(PLACES.find((one) => one.id === level) ?? ISLANDS[islandsDone % ISLANDS.length]);
+    const finale = island.id === FINALE.id;
+    // does the child already have what this place gives (its piece of the star map, or the keepsake)? then the story is not told again
+    const told = finale ? finaleChoice(book, friend.id, LEVEL_IDS, FINALE).finished : Boolean(mapPieces(book, LEVEL_IDS)[island.id]);
     let secrets = savedSecrets(saved);
     let state = restore(island, savedStates(saved)[island.id]);
     const begun = Object.keys(state.done).length > 0 || state.x !== island.start.x || state.y !== island.start.y;
@@ -106,7 +113,7 @@ async function playLevel({ friend, grade, level }) {
         const states = { ...savedStates(all?.[friend.id]) };
         if (finished || state === untouched) delete states[island.id]; else states[island.id] = state;
         secrets = { ...savedSecrets(all?.[friend.id]), ...secrets };
-        const levels = { ...savedFinished(all?.[friend.id], LEVEL_IDS), ...(finished ? { [island.id]: true } : {}) };
+        const levels = { ...savedFinished(all?.[friend.id], LEVEL_IDS, [FINALE.id]), ...(finished ? { [island.id]: true } : {}) };
         return { ...all, [friend.id]: { version: SAVE_VERSION, count: islandsDone, states, secrets, finished: levels } };
     }));
 
@@ -152,16 +159,32 @@ async function playLevel({ friend, grade, level }) {
     }
     async function finishIsland() {
         finished = true;
-        islandsDone += 1;
+        if (!finale) islandsDone += 1;
         await keep(); // first note that it is done, then pay: opening it again cannot pay twice
         const now = Date.now();
         quietly(update('growth', {}, (all) => earn(all, friend.id, 'island', now)));
         emit('island:done', { friendId: friend.id });
         if (island.theme === 'cave') emit('cave:exit', { friendId: friend.id, level: island.id });
+        let lantern = false;
+        if (finale) {
+            await quietly(update('keepsakes', {}, (have) => {
+                const result = withKeepsake(have, STORY.keepsake);
+                lantern = result.fresh;
+                return result.keepsakes;
+            }));
+            if (lantern) emit('keepsake:earned', { id: STORY.keepsake }); // stored first, so it is given once
+        }
         const stars = await quietly(earnStars('game'));
         if (!root.isConnected) return;
-        say(`${island.theme === 'cave' ? 'Geschafft! Du bist wieder oben im Licht.' : 'Geschafft! Alle Steine leuchten.'}${stars > 0 ? ` Du bekommst ${stars} Sterne.` : ''}`);
-        offer('Fertig', () => close());
+        const well = lantern ? 'Geschafft! Die Sternenlaterne gehört jetzt dir.' : island.theme === 'cave' ? 'Geschafft! Du bist wieder oben im Licht.' : 'Geschafft! Alle Steine leuchten.';
+        const last = () => {
+            say(`${well}${stars > 0 ? ` Du bekommst ${stars} Sterne.` : ''}`);
+            offer('Fertig', () => close());
+        };
+        const ending = told ? null : STORY.places[island.id]?.end;
+        if (!ending) return last();
+        say(ending);
+        offer('Weiter', last);
     }
     function happen(thing) {
         const result = complete(island, state, thing, friend);
@@ -228,7 +251,12 @@ async function playLevel({ friend, grade, level }) {
 
     document.body.append(root);
     showBag();
-    say(begun ? 'Weiter geht es! Tippe, wohin du laufen willst.' : `Bring ${island.gems} Edelsteine zum Schrein. Tippe, wohin du laufen willst.`);
+    const hello = begun ? 'Weiter geht es! Tippe, wohin du laufen willst.' : `Bring ${island.gems} Edelsteine zum Schrein. Tippe, wohin du laufen willst.`;
+    const opening = begun || told ? null : STORY.places[island.id]?.start;
+    if (opening) {
+        say(opening);
+        offer('Los!', () => { say(hello); offer('', null); });
+    } else say(hello);
     sizes.observe(canvas);
     return closed;
 }
