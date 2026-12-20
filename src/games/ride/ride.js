@@ -62,7 +62,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {} }
         const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d');
         const way = root.querySelector('.ride-way span'), count = root.querySelector('.ride-count'), fork = root.querySelector('.ride-fork');
         const run = createRun({ row, grade, random });
-        const scene = createScene(themeFor(friend.category), dragonImage(friend, 96));
+        const scene = createScene(themeFor(friend.category), dragonImage(friend, 96, { growth: friend.growth }));
         const poll = attachInput(canvas, run);
         const sizes = new ResizeObserver(() => resizeScene(scene, canvas));
         sizes.observe(canvas);
