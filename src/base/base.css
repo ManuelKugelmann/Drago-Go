@@ -94,6 +94,18 @@
     transition: left 1.6s ease-in-out, bottom 1.6s ease-in-out;
 }
 .base-picture { position: absolute; left: 50%; bottom: 0; overflow: hidden; translate: -50% 0; pointer-events: none; }
+/* Gone exploring: the dragon is not there, footprints lead away from its place. */
+.base-gone > * { visibility: hidden; }
+.base-gone::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 16%;
+    width: 60px;
+    height: 30px;
+    translate: -50% 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 22' fill='%233a2418' opacity='0.75'%3E%3Cg id='p'%3E%3Cellipse cx='7' cy='15' rx='4' ry='3.2'/%3E%3Ccircle cx='3' cy='10' r='1.4'/%3E%3Ccircle cx='7' cy='8.6' r='1.4'/%3E%3Ccircle cx='11' cy='10' r='1.4'/%3E%3C/g%3E%3Cuse href='%23p' x='15' y='-5'/%3E%3Cuse href='%23p' x='29' y='1'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 .base-basket { touch-action: none; }
 .base-carried { position: fixed; z-index: 2; width: 34px; translate: -50% -70%; pointer-events: none; }
 .base-carried svg { display: block; width: 100%; height: auto; }

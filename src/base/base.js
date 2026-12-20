@@ -26,6 +26,8 @@ import { carryBerries } from './carry.js';
 import { element } from './dom.js';
 import { createPainter } from './pictures.js';
 import { artPath } from '../art.js';
+import { awayId } from '../care/exploring.js';
+import { exploreLine } from '../data/explore.js';
 import { CLOUD_SVG, cloudSpots, rockSvg, skySvg, vineSpots, vineSvg } from './scene.js';
 import { THINGS, thingSvg } from './things.js';
 import { isWalking, startWalks, stopWalk } from './walks.js';
@@ -96,6 +98,17 @@ export async function openBase() {
 
         const now = () => Date.now();
         const residentOf = (id) => residents.find((one) => one.friend.id === id);
+        // The one dragon that has gone exploring (care/exploring.js): its place shows footprints instead of the dragon.
+        let gone = null;
+        const goneLine = () => exploreLine('away', residentOf(gone).friend.name);
+        async function lookWhoIsAway() {
+            const id = await awayId();
+            if (id === gone || closed) return;
+            gone = id;
+            if (chosen === gone) chosen = null;
+            settle();
+            showFront();
+        }
 
         // Stars are shared with the garden, which may have spent some since we last looked.
         async function readPurse() {
@@ -151,7 +164,9 @@ export async function openBase() {
                     world.append(button);
                     painter.watch(entry);
                 }
-                entry.button.setAttribute('aria-label', `${resident.friend.name}: ${resident.says}`);
+                const isGone = place.id === gone;
+                entry.button.setAttribute('aria-label', isGone ? goneLine() : `${resident.friend.name}: ${resident.says}`);
+                entry.button.classList.toggle('base-gone', isGone);
                 // a dragon on a walk stands where it went; one that is sent somewhere else goes there at once
                 const x = strolling.get(place.id)?.x ?? place.x;
                 if (entry.x !== x) {
@@ -294,6 +309,7 @@ export async function openBase() {
             } finally {
                 settle();
                 showFront();
+                lookWhoIsAway();
             }
         }
 
@@ -486,6 +502,7 @@ export async function openBase() {
 
         function tapDragon(id) {
             tell('');
+            if (id === gone) { tell(goneLine()); return; }
             if (armed) { feedDragon(id); return; }
             chosen = chosen === id ? null : id;
             settle();
@@ -497,7 +514,7 @@ export async function openBase() {
             pick() {
                 if (closed || busy || !layout || time === 'night') return null;
                 // who needs something waits where it is looked after; the dragon at the front stays where it stands
-                const staying = new Set(residents.filter((one) => one.mood === 'sick' || one.mood === 'hungry' || one.friend.id === chosen
+                const staying = new Set(residents.filter((one) => one.mood === 'sick' || one.mood === 'hungry' || one.friend.id === chosen || one.friend.id === gone
                     || (dragons.has(one.friend.id) && isWalking(dragons.get(one.friend.id)))).map((one) => one.friend.id));
                 return nextWalk(layout, strolling, staying, Math.random);
             },
@@ -566,7 +583,7 @@ export async function openBase() {
         function berryDropped(x, y) {
             const box = world.getBoundingClientRect();
             const place = nearestPlace(standing(box), (x - box.left) / unit, (y - box.top) / unit, DROP_REACH, (one) => boxOf(residentOf(one.id).friend.growth) * 0.6);
-            if (place) feedDragon(place.id); else tell(TEXTS.pickDragonToFeed);
+            if (place?.id === gone) tell(goneLine()); else if (place) feedDragon(place.id); else tell(TEXTS.pickDragonToFeed);
         }
 
         world.addEventListener('click', () => {
@@ -586,6 +603,7 @@ export async function openBase() {
         measure();
         settle();
         showFront();
+        lookWhoIsAway();
         // on a tall screen the scene is wide: start where the dragon that needs most can be seen whole
         const first = layout.places.find((place) => place.id === residents[0]?.friend.id);
         if (first && first.x * unit + sizeOf(residents[0].friend) / 2 > scroller.clientWidth - 8) {
