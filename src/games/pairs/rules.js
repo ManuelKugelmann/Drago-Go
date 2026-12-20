@@ -42,12 +42,12 @@ const FINE_TURNS_PER_PAIR = 1.75;
 // with either "der" card.
 const pairOf = (ask, answer, value = answer) => ({ ask, answer, value });
 
-function mathsPairs(random, grade, count) {
+function mathsPairs(random, grade, count, closed) {
     const found = new Map(); // result -> pair, so no result comes twice
     const terms = new Set();
     for (let tries = 0; found.size < count; tries++) {
         // after many tries (grades whose tasks are mostly too long for a card) the times tables fill up
-        const task = tries < 200 ? mathsTask(grade, random) : times(random);
+        const task = tries < 200 ? mathsTask(grade, random, closed) : times(random);
         if (task.input !== 'number' || task.question.length > LONGEST_TERM || task.answer.length > LONGEST_RESULT) continue;
         if (found.has(task.answer) || terms.has(task.question)) continue;
         terms.add(task.question);
@@ -66,7 +66,7 @@ function groupedPairs(random, groups, count, fits) {
 }
 
 const MODES = {
-    maths: (random, grade, count) => ({ prompt: 'Welche Karten gehören zusammen? Aufgabe und Ergebnis!', pairs: mathsPairs(random, grade, count) }),
+    maths: (random, grade, count, closed) => ({ prompt: 'Welche Karten gehören zusammen? Aufgabe und Ergebnis!', pairs: mathsPairs(random, grade, count, closed) }),
     article: (random, count, fits) => ({
         grouped: true,
         prompt: 'Finde zu jedem Wort den Artikel: der, die oder das!',
@@ -103,23 +103,24 @@ const MODES = {
     },
 };
 
-function roundFor(subject, grade, random, count, fits) {
+function roundFor(subject, grade, random, count, fits, closed) {
     if (subject === 'german' && grade >= GERMAN_GAMES_LATER_FROM) return MODES.foreign(random, grade, fits);
     if (subject === 'german') return MODES[grade >= KINDS_FROM_GRADE ? pick(random, ['article', 'kind']) : 'article'](random, LARGE.pairs, fits);
     if (subject === 'english' && grade >= TRANSLATIONS_FROM_GRADE) return MODES.translation(random, count, fits, englishWords(grade), 'en', 'Englisch',
         grade >= ENGLISH_GAMES_UPPER_FROM ? (word) => (word.from ?? 1) >= ENGLISH_GAMES_UPPER_FROM : undefined);
     if (subject === 'italian' && grade >= TRANSLATIONS_FROM_GRADE) return MODES.translation(random, count, fits, FIRST_WORDS, 'it', 'Italienisch');
-    return MODES.maths(random, grade, count); // maths dragons, and languages before their first words
+    return MODES.maths(random, grade, count, closed); // maths dragons, and languages before their first words
 }
 
 /**
  * One board. -> { prompt, columns, pairs: how many, limit: turns within which it counts as won, cards: [{ text, side: 'ask' | 'answer', value }] } with the
- * cards already shuffled. fits(word): whether a word can be read on a card of this board; the others are left off.
+ * cards already shuffled. closed (optional): maths topics of this grade the class has not had yet – they stay off the cards.
+ * fits(word): whether a word can be read on a card of this board; the others are left off.
  */
-export function newBoard({ subject, grade, random, fits = () => true }) {
+export function newBoard({ subject, grade, random, fits = () => true, closed }) {
     const number = Math.round(Number(grade)) || 1;
     const size = number >= LARGE_FROM_GRADE ? LARGE : SMALL;
-    const { prompt, pairs, grouped = false } = roundFor(subject, number, random, size.pairs, fits);
+    const { prompt, pairs, grouped = false } = roundFor(subject, number, random, size.pairs, fits, closed);
     const cards = pairs.flatMap((pair) => [
         { text: pair.ask, side: 'ask', value: pair.value },
         { text: pair.answer, side: 'answer', value: pair.value },
