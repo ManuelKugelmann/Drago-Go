@@ -135,9 +135,10 @@ export async function openAdventure({ friend, grade, level }) {
         const now = Date.now();
         quietly(update('growth', {}, (all) => earn(all, friend.id, 'island', now)));
         emit('island:done', { friendId: friend.id });
+        if (island.theme === 'cave') emit('cave:exit', { friendId: friend.id, level: island.id });
         const stars = await quietly(earnStars('game'));
         if (!root.isConnected) return;
-        say(`Geschafft! Alle Steine leuchten.${stars > 0 ? ` Du bekommst ${stars} Sterne.` : ''}`);
+        say(`${island.theme === 'cave' ? 'Geschafft! Du bist wieder oben im Licht.' : 'Geschafft! Alle Steine leuchten.'}${stars > 0 ? ` Du bekommst ${stars} Sterne.` : ''}`);
         offer('Fertig', () => close());
     }
     function happen(thing) {

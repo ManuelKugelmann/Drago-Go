@@ -7,6 +7,8 @@
 //   @ where the dragon starts      S shrine (the gems go here)     C chest (holds chests[n], in reading order)
 //   b berry bush                   D gate (needs a key)            B bridge spot (two tasks build it)
 //   G sleeping stone guardian (two tasks wake it)                  F the creature with a wish
+//   E exit: the way out of a cave, open once the shrine is full (a level without one ends at the shrine)
+// Things block the way, so in a tunnel one tile wide they stand in a niche or at its end.
 // Every level must be finishable: tests/adventure.test.mjs plays each one to the end.
 export const ISLANDS = [
     {
@@ -61,7 +63,35 @@ export const ISLANDS = [
             '~...@.....T....~',
             '~.......S...C..~',
             '~~..T.......~~~~',
-            '~~~.....b..~~~~~',
+            '~~~.....b.E~~~~~',
+            '~~~~~~~~~~~~~~~~',
+        ],
+    },
+    {
+        id: 'cavern',
+        name: 'Die Tropfsteingänge',
+        theme: 'cave',
+        berry: 'Glühbeere',
+        gems: 3,
+        wish: 3,
+        creature: 'Glimmling',
+        chests: ['gem', 'key', 'gem'],
+        rows: [
+            '~~~~~~~~~~~~~~~~',
+            '~.....~~~..C..~~',
+            '~.b.S.~~~.....~~',
+            '~.....~~~~~G~~~~',
+            '~~.~~~~~b~~.~~~~',
+            '~~.~~.......E~~~',
+            '~~.~~.~~~~~~~~~~',
+            '~~....~~~..F..~~',
+            '~~D~~~~~~.....~~',
+            '~~.~~~~~~..b..~~',
+            '~~.~~~~~~~.~~~~~',
+            '~.....~=~.....~~',
+            '~.@.C.,B,...C.~~',
+            '~.b...~=~..b..~~',
+            '~~~~~~~=~~~~~~~~',
             '~~~~~~~~~~~~~~~~',
         ],
     },

@@ -14,7 +14,7 @@ test('every island is well formed', () => {
     for (const [index, island] of islands.entries()) {
         const data = ISLANDS[index];
         assert.ok(data.rows.every((row) => row.length === island.width), `${island.id}: rows of one width`);
-        assert.ok(data.rows.every((row) => /^[~,.TR=@SCbDBGF]+$/.test(row)), `${island.id}: known signs only`);
+        assert.ok(data.rows.every((row) => /^[~,.TR=@SCbDBGFE]+$/.test(row)), `${island.id}: known signs only`);
         assert.ok(island.start && passable(island, newState(island), island.start.x, island.start.y));
         assert.equal(island.things.filter((each) => each.kind === 'shrine').length, 1);
         assert.equal(island.things.filter((each) => each.kind === 'chest').length, data.chests.length);
@@ -169,6 +169,21 @@ test('in every level the gate, the water and the guardian really close something
         assert.ok(!reachable.has(island.things.find((each) => each.kind === 'creature').id), island.id);
         assert.ok(island.things.filter((each) => each.kind === 'bush' && reachable.has(each.id)).length >= 1, island.id);
     }
+});
+
+test('a cave is left through its exit, which opens when the shrine is full', () => {
+    const cave = islands.find((island) => island.id === 'sea');
+    const exit = cave.things.find((each) => each.kind === 'exit'), shrine = cave.things.find((each) => each.kind === 'shrine');
+    let state = newState(cave);
+    assert.equal(approach(cave, state, exit).can, false);
+    const filled = complete(cave, { ...state, gems: cave.gems }, shrine);
+    assert.deepEqual([filled.state.placed, filled.state.finished], [cave.gems, false]);
+    assert.match(filled.text, /nach oben/);
+    assert.equal(approach(cave, filled.state, shrine).can, false);
+    assert.deepEqual({ ...approach(cave, filled.state, exit), text: '' }, { can: true, ask: false, text: '' });
+    assert.equal(complete(cave, filled.state, exit).state.finished, true);
+    for (const island of islands) assert.equal(island.things.some((each) => each.kind === 'exit'), island.theme === 'cave', island.id);
+    assert.deepEqual(play(cave).order.slice(-2), ['shrine', 'exit']);
 });
 
 test('a cave level names its own berries', () => {

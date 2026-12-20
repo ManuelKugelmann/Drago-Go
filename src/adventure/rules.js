@@ -2,9 +2,10 @@
 // chest, a bush, the gate, the bridge, the guardian, the creature and the shrine.
 // A state is plain data and is what gets stored:
 //     { island, x, y, keys, gems, berries, placed, done: { [thingId]: true }, steps: { [thingId]: n }, finished }
+// A level with an exit is finished by walking out through it once the shrine is full; one without, at the shrine.
 
 const GROUND = { '~': 'sea', ',': 'sand', '.': 'grass', T: 'tree', R: 'rock', '=': 'river' };
-const THINGS = { S: 'shrine', C: 'chest', b: 'bush', D: 'gate', B: 'bridge', G: 'guardian', F: 'creature' };
+const THINGS = { E: 'exit', S: 'shrine', C: 'chest', b: 'bush', D: 'gate', B: 'bridge', G: 'guardian', F: 'creature' };
 const WALKABLE = new Set(['sand', 'grass']);
 // Things the dragon walks through once they are done; the others stay in the way and are used from next to them.
 const OPENS = new Set(['gate', 'bridge', 'guardian']);
@@ -68,8 +69,10 @@ export function approach(island, state, thing) {
             if (done) return no(`${island.creature} ist satt und winkt dir.`);
             if (state.berries < island.wish) return no(`${island.creature} hat Hunger: „Bringst du mir ${island.wish} ${island.berry}n?“ Du hast ${state.berries}.`);
             return ask(`${island.creature}: „Oh, ${island.berry}n! Hilfst du mir noch bei meiner Aufgabe?“`);
+        case 'exit':
+            return state.placed >= island.gems ? now('Der Weg nach oben ist frei!') : no('Hier geht es nach oben. Der Weg öffnet sich, wenn alle Steine im Schrein leuchten.');
         case 'shrine':
-            if (state.finished) return no('Alle Steine leuchten.');
+            if (state.placed >= island.gems) return no('Alle Steine leuchten.');
             return state.gems > 0 ? now('Du legst deine Steine in den Schrein.') : no(`Im Schrein fehlen noch ${island.gems - state.placed} Edelsteine.`);
         default: return no('');
     }
@@ -98,9 +101,11 @@ export function complete(island, state, thing) {
         case 'shrine': {
             next.placed += next.gems;
             next.gems = 0;
-            next.finished = next.placed >= island.gems;
-            return { state: next, text: next.finished ? 'Alle Steine leuchten. Geschafft!' : `${next.placed} von ${island.gems} Steinen leuchten.` };
+            const full = next.placed >= island.gems;
+            next.finished = full && !island.things.some((each) => each.kind === 'exit');
+            return { state: next, text: next.finished ? 'Alle Steine leuchten. Geschafft!' : full ? 'Alle Steine leuchten. Der Weg nach oben öffnet sich!' : `${next.placed} von ${island.gems} Steinen leuchten.` };
         }
+        case 'exit': next.finished = true; return { state: next, text: 'Du steigst hinauf ans Licht. Geschafft!' };
         default: return { state, text: '' };
     }
 }

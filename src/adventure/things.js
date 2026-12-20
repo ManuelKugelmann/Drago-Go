@@ -118,6 +118,15 @@ const DRAW = {
         if (done) line(ctx, T, [px + T * 0.43, y, px + T * 0.5, y + T * 0.04, px + T * 0.57, y]);
         else ellipse(ctx, px + T * 0.5, y + T * 0.01, T * 0.035, T * 0.03, INK);
     },
+    exit(ctx, px, py, T, { placed, wanted }) {
+        const open = placed >= wanted;
+        box(ctx, px + T * 0.08, py + T * 0.06, T * 0.84, T * 0.86, T * 0.36, '#55506a'); // an arch of rock
+        box(ctx, px + T * 0.2, py + T * 0.2, T * 0.6, T * 0.72, T * 0.28, open ? '#ffe9a8' : '#22212c');
+        if (open) { // daylight falls down the steps
+            box(ctx, px + T * 0.28, py + T * 0.3, T * 0.44, T * 0.62, T * 0.2, '#fff8dc');
+            for (let n = 0; n < 3; n++) box(ctx, px + T * 0.24, py + T * (0.62 + n * 0.1), T * 0.52, T * 0.05, T * 0.02, '#d9b86a');
+        } else for (const [x, y, r] of [[0.38, 0.74, 0.13], [0.6, 0.78, 0.11], [0.5, 0.56, 0.12]]) ellipse(ctx, px + T * x, py + T * y, T * r, T * r * 0.85, STONE_DARK);
+    },
     shrine(ctx, px, py, T, { placed, wanted }) {
         shadow(ctx, px, py, T, 0.46);
         box(ctx, px + T * 0.04, py + T * 0.62, T * 0.92, T * 0.24, T * 0.05, STONE_DARK);
