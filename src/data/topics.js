@@ -5,6 +5,7 @@
 //   larger numbers for the kinds from below     -> MATHS_RANGES, by the grade in which they come
 //   new items inside a kind from below          -> NEW_ITEMS; only kinds listed here are asked about.
 //     Vocabulary is not listed: a child cannot say whether it "had" a hundred words.
+// NOT_ASKED: word lists that start in a grade are no topic for the same reason; they are asked from the start.
 export const KIND_NAMES = {
     // maths
     plus: 'Plusrechnen',
@@ -13,27 +14,27 @@ export const KIND_NAMES = {
     divide: 'das Teilen',
     remainder: 'Teilen mit Rest',
     timesTens: 'Malnehmen mit Zehnerzahlen',
-    largeNumbers: 'Zahlen bis zur Million',
+    largeNumbers: 'Rechnen bis zur Million',
     negativeSums: 'negative Zahlen',
     negativeTimes: 'Malnehmen mit negativen Zahlen',
     power: 'Potenzen',
-    fractionSums: 'Brüche addieren',
-    shortenFraction: 'Brüche kürzen',
-    fractionTimes: 'Brüche malnehmen',
-    fractionDivide: 'Brüche teilen',
-    decimalSums: 'Kommazahlen addieren',
-    decimalTimes: 'Kommazahlen malnehmen',
-    decimalDivide: 'Kommazahlen teilen',
+    fractionSums: 'Plus und Minus mit Brüchen',
+    shortenFraction: 'das Kürzen von Brüchen',
+    fractionTimes: 'Malnehmen mit Brüchen',
+    fractionDivide: 'Teilen mit Brüchen',
+    decimalSums: 'Plus und Minus mit Kommazahlen',
+    decimalTimes: 'Malnehmen mit Kommazahlen',
+    decimalDivide: 'Teilen mit Kommazahlen',
     percent: 'Prozentrechnen',
     equation: 'Gleichungen',
     binomial: 'binomische Formeln',
     equationWithSigns: 'Gleichungen mit Minuszahlen',
-    functionValue: 'Funktionen',
+    functionValue: 'lineare Funktionen',
     laplace: 'Wahrscheinlichkeiten',
     squareRoot: 'Wurzeln',
     squareEquation: 'quadratische Gleichungen',
     quadraticValue: 'quadratische Funktionen',
-    rootPower: 'Potenzen mit Brüchen oben',
+    rootPower: 'Potenzen mit Bruch als Hochzahl',
     pythagoras: 'den Satz des Pythagoras',
     rightTriangleRatio: 'Sinus, Kosinus und Tangens',
     logValue: 'Logarithmen',
@@ -42,7 +43,7 @@ export const KIND_NAMES = {
     slope: 'die Steigung von Geraden',
     derivative: 'Ableitungen',
     dotProduct: 'das Skalarprodukt',
-    expectedValue: 'die Binomialverteilung',
+    expectedValue: 'den Erwartungswert',
     integral: 'Integrale',
     // German
     article: 'der, die, das',
@@ -82,9 +83,9 @@ export const KIND_NAMES = {
     colourDay: 'Farben und Tage auf Englisch',
     numberWord: 'Zahlen auf Englisch',
     phrase: 'kurze englische Sätze',
-    moreWords: 'viele neue englische Wörter',
+    moreWords: 'mehr englische Wörter',
     grammar: 'englische Grammatik',
-    irregularPast: 'das simple past',
+    irregularPast: 'unregelmäßige englische Verben',
     upperWords: 'schwere englische Wörter',
     // Italian
     italianWords: 'italienische Wörter',
@@ -97,6 +98,8 @@ export const KIND_NAMES = {
     italianVerb: 'italienische Verben',
     italianGrammar: 'italienische Grammatik',
 };
+
+export const NOT_ASKED = ['moreWords', 'upperWords'];
 
 export const MATHS_RANGES = {
     2: 'Plus und Minus bis 100',

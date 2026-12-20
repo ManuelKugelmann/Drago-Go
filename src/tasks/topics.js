@@ -3,7 +3,7 @@
 // With every topic of a subject closed, the subject asks exactly what the grade below asks.
 import { MATHS_BY_GRADE, LANGUAGE_BY_GRADE } from '../data/curriculum.js';
 import { LANGUAGE_KINDS } from '../data/tasks/index.js';
-import { KIND_NAMES, MATHS_RANGES, NEW_ITEMS, TOPICS_FROM } from '../data/topics.js';
+import { KIND_NAMES, MATHS_RANGES, NEW_ITEMS, NOT_ASKED, TOPICS_FROM } from '../data/topics.js';
 
 export const MATHS = 'math';
 
@@ -18,7 +18,7 @@ const itemsOf = (kind) => LANGUAGE_KINDS[kind]?.items ?? LANGUAGE_KINDS[kind]?.l
  *   range  larger numbers for the maths kinds from below
  *   kind   a task kind that starts in this grade
  *   items  new items of this grade inside a kind from below
- * None in the first grade of a subject: there is nothing below to ask instead.
+ * None in the first grade of a subject: there is nothing below to ask instead. Word lists are never a topic.
  */
 export function topicsOf(subject, grade) {
     const rows = rowsOf(subject);
@@ -26,6 +26,7 @@ export function topicsOf(subject, grade) {
     const topics = [];
     if (subject === MATHS && MATHS_RANGES[grade]) topics.push({ id: `${subject}:range`, sort: 'range', name: MATHS_RANGES[grade] });
     for (const kind of Object.keys(rowFor(rows, grade).kinds)) {
+        if (NOT_ASKED.includes(kind)) continue;
         if (startOf(rows, kind) === grade) topics.push({ id: `${subject}:${kind}`, sort: 'kind', kind, name: KIND_NAMES[kind] });
         else if (NEW_ITEMS[kind] && itemsOf(kind).some((item) => item.from === grade)) topics.push({ id: `${subject}:${kind}+`, sort: 'items', kind, name: NEW_ITEMS[kind] });
     }
