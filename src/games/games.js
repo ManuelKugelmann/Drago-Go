@@ -1,19 +1,20 @@
 // The mini-games a child can play with a dragon. This file must stay free of screens and styles
 // (they are loaded when a game is played), so the list can be read and tested anywhere.
+// art: the painted picture behind the game (public/art/), where one exists; without it the plain ground shows.
 // A new game is one line in GAMES plus its folder src/games/<id>/ – see docs/minigames.md.
 import { asked } from '../storage/learned.js';
 
 export const GAMES = [
-    { id: 'pyramid', name: 'Zahlenmauer', subjects: ['math'], fromGrade: 1, load: () => import('./pyramid/pyramid.js') },
-    { id: 'compare', name: 'Was ist mehr?', subjects: ['math'], fromGrade: 1, load: () => import('./compare/compare.js') },
-    { id: 'articles', name: 'Wörter sortieren', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./articles/articles.js') },
+    { id: 'pyramid', art: 'game-pyramid', name: 'Zahlenmauer', subjects: ['math'], fromGrade: 1, load: () => import('./pyramid/pyramid.js') },
+    { id: 'compare', art: 'game-compare', name: 'Was ist mehr?', subjects: ['math'], fromGrade: 1, load: () => import('./compare/compare.js') },
+    { id: 'articles', art: 'game-articles', name: 'Wörter sortieren', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./articles/articles.js') },
     { id: 'clock', name: 'Uhrenturm', subjects: ['math'], fromGrade: 1, load: () => import('./clock/clock.js') },
     { id: 'gems', name: 'Drachensteine', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 2, load: () => import('./gems/gems.js') },
     { id: 'pairs', name: 'Drachen-Paare', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./pairs/pairs.js') },
     { id: 'path', name: 'Zahlenweg', subjects: ['math'], fromGrade: 2, load: () => import('./path/path.js') },
     { id: 'bridge', name: 'Buchstaben-Brücke', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./bridge/bridge.js') },
     { id: 'sentence', name: 'Satz-Baumeister', subjects: ['german', 'english', 'italian'], fromGrade: 2, fromGradeFor: { english: 5, italian: 6 }, load: () => import('./sentence/sentence.js') },
-    { id: 'ride', name: 'Reihen-Rutsch', subjects: ['math'], fromGrade: 2, load: () => import('./ride/ride.js') },
+    { id: 'ride', art: 'game-ride', name: 'Reihen-Rutsch', subjects: ['math'], fromGrade: 2, load: () => import('./ride/ride.js') },
 ];
 
 // The games that fit the dragon's subject and the grade. Like the tasks, a subject that has no

@@ -8,6 +8,7 @@
 //   action ends it for good. Later teach.active is false and both do nothing, so a screen calls them freely.
 // A screen may export `options`: ownDragon – it shows the dragon itself, the head shows it at the end only;
 //   confirmLeave – a long game: "Zurück" asks once before the run is given up.
+import { setArt } from '../art.js';
 import './shell.css';
 import { dragonImage } from '../dragons/canvas.js';
 
@@ -15,6 +16,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
     return new Promise((done) => {
         const overlay = document.createElement('div');
         overlay.className = 'game';
+        if (game.art) setArt(overlay, game.art);
         overlay.setAttribute('role', 'dialog');
         overlay.setAttribute('aria-modal', 'true');
         overlay.setAttribute('aria-labelledby', 'game-title');

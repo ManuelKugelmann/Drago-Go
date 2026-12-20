@@ -8,7 +8,11 @@
     flex-direction: column;
     align-items: center;
     gap: 10px;
-    background: var(--ground, #0d2833);
+    /* the painted picture of the game, dimmed so the light text and the pieces stay readable; without one, the plain ground */
+    background:
+        linear-gradient(rgb(13 40 51 / 0.64), rgb(13 40 51 / 0.76) 30%, rgb(13 40 51 / 0.8)),
+        var(--art, none) center / cover no-repeat,
+        var(--ground, #0d2833);
     color: var(--text, #f3f7f4);
     text-align: center;
 }
