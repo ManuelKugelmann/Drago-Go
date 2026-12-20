@@ -116,9 +116,16 @@
     font-size: clamp(24px, 7vw, 32px);
 }
 
+/* name and kind stand on the bright part of the picture: light type with a strong dark edge */
+.encounter h2,
+.encounter-category {
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.9), 0 0 10px rgb(0 0 0 / 0.65);
+}
+
 .encounter-category {
     margin: 0;
-    color: var(--muted, #9fbcc2);
+    color: #e3eef0;
+    font-weight: 600;
 }
 
 /* What the dragon says, as a comic speech bubble with its tail pointing up to the dragon. */
