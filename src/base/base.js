@@ -359,10 +359,11 @@ export async function openBase() {
         });
 
         // The long game: an island to explore together. It pays its own stars and growth.
-        const adventureWith = (id) => once(async () => {
+        // level: where a passage leads; without one the adventure takes the level that is next for this dragon.
+        const adventureWith = (id, level) => once(async () => {
             const resident = residentOf(id);
             await away(async () => {
-                await openAdventure({ friend: resident.friend, grade: keeper.grade });
+                await openAdventure({ friend: resident.friend, grade: keeper.grade, level });
                 await keeper.reload();
                 await readPurse();
             });
@@ -519,7 +520,7 @@ export async function openBase() {
             if (id === 'exit') leave();
             else if (id === 'gate') once(() => away(async () => { await openGarden(); await readPurse(); }));
             else if (id === 'tunnel') {
-                if (resident) adventureWith(chosen); else tell(residents.length ? TEXTS.pickDragonToExplore : NO_FRIENDS_TEXT);
+                if (resident) adventureWith(chosen, DISCOVERIES.find((one) => one.room === 'sea').level); else tell(residents.length ? TEXTS.pickDragonToExplore : NO_FRIENDS_TEXT);
             }
             else if (id === 'lectern') once(() => away(() => openBook()));
             else if (id === 'basket') {
