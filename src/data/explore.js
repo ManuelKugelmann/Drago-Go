@@ -3,7 +3,7 @@
 export const EXPLORE_TEXT = {
     away: '{name} ist auf Entdeckungsreise und lernt etwas Neues.',
     awayShort: 'auf Entdeckungsreise',
-    found: '{name} freut sich riesig, dich zu sehen! Es hat unterwegs etwas Neues gelernt.',
+    found: '{name} freut sich riesig, dich zu sehen! Er hat unterwegs etwas Neues gelernt.',
     home: '{name} ist von seiner Entdeckungsreise zurück und hat dir etwas mitgebracht.',
 };
 
