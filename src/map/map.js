@@ -343,7 +343,11 @@ export async function openMap(root, { test = false } = {}) {
         map.on('idle', () => {
             if (me && placeMarkers) lures = placeMarkers.refresh(me);
             refresh();
-            if (me) growTrees(me);
+            // Roofs, gardens, trees and flowers appear around what is being looked at, not only around the player.
+            if (me) {
+                const view = map.getCenter();
+                growTrees({ lat: view.lat, lon: view.lng });
+            }
         });
         // Dragons, bushes and signposts belong to the world: they grow and shrink with it when zooming.
         const fitMarkers = () => {
