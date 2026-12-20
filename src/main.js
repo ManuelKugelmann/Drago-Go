@@ -12,6 +12,10 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 }
 
 import { setArt } from './art.js';
+import { startQuests } from './quests/watch.js';
+
+// Daily goals count from the first moment, not only while their board is open.
+startQuests();
 
 const app = document.getElementById('app');
 // ?test: no GPS; start in a park and walk by tapping the map (for developing at a desk).

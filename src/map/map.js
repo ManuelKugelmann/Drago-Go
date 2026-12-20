@@ -11,10 +11,11 @@ import { createCamp } from './camp.js';
 import { startEncounter } from '../encounter/encounter.js';
 // Loaded with the map, not on demand: after an app update mid-game an on-demand chunk would be gone.
 import { openHome } from '../home/home.js';
-import { emit } from '../events.js';
+import { emit, on } from '../events.js';
 import { earnStars } from '../garden/earn.js';
 // Loaded with the map, like the home screen (see there).
 import { openGarden } from '../garden/garden.js';
+import { openQuests } from '../quests/quests.js';
 import { load, update } from '../storage/storage.js';
 import { circlePolygon, distanceMeters } from './geo.js';
 import { startLife } from './life.js';
@@ -96,6 +97,15 @@ export async function openMap(root, { test = false } = {}) {
     const showFriends = () => {
         camp?.badge('home', friends.length === 1 ? '1 Drache' : `${friends.length} Drachen`);
     };
+
+    // A finished daily goal pays berries: show the new count and cheer.
+    on('quest:done', async () => {
+        const count = await load('food', 0);
+        const el = $('.map-food');
+        el.textContent = count === 1 ? '1 Beere' : `${count} Beeren`;
+        el.hidden = false;
+        toast('Ziel geschafft!');
+    });
 
     function toast(text) {
         const el = $('.map-toast');
@@ -291,8 +301,10 @@ export async function openMap(root, { test = false } = {}) {
         camp = createCamp(map, {
             // The number of dragons may have changed in there (it cannot today, but the sign stays honest).
             home: async () => { await openHome(); friends = await load('friends', []); showFriends(); },
-            garden: () => openGarden()
+            garden: () => openGarden(),
+            quests: () => openQuests()
         });
+        camp.badge('quests', 'Ziele');
         camp.move(me);
         camp.badge('garden', 'Garten');
         showFriends();

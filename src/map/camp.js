@@ -5,7 +5,7 @@ import { offset } from './geo.js';
 
 /** How far left and right of the player the camp stands: far enough that the two do not overlap. */
 const CAMP_DISTANCE_M = 62;
-const CAMP_BEARINGS = { home: 262, garden: 98 };
+const CAMP_BEARINGS = { home: 262, garden: 98, quests: 180 };
 
 /** Where the camp places stand for a player at me. Other markers keep clear of these spots. */
 export function campSpots(me) {
@@ -22,6 +22,15 @@ const CAVE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 64" wi
 <circle cx="52" cy="22" r="3" fill="#6fa85a"/><circle cx="18" cy="30" r="2.5" fill="#6fa85a"/>
 </svg>`;
 
+const BOARD_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 64" width="72" height="64" aria-hidden="true">
+<ellipse cx="36" cy="58" rx="26" ry="5" fill="rgb(40 50 30 / 0.3)"/>
+<path d="M16 58V22M56 58V22" stroke="#6b4522" stroke-width="5" stroke-linecap="round"/>
+<path d="M8 20l28-12 28 12z" fill="#c4623f" stroke="#6b4522" stroke-width="2.5" stroke-linejoin="round"/>
+<rect x="12" y="20" width="48" height="28" rx="3" fill="#d9b26f" stroke="#6b4522" stroke-width="2.5"/>
+<rect x="17" y="25" width="12" height="15" fill="#fff5d9" stroke="#a98f5c"/><rect x="32" y="24" width="11" height="13" fill="#fff5d9" stroke="#a98f5c"/><rect x="46" y="26" width="10" height="15" fill="#fff5d9" stroke="#a98f5c"/>
+<g class="glow"><path d="M36 2l1.8 4.6L42.5 8l-4.7 1.4L36 14l-1.800-4.6L29.500 8l4.700-1.400z" fill="#ffd84d" stroke="#e0a82e"/></g>
+</svg>`;
+
 const GATE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 64" width="72" height="64" aria-hidden="true">
 <ellipse cx="36" cy="58" rx="28" ry="5" fill="rgb(40 50 30 / 0.3)"/>
 <path d="M12 58V26c0-14 10-22 24-22s24 8 24 22v32h-7V27c0-10-7-15-17-15s-17 5-17 15v31z" fill="#a8743f" stroke="#6b4522" stroke-width="2.5" stroke-linejoin="round"/>
@@ -32,13 +41,14 @@ const GATE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 64" wi
 </svg>`;
 
 /**
- * Adds the camp to the map. open: { home(), garden() }. -> { move(me), badge(kind, text) }
+ * Adds the camp to the map. open: { home(), garden(), quests() }. -> { move(me), badge(kind, text) }
  * badge shows a small sign under a camp place, e.g. the number of dragons.
  */
 export function createCamp(map, open) {
     const places = [
         { kind: 'home', svg: CAVE_SVG, label: 'Meine Drachen', bearing: CAMP_BEARINGS.home },
-        { kind: 'garden', svg: GATE_SVG, label: 'Drachengarten', bearing: CAMP_BEARINGS.garden }
+        { kind: 'garden', svg: GATE_SVG, label: 'Drachengarten', bearing: CAMP_BEARINGS.garden },
+        { kind: 'quests', svg: BOARD_SVG, label: 'Ziele für heute', bearing: CAMP_BEARINGS.quests }
     ].map((place) => {
         const element = document.createElement('button');
         element.type = 'button';
