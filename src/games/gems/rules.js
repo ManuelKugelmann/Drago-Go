@@ -5,11 +5,12 @@ import { pick, shuffled } from '../../tasks/chance.js';
 import { stoneOf } from './stones.js';
 
 export const SIZE = 6;
-export const BOARDS = 5; // boards in a run
-export const GOALS = 3; // classes to collect on each board, one after the other
-export const COLLECT = 9; // stones of the goal class to collect: three lines
-export const TRIES = 7; // swaps the child may try for one goal, right or wrong
-export const NEEDED = 12; // goals reached, of BOARDS * GOALS, for the run to count as won
+// A run is sized by reading, not by swaps: a child who reads stone by stone reads 200–240 of them in a run.
+export const BOARDS = 4; // boards in a run
+export const GOALS = 2; // classes to collect on each board, one after the other
+export const COLLECT = 6; // stones of the goal class to collect: two lines
+export const TRIES = 5; // swaps the child may try for one goal, right or wrong
+export const NEEDED = 6; // goals reached, of BOARDS * GOALS, for the run to count as won
 const SCARCE = 5; // with fewer goal stones than this on the board, new stones are goal stones more often
 const CELLS = SIZE * SIZE;
 

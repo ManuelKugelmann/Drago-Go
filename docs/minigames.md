@@ -88,13 +88,16 @@ A `GAMES` entry is one line: `{ id, name, subjects, fromGrade, load: () => impor
   neighbours (tap, tap – or push a stone) is a move when it lays three or more stones of one class in a line.
   Stones are not coloured or shaped by class: only the writing tells. Maths (grades 2–4 by `GEMS_BY_GRADE`): five
   values a board, each stone another writing of its value ("6", "4+2", "9−3", "2·3", "12:2"); no two stones on a
-  fresh board look alike. Language dragons (German from grade 2, English/Italian from grade 3): the classes are
-  the three word kinds, in the dragon's language. A run is 5 boards of 3 goals ("Sammle 9 Steine, die 29
-  ergeben!"); a goal has 7 swaps, right or wrong, and ends reached or "Fast!" – the run goes on either way.
-  12 of 15 goals win. Other lines clear but do not count, and neither do lines that fall together by
-  themselves. One hint a goal after 14 s without a swap: a stone that can lay a line lights up, not where it
-  goes. When no goal move is left the same stones are laid out anew. Measured: who knows the classes wins
-  every run in about 45 swaps; blind swapping and leaning on the hints reach 0–2 of 15 goals and never win.
+  fresh board look alike. German (from grade 2) and Italian (from grade 3) dragons: the classes are the three
+  word kinds, in the dragon's language. English dragons get numbers: "run", "drink", "cold" are of two kinds.
+  A run is 4 boards of 2 goals ("Sammle 6 Steine, die 29 ergeben!"); a goal has 5 swaps, right or wrong, and
+  ends reached or "Fast!" – the run goes on either way. 6 of 8 goals win. Other lines clear but do not count,
+  and neither do lines that fall together by themselves. One hint a goal after 14 s without a swap: a stone
+  that can lay a line lights up, not where it goes. When no goal move is left the same stones are laid out anew.
+  The run is sized by reading: a simulated child who reads stone by stone reads 200–240 stones in a run
+  (7–8 minutes at 2 s a number stone; 5 boards of 3 goals of 9 came to 500–600). Measured: who knows the classes
+  wins every run in 16 swaps; blind swapping reaches 0–1 of 8 goals and never wins, leaning on the hints 1–2
+  of 8 and wins about 1 run in 100 on word boards.
   Not built: "three that sum to a target", word–translation sets (five classes of two words repeat on the
   board, so stones match by look), keeping a run when the child leaves.
 

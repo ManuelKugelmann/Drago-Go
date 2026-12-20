@@ -8,8 +8,9 @@ import { integer, pick } from '../../tasks/chance.js';
 export const NUMBER_CLASSES = 5; // different values on one board of numbers
 const LONGEST = 8; // characters that fit a stone
 const PLAIN_SHARE = 0.15; // share of stones that show their value outright
-const WORDS_FROM_GRADE = { german: 2, english: 3, italian: 3 };
-const FIELD = { german: 'de', english: 'en', italian: 'it' };
+// No English: "run", "drink", "play" and "cold" are of two kinds, so a child's right reading could lay no line.
+const WORDS_FROM_GRADE = { german: 2, italian: 3 };
+const FIELD = { german: 'de', italian: 'it' };
 const KINDS = [['Nomen', NOUNS], ['Verben', VERBS], ['Adjektive', ADJECTIVES]];
 
 const levelOf = (grade) => GEMS_BY_GRADE.findLast((level) => level.from <= grade) ?? GEMS_BY_GRADE[0];
@@ -43,7 +44,7 @@ function wordClasses(field) {
 
 /**
  * The classes of one board. -> { mode: 'numbers' | 'words', classes }
- * Language dragons sort words by their kind (German from grade 2, English and Italian from grade 3);
+ * German and Italian dragons sort words by their kind (German from grade 2, Italian from grade 3);
  * everybody else, and they before that, collect numbers.
  */
 export function newClasses({ subject, grade, random }) {
@@ -64,12 +65,4 @@ export function stoneOf(random, cls, used = new Set()) {
     if (cls.plain && !used.has(cls.plain) && (random() < PLAIN_SHARE || !free.length)) return { value: cls.value, text: cls.plain };
     const text = free.length ? pick(random, pick(random, free)) : pick(random, pick(random, cls.forms));
     return { value: cls.value, text };
-}
-
-/** What a stone's writing comes to: the number behind "2·3" or "12:2". For tests and for nothing else. */
-export function worth(text) {
-    const parts = text.match(/^(\d+)(?:([+−·:])(\d+))?$/);
-    if (!parts) return NaN;
-    const a = Number(parts[1]), b = Number(parts[3]);
-    return { undefined: a, '+': a + b, '−': a - b, '·': a * b, ':': a / b }[parts[2]];
 }

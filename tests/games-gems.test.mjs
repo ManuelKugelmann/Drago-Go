@@ -2,8 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
 import { BOARDS, COLLECT, GOALS, NEEDED, SIZE, TRIES, alike, areNeighbours, goalMoves, goalsFor, hintFor, isWon, linesIn, linesOfSwap, movesOn, newCells, reshuffled, swap } from '../src/games/gems/rules.js';
-import { NUMBER_CLASSES, newClasses, stoneOf, textsOf, worth } from '../src/games/gems/stones.js';
+import { NUMBER_CLASSES, newClasses, stoneOf, textsOf } from '../src/games/gems/stones.js';
 import { seeded } from './seeded.mjs';
+
+// What a stone's writing comes to: the number behind "2·3" or "12:2".
+function worth(text) {
+    const parts = text.match(/^(\d+)(?:([+−·:])(\d+))?$/);
+    const a = Number(parts[1]), b = Number(parts[3]);
+    return { undefined: a, '+': a + b, '−': a - b, '·': a * b, ':': a / b }[parts[2]];
+}
 
 const board = (...rows) => rows.join('').split('').map((letter) => ({ value: letter, text: letter }));
 
@@ -34,7 +41,7 @@ test('stones of a class are the same number written differently, and fit a stone
 
 test('language dragons sort words by their kind, in their language', () => {
     const KIND = new Map([...NOUNS.map((w) => [w, 'Nomen']), ...VERBS.map((w) => [w, 'Verben']), ...ADJECTIVES.map((w) => [w, 'Adjektive'])]);
-    for (const [subject, grade, field] of [['german', 2, 'de'], ['english', 3, 'en'], ['italian', 5, 'it'], ['english', 2, null], ['german', 1, null], ['math', 4, null]]) {
+    for (const [subject, grade, field] of [['german', 2, 'de'], ['italian', 3, 'it'], ['italian', 5, 'it'], ['english', 4, null], ['italian', 2, null], ['german', 1, null], ['math', 4, null]]) {
         const made = newClasses({ subject, grade, random: seeded(grade) });
         assert.equal(made.mode, field ? 'words' : 'numbers');
         if (!field) continue;
@@ -69,7 +76,7 @@ test('a swap counts only when it lays a line; every move is found', () => {
 });
 
 test('a board starts calm, stays whole, and always offers the goal class', () => {
-    for (const [subject, grade] of [['math', 2], ['math', 4], ['german', 2], ['english', 3]]) {
+    for (const [subject, grade] of [['math', 2], ['math', 4], ['german', 2], ['italian', 3]]) {
         const random = seeded(grade + subject.length);
         for (let i = 0; i < 30; i++) {
             const { classes } = newClasses({ subject, grade, random });
@@ -150,9 +157,9 @@ function run(random, subject, grade, player) {
 
 test('who knows the classes wins every run; blind swapping and leaning on the hints do not', () => {
     assert.ok(isWon(NEEDED) && !isWon(NEEDED - 1));
-    for (const [subject, grade] of [['math', 2], ['math', 4], ['german', 2], ['english', 3]]) {
+    for (const [subject, grade] of [['math', 2], ['math', 4], ['german', 2], ['italian', 3]]) {
         const random = seeded(grade * 5 + subject.length);
-        const share = (player, runs = 120) => { let won = 0, swaps = 0, reached = 0; for (let i = 0; i < runs; i++) { const r = run(random, subject, grade, PLAYERS[player]); swaps += r.swaps; reached += r.reached; if (isWon(r.reached)) won += 1; } return { won: won / runs, swaps: swaps / runs, reached: reached / runs }; };
+        const share = (player, runs = 300) => { let won = 0, swaps = 0, reached = 0; for (let i = 0; i < runs; i++) { const r = run(random, subject, grade, PLAYERS[player]); swaps += r.swaps; reached += r.reached; if (isWon(r.reached)) won += 1; } return { won: won / runs, swaps: swaps / runs, reached: reached / runs }; };
         const knowing = share('knowing'), blind = share('blind'), hinted = share('hinted');
         assert.equal(knowing.won, 1);
         assert.ok(blind.won < 0.05, `blind swapping wins ${blind.won}`);
