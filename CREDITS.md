@@ -6,6 +6,7 @@
 | Map tiles and style "liberty" | [OpenFreeMap](https://openfreemap.org/) | Free to use; style based on OSM Liberty / OpenMapTiles (BSD-3-Clause, CC-BY 4.0) |
 | Map data | © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | ODbL |
 | Background pictures in `public/art/` | Generated on Replicate with [FLUX.1 schnell](https://replicate.com/black-forest-labs/flux-schnell) (start, home, encounter-*) and [FLUX.2 klein 4B](https://replicate.com/black-forest-labs/flux-2-klein-4b) (all others); prompts in `scripts/gen-art.mjs` | Models: Apache-2.0; generated pictures may be used freely |
+| Icons in `public/art/icons/` | [game-icons.net](https://game-icons.net/): by Lorc (berries, dragons, garden, center, adventure) and Delapouite (basket, star, book, bush, lure, game, task, feed, home); recoloured, background removed | CC BY 3.0 |
 | Relief shading | [Mapterhorn](https://mapterhorn.com/attribution) terrain tiles (in Bavaria from the land survey's DGM1, elsewhere Copernicus GLO-30) | Free to use with attribution; CC BY 4.0 for the Bavarian part |
 | Property lines in Bavaria (zoomed in) | [Bayerische Vermessungsverwaltung – www.geodaten.bayern.de](https://www.geodaten.bayern.de), ALKIS-Parzellarkarte (WMS) | CC BY 4.0 |
 | Single trees in Bavaria | [Bayerische Vermessungsverwaltung – www.geodaten.bayern.de](https://www.geodaten.bayern.de), vector tiles "Bäume" | CC BY 4.0 |
