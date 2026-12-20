@@ -10,13 +10,15 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = resolve(ROOT, 'public/art');
 const SCHNELL = 'black-forest-labs/flux-schnell'; // start, home and the six category encounter scenes
 const KLEIN = 'black-forest-labs/flux-2-klein-4b'; // everything newer (weights Apache-2.0)
-const STYLE = 'hand-painted anime background art, soft painterly brushwork, rich colours, gentle warm light, '
-    + 'cosy storybook mood for children, wide open space in the middle, no characters, no animals, no text, no writing';
-
-// For game screens: light text and dark pieces lie on top, so the picture stays in mid to dark values.
-const DUSK = 'hand-painted anime background art, soft painterly brushwork, deep rich evening colours, mid to dark tones only, '
-    + 'no white or bright areas, detail only at the edges and the bottom, quiet empty middle, cosy storybook mood for children, '
-    + 'no characters, no animals, no text, no writing, no letters';
+// One hand for every picture: the look of the klein pictures (anime background art, thin soft lines, flat calm colour areas).
+// Backgrounds stay calm and low in detail; detail belongs to the sprites and dragons that lie on top.
+const HAND = 'hand-painted anime background art, soft painterly brushwork, calm flat colour areas, low detail, '
+    + 'cosy storybook mood for children, no characters, no animals, no text, no writing, no letters';
+// Bright scenes: start, encounters, garden, book.
+const STYLE = `rich colours, gentle warm light, wide open space in the middle, ${HAND}`;
+// Game screens: light text and dark pieces lie on top, so the picture stays in mid to dark values.
+const DUSK = `deep rich evening colours, mid to dark tones only, no white or bright areas, detail only at the edges and the bottom, `
+    + `quiet empty middle, ${HAND}`;
 
 // name -> { prompt, model?, aspect?, quality?, from? }. Defaults: KLEIN, 9:16, quality 82.
 // `from` names an existing picture that the model repaints (same view, new light).
