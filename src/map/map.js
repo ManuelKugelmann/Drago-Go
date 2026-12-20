@@ -166,6 +166,19 @@ export async function openMap(root, { test = false } = {}) {
         foodShown = count;
     }
 
+    /**
+     * The line at the top of the map says the one thing that matters most right now: that the map is missing,
+     * what a child without a dragon should do first, or – at the desk – how test mode works.
+     */
+    let mapMissing = false;
+    function refreshHint() {
+        const text = mapMissing ? 'Die Karte lädt nicht. Hast du gerade Internet? Deine Drachen kannst du trotzdem besuchen.'
+            : friends.length === 0 ? (test ? 'Tippe auf die Karte und lauf zu einem Drachen. Dann tippe ihn an!' : 'Geh zu einem Drachen und tippe ihn an!')
+            : test ? 'Testmodus: Tippe auf die Karte, um dorthin zu laufen.' : '';
+        hint.textContent = text;
+        hint.hidden = !text;
+    }
+
     function toast(text) {
         toastEl.textContent = text;
         toastEl.hidden = false;
@@ -319,6 +332,7 @@ export async function openMap(root, { test = false } = {}) {
             update('met', [], (list) => [...list.filter((m) => isTag(m.id) && m.until > Date.now()), { id: tag(dragon.id), until: dragon.until }])
         ]);
         earnStars('dragon');
+        refreshHint();
         emit('friend:new', friend);
         showFriends();
         refresh();
@@ -387,6 +401,7 @@ export async function openMap(root, { test = false } = {}) {
             maxPitch: 60
         });
         const life = startLife($('.map-screen'));
+        refreshHint();
         keepAwake();
         // On a phone that cannot keep up, show a little less rather than stutter.
         watchFrameRate((level) => {
@@ -422,23 +437,18 @@ export async function openMap(root, { test = false } = {}) {
         // showing an empty screen; the camp is there either way, so the dragons can still be visited.
         // "Arrived" means a piece of the map itself: the description alone can come from the cache while every
         // piece of the map fails, and then the screen is just as empty.
-        let hintBefore = null;
         let gotTile = false;
         const noMap = setTimeout(() => {
             if (gotTile) return;
-            hintBefore = { text: hint.textContent, hidden: hint.hidden };
-            hint.textContent = 'Die Karte lädt nicht. Hast du gerade Internet? Deine Drachen kannst du trotzdem besuchen.';
-            hint.hidden = false;
+            mapMissing = true;
+            refreshHint();
         }, MAP_PATIENCE_MS);
         map.on('data', (event) => {
             if (gotTile || event.dataType !== 'source' || event.sourceId !== 'openmaptiles' || !event.tile) return;
             gotTile = true;
             clearTimeout(noMap);
-            if (hintBefore) {
-                hint.textContent = hintBefore.text;
-                hint.hidden = hintBefore.hidden;
-                hintBefore = null;
-            }
+            mapMissing = false;
+            refreshHint();
         });
         window.addEventListener('offline', () => toast('Kein Internet: Die Karte wächst erst später weiter.'));
         // Ask for the map again by itself: when the network is back, and every now and then until it arrives.
@@ -533,8 +543,7 @@ export async function openMap(root, { test = false } = {}) {
     function startTest() {
         test = true;
         stopWatching();
-        hint.textContent = 'Testmodus: Tippe auf die Karte, um dorthin zu laufen.';
-        hint.hidden = false;
+        refreshHint();
         setPlace(typeof testStart === 'object' ? testStart : TEST_START);
     }
 
