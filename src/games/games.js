@@ -7,6 +7,7 @@ export const GAMES = [
     { id: 'articles', name: 'Wörter sortieren', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./articles/articles.js') },
     { id: 'clock', name: 'Uhrenturm', subjects: ['math'], fromGrade: 1, load: () => import('./clock/clock.js') },
     { id: 'pairs', name: 'Drachen-Paare', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./pairs/pairs.js') },
+    { id: 'path', name: 'Zahlenweg', subjects: ['math'], fromGrade: 2, load: () => import('./path/path.js') },
     { id: 'ride', name: 'Reihen-Rutsch', subjects: ['math'], fromGrade: 2, load: () => import('./ride/ride.js') },
 ];
 

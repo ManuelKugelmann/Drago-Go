@@ -68,6 +68,15 @@ A `GAMES` entry is one line: `{ id, name, subjects, fromGrade, load: () => impor
   (right at the same place on the dial). Words are the common German ones ("halb 3", "Viertel vor 3",
   "5 nach halb 3"), not the regional "viertel 3". No bell and no countdown. Pressing through at random wins
   under 1 % of rounds.
+- **Zahlenweg** (`path`): a 4x4 board of numbers, 5 boards a round, 4 found win. The child draws a way from
+  the top left to the bottom right by sliding over the cells or tapping them; a cell already on the way takes
+  the way back to it, "Von vorn" clears it. The way is checked when it reaches the goal. Three kinds, by grade
+  in `PATH_BY_GRADE`: add up to a target (grade 2, numbers to 9), step only on numbers of one times-table row
+  (from grade 3), cells that add or take away (from grade 4; the start holds enough that no way falls below
+  zero). The running total is shown while drawing. Any way that fits is right. A wrong way springs back for
+  free; after the third wrong way one right way is shown and the board counts as not found – that, with boards
+  filled so that under 5 % of all 184 ways fit, keeps "no win by tapping at random" (drawing any way wins under
+  1 % of rounds).
 - Optional `GAMES` field `fromGradeFor: { english: 3, italian: 3 }`: a subject joins a game later than `fromGrade`.
 - A game folder needs `rules.js` and `<id>.js`; a stylesheet is optional (canvas games).
 
