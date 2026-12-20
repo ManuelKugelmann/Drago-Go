@@ -53,6 +53,7 @@ export const LANGUAGE_BY_GRADE = {
         { from: 3, kinds: { words: 3, topic: 2, colourDay: 1, numberWord: 1, phrase: 1 } },
         { from: 4, kinds: { words: 3, topic: 2, colourDay: 1, numberWord: 1, phrase: 2 } },
         { from: 5, kinds: { words: 1, moreWords: 3, grammar: 4, irregularPast: 2 } },
+        { from: 6, kinds: { moreWords: 3, grammar: 5, irregularPast: 2 } },
         { from: 7, kinds: { moreWords: 3, grammar: 5, irregularPast: 1 } },
     ],
     italian: [{ from: 3, kinds: { italianWords: 1 } }],
