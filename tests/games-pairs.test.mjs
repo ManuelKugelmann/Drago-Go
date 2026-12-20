@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TURNS_PER_PAIR, isPair, isWon, newBoard, rating, turnLimit } from '../src/games/pairs/rules.js';
+import { isPair, isWon, newBoard, rating } from '../src/games/pairs/rules.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
 import { check } from '../src/tasks/tasks.js';
 import { seeded } from './seeded.mjs';
@@ -14,8 +14,10 @@ test('every board is whole: the right size, every card has a partner, any order 
         for (let grade = 1; grade <= 13; grade++) {
             for (const board of boards(subject, grade, 15)) {
                 assert.ok(board.prompt);
-                assert.equal(board.pairs, grade <= 2 ? 6 : 8);
-                assert.equal(board.columns, grade <= 2 ? 3 : 4);
+                const small = grade <= 2 && !/Artikel|Wortart/.test(board.prompt); // German boards are always the large one
+                assert.equal(board.pairs, small ? 6 : 8);
+                assert.equal(board.columns, small ? 3 : 4);
+                assert.equal(board.limit, /Artikel|Wortart/.test(board.prompt) ? 16 : small ? 15 : 20);
                 assert.equal(board.cards.length, board.pairs * 2);
                 for (const card of board.cards) assert.ok(card.text.length > 0 && card.text.length <= 12, `${subject} ${grade}: "${card.text}" does not fit a card`);
                 // take the first card and any card that belongs to it, again and again: nothing may be left over
@@ -87,10 +89,9 @@ test('English and Italian pair a German word with its translation from grade 3, 
 });
 
 test('the board is always cleared in the end; it counts as won within two and a half turns a pair', () => {
-    assert.equal(TURNS_PER_PAIR, 2.5);
-    assert.deepEqual([turnLimit(6), turnLimit(8)], [15, 20]);
-    assert.ok(isWon(15, 6) && !isWon(16, 6));
-    assert.deepEqual([rating(6, 6), rating(10, 6), rating(11, 6), rating(15, 6), rating(16, 6)], [3, 3, 2, 2, 1]);
+    const board = { pairs: 6, limit: 15 };
+    assert.ok(isWon(15, board) && !isWon(16, board));
+    assert.deepEqual([6, 10, 11, 15, 16].map((turns) => rating(turns, board)), [3, 3, 2, 2, 1]);
 });
 
 // A turn is two cards. `knows`: can the player tell which cards belong together once seen? `remembers`: does it keep what it saw?
@@ -118,16 +119,15 @@ function play(board, random, { knows, remembers }) {
 }
 
 test('who knows the pairs wins nearly always; who taps without knowing or remembering does not', () => {
-    for (const [subject, grade] of [['math', 2], ['math', 4], ['german', 1], ['english', 3]]) {
+    for (const [subject, grade] of [['math', 2], ['math', 4], ['german', 1], ['german', 4], ['english', 3]]) {
         const random = seeded(grade * 7 + subject.length);
         const share = (player) => {
             let won = 0;
-            for (let i = 0; i < 300; i++) { const board = newBoard({ subject, grade, random }); if (isWon(play(board, random, player), board.pairs)) won += 1; }
+            for (let i = 0; i < 300; i++) { const board = newBoard({ subject, grade, random }); if (isWon(play(board, random, player), board)) won += 1; }
             return won / 300;
         };
         const child = share({ knows: true, remembers: true }), tapper = share({ knows: false, remembers: false });
         assert.ok(child > 0.95, `${subject} ${grade}: a child who knows wins only ${child}`);
-        // a word goes with a third of the article cards, so tapping gets further there than with sums or translations
-        assert.ok(tapper < (subject === 'german' ? 0.35 : 0.1), `${subject} ${grade}: tapping at random wins ${tapper}`);
+        assert.ok(tapper < 0.1, `${subject} ${grade}: tapping at random wins ${tapper}`);
     }
 });

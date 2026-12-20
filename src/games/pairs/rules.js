@@ -14,6 +14,9 @@ const TRANSLATIONS_FROM_GRADE = 3;
 const LONGEST_TERM = 9, LONGEST_RESULT = 5; // characters that still fit a card
 /** Turns per pair within which the round counts as won: a child who knows the pairs needs about one and a half. */
 export const TURNS_PER_PAIR = 2.5;
+// Where a word fits several answer cards (any "der" card, any "Verb" card) tapping blindly gets further, so
+// those boards are always the large one and leave fewer turns.
+export const TURNS_PER_PAIR_GROUPED = 2;
 const FINE_TURNS_PER_PAIR = 1.75;
 
 // A pair before it is dealt: what one card asks, what the other answers, and the value both stand for.
@@ -47,10 +50,12 @@ function groupedPairs(random, groups, count) {
 const MODES = {
     maths: (random, grade, count) => ({ prompt: 'Welche Karten gehören zusammen? Aufgabe und Ergebnis!', pairs: mathsPairs(random, grade, count) }),
     article: (random, grade, count) => ({
+        grouped: true,
         prompt: 'Finde zu jedem Wort den Artikel: der, die oder das!',
         pairs: groupedPairs(random, ['der', 'die', 'das'].map((article) => [article, NOUNS.filter((noun) => noun.article === article)]), count),
     }),
     kind: (random, grade, count) => ({
+        grouped: true,
         prompt: 'Finde zu jedem Wort die Wortart!',
         pairs: groupedPairs(random, [['Nomen', NOUNS], ['Verb', VERBS], ['Adjektiv', ADJECTIVES]], count),
     }),
@@ -66,36 +71,36 @@ const MODES = {
 };
 
 function roundFor(subject, grade, random, count) {
-    if (subject === 'german') return MODES[grade >= KINDS_FROM_GRADE ? pick(random, ['article', 'kind']) : 'article'](random, grade, count);
+    if (subject === 'german') return MODES[grade >= KINDS_FROM_GRADE ? pick(random, ['article', 'kind']) : 'article'](random, grade, LARGE.pairs);
     if (subject === 'english' && grade >= TRANSLATIONS_FROM_GRADE) return MODES.translation(random, count, 'en', 'Englisch');
     if (subject === 'italian' && grade >= TRANSLATIONS_FROM_GRADE) return MODES.translation(random, count, 'it', 'Italienisch');
     return MODES.maths(random, grade, count); // maths dragons, and languages before their first words
 }
 
 /**
- * One board. -> { prompt, columns, pairs: how many, cards: [{ text, side: 'ask' | 'answer', value }] } with the
+ * One board. -> { prompt, columns, pairs: how many, limit: turns within which it counts as won, cards: [{ text, side: 'ask' | 'answer', value }] } with the
  * cards already shuffled.
  */
 export function newBoard({ subject, grade, random }) {
     const number = Math.round(Number(grade)) || 1;
     const size = number >= LARGE_FROM_GRADE ? LARGE : SMALL;
-    const { prompt, pairs } = roundFor(subject, number, random, size.pairs);
+    const { prompt, pairs, grouped = false } = roundFor(subject, number, random, size.pairs);
     const cards = pairs.flatMap((pair) => [
         { text: pair.ask, side: 'ask', value: pair.value },
         { text: pair.answer, side: 'answer', value: pair.value },
     ]);
-    return { prompt, columns: size.columns, pairs: size.pairs, cards: shuffled(random, cards) };
+    const limit = Math.floor(pairs.length * (grouped ? TURNS_PER_PAIR_GROUPED : TURNS_PER_PAIR));
+    return { prompt, columns: pairs.length === LARGE.pairs ? LARGE.columns : SMALL.columns, pairs: pairs.length, limit, cards: shuffled(random, cards) };
 }
 
 /** Whether two cards belong together. */
 export const isPair = (a, b) => a !== b && a.side !== b.side && a.value === b.value;
 
-/** The round counts as won when the board was cleared within this many turns. */
-export const turnLimit = (pairs) => Math.floor(pairs * TURNS_PER_PAIR);
-export const isWon = (turns, pairs) => turns <= turnLimit(pairs);
+/** The round counts as won when the board was cleared within its limit of turns. */
+export const isWon = (turns, board) => turns <= board.limit;
 
 /** How well it went, for the dragon's line: 3 = hardly a wrong turn, 2 = won, 1 = cleared but with too many turns. */
-export function rating(turns, pairs) {
-    if (turns <= pairs * FINE_TURNS_PER_PAIR) return 3;
-    return isWon(turns, pairs) ? 2 : 1;
+export function rating(turns, board) {
+    if (turns <= board.pairs * FINE_TURNS_PER_PAIR) return 3;
+    return isWon(turns, board) ? 2 : 1;
 }

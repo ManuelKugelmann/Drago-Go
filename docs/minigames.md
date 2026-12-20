@@ -54,11 +54,11 @@ A `GAMES` entry is one line: `{ id, name, subjects, fromGrade, load: () => impor
   word and translation (English, Italian from grade 3; before that they play the maths board). Cards match by
   what they stand for, so "Hund" goes with either "der" card. 6 pairs on 3x4 in grades 1–2, 8 pairs on 4x4
   later. The board is always cleared, nothing is lost; the round counts as won within 2.5 turns a pair
-  (15 or 20 turns), otherwise the end offers "Nochmal". That limit is what keeps "no win by tapping at random":
-  a child who knows the pairs needs about 1.5 turns a pair and wins every simulated round, tapping without
-  knowing or remembering wins under 6 % with sums and translations – but about 27 % on the article board in
-  grades 1–2, because any noun fits a third of the article cards (accepted; a tighter limit would punish small
-  children for forgetting where a card lies).
+  (15 or 20 turns), otherwise the end offers "Nochmal". German boards are the exception: a noun fits a third
+  of the article cards, so blind tapping won about 27 % there; they are now 8 pairs on 4x4 in every grade and
+  count as won within 2 turns a pair (16). Simulated: a child who knows the pairs needs about 1.5 turns a pair
+  and wins every round; tapping without knowing or remembering wins 3–4 % on German boards and under 4 % on
+  the others.
 - **Uhrenturm** (`clock`): 8 clocks a round, 6 right win; clocks to set and clocks to read take turns. To set,
   the child touches a hand and pulls it round (the minute hand takes the hour along over the twelve; a single
   touch only puts the hand there) or uses the four buttons, then taps "Fertig"; to read, one of three times in digits

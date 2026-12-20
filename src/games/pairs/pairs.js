@@ -1,7 +1,7 @@
 // "Drachen-Paare" screen: a board of face-down cards. Two cards are turned; if they belong together they
 // stay open, otherwise both are shown for a moment and turn back.
 import './pairs.css';
-import { isPair, newBoard, rating, turnLimit } from './rules.js';
+import { isPair, newBoard, rating } from './rules.js';
 
 const LOOK = 1300; // ms to read two cards that do not belong together
 
@@ -42,8 +42,8 @@ export function start(stage, { friend, grade, random, say, finish }) {
 
     function end() {
         if (!grid.isConnected) return;
-        const stars = rating(turns, board.pairs);
-        if (stars === 1) finish(false, `Alle Paare gefunden, in ${turns} Zügen! Schaffst du es in ${turnLimit(board.pairs)}? Dann freut sich ${friend.name} richtig.`);
+        const stars = rating(turns, board);
+        if (stars === 1) finish(false, `Alle Paare gefunden, in ${turns} Zügen! Schaffst du es in ${board.limit}? Dann freut sich ${friend.name} richtig.`);
         else finish(true, stars === 3 ? `Alle Paare in nur ${turns} Zügen! ${friend.name} staunt.` : `Alle Paare gefunden! ${friend.name} freut sich.`);
     }
 
