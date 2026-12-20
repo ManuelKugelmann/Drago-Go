@@ -352,6 +352,17 @@ export function paintMap(map) {
         if (changed) map.getSource('roofs').setData({ type: 'FeatureCollection', features: [...roofs.values()].flat() });
     }
 
+    // The water shimmers: its brush strokes are swapped between a few variants.
+    if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        const ripples = [4, 41, 42, 43].map((seed) => brushPattern(COLORS.water, seed, { angle: 0, spread: 0.25, strength: 0.16, length: 18, strokes: 34 }));
+        let step = 0;
+        setInterval(() => {
+            if (document.hidden || !map.hasImage('paint-water')) return;
+            step = (step + 1) % ripples.length;
+            map.updateImage('paint-water', ripples[step]);
+        }, 650);
+    }
+
     const groundLayers = ['landcover_wood', 'park'].filter((id) => map.getLayer(id));
     const meadowLayers = ['landcover_grass', 'park', 'landcover_wood'].filter((id) => map.getLayer(id));
     /** Spot key -> feature, or null when the spot stays empty. Each spot is looked at once. */

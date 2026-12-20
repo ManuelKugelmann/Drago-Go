@@ -3,6 +3,9 @@
 import { Marker } from 'maplibre-gl';
 import { offset } from './geo.js';
 
+/** How far left and right of the player the camp stands: far enough that the two do not overlap. */
+const CAMP_DISTANCE_M = 62;
+
 const CAVE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 64" width="72" height="64" aria-hidden="true">
 <ellipse cx="36" cy="58" rx="30" ry="5" fill="rgb(40 50 30 / 0.3)"/>
 <path d="M6 56c-2-22 6-44 30-46 24 2 32 24 30 46z" fill="#9a8f84" stroke="#5b5148" stroke-width="2.5" stroke-linejoin="round"/>
@@ -28,8 +31,8 @@ const GATE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 64" wi
  */
 export function createCamp(map, open) {
     const places = [
-        { kind: 'home', svg: CAVE_SVG, label: 'Meine Drachen', bearing: 250 },
-        { kind: 'garden', svg: GATE_SVG, label: 'Drachengarten', bearing: 110 }
+        { kind: 'home', svg: CAVE_SVG, label: 'Meine Drachen', bearing: 262 },
+        { kind: 'garden', svg: GATE_SVG, label: 'Drachengarten', bearing: 98 }
     ].map((place) => {
         const element = document.createElement('button');
         element.type = 'button';
@@ -47,7 +50,7 @@ export function createCamp(map, open) {
         /** Puts the camp a few steps to the left and right of the player. */
         move(me) {
             for (const place of places) {
-                const at = offset(me, 26, place.bearing);
+                const at = offset(me, CAMP_DISTANCE_M, place.bearing);
                 if (place.marker) place.marker.setLngLat([at.lon, at.lat]);
                 else place.marker = new Marker({ element: place.element, anchor: 'bottom' }).setLngLat([at.lon, at.lat]).addTo(map);
             }
