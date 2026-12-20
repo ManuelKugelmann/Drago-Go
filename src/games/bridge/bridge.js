@@ -4,6 +4,7 @@ import './bridge.css';
 import { WOBBLES_ALLOWED, isWon, newGame, newRound, tap } from './rules.js';
 
 const PAUSE = 1300; // ms to read the finished word before the next one
+const COUNTED = 12; // wobbles up to which the end names the number; more than that is not counted out to the child
 const LONG_CLUE = 16; // letters from which a clue is a sentence and is set smaller
 
 const element = (tag, className, text) => {
@@ -49,7 +50,8 @@ export function start(stage, { friend, grade, random, say, finish }) {
         if (!game.done) return show();
         const won = isWon(game);
         finish(won, won ? `Die Brücke steht! ${friend.name} läuft hinüber und freut sich.`
-            : `Die Brücke steht! Es hat ${game.wobbles}-mal gewackelt. Mit höchstens ${WOBBLES_ALLOWED} Wacklern freut sich dein Drache. Nochmal?`);
+            : game.wobbles > COUNTED ? 'Die Brücke steht! Das hat ganz schön gewackelt. Probier es nochmal in Ruhe!'
+                : `Die Brücke steht! Es hat ${game.wobbles}-mal gewackelt. Mit höchstens ${WOBBLES_ALLOWED} Wacklern freut sich dein Drache. Nochmal?`);
     }
 
     stones.addEventListener('click', (event) => {
