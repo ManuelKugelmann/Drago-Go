@@ -10,7 +10,13 @@ export const FLAT_ABOVE_M = 14;
 /** Sheds and kiosks smaller than this stay flat. */
 const MIN_AREA_M2 = 30;
 /** The footprint must fill its bounding rectangle at least this much, or the roof would hang over. */
-const MIN_FILL = 0.72;
+const MIN_FILL = 0.8;
+/**
+ * One roof belongs to one house. A footprint larger or longer than a single house is a terrace, a block
+ * or several buildings the map data has joined: it keeps its flat top instead of one roof across all of them.
+ */
+const MAX_AREA_M2 = 420;
+const MAX_ASPECT = 2.8;
 const STEPS = 7;
 const MAX_ROOF_M = 5.5;
 /** The garden plot reaches this far beyond the house walls. */
@@ -65,7 +71,8 @@ export function roofFor(ring, height) {
     const points = ring.slice(0, -1).map(([lon, lat]) => [(lon - lon0) * mPerLon, (lat - lat0) * METERS_PER_DEGREE_LAT]);
     const area = ringArea(points);
     const box = boundingRectangle(points);
-    if (!box || area < MIN_AREA_M2 || area / box.area < MIN_FILL) return flat;
+    if (!box || area < MIN_AREA_M2 || area > MAX_AREA_M2 || area / box.area < MIN_FILL) return flat;
+    if (box.halfLong / box.halfShort > MAX_ASPECT) return flat;
 
     const pick = hash(Math.round(lon0 * 1e5), Math.round(lat0 * 1e5), 31) % 100;
     const kind = pick < 65 ? 'gabled' : 'hipped';

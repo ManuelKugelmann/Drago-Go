@@ -242,6 +242,9 @@ test('roofs: tall buildings, sheds and odd shapes stay flat', () => {
     // A triangle fills only half of its bounding rectangle: a roof would hang over.
     const [a, b, c] = house(20, 20);
     assert.equal(roofFor([a, b, c, a], 6).kind, 'flat');
+    // A terrace or a block of joined buildings is not one house: no single roof across it.
+    assert.equal(roofFor(house(60, 10), 6).kind, 'flat');
+    assert.equal(roofFor(house(30, 20), 6).kind, 'flat');
     assert.equal(roofFor(null, 6).kind, 'flat');
 });
 
