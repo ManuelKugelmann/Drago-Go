@@ -168,3 +168,31 @@ export const SPELLINGS_MORE = [
     ...spelt(8, [['Rezension', 'Rezenssion', 'Rezesion'], ['Rhetorik', 'Retorik', 'Rethorik'], ['Enzyklopädie', 'Enziklopädie', 'Enzyklopedie'], ['Philosophie', 'Filosophie', 'Philosofie'],
         ['Souvenir', 'Suvenir', 'Souvenier'], ['Ingenieur', 'Ingeneur', 'Inginieur'], ['Niveau', 'Nivo', 'Niveu'], ['Chance', 'Schance', 'Chanse']]),
 ];
+
+// Terms from grades 9 to 11: the description is asked, the term is the answer.
+const terms = (from, rows) => rows.split('|').map((row) => { const [word, ...forms] = row.split('/'); return { from, word, forms }; });
+export const TERMS = [
+    ...terms(9, 'Gedanken einer Figur in der Ich-Form/innerer Monolog/erlebte Rede/Dialog|Gedanken einer Figur in der Er-Form/erlebte Rede/innerer Monolog/direkte Rede|kurze Erzählung mit offenem Anfang und Schluss/Kurzgeschichte/Novelle/Märchen|Frage, auf die keine Antwort erwartet wird/rhetorische Frage/Ellipse/Ironie|eingefahrene, abgenutzte Vorstellung/Klischee/Motiv/Pointe|Gegeneinander von Figuren im Drama/Konflikt/Monolog/Pointe|Beziehungen der Figuren zueinander/Konstellation/Konflikt/Kulisse|Wechsel der Zeitform im Text/Tempuswechsel/Perspektivwechsel/Stilbruch'),
+    ...terms(10, 'Erzählung mittlerer Länge mit Wendepunkt/Novelle/Kurzgeschichte/Roman|Geschichte, die eine andere umschließt/Rahmenerzählung/Binnenerzählung/Nacherzählung|Geschichte innerhalb einer Geschichte/Binnenerzählung/Rahmenerzählung/Vorgeschichte|Gedicht aus zwei Quartetten und zwei Terzetten/Sonett/Ballade/Ode|das Gegenteil des Gemeinten sagen/Ironie/Ellipse/Metapher|Satz, in dem Teile ausgelassen sind/Ellipse/Ironie/Parataxe|Sprache eines Berufs oder einer Wissenschaft/Fachsprache/Jugendsprache/Dialekt|Sprache einer Region/Dialekt/Fachsprache/Jugendsprache|überraschender Schluss eines Witzes/Pointe/Motiv/Prolog|wiederkehrendes Thema oder Bild in Texten/Motiv/Pointe/Strophe|Stil mit vielen Nomen statt Verben/Nominalstil/Verbalstil/Stilbruch|Epoche der Vernunft im 18. Jahrhundert/Aufklärung/Barock/Romantik|Veränderung einer Sprache über die Zeit/Sprachwandel/Sprachkontakt/Stilbruch|plötzlicher Wechsel der Stilebene/Stilbruch/Sprachwandel/Tempuswechsel'),
+    ...terms(11, 'Epoche des 17. Jahrhunderts: Vergänglichkeit/Barock/Aufklärung/Sturm und Drang|Epoche um 1770: Gefühl und Genie/Sturm und Drang/Barock/Aufklärung|Deutungsrahmen, den Wörter vorgeben/Framing/Fake News/Filterblase|man sieht nur, was zur eigenen Meinung passt/Filterblase/Framing/Kanon|erfundene Nachricht, die echt wirken soll/Fake News/Framing/Glosse|Wort, das mehrere Begriffe zusammenfasst/Oberbegriff/Unterbegriff/Fremdwort|Wörter wie „hier“, „jetzt“, „ich“/Deiktika/Pro-Formen/Konnektoren|Sammlung der als wichtig geltenden Werke/Kanon/Epoche/Gattung|Ausprägung einer Sprache, z. B. ein Dialekt/Sprachvarietät/Sprachwandel/Sprachkontakt'),
+];
+
+export const DEVICE_NAMES = ['rhetorische Frage', 'Übertreibung', 'Ironie', 'Ellipse'];
+export const DEVICES = [
+    ...sorted('rhetorische Frage', ['Wer will das schon?', 'Bin ich etwa dein Diener?', 'Ist das nicht herrlich?', 'Wer hätte das gedacht?', 'Sind wir nicht alle müde?', 'Wollen wir das wirklich?', 'Wer könnte da Nein sagen?', 'Habe ich es nicht gesagt?']),
+    ...sorted('Übertreibung', ['Das habe ich tausendmal gesagt!', 'Ich warte seit einer Ewigkeit.', 'Der Koffer wiegt eine Tonne.', 'Ich könnte ein Pferd essen.', 'Das dauert ja Jahre!', 'Mir platzt gleich der Kopf.', 'Die ganze Welt war da.', 'Ich habe Millionen Fragen.']),
+    ...sorted('Ironie', ['„Tolles Wetter!“ – bei Dauerregen', '„Sehr pünktlich!“ – nach einer Stunde', '„Du bist ja früh dran!“ – viel zu spät', '„Wie ordentlich!“ – im Chaos', '„Das ging ja schnell.“ – nach Stunden', '„Sehr leise!“ – bei großem Lärm'], 10),
+    ...sorted('Ellipse', ['Ende gut, alles gut.', 'Je früher, desto besser.', 'Kein Kommentar.', 'Erst die Arbeit, dann das Spiel.', 'Schnell weg hier!', 'Viel Lärm um nichts.'], 10),
+];
+
+export const REGISTER_NAMES = ['Fachsprache', 'Jugendsprache', 'Dialekt'];
+export const REGISTERS = [
+    ...sorted('Fachsprache', ['die Fotosynthese', 'der Quotient', 'das Substantiv', 'die Diagnose', 'der Algorithmus', 'die Hypotenuse', 'das Sediment', 'die Legislative']),
+    ...sorted('Jugendsprache', ['voll cringe', 'Digga', 'chillen', 'lost sein', 'Das ist safe.', 'krass', 'abhängen', 'Läuft bei dir.']),
+    ...sorted('Dialekt', ['I mog di.', 'a bisserl', 'Moin', 'Pfiat di', 'Ick bin’s.', 'Mädle', 'Wat is dat?', 'Servus mitanand']),
+];
+
+// The noun that belongs to a verb or an adjective; the wrong ones are not words.
+export const NOMINALISATIONS = [
+    'entscheiden/Entscheidung/Entscheidnis/Entscheidheit|frei/Freiheit/Freikeit/Freinis|erkennen/Erkenntnis/Erkennheit/Erkennschaft|wachsen/Wachstum/Wachsung/Wachsheit|hoffen/Hoffnung/Hoffheit/Hoffnis|klug/Klugheit/Klugkeit/Klugnis|dankbar/Dankbarkeit/Dankbarheit/Dankbarung|erleben/Erlebnis/Erlebung/Erlebheit|reich/Reichtum/Reichheit/Reichkeit|verstehen/Verständnis/Verstehung/Verstandheit|ehrlich/Ehrlichkeit/Ehrlichheit/Ehrlichung|fliegen/Flug/Fliegung/Fliegnis|springen/Sprung/Springung/Springnis|schön/Schönheit/Schönkeit/Schönnis|müde/Müdigkeit/Müdheit/Müdung|verändern/Veränderung/Veränderheit/Veränderkeit|gesund/Gesundheit/Gesundkeit/Gesundnis|wahr/Wahrheit/Wahrkeit/Wahrnis|freundlich/Freundlichkeit/Freundlichheit/Freundlichung|beobachten/Beobachtung/Beobachtnis/Beobachtheit|geheim/Geheimnis/Geheimheit/Geheimung|finster/Finsternis/Finsterheit/Finsterkeit',
+].flatMap((rows) => rows.split('|')).map((row) => { const [word, ...forms] = row.split('/'); return { word, forms }; });

@@ -48,6 +48,8 @@ export const LANGUAGE_BY_GRADE = {
         { from: 6, kinds: { wordKindMore: 2, spelling: 3, tense: 1, caseGap: 1, sentencePartMore: 2, comma: 2, clauseKind: 2, passive: 2, dasDass: 2, foreignWord: 1, figure: 1 } },
         { from: 7, kinds: { wordKindMore: 1, spelling: 3, tense: 1, sentencePartMore: 1, comma: 2, clauseKind: 2, passive: 1, dasDass: 2, foreignWord: 2, figure: 2, subjunctive: 2 } },
         { from: 8, kinds: { spelling: 3, tense: 1, comma: 2, clauseKind: 1, passive: 1, dasDass: 1, foreignWord: 3, figure: 2, subjunctive: 2 } },
+        { from: 9, kinds: { spelling: 2, tense: 1, comma: 2, clauseKind: 1, passive: 1, dasDass: 1, foreignWord: 3, figure: 1, subjunctive: 2, term: 3, styleDevice: 2 } },
+        { from: 10, kinds: { spelling: 2, tense: 1, comma: 2, clauseKind: 1, passive: 1, foreignWord: 3, figure: 1, subjunctive: 2, term: 4, styleDevice: 2, register: 2, nominalisation: 2 } },
     ],
     english: [
         { from: 3, kinds: { words: 3, topic: 2, colourDay: 1, numberWord: 1, phrase: 1 } },
@@ -61,6 +63,8 @@ export const LANGUAGE_BY_GRADE = {
         { from: 4, kinds: { italianWords: 3, italianTopic: 1, italianColourDay: 1, italianNumber: 1, italianPhrase: 2 } },
         { from: 5, kinds: { italianWords: 3, italianTopic: 1, italianColourDay: 1, italianNumber: 1, italianPhrase: 2, italianArticle: 2 } },
         { from: 6, kinds: { italianWords: 3, italianTopic: 1, italianColourDay: 1, italianNumber: 1, italianPhrase: 1, italianArticle: 2, italianPlural: 2, italianVerb: 2 } },
+        { from: 8, kinds: { italianWords: 3, italianTopic: 1, italianColourDay: 1, italianNumber: 1, italianPhrase: 1, italianArticle: 2, italianPlural: 2, italianVerb: 2, italianGrammar: 4 } },
+        { from: 9, kinds: { italianWords: 2, italianTopic: 1, italianNumber: 1, italianPhrase: 1, italianArticle: 1, italianPlural: 1, italianVerb: 2, italianGrammar: 6 } },
     ],
 };
 

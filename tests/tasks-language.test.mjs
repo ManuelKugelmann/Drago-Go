@@ -102,7 +102,9 @@ test('German grows with the grade: articles first, then plural, word kinds, spel
     assert.deepEqual(kindsIn('german', 5), ['caseGap', 'comma', 'sentencePartMore', 'spelling', 'tense', 'verbForm', 'wordKind', 'wordKindMore']);
     assert.deepEqual(kindsIn('german', 6), ['caseGap', 'clauseKind', 'comma', 'dasDass', 'figure', 'foreignWord', 'passive', 'sentencePartMore', 'spelling', 'tense', 'wordKindMore']);
     assert.deepEqual(kindsIn('german', 7), ['clauseKind', 'comma', 'dasDass', 'figure', 'foreignWord', 'passive', 'sentencePartMore', 'spelling', 'subjunctive', 'tense', 'wordKindMore']);
-    for (const grade of [8, 9, 13]) assert.deepEqual(kindsIn('german', grade), ['clauseKind', 'comma', 'dasDass', 'figure', 'foreignWord', 'passive', 'spelling', 'subjunctive', 'tense']);
+    assert.deepEqual(kindsIn('german', 8), ['clauseKind', 'comma', 'dasDass', 'figure', 'foreignWord', 'passive', 'spelling', 'subjunctive', 'tense']);
+    assert.deepEqual(kindsIn('german', 9), ['clauseKind', 'comma', 'dasDass', 'figure', 'foreignWord', 'passive', 'spelling', 'styleDevice', 'subjunctive', 'tense', 'term']);
+    for (const grade of [10, 13]) assert.deepEqual(kindsIn('german', grade), ['clauseKind', 'comma', 'figure', 'foreignWord', 'nominalisation', 'passive', 'register', 'spelling', 'styleDevice', 'subjunctive', 'tense', 'term']);
 });
 
 test('English starts in grade 3 with words and gets grammar from grade 5', () => {
@@ -114,16 +116,17 @@ test('English starts in grade 3 with words and gets grammar from grade 5', () =>
     const gaps = (grade) => new Set(tasks('english', grade, 1500).map((task) => afterGap(task.question)).filter(Boolean));
     for (const text of gaps(5)) assert.equal(GRAMMAR_GAPS.find((entry) => entry.text === text).from, 5, text);
     assert.equal(gaps(6).size, GRAMMAR_GAPS.filter((entry) => entry.from <= 6).length);
-    assert.equal(gaps(8).size, GRAMMAR_GAPS.length);
+    assert.equal(gaps(8).size, GRAMMAR_GAPS.filter((entry) => entry.from <= 8).length);
+    assert.ok([...gaps(9)].some((text) => GRAMMAR_GAPS.find((entry) => entry.text === text).from === 9));
 });
 
 test('Italian grows by steps of its own: words, then phrases, the article, plural and verb forms', () => {
     assert.deepEqual(kindsIn('italian', 3), ['italian words', 'italianColourDay', 'italianNumber', 'italianTopic']);
     assert.deepEqual(kindsIn('italian', 4), ['italian words', 'italianColourDay', 'italianNumber', 'italianPhrase', 'italianTopic']);
     assert.deepEqual(kindsIn('italian', 5), ['italian words', 'italianArticle', 'italianColourDay', 'italianNumber', 'italianPhrase', 'italianTopic']);
-    for (const grade of [6, 8, 13]) {
-        assert.deepEqual(kindsIn('italian', grade), ['italian words', 'italianArticle', 'italianColourDay', 'italianNumber', 'italianPhrase', 'italianPlural', 'italianTopic', 'italianVerb']);
-    }
+    assert.deepEqual(kindsIn('italian', 6), ['italian words', 'italianArticle', 'italianColourDay', 'italianNumber', 'italianPhrase', 'italianPlural', 'italianTopic', 'italianVerb']);
+    assert.deepEqual(kindsIn('italian', 8), ['italian words', 'italianArticle', 'italianColourDay', 'italianGrammar', 'italianNumber', 'italianPhrase', 'italianPlural', 'italianTopic', 'italianVerb']);
+    for (const grade of [9, 13]) assert.deepEqual(kindsIn('italian', grade), ['italian words', 'italianArticle', 'italianGrammar', 'italianNumber', 'italianPhrase', 'italianPlural', 'italianTopic', 'italianVerb']);
 });
 
 test('before a language starts at school its dragons ask maths', () => {

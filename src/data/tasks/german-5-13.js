@@ -1,10 +1,10 @@
-// German task kinds that start in the Gymnasium (grades 5–8 so far). See index.js for the shapes.
+// German task kinds that start in the Gymnasium (grades 5–11; the plans for 12 and 13 could not be read). See index.js for the shapes.
 // Sources: LehrplanPLUS Gymnasium Deutsch 5 to 8, Lernbereich 4 (4.2 structures, 4.3 spelling) and 3.1 (texts),
 // read on lehrplanplus.bayern.de in December 2026. The plan names the kinds of word and the parts of a sentence,
 // but neither the four cases nor Konjunktiv I and II by name – so they are not asked by name.
 import {
     WORD_KINDS_MORE, WORDS_BY_KIND, SENTENCE_PART_NAMES_MORE, SENTENCE_PARTS_MORE, COMMAS, CLAUSE_NAMES, CLAUSES, PASSIVES, DAS_DASS,
-    SUBJUNCTIVES, FOREIGN_WORDS, FIGURE_NAMES, FIGURES,
+    SUBJUNCTIVES, FOREIGN_WORDS, FIGURE_NAMES, FIGURES, TERMS, DEVICE_NAMES, DEVICES, REGISTER_NAMES, REGISTERS, NOMINALISATIONS,
 } from '../german-secondary.js';
 
 export const KINDS = {
@@ -32,4 +32,17 @@ export const KINDS = {
         shape: 'sort', question: 'Welches sprachliche Bild?  „{text}“', groups: FIGURE_NAMES, items: FIGURES,
         source: 'Gym Deutsch 5, 4.1: sprachliche Bilder; 6, 3.1: Personifikation; 7, 3.1: Metaphern (Vergleich: game\'s own)',
     },
+    term: {
+        shape: 'pick', question: 'Wie heißt das?  {word}', items: TERMS,
+        source: 'Gym Deutsch 9, 2 and 3.1: Kurzgeschichte, innerer Monolog, erlebte Rede, Tempuswechsel; 10, 2 and 4.1: Novelle, Sonett, Ironie, Ellipse, Register, Aufklärung; 11, 2 and 4: Barock, Sturm und Drang, Framing, Deiktika (wording of the descriptions: game\'s own)',
+    },
+    styleDevice: {
+        shape: 'sort', question: 'Welches Stilmittel?  {text}', groups: DEVICE_NAMES, items: DEVICES,
+        source: 'Gym Deutsch 9, 3.1: Übertreibung, rhetorische Frage; 10, 4.1: Ironie, Ellipse',
+    },
+    register: {
+        shape: 'sort', question: 'Welche Sprache ist das?  „{text}“', groups: REGISTER_NAMES, even: true, items: REGISTERS,
+        source: 'Gym Deutsch 10, 4.1: Register (Fachsprache, Dialekt, Jugendsprache)',
+    },
+    nominalisation: { shape: 'pick', question: 'Welches Nomen gehört zu „{word}“?', items: NOMINALISATIONS, source: 'Gym Deutsch 10, 4.2: Nominalisierungen' },
 };
