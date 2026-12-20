@@ -111,11 +111,10 @@ export const COMPOUNDS = [
     { word: 'Wasser + Flasche', forms: ['Wasserflasche', 'Wassersflasche', 'Wässerflasche'] },
 ];
 
-// A few words in small letters; which one is the noun and gets a capital. From grade 5: verbs and
-// adjectives used as nouns.
-const capital = (text, from) => {
+// A few words in small letters; which one is the noun and gets a capital.
+const capital = (text) => {
     const [first, middle, noun] = text.split(' ').map((word) => word[0].toUpperCase() + word.slice(1));
-    return { text, forms: [noun, middle, first], ...(from ? { from } : {}) };
+    return { text, forms: [noun, middle, first] };
 };
 export const CAPITALS = [
     'ein kleiner vogel', 'das rote auto', 'der alte baum', 'eine süße katze', 'mein neuer ball', 'die helle sonne',
@@ -123,10 +122,7 @@ export const CAPITALS = [
     'viele bunte blumen', 'die große freude', 'eine tolle idee', 'der schöne traum', 'das große glück', 'mit dem hund',
     'auf dem berg', 'in der schule', 'vor lauter angst', 'ohne meinen bruder', 'bei schönem wetter', 'für meine oma',
     'zwei schnelle pferde', 'kein einziger fehler',
-].map((text) => capital(text)).concat([
-    'das laute lachen', 'beim schnellen laufen', 'zum leisen singen', 'das lange warten', 'beim lauten lesen',
-    'nach dem essen', 'das schöne wandern', 'vom vielen üben', 'etwas ganz neues', 'nichts wirklich schlimmes',
-].map((text) => capital(text, 5)));
+].map(capital);
 
 // The verb in the form that fits the person.
 export const PERSON_FORMS = [

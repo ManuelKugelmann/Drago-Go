@@ -92,12 +92,14 @@ test('the lists are complete, have no doubles, and every entry has one right and
 
 test('German grows with the grade: articles first, then plural, word kinds, spelling, tenses, cases', () => {
     assert.deepEqual(kindsIn('german', 1), ['article', 'rhyme', 'syllables', 'vowel']);
-    assert.deepEqual(kindsIn('german', 2), ['article', 'compound', 'opposite', 'personForm', 'plural', 'rhyme', 'spelling', 'syllables', 'wordKind']);
+    assert.deepEqual(kindsIn('german', 2), ['article', 'compound', 'opposite', 'personForm', 'plural', 'rhyme', 'spelling', 'syllables', 'vowel', 'wordKind']);
     // grades 3 and 4 say when it happens; the names of the tenses start in grade 5
     assert.deepEqual(kindsIn('german', 3), ['article', 'capital', 'comparison', 'compound', 'opposite', 'personForm', 'plural', 'spelling', 'tenseTime', 'verbForm', 'wordFamily', 'wordKind']);
     assert.deepEqual(kindsIn('german', 4), ['capital', 'caseGap', 'comparison', 'compound', 'opposite', 'sentencePart', 'spelling', 'tenseTime', 'verbForm', 'wordFamily', 'wordKind']);
     for (const task of tasks('german', 4)) if (task.question.startsWith('Wann')) assert.deepEqual(task.choices, ['jetzt', 'früher', 'später']);
-    for (const grade of [5, 9, 13]) assert.deepEqual(kindsIn('german', grade), ['capital', 'caseGap', 'sentencePart', 'spelling', 'tense', 'verbForm', 'wordKind']);
+    assert.deepEqual(kindsIn('german', 5), ['caseGap', 'sentencePart', 'spelling', 'tense', 'verbForm', 'wordKind']);
+    assert.deepEqual(kindsIn('german', 6), ['caseGap', 'sentencePart', 'spelling', 'tense', 'wordKind']);
+    for (const grade of [7, 9, 13]) assert.deepEqual(kindsIn('german', grade), ['caseGap', 'spelling', 'tense', 'wordKind']);
 });
 
 test('English starts in grade 3 with words and gets grammar from grade 5', () => {

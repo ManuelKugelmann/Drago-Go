@@ -1,4 +1,4 @@
-// One short clue for every noun of words.js, written for this game (nothing taken from a book or a site).
+// One short clue for many nouns of words.js, written for this game (nothing taken from a book or a site).
 // A clue has eight words at most, fits one word of the list only, and never holds its own answer.
 // Used by the mini-game "Buchstaben-Brücke" (src/games/bridge/rules.js); tests/games-bridge.test.mjs checks the rules above.
 export const DEFINITIONS = [
