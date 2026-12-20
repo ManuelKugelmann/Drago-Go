@@ -270,7 +270,7 @@ function drawPainted(ctx, kind, px, py, T, view, { image, size, dx }) {
 /** Draws one thing at its tile. `T` is the tile size in CSS px. art: the pictures that have loaded. */
 export function drawThing(ctx, island, state, thing, T, art) {
     const view = {
-        done: Boolean(state.done[thing.id]), steps: state.steps[thing.id] ?? 0, placed: state.placed, wanted: island.gems, cave: island.theme === 'cave', needs: thing.needs,
+        done: Boolean(state.done[thing.id]), steps: state.steps[thing.id] ?? 0, placed: state.placed, wanted: island.gems, cave: island.theme === 'cave', theme: island.theme, needs: thing.needs,
         turned: island.tiles[thing.y][thing.x - 1] === 'river',
     };
     const painted = thingPicture(thing.kind, view, art);

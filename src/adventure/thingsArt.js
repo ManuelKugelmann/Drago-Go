@@ -5,7 +5,7 @@ import { THING_ART } from '../data/adventureArt.js';
 const SIZE = { chest: 0.9, gate: 1.12, secret: 0.9, shrine: 1.05, bush: 1, exit: 1.12, bridge: 1.08 };
 
 /**
- * view: what things.js knows about the thing (done, cave, needs, placed, wanted).
+ * view: what things.js knows about the thing (done, theme, needs, placed, wanted).
  * -> { image, size, dx: shift to the side in tiles } or null when the thing is drawn in code.
  */
 export function thingPicture(kind, view, art) {
@@ -20,7 +20,7 @@ export function thingPicture(kind, view, art) {
         const image = art.get(THING_ART.boulder.closed);
         return image ? { image, size: view.done ? 0.6 : 1, dx: view.done ? 0.3 : 0 } : null;
     }
-    const states = (view.cave && THING_ART.cave[kind]) || THING_ART[kind];
+    const states = THING_ART.themes[view.theme]?.[kind] ?? THING_ART[kind];
     if (!states) return null;
     const open = kind === 'exit' ? view.placed >= view.wanted : view.done;
     const image = art.get((open && states.open) || states.closed);

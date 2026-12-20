@@ -109,15 +109,15 @@ test('every listed picture is a file in public/art', () => {
 });
 
 test('a thing has a picture only when it has loaded; a power spot has one for the state that is painted', () => {
-    const art = new Map([...Object.values(THING_ART.chest), THING_ART.boulder.closed, THING_ART.power.ice.open, THING_ART.power.fire.closed, ...Object.values(THING_ART.cave.bush), ...Object.values(THING_ART.cave.exit)].map((name) => [name, name]));
+    const art = new Map([...Object.values(THING_ART.chest), THING_ART.boulder.closed, THING_ART.power.ice.open, THING_ART.power.fire.closed, ...Object.values(THING_ART.themes.cave.bush), ...Object.values(THING_ART.themes.cave.exit)].map((name) => [name, name]));
     assert.equal(thingPicture('chest', { done: false }, new Map()), null);
     assert.equal(thingPicture('chest', { done: false }, art).image, THING_ART.chest.closed);
     assert.equal(thingPicture('chest', { done: true }, art).image, THING_ART.chest.open);
     assert.equal(thingPicture('gate', { done: false }, art), null); // not loaded
-    assert.equal(thingPicture('bush', { done: false, cave: false }, art), null); // the bush above ground has its own pair, not loaded here
-    assert.equal(thingPicture('bush', { done: true, cave: true }, art).image, THING_ART.cave.bush.open);
-    assert.equal(thingPicture('exit', { cave: true, placed: 2, wanted: 3 }, art).image, THING_ART.cave.exit.closed);
-    assert.equal(thingPicture('exit', { cave: true, placed: 3, wanted: 3 }, art).image, THING_ART.cave.exit.open);
+    assert.equal(thingPicture('bush', { done: false, theme: 'island' }, art), null); // the bush above ground has its own pair, not loaded here
+    assert.equal(thingPicture('bush', { done: true, theme: 'cave' }, art).image, THING_ART.themes.cave.bush.open);
+    assert.equal(thingPicture('exit', { theme: 'cave', placed: 2, wanted: 3 }, art).image, THING_ART.themes.cave.exit.closed);
+    assert.equal(thingPicture('exit', { theme: 'cave', placed: 3, wanted: 3 }, art).image, THING_ART.themes.cave.exit.open);
     assert.equal(thingPicture('power', { needs: 'ice', done: false }, art), null); // the glint on the water is drawn
     assert.equal(thingPicture('power', { needs: 'ice', done: true }, art).image, THING_ART.power.ice.open);
     assert.equal(thingPicture('power', { needs: 'fire', done: false }, art).image, THING_ART.power.fire.closed);

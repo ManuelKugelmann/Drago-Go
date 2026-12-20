@@ -23,9 +23,9 @@ const namesIn = (entry) => (typeof entry === 'string' ? [entry] : entry ? Object
 
 /** The names of all pictures a theme can use. */
 export function artNames(theme) {
-    const { cave, ...everywhere } = THING_ART;
+    const { themes, ...everywhere } = THING_ART;
     const standing = Object.values(STANDING_ART[theme] ?? {}).map((entry) => entry.names);
-    return [...new Set([...namesIn(GROUND_ART[theme]), ...namesIn(standing), ...namesIn(everywhere), ...(theme === 'cave' ? namesIn(cave) : [])])];
+    return [...new Set([...namesIn(GROUND_ART[theme]), ...namesIn(standing), ...namesIn(everywhere), ...namesIn(themes[theme])])];
 }
 
 /** -> Map name -> picture, with whatever has loaded in time. */

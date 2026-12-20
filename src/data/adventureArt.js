@@ -34,7 +34,7 @@ export const STANDING_ART = {
     },
 };
 
-// The things of a level, by kind and state. `cave` holds what looks different underground.
+// The things of a level, by kind and state. `themes` holds what looks different in one theme.
 // `power`: the spots for one kind of dragon, by that kind; a state without a picture is drawn in code
 // (the glint on the water before the ice floe, the puddle after the ice block).
 export const THING_ART = {
@@ -52,8 +52,13 @@ export const THING_ART = {
         forest: { closed: 'adventure/spot-leaf-tangle' },
         desert: { closed: 'adventure/spot-sand-heap' },
     },
-    cave: {
-        bush: { open: 'adventure/cave-bush-empty', closed: 'adventure/cave-bush' },
-        exit: { open: 'adventure/cave-exit-open', closed: 'adventure/cave-exit-closed' },
+    themes: {
+        cave: {
+            bush: { open: 'adventure/cave-bush-empty', closed: 'adventure/cave-bush' },
+            exit: { open: 'adventure/cave-exit-open', closed: 'adventure/cave-exit-closed' },
+        },
+        snow: {
+            bush: { open: 'adventure/snow-bush-empty', closed: 'adventure/snow-bush' },
+        },
     },
 };
