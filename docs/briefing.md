@@ -35,7 +35,7 @@ Only the map session edits it; ask it for changes.
 | mini-games: language | done (13115c) | `src/games/articles/` | "Wörter sortieren": articles / word kinds for German, translations for English and Italian | done |
 | mini-games: times-table ride | done (f5c246) | `src/games/ride/` | "Reihen-Rutsch", port of the owner's runner prototype | done |
 | growth + dragon book | done (f5c246) | `src/care/growth.js`, `src/book/` | Friends gain experience (task 10, game 15, feeding 3; at most 60 a day), levels 1–10, visible growth; "Drachenbuch" with all species | done |
-| adventure | f5c246 ("coder and architect") | `src/adventure/`, `src/data/islands.js` | One island done; cave levels next (`openAdventure({ friend, grade, level })`, e.g. 'sea' reached through the base's tunnel) | in progress |
+| adventure | f5c246 ("coder and architect") | `src/adventure/`, `src/data/islands.js` | Levels as data with a theme: island "Insel der vier Steine" and cave "Das Höhlenmeer" done; cave levels 'cavern' and 'crystal', an exit to the surface and one secret per level next | in progress |
 | quests | done (f5c246) | `src/quests/`, `src/data/quests.js` | Three reachable daily goals, 2 stars + 2 berries each, a streak that only counts up; board at the camp | done |
 | dragon garden | done (13115c) | `src/garden/`, `src/data/garden.js` | "Drachengarten": 23 steps in 5 areas, 230 stars, 2–3 looks per step | done |
 | dragon base | done (13115c, "techartist") | `src/base/`, `src/home/`, `src/data/base.js` | 2.5D side-view home in a floating rock; caverns and passages are discovered with stars and tasks; `openHome()` | first version done |
