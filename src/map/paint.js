@@ -320,6 +320,18 @@ export function paintMap(map) {
         }
     }, firstRoad);
 
+    // Property lines (Bavaria): the land survey's open parcel map, drawn faintly when zoomed in close.
+    // The service only answers from zoom 16 on.
+    map.addSource('parcels', {
+        type: 'raster',
+        tiles: ['https://geoservices.bayern.de/od/wms/alkis/v1/parzellarkarte?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=by_alkis_parzellarkarte_umr_schwarz&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=512&HEIGHT=512&FORMAT=image/png&TRANSPARENT=true'],
+        tileSize: 512,
+        minzoom: 16,
+        bounds: [8.8, 47.2, 14, 50.6],
+        attribution: '<a href="https://www.geodaten.bayern.de">Bayerische Vermessungsverwaltung – www.geodaten.bayern.de</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>'
+    });
+    map.addLayer({ id: 'parcels', type: 'raster', source: 'parcels', minzoom: 16, paint: { 'raster-opacity': 0.28 } }, firstRoad);
+
     // Where the land survey has counted the trees (Bavaria), every real tree stands at its real place
     // and is as tall as it really is. Elsewhere the scattered trees below fill woods and parks.
     map.addSource('real-trees', {
