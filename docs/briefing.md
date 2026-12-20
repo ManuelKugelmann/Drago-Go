@@ -155,6 +155,8 @@ Records live under the storage key `care` = `{ [friendId]: { fedAt, taskAt } }`;
 
 ```js
 emit('friend:new', friend)   on('friend:new', fn)
+// also: 'task:solved' { friendId | null }, 'game:won' { friendId, game }, 'dragon:fed' { friendId },
+//       'berries:picked' { count }, 'island:done' { friendId }
 ```
 
 ## Open decisions (defaults in use until the owner rules)

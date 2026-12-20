@@ -5,6 +5,7 @@ import { setArt } from '../art.js';
 import { CATEGORIES, SUBJECTS } from '../data/dragons.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
+import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
 import { load } from '../storage/storage.js';
 import { check, newTask } from '../tasks/tasks.js';
@@ -106,7 +107,10 @@ export async function startEncounter(dragon) {
             if (locked || input === '') return;
             const correct = check(task, input);
             // Every right answer is worth a star for the garden.
-            if (correct) earnStars('task');
+            if (correct) {
+                earnStars('task');
+                emit('task:solved', { friendId: null });
+            }
             const result = applyAnswer(progress, correct);
             progress = result.progress;
             showStars();

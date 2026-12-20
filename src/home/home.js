@@ -9,6 +9,7 @@ import { START_FOOD, useFood } from '../care/food.js';
 import { dragonImage } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { gamesFor, playGame } from '../games/games.js';
+import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
 import { load, update } from '../storage/storage.js';
 import { askTask } from './task.js';
@@ -98,6 +99,7 @@ export async function openHome() {
             feedButton.addEventListener('click', async () => {
                 // One berry per feeding; berries come from the bushes on the map.
                 food = await update('food', START_FOOD, useFood);
+                emit('dragon:fed', { friendId: friend.id });
                 care(friend, feed, 'Mmh, lecker! Danke!', 'feed');
             });
             const taskButton = element('button', 'home-learn', 'Aufgabe lösen');
@@ -105,6 +107,7 @@ export async function openHome() {
             taskButton.addEventListener('click', async () => {
                 if (await askTask(grownFriend, grade)) {
                     earnStars('task');
+                    emit('task:solved', { friendId: friend.id });
                     care(friend, taskSolved, 'Juhu, wieder etwas gelernt!', 'task');
                 }
             });
@@ -118,6 +121,7 @@ export async function openHome() {
                     const { won } = await playGame(game.id, { friend: grownFriend, grade });
                     if (won) {
                         earnStars('game');
+                        emit('game:won', { friendId: friend.id, game: game.id });
                         care(friend, taskSolved, 'Das hat Spaß gemacht!', 'game');
                     }
                 });
