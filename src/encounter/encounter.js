@@ -2,12 +2,12 @@
 // along by its own choice. Wrong answers only mean "try again".
 import './encounter.css';
 import { ABILITIES } from '../data/abilities.js';
-import { CATEGORIES, SUBJECTS } from '../data/dragons.js';
+import { CATEGORIES } from '../data/dragons.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
-import { asked } from '../storage/learned.js';
+import { asked, likes } from '../storage/learned.js';
 import { load } from '../storage/storage.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
 import { NEEDED, applyAnswer, startProgress } from './progress.js';
@@ -65,10 +65,9 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             void bubble.offsetWidth; // restart the animation
             bubble.classList.add('pop');
         };
-        const subject = SUBJECTS[dragon.subject]?.name ?? 'Aufgaben';
 
         $('h2').textContent = dragon.name;
-        $('.encounter-category').textContent = `${CATEGORIES[dragon.category]?.name ?? ''} · mag ${subject}`;
+        $('.encounter-category').textContent = `${CATEGORIES[dragon.category]?.name ?? ''} · ${likes(dragon.subject)}`;
 
         // Live animated dragon; the drawn picture is the fallback if the canvas rig fails.
         let live = null;

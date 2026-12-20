@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defaultSubjects, subjectsFor, askedSubject, SWITCHES, CHOICE_FROM_GRADE } from '../src/storage/subjects-value.js';
-import { setLearned, asked } from '../src/storage/learned.js';
+import { setLearned, asked, likes } from '../src/storage/learned.js';
 import { gamesFor } from '../src/games/games.js';
 import { SUBJECTS } from '../src/data/dragons.js';
 
@@ -48,6 +48,8 @@ test('the games offered follow the subject that is asked', () => {
         const own = gamesFor(italian, 8).map((game) => game.id);
         setLearned({ english: true, italian: false });
         assert.equal(asked('italian'), 'german');
+        assert.equal(likes('italian'), 'übt heute Deutsch mit dir');
+        assert.equal(likes('english'), 'mag Englisch');
         assert.deepEqual(gamesFor(italian, 8).map((game) => game.id), gamesFor({ subject: 'german' }, 8).map((game) => game.id));
         assert.ok(own.length > 0);
         assert.ok(gamesFor({ subject: 'english' }, 8).length > 0);

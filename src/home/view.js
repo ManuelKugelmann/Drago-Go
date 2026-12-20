@@ -1,6 +1,7 @@
 // What the "Meine Drachen" screen shows for each friend. Pure: friends, care records and `now` in, cards out.
 import { LOW, careState, newRecord } from '../care/care.js';
-import { CATEGORIES, SUBJECTS } from '../data/dragons.js';
+import { CATEGORIES } from '../data/dragons.js';
+import { likes } from '../storage/learned.js';
 
 const SAYS = {
     happy: 'Mir geht es gut!',
@@ -26,12 +27,11 @@ export function homeCards(friends, records, now) {
         .map((friend) => {
             const state = careState(records?.[friend.id] ?? newRecord(friend), now);
             const category = CATEGORIES[friend.category]?.name;
-            const subject = SUBJECTS[friend.subject]?.name ?? 'Aufgaben';
             return {
                 friend,
                 mood: state.mood,
                 says: state.mood === 'sick' ? restingSays(state) : SAYS[state.mood],
-                about: category ? `${category} · mag ${subject}` : `mag ${subject}`,
+                about: category ? `${category} · ${likes(friend.subject)}` : likes(friend.subject),
                 food: percent(state.food),
                 learning: percent(state.learning),
                 canFeed: state.food < FULL,
