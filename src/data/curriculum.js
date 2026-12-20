@@ -68,8 +68,13 @@ export const PATH_BY_GRADE = [
 
 // "Drachensteine" (src/games/gems): which numbers lie on the stones and how they may be written.
 // max: largest value of a stone. forms: plus = "4+2", minus = "9−3", times = "2·3", divide = "12:2".
+// sums: boards where three stones add up to a goal. stones and goals: [smallest, largest, step].
 export const GEMS_BY_GRADE = [
-    { from: 2, max: 20, forms: ['plus', 'minus'] },
-    { from: 3, max: 40, forms: ['plus', 'minus', 'times'] },
-    { from: 4, max: 60, forms: ['plus', 'minus', 'times', 'divide'] },
+    { from: 2, max: 20, forms: ['plus', 'minus'], sums: { stones: [2, 25, 1], goals: [25, 40, 5] } },
+    { from: 3, max: 40, forms: ['plus', 'minus', 'times'], sums: { stones: [5, 60, 1], goals: [60, 100, 5] } },
+    { from: 4, max: 60, forms: ['plus', 'minus', 'times', 'divide'], sums: { stones: [20, 600, 10], goals: [500, 1000, 50] } },
 ];
+
+// German words whose kind cannot be read off the ending: nouns that look like verbs, adjectives on -en.
+// On the word boards of "Drachensteine" from this grade on.
+export const GEMS_TRICKY_WORDS = { from: 3, Nomen: ['Essen', 'Leben', 'Lachen', 'Kuchen', 'Regen', 'Wagen', 'Ofen'], Adjektive: ['golden', 'offen', 'trocken', 'selten'] };

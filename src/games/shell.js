@@ -3,6 +3,8 @@
 //   it draws itself into `stage`, tells the child things with say(text) and ends the round with
 //   finish(won, text?). It keeps nothing outside `stage`; the shell empties it. What must survive "Nochmal"
 //   (a choice the child made) goes into `memory`, an object that lives as long as the game stays open.
+// A screen may export `options`: ownDragon – it shows the dragon itself, the head keeps none;
+//   confirmLeave – a long game: "Zurück" asks once before the run is given up.
 import './shell.css';
 import { dragonImage } from '../dragons/canvas.js';
 
@@ -21,15 +23,23 @@ export function openShell(game, screen, { friend, grade }) {
             </header>
             <p class="game-say" role="status"></p>
             <div class="game-stage"></div>
+            <div class="game-leave" hidden>
+                <button type="button" class="game-stay">Weiterspielen</button>
+                <button type="button" class="game-go secondary">Aufhören</button>
+            </div>
             <div class="game-end" hidden>
                 <button type="button" class="game-again secondary">Nochmal</button>
                 <button type="button" class="game-done">Fertig</button>
             </div>`;
         const $ = (selector) => overlay.querySelector(selector);
         const memory = {};
-        const say = (text) => { $('.game-say').textContent = text; };
+        const options = screen.options ?? {};
+        let asking = false, said = ''; // while the child is asked about leaving, what the game says waits in `said`
+        const show = (text) => { $('.game-say').textContent = text; };
+        const say = (text) => { said = text; if (!asking) show(text); };
         $('#game-title').textContent = game.name;
-        $('.game-dragon').append(dragonImage(friend, 56, { growth: friend.growth })); // same size as .game-dragon in shell.css
+        if (options.ownDragon) $('.game-dragon').remove();
+        else $('.game-dragon').append(dragonImage(friend, 56, { growth: friend.growth })); // same size as .game-dragon in shell.css
 
         function close(won) {
             overlay.remove();
@@ -37,6 +47,7 @@ export function openShell(game, screen, { friend, grade }) {
         }
 
         function finish(won, text) {
+            ask(false); // a round that ends by itself answers the question
             $('.game-stage').replaceChildren();
             say(text ?? (won ? `Geschafft! ${friend.name} freut sich.` : 'Fast! Magst du es nochmal versuchen?'));
             $('.game-end').hidden = false;
@@ -54,7 +65,19 @@ export function openShell(game, screen, { friend, grade }) {
             screen.start($('.game-stage'), { friend, grade, random: Math.random, say, finish, memory });
         }
 
-        $('.game-close').addEventListener('click', () => close(false));
+        // Asking hides the game, so nothing is played meanwhile; "Weiterspielen" shows it again as it was.
+        function ask(now) {
+            asking = now;
+            $('.game-leave').hidden = !asking;
+            $('.game-stage').hidden = asking;
+            $('.game-close').hidden = asking;
+            show(asking ? 'Willst du wirklich aufhören? Dein Spiel geht dann verloren.' : said);
+            if (asking) $('.game-stay').focus();
+        }
+
+        $('.game-close').addEventListener('click', () => (options.confirmLeave ? ask(true) : close(false)));
+        $('.game-stay').addEventListener('click', () => ask(false));
+        $('.game-go').addEventListener('click', () => close(false));
         $('.game-again').addEventListener('click', round);
         document.body.append(overlay);
         round();

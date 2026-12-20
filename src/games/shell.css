@@ -57,7 +57,7 @@
 
 .game-stage:empty { display: none; }
 
-.game-end {
+.game-end, .game-leave {
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -67,7 +67,7 @@
     max-width: 320px;
 }
 
-.game-end[hidden] { display: none; }
+.game-end[hidden], .game-leave[hidden], .game-stage[hidden] { display: none; }
 
 /* Number pad shared by the games (src/games/pad.js). */
 .game-pad {

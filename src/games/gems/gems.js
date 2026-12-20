@@ -2,16 +2,18 @@
 // to swap them; three stones of one class in a line are collected.
 import './gems.css';
 import { dragonImage } from '../../dragons/canvas.js';
-import { BOARDS, COLLECT, GOALS, NEEDED, SIZE, TRIES, areNeighbours, goalMoves, goalsFor, hintFor, isWon, newCells, reshuffled, swap } from './rules.js';
-import { newClasses } from './stones.js';
+import { BOARDS, COLLECT, GOALS, NEEDED, TRIES, areNeighbours, goalsFor, hintFor, isCalm, isWon, newCells, reshuffled, swap } from './rules.js';
+import { newBoard } from './stones.js';
 
 const STEP = 420; // ms for stones to go and new ones to come
 const HINT_AFTER = 14000; // ms without a swap before a stone worth a look lights up
 const PUSH = 16; // px a finger moves before a touch is a push towards the neighbour
 
+export const options = { ownDragon: true, confirmLeave: true };
+
 export function start(stage, { friend, grade, random, say, finish }) {
-    let board = 0, turn = 0; // which board of the run, which goal on it
-    let made = null, goals = [], cells = [];
+    let index = 0, turn = 0; // which board of the run, which goal on it
+    let board = null, goals = [], cells = [], buttons = [];
     let have = 0, tries = TRIES, reached = 0;
     let chosen = null, locked = false, hintTimer = 0, pushFrom = null;
     let hinted = null; // the stone that lit up for this goal; every goal gives one hint
@@ -27,32 +29,43 @@ export function start(stage, { friend, grade, random, say, finish }) {
         <div class="gems-board"></div>`;
     const $ = (selector) => screen.querySelector(selector);
     const grid = $('.gems-board');
-    grid.style.setProperty('--size', SIZE);
     $('.gems-dragon').append(dragonImage(friend, 64, { growth: friend.growth, mood: 'happy' }));
     const dots = Array.from({ length: BOARDS * GOALS }, () => $('.gems-dots').appendChild(document.createElement('span')));
-    const buttons = Array.from({ length: SIZE * SIZE }, (_, cell) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'gems-stone';
-        button.dataset.cell = cell;
-        return grid.appendChild(button);
-    });
+    function layStones() {
+        grid.style.setProperty('--size', board.size);
+        grid.dataset.mode = board.mode;
+        buttons = Array.from({ length: board.size * board.size }, (_, cell) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'gems-stone';
+            button.dataset.cell = cell;
+            return button;
+        });
+        grid.replaceChildren(...buttons);
+    }
 
-    const goalClass = () => made.classes.find((cls) => cls.value === goals[turn]);
-    const askText = () => (made.mode === 'words' ? `Sammle ${COLLECT} ${goalClass().name}!` : `Sammle ${COLLECT} Steine, die ${goalClass().name} ergeben!`);
+    const ASK = {
+        words: (goal) => `Sammle ${COLLECT} ${goal}!`,
+        numbers: (goal) => `Sammle ${COLLECT} Steine, die ${goal} ergeben!`,
+        sums: (goal) => `Lege drei Steine in eine Reihe, die zusammen ${goal} ergeben!`,
+    };
+    const OTHER_LINE = { words: (goal) => `Eine Reihe – aber wir sammeln gerade ${goal}.`, numbers: (goal) => `Eine Reihe – aber wir sammeln gerade ${goal}.` };
+    const WRONG = {
+        words: 'Das gibt keine Dreierreihe. Welche drei Steine gehören zusammen?',
+        numbers: 'Das gibt keine Dreierreihe. Welche drei Steine gehören zusammen?',
+        sums: 'Das passt noch nicht. Welche drei Steine ergeben zusammen die Zahl?',
+    };
     const after = (ms, work) => setTimeout(() => { if (screen.isConnected) work(); }, ms);
 
     function draw(fresh = []) {
         buttons.forEach((button, cell) => {
             button.textContent = cells[cell].text;
-            button.classList.toggle('long', cells[cell].text.length > 4);
-            button.classList.toggle('longer', cells[cell].text.length > 6);
             button.classList.toggle('chosen', cell === chosen);
             button.classList.remove('gone', 'no');
             button.classList.toggle('hint', cell === hinted);
             button.classList.toggle('fresh', fresh.includes(cell));
         });
-        $('.gems-ask').textContent = askText();
+        $('.gems-ask').textContent = ASK[board.mode](goals[turn]);
         $('.gems-count').textContent = `${Math.min(have, COLLECT)} von ${COLLECT} · noch ${tries} ${tries === 1 ? 'Zug' : 'Züge'}`;
     }
 
@@ -62,20 +75,20 @@ export function start(stage, { friend, grade, random, say, finish }) {
         if (hinted === 'given') return;
         hintTimer = after(HINT_AFTER, () => {
             if (locked || hinted != null) return;
-            hinted = hintFor(random, cells, goals[turn]);
+            hinted = hintFor(random, cells, board, goals[turn]);
             draw();
             say('Schau dir den leuchtenden Stein an. Wohin passt er?');
         });
     }
 
     function nextGoal(wasReached) {
-        dots[board * GOALS + turn].className = wasReached ? 'right' : 'wrong';
+        dots[index * GOALS + turn].className = wasReached ? 'right' : 'wrong';
         if (wasReached) reached += 1;
         turn += 1;
         if (turn < GOALS) return startGoal(wasReached ? 'Geschafft! Jetzt sammeln wir etwas anderes.' : 'Fast! Jetzt sammeln wir etwas anderes.');
-        board += 1;
+        index += 1;
         turn = 0;
-        if (board < BOARDS) return startBoard(`Brett ${board + 1} von ${BOARDS}: neue Steine!`);
+        if (index < BOARDS) return startBoard(`Brett ${index + 1} von ${BOARDS}: neue Steine!`);
         clearTimeout(hintTimer);
         const won = isWon(reached);
         finish(won, won ? `${reached} von ${BOARDS * GOALS} Sammlungen geschafft! ${friend.name} freut sich riesig.`
@@ -87,17 +100,18 @@ export function start(stage, { friend, grade, random, say, finish }) {
         tries = TRIES;
         chosen = null;
         hinted = null;
-        const mixed = goalMoves(cells, goals[turn]).length === 0;
-        if (mixed) cells = reshuffled(random, cells, made.classes, goals[turn]);
+        const mixed = !isCalm(cells, board, goals[turn]);
+        if (mixed) cells = reshuffled(random, cells, board, goals[turn]);
         say(mixed ? `${text} Die Steine mischen sich neu.` : text);
         draw();
         waitForHint();
     }
 
     function startBoard(text) {
-        made = newClasses({ subject: friend.subject, grade, random });
-        goals = goalsFor(random, made.classes);
-        cells = newCells(random, made.classes, goals[0]);
+        board = newBoard({ subject: friend.subject, grade, random, index });
+        goals = goalsFor(random, board);
+        cells = newCells(random, board, goals[0]);
+        layStones();
         startGoal(text);
     }
 
@@ -115,11 +129,11 @@ export function start(stage, { friend, grade, random, say, finish }) {
     }
 
     function trySwap(a, b) {
-        if (locked || !areNeighbours(a, b)) return;
+        if (locked || !areNeighbours(a, b, board.size)) return;
         chosen = null;
         tries -= 1;
         const goal = goals[turn];
-        const result = swap(random, cells, a, b, made.classes, goal);
+        const result = swap(random, cells, a, b, board, goal);
         locked = true;
         clearTimeout(hintTimer);
         const finishTurn = () => {
@@ -133,13 +147,13 @@ export function start(stage, { friend, grade, random, say, finish }) {
             draw();
             buttons[a].classList.add('no');
             buttons[b].classList.add('no');
-            say('Das gibt keine Dreierreihe. Welche drei Steine gehören zusammen?');
+            say(WRONG[board.mode]);
             return after(STEP, finishTurn);
         }
         have += result.gained;
         if (hinted != null) hinted = 'given'; // the stones move: the lit stone has done its work
         const laidGoal = result.gained > 0;
-        say(laidGoal ? `${result.gained} Steine gesammelt!` : `Eine Reihe – aber wir sammeln gerade ${goalClass().name}.`);
+        say(laidGoal ? `${result.gained} Steine gesammelt!` : OTHER_LINE[board.mode](goal));
         if (laidGoal) { $('.gems-dragon').classList.remove('glad'); void $('.gems-dragon').offsetWidth; $('.gems-dragon').classList.add('glad'); }
         // the two stones change places, then the lines go
         [cells[a], cells[b]] = [cells[b], cells[a]];
@@ -153,7 +167,7 @@ export function start(stage, { friend, grade, random, say, finish }) {
 
     function tap(cell) {
         if (locked) return;
-        if (chosen == null || !areNeighbours(chosen, cell)) {
+        if (chosen == null || !areNeighbours(chosen, cell, board.size)) {
             chosen = chosen === cell ? null : cell;
             return draw();
         }
@@ -168,8 +182,8 @@ export function start(stage, { friend, grade, random, say, finish }) {
         if (Math.hypot(dx, dy) < PUSH) return;
         const { cell } = pushFrom;
         pushFrom = null;
-        const to = Math.abs(dx) > Math.abs(dy) ? cell + Math.sign(dx) : cell + Math.sign(dy) * SIZE;
-        if (to >= 0 && to < SIZE * SIZE && areNeighbours(cell, to)) { chosen = null; trySwap(cell, to); }
+        const to = Math.abs(dx) > Math.abs(dy) ? cell + Math.sign(dx) : cell + Math.sign(dy) * board.size;
+        if (to >= 0 && to < cells.length && areNeighbours(cell, to, board.size)) { chosen = null; trySwap(cell, to); }
     });
     for (const end of ['pointerup', 'pointercancel', 'pointerleave']) grid.addEventListener(end, () => { pushFrom = null; });
     grid.addEventListener('click', (event) => { const cell = cellOf(event); if (cell != null) tap(cell); });

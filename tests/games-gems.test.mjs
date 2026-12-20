@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { GEMS_BY_GRADE, GEMS_TRICKY_WORDS } from '../src/data/curriculum.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
-import { BOARDS, COLLECT, GOALS, NEEDED, SIZE, TRIES, alike, areNeighbours, goalMoves, goalsFor, hintFor, isWon, linesIn, linesOfSwap, movesOn, newCells, reshuffled, swap } from '../src/games/gems/rules.js';
-import { NUMBER_CLASSES, newClasses, stoneOf, textsOf } from '../src/games/gems/stones.js';
+import { BOARDS, COLLECT, GOALS, NEEDED, TRIES, alike, areNeighbours, goalMoves, goalsFor, hintFor, isCalm, isWon, linesIn, linesOfSwap, movesOn, newCells, reshuffled, swap } from '../src/games/gems/rules.js';
+import { LONGEST, NUMBER_CLASSES, newBoard, stoneOf, textsOf } from '../src/games/gems/stones.js';
 import { seeded } from './seeded.mjs';
 
 // What a stone's writing comes to: the number behind "2·3" or "12:2".
@@ -12,15 +13,16 @@ function worth(text) {
     return { undefined: a, '+': a + b, '−': a - b, '·': a * b, ':': a / b }[parts[2]];
 }
 
-const board = (...rows) => rows.join('').split('').map((letter) => ({ value: letter, text: letter }));
+// A 6x6 board of letters: stones of one letter are one class.
+const SAME = { mode: 'numbers', size: 6 };
+const lettered = (...rows) => rows.join('').split('').map((letter, index) => ({ value: letter === '.' ? `x${index}` : letter, text: `${letter}${index}` }));
 
-test('stones of a class are the same number written differently, and fit a stone', () => {
+test('number stones of a class are the same number written differently, and stay short', () => {
     for (let grade = 2; grade <= 8; grade++) {
         const random = seeded(grade);
         for (let i = 0; i < 60; i++) {
-            const { mode, classes } = newClasses({ subject: 'math', grade, random });
-            assert.equal(mode, 'numbers');
-            assert.equal(classes.length, NUMBER_CLASSES);
+            const { mode, size, classes } = newBoard({ subject: i % 2 ? 'math' : 'english', grade, random, index: 0 });
+            assert.deepEqual([mode, size], ['numbers', 6]);
             assert.equal(new Set(classes.map((cls) => cls.value)).size, NUMBER_CLASSES);
             for (const cls of classes) {
                 const texts = textsOf(cls);
@@ -29,7 +31,7 @@ test('stones of a class are the same number written differently, and fit a stone
                 assert.equal(new Set(texts).size, texts.length);
                 for (const text of texts) {
                     assert.equal(worth(text), cls.value, `${text} is not ${cls.value}`);
-                    assert.ok(text.length <= 6, text);
+                    assert.ok(text.length <= 5, text);
                 }
                 if (grade === 2) assert.ok(texts.every((text) => !/[·:]/.test(text)));
                 const stone = stoneOf(random, cls, new Set(texts.slice(0, -1)));
@@ -39,127 +41,163 @@ test('stones of a class are the same number written differently, and fit a stone
     }
 });
 
-test('language dragons sort words by their kind, in their language', () => {
-    const KIND = new Map([...NOUNS.map((w) => [w, 'Nomen']), ...VERBS.map((w) => [w, 'Verben']), ...ADJECTIVES.map((w) => [w, 'Adjektive'])]);
-    for (const [subject, grade, field] of [['german', 2, 'de'], ['italian', 3, 'it'], ['italian', 5, 'it'], ['english', 4, null], ['italian', 2, null], ['german', 1, null], ['math', 4, null]]) {
-        const made = newClasses({ subject, grade, random: seeded(grade) });
+test('every second board of numbers asks for three stones that add up', () => {
+    for (let grade = 2; grade <= 6; grade++) {
+        const random = seeded(grade + 40);
+        const level = GEMS_BY_GRADE.findLast((each) => each.from <= grade).sums;
+        for (let i = 0; i < 40; i++) {
+            const board = newBoard({ subject: 'math', grade, random, index: 1 + 2 * (i % 2) });
+            assert.deepEqual([board.mode, board.size], ['sums', 6]);
+            for (const cls of board.classes) {
+                assert.deepEqual(textsOf(cls), [String(cls.value)]);
+                assert.ok(cls.value >= level.stones[0] && cls.value <= level.stones[1]);
+            }
+            const goals = goalsFor(random, board);
+            assert.equal(new Set(goals).size, GOALS);
+            for (const goal of goals) {
+                assert.ok(goal >= level.goals[0] && goal <= level.goals[1] && goal <= 1000);
+                const cells = newCells(random, board, goal);
+                for (const [cell, laid] of linesIn(cells, board, goal)) assert.fail(`a line lies ready at ${cell}: ${laid}`);
+                const move = goalMoves(cells, board, goal)[0];
+                const after = [...cells]; [after[move.a], after[move.b]] = [after[move.b], after[move.a]];
+                const line = [...linesIn(after, board, goal).keys()];
+                assert.ok(line.length >= 3 && line.length % 3 === 0 || line.length > 3);
+                if (line.length === 3) assert.equal(line.reduce((sum, cell) => sum + after[cell].value, 0), goal);
+            }
+        }
+    }
+});
+
+test('German and Italian dragons sort words by their kind on a smaller board', () => {
+    const kindOf = (text, field) => [['Nomen', NOUNS], ['Verben', VERBS], ['Adjektive', ADJECTIVES]]
+        .filter(([name, words]) => words.some((word) => word[field] === text) || (field === 'de' && GEMS_TRICKY_WORDS[name]?.includes(text))).map(([name]) => name);
+    for (const [subject, grade, field] of [['german', 2, 'de'], ['german', 3, 'de'], ['italian', 3, 'it'], ['italian', 5, 'it'], ['english', 4, null], ['italian', 2, null], ['german', 1, null], ['math', 4, null]]) {
+        const made = newBoard({ subject, grade, random: seeded(grade), index: 0 });
         assert.equal(made.mode, field ? 'words' : 'numbers');
         if (!field) continue;
+        assert.equal(made.size, 5);
         assert.deepEqual(made.classes.map((cls) => cls.name), ['Nomen', 'Verben', 'Adjektive']);
         for (const cls of made.classes) {
             const texts = textsOf(cls);
             assert.ok(texts.length >= 9, `${subject}: only ${texts.length} ${cls.name}`);
             for (const text of texts) {
-                assert.ok(text.length <= 8, text);
-                assert.ok([...KIND].some(([word, kind]) => word[field] === text && kind === cls.name), text);
+                assert.ok(text.length <= LONGEST[field], text);
+                assert.deepEqual(kindOf(text, field), [cls.name], text);
             }
         }
         const all = made.classes.flatMap(textsOf);
-        assert.equal(new Set(all).size, all.length, 'a word lies in two kinds');
+        // from grade 3 some German words do not show their kind by the ending
+        assert.equal(all.includes('Essen') && all.includes('golden'), subject === 'german' && grade >= GEMS_TRICKY_WORDS.from);
     }
+    // a noun that looks like a verb is a noun by its capital only: the verb is on the board too
+    assert.ok(GEMS_TRICKY_WORDS.Nomen.includes('Essen') && VERBS.some((word) => word.de === 'essen'));
 });
 
-test('lines are three or more of one class, in a row or a column', () => {
-    const cells = board('aaab..', 'b.....', 'b.....', 'b..ccc', 'b.....', '.....d').map((stone, index) => (stone.value === '.' ? { value: `x${index}` } : stone));
-    assert.deepEqual([...linesIn(cells)].sort((a, b) => a - b), [0, 1, 2, 6, 12, 18, 21, 22, 23, 24]);
-    assert.ok(areNeighbours(0, 1) && areNeighbours(0, 6) && !areNeighbours(5, 6) && !areNeighbours(0, 7));
+test('lines are three of one class, in a row or a column', () => {
+    const cells = lettered('aaab..', 'b.....', 'b.....', 'b..ccc', 'b.....', '.....d');
+    assert.deepEqual([...linesIn(cells, SAME).keys()].sort((a, b) => a - b), [0, 1, 2, 6, 12, 18, 21, 22, 23, 24]);
+    assert.equal(linesIn(cells, SAME).get(22), 'c');
+    assert.ok(areNeighbours(0, 1, 6) && areNeighbours(0, 6, 6) && !areNeighbours(5, 6, 6) && !areNeighbours(0, 7, 6) && areNeighbours(3, 4, 5) && !areNeighbours(4, 5, 5));
 });
 
 test('a swap counts only when it lays a line; every move is found', () => {
-    const plain = board('aabcab', 'bcabca', 'cabcab', 'abcabc', 'bcabca', 'cabcab').map((stone, index) => ({ ...stone, text: `${stone.value}${index}` }));
-    plain[2] = { value: 'q' }; plain[3] = { value: 'a' }; // a a q a: swapping the q with the a lays three
-    assert.equal(linesOfSwap(plain, 2, 3).size, 3);
-    assert.equal(linesOfSwap(plain, 2, 4).size, 0, 'not neighbours');
-    assert.equal(linesOfSwap(plain, 30, 31).size, 0, 'lays nothing');
-    assert.ok(movesOn(plain).some((move) => move.a === 2 && move.b === 3 && move.values.has('a')));
-    for (const move of movesOn(plain)) assert.ok(linesOfSwap(plain, move.a, move.b).size >= 3);
+    const plain = lettered('aabcab', 'bcabca', 'cabcab', 'abcabc', 'bcabca', 'cabcab');
+    plain[2] = { value: 'q', text: 'q' }; plain[3] = { value: 'a', text: 'a!' }; // a a q a: swapping the q with the a lays three
+    assert.equal(linesOfSwap(plain, 2, 3, SAME).size, 3);
+    assert.equal(linesOfSwap(plain, 2, 4, SAME).size, 0, 'not neighbours');
+    assert.equal(linesOfSwap(plain, 30, 31, SAME).size, 0, 'lays nothing');
+    assert.ok(movesOn(plain, SAME).some((move) => move.a === 2 && move.b === 3 && move.values.has('a')));
+    for (const move of movesOn(plain, SAME)) assert.ok(linesOfSwap(plain, move.a, move.b, SAME).size >= 3);
 });
 
-test('a board starts calm, stays whole, and always offers the goal class', () => {
-    for (const [subject, grade] of [['math', 2], ['math', 4], ['german', 2], ['italian', 3]]) {
-        const random = seeded(grade + subject.length);
-        for (let i = 0; i < 30; i++) {
-            const { classes } = newClasses({ subject, grade, random });
-            const goals = goalsFor(random, classes);
+const KINDS = [['math', 2, 0], ['math', 4, 0], ['math', 2, 1], ['math', 3, 1], ['math', 4, 1], ['german', 2, 0], ['german', 4, 0], ['italian', 3, 0]];
+
+test('a board starts calm, stays whole, and always offers the goal', () => {
+    for (const [subject, grade, index] of KINDS) {
+        const random = seeded(grade + subject.length + index);
+        let falls = 0, swaps = 0;
+        for (let i = 0; i < 25; i++) {
+            const board = newBoard({ subject, grade, random, index });
+            const goals = goalsFor(random, board);
             assert.equal(new Set(goals).size, GOALS);
-            let cells = newCells(random, classes, goals[0]);
+            let cells = newCells(random, board, goals[0]);
+            if (board.mode === 'numbers') assert.equal(alike(cells), 0, 'a fresh board of numbers has no two stones alike');
             for (const goal of goals) {
-                if (!goalMoves(cells, goal).length) cells = reshuffled(random, cells, classes, goal);
-                for (let turn = 0; turn < 12; turn++) {
-                    assert.equal(cells.length, SIZE * SIZE);
-                    const most = Math.max(...classes.map((cls) => cells.filter((stone) => stone.value === cls.value).length));
-                    assert.ok(most <= 22, `one class has ${most} of 36 stones`);
-                    if (subject === 'math') assert.ok(alike(cells) <= 2, `${alike(cells)} stones look like another`);
-                    assert.equal(linesIn(cells).size, 0, 'a line lies ready');
-                    const moves = goalMoves(cells, goal);
-                    assert.ok(moves.length > 0, 'no way to lay the goal class');
-                    const hint = hintFor(random, cells, goal);
+                if (!isCalm(cells, board, goal)) cells = reshuffled(random, cells, board, goal);
+                for (let turn = 0; turn < 10; turn++) {
+                    assert.equal(cells.length, board.size * board.size);
+                    assert.ok(isCalm(cells, board, goal), `${subject} ${grade}: the board is not calm`);
+                    if (board.mode === 'numbers') assert.ok(alike(cells) <= 2, `${alike(cells)} stones look like another`);
+                    const moves = goalMoves(cells, board, goal);
+                    const hint = hintFor(random, cells, board, goal);
                     assert.ok(moves.some((move) => move.a === hint || move.b === hint));
                     const move = moves[Math.floor(random() * moves.length)];
-                    const result = swap(random, cells, move.a, move.b, classes, goal);
+                    const result = swap(random, cells, move.a, move.b, board, goal);
                     assert.ok(result.laid && result.gained >= 3);
-                    assert.ok(result.steps.length >= 1 && result.steps.every((step) => step.cells.length === SIZE * SIZE && step.cells.every(Boolean)));
+                    assert.ok(result.steps.length >= 1 && result.steps.every((step) => step.cells.length === cells.length && step.cells.every(Boolean)));
+                    falls += result.steps.length - 1; swaps += 1;
                     cells = result.cells;
                 }
             }
         }
+        // stones that drop may still meet, but new stones are chosen not to add to that
+        assert.ok(falls / swaps < 0.5, `${subject} ${grade}: stones fall together by themselves after ${falls} of ${swaps} swaps`);
     }
 });
 
 test('laying out anew keeps the stones', () => {
     const random = seeded(8);
-    const { classes } = newClasses({ subject: 'math', grade: 3, random });
-    const cells = newCells(random, classes, classes[0].value);
-    const again = reshuffled(random, cells, classes, classes[1].value);
+    const board = newBoard({ subject: 'math', grade: 3, random, index: 0 });
+    const cells = newCells(random, board, board.classes[0].value);
+    const again = reshuffled(random, cells, board, board.classes[1].value);
     assert.deepEqual(again.map((stone) => stone.text).sort(), cells.map((stone) => stone.text).sort());
-    assert.equal(alike(cells), 0, 'a fresh board of numbers has no two stones alike');
-    assert.equal(swap(random, cells, 0, 7, classes, classes[0].value).laid, false);
+    assert.equal(swap(random, cells, 0, 7, board, board.classes[0].value).laid, false);
 });
 
 // Three players. Each gets TRIES swaps a goal. -> goals reached in a run.
+const blindly = (random, board) => { const cells = board.size * board.size; for (;;) { const a = Math.floor(random() * cells), b = a + (random() < 0.5 ? 1 : board.size); if (b < cells && areNeighbours(a, b, board.size)) return [a, b]; } };
 const PLAYERS = {
     // knows which stones belong together
-    knowing: (random, cells, goal) => { const move = goalMoves(cells, goal)[0]; return [move.a, move.b]; },
+    knowing: (random, cells, board, goal) => { const move = goalMoves(cells, board, goal)[0]; return [move.a, move.b]; },
     // swaps any two neighbours
-    blind: (random) => { for (;;) { const a = Math.floor(random() * 36), b = a + (random() < 0.5 ? 1 : SIZE); if (b < 36 && areNeighbours(a, b)) return [a, b]; } },
+    blind: (random, cells, board) => blindly(random, board),
     // waits for the one hint a goal gives, pushes the marked stone around until a line lies, then swaps blindly
-    hinted: (random, cells, goal, memo) => {
-        if (memo.used) return PLAYERS.blind(random);
-        memo.stone = memo.stone ?? hintFor(random, cells, goal);
-        memo.around = memo.around ?? [memo.stone - 1, memo.stone + 1, memo.stone - SIZE, memo.stone + SIZE].filter((b) => b >= 0 && b < 36 && areNeighbours(memo.stone, b));
+    hinted: (random, cells, board, goal, memo) => {
+        if (memo.used) return blindly(random, board);
+        memo.stone = memo.stone ?? hintFor(random, cells, board, goal);
+        memo.around = memo.around ?? [memo.stone - 1, memo.stone + 1, memo.stone - board.size, memo.stone + board.size].filter((b) => b >= 0 && b < cells.length && areNeighbours(memo.stone, b, board.size));
         const to = memo.around.pop();
-        if (linesOfSwap(cells, memo.stone, to).size || !memo.around.length) memo.used = true;
+        if (linesOfSwap(cells, memo.stone, to, board, goal).size || !memo.around.length) memo.used = true;
         return [memo.stone, to];
     },
 };
 
 function run(random, subject, grade, player) {
-    let reached = 0, swaps = 0;
-    for (let b = 0; b < BOARDS; b++) {
-        const { classes } = newClasses({ subject, grade, random });
-        const goals = goalsFor(random, classes);
-        let cells = newCells(random, classes, goals[0]);
+    let reached = 0;
+    for (let index = 0; index < BOARDS; index++) {
+        const board = newBoard({ subject, grade, random, index });
+        const goals = goalsFor(random, board);
+        let cells = newCells(random, board, goals[0]);
         for (const goal of goals) {
-            if (!goalMoves(cells, goal).length) cells = reshuffled(random, cells, classes, goal);
+            if (!isCalm(cells, board, goal)) cells = reshuffled(random, cells, board, goal);
             let have = 0;
             const memo = {};
             for (let tries = 0; tries < TRIES && have < COLLECT; tries++) {
-                const [a, c] = player(random, cells, goal, memo);
-                const result = swap(random, cells, a, c, classes, goal);
-                swaps += 1;
+                const [a, b] = player(random, cells, board, goal, memo);
+                const result = swap(random, cells, a, b, board, goal);
                 if (result.laid) { have += result.gained; cells = result.cells; }
             }
             if (have >= COLLECT) reached += 1;
         }
     }
-    return { reached, swaps };
+    return reached;
 }
 
-test('who knows the classes wins every run; blind swapping and leaning on the hints do not', () => {
+test('who knows what belongs together wins every run; blind swapping and leaning on the hints do not', () => {
     assert.ok(isWon(NEEDED) && !isWon(NEEDED - 1));
-    for (const [subject, grade] of [['math', 2], ['math', 4], ['german', 2], ['italian', 3]]) {
+    for (const [subject, grade] of [['math', 2], ['math', 3], ['math', 4], ['german', 2], ['german', 4], ['italian', 3]]) {
         const random = seeded(grade * 5 + subject.length);
-        const share = (player, runs = 300) => { let won = 0, swaps = 0, reached = 0; for (let i = 0; i < runs; i++) { const r = run(random, subject, grade, PLAYERS[player]); swaps += r.swaps; reached += r.reached; if (isWon(r.reached)) won += 1; } return { won: won / runs, swaps: swaps / runs, reached: reached / runs }; };
+        const share = (player, runs = 300) => { let won = 0, reached = 0; for (let i = 0; i < runs; i++) { const r = run(random, subject, grade, PLAYERS[player]); reached += r; if (isWon(r)) won += 1; } return { won: won / runs, reached: reached / runs }; };
         const knowing = share('knowing'), blind = share('blind'), hinted = share('hinted');
         assert.equal(knowing.won, 1);
         assert.ok(blind.won < 0.05, `blind swapping wins ${blind.won}`);

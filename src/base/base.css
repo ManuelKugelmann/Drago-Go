@@ -234,7 +234,7 @@
 }
 .base-shelf .base-thing svg { width: auto; height: 44px; }
 .base-shelf .base-slate svg { height: 44px; width: auto; display: block; }
-.base-tag { font-size: 12px; padding: 1px 6px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+.base-tag { font-size: 12px; line-height: 1.15; padding: 1px 6px; max-width: 100px; white-space: normal; text-align: center; overflow-wrap: anywhere; }
 .base-growth { display: flex; align-items: center; gap: 6px; }
 .base-growth h3 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .base-post svg { display: block; height: 30px; width: auto; }
