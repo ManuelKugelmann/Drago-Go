@@ -1,6 +1,14 @@
 // German task kinds that start in the Grundschule (grades 1–4). See index.js for the shapes.
+// Sources: LehrplanPLUS Grundschule Deutsch 1/2 and 3/4, Lernbereich 4 "Sprachgebrauch und Sprache untersuchen
+// und reflektieren" (4.3 words and sentences, 4.4 spelling), read on lehrplanplus.bayern.de in December 2026.
+// The plan for 3/4 names neither the tenses nor the cases, so those names are asked from grade 5 on only.
+// "game's own" marks a kind the plan does not name: practice in reading and in words.
 import { NOUNS, VERBS, ADJECTIVES } from '../words.js';
 import { PLURALS, SPELLINGS, CASE_GAPS, TENSE_NAMES, TENSE_TIMES, TENSE_SENTENCES } from '../german.js';
+import {
+    SYLLABLES, VOWELS, RHYMES, OPPOSITES, COMPOUNDS, CAPITALS, PERSON_FORMS, VERB_FORMS, COMPARISONS, WORD_FAMILIES,
+    SENTENCE_PARTS, SENTENCE_PART_NAMES,
+} from '../german-primary.js';
 
 const grouped = (words, group) => words.map((word) => ({ text: word.de, group }));
 // Every sentence in every tense, sorted by the names in `names`.
@@ -9,16 +17,37 @@ const byTense = (names) => TENSE_SENTENCES.flatMap((sentence) => Object.keys(nam
 export const KINDS = {
     article: {
         shape: 'sort', question: 'der, die oder das?  ___ {text}', groups: ['der', 'die', 'das'],
-        items: NOUNS.map((noun) => ({ text: noun.de, group: noun.article })),
+        items: NOUNS.map((noun) => ({ text: noun.de, group: noun.article })), source: 'GS Deutsch 1/2, 4.3: Nomen und Artikel bestimmen',
     },
-    plural: { shape: 'pick', question: 'Was ist die Mehrzahl von „{word}“?', items: PLURALS },
+    syllables: { shape: 'pick', question: 'Wie viele Silben hat „{word}“?', items: SYLLABLES, source: 'GS Deutsch 1/2, 4.3: Aufbau von Silben' },
+    vowel: { shape: 'pick', question: 'Welcher Vokal steckt in „{word}“?', items: VOWELS, source: 'GS Deutsch 1/2, 4.3: Vokale und Konsonanten' },
+    rhyme: { shape: 'pick', question: 'Was reimt sich auf „{word}“?', items: RHYMES, source: 'game\'s own' },
+    plural: { shape: 'pick', question: 'Was ist die Mehrzahl von „{word}“?', items: PLURALS, source: 'GS Deutsch 1/2, 4.4: die Mehrzahl bilden' },
     wordKind: {
         shape: 'sort', question: 'Welche Wortart ist „{text}“?', groups: ['Nomen', 'Verb', 'Adjektiv'], even: true,
         items: [...grouped(NOUNS, 'Nomen'), ...grouped(VERBS, 'Verb'), ...grouped(ADJECTIVES, 'Adjektiv')],
+        source: 'GS Deutsch 1/2, 4.3: Nomen, Verben, Adjektive',
     },
-    spelling: { shape: 'gap', question: 'Welches Wort ist richtig geschrieben?', items: SPELLINGS },
-    caseGap: { shape: 'gap', question: 'Welches Wort passt?  {text}', items: CASE_GAPS },
+    spelling: { shape: 'gap', question: 'Welches Wort ist richtig geschrieben?', items: SPELLINGS, source: 'GS Deutsch 1/2 and 3/4, 4.4: richtig schreiben' },
+    opposite: { shape: 'pick', question: 'Was ist das Gegenteil von „{word}“?', items: OPPOSITES, source: 'game\'s own' },
+    compound: { shape: 'pick', question: 'Was wird aus {word}?', items: COMPOUNDS, source: 'GS Deutsch 1/2, 4.3: Zusammensetzungen aus Nomen' },
+    personForm: { shape: 'gap', question: 'Was passt?  {text}', items: PERSON_FORMS, source: 'GS Deutsch 1/2, 4.3: Verben in der passenden Personalform' },
+    capital: { shape: 'gap', question: 'Was schreibt man groß?  „{text}“', items: CAPITALS, source: 'GS Deutsch 3/4, 4.4: Großschreibung des Nomens' },
+    verbForm: { shape: 'gap', question: 'Was passt?  {text}', items: VERB_FORMS, source: 'GS Deutsch 3/4, 4.3: Verben in den verschiedenen Zeitformen' },
+    comparison: { shape: 'gap', question: 'Was passt?  {text}', items: COMPARISONS, source: 'GS Deutsch 3/4, 4.4: Adjektive steigern, vergleichen' },
+    wordFamily: { shape: 'pick', question: 'Was gehört zur Wortfamilie „{word}“?', items: WORD_FAMILIES, source: 'GS Deutsch 3/4, 4.3: Wortfamilien bilden' },
+    caseGap: { shape: 'gap', question: 'Welches Wort passt?  {text}', items: CASE_GAPS, source: 'GS Deutsch 3/4, 4.3: Veränderungen des Falls' },
+    sentencePart: {
+        shape: 'sort', question: 'Welches Satzglied steht in [ ]?  {text}', groups: SENTENCE_PART_NAMES, even: true, items: SENTENCE_PARTS,
+        source: 'GS Deutsch 3/4, 4.3: Subjekt, Prädikat, Objekte, Orts- und Zeitangaben',
+    },
     // grades 3 and 4: when does it happen; the names of the tenses come from grade 5 on
-    tenseTime: { shape: 'sort', question: 'Wann passiert das?  „{text}“', groups: ['jetzt', 'früher', 'später'], items: byTense(TENSE_TIMES) },
-    tense: { shape: 'sort', question: 'Welche Zeit ist das?  „{text}“', groups: Object.values(TENSE_NAMES), items: byTense(TENSE_NAMES) },
+    tenseTime: {
+        shape: 'sort', question: 'Wann passiert das?  „{text}“', groups: ['jetzt', 'früher', 'später'], items: byTense(TENSE_TIMES),
+        source: 'GS Deutsch 3/4, 4.3: Zeitformen, Zeitstufe',
+    },
+    tense: {
+        shape: 'sort', question: 'Welche Zeit ist das?  „{text}“', groups: Object.values(TENSE_NAMES), items: byTense(TENSE_NAMES),
+        source: 'from grade 5 (the names are not in GS Deutsch 3/4)',
+    },
 };

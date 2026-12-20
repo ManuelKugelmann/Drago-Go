@@ -12,9 +12,9 @@ const SHAPES = ['gap', 'pick', 'sort', 'translate'];
 const LONGEST_QUESTION = 70, LONGEST_ANSWER = 18;
 // Distinct tasks a child can get, per subject and grade. Only ever raise these numbers.
 const AT_LEAST = {
-    german: { 1: 50, 2: 148, 3: 180, 4: 126, 5: 134 },
-    english: { 3: 74, 5: 120, 6: 128 },
-    italian: { 3: 74 },
+    german: { 1: 220, 2: 520, 3: 660, 4: 570, 5: 460 },
+    english: { 3: 160, 5: 205, 6: 212 },
+    italian: { 3: 160 },
 };
 const floorOf = (subject, grade) => AT_LEAST[subject][Math.max(...Object.keys(AT_LEAST[subject]).map(Number).filter((from) => from <= grade))];
 const inBand = (item, grade) => (item.from ?? 1) <= grade && grade <= (item.to ?? 13);
