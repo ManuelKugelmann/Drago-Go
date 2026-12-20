@@ -2,7 +2,7 @@
 import { levelChoices } from '../adventure/rules.js';
 import { MAX_FOOD, START_FOOD, addFood } from '../care/food.js';
 import { ISLANDS } from '../data/islands.js';
-import { QUESTS, QUESTS_PER_DAY, QUEST_BERRIES } from '../data/quests.js';
+import { FIRST_DAY, QUESTS, QUESTS_PER_DAY, QUEST_BERRIES } from '../data/quests.js';
 import { emit, on } from '../events.js';
 import { gamesFor } from '../games/games.js';
 import { earnStars } from '../garden/earn.js';
@@ -30,7 +30,7 @@ async function possible() {
 export const questKeeper = createQuestKeeper({
     load, update, on, emit, earnStars, possible,
     now: () => Date.now(),
-    pool: QUESTS, perDay: QUESTS_PER_DAY, berries: QUEST_BERRIES, startFood: START_FOOD, addFood,
+    pool: QUESTS, perDay: QUESTS_PER_DAY, berries: QUEST_BERRIES, startFood: START_FOOD, addFood, firstDay: FIRST_DAY.goals,
 });
 
 let stop = null;

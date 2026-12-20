@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { QUESTS, QUESTS_PER_DAY } from '../src/data/quests.js';
+import { FIRST_DAY, QUESTS, QUESTS_PER_DAY } from '../src/data/quests.js';
 import { VERSION, dayOf, drawGoals, today, count, board } from '../src/quests/rules.js';
 import { QUEST_EVENTS, createQuestKeeper } from '../src/quests/keeper.js';
 import { createStore } from '../src/storage/store.js';
@@ -36,7 +36,7 @@ test('every day gets three reachable goals, no event twice, one outside goal at 
             goals.forEach((goal) => seen.add(goal.id));
         }
     }
-    assert.equal(seen.size, QUESTS.length); // every goal comes up some day
+    assert.equal(seen.size, QUESTS.filter((goal) => !goal.first).length); // every goal of the draw comes up some day
     assert.deepEqual(drawGoals(QUESTS, 20003, ALL, QUESTS_PER_DAY), drawGoals(QUESTS, 20003, ALL, QUESTS_PER_DAY));
     const week = new Set(Array.from({ length: 7 }, (_, n) => drawGoals(QUESTS, 20000 + n, ALL, QUESTS_PER_DAY).join()));
     assert.ok(week.size >= 4, 'the days differ');
@@ -187,5 +187,31 @@ test('the new goals are only drawn when they can be reached, and never next to a
         const without = drawGoals(QUESTS, day, { ...ALL, crystal: false, gems: false }, QUESTS_PER_DAY);
         assert.ok(!without.includes('crystal-1') && !without.includes('gems-1'));
     }
-    assert.deepEqual([...drawn].sort(), QUESTS.map((goal) => goal.id).sort(), 'every goal comes up some day');
+    assert.deepEqual([...drawn].sort(), QUESTS.filter((goal) => !goal.first).map((goal) => goal.id).sort(), 'every goal of the draw comes up some day');
+});
+
+test('the very first day shows the fixed goals in order, and only then', () => {
+    const first = today(null, NOON, NEW_PLAYER, QUESTS, QUESTS_PER_DAY, FIRST_DAY.goals);
+    assert.deepEqual(first.goals.map((goal) => goal.id), FIRST_DAY.goals);
+    assert.equal(first.first, true);
+    const rules = FIRST_DAY.goals.map((id) => QUESTS.find((goal) => goal.id === id));
+    assert.ok(rules.every(Boolean), 'every first-day goal is in the pool');
+    assert.equal(new Set(rules.map((goal) => goal.event)).size, rules.length, 'no event twice');
+    assert.equal(rules[0].text, 'Finde einen Drachen');
+    assert.ok(FIRST_DAY.welcome.length <= 80);
+    // the same day keeps them, also after an event; the next day the draw takes over
+    const found = count(first, 'friend:new', {}, QUESTS);
+    assert.deepEqual(found.finished, ['find-first']);
+    assert.equal(found.state.first, true);
+    assert.deepEqual(today(JSON.parse(JSON.stringify(found.state)), NOON + 3600e3, ALL, QUESTS, QUESTS_PER_DAY, FIRST_DAY.goals), found.state);
+    const next = today(found.state, NOON + DAY, ALL, QUESTS, QUESTS_PER_DAY, FIRST_DAY.goals);
+    assert.equal(next.first, undefined);
+    assert.equal(next.goals.length, QUESTS_PER_DAY);
+    // a child who already has a dragon, or a broken save, gets the usual draw
+    assert.equal(today(null, NOON, ALL, QUESTS, QUESTS_PER_DAY, FIRST_DAY.goals).first, undefined);
+    assert.equal(today({ version: 0 }, NOON, NEW_PLAYER, QUESTS, QUESTS_PER_DAY, FIRST_DAY.goals).first, undefined);
+    // a goal made for the first day is never drawn
+    for (let day = 20000; day < 20200; day++) {
+        for (const possible of [ALL, NEW_PLAYER]) assert.ok(!drawGoals(QUESTS, day, possible, QUESTS_PER_DAY).includes('find-first'));
+    }
 });

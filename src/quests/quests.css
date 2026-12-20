@@ -104,3 +104,14 @@
     margin-top: 0;
     color: var(--muted, #a9bcc4);
 }
+
+/* Funkel's welcome on the very first day */
+.quests-hello {
+    margin: 0 4px 12px;
+    color: #3a2a1a;
+    font-weight: 700;
+}
+.quests-hello::before {
+    content: '★ ';
+    color: #e0a11b;
+}

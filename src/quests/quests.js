@@ -1,6 +1,6 @@
 // The notice board with today's goals. It only shows; counting happens in watch.js from app start.
 import './quests.css';
-import { QUEST_BERRIES } from '../data/quests.js';
+import { FIRST_DAY, QUEST_BERRIES } from '../data/quests.js';
 import { on } from '../events.js';
 import { starsFor } from '../garden/stars.js';
 import { questKeeper } from './watch.js';
@@ -30,7 +30,7 @@ function goalRow(goal) {
 const rewardText = () => {
     const stars = starsFor('quest');
     const berries = QUEST_BERRIES === 1 ? '1 Beere' : `${QUEST_BERRIES} Beeren`;
-    return stars > 0 ? `Für jedes Ziel bekommst du ${stars === 1 ? '1 Stern' : `${stars} Sterne`} und ${berries}.` : `Für jedes Ziel bekommst du ${berries}.`;
+    return stars > 0 ? `Für jedes Ziel bekommst du ${stars === 1 ? '1 Stern' : `${stars} Sterne`} und ${berries}. Mit Sternen machst du Höhle und Garten schöner.` : `Für jedes Ziel bekommst du ${berries}.`;
 };
 const daysText = (days) => (days === 1 ? 'An einem Tag hast du schon alle Ziele geschafft.' : `An ${days} Tagen hast du schon alle Ziele geschafft.`);
 
@@ -45,15 +45,18 @@ export function openQuests() {
         close.type = 'button';
         header.append(element('h2', '', 'Ziele für heute'), close);
         const boardNode = element('div', 'quests-board');
+        const hello = element('p', 'quests-hello');
         const list = element('ul', 'quests-list');
         const says = element('p', 'quests-says');
         const days = element('p', 'quests-days');
-        boardNode.append(list, says);
+        boardNode.append(hello, list, says);
         screen.append(header, boardNode, days);
 
         async function show() {
             const view = await questKeeper.view();
             if (!screen.isConnected) return;
+            hello.textContent = view.first && !view.full ? FIRST_DAY.welcome : '';
+            hello.hidden = hello.textContent === '';
             list.replaceChildren(...view.goals.map(goalRow));
             says.textContent = view.full ? 'Alle Ziele geschafft! Morgen hängen neue hier.' : rewardText();
             days.textContent = view.fullDays > 0 ? daysText(view.fullDays) : '';

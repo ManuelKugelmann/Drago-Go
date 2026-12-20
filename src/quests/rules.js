@@ -1,6 +1,7 @@
 // Daily goals, pure: which goals a day gets, how events count towards them, and the count of full days.
 // The caller passes `now` (ms timestamp) and what is possible today. Stored under the key `quests`:
-//     { version, day, goals: [{ id, count, done }], full: all of today's goals done?, fullDays }
+//     { version, day, goals: [{ id, count, done }], full: all of today's goals done?, fullDays,
+//       first: true only on the very first day, when the goals are the fixed first-day set }
 // Nothing here ever takes anything away: a missed day only brings new goals.
 
 export const VERSION = 1;
@@ -34,7 +35,7 @@ function shuffled(list, chance) {
  * never two that count the same event, and one go-outside goal at most while others are left.
  */
 export function drawGoals(pool, day, possible, perDay) {
-    const open = shuffled(pool.filter((goal) => goal.needs.every((need) => possible[need])), chanceOf(day));
+    const open = shuffled(pool.filter((goal) => !goal.first && goal.needs.every((need) => possible[need])), chanceOf(day));
     const drawn = [];
     const take = (allowOutside) => {
         for (const goal of open) {
@@ -51,14 +52,20 @@ export function drawGoals(pool, day, possible, perDay) {
 
 const wholeNumber = (value) => (Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
 
-/** The stored state as it counts on the day of `now`: on a new day (or from a broken save) new goals are drawn. */
-export function today(stored, now, possible, pool, perDay) {
+/**
+ * The stored state as it counts on the day of `now`: on a new day (or from a broken save) new goals are drawn.
+ * `firstDay` (goal ids in order) is what a child with nothing stored and no dragon yet gets instead of a draw.
+ */
+export function today(stored, now, possible, pool, perDay, firstDay = null) {
     const day = dayOf(now);
     const known = new Set(pool.map((goal) => goal.id));
     const sound = stored?.version === VERSION && Array.isArray(stored.goals) && stored.goals.every((goal) => known.has(goal?.id));
     const fullDays = sound ? wholeNumber(stored.fullDays) : 0;
     if (sound && stored.day === day) {
-        return { version: VERSION, day, goals: stored.goals.map((goal) => ({ id: goal.id, count: wholeNumber(goal.count), done: goal.done === true })), full: stored.full === true, fullDays };
+        return { version: VERSION, day, goals: stored.goals.map((goal) => ({ id: goal.id, count: wholeNumber(goal.count), done: goal.done === true })), full: stored.full === true, fullDays, ...(stored.first === true ? { first: true } : {}) };
+    }
+    if (stored == null && !possible.friend && firstDay?.length > 0 && firstDay.every((id) => known.has(id))) {
+        return { version: VERSION, day, goals: firstDay.map((id) => ({ id, count: 0, done: false })), full: false, fullDays: 0, first: true };
     }
     return { version: VERSION, day, goals: drawGoals(pool, day, possible, perDay).map((id) => ({ id, count: 0, done: false })), full: false, fullDays };
 }
