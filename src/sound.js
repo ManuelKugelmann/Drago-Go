@@ -8,28 +8,30 @@ import { load, save } from './storage/storage.js';
 let context = null;
 let enabled = true;
 
+/** The partials of one mallet note: [frequency factor, loudness, how fast it fades compared to the note]. */
+export const PARTIALS = [[1, 1, 1], [2, 0.3, 0.55], [3, 0.08, 0.35]];
+/** Two soft echoes give the dry tone a little room: [seconds later, loudness]. */
+export const ECHOES = [[0, 1], [0.11, 0.22], [0.22, 0.08]];
+export const MASTER = 0.5;
+
 function tone(frequency, at, volume, pluck) {
-    const oscillator = context.createOscillator();
-    const overtone = context.createOscillator();
-    const gain = context.createGain();
-    oscillator.type = 'sine';
-    overtone.type = 'triangle';
-    oscillator.frequency.value = frequency;
-    overtone.frequency.value = frequency * (pluck ? 2 : 4);
-    const length = pluck ? 0.18 : 0.5;
-    // a quick soft attack and a long fade, like a wooden mallet
-    gain.gain.setValueAtTime(0, at);
-    gain.gain.linearRampToValueAtTime(volume * 0.22, at + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0008, at + length);
-    const overtoneGain = context.createGain();
-    overtoneGain.gain.value = 0.18;
-    oscillator.connect(gain);
-    overtone.connect(overtoneGain).connect(gain);
-    gain.connect(context.destination);
-    oscillator.start(at);
-    overtone.start(at);
-    oscillator.stop(at + length + 0.05);
-    overtone.stop(at + length + 0.05);
+    const length = pluck ? 0.2 : 0.55;
+    for (const [later, level] of ECHOES) {
+        for (const [factor, loudness, fade] of PARTIALS) {
+            const oscillator = context.createOscillator();
+            const gain = context.createGain();
+            oscillator.type = 'sine';
+            oscillator.frequency.value = frequency * factor;
+            const start = at + later, peak = volume * MASTER * level * loudness;
+            // a quick soft attack and a long fade, like a wooden mallet on a bar
+            gain.gain.setValueAtTime(0, start);
+            gain.gain.linearRampToValueAtTime(peak, start + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0005, start + length * fade);
+            oscillator.connect(gain).connect(context.destination);
+            oscillator.start(start);
+            oscillator.stop(start + length * fade + 0.05);
+        }
+    }
 }
 
 function play(name) {
