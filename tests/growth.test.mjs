@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EARNS, TOP_LEVEL, earn, growthOf } from '../src/care/growth.js';
+import { EARNS, DAILY, TOP_LEVEL, earn, leftToday, growthOf } from '../src/care/growth.js';
 import { bookPages } from '../src/book/pages.js';
 import { CATEGORIES, SPECIES } from '../src/data/dragons.js';
 
 test('a new friend is a level 1 hatchling; five tasks make level 2', () => {
-    assert.deepEqual(growthOf(0), { level: 1, progress: 0, growth: 0 });
-    assert.equal(growthOf(4 * EARNS.task).level, 1);
-    assert.equal(growthOf(5 * EARNS.task).level, 2);
-    for (const broken of [undefined, null, NaN, -20, 'viel', Infinity]) assert.equal(growthOf(broken).level, 1);
+    assert.deepEqual(growthOf(undefined), { level: 1, progress: 0, growth: 0 });
+    assert.equal(growthOf({ xp: 4 * EARNS.task }).level, 1);
+    assert.equal(growthOf({ xp: 5 * EARNS.task }).level, 2);
+    for (const broken of [null, NaN, -20, 'viel', {}, { xp: NaN }, { xp: -5 }, { xp: Infinity }, { xp: 'viel' }]) assert.equal(growthOf(broken).level, 1);
 });
 
 test('learning counts clearly more than feeding', () => {
@@ -16,9 +16,9 @@ test('learning counts clearly more than feeding', () => {
 });
 
 test('growing never goes backwards and ends fully grown at the top level', () => {
-    let last = growthOf(0);
+    let last = growthOf({ xp: 0 });
     for (let xp = 1; xp <= 2000; xp++) {
-        const now = growthOf(xp);
+        const now = growthOf({ xp });
         assert.ok(now.level >= last.level && now.growth >= last.growth, `at ${xp}`);
         assert.ok(now.level - last.level <= 1 && now.progress >= 0 && now.progress <= 1 && now.growth <= 1);
         last = now;
@@ -27,24 +27,44 @@ test('growing never goes backwards and ends fully grown at the top level', () =>
     assert.equal(TOP_LEVEL, 10);
 });
 
-test('the top level takes weeks of regular care, not days and not months', () => {
-    const perDay = 3 * EARNS.task + EARNS.game + EARNS.feed;
-    const days = (level) => { let xp = 0, day = 0; while (growthOf(xp).level < level) { xp += perDay; day += 1; } return day; };
-    assert.ok(days(TOP_LEVEL) >= 21 && days(TOP_LEVEL) <= 42, `${days(TOP_LEVEL)} days`);
-    assert.ok(days(3) <= 4);
-    // feeding alone, once every three days, never gets far
-    assert.ok(growthOf(30 * EARNS.feed).level <= 2);
+const DAY = 24 * 60 * 60 * 1000;
+const NOON = 20000 * DAY + DAY / 2;
+
+test('the top level takes weeks: a dragon grows only so much in one day, however much the child plays', () => {
+    const daysTo = (level, perDay) => {
+        let all = {};
+        for (let day = 0; day < 400; day++) {
+            for (const what of perDay) all = earn(all, 'a', what, NOON + day * DAY);
+            if (growthOf(all.a).level >= level) return day + 1;
+        }
+        return Infinity;
+    };
+    const regular = ['task', 'task', 'task', 'game', 'feed'];
+    const endless = Array.from({ length: 200 }, () => 'game');
+    assert.ok(daysTo(TOP_LEVEL, regular) >= 21 && daysTo(TOP_LEVEL, regular) <= 35, daysTo(TOP_LEVEL, regular) + ' days of regular care');
+    assert.ok(daysTo(TOP_LEVEL, endless) >= 21, daysTo(TOP_LEVEL, endless) + ' days of endless play');
+    assert.equal(daysTo(2, ['task', 'task', 'task', 'task', 'task']), 1);
+    assert.ok(daysTo(3, regular) <= 4);
+    assert.ok(daysTo(3, ['feed']) > 40); // feeding alone gets nowhere fast
 });
 
-test('earning adds to one friend only and leaves the old book untouched', () => {
-    const before = { a: 40 };
-    const after = earn(before, 'a', 'task');
-    assert.deepEqual(after, { a: 50 });
-    assert.deepEqual(before, { a: 40 });
-    assert.deepEqual(earn(after, 'b', 'feed'), { a: 50, b: EARNS.feed });
-    assert.deepEqual(earn(undefined, 'b', 'game'), { b: EARNS.game });
-    assert.deepEqual(earn({ a: NaN }, 'a', 'game'), { a: EARNS.game });
-    assert.equal(earn(before, 'a', 'cheat'), before);
+test('earning adds to one friend only, stops at the day\'s limit and starts again the next day', () => {
+    const before = { a: { xp: 40, day: 20000, today: 40 } };
+    const after = earn(before, 'a', 'task', NOON);
+    assert.deepEqual(after.a, { xp: 50, day: 20000, today: 50 });
+    assert.deepEqual(before.a, { xp: 40, day: 20000, today: 40 });
+    assert.equal(leftToday(after, 'a', NOON), DAILY - 50);
+    const full = earn(after, 'a', 'game', NOON); // only what is left of today counts
+    assert.deepEqual(full.a, { xp: 60, day: 20000, today: DAILY });
+    assert.equal(leftToday(full, 'a', NOON), 0);
+    assert.equal(earn(full, 'a', 'task', NOON + 1000), full);
+    assert.equal(leftToday(full, 'a', NOON + DAY), DAILY);
+    assert.deepEqual(earn(full, 'a', 'feed', NOON + DAY).a, { xp: 60 + EARNS.feed, day: 20001, today: EARNS.feed });
+    assert.deepEqual(earn(full, 'b', 'feed', NOON).b, { xp: EARNS.feed, day: 20000, today: EARNS.feed });
+    assert.deepEqual(earn(undefined, 'b', 'game', NOON), { b: { xp: EARNS.game, day: 20000, today: EARNS.game } });
+    assert.deepEqual(earn({ a: { xp: NaN, day: 'x', today: -3 } }, 'a', 'game', NOON).a, { xp: EARNS.game, day: 20000, today: EARNS.game });
+    assert.equal(earn(before, 'a', 'cheat', NOON), before);
+    assert.equal(leftToday({}, 'nobody', NOON), DAILY);
 });
 
 const friend = (id, species, extra = {}) => ({ id, species, name: species, category: 'ice', subject: 'math', seed: 7, since: 0, ...extra });
@@ -66,7 +86,7 @@ test('the book lists every species once, by category; an empty book knows none',
 
 test('a befriended species shows its name, subject, how many joined and the furthest grown one', () => {
     const friends = [friend('a', 'frostling'), friend('b', 'frostling'), friend('c', 'glutnase', { category: 'fire' })];
-    const book = bookPages(friends, { b: 300, c: 60 });
+    const book = bookPages(friends, { b: { xp: 300 }, c: { xp: 60 } });
     assert.equal(book.known, 2);
     const ice = book.pages.find((page) => page.category === 'ice').entries;
     const frostling = ice.find((entry) => entry.known);

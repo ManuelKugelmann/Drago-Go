@@ -58,7 +58,7 @@ export async function openBook() {
         const back = element('button', 'book-close secondary', 'Zurück');
         back.type = 'button';
         header.append(title, back);
-        screen.append(header, element('p', 'book-found', `${book.known} von ${book.total} Drachen gefunden`));
+        screen.append(header, element('p', 'book-found', `${book.known} von ${book.total} Drachenarten gefunden`));
 
         const drawings = [];
         for (const page of book.pages) {

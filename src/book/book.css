@@ -3,7 +3,7 @@
     inset: 0;
     z-index: 10;
     overflow-y: auto;
-    padding: max(12px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+    padding: 0 16px max(20px, env(safe-area-inset-bottom)); /* the header brings the space at the top */
     background:
         linear-gradient(rgb(13 40 51 / 0.78), rgb(13 40 51 / 0.9)),
         var(--art, none) center / cover no-repeat,
@@ -17,10 +17,16 @@
     margin-right: auto;
 }
 
-.book-header {
+/* Stays on top while the pages scroll under it, so it needs its own ground. */
+.book > .book-header {
     position: sticky;
     top: 0;
     z-index: 1;
+    max-width: none;
+    margin: 0 -16px;
+    padding: max(12px, env(safe-area-inset-top)) 16px 8px;
+    background: var(--ground, #0d2833);
+    box-shadow: 0 -12px 0 var(--ground, #0d2833); /* nothing peeks out above it */
     display: flex;
     align-items: center;
     justify-content: space-between;

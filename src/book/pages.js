@@ -4,6 +4,7 @@ import { growthOf } from '../care/growth.js';
 import { hashText } from '../dragons/random.js';
 
 /**
+ * `growthByFriend` is the stored growth book ({ [friendId]: entry }, see src/care/growth.js).
  * -> { known, total, pages: [{ category, name, color, entries }] }, one page per category.
  * An entry of a species the child has befriended:
  *     { known: true, name, subject (its German name), count, level, dragon (the furthest grown friend), growth }
