@@ -10,6 +10,9 @@ import { growsTree, treeSpots } from './trees.js';
 
 const COLORS = WORLD_COLORS;
 
+/** One and the same line for every Bavarian source, so the map shows it once. */
+const BAVARIA_CREDIT = '<a href="https://www.geodaten.bayern.de">Bayerische Vermessungsverwaltung – www.geodaten.bayern.de</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>';
+
 const TREE_RADIUS_M = 420;
 const TREE_SPACING_M = 26;
 const TREE_KINDS = 4;
@@ -328,7 +331,7 @@ export function paintMap(map) {
         tileSize: 512,
         minzoom: 16,
         bounds: [8.8, 47.2, 14, 50.6],
-        attribution: '<a href="https://www.geodaten.bayern.de">Bayerische Vermessungsverwaltung – www.geodaten.bayern.de</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>'
+        attribution: BAVARIA_CREDIT
     });
     map.addLayer({ id: 'parcels', type: 'raster', source: 'parcels', minzoom: 16, paint: { 'raster-opacity': 0.28 } }, firstRoad);
 
@@ -340,7 +343,7 @@ export function paintMap(map) {
         minzoom: 15,
         maxzoom: 15,
         bounds: [8.8, 47.2, 14, 50.6],
-        attribution: '<a href="https://www.geodaten.bayern.de">Bayerische Vermessungsverwaltung – www.geodaten.bayern.de</a>, CC BY 4.0'
+        attribution: BAVARIA_CREDIT
     });
 
     map.addSource('trees', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
