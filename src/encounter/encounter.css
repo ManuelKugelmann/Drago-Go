@@ -152,7 +152,7 @@
 
 /* Short screens: keep the whole number pad in view (a phone browser leaves 600–750 px of height). */
 @media (max-height: 800px) {
-    .encounter-picture { width: min(60vw, 24vh); }
+    .encounter-picture { width: min(60vw, 28vh); } /* not smaller than on the shorter phones below */
     .encounter-pad button { min-height: 48px; }
     .encounter-entry { min-height: 48px; line-height: 36px; font-size: 30px; }
 }
