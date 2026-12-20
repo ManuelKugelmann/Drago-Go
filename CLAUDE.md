@@ -64,16 +64,25 @@ are ideas only and lose against the brief. Open decisions are listed in [`docs/b
 ```
 index.html              shell
 src/main.js             start screen, opens the map
+src/about.js            "Über das Spiel": what the game is, privacy, credits (data in src/data/credits.js)
+src/sound.js            code-made tunes for game events (data in src/data/tunes.js)
 src/style.css           global style + colour tokens
-src/data/               game content as data (categories, species, texts)
-src/map/                map, location, dragon spawning
+src/events.js           tiny event bus between modules
+src/data/               game content as data (categories, species, curriculum, words, levels, story, goals)
+src/map/                map, location, dragon spawning, painted look, camp, places, walking reward,
+                        tags for storage (tag.js), Bavaria outline (bavaria.js)
 src/dragons/            how a dragon looks: sprite.js (drawn head, map markers), canvas.js + rig/ (animated rig)
 src/encounter/          meeting a dragon (tasks are asked here)
 src/tasks/              task engine (by subject and grade)
 src/storage/            on-device storage, grade entry
-src/care/               keeping owned dragons healthy (pure rules)
-src/home/               "Meine Drachen" screen: friends, feeding, tasks
-src/events.js           tiny event bus between modules
+src/care/               keeping owned dragons healthy, growth, berries (pure rules)
+src/home/               entry to the home (openHome), keeper and task sheet
+src/base/               the 2.5D side-view home: caverns, discoveries, walks, ambience
+src/book/               "Drachenbuch": all species, crystals, abilities
+src/garden/             "Drachengarten" and the star balance
+src/games/              mini-games, one folder each, registered in games.js
+src/adventure/          adventure places, chooser, story and finale
+src/quests/             three goals a day, board at the camp
 public/manifest.json    PWA manifest (relative paths – release and dev share one origin)
 scripts/gen-icons.mjs   generates PWA icons (prebuild)
 tests/                  node --test
