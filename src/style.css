@@ -82,7 +82,7 @@ button:disabled { opacity: 0.7; }
 }
 
 .start-claim {
-    margin: 0 0 16px;
+    margin: 0 0 8px; /* two lines for a new player must still fit 360x640 */
     max-width: 22em;
     font-size: clamp(16px, 4.6vw, 20px);
     color: var(--text);

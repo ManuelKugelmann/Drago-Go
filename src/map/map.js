@@ -347,10 +347,15 @@ export async function openMap(root, { test = false } = {}) {
             return step.walked;
         });
         if (!stretches) return;
-        const food = await update('food', START_FOOD, (have) => addFood(have, stretches));
+        let before = 0;
+        const food = await update('food', START_FOOD, (have) => {
+            before = have;
+            return addFood(have, stretches);
+        });
         showFood(food);
         emit('walk:stretch', { meters: stretches * STRETCH_M });
-        toast(`Du bist ${STRETCH_M} m gelaufen. Eine Beere für dich!`);
+        // never promise a berry that does not fit into the basket
+        toast(food > before ? `Du bist ${STRETCH_M} m gelaufen. Eine Beere für dich!` : `Du bist ${STRETCH_M} m gelaufen. Toll! Dein Korb ist schon voll.`);
     }
 
     function setPlace(place) {
@@ -415,12 +420,26 @@ export async function openMap(root, { test = false } = {}) {
 
         // Outdoors the network comes and goes. If the map has not arrived after a while, say so instead of
         // showing an empty screen; the camp is there either way, so the dragons can still be visited.
+        // "Arrived" means a piece of the map itself: the description alone can come from the cache while every
+        // piece of the map fails, and then the screen is just as empty.
         let hintBefore = null;
+        let gotTile = false;
         const noMap = setTimeout(() => {
+            if (gotTile) return;
             hintBefore = { text: hint.textContent, hidden: hint.hidden };
             hint.textContent = 'Die Karte lädt nicht. Hast du gerade Internet? Deine Drachen kannst du trotzdem besuchen.';
             hint.hidden = false;
         }, MAP_PATIENCE_MS);
+        map.on('data', (event) => {
+            if (gotTile || event.dataType !== 'source' || event.sourceId !== 'openmaptiles' || !event.tile) return;
+            gotTile = true;
+            clearTimeout(noMap);
+            if (hintBefore) {
+                hint.textContent = hintBefore.text;
+                hint.hidden = hintBefore.hidden;
+                hintBefore = null;
+            }
+        });
         window.addEventListener('offline', () => toast('Kein Internet: Neue Kartenstücke kommen erst später.'));
         // Ask for the map again by itself: when the network is back, and every now and then until it arrives.
         // Only when the map's description itself failed: a slow but working download must not be restarted.
@@ -437,12 +456,7 @@ export async function openMap(root, { test = false } = {}) {
         const retry = setInterval(askAgain, MAP_PATIENCE_MS);
 
         map.on('load', () => {
-            clearTimeout(noMap);
             clearInterval(retry);
-            if (hintBefore) {
-                hint.textContent = hintBefore.text;
-                hint.hidden = hintBefore.hidden;
-            }
             try {
                 growTrees = paintMap(map);
             } catch (error) {
