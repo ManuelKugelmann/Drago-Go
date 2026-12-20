@@ -29,12 +29,19 @@ verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richt
 - An Geschäften und anderen Orten wachsen Beerenbüsche: dort pflückt man Futter für die Drachen.
 - Wer näher als 60 m ist, kann einen Drachen antippen. Nach drei gelösten Aufgaben kommt er mit.
 - Beim ersten Start fragt das Spiel nach der Klasse; danach richten sich die Aufgaben.
-- „Meine Drachen“: Futter und Lernen nehmen über Tage ab; füttern und Aufgaben lösen hält die Drachen gesund.
-- Minispiele mit den eigenen Drachen: Zahlenmauer, „Was ist mehr?“ und „Wörter sortieren“. Eine gewonnene Runde
-  zählt wie eine gelöste Aufgabe.
+- Das Lager wandert auf der Karte mit: Drachenhöhle, Gartentor, Tafel mit den Zielen für heute und – nach einem
+  Höhlenabenteuer – ein Höhleneingang.
+- Drachenhöhle in der Seitenansicht: Futter und Lernen nehmen über Tage ab; füttern und Aufgaben lösen hält die
+  Drachen gesund. Mit Sternen gräbt man neue Höhlen frei. Drachen wachsen mit der Zeit (Stufe 1–10).
+- Sieben Minispiele mit den eigenen Drachen: Zahlenmauer, „Was ist mehr?“, „Wörter sortieren“, Reihen-Rutsch,
+  Uhrenturm, Drachen-Paare und Zahlenweg.
+- Abenteuer: eine Insel und drei Höhlen zum Erkunden, in jeder ein versteckter Glitzerkristall.
+- Drachenbuch mit allen Arten, Drachengarten zum Ausbauen mit Sternen, drei Ziele für jeden Tag.
+- Die Karte zeigt in Bayern echte Bäume, Hausdächer, Gärten und Grundstücksgrenzen; Töne lassen sich abschalten.
+- „Über das Spiel“ auf dem Startbildschirm nennt alle Quellen.
 - Der Standort wird nirgends gespeichert und nicht an uns geschickt. Nur die Kartendaten für die Umgebung
   werden geladen: von OpenFreeMap (Karte), Mapterhorn (Geländerelief) und der Bayerischen
-  Vermessungsverwaltung (Bäume). Es gibt kein Konto, keinen Chat und keine Werbung.
+  Vermessungsverwaltung (Bäume, Grundstücksgrenzen). Es gibt kein Konto, keinen Chat und keine Werbung.
 
 ## Entwickeln
 
