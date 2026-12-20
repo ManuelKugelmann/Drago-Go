@@ -33,7 +33,7 @@ const LIGHTS = [
 // after: discoveries that must be done first. line: what the dragon says at the end.
 export const DISCOVERIES = [
     { id: 'play', kind: 'room', room: 'play', name: 'Spielhöhle freiräumen', cost: 2, tasks: 2, after: [], looks: LIGHTS, line: 'So viel Platz zum Toben! Schau, die Spielkiste!' },
-    { id: 'nook', kind: 'room', room: 'nook', name: 'Lesehöhle erleuchten', cost: 3, tasks: 2, after: ['play'], looks: LIGHTS, line: 'Jetzt ist es hell. Hier lerne ich gern mit dir!' },
+    { id: 'nook', kind: 'room', room: 'nook', name: 'Lesehöhle hell machen', cost: 3, tasks: 2, after: ['play'], looks: LIGHTS, line: 'Jetzt ist es hell. Hier lerne ich gern mit dir!' },
     { id: 'gate', kind: 'passage', room: 'gate', target: 'garden', name: 'Gang zum Garten graben', cost: 6, tasks: 3, after: ['play'], looks: [], line: 'Riechst du die Blumen? Durch diese Tür geht es in den Garten!' },
     { id: 'sea', kind: 'passage', room: 'sea', target: 'adventure', level: 'sea', name: 'Tunnel in die Tiefe graben', cost: 12, tasks: 4, after: ['nook'], looks: [], line: 'Hörst du das Rauschen? Da unten liegt ein Meer. Komm, wir gehen auf ein Abenteuer!' },
 ];
@@ -49,7 +49,7 @@ export const SIGNS = {
     chest: 'Spielkiste',
     lectern: 'Drachenbuch',
     slate: 'Aufgaben',
-    tunnel: 'In die Tiefe',
+    tunnel: 'Abenteuer',
     crystals: 'Glitzerkristalle',
     starlamp: 'Sternenlaterne',
 };

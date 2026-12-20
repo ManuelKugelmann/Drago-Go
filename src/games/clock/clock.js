@@ -13,7 +13,7 @@ const FACE = `<svg class="clock-face" viewBox="-110 -110 220 220" role="img">
     <line class="clock-minute" y1="14" y2="-82" stroke="#c53a2c" stroke-width="6" stroke-linecap="round"/>
     <circle r="7" fill="#3a2418"/></svg>`;
 
-export function start(stage, { random, say, grade, finish }) {
+export function start(stage, { friend, random, say, grade, finish }) {
     const round = newRound({ grade, random });
     let current = 0, right = 0, dial = 0, locked = false;
     let pull = null; // while a hand is pulled: { hand, angle: where the finger was, minutes: unsnapped time }
@@ -25,10 +25,10 @@ export function start(stage, { random, say, grade, finish }) {
         <p class="clock-ask"></p>
         ${FACE}
         <div class="clock-set">
-            <button type="button" class="secondary" data-move="-60" aria-label="Eine Stunde zurück">− Std</button>
-            <button type="button" class="secondary" data-move="60" aria-label="Eine Stunde vor">+ Std</button>
-            <button type="button" class="secondary" data-move="-1" aria-label="Minuten zurück">− Min</button>
-            <button type="button" class="secondary" data-move="1" aria-label="Minuten vor">+ Min</button>
+            <button type="button" class="secondary" data-move="-60" aria-label="Eine Stunde zurück">− Stunde</button>
+            <button type="button" class="secondary" data-move="60" aria-label="Eine Stunde vor">+ Stunde</button>
+            <button type="button" class="secondary" data-move="-1" aria-label="Minuten zurück">− Minuten</button>
+            <button type="button" class="secondary" data-move="1" aria-label="Minuten vor">+ Minuten</button>
             <button type="button" class="clock-done">Fertig</button>
         </div>
         <div class="clock-choices"></div>`;
@@ -74,7 +74,7 @@ export function start(stage, { random, say, grade, finish }) {
             current += 1;
             if (current < round.length) return show();
             const won = isWon(right);
-            finish(won, won ? undefined : `${right} von ${CLOCKS} Uhren richtig. Ab ${NEEDED} freut sich dein Drache. Nochmal?`);
+            finish(won, won ? undefined : `${right} von ${CLOCKS} Uhren richtig. Ab ${NEEDED} freut sich ${friend.name}. Nochmal?`);
         }, PAUSE);
     }
 

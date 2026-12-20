@@ -55,7 +55,7 @@ export function start(stage, { friend, grade, random, say, finish }) {
         current += 1;
         if (current < items.length) return show();
         const won = isWon(right);
-        finish(won, won ? undefined : `${right} von ${WORDS} richtig. Ab ${NEEDED} freut sich dein Drache. Nochmal?`);
+        finish(won, won ? undefined : `${right} von ${WORDS} richtig. Ab ${NEEDED} freut sich ${friend.name}. Nochmal?`);
     }
 
     bins.addEventListener('click', (event) => {

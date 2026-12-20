@@ -5,7 +5,7 @@ import { BOARDS, NEEDED, TRIES, isRight, isWon, newRound, step, totalOf } from '
 
 const PAUSE = 1500; // ms to look at a checked way
 
-export function start(stage, { grade, random, say, finish }) {
+export function start(stage, { friend, grade, random, say, finish }) {
     const round = newRound({ grade, random });
     let current = 0, found = 0, tries = 0, way = [0], locked = false, drawing = false;
 
@@ -29,7 +29,7 @@ export function start(stage, { grade, random, say, finish }) {
             cell.classList.toggle('head', shown.at(-1) === index);
         });
         line.querySelector('polyline').setAttribute('points', shown.map((cell) => `${(cell % board.size) + 0.5},${Math.floor(cell / board.size) + 0.5}`).join(' '));
-        $('.path-now').textContent = board.mode === 'multiples' ? `${shown.length} Felder` : `Jetzt: ${totalOf(board, shown)} · Ziel: ${board.target}`;
+        $('.path-now').textContent = board.mode === 'multiples' ? `${shown.length} Felder` : `Jetzt: ${totalOf(board, shown)} · Du brauchst: ${board.target}`;
     }
 
     function show() {
@@ -71,7 +71,7 @@ export function start(stage, { grade, random, say, finish }) {
             current += 1;
             if (current < BOARDS) return show();
             const won = isWon(found);
-            finish(won, won ? undefined : `${found} von ${BOARDS} Wegen gefunden. Ab ${NEEDED} freut sich dein Drache. Nochmal?`);
+            finish(won, won ? undefined : `${found} von ${BOARDS} Wegen gefunden. Ab ${NEEDED} freut sich ${friend.name}. Nochmal?`);
         });
     }
 

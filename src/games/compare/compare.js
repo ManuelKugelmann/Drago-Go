@@ -5,7 +5,7 @@ import { PAIRS, NEEDED, newRound, isRight, isWon } from './rules.js';
 
 const PAUSE = 1400; // ms to read the worked-out values before the next pair
 
-export function start(stage, { grade, random, say, finish }) {
+export function start(stage, { friend, grade, random, say, finish }) {
     const pairs = newRound({ grade, random });
     let current = 0;
     let right = 0;
@@ -52,7 +52,7 @@ export function start(stage, { grade, random, say, finish }) {
         current += 1;
         if (current < PAIRS) return show();
         const won = isWon(right);
-        finish(won, won ? undefined : `${right} von ${PAIRS} richtig. Ab ${NEEDED} freut sich dein Drache. Nochmal?`);
+        finish(won, won ? undefined : `${right} von ${PAIRS} richtig. Ab ${NEEDED} freut sich ${friend.name}. Nochmal?`);
     }
 
     board.addEventListener('click', (event) => {

@@ -80,6 +80,6 @@ export function start(stage, { grade, random, say, finish }) {
     });
 
     stage.append(wall, pad);
-    say('Jeder Stein ist die Summe der zwei Steine darunter.');
+    say('Jeder Stein ist so viel wie die zwei Steine darunter zusammen.');
     select(nextBrick(pyramid.size, known));
 }

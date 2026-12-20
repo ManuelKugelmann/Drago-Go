@@ -91,8 +91,8 @@ export function start(stage, { friend, grade, random, say, finish }) {
         if (index < BOARDS) return startBoard(`Brett ${index + 1} von ${BOARDS}: neue Steine!`);
         clearTimeout(hintTimer);
         const won = isWon(reached);
-        finish(won, won ? `${reached} von ${BOARDS * GOALS} Sammlungen geschafft! ${friend.name} freut sich riesig.`
-            : `${reached} von ${BOARDS * GOALS} Sammlungen geschafft. Ab ${NEEDED} freut sich ${friend.name} riesig. Nochmal?`);
+        finish(won, won ? `Du hast ${reached} von ${BOARDS * GOALS} Mal genug Steine gesammelt! ${friend.name} freut sich riesig.`
+            : `Du hast ${reached} von ${BOARDS * GOALS} Mal genug Steine gesammelt. Ab ${NEEDED} Mal freut sich ${friend.name} riesig. Nochmal?`);
     }
 
     function startGoal(text) {

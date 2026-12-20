@@ -31,7 +31,7 @@ export const STEPS = [
         looks: [look('red', 'Rot gestreift', '#e8604c', '#fff1d6'), look('blue', 'Blau gestreift', '#4c8fe8', '#eaf4ff'), look('green', 'Grün gestreift', '#5fb760', '#f1ffd6')],
         line: 'Zum Picknick ist alles bereit!' },
     // ---- the pond
-    { id: 'pond', area: 'pond', name: 'Den Teich freilegen', cost: 10, after: ['nest'], shape: 'pond', at: [600, 520], size: 1.5,
+    { id: 'pond', area: 'pond', name: 'Den Teich sauber machen', cost: 10, after: ['nest'], shape: 'pond', at: [600, 520], size: 1.5,
         looks: [look('clear', 'Klar', '#8fdcf2', '#4fa8cf'), look('turquoise', 'Türkis', '#6fe0cf', '#2f9f98'), look('deep', 'Tiefblau', '#6fa8f2', '#2f5fb8')],
         line: 'Platsch! Das Wasser ist herrlich.' },
     { id: 'reeds', area: 'pond', name: 'Schilf am Ufer', cost: 6, after: ['pond'], shape: 'reeds', at: [480, 470], size: 1.2,
@@ -75,11 +75,11 @@ export const STEPS = [
     { id: 'swing', area: 'tree', name: 'Eine Schaukel', cost: 12, after: ['tree'], shape: 'swing', at: [1250, 400], size: 1.2,
         looks: [look('wood', 'Holzbrett', '#c9955a', '#e8d9a8'), look('tyre', 'Reifen', '#4a4f57', '#e8d9a8'), look('red', 'Rot', '#e0604c', '#e8d9a8')],
         line: 'Huiii! Schubst du mich an?' },
-    { id: 'flag', area: 'tree', name: 'Eine Fahne hissen', cost: 8, after: ['house'], shape: 'flag', at: [1375, 215], size: 1.1,
+    { id: 'flag', area: 'tree', name: 'Eine Fahne aufhängen', cost: 8, after: ['house'], shape: 'flag', at: [1375, 215], size: 1.1,
         looks: [look('star', 'Gelb', '#ffd75a', '#ff9f43'), look('sky', 'Himmelblau', '#8fd3ff', '#4c8fe8'), look('berry', 'Beerenrot', '#ff6b8a', '#c7385c')],
         line: 'Jetzt weiß jeder: Hier wohnen Drachen.' },
     // ---- the berry garden
-    { id: 'beds', area: 'berries', name: 'Beete anlegen', cost: 10, after: ['tree'], shape: 'beds', at: [1620, 550], size: 1.3,
+    { id: 'beds', area: 'berries', name: 'Beete bauen', cost: 10, after: ['tree'], shape: 'beds', at: [1620, 550], size: 1.3,
         looks: [look('wood', 'Holzrahmen', '#c9955a', '#6a4a2c'), look('stone', 'Steinrahmen', '#b9c0c6', '#6a4a2c'), look('wicker', 'Flechtrahmen', '#e2c98a', '#6a4a2c')],
         line: 'In der Erde kribbelt es schon.' },
     { id: 'berrybush', area: 'berries', name: 'Beerensträucher pflanzen', cost: 12, after: ['beds'], shape: 'berrybush', at: [1620, 520], size: 1.3,

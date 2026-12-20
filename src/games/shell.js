@@ -72,7 +72,7 @@ export function openShell(game, screen, { friend, grade }) {
             $('.game-leave').hidden = !asking;
             $('.game-stage').hidden = asking;
             $('.game-close').hidden = asking;
-            show(asking ? 'Willst du wirklich aufhören? Dein Spiel geht dann verloren.' : said);
+            show(asking ? 'Willst du aufhören? Dann fängt das Spiel beim nächsten Mal von vorn an.' : said);
             if (asking) $('.game-stay').focus();
         }
 
