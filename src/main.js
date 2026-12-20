@@ -12,6 +12,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 }
 
 import { setArt } from './art.js';
+import { daytime } from './map/life.js';
 import { startQuests } from './quests/watch.js';
 import { setSound, soundOn, startSound } from './sound.js';
 
@@ -39,7 +40,8 @@ app.innerHTML = `
     </div>
 `;
 
-setArt(app.querySelector('.start'), 'start');
+// The picture on the start screen follows the time of day, like the light on the map.
+setArt(app.querySelector('.start'), { day: 'start', dusk: 'start-dusk', night: 'start-night' }[daytime(new Date().getHours())]);
 
 // A live dragon greets the child: one of its own dragons, as big as it has grown, or – before the first
 // friend – a different stranger on every visit. The emoji stays if the rig fails.
