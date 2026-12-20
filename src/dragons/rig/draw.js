@@ -160,7 +160,10 @@ export function drawDragon(ctx, d, view) {
   // so the limb's outline fades out and the part reads as one skin.
   const patch = (p3, rad) => { const a = PR(p3), R = rad * s, c = raw.body, gr = ctx.createRadialGradient(a[0], a[1], R * 0.3, a[0], a[1], R);
     gr.addColorStop(0, "rgba(" + (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0) + ",0.94)"); gr.addColorStop(1, "rgba(" + (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0) + ",0)");
-    ctx.save(); corePath(ctx); ctx.clip(); ctx.fillStyle = gr; ctx.fillRect(a[0] - R, a[1] - R, R * 2, R * 2); ctx.restore(); };
+    ctx.save(); corePath(ctx); ctx.clip();
+    membranes.forEach(m => { ctx.beginPath(); ctx.rect(a[0] - R, a[1] - R, R * 2, R * 2); m(ctx); ctx.clip("evenodd"); });   // a wing that lies on the body keeps its own colour
+    ctx.fillStyle = gr; ctx.fillRect(a[0] - R, a[1] - R, R * 2, R * 2); ctx.restore(); };
+  const membranes = [];
   parts.forEach(pa => {
     const Gr = grp(pa.group, pa.order), n0 = Gr.sh.length, colr = col[pa.color], k = pa.k || 0;
     if (pa.type === "ribbon" && pa.cuts) {                           // the spine: one smooth ribbon, cut for paint order, shaded as one surface
@@ -187,8 +190,9 @@ export function drawDragon(ctx, d, view) {
       const c1 = [(t[0] + m[0]) / 2, (t[1] + m[1]) / 2], c2 = [(m[0] + b[0]) / 2, (m[1] + b[1]) / 2];
       c1[0] += (e[0] - c1[0]) * 0.35; c1[1] += (e[1] - c1[1]) * 0.35; c2[0] += (a[0] - c2[0]) * 0.35; c2[1] += (a[1] - c2[1]) * 0.35;
       const mc = dot(V(-fr.cz * pa.side, fr.cx * pa.side, 0), toCam) > 0 ? colr : col[pa.back];
-      Gr.sh.push({ k, f: mc, mem: [(a[0] + e[0]) / 2, (a[1] + e[1]) / 2, m[0], m[1]], p: c => { c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(e[0], e[1]); c.lineTo(t[0], t[1]);
-        c.quadraticCurveTo(c1[0], c1[1], m[0], m[1]); c.quadraticCurveTo(c2[0], c2[1], b[0], b[1]); c.closePath(); } });
+      const shape = c => { c.moveTo(a[0], a[1]); c.lineTo(e[0], e[1]); c.lineTo(t[0], t[1]); c.quadraticCurveTo(c1[0], c1[1], m[0], m[1]); c.quadraticCurveTo(c2[0], c2[1], b[0], b[1]); c.closePath(); };
+      membranes.push(shape);
+      Gr.sh.push({ k, f: mc, mem: [(a[0] + e[0]) / 2, (a[1] + e[1]) / 2, m[0], m[1]], p: c => { c.beginPath(); shape(c); } });
       Gr.det.push(() => {                                            // finger ribs: a dark line with a light edge
         const rib = (x, y) => { ctx.strokeStyle = shd[mc]; ctx.globalAlpha = 0.75; ctx.lineWidth = Math.max(0.7, ow * 1.1); ctx.beginPath(); ctx.moveTo(e[0], e[1]); ctx.lineTo(x, y); ctx.stroke();
           ctx.strokeStyle = lit[mc]; ctx.globalAlpha = 0.5; ctx.lineWidth = Math.max(0.5, ow * 0.5); ctx.beginPath(); ctx.moveTo(e[0] - 1, e[1] - 1); ctx.lineTo(x - 1, y - 1); ctx.stroke(); };
@@ -356,8 +360,9 @@ export function drawDragon(ctx, d, view) {
       const gr = ctx.createLinearGradient(mn * LX, mn * LY, mx * LX, mx * LY); gr.addColorStop(0, li); gr.addColorStop(0.42, base); gr.addColorStop(1, sh);
       ctx.save(); q.p(ctx); ctx.clip(); ctx.fillStyle = gr; ctx.fill();
       const rib = (off, rk, c, al, a, b) => { ctx.globalAlpha = al; ctx.fillStyle = c; ctx.beginPath(); tubePath(ctx, sm, a, b, LX * off, LY * off, rk, false); ctx.fill(); };
-      rib(0.55, 0.66, sh, 0.5, ra, rb); rib(0.78, 0.5, sh, 0.5, ra, rb); rib(1.0, 0.36, deep[base], 0.6, ra, rb);
-      rib(-0.42, 0.34, li, 0.32, ra, rb); rib(-0.5, 0.2, li, 0.36, ra, rb);
+      if (q.nol) rib(0.8, 0.5, sh, 0.3, ra, rb);                        // the belly band lies in the body's own shading: one soft ribbon, no steps
+      else { rib(0.55, 0.66, sh, 0.5, ra, rb); rib(0.78, 0.5, sh, 0.5, ra, rb); rib(1.0, 0.36, deep[base], 0.6, ra, rb);
+        rib(-0.42, 0.34, li, 0.32, ra, rb); rib(-0.5, 0.2, li, 0.36, ra, rb); }
       if (hd && !q.nol && !q.limb && q.r > 5) { const cut = Math.floor((i1 - i0) * 0.2); rib(-0.56, 0.06, "#ffffff", 0.26, i0 + cut, i1 - cut); }      // a thin gloss line on the big forms
       ctx.globalAlpha = 1;
       if (q.scales && hd) scalesOn(q);
