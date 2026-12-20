@@ -68,7 +68,7 @@ export function createCamp(map, open) {
         { kind: 'garden', svg: GATE_SVG, label: 'Drachengarten', bearing: CAMP_BEARINGS.garden },
         { kind: 'quests', svg: BOARD_SVG, label: 'Ziele für heute', bearing: CAMP_BEARINGS.quests },
         // only stands there after a cave has been explored (see show)
-        { kind: 'cave', svg: MOUTH_SVG, label: 'Höhleneingang', bearing: CAMP_BEARINGS.cave, hidden: true }
+        { kind: 'cave', svg: MOUTH_SVG, label: 'Abenteuerhöhle', bearing: CAMP_BEARINGS.cave, hidden: true }
     ].map((place) => {
         const element = document.createElement('button');
         element.type = 'button';

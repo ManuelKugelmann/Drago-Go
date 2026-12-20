@@ -134,7 +134,7 @@ export async function openMap(root, { test = false } = {}) {
         cave = { friendId, level };
         await save('cave', cave);
         camp?.show('cave');
-        toast('Ein Höhleneingang ist an deinem Lager aufgetaucht!');
+        toast('Eine Abenteuerhöhle ist bei dir aufgetaucht!');
     });
     async function enterCave() {
         if (!cave) return;
@@ -409,7 +409,7 @@ export async function openMap(root, { test = false } = {}) {
         });
         for (const id of Object.keys(keepsakes)) camp.keepsake(id);
         camp.badge('quests', 'Ziele');
-        camp.badge('cave', 'Höhle');
+        camp.badge('cave', 'Abenteuer'); // not "Höhle": the dragons' home next to it is a cave too
         if (cave) camp.show('cave');
         camp.move(me);
         camp.badge('garden', 'Garten');
