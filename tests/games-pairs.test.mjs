@@ -19,7 +19,7 @@ test('every board is whole: the right size, every card has a partner, any order 
                 assert.equal(board.columns, small ? 3 : 4);
                 assert.equal(board.limit, /Artikel|Wortart/.test(board.prompt) ? 16 : small ? 15 : 20);
                 assert.equal(board.cards.length, board.pairs * 2);
-                for (const card of board.cards) assert.ok(card.text.length > 0 && card.text.length <= 12, `${subject} ${grade}: "${card.text}" does not fit a card`);
+                for (const card of board.cards) assert.ok(card.text.length > 0); // whether a word fits its card is measured in the page (fits)
                 // take the first card and any card that belongs to it, again and again: nothing may be left over
                 const left = [...board.cards];
                 const random = seeded(grade);
@@ -146,5 +146,27 @@ test('words that cannot be read on a card are left off, and the columns are know
                 for (const card of words) assert.ok(card.text.length <= 6, `${subject} ${grade}: ${card.text}`);
             }
         }
+    }
+});
+
+test('English pairs follow the bands of the tasks: later words from grade 5, no first words after it, enough short words', async () => {
+    const { MORE_WORDS } = await import('../src/data/english.js');
+    const later = MORE_WORDS.flat();
+    const fits = (word) => word.length <= 7; // a card of the 4-column board holds less than this at 13 px
+    for (const grade of [5, 6, 7, 8, 13]) {
+        const random = seeded(grade);
+        let usesLater = false, usesFirst = false;
+        for (let round = 0; round < 60; round++) {
+            const board = newBoard({ subject: 'english', grade, random, fits });
+            assert.equal(board.cards.length, 16);
+            assert.equal(new Set(board.cards.map((card) => card.text.toLowerCase())).size, 16, 'two cards read the same');
+            for (const card of board.cards.filter((each) => each.side === 'ask')) {
+                const word = later.find((each) => each.de === card.value);
+                if (word) { usesLater = true; assert.ok((word.from ?? 1) <= grade, `grade ${grade}: ${word.de}`); }
+                else { usesFirst = true; assert.ok(WORDS.some((each) => each.de === card.value)); }
+            }
+        }
+        assert.ok(usesLater, `grade ${grade} uses the later words`);
+        assert.equal(usesFirst, grade <= 5, `grade ${grade} first words`);
     }
 });
