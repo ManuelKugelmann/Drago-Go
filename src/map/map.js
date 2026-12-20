@@ -123,6 +123,12 @@ export async function openMap(root, { test = false } = {}) {
 
     // A dragon that found the way up out of a cave leaves the entrance open: a cave mouth stands at the camp
     // and leads back down. Only the level and the dragon are stored, never a place.
+    // What the child has earned for good (the star lantern of the adventure) hangs at the dragon cave.
+    const keepsakes = await load('keepsakes', {});
+    on('keepsake:earned', ({ id }) => {
+        keepsakes[id] = true;
+        camp?.keepsake(id);
+    });
     let cave = await load('cave', null);
     on('cave:exit', async ({ friendId, level }) => {
         cave = { friendId, level };
@@ -396,6 +402,7 @@ export async function openMap(root, { test = false } = {}) {
             quests: () => openQuests(),
             cave: () => enterCave()
         });
+        for (const id of Object.keys(keepsakes)) camp.keepsake(id);
         camp.badge('quests', 'Ziele');
         camp.badge('cave', 'Höhle');
         if (cave) camp.show('cave');

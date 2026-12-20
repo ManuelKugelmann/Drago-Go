@@ -48,8 +48,18 @@ const GATE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 64" wi
 <path d="M10 22c4-6 10-8 14-6M62 22c-4-6-10-8-14-6" fill="none" stroke="#5f9f48" stroke-width="3" stroke-linecap="round"/>
 </svg>`;
 
+/** Things the child has earned for good and that hang at the dragon cave. */
+const KEEPSAKES = {
+    'star-lantern': { label: 'Sternenlaterne', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 30" width="24" height="30" aria-hidden="true">
+<path d="M12 1v5" stroke="#6b4522" stroke-width="2" stroke-linecap="round"/>
+<circle class="glow" cx="12" cy="17" r="11" fill="#ffe680" opacity=".45"/>
+<path d="M6 8h12l2 4v10l-2 4H6l-2-4V12z" fill="#fff3b0" stroke="#6b4522" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M12 11l1.700 3.600 3.900.500-2.900 2.700.800 3.900-3.500-2-3.500 2 .800-3.900-2.900-2.700 3.900-.500z" fill="#ffc83d" stroke="#c98a12" stroke-width="1" stroke-linejoin="round"/>
+</svg>` }
+};
+
 /**
- * Adds the camp to the map. open: { home(), garden(), quests(), cave() }. -> { move(me), badge(kind, text) }
+ * Adds the camp to the map. open: { home(), garden(), quests(), cave() }. -> { move(me), show(kind), keepsake(id), badge(kind, text) }
  * badge shows a small sign under a camp place, e.g. the number of dragons.
  */
 export function createCamp(map, open) {
@@ -91,6 +101,18 @@ export function createCamp(map, open) {
             if (!place || !place.hidden) return;
             place.hidden = false;
             if (here) this.move(here);
+        },
+        /** Hangs something the child has earned at the dragon cave, e.g. the star lantern of the adventure. */
+        keepsake(id) {
+            const home = places.find((place) => place.kind === 'home').element;
+            const thing = KEEPSAKES[id];
+            if (!thing || home.querySelector(`[data-keepsake="${id}"]`)) return;
+            const span = document.createElement('span');
+            span.className = 'camp-keepsake';
+            span.dataset.keepsake = id;
+            span.title = thing.label;
+            span.innerHTML = thing.svg;
+            home.append(span);
         },
         badge(kind, text) {
             const sign = places.find((place) => place.kind === kind)?.element.querySelector('.camp-sign');
