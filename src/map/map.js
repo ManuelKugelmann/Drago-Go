@@ -378,18 +378,33 @@ export async function openMap(root, { test = false } = {}) {
 
     /** The fix before this one and when it came; only lives in memory. */
     let lastFix = null;
+    /** When the speed was last worked out. Standing still brings no counted step, so the speed is let down by time. */
+    let speedAt = Date.now();
+    function slowDown() {
+        const idle = (Date.now() - speedAt) / 1000;
+        if (idle < 5 || speed === 0) return;
+        speedAt = Date.now();
+        speed = nextSpeed(speed, 0, idle);
+        if (speed < 0.2) speed = 0;
+        const next = reachFor(speed);
+        if (next === reach) return;
+        reach = next;
+        drawReach();
+        refresh();
+    }
     async function countWalk(place) {
         const now = Date.now();
         const from = lastFix;
         // A vague fix (indoors, between houses) would add metres nobody walked.
         if (place.accuracy > 40) return;
         // Small moves are collected: the start point stays until the child is clearly away from it.
-        if (!movesOn(from, place, place.accuracy)) return;
+        if (!movesOn(from, place, place.accuracy)) return slowDown();
         lastFix = { lat: place.lat, lon: place.lon, time: now };
         if (!from) return;
         // In test mode a tap is a walk at a child's pace.
         const seconds = test ? distanceMeters(from, place) / 1.4 : (now - from.time) / 1000;
         speed = nextSpeed(speed, distanceMeters(from, place), seconds);
+        speedAt = now;
         reach = reachFor(speed);
         let stretches = 0;
         await update('walk', 0, (walked) => {
@@ -560,7 +575,7 @@ export async function openMap(root, { test = false } = {}) {
                 setPlace({ lat: event.lngLat.lat, lon: event.lngLat.lng });
             });
         }
-        setInterval(refresh, REFRESH_MS);
+        setInterval(() => { slowDown(); refresh(); }, REFRESH_MS);
         // Dragons do not stand still: each strolls a slow loop around its place.
         if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
             setInterval(() => {
