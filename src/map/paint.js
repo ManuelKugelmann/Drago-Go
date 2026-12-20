@@ -453,7 +453,11 @@ export function paintMap(map) {
         source: 'real-trees',
         'source-layer': 'Baeume',
         minzoom: 14.5,
-        filter: ['!=', ['get', 'im_wasser'], 1],
+        // Inside a wood only the taller trees are drawn until the child zooms in close: the ground and the
+        // paths show between them, and a forest costs a phone half as much. Trees in gardens and streets all stay.
+        filter: ['all',
+            ['!=', ['get', 'im_wasser'], 'ja'],
+            ['any', ['==', ['get', 'nicht_im_wald'], 'ja'], ['>=', height, ['step', ['zoom'], 17, 16, 14, 17, 10, 18, 0]]]],
         layout: {
             // small ones blossom, tall ones are firs, the rest leaf trees
             'icon-image': ['step', height, 'tree-3', 7, 'tree-0', 14, 'tree-1', 24, 'tree-2'],
