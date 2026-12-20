@@ -12,7 +12,7 @@ const element = (tag, className, text) => {
 function about(place) {
     if (!place.open) return 'Noch versteckt';
     if (place.begun) return 'Angefangen. Weiter geht es!';
-    if (!place.finished) return 'Hier geht es weiter!';
+    if (!place.finished) return place.next ? 'Hier geht es weiter!' : 'Neu für diesen Drachen!';
     return place.crystal ? 'Geschafft! Nochmal spielen?' : 'Geschafft! Hier glitzert noch etwas …';
 }
 

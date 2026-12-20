@@ -1,4 +1,5 @@
 // Draws the things on an island as they are right now: full or empty, closed or open, asleep or awake.
+import { CATEGORIES } from '../data/dragons.js';
 import { WORLD_COLORS as C } from '../data/palette.js';
 
 const WOOD = '#a8703f';
@@ -118,6 +119,40 @@ const DRAW = {
         if (done) line(ctx, T, [px + T * 0.43, y, px + T * 0.5, y + T * 0.04, px + T * 0.57, y]);
         else ellipse(ctx, px + T * 0.5, y + T * 0.01, T * 0.035, T * 0.03, INK);
     },
+    // A spot for one kind of dragon. A ring in that kind's colour marks it until it is used.
+    power(ctx, px, py, T, { done, needs }) {
+        const cx = px + T / 2;
+        if (needs === 'ice') {
+            if (done) { box(ctx, px + T * 0.04, py + T * 0.12, T * 0.92, T * 0.76, T * 0.12, '#d6f1fb'); box(ctx, px + T * 0.14, py + T * 0.2, T * 0.4, T * 0.1, T * 0.05, '#ffffff'); }
+            else ellipse(ctx, cx, py + T * 0.5, T * 0.34, T * 0.22, 'rgb(255 255 255 / 0.28)');
+        } else if (needs === 'water') {
+            ellipse(ctx, cx, py + T * 0.5, T * 0.4, T * 0.3, 'rgb(190 240 255 / 0.45)');
+            if (done) for (const [x, y] of [[0.3, 0.4], [0.55, 0.6], [0.72, 0.38]]) ellipse(ctx, px + T * x, py + T * y, T * 0.09, T * 0.06, STONE_LIT);
+        } else if (needs === 'fire') {
+            if (done) ellipse(ctx, cx, py + T * 0.7, T * 0.3, T * 0.1, 'rgb(150 215 240 / 0.7)');
+            else { shadow(ctx, px, py, T, 0.42); box(ctx, px + T * 0.14, py + T * 0.14, T * 0.72, T * 0.72, T * 0.12, '#bfe8f7'); box(ctx, px + T * 0.22, py + T * 0.2, T * 0.2, T * 0.42, T * 0.06, '#ecfaff'); }
+        } else if (needs === 'forest') {
+            const leaf = (x, y, r) => ellipse(ctx, px + T * x, py + T * y, T * r, T * r * 0.8, '#3f7a47');
+            if (done) { leaf(0.12, 0.6, 0.14); leaf(0.88, 0.6, 0.14); }
+            else { shadow(ctx, px, py, T, 0.44); leaf(0.3, 0.55, 0.26); leaf(0.68, 0.5, 0.28); leaf(0.5, 0.36, 0.24); ellipse(ctx, px + T * 0.44, py + T * 0.34, T * 0.1, T * 0.07, '#6fae5c'); }
+        } else if (needs === 'desert') {
+            if (done) ellipse(ctx, cx, py + T * 0.74, T * 0.36, T * 0.1, '#d9bd84');
+            else { shadow(ctx, px, py, T, 0.46); ellipse(ctx, cx, py + T * 0.62, T * 0.44, T * 0.28, '#d9bd84'); ellipse(ctx, cx - T * 0.08, py + T * 0.52, T * 0.26, T * 0.14, '#ecd9a0'); ellipse(ctx, px + T * 0.7, py + T * 0.7, T * 0.08, T * 0.06, STONE); }
+        } else {
+            const at = done ? 0.82 : 0.5, size = done ? 0.6 : 1;
+            shadow(ctx, px + T * (at - 0.5), py, T, 0.4 * size);
+            ellipse(ctx, px + T * at, py + T * (done ? 0.66 : 0.52), T * 0.42 * size, T * 0.36 * size, STONE_DARK);
+            ellipse(ctx, px + T * (at - 0.08 * size), py + T * (done ? 0.6 : 0.42), T * 0.26 * size, T * 0.18 * size, STONE_LIT);
+        }
+        if (done) return;
+        ctx.strokeStyle = CATEGORIES[needs]?.color ?? '#ffffff';
+        ctx.lineWidth = Math.max(2, T * 0.06);
+        ctx.setLineDash([T * 0.12, T * 0.1]);
+        ctx.beginPath();
+        ctx.ellipse(cx, py + T * 0.5, T * 0.46, T * 0.44, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+    },
     secret(ctx, px, py, T, { done }) {
         shadow(ctx, px, py, T, 0.34);
         ellipse(ctx, px + T / 2, py + T * 0.8, T * 0.3, T * 0.1, STONE_DARK);
@@ -164,7 +199,7 @@ const DRAW = {
 /** Draws one thing at its tile. `T` is the tile size in CSS px. */
 export function drawThing(ctx, island, state, thing, T) {
     DRAW[thing.kind]?.(ctx, thing.x * T, thing.y * T, T, {
-        done: Boolean(state.done[thing.id]), steps: state.steps[thing.id] ?? 0, placed: state.placed, wanted: island.gems, cave: island.theme === 'cave',
+        done: Boolean(state.done[thing.id]), steps: state.steps[thing.id] ?? 0, placed: state.placed, wanted: island.gems, cave: island.theme === 'cave', needs: thing.needs,
         turned: island.tiles[thing.y][thing.x - 1] === 'river',
     });
 }

@@ -45,8 +45,9 @@ export async function openAdventure({ friend, grade, level }) {
     if (LEVEL_IDS.includes(level)) return playLevel({ friend, grade, level });
     let finished = false;
     for (;;) {
-        const saved = (await load('adventure', {}))?.[friend.id];
-        const picked = await chooseLevel(levelChoices(ISLANDS, saved));
+        const book = (await load('adventure', {})) ?? {};
+        const others = Object.keys(book).filter((id) => id !== friend.id).map((id) => book[id]);
+        const picked = await chooseLevel(levelChoices(ISLANDS, book[friend.id], others));
         if (!picked) return { finished };
         finished = (await playLevel({ friend, grade, level: picked })).finished || finished;
     }
@@ -163,7 +164,7 @@ async function playLevel({ friend, grade, level }) {
         offer('Fertig', () => close());
     }
     function happen(thing) {
-        const result = complete(island, state, thing);
+        const result = complete(island, state, thing, friend);
         state = result.state;
         say(result.text);
         showBag();
@@ -174,7 +175,7 @@ async function playLevel({ friend, grade, level }) {
         }
         if (state.finished) return finishIsland();
         keep();
-        if (approach(island, state, thing).ask) offer('Nächste Aufgabe', () => solveFor(thing));
+        if (approach(island, state, thing, friend).ask) offer('Nächste Aufgabe', () => solveFor(thing));
         else offer('', null);
     }
     async function solveFor(thing, hard) {
@@ -190,7 +191,7 @@ async function playLevel({ friend, grade, level }) {
     function visit(thing) {
         if (thing.x !== state.x) facing = thing.x > state.x ? 1 : -1;
         draw();
-        const plan = approach(island, state, thing);
+        const plan = approach(island, state, thing, friend);
         say(plan.text);
         if (!plan.can) return;
         if (plan.ask) offer(plan.hard ? 'Knifflige Aufgabe lösen' : 'Aufgabe lösen', () => solveFor(thing, plan.hard));

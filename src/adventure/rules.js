@@ -2,10 +2,12 @@
 // chest, a bush, the gate, the bridge, the guardian, the creature and the shrine.
 // A state is plain data and is what gets stored:
 //     { island, x, y, keys, gems, berries, placed, done: { [thingId]: true }, steps: { [thingId]: n }, finished }
+// A power spot is for one kind of dragon (src/data/abilities.js): that dragon opens it without a task, the others get a hint.
 // A level with an exit is finished by walking out through it once the shrine is full; one without, at the shrine.
+import { ABILITIES } from '../data/abilities.js';
 
 const GROUND = { '~': 'sea', ',': 'sand', '.': 'grass', T: 'tree', R: 'rock', '=': 'river' };
-const THINGS = { X: 'secret', E: 'exit', S: 'shrine', C: 'chest', b: 'bush', D: 'gate', B: 'bridge', G: 'guardian', F: 'creature' };
+const THINGS = { P: 'power', X: 'secret', E: 'exit', S: 'shrine', C: 'chest', b: 'bush', D: 'gate', B: 'bridge', G: 'guardian', F: 'creature' };
 const WALKABLE = new Set(['sand', 'grass']);
 // Things the dragon walks through once they are done; the others stay in the way and are used from next to them.
 const OPENS = new Set(['gate', 'bridge', 'guardian']);
@@ -15,15 +17,16 @@ export const TASKS = { chest: 1, bridge: 2, guardian: 2, creature: 1, secret: 1 
 /** Reads an island from its data (src/data/islands.js). */
 export function readIsland(data) {
     const things = [];
-    let start = null, chests = 0;
+    let start = null, chests = 0, powers = 0;
     const tiles = data.rows.map((row, y) => [...row].map((sign, x) => {
         if (sign === '@') start = { x, y };
         const kind = THINGS[sign];
         if (!kind) return GROUND[sign] ?? 'grass';
         const thing = { id: `${kind}-${x}-${y}`, kind, x, y };
         if (kind === 'chest') thing.holds = data.chests[chests++];
+        if (kind === 'power') Object.assign(thing, { needs: data.powers[powers].needs, berries: data.powers[powers++].berries ?? 0 });
         things.push(thing);
-        return kind === 'bridge' ? 'river' : 'grass';
+        return kind === 'bridge' ? 'river' : kind === 'power' ? ABILITIES[thing.needs].ground : 'grass';
     }));
     return { id: data.id, name: data.name, theme: data.theme ?? 'island', rocks: data.rocks ?? 'stone', berry: data.berry ?? 'Beere', gems: data.gems, wish: data.wish, creature: data.creature, width: data.rows[0].length, height: data.rows.length, tiles, things, start };
 }
@@ -38,6 +41,7 @@ export const thingAt = (island, x, y) => island.things.find((thing) => thing.x =
 export function passable(island, state, x, y) {
     if (x < 0 || y < 0 || x >= island.width || y >= island.height) return false;
     const thing = thingAt(island, x, y);
+    if (thing?.kind === 'power') return thing.berries === 0 && Boolean(state.done[thing.id]); // a spot with berries is a dead end
     if (thing) return OPENS.has(thing.kind) && Boolean(state.done[thing.id]);
     return WALKABLE.has(island.tiles[y][x]);
 }
@@ -48,8 +52,9 @@ const stepsLeft = (state, thing) => (TASKS[thing.kind] ?? 0) - (state.steps[thin
  * What a visit to a thing leads to, before anything happens:
  * -> { can: may something happen now?, ask: does it need a solved task first?, text: what the child reads }
  *    (`hard: true` with `ask`: the task is one from the next grade)
+ * `dragon` ({ name, category }) is who walks there; without one no power spot opens.
  */
-export function approach(island, state, thing) {
+export function approach(island, state, thing, dragon) {
     const done = Boolean(state.done[thing.id]);
     const no = (text) => ({ can: false, ask: false, text });
     const ask = (text) => ({ can: true, ask: true, text });
@@ -71,6 +76,11 @@ export function approach(island, state, thing) {
             if (done) return no(`${island.creature} ist satt und winkt dir.`);
             if (state.berries < island.wish) return no(`${island.creature} hat Hunger: „Bringst du mir ${island.wish} ${island.berry}n?“ Du hast ${state.berries}.`);
             return ask(`${island.creature}: „Oh, ${island.berry}n! Hilfst du mir noch bei meiner Aufgabe?“`);
+        case 'power': {
+            const ability = ABILITIES[thing.needs];
+            if (done) return no(ability.done);
+            return dragon?.category === thing.needs ? now(ability.see) : no(`${ability.see} Hier könnte ${ability.who} helfen.`);
+        }
         case 'secret':
             return done ? no('Hier lag der Glitzerkristall. Du hast ihn schon gefunden.') : { ...ask('Ein Glitzerkristall! Er sitzt fest. Dafür brauchst du eine knifflige Aufgabe.'), hard: true };
         case 'exit':
@@ -88,7 +98,7 @@ const GAINS = { gem: ['gems', 'In der Truhe liegt ein Edelstein!'], key: ['keys'
  * Something happens at the thing: call it when approach() said `can`, and after the solved task if it said `ask`.
  * -> { state: the new state, text: what the child reads }
  */
-export function complete(island, state, thing) {
+export function complete(island, state, thing, dragon) {
     const next = { ...state, done: { ...state.done }, steps: { ...state.steps } };
     const finish = () => { next.done[thing.id] = true; };
     if (TASKS[thing.kind] > 1) { // one task of several
@@ -108,6 +118,12 @@ export function complete(island, state, thing) {
             const full = next.placed >= island.gems;
             next.finished = full && !island.things.some((each) => each.kind === 'exit');
             return { state: next, text: next.finished ? 'Alle Steine leuchten. Geschafft!' : full ? 'Alle Steine leuchten. Der Weg nach oben öffnet sich!' : `${next.placed} von ${island.gems} Steinen leuchten.` };
+        }
+        case 'power': {
+            finish();
+            next.berries += thing.berries;
+            const text = ABILITIES[thing.needs].use.replace('{name}', dragon?.name ?? 'Dein Drache');
+            return { state: next, text: thing.berries ? `${text} Dahinter liegen ${thing.berries} ${island.berry}n!` : text };
         }
         case 'secret': finish(); return { state: next, text: 'Du hast den Glitzerkristall! Er funkelt in allen Farben.' };
         case 'exit': next.finished = true; return { state: next, text: 'Du steigst hinauf ans Licht. Geschafft!' };
@@ -171,15 +187,18 @@ export function savedFinished(saved, levelIds) {
 /**
  * What the level chooser shows for one friend. `levels`: [{ id, name, theme }] in their order.
  * -> [{ id, name, theme, finished, begun, crystal, next (the place to go now), open (may be entered) }]
- * Open are the finished ones, a begun one and the next one; the rest stay hidden until their turn.
+ * Open are the finished ones, a begun one, the next one and every place another friend (`others`: their saves) has
+ * finished, so a dragon with another ability can be brought there; the rest stay hidden until their turn.
  */
-export function levelChoices(levels, saved) {
+export function levelChoices(levels, saved, others = []) {
+    const ids = levels.map((level) => level.id);
+    const known = others.map((other) => savedFinished(other, ids));
     const finished = savedFinished(saved, levels.map((level) => level.id));
     const states = savedStates(saved), secrets = savedSecrets(saved);
     const count = Number.isInteger(saved?.count) && saved.count > 0 ? saved.count : 0;
     const next = (levels.find((level) => !finished[level.id]) ?? levels[count % levels.length])?.id;
     return levels.map(({ id, name, theme }) => {
         const done = Boolean(finished[id]), begun = Boolean(states[id]);
-        return { id, name, theme: theme ?? 'island', finished: done, begun, crystal: Boolean(secrets[id]), next: id === next, open: done || begun || id === next };
+        return { id, name, theme: theme ?? 'island', finished: done, begun, crystal: Boolean(secrets[id]), next: id === next, open: done || begun || id === next || known.some((found) => found[id]) };
     });
 }

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { ABILITIES } from '../src/data/abilities.js';
+import { CATEGORIES } from '../src/data/dragons.js';
 import { ISLANDS } from '../src/data/islands.js';
 import { SAVE_VERSION, TASKS, readIsland, newState, thingAt, passable, approach, complete, restore, savedStates, savedSecrets, savedFinished, levelChoices, withSecretTaken } from '../src/adventure/rules.js';
 import { pathTo, pathNextTo } from '../src/adventure/path.js';
@@ -16,7 +18,7 @@ test('every island is well formed', () => {
     for (const [index, island] of islands.entries()) {
         const data = ISLANDS[index];
         assert.ok(data.rows.every((row) => row.length === island.width), `${island.id}: rows of one width`);
-        assert.ok(data.rows.every((row) => /^[~,.TR=@SCbDBGFEX]+$/.test(row)), `${island.id}: known signs only`);
+        assert.ok(data.rows.every((row) => /^[~,.TR=@SCbDBGFEXP]+$/.test(row)), `${island.id}: known signs only`);
         assert.ok(island.start && passable(island, newState(island), island.start.x, island.start.y));
         assert.equal(island.things.filter((each) => each.kind === 'shrine').length, 1);
         assert.equal(island.things.filter((each) => each.kind === 'chest').length, data.chests.length);
@@ -28,14 +30,14 @@ test('every island is well formed', () => {
 });
 
 // Plays an island like a child who tries everything in reach. -> { state, tasks, steps, order }
-// `curious`: also goes for the secret and the bridge that only leads to it.
-function play(island, curious = false) {
+// `curious`: also goes for the secret and the bridge that only leads to it. `dragon`: who plays ({ name, category }).
+function play(island, curious = false, dragon = undefined) {
     let state = curious ? newState(island) : withSecretTaken(island, newState(island));
     let tasks = 0, steps = 0;
     const order = [];
     for (let turn = 0; turn < 200 && !state.finished; turn++) {
         const open = island.things
-            .map((each) => ({ each, way: pathNextTo(island, state, each), plan: approach(island, state, each) }))
+            .map((each) => ({ each, way: pathNextTo(island, state, each), plan: approach(island, state, each, dragon) }))
             .filter(({ each, way, plan }) => way && plan.can && (curious || !sideBridge(island, each)))
             .sort((a, b) => a.way.length - b.way.length)[0];
         if (!open) break;
@@ -43,7 +45,7 @@ function play(island, curious = false) {
         steps += open.way.length;
         if (there) state = { ...state, x: there.x, y: there.y };
         if (open.plan.ask) tasks += 1;
-        state = complete(island, state, open.each).state;
+        state = complete(island, state, open.each, dragon).state;
         order.push(open.each.kind);
     }
     return { state, tasks, steps, order };
@@ -254,4 +256,65 @@ test('the chooser opens the next place, begun and finished ones, and hides the r
     assert.deepEqual(savedFinished({ version: 1, state: { island: 'a' } }, ['a', 'b']), {});
     assert.deepEqual(savedFinished({ version: SAVE_VERSION, count: 9, finished: { c: true, gone: true, a: 'yes' } }, ['a', 'b', 'c']), { c: true });
     assert.equal(levelChoices(islands, undefined).filter((place) => place.open).length, 1);
+});
+
+test('every kind of dragon has one ability, and every level one or two spots that are never the only way', () => {
+    assert.deepEqual(Object.keys(ABILITIES).sort(), Object.keys(CATEGORIES).sort());
+    for (const ability of Object.values(ABILITIES)) {
+        assert.ok(['river', 'grass'].includes(ability.ground) && ability.who && ability.see && ability.done);
+        assert.match(ability.use, /\{name\}/);
+    }
+    const used = new Set();
+    for (const island of islands) {
+        const spots = island.things.filter((each) => each.kind === 'power');
+        assert.ok(spots.length >= 1 && spots.length <= 2, island.id);
+        const secret = island.things.find((each) => each.kind === 'secret');
+        for (const spot of spots) {
+            used.add(spot.needs);
+            assert.ok(spot.needs in ABILITIES, island.id);
+            assert.equal(island.tiles[spot.y][spot.x], ABILITIES[spot.needs].ground);
+            assert.ok(Math.abs(spot.x - secret.x) + Math.abs(spot.y - secret.y) > 1, island.id + ': not next to the secret');
+        }
+        // no dragon and every kind of dragon finish the level, in a sensible time
+        for (const category of [undefined, ...Object.keys(CATEGORIES)]) {
+            const dragon = category && { name: 'Testdrache', category };
+            const { state, tasks, steps, order } = play(island, false, dragon);
+            assert.ok(state.finished, `${island.id} with ${category}`);
+            assert.equal(order.filter((kind) => kind === 'power').length, spots.filter((spot) => spot.needs === category).length, `${island.id} with ${category}`);
+            const minutes = (tasks * 25 + order.length * 4 + steps * 2 * 0.17) / 60;
+            assert.ok(minutes >= 5 && minutes <= 10, `${island.id} with ${category}: about ${minutes.toFixed(1)} minutes`);
+        }
+    }
+    assert.deepEqual([...used].sort(), Object.keys(CATEGORIES).sort());
+});
+
+test('a power spot opens for its kind of dragon and tells the others who could help', () => {
+    const island = islands.find((each) => each.id === 'four-stones'), cavern = islands.find((each) => each.id === 'cavern');
+    const ice = island.things.find((each) => each.needs === 'ice'), vine = cavern.things.find((each) => each.needs === 'forest');
+    const fresh = newState(island);
+    for (const dragon of [undefined, { name: 'Glut', category: 'fire' }]) {
+        const plan = approach(island, fresh, ice, dragon);
+        assert.deepEqual([plan.can, plan.ask], [false, false]);
+        assert.match(plan.text, /Hier könnte ein Eisdrache helfen\./);
+    }
+    const frost = { name: 'Frosti', category: 'ice' };
+    assert.deepEqual({ ...approach(island, fresh, ice, frost), text: '' }, { can: true, ask: false, text: '' });
+    assert.equal(passable(island, fresh, ice.x, ice.y), false);
+    const frozen = complete(island, fresh, ice, frost);
+    assert.match(frozen.text, /^Frosti pustet/);
+    assert.equal(passable(island, frozen.state, ice.x, ice.y), true);
+    assert.equal(approach(island, frozen.state, ice, frost).can, false);
+    assert.deepEqual(restore(island, { ...frozen.state }).done, frozen.state.done);
+    // a spot with berries pays them and stays a dead end
+    const grown = complete(cavern, newState(cavern), vine, { name: 'Farni', category: 'forest' });
+    assert.equal(grown.state.berries, 2);
+    assert.match(grown.text, /Dahinter liegen 2 Glühbeeren!/);
+    assert.equal(passable(cavern, grown.state, vine.x, vine.y), false);
+});
+
+test('a place another friend has finished is open on the chooser for every dragon', () => {
+    const levels = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }];
+    const other = { version: SAVE_VERSION, count: 2, states: {}, secrets: { b: true }, finished: { a: true, b: true } };
+    const places = levelChoices(levels, undefined, [other]);
+    assert.deepEqual(places.map((place) => [place.open, place.next, place.finished, place.crystal]), [[true, true, false, false], [true, false, false, false], [false, false, false, false]]);
 });

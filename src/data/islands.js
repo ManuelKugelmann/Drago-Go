@@ -10,6 +10,8 @@
 //   b berry bush                   D gate (needs a key)            B bridge spot (two tasks build it)
 //   G sleeping stone guardian (two tasks wake it)                  F the creature with a wish
 //   X the secret: a glitter crystal off the way, behind a harder task; nobody needs it to finish
+//   P a spot for a dragon's ability; `powers` says in reading order which kind of dragon each needs
+//     ({ needs: a category }, with `berries: n` it is a dead end that holds berries, otherwise it opens a way)
 //   E exit: the way out of a cave, open once the shrine is full (a level without one ends at the shrine)
 // Things block the way, so in a tunnel one tile wide they stand in a niche or at its end.
 // Every level must be finishable: tests/adventure.test.mjs plays each one to the end.
@@ -21,17 +23,18 @@ export const ISLANDS = [
         wish: 3, // berries the creature wants
         creature: 'Moosling',
         chests: ['gem', 'gem', 'key', 'gem'],
+        powers: [{ needs: 'mountain' }, { needs: 'ice' }],
         rows: [
             '~~~~~~~~~~~~~~~~',
             '~~,,,,,~~~,,,,~~',
             '~,.b..T~~,..C.,~',
             '~,..C.TT=,....,~',
             '~,....TT=TTTGTT~',
-            '~RTTDTTT=.....,~',
+            '~PTTDTTT=.....,~',
             '~,......=..b..,~',
             '~,..b...B....F,~',
             '~,C.....=.....,~',
-            '~,.@....=..b..,~',
+            '~,.@....P..b..,~',
             '~,....S.=TT...,~',
             '~,......=,.b.,~~',
             '~===B====~,X,~~~',
@@ -51,12 +54,13 @@ export const ISLANDS = [
         wish: 3,
         creature: 'Glimmling',
         chests: ['gem', 'gem', 'key'],
+        powers: [{ needs: 'desert' }],
         rows: [
             '~~~~~~~~~~~~~~~~',
             '~..b.~~~~~~..C.~',
             '~....~~~~~~....~',
             '~.C..D...F.G...~',
-            '~~~~~~..b...~~~~',
+            '~~~~~~..b...P~~~',
             '~~~~~~,,,,,,~~~~',
             '~======B=======~',
             '~======.BX=====~',
@@ -79,6 +83,7 @@ export const ISLANDS = [
         wish: 3,
         creature: 'Glimmling',
         chests: ['gem', 'key', 'gem'],
+        powers: [{ needs: 'forest', berries: 2 }],
         rows: [
             '~~~~~~~~~~~~~~~~',
             '~.....~~~..C..~~',
@@ -94,7 +99,7 @@ export const ISLANDS = [
             '~.....~=~.....~~',
             '~.@.C.,B,...C.~~',
             '~.b...~=~..b..~~',
-            '~~~~~~~=~~~~~~~~',
+            '~~~~P~~=~~~~~~~~',
             '~~~~~~~~~~~~~~~~',
         ],
     },
@@ -108,12 +113,13 @@ export const ISLANDS = [
         wish: 3,
         creature: 'Glimmling',
         chests: ['gem', 'gem', 'gem', 'key'],
+        powers: [{ needs: 'fire', berries: 2 }],
         rows: [
             '~~~~~~~~~~~~~~~~',
             '~~~....S....~~~~',
             '~~..R......R..~~',
             '~..C...........~',
-            '~.R..b....b..R.~',
+            '~.P..b....b..R.~',
             '~......==......~',
             '~..R..BX==..R..~',
             '~......==......~',
@@ -136,10 +142,11 @@ export const ISLANDS = [
         wish: 3,
         creature: 'Pilzling',
         chests: ['gem', 'gem', 'key', 'gem'],
+        powers: [{ needs: 'forest' }, { needs: 'water' }],
         rows: [
             '~~~~~~~~~~~~~~~~',
             '~.....T=...ST.C~',
-            '~..C..T=....T..~',
+            '~..C..T=....P..~',
             '~.....T=.b...GT~',
             '~.b...T=.......~',
             '~TTDTTT=...R...~',
@@ -150,7 +157,7 @@ export const ISLANDS = [
             '~.@...,B...b...~',
             '~.....T=.......~',
             '~.C...T=..C..b.~',
-            '~...b.T=.......~',
+            '~...b..P.......~',
             '~.....T=...RTTX~',
             '~~~~~~~~~~~~~~~~',
         ],
@@ -164,6 +171,7 @@ export const ISLANDS = [
         wish: 3,
         creature: 'Flöckchen',
         chests: ['gem', 'gem', 'gem', 'key'],
+        powers: [{ needs: 'ice' }, { needs: 'fire' }],
         rows: [
             '~~~~~~~~~~~~~~~~',
             '~,,,,,,,=~~~~~~~',
@@ -173,12 +181,12 @@ export const ISLANDS = [
             '~,......=....b,~',
             '~,......=.....,~',
             '~,,,,,,,=,,,,,,~',
-            '~====B=========~',
+            '~====B=====P===~',
             '~,,,,,,,,,,,,,~~',
             '~,.b...S...,=~~~',
             '~,..@......,BX~~',
             '~,.........,=~~~',
-            '~~TTTDTT..b..,~~',
+            '~~TTTDPT..b..,~~',
             '~~.C...T..C..,~~',
             '~~.....T.....,~~',
             '~~~~~~~~~~~~~~~~',
