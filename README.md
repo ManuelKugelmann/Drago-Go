@@ -32,8 +32,9 @@ verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richt
 - „Meine Drachen“: Futter und Lernen nehmen über Tage ab; füttern und Aufgaben lösen hält die Drachen gesund.
 - Minispiele mit den eigenen Drachen: Zahlenmauer, „Was ist mehr?“ und „Wörter sortieren“. Eine gewonnene Runde
   zählt wie eine gelöste Aufgabe.
-- Der Standort wird nirgends gespeichert und nicht an uns geschickt. Nur die Kartenbilder für die Umgebung
-  werden von OpenFreeMap geladen. Es gibt kein Konto, keinen Chat und keine Werbung.
+- Der Standort wird nirgends gespeichert und nicht an uns geschickt. Nur die Kartendaten für die Umgebung
+  werden geladen: von OpenFreeMap (Karte), Mapterhorn (Geländerelief) und der Bayerischen
+  Vermessungsverwaltung (Bäume). Es gibt kein Konto, keinen Chat und keine Werbung.
 
 ## Entwickeln
 

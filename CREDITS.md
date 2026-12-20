@@ -6,6 +6,9 @@
 | Map tiles and style "liberty" | [OpenFreeMap](https://openfreemap.org/) | Free to use; style based on OSM Liberty / OpenMapTiles (BSD-3-Clause, CC-BY 4.0) |
 | Map data | © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | ODbL |
 | Background pictures in `public/art/` | Generated with [FLUX.1 schnell](https://replicate.com/black-forest-labs/flux-schnell) on Replicate; prompts in `scripts/gen-art.mjs` | Model: Apache-2.0; generated pictures may be used freely |
+| Relief shading | [Mapterhorn](https://mapterhorn.com/attribution) terrain tiles (in Bavaria from the land survey's DGM1, elsewhere Copernicus GLO-30) | Free to use with attribution; CC BY 4.0 for the Bavarian part |
+| Single trees in Bavaria | [Bayerische Vermessungsverwaltung – www.geodaten.bayern.de](https://www.geodaten.bayern.de), vector tiles "Bäume" | CC BY 4.0 |
+| Roof geometry | [straight-skeleton](https://www.npmjs.com/package/straight-skeleton) 1.1.0; method after [Streets GL](https://github.com/StrandedKitty/streets-gl) | MIT |
 | Build tooling | [Vite](https://vite.dev/), [vite-plugin-pwa](https://vite-pwa-org.netlify.app/) | MIT |
 
 The attribution shown on the map (OpenFreeMap © OpenMapTiles Data from OpenStreetMap) must stay visible.

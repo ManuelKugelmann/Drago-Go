@@ -31,7 +31,8 @@ are ideas only and lose against the brief. Open decisions are listed in [`docs/b
   "try again". No shop, no paid currency, no ads.
 - **Privacy**: no accounts, no personal data, no free-text chat. Location is never stored, logged,
   sent to any server of ours, or put in URLs, tests or commits; the only thing that reveals the rough area is
-  the map-tile download from OpenFreeMap. Progress lives on the device.
+  the download of map data for the surroundings (OpenFreeMap, Mapterhorn, Bavarian land survey tiles).
+  Never add a service that is sent the exact position (point lookups, geocoders). Progress lives on the device.
 - **Public repo**: `References/` is local, git-ignored material for implementation tricks (read-only,
   never commit, never copy wholesale). In a worktree it is not present; read it at
   `C:\Projects\Drago-Go\References\`.

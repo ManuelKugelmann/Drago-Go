@@ -298,6 +298,39 @@ export function paintMap(map) {
         outline('house-edge', 'building', shade(COLORS.wall, -0.45), 0.9);
     }
 
+    // Hills and valleys: soft relief shading from an open terrain model, under the roads.
+    map.addSource('relief', {
+        type: 'raster-dem',
+        tiles: ['https://tiles.mapterhorn.com/{z}/{x}/{y}.webp'],
+        tileSize: 512,
+        encoding: 'terrarium',
+        maxzoom: 12, // detail that exists everywhere; finer tiles are missing outside a few countries
+        attribution: '<a href="https://mapterhorn.com/attribution">© Mapterhorn</a>'
+    });
+    map.addLayer({
+        id: 'relief',
+        type: 'hillshade',
+        source: 'relief',
+        paint: {
+            'hillshade-shadow-color': '#5b4a2e',
+            'hillshade-highlight-color': '#fff6d6',
+            'hillshade-accent-color': '#7a6a45',
+            'hillshade-exaggeration': 0.38,
+            'hillshade-illumination-direction': 315
+        }
+    }, firstRoad);
+
+    // Where the land survey has counted the trees (Bavaria), every real tree stands at its real place
+    // and is as tall as it really is. Elsewhere the scattered trees below fill woods and parks.
+    map.addSource('real-trees', {
+        type: 'vector',
+        tiles: ['https://vtod1.bayernwolke.de/tiles/web_vektor_by_baeume/{z}/{x}/{y}.pbf'],
+        minzoom: 15,
+        maxzoom: 15,
+        bounds: [8.8, 47.2, 14, 50.6],
+        attribution: '<a href="https://www.geodaten.bayern.de">Bayerische Vermessungsverwaltung – www.geodaten.bayern.de</a>, CC BY 4.0'
+    });
+
     map.addSource('trees', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({
         id: 'trees',
@@ -398,6 +431,33 @@ export function paintMap(map) {
         }, 650);
     }
 
+    const height = ['to-number', ['get', 'hoehe'], 10];
+    map.addLayer({
+        id: 'real-trees',
+        type: 'symbol',
+        source: 'real-trees',
+        'source-layer': 'Baeume',
+        minzoom: 14.5,
+        filter: ['!=', ['get', 'im_wasser'], 1],
+        layout: {
+            // small ones blossom, tall ones are firs, the rest leaf trees
+            'icon-image': ['step', height, 'tree-3', 7, 'tree-0', 14, 'tree-1', 24, 'tree-2'],
+            'icon-anchor': 'bottom',
+            // Trees that would hide each other are thinned out by the map itself; that keeps a forest cheap.
+            'icon-allow-overlap': false,
+            'icon-ignore-placement': true,
+            'icon-padding': 0,
+            'icon-pitch-alignment': 'viewport',
+            'icon-size': ['interpolate', ['exponential', 2], ['zoom'],
+                14, ['*', 0.2, ['/', ['max', 5, ['min', height, 34]], 14]],
+                15.5, ['*', 0.55, ['/', ['max', 5, ['min', height, 34]], 14]],
+                17, ['*', 1.5, ['/', ['max', 5, ['min', height, 34]], 14]],
+                19, ['*', 5, ['/', ['max', 5, ['min', height, 34]], 14]]]
+        }
+    }, 'trees');
+    /** True once real trees have been seen here: then no trees are scattered. */
+    let surveyed = false;
+
     const groundLayers = ['landcover_wood', 'park'].filter((id) => map.getLayer(id));
     const meadowLayers = ['landcover_grass', 'park', 'landcover_wood'].filter((id) => map.getLayer(id));
     /** Spot key -> feature, or null when the spot stays empty. Each spot is looked at once. */
@@ -409,7 +469,13 @@ export function paintMap(map) {
         if (!groundLayers.length) return;
         const bounds = map.getBounds();
         let changed = false;
-        for (const spot of treeSpots(center, TREE_RADIUS_M, TREE_SPACING_M)) {
+        if (!surveyed && map.querySourceFeatures('real-trees', { sourceLayer: 'Baeume' }).length > 0) {
+            surveyed = true;
+            // Scattered trees give way to the real ones; tufts and flowers stay.
+            for (const [key, feature] of known) if (feature?.properties.icon.startsWith('tree-')) known.set(key, null);
+            changed = true;
+        }
+        for (const spot of surveyed ? [] : treeSpots(center, TREE_RADIUS_M, TREE_SPACING_M)) {
             if (known.has(spot.key) || !bounds.contains([spot.lon, spot.lat])) continue;
             const grows = growsTree(spot, treeGround(map, spot, groundLayers));
             known.set(spot.key, grows ? {
