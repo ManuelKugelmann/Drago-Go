@@ -17,9 +17,9 @@ async function keeperWith(friends = FRIENDS, more = {}) {
     const store = createStore({ get: async (key) => data.get(key), set: async (key, text) => void data.set(key, text) });
     await store.save('friends', friends);
     for (const key in more) await store.save(key, more[key]);
-    const stars = [];
-    const keeper = await createKeeper({ ...store, earnStars: (reason) => stars.push(reason) });
-    return { keeper, store, stars };
+    const stars = [], events = [];
+    const keeper = await createKeeper({ ...store, earnStars: (reason) => stars.push(reason), emit: (name, data) => events.push([name, data]) });
+    return { keeper, store, stars, events };
 }
 
 test('the residents carry mood, level and growth; nobody at home gives an empty list', async () => {
@@ -36,7 +36,7 @@ test('the residents carry mood, level and growth; nobody at home gives an empty 
 });
 
 test('feeding a hungry dragon takes one berry, fills it and lets it grow a little', async () => {
-    const { keeper, store } = await keeperWith();
+    const { keeper, store, events } = await keeperWith();
     const hungry = keeper.residents(NOW).find((one) => one.canFeed);
     assert.equal(hungry.friend.id, 'a');
     const result = await keeper.feed('a', NOW);
@@ -45,21 +45,24 @@ test('feeding a hungry dragon takes one berry, fills it and lets it grow a littl
     assert.equal(await store.load('food', null), START_FOOD - 1);
     assert.equal((await store.load('growth', {})).a.xp, EARNS.feed);
     assert.equal(keeper.residents(NOW).find((one) => one.friend.id === 'a').canFeed, false);
+    assert.deepEqual(events, [['dragon:fed', { friendId: 'a' }]]);
 });
 
 test('a full dragon and an empty basket keep the berries and say why', async () => {
-    const { keeper } = await keeperWith();
+    const { keeper, events } = await keeperWith();
     assert.deepEqual(await keeper.feed('b', NOW), { fed: false, says: FULL_REPLY });
     assert.equal(keeper.food(), START_FOOD);
+    assert.deepEqual(events, []);
     const empty = await keeperWith(FRIENDS, { food: 0 });
     assert.deepEqual(await empty.keeper.feed('a', NOW), { fed: false, says: basketText(0) });
     assert.deepEqual(await empty.keeper.feed('nobody', NOW), { fed: false, says: '' });
 });
 
 test('a solved task and a won game give stars, care and growth; five tasks make level 2', async () => {
-    const { keeper, stars, store } = await keeperWith();
-    assert.equal(await keeper.learned('a', 'game', NOW), REPLIES.game);
+    const { keeper, stars, store, events } = await keeperWith();
+    assert.equal(await keeper.learned('a', 'game', NOW, 'pyramid'), REPLIES.game);
     assert.deepEqual(stars, ['game']);
+    assert.deepEqual(events, [['game:won', { friendId: 'a', game: 'pyramid' }]]);
     assert.equal((await store.load('growth', {})).a.xp, EARNS.game);
     const second = await keeperWith();
     const says = [];
@@ -69,6 +72,16 @@ test('a solved task and a won game give stars, care and growth; five tasks make 
     assert.equal(second.keeper.residents(NOW).find((one) => one.friend.id === 'a').level, 2);
     assert.equal(await second.keeper.learned('a', 'cheating', NOW), '');
     assert.equal(second.stars.length, 5);
+    assert.deepEqual(second.events[0], ['task:solved', { friendId: 'a' }]);
+    assert.equal(second.events.length, 5);
+});
+
+test('after an adventure the keeper reads again what was stored', async () => {
+    const { keeper, store } = await keeperWith();
+    await store.save('growth', { a: { xp: 60, day: 0, today: 0 } });
+    assert.equal(keeper.residents(NOW).find((one) => one.friend.id === 'a').level, 1);
+    await keeper.reload();
+    assert.equal(keeper.residents(NOW).find((one) => one.friend.id === 'a').level, 2);
 });
 
 test('the basket tells its berries in proper German', () => {

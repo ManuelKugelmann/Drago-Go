@@ -2,9 +2,11 @@
 // taps a dragon to bring it to the front and looks after it with the things that stand around.
 import './base.css';
 import { openBook } from '../book/book.js';
+import { openAdventure } from '../adventure/adventure.js';
 import { SCENE, SIGNS, TEXTS } from '../data/base.js';
 import { dragonImage, dragonStripSteps, mountDragon } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
+import { emit } from '../events.js';
 import { gamesFor, playGame } from '../games/games.js';
 import { earnStars } from '../garden/earn.js';
 import { openGarden } from '../garden/garden.js';
@@ -49,7 +51,7 @@ function thingButton(id, label, state) {
 
 /** Opens the home over the map. Resolves when the child leaves through the cave mouth. */
 export async function openBase() {
-    const keeper = await createKeeper({ load, update, earnStars });
+    const keeper = await createKeeper({ load, update, earnStars, emit });
 
     return new Promise((done) => {
         const screen = element('div', 'base');
@@ -331,7 +333,16 @@ export async function openBase() {
         const playWith = (id, game) => once(async () => {
             const resident = residentOf(id);
             const { won } = await away(() => playGame(game.id, { friend: resident.friend, grade: keeper.grade }));
-            if (won) cheer(await keeper.learned(id, 'game', now()));
+            if (won) cheer(await keeper.learned(id, 'game', now(), game.id));
+        });
+
+        // The long game: an island to explore together. It pays its own stars and growth.
+        const adventureWith = (id) => once(async () => {
+            const resident = residentOf(id);
+            await away(async () => {
+                await openAdventure({ friend: resident.friend, grade: keeper.grade });
+                await keeper.reload();
+            });
         });
 
         function cheer(says) {
@@ -396,6 +407,10 @@ export async function openBase() {
                 toy.addEventListener('click', () => playWith(friend.id, game));
                 shelf.append(toy);
             }
+
+            const map = tagged(thingButton('map', 'Abenteuer'), 'Abenteuer');
+            map.addEventListener('click', () => adventureWith(friend.id));
+            shelf.append(map);
 
             const top = element('div', 'base-top');
             top.append(stand, bubble);

@@ -78,6 +78,13 @@ export const THINGS = {
             <path d="M-34 -30 H34 Q30 0 0 0 Q-30 0 -34 -30 Z" fill="#e9dcc3" ${INK}/>
             <path d="M-28 -18 Q0 -8 28 -18" fill="none" stroke="#c9b48e" stroke-width="3"/>`,
     },
+    map: {
+        width: 64, height: 64,
+        svg: () => `<path d="M-24 -50 L-8 -56 L8 -50 L24 -56 V-8 L8 -2 L-8 -8 L-24 -2 Z" fill="#f4e3b5" ${INK}/>
+            <path d="M-8 -56 V-8 M8 -50 V-2" stroke="#c9b48e" stroke-width="2.5"/>
+            <path d="M-16 -20 q8 -14 14 -6 t16 -12" fill="none" stroke="#d8366f" stroke-width="3" stroke-dasharray="4 4" stroke-linecap="round"/>
+            <path d="M12 -44 l6 6 m0 -6 l-6 6" stroke="#3a2418" stroke-width="3" stroke-linecap="round"/>`,
+    },
     berry: { width: 28, height: 28, svg: () => berry(0, -13, 11) },
     ball: {
         width: 64, height: 64,
