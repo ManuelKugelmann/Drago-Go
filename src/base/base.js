@@ -20,7 +20,7 @@ import { baseLayout, nearestPlace } from './layout.js';
 import { baseBalance, closedRooms, dig, discover, isOpen, keepsakes, roomLights, tasksLeft, validBase } from './rules.js';
 import { CLOUD_SVG, cloudSpots, rockSvg, skySvg, vineSpots, vineSvg } from './scene.js';
 import { THINGS, thingSvg } from './things.js';
-import { nextWalk, standing, walkSeconds } from './wander.js';
+import { nextWalk, stillAway, walkSeconds } from './wander.js';
 
 const FRONT_HEIGHT = 200; // px of the ledge in front, where the chosen dragon stands
 const FAR = 0.35, NEAR = 1.2; // how much the layers behind and in front move with the rooms
@@ -92,7 +92,7 @@ export async function openBase() {
         let rig = null;
         let chestTurn = 0;
         let crystals = keepsakes(adventureAtOpen, LEVELS); // the glitter crystals found in the adventures
-        const strolling = new Map(); // friend id -> { x, room, from } of dragons on a walk away from their place
+        let strolling = new Map(); // friend id -> where a dragon went on a walk, away from its place (see wander.js)
         let boardTimer = 0, pump = 0, closed = false, busy = false;
         const things = new Map(); // thing id -> button (the tappable ones)
         const dragons = new Map(); // friend id -> { button, picture, look }
@@ -227,10 +227,15 @@ export async function openBase() {
                     inView.observe(button);
                 }
                 entry.button.setAttribute('aria-label', `${resident.friend.name}: ${resident.says}`);
-                // a dragon on a walk stays where it went, until its place changes or it is called to the front
-                const spot = strolling.get(place.id);
-                if (spot && spot.from !== `${place.room}/${place.x}`) strolling.delete(place.id);
-                entry.button.style.left = `${(strolling.get(place.id)?.x ?? place.x) * unit}px`;
+                // a dragon on a walk stands where it went; one that is sent somewhere else goes there at once
+                const x = strolling.get(place.id)?.x ?? place.x;
+                if (entry.x !== x) {
+                    clearTimeout(entry.arrives);
+                    entry.button.style.transition = '';
+                    entry.button.classList.remove('base-walking', 'base-turned');
+                    entry.x = x;
+                }
+                entry.button.style.left = `${x * unit}px`;
                 entry.button.style.bottom = `${(SCENE.height - place.floor - 6 - boxOf(resident.friend.growth) * FOOT) * unit}px`;
                 entry.button.classList.toggle('base-chosen', place.id === chosen);
                 if (entry.look !== lookOf(resident)) {
@@ -301,6 +306,7 @@ export async function openBase() {
         function settle() {
             residents = keeper.residents(now());
             layout = baseLayout(residents, closedRooms(home));
+            strolling = stillAway(layout, strolling);
             const state = `${layout.rooms.length}/${JSON.stringify(home)}/${crystals.join()}`;
             if (drawn !== state) { drawn = state; drawWorld(); }
             things.get('basket').firstElementChild.outerHTML = thingSvg('basket', { food: keeper.food() });
@@ -530,14 +536,16 @@ export async function openBase() {
         // Now and then a dragon walks over to another cavern, or back home.
         function stroll() {
             if (closed || busy || document.hidden || calm.matches || !layout) return;
-            const staying = new Set(residents.filter((one) => one.mood === 'sick' || one.friend.id === chosen).map((one) => one.friend.id));
+            // who needs something waits where it is looked after; the dragon at the front stays where it stands
+            const staying = new Set(residents.filter((one) => one.mood === 'sick' || one.mood === 'hungry' || one.friend.id === chosen
+                || dragons.get(one.friend.id)?.button.classList.contains('base-walking')).map((one) => one.friend.id));
             const walk = nextWalk(layout, strolling, staying, Math.random);
             const entry = walk && dragons.get(walk.id);
             if (!entry) return;
-            const place = layout.places.find((one) => one.id === walk.id);
-            const from = strolling.get(walk.id)?.x ?? place.x;
+            const from = entry.x;
             const seconds = walkSeconds(from, walk.x);
-            if (walk.home) strolling.delete(walk.id); else strolling.set(walk.id, { x: walk.x, room: walk.room, from: `${place.room}/${place.x}` });
+            if (walk.home) strolling.delete(walk.id); else strolling.set(walk.id, walk);
+            entry.x = walk.x;
             entry.button.style.transition = `left ${seconds}s linear`;
             entry.button.style.left = `${walk.x * unit}px`;
             entry.button.classList.add('base-walking');
@@ -571,7 +579,7 @@ export async function openBase() {
                 if (resident) adventureWith(chosen, DISCOVERIES.find((one) => one.room === 'sea').level); else tell(residents.length ? TEXTS.pickDragonToExplore : NO_FRIENDS_TEXT);
             }
             else if (id === 'lectern') once(() => away(() => openBook()));
-            else if (id === 'shelf') tell(keepsakeText(crystals.filter(Boolean).length, crystals.length));
+            else if (id === 'crystals') tell(keepsakeText(crystals.filter(Boolean).length, crystals.length));
             else if (id === 'basket') {
                 if (keeper.food() <= 0 || residents.length === 0) tell(residents.length ? basketText(0) : `${basketText(keeper.food())} ${NO_FRIENDS_TEXT}`);
                 else if (resident) feedDragon(chosen);
@@ -584,6 +592,12 @@ export async function openBase() {
                 else tell(residents.length ? TEXTS.pickDragonToPlay : NO_FRIENDS_TEXT);
             }
         }
+
+        // Where every dragon is on the screen right now (a walker may be on its way), in scene units.
+        const standing = (box) => layout.places.map((place) => {
+            const at = dragons.get(place.id).button.getBoundingClientRect();
+            return { ...place, x: (at.left + at.width / 2 - box.left) / unit };
+        });
 
         // A berry can be carried from the basket and dropped on a dragon.
         function carryBerries(basket) {
@@ -607,7 +621,7 @@ export async function openBase() {
             const drop = (event) => {
                 if (berry) {
                     const box = world.getBoundingClientRect();
-                    const place = event.type === 'pointerup' ? nearestPlace(standing(layout, strolling), (event.clientX - box.left) / unit, (event.clientY - box.top) / unit,
+                    const place = event.type === 'pointerup' ? nearestPlace(standing(box), (event.clientX - box.left) / unit, (event.clientY - box.top) / unit,
                         DROP_REACH, (one) => boxOf(residentOf(one.id).friend.growth) * 0.6) : null;
                     berry.remove();
                     carried = true;

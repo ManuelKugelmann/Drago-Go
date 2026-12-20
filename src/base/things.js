@@ -112,7 +112,7 @@ export const THINGS = {
             <rect x="-11" y="-58" width="22" height="34" rx="6" fill="${color}" ${INK}/>`,
     },
     berry: { width: 28, height: 28, svg: () => berry(0, -13, 11) },
-    shelf: {
+    crystals: {
         width: 104, height: 50,
         // found: one true/false per adventure – a crystal lies there, or its place is still empty
         svg: ({ found = [false, false, false, false] } = {}) => {
@@ -120,9 +120,9 @@ export const THINGS = {
             const gap = 88 / found.length;
             return `<path d="M-48 -8 H48 l-6 8 H-42 Z" fill="${WOOD}" ${INK}/><path d="M-36 0 v6 M36 0 v6" ${INK}/>
                 ${found.map((has, index) => {
-                    const x = -44 + gap * (index + 0.5);
+                    const x = -44 + gap * (index + 0.5), w = Math.min(9, gap * 0.4);
                     return has
-                        ? `<path d="M${x} -44 l9 12 l-5 24 h-8 l-5 -24 Z" fill="${colors[index % colors.length]}" ${INK}/><path d="M${x - 9} -32 h18 M${x} -44 v36" stroke="#fff" stroke-width="1.5" opacity="0.7"/>`
+                        ? `<path d="M${x} -44 l${w} 12 l${-w * 0.55} 24 h${-w * 0.9} l${-w * 0.55} -24 Z" fill="${colors[index % colors.length]}" ${INK}/><path d="M${x - w} -32 h${w * 2} M${x} -44 v36" stroke="#fff" stroke-width="1.5" opacity="0.7"/>`
                         : `<ellipse cx="${x}" cy="-10" rx="7" ry="2.5" fill="#3a2418" opacity="0.3"/>`;
                 }).join('')}`;
         },
