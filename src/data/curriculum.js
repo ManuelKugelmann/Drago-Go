@@ -56,7 +56,12 @@ export const LANGUAGE_BY_GRADE = {
         { from: 6, kinds: { moreWords: 3, grammar: 5, irregularPast: 2 } },
         { from: 7, kinds: { moreWords: 3, grammar: 5, irregularPast: 1 } },
     ],
-    italian: [{ from: 3, kinds: { italianWords: 1 } }],
+    italian: [
+        { from: 3, kinds: { italianWords: 3, italianTopic: 1, italianColourDay: 1, italianNumber: 1 } },
+        { from: 4, kinds: { italianWords: 3, italianTopic: 1, italianColourDay: 1, italianNumber: 1, italianPhrase: 2 } },
+        { from: 5, kinds: { italianWords: 3, italianTopic: 1, italianColourDay: 1, italianNumber: 1, italianPhrase: 2, italianArticle: 2 } },
+        { from: 6, kinds: { italianWords: 3, italianTopic: 1, italianColourDay: 1, italianNumber: 1, italianPhrase: 1, italianArticle: 2, italianPlural: 2, italianVerb: 2 } },
+    ],
 };
 
 // "Was ist mehr?" (src/games/compare): which kinds of pairs a grade compares, kind -> weight.

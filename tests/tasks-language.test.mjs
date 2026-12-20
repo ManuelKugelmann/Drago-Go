@@ -117,10 +117,12 @@ test('English starts in grade 3 with words and gets grammar from grade 5', () =>
     assert.equal(gaps(8).size, GRAMMAR_GAPS.length);
 });
 
-test('Italian stays with the first words from grade 3 on', () => {
-    for (const grade of [3, 8, 13]) {
-        assert.deepEqual(kindsIn('italian', grade), ['italian words']);
-        for (const task of tasks('italian', grade, 200)) assert.ok(FIRST_WORDS.some((word) => word.de === quoted(task.question)));
+test('Italian grows by steps of its own: words, then phrases, the article, plural and verb forms', () => {
+    assert.deepEqual(kindsIn('italian', 3), ['italian words', 'italianColourDay', 'italianNumber', 'italianTopic']);
+    assert.deepEqual(kindsIn('italian', 4), ['italian words', 'italianColourDay', 'italianNumber', 'italianPhrase', 'italianTopic']);
+    assert.deepEqual(kindsIn('italian', 5), ['italian words', 'italianArticle', 'italianColourDay', 'italianNumber', 'italianPhrase', 'italianTopic']);
+    for (const grade of [6, 8, 13]) {
+        assert.deepEqual(kindsIn('italian', grade), ['italian words', 'italianArticle', 'italianColourDay', 'italianNumber', 'italianPhrase', 'italianPlural', 'italianTopic', 'italianVerb']);
     }
 });
 

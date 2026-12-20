@@ -14,7 +14,7 @@ const LONGEST_QUESTION = 70, LONGEST_ANSWER = 18;
 const AT_LEAST = {
     german: { 1: 220, 2: 540, 3: 660, 4: 570, 5: 585, 6: 565, 7: 580, 8: 405 },
     english: { 3: 295, 5: 300, 6: 275, 7: 340, 8: 375 },
-    italian: { 3: 160 },
+    italian: { 3: 275, 4: 300, 5: 340, 6: 385 },
 };
 const floorOf = (subject, grade) => AT_LEAST[subject][Math.max(...Object.keys(AT_LEAST[subject]).map(Number).filter((from) => from <= grade))];
 const inBand = (item, grade) => (item.from ?? 1) <= grade && grade <= (item.to ?? 13);
