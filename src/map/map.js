@@ -16,7 +16,9 @@ import { earnStars } from '../garden/earn.js';
 // Loaded with the map, like the home screen (see there).
 import { openGarden } from '../garden/garden.js';
 import { openQuests } from '../quests/quests.js';
-import { load, update } from '../storage/storage.js';
+import { openAdventure } from '../adventure/adventure.js';
+import { growthOf } from '../care/growth.js';
+import { load, save, update } from '../storage/storage.js';
 import { circlePolygon, distanceMeters, wanderAround } from './geo.js';
 import { startLife } from './life.js';
 import { TEST_START, watchLocation } from './location.js';
@@ -100,6 +102,23 @@ export async function openMap(root, { test = false } = {}) {
     const showFriends = () => {
         camp?.badge('home', friends.length === 1 ? '1 Drache' : `${friends.length} Drachen`);
     };
+
+    // A dragon that found the way up out of a cave leaves the entrance open: a cave mouth stands at the camp
+    // and leads back down. Only the level and the dragon are stored, never a place.
+    let cave = await load('cave', null);
+    on('cave:exit', async ({ friendId, level }) => {
+        cave = { friendId, level };
+        await save('cave', cave);
+        camp?.show('cave');
+        toast('Ein Höhleneingang ist an deinem Lager aufgetaucht!');
+    });
+    async function enterCave() {
+        if (!cave) return;
+        const [list, grade, growthBook] = await Promise.all([load('friends', []), load('grade', 1), load('growth', {})]);
+        const friend = list.find((each) => each.id === cave.friendId) ?? list[0];
+        if (!friend) return;
+        await openAdventure({ friend: { ...friend, growth: growthOf(growthBook[friend.id]).growth }, grade, level: cave.level });
+    }
 
     // A finished daily goal pays berries: show the new count and cheer.
     on('quest:done', async () => {
@@ -317,9 +336,12 @@ export async function openMap(root, { test = false } = {}) {
             // The number of dragons may have changed in there (it cannot today, but the sign stays honest).
             home: async () => { await openHome(); friends = await load('friends', []); showFriends(); },
             garden: () => openGarden(),
-            quests: () => openQuests()
+            quests: () => openQuests(),
+            cave: () => enterCave()
         });
         camp.badge('quests', 'Ziele');
+        camp.badge('cave', 'Höhle');
+        if (cave) camp.show('cave');
         camp.move(me);
         camp.badge('garden', 'Garten');
         showFriends();
