@@ -4,7 +4,7 @@ import { GEMS_BY_GRADE, GEMS_TRICKY_WORDS } from '../src/data/curriculum.js';
 import { NUMBER_WORDS } from '../src/data/numberwords.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
 import { BOARDS, COLLECT, GOALS, NEEDED, TRIES, alike, areNeighbours, goalMoves, goalsFor, hintFor, isCalm, isWon, linesIn, linesOfSwap, movesOn, newCells, reshuffled, swap } from '../src/games/gems/rules.js';
-import { LONGEST, NUMBER_CLASSES, newBoard, stoneOf, textsOf } from '../src/games/gems/stones.js';
+import { LONGEST, NUMBER_CLASSES, fitted, newBoard, stoneOf, textsOf } from '../src/games/gems/stones.js';
 import { seeded } from './seeded.mjs';
 
 // What a stone's writing comes to: the number behind "2·3" or "12:2".
@@ -120,6 +120,27 @@ test('German and Italian dragons sort words by their kind on a smaller board', (
     }
     // a noun that looks like a verb is a noun by its capital only: the verb is on the board too
     assert.ok(GEMS_TRICKY_WORDS.Nomen.includes('Essen') && VERBS.some((word) => word.de === 'essen'));
+});
+
+test('writings that do not fit a stone stay away from the board, the plain number never', () => {
+    const narrow = (text) => text.length <= 5;
+    for (const [subject, grade, index] of [['german', 3, 0], ['english', 4, 0], ['math', 4, 0], ['math', 3, 2]]) {
+        const random = seeded(grade);
+        const whole = newBoard({ subject, grade, random, index });
+        const board = fitted(whole, narrow);
+        assert.deepEqual([board.mode, board.size, board.classes.length], [whole.mode, whole.size, whole.classes.length]);
+        board.classes.forEach((cls, at) => {
+            assert.equal(cls.plain, whole.classes[at].plain);
+            assert.ok(cls.forms.every((list) => list.length > 0 && list.every(narrow)), textsOf(cls).join());
+            if (cls.forms.length) assert.ok(narrow(stoneOf(random, cls).text) || stoneOf(random, cls).text === cls.plain);
+        });
+        const goal = goalsFor(random, board)[0];
+        for (const stone of newCells(random, board, goal)) assert.ok(stone.text.length <= 5 || /^\d+$/.test(stone.text), stone.text);
+    }
+    // a class of words is never emptied
+    const none = fitted(newBoard({ subject: 'german', grade: 2, random: seeded(2), index: 0 }), () => false);
+    assert.ok(none.classes.every((cls) => textsOf(cls).length >= 9));
+    assert.deepEqual(fitted(newBoard({ subject: 'german', grade: 2, random: seeded(2), index: 0 }), () => true).classes.map(textsOf), newBoard({ subject: 'german', grade: 2, random: seeded(2), index: 0 }).classes.map(textsOf));
 });
 
 test('lines are three of one class, in a row or a column', () => {

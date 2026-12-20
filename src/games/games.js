@@ -28,6 +28,9 @@ export function gamesFor(friend, grade) {
 export async function playGame(id, { friend, grade }) {
     const game = GAMES.find((each) => each.id === id);
     if (!game) return { won: false };
-    const [{ openShell }, screen] = await Promise.all([import('./shell.js'), game.load()]);
-    return openShell(game, screen, { friend, grade });
+    const [{ openShell }, screen, store] = await Promise.all([import('./shell.js'), game.load(), import('../storage/storage.js')]);
+    // the games this child has played right once: those explain themselves no more. Never in the way of playing.
+    const seen = await store.load('gamesSeen', {}).catch(() => ({}));
+    const learned = () => store.update('gamesSeen', {}, (have) => ({ ...have, [id]: true })).catch(() => {});
+    return openShell(game, screen, { friend, grade, seen: seen?.[id] === true, learned });
 }

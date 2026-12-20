@@ -94,6 +94,20 @@ export function newBoard({ subject, grade, random, index = 0 }) {
     return { mode: 'numbers', size: SIZE, classes: numberClasses(random, number) };
 }
 
+/**
+ * The board without the writings that do not fit a stone (`fits(text)`, measured in the page). The stone
+ * that says a number outright always stays, and so does a class of words of which none fits.
+ */
+export function fitted(board, fits) {
+    return {
+        ...board,
+        classes: board.classes.map((cls) => {
+            const forms = cls.forms.map((list) => list.filter(fits)).filter((list) => list.length);
+            return forms.length || cls.plain ? { ...cls, forms } : cls;
+        }),
+    };
+}
+
 /** Every writing of a class. */
 export const textsOf = (cls) => [...(cls.plain ? [cls.plain] : []), ...cls.forms.flat()];
 

@@ -6,7 +6,7 @@ import { newPyramid, nextBrick, isRight } from './rules.js';
 const MAX_DIGITS = 4;
 const key = ([row, index]) => `${row}-${index}`;
 
-export function start(stage, { grade, random, say, finish }) {
+export function start(stage, { grade, random, say, finish, teach }) {
     const pyramid = newPyramid({ grade, random });
     const known = new Set(pyramid.given.map(key));
     let selected = null;
@@ -55,6 +55,7 @@ export function start(stage, { grade, random, say, finish }) {
             say('Noch nicht. Rechne nochmal nach!');
             return;
         }
+        teach.done();
         known.add(key(selected));
         element.classList.remove('selected', 'wrong');
         element.classList.add('solved');
@@ -82,4 +83,5 @@ export function start(stage, { grade, random, say, finish }) {
     stage.append(wall, pad);
     say('Jeder Stein ist so viel wie die zwei Steine darunter zusammen.');
     select(nextBrick(pyramid.size, known));
+    teach.point(brickAt(selected), 'Jeder Stein ist so viel wie die zwei darunter zusammen. Tippe die Zahl ein, dann ✓.');
 }

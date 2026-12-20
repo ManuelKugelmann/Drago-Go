@@ -30,6 +30,11 @@ A game screen exports `start(stage, { friend, grade, random, say, finish })`: dr
 `say(text)`, end with `finish(won, text?)`. The shell (`src/games/shell.js`) owns the title, the dragon picture,
 "Zurück" (= not won), the end screen and "Nochmal". Shared number pad: `src/games/pad.js` `createPad(onKey)`.
 A `GAMES` entry is one line: `{ id, name, subjects, fromGrade, load: () => import('./<id>/<id>.js') }`.
+First time: `start` also gets `teach`. `teach.point(element, line)` puts a pulsing ring on the thing to tap or
+drag (`null` takes it away) and shows one line in place of `say`; `teach.done()` at the first right action ends
+it for good (storage key `gamesSeen`, `{ [id]: true }`). When the game was played right once both do nothing
+and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask before a long run is left) and
+`ownDragon` (the head shows the dragon on the end screen only).
 `tests/games.test.mjs` fails if a folder under `src/games/` is not registered or lacks its three files.
 
 ## Decisions so far

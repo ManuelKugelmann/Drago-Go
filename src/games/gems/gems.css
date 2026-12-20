@@ -37,14 +37,15 @@
     border: 3px solid #8a7a5c;
     background: linear-gradient(#fbf3dc, #e9dcb8);
     color: #2a2118;
-    font-size: clamp(14px, 4.1vw, 18px); /* one size for every stone of a board; never under 14 px */
+    /* one size for every stone of a board; --stone-size when the usual one is too wide for a word (fit.js) */
+    font-size: var(--stone-size, clamp(14px, 4.1vw, 18px));
     font-weight: 700;
     letter-spacing: -0.03em;
     white-space: nowrap;
     transition: transform 0.3s ease, opacity 0.3s ease;
 }
 .gems-board[data-size='5'] .gems-stone { border-width: 2px; letter-spacing: -0.045em; }
-.gems-board[data-mode='sums'] .gems-stone { font-size: clamp(16px, 4.8vw, 21px); }
+.gems-board[data-mode='sums'] .gems-stone { font-size: var(--stone-size, clamp(16px, 4.8vw, 21px)); }
 .game .gems-stone.chosen { border-color: #ffb347; background: #ffe3a8; transform: scale(1.06); }
 .game .gems-stone.gone { transform: scale(0.2); opacity: 0; }
 .game .gems-stone.fresh { animation: gems-fall 0.35s ease-out; }

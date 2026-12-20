@@ -69,6 +69,16 @@
 
 .game-end[hidden], .game-leave[hidden], .game-stage[hidden] { display: none; }
 
+/* First time in a game (teach in shell.js): the line that says what to do, and a ring on the thing to touch. */
+.game-say.game-tip { color: var(--accent, #ffb347); font-weight: 700; }
+.game .game-point { outline: 4px solid #ffd66b; outline-offset: 2px; animation: game-point 1.1s ease-in-out infinite alternate; }
+@keyframes game-point {
+    to { outline-offset: 8px; outline-color: rgb(255 214 107 / 0.35); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .game .game-point { animation: none; }
+}
+
 /* Number pad shared by the games (src/games/pad.js). */
 .game-pad {
     width: 100%;

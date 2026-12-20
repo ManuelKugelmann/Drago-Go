@@ -5,7 +5,7 @@ import { isPair, newBoard, rating } from './rules.js';
 
 const LOOK = 1300; // ms to read two cards that do not belong together
 
-export function start(stage, { friend, grade, random, say, finish }) {
+export function start(stage, { friend, grade, random, say, finish, teach }) {
     const board = newBoard({ subject: friend.subject, grade, random });
     let first = null; // the card turned first in this turn
     let turns = 0, found = 0, locked = false;
@@ -52,11 +52,13 @@ export function start(stage, { friend, grade, random, say, finish }) {
         if (!button || locked || button.classList.contains('open')) return;
         const index = Number(button.dataset.index), card = board.cards[index];
         turnUp(button, card);
+        teach.point(null);
         if (!first) { first = { button, card, index }; return; }
         const other = first;
         first = null;
         turns += 1;
         if (isPair(other.card, card)) {
+            teach.done();
             found += 1;
             button.classList.add('found');
             other.button.classList.add('found');
@@ -80,5 +82,6 @@ export function start(stage, { friend, grade, random, say, finish }) {
 
     stage.append(count, grid);
     say(board.prompt);
+    teach.point(buttons[0], `Tippe zwei Karten an und dreh sie um. ${board.prompt}`);
     showCount();
 }

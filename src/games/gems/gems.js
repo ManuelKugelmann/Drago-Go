@@ -2,8 +2,9 @@
 // to swap them; three stones of one class in a line are collected.
 import './gems.css';
 import { dragonImage } from '../../dragons/canvas.js';
-import { BOARDS, COLLECT, GOALS, NEEDED, TRIES, areNeighbours, goalsFor, hintFor, isCalm, isWon, newCells, reshuffled, swap } from './rules.js';
-import { newBoard } from './stones.js';
+import { BOARDS, COLLECT, GOALS, NEEDED, TRIES, areNeighbours, goalMoves, goalsFor, hintFor, isCalm, isWon, newCells, reshuffled, swap } from './rules.js';
+import { measureStones } from './fit.js';
+import { fitted, newBoard } from './stones.js';
 
 const STEP = 420; // ms for stones to go and new ones to come
 const HINT_AFTER = 14000; // ms without a swap before a stone worth a look lights up
@@ -11,7 +12,7 @@ const PUSH = 16; // px a finger moves before a touch is a push towards the neigh
 
 export const options = { ownDragon: true, confirmLeave: true };
 
-export function start(stage, { friend, grade, random, say, finish }) {
+export function start(stage, { friend, grade, random, say, finish, teach }) {
     let index = 0, turn = 0; // which board of the run, which goal on it
     let board = null, goals = [], cells = [], buttons = [];
     let have = 0, tries = TRIES, reached = 0;
@@ -72,6 +73,17 @@ export function start(stage, { friend, grade, random, say, finish }) {
     }
 
     // One hint a goal: after a long pause a stone that can lay a line lights up, until stones move.
+    // The very first game shows one whole move: a ring on a stone, then on the neighbour it changes places with.
+    // withLine: also say what to do (not right after the game said how a swap went).
+    function showFirstMove(withLine = true) {
+        if (!teach.active) return;
+        const move = goalMoves(cells, board, goals[turn])[0];
+        if (!move) return teach.point(null);
+        const second = chosen === move.a || chosen === move.b;
+        const line = second ? 'Jetzt tippe den Stein daneben an. Die zwei tauschen den Platz!' : 'Tippe den Stein mit dem Ring an.';
+        teach.point(buttons[!second ? move.a : chosen === move.a ? move.b : move.a], withLine ? line : undefined);
+    }
+
     function waitForHint() {
         clearTimeout(hintTimer);
         if (hinted === 'given') return;
@@ -106,14 +118,21 @@ export function start(stage, { friend, grade, random, say, finish }) {
         if (mixed) cells = reshuffled(random, cells, board, goals[turn]);
         say(mixed ? `${text} Die Steine mischen sich neu.` : text);
         draw();
+        showFirstMove();
         waitForHint();
     }
 
     function startBoard(text) {
         board = newBoard({ subject: friend.subject, grade, random, index });
+        layStones();
+        // the writing of this board in one size that fits every stone; what fits at no size stays away
+        grid.style.removeProperty('--stone-size');
+        const measure = measureStones(buttons[0]);
+        board = fitted(board, measure.fits);
+        const size = measure.size(board);
+        if (size) grid.style.setProperty('--stone-size', `${size}px`);
         goals = goalsFor(random, board);
         cells = newCells(random, board, goals[0]);
-        layStones();
         startGoal(text);
     }
 
@@ -143,6 +162,7 @@ export function start(stage, { friend, grade, random, say, finish }) {
             if (have >= COLLECT) return nextGoal(true);
             if (tries <= 0) return nextGoal(false);
             draw();
+            showFirstMove(false);
             waitForHint();
         };
         if (!result.laid) {
@@ -155,6 +175,7 @@ export function start(stage, { friend, grade, random, say, finish }) {
         have += result.gained;
         if (hinted != null) hinted = 'given'; // the stones move: the lit stone has done its work
         const laidGoal = result.gained > 0;
+        if (laidGoal) teach.done();
         say(laidGoal ? `${result.gained} Steine gesammelt!` : `Eine Reihe – aber wir sammeln gerade ${nameOf(goal)}.`);
         if (laidGoal) { $('.gems-dragon').classList.remove('glad'); void $('.gems-dragon').offsetWidth; $('.gems-dragon').classList.add('glad'); }
         // the two stones change places, then the lines go
@@ -171,7 +192,8 @@ export function start(stage, { friend, grade, random, say, finish }) {
         if (locked) return;
         if (chosen == null || !areNeighbours(chosen, cell, board.size)) {
             chosen = chosen === cell ? null : cell;
-            return draw();
+            draw();
+            return showFirstMove();
         }
         trySwap(chosen, cell);
     }

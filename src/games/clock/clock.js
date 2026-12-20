@@ -13,7 +13,7 @@ const FACE = `<svg class="clock-face" viewBox="-110 -110 220 220" role="img">
     <line class="clock-minute" y1="14" y2="-82" stroke="#c53a2c" stroke-width="6" stroke-linecap="round"/>
     <circle r="7" fill="#3a2418"/></svg>`;
 
-export function start(stage, { friend, random, say, grade, finish }) {
+export function start(stage, { friend, random, say, grade, finish, teach }) {
     const round = newRound({ grade, random });
     let current = 0, right = 0, dial = 0, locked = false;
     let pull = null; // while a hand is pulled: { hand, angle: where the finger was, minutes: unsnapped time }
@@ -56,11 +56,14 @@ export function start(stage, { friend, random, say, grade, finish }) {
             return button;
         }));
         say(`Uhr ${current + 1} von ${round.length}`);
+        if (item.mode === 'set') teach.point(face, 'Zieh die Zeiger mit dem Finger. Dann tippe „Fertig“.');
+        else teach.point(null);
         draw();
     }
 
     function answered(correct, text) {
         const item = round[current];
+        if (correct && item.mode === 'set') teach.done();
         if (correct) right += 1;
         dots[current].className = correct ? 'right' : 'wrong';
         dial = item.time % 720; // the clock shows the right time, whatever was answered

@@ -3,12 +3,15 @@
 //   it draws itself into `stage`, tells the child things with say(text) and ends the round with
 //   finish(won, text?). It keeps nothing outside `stage`; the shell empties it. What must survive "Nochmal"
 //   (a choice the child made) goes into `memory`, an object that lives as long as the game stays open.
+// The first time a child plays a game it gets `teach` that works: teach.point(element, line) puts a pulsing
+//   ring on the thing to tap or drag (null takes it away) and shows one line; teach.done() at the first right
+//   action ends it for good. Later teach.active is false and both do nothing, so a screen calls them freely.
 // A screen may export `options`: ownDragon – it shows the dragon itself, the head shows it at the end only;
 //   confirmLeave – a long game: "Zurück" asks once before the run is given up.
 import './shell.css';
 import { dragonImage } from '../dragons/canvas.js';
 
-export function openShell(game, screen, { friend, grade }) {
+export function openShell(game, screen, { friend, grade, seen = true, learned }) {
     return new Promise((done) => {
         const overlay = document.createElement('div');
         overlay.className = 'game';
@@ -36,7 +39,25 @@ export function openShell(game, screen, { friend, grade }) {
         const options = screen.options ?? {};
         let asking = false, said = ''; // while the child is asked about leaving, what the game says waits in `said`
         const show = (text) => { $('.game-say').textContent = text; };
-        const say = (text) => { said = text; if (!asking) show(text); };
+        const say = (text) => { said = text; $('.game-say').classList.remove('game-tip'); if (!asking) show(text); };
+        let taught = seen, pointed = null;
+        const teach = {
+            get active() { return !taught; },
+            point(element, line) {
+                if (taught) return;
+                pointed?.classList.remove('game-point');
+                pointed = element ?? null;
+                pointed?.classList.add('game-point');
+                if (line) { say(line); $('.game-say').classList.add('game-tip'); }
+            },
+            done() {
+                if (taught) return;
+                teach.point(null);
+                $('.game-say').classList.remove('game-tip');
+                taught = true;
+                learned?.();
+            },
+        };
         $('#game-title').textContent = game.name;
         $('.game-dragon').append(dragonImage(friend, 56, { growth: friend.growth })); // same size as .game-dragon in shell.css
 
@@ -63,7 +84,7 @@ export function openShell(game, screen, { friend, grade }) {
             $('.game-close').hidden = false;
             $('.game-stage').replaceChildren();
             say('');
-            screen.start($('.game-stage'), { friend, grade, random: Math.random, say, finish, memory });
+            screen.start($('.game-stage'), { friend, grade, random: Math.random, say, finish, memory, teach });
         }
 
         // Asking hides the game, so nothing is played meanwhile; "Weiterspielen" shows it again as it was.

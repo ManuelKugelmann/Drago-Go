@@ -5,7 +5,7 @@ import { BOARDS, NEEDED, TRIES, isRight, isWon, newRound, step, totalOf } from '
 
 const PAUSE = 1500; // ms to look at a checked way
 
-export function start(stage, { friend, grade, random, say, finish }) {
+export function start(stage, { friend, grade, random, say, finish, teach }) {
     const round = newRound({ grade, random });
     let current = 0, found = 0, tries = 0, way = [0], locked = false, drawing = false;
 
@@ -24,6 +24,7 @@ export function start(stage, { friend, grade, random, say, finish }) {
 
     function draw(shown = way) {
         const board = round[current];
+        if (shown.length > 1) teach.point(null); // the first step is taken: the ring has done its work
         cells.forEach((cell, index) => {
             cell.classList.toggle('on', shown.includes(index));
             cell.classList.toggle('head', shown.at(-1) === index);
@@ -51,6 +52,7 @@ export function start(stage, { friend, grade, random, say, finish }) {
         grid.replaceChildren(line, ...cells);
         $('.path-ask').textContent = board.prompt;
         say(`Weg ${current + 1} von ${BOARDS}`);
+        teach.point(cells[board.start], 'Zieh mit dem Finger von Zahl zu Zahl, vom gelben bis zum grünen Feld.');
         draw();
     }
 
@@ -79,6 +81,7 @@ export function start(stage, { friend, grade, random, say, finish }) {
         const board = round[current];
         if (isRight(board, way)) {
             screen.classList.add('right');
+            teach.done();
             say('Richtig! Der Weg passt.');
             return next(true);
         }

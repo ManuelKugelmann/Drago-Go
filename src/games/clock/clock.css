@@ -19,6 +19,7 @@
     filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.35));
 }
 .clock-setting .clock-face { touch-action: none; cursor: grab; }
+.clock-face.game-point { border-radius: 50%; }
 
 .clock-set, .clock-choices { width: 100%; display: none; gap: 8px; }
 .clock-setting .clock-set { display: grid; grid-template-columns: repeat(4, 1fr); }
