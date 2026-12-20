@@ -6,7 +6,7 @@ import { WOBBLES_ALLOWED, isWon, newGame, newRound, stoneFor, tap } from './rule
 const PAUSE = 1300; // ms to read the finished word before the next one
 const COUNTED = 12; // wobbles up to which the end names the number; more than that is not counted out to the child
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
-const LONG_CLUE = 16; // letters from which a clue is a sentence and is set smaller
+const LONG_CLUE = 13; // letters from which a clue is a sentence or a long word and is set smaller
 
 const element = (tag, className, text) => {
     const node = document.createElement(tag);

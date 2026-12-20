@@ -14,6 +14,7 @@ export const WOBBLES_ALLOWED = 6; // wrong stones a won round may have – tappi
 
 const SHORTEST = 3;
 const MORE_ENGLISH_FROM_GRADE = 5;
+const FIRST_ENGLISH_TO_GRADE = 5; // like the tasks: after that only the later words
 const PLURALS_FROM_GRADE = 2;
 const DEFINITIONS_FROM_GRADE = 2;
 // letters for the stones that do not belong to the word
@@ -38,7 +39,8 @@ function candidates(subject, grade) {
         prompt: `Wie heißt das auf ${language}?`, clue: () => (word.article ? `${word.article} ${word.de}` : word.de), answer: word[field], solved: `${word.de} = ${word[field]}`,
     }));
     const first = [...NOUNS, ...VERBS, ...ADJECTIVES];
-    if (subject === 'english' && grade >= 3) return translated(grade >= MORE_ENGLISH_FROM_GRADE ? [...first, ...MORE_WORDS.flat().filter((word) => (word.from ?? 1) <= grade)] : first, 'en', 'Englisch');
+    const later = grade >= MORE_ENGLISH_FROM_GRADE ? MORE_WORDS.flat().filter((word) => (word.from ?? 1) <= grade) : [];
+    if (subject === 'english' && grade >= 3) return translated([...(grade <= FIRST_ENGLISH_TO_GRADE ? first : []), ...later], 'en', 'Englisch');
     if (subject === 'italian' && grade >= 3) return translated(first, 'it', 'Italienisch');
     const nouns = NOUNS.map((noun) => ({ prompt: 'Welches Wort ist das?', clue: (random) => `${noun.article} ${gapped(random, noun.de)}`, answer: noun.de, solved: `${noun.article} ${noun.de}` }));
     if (grade < PLURALS_FROM_GRADE) return nouns;
