@@ -1,0 +1,206 @@
+/* The dragons' home: sky behind, the rock with its caverns, vines in front, and a ledge at the bottom. */
+.base {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    overflow: hidden;
+    background: linear-gradient(#8fd0f2, #cfeefa 55%, #f3fbff);
+    color: #3a2418;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.base-far, .base-near {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: calc(100% - var(--front));
+    pointer-events: none;
+    will-change: transform;
+}
+.base-far svg, .base-near svg, .base-rock svg { display: block; width: 100%; height: 100%; }
+
+.base-scroll {
+    position: absolute;
+    inset: 0 0 var(--front) 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+}
+.base-scroll::-webkit-scrollbar { display: none; }
+.base-world { position: relative; height: 100%; margin: 0 auto; }
+.base-rock { position: absolute; inset: 0; }
+
+/* ---------- things and dragons in the rooms ---------- */
+
+.base button {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: inherit;
+    font-size: 15px;
+}
+.base:focus { outline: none; }
+.base button:focus-visible { outline: 3px solid #fff3b0; outline-offset: 2px; }
+
+.base-thing, .base-decor, .base-dragon {
+    position: absolute;
+    transform: translateX(-50%);
+}
+.base-thing svg, .base-decor svg { display: block; width: 100%; height: auto; overflow: visible; }
+.base-world .base-thing { min-width: 48px; min-height: 48px; display: flex; align-items: flex-end; justify-content: center; }
+.base-world .base-thing svg { animation: base-nudge 5.5s ease-in-out infinite; transform-origin: 50% 100%; filter: drop-shadow(0 0 6px rgb(255 226 140 / 0.75)); }
+.base-world .base-thing:nth-of-type(odd) svg { animation-delay: -2.7s; }
+.base-armed svg { animation: base-hop 0.7s ease-in-out infinite !important; }
+
+.base-sign, .base-tag {
+    padding: 3px 9px;
+    border: 2px solid #3a2418;
+    border-radius: 7px;
+    background: #c1894f;
+    color: #2a1608;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+.base-sign {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 4px);
+    transform: translateX(-50%) scale(0.6);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+}
+.base-named .base-sign { opacity: 1; transform: translateX(-50%); animation: base-swing 1.8s ease-in-out infinite; transform-origin: 50% 0; }
+.base-exit .base-sign { left: 70%; }
+
+.base-dragon {
+    min-width: 48px;
+    min-height: 48px;
+    transition: left 1.6s ease-in-out, bottom 1.6s ease-in-out;
+}
+.base-picture { display: block; overflow: hidden; margin: 0 auto; }
+.base-chosen .base-picture { filter: drop-shadow(0 0 7px #fff3b0) drop-shadow(0 0 2px #fff3b0); }
+
+/* ---------- the board for words that belong to no dragon ---------- */
+
+.base-board {
+    position: absolute;
+    left: 50%;
+    top: max(10px, env(safe-area-inset-top));
+    width: max-content;
+    max-width: calc(100% - 24px);
+    margin: 0;
+    padding: 8px 14px;
+    border: 3px solid #3a2418;
+    border-radius: 12px;
+    background: #d7a468;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: center;
+    transform: translate(-50%, -140%);
+    transition: transform 0.3s;
+    pointer-events: none;
+}
+.base-board.base-show { transform: translate(-50%, 0); }
+
+/* ---------- the ledge in front ---------- */
+
+.base-front {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: calc(var(--front) + 14px);
+    padding: 20px 12px max(8px, env(safe-area-inset-bottom));
+    border-top: 6px solid #5c9a4a;
+    border-radius: 26px 26px 0 0;
+    background: linear-gradient(#8cc36c 0 12px, #7a5a44 12px 18px, #6d5343);
+    box-shadow: 0 -6px 14px rgb(0 0 0 / 0.25);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.base-hint {
+    margin: auto;
+    padding: 10px 16px;
+    border: 3px solid #3a2418;
+    border-radius: 12px;
+    background: #d7a468;
+    font-size: 18px;
+    font-weight: 700;
+    text-align: center;
+}
+.base-top { display: flex; align-items: flex-end; gap: 8px; min-height: 0; flex: 1; }
+.base-stand { flex: 0 0 122px; }
+.base-bubble {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    align-self: center;
+    padding: 6px 10px;
+    border: 3px solid #3a2418;
+    border-radius: 14px;
+    background: #fffaf0;
+}
+.base-bubble::before {
+    content: '';
+    position: absolute;
+    left: -11px;
+    top: 50%;
+    border: 6px solid transparent;
+    border-right-color: #3a2418;
+    transform: translateY(-50%);
+}
+.base-bubble h3 { margin: 0; font-size: 16px; display: inline; }
+.base-about { display: inline; margin: 0 0 0 6px; font-size: 12px; opacity: 0.75; }
+.base-says { margin: 2px 0 0; font-size: 15px; line-height: 1.25; font-weight: 600; }
+
+.base-shelf {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0 2px;
+}
+.base-shelf::-webkit-scrollbar { display: none; }
+.base-shelf .base-thing, .base-growth {
+    position: relative;
+    transform: none;
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 62px;
+    height: 68px;
+}
+.base-shelf .base-thing svg { width: auto; height: 44px; }
+.base-shelf .base-slate svg, .base-post svg { height: 46px; width: auto; display: block; }
+.base-tag { font-size: 12px; padding: 1px 6px; max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
+.base-growth { margin-left: auto; }
+
+/* ---------- things that move ---------- */
+
+.base-glow { animation: base-flicker 3.1s ease-in-out infinite; }
+.base-steam path { animation: base-steam 2.8s ease-in-out infinite; }
+.base-steam path + path { animation-delay: -1.4s; }
+.base-cloud { animation: base-drift 38s ease-in-out infinite alternate; }
+.base-vine { animation: base-swing 6s ease-in-out infinite; }
+
+@keyframes base-strip { to { transform: translateX(-100%); } }
+@keyframes base-flicker { 0%, 100% { opacity: 1; } 40% { opacity: 0.82; } 55% { opacity: 0.95; } 70% { opacity: 0.78; } }
+@keyframes base-steam { 0% { opacity: 0; transform: translateY(8px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
+@keyframes base-drift { to { transform: translateX(60px); } }
+@keyframes base-swing { 0%, 100% { rotate: -2.5deg; } 50% { rotate: 2.5deg; } }
+@keyframes base-nudge { 0%, 86%, 100% { transform: none; } 90% { transform: rotate(-4deg) scale(1.05); } 95% { transform: rotate(4deg) scale(1.05); } }
+@keyframes base-hop { 0%, 100% { transform: none; } 50% { transform: translateY(-8px); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .base *, .base *::before { animation: none !important; transition: none !important; }
+}

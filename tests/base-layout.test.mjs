@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ROOMS, ROOM_FOR_MOOD, SCENE, SIGNS } from '../src/data/base.js';
+import { baseLayout, nearestPlace } from '../src/base/layout.js';
+
+const residents = (...moods) => moods.map((mood, index) => ({ friend: { id: `d${index}` }, mood }));
+const MOODS = ['sick', 'hungry', 'curious', 'happy'];
+
+test('the rooms do not overlap on their level and every tappable thing has a sign', () => {
+    for (const a of ROOMS) {
+        for (const b of ROOMS) {
+            if (a === b || a.level !== b.level) continue;
+            assert.ok(a.x + a.width <= b.x || b.x + b.width <= a.x, `${a.id} and ${b.id} overlap`);
+        }
+        for (const slot of a.slots) assert.ok(slot > a.x + 30 && slot < a.x + a.width - 30, `${a.id}: a place is in the wall`);
+        for (const thing of a.things) assert.ok(thing.x > a.x && thing.x < a.x + a.width, `${a.id}: ${thing.id} is in the wall`);
+    }
+    const things = new Set(ROOMS.flatMap((room) => room.things.map((thing) => thing.id)));
+    for (const id of Object.keys(SIGNS)) assert.ok(things.has(id), `no ${id} in any room`);
+    for (const mood of MOODS) assert.ok(ROOMS.some((room) => room.id === ROOM_FOR_MOOD[mood] && room.slots.length > 0), mood);
+});
+
+test('an empty home has all its rooms and nobody in them', () => {
+    const layout = baseLayout([]);
+    assert.equal(layout.rooms.length, ROOMS.length);
+    assert.deepEqual(layout.places, []);
+    assert.ok(layout.width >= 1000);
+});
+
+test('each dragon goes to the room for its mood', () => {
+    const layout = baseLayout(residents(...MOODS));
+    assert.deepEqual(layout.places.map((place) => place.room), ['nest', 'pantry', 'nook', 'play']);
+    for (const place of layout.places) assert.ok(place.floor === SCENE.upperFloor || place.floor === SCENE.lowerFloor);
+});
+
+test('a full room sends the next dragon to a nest, and nobody shares a place', () => {
+    const layout = baseLayout(residents('hungry', 'hungry', 'hungry', 'hungry'));
+    assert.deepEqual(layout.places.map((place) => place.room), ['pantry', 'pantry', 'nest', 'nest']);
+    assert.equal(new Set(layout.places.map((place) => `${place.x}/${place.floor}`)).size, 4);
+});
+
+test('one, fourteen and forty dragons all find a place; the home grows to the right', () => {
+    for (const count of [1, 14, 40]) {
+        const layout = baseLayout(residents(...Array.from({ length: count }, (_, index) => MOODS[index % 3 === 0 ? 3 : index % 4])));
+        assert.equal(layout.places.length, count);
+        assert.equal(new Set(layout.places.map((place) => place.id)).size, count);
+        assert.equal(new Set(layout.places.map((place) => `${place.x}/${place.floor}`)).size, count, `${count}: two dragons on one place`);
+        for (const place of layout.places) assert.ok(place.x < layout.width - SCENE.edge);
+        for (const room of layout.rooms) assert.ok(room.x + room.width <= layout.width - SCENE.edge + 0.001);
+    }
+    assert.equal(baseLayout(residents('happy')).width, baseLayout([]).width);
+    assert.ok(baseLayout(residents(...Array(14).fill('happy'))).width > baseLayout([]).width);
+    assert.ok(baseLayout(residents(...Array(40).fill('sick'))).width > baseLayout(residents(...Array(14).fill('sick'))).width);
+});
+
+test('a berry dropped near a dragon finds it, one dropped far away finds nobody', () => {
+    const { places } = baseLayout(residents('hungry', 'happy'));
+    const [hungry, happy] = places;
+    const height = () => 100;
+    assert.equal(nearestPlace(places, hungry.x + 20, hungry.floor - 60, 70, height).id, 'd0');
+    assert.equal(nearestPlace(places, happy.x - 10, happy.floor - 30, 70, height).id, 'd1');
+    assert.equal(nearestPlace(places, hungry.x + 200, hungry.floor - 60, 70, height), null);
+    assert.equal(nearestPlace([], 0, 0, 70), null);
+});

@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ROOMS } from '../src/data/base.js';
+import { baseLayout } from '../src/base/layout.js';
+import { rockSvg, skySvg, vinesSvg } from '../src/base/scene.js';
+import { THINGS, thingSvg } from '../src/base/things.js';
+
+const clean = (svg, label) => {
+    assert.ok(svg.startsWith('<svg') && svg.trimEnd().endsWith('</svg>'), label);
+    assert.doesNotMatch(svg, /NaN|undefined|Infinity/, label);
+};
+
+test('every thing in a room can be drawn, in every state', () => {
+    for (const room of ROOMS) for (const thing of room.things) assert.ok(THINGS[thing.id], `${thing.id} has no picture`);
+    for (const id of Object.keys(THINGS)) {
+        clean(thingSvg(id), id);
+        clean(thingSvg(id, { food: 0, learning: 0, level: 1, progress: 0 }), id);
+        clean(thingSvg(id, { food: 30, learning: 1, level: 10, progress: 1 }), id);
+        assert.ok(THINGS[id].width > 0 && THINGS[id].height > 0);
+    }
+});
+
+test('the basket and the bowl show how much is in them', () => {
+    const berries = (svg) => svg.split('#ffd0de').length - 1;
+    assert.equal(berries(thingSvg('basket', { food: 0 })), 0);
+    assert.equal(berries(thingSvg('basket', { food: 3 })), 3);
+    assert.ok(berries(thingSvg('basket', { food: 20 })) >= 6);
+    assert.ok(berries(thingSvg('bowl', { food: 1 })) > berries(thingSvg('bowl', { food: 0.3 })));
+    assert.equal(berries(thingSvg('bowl', { food: 0 })), 0);
+});
+
+test('the rock is drawn for an empty and for a crowded home, with a lantern in every cavern', () => {
+    for (const count of [0, 3, 30]) {
+        const layout = baseLayout(Array.from({ length: count }, (_, index) => ({ friend: { id: index }, mood: 'sick' })));
+        const svg = rockSvg(layout);
+        clean(svg, `${count} dragons`);
+        assert.equal(svg.split('fill="#ffd66b"').length - 1, layout.rooms.length);
+        clean(skySvg(layout.width), 'sky');
+        clean(vinesSvg(layout.width), 'vines');
+    }
+});

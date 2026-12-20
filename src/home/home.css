@@ -1,4 +1,4 @@
-.home,
+/* One task for a befriended dragon (task.js); the dragons' home itself is src/base/. */
 .home-task {
     position: fixed;
     inset: 0;
@@ -12,153 +12,15 @@
     color: var(--text, #f3f7f4);
 }
 
-.home-header {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    max-width: 30em;
-    margin: 0 auto 12px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.home-header h2 {
-    margin: 0;
-    font-size: clamp(24px, 7vw, 32px);
-}
-
-.home button,
 .home-task button {
     margin: 0;
 }
 
-.home-close,
 .home-task-close {
     min-height: 48px;
     padding: 0 20px;
     font-size: 16px;
 }
-
-.home-list {
-    max-width: 30em;
-    margin: 0 auto;
-    display: grid;
-    gap: 12px;
-}
-
-.home-empty {
-    margin: 20vh 0 0;
-    font-size: 20px;
-    text-align: center;
-    color: var(--muted, #9fbcc2);
-}
-
-.home-card {
-    padding: 12px;
-    border-radius: 20px;
-    background: rgb(18 58 74 / 0.88);
-    border: 2px solid rgb(255 255 255 / 0.1);
-    display: grid;
-    grid-template-columns: 96px 1fr;
-    gap: 8px 12px;
-    align-items: start;
-}
-
-.home-sick { border-color: var(--accent, #ffb347); }
-.home-sick .home-picture svg { filter: saturate(0.45); }
-.home-cheer .home-picture svg { animation: home-cheer 0.6s ease-out; }
-
-.home-picture svg {
-    display: block;
-    width: 96px;
-    height: 96px;
-}
-
-.home-body h3 {
-    margin: 0;
-    font-size: 22px;
-}
-
-.home-about {
-    margin: 0;
-    font-size: 14px;
-    color: var(--muted, #9fbcc2);
-}
-
-.home-says {
-    margin: 6px 0 8px;
-    font-size: 17px;
-    font-weight: 600;
-}
-
-.home-meter {
-    display: grid;
-    grid-template-columns: 4.2em 1fr;
-    align-items: center;
-    gap: 8px;
-    font-size: 14px;
-    color: var(--muted, #9fbcc2);
-}
-
-.home-meter + .home-meter { margin-top: 6px; }
-
-.home-meter-bar {
-    height: 12px;
-    border-radius: 6px;
-    background: rgb(255 255 255 / 0.14);
-    overflow: hidden;
-}
-
-.home-meter-fill {
-    display: block;
-    height: 100%;
-    border-radius: 6px;
-    background: var(--accent, #ffb347);
-}
-
-.home-header {
-    background: var(--ground, #0d2833);
-    margin: 0 -16px;
-    padding: 0 16px 8px;
-    gap: 8px;
-}
-
-.home-book {
-    margin-left: auto;
-    min-height: 48px;
-    padding: 0 16px;
-    font-size: 16px;
-}
-
-.home-food {
-    margin: 0 0 12px;
-    color: var(--muted, #9fbcc2);
-    font-size: 16px;
-}
-
-.home-actions {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-}
-
-.home-actions button {
-    min-height: 52px;
-    padding: 0 8px;
-    border-radius: 16px;
-    font-size: 17px;
-}
-
-.home-actions button:disabled {
-    background: transparent;
-    color: var(--muted, #9fbcc2);
-    border: 2px solid rgb(255 255 255 / 0.14);
-}
-
-/* ---------- One task for a friend ---------- */
 
 /* Above the games and the adventure (z-index 20), which ask tasks too. */
 .home-task {
@@ -243,13 +105,3 @@
 }
 
 .home-task-choices button { min-height: 56px; }
-
-@keyframes home-cheer {
-    0%, 100% { transform: translateY(0) rotate(0); }
-    30% { transform: translateY(-14px) rotate(-6deg); }
-    60% { transform: translateY(-5px) rotate(6deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .home-picture svg { animation: none !important; }
-}

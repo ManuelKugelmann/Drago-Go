@@ -1,0 +1,59 @@
+// Who is where in the dragons' home. Pure: the residents in, rooms and places out.
+import { EXTRA_ROOM, ROOMS, ROOM_FOR_MOOD, SCENE } from '../data/base.js';
+
+const floorOf = (level) => (level === 0 ? SCENE.upperFloor : SCENE.lowerFloor);
+const FIXED_END = Math.max(...ROOMS.map((room) => room.x + room.width));
+
+// The nth further sleeping cavern: lower level first, then the upper one beside the same column.
+function extraRoom(n) {
+    const x = FIXED_END + EXTRA_ROOM.gap + Math.floor(n / 2) * (EXTRA_ROOM.width + EXTRA_ROOM.gap);
+    const slots = EXTRA_ROOM.slots.map((offset) => x + offset);
+    return { id: `nest${n + 2}`, level: n % 2 === 0 ? 1 : 0, x, width: EXTRA_ROOM.width, slots, things: slots.map((slot) => ({ id: 'nest', x: slot })) };
+}
+
+/**
+ * residents: [{ friend: { id }, mood }] in the order they should be served (neediest first).
+ * -> { width, rooms: [{ id, level, x, width, floor, slots, things }], places: [{ id, room, x, floor }] }
+ * Every resident gets exactly one place; a room that is full sends the dragon to a nest.
+ */
+export function baseLayout(residents) {
+    const rooms = ROOMS.map((room) => ({ ...room, floor: floorOf(room.level) }));
+    const free = new Map(rooms.map((room) => [room.id, [...room.slots]]));
+    const places = [];
+    const take = (roomId) => {
+        const x = free.get(roomId)?.shift();
+        if (x == null) return null;
+        const room = rooms.find((one) => one.id === roomId);
+        return { room: room.id, x, floor: room.floor };
+    };
+    const waiting = [];
+    for (const { friend, mood } of residents) {
+        const wanted = ROOM_FOR_MOOD[mood] ?? 'nest';
+        const place = take(wanted) ?? (wanted === 'nest' ? null : take('nest'));
+        if (place) places.push({ id: friend.id, ...place });
+        else waiting.push(friend.id);
+    }
+    for (const id of waiting) {
+        let place = null;
+        for (const room of rooms) { place = place ?? take(room.id); }
+        if (!place) {
+            const room = { ...extraRoom(rooms.length - ROOMS.length) };
+            room.floor = floorOf(room.level);
+            rooms.push(room);
+            free.set(room.id, [...room.slots]);
+            place = take(room.id);
+        }
+        places.push({ id, ...place });
+    }
+    return { width: Math.max(...rooms.map((room) => room.x + room.width)) + SCENE.edge, rooms, places };
+}
+
+/** The place nearest to a point of the scene, or null when none is within `reach`. For dropping a berry on a dragon. */
+export function nearestPlace(places, x, y, reach, heightOf = () => 0) {
+    let best = null, bestDistance = reach;
+    for (const place of places) {
+        const distance = Math.hypot(place.x - x, place.floor - heightOf(place) / 2 - y);
+        if (distance <= bestDistance) { best = place; bestDistance = distance; }
+    }
+    return best;
+}
