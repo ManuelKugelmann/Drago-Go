@@ -58,7 +58,7 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 6px;
+    gap: 4px; /* ten places fit in one row on a 360 px phone */
     min-height: 44px;
 }
 
