@@ -5,7 +5,7 @@ import { openBook } from '../book/book.js';
 import { openAdventure } from '../adventure/adventure.js';
 import { DISCOVERIES, SCENE, SIGNS, TEXTS, keepsakeText } from '../data/base.js';
 import { ISLANDS } from '../data/islands.js';
-import { dragonImage, dragonStripSteps, mountDragon } from '../dragons/canvas.js';
+import { mountDragon } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { emit, on } from '../events.js';
 import { gamesFor, playGame } from '../games/games.js';
@@ -18,10 +18,14 @@ import { askTask } from '../home/task.js';
 import { load, update } from '../storage/storage.js';
 import { baseLayout, nearestPlace } from './layout.js';
 import { baseBalance, closedRooms, dig, discover, isOpen, keepsakes, roomLights, tasksLeft, validBase } from './rules.js';
-import { daytime } from '../map/life.js';
-import { CLOUD_SVG, cloudSpots, dripSpots, rockSvg, skySvg, vineSpots, vineSvg } from './scene.js';
+import { placeDrips, restWhenHidden, showTime, timeOfDay } from './ambience.js';
+import { carryBerries } from './carry.js';
+import { element } from './dom.js';
+import { createPainter } from './pictures.js';
+import { CLOUD_SVG, cloudSpots, rockSvg, skySvg, vineSpots, vineSvg } from './scene.js';
 import { THINGS, thingSvg } from './things.js';
-import { nextWalk, stillAway, walkSeconds } from './wander.js';
+import { isWalking, startWalks, stopWalk } from './walks.js';
+import { nextWalk, stillAway } from './wander.js';
 
 const FRONT_HEIGHT = 200; // px of the ledge in front, where the chosen dragon stands
 const FAR = 0.35, NEAR = 1.2; // how much the layers behind and in front move with the rooms
@@ -30,23 +34,8 @@ const SIGN_SECONDS = 2.6, WELCOME_SECONDS = 4;
 const RIG_MOOD = { happy: 'happy', hungry: 'grumpy', curious: 'curious', sick: 'sleepy' };
 const boxOf = (growth) => 130 + growth * 50;
 const FOOT = 0.14; // share of a picture below the dragon's feet
-const BODY = 0.56; // share of a picture's width that can be tapped, so neighbours and things stay reachable
-const STRIP_MAX = 128; // px: a moving picture is painted no larger than this and stretched
-const STRIPS_KEPT = 24;
-const DRAG_START = 10; // px a finger moves before a tap on the basket becomes carrying a berry
-const STROLL_EVERY = 5000; // ms between two dragons setting off on a walk
 const LEVELS = ISLANDS.map((island) => island.id);
 const DROP_REACH = 95; // scene units around a dragon where a dropped berry is its own
-
-// Moving pictures that are already painted, by friend and look: opening the home again costs nothing.
-const strips = new Map(); // scene units of a dragon's picture
-
-function element(tag, className, text) {
-    const node = document.createElement(tag);
-    node.className = className;
-    if (text != null) node.textContent = text;
-    return node;
-}
 
 // A thing of the world that can be tapped: its picture, a name for screen readers and a wooden sign.
 function thingButton(id, label, state) {
@@ -95,10 +84,9 @@ export async function openBase() {
         let time = 'day'; // 'day', 'dusk' or 'night': at night the lanterns glow and whoever needs nothing sleeps
         let crystals = keepsakes(adventureAtOpen, LEVELS); // the glitter crystals found in the adventures
         let strolling = new Map(); // friend id -> where a dragon went on a walk, away from its place (see wander.js)
-        let boardTimer = 0, pump = 0, closed = false, busy = false;
+        let boardTimer = 0, closed = false, busy = false;
         const things = new Map(); // thing id -> button (the tappable ones)
         const dragons = new Map(); // friend id -> { button, picture, look }
-        const jobs = []; // pictures still to paint, one per frame
 
         const now = () => Date.now();
         const residentOf = (id) => residents.find((one) => one.friend.id === id);
@@ -127,94 +115,18 @@ export async function openBase() {
 
         // ---------- the world ----------
 
-        function runJobs() {
-            if (pump || closed) return;
-            pump = requestAnimationFrame(() => {
-                pump = 0;
-                jobs.shift()?.();
-                if (jobs.length) runJobs();
-            });
-        }
-
         const sizeOf = (friend) => Math.max(48, Math.round(boxOf(friend.growth) * unit));
         // At night a dragon that needs nothing sleeps – unless the child has called it to the front.
         const asleep = (resident) => time === 'night' && resident.friend.id !== chosen && (resident.mood === 'happy' || resident.mood === 'curious');
         const optionsOf = (resident) => ({ growth: resident.friend.growth, mood: asleep(resident) ? 'sleepy' : RIG_MOOD[resident.mood] });
 
-        // A dragon's picture: at once a still. One picture is painted per frame.
-        function paintDragon(entry, resident) {
-            const { friend } = resident;
-            const size = sizeOf(friend), look = entry.look;
-            entry.resident = resident;
-            entry.button.style.width = `${Math.max(48, size * BODY)}px`;
-            entry.button.style.height = `${size}px`;
-            entry.picture.style.width = entry.picture.style.height = `${size}px`;
-            entry.moving = false;
-            jobs.push(() => {
-                if (closed || dragons.get(friend.id) !== entry || entry.look !== look) return;
-                try {
-                    entry.picture.replaceChildren(dragonImage(friend, size, optionsOf(resident)));
-                } catch (error) {
-                    console.warn(error);
-                    entry.picture.innerHTML = dragonSvg(friend, size);
-                    entry.moving = true; // nothing more to paint
-                    return;
-                }
-                if (entry.seen) animate(entry);
-            });
-            runJobs();
-        }
-
-        // The still becomes a moving strip, but only for dragons the child can see; one picture of it per frame.
-        function animate(entry) {
-            if (entry.moving || entry.waiting) return;
-            entry.waiting = true;
-            const { friend } = entry.resident, look = entry.look;
-            const key = `${friend.id}/${look}`, size = sizeOf(friend);
-            let painting = null;
-            const step = () => {
-                if (closed || dragons.get(friend.id) !== entry || entry.look !== look) { entry.waiting = false; return; }
-                let strip = strips.get(key);
-                try {
-                    if (!strip) {
-                        painting = painting ?? dragonStripSteps(friend, Math.min(size, STRIP_MAX), optionsOf(entry.resident));
-                        if (painting.next()) { jobs.push(step); return; }
-                        strip = painting;
-                        strips.set(key, strip);
-                        if (strips.size > STRIPS_KEPT) strips.delete(strips.keys().next().value);
-                    }
-                } catch (error) {
-                    console.warn(error);
-                    entry.waiting = false;
-                    entry.moving = true;
-                    return;
-                }
-                entry.waiting = false;
-                strip.canvas.style.width = `${size * strip.frames}px`;
-                strip.canvas.style.height = `${size}px`;
-                strip.canvas.style.animation = `base-strip ${strip.seconds}s steps(${strip.frames}) infinite`;
-                strip.canvas.style.animationDelay = `${-((friend.seed ?? 0) % 24) / 10}s`;
-                entry.picture.replaceChildren(strip.canvas);
-                entry.moving = true;
-            };
-            jobs.push(step);
-            runJobs();
-        }
-
-        const inView = new IntersectionObserver((seen) => {
-            for (const one of seen) {
-                const entry = [...dragons.values()].find((dragon) => dragon.button === one.target);
-                if (!entry) continue;
-                entry.seen = one.isIntersecting;
-                if (entry.seen && entry.resident && entry.picture.firstChild) animate(entry);
-            }
-        }, { root: scroller });
+        const painter = createPainter({ root: scroller, sizeOf, optionsOf, isCurrent: (entry) => dragons.get(entry.resident.friend.id) === entry });
 
         const lookOf = (resident) => `${asleep(resident) ? 'asleep' : resident.mood}/${resident.level}/${Math.round(boxOf(resident.friend.growth) * unit)}`;
 
         function placeDragons() {
             for (const [id, entry] of dragons) {
-                if (!residentOf(id)) { inView.unobserve(entry.button); entry.button.remove(); dragons.delete(id); }
+                if (!residentOf(id)) { painter.unwatch(entry); entry.button.remove(); dragons.delete(id); }
             }
             for (const place of layout.places) {
                 const resident = residentOf(place.id);
@@ -228,15 +140,13 @@ export async function openBase() {
                     entry = { button, picture, look: '', resident: null, seen: false, moving: false, waiting: false };
                     dragons.set(place.id, entry);
                     world.append(button);
-                    inView.observe(button);
+                    painter.watch(entry);
                 }
                 entry.button.setAttribute('aria-label', `${resident.friend.name}: ${resident.says}`);
                 // a dragon on a walk stands where it went; one that is sent somewhere else goes there at once
                 const x = strolling.get(place.id)?.x ?? place.x;
                 if (entry.x !== x) {
-                    clearTimeout(entry.arrives);
-                    entry.button.style.transition = '';
-                    entry.button.classList.remove('base-walking', 'base-turned');
+                    stopWalk(entry);
                     entry.x = x;
                 }
                 entry.button.style.left = `${x * unit}px`;
@@ -245,7 +155,7 @@ export async function openBase() {
                 entry.button.classList.toggle('base-asleep', asleep(resident));
                 if (entry.look !== lookOf(resident)) {
                     entry.look = lookOf(resident);
-                    paintDragon(entry, resident);
+                    painter.paint(entry, resident);
                 }
             }
         }
@@ -263,7 +173,7 @@ export async function openBase() {
                     if (tappable) {
                         node.append(element('span', 'base-sign', name));
                         if (work) node.classList.toggle('base-ready', isOpen(home, work.id));
-                        if (id === 'basket') carryBerries(node); // first, so the end of a carry is not taken for a tap
+                        if (id === 'basket') carryBerries(node, { screen, canCarry: () => !busy && keeper.food() > 0 && residents.length > 0, dropped: berryDropped }); // first, so the end of a carry is not taken for a tap
                         node.addEventListener('click', (event) => { event.stopPropagation(); showSign(node); if (work) explore(work); else tapThing(id); });
                         things.set(work ? `rubble/${work.id}` : id, node);
                     } else {
@@ -296,12 +206,8 @@ export async function openBase() {
                 vine.style.cssText = `left:${spot.x * unit}px;top:${60 * unit}px;width:${40 * unit}px;animation-delay:${-index * 1.3}s`;
                 return vine;
             }));
-            for (const old of world.querySelectorAll('.base-light, .base-drip')) old.remove();
-            for (const spot of dripSpots(layout)) {
-                const drip = element('span', 'base-drip');
-                drip.style.cssText = `left:${spot.x * unit}px;top:${spot.top * unit}px;--fall:${spot.fall * unit}px;animation-duration:${spot.seconds}s;animation-delay:${spot.wait}s`;
-                world.append(drip);
-            }
+            placeDrips(world, layout, unit);
+            for (const old of world.querySelectorAll('.base-light')) old.remove();
             for (const room of layout.rooms) {
                 if (room.closed) continue;
                 const light = element('span', 'base-light');
@@ -315,9 +221,8 @@ export async function openBase() {
         // Reads who lives here and how they feel, and puts everybody where they belong.
         function settle() {
             residents = keeper.residents(now());
-            time = daytime(new Date().getHours());
-            screen.classList.toggle('base-dusk', time === 'dusk');
-            screen.classList.toggle('base-night', time === 'night');
+            time = timeOfDay();
+            showTime(screen, time);
             layout = baseLayout(residents, closedRooms(home));
             strolling = stillAway(layout, strolling);
             const state = `${layout.rooms.length}/${JSON.stringify(home)}/${crystals.join()}`;
@@ -547,30 +452,18 @@ export async function openBase() {
         }
 
         // Now and then a dragon walks over to another cavern, or back home.
-        function stroll() {
-            if (closed || busy || document.hidden || calm.matches || !layout || time === 'night') return;
-            // who needs something waits where it is looked after; the dragon at the front stays where it stands
-            const staying = new Set(residents.filter((one) => one.mood === 'sick' || one.mood === 'hungry' || one.friend.id === chosen
-                || dragons.get(one.friend.id)?.button.classList.contains('base-walking')).map((one) => one.friend.id));
-            const walk = nextWalk(layout, strolling, staying, Math.random);
-            const entry = walk && dragons.get(walk.id);
-            if (!entry) return;
-            const from = entry.x;
-            const seconds = walkSeconds(from, walk.x);
-            if (walk.home) strolling.delete(walk.id); else strolling.set(walk.id, walk);
-            entry.x = walk.x;
-            entry.button.style.transition = `left ${seconds}s linear`;
-            entry.button.style.left = `${walk.x * unit}px`;
-            entry.button.classList.add('base-walking');
-            entry.button.classList.toggle('base-turned', walk.x < from);
-            clearTimeout(entry.arrives);
-            entry.arrives = setTimeout(() => {
-                entry.button.style.transition = '';
-                entry.button.classList.remove('base-walking');
-            }, seconds * 1000);
-        }
-        const calm = matchMedia('(prefers-reduced-motion: reduce)');
-        const strollTimer = setInterval(stroll, STROLL_EVERY);
+        const stopWalks = startWalks({
+            pick() {
+                if (closed || busy || !layout || time === 'night') return null;
+                // who needs something waits where it is looked after; the dragon at the front stays where it stands
+                const staying = new Set(residents.filter((one) => one.mood === 'sick' || one.mood === 'hungry' || one.friend.id === chosen
+                    || (dragons.has(one.friend.id) && isWalking(dragons.get(one.friend.id)))).map((one) => one.friend.id));
+                return nextWalk(layout, strolling, staying, Math.random);
+            },
+            entryOf: (id) => dragons.get(id),
+            unitOf: () => unit,
+            went(walk) { if (walk.home) strolling.delete(walk.id); else strolling.set(walk.id, walk); },
+        });
 
         // A daily goal finished while the home is open pays stars and berries: show them at once.
         const stopListening = on('quest:done', async () => {
@@ -580,23 +473,18 @@ export async function openBase() {
             if (!closed && !busy) settle();
         });
 
-        // Nothing moves while the page is not looked at; coming back may be at another time of day.
-        const rest = () => {
-            screen.classList.toggle('base-resting', document.hidden);
-            if (!document.hidden && !busy) settle();
-        };
-        document.addEventListener('visibilitychange', rest);
+        // Coming back to the page may be at another time of day.
+        const stopResting = restWhenHidden(screen, () => { if (!closed && !busy) settle(); });
 
         function leave() {
             closed = true;
-            document.removeEventListener('visibilitychange', rest);
+            stopResting();
             stopListening();
-            clearInterval(strollTimer);
+            stopWalks();
             dropRig();
-            cancelAnimationFrame(pump);
+            painter.stop();
             clearTimeout(boardTimer);
             watcher.disconnect();
-            inView.disconnect();
             screen.remove();
             done();
         }
@@ -629,40 +517,11 @@ export async function openBase() {
             return { ...place, x: (at.left + at.width / 2 - box.left) / unit };
         });
 
-        // A berry can be carried from the basket and dropped on a dragon.
-        function carryBerries(basket) {
-            let from = null, berry = null, carried = false;
-            const follow = (event) => { berry.style.left = `${event.clientX}px`; berry.style.top = `${event.clientY}px`; };
-            basket.addEventListener('pointerdown', (event) => {
-                carried = false;
-                if (busy || keeper.food() <= 0 || residents.length === 0) return;
-                from = { x: event.clientX, y: event.clientY };
-                try { basket.setPointerCapture(event.pointerId); } catch { /* a pointer that is already gone */ }
-            });
-            basket.addEventListener('pointermove', (event) => {
-                if (!from) return;
-                if (!berry && Math.hypot(event.clientX - from.x, event.clientY - from.y) > DRAG_START) {
-                    berry = element('span', 'base-carried');
-                    berry.innerHTML = thingSvg('berry');
-                    screen.append(berry);
-                }
-                if (berry) follow(event);
-            });
-            const drop = (event) => {
-                if (berry) {
-                    const box = world.getBoundingClientRect();
-                    const place = event.type === 'pointerup' ? nearestPlace(standing(box), (event.clientX - box.left) / unit, (event.clientY - box.top) / unit,
-                        DROP_REACH, (one) => boxOf(residentOf(one.id).friend.growth) * 0.6) : null;
-                    berry.remove();
-                    carried = true;
-                    if (place) feedDragon(place.id); else tell(TEXTS.pickDragonToFeed);
-                }
-                from = berry = null;
-            };
-            basket.addEventListener('pointerup', drop);
-            basket.addEventListener('pointercancel', drop);
-            // the click that ends a carry is not a tap on the basket
-            basket.addEventListener('click', (event) => { if (carried) { carried = false; event.stopImmediatePropagation(); } }, true);
+        // A berry carried from the basket and let go on a dragon feeds it.
+        function berryDropped(x, y) {
+            const box = world.getBoundingClientRect();
+            const place = nearestPlace(standing(box), (x - box.left) / unit, (y - box.top) / unit, DROP_REACH, (one) => boxOf(residentOf(one.id).friend.growth) * 0.6);
+            if (place) feedDragon(place.id); else tell(TEXTS.pickDragonToFeed);
         }
 
         world.addEventListener('click', () => {

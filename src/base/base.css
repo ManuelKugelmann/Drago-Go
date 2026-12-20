@@ -266,8 +266,8 @@
 }
 
 /* evening and night: the sky darkens, the lanterns carry the light, sleepers breathe out little z's */
-.base-dusk { background: linear-gradient(#5f6fae, #f0a987 60%, #ffd9a8); }
-.base-night { background: linear-gradient(#0f1a3c, #263a6b 60%, #40548a); }
+.base-dusk { --base-day: #f3b592; background: linear-gradient(#5f6fae, #f0a987 60%, #ffd9a8); }
+.base-night { --base-day: #2c4278; background: linear-gradient(#0f1a3c, #263a6b 60%, #40548a); }
 .base-dusk .base-far { opacity: 0.6; }
 .base-night .base-far { opacity: 0.25; }
 .base-dusk .base-rock { filter: brightness(0.9); }
@@ -287,7 +287,7 @@
     animation: base-zzz 3.4s ease-out infinite;
 }
 @keyframes base-zzz { 0% { opacity: 0; transform: none; } 20% { opacity: 0.9; } 100% { opacity: 0; transform: translate(10px, -22px) scale(1.5); } }
-.base-resting *, .base-resting *::after { animation-play-state: paused !important; }
+.base.base-resting *, .base.base-resting *::before, .base.base-resting *::after { animation-play-state: paused !important; }
 
 @keyframes base-strip { to { transform: translateX(-100%); } }
 @keyframes base-flicker { 0%, 100% { opacity: 1; } 40% { opacity: 0.82; } 55% { opacity: 0.95; } 70% { opacity: 0.78; } }
@@ -298,7 +298,7 @@
 @keyframes base-hop { 0%, 100% { transform: none; } 50% { transform: translateY(-8px); } }
 
 @media (prefers-reduced-motion: reduce) {
-    .base *, .base *::before, .base *::after { animation: none !important; transition: none !important; }
+    .base.base *, .base.base *::before, .base.base *::after { animation: none !important; transition: none !important; }
     .base-drip { display: none; }
     .base-asleep::after { opacity: 0.9; }
 }

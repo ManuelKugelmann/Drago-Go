@@ -38,6 +38,9 @@ function ladder(x) {
  * The rock with its caverns. layout: from baseLayout(). lights: { [roomId]: lantern colour } where the child chose one.
  * The sky shows around it and through the cave mouth.
  */
+// The light that falls in through the cave mouth; the page sets --base-day for dusk and night.
+const DAYLIGHT = 'var(--base-day, #bfe6f7)';
+
 export function rockSvg(layout, lights = {}) {
     const W = layout.width;
     const upper = layout.rooms.filter((room) => room.level === 0).sort((a, b) => a.x - b.x);
@@ -53,7 +56,7 @@ export function rockSvg(layout, lights = {}) {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
         <defs>
             <linearGradient id="base-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2a2c"/><stop offset="1" stop-color="#6a4a38"/></linearGradient>
-            <linearGradient id="base-day" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#bfe6f7"/><stop offset="0.6" stop-color="#bfe6f7" stop-opacity="0.9"/><stop offset="1" stop-color="#bfe6f7" stop-opacity="0"/></linearGradient>
+            <linearGradient id="base-day" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:${DAYLIGHT}"/><stop offset="0.6" style="stop-color:${DAYLIGHT}" stop-opacity="0.9"/><stop offset="1" style="stop-color:${DAYLIGHT}" stop-opacity="0"/></linearGradient>
             <radialGradient id="base-light"><stop offset="0" stop-color="#ffd58a" stop-opacity="0.55"/><stop offset="1" stop-color="#ffd58a" stop-opacity="0"/></radialGradient>
         </defs>
         <path d="M20 70 Q${W / 2} 30 ${W - 20} 70 L${W - 12} ${H - 110} ${under} L12 ${H - 110} Z" fill="${ROCK}" stroke="#3a2418" stroke-width="4" stroke-linejoin="round"/>
