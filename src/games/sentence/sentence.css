@@ -28,7 +28,7 @@
 /* The sentence being built: places in reading order, the end mark behind them. */
 .sentence-line {
     width: 100%;
-    min-height: 124px;
+    min-height: 182px; /* three rows of tiles: the line keeps its height while tiles come and go */
     padding: 10px;
     display: flex;
     flex-wrap: wrap;
