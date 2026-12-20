@@ -53,6 +53,7 @@ button:disabled { opacity: 0.7; }
         linear-gradient(rgb(13 40 51 / 0.05) 20%, rgb(13 40 51 / 0.55) 55%, rgb(13 40 51 / 0.9) 88%),
         var(--art, none) center top / cover no-repeat;
     text-shadow: 0 2px 6px rgb(0 0 0 / 0.55);
+    position: relative;
     min-height: 100dvh;
     padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
     display: flex;

@@ -1,0 +1,45 @@
+.players-list {
+    width: 100%;
+    max-width: 360px;
+    margin: 12px 0;
+    display: grid;
+    gap: 10px;
+}
+
+.players-entry {
+    min-height: 56px;
+    border: 3px solid transparent;
+    border-radius: 20px;
+    background: var(--surface, #123a4a);
+    color: var(--text, #f3f7f4);
+    font-size: 20px;
+    font-weight: 700;
+}
+
+/* the one who is playing */
+.players-entry[aria-pressed='true'] {
+    border-color: var(--accent, #ffb347);
+    background: var(--accent, #ffb347);
+    color: var(--accent-text, #2a1a00);
+}
+
+.players-panel > .secondary {
+    min-width: 200px;
+    min-height: 48px;
+    margin-top: 6px;
+}
+
+/* On the start screen: who is playing, top right, out of the way of the big buttons. */
+.start-player {
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top));
+    right: 12px;
+    min-height: 48px;
+    max-width: 60vw;
+    padding: 0 16px;
+    border-radius: 24px;
+    font-size: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

@@ -12,6 +12,9 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 }
 
 import { setArt } from './art.js';
+import './storage/players.css';
+import { getPlayers } from './storage/players.js';
+import { currentName } from './storage/players-value.js';
 import { daytime } from './map/life.js';
 import { startQuests } from './quests/watch.js';
 import { setSound, soundOn, startSound } from './sound.js';
@@ -28,6 +31,7 @@ const test = testParam === null ? false : Number.isFinite(testLat) && Number.isF
 
 app.innerHTML = `
     <div class="start">
+        <button type="button" id="player" class="secondary start-player"></button>
         <div class="start-dragon" aria-hidden="true"><span class="start-emoji">🐉</span></div>
         <h1>Drago-Go</h1>
         <p class="start-claim">Drachen finden. Aufgaben lösen. Drachen pflegen.</p>
@@ -103,6 +107,15 @@ soundButton.addEventListener('click', async () => {
 document.getElementById('about').addEventListener('click', async () => {
     const { openAbout } = await import('./about.js');
     await openAbout();
+});
+
+// Who is playing: several children can share one phone, each with their own dragons.
+const playerButton = document.getElementById('player');
+playerButton.textContent = currentName(getPlayers());
+playerButton.setAttribute('aria-label', `Spieler: ${currentName(getPlayers())}. Tippe, um zu wechseln.`);
+playerButton.addEventListener('click', async () => {
+    const { askPlayer } = await import('./storage/playersPanel.js');
+    await askPlayer();
 });
 
 document.getElementById('grade').addEventListener('click', async () => {
