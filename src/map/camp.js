@@ -48,6 +48,12 @@ const GATE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 64" wi
 <path d="M10 22c4-6 10-8 14-6M62 22c-4-6-10-8-14-6" fill="none" stroke="#5f9f48" stroke-width="3" stroke-linecap="round"/>
 </svg>`;
 
+const NEED_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30" width="30" height="30" aria-hidden="true">
+<path d="M15 2c7 0 12 4 12 10s-5 10-12 10c-1 0-2 0-3-.3L6 26l1-5.500C4.500 18.500 3 15.500 3 12 3 6 8 2 15 2z" fill="#fffaf0" stroke="#6b4522" stroke-width="1.8" stroke-linejoin="round"/>
+<circle cx="12" cy="12.500" r="3.600" fill="#e8425a" stroke="#a3233b" stroke-width="1"/><circle cx="18.500" cy="11" r="3.300" fill="#e8425a" stroke="#a3233b" stroke-width="1"/>
+<path d="M15 6.500c1-1.500 2.500-2 4-1.500" fill="none" stroke="#3f8f4f" stroke-width="1.600" stroke-linecap="round"/>
+</svg>`;
+
 /** Things the child has earned for good and that hang at the dragon cave. */
 const KEEPSAKES = {
     'star-lantern': { label: 'Sternenlaterne', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 30" width="24" height="30" aria-hidden="true">
@@ -113,6 +119,23 @@ export function createCamp(map, open) {
             span.title = thing.label;
             span.innerHTML = thing.svg;
             home.append(span);
+        },
+        /** A thought bubble with a berry over the dragon cave while a dragon in there needs the child. */
+        need(label) {
+            const home = places.find((place) => place.kind === 'home').element;
+            let bubble = home.querySelector('.camp-need');
+            if (!label) {
+                bubble?.remove();
+                home.setAttribute('aria-label', 'Meine Drachen');
+                return;
+            }
+            if (!bubble) {
+                bubble = document.createElement('span');
+                bubble.className = 'camp-need';
+                bubble.innerHTML = NEED_SVG;
+                home.append(bubble);
+            }
+            home.setAttribute('aria-label', `Meine Drachen. ${label}`);
         },
         badge(kind, text) {
             const sign = places.find((place) => place.kind === kind)?.element.querySelector('.camp-sign');

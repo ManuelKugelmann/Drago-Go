@@ -43,22 +43,26 @@ setArt(app.querySelector('.start'), 'start');
 
 // A live dragon greets the child: one of its own dragons, as big as it has grown, or – before the first
 // friend – a different stranger on every visit. The emoji stays if the rig fails.
-Promise.all([import('./dragons/canvas.js'), import('./storage/storage.js'), import('./care/growth.js')]).then(async ([{ mountDragon }, { load }, { growthOf }]) => {
+Promise.all([import('./dragons/canvas.js'), import('./storage/storage.js'), import('./care/growth.js'), import('./map/needs.js')]).then(async ([{ mountDragon }, { load }, { growthOf }, { needing, needLine }]) => {
     const stage = app.querySelector('.start-dragon');
     if (!stage) return;
     const categories = ['ice', 'desert', 'forest', 'water', 'fire', 'mountain'];
     const seed = Math.floor(Math.random() * 0xffffffff);
     let greeter = { seed, species: 'greeter', category: categories[seed % categories.length] };
     let growth = 0.35;
-    const [friends, growthBook] = await Promise.all([load('friends', []), load('growth', {})]);
+    const [friends, growthBook, care] = await Promise.all([load('friends', []), load('growth', {}), load('care', {})]);
+    let mood = 'happy';
     if (friends.length && document.body.contains(stage)) {
-        greeter = friends[seed % friends.length];
+        // the dragon that needs the child most comes to the door; otherwise any of them
+        const [first] = needing(friends, care, Date.now());
+        greeter = first?.friend ?? friends[seed % friends.length];
         growth = growthOf(growthBook[greeter.id]).growth;
-        app.querySelector('.start-claim').textContent = `${greeter.name} freut sich auf dich!`;
+        mood = first ? (first.mood === 'sick' ? 'sleepy' : 'curious') : 'happy';
+        app.querySelector('.start-claim').textContent = first ? needLine(greeter.name, first.mood) : `${greeter.name} freut sich auf dich!`;
     }
     if (!document.body.contains(stage)) return; // the child was faster and is on the map already
     stage.querySelector('.start-emoji').remove();
-    const live = mountDragon(stage, greeter, { mood: 'happy', growth });
+    const live = mountDragon(stage, greeter, { mood, growth });
     stage.addEventListener('click', () => live.action('happy'));
     setTimeout(() => live.action('happy'), 1200);
 }).catch((error) => console.warn(error));

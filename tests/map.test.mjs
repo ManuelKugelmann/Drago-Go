@@ -397,3 +397,28 @@ test('kept seeds and the daily salt: the seed of a friend is not the seed of the
     assert.deepEqual(saltFor(monday, 101, 'y'), { day: 101, value: 'y' }, 'replaced the next day');
     assert.deepEqual(saltFor('an-old-plain-string', 100, 'z'), { day: 100, value: 'z' });
 });
+
+test('needs: who needs the child, the neediest first, and a kind line for each', async () => {
+    const { needing, needLine } = await import('../src/map/needs.js');
+    const DAY = 86400000, now = 100 * DAY;
+    const friends = [
+        { id: 'a', name: 'Anna', since: now - 10 * DAY },
+        { id: 'b', name: 'Bela', since: now - 10 * DAY },
+        { id: 'c', name: 'Cora', since: now - 10 * DAY },
+        { id: 'd', name: 'Dora', since: now - 10 * DAY }
+    ];
+    const records = {
+        a: { fedAt: now, taskAt: now },                       // happy
+        b: { fedAt: now - 2 * DAY, taskAt: now },             // hungry
+        c: { fedAt: now, taskAt: now - 2 * DAY },             // curious
+        d: { fedAt: now - 5 * DAY, taskAt: now }              // sick
+    };
+    assert.deepEqual(needing(friends, records, now).map((n) => [n.friend.name, n.mood]), [['Dora', 'sick'], ['Bela', 'hungry'], ['Cora', 'curious']]);
+    assert.deepEqual(needing([{ id: 'n', name: 'Neu', since: now }], {}, now), [], 'a new friend without a record is full');
+    assert.deepEqual(needing(null, null, now), []);
+    for (const mood of ['hungry', 'curious', 'sick']) {
+        const line = needLine('Dora', mood);
+        assert.ok(line.startsWith('Dora '), line);
+        assert.ok(!/krank|stirbt|tot|schuld|vergessen|allein gelassen/i.test(line), line);
+    }
+});

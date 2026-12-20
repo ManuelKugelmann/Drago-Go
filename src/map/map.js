@@ -29,6 +29,7 @@ import { createPlaceMarkers } from './placeMarkers.js';
 import { watchFrameRate } from './quality.js';
 import { spawnsAtLure } from './places.js';
 import { spawnsAround } from './spawn.js';
+import { needLine, needing } from './needs.js';
 import { isTag, mixSeed, saltFor, tagOf } from './tag.js';
 import { categoryFromTerrain, followsTerrain } from './terrain.js';
 import { STRETCH_M, addStep } from './walk.js';
@@ -117,8 +118,12 @@ export async function openMap(root, { test = false } = {}) {
 
     /** The cave and the garden gate next to the player; set once the map exists. */
     let camp = null;
-    const showFriends = () => {
+    const showFriends = async () => {
         camp?.badge('home', friends.length === 1 ? '1 Drache' : `${friends.length} Drachen`);
+        // If a dragon in there is hungry, wants to learn or is unwell, the cave shows it – the child need not
+        // open the home to find out.
+        const [first] = needing(friends, await load('care', {}), Date.now());
+        camp?.need(first ? needLine(first.friend.name, first.mood) : null);
     };
 
     // A dragon that found the way up out of a cave leaves the entrance open: a cave mouth stands at the camp
