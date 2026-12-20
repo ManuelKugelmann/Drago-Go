@@ -3,8 +3,6 @@ import { THING_ART } from '../data/adventureArt.js';
 
 // width of the picture in tiles
 const SIZE = { chest: 0.9, gate: 1.12, secret: 0.9, shrine: 1.05, bush: 1, exit: 1.12, bridge: 1.08 };
-// the power spots that are a rock in the way; the others (ice, water, fire, leaves, sand) are drawn in code
-const SOFT_POWERS = new Set(['ice', 'water', 'fire', 'forest', 'desert']);
 
 /**
  * view: what things.js knows about the thing (done, cave, needs, placed, wanted).
@@ -13,8 +11,13 @@ const SOFT_POWERS = new Set(['ice', 'water', 'fire', 'forest', 'desert']);
 export function thingPicture(kind, view, art) {
     if (!art?.size) return null;
     if (kind === 'power') {
-        const image = SOFT_POWERS.has(view.needs) ? null : art.get(THING_ART.boulder.closed);
-        // moved out of the way it lies smaller at the side
+        const own = THING_ART.power[view.needs];
+        if (own) {
+            const image = art.get(view.done ? own.open : own.closed);
+            return image ? { image, size: 1, dx: 0 } : null;
+        }
+        // every other spot is a rock in the way; moved aside it lies smaller
+        const image = art.get(THING_ART.boulder.closed);
         return image ? { image, size: view.done ? 0.6 : 1, dx: view.done ? 0.3 : 0 } : null;
     }
     const states = (view.cave && THING_ART.cave[kind]) || THING_ART[kind];

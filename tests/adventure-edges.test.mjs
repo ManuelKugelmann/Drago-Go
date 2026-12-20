@@ -102,26 +102,27 @@ test('every level lists what stands on it, row by row', () => {
 });
 
 test('every listed picture is a file in public/art', () => {
-    const names = [
-        ...Object.values(GROUND_ART).flatMap((parts) => Object.values(parts)),
-        ...Object.values(STANDING_ART).flatMap((kinds) => Object.values(kinds).flatMap(({ names: list }) => list)),
-        ...Object.entries(THING_ART).flatMap(([key, states]) => (key === 'cave' ? Object.values(states).flatMap((each) => Object.values(each)) : Object.values(states))),
-    ];
-    assert.ok(names.length > 20);
+    const strings = (entry) => (typeof entry === 'string' ? [entry] : typeof entry === 'object' ? Object.values(entry).flatMap(strings) : []);
+    const names = [...strings(GROUND_ART), ...strings(STANDING_ART), ...strings(THING_ART)];
+    assert.ok(names.length > 40);
     for (const name of names) assert.ok(existsSync(new URL(`../public/art/${name}.webp`, import.meta.url)), `${name}.webp is missing`);
 });
 
-test('a thing has a picture only when it has loaded; soft power spots are always drawn', () => {
-    const art = new Map([...Object.values(THING_ART.chest), THING_ART.boulder.closed, ...Object.values(THING_ART.cave.bush), ...Object.values(THING_ART.cave.exit)].map((name) => [name, name]));
+test('a thing has a picture only when it has loaded; a power spot has one for the state that is painted', () => {
+    const art = new Map([...Object.values(THING_ART.chest), THING_ART.boulder.closed, THING_ART.power.ice.open, THING_ART.power.fire.closed, ...Object.values(THING_ART.cave.bush), ...Object.values(THING_ART.cave.exit)].map((name) => [name, name]));
     assert.equal(thingPicture('chest', { done: false }, new Map()), null);
     assert.equal(thingPicture('chest', { done: false }, art).image, THING_ART.chest.closed);
     assert.equal(thingPicture('chest', { done: true }, art).image, THING_ART.chest.open);
     assert.equal(thingPicture('gate', { done: false }, art), null); // not loaded
-    assert.equal(thingPicture('bush', { done: false, cave: false }, art), null); // no picture outside the cave
+    assert.equal(thingPicture('bush', { done: false, cave: false }, art), null); // the bush above ground has its own pair, not loaded here
     assert.equal(thingPicture('bush', { done: true, cave: true }, art).image, THING_ART.cave.bush.open);
     assert.equal(thingPicture('exit', { cave: true, placed: 2, wanted: 3 }, art).image, THING_ART.cave.exit.closed);
     assert.equal(thingPicture('exit', { cave: true, placed: 3, wanted: 3 }, art).image, THING_ART.cave.exit.open);
-    assert.equal(thingPicture('power', { needs: 'ice' }, art), null);
+    assert.equal(thingPicture('power', { needs: 'ice', done: false }, art), null); // the glint on the water is drawn
+    assert.equal(thingPicture('power', { needs: 'ice', done: true }, art).image, THING_ART.power.ice.open);
+    assert.equal(thingPicture('power', { needs: 'fire', done: false }, art).image, THING_ART.power.fire.closed);
+    assert.equal(thingPicture('power', { needs: 'fire', done: true }, art), null);
+    assert.equal(thingPicture('power', { needs: 'forest', done: false }, art), null); // not loaded
     assert.equal(thingPicture('power', { needs: 'mountain', done: false }, art).size, 1);
     assert.ok(thingPicture('power', { needs: 'mountain', done: true }, art).size < 1);
     assert.equal(thingPicture('guardian', { done: false }, art), null);

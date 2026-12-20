@@ -7,6 +7,9 @@
 export const GROUND_TILES = 4;
 export const GROUND_ART = {
     cave: { wall: 'adventure/ground-cave-wall', wet: 'adventure/ground-cave-water', low: 'adventure/ground-cave-low', high: 'adventure/ground-cave-floor' },
+    island: { wet: 'adventure/ground-island-water', low: 'adventure/ground-island-low', high: 'adventure/ground-island-floor' },
+    forest: { wall: 'adventure/ground-forest-wall', wet: 'adventure/ground-forest-water', low: 'adventure/ground-forest-low', high: 'adventure/ground-forest-floor' },
+    snow: { wet: 'adventure/ground-snow-water', low: 'adventure/ground-snow-low', high: 'adventure/ground-snow-floor' },
 };
 
 // What stands on a tile: square pictures with the foot at the bottom centre. By theme, then tree | rock | crystal
@@ -25,16 +28,30 @@ export const STANDING_ART = {
         tree: { names: ['sprites/tree-fir', 'sprites/tree-spruce'], size: 1.3 },
         rock: { names: ['sprites/rock'], size: 0.95 },
     },
+    snow: {
+        tree: { names: ['adventure/snow-fir'], size: 1.3 },
+        rock: { names: ['adventure/snow-rock'], size: 0.95 },
+    },
 };
 
 // The things of a level, by kind and state. `cave` holds what looks different underground.
+// `power`: the spots for one kind of dragon, by that kind; a state without a picture is drawn in code
+// (the glint on the water before the ice floe, the puddle after the ice block).
 export const THING_ART = {
     chest: { open: 'adventure/chest-open', closed: 'adventure/chest-closed' },
     gate: { open: 'adventure/gate-open', closed: 'adventure/gate-closed' },
     secret: { open: 'adventure/secret-bed', closed: 'adventure/secret-crystal' },
     shrine: { closed: 'adventure/shrine' },
     bridge: { closed: 'adventure/bridge' },
+    bush: { open: 'adventure/berry-bush-empty', closed: 'adventure/berry-bush' },
     boulder: { closed: 'adventure/boulder' },
+    power: {
+        ice: { open: 'adventure/spot-ice-floe' },
+        water: { open: 'adventure/spot-stepping-stones' },
+        fire: { closed: 'adventure/spot-ice-block' },
+        forest: { closed: 'adventure/spot-leaf-tangle' },
+        desert: { closed: 'adventure/spot-sand-heap' },
+    },
     cave: {
         bush: { open: 'adventure/cave-bush-empty', closed: 'adventure/cave-bush' },
         exit: { open: 'adventure/cave-exit-open', closed: 'adventure/cave-exit-closed' },

@@ -18,13 +18,14 @@ function picture(name) {
     return loaded.get(name);
 }
 
-const namesIn = (entry) => (entry ? Object.values(entry).flatMap((value) => (typeof value === 'string' ? [value] : value.names ?? Object.values(value))) : []);
+// every picture name inside a table entry, however deep
+const namesIn = (entry) => (typeof entry === 'string' ? [entry] : entry ? Object.values(entry).flatMap(namesIn) : []);
 
 /** The names of all pictures a theme can use. */
 export function artNames(theme) {
     const { cave, ...everywhere } = THING_ART;
-    const things = [...Object.values(everywhere), ...(theme === 'cave' ? Object.values(cave) : [])].flatMap((states) => Object.values(states));
-    return [...new Set([...namesIn(GROUND_ART[theme]), ...namesIn(STANDING_ART[theme]), ...things])];
+    const standing = Object.values(STANDING_ART[theme] ?? {}).map((entry) => entry.names);
+    return [...new Set([...namesIn(GROUND_ART[theme]), ...namesIn(standing), ...namesIn(everywhere), ...(theme === 'cave' ? namesIn(cave) : [])])];
 }
 
 /** -> Map name -> picture, with whatever has loaded in time. */
