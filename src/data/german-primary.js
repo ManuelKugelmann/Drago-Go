@@ -111,9 +111,9 @@ export const COMPOUNDS = [
     { word: 'Wasser + Flasche', forms: ['Wasserflasche', 'Wassersflasche', 'Wässerflasche'] },
 ];
 
-// A few words in small letters; which one is the noun and gets a capital.
+// A few words from the middle of a sentence, in small letters; which one is the noun and gets a capital.
 const capital = (text) => {
-    const [first, middle, noun] = text.split(' ').map((word) => word[0].toUpperCase() + word.slice(1));
+    const [first, middle, noun] = text.split(' ');
     return { text, forms: [noun, middle, first] };
 };
 export const CAPITALS = [

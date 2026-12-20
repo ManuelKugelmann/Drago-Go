@@ -32,7 +32,7 @@ export const KINDS = {
     opposite: { shape: 'pick', question: 'Was ist das Gegenteil von „{word}“?', items: OPPOSITES, source: 'game\'s own' },
     compound: { shape: 'pick', question: 'Was wird aus {word}?', items: COMPOUNDS, source: 'GS Deutsch 1/2, 4.3: Zusammensetzungen aus Nomen' },
     personForm: { shape: 'gap', question: 'Was passt?  {text}', items: PERSON_FORMS, source: 'GS Deutsch 1/2, 4.3: Verben in der passenden Personalform' },
-    capital: { shape: 'gap', question: 'Was schreibt man groß?  „{text}“', items: CAPITALS, source: 'GS Deutsch 3/4, 4.4: Großschreibung des Nomens' },
+    capital: { shape: 'gap', question: 'Welches Nomen schreibt man groß?  … {text} …', items: CAPITALS, source: 'GS Deutsch 3/4, 4.4: Großschreibung des Nomens' },
     verbForm: { shape: 'gap', question: 'Was passt?  {text}', items: VERB_FORMS, source: 'GS Deutsch 3/4, 4.3: Verben in den verschiedenen Zeitformen' },
     comparison: { shape: 'gap', question: 'Was passt?  {text}', items: COMPARISONS, source: 'GS Deutsch 3/4, 4.4: Adjektive steigern, vergleichen' },
     wordFamily: { shape: 'pick', question: 'Was gehört zur Wortfamilie „{word}“?', items: WORD_FAMILIES, source: 'GS Deutsch 3/4, 4.3: Wortfamilien bilden' },

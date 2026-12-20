@@ -1,6 +1,8 @@
 // Words for the German, English and Italian tasks. Own list of everyday words a primary-school
 // child knows – written for this game, not taken from a book or a site.
 // de: German (what the player reads), en: English, it: Italian. Nouns carry their German article.
+// The English and Italian sides are not checked against a school plan yet (English 3/4 could not be read);
+// they are reviewed with the English and Italian bands.
 
 export const NOUNS = [
     { de: 'Hund', article: 'der', en: 'dog', it: 'cane' },

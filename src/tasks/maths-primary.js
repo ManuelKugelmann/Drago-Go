@@ -1,6 +1,6 @@
 // Maths of the Grundschule: plus, minus, times tables, division, large round numbers.
 // Each generator takes (random, level) and returns a task.
-import { integer } from './chance.js';
+import { integer, pick } from './chance.js';
 import { typed, tapped } from './answers.js';
 import { whole } from './notation.js';
 
@@ -25,10 +25,11 @@ export function times(random) {
     return typed(`${a} · ${b}`, a * b);
 }
 
-// The times tables backwards.
-export function divide(random) {
-    const divisor = integer(random, 2, LARGEST_FACTOR);
-    const result = integer(random, 1, LARGEST_FACTOR);
+// The times tables backwards. With `rows` (grade 2) only the core rows: one of the two numbers is from them.
+export function divide(random, { rows } = {}) {
+    let divisor = rows ? pick(random, rows) : integer(random, 2, LARGEST_FACTOR);
+    let result = integer(random, rows ? 2 : 1, LARGEST_FACTOR);
+    if (rows && (divisor === 1 || integer(random, 0, 1))) [divisor, result] = [result, divisor];
     return typed(`${divisor * result} : ${divisor}`, result);
 }
 
@@ -45,10 +46,10 @@ export function remainder(random) {
     ]);
 }
 
-// Tens times a table number: 30 · 7, 40 · 60.
-export function timesTens(random) {
+// Tens times a table number: 30 · 7 and, with `tensTimesTens` (from grade 4), 40 · 60.
+export function timesTens(random, { tensTimesTens }) {
     const a = integer(random, 2, 9) * 10;
-    const b = integer(random, 2, 9) * (integer(random, 0, 1) ? 10 : 1);
+    const b = integer(random, 2, 9) * (tensTimesTens && integer(random, 0, 1) ? 10 : 1);
     return typed(`${a} · ${b}`, a * b);
 }
 

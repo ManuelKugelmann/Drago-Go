@@ -81,9 +81,10 @@ test('an unknown or missing subject gets maths', () => {
     for (const subject of ['something-new', undefined]) for (const task of tasks(4, 50, subject)) assertTask(task);
 });
 
-test('grades 1 to 3 stay in their number range and type every answer', () => {
+test('grades 1 to 3 stay in their number range and type every answer but the remainder', () => {
     for (const [grade, max] of [[1, 20], [2, 100], [3, 1000]]) {
         for (const task of tasks(grade)) {
+            if (task.answer.includes('Rest')) continue;
             assert.equal(task.input, 'number', task.question);
             const numbers = [...task.question.matchAll(/\d+/g)].map(Number);
             if (/[+−]/.test(task.question)) assert.ok(Math.max(...numbers, Number(task.answer)) <= max, `grade ${grade}: ${task.question}`);
@@ -105,8 +106,10 @@ test('times tables and plus/minus stay the larger part in grades 2 to 4', () => 
 
 test('each topic first appears in its grade', () => {
     const firstGrade = (pattern) => GRADES.find((grade) => tasks(grade).some((task) => pattern.test(task.question)));
-    assert.equal(firstGrade(/ : \d+$/), 3, 'division');
-    assert.equal(firstGrade(/ : \d+ = \?$/), 4, 'division with remainder');
+    assert.equal(firstGrade(/ : \d+$/), 2, 'division');
+    assert.equal(firstGrade(/ : \d+ = \?$/), 3, 'division with remainder');
+    assert.equal(firstGrade(/^[2-9]0 · [2-9]$/), 3, 'tens times a table number');
+    assert.equal(firstGrade(/^[2-9]0 · [2-9]0$/), 4, 'tens times tens');
     assert.equal(firstGrade(/000/), 4, 'large numbers');
     assert.equal(firstGrade(/−\d/), 5, 'negative numbers');
     assert.equal(firstGrade(/[²³⁴⁵⁶]/), 5, 'powers');
@@ -160,4 +163,15 @@ test('check accepts what a child types and rejects the rest without throwing', (
     for (const wrong of ['55', 57, '', '   ', null, undefined, 'abc', '5 6', '56a', '-56', '56.0', NaN, {}]) {
         assert.equal(check(task, wrong), false);
     }
+});
+
+test('grade 2 divides only inside the core rows 1, 2, 5 and 10', () => {
+    const divisions = tasks(2, 3000).filter((task) => task.question.includes(' : '));
+    assert.ok(divisions.length > 100);
+    for (const task of divisions) {
+        const [number, divisor] = task.question.split(' : ').map(Number);
+        assert.ok([divisor, number / divisor].some((each) => [1, 2, 5, 10].includes(each)) && divisor > 1 || number === divisor, task.question);
+        assert.ok(number <= 100, task.question);
+    }
+    assert.ok(tasks(3, 1000).every((task) => !/^[2-9]0 · [2-9]0$/.test(task.question)));
 });
