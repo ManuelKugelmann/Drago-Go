@@ -35,13 +35,7 @@ export function takePhoto({ stage, backdrop, dragon, place }) {
     else if (backdrop?.image?.naturalWidth) drawCovering(ctx, backdrop.image, backdrop.image.naturalWidth, backdrop.image.naturalHeight, size.width, size.height, false);
 
     const box = dragonBox(place, size.width, size.height, dragon.width / dragon.height);
-    ctx.save();
-    if (place.turned) {
-        ctx.translate(box.x * 2 + box.width, 0);
-        ctx.scale(-1, 1);
-    }
     ctx.drawImage(dragon, box.x, box.y, box.width, box.height);
-    ctx.restore();
 
     return new Promise((done, failed) => canvas.toBlob((blob) => (blob ? done(blob) : failed(new Error('no photo'))), 'image/jpeg', 0.9));
 }

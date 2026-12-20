@@ -4,7 +4,7 @@
 // a photo exists only after the shutter and leaves the game only through the phone's own save or share.
 import './photo.css';
 import { artPath } from '../art.js';
-import { PHOTO_MOODS, PHOTO_TEXT, photoBackdrop } from '../data/photo.js';
+import { PHOTO_MOODS, PHOTO_POSES, PHOTO_TEXT, photoBackdrop } from '../data/photo.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { cameraBackdrop, FRONT, hasCamera } from './camera.js';
 import { moved, pinched, START_PLACE } from './frame.js';
@@ -48,7 +48,6 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
 
         const say = element('p', 'photo-say', PHOTO_TEXT.hint);
         say.setAttribute('role', 'status');
-        const moods = element('div', 'photo-moods');
         const controls = element('div', 'photo-controls');
         const cameraButton = button('photo-camera secondary', 'Kamera an');
         cameraButton.hidden = !hasCamera();
@@ -56,33 +55,38 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
         shutter.setAttribute('aria-label', 'Foto machen');
         const turn = button('photo-turn secondary', 'Umdrehen');
         controls.append(cameraButton, shutter, turn);
-        screen.append(header, stage, say, moods, controls);
+        screen.append(header, stage, say, controls);
 
-        let place = { ...START_PLACE }, camera = null, mood = PHOTO_MOODS[0].mood, shown = null;
-        const live = mountDragon(holder, dragon, { mood, growth });
+        let place = { ...START_PLACE }, camera = null, shown = null, facing = 'right';
+        const live = mountDragon(holder, dragon, { mood: PHOTO_MOODS[0].mood, pose: PHOTO_POSES[0].pose, facing, growth });
 
         function layout() {
             holder.style.left = `${place.x * 100}%`;
             holder.style.top = `${place.y * 100}%`;
             holder.style.width = `${place.size * 100}%`;
-            holder.classList.toggle('photo-turned', place.turned);
         }
         layout();
 
-        for (const entry of PHOTO_MOODS) {
-            const chip = button('photo-mood secondary', entry.label);
-            chip.setAttribute('aria-pressed', String(entry.mood === mood));
-            chip.addEventListener('click', () => {
-                mood = entry.mood;
-                live.set({ mood });
-                if (mood === 'happy') live.action('happy');
-                for (const each of moods.children) each.setAttribute('aria-pressed', String(each === chip));
+        // a row of looks each for the poses and the moods; one of each is on
+        function chips(entries, key) {
+            const looks = element('div', 'photo-looks');
+            const group = entries.map((entry, index) => {
+                const chip = button('photo-look secondary', entry.label);
+                chip.setAttribute('aria-pressed', String(index === 0));
+                chip.addEventListener('click', () => {
+                    live.set({ [key]: entry[key] });
+                    for (const each of group) each.setAttribute('aria-pressed', String(each === chip));
+                });
+                return chip;
             });
-            moods.append(chip);
+            looks.append(...group);
+            controls.before(looks);
         }
+        chips(PHOTO_POSES, 'pose');
+        chips(PHOTO_MOODS, 'mood');
         turn.addEventListener('click', () => {
-            place = { ...place, turned: !place.turned };
-            layout();
+            facing = facing === 'right' ? 'left' : 'right';
+            live.set({ facing }); // the dragon turns round on its spot
         });
 
         // one finger moves the dragon, two change its size

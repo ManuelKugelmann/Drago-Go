@@ -7,7 +7,7 @@ export const PHOTO_LONG_SIDE = 1600; // px
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
 /** Where the dragon stands at the start: x, y = its middle as shares of the stage, size = width share. */
-export const START_PLACE = Object.freeze({ x: 0.5, y: 0.62, size: 0.8, turned: false });
+export const START_PLACE = Object.freeze({ x: 0.5, y: 0.62, size: 0.8 });
 
 /** The place after a drag by dx, dy (shares of the stage); the middle stays on the stage. */
 export function moved(place, dx, dy) {

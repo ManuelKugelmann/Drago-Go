@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { coverCrop, dragonBox, MAX_SIZE, MIN_SIZE, moved, photoSize, pinched, PHOTO_LONG_SIDE, START_PLACE } from '../src/ar/frame.js';
-import { PHOTO_MOODS, PHOTO_TEXT } from '../src/data/photo.js';
+import { PHOTO_MOODS, PHOTO_POSES, PHOTO_TEXT } from '../src/data/photo.js';
 import { MOODS } from '../src/dragons/rig/shapes.js';
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
@@ -47,7 +47,7 @@ test('the photo has the shape of the stage and the wanted long side', () => {
 });
 
 test('the dragon box is the same share of the stage on screen and in the photo', () => {
-    const place = { x: 0.25, y: 0.5, size: 0.5, turned: false };
+    const place = { x: 0.25, y: 0.5, size: 0.5 };
     const small = dragonBox(place, 300, 400, 1.5), size = photoSize(300, 400);
     const large = dragonBox(place, size.width, size.height, 1.5);
     assert.deepEqual(small, { x: 0, y: 150, width: 150, height: 100 });
@@ -60,5 +60,7 @@ test('every look is a mood the rig knows, with a short label; the texts are ther
         assert.ok(MOODS[mood], mood);
         assert.ok(label.length > 0 && label.length <= 10, label);
     }
+    assert.deepEqual(PHOTO_POSES.map(({ pose }) => pose), ['stand', 'sit', 'lie']);
+    for (const { label } of PHOTO_POSES) assert.ok(label.length > 0 && label.length <= 10, label);
     for (const [key, text] of Object.entries(PHOTO_TEXT)) assert.ok(text.length > 0 && text.length <= 140, key);
 });
