@@ -182,7 +182,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         nextTask();
         document.body.append(sheet);
         try {
-            live = mountDragon($('.encounter-picture'), dragon, { mood: 'curious', growth: 0 });
+            live = mountDragon($('.encounter-picture'), dragon, { mood: 'curious', growth: 0, ground: true });
         } catch (error) {
             console.warn(error);
             $('.encounter-picture').innerHTML = dragonSvg(dragon, 200);
