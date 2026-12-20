@@ -76,6 +76,7 @@ test('the book lists every species once, by category; an empty book knows none',
     assert.equal(book.known, 0);
     assert.equal(book.total, SPECIES.length);
     assert.deepEqual(book.pages.map((page) => page.category), Object.keys(CATEGORIES));
+    assert.ok(book.pages.every((page) => page.can.startsWith(page.name)), 'every page says what its kind of dragon is good at');
     const entries = book.pages.flatMap((page) => page.entries);
     assert.equal(entries.length, SPECIES.length);
     assert.equal(new Set(entries.map((entry) => entry.dragon.species)).size, SPECIES.length);

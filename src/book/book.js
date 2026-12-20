@@ -71,7 +71,9 @@ export async function openBook() {
                 list.append(item);
                 drawings.push(draw);
             }
-            section.append(element('h3', '', page.name), list);
+            section.append(element('h3', '', page.name));
+            if (page.can) section.append(element('p', 'book-can', page.can));
+            section.append(list);
             screen.append(section);
         }
 

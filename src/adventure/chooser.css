@@ -4,6 +4,12 @@
     margin: 0;
     color: var(--muted, #9fbcc2);
 }
+.chooser-can {
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--surface, #123a4a);
+}
 .chooser-strip {
     position: relative;
     display: grid;

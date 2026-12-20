@@ -61,6 +61,13 @@
     font-size: 20px;
 }
 
+.book-page .book-can {
+    margin: 0 0 8px;
+    padding-left: 16px;
+    font-size: 15px;
+    color: var(--muted, #9fbcc2);
+}
+
 .book-list {
     margin: 0;
     padding: 0;

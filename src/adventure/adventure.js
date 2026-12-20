@@ -47,7 +47,7 @@ export async function openAdventure({ friend, grade, level }) {
     for (;;) {
         const book = (await load('adventure', {})) ?? {};
         const others = Object.keys(book).filter((id) => id !== friend.id).map((id) => book[id]);
-        const picked = await chooseLevel(levelChoices(ISLANDS, book[friend.id], others));
+        const picked = await chooseLevel(levelChoices(ISLANDS, book[friend.id], others), friend);
         if (!picked) return { finished };
         finished = (await playLevel({ friend, grade, level: picked })).finished || finished;
     }

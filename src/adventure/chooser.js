@@ -1,6 +1,7 @@
 // The adventure's map: every level is a place on a strip. The child sees where it has been, which glitter
 // crystals it found, and where to go next. Places not reached yet stay hidden.
 import './chooser.css';
+import { ABILITIES } from '../data/abilities.js';
 
 const element = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -16,8 +17,11 @@ function about(place) {
     return place.crystal ? 'Geschafft! Nochmal spielen?' : 'Geschafft! Hier glitzert noch etwas …';
 }
 
-/** Shows the places (see levelChoices in rules.js). Resolves with the id of the chosen one, or null for "Zurück". */
-export function chooseLevel(places) {
+/**
+ * Shows the places (see levelChoices in rules.js) and what the dragon that comes along is good at.
+ * Resolves with the id of the chosen one, or null for "Zurück".
+ */
+export function chooseLevel(places, friend) {
     return new Promise((done) => {
         const root = element('div', 'adventure chooser');
         root.setAttribute('role', 'dialog');
@@ -56,7 +60,10 @@ export function chooseLevel(places) {
             strip.append(item);
         });
         back.addEventListener('click', () => leave(null));
-        root.append(header, element('p', 'chooser-found', `Wohin soll es gehen? ✨ ${found} von ${places.length} Kristallen`), strip);
+        root.append(header, element('p', 'chooser-found', `Wohin soll es gehen? ✨ ${found} von ${places.length} Kristallen`));
+        const ability = ABILITIES[friend?.category];
+        if (ability) root.append(element('p', 'chooser-can', `${friend.name} kommt mit. ${ability.can}`));
+        root.append(strip);
         document.body.append(root);
         (root.querySelector('.chooser-next') ?? back).focus();
     });

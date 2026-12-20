@@ -262,6 +262,7 @@ test('every kind of dragon has one ability, and every level one or two spots tha
     assert.deepEqual(Object.keys(ABILITIES).sort(), Object.keys(CATEGORIES).sort());
     for (const ability of Object.values(ABILITIES)) {
         assert.ok(['river', 'grass'].includes(ability.ground) && ability.who && ability.see && ability.done);
+        assert.match(ability.can, /drachen .+\.$/);
         assert.match(ability.use, /\{name\}/);
     }
     const used = new Set();
