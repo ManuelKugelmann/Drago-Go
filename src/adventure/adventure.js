@@ -44,6 +44,7 @@ export async function openAdventure({ friend, grade, level }) {
     const island = readIsland(ISLANDS.find((one) => one.id === level) ?? ISLANDS[islandsDone % ISLANDS.length]);
     let secrets = savedSecrets(saved);
     let state = restore(island, savedStates(saved)[island.id]);
+    const begun = Object.keys(state.done).length > 0 || state.x !== island.start.x || state.y !== island.start.y;
     if (secrets[island.id]) state = withSecretTaken(island, state);
 
     const root = document.createElement('div');
@@ -211,7 +212,6 @@ export async function openAdventure({ friend, grade, level }) {
 
     document.body.append(root);
     showBag();
-    const begun = Object.keys(state.done).length > 0 || state.x !== island.start.x || state.y !== island.start.y;
     say(begun ? 'Weiter geht es! Tippe, wohin du laufen willst.' : `Bring ${island.gems} Edelsteine zum Schrein. Tippe, wohin du laufen willst.`);
     sizes.observe(canvas);
     return closed;
