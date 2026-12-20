@@ -29,7 +29,7 @@ export const STANDING_ART = {
         rock: { names: ['sprites/rock'], size: 0.95 },
     },
     snow: {
-        tree: { names: ['adventure/snow-fir'], size: 1.3 },
+        tree: { names: ['adventure/snow-fir'], size: 1.1 }, // lower: in the summit level things stand right behind the firs
         rock: { names: ['adventure/snow-rock'], size: 0.95 },
     },
 };
