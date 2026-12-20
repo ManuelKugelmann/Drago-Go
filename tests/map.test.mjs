@@ -336,6 +336,19 @@ test('walking: every full stretch pays once; standing, jitter and driving pay no
     assert.deepEqual(addStep(100, null, start, 5), { walked: 100, stretches: 0 }, 'first fix');
     assert.deepEqual(addStep('broken', start, start, 5), { walked: 0, stretches: 0 }, 'broken storage');
     assert.equal(addStep(STRETCH_M - 5, start, move(start, 10, 0), 8).stretches, 1);
+    // one fix a second at walking pace: the start point waits, so the small moves add up
+    const { movesOn } = await import('../src/map/walk.js');
+    let from = null, total = 0, last = 0;
+    for (let second = 0; second <= 300; second++) {
+        const at = move(start, second * 1.2, 90);
+        if (!movesOn(from, at, 8)) continue;
+        if (from) total = addStep(total, from, at, second - last).walked;
+        from = at; last = second;
+    }
+    assert.ok(total > 340 && total < 361, `360 m walked in 1.2 m steps count: ${total}`);
+    assert.equal(movesOn(start, move(start, 3, 0), 5), false, 'jitter keeps the start point');
+    assert.equal(movesOn(start, move(start, 6, 0), 20), false, 'a vague fix needs a longer move');
+    assert.equal(movesOn(start, move(start, 11, 0), 20), true);
 });
 
 test('berry basket: empty shows no berry, one berry shows one, a full basket shows all', async () => {
@@ -384,6 +397,11 @@ test('kept seeds and the daily salt: the seed of a friend is not the seed of the
     assert.equal(saltFor(monday, 100, 'y'), monday, 'kept during the day');
     assert.deepEqual(saltFor(monday, 101, 'y'), { day: 101, value: 'y' }, 'replaced the next day');
     assert.deepEqual(saltFor('an-old-plain-string', 100, 'z'), { day: 100, value: 'z' });
+    const justAfterMidnight = saltFor(monday, 101, 'y', 5);
+    assert.deepEqual(justAfterMidnight, { day: 101, value: 'y', before: 'x' }, 'yesterday is still known for an hour');
+    assert.equal(saltFor(justAfterMidnight, 101, 'q', 40), justAfterMidnight);
+    assert.deepEqual(saltFor(justAfterMidnight, 101, 'q', 90), { day: 101, value: 'y' }, 'then it is forgotten');
+    assert.deepEqual(saltFor(monday, 103, 'y', 5), { day: 103, value: 'y' }, 'an older salt is never carried over');
 });
 
 test('needs: who needs the child, the neediest first, and a kind line for each', async () => {

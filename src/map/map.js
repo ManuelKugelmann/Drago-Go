@@ -37,7 +37,7 @@ import { isTag, mixSeed, saltFor, tagOf } from './tag.js';
 import { categoryFromTerrain, followsTerrain } from './terrain.js';
 import { reachFor, nextSpeed, REACH_WALK_M } from './reach.js';
 import { orbit, ORBIT_START_PX } from './orbit.js';
-import { STRETCH_M, addStep } from './walk.js';
+import { STRETCH_M, addStep, movesOn } from './walk.js';
 import { START_FOOD, addFood } from '../care/food.js';
 
 setWorkerUrl(workerUrl);
@@ -87,8 +87,12 @@ export async function openMap(root, { test = false } = {}) {
     // day's salt is gone, nothing that is still stored can be traced back to a place.
     const today = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
     const fresh = Array.from(crypto.getRandomValues(new Uint32Array(3)), (n) => n.toString(36)).join('');
-    const salt = (await update('salt', null, (old) => saltFor(old, today, fresh))).value;
+    const clock = new Date();
+    const kept = await update('salt', null, (old) => saltFor(old, today, fresh, clock.getHours() * 60 + clock.getMinutes()));
+    const salt = kept.value;
     const tag = (id) => tagOf(id, salt);
+    /** Was this spot remembered? Just after midnight also under yesterday's salt – a spawn lives up to half an hour. */
+    const wasMet = (id) => metIds.has(tag(id)) || (kept.before ? metIds.has(tagOf(id, kept.before)) : false);
     // Tags of spawns that already joined. Pruned on expiry; entries from before tags existed are dropped.
     const met = await update('met', [], (list) => list.filter((m) => isTag(m.id) && m.until > Date.now()));
     const metIds = new Set(met.map((m) => m.id));
@@ -313,7 +317,7 @@ export async function openMap(root, { test = false } = {}) {
             }
         }
         for (const spawn of spawns) {
-            if (metIds.has(tag(spawn.id))) continue;
+            if (wasMet(spawn.id)) continue;
             let entry = shown.get(spawn.id);
             if (!entry) {
                 const species = resolve(spawn);
@@ -379,6 +383,8 @@ export async function openMap(root, { test = false } = {}) {
         const from = lastFix;
         // A vague fix (indoors, between houses) would add metres nobody walked.
         if (place.accuracy > 40) return;
+        // Small moves are collected: the start point stays until the child is clearly away from it.
+        if (!movesOn(from, place, place.accuracy)) return;
         lastFix = { lat: place.lat, lon: place.lon, time: now };
         if (!from) return;
         // In test mode a tap is a walk at a child's pace.

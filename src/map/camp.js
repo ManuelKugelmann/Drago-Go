@@ -59,6 +59,7 @@ const KEEPSAKES = {
  * e.g. the number of dragons.
  */
 export function createCamp(screen, open) {
+    let opening = false;
     const bar = document.createElement('div');
     bar.className = 'camp-bar';
     const places = [
@@ -80,7 +81,16 @@ export function createCamp(screen, open) {
             plate.innerHTML = place.svg;
         }, { once: true });
         element.hidden = Boolean(place.hidden);
-        element.addEventListener('click', () => open[place.kind]());
+        element.addEventListener('click', async () => {
+            // a second tap while the screen is still opening would open it twice
+            if (opening) return;
+            opening = true;
+            try {
+                await open[place.kind]();
+            } finally {
+                opening = false;
+            }
+        });
         bar.append(element);
         return { ...place, element };
     });

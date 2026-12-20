@@ -55,8 +55,11 @@ export async function createPlaceMarkers(map, { viewRadius, reach, tag, onFood, 
         return pois;
     }
 
+    /** Bushes being picked right now: a second tap must wait for the first, or the berries count twice. */
+    const picking = new Set();
+
     async function pick(place) {
-        if (!me) return;
+        if (!me || picking.has(place.key)) return;
         const distance = distanceMeters(me, place);
         if (distance > reach()) {
             toast(`Der Beerenbusch ist noch ${Math.round(distance - reach())} m zu weit weg.`);
@@ -67,6 +70,15 @@ export async function createPlaceMarkers(map, { viewRadius, reach, tag, onFood, 
             toast('Hier wachsen gerade neue Beeren. Komm später wieder!');
             return;
         }
+        picking.add(place.key);
+        try {
+            await gather(place, now);
+        } finally {
+            picking.delete(place.key);
+        }
+    }
+
+    async function gather(place, now) {
         const before = await load('food', START_FOOD);
         if (before >= MAX_FOOD) {
             toast('Dein Korb ist voll. Füttere erst deine Drachen!');

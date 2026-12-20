@@ -21,3 +21,13 @@ export function addStep(walked, from, to, seconds) {
     const after = before + step;
     return { walked: after, stretches: Math.floor(after / STRETCH_M) - Math.floor(before / STRETCH_M) };
 }
+
+/**
+ * Whether the start point of the next step moves on to this fix. A phone reports about one fix a second; at
+ * walking pace that is a metre or two, less than the jitter of standing still. So the start point waits until
+ * the child is far enough from it – at least MIN_STEP_M, and at least half of how vague the fix says it is.
+ */
+export function movesOn(from, to, accuracy) {
+    if (!from) return true;
+    return distanceMeters(from, to) >= Math.max(MIN_STEP_M, (Number(accuracy) || 0) / 2);
+}

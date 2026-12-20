@@ -30,7 +30,18 @@ export function mixSeed(seed, salt) {
     return fnv(`${salt}#${seed >>> 0}`, 0x2545f491);
 }
 
-/** Pure: the salt record to use on dayNumber – the old one on the same day, otherwise a new one from fresh. */
-export function saltFor(old, dayNumber, fresh) {
-    return old && typeof old === 'object' && old.day === dayNumber && typeof old.value === 'string' ? old : { day: dayNumber, value: fresh };
+/** For this long after midnight yesterday's salt is still known: a spawn met at 23:50 may live until 00:20. */
+export const SALT_OVERLAP_MIN = 60;
+
+/**
+ * Pure: the salt record to use on dayNumber – the old one on the same day, otherwise a new one from fresh.
+ * minutesIntoDay: local time. In the first hour of a new day the record also carries yesterday's salt as
+ * `before`, so that what was remembered shortly before midnight is still recognised; after that hour it is
+ * dropped, and nothing stored can be traced back any more.
+ */
+export function saltFor(old, dayNumber, fresh, minutesIntoDay = SALT_OVERLAP_MIN + 1) {
+    const valid = old && typeof old === 'object' && typeof old.value === 'string';
+    const early = minutesIntoDay <= SALT_OVERLAP_MIN;
+    if (valid && old.day === dayNumber) return old.before && !early ? { day: old.day, value: old.value } : old;
+    return valid && old.day === dayNumber - 1 && early ? { day: dayNumber, value: fresh, before: old.value } : { day: dayNumber, value: fresh };
 }
