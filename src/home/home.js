@@ -6,6 +6,7 @@ import { START_FOOD, useFood } from '../care/food.js';
 import { dragonImage } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { gamesFor, playGame } from '../games/games.js';
+import { earnStars } from '../garden/earn.js';
 import { load, update } from '../storage/storage.js';
 import { askTask } from './task.js';
 import { homeCards } from './view.js';
@@ -83,7 +84,10 @@ export async function openHome() {
             const taskButton = element('button', 'home-learn', 'Aufgabe lösen');
             taskButton.type = 'button';
             taskButton.addEventListener('click', async () => {
-                if (await askTask(friend, grade)) care(friend, taskSolved, 'Juhu, wieder etwas gelernt!');
+                if (await askTask(friend, grade)) {
+                    earnStars('task');
+                    care(friend, taskSolved, 'Juhu, wieder etwas gelernt!');
+                }
             });
             const actions = element('div', 'home-actions');
             actions.append(feedButton, taskButton);
@@ -93,7 +97,10 @@ export async function openHome() {
                 playButton.type = 'button';
                 playButton.addEventListener('click', async () => {
                     const { won } = await playGame(game.id, { friend, grade });
-                    if (won) care(friend, taskSolved, 'Das hat Spaß gemacht!');
+                    if (won) {
+                        earnStars('game');
+                        care(friend, taskSolved, 'Das hat Spaß gemacht!');
+                    }
                 });
                 actions.append(playButton);
             }

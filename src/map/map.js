@@ -11,6 +11,7 @@ import { startEncounter } from '../encounter/encounter.js';
 // Loaded with the map, not on demand: after an app update mid-game an on-demand chunk would be gone.
 import { openHome } from '../home/home.js';
 import { emit } from '../events.js';
+import { earnStars } from '../garden/earn.js';
 import { load, update } from '../storage/storage.js';
 import { circlePolygon, distanceMeters } from './geo.js';
 import { startLife } from './life.js';
@@ -193,6 +194,7 @@ export async function openMap(root, { test = false } = {}) {
             update('friends', [], (list) => [...list, friend]),
             update('met', [], (list) => [...list.filter((m) => m.until > Date.now()), { id: dragon.id, until: dragon.until }])
         ]);
+        earnStars('dragon');
         emit('friend:new', friend);
         showFriends();
         refresh();

@@ -2,6 +2,7 @@
 // shows a marker for each place, and hands out berries when a bush in reach is tapped.
 import { Marker } from 'maplibre-gl';
 import { MAX_FOOD, START_FOOD, addFood } from '../care/food.js';
+import { earnStars } from '../garden/earn.js';
 import { load, update } from '../storage/storage.js';
 import { distanceMeters } from './geo.js';
 import { BUSH_REST_MS, berriesAt, placesAround } from './places.js';
@@ -74,6 +75,7 @@ export async function createPlaceMarkers(map, { viewRadius, reach, onFood, toast
             [place.key]: resting[place.key]
         }));
         onFood(food);
+        earnStars('berries');
         const gained = food - before;
         toast(gained === 1 ? 'Du hast 1 Beere gepflückt!' : `Du hast ${gained} Beeren gepflückt!`);
         paint();
