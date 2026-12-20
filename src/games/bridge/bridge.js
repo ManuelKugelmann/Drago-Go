@@ -1,0 +1,82 @@
+// "Buchstaben-Brücke" screen: a clue, empty places for the word, and letter stones to tap in order.
+// Each finished word lays a plank over the stream; a wrong stone wobbles and stays where it is.
+import './bridge.css';
+import { WOBBLES_ALLOWED, isWon, newGame, newRound, tap } from './rules.js';
+
+const PAUSE = 1300; // ms to read the finished word before the next one
+
+const element = (tag, className, text) => {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+};
+
+export function start(stage, { friend, grade, random, say, finish }) {
+    let game = newGame(newRound({ subject: friend.subject, grade, random }));
+    const total = game.round.words.length;
+    let locked = false;
+
+    const board = element('div', 'bridge');
+    const stream = element('div', 'bridge-stream');
+    stream.setAttribute('aria-hidden', 'true');
+    const planks = Array.from({ length: total }, () => stream.appendChild(element('span', 'bridge-plank')));
+    const clue = element('p', 'bridge-clue');
+    const places = element('div', 'bridge-places');
+    places.setAttribute('aria-live', 'polite');
+    const stones = element('div', 'bridge-stones');
+    board.append(stream, clue, places, stones);
+
+    function show() {
+        const word = game.round.words[game.current];
+        clue.textContent = word.clue;
+        clue.classList.remove('solved');
+        places.replaceChildren(...[...word.answer].map(() => element('span', 'bridge-place')));
+        stones.replaceChildren(...word.stones.map((letter, index) => {
+            const stone = element('button', 'bridge-stone', letter);
+            stone.type = 'button';
+            stone.dataset.index = index;
+            return stone;
+        }));
+        say(`${word.prompt} (${game.current + 1} von ${total})`);
+    }
+
+    function next() {
+        if (!board.isConnected) return; // the game was closed during the pause
+        locked = false;
+        if (!game.done) return show();
+        const won = isWon(game);
+        finish(won, won ? `Die Brücke steht! ${friend.name} läuft hinüber und freut sich.`
+            : `Die Brücke steht! Es hat ${game.wobbles}-mal gewackelt. Mit höchstens ${WOBBLES_ALLOWED} Wacklern freut sich dein Drache. Nochmal?`);
+    }
+
+    stones.addEventListener('click', (event) => {
+        const stone = event.target.closest('.bridge-stone');
+        if (!stone || locked) return;
+        const word = game.round.words[game.current], at = game.laid;
+        const { state, result } = tap(game, Number(stone.dataset.index));
+        game = state;
+        if (result === 'none') return;
+        if (result === 'wobble') {
+            stone.classList.remove('wobble');
+            void stone.offsetWidth; // start the wobble again on a second wrong tap
+            stone.classList.add('wobble');
+            return say('Der Stein wackelt. Probier einen anderen!');
+        }
+        stone.disabled = true;
+        stone.classList.add('laid');
+        const place = places.children[at];
+        place.textContent = [...word.answer][at];
+        place.classList.add('filled');
+        if (result === 'letter') return say(`${word.prompt} (${game.current + 1} von ${total})`);
+        planks[result === 'bridge' ? total - 1 : game.current - 1].classList.add('laid');
+        clue.textContent = word.solved;
+        clue.classList.add('solved');
+        say(result === 'bridge' ? 'Das letzte Brett liegt!' : 'Richtig! Ein Brett liegt.');
+        locked = true;
+        setTimeout(next, PAUSE);
+    });
+
+    stage.append(board);
+    show();
+}

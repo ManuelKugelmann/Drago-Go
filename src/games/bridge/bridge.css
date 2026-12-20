@@ -1,0 +1,104 @@
+.bridge {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+
+/* the stream with a place for every plank */
+.bridge-stream {
+    width: 100%;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 4px;
+    padding: 10px 8px;
+    border-radius: 16px;
+    background: linear-gradient(#3f93b5, #2c7a9c);
+}
+
+.bridge-plank {
+    height: 26px;
+    border: 2px dashed rgb(255 255 255 / 0.45);
+    border-radius: 6px;
+}
+
+.bridge-plank.laid {
+    border: 2px solid #7a5230;
+    background: #c99a5b;
+    box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.12);
+}
+
+.bridge-clue {
+    width: 100%;
+    min-height: 84px;
+    margin: 0;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 24px;
+    background: var(--surface, #123a4a);
+    font-size: clamp(24px, 7.5vw, 34px);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.bridge-clue.solved { color: #5fd08f; letter-spacing: 0; }
+
+.bridge-places {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+}
+
+.bridge-place {
+    width: 28px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-bottom: 4px solid rgb(255 255 255 / 0.45);
+    font-size: 26px;
+    font-weight: 700;
+}
+
+.bridge-place.filled { border-color: #5fd08f; }
+
+.bridge-stones {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+.bridge-stone {
+    width: 56px;
+    min-height: 56px;
+    padding: 0;
+    border-radius: 16px 18px 14px 20px;
+    background: #cfd6d8;
+    color: #18323c;
+    font-size: 26px;
+    font-weight: 700;
+    box-shadow: inset 0 -5px 0 rgb(0 0 0 / 0.16);
+}
+
+.bridge-stone.laid { visibility: hidden; }
+
+.bridge-stone.wobble { animation: bridge-wobble 0.45s; }
+
+@keyframes bridge-wobble {
+    20% { transform: rotate(-9deg); }
+    50% { transform: rotate(8deg); }
+    80% { transform: rotate(-4deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bridge-stone.wobble { animation: none; outline: 3px solid var(--accent, #ffb347); }
+}
