@@ -1,0 +1,121 @@
+// The adventure's rules, pure: what an island is, where the dragon can walk, and what happens at a
+// chest, a bush, the gate, the bridge, the guardian, the creature and the shrine.
+// A state is plain data and is what gets stored:
+//     { island, x, y, keys, gems, berries, placed, done: { [thingId]: true }, steps: { [thingId]: n }, finished }
+
+const GROUND = { '~': 'sea', ',': 'sand', '.': 'grass', T: 'tree', R: 'rock', '=': 'river' };
+const THINGS = { S: 'shrine', C: 'chest', b: 'bush', D: 'gate', B: 'bridge', G: 'guardian', F: 'creature' };
+const WALKABLE = new Set(['sand', 'grass']);
+// Things the dragon walks through once they are done; the others stay in the way and are used from next to them.
+const OPENS = new Set(['gate', 'bridge', 'guardian']);
+/** Tasks a thing asks for before it is done. Things not listed ask for none. */
+export const TASKS = { chest: 1, bridge: 2, guardian: 2, creature: 1 };
+
+/** Reads an island from its data (src/data/islands.js). */
+export function readIsland(data) {
+    const things = [];
+    let start = null, chests = 0;
+    const tiles = data.rows.map((row, y) => [...row].map((sign, x) => {
+        if (sign === '@') start = { x, y };
+        const kind = THINGS[sign];
+        if (!kind) return GROUND[sign] ?? 'grass';
+        const thing = { id: `${kind}-${x}-${y}`, kind, x, y };
+        if (kind === 'chest') thing.holds = data.chests[chests++];
+        things.push(thing);
+        return kind === 'bridge' ? 'river' : 'grass';
+    }));
+    return { id: data.id, name: data.name, gems: data.gems, wish: data.wish, creature: data.creature, width: data.rows[0].length, height: data.rows.length, tiles, things, start };
+}
+
+export function newState(island) {
+    return { island: island.id, x: island.start.x, y: island.start.y, keys: 0, gems: 0, berries: 0, placed: 0, done: {}, steps: {}, finished: false };
+}
+
+export const thingAt = (island, x, y) => island.things.find((thing) => thing.x === x && thing.y === y) ?? null;
+
+/** Can the dragon stand on this tile? */
+export function passable(island, state, x, y) {
+    if (x < 0 || y < 0 || x >= island.width || y >= island.height) return false;
+    const thing = thingAt(island, x, y);
+    if (thing) return OPENS.has(thing.kind) && Boolean(state.done[thing.id]);
+    return WALKABLE.has(island.tiles[y][x]);
+}
+
+const stepsLeft = (state, thing) => (TASKS[thing.kind] ?? 0) - (state.steps[thing.id] ?? 0);
+
+/**
+ * What a visit to a thing leads to, before anything happens:
+ * -> { can: may something happen now?, ask: does it need a solved task first?, text: what the child reads }
+ */
+export function approach(island, state, thing) {
+    const done = Boolean(state.done[thing.id]);
+    const no = (text) => ({ can: false, ask: false, text });
+    const ask = (text) => ({ can: true, ask: true, text });
+    const now = (text) => ({ can: true, ask: false, text });
+    switch (thing.kind) {
+        case 'bush': return done ? no('Hier wachsen gerade keine Beeren mehr.') : now('Beeren!');
+        case 'chest': return done ? no('Die Truhe ist schon leer.') : ask('Die Truhe hat ein Rätselschloss. Löse die Aufgabe!');
+        case 'gate':
+            if (done) return no('Das Tor ist offen.');
+            return state.keys > 0 ? now('Der Schlüssel passt!') : no('Das Tor ist zu. Irgendwo liegt ein Schlüssel in einer Truhe.');
+        case 'bridge':
+            if (done) return no('Die Brücke hält.');
+            return ask(stepsLeft(state, thing) === TASKS.bridge ? 'Hier fehlt eine Brücke. Jede Aufgabe legt ein Brett.' : 'Noch ein Brett fehlt. Löse noch eine Aufgabe!');
+        case 'guardian':
+            if (done) return no('Der Steinwächter lächelt dir zu.');
+            return ask(stepsLeft(state, thing) === TASKS.guardian ? 'Der Steinwächter schläft tief. Weck ihn sanft mit einer Aufgabe.' : 'Er blinzelt schon. Noch eine Aufgabe!');
+        case 'creature':
+            if (done) return no(`${island.creature} ist satt und winkt dir.`);
+            if (state.berries < island.wish) return no(`${island.creature} hat Hunger: „Bringst du mir ${island.wish} Beeren?“ Du hast ${state.berries}.`);
+            return ask(`${island.creature}: „Oh, Beeren! Hilfst du mir noch bei meiner Aufgabe?“`);
+        case 'shrine':
+            if (state.finished) return no('Alle Steine leuchten.');
+            return state.gems > 0 ? now('Du legst deine Steine in den Schrein.') : no(`Im Schrein fehlen noch ${island.gems - state.placed} Edelsteine.`);
+        default: return no('');
+    }
+}
+
+const GAINS = { gem: ['gems', 'In der Truhe liegt ein Edelstein!'], key: ['keys', 'In der Truhe liegt ein Schlüssel!'] };
+
+/**
+ * Something happens at the thing: call it when approach() said `can`, and after the solved task if it said `ask`.
+ * -> { state: the new state, text: what the child reads }
+ */
+export function complete(island, state, thing) {
+    const next = { ...state, done: { ...state.done }, steps: { ...state.steps } };
+    const finish = () => { next.done[thing.id] = true; };
+    if (TASKS[thing.kind] > 1) { // one task of several
+        next.steps[thing.id] = (next.steps[thing.id] ?? 0) + 1;
+        if (stepsLeft(next, thing) > 0) return { state: next, text: thing.kind === 'bridge' ? 'Ein Brett liegt. Noch eins!' : 'Der Steinwächter blinzelt. Noch eine Aufgabe!' };
+    }
+    switch (thing.kind) {
+        case 'bush': finish(); next.berries += 1; return { state: next, text: `Du pflückst eine Beere. Jetzt hast du ${next.berries}.` };
+        case 'chest': { finish(); const [what, text] = GAINS[thing.holds]; next[what] += 1; return { state: next, text }; }
+        case 'gate': finish(); next.keys -= 1; return { state: next, text: 'Klick! Das Tor geht auf.' };
+        case 'bridge': finish(); return { state: next, text: 'Die Brücke ist fertig! Jetzt kommst du über den Fluss.' };
+        case 'guardian': finish(); return { state: next, text: 'Der Steinwächter gähnt, lächelt und macht dir Platz.' };
+        case 'creature': finish(); next.berries -= island.wish; next.gems += 1; return { state: next, text: `${island.creature}: „Danke! Der hier ist für dich.“ Du bekommst einen Edelstein!` };
+        case 'shrine': {
+            next.placed += next.gems;
+            next.gems = 0;
+            next.finished = next.placed >= island.gems;
+            return { state: next, text: next.finished ? 'Alle Steine leuchten. Die Insel ist geschafft!' : `${next.placed} von ${island.gems} Steinen leuchten.` };
+        }
+        default: return { state, text: '' };
+    }
+}
+
+const count = (value) => (Number.isInteger(value) && value >= 0 ? value : null);
+
+/** A stored state if it still fits the island, otherwise a fresh one: a broken save simply starts the island again. */
+export function restore(island, saved) {
+    const fresh = newState(island);
+    if (!saved || saved.island !== island.id || saved.finished) return fresh;
+    const numbers = ['keys', 'gems', 'berries', 'placed'].map((key) => count(saved[key]));
+    if (numbers.includes(null) || typeof saved.done !== 'object' || !saved.done || typeof saved.steps !== 'object' || !saved.steps) return fresh;
+    const known = new Set(island.things.map((thing) => thing.id));
+    if ([...Object.keys(saved.done), ...Object.keys(saved.steps)].some((id) => !known.has(id))) return fresh;
+    const state = { ...fresh, keys: numbers[0], gems: numbers[1], berries: numbers[2], placed: numbers[3], done: { ...saved.done }, steps: { ...saved.steps } };
+    if (passable(island, state, saved.x, saved.y)) { state.x = saved.x; state.y = saved.y; }
+    return state;
+}

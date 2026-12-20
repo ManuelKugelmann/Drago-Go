@@ -1,0 +1,80 @@
+/* "Abenteuer": the island fills the screen, what the dragon carries and says sits under it. */
+.adventure {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    background: var(--ground, #0d2833);
+    color: var(--text, #f4f7f8);
+}
+.adventure > * {
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+}
+.adventure-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.adventure-header h2 {
+    margin: 0;
+    font-size: 1.2rem;
+}
+.adventure-close {
+    min-height: 48px;
+    flex: none;
+}
+.adventure-map {
+    flex: 1;
+    min-height: 0;
+    border-radius: 16px;
+    background: #78c6d8;
+    touch-action: manipulation;
+}
+.adventure-bag {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    padding: 0;
+    list-style: none;
+}
+.adventure-bag li {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: center;
+    align-items: center;
+    column-gap: 4px;
+    padding: 4px 2px;
+    border-radius: 12px;
+    background: var(--surface, #16323e);
+}
+.adventure-bag b {
+    font-size: 1.1rem;
+}
+.adventure-bag small {
+    grid-column: 1 / -1;
+    text-align: center;
+    font-size: 0.72rem;
+    color: var(--muted, #a9bcc4);
+}
+.adventure-talk {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 124px; /* room for three lines and the button, so the island does not jump */
+}
+.adventure-talk p {
+    margin: 0;
+    min-height: 3.9em;
+    line-height: 1.3;
+}
+.adventure-do {
+    min-height: 52px;
+    margin-top: auto;
+    font-size: 1.05rem;
+}

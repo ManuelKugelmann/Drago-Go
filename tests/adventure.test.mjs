@@ -1,0 +1,166 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { ISLANDS } from '../src/data/islands.js';
+import { TASKS, readIsland, newState, thingAt, passable, approach, complete, restore } from '../src/adventure/rules.js';
+import { pathTo, pathNextTo } from '../src/adventure/path.js';
+
+const islands = ISLANDS.map(readIsland);
+const first = islands[0];
+const thing = (island, kind, nth = 0) => island.things.filter((each) => each.kind === kind)[nth];
+
+test('every island is well formed', () => {
+    assert.equal(new Set(ISLANDS.map((data) => data.id)).size, ISLANDS.length);
+    for (const [index, island] of islands.entries()) {
+        const data = ISLANDS[index];
+        assert.ok(data.rows.every((row) => row.length === island.width), `${island.id}: rows of one width`);
+        assert.ok(data.rows.every((row) => /^[~,.TR=@SCbDBGF]+$/.test(row)), `${island.id}: known signs only`);
+        assert.ok(island.start && passable(island, newState(island), island.start.x, island.start.y));
+        assert.equal(island.things.filter((each) => each.kind === 'shrine').length, 1);
+        assert.equal(island.things.filter((each) => each.kind === 'chest').length, data.chests.length);
+        assert.ok(island.things.filter((each) => each.kind === 'bush').length >= island.wish);
+        // the sea surrounds it, so nothing walks off the map
+        for (let x = 0; x < island.width; x++) assert.ok(island.tiles[0][x] === 'sea' && island.tiles[island.height - 1][x] === 'sea');
+        for (let y = 0; y < island.height; y++) assert.ok(island.tiles[y][0] === 'sea' && island.tiles[y][island.width - 1] === 'sea');
+    }
+});
+
+// Plays an island like a child who tries everything in reach. -> { state, tasks, steps, order }
+function play(island) {
+    let state = newState(island);
+    let tasks = 0, steps = 0;
+    const order = [];
+    for (let turn = 0; turn < 200 && !state.finished; turn++) {
+        const open = island.things
+            .map((each) => ({ each, way: pathNextTo(island, state, each), plan: approach(island, state, each) }))
+            .filter(({ way, plan }) => way && plan.can)
+            .sort((a, b) => a.way.length - b.way.length)[0];
+        if (!open) break;
+        const there = open.way.at(-1);
+        steps += open.way.length;
+        if (there) state = { ...state, x: there.x, y: there.y };
+        if (open.plan.ask) tasks += 1;
+        state = complete(island, state, open.each).state;
+        order.push(open.each.kind);
+    }
+    return { state, tasks, steps, order };
+}
+
+test('every island can be finished, with a sensible number of tasks and steps', () => {
+    for (const island of islands) {
+        const { state, tasks, steps, order } = play(island);
+        assert.ok(state.finished, `${island.id} finishes (got as far as ${order.join(', ')})`);
+        assert.equal(state.placed, island.gems);
+        assert.ok(tasks >= 6 && tasks <= 14, `${island.id}: ${tasks} tasks`);
+        assert.ok(steps >= 40 && steps <= 400, `${island.id}: ${steps} steps`);
+        assert.ok(state.keys >= 0 && state.berries >= 0 && state.gems === 0);
+    }
+});
+
+test('nothing behind a gate, the river or the guardian is reachable before it is opened', () => {
+    const state = newState(first);
+    for (const kind of ['gate', 'bridge', 'guardian']) {
+        const blocker = thing(first, kind);
+        assert.equal(passable(first, state, blocker.x, blocker.y), false);
+        assert.equal(passable(first, { ...state, done: { [blocker.id]: true } }, blocker.x, blocker.y), true);
+    }
+    const reachable = first.things.filter((each) => pathNextTo(first, state, each)).map((each) => each.id);
+    const chests = first.things.filter((each) => each.kind === 'chest');
+    assert.deepEqual(chests.filter((chest) => reachable.includes(chest.id)).map((chest) => chest.holds), ['key']);
+    assert.ok(!reachable.includes(thing(first, 'creature').id));
+});
+
+test('walking: the shortest way, around things, and no way into the sea', () => {
+    const state = newState(first);
+    assert.deepEqual(pathTo(first, state, state.x, state.y), []);
+    const way = pathTo(first, state, state.x + 3, state.y - 1);
+    assert.equal(way.length, 4);
+    for (const [index, step] of way.entries()) {
+        const before = index ? way[index - 1] : state;
+        assert.equal(Math.abs(step.x - before.x) + Math.abs(step.y - before.y), 1);
+        assert.ok(passable(first, state, step.x, step.y));
+    }
+    assert.equal(pathTo(first, state, 0, 0), null);
+    const shrine = thing(first, 'shrine');
+    assert.equal(pathTo(first, state, shrine.x, shrine.y), null);
+    const next = pathNextTo(first, state, shrine).at(-1);
+    assert.equal(Math.abs(next.x - shrine.x) + Math.abs(next.y - shrine.y), 1);
+    assert.equal(thingAt(first, shrine.x, shrine.y), shrine);
+});
+
+test('chest, gate and bush: a task opens the chest, the key opens the gate, a bush gives one berry', () => {
+    let state = newState(first);
+    const gate = thing(first, 'gate'), bush = thing(first, 'bush');
+    const keyChest = first.things.find((each) => each.holds === 'key');
+    assert.deepEqual({ ...approach(first, state, gate), text: '' }, { can: false, ask: false, text: '' });
+    assert.equal(approach(first, state, keyChest).ask, true);
+    state = complete(first, state, keyChest).state;
+    assert.equal(state.keys, 1);
+    assert.equal(approach(first, state, keyChest).can, false);
+    assert.deepEqual({ ...approach(first, state, gate), text: '' }, { can: true, ask: false, text: '' });
+    state = complete(first, state, gate).state;
+    assert.equal(state.keys, 0);
+    assert.ok(state.done[gate.id]);
+    state = complete(first, state, bush).state;
+    assert.equal(state.berries, 1);
+    assert.equal(approach(first, state, bush).can, false);
+});
+
+test('bridge and guardian take two tasks each; the creature wants its berries first', () => {
+    let state = newState(first);
+    for (const kind of ['bridge', 'guardian']) {
+        const each = thing(first, kind);
+        assert.equal(TASKS[kind], 2);
+        state = complete(first, state, each).state;
+        assert.ok(!state.done[each.id] && approach(first, state, each).ask);
+        state = complete(first, state, each).state;
+        assert.ok(state.done[each.id] && !approach(first, state, each).can);
+    }
+    const creature = thing(first, 'creature');
+    assert.equal(approach(first, state, creature).can, false);
+    assert.match(approach(first, state, creature).text, /3 Beeren/);
+    state = { ...state, berries: first.wish };
+    assert.equal(approach(first, state, creature).ask, true);
+    state = complete(first, state, creature).state;
+    assert.deepEqual([state.berries, state.gems], [0, 1]);
+});
+
+test('the shrine takes the gems the dragon carries and finishes the island at the last one', () => {
+    const shrine = thing(first, 'shrine');
+    let state = newState(first);
+    assert.equal(approach(first, state, shrine).can, false);
+    state = complete(first, { ...state, gems: 2 }, shrine).state;
+    assert.deepEqual([state.gems, state.placed, state.finished], [0, 2, false]);
+    state = complete(first, { ...state, gems: 1 }, shrine).state;
+    assert.equal(state.finished, true);
+    assert.equal(approach(first, state, shrine).can, false);
+});
+
+test('rules never change the state they are given', () => {
+    const state = newState(first);
+    const frozen = JSON.stringify(state);
+    for (const each of first.things) { approach(first, state, each); complete(first, state, each); }
+    assert.equal(JSON.stringify(state), frozen);
+});
+
+test('a stored adventure continues where it was; a broken or finished one starts the island again', () => {
+    const bush = thing(first, 'bush', 1);
+    const played = { ...complete(first, newState(first), bush).state, x: 5, y: 8 };
+    const stored = JSON.parse(JSON.stringify(played));
+    assert.deepEqual(restore(first, stored), played);
+    const fresh = newState(first);
+    for (const broken of [null, undefined, 'x', {}, { ...stored, island: 'other' }, { ...stored, keys: -1 }, { ...stored, berries: 'viele' }, { ...stored, done: null },
+        { ...stored, done: { 'chest-99-99': true } }, { ...stored, finished: true }]) {
+        assert.deepEqual(restore(first, broken), fresh);
+    }
+    // a position inside a tree or off the map falls back to the start, the rest is kept
+    const moved = restore(first, { ...stored, x: 0, y: 0 });
+    assert.deepEqual([moved.x, moved.y, moved.berries], [fresh.x, fresh.y, 1]);
+});
+
+test('the adventure rules stay pure', () => {
+    for (const file of ['rules.js', 'path.js']) {
+        const source = readFileSync(new URL(`../src/adventure/${file}`, import.meta.url), 'utf8');
+        assert.ok(!/Math\.random|Date\.now|document\.|window\./.test(source), file);
+    }
+});

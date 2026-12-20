@@ -1,0 +1,131 @@
+// Draws the things on an island as they are right now: full or empty, closed or open, asleep or awake.
+import { WORLD_COLORS as C } from '../data/palette.js';
+
+const WOOD = '#a8703f';
+const WOOD_DARK = '#8a5830';
+const PLANK = '#c79a62';
+const GOLD = '#f2c84b';
+const STONE = '#a9a79c';
+const STONE_LIT = '#c9c7bb';
+const STONE_DARK = '#8d8b80';
+const GEM = '#6fd0e8';
+const BERRY = '#d9435a';
+const INK = '#4a3a2a';
+
+function ellipse(ctx, x, y, rx, ry, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+}
+function box(ctx, x, y, w, h, r, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    ctx.fill();
+}
+function line(ctx, T, points, color = INK) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(1.5, T * 0.045);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(points[0], points[1]);
+    for (let n = 2; n < points.length; n += 2) ctx.lineTo(points[n], points[n + 1]);
+    ctx.stroke();
+}
+const shadow = (ctx, px, py, T, wide = 0.36) => ellipse(ctx, px + T / 2, py + T * 0.86, T * wide, T * 0.11, 'rgb(40 60 40 / 0.26)');
+
+const DRAW = {
+    bush(ctx, px, py, T, { done }) {
+        shadow(ctx, px, py, T);
+        ellipse(ctx, px + T / 2, py + T * 0.58, T * 0.38, T * 0.3, C.hedge);
+        ellipse(ctx, px + T * 0.45, py + T * 0.52, T * 0.28, T * 0.2, C.wood);
+        if (done) return;
+        for (const [x, y] of [[0.3, 0.52], [0.52, 0.42], [0.68, 0.6], [0.44, 0.7]]) {
+            ellipse(ctx, px + T * x, py + T * y, T * 0.075, T * 0.075, BERRY);
+            ellipse(ctx, px + T * (x - 0.02), py + T * (y - 0.025), T * 0.022, T * 0.022, '#ffd5dc');
+        }
+    },
+    chest(ctx, px, py, T, { done }) {
+        shadow(ctx, px, py, T, 0.4);
+        box(ctx, px + T * 0.18, py + T * 0.44, T * 0.64, T * 0.4, T * 0.06, WOOD);
+        if (done) { // the lid stands open
+            box(ctx, px + T * 0.18, py + T * 0.16, T * 0.64, T * 0.16, T * 0.06, WOOD_DARK);
+            box(ctx, px + T * 0.23, py + T * 0.4, T * 0.54, T * 0.12, T * 0.03, '#5a3a22');
+            return;
+        }
+        box(ctx, px + T * 0.15, py + T * 0.3, T * 0.7, T * 0.2, T * 0.08, WOOD_DARK);
+        box(ctx, px + T * 0.43, py + T * 0.42, T * 0.14, T * 0.16, T * 0.03, GOLD);
+    },
+    gate(ctx, px, py, T, { done }) {
+        box(ctx, px, py + T * 0.12, T * 0.16, T * 0.76, T * 0.05, WOOD_DARK);
+        box(ctx, px + T * 0.84, py + T * 0.12, T * 0.16, T * 0.76, T * 0.05, WOOD_DARK);
+        if (done) return;
+        for (let n = 0; n < 4; n++) box(ctx, px + T * (0.19 + n * 0.165), py + T * 0.2, T * 0.13, T * 0.64, T * 0.04, PLANK);
+        box(ctx, px + T * 0.16, py + T * 0.32, T * 0.68, T * 0.09, T * 0.03, WOOD);
+        box(ctx, px + T * 0.16, py + T * 0.62, T * 0.68, T * 0.09, T * 0.03, WOOD);
+        box(ctx, px + T * 0.43, py + T * 0.44, T * 0.14, T * 0.16, T * 0.03, GOLD);
+    },
+    bridge(ctx, px, py, T, { done, steps }) {
+        for (const x of [0, 0.9]) for (const y of [0.12, 0.8]) box(ctx, px + T * x, py + T * y, T * 0.1, T * 0.12, T * 0.03, WOOD_DARK);
+        const boards = done ? 4 : steps * 2;
+        for (let n = 0; n < boards; n++) box(ctx, px - T * 0.04, py + T * (0.2 + n * 0.155), T * 1.08, T * 0.13, T * 0.03, n % 2 ? PLANK : WOOD);
+    },
+    guardian(ctx, px, py, T, { done, steps }) {
+        // awake it has stepped to the side of the way and is small enough to pass
+        const s = done ? 0.55 : 1, ox = px + (done ? T * 0.02 : 0), oy = py + (done ? -T * 0.1 : 0);
+        const at = (x, y) => [ox + T * x * s, oy + T * y * s];
+        ellipse(ctx, ...at(0.5, 0.88), T * 0.38 * s, T * 0.11 * s, 'rgb(40 60 40 / 0.26)');
+        box(ctx, ...at(0.16, 0.08), T * 0.68 * s, T * 0.8 * s, T * 0.3 * s, STONE);
+        ellipse(ctx, ...at(0.4, 0.26), T * 0.2 * s, T * 0.1 * s, STONE_LIT);
+        ellipse(ctx, ...at(0.68, 0.74), T * 0.1 * s, T * 0.06 * s, C.hedge);
+        const eye = (x, open) => {
+            const [ex, ey] = at(x, 0.46);
+            if (open) ellipse(ctx, ex, ey, T * 0.05 * s, T * 0.06 * s, INK);
+            else line(ctx, T * s, [ex - T * 0.06 * s, ey, ex + T * 0.06 * s, ey]);
+        };
+        eye(0.38, done || steps > 0);
+        eye(0.62, done);
+        const [mx, my] = at(0.5, 0.62);
+        if (done) line(ctx, T * s, [mx - T * 0.08 * s, my, mx, my + T * 0.05 * s, mx + T * 0.08 * s, my]);
+        else line(ctx, T, [mx - T * 0.04, my + T * 0.02, mx + T * 0.04, my + T * 0.02]);
+        if (!done && steps === 0) {
+            ctx.fillStyle = INK;
+            ctx.font = `bold ${Math.round(T * 0.22)}px system-ui, sans-serif`;
+            ctx.fillText('z', px + T * 0.78, py + T * 0.2);
+            ctx.font = `bold ${Math.round(T * 0.16)}px system-ui, sans-serif`;
+            ctx.fillText('z', px + T * 0.9, py + T * 0.08);
+        }
+    },
+    creature(ctx, px, py, T, { done }) {
+        shadow(ctx, px, py, T, 0.3);
+        ellipse(ctx, px + T / 2, py + T * 0.6, T * 0.3, T * 0.27, '#7fbf8f');
+        ellipse(ctx, px + T * 0.44, py + T * 0.5, T * 0.16, T * 0.1, '#a3d9ad');
+        ellipse(ctx, px + T * 0.56, py + T * 0.3, T * 0.1, T * 0.05, C.hedge); // a leaf on its head
+        for (const x of [0.4, 0.6]) {
+            ellipse(ctx, px + T * x, py + T * 0.56, T * 0.06, T * 0.07, '#ffffff');
+            ellipse(ctx, px + T * x, py + T * 0.57, T * 0.03, T * 0.04, INK);
+        }
+        const y = py + T * 0.7;
+        if (done) line(ctx, T, [px + T * 0.43, y, px + T * 0.5, y + T * 0.04, px + T * 0.57, y]);
+        else ellipse(ctx, px + T * 0.5, y + T * 0.01, T * 0.035, T * 0.03, INK);
+    },
+    shrine(ctx, px, py, T, { placed, wanted }) {
+        shadow(ctx, px, py, T, 0.46);
+        box(ctx, px + T * 0.04, py + T * 0.62, T * 0.92, T * 0.24, T * 0.05, STONE_DARK);
+        box(ctx, px + T * 0.1, py + T * 0.2, T * 0.8, T * 0.5, T * 0.1, STONE);
+        box(ctx, px + T * 0.16, py + T * 0.24, T * 0.68, T * 0.12, T * 0.05, STONE_LIT);
+        for (let n = 0; n < wanted; n++) {
+            const x = px + T * (0.5 + (n - (wanted - 1) / 2) * 0.22), y = py + T * 0.5;
+            ellipse(ctx, x, y, T * 0.085, T * 0.085, n < placed ? GEM : STONE_DARK);
+            if (n < placed) ellipse(ctx, x - T * 0.025, y - T * 0.03, T * 0.025, T * 0.025, '#ffffff');
+        }
+    },
+};
+
+/** Draws one thing at its tile. `T` is the tile size in CSS px. */
+export function drawThing(ctx, island, state, thing, T) {
+    DRAW[thing.kind]?.(ctx, thing.x * T, thing.y * T, T, {
+        done: Boolean(state.done[thing.id]), steps: state.steps[thing.id] ?? 0, placed: state.placed, wanted: island.gems,
+    });
+}
