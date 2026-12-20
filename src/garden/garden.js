@@ -107,7 +107,7 @@ export async function openGarden() {
                 });
                 looks.append(choice);
             }
-            const other = button('garden-other secondary', 'Etwas anderes');
+            const other = button('garden-other secondary', 'Zurück');
             other.addEventListener('click', () => { say.textContent = ''; showSteps(); });
             panel.append(looks, other);
         }

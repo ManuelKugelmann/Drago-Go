@@ -9,7 +9,7 @@ function fakeBackend() {
 }
 
 test('every reason gives a whole, positive number of stars; an unknown one gives none', () => {
-    for (const reason of ['task', 'game', 'dragon', 'berries']) assert.ok(Number.isInteger(STARS_FOR[reason]) && STARS_FOR[reason] > 0, reason);
+    for (const reason of ['task', 'game', 'dragon', 'berries', 'quest']) assert.ok(Number.isInteger(STARS_FOR[reason]) && STARS_FOR[reason] > 0, reason);
     assert.equal(starsFor('cheating'), 0);
     assert.equal(starsFor(undefined), 0);
     assert.equal(starsFor('toString'), 0);
