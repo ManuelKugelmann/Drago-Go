@@ -1,6 +1,7 @@
 // "Meine Drachen": the befriended dragons, how they feel, feeding and learning with them.
 import './home.css';
 import { setArt } from '../art.js';
+import { openAdventure } from '../adventure/adventure.js';
 import { openBook } from '../book/book.js';
 import { feed, newRecord, taskSolved } from '../care/care.js';
 import { earn, growthOf, leftToday } from '../care/growth.js';
@@ -122,6 +123,15 @@ export async function openHome() {
                 });
                 actions.append(playButton);
             }
+            // The long game: an island to explore together. It pays its own stars and growth.
+            const adventureButton = element('button', 'home-play secondary', 'Abenteuer');
+            adventureButton.type = 'button';
+            adventureButton.addEventListener('click', async () => {
+                await openAdventure({ friend: grownFriend, grade });
+                [records, growthBook] = await Promise.all([load('care', {}), load('growth', {})]);
+                render();
+            });
+            actions.append(adventureButton);
             body.append(
                 element('h3', '', friend.name),
                 element('p', 'home-about', view.about),
