@@ -1,12 +1,13 @@
 // English task kinds that start in the Grundschule (grades 3–4). See index.js for the shapes.
-// Source: the LehrplanPLUS subject profile (Fachprofil Englisch Grundschule) and the grade profile 3/4 only –
-// the plan "Englisch 3/4" itself could not be read in December 2026 (its pages return the start page), so the
-// topics, the number range and the sentence patterns are NOT checked against it. The profiles say: listening
-// and speaking first, known words are recognised when read, a small word stock per topic, simple sentence
-// patterns, short answers about oneself (name, age, family, free time). Rows are our own wording.
+// Source: LehrplanPLUS Grundschule Englisch 3/4 (zweistündig), read in December 2026. It names four topic areas with
+// their speech acts – 4.1 Familie und Freunde (about oneself, pets), 4.2 Schule (greeting, introducing, feelings,
+// school and subjects, the time, asking, thanking, saying sorry), 4.3 Freizeit und Feste (inviting, festivals,
+// congratulating, hobbies), 4.4 Einkaufen (shopping, quantities, money, likes and dislikes) – and that known words are
+// read and simple structures are used. The binding word list is not part of the plan page (it is in the service
+// area), so which single words are asked is our choice within those topics. Rows are our own wording.
 import { NOUNS, VERBS, ADJECTIVES } from '../words.js';
 
-const FROM_PROFILE = 'GS Englisch 3/4, subject and grade profile only; details of the plan not retrieved';
+const FROM_PROFILE = 'GS Englisch 3/4, 4 Themengebiete: Familie und Freunde, Schule, Freizeit und Feste, Einkaufen (the choice of words is ours)';
 const topic = (group, words) => words.split(' ').map((text) => ({ text, group }));
 const pick = (rows) => rows.map(([word, ...forms]) => ({ word, forms }));
 const gap = (rows) => rows.map(([text, ...forms]) => ({ text, forms }));
@@ -14,14 +15,14 @@ const gap = (rows) => rows.map(([text, ...forms]) => ({ text, forms }));
 export const KINDS = {
     words: { shape: 'translate', question: 'Was heißt „{de}“ auf Englisch?', field: 'en', lists: [NOUNS, VERBS, ADJECTIVES], source: FROM_PROFILE },
     topic: {
-        shape: 'sort', question: 'Wozu gehört „{text}“?', groups: ['Tiere', 'Essen', 'Familie', 'Schule', 'Körper', 'Kleidung'], even: true,
+        shape: 'sort', question: 'Wozu gehört „{text}“?', groups: ['Familie', 'Tiere', 'Schule', 'Freizeit', 'Feste', 'Einkaufen'], even: true,
         items: [
             ...topic('Tiere', 'dog cat bird fish horse mouse cow duck sheep pig frog bee lion monkey snake rabbit'),
-            ...topic('Essen', 'apple bread milk cheese egg cake soup banana pizza rice juice butter'),
-            ...topic('Familie', 'mother father brother sister grandma grandpa baby aunt uncle'),
+            ...topic('Familie', 'mother father brother sister grandma grandpa baby aunt uncle cousin parents'),
             ...topic('Schule', 'book pen pencil ruler desk teacher schoolbag rubber classroom'),
-            ...topic('Körper', 'hand eye nose ear mouth foot leg head arm tooth hair finger'),
-            ...topic('Kleidung', 'shoe jacket cap dress shirt trousers sock hat skirt scarf'),
+            ...topic('Freizeit', 'football swimming reading dancing riding painting skating music cinema hobby bike tennis'),
+            ...topic('Feste', 'birthday Christmas Easter Halloween present party candle balloon invitation'),
+            ...topic('Einkaufen', 'shop money pound price basket supermarket apple bread milk cheese egg banana juice butter rice'),
         ],
         source: FROM_PROFILE,
     },
@@ -64,6 +65,12 @@ export const KINDS = {
             ['I have got two ___.', 'brothers', 'brother', 'brotheres'], ['What time ___ it?', 'is', 'are', 'am'],
             ['___ you like pizza?', 'Do', 'Does', 'Is'], ['How old ___ you?', 'are', 'is', 'am'], ['Where ___ you from?', 'are', 'is', 'am'],
             ['She ___ my friend.', 'is', 'are', 'am'], ['We ___ friends.', 'are', 'is', 'am'], ['He ___ got a cat.', 'has', 'have', 'is'],
+            ['It’s three ___.', 'o’clock', 'clock', 'hours'], ['Half ___ three.', 'past', 'after', 'over'], ['I’m ___. – That’s okay.', 'sorry', 'fine', 'welcome'],
+            ['Thank you! – You’re ___.', 'welcome', 'sorry', 'please'], ['Can you ___ to my party?', 'come', 'comes', 'coming'], ['Merry ___!', 'Christmas', 'birthday', 'morning'],
+            ['Happy ___ Year!', 'New', 'Old', 'Good'], ['How ___ is the apple?', 'much', 'many', 'old'], ['Can I ___ you? – Yes, an apple, please.', 'help', 'have', 'like'],
+            ['I don’t ___ spinach.', 'like', 'likes', 'liking'], ['Do you like tea? – Yes, I ___.', 'do', 'am', 'like'], ['How are you? – I’m ___, thanks.', 'fine', 'nine', 'sorry'],
+            ['What’s your hobby? – I like ___.', 'riding', 'ride', 'rides'], ['My favourite subject ___ Art.', 'is', 'are', 'am'], ['___ is your teacher? – Mrs Hill.', 'Who', 'What', 'How'],
+            ['Good___, see you tomorrow!', 'bye', 'morning', 'please'], ['I have got a ___. It’s a hamster.', 'pet', 'pen', 'present'],
         ]),
         source: FROM_PROFILE,
     },

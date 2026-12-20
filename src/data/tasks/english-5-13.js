@@ -7,8 +7,15 @@ import { MORE_WORDS, GRAMMAR_GAPS, IRREGULAR_PASTS } from '../english.js';
 // A grammar row is asked for four grades (5 -> 5–8 … 10 -> 10–13).
 const grammar = GRAMMAR_GAPS.map((row) => ({ ...row, to: Math.min(row.from + 3, 13) }));
 
+// The later words in two steps, so that the early ones can weigh less in the upper grades.
+const UPPER_FROM = 9;
+const early = MORE_WORDS.map((list) => list.filter((word) => (word.from ?? 5) < UPPER_FROM));
+const upper = MORE_WORDS.map((list) => list.filter((word) => word.from >= UPPER_FROM));
+const OWN_WORDS = 'game\'s own word list, graded by how common a word is; not from a plan';
+
 export const KINDS = {
-    moreWords: { shape: 'translate', question: 'Was heißt „{de}“ auf Englisch?', field: 'en', lists: MORE_WORDS, source: 'game\'s own word list; not checked against a plan' },
+    upperWords: { shape: 'translate', question: 'Was heißt „{de}“ auf Englisch?', field: 'en', lists: upper, source: OWN_WORDS },
+    moreWords: { shape: 'translate', question: 'Was heißt „{de}“ auf Englisch?', field: 'en', lists: early, source: 'game\'s own word list; not checked against a plan' },
     grammar: {
         shape: 'gap', question: 'Welches Wort passt?  {text}', items: grammar,
         source: 'Gym Englisch 5: present simple and progressive, simple past, can/must, some/any, genitive; 6: present perfect, past progressive, futures, comparison, relative clauses, modals, conditional I, question tags; 7: adverbs, past perfect, conditional II and III, possessive pronouns; 8: gerund and infinitive, passive; 9: non-defining relative clauses, would / used to, participle constructions, -ing forms, emphatic do, reported speech; 10 (repeat and deepen): sequence of tenses, passive, conditionals, reported speech, adjective and adverb; 11: gerund and participle constructions with their own subject, aspect, relative clauses, cleft sentences, emphatic pronouns; 12/13: sequence of tenses, aspect in all tenses, inversion after only / hardly / never (recognised only), non-finite constructions, modal verbs',

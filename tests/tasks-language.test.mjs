@@ -109,7 +109,8 @@ test('German grows with the grade: articles first, then plural, word kinds, spel
 
 test('English starts in grade 3 with words and gets grammar from grade 5', () => {
     for (const grade of [3, 4]) assert.deepEqual(kindsIn('english', grade), ['colourDay', 'english words', 'numberWord', 'phrase', 'topic']);
-    for (const grade of [5, 6, 10, 13]) assert.deepEqual(kindsIn('english', grade), ['english words', 'grammar', 'irregularPast']);
+    for (const grade of [5, 6, 10]) assert.deepEqual(kindsIn('english', grade), ['english words', 'grammar', 'irregularPast']);
+    for (const grade of [11, 13]) assert.deepEqual(kindsIn('english', grade), ['english words', 'grammar']);
     // from grade 7 the first words of the primary school are gone
     for (const task of tasks('english', 8, 1500)) assert.ok(!FIRST_WORDS.some((word) => task.question === `Was heißt „${word.de}“ auf Englisch?`), task.question);
     for (const task of tasks('german', 8, 1500)) assert.ok(!FIRST_SPELLINGS.some((row) => row.from <= 4 && row.forms[0] === task.answer && task.question.startsWith('Welches Wort ist richtig')), task.answer);
