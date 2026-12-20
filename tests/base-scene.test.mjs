@@ -50,13 +50,14 @@ test('closed caverns are dark, and a chosen light shows in its room only', () =>
     assert.ok(thingSvg('rubble', { left: 0 }).includes('<path'), 'a last stone lies there until the work is done');
 });
 
-test('a painted stone lies over the rock and the open caverns only when its address is given', () => {
+test('painted pictures lie over the rock and in every cavern only when their addresses are given', () => {
     const layout = baseLayout([], new Set(['play']));
     assert.ok(!rockSvg(layout).includes('<image'));
-    const svg = rockSvg(layout, {}, 'art/stone.webp');
+    const svg = rockSvg(layout, {}, { rock: 'art/rock.webp', cavern: 'art/cavern.webp', closed: 'art/closed.webp' });
     clean(svg, 'painted');
-    assert.equal(svg.split('href="art/stone.webp"').length - 1, 8);
-    assert.equal(svg.split('url(#base-wall-art)').length - 1, layout.rooms.length - 1);
+    assert.equal(svg.split('href="art/rock.webp"').length - 1, 4);
+    assert.equal(svg.split('href="art/cavern.webp"').length - 1, layout.rooms.length - 1);
+    assert.equal(svg.split('href="art/closed.webp"').length - 1, 1);
     assert.ok(svg.includes(`fill="#8d6f58"`), 'the drawn rock stays underneath');
 });
 

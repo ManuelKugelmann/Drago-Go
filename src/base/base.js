@@ -208,7 +208,7 @@ export async function openBase() {
         function drawWorld() {
             const wide = layout.width * unit;
             world.style.width = `${wide}px`;
-            rock.innerHTML = rockSvg(layout, roomLights(home), artPath('adventure/ground-cave-wall'));
+            rock.innerHTML = rockSvg(layout, roomLights(home), { rock: artPath('base-rock'), cavern: artPath('base-cavern'), closed: artPath('base-cavern-closed') });
             far.style.width = `${wide}px`;
             far.innerHTML = skySvg(layout.width);
             for (const [index, spot] of cloudSpots(layout.width).entries()) {
