@@ -34,7 +34,8 @@ Only the map session edits it; ask it for changes.
 | mini-games: framework + maths | done (13115c) | `src/games/games.js`, `src/games/shell.js`, `src/games/pyramid/`, `src/games/compare/` | Framework, Zahlenmauer and "Was ist mehr?" | done |
 | mini-games: language | done (13115c) | `src/games/articles/` | "Wörter sortieren": articles / word kinds for German, translations for English and Italian | done |
 | mini-games: times-table ride | done (f5c246) | `src/games/ride/` | "Reihen-Rutsch", port of the owner's runner prototype | done |
-| growth + dragon book | f5c246 (`growth`) | `src/care/growth.js`, `src/book/` | RPG layer 1: friends gain experience from tasks, games and feeding, level up and visibly grow (rig `growth` 0..1); "Drachenbuch" with all species, silhouettes for the ones not met yet | open |
+| growth + dragon book | done (f5c246) | `src/care/growth.js`, `src/book/` | Friends gain experience (task 10, game 15, feeding 3; at most 60 a day), levels 1–10, visible growth; "Drachenbuch" with all species | done |
+| adventure | f5c246 (`adventure`) | `src/adventure/` | Longer-form top-down adventure with the child's dragon: islands with gates, chests and requests opened by tasks; `openAdventure({ friend, grade })` | in progress |
 | dragon garden | 13115c (`garden`) | `src/garden/` | Long-term meta-game "Drachengarten": stars from learning restore an overgrown garden step by step, with a choice of looks per step | in progress |
 | art | artist session | `public/art/`, `scripts/gen-art.mjs`, art rows in `CREDITS.md` | Painted backdrops and key art via Replicate (cheap models first: flux-2-klein-4b); no dragons, no text in pictures | in progress |
 | care | done (13115c) | `src/care/` | Hunger/learning over time, feeding, tasks keep dragons healthy (pure rules + tests) | done |
@@ -165,7 +166,9 @@ emit('friend:new', friend)   on('friend:new', fn)
 | Species → subject | Draft table in `src/data/dragons.js`: every category has one species per subject |
 | How close you must be | 60 m |
 | Places of the real map | Points of interest become berry bushes (tap in reach: 1–3 berries, then the bush rests 5 minutes; feeding costs 1 berry; start 3, basket holds 20). Bus stops, stations and playgrounds are meeting points that attract 0–2 extra dragons each |
-| Map look | Painted by code: storybook palette, brush textures, painted trees in woods and parks, shop/POI labels hidden |
+| Map look | Painted by code: storybook palette, brush textures, painted trees, tufts and flowers, two-slope roofs on small houses (flat above four levels), green garden plots with hedges around houses, cloud shadows / birds / butterflies / fireflies, light by time of day; shop/POI labels hidden. Real cadastral parcels are not in the map tiles (open Bavarian parcel data would be a separate overlay – not built) |
+| Growth | Wild dragons are hatchlings (growth 0); friends grow with their level; the daily growth limit is 60 per dragon |
+| Garden stars | 1 per right answer, 3 per won game, 5 per new dragon, 1 per berry picking; stars are only ever added, the garden spends them |
 | How long a dragon stays | 30 minutes per slot, staggered per tile |
 | No GPS / permission denied | Test mode: start in a public park, walk by tapping the map |
 | Maths by grade | 1 plus/minus to 20; 2 to 100 + times tables; 3 to 1000 + table division; 4 + remainders, tens, round numbers to a million; 5 + negative numbers, powers; 6 fractions, decimals, percent; 7 linear equations; 8+ equations with signs, linear functions – grades 9–13 get the grade-8 mix. Topic order from LehrplanPLUS; the brief's core stays over half in grades 2–4 |
