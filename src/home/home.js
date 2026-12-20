@@ -1,7 +1,9 @@
 // "Meine Drachen": the befriended dragons, how they feel, feeding and learning with them.
 import './home.css';
 import { setArt } from '../art.js';
+import { openBook } from '../book/book.js';
 import { feed, newRecord, taskSolved } from '../care/care.js';
+import { earn, growthOf, leftToday } from '../care/growth.js';
 import { START_FOOD, useFood } from '../care/food.js';
 import { dragonImage } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
@@ -37,6 +39,7 @@ export async function openHome() {
     const [friends, grade] = await Promise.all([load('friends', []), load('grade', 1)]);
     let records = await load('care', {});
     let food = await load('food', START_FOOD);
+    let growthBook = await load('growth', {});
 
     return new Promise((done) => {
         const screen = element('div', 'home');
@@ -50,25 +53,40 @@ export async function openHome() {
         const back = element('button', 'home-close secondary', 'Zurück');
         back.type = 'button';
         const basket = element('p', 'home-food');
-        header.append(title, back);
+        const bookButton = element('button', 'home-book secondary', 'Drachenbuch');
+        bookButton.type = 'button';
+        bookButton.addEventListener('click', () => openBook());
+        header.append(title, bookButton, back);
         const list = element('div', 'home-list');
         screen.append(header, basket, list);
 
         // Applies one care step to one friend and shows what the dragon says about it.
-        async function care(friend, step, reply) {
-            records = await update('care', {}, (all) => ({ ...all, [friend.id]: step(all[friend.id] ?? newRecord(friend), Date.now()) }));
-            render({ [friend.id]: reply });
+        // kind: 'feed' | 'task' | 'game' – what the dragon grows from.
+        async function care(friend, step, reply, kind) {
+            const now = Date.now();
+            const before = growthOf(growthBook[friend.id]).level;
+            [records, growthBook] = await Promise.all([
+                update('care', {}, (all) => ({ ...all, [friend.id]: step(all[friend.id] ?? newRecord(friend), now) })),
+                update('growth', {}, (all) => earn(all, friend.id, kind, now))
+            ]);
+            const level = growthOf(growthBook[friend.id]).level;
+            render({ [friend.id]: level > before ? `Ich bin gewachsen! Jetzt bin ich Stufe ${level}.` : reply });
         }
 
         function card(view, reply) {
             const { friend } = view;
             const item = element('article', `home-card home-${view.mood}${reply ? ' home-cheer' : ''}`);
+            const grown = growthOf(growthBook[friend.id]);
+            // The friend as the games and panels need it: with how far it has grown.
+            const grownFriend = { ...friend, growth: grown.growth };
             const picture = element('div', 'home-picture');
+            // The picture grows with the dragon: 72 px at level 1, 104 px at level 10.
+            const size = Math.round(72 + ((grown.level - 1) / 9) * 32);
             try {
-                picture.append(dragonImage(friend, 96, { mood: RIG_MOOD[view.mood] }));
+                picture.append(dragonImage(friend, size, { mood: RIG_MOOD[view.mood], growth: grown.growth }));
             } catch (error) {
                 console.warn(error);
-                picture.innerHTML = dragonSvg(friend, 96);
+                picture.innerHTML = dragonSvg(friend, size);
             }
             const body = element('div', 'home-body');
             const says = element('p', 'home-says', reply ?? view.says);
@@ -79,14 +97,14 @@ export async function openHome() {
             feedButton.addEventListener('click', async () => {
                 // One berry per feeding; berries come from the bushes on the map.
                 food = await update('food', START_FOOD, useFood);
-                care(friend, feed, 'Mmh, lecker! Danke!');
+                care(friend, feed, 'Mmh, lecker! Danke!', 'feed');
             });
             const taskButton = element('button', 'home-learn', 'Aufgabe lösen');
             taskButton.type = 'button';
             taskButton.addEventListener('click', async () => {
-                if (await askTask(friend, grade)) {
+                if (await askTask(grownFriend, grade)) {
                     earnStars('task');
-                    care(friend, taskSolved, 'Juhu, wieder etwas gelernt!');
+                    care(friend, taskSolved, 'Juhu, wieder etwas gelernt!', 'task');
                 }
             });
             const actions = element('div', 'home-actions');
@@ -96,10 +114,10 @@ export async function openHome() {
                 const playButton = element('button', 'home-play secondary', game.name);
                 playButton.type = 'button';
                 playButton.addEventListener('click', async () => {
-                    const { won } = await playGame(game.id, { friend, grade });
+                    const { won } = await playGame(game.id, { friend: grownFriend, grade });
                     if (won) {
                         earnStars('game');
-                        care(friend, taskSolved, 'Das hat Spaß gemacht!');
+                        care(friend, taskSolved, 'Das hat Spaß gemacht!', 'game');
                     }
                 });
                 actions.append(playButton);
@@ -108,6 +126,8 @@ export async function openHome() {
                 element('h3', '', friend.name),
                 element('p', 'home-about', view.about),
                 says,
+                meter(`Stufe ${grown.level}`, Math.round(grown.progress * 100)),
+                ...(leftToday(growthBook, friend.id, Date.now()) === 0 ? [element('p', 'home-about', 'Heute bin ich genug gewachsen. Morgen geht es weiter!')] : []),
                 meter('Futter', view.food),
                 meter('Lernen', view.learning),
             );

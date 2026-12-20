@@ -188,7 +188,7 @@ test('berries: a bush gives 1 to 3, the same within one rest period; the basket 
     assert.equal(useFood(0), 0);
 });
 
-import { FLAT_ABOVE_M, roofFor } from '../src/map/roofs.js';
+import { FLAT_ABOVE_M, gardenFor, roofFor } from '../src/map/roofs.js';
 
 // A 12 m x 8 m house, turned by 30 degrees.
 function house(longM, shortM, turn = 30) {
@@ -201,24 +201,39 @@ function house(longM, shortM, turn = 30) {
     return [first, corner(1, -1), corner(1, 1), corner(-1, 1), first];
 }
 
-test('roofs: a small house gets a sloped roof that narrows to the ridge and starts on the walls', () => {
+test('roofs: a small house gets two slopes that narrow to the ridge and start on the walls', () => {
     const roof = roofFor(house(12, 8), 6);
     assert.ok(roof.kind === 'gabled' || roof.kind === 'hipped');
-    assert.equal(roof.parts[0].base, 6);
+    const point = ([lon, lat]) => ({ lon, lat });
     const width = (part) => Math.min(
-        distanceMeters({ lon: part.ring[0][0], lat: part.ring[0][1] }, { lon: part.ring[1][0], lat: part.ring[1][1] }),
-        distanceMeters({ lon: part.ring[1][0], lat: part.ring[1][1] }, { lon: part.ring[2][0], lat: part.ring[2][1] })
+        distanceMeters(point(part.ring[0]), point(part.ring[1])),
+        distanceMeters(point(part.ring[1]), point(part.ring[2]))
     );
-    assert.ok(Math.abs(width(roof.parts[0]) - 8) < 0.1, String(width(roof.parts[0])));
-    for (const [i, part] of roof.parts.entries()) {
-        assert.deepEqual(part.ring[0], part.ring.at(-1));
-        assert.ok(part.top > part.base);
-        if (i) {
-            assert.ok(Math.abs(part.base - roof.parts[i - 1].top) < 1e-9);
-            assert.ok(width(part) < width(roof.parts[i - 1]));
+    for (const side of [-1, 1]) {
+        const slope = roof.parts.filter((part) => part.side === side);
+        assert.equal(slope[0].base, 6);
+        // each slope covers half of the 8 m wide house
+        assert.ok(Math.abs(width(slope[0]) - 4) < 0.1, String(width(slope[0])));
+        for (const [i, part] of slope.entries()) {
+            assert.deepEqual(part.ring[0], part.ring.at(-1));
+            assert.ok(part.top > part.base);
+            if (i) {
+                assert.ok(Math.abs(part.base - slope[i - 1].top) < 1e-9);
+                assert.ok(width(part) < width(slope[i - 1]));
+            }
         }
+        assert.ok(slope.at(-1).top - 6 <= 5.5 + 1e-9);
     }
-    assert.ok(roof.parts.at(-1).top - 6 <= 4.5 + 1e-9);
+});
+
+test('gardens: the plot reaches a few metres beyond the house on every side', () => {
+    const ring = house(12, 8);
+    const plot = gardenFor(ring, 6);
+    const point = ([lon, lat]) => ({ lon, lat });
+    const sides = [distanceMeters(point(plot[0]), point(plot[1])), distanceMeters(point(plot[1]), point(plot[2]))].sort((x, y) => x - y);
+    assert.ok(Math.abs(sides[0] - 22) < 0.2 && Math.abs(sides[1] - 26) < 0.2, String(sides));
+    assert.equal(gardenFor(house(30, 15), 30), null);
+    assert.equal(gardenFor(house(3, 3), 3), null);
 });
 
 test('roofs: tall buildings, sheds and odd shapes stay flat', () => {

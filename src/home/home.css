@@ -118,6 +118,20 @@
     background: var(--accent, #ffb347);
 }
 
+.home-header {
+    background: var(--ground, #0d2833);
+    margin: 0 -16px;
+    padding: 0 16px 8px;
+    gap: 8px;
+}
+
+.home-book {
+    margin-left: auto;
+    min-height: 48px;
+    padding: 0 16px;
+    font-size: 16px;
+}
+
 .home-food {
     margin: 0 0 12px;
     color: var(--muted, #9fbcc2);

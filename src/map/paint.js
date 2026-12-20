@@ -1,7 +1,7 @@
 // Gives the map its storybook look: a warm palette, brush-stroke textures for land, water and
 // roofs, painted trees in woods and parks, and less clutter. Everything is drawn by code.
 import { distanceMeters } from './geo.js';
-import { roofFor } from './roofs.js';
+import { gardenFor, roofFor } from './roofs.js';
 import { growsTree, treeSpots } from './trees.js';
 
 const COLORS = {
@@ -12,7 +12,7 @@ const COLORS = {
     sand: '#f2dc9f',
     ice: '#e6f5fa',
     wetland: '#a7d4b2',
-    settled: '#ead8b2',
+    settled: '#cfe0a6',
     pitch: '#a6d27c',
     road: '#fff5d9',
     roadEdge: '#cdb787',
@@ -20,6 +20,10 @@ const COLORS = {
     rail: '#b5a890',
     wall: '#f3e2c0',
     roof: '#d9774f',
+    roofLit: '#e58b60',
+    roofShade: '#b65c3d',
+    garden: '#a9d27f',
+    hedge: '#6fa85a',
     text: '#6a5035',
     halo: '#fff5d9'
 };
@@ -266,7 +270,7 @@ export function paintMap(map) {
         'paint-water': brushPattern(COLORS.water, 4, { angle: 0, spread: 0.25, strength: 0.16, length: 18, strokes: 34 }),
         'paint-sand': brushPattern(COLORS.sand, 5, { strength: 0.09 }),
         'paint-wall': brushPattern(COLORS.wall, 7, { angle: 1.5, spread: 0.2, strength: 0.08, length: 10, strokes: 30 }),
-        'paint-roof': brushPattern(COLORS.roof, 6, { angle: 0.6, strength: 0.18, length: 10 })
+        'paint-garden': brushPattern(COLORS.garden, 8, { angle: -1.1, strength: 0.12, strokes: 40 })
     };
     for (const [name, image] of Object.entries(patterns)) if (!map.hasImage(name)) map.addImage(name, image, { pixelRatio: 2 });
     for (let kind = 0; kind < TREE_KINDS; kind++) if (!map.hasImage(`tree-${kind}`)) map.addImage(`tree-${kind}`, treeImage(kind), { pixelRatio: 2 });
@@ -304,19 +308,26 @@ export function paintMap(map) {
         type: 'fill-extrusion',
         source: 'roofs',
         paint: {
-            'fill-extrusion-color': COLORS.roof,
-            'fill-extrusion-pattern': 'paint-roof',
+            // One slope in the light, one in the shade: that is what makes the roof read as sloped.
+            'fill-extrusion-color': ['case', ['==', ['get', 'side'], 1], COLORS.roofLit, COLORS.roofShade],
+            'fill-extrusion-vertical-gradient': false,
             'fill-extrusion-base': ['get', 'base'],
             'fill-extrusion-height': ['get', 'top']
         }
     }, 'trees');
+    // Green garden plots with a hedge around every small house, under the houses and the roads.
+    const underRoads = map.getStyle().layers.find((layer) => layer['source-layer'] === 'transportation')?.id;
+    map.addSource('gardens', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'gardens', type: 'fill', source: 'gardens', paint: { 'fill-pattern': 'paint-garden' } }, underRoads);
+    map.addLayer({ id: 'garden-hedges', type: 'line', source: 'gardens', paint: { 'line-color': COLORS.hedge, 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 0.6, 17, 2.5], 'line-opacity': 0.8 } }, underRoads);
+    const gardens = [];
     const houseLayers = ['building-3d'].filter((id) => map.getLayer(id));
     /** House key -> roof features (empty for a flat roof). Each house is looked at once. */
     const roofs = new Map();
 
     function raiseRoofs(center) {
         if (!houseLayers.length) return;
-        let looked = 0, changed = false;
+        let looked = 0, changed = false, gardensChanged = false;
         // The map tiles merge the houses of a tile into a few multi-polygons: look at every single house.
         houses: for (const feature of map.queryRenderedFeatures({ layers: houseLayers })) {
             const polygons = feature.geometry.type === 'Polygon' ? [feature.geometry.coordinates]
@@ -330,15 +341,21 @@ export function paintMap(map) {
                 if (distanceMeters(center, { lon: ring[0][0], lat: ring[0][1] }) > ROOF_RADIUS_M) continue;
                 // A part standing on another part (base above ground) keeps its flat top.
                 const roof = base > 0 ? { parts: [] } : roofFor(ring, height);
+                const plot = base > 0 ? null : gardenFor(ring, height);
+                if (plot) {
+                    gardens.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [plot] }, properties: {} });
+                    gardensChanged = true;
+                }
                 roofs.set(key, roof.parts.map((part) => ({
                     type: 'Feature',
                     geometry: { type: 'Polygon', coordinates: [part.ring] },
-                    properties: { base: part.base, top: part.top }
+                    properties: { base: part.base, top: part.top, side: part.side }
                 })));
                 changed ||= roof.parts.length > 0;
                 if (++looked >= ROOFS_PER_PASS) break houses;
             }
         }
+        if (gardensChanged) map.getSource('gardens').setData({ type: 'FeatureCollection', features: gardens });
         if (changed) map.getSource('roofs').setData({ type: 'FeatureCollection', features: [...roofs.values()].flat() });
     }
 

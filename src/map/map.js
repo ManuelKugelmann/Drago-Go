@@ -123,7 +123,7 @@ export async function openMap(root, { test = false } = {}) {
         element.setAttribute('aria-label', dragon.name);
         // The rigged dragon itself stands on the map; the drawn head is the fallback.
         try {
-            element.append(dragonImage(dragon, MARKER_PX, { compact: true }));
+            element.append(dragonImage(dragon, MARKER_PX, { compact: true, growth: 0 }));
         } catch (error) {
             console.warn(error);
             element.innerHTML = dragonSvg(dragon, MARKER_PX);

@@ -36,7 +36,7 @@ export function askTask(friend, grade) {
         const $ = (selector) => sheet.querySelector(selector);
         // Same rigged look as the cards; the drawn head is the fallback.
         try {
-            $('.home-task-picture').append(dragonImage(friend, 140));
+            $('.home-task-picture').append(dragonImage(friend, 140, { growth: friend.growth }));
         } catch (error) {
             console.warn(error);
             $('.home-task-picture').innerHTML = dragonSvg(friend, 140);
