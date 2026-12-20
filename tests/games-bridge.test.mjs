@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { WORDS, WOBBLES_ALLOWED, isWon, newGame, newRound, stoneFor, tap } from '../src/games/bridge/rules.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
+import { DEFINITIONS } from '../src/data/definitions.js';
 import { PLURALS } from '../src/data/german.js';
 import { MORE_WORDS } from '../src/data/english.js';
 import { seeded } from './seeded.mjs';
@@ -49,6 +50,9 @@ test('the clue fits the subject and never shows the whole word', () => {
             assert.ok(gaps.includes('_') && [...gaps].every((sign, index) => sign === '_' || sign === word.answer[index]), word.clue);
         }
     }
+    const described = rounds('german', 4).flatMap((round) => round.words).filter((word) => word.prompt === 'Was ist das?');
+    assert.ok(described.length > 0);
+    for (const word of described) assert.ok(DEFINITIONS.some((each) => each.word === word.answer && each.clue === word.clue), word.clue);
     const plural = rounds('german', 4).flatMap((round) => round.words).filter((word) => word.prompt.includes('Mehrzahl'));
     assert.ok(plural.length > 0);
     for (const word of plural) assert.ok(PLURALS.some((each) => each.forms[0] === word.answer && word.clue.startsWith(each.word)) && !word.clue.includes(word.answer));
@@ -146,4 +150,15 @@ test('tapping blindly does not win; a child who knows the words does, even with 
 test('the bridge rules stay pure', () => {
     const source = readFileSync(new URL('../src/games/bridge/rules.js', import.meta.url), 'utf8');
     assert.ok(!/Math\.random|Date\.now|document\.|window\./.test(source));
+});
+
+test('every definition is short, fits one word only and does not give its word away', () => {
+    assert.ok(DEFINITIONS.length >= 48);
+    assert.equal(new Set(DEFINITIONS.map((each) => each.word)).size, DEFINITIONS.length, 'a word is described twice');
+    assert.equal(new Set(DEFINITIONS.map((each) => each.clue.toLowerCase())).size, DEFINITIONS.length, 'two words share a clue');
+    for (const { word, clue } of DEFINITIONS) {
+        assert.ok(NOUNS.some((noun) => noun.de === word), `${word} is not in words.js`);
+        assert.ok(clue.split(/\s+/).length <= 8 && /[.!?]$/.test(clue), `${word}: ${clue}`);
+        assert.ok(!clue.toLowerCase().includes(word.toLowerCase()), `${word} stands in its own clue`);
+    }
 });

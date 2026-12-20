@@ -4,6 +4,7 @@ import './bridge.css';
 import { WOBBLES_ALLOWED, isWon, newGame, newRound, tap } from './rules.js';
 
 const PAUSE = 1300; // ms to read the finished word before the next one
+const LONG_CLUE = 16; // letters from which a clue is a sentence and is set smaller
 
 const element = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -31,6 +32,7 @@ export function start(stage, { friend, grade, random, say, finish }) {
         const word = game.round.words[game.current];
         clue.textContent = word.clue;
         clue.classList.remove('solved');
+        clue.classList.toggle('sentence', word.clue.length > LONG_CLUE);
         places.replaceChildren(...[...word.answer].map(() => element('span', 'bridge-place')));
         stones.replaceChildren(...word.stones.map((letter, index) => {
             const stone = element('button', 'bridge-stone', letter);
@@ -71,6 +73,7 @@ export function start(stage, { friend, grade, random, say, finish }) {
         if (result === 'letter') return say(`${word.prompt} (${game.current + 1} von ${total})`);
         planks[result === 'bridge' ? total - 1 : game.current - 1].classList.add('laid');
         clue.textContent = word.solved;
+        clue.classList.remove('sentence');
         clue.classList.add('solved');
         say(result === 'bridge' ? 'Das letzte Brett liegt!' : 'Richtig! Ein Brett liegt.');
         locked = true;

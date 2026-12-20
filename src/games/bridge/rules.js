@@ -1,9 +1,10 @@
 // "Buchstaben-Brücke", pure rules. A word is asked for by a clue; the child taps letter stones in the word's order.
 // Every finished word lays one plank; six planks are the bridge. A wrong stone only wobbles, and the bridge is
 // always finished: the round counts as won when few stones wobbled. Chance comes from the injected `random`.
-// German dragons build a noun from its article and some of its letters, or a plural; English and Italian dragons
-// build the translation of a German word.
+// German dragons build a noun from its article and some of its letters, a plural, or the word a short clue
+// describes; English and Italian dragons build the translation of a German word.
 import { NOUNS, VERBS, ADJECTIVES } from '../../data/words.js';
+import { DEFINITIONS } from '../../data/definitions.js';
 import { PLURALS } from '../../data/german.js';
 import { MORE_WORDS } from '../../data/english.js';
 import { integer, shuffled } from '../../tasks/chance.js';
@@ -14,6 +15,7 @@ export const WOBBLES_ALLOWED = 6; // wrong stones a won round may have – tappi
 const SHORTEST = 3;
 const MORE_ENGLISH_FROM_GRADE = 5;
 const PLURALS_FROM_GRADE = 2;
+const DEFINITIONS_FROM_GRADE = 2;
 // letters for the stones that do not belong to the word
 const ALPHABET = { german: 'abdefghiklmnoprstuwzäöü', english: 'abcdefghiklmnoprstuwy', italian: 'abcdefgilmnoprstuvz' };
 const longest = (grade) => (grade <= 1 ? 5 : grade === 2 ? 6 : grade <= 4 ? 8 : 10);
@@ -41,7 +43,10 @@ function candidates(subject, grade) {
     const nouns = NOUNS.map((noun) => ({ prompt: 'Welches Wort ist das?', clue: (random) => `${noun.article} ${gapped(random, noun.de)}`, answer: noun.de, solved: `${noun.article} ${noun.de}` }));
     if (grade < PLURALS_FROM_GRADE) return nouns;
     const plurals = PLURALS.map(({ word, forms }) => ({ prompt: 'Wie heißt die Mehrzahl?', clue: () => `${word} – viele …`, answer: forms[0], solved: `${word} – viele ${forms[0]}` }));
-    return [...nouns, ...plurals];
+    const articles = new Map(NOUNS.map((noun) => [noun.de, noun.article]));
+    const described = grade < DEFINITIONS_FROM_GRADE ? [] : DEFINITIONS.filter(({ word }) => articles.has(word))
+        .map(({ word, clue }) => ({ prompt: 'Was ist das?', clue: () => clue, answer: word, solved: `${articles.get(word)} ${word}` }));
+    return [...nouns, ...plurals, ...described];
 }
 
 /**

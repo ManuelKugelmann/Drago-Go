@@ -49,6 +49,11 @@
 
 .bridge-clue.solved { color: #5fd08f; letter-spacing: 0; }
 
+.bridge-clue.sentence {
+    font-size: clamp(19px, 5.6vw, 24px);
+    letter-spacing: 0;
+}
+
 .bridge-places {
     display: flex;
     flex-wrap: wrap;
