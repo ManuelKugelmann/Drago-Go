@@ -4,6 +4,9 @@
 import { artUrl } from '../art.js';
 import { SCENES } from '../data/scenes.js';
 
+/** Where the dragon's feet are, as a share of the screen height (between the layouts with pad and with answers). */
+const FEET_AT = 0.34;
+
 /** -> the scene element for a scene id; put it first inside the encounter sheet. */
 export function buildScene(id) {
     const scene = SCENES[id] ?? SCENES.meadow;
@@ -16,6 +19,8 @@ export function buildScene(id) {
     const backdrop = document.createElement('div');
     backdrop.className = 'encounter-backdrop';
     if (scene.art) backdrop.style.setProperty('--art', artUrl(scene.art));
+    // The dragon's feet are about a third down the screen; the picture is lifted until its ground is there.
+    backdrop.style.setProperty('--lift', `${Math.max(0, Math.round((scene.ground - FEET_AT) * 100))}vh`);
     const air = document.createElement('div');
     air.className = `encounter-motes ${scene.motes.move}`;
     air.style.setProperty('--mote', scene.motes.color);

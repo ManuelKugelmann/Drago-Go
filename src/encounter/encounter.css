@@ -26,6 +26,11 @@
 .encounter-backdrop {
     position: absolute;
     inset: -4%;
+    /* lifted so that the picture's ground lies under the dragon; what it leaves free below is dark anyway */
+    top: calc(-4% - var(--lift, 0vh));
+    bottom: calc(-4% + var(--lift, 0vh));
+    -webkit-mask-image: linear-gradient(#000 82%, transparent);
+    mask-image: linear-gradient(#000 82%, transparent);
     background:
         var(--art, none) center top / cover no-repeat,
         radial-gradient(120% 34% at 30% 47%, var(--scene-ground) 0 60%, transparent 61%),
