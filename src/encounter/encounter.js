@@ -11,7 +11,7 @@ import { asked, likes } from '../storage/learned.js';
 import { load } from '../storage/storage.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
 import { NEEDED, applyAnswer, startProgress } from './progress.js';
-import { buildScene } from './scene.js';
+import { buildScene, standOn } from './scene.js';
 
 const MAX_DIGITS = 5;
 const PRAISE = ['Richtig!', 'Super!', 'Genau!', 'Toll gemacht!'];
@@ -59,7 +59,17 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 <button type="button" class="encounter-done" hidden>Juhu!</button>
             </div>`;
         // Behind everything: the place where the two meet.
-        sheet.prepend(buildScene(scene));
+        const place = buildScene(scene);
+        sheet.prepend(place);
+        /** Puts the picture's ground under the dragon's feet; the feet move when the layout changes. */
+        const stand = () => requestAnimationFrame(() => {
+            const picture = $('.encounter-picture');
+            if (!picture?.isConnected) return;
+            const box = picture.getBoundingClientRect();
+            // the rig says where the floor is in its canvas (ground: true); the canvas is 1.5 times as wide as high
+            const share = parseFloat(getComputedStyle(picture).getPropertyValue('--dragon-floor')) / 100 || 0.8;
+            standOn(place, box.top + (box.width / 1.5) * share);
+        });
         const $ = (selector) => sheet.querySelector(selector);
         /** The dragon speaks in a speech bubble; every new line pops up. */
         const say = (text) => {
@@ -114,6 +124,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 return button;
             }));
             showEntry();
+            stand();
         }
 
         function hop(className) {
@@ -146,6 +157,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 const can = first ? null : ABILITIES[dragon.category]?.can;
                 say(`${dragon.name} mag dich und kommt mit!${can ? ` ${can}` : ''}`);
                 $('.encounter-done').focus();
+                stand();
                 return;
             }
             if (result.step === 'next') {
@@ -183,6 +195,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         document.body.append(sheet);
         try {
             live = mountDragon($('.encounter-picture'), dragon, { mood: 'curious', growth: 0, ground: true });
+            stand();
         } catch (error) {
             console.warn(error);
             $('.encounter-picture').innerHTML = dragonSvg(dragon, 200);

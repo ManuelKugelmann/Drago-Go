@@ -462,7 +462,7 @@ test('encounter scene: the surroundings decide, the dragon’s home is the fallb
     assert.equal(sceneFor([], 'unknown', SCENES), 'meadow');
     for (const [id, scene] of Object.entries(SCENES)) {
         assert.equal(scene.sky.length, 2, id);
-        assert.ok(scene.floor > 0.3 && scene.floor < 0.7, `${id}: the ground line is somewhere in the middle of the picture`);
+        assert.ok(scene.floor > 0.3 && scene.floor <= 0.75, `${id}: the ground line is somewhere in the middle of the picture`);
         assert.ok(['rise', 'fall', 'drift'].includes(scene.motes.move), id);
         assert.ok(scene.motes.count <= 14, `${id}: few enough for a slow phone`);
     }

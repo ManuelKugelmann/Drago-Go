@@ -13,6 +13,7 @@ export function buildScene(id) {
     const box = document.createElement('div');
     box.className = 'encounter-scene';
     box.setAttribute('aria-hidden', 'true');
+    box.dataset.floor = scene.floor;
     box.style.setProperty('--sky-top', scene.sky[0]);
     box.style.setProperty('--sky-low', scene.sky[1]);
     box.style.setProperty('--scene-ground', scene.ground);
@@ -36,4 +37,15 @@ export function buildScene(id) {
     shade.className = 'encounter-shade';
     box.append(backdrop, air, shade);
     return box;
+}
+
+/**
+ * Lifts the picture so that its ground lies under the dragon. feetY: where the dragon's feet are on the screen,
+ * in px from the top – it differs between the layouts (number pad, answers to tap, long question), so the
+ * encounter measures it after every change. The backdrop reaches 4 % beyond the screen on every side.
+ */
+export function standOn(box, feetY) {
+    const height = box.clientHeight;
+    const line = -0.04 * height + Number(box.dataset.floor) * height * 1.08;
+    box.querySelector('.encounter-backdrop').style.setProperty('--lift', `${Math.max(0, Math.round(line - feetY))}px`);
 }
