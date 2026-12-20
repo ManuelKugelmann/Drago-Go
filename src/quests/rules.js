@@ -1,0 +1,92 @@
+// Daily goals, pure: which goals a day gets, how events count towards them, and the count of full days.
+// The caller passes `now` (ms timestamp) and what is possible today. Stored under the key `quests`:
+//     { version, day, goals: [{ id, count, done }], full: all of today's goals done?, fullDays }
+// Nothing here ever takes anything away: a missed day only brings new goals.
+
+export const VERSION = 1;
+const DAY = 24 * 60 * 60 * 1000;
+/** The same day as in care/growth.js, so goals and the growth limit start anew together. */
+export const dayOf = (now) => Math.floor(now / DAY);
+
+// A steady pseudo-random 0..1 sequence for one day.
+function chanceOf(seed) {
+    let a = (seed * 2654435761) >>> 0;
+    return () => {
+        a = (a + 0x6d2b79f5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+function shuffled(list, chance) {
+    const out = list.slice();
+    for (let i = out.length - 1; i > 0; i--) {
+        const j = Math.floor(chance() * (i + 1));
+        [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+}
+
+/**
+ * The goals for one day: only ones that can be reached (`possible`: { friend, hungry, game, room }),
+ * never two that count the same event, and one go-outside goal at most while others are left.
+ */
+export function drawGoals(pool, day, possible, perDay) {
+    const open = shuffled(pool.filter((goal) => goal.needs.every((need) => possible[need])), chanceOf(day));
+    const drawn = [];
+    const take = (allowOutside) => {
+        for (const goal of open) {
+            if (drawn.length >= perDay) return;
+            if (drawn.some((one) => one.event === goal.event)) continue;
+            if (goal.outside && !allowOutside(drawn)) continue;
+            drawn.push(goal);
+        }
+    };
+    take((have) => !have.some((one) => one.outside));
+    take(() => true); // not enough others: more than one outside goal is better than too few goals
+    return drawn.map((goal) => goal.id);
+}
+
+const wholeNumber = (value) => (Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
+
+/** The stored state as it counts on the day of `now`: on a new day (or from a broken save) new goals are drawn. */
+export function today(stored, now, possible, pool, perDay) {
+    const day = dayOf(now);
+    const known = new Set(pool.map((goal) => goal.id));
+    const sound = stored?.version === VERSION && Array.isArray(stored.goals) && stored.goals.every((goal) => known.has(goal?.id));
+    const fullDays = sound ? wholeNumber(stored.fullDays) : 0;
+    if (sound && stored.day === day) {
+        return { version: VERSION, day, goals: stored.goals.map((goal) => ({ id: goal.id, count: wholeNumber(goal.count), done: goal.done === true })), full: stored.full === true, fullDays };
+    }
+    return { version: VERSION, day, goals: drawGoals(pool, day, possible, perDay).map((id) => ({ id, count: 0, done: false })), full: false, fullDays };
+}
+
+/**
+ * Counts one event. -> { state, finished: ids of the goals this event completed, full: did it complete the day? }
+ * A goal is marked done in the same step that finishes it, so it can be rewarded exactly once.
+ */
+export function count(state, event, data, pool) {
+    const finished = [];
+    const goals = state.goals.map((goal) => {
+        const rule = pool.find((one) => one.id === goal.id);
+        if (goal.done || rule.event !== event) return goal;
+        const gain = rule.sum ? wholeNumber(data?.[rule.sum]) : 1;
+        if (gain === 0) return goal;
+        const total = Math.min(rule.target, goal.count + gain);
+        if (total >= rule.target) finished.push(goal.id);
+        return { ...goal, count: total, done: total >= rule.target };
+    });
+    if (goals.every((goal, index) => goal === state.goals[index])) return { state, finished, full: false };
+    const full = !state.full && goals.length > 0 && goals.every((goal) => goal.done);
+    return { state: { ...state, goals, full: state.full || full, fullDays: state.fullDays + (full ? 1 : 0) }, finished, full };
+}
+
+/** What the board shows: [{ id, text, count, target, done }]. */
+export function board(state, pool) {
+    return state.goals.map((goal) => {
+        const rule = pool.find((one) => one.id === goal.id);
+        return { id: goal.id, text: rule.text, count: goal.count, target: rule.target, done: goal.done };
+    });
+}

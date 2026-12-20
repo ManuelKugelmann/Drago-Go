@@ -1,0 +1,46 @@
+// Keeps the daily goals up to date: listens to what the child does, counts it, and hands out the rewards.
+// No DOM. Everything from outside is handed in, so it can be tested:
+//     { load, update } as in storage/store.js, { on, emit } as in events.js, earnStars, now(),
+//     possible() -> Promise<{ friend, hungry, game, room }>, pool, perDay, berries (per finished goal), addFood
+import { board, count, today } from './rules.js';
+
+export const QUEST_EVENTS = ['friend:new', 'task:solved', 'game:won', 'dragon:fed', 'berries:picked', 'island:done'];
+
+export function createQuestKeeper({ load, update, on, emit, earnStars, now, possible, pool, perDay, berries, startFood, addFood }) {
+    const roll = async () => {
+        const can = await possible();
+        return update('quests', null, (stored) => today(stored, now(), can, pool, perDay));
+    };
+
+    async function counted(event, data) {
+        const can = await possible();
+        let result = null, changed = false;
+        await update('quests', null, (stored) => {
+            const before = today(stored, now(), can, pool, perDay);
+            result = count(before, event, data, pool);
+            changed = result.state !== before;
+            return result.state;
+        });
+        // the goals are stored as done before anything is paid: nothing can be paid twice
+        for (const id of result.finished) {
+            const stars = await earnStars('quest');
+            await update('food', startFood, (have) => addFood(have, berries));
+            emit('quest:done', { id, stars, berries });
+        }
+        if (changed) emit('quests:changed', {});
+    }
+
+    return {
+        /** Starts listening. Call once when the app starts. -> a function that stops it. */
+        start() {
+            roll().catch((error) => console.warn(error));
+            const stops = QUEST_EVENTS.map((event) => on(event, (data) => counted(event, data).catch((error) => console.warn(error))));
+            return () => stops.forEach((stop) => stop());
+        },
+        /** Today's goals for the board: { goals: [{ id, text, count, target, done }], full, fullDays }. */
+        async view() {
+            const state = await roll();
+            return { goals: board(state, pool), full: state.full, fullDays: state.fullDays };
+        },
+    };
+}
