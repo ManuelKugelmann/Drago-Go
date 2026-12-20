@@ -1,0 +1,67 @@
+// Looking after the befriended dragons: what is stored, and the rules for feeding, learning and playing.
+// No DOM. The store ({ load, update } as in storage/store.js) and earnStars are handed in.
+import { feed, newRecord, taskSolved } from '../care/care.js';
+import { START_FOOD, useFood } from '../care/food.js';
+import { earn, growthOf, leftToday } from '../care/growth.js';
+import { homeCards } from './view.js';
+
+export const REPLIES = { feed: 'Mmh, lecker! Danke!', task: 'Juhu, wieder etwas gelernt!', game: 'Das hat Spaß gemacht!' };
+export const FULL_REPLY = 'Ich bin satt.';
+export const RESTED_TEXT = 'Heute bin ich genug gewachsen. Morgen geht es weiter!';
+export const NO_FRIENDS_TEXT = 'Du hast noch keinen Drachen-Freund. Geh raus und finde einen!';
+
+/** What the berry basket says about itself. */
+export const basketText = (food) => (food > 0
+    ? `Im Korb: ${food === 1 ? '1 Beere' : `${food} Beeren`}`
+    : 'Dein Korb ist leer. Pflücke Beeren an den Büschen auf der Karte!');
+
+export async function createKeeper({ load, update, earnStars }) {
+    const [friends, grade] = await Promise.all([load('friends', []), load('grade', 1)]);
+    let records = await load('care', {});
+    let food = await load('food', START_FOOD);
+    let growthBook = await load('growth', {});
+
+    // One care step for one friend. -> what the dragon says about it.
+    async function care(friend, step, kind, now) {
+        const before = growthOf(growthBook[friend.id]).level;
+        [records, growthBook] = await Promise.all([
+            update('care', {}, (all) => ({ ...all, [friend.id]: step(all[friend.id] ?? newRecord(friend), now) })),
+            update('growth', {}, (all) => earn(all, friend.id, kind, now)),
+        ]);
+        const level = growthOf(growthBook[friend.id]).level;
+        return level > before ? `Ich bin gewachsen! Jetzt bin ich Stufe ${level}.` : REPLIES[kind];
+    }
+
+    /**
+     * The dragons that live here, the neediest first: homeCards plus
+     * { level, progress, growth, rested (grew enough today) }; `friend` carries its `growth` for pictures and games.
+     */
+    function residents(now) {
+        return homeCards(friends, records, now).map((card) => {
+            const grown = growthOf(growthBook[card.friend.id]);
+            return { ...card, ...grown, rested: leftToday(growthBook, card.friend.id, now) === 0, friend: { ...card.friend, growth: grown.growth } };
+        });
+    }
+
+    return {
+        grade,
+        residents,
+        food: () => food,
+        /** One berry for one dragon. -> { fed, says }: a full dragon or an empty basket changes nothing. */
+        async feed(friendId, now) {
+            const card = residents(now).find((one) => one.friend.id === friendId);
+            if (!card) return { fed: false, says: '' };
+            if (!card.canFeed) return { fed: false, says: FULL_REPLY };
+            if (food <= 0) return { fed: false, says: basketText(0) };
+            food = await update('food', START_FOOD, useFood);
+            return { fed: true, says: await care(card.friend, feed, 'feed', now) };
+        },
+        /** A solved task ('task') or a won game ('game') with a dragon. -> what the dragon says. */
+        async learned(friendId, kind, now) {
+            const friend = friends.find((one) => one?.id === friendId);
+            if (!friend || !(kind === 'task' || kind === 'game')) return '';
+            earnStars(kind);
+            return care(friend, taskSolved, kind, now);
+        },
+    };
+}

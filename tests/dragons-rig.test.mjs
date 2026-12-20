@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { SPECIES } from '../src/data/dragons.js';
 import { createDragon, props, setMood } from '../src/dragons/rig/dragon.js';
 import { drawDragon, drawShadow } from '../src/dragons/rig/draw.js';
+import { eachLoopFrame } from '../src/dragons/rig/loop.js';
 import { cheer, startEating, update } from '../src/dragons/rig/update.js';
 import { fitView } from '../src/dragons/rig/view.js';
 
@@ -161,4 +162,23 @@ test('the ground shadow is painted with finite numbers', () => {
     drawShadow(context, d, VIEW);
     assert.ok(calls.length > 5);
     assert.ok(calls.flat().filter((value) => typeof value === 'number').every(Number.isFinite));
+});
+
+test('the idle loop comes round: the frame after the last one is the first again, and the frames differ', () => {
+    for (const species of [SPECIES[0], SPECIES[7], SPECIES[13], SPECIES[22]]) {
+        for (const options of [{ growth: 0 }, { growth: 1 }, { compact: true, growth: 1 }]) {
+            const d = run(createDragon(dragonOf(species, 21), options), 1.5);
+            // where the dragon is, without how fast its springs move
+            const places = () => [...d.tail, d.head, ...d.fr.body].flatMap((point) => [point.x, point.d, point.h]);
+            const poses = [];
+            eachLoopFrame(d, 8, 2.4, () => poses.push(places()));
+            eachLoopFrame(d, 8, 2.4, (index) => { if (index === 0) poses.push(places()); });
+            assert.equal(poses.length, 9);
+            assert.ok(poses.flat().every(Number.isFinite), species.id);
+            const apart = (a, b) => Math.max(...a.map((value, i) => Math.abs(value - b[i])));
+            const moves = Math.max(...poses.slice(1, 8).map((one) => apart(poses[0], one)));
+            assert.ok(moves > 1, `${species.id}: the loop does not move`);
+            assert.ok(apart(poses[0], poses[8]) < moves * 0.1, `${species.id}: the loop does not close`);
+        }
+    }
 });

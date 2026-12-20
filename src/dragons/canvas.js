@@ -2,6 +2,7 @@
 import { createDragon, setMood } from './rig/dragon.js';
 import { drawDragon, drawFood, drawShadow } from './rig/draw.js';
 import { paintFinished } from './finish.js';
+import { eachLoopFrame } from './rig/loop.js';
 import { cheer, startEating, update } from './rig/update.js';
 import { fitView } from './rig/view.js';
 
@@ -16,6 +17,7 @@ const SLOW_FRAME_MS = 30;
 const SLOW_FRAMES_BEFORE_STEP_DOWN = 50;
 const STILL_RATIO = 3; // stills are painted once, so they may be as sharp as the screen
 const LIVE_RATIO = 2;
+const STRIP_FILL = 0.74; // room for breathing and the swaying tail
 
 function settled(dragon, options) {
     const d = createDragon(dragon, options);
@@ -58,6 +60,31 @@ export function dragonImage(dragon, size, options) {
     const ctx = prepare(canvas, size, size, ratio);
     paint(ctx, d, fitView(d, size, size, options?.compact ? COMPACT_FILL : STILL_FILL, 2), size, size, ratio, { halo: !!options?.compact });
     return canvas;
+}
+
+/**
+ * An animated dragon without a running rig: one canvas with the `frames` pictures of a seamless idle loop
+ * (breathing, a sway of body and tail, one blink) side by side, each `size` CSS px square. Painted once.
+ * Show it in a box of `size` px with overflow hidden and move the canvas with
+ * `animation: <name> <seconds>s steps(<frames>) infinite` from translateX(0) to translateX(-100%).
+ * options: { frames = 8, seconds = 2.4, compact?, growth?, mood? } -> { canvas, frames, seconds }
+ * Painting costs about as much as `frames` stills: create one strip per animation frame, not many at once.
+ */
+export function dragonStrip(dragon, size, { frames = 8, seconds = 2.4, ...options } = {}) {
+    const d = settled(dragon, options);
+    const ratio = screenRatio(LIVE_RATIO);
+    const view = fitView(d, size, size, STRIP_FILL, 2);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(size * ratio) * frames;
+    canvas.height = Math.round(size * ratio);
+    canvas.style.cssText = `display:block;width:${size * frames}px;height:${size}px`;
+    const strip = canvas.getContext('2d');
+    const frame = document.createElement('canvas');
+    eachLoopFrame(d, frames, seconds, (index) => {
+        paint(prepare(frame, size, size, ratio), d, view, size, size, ratio, { halo: !!options.compact });
+        strip.drawImage(frame, index * frame.width, 0);
+    });
+    return { canvas, frames, seconds };
 }
 
 /**
