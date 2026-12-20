@@ -51,8 +51,10 @@ test('every island can be finished, with a sensible number of tasks and steps', 
         const { state, tasks, steps, order } = play(island);
         assert.ok(state.finished, `${island.id} finishes (got as far as ${order.join(', ')})`);
         assert.equal(state.placed, island.gems);
-        assert.ok(tasks >= 6 && tasks <= 14, `${island.id}: ${tasks} tasks`);
-        assert.ok(steps >= 40 && steps <= 400, `${island.id}: ${steps} steps`);
+        // a rough length for a child: a task with reading and typing 25 s, each visit 4 s of reading,
+        // and twice the shortest way, because a child wanders
+        const minutes = (tasks * 25 + order.length * 4 + steps * 2 * 0.17) / 60;
+        assert.ok(minutes >= 5 && minutes <= 10, `${island.id}: ${tasks} tasks, ${steps} steps, about ${minutes.toFixed(1)} minutes`);
         assert.ok(state.keys >= 0 && state.berries >= 0 && state.gems === 0);
     }
 });
@@ -129,8 +131,8 @@ test('the shrine takes the gems the dragon carries and finishes the island at th
     const shrine = thing(first, 'shrine');
     let state = newState(first);
     assert.equal(approach(first, state, shrine).can, false);
-    state = complete(first, { ...state, gems: 2 }, shrine).state;
-    assert.deepEqual([state.gems, state.placed, state.finished], [0, 2, false]);
+    state = complete(first, { ...state, gems: first.gems - 1 }, shrine).state;
+    assert.deepEqual([state.gems, state.placed, state.finished], [0, first.gems - 1, false]);
     state = complete(first, { ...state, gems: 1 }, shrine).state;
     assert.equal(state.finished, true);
     assert.equal(approach(first, state, shrine).can, false);

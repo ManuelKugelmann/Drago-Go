@@ -66,10 +66,17 @@ const DRAW = {
         box(ctx, px + T * 0.16, py + T * 0.62, T * 0.68, T * 0.09, T * 0.03, WOOD);
         box(ctx, px + T * 0.43, py + T * 0.44, T * 0.14, T * 0.16, T * 0.03, GOLD);
     },
-    bridge(ctx, px, py, T, { done, steps }) {
+    bridge(ctx, px, py, T, { done, steps, turned }) {
+        if (turned) { // the river runs across here: the boards lie the other way
+            ctx.save();
+            ctx.translate(px + T / 2, py + T / 2);
+            ctx.rotate(Math.PI / 2);
+            ctx.translate(-px - T / 2, -py - T / 2);
+        }
         for (const x of [0, 0.9]) for (const y of [0.12, 0.8]) box(ctx, px + T * x, py + T * y, T * 0.1, T * 0.12, T * 0.03, WOOD_DARK);
         const boards = done ? 4 : steps * 2;
         for (let n = 0; n < boards; n++) box(ctx, px - T * 0.04, py + T * (0.2 + n * 0.155), T * 1.08, T * 0.13, T * 0.03, n % 2 ? PLANK : WOOD);
+        if (turned) ctx.restore();
     },
     guardian(ctx, px, py, T, { done, steps }) {
         // awake it has stepped to the side of the way and is small enough to pass
@@ -116,8 +123,8 @@ const DRAW = {
         box(ctx, px + T * 0.1, py + T * 0.2, T * 0.8, T * 0.5, T * 0.1, STONE);
         box(ctx, px + T * 0.16, py + T * 0.24, T * 0.68, T * 0.12, T * 0.05, STONE_LIT);
         for (let n = 0; n < wanted; n++) {
-            const x = px + T * (0.5 + (n - (wanted - 1) / 2) * 0.22), y = py + T * 0.5;
-            ellipse(ctx, x, y, T * 0.085, T * 0.085, n < placed ? GEM : STONE_DARK);
+            const x = px + T * (0.5 + (n - (wanted - 1) / 2) * 0.19), y = py + T * 0.5;
+            ellipse(ctx, x, y, T * 0.075, T * 0.075, n < placed ? GEM : STONE_DARK);
             if (n < placed) ellipse(ctx, x - T * 0.025, y - T * 0.03, T * 0.025, T * 0.025, '#ffffff');
         }
     },
@@ -127,5 +134,6 @@ const DRAW = {
 export function drawThing(ctx, island, state, thing, T) {
     DRAW[thing.kind]?.(ctx, thing.x * T, thing.y * T, T, {
         done: Boolean(state.done[thing.id]), steps: state.steps[thing.id] ?? 0, placed: state.placed, wanted: island.gems,
+        turned: island.tiles[thing.y][thing.x - 1] === 'river',
     });
 }
