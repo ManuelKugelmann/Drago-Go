@@ -428,7 +428,7 @@ export async function openMap(root, { test = false } = {}) {
             minZoom: 15.5,
             // Compact: on a phone the full attribution line would cover the bottom of the screen.
             attributionControl: { compact: true },
-            maxZoom: 18,
+            maxZoom: 17.5,
             pitch: 45,
             maxPitch: 60,
             // The child is always in the middle: the map cannot be pushed away, only turned, tilted and zoomed.
@@ -543,7 +543,7 @@ export async function openMap(root, { test = false } = {}) {
         });
         // Dragons, bushes and signposts belong to the world: they grow and shrink with it when zooming.
         const fitMarkers = () => {
-            const scale = Math.max(0.55, Math.min(2.2, 2 ** (map.getZoom() - 15.5)));
+            const scale = Math.max(1, Math.min(4, 2 ** (map.getZoom() - 15.5))); // the same law as the trees (paint.js): twice as large per zoom level
             $('.map-screen').style.setProperty('--world-scale', scale.toFixed(3));
         };
         map.on('zoom', fitMarkers);
