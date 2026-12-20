@@ -25,7 +25,9 @@ import { growthOf } from '../care/growth.js';
 import { load, save, update } from '../storage/storage.js';
 import { keepAwake } from './awake.js';
 import { basketSvg } from './basket.js';
-import { circlePolygon, distanceMeters, wanderAround } from './geo.js';
+import { circlePolygon, distanceMeters, offset, wanderAround } from './geo.js';
+import { awayNow, cameBack } from '../care/exploring.js';
+import { exploreLine } from '../data/explore.js';
 import { startLife } from './life.js';
 import { TEST_START, watchLocation } from './location.js';
 import { paintMap } from './paint.js';
@@ -227,26 +229,104 @@ export async function openMap(root, { test = false } = {}) {
      */
     function resolve(spawn) {
         if (resolved.has(spawn.id)) return resolved.get(spawn.id);
-        const at = [spawn.lon, spawn.lat];
-        if (!mapReady || !map.areTilesLoaded() || !map.getBounds().contains(at)) {
-            // Without a map (no network) the dragons still come; their place cannot be checked then.
-            return mapMissing ? { species: pickSpecies(spawn.roll, undefined), lat: spawn.lat, lon: spawn.lon } : null;
-        }
-        const point = map.project(at);
-        const under = map.queryRenderedFeatures(point).map((f) => ({ layer: f.sourceLayer, class: f.properties?.class }));
-        const species = pickSpecies(spawn.roll, followsTerrain(spawn.seed) ? categoryFromTerrain(under) : undefined);
-        let home = { species, lat: spawn.lat, lon: spawn.lon };
-        if (isPrivateGround(under)) {
-            // Not in a garden: the dragon waits on the nearest way a child can walk on.
-            const around = [[point.x - WAY_SEARCH_PX, point.y - WAY_SEARCH_PX], [point.x + WAY_SEARCH_PX, point.y + WAY_SEARCH_PX]];
-            const ways = map.queryRenderedFeatures(around)
-                .filter((f) => f.sourceLayer === 'transportation' && WALKABLE_WAYS.has(f.properties?.class))
-                .flatMap((f) => (f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : []));
-            const onWay = nearestOnWays(spawn, ways, WAY_SEARCH_M);
-            home = onWay ? { species, ...onWay } : false;
-        }
+        const spot = standingPlace(spawn.lat, spawn.lon);
+        // Without a map (no network) the dragons still come; their place cannot be checked then.
+        if (spot === null) return mapMissing ? { species: pickSpecies(spawn.roll, undefined), lat: spawn.lat, lon: spawn.lon } : null;
+        const species = pickSpecies(spawn.roll, followsTerrain(spawn.seed) ? categoryFromTerrain(spot.under) : undefined);
+        const home = spot.lat === undefined ? false : { species, lat: spot.lat, lon: spot.lon };
         resolved.set(spawn.id, home);
         return home;
+    }
+
+    /**
+     * Where a dragon may stand near this point: { under, lat, lon } – the point itself on public ground, the
+     * nearest walkable way when it is a garden or a house, { under } alone when no way is near. null while the
+     * map there is not known yet.
+     */
+    function standingPlace(lat, lon) {
+        const at = [lon, lat];
+        if (!mapReady || !map.areTilesLoaded() || !map.getBounds().contains(at)) return null;
+        const point = map.project(at);
+        const under = map.queryRenderedFeatures(point).map((f) => ({ layer: f.sourceLayer, class: f.properties?.class }));
+        if (!isPrivateGround(under)) return { under, lat, lon };
+        const around = [[point.x - WAY_SEARCH_PX, point.y - WAY_SEARCH_PX], [point.x + WAY_SEARCH_PX, point.y + WAY_SEARCH_PX]];
+        const ways = map.queryRenderedFeatures(around)
+            .filter((f) => f.sourceLayer === 'transportation' && WALKABLE_WAYS.has(f.properties?.class))
+            .flatMap((f) => (f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : []));
+        const onWay = nearestOnWays({ lat, lon }, ways, WAY_SEARCH_M);
+        return onWay ? { under, ...onWay } : { under };
+    }
+
+    // ---- One of the child's own dragons has gone exploring (rules: src/care/explore.js) ----
+    // It waits near the child, marked as theirs. Where it waits is worked out from where the child is when it is
+    // first shown, kept only while the map is open and never stored.
+    /** { friend, until, at, marker, element } while a dragon is out and shown */
+    let explorer = null;
+    let explorerAsked = 0;
+    function hideExplorer() {
+        explorer?.marker.remove();
+        explorer = null;
+    }
+    async function showExplorer() {
+        if (!me || !mapReady || inEncounter) return;
+        explorerAsked = Date.now();
+        const wasOut = explorer?.friend;
+        const [away] = await awayNow(friends, await load('care', {}));
+        if (!away) {
+            // its time was up while the map was open: it went home by itself
+            if (wasOut) toast(exploreLine('home', wasOut.name), 6000);
+            hideExplorer();
+            return;
+        }
+        if (explorer?.friend.id === away.friend.id) return;
+        hideExplorer();
+        // a direction and a distance that belong to this dragon; the first that is public ground is taken
+        const seed = away.friend.seed >>> 0;
+        let at = null;
+        for (let turn = 0; turn < 4 && !at; turn++) {
+            const spot = standingPlace(...Object.values(offset(me, 90 + (seed % 70), (seed % 360) + turn * 90)));
+            if (spot === null) return; // the map there is not known yet: try again later
+            if (spot.lat !== undefined) at = { lat: spot.lat, lon: spot.lon };
+        }
+        if (!at) return;
+        const dragon = { ...away.friend, ...at };
+        const element = document.createElement('button');
+        element.type = 'button';
+        element.className = 'dragon-marker own';
+        element.setAttribute('aria-label', `${dragon.name}, dein Drache. Er ist auf Entdeckungsreise.`);
+        try {
+            element.append(dragonImage(dragon, MARKER_PX, { compact: true, growth: 0 }));
+        } catch (error) {
+            console.warn(error);
+            element.innerHTML = dragonSvg(dragon, MARKER_PX);
+        }
+        element.addEventListener('click', (event) => {
+            event.stopPropagation();
+            meetExplorer();
+        });
+        const marker = new Marker({ element: pin(element), anchor: 'bottom' }).setLngLat([at.lon, at.lat]).addTo(map);
+        explorer = { friend: away.friend, until: away.until, at, dragon, marker, element };
+        element.classList.toggle('near', distanceMeters(me, at) <= reach);
+        toast(`${dragon.name} ist in der Nähe unterwegs. Findest du deinen Drachen?`, 6000);
+    }
+    async function meetExplorer() {
+        if (inEncounter || !me || !explorer) return;
+        const { dragon, friend } = explorer;
+        const distance = distanceMeters(me, dragon);
+        if (distance > reach) {
+            toast(`${dragon.name} ist noch ${Math.round(distance - reach)} m zu weit weg. Geh näher ran!`);
+            return;
+        }
+        inEncounter = true;
+        const under = mapReady ? map.queryRenderedFeatures(map.project([dragon.lon, dragon.lat])) : [];
+        const scene = sceneFor(under.map((f) => ({ layer: f.sourceLayer, class: f.properties?.class })), dragon.category, SCENES);
+        const { joined } = await startEncounter(dragon, { scene, returning: true });
+        inEncounter = false;
+        if (!joined) return;
+        await cameBack(friend.id, { found: true });
+        hideExplorer();
+        showFriends();
+        toast(exploreLine('found', friend.name), 7000);
     }
 
     function addDragon(spawn, species) {
@@ -326,6 +406,9 @@ export async function openMap(root, { test = false } = {}) {
     /** Brings the dragons on the map in line with place and time. */
     function refresh() {
         if (!me || !map) return;
+        // the dragon that is out exploring: looked for once a minute, and its glow follows the reach
+        if (Date.now() - explorerAsked > 60000) showExplorer();
+        explorer?.element.classList.toggle('near', distanceMeters(me, explorer.at) <= reach);
         const live = new Set();
         const now = Date.now();
         const spawns = spawnsAround(me, VIEW_RADIUS_M, now);
@@ -498,7 +581,7 @@ export async function openMap(root, { test = false } = {}) {
         });
         camp = createCamp($('.map-screen'), {
             // The number of dragons may have changed in there (it cannot today, but the sign stays honest).
-            home: async () => { await openHome(); friends = await load('friends', []); showFriends(); },
+            home: async () => { await openHome(); friends = await load('friends', []); showFriends(); showExplorer(); },
             garden: () => openGarden(),
             quests: () => openQuests(),
             cave: () => enterCave()

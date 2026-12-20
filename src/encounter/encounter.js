@@ -11,6 +11,7 @@ import { asked, likes, closed } from '../storage/learned.js';
 import { load, save } from '../storage/storage.js';
 import { cameraBackdrop, hasCamera } from '../ar/camera.js';
 import { PHOTO_TEXT } from '../data/photo.js';
+import { EXPLORE_TEXT, exploreLine } from '../data/explore.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
 import { NEEDED, applyAnswer, startProgress } from './progress.js';
 import { buildScene, standOn } from './scene.js';
@@ -20,9 +21,10 @@ const PRAISE = ['Richtig!', 'Super!', 'Genau!', 'Toll gemacht!'];
 
 /**
  * Opens the encounter over the map. Resolves with { joined } when it closes.
+ * returning: one of the child's own dragons, met on its trip – it comes home, it does not join anew.
  * scene: id from src/data/scenes.js – the surroundings on the map; without it the dragon's own home is shown.
  */
-export async function startEncounter(dragon, { first = false, scene = dragon.category } = {}) {
+export async function startEncounter(dragon, { first = false, scene = dragon.category, returning = false } = {}) {
     const grade = await load('grade', 1);
     // the child's choice from last time: the camera picture instead of the painted place
     const cameraWanted = await load('encounterCamera', false);
@@ -88,7 +90,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         };
 
         $('h2').textContent = dragon.name;
-        $('.encounter-category').textContent = `${CATEGORIES[dragon.category]?.name ?? ''} · ${likes(dragon.subject)}`;
+        $('.encounter-category').textContent = `${CATEGORIES[dragon.category]?.name ?? ''} · ${returning ? EXPLORE_TEXT.awayShort : likes(dragon.subject)}`;
 
         // Live animated dragon; the drawn picture is the fallback if the canvas rig fails.
         let live = null;
@@ -111,6 +113,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 if (!sheet.isConnected) return cameraOff(); // closed while the browser was asking
                 place.classList.add('with-camera');
                 cameraButton.setAttribute('aria-pressed', 'true');
+                if (!quiet) say('Schau, da bin ich!');
             } catch (error) {
                 if (!quiet) say(error?.name === 'NotAllowedError' ? PHOTO_TEXT.denied : PHOTO_TEXT.missing);
             }
@@ -124,7 +127,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             // the first tap only explains and sends the child to an adult; the second asks the browser
             if (!explained) {
                 explained = true;
-                say(PHOTO_TEXT.ask);
+                say('Für die Kamera frag einen Erwachsenen. Dann tippe nochmal.');
                 return;
             }
             await cameraOn();
@@ -204,7 +207,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 // what this kind of dragon is good at in the adventure – a reason to take it along
                 // (not for the very first friend: the child has not seen an adventure yet)
                 const can = first ? null : ABILITIES[dragon.category]?.can;
-                say(`${dragon.name} mag dich und kommt mit!${can ? ` ${can}` : ''}`);
+                say(returning ? exploreLine('found', dragon.name) : `${dragon.name} mag dich und kommt mit!${can ? ` ${can}` : ''}`);
                 $('.encounter-done').focus();
                 stand();
                 return;
@@ -238,7 +241,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         $('.encounter-close').addEventListener('click', () => close(false));
         $('.encounter-done').addEventListener('click', () => close(true));
 
-        say(`Löse ${NEEDED} Aufgaben, dann komme ich mit!`);
+        say(returning ? `Ich habe so viel entdeckt! Löse ${NEEDED} Aufgaben, dann komme ich heim.` : `Löse ${NEEDED} Aufgaben, dann komme ich mit!`);
         showStars();
         nextTask();
         document.body.append(sheet);
