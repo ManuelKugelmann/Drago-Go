@@ -50,7 +50,9 @@ test('German from grade 2 also sorts by kind of word', () => {
 });
 
 test('English and Italian sort a word to its translation, with wrong bins of the same kind', () => {
-    for (const [subject, field, grade, words] of [['english', 'en', 3, FIRST], ['english', 'en', 7, [...FIRST, ...MORE_WORDS.flat()]], ['italian', 'it', 3, FIRST], ['italian', 'it', 9, FIRST]]) {
+    for (const [subject, field, grade, words] of [['english', 'en', 3, FIRST], ['english', 'en', 5, [...FIRST, ...MORE_WORDS.flat().filter((word) => (word.from ?? 1) <= 5)]],
+        ['english', 'en', 7, MORE_WORDS.flat().filter((word) => (word.from ?? 1) <= 7)], // no first words, none from grade 8
+        ['english', 'en', 13, MORE_WORDS.flat()], ['italian', 'it', 3, FIRST], ['italian', 'it', 9, FIRST]]) {
         const seen = new Set();
         for (const round of rounds(subject, grade)) {
             assertRound(round);
