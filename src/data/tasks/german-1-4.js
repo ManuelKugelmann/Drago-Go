@@ -5,6 +5,7 @@
 // "game's own" marks a kind the plan does not name: practice in reading and in words.
 import { NOUNS, VERBS, ADJECTIVES } from '../words.js';
 import { PLURALS, SPELLINGS, CASE_GAPS, TENSE_NAMES, TENSE_TIMES, TENSE_SENTENCES } from '../german.js';
+import { SPELLINGS_MORE } from '../german-secondary.js';
 import {
     SYLLABLES, VOWELS, RHYMES, OPPOSITES, COMPOUNDS, CAPITALS, PERSON_FORMS, VERB_FORMS, COMPARISONS, WORD_FAMILIES,
     SENTENCE_PARTS, SENTENCE_PART_NAMES,
@@ -28,7 +29,7 @@ export const KINDS = {
         items: [...grouped(NOUNS, 'Nomen'), ...grouped(VERBS, 'Verb'), ...grouped(ADJECTIVES, 'Adjektiv')],
         source: 'GS Deutsch 1/2, 4.3: Nomen, Verben, Adjektive',
     },
-    spelling: { shape: 'gap', question: 'Welches Wort ist richtig geschrieben?', items: SPELLINGS, source: 'GS Deutsch 1/2 and 3/4, 4.4: richtig schreiben' },
+    spelling: { shape: 'gap', question: 'Welches Wort ist richtig geschrieben?', items: [...SPELLINGS, ...SPELLINGS_MORE], source: 'GS Deutsch 1/2 and 3/4, 4.4: richtig schreiben; Gym Deutsch 5–8, 4.3 (foreign words from 6)' },
     opposite: { shape: 'pick', question: 'Was ist das Gegenteil von „{word}“?', items: OPPOSITES, source: 'game\'s own' },
     compound: { shape: 'pick', question: 'Was wird aus {word}?', items: COMPOUNDS, source: 'GS Deutsch 1/2, 4.3: Zusammensetzungen aus Nomen' },
     personForm: { shape: 'gap', question: 'Was passt?  {text}', items: PERSON_FORMS, source: 'GS Deutsch 1/2, 4.3: Verben in der passenden Personalform' },

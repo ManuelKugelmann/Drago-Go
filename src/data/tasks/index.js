@@ -13,10 +13,11 @@
 // Any item may carry `from` and `to`: the school grades in which it is asked (left out = every grade the
 // kind is asked in). Texts must fit a phone: see the limits in tests/tasks-kinds.test.mjs.
 import * as german14 from './german-1-4.js';
+import * as german513 from './german-5-13.js';
 import * as english34 from './english-3-4.js';
 import * as english513 from './english-5-13.js';
 import * as italian313 from './italian-3-13.js';
 
-export const TASK_FILES = { 'german-1-4': german14, 'english-3-4': english34, 'english-5-13': english513, 'italian-3-13': italian313 };
+export const TASK_FILES = { 'german-1-4': german14, 'german-5-13': german513, 'english-3-4': english34, 'english-5-13': english513, 'italian-3-13': italian313 };
 
 export const LANGUAGE_KINDS = Object.assign({}, ...Object.values(TASK_FILES).map((file) => file.KINDS));
