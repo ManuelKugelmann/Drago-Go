@@ -58,7 +58,10 @@ export function askTask(friend, grade) {
             misses = 0;
             const isChoice = task.input === 'choice';
             $('.home-task-question').textContent = isChoice ? task.question : `${task.question} = ?`;
-            $('.home-task-question').classList.toggle('home-task-words', isChoice && task.question.length > SHORT_QUESTION); // a long sentence is set smaller
+            // a long question is set smaller, and the dragon makes room so the answers stay on a small phone
+            const long = task.question.length > SHORT_QUESTION;
+            $('.home-task-question').classList.toggle('home-task-words', long);
+            sheet.classList.toggle('home-task-long', long);
             $('.home-task-pad').hidden = isChoice;
             $('.home-task-entry').hidden = isChoice;
             const choices = $('.home-task-choices');

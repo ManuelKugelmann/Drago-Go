@@ -61,6 +61,10 @@
     font-weight: 700;
 }
 
+/* A long question: the dragon is drawn at a little over half its size and takes that much less room. */
+.home-task-long .home-task-picture { height: 78px; }
+.home-task-long .home-task-picture > * { transform: scale(0.55); transform-origin: 50% 0; }
+
 .home-task-question.home-task-words { font-size: clamp(20px, 6.2vw, 27px); line-height: 1.25; }
 
 .home-task-entry {
