@@ -23,8 +23,8 @@ export const PICTURES = {
     'encounter-water': { model: SCHNELL, prompt: `a calm lake shore with water lilies and reeds, turquoise water, small waterfall behind, ${STYLE}` },
     'encounter-fire': { model: SCHNELL, prompt: `a friendly volcano landscape with glowing lava streams far away, warm orange rocks, embers in the air, ${STYLE}` },
     'encounter-mountain': { model: SCHNELL, prompt: `a high mountain meadow among grey rocky peaks, alpine flowers, clear sky, ${STYLE}` },
-    'encounter-meadow': { model: SCHNELL, prompt: `a wide flowering summer meadow with a field path, a wooden fence and a few fruit trees, rolling green hills behind, blue sky, ${STYLE}` },
-    'encounter-town': { model: SCHNELL, prompt: `a quiet old village lane between half-timbered farmhouses with red tiled roofs, garden walls with climbing roses, a round stone fountain, cobblestones, a church tower far behind, ${STYLE}` },
+    'encounter-meadow': { prompt: `a wide flowering summer meadow, in the upper part of the picture a field path, a wooden fence, a few fruit trees and rolling green hills under a blue sky, the lower half only soft grass and flowers, ${STYLE}` },
+    'encounter-town': { prompt: `a quiet old village square, in the upper part of the picture half-timbered farmhouses with red tiled roofs, garden walls with climbing roses, a round stone fountain and a church tower behind, the lower half only empty cobblestones, nobody there, no people, ${STYLE}` },
     home: { model: SCHNELL, prompt: `inside a cosy dragon cave home with straw nests, lanterns, a round window to a starry sky, ${STYLE}` },
 
     'start-dusk': { from: 'start', prompt: 'the same painted landscape at sunset: orange and pink sky, long warm shadows, the first lights glowing in the town windows, same hill, same path, same mountains, hand-painted anime background art, no characters, no text' },
