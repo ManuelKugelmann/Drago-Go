@@ -33,6 +33,20 @@ export function offset(start, meters, bearing) {
     return { lat: deg(lat2), lon: deg(lon2) };
 }
 
+/**
+ * Where a wandering creature is at time seconds: a slow loop of up to radius metres around home,
+ * different for every seed. Pure, so everyone sees the same dragon at the same spot.
+ */
+export function wanderAround(home, seed, seconds, radius = 9) {
+    const a = ((seed >>> 3) % 628) / 100, b = ((seed >>> 11) % 628) / 100;
+    const speed = 0.03 + ((seed >>> 19) % 20) / 1000; // one loop takes two to three minutes
+    const east = Math.sin(seconds * speed + a) * 0.7 + Math.sin(seconds * speed * 2.3 + b) * 0.3;
+    const north = Math.cos(seconds * speed * 0.8 + b) * 0.7 + Math.sin(seconds * speed * 1.7 + a) * 0.3;
+    // both parts stay within -1..1, so 0.7 of the radius keeps the creature inside its circle
+    const distance = Math.hypot(east, north) * radius * 0.7;
+    return offset(home, distance, (Math.atan2(east, north) * 180) / Math.PI);
+}
+
 /** GeoJSON polygon: circle of radius metres around center. */
 export function circlePolygon(center, radius, corners = 48) {
     const ring = [];

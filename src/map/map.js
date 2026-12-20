@@ -17,7 +17,7 @@ import { earnStars } from '../garden/earn.js';
 import { openGarden } from '../garden/garden.js';
 import { openQuests } from '../quests/quests.js';
 import { load, update } from '../storage/storage.js';
-import { circlePolygon, distanceMeters } from './geo.js';
+import { circlePolygon, distanceMeters, wanderAround } from './geo.js';
 import { startLife } from './life.js';
 import { TEST_START, watchLocation } from './location.js';
 import { paintMap } from './paint.js';
@@ -363,6 +363,17 @@ export async function openMap(root, { test = false } = {}) {
             });
         }
         setInterval(refresh, REFRESH_MS);
+        // Dragons do not stand still: each strolls a slow loop around its place.
+        if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+            setInterval(() => {
+                if (document.hidden || inEncounter) return;
+                const seconds = Date.now() / 1000;
+                for (const { dragon, marker } of shown.values()) {
+                    const at = wanderAround(dragon, dragon.seed, seconds);
+                    marker.setLngLat([at.lon, at.lat]);
+                }
+            }, 120);
+        }
     }
 
 

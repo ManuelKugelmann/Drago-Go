@@ -290,3 +290,17 @@ test('sounds: every tune stays inside the scale and is shorter than a second', (
         assert.ok(tune.volume > 0 && tune.volume <= 0.6, name);
     }
 });
+
+import { wanderAround } from '../src/map/geo.js';
+
+test('wandering: a dragon stays near its place, moves slowly, and is the same for everyone', () => {
+    let last = null;
+    for (let seconds = 0; seconds < 600; seconds += 1) {
+        const at = wanderAround(PLACE, 123456789, seconds);
+        assert.ok(distanceMeters(PLACE, at) <= 9.01);
+        if (last) assert.ok(distanceMeters(last, at) < 1.5, 'no more than a slow walk per second');
+        last = at;
+    }
+    assert.deepEqual(wanderAround(PLACE, 42, 100), wanderAround(PLACE, 42, 100));
+    assert.notDeepEqual(wanderAround(PLACE, 42, 100), wanderAround(PLACE, 43, 100));
+});
