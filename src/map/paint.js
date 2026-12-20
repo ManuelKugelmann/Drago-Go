@@ -210,7 +210,14 @@ function restyle(map, layer) {
         paint('fill-extrusion-pattern', 'paint-wall');
         paint('fill-extrusion-opacity', 1);
     } else if (type === 'line') {
-        if (source === 'waterway') paint('line-color', COLORS.water);
+        if (source === 'waterway') {
+            paint('line-color', COLORS.water);
+            // The tiles only say what kind of water it is, not how wide: rivers are drawn broad, streams
+            // and ditches narrow, all growing with the zoom like real widths would.
+            const meters = ['match', ['get', 'class'], 'river', 9, 'canal', 7, 'stream', 2.5, 1.5];
+            paint('line-width', ['interpolate', ['exponential', 2], ['zoom'], 13, ['*', meters, 0.11], 19, ['*', meters, 7]]);
+            paint('line-opacity', 1);
+        }
         else if (source === 'park') paint('line-color', shade(COLORS.grass, -0.18));
         else if (source === 'transportation') {
             if (/rail|transit/.test(id)) paint('line-color', COLORS.rail);
