@@ -1,66 +1,50 @@
-// German, English and Italian tasks from the lists in src/data/. The child taps one of three answers.
-// Which kinds a grade gets is in src/data/curriculum.js. Question texts are German because the
-// player reads them. Each generator takes (random, grade) and returns a task.
+// German, English and Italian tasks. The child taps one of three answers.
+// The kinds are data (src/data/tasks/); which kinds a grade gets is in src/data/curriculum.js.
+// Here are only the shapes: how a kind and one of its items become a task. Question texts are German
+// because the player reads them.
 import { LANGUAGE_BY_GRADE } from '../data/curriculum.js';
-import { NOUNS, VERBS, ADJECTIVES } from '../data/words.js';
-import { PLURALS, SPELLINGS, CASE_GAPS, TENSE_NAMES, TENSE_SENTENCES } from '../data/german.js';
-import { MORE_WORDS, GRAMMAR_GAPS } from '../data/english.js';
+import { LANGUAGE_KINDS } from '../data/tasks/index.js';
 import { pick, shuffled, weighted } from './chance.js';
 import { tapped } from './answers.js';
 
-const ARTICLES = ['der', 'die', 'das'];
-const WORD_KINDS = [
-    { name: 'Nomen', words: NOUNS },
-    { name: 'Verb', words: VERBS },
-    { name: 'Adjektiv', words: ADJECTIVES },
-];
-const FIRST_WORDS = [NOUNS, VERBS, ADJECTIVES];
+const LAST_GRADE = 13;
+const CHOICES = 3;
 
-// An entry with `forms`: the right one first, then two wrong ones.
-function fromForms(random, question, [right, ...wrong]) {
-    return tapped(random, question, right, wrong);
+const inBand = (grade) => (item) => (item.from ?? 1) <= grade && grade <= (item.to ?? LAST_GRADE);
+const filled = (question, item) => question.replace(/\{(\w+)\}/g, (_, field) => item[field]);
+
+// An item with `forms`: the right one first, then two wrong ones.
+function fromForms(random, kind, items) {
+    const item = pick(random, items);
+    const [right, ...wrong] = item.forms;
+    return tapped(random, filled(kind.question, item), right, wrong);
 }
 
-const upTo = (list, grade) => list.filter((entry) => entry.from <= grade);
-
-// The right word plus two other words of the same kind.
-function translation(random, lists, field, language) {
-    const [word, ...others] = shuffled(random, pick(random, lists));
-    return tapped(random, `Was heißt „${word.de}“ auf ${language}?`, word[field], others.map((each) => each[field]));
+// The items of one group, each group that has items being as likely as the others.
+function evenly(random, kind, items) {
+    const group = pick(random, kind.groups.filter((each) => items.some((item) => item.group === each)));
+    return items.filter((item) => item.group === group);
 }
 
-const GENERATORS = {
-    article(random) {
-        const noun = pick(random, NOUNS);
-        return { question: `der, die oder das?  ___ ${noun.de}`, answer: noun.article, input: 'choice', choices: [...ARTICLES] };
+const SHAPES = {
+    gap: { pool: (kind, grade) => kind.items.filter(inBand(grade)), task: fromForms },
+    pick: { pool: (kind, grade) => kind.items.filter(inBand(grade)), task: fromForms },
+    sort: {
+        pool: (kind, grade) => kind.items.filter(inBand(grade)),
+        task(random, kind, items) {
+            const item = pick(random, kind.even ? evenly(random, kind, items) : items);
+            const question = filled(kind.question, item);
+            if (kind.groups.length <= CHOICES) return { question, answer: item.group, input: 'choice', choices: [...kind.groups] };
+            return tapped(random, question, item.group, shuffled(random, kind.groups.filter((group) => group !== item.group)));
+        },
     },
-    plural(random) {
-        const { word, forms } = pick(random, PLURALS);
-        return fromForms(random, `Was ist die Mehrzahl von „${word}“?`, forms);
-    },
-    wordKind(random) {
-        const kind = pick(random, WORD_KINDS);
-        const word = pick(random, kind.words);
-        return { question: `Welche Wortart ist „${word.de}“?`, answer: kind.name, input: 'choice', choices: WORD_KINDS.map((each) => each.name) };
-    },
-    spelling(random, grade) {
-        return fromForms(random, 'Welches Wort ist richtig geschrieben?', pick(random, upTo(SPELLINGS, grade)).forms);
-    },
-    caseGap(random) {
-        const { text, forms } = pick(random, CASE_GAPS);
-        return fromForms(random, `Welches Wort passt?  ${text}`, forms);
-    },
-    tense(random) {
-        const sentence = pick(random, TENSE_SENTENCES);
-        const [tense, ...others] = shuffled(random, Object.keys(TENSE_NAMES));
-        return tapped(random, `Welche Zeit ist das?  „${sentence[tense]}“`, TENSE_NAMES[tense], others.map((each) => TENSE_NAMES[each]));
-    },
-    words: (random) => translation(random, FIRST_WORDS, 'en', 'Englisch'),
-    moreWords: (random) => translation(random, MORE_WORDS, 'en', 'Englisch'),
-    italianWords: (random) => translation(random, FIRST_WORDS, 'it', 'Italienisch'),
-    grammar(random, grade) {
-        const { text, forms } = pick(random, upTo(GRAMMAR_GAPS, grade));
-        return fromForms(random, `Welches Wort passt?  ${text}`, forms);
+    translate: {
+        // a list needs enough words for one right and two wrong answers
+        pool: (kind, grade) => kind.lists.map((list) => list.filter(inBand(grade))).filter((list) => list.length >= CHOICES),
+        task(random, kind, lists) {
+            const [word, ...others] = shuffled(random, pick(random, lists));
+            return tapped(random, filled(kind.question, word), word[kind.field], others.map((each) => each[kind.field]));
+        },
     },
 };
 
@@ -68,5 +52,11 @@ const GENERATORS = {
 export function languageTask(subject, grade, random) {
     const number = Math.round(Number(grade)) || 1;
     const level = LANGUAGE_BY_GRADE[subject]?.findLast((row) => row.from <= number);
-    return level ? GENERATORS[weighted(random, level.kinds)](random, number) : null;
+    if (!level) return null;
+    // a kind whose items are all outside this grade is not asked
+    const pools = new Map(Object.keys(level.kinds).map((id) => [id, SHAPES[LANGUAGE_KINDS[id].shape].pool(LANGUAGE_KINDS[id], number)]));
+    const kinds = Object.fromEntries(Object.entries(level.kinds).filter(([id]) => pools.get(id).length));
+    if (!Object.keys(kinds).length) return null;
+    const id = weighted(random, kinds);
+    return SHAPES[LANGUAGE_KINDS[id].shape].task(random, LANGUAGE_KINDS[id], pools.get(id));
 }

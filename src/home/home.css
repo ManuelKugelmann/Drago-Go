@@ -61,6 +61,8 @@
     font-weight: 700;
 }
 
+.home-task-question.home-task-words { font-size: clamp(20px, 6.2vw, 27px); line-height: 1.25; }
+
 .home-task-entry {
     display: block;
     min-width: 5em;

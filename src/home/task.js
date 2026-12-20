@@ -2,10 +2,12 @@
 // Wrong answers only mean "try again"; after two misses the dragon offers another task.
 import { dragonImage } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
-import { check, newTask } from '../tasks/tasks.js';
+import { check, newTask, remembered } from '../tasks/tasks.js';
 
 const MAX_DIGITS = 5;
 const TRIES_PER_TASK = 2;
+const SHORT_QUESTION = 36; // letters that fit in the large writing without pushing the answers off a small phone
+let recent = []; // the tasks asked a moment ago, with any dragon, so they do not come again at once
 
 /** Resolves true when the child solved a task, false when the panel was closed before. */
 export function askTask(friend, grade) {
@@ -50,11 +52,13 @@ export function askTask(friend, grade) {
         }
 
         function nextTask() {
-            task = newTask({ subject: friend.subject, grade, random: Math.random });
+            task = newTask({ subject: friend.subject, grade, random: Math.random, recent });
+            recent = remembered(recent, task);
             entry = '';
             misses = 0;
             const isChoice = task.input === 'choice';
             $('.home-task-question').textContent = isChoice ? task.question : `${task.question} = ?`;
+            $('.home-task-question').classList.toggle('home-task-words', isChoice && task.question.length > SHORT_QUESTION); // a long sentence is set smaller
             $('.home-task-pad').hidden = isChoice;
             $('.home-task-entry').hidden = isChoice;
             const choices = $('.home-task-choices');

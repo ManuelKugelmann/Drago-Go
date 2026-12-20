@@ -54,7 +54,7 @@ export const GRAMMAR_GAPS = [
     { from: 5, text: 'There are three ___ on the table.', forms: ['books', 'book', 'bookes'] },
     { from: 5, text: 'Look! The dragon ___ flying.', forms: ['is', 'are', 'am'] },
     { from: 5, text: '___ you like apples?', forms: ['Do', 'Does', 'Are'] },
-    { from: 5, text: 'My sister ___ like spiders.', forms: ['doesn’t', 'don’t', 'isn’t'] },
+    { from: 5, text: 'My sister ___ like spiders.', forms: ['doesn’t', 'don’t', 'not'] },
     { from: 5, text: 'Two ___ are in the box.', forms: ['mice', 'mouses', 'mouse'] },
     { from: 5, text: 'Yesterday we ___ football.', forms: ['played', 'play', 'plays'] },
     { from: 5, text: 'Last week she ___ to London.', forms: ['went', 'goed', 'goes'] },
