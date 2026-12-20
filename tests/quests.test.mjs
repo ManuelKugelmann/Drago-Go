@@ -8,7 +8,7 @@ import { createStore } from '../src/storage/store.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOON = 20000 * DAY + DAY / 2;
-const ALL = { friend: true, hungry: true, game: true, room: true };
+const ALL = { friend: true, hungry: true, game: true, room: true, crystal: true, gems: true };
 const NEW_PLAYER = { friend: false, hungry: false, game: false, room: true };
 const byId = (id) => QUESTS.find((goal) => goal.id === id);
 const fresh = (now = NOON, possible = ALL) => today(null, now, possible, QUESTS, QUESTS_PER_DAY);
@@ -80,7 +80,7 @@ test('full days only ever count up: a missed day or week takes nothing away', ()
     let state = fresh(NOON);
     const finishDay = (from) => {
         let now = from;
-        for (const goal of board(now, QUESTS)) for (let n = 0; n < goal.target; n++) now = count(now, byId(goal.id).event, { count: 1, meters: 1 }, QUESTS).state;
+        for (const goal of board(now, QUESTS)) for (let n = 0; n < goal.target; n++) now = count(now, byId(goal.id).event, { count: 1, meters: 1, ...byId(goal.id).only }, QUESTS).state;
         return now;
     };
     state = finishDay(state);
@@ -135,7 +135,7 @@ test('the keeper brings new goals on a new day and keeps the count of full days'
     const { keeper, emit, clock, settle, paid } = setUp();
     keeper.start();
     await settle();
-    for (const goal of (await keeper.view()).goals) for (let n = 0; n < goal.target; n++) emit(byId(goal.id).event, { count: 1, meters: 1, friendId: 'a' });
+    for (const goal of (await keeper.view()).goals) for (let n = 0; n < goal.target; n++) emit(byId(goal.id).event, { count: 1, meters: 1, friendId: 'a', ...byId(goal.id).only });
     await settle();
     let view = await keeper.view();
     assert.deepEqual([view.full, view.fullDays, paid.length], [true, 1, 3]);
@@ -164,4 +164,28 @@ test('walking counts in metres towards the walking goal', () => {
     assert.equal(count(state, 'walk:stretch', {}, QUESTS).state, state);
     assert.ok(QUEST_EVENTS.includes('walk:stretch'));
     assert.ok(QUESTS.every((goal) => QUEST_EVENTS.includes(goal.event)));
+});
+
+test('a goal for one mini-game counts only that game, and a found crystal counts', () => {
+    const state = { version: VERSION, day: 1, goals: [{ id: 'gems-1', count: 0, done: false }, { id: 'crystal-1', count: 0, done: false }], full: false, fullDays: 0 };
+    assert.equal(count(state, 'game:won', { friendId: 'a', game: 'pairs' }, QUESTS).state, state);
+    assert.equal(count(state, 'game:won', { friendId: 'a' }, QUESTS).state, state);
+    const won = count(state, 'game:won', { friendId: 'a', game: 'gems' }, QUESTS);
+    assert.deepEqual(won.finished, ['gems-1']);
+    const found = count(won.state, 'secret:found', { friendId: 'a', level: 'sea' }, QUESTS);
+    assert.deepEqual([found.finished, found.full], [['crystal-1'], true]);
+    assert.ok(QUEST_EVENTS.includes('secret:found'));
+});
+
+test('the new goals are only drawn when they can be reached, and never next to a goal of the same kind', () => {
+    const drawn = new Set();
+    for (let day = 0; day < 400; day++) {
+        const goals = drawGoals(QUESTS, day, ALL, QUESTS_PER_DAY).map((id) => QUESTS.find((goal) => goal.id === id));
+        assert.equal(goals.length, QUESTS_PER_DAY);
+        assert.equal(new Set(goals.map((goal) => goal.event)).size, goals.length, 'two goals of one kind');
+        for (const goal of goals) drawn.add(goal.id);
+        const without = drawGoals(QUESTS, day, { ...ALL, crystal: false, gems: false }, QUESTS_PER_DAY);
+        assert.ok(!without.includes('crystal-1') && !without.includes('gems-1'));
+    }
+    assert.deepEqual([...drawn].sort(), QUESTS.map((goal) => goal.id).sort(), 'every goal comes up some day');
 });

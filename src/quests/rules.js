@@ -30,7 +30,7 @@ function shuffled(list, chance) {
 }
 
 /**
- * The goals for one day: only ones that can be reached (`possible`: { friend, hungry, game, room }),
+ * The goals for one day: only ones that can be reached (`possible`: { friend, hungry, game, room, crystal, gems }),
  * never two that count the same event, and one go-outside goal at most while others are left.
  */
 export function drawGoals(pool, day, possible, perDay) {
@@ -72,6 +72,7 @@ export function count(state, event, data, pool) {
     const goals = state.goals.map((goal) => {
         const rule = pool.find((one) => one.id === goal.id);
         if (goal.done || rule.event !== event) return goal;
+        if (rule.only && Object.entries(rule.only).some(([field, value]) => data?.[field] !== value)) return goal;
         const gain = rule.sum ? wholeNumber(data?.[rule.sum]) : 1;
         if (gain === 0) return goal;
         const total = Math.min(rule.target, goal.count + gain);
