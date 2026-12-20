@@ -421,6 +421,8 @@ button:disabled { opacity: 0.7; }
 /* Markers are part of the world: they grow and shrink with the map (see fitMarkers in map.js). The map library
    moves the pin; the thing itself hangs on the pin by its foot and is scaled there, so it stays on its spot. */
 .map-pin { width: 0; height: 0; }
+/* Trial: the dragon is drawn in the map's 3D scene; the marker stays, unseen, as the thing to tap. */
+.scene3d .dragon-marker > *, .scene3d .dragon-marker::before { opacity: 0; }
 
 .map-pin > * {
     position: absolute;

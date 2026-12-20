@@ -27,6 +27,7 @@ import { basketSvg } from './basket.js';
 import { circlePolygon, distanceMeters, wanderAround } from './geo.js';
 import { startLife } from './life.js';
 import { TEST_START, watchLocation } from './location.js';
+import { createBillboardLayer, metresOf } from './billboards.js';
 import { paintMap } from './paint.js';
 import { createPlaceMarkers } from './placeMarkers.js';
 import { watchFrameRate } from './quality.js';
@@ -49,6 +50,9 @@ const REFRESH_MS = 15000;
 /** How long the map may take to arrive before the child is told that it does not load. */
 const MAP_PATIENCE_MS = 12000;
 const MARKER_PX = 76;
+const MARKER_ZOOM = 15.5; // the zoom at which a marker has its own size; it is that large in the world
+// Trial (?scene3d): dragons stand in the map's 3D scene instead of lying over it.
+const SCENE_3D = new URLSearchParams(location.search).has('scene3d');
 /** The animated strip draws the dragon at about three quarters of its box, so the box is larger. */
 const STRIP_PX = 100;
 
@@ -249,10 +253,22 @@ export async function openMap(root, { test = false } = {}) {
             meet(dragon);
         });
         animate(dragon, element);
+        onStage(dragon, element.querySelector('canvas'));
         const marker = new Marker({ element: pin(element), anchor: 'bottom' }).setLngLat([dragon.lon, dragon.lat]).addTo(map);
         const entry = { dragon, marker, element };
         shown.set(dragon.id, entry);
         return entry;
+    }
+
+    // The stage: the layer in the map's 3D scene that shows the dragons (trial). The marker stays as the thing to tap.
+    // px: the size one picture has as a marker at MARKER_ZOOM – it is that large in the world.
+    let stage = null;
+    const staged = new Map();
+    function onStage(dragon, picture, px = MARKER_PX, frames = 1, seconds = 1) {
+        if (!SCENE_3D || !picture) return;
+        const size = metresOf(px, MARKER_ZOOM, dragon.lat);
+        staged.set(dragon.id, { lon: dragon.lon, lat: dragon.lat, width: size, height: size, picture, frames, seconds });
+        stage?.put(dragon.id, staged.get(dragon.id));
     }
 
     // Dragons on the map breathe, sway and blink: each gets a strip of frames of its idle loop.
@@ -290,6 +306,7 @@ export async function openMap(root, { test = false } = {}) {
                 box.className = 'dragon-strip';
                 box.append(strip.canvas);
                 element.replaceChildren(box);
+                onStage(dragon, strip.canvas, STRIP_PX, strip.frames, strip.seconds);
             }
             later();
         };
@@ -330,6 +347,8 @@ export async function openMap(root, { test = false } = {}) {
         for (const [id, entry] of shown) {
             if (live.has(id)) continue;
             entry.marker.remove();
+            staged.delete(id);
+            stage?.remove(id);
             shown.delete(id);
         }
     }
@@ -534,6 +553,12 @@ export async function openMap(root, { test = false } = {}) {
             } catch (error) {
                 // Without the painted look the plain map still works.
                 console.warn(error);
+            }
+            if (SCENE_3D) {
+                stage = createBillboardLayer('stage', me);
+                map.addLayer(stage);
+                $('.map-screen').classList.add('scene3d');
+                for (const [id, item] of staged) stage.put(id, item);
             }
             map.addSource('reach', { type: 'geojson', data: circlePolygon(me, reach) });
             map.addLayer({ id: 'reach-fill', type: 'fill', source: 'reach', paint: { 'fill-color': '#ffb347', 'fill-opacity': 0.14 } });
