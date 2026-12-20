@@ -422,3 +422,37 @@ test('needs: who needs the child, the neediest first, and a kind line for each',
         assert.ok(!/krank|stirbt|tot|schuld|vergessen|allein gelassen/i.test(line), line);
     }
 });
+
+test('reach: small on foot, grows with the speed, never beyond its largest', async () => {
+    const { reachFor, nextSpeed, REACH_WALK_M, REACH_MAX_M } = await import('../src/map/reach.js');
+    assert.equal(reachFor(0), REACH_WALK_M, 'standing');
+    assert.equal(reachFor(1.4), REACH_WALK_M, 'walking');
+    assert.ok(reachFor(5) > REACH_WALK_M && reachFor(5) < REACH_MAX_M, 'on a bike');
+    assert.ok(reachFor(8) > reachFor(5), 'faster reaches further');
+    assert.equal(reachFor(14), REACH_MAX_M, 'in a car');
+    assert.equal(reachFor(60), REACH_MAX_M, 'on a train');
+    assert.equal(reachFor(NaN), REACH_WALK_M, 'no speed known');
+    assert.equal(reachFor(-3), REACH_WALK_M);
+    let speed = 0;
+    speed = nextSpeed(speed, 5000, 1);
+    assert.ok(reachFor(speed) < REACH_MAX_M || speed <= 16, 'one jumping fix is capped');
+    assert.ok(speed <= 16, String(speed));
+    for (let i = 0; i < 12; i++) speed = nextSpeed(speed, 100, 10);
+    assert.ok(Math.abs(speed - 10) < 0.5, 'settles at the real speed');
+    for (let i = 0; i < 12; i++) speed = nextSpeed(speed, 0, 10);
+    assert.ok(speed < 0.5, 'standing lets it fall again');
+    assert.equal(nextSpeed(3, 10, 0), 3, 'no time passed');
+    assert.ok(Math.abs(nextSpeed('broken', 14, 10) - 0.56) < 1e-9, 'broken memory counts as standing');
+});
+
+test('orbit: a finger turns and tilts the view, within limits', async () => {
+    const { orbit, MIN_PITCH, MAX_PITCH } = await import('../src/map/orbit.js');
+    const start = { bearing: 0, pitch: 45 };
+    assert.ok(orbit(start, 100, 0).bearing < 0, 'dragging right turns the world to the right');
+    assert.equal(orbit(start, 100, 0).pitch, 45);
+    assert.equal(orbit(start, 0, -1000).pitch, MAX_PITCH);
+    assert.equal(orbit(start, 0, 1000).pitch, MIN_PITCH);
+    const round = orbit({ bearing: 170, pitch: 45 }, -100, 0).bearing;
+    assert.ok(round >= -180 && round < 180, String(round));
+    assert.ok(Math.abs(round - -140) < 0.001, 'wraps round the back');
+});

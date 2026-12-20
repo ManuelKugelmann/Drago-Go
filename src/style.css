@@ -259,14 +259,6 @@ button:disabled { opacity: 0.7; }
     .map-food.grew { animation: none; }
 }
 
-.map-center {
-    pointer-events: auto;
-    width: 56px;
-    padding: 0;
-    font-size: 26px;
-    box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
-}
-
 .map-wait {
     position: absolute;
     inset: 0;

@@ -28,7 +28,7 @@ const LURE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" wi
 </svg>`;
 
 /**
- * map: the MapLibre map. reach: metres. onFood(count): called with the new number of berries.
+ * map: the MapLibre map. reach(): metres, asked every time because it grows with the speed. onFood(count): called with the new number of berries.
  * tag(key): the tag a place is remembered by (never its coordinates). toast(text): shows a short message. -> { refresh(me): shows the places around me, returns the lures }
  */
 export async function createPlaceMarkers(map, { viewRadius, reach, tag, onFood, toast }) {
@@ -58,8 +58,8 @@ export async function createPlaceMarkers(map, { viewRadius, reach, tag, onFood, 
     async function pick(place) {
         if (!me) return;
         const distance = distanceMeters(me, place);
-        if (distance > reach) {
-            toast(`Der Beerenbusch ist noch ${Math.round(distance - reach)} m zu weit weg.`);
+        if (distance > reach()) {
+            toast(`Der Beerenbusch ist noch ${Math.round(distance - reach())} m zu weit weg.`);
             return;
         }
         const now = Date.now();
@@ -106,8 +106,8 @@ export async function createPlaceMarkers(map, { viewRadius, reach, tag, onFood, 
         const camp = me ? campSpots(me) : [];
         for (const { place, element } of shown.values()) {
             // The camp travels with the child; a far bush or signpost it would cover steps aside for a moment.
-            element.classList.toggle('under-camp', Boolean(me) && hiddenByCamp(place, me, camp, reach));
-            element.classList.toggle('near', Boolean(me) && distanceMeters(me, place) <= reach);
+            element.classList.toggle('under-camp', Boolean(me) && hiddenByCamp(place, me, camp, reach()));
+            element.classList.toggle('near', Boolean(me) && distanceMeters(me, place) <= reach());
             element.classList.toggle('resting', resting[tag(place.key)] > now);
         }
     }

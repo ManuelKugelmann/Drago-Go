@@ -32,6 +32,8 @@ import { spawnsAround } from './spawn.js';
 import { needLine, needing } from './needs.js';
 import { isTag, mixSeed, saltFor, tagOf } from './tag.js';
 import { categoryFromTerrain, followsTerrain } from './terrain.js';
+import { reachFor, nextSpeed, REACH_WALK_M } from './reach.js';
+import { orbit, ORBIT_START_PX } from './orbit.js';
 import { STRETCH_M, addStep } from './walk.js';
 import { START_FOOD, addFood } from '../care/food.js';
 
@@ -40,8 +42,6 @@ setWorkerUrl(workerUrl);
 const STYLE_URL ='https://tiles.openfreemap.org/styles/liberty';
 /** Dragons are shown up to this distance. */
 const VIEW_RADIUS_M = 350;
-/** A dragon can be met from this distance. Generous: dragons also land on roads and water. */
-const REACH_M = 60;
 const REFRESH_MS = 15000;
 /** How long the map may take to arrive before the child is told that it does not load. */
 const MAP_PATIENCE_MS = 12000;
@@ -64,7 +64,6 @@ export async function openMap(root, { test = false } = {}) {
             <p class="map-hint" hidden></p>
             <div class="map-bar">
                 <span class="map-food" role="img" hidden></span>
-                <button type="button" class="map-center" hidden aria-label="Zu mir zurück">◎</button>
             </div>
             <p class="map-toast" role="status" hidden></p>
             <div class="map-wait">
@@ -78,7 +77,6 @@ export async function openMap(root, { test = false } = {}) {
     const $ = (selector) => root.querySelector(selector);
     const hint = $('.map-hint');
     const wait = $('.map-wait');
-    const centerButton = $('.map-center');
 
     let friends = await load('friends', []);
     // A random string that stays on this device and is replaced every day. Spawn ids, bush keys and spawn seeds
@@ -96,7 +94,10 @@ export async function openMap(root, { test = false } = {}) {
     let mapReady = false;
     let me = null;
     let meMarker = null;
-    let following = true;
+    /** A dragon or a bush can be reached from this distance. Generous on foot (dragons also land on roads and
+     *  water) and wider the faster the child travels – see reach.js. The speed only lives in memory. */
+    let reach = REACH_WALK_M;
+    let speed = 0;
     let inEncounter = false;
     let stopWatching = () => {};
     /** Set on slow phones: dragons stand still and get no new animated loops. */
@@ -317,7 +318,7 @@ export async function openMap(root, { test = false } = {}) {
                 entry = addDragon(spawn, species);
             }
             live.add(spawn.id);
-            entry.element.classList.toggle('near', spawn.distance <= REACH_M);
+            entry.element.classList.toggle('near', spawn.distance <= reach);
         }
         for (const [id, entry] of shown) {
             if (live.has(id)) continue;
@@ -329,8 +330,8 @@ export async function openMap(root, { test = false } = {}) {
     async function meet(dragon) {
         if (inEncounter || !me) return;
         const distance = distanceMeters(me, dragon);
-        if (distance > REACH_M) {
-            toast(`${dragon.name} ist noch ${Math.round(distance - REACH_M)} m zu weit weg. Geh näher ran!`);
+        if (distance > reach) {
+            toast(`${dragon.name} ist noch ${Math.round(distance - reach)} m zu weit weg. Geh näher ran!`);
             return;
         }
         inEncounter = true;
@@ -362,7 +363,7 @@ export async function openMap(root, { test = false } = {}) {
     }
 
     function drawReach() {
-        if (mapReady && me) map.getSource('reach')?.setData(circlePolygon(me, REACH_M));
+        if (mapReady && me) map.getSource('reach')?.setData(circlePolygon(me, reach));
     }
 
     /** The fix before this one and when it came; only lives in memory. */
@@ -376,6 +377,8 @@ export async function openMap(root, { test = false } = {}) {
         if (!from) return;
         // In test mode a tap is a walk at a child's pace.
         const seconds = test ? distanceMeters(from, place) / 1.4 : (now - from.time) / 1000;
+        speed = nextSpeed(speed, distanceMeters(from, place), seconds);
+        reach = reachFor(speed);
         let stretches = 0;
         await update('walk', 0, (walked) => {
             const step = addStep(walked, from, place, seconds);
@@ -402,7 +405,8 @@ export async function openMap(root, { test = false } = {}) {
         camp?.move(me);
         drawReach();
         if (placeMarkers) lures = placeMarkers.refresh(me);
-        if (following) map.easeTo({ center: [me.lon, me.lat], duration: 600 });
+        // The view travels with the child, always.
+        map.easeTo({ center: [me.lon, me.lat], duration: 600 });
         refresh();
     }
 
@@ -420,8 +424,17 @@ export async function openMap(root, { test = false } = {}) {
             attributionControl: { compact: true },
             maxZoom: 19,
             pitch: 45,
-            maxPitch: 60
+            maxPitch: 60,
+            // The child is always in the middle: the map cannot be pushed away, only turned, tilted and zoomed.
+            dragPan: false,
+            dragRotate: false,
+            keyboard: false,
+            doubleClickZoom: false,
+            boxZoom: false
         });
+        map.scrollZoom.enable({ around: 'center' });
+        map.touchZoomRotate.enable({ around: 'center' });
+        turnWithFinger();
         const life = startLife($('.map-screen'));
         refreshHint();
         keepAwake();
@@ -495,13 +508,13 @@ export async function openMap(root, { test = false } = {}) {
                 // Without the painted look the plain map still works.
                 console.warn(error);
             }
-            map.addSource('reach', { type: 'geojson', data: circlePolygon(me, REACH_M) });
+            map.addSource('reach', { type: 'geojson', data: circlePolygon(me, reach) });
             map.addLayer({ id: 'reach-fill', type: 'fill', source: 'reach', paint: { 'fill-color': '#ffb347', 'fill-opacity': 0.14 } });
             map.addLayer({ id: 'reach-line', type: 'line', source: 'reach', paint: { 'line-color': '#ffb347', 'line-width': 2, 'line-opacity': 0.8 } });
             mapReady = true;
             createPlaceMarkers(map, {
                 viewRadius: VIEW_RADIUS_M,
-                reach: REACH_M,
+                reach: () => reach,
                 tag,
                 toast,
                 onFood: showFood
@@ -529,10 +542,6 @@ export async function openMap(root, { test = false } = {}) {
         };
         map.on('zoom', fitMarkers);
         fitMarkers();
-        map.on('dragstart', () => {
-            following = false;
-            centerButton.hidden = false;
-        });
         if (test) {
             map.on('click', (event) => {
                 if (event.originalEvent?.target?.closest?.('.dragon-marker')) return;
@@ -554,11 +563,28 @@ export async function openMap(root, { test = false } = {}) {
     }
 
 
-    centerButton.addEventListener('click', () => {
-        following = true;
-        centerButton.hidden = true;
-        if (me) map.easeTo({ center: [me.lon, me.lat], duration: 600 });
-    });
+    /** One finger (or the mouse) turns the view around the child and tilts it; a short tap stays a tap. */
+    function turnWithFinger() {
+        const pad = map.getCanvasContainer();
+        const fingers = new Map();
+        let turning = false;
+        pad.addEventListener('pointerdown', (event) => {
+            fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            turning = false;
+        });
+        pad.addEventListener('pointermove', (event) => {
+            const last = fingers.get(event.pointerId);
+            if (!last || fingers.size !== 1 || !me) return;
+            const dx = event.clientX - last.x;
+            const dy = event.clientY - last.y;
+            if (!turning && Math.hypot(dx, dy) < ORBIT_START_PX) return;
+            turning = true;
+            fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            map.jumpTo({ ...orbit({ bearing: map.getBearing(), pitch: map.getPitch() }, dx, dy), center: [me.lon, me.lat] });
+        });
+        const lift = (event) => fingers.delete(event.pointerId);
+        for (const type of ['pointerup', 'pointercancel', 'pointerleave']) pad.addEventListener(type, lift);
+    }
 
     const testStart = test;
 
