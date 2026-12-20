@@ -120,6 +120,7 @@ test('English starts in grade 3 with words and gets grammar from grade 5', () =>
     // a grammar row of grades 5 to 7 ends three grades after its start
     for (const text of gaps(9)) assert.ok(GRAMMAR_GAPS.find((entry) => entry.text === text).from >= 6, text);
     for (const text of gaps(11)) assert.ok(GRAMMAR_GAPS.find((entry) => entry.text === text).from >= 8, text);
+    for (const text of gaps(13)) assert.ok(GRAMMAR_GAPS.find((entry) => entry.text === text).from >= 10, text);
     assert.ok([...gaps(9)].some((text) => GRAMMAR_GAPS.find((entry) => entry.text === text).from === 9));
 });
 
