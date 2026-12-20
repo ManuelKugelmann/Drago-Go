@@ -5,7 +5,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 ships its worker as a separate file; the bundler has to emit it and tell MapLibre where.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { pickSpecies } from '../data/dragons.js';
-import { dragonImage, dragonStrip } from '../dragons/canvas.js';
+import { dragonImage, dragonStripSteps } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { createCamp } from './camp.js';
 import { startEncounter } from '../encounter/encounter.js';
@@ -145,28 +145,44 @@ export async function openMap(root, { test = false } = {}) {
     }
 
     // Dragons on the map breathe, sway and blink: each gets a strip of frames of its idle loop.
-    // A strip costs far more than a still, so they are made one at a time while the browser is idle.
+    // A strip costs far more than a still, so they are made one at a time, one picture per frame.
     const waiting = [];
     let working = false;
     function nextStrip() {
         const job = waiting.shift();
         if (!job) { working = false; return; }
         const { dragon, element } = job;
-        if (shown.has(dragon.id) && element.isConnected) {
+        const later = () => (window.requestIdleCallback ?? ((run) => setTimeout(run, 60)))(nextStrip);
+        if (!shown.has(dragon.id) || !element.isConnected) return later();
+        let strip;
+        try {
+            strip = dragonStripSteps(dragon, STRIP_PX, { compact: true, growth: 0 });
+        } catch (error) {
+            console.warn(error); // the still stays
+            return later();
+        }
+        // One picture of the loop per animation frame, so walking and panning stay smooth meanwhile.
+        const paint = () => {
+            let more;
             try {
-                const { canvas, frames, seconds } = dragonStrip(dragon, STRIP_PX, { compact: true, growth: 0 });
-                canvas.style.animation = `dragon-strip ${seconds}s steps(${frames}) infinite`;
+                more = strip.next();
+            } catch (error) {
+                console.warn(error);
+                return later();
+            }
+            if (more) return requestAnimationFrame(paint);
+            if (shown.has(dragon.id) && element.isConnected) {
+                strip.canvas.style.animation = `dragon-strip ${strip.seconds}s steps(${strip.frames}) infinite`;
                 // Not all in step: every dragon starts somewhere else in its loop.
-                canvas.style.animationDelay = `-${(Math.random() * seconds).toFixed(2)}s`;
+                strip.canvas.style.animationDelay = `-${(Math.random() * strip.seconds).toFixed(2)}s`;
                 const box = document.createElement('div');
                 box.className = 'dragon-strip';
-                box.append(canvas);
+                box.append(strip.canvas);
                 element.replaceChildren(box);
-            } catch (error) {
-                console.warn(error); // the still stays
             }
-        }
-        (window.requestIdleCallback ?? ((run) => setTimeout(run, 60)))(nextStrip);
+            later();
+        };
+        requestAnimationFrame(paint);
     }
     function animate(dragon, element) {
         if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
