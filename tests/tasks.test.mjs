@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newTask, check } from '../src/tasks/tasks.js';
+import { DIE_EVENTS } from '../src/data/maths-upper.js';
 import { seeded } from './seeded.mjs';
 
 const GRADES = Array.from({ length: 13 }, (_, index) => index + 1);
@@ -29,10 +30,61 @@ function solve(question) {
     }
     if ((m = /^f\(x\) = (\d+) · x \+ (\d+);  f\((\d+)\)$/.exec(question))) return m[1] * m[3] + +m[2];
     if ((m = /^(\d+)([⁰¹²³⁴⁵⁶])$/.exec(question))) return m[1] ** SUPERSCRIPT.indexOf(m[2]);
+    const upper = solveUpper(question);
+    if (upper !== undefined) return upper;
     m = /^([^ ]+) ([+−·:]) ([^ ]+)( = \?)?$/.exec(question);
     assert.ok(m, `unexpected question: ${question}`);
     const [a, b] = [value(m[1]), value(m[3])];
     return { '+': a + b, '−': a - b, '·': a * b, ':': a / b }[m[2]];
+}
+
+// The forms of grades 7 to 13 (src/tasks/maths-upper.js), worked out independently.
+function solveUpper(question) {
+    const SUPER = '⁰¹²³⁴', LOGS = { '₂': 2, '₃': 3, '₅': 5, '₁₀': 10 };
+    const plain = question.replace(/\u00a0/g, '');
+    let m;
+    if ((m = /^√(\d+)$/.exec(plain))) return Math.sqrt(m[1]);
+    if ((m = /^x² = (\d+);  x > 0;  x$/.exec(plain))) return Math.sqrt(m[1]);
+    if ((m = /^Rechtwinkliges Dreieck: a = (\d+), b = (\d+);  c$/.exec(plain))) return Math.hypot(m[1], m[2]);
+    if ((m = /^Rechtwinkliges Dreieck: c = (\d+), a = (\d+);  b$/.exec(plain))) return Math.sqrt(m[1] ** 2 - m[2] ** 2);
+    if ((m = /^f\(x\) = x² \+ (\d+)(x?);  f\((\d+)\)$/.exec(plain))) return m[3] ** 2 + m[1] * (m[2] ? m[3] : 1);
+    if ((m = /^Gegenkathete (\d+), Ankathete (\d+), Hypotenuse (\d+)\.  (sin|cos|tan) α = \?$/.exec(plain))) {
+        assert.equal(m[1] ** 2 + m[2] ** 2, m[3] ** 2, question);
+        return { sin: m[1] / m[3], cos: m[2] / m[3], tan: m[1] / m[2] }[m[4]];
+    }
+    if ((m = /^(\d+) hoch ([½⅓]) = \?$/.exec(plain))) return Math.round(m[1] ** (m[2] === '½' ? 1 / 2 : 1 / 3));
+    if ((m = /^log(₂|₃|₅|₁₀) (\d+)$/.exec(plain))) return Math.round(Math.log(m[2]) / Math.log(LOGS[m[1]]));
+    if ((m = /^Start (\d+), (verdoppelt|verdreifacht) sich jede Stunde\.  Wert nach (\d+) Stunden$/.exec(plain))) return m[1] * (m[2] === 'verdoppelt' ? 2 : 3) ** m[3];
+    if ((m = /^(sin|cos) (\d+)° = \?$/.exec(plain))) return Math[m[1]]((m[2] * Math.PI) / 180);
+    if ((m = /^Steigung der Geraden durch \((\d+)\|(\d+)\) und \((\d+)\|(\d+)\)$/.exec(plain))) return (m[4] - m[2]) / (m[3] - m[1]);
+    if ((m = /^f\(x\) = (\d+)x([²³])(?: \+ (\d+)x)?;  f′\((\d+)\)$/.exec(plain))) {
+        const power = SUPER.indexOf(m[2]);
+        return m[1] * power * m[4] ** (power - 1) + Number(m[3] ?? 0);
+    }
+    if ((m = /^\((\d+)\|(\d+)\|(\d+)\) ∘ \((\d+)\|(\d+)\|(\d+)\)$/.exec(plain))) return m[1] * m[4] + m[2] * m[5] + m[3] * m[6];
+    if ((m = /^Binomialverteilt mit n = (\d+), p = 0,(\d);  Erwartungswert$/.exec(plain))) return (m[1] * m[2]) / 10;
+    if ((m = /^∫₀([¹²³]) (\d+)x([²³]?) dx$/.exec(plain))) {
+        const [to, power] = [SUPER.indexOf(m[1]), m[3] ? SUPER.indexOf(m[3]) : 1];
+        return (m[2] * to ** (power + 1)) / (power + 1);
+    }
+    if ((m = /^Du würfelst einmal\.  P\((.+)\) = \?$/.exec(plain))) {
+        const event = DIE_EVENTS.find((each) => each.text === m[1]);
+        assert.ok(event.faces.every((face) => face >= 1 && face <= 6) && new Set(event.faces).size === event.faces.length, question);
+        return event.faces.length / 6;
+    }
+    if ((m = /^Beutel: (\d+) ([a-zäöü]+)e, (\d+) ([a-zäöü]+)e Kugeln\. Du ziehst eine\.  P\(([a-zäöü]+)\) = \?$/.exec(plain))) {
+        assert.ok(m[2] === m[5] && m[4] !== m[5], question);
+        return m[1] / (Number(m[1]) + Number(m[3]));
+    }
+    return undefined;
+}
+
+// (x + 3)² and the like: the one choice that is the same term, tried at two places.
+const termAt = (term, x) => Function('x', `return ${term.replace(/−/g, '-').replace(/\)²/g, ')**2').replace(/x²/g, '(x*x)').replace(/(\d)x/g, '$1*x').replace(/ · /g, '*')}`)(x);
+function assertBinomial(task) {
+    const question = task.question.replace(' = ?', '');
+    const right = task.choices.filter((choice) => [3, 7].every((x) => termAt(choice, x) === termAt(question, x)));
+    assert.deepEqual(right, [task.answer], task.question);
 }
 
 function assertRemainder(task) {
@@ -59,6 +111,7 @@ function assertTask(task) {
     assert.equal(new Set(task.choices).size, 3, `${text}: ${task.choices}`);
     assert.ok(/( = \?|\.)$/.test(task.question), `${text}: a tapped question is shown as it is`);
     if (task.answer.includes('Rest')) return assertRemainder(task);
+    if (task.question.startsWith('(x ')) return assertBinomial(task);
     const result = solve(task.question);
     const right = task.choices.filter((choice) => same(value(choice), result));
     assert.deepEqual(right, [task.answer], `${text}: exactly one choice may be right (${task.choices})`);
@@ -174,4 +227,21 @@ test('grade 2 divides only inside the core rows 1, 2, 5 and 10', () => {
         assert.ok(number <= 100, task.question);
     }
     assert.ok(tasks(3, 1000).every((task) => !/^[2-9]0 · [2-9]0$/.test(task.question)));
+});
+
+test('the Gymnasium topics come in the grade the plan names', () => {
+    const firstGrade = (pattern) => GRADES.find((grade) => tasks(grade, 1500).some((task) => pattern.test(task.question)));
+    assert.equal(firstGrade(/^\d+\/\d+ [·:] /), 6, 'fractions times and by');
+    assert.equal(firstGrade(/^\d+,\d+ [·:] /), 6, 'decimals times and by');
+    assert.equal(firstGrade(/^\(x /), 7, 'binomial formulas');
+    assert.equal(firstGrade(/P\(/), 8, 'Laplace');
+    assert.equal(firstGrade(/√/), 9, 'square roots');
+    assert.equal(firstGrade(/Dreieck/), 9, 'Pythagoras');
+    assert.equal(firstGrade(/α/), 9, 'sin, cos, tan at the triangle');
+    assert.equal(firstGrade(/^log/), 10, 'logarithm');
+    assert.equal(firstGrade(/°/), 10, 'sine and cosine function');
+    assert.equal(firstGrade(/f′/), 11, 'derivative');
+    assert.equal(firstGrade(/∘/), 12, 'dot product');
+    assert.equal(firstGrade(/∫/), 13, 'integral');
+    for (const grade of [9, 10, 11, 12, 13]) assert.ok(new Set(tasks(grade, 3000).map((task) => task.question)).size >= 150, `grade ${grade}`);
 });

@@ -1,7 +1,14 @@
 // Which maths a grade (Jahrgangsstufe) gets, as data: task kind -> weight (how often it comes).
 // The order of topics follows the Bavarian LehrplanPLUS (Grundschule 1–4, Gymnasium from 5);
 // only what fits a quick answer is in. The owner's brief – times tables, plus/minus up to 1000 –
-// stays the larger part in grades 2 to 4. From grade 8 on the mix stays the same for now.
+// stays the larger part in grades 2 to 4.
+// Gymnasium Mathematik, read on lehrplanplus.bayern.de in December 2026 (12 and 13: "erhöhtes Anforderungsniveau"):
+// 5: whole numbers with signs, powers. 6: fractions and decimals in all four operations (1.3, 1.4), percent (3).
+// 7: terms and binomial formulas (1.2), linear equations (3). 8: functions (1, 2), Laplace experiments (5).
+// 9: square roots (1), quadratic functions and equations (2), powers with rational exponents (5), Pythagoras (6),
+// sin, cos, tan at the right triangle (7.1). 10: exponential growth and logarithm (1), sine and cosine function (3).
+// 11: difference quotient and derivative of polynomials (4.1). 12: binomial distribution (2), vectors and the
+// dot product (5). 13: the definite integral (1).
 // `max` is the largest number in plus/minus tasks. `tensTimesTens`: 40 · 60 as well as 30 · 7.
 // `rows`: the times-table rows whose reversals a grade divides by – grade 2 has the core rows only
 // (LehrplanPLUS GS Mathematik 1/2, 1.2: rows 1, 2, 5, 10 and their reversals; 3/4, 1.2: all rows, division with
@@ -12,9 +19,14 @@ export const MATHS_BY_GRADE = [
     { from: 3, max: 1000, kinds: { plus: 3, minus: 3, times: 3, divide: 2, remainder: 1, timesTens: 1 } },
     { from: 4, max: 1000, tensTimesTens: true, kinds: { plus: 3, minus: 3, times: 3, divide: 2, remainder: 1, timesTens: 1, largeNumbers: 1 } },
     { from: 5, max: 1000, tensTimesTens: true, kinds: { plus: 1, minus: 1, times: 2, divide: 1, remainder: 1, timesTens: 1, largeNumbers: 1, negativeSums: 2, negativeTimes: 1, power: 2 } },
-    { from: 6, max: 1000, kinds: { times: 1, negativeSums: 1, power: 1, fractionSums: 2, shortenFraction: 2, decimalSums: 2, percent: 1 } },
-    { from: 7, max: 1000, kinds: { negativeSums: 1, negativeTimes: 2, fractionSums: 1, decimalSums: 1, percent: 2, power: 1, equation: 3 } },
-    { from: 8, max: 1000, kinds: { negativeTimes: 1, percent: 2, power: 1, equation: 2, equationWithSigns: 2, functionValue: 2, shortenFraction: 1 } },
+    { from: 6, max: 1000, kinds: { times: 1, negativeSums: 1, power: 1, fractionSums: 2, shortenFraction: 2, fractionTimes: 1, fractionDivide: 1, decimalSums: 2, decimalTimes: 1, decimalDivide: 1, percent: 1 } },
+    { from: 7, max: 1000, kinds: { negativeSums: 1, negativeTimes: 2, fractionSums: 1, fractionTimes: 1, decimalSums: 1, decimalTimes: 1, percent: 2, power: 1, equation: 3, binomial: 1 } },
+    { from: 8, max: 1000, kinds: { negativeTimes: 1, percent: 2, power: 1, equation: 2, equationWithSigns: 2, functionValue: 2, shortenFraction: 1, binomial: 1, laplace: 2 } },
+    { from: 9, max: 1000, kinds: { equationWithSigns: 2, functionValue: 1, binomial: 1, laplace: 1, squareRoot: 2, squareEquation: 1, quadraticValue: 2, rootPower: 1, pythagoras: 2, rightTriangleRatio: 2 } },
+    { from: 10, max: 1000, kinds: { equationWithSigns: 1, binomial: 1, squareRoot: 1, quadraticValue: 1, rootPower: 1, pythagoras: 1, rightTriangleRatio: 1, logValue: 3, growth: 2, angleValue: 2 } },
+    { from: 11, max: 1000, kinds: { equationWithSigns: 1, quadraticValue: 1, pythagoras: 1, logValue: 1, growth: 1, angleValue: 1, slope: 3, derivative: 3 } },
+    { from: 12, max: 1000, kinds: { squareRoot: 1, logValue: 1, angleValue: 1, slope: 1, derivative: 3, dotProduct: 3, expectedValue: 2 } },
+    { from: 13, max: 1000, kinds: { logValue: 1, angleValue: 1, derivative: 2, dotProduct: 2, expectedValue: 1, integral: 3 } },
 ];
 
 export const HIGHEST_GRADE = 13;

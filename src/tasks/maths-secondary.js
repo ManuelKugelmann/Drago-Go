@@ -8,6 +8,8 @@ const SUPERSCRIPT = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶'];
 const PRIME_DENOMINATORS = [5, 7, 11, 13]; // sums of such fractions never need shortening
 const SHORT_FRACTIONS = [[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [2, 5], [3, 5], [1, 6], [5, 6], [3, 8], [5, 8]];
 const PERCENTS = [5, 10, 20, 25, 50, 75];
+const TOPS = [1, 2, 3, 4, 6, 8, 9]; // share no factor with the prime denominators
+const TOP_PAIRS = [[1, 2], [1, 3], [2, 3], [3, 4], [1, 4], [2, 9], [3, 8], [4, 9], [2, 1], [3, 2], [4, 3], [9, 4]]; // no common factor
 
 function nonZero(random, reach) {
     const size = integer(random, 1, reach);
@@ -53,6 +55,21 @@ export function fractionSums(random) {
     return tapped(random, `${question} = ?`, `${top}/${bottom}`, [`${top}/${2 * bottom}`, `${top + 1}/${bottom}`]);
 }
 
+// Top times top, bottom times bottom: 2/5 · 3/7. Nothing to shorten.
+export function fractionTimes(random) {
+    const [a, c] = [pick(random, TOPS), pick(random, TOPS)];
+    const [b, d] = [pick(random, PRIME_DENOMINATORS), pick(random, PRIME_DENOMINATORS)];
+    return tapped(random, `${a}/${b} · ${c}/${d} = ?`, `${a * c}/${b * d}`, [`${a * d}/${b * c}`, `${a * c}/${b + d}`, `${a + c}/${b * d}`]);
+}
+
+// Times the turned-round fraction: 2/5 : 3/7 = 14/15. Nothing to shorten.
+export function fractionDivide(random) {
+    const [a, c] = pick(random, TOP_PAIRS);
+    const b = pick(random, PRIME_DENOMINATORS);
+    const d = pick(random, PRIME_DENOMINATORS.filter((each) => each !== b));
+    return tapped(random, `${a}/${b} : ${c}/${d} = ?`, `${a * d}/${b * c}`, [`${a * c}/${b * d}`, `${b * c}/${a * d}`]);
+}
+
 export function shortenFraction(random) {
     const [top, bottom] = pick(random, SHORT_FRACTIONS);
     const factor = integer(random, 2, 5);
@@ -67,6 +84,20 @@ export function decimalSums(random) {
     const answer = adding ? a + b : a - b;
     const misaligned = adding ? a / 10 + b : Math.abs(a / 10 - b);
     return tapped(random, `${decimal(a)} ${adding ? '+' : '−'} ${decimal(b)} = ?`, decimal(answer), [misaligned, answer + 10, answer - 10, answer + 100].map(decimal));
+}
+
+// Tenths times tenths: 0,3 · 0,4 = 0,12.
+export function decimalTimes(random) {
+    const a = integer(random, 2, 12);
+    const b = integer(random, 2, 9);
+    return tapped(random, `${decimal(a * 10)} · ${decimal(b * 10)} = ?`, decimal(a * b), [a * b * 10, (a + b) * 10, a * b + 1].map(decimal));
+}
+
+// A decimal by a whole number: 3,6 : 4 = 0,9.
+export function decimalDivide(random) {
+    const result = integer(random, 2, 25);
+    const divisor = integer(random, 2, 9);
+    return tapped(random, `${decimal(result * divisor * 10)} : ${divisor} = ?`, decimal(result * 10), [result * 100, result, result * 10 + 10].map(decimal));
 }
 
 export function percent(random) {
