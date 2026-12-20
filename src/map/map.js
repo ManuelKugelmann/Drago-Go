@@ -363,9 +363,16 @@ export async function openMap(root, { test = false } = {}) {
             hint.hidden = false;
         }, MAP_PATIENCE_MS);
         window.addEventListener('offline', () => toast('Kein Internet: Neue Kartenstücke kommen erst später.'));
+        // Ask for the map again by itself: when the network is back, and every now and then until it arrives.
+        const askAgain = () => {
+            if (!mapReady && !map.isStyleLoaded()) map.setStyle(STYLE_URL);
+        };
+        window.addEventListener('online', askAgain);
+        const retry = setInterval(askAgain, MAP_PATIENCE_MS);
 
         map.on('load', () => {
             clearTimeout(noMap);
+            clearInterval(retry);
             if (hintBefore) {
                 hint.textContent = hintBefore.text;
                 hint.hidden = hintBefore.hidden;
