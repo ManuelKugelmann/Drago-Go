@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DISCOVERIES, ROOMS, ROOM_FOR_MOOD } from '../src/data/base.js';
+import { STEPS } from '../src/data/garden.js';
+import { STARS_FOR } from '../src/garden/stars.js';
+import { baseBalance, canDiscover, closedRooms, dig, discover, isOpen, roomLights, spentOnBase, tasksLeft, validBase } from '../src/base/rules.js';
+
+const EMPTY = validBase(null);
+const digAll = (base, id) => { let next = base; for (let i = 0; i < 20; i++) next = dig(next, id); return next; };
+
+test('the plan is sound: known rooms, reachable in order, kinds and targets fit', () => {
+    const ids = new Set(DISCOVERIES.map((one) => one.id));
+    assert.equal(ids.size, DISCOVERIES.length);
+    for (const one of DISCOVERIES) {
+        assert.ok(ROOMS.some((room) => room.id === one.room), `${one.id}: no room ${one.room}`);
+        assert.ok(one.cost > 0 && one.tasks > 0 && one.name && one.line);
+        for (const before of one.after) assert.ok(ids.has(before) && before !== one.id);
+        if (one.kind === 'passage') assert.ok(['garden', 'adventure'].includes(one.target) && one.looks.length === 0, one.id);
+        else { assert.equal(one.kind, 'room'); assert.ok(one.looks.length >= 2, one.id); }
+    }
+    let base = EMPTY;
+    for (let round = 0; round < DISCOVERIES.length; round++) {
+        for (const one of DISCOVERIES) base = discover(digAll(base, one.id), 999, one.id, one.looks[0]?.id ?? true);
+    }
+    assert.equal(Object.keys(base.done).length, DISCOVERIES.length, 'not everything can be discovered');
+    assert.equal(closedRooms(base).size, 0);
+});
+
+test('the home starts with a place to sleep and to eat, and the book is never locked away', () => {
+    const closed = closedRooms(EMPTY);
+    for (const mood of ['hungry', 'sick']) assert.ok(!closed.has(ROOM_FOR_MOOD[mood]), mood);
+    const open = ROOMS.filter((room) => !closed.has(room.id));
+    for (const thing of ['exit', 'basket', 'lectern', 'nest']) assert.ok(open.some((room) => room.things.some((one) => one.id === thing)), thing);
+});
+
+test('a new child sees the home change on the first day', () => {
+    const afterFirstDragon = STARS_FOR.dragon - STEPS[0].cost; // one new friend, and the nest in the garden built
+    const first = DISCOVERIES.find((one) => one.after.length === 0);
+    assert.ok(first.cost <= afterFirstDragon, 'the first discovery is too dear');
+    assert.ok(first.tasks <= 3);
+});
+
+test('digging counts solved tasks, only where work can go on, and never past the end', () => {
+    assert.ok(isOpen(EMPTY, 'play') && !isOpen(EMPTY, 'nook') && !isOpen(EMPTY, 'nowhere'));
+    assert.equal(dig(EMPTY, 'nook'), EMPTY);
+    const once = dig(EMPTY, 'play');
+    assert.equal(tasksLeft(once, 'play'), DISCOVERIES[0].tasks - 1);
+    assert.equal(tasksLeft(EMPTY, 'play'), DISCOVERIES[0].tasks);
+    const ready = digAll(EMPTY, 'play');
+    assert.equal(tasksLeft(ready, 'play'), 0);
+    assert.equal(ready.dug.play, DISCOVERIES[0].tasks);
+});
+
+test('a discovery needs its tasks, its stars and a light that exists; stars are paid only then', () => {
+    const ready = digAll(EMPTY, 'play');
+    assert.equal(canDiscover(EMPTY, 99, 'play', 'warm'), false, 'tasks first');
+    assert.equal(canDiscover(ready, 1, 'play', 'warm'), false, 'too few stars');
+    assert.equal(canDiscover(ready, 99, 'play', 'purple'), false);
+    assert.equal(canDiscover(ready, 99, 'play', true), false);
+    assert.equal(spentOnBase(ready), 0);
+    assert.equal(discover(ready, 1, 'play', 'warm'), ready);
+    const done = discover(ready, 2, 'play', 'sea');
+    assert.deepEqual(done, { done: { play: 'sea' }, dug: {} });
+    assert.equal(spentOnBase(done), 2);
+    assert.equal(baseBalance(10, done), 8);
+    assert.equal(baseBalance(1, done), 0);
+    assert.equal(discover(done, 99, 'play', 'warm'), done, 'done is done');
+    assert.equal(tasksLeft(done, 'play'), 0);
+    assert.deepEqual(roomLights(done), { play: '#8fe3ff' });
+    assert.ok(!closedRooms(done).has('play') && closedRooms(done).has('nook'));
+    const gate = digAll(done, 'gate');
+    assert.equal(canDiscover(gate, 99, 'gate', 'warm'), false);
+    assert.equal(discover(gate, 99, 'gate', true).done.gate, true);
+});
+
+test('broken storage gives an untouched home; half-done work is kept', () => {
+    for (const broken of [null, 7, 'x', [], { done: 'x' }, { done: { play: 'purple', gate: 'warm', nowhere: true }, dug: { play: -2, nook: 'a' } }]) {
+        assert.deepEqual(validBase(broken), { done: {}, dug: {} });
+    }
+    assert.deepEqual(validBase({ done: { play: 'rose', gate: true }, dug: { play: 1, nook: 99 } }), { done: { play: 'rose', gate: true }, dug: { nook: DISCOVERIES[1].tasks } });
+});

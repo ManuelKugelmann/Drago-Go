@@ -65,7 +65,7 @@ export async function createKeeper({ load, update, earnStars, emit }) {
         async learned(friendId, kind, now, game) {
             const friend = friends.find((one) => one?.id === friendId);
             if (!friend || !(kind === 'task' || kind === 'game')) return '';
-            earnStars(kind);
+            await earnStars(kind);
             if (kind === 'task') emit('task:solved', { friendId }); else emit('game:won', { friendId, game });
             return care(friend, taskSolved, kind, now);
         },

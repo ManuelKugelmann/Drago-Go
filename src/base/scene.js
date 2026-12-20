@@ -4,8 +4,16 @@ import { SCENE } from '../data/base.js';
 const ROCK = '#8d6f58', ROCK_DARK = '#6d5343', ROCK_LIGHT = '#a98a70', GRASS = '#8cc36c';
 const H = SCENE.height, ROOM_TOP = (floor) => floor - SCENE.roomHeight;
 
-// One cavern: the hollow, its lit back wall, a ledge to stand on and a lantern.
-function cavern(room) {
+// A cavern nobody has been in yet: dark, without a lantern.
+function darkCavern(room) {
+    const top = ROOM_TOP(room.floor);
+    return `<rect x="${room.x}" y="${top}" width="${room.width}" height="${SCENE.roomHeight}" rx="44" fill="#2c2124"/>
+        <rect x="${room.x + 6}" y="${room.floor - 6}" width="${room.width - 12}" height="16" rx="8" fill="#5a473c"/>`;
+}
+
+// One cavern: the hollow, its lit back wall, a ledge to stand on and a lantern shining in `light`.
+function cavern(room, light = '#ffd66b') {
+    if (room.closed) return darkCavern(room);
     const top = ROOM_TOP(room.floor), left = room.id === 'mouth' ? -60 : room.x, width = room.x + room.width - left;
     const middle = room.x + room.width / 2;
     return `<rect x="${left}" y="${top}" width="${width}" height="${SCENE.roomHeight}" rx="44" fill="url(#base-wall)"/>
@@ -13,7 +21,7 @@ function cavern(room) {
         <ellipse cx="${middle}" cy="${top + 62}" rx="${room.width * 0.42}" ry="120" fill="url(#base-light)"/>
         <rect x="${left + 6}" y="${room.floor - 6}" width="${width - 12}" height="16" rx="8" fill="${ROCK_LIGHT}"/>
         <path d="M${middle} ${top} v26" stroke="#3a2418" stroke-width="3"/>
-        <rect x="${middle - 9}" y="${top + 26}" width="18" height="24" rx="5" fill="#ffd66b" stroke="#3a2418" stroke-width="2.5"/>
+        <rect x="${middle - 9}" y="${top + 26}" width="18" height="24" rx="5" fill="${light}" stroke="#3a2418" stroke-width="2.5" data-lantern=""/>
         <rect x="${middle - 11}" y="${top + 22}" width="22" height="6" rx="2" fill="#6e4726"/>`;
 }
 
@@ -26,8 +34,11 @@ function ladder(x) {
         <g stroke="#c1894f" stroke-width="4" stroke-linecap="round"><path d="M${x - 13} ${from + 4} V${to + 40} M${x + 13} ${from + 4} V${to + 40}"/>${rungs}</g>`;
 }
 
-/** The rock with its caverns. layout: from baseLayout(). The sky shows around it and through the cave mouth. */
-export function rockSvg(layout) {
+/**
+ * The rock with its caverns. layout: from baseLayout(). lights: { [roomId]: lantern colour } where the child chose one.
+ * The sky shows around it and through the cave mouth.
+ */
+export function rockSvg(layout, lights = {}) {
     const W = layout.width;
     const upper = layout.rooms.filter((room) => room.level === 0).sort((a, b) => a.x - b.x);
     const lower = layout.rooms.filter((room) => room.level === 1).sort((a, b) => a.x - b.x);
@@ -51,7 +62,7 @@ export function rockSvg(layout) {
         <g fill="none" stroke="#5c9a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 12)">${tufts}</g>
         ${ladder(upper[0].x + upper[0].width - 40)}${upper.length > 2 ? ladder(upper[2].x + upper[2].width - 30) : ''}
         ${gaps(upper)}${gaps(lower)}
-        ${layout.rooms.map(cavern).join('')}
+        ${layout.rooms.map((room) => cavern(room, lights[room.id])).join('')}
         <path d="M-10 ${SCENE.upperFloor + 4} q26 60 6 150 q-14 60 8 130" fill="none" stroke="#b98a4a" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 9"/>
     </svg>`;
 }

@@ -29,6 +29,16 @@ test('the basket and the bowl show how much is in them', () => {
     assert.equal(berries(thingSvg('bowl', { food: 0 })), 0);
 });
 
+test('closed caverns are dark, and a chosen light shows in its room only', () => {
+    const layout = baseLayout([], new Set(['play', 'nook']));
+    const svg = rockSvg(layout, { gate: '#8fe3ff' });
+    clean(svg, 'closed');
+    assert.equal(svg.split('data-lantern').length - 1, layout.rooms.length - 2);
+    assert.equal(svg.split('fill="#8fe3ff"').length - 1, 1);
+    assert.ok(thingSvg('rubble', { left: 1 }).length > thingSvg('rubble', { left: 0.3 }).length);
+    assert.ok(thingSvg('rubble', { left: 0 }).includes('<path'), 'a last stone lies there until the work is done');
+});
+
 test('the cloud is a clean picture', () => clean(CLOUD_SVG, 'cloud'));
 
 test('the rock is drawn for an empty and for a crowded home, with a lantern in every cavern', () => {
@@ -36,7 +46,7 @@ test('the rock is drawn for an empty and for a crowded home, with a lantern in e
         const layout = baseLayout(Array.from({ length: count }, (_, index) => ({ friend: { id: index }, mood: 'sick' })));
         const svg = rockSvg(layout);
         clean(svg, `${count} dragons`);
-        assert.equal(svg.split('fill="#ffd66b"').length - 1, layout.rooms.length);
+        assert.equal(svg.split('data-lantern').length - 1, layout.rooms.length);
         clean(skySvg(layout.width), 'sky');
         assert.ok(cloudSpots(layout.width).length >= 4 && vineSpots(layout.width).length >= 3);
         for (const vine of vineSpots(layout.width)) clean(vineSvg(vine.long), 'vine');

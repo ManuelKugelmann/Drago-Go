@@ -85,6 +85,30 @@ export const THINGS = {
             <path d="M-16 -20 q8 -14 14 -6 t16 -12" fill="none" stroke="#d8366f" stroke-width="3" stroke-dasharray="4 4" stroke-linecap="round"/>
             <path d="M12 -44 l6 6 m0 -6 l-6 6" stroke="#3a2418" stroke-width="3" stroke-linecap="round"/>`,
     },
+    tunnel: {
+        width: 120, height: 150,
+        svg: () => `<path d="M-50 0 V-74 A50 56 0 0 1 50 -74 V0 Z" fill="#1d2c3d" ${INK}/>
+            <path d="M-38 0 V-70 A38 44 0 0 1 38 -70 V0 Z" fill="#10202e"/>
+            <ellipse cx="0" cy="-8" rx="34" ry="9" fill="#3fb6d8" class="base-glow"/>
+            <path d="M-22 -10 q8 -6 16 0 M4 -6 q8 -6 16 0" fill="none" stroke="#c9f4ff" stroke-width="3" stroke-linecap="round"/>
+            <path d="M-56 0 l10 -14 l12 14 M34 0 l10 -12 l12 12" fill="#8d6f58" ${INK}/>`,
+    },
+    rubble: {
+        width: 170, height: 120,
+        // left 0..1: how much of the heap still lies there
+        svg: ({ left = 1 } = {}) => {
+            const stones = [[-52, 0, 30, '#7d6656'], [-8, 0, 38, '#8f7663'], [44, 0, 30, '#756052'], [-30, -40, 28, '#9a826f'], [22, -44, 30, '#84705f'], [-4, -82, 24, '#a08874']];
+            return stones.slice(0, Math.max(1, Math.ceil(stones.length * left))).map(([x, y, r, fill]) =>
+                `<path d="M${x - r} ${y} L${x - r * 0.7} ${y - r * 1.1} L${x + r * 0.5} ${y - r * 1.3} L${x + r} ${y - r * 0.3} L${x + r * 0.8} ${y} Z" fill="${fill}" ${INK}/>`).join('');
+        },
+    },
+    lantern: {
+        width: 60, height: 80,
+        // color: how it shines
+        svg: ({ color = '#ffd66b' } = {}) => `<circle cx="0" cy="-34" r="30" fill="${color}" opacity="0.45"/>
+            <path d="M0 -78 v12" stroke="#3a2418" stroke-width="3"/><rect x="-13" y="-66" width="26" height="8" rx="3" fill="#6e4726" ${INK}/>
+            <rect x="-11" y="-58" width="22" height="34" rx="6" fill="${color}" ${INK}/>`,
+    },
     berry: { width: 28, height: 28, svg: () => berry(0, -13, 11) },
     ball: {
         width: 64, height: 64,

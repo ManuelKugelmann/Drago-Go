@@ -13,11 +13,14 @@ function extraRoom(n) {
 
 /**
  * residents: [{ friend: { id }, mood }] in the order they should be served (neediest first).
- * -> { width, rooms: [{ id, level, x, width, floor, slots, things }], places: [{ id, room, x, floor }] }
- * Every resident gets exactly one place; a room that is full sends the dragon to a nest.
+ * closed: Set of room ids that are not discovered yet: nobody lives there, rubble lies in them.
+ * -> { width, rooms: [{ id, level, x, width, floor, slots, things, closed }], places: [{ id, room, x, floor }] }
+ * Every resident gets exactly one place; a room that is full or closed sends the dragon to a nest.
  */
-export function baseLayout(residents) {
-    const rooms = ROOMS.map((room) => ({ ...room, floor: floorOf(room.level) }));
+export function baseLayout(residents, closed = new Set()) {
+    const rooms = ROOMS.map((room) => (closed.has(room.id)
+        ? { ...room, floor: floorOf(room.level), closed: true, slots: [], things: [{ id: 'rubble', x: room.x + room.width / 2 }] }
+        : { ...room, floor: floorOf(room.level), closed: false }));
     const free = new Map(rooms.map((room) => [room.id, [...room.slots]]));
     const places = [];
     const take = (roomId) => {
@@ -37,7 +40,7 @@ export function baseLayout(residents) {
         let place = null;
         for (const room of rooms) { place = place ?? take(room.id); }
         if (!place) {
-            const room = { ...extraRoom(rooms.length - ROOMS.length) };
+            const room = { ...extraRoom(rooms.length - ROOMS.length), closed: false };
             room.floor = floorOf(room.level);
             rooms.push(room);
             free.set(room.id, [...room.slots]);

@@ -53,6 +53,22 @@ test('one, fourteen and forty dragons all find a place; the home grows to the ri
     assert.ok(baseLayout(residents(...Array(40).fill('sick'))).width > baseLayout(residents(...Array(14).fill('sick'))).width);
 });
 
+test('in a home with closed caverns everybody still finds a place, and rubble lies where nobody can go', () => {
+    const closed = new Set(['play', 'nook', 'gate', 'sea']);
+    for (const count of [0, 1, 14]) {
+        const layout = baseLayout(residents(...Array.from({ length: count }, (_, index) => MOODS[index % 4])), closed);
+        assert.equal(layout.places.length, count);
+        assert.equal(new Set(layout.places.map((place) => `${place.x}/${place.floor}`)).size, count);
+        for (const place of layout.places) assert.ok(!closed.has(place.room), `a dragon stands in the closed ${place.room}`);
+        for (const room of layout.rooms) {
+            assert.equal(room.closed, closed.has(room.id));
+            if (room.closed) assert.deepEqual(room.things.map((thing) => thing.id), ['rubble']);
+        }
+        assert.equal(layout.rooms.filter((room) => room.closed).length, 4);
+    }
+    assert.equal(baseLayout([], closed).width, baseLayout([]).width, 'opening a cavern must not move the others');
+});
+
 test('a berry dropped near a dragon finds it, one dropped far away finds nobody', () => {
     const { places } = baseLayout(residents('hungry', 'happy'));
     const [hungry, happy] = places;

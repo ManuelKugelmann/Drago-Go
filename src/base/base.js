@@ -3,17 +3,20 @@
 import './base.css';
 import { openBook } from '../book/book.js';
 import { openAdventure } from '../adventure/adventure.js';
-import { SCENE, SIGNS, TEXTS } from '../data/base.js';
+import { DISCOVERIES, SCENE, SIGNS, TEXTS } from '../data/base.js';
 import { dragonImage, dragonStripSteps, mountDragon } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { emit } from '../events.js';
 import { gamesFor, playGame } from '../games/games.js';
-import { earnStars } from '../garden/earn.js';
+import { earnStars, earnedStars } from '../garden/earn.js';
 import { openGarden } from '../garden/garden.js';
+import { spent as spentOnGarden, validGarden } from '../garden/rules.js';
+import { missingText } from '../garden/view.js';
 import { NO_FRIENDS_TEXT, RESTED_TEXT, basketText, createKeeper } from '../home/keeper.js';
 import { askTask } from '../home/task.js';
 import { load, update } from '../storage/storage.js';
 import { baseLayout, nearestPlace } from './layout.js';
+import { baseBalance, closedRooms, dig, discover, isOpen, roomLights, tasksLeft, validBase } from './rules.js';
 import { CLOUD_SVG, cloudSpots, rockSvg, skySvg, vineSpots, vineSvg } from './scene.js';
 import { THINGS, thingSvg } from './things.js';
 
@@ -52,6 +55,7 @@ function thingButton(id, label, state) {
 /** Opens the home over the map. Resolves when the child leaves through the cave mouth. */
 export async function openBase() {
     const keeper = await createKeeper({ load, update, earnStars, emit });
+    const [earnedAtOpen, gardenAtOpen, homeAtOpen] = await Promise.all([earnedStars(), load('garden', null), load('base', null)]);
 
     return new Promise((done) => {
         const screen = element('div', 'base');
@@ -64,6 +68,7 @@ export async function openBase() {
         const world = element('div', 'base-world');
         const rock = element('div', 'base-rock');
         const near = element('div', 'base-near');
+        const purse = element('p', 'base-stars');
         const board = element('p', 'base-board');
         board.setAttribute('role', 'status');
         const front = element('div', 'base-front');
@@ -71,11 +76,13 @@ export async function openBase() {
         way.classList.add('base-way');
         world.append(rock);
         scroller.append(world);
-        screen.append(far, scroller, near, way, board, front);
+        screen.append(far, scroller, near, way, purse, board, front);
 
         let unit = 1; // px per scene unit
-        let layout = null;
+        let layout = null, drawn = '';
         let residents = [];
+        let home = validBase(homeAtOpen); // what is discovered
+        let stars = Math.max(0, earnedAtOpen - spentOnGarden(validGarden(gardenAtOpen))); // earned stars that the garden has not spent
         let chosen = null; // id of the dragon at the front
         let armed = false; // a berry is in the child's hand
         let rig = null;
@@ -87,6 +94,16 @@ export async function openBase() {
 
         const now = () => Date.now();
         const residentOf = (id) => residents.find((one) => one.friend.id === id);
+
+        // Stars are shared with the garden, which may have spent some since we last looked.
+        async function readPurse() {
+            const [earned, garden, stored] = await Promise.all([earnedStars(), load('garden', null), load('base', null)]);
+            stars = Math.max(0, earned - spentOnGarden(validGarden(garden)));
+            home = validBase(stored);
+            const left = baseBalance(stars, home);
+            purse.textContent = `⭐ ${left}`;
+            purse.setAttribute('aria-label', `${left} Sterne`);
+        }
 
         function tell(text) {
             clearTimeout(boardTimer);
@@ -219,13 +236,17 @@ export async function openBase() {
             things.clear();
             for (const room of layout.rooms) {
                 for (const { id, x } of room.things) {
-                    const tappable = SIGNS[id] != null;
-                    const node = tappable ? thingButton(id, SIGNS[id], { food: keeper.food() }) : element('span', `base-decor base-${id}`);
+                    // rubble closes a cavern: it names the work, what it costs, and shrinks with every solved task
+                    const work = id === 'rubble' ? DISCOVERIES.find((one) => one.room === room.id) : null;
+                    const name = work ? `${work.name} · ${work.cost} ⭐` : SIGNS[id];
+                    const tappable = name != null;
+                    const node = tappable ? thingButton(id, name, { food: keeper.food(), left: work ? tasksLeft(home, work.id) / work.tasks : 1 }) : element('span', `base-decor base-${id}`);
                     if (tappable) {
-                        node.append(element('span', 'base-sign', SIGNS[id]));
+                        node.append(element('span', 'base-sign', name));
+                        if (work) node.classList.toggle('base-ready', isOpen(home, work.id));
                         if (id === 'basket') carryBerries(node); // first, so the end of a carry is not taken for a tap
-                        node.addEventListener('click', (event) => { event.stopPropagation(); showSign(node); tapThing(id); });
-                        things.set(id, node);
+                        node.addEventListener('click', (event) => { event.stopPropagation(); showSign(node); if (work) explore(work); else tapThing(id); });
+                        things.set(work ? `rubble/${work.id}` : id, node);
                     } else {
                         node.innerHTML = thingSvg(id);
                     }
@@ -240,7 +261,7 @@ export async function openBase() {
         function drawWorld() {
             const wide = layout.width * unit;
             world.style.width = `${wide}px`;
-            rock.innerHTML = rockSvg(layout);
+            rock.innerHTML = rockSvg(layout, roomLights(home));
             far.style.width = `${wide}px`;
             far.innerHTML = skySvg(layout.width);
             for (const [index, spot] of cloudSpots(layout.width).entries()) {
@@ -258,8 +279,9 @@ export async function openBase() {
             }));
             for (const light of world.querySelectorAll('.base-light')) light.remove();
             for (const room of layout.rooms) {
+                if (room.closed) continue;
                 const light = element('span', 'base-light');
-                light.style.cssText = `left:${(room.x + room.width / 2) * unit}px;top:${(room.floor - SCENE.roomHeight + 40) * unit}px;width:${90 * unit}px;animation-delay:${-(room.x % 7) * 0.4}s`;
+                light.style.cssText = `--light:${roomLights(home)[room.id] ?? '#ffe28c'};left:${(room.x + room.width / 2) * unit}px;top:${(room.floor - SCENE.roomHeight + 40) * unit}px;width:${90 * unit}px;animation-delay:${-(room.x % 7) * 0.4}s`;
                 world.append(light);
             }
             placeThings();
@@ -269,9 +291,9 @@ export async function openBase() {
         // Reads who lives here and how they feel, and puts everybody where they belong.
         function settle() {
             residents = keeper.residents(now());
-            const before = layout;
-            layout = baseLayout(residents);
-            if (!before || before.rooms.length !== layout.rooms.length) drawWorld();
+            layout = baseLayout(residents, closedRooms(home));
+            const state = `${layout.rooms.length}/${JSON.stringify(home)}`;
+            if (drawn !== state) { drawn = state; drawWorld(); }
             things.get('basket').firstElementChild.outerHTML = thingSvg('basket', { food: keeper.food() });
             things.get('basket').classList.toggle('base-armed', armed);
             placeDragons();
@@ -327,13 +349,13 @@ export async function openBase() {
         const learnWith = (id) => once(async () => {
             const resident = residentOf(id);
             const solved = await away(() => askTask(resident.friend, keeper.grade));
-            if (solved) cheer(await keeper.learned(id, 'task', now()));
+            if (solved) await cheer(await keeper.learned(id, 'task', now()));
         });
 
         const playWith = (id, game) => once(async () => {
             const resident = residentOf(id);
             const { won } = await away(() => playGame(game.id, { friend: resident.friend, grade: keeper.grade }));
-            if (won) cheer(await keeper.learned(id, 'game', now(), game.id));
+            if (won) await cheer(await keeper.learned(id, 'game', now(), game.id));
         });
 
         // The long game: an island to explore together. It pays its own stars and growth.
@@ -342,10 +364,58 @@ export async function openBase() {
             await away(async () => {
                 await openAdventure({ friend: resident.friend, grade: keeper.grade });
                 await keeper.reload();
+                await readPurse();
             });
         });
 
-        function cheer(says) {
+        // ---------- discovering the home ----------
+
+        // The dragon digs while the child solves tasks; the stars are paid when the work is done.
+        const explore = (work) => once(async () => {
+            await readPurse();
+            if (!isOpen(home, work.id)) { tell(TEXTS.notYet); return; }
+            const missing = work.cost - baseBalance(stars, home);
+            if (missing > 0) { tell(missingText(missing)); return; }
+            const helper = residentOf(chosen) ?? residents[0];
+            if (!helper) { tell(NO_FRIENDS_TEXT); return; }
+            await away(async () => {
+                while (tasksLeft(home, work.id) > 0) {
+                    if (!(await askTask(helper.friend, keeper.grade))) break;
+                    await keeper.learned(helper.friend.id, 'task', now());
+                    home = validBase(await update('base', null, (stored) => dig(validBase(stored), work.id)));
+                }
+                await readPurse();
+            });
+            if (tasksLeft(home, work.id) > 0) tell(TEXTS.digLater);
+            else if (work.looks.length) showLooks(work, helper);
+            else await finishWork(work, true, helper);
+        });
+
+        async function finishWork(work, look, helper) {
+            await readPurse();
+            home = validBase(await update('base', null, (stored) => discover(validBase(stored), stars, work.id, look)));
+            await readPurse();
+            settle();
+            showFront();
+            if (home.done[work.id]) tell(`${helper.friend.name}: ${work.line}`);
+        }
+
+        // The child chooses how the lantern of the new room shines.
+        function showLooks(work, helper) {
+            dropRig();
+            frontParts = null;
+            const row = element('div', 'base-shelf base-looks');
+            for (const look of work.looks) {
+                const choice = thingButton('lantern', look.name, { color: look.color });
+                choice.append(element('span', 'base-tag', look.name));
+                choice.addEventListener('click', () => once(() => finishWork(work, look.id, helper)));
+                row.append(choice);
+            }
+            front.replaceChildren(element('p', 'base-hint', TEXTS.chooseLight), row);
+        }
+
+        async function cheer(says) {
+            await readPurse();
             settle();
             refreshFront(says);
             rig?.action('happy');
@@ -447,7 +517,10 @@ export async function openBase() {
         function tapThing(id) {
             const resident = residentOf(chosen);
             if (id === 'exit') leave();
-            else if (id === 'gate') once(() => away(() => openGarden()));
+            else if (id === 'gate') once(() => away(async () => { await openGarden(); await readPurse(); }));
+            else if (id === 'tunnel') {
+                if (resident) adventureWith(chosen); else tell(residents.length ? TEXTS.pickDragonToExplore : NO_FRIENDS_TEXT);
+            }
             else if (id === 'lectern') once(() => away(() => openBook()));
             else if (id === 'basket') {
                 if (keeper.food() <= 0 || residents.length === 0) tell(residents.length ? basketText(0) : `${basketText(keeper.food())} ${NO_FRIENDS_TEXT}`);
@@ -467,9 +540,10 @@ export async function openBase() {
             let from = null, berry = null, carried = false;
             const follow = (event) => { berry.style.left = `${event.clientX}px`; berry.style.top = `${event.clientY}px`; };
             basket.addEventListener('pointerdown', (event) => {
+                carried = false;
                 if (busy || keeper.food() <= 0 || residents.length === 0) return;
                 from = { x: event.clientX, y: event.clientY };
-                basket.setPointerCapture(event.pointerId);
+                try { basket.setPointerCapture(event.pointerId); } catch { /* a pointer that is already gone */ }
             });
             basket.addEventListener('pointermove', (event) => {
                 if (!from) return;
@@ -509,6 +583,7 @@ export async function openBase() {
         scroller.addEventListener('scroll', parallax, { passive: true });
         const watcher = new ResizeObserver(measure);
 
+        purse.textContent = `⭐ ${baseBalance(stars, home)}`;
         document.body.append(screen);
         measure();
         settle();

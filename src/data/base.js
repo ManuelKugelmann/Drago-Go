@@ -9,12 +9,32 @@ export const ROOM_FOR_MOOD = { hungry: 'pantry', sick: 'nest', curious: 'nook', 
 // level: 0 = upper caverns, 1 = lower caverns. x, width: the cavern. slots: x of each dragon place.
 // things: what stands in the room, by x; each is drawn by src/base/things.js and may be tapped.
 export const ROOMS = [
-    { id: 'mouth', level: 0, x: 0, width: 300, slots: [], things: [{ id: 'exit', x: 96 }] },
+    { id: 'mouth', level: 0, x: 0, width: 300, slots: [], things: [{ id: 'exit', x: 96 }, { id: 'lectern', x: 222 }] },
     { id: 'pantry', level: 0, x: 320, width: 400, slots: [545, 665], things: [{ id: 'basket', x: 385 }, { id: 'pot', x: 450 }] },
     { id: 'nest', level: 0, x: 740, width: 400, slots: [810, 940, 1070], things: [{ id: 'nest', x: 810 }, { id: 'nest', x: 940 }, { id: 'nest', x: 1070 }] },
     { id: 'gate', level: 1, x: 60, width: 240, slots: [], things: [{ id: 'gate', x: 170 }] },
     { id: 'play', level: 1, x: 320, width: 400, slots: [520, 660], things: [{ id: 'chest', x: 385 }] },
-    { id: 'nook', level: 1, x: 740, width: 400, slots: [990, 1092], things: [{ id: 'lectern', x: 795 }, { id: 'slate', x: 872 }] },
+    { id: 'nook', level: 1, x: 740, width: 400, slots: [990, 1092], things: [{ id: 'slate', x: 830 }] },
+    { id: 'sea', level: 1, x: 1160, width: 240, slots: [], things: [{ id: 'tunnel', x: 1280 }] },
+];
+
+/** How the lanterns of a discovered room can shine. */
+const LIGHTS = [
+    { id: 'warm', name: 'Goldgelb', color: '#ffd66b' },
+    { id: 'sea', name: 'Meerblau', color: '#8fe3ff' },
+    { id: 'rose', name: 'Rosenrot', color: '#ffb3d1' },
+];
+
+// What the child discovers, with a dragon's help. The home starts with the cave mouth, the pantry and the nests.
+// kind 'room': a cavern is cleared and lit, the child chooses its light. kind 'passage': a way is dug that
+// leads somewhere else (target: 'garden' | 'adventure'). room: the cavern of ROOMS it opens.
+// cost: stars, paid when the work is done. tasks: how many tasks the child solves while the dragon digs.
+// after: discoveries that must be done first. line: what the dragon says at the end.
+export const DISCOVERIES = [
+    { id: 'play', kind: 'room', room: 'play', name: 'Spielhöhle freiräumen', cost: 2, tasks: 2, after: [], looks: LIGHTS, line: 'So viel Platz zum Toben! Schau, die Spielkiste!' },
+    { id: 'nook', kind: 'room', room: 'nook', name: 'Lesehöhle erleuchten', cost: 3, tasks: 2, after: ['play'], looks: LIGHTS, line: 'Jetzt ist es hell. Hier lerne ich gern mit dir!' },
+    { id: 'gate', kind: 'passage', room: 'gate', target: 'garden', name: 'Gang zum Garten graben', cost: 6, tasks: 3, after: ['play'], looks: [], line: 'Riechst du die Blumen? Durch diese Tür geht es in den Garten!' },
+    { id: 'sea', kind: 'passage', room: 'sea', target: 'adventure', name: 'Tunnel in die Tiefe graben', cost: 12, tasks: 4, after: ['nook'], looks: [], line: 'Hörst du das Rauschen? Da unten liegt ein Meer. Komm, wir gehen auf ein Abenteuer!' },
 ];
 
 /** More friends than places: further sleeping caverns are added to the right, lower level first. */
@@ -28,10 +48,15 @@ export const SIGNS = {
     chest: 'Spielkiste',
     lectern: 'Drachenbuch',
     slate: 'Aufgaben',
+    tunnel: 'In die Tiefe',
 };
 
 export const TEXTS = {
     pickDragonToFeed: 'Tippe einen Drachen an, dann bekommt er eine Beere!',
     pickDragonToLearn: 'Tippe erst einen Drachen an. Dann lernen wir zusammen!',
     pickDragonToPlay: 'Tippe erst einen Drachen an. Dann spielen wir zusammen!',
+    pickDragonToExplore: 'Tippe erst einen Drachen an. Dann gehen wir zusammen los!',
+    notYet: 'Hier kommen wir später hin. Erst ist eine andere Höhle dran!',
+    digLater: 'Wir machen später weiter. Was schon geschafft ist, bleibt!',
+    chooseLight: 'Geschafft! Wie soll die Laterne leuchten?',
 };

@@ -4,6 +4,7 @@ import { setArt } from '../art.js';
 import { SCENE, STEPS } from '../data/garden.js';
 import { dragonImage } from '../dragons/canvas.js';
 import { load, update } from '../storage/storage.js';
+import { spentOnBase, validBase } from '../base/rules.js';
 import { earnedStars } from './earn.js';
 import { finish, validGarden } from './rules.js';
 import { SHAPES, sceneSvg } from './scene.js';
@@ -29,10 +30,13 @@ function lookPicture(step, look) {
     return picture;
 }
 
+// The stars the garden can spend: what was earned, minus what discoveries in the dragons' home have cost.
+const gardenStars = async () => Math.max(0, await earnedStars() - spentOnBase(validBase(await load('base', null))));
+
 /** Opens the garden over the map. Resolves when the child closes it. */
 export async function openGarden() {
     const friends = (await load('friends', [])).slice(0, DRAGON_SPOTS.length);
-    let stars = await earnedStars();
+    let stars = await gardenStars();
     let garden = validGarden(await load('garden', null));
 
     return new Promise((done) => {
@@ -100,7 +104,7 @@ export async function openGarden() {
                 const choice = button('garden-look secondary', '');
                 choice.append(lookPicture(step, look), element('span', '', look.name));
                 choice.addEventListener('click', async () => {
-                    stars = await earnedStars();
+                    stars = await gardenStars();
                     garden = validGarden(await update('garden', null, (stored) => finish(validGarden(stored), stars, step.id, look.id)));
                     showSteps();
                     if (garden.done[step.id]) say.textContent = `${speaker()}${step.line}`;

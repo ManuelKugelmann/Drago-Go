@@ -1,0 +1,63 @@
+// Discovering the dragons' home. Pure. The stored home is { done: { [discoveryId]: lookId | true }, dug: { [discoveryId]: tasks solved } }.
+// Stars are shared with the garden: `stars` here is always what is left after the garden's steps.
+import { DISCOVERIES } from '../data/base.js';
+
+const discoveryOf = (id) => DISCOVERIES.find((one) => one.id === id);
+
+/** A stored home with everything unknown or broken removed. */
+export function validBase(value) {
+    const done = {}, dug = {};
+    for (const one of DISCOVERIES) {
+        const look = value?.done?.[one.id];
+        if (look === true ? one.looks.length === 0 : one.looks.some((known) => known.id === look)) done[one.id] = look;
+        const count = value?.dug?.[one.id];
+        if (!done[one.id] && Number.isInteger(count) && count > 0) dug[one.id] = Math.min(count, one.tasks);
+    }
+    return { done, dug };
+}
+
+/** Stars the discoveries have cost so far. */
+export const spentOnBase = (base) => DISCOVERIES.reduce((sum, one) => sum + (base.done[one.id] ? one.cost : 0), 0);
+
+/** Stars left for the home. stars: earned stars minus what the garden has cost. */
+export const baseBalance = (stars, base) => Math.max(0, stars - spentOnBase(base));
+
+/** Whether work on a discovery can go on now: not done, and everything before it is. */
+export const isOpen = (base, id) => Boolean(discoveryOf(id)) && !base.done[id] && discoveryOf(id).after.every((before) => base.done[before]);
+
+/** Tasks still to solve before the discovery is ready. */
+export const tasksLeft = (base, id) => Math.max(0, (discoveryOf(id)?.tasks ?? 0) - (base.done[id] ? Infinity : base.dug[id] ?? 0));
+
+/** The home after one more solved task for a discovery; the same home if it is not open. */
+export function dig(base, id) {
+    if (!isOpen(base, id) || tasksLeft(base, id) === 0) return base;
+    return { done: base.done, dug: { ...base.dug, [id]: (base.dug[id] ?? 0) + 1 } };
+}
+
+/** Whether the discovery can be finished now: open, all tasks solved, enough stars, a look that exists (true for none). */
+export function canDiscover(base, stars, id, look) {
+    const one = discoveryOf(id);
+    if (!one || !isOpen(base, id) || tasksLeft(base, id) > 0 || baseBalance(stars, base) < one.cost) return false;
+    return one.looks.length === 0 ? look === true : one.looks.some((known) => known.id === look);
+}
+
+/** The home with the discovery made; the same home if that is not possible. */
+export function discover(base, stars, id, look) {
+    if (!canDiscover(base, stars, id, look)) return base;
+    const dug = { ...base.dug };
+    delete dug[id];
+    return { done: { ...base.done, [id]: look }, dug };
+}
+
+/** The caverns (ids of ROOMS) that are still closed. */
+export const closedRooms = (base) => new Set(DISCOVERIES.filter((one) => !base.done[one.id]).map((one) => one.room));
+
+/** The chosen light of each discovered room: { [roomId]: colour }. */
+export function roomLights(base) {
+    const lights = {};
+    for (const one of DISCOVERIES) {
+        const look = one.looks.find((known) => known.id === base.done[one.id]);
+        if (look) lights[one.room] = look.color;
+    }
+    return lights;
+}
