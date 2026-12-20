@@ -35,7 +35,7 @@ verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richt
   Drachen gesund. Mit Sternen gräbt man neue Höhlen frei. Drachen wachsen mit der Zeit (Stufe 1–10).
 - Sieben Minispiele mit den eigenen Drachen: Zahlenmauer, „Was ist mehr?“, „Wörter sortieren“, Reihen-Rutsch,
   Uhrenturm, Drachen-Paare und Zahlenweg.
-- Abenteuer: eine Insel und drei Höhlen zum Erkunden, in jeder ein versteckter Glitzerkristall.
+- Abenteuer: zwei Inseln, ein Wald und drei Höhlen zum Erkunden, überall ein versteckter Glitzerkristall.
 - Drachenbuch mit allen Arten, Drachengarten zum Ausbauen mit Sternen, drei Ziele für jeden Tag.
 - Die Karte zeigt in Bayern echte Bäume, Hausdächer, Gärten und Grundstücksgrenzen; Töne lassen sich abschalten.
 - „Über das Spiel“ auf dem Startbildschirm nennt alle Quellen.
