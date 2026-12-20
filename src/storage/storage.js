@@ -1,7 +1,7 @@
 // On-device storage for the whole game. Nothing leaves the device. Each player on the device (players.js) has
 // a save of their own; the list of players itself is in local storage.
 // Keys in use: `friends` (befriended dragons), `met` (spawns that already joined), `grade` (school grade 1–13),
-// `subjects` (the foreign languages the child learns), `topics` (what of the running school year the class has had),
+// `subjects` (the foreign languages the child learns), `topics` (what of the running school year the class has had), `explore` (the dragon that is exploring today),
 // `stars` (all stars ever earned; only grows), `garden` (finished garden steps and the chosen looks).
 import { createStore } from './store.js';
 import { idbBackend } from './idb.js';

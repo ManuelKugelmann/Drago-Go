@@ -4,6 +4,7 @@ import './book.css';
 import { openPhoto } from '../ar/photo.js';
 import { setArt } from '../art.js';
 import { dragonImage } from '../dragons/canvas.js';
+import { discoveries, EXPLORE_TEXT } from '../data/explore.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { load } from '../storage/storage.js';
 import { bookPages } from './pages.js';
@@ -39,6 +40,11 @@ function card(entry, crystals) {
             element('p', 'book-count', `${entry.count === 1 ? '1 Freund' : `${entry.count} Freunde`} · Stufe ${entry.level}`),
             element('p', `book-crystals${entry.crystals > 0 ? ' book-crystals-some' : ''}`, `✨ ${entry.crystals} von ${crystals} Glitzerkristallen`),
         );
+        if (entry.discoveries > 0) item.append(element('p', 'book-discoveries', `🧭 ${discoveries(entry.discoveries)}`));
+        if (entry.away) {
+            item.append(element('p', 'book-away', EXPLORE_TEXT.awayShort)); // no photo of a dragon that is not at home
+            return { item, draw: () => frame.append(picture(entry)) };
+        }
         const photo = element('button', 'book-photo secondary', 'Foto');
         photo.type = 'button';
         photo.setAttribute('aria-label', `Foto mit ${entry.name}`);
@@ -50,8 +56,8 @@ function card(entry, crystals) {
 
 /** Opens the book over the current screen. Resolves when the child closes it. */
 export async function openBook() {
-    const [friends, growth, adventure] = await Promise.all([load('friends', []), load('growth', {}), load('adventure', {})]);
-    const book = bookPages(friends, growth, adventure);
+    const [friends, growth, adventure, explore] = await Promise.all([load('friends', []), load('growth', {}), load('adventure', {}), load('explore', null)]);
+    const book = bookPages(friends, growth, adventure, explore, Date.now());
 
     return new Promise((done) => {
         const screen = element('div', 'book');

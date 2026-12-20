@@ -39,6 +39,18 @@ export function earn(all, friendId, what, now) {
 }
 
 /**
+ * The growth book with experience a dragon brings home from exploring (explore.js). It comes on top of the
+ * day's growth: it does not count against DAILY and leaves today's share as it is. A trip happens at most
+ * once a day, which is its own limit.
+ */
+export function grow(all, friendId, xp) {
+    const gain = sound(xp);
+    if (!(gain > 0)) return all;
+    const stored = all?.[friendId];
+    return { ...all, [friendId]: { xp: sound(stored?.xp) + gain, day: stored?.day ?? 0, today: sound(stored?.today) } };
+}
+
+/**
  * For a friend's entry of the growth book (or nothing, for a new friend):
  * -> { level: 1..10, progress: 0..1 towards the next level (1 at the top level),
  *      growth: 0..1 for the dragon picture (0 = hatchling, 1 = fully grown) }
