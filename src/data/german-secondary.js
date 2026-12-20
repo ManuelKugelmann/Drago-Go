@@ -8,27 +8,36 @@ const bracketed = (rows) => rows.map((row) => ({ ...row, text: row.text.replace(
 // und / weil: both go as Konjunktion here, since a Subjunktion is also called a subordinating Konjunktion.
 export const WORD_KINDS_MORE = ['Pronomen', 'Präposition', 'Konjunktion', 'Adverb', 'Numerale'];
 export const WORDS_BY_KIND = [
-    ...sorted('Pronomen', ['ich', 'du', 'er', 'wir', 'mich', 'dich', 'uns', 'euch', 'mein', 'dein', 'unser', 'dieser', 'jener', 'niemand', 'jemand', 'man']),
-    ...sorted('Präposition', ['auf', 'unter', 'neben', 'zwischen', 'hinter', 'vor', 'mit', 'ohne', 'durch', 'gegen', 'wegen', 'trotz', 'bei', 'über']),
-    ...sorted('Konjunktion', ['und', 'oder', 'aber', 'denn', 'sondern', 'weil', 'dass', 'obwohl', 'wenn', 'damit', 'bevor', 'nachdem', 'falls', 'sobald', 'ob']),
-    ...sorted('Adverb', ['heute', 'gestern', 'hier', 'dort', 'oben', 'unten', 'oft', 'immer', 'nie', 'gern', 'sehr', 'bald', 'draußen', 'vielleicht', 'manchmal', 'sofort', 'überall']),
-    ...sorted('Numerale', ['zwei', 'sieben', 'zwölf', 'hundert', 'tausend', 'erster', 'dritter', 'zehnter']),
+    ...sorted('Pronomen', ['ich', 'du', 'er', 'wir', 'mich', 'dich', 'uns', 'euch', 'mein', 'dein', 'unser', 'dieser', 'jener', 'niemand', 'jemand', 'man',
+        'ihn', 'ihnen', 'euer', 'welcher', 'jeder', 'etwas', 'nichts', 'wer', 'einander']),
+    ...sorted('Präposition', ['auf', 'unter', 'neben', 'zwischen', 'hinter', 'vor', 'mit', 'ohne', 'durch', 'gegen', 'wegen', 'trotz', 'bei', 'über',
+        'an', 'in', 'von', 'für', 'aus', 'nach', 'entlang', 'außer', 'innerhalb', 'gegenüber']),
+    ...sorted('Konjunktion', ['und', 'oder', 'aber', 'denn', 'sondern', 'weil', 'dass', 'obwohl', 'wenn', 'damit', 'bevor', 'nachdem', 'falls', 'sobald', 'ob', 'sowie', 'sodass', 'indem', 'solange']),
+    ...sorted('Adverb', ['heute', 'gestern', 'hier', 'dort', 'oben', 'unten', 'oft', 'immer', 'nie', 'gern', 'sehr', 'bald', 'draußen', 'vielleicht', 'manchmal', 'sofort', 'überall',
+        'morgens', 'abends', 'damals', 'jetzt', 'links', 'rechts', 'hinten', 'vorne', 'innen', 'außen', 'deshalb', 'trotzdem', 'leider', 'kaum', 'ziemlich', 'fast', 'dorthin', 'hierher', 'nirgends', 'meistens']),
+    ...sorted('Numerale', ['zwei', 'sieben', 'zwölf', 'hundert', 'tausend', 'erster', 'dritter', 'zehnter', 'drei', 'fünf', 'elf', 'zwanzig', 'dreißig', 'neunzig', 'zweiter', 'fünfter', 'achter']),
 ];
 
 export const SENTENCE_PART_NAMES_MORE = ['Dativobjekt', 'Akkusativobjekt', 'Lokaladverbiale', 'Temporaladverbiale', 'Modaladverbiale', 'Kausaladverbiale'];
 export const SENTENCE_PARTS_MORE = bracketed([
     ...sorted('Dativobjekt', ['Ich helfe [meiner Schwester].', 'Der Hund folgt [dem Kind].', 'Das Buch gehört [mir].', 'Wir danken [der Köchin].',
-        'Sie gibt [dem Pferd] einen Apfel.', 'Er schreibt [seinem Freund] einen Brief.', 'Das Eis schmeckt [den Kindern].', 'Ich zeige [dir] den Weg.']),
+        'Sie gibt [dem Pferd] einen Apfel.', 'Er schreibt [seinem Freund] einen Brief.', 'Das Eis schmeckt [den Kindern].', 'Ich zeige [dir] den Weg.',
+        'Der Lehrer antwortet [dem Schüler].', 'Ich vertraue [meinem Bruder].', 'Das Rad gehört [unserer Nachbarin].']),
     ...sorted('Akkusativobjekt', ['Sie gibt dem Pferd [einen Apfel].', 'Er schreibt seinem Freund [einen Brief].', 'Ich zeige dir [den Weg].',
-        'Wir besuchen [unsere Tante].', 'Der Drache bewacht [den Schatz].', 'Mia sucht [ihre Mütze].', 'Ich kenne [ihn] gut.', 'Opa repariert [das Fahrrad].']),
+        'Wir besuchen [unsere Tante].', 'Der Drache bewacht [den Schatz].', 'Mia sucht [ihre Mütze].', 'Ich kenne [ihn] gut.', 'Opa repariert [das Fahrrad].',
+        'Die Kinder bauen [eine Höhle].', 'Sie liest [einen Comic].', 'Wir hören [den Donner].']),
     ...sorted('Lokaladverbiale', ['Wir treffen uns [am Bahnhof].', 'Die Katze schläft [unter dem Bett].', 'Er wohnt [in einem Dorf].', '[Auf dem Berg] liegt Schnee.',
-        'Sie fährt [nach Hause].', 'Das Bild hängt [über dem Sofa].', 'Wir zelten [am Fluss].', 'Der Ball liegt [dort].']),
+        'Sie fährt [nach Hause].', 'Das Bild hängt [über dem Sofa].', 'Wir zelten [am Fluss].', 'Der Ball liegt [dort].',
+        'Die Kinder spielen [im Garten].', 'Der Schlüssel liegt [auf dem Tisch].', '[Hinter dem Haus] steht ein Baum.']),
     ...sorted('Temporaladverbiale', ['Wir treffen uns [um drei Uhr].', '[Gestern] hat es geregnet.', 'Sie übt [jeden Tag].', 'Er kommt [nach dem Essen].',
-        '[Seit einer Woche] ist er krank.', 'Wir fahren [im Sommer] weg.', 'Ich rufe dich [später] an.', '[Am Wochenende] schlafen wir aus.']),
+        '[Seit einer Woche] ist er krank.', 'Wir fahren [im Sommer] weg.', 'Ich rufe dich [später] an.', '[Am Wochenende] schlafen wir aus.',
+        '[Heute Abend] kochen wir.', 'Der Zug fährt [in zehn Minuten].', 'Sie wartet [seit Stunden].']),
     ...sorted('Modaladverbiale', ['Sie singt [sehr schön].', 'Er rennt [schnell] davon.', 'Wir fahren [mit dem Rad].', '[Leise] öffnet er die Tür.',
-        'Sie arbeitet [sorgfältig].', 'Er antwortet [mit einem Lächeln].', 'Das Kind schläft [tief und fest].', 'Wir lösen es [gemeinsam].']),
+        'Sie arbeitet [sorgfältig].', 'Er antwortet [mit einem Lächeln].', 'Das Kind schläft [tief und fest].', 'Wir lösen es [gemeinsam].',
+        'Er spricht [sehr leise].', 'Sie löst die Aufgabe [mühelos].', 'Wir reisen [mit dem Zug].']),
     ...sorted('Kausaladverbiale', ['Er fehlt [wegen einer Erkältung].', '[Aus Angst] läuft die Maus weg.', 'Sie zittert [vor Kälte].', '[Wegen des Regens] bleiben wir da.',
-        'Er lacht [vor Freude].', '[Aus Neugier] öffnet sie die Kiste.', 'Das Spiel fällt [wegen Nebels] aus.', '[Dank deiner Hilfe] klappt es.']),
+        'Er lacht [vor Freude].', '[Aus Neugier] öffnet sie die Kiste.', 'Das Spiel fällt [wegen Nebels] aus.', '[Dank deiner Hilfe] klappt es.',
+        'Sie weint [vor Glück].', '[Wegen des Sturms] fällt die Schule aus.', 'Er bleibt [aus Vorsicht] stehen.']),
 ]);
 
 // A sentence without its comma; the comma belongs after the first word given.
@@ -42,6 +51,13 @@ export const COMMAS = [
         ['Sie malt singt und tanzt.', 'malt', 'singt', 'und'], ['Ich hoffe dass es klappt.', 'hoffe', 'dass', 'es'],
         ['Er rennt damit er pünktlich ist.', 'rennt', 'damit', 'pünktlich'], ['Bevor du gehst iss etwas.', 'gehst', 'du', 'iss'],
         ['Wir packen Hefte Stifte und Bücher.', 'Hefte', 'Stifte', 'packen'], ['Sie fragt ob er mitkommt.', 'fragt', 'ob', 'er'],
+        ['Ich lese während du kochst.', 'lese', 'während', 'du'], ['Wir warten bis der Bus kommt.', 'warten', 'bis', 'Bus'],
+        ['Obwohl es spät ist lesen wir.', 'ist', 'spät', 'lesen'], ['Weil er krank ist bleibt er da.', 'ist', 'krank', 'bleibt'],
+        ['Er kauft Brot Käse und Milch.', 'Brot', 'Käse', 'kauft'], ['Ich glaube dass er lügt.', 'glaube', 'dass', 'er'],
+        ['Sie ruft an sobald sie da ist.', 'an', 'sobald', 'ruft'], ['Während wir essen läuft Musik.', 'essen', 'wir', 'läuft'],
+        ['Sag mir ob du Zeit hast.', 'mir', 'ob', 'du'], ['Da es regnet bleiben wir hier.', 'regnet', 'es', 'bleiben'],
+        ['Ich weiß nicht wo er wohnt.', 'nicht', 'wo', 'weiß'], ['Sie fragt wann der Film beginnt.', 'fragt', 'wann', 'Film'],
+        ['Er ist klein aber stark.', 'klein', 'aber', 'ist'], ['Wir singen tanzen und lachen.', 'singen', 'tanzen', 'und'],
     ]),
     ...comma(6, [
         ['Er liest sie schreibt.', 'liest', 'sie', 'Er'], ['Ich rief aber niemand kam.', 'rief', 'aber', 'niemand'],
@@ -85,10 +101,12 @@ const das = (texts) => texts.map((text) => ({ text, forms: text.startsWith('___'
 export const DAS_DASS = [
     ...dass(['Ich weiß, ___ du kommst.', 'Sie hofft, ___ es schneit.', 'Er sagt, ___ er müde ist.', 'Schön, ___ ihr da seid!', 'Ich glaube, ___ sie recht hat.',
         'Es ist klar, ___ wir helfen.', 'Wir sehen, ___ es regnet.', 'Schade, ___ du gehst.', 'Ich denke, ___ es klappt.', 'Er merkt, ___ etwas fehlt.',
-        'Pass auf, ___ nichts kippt!', 'Sie ruft, ___ das Essen fertig ist.', 'Ich wünsche mir, ___ du bleibst.', 'Es stimmt, ___ Drachen fliegen.', 'Er verspricht, ___ er anruft.']),
+        'Pass auf, ___ nichts kippt!', 'Sie ruft, ___ das Essen fertig ist.', 'Ich wünsche mir, ___ du bleibst.', 'Es stimmt, ___ Drachen fliegen.', 'Er verspricht, ___ er anruft.',
+        'Er weiß, ___ sie wartet.', 'Ich hoffe, ___ du gewinnst.', 'Sie sieht, ___ es schneit.', 'Wir glauben, ___ er kommt.', 'Gut, ___ du anrufst.']),
     ...das(['___ Haus ist alt.', 'Ich lese ___ Buch.', 'Das Kind, ___ dort spielt, lacht.', '___ habe ich nicht gewusst.', 'Das Tier, ___ ich meine, ist klein.',
         'Wer hat ___ gesagt?', 'Ich mag ___ Lied.', 'Das Auto, ___ dort parkt, ist rot.', '___ ist mein Bruder.', 'Kannst du ___ tragen?',
-        'Das Spiel, ___ wir spielen, ist neu.', '___ Wetter ist schön.', 'Ich glaube ___ nicht.', 'Das Pferd, ___ da läuft, ist jung.', 'Zeig mir ___ bitte!']),
+        'Das Spiel, ___ wir spielen, ist neu.', '___ Wetter ist schön.', 'Ich glaube ___ nicht.', 'Das Pferd, ___ da läuft, ist jung.', 'Zeig mir ___ bitte!',
+        'Gib mir ___ Heft!', '___ Kind lacht.', 'Ich kenne ___ Lied.', 'Das Buch, ___ du liest, ist dick.', 'Wem gehört ___?']),
 ];
 
 // Reported speech: the Konjunktiv first, then two forms of the Indikativ (never a past form that is also Konjunktiv II).
@@ -102,6 +120,7 @@ export const SUBJUNCTIVES = [
     ['Er schreibt, er ___ uns.', 'besuche', 'besucht', 'besuchst'], ['Sie sagt, das ___ sie nicht.', 'wolle', 'will', 'willst'],
     ['Er sagt, er ___ den Weg.', 'kenne', 'kennt', 'kannte'], ['Sie sagt, er ___ viel.', 'arbeite', 'arbeitet', 'arbeitest'],
     ['Er sagt, sie ___ kommen.', 'werde', 'wird', 'wurde'], ['Sie sagt, er ___ laut.', 'singe', 'singt', 'sang'],
+    ['Er sagt, er ___ Hunger.', 'habe', 'hat', 'hast'], ['Sie sagt, er ___ zu spät.', 'komme', 'kommt', 'kam'], ['Er meint, sie ___ das.', 'könne', 'kann', 'konnte'], ['Sie sagt, es ___ kalt.', 'sei', 'ist', 'war'], ['Er sagt, er ___ nichts.', 'sehe', 'sieht', 'sah'], ['Sie sagt, sie ___ ihn.', 'rufe', 'ruft', 'rief'], ['Er sagt, er ___ hier.', 'bleibe', 'bleibt', 'blieb'], ['Sie sagt, er ___ gut.', 'schlafe', 'schläft', 'schlief'], ['Er sagt, sie ___ Tee.', 'trinke', 'trinkt', 'trank'], ['Sie sagt, er ___ heim.', 'gehe', 'geht', 'ging'], ['Er sagt, er ___ es dir.', 'gebe', 'gibt', 'gab'], ['Sie sagt, sie ___ Bescheid.', 'wisse', 'weiß', 'wusste'],
 ].map(([text, ...forms]) => ({ text, forms }));
 
 export const FOREIGN_WORDS = [
@@ -117,16 +136,20 @@ export const FOREIGN_WORDS = [
     ['komplett', 'vollständig', 'halb', 'leer'], ['reduzieren', 'verringern', 'vergrößern', 'verschieben'], ['informieren', 'benachrichtigen', 'verschweigen', 'fragen'],
     ['präsentieren', 'vorstellen', 'verstecken', 'prüfen'], ['korrigieren', 'verbessern', 'abschreiben', 'bewerten'], ['kontrollieren', 'überprüfen', 'übersehen', 'erlauben'],
     ['transportieren', 'befördern', 'verpacken', 'bestellen'], ['flexibel', 'anpassungsfähig', 'starr', 'schwach'], ['sensibel', 'empfindlich', 'vernünftig', 'kräftig'],
+    ['Alternative', 'andere Möglichkeit', 'Wiederholung', 'Vorschrift'], ['Analyse', 'Untersuchung', 'Zusammenfassung', 'Vermutung'], ['Aspekt', 'Gesichtspunkt', 'Ergebnis', 'Zeitpunkt'], ['Definition', 'Begriffserklärung', 'Übersetzung', 'Beispiel'], ['Distanz', 'Abstand', 'Nähe', 'Richtung'], ['Effekt', 'Wirkung', 'Ursache', 'Absicht'], ['Emotion', 'Gefühl', 'Gedanke', 'Meinung'], ['Epoche', 'Zeitabschnitt', 'Ort', 'Ereignis'], ['Fragment', 'Bruchstück', 'Ganzes', 'Entwurf'], ['Funktion', 'Aufgabe', 'Fehler', 'Gerät'], ['Hypothese', 'Vermutung', 'Beweis', 'Tatsache'], ['Illusion', 'Täuschung', 'Wahrheit', 'Erinnerung'], ['Initiative', 'erster Schritt', 'letzter Versuch', 'Pause'], ['Kategorie', 'Gruppe', 'Einzelfall', 'Reihenfolge'], ['Kommentar', 'Anmerkung', 'Überschrift', 'Frage'], ['Konsequenz', 'Folge', 'Ursache', 'Bedingung'], ['Kontrast', 'Gegensatz', 'Ähnlichkeit', 'Zusammenhang'], ['Kritik', 'Beurteilung', 'Zustimmung', 'Erlaubnis'], ['Methode', 'Vorgehensweise', 'Ergebnis', 'Zufall'], ['Motiv', 'Beweggrund', 'Ergebnis', 'Hindernis'], ['Perspektive', 'Blickwinkel', 'Entfernung', 'Beleuchtung'], ['Prinzip', 'Grundsatz', 'Ausnahme', 'Vorschlag'], ['Prognose', 'Vorhersage', 'Rückblick', 'Bericht'], ['Qualität', 'Güte', 'Menge', 'Preis'], ['Quantität', 'Menge', 'Güte', 'Farbe'], ['Rekord', 'Bestleistung', 'Niederlage', 'Versuch'], ['Risiko', 'Wagnis', 'Sicherheit', 'Gewinn'], ['Situation', 'Lage', 'Ursache', 'Lösung'], ['Struktur', 'Aufbau', 'Inhalt', 'Ziel'], ['Tendenz', 'Neigung', 'Stillstand', 'Ergebnis'], ['Toleranz', 'Duldsamkeit', 'Strenge', 'Gleichgültigkeit'], ['absurd', 'unsinnig', 'vernünftig', 'gewöhnlich'], ['arrogant', 'überheblich', 'bescheiden', 'schüchtern'], ['diskret', 'verschwiegen', 'geschwätzig', 'neugierig'], ['effektiv', 'wirksam', 'nutzlos', 'teuer'], ['fair', 'gerecht', 'streng', 'schnell'], ['ignorieren', 'nicht beachten', 'bewundern', 'befragen'], ['kooperieren', 'zusammenarbeiten', 'streiten', 'abwarten'], ['provozieren', 'herausfordern', 'beruhigen', 'belohnen'], ['zitieren', 'wörtlich anführen', 'umschreiben', 'erfinden'],
 ].map(([word, ...forms]) => ({ word, forms }));
 
 export const FIGURE_NAMES = ['Personifikation', 'Vergleich', 'Metapher'];
 export const FIGURES = [
     ...sorted('Personifikation', ['Die Sonne lacht.', 'Der Wind flüstert.', 'Die Blätter tanzen.', 'Der Himmel weint.', 'Die Zeit rennt.', 'Der Mond wacht über uns.',
-        'Der Wecker schreit.', 'Die Wellen umarmen den Strand.', 'Der Bach erzählt Geschichten.', 'Die Tür ächzt müde.']),
+        'Der Wecker schreit.', 'Die Wellen umarmen den Strand.', 'Der Bach erzählt Geschichten.', 'Die Tür ächzt müde.',
+        'Der Sturm brüllt.', 'Die Sterne zwinkern.', 'Der Winter klopft an.', 'Die Stadt schläft.', 'Das Feuer frisst das Holz.']),
     ...sorted('Vergleich', ['stark wie ein Bär', 'schnell wie der Wind', 'schlau wie ein Fuchs', 'still wie ein Mäuschen', 'Sie schwimmt wie ein Fisch.', 'kalt wie Eis',
-        'Er strahlt wie die Sonne.', 'leicht wie eine Feder', 'Er ist groß wie ein Baum.', 'bunt wie ein Regenbogen']),
+        'Er strahlt wie die Sonne.', 'leicht wie eine Feder', 'Er ist groß wie ein Baum.', 'bunt wie ein Regenbogen',
+        'frech wie ein Spatz', 'Sie singt wie eine Lerche.', 'hart wie Stein', 'rot wie eine Tomate', 'Er rennt wie ein Wiesel.']),
     ...sorted('Metapher', ['Er ist ein Fuchs.', 'ein Meer aus Blumen', 'Sie hat ein Herz aus Gold.', 'Die Nacht ist ein Mantel.', 'das Feuer der Begeisterung',
-        'ein Berg von Hausaufgaben', 'Du bist mein Sonnenschein.', 'eine Mauer des Schweigens', 'die Flut der Fragen', 'Das Leben ist eine Reise.'], 7),
+        'ein Berg von Hausaufgaben', 'Du bist mein Sonnenschein.', 'eine Mauer des Schweigens', 'die Flut der Fragen', 'Das Leben ist eine Reise.',
+        'ein Sturm der Gefühle', 'der Abend des Lebens', 'Er ist ein Fels.', 'ein Ozean aus Sternen', 'das Gold der Felder'], 7),
 ];
 
 // More spelling for grades 5 to 8 (same shape as SPELLINGS in german.js).
@@ -134,7 +157,8 @@ const spelt = (from, rows) => rows.map((forms) => ({ from, forms }));
 export const SPELLINGS_MORE = [
     ...spelt(5, [['widersprechen', 'wiedersprechen', 'wiedersprächen'], ['wiederholen', 'widerholen', 'wiederhohlen'], ['endgültig', 'entgültig', 'endgültich'],
         ['eigentlich', 'eigendlich', 'eigentlig'], ['Verwandte', 'Verwante', 'Ferwandte'], ['ähnlich', 'änlich', 'ehnlich'], ['allmählich', 'allmälich', 'almählich'],
-        ['Zeugnis', 'Zeugniss', 'Zeuknis'], ['Ereignis', 'Ereigniss', 'Ereiknis'], ['tatsächlich', 'tatsechlich', 'tatsächlig'], ['schließlich', 'schlieslich', 'schließlig']]),
+        ['Zeugnis', 'Zeugniss', 'Zeuknis'], ['Ereignis', 'Ereigniss', 'Ereiknis'], ['tatsächlich', 'tatsechlich', 'tatsächlig'], ['schließlich', 'schlieslich', 'schließlig'],
+        ['Vergnügen', 'Fergnügen', 'Vergnügn'], ['während', 'wärend', 'wehrend'], ['Verständnis', 'Verständniss', 'Verstendnis'], ['unterschiedlich', 'unterschidlich', 'unterschiedlig'], ['ausführlich', 'ausfürlich', 'ausführlig']]),
     ...spelt(6, [['Atmosphäre', 'Atmosfäre', 'Athmosphäre'], ['Katastrophe', 'Katastrofe', 'Katasstrophe'], ['Apotheke', 'Apoteke', 'Appotheke'], ['Physik', 'Phisik', 'Fysik'],
         ['Gymnasium', 'Gimnasium', 'Gymnasjum'], ['Symbol', 'Simbol', 'Symbohl'], ['System', 'Sistem', 'Systehm'], ['interessant', 'interresant', 'intressant'],
         ['Adresse', 'Addresse', 'Adrese'], ['Reparatur', 'Reperatur', 'Repparatur'], ['Standard', 'Standart', 'Standardt'], ['Temperatur', 'Temparatur', 'Temperatuhr']]),

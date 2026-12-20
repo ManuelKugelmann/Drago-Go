@@ -11,6 +11,8 @@ import {
     SENTENCE_PARTS, SENTENCE_PART_NAMES,
 } from '../german-primary.js';
 
+// A primary-school spelling is asked for three grades (2 -> 2–4, 3 -> 3–5, 4 -> 4–6); later ones stay.
+const spellings = [...SPELLINGS.map((row) => (row.from <= 4 ? { ...row, to: row.from + 2 } : row)), ...SPELLINGS_MORE];
 const grouped = (words, group) => words.map((word) => ({ text: word.de, group }));
 // Every sentence in every tense, sorted by the names in `names`.
 const byTense = (names) => TENSE_SENTENCES.flatMap((sentence) => Object.keys(names).map((tense) => ({ text: sentence[tense], group: names[tense] })));
@@ -29,7 +31,7 @@ export const KINDS = {
         items: [...grouped(NOUNS, 'Nomen'), ...grouped(VERBS, 'Verb'), ...grouped(ADJECTIVES, 'Adjektiv')],
         source: 'GS Deutsch 1/2, 4.3: Nomen, Verben, Adjektive',
     },
-    spelling: { shape: 'gap', question: 'Welches Wort ist richtig geschrieben?', items: [...SPELLINGS, ...SPELLINGS_MORE], source: 'GS Deutsch 1/2 and 3/4, 4.4: richtig schreiben; Gym Deutsch 5–8, 4.3 (foreign words from 6)' },
+    spelling: { shape: 'gap', question: 'Welches Wort ist richtig geschrieben?', items: spellings, source: 'GS Deutsch 1/2 and 3/4, 4.4: richtig schreiben; Gym Deutsch 5–8, 4.3 (foreign words from 6)' },
     opposite: { shape: 'pick', question: 'Was ist das Gegenteil von „{word}“?', items: OPPOSITES, source: 'game\'s own' },
     compound: { shape: 'pick', question: 'Was wird aus {word}?', items: COMPOUNDS, source: 'GS Deutsch 1/2, 4.3: Zusammensetzungen aus Nomen' },
     personForm: { shape: 'gap', question: 'Was passt?  {text}', items: PERSON_FORMS, source: 'GS Deutsch 1/2, 4.3: Verben in der passenden Personalform' },

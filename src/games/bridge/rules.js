@@ -38,7 +38,7 @@ function candidates(subject, grade) {
         prompt: `Wie heißt das auf ${language}?`, clue: () => (word.article ? `${word.article} ${word.de}` : word.de), answer: word[field], solved: `${word.de} = ${word[field]}`,
     }));
     const first = [...NOUNS, ...VERBS, ...ADJECTIVES];
-    if (subject === 'english' && grade >= 3) return translated(grade >= MORE_ENGLISH_FROM_GRADE ? [...first, ...MORE_WORDS.flat()] : first, 'en', 'Englisch');
+    if (subject === 'english' && grade >= 3) return translated(grade >= MORE_ENGLISH_FROM_GRADE ? [...first, ...MORE_WORDS.flat().filter((word) => (word.from ?? 1) <= grade)] : first, 'en', 'Englisch');
     if (subject === 'italian' && grade >= 3) return translated(first, 'it', 'Italienisch');
     const nouns = NOUNS.map((noun) => ({ prompt: 'Welches Wort ist das?', clue: (random) => `${noun.article} ${gapped(random, noun.de)}`, answer: noun.de, solved: `${noun.article} ${noun.de}` }));
     if (grade < PLURALS_FROM_GRADE) return nouns;

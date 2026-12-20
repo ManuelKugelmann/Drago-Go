@@ -64,7 +64,7 @@ function kindsIn(subject, grade) {
     for (const task of tasks(subject, grade)) {
         assertChoiceTask(task);
         const [kind, answer] = rightAnswer(task.question);
-        if (kind === 'spelling') assert.ok(SPELLINGS.some((entry) => entry.forms[0] === task.answer && entry.from <= grade), task.answer);
+        if (kind === 'spelling') assert.ok(SPELLINGS.some((entry) => entry.forms[0] === task.answer && entry.from <= grade && (entry.from > 4 || grade <= entry.from + 2)), task.answer);
         else assert.equal(task.answer, answer, task.question);
         kinds.add(kind);
     }
@@ -99,7 +99,7 @@ test('German grows with the grade: articles first, then plural, word kinds, spel
     assert.deepEqual(kindsIn('german', 3), ['article', 'capital', 'comparison', 'compound', 'opposite', 'personForm', 'plural', 'spelling', 'tenseTime', 'verbForm', 'wordFamily', 'wordKind']);
     assert.deepEqual(kindsIn('german', 4), ['capital', 'caseGap', 'comparison', 'compound', 'opposite', 'sentencePart', 'spelling', 'tenseTime', 'verbForm', 'wordFamily', 'wordKind']);
     for (const task of tasks('german', 4)) if (task.question.startsWith('Wann')) assert.deepEqual(task.choices, ['jetzt', 'früher', 'später']);
-    assert.deepEqual(kindsIn('german', 5), ['caseGap', 'comma', 'sentencePart', 'sentencePartMore', 'spelling', 'tense', 'verbForm', 'wordKind', 'wordKindMore']);
+    assert.deepEqual(kindsIn('german', 5), ['caseGap', 'comma', 'sentencePartMore', 'spelling', 'tense', 'verbForm', 'wordKind', 'wordKindMore']);
     assert.deepEqual(kindsIn('german', 6), ['caseGap', 'clauseKind', 'comma', 'dasDass', 'figure', 'foreignWord', 'passive', 'sentencePartMore', 'spelling', 'tense', 'wordKindMore']);
     assert.deepEqual(kindsIn('german', 7), ['clauseKind', 'comma', 'dasDass', 'figure', 'foreignWord', 'passive', 'sentencePartMore', 'spelling', 'subjunctive', 'tense', 'wordKindMore']);
     for (const grade of [8, 9, 13]) assert.deepEqual(kindsIn('german', grade), ['clauseKind', 'comma', 'dasDass', 'figure', 'foreignWord', 'passive', 'spelling', 'subjunctive', 'tense']);
@@ -108,6 +108,9 @@ test('German grows with the grade: articles first, then plural, word kinds, spel
 test('English starts in grade 3 with words and gets grammar from grade 5', () => {
     for (const grade of [3, 4]) assert.deepEqual(kindsIn('english', grade), ['colourDay', 'english words', 'numberWord', 'phrase', 'topic']);
     for (const grade of [5, 6, 10, 13]) assert.deepEqual(kindsIn('english', grade), ['english words', 'grammar', 'irregularPast']);
+    // from grade 7 the first words of the primary school are gone
+    for (const task of tasks('english', 8, 1500)) assert.ok(!FIRST_WORDS.some((word) => task.question === `Was heißt „${word.de}“ auf Englisch?`), task.question);
+    for (const task of tasks('german', 8, 1500)) assert.ok(!FIRST_SPELLINGS.some((row) => row.from <= 4 && row.forms[0] === task.answer && task.question.startsWith('Welches Wort ist richtig')), task.answer);
     const gaps = (grade) => new Set(tasks('english', grade, 1500).map((task) => afterGap(task.question)).filter(Boolean));
     for (const text of gaps(5)) assert.equal(GRAMMAR_GAPS.find((entry) => entry.text === text).from, 5, text);
     assert.equal(gaps(6).size, GRAMMAR_GAPS.filter((entry) => entry.from <= 6).length);
