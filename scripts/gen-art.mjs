@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = resolve(ROOT, 'public/art');
-const SCHNELL = 'black-forest-labs/flux-schnell'; // start, home and the encounter scenes
+const SCHNELL = 'black-forest-labs/flux-schnell'; // start, home and the six category encounter scenes
 const KLEIN = 'black-forest-labs/flux-2-klein-4b'; // everything newer (weights Apache-2.0)
 const STYLE = 'hand-painted anime background art, soft painterly brushwork, rich colours, gentle warm light, '
     + 'cosy storybook mood for children, wide open space in the middle, no characters, no animals, no text, no writing';
