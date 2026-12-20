@@ -68,6 +68,7 @@ export async function openMap(root, { test = false } = {}) {
             <p class="map-hint" hidden></p>
             <div class="map-bar">
                 <span class="map-food" role="img" hidden></span>
+                <button type="button" class="map-locate secondary" hidden>Standort einschalten</button>
             </div>
             <p class="map-toast" role="status" hidden></p>
             <div class="map-wait">
@@ -589,6 +590,7 @@ export async function openMap(root, { test = false } = {}) {
         fitMarkers();
         if (test) {
             map.on('click', (event) => {
+                if (!test) return; // the real location has taken over since
                 if (event.originalEvent?.target?.closest?.('.dragon-marker')) return;
                 setPlace({ lat: event.lngLat.lat, lon: event.lngLat.lng });
             });
@@ -653,8 +655,41 @@ export async function openMap(root, { test = false } = {}) {
         });
     }
 
+    /**
+     * Playing without the location is not a one-way street: the button on the map asks for it again. If the
+     * browser still holds a no from before, it will not ask a second time – then the child is told how an adult
+     * can allow it for this page.
+     */
+    const locateButton = $('.map-locate');
+    locateButton.addEventListener('click', () => {
+        locateButton.disabled = true;
+        let found = false;
+        stopWatching();
+        stopWatching = watchLocation((place) => {
+            if (!found) {
+                found = true;
+                test = false;
+                locateButton.hidden = true;
+                refreshHint();
+                toast('Jetzt sehe ich, wo du bist. Los geht’s!');
+            }
+            setPlace(place);
+        }, (reason) => {
+            if (found) return; // a lost signal later: the last place stays
+            stopWatching();
+            locateButton.disabled = false;
+            toast(reason === 'denied'
+                ? 'Der Standort ist für diese Seite gesperrt. Frag einen Erwachsenen: in den Einstellungen der Seite den Standort erlauben, dann nochmal tippen.'
+                : ERROR_TEXT[reason] ?? ERROR_TEXT.unavailable, 9000);
+        });
+    });
+
     $('.map-retry').addEventListener('click', startGps);
-    $('.map-try').addEventListener('click', startTest);
+    $('.map-try').addEventListener('click', () => {
+        // chosen by the child (not by ?test at a desk): the way back to the real location stays open
+        locateButton.hidden = false;
+        startTest();
+    });
 
     if (test) startTest();
     else startGps();
