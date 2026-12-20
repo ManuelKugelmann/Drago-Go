@@ -17,6 +17,8 @@ const BAVARIA_CREDIT = '<a href="https://www.geodaten.bayern.de">Bayerische Verm
 const TREE_RADIUS_M = 420;
 const TREE_SPACING_M = 26;
 const TREE_KINDS = 4;
+/** Of the surveyed trees one in so many is drawn: outside a wood (parks, streets, gardens) and inside one (the taller ones only). */
+const TREES_ONE_IN = { open: 12, wood: 12 };
 const DECOR_RADIUS_M = 260;
 const DECOR_SPACING_M = 15;
 const DECOR_KINDS = 4;
@@ -481,6 +483,9 @@ export function paintMap(map) {
     }
 
     const height = ['to-number', ['get', 'hoehe'], 10];
+    // A tree is drawn about three times as wide as it stands, so only one tree in KEEP is drawn or they would close
+    // into a wall. Which one is told by its measured height, so it is the same tree every time.
+    const oneIn = (keep) => ['==', ['%', ['round', ['*', height, 7.3]], keep], 0];
     if (bavaria) map.addLayer({
         id: 'real-trees',
         type: 'symbol',
@@ -492,7 +497,7 @@ export function paintMap(map) {
         // Trees in gardens and streets all stay.
         filter: ['all',
             ['!=', ['get', 'im_wasser'], 'ja'],
-            ['any', ['==', ['get', 'nicht_im_wald'], 'ja'], ['>=', height, 14]]],
+            ['any', ['all', ['==', ['get', 'nicht_im_wald'], 'ja'], oneIn(TREES_ONE_IN.open)], ['all', ['>=', height, 14], oneIn(TREES_ONE_IN.wood)]]],
         layout: {
             // small ones blossom, tall ones are firs, the rest leaf trees
             'icon-image': ['step', height, 'tree-3', 7, 'tree-0', 14, 'tree-1', 24, 'tree-2'],
