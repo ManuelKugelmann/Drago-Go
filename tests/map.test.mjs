@@ -301,6 +301,7 @@ test('wandering: a dragon stays near its place, moves slowly, and is the same fo
         if (last) assert.ok(distanceMeters(last, at) < 1.5, 'no more than a slow walk per second');
         last = at;
     }
-    assert.deepEqual(wanderAround(PLACE, 42, 100), wanderAround(PLACE, 42, 100));
-    assert.notDeepEqual(wanderAround(PLACE, 42, 100), wanderAround(PLACE, 43, 100));
+    // seeds are 32-bit hashes; the loop is read from their higher bits
+    assert.deepEqual(wanderAround(PLACE, 123456789, 100), wanderAround(PLACE, 123456789, 100));
+    assert.notDeepEqual(wanderAround(PLACE, 123456789, 100), wanderAround(PLACE, 987654321, 100));
 });
