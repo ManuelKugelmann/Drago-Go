@@ -1,0 +1,120 @@
+// What a task kind is called when the child is asked about it: "Habt ihr in der Schule schon … gehabt?"
+// Every name must read well in that gap and fit a phone (limits in tests/topics.test.mjs).
+// A topic is something that is new in the child's own grade (src/tasks/topics.js):
+//   a kind that starts in that grade            -> KIND_NAMES
+//   larger numbers for the kinds from below     -> MATHS_RANGES, by the grade in which they come
+//   new items inside a kind from below          -> NEW_ITEMS; only kinds listed here are asked about.
+//     Vocabulary is not listed: a child cannot say whether it "had" a hundred words.
+export const KIND_NAMES = {
+    // maths
+    plus: 'Plusrechnen',
+    minus: 'Minusrechnen',
+    times: 'das Einmaleins',
+    divide: 'das Teilen',
+    remainder: 'Teilen mit Rest',
+    timesTens: 'Malnehmen mit Zehnerzahlen',
+    largeNumbers: 'Zahlen bis zur Million',
+    negativeSums: 'negative Zahlen',
+    negativeTimes: 'Malnehmen mit negativen Zahlen',
+    power: 'Potenzen',
+    fractionSums: 'Brüche addieren',
+    shortenFraction: 'Brüche kürzen',
+    fractionTimes: 'Brüche malnehmen',
+    fractionDivide: 'Brüche teilen',
+    decimalSums: 'Kommazahlen addieren',
+    decimalTimes: 'Kommazahlen malnehmen',
+    decimalDivide: 'Kommazahlen teilen',
+    percent: 'Prozentrechnen',
+    equation: 'Gleichungen',
+    binomial: 'binomische Formeln',
+    equationWithSigns: 'Gleichungen mit Minuszahlen',
+    functionValue: 'Funktionen',
+    laplace: 'Wahrscheinlichkeiten',
+    squareRoot: 'Wurzeln',
+    squareEquation: 'quadratische Gleichungen',
+    quadraticValue: 'quadratische Funktionen',
+    rootPower: 'Potenzen mit Brüchen oben',
+    pythagoras: 'den Satz des Pythagoras',
+    rightTriangleRatio: 'Sinus, Kosinus und Tangens',
+    logValue: 'Logarithmen',
+    growth: 'exponentielles Wachstum',
+    angleValue: 'die Sinusfunktion',
+    slope: 'die Steigung von Geraden',
+    derivative: 'Ableitungen',
+    dotProduct: 'das Skalarprodukt',
+    expectedValue: 'die Binomialverteilung',
+    integral: 'Integrale',
+    // German
+    article: 'der, die, das',
+    syllables: 'Silben',
+    vowel: 'Vokale',
+    rhyme: 'Reime',
+    plural: 'die Mehrzahl',
+    wordKind: 'Wortarten',
+    spelling: 'Rechtschreiben',
+    opposite: 'Gegenteile',
+    compound: 'zusammengesetzte Wörter',
+    personForm: 'Verben mit ich, du, er',
+    tenseTime: 'Gegenwart und Vergangenheit',
+    capital: 'die Großschreibung',
+    verbForm: 'Verben in der Vergangenheit',
+    comparison: 'Steigern: groß, größer',
+    wordFamily: 'Wortfamilien',
+    caseGap: 'die vier Fälle',
+    sentencePart: 'Satzglieder',
+    wordKindMore: 'Pronomen und Präpositionen',
+    tense: 'die Zeiten: Perfekt, Futur',
+    sentencePartMore: 'Objekte und Adverbiale',
+    comma: 'Kommaregeln',
+    clauseKind: 'Nebensätze',
+    passive: 'Aktiv und Passiv',
+    dasDass: 'das oder dass',
+    foreignWord: 'Fremdwörter',
+    figure: 'sprachliche Bilder',
+    subjunctive: 'den Konjunktiv',
+    term: 'Fachbegriffe in Deutsch',
+    styleDevice: 'Stilmittel',
+    register: 'Sprachebenen',
+    nominalisation: 'Nominalisierungen',
+    // English
+    words: 'englische Wörter',
+    topic: 'englische Wortfelder',
+    colourDay: 'Farben und Tage auf Englisch',
+    numberWord: 'Zahlen auf Englisch',
+    phrase: 'kurze englische Sätze',
+    moreWords: 'viele neue englische Wörter',
+    grammar: 'englische Grammatik',
+    irregularPast: 'das simple past',
+    upperWords: 'schwere englische Wörter',
+    // Italian
+    italianWords: 'italienische Wörter',
+    italianTopic: 'italienische Wortfelder',
+    italianColourDay: 'Farben und Tage auf Italienisch',
+    italianNumber: 'Zahlen auf Italienisch',
+    italianPhrase: 'kurze italienische Sätze',
+    italianArticle: 'italienische Artikel',
+    italianPlural: 'die italienische Mehrzahl',
+    italianVerb: 'italienische Verben',
+    italianGrammar: 'italienische Grammatik',
+};
+
+export const MATHS_RANGES = {
+    2: 'Plus und Minus bis 100',
+    3: 'Plus und Minus bis 1000',
+    4: 'Malnehmen wie 40 · 60',
+};
+
+export const NEW_ITEMS = {
+    spelling: 'neue Rechtschreibregeln',
+    comma: 'neue Kommaregeln',
+    clauseKind: 'neue Arten von Nebensätzen',
+    figure: 'neue sprachliche Bilder',
+    term: 'neue Fachbegriffe in Deutsch',
+    styleDevice: 'neue Stilmittel',
+    grammar: 'neue englische Grammatik',
+    italianGrammar: 'neue italienische Grammatik',
+};
+
+// The grade from which a subject has topics at all. Italian is only a school subject from grade 8;
+// below that its tasks are a game for the curious and nothing is "not yet had".
+export const TOPICS_FROM = { italian: 8 };

@@ -1,6 +1,7 @@
 // Picks a maths task for a grade from the table in src/data/curriculum.js.
 import { MATHS_BY_GRADE, HIGHEST_GRADE } from '../data/curriculum.js';
 import { weighted } from './chance.js';
+import { levelOf, MATHS } from './topics.js';
 import * as primary from './maths-primary.js';
 import * as secondary from './maths-secondary.js';
 import * as upper from './maths-upper.js';
@@ -8,13 +9,15 @@ import * as upper from './maths-upper.js';
 const GENERATORS = { ...primary, ...secondary, ...upper };
 
 // Callers may pass a number, a string from an input field, or nothing yet (before the grade is entered).
+const clamped = (grade) => Math.min(Math.max(Math.round(Number(grade)) || 1, 1), HIGHEST_GRADE);
+
 export function mathsLevel(grade) {
-    const number = Math.round(Number(grade));
-    const clamped = Math.min(Math.max(number || 1, 1), HIGHEST_GRADE);
-    return MATHS_BY_GRADE.findLast((level) => level.from <= clamped);
+    return MATHS_BY_GRADE.findLast((level) => level.from <= clamped(grade));
 }
 
-export function mathsTask(grade, random) {
-    const level = mathsLevel(grade);
-    return GENERATORS[weighted(random, level.kinds)](random, level);
+// closed (optional): topics of this grade the class has not had yet (src/tasks/topics.js).
+export function mathsTask(grade, random, closed) {
+    const { kinds, past, row, before } = levelOf(MATHS, clamped(grade), closed);
+    const kind = weighted(random, kinds);
+    return GENERATORS[kind](random, past.has(kind) ? before : row);
 }

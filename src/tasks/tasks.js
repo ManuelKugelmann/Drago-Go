@@ -14,8 +14,9 @@ export const remembered = (recent, task) => [...(recent ?? []), taskKey(task)].s
 // Maths and any unknown subject get maths.
 // recent (optional): from `remembered` – a task asked a moment ago is not asked again while another one comes up.
 // Without `recent` exactly one task is drawn.
-export function newTask({ subject, grade, random, recent }) {
-    const draw = () => languageTask(subject, grade, random) ?? mathsTask(grade, random);
+// closed (optional): topics of this grade the class has not had yet – those are not asked (src/tasks/topics.js).
+export function newTask({ subject, grade, random, recent, closed }) {
+    const draw = () => languageTask(subject, grade, random, closed) ?? mathsTask(grade, random, closed);
     let task = draw();
     for (let again = 0; again < REDRAWS && recent?.includes(taskKey(task)); again++) task = draw();
     return task;

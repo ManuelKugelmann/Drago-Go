@@ -2,10 +2,10 @@
 // The kinds are data (src/data/tasks/); which kinds a grade gets is in src/data/curriculum.js.
 // Here are only the shapes: how a kind and one of its items become a task. Question texts are German
 // because the player reads them.
-import { LANGUAGE_BY_GRADE } from '../data/curriculum.js';
 import { LANGUAGE_KINDS } from '../data/tasks/index.js';
 import { pick, shuffled, weighted } from './chance.js';
 import { tapped } from './answers.js';
+import { levelOf, MATHS } from './topics.js';
 
 const LAST_GRADE = 13;
 const CHOICES = 3;
@@ -49,12 +49,13 @@ const SHAPES = {
 };
 
 // -> a task with input 'choice', or null when the subject has no language tasks for this grade.
-export function languageTask(subject, grade, random) {
+// closed (optional): topics of this grade the class has not had yet (src/tasks/topics.js).
+export function languageTask(subject, grade, random, closed) {
     const number = Math.round(Number(grade)) || 1;
-    const level = LANGUAGE_BY_GRADE[subject]?.findLast((row) => row.from <= number);
+    const level = subject === MATHS ? null : levelOf(subject, number, closed);
     if (!level) return null;
     // a kind whose items are all outside this grade is not asked
-    const pools = new Map(Object.keys(level.kinds).map((id) => [id, SHAPES[LANGUAGE_KINDS[id].shape].pool(LANGUAGE_KINDS[id], number)]));
+    const pools = new Map(Object.keys(level.kinds).map((id) => [id, SHAPES[LANGUAGE_KINDS[id].shape].pool(LANGUAGE_KINDS[id], level.past.has(id) ? number - 1 : number)]));
     const kinds = Object.fromEntries(Object.entries(level.kinds).filter(([id]) => pools.get(id).length));
     if (!Object.keys(kinds).length) return null;
     const id = weighted(random, kinds);

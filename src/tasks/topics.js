@@ -1,0 +1,64 @@
+// What is new in a school grade, and what a grade asks while some of that has not come up at school yet. Pure.
+// A topic is closed until the child says the class has had it (src/storage/topics.js keeps that).
+// With every topic of a subject closed, the subject asks exactly what the grade below asks.
+import { MATHS_BY_GRADE, LANGUAGE_BY_GRADE } from '../data/curriculum.js';
+import { LANGUAGE_KINDS } from '../data/tasks/index.js';
+import { KIND_NAMES, MATHS_RANGES, NEW_ITEMS, TOPICS_FROM } from '../data/topics.js';
+
+export const MATHS = 'math';
+
+const rowsOf = (subject) => (subject === MATHS ? MATHS_BY_GRADE : LANGUAGE_BY_GRADE[subject]) ?? [];
+const rowFor = (rows, grade) => rows.findLast((row) => row.from <= grade);
+const startOf = (rows, kind) => rows.find((row) => kind in row.kinds).from;
+const itemsOf = (kind) => LANGUAGE_KINDS[kind]?.items ?? LANGUAGE_KINDS[kind]?.lists?.flat() ?? [];
+
+/**
+ * The topics a grade brings in one subject, in the order of the curriculum row.
+ * -> [{ id, sort: 'range' | 'kind' | 'items', kind?, name }]
+ *   range  larger numbers for the maths kinds from below
+ *   kind   a task kind that starts in this grade
+ *   items  new items of this grade inside a kind from below
+ * None in the first grade of a subject: there is nothing below to ask instead.
+ */
+export function topicsOf(subject, grade) {
+    const rows = rowsOf(subject);
+    if (!rows.length || grade <= rows[0].from || grade < (TOPICS_FROM[subject] ?? 0)) return [];
+    const topics = [];
+    if (subject === MATHS && MATHS_RANGES[grade]) topics.push({ id: `${subject}:range`, sort: 'range', name: MATHS_RANGES[grade] });
+    for (const kind of Object.keys(rowFor(rows, grade).kinds)) {
+        if (startOf(rows, kind) === grade) topics.push({ id: `${subject}:${kind}`, sort: 'kind', kind, name: KIND_NAMES[kind] });
+        else if (NEW_ITEMS[kind] && itemsOf(kind).some((item) => item.from === grade)) topics.push({ id: `${subject}:${kind}+`, sort: 'items', kind, name: NEW_ITEMS[kind] });
+    }
+    return topics;
+}
+
+/**
+ * What a subject asks in a grade. closed: ids of topics the class has not had yet.
+ * -> { kinds: { kind: weight }, past: Set of kinds that are asked as in the grade below, row, before } or null
+ *   row     the curriculum row of the grade, before: the row of the grade below
+ * The kinds the grade below had and this grade drops come back in the share of topics that are closed.
+ */
+export function levelOf(subject, grade, closed = []) {
+    const rows = rowsOf(subject);
+    const row = rowFor(rows, grade);
+    if (!row) return null;
+    const topics = topicsOf(subject, grade);
+    const shut = topics.filter((topic) => closed.includes(topic.id));
+    const before = rowFor(rows, grade - 1);
+    if (!shut.length || !before) return { kinds: row.kinds, past: new Set(), row, before: row };
+    const share = shut.length / topics.length;
+    const kinds = {};
+    const past = new Set();
+    for (const [kind, weight] of Object.entries(row.kinds)) {
+        if (shut.some((topic) => topic.sort === 'kind' && topic.kind === kind)) continue;
+        kinds[kind] = weight;
+        const fromBelow = startOf(rows, kind) < grade;
+        if (fromBelow && shut.some((topic) => topic.sort === 'range' || (topic.sort === 'items' && topic.kind === kind))) past.add(kind);
+    }
+    for (const [kind, weight] of Object.entries(before.kinds)) {
+        if (kind in row.kinds) continue;
+        kinds[kind] = weight * share;
+        past.add(kind);
+    }
+    return { kinds, past, row, before };
+}

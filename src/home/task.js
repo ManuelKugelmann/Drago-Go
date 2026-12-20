@@ -2,7 +2,7 @@
 // Wrong answers only mean "try again"; after two misses the dragon offers another task.
 import { dragonImage } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
-import { asked } from '../storage/learned.js';
+import { asked, closed } from '../storage/learned.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
 
 const MAX_DIGITS = 5;
@@ -54,7 +54,7 @@ export function askTask(friend, grade) {
         }
 
         function nextTask() {
-            task = newTask({ subject: asked(friend.subject), grade, random: Math.random, recent });
+            task = newTask({ subject: asked(friend.subject), grade, random: Math.random, recent, closed: closed() });
             recent = remembered(recent, task);
             entry = '';
             misses = 0;
