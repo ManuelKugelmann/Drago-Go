@@ -38,7 +38,22 @@
 .encounter-shade {
     position: absolute;
     inset: 0;
-    background: linear-gradient(rgb(13 40 51 / 0.12), rgb(13 40 51 / 0.72) 42%, rgb(13 40 51 / 0.94) 70%);
+    background: linear-gradient(rgb(13 40 51 / 0) 0 26%, rgb(13 40 51 / 0.7) 44%, rgb(13 40 51 / 0.94) 70%);
+}
+
+/* The dragon stands in the picture: a soft shadow on the ground under its feet. */
+.encounter-picture { position: relative; }
+
+.encounter-picture::after {
+    content: '';
+    position: absolute;
+    left: 22%;
+    right: 22%;
+    bottom: 13%;
+    height: 9%;
+    z-index: -1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(0 0 0 / 0.38), rgb(0 0 0 / 0));
 }
 
 .encounter-motes span {
