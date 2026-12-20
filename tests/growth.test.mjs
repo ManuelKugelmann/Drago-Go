@@ -64,6 +64,8 @@ test('earning adds to one friend only, stops at the day\'s limit and starts agai
     assert.deepEqual(earn(undefined, 'b', 'game', NOON), { b: { xp: EARNS.game, day: 20000, today: EARNS.game } });
     assert.deepEqual(earn({ a: { xp: NaN, day: 'x', today: -3 } }, 'a', 'game', NOON).a, { xp: EARNS.game, day: 20000, today: EARNS.game });
     assert.equal(earn(before, 'a', 'cheat', NOON), before);
+    assert.equal(earn({}, 'c', 'island', NOON).c.xp, EARNS.island);
+    assert.ok(EARNS.island <= DAILY / 2); // an island leaves room for the day's other care
     assert.equal(leftToday({}, 'nobody', NOON), DAILY);
 });
 

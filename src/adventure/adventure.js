@@ -7,6 +7,7 @@ import { newRecord, taskSolved } from '../care/care.js';
 import { earn } from '../care/growth.js';
 import { dragonImage } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
+import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
 import { askTask } from '../home/task.js';
 import { load, update } from '../storage/storage.js';
@@ -113,16 +114,18 @@ export async function openAdventure({ friend, grade }) {
 
     function payTask() {
         const now = Date.now();
+        // care and a star for every task; the dragon grows from the finished island as a whole
         quietly(update('care', {}, (all) => ({ ...all, [friend.id]: taskSolved(all[friend.id] ?? newRecord(friend), now) })));
-        quietly(update('growth', {}, (all) => earn(all, friend.id, 'task', now)));
         quietly(earnStars('task'));
+        emit('task:solved', { friendId: friend.id });
     }
     async function finishIsland() {
         finished = true;
         islandsDone += 1;
         await keep(); // first note that it is done, then pay: opening it again cannot pay twice
         const now = Date.now();
-        quietly(update('growth', {}, (all) => earn(all, friend.id, 'game', now)));
+        quietly(update('growth', {}, (all) => earn(all, friend.id, 'island', now)));
+        emit('island:done', { friendId: friend.id });
         const stars = await quietly(earnStars('game'));
         if (!root.isConnected) return;
         say(`Geschafft! Alle Steine leuchten.${stars > 0 ? ` Du bekommst ${stars} Sterne.` : ''}`);
