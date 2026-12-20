@@ -200,3 +200,22 @@ test('German from grade 6 pairs a foreign word with its meaning, by the bands of
     }
     assert.match(newBoard({ subject: 'german', grade: 5, random: seeded(1) }).prompt, /Artikel|Wortart/);
 });
+
+test('from grade 9 an English board leans on the words of the upper grades: one earlier pair at most', async () => {
+    const { MORE_WORDS } = await import('../src/data/english.js');
+    const later = MORE_WORDS.flat();
+    const fits = (word) => word.length <= 9;
+    for (const [grade, most] of [[8, 8], [9, 1], [11, 1], [13, 1]]) {
+        const random = seeded(grade * 11);
+        let early = 0, boards = 0;
+        for (let round = 0; round < 80; round++) {
+            const board = newBoard({ subject: 'english', grade, random, fits });
+            assert.equal(board.cards.length, 16);
+            const old = board.cards.filter((card) => card.side === 'ask' && (later.find((each) => each.de === card.value).from ?? 5) < 9).length;
+            assert.ok(old <= most, `grade ${grade}: ${old} earlier pairs`);
+            early += old; boards += 1;
+        }
+        if (grade >= 9) assert.ok(early > 0, 'an earlier word still comes now and then');
+        else assert.equal(early, boards * 8);
+    }
+});

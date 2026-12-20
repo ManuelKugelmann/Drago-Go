@@ -118,5 +118,8 @@ export const GEMS_NUMBER_WORDS = [{ from: 3, max: 20 }, { from: 4, max: 100 }];
 // From this grade the German word boards of "Drachensteine" ask for the kinds of word of the Gymnasium
 // (rows: WORDS_BY_KIND in german-secondary.js) and "Drachen-Paare" pairs a foreign word with its meaning.
 export const GERMAN_GAMES_LATER_FROM = 6;
+// From this grade the word games of an English dragon lean on the words that start here or later, as the
+// tasks do with their weights: only a few earlier words a round.
+export const ENGLISH_GAMES_UPPER_FROM = 9;
 export const GEMS_LATER_KINDS = [['Pronomen', 'Pronomen'], ['Präpositionen', 'Präposition'], ['Konjunktionen', 'Konjunktion'], ['Adverbien', 'Adverb']]; // name on the board, group of the rows
 export const GEMS_TRICKY_WORDS = { from: 3, Nomen: ['Essen', 'Leben', 'Lachen', 'Kuchen', 'Regen', 'Wagen', 'Ofen'], Adjektive: ['golden', 'offen', 'trocken', 'selten'] };

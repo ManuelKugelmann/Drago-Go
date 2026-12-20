@@ -3,9 +3,11 @@
 // sort a German word to its translation. Chance comes from the injected `random`.
 import { NOUNS, VERBS, ADJECTIVES } from '../../data/words.js';
 import { MORE_WORDS } from '../../data/english.js';
+import { ENGLISH_GAMES_UPPER_FROM } from '../../data/curriculum.js';
 import { pick, shuffled } from '../../tasks/chance.js';
 
 export const WORDS = 10; // words in a round
+const EARLIER_WORDS = 2; // of them may be words from before the upper grades, once those have begun
 export const NEEDED = 8; // right bins to win – tapping at random almost never gets there
 
 const ARTICLES = ['der', 'die', 'das'];
@@ -30,11 +32,15 @@ const MODES = {
         const items = shuffled(random, tagged).slice(0, WORDS).map((item) => ({ ...item, bins: [...names], solved: `${item.word}: ${item.right}` }));
         return { prompt: 'Welche Wortart ist das?', items };
     },
-    translation(random, lists, field, language) {
-        // Each word comes with two other words of its own kind.
-        const all = lists.flatMap((list) => list.map((word) => ({ word, list })));
-        const items = shuffled(random, all).slice(0, WORDS).map(({ word, list }) => {
-            const others = shuffled(random, list.filter((each) => each !== word)).slice(0, 2);
+    // isNew(word): the words a round leans on; of the others only a few come, more if the new ones run out.
+    translation(random, lists, field, language, isNew = () => true) {
+        // Each word comes with two other words of its own kind – new ones for a new word where the list has them.
+        const all = shuffled(random, lists.flatMap((list) => list.map((word) => ({ word, list }))));
+        const fresh = all.filter(({ word }) => isNew(word)), earlier = all.filter(({ word }) => !isNew(word));
+        const chosen = [...fresh.slice(0, WORDS - EARLIER_WORDS), ...earlier, ...fresh.slice(WORDS - EARLIER_WORDS)].slice(0, WORDS);
+        const items = shuffled(random, chosen).map(({ word, list }) => {
+            const alike = list.filter((each) => each !== word && isNew(each) === isNew(word));
+            const others = shuffled(random, alike.length >= 2 ? alike : list.filter((each) => each !== word)).slice(0, 2);
             return { word: word.de, bins: shuffled(random, [word, ...others]).map((each) => each[field]), right: word[field], solved: `${word.de} = ${word[field]}` };
         });
         return { prompt: `Was heißt das auf ${language}?`, items };
@@ -49,7 +55,8 @@ export function newRound({ subject, grade, random }) {
         const more = number >= MORE_ENGLISH_FROM_GRADE
             ? MORE_WORDS.map((list) => list.filter((word) => (word.from ?? 1) <= number)).filter((list) => list.length >= 3) : [];
         const lists = [...(number <= FIRST_ENGLISH_TO_GRADE ? FIRST_WORDS : []), ...more];
-        return MODES.translation(random, lists, 'en', 'Englisch');
+        const isNew = number >= ENGLISH_GAMES_UPPER_FROM ? (word) => (word.from ?? 1) >= ENGLISH_GAMES_UPPER_FROM : undefined;
+        return MODES.translation(random, lists, 'en', 'Englisch', isNew);
     }
     if (subject === 'italian' && number >= 3) return MODES.translation(random, FIRST_WORDS, 'it', 'Italienisch');
     const mode = number >= KINDS_FROM_GRADE ? pick(random, ['article', 'kind']) : 'article';

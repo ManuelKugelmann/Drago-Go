@@ -99,3 +99,18 @@ test('the same draws give the same round, and no other chance is used', (t) => {
         for (let step = 0; step <= 20; step++) assertRound(newRound({ subject, grade: 4, random: () => step / 20 }));
     }
 });
+
+test('from grade 9 an English round leans on the words of the upper grades: two earlier words at most', () => {
+    const later = MORE_WORDS.flat();
+    for (const [grade, most] of [[8, 10], [9, 2], [11, 2], [13, 2]]) {
+        let early = 0;
+        for (const round of rounds('english', grade)) {
+            const old = round.items.filter((item) => (later.find((each) => each.de === item.word).from ?? 5) < 9).length;
+            assert.ok(old <= most, `grade ${grade}: ${old} earlier words`);
+            assert.equal(new Set(round.items.map((item) => item.word)).size, 10);
+            for (const item of round.items) assert.equal(new Set(item.bins).size, 3, item.word);
+            early += old;
+        }
+        assert.ok(early > 0);
+    }
+});

@@ -4,7 +4,7 @@
 import { NOUNS, VERBS, ADJECTIVES } from '../../data/words.js';
 import { MORE_WORDS } from '../../data/english.js';
 import { FOREIGN_WORDS } from '../../data/german-secondary.js';
-import { GERMAN_GAMES_LATER_FROM } from '../../data/curriculum.js';
+import { ENGLISH_GAMES_UPPER_FROM, GERMAN_GAMES_LATER_FROM } from '../../data/curriculum.js';
 import { mathsTask } from '../../tasks/maths.js';
 import { times } from '../../tasks/maths-primary.js';
 import { pick, shuffled } from '../../tasks/chance.js';
@@ -23,6 +23,7 @@ const KINDS_FROM_GRADE = 2;
 const TRANSLATIONS_FROM_GRADE = 3;
 const MORE_ENGLISH_FROM_GRADE = 5; // as in the tasks: the later words come in grade 5 …
 const FIRST_ENGLISH_TO_GRADE = 5; // … and the first words end after it
+const EARLIER_PAIRS = 1; // pairs of a board that may be words from before the upper grades, once those have begun
 const FIRST_WORDS = [...NOUNS, ...VERBS, ...ADJECTIVES];
 const englishWords = (grade) => [
     ...(grade <= FIRST_ENGLISH_TO_GRADE ? FIRST_WORDS : []),
@@ -87,14 +88,17 @@ const MODES = {
         };
     },
     // Words that read the same in both languages ("warm") or share a translation would make two cards alike.
-    translation: (random, count, fits, list, field, language) => {
+    // isNew(word): the words a board leans on; of the others only a few come, more if the new ones run out.
+    translation: (random, count, fits, list, field, language, isNew = () => true) => {
         const words = shuffled(random, list)
             .filter((word) => fits(word.de) && fits(word[field]))
             .filter((word, index, all) => word[field].toLowerCase() !== word.de.toLowerCase()
                 && all.findIndex((other) => other[field] === word[field] || other.de === word.de) === index);
+        const fresh = words.filter(isNew), earlier = words.filter((word) => !isNew(word));
+        const chosen = [...fresh.slice(0, count - EARLIER_PAIRS), ...earlier, ...fresh.slice(count - EARLIER_PAIRS)].slice(0, count);
         return {
             prompt: `Finde zu jedem Wort das Wort auf ${language}!`,
-            pairs: words.slice(0, count).map((word) => pairOf(word.de, word[field], word.de)),
+            pairs: chosen.map((word) => pairOf(word.de, word[field], word.de)),
         };
     },
 };
@@ -102,7 +106,8 @@ const MODES = {
 function roundFor(subject, grade, random, count, fits) {
     if (subject === 'german' && grade >= GERMAN_GAMES_LATER_FROM) return MODES.foreign(random, grade, fits);
     if (subject === 'german') return MODES[grade >= KINDS_FROM_GRADE ? pick(random, ['article', 'kind']) : 'article'](random, LARGE.pairs, fits);
-    if (subject === 'english' && grade >= TRANSLATIONS_FROM_GRADE) return MODES.translation(random, count, fits, englishWords(grade), 'en', 'Englisch');
+    if (subject === 'english' && grade >= TRANSLATIONS_FROM_GRADE) return MODES.translation(random, count, fits, englishWords(grade), 'en', 'Englisch',
+        grade >= ENGLISH_GAMES_UPPER_FROM ? (word) => (word.from ?? 1) >= ENGLISH_GAMES_UPPER_FROM : undefined);
     if (subject === 'italian' && grade >= TRANSLATIONS_FROM_GRADE) return MODES.translation(random, count, fits, FIRST_WORDS, 'it', 'Italienisch');
     return MODES.maths(random, grade, count); // maths dragons, and languages before their first words
 }
