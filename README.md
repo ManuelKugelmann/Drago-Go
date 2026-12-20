@@ -30,6 +30,9 @@ verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richt
 - Laufen lohnt sich: alle 300 m gibt es eine Beere. Gespeichert wird nur die Zahl der Meter, nie der Weg.
 - Wer näher als 60 m ist, kann einen Drachen antippen. Nach drei gelösten Aufgaben kommt er mit.
 - Beim ersten Start fragt das Spiel nach der Klasse; danach richten sich die Aufgaben.
+- Aufgaben nach dem bayerischen LehrplanPLUS: Mathe für die Klassen 1–13, Deutsch für die Grundschule mit
+  Silben, Reimen, Wortarten, Zeitformen und mehr, Englisch ab Klasse 3. Die höheren Klassen in Deutsch,
+  Englisch und Italienisch werden gerade ausgebaut.
 - Das Lager wandert auf der Karte mit: Drachenhöhle, Gartentor, Tafel mit den Zielen für heute und – nach einem
   Höhlenabenteuer – ein Höhleneingang.
 - Drachenhöhle in der Seitenansicht: Futter und Lernen nehmen über Tage ab; füttern und Aufgaben lösen hält die
