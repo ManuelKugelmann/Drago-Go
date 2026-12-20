@@ -19,6 +19,7 @@ import { openQuests } from '../quests/quests.js';
 import { openAdventure } from '../adventure/adventure.js';
 import { growthOf } from '../care/growth.js';
 import { load, save, update } from '../storage/storage.js';
+import { keepAwake } from './awake.js';
 import { circlePolygon, distanceMeters, wanderAround } from './geo.js';
 import { startLife } from './life.js';
 import { TEST_START, watchLocation } from './location.js';
@@ -325,6 +326,7 @@ export async function openMap(root, { test = false } = {}) {
             maxPitch: 60
         });
         const life = startLife($('.map-screen'));
+        keepAwake();
         // On a phone that cannot keep up, show a little less rather than stutter.
         watchFrameRate((level) => {
             if (level === 1) {
