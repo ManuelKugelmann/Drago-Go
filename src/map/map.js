@@ -37,6 +37,8 @@ const VIEW_RADIUS_M = 350;
 /** A dragon can be met from this distance. Generous: dragons also land on roads and water. */
 const REACH_M = 60;
 const REFRESH_MS = 15000;
+/** How long the map may take to arrive before the child is told that it does not load. */
+const MAP_PATIENCE_MS = 12000;
 const MARKER_PX = 76;
 /** The animated strip draws the dragon at about three quarters of its box, so the box is larger. */
 const STRIP_PX = 100;
@@ -352,7 +354,22 @@ export async function openMap(root, { test = false } = {}) {
         dot.className = 'me-marker';
         meMarker = new Marker({ element: dot }).setLngLat([me.lon, me.lat]).addTo(map);
 
+        // Outdoors the network comes and goes. If the map has not arrived after a while, say so instead of
+        // showing an empty screen; the camp is there either way, so the dragons can still be visited.
+        let hintBefore = null;
+        const noMap = setTimeout(() => {
+            hintBefore = { text: hint.textContent, hidden: hint.hidden };
+            hint.textContent = 'Die Karte lädt nicht. Hast du gerade Internet? Deine Drachen kannst du trotzdem besuchen.';
+            hint.hidden = false;
+        }, MAP_PATIENCE_MS);
+        window.addEventListener('offline', () => toast('Kein Internet: Neue Kartenstücke kommen erst später.'));
+
         map.on('load', () => {
+            clearTimeout(noMap);
+            if (hintBefore) {
+                hint.textContent = hintBefore.text;
+                hint.hidden = hintBefore.hidden;
+            }
             try {
                 growTrees = paintMap(map);
             } catch (error) {
