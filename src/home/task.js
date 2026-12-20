@@ -6,6 +6,7 @@ import { check, newTask, remembered } from '../tasks/tasks.js';
 
 const MAX_DIGITS = 5;
 const TRIES_PER_TASK = 2;
+const SHORT_TYPED = 14; // letters of a typed question that stay on one line in the large writing, above the number pad
 const SHORT_QUESTION = 36; // letters that fit in the large writing without pushing the answers off a small phone
 let recent = []; // the tasks asked a moment ago, with any dragon, so they do not come again at once
 
@@ -59,7 +60,7 @@ export function askTask(friend, grade) {
             const isChoice = task.input === 'choice';
             $('.home-task-question').textContent = isChoice ? task.question : `${task.question} = ?`;
             // a long question is set smaller, and the dragon makes room so the answers stay on a small phone
-            const long = task.question.length > SHORT_QUESTION;
+            const long = task.question.length > (isChoice ? SHORT_QUESTION : SHORT_TYPED);
             $('.home-task-question').classList.toggle('home-task-words', long);
             sheet.classList.toggle('home-task-long', long);
             $('.home-task-pad').hidden = isChoice;

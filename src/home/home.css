@@ -4,7 +4,7 @@
     inset: 0;
     z-index: 10;
     overflow-y: auto;
-    padding: max(12px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+    padding: max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom));
     background:
         linear-gradient(rgb(13 40 51 / 0.72), rgb(13 40 51 / 0.86)),
         var(--art, none) center / cover no-repeat,
@@ -106,6 +106,7 @@
 
 .home-task-choices {
     width: 100%;
+    margin-top: 8px; /* the question does not sit on the first answer */
     display: grid;
     gap: 10px;
 }
