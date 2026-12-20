@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newTask, check } from '../src/tasks/tasks.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
-import { PLURALS, SPELLINGS, CASE_GAPS, TENSE_NAMES, TENSE_SENTENCES } from '../src/data/german.js';
+import { PLURALS, SPELLINGS, CASE_GAPS, TENSE_NAMES, TENSE_TIMES, TENSE_SENTENCES } from '../src/data/german.js';
 import { MORE_WORDS, GRAMMAR_GAPS } from '../src/data/english.js';
 import { seeded } from './seeded.mjs';
 
@@ -36,8 +36,9 @@ function rightAnswer(question) {
     if (question.startsWith('der, die oder das?')) return ['article', NOUNS.find((noun) => question.endsWith(`___ ${noun.de}`)).article];
     if (question.startsWith('Was ist die Mehrzahl')) return ['plural', PLURALS.find((entry) => entry.word === quoted(question)).forms[0]];
     if (question.startsWith('Welche Wortart')) return ['wordKind', KIND_OF.get(quoted(question))];
-    if (question.startsWith('Welche Zeit')) {
-        for (const sentence of TENSE_SENTENCES) for (const key in sentence) if (sentence[key] === quoted(question)) return ['tense', TENSE_NAMES[key]];
+    for (const [start, kind, names] of [['Welche Zeit', 'tense', TENSE_NAMES], ['Wann passiert das?', 'tenseTime', TENSE_TIMES]]) {
+        if (!question.startsWith(start)) continue;
+        for (const sentence of TENSE_SENTENCES) for (const key in sentence) if (sentence[key] === quoted(question)) return [kind, names[key]];
     }
     if (question.startsWith('Welches Wort ist richtig geschrieben?')) return ['spelling', null];
     if (question.startsWith('Welches Wort passt?')) {
@@ -86,8 +87,10 @@ test('the lists are complete, have no doubles, and every entry has one right and
 test('German grows with the grade: articles first, then plural, word kinds, spelling, tenses, cases', () => {
     assert.deepEqual(kindsIn('german', 1), ['article']);
     assert.deepEqual(kindsIn('german', 2), ['article', 'plural', 'spelling', 'wordKind']);
-    assert.deepEqual(kindsIn('german', 3), ['article', 'plural', 'spelling', 'tense', 'wordKind']);
-    assert.deepEqual(kindsIn('german', 4), ['caseGap', 'spelling', 'tense', 'wordKind']);
+    // grades 3 and 4 say when it happens; the names of the tenses start in grade 5
+    assert.deepEqual(kindsIn('german', 3), ['article', 'plural', 'spelling', 'tenseTime', 'wordKind']);
+    assert.deepEqual(kindsIn('german', 4), ['caseGap', 'spelling', 'tenseTime', 'wordKind']);
+    for (const task of tasks('german', 4)) if (task.question.startsWith('Wann')) assert.deepEqual(task.choices, ['jetzt', 'früher', 'später']);
     for (const grade of [5, 9, 13]) assert.deepEqual(kindsIn('german', grade), ['caseGap', 'spelling', 'tense', 'wordKind']);
 });
 

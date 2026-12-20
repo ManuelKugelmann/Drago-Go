@@ -67,6 +67,8 @@ export const CASE_GAPS = [
 
 // Tenses: the same sentence in four tenses.
 export const TENSE_NAMES = { present: 'Präsens', past: 'Präteritum', perfect: 'Perfekt', future: 'Futur' };
+// Grades 3 and 4 know no tense names yet (LehrplanPLUS: "Zeitformen", "Zeitstufe"): they say when it happens.
+export const TENSE_TIMES = { present: 'jetzt', past: 'früher', perfect: 'früher', future: 'später' };
 export const TENSE_SENTENCES = [
     { present: 'Ich laufe nach Hause.', past: 'Ich lief nach Hause.', perfect: 'Ich bin nach Hause gelaufen.', future: 'Ich werde nach Hause laufen.' },
     { present: 'Der Drache schläft.', past: 'Der Drache schlief.', perfect: 'Der Drache hat geschlafen.', future: 'Der Drache wird schlafen.' },

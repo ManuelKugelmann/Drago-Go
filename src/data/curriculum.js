@@ -27,8 +27,8 @@ export const LANGUAGE_BY_GRADE = {
     german: [
         { from: 1, kinds: { article: 1 } },
         { from: 2, kinds: { article: 2, plural: 2, wordKind: 1, spelling: 2 } },
-        { from: 3, kinds: { article: 1, plural: 1, wordKind: 2, spelling: 2, tense: 1 } },
-        { from: 4, kinds: { wordKind: 1, spelling: 2, tense: 2, caseGap: 2 } },
+        { from: 3, kinds: { article: 1, plural: 1, wordKind: 2, spelling: 2, tenseTime: 1 } },
+        { from: 4, kinds: { wordKind: 1, spelling: 2, tenseTime: 2, caseGap: 2 } },
         { from: 5, kinds: { wordKind: 1, spelling: 3, tense: 2, caseGap: 3 } },
     ],
     english: [
