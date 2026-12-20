@@ -1,6 +1,7 @@
 // "Drachen-Paare" screen: a board of face-down cards. Two cards are turned; if they belong together they
 // stay open, otherwise both are shown for a moment and turn back.
 import './pairs.css';
+import { showFitted } from './fit.js';
 import { isPair, newBoard, rating } from './rules.js';
 
 const LOOK = 1300; // ms to read two cards that do not belong together
@@ -28,15 +29,15 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
     const showCount = () => { count.textContent = `${found} von ${board.pairs} Paaren · ${turns} ${turns === 1 ? 'Zug' : 'Züge'}`; };
 
     function turnUp(button, card) {
-        button.textContent = card.text;
         button.classList.add('open');
-        button.classList.toggle('long', card.text.length > 7);
+        showFitted(button, card.text);
         button.setAttribute('aria-label', card.text);
     }
 
     function turnDown(button, index) {
         button.textContent = '';
-        button.classList.remove('open', 'miss', 'long');
+        button.style.fontSize = '';
+        button.classList.remove('open', 'miss');
         button.setAttribute('aria-label', `Karte ${index + 1}, verdeckt`);
     }
 

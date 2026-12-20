@@ -28,6 +28,7 @@ test('every kind is declared once, in a known shape, and is asked in some grade'
     for (const [id, kind] of Object.entries(LANGUAGE_KINDS)) {
         assert.ok(SHAPES.includes(kind.shape), id);
         assert.ok(kind.question.length > 0, id);
+        assert.ok(typeof kind.source === 'string' && kind.source.length > 0, `${id}: say where the kind comes from`);
         assert.ok(itemsOf(kind).length > 0, id);
     }
 });

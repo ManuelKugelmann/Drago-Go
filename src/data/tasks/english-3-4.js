@@ -2,5 +2,5 @@
 import { NOUNS, VERBS, ADJECTIVES } from '../words.js';
 
 export const KINDS = {
-    words: { shape: 'translate', question: 'Was heißt „{de}“ auf Englisch?', field: 'en', lists: [NOUNS, VERBS, ADJECTIVES] },
+    words: { shape: 'translate', question: 'Was heißt „{de}“ auf Englisch?', field: 'en', lists: [NOUNS, VERBS, ADJECTIVES], source: 'first words of the game; not checked against the plan yet' },
 };

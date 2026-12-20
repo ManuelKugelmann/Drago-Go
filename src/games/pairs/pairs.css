@@ -23,6 +23,5 @@
 
 .game .pairs-card.open { background: #f6efdc; color: #2a2118; }
 .game .pairs-card.open.pairs-answer { background: #dff2e6; }
-.game .pairs-card.long { font-size: clamp(12px, 3.5vw, 16px); }
 .game .pairs-card.found { border-color: #5fd08f; }
 .game .pairs-card.miss { border-color: var(--muted, #9fbcc2); }
