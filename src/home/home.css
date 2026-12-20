@@ -160,8 +160,9 @@
 
 /* ---------- One task for a friend ---------- */
 
+/* Above the games and the adventure (z-index 20), which ask tasks too. */
 .home-task {
-    z-index: 11;
+    z-index: 30;
     display: flex;
     justify-content: center;
 }

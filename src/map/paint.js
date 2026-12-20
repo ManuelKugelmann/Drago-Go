@@ -1,32 +1,11 @@
 // Gives the map its storybook look: a warm palette, brush-stroke textures for land, water and
 // roofs, painted trees in woods and parks, and less clutter. Everything is drawn by code.
+import { WORLD_COLORS } from '../data/palette.js';
 import { distanceMeters } from './geo.js';
 import { gardenFor, roofFor } from './roofs.js';
 import { growsTree, treeSpots } from './trees.js';
 
-const COLORS = {
-    land: '#efe5c4',
-    grass: '#b7d988',
-    wood: '#8cc36c',
-    water: '#78c6d8',
-    sand: '#f2dc9f',
-    ice: '#e6f5fa',
-    wetland: '#a7d4b2',
-    settled: '#cfe0a6',
-    pitch: '#a6d27c',
-    road: '#fff5d9',
-    roadEdge: '#cdb787',
-    path: '#c4a171',
-    rail: '#b5a890',
-    wall: '#f3e2c0',
-    roof: '#d9774f',
-    roofLit: '#e58b60',
-    roofShade: '#b65c3d',
-    garden: '#a9d27f',
-    hedge: '#6fa85a',
-    text: '#6a5035',
-    halo: '#fff5d9'
-};
+const COLORS = WORLD_COLORS;
 
 const TREE_RADIUS_M = 420;
 const TREE_SPACING_M = 26;
