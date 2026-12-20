@@ -8,6 +8,7 @@
 export const QUESTS = [
     { id: 'find-1', text: 'Finde einen neuen Drachen', event: 'friend:new', target: 1, needs: [], outside: true },
     { id: 'berries-5', text: 'Pflücke 5 Beeren', event: 'berries:picked', sum: 'count', target: 5, needs: ['room'], outside: true },
+    { id: 'walk-600', text: 'Laufe 600 Meter', event: 'walk:stretch', sum: 'meters', target: 600, needs: [], outside: true },
     { id: 'tasks-3', text: 'Löse 3 Aufgaben', event: 'task:solved', target: 3, needs: [] },
     { id: 'tasks-6', text: 'Löse 6 Aufgaben', event: 'task:solved', target: 6, needs: ['friend'] },
     { id: 'tasks-10', text: 'Löse 10 Aufgaben', event: 'task:solved', target: 10, needs: ['friend'] },

@@ -4,7 +4,7 @@
 //     possible() -> Promise<{ friend, hungry, game, room }>, pool, perDay, berries (per finished goal), addFood
 import { board, count, today } from './rules.js';
 
-export const QUEST_EVENTS = ['friend:new', 'task:solved', 'game:won', 'dragon:fed', 'berries:picked', 'island:done'];
+export const QUEST_EVENTS = ['friend:new', 'task:solved', 'game:won', 'dragon:fed', 'berries:picked', 'island:done', 'walk:stretch'];
 
 export function createQuestKeeper({ load, update, on, emit, earnStars, now, possible, pool, perDay, berries, startFood, addFood }) {
     const roll = async () => {

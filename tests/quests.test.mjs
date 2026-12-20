@@ -80,7 +80,7 @@ test('full days only ever count up: a missed day or week takes nothing away', ()
     let state = fresh(NOON);
     const finishDay = (from) => {
         let now = from;
-        for (const goal of board(now, QUESTS)) for (let n = 0; n < goal.target; n++) now = count(now, byId(goal.id).event, { count: 1 }, QUESTS).state;
+        for (const goal of board(now, QUESTS)) for (let n = 0; n < goal.target; n++) now = count(now, byId(goal.id).event, { count: 1, meters: 1 }, QUESTS).state;
         return now;
     };
     state = finishDay(state);
@@ -135,7 +135,7 @@ test('the keeper brings new goals on a new day and keeps the count of full days'
     const { keeper, emit, clock, settle, paid } = setUp();
     keeper.start();
     await settle();
-    for (const goal of (await keeper.view()).goals) for (let n = 0; n < goal.target; n++) emit(byId(goal.id).event, { count: 1, friendId: 'a' });
+    for (const goal of (await keeper.view()).goals) for (let n = 0; n < goal.target; n++) emit(byId(goal.id).event, { count: 1, meters: 1, friendId: 'a' });
     await settle();
     let view = await keeper.view();
     assert.deepEqual([view.full, view.fullDays, paid.length], [true, 1, 3]);
@@ -153,4 +153,15 @@ test('the quest rules stay pure', () => {
         const source = readFileSync(new URL(`../src/quests/${file}`, import.meta.url), 'utf8');
         assert.ok(!/Math\.random|Date\.now|document\.|window\./.test(source), file);
     }
+});
+
+test('walking counts in metres towards the walking goal', () => {
+    const state = { version: VERSION, day: 1, goals: [{ id: 'walk-600', count: 0, done: false }], full: false, fullDays: 0 };
+    const half = count(state, 'walk:stretch', { meters: 300 }, QUESTS);
+    assert.deepEqual([half.state.goals[0].count, half.finished], [300, []]);
+    const whole = count(half.state, 'walk:stretch', { meters: 600 }, QUESTS);
+    assert.deepEqual([whole.state.goals[0].count, whole.state.goals[0].done, whole.finished, whole.full], [600, true, ['walk-600'], true]);
+    assert.equal(count(state, 'walk:stretch', {}, QUESTS).state, state);
+    assert.ok(QUEST_EVENTS.includes('walk:stretch'));
+    assert.ok(QUESTS.every((goal) => QUEST_EVENTS.includes(goal.event)));
 });
