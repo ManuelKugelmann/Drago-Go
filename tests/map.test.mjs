@@ -382,3 +382,18 @@ test('tags: stable per device, different between devices, and nothing of the coo
     assert.equal(tags.size, 5000, 'no two of 5000 neighbouring spawns share a tag');
 });
 
+
+test('kept seeds and the daily salt: the seed of a friend is not the seed of the spawn, and the salt changes with the day', async () => {
+    const { mixSeed, saltFor } = await import('../src/map/tag.js');
+    const [spawn] = spawnsAround({ lat: 48.1517, lon: 11.5923 }, 400, 1797724000000);
+    const kept = mixSeed(spawn.seed, 'salt-a');
+    assert.notEqual(kept, spawn.seed);
+    assert.equal(kept, mixSeed(spawn.seed, 'salt-a'), 'same look all day');
+    assert.notEqual(kept, mixSeed(spawn.seed, 'salt-b'));
+    assert.ok(Number.isInteger(kept) && kept >= 0 && kept <= 0xffffffff);
+    const monday = saltFor(null, 100, 'x');
+    assert.deepEqual(monday, { day: 100, value: 'x' });
+    assert.equal(saltFor(monday, 100, 'y'), monday, 'kept during the day');
+    assert.deepEqual(saltFor(monday, 101, 'y'), { day: 101, value: 'y' }, 'replaced the next day');
+    assert.deepEqual(saltFor('an-old-plain-string', 100, 'z'), { day: 100, value: 'z' });
+});

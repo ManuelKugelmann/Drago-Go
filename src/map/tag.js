@@ -21,3 +21,16 @@ export function tagOf(id, salt) {
 export function isTag(value) {
     return typeof value === 'string' && /^t[0-9a-z]{2,14}$/.test(value);
 }
+
+/**
+ * The look of a dragon that joins is kept for good, and a spawn's own seed is worked out from its map tile.
+ * So the seed that is kept is this one: the spawn's seed mixed with the day's salt. -> uint32
+ */
+export function mixSeed(seed, salt) {
+    return fnv(`${salt}#${seed >>> 0}`, 0x2545f491);
+}
+
+/** Pure: the salt record to use on dayNumber – the old one on the same day, otherwise a new one from fresh. */
+export function saltFor(old, dayNumber, fresh) {
+    return old && typeof old === 'object' && old.day === dayNumber && typeof old.value === 'string' ? old : { day: dayNumber, value: fresh };
+}

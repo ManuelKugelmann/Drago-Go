@@ -66,7 +66,9 @@ The map turns a spawn into a **dragon** by adding the species (from `src/data/dr
 { ...spawn, species: 'frostling', name: 'Frostling', category: 'ice', subject: 'math' }
 ```
 
-A **friend** (befriended dragon, stored on the device) never contains a location:
+A **friend** (befriended dragon, stored on the device) never contains a location. Its `seed` is not the
+spawn's seed (that one is computed from the map tile) but `mixSeed(spawn.seed, salt)` with the day's salt; a
+dragon on the map already carries the mixed seed, so its look does not change when it joins:
 
 ```js
 { id: '2891336453-1797724000000', species, name, category, subject, seed, since: 1797724000000 }
@@ -145,7 +147,7 @@ Further keys, each owned by its module: `growth` (experience per friend), `stars
 `garden` (finished garden steps and looks), `base` (`{ done, dug }`: discovered caverns and passages),
 `adventure` (progress per friend), `quests` (today's goals), `sound` (on/off),
 `cave` (`{ friendId, level }`: the cave whose entrance stands at the camp).
-`salt` (a random string that stays on the device; `met` and `bushes` hold only tags made with it by `src/map/tag.js`, never spawn ids or place keys, because those contain map coordinates),
+`salt` (`{ day, value }`: a random string that stays on the device and is replaced every day; `met` and `bushes` hold only tags made with it by `src/map/tag.js`, never spawn ids or place keys, because those contain map coordinates),
 `walk` (a number: metres walked in total – never where; every 300 m pays one berry, `src/map/walk.js`).
 
 ### Care – `src/care/care.js`

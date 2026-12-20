@@ -29,7 +29,7 @@ import { createPlaceMarkers } from './placeMarkers.js';
 import { watchFrameRate } from './quality.js';
 import { spawnsAtLure } from './places.js';
 import { spawnsAround } from './spawn.js';
-import { isTag, tagOf } from './tag.js';
+import { isTag, mixSeed, saltFor, tagOf } from './tag.js';
 import { categoryFromTerrain, followsTerrain } from './terrain.js';
 import { STRETCH_M, addStep } from './walk.js';
 import { START_FOOD, addFood } from '../care/food.js';
@@ -80,9 +80,12 @@ export async function openMap(root, { test = false } = {}) {
     const centerButton = $('.map-center');
 
     let friends = await load('friends', []);
-    // A random number that stays on this device. Spawn ids and bush keys contain map coordinates, so they are
-    // only ever stored as a tag mixed with it (see tag.js) – storage never shows where the child was.
-    const salt = await update('salt', null, (old) => old ?? Array.from(crypto.getRandomValues(new Uint32Array(3)), (n) => n.toString(36)).join(''));
+    // A random string that stays on this device and is replaced every day. Spawn ids, bush keys and spawn seeds
+    // are worked out from map coordinates, so they are only ever stored mixed with it (see tag.js). Once the
+    // day's salt is gone, nothing that is still stored can be traced back to a place.
+    const today = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+    const fresh = Array.from(crypto.getRandomValues(new Uint32Array(3)), (n) => n.toString(36)).join('');
+    const salt = (await update('salt', null, (old) => saltFor(old, today, fresh))).value;
     const tag = (id) => tagOf(id, salt);
     // Tags of spawns that already joined. Pruned on expiry; entries from before tags existed are dropped.
     const met = await update('met', [], (list) => list.filter((m) => isTag(m.id) && m.until > Date.now()));
@@ -180,7 +183,8 @@ export async function openMap(root, { test = false } = {}) {
     }
 
     function addDragon(spawn, species) {
-        const dragon = { ...spawn, species: species.id, name: species.name, category: species.category, subject: species.subject };
+        // The seed drives the look and is kept when the dragon joins: never the spawn's own, see tag.js.
+        const dragon = { ...spawn, seed: mixSeed(spawn.seed, salt), species: species.id, name: species.name, category: species.category, subject: species.subject };
         const element = document.createElement('button');
         element.type = 'button';
         element.className = 'dragon-marker';
