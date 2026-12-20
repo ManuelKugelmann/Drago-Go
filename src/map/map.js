@@ -20,6 +20,7 @@ import { openAdventure } from '../adventure/adventure.js';
 import { growthOf } from '../care/growth.js';
 import { load, save, update } from '../storage/storage.js';
 import { keepAwake } from './awake.js';
+import { basketSvg } from './basket.js';
 import { circlePolygon, distanceMeters, wanderAround } from './geo.js';
 import { startLife } from './life.js';
 import { TEST_START, watchLocation } from './location.js';
@@ -60,7 +61,7 @@ export async function openMap(root, { test = false } = {}) {
             <div class="map-gl"></div>
             <p class="map-hint" hidden></p>
             <div class="map-bar">
-                <span class="map-food" hidden></span>
+                <span class="map-food" role="img" hidden></span>
                 <button type="button" class="map-center" hidden aria-label="Zu mir zurück">◎</button>
             </div>
             <p class="map-toast" role="status" hidden></p>
@@ -132,11 +133,24 @@ export async function openMap(root, { test = false } = {}) {
     // A finished daily goal pays berries: show the new count and cheer.
     on('quest:done', async () => {
         const count = await load('food', 0);
-        const el = $('.map-food');
-        el.textContent = count === 1 ? '1 Beere' : `${count} Beeren`;
-        el.hidden = false;
+        showFood(count);
         toast('Ziel geschafft!');
     });
+
+    /** The berry basket in the corner: fuller the more berries there are, with the number on a wooden tag. */
+    let foodShown = null;
+    function showFood(count) {
+        const el = $('.map-food');
+        el.innerHTML = basketSvg(count);
+        el.setAttribute('aria-label', count === 1 ? '1 Beere im Korb' : `${count} Beeren im Korb`);
+        el.hidden = false;
+        if (foodShown !== null && count > foodShown) {
+            el.classList.remove('grew');
+            void el.offsetWidth; // restart the little hop
+            el.classList.add('grew');
+        }
+        foodShown = count;
+    }
 
     function toast(text) {
         toastEl.textContent = text;
@@ -319,9 +333,7 @@ export async function openMap(root, { test = false } = {}) {
         });
         if (!stretches) return;
         const food = await update('food', START_FOOD, (have) => addFood(have, stretches));
-        const el = $('.map-food');
-        el.textContent = food === 1 ? '1 Beere' : `${food} Beeren`;
-        el.hidden = false;
+        showFood(food);
         emit('walk:stretch', { meters: stretches * STRETCH_M });
         toast(`Du bist ${STRETCH_M} m gelaufen. Eine Beere für dich!`);
     }
@@ -429,11 +441,7 @@ export async function openMap(root, { test = false } = {}) {
                 viewRadius: VIEW_RADIUS_M,
                 reach: REACH_M,
                 toast,
-                onFood(count) {
-                    const el = $('.map-food');
-                    el.textContent = count === 1 ? '1 Beere' : `${count} Beeren`;
-                    el.hidden = false;
-                }
+                onFood: showFood
             }).then((markers) => {
                 placeMarkers = markers;
                 if (me) lures = markers.refresh(me);

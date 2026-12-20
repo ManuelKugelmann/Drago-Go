@@ -244,10 +244,19 @@ button:disabled { opacity: 0.7; }
 
 .map-food {
     margin-right: auto;
-    padding: 8px 14px;
-    border-radius: 20px;
-    background: rgb(13 40 51 / 0.92);
-    font-weight: 600;
+    line-height: 0;
+    filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.35));
+}
+
+.map-food.grew { animation: basket-hop 0.5s ease-out; }
+
+@keyframes basket-hop {
+    30% { transform: translateY(-9px) scale(1.12); }
+    60% { transform: translateY(0) scale(0.97); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .map-food.grew { animation: none; }
 }
 
 .map-center {

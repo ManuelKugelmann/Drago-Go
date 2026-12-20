@@ -349,3 +349,17 @@ test('walking: every full stretch pays once; standing, jitter and driving pay no
     assert.deepEqual(addStep('broken', start, start, 5), { walked: 0, stretches: 0 }, 'broken storage');
     assert.equal(addStep(STRETCH_M - 5, start, move(start, 10, 0), 8).stretches, 1);
 });
+
+test('berry basket: empty shows no berry, one berry shows one, a full basket shows all', async () => {
+    const { berriesDrawn, basketSvg } = await import('../src/map/basket.js');
+    const { MAX_FOOD: full } = await import('../src/care/food.js');
+    assert.equal(berriesDrawn(0), 0);
+    assert.equal(berriesDrawn(1), 1);
+    assert.equal(berriesDrawn(full), 9);
+    assert.equal(berriesDrawn(full + 50), 9);
+    assert.equal(berriesDrawn('broken'), 0);
+    let before = 0;
+    for (let n = 0; n <= full; n++) { assert.ok(berriesDrawn(n) >= before, String(n)); before = berriesDrawn(n); }
+    assert.ok(basketSvg(7).includes('>7</text>'));
+    assert.equal((basketSvg(full).match(/#e8425a/g) ?? []).length, 9);
+});
