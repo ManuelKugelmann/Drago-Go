@@ -11,5 +11,9 @@ export const TUNES = {
     'game:won': { steps: [0, 2, 4, 5], gap: 0.1, volume: 0.5 },
     'friend:new': { steps: [0, 2, 4, 5, 7], gap: 0.11, volume: 0.55 },
     'quest:done': { steps: [4, 5, 7], gap: 0.1, volume: 0.5 },
-    'island:done': { steps: [0, 4, 2, 5, 4, 7], gap: 0.12, volume: 0.55 }
+    'island:done': { steps: [0, 4, 2, 5, 4, 7], gap: 0.12, volume: 0.55 },
+    // two light steps, like feet: a stretch was walked
+    'walk:stretch': { steps: [0, 3, 5], gap: 0.13, volume: 0.4, pluck: true },
+    // high and sparkling: a hidden crystal
+    'secret:found': { steps: [5, 7, 6, 7], gap: 0.08, volume: 0.45 }
 };
