@@ -64,7 +64,7 @@ button:disabled { opacity: 0.7; }
 }
 
 .start-dragon {
-    width: min(80vw, 38vh, 340px);
+    width: min(80vw, 30vh, 340px); /* leaves room for four controls on a 360x640 phone */
     cursor: pointer;
 }
 
@@ -123,8 +123,9 @@ button:disabled { opacity: 0.7; }
 .about h3 { margin: 20px 0 6px; font-size: 18px; }
 .about header button { min-height: 48px; padding: 0 18px; font-size: 16px; }
 .about ul { margin: 0; padding-left: 20px; }
-.about li { margin-bottom: 8px; font-size: 15px; }
-.about a { color: var(--accent); }
+.about li { margin-bottom: 4px; font-size: 15px; }
+/* each link on its own line and tall enough for a thumb */
+.about a { display: block; padding: 13px 0; color: var(--accent); }
 
 .start-build {
     position: fixed;
@@ -199,6 +200,9 @@ button:disabled { opacity: 0.7; }
 .map-hint { top: max(12px, env(safe-area-inset-top)); }
 
 .map-toast {
+    /* on the page, above the base, the games and the caves that open over the map */
+    position: fixed;
+    z-index: 40;
     bottom: calc(max(16px, env(safe-area-inset-bottom)) + 132px);
     font-size: 17px;
     font-weight: 600;

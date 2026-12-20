@@ -92,6 +92,10 @@ export async function openMap(root, { test = false } = {}) {
     /** Meeting points around the player: each attracts a few extra dragons. */
     let lures = [];
     let toastTimer = 0;
+    // The toast lives on the page, not in the map: goals are mostly finished inside the base, a game or a
+    // cave, which lie over the map, and the cheer has to show there too.
+    const toastEl = $('.map-toast');
+    document.body.append(toastEl);
     /** Spawn id -> species id, so a dragon keeps its kind for the whole session. */
     const resolved = new Map();
     /** Spawn id -> { dragon, marker, element } for dragons on the map. */
@@ -130,11 +134,10 @@ export async function openMap(root, { test = false } = {}) {
     });
 
     function toast(text) {
-        const el = $('.map-toast');
-        el.textContent = text;
-        el.hidden = false;
+        toastEl.textContent = text;
+        toastEl.hidden = false;
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
+        toastTimer = setTimeout(() => { toastEl.hidden = true; }, 3500);
     }
 
     /** Species for a spawn, or null while the terrain under it is not known yet. */
