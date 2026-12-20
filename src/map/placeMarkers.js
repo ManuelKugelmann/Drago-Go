@@ -8,6 +8,7 @@ import { load, update } from '../storage/storage.js';
 import { campSpots } from './camp.js';
 import { distanceMeters } from './geo.js';
 import { BUSH_REST_MS, berriesAt, hiddenByCamp, placesAround } from './places.js';
+import { isTag } from './tag.js';
 
 const BUSH_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
 <ellipse cx="24" cy="42" rx="15" ry="4" fill="rgb(60 70 40 / 0.3)"/>
@@ -28,15 +29,16 @@ const LURE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" wi
 
 /**
  * map: the MapLibre map. reach: metres. onFood(count): called with the new number of berries.
- * toast(text): shows a short message. -> { refresh(me): shows the places around me, returns the lures }
+ * tag(key): the tag a place is remembered by (never its coordinates). toast(text): shows a short message. -> { refresh(me): shows the places around me, returns the lures }
  */
-export async function createPlaceMarkers(map, { viewRadius, reach, onFood, toast }) {
+export async function createPlaceMarkers(map, { viewRadius, reach, tag, onFood, toast }) {
     /** Place key -> { place, marker, element } */
     const shown = new Map();
     let places = [];
     let me = null;
-    // Bushes picked a moment ago: key -> time they have berries again. Pruned, so no place stays stored.
-    let resting = Object.fromEntries(Object.entries(await load('bushes', {})).filter(([, until]) => until > Date.now()));
+    // Bushes picked a moment ago: tag -> time they have berries again. Pruned; old entries with a plain key go.
+    const fresh = (all, now) => Object.fromEntries(Object.entries(all).filter(([key, until]) => isTag(key) && until > now));
+    let resting = await update('bushes', {}, (all) => fresh(all, Date.now()));
     onFood(await load('food', START_FOOD));
 
     function readPois() {
@@ -61,7 +63,7 @@ export async function createPlaceMarkers(map, { viewRadius, reach, onFood, toast
             return;
         }
         const now = Date.now();
-        if (resting[place.key] > now) {
+        if (resting[tag(place.key)] > now) {
             toast('Hier wachsen gerade neue Beeren. Komm später wieder!');
             return;
         }
@@ -71,11 +73,7 @@ export async function createPlaceMarkers(map, { viewRadius, reach, onFood, toast
             return;
         }
         const food = await update('food', START_FOOD, (have) => addFood(have, berriesAt(place, now)));
-        resting[place.key] = now + BUSH_REST_MS;
-        resting = await update('bushes', {}, (all) => ({
-            ...Object.fromEntries(Object.entries(all).filter(([, until]) => until > now)),
-            [place.key]: resting[place.key]
-        }));
+        resting = await update('bushes', {}, (all) => ({ ...fresh(all, now), [tag(place.key)]: now + BUSH_REST_MS }));
         onFood(food);
         earnStars('berries');
         const gained = food - before;
@@ -110,7 +108,7 @@ export async function createPlaceMarkers(map, { viewRadius, reach, onFood, toast
             // The camp travels with the child; a far bush or signpost it would cover steps aside for a moment.
             element.classList.toggle('under-camp', Boolean(me) && hiddenByCamp(place, me, camp, reach));
             element.classList.toggle('near', Boolean(me) && distanceMeters(me, place) <= reach);
-            element.classList.toggle('resting', resting[place.key] > now);
+            element.classList.toggle('resting', resting[tag(place.key)] > now);
         }
     }
 

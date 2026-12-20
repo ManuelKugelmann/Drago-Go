@@ -363,3 +363,22 @@ test('berry basket: empty shows no berry, one berry shows one, a full basket sho
     assert.ok(basketSvg(7).includes('>7</text>'));
     assert.equal((basketSvg(full).match(/#e8425a/g) ?? []).length, 9);
 });
+
+test('tags: stable per device, different between devices, and nothing of the coordinates shows', async () => {
+    const { tagOf, isTag } = await import('../src/map/tag.js');
+    const spawn = '17-69794-45466-482113-0', bush = 'bush:48.15170:11.59230';
+    assert.equal(tagOf(spawn, 'salt-a'), tagOf(spawn, 'salt-a'));
+    assert.notEqual(tagOf(spawn, 'salt-a'), tagOf(spawn, 'salt-b'));
+    assert.notEqual(tagOf(spawn, 'salt-a'), tagOf('17-69794-45466-482113-1', 'salt-a'));
+    for (const id of [spawn, bush]) {
+        const tag = tagOf(id, 'salt-a');
+        assert.ok(isTag(tag), tag);
+        for (const part of ['69794', '45466', '48.15', '11.59']) assert.ok(!tag.includes(part), part);
+    }
+    assert.equal(isTag(spawn), false, 'an old plain spawn id is not a tag');
+    assert.equal(isTag(bush), false, 'an old plain bush key is not a tag');
+    const tags = new Set();
+    for (let i = 0; i < 5000; i++) tags.add(tagOf(`17-${69000 + i}-45466-482113-0`, 'salt-a'));
+    assert.equal(tags.size, 5000, 'no two of 5000 neighbouring spawns share a tag');
+});
+

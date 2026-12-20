@@ -29,6 +29,7 @@ import { createPlaceMarkers } from './placeMarkers.js';
 import { watchFrameRate } from './quality.js';
 import { spawnsAtLure } from './places.js';
 import { spawnsAround } from './spawn.js';
+import { isTag, tagOf } from './tag.js';
 import { categoryFromTerrain, followsTerrain } from './terrain.js';
 import { STRETCH_M, addStep } from './walk.js';
 import { START_FOOD, addFood } from '../care/food.js';
@@ -79,8 +80,12 @@ export async function openMap(root, { test = false } = {}) {
     const centerButton = $('.map-center');
 
     let friends = await load('friends', []);
-    // Spawn ids that already joined. Pruned on expiry, so no place stays stored.
-    const met = await update('met', [], (list) => list.filter((m) => m.until > Date.now()));
+    // A random number that stays on this device. Spawn ids and bush keys contain map coordinates, so they are
+    // only ever stored as a tag mixed with it (see tag.js) – storage never shows where the child was.
+    const salt = await update('salt', null, (old) => old ?? Array.from(crypto.getRandomValues(new Uint32Array(3)), (n) => n.toString(36)).join(''));
+    const tag = (id) => tagOf(id, salt);
+    // Tags of spawns that already joined. Pruned on expiry; entries from before tags existed are dropped.
+    const met = await update('met', [], (list) => list.filter((m) => isTag(m.id) && m.until > Date.now()));
     const metIds = new Set(met.map((m) => m.id));
 
     let map = null;
@@ -260,7 +265,7 @@ export async function openMap(root, { test = false } = {}) {
             }
         }
         for (const spawn of spawns) {
-            if (metIds.has(spawn.id)) continue;
+            if (metIds.has(tag(spawn.id))) continue;
             let entry = shown.get(spawn.id);
             if (!entry) {
                 const species = resolve(spawn);
@@ -297,11 +302,11 @@ export async function openMap(root, { test = false } = {}) {
             seed: dragon.seed,
             since: Date.now()
         };
-        metIds.add(dragon.id);
+        metIds.add(tag(dragon.id));
         // update() is a serialized read-change-write, so other screens never lose this write.
         [friends] = await Promise.all([
             update('friends', [], (list) => [...list, friend]),
-            update('met', [], (list) => [...list.filter((m) => m.until > Date.now()), { id: dragon.id, until: dragon.until }])
+            update('met', [], (list) => [...list.filter((m) => isTag(m.id) && m.until > Date.now()), { id: tag(dragon.id), until: dragon.until }])
         ]);
         earnStars('dragon');
         emit('friend:new', friend);
@@ -440,6 +445,7 @@ export async function openMap(root, { test = false } = {}) {
             createPlaceMarkers(map, {
                 viewRadius: VIEW_RADIUS_M,
                 reach: REACH_M,
+                tag,
                 toast,
                 onFood: showFood
             }).then((markers) => {

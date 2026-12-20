@@ -145,6 +145,7 @@ Further keys, each owned by its module: `growth` (experience per friend), `stars
 `garden` (finished garden steps and looks), `base` (`{ done, dug }`: discovered caverns and passages),
 `adventure` (progress per friend), `quests` (today's goals), `sound` (on/off),
 `cave` (`{ friendId, level }`: the cave whose entrance stands at the camp).
+`salt` (a random string that stays on the device; `met` and `bushes` hold only tags made with it by `src/map/tag.js`, never spawn ids or place keys, because those contain map coordinates),
 `walk` (a number: metres walked in total – never where; every 300 m pays one berry, `src/map/walk.js`).
 
 ### Care – `src/care/care.js`
