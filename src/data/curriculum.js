@@ -46,3 +46,13 @@ export const COMPARE_BY_GRADE = [
     { from: 5, kinds: { products: 1, quotients: 1, negatives: 2, powers: 2 } },
     { from: 6, kinds: { negatives: 1, powers: 1, fractions: 3, decimals: 3 } },
 ];
+
+// "Uhrenturm" (src/games/clock): which times a grade meets. step: minutes between the times that come
+// (30 = whole and half hours, 15 = quarters, 5 = every five minutes). afternoon: share of clocks that show a
+// time after noon in 24-hour digits (0 = none yet).
+export const CLOCK_BY_GRADE = [
+    { from: 1, step: 30, afternoon: 0 },
+    { from: 2, step: 15, afternoon: 0 },
+    { from: 3, step: 5, afternoon: 0.3 },
+    { from: 4, step: 5, afternoon: 0.5 },
+];

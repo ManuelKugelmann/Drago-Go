@@ -1,0 +1,31 @@
+.clock {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.clock-dots { display: flex; gap: 6px; }
+.clock-dots span { width: 12px; height: 12px; border-radius: 50%; background: rgb(255 255 255 / 0.15); }
+.clock-dots span.right { background: #5fd08f; }
+.clock-dots span.wrong { background: var(--muted, #9fbcc2); }
+
+.clock-ask { margin: 0; min-height: 1.3em; font-size: clamp(20px, 6vw, 26px); font-weight: 700; }
+
+.clock-face {
+    width: min(68vw, 250px, 36dvh);
+    height: auto;
+    filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.35));
+}
+.clock-setting .clock-face { touch-action: none; cursor: grab; }
+
+.clock-set, .clock-choices { width: 100%; display: none; gap: 8px; }
+.clock-setting .clock-set { display: grid; grid-template-columns: repeat(4, 1fr); }
+.clock:not(.clock-setting) .clock-choices { display: flex; flex-direction: column; }
+
+.game .clock-set button { min-height: 48px; padding: 0 4px; font-size: 16px; }
+.game .clock-set .clock-done { grid-column: 1 / -1; min-height: 52px; font-size: 18px; }
+.game .clock-choice { min-height: 52px; }
+.game .clock-choice.picked { outline: 3px solid var(--muted, #9fbcc2); }
+.game .clock-choice.right { outline: 3px solid #5fd08f; }

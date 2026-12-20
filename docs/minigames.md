@@ -59,6 +59,15 @@ A `GAMES` entry is one line: `{ id, name, subjects, fromGrade, load: () => impor
   knowing or remembering wins under 6 % with sums and translations – but about 27 % on the article board in
   grades 1–2, because any noun fits a third of the article cards (accepted; a tighter limit would punish small
   children for forgetting where a card lies).
+- **Uhrenturm** (`clock`): 8 clocks a round, 6 right win; clocks to set and clocks to read take turns. To set,
+  the child pulls a hand (near the middle the hour hand, further out the minute hand, which takes the hour
+  along over the twelve) or uses the four buttons, then taps "Fertig"; to read, one of three times in digits
+  (the wrong ones are typical mistakes: hands mixed up, an hour or a step off). After every answer the clock
+  shows the right time. Times by grade in `CLOCK_BY_GRADE`: whole and half hours in grade 1, quarters in
+  grade 2, every five minutes from grade 3, and from grade 3 some times after noon, given in 24-hour digits
+  (right at the same place on the dial). Words are the common German ones ("halb 3", "Viertel vor 3",
+  "5 nach halb 3"), not the regional "viertel 3". No bell and no countdown. Pressing through at random wins
+  under 1 % of rounds.
 - Optional `GAMES` field `fromGradeFor: { english: 3, italian: 3 }`: a subject joins a game later than `fromGrade`.
 - A game folder needs `rules.js` and `<id>.js`; a stylesheet is optional (canvas games).
 
