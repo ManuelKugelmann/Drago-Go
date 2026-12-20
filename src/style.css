@@ -261,6 +261,36 @@ button:disabled { opacity: 0.7; }
     filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.45));
 }
 
+/* The camp: cave and garden gate next to the player, with a small wooden sign. */
+.camp-marker {
+    min-height: 0;
+    width: 72px;
+    padding: 0;
+    background: transparent;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    transform-origin: 50% 100%;
+    scale: var(--world-scale, 1);
+    filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.4));
+}
+
+.camp-marker .glow { animation: twinkle 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+
+.camp-sign {
+    margin-top: -4px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: #a8743f;
+    border: 2px solid #6b4522;
+    color: #fff5d9;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
 .place-marker {
     min-height: 0;
     width: 44px;

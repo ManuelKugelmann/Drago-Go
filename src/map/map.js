@@ -7,6 +7,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { pickSpecies } from '../data/dragons.js';
 import { dragonImage } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
+import { createCamp } from './camp.js';
 import { startEncounter } from '../encounter/encounter.js';
 // Loaded with the map, not on demand: after an app update mid-game an on-demand chunk would be gone.
 import { openHome } from '../home/home.js';
@@ -48,8 +49,6 @@ export async function openMap(root, { test = false } = {}) {
             <div class="map-gl"></div>
             <p class="map-hint" hidden></p>
             <div class="map-bar">
-                <button type="button" class="map-friends"></button>
-                <button type="button" class="map-garden">Garten</button>
                 <span class="map-food" hidden></span>
                 <button type="button" class="map-center" hidden aria-label="Zu mir zurück">◎</button>
             </div>
@@ -90,10 +89,11 @@ export async function openMap(root, { test = false } = {}) {
     /** Spawn id -> { dragon, marker, element } for dragons on the map. */
     const shown = new Map();
 
+    /** The cave and the garden gate next to the player; set once the map exists. */
+    let camp = null;
     const showFriends = () => {
-        $('.map-friends').textContent = `Meine Drachen (${friends.length})`;
+        camp?.badge('home', friends.length === 1 ? '1 Drache' : `${friends.length} Drachen`);
     };
-    showFriends();
 
     function toast(text) {
         const el = $('.map-toast');
@@ -212,6 +212,7 @@ export async function openMap(root, { test = false } = {}) {
         me = { lat: place.lat, lon: place.lon };
         if (!map) createMap();
         meMarker.setLngLat([me.lon, me.lat]);
+        camp?.move(me);
         drawReach();
         if (placeMarkers) lures = placeMarkers.refresh(me);
         if (following) map.easeTo({ center: [me.lon, me.lat], duration: 600 });
@@ -235,6 +236,14 @@ export async function openMap(root, { test = false } = {}) {
             maxPitch: 60
         });
         startLife($('.map-screen'));
+        camp = createCamp(map, {
+            // The number of dragons may have changed in there (it cannot today, but the sign stays honest).
+            home: async () => { await openHome(); friends = await load('friends', []); showFriends(); },
+            garden: () => openGarden()
+        });
+        camp.move(me);
+        camp.badge('garden', 'Garten');
+        showFriends();
         const dot = document.createElement('div');
         dot.className = 'me-marker';
         meMarker = new Marker({ element: dot }).setLngLat([me.lon, me.lat]).addTo(map);
@@ -292,8 +301,6 @@ export async function openMap(root, { test = false } = {}) {
         setInterval(refresh, REFRESH_MS);
     }
 
-    $('.map-friends').addEventListener('click', () => openHome());
-    $('.map-garden').addEventListener('click', () => openGarden());
 
     centerButton.addEventListener('click', () => {
         following = true;
