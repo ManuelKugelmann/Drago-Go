@@ -1,7 +1,7 @@
 // "Buchstaben-Brücke" screen: a clue, empty places for the word, and letter stones to tap in order.
 // Each finished word lays a plank over the stream; a wrong stone wobbles and stays where it is.
 import './bridge.css';
-import { WOBBLES_ALLOWED, isWon, newGame, newRound, tap } from './rules.js';
+import { WOBBLES_ALLOWED, isWon, newGame, newRound, stoneFor, tap } from './rules.js';
 
 const PAUSE = 1300; // ms to read the finished word before the next one
 const COUNTED = 12; // wobbles up to which the end names the number; more than that is not counted out to the child
@@ -50,7 +50,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     function pointNext(line) {
         if (!teach.active) return;
         const word = game.round.words[game.current];
-        const wanted = [...word.answer][game.laid];
+        const wanted = stoneFor([...word.answer][game.laid]);
         teach.point([...stones.children].find((stone) => !stone.disabled && stone.textContent === wanted) ?? null, line);
     }
 
