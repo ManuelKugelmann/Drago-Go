@@ -34,9 +34,11 @@ verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richt
   Höhlenabenteuer – ein Höhleneingang.
 - Drachenhöhle in der Seitenansicht: Futter und Lernen nehmen über Tage ab; füttern und Aufgaben lösen hält die
   Drachen gesund. Mit Sternen gräbt man neue Höhlen frei. Drachen wachsen mit der Zeit (Stufe 1–10).
-- Sieben Minispiele mit den eigenen Drachen: Zahlenmauer, „Was ist mehr?“, „Wörter sortieren“, Reihen-Rutsch,
-  Uhrenturm, Drachen-Paare und Zahlenweg.
-- Abenteuer: zwei Inseln, ein Wald und drei Höhlen zum Erkunden, überall ein versteckter Glitzerkristall.
+- Neun Spiele mit den eigenen Drachen: Zahlenmauer, „Was ist mehr?“, „Wörter sortieren“, Reihen-Rutsch,
+  Uhrenturm, Drachen-Paare, Zahlenweg, Buchstaben-Brücke und das längere Drei-gewinnt-Spiel Drachensteine.
+- Abenteuer: zwei Inseln, ein Wald und drei Höhlen zum Erkunden, überall ein versteckter Glitzerkristall. Der
+  kleine Stern Funkel sucht dort die Stücke seiner Sternenkarte; mit allen sechs geht es auf den Sternengipfel.
+- Jede Drachenart kann im Abenteuer etwas: Eisdrachen lassen Wasser gefrieren, Feuerdrachen schmelzen Eis …
 - Drachenbuch mit allen Arten, Drachengarten zum Ausbauen mit Sternen, drei Ziele für jeden Tag.
 - Die Karte zeigt in Bayern echte Bäume, Hausdächer, Gärten und Grundstücksgrenzen; Töne lassen sich abschalten.
 - „Über das Spiel“ auf dem Startbildschirm nennt alle Quellen.
