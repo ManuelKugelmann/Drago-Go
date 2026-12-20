@@ -9,6 +9,8 @@ import { dragonImage, dragonStripSteps } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { createCamp } from './camp.js';
 import { startEncounter } from '../encounter/encounter.js';
+import { sceneFor } from '../encounter/place.js';
+import { SCENES } from '../data/scenes.js';
 // Loaded with the map, not on demand: after an app update mid-game an on-demand chunk would be gone.
 import { openHome } from '../home/home.js';
 import { emit, on } from '../events.js';
@@ -335,7 +337,10 @@ export async function openMap(root, { test = false } = {}) {
             return;
         }
         inEncounter = true;
-        const { joined } = await startEncounter(dragon, { first: friends.length === 0 });
+        // The scene behind the dragon is the place on the map where it stands.
+        const under = mapReady ? map.queryRenderedFeatures(map.project([dragon.lon, dragon.lat])) : [];
+        const scene = sceneFor(under.map((f) => ({ layer: f.sourceLayer, class: f.properties?.class })), dragon.category, SCENES);
+        const { joined } = await startEncounter(dragon, { first: friends.length === 0, scene });
         inEncounter = false;
         if (!joined) return;
         const friend = {

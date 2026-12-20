@@ -1,7 +1,6 @@
 // Meeting a dragon: it asks tasks in its favourite subject. After enough right answers it comes
 // along by its own choice. Wrong answers only mean "try again".
 import './encounter.css';
-import { setArt } from '../art.js';
 import { ABILITIES } from '../data/abilities.js';
 import { CATEGORIES, SUBJECTS } from '../data/dragons.js';
 import { mountDragon } from '../dragons/canvas.js';
@@ -11,12 +10,16 @@ import { earnStars } from '../garden/earn.js';
 import { load } from '../storage/storage.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
 import { NEEDED, applyAnswer, startProgress } from './progress.js';
+import { buildScene } from './scene.js';
 
 const MAX_DIGITS = 5;
 const PRAISE = ['Richtig!', 'Super!', 'Genau!', 'Toll gemacht!'];
 
-/** Opens the encounter over the map. Resolves with { joined } when it closes. */
-export async function startEncounter(dragon, { first = false } = {}) {
+/**
+ * Opens the encounter over the map. Resolves with { joined } when it closes.
+ * scene: id from src/data/scenes.js – the surroundings on the map; without it the dragon's own home is shown.
+ */
+export async function startEncounter(dragon, { first = false, scene = dragon.category } = {}) {
     const grade = await load('grade', 1);
     return new Promise((done) => {
         let progress = startProgress();
@@ -27,8 +30,6 @@ export async function startEncounter(dragon, { first = false } = {}) {
 
         const sheet = document.createElement('div');
         sheet.className = 'encounter';
-        // The place where this kind of dragon lives.
-        setArt(sheet, `encounter-${dragon.category}`);
         sheet.setAttribute('role', 'dialog');
         sheet.setAttribute('aria-modal', 'true');
         sheet.innerHTML = `
@@ -52,8 +53,17 @@ export async function startEncounter(dragon, { first = false } = {}) {
                 </div>
                 <button type="button" class="encounter-done" hidden>Juhu!</button>
             </div>`;
+        // Behind everything: the place where the two meet.
+        sheet.prepend(buildScene(scene));
         const $ = (selector) => sheet.querySelector(selector);
-        const say = (text) => { $('.encounter-say').textContent = text; };
+        /** The dragon speaks in a speech bubble; every new line pops up. */
+        const say = (text) => {
+            const bubble = $('.encounter-say');
+            bubble.textContent = text;
+            bubble.classList.remove('pop');
+            void bubble.offsetWidth; // restart the animation
+            bubble.classList.add('pop');
+        };
         const subject = SUBJECTS[dragon.subject]?.name ?? 'Aufgaben';
 
         $('h2').textContent = dragon.name;

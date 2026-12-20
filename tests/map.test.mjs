@@ -456,3 +456,23 @@ test('orbit: a finger turns and tilts the view, within limits', async () => {
     assert.ok(round >= -180 && round < 180, String(round));
     assert.ok(Math.abs(round - -140) < 0.001, 'wraps round the back');
 });
+
+test('encounter scene: the surroundings decide, the dragon’s home is the fallback', async () => {
+    const { sceneFromTerrain, sceneFor } = await import('../src/encounter/place.js');
+    const { SCENES } = await import('../src/data/scenes.js');
+    assert.equal(sceneFromTerrain([{ layer: 'landcover', class: 'wood' }]), 'forest');
+    assert.equal(sceneFromTerrain([{ layer: 'transportation', class: 'path' }, { layer: 'water' }]), 'water');
+    assert.equal(sceneFromTerrain([{ layer: 'landcover', class: 'grass' }]), 'meadow');
+    assert.equal(sceneFromTerrain([{ layer: 'building' }, { layer: 'landcover', class: 'wood' }]), 'town');
+    assert.equal(sceneFromTerrain([{ layer: 'landuse', class: 'residential' }]), 'town');
+    assert.equal(sceneFromTerrain([{ layer: 'transportation', class: 'minor' }]), null);
+    assert.equal(sceneFromTerrain(undefined), null);
+    assert.equal(sceneFor([{ layer: 'landcover', class: 'wood' }], 'ice', SCENES), 'forest', 'an ice dragon met in the wood');
+    assert.equal(sceneFor([], 'ice', SCENES), 'ice', 'nothing known: its home');
+    assert.equal(sceneFor([], 'unknown', SCENES), 'meadow');
+    for (const [id, scene] of Object.entries(SCENES)) {
+        assert.equal(scene.sky.length, 2, id);
+        assert.ok(['rise', 'fall', 'drift'].includes(scene.motes.move), id);
+        assert.ok(scene.motes.count <= 14, `${id}: few enough for a slow phone`);
+    }
+});

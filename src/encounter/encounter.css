@@ -5,13 +5,75 @@
     padding: max(16px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom));
     display: flex;
     justify-content: center;
-    background:
-        linear-gradient(rgb(13 40 51 / 0.25), rgb(13 40 51 / 0.78) 42%, rgb(13 40 51 / 0.94) 70%),
-        var(--art, none) center top / cover no-repeat,
-        radial-gradient(circle at 50% 20%, var(--surface, #123a4a), var(--ground, #0d2833) 70%);
+    background: var(--ground, #0d2833);
     color: var(--text, #f3f7f4);
     text-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
     overflow-y: auto;
+}
+
+/* The scene: behind the card, never scrolling with it. The sheet is its own stacking context (fixed + z-index),
+   so -1 puts the scene above the sheet's plain colour and below everything else. */
+.encounter-scene {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+/* Code-drawn sky and ground first; the painted picture lies over them where there is one. A little larger
+   than the screen, so the slow drift never shows an edge. */
+.encounter-backdrop {
+    position: absolute;
+    inset: -4%;
+    background:
+        var(--art, none) center top / cover no-repeat,
+        radial-gradient(120% 34% at 30% 47%, var(--scene-ground) 0 60%, transparent 61%),
+        radial-gradient(140% 40% at 85% 52%, var(--scene-ground) 0 60%, transparent 61%),
+        linear-gradient(var(--sky-top), var(--sky-low) 40%, var(--scene-ground) 46%);
+    animation: encounter-breathe 26s ease-in-out infinite alternate;
+}
+
+/* Readable text below, the picture free above – where the dragon stands. */
+.encounter-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(rgb(13 40 51 / 0.12), rgb(13 40 51 / 0.72) 42%, rgb(13 40 51 / 0.94) 70%);
+}
+
+.encounter-motes span {
+    position: absolute;
+    border-radius: 50%;
+    background: var(--mote, #fff);
+    opacity: 0;
+    animation: encounter-drift linear infinite;
+}
+
+.encounter-motes.rise span { animation-name: encounter-rise; }
+.encounter-motes.fall span { animation-name: encounter-fall; }
+
+@keyframes encounter-breathe {
+    from { transform: scale(1) translate3d(-1%, 0, 0); }
+    to { transform: scale(1.05) translate3d(1%, -1%, 0); }
+}
+
+@keyframes encounter-drift {
+    0% { transform: translate3d(-30px, 0, 0); opacity: 0; }
+    20%, 80% { opacity: 0.75; }
+    50% { transform: translate3d(40px, -14px, 0); }
+    100% { transform: translate3d(110px, 6px, 0); opacity: 0; }
+}
+
+@keyframes encounter-rise {
+    0% { transform: translate3d(0, 60px, 0); opacity: 0; }
+    20%, 70% { opacity: 0.8; }
+    100% { transform: translate3d(16px, -120px, 0); opacity: 0; }
+}
+
+@keyframes encounter-fall {
+    0% { transform: translate3d(0, -60px, 0); opacity: 0; }
+    20%, 80% { opacity: 0.85; }
+    100% { transform: translate3d(-22px, 150px, 0); opacity: 0; }
 }
 
 .encounter-card {
@@ -59,11 +121,44 @@
     color: var(--muted, #9fbcc2);
 }
 
+/* What the dragon says, as a comic speech bubble with its tail pointing up to the dragon. */
 .encounter-say {
-    margin: 6px 0 0;
+    position: relative;
+    margin: 10px 0 2px;
     min-height: 1.4em;
+    max-width: 100%;
+    padding: 5px 14px;
+    border: 2.5px solid #1d2b30;
+    border-radius: 18px;
+    background: #fffdf4;
+    color: #1d2b30;
+    text-shadow: none;
     font-size: 18px;
-    font-weight: 600;
+    font-weight: 700;
+    line-height: 1.25;
+    box-shadow: 3px 4px 0 rgb(0 0 0 / 0.28);
+}
+
+.encounter-say::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: -8px;
+    width: 12px;
+    height: 12px;
+    margin-left: -6px;
+    border: solid #1d2b30;
+    border-width: 2.5px 0 0 2.5px;
+    background: #fffdf4;
+    transform: rotate(45deg);
+}
+
+.encounter-say.pop { animation: encounter-pop 0.28s ease-out; }
+
+@keyframes encounter-pop {
+    0% { transform: scale(0.82); }
+    70% { transform: scale(1.05); }
+    100% { transform: scale(1); }
 }
 
 .encounter-stars {
@@ -172,11 +267,13 @@
     .encounter-card.wordy .encounter-picture { width: min(44vw, 20vh); }
     /* a long question above the number pad: the dragon steps back so the last row of keys stays on screen */
     .encounter-card.wordy:has(.encounter-pad:not([hidden])) .encounter-picture { width: min(34vw, 12vh); }
-    .encounter-say { margin-top: 2px; font-size: 16px; }
+    .encounter-say { margin-top: 8px; padding: 3px 12px; font-size: 16px; }
     .encounter-question { font-size: 30px; }
     .encounter-stars { font-size: 24px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .encounter-backdrop, .encounter-say.pop { animation: none; }
+    .encounter-motes { display: none; }
     .encounter-picture svg { animation: none !important; }
 }
