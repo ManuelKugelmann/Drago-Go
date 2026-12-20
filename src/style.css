@@ -319,6 +319,21 @@ button:disabled { opacity: 0.7; }
 }
 
 .camp-marker[hidden] { display: none; }
+
+.camp-icon {
+    width: 54px;
+    height: 54px;
+    display: grid;
+    place-items: center;
+    border: 3px solid #6b4522;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #d9a868, #a8743f 70%);
+}
+
+/* the icons are drawn in one grey; on the wooden plate they are cream */
+.camp-icon img { filter: brightness(0) invert(0.97) sepia(0.25); }
+
+.camp-drawn { line-height: 0; }
 .camp-marker svg { width: 60px; height: 54px; }
 
 .camp-marker {
@@ -381,8 +396,8 @@ button:disabled { opacity: 0.7; }
 
 .place-marker {
     min-height: 0;
-    width: 48px;
-    height: 48px;
+    width: 64px;
+    height: 64px;
     padding: 0;
     border-radius: 50%;
     background: transparent;
@@ -390,7 +405,10 @@ button:disabled { opacity: 0.7; }
 }
 
 .place-bush { cursor: pointer; }
-.place-bush.near svg { animation: hop 1.4s ease-in-out infinite; transform-origin: 50% 100%; }
+.place-bush.near svg, .place-bush.near img { animation: hop 1.4s ease-in-out infinite; transform-origin: 50% 100%; }
+.place-marker img, .place-marker svg { display: block; width: 100%; height: 100%; object-fit: contain; }
+.place-bush .rest, .place-bush.resting .fresh { display: none; }
+.place-bush.resting .rest { display: block; }
 .place-bush.resting .berries { display: none; }
 .place-bush.resting { opacity: 0.75; }
 .place-lure .spark { animation: twinkle 1.8s ease-in-out infinite; transform-origin: 12px 14px; }

@@ -62,17 +62,23 @@ export function createCamp(screen, open) {
     const bar = document.createElement('div');
     bar.className = 'camp-bar';
     const places = [
-        { kind: 'home', svg: CAVE_SVG, label: 'Meine Drachen' },
-        { kind: 'garden', svg: GATE_SVG, label: 'Drachengarten' },
-        { kind: 'quests', svg: BOARD_SVG, label: 'Ziele für heute' },
+        { kind: 'home', svg: CAVE_SVG, icon: 'home', label: 'Meine Drachen' },
+        { kind: 'garden', svg: GATE_SVG, icon: 'garden', label: 'Drachengarten' },
+        { kind: 'quests', svg: BOARD_SVG, icon: 'goals', label: 'Ziele für heute' },
         // only there after a cave has been explored (see show)
-        { kind: 'cave', svg: MOUTH_SVG, label: 'Abenteuerhöhle', hidden: true }
+        { kind: 'cave', svg: MOUTH_SVG, icon: 'adventure', label: 'Abenteuerhöhle', hidden: true }
     ].map((place) => {
         const element = document.createElement('button');
         element.type = 'button';
         element.className = `camp-marker camp-${place.kind}`;
         element.setAttribute('aria-label', place.label);
-        element.innerHTML = `${place.svg}<span class="camp-sign"></span>`;
+        // The icon from public/art/icons on a round wooden plate; the drawn picture takes over if it does not load.
+        element.innerHTML = `<span class="camp-icon"><img src="${import.meta.env.BASE_URL}art/icons/${place.icon}.svg" alt="" width="34" height="34"></span><span class="camp-sign"></span>`;
+        element.querySelector('img').addEventListener('error', () => {
+            const plate = element.querySelector('.camp-icon');
+            plate.className = 'camp-drawn';
+            plate.innerHTML = place.svg;
+        }, { once: true });
         element.hidden = Boolean(place.hidden);
         element.addEventListener('click', () => open[place.kind]());
         bar.append(element);

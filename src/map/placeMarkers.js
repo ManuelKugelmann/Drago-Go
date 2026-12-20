@@ -85,7 +85,11 @@ export async function createPlaceMarkers(map, { viewRadius, reach, tag, onFood, 
     function add(place) {
         const element = document.createElement(place.kind === 'bush' ? 'button' : 'div');
         element.className = `place-marker place-${place.kind}`;
-        element.innerHTML = place.kind === 'bush' ? BUSH_SVG : LURE_SVG;
+        // The painted picture; the drawn one takes over if it does not load.
+        const drawn = place.kind === 'bush' ? BUSH_SVG : LURE_SVG;
+        const painted = place.kind === 'bush' ? ['berry-bush', 'bush'] : ['signpost'];
+        element.innerHTML = painted.map((name, i) => `<img class="${i ? 'rest' : 'fresh'}" src="${import.meta.env.BASE_URL}art/sprites/${name}.webp" alt="" width="48" height="48">`).join('');
+        for (const img of element.querySelectorAll('img')) img.addEventListener('error', () => { element.innerHTML = drawn; }, { once: true });
         if (place.kind === 'bush') {
             element.type = 'button';
             element.setAttribute('aria-label', 'Beerenbusch');
