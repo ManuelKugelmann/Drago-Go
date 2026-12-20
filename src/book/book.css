@@ -5,7 +5,7 @@
     overflow-y: auto;
     padding: 0 16px max(20px, env(safe-area-inset-bottom)); /* the header brings the space at the top */
     background:
-        linear-gradient(rgb(13 40 51 / 0.78), rgb(13 40 51 / 0.9)),
+        linear-gradient(rgb(13 40 51 / 0.5), rgb(13 40 51 / 0.66)),
         var(--art, none) center / cover no-repeat,
         radial-gradient(circle at 50% 10%, var(--surface, #123a4a), var(--ground, #0d2833) 70%);
     color: var(--text, #f3f7f4);

@@ -55,7 +55,7 @@ export async function openBook() {
 
     return new Promise((done) => {
         const screen = element('div', 'book');
-        setArt(screen, 'home');
+        setArt(screen, 'book');
         screen.setAttribute('role', 'dialog');
         screen.setAttribute('aria-modal', 'true');
         screen.setAttribute('aria-labelledby', 'book-title');
