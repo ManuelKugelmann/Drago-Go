@@ -40,7 +40,7 @@ export function start(stage, { random, say, grade, finish }) {
         const angles = handAngles(dial);
         $('.clock-hour').setAttribute('transform', `rotate(${angles.hour})`);
         $('.clock-minute').setAttribute('transform', `rotate(${angles.minute})`);
-        face.setAttribute('aria-label', `Die Uhr zeigt ${inDigits(dial === 0 ? 720 : dial)}`);
+        face.setAttribute('aria-label', `Die Uhr zeigt ${inDigits(dial < 60 ? dial + 720 : dial)}`);
     }
 
     function show() {

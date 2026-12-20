@@ -7,7 +7,7 @@ import { DISCOVERIES, SCENE, SIGNS, TEXTS, keepsakeText } from '../data/base.js'
 import { ISLANDS } from '../data/islands.js';
 import { dragonImage, dragonStripSteps, mountDragon } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
-import { emit } from '../events.js';
+import { emit, on } from '../events.js';
 import { gamesFor, playGame } from '../games/games.js';
 import { earnStars, earnedStars } from '../garden/earn.js';
 import { openGarden } from '../garden/garden.js';
@@ -559,8 +559,17 @@ export async function openBase() {
         const calm = matchMedia('(prefers-reduced-motion: reduce)');
         const strollTimer = setInterval(stroll, STROLL_EVERY);
 
+        // A daily goal finished while the home is open pays stars and berries: show them at once.
+        const stopListening = on('quest:done', async () => {
+            if (closed) return;
+            await keeper.reload();
+            await readPurse();
+            if (!closed && !busy) settle();
+        });
+
         function leave() {
             closed = true;
+            stopListening();
             clearInterval(strollTimer);
             dropRig();
             cancelAnimationFrame(pump);
@@ -652,6 +661,11 @@ export async function openBase() {
         measure();
         settle();
         showFront();
+        // on a tall screen the scene is wide: start where the dragon that needs most can be seen whole
+        const first = layout.places.find((place) => place.id === residents[0]?.friend.id);
+        if (first && first.x * unit + sizeOf(residents[0].friend) / 2 > scroller.clientWidth - 8) {
+            scroller.scrollLeft = first.x * unit - scroller.clientWidth / 2;
+        }
         watcher.observe(screen);
         for (const button of things.values()) showSign(button, WELCOME_SECONDS);
         screen.tabIndex = -1;
