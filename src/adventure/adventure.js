@@ -19,7 +19,7 @@ import { createScene, drawScene, resizeScene, tileAt } from './scene.js';
 const STEP = 0.17; // seconds per tile
 const MAX_FRAME = 0.05;
 const TOP_GRADE = 13;
-const SKY = { island: '#78c6d8', cave: '#2b2a38' }; // what shows where the level ends
+const SKY = { island: '#78c6d8', cave: '#2b2a38', forest: '#2f5d3a', snow: '#5b8fb0' }; // what shows where the level ends
 
 function pictureOf(friend) {
     try {
