@@ -76,7 +76,7 @@ async function playLevel({ friend, grade, level }) {
     root.setAttribute('aria-modal', 'true');
     root.innerHTML = `
         <header class="adventure-header"><h2></h2><button type="button" class="adventure-close secondary">Zurück</button></header>
-        <canvas class="adventure-map" aria-label="Die Insel. Tippe, wohin dein Drache laufen soll."></canvas>
+        <canvas class="adventure-map" aria-label="Das Abenteuer. Tippe, wohin du laufen willst."></canvas>
         <ul class="adventure-bag" aria-label="Das hast du dabei">
             <li><span aria-hidden="true">${island.theme === 'cave' ? '🫐' : '🍓'}</span><b data-count="berries"></b><small>${island.berry}n</small></li>
             <li><span aria-hidden="true">🔑</span><b data-count="keys"></b><small>Schlüssel</small></li>
@@ -176,7 +176,7 @@ async function playLevel({ friend, grade, level }) {
         }
         const stars = await quietly(earnStars('game'));
         if (!root.isConnected) return;
-        const well = lantern ? 'Geschafft! Die Sternenlaterne gehört jetzt dir.' : island.theme === 'cave' ? 'Geschafft! Du bist wieder oben im Licht.' : 'Geschafft! Alle Steine leuchten.';
+        const well = lantern ? 'Geschafft! Die Sternenlaterne gehört jetzt dir.' : island.theme === 'cave' ? 'Geschafft! Du bist wieder oben im Licht.' : 'Geschafft! Alle Edelsteine leuchten.';
         const last = () => {
             say(`${well}${stars > 0 ? ` Du bekommst ${stars} Sterne.` : ''}`);
             offer('Fertig', () => close());
@@ -229,11 +229,11 @@ async function playLevel({ friend, grade, level }) {
         const open = thing && pathTo(island, state, tile.x, tile.y); // an open gate or the finished bridge is walked over
         if (thing && !open) {
             const way = pathNextTo(island, state, thing);
-            if (!way) return say('Da komme ich noch nicht hin. Vielleicht gibt es einen anderen Weg?');
+            if (!way) return say('Da kommst du noch nicht hin. Vielleicht gibt es einen anderen Weg?');
             return walk(way, tile, () => visit(thing));
         }
         const way = open || pathTo(island, state, tile.x, tile.y);
-        if (!way) return say('Dort kann ich nicht laufen.');
+        if (!way) return say('Dort kannst du nicht laufen.');
         say('');
         walk(way, tile, null);
     });

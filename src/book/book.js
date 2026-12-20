@@ -36,7 +36,7 @@ function card(entry, crystals) {
         item.append(
             element('p', 'book-about', `mag ${entry.subject}`),
             element('p', 'book-count', `${entry.count === 1 ? '1 Freund' : `${entry.count} Freunde`} · Stufe ${entry.level}`),
-            element('p', `book-crystals${entry.crystals > 0 ? ' book-crystals-some' : ''}`, `✨ ${entry.crystals} von ${crystals} Kristallen`),
+            element('p', `book-crystals${entry.crystals > 0 ? ' book-crystals-some' : ''}`, `✨ ${entry.crystals} von ${crystals} Glitzerkristallen`),
         );
     } else item.append(element('p', 'book-about', 'Noch nicht getroffen'));
     return { item, draw: () => frame.append(picture(entry)) };

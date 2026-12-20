@@ -8,8 +8,8 @@
 export const ABILITIES = {
     ice: { can: 'Eisdrachen lassen Wasser gefrieren.', ground: 'river', who: 'ein Eisdrache', see: 'Hier ist das Wasser ganz still.', use: '{name} pustet kalte Luft. Das Wasser friert zu einer Eisbrücke!', done: 'Die Eisbrücke glitzert.' },
     fire: { can: 'Feuerdrachen schmelzen Eis.', ground: 'grass', who: 'ein Feuerdrache', see: 'Ein dicker Eisblock steht im Weg.', use: '{name} pustet warme Luft. Der Eisblock schmilzt!', done: 'Hier ist nur noch eine Pfütze.' },
-    water: { can: 'Wasserdrachen finden den Weg durchs Wasser.', ground: 'river', who: 'ein Wasserdrache', see: 'Hier ist das Wasser flach, aber es zieht stark.', use: '{name} schwimmt voraus und zeigt dir die Furt!', done: 'Durch die Furt kommst du hinüber.' },
-    forest: { can: 'Walddrachen lassen Gestrüpp zur Seite rollen.', ground: 'grass', who: 'ein Walddrache', see: 'Dichtes Gestrüpp versperrt den Weg.', use: '{name} summt leise. Das Gestrüpp rollt sich zur Seite!', done: 'Das Gestrüpp hat Platz gemacht.' },
-    desert: { can: 'Wüstendrachen graben sich durch Sand.', ground: 'grass', who: 'ein Wüstendrache', see: 'Ein Haufen Sand und Geröll liegt im Weg.', use: '{name} buddelt flink einen Gang hindurch!', done: 'Der Gang ist frei.' },
-    mountain: { can: 'Bergdrachen schieben schwere Felsen weg.', ground: 'grass', who: 'ein Bergdrache', see: 'Ein schwerer Felsbrocken liegt im Weg.', use: '{name} stemmt sich dagegen. Der Felsbrocken rollt zur Seite!', done: 'Der Felsbrocken liegt jetzt neben dem Weg.' },
+    water: { can: 'Wasserdrachen finden den Weg durchs Wasser.', ground: 'river', who: 'ein Wasserdrache', see: 'Hier ist das Wasser flach, aber es fließt schnell.', use: '{name} schwimmt voraus und zeigt dir den Weg!', done: 'Hier kommst du durch das Wasser.' },
+    forest: { can: 'Walddrachen lassen Dornen zur Seite rollen.', ground: 'grass', who: 'ein Walddrache', see: 'Dichte Dornen stehen im Weg.', use: '{name} summt leise. Die Dornen rollen sich zur Seite!', done: 'Die Dornen haben Platz gemacht.' },
+    desert: { can: 'Wüstendrachen graben sich durch Sand.', ground: 'grass', who: 'ein Wüstendrache', see: 'Ein großer Haufen Sand liegt im Weg.', use: '{name} buddelt schnell einen Gang hindurch!', done: 'Der Gang ist frei.' },
+    mountain: { can: 'Bergdrachen schieben schwere Felsen weg.', ground: 'grass', who: 'ein Bergdrache', see: 'Ein schwerer Felsen liegt im Weg.', use: '{name} drückt fest dagegen. Der Felsen rollt zur Seite!', done: 'Der Felsen liegt jetzt neben dem Weg.' },
 };

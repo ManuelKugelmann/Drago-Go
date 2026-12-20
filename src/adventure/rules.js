@@ -84,10 +84,10 @@ export function approach(island, state, thing, dragon) {
         case 'secret':
             return done ? no('Hier lag der Glitzerkristall. Du hast ihn schon gefunden.') : { ...ask('Ein Glitzerkristall! Er sitzt fest. Dafür brauchst du eine knifflige Aufgabe.'), hard: true };
         case 'exit':
-            return state.placed >= island.gems ? now('Der Weg nach oben ist frei!') : no('Hier geht es nach oben. Der Weg öffnet sich, wenn alle Steine im Schrein leuchten.');
+            return state.placed >= island.gems ? now('Der Weg nach oben ist frei!') : no('Hier geht es nach oben. Der Weg öffnet sich, wenn alle Edelsteine im Schrein leuchten.');
         case 'shrine':
-            if (state.placed >= island.gems) return no('Alle Steine leuchten.');
-            return state.gems > 0 ? now('Du legst deine Steine in den Schrein.') : no(`Im Schrein fehlen noch ${island.gems - state.placed} Edelsteine.`);
+            if (state.placed >= island.gems) return no('Alle Edelsteine leuchten.');
+            return state.gems > 0 ? now('Du legst deine Edelsteine in den Schrein.') : no(`Im Schrein fehlen noch ${island.gems - state.placed} Edelsteine.`);
         default: return no('');
     }
 }
@@ -117,7 +117,7 @@ export function complete(island, state, thing, dragon) {
             next.gems = 0;
             const full = next.placed >= island.gems;
             next.finished = full && !island.things.some((each) => each.kind === 'exit');
-            return { state: next, text: next.finished ? 'Alle Steine leuchten. Geschafft!' : full ? 'Alle Steine leuchten. Der Weg nach oben öffnet sich!' : `${next.placed} von ${island.gems} Steinen leuchten.` };
+            return { state: next, text: next.finished ? 'Alle Edelsteine leuchten. Geschafft!' : full ? 'Alle Edelsteine leuchten. Der Weg nach oben öffnet sich!' : `${next.placed} von ${island.gems} Edelsteinen leuchten.` };
         }
         case 'power': {
             finish();

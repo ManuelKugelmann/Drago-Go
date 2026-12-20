@@ -87,7 +87,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {} }
             const won = isWon(run);
             finish(won, won
                 ? `Im Tal! ${run.good} richtige Zahlen und ${run.points} Punkte. ${friend.name} freut sich.`
-                : `Im Tal! ${run.good} richtig, ${run.bad} falsch. ${advice(run, row)} Nochmal?`);
+                : `Im Tal! ${run.good} richtig, ${run.bad} daneben. ${advice(run, row)} Nochmal?`);
         }
         requestAnimationFrame(frame);
     }

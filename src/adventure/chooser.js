@@ -26,7 +26,7 @@ function starMap(map, crystals, places, leave) {
     const words = element('span', 'chooser-words');
     const first = !map ? 'Wohin soll es gehen?' : !map.open ? `Sternenkarte: ${map.pieces} von ${map.total} Stücken`
         : map.begun ? `${map.name}: Weiter geht es!` : map.finished ? `${map.name}: Nochmal spielen?` : `Die Sternenkarte ist fertig! Auf zum Sternengipfel!`;
-    words.append(element('b', '', first), element('small', '', `✨ ${crystals} von ${places} Kristallen`));
+    words.append(element('b', '', first), element('small', '', `✨ ${crystals} von ${places} Glitzerkristallen`));
     row.append(stars, words);
     if (map?.open) {
         row.type = 'button';

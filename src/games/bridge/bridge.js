@@ -51,7 +51,7 @@ export function start(stage, { friend, grade, random, say, finish }) {
         const won = isWon(game);
         finish(won, won ? `Die Brücke steht! ${friend.name} läuft hinüber und freut sich.`
             : game.wobbles > COUNTED ? 'Die Brücke steht! Das hat ganz schön gewackelt. Probier es nochmal in Ruhe!'
-                : `Die Brücke steht! Es hat ${game.wobbles}-mal gewackelt. Mit höchstens ${WOBBLES_ALLOWED} Wacklern freut sich dein Drache. Nochmal?`);
+                : `Die Brücke steht! Es hat ${game.wobbles}-mal gewackelt. Mit höchstens ${WOBBLES_ALLOWED} Wacklern freut sich ${friend.name}. Nochmal?`);
     }
 
     stones.addEventListener('click', (event) => {
