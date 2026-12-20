@@ -62,6 +62,7 @@ export function approach(island, state, thing) {
             return state.keys > 0 ? now('Der Schlüssel passt!') : no('Das Tor ist zu. Irgendwo liegt ein Schlüssel in einer Truhe.');
         case 'bridge':
             if (done) return no('Die Brücke hält.');
+            if (leadsToTakenSecret(island, state, thing)) return no('Hier ist nichts mehr.');
             return ask(stepsLeft(state, thing) === TASKS.bridge ? 'Hier fehlt eine Brücke. Jede Aufgabe legt ein Brett.' : 'Noch ein Brett fehlt. Löse noch eine Aufgabe!');
         case 'guardian':
             if (done) return no('Der Steinwächter lächelt dir zu.');
@@ -139,6 +140,11 @@ export const SAVE_VERSION = 2;
 export function savedStates(saved) {
     if (saved?.version === SAVE_VERSION && saved.states && typeof saved.states === 'object') return saved.states;
     return saved?.version === 1 && saved.state?.island ? { [saved.state.island]: saved.state } : {};
+}
+
+// A bridge next to the secret leads only there; once the crystal is gone nobody has to build it.
+function leadsToTakenSecret(island, state, bridge) {
+    return island.things.some((thing) => thing.kind === 'secret' && state.done[thing.id] && Math.abs(thing.x - bridge.x) + Math.abs(thing.y - bridge.y) === 1);
 }
 
 /** The levels whose secret crystal this friend has found: { [levelId]: true }. */

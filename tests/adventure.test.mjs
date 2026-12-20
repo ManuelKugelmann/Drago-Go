@@ -204,6 +204,12 @@ test('every level hides one glitter crystal that nobody needs, behind a harder t
         assert.deepEqual(withSecretTaken(island, fresh).done, taken.done);
         assert.equal(withSecretTaken(island, taken), taken);
     }
+    const sea = islands.find((island) => island.id === 'sea');
+    const side = sea.things.find((each) => sideBridge(sea, each)), main = sea.things.find((each) => each.kind === 'bridge' && !sideBridge(sea, each));
+    const visited = withSecretTaken(sea, newState(sea));
+    assert.deepEqual(approach(sea, visited, side), { can: false, ask: false, text: 'Hier ist nichts mehr.' });
+    assert.equal(approach(sea, visited, main).ask, true);
+    assert.equal(approach(sea, newState(sea), side).ask, true);
     assert.deepEqual(savedSecrets({ version: SAVE_VERSION, secrets: { sea: true, cavern: false, x: 'yes' } }), { sea: true });
     for (const empty of [undefined, {}, { version: 1, secrets: { sea: true } }, { version: SAVE_VERSION, secrets: null }]) assert.deepEqual(savedSecrets(empty), {});
 });

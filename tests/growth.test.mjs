@@ -99,3 +99,13 @@ test('a befriended species shows its name, subject, how many joined and the furt
     // a friend of a species that no longer exists is simply not in the book
     assert.equal(bookPages([friend('x', 'gone')]).known, 0);
 });
+
+test('the book counts the glitter crystals of the friend who found the most', () => {
+    const friends = [friend('a', 'frostling'), friend('b', 'frostling'), friend('c', 'glutnase', { category: 'fire' })];
+    const adventure = { a: { version: 2, count: 3, states: {}, secrets: { sea: true, cavern: true, gone: true } }, b: { version: 2, count: 1, states: {}, secrets: { sea: true } } };
+    const book = bookPages(friends, {}, adventure);
+    assert.ok(book.crystals >= 4);
+    const known = book.pages.flatMap((page) => page.entries).filter((entry) => entry.known);
+    assert.deepEqual(known.map((entry) => [entry.name, entry.crystals]).sort(), [['Frostling', 2], ['Glutnase', 0]]);
+    assert.equal(bookPages(friends).pages.flatMap((page) => page.entries).find((entry) => entry.known).crystals, 0);
+});

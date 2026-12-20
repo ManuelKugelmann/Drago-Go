@@ -1,16 +1,25 @@
 // What the dragon book shows, worked out from the child's friends. Pure.
 import { CATEGORIES, SPECIES, SUBJECTS } from '../data/dragons.js';
+import { savedSecrets } from '../adventure/rules.js';
 import { growthOf } from '../care/growth.js';
+import { ISLANDS } from '../data/islands.js';
 import { hashText } from '../dragons/random.js';
 
 /**
  * `growthByFriend` is the stored growth book ({ [friendId]: entry }, see src/care/growth.js).
- * -> { known, total, pages: [{ category, name, color, entries }] }, one page per category.
+ * `adventureByFriend` is the stored adventure book ({ [friendId]: save }, see src/adventure/rules.js).
+ * -> { known, total, crystals (how many glitter crystals one dragon can find), pages: [{ category, name, color, entries }] },
+ *    one page per category.
  * An entry of a species the child has befriended:
- *     { known: true, name, subject (its German name), count, level, dragon (the furthest grown friend), growth }
+ *     { known: true, name, subject (its German name), count, level, dragon (the furthest grown friend), growth,
+ *       crystals (the most glitter crystals one friend of this species has found) }
  * and of one not met yet: { known: false, dragon (a stand-in of that species, for its outline) }.
  */
-export function bookPages(friends, growthByFriend = {}) {
+export function bookPages(friends, growthByFriend = {}, adventureByFriend = {}) {
+    const crystalsOf = (friend) => {
+        const found = savedSecrets(adventureByFriend?.[friend.id]);
+        return ISLANDS.filter((level) => found[level.id]).length;
+    };
     const bySpecies = new Map();
     for (const friend of friends ?? []) {
         if (!bySpecies.has(friend.species)) bySpecies.set(friend.species, []);
@@ -20,11 +29,11 @@ export function bookPages(friends, growthByFriend = {}) {
         const own = bySpecies.get(species.id);
         if (!own) return { known: false, dragon: { id: species.id, species: species.id, name: species.name, category: species.category, subject: species.subject, seed: hashText(species.id) } };
         const grown = own.map((friend) => ({ friend, ...growthOf(growthByFriend?.[friend.id]) })).sort((a, b) => b.growth - a.growth)[0];
-        return { known: true, name: species.name, subject: SUBJECTS[species.subject].name, count: own.length, level: grown.level, growth: grown.growth, dragon: grown.friend };
+        return { known: true, name: species.name, subject: SUBJECTS[species.subject].name, count: own.length, level: grown.level, growth: grown.growth, dragon: grown.friend, crystals: Math.max(...own.map(crystalsOf)) };
     };
     const pages = Object.entries(CATEGORIES).map(([category, { name, color }]) => ({
         category, name, color, entries: SPECIES.filter((species) => species.category === category).map(entry),
     }));
     const known = pages.reduce((sum, page) => sum + page.entries.filter((each) => each.known).length, 0);
-    return { known, total: SPECIES.length, pages };
+    return { known, total: SPECIES.length, crystals: ISLANDS.length, pages };
 }

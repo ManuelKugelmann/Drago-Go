@@ -27,7 +27,7 @@ function picture(entry) {
     }
 }
 
-function card(entry) {
+function card(entry, crystals) {
     const item = element('li', `book-entry${entry.known ? '' : ' book-unknown'}`);
     const frame = element('div', 'book-picture');
     frame.setAttribute('aria-hidden', 'true');
@@ -36,6 +36,7 @@ function card(entry) {
         item.append(
             element('p', 'book-about', `mag ${entry.subject}`),
             element('p', 'book-count', `${entry.count === 1 ? '1 Freund' : `${entry.count} Freunde`} · Stufe ${entry.level}`),
+            element('p', `book-crystals${entry.crystals > 0 ? ' book-crystals-some' : ''}`, `✨ ${entry.crystals} von ${crystals} Kristallen`),
         );
     } else item.append(element('p', 'book-about', 'Noch nicht getroffen'));
     return { item, draw: () => frame.append(picture(entry)) };
@@ -43,8 +44,8 @@ function card(entry) {
 
 /** Opens the book over the current screen. Resolves when the child closes it. */
 export async function openBook() {
-    const [friends, growth] = await Promise.all([load('friends', []), load('growth', {})]);
-    const book = bookPages(friends, growth);
+    const [friends, growth, adventure] = await Promise.all([load('friends', []), load('growth', {}), load('adventure', {})]);
+    const book = bookPages(friends, growth, adventure);
 
     return new Promise((done) => {
         const screen = element('div', 'book');
@@ -66,7 +67,7 @@ export async function openBook() {
             section.style.setProperty('--kind', page.color);
             const list = element('ul', 'book-list');
             for (const entry of page.entries) {
-                const { item, draw } = card(entry);
+                const { item, draw } = card(entry, book.crystals);
                 list.append(item);
                 drawings.push(draw);
             }
