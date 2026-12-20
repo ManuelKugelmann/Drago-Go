@@ -6,9 +6,7 @@
 }
 .chooser-can {
     margin: 0;
-    padding: 8px 12px;
-    border-radius: 12px;
-    background: var(--surface, #123a4a);
+    font-size: 0.95rem;
 }
 .chooser-strip {
     position: relative;
@@ -76,3 +74,9 @@
 .chooser-words small { color: var(--muted, #9fbcc2); font-size: 0.85rem; }
 .chooser-next .chooser-words small { color: var(--accent, #ffb347); }
 .chooser-crystal { flex: none; font-size: 1.4rem; }
+/* a small phone: all six places still fit without scrolling */
+@media (max-height: 660px) {
+    .chooser-strip { gap: 8px; }
+    .chooser-place { min-height: 62px; padding-block: 4px; }
+    .chooser-spot { width: 46px; height: 46px; }
+}
