@@ -17,6 +17,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
         const overlay = document.createElement('div');
         overlay.className = 'game';
         if (game.art) setArt(overlay, game.art);
+        overlay.classList.toggle('game-dusk', !!game.dusk);
         overlay.setAttribute('role', 'dialog');
         overlay.setAttribute('aria-modal', 'true');
         overlay.setAttribute('aria-labelledby', 'game-title');

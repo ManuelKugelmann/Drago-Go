@@ -17,6 +17,14 @@
     text-align: center;
 }
 
+/* a picture painted in dusk tones needs only a light veil */
+.game-dusk {
+    background:
+        linear-gradient(rgb(13 40 51 / 0.3), rgb(13 40 51 / 0.18) 30%, rgb(13 40 51 / 0.3)),
+        var(--art, none) center / cover no-repeat,
+        var(--ground, #0d2833);
+}
+
 .game-head {
     width: 100%;
     max-width: 420px;
