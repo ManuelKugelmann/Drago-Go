@@ -2,7 +2,10 @@
 // roofs, painted trees in woods and parks, and less clutter. Everything is drawn by code.
 import { WORLD_COLORS } from '../data/palette.js';
 import { distanceMeters } from './geo.js';
-import { gardenFor, roofFor } from './roofs.js';
+import { createRoofLayer, shadeOf } from './roofLayer.js';
+import { gardenFor } from './roofs.js';
+import { roofMesh } from './skeletonRoof.js';
+import { hash } from './spawn.js';
 import { growsTree, treeSpots } from './trees.js';
 
 const COLORS = WORLD_COLORS;
@@ -16,6 +19,10 @@ const DECOR_KINDS = 4;
 /** Share of meadow spots that carry a tuft, a flower patch or a bush. */
 const DECOR_DENSITY = 0.4;
 const ROOF_RADIUS_M = 450;
+/** What counts as a house that gets a sloped roof: not taller than four levels, not a hall or a block. */
+const HOUSE_MAX_HEIGHT_M = 14;
+const HOUSE_MIN_AREA_M2 = 30;
+const HOUSE_MAX_AREA_M2 = 700;
 /** Houses looked at per idle moment, so a dense town does not freeze the map. */
 const ROOFS_PER_PASS = 400;
 
@@ -36,6 +43,12 @@ function shade(hex, amount) {
     const n = parseInt(hex.slice(1), 16);
     const mix = (c) => Math.round(Math.max(0, Math.min(255, amount > 0 ? c + (255 - c) * amount : c * (1 + amount))));
     return `rgb(${mix(n >> 16)},${mix((n >> 8) & 255)},${mix(n & 255)})`;
+}
+
+/** '#rrggbb' -> [r, g, b] in 0..1 */
+function rgbOf(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
 function canvasOf(width, height) {
@@ -301,20 +314,6 @@ export function paintMap(map) {
         }
     });
 
-    // Sloped roofs sit on top of the houses as stacked blocks (see roofs.js).
-    map.addSource('roofs', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-    map.addLayer({
-        id: 'roofs',
-        type: 'fill-extrusion',
-        source: 'roofs',
-        paint: {
-            // One slope in the light, one in the shade: that is what makes the roof read as sloped.
-            'fill-extrusion-color': ['case', ['==', ['get', 'side'], 1], COLORS.roofLit, COLORS.roofShade],
-            'fill-extrusion-vertical-gradient': false,
-            'fill-extrusion-base': ['get', 'base'],
-            'fill-extrusion-height': ['get', 'top']
-        }
-    }, 'trees');
     // Green garden plots with a hedge around every small house, under the houses and the roads.
     const underRoads = map.getStyle().layers.find((layer) => layer['source-layer'] === 'transportation')?.id;
     map.addSource('gardens', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -322,41 +321,70 @@ export function paintMap(map) {
     map.addLayer({ id: 'garden-hedges', type: 'line', source: 'gardens', paint: { 'line-color': COLORS.hedge, 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 0.6, 17, 2.5], 'line-opacity': 0.8 } }, underRoads);
     const gardens = [];
     const houseLayers = ['building-3d'].filter((id) => map.getLayer(id));
-    /** House key -> roof features (empty for a flat roof). Each house is looked at once. */
+
+    // Real roof planes on the houses (skeletonRoof.js works them out, roofLayer.js draws them).
+    // The layer is created with the first house; all roofs are measured from that place.
+    let roofLayer = null, roofAnchor = null;
+    const roofTones = [COLORS.roof, '#c4623f', '#a8553a', '#8c6a55', '#7d8590'].map(rgbOf); // tiles, and a little slate
+    const wallTone = rgbOf(COLORS.wall);
+    /** House key -> roof vertices [east, north, up, r, g, b, …] or null for a flat roof. Each house is looked at once. */
     const roofs = new Map();
+
+    function houseRoof(ring, height) {
+        if (!(height > 0) || height > HOUSE_MAX_HEIGHT_M) return null;
+        const mPerLon = 111_320 * Math.cos((roofAnchor.lat * Math.PI) / 180);
+        const points = ring.map(([lon, lat]) => [(lon - roofAnchor.lon) * mPerLon, (lat - roofAnchor.lat) * 111_320]);
+        let area = 0;
+        for (let i = 0; i < points.length - 1; i++) area += points[i][0] * points[i + 1][1] - points[i + 1][0] * points[i][1];
+        area = Math.abs(area) / 2;
+        if (area < HOUSE_MIN_AREA_M2 || area > HOUSE_MAX_AREA_M2) return null;
+        const pick = hash(Math.round(ring[0][0] * 1e5), Math.round(ring[0][1] * 1e5), 31);
+        const mesh = roofMesh(points, { kind: pick % 100 < 70 ? 'gabled' : 'hipped', pitch: 38, maxRise: Math.min(6, Math.max(2.2, height * 0.6)) });
+        if (!mesh) return null;
+        const tone = roofTones[(pick >>> 8) % roofTones.length];
+        const vertices = [];
+        for (const triangle of mesh.triangles) {
+            const light = shadeOf(triangle.points);
+            const [r, g, b] = (triangle.kind === 'gable' ? wallTone : tone).map((c) => Math.min(1, c * light));
+            for (const [x, y, z] of triangle.points) vertices.push(x, y, height + z, r, g, b);
+        }
+        return vertices;
+    }
 
     function raiseRoofs(center) {
         if (!houseLayers.length) return;
+        if (!roofLayer) {
+            roofAnchor = { lat: center.lat, lon: center.lon };
+            roofLayer = createRoofLayer('roof-planes', roofAnchor);
+            map.addLayer(roofLayer, 'trees');
+        }
         let looked = 0, changed = false, gardensChanged = false;
-        // The map tiles merge the houses of a tile into a few multi-polygons: look at every single house.
+        // The map tiles pack the houses of a tile into a few multi-polygons: look at every single house.
         houses: for (const feature of map.queryRenderedFeatures({ layers: houseLayers })) {
             const polygons = feature.geometry.type === 'Polygon' ? [feature.geometry.coordinates]
                 : feature.geometry.type === 'MultiPolygon' ? feature.geometry.coordinates : [];
             const base = Number(feature.properties.render_min_height) || 0;
             const height = Number(feature.properties.render_height) || 0;
-            for (const [ring] of polygons) {
+            for (const [ring, hole] of polygons) {
                 if (!ring || ring.length < 4) continue;
                 const key = `${ring[0][0].toFixed(6)}:${ring[0][1].toFixed(6)}:${ring.length}`;
                 if (roofs.has(key)) continue;
                 if (distanceMeters(center, { lon: ring[0][0], lat: ring[0][1] }) > ROOF_RADIUS_M) continue;
-                // A part standing on another part (base above ground) keeps its flat top.
-                const roof = base > 0 ? { parts: [] } : roofFor(ring, height);
-                const plot = base > 0 ? null : gardenFor(ring, height);
+                // A part standing on another part (base above ground) and a house with a courtyard keep a flat top.
+                const single = base === 0 && !hole;
+                const roof = single ? houseRoof(ring, height) : null;
+                const plot = single ? gardenFor(ring, height) : null;
                 if (plot) {
                     gardens.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [plot] }, properties: {} });
                     gardensChanged = true;
                 }
-                roofs.set(key, roof.parts.map((part) => ({
-                    type: 'Feature',
-                    geometry: { type: 'Polygon', coordinates: [part.ring] },
-                    properties: { base: part.base, top: part.top, side: part.side }
-                })));
-                changed ||= roof.parts.length > 0;
+                roofs.set(key, roof);
+                changed ||= Boolean(roof);
                 if (++looked >= ROOFS_PER_PASS) break houses;
             }
         }
         if (gardensChanged) map.getSource('gardens').setData({ type: 'FeatureCollection', features: gardens });
-        if (changed) map.getSource('roofs').setData({ type: 'FeatureCollection', features: [...roofs.values()].flat() });
+        if (changed) roofLayer.setTriangles(new Float32Array([...roofs.values()].filter(Boolean).flat()));
     }
 
     // The water shimmers: its brush strokes are swapped between a few variants.

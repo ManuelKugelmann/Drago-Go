@@ -1,24 +1,10 @@
-// Roofs for the houses on the map. Pure geometry.
-// Small houses get a gabled or a hipped roof; buildings with more than four levels stay flat.
-// The map can only draw upright blocks, so a sloped roof is built from a few stacked blocks that
-// get narrower towards the ridge.
-import { hash } from './spawn.js';
+// The garden plot around a house. Pure geometry. (Roof planes: see skeletonRoof.js.)
 
 const METERS_PER_DEGREE_LAT = 111_320;
-/** Taller than this (more than four levels) means a flat roof. */
+/** Taller than this (more than four levels) is no single house: no garden plot. */
 export const FLAT_ABOVE_M = 14;
-/** Sheds and kiosks smaller than this stay flat. */
+/** Sheds and kiosks smaller than this get no garden. */
 const MIN_AREA_M2 = 30;
-/** The footprint must fill its bounding rectangle at least this much, or the roof would hang over. */
-const MIN_FILL = 0.8;
-/**
- * One roof belongs to one house. A footprint larger or longer than a single house is a terrace, a block
- * or several buildings the map data has joined: it keeps its flat top instead of one roof across all of them.
- */
-const MAX_AREA_M2 = 420;
-const MAX_ASPECT = 2.8;
-const STEPS = 7;
-const MAX_ROOF_M = 5.5;
 /** The garden plot reaches this far beyond the house walls. */
 const GARDEN_M = 7;
 
@@ -55,48 +41,6 @@ function boundingRectangle(points) {
     let long = [ux, uy], short = [-uy, ux], halfLong = (maxU - minU) / 2, halfShort = (maxV - minV) / 2;
     if (halfShort > halfLong) [long, short, halfLong, halfShort] = [short, long, halfShort, halfLong];
     return { area: best.area, center, long, short, halfLong, halfShort };
-}
-
-/**
- * ring: outer ring of a building footprint [[lon, lat], …]. height: wall height in metres.
- * -> { kind: 'flat' | 'gabled' | 'hipped', parts: [{ ring, base, top, side }] } – parts are the roof blocks
- * (empty for a flat roof), heights in metres above ground. Every step comes as two halves, one per roof
- * slope (side -1 and 1), so the two slopes can be lit differently and the ridge shows.
- */
-export function roofFor(ring, height) {
-    const flat = { kind: 'flat', parts: [] };
-    if (!ring || ring.length < 4 || !(height > 0) || height > FLAT_ABOVE_M) return flat;
-    const [lon0, lat0] = ring[0];
-    const mPerLon = METERS_PER_DEGREE_LAT * Math.cos((lat0 * Math.PI) / 180);
-    const points = ring.slice(0, -1).map(([lon, lat]) => [(lon - lon0) * mPerLon, (lat - lat0) * METERS_PER_DEGREE_LAT]);
-    const area = ringArea(points);
-    const box = boundingRectangle(points);
-    if (!box || area < MIN_AREA_M2 || area > MAX_AREA_M2 || area / box.area < MIN_FILL) return flat;
-    if (box.halfLong / box.halfShort > MAX_ASPECT) return flat;
-
-    const pick = hash(Math.round(lon0 * 1e5), Math.round(lat0 * 1e5), 31) % 100;
-    const kind = pick < 65 ? 'gabled' : 'hipped';
-    const rise = Math.min(MAX_ROOF_M, box.halfShort);
-    const parts = [];
-    for (let i = 0; i < STEPS; i++) {
-        const halfShort = box.halfShort * (1 - i / STEPS);
-        const halfLong = kind === 'hipped' ? Math.max(box.halfLong - box.halfShort * (i / STEPS), box.halfLong * 0.15) : box.halfLong;
-        const corner = (a, b) => {
-            const x = box.center[0] + box.long[0] * halfLong * a + box.short[0] * halfShort * b;
-            const y = box.center[1] + box.long[1] * halfLong * a + box.short[1] * halfShort * b;
-            return [lon0 + x / mPerLon, lat0 + y / METERS_PER_DEGREE_LAT];
-        };
-        for (const side of [-1, 1]) {
-            const first = corner(-1, 0);
-            parts.push({
-                ring: [first, corner(1, 0), corner(1, side), corner(-1, side), first],
-                base: height + (rise * i) / STEPS,
-                top: height + (rise * (i + 1)) / STEPS,
-                side
-            });
-        }
-    }
-    return { kind, parts };
 }
 
 /**

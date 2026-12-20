@@ -188,7 +188,9 @@ test('berries: a bush gives 1 to 3, the same within one rest period; the basket 
     assert.equal(useFood(0), 0);
 });
 
-import { FLAT_ABOVE_M, gardenFor, roofFor } from '../src/map/roofs.js';
+import { gardenFor } from '../src/map/roofs.js';
+import { shadeOf } from '../src/map/roofLayer.js';
+import { cleanRing, roofMesh } from '../src/map/skeletonRoof.js';
 
 // A 12 m x 8 m house, turned by 30 degrees.
 function house(longM, shortM, turn = 30) {
@@ -201,31 +203,6 @@ function house(longM, shortM, turn = 30) {
     return [first, corner(1, -1), corner(1, 1), corner(-1, 1), first];
 }
 
-test('roofs: a small house gets two slopes that narrow to the ridge and start on the walls', () => {
-    const roof = roofFor(house(12, 8), 6);
-    assert.ok(roof.kind === 'gabled' || roof.kind === 'hipped');
-    const point = ([lon, lat]) => ({ lon, lat });
-    const width = (part) => Math.min(
-        distanceMeters(point(part.ring[0]), point(part.ring[1])),
-        distanceMeters(point(part.ring[1]), point(part.ring[2]))
-    );
-    for (const side of [-1, 1]) {
-        const slope = roof.parts.filter((part) => part.side === side);
-        assert.equal(slope[0].base, 6);
-        // each slope covers half of the 8 m wide house
-        assert.ok(Math.abs(width(slope[0]) - 4) < 0.1, String(width(slope[0])));
-        for (const [i, part] of slope.entries()) {
-            assert.deepEqual(part.ring[0], part.ring.at(-1));
-            assert.ok(part.top > part.base);
-            if (i) {
-                assert.ok(Math.abs(part.base - slope[i - 1].top) < 1e-9);
-                assert.ok(width(part) < width(slope[i - 1]));
-            }
-        }
-        assert.ok(slope.at(-1).top - 6 <= 5.5 + 1e-9);
-    }
-});
-
 test('gardens: the plot reaches a few metres beyond the house on every side', () => {
     const ring = house(12, 8);
     const plot = gardenFor(ring, 6);
@@ -236,27 +213,6 @@ test('gardens: the plot reaches a few metres beyond the house on every side', ()
     assert.equal(gardenFor(house(3, 3), 3), null);
 });
 
-test('roofs: tall buildings, sheds and odd shapes stay flat', () => {
-    assert.equal(roofFor(house(30, 15), FLAT_ABOVE_M + 1).kind, 'flat');
-    assert.equal(roofFor(house(4, 3), 3).kind, 'flat');
-    // A triangle fills only half of its bounding rectangle: a roof would hang over.
-    const [a, b, c] = house(20, 20);
-    assert.equal(roofFor([a, b, c, a], 6).kind, 'flat');
-    // A terrace or a block of joined buildings is not one house: no single roof across it.
-    assert.equal(roofFor(house(60, 10), 6).kind, 'flat');
-    assert.equal(roofFor(house(30, 20), 6).kind, 'flat');
-    assert.equal(roofFor(null, 6).kind, 'flat');
-});
-
-test('roofs: both roof kinds occur', () => {
-    const kinds = new Set();
-    for (let i = 0; i < 40; i++) {
-        const ring = house(12, 8, i * 9).map(([lon, lat]) => [lon + i * 0.001, lat]);
-        kinds.add(roofFor(ring, 6).kind);
-    }
-    assert.ok(kinds.has('gabled') && kinds.has('hipped'));
-});
-
 import { daytime } from '../src/map/life.js';
 
 test('life: the light follows the time of day', () => {
@@ -265,4 +221,61 @@ test('life: the light follows the time of day', () => {
     assert.equal(daytime(6), 'dusk');
     assert.equal(daytime(23), 'night');
     assert.equal(daytime(3), 'night');
+});
+
+const RECT = [[0, 0], [12, 0], [12, 8], [0, 8], [0, 0]];
+const L_SHAPE = [[0, 0], [12, 0], [12, 6], [6, 6], [6, 14], [0, 14], [0, 0]];
+const areaOf = (tri) => {
+    const [a, b, c] = tri.points;
+    return Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2;
+};
+
+test('roof planes: a hipped roof covers the whole footprint and peaks at half the width', () => {
+    const roof = roofMesh(RECT, { kind: 'hipped', pitch: 45, maxRise: 10 });
+    assert.ok(roof.triangles.every((tri) => tri.kind === 'slope'));
+    const covered = roof.triangles.reduce((sum, tri) => sum + areaOf(tri), 0);
+    assert.ok(Math.abs(covered - 96) < 0.01, String(covered));
+    assert.ok(Math.abs(roof.rise - 4) < 1e-6); // half of the 8 m width at 45 degrees
+    for (const tri of roof.triangles) for (const [x, y, z] of tri.points) {
+        assert.ok(x >= -1e-6 && x <= 12 + 1e-6 && y >= -1e-6 && y <= 8 + 1e-6 && z >= -1e-9 && z <= 4 + 1e-6);
+    }
+});
+
+test('roof planes: a gabled roof has two upright gables and a ridge from wall to wall', () => {
+    const roof = roofMesh(RECT, { kind: 'gabled', pitch: 45, maxRise: 10 });
+    const gables = roof.triangles.filter((tri) => tri.kind === 'gable');
+    assert.equal(gables.length, 2);
+    for (const gable of gables) {
+        assert.ok(areaOf(gable) < 1e-9, 'a gable stands upright: no area seen from above');
+        const xs = new Set(gable.points.map((p) => p[0]));
+        assert.equal(xs.size, 1);
+        assert.ok(gable.points.some((p) => Math.abs(p[2] - 4) < 1e-6));
+    }
+    const ridge = roof.triangles.flatMap((tri) => tri.points).filter((p) => Math.abs(p[2] - 4) < 1e-6).map((p) => p[0]);
+    assert.equal(Math.min(...ridge), 0);
+    assert.equal(Math.max(...ridge), 12);
+});
+
+test('roof planes: an L-shaped house gets one connected roof, gabled at both ends', () => {
+    const hipped = roofMesh(L_SHAPE, { kind: 'hipped', pitch: 45, maxRise: 10 });
+    const covered = hipped.triangles.reduce((sum, tri) => sum + areaOf(tri), 0);
+    assert.ok(Math.abs(covered - (12 * 6 + 6 * 8)) < 0.01, String(covered));
+    assert.ok(Math.abs(hipped.rise - 3) < 1e-6);
+    const gabled = roofMesh(L_SHAPE, { kind: 'gabled', pitch: 45, maxRise: 10 });
+    assert.equal(gabled.triangles.filter((tri) => tri.kind === 'gable').length, 2);
+});
+
+test('roof planes: the rise is capped, straight-wall points are dropped, bad footprints give no roof', () => {
+    assert.ok(Math.abs(roofMesh(RECT, { pitch: 45, maxRise: 2 }).rise - 2) < 1e-6);
+    assert.equal(cleanRing([[0, 0], [6, 0], [12, 0], [12, 8], [12, 8], [0, 8], [0, 0]]).length, 4);
+    assert.ok(roofMesh([[0, 0], [6, 0], [12, 0], [12, 8], [0, 8], [0, 0]], { kind: 'gabled' }));
+    assert.equal(roofMesh([[0, 0], [5, 0], [0, 0]]), null);
+    assert.equal(roofMesh([[0, 0], [0.2, 0], [0.2, 0.2], [0, 0.2], [0, 0]]), null);
+});
+
+test('roof planes: the slope facing the light is brighter than the one facing away', () => {
+    const towardsLight = shadeOf([[0, 0, 0], [10, 0, 0], [0, -4, 4]]);   // faces north
+    const awayFromLight = shadeOf([[0, 0, 0], [10, 0, 0], [0, 4, 4]]);   // faces south
+    assert.ok(towardsLight > awayFromLight);
+    assert.ok(awayFromLight >= 0.55 && towardsLight <= 1.1);
 });
