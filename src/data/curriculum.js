@@ -23,7 +23,7 @@ export const MATHS_BY_GRADE = [
     { from: 7, max: 1000, kinds: { negativeSums: 1, negativeTimes: 2, fractionSums: 1, fractionTimes: 1, decimalSums: 1, decimalTimes: 1, percent: 2, power: 1, equation: 3, binomial: 1 } },
     { from: 8, max: 1000, kinds: { negativeTimes: 1, percent: 2, power: 1, equation: 2, equationWithSigns: 2, functionValue: 2, shortenFraction: 1, binomial: 1, laplace: 2 } },
     { from: 9, max: 1000, kinds: { equationWithSigns: 2, functionValue: 1, binomial: 1, laplace: 1, squareRoot: 2, squareEquation: 1, quadraticValue: 2, rootPower: 1, pythagoras: 2, rightTriangleRatio: 2 } },
-    { from: 10, max: 1000, kinds: { equationWithSigns: 1, binomial: 1, squareRoot: 1, quadraticValue: 1, rootPower: 1, pythagoras: 1, rightTriangleRatio: 1, logValue: 3, growth: 2, angleValue: 2 } },
+    { from: 10, max: 1000, kinds: { equationWithSigns: 1, functionValue: 1, binomial: 1, laplace: 1, squareRoot: 1, squareEquation: 1, quadraticValue: 1, rootPower: 1, pythagoras: 1, rightTriangleRatio: 1, logValue: 3, growth: 3, angleValue: 2 } },
     { from: 11, max: 1000, kinds: { equationWithSigns: 1, quadraticValue: 1, pythagoras: 1, logValue: 1, growth: 1, angleValue: 1, slope: 3, derivative: 3 } },
     { from: 12, max: 1000, kinds: { squareRoot: 1, logValue: 1, angleValue: 1, slope: 1, derivative: 3, dotProduct: 3, expectedValue: 2 } },
     { from: 13, max: 1000, kinds: { logValue: 1, angleValue: 1, derivative: 2, dotProduct: 2, expectedValue: 1, integral: 3 } },

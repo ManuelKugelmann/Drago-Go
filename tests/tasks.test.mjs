@@ -40,7 +40,7 @@ function solve(question) {
 
 // The forms of grades 7 to 13 (src/tasks/maths-upper.js), worked out independently.
 function solveUpper(question) {
-    const SUPER = '⁰¹²³⁴', LOGS = { '₂': 2, '₃': 3, '₅': 5, '₁₀': 10 };
+    const SUPER = '⁰¹²³⁴', LOGS = { '₂': 2, '₃': 3, '₄': 4, '₅': 5, '₁₀': 10 };
     const plain = question.replace(/\u00a0/g, '');
     let m;
     if ((m = /^√(\d+)$/.exec(plain))) return Math.sqrt(m[1]);
@@ -53,8 +53,8 @@ function solveUpper(question) {
         return { sin: m[1] / m[3], cos: m[2] / m[3], tan: m[1] / m[2] }[m[4]];
     }
     if ((m = /^(\d+) hoch ([½⅓]) = \?$/.exec(plain))) return Math.round(m[1] ** (m[2] === '½' ? 1 / 2 : 1 / 3));
-    if ((m = /^log(₂|₃|₅|₁₀) (\d+)$/.exec(plain))) return Math.round(Math.log(m[2]) / Math.log(LOGS[m[1]]));
-    if ((m = /^Start (\d+), (verdoppelt|verdreifacht) sich jede Stunde\.  Wert nach (\d+) Stunden$/.exec(plain))) return m[1] * (m[2] === 'verdoppelt' ? 2 : 3) ** m[3];
+    if ((m = /^log(₂|₃|₄|₅|₁₀) (\d+)$/.exec(plain))) return Math.round(Math.log(m[2]) / Math.log(LOGS[m[1]]));
+    if ((m = /^Start (\d+), (verdoppelt|verdreifacht|halbiert) sich jede Stunde\.  Wert nach (\d+) Stunden$/.exec(plain))) return m[1] * { verdoppelt: 2, verdreifacht: 3, halbiert: 1 / 2 }[m[2]] ** m[3];
     if ((m = /^(sin|cos) (\d+)° = \?$/.exec(plain))) return Math[m[1]]((m[2] * Math.PI) / 180);
     if ((m = /^Steigung der Geraden durch \((\d+)\|(\d+)\) und \((\d+)\|(\d+)\)$/.exec(plain))) return (m[4] - m[2]) / (m[3] - m[1]);
     if ((m = /^f\(x\) = (\d+)x([²³])(?: \+ (\d+)x)?;  f′\((\d+)\)$/.exec(plain))) {

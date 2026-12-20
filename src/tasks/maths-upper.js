@@ -6,7 +6,7 @@ import { whole, decimal } from './notation.js';
 import { DIE_EVENTS, URN_COLOURS, ANGLE_VALUES, ROOT_POWERS, TRIPLES } from '../data/maths-upper.js';
 
 const SUPERSCRIPT = ['⁰', '¹', '²', '³', '⁴'];
-const LOG_BASES = [['₂', 2, 6], ['₃', 3, 4], ['₅', 5, 3], ['₁₀', 10, 4]]; // sign, base, highest exponent
+const LOG_BASES = [['₂', 2, 8], ['₃', 3, 4], ['₄', 4, 4], ['₅', 5, 3], ['₁₀', 10, 4]]; // sign, base, highest exponent
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
 const fraction = (top, bottom) => `${top / gcd(top, bottom)}/${bottom / gcd(top, bottom)}`;
 
@@ -77,14 +77,15 @@ export function rootPower(random) {
 
 export function logValue(random) {
     const [sign, base, highest] = pick(random, LOG_BASES);
-    const exponent = integer(random, 1, highest);
+    const exponent = integer(random, 0, highest);
     return typed(`log${sign} ${whole(base ** exponent)}`, exponent);
 }
 
 export function growth(random) {
-    const [word, factor, longest] = integer(random, 0, 1) ? ['verdoppelt', 2, 6] : ['verdreifacht', 3, 4];
-    const start = integer(random, 1, 5);
+    const [word, factor, longest] = pick(random, [['verdoppelt', 2, 6], ['verdreifacht', 3, 4], ['halbiert', 2, 5]]);
+    const start = integer(random, 1, 9);
     const hours = integer(random, 2, longest);
+    if (word === 'halbiert') return typed(`Start ${start * factor ** hours}, ${word} sich jede Stunde.  Wert nach ${hours} Stunden`, start);
     return typed(`Start ${start}, ${word} sich jede Stunde.  Wert nach ${hours} Stunden`, start * factor ** hours);
 }
 
