@@ -112,11 +112,17 @@ Only one live `mountDragon` at a time (encounter, or the card being fed); stills
 ### Encounter – `src/encounter/encounter.js`
 
 ```js
-export function startEncounter(dragon) // -> Promise<{ joined: boolean }>
+export function startEncounter(dragon, { first = false, scene = dragon.category } = {}) // -> Promise<{ joined: boolean }>
 ```
 
 Opens a full-screen panel over the map, resolves when it closes. On `joined: true` the map stores the
-friend and the dragon disappears from the map.
+friend and the dragon disappears from the map. `first`: the child's first friend (no ability line).
+`scene`: an id from `src/data/scenes.js` – the map session passes the surroundings under the dragon
+(`sceneFor` in `src/encounter/place.js`). Layers, back to front: `.encounter-scene` (painted backdrop that
+drifts slowly, floating motes, a shade that is clear over the top third) and the card – a caption with name and
+kind top left, the live dragon, its speech bubble `.encounter-say`, stars, the task. QA scripts: a first run
+from grade 3 has a second panel after the grade (`.subjects-done`); camp icons are `.camp-bar .camp-home` etc.;
+the map cannot be dragged, only turned – walk in test mode by tapping.
 
 ### Tasks – `src/tasks/tasks.js`
 
