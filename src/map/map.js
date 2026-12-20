@@ -5,7 +5,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 ships its worker as a separate file; the bundler has to emit it and tell MapLibre where.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { pickSpecies } from '../data/dragons.js';
-import { dragonImage } from '../dragons/canvas.js';
+import { dragonImage, dragonStrip } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { createCamp } from './camp.js';
 import { startEncounter } from '../encounter/encounter.js';
@@ -34,6 +34,8 @@ const VIEW_RADIUS_M = 350;
 const REACH_M = 60;
 const REFRESH_MS = 15000;
 const MARKER_PX = 76;
+/** The animated strip draws the dragon at about three quarters of its box, so the box is larger. */
+const STRIP_PX = 100;
 
 const ERROR_TEXT = {
     denied: 'Ich darf deinen Standort nicht sehen. Erlaube den Standort für diese Seite und tippe dann auf „Nochmal“.',
@@ -135,10 +137,44 @@ export async function openMap(root, { test = false } = {}) {
             event.stopPropagation();
             meet(dragon);
         });
+        animate(dragon, element);
         const marker = new Marker({ element, anchor: 'bottom' }).setLngLat([dragon.lon, dragon.lat]).addTo(map);
         const entry = { dragon, marker, element };
         shown.set(dragon.id, entry);
         return entry;
+    }
+
+    // Dragons on the map breathe, sway and blink: each gets a strip of frames of its idle loop.
+    // A strip costs far more than a still, so they are made one at a time while the browser is idle.
+    const waiting = [];
+    let working = false;
+    function nextStrip() {
+        const job = waiting.shift();
+        if (!job) { working = false; return; }
+        const { dragon, element } = job;
+        if (shown.has(dragon.id) && element.isConnected) {
+            try {
+                const { canvas, frames, seconds } = dragonStrip(dragon, STRIP_PX, { compact: true, growth: 0 });
+                canvas.style.animation = `dragon-strip ${seconds}s steps(${frames}) infinite`;
+                // Not all in step: every dragon starts somewhere else in its loop.
+                canvas.style.animationDelay = `-${(Math.random() * seconds).toFixed(2)}s`;
+                const box = document.createElement('div');
+                box.className = 'dragon-strip';
+                box.append(canvas);
+                element.replaceChildren(box);
+            } catch (error) {
+                console.warn(error); // the still stays
+            }
+        }
+        (window.requestIdleCallback ?? ((run) => setTimeout(run, 60)))(nextStrip);
+    }
+    function animate(dragon, element) {
+        if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+        waiting.push({ dragon, element });
+        if (!working) {
+            working = true;
+            (window.requestIdleCallback ?? ((run) => setTimeout(run, 60)))(nextStrip);
+        }
     }
 
     /** Brings the dragons on the map in line with place and time. */

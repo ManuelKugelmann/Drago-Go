@@ -392,6 +392,21 @@ button:disabled { opacity: 0.7; }
     50% { transform: scale(1.15); opacity: 1; }
 }
 
+/* The animated dragon: a strip of frames slides through a window of one frame. */
+.dragon-marker > .dragon-strip {
+    width: 100px;
+    height: 100px;
+    margin: -18px -12px -6px;
+    overflow: hidden;
+    animation: none;
+}
+
+.dragon-strip canvas { display: block; max-width: none; }
+
+@keyframes dragon-strip {
+    to { transform: translateX(-100%); }
+}
+
 @keyframes breathe {
     0%, 100% { transform: scale(1, 1); }
     50% { transform: scale(1.03, 0.97); }
