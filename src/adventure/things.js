@@ -118,6 +118,27 @@ const DRAW = {
         if (done) line(ctx, T, [px + T * 0.43, y, px + T * 0.5, y + T * 0.04, px + T * 0.57, y]);
         else ellipse(ctx, px + T * 0.5, y + T * 0.01, T * 0.035, T * 0.03, INK);
     },
+    secret(ctx, px, py, T, { done }) {
+        shadow(ctx, px, py, T, 0.34);
+        ellipse(ctx, px + T / 2, py + T * 0.8, T * 0.3, T * 0.1, STONE_DARK);
+        if (done) return; // only its bed of stone is left
+        ellipse(ctx, px + T / 2, py + T * 0.5, T * 0.4, T * 0.4, 'rgb(255 255 255 / 0.22)');
+        const shard = (x, top, half, color) => {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(px + T * x, py + T * top);
+            ctx.lineTo(px + T * (x + half), py + T * (top + 0.16));
+            ctx.lineTo(px + T * (x + half * 0.7), py + T * 0.8);
+            ctx.lineTo(px + T * (x - half * 0.7), py + T * 0.8);
+            ctx.lineTo(px + T * (x - half), py + T * (top + 0.16));
+            ctx.closePath();
+            ctx.fill();
+        };
+        shard(0.32, 0.36, 0.1, '#ff9ecf');
+        shard(0.68, 0.4, 0.1, '#9ee8ff');
+        shard(0.5, 0.14, 0.14, '#ffe27a');
+        ellipse(ctx, px + T * 0.46, py + T * 0.34, T * 0.03, T * 0.07, '#ffffff');
+    },
     exit(ctx, px, py, T, { placed, wanted }) {
         const open = placed >= wanted;
         box(ctx, px + T * 0.08, py + T * 0.06, T * 0.84, T * 0.86, T * 0.36, '#55506a'); // an arch of rock

@@ -112,6 +112,26 @@ function stalagmite(ctx, px, py, T) {
     cone(cx - T * 0.12, 0.2, 0.86, T * 0.09, '#c2bed3');
 }
 
+function crystal(ctx, px, py, T, x, y) {
+    const cx = px + T / 2;
+    ellipse(ctx, cx, py + T * 0.86, T * 0.38, T * 0.11, 'rgb(20 20 40 / 0.35)');
+    const colors = speck(x, y, 4) > 0.5 ? ['#6fd0e8', '#a9ecf7', '#4aa7c4'] : ['#b79cf0', '#dccbff', '#8f72d0'];
+    const shard = (at, top, half, color) => {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(at, py + T * top);
+        ctx.lineTo(at + half, py + T * (top + 0.18));
+        ctx.lineTo(at + half * 0.8, py + T * 0.88);
+        ctx.lineTo(at - half * 0.8, py + T * 0.88);
+        ctx.lineTo(at - half, py + T * (top + 0.18));
+        ctx.closePath();
+        ctx.fill();
+    };
+    shard(cx + T * 0.2, 0.38, T * 0.12, colors[2]);
+    shard(cx - T * 0.2, 0.3, T * 0.13, colors[0]);
+    shard(cx, 0.06, T * 0.16, colors[1]);
+}
+
 function rock(ctx, px, py, T) {
     const cx = px + T / 2;
     ellipse(ctx, cx, py + T * 0.84, T * 0.4, T * 0.12, 'rgb(60 60 40 / 0.25)');
@@ -150,7 +170,7 @@ export function paintGround(island, T, ratio) {
     for (let y = 0; y < island.height; y++) {
         for (let x = 0; x < island.width; x++) {
             if (at(x, y) === 'tree') (cave ? stalagmite : tree)(ctx, x * T, y * T, T);
-            else if (at(x, y) === 'rock') rock(ctx, x * T, y * T, T);
+            else if (at(x, y) === 'rock') (island.rocks === 'crystal' ? crystal : rock)(ctx, x * T, y * T, T, x, y);
         }
     }
     return canvas;

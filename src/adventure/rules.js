@@ -5,12 +5,12 @@
 // A level with an exit is finished by walking out through it once the shrine is full; one without, at the shrine.
 
 const GROUND = { '~': 'sea', ',': 'sand', '.': 'grass', T: 'tree', R: 'rock', '=': 'river' };
-const THINGS = { E: 'exit', S: 'shrine', C: 'chest', b: 'bush', D: 'gate', B: 'bridge', G: 'guardian', F: 'creature' };
+const THINGS = { X: 'secret', E: 'exit', S: 'shrine', C: 'chest', b: 'bush', D: 'gate', B: 'bridge', G: 'guardian', F: 'creature' };
 const WALKABLE = new Set(['sand', 'grass']);
 // Things the dragon walks through once they are done; the others stay in the way and are used from next to them.
 const OPENS = new Set(['gate', 'bridge', 'guardian']);
 /** Tasks a thing asks for before it is done. Things not listed ask for none. */
-export const TASKS = { chest: 1, bridge: 2, guardian: 2, creature: 1 };
+export const TASKS = { chest: 1, bridge: 2, guardian: 2, creature: 1, secret: 1 };
 
 /** Reads an island from its data (src/data/islands.js). */
 export function readIsland(data) {
@@ -25,7 +25,7 @@ export function readIsland(data) {
         things.push(thing);
         return kind === 'bridge' ? 'river' : 'grass';
     }));
-    return { id: data.id, name: data.name, theme: data.theme ?? 'island', berry: data.berry ?? 'Beere', gems: data.gems, wish: data.wish, creature: data.creature, width: data.rows[0].length, height: data.rows.length, tiles, things, start };
+    return { id: data.id, name: data.name, theme: data.theme ?? 'island', rocks: data.rocks ?? 'stone', berry: data.berry ?? 'Beere', gems: data.gems, wish: data.wish, creature: data.creature, width: data.rows[0].length, height: data.rows.length, tiles, things, start };
 }
 
 export function newState(island) {
@@ -47,6 +47,7 @@ const stepsLeft = (state, thing) => (TASKS[thing.kind] ?? 0) - (state.steps[thin
 /**
  * What a visit to a thing leads to, before anything happens:
  * -> { can: may something happen now?, ask: does it need a solved task first?, text: what the child reads }
+ *    (`hard: true` with `ask`: the task is one from the next grade)
  */
 export function approach(island, state, thing) {
     const done = Boolean(state.done[thing.id]);
@@ -69,6 +70,8 @@ export function approach(island, state, thing) {
             if (done) return no(`${island.creature} ist satt und winkt dir.`);
             if (state.berries < island.wish) return no(`${island.creature} hat Hunger: „Bringst du mir ${island.wish} ${island.berry}n?“ Du hast ${state.berries}.`);
             return ask(`${island.creature}: „Oh, ${island.berry}n! Hilfst du mir noch bei meiner Aufgabe?“`);
+        case 'secret':
+            return done ? no('Hier lag der Glitzerkristall. Du hast ihn schon gefunden.') : { ...ask('Ein Glitzerkristall! Er sitzt fest. Dafür brauchst du eine knifflige Aufgabe.'), hard: true };
         case 'exit':
             return state.placed >= island.gems ? now('Der Weg nach oben ist frei!') : no('Hier geht es nach oben. Der Weg öffnet sich, wenn alle Steine im Schrein leuchten.');
         case 'shrine':
@@ -105,6 +108,7 @@ export function complete(island, state, thing) {
             next.finished = full && !island.things.some((each) => each.kind === 'exit');
             return { state: next, text: next.finished ? 'Alle Steine leuchten. Geschafft!' : full ? 'Alle Steine leuchten. Der Weg nach oben öffnet sich!' : `${next.placed} von ${island.gems} Steinen leuchten.` };
         }
+        case 'secret': finish(); return { state: next, text: 'Du hast den Glitzerkristall! Er funkelt in allen Farben.' };
         case 'exit': next.finished = true; return { state: next, text: 'Du steigst hinauf ans Licht. Geschafft!' };
         default: return { state, text: '' };
     }
@@ -125,11 +129,26 @@ export function restore(island, saved) {
     return state;
 }
 
-/** Version of what is stored for one friend: { version, count: levels finished, states: { [levelId]: state } }. */
+/**
+ * Version of what is stored for one friend:
+ * { version, count: levels finished, states: { [levelId]: state }, secrets: { [levelId]: true } (crystals found, for good) }.
+ */
 export const SAVE_VERSION = 2;
 
 /** The stored states by level. A save of version 1 held one state only; it is kept for its level. */
 export function savedStates(saved) {
     if (saved?.version === SAVE_VERSION && saved.states && typeof saved.states === 'object') return saved.states;
     return saved?.version === 1 && saved.state?.island ? { [saved.state.island]: saved.state } : {};
+}
+
+/** The levels whose secret crystal this friend has found: { [levelId]: true }. */
+export function savedSecrets(saved) {
+    const secrets = saved?.version === SAVE_VERSION && saved.secrets && typeof saved.secrets === 'object' ? saved.secrets : {};
+    return Object.fromEntries(Object.entries(secrets).filter(([, found]) => found === true));
+}
+
+/** The state with the level's secret marked as taken, for a friend who found it on an earlier visit. */
+export function withSecretTaken(island, state) {
+    const secret = island.things.find((thing) => thing.kind === 'secret');
+    return secret && !state.done[secret.id] ? { ...state, done: { ...state.done, [secret.id]: true } } : state;
 }

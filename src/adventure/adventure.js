@@ -13,11 +13,12 @@ import { earnStars } from '../garden/earn.js';
 import { askTask } from '../home/task.js';
 import { load, update } from '../storage/storage.js';
 import { pathNextTo, pathTo } from './path.js';
-import { SAVE_VERSION, approach, complete, readIsland, restore, savedStates, thingAt } from './rules.js';
+import { SAVE_VERSION, approach, complete, readIsland, restore, savedSecrets, savedStates, thingAt, withSecretTaken } from './rules.js';
 import { createScene, drawScene, resizeScene, tileAt } from './scene.js';
 
 const STEP = 0.17; // seconds per tile
 const MAX_FRAME = 0.05;
+const TOP_GRADE = 13;
 const SKY = { island: '#78c6d8', cave: '#2b2a38' }; // what shows where the level ends
 
 function pictureOf(friend) {
@@ -41,7 +42,9 @@ export async function openAdventure({ friend, grade, level }) {
     const saved = (await load('adventure', {}))?.[friend.id];
     let islandsDone = Number.isInteger(saved?.count) && saved.count >= 0 ? saved.count : 0;
     const island = readIsland(ISLANDS.find((one) => one.id === level) ?? ISLANDS[islandsDone % ISLANDS.length]);
+    let secrets = savedSecrets(saved);
     let state = restore(island, savedStates(saved)[island.id]);
+    if (secrets[island.id]) state = withSecretTaken(island, state);
 
     const root = document.createElement('div');
     root.className = 'adventure';
@@ -85,7 +88,8 @@ export async function openAdventure({ friend, grade, level }) {
     const keep = () => quietly(update('adventure', {}, (all) => {
         const states = { ...savedStates(all?.[friend.id]) };
         if (finished) delete states[island.id]; else states[island.id] = state;
-        return { ...all, [friend.id]: { version: SAVE_VERSION, count: islandsDone, states } };
+        secrets = { ...savedSecrets(all?.[friend.id]), ...secrets };
+        return { ...all, [friend.id]: { version: SAVE_VERSION, count: islandsDone, states, secrets } };
     }));
 
     function frame(ms) {
@@ -147,15 +151,19 @@ export async function openAdventure({ friend, grade, level }) {
         say(result.text);
         showBag();
         draw();
+        if (thing.kind === 'secret') {
+            secrets = { ...secrets, [island.id]: true };
+            emit('secret:found', { friendId: friend.id, level: island.id });
+        }
         if (state.finished) return finishIsland();
         keep();
         if (approach(island, state, thing).ask) offer('Nächste Aufgabe', () => solveFor(thing));
         else offer('', null);
     }
-    async function solveFor(thing) {
+    async function solveFor(thing, hard) {
         if (asking) return;
         asking = true;
-        const solved = await askTask(friend, grade);
+        const solved = await askTask(friend, hard ? Math.min(TOP_GRADE, (Number(grade) || 1) + 1) : grade);
         asking = false;
         if (!root.isConnected) return;
         if (!solved) return say('Kein Problem. Tippe auf „Aufgabe lösen“, wenn du magst.');
@@ -168,7 +176,7 @@ export async function openAdventure({ friend, grade, level }) {
         const plan = approach(island, state, thing);
         say(plan.text);
         if (!plan.can) return;
-        if (plan.ask) offer('Aufgabe lösen', () => solveFor(thing));
+        if (plan.ask) offer(plan.hard ? 'Knifflige Aufgabe lösen' : 'Aufgabe lösen', () => solveFor(thing, plan.hard));
         else happen(thing);
     }
 

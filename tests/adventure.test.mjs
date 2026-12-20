@@ -2,11 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ISLANDS } from '../src/data/islands.js';
-import { SAVE_VERSION, TASKS, readIsland, newState, thingAt, passable, approach, complete, restore, savedStates } from '../src/adventure/rules.js';
+import { SAVE_VERSION, TASKS, readIsland, newState, thingAt, passable, approach, complete, restore, savedStates, savedSecrets, withSecretTaken } from '../src/adventure/rules.js';
 import { pathTo, pathNextTo } from '../src/adventure/path.js';
 
 const islands = ISLANDS.map(readIsland);
 const first = islands[0];
+// A bridge next to the secret leads nowhere else.
+const sideBridge = (island, each) => each.kind === 'bridge' && island.things.some((other) => other.kind === 'secret' && Math.abs(other.x - each.x) + Math.abs(other.y - each.y) === 1);
 const thing = (island, kind, nth = 0) => island.things.filter((each) => each.kind === kind)[nth];
 
 test('every island is well formed', () => {
@@ -14,7 +16,7 @@ test('every island is well formed', () => {
     for (const [index, island] of islands.entries()) {
         const data = ISLANDS[index];
         assert.ok(data.rows.every((row) => row.length === island.width), `${island.id}: rows of one width`);
-        assert.ok(data.rows.every((row) => /^[~,.TR=@SCbDBGFE]+$/.test(row)), `${island.id}: known signs only`);
+        assert.ok(data.rows.every((row) => /^[~,.TR=@SCbDBGFEX]+$/.test(row)), `${island.id}: known signs only`);
         assert.ok(island.start && passable(island, newState(island), island.start.x, island.start.y));
         assert.equal(island.things.filter((each) => each.kind === 'shrine').length, 1);
         assert.equal(island.things.filter((each) => each.kind === 'chest').length, data.chests.length);
@@ -26,14 +28,15 @@ test('every island is well formed', () => {
 });
 
 // Plays an island like a child who tries everything in reach. -> { state, tasks, steps, order }
-function play(island) {
-    let state = newState(island);
+// `curious`: also goes for the secret and the bridge that only leads to it.
+function play(island, curious = false) {
+    let state = curious ? newState(island) : withSecretTaken(island, newState(island));
     let tasks = 0, steps = 0;
     const order = [];
     for (let turn = 0; turn < 200 && !state.finished; turn++) {
         const open = island.things
             .map((each) => ({ each, way: pathNextTo(island, state, each), plan: approach(island, state, each) }))
-            .filter(({ way, plan }) => way && plan.can)
+            .filter(({ each, way, plan }) => way && plan.can && (curious || !sideBridge(island, each)))
             .sort((a, b) => a.way.length - b.way.length)[0];
         if (!open) break;
         const there = open.way.at(-1);
@@ -184,6 +187,25 @@ test('a cave is left through its exit, which opens when the shrine is full', () 
     assert.equal(complete(cave, filled.state, exit).state.finished, true);
     for (const island of islands) assert.equal(island.things.some((each) => each.kind === 'exit'), island.theme === 'cave', island.id);
     assert.deepEqual(play(cave).order.slice(-2), ['shrine', 'exit']);
+});
+
+test('every level hides one glitter crystal that nobody needs, behind a harder task', () => {
+    for (const island of islands) {
+        const secrets = island.things.filter((each) => each.kind === 'secret');
+        assert.equal(secrets.length, 1, island.id);
+        const plain = play(island), curious = play(island, true);
+        assert.ok(plain.state.finished && !plain.order.includes('secret'), island.id + ' finishes without the secret');
+        assert.ok(curious.state.finished && curious.order.includes('secret'), island.id + ': the secret can be reached');
+        assert.ok(curious.tasks > plain.tasks);
+        const fresh = newState(island);
+        assert.deepEqual({ ...approach(island, fresh, secrets[0]), text: '' }, { can: true, ask: true, hard: true, text: '' });
+        const taken = complete(island, fresh, secrets[0]).state;
+        assert.equal(approach(island, taken, secrets[0]).can, false);
+        assert.deepEqual(withSecretTaken(island, fresh).done, taken.done);
+        assert.equal(withSecretTaken(island, taken), taken);
+    }
+    assert.deepEqual(savedSecrets({ version: SAVE_VERSION, secrets: { sea: true, cavern: false, x: 'yes' } }), { sea: true });
+    for (const empty of [undefined, {}, { version: 1, secrets: { sea: true } }, { version: SAVE_VERSION, secrets: null }]) assert.deepEqual(savedSecrets(empty), {});
 });
 
 test('a cave level names its own berries', () => {
