@@ -17,7 +17,7 @@ import { loadArt } from './art.js';
 import { chooseLevel } from './chooser.js';
 import { pathNextTo, pathTo } from './path.js';
 import { SAVE_VERSION, approach, complete, levelChoices, readIsland, restore, savedFinished, savedSecrets, savedStates, thingAt, withSecretTaken } from './rules.js';
-import { createScene, drawScene, resizeScene, tileAt } from './scene.js';
+import { createScene, drawScene, resizeScene, tileAt, useArt } from './scene.js';
 import { finaleChoice, mapPieces, withKeepsake } from './story.js';
 
 const STEP = 0.17; // seconds per tile
@@ -89,7 +89,7 @@ async function playLevel({ friend, grade, level }) {
     const canvas = $('.adventure-map'), doButton = $('.adventure-do');
     $('h2').textContent = island.name;
     canvas.style.background = SKY[island.theme] ?? SKY.island;
-    const scene = createScene(island, pictureOf(friend), await loadArt(island.theme));
+    const scene = createScene(island, pictureOf(friend));
 
     let route = [], arrived = null, target = null;
     let from = { x: state.x, y: state.y }, progress = 1, facing = 1;
@@ -259,5 +259,12 @@ async function playLevel({ friend, grade, level }) {
         offer('Los!', () => { say(hello); offer('', null); });
     } else say(hello);
     sizes.observe(canvas);
+    // the painted pictures come when they have loaded; until then, and without them, the level is drawn in code
+    quietly(loadArt(island.theme).then((art) => {
+        if (!art.size || !canvas.isConnected) return;
+        useArt(scene, art);
+        resizeScene(scene, canvas);
+        draw();
+    }));
     return closed;
 }

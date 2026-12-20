@@ -79,6 +79,11 @@ function ring(ctx, px, py, T, needs) {
     ctx.setLineDash([]);
 }
 
+// The four posts of a bridge; they stand before a board is laid and show where one can be built.
+function posts(ctx, px, py, T) {
+    for (const x of [0, 0.9]) for (const y of [0.12, 0.8]) box(ctx, px + T * x, py + T * y, T * 0.1, T * 0.12, T * 0.03, WOOD_DARK);
+}
+
 // How much of the bridge lies: all four boards when done, two for each solved task before.
 const boardsOf = ({ done, steps }) => (done ? 4 : steps * 2);
 
@@ -121,7 +126,7 @@ const DRAW = {
             ctx.rotate(Math.PI / 2);
             ctx.translate(-px - T / 2, -py - T / 2);
         }
-        for (const x of [0, 0.9]) for (const y of [0.12, 0.8]) box(ctx, px + T * x, py + T * y, T * 0.1, T * 0.12, T * 0.03, WOOD_DARK);
+        posts(ctx, px, py, T);
         const boards = boardsOf({ done, steps });
         for (let n = 0; n < boards; n++) box(ctx, px - T * 0.04, py + T * (0.2 + n * 0.155), T * 1.08, T * 0.13, T * 0.03, n % 2 ? PLANK : WOOD);
         if (turned) ctx.restore();
@@ -235,16 +240,16 @@ const DRAW = {
 // The same things with their painted pictures.
 function drawPainted(ctx, kind, px, py, T, view, { image, size, dx }) {
     if (kind === 'bridge') { // cut to as many boards as are laid, turned with the river; the planks lie across the way
-        const boards = boardsOf(view);
-        if (!boards) return;
         ctx.save();
         if (view.turned) {
             ctx.translate(px + T / 2, py + T / 2);
             ctx.rotate(Math.PI / 2);
             ctx.translate(-px - T / 2, -py - T / 2);
         }
+        posts(ctx, px, py, T);
+        const boards = boardsOf(view);
         ctx.beginPath();
-        ctx.rect(px - T * 0.04, py + T * 0.08, T * size, T * 0.84 * (boards / 4));
+        ctx.rect(px - T * 0.04, py + T * 0.08, T * size * (boards / 4), T * 0.84); // it grows along the way across
         ctx.clip();
         ctx.translate(px + T / 2, py + T / 2);
         ctx.rotate(Math.PI / 2);

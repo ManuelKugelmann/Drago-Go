@@ -18,6 +18,12 @@ export function createScene(island, picture, art = new Map()) {
     return { island, picture, art, pieces, tile: 0, ratio: 1, width: 0, height: 0, ground: null, cameraX: 0, cameraY: 0 };
 }
 
+/** Gives the scene its painted pictures; the ground is painted again with them at the next resizeScene. */
+export function useArt(scene, art) {
+    scene.art = art;
+    scene.ground = null;
+}
+
 export function resizeScene(scene, canvas) {
     const box = canvas.getBoundingClientRect();
     scene.width = box.width || 328;

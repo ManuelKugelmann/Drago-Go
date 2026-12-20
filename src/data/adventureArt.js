@@ -18,11 +18,11 @@ export const STANDING_ART = {
         crystal: { names: ['adventure/cave-crystal-blue', 'adventure/cave-crystal-violet'], size: 1.3 },
     },
     island: {
-        tree: { names: ['sprites/tree-oak', 'sprites/tree-linden'], size: 1.5 },
+        tree: { names: ['sprites/tree-oak', 'sprites/tree-linden'], size: 1.3 },
         rock: { names: ['sprites/rock'], size: 0.95 },
     },
     forest: {
-        tree: { names: ['sprites/tree-fir', 'sprites/tree-spruce'], size: 1.5 },
+        tree: { names: ['sprites/tree-fir', 'sprites/tree-spruce'], size: 1.3 },
         rock: { names: ['sprites/rock'], size: 0.95 },
     },
 };
