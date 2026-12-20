@@ -5,6 +5,7 @@ import { WOBBLES_ALLOWED, isWon, newGame, newRound, tap } from './rules.js';
 
 const PAUSE = 1300; // ms to read the finished word before the next one
 const COUNTED = 12; // wobbles up to which the end names the number; more than that is not counted out to the child
+const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
 const LONG_CLUE = 16; // letters from which a clue is a sentence and is set smaller
 
 const element = (tag, className, text) => {
@@ -14,7 +15,7 @@ const element = (tag, className, text) => {
     return node;
 };
 
-export function start(stage, { friend, grade, random, say, finish }) {
+export function start(stage, { friend, grade, random, say, finish, teach = NO_TEACH }) {
     let game = newGame(newRound({ subject: friend.subject, grade, random }));
     const total = game.round.words.length;
     let locked = false;
@@ -42,6 +43,15 @@ export function start(stage, { friend, grade, random, say, finish }) {
             return stone;
         }));
         say(`${word.prompt} (${game.current + 1} von ${total})`);
+        pointNext('Tippe die Buchstaben der Reihe nach an!');
+    }
+
+    // The first time: a ring on the stone that comes next, until the first plank lies.
+    function pointNext(line) {
+        if (!teach.active) return;
+        const word = game.round.words[game.current];
+        const wanted = [...word.answer][game.laid];
+        teach.point([...stones.children].find((stone) => !stone.disabled && stone.textContent === wanted) ?? null, line);
     }
 
     function next() {
@@ -72,7 +82,11 @@ export function start(stage, { friend, grade, random, say, finish }) {
         const place = places.children[at];
         place.textContent = [...word.answer][at];
         place.classList.add('filled');
-        if (result === 'letter') return say(`${word.prompt} (${game.current + 1} von ${total})`);
+        if (result === 'letter') {
+            say(`${word.prompt} (${game.current + 1} von ${total})`);
+            return pointNext();
+        }
+        teach.done();
         planks[result === 'bridge' ? total - 1 : game.current - 1].classList.add('laid');
         clue.textContent = word.solved;
         clue.classList.remove('sentence');

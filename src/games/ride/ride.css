@@ -50,6 +50,7 @@
     line-height: 1.35;
 }
 
+.ride-how[hidden] { display: none; }
 .ride-how b { color: var(--accent, #ffb347); }
 
 .ride-go { min-height: 56px; font-size: 22px; }

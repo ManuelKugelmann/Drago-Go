@@ -9,9 +9,10 @@ import { attachInput } from './input.js';
 import { themeFor } from './themes.js';
 import { dragonImage } from '../../dragons/canvas.js';
 
+const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
 
-export function start(stage, { friend, grade, random, say, finish, memory = {} }) {
+export function start(stage, { friend, grade, random, say, finish, memory = {}, teach = NO_TEACH }) {
     const root = document.createElement('div');
     root.className = 'ride';
     stage.append(root);
@@ -25,11 +26,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {} }
                     <p><strong class="ride-row"></strong><span class="ride-example"></span></p>
                     <button type="button" class="secondary" data-step="1" aria-label="Größere Reihe">+</button>
                 </div>
-                <ul class="ride-how">
-                    <li><b>Tippen:</b> springen. <b>Länger drücken:</b> höher. <b>Nochmal tippen:</b> Salto.</li>
-                    <li><b>Wegweiser:</b> nach oben oder unten wischen und den Weg mit der richtigen Zahl nehmen.</li>
-                    <li><b>Gelbe Fahne:</b> gleich kommt eine Lücke. Spring drüber!</li>
-                </ul>
+                <p class="ride-how" ${teach.active ? 'hidden' : ''}><b>Tippen:</b> springen. <b>Länger drücken:</b> höher. <b>Nochmal tippen:</b> Salto.</p>
                 <button type="button" class="ride-go">Los!</button>
             </div>`;
         const show = () => {
@@ -45,6 +42,8 @@ export function start(stage, { friend, grade, random, say, finish, memory = {} }
         root.querySelector('.ride-go').addEventListener('click', ride);
         show();
         say('Sammle nur Zahlen aus deiner Reihe. Lass die anderen liegen!');
+        // the first time: one sentence and a ring on the button; the rest is said when it comes up in the run
+        teach.point(root.querySelector('.ride-go'), 'Sammle nur Zahlen aus deiner Reihe. Tippe auf „Los!“');
     }
 
     function ride() {
@@ -69,6 +68,10 @@ export function start(stage, { friend, grade, random, say, finish, memory = {} }
         resizeScene(scene, canvas);
         canvas.focus({ preventScroll: true });
         say(`Sammle die Zahlen der ${row}er-Reihe!`);
+        teach.point(null, 'Tippe, dann springt dein Drache!');
+        const jumped = () => teach.done(); // the first tap or key is the first jump
+        canvas.addEventListener('pointerdown', jumped, { once: true });
+        canvas.addEventListener('keydown', jumped, { once: true });
         let last = 0;
 
         function frame(ms) {
