@@ -69,5 +69,7 @@ export const TEXTS = {
     pickDragonToExplore: 'Tippe erst einen Drachen an. Dann gehen wir zusammen los!',
     notYet: 'Hier kommen wir später hin. Erst ist eine andere Höhle dran!',
     digLater: 'Wir machen später weiter. Was schon geschafft ist, bleibt!',
+    cured: 'Juhu, ich bin wieder munter! Danke, dass du da bist!',
+    berriesOutside: 'Der Korb ist leer. Draußen an den Büschen wachsen neue Beeren!',
     chooseLight: 'Geschafft! Wie soll die Laterne leuchten?',
 };

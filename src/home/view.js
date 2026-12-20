@@ -1,12 +1,17 @@
 // What the "Meine Drachen" screen shows for each friend. Pure: friends, care records and `now` in, cards out.
-import { careState, newRecord } from '../care/care.js';
+import { LOW, careState, newRecord } from '../care/care.js';
 import { CATEGORIES, SUBJECTS } from '../data/dragons.js';
 
 const SAYS = {
     happy: 'Mir geht es gut!',
     hungry: 'Ich habe Hunger.',
     curious: 'Ich möchte etwas lernen.',
-    sick: 'Mir geht es nicht gut. Füttere mich und löse eine Aufgabe mit mir!',
+};
+// A dragon with an empty need rests. It says what makes it lively again, and never that the child was away.
+const RESTING = 'Ich bin schlapp und ruhe mich aus.';
+const restingSays = (state) => {
+    if (state.food < LOW && state.learning < LOW) return `${RESTING} Eine Beere und eine Aufgabe machen mich wieder munter!`;
+    return state.food < LOW ? `${RESTING} Eine Beere macht mich wieder munter!` : `${RESTING} Eine Aufgabe mit dir macht mich wieder munter!`;
 };
 const NEEDIEST_FIRST = ['sick', 'hungry', 'curious', 'happy'];
 const FULL = 0.9; // above this the dragon does not want more food
@@ -25,7 +30,7 @@ export function homeCards(friends, records, now) {
             return {
                 friend,
                 mood: state.mood,
-                says: SAYS[state.mood],
+                says: state.mood === 'sick' ? restingSays(state) : SAYS[state.mood],
                 about: category ? `${category} · mag ${subject}` : `mag ${subject}`,
                 food: percent(state.food),
                 learning: percent(state.learning),

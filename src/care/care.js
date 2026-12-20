@@ -7,7 +7,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 export const FOOD_LASTS = 3 * DAY;
 export const LEARNING_LASTS = 3 * DAY;
-const LOW = 0.5; // below this the dragon asks for it
+export const LOW = 0.5; // below this the dragon asks for it
 
 // A new friend starts full: both needs count from the moment it joined.
 export function newRecord(friend) {

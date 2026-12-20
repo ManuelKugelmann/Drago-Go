@@ -18,6 +18,7 @@ import { NO_FRIENDS_TEXT, RESTED_TEXT, basketText, createKeeper } from '../home/
 import { askTask } from '../home/task.js';
 import { load, update } from '../storage/storage.js';
 import { baseLayout, nearestPlace } from './layout.js';
+import { isCured, needSigns, wantsBerry } from './needs.js';
 import { baseBalance, closedRooms, dig, discover, isOpen, keepsakes, roomLights, tasksLeft, validBase } from './rules.js';
 import { placeDrips, restWhenHidden, showTime, timeOfDay } from './ambience.js';
 import { carryBerries } from './carry.js';
@@ -30,7 +31,7 @@ import { nextWalk, stillAway } from './wander.js';
 
 const FRONT_HEIGHT = 200; // px of the ledge in front, where the chosen dragon stands
 const FAR = 0.35, NEAR = 1.2; // how much the layers behind and in front move with the rooms
-const SIGN_SECONDS = 2.6, WELCOME_SECONDS = 4;
+const SIGN_SECONDS = 2.6, WELCOME_SECONDS = 4, CHEER_SECONDS = 2.4;
 /** How a care mood looks on the dragon. */
 const RIG_MOOD = { happy: 'happy', hungry: 'grumpy', curious: 'curious', sick: 'sleepy' };
 const boxOf = (growth) => 130 + growth * 50;
@@ -76,6 +77,7 @@ export async function openBase() {
         let unit = 1; // px per scene unit
         let layout = null, drawn = '';
         let residents = [];
+        const cured = new Set(); // dragons that became well a moment ago
         let home = validBase(homeAtOpen); // what is discovered
         let stars = Math.max(0, earnedAtOpen - spentOnGarden(validGarden(gardenAtOpen))); // earned stars that the garden has not spent
         let chosen = null; // id of the dragon at the front
@@ -137,9 +139,12 @@ export async function openBase() {
                     const button = element('button', 'base-dragon');
                     button.type = 'button';
                     const picture = element('span', 'base-picture');
-                    button.append(picture);
+                    const blanket = element('span', 'base-blanket'), need = element('span', 'base-need');
+                    blanket.innerHTML = thingSvg('blanket');
+                    need.hidden = true;
+                    button.append(picture, blanket, need);
                     button.addEventListener('click', (event) => { event.stopPropagation(); tapDragon(place.id); });
-                    entry = { button, picture, look: '', resident: null, seen: false, moving: false, waiting: false };
+                    entry = { button, picture, need, signs: '', look: '', resident: null, seen: false, moving: false, waiting: false };
                     dragons.set(place.id, entry);
                     world.append(button);
                     painter.watch(entry);
@@ -155,6 +160,14 @@ export async function openBase() {
                 entry.button.style.bottom = `${(SCENE.height - place.floor - 6 - boxOf(resident.friend.growth) * FOOT) * unit}px`;
                 entry.button.classList.toggle('base-chosen', place.id === chosen);
                 entry.button.classList.toggle('base-asleep', asleep(resident));
+                const signs = needSigns(resident), shown = `${signs.berry ? 'berry ' : ''}${signs.slate ? 'task' : ''}`.trim();
+                entry.button.dataset.mood = resident.mood;
+                entry.button.classList.toggle('base-resting-dragon', signs.resting);
+                if (entry.signs !== shown) {
+                    entry.signs = shown;
+                    entry.need.innerHTML = shown.split(' ').filter(Boolean).map((id) => thingSvg(id)).join('');
+                    entry.need.hidden = !shown;
+                }
                 if (entry.look !== lookOf(resident)) {
                     entry.look = lookOf(resident);
                     painter.paint(entry, resident);
@@ -223,7 +236,9 @@ export async function openBase() {
 
         // Reads who lives here and how they feel, and puts everybody where they belong.
         function settle() {
+            const before = new Map(residents.map((one) => [one.friend.id, one.mood]));
             residents = keeper.residents(now());
+            for (const one of residents) if (isCured(before.get(one.friend.id), one.mood)) cured.add(one.friend.id);
             time = timeOfDay();
             showTime(screen, time);
             layout = baseLayout(residents, closedRooms(home));
@@ -232,7 +247,20 @@ export async function openBase() {
             if (drawn !== state) { drawn = state; drawWorld(); }
             things.get('basket').firstElementChild.outerHTML = thingSvg('basket', { food: keeper.food() });
             things.get('basket').classList.toggle('base-armed', armed);
+            // an empty basket and a dragon that waits for a berry: the way to the map shows itself
+            things.get('exit')?.classList.toggle('base-ready', keeper.food() <= 0 && !!wantsBerry(residents));
             placeDragons();
+            for (const id of cured) celebrate(id);
+        }
+
+        // A dragon that is well again jumps for joy where it stands; the one at the front says so too.
+        function celebrate(id) {
+            const button = dragons.get(id)?.button;
+            if (!button || button.classList.contains('base-cured')) return;
+            button.classList.add('base-cured');
+            // it may move to another nest now: the one at the front stays in sight
+            if (id === chosen) scroller.scrollTo({ left: dragons.get(id).x * unit - scroller.clientWidth / 2, behavior: 'smooth' });
+            setTimeout(() => { button.classList.remove('base-cured'); cured.delete(id); }, CHEER_SECONDS * 1000);
         }
 
         function measure() {
@@ -279,7 +307,7 @@ export async function openBase() {
             const { fed, says } = await keeper.feed(id, now());
             settle();
             if (chosen !== id) { chosen = id; showFront(says); } else refreshFront(says);
-            if (fed) rig?.action('eat');
+            if (fed && !cured.has(id)) rig?.action('eat');
         });
 
         const learnWith = (id) => once(async () => {
@@ -365,8 +393,10 @@ export async function openBase() {
         function refreshFront(reply) {
             const resident = residentOf(chosen);
             if (!resident || !frontParts) return;
-            const { says, bowl, slate, post, level } = frontParts;
-            says.textContent = reply ?? (resident.rested && resident.mood === 'happy' ? RESTED_TEXT : resident.says);
+            const { says, bowl, slate, post, level, stand } = frontParts;
+            const well = cured.has(chosen);
+            stand.classList.toggle('base-resting-dragon', needSigns(resident).resting);
+            says.textContent = (well ? TEXTS.cured : reply) ?? (resident.rested && resident.mood === 'happy' ? RESTED_TEXT : resident.says);
             bowl.firstElementChild.outerHTML = thingSvg('bowl', { food: resident.food / 100 });
             bowl.setAttribute('aria-label', `Füttern. Futter: ${resident.food} %`);
             slate.firstElementChild.outerHTML = thingSvg('slate', { learning: resident.learning / 100 });
@@ -374,6 +404,7 @@ export async function openBase() {
             post.innerHTML = thingSvg('post', resident);
             level.textContent = `Stufe ${resident.level}`;
             rig?.set({ mood: RIG_MOOD[resident.mood], growth: resident.friend.growth });
+            if (well) rig?.action('happy');
         }
 
         function showFront(reply) {
@@ -383,7 +414,8 @@ export async function openBase() {
             const resident = residentOf(chosen);
             if (!resident) {
                 chosen = null;
-                front.replaceChildren(element('p', 'base-hint', residents.length ? 'Tippe einen Drachen an!' : NO_FRIENDS_TEXT));
+                const waiting = keeper.food() <= 0 && wantsBerry(residents);
+                front.replaceChildren(element('p', 'base-hint', waiting ? TEXTS.berriesOutside : residents.length ? 'Tippe einen Drachen an!' : NO_FRIENDS_TEXT));
                 return;
             }
             const { friend } = resident;
@@ -394,6 +426,9 @@ export async function openBase() {
                 console.warn(error);
                 stand.innerHTML = dragonSvg(friend, 96);
             }
+            const cover = element('span', 'base-blanket');
+            cover.innerHTML = thingSvg('blanket');
+            stand.append(cover);
             const bubble = element('div', 'base-bubble');
             const says = element('p', 'base-says');
             says.setAttribute('role', 'status');
@@ -440,7 +475,7 @@ export async function openBase() {
             };
             shelf.addEventListener('scroll', cue, { passive: true });
             cue();
-            frontParts = { says, bowl, slate, post, level };
+            frontParts = { says, bowl, slate, post, level, stand };
             refreshFront(reply);
         }
 

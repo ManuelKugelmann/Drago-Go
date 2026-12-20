@@ -119,6 +119,19 @@ export const THINGS = {
             <path d="M0 -46 l6 13 l14 2 l-10 10 l3 14 l-13 -7 l-13 7 l3 -14 l-10 -10 l14 -2 Z" fill="#ffe27a" ${INK}/>
             <circle cx="-3" cy="-26" r="3" fill="#fff" opacity="0.8"/>`,
     },
+    // small pictures for the thought bubble over a dragon that needs something
+    task: {
+        width: 30, height: 28,
+        svg: () => `<rect x="-12" y="-25" width="24" height="20" rx="3" fill="#33454b" stroke="${WOOD_LIGHT}" stroke-width="3"/>
+            <path d="M-7 -15 h6 m-3 -3 v6 M2 -15 h6" stroke="#f4f1e4" stroke-width="2.2" stroke-linecap="round"/>`,
+    },
+    blanket: {
+        width: 100, height: 52,
+        svg: () => `<path d="M-46 -4 Q-44 -34 -18 -42 Q12 -50 36 -38 Q47 -30 46 -4 Q0 4 -46 -4 Z" fill="#f2a7b5" ${INK}/>
+            <path d="M-30 -36 Q-34 -18 -32 -2 M-6 -45 Q-8 -22 -6 0 M20 -44 Q22 -22 22 -1" stroke="#fde6c8" stroke-width="5" stroke-linecap="round" fill="none"/>
+            <path d="M-44 -18 Q0 -10 45 -18" stroke="#fde6c8" stroke-width="4" fill="none"/>
+            <path d="M8 -30 l2.6 5.2 5.8 .8 -4.2 4 1 5.8 -5.2 -2.8 -5.2 2.8 1 -5.8 -4.2 -4 5.8 -.8 Z" fill="#ffe08a" stroke="#3a2418" stroke-width="1.5"/>`,
+    },
     berry: { width: 28, height: 28, svg: () => berry(0, -13, 11) },
     crystals: {
         width: 104, height: 50,

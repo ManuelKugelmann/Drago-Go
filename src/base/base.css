@@ -290,6 +290,59 @@
     animation: base-zzz 3.4s ease-out infinite;
 }
 @keyframes base-zzz { 0% { opacity: 0; transform: none; } 20% { opacity: 0.9; } 100% { opacity: 0; transform: translate(10px, -22px) scale(1.5); } }
+/* What a dragon needs, in a small thought bubble over its head. */
+.base-need {
+    position: absolute;
+    left: 50%;
+    bottom: 74%;
+    display: flex;
+    gap: 2px;
+    padding: 3px 6px;
+    border: 2px solid #3a2418;
+    border-radius: 14px;
+    background: #fff7e2;
+    translate: -50% 0;
+    pointer-events: none;
+    animation: base-need 2.6s ease-in-out infinite;
+}
+.base-need[hidden] { display: none; }
+.base-need svg { display: block; width: 20px; height: auto; }
+.base-need::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 2px);
+    width: 6px;
+    height: 6px;
+    border: 2px solid #3a2418;
+    border-radius: 50%;
+    background: #fff7e2;
+    translate: -50% 0;
+}
+@keyframes base-need { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
+/* A dragon that rests lies under its blanket until it got its berry and its task. */
+.base-dragon > .base-blanket { left: 46%; bottom: 27%; width: 72%; }
+.base-blanket { position: absolute; left: 48%; bottom: 21%; width: 40%; translate: -50% 0; pointer-events: none; display: none; }
+.base-blanket svg { display: block; width: 100%; height: auto; overflow: visible; }
+.base-resting-dragon > .base-blanket { display: block; }
+.base-stand { position: relative; }
+/* Well again: a little jump and stars. */
+.base-cured .base-picture { animation: base-joy 0.6s ease-in-out 4; }
+.base-cured::before {
+    content: '★ ★ ★';
+    position: absolute;
+    left: 50%;
+    bottom: 70%;
+    translate: -50% 0;
+    color: #ffe08a;
+    font-size: 16px;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px #3a2418;
+    pointer-events: none;
+    animation: base-stars 2.4s ease-out both;
+}
+@keyframes base-joy { 0%, 100% { translate: -50% 0; } 50% { translate: -50% -12%; } }
+@keyframes base-stars { 0% { opacity: 0; transform: scale(0.6); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px) scale(1.3); } }
 .base.base-resting *, .base.base-resting *::before, .base.base-resting *::after { animation-play-state: paused !important; }
 
 @keyframes base-strip { to { transform: translateX(-100%); } }
@@ -304,4 +357,5 @@
     .base.base *, .base.base *::before, .base.base *::after { animation: none !important; transition: none !important; }
     .base-drip { display: none; }
     .base-asleep::after { opacity: 0.9; }
+    .base-cured::before { opacity: 1; }
 }
