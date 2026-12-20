@@ -80,6 +80,7 @@ test('English and Italian pair a German word with its translation from grade 3, 
                 const word = WORDS.find((each) => each.de === card.value);
                 assert.equal(card.text, card.side === 'ask' ? word.de : word[field]);
             }
+            assert.equal(new Set(board.cards.map((card) => card.text.toLowerCase())).size, board.cards.length, 'two cards read the same');
         }
         for (const board of boards(subject, 1, 5)) assert.match(board.prompt, /Aufgabe/);
     }

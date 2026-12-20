@@ -201,7 +201,23 @@
     padding: 0 2px;
 }
 .base-shelf::-webkit-scrollbar { display: none; }
-.base-shelf.base-more { mask-image: linear-gradient(to right, #000 82%, transparent); }
+.base-row { display: flex; align-items: flex-end; gap: 4px; }
+.base-row .base-shelf { flex: 1; min-width: 0; }
+.base .base-row .base-arrow {
+    flex: none;
+    width: 48px;
+    height: 56px;
+    margin-bottom: 6px;
+    padding: 0;
+    border: 3px solid #3a2418;
+    border-radius: 16px;
+    background: #ffd66b;
+    color: #3a2418;
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1;
+}
+.base .base-row .base-arrow[hidden] { display: none; }
 .base-shelf .base-thing {
     position: relative;
     transform: none;

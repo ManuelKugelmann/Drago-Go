@@ -1,32 +1,37 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BOARDS, NEEDED, SIZE, TRIES, allWays, isNextTo, isRight, isWay, isWon, newRound, step, totalOf } from '../src/games/path/rules.js';
+import { BOARDS, NEEDED, SIZE_OF, TRIES, allWays, isNextTo, isRight, isWay, isWon, newRound, step, totalOf } from '../src/games/path/rules.js';
 import { seeded } from './seeded.mjs';
 
 const rounds = (grade, count = 40) => { const random = seeded(grade * 17); return Array.from({ length: count }, () => newRound({ grade, random })); };
 
 test('the ways over the board: neighbours only, every way from corner to corner known', () => {
-    assert.ok(isNextTo(0, 1) && isNextTo(0, 4) && !isNextTo(3, 4) && !isNextTo(0, 5) && !isNextTo(0, 0));
-    assert.equal(allWays().length, 184);
-    assert.equal(new Set(allWays().map((way) => way.join())).size, 184);
+    assert.ok(isNextTo(0, 1, 4) && isNextTo(0, 4, 4) && !isNextTo(3, 4, 4) && !isNextTo(0, 5, 4) && !isNextTo(0, 0, 4));
+    assert.ok(isNextTo(2, 5, 3) && !isNextTo(2, 3, 3));
+    assert.equal(allWays(3).length, 12);
+    assert.equal(allWays(4).length, 184);
+    assert.equal(new Set(allWays(4).map((way) => way.join())).size, 184);
 });
 
 test('every board can be solved, by its own way and by few others', () => {
     for (let grade = 2; grade <= 8; grade++) {
-        let right = 0, all = 0;
+        const right = { 3: 0, 4: 0 }, all = { 3: 0, 4: 0 };
         for (const round of rounds(grade)) {
             assert.equal(round.length, BOARDS);
             for (const board of round) {
-                assert.equal(board.cells.length, SIZE * SIZE);
+                const ways = allWays(board.size);
+                assert.equal(board.size, SIZE_OF[board.mode]);
+                assert.equal(board.cells.length, board.size ** 2);
                 assert.ok(isWay(board, board.solution) && isRight(board, board.solution), `grade ${grade} ${board.mode}`);
                 assert.ok(board.prompt.length > 0);
-                right += allWays().filter((way) => isRight(board, way)).length;
-                all += allWays().length;
-                for (const way of allWays()) assert.ok(totalOf(board, way) >= 0);
+                right[board.size] += ways.filter((way) => isRight(board, way)).length;
+                all[board.size] += ways.length;
+                for (const way of ways) assert.ok(totalOf(board, way) >= 0);
                 for (const cell of board.cells) assert.ok(cell.text.length <= 3, cell.text);
             }
         }
-        assert.ok(right / all < 0.05, `grade ${grade}: ${right / all} of all ways are right`);
+        assert.ok(right[3] / all[3] < 0.13, `grade ${grade}: ${right[3] / all[3]} of the ways on small boards are right`);
+        if (all[4]) assert.ok(right[4] / all[4] < 0.05, `grade ${grade}: ${right[4] / all[4]} of the ways on large boards are right`);
     }
 });
 
@@ -37,7 +42,7 @@ test('boards fit the grade', () => {
     assert.deepEqual([...modes(5)].sort(), ['multiples', 'signed', 'sum']);
     for (const board of rounds(2).flat()) {
         assert.ok(board.cells.every((cell) => cell.value >= 1 && cell.value <= 9));
-        assert.ok(board.target <= 99);
+        assert.ok(board.target <= 81);
     }
     for (const board of rounds(4).flat().filter((each) => each.mode === 'multiples')) {
         assert.ok(board.factor >= 2 && board.factor <= 10);
@@ -57,26 +62,59 @@ test('any way with the right numbers counts; a broken way never does', () => {
 });
 
 test('drawing: a neighbour is added, a cell on the way takes it back, anything else changes nothing', () => {
-    assert.deepEqual(step([0], 1), [0, 1]);
-    assert.deepEqual(step([0, 1], 5), [0, 1, 5]);
-    assert.deepEqual(step([0, 1, 5], 1), [0, 1]);
-    assert.deepEqual(step([0, 1, 5], 5), [0, 1, 5]);
-    assert.deepEqual(step([0, 1, 5], 0), [0]);
-    assert.deepEqual(step([0, 1], 10), [0, 1]);
+    assert.deepEqual(step([0], 1, 4), [0, 1]);
+    assert.deepEqual(step([0, 1], 5, 4), [0, 1, 5]);
+    assert.deepEqual(step([0, 1, 5], 1, 4), [0, 1]);
+    assert.deepEqual(step([0, 1, 5], 5, 4), [0, 1, 5]);
+    assert.deepEqual(step([0, 1, 5], 0, 4), [0]);
+    assert.deepEqual(step([0, 1], 10, 4), [0, 1]);
+    assert.deepEqual(step([0, 1, 2], 3, 3), [0, 1, 2], 'the end of a row is not next to the start of the next');
+    assert.deepEqual(step([0, 1, 2], 5, 3), [0, 1, 2, 5]);
 });
 
-test('four of five boards win; who follows the numbers wins, who draws any way does not', () => {
+// A child who reckons: walks on, does not step where the total would overshoot (adding) or onto a number
+// outside the row, enters the goal only when the total fits, and steps back when stuck.
+// -> cell-steps taken, forwards and back; never a wrong way handed in.
+function reckoning(board, random) {
+    let steps = 0;
+    const fits = (way, cell) => {
+        if (board.mode === 'multiples') return board.cells[cell].value % board.factor === 0;
+        const total = totalOf(board, [...way, cell]);
+        if (cell === board.goal) return total === board.target;
+        return board.mode !== 'sum' || total + board.cells[board.goal].value <= board.target;
+    };
+    const walk = (way) => {
+        if (way.at(-1) === board.goal) return isRight(board, way);
+        const open = board.cells.map((_, cell) => cell).filter((cell) => isNextTo(way.at(-1), cell, board.size) && !way.includes(cell) && fits(way, cell));
+        for (const cell of open.map((each) => [random(), each]).sort((a, b) => a[0] - b[0]).map((pair) => pair[1])) {
+            steps += 1;
+            if (walk([...way, cell])) return true;
+            steps += 1;
+        }
+        return false;
+    };
+    assert.ok(walk([board.start]));
+    return steps;
+}
+
+test('four of five boards win; who reckons finds every way in a short round, who draws any way does not win', () => {
     assert.ok(isWon(NEEDED) && !isWon(NEEDED - 1));
     for (const grade of [2, 3, 5]) {
         const random = seeded(grade + 40);
         let won = 0;
+        const steps = [];
         for (let i = 0; i < 400; i++) {
-            const found = newRound({ grade, random }).filter((board) => {
-                for (let attempt = 0; attempt < TRIES; attempt++) if (isRight(board, allWays()[Math.floor(random() * 184)])) return true;
+            const round = newRound({ grade, random });
+            steps.push(round.reduce((sum, board) => sum + reckoning(board, random), 0));
+            const found = round.filter((board) => {
+                const ways = allWays(board.size);
+                for (let attempt = 0; attempt < TRIES; attempt++) if (isRight(board, ways[Math.floor(random() * ways.length)])) return true;
                 return false;
             }).length;
             if (isWon(found)) won += 1;
         }
-        assert.ok(won / 400 < 0.01, `grade ${grade}: drawing any way wins ${won / 400}`);
+        steps.sort((a, b) => a - b);
+        assert.ok(steps[200] <= 130, `grade ${grade}: a round takes ${steps[200]} steps`);
+        assert.ok(won / 400 < 0.05, `grade ${grade}: drawing any way wins ${won / 400}`);
     }
 });

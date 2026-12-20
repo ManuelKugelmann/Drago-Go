@@ -36,18 +36,36 @@ export function inWords(time) {
 /** Degrees of both hands, clockwise from twelve. The hour hand creeps on with the minutes. */
 export const handAngles = (dial) => ({ minute: (dial % 60) * 6, hour: (dial / HALF_DAY) * 360 });
 
-/**
- * The dial after the minute hand was pulled to `angle` (degrees clockwise from twelve), snapped to `step`
- * minutes. Pulling it past the twelve takes the hour along, forwards or backwards.
- */
-export function withMinuteAt(dial, angle, step) {
-    const before = dial % 60;
-    const minute = (Math.round((((angle % 360) + 360) % 360) / 6 / step) * step) % 60;
-    let hours = Math.floor(dial / 60);
-    if (minute - before > 30) hours -= 1; // backwards over the twelve
-    else if (before - minute > 30) hours += 1; // forwards over the twelve
-    return dialOf(hours * 60 + minute);
+const turn = (angle) => ((angle % 360) + 360) % 360;
+const gap = (a, b) => Math.abs(((a - b + 540) % 360) - 180); // degrees between two directions
+const SAME = 20; // hands closer together than this are told apart by where they were touched
+const HOUR_REACH = 0.55; // ... nearer to the middle than this share of the radius it is the short hour hand
+
+/** Which hand a touch takes: the one it points at; where both point the same way, the short one near the middle. */
+export function handAt(dial, angle, reach) {
+    const hands = handAngles(dial);
+    const toHour = gap(angle, hands.hour), toMinute = gap(angle, hands.minute);
+    if (Math.abs(toHour - toMinute) < SAME) return reach < HOUR_REACH ? 'hour' : 'minute';
+    return toHour < toMinute ? 'hour' : 'minute';
 }
+
+/** The dial after the minute hand was put at `angle` with one touch, snapped to `step` minutes. The hour stays. */
+export function withMinuteAt(dial, angle, step) {
+    return dialOf(Math.floor(dial / 60) * 60 + (Math.round(turn(angle) / 6 / step) * step) % 60);
+}
+
+/**
+ * Pulling the minute hand round: `minutes` is the unsnapped time on the dial, `from` and `to` are where the
+ * finger was and is (degrees). The hand follows the shorter way, so going round over the twelve takes the hour
+ * along, forwards and backwards. -> the new unsnapped minutes, 0..720.
+ */
+export function pulled(minutes, from, to) {
+    const moved = ((turn(to) - turn(from) + 540) % 360) - 180;
+    return (((minutes + moved / 6) % HALF_DAY) + HALF_DAY) % HALF_DAY;
+}
+
+/** The dial for unsnapped minutes, in steps of `step`. */
+export const snapped = (minutes, step) => dialOf(Math.round(minutes / step) * step);
 
 /** The dial after the hour hand was pulled to `angle`: the hour changes, the minutes stay. */
 export function withHourAt(dial, angle) {
@@ -59,16 +77,14 @@ export function withHourAt(dial, angle) {
 /** The dial moved by some minutes (the buttons beside the clock). */
 export const moved = (dial, minutes) => dialOf(dial + minutes);
 
+// Two wrong times next to the right one: the typical mistakes (hands mixed up, an hour off, a step off),
+// kept to times the grade knows, so none stands out as odd.
 function choicesFor(random, time, step) {
     const dial = dialOf(time), afternoon = time >= HALF_DAY ? HALF_DAY : 0;
-    const swapped = (Math.round((dial % 60) / 5) % 12) * 60 + (Math.floor(dial / 60) * 5) % 60; // hands mixed up
-    const wrong = shuffled(random, [swapped, dial + 60, dial - 60, dial + step, dial - step, dial + 30, dial - 30])
-        .map((each) => dialOf(each) + afternoon)
-        .filter((each, index, all) => each !== time && all.indexOf(each) === index);
-    // the mixed-up hands are the most typical mistake: it is among the choices whenever it is a different time
-    const first = dialOf(swapped) + afternoon;
-    const others = first !== time ? [first, ...wrong.filter((each) => each !== first)] : wrong;
-    return shuffled(random, [time, ...others.slice(0, 2)]).map(inDigits);
+    const swapped = (Math.round((dial % 60) / 5) % 12) * 60 + (Math.floor(dial / 60) * 5) % 60;
+    const fits = (each) => each % step === 0 && each + afternoon !== time;
+    const others = [...new Set([swapped, ...shuffled(random, [dial + 60, dial - 60, dial + step, dial - step, dial + 30, dial - 30, dial + 120])].map(dialOf).filter(fits))];
+    return shuffled(random, [time, ...others.slice(0, 2).map((each) => each + afternoon)]).map(inDigits);
 }
 
 /**

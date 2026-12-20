@@ -99,7 +99,7 @@ export function start(stage, { grade, random, say, finish }) {
     function reach(cell) {
         if (locked || cell == null) return;
         const before = way;
-        way = step(way, cell);
+        way = step(way, cell, round[current].size);
         if (way === before) return;
         draw();
         if (way.at(-1) === round[current].goal) check();

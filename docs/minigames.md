@@ -60,23 +60,27 @@ A `GAMES` entry is one line: `{ id, name, subjects, fromGrade, load: () => impor
   grades 1–2, because any noun fits a third of the article cards (accepted; a tighter limit would punish small
   children for forgetting where a card lies).
 - **Uhrenturm** (`clock`): 8 clocks a round, 6 right win; clocks to set and clocks to read take turns. To set,
-  the child pulls a hand (near the middle the hour hand, further out the minute hand, which takes the hour
-  along over the twelve) or uses the four buttons, then taps "Fertig"; to read, one of three times in digits
-  (the wrong ones are typical mistakes: hands mixed up, an hour or a step off). After every answer the clock
+  the child touches a hand and pulls it round (the minute hand takes the hour along over the twelve; a single
+  touch only puts the hand there) or uses the four buttons, then taps "Fertig"; to read, one of three times in digits
+  (the wrong ones are typical mistakes – hands mixed up, an hour or a step off – and always times the grade knows). After every answer the clock
   shows the right time. Times by grade in `CLOCK_BY_GRADE`: whole and half hours in grade 1, quarters in
   grade 2, every five minutes from grade 3, and from grade 3 some times after noon, given in 24-hour digits
   (right at the same place on the dial). Words are the common German ones ("halb 3", "Viertel vor 3",
   "5 nach halb 3"), not the regional "viertel 3". No bell and no countdown. Pressing through at random wins
   under 1 % of rounds.
-- **Zahlenweg** (`path`): a 4x4 board of numbers, 5 boards a round, 4 found win. The child draws a way from
-  the top left to the bottom right by sliding over the cells or tapping them; a cell already on the way takes
-  the way back to it, "Von vorn" clears it. The way is checked when it reaches the goal. Three kinds, by grade
-  in `PATH_BY_GRADE`: add up to a target (grade 2, numbers to 9), step only on numbers of one times-table row
-  (from grade 3), cells that add or take away (from grade 4; the start holds enough that no way falls below
-  zero). The running total is shown while drawing. Any way that fits is right. A wrong way springs back for
-  free; after the third wrong way one right way is shown and the board counts as not found – that, with boards
-  filled so that under 5 % of all 184 ways fit, keeps "no win by tapping at random" (drawing any way wins under
-  1 % of rounds).
+- **Zahlenweg** (`path`): 5 boards a round, 4 found win. The child draws a way from the top left to the bottom
+  right by sliding over the cells or tapping them; a cell already on the way takes the way back to it, "Von
+  vorn" clears it. The way is checked when it reaches the goal. Three kinds, by grade in `PATH_BY_GRADE`: add
+  up to a target (grade 2, numbers to 9), step only on numbers of one times-table row (from grade 3), cells
+  that add or take away (from grade 4; the start holds enough that no way falls below zero). Reckoning boards
+  are 3x3 (12 ways, built so that mostly one fits), boards of rows 4x4 (184 ways): a first version with 4x4
+  reckoning boards took a simulated child a median of 70–300 cell-steps for one board. Now a child bot that
+  steps back when the total overshoots needs a median of 66–124 steps for a whole round. The running total is
+  shown while drawing. Any way that fits is right. A wrong way springs back for free; after the third wrong
+  way one right way is shown and the board counts as not found – that keeps "no win by tapping at random"
+  (drawing any way wins about 2 % of rounds).
+- The base shows one toy per game on the ledge (`src/base/toys.js`, keyed by game id). A game without a
+  picture there gets a ball, so adding a game does not require touching the base.
 - Optional `GAMES` field `fromGradeFor: { english: 3, italian: 3 }`: a subject joins a game later than `fromGrade`.
 - A game folder needs `rules.js` and `<id>.js`; a stylesheet is optional (canvas games).
 

@@ -1,4 +1,4 @@
-// "Zahlenweg", pure rules. A square board of numbers; the child draws a way from the start (top left) to the
+// "Zahlenweg", pure rules. A square board of numbers (3 x 3 to reckon on, 4 x 4 for the times-table rows); the child draws a way from the start (top left) to the
 // goal (bottom right), one cell at a time, never twice over a cell. The way is checked at the goal: the numbers
 // on it must add up to the target, or all belong to one times-table row. Chance comes from the injected `random`.
 import { PATH_BY_GRADE } from '../../data/curriculum.js';
@@ -7,32 +7,34 @@ import { integer, pick, weighted } from '../../tasks/chance.js';
 export const BOARDS = 5; // boards in a round
 export const NEEDED = 4; // boards found to win
 export const TRIES = 3; // ways a child may try on one board; after that the way is shown
-export const SIZE = 4;
+// Reckoning boards are small: a child has to find the way by adding, and 3 x 3 has twelve ways to weigh up.
+// On a board of rows the child only has to know the row, so it can be larger.
+export const SIZE_OF = { sum: 3, signed: 3, multiples: 4 };
 const LONGEST_WAY = 11; // cells of the way the board is built around
-const FEW = 0.06; // at most this share of all ways may be right, so guessing does not get far
-const FILLS = 30; // fillings tried to get there
+const FEW = 0.06; // on a large board at most this share of all ways may be right, so guessing does not get far
+const FILLS = 40; // fillings tried to get there (a small board is wanted with one right way only)
 
 const levelOf = (grade) => PATH_BY_GRADE.findLast((level) => level.from <= (Math.round(Number(grade)) || 1)) ?? PATH_BY_GRADE[0];
 
-export const isNextTo = (a, b, size = SIZE) => Math.abs(a % size - b % size) + Math.abs(Math.floor(a / size) - Math.floor(b / size)) === 1;
+export const isNextTo = (a, b, size) => Math.abs(a % size - b % size) + Math.abs(Math.floor(a / size) - Math.floor(b / size)) === 1;
 
-let known = null;
-/** Every way from the first to the last cell that uses no cell twice. */
-export function allWays() {
-    if (known) return known;
-    const goal = SIZE * SIZE - 1, ways = [];
+const known = new Map();
+/** Every way from the first to the last cell of a board that uses no cell twice. */
+export function allWays(size) {
+    if (known.has(size)) return known.get(size);
+    const goal = size * size - 1, ways = [];
     const walk = (way) => {
         const head = way.at(-1);
         if (head === goal) { ways.push([...way]); return; }
         for (let cell = 0; cell <= goal; cell++) {
-            if (!isNextTo(head, cell) || way.includes(cell)) continue;
+            if (!isNextTo(head, cell, size) || way.includes(cell)) continue;
             way.push(cell);
             walk(way);
             way.pop();
         }
     };
     walk([0]);
-    known = ways;
+    known.set(size, ways);
     return ways;
 }
 
@@ -40,14 +42,14 @@ const sumOf = (cells, way) => way.reduce((sum, cell) => sum + cells[cell].value,
 const cellOf = (value, text = String(value)) => ({ value, text });
 
 const FILL = {
-    sum(random, level, way) {
-        const cells = Array.from({ length: SIZE * SIZE }, () => cellOf(integer(random, 1, level.max)));
+    sum(random, level, way, count) {
+        const cells = Array.from({ length: count }, () => cellOf(integer(random, 1, level.max)));
         const target = sumOf(cells, way);
         return { cells, target, prompt: `Finde einen Weg, der zusammen ${target} ergibt!` };
     },
     // Cells add or take away. The start holds enough that no way ever falls below zero.
-    signed(random, level, way) {
-        const cells = Array.from({ length: SIZE * SIZE }, () => {
+    signed(random, level, way, count) {
+        const cells = Array.from({ length: count }, () => {
             const value = integer(random, 1, 9);
             return random() < 0.5 ? cellOf(value, `+${value}`) : cellOf(-value, `−${value}`);
         });
@@ -56,10 +58,10 @@ const FILL = {
         const target = sumOf(cells, way);
         return { cells, target, prompt: `Plus und minus: Finde einen Weg, der bei ${target} ankommt!` };
     },
-    multiples(random, level, way) {
+    multiples(random, level, way, count) {
         const factor = integer(random, 2, 10);
         const other = () => { for (;;) { const value = integer(random, 1, factor * 10); if (value % factor) return value; } };
-        const cells = Array.from({ length: SIZE * SIZE }, (_, cell) => cellOf(way.includes(cell) || random() < 0.2 ? factor * integer(random, 1, 10) : other()));
+        const cells = Array.from({ length: count }, (_, cell) => cellOf(way.includes(cell) || random() < 0.2 ? factor * integer(random, 1, 10) : other()));
         return { cells, factor, target: null, prompt: `Geh nur über Zahlen aus der ${factor}er-Reihe!` };
     },
 };
@@ -70,7 +72,7 @@ export const totalOf = (board, way) => sumOf(board.cells, way);
 /** Whether `way` is a whole way from start to goal over neighbouring cells, none twice. */
 export function isWay(board, way) {
     return way[0] === board.start && way.at(-1) === board.goal && new Set(way).size === way.length
-        && way.every((cell, index) => index === 0 || isNextTo(way[index - 1], cell));
+        && way.every((cell, index) => index === 0 || isNextTo(way[index - 1], cell, board.size));
 }
 
 /** Whether the way is the one asked for. Any way that fits is right, not only the one the board was built around. */
@@ -83,22 +85,23 @@ export function isRight(board, way) {
  * The way after the finger reached `cell`: a neighbour of the head is added, a cell already on the way
  * takes the way back to it, anything else changes nothing.
  */
-export function step(way, cell) {
+export function step(way, cell, size) {
     const at = way.indexOf(cell);
     if (at >= 0) return way.slice(0, at + 1);
-    return isNextTo(way.at(-1), cell) ? [...way, cell] : way;
+    return isNextTo(way.at(-1), cell, size) ? [...way, cell] : way;
 }
 
 function newBoard(random, level) {
     const mode = weighted(random, level.modes);
-    const ways = allWays();
+    const size = SIZE_OF[mode], ways = allWays(size);
     const solution = pick(random, ways.filter((way) => way.length <= LONGEST_WAY));
+    const few = Math.max(1, Math.floor(ways.length * FEW));
     let best = null;
     for (let fill = 0; fill < FILLS; fill++) {
-        const board = { mode, size: SIZE, start: 0, goal: SIZE * SIZE - 1, solution, ...FILL[mode](random, level, solution) };
+        const board = { mode, size, start: 0, goal: size * size - 1, solution, ...FILL[mode](random, level, solution, size * size) };
         const right = ways.filter((way) => isRight(board, way)).length;
         if (!best || right < best.right) best = { board, right };
-        if (right <= ways.length * FEW) break;
+        if (right <= few) break;
     }
     return best.board;
 }

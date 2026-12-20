@@ -485,11 +485,24 @@ export async function openBase() {
 
             const top = element('div', 'base-top');
             top.append(stand, bubble);
-            front.replaceChildren(top, shelf);
-            // more toys than fit: the row fades out at the edge where it goes on
-            const fade = () => shelf.classList.toggle('base-more', shelf.scrollLeft + shelf.clientWidth < shelf.scrollWidth - 4);
-            shelf.addEventListener('scroll', fade, { passive: true });
-            fade();
+            // more toys than fit: an arrow at the edge where the row goes on, which also moves it along
+            const row = element('div', 'base-row');
+            const arrow = (way, label) => {
+                const button = element('button', 'base-arrow', way < 0 ? '‹' : '›');
+                button.type = 'button';
+                button.setAttribute('aria-label', label);
+                button.addEventListener('click', () => shelf.scrollBy({ left: way * shelf.clientWidth * 0.7, behavior: 'smooth' }));
+                return button;
+            };
+            const back = arrow(-1, 'Zurück blättern'), on = arrow(1, 'Mehr Spielsachen');
+            row.append(back, shelf, on);
+            front.replaceChildren(top, row);
+            const cue = () => {
+                back.hidden = shelf.scrollLeft < 4;
+                on.hidden = shelf.scrollLeft + shelf.clientWidth > shelf.scrollWidth - 4;
+            };
+            shelf.addEventListener('scroll', cue, { passive: true });
+            cue();
             frontParts = { says, bowl, slate, post, level };
             refreshFront(reply);
         }

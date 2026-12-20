@@ -22,11 +22,12 @@ test('every thing in a room can be drawn, in every state', () => {
     }
 });
 
-test('every mini-game has its own toy on the ledge', () => {
-    assert.deepEqual([...TOY_GAMES].sort(), GAMES.map((game) => game.id).sort());
+test('every mini-game has a toy on the ledge: its own picture, or a ball until it gets one', () => {
+    const games = GAMES.map((game) => game.id);
+    for (const id of TOY_GAMES) assert.ok(games.includes(id), `a toy for "${id}", which is no game`);
     const pictures = GAMES.map((game) => thingSvg('toy', { game: game.id }));
     for (const picture of pictures) clean(picture, 'toy');
-    assert.equal(new Set(pictures).size, GAMES.length);
+    assert.equal(new Set(TOY_GAMES.map((id) => thingSvg('toy', { game: id }))).size, TOY_GAMES.length);
     clean(thingSvg('toy', { game: 'a game without a toy yet' }), 'ball');
 });
 

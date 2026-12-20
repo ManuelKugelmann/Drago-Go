@@ -16,7 +16,7 @@
 
 .path-board {
     position: relative;
-    width: min(100%, 340px, 46dvh);
+    width: min(100%, calc(var(--size) * 84px), 46dvh);
     display: grid;
     grid-template-columns: repeat(var(--size), 1fr);
     gap: 6px;

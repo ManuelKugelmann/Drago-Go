@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CLOCKS, NEEDED, dialOf, handAngles, inDigits, inWords, isRead, isSet, isWon, moved, newRound, withHourAt, withMinuteAt } from '../src/games/clock/rules.js';
+import { CLOCKS, NEEDED, dialOf, handAngles, inDigits, inWords, isRead, isSet, isWon, handAt, moved, newRound, pulled, snapped, withHourAt, withMinuteAt } from '../src/games/clock/rules.js';
 import { seeded } from './seeded.mjs';
 
 test('times are said the way people say them, for every five minutes', () => {
@@ -22,19 +22,47 @@ test('the hands point where they should; the hour hand creeps on with the minute
     assert.equal(dialOf(15 * 60 + 30), 3 * 60 + 30);
 });
 
-test('pulling the minute hand snaps to the step and takes the hour along over the twelve', () => {
+test('a touch puts the minute hand there, snapped to the step, and leaves the hour alone', () => {
     assert.equal(withMinuteAt(3 * 60, 88, 5), 3 * 60 + 15);
     assert.equal(withMinuteAt(3 * 60, 100, 15), 3 * 60 + 15);
     assert.equal(withMinuteAt(3 * 60, 100, 30), 3 * 60 + 30);
-    assert.equal(withMinuteAt(3 * 60 + 55, 2, 5), 4 * 60, 'forwards over the twelve');
-    assert.equal(withMinuteAt(3 * 60 + 5, 330, 5), 2 * 60 + 55, 'backwards over the twelve');
-    assert.equal(withMinuteAt(11 * 60 + 50, 358, 5), 0, 'from before twelve to twelve');
-    assert.equal(withMinuteAt(5, 300, 5), 11 * 60 + 50, 'backwards from after twelve');
-    assert.equal(withMinuteAt(3 * 60 + 20, 120, 5), 3 * 60 + 20, 'no move, no change');
-    // a full turn of the hand in small pulls is one hour
-    let dial = 2 * 60;
-    for (let angle = 30; angle <= 360; angle += 30) dial = withMinuteAt(dial, angle, 5);
-    assert.equal(dial, 3 * 60);
+    assert.equal(withMinuteAt(3 * 60 + 10, 270, 5), 3 * 60 + 45, 'a touch far from the hand is no trip over the twelve');
+    assert.equal(withMinuteAt(3 * 60 + 50, 60, 5), 3 * 60 + 10);
+    assert.equal(withMinuteAt(3 * 60 + 55, 359, 5), 3 * 60);
+    assert.equal(withMinuteAt(11 * 60 + 30, -90, 15), 11 * 60 + 45);
+});
+
+test('pulling the minute hand round takes the hour along over the twelve, at every step', () => {
+    // one full turn forwards in small moves is one hour later, backwards one hour earlier
+    for (const step of [5, 15, 30]) {
+        for (const [direction, expected] of [[1, 4 * 60 + 30], [-1, 2 * 60 + 30]]) {
+            let minutes = 3 * 60 + 30, angle = 180, dial = minutes;
+            const seen = new Set();
+            for (let moves = 0; moves < 36; moves++) {
+                const next = angle + direction * 10;
+                minutes = pulled(minutes, angle, next);
+                angle = next;
+                dial = snapped(minutes, step);
+                assert.equal(dial % step, 0);
+                seen.add(dial);
+            }
+            assert.equal(dial, expected, `step ${step}, direction ${direction}`);
+            assert.equal(seen.size, 60 / step + 1, 'every stop on the way is shown');
+        }
+    }
+    assert.equal(snapped(pulled(11 * 60 + 50, 300, 10), 5), 0, 'from before twelve to after twelve');
+    assert.equal(snapped(pulled(5, 30, 330), 5), 11 * 60 + 55, 'and back');
+    assert.equal(pulled(100, 350, 10), pulled(100, -10, 370), 'angles may come in any turn');
+});
+
+test('a touch takes the hand it points at; where both point the same way, the short one near the middle', () => {
+    assert.equal(handAt(3 * 60, 2, 0.9), 'minute');
+    assert.equal(handAt(3 * 60, 2, 0.3), 'minute', 'the long hand can be taken anywhere along it');
+    assert.equal(handAt(3 * 60, 92, 0.9), 'hour');
+    assert.equal(handAt(9 * 60 + 15, 280, 0.5), 'hour');
+    assert.equal(handAt(0, 0, 0.3), 'hour');
+    assert.equal(handAt(0, 0, 0.8), 'minute');
+    assert.equal(handAt(6 * 60, 90, 0.3), 'hour', 'right between the hands: the middle is the hour hand');
 });
 
 test('pulling the hour hand changes the hour and keeps the minutes; the buttons move the time', () => {
@@ -63,6 +91,7 @@ test('a round has eight different clocks, half to set and half to read, fitting 
                 if (item.mode === 'read') {
                     assert.equal(item.choices.length, 3);
                     assert.equal(new Set(item.choices).size, 3, item.choices.join());
+                    for (const choice of item.choices) assert.equal(Number(choice.match(/:(\d\d)/)[1]) % step, 0, `grade ${grade}: ${choice} is not a time of this grade`);
                     assert.deepEqual(item.choices.filter((choice) => isRead(item, choice)), [item.answer]);
                     for (const choice of item.choices) assert.match(choice, /^\d{1,2}:\d\d Uhr$/);
                     if (item.time >= 720) assert.ok(item.choices.every((choice) => Number(choice.split(':')[0]) >= 12), item.choices.join());

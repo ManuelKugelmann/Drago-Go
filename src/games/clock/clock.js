@@ -1,10 +1,9 @@
 // "Uhrenturm" screen: a big clock. Either the child sets the hands (by pulling them or with the buttons)
 // to the time asked for and taps "Fertig", or reads the clock and taps one of three times.
 import './clock.css';
-import { CLOCKS, NEEDED, handAngles, inDigits, isRead, isSet, isWon, moved, newRound, withHourAt, withMinuteAt } from './rules.js';
+import { CLOCKS, NEEDED, handAngles, handAt, inDigits, isRead, isSet, isWon, moved, newRound, pulled, snapped, withHourAt, withMinuteAt } from './rules.js';
 
 const PAUSE = 1600; // ms to look at the right time before the next clock
-const HOUR_REACH = 0.55; // a touch nearer to the middle than this share of the radius takes the hour hand
 
 const FACE = `<svg class="clock-face" viewBox="-110 -110 220 220" role="img">
     <circle r="106" fill="#6e4726"/><circle r="98" fill="#fff7e2"/>
@@ -16,7 +15,8 @@ const FACE = `<svg class="clock-face" viewBox="-110 -110 220 220" role="img">
 
 export function start(stage, { random, say, grade, finish }) {
     const round = newRound({ grade, random });
-    let current = 0, right = 0, dial = 0, locked = false, pulling = null;
+    let current = 0, right = 0, dial = 0, locked = false;
+    let pull = null; // while a hand is pulled: { hand, angle: where the finger was, minutes: unsnapped time }
 
     const board = document.createElement('div');
     board.className = 'clock';
@@ -78,24 +78,34 @@ export function start(stage, { random, say, grade, finish }) {
         }, PAUSE);
     }
 
-    // Pulling a hand: the one that was touched – near the middle the short hour hand, further out the long minute hand.
-    function pull(event) {
+    // Where a touch is on the face: its direction from the middle (degrees from twelve) and how far out (0..1).
+    function touchOf(event) {
         const box = face.getBoundingClientRect();
         const x = event.clientX - (box.left + box.width / 2), y = event.clientY - (box.top + box.height / 2);
-        const angle = (Math.atan2(x, -y) * 180) / Math.PI;
-        if (!pulling) pulling = Math.hypot(x, y) < (box.width / 2) * HOUR_REACH ? 'hour' : 'minute';
-        dial = pulling === 'hour' ? withHourAt(dial, angle) : withMinuteAt(dial, angle, round[current].step);
-        draw();
+        return { angle: (Math.atan2(x, -y) * 180) / Math.PI, reach: Math.hypot(x, y) / (box.width / 2) };
     }
+    // A touch takes the hand it points at and puts it there; moving on pulls that hand round.
     face.addEventListener('pointerdown', (event) => {
         if (locked || round[current].mode !== 'set') return;
         try { face.setPointerCapture(event.pointerId); } catch { /* a pointer that is already gone */ }
-        pulling = null;
-        pull(event);
-        face.classList.add('pulled');
+        const { angle, reach } = touchOf(event);
+        const hand = handAt(dial, angle, reach);
+        dial = hand === 'hour' ? withHourAt(dial, angle) : withMinuteAt(dial, angle, round[current].step);
+        pull = { hand, angle, minutes: dial };
+        draw();
     });
-    face.addEventListener('pointermove', (event) => { if (face.classList.contains('pulled') && !locked) pull(event); });
-    for (const end of ['pointerup', 'pointercancel']) face.addEventListener(end, () => face.classList.remove('pulled'));
+    face.addEventListener('pointermove', (event) => {
+        if (!pull || locked) return;
+        const { angle } = touchOf(event);
+        if (pull.hand === 'hour') dial = withHourAt(dial, angle);
+        else {
+            pull.minutes = pulled(pull.minutes, pull.angle, angle);
+            dial = snapped(pull.minutes, round[current].step);
+        }
+        pull.angle = angle;
+        draw();
+    });
+    for (const end of ['pointerup', 'pointercancel']) face.addEventListener(end, () => { pull = null; });
 
     board.addEventListener('click', (event) => {
         if (locked) return;

@@ -54,10 +54,15 @@ const MODES = {
         prompt: 'Finde zu jedem Wort die Wortart!',
         pairs: groupedPairs(random, [['Nomen', NOUNS], ['Verb', VERBS], ['Adjektiv', ADJECTIVES]], count),
     }),
-    translation: (random, count, field, language) => ({
-        prompt: `Finde zu jedem Wort das Wort auf ${language}!`,
-        pairs: shuffled(random, [...NOUNS, ...VERBS, ...ADJECTIVES]).slice(0, count).map((word) => pairOf(word.de, word[field], word.de)),
-    }),
+    // Words that read the same in both languages ("warm") or share a translation would make two cards alike.
+    translation: (random, count, field, language) => {
+        const words = shuffled(random, [...NOUNS, ...VERBS, ...ADJECTIVES])
+            .filter((word, index, all) => word[field].toLowerCase() !== word.de.toLowerCase() && all.findIndex((other) => other[field] === word[field]) === index);
+        return {
+            prompt: `Finde zu jedem Wort das Wort auf ${language}!`,
+            pairs: words.slice(0, count).map((word) => pairOf(word.de, word[field], word.de)),
+        };
+    },
 };
 
 function roundFor(subject, grade, random, count) {
