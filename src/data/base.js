@@ -10,7 +10,7 @@ export const ROOM_FOR_MOOD = { hungry: 'pantry', sick: 'nest', curious: 'nook', 
 // things: what stands in the room, by x; each is drawn by src/base/things.js and may be tapped.
 export const ROOMS = [
     { id: 'mouth', level: 0, x: 0, width: 300, slots: [], things: [{ id: 'exit', x: 96 }, { id: 'lectern', x: 222 }] },
-    { id: 'pantry', level: 0, x: 320, width: 400, slots: [545, 665], things: [{ id: 'basket', x: 385 }, { id: 'pot', x: 450 }] },
+    { id: 'pantry', level: 0, x: 320, width: 400, slots: [545, 665], things: [{ id: 'basket', x: 385 }, { id: 'pot', x: 450 }, { id: 'shelf', x: 418, lift: 118 }] },
     { id: 'nest', level: 0, x: 740, width: 400, slots: [810, 940, 1070], things: [{ id: 'nest', x: 810 }, { id: 'nest', x: 940 }, { id: 'nest', x: 1070 }] },
     { id: 'gate', level: 1, x: 60, width: 240, slots: [], things: [{ id: 'gate', x: 170 }] },
     { id: 'play', level: 1, x: 320, width: 400, slots: [520, 660], things: [{ id: 'chest', x: 385 }] },
@@ -50,7 +50,15 @@ export const SIGNS = {
     lectern: 'Drachenbuch',
     slate: 'Aufgaben',
     tunnel: 'In die Tiefe',
+    shelf: 'Glitzerkristalle',
 };
+
+// What the shelf of glitter crystals says: one crystal hides in every adventure.
+export function keepsakeText(found, all) {
+    if (found === 0) return 'Hier ist Platz für Glitzerkristalle. In jedem Abenteuer liegt einer versteckt!';
+    if (found >= all) return `Alle ${all} Glitzerkristalle gefunden! Wie das funkelt!`;
+    return `${found} von ${all} Glitzerkristallen gefunden. Die anderen liegen noch im Abenteuer versteckt.`;
+}
 
 export const TEXTS = {
     pickDragonToFeed: 'Tippe einen Drachen an, dann bekommt er eine Beere!',

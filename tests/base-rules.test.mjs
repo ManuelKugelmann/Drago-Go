@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { DISCOVERIES, ROOMS, ROOM_FOR_MOOD } from '../src/data/base.js';
 import { STEPS } from '../src/data/garden.js';
 import { STARS_FOR } from '../src/garden/stars.js';
+import { keepsakes } from '../src/base/rules.js';
+import { ISLANDS } from '../src/data/islands.js';
+import { SAVE_VERSION } from '../src/adventure/rules.js';
 import { baseBalance, canDiscover, closedRooms, dig, discover, isOpen, roomLights, spentOnBase, tasksLeft, validBase } from '../src/base/rules.js';
 
 const EMPTY = validBase(null);
@@ -78,4 +81,17 @@ test('broken storage gives an untouched home; half-done work is kept', () => {
         assert.deepEqual(validBase(broken), { done: {}, dug: {} });
     }
     assert.deepEqual(validBase({ done: { play: 'rose', gate: true }, dug: { play: 1, nook: 99 } }), { done: { play: 'rose', gate: true }, dug: { nook: DISCOVERIES[1].tasks } });
+});
+
+test('the shelf shows the crystals any dragon found, one place per adventure', () => {
+    const levels = ISLANDS.map((island) => island.id);
+    assert.ok(levels.length >= 4);
+    assert.deepEqual(keepsakes(null, levels), levels.map(() => false));
+    assert.deepEqual(keepsakes('nonsense', levels), levels.map(() => false));
+    const adventure = {
+        a: { version: SAVE_VERSION, count: 1, states: {}, secrets: { [levels[1]]: true } },
+        b: { version: SAVE_VERSION, count: 2, states: {}, secrets: { [levels[3]]: true, unknown: true, [levels[0]]: 'yes' } },
+        c: { version: -1, secrets: { [levels[2]]: true } },
+    };
+    assert.deepEqual(keepsakes(adventure, levels), levels.map((_, index) => index === 1 || index === 3));
 });

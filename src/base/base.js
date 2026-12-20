@@ -3,7 +3,8 @@
 import './base.css';
 import { openBook } from '../book/book.js';
 import { openAdventure } from '../adventure/adventure.js';
-import { DISCOVERIES, SCENE, SIGNS, TEXTS } from '../data/base.js';
+import { DISCOVERIES, SCENE, SIGNS, TEXTS, keepsakeText } from '../data/base.js';
+import { ISLANDS } from '../data/islands.js';
 import { dragonImage, dragonStripSteps, mountDragon } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { emit } from '../events.js';
@@ -16,9 +17,10 @@ import { NO_FRIENDS_TEXT, RESTED_TEXT, basketText, createKeeper } from '../home/
 import { askTask } from '../home/task.js';
 import { load, update } from '../storage/storage.js';
 import { baseLayout, nearestPlace } from './layout.js';
-import { baseBalance, closedRooms, dig, discover, isOpen, roomLights, tasksLeft, validBase } from './rules.js';
+import { baseBalance, closedRooms, dig, discover, isOpen, keepsakes, roomLights, tasksLeft, validBase } from './rules.js';
 import { CLOUD_SVG, cloudSpots, rockSvg, skySvg, vineSpots, vineSvg } from './scene.js';
 import { THINGS, thingSvg } from './things.js';
+import { nextWalk, standing, walkSeconds } from './wander.js';
 
 const FRONT_HEIGHT = 200; // px of the ledge in front, where the chosen dragon stands
 const FAR = 0.35, NEAR = 1.2; // how much the layers behind and in front move with the rooms
@@ -31,6 +33,8 @@ const BODY = 0.56; // share of a picture's width that can be tapped, so neighbou
 const STRIP_MAX = 128; // px: a moving picture is painted no larger than this and stretched
 const STRIPS_KEPT = 24;
 const DRAG_START = 10; // px a finger moves before a tap on the basket becomes carrying a berry
+const STROLL_EVERY = 5000; // ms between two dragons setting off on a walk
+const LEVELS = ISLANDS.map((island) => island.id);
 const DROP_REACH = 95; // scene units around a dragon where a dropped berry is its own
 
 // Moving pictures that are already painted, by friend and look: opening the home again costs nothing.
@@ -55,7 +59,7 @@ function thingButton(id, label, state) {
 /** Opens the home over the map. Resolves when the child leaves through the cave mouth. */
 export async function openBase() {
     const keeper = await createKeeper({ load, update, earnStars, emit });
-    const [earnedAtOpen, gardenAtOpen, homeAtOpen] = await Promise.all([earnedStars(), load('garden', null), load('base', null)]);
+    const [earnedAtOpen, gardenAtOpen, homeAtOpen, adventureAtOpen] = await Promise.all([earnedStars(), load('garden', null), load('base', null), load('adventure', null)]);
 
     return new Promise((done) => {
         const screen = element('div', 'base');
@@ -87,6 +91,8 @@ export async function openBase() {
         let armed = false; // a berry is in the child's hand
         let rig = null;
         let chestTurn = 0;
+        let crystals = keepsakes(adventureAtOpen, LEVELS); // the glitter crystals found in the adventures
+        const strolling = new Map(); // friend id -> { x, room, from } of dragons on a walk away from their place
         let boardTimer = 0, pump = 0, closed = false, busy = false;
         const things = new Map(); // thing id -> button (the tappable ones)
         const dragons = new Map(); // friend id -> { button, picture, look }
@@ -221,7 +227,10 @@ export async function openBase() {
                     inView.observe(button);
                 }
                 entry.button.setAttribute('aria-label', `${resident.friend.name}: ${resident.says}`);
-                entry.button.style.left = `${place.x * unit}px`;
+                // a dragon on a walk stays where it went, until its place changes or it is called to the front
+                const spot = strolling.get(place.id);
+                if (spot && spot.from !== `${place.room}/${place.x}`) strolling.delete(place.id);
+                entry.button.style.left = `${(strolling.get(place.id)?.x ?? place.x) * unit}px`;
                 entry.button.style.bottom = `${(SCENE.height - place.floor - 6 - boxOf(resident.friend.growth) * FOOT) * unit}px`;
                 entry.button.classList.toggle('base-chosen', place.id === chosen);
                 if (entry.look !== lookOf(resident)) {
@@ -235,12 +244,12 @@ export async function openBase() {
             for (const button of world.querySelectorAll('.base-thing, .base-decor')) button.remove();
             things.clear();
             for (const room of layout.rooms) {
-                for (const { id, x } of room.things) {
+                for (const { id, x, lift = 0 } of room.things) {
                     // rubble closes a cavern: it names the work, what it costs, and shrinks with every solved task
                     const work = id === 'rubble' ? DISCOVERIES.find((one) => one.room === room.id) : null;
                     const name = work ? `${work.name} · ${work.cost} ⭐` : SIGNS[id];
                     const tappable = name != null;
-                    const node = tappable ? thingButton(id, name, { food: keeper.food(), left: work ? tasksLeft(home, work.id) / work.tasks : 1 }) : element('span', `base-decor base-${id}`);
+                    const node = tappable ? thingButton(id, name, { food: keeper.food(), found: crystals, left: work ? tasksLeft(home, work.id) / work.tasks : 1 }) : element('span', `base-decor base-${id}`);
                     if (tappable) {
                         node.append(element('span', 'base-sign', name));
                         if (work) node.classList.toggle('base-ready', isOpen(home, work.id));
@@ -251,7 +260,7 @@ export async function openBase() {
                         node.innerHTML = thingSvg(id);
                     }
                     node.style.left = `${x * unit}px`;
-                    node.style.bottom = `${(SCENE.height - room.floor - 6) * unit}px`;
+                    node.style.bottom = `${(SCENE.height - room.floor - 6 + lift) * unit}px`;
                     node.style.width = `${THINGS[id].width * unit}px`;
                     world.append(node);
                 }
@@ -292,7 +301,7 @@ export async function openBase() {
         function settle() {
             residents = keeper.residents(now());
             layout = baseLayout(residents, closedRooms(home));
-            const state = `${layout.rooms.length}/${JSON.stringify(home)}`;
+            const state = `${layout.rooms.length}/${JSON.stringify(home)}/${crystals.join()}`;
             if (drawn !== state) { drawn = state; drawWorld(); }
             things.get('basket').firstElementChild.outerHTML = thingSvg('basket', { food: keeper.food() });
             things.get('basket').classList.toggle('base-armed', armed);
@@ -364,6 +373,7 @@ export async function openBase() {
             const resident = residentOf(id);
             await away(async () => {
                 await openAdventure({ friend: resident.friend, grade: keeper.grade, level });
+                crystals = keepsakes(await load('adventure', null), LEVELS);
                 await keeper.reload();
                 await readPurse();
             });
@@ -517,8 +527,33 @@ export async function openBase() {
             showFront();
         }
 
+        // Now and then a dragon walks over to another cavern, or back home.
+        function stroll() {
+            if (closed || busy || document.hidden || calm.matches || !layout) return;
+            const staying = new Set(residents.filter((one) => one.mood === 'sick' || one.friend.id === chosen).map((one) => one.friend.id));
+            const walk = nextWalk(layout, strolling, staying, Math.random);
+            const entry = walk && dragons.get(walk.id);
+            if (!entry) return;
+            const place = layout.places.find((one) => one.id === walk.id);
+            const from = strolling.get(walk.id)?.x ?? place.x;
+            const seconds = walkSeconds(from, walk.x);
+            if (walk.home) strolling.delete(walk.id); else strolling.set(walk.id, { x: walk.x, room: walk.room, from: `${place.room}/${place.x}` });
+            entry.button.style.transition = `left ${seconds}s linear`;
+            entry.button.style.left = `${walk.x * unit}px`;
+            entry.button.classList.add('base-walking');
+            entry.button.classList.toggle('base-turned', walk.x < from);
+            clearTimeout(entry.arrives);
+            entry.arrives = setTimeout(() => {
+                entry.button.style.transition = '';
+                entry.button.classList.remove('base-walking');
+            }, seconds * 1000);
+        }
+        const calm = matchMedia('(prefers-reduced-motion: reduce)');
+        const strollTimer = setInterval(stroll, STROLL_EVERY);
+
         function leave() {
             closed = true;
+            clearInterval(strollTimer);
             dropRig();
             cancelAnimationFrame(pump);
             clearTimeout(boardTimer);
@@ -536,6 +571,7 @@ export async function openBase() {
                 if (resident) adventureWith(chosen, DISCOVERIES.find((one) => one.room === 'sea').level); else tell(residents.length ? TEXTS.pickDragonToExplore : NO_FRIENDS_TEXT);
             }
             else if (id === 'lectern') once(() => away(() => openBook()));
+            else if (id === 'shelf') tell(keepsakeText(crystals.filter(Boolean).length, crystals.length));
             else if (id === 'basket') {
                 if (keeper.food() <= 0 || residents.length === 0) tell(residents.length ? basketText(0) : `${basketText(keeper.food())} ${NO_FRIENDS_TEXT}`);
                 else if (resident) feedDragon(chosen);
@@ -571,7 +607,7 @@ export async function openBase() {
             const drop = (event) => {
                 if (berry) {
                     const box = world.getBoundingClientRect();
-                    const place = event.type === 'pointerup' ? nearestPlace(layout.places, (event.clientX - box.left) / unit, (event.clientY - box.top) / unit,
+                    const place = event.type === 'pointerup' ? nearestPlace(standing(layout, strolling), (event.clientX - box.left) / unit, (event.clientY - box.top) / unit,
                         DROP_REACH, (one) => boxOf(residentOf(one.id).friend.growth) * 0.6) : null;
                     berry.remove();
                     carried = true;

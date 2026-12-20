@@ -1,6 +1,7 @@
 // Discovering the dragons' home. Pure. The stored home is { done: { [discoveryId]: lookId | true }, dug: { [discoveryId]: tasks solved } }.
 // Stars are shared with the garden: `stars` here is always what is left after the garden's steps.
 import { DISCOVERIES } from '../data/base.js';
+import { savedSecrets } from '../adventure/rules.js';
 
 const discoveryOf = (id) => DISCOVERIES.find((one) => one.id === id);
 
@@ -50,6 +51,12 @@ export function discover(base, stars, id, look) {
 }
 
 /** The caverns (ids of ROOMS) that are still closed. */
+/** Which glitter crystals lie on the shelf: one true/false per adventure level, found by any dragon. */
+export function keepsakes(adventure, levels) {
+    const saves = adventure && typeof adventure === 'object' ? Object.values(adventure) : [];
+    return levels.map((level) => saves.some((save) => savedSecrets(save)[level] === true));
+}
+
 export const closedRooms = (base) => new Set(DISCOVERIES.filter((one) => !base.done[one.id]).map((one) => one.room));
 
 /** The chosen light of each discovered room: { [roomId]: colour }. */
