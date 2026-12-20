@@ -1,5 +1,6 @@
 // Gives the map its storybook look: a warm palette, brush-stroke textures for land, water and
 // roofs, painted trees in woods and parks, and less clutter. Everything is drawn by code.
+import { inBavaria } from './bavaria.js';
 import { WORLD_COLORS } from '../data/palette.js';
 import { distanceMeters } from './geo.js';
 import { createRoofLayer, shadeOf } from './roofLayer.js';
@@ -323,9 +324,13 @@ export function paintMap(map) {
         }
     }, firstRoad);
 
+    // The land survey's data exists for Bavaria only: elsewhere it is neither asked for nor credited.
+    const at = map.getCenter();
+    const bavaria = inBavaria(at.lat, at.lng);
+
     // Property lines (Bavaria): the land survey's open parcel map, drawn faintly when zoomed in close.
     // The service only answers from zoom 16 on.
-    map.addSource('parcels', {
+    if (bavaria) map.addSource('parcels', {
         type: 'raster',
         tiles: ['https://geoservices.bayern.de/od/wms/alkis/v1/parzellarkarte?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=by_alkis_parzellarkarte_umr_schwarz&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=512&HEIGHT=512&FORMAT=image/png&TRANSPARENT=true'],
         tileSize: 512,
@@ -333,11 +338,11 @@ export function paintMap(map) {
         bounds: [8.8, 47.2, 14, 50.6],
         attribution: BAVARIA_CREDIT
     });
-    map.addLayer({ id: 'parcels', type: 'raster', source: 'parcels', minzoom: 16, paint: { 'raster-opacity': 0.28 } }, firstRoad);
+    if (bavaria) map.addLayer({ id: 'parcels', type: 'raster', source: 'parcels', minzoom: 16, paint: { 'raster-opacity': 0.28 } }, firstRoad);
 
     // Where the land survey has counted the trees (Bavaria), every real tree stands at its real place
     // and is as tall as it really is. Elsewhere the scattered trees below fill woods and parks.
-    map.addSource('real-trees', {
+    if (bavaria) map.addSource('real-trees', {
         type: 'vector',
         tiles: ['https://vtod1.bayernwolke.de/tiles/web_vektor_by_baeume/{z}/{x}/{y}.pbf'],
         minzoom: 15,
@@ -447,7 +452,7 @@ export function paintMap(map) {
     }
 
     const height = ['to-number', ['get', 'hoehe'], 10];
-    map.addLayer({
+    if (bavaria) map.addLayer({
         id: 'real-trees',
         type: 'symbol',
         source: 'real-trees',
@@ -488,7 +493,7 @@ export function paintMap(map) {
         if (!groundLayers.length) return;
         const bounds = map.getBounds();
         let changed = false;
-        if (!surveyed && map.querySourceFeatures('real-trees', { sourceLayer: 'Baeume' }).length > 0) {
+        if (bavaria && !surveyed && map.querySourceFeatures('real-trees', { sourceLayer: 'Baeume' }).length > 0) {
             surveyed = true;
             // Scattered trees give way to the real ones; tufts and flowers stay.
             for (const [key, feature] of known) if (feature?.properties.icon.startsWith('tree-')) known.set(key, null);
