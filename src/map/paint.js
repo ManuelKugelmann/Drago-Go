@@ -10,6 +10,9 @@ import { growsTree, treeSpots } from './trees.js';
 
 const COLORS = WORLD_COLORS;
 
+/** Line width for something that many metres wide: grows with the zoom like a real width would. */
+const widthOnMap = (meters) => ['interpolate', ['exponential', 2], ['zoom'], 13, ['*', meters, 0.11], 19, ['*', meters, 7]];
+
 /** One and the same line for every Bavarian source, so the map shows it once. */
 const BAVARIA_CREDIT = '<a href="https://www.geodaten.bayern.de">Bayerische Vermessungsverwaltung – www.geodaten.bayern.de</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>';
 
@@ -230,8 +233,7 @@ function restyle(map, layer) {
             paint('line-color', COLORS.water);
             // The tiles only say what kind of water it is, not how wide: rivers are drawn broad, streams
             // and ditches narrow, all growing with the zoom like real widths would.
-            const meters = ['match', ['get', 'class'], 'river', 9, 'canal', 7, 'stream', 2.5, 1.5];
-            paint('line-width', ['interpolate', ['exponential', 2], ['zoom'], 13, ['*', meters, 0.11], 19, ['*', meters, 7]]);
+            paint('line-width', widthOnMap(['match', ['get', 'class'], 'river', 9, 'canal', 7, 'stream', 2.5, 1.5]));
             paint('line-opacity', 1);
         }
         else if (source === 'park') paint('line-color', shade(COLORS.grass, -0.18));
@@ -345,6 +347,27 @@ export function paintMap(map) {
         bounds: [8.8, 47.2, 14, 50.6],
         attribution: BAVARIA_CREDIT
     });
+
+    // Streams (Bavaria): the land survey knows how wide each one is (3, 6 or 12 m) and where it runs
+    // through a pipe under a road. Broad rivers are areas and come with the base map.
+    map.addSource('survey', {
+        type: 'vector',
+        tiles: ['https://vtod1.bayernwolke.de/tiles/web_vektor_by/{z}/{x}/{y}.pbf'],
+        minzoom: 14,
+        maxzoom: 14, // one tile covers the whole view; finer tiles would cost four times the download
+        bounds: [8.8, 47.2, 14, 50.6],
+        attribution: BAVARIA_CREDIT
+    });
+    map.addLayer({
+        id: 'survey-streams',
+        type: 'line',
+        source: 'survey',
+        'source-layer': 'Gewaesserlinie',
+        minzoom: 14,
+        filter: ['all', ['==', ['get', 'klasse'], 'Gewässerachse'], ['!=', ['get', 'bauwerk'], 'Durchlass']],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': COLORS.water, 'line-width': widthOnMap(['to-number', ['get', 'breite'], 3]) }
+    }, firstRoad);
 
     map.addSource('trees', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({
@@ -472,6 +495,11 @@ export function paintMap(map) {
     }, 'trees');
     /** True once real trees have been seen here: then no trees are scattered. */
     let surveyed = false;
+    /** True once surveyed streams have been seen here: then the base map's guessed streams are hidden. */
+    let streamsSurveyed = false;
+    const guessedStreams = map.getStyle().layers
+        .filter((layer) => layer['source-layer'] === 'waterway' && !/river/.test(layer.id))
+        .map((layer) => layer.id);
 
     const groundLayers = ['landcover_wood', 'park'].filter((id) => map.getLayer(id));
     const meadowLayers = ['landcover_grass', 'park', 'landcover_wood'].filter((id) => map.getLayer(id));
@@ -484,6 +512,10 @@ export function paintMap(map) {
         if (!groundLayers.length) return;
         const bounds = map.getBounds();
         let changed = false;
+        if (!streamsSurveyed && map.querySourceFeatures('survey', { sourceLayer: 'Gewaesserlinie' }).length > 0) {
+            streamsSurveyed = true;
+            for (const id of guessedStreams) map.setLayoutProperty(id, 'visibility', 'none');
+        }
         if (!surveyed && map.querySourceFeatures('real-trees', { sourceLayer: 'Baeume' }).length > 0) {
             surveyed = true;
             // Scattered trees give way to the real ones; tufts and flowers stay.
