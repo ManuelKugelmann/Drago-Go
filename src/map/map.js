@@ -179,11 +179,11 @@ export async function openMap(root, { test = false } = {}) {
         hint.hidden = !text;
     }
 
-    function toast(text) {
+    function toast(text, ms = 3500) {
         toastEl.textContent = text;
         toastEl.hidden = false;
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => { toastEl.hidden = true; }, 3500);
+        toastTimer = setTimeout(() => { toastEl.hidden = true; }, ms);
     }
 
     /** Species for a spawn, or null while the terrain under it is not known yet. */
@@ -313,7 +313,7 @@ export async function openMap(root, { test = false } = {}) {
             return;
         }
         inEncounter = true;
-        const { joined } = await startEncounter(dragon);
+        const { joined } = await startEncounter(dragon, { first: friends.length === 0 });
         inEncounter = false;
         if (!joined) return;
         const friend = {
@@ -336,7 +336,8 @@ export async function openMap(root, { test = false } = {}) {
         emit('friend:new', friend);
         showFriends();
         refresh();
-        toast(`${dragon.name} kommt mit dir mit!`);
+        // The first friend: say where it went and what to tap now – the camp sign has only changed silently.
+        toast(friends.length === 1 ? `${dragon.name} wohnt jetzt bei dir. Tippe auf „1 Drache“!` : `${dragon.name} kommt mit dir mit!`, friends.length === 1 ? 7000 : undefined);
     }
 
     function drawReach() {

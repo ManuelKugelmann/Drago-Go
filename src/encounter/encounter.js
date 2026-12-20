@@ -16,7 +16,7 @@ const MAX_DIGITS = 5;
 const PRAISE = ['Richtig!', 'Super!', 'Genau!', 'Toll gemacht!'];
 
 /** Opens the encounter over the map. Resolves with { joined } when it closes. */
-export async function startEncounter(dragon) {
+export async function startEncounter(dragon, { first = false } = {}) {
     const grade = await load('grade', 1);
     return new Promise((done) => {
         let progress = startProgress();
@@ -118,10 +118,12 @@ export async function startEncounter(dragon) {
             if (result.step === 'joined') {
                 hop('happy');
                 $('.encounter-task').hidden = true;
+                $('.encounter-pad').hidden = true; // the pad is done; the dragon gets its room back
                 $('.encounter-close').hidden = true;
                 $('.encounter-done').hidden = false;
                 // what this kind of dragon is good at in the adventure – a reason to take it along
-                const can = ABILITIES[dragon.category]?.can;
+                // (not for the very first friend: the child has not seen an adventure yet)
+                const can = first ? null : ABILITIES[dragon.category]?.can;
                 say(`${dragon.name} mag dich und kommt mit!${can ? ` ${can}` : ''}`);
                 $('.encounter-done').focus();
                 return;
