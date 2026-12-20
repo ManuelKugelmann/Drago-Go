@@ -37,7 +37,9 @@ export function topicsOf(subject, grade) {
  * What a subject asks in a grade. closed: ids of topics the class has not had yet.
  * -> { kinds: { kind: weight }, past: Set of kinds that are asked as in the grade below, row, before } or null
  *   row     the curriculum row of the grade, before: the row of the grade below
- * The kinds the grade below had and this grade drops come back in the share of topics that are closed.
+ * With every topic closed this is the grade below, kind for kind and weight for weight. With some closed, the
+ * grade keeps its own weights, and the kinds the grade below had and this grade drops come back in the share
+ * of topics that are closed.
  */
 export function levelOf(subject, grade, closed = []) {
     const rows = rowsOf(subject);
@@ -47,6 +49,8 @@ export function levelOf(subject, grade, closed = []) {
     const shut = topics.filter((topic) => closed.includes(topic.id));
     const before = rowFor(rows, grade - 1);
     if (!shut.length || !before) return { kinds: row.kinds, past: new Set(), row, before: row };
+    // nothing of this year yet: the grade below, with its own mix of kinds
+    if (shut.length === topics.length) return { kinds: before.kinds, past: new Set(Object.keys(before.kinds)), row, before };
     const share = shut.length / topics.length;
     const kinds = {};
     const past = new Set();

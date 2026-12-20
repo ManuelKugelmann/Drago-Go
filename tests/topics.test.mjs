@@ -73,13 +73,12 @@ test('everything closed: a grade asks exactly what the grade below asks', () => 
     for (const [subject, rows] of Object.entries(TABLES)) {
         for (const grade of GRADES) {
             const closed = allClosed(subject, grade);
-            if (!closed.some((id) => !id.endsWith('+') && !id.endsWith(':range'))) continue; // no kind is closed
+            if (!closed.length) continue;
             const below = rows.findLast((each) => each.from <= grade - 1);
             const level = levelOf(subject, grade, closed);
-            // a kind that comes back after a year off (negativeTimes in grade 7) was had before: it stays
-            const back = Object.keys(level.row.kinds).filter((kind) => !(kind in below.kinds) && !closed.includes(`${subject}:${kind}`));
-            assert.deepEqual(Object.keys(level.kinds).sort(), [...Object.keys(below.kinds), ...back].sort(), `${subject} ${grade}`);
-            for (const kind of Object.keys(below.kinds)) if (!(kind in level.row.kinds)) assert.equal(level.kinds[kind], below.kinds[kind]);
+            // kind for kind and weight for weight; every kind is made with the grade below's numbers and items
+            assert.deepEqual(level.kinds, below.kinds, `${subject} ${grade}`);
+            assert.deepEqual([...level.past].sort(), Object.keys(below.kinds).sort(), `${subject} ${grade}`);
         }
     }
 });
@@ -221,4 +220,18 @@ test('the list only changes the topics it shows', () => {
     const state = { ...freshTopics(5, 0), had: ['english:grammar', 'math:power'] };
     const next = withHad(state, ['math:power', 'math:negativeSums'], ['math:negativeSums']);
     assert.deepEqual(next.had, ['english:grammar', 'math:negativeSums']);
+});
+
+test('with every topic closed a grade asks the very tasks of the grade below, in every subject', () => {
+    const seeded = (seed) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+    for (const subject of ['math', 'german', 'english', 'italian']) {
+        for (let grade = 2; grade <= 13; grade++) {
+            const all = topicsOf(subject, grade).map((topic) => topic.id);
+            if (!all.length) continue;
+            const here = seeded(grade * 7), below = seeded(grade * 7);
+            for (let i = 0; i < 60; i++) {
+                assert.deepEqual(newTask({ subject, grade, random: here, closed: all }), newTask({ subject, grade: grade - 1, random: below }), `${subject} ${grade}`);
+            }
+        }
+    }
 });
