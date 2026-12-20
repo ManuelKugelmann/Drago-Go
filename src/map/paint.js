@@ -260,23 +260,24 @@ const PAINTED_TREES = ['tree-oak', 'tree-linden', 'tree-fir', 'tree-blossom'];
 
 /**
  * Swaps the code-drawn trees for the painted ones as soon as each has loaded; without the files the drawn ones
- * stay. Same size on the map as before (48 x 60), at twice the sharpness: 192 x 240 px at pixelRatio 4.
+ * stay. Same size on the map as before (48 x 60), but with every pixel the files hold: 384 x 480 px at
+ * pixelRatio 8 – at the closest zoom a tree is drawn 240 px wide, and a smaller picture would show its pixels.
  */
 function usePaintedTrees(map) {
     PAINTED_TREES.forEach((file, kind) => {
         const picture = new Image();
         picture.onload = () => {
-            const [canvas, ctx] = canvasOf(192, 240);
+            const [canvas, ctx] = canvasOf(384, 480);
             // soft shadow on the ground, as under the drawn trees
             ctx.fillStyle = 'rgba(60, 70, 40, 0.28)';
             ctx.beginPath();
-            ctx.ellipse(98, 224, 52, 14, 0, 0, Math.PI * 2);
+            ctx.ellipse(196, 448, 104, 28, 0, 0, Math.PI * 2);
             ctx.fill();
             // the sprite is square with the foot at the bottom centre
-            ctx.drawImage(picture, 0, 36, 192, 192);
+            ctx.drawImage(picture, 0, 72, 384, 384);
             const name = `tree-${kind}`;
             if (map.hasImage(name)) map.removeImage(name);
-            map.addImage(name, ctx.getImageData(0, 0, canvas.width, canvas.height), { pixelRatio: 4 });
+            map.addImage(name, ctx.getImageData(0, 0, canvas.width, canvas.height), { pixelRatio: 8 });
         };
         picture.src = `${import.meta.env.BASE_URL}art/sprites/${file}.webp`;
     });
