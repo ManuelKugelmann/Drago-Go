@@ -3,9 +3,9 @@
 import { Marker } from 'maplibre-gl';
 import { offset } from './geo.js';
 
-/** How far left and right of the player the camp stands: far enough that the two do not overlap. */
-const CAMP_DISTANCE_M = 62;
-const CAMP_BEARINGS = { home: 262, garden: 98, quests: 180 };
+/** The camp stands in a half circle south of the player, far enough apart that nothing overlaps on a phone. */
+const CAMP_DISTANCE_M = 84;
+const CAMP_BEARINGS = { home: 244, garden: 116, quests: 180 };
 
 /** Where the camp places stand for a player at me. Other markers keep clear of these spots. */
 export function campSpots(me) {

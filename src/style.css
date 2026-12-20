@@ -262,10 +262,12 @@ button:disabled { opacity: 0.7; }
 }
 
 /* The camp: cave and garden gate next to the player, with a small wooden sign. */
+.camp-marker svg { width: 60px; height: 54px; }
+
 .camp-marker {
     z-index: 5;
     min-height: 0;
-    width: 72px;
+    width: 64px;
     padding: 0;
     background: transparent;
     border-radius: 12px;
