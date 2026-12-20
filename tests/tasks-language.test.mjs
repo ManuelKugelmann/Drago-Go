@@ -103,7 +103,7 @@ test('German grows with the grade: articles first, then plural, word kinds, spel
 });
 
 test('English starts in grade 3 with words and gets grammar from grade 5', () => {
-    for (const grade of [3, 4]) assert.deepEqual(kindsIn('english', grade), ['english words']);
+    for (const grade of [3, 4]) assert.deepEqual(kindsIn('english', grade), ['colourDay', 'english words', 'numberWord', 'phrase', 'topic']);
     for (const grade of [5, 6, 10, 13]) assert.deepEqual(kindsIn('english', grade), ['english words', 'grammar']);
     const gaps = (grade) => new Set(tasks('english', grade, 1500).map((task) => afterGap(task.question)).filter(Boolean));
     for (const text of gaps(5)) assert.equal(GRAMMAR_GAPS.find((entry) => entry.text === text).from, 5, text);

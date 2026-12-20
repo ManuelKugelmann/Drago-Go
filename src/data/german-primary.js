@@ -250,8 +250,8 @@ export const WORD_FAMILIES = [
     { word: 'springen', forms: ['Sprung', 'Sprache', 'Spur'] }, { word: 'kochen', forms: ['Köchin', 'Knochen', 'Koffer'] },
 ];
 
-// One part of the sentence stands in [ ].
-const parts = (group, texts) => texts.map((text) => ({ text, group }));
+// One part of the sentence stands in [ ]; it stays on one line (no-break spaces inside the brackets).
+const parts = (group, texts) => texts.map((text) => ({ text: text.replace(/\[[^\]]+\]/, (part) => part.replaceAll(' ', '\u00a0')), group }));
 export const SENTENCE_PART_NAMES = ['Subjekt', 'Prädikat', 'Objekt', 'Ortsangabe', 'Zeitangabe'];
 export const SENTENCE_PARTS = [
     ...parts('Subjekt', ['[Der Hund] bellt laut.', '[Meine Oma] backt Kuchen.', 'Heute kommt [der Zirkus].', '[Die Kinder] lachen.',
