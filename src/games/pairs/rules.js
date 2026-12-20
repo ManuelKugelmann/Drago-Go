@@ -6,6 +6,12 @@ import { mathsTask } from '../../tasks/maths.js';
 import { times } from '../../tasks/maths-primary.js';
 import { pick, shuffled } from '../../tasks/chance.js';
 
+/** How many cards lie side by side: by the subject and grade alone, so the cards can be measured before the board is drawn. */
+export function columnsFor(subject, grade) {
+    const number = Math.round(Number(grade)) || 1;
+    return subject === 'german' || number >= LARGE_FROM_GRADE ? LARGE.columns : SMALL.columns;
+}
+
 const SMALL = { pairs: 6, columns: 3 }; // 3 x 4 cards in grades 1 and 2
 const LARGE = { pairs: 8, columns: 4 }; // 4 x 4 cards later
 const LARGE_FROM_GRADE = 3;
@@ -39,8 +45,8 @@ function mathsPairs(random, grade, count) {
 }
 
 // Words spread evenly over the groups (the three articles, the three kinds), so every answer card has a partner.
-function groupedPairs(random, groups, count) {
-    const lists = shuffled(random, groups).map(([name, words]) => ({ name, words: shuffled(random, words) }));
+function groupedPairs(random, groups, count, fits) {
+    const lists = shuffled(random, groups).map(([name, words]) => ({ name, words: shuffled(random, words.filter((word) => fits(word.de))) }));
     return Array.from({ length: count }, (_, index) => {
         const group = lists[index % lists.length];
         return pairOf(group.words[Math.floor(index / lists.length)].de, group.name);
@@ -49,19 +55,20 @@ function groupedPairs(random, groups, count) {
 
 const MODES = {
     maths: (random, grade, count) => ({ prompt: 'Welche Karten gehören zusammen? Aufgabe und Ergebnis!', pairs: mathsPairs(random, grade, count) }),
-    article: (random, grade, count) => ({
+    article: (random, count, fits) => ({
         grouped: true,
         prompt: 'Finde zu jedem Wort den Artikel: der, die oder das!',
-        pairs: groupedPairs(random, ['der', 'die', 'das'].map((article) => [article, NOUNS.filter((noun) => noun.article === article)]), count),
+        pairs: groupedPairs(random, ['der', 'die', 'das'].map((article) => [article, NOUNS.filter((noun) => noun.article === article)]), count, fits),
     }),
-    kind: (random, grade, count) => ({
+    kind: (random, count, fits) => ({
         grouped: true,
         prompt: 'Finde zu jedem Wort die Wortart!',
-        pairs: groupedPairs(random, [['Nomen', NOUNS], ['Verb', VERBS], ['Adjektiv', ADJECTIVES]], count),
+        pairs: groupedPairs(random, [['Nomen', NOUNS], ['Verb', VERBS], ['Adjektiv', ADJECTIVES]], count, fits),
     }),
     // Words that read the same in both languages ("warm") or share a translation would make two cards alike.
-    translation: (random, count, field, language) => {
+    translation: (random, count, fits, field, language) => {
         const words = shuffled(random, [...NOUNS, ...VERBS, ...ADJECTIVES])
+            .filter((word) => fits(word.de) && fits(word[field]))
             .filter((word, index, all) => word[field].toLowerCase() !== word.de.toLowerCase() && all.findIndex((other) => other[field] === word[field]) === index);
         return {
             prompt: `Finde zu jedem Wort das Wort auf ${language}!`,
@@ -70,21 +77,21 @@ const MODES = {
     },
 };
 
-function roundFor(subject, grade, random, count) {
-    if (subject === 'german') return MODES[grade >= KINDS_FROM_GRADE ? pick(random, ['article', 'kind']) : 'article'](random, grade, LARGE.pairs);
-    if (subject === 'english' && grade >= TRANSLATIONS_FROM_GRADE) return MODES.translation(random, count, 'en', 'Englisch');
-    if (subject === 'italian' && grade >= TRANSLATIONS_FROM_GRADE) return MODES.translation(random, count, 'it', 'Italienisch');
+function roundFor(subject, grade, random, count, fits) {
+    if (subject === 'german') return MODES[grade >= KINDS_FROM_GRADE ? pick(random, ['article', 'kind']) : 'article'](random, LARGE.pairs, fits);
+    if (subject === 'english' && grade >= TRANSLATIONS_FROM_GRADE) return MODES.translation(random, count, fits, 'en', 'Englisch');
+    if (subject === 'italian' && grade >= TRANSLATIONS_FROM_GRADE) return MODES.translation(random, count, fits, 'it', 'Italienisch');
     return MODES.maths(random, grade, count); // maths dragons, and languages before their first words
 }
 
 /**
  * One board. -> { prompt, columns, pairs: how many, limit: turns within which it counts as won, cards: [{ text, side: 'ask' | 'answer', value }] } with the
- * cards already shuffled.
+ * cards already shuffled. fits(word): whether a word can be read on a card of this board; the others are left off.
  */
-export function newBoard({ subject, grade, random }) {
+export function newBoard({ subject, grade, random, fits = () => true }) {
     const number = Math.round(Number(grade)) || 1;
     const size = number >= LARGE_FROM_GRADE ? LARGE : SMALL;
-    const { prompt, pairs, grouped = false } = roundFor(subject, number, random, size.pairs);
+    const { prompt, pairs, grouped = false } = roundFor(subject, number, random, size.pairs, fits);
     const cards = pairs.flatMap((pair) => [
         { text: pair.ask, side: 'ask', value: pair.value },
         { text: pair.answer, side: 'answer', value: pair.value },

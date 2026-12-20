@@ -131,3 +131,20 @@ test('who knows the pairs wins nearly always; who taps without knowing or rememb
         assert.ok(tapper < 0.1, `${subject} ${grade}: tapping at random wins ${tapper}`);
     }
 });
+
+test('words that cannot be read on a card are left off, and the columns are known before the board', async () => {
+    const { columnsFor } = await import('../src/games/pairs/rules.js');
+    const fits = (word) => word.length <= 6;
+    for (const subject of ['german', 'english', 'italian', 'math']) {
+        for (const grade of [1, 2, 3, 4, 7]) {
+            const random = seeded(grade * 7 + subject.length);
+            for (let round = 0; round < 40; round++) {
+                const board = newBoard({ subject, grade, random, fits });
+                assert.equal(board.columns, columnsFor(subject, grade), `${subject} ${grade}`);
+                assert.equal(board.cards.length, board.pairs * 2);
+                const words = board.cards.filter((card) => !/\d/.test(card.text) && !['der', 'die', 'das', 'Nomen', 'Verb', 'Adjektiv'].includes(card.text));
+                for (const card of words) assert.ok(card.text.length <= 6, `${subject} ${grade}: ${card.text}`);
+            }
+        }
+    }
+});

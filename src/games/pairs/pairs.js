@@ -2,17 +2,24 @@
 // stay open, otherwise both are shown for a moment and turn back.
 import './pairs.css';
 import { showFitted } from './fit.js';
-import { isPair, newBoard, rating } from './rules.js';
+import { columnsFor, isPair, newBoard, rating } from './rules.js';
 
 const LOOK = 1300; // ms to read two cards that do not belong together
 
 export function start(stage, { friend, grade, random, say, finish, teach }) {
-    const board = newBoard({ subject: friend.subject, grade, random });
     let first = null; // the card turned first in this turn
     let turns = 0, found = 0, locked = false;
 
     const grid = document.createElement('div');
     grid.className = 'pairs';
+    // one card laid out as on the board to come: which words can be read on it
+    grid.style.setProperty('--columns', columnsFor(friend.subject, grade));
+    const probe = document.createElement('button');
+    probe.className = 'pairs-card open';
+    grid.append(probe);
+    stage.append(grid);
+    const board = newBoard({ subject: friend.subject, grade, random, fits: (word) => showFitted(probe, word) });
+    probe.remove();
     grid.style.setProperty('--columns', board.columns);
     const count = document.createElement('p');
     count.className = 'pairs-count';
