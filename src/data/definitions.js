@@ -8,7 +8,7 @@ export const DEFINITIONS = [
     { word: 'Baum', clue: 'Er hat Äste und viele Blätter.' },
     { word: 'Blume', clue: 'Sie blüht bunt im Beet.' },
     { word: 'Sonne', clue: 'Sie scheint am Tag vom Himmel.' },
-    { word: 'Mond', clue: 'Er ist nachts rund oder eine Sichel.' },
+    { word: 'Mond', clue: 'Er leuchtet nachts groß und rund.' },
     { word: 'Stern', clue: 'Ein kleiner Lichtpunkt am Nachthimmel.' },
     { word: 'Wasser', clue: 'Das trinkst du aus dem Hahn.' },
     { word: 'Brot', clue: 'Der Bäcker backt es jeden Morgen.' },
@@ -50,6 +50,6 @@ export const DEFINITIONS = [
     { word: 'Ei', clue: 'Das legt die Henne ins Nest.' },
     { word: 'Tag', clue: 'Dann ist es hell draußen.' },
     { word: 'Nacht', clue: 'Dann ist es dunkel und du schläfst.' },
-    { word: 'Drache', clue: 'Ein Fabeltier, das fliegt und Feuer spuckt.' },
+    { word: 'Drache', clue: 'Ein Tier aus Märchen, das Feuer spuckt.' },
     { word: 'Garten', clue: 'Dort wachsen Blumen und Gemüse am Haus.' },
 ];
