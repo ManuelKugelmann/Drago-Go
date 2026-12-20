@@ -489,11 +489,10 @@ export async function openMap(root, { test = false } = {}) {
         watchFrameRate((level) => {
             if (level === 1) {
                 life.stop();
-                // wider spacing: the map's own thinning leaves about half the trees
-                if (map.getLayer('real-trees')) map.setLayoutProperty('real-trees', 'icon-padding', 14);
+                growTrees.thin?.(2); // half of the surveyed trees
             } else {
                 calm = true; // no strolling, no new animated loops
-                if (map.getLayer('real-trees')) map.setLayoutProperty('real-trees', 'icon-padding', 30);
+                growTrees.thin?.(4);
                 if (map.getLayer('relief')) map.setLayoutProperty('relief', 'visibility', 'none');
             }
         });

@@ -18,7 +18,7 @@ const TREE_RADIUS_M = 420;
 const TREE_SPACING_M = 26;
 const TREE_KINDS = 4;
 /** Of the surveyed trees one in so many is drawn: outside a wood (parks, streets, gardens) and inside one (the taller ones only). */
-const TREES_ONE_IN = { open: 12, wood: 12 };
+const TREES_ONE_IN = { open: 6, wood: 12 };
 const DECOR_RADIUS_M = 260;
 const DECOR_SPACING_M = 15;
 const DECOR_KINDS = 4;
@@ -486,6 +486,10 @@ export function paintMap(map) {
     // A tree is drawn about three times as wide as it stands, so only one tree in KEEP is drawn or they would close
     // into a wall. Which one is told by its measured height, so it is the same tree every time.
     const oneIn = (keep) => ['==', ['%', ['round', ['*', height, 7.3]], keep], 0];
+    /** The trees to draw; times 2 or 4 leaves a half or a quarter of them (a slow phone), always a part of the same set. */
+    const treeFilter = (times) => ['all',
+        ['!=', ['get', 'im_wasser'], 'ja'],
+        ['any', ['all', ['==', ['get', 'nicht_im_wald'], 'ja'], oneIn(TREES_ONE_IN.open * times)], ['all', ['>=', height, 14], oneIn(TREES_ONE_IN.wood * times)]]];
     if (bavaria) map.addLayer({
         id: 'real-trees',
         type: 'symbol',
@@ -494,15 +498,14 @@ export function paintMap(map) {
         minzoom: 14.5,
         // Inside a wood only the taller trees are drawn: the ground and the paths show between them, and a forest
         // costs a phone half as much. The same trees at every zoom – nothing appears or vanishes while zooming.
-        // Trees in gardens and streets all stay.
-        filter: ['all',
-            ['!=', ['get', 'im_wasser'], 'ja'],
-            ['any', ['all', ['==', ['get', 'nicht_im_wald'], 'ja'], oneIn(TREES_ONE_IN.open)], ['all', ['>=', height, 14], oneIn(TREES_ONE_IN.wood)]]],
+        // Outside a wood (parks, streets, gardens) one in six is drawn.
+        filter: treeFilter(1),
         layout: {
             // small ones blossom, tall ones are firs, the rest leaf trees
             'icon-image': ['step', height, 'tree-3', 7, 'tree-0', 14, 'tree-1', 24, 'tree-2'],
             'icon-anchor': 'bottom',
-            // Trees that would hide each other are thinned out by the map itself; that keeps a forest cheap.
+            // No thinning by the map itself: with ignore-placement the trees never push each other out, and without it
+            // they collide with the map's other signs and nearly all vanish. The filter above does the thinning.
             'icon-allow-overlap': false,
             'icon-ignore-placement': true,
             'icon-padding': 0,
@@ -522,7 +525,11 @@ export function paintMap(map) {
     /** Spot key -> feature, or null when the spot stays empty. Each spot is looked at once. */
     const known = new Map();
 
-    return function decorate(center) {
+    /** A slow phone draws fewer of the surveyed trees: times 2 or 4. */
+    decorate.thin = (times) => { if (map.getLayer('real-trees')) map.setFilter('real-trees', treeFilter(times)); };
+    return decorate;
+
+    function decorate(center) {
         if (!map.areTilesLoaded()) return;
         raiseRoofs(center);
         if (!groundLayers.length) return;
