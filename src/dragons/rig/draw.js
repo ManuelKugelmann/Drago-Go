@@ -94,13 +94,15 @@ function bodyParts(e) {
 }
 
 // The soft shadow on the ground under a dragon; it follows the body direction.
-export function drawShadow(ctx, d, view) {
+// standing: the dragon stands on a painted ground – a wider, darker shadow with a dark core under the body.
+export function drawShadow(ctx, d, view, standing = false) {
   const fr = d.fr; if (!fr) return;
   const P = d.P, s = view.s, K = view.K;
   const shK = clamp(1 - d.alt / (P.bodyLen * 5 + 60), 0.4, 1), sa = (P.bodyLen * 0.7 + P.chestR) * shK, sw = P.chestR * 1.3 * shK;
   ctx.save(); ctx.transform(sa * fr.cx * s, -sa * fr.cz * K * s, -sw * fr.cz * s, -sw * fr.cx * K * s, view.x + d.x * s, view.gy);
-  const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1), sal = (d.t.hover ? 0.24 : 0.46) * shK;
-  sg.addColorStop(0, "rgba(6,8,28," + sal + ")"); sg.addColorStop(0.55, "rgba(6,8,28," + sal * 0.75 + ")"); sg.addColorStop(1, "rgba(6,8,28,0)");
+  const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1), sal = (d.t.hover ? 0.24 : 0.46) * shK * (standing ? 1.5 : 1);
+  if (standing) ctx.scale(1.3, 1.7);
+  sg.addColorStop(0, "rgba(6,8,28," + Math.min(0.85, sal * (standing ? 1.25 : 1)) + ")"); if (standing) sg.addColorStop(0.35, "rgba(6,8,28," + sal + ")"); sg.addColorStop(0.55, "rgba(6,8,28," + sal * 0.75 + ")"); sg.addColorStop(1, "rgba(6,8,28,0)");
   ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, 1, 0, TAU); ctx.fill(); ctx.restore();
 }
 

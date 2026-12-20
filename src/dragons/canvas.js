@@ -39,7 +39,7 @@ const screenRatio = (most) => Math.min(window.devicePixelRatio || 1, most);
 
 // Shadow first, then the dragon; at full detail the dragon gets its painterly finish.
 function paint(ctx, d, view, width, height, ratio, options) {
-    drawShadow(ctx, d, view);
+    drawShadow(ctx, d, view, !!options?.ground);
     const foodBehind = d.food && d.food.z > d.z;
     if (foodBehind) drawFood(ctx, d, view);
     if (view.quality > 1) paintFinished(ctx, width, height, ratio, (layer) => drawDragon(layer, d, view), options);
@@ -105,6 +105,8 @@ export function dragonStripSteps(dragon, size, { frames = 8, seconds = 2.4, ...o
 /**
  * A live dragon inside `container`: a canvas as wide as the container and two thirds as high.
  * options: { mood?: 'calm' | 'happy' | 'curious' | 'sleepy' | 'grumpy', growth?: 0..1 }
+ * options.ground: the dragon stands on a painted ground – a stronger shadow under it, and the container gets
+ * --dragon-floor, the height of the floor under its feet as a share of the canvas height (e.g. 71.4%).
  * -> { set(options), action('happy' | 'eat'), destroy() }
  */
 export function mountDragon(container, dragon, options = {}) {
@@ -119,6 +121,7 @@ export function mountDragon(container, dragon, options = {}) {
         width = canvas.clientWidth || 200;
         height = width / LIVE_ASPECT;
         view = fitView(d, width, height, LIVE_FILL, quality);
+        if (current.ground) container.style.setProperty('--dragon-floor', `${(view.gy / height * 100).toFixed(1)}%`);
     }
 
     function tick(ms) {
@@ -131,7 +134,7 @@ export function mountDragon(container, dragon, options = {}) {
         }
         update(d, Math.min(MAX_FRAME, real / 1000 || STEP));
         const ratio = screenRatio(quality > 0 ? LIVE_RATIO : 1);
-        paint(prepare(canvas, width, height, ratio), d, view, width, height, ratio);
+        paint(prepare(canvas, width, height, ratio), d, view, width, height, ratio, { ground: !!current.ground });
         frame = requestAnimationFrame(tick);
     }
 
