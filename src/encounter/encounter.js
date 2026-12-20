@@ -8,7 +8,9 @@ import { dragonSvg } from '../dragons/sprite.js';
 import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
 import { asked, likes, closed } from '../storage/learned.js';
-import { load } from '../storage/storage.js';
+import { load, save } from '../storage/storage.js';
+import { cameraBackdrop, hasCamera } from '../ar/camera.js';
+import { PHOTO_TEXT } from '../data/photo.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
 import { NEEDED, applyAnswer, startProgress } from './progress.js';
 import { buildScene, standOn } from './scene.js';
@@ -22,6 +24,8 @@ const PRAISE = ['Richtig!', 'Super!', 'Genau!', 'Toll gemacht!'];
  */
 export async function startEncounter(dragon, { first = false, scene = dragon.category } = {}) {
     const grade = await load('grade', 1);
+    // the child's choice from last time: the camera picture instead of the painted place
+    const cameraWanted = await load('encounterCamera', false);
     return new Promise((done) => {
         let progress = startProgress();
         let task = null;
@@ -40,7 +44,10 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                         <h2></h2>
                         <p class="encounter-category"></p>
                     </div>
-                    <button type="button" class="encounter-close secondary">Später</button>
+                    <div class="encounter-buttons">
+                        <button type="button" class="encounter-camera secondary" aria-pressed="false" aria-label="Kamera als Hintergrund" hidden>📷</button>
+                        <button type="button" class="encounter-close secondary">Später</button>
+                    </div>
                 </div>
                 <div class="encounter-picture"></div>
                 <p class="encounter-say" role="status"></p>
@@ -86,7 +93,49 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         // Live animated dragon; the drawn picture is the fallback if the canvas rig fails.
         let live = null;
 
+        // The camera picture as the place where the two meet: an option, off until the child turns it on. The
+        // picture is only shown, never kept; the camera goes off when the meeting ends or the app is put away.
+        let camera = null;
+        let explained = cameraWanted;
+        const cameraButton = $('.encounter-camera');
+        cameraButton.hidden = !hasCamera();
+        function cameraOff() {
+            camera?.stop();
+            camera = null;
+            place.classList.remove('with-camera');
+            cameraButton.setAttribute('aria-pressed', 'false');
+        }
+        async function cameraOn({ quiet = false } = {}) {
+            try {
+                camera = await cameraBackdrop(place);
+                if (!sheet.isConnected) return cameraOff(); // closed while the browser was asking
+                place.classList.add('with-camera');
+                cameraButton.setAttribute('aria-pressed', 'true');
+            } catch (error) {
+                if (!quiet) say(error?.name === 'NotAllowedError' ? PHOTO_TEXT.denied : PHOTO_TEXT.missing);
+            }
+        }
+        cameraButton.addEventListener('click', async () => {
+            if (camera) {
+                cameraOff();
+                save('encounterCamera', false);
+                return;
+            }
+            // the first tap only explains and sends the child to an adult; the second asks the browser
+            if (!explained) {
+                explained = true;
+                say(PHOTO_TEXT.ask);
+                return;
+            }
+            await cameraOn();
+            if (camera) save('encounterCamera', true);
+        });
+        const awayFromApp = () => { if (document.hidden) cameraOff(); };
+        document.addEventListener('visibilitychange', awayFromApp);
+
         function close(joined) {
+            document.removeEventListener('visibilitychange', awayFromApp);
+            cameraOff();
             live?.destroy();
             sheet.remove();
             done({ joined });
@@ -196,6 +245,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         try {
             live = mountDragon($('.encounter-picture'), dragon, { mood: 'curious', growth: 0, ground: true });
             stand();
+            if (cameraWanted && hasCamera()) cameraOn({ quiet: true });
         } catch (error) {
             console.warn(error);
             $('.encounter-picture').innerHTML = dragonSvg(dragon, 200);
