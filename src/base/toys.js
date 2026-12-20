@@ -20,6 +20,7 @@ const TOYS = {
     path: `${[[-28, -22], [-8, -22], [-8, -42], [12, -42], [12, -62]].map(([x, y], i) => block(x, y, 18, 18, i === 0 ? '#f3c84a' : i === 4 ? '#9bd66a' : '#62c7e8')).join('')}<path d="M-19 -13 h20 v-20 h20 v-20" fill="none" stroke="#fff3d6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,
     // a slide
     gems: `<rect x="-27" y="-28" width="26" height="26" rx="6" fill="#f6efdc" ${INK}/><rect x="1" y="-28" width="26" height="26" rx="6" fill="#f6efdc" ${INK}/><rect x="-13" y="-56" width="26" height="26" rx="6" fill="#ffe3a8" ${INK}/><circle cx="-14" cy="-15" r="4" fill="#ff6f61"/><circle cx="14" cy="-15" r="4" fill="#ff6f61"/><circle cx="0" cy="-43" r="4" fill="#ff6f61"/>`,
+    bridge: `<path d="M-30 -6 q30 -34 60 0" fill="none" stroke="#7ec8e3" stroke-width="6" opacity="0.6"/><path d="M-32 -30 h64 v10 h-64 Z" fill="#c1894f" ${INK}/><path d="M-11 -30 v10 M11 -30 v10" ${INK}/><path d="M-28 -20 v16 M28 -20 v16" ${INK}/><rect x="-10" y="-52" width="20" height="20" rx="5" fill="#f6efdc" ${INK}/><path d="M-4 -36 l4 -12 l4 12 M-2 -41 h4" fill="none" stroke="#2a2118" stroke-width="2.5"/>`,
     ride: `<path d="M-26 -4 v-48 h14 v48 M-26 -30 h14 M-26 -16 h14" fill="none" ${INK}/><path d="M-12 -52 q30 6 40 48 h-12 q-8 -28 -28 -34 Z" fill="#ff6f61" ${INK}/>`,
 };
 

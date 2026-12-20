@@ -4,6 +4,7 @@ import './base.css';
 import { openBook } from '../book/book.js';
 import { openAdventure } from '../adventure/adventure.js';
 import { DISCOVERIES, SCENE, SIGNS, TEXTS, keepsakeText } from '../data/base.js';
+import { STORY } from '../data/story.js';
 import { ISLANDS } from '../data/islands.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
@@ -49,7 +50,7 @@ function thingButton(id, label, state) {
 /** Opens the home over the map. Resolves when the child leaves through the cave mouth. */
 export async function openBase() {
     const keeper = await createKeeper({ load, update, earnStars, emit });
-    const [earnedAtOpen, gardenAtOpen, homeAtOpen, adventureAtOpen] = await Promise.all([earnedStars(), load('garden', null), load('base', null), load('adventure', null)]);
+    const [earnedAtOpen, gardenAtOpen, homeAtOpen, adventureAtOpen, keptAtOpen] = await Promise.all([earnedStars(), load('garden', null), load('base', null), load('adventure', null), load('keepsakes', null)]);
 
     return new Promise((done) => {
         const screen = element('div', 'base');
@@ -83,6 +84,7 @@ export async function openBase() {
         let chestTurn = 0;
         let time = 'day'; // 'day', 'dusk' or 'night': at night the lanterns glow and whoever needs nothing sleeps
         let crystals = keepsakes(adventureAtOpen, LEVELS); // the glitter crystals found in the adventures
+        let starLantern = keptAtOpen?.[STORY.keepsake] === true; // the keepsake of the adventure's last place hangs in the pantry
         let strolling = new Map(); // friend id -> where a dragon went on a walk, away from its place (see wander.js)
         let boardTimer = 0, closed = false, busy = false;
         const things = new Map(); // thing id -> button (the tappable ones)
@@ -165,6 +167,7 @@ export async function openBase() {
             things.clear();
             for (const room of layout.rooms) {
                 for (const { id, x, lift = 0 } of room.things) {
+                    if (id === 'starlamp' && !starLantern) continue;
                     // rubble closes a cavern: it names the work, what it costs, and shrinks with every solved task
                     const work = id === 'rubble' ? DISCOVERIES.find((one) => one.room === room.id) : null;
                     const name = work ? `${work.name} · ${work.cost} ⭐` : SIGNS[id];
@@ -225,7 +228,7 @@ export async function openBase() {
             showTime(screen, time);
             layout = baseLayout(residents, closedRooms(home));
             strolling = stillAway(layout, strolling);
-            const state = `${layout.rooms.length}/${JSON.stringify(home)}/${crystals.join()}`;
+            const state = `${layout.rooms.length}/${JSON.stringify(home)}/${crystals.join()}/${starLantern}`;
             if (drawn !== state) { drawn = state; drawWorld(); }
             things.get('basket').firstElementChild.outerHTML = thingSvg('basket', { food: keeper.food() });
             things.get('basket').classList.toggle('base-armed', armed);
@@ -466,6 +469,8 @@ export async function openBase() {
         });
 
         // A daily goal finished while the home is open pays stars and berries: show them at once.
+        // given while an adventure lies over the home: the next settle() hangs it up
+        const stopKeepsakes = on('keepsake:earned', ({ id }) => { if (id === STORY.keepsake) starLantern = true; });
         const stopListening = on('quest:done', async () => {
             if (closed) return;
             await keeper.reload();
@@ -480,6 +485,7 @@ export async function openBase() {
             closed = true;
             stopResting();
             stopListening();
+            stopKeepsakes();
             stopWalks();
             dropRig();
             painter.stop();
@@ -497,6 +503,7 @@ export async function openBase() {
                 if (resident) adventureWith(chosen, DISCOVERIES.find((one) => one.room === 'sea').level); else tell(residents.length ? TEXTS.pickDragonToExplore : NO_FRIENDS_TEXT);
             }
             else if (id === 'lectern') once(() => away(() => openBook()));
+            else if (id === 'starlamp') tell(TEXTS.starLantern);
             else if (id === 'crystals') tell(keepsakeText(crystals.filter(Boolean).length, crystals.length));
             else if (id === 'basket') {
                 if (keeper.food() <= 0 || residents.length === 0) tell(residents.length ? basketText(0) : `${basketText(keeper.food())} ${NO_FRIENDS_TEXT}`);

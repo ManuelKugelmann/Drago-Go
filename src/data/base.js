@@ -10,7 +10,7 @@ export const ROOM_FOR_MOOD = { hungry: 'pantry', sick: 'nest', curious: 'nook', 
 // things: what stands in the room, by x; each is drawn by src/base/things.js and may be tapped.
 export const ROOMS = [
     { id: 'mouth', level: 0, x: 0, width: 300, slots: [], things: [{ id: 'exit', x: 96 }, { id: 'lectern', x: 222 }] },
-    { id: 'pantry', level: 0, x: 320, width: 400, slots: [545, 665], things: [{ id: 'basket', x: 385 }, { id: 'pot', x: 450 }, { id: 'crystals', x: 418, lift: 118 }] },
+    { id: 'pantry', level: 0, x: 320, width: 400, slots: [545, 665], things: [{ id: 'basket', x: 385 }, { id: 'pot', x: 450 }, { id: 'crystals', x: 418, lift: 118 }, { id: 'starlamp', x: 610, lift: 96 }] },
     { id: 'nest', level: 0, x: 740, width: 400, slots: [810, 940, 1070], things: [{ id: 'nest', x: 810 }, { id: 'nest', x: 940 }, { id: 'nest', x: 1070 }] },
     { id: 'gate', level: 1, x: 60, width: 240, slots: [], things: [{ id: 'gate', x: 170 }] },
     { id: 'play', level: 1, x: 320, width: 400, slots: [520, 660], things: [{ id: 'chest', x: 385 }] },
@@ -51,6 +51,7 @@ export const SIGNS = {
     slate: 'Aufgaben',
     tunnel: 'In die Tiefe',
     crystals: 'Glitzerkristalle',
+    starlamp: 'Sternenlaterne',
 };
 
 // What the shelf of glitter crystals says: one crystal hides in every adventure.
@@ -64,6 +65,7 @@ export const TEXTS = {
     pickDragonToFeed: 'Tippe einen Drachen an, dann bekommt er eine Beere!',
     pickDragonToLearn: 'Tippe erst einen Drachen an. Dann lernen wir zusammen!',
     pickDragonToPlay: 'Tippe erst einen Drachen an. Dann spielen wir zusammen!',
+    starLantern: 'Die Sternenlaterne von Funkel! Jeden Abend schaut der kleine Stern hier vorbei.',
     pickDragonToExplore: 'Tippe erst einen Drachen an. Dann gehen wir zusammen los!',
     notYet: 'Hier kommen wir später hin. Erst ist eine andere Höhle dran!',
     digLater: 'Wir machen später weiter. Was schon geschafft ist, bleibt!',

@@ -111,6 +111,14 @@ export const THINGS = {
             <path d="M0 -78 v12" stroke="#3a2418" stroke-width="3"/><rect x="-13" y="-66" width="26" height="8" rx="3" fill="#6e4726" ${INK}/>
             <rect x="-11" y="-58" width="22" height="34" rx="6" fill="${color}" ${INK}/>`,
     },
+    // a lantern shaped like a star on a wall hook; its glow shows at dusk and at night (base.css)
+    starlamp: {
+        width: 52, height: 66,
+        svg: () => `<circle class="base-starglow" cx="0" cy="-26" r="26" fill="#fff3b0" opacity="0.25"/>
+            <path d="M-12 -62 h12 v10" fill="none" ${INK}/><rect x="-7" y="-52" width="14" height="6" rx="2" fill="${WOOD}" ${INK}/>
+            <path d="M0 -46 l6 13 l14 2 l-10 10 l3 14 l-13 -7 l-13 7 l3 -14 l-10 -10 l14 -2 Z" fill="#ffe27a" ${INK}/>
+            <circle cx="-3" cy="-26" r="3" fill="#fff" opacity="0.8"/>`,
+    },
     berry: { width: 28, height: 28, svg: () => berry(0, -13, 11) },
     crystals: {
         width: 104, height: 50,
