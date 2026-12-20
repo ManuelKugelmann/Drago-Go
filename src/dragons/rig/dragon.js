@@ -27,6 +27,17 @@ export function setMood(d, mood) {
 }
 
 // dragon: { seed, species, category } (a spawned dragon or a stored friend).
+/** How the dragon holds itself: 'stand', 'sit' or 'lie'. It eases into it. */
+export function setPose(d, pose) {
+    d.poseT.sit = pose === 'sit' ? 1 : 0;
+    d.poseT.lie = pose === 'lie' ? 1 : 0;
+}
+
+/** Which way the dragon looks: 'right' (as it stands by default) or 'left'. It turns round on its spot. */
+export function setFacing(d, side) {
+    d.thT = side === 'left' ? Math.PI - d.facing : d.facing;
+}
+
 // compact: a pose that fills a square, turned to the viewer with the tail curled in.
 export function createDragon(dragon, { growth = DEFAULT_GROWTH, mood = 'calm', compact = false } = {}) {
     const facing = compact ? COMPACT_FACING : FACING;
@@ -43,7 +54,7 @@ export function createDragon(dragon, { growth = DEFAULT_GROWTH, mood = 'calm', c
     return {
         t: { ...rig, ...rigColors(rig.c, hue, tone) }, ind, g: clamp(growth, 0, 1), rng: R, rand: (a, b) => a + R() * (b - a),
         muscle: clamp(rig.build[0] + (kind() - 0.5) * 0.3, 0, 1), fat: clamp(rig.build[1] + (kind() - 0.5) * 0.3 + (R() - 0.5) * 0.1, 0, 1),
-        x: 0, z: 0.5, th: facing, thT: facing, curl: compact ? 1 : 0, state: 'idle', speed: 0, phase: R(), mv: 0,
+        x: 0, z: 0.5, facing, th: facing, thT: facing, curl: compact ? 1 : 0, state: 'idle', speed: 0, phase: R(), mv: 0,
         look: { x: 0, y: 0 }, lookT: { x: 0, y: 0 }, head: null, tail: null, wing: 0, stretch: 0, jaw: 0, breath: 0,
         blink: 0, blinkT: 1 + R() * 3, clock: R() * 10, seed: R() * TAU, fr: null,
         mood: baseMood, baseMood, cheer: 0, emote: { t: 0, kind: 'calm' }, pose: { crouch: 0, sit: 0, lie: 0, eat: 0, air: 0 },

@@ -1,5 +1,5 @@
 // The rigged dragon on a canvas: a still picture, and a live animated view.
-import { createDragon, setMood } from './rig/dragon.js';
+import { createDragon, setFacing, setMood, setPose } from './rig/dragon.js';
 import { drawDragon, drawFood, drawShadow } from './rig/draw.js';
 import { paintFinished } from './finish.js';
 import { loopFrames } from './rig/loop.js';
@@ -105,6 +105,8 @@ export function dragonStripSteps(dragon, size, { frames = 8, seconds = 2.4, ...o
 /**
  * A live dragon inside `container`: a canvas as wide as the container and two thirds as high.
  * options: { mood?: 'calm' | 'happy' | 'curious' | 'sleepy' | 'grumpy', growth?: 0..1 }
+ * options.pose: 'stand' (default), 'sit' or 'lie'; options.facing: 'right' (default) or 'left' – both may be given
+ * at the start or with set(); the dragon eases into the pose and turns round on its spot.
  * options.ground: the dragon stands on a painted ground – a stronger shadow under it, and the container gets
  * --dragon-floor, the height of the floor under its feet as a share of the canvas height (e.g. 71.4%).
  * -> { set(options), action('happy' | 'eat'), destroy() }
@@ -112,6 +114,8 @@ export function dragonStripSteps(dragon, size, { frames = 8, seconds = 2.4, ...o
 export function mountDragon(container, dragon, options = {}) {
     let current = { ...options };
     let d = settled(dragon, current);
+    setPose(d, current.pose);
+    setFacing(d, current.facing);
     let width = 0, height = 0, view = null, quality = 2, slow = 0, last = 0, frame = 0, onScreen = true;
     const canvas = document.createElement('canvas');
     canvas.style.cssText = `display:block;width:100%;aspect-ratio:${LIVE_ASPECT}`;
@@ -157,6 +161,8 @@ export function mountDragon(container, dragon, options = {}) {
             const grown = changes.growth != null && changes.growth !== current.growth;
             current = { ...current, ...changes };
             if (grown) { d = settled(dragon, current); layout(); } else if (changes.mood) setMood(d, changes.mood);
+            if (grown || changes.pose) setPose(d, current.pose);
+            if (grown || changes.facing) setFacing(d, current.facing);
         },
         action(name) {
             if (name === 'happy') cheer(d);
