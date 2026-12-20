@@ -430,10 +430,11 @@ export async function openMap(root, { test = false } = {}) {
             dragRotate: false,
             keyboard: false,
             doubleClickZoom: false,
-            boxZoom: false
+            boxZoom: false,
+            // given here, not by enable() afterwards: enabling a handler that is already on changes nothing
+            scrollZoom: { around: 'center' },
+            touchZoomRotate: { around: 'center' }
         });
-        map.scrollZoom.enable({ around: 'center' });
-        map.touchZoomRotate.enable({ around: 'center' });
         turnWithFinger();
         const life = startLife($('.map-screen'));
         refreshHint();
