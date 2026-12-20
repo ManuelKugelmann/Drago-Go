@@ -18,7 +18,7 @@ const TREE_RADIUS_M = 420;
 const TREE_SPACING_M = 26;
 const TREE_KINDS = 4;
 /** Of the surveyed trees one in so many is drawn: outside a wood (parks, streets, gardens) and inside one (the taller ones only). */
-const TREES_ONE_IN = { open: 6, wood: 12 };
+const TREES_ONE_IN = { open: 9, wood: 12 };
 const DECOR_RADIUS_M = 260;
 const DECOR_SPACING_M = 15;
 const DECOR_KINDS = 4;
@@ -498,7 +498,7 @@ export function paintMap(map) {
         minzoom: 14.5,
         // Inside a wood only the taller trees are drawn: the ground and the paths show between them, and a forest
         // costs a phone half as much. The same trees at every zoom – nothing appears or vanishes while zooming.
-        // Outside a wood (parks, streets, gardens) one in six is drawn.
+        // Outside a wood (parks, streets, gardens) one in nine is drawn.
         filter: treeFilter(1),
         layout: {
             // small ones blossom, tall ones are firs, the rest leaf trees
@@ -543,12 +543,15 @@ export function paintMap(map) {
         }
         for (const spot of surveyed ? [] : treeSpots(center, TREE_RADIUS_M, TREE_SPACING_M)) {
             if (known.has(spot.key) || !bounds.contains([spot.lon, spot.lat])) continue;
-            const grows = growsTree(spot, treeGround(map, spot, groundLayers));
+            const ground = treeGround(map, spot, groundLayers);
+            const grows = growsTree(spot, ground);
+            // A blossom tree belongs in a park; in a wood it is a rare sight, the rest are leaf trees.
+            const kind = ground === 'wood' && spot.kind === 3 && spot.roll > 0.06 ? 1 : spot.kind;
             known.set(spot.key, grows ? {
                 type: 'Feature',
                 geometry: { type: 'Point', coordinates: [spot.lon, spot.lat] },
                 // Trees further south are drawn later, so they overlap the ones behind them.
-                properties: { icon: `tree-${spot.kind}`, order: -spot.lat }
+                properties: { icon: `tree-${kind}`, order: -spot.lat }
             } : null);
             changed ||= grows;
         }
