@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ISLANDS } from '../src/data/islands.js';
-import { TASKS, readIsland, newState, thingAt, passable, approach, complete, restore } from '../src/adventure/rules.js';
+import { SAVE_VERSION, TASKS, readIsland, newState, thingAt, passable, approach, complete, restore, savedStates } from '../src/adventure/rules.js';
 import { pathTo, pathNextTo } from '../src/adventure/path.js';
 
 const islands = ISLANDS.map(readIsland);
@@ -158,6 +158,33 @@ test('a stored adventure continues where it was; a broken or finished one starts
     // a position inside a tree or off the map falls back to the start, the rest is kept
     const moved = restore(first, { ...stored, x: 0, y: 0 });
     assert.deepEqual([moved.x, moved.y, moved.berries], [fresh.x, fresh.y, 1]);
+});
+
+test('in every level the gate, the water and the guardian really close something off', () => {
+    for (const island of islands) {
+        const state = newState(island);
+        const reachable = new Set(island.things.filter((each) => pathNextTo(island, state, each)).map((each) => each.id));
+        const chests = island.things.filter((each) => each.kind === 'chest');
+        assert.deepEqual(chests.filter((chest) => reachable.has(chest.id)).map((chest) => chest.holds), ['key'], island.id);
+        assert.ok(!reachable.has(island.things.find((each) => each.kind === 'creature').id), island.id);
+        assert.ok(island.things.filter((each) => each.kind === 'bush' && reachable.has(each.id)).length >= 1, island.id);
+    }
+});
+
+test('a cave level names its own berries', () => {
+    const cave = islands.find((island) => island.theme === 'cave');
+    assert.equal(first.theme, 'island');
+    const bush = cave.things.find((each) => each.kind === 'bush'), creature = cave.things.find((each) => each.kind === 'creature');
+    assert.match(complete(cave, newState(cave), bush).text, /eine Glühbeere\./);
+    assert.match(approach(cave, newState(cave), creature).text, /3 Glühbeeren/);
+    assert.match(approach(first, newState(first), thing(first, 'creature')).text, /3 Beeren/);
+});
+
+test('stored states are kept per level, and an older save keeps its one state', () => {
+    const state = newState(first);
+    assert.deepEqual(savedStates({ version: SAVE_VERSION, count: 2, states: { sea: { island: 'sea' } } }), { sea: { island: 'sea' } });
+    assert.deepEqual(savedStates({ version: 1, count: 0, state }), { [first.id]: state });
+    for (const empty of [undefined, null, {}, { version: 1, count: 1, state: null }, { version: SAVE_VERSION, states: null }, { version: 9, states: { a: 1 } }]) assert.deepEqual(savedStates(empty), {});
 });
 
 test('the adventure rules stay pure', () => {

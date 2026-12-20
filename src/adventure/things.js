@@ -36,14 +36,15 @@ function line(ctx, T, points, color = INK) {
 const shadow = (ctx, px, py, T, wide = 0.36) => ellipse(ctx, px + T / 2, py + T * 0.86, T * wide, T * 0.11, 'rgb(40 60 40 / 0.26)');
 
 const DRAW = {
-    bush(ctx, px, py, T, { done }) {
+    bush(ctx, px, py, T, { done, cave }) {
         shadow(ctx, px, py, T);
-        ellipse(ctx, px + T / 2, py + T * 0.58, T * 0.38, T * 0.3, C.hedge);
-        ellipse(ctx, px + T * 0.45, py + T * 0.52, T * 0.28, T * 0.2, C.wood);
+        ellipse(ctx, px + T / 2, py + T * 0.58, T * 0.38, T * 0.3, cave ? '#3f6f6c' : C.hedge);
+        ellipse(ctx, px + T * 0.45, py + T * 0.52, T * 0.28, T * 0.2, cave ? '#56908a' : C.wood);
         if (done) return;
         for (const [x, y] of [[0.3, 0.52], [0.52, 0.42], [0.68, 0.6], [0.44, 0.7]]) {
-            ellipse(ctx, px + T * x, py + T * y, T * 0.075, T * 0.075, BERRY);
-            ellipse(ctx, px + T * (x - 0.02), py + T * (y - 0.025), T * 0.022, T * 0.022, '#ffd5dc');
+            if (cave) ellipse(ctx, px + T * x, py + T * y, T * 0.13, T * 0.13, 'rgb(150 255 235 / 0.3)'); // they glow
+            ellipse(ctx, px + T * x, py + T * y, T * 0.075, T * 0.075, cave ? '#8ff0e0' : BERRY);
+            ellipse(ctx, px + T * (x - 0.02), py + T * (y - 0.025), T * 0.022, T * 0.022, cave ? '#ffffff' : '#ffd5dc');
         }
     },
     chest(ctx, px, py, T, { done }) {
@@ -133,7 +134,7 @@ const DRAW = {
 /** Draws one thing at its tile. `T` is the tile size in CSS px. */
 export function drawThing(ctx, island, state, thing, T) {
     DRAW[thing.kind]?.(ctx, thing.x * T, thing.y * T, T, {
-        done: Boolean(state.done[thing.id]), steps: state.steps[thing.id] ?? 0, placed: state.placed, wanted: island.gems,
+        done: Boolean(state.done[thing.id]), steps: state.steps[thing.id] ?? 0, placed: state.placed, wanted: island.gems, cave: island.theme === 'cave',
         turned: island.tiles[thing.y][thing.x - 1] === 'river',
     });
 }

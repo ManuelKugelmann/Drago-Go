@@ -1,6 +1,7 @@
 // "Abenteuer": the child's dragon walks a small island. Tap where to go; chests, the bridge, the sleeping
 // guardian and the hungry creature each want a solved task. Three gems for the shrine finish the island.
-// Progress is kept per friend under the storage key `adventure`, so the child can stop and go on later.
+// Progress is kept per friend and level under the storage key `adventure` (see savedStates in rules.js),
+// so the child can stop and go on later.
 import './adventure.css';
 import { ISLANDS } from '../data/islands.js';
 import { newRecord, taskSolved } from '../care/care.js';
@@ -12,12 +13,12 @@ import { earnStars } from '../garden/earn.js';
 import { askTask } from '../home/task.js';
 import { load, update } from '../storage/storage.js';
 import { pathNextTo, pathTo } from './path.js';
-import { approach, complete, readIsland, restore, thingAt } from './rules.js';
+import { SAVE_VERSION, approach, complete, readIsland, restore, savedStates, thingAt } from './rules.js';
 import { createScene, drawScene, resizeScene, tileAt } from './scene.js';
 
 const STEP = 0.17; // seconds per tile
 const MAX_FRAME = 0.05;
-const VERSION = 1;
+const SKY = { island: '#78c6d8', cave: '#2b2a38' }; // what shows where the level ends
 
 function pictureOf(friend) {
     try {
@@ -32,12 +33,15 @@ function pictureOf(friend) {
 
 const quietly = (promise) => Promise.resolve(promise).catch((error) => console.warn(error));
 
-/** Opens the adventure over the current screen. Resolves when it is closed: { finished: was an island finished? }. */
-export async function openAdventure({ friend, grade }) {
+/**
+ * Opens the adventure over the current screen. `level` is a level id from src/data/islands.js; without one
+ * (or with an unknown one) the levels take turns. Resolves when it is closed: { finished: was the level finished? }.
+ */
+export async function openAdventure({ friend, grade, level }) {
     const saved = (await load('adventure', {}))?.[friend.id];
     let islandsDone = Number.isInteger(saved?.count) && saved.count >= 0 ? saved.count : 0;
-    const island = readIsland(ISLANDS[islandsDone % ISLANDS.length]);
-    let state = restore(island, saved?.version === VERSION ? saved.state : null);
+    const island = readIsland(ISLANDS.find((one) => one.id === level) ?? ISLANDS[islandsDone % ISLANDS.length]);
+    let state = restore(island, savedStates(saved)[island.id]);
 
     const root = document.createElement('div');
     root.className = 'adventure';
@@ -47,7 +51,7 @@ export async function openAdventure({ friend, grade }) {
         <header class="adventure-header"><h2></h2><button type="button" class="adventure-close secondary">Zurück</button></header>
         <canvas class="adventure-map" aria-label="Die Insel. Tippe, wohin dein Drache laufen soll."></canvas>
         <ul class="adventure-bag" aria-label="Das hast du dabei">
-            <li><span aria-hidden="true">🍓</span><b data-count="berries"></b><small>Beeren</small></li>
+            <li><span aria-hidden="true">${island.theme === 'cave' ? '🫐' : '🍓'}</span><b data-count="berries"></b><small>${island.berry}n</small></li>
             <li><span aria-hidden="true">🔑</span><b data-count="keys"></b><small>Schlüssel</small></li>
             <li><span aria-hidden="true">💎</span><b data-count="gems"></b><small>Edelsteine</small></li>
             <li><span aria-hidden="true">✨</span><b data-count="placed"></b><small>im Schrein</small></li>
@@ -56,6 +60,7 @@ export async function openAdventure({ friend, grade }) {
     const $ = (selector) => root.querySelector(selector);
     const canvas = $('.adventure-map'), doButton = $('.adventure-do');
     $('h2').textContent = island.name;
+    canvas.style.background = SKY[island.theme] ?? SKY.island;
     const scene = createScene(island, pictureOf(friend));
 
     let route = [], arrived = null, target = null;
@@ -77,7 +82,11 @@ export async function openAdventure({ friend, grade }) {
         const hop = Math.sin(progress * Math.PI);
         drawScene(scene, canvas, state, { x: from.x + (state.x - from.x) * progress, y: from.y + (state.y - from.y) * progress, hop, facing }, target);
     }
-    const keep = () => quietly(update('adventure', {}, (all) => ({ ...all, [friend.id]: { version: VERSION, count: islandsDone, state: finished ? null : state } })));
+    const keep = () => quietly(update('adventure', {}, (all) => {
+        const states = { ...savedStates(all?.[friend.id]) };
+        if (finished) delete states[island.id]; else states[island.id] = state;
+        return { ...all, [friend.id]: { version: SAVE_VERSION, count: islandsDone, states } };
+    }));
 
     function frame(ms) {
         if (!canvas.isConnected) { running = false; return; }

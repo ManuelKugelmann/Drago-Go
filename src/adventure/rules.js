@@ -24,7 +24,7 @@ export function readIsland(data) {
         things.push(thing);
         return kind === 'bridge' ? 'river' : 'grass';
     }));
-    return { id: data.id, name: data.name, gems: data.gems, wish: data.wish, creature: data.creature, width: data.rows[0].length, height: data.rows.length, tiles, things, start };
+    return { id: data.id, name: data.name, theme: data.theme ?? 'island', berry: data.berry ?? 'Beere', gems: data.gems, wish: data.wish, creature: data.creature, width: data.rows[0].length, height: data.rows.length, tiles, things, start };
 }
 
 export function newState(island) {
@@ -53,7 +53,7 @@ export function approach(island, state, thing) {
     const ask = (text) => ({ can: true, ask: true, text });
     const now = (text) => ({ can: true, ask: false, text });
     switch (thing.kind) {
-        case 'bush': return done ? no('Hier wachsen gerade keine Beeren mehr.') : now('Beeren!');
+        case 'bush': return done ? no(`Hier wachsen gerade keine ${island.berry}n mehr.`) : now(`${island.berry}n!`);
         case 'chest': return done ? no('Die Truhe ist schon leer.') : ask('Die Truhe hat ein Rätselschloss. Löse die Aufgabe!');
         case 'gate':
             if (done) return no('Das Tor ist offen.');
@@ -66,8 +66,8 @@ export function approach(island, state, thing) {
             return ask(stepsLeft(state, thing) === TASKS.guardian ? 'Der Steinwächter schläft tief. Weck ihn sanft mit einer Aufgabe.' : 'Er blinzelt schon. Noch eine Aufgabe!');
         case 'creature':
             if (done) return no(`${island.creature} ist satt und winkt dir.`);
-            if (state.berries < island.wish) return no(`${island.creature} hat Hunger: „Bringst du mir ${island.wish} Beeren?“ Du hast ${state.berries}.`);
-            return ask(`${island.creature}: „Oh, Beeren! Hilfst du mir noch bei meiner Aufgabe?“`);
+            if (state.berries < island.wish) return no(`${island.creature} hat Hunger: „Bringst du mir ${island.wish} ${island.berry}n?“ Du hast ${state.berries}.`);
+            return ask(`${island.creature}: „Oh, ${island.berry}n! Hilfst du mir noch bei meiner Aufgabe?“`);
         case 'shrine':
             if (state.finished) return no('Alle Steine leuchten.');
             return state.gems > 0 ? now('Du legst deine Steine in den Schrein.') : no(`Im Schrein fehlen noch ${island.gems - state.placed} Edelsteine.`);
@@ -89,17 +89,17 @@ export function complete(island, state, thing) {
         if (stepsLeft(next, thing) > 0) return { state: next, text: thing.kind === 'bridge' ? 'Ein Brett liegt. Noch eins!' : 'Der Steinwächter blinzelt. Noch eine Aufgabe!' };
     }
     switch (thing.kind) {
-        case 'bush': finish(); next.berries += 1; return { state: next, text: `Du pflückst eine Beere. Jetzt hast du ${next.berries}.` };
+        case 'bush': finish(); next.berries += 1; return { state: next, text: `Du pflückst eine ${island.berry}. Jetzt hast du ${next.berries}.` };
         case 'chest': { finish(); const [what, text] = GAINS[thing.holds]; next[what] += 1; return { state: next, text }; }
         case 'gate': finish(); next.keys -= 1; return { state: next, text: 'Klick! Das Tor geht auf.' };
-        case 'bridge': finish(); return { state: next, text: 'Die Brücke ist fertig! Jetzt kommst du über den Fluss.' };
+        case 'bridge': finish(); return { state: next, text: 'Die Brücke ist fertig! Jetzt kommst du über das Wasser.' };
         case 'guardian': finish(); return { state: next, text: 'Der Steinwächter gähnt, lächelt und macht dir Platz.' };
         case 'creature': finish(); next.berries -= island.wish; next.gems += 1; return { state: next, text: `${island.creature}: „Danke! Der hier ist für dich.“ Du bekommst einen Edelstein!` };
         case 'shrine': {
             next.placed += next.gems;
             next.gems = 0;
             next.finished = next.placed >= island.gems;
-            return { state: next, text: next.finished ? 'Alle Steine leuchten. Die Insel ist geschafft!' : `${next.placed} von ${island.gems} Steinen leuchten.` };
+            return { state: next, text: next.finished ? 'Alle Steine leuchten. Geschafft!' : `${next.placed} von ${island.gems} Steinen leuchten.` };
         }
         default: return { state, text: '' };
     }
@@ -118,4 +118,13 @@ export function restore(island, saved) {
     const state = { ...fresh, keys: numbers[0], gems: numbers[1], berries: numbers[2], placed: numbers[3], done: { ...saved.done }, steps: { ...saved.steps } };
     if (passable(island, state, saved.x, saved.y)) { state.x = saved.x; state.y = saved.y; }
     return state;
+}
+
+/** Version of what is stored for one friend: { version, count: levels finished, states: { [levelId]: state } }. */
+export const SAVE_VERSION = 2;
+
+/** The stored states by level. A save of version 1 held one state only; it is kept for its level. */
+export function savedStates(saved) {
+    if (saved?.version === SAVE_VERSION && saved.states && typeof saved.states === 'object') return saved.states;
+    return saved?.version === 1 && saved.state?.island ? { [saved.state.island]: saved.state } : {};
 }
