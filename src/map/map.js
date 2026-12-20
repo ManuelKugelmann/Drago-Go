@@ -179,11 +179,27 @@ export async function openMap(root, { test = false } = {}) {
         hint.hidden = !text;
     }
 
+    /**
+     * Shows a short message. Messages wait for each other: two things often happen in the same moment (a dragon
+     * joins and a goal is done), and the child should be able to read both.
+     */
+    const toastQueue = [];
     function toast(text, ms = 3500) {
-        toastEl.textContent = text;
+        if (!toastEl.hidden && toastEl.textContent === text) return;
+        toastQueue.push({ text, ms });
+        if (toastEl.hidden) nextToast();
+    }
+    function nextToast() {
+        const next = toastQueue.shift();
+        if (!next) {
+            toastEl.hidden = true;
+            return;
+        }
+        toastEl.textContent = next.text;
         toastEl.hidden = false;
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => { toastEl.hidden = true; }, ms);
+        // with more toastQueue, each one gets a shorter turn so the queue never drags
+        toastTimer = setTimeout(nextToast, toastQueue.length > 1 ? Math.min(next.ms, 2200) : next.ms);
     }
 
     /** Species for a spawn, or null while the terrain under it is not known yet. */
