@@ -328,3 +328,24 @@ test('camp clear zone: far places step aside, places in reach always stay', asyn
     assert.equal(hiddenByCamp(move(me, 59, 180), me, spots, 60), false, 'at the edge of reach');
     assert.equal(hiddenByCamp(move(me, 84, 0), me, spots, 60), false, 'far from every camp object');
 });
+
+test('walking: every full stretch pays once; standing, jitter and driving pay nothing', async () => {
+    const { addStep, STRETCH_M, MAX_SPEED, MIN_STEP_M } = await import('../src/map/walk.js');
+    const { offset: move } = await import('../src/map/geo.js');
+    const start = { lat: 48.1, lon: 11.5 };
+    let walked = 0, paid = 0;
+    let here = start;
+    for (let i = 0; i < 40; i++) { // forty steps of 20 m in 15 s each = 800 m
+        const next = move(here, 20, 90);
+        const step = addStep(walked, here, next, 15);
+        walked = step.walked; paid += step.stretches; here = next;
+    }
+    assert.ok(Math.abs(walked - 800) < 1, String(walked));
+    assert.equal(paid, Math.floor(800 / STRETCH_M));
+    assert.deepEqual(addStep(100, start, move(start, MIN_STEP_M - 1, 0), 5), { walked: 100, stretches: 0 }, 'jitter');
+    assert.deepEqual(addStep(100, start, move(start, (MAX_SPEED + 1) * 10, 0), 10), { walked: 100, stretches: 0 }, 'too fast');
+    assert.deepEqual(addStep(100, start, move(start, 500, 0), 2), { walked: 100, stretches: 0 }, 'a jumping fix');
+    assert.deepEqual(addStep(100, null, start, 5), { walked: 100, stretches: 0 }, 'first fix');
+    assert.deepEqual(addStep('broken', start, start, 5), { walked: 0, stretches: 0 }, 'broken storage');
+    assert.equal(addStep(STRETCH_M - 5, start, move(start, 10, 0), 8).stretches, 1);
+});

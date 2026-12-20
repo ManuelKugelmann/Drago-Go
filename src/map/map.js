@@ -29,6 +29,8 @@ import { watchFrameRate } from './quality.js';
 import { spawnsAtLure } from './places.js';
 import { spawnsAround } from './spawn.js';
 import { categoryFromTerrain, followsTerrain } from './terrain.js';
+import { STRETCH_M, addStep } from './walk.js';
+import { START_FOOD, addFood } from '../care/food.js';
 
 setWorkerUrl(workerUrl);
 
@@ -298,7 +300,34 @@ export async function openMap(root, { test = false } = {}) {
         if (mapReady && me) map.getSource('reach')?.setData(circlePolygon(me, REACH_M));
     }
 
+    /** The fix before this one and when it came; only lives in memory. */
+    let lastFix = null;
+    async function countWalk(place) {
+        const now = Date.now();
+        const from = lastFix;
+        // A vague fix (indoors, between houses) would add metres nobody walked.
+        if (place.accuracy > 40) return;
+        lastFix = { lat: place.lat, lon: place.lon, time: now };
+        if (!from) return;
+        // In test mode a tap is a walk at a child's pace.
+        const seconds = test ? distanceMeters(from, place) / 1.4 : (now - from.time) / 1000;
+        let stretches = 0;
+        await update('walk', 0, (walked) => {
+            const step = addStep(walked, from, place, seconds);
+            stretches = step.stretches;
+            return step.walked;
+        });
+        if (!stretches) return;
+        const food = await update('food', START_FOOD, (have) => addFood(have, stretches));
+        const el = $('.map-food');
+        el.textContent = food === 1 ? '1 Beere' : `${food} Beeren`;
+        el.hidden = false;
+        emit('walk:stretch', { meters: stretches * STRETCH_M });
+        toast(`Du bist ${STRETCH_M} m gelaufen. Eine Beere für dich!`);
+    }
+
     function setPlace(place) {
+        countWalk(place);
         me = { lat: place.lat, lon: place.lon };
         if (!map) createMap();
         meMarker.setLngLat([me.lon, me.lat]);

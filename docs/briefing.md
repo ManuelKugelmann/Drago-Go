@@ -145,6 +145,7 @@ Further keys, each owned by its module: `growth` (experience per friend), `stars
 `garden` (finished garden steps and looks), `base` (`{ done, dug }`: discovered caverns and passages),
 `adventure` (progress per friend), `quests` (today's goals), `sound` (on/off),
 `cave` (`{ friendId, level }`: the cave whose entrance stands at the camp).
+`walk` (a number: metres walked in total – never where; every 300 m pays one berry, `src/map/walk.js`).
 
 ### Care – `src/care/care.js`
 
@@ -161,7 +162,7 @@ Records live under the storage key `care` = `{ [friendId]: { fedAt, taskAt } }`;
 
 ```js
 emit('friend:new', friend)   on('friend:new', fn)
-// also: 'cave:exit' { friendId, level }, 'quest:done' { id, stars, berries }, 'quests:changed' {},
+// also: 'walk:stretch' { meters } (a full stretch was walked), 'cave:exit' { friendId, level }, 'quest:done' { id, stars, berries }, 'quests:changed' {},
 //       'task:solved' { friendId | null }, 'game:won' { friendId, game }, 'dragon:fed' { friendId },
 //       'berries:picked' { count }, 'island:done' { friendId }
 ```

@@ -27,6 +27,7 @@ verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richt
 - Das Gelände bestimmt die Drachen: am Wasser eher Wasserdrachen, im Park und Wald eher Walddrachen.
 - Gemalte Karte mit Bäumen. An Bushaltestellen und Spielplätzen kommen mehr Drachen vorbei.
 - An Geschäften und anderen Orten wachsen Beerenbüsche: dort pflückt man Futter für die Drachen.
+- Laufen lohnt sich: alle 300 m gibt es eine Beere. Gespeichert wird nur die Zahl der Meter, nie der Weg.
 - Wer näher als 60 m ist, kann einen Drachen antippen. Nach drei gelösten Aufgaben kommt er mit.
 - Beim ersten Start fragt das Spiel nach der Klasse; danach richten sich die Aufgaben.
 - Das Lager wandert auf der Karte mit: Drachenhöhle, Gartentor, Tafel mit den Zielen für heute und – nach einem
