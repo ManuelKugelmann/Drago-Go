@@ -22,6 +22,7 @@ import { startLife } from './life.js';
 import { TEST_START, watchLocation } from './location.js';
 import { paintMap } from './paint.js';
 import { createPlaceMarkers } from './placeMarkers.js';
+import { watchFrameRate } from './quality.js';
 import { spawnsAtLure } from './places.js';
 import { spawnsAround } from './spawn.js';
 import { categoryFromTerrain, followsTerrain } from './terrain.js';
@@ -81,6 +82,8 @@ export async function openMap(root, { test = false } = {}) {
     let following = true;
     let inEncounter = false;
     let stopWatching = () => {};
+    /** Set on slow phones: dragons stand still and get no new animated loops. */
+    let calm = false;
     let growTrees = () => {};
     /** Berry bushes and meeting points; set once the map has loaded. */
     let placeMarkers = null;
@@ -195,7 +198,7 @@ export async function openMap(root, { test = false } = {}) {
         requestAnimationFrame(paint);
     }
     function animate(dragon, element) {
-        if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+        if (calm || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
         waiting.push({ dragon, element });
         if (!working) {
             working = true;
@@ -297,7 +300,19 @@ export async function openMap(root, { test = false } = {}) {
             pitch: 45,
             maxPitch: 60
         });
-        startLife($('.map-screen'));
+        const life = startLife($('.map-screen'));
+        // On a phone that cannot keep up, show a little less rather than stutter.
+        watchFrameRate((level) => {
+            if (level === 1) {
+                life.stop();
+                // wider spacing: the map's own thinning leaves about half the trees
+                if (map.getLayer('real-trees')) map.setLayoutProperty('real-trees', 'icon-padding', 14);
+            } else {
+                calm = true; // no strolling, no new animated loops
+                if (map.getLayer('real-trees')) map.setLayoutProperty('real-trees', 'icon-padding', 30);
+                if (map.getLayer('relief')) map.setLayoutProperty('relief', 'visibility', 'none');
+            }
+        });
         camp = createCamp(map, {
             // The number of dragons may have changed in there (it cannot today, but the sign stays honest).
             home: async () => { await openHome(); friends = await load('friends', []); showFriends(); },
@@ -370,7 +385,7 @@ export async function openMap(root, { test = false } = {}) {
         // Dragons do not stand still: each strolls a slow loop around its place.
         if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
             setInterval(() => {
-                if (document.hidden || inEncounter) return;
+                if (document.hidden || inEncounter || calm) return;
                 const seconds = Date.now() / 1000;
                 for (const { dragon, marker } of shown.values()) {
                     const at = wanderAround(dragon, dragon.seed, seconds);

@@ -305,3 +305,14 @@ test('wandering: a dragon stays near its place, moves slowly, and is the same fo
     assert.deepEqual(wanderAround(PLACE, 123456789, 100), wanderAround(PLACE, 123456789, 100));
     assert.notDeepEqual(wanderAround(PLACE, 123456789, 100), wanderAround(PLACE, 987654321, 100));
 });
+
+import { SLOW_FRAME_MS, WINDOW, isSlow } from '../src/map/quality.js';
+
+test('quality: steady slow frames count as stutter, smooth frames and single long gaps do not', () => {
+    assert.equal(isSlow(Array(WINDOW).fill(16.7)), false);
+    assert.equal(isSlow(Array(WINDOW).fill(SLOW_FRAME_MS + 10)), true);
+    // mostly smooth with a few hiccups
+    assert.equal(isSlow([...Array(WINDOW - 6).fill(17), ...Array(6).fill(120)]), false);
+    // the tab was hidden: one huge gap and too few real frames to judge
+    assert.equal(isSlow([5000, 60, 60, 60]), false);
+});
