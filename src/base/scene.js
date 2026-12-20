@@ -10,7 +10,7 @@ function cavern(room) {
     const middle = room.x + room.width / 2;
     return `<rect x="${left}" y="${top}" width="${width}" height="${SCENE.roomHeight}" rx="44" fill="url(#base-wall)"/>
         ${room.id === 'mouth' ? `<rect x="-60" y="${top}" width="170" height="${SCENE.roomHeight}" fill="url(#base-day)"/>` : ''}
-        <ellipse cx="${middle}" cy="${top + 62}" rx="${room.width * 0.42}" ry="120" fill="url(#base-light)" class="base-glow"/>
+        <ellipse cx="${middle}" cy="${top + 62}" rx="${room.width * 0.42}" ry="120" fill="url(#base-light)"/>
         <rect x="${left + 6}" y="${room.floor - 6}" width="${width - 12}" height="16" rx="8" fill="${ROCK_LIGHT}"/>
         <path d="M${middle} ${top} v26" stroke="#3a2418" stroke-width="3"/>
         <rect x="${middle - 9}" y="${top + 26}" width="18" height="24" rx="5" fill="#ffd66b" stroke="#3a2418" stroke-width="2.5"/>
@@ -56,23 +56,24 @@ export function rockSvg(layout) {
     </svg>`;
 }
 
-/** The far layer behind the rock: clouds and two small rocks drifting by. `width` in scene units. */
+/** Where the clouds of the far layer float: [{ x, y }] in scene units, for a sky `width` wide. */
+export const cloudSpots = (width) => Array.from({ length: Math.ceil(width / 260) }, (_, i) => ({ x: 90 + i * 260, y: 70 + ((i * 97) % 5) * 96 }));
+
+/** One cloud, 160 x 64 units. */
+export const CLOUD_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 64" aria-hidden="true"><g fill="#ffffff" opacity="0.8"><ellipse cx="78" cy="40" rx="78" ry="24"/><ellipse cx="110" cy="24" rx="50" ry="22"/></g></svg>';
+
+/** The far layer behind the rock: two small rocks floating far away. `width` in scene units. */
 export function skySvg(width) {
-    const clouds = Array.from({ length: Math.ceil(width / 260) }, (_, i) => {
-        const x = 90 + i * 260, y = 70 + ((i * 97) % 5) * 96;
-        return `<g class="base-cloud" style="animation-delay:${-i * 7}s"><ellipse cx="${x}" cy="${y}" rx="78" ry="24"/><ellipse cx="${x + 46}" cy="${y - 14}" rx="50" ry="22"/></g>`;
-    }).join('');
     const islet = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-60 0 Q0 -16 60 0 L34 34 L10 70 L-18 40 Z" fill="#9db0bf"/><path d="M-60 0 Q0 -16 60 0 Q0 10 -60 0 Z" fill="#a9cf9a"/></g>`;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${H}" preserveAspectRatio="none" aria-hidden="true">
-        <g fill="#ffffff" opacity="0.8">${clouds}</g>${islet(width * 0.22, 470, 1)}${islet(width * 0.7, 250, 0.7)}</svg>`;
+        ${islet(width * 0.22, 470, 1)}${islet(width * 0.7, 250, 0.7)}</svg>`;
 }
 
-/** The near layer in front of the rock: hanging vines. `width` in scene units. */
-export function vinesSvg(width) {
-    const vines = Array.from({ length: Math.ceil(width / 330) }, (_, i) => {
-        const x = 150 + i * 330, long = 90 + ((i * 53) % 3) * 40;
-        const leaves = Array.from({ length: Math.floor(long / 22) }, (_, k) => `<ellipse cx="${x + (k % 2 ? 9 : -9)}" cy="${78 + k * 22}" rx="9" ry="5" fill="#6fa85a"/>`).join('');
-        return `<g class="base-vine" style="transform-origin:${x}px 60px;animation-delay:${-i * 1.3}s"><path d="M${x} 60 q10 ${long / 2} 0 ${long}" fill="none" stroke="#4f8a45" stroke-width="4" stroke-linecap="round"/>${leaves}</g>`;
-    }).join('');
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${H}" preserveAspectRatio="none" aria-hidden="true">${vines}</svg>`;
+/** The vines of the near layer, hanging from the grass: [{ x, long }] in scene units, for a layer `width` wide. */
+export const vineSpots = (width) => Array.from({ length: Math.ceil(width / 330) }, (_, i) => ({ x: 150 + i * 330, long: 90 + ((i * 53) % 3) * 40 }));
+
+/** One vine, 40 units wide and `long` units high, hanging from the middle of its top edge. */
+export function vineSvg(long) {
+    const leaves = Array.from({ length: Math.floor(long / 22) }, (_, k) => `<ellipse cx="${k % 2 ? 29 : 11}" cy="${18 + k * 22}" rx="9" ry="5" fill="#6fa85a"/>`).join('');
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 ${long}" aria-hidden="true"><path d="M20 0 q10 ${long / 2} 0 ${long - 4}" fill="none" stroke="#4f8a45" stroke-width="4" stroke-linecap="round"/>${leaves}</svg>`;
 }

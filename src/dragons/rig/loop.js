@@ -9,10 +9,11 @@ const WARM_UP_ROUNDS = 6; // loops run before the pictures are taken, until slow
 const BLINK_AT = 0.72; // where in the loop the eyes close for one frame
 
 /**
- * Poses the dragon at `count` evenly spaced moments of a loop of `seconds` and calls show(index) at each.
- * The loop is run a few times before, so the springs of head and tail are already swinging in step.
+ * Poses the dragon at `count` evenly spaced moments of a loop of `seconds`, one per step: yields the index
+ * while the dragon stands in that pose. The loop is run a few times before the first pose, so the springs of
+ * head and tail are already swinging in step. Do not touch the dragon between the steps.
  */
-export function eachLoopFrame(d, count, seconds, show) {
+export function* loopFrames(d, count, seconds) {
     const look = { ...d.lookT }, clock = d.clock, breath = d.br, flap = d.flapPh, chance = d.rng;
     d.rng = () => 1; // no sudden glances or stretches inside the loop
     const breaths = Math.max(1, Math.round(seconds * lerp(0.95, 0.3, d.g)));
@@ -32,9 +33,14 @@ export function eachLoopFrame(d, count, seconds, show) {
             if (round < WARM_UP_ROUNDS) continue;
             const open = d.eye;
             if (index === blinkFrame) d.eye = 0;
-            show(index);
+            yield index;
             d.eye = open;
         }
     }
     d.rng = chance; d.clock = clock; d.br = breath; d.flapPh = flap; // the next loop starts where this one did
+}
+
+/** All poses of the loop at once: calls show(index) at each. */
+export function eachLoopFrame(d, count, seconds, show) {
+    for (const index of loopFrames(d, count, seconds)) show(index);
 }

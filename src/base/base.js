@@ -3,7 +3,7 @@
 import './base.css';
 import { openBook } from '../book/book.js';
 import { SCENE, SIGNS, TEXTS } from '../data/base.js';
-import { dragonImage, dragonStrip, mountDragon } from '../dragons/canvas.js';
+import { dragonImage, dragonStripSteps, mountDragon } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { gamesFor, playGame } from '../games/games.js';
 import { earnStars } from '../garden/earn.js';
@@ -11,17 +11,25 @@ import { openGarden } from '../garden/garden.js';
 import { NO_FRIENDS_TEXT, RESTED_TEXT, basketText, createKeeper } from '../home/keeper.js';
 import { askTask } from '../home/task.js';
 import { load, update } from '../storage/storage.js';
-import { baseLayout } from './layout.js';
-import { rockSvg, skySvg, vinesSvg } from './scene.js';
+import { baseLayout, nearestPlace } from './layout.js';
+import { CLOUD_SVG, cloudSpots, rockSvg, skySvg, vineSpots, vineSvg } from './scene.js';
 import { THINGS, thingSvg } from './things.js';
 
-const FRONT_HEIGHT = 184; // px of the ledge in front, where the chosen dragon stands
+const FRONT_HEIGHT = 200; // px of the ledge in front, where the chosen dragon stands
 const FAR = 0.35, NEAR = 1.2; // how much the layers behind and in front move with the rooms
 const SIGN_SECONDS = 2.6, WELCOME_SECONDS = 4;
 /** How a care mood looks on the dragon. */
 const RIG_MOOD = { happy: 'happy', hungry: 'grumpy', curious: 'curious', sick: 'sleepy' };
 const boxOf = (growth) => 130 + growth * 50;
-const FOOT = 0.14; // share of a picture below the dragon's feet // scene units of a dragon's picture
+const FOOT = 0.14; // share of a picture below the dragon's feet
+const BODY = 0.56; // share of a picture's width that can be tapped, so neighbours and things stay reachable
+const STRIP_MAX = 128; // px: a moving picture is painted no larger than this and stretched
+const STRIPS_KEPT = 24;
+const DRAG_START = 10; // px a finger moves before a tap on the basket becomes carrying a berry
+const DROP_REACH = 95; // scene units around a dragon where a dropped berry is its own
+
+// Moving pictures that are already painted, by friend and look: opening the home again costs nothing.
+const strips = new Map(); // scene units of a dragon's picture
 
 function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -57,9 +65,11 @@ export async function openBase() {
         const board = element('p', 'base-board');
         board.setAttribute('role', 'status');
         const front = element('div', 'base-front');
+        const way = thingButton('exit', SIGNS.exit); // the way out stays in reach wherever the child has panned
+        way.classList.add('base-way');
         world.append(rock);
         scroller.append(world);
-        screen.append(far, scroller, near, board, front);
+        screen.append(far, scroller, near, way, board, front);
 
         let unit = 1; // px per scene unit
         let layout = null;
@@ -68,7 +78,7 @@ export async function openBase() {
         let armed = false; // a berry is in the child's hand
         let rig = null;
         let chestTurn = 0;
-        let boardTimer = 0, pump = 0, closed = false;
+        let boardTimer = 0, pump = 0, closed = false, busy = false;
         const things = new Map(); // thing id -> button (the tappable ones)
         const dragons = new Map(); // friend id -> { button, picture, look }
         const jobs = []; // pictures still to paint, one per frame
@@ -99,38 +109,83 @@ export async function openBase() {
             });
         }
 
-        // A dragon's picture: at once a still, a moment later the moving strip. One picture is painted per frame.
+        const sizeOf = (friend) => Math.max(48, Math.round(boxOf(friend.growth) * unit));
+        const optionsOf = (resident) => ({ growth: resident.friend.growth, mood: RIG_MOOD[resident.mood] });
+
+        // A dragon's picture: at once a still. One picture is painted per frame.
         function paintDragon(entry, resident) {
             const { friend } = resident;
-            const size = Math.max(48, Math.round(boxOf(friend.growth) * unit));
-            const options = { growth: friend.growth, mood: RIG_MOOD[resident.mood] };
+            const size = sizeOf(friend), look = entry.look;
+            entry.resident = resident;
+            entry.button.style.width = `${Math.max(48, size * BODY)}px`;
+            entry.button.style.height = `${size}px`;
             entry.picture.style.width = entry.picture.style.height = `${size}px`;
-            const isCurrent = () => !closed && dragons.get(friend.id) === entry && entry.look === lookOf(resident);
+            entry.moving = false;
             jobs.push(() => {
-                if (!isCurrent()) return;
+                if (closed || dragons.get(friend.id) !== entry || entry.look !== look) return;
                 try {
-                    entry.picture.replaceChildren(dragonImage(friend, size, options));
+                    entry.picture.replaceChildren(dragonImage(friend, size, optionsOf(resident)));
                 } catch (error) {
                     console.warn(error);
                     entry.picture.innerHTML = dragonSvg(friend, size);
+                    entry.moving = true; // nothing more to paint
                     return;
                 }
-                jobs.push(() => {
-                    if (!isCurrent()) return;
-                    const strip = dragonStrip(friend, size, options);
-                    strip.canvas.style.animation = `base-strip ${strip.seconds}s steps(${strip.frames}) infinite`;
-                    strip.canvas.style.animationDelay = `${-((friend.seed ?? 0) % 24) / 10}s`;
-                    entry.picture.replaceChildren(strip.canvas);
-                });
+                if (entry.seen) animate(entry);
             });
             runJobs();
         }
+
+        // The still becomes a moving strip, but only for dragons the child can see; one picture of it per frame.
+        function animate(entry) {
+            if (entry.moving || entry.waiting) return;
+            entry.waiting = true;
+            const { friend } = entry.resident, look = entry.look;
+            const key = `${friend.id}/${look}`, size = sizeOf(friend);
+            let painting = null;
+            const step = () => {
+                if (closed || dragons.get(friend.id) !== entry || entry.look !== look) { entry.waiting = false; return; }
+                let strip = strips.get(key);
+                try {
+                    if (!strip) {
+                        painting = painting ?? dragonStripSteps(friend, Math.min(size, STRIP_MAX), optionsOf(entry.resident));
+                        if (painting.next()) { jobs.push(step); return; }
+                        strip = painting;
+                        strips.set(key, strip);
+                        if (strips.size > STRIPS_KEPT) strips.delete(strips.keys().next().value);
+                    }
+                } catch (error) {
+                    console.warn(error);
+                    entry.waiting = false;
+                    entry.moving = true;
+                    return;
+                }
+                entry.waiting = false;
+                strip.canvas.style.width = `${size * strip.frames}px`;
+                strip.canvas.style.height = `${size}px`;
+                strip.canvas.style.animation = `base-strip ${strip.seconds}s steps(${strip.frames}) infinite`;
+                strip.canvas.style.animationDelay = `${-((friend.seed ?? 0) % 24) / 10}s`;
+                entry.picture.replaceChildren(strip.canvas);
+                entry.moving = true;
+            };
+            jobs.push(step);
+            runJobs();
+        }
+
+        const inView = new IntersectionObserver((seen) => {
+            for (const one of seen) {
+                const entry = [...dragons.values()].find((dragon) => dragon.button === one.target);
+                if (!entry) continue;
+                entry.seen = one.isIntersecting;
+                if (entry.seen && entry.resident && entry.picture.firstChild) animate(entry);
+            }
+        }, { root: scroller });
 
         const lookOf = (resident) => `${resident.mood}/${resident.level}/${Math.round(boxOf(resident.friend.growth) * unit)}`;
 
         function placeDragons() {
             for (const [id, entry] of dragons) {
-                if (!residentOf(id)) { entry.button.remove(); dragons.delete(id); }
+                if (!residentOf(id)) { inView.unobserve(entry.button); entry.button.remove(); dragons.delete(id); }
             }
             for (const place of layout.places) {
                 const resident = residentOf(place.id);
@@ -141,9 +196,10 @@ export async function openBase() {
                     const picture = element('span', 'base-picture');
                     button.append(picture);
                     button.addEventListener('click', (event) => { event.stopPropagation(); tapDragon(place.id); });
-                    entry = { button, picture, look: '' };
+                    entry = { button, picture, look: '', resident: null, seen: false, moving: false, waiting: false };
                     dragons.set(place.id, entry);
                     world.append(button);
+                    inView.observe(button);
                 }
                 entry.button.setAttribute('aria-label', `${resident.friend.name}: ${resident.says}`);
                 entry.button.style.left = `${place.x * unit}px`;
@@ -165,6 +221,7 @@ export async function openBase() {
                     const node = tappable ? thingButton(id, SIGNS[id], { food: keeper.food() }) : element('span', `base-decor base-${id}`);
                     if (tappable) {
                         node.append(element('span', 'base-sign', SIGNS[id]));
+                        if (id === 'basket') carryBerries(node); // first, so the end of a carry is not taken for a tap
                         node.addEventListener('click', (event) => { event.stopPropagation(); showSign(node); tapThing(id); });
                         things.set(id, node);
                     } else {
@@ -184,8 +241,25 @@ export async function openBase() {
             rock.innerHTML = rockSvg(layout);
             far.style.width = `${wide}px`;
             far.innerHTML = skySvg(layout.width);
+            for (const [index, spot] of cloudSpots(layout.width).entries()) {
+                const cloud = element('span', 'base-cloud');
+                cloud.innerHTML = CLOUD_SVG;
+                cloud.style.cssText = `left:${spot.x * unit}px;top:${spot.y * unit}px;width:${160 * unit}px;animation-delay:${-index * 7}s`;
+                far.append(cloud);
+            }
             near.style.width = `${wide * NEAR}px`;
-            near.innerHTML = vinesSvg(layout.width * NEAR);
+            near.replaceChildren(...vineSpots(layout.width * NEAR).map((spot, index) => {
+                const vine = element('span', 'base-vine');
+                vine.innerHTML = vineSvg(spot.long);
+                vine.style.cssText = `left:${spot.x * unit}px;top:${60 * unit}px;width:${40 * unit}px;animation-delay:${-index * 1.3}s`;
+                return vine;
+            }));
+            for (const light of world.querySelectorAll('.base-light')) light.remove();
+            for (const room of layout.rooms) {
+                const light = element('span', 'base-light');
+                light.style.cssText = `left:${(room.x + room.width / 2) * unit}px;top:${(room.floor - SCENE.roomHeight + 40) * unit}px;width:${90 * unit}px;animation-delay:${-(room.x % 7) * 0.4}s`;
+                world.append(light);
+            }
             placeThings();
             for (const entry of dragons.values()) world.append(entry.button); // dragons stand in front of the things
         }
@@ -233,25 +307,32 @@ export async function openBase() {
             }
         }
 
-        async function feedDragon(id) {
+        // One thing at a time: a second tap while a berry is on its way or a panel opens does nothing.
+        async function once(act) {
+            if (busy) return;
+            busy = true;
+            try { await act(); } finally { busy = false; }
+        }
+
+        const feedDragon = (id) => once(async () => {
             armed = false;
             const { fed, says } = await keeper.feed(id, now());
             settle();
             if (chosen !== id) { chosen = id; showFront(says); } else refreshFront(says);
             if (fed) rig?.action('eat');
-        }
+        });
 
-        async function learnWith(id) {
+        const learnWith = (id) => once(async () => {
             const resident = residentOf(id);
             const solved = await away(() => askTask(resident.friend, keeper.grade));
             if (solved) cheer(await keeper.learned(id, 'task', now()));
-        }
+        });
 
-        async function playWith(id, game) {
+        const playWith = (id, game) => once(async () => {
             const resident = residentOf(id);
             const { won } = await away(() => playGame(game.id, { friend: resident.friend, grade: keeper.grade }));
             if (won) cheer(await keeper.learned(id, 'game', now()));
-        }
+        });
 
         function cheer(says) {
             settle();
@@ -297,7 +378,11 @@ export async function openBase() {
             const bubble = element('div', 'base-bubble');
             const says = element('p', 'base-says');
             says.setAttribute('role', 'status');
-            bubble.append(element('h3', '', friend.name), element('p', 'base-about', resident.about), says);
+            const growth = element('div', 'base-growth');
+            const post = element('span', 'base-post');
+            const level = element('span', 'base-tag');
+            growth.append(element('h3', '', friend.name), level, post);
+            bubble.append(growth, element('p', 'base-about', resident.about), says);
 
             const shelf = element('div', 'base-shelf');
             const tagged = (button, text) => { button.append(element('span', 'base-tag', text)); return button; };
@@ -311,15 +396,14 @@ export async function openBase() {
                 toy.addEventListener('click', () => playWith(friend.id, game));
                 shelf.append(toy);
             }
-            const growth = element('div', 'base-growth');
-            const post = element('span', 'base-post');
-            const level = element('span', 'base-tag');
-            growth.append(post, level);
-            shelf.append(growth);
 
             const top = element('div', 'base-top');
             top.append(stand, bubble);
             front.replaceChildren(top, shelf);
+            // more toys than fit: the row fades out at the edge where it goes on
+            const fade = () => shelf.classList.toggle('base-more', shelf.scrollLeft + shelf.clientWidth < shelf.scrollWidth - 4);
+            shelf.addEventListener('scroll', fade, { passive: true });
+            fade();
             frontParts = { says, bowl, slate, post, level };
             refreshFront(reply);
         }
@@ -340,6 +424,7 @@ export async function openBase() {
             cancelAnimationFrame(pump);
             clearTimeout(boardTimer);
             watcher.disconnect();
+            inView.disconnect();
             screen.remove();
             done();
         }
@@ -347,8 +432,8 @@ export async function openBase() {
         function tapThing(id) {
             const resident = residentOf(chosen);
             if (id === 'exit') leave();
-            else if (id === 'gate') away(() => openGarden());
-            else if (id === 'lectern') away(() => openBook());
+            else if (id === 'gate') once(() => away(() => openGarden()));
+            else if (id === 'lectern') once(() => away(() => openBook()));
             else if (id === 'basket') {
                 if (keeper.food() <= 0 || residents.length === 0) tell(residents.length ? basketText(0) : `${basketText(keeper.food())} ${NO_FRIENDS_TEXT}`);
                 else if (resident) feedDragon(chosen);
@@ -362,6 +447,41 @@ export async function openBase() {
             }
         }
 
+        // A berry can be carried from the basket and dropped on a dragon.
+        function carryBerries(basket) {
+            let from = null, berry = null, carried = false;
+            const follow = (event) => { berry.style.left = `${event.clientX}px`; berry.style.top = `${event.clientY}px`; };
+            basket.addEventListener('pointerdown', (event) => {
+                if (busy || keeper.food() <= 0 || residents.length === 0) return;
+                from = { x: event.clientX, y: event.clientY };
+                basket.setPointerCapture(event.pointerId);
+            });
+            basket.addEventListener('pointermove', (event) => {
+                if (!from) return;
+                if (!berry && Math.hypot(event.clientX - from.x, event.clientY - from.y) > DRAG_START) {
+                    berry = element('span', 'base-carried');
+                    berry.innerHTML = thingSvg('berry');
+                    screen.append(berry);
+                }
+                if (berry) follow(event);
+            });
+            const drop = (event) => {
+                if (berry) {
+                    const box = world.getBoundingClientRect();
+                    const place = event.type === 'pointerup' ? nearestPlace(layout.places, (event.clientX - box.left) / unit, (event.clientY - box.top) / unit,
+                        DROP_REACH, (one) => boxOf(residentOf(one.id).friend.growth) * 0.6) : null;
+                    berry.remove();
+                    carried = true;
+                    if (place) feedDragon(place.id); else tell(TEXTS.pickDragonToFeed);
+                }
+                from = berry = null;
+            };
+            basket.addEventListener('pointerup', drop);
+            basket.addEventListener('pointercancel', drop);
+            // the click that ends a carry is not a tap on the basket
+            basket.addEventListener('click', (event) => { if (carried) { carried = false; event.stopImmediatePropagation(); } }, true);
+        }
+
         world.addEventListener('click', () => {
             tell('');
             if (!armed && chosen == null) return;
@@ -370,6 +490,7 @@ export async function openBase() {
             settle();
             showFront();
         });
+        way.addEventListener('click', leave);
         scroller.addEventListener('scroll', parallax, { passive: true });
         const watcher = new ResizeObserver(measure);
 

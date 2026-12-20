@@ -78,6 +78,7 @@ export const THINGS = {
             <path d="M-34 -30 H34 Q30 0 0 0 Q-30 0 -34 -30 Z" fill="#e9dcc3" ${INK}/>
             <path d="M-28 -18 Q0 -8 28 -18" fill="none" stroke="#c9b48e" stroke-width="3"/>`,
     },
+    berry: { width: 28, height: 28, svg: () => berry(0, -13, 11) },
     ball: {
         width: 64, height: 64,
         // turn: which toy of the row this is; each gets its own colour

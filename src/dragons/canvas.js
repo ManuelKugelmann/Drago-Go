@@ -2,7 +2,7 @@
 import { createDragon, setMood } from './rig/dragon.js';
 import { drawDragon, drawFood, drawShadow } from './rig/draw.js';
 import { paintFinished } from './finish.js';
-import { eachLoopFrame } from './rig/loop.js';
+import { loopFrames } from './rig/loop.js';
 import { cheer, startEating, update } from './rig/update.js';
 import { fitView } from './rig/view.js';
 
@@ -68,9 +68,20 @@ export function dragonImage(dragon, size, options) {
  * Show it in a box of `size` px with overflow hidden and move the canvas with
  * `animation: <name> <seconds>s steps(<frames>) infinite` from translateX(0) to translateX(-100%).
  * options: { frames = 8, seconds = 2.4, compact?, growth?, mood? } -> { canvas, frames, seconds }
- * Painting costs about as much as `frames` stills: create one strip per animation frame, not many at once.
+ * Painting costs about as much as `frames` stills; where that would make the screen stutter use dragonStripSteps.
  */
-export function dragonStrip(dragon, size, { frames = 8, seconds = 2.4, ...options } = {}) {
+export function dragonStrip(dragon, size, options) {
+    const strip = dragonStripSteps(dragon, size, options);
+    while (strip.next()) { /* paint all pictures now */ }
+    return { canvas: strip.canvas, frames: strip.frames, seconds: strip.seconds };
+}
+
+/**
+ * The same strip, painted bit by bit: -> { canvas, frames, seconds, next() }. Each next() paints one picture
+ * (about the cost of one still) and returns whether more are to come; call it once per animation frame and
+ * show the canvas when it returns false.
+ */
+export function dragonStripSteps(dragon, size, { frames = 8, seconds = 2.4, ...options } = {}) {
     const d = settled(dragon, options);
     const ratio = screenRatio(LIVE_RATIO);
     const view = fitView(d, size, size, STRIP_FILL, 2);
@@ -80,11 +91,15 @@ export function dragonStrip(dragon, size, { frames = 8, seconds = 2.4, ...option
     canvas.style.cssText = `display:block;width:${size * frames}px;height:${size}px`;
     const strip = canvas.getContext('2d');
     const frame = document.createElement('canvas');
-    eachLoopFrame(d, frames, seconds, (index) => {
+    const poses = loopFrames(d, frames, seconds);
+    const next = () => {
+        const pose = poses.next();
+        if (pose.done) return false;
         paint(prepare(frame, size, size, ratio), d, view, size, size, ratio, { halo: !!options.compact });
-        strip.drawImage(frame, index * frame.width, 0);
-    });
-    return { canvas, frames, seconds };
+        strip.drawImage(frame, pose.value * frame.width, 0);
+        return true;
+    };
+    return { canvas, frames, seconds, next };
 }
 
 /**

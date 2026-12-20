@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ROOMS } from '../src/data/base.js';
 import { baseLayout } from '../src/base/layout.js';
-import { rockSvg, skySvg, vinesSvg } from '../src/base/scene.js';
+import { CLOUD_SVG, cloudSpots, rockSvg, skySvg, vineSpots, vineSvg } from '../src/base/scene.js';
 import { THINGS, thingSvg } from '../src/base/things.js';
 
 const clean = (svg, label) => {
@@ -29,6 +29,8 @@ test('the basket and the bowl show how much is in them', () => {
     assert.equal(berries(thingSvg('bowl', { food: 0 })), 0);
 });
 
+test('the cloud is a clean picture', () => clean(CLOUD_SVG, 'cloud'));
+
 test('the rock is drawn for an empty and for a crowded home, with a lantern in every cavern', () => {
     for (const count of [0, 3, 30]) {
         const layout = baseLayout(Array.from({ length: count }, (_, index) => ({ friend: { id: index }, mood: 'sick' })));
@@ -36,6 +38,7 @@ test('the rock is drawn for an empty and for a crowded home, with a lantern in e
         clean(svg, `${count} dragons`);
         assert.equal(svg.split('fill="#ffd66b"').length - 1, layout.rooms.length);
         clean(skySvg(layout.width), 'sky');
-        clean(vinesSvg(layout.width), 'vines');
+        assert.ok(cloudSpots(layout.width).length >= 4 && vineSpots(layout.width).length >= 3);
+        for (const vine of vineSpots(layout.width)) clean(vineSvg(vine.long), 'vine');
     }
 });
