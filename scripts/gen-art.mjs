@@ -19,6 +19,8 @@ export const PICTURES = {
     'encounter-water': `a calm lake shore with water lilies and reeds, turquoise water, small waterfall behind, ${STYLE}`,
     'encounter-fire': `a friendly volcano landscape with glowing lava streams far away, warm orange rocks, embers in the air, ${STYLE}`,
     'encounter-mountain': `a high mountain meadow among grey rocky peaks, alpine flowers, clear sky, ${STYLE}`,
+    'encounter-meadow': `a wide flowering summer meadow with a field path, a wooden fence and a few fruit trees, rolling green hills behind, blue sky, ${STYLE}`,
+    'encounter-town': `a quiet old village lane between half-timbered farmhouses with red tiled roofs, garden walls with climbing roses, a round stone fountain, cobblestones, a church tower far behind, ${STYLE}`,
     home: `inside a cosy dragon cave home with straw nests, lanterns, a round window to a starry sky, ${STYLE}`
 };
 

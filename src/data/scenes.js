@@ -11,6 +11,6 @@ export const SCENES = {
     fire: { art: 'encounter-fire', sky: ['#f6b98a', '#fbe1b3'], ground: '#8a4a38', motes: { color: '#ffb347', move: 'rise', count: 12, size: 5 } },
     desert: { art: 'encounter-desert', sky: ['#f7d9a0', '#fdf0cf'], ground: '#d9ab62', motes: { color: '#f3dcae', move: 'drift', count: 9, size: 4 } },
     mountain: { art: 'encounter-mountain', sky: ['#c5d6e6', '#eef2f1'], ground: '#8d8f8a', motes: { color: '#ffffff', move: 'drift', count: 7, size: 9 } },
-    meadow: { art: null, sky: ['#aee0f5', '#eaf6d0'], ground: '#7cbf5c', motes: { color: '#fff3a3', move: 'drift', count: 9, size: 6 } },
-    town: { art: null, sky: ['#b9dcf2', '#f6ead2'], ground: '#b9a58c', motes: { color: '#f2c36b', move: 'fall', count: 7, size: 7 } }
+    meadow: { art: 'encounter-meadow', sky: ['#aee0f5', '#eaf6d0'], ground: '#7cbf5c', motes: { color: '#fff3a3', move: 'drift', count: 9, size: 6 } },
+    town: { art: 'encounter-town', sky: ['#b9dcf2', '#f6ead2'], ground: '#b9a58c', motes: { color: '#f2c36b', move: 'fall', count: 7, size: 7 } }
 };
