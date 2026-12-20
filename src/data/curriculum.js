@@ -65,3 +65,11 @@ export const PATH_BY_GRADE = [
     { from: 3, max: 9, modes: { sum: 2, multiples: 2 } },
     { from: 4, max: 20, modes: { sum: 1, multiples: 1, signed: 2 } },
 ];
+
+// "Drachensteine" (src/games/gems): which numbers lie on the stones and how they may be written.
+// max: largest value of a stone. forms: plus = "4+2", minus = "9−3", times = "2·3", divide = "12:2".
+export const GEMS_BY_GRADE = [
+    { from: 2, max: 20, forms: ['plus', 'minus'] },
+    { from: 3, max: 40, forms: ['plus', 'minus', 'times'] },
+    { from: 4, max: 60, forms: ['plus', 'minus', 'times', 'divide'] },
+];

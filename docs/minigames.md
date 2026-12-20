@@ -11,7 +11,8 @@ workstream table of [`briefing.md`](briefing.md).
 - Every move is a learning step in the dragon's subject; no round can be won by tapping at random.
 - Content comes from `src/tasks/` and `src/data/` (grade tables, word list), so the grade decides the difficulty.
 - Gentle: a wrong move costs nothing but the move. No lives, no countdown for grades 1–4, nothing scary.
-- A round is short: 1–2 minutes, one-handed, portrait, touch targets ≥ 48 px.
+- A round is short: 1–2 minutes, one-handed, portrait, touch targets ≥ 48 px. Midi games (so far: `gems`) are
+  a run of several boards, 5–8 minutes.
 - Pure rules (board generation, move check, win check) in their own module with tests; chance is injected.
 
 ## Contract – `src/games/games.js`
@@ -83,6 +84,19 @@ A `GAMES` entry is one line: `{ id, name, subjects, fromGrade, load: () => impor
   picture there gets a ball, so adding a game does not require touching the base.
 - Optional `GAMES` field `fromGradeFor: { english: 3, italian: 3 }`: a subject joins a game later than `fromGrade`.
 - A game folder needs `rules.js` and `<id>.js`; a stylesheet is optional (canvas games).
+- **Drachensteine** (`gems`, the first midi game): our own match-three. A 6x6 board of stones; swapping two
+  neighbours (tap, tap – or push a stone) is a move when it lays three or more stones of one class in a line.
+  Stones are not coloured or shaped by class: only the writing tells. Maths (grades 2–4 by `GEMS_BY_GRADE`): five
+  values a board, each stone another writing of its value ("6", "4+2", "9−3", "2·3", "12:2"); no two stones on a
+  fresh board look alike. Language dragons (German from grade 2, English/Italian from grade 3): the classes are
+  the three word kinds, in the dragon's language. A run is 5 boards of 3 goals ("Sammle 9 Steine, die 29
+  ergeben!"); a goal has 7 swaps, right or wrong, and ends reached or "Fast!" – the run goes on either way.
+  12 of 15 goals win. Other lines clear but do not count, and neither do lines that fall together by
+  themselves. One hint a goal after 14 s without a swap: a stone that can lay a line lights up, not where it
+  goes. When no goal move is left the same stones are laid out anew. Measured: who knows the classes wins
+  every run in about 45 swaps; blind swapping and leaning on the hints reach 0–2 of 15 goals and never win.
+  Not built: "three that sum to a target", word–translation sets (five classes of two words repeat on the
+  board, so stones match by look), keeping a run when the child leaves.
 
 ## Idea pool
 

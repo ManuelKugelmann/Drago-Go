@@ -19,6 +19,7 @@ const TOYS = {
     // stepping stones with a way over them
     path: `${[[-28, -22], [-8, -22], [-8, -42], [12, -42], [12, -62]].map(([x, y], i) => block(x, y, 18, 18, i === 0 ? '#f3c84a' : i === 4 ? '#9bd66a' : '#62c7e8')).join('')}<path d="M-19 -13 h20 v-20 h20 v-20" fill="none" stroke="#fff3d6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,
     // a slide
+    gems: `<rect x="-27" y="-28" width="26" height="26" rx="6" fill="#f6efdc" ${INK}/><rect x="1" y="-28" width="26" height="26" rx="6" fill="#f6efdc" ${INK}/><rect x="-13" y="-56" width="26" height="26" rx="6" fill="#ffe3a8" ${INK}/><circle cx="-14" cy="-15" r="4" fill="#ff6f61"/><circle cx="14" cy="-15" r="4" fill="#ff6f61"/><circle cx="0" cy="-43" r="4" fill="#ff6f61"/>`,
     ride: `<path d="M-26 -4 v-48 h14 v48 M-26 -30 h14 M-26 -16 h14" fill="none" ${INK}/><path d="M-12 -52 q30 6 40 48 h-12 q-8 -28 -28 -34 Z" fill="#ff6f61" ${INK}/>`,
 };
 
