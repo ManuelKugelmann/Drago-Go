@@ -364,8 +364,15 @@ export async function openMap(root, { test = false } = {}) {
         }, MAP_PATIENCE_MS);
         window.addEventListener('offline', () => toast('Kein Internet: Neue Kartenstücke kommen erst später.'));
         // Ask for the map again by itself: when the network is back, and every now and then until it arrives.
+        // Only when the map's description itself failed: a slow but working download must not be restarted.
+        let styleFailed = false;
+        map.on('error', (event) => {
+            if (!mapReady && String(event.error?.message ?? '').includes(STYLE_URL)) styleFailed = true;
+        });
         const askAgain = () => {
-            if (!mapReady && !map.isStyleLoaded()) map.setStyle(STYLE_URL);
+            if (mapReady || !styleFailed) return;
+            styleFailed = false;
+            map.setStyle(STYLE_URL);
         };
         window.addEventListener('online', askAgain);
         const retry = setInterval(askAgain, MAP_PATIENCE_MS);
