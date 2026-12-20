@@ -1,0 +1,63 @@
+// The adventure's map: every level is a place on a strip. The child sees where it has been, which glitter
+// crystals it found, and where to go next. Places not reached yet stay hidden.
+import './chooser.css';
+
+const element = (tag, className, text) => {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+};
+
+function about(place) {
+    if (!place.open) return 'Noch versteckt';
+    if (place.begun) return 'Angefangen. Weiter geht es!';
+    if (!place.finished) return 'Hier geht es weiter!';
+    return place.crystal ? 'Geschafft! Nochmal spielen?' : 'Geschafft! Hier glitzert noch etwas …';
+}
+
+/** Shows the places (see levelChoices in rules.js). Resolves with the id of the chosen one, or null for "Zurück". */
+export function chooseLevel(places) {
+    return new Promise((done) => {
+        const root = element('div', 'adventure chooser');
+        root.setAttribute('role', 'dialog');
+        root.setAttribute('aria-modal', 'true');
+        root.setAttribute('aria-labelledby', 'chooser-title');
+        const header = element('header', 'adventure-header');
+        const title = element('h2', '', 'Abenteuer');
+        title.id = 'chooser-title';
+        const back = element('button', 'adventure-close secondary', 'Zurück');
+        back.type = 'button';
+        header.append(title, back);
+        const found = places.filter((place) => place.crystal).length;
+        const strip = element('ol', 'chooser-strip');
+        const leave = (id) => {
+            root.remove();
+            done(id);
+        };
+        places.forEach((place, index) => {
+            const button = element('button', `chooser-place${place.next ? ' chooser-next' : ''}`);
+            button.type = 'button';
+            button.dataset.theme = place.open ? place.theme : 'hidden';
+            button.disabled = !place.open;
+            const spot = element('span', 'chooser-spot', place.open ? String(index + 1) : '?');
+            spot.setAttribute('aria-hidden', 'true');
+            const words = element('span', 'chooser-words');
+            words.append(element('b', '', place.open ? place.name : '???'), element('small', '', about(place)));
+            button.append(spot, words);
+            if (place.crystal) {
+                const crystal = element('span', 'chooser-crystal', '✨');
+                crystal.setAttribute('aria-label', 'Glitzerkristall gefunden');
+                button.append(crystal);
+            }
+            button.addEventListener('click', () => leave(place.id));
+            const item = element('li', '');
+            item.append(button);
+            strip.append(item);
+        });
+        back.addEventListener('click', () => leave(null));
+        root.append(header, element('p', 'chooser-found', `Wohin soll es gehen? ✨ ${found} von ${places.length} Kristallen`), strip);
+        document.body.append(root);
+        (root.querySelector('.chooser-next') ?? back).focus();
+    });
+}

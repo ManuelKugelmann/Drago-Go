@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ISLANDS } from '../src/data/islands.js';
-import { SAVE_VERSION, TASKS, readIsland, newState, thingAt, passable, approach, complete, restore, savedStates, savedSecrets, withSecretTaken } from '../src/adventure/rules.js';
+import { SAVE_VERSION, TASKS, readIsland, newState, thingAt, passable, approach, complete, restore, savedStates, savedSecrets, savedFinished, levelChoices, withSecretTaken } from '../src/adventure/rules.js';
 import { pathTo, pathNextTo } from '../src/adventure/path.js';
 
 const islands = ISLANDS.map(readIsland);
@@ -236,4 +236,22 @@ test('the adventure rules stay pure', () => {
         const source = readFileSync(new URL(`../src/adventure/${file}`, import.meta.url), 'utf8');
         assert.ok(!/Math\.random|Date\.now|document\.|window\./.test(source), file);
     }
+});
+
+test('the chooser opens the next place, begun and finished ones, and hides the rest', () => {
+    const levels = [{ id: 'a', name: 'A', theme: 'island' }, { id: 'b', name: 'B', theme: 'cave' }, { id: 'c', name: 'C' }];
+    const pick = (saved) => levelChoices(levels, saved).map((place) => [place.open, place.next, place.finished, place.begun, place.crystal].map(Number).join(''));
+    assert.deepEqual(pick(undefined), ['11000', '00000', '00000']);
+    assert.equal(levelChoices(levels, undefined)[2].theme, 'island');
+    // a level entered by another way (a tunnel) before its turn stays open
+    assert.deepEqual(pick({ version: SAVE_VERSION, count: 0, states: { c: { island: 'c' } }, secrets: {}, finished: {} }), ['11000', '00000', '10010']);
+    assert.deepEqual(pick({ version: SAVE_VERSION, count: 2, states: {}, secrets: { b: true }, finished: { b: true } }), ['11000', '10101', '00000']);
+    assert.deepEqual(pick({ version: SAVE_VERSION, count: 1, states: {}, secrets: {}, finished: { a: true } }), ['10100', '11000', '00000']);
+    // everything finished: the turn goes round by the count
+    assert.deepEqual(pick({ version: SAVE_VERSION, count: 4, states: {}, secrets: {}, finished: { a: true, b: true, c: true } }), ['10100', '11100', '10100']);
+    // saves from before finished levels were noted played in order
+    assert.deepEqual(savedFinished({ version: SAVE_VERSION, count: 2, states: {} }, ['a', 'b', 'c']), { a: true, b: true });
+    assert.deepEqual(savedFinished({ version: 1, state: { island: 'a' } }, ['a', 'b']), {});
+    assert.deepEqual(savedFinished({ version: SAVE_VERSION, count: 9, finished: { c: true, gone: true, a: 'yes' } }, ['a', 'b', 'c']), { c: true });
+    assert.equal(levelChoices(islands, undefined).filter((place) => place.open).length, 1);
 });

@@ -1,7 +1,7 @@
 // "Abenteuer": the child's dragon walks a small island. Tap where to go; chests, the bridge, the sleeping
 // guardian and the hungry creature each want a solved task. Three gems for the shrine finish the island.
 // Progress is kept per friend and level under the storage key `adventure` (see savedStates in rules.js),
-// so the child can stop and go on later.
+// so the child can stop and go on later. Without a level the child picks one on the chooser (chooser.js).
 import './adventure.css';
 import { ISLANDS } from '../data/islands.js';
 import { newRecord, taskSolved } from '../care/care.js';
@@ -12,13 +12,15 @@ import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
 import { askTask } from '../home/task.js';
 import { load, update } from '../storage/storage.js';
+import { chooseLevel } from './chooser.js';
 import { pathNextTo, pathTo } from './path.js';
-import { SAVE_VERSION, approach, complete, readIsland, restore, savedSecrets, savedStates, thingAt, withSecretTaken } from './rules.js';
+import { SAVE_VERSION, approach, complete, levelChoices, readIsland, restore, savedFinished, savedSecrets, savedStates, thingAt, withSecretTaken } from './rules.js';
 import { createScene, drawScene, resizeScene, tileAt } from './scene.js';
 
 const STEP = 0.17; // seconds per tile
 const MAX_FRAME = 0.05;
 const TOP_GRADE = 13;
+const LEVEL_IDS = ISLANDS.map((level) => level.id);
 const SKY = { island: '#78c6d8', cave: '#2b2a38', forest: '#2f5d3a', snow: '#5b8fb0' }; // what shows where the level ends
 
 function pictureOf(friend) {
@@ -35,10 +37,22 @@ function pictureOf(friend) {
 const quietly = (promise) => Promise.resolve(promise).catch((error) => console.warn(error));
 
 /**
- * Opens the adventure over the current screen. `level` is a level id from src/data/islands.js; without one
- * (or with an unknown one) the levels take turns. Resolves when it is closed: { finished: was the level finished? }.
+ * Opens the adventure over the current screen. `level` is a level id from src/data/islands.js and goes straight there;
+ * without one (or with an unknown one) the child chooses a place, and comes back to the chooser after each level.
+ * Resolves when it is closed: { finished: was a level finished? }.
  */
 export async function openAdventure({ friend, grade, level }) {
+    if (LEVEL_IDS.includes(level)) return playLevel({ friend, grade, level });
+    let finished = false;
+    for (;;) {
+        const saved = (await load('adventure', {}))?.[friend.id];
+        const picked = await chooseLevel(levelChoices(ISLANDS, saved));
+        if (!picked) return { finished };
+        finished = (await playLevel({ friend, grade, level: picked })).finished || finished;
+    }
+}
+
+async function playLevel({ friend, grade, level }) {
     const saved = (await load('adventure', {}))?.[friend.id];
     let islandsDone = Number.isInteger(saved?.count) && saved.count >= 0 ? saved.count : 0;
     const island = readIsland(ISLANDS.find((one) => one.id === level) ?? ISLANDS[islandsDone % ISLANDS.length]);
@@ -46,6 +60,7 @@ export async function openAdventure({ friend, grade, level }) {
     let state = restore(island, savedStates(saved)[island.id]);
     const begun = Object.keys(state.done).length > 0 || state.x !== island.start.x || state.y !== island.start.y;
     if (secrets[island.id]) state = withSecretTaken(island, state);
+    const untouched = begun ? null : state; // a level only looked at is not noted as begun
 
     const root = document.createElement('div');
     root.className = 'adventure';
@@ -88,9 +103,10 @@ export async function openAdventure({ friend, grade, level }) {
     }
     const keep = () => quietly(update('adventure', {}, (all) => {
         const states = { ...savedStates(all?.[friend.id]) };
-        if (finished) delete states[island.id]; else states[island.id] = state;
+        if (finished || state === untouched) delete states[island.id]; else states[island.id] = state;
         secrets = { ...savedSecrets(all?.[friend.id]), ...secrets };
-        return { ...all, [friend.id]: { version: SAVE_VERSION, count: islandsDone, states, secrets } };
+        const levels = { ...savedFinished(all?.[friend.id], LEVEL_IDS), ...(finished ? { [island.id]: true } : {}) };
+        return { ...all, [friend.id]: { version: SAVE_VERSION, count: islandsDone, states, secrets, finished: levels } };
     }));
 
     function frame(ms) {
@@ -204,9 +220,8 @@ export async function openAdventure({ friend, grade, level }) {
     const sizes = new ResizeObserver(() => { resizeScene(scene, canvas); draw(); });
     function close() {
         sizes.disconnect();
-        if (!finished) keep();
         root.remove();
-        done({ finished });
+        Promise.resolve(finished ? null : keep()).then(() => done({ finished })); // stored before the chooser reads it
     }
     $('.adventure-close').addEventListener('click', close);
 

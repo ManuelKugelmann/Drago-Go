@@ -1,0 +1,72 @@
+/* The adventure's map: places on a strip, joined by a dotted way. Sits on the adventure's own layer. */
+.chooser { overflow-y: auto; }
+.chooser-found {
+    margin: 0;
+    color: var(--muted, #9fbcc2);
+}
+.chooser-strip {
+    position: relative;
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 4px 0 12px;
+    list-style: none;
+}
+/* the way from place to place */
+.chooser-strip::before {
+    content: '';
+    position: absolute;
+    top: 30px;
+    bottom: 40px;
+    left: 39px;
+    border-left: 4px dotted rgb(255 255 255 / 0.35);
+}
+.chooser-strip li {
+    position: relative; /* over the dotted way, which shows in the gaps */
+}
+.chooser-place {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 72px;
+    margin: 0;
+    padding: 8px 12px;
+    border: 3px solid transparent;
+    border-radius: 18px;
+    background: var(--surface, #123a4a);
+    color: var(--text, #f4f7f8);
+    font: inherit;
+    text-align: left;
+}
+.chooser-next { border-color: var(--accent, #ffb347); }
+.chooser-place:disabled { opacity: 0.6; }
+.chooser-spot {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border: 3px solid rgb(255 255 255 / 0.85);
+    border-radius: 50%;
+    background: var(--spot, #5f7f8a);
+    color: #10242c;
+    font-weight: 700;
+    font-size: 1.3rem;
+}
+.chooser-place[data-theme='island'] { --spot: linear-gradient(#7ccf74 55%, #ecd9a0 55% 75%, #78c6d8 75%); }
+.chooser-place[data-theme='cave'] { --spot: linear-gradient(#77718a 60%, #2a7f95 60%); }
+.chooser-place[data-theme='forest'] { --spot: linear-gradient(#3f8650 45%, #6fae5c 45%); }
+.chooser-place[data-theme='snow'] { --spot: linear-gradient(#f4f8fb 65%, #5b8fb0 65%); }
+.chooser-place[data-theme='cave'] .chooser-spot { color: #ffffff; }
+.chooser-words {
+    flex: 1;
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+.chooser-words b { font-size: 1.05rem; overflow-wrap: anywhere; }
+.chooser-words small { color: var(--muted, #9fbcc2); font-size: 0.85rem; }
+.chooser-next .chooser-words small { color: var(--accent, #ffb347); }
+.chooser-crystal { flex: none; font-size: 1.4rem; }

@@ -132,7 +132,8 @@ export function restore(island, saved) {
 
 /**
  * Version of what is stored for one friend:
- * { version, count: levels finished, states: { [levelId]: state }, secrets: { [levelId]: true } (crystals found, for good) }.
+ * { version, count: levels finished, states: { [levelId]: state }, secrets: { [levelId]: true } (crystals found, for good),
+ *   finished: { [levelId]: true } (levels finished at least once) }.
  */
 export const SAVE_VERSION = 2;
 
@@ -157,4 +158,28 @@ export function savedSecrets(saved) {
 export function withSecretTaken(island, state) {
     const secret = island.things.find((thing) => thing.kind === 'secret');
     return secret && !state.done[secret.id] ? { ...state, done: { ...state.done, [secret.id]: true } } : state;
+}
+
+/** The levels this friend has finished at least once. A save from before this was noted only counted; those were played in order. */
+export function savedFinished(saved, levelIds) {
+    const own = saved?.version === SAVE_VERSION && saved.finished && typeof saved.finished === 'object' ? saved.finished : null;
+    const count = Number.isInteger(saved?.count) && saved.count > 0 ? saved.count : 0;
+    const ids = own ? levelIds.filter((id) => own[id] === true) : levelIds.slice(0, count);
+    return Object.fromEntries(ids.map((id) => [id, true]));
+}
+
+/**
+ * What the level chooser shows for one friend. `levels`: [{ id, name, theme }] in their order.
+ * -> [{ id, name, theme, finished, begun, crystal, next (the place to go now), open (may be entered) }]
+ * Open are the finished ones, a begun one and the next one; the rest stay hidden until their turn.
+ */
+export function levelChoices(levels, saved) {
+    const finished = savedFinished(saved, levels.map((level) => level.id));
+    const states = savedStates(saved), secrets = savedSecrets(saved);
+    const count = Number.isInteger(saved?.count) && saved.count > 0 ? saved.count : 0;
+    const next = (levels.find((level) => !finished[level.id]) ?? levels[count % levels.length])?.id;
+    return levels.map(({ id, name, theme }) => {
+        const done = Boolean(finished[id]), begun = Boolean(states[id]);
+        return { id, name, theme: theme ?? 'island', finished: done, begun, crystal: Boolean(secrets[id]), next: id === next, open: done || begun || id === next };
+    });
 }
