@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ROOMS } from '../src/data/base.js';
+import { ROOMS, SCENE } from '../src/data/base.js';
 import { baseLayout } from '../src/base/layout.js';
-import { CLOUD_SVG, cloudSpots, rockSvg, skySvg, vineSpots, vineSvg } from '../src/base/scene.js';
+import { CLOUD_SVG, cloudSpots, dripSpots, rockSvg, skySvg, vineSpots, vineSvg } from '../src/base/scene.js';
 import { THINGS, thingSvg } from '../src/base/things.js';
 import { TOY_GAMES } from '../src/base/toys.js';
 import { GAMES } from '../src/games/games.js';
@@ -61,5 +61,21 @@ test('the rock is drawn for an empty and for a crowded home, with a lantern in e
         clean(skySvg(layout.width), 'sky');
         assert.ok(cloudSpots(layout.width).length >= 4 && vineSpots(layout.width).length >= 3);
         for (const vine of vineSpots(layout.width)) clean(vineSvg(vine.long), 'vine');
+    }
+});
+
+test('water drips in every open cavern, inside its walls, from ceiling to floor', () => {
+    for (const closed of [new Set(), new Set(['play', 'nook', 'gate', 'sea'])]) {
+        const layout = baseLayout(Array.from({ length: 9 }, (_, i) => ({ friend: { id: `d${i}` }, mood: 'happy' })), closed);
+        const open = layout.rooms.filter((room) => !room.closed);
+        const drips = dripSpots(layout);
+        assert.equal(drips.length, open.length);
+        drips.forEach((drip, index) => {
+            const room = open[index];
+            assert.ok(drip.x >= room.x + 50 && drip.x <= room.x + room.width - 50, `${room.id}: the drop is in the wall`);
+            assert.ok(drip.top > room.floor - SCENE.roomHeight && drip.top + drip.fall < room.floor, room.id);
+            assert.ok(drip.seconds >= 5 && drip.seconds <= 8 && drip.wait >= 0 && drip.wait < 5);
+        });
+        assert.ok(new Set(drips.map((drip) => `${drip.seconds}/${drip.wait}`)).size > 1, 'all drops fall together');
     }
 });

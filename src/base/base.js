@@ -18,7 +18,8 @@ import { askTask } from '../home/task.js';
 import { load, update } from '../storage/storage.js';
 import { baseLayout, nearestPlace } from './layout.js';
 import { baseBalance, closedRooms, dig, discover, isOpen, keepsakes, roomLights, tasksLeft, validBase } from './rules.js';
-import { CLOUD_SVG, cloudSpots, rockSvg, skySvg, vineSpots, vineSvg } from './scene.js';
+import { daytime } from '../map/life.js';
+import { CLOUD_SVG, cloudSpots, dripSpots, rockSvg, skySvg, vineSpots, vineSvg } from './scene.js';
 import { THINGS, thingSvg } from './things.js';
 import { nextWalk, stillAway, walkSeconds } from './wander.js';
 
@@ -91,6 +92,7 @@ export async function openBase() {
         let armed = false; // a berry is in the child's hand
         let rig = null;
         let chestTurn = 0;
+        let time = 'day'; // 'day', 'dusk' or 'night': at night the lanterns glow and whoever needs nothing sleeps
         let crystals = keepsakes(adventureAtOpen, LEVELS); // the glitter crystals found in the adventures
         let strolling = new Map(); // friend id -> where a dragon went on a walk, away from its place (see wander.js)
         let boardTimer = 0, pump = 0, closed = false, busy = false;
@@ -135,7 +137,9 @@ export async function openBase() {
         }
 
         const sizeOf = (friend) => Math.max(48, Math.round(boxOf(friend.growth) * unit));
-        const optionsOf = (resident) => ({ growth: resident.friend.growth, mood: RIG_MOOD[resident.mood] });
+        // At night a dragon that needs nothing sleeps – unless the child has called it to the front.
+        const asleep = (resident) => time === 'night' && resident.friend.id !== chosen && (resident.mood === 'happy' || resident.mood === 'curious');
+        const optionsOf = (resident) => ({ growth: resident.friend.growth, mood: asleep(resident) ? 'sleepy' : RIG_MOOD[resident.mood] });
 
         // A dragon's picture: at once a still. One picture is painted per frame.
         function paintDragon(entry, resident) {
@@ -206,7 +210,7 @@ export async function openBase() {
             }
         }, { root: scroller });
 
-        const lookOf = (resident) => `${resident.mood}/${resident.level}/${Math.round(boxOf(resident.friend.growth) * unit)}`;
+        const lookOf = (resident) => `${asleep(resident) ? 'asleep' : resident.mood}/${resident.level}/${Math.round(boxOf(resident.friend.growth) * unit)}`;
 
         function placeDragons() {
             for (const [id, entry] of dragons) {
@@ -238,6 +242,7 @@ export async function openBase() {
                 entry.button.style.left = `${x * unit}px`;
                 entry.button.style.bottom = `${(SCENE.height - place.floor - 6 - boxOf(resident.friend.growth) * FOOT) * unit}px`;
                 entry.button.classList.toggle('base-chosen', place.id === chosen);
+                entry.button.classList.toggle('base-asleep', asleep(resident));
                 if (entry.look !== lookOf(resident)) {
                     entry.look = lookOf(resident);
                     paintDragon(entry, resident);
@@ -291,7 +296,12 @@ export async function openBase() {
                 vine.style.cssText = `left:${spot.x * unit}px;top:${60 * unit}px;width:${40 * unit}px;animation-delay:${-index * 1.3}s`;
                 return vine;
             }));
-            for (const light of world.querySelectorAll('.base-light')) light.remove();
+            for (const old of world.querySelectorAll('.base-light, .base-drip')) old.remove();
+            for (const spot of dripSpots(layout)) {
+                const drip = element('span', 'base-drip');
+                drip.style.cssText = `left:${spot.x * unit}px;top:${spot.top * unit}px;--fall:${spot.fall * unit}px;animation-duration:${spot.seconds}s;animation-delay:${spot.wait}s`;
+                world.append(drip);
+            }
             for (const room of layout.rooms) {
                 if (room.closed) continue;
                 const light = element('span', 'base-light');
@@ -305,6 +315,9 @@ export async function openBase() {
         // Reads who lives here and how they feel, and puts everybody where they belong.
         function settle() {
             residents = keeper.residents(now());
+            time = daytime(new Date().getHours());
+            screen.classList.toggle('base-dusk', time === 'dusk');
+            screen.classList.toggle('base-night', time === 'night');
             layout = baseLayout(residents, closedRooms(home));
             strolling = stillAway(layout, strolling);
             const state = `${layout.rooms.length}/${JSON.stringify(home)}/${crystals.join()}`;
@@ -535,7 +548,7 @@ export async function openBase() {
 
         // Now and then a dragon walks over to another cavern, or back home.
         function stroll() {
-            if (closed || busy || document.hidden || calm.matches || !layout) return;
+            if (closed || busy || document.hidden || calm.matches || !layout || time === 'night') return;
             // who needs something waits where it is looked after; the dragon at the front stays where it stands
             const staying = new Set(residents.filter((one) => one.mood === 'sick' || one.mood === 'hungry' || one.friend.id === chosen
                 || dragons.get(one.friend.id)?.button.classList.contains('base-walking')).map((one) => one.friend.id));
@@ -567,8 +580,16 @@ export async function openBase() {
             if (!closed && !busy) settle();
         });
 
+        // Nothing moves while the page is not looked at; coming back may be at another time of day.
+        const rest = () => {
+            screen.classList.toggle('base-resting', document.hidden);
+            if (!document.hidden && !busy) settle();
+        };
+        document.addEventListener('visibilitychange', rest);
+
         function leave() {
             closed = true;
+            document.removeEventListener('visibilitychange', rest);
             stopListening();
             clearInterval(strollTimer);
             dropRig();

@@ -247,6 +247,48 @@
 .base-cloud { animation: base-drift 38s ease-in-out infinite alternate; }
 .base-vine { animation: base-swing 6s ease-in-out infinite; }
 
+/* water drips from the ceiling of every open cavern */
+.base-drip {
+    position: absolute;
+    width: 5px;
+    height: 8px;
+    border-radius: 50% 50% 50% 50% / 30% 30% 70% 70%;
+    background: #bfe9ff;
+    opacity: 0;
+    pointer-events: none;
+    animation: base-drip 6s ease-in infinite backwards;
+}
+@keyframes base-drip {
+    0%, 70% { opacity: 0; transform: none; }
+    74% { opacity: 0.9; transform: none; }
+    94% { opacity: 0.9; transform: translateY(var(--fall)); }
+    100% { opacity: 0; transform: translateY(var(--fall)) scale(2.6, 0.3); }
+}
+
+/* evening and night: the sky darkens, the lanterns carry the light, sleepers breathe out little z's */
+.base-dusk { background: linear-gradient(#5f6fae, #f0a987 60%, #ffd9a8); }
+.base-night { background: linear-gradient(#0f1a3c, #263a6b 60%, #40548a); }
+.base-dusk .base-far { opacity: 0.6; }
+.base-night .base-far { opacity: 0.25; }
+.base-dusk .base-rock { filter: brightness(0.9); }
+.base-night .base-rock { filter: brightness(0.72) saturate(0.85); }
+.base-night .base-light, .base-dusk .base-light { scale: 1.35; }
+.base-asleep::after {
+    content: 'z';
+    position: absolute;
+    left: 62%;
+    bottom: 78%;
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff7e2;
+    text-shadow: 0 1px 2px #3a2418;
+    opacity: 0;
+    pointer-events: none;
+    animation: base-zzz 3.4s ease-out infinite;
+}
+@keyframes base-zzz { 0% { opacity: 0; transform: none; } 20% { opacity: 0.9; } 100% { opacity: 0; transform: translate(10px, -22px) scale(1.5); } }
+.base-resting *, .base-resting *::after { animation-play-state: paused !important; }
+
 @keyframes base-strip { to { transform: translateX(-100%); } }
 @keyframes base-flicker { 0%, 100% { opacity: 1; } 40% { opacity: 0.82; } 55% { opacity: 0.95; } 70% { opacity: 0.78; } }
 @keyframes base-steam { 0% { opacity: 0; transform: translateY(8px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
@@ -256,5 +298,7 @@
 @keyframes base-hop { 0%, 100% { transform: none; } 50% { transform: translateY(-8px); } }
 
 @media (prefers-reduced-motion: reduce) {
-    .base *, .base *::before { animation: none !important; transition: none !important; }
+    .base *, .base *::before, .base *::after { animation: none !important; transition: none !important; }
+    .base-drip { display: none; }
+    .base-asleep::after { opacity: 0.9; }
 }

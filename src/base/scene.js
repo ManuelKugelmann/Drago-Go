@@ -88,3 +88,17 @@ export function vineSvg(long) {
     const leaves = Array.from({ length: Math.floor(long / 22) }, (_, k) => `<ellipse cx="${k % 2 ? 29 : 11}" cy="${18 + k * 22}" rx="9" ry="5" fill="#6fa85a"/>`).join('');
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 ${long}" aria-hidden="true"><path d="M20 0 q10 ${long / 2} 0 ${long - 4}" fill="none" stroke="#4f8a45" stroke-width="4" stroke-linecap="round"/>${leaves}</svg>`;
 }
+
+/**
+ * Where water drips from a cavern's ceiling: one drop per open cavern, away from its walls, each with its own
+ * rhythm. -> [{ x, top, fall: units down to the floor, seconds: one drip takes, wait: seconds before the first }]
+ */
+export function dripSpots(layout) {
+    return layout.rooms.filter((room) => !room.closed).map((room, index) => ({
+        x: room.x + 50 + ((room.x * 7 + index * 131) % Math.max(1, room.width - 100)),
+        top: room.floor - SCENE.roomHeight + 14,
+        fall: SCENE.roomHeight - 24,
+        seconds: 5 + ((room.x + index * 3) % 4),
+        wait: (index * 1.7) % 5,
+    }));
+}
