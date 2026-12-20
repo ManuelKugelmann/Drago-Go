@@ -49,8 +49,8 @@ const MARKER_PX = 76;
 const STRIP_PX = 100;
 
 const ERROR_TEXT = {
-    denied: 'Ich darf deinen Standort nicht sehen. Erlaube den Standort für diese Seite und tippe dann auf „Nochmal“.',
-    unsupported: 'Dieses Gerät kann mir keinen Standort sagen.',
+    denied: 'Ich darf deinen Standort nicht sehen. Frag einen Erwachsenen: Der Standort muss für diese Seite erlaubt sein. Tippe dann auf „Nochmal“.',
+    unsupported: 'Dieses Gerät kann mir keinen Standort sagen. Frag einen Erwachsenen.',
     unavailable: 'Ich finde deinen Standort gerade nicht. Draußen klappt es am besten.',
     timeout: 'Ich finde deinen Standort gerade nicht. Draußen klappt es am besten.'
 };
@@ -440,7 +440,7 @@ export async function openMap(root, { test = false } = {}) {
                 hintBefore = null;
             }
         });
-        window.addEventListener('offline', () => toast('Kein Internet: Neue Kartenstücke kommen erst später.'));
+        window.addEventListener('offline', () => toast('Kein Internet: Die Karte wächst erst später weiter.'));
         // Ask for the map again by itself: when the network is back, and every now and then until it arrives.
         // Only when the map's description itself failed: a slow but working download must not be restarted.
         let styleFailed = false;
