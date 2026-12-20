@@ -38,6 +38,11 @@ export function setFacing(d, side) {
     d.thT = side === 'left' ? Math.PI - d.facing : d.facing;
 }
 
+/** True while the dragon is still turning or easing into the pose it was told to take. */
+export function settling(d) {
+    return Math.abs(Math.sin((d.thT - d.th) / 2)) > 0.005 || d.pose.sit !== d.poseT.sit || d.pose.lie !== d.poseT.lie;
+}
+
 // compact: a pose that fills a square, turned to the viewer with the tail curled in.
 export function createDragon(dragon, { growth = DEFAULT_GROWTH, mood = 'calm', compact = false } = {}) {
     const facing = compact ? COMPACT_FACING : FACING;

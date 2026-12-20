@@ -1,5 +1,5 @@
 // The rigged dragon on a canvas: a still picture, and a live animated view.
-import { createDragon, setFacing, setMood, setPose } from './rig/dragon.js';
+import { createDragon, setFacing, setMood, setPose, settling } from './rig/dragon.js';
 import { drawDragon, drawFood, drawShadow } from './rig/draw.js';
 import { paintFinished } from './finish.js';
 import { loopFrames } from './rig/loop.js';
@@ -17,7 +17,7 @@ const SLOW_FRAME_MS = 30;
 const SLOW_FRAMES_BEFORE_STEP_DOWN = 50;
 const STILL_RATIO = 3; // stills are painted once, so they may be as sharp as the screen
 const LIVE_RATIO = 2;
-const REFIT_SECONDS = 4; // how long the view follows the dragon after it was told to turn or change its pose
+const REFIT_SECONDS = 1.5; // how long the view still follows the dragon after it has turned or reached its pose
 const STRIP_FILL = 0.74; // room for breathing and the swaying tail
 
 function settled(dragon, options) {
@@ -118,7 +118,7 @@ export function mountDragon(container, dragon, options = {}) {
     setPose(d, current.pose);
     setFacing(d, current.facing);
     let width = 0, height = 0, view = null, quality = 2, slow = 0, last = 0, frame = 0, onScreen = true;
-    let refit = current.pose || current.facing ? REFIT_SECONDS : 0;
+    let refit = 0, full = 0; // full: the scale of the dragon as it stands
     const canvas = document.createElement('canvas');
     canvas.style.cssText = `display:block;width:100%;aspect-ratio:${LIVE_ASPECT}`;
     container.append(canvas);
@@ -127,6 +127,7 @@ export function mountDragon(container, dragon, options = {}) {
         width = canvas.clientWidth || 200;
         height = width / LIVE_ASPECT;
         view = fitView(d, width, height, LIVE_FILL, quality);
+        full = view.s;
         if (current.ground) container.style.setProperty('--dragon-floor', `${(view.gy / height * 100).toFixed(1)}%`);
     }
 
@@ -140,13 +141,14 @@ export function mountDragon(container, dragon, options = {}) {
         }
         const dt = Math.min(MAX_FRAME, real / 1000 || STEP);
         update(d, dt);
+        if (settling(d)) refit = REFIT_SECONDS;
         if (refit > 0) {
             // turned round or lying down, the dragon fills another box: the view slides over it and, if it must,
             // draws it smaller – the feet stay on their line, and no tail tip is cut off at the edge
             refit -= dt;
             const fit = fitView(d, width, height, LIVE_FILL, quality), k = Math.min(1, dt * 4);
             view.x += (fit.x - view.x) * k;
-            if (fit.s < view.s) view.s += (fit.s - view.s) * k;
+            view.s += (Math.min(full, fit.s) - view.s) * k;
         }
         const ratio = screenRatio(quality > 0 ? LIVE_RATIO : 1);
         paint(prepare(canvas, width, height, ratio), d, view, width, height, ratio, { ground: !!current.ground });
@@ -174,7 +176,6 @@ export function mountDragon(container, dragon, options = {}) {
             if (grown) { d = settled(dragon, current); layout(); } else if (changes.mood) setMood(d, changes.mood);
             if (grown || changes.pose) setPose(d, current.pose);
             if (grown || changes.facing) setFacing(d, current.facing);
-            if (changes.pose || changes.facing) refit = REFIT_SECONDS;
         },
         action(name) {
             if (name === 'happy') cheer(d);

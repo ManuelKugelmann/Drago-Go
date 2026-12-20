@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SPECIES } from '../src/data/dragons.js';
-import { createDragon, props, setMood } from '../src/dragons/rig/dragon.js';
+import { createDragon, props, setFacing, setMood, setPose, settling } from '../src/dragons/rig/dragon.js';
 import { drawDragon, drawShadow } from '../src/dragons/rig/draw.js';
 import { eachLoopFrame } from '../src/dragons/rig/loop.js';
 import { cheer, startEating, update } from '../src/dragons/rig/update.js';
@@ -181,4 +181,30 @@ test('the idle loop comes round: the frame after the last one is the first again
             assert.ok(apart(poses[0], poses[8]) < moves * 0.1, `${species.id}: the loop does not close`);
         }
     }
+});
+
+test('a dragon sits, lies down and turns round when told, and comes to rest', () => {
+    const d = createDragon({ seed: 5, species: SPECIES[0].id, category: SPECIES[0].category }, { growth: 1 });
+    const run = (seconds) => { for (let i = 0; i < seconds * 30; i += 1) update(d, 1 / 30); };
+    run(1);
+    assert.equal(settling(d), false);
+    const heading = d.th;
+    setPose(d, 'lie');
+    assert.equal(settling(d), true);
+    run(6);
+    assert.equal(d.pose.lie, 1);
+    assert.equal(d.pose.sit, 0);
+    assert.ok(d.eye < 0.05, 'a lying dragon has its eyes closed');
+    setPose(d, 'sit');
+    setFacing(d, 'left');
+    run(8);
+    assert.equal(d.pose.sit, 1);
+    assert.equal(d.pose.lie, 0);
+    assert.equal(settling(d), false);
+    assert.ok(Math.abs(Math.cos(d.th) + Math.cos(heading)) < 0.02, 'it looks the other way');
+    setPose(d, 'stand');
+    setFacing(d, 'right');
+    run(8);
+    assert.equal(d.pose.sit, 0);
+    assert.ok(Math.abs(Math.cos(d.th) - Math.cos(heading)) < 0.02);
 });
