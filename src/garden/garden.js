@@ -1,6 +1,6 @@
 // "Drachengarten": the child's dragons live in an overgrown garden that is restored step by step with stars.
 import './garden.css';
-import { setArt } from '../art.js';
+import { artPath } from '../art.js';
 import { SCENE, STEPS } from '../data/garden.js';
 import { dragonImage } from '../dragons/canvas.js';
 import { load, update } from '../storage/storage.js';
@@ -41,7 +41,6 @@ export async function openGarden() {
 
     return new Promise((done) => {
         const screen = element('div', 'garden');
-        setArt(screen, 'garden');
         screen.setAttribute('role', 'dialog');
         screen.setAttribute('aria-modal', 'true');
         screen.setAttribute('aria-labelledby', 'garden-title');
@@ -82,7 +81,7 @@ export async function openGarden() {
             const view = gardenView(stars, garden);
             count.textContent = `⭐ ${view.balance}`;
             count.setAttribute('aria-label', `${view.balance} Sterne`);
-            picture.innerHTML = sceneSvg(garden);
+            picture.innerHTML = sceneSvg(garden, artPath('garden'));
             panel.replaceChildren();
             panel.append(element('p', 'garden-progress', `${view.done} von ${view.total} geschafft`));
             if (view.complete) say.textContent = COMPLETE;

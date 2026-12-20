@@ -38,8 +38,8 @@ function backdrop() {
         + each(60, (i) => line(`M${(i * 173) % width} ${horizon + 60 + ((i * 97) % (height - horizon - 80))}l-4 -12m4 12l5 -11`, '#5fa351', 2.5, ' opacity="0.6"'));
 }
 
-/** The whole scene for a garden ({ done }). */
-export function sceneSvg(garden) {
+/** The whole scene for a garden ({ done }). painted: address of a painted backdrop; the drawn one stays underneath in case it does not load. */
+export function sceneSvg(garden, painted) {
     const open = new Set(openSteps(garden).map((step) => step.id));
     const byDepth = (a, b) => a.at[1] - b.at[1];
     const finished = STEPS.filter((step) => garden.done[step.id]);
@@ -48,5 +48,5 @@ export function sceneSvg(garden) {
     const drawn = (step) => place(step, SHAPES[step.shape](...lookOf(garden, step.id).colors));
     const standing = [...finished.filter((step) => !FLAT.has(step.shape)).map((step) => ({ at: step.at, svg: drawn(step) })), ...wild.map((step) => ({ at: step.at, svg: weeds(step, open.has(step.id), started.has(step.area)) }))];
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SCENE.width} ${SCENE.height}" preserveAspectRatio="xMidYMid slice">`
-        + backdrop() + finished.filter((step) => FLAT.has(step.shape)).map(drawn).join('') + standing.sort(byDepth).map((item) => item.svg).join('') + '</svg>';
+        + backdrop() + (painted ? `<image href="${painted}" width="${SCENE.width}" height="${SCENE.height}" preserveAspectRatio="xMidYMid slice"/>` : '') + finished.filter((step) => FLAT.has(step.shape)).map(drawn).join('') + standing.sort(byDepth).map((item) => item.svg).join('') + '</svg>';
 }

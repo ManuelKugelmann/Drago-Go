@@ -45,7 +45,6 @@
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior: contain;
-    background: var(--art, none) center / cover no-repeat;
 }
 
 .garden-scene {
