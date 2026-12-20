@@ -13,6 +13,11 @@ const KLEIN = 'black-forest-labs/flux-2-klein-4b'; // everything newer (weights 
 const STYLE = 'hand-painted anime background art, soft painterly brushwork, rich colours, gentle warm light, '
     + 'cosy storybook mood for children, wide open space in the middle, no characters, no animals, no text, no writing';
 
+// For game screens: light text and dark pieces lie on top, so the picture stays in mid to dark values.
+const DUSK = 'hand-painted anime background art, soft painterly brushwork, deep rich evening colours, mid to dark tones only, '
+    + 'no white or bright areas, detail only at the edges and the bottom, quiet empty middle, cosy storybook mood for children, '
+    + 'no characters, no animals, no text, no writing, no letters';
+
 // name -> { prompt, model?, aspect?, quality?, from? }. Defaults: KLEIN, 9:16, quality 82.
 // `from` names an existing picture that the model repaints (same view, new light).
 export const PICTURES = {
@@ -35,6 +40,9 @@ export const PICTURES = {
     'game-compare': { prompt: `a market stall on a quiet, empty, sunny village square with a big brass balance scale, baskets of fruit at the sides, a striped awning above, nobody there, no people, ${STYLE}` },
     'game-articles': { prompt: `a bright fairy-tale forest with wooden signposts whose boards are blank, a soft path, mushrooms and ferns at the sides, ${STYLE}` },
     'game-ride': { prompt: `a snowy mountain slope with a long smooth downhill run in the middle, snowy fir trees at the sides, blue sky, sparkling snow, ${STYLE}` },
+    'game-gems': { prompt: `inside a deep crystal cavern at dusk, clusters of softly glowing blue, violet and green crystals along the left and right edges and at the bottom, the whole middle a calm dark blue-violet empty cave space, ${DUSK}` },
+    'game-bridge': { prompt: `a deep misty gorge in the evening, on the left and right edges two rocky cliffs each with the wooden end posts of a rope bridge, between them only calm dark blue evening air and soft mist, a river far below at the very bottom, ${DUSK}` },
+    'game-sentence': { prompt: `a builder's yard in the evening, at the left and right edges neat stacks of big blank stone blocks and wooden scaffolding, a few lanterns, the whole middle an empty dark blue evening sky over a plain yard floor, ${DUSK}` },
     icon: { aspect: '1:1', prompt: 'a single friendly dragon egg with big round colourful spots, centred, filling most of the picture, on a plain teal background, simple bold shapes, soft painterly brushwork, hand-painted, no text' }
 };
 
