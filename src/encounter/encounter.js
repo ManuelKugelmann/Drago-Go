@@ -2,6 +2,7 @@
 // along by its own choice. Wrong answers only mean "try again".
 import './encounter.css';
 import { setArt } from '../art.js';
+import { ABILITIES } from '../data/abilities.js';
 import { CATEGORIES, SUBJECTS } from '../data/dragons.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
@@ -119,7 +120,9 @@ export async function startEncounter(dragon) {
                 $('.encounter-task').hidden = true;
                 $('.encounter-close').hidden = true;
                 $('.encounter-done').hidden = false;
-                say(`${dragon.name} mag dich und kommt mit!`);
+                // what this kind of dragon is good at in the adventure – a reason to take it along
+                const can = ABILITIES[dragon.category]?.can;
+                say(`${dragon.name} mag dich und kommt mit!${can ? ` ${can}` : ''}`);
                 $('.encounter-done').focus();
                 return;
             }
