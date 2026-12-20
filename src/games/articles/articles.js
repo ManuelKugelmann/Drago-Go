@@ -1,6 +1,7 @@
 // "Wörter sortieren" screen: a word, three bins, tap the right one. After every tap the right bin
 // is shown, so a wrong tap still teaches; then the next word comes.
 import './articles.css';
+import { showFitted } from '../fit.js';
 import { WORDS, NEEDED, newRound, isRight, isWon } from './rules.js';
 
 const PAUSE = 1200; // ms to read the answer before the next word
@@ -23,7 +24,7 @@ export function start(stage, { friend, grade, random, say, finish }) {
 
     function show() {
         const item = items[current];
-        word.textContent = item.word;
+        showFitted(word, item.word);
         word.classList.remove('solved');
         bins.replaceChildren(...item.bins.map((text) => {
             const button = document.createElement('button');
@@ -42,7 +43,7 @@ export function start(stage, { friend, grade, random, say, finish }) {
         dots[current].className = correct ? 'right' : 'wrong';
         button.classList.add('picked');
         [...bins.children].find((each) => each.textContent === item.right).classList.add('right');
-        word.textContent = item.solved;
+        showFitted(word, item.solved);
         word.classList.add('solved');
         say(correct ? 'Richtig!' : 'Schau, so ist es richtig.');
         locked = true;

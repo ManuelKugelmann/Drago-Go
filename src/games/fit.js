@@ -1,4 +1,5 @@
-// Sets a text on a card and makes it small enough to be read there: no word broken, two lines at most.
+// Sets a text on a card (Drachen-Paare, Wörter sortieren) and makes it small enough to be read there:
+// no word broken, two lines at most.
 // Needs the card in the page.
 const SMALLEST = 13; // px: smaller writing is too hard to read for a child in grade 1 or 2
 const STEP = 0.5;

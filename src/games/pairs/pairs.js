@@ -1,7 +1,7 @@
 // "Drachen-Paare" screen: a board of face-down cards. Two cards are turned; if they belong together they
 // stay open, otherwise both are shown for a moment and turn back.
 import './pairs.css';
-import { showFitted } from './fit.js';
+import { showFitted } from '../fit.js';
 import { columnsFor, isPair, newBoard, rating } from './rules.js';
 
 const LOOK = 1300; // ms to read two cards that do not belong together
