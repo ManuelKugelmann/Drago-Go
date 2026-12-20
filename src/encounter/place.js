@@ -4,14 +4,18 @@ import { categoryFromTerrain } from '../map/terrain.js';
 
 const MEADOW = new Set(['grass', 'farmland']);
 
-/** -> scene id from the map, or null when the map says nothing useful there (a road, nothing loaded). */
+/**
+ * -> scene id from the map, or null when the map says nothing useful there (a road, nothing loaded).
+ * A house wins, then whatever is a dragon home anywhere in the pile (a wood or a park lies under its own
+ * grass), then built-up land, then open grass.
+ */
 export function sceneFromTerrain(features) {
-    for (const feature of Array.isArray(features) ? features : []) {
-        const home = categoryFromTerrain([feature]);
-        if (home) return home;
-        if (feature.layer === 'building' || feature.layer === 'landuse') return 'town';
-        if (feature.layer === 'landcover' && MEADOW.has(feature.class)) return 'meadow';
-    }
+    const pile = Array.isArray(features) ? features : [];
+    if (pile.some((feature) => feature.layer === 'building')) return 'town';
+    const home = categoryFromTerrain(pile);
+    if (home) return home;
+    if (pile.some((feature) => feature.layer === 'landuse')) return 'town';
+    if (pile.some((feature) => feature.layer === 'landcover' && MEADOW.has(feature.class))) return 'meadow';
     return null;
 }
 
