@@ -94,11 +94,13 @@ A `GAMES` entry is one line: `{ id, name, subjects, fromGrade, load: () => impor
 - **Drachensteine** (`gems`, the first midi game): our own match-three. Swapping two neighbours (tap, tap – or
   push a stone) is a move when it lays three stones that belong together in a line. Stones are not coloured or
   shaped by what they are: only the writing tells. Three kinds of board (`newBoard` in `stones.js`):
-  - *numbers* (6x6, maths and English dragons, boards 1 and 3): four values a board, each stone another writing
+  - *numbers* (6x6, maths and English dragons, boards 1, 2 and 4): four values a board, each stone another writing
     of its value ("6", "4+2", "9−3", "2·3", "12:2", at most 5 characters); no two stones on a fresh board look
     alike. Goal: "Sammle 6 Steine, die 29 ergeben!"
-  - *sums* (6x6, boards 2 and 4): plain numbers; three in a line that add up to the goal ("Lege drei Steine in
-    eine Reihe, die zusammen 90 ergeben!"). Ranges by grade in `GEMS_BY_GRADE` (grade 2 to 40, 3 to 100, 4 to 1000).
+  - *sums* (6x6, board 3 only): plain numbers; three in a line that add up to the goal ("Lege drei Steine in
+    eine Reihe, die zusammen 90 ergeben!"). Ranges by grade in `GEMS_BY_GRADE` (grade 2 to 20, grade 3 fives to
+    100, grade 4 fifties to 1000): few different stones, so a board offers about ten moves. With wide ranges a
+    board had three, and a simulated child worked out some thirty pairs of stones for each move.
   - *words* (5x5, German from grade 2, Italian from grade 3): the three word kinds, in the dragon's language.
     From grade 3 German boards add words whose kind the ending does not show (`GEMS_TRICKY_WORDS`: "Essen",
     "golden"). English dragons get the number boards: "run", "drink", "cold" are of two kinds.
@@ -108,8 +110,9 @@ A `GAMES` entry is one line: `{ id, name, subjects, fromGrade, load: () => impor
   on either way. 6 of 8 goals win. Lines of another class clear but do not count; new stones are chosen so
   that they lay no line by themselves. One hint a goal after 14 s without a swap: a stone that can lay a line
   lights up, not where it goes. When no goal move is left the same stones are laid out anew.
-  The run is sized by reading: a simulated child who reads stone by stone reads 200–240 number stones in a run
-  (7–8 minutes at 2 s a stone; 5 boards of 3 goals of 9 came to 500–600). Measured over 300 runs each: who
+  The run is sized by the search, not by swaps. A simulated child reads about 140 number stones and works out
+  about 55 pairs of sum stones in a maths run (about 8 minutes at 2 s a stone and 4 s a pair – both guesses),
+  and reads about 135 words in a word run (2–4 minutes). 5 boards of 3 goals of 9 came to 500–600 stones. Measured over 300 runs each: who
   knows what belongs together wins every run in 16 swaps; blind swapping reaches under 1 of 8 goals and never
   wins; leaning on the hints reaches 1–2 of 8 and wins at most 1 run in 100.
   The shell asks before a midi game is left (`options.confirmLeave`) and leaves the dragon to the game

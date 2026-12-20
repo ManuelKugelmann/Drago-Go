@@ -21,7 +21,7 @@ test('number stones of a class are the same number written differently, and stay
     for (let grade = 2; grade <= 8; grade++) {
         const random = seeded(grade);
         for (let i = 0; i < 60; i++) {
-            const { mode, size, classes } = newBoard({ subject: i % 2 ? 'math' : 'english', grade, random, index: 0 });
+            const { mode, size, classes } = newBoard({ subject: i % 2 ? 'math' : 'english', grade, random, index: [0, 1, 3][i % 3] });
             assert.deepEqual([mode, size], ['numbers', 6]);
             assert.equal(new Set(classes.map((cls) => cls.value)).size, NUMBER_CLASSES);
             for (const cls of classes) {
@@ -41,12 +41,12 @@ test('number stones of a class are the same number written differently, and stay
     }
 });
 
-test('every second board of numbers asks for three stones that add up', () => {
+test('the third board of numbers asks for three stones that add up', () => {
     for (let grade = 2; grade <= 6; grade++) {
         const random = seeded(grade + 40);
         const level = GEMS_BY_GRADE.findLast((each) => each.from <= grade).sums;
         for (let i = 0; i < 40; i++) {
-            const board = newBoard({ subject: 'math', grade, random, index: 1 + 2 * (i % 2) });
+            const board = newBoard({ subject: 'math', grade, random, index: 2 });
             assert.deepEqual([board.mode, board.size], ['sums', 6]);
             for (const cls of board.classes) {
                 assert.deepEqual(textsOf(cls), [String(cls.value)]);
@@ -110,7 +110,7 @@ test('a swap counts only when it lays a line; every move is found', () => {
     for (const move of movesOn(plain, SAME)) assert.ok(linesOfSwap(plain, move.a, move.b, SAME).size >= 3);
 });
 
-const KINDS = [['math', 2, 0], ['math', 4, 0], ['math', 2, 1], ['math', 3, 1], ['math', 4, 1], ['german', 2, 0], ['german', 4, 0], ['italian', 3, 0]];
+const KINDS = [['math', 2, 0], ['math', 4, 0], ['math', 2, 2], ['math', 3, 2], ['math', 4, 2], ['german', 2, 0], ['german', 4, 0], ['italian', 3, 0]];
 
 test('a board starts calm, stays whole, and always offers the goal', () => {
     for (const [subject, grade, index] of KINDS) {

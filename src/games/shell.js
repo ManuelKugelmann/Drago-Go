@@ -3,7 +3,7 @@
 //   it draws itself into `stage`, tells the child things with say(text) and ends the round with
 //   finish(won, text?). It keeps nothing outside `stage`; the shell empties it. What must survive "Nochmal"
 //   (a choice the child made) goes into `memory`, an object that lives as long as the game stays open.
-// A screen may export `options`: ownDragon – it shows the dragon itself, the head keeps none;
+// A screen may export `options`: ownDragon – it shows the dragon itself, the head shows it at the end only;
 //   confirmLeave – a long game: "Zurück" asks once before the run is given up.
 import './shell.css';
 import { dragonImage } from '../dragons/canvas.js';
@@ -38,8 +38,7 @@ export function openShell(game, screen, { friend, grade }) {
         const show = (text) => { $('.game-say').textContent = text; };
         const say = (text) => { said = text; if (!asking) show(text); };
         $('#game-title').textContent = game.name;
-        if (options.ownDragon) $('.game-dragon').remove();
-        else $('.game-dragon').append(dragonImage(friend, 56, { growth: friend.growth })); // same size as .game-dragon in shell.css
+        $('.game-dragon').append(dragonImage(friend, 56, { growth: friend.growth })); // same size as .game-dragon in shell.css
 
         function close(won) {
             overlay.remove();
@@ -48,6 +47,7 @@ export function openShell(game, screen, { friend, grade }) {
 
         function finish(won, text) {
             ask(false); // a round that ends by itself answers the question
+            $('.game-dragon').hidden = false;
             $('.game-stage').replaceChildren();
             say(text ?? (won ? `Geschafft! ${friend.name} freut sich.` : 'Fast! Magst du es nochmal versuchen?'));
             $('.game-end').hidden = false;
@@ -59,6 +59,7 @@ export function openShell(game, screen, { friend, grade }) {
 
         function round() {
             $('.game-end').hidden = true;
+            $('.game-dragon').hidden = Boolean(options.ownDragon);
             $('.game-close').hidden = false;
             $('.game-stage').replaceChildren();
             say('');

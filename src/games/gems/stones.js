@@ -10,6 +10,7 @@ export const NUMBER_CLASSES = 4; // different values on one board of numbers
 export const LONGEST = { de: 8, it: 7 };
 const SIZE = 6, WORD_SIZE = 5; // stones a side; words need wider stones
 const SUM_GOALS = 4; // sums a board of sums can ask for
+const SUM_BOARD = 2; // which board of a run asks for sums: one only, the search for a sum takes a child long
 const PLAIN_SHARE = 0.15; // share of stones that show their value outright
 // No English: "run", "drink", "play" and "cold" are of two kinds, so a child's right reading could lay no line.
 const WORDS_FROM_GRADE = { german: 2, italian: 3 };
@@ -62,13 +63,13 @@ function sumBoard(random, grade) {
 /**
  * The board number `index` of a run. -> { mode: 'numbers' | 'sums' | 'words', size, classes, targets? }
  * German and Italian dragons sort words by their kind (German from grade 2, Italian from grade 3);
- * everybody else, and they before that, get numbers: by turns the same number written differently, and
- * three numbers that add up.
+ * everybody else, and they before that, get numbers: the same number written differently, and on the third
+ * board three numbers that add up.
  */
 export function newBoard({ subject, grade, random, index = 0 }) {
     const number = Math.round(Number(grade)) || 2;
     if (FIELD[subject] && number >= WORDS_FROM_GRADE[subject]) return { mode: 'words', size: WORD_SIZE, classes: wordClasses(FIELD[subject], number) };
-    if (index % 2 === 1) return sumBoard(random, number);
+    if (index === SUM_BOARD) return sumBoard(random, number);
     return { mode: 'numbers', size: SIZE, classes: numberClasses(random, number) };
 }
 
