@@ -11,7 +11,10 @@ const OUT = resolve(ROOT, 'public/art');
 const KLEIN = 'black-forest-labs/flux-2-klein-4b'; // weights Apache-2.0
 // One hand for every picture: the look of the klein pictures (anime background art, thin soft lines, flat calm colour areas).
 // Backgrounds stay calm and low in detail; detail belongs to the sprites and dragons that lie on top.
+// Lines tell near from far: none on soft things (clouds, mist, glow, water, snow) and on far things, thin ones on what is near.
+// Strong outlines are kept for the sprites and dragons in front.
 const HAND = 'hand-painted anime background art, soft painterly brushwork, calm flat colour areas, low detail, '
+    + 'clouds, mist, light, water and everything far away painted soft without any outlines, thin soft lines only on near things, '
     + 'cosy storybook mood for children, no characters, no animals, no text, no writing, no letters';
 // Bright scenes: start, encounters, garden, book.
 const STYLE = `rich colours, gentle warm light, wide open space in the middle, ${HAND}`;
@@ -20,7 +23,8 @@ const DUSK = `deep rich evening colours, mid to dark tones only, no white or bri
     + `the upper part and the whole middle dark, calm and empty, ${HAND}`;
 
 // The first eight pictures came from another model; they are repainted from themselves into the shared hand.
-const REPAINT = 'Repaint this picture as anime background art with thin soft dark lines and calm flat colour areas, less detail, '
+const REPAINT = 'Repaint this picture as anime background art with calm flat colour areas and less detail, thin soft dark lines only on near things, '
+    + 'clouds, mist, light, water and everything far away soft without any outlines, '
     + 'the same view, the same composition, the same colours and the same light, nothing added, no characters, no text';
 
 // name -> { prompt, model?, aspect?, quality?, from? }. Defaults: KLEIN, 9:16, quality 82.
@@ -37,8 +41,8 @@ export const PICTURES = {
     'encounter-town': { prompt: `a quiet old village square, in the upper part of the picture half-timbered farmhouses with red tiled roofs, garden walls with climbing roses, a round stone fountain and a church tower behind, the lower half only empty cobblestones, nobody there, no people, ${STYLE}` },
     home: { from: 'home', prompt: `${REPAINT}. The picture shows inside a cosy dragon cave home with straw nests, lanterns, a round window to a starry sky.` },
 
-    'start-dusk': { from: 'start', prompt: 'the same painted landscape at sunset: orange and pink sky, long warm shadows, the first lights glowing in the town windows, same hill, same path, same mountains, hand-painted anime background art, no characters, no text' },
-    'start-night': { from: 'start', prompt: 'the same painted landscape at night: deep blue sky full of stars, a crescent moon, warm lit windows in the town, soft moonlight on the hill, friendly and calm, same hill, same path, same mountains, hand-painted anime background art, no characters, no text' },
+    'start-dusk': { from: 'start', prompt: 'the same painted landscape at sunset: orange and pink sky, long warm shadows, the first lights glowing in the town windows, same hill, same path, same mountains, hand-painted anime background art, no characters, no text, clouds soft without outlines' },
+    'start-night': { from: 'start', prompt: 'the same painted landscape at night: deep blue sky full of stars, a crescent moon, warm lit windows in the town, soft moonlight on the hill, friendly and calm, same hill, same path, same mountains, hand-painted anime background art, no characters, no text, clouds soft without outlines' },
     book: { prompt: `a cosy library nook inside a cave, shelves of old books carved into the rock, a big old open book with blank pages on a stone lectern at the bottom, warm lantern light, ${STYLE}` },
     garden: { aspect: '21:9', prompt: `a wide empty garden clearing seen slightly from above, soft plain grass ground filling the lower two thirds, a low old stone wall and tall trees along the back, a bit of sky at the top, gentle morning light, a few wild weeds at the edges only, no buildings, no pond, no paths, no furniture, ${STYLE}` },
     'game-pyramid': { prompt: `a stonemason's yard in the evening, at the left and right edges neat stacks of big stone blocks and wooden tools, at the bottom the first row of a stone wall, a lantern, ${DUSK}` },
