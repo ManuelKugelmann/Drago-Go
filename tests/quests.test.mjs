@@ -215,3 +215,13 @@ test('the very first day shows the fixed goals in order, and only then', () => {
         for (const possible of [ALL, NEW_PLAYER]) assert.ok(!drawGoals(QUESTS, day, possible, QUESTS_PER_DAY).includes('find-first'));
     }
 });
+
+test('a hungry dragon always brings the feeding goal, in first place', () => {
+    for (let day = 20000; day < 20200; day++) {
+        const goals = drawGoals(QUESTS, day, ALL, QUESTS_PER_DAY);
+        assert.equal(goals[0], 'feed-1');
+        assert.equal(goals.length, QUESTS_PER_DAY);
+        assert.equal(new Set(goals).size, goals.length);
+        assert.ok(!drawGoals(QUESTS, day, { ...ALL, hungry: false }, QUESTS_PER_DAY).includes('feed-1'));
+    }
+});

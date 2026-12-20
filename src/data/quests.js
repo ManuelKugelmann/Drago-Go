@@ -7,6 +7,7 @@
 //          'game' (a mini-game is on offer), 'room' (the berry basket has room),
 //          'crystal' (a place a dragon may enter still hides its glitter crystal), 'gems' ("Drachensteine" is on offer)
 // outside: the child has to go out for it; a day asks for one such goal at most, if it can
+// urgent:  always among the day's goals when it can be reached (a hungry dragon comes before any draw)
 // first:   only ever asked on the very first day (FIRST_DAY below), never drawn for a later day
 export const QUESTS = [
     { id: 'find-1', text: 'Finde einen neuen Drachen', event: 'friend:new', target: 1, needs: [], outside: true },
@@ -18,7 +19,7 @@ export const QUESTS = [
     { id: 'tasks-10', text: 'Löse 10 Aufgaben', event: 'task:solved', target: 10, needs: ['friend'] },
     { id: 'game-1', text: 'Gewinne ein Spiel', event: 'game:won', target: 1, needs: ['game'] },
     { id: 'game-2', text: 'Gewinne zwei Spiele', event: 'game:won', target: 2, needs: ['game'] },
-    { id: 'feed-1', text: 'Füttere einen Drachen', event: 'dragon:fed', target: 1, needs: ['hungry'] },
+    { id: 'feed-1', text: 'Füttere einen Drachen', event: 'dragon:fed', target: 1, needs: ['hungry'], urgent: true },
     { id: 'gems-1', text: 'Gewinne Drachensteine', event: 'game:won', only: { game: 'gems' }, target: 1, needs: ['gems'] },
     { id: 'island-1', text: 'Schaffe ein Abenteuer', event: 'island:done', target: 1, needs: ['friend'] },
     { id: 'crystal-1', text: 'Finde einen Glitzerkristall', event: 'secret:found', target: 1, needs: ['crystal'] },
