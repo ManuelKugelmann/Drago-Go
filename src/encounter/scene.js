@@ -20,7 +20,7 @@ export function buildScene(id) {
     backdrop.className = 'encounter-backdrop';
     if (scene.art) backdrop.style.setProperty('--art', artUrl(scene.art));
     // The dragon's feet are about a third down the screen; the picture is lifted until its ground is there.
-    backdrop.style.setProperty('--lift', `${Math.max(0, Math.round((scene.ground - FEET_AT) * 100))}vh`);
+    backdrop.style.setProperty('--lift', `${Math.max(0, Math.round((scene.floor - FEET_AT) * 100))}vh`);
     const air = document.createElement('div');
     air.className = `encounter-motes ${scene.motes.move}`;
     air.style.setProperty('--mote', scene.motes.color);
