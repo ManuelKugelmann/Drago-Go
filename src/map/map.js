@@ -12,6 +12,8 @@ import { startEncounter } from '../encounter/encounter.js';
 import { openHome } from '../home/home.js';
 import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
+// Loaded with the map, like the home screen (see there).
+import { openGarden } from '../garden/garden.js';
 import { load, update } from '../storage/storage.js';
 import { circlePolygon, distanceMeters } from './geo.js';
 import { startLife } from './life.js';
@@ -47,6 +49,7 @@ export async function openMap(root, { test = false } = {}) {
             <p class="map-hint" hidden></p>
             <div class="map-bar">
                 <button type="button" class="map-friends"></button>
+                <button type="button" class="map-garden">Garten</button>
                 <span class="map-food" hidden></span>
                 <button type="button" class="map-center" hidden aria-label="Zu mir zurück">◎</button>
             </div>
@@ -269,6 +272,13 @@ export async function openMap(root, { test = false } = {}) {
             refresh();
             if (me) growTrees(me);
         });
+        // Dragons, bushes and signposts belong to the world: they grow and shrink with it when zooming.
+        const fitMarkers = () => {
+            const scale = Math.max(0.55, Math.min(2.2, 2 ** (map.getZoom() - 15.5)));
+            $('.map-screen').style.setProperty('--world-scale', scale.toFixed(3));
+        };
+        map.on('zoom', fitMarkers);
+        fitMarkers();
         map.on('dragstart', () => {
             following = false;
             centerButton.hidden = false;
@@ -283,6 +293,7 @@ export async function openMap(root, { test = false } = {}) {
     }
 
     $('.map-friends').addEventListener('click', () => openHome());
+    $('.map-garden').addEventListener('click', () => openGarden());
 
     centerButton.addEventListener('click', () => {
         following = true;

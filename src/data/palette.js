@@ -10,7 +10,7 @@ export const WORLD_COLORS = {
     settled: '#cfe0a6',
     pitch: '#a6d27c',
     road: '#fff5d9',
-    roadEdge: '#cdb787',
+    roadEdge: '#a98f5c',
     path: '#c4a171',
     rail: '#b5a890',
     wall: '#f3e2c0',

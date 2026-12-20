@@ -264,6 +264,20 @@ export function paintMap(map) {
         }
     }
 
+    // Outlines make the world solid, like a drawn game map: shores, wood edges and house walls.
+    const firstRoad = map.getStyle().layers.find((layer) => layer['source-layer'] === 'transportation')?.id;
+    const outline = (id, sourceLayer, color, width, filter) => {
+        if (map.getLayer(id)) return;
+        const layer = { id, type: 'line', source: 'openmaptiles', 'source-layer': sourceLayer, paint: { 'line-color': color, 'line-width': ['interpolate', ['linear'], ['zoom'], 14, width * 0.5, 17, width * 1.6], 'line-opacity': 0.75 }, layout: { 'line-join': 'round' } };
+        if (filter) layer.filter = filter;
+        map.addLayer(layer, firstRoad);
+    };
+    if (map.getSource('openmaptiles')) {
+        outline('shore', 'water', shade(COLORS.water, -0.42), 1.6);
+        outline('wood-edge', 'landcover', shade(COLORS.wood, -0.38), 1.3, ['==', ['get', 'class'], 'wood']);
+        outline('house-edge', 'building', shade(COLORS.wall, -0.45), 0.9);
+    }
+
     map.addSource('trees', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({
         id: 'trees',
@@ -275,7 +289,7 @@ export function paintMap(map) {
             'icon-allow-overlap': true,
             'icon-ignore-placement': true,
             'icon-pitch-alignment': 'viewport',
-            'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.22, 15.5, 0.42, 17, 0.8, 19, 1.5],
+            'icon-size': ['interpolate', ['exponential', 2], ['zoom'], 14, 0.2, 15.5, 0.55, 17, 1.5, 19, 5],
             'symbol-sort-key': ['get', 'order']
         }
     });
