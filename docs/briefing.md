@@ -28,13 +28,15 @@ Only the map session edits it; ask it for changes.
 | --- | --- | --- | --- | --- |
 | map, encounter, home, integration | map session (main tree, `dev`) | `src/map/`, `src/encounter/`, `src/home/`, `src/main.js`, `src/style.css`, `src/events.js`, `docs/`, `CLAUDE.md`, `README.md` | Map, dragons appearing, encounter with tasks, "Meine Drachen", wiring the screens together | working on dev, checked in desktop Chrome |
 | dragon look (rig port) | done (f5c246) | `src/dragons/` | Animated Canvas rig: `dragonImage()` stills and `mountDragon()` live view | first version done |
-| dragon look: HD | 13115c (`drachen-hd`) | `src/dragons/` | Owner feedback 2026-12-20: closer to the original rig test, "or even more HD anime painterly"; map markers in the same look | in progress |
+| dragon look: HD | done (13115c) | `src/dragons/` | Painterly finish, two-tone palettes, compact marker pose; three.js spike decided against (2.5D rig stays, hybrid 3D body is proven and available if wanted) | done |
 | qa | done (f5c246 + map session) | – | Phone-size check at 360x640, 360x740, 412x915 of every screen | done |
 | curriculum | done (13115c) | `src/tasks/`, `src/data/curriculum.js`, `src/data/words.js` | Tasks graded by the Bavarian curriculum (LehrplanPLUS), grades 1–13 | first version done |
 | mini-games: framework + maths | done (13115c) | `src/games/games.js`, `src/games/shell.js`, `src/games/pyramid/`, `src/games/compare/` | Framework, Zahlenmauer and "Was ist mehr?" | done |
 | mini-games: language | done (13115c) | `src/games/articles/` | "Wörter sortieren": articles / word kinds for German, translations for English and Italian | done |
 | mini-games: times-table ride | done (f5c246) | `src/games/ride/` | "Reihen-Rutsch", port of the owner's runner prototype | done |
 | growth + dragon book | f5c246 (`growth`) | `src/care/growth.js`, `src/book/` | RPG layer 1: friends gain experience from tasks, games and feeding, level up and visibly grow (rig `growth` 0..1); "Drachenbuch" with all species, silhouettes for the ones not met yet | open |
+| dragon garden | 13115c (`garden`) | `src/garden/` | Long-term meta-game "Drachengarten": stars from learning restore an overgrown garden step by step, with a choice of looks per step | in progress |
+| art | artist session | `public/art/`, `scripts/gen-art.mjs`, art rows in `CREDITS.md` | Painted backdrops and key art via Replicate (cheap models first: flux-2-klein-4b); no dragons, no text in pictures | in progress |
 | care | done (13115c) | `src/care/` | Hunger/learning over time, feeding, tasks keep dragons healthy (pure rules + tests) | done |
 | tasks | done (13115c) | `src/tasks/` | Arithmetic by grade + first German / English / Italian content | done |
 | storage | done (13115c) | `src/storage/` | IndexedDB storage, grade entry | done |
