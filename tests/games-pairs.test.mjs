@@ -1,0 +1,132 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { TURNS_PER_PAIR, isPair, isWon, newBoard, rating, turnLimit } from '../src/games/pairs/rules.js';
+import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
+import { check } from '../src/tasks/tasks.js';
+import { seeded } from './seeded.mjs';
+
+const SUBJECTS = ['math', 'german', 'english', 'italian'];
+const WORDS = [...NOUNS, ...VERBS, ...ADJECTIVES];
+const boards = (subject, grade, count = 40) => { const random = seeded(grade * 13 + subject.length); return Array.from({ length: count }, () => newBoard({ subject, grade, random })); };
+
+test('every board is whole: the right size, every card has a partner, any order of right pairs clears it', () => {
+    for (const subject of SUBJECTS) {
+        for (let grade = 1; grade <= 13; grade++) {
+            for (const board of boards(subject, grade, 15)) {
+                assert.ok(board.prompt);
+                assert.equal(board.pairs, grade <= 2 ? 6 : 8);
+                assert.equal(board.columns, grade <= 2 ? 3 : 4);
+                assert.equal(board.cards.length, board.pairs * 2);
+                for (const card of board.cards) assert.ok(card.text.length > 0 && card.text.length <= 12, `${subject} ${grade}: "${card.text}" does not fit a card`);
+                // take the first card and any card that belongs to it, again and again: nothing may be left over
+                const left = [...board.cards];
+                const random = seeded(grade);
+                while (left.length) {
+                    const first = left.shift();
+                    const partners = left.filter((card) => isPair(first, card));
+                    assert.ok(partners.length > 0, `${subject} ${grade}: "${first.text}" has no partner left`);
+                    left.splice(left.indexOf(partners[Math.floor(random() * partners.length)]), 1);
+                }
+            }
+        }
+    }
+});
+
+test('two cards of the same side never belong together, nor a card with itself', () => {
+    const board = newBoard({ subject: 'german', grade: 1, random: seeded(3) });
+    const articles = board.cards.filter((card) => card.side === 'answer');
+    assert.equal(isPair(articles[0], articles[0]), false);
+    assert.equal(articles.some((a) => articles.some((b) => isPair(a, b))), false);
+});
+
+test('maths pairs are a term and its result, with no result twice', () => {
+    for (const grade of [1, 2, 3, 4, 5, 6, 7, 9]) {
+        for (const board of boards('math', grade)) {
+            const asks = board.cards.filter((card) => card.side === 'ask');
+            const answers = board.cards.filter((card) => card.side === 'answer');
+            assert.equal(new Set(answers.map((card) => card.text)).size, board.pairs);
+            for (const ask of asks) {
+                const partner = answers.filter((card) => isPair(ask, card));
+                assert.equal(partner.length, 1);
+                assert.ok(check({ question: ask.text, answer: ask.value, input: 'number' }, partner[0].text));
+            }
+        }
+    }
+});
+
+test('German pairs a word with its article, from grade 2 also with its kind; each group comes equally often', () => {
+    const KIND_OF = new Map([...NOUNS.map((w) => [w.de, 'Nomen']), ...VERBS.map((w) => [w.de, 'Verb']), ...ADJECTIVES.map((w) => [w.de, 'Adjektiv'])]);
+    const seen = new Set();
+    for (const grade of [1, 2, 4]) {
+        for (const board of boards('german', grade)) {
+            const answers = board.cards.filter((card) => card.side === 'answer').map((card) => card.text);
+            const byArticle = answers.every((text) => ['der', 'die', 'das'].includes(text));
+            seen.add(`${grade}:${byArticle ? 'article' : 'kind'}`);
+            for (const card of board.cards.filter((each) => each.side === 'ask')) {
+                assert.equal(card.value, byArticle ? NOUNS.find((noun) => noun.de === card.text).article : KIND_OF.get(card.text), card.text);
+            }
+            const counts = Object.values(Object.groupBy(answers, (text) => text)).map((list) => list.length);
+            assert.ok(Math.max(...counts) - Math.min(...counts) <= 1 && counts.length === 3, answers.join());
+            assert.equal(new Set(board.cards.filter((each) => each.side === 'ask').map((card) => card.text)).size, board.pairs);
+        }
+    }
+    assert.deepEqual([...seen].sort(), ['1:article', '2:article', '2:kind', '4:article', '4:kind']);
+});
+
+test('English and Italian pair a German word with its translation from grade 3, and play maths before', () => {
+    for (const [subject, field] of [['english', 'en'], ['italian', 'it']]) {
+        for (const board of boards(subject, 3)) {
+            for (const card of board.cards) {
+                const word = WORDS.find((each) => each.de === card.value);
+                assert.equal(card.text, card.side === 'ask' ? word.de : word[field]);
+            }
+        }
+        for (const board of boards(subject, 1, 5)) assert.match(board.prompt, /Aufgabe/);
+    }
+});
+
+test('the board is always cleared in the end; it counts as won within two and a half turns a pair', () => {
+    assert.equal(TURNS_PER_PAIR, 2.5);
+    assert.deepEqual([turnLimit(6), turnLimit(8)], [15, 20]);
+    assert.ok(isWon(15, 6) && !isWon(16, 6));
+    assert.deepEqual([rating(6, 6), rating(10, 6), rating(11, 6), rating(15, 6), rating(16, 6)], [3, 3, 2, 2, 1]);
+});
+
+// A turn is two cards. `knows`: can the player tell which cards belong together once seen? `remembers`: does it keep what it saw?
+function play(board, random, { knows, remembers }) {
+    const open = new Set(), seen = new Set();
+    let turns = 0;
+    const closed = () => board.cards.filter((card) => !open.has(card));
+    while (open.size < board.cards.length) {
+        turns += 1;
+        const known = remembers ? closed().filter((card) => seen.has(card)) : [];
+        let pair = null;
+        if (knows) for (const a of known) for (const b of known) if (!pair && isPair(a, b)) pair = [a, b];
+        if (!pair) {
+            const fresh = closed().filter((card) => !seen.has(card));
+            const first = (remembers && fresh.length ? fresh : closed())[Math.floor(random() * (remembers && fresh.length ? fresh : closed()).length)];
+            seen.add(first);
+            const partner = knows ? known.find((card) => isPair(first, card)) : null;
+            const rest = closed().filter((card) => card !== first);
+            pair = [first, partner ?? rest[Math.floor(random() * rest.length)]];
+            seen.add(pair[1]);
+        }
+        if (isPair(pair[0], pair[1])) { open.add(pair[0]); open.add(pair[1]); }
+    }
+    return turns;
+}
+
+test('who knows the pairs wins nearly always; who taps without knowing or remembering does not', () => {
+    for (const [subject, grade] of [['math', 2], ['math', 4], ['german', 1], ['english', 3]]) {
+        const random = seeded(grade * 7 + subject.length);
+        const share = (player) => {
+            let won = 0;
+            for (let i = 0; i < 300; i++) { const board = newBoard({ subject, grade, random }); if (isWon(play(board, random, player), board.pairs)) won += 1; }
+            return won / 300;
+        };
+        const child = share({ knows: true, remembers: true }), tapper = share({ knows: false, remembers: false });
+        assert.ok(child > 0.95, `${subject} ${grade}: a child who knows wins only ${child}`);
+        // a word goes with a third of the article cards, so tapping gets further there than with sums or translations
+        assert.ok(tapper < (subject === 'german' ? 0.35 : 0.1), `${subject} ${grade}: tapping at random wins ${tapper}`);
+    }
+});

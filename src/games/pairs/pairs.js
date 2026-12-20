@@ -1,0 +1,84 @@
+// "Drachen-Paare" screen: a board of face-down cards. Two cards are turned; if they belong together they
+// stay open, otherwise both are shown for a moment and turn back.
+import './pairs.css';
+import { isPair, newBoard, rating, turnLimit } from './rules.js';
+
+const LOOK = 1300; // ms to read two cards that do not belong together
+
+export function start(stage, { friend, grade, random, say, finish }) {
+    const board = newBoard({ subject: friend.subject, grade, random });
+    let first = null; // the card turned first in this turn
+    let turns = 0, found = 0, locked = false;
+
+    const grid = document.createElement('div');
+    grid.className = 'pairs';
+    grid.style.setProperty('--columns', board.columns);
+    const count = document.createElement('p');
+    count.className = 'pairs-count';
+    const buttons = board.cards.map((card, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = `pairs-card pairs-${card.side}`;
+        button.dataset.index = index;
+        button.setAttribute('aria-label', `Karte ${index + 1}, verdeckt`);
+        return button;
+    });
+    grid.append(...buttons);
+
+    const showCount = () => { count.textContent = `${found} von ${board.pairs} Paaren · ${turns} ${turns === 1 ? 'Zug' : 'Züge'}`; };
+
+    function turnUp(button, card) {
+        button.textContent = card.text;
+        button.classList.add('open');
+        button.classList.toggle('long', card.text.length > 7);
+        button.setAttribute('aria-label', card.text);
+    }
+
+    function turnDown(button, index) {
+        button.textContent = '';
+        button.classList.remove('open', 'miss', 'long');
+        button.setAttribute('aria-label', `Karte ${index + 1}, verdeckt`);
+    }
+
+    function end() {
+        if (!grid.isConnected) return;
+        const stars = rating(turns, board.pairs);
+        if (stars === 1) finish(false, `Alle Paare gefunden, in ${turns} Zügen! Schaffst du es in ${turnLimit(board.pairs)}? Dann freut sich ${friend.name} richtig.`);
+        else finish(true, stars === 3 ? `Alle Paare in nur ${turns} Zügen! ${friend.name} staunt.` : `Alle Paare gefunden! ${friend.name} freut sich.`);
+    }
+
+    grid.addEventListener('click', (event) => {
+        const button = event.target.closest('.pairs-card');
+        if (!button || locked || button.classList.contains('open')) return;
+        const index = Number(button.dataset.index), card = board.cards[index];
+        turnUp(button, card);
+        if (!first) { first = { button, card, index }; return; }
+        const other = first;
+        first = null;
+        turns += 1;
+        if (isPair(other.card, card)) {
+            found += 1;
+            button.classList.add('found');
+            other.button.classList.add('found');
+            say(found < board.pairs ? 'Ein Paar!' : 'Geschafft!');
+            showCount();
+            if (found === board.pairs) { locked = true; setTimeout(end, LOOK); }
+            return;
+        }
+        button.classList.add('miss');
+        other.button.classList.add('miss');
+        say('Die gehören nicht zusammen. Merk sie dir!');
+        showCount();
+        locked = true;
+        setTimeout(() => {
+            if (!grid.isConnected) return; // the game was closed during the pause
+            turnDown(button, index);
+            turnDown(other.button, other.index);
+            locked = false;
+        }, LOOK);
+    });
+
+    stage.append(count, grid);
+    say(board.prompt);
+    showCount();
+}

@@ -49,6 +49,16 @@ A `GAMES` entry is one line: `{ id, name, subjects, fromGrade, load: () => impor
   numbers and at least 3 right for every wrong one. From grade 2. Random pressing wins about 11 % of rides
   (accepted; a child who knows the row wins 94–98 %). Left out of the prototype: the four rideables,
   gliding, the day cycle, best score. Own look: the child's dragon on a sled, landscape in the dragon's colours.
+- **Drachen-Paare** (`pairs`): a memory board where a pair is two cards that belong together – term and
+  result (maths, from the grade's own tasks, no result twice), word and article or word kind (German), German
+  word and translation (English, Italian from grade 3; before that they play the maths board). Cards match by
+  what they stand for, so "Hund" goes with either "der" card. 6 pairs on 3x4 in grades 1–2, 8 pairs on 4x4
+  later. The board is always cleared, nothing is lost; the round counts as won within 2.5 turns a pair
+  (15 or 20 turns), otherwise the end offers "Nochmal". That limit is what keeps "no win by tapping at random":
+  a child who knows the pairs needs about 1.5 turns a pair and wins every simulated round, tapping without
+  knowing or remembering wins under 6 % with sums and translations – but about 27 % on the article board in
+  grades 1–2, because any noun fits a third of the article cards (accepted; a tighter limit would punish small
+  children for forgetting where a card lies).
 - Optional `GAMES` field `fromGradeFor: { english: 3, italian: 3 }`: a subject joins a game later than `fromGrade`.
 - A game folder needs `rules.js` and `<id>.js`; a stylesheet is optional (canvas games).
 
