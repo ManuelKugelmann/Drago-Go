@@ -10,6 +10,7 @@ export const GAMES = [
     { id: 'pairs', name: 'Drachen-Paare', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./pairs/pairs.js') },
     { id: 'path', name: 'Zahlenweg', subjects: ['math'], fromGrade: 2, load: () => import('./path/path.js') },
     { id: 'bridge', name: 'Buchstaben-Brücke', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./bridge/bridge.js') },
+    { id: 'sentence', name: 'Satz-Baumeister', subjects: ['german', 'english', 'italian'], fromGrade: 2, fromGradeFor: { english: 5, italian: 6 }, load: () => import('./sentence/sentence.js') },
     { id: 'ride', name: 'Reihen-Rutsch', subjects: ['math'], fromGrade: 2, load: () => import('./ride/ride.js') },
 ];
 

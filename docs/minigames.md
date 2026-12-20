@@ -74,6 +74,15 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   (right at the same place on the dial). Words are the common German ones ("halb 3", "Viertel vor 3",
   "5 nach halb 3"), not the regional "viertel 3". No bell and no countdown. Pressing through at random wins
   under 1 % of rounds.
+- **Satz-Baumeister** (`sentence`): 8 sentences a round, 6 right within two checks win. Loose word tiles lie
+  below, the places of the sentence above with the end mark behind them; a tap lays a tile on the next free
+  place, a tap on a laid tile takes it back, a full line is checked by itself. A wrong order says "try again"
+  with one line about the word-order point (`SENTENCE_HINTS`) and all tiles go back – no tile is marked right
+  or wrong; after the second wrong order the game shows the sentence. Rows are data in `src/data/sentences.js`
+  (grade bands, `pinned` start tiles for the German Vorfeld, `also` for every other right order, the German
+  meaning for English and Italian); tiles are written as in the middle of a sentence and the game writes the
+  first with a capital. German from grade 2, English from 5, Italian from 6. At least four loose tiles a
+  row: laying blindly wins under 5 % of rounds. Research note: `devlog/research/sentence-builder.md` (local).
 - **Zahlenweg** (`path`): 5 boards a round, 4 found win. The child draws a way from the top left to the bottom
   right by sliding over the cells or tapping them; a cell already on the way takes the way back to it, "Von
   vorn" clears it. The way is checked when it reaches the goal. Three kinds, by grade in `PATH_BY_GRADE`: add
