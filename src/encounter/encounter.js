@@ -84,9 +84,10 @@ export async function startEncounter(dragon, { first = false } = {}) {
             const isChoice = task.input === 'choice';
             // Choice tasks bring a full question; arithmetic is just the term.
             $('.encounter-question').textContent = isChoice ? task.question : `${task.question} = ?`;
-            $('.encounter-question').classList.toggle('long', isChoice);
+            // big type only for a short sum; a sentence to read – tapped or typed – is set smaller
+            $('.encounter-question').classList.toggle('long', isChoice || task.question.length > 14);
             // a whole sentence to read: smaller type and a smaller dragon, so all three answers stay on a short phone
-            $('.encounter-card').classList.toggle('wordy', isChoice && task.question.length > 36);
+            $('.encounter-card').classList.toggle('wordy', task.question.length > 36);
             const choices = $('.encounter-choices');
             choices.hidden = !isChoice;
             $('.encounter-pad').hidden = isChoice;

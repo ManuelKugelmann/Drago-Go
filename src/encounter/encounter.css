@@ -170,6 +170,8 @@
     .encounter-card:has(.encounter-pad:not([hidden])) .encounter-picture { width: min(56vw, 30vh); }
     .encounter-pad button { min-height: 48px; }
     .encounter-card.wordy .encounter-picture { width: min(44vw, 20vh); }
+    /* a long question above the number pad: the dragon steps back so the last row of keys stays on screen */
+    .encounter-card.wordy:has(.encounter-pad:not([hidden])) .encounter-picture { width: min(34vw, 12vh); }
     .encounter-say { margin-top: 2px; font-size: 16px; }
     .encounter-question { font-size: 30px; }
     .encounter-stars { font-size: 24px; }
