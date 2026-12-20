@@ -26,3 +26,6 @@ dev-dist/
 
 # Parallel sessions
 .worktrees/
+
+# Devlog and review material (local only)
+/devlog/

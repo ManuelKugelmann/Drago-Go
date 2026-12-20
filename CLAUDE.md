@@ -42,6 +42,14 @@ are ideas only and lose against the brief. Open decisions are listed in [`docs/b
   `tests/`. Tests run in the deploy; a red test blocks the deploy.
 - Small files, one job per file, no dead code. Touch targets ≥ 48 px. Must work one-handed outdoors.
 
+## Devlog and review material
+
+- `devlog/` in the main tree (`C:ProjectsDrago-Godevlog`) is local only and git-ignored. Keep it up to date:
+  `devlog/DEVLOG.md` gets an entry per working stretch (what changed, what was checked and how, what is open);
+  screenshots and comparison sheets go to `devlog/review/<topic>/`, research reports to `devlog/research/`.
+- Put review pictures there instead of a temp or scratchpad folder, and name the files in your reports.
+- Nothing from `devlog/` is ever committed.
+
 ## Branches and deploy
 
 - Work happens on `dev` or on a branch off `dev`. **Never push to `main`** – a merge to `main` is a
