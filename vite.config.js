@@ -30,7 +30,10 @@ export default defineConfig(({ command }) => ({
                 globPatterns: ['**/*.{js,mjs,css,html,ico,png,jpg,webp,svg,woff2}'],
                 // No navigation fallback: the release service worker (/Drago-Go/) would
                 // otherwise answer /Drago-Go/dev/ with the release page.
-                navigateFallback: null
+                navigateFallback: null,
+                // The start page with ?test (desk testing) is the same page: serve it from the precache too,
+                // otherwise it comes from the web cache and can be ten minutes behind.
+                ignoreURLParametersMatching: [/^test$/, /^utm_/, /^fbclid$/]
             },
             devOptions: { enabled: false }
         })
