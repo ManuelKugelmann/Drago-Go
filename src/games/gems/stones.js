@@ -1,9 +1,10 @@
 // What lies on the stones of "Drachensteine": a board { mode, size, classes, targets? } (see rules.js). Pure.
 // A class is { value, name, plain, forms }: `plain` is the stone that says it outright ("6"; words have none),
 // `forms` are groups of other writings ("4+2", "9−3" | "2·3"), so no kind of writing crowds out another.
-import { GEMS_BY_GRADE, GEMS_NUMBER_WORDS, GEMS_TRICKY_WORDS } from '../../data/curriculum.js';
+import { GEMS_BY_GRADE, GEMS_NUMBER_WORDS, GEMS_TRICKY_WORDS, GEMS_LATER_KINDS, GERMAN_GAMES_LATER_FROM } from '../../data/curriculum.js';
 import { NUMBER_WORDS } from '../../data/numberwords.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../../data/words.js';
+import { WORDS_BY_KIND } from '../../data/german-secondary.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 
 export const NUMBER_CLASSES = 4; // different values on one board of numbers
@@ -41,8 +42,19 @@ function numberClasses(random, grade) {
     return [...values].map((value) => ({ value, name: String(value), plain: String(value), forms: writtenForms(value, level) }));
 }
 
+// German from grade 6: the later kinds of word instead of noun, verb and adjective.
+function laterClasses(grade) {
+    return GEMS_LATER_KINDS.map(([name, group]) => ({
+        value: name,
+        name,
+        plain: null,
+        forms: [WORDS_BY_KIND.filter((row) => row.group === group && (row.from ?? 1) <= grade && row.text.length <= LONGEST.de).map((row) => row.text)],
+    }));
+}
+
 // The three kinds of words; every stone is another word of its kind, in the dragon's language.
 function wordClasses(field, grade) {
+    if (field === 'de' && grade >= GERMAN_GAMES_LATER_FROM) return laterClasses(grade);
     const tricky = field === 'de' && grade >= GEMS_TRICKY_WORDS.from ? GEMS_TRICKY_WORDS : {};
     return KINDS.map(([name, words]) => ({
         value: name,

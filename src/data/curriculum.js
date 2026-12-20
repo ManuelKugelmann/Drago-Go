@@ -112,4 +112,8 @@ export const GEMS_NUMBER_WORDS = [{ from: 3, max: 20 }, { from: 4, max: 100 }];
 
 // German words whose kind cannot be read off the ending: nouns that look like verbs, adjectives on -en.
 // On the word boards of "Drachensteine" from this grade on.
+// From this grade the German word boards of "Drachensteine" ask for the kinds of word of the Gymnasium
+// (rows: WORDS_BY_KIND in german-secondary.js) and "Drachen-Paare" pairs a foreign word with its meaning.
+export const GERMAN_GAMES_LATER_FROM = 6;
+export const GEMS_LATER_KINDS = [['Pronomen', 'Pronomen'], ['Präpositionen', 'Präposition'], ['Konjunktionen', 'Konjunktion'], ['Adverbien', 'Adverb']]; // name on the board, group of the rows
 export const GEMS_TRICKY_WORDS = { from: 3, Nomen: ['Essen', 'Leben', 'Lachen', 'Kuchen', 'Regen', 'Wagen', 'Ofen'], Adjektive: ['golden', 'offen', 'trocken', 'selten'] };

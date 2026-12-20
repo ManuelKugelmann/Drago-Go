@@ -14,7 +14,9 @@ test('every board is whole: the right size, every card has a partner, any order 
         for (let grade = 1; grade <= 13; grade++) {
             for (const board of boards(subject, grade, 15)) {
                 assert.ok(board.prompt);
-                const small = grade <= 2 && !/Artikel|Wortart/.test(board.prompt); // German boards are always the large one
+                // German boards with articles and kinds are always the large one, those with foreign words the small one
+                const small = /Fremdwort/.test(board.prompt) || (grade <= 2 && !/Artikel|Wortart/.test(board.prompt));
+                assert.equal(/Fremdwort/.test(board.prompt), subject === 'german' && grade >= 6, `${subject} ${grade}: ${board.prompt}`);
                 assert.equal(board.pairs, small ? 6 : 8);
                 assert.equal(board.columns, small ? 3 : 4);
                 assert.equal(board.limit, /Artikel|Wortart/.test(board.prompt) ? 16 : small ? 15 : 20);
@@ -119,7 +121,7 @@ function play(board, random, { knows, remembers }) {
 }
 
 test('who knows the pairs wins nearly always; who taps without knowing or remembering does not', () => {
-    for (const [subject, grade] of [['math', 2], ['math', 4], ['german', 1], ['german', 4], ['english', 3]]) {
+    for (const [subject, grade] of [['math', 2], ['math', 4], ['german', 1], ['german', 4], ['german', 6], ['german', 9], ['english', 3], ['english', 8]]) {
         const random = seeded(grade * 7 + subject.length);
         const share = (player) => {
             let won = 0;
@@ -139,6 +141,7 @@ test('words that cannot be read on a card are left off, and the columns are know
         for (const grade of [1, 2, 3, 4, 7]) {
             const random = seeded(grade * 7 + subject.length);
             for (let round = 0; round < 40; round++) {
+                if (subject === 'german' && grade >= 6) continue; // foreign words are longer: own test
                 const board = newBoard({ subject, grade, random, fits });
                 assert.equal(board.columns, columnsFor(subject, grade), `${subject} ${grade}`);
                 assert.equal(board.cards.length, board.pairs * 2);
@@ -169,4 +172,31 @@ test('English pairs follow the bands of the tasks: later words from grade 5, no 
         assert.ok(usesLater, `grade ${grade} uses the later words`);
         assert.equal(usesFirst, grade <= 5, `grade ${grade} first words`);
     }
+});
+
+test('German from grade 6 pairs a foreign word with its meaning, by the bands of the rows, on the board with wide cards', async () => {
+    const { FOREIGN_WORDS } = await import('../src/data/german-secondary.js');
+    const { columnsFor } = await import('../src/games/pairs/rules.js');
+    const fits = (text) => text.split(' ').every((word) => word.length <= 12);
+    for (const grade of [6, 7, 8, 10, 13]) {
+        const random = seeded(grade * 3);
+        const seen = new Set();
+        for (let round = 0; round < 80; round++) {
+            const board = newBoard({ subject: 'german', grade, random, fits });
+            assert.equal(board.pairs, 6);
+            assert.equal(board.columns, 3);
+            assert.equal(board.columns, columnsFor('german', grade));
+            assert.equal(board.limit, 15);
+            assert.equal(new Set(board.cards.map((card) => card.text)).size, 12, 'two cards read the same');
+            for (const card of board.cards) {
+                const row = FOREIGN_WORDS.find((each) => each.word === card.value);
+                assert.ok(row && (row.from ?? 1) <= grade, `grade ${grade}: ${card.value}`);
+                assert.equal(card.text, card.side === 'ask' ? row.word : row.forms[0]);
+                assert.ok(fits(card.text), card.text);
+                seen.add(card.value);
+            }
+        }
+        assert.ok(seen.size >= 20, `grade ${grade}: only ${seen.size} foreign words`);
+    }
+    assert.match(newBoard({ subject: 'german', grade: 5, random: seeded(1) }).prompt, /Artikel|Wortart/);
 });

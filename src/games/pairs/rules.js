@@ -3,6 +3,8 @@
 // Chance comes from the injected `random`.
 import { NOUNS, VERBS, ADJECTIVES } from '../../data/words.js';
 import { MORE_WORDS } from '../../data/english.js';
+import { FOREIGN_WORDS } from '../../data/german-secondary.js';
+import { GERMAN_GAMES_LATER_FROM } from '../../data/curriculum.js';
 import { mathsTask } from '../../tasks/maths.js';
 import { times } from '../../tasks/maths-primary.js';
 import { pick, shuffled } from '../../tasks/chance.js';
@@ -10,7 +12,8 @@ import { pick, shuffled } from '../../tasks/chance.js';
 /** How many cards lie side by side: by the subject and grade alone, so the cards can be measured before the board is drawn. */
 export function columnsFor(subject, grade) {
     const number = Math.round(Number(grade)) || 1;
-    return subject === 'german' || number >= LARGE_FROM_GRADE ? LARGE.columns : SMALL.columns;
+    if (subject === 'german') return number >= GERMAN_GAMES_LATER_FROM ? SMALL.columns : LARGE.columns;
+    return number >= LARGE_FROM_GRADE ? LARGE.columns : SMALL.columns;
 }
 
 const SMALL = { pairs: 6, columns: 3 }; // 3 x 4 cards in grades 1 and 2
@@ -73,6 +76,16 @@ const MODES = {
         prompt: 'Finde zu jedem Wort die Wortart!',
         pairs: groupedPairs(random, [['Nomen', NOUNS], ['Verb', VERBS], ['Adjektiv', ADJECTIVES]], count, fits),
     }),
+    // A foreign word and what it means: long words, so the board with the wide cards. No meaning comes twice.
+    foreign: (random, grade, fits) => {
+        const rows = shuffled(random, FOREIGN_WORDS)
+            .filter((row) => (row.from ?? 1) <= grade && fits(row.word) && fits(row.forms[0]))
+            .filter((row, index, all) => all.findIndex((other) => other.forms[0] === row.forms[0]) === index);
+        return {
+            prompt: 'Finde zu jedem Fremdwort, was es bedeutet!',
+            pairs: rows.slice(0, SMALL.pairs).map((row) => pairOf(row.word, row.forms[0], row.word)),
+        };
+    },
     // Words that read the same in both languages ("warm") or share a translation would make two cards alike.
     translation: (random, count, fits, list, field, language) => {
         const words = shuffled(random, list)
@@ -87,6 +100,7 @@ const MODES = {
 };
 
 function roundFor(subject, grade, random, count, fits) {
+    if (subject === 'german' && grade >= GERMAN_GAMES_LATER_FROM) return MODES.foreign(random, grade, fits);
     if (subject === 'german') return MODES[grade >= KINDS_FROM_GRADE ? pick(random, ['article', 'kind']) : 'article'](random, LARGE.pairs, fits);
     if (subject === 'english' && grade >= TRANSLATIONS_FROM_GRADE) return MODES.translation(random, count, fits, englishWords(grade), 'en', 'Englisch');
     if (subject === 'italian' && grade >= TRANSLATIONS_FROM_GRADE) return MODES.translation(random, count, fits, FIRST_WORDS, 'it', 'Italienisch');

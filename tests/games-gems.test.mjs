@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GEMS_BY_GRADE, GEMS_TRICKY_WORDS } from '../src/data/curriculum.js';
+import { GEMS_BY_GRADE, GEMS_LATER_KINDS, GEMS_TRICKY_WORDS } from '../src/data/curriculum.js';
+import { WORDS_BY_KIND } from '../src/data/german-secondary.js';
 import { NUMBER_WORDS } from '../src/data/numberwords.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
 import { BOARDS, COLLECT, GOALS, NEEDED, TRIES, alike, areNeighbours, goalMoves, goalsFor, hintFor, isCalm, isWon, linesIn, linesOfSwap, movesOn, newCells, reshuffled, swap } from '../src/games/gems/rules.js';
@@ -122,6 +123,28 @@ test('German and Italian dragons sort words by their kind on a smaller board', (
     assert.ok(GEMS_TRICKY_WORDS.Nomen.includes('Essen') && VERBS.some((word) => word.de === 'essen'));
 });
 
+test('German from grade 6 sorts the later kinds of word, each word in one kind only', () => {
+    for (const grade of [6, 8, 13]) {
+        const made = newBoard({ subject: 'german', grade, random: seeded(grade), index: 0 });
+        assert.equal(made.mode, 'words');
+        assert.equal(made.size, 5);
+        assert.deepEqual(made.classes.map((cls) => cls.name), GEMS_LATER_KINDS.map(([name]) => name));
+        const all = made.classes.flatMap(textsOf);
+        assert.equal(new Set(all.map((text) => text.toLowerCase())).size, all.length, 'a word lies in two kinds');
+        for (const [index, cls] of made.classes.entries()) {
+            const texts = textsOf(cls);
+            assert.ok(texts.length >= 9, `only ${texts.length} ${cls.name}`);
+            for (const text of texts) {
+                assert.ok(text.length <= LONGEST.de, text);
+                const row = WORDS_BY_KIND.find((each) => each.text === text);
+                assert.equal(row.group, GEMS_LATER_KINDS[index][1], text);
+                assert.ok((row.from ?? 1) <= grade, text);
+            }
+        }
+    }
+    assert.deepEqual(newBoard({ subject: 'german', grade: 5, random: seeded(1), index: 0 }).classes.map((cls) => cls.name), ['Nomen', 'Verben', 'Adjektive']);
+});
+
 test('writings that do not fit a stone stay away from the board, the plain number never', () => {
     const narrow = (text) => text.length <= 5;
     for (const [subject, grade, index] of [['german', 3, 0], ['english', 4, 0], ['math', 4, 0], ['math', 3, 2]]) {
@@ -160,7 +183,7 @@ test('a swap counts only when it lays a line; every move is found', () => {
     for (const move of movesOn(plain, SAME)) assert.ok(linesOfSwap(plain, move.a, move.b, SAME).size >= 3);
 });
 
-const KINDS = [['english', 3, 0], ['english', 4, 1], ['italian', 4, 1], ['math', 2, 0], ['math', 4, 0], ['math', 2, 2], ['math', 3, 2], ['math', 4, 2], ['german', 2, 0], ['german', 4, 0], ['italian', 3, 0]];
+const KINDS = [['english', 3, 0], ['english', 4, 1], ['italian', 4, 1], ['math', 2, 0], ['math', 4, 0], ['math', 2, 2], ['math', 3, 2], ['math', 4, 2], ['german', 2, 0], ['german', 4, 0], ['german', 6, 0], ['german', 9, 1], ['italian', 3, 0]];
 
 test('a board starts calm, stays whole, and always offers the goal', () => {
     for (const [subject, grade, index] of KINDS) {
@@ -245,7 +268,7 @@ function run(random, subject, grade, player) {
 
 test('who knows what belongs together wins every run; blind swapping and leaning on the hints do not', () => {
     assert.ok(isWon(NEEDED) && !isWon(NEEDED - 1));
-    for (const [subject, grade] of [['math', 2], ['math', 3], ['math', 4], ['german', 2], ['german', 4], ['italian', 3], ['english', 3], ['english', 4]]) {
+    for (const [subject, grade] of [['math', 2], ['math', 3], ['math', 4], ['german', 2], ['german', 4], ['german', 6], ['german', 9], ['italian', 3], ['english', 3], ['english', 4]]) {
         const random = seeded(grade * 5 + subject.length);
         const share = (player, runs = 300) => { let won = 0, reached = 0; for (let i = 0; i < runs; i++) { const r = run(random, subject, grade, PLAYERS[player]); reached += r; if (isWon(r)) won += 1; } return { won: won / runs, reached: reached / runs }; };
         const knowing = share('knowing'), blind = share('blind'), hinted = share('hinted');
