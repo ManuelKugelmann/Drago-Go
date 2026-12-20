@@ -88,8 +88,21 @@
     text-align: center;
 }
 
+/* A caption box as in a comic: who this is, top left; the way out, top right. The dragon stands below it,
+   lower in the picture, with its speech bubble right under its feet. */
+.encounter-top {
+    width: 100%;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: left;
+}
+
+.encounter-who { min-width: 0; }
+
 .encounter-close {
-    align-self: flex-end;
+    flex: none;
     min-height: 48px;
     padding: 0 20px;
     font-size: 16px;
@@ -125,6 +138,7 @@
 .encounter-category {
     margin: 0;
     color: #e3eef0;
+    font-size: 14px;
     font-weight: 600;
 }
 
@@ -267,11 +281,11 @@
 @media (max-height: 680px) {
     .encounter-card { gap: 3px; }
     /* On a short phone the number pad needs the room; with answers to tap or at the happy end the dragon may be big. */
-    .encounter-picture { width: min(64vw, 34vh); }
+    .encounter-picture { width: min(70vw, 40vh); }
     /* measured at 360x640: about 110 px are free above and below the card, so the dragon may take 40 of them */
     .encounter-card:has(.encounter-pad:not([hidden])) .encounter-picture { width: min(56vw, 30vh); }
     .encounter-pad button { min-height: 48px; }
-    .encounter-card.wordy .encounter-picture { width: min(52vw, 24vh); }
+    .encounter-card.wordy .encounter-picture { width: min(60vw, 30vh); }
     /* a long question above the number pad: the dragon steps back so the last row of keys stays on screen */
     .encounter-card.wordy:has(.encounter-pad:not([hidden])) .encounter-picture { width: min(34vw, 12vh); }
     .encounter-say { margin-top: 8px; padding: 3px 12px; font-size: 16px; }

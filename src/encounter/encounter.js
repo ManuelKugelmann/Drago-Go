@@ -35,10 +35,14 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         sheet.setAttribute('aria-modal', 'true');
         sheet.innerHTML = `
             <div class="encounter-card">
-                <button type="button" class="encounter-close secondary">Später</button>
+                <div class="encounter-top">
+                    <div class="encounter-who">
+                        <h2></h2>
+                        <p class="encounter-category"></p>
+                    </div>
+                    <button type="button" class="encounter-close secondary">Später</button>
+                </div>
                 <div class="encounter-picture"></div>
-                <h2></h2>
-                <p class="encounter-category"></p>
                 <p class="encounter-say" role="status"></p>
                 <div class="encounter-stars" aria-hidden="true"></div>
                 <div class="encounter-task">
