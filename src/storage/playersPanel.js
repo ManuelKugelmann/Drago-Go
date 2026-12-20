@@ -5,7 +5,7 @@ import './players.css';
 import { canAdd, proposeNames } from './players-value.js';
 import { getPlayers, startNewPlayer, switchTo } from './players.js';
 
-const PROPOSALS = 6;
+const PROPOSALS = 5; // with the two buttons below they fit a 640 px high phone without scrolling
 
 /** Opens the panel; resolves when it is closed without a change (a change reloads the game). */
 export function askPlayer() {
