@@ -10,7 +10,7 @@ import { distanceMeters } from './geo.js';
 import { BUSH_REST_MS, berriesAt, placesAround } from './places.js';
 
 /** Bushes and signposts this close to a camp place are hidden while the camp stands there. */
-const CAMP_CLEAR_M = 34;
+const CAMP_CLEAR_M = 50; // a camp object is about 60 px wide, roughly 65 m at the usual zoom
 
 const BUSH_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
 <ellipse cx="24" cy="42" rx="15" ry="4" fill="rgb(60 70 40 / 0.3)"/>
