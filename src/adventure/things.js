@@ -1,6 +1,10 @@
 // Draws the things on an island as they are right now: full or empty, closed or open, asleep or awake.
+// Painted where a picture has loaded (thingsArt.js), drawn in code otherwise; what changes with the
+// count (the gems in the shrine, the boards of the bridge) is always drawn or cut in code.
 import { CATEGORIES } from '../data/dragons.js';
 import { WORLD_COLORS as C } from '../data/palette.js';
+import { drawStanding } from './art.js';
+import { thingPicture } from './thingsArt.js';
 
 const WOOD = '#a8703f';
 const WOOD_DARK = '#8a5830';
@@ -54,6 +58,30 @@ function funkel(ctx, cx, cy, r) {
     ellipse(ctx, cx + r * 0.22, cy + r * 0.05, r * 0.09, r * 0.12, INK);
 }
 
+// The places for the gems on the front of the shrine, the ones already laid in shining. y: height on the tile.
+function sockets(ctx, px, py, T, placed, wanted, y) {
+    const apart = Math.min(0.19, 0.62 / Math.max(1, wanted - 1));
+    for (let n = 0; n < wanted; n++) {
+        const x = px + T * (0.5 + (n - (wanted - 1) / 2) * apart);
+        ellipse(ctx, x, py + T * y, T * 0.075, T * 0.075, n < placed ? GEM : STONE_DARK);
+        if (n < placed) ellipse(ctx, x - T * 0.025, py + T * (y - 0.03), T * 0.025, T * 0.025, '#ffffff');
+    }
+}
+
+// A ring in the colour of the kind of dragon a power spot is for.
+function ring(ctx, px, py, T, needs) {
+    ctx.strokeStyle = CATEGORIES[needs]?.color ?? '#ffffff';
+    ctx.lineWidth = Math.max(2, T * 0.06);
+    ctx.setLineDash([T * 0.12, T * 0.1]);
+    ctx.beginPath();
+    ctx.ellipse(px + T / 2, py + T * 0.5, T * 0.46, T * 0.44, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+}
+
+// How much of the bridge lies: all four boards when done, two for each solved task before.
+const boardsOf = ({ done, steps }) => (done ? 4 : steps * 2);
+
 const DRAW = {
     bush(ctx, px, py, T, { done, cave }) {
         shadow(ctx, px, py, T);
@@ -94,7 +122,7 @@ const DRAW = {
             ctx.translate(-px - T / 2, -py - T / 2);
         }
         for (const x of [0, 0.9]) for (const y of [0.12, 0.8]) box(ctx, px + T * x, py + T * y, T * 0.1, T * 0.12, T * 0.03, WOOD_DARK);
-        const boards = done ? 4 : steps * 2;
+        const boards = boardsOf({ done, steps });
         for (let n = 0; n < boards; n++) box(ctx, px - T * 0.04, py + T * (0.2 + n * 0.155), T * 1.08, T * 0.13, T * 0.03, n % 2 ? PLANK : WOOD);
         if (turned) ctx.restore();
     },
@@ -162,14 +190,7 @@ const DRAW = {
             ellipse(ctx, px + T * at, py + T * (done ? 0.66 : 0.52), T * 0.42 * size, T * 0.36 * size, STONE_DARK);
             ellipse(ctx, px + T * (at - 0.08 * size), py + T * (done ? 0.6 : 0.42), T * 0.26 * size, T * 0.18 * size, STONE_LIT);
         }
-        if (done) return;
-        ctx.strokeStyle = CATEGORIES[needs]?.color ?? '#ffffff';
-        ctx.lineWidth = Math.max(2, T * 0.06);
-        ctx.setLineDash([T * 0.12, T * 0.1]);
-        ctx.beginPath();
-        ctx.ellipse(cx, py + T * 0.5, T * 0.46, T * 0.44, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
+        if (!done) ring(ctx, px, py, T, needs);
     },
     secret(ctx, px, py, T, { done }) {
         shadow(ctx, px, py, T, 0.34);
@@ -206,20 +227,48 @@ const DRAW = {
         box(ctx, px + T * 0.04, py + T * 0.62, T * 0.92, T * 0.24, T * 0.05, STONE_DARK);
         box(ctx, px + T * 0.1, py + T * 0.2, T * 0.8, T * 0.5, T * 0.1, STONE);
         box(ctx, px + T * 0.16, py + T * 0.24, T * 0.68, T * 0.12, T * 0.05, STONE_LIT);
-        const apart = Math.min(0.19, 0.62 / Math.max(1, wanted - 1));
-        for (let n = 0; n < wanted; n++) {
-            const x = px + T * (0.5 + (n - (wanted - 1) / 2) * apart), y = py + T * 0.5;
-            ellipse(ctx, x, y, T * 0.075, T * 0.075, n < placed ? GEM : STONE_DARK);
-            if (n < placed) ellipse(ctx, x - T * 0.025, y - T * 0.03, T * 0.025, T * 0.025, '#ffffff');
-        }
+        sockets(ctx, px, py, T, placed, wanted, 0.5);
         funkel(ctx, px + T * 0.5, py + T * 0.06, T * 0.2);
     },
 };
 
-/** Draws one thing at its tile. `T` is the tile size in CSS px. */
-export function drawThing(ctx, island, state, thing, T) {
-    DRAW[thing.kind]?.(ctx, thing.x * T, thing.y * T, T, {
+// The same things with their painted pictures.
+function drawPainted(ctx, kind, px, py, T, view, { image, size, dx }) {
+    if (kind === 'bridge') { // cut to as many boards as are laid, turned with the river; the planks lie across the way
+        const boards = boardsOf(view);
+        if (!boards) return;
+        ctx.save();
+        if (view.turned) {
+            ctx.translate(px + T / 2, py + T / 2);
+            ctx.rotate(Math.PI / 2);
+            ctx.translate(-px - T / 2, -py - T / 2);
+        }
+        ctx.beginPath();
+        ctx.rect(px - T * 0.04, py + T * 0.08, T * size, T * 0.84 * (boards / 4));
+        ctx.clip();
+        ctx.translate(px + T / 2, py + T / 2);
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(image, -T * 0.42, -T * size / 2, T * 0.84, T * size);
+        ctx.restore();
+        return;
+    }
+    shadow(ctx, px + T * dx, py, T, 0.4 * size);
+    if (kind === 'secret' && !view.done) ellipse(ctx, px + T / 2, py + T * 0.5, T * 0.4, T * 0.4, 'rgb(255 255 255 / 0.22)');
+    drawStanding(ctx, image, px + T * dx, py, T, size);
+    if (kind === 'shrine') {
+        sockets(ctx, px, py, T, view.placed, view.wanted, 0.66);
+        funkel(ctx, px + T * 0.5, py + T * 0.1, T * 0.2);
+    }
+    if (kind === 'power' && !view.done) ring(ctx, px, py, T, view.needs);
+}
+
+/** Draws one thing at its tile. `T` is the tile size in CSS px. art: the pictures that have loaded. */
+export function drawThing(ctx, island, state, thing, T, art) {
+    const view = {
         done: Boolean(state.done[thing.id]), steps: state.steps[thing.id] ?? 0, placed: state.placed, wanted: island.gems, cave: island.theme === 'cave', needs: thing.needs,
         turned: island.tiles[thing.y][thing.x - 1] === 'river',
-    });
+    };
+    const painted = thingPicture(thing.kind, view, art);
+    if (painted) drawPainted(ctx, thing.kind, thing.x * T, thing.y * T, T, view, painted);
+    else DRAW[thing.kind]?.(ctx, thing.x * T, thing.y * T, T, view);
 }

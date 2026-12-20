@@ -1,5 +1,7 @@
-// The island on the canvas: the painted ground, the things, the dragon, and a camera that follows it.
+// The island on the canvas: the painted ground, what stands on it, the things, the dragon, and a camera
+// that follows it.
 import { paintGround } from './ground.js';
+import { drawStandingTile, standingOf } from './standing.js';
 import { drawThing } from './things.js';
 
 const MIN_TILE = 48; // CSS px: a tile is a touch target
@@ -7,8 +9,13 @@ const MAX_TILE = 72;
 const TILES_ACROSS = 7;
 const FLAT = new Set(['bridge']); // lies on the ground: the dragon is always drawn over it
 
-export function createScene(island, picture) {
-    return { island, picture, tile: 0, ratio: 1, width: 0, height: 0, ground: null, cameraX: 0, cameraY: 0 };
+/** art: the painted pictures that have loaded (name -> picture, see art.js); the rest is drawn in code. */
+export function createScene(island, picture, art = new Map()) {
+    // everything that is drawn over the ground, back to front: what lies flat first, then row by row
+    const pieces = [...standingOf(island).map((tile) => ({ ...tile, standing: true })), ...island.things]
+        .map((piece) => ({ piece, row: FLAT.has(piece.kind) ? -1 : piece.y }))
+        .sort((a, b) => a.row - b.row);
+    return { island, picture, art, pieces, tile: 0, ratio: 1, width: 0, height: 0, ground: null, cameraX: 0, cameraY: 0 };
 }
 
 export function resizeScene(scene, canvas) {
@@ -22,7 +29,7 @@ export function resizeScene(scene, canvas) {
     if (tile === scene.tile && ratio === scene.ratio && scene.ground) return;
     scene.tile = tile;
     scene.ratio = ratio;
-    scene.ground = paintGround(scene.island, tile, ratio);
+    scene.ground = paintGround(scene.island, tile, ratio, scene.art);
 }
 
 // Keeps the dragon in the middle without showing anything beyond the island; a small island is centred.
@@ -56,10 +63,19 @@ export function drawScene(scene, canvas, state, dragon, target) {
         ctx.ellipse((target.x + 0.5) * T, (target.y + 0.6) * T, T * 0.3, T * 0.18, 0, 0, Math.PI * 2);
         ctx.stroke();
     }
-    const behind = (thing) => FLAT.has(thing.kind) || thing.y <= dragon.y;
-    for (const thing of island.things) if (behind(thing)) drawThing(ctx, island, state, thing, T);
-    drawDragon(ctx, scene.picture, dragon, T);
-    for (const thing of island.things) if (!behind(thing)) drawThing(ctx, island, state, thing, T);
+    // only what the camera sees, with room for a tall picture that reaches in from outside
+    const seen = ({ x, y }) => (x + 2) * T > scene.cameraX && (x - 1) * T < scene.cameraX + scene.width && (y + 1) * T > scene.cameraY && (y - 2) * T < scene.cameraY + scene.height;
+    let dragonDrawn = false;
+    for (const { piece, row } of scene.pieces) {
+        if (!dragonDrawn && row > dragon.y) {
+            drawDragon(ctx, scene.picture, dragon, T);
+            dragonDrawn = true;
+        }
+        if (!seen(piece)) continue;
+        if (piece.standing) drawStandingTile(ctx, island, piece, T, scene.art);
+        else drawThing(ctx, island, state, piece, T, scene.art);
+    }
+    if (!dragonDrawn) drawDragon(ctx, scene.picture, dragon, T);
 }
 
 function drawDragon(ctx, picture, dragon, T) {

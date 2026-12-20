@@ -13,6 +13,7 @@ import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
 import { askTask } from '../home/task.js';
 import { load, update } from '../storage/storage.js';
+import { loadArt } from './art.js';
 import { chooseLevel } from './chooser.js';
 import { pathNextTo, pathTo } from './path.js';
 import { SAVE_VERSION, approach, complete, levelChoices, readIsland, restore, savedFinished, savedSecrets, savedStates, thingAt, withSecretTaken } from './rules.js';
@@ -88,7 +89,7 @@ async function playLevel({ friend, grade, level }) {
     const canvas = $('.adventure-map'), doButton = $('.adventure-do');
     $('h2').textContent = island.name;
     canvas.style.background = SKY[island.theme] ?? SKY.island;
-    const scene = createScene(island, pictureOf(friend));
+    const scene = createScene(island, pictureOf(friend), await loadArt(island.theme));
 
     let route = [], arrived = null, target = null;
     let from = { x: state.x, y: state.y }, progress = 1, facing = 1;

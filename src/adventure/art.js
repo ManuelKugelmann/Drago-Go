@@ -1,0 +1,42 @@
+// Loads the painted pictures of a level (src/data/adventureArt.js). A picture that does not load is simply
+// missing from the result, and the level is drawn in code there.
+import { artPath } from '../art.js';
+import { GROUND_ART, STANDING_ART, THING_ART } from '../data/adventureArt.js';
+
+const WAIT_MS = 2500; // a level never waits longer than this for its pictures
+const loaded = new Map(); // name -> Promise<HTMLImageElement | null>, kept for the whole session
+
+function picture(name) {
+    if (!loaded.has(name)) {
+        loaded.set(name, new Promise((done) => {
+            const image = new Image();
+            image.onload = () => done(image);
+            image.onerror = () => { loaded.delete(name); done(null); }; // tried again with the next level
+            image.src = artPath(name);
+        }));
+    }
+    return loaded.get(name);
+}
+
+const namesIn = (entry) => (entry ? Object.values(entry).flatMap((value) => (typeof value === 'string' ? [value] : value.names ?? Object.values(value))) : []);
+
+/** The names of all pictures a theme can use. */
+export function artNames(theme) {
+    const { cave, ...everywhere } = THING_ART;
+    const things = [...Object.values(everywhere), ...(theme === 'cave' ? Object.values(cave) : [])].flatMap((states) => Object.values(states));
+    return [...new Set([...namesIn(GROUND_ART[theme]), ...namesIn(STANDING_ART[theme]), ...things])];
+}
+
+/** -> Map name -> picture, with whatever has loaded in time. */
+export async function loadArt(theme) {
+    const names = artNames(theme);
+    const late = new Promise((done) => setTimeout(done, WAIT_MS, null));
+    const pictures = await Promise.all(names.map((name) => Promise.race([picture(name), late])));
+    return new Map(names.map((name, n) => [name, pictures[n]]).filter(([, image]) => image));
+}
+
+/** Draws a square picture with its foot at the bottom centre of a tile. size: width in tiles. */
+export function drawStanding(ctx, image, px, py, T, size = 1) {
+    const side = T * size;
+    ctx.drawImage(image, px + (T - side) / 2, py + T * 0.96 - side, side, side);
+}
