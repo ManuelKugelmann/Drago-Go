@@ -263,6 +263,7 @@ button:disabled { opacity: 0.7; }
 
 /* The camp: cave and garden gate next to the player, with a small wooden sign. */
 .camp-marker {
+    z-index: 5;
     min-height: 0;
     width: 72px;
     padding: 0;
@@ -291,10 +292,12 @@ button:disabled { opacity: 0.7; }
     white-space: nowrap;
 }
 
+.place-marker.under-camp { display: none; }
+
 .place-marker {
     min-height: 0;
-    width: 44px;
-    height: 44px;
+    width: 48px;
+    height: 48px;
     padding: 0;
     border-radius: 50%;
     background: transparent;

@@ -5,10 +5,14 @@ import { MAX_FOOD, START_FOOD, addFood } from '../care/food.js';
 import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
 import { load, update } from '../storage/storage.js';
+import { campSpots } from './camp.js';
 import { distanceMeters } from './geo.js';
 import { BUSH_REST_MS, berriesAt, placesAround } from './places.js';
 
-const BUSH_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
+/** Bushes and signposts this close to a camp place are hidden while the camp stands there. */
+const CAMP_CLEAR_M = 34;
+
+const BUSH_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
 <ellipse cx="24" cy="42" rx="15" ry="4" fill="rgb(60 70 40 / 0.3)"/>
 <path d="M8 34c-5-7 0-16 8-15 1-8 13-9 16-1 8-2 13 8 8 15-3 5-28 6-32 1z" fill="#3f8f4f" stroke="#2b6a3c" stroke-width="2" stroke-linejoin="round"/>
 <path d="M13 30c-2-5 2-9 7-8 1-5 9-6 11-1 5-1 8 4 6 8" fill="#5bb565" opacity=".85"/>
@@ -18,7 +22,7 @@ const BUSH_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" wi
 <g fill="#fff" opacity=".8"><circle cx="13.8" cy="28.6" r="1.1"/><circle cx="23.8" cy="22.6" r="1.2"/><circle cx="31.8" cy="29.6" r="1.1"/></g>
 </svg>`;
 
-const LURE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
+const LURE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
 <ellipse cx="24" cy="43" rx="12" ry="3.5" fill="rgb(60 70 40 / 0.3)"/>
 <rect x="22" y="12" width="4" height="31" rx="2" fill="#8a6238" stroke="#5f4124" stroke-width="1.2"/>
 <path d="M26 13h15l-4 6 4 6H26z" fill="#ffb347" stroke="#b9731a" stroke-width="1.5" stroke-linejoin="round"/>
@@ -104,7 +108,10 @@ export async function createPlaceMarkers(map, { viewRadius, reach, onFood, toast
     /** Updates how each marker looks: in reach, resting. */
     function paint() {
         const now = Date.now();
+        const camp = me ? campSpots(me) : [];
         for (const { place, element } of shown.values()) {
+            // The camp travels with the child; a bush or signpost it would cover steps aside for a moment.
+            element.classList.toggle('under-camp', camp.some((spot) => distanceMeters(spot, place) < CAMP_CLEAR_M));
             element.classList.toggle('near', Boolean(me) && distanceMeters(me, place) <= reach);
             element.classList.toggle('resting', resting[place.key] > now);
         }

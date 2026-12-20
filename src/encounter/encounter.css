@@ -163,7 +163,6 @@
     .encounter-say { margin-top: 2px; font-size: 16px; }
     .encounter-question { font-size: 30px; }
     .encounter-stars { font-size: 24px; }
-    .encounter-close { min-height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
