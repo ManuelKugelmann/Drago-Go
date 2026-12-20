@@ -13,7 +13,7 @@ export const CREDITS = [
 
 export const ABOUT = [
     'Drago-Go ist ein Lernspiel: Draußen findest du Drachen. Löst du ihre Aufgaben, kommen sie mit.',
-    'Dein Standort bleibt bei dir. Er wird nicht gespeichert und nicht an uns geschickt; nur die Karte für deine Umgebung wird geladen.',
+    'Dein Standort bleibt bei dir. Er wird nicht gespeichert und nicht an uns geschickt; nur die Karte für deine Umgebung wird geladen. Sie bleibt auf deinem Handy, damit sie auch ohne Internet da ist.',
     'Für ein Drachenfoto kannst du die Kamera einschalten. Das Kamerabild bleibt auf deinem Handy. Ein Foto wird nur gespeichert, wenn du auf den Auslöser tippst.',
     'Es gibt kein Konto, keine Werbung und nichts zu kaufen. Dein Spielstand liegt nur auf diesem Gerät.'
 ];

@@ -8,7 +8,13 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
         if (controlled && !playing) location.reload();
         controlled = true;
     });
-    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL });
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).then((registration) => {
+        // An installed app stays open for days: look for a new version whenever it comes to the front, and every
+        // half hour while it is in use.
+        const look = () => registration.update().catch(() => {});
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
+        setInterval(look, 30 * 60 * 1000);
+    }).catch(() => {});
 }
 
 import { setArt } from './art.js';
@@ -40,7 +46,7 @@ app.innerHTML = `
         <button type="button" id="sound" class="secondary" aria-pressed="true">Töne: an</button>
         <button type="button" id="install" class="secondary" hidden>App installieren</button>
         <button type="button" id="about" class="start-about">Über das Spiel</button>
-        <p class="start-build">Version ${__VERSION__} · ${__BUILD__}</p>
+        <p class="start-build">Version ${__VERSION__} · Stand ${__BUILD__}</p>
     </div>
 `;
 
