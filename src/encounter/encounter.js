@@ -9,7 +9,7 @@ import { dragonSvg } from '../dragons/sprite.js';
 import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
 import { load } from '../storage/storage.js';
-import { check, newTask } from '../tasks/tasks.js';
+import { check, newTask, remembered } from '../tasks/tasks.js';
 import { NEEDED, applyAnswer, startProgress } from './progress.js';
 
 const MAX_DIGITS = 5;
@@ -21,6 +21,7 @@ export async function startEncounter(dragon, { first = false } = {}) {
     return new Promise((done) => {
         let progress = startProgress();
         let task = null;
+        let recent = [];
         let entry = '';
         let locked = false;
 
@@ -76,12 +77,16 @@ export async function startEncounter(dragon, { first = false } = {}) {
         }
 
         function nextTask() {
-            task = newTask({ subject: dragon.subject, grade, random: Math.random });
+            // the last few tasks are remembered, so the same one does not come twice in a row
+            task = newTask({ subject: dragon.subject, grade, random: Math.random, recent });
+            recent = remembered(recent, task);
             entry = '';
             const isChoice = task.input === 'choice';
             // Choice tasks bring a full question; arithmetic is just the term.
             $('.encounter-question').textContent = isChoice ? task.question : `${task.question} = ?`;
             $('.encounter-question').classList.toggle('long', isChoice);
+            // a whole sentence to read: smaller type and a smaller dragon, so all three answers stay on a short phone
+            $('.encounter-card').classList.toggle('wordy', isChoice && task.question.length > 36);
             const choices = $('.encounter-choices');
             choices.hidden = !isChoice;
             $('.encounter-pad').hidden = isChoice;
