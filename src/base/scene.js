@@ -11,12 +11,22 @@ function darkCavern(room) {
         <rect x="${room.x + 6}" y="${room.floor - 6}" width="${room.width - 12}" height="16" rx="8" fill="#5a473c"/>`;
 }
 
+// A painted stone picture as a fill that repeats without a seam: four copies, mirrored against each other.
+// It is laid over the drawn colours as light and shade only (grey, soft light), so the rock keeps its own colour.
+const TILE = 230;
+function stonePattern(id, address, size) {
+    const copy = (flipX, flipY) => `<image href="${address}" width="${size}" height="${size}" preserveAspectRatio="none" filter="url(#base-grey)" transform="translate(${flipX ? size * 2 : 0} ${flipY ? size * 2 : 0}) scale(${flipX ? -1 : 1} ${flipY ? -1 : 1})"/>`;
+    return `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${size * 2}" height="${size * 2}">${copy(false, false)}${copy(true, false)}${copy(false, true)}${copy(true, true)}</pattern>`;
+}
+const PAINTED = 'style="mix-blend-mode:soft-light"';
+
 // One cavern: the hollow, its lit back wall, a ledge to stand on and a lantern shining in `light`.
-function cavern(room, light = '#ffd66b') {
+function cavern(room, light = '#ffd66b', painted = false) {
     if (room.closed) return darkCavern(room);
     const top = ROOM_TOP(room.floor), left = room.id === 'mouth' ? -60 : room.x, width = room.x + room.width - left;
     const middle = room.x + room.width / 2;
     return `<rect x="${left}" y="${top}" width="${width}" height="${SCENE.roomHeight}" rx="44" fill="url(#base-wall)"/>
+        ${painted ? `<rect x="${left}" y="${top}" width="${width}" height="${SCENE.roomHeight}" rx="44" fill="url(#base-wall-art)" opacity="0.7" ${PAINTED}/>` : ''}
         ${room.id === 'mouth' ? `<rect x="-60" y="${top}" width="170" height="${SCENE.roomHeight}" fill="url(#base-day)"/>` : ''}
         <ellipse cx="${middle}" cy="${top + 62}" rx="${room.width * 0.42}" ry="120" fill="url(#base-light)"/>
         <rect x="${left + 6}" y="${room.floor - 6}" width="${width - 12}" height="16" rx="8" fill="${ROCK_LIGHT}"/>
@@ -41,7 +51,8 @@ function ladder(x) {
 // The light that falls in through the cave mouth; the page sets --base-day for dusk and night.
 const DAYLIGHT = 'var(--base-day, #bfe6f7)';
 
-export function rockSvg(layout, lights = {}) {
+// stone: the address of a painted stone picture (optional); without it the rock is the drawn one alone.
+export function rockSvg(layout, lights = {}, stone = '') {
     const W = layout.width;
     const upper = layout.rooms.filter((room) => room.level === 0).sort((a, b) => a.x - b.x);
     const lower = layout.rooms.filter((room) => room.level === 1).sort((a, b) => a.x - b.x);
@@ -58,14 +69,16 @@ export function rockSvg(layout, lights = {}) {
             <linearGradient id="base-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2a2c"/><stop offset="1" stop-color="#6a4a38"/></linearGradient>
             <linearGradient id="base-day" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:${DAYLIGHT}"/><stop offset="0.6" style="stop-color:${DAYLIGHT}" stop-opacity="0.9"/><stop offset="1" style="stop-color:${DAYLIGHT}" stop-opacity="0"/></linearGradient>
             <radialGradient id="base-light"><stop offset="0" stop-color="#ffd58a" stop-opacity="0.55"/><stop offset="1" stop-color="#ffd58a" stop-opacity="0"/></radialGradient>
+            ${stone ? `<filter id="base-grey"><feColorMatrix type="saturate" values="0"/></filter>${stonePattern('base-rock-art', stone, TILE)}${stonePattern('base-wall-art', stone, TILE * 0.6)}` : ''}
         </defs>
         <path d="M20 70 Q${W / 2} 30 ${W - 20} 70 L${W - 12} ${H - 110} ${under} L12 ${H - 110} Z" fill="${ROCK}" stroke="#3a2418" stroke-width="4" stroke-linejoin="round"/>
+        ${stone ? `<path d="M20 70 Q${W / 2} 30 ${W - 20} 70 L${W - 12} ${H - 110} ${under} L12 ${H - 110} Z" fill="url(#base-rock-art)" ${PAINTED}/>` : ''}
         <path d="M30 ${SCENE.upperFloor + 28} Q${W / 2} ${SCENE.upperFloor + 44} ${W - 30} ${SCENE.upperFloor + 26}" fill="none" stroke="${ROCK_DARK}" stroke-width="5" opacity="0.6"/>
         <path d="M20 70 Q${W / 2} 30 ${W - 20} 70 L${W - 20} 86 Q${W / 2} 52 20 86 Z" fill="${GRASS}" stroke="#3a2418" stroke-width="3" stroke-linejoin="round"/>
         <g fill="none" stroke="#5c9a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 12)">${tufts}</g>
         ${ladder(upper[0].x + upper[0].width - 40)}${upper.length > 2 ? ladder(upper[2].x + upper[2].width - 30) : ''}
         ${gaps(upper)}${gaps(lower)}
-        ${layout.rooms.map((room) => cavern(room, lights[room.id])).join('')}
+        ${layout.rooms.map((room) => cavern(room, lights[room.id], !!stone)).join('')}
         <path d="M-10 ${SCENE.upperFloor + 4} q26 60 6 150 q-14 60 8 130" fill="none" stroke="#b98a4a" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 9"/>
     </svg>`;
 }

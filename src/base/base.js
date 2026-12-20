@@ -25,6 +25,7 @@ import { placeDrips, restWhenHidden, showTime, timeOfDay } from './ambience.js';
 import { carryBerries } from './carry.js';
 import { element } from './dom.js';
 import { createPainter } from './pictures.js';
+import { artPath } from '../art.js';
 import { CLOUD_SVG, cloudSpots, rockSvg, skySvg, vineSpots, vineSvg } from './scene.js';
 import { THINGS, thingSvg } from './things.js';
 import { isWalking, startWalks, stopWalk } from './walks.js';
@@ -207,7 +208,7 @@ export async function openBase() {
         function drawWorld() {
             const wide = layout.width * unit;
             world.style.width = `${wide}px`;
-            rock.innerHTML = rockSvg(layout, roomLights(home));
+            rock.innerHTML = rockSvg(layout, roomLights(home), artPath('adventure/ground-cave-wall'));
             far.style.width = `${wide}px`;
             far.innerHTML = skySvg(layout.width);
             for (const [index, spot] of cloudSpots(layout.width).entries()) {
