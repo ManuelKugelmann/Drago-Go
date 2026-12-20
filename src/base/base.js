@@ -10,6 +10,7 @@ import { mountDragon } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { emit, on } from '../events.js';
 import { gamesFor, playGame } from '../games/games.js';
+import { sayGameMissing } from '../games/missing.js';
 import { earnStars, earnedStars } from '../garden/earn.js';
 import { openGarden } from '../garden/garden.js';
 import { spent as spentOnGarden, validGarden } from '../garden/rules.js';
@@ -318,7 +319,8 @@ export async function openBase() {
 
         const playWith = (id, game) => once(async () => {
             const resident = residentOf(id);
-            const { won } = await away(() => playGame(game.id, { friend: resident.friend, grade: keeper.grade }));
+            const { won, missing } = await away(() => playGame(game.id, { friend: resident.friend, grade: keeper.grade }));
+            if (missing) sayGameMissing();
             if (won) await cheer(await keeper.learned(id, 'game', now(), game.id));
         });
 

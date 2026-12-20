@@ -55,3 +55,14 @@ test('a subject can join a game later than the game starts', () => {
 test('an unknown game is simply not won', async () => {
     assert.deepEqual(await playGame('no-such-game', { friend: { subject: 'math' }, grade: 1 }), { won: false });
 });
+
+test('a game that cannot be loaded is reported, not thrown', async () => {
+    const { GAMES, playGame } = await import('../src/games/games.js');
+    const game = GAMES[0], load = game.load;
+    game.load = () => Promise.reject(new Error('chunk gone'));
+    try {
+        assert.deepEqual(await playGame(game.id, { friend: { subject: 'math' }, grade: 1 }), { won: false, missing: true });
+    } finally {
+        game.load = load;
+    }
+});

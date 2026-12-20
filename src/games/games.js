@@ -27,12 +27,20 @@ export function gamesFor(friend, grade) {
     return own.length > 0 ? own : fits('math');
 }
 
-// Opens the game full-screen over everything else. Resolves with { won } when it closes.
+// Opens the game full-screen over everything else. Resolves with { won } when it closes, or with
+// { won: false, missing: true } when the game could not be loaded.
 // Winning is reported, not stored: the caller decides what a won round is worth.
 export async function playGame(id, { friend, grade }) {
     const game = GAMES.find((each) => each.id === id);
     if (!game) return { won: false };
-    const [{ openShell }, screen, store] = await Promise.all([import('./shell.js'), game.load(), import('../storage/storage.js')]);
+    let parts;
+    try {
+        parts = await Promise.all([import('./shell.js'), game.load(), import('../storage/storage.js')]);
+    } catch {
+        // after an update the old page asks for files that are gone, and offline they cannot be fetched anew
+        return { won: false, missing: true };
+    }
+    const [{ openShell }, screen, store] = parts;
     // the games this child has played right once: those explain themselves no more. Never in the way of playing.
     const seen = await store.load('gamesSeen', {}).catch(() => ({}));
     const learned = () => store.update('gamesSeen', {}, (have) => ({ ...have, [id]: true })).catch(() => {});

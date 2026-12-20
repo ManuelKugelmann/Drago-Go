@@ -1,0 +1,15 @@
+/* The line shown when a game cannot be loaded (old page after an update, no network). */
+.game-missing {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 24px;
+    z-index: 60;
+    padding: 14px 18px;
+    border-radius: 18px;
+    background: #fffdf4;
+    color: #1d2b33;
+    font-weight: 700;
+    text-align: center;
+    box-shadow: 3px 4px 0 rgb(0 0 0 / 0.28);
+}
