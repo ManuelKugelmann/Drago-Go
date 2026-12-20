@@ -1,0 +1,138 @@
+.garden {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(#9fd8f5, #6fb35a);
+    color: #17324a;
+}
+
+.garden-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: max(8px, env(safe-area-inset-top)) 10px 8px;
+    background: rgb(255 255 255 / 0.82);
+}
+
+.garden-header h2 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: clamp(18px, 5.4vw, 26px);
+}
+
+.garden-stars {
+    margin: 0;
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: #fff3b0;
+    font-size: 18px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.garden-close {
+    min-height: 48px;
+    padding: 0 14px;
+    font-size: 16px;
+}
+
+.garden-viewport {
+    flex: 1 1 0;
+    min-height: 150px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior: contain;
+    background: var(--art, none) center / cover no-repeat;
+}
+
+.garden-scene {
+    position: relative;
+    height: 100%;
+}
+
+.garden-picture,
+.garden-picture svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.garden-dragon {
+    position: absolute;
+    transform: translate(-50%, -88%);
+    pointer-events: none;
+}
+
+.garden-say {
+    min-height: 3.2em;
+    margin: 0;
+    padding: 8px 14px 0;
+    background: #fffdf4;
+    font-size: 17px;
+    line-height: 1.35;
+}
+
+.garden-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 46vh;
+    overflow-y: auto;
+    padding: 8px 12px max(12px, env(safe-area-inset-bottom));
+    background: #fffdf4;
+}
+
+.garden-progress {
+    margin: 0;
+    font-size: 14px;
+    color: #4a6072;
+}
+
+.garden-step,
+.garden-other {
+    min-height: 52px;
+    padding: 6px 16px;
+    font-size: 17px;
+    text-align: left;
+}
+
+.garden button.secondary {
+    background: #e4edf2;
+    color: #17324a;
+}
+
+.garden-other { text-align: center; }
+
+.garden-looks {
+    display: flex;
+    gap: 8px;
+}
+
+.garden-look {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 4px;
+    border-radius: 18px;
+    font-size: 15px;
+}
+
+.garden-look-picture {
+    width: 100%;
+    max-width: 96px;
+    aspect-ratio: 1;
+    border-radius: 14px;
+    background: linear-gradient(#cfeeff 55%, #a9d77a 55%);
+}
+
+.garden-look-picture svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
