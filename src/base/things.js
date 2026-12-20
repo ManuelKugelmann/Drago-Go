@@ -1,6 +1,8 @@
 // The things in the dragons' home, drawn by code. Each is { width, height, svg(state) }: drawn in a box
 // `width` wide and `height` high whose bottom centre (0, 0) stands on the floor. Pure strings.
 
+import { toySvg } from './toys.js';
+
 const WOOD = '#9a6a3c', WOOD_DARK = '#6e4726', WOOD_LIGHT = '#c1894f', STRAW = '#e2b858', BERRY = '#d8366f';
 const INK = 'stroke="#3a2418" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
 
@@ -110,11 +112,8 @@ export const THINGS = {
             <rect x="-11" y="-58" width="22" height="34" rx="6" fill="${color}" ${INK}/>`,
     },
     berry: { width: 28, height: 28, svg: () => berry(0, -13, 11) },
-    ball: {
-        width: 64, height: 64,
-        // turn: which toy of the row this is; each gets its own colour
-        svg: ({ turn = 0 } = {}) => `<circle cx="0" cy="-28" r="26" fill="${['#ff6f61', '#62c7e8', '#f3c84a', '#9bd66a', '#c79be8'][turn % 5]}" ${INK}/><path d="M-24 -38 q24 -14 48 0 M-24 -18 q24 14 48 0" fill="none" stroke="#fff3d6" stroke-width="5"/>`,
-    },
+    // game: the mini-game this toy starts; each has its own picture (toys.js)
+    toy: { width: 64, height: 68, svg: ({ game } = {}) => toySvg(game) },
     post: {
         width: 56, height: 100,
         // level 1..10 and progress 0..1 towards the next: marks cut into a measuring post

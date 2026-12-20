@@ -473,8 +473,8 @@ export async function openBase() {
             const slate = tagged(thingButton('slate', ''), 'Aufgabe');
             slate.addEventListener('click', () => learnWith(friend.id));
             shelf.append(bowl, slate);
-            for (const [index, game] of gamesFor(friend, keeper.grade).entries()) {
-                const toy = tagged(thingButton('ball', game.name, { turn: index }), game.name);
+            for (const game of gamesFor(friend, keeper.grade)) {
+                const toy = tagged(thingButton('toy', game.name, { game: game.id }), game.name);
                 toy.addEventListener('click', () => playWith(friend.id, game));
                 shelf.append(toy);
             }

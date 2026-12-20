@@ -4,6 +4,8 @@ import { ROOMS } from '../src/data/base.js';
 import { baseLayout } from '../src/base/layout.js';
 import { CLOUD_SVG, cloudSpots, rockSvg, skySvg, vineSpots, vineSvg } from '../src/base/scene.js';
 import { THINGS, thingSvg } from '../src/base/things.js';
+import { TOY_GAMES } from '../src/base/toys.js';
+import { GAMES } from '../src/games/games.js';
 
 const clean = (svg, label) => {
     assert.ok(svg.startsWith('<svg') && svg.trimEnd().endsWith('</svg>'), label);
@@ -18,6 +20,14 @@ test('every thing in a room can be drawn, in every state', () => {
         clean(thingSvg(id, { food: 30, learning: 1, level: 10, progress: 1 }), id);
         assert.ok(THINGS[id].width > 0 && THINGS[id].height > 0);
     }
+});
+
+test('every mini-game has its own toy on the ledge', () => {
+    assert.deepEqual([...TOY_GAMES].sort(), GAMES.map((game) => game.id).sort());
+    const pictures = GAMES.map((game) => thingSvg('toy', { game: game.id }));
+    for (const picture of pictures) clean(picture, 'toy');
+    assert.equal(new Set(pictures).size, GAMES.length);
+    clean(thingSvg('toy', { game: 'a game without a toy yet' }), 'ball');
 });
 
 test('the basket and the bowl show how much is in them', () => {
