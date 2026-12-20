@@ -24,3 +24,14 @@ test('Manifest: erfüllt die Installations-Kriterien von Chrome für Android', (
 test('index.html bindet das Manifest relativ ein', () => {
     assert.match(lies('index.html'), /<link rel="manifest" href="manifest\.json"/);
 });
+
+test('credits shown to players name every outside source of CREDITS.md', async () => {
+    const { CREDITS, ABOUT } = await import('../src/data/credits.js');
+    const shown = JSON.stringify(CREDITS);
+    for (const name of ['OpenStreetMap', 'OpenFreeMap', 'Bayerische Vermessungsverwaltung', 'Mapterhorn', 'MapLibre', 'straight-skeleton', 'FLUX']) {
+        assert.ok(shown.includes(name), name);
+        assert.ok(lies('CREDITS.md').includes(name), `${name} in CREDITS.md`);
+    }
+    for (const credit of CREDITS) assert.ok(credit.link.startsWith('https://'), credit.link);
+    assert.ok(ABOUT.length >= 3);
+});

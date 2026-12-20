@@ -34,6 +34,7 @@ app.innerHTML = `
         <button type="button" id="grade" class="secondary">Meine Klasse ändern</button>
         <button type="button" id="sound" class="secondary" aria-pressed="true">Töne: an</button>
         <button type="button" id="install" class="secondary" hidden>App installieren</button>
+        <button type="button" id="about" class="start-about">Über das Spiel</button>
         <p class="start-build">Version ${__VERSION__} · ${__BUILD__}</p>
     </div>
 `;
@@ -82,6 +83,11 @@ startSound().then(showSound);
 soundButton.addEventListener('click', async () => {
     await setSound(!soundOn());
     showSound();
+});
+
+document.getElementById('about').addEventListener('click', async () => {
+    const { openAbout } = await import('./about.js');
+    await openAbout();
 });
 
 document.getElementById('grade').addEventListener('click', async () => {

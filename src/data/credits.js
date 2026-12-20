@@ -1,0 +1,16 @@
+// Who and what the game is built on, shown to players in "Über das Spiel".
+// Keep in step with CREDITS.md (that file is for people reading the repository).
+export const CREDITS = [
+    { what: 'Karte', who: 'OpenFreeMap © OpenMapTiles, Daten von OpenStreetMap', link: 'https://www.openstreetmap.org/copyright', licence: 'ODbL' },
+    { what: 'Bäume und Grundstücksgrenzen in Bayern', who: 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de', link: 'https://www.geodaten.bayern.de', licence: 'CC BY 4.0' },
+    { what: 'Geländerelief', who: 'Mapterhorn', link: 'https://mapterhorn.com/attribution', licence: 'frei mit Namensnennung' },
+    { what: 'Kartenprogramm', who: 'MapLibre GL JS', link: 'https://maplibre.org/', licence: 'BSD-3-Clause' },
+    { what: 'Dächer', who: 'straight-skeleton, nach der Methode von Streets GL', link: 'https://www.npmjs.com/package/straight-skeleton', licence: 'MIT' },
+    { what: 'Gemalte Hintergrundbilder', who: 'erzeugt mit FLUX.1 schnell', link: 'https://replicate.com/black-forest-labs/flux-schnell', licence: 'Apache-2.0 (Modell)' }
+];
+
+export const ABOUT = [
+    'Drago-Go ist ein Lernspiel: Draußen findest du Drachen. Löst du ihre Aufgaben, kommen sie mit.',
+    'Dein Standort bleibt bei dir. Er wird nicht gespeichert und nicht an uns geschickt; nur die Karte für deine Umgebung wird geladen.',
+    'Es gibt kein Konto, keine Werbung und nichts zu kaufen. Dein Spielstand liegt nur auf diesem Gerät.'
+];
