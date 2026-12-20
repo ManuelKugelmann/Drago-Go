@@ -421,13 +421,14 @@ export async function openMap(root, { test = false } = {}) {
             container: $('.map-gl'),
             style: STYLE_URL,
             center: [me.lon, me.lat],
-            // Zoom 15.5 is about 1.1 m per CSS px here: a phone screen shows roughly 400 m across,
-            // so several dragons beyond the reach circle are in view.
-            zoom: 15.5,
-            minZoom: 14,
+            // The near view only. Zoom 15.5 is about 1.1 m per CSS px here: a phone screen shows roughly 400 m
+            // across, so several dragons beyond the reach circle are in view – that is as far out as it goes. Further
+            // out and closer in, parts of the painted map would switch on and off while zooming.
+            zoom: 16,
+            minZoom: 15.5,
             // Compact: on a phone the full attribution line would cover the bottom of the screen.
             attributionControl: { compact: true },
-            maxZoom: 19,
+            maxZoom: 18,
             pitch: 45,
             maxPitch: 60,
             // The child is always in the middle: the map cannot be pushed away, only turned, tilted and zoomed.

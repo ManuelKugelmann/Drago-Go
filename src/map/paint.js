@@ -367,7 +367,7 @@ export function paintMap(map) {
         bounds: [8.8, 47.2, 14, 50.6],
         attribution: BAVARIA_CREDIT
     });
-    if (bavaria) map.addLayer({ id: 'parcels', type: 'raster', source: 'parcels', minzoom: 16, paint: { 'raster-opacity': 0.28 } }, firstRoad);
+    if (bavaria) map.addLayer({ id: 'parcels', type: 'raster', source: 'parcels', minzoom: 16, paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 16, 0, 16.7, 0.28] } }, firstRoad); // fades in, does not pop
 
     // Where the land survey has counted the trees (Bavaria), every real tree stands at its real place
     // and is as tall as it really is. Elsewhere the scattered trees below fill woods and parks.
@@ -487,11 +487,12 @@ export function paintMap(map) {
         source: 'real-trees',
         'source-layer': 'Baeume',
         minzoom: 14.5,
-        // Inside a wood only the taller trees are drawn until the child zooms in close: the ground and the
-        // paths show between them, and a forest costs a phone half as much. Trees in gardens and streets all stay.
+        // Inside a wood only the taller trees are drawn: the ground and the paths show between them, and a forest
+        // costs a phone half as much. The same trees at every zoom – nothing appears or vanishes while zooming.
+        // Trees in gardens and streets all stay.
         filter: ['all',
             ['!=', ['get', 'im_wasser'], 'ja'],
-            ['any', ['==', ['get', 'nicht_im_wald'], 'ja'], ['>=', height, ['step', ['zoom'], 17, 16, 14, 17, 10, 18, 0]]]],
+            ['any', ['==', ['get', 'nicht_im_wald'], 'ja'], ['>=', height, 14]]],
         layout: {
             // small ones blossom, tall ones are firs, the rest leaf trees
             'icon-image': ['step', height, 'tree-3', 7, 'tree-0', 14, 'tree-1', 24, 'tree-2'],
