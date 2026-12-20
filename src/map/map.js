@@ -285,7 +285,11 @@ export async function openMap(root, { test = false } = {}) {
         let at = null;
         for (let turn = 0; turn < 4 && !at; turn++) {
             const spot = standingPlace(...Object.values(offset(me, 90 + (seed % 70), (seed % 360) + turn * 90)));
-            if (spot === null) return; // the map there is not known yet: try again later
+            if (spot === null) {
+                // the map there is not known yet: look again in a few seconds, not only with the minute
+                setTimeout(showExplorer, 4000);
+                return;
+            }
             if (spot.lat !== undefined) at = { lat: spot.lat, lon: spot.lon };
         }
         if (!at) return;
