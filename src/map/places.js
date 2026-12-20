@@ -83,15 +83,3 @@ export function berriesAt(bush, now) {
     const [, a, b] = bush.key.split(':');
     return 1 + (hash(Number(a), Number(b), Math.floor(now / BUSH_REST_MS), 21) % 3);
 }
-
-/** Bushes and signposts this close to a camp object would sit under its picture. */
-export const CAMP_CLEAR_M = 50;
-
-/**
- * Pure: does a place step aside for the camp? Only places out of reach do: whatever the child can
- * use right now always stays visible, even if it overlaps a camp object a little.
- */
-export function hiddenByCamp(place, me, campSpots, reach) {
-    if (distanceMeters(me, place) <= reach) return false;
-    return campSpots.some((spot) => distanceMeters(spot, place) < CAMP_CLEAR_M);
-}

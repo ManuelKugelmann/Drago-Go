@@ -5,9 +5,9 @@ import { MAX_FOOD, START_FOOD, addFood } from '../care/food.js';
 import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
 import { load, update } from '../storage/storage.js';
-import { campSpots } from './camp.js';
+import { pin } from './pin.js';
 import { distanceMeters } from './geo.js';
-import { BUSH_REST_MS, berriesAt, hiddenByCamp, placesAround } from './places.js';
+import { BUSH_REST_MS, berriesAt, placesAround } from './places.js';
 import { isTag } from './tag.js';
 
 const BUSH_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
@@ -96,17 +96,14 @@ export async function createPlaceMarkers(map, { viewRadius, reach, tag, onFood, 
         } else {
             element.setAttribute('aria-label', 'Treffpunkt: hier kommen gern Drachen vorbei');
         }
-        const marker = new Marker({ element, anchor: 'bottom' }).setLngLat([place.lon, place.lat]).addTo(map);
+        const marker = new Marker({ element: pin(element), anchor: 'bottom' }).setLngLat([place.lon, place.lat]).addTo(map);
         shown.set(place.key, { place, marker, element });
     }
 
     /** Updates how each marker looks: in reach, resting. */
     function paint() {
         const now = Date.now();
-        const camp = me ? campSpots(me) : [];
         for (const { place, element } of shown.values()) {
-            // The camp travels with the child; a far bush or signpost it would cover steps aside for a moment.
-            element.classList.toggle('under-camp', Boolean(me) && hiddenByCamp(place, me, camp, reach()));
             element.classList.toggle('near', Boolean(me) && distanceMeters(me, place) <= reach());
             element.classList.toggle('resting', resting[tag(place.key)] > now);
         }

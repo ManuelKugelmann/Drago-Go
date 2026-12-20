@@ -1,16 +1,5 @@
-// The child's camp travels with them: a little dragon cave and a garden gate stand next to the player
-// on the map. Tapping them opens "Meine Drachen" and the garden – places in the world instead of buttons.
-import { Marker } from 'maplibre-gl';
-import { offset } from './geo.js';
-
-/** The camp stands in a half circle south of the player, far enough apart that nothing overlaps on a phone. */
-const CAMP_DISTANCE_M = 84;
-const CAMP_BEARINGS = { home: 244, garden: 116, quests: 180, cave: 0 };
-
-/** Where the camp places stand for a player at me. Other markers keep clear of these spots. */
-export function campSpots(me) {
-    return Object.values(CAMP_BEARINGS).map((bearing) => offset(me, CAMP_DISTANCE_M, bearing));
-}
+// The camp: the dragon cave, the garden gate, the goals board and the adventure cave as icons at the edge of
+// the screen. (They used to stand on the map next to the player; there they covered what the child came to see.)
 
 const CAVE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 64" width="72" height="64" aria-hidden="true">
 <ellipse cx="36" cy="58" rx="30" ry="5" fill="rgb(40 50 30 / 0.3)"/>
@@ -65,48 +54,37 @@ const KEEPSAKES = {
 };
 
 /**
- * Adds the camp to the map. open: { home(), garden(), quests(), cave() }. -> { move(me), show(kind), keepsake(id), badge(kind, text) }
- * badge shows a small sign under a camp place, e.g. the number of dragons.
+ * Adds the camp to the map screen. screen: the element of the map screen. open: { home(), garden(), quests(), cave() }.
+ * -> { show(kind), keepsake(id), need(label), badge(kind, text) }; badge writes the small sign under an icon,
+ * e.g. the number of dragons.
  */
-export function createCamp(map, open) {
+export function createCamp(screen, open) {
+    const bar = document.createElement('div');
+    bar.className = 'camp-bar';
     const places = [
-        { kind: 'home', svg: CAVE_SVG, label: 'Meine Drachen', bearing: CAMP_BEARINGS.home },
-        { kind: 'garden', svg: GATE_SVG, label: 'Drachengarten', bearing: CAMP_BEARINGS.garden },
-        { kind: 'quests', svg: BOARD_SVG, label: 'Ziele für heute', bearing: CAMP_BEARINGS.quests },
-        // only stands there after a cave has been explored (see show)
-        { kind: 'cave', svg: MOUTH_SVG, label: 'Abenteuerhöhle', bearing: CAMP_BEARINGS.cave, hidden: true }
+        { kind: 'home', svg: CAVE_SVG, label: 'Meine Drachen' },
+        { kind: 'garden', svg: GATE_SVG, label: 'Drachengarten' },
+        { kind: 'quests', svg: BOARD_SVG, label: 'Ziele für heute' },
+        // only there after a cave has been explored (see show)
+        { kind: 'cave', svg: MOUTH_SVG, label: 'Abenteuerhöhle', hidden: true }
     ].map((place) => {
         const element = document.createElement('button');
         element.type = 'button';
         element.className = `camp-marker camp-${place.kind}`;
         element.setAttribute('aria-label', place.label);
         element.innerHTML = `${place.svg}<span class="camp-sign"></span>`;
-        element.addEventListener('click', (event) => {
-            event.stopPropagation();
-            open[place.kind]();
-        });
-        return { ...place, element, marker: null };
+        element.hidden = Boolean(place.hidden);
+        element.addEventListener('click', () => open[place.kind]());
+        bar.append(element);
+        return { ...place, element };
     });
-
-    let here = null;
+    screen.append(bar);
 
     return {
-        /** Puts the camp a few steps to the left and right of the player. */
-        move(me) {
-            here = me;
-            for (const place of places) {
-                if (place.hidden) continue;
-                const at = offset(me, CAMP_DISTANCE_M, place.bearing);
-                if (place.marker) place.marker.setLngLat([at.lon, at.lat]);
-                else place.marker = new Marker({ element: place.element, anchor: 'bottom' }).setLngLat([at.lon, at.lat]).addTo(map);
-            }
-        },
-        /** Lets a camp place appear that was hidden so far. */
+        /** Lets an icon appear that was hidden so far. */
         show(kind) {
             const place = places.find((each) => each.kind === kind);
-            if (!place || !place.hidden) return;
-            place.hidden = false;
-            if (here) this.move(here);
+            if (place) place.element.hidden = false;
         },
         /** Hangs something the child has earned at the dragon cave, e.g. the star lantern of the adventure. */
         keepsake(id) {

@@ -305,7 +305,20 @@ button:disabled { opacity: 0.7; }
     filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.45));
 }
 
-/* The camp: cave and garden gate next to the player, with a small wooden sign. */
+/* The camp: icons at the right edge of the screen, each with a small wooden sign. */
+.camp-bar {
+    z-index: 3;
+    position: absolute;
+    right: max(6px, env(safe-area-inset-right));
+    top: 50%;
+    translate: 0 -50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.camp-marker[hidden] { display: none; }
 .camp-marker svg { width: 60px; height: 54px; }
 
 .camp-marker {
@@ -318,9 +331,8 @@ button:disabled { opacity: 0.7; }
     display: flex;
     flex-direction: column;
     align-items: center;
+    position: relative;
     cursor: pointer;
-    transform-origin: 50% 100%;
-    scale: var(--world-scale, 1);
     filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.4));
 }
 
@@ -367,8 +379,6 @@ button:disabled { opacity: 0.7; }
     white-space: nowrap;
 }
 
-.place-marker.under-camp { display: none; }
-
 .place-marker {
     min-height: 0;
     width: 48px;
@@ -390,9 +400,15 @@ button:disabled { opacity: 0.7; }
     transform-origin: 50% 100%;
 }
 
-/* Markers are part of the world: they scale with the map (see fitMarkers in map.js) and stand on a shadow. */
-.dragon-marker,
-.place-marker {
+/* Markers are part of the world: they grow and shrink with the map (see fitMarkers in map.js). The map library
+   moves the pin; the thing itself hangs on the pin by its foot and is scaled there, so it stays on its spot. */
+.map-pin { width: 0; height: 0; }
+
+.map-pin > * {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    translate: -50% 0;
     transform-origin: 50% 100%;
     scale: var(--world-scale, 1);
 }

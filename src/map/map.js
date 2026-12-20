@@ -8,6 +8,7 @@ import { pickSpecies } from '../data/dragons.js';
 import { dragonImage, dragonStripSteps } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { createCamp } from './camp.js';
+import { pin } from './pin.js';
 import { startEncounter } from '../encounter/encounter.js';
 import { sceneFor } from '../encounter/place.js';
 import { SCENES } from '../data/scenes.js';
@@ -244,7 +245,7 @@ export async function openMap(root, { test = false } = {}) {
             meet(dragon);
         });
         animate(dragon, element);
-        const marker = new Marker({ element, anchor: 'bottom' }).setLngLat([dragon.lon, dragon.lat]).addTo(map);
+        const marker = new Marker({ element: pin(element), anchor: 'bottom' }).setLngLat([dragon.lon, dragon.lat]).addTo(map);
         const entry = { dragon, marker, element };
         shown.set(dragon.id, entry);
         return entry;
@@ -407,7 +408,6 @@ export async function openMap(root, { test = false } = {}) {
         me = { lat: place.lat, lon: place.lon };
         if (!map) createMap();
         meMarker.setLngLat([me.lon, me.lat]);
-        camp?.move(me);
         drawReach();
         if (placeMarkers) lures = placeMarkers.refresh(me);
         // The view travels with the child, always.
@@ -456,7 +456,7 @@ export async function openMap(root, { test = false } = {}) {
                 if (map.getLayer('relief')) map.setLayoutProperty('relief', 'visibility', 'none');
             }
         });
-        camp = createCamp(map, {
+        camp = createCamp($('.map-screen'), {
             // The number of dragons may have changed in there (it cannot today, but the sign stays honest).
             home: async () => { await openHome(); friends = await load('friends', []); showFriends(); },
             garden: () => openGarden(),
@@ -467,7 +467,6 @@ export async function openMap(root, { test = false } = {}) {
         camp.badge('quests', 'Ziele');
         camp.badge('cave', 'Abenteuer'); // not "Höhle": the dragons' home next to it is a cave too
         if (cave) camp.show('cave');
-        camp.move(me);
         camp.badge('garden', 'Garten');
         showFriends();
         const dot = document.createElement('div');

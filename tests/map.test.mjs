@@ -317,18 +317,6 @@ test('quality: steady slow frames count as stutter, smooth frames and single lon
     assert.equal(isSlow([5000, 60, 60, 60]), false);
 });
 
-test('camp clear zone: far places step aside, places in reach always stay', async () => {
-    const { hiddenByCamp, CAMP_CLEAR_M } = await import('../src/map/places.js');
-    const { offset: move } = await import('../src/map/geo.js');
-    const me = { lat: 48.1, lon: 11.5 };
-    const spots = [move(me, 84, 180)];
-    assert.equal(hiddenByCamp(move(me, 84, 180), me, spots, 60), true, 'right under the camp object');
-    assert.equal(hiddenByCamp(move(me, 84 + CAMP_CLEAR_M - 5, 180), me, spots, 60), true, 'just behind it');
-    assert.equal(hiddenByCamp(move(me, 40, 180), me, spots, 60), false, 'in reach, although close to the camp object');
-    assert.equal(hiddenByCamp(move(me, 59, 180), me, spots, 60), false, 'at the edge of reach');
-    assert.equal(hiddenByCamp(move(me, 84, 0), me, spots, 60), false, 'far from every camp object');
-});
-
 test('walking: every full stretch pays once; standing, jitter and driving pay nothing', async () => {
     const { addStep, STRETCH_M, MAX_SPEED, MIN_STEP_M } = await import('../src/map/walk.js');
     const { offset: move } = await import('../src/map/geo.js');
