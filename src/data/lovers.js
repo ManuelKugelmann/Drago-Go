@@ -8,6 +8,11 @@ export const LOVERS_BY_GRADE = [
     { from: 4, boards: [{ target: 100, step: 1 }, { target: 1000, step: 50 }] },
 ];
 
+// The largest number a grade reckons with. While the class has not had this year's larger numbers yet
+// (topic `math:range` closed), the grade below counts.
+export const LOVERS_RANGE = [{ from: 1, most: 20 }, { from: 2, most: 100 }, { from: 3, most: 1000 }];
+export const RANGE_TOPIC = 'math:range';
+
 export const LOVERS_TEXT = {
     ask: (target) => `Welche zwei Zahlen ergeben zusammen ${target}? Tippe beide an!`,
     partner: (number, target) => `Welche Zahl ergibt mit ${number} zusammen ${target}?`,

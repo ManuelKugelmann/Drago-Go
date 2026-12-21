@@ -40,6 +40,22 @@ test('a board shows as many different pairs as its target has', () => {
     assert.deepEqual(boardsFor(2).map((b) => b.target), [20, 100]);
 });
 
+test('while the class has not had this year\'s larger numbers, the boards stay inside last year\'s', () => {
+    const targets = (grade, closed) => boardsFor(grade, closed).map((board) => board.target);
+    assert.deepEqual(targets(2, ['math:range']), [20, 20]); // not 100 by tens
+    assert.deepEqual(targets(2, []), [20, 100]);
+    assert.deepEqual(targets(2, ['math:timesTens']), [20, 100]); // another closed topic changes nothing
+    assert.deepEqual(targets(3, ['math:range']), [100, 100]);
+    assert.deepEqual(targets(4, ['math:range']), [100, 1000]); // grade 3 already reckons to 1000
+    assert.deepEqual(targets(1, ['math:range']), [10, 10]);
+    for (const grade of GRADES) {
+        const most = { 1: 20, 2: 20, 3: 100 }[grade] ?? 1000;
+        for (const board of newRound({ grade, random: seeded(grade), closed: ['math:range'] }).boards) {
+            assert.ok(board.stones.every((number) => number < board.target) && board.target <= most, `grade ${grade}: ${board.target}`);
+        }
+    }
+});
+
 test('a right pair leaves, a wrong one stays and is counted, nothing else happens', () => {
     let state = newRound({ grade: 1, random: seeded(5) });
     const board = state.boards[0];
