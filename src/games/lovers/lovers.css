@@ -1,0 +1,79 @@
+.lovers {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+
+/* the target sits in a heart drawn with two circles and a turned square */
+.lovers-heart {
+    position: relative;
+    width: 104px;
+    height: 96px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.lovers-heart::before,
+.lovers-heart::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    width: 60px;
+    height: 94px;
+    border-radius: 60px 60px 0 0;
+    background: #e8587a;
+}
+
+.lovers-heart::before { left: 52px; transform: rotate(-45deg); transform-origin: 0 100%; }
+.lovers-heart::after { left: -8px; transform: rotate(45deg); transform-origin: 100% 100%; }
+
+.lovers-heart span {
+    position: relative;
+    z-index: 1;
+    margin-top: -14px;
+    color: #fff;
+    font-size: clamp(26px, 8vw, 34px);
+    font-weight: 800;
+}
+
+.lovers-stones {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+
+.lovers-stone {
+    min-height: 68px;
+    padding: 4px;
+    border-radius: 22px 26px 20px 28px;
+    border: 3px solid rgb(255 255 255 / 0.14);
+    background: var(--surface, #123a4a);
+    color: var(--text, #f3f7f4);
+    font-size: clamp(22px, 6.6vw, 30px);
+    font-weight: 700;
+}
+
+.lovers-stone.picked { border-color: #ffb347; background: #1d5266; }
+
+.lovers-stone.paired {
+    border-color: transparent;
+    background: rgb(232 88 122 / 0.22);
+    color: #f6a9bb;
+    opacity: 1;
+}
+
+.lovers-stone.wobble { animation: lovers-wobble 0.4s; }
+
+@keyframes lovers-wobble {
+    25% { transform: rotate(-5deg); }
+    75% { transform: rotate(5deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lovers-stone.wobble { animation: none; border-color: var(--muted, #9fbcc2); }
+}

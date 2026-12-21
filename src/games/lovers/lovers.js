@@ -1,0 +1,88 @@
+// "Verliebte Zahlen" screen: a heart with the target, twelve number stones; tap two that make the target together.
+import './lovers.css';
+import { newRound, choose, isWon, WRONG_ALLOWED } from './rules.js';
+import { LOVERS_TEXT } from '../../data/lovers.js';
+import { whole } from '../../tasks/notation.js';
+
+const PAUSE = 1300; // ms to see the cleared board before the next one
+const NO_TEACH = { active: false, point() {}, done() {} };
+
+export function start(stage, { friend, grade, random, say, finish, teach = NO_TEACH }) {
+    let game = newRound({ grade, random });
+    let picked = null; // index of the stone tapped first
+    let locked = false;
+
+    const root = document.createElement('div');
+    root.className = 'lovers';
+    root.innerHTML = '<p class="lovers-heart"><span></span></p><div class="lovers-stones"></div>';
+    const heart = root.querySelector('.lovers-heart span'), stones = root.querySelector('.lovers-stones');
+    const board = () => game.boards[game.current];
+    const stone = (index) => stones.children[index];
+
+    function show() {
+        const { target, stones: numbers } = board();
+        heart.textContent = whole(target);
+        stones.replaceChildren(...numbers.map((number, index) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'lovers-stone';
+            button.dataset.index = index;
+            button.textContent = whole(number);
+            return button;
+        }));
+        picked = null;
+        say(`${LOVERS_TEXT.ask(whole(target))} (${game.current + 1} von ${game.boards.length})`);
+        teach.point(stone(0), LOVERS_TEXT.teach(whole(target)));
+    }
+
+    function next() {
+        if (!root.isConnected) return; // the game was closed during the pause
+        locked = false;
+        if (!game.done) return show();
+        const won = isWon(game);
+        finish(won, won ? LOVERS_TEXT.won(friend.name) : LOVERS_TEXT.again(game.wrong, WRONG_ALLOWED, friend.name));
+    }
+
+    function shake(button) {
+        button.classList.remove('wobble', 'picked');
+        void button.offsetWidth; // start the wobble again on a second wrong pair
+        button.classList.add('wobble');
+    }
+
+    stones.addEventListener('click', (event) => {
+        const button = event.target.closest('.lovers-stone');
+        if (!button || locked || button.disabled) return;
+        const index = Number(button.dataset.index), { target, stones: numbers } = board();
+        if (picked === null || picked === index) { // first stone, or the same again: take it back
+            picked = picked === index ? null : index;
+            button.classList.toggle('picked', picked === index);
+            button.classList.remove('wobble');
+            const line = picked === null ? LOVERS_TEXT.ask(whole(target)) : LOVERS_TEXT.partner(whole(numbers[index]), whole(target));
+            if (teach.active) teach.point(null, line); else say(line);
+            return;
+        }
+        const first = picked, a = numbers[first], b = numbers[index];
+        const { state, result } = choose(game, first, index);
+        game = state;
+        picked = null;
+        if (result === 'none') return;
+        if (result === 'wrong') {
+            shake(stone(first));
+            shake(button);
+            return say(LOVERS_TEXT.wrong(whole(a), whole(b), whole(a + b)));
+        }
+        teach.done();
+        for (const each of [stone(first), button]) {
+            each.disabled = true;
+            each.classList.remove('picked', 'wobble');
+            each.classList.add('paired');
+        }
+        say(LOVERS_TEXT.right(whole(a), whole(b), whole(target)));
+        if (result === 'pair') return;
+        locked = true;
+        setTimeout(next, PAUSE);
+    });
+
+    stage.append(root);
+    show();
+}

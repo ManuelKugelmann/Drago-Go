@@ -7,6 +7,7 @@ import { asked } from '../storage/learned.js';
 export const GAMES = [
     { id: 'pyramid', art: 'game-pyramid', name: 'Zahlenmauer', subjects: ['math'], fromGrade: 1, load: () => import('./pyramid/pyramid.js') },
     { id: 'compare', art: 'game-compare', name: 'Was ist mehr?', subjects: ['math'], fromGrade: 1, load: () => import('./compare/compare.js') },
+    { id: 'lovers', art: 'game-lovers', name: 'Verliebte Zahlen', subjects: ['math'], fromGrade: 1, load: () => import('./lovers/lovers.js') },
     { id: 'articles', art: 'game-articles', name: 'Wörter sortieren', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./articles/articles.js') },
     { id: 'clock', art: 'game-clock', name: 'Uhrenturm', subjects: ['math'], fromGrade: 1, load: () => import('./clock/clock.js') },
     { id: 'gems', art: 'game-gems', name: 'Drachensteine', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 2, load: () => import('./gems/gems.js') },

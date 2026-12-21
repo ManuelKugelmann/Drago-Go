@@ -1,0 +1,19 @@
+// "Verliebte Zahlen": which sums a grade pairs up, one entry per board of a round.
+// target: what two numbers in love make together; step: the numbers are multiples of it.
+// Grade 1 knows numbers to 20, grade 2 to 100, grade 3 to 1000 (LehrplanPLUS Grundschule Mathematik).
+export const LOVERS_BY_GRADE = [
+    { from: 1, boards: [{ target: 10, step: 1 }, { target: 10, step: 1 }] },
+    { from: 2, boards: [{ target: 20, step: 1 }, { target: 100, step: 10 }] },
+    { from: 3, boards: [{ target: 100, step: 5 }, { target: 100, step: 1 }] },
+    { from: 4, boards: [{ target: 100, step: 1 }, { target: 1000, step: 50 }] },
+];
+
+export const LOVERS_TEXT = {
+    ask: (target) => `Welche zwei Zahlen ergeben zusammen ${target}? Tippe beide an!`,
+    partner: (number, target) => `Welche Zahl ergibt mit ${number} zusammen ${target}?`,
+    right: (a, b, target) => `${a} + ${b} = ${target}. Die beiden sind verliebt!`,
+    wrong: (a, b, sum) => `${a} + ${b} = ${sum}. Das passt noch nicht. Probier es nochmal!`,
+    teach: (target) => `Zwei Zahlen sind verliebt, wenn sie zusammen ${target} ergeben. Tippe eine Zahl an!`,
+    won: (name) => `Alle Paare haben sich gefunden! ${name} freut sich.`,
+    again: (wrong, allowed, name) => `Alle Paare haben sich gefunden! ${wrong}-mal hat es nicht gepasst. Mit höchstens ${allowed} freut sich ${name}. Nochmal?`,
+};
