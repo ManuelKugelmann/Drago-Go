@@ -3,34 +3,41 @@
 
 /** Frames slower than this (ms) on average count as stutter: under about 28 pictures a second. */
 export const SLOW_FRAME_MS = 36;
-/** How many frames are judged at a time (about two to three seconds). */
+/** How many frames a smooth phone shows in one spell – kept for the tests that speak in frames. */
 export const WINDOW = 90;
+/** Frames are judged in spells of this length. By time, not by count: a phone at eight pictures a second
+ *  would otherwise take eleven seconds to fill one count of ninety, and the really slow ones waited longest. */
+export const SPELL_MS = 2500;
+/** A spell with fewer frames than this says nothing (the app was just coming to the front). */
+export const MIN_FRAMES = 8;
 export const MAX_LEVEL = 2;
 
 /** Pure: is this run of frame times (ms) too slow? Long single gaps (tab was away) are ignored. */
 export function isSlow(frameTimes) {
     const real = frameTimes.filter((ms) => ms > 0 && ms < 400);
-    if (real.length < WINDOW / 2) return false;
+    if (real.length < MIN_FRAMES) return false;
     const sorted = [...real].sort((a, b) => a - b);
     return sorted[Math.floor(sorted.length / 2)] > SLOW_FRAME_MS;
 }
 
 /**
  * Starts watching. onStepDown(level) is called with 1, then 2, each time the frames stay slow for two
- * windows in a row. -> stop()
+ * spells in a row. -> stop()
  */
 export function watchFrameRate(onStepDown) {
-    let level = 0, last = 0, frame = 0, slowWindows = 0;
+    let level = 0, last = 0, frame = 0, slowSpells = 0, spellStart = 0;
     let times = [];
     const tick = (now) => {
         if (last) times.push(now - last);
+        else spellStart = now;
         last = now;
-        if (times.length >= WINDOW) {
-            slowWindows = isSlow(times) ? slowWindows + 1 : 0;
+        if (now - spellStart >= SPELL_MS) {
+            slowSpells = isSlow(times) ? slowSpells + 1 : 0;
             times = [];
-            if (slowWindows >= 2 && level < MAX_LEVEL) {
+            spellStart = now;
+            if (slowSpells >= 2 && level < MAX_LEVEL) {
                 level += 1;
-                slowWindows = 0;
+                slowSpells = 0;
                 onStepDown(level);
             }
         }
