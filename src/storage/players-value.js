@@ -46,6 +46,16 @@ export function choosePlayer(players, id) {
     return players.list.some((p) => p.id === id) ? { ...players, current: id } : players;
 }
 
+/** Whether this player can be taken off the device: somebody else, never the one who is playing. */
+export function canRemove(players, id) {
+    return id !== players.current && players.list.some((p) => p.id === id);
+}
+
+/** -> the record without this player; unchanged when they cannot be removed. */
+export function removePlayer(players, id) {
+    return canRemove(players, id) ? { ...players, list: players.list.filter((p) => p.id !== id) } : players;
+}
+
 /** -> what is added to the name of the save for this player: nothing for the first, so the old save stays theirs. */
 export function saveSuffix(playerId) {
     return playerId === FIRST_PLAYER ? '' : `#${playerId}`;

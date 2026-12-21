@@ -23,6 +23,12 @@
     color: var(--accent-text, #2a1a00);
 }
 
+.players-panel > .players-keep {
+    min-width: 200px;
+    min-height: 56px;
+    margin-top: 6px;
+}
+
 .players-panel > .secondary {
     min-width: 200px;
     min-height: 48px;

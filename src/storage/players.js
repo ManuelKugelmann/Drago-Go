@@ -1,7 +1,7 @@
 // Who is playing on this device. The list lives in the browser's local storage (it must be known before the
 // save is opened); each player's save is its own database. Changing the player reloads the page, so no part of
 // the game keeps the other player's state in memory.
-import { addPlayer, choosePlayer, playersFrom, proposeNames, saveSuffix } from './players-value.js';
+import { addPlayer, canRemove, choosePlayer, playersFrom, proposeNames, removePlayer, saveSuffix } from './players-value.js';
 
 const KEY = `drago-go:${import.meta.env.BASE_URL}:players`;
 
@@ -38,6 +38,25 @@ export function switchTo(id) {
     players = choosePlayer(players, id);
     write(players);
     location.reload();
+}
+
+/**
+ * Takes another player off this device, with their save. The save goes first: a later player may get the same
+ * letter and must start with nothing. Resolves to whether it worked; the game does not reload, since the one
+ * who is playing stays.
+ */
+export function removeOther(id) {
+    if (!canRemove(players, id)) return Promise.resolve(false);
+    return new Promise((resolve) => {
+        const request = indexedDB.deleteDatabase(`drago-go:${import.meta.env.BASE_URL}${saveSuffix(id)}`);
+        request.onsuccess = () => {
+            players = removePlayer(players, id);
+            write(players);
+            resolve(true);
+        };
+        request.onerror = () => resolve(false);
+        request.onblocked = () => resolve(false);
+    });
 }
 
 /** Adds a player with a picked name and starts the game with their fresh save. */

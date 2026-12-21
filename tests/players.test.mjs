@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FIRST_PLAYER, addPlayer, canAdd, choosePlayer, currentName, playersFrom, proposeNames, saveSuffix } from '../src/storage/players-value.js';
+import { FIRST_PLAYER, addPlayer, canAdd, canRemove, choosePlayer, removePlayer, currentName, playersFrom, proposeNames, saveSuffix } from '../src/storage/players-value.js';
 import { MAX_PLAYERS, PLAYER_ADJECTIVES, PLAYER_ANIMALS } from '../src/data/players.js';
 
 function seeded(seed) {
@@ -37,6 +37,21 @@ test('players: the device holds a handful of players, then no more', () => {
     assert.equal(canAdd(players), false);
     assert.equal(addPlayer(players, 'Zu viel'), players);
     assert.equal(new Set(players.list.map((p) => p.id)).size, MAX_PLAYERS, 'every player has their own id');
+});
+
+test('players: another player can be taken off the device, the one who is playing never', () => {
+    let players = addPlayer(addPlayer(playersFrom(null, 'Flinker Fuchs'), 'Mutige Eule'), 'Schlauer Dachs');
+    assert.equal(players.current, 'c');
+    assert.equal(canRemove(players, 'c'), false, 'not oneself');
+    assert.equal(removePlayer(players, 'c'), players);
+    assert.equal(removePlayer(players, 'x'), players, 'nobody of that name');
+    players = removePlayer(players, 'b');
+    assert.deepEqual(players.list.map((p) => p.id), ['a', 'c']);
+    assert.equal(players.current, 'c');
+    // the free letter is given out again – which is why the save is deleted with the player
+    assert.equal(addPlayer(players, 'Leiser Igel').current, 'b');
+    // the first player can go too; their save is the one without a suffix
+    assert.deepEqual(removePlayer(players, 'a').list.map((p) => p.id), ['c']);
 });
 
 test('players: names are picked from proposals – different ones, none that is taken, with the right ending', () => {
