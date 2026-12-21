@@ -11,7 +11,6 @@ import { buildScene } from './scene.js';
 
 const RADIANS = Math.PI / 180;
 const MAX_RATIO = 2;
-const FRAME_MS = 30; // the stage is drawn about 30 times a second: the task screen stays open for minutes
 const LIVE_ASPECT = 1.5; // the live dragon's canvas is 1.5 times as wide as high (dragons/canvas.js)
 
 const loadPicture = (name) => new Promise((done) => {
@@ -35,7 +34,8 @@ export function buildScene3d(id) {
     const canvas = document.createElement('canvas');
     canvas.className = 'encounter-stage';
     canvas.hidden = true;
-    const stage = scene.art ? createStage(canvas) : null;
+    let stage = null;
+    try { stage = scene.art ? createStage(canvas) : null; } catch (error) { console.warn(error); }
     if (!stage) return box;
     box.querySelector('.encounter-backdrop').after(canvas);
 
@@ -50,19 +50,36 @@ export function buildScene3d(id) {
     });
     const projector = { view: null, sheet: null }; // the resting camera throws the picture onto ground and wall
     let rest = null, picture = null, followed = null, drawnAt = 0, touchedAt = performance.now(), aside = 0, drift = 0, swing = 0;
-    const touched = () => { if (box.isConnected) touchedAt = performance.now(); else removeEventListener('pointerdown', touched); };
+    const touched = () => { touchedAt = performance.now(); };
     addEventListener('pointerdown', touched, { passive: true });
     // Tilting the phone to a side moves the camera that way; once the phone tells its tilt, the drift is not needed.
-    let tilt = null;
+    // It counts from how the phone is usually held (a slow average), and a small shake of the hand does nothing.
+    let tilt = null, held = null;
     const tilted = (event) => {
-        if (!box.isConnected) removeEventListener('deviceorientation', tilted);
-        else if (event.gamma != null) tilt = Math.max(-1, Math.min(1, event.gamma / STAGE.tiltDegrees));
+        if (event.gamma == null) return;
+        held = held == null ? event.gamma : held + (event.gamma - held) * 0.01;
+        const turn = (event.gamma - held) / STAGE.tiltDegrees, free = Math.max(0, Math.abs(turn) - STAGE.tiltRest);
+        tilt = Math.sign(turn) * Math.min(1, free / (1 - STAGE.tiltRest));
     };
     addEventListener('deviceorientation', tilted, { passive: true });
 
+    // Back to the flat scene: when the meeting ends, or when the phone takes the 3D drawing away.
+    function leave() {
+        if (!stage) return;
+        removeEventListener('pointerdown', touched);
+        removeEventListener('deviceorientation', tilted);
+        canvas.hidden = true;
+        box.classList.remove('staged');
+        followed?.classList.remove('encounter-picture-staged');
+        stage.dispose();
+        stage = null;
+    }
+    canvas.addEventListener('webglcontextlost', leave);
+    box.leave = leave;
+
     function measure() {
         const width = box.clientWidth, height = box.clientHeight;
-        if (!width || !height || !picture) return false;
+        if (!stage || !width || !height || !picture) return;
         const ratio = Math.min(MAX_RATIO, window.devicePixelRatio || 1);
         canvas.width = Math.round(width * ratio);
         canvas.height = Math.round(height * ratio);
@@ -72,20 +89,20 @@ export function buildScene3d(id) {
         place();
         canvas.hidden = false;
         box.classList.add('staged');
-        drawnAt = 0;
         draw();
-        return true;
     }
 
     // The dragon stands where its feet are on the screen: that point of the ground, as large as its canvas is shown.
     function place() {
         const dragon = followed?.querySelector('canvas');
-        if (!rest || !dragon?.width) return;
+        if (!stage || !rest || !dragon?.width) return;
         const frame = box.getBoundingClientRect(), at = followed.getBoundingClientRect();
         const share = parseFloat(getComputedStyle(followed).getPropertyValue('--dragon-floor')) / 100 || 0.8;
         const feetX = at.left + at.width / 2 - frame.left, feetY = at.top + (at.width / LIVE_ASPECT) * share - frame.top;
         const spot = groundAt(rest, (feetX / frame.width) * 2 - 1, 1 - (feetY / frame.height) * 2);
         if (!spot) return;
+        // feet shown above the foot of the wall would stand behind it: the dragon stays on the stage
+        if (spot[2] < STAGE.wall + STAGE.front) { const k = (rest.eye[2] - (STAGE.wall + STAGE.front)) / (rest.eye[2] - spot[2]); spot[0] *= k; spot[2] = STAGE.wall + STAGE.front; }
         const width = unitsPerScreen(rest, spot) * (at.width / frame.height);
         // an upright sheet is seen a little from above: it is made taller by as much as that shortens it
         stage.sheet('dragon', { at: spot, width, height: width / LIVE_ASPECT / Math.cos(pitch), below: 1 - share, picture: dragon, onTop: true, always: true });
@@ -103,8 +120,7 @@ export function buildScene3d(id) {
     }
 
     function draw(now = performance.now()) {
-        if (!box.isConnected) { stage.dispose(); return; }
-        if (document.hidden || !rest || now - drawnAt < FRAME_MS) return;
+        if (!stage || document.hidden || !rest) return;
         moveCamera(now, Math.min(0.1, (now - drawnAt) / 1000));
         drawnAt = now;
         stage.repaint('dragon');
@@ -118,14 +134,14 @@ export function buildScene3d(id) {
     box.follow = (element) => { followed = element; place(); };
 
     loadPicture(scene.art).then(async (loaded) => {
-        if (!loaded) return;
+        if (!loaded || !stage) return;
         picture = loaded;
         const { halfWidth: w, wall, near, wallHeight } = STAGE;
         stage.surface('ground', [[-w, 0, near], [w, 0, near], [-w, 0, wall], [w, 0, wall]], picture, projector);
         stage.surface('wall', [[-w, 0, wall], [w, 0, wall], [-w, wallHeight, wall], [w, wallHeight, wall]], picture, projector);
         for (const [index, thing] of (STAGE_THINGS[id] ?? []).entries()) {
             const image = await loadPicture(thing.art);
-            if (image) stage.sheet(`thing${index}`, { at: [thing.x, 0, thing.z], width: (thing.height * image.naturalWidth) / image.naturalHeight, height: thing.height, picture: image, haze: thing.z < STAGE.hazeFrom ? [...air, STAGE.haze] : undefined });
+            if (image) stage?.sheet(`thing${index}`, { at: [thing.x, 0, thing.z], width: (thing.height * image.naturalWidth) / image.naturalHeight, height: thing.height, picture: image, haze: thing.z < STAGE.hazeFrom ? [...air, STAGE.haze] : undefined });
         }
         new ResizeObserver(measure).observe(box);
         measure();

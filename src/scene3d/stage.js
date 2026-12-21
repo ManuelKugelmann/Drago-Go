@@ -70,7 +70,7 @@ function program(gl, vertex, fragment) {
  *                                    below: share of its height under the feet; onTop: the ground never covers it;
  *                                    haze: [r, g, b, amount] from 0 to 1 – far things fade into the air
  *   repaint(key)                     the picture of a sheet has changed (a live canvas)
- *   remove(key), dispose()
+ *   dispose()
  *   draw(bare)                       bare: only the sheets marked `always` and nothing else (the place is something else,
  *                                    e.g. a camera picture behind the canvas)
  */
@@ -158,10 +158,6 @@ export function createStage(canvas) {
             gl.bindTexture(gl.TEXTURE_2D, one.texture);
             gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, one.picture);
-        },
-        remove(key) {
-            const one = sheets.get(key);
-            if (one) { gl.deleteTexture(one.texture); sheets.delete(key); }
         },
         draw(bare = false) {
             if (!view) return;

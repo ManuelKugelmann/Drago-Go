@@ -10,7 +10,9 @@ export const STAGE = {
     halfWidth: 14,
     wallHeight: 14,
     sway: 0.45, // how far the camera drifts to each side
-    tiltDegrees: 25, // tilting the phone this far to a side moves the camera all the way
+    tiltDegrees: 20, // tilting the phone this far to a side moves the camera all the way …
+    tiltRest: 0.12, // … but small movements of the hand (this share of it) leave the place still
+    front: 1.2, // the dragon stands at least this far in front of the wall
     driftSeconds: 6, // the camera drifts for this long after the screen was touched, then it comes to rest
     hazeFrom: -1.5, // things that stand farther back than this z fade into the air of the place …
     haze: 0.3, // … by this much: far things are pale and soft, only near things keep their strong line

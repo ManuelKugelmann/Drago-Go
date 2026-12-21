@@ -145,6 +145,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             document.removeEventListener('visibilitychange', awayFromApp);
             cameraOff();
             live?.destroy();
+            place.leave?.();
             sheet.remove();
             done({ joined });
         }
