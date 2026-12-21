@@ -89,5 +89,5 @@ export function windowCamera({ eye, window, near = 1, far = 20000 }) {
     const l = (window.left - ex) * k, r = (window.right - ex) * k, b = (window.bottom - ey) * k, t = (window.top - ey) * k;
     const frustum = [(2 * near) / (r - l), 0, 0, 0, 0, (2 * near) / (t - b), 0, 0, (r + l) / (r - l), (t + b) / (t - b), (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0];
     const move = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -ex, -ey, -ez, 1];
-    return { eye, window, matrix: multiply(frustum, move) };
+    return { eye, window, right: [1, 0, 0], up: [0, 1, 0], forward: [0, 0, -1], matrix: multiply(frustum, move) };
 }

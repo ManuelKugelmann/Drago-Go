@@ -29,11 +29,13 @@ import { artPath } from '../art.js';
 import { awayId } from '../care/exploring.js';
 import { exploreLine } from '../data/explore.js';
 import { CLOUD_SVG, cloudSpots, rockSvg, skySvg, vineSpots, vineSvg } from './scene.js';
+import { createHomeStage } from './stage3d.js';
 import { THINGS, thingSvg } from './things.js';
 import { isWalking, startWalks, stopWalk } from './walks.js';
 import { nextWalk, stillAway } from './wander.js';
 
 const FRONT_HEIGHT = 200; // px of the ledge in front, where the chosen dragon stands
+const HOME_3D = new URLSearchParams(location.search).has('scene3d'); // trial: the rock and its caverns as a 3D scene (stage3d.js)
 const FAR = 0.35, NEAR = 1.2; // how much the layers behind and in front move with the rooms
 const SIGN_SECONDS = 2.6, WELCOME_SECONDS = 4, CHEER_SECONDS = 2.4;
 /** How a care mood looks on the dragon. */
@@ -68,6 +70,9 @@ export async function openBase() {
         const world = element('div', 'base-world');
         const rock = element('div', 'base-rock');
         const near = element('div', 'base-near');
+        const stageCanvas = element('canvas', 'base-stage');
+        stageCanvas.hidden = true;
+        const stage3d = HOME_3D ? createHomeStage(stageCanvas) : null;
         const purse = element('p', 'base-stars');
         const board = element('p', 'base-board');
         board.setAttribute('role', 'status');
@@ -76,7 +81,7 @@ export async function openBase() {
         way.classList.add('base-way');
         world.append(rock);
         scroller.append(world);
-        screen.append(far, scroller, near, way, purse, board, front);
+        screen.append(far, stageCanvas, scroller, near, way, purse, board, front);
 
         let unit = 1; // px per scene unit
         let layout = null, drawn = '';
@@ -249,6 +254,7 @@ export async function openBase() {
             }
             placeThings();
             for (const entry of dragons.values()) world.append(entry.button); // dragons stand in front of the things
+            stage3d?.show(layout, { unit, viewWidth: scroller.clientWidth, viewHeight: scroller.clientHeight });
         }
 
         // Reads who lives here and how they feel, and puts everybody where they belong.
@@ -291,6 +297,7 @@ export async function openBase() {
         function parallax() {
             far.style.transform = `translateX(${-scroller.scrollLeft * FAR}px)`;
             near.style.transform = `translateX(${-scroller.scrollLeft * NEAR}px)`;
+            stage3d?.look(scroller.scrollLeft);
         }
 
         // ---------- the chosen dragon, at the front ----------
@@ -546,6 +553,7 @@ export async function openBase() {
             painter.stop();
             clearTimeout(boardTimer);
             watcher.disconnect();
+            stage3d?.leave();
             screen.remove();
             done();
         }

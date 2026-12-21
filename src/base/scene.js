@@ -60,17 +60,33 @@ function ladder(x) {
 const DAYLIGHT = 'var(--base-day, #bfe6f7)';
 
 // art: addresses of painted pictures { rock, cavern, closed } (each optional); without them the drawn rock shows alone.
-export function rockSvg(layout, lights = {}, art = {}) {
-    const W = layout.width;
-    const upper = layout.rooms.filter((room) => room.level === 0).sort((a, b) => a.x - b.x);
-    const lower = layout.rooms.filter((room) => room.level === 1).sort((a, b) => a.x - b.x);
-    const gaps = (rooms) => rooms.slice(1).map((room, i) => passage((rooms[i].x + rooms[i].width + room.x) / 2, room.floor)).join('');
+/** The outline of the rock as an SVG path, for a scene W units wide. */
+export function rockOutline(W) {
     // the underside hangs down in points, like a rock that was pulled out of the ground
     const points = Math.max(4, Math.round(W / 150));
     const under = Array.from({ length: points }, (_, i) => {
         const x = W - 20 - ((i + 0.5) / points) * (W - 40), deep = i % 2 ? 22 : 44;
         return `L${x + (W - 40) / points / 2} ${H - 62} L${x} ${H - 62 + deep}`;
     }).join(' ');
+    return `M20 70 Q${W / 2} 30 ${W - 20} 70 L${W - 12} ${H - 110} ${under} L12 ${H - 110} Z`;
+}
+
+/** Where the rock is open between caverns: passages on a level and ladder shafts (ladder: true) between the levels, as boxes. */
+export function rockOpenings(layout) {
+    const level = (n) => layout.rooms.filter((room) => room.level === n).sort((a, b) => a.x - b.x);
+    const upper = level(0), lower = level(1);
+    const passages = [upper, lower].flatMap((rooms) => rooms.slice(1).map((room, i) => ({ x: (rooms[i].x + rooms[i].width + room.x) / 2 - 26, y: room.floor - 96, width: 52, height: 96, round: 22 })));
+    const from = SCENE.upperFloor - 14, to = SCENE.lowerFloor - SCENE.roomHeight + 30;
+    const shafts = [upper[0].x + upper[0].width - 40, ...(upper.length > 2 ? [upper[2].x + upper[2].width - 30] : [])].map((x) => ({ x: x - 24, y: from, width: 48, height: to - from, round: 14 }));
+    return [...passages, ...shafts.map((shaft) => ({ ...shaft, ladder: true }))];
+}
+
+export function rockSvg(layout, lights = {}, art = {}) {
+    const W = layout.width;
+    const upper = layout.rooms.filter((room) => room.level === 0).sort((a, b) => a.x - b.x);
+    const lower = layout.rooms.filter((room) => room.level === 1).sort((a, b) => a.x - b.x);
+    const gaps = (rooms) => rooms.slice(1).map((room, i) => passage((rooms[i].x + rooms[i].width + room.x) / 2, room.floor)).join('');
+    const outline = rockOutline(W);
     const tufts = Array.from({ length: Math.round(W / 46) }, (_, i) => `<path d="M${26 + i * 46} 52 l5 -14 l4 14 l6 -10 l3 10"/>`).join('');
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
         <defs>
@@ -79,8 +95,8 @@ export function rockSvg(layout, lights = {}, art = {}) {
             <radialGradient id="base-light"><stop offset="0" stop-color="#ffd58a" stop-opacity="0.55"/><stop offset="1" stop-color="#ffd58a" stop-opacity="0"/></radialGradient>
             ${art.rock ? rockPattern(art.rock) : ''}
         </defs>
-        <path d="M20 70 Q${W / 2} 30 ${W - 20} 70 L${W - 12} ${H - 110} ${under} L12 ${H - 110} Z" fill="${ROCK}" stroke="#3a2418" stroke-width="4" stroke-linejoin="round"/>
-        ${art.rock ? `<path d="M20 70 Q${W / 2} 30 ${W - 20} 70 L${W - 12} ${H - 110} ${under} L12 ${H - 110} Z" fill="url(#base-rock-art)" stroke="#3a2418" stroke-width="4" stroke-linejoin="round"/>` : ''}
+        <path d="${outline}" fill="${ROCK}" stroke="#3a2418" stroke-width="4" stroke-linejoin="round"/>
+        ${art.rock ? `<path d="${outline}" fill="url(#base-rock-art)" stroke="#3a2418" stroke-width="4" stroke-linejoin="round"/>` : ''}
         <path d="M30 ${SCENE.upperFloor + 28} Q${W / 2} ${SCENE.upperFloor + 44} ${W - 30} ${SCENE.upperFloor + 26}" fill="none" stroke="${ROCK_DARK}" stroke-width="5" opacity="0.6"/>
         <path d="M20 70 Q${W / 2} 30 ${W - 20} 70 L${W - 20} 86 Q${W / 2} 52 20 86 Z" fill="${GRASS}" stroke="#3a2418" stroke-width="3" stroke-linejoin="round"/>
         <g fill="none" stroke="#5c9a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 12)">${tufts}</g>

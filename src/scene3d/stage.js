@@ -47,6 +47,20 @@ void main() {
     gl_FragColor = vec4(mix(color.rgb, u_haze.rgb * color.a, u_haze.a), color.a);
 }`;
 
+const PANEL_VERTEX = `
+attribute vec3 a_position;
+attribute vec2 a_uv;
+uniform mat4 u_matrix;
+varying vec2 v_uv;
+void main() { gl_Position = u_matrix * vec4(a_position, 1.0); v_uv = a_uv; }`;
+
+// A panel has hard edges: what is clearly see-through is left out, so it can hide what lies behind it and holes stay holes.
+const PANEL_FRAGMENT = `
+precision mediump float;
+uniform sampler2D u_picture;
+varying vec2 v_uv;
+void main() { vec4 color = texture2D(u_picture, v_uv); if (color.a < 0.5) discard; gl_FragColor = color; }`;
+
 function program(gl, vertex, fragment) {
     const made = gl.createProgram();
     for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
@@ -66,6 +80,8 @@ function program(gl, vertex, fragment) {
  * -> the stage, or null where WebGL is missing.
  *   look(view)                       the camera (maths.js, camera)
  *   surface(key, corners, picture, projector)   a flat four-cornered piece of the world; projector = { view, sheet }
+ *   panel(key, corners, picture, [u0, v0, u1, v1])   a flat piece with its own picture (or the given part of it) on it;
+ *                                    see-through parts of the picture are holes
  *   sheet(key, { at, width, height, below, picture, onTop, haze })   an upright picture with its feet at `at`;
  *                                    below: share of its height under the feet; onTop: the ground never covers it;
  *                                    haze: [r, g, b, amount] from 0 to 1 – far things fade into the air
@@ -77,11 +93,12 @@ function program(gl, vertex, fragment) {
 export function createStage(canvas) {
     const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
     if (!gl) return null;
-    const surfaceProgram = program(gl, SURFACE_VERTEX, SURFACE_FRAGMENT), sheetProgram = program(gl, SHEET_VERTEX, SHEET_FRAGMENT);
+    const surfaceProgram = program(gl, SURFACE_VERTEX, SURFACE_FRAGMENT), panelProgram = program(gl, PANEL_VERTEX, PANEL_FRAGMENT), sheetProgram = program(gl, SHEET_VERTEX, SHEET_FRAGMENT);
     const corners = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, corners);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, 0, 0.5, 0, -0.5, 1, 0.5, 1]), gl.STATIC_DRAW);
-    const surfaces = new Map(), sheets = new Map();
+    const surfaces = new Map(), panels = new Map(), sheets = new Map(), textures = new Map();
+    const textureOf = (picture) => textures.get(picture) ?? textures.set(picture, texture(picture)).get(picture); // one per picture, however many panels show it
     let view = null;
 
     function texture(picture) {
@@ -112,6 +129,24 @@ export function createStage(canvas) {
             gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 0, 0);
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         }
+    }
+
+    function drawPanels() {
+        gl.useProgram(panelProgram.made);
+        gl.uniformMatrix4fv(panelProgram.uniform('u_matrix'), false, view.matrix);
+        gl.depthMask(true);
+        gl.enable(gl.DEPTH_TEST);
+        const position = panelProgram.attribute('a_position'), uv = panelProgram.attribute('a_uv');
+        for (const one of panels.values()) {
+            gl.bindTexture(gl.TEXTURE_2D, one.texture);
+            gl.bindBuffer(gl.ARRAY_BUFFER, one.buffer);
+            gl.enableVertexAttribArray(position);
+            gl.enableVertexAttribArray(uv);
+            gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 20, 0);
+            gl.vertexAttribPointer(uv, 2, gl.FLOAT, false, 20, 12);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
+        gl.disableVertexAttribArray(uv);
     }
 
     function drawSheets(bare) {
@@ -146,6 +181,14 @@ export function createStage(canvas) {
             gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points.flat()), gl.STATIC_DRAW);
             surfaces.set(key, { buffer, texture: texture(picture), projector });
         },
+        panel(key, points, picture, [u0, v0, u1, v1] = [0, 0, 1, 1]) {
+            // as a strip: lower left, lower right, upper left, upper right
+            const uvs = [[u0, v1], [u1, v1], [u0, v0], [u1, v0]];
+            const buffer = panels.get(key)?.buffer ?? gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points.flatMap((point, i) => [...point, ...uvs[i]])), gl.STATIC_DRAW);
+            panels.set(key, { buffer, texture: textureOf(picture) });
+        },
         sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0] }) {
             const known = sheets.get(key);
             const made = known?.picture === picture ? known.texture : texture(picture);
@@ -166,7 +209,7 @@ export function createStage(canvas) {
             gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
             gl.enable(gl.BLEND);
             gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-            if (!bare) drawSurfaces();
+            if (!bare) { drawSurfaces(); drawPanels(); }
             drawSheets(bare);
         },
         dispose() { gl.getExtension('WEBGL_lose_context')?.loseContext(); },
