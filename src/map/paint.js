@@ -195,6 +195,36 @@ function decorImage(kind) {
     return ctx.getImageData(0, 0, 56, 48);
 }
 
+/** The painted small plants in public/art/sprites, in the order of the kinds: grass, two of flowers, a bush. */
+const PAINTED_DECOR = ['grass', 'flowers', 'flowers', 'bush'];
+
+/**
+ * Swaps the code-drawn tufts, flowers and bushes for the painted ones as each loads; without the files the drawn
+ * ones stay. Same size on the map as before (28 x 24), with the pixels for the closest zoom. The second flower
+ * kind is the same picture mirrored, so two neighbours do not look stamped.
+ */
+function usePaintedDecor(map) {
+    PAINTED_DECOR.forEach((file, kind) => {
+        const picture = new Image();
+        picture.onload = () => {
+            const [canvas, ctx] = canvasOf(224, 192);
+            ctx.fillStyle = 'rgba(60, 70, 40, 0.25)';
+            ctx.beginPath();
+            ctx.ellipse(112, 176, 72, 14, 0, 0, Math.PI * 2);
+            ctx.fill();
+            if (kind === 2) {
+                ctx.translate(224, 0);
+                ctx.scale(-1, 1);
+            }
+            ctx.drawImage(picture, 16, 0, 192, 192);
+            const name = `decor-${kind}`;
+            if (map.hasImage(name)) map.removeImage(name);
+            map.addImage(name, ctx.getImageData(0, 0, canvas.width, canvas.height), { pixelRatio: 8 });
+        };
+        picture.src = `${import.meta.env.BASE_URL}art/sprites/${file}.webp`;
+    });
+}
+
 /* ---------- restyling the base map ---------- */
 
 function restyle(map, layer) {
@@ -309,6 +339,7 @@ export function paintMap(map) {
     for (let kind = 0; kind < TREE_KINDS; kind++) if (!map.hasImage(`tree-${kind}`)) map.addImage(`tree-${kind}`, treeImage(kind), { pixelRatio: 2 });
     for (let kind = 0; kind < DECOR_KINDS; kind++) if (!map.hasImage(`decor-${kind}`)) map.addImage(`decor-${kind}`, decorImage(kind), { pixelRatio: 2 });
     usePaintedTrees(map);
+    usePaintedDecor(map);
 
     for (const layer of map.getStyle().layers) {
         try {

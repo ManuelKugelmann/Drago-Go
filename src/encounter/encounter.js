@@ -15,6 +15,7 @@ import { EXPLORE_TEXT, exploreLine } from '../data/explore.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
 import { NEEDED, applyAnswer, startProgress } from './progress.js';
 import { buildScene, standOn } from './scene.js';
+import { kitMark } from '../kit/kit.js';
 import { buildScene3d } from './scene3d.js';
 
 const MAX_DIGITS = 5;
@@ -151,7 +152,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         }
 
         function showStars() {
-            $('.encounter-stars').textContent = '★'.repeat(progress.solved) + '☆'.repeat(NEEDED - progress.solved);
+            $('.encounter-stars').innerHTML = kitMark('star', '★').repeat(progress.solved) + kitMark('star-empty', '☆').repeat(NEEDED - progress.solved);
         }
 
         function showEntry() {
