@@ -37,8 +37,13 @@ void main() {
 const SHEET_FRAGMENT = `
 precision mediump float;
 uniform sampler2D u_picture;
+uniform vec4 u_haze; // colour of the air and how much of it lies over the picture
 varying vec2 v_uv;
-void main() { vec4 color = texture2D(u_picture, v_uv); if (color.a < 0.02) discard; gl_FragColor = color; }`;
+void main() {
+    vec4 color = texture2D(u_picture, v_uv);
+    if (color.a < 0.02) discard;
+    gl_FragColor = vec4(mix(color.rgb, u_haze.rgb * color.a, u_haze.a), color.a);
+}`;
 
 function program(gl, vertex, fragment) {
     const made = gl.createProgram();
@@ -59,8 +64,9 @@ function program(gl, vertex, fragment) {
  * -> the stage, or null where WebGL is missing.
  *   look(view)                       the camera (maths.js, camera)
  *   surface(key, corners, picture, projector)   a flat four-cornered piece of the world; projector = { view, sheet }
- *   sheet(key, { at, width, height, below, picture, onTop })   an upright picture with its feet at `at`;
- *                                    below: share of its height under the feet; onTop: the ground never covers it
+ *   sheet(key, { at, width, height, below, picture, onTop, haze })   an upright picture with its feet at `at`;
+ *                                    below: share of its height under the feet; onTop: the ground never covers it;
+ *                                    haze: [r, g, b, amount] from 0 to 1 – far things fade into the air
  *   repaint(key)                     the picture of a sheet has changed (a live canvas)
  *   remove(key), draw(), dispose()
  */
@@ -120,6 +126,7 @@ export function createStage(canvas) {
             if (one.onTop) gl.disable(gl.DEPTH_TEST); else gl.enable(gl.DEPTH_TEST);
             gl.uniform3f(sheetProgram.uniform('u_at'), ...one.at);
             gl.uniform3f(sheetProgram.uniform('u_size'), one.width, one.height, one.below);
+            gl.uniform4f(sheetProgram.uniform('u_haze'), ...one.haze);
             gl.bindTexture(gl.TEXTURE_2D, one.texture);
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         }
@@ -135,11 +142,11 @@ export function createStage(canvas) {
             gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points.flat()), gl.STATIC_DRAW);
             surfaces.set(key, { buffer, texture: texture(picture), projector });
         },
-        sheet(key, { at, width, height, below = 0, picture, onTop = false }) {
+        sheet(key, { at, width, height, below = 0, picture, onTop = false, haze = [0, 0, 0, 0] }) {
             const known = sheets.get(key);
             const made = known?.picture === picture ? known.texture : texture(picture);
             if (known && known.texture !== made) gl.deleteTexture(known.texture);
-            sheets.set(key, { at, width, height, below, picture, onTop, texture: made });
+            sheets.set(key, { at, width, height, below, picture, onTop, haze, texture: made });
         },
         repaint(key) {
             const one = sheets.get(key);

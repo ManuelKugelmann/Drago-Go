@@ -11,6 +11,7 @@ import { buildScene } from './scene.js';
 
 const RADIANS = Math.PI / 180;
 const MAX_RATIO = 2;
+const FRAME_MS = 30; // the stage is drawn about 30 times a second: the task screen stays open for minutes
 const LIVE_ASPECT = 1.5; // the live dragon's canvas is 1.5 times as wide as high (dragons/canvas.js)
 
 const loadPicture = (name) => new Promise((done) => {
@@ -42,6 +43,7 @@ export function buildScene3d(id) {
     if (!stage) return box;
     box.querySelector('.encounter-backdrop').after(canvas);
 
+    const air = [1, 3, 5].map((i) => parseInt(scene.sky[1].slice(i, i + 2), 16) / 255); // the pale colour near the horizon
     const pitch = STAGE.pitch * RADIANS;
     const target = [STAGE.eye[0], STAGE.eye[1] - Math.sin(pitch) * 10, STAGE.eye[2] - Math.cos(pitch) * 10];
     const viewFrom = (aside, aspect) => camera({
@@ -51,7 +53,7 @@ export function buildScene3d(id) {
         aspect,
     });
     const projector = { view: null, sheet: null }; // the resting camera throws the picture onto ground and wall
-    let rest = null, picture = null, followed = null, started = 0;
+    let rest = null, picture = null, followed = null, started = 0, drawnAt = 0;
 
     function measure() {
         const width = box.clientWidth, height = box.clientHeight;
@@ -85,7 +87,8 @@ export function buildScene3d(id) {
     function frame(now) {
         if (!box.isConnected) { stage.dispose(); return; }
         requestAnimationFrame(frame);
-        if (document.hidden || !rest) return;
+        if (document.hidden || !rest || now - drawnAt < FRAME_MS) return;
+        drawnAt = now;
         started ||= now;
         stage.repaint('dragon');
         stage.look(viewFrom(swayAt((now - started) / 1000), rest.aspect));
@@ -102,7 +105,7 @@ export function buildScene3d(id) {
         stage.surface('wall', [[-w, 0, wall], [w, 0, wall], [-w, wallHeight, wall], [w, wallHeight, wall]], picture, projector);
         for (const [index, thing] of (STAGE_THINGS[id] ?? []).entries()) {
             const image = await loadPicture(thing.art);
-            if (image) stage.sheet(`thing${index}`, { at: [thing.x, 0, thing.z], width: (thing.height * image.naturalWidth) / image.naturalHeight, height: thing.height, picture: image });
+            if (image) stage.sheet(`thing${index}`, { at: [thing.x, 0, thing.z], width: (thing.height * image.naturalWidth) / image.naturalHeight, height: thing.height, picture: image, haze: thing.z < STAGE.hazeFrom ? [...air, STAGE.haze] : undefined });
         }
         new ResizeObserver(measure).observe(box);
         measure();
