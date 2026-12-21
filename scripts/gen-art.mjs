@@ -58,7 +58,6 @@ export const PICTURES = {
     'game-lovers': { prompt: `a quiet garden terrace in the evening, at the left and right edges lanterns hanging in pairs, two small trees whose crowns lean together at the very top, pairs of round stones at the bottom edge, a few soft pink blossoms, ${DUSK}` },
     'base-rock': { aspect: '1:1', prompt: `a warm brown layered rock face seen from the side, filling the whole picture edge to edge, soft horizontal strata, a few small roots and pebbles, mid tones, even light, no single eye-catching stone, no sky, no ground, ${HAND}` },
     'base-cavern': { aspect: '3:2', prompt: `the empty inside of a rounded warm brown cave hollow seen from the front, filling the whole picture, darkest in the top corners, a lighter warm back wall in the middle as if lit by a lantern that is not in the picture, a flat earth floor along the bottom edge, nothing standing in it, no lantern, no objects, ${HAND}` },
-    icon: { aspect: '1:1', prompt: 'a single friendly dragon egg with big round colourful spots, centred, filling most of the picture, on a plain teal background, simple bold shapes, soft painterly brushwork, hand-painted, no text' }
 };
 
 function token() {
