@@ -49,6 +49,8 @@ const STYLE_URL ='https://tiles.openfreemap.org/styles/liberty';
 /** Dragons are shown up to this distance. */
 const VIEW_RADIUS_M = 350;
 const REFRESH_MS = 15000;
+/** The most device pixels per CSS pixel the map is drawn with. */
+const MAP_PIXEL_RATIO = 2;
 /** How long the map may take to arrive before the child is told that it does not load. */
 const MAP_PATIENCE_MS = 12000;
 const MARKER_PX = 76;
@@ -558,6 +560,9 @@ export async function openMap(root, { test = false } = {}) {
             maxZoom: 17.5,
             pitch: 45,
             maxPitch: 60,
+            // A phone screen has two and a half to three device pixels per CSS pixel; the painted map does not need
+            // them all, and every one costs the graphics chip. Two is sharp enough; a slow phone gets fewer below.
+            pixelRatio: Math.min(window.devicePixelRatio || 1, MAP_PIXEL_RATIO),
             // The child is always in the middle: the map cannot be pushed away, only turned, tilted and zoomed.
             dragPan: false,
             dragRotate: false,
@@ -577,9 +582,11 @@ export async function openMap(root, { test = false } = {}) {
             if (level === 1) {
                 life.stop();
                 growTrees.thin?.(2); // half of the surveyed trees
+                map.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
             } else {
                 calm = true; // no strolling, no new animated loops
                 growTrees.thin?.(4);
+                map.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
                 if (map.getLayer('relief')) map.setLayoutProperty('relief', 'visibility', 'none');
             }
         });
