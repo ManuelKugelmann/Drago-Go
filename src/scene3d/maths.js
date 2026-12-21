@@ -77,3 +77,17 @@ export function drape({ floor, lineY, aspect, pictureAspect, margin = 0.08 }) {
     const width = (height * pictureAspect) / aspect;
     return { width, height, floor, lineY, u: (x) => 0.5 + x / width, v: (y) => floor - (y - lineY) / height };
 }
+
+/**
+ * A camera that looks straight along -z through a window in the plane z = 0: whatever lies in that plane is seen
+ * exactly where the window puts it, from wherever the eye stands; things behind or in front of the plane shift
+ * against it when the eye moves. eye: [x, y, z] with z > 0. window: { left, right, bottom, top } in world units.
+ * -> { eye, matrix } for project().
+ */
+export function windowCamera({ eye, window, near = 1, far = 20000 }) {
+    const [ex, ey, ez] = eye, k = near / ez;
+    const l = (window.left - ex) * k, r = (window.right - ex) * k, b = (window.bottom - ey) * k, t = (window.top - ey) * k;
+    const frustum = [(2 * near) / (r - l), 0, 0, 0, 0, (2 * near) / (t - b), 0, 0, (r + l) / (r - l), (t + b) / (t - b), (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0];
+    const move = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -ex, -ey, -ez, 1];
+    return { eye, window, matrix: multiply(frustum, move) };
+}
