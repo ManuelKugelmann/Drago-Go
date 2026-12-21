@@ -254,7 +254,7 @@ export async function openBase() {
             }
             placeThings();
             for (const entry of dragons.values()) world.append(entry.button); // dragons stand in front of the things
-            stage3d?.show(layout, { unit, viewWidth: scroller.clientWidth, viewHeight: scroller.clientHeight });
+            stage3d?.show(layout, { unit, viewWidth: scroller.clientWidth, viewHeight: scroller.clientHeight, lights: roomLights(home) });
         }
 
         // Reads who lives here and how they feel, and puts everybody where they belong.

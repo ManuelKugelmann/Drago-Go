@@ -9,6 +9,7 @@ import { createStage } from '../scene3d/stage.js';
 import { rockOpenings, rockOutline } from './scene.js';
 import { homeCamera } from './view3d.js';
 
+const LANTERN_BACK = 50; // the lanterns hang inside the caverns
 const LADDER_BACK = 30; // the ladders stand a little inside the rock
 const DEPTH = 150; // how far back a cavern goes, in scene units
 const WALL_IN_PICTURE = 0.8; // the cavern picture: its upper part is the back wall, the rest the floor
@@ -66,6 +67,30 @@ function ladderPicture(height) {
     return canvas;
 }
 
+/** A cavern's lantern on its cord, shining in `colour`. -> canvas, 22 units wide and 50 high */
+function lanternPicture(colour) {
+    const canvas = document.createElement('canvas'), scale = 4;
+    canvas.width = 22 * scale;
+    canvas.height = 50 * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+    ctx.strokeStyle = '#3a2418';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(11, 0);
+    ctx.lineTo(11, 26);
+    ctx.stroke();
+    ctx.fillStyle = colour;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(2, 26, 18, 22.5, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#6e4726';
+    ctx.fillRect(0, 22, 22, 6);
+    return canvas;
+}
+
 /** The rock seen from the front, with holes where caverns, passages and ladder shafts are. -> canvas */
 function rockFace(layout, picture) {
     const W = layout.width, scale = Math.min(MAX_RATIO, FACE_MAX_PX / W);
@@ -100,7 +125,8 @@ function rockFace(layout, picture) {
 
 /**
  * canvas: lies behind the scrolling page and is as large as it. -> null where the stage cannot be built, else
- *   show(layout, { unit, viewWidth, viewHeight })   builds the scene for a layout (again after every change)
+ *   show(layout, { unit, viewWidth, viewHeight, lights })   builds the scene for a layout (again after every change);
+ *                                                    lights: { [roomId]: lantern colour } where the child chose one
  *   look(scrollLeft)                                 draws it as seen from where the page has been panned to
  *   leave()                                          gives the stage back
  */
@@ -111,9 +137,9 @@ export function createHomeStage(canvas) {
     const pictures = Promise.all(['base-rock', 'base-cavern', 'base-cavern-closed'].map(loadPicture));
     const dark = flat('#2c2124'), shade = flat('#4a352f');
     let size = null, world = 0, built = 0, scroll = 0;
-    const faces = new Map(), ladders = new Map(); // painted once per shape: the home is laid out again after every tap
+    const faces = new Map(), ladders = new Map(), lanterns = new Map(); // painted once per shape: the home is laid out again after every tap
 
-    async function show(layout, { unit, viewWidth, viewHeight }) {
+    async function show(layout, { unit, viewWidth, viewHeight, lights = {} }) {
         const turn = ++built;
         const [rock, cavern, closed] = await pictures;
         if (!stage || turn !== built) return;
@@ -125,13 +151,18 @@ export function createHomeStage(canvas) {
         // what shows through passages and shafts: the dark inside of the rock, kept small enough to hide behind the face
         stage.panel('inside', [[30, 12, -DEPTH - 1], [W - 30, 12, -DEPTH - 1], [30, H - 60, -DEPTH - 1], [W - 30, H - 60, -DEPTH - 1]], dark);
         for (const room of layout.rooms) {
-            const hollow = hollowOf(room), x0 = hollow.x, x1 = hollow.x + hollow.width, low = H - room.floor, high = low + SCENE.roomHeight;
+            // the cave mouth is open to the left: its box begins at the rock's edge and has no wall there
+            const open = room.id === 'mouth', hollow = hollowOf(room), x0 = open ? 0 : hollow.x, x1 = hollow.x + hollow.width, low = H - room.floor, high = low + SCENE.roomHeight;
             const picture = (room.closed ? closed : cavern) ?? shade;
             stage.panel(`${room.id}/wall`, [[x0, low, -DEPTH], [x1, low, -DEPTH], [x0, high, -DEPTH], [x1, high, -DEPTH]], picture, [0, 0, 1, WALL_IN_PICTURE]);
             stage.panel(`${room.id}/floor`, [[x0, low, 0], [x1, low, 0], [x0, low, -DEPTH], [x1, low, -DEPTH]], picture, [0, WALL_IN_PICTURE, 1, 1]);
             stage.panel(`${room.id}/roof`, [[x0, high, -DEPTH], [x1, high, -DEPTH], [x0, high, 0], [x1, high, 0]], dark);
-            stage.panel(`${room.id}/left`, [[x0, low, 0], [x0, low, -DEPTH], [x0, high, 0], [x0, high, -DEPTH]], shade);
+            if (!open) stage.panel(`${room.id}/left`, [[x0, low, 0], [x0, low, -DEPTH], [x0, high, 0], [x0, high, -DEPTH]], shade);
             stage.panel(`${room.id}/right`, [[x1, low, -DEPTH], [x1, low, 0], [x1, high, -DEPTH], [x1, high, 0]], shade);
+            if (room.closed) continue; // nobody has hung a lantern in there yet
+            const colour = lights[room.id] ?? '#ffd66b', middle = room.x + room.width / 2;
+            if (!lanterns.has(colour)) lanterns.set(colour, lanternPicture(colour));
+            stage.panel(`${room.id}/lantern`, [[middle - 11, high - 50, -LANTERN_BACK], [middle + 11, high - 50, -LANTERN_BACK], [middle - 11, high, -LANTERN_BACK], [middle + 11, high, -LANTERN_BACK]], lanterns.get(colour));
         }
         for (const [index, shaft] of rockOpenings(layout).filter((one) => one.ladder).entries()) {
             const low = H - shaft.y - shaft.height - 40, high = H - shaft.y;
