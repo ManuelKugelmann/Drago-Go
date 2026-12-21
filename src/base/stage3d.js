@@ -113,13 +113,21 @@ function rockFace(layout, picture) {
     ctx.fill(grass);
     ctx.lineWidth = 3;
     ctx.stroke(grass);
+    // tufts of grass along the top, and the seam of the rock under the upper caverns, as the drawn rock has them
+    ctx.strokeStyle = '#5c9a4a';
+    ctx.lineCap = 'round';
+    for (let x = 26; x < W - 20; x += 46) ctx.stroke(new Path2D(`M${x} 64 l5 -14 l4 14 l6 -10 l3 10`));
+    ctx.strokeStyle = 'rgb(109 83 67 / 0.6)';
+    ctx.lineWidth = 5;
+    ctx.stroke(new Path2D(`M30 ${SCENE.upperFloor + 28} Q${W / 2} ${SCENE.upperFloor + 44} ${W - 30} ${SCENE.upperFloor + 26}`));
+    ctx.strokeStyle = '#3a2418';
     const hollows = layout.rooms.map(hollowOf), holes = [...hollows, ...rockOpenings(layout)];
     const box = (hole) => { ctx.beginPath(); ctx.roundRect(hole.x, hole.y, hole.width, hole.height, hole.round); };
     ctx.globalCompositeOperation = 'destination-out';
     for (const hole of holes) { box(hole); ctx.fill(); }
     // a dark rim round every cavern, only where rock is left: the thickness of the rock
     ctx.globalCompositeOperation = 'source-atop';
-    ctx.lineWidth = 8;
+    ctx.lineWidth = 5;
     for (const hole of hollows) { box(hole); ctx.stroke(); }
     return canvas;
 }
