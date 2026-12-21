@@ -140,6 +140,14 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   wins; leaning on the hints reaches 1–2 of 8 and wins at most 1 run in 100.
   The shell asks before a midi game is left (`options.confirmLeave`) and leaves the dragon to the game
   (`options.ownDragon`). Not built: word–translation sets, keeping a run when the child leaves.
+- **Verliebte Zahlen** (`lovers`): two boards of six pairs a round (4x3 stones), the target in a heart. Tap two
+  stones that make the target together: a right pair leaves and the dragon says the sum ("3 + 7 = 10. Die beiden
+  sind verliebt!"), a wrong pair wobbles, stays, and the dragon says what the two make ("4 + 7 = 11. Das passt
+  noch nicht."), never the partner. The round always ends; it counts as won with at most 4 wrong pairs, otherwise
+  the end offers "Nochmal". Boards by grade in `LOVERS_BY_GRADE` (`src/data/lovers.js`): grade 1 10 and 10;
+  grade 2 20 and 100 by tens; grade 3 100 by fives and 100 by ones; from grade 4 100 by ones and 1000 by fifties.
+  Simulated: a child who knows the pairs and slips once in twenty wins at least 97 % of rounds, blind tapping
+  none. No painted backdrop yet.
 
 ## Idea pool
 
