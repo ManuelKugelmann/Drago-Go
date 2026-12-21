@@ -1,4 +1,5 @@
-// Paints the ride: sky, far ridges, the two routes with what stands on them, and the dragon on its sled.
+// Paints the ride: sky, far ridges, the two routes with what stands on them, and the dragon on its board.
+import { drawRider } from './rider.js';
 import { rimAt, heightAt, splitAt, inChasm, BUBBLE } from './track.js';
 
 const TAU = Math.PI * 2;
@@ -11,7 +12,7 @@ const INK = '#1b2b3a';
 const hash = (i) => { const t = Math.sin(i * 127.1 + 311.7) * 43758.5453; return t - Math.floor(t); };
 
 export function createScene(theme, riderImage) {
-    return { theme, riderImage, cam: { x: 0, y: null }, spray: [], width: 0, height: 0, ratio: 1, scale: 1, vw: 0, vh: 0 };
+    return { theme, riderImage, cam: { x: 0, y: null }, spray: [], wings: 0, width: 0, height: 0, ratio: 1, scale: 1, vw: 0, vh: 0 };
 }
 
 /** Fits the canvas' pixels to its size on screen. */
@@ -208,38 +209,6 @@ function things(ctx, scene, run, lane) {
     }
 }
 
-function rider(ctx, scene, run) {
-    const p = run.rider, size = 1 - 0.12 * p.d, hop = Math.sin(Math.PI * p.hop) * 12;
-    ctx.save();
-    ctx.translate(p.x, p.y - hop);
-    ctx.rotate(p.rot);
-    ctx.scale(size, size);
-    if (p.stun > 0 && Math.floor(run.t * 10) % 2) ctx.globalAlpha = 0.55;
-    if (run.boost > 0) { // speed streaks
-        ctx.strokeStyle = 'rgb(242 169 59 / 0.7)';
-        ctx.lineWidth = 2.5;
-        ctx.lineCap = 'round';
-        const tick = Math.floor(run.t * 18);
-        for (let i = 0; i < 6; i++) {
-            const y = -8 - i * 10, long = 24 + hash(i + tick * 7) * 44;
-            ctx.beginPath();
-            ctx.moveTo(-46 - long, y);
-            ctx.lineTo(-46, y);
-            ctx.stroke();
-        }
-    }
-    ctx.drawImage(scene.riderImage, -50, -86, 96, 96);
-    ctx.strokeStyle = '#8a4b22'; // the sled
-    ctx.lineWidth = 4.5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-38, -2);
-    ctx.lineTo(28, -2);
-    ctx.quadraticCurveTo(38, -2, 40, -12);
-    ctx.stroke();
-    ctx.restore();
-}
-
 function spray(ctx, scene, run, dt) {
     const p = run.rider, list = scene.spray;
     if (p.ground && !run.done && list.length < 80 && p.s > 90) list.push({ x: p.x - 32, y: p.y - 1, vx: -p.s * 0.15 - hash(run.t * 977) * 40, vy: -30 - hash(run.t * 613) * 70, t: 0.5 });
@@ -267,9 +236,9 @@ export function drawScene(ctx, scene, run, dt) {
     ctx.setTransform(k, 0, 0, k, -cam.x * k, (-cam.y + wobble) * k);
     route(ctx, scene, run.track, 1);
     things(ctx, scene, run, 1);
-    if (p.d > 0.5) rider(ctx, scene, run);
+    if (p.d > 0.5) drawRider(ctx, scene, run, dt);
     route(ctx, scene, run.track, 0);
     things(ctx, scene, run, 0);
-    if (p.d <= 0.5) rider(ctx, scene, run);
+    if (p.d <= 0.5) drawRider(ctx, scene, run, dt);
     spray(ctx, scene, run, dt);
 }

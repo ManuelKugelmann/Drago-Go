@@ -1,4 +1,4 @@
-// "Reihen-Rutsch" screen: pick a times-table row, then ride down the hill with your dragon and
+// "Reihen-Rutsch" screen: pick a times-table row, then surf down the hill with your dragon and
 // collect only the numbers of that row. Rules in rules.js, the ride in sim.js, the picture in scene.js.
 import './ride.css';
 import { ROWS, defaultRow, isWon, advice } from './rules.js';
@@ -26,7 +26,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
                     <p><strong class="ride-row"></strong><span class="ride-example"></span></p>
                     <button type="button" class="secondary" data-step="1" aria-label="Größere Reihe">+</button>
                 </div>
-                <p class="ride-how" ${teach.active ? 'hidden' : ''}><b>Tippen:</b> springen. <b>Länger drücken:</b> höher. <b>Nochmal tippen:</b> Salto.</p>
+                <p class="ride-how" ${teach.active ? 'hidden' : ''}><b>Tippen:</b> springen. <b>Gedrückt halten:</b> höher, dann gleiten. <b>Nochmal tippen:</b> Salto.</p>
                 <button type="button" class="ride-go">Los!</button>
             </div>`;
         const show = () => {
