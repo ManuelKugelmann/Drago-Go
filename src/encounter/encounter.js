@@ -15,6 +15,7 @@ import { EXPLORE_TEXT, exploreLine } from '../data/explore.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
 import { NEEDED, applyAnswer, startProgress } from './progress.js';
 import { buildScene, standOn } from './scene.js';
+import { buildScene3d } from './scene3d.js';
 
 const MAX_DIGITS = 5;
 const PRAISE = ['Richtig!', 'Super!', 'Genau!', 'Toll gemacht!'];
@@ -24,6 +25,9 @@ const PRAISE = ['Richtig!', 'Super!', 'Genau!', 'Toll gemacht!'];
  * returning: one of the child's own dragons, met on its trip – it comes home, it does not join anew.
  * scene: id from src/data/scenes.js – the surroundings on the map; without it the dragon's own home is shown.
  */
+/** Trial: the place as a real 3D stage (scene3d.js). */
+const SCENE_3D = new URLSearchParams(location.search).has('scene3d');
+
 export async function startEncounter(dragon, { first = false, scene = dragon.category, returning = false } = {}) {
     const grade = await load('grade', 1);
     // the child's choice from last time: the camera picture instead of the painted place
@@ -68,7 +72,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 <button type="button" class="encounter-done" hidden>Juhu!</button>
             </div>`;
         // Behind everything: the place where the two meet.
-        const place = buildScene(scene);
+        const place = SCENE_3D ? buildScene3d(scene) : buildScene(scene);
         sheet.prepend(place);
         /** Puts the picture's ground under the dragon's feet; the feet move when the layout changes. */
         const stand = () => requestAnimationFrame(() => {
@@ -78,6 +82,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             // the rig says where the floor is in its canvas (ground: true); the canvas is 1.5 times as wide as high
             const share = parseFloat(getComputedStyle(picture).getPropertyValue('--dragon-floor')) / 100 || 0.8;
             standOn(place, box.top + (box.width / 1.5) * share);
+            place.follow?.(picture);
         });
         const $ = (selector) => sheet.querySelector(selector);
         /** The dragon speaks in a speech bubble; every new line pops up. */

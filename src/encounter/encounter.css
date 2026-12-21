@@ -41,6 +41,12 @@
 }
 
 /* Readable text below, the picture free above – where the dragon stands. */
+/* Trial (?scene3d): the 3D stage lies over the flat picture; the dragon is drawn on the stage, its own canvas stays
+   in place unseen, so the layout and the taps are as before. */
+.encounter-stage { position: absolute; inset: 0; width: 100%; height: 100%; }
+.encounter-stage[hidden] { display: none; }
+.encounter-picture-staged canvas { opacity: 0; }
+
 .encounter-shade {
     position: absolute;
     inset: 0;
