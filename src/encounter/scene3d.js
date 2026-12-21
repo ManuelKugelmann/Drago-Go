@@ -21,6 +21,7 @@ const loadPicture = (name) => new Promise((done) => {
     image.src = artPath(name);
 });
 
+const FORCED_PLACE = new URLSearchParams(location.search).get('place'); // ?scene3d&place=meadow: every meeting there, for a look
 const SHOW = new URLSearchParams(location.search).get('scene3d') === 'show'; // ?scene3d=show: a line that says what the stage does
 const FIXED_SWAY = new URLSearchParams(location.search).get('sway'); // ?sway=-1..1 holds the camera, for checks
 const calm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -33,15 +34,18 @@ const calm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').mat
  * flat: the map has found the phone slow – no stage. With ?scene3d=show a small line tells whether the stage is on
  * and how many pictures a second are drawn (on the screen only).
  */
-export function buildScene3d(id, { flat = false } = {}) {
+export function buildScene3d(place, { flat = false } = {}) {
+    const id = SCENES[FORCED_PLACE] ? FORCED_PLACE : place;
     const box = buildScene(id);
     const note = SHOW ? box.appendChild(Object.assign(document.createElement('p'), { className: 'encounter-stage-note' })) : null;
     let state = '3D an', pictures = 0, countedAt = 0;
+    if (note) note.textContent = state;
+    // counts the dragon's pictures over full spells of 2.5 s; the first number comes after the first full spell
     const tell = (now) => {
         if (!note) return;
-        countedAt ||= now;
+        if (!countedAt) { countedAt = now; return; }
         pictures++;
-        if (now - countedAt < 1000) return;
+        if (now - countedAt < 2500) return;
         note.textContent = `${state} · ${Math.round((pictures * 1000) / (now - countedAt))} Bilder/s`;
         pictures = 0;
         countedAt = now;
@@ -147,7 +151,6 @@ export function buildScene3d(id, { flat = false } = {}) {
     }
 
     function draw(now = performance.now()) {
-        tell(now);
         if (!stage || document.hidden || !rest) return;
         moveCamera(now, Math.min(0.1, (now - drawnAt) / 1000));
         if (drawnAt && pace.add(now - drawnAt)) { visit.tooSlow = true; leave('zu langsam'); }
@@ -160,7 +163,7 @@ export function buildScene3d(id, { flat = false } = {}) {
         stage.draw(bare);
     }
 
-    box.painted = draw;
+    box.painted = (now) => { tell(now); draw(now); };
     box.follow = (element) => { followed = element; place(); };
 
     loadPicture(scene.art).then(async (loaded) => {
