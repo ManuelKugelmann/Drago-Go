@@ -10,6 +10,7 @@ export const STAGE = {
     halfWidth: 14,
     wallHeight: 14,
     sway: 0.45, // how far the camera drifts to each side
+    tiltDegrees: 25, // tilting the phone this far to a side moves the camera all the way
     driftSeconds: 6, // the camera drifts for this long after the screen was touched, then it comes to rest
     hazeFrom: -1.5, // things that stand farther back than this z fade into the air of the place …
     haze: 0.3, // … by this much: far things are pale and soft, only near things keep their strong line
@@ -31,5 +32,37 @@ export const STAGE_THINGS = {
         { art: 'sprites/haystack', x: -1.3, z: -1.9, height: 1.4 },
         { art: 'sprites/flowers', x: -1.1, z: -0.2, height: 0.4 },
         { art: 'sprites/grass', x: 1.0, z: 0.2, height: 0.45 },
+    ],
+    water: [
+        { art: 'sprites/tree-poplar', x: -1.8, z: -2.6, height: 3.4 },
+        { art: 'sprites/rock', x: 1.6, z: -2.2, height: 0.8 },
+        { art: 'sprites/reeds', x: -1.35, z: -0.8, height: 0.9 },
+        { art: 'sprites/reeds', x: 1.2, z: 0.1, height: 0.6 },
+    ],
+    ice: [
+        { art: 'sprites/tree-spruce', x: 1.7, z: -2.3, height: 3.2 },
+        { art: 'sprites/rock', x: -1.7, z: -2.4, height: 0.9 },
+        { art: 'sprites/rock', x: -1.4, z: -0.9, height: 0.6 },
+    ],
+    fire: [
+        { art: 'sprites/rock', x: 1.6, z: -2.3, height: 1 },
+        { art: 'sprites/rock', x: -1.35, z: -0.8, height: 0.6 },
+        { art: 'sprites/rock', x: 1.3, z: 0.1, height: 0.45 },
+    ],
+    desert: [
+        { art: 'sprites/rock', x: -1.7, z: -2.4, height: 1 },
+        { art: 'sprites/rock', x: 1.35, z: -0.7, height: 0.55 },
+    ],
+    mountain: [
+        { art: 'sprites/tree-spruce', x: -1.8, z: -2.6, height: 3 },
+        { art: 'sprites/tree-fir', x: 1.7, z: -2.4, height: 3.4 },
+        { art: 'sprites/rock', x: -1.4, z: -0.8, height: 0.65 },
+        { art: 'sprites/grass', x: 1.1, z: 0.1, height: 0.4 },
+    ],
+    town: [
+        { art: 'sprites/well', x: -1.6, z: -2.2, height: 1.5 },
+        { art: 'sprites/fence', x: 1.6, z: -1.8, height: 0.7 },
+        { art: 'sprites/signpost', x: 1.35, z: -0.6, height: 1.1 },
+        { art: 'sprites/flowers', x: -1.2, z: 0, height: 0.4 },
     ],
 };

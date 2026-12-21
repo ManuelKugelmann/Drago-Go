@@ -52,6 +52,13 @@ export function buildScene3d(id) {
     let rest = null, picture = null, followed = null, drawnAt = 0, touchedAt = performance.now(), aside = 0, drift = 0, swing = 0;
     const touched = () => { if (box.isConnected) touchedAt = performance.now(); else removeEventListener('pointerdown', touched); };
     addEventListener('pointerdown', touched, { passive: true });
+    // Tilting the phone to a side moves the camera that way; once the phone tells its tilt, the drift is not needed.
+    let tilt = null;
+    const tilted = (event) => {
+        if (!box.isConnected) removeEventListener('deviceorientation', tilted);
+        else if (event.gamma != null) tilt = Math.max(-1, Math.min(1, event.gamma / STAGE.tiltDegrees));
+    };
+    addEventListener('deviceorientation', tilted, { passive: true });
 
     function measure() {
         const width = box.clientWidth, height = box.clientHeight;
@@ -81,13 +88,14 @@ export function buildScene3d(id) {
         if (!spot) return;
         const width = unitsPerScreen(rest, spot) * (at.width / frame.height);
         // an upright sheet is seen a little from above: it is made taller by as much as that shortens it
-        stage.sheet('dragon', { at: spot, width, height: width / LIVE_ASPECT / Math.cos(pitch), below: 1 - share, picture: dragon, onTop: true });
+        stage.sheet('dragon', { at: spot, width, height: width / LIVE_ASPECT / Math.cos(pitch), below: 1 - share, picture: dragon, onTop: true, always: true });
         followed.classList.add('encounter-picture-staged');
     }
 
     // The camera drifts for a while after a touch and then eases back to rest; a child reading a task has a still place.
     function moveCamera(now, seconds) {
         if (FIXED_SWAY != null) { aside = Number(FIXED_SWAY) || 0; return; }
+        if (tilt != null && !calm()) { aside += (tilt - aside) * Math.min(1, seconds * 5); return; }
         const wanted = !calm() && now - touchedAt < STAGE.driftSeconds * 1000 ? 1 : 0;
         drift += (wanted - drift) * Math.min(1, seconds * 1.2);
         swing += seconds * 0.45 * drift;
@@ -100,8 +108,10 @@ export function buildScene3d(id) {
         moveCamera(now, Math.min(0.1, (now - drawnAt) / 1000));
         drawnAt = now;
         stage.repaint('dragon');
-        stage.look(viewFrom(aside, rest.aspect));
-        stage.draw();
+        // with the camera picture as the place only the dragon is drawn, from the resting camera
+        const bare = box.classList.contains('with-camera');
+        stage.look(viewFrom(bare ? 0 : aside, rest.aspect));
+        stage.draw(bare);
     }
 
     box.painted = draw;

@@ -70,7 +70,9 @@ function program(gl, vertex, fragment) {
  *                                    below: share of its height under the feet; onTop: the ground never covers it;
  *                                    haze: [r, g, b, amount] from 0 to 1 – far things fade into the air
  *   repaint(key)                     the picture of a sheet has changed (a live canvas)
- *   remove(key), draw(), dispose()
+ *   remove(key), dispose()
+ *   draw(bare)                       bare: only the sheets marked `always` and nothing else (the place is something else,
+ *                                    e.g. a camera picture behind the canvas)
  */
 export function createStage(canvas) {
     const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
@@ -112,7 +114,7 @@ export function createStage(canvas) {
         }
     }
 
-    function drawSheets() {
+    function drawSheets(bare) {
         gl.useProgram(sheetProgram.made);
         gl.uniformMatrix4fv(sheetProgram.uniform('u_matrix'), false, view.matrix);
         // upright sheets turn towards the camera around their own foot
@@ -123,7 +125,7 @@ export function createStage(canvas) {
         gl.enableVertexAttribArray(corner);
         gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
         gl.depthMask(false); // see-through edges: drawn far to near instead of written into the depth
-        const order = [...sheets.values()].sort((a, b) => project(view, b.at).depth - project(view, a.at).depth);
+        const order = [...sheets.values()].filter((one) => !bare || one.always).sort((a, b) => project(view, b.at).depth - project(view, a.at).depth);
         for (const one of order) {
             if (one.onTop) gl.disable(gl.DEPTH_TEST); else gl.enable(gl.DEPTH_TEST);
             gl.uniform3f(sheetProgram.uniform('u_at'), ...one.at);
@@ -144,11 +146,11 @@ export function createStage(canvas) {
             gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points.flat()), gl.STATIC_DRAW);
             surfaces.set(key, { buffer, texture: texture(picture), projector });
         },
-        sheet(key, { at, width, height, below = 0, picture, onTop = false, haze = [0, 0, 0, 0] }) {
+        sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0] }) {
             const known = sheets.get(key);
             const made = known?.picture === picture ? known.texture : texture(picture);
             if (known && known.texture !== made) gl.deleteTexture(known.texture);
-            sheets.set(key, { at, width, height, below, picture, onTop, haze, texture: made });
+            sheets.set(key, { at, width, height, below, picture, onTop, always, haze, texture: made });
         },
         repaint(key) {
             const one = sheets.get(key);
@@ -161,15 +163,15 @@ export function createStage(canvas) {
             const one = sheets.get(key);
             if (one) { gl.deleteTexture(one.texture); sheets.delete(key); }
         },
-        draw() {
+        draw(bare = false) {
             if (!view) return;
             gl.viewport(0, 0, canvas.width, canvas.height);
             gl.clearColor(0, 0, 0, 0);
             gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
             gl.enable(gl.BLEND);
             gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-            drawSurfaces();
-            drawSheets();
+            if (!bare) drawSurfaces();
+            drawSheets(bare);
         },
         dispose() { gl.getExtension('WEBGL_lose_context')?.loseContext(); },
     };
