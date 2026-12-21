@@ -21,17 +21,13 @@ const loadPicture = (name) => new Promise((done) => {
     image.src = artPath(name);
 });
 
-/** How far to the side the camera stands: fixed by ?sway=-1..1 for checks, else a slow drift (none with reduced motion). */
-function swayAt(seconds) {
-    const fixed = new URLSearchParams(location.search).get('sway');
-    if (fixed != null) return Number(fixed) || 0;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return 0;
-    return Math.sin(seconds * 0.45);
-}
+const FIXED_SWAY = new URLSearchParams(location.search).get('sway'); // ?sway=-1..1 holds the camera, for checks
+const calm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * -> the scene element (as buildScene gives it) with the stage on top. scene.follow(picture) puts the dragon on
  * the stage: `picture` is the element that holds the live dragon's canvas; call it again whenever the layout moves it.
+ * scene.painted(ms) is to be called whenever the dragon has painted itself: only then the stage is drawn again.
  */
 export function buildScene3d(id) {
     const box = buildScene(id);
@@ -53,7 +49,9 @@ export function buildScene3d(id) {
         aspect,
     });
     const projector = { view: null, sheet: null }; // the resting camera throws the picture onto ground and wall
-    let rest = null, picture = null, followed = null, started = 0, drawnAt = 0;
+    let rest = null, picture = null, followed = null, drawnAt = 0, touchedAt = performance.now(), aside = 0, drift = 0, swing = 0;
+    const touched = () => { if (box.isConnected) touchedAt = performance.now(); else removeEventListener('pointerdown', touched); };
+    addEventListener('pointerdown', touched, { passive: true });
 
     function measure() {
         const width = box.clientWidth, height = box.clientHeight;
@@ -66,6 +64,9 @@ export function buildScene3d(id) {
         projector.sheet = drape({ floor: scene.floor, lineY: project(rest, [0, 0, STAGE.wall]).y, aspect: width / height, pictureAspect: picture.naturalWidth / picture.naturalHeight });
         place();
         canvas.hidden = false;
+        box.classList.add('staged');
+        drawnAt = 0;
+        draw();
         return true;
     }
 
@@ -84,17 +85,26 @@ export function buildScene3d(id) {
         followed.classList.add('encounter-picture-staged');
     }
 
-    function frame(now) {
+    // The camera drifts for a while after a touch and then eases back to rest; a child reading a task has a still place.
+    function moveCamera(now, seconds) {
+        if (FIXED_SWAY != null) { aside = Number(FIXED_SWAY) || 0; return; }
+        const wanted = !calm() && now - touchedAt < STAGE.driftSeconds * 1000 ? 1 : 0;
+        drift += (wanted - drift) * Math.min(1, seconds * 1.2);
+        swing += seconds * 0.45 * drift;
+        aside = Math.sin(swing) * drift;
+    }
+
+    function draw(now = performance.now()) {
         if (!box.isConnected) { stage.dispose(); return; }
-        requestAnimationFrame(frame);
         if (document.hidden || !rest || now - drawnAt < FRAME_MS) return;
+        moveCamera(now, Math.min(0.1, (now - drawnAt) / 1000));
         drawnAt = now;
-        started ||= now;
         stage.repaint('dragon');
-        stage.look(viewFrom(swayAt((now - started) / 1000), rest.aspect));
+        stage.look(viewFrom(aside, rest.aspect));
         stage.draw();
     }
 
+    box.painted = draw;
     box.follow = (element) => { followed = element; place(); };
 
     loadPicture(scene.art).then(async (loaded) => {
@@ -109,7 +119,6 @@ export function buildScene3d(id) {
         }
         new ResizeObserver(measure).observe(box);
         measure();
-        requestAnimationFrame(frame);
     });
     return box;
 }

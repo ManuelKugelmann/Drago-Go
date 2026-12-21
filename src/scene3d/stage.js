@@ -19,7 +19,9 @@ uniform vec4 u_sheet;
 varying vec4 v_seen;
 void main() {
     vec2 at = v_seen.xy / v_seen.w;
-    gl_FragColor = texture2D(u_picture, vec2(0.5 + at.x / u_sheet.x, u_sheet.z - (at.y - u_sheet.w) / u_sheet.y));
+    float down = u_sheet.z - (at.y - u_sheet.w) / u_sheet.y;
+    // the picture runs out softly at its lower edge
+    gl_FragColor = texture2D(u_picture, vec2(0.5 + at.x / u_sheet.x, down)) * (1.0 - smoothstep(0.8, 1.0, down));
 }`;
 
 const SHEET_VERTEX = `

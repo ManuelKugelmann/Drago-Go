@@ -66,13 +66,14 @@ export function unitsPerScreen(view, point) {
 
 /**
  * Lays a picture over what the camera sees, so that its line `floor` (0 top .. 1 bottom) lies at screen height
- * `lineY` (-1 .. 1) and the picture covers the screen with `margin` to spare on every side.
+ * `lineY` (-1 .. 1) and the picture covers the screen with `margin` to spare at the top and at both sides. Below it may
+ * end before the screen does: there the task card lies over the scene.
  * pictureAspect: width / height of the picture. -> { width, height, floor, lineY, u(x), v(y) }: the size of the picture in
  * screen units and the way from screen to picture coordinates.
  */
 export function drape({ floor, lineY, aspect, pictureAspect, margin = 0.08 }) {
     const reach = 1 + margin;
-    const height = Math.max((reach - lineY) / floor, (reach + lineY) / (1 - floor), (2 * reach * aspect) / pictureAspect);
+    const height = Math.max((reach - lineY) / floor, (2 * reach * aspect) / pictureAspect);
     const width = (height * pictureAspect) / aspect;
     return { width, height, floor, lineY, u: (x) => 0.5 + x / width, v: (y) => floor - (y - lineY) / height };
 }

@@ -46,6 +46,7 @@
 .encounter-stage { position: absolute; inset: 0; width: 100%; height: 100%; }
 .encounter-stage[hidden] { display: none; }
 .encounter-picture-staged canvas { opacity: 0; }
+.encounter-scene.staged .encounter-backdrop { visibility: hidden; }
 
 .encounter-shade {
     position: absolute;

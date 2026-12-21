@@ -251,7 +251,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         nextTask();
         document.body.append(sheet);
         try {
-            live = mountDragon($('.encounter-picture'), dragon, { mood: 'curious', growth: 0, ground: true });
+            live = mountDragon($('.encounter-picture'), dragon, { mood: 'curious', growth: 0, ground: true, onPaint: place.painted });
             stand();
             if (cameraWanted && hasCamera()) cameraOn({ quiet: true });
         } catch (error) {

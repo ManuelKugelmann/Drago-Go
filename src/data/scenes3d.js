@@ -10,8 +10,9 @@ export const STAGE = {
     halfWidth: 14,
     wallHeight: 14,
     sway: 0.45, // how far the camera drifts to each side
+    driftSeconds: 6, // the camera drifts for this long after the screen was touched, then it comes to rest
     hazeFrom: -1.5, // things that stand farther back than this z fade into the air of the place …
-    haze: 0.42, // … by this much: far things are pale and soft, only near things keep their strong line
+    haze: 0.3, // … by this much: far things are pale and soft, only near things keep their strong line
 };
 
 // Things that stand in a place: picture in public/art/, x and z of the foot, height. The phone is held upright, so
@@ -19,8 +20,8 @@ export const STAGE = {
 // about z = 1. Behind the dragon (z below about -1) or in front of it; the nearer thing covers the farther one.
 export const STAGE_THINGS = {
     forest: [
-        { art: 'sprites/tree-oak', x: -1.35, z: -2.5, height: 3.6 },
-        { art: 'sprites/tree-fir', x: 1.5, z: -2.2, height: 4 },
+        { art: 'sprites/tree-oak', x: -1.75, z: -2.5, height: 3.2 },
+        { art: 'sprites/tree-fir', x: 1.7, z: -2.2, height: 3.6 },
         { art: 'sprites/bush', x: -1.4, z: -0.9, height: 0.7 },
         { art: 'sprites/grass', x: 1.05, z: 0, height: 0.45 },
         { art: 'sprites/flowers', x: 0.35, z: 0.5, height: 0.4 },

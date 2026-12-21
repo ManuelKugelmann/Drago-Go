@@ -33,15 +33,15 @@ test('a billboard sized from its height on the screen comes out that high', () =
     assert.ok(near((project(view, top).y - project(view, feet).y) / 2, share, 1e-6));
 });
 
-test('a draped picture has its floor line on the given height and covers the screen with room to spare', () => {
+test('a draped picture has its floor line on the given height and covers the top and the sides with room to spare', () => {
     for (const floor of [0.42, 0.6, 0.7]) {
         for (const aspect of [360 / 640, 412 / 915, 800 / 600]) {
             const sheet = drape({ floor, lineY: 0.4, aspect, pictureAspect: 768 / 1344 });
             assert.ok(near(sheet.v(0.4), floor));
             for (const edge of [-1.08, 1.08]) {
                 assert.ok(sheet.u(edge) >= -1e-9 && sheet.u(edge) <= 1 + 1e-9, `u ${floor} ${aspect}`);
-                assert.ok(sheet.v(edge) >= -1e-9 && sheet.v(edge) <= 1 + 1e-9, `v ${floor} ${aspect}`);
             }
+            assert.ok(sheet.v(1.08) >= -1e-9 && sheet.v(1.08) <= 1, `v ${floor} ${aspect}`);
             assert.ok(sheet.v(1) < sheet.v(-1), 'the top of the screen shows the top of the picture');
         }
     }
