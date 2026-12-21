@@ -44,7 +44,10 @@
 .encounter-shade {
     position: absolute;
     inset: 0;
-    background: linear-gradient(rgb(13 40 51 / 0) 0 32%, rgb(13 40 51 / 0.66) 50%, rgb(13 40 51 / 0.94) 72%);
+    /* a soft dark veil at the very top too: the name and the kind line stand there, also over a bright sky */
+    background:
+        linear-gradient(rgb(13 40 51 / 0.5), rgb(13 40 51 / 0) 17%),
+        linear-gradient(rgb(13 40 51 / 0) 0 32%, rgb(13 40 51 / 0.66) 50%, rgb(13 40 51 / 0.94) 72%);
 }
 
 .encounter-motes span {
