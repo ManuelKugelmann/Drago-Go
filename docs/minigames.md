@@ -53,8 +53,12 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   A right number of the chosen times-table row gives a boost or points; a wrong one slows for 2 s and the
   dragon explains ("37 ist nicht in der 5er-Reihe."). Rocks and gaps only slow. Won with at least 6 right
   numbers and at least 3 right for every wrong one. From grade 2. Random pressing wins about 11 % of rides
-  (accepted; a child who knows the row wins 94–98 %). Left out of the prototype: the four rideables,
-  gliding, the day cycle, best score. Own look: the child's dragon on a sled, landscape in the dragon's colours.
+  (accepted; a child who knows the row wins 94–98 %). The dragon surfs on a board; holding the finger down in the air spreads its wings and it glides (the fall eases
+  to a slow sink, at most 2.2 s a jump, full again on the ground), a second tap is still a flip. Left out of the
+  prototype: the choice of four rideables (board and wingsuit are merged into the dragon), the day cycle, best
+  score. Bots that hold all the time or press blindly win 9–15 % of rides; a child who knows the row wins
+  93–100 % with or without gliding. Wings and board are code-drawn in the category's colours (the rig has no
+  flying pose).
 - **Drachen-Paare** (`pairs`): a memory board where a pair is two cards that belong together – term and
   result (maths, from the grade's own tasks, no result twice), word and article or word kind (German), German
   word and translation (English, Italian from grade 3; before that they play the maths board). Cards match by
