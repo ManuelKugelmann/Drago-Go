@@ -72,7 +72,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 <button type="button" class="encounter-done" hidden>Juhu!</button>
             </div>`;
         // Behind everything: the place where the two meet.
-        const place = SCENE_3D && !flat ? buildScene3d(scene) : buildScene(scene);
+        const place = SCENE_3D ? buildScene3d(scene, { flat }) : buildScene(scene);
         sheet.prepend(place);
         /** Puts the picture's ground under the dragon's feet; the feet move when the layout changes. */
         const stand = () => requestAnimationFrame(() => {

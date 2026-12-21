@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RUN_MS, createPace } from '../src/scene3d/pace.js';
+import { SPELL_MS as RUN_MS } from '../src/map/quality.js';
+import { createPace } from '../src/scene3d/pace.js';
 
 /** Feeds the same gap for `ms` of time. -> after how many ms the pace said "too slow", or null. */
 function feed(pace, gap, ms) {

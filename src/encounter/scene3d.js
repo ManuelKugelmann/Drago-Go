@@ -6,7 +6,7 @@ import { artPath } from '../art.js';
 import { STAGE, STAGE_THINGS } from '../data/scenes3d.js';
 import { SCENES } from '../data/scenes.js';
 import { camera, drape, groundAt, project, unitsPerScreen } from '../scene3d/maths.js';
-import { createPace } from '../scene3d/pace.js';
+import { createPace, visit } from '../scene3d/pace.js';
 import { createStage } from '../scene3d/stage.js';
 import { buildScene } from './scene.js';
 
@@ -21,7 +21,7 @@ const loadPicture = (name) => new Promise((done) => {
     image.src = artPath(name);
 });
 
-let tooSlow = false; // this phone could not keep up with the stage: flat scenes for the rest of the visit
+const SHOW = new URLSearchParams(location.search).get('scene3d') === 'show'; // ?scene3d=show: a line that says what the stage does
 const FIXED_SWAY = new URLSearchParams(location.search).get('sway'); // ?sway=-1..1 holds the camera, for checks
 const calm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -30,16 +30,34 @@ const calm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').mat
  * the stage: `picture` is the element that holds the live dragon's canvas; call it again whenever the layout moves it.
  * scene.leave() gives the stage back and shows the flat scene; it also happens by itself on a phone that is too slow.
  * scene.painted(ms) is to be called whenever the dragon has painted itself: only then the stage is drawn again.
+ * flat: the map has found the phone slow – no stage. With ?scene3d=show a small line tells whether the stage is on
+ * and how many pictures a second are drawn (on the screen only).
  */
-export function buildScene3d(id) {
+export function buildScene3d(id, { flat = false } = {}) {
     const box = buildScene(id);
+    const note = SHOW ? box.appendChild(Object.assign(document.createElement('p'), { className: 'encounter-stage-note' })) : null;
+    let state = '3D an', pictures = 0, countedAt = 0;
+    const tell = (now) => {
+        if (!note) return;
+        countedAt ||= now;
+        pictures++;
+        if (now - countedAt < 1000) return;
+        note.textContent = `${state} · ${Math.round((pictures * 1000) / (now - countedAt))} Bilder/s`;
+        pictures = 0;
+        countedAt = now;
+    };
+    const off = (why) => { state = `3D aus: ${why}`; if (note) note.textContent = state; };
     const scene = SCENES[id] ?? SCENES.meadow;
     const canvas = document.createElement('canvas');
     canvas.className = 'encounter-stage';
     canvas.hidden = true;
     let stage = null;
-    try { stage = scene.art && !tooSlow ? createStage(canvas) : null; } catch (error) { console.warn(error); }
-    if (!stage) return box;
+    try { stage = scene.art && !flat && !visit.tooSlow ? createStage(canvas) : null; } catch (error) { console.warn(error); }
+    if (!stage) {
+        off(flat ? 'Karte war langsam' : visit.tooSlow ? 'zu langsam' : 'kein WebGL');
+        box.painted = tell;
+        return box;
+    }
     box.querySelector('.encounter-backdrop').after(canvas);
 
     const air = [1, 3, 5].map((i) => parseInt(scene.sky[1].slice(i, i + 2), 16) / 255); // the pale colour near the horizon
@@ -57,18 +75,22 @@ export function buildScene3d(id) {
     addEventListener('pointerdown', touched, { passive: true });
     // Tilting the phone to a side moves the camera that way; once the phone tells its tilt, the drift is not needed.
     // It counts from how the phone is usually held (a slow average), and a small shake of the hand does nothing.
-    let tilt = null, held = null;
+    let tilt = null, held = null, heldAt = 0;
     const tilted = (event) => {
         if (event.gamma == null) return;
-        held = held == null ? event.gamma : held + (event.gamma - held) * 0.01;
+        // the average follows over about eight seconds, however often the phone reports
+        const since = Math.min(1, (event.timeStamp - heldAt) / 1000);
+        heldAt = event.timeStamp;
+        held = held == null ? event.gamma : held + (event.gamma - held) * (since / 8);
         const turn = (event.gamma - held) / STAGE.tiltDegrees, free = Math.max(0, Math.abs(turn) - STAGE.tiltRest);
         tilt = Math.sign(turn) * Math.min(1, free / (1 - STAGE.tiltRest));
     };
     addEventListener('deviceorientation', tilted, { passive: true });
 
     // Back to the flat scene: when the meeting ends, or when the phone takes the 3D drawing away.
-    function leave() {
+    function leave(why = 'beendet') {
         if (!stage) return;
+        off(why);
         removeEventListener('pointerdown', touched);
         removeEventListener('deviceorientation', tilted);
         canvas.hidden = true;
@@ -77,10 +99,10 @@ export function buildScene3d(id) {
         stage.dispose();
         stage = null;
     }
-    canvas.addEventListener('webglcontextlost', leave);
+    canvas.addEventListener('webglcontextlost', () => leave('Kontext verloren'));
 
     const pace = createPace(); // two slow runs of pictures in a row, and the flat scene takes over
-    box.leave = leave;
+    box.leave = () => leave();
 
     function measure() {
         const width = box.clientWidth, height = box.clientHeight;
@@ -125,9 +147,10 @@ export function buildScene3d(id) {
     }
 
     function draw(now = performance.now()) {
+        tell(now);
         if (!stage || document.hidden || !rest) return;
         moveCamera(now, Math.min(0.1, (now - drawnAt) / 1000));
-        if (drawnAt && pace.add(now - drawnAt)) { tooSlow = true; leave(); }
+        if (drawnAt && pace.add(now - drawnAt)) { visit.tooSlow = true; leave('zu langsam'); }
         drawnAt = now;
         if (!stage) return;
         stage.repaint('dragon');
