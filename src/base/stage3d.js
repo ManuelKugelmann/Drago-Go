@@ -15,6 +15,7 @@ const DEPTH = 150; // how far back a cavern goes, in scene units
 const WALL_IN_PICTURE = 0.8; // the cavern picture: its upper part is the back wall, the rest the floor
 const TILE = 230; // the rock picture repeats every so many units, mirrored
 const FACE_MAX_PX = 2048, MAX_RATIO = 2;
+const OVERSCAN = 0.35; // the picture is this share of the view wider on each side, for the way a swipe goes before the next drawing
 const H = SCENE.height;
 
 const loadPicture = (name) => new Promise((done) => {
@@ -124,7 +125,8 @@ function rockFace(layout, picture) {
 }
 
 /**
- * canvas: lies behind the scrolling page and is as large as it. -> null where the stage cannot be built, else
+ * canvas: lies in the scrolling world, behind its things; it is a little wider than the view and is moved to where
+ * the page has been panned to with every drawing, so it scrolls with the dragons in between. -> null where the stage cannot be built, else
  *   show(layout, { unit, viewWidth, viewHeight, lights })   builds the scene for a layout (again after every change);
  *                                                    lights: { [roomId]: lantern colour } where the child chose one
  *   look(scrollLeft)                                 draws it as seen from where the page has been panned to
@@ -144,9 +146,12 @@ export function createHomeStage(canvas) {
         const [rock, cavern, closed] = await pictures;
         if (!stage || turn !== built) return;
         const W = layout.width, ratio = Math.min(MAX_RATIO, window.devicePixelRatio || 1);
-        canvas.width = Math.round(viewWidth * ratio);
+        const overscan = Math.round(viewWidth * OVERSCAN);
+        const { width } = homeCamera({ scrollLeft: 0, viewWidth, unit, worldWidth: W, overscan });
+        canvas.style.width = `${width}px`;
+        canvas.width = Math.round(width * ratio);
         canvas.height = Math.round(viewHeight * ratio);
-        size = { unit, viewWidth };
+        size = { unit, viewWidth, overscan };
         world = W;
         // what shows through passages and shafts: the dark inside of the rock, kept small enough to hide behind the face
         stage.panel('inside', [[30, 12, -DEPTH - 1], [W - 30, 12, -DEPTH - 1], [30, H - 60, -DEPTH - 1], [W - 30, H - 60, -DEPTH - 1]], dark);
@@ -178,7 +183,10 @@ export function createHomeStage(canvas) {
     function look(scrollLeft) {
         scroll = scrollLeft;
         if (!stage || !size) return;
-        stage.look(homeCamera({ scrollLeft, viewWidth: size.viewWidth, unit: size.unit, worldWidth: world }));
+        const view = homeCamera({ scrollLeft, viewWidth: size.viewWidth, unit: size.unit, worldWidth: world, overscan: size.overscan });
+        // the world itself is centred in a wider view, so the picture's place is counted from the world's edge
+        canvas.style.left = `${view.left}px`;
+        stage.look(view);
         stage.draw();
     }
 

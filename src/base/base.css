@@ -29,12 +29,12 @@
     translate: -50% -50%;
 }
 
-/* Trial (?scene3d): the rock and its caverns drawn as a 3D scene behind the page; the drawn rock steps aside. */
-.base-stage { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - var(--front)); pointer-events: none; }
+/* Trial (?scene3d): the rock and its caverns drawn as a 3D scene inside the scrolling world; the drawn rock steps aside. */
+.base-stage { position: absolute; left: 0; top: 0; height: 100%; pointer-events: none; }
 .base-stage[hidden] { display: none; }
-.base-stage:not([hidden]) ~ .base-scroll .base-rock { visibility: hidden; }
+.base-stage:not([hidden]) ~ .base-rock { visibility: hidden; }
 .base-daylight { position: absolute; display: none; pointer-events: none; background: linear-gradient(to right, var(--base-day, #bfe6f7), color-mix(in srgb, var(--base-day, #bfe6f7) 90%, transparent) 60%, transparent); }
-.base-stage:not([hidden]) ~ .base-scroll .base-daylight { display: block; }
+.base-stage:not([hidden]) ~ .base-daylight { display: block; }
 
 .base-scroll {
     position: absolute;

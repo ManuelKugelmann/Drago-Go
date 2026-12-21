@@ -79,9 +79,9 @@ export async function openBase() {
         const front = element('div', 'base-front');
         const way = thingButton('exit', SIGNS.exit); // the way out stays in reach wherever the child has panned
         way.classList.add('base-way');
-        world.append(rock);
+        world.append(stageCanvas, rock);
         scroller.append(world);
-        screen.append(far, stageCanvas, scroller, near, way, purse, board, front);
+        screen.append(far, scroller, near, way, purse, board, front);
 
         let unit = 1; // px per scene unit
         let layout = null, drawn = '';
@@ -259,7 +259,7 @@ export async function openBase() {
                 world.querySelector('.base-daylight')?.remove();
                 const day = element('span', 'base-daylight');
                 day.style.cssText = `left:${-60 * unit}px;top:${(SCENE.upperFloor - SCENE.roomHeight) * unit}px;width:${170 * unit}px;height:${SCENE.roomHeight * unit}px`;
-                world.prepend(day);
+                stageCanvas.after(day);
             }
             stage3d?.show(layout, { unit, viewWidth: scroller.clientWidth, viewHeight: scroller.clientHeight, lights: roomLights(home) });
         }
