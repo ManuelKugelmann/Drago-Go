@@ -161,6 +161,27 @@ test('holding in the air glides: farther than a plain jump, for a fixed stretch,
     assert.equal(held.run.rider.glide, GLIDE.seconds);
 });
 
+test('tap, then press and hold in the air: one flip, then a glide without spinning back, and a clean landing', () => {
+    const run = createRun({ row: 5, grade: 3, random: seeded(4) });
+    const p = run.rider;
+    while (!p.ground || p.x < 300) advance(run, 1 / 60);
+    tap(run);
+    for (let i = 0; i < 12; i++) advance(run, 1 / 60);
+    assert.ok(!p.ground);
+    press(run);
+    run.notes.length = 0;
+    let glided = 0, turnedBack = 0, before = p.rot;
+    while (!p.ground) {
+        advance(run, 1 / 60);
+        if (p.gliding) { glided += 1; turnedBack = Math.max(turnedBack, p.rot - before); }
+        before = p.rot;
+    }
+    assert.ok(glided > 20, `glided ${glided} frames`);
+    assert.ok(turnedBack < 0.2, `turned back by ${turnedBack.toFixed(2)} in one frame`);
+    assert.deepEqual(run.notes.filter((note) => note.tone === 'bad'), []);
+    assert.ok(run.notes.some((note) => note.text.startsWith('Salto')));
+});
+
 // A child who knows the row: jumps over wrong numbers, rocks and gaps, reaches for right ones, reads the signpost.
 // With `glides` it also stays in the air as long as no right number waits low ahead.
 const attentive = (glides) => (run) => {
