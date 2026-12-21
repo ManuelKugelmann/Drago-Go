@@ -34,15 +34,17 @@ const calm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').mat
  * flat: the map has found the phone slow – no stage. With ?scene3d=show a small line tells whether the stage is on
  * and how many pictures a second are drawn (on the screen only).
  */
-export function buildScene3d(place, { flat = false } = {}) {
-    const id = SCENES[FORCED_PLACE] ? FORCED_PLACE : place;
+export function buildScene3d(wanted, { flat = false } = {}) {
+    const id = SCENES[FORCED_PLACE] ? FORCED_PLACE : wanted;
     const box = buildScene(id);
     const note = SHOW ? box.appendChild(Object.assign(document.createElement('p'), { className: 'encounter-stage-note' })) : null;
     let state = '3D an', pictures = 0, countedAt = 0;
     if (note) note.textContent = state;
-    // counts the dragon's pictures over full spells of 2.5 s; the first number comes after the first full spell
+    // counts the screen's pictures over full spells of 2.5 s while the meeting is open; the first number comes
+    // after the first full spell
     const tell = (now) => {
-        if (!note) return;
+        if (!box.isConnected) return;
+        requestAnimationFrame(tell);
         if (!countedAt) { countedAt = now; return; }
         pictures++;
         if (now - countedAt < 2500) return;
@@ -50,6 +52,7 @@ export function buildScene3d(place, { flat = false } = {}) {
         pictures = 0;
         countedAt = now;
     };
+    if (note) requestAnimationFrame(tell);
     const off = (why) => { state = `3D aus: ${why}`; if (note) note.textContent = state; };
     const scene = SCENES[id] ?? SCENES.meadow;
     const canvas = document.createElement('canvas');
@@ -59,7 +62,6 @@ export function buildScene3d(place, { flat = false } = {}) {
     try { stage = scene.art && !flat && !visit.tooSlow ? createStage(canvas) : null; } catch (error) { console.warn(error); }
     if (!stage) {
         off(flat ? 'Karte war langsam' : visit.tooSlow ? 'zu langsam' : 'kein WebGL');
-        box.painted = tell;
         return box;
     }
     box.querySelector('.encounter-backdrop').after(canvas);
@@ -163,7 +165,7 @@ export function buildScene3d(place, { flat = false } = {}) {
         stage.draw(bare);
     }
 
-    box.painted = (now) => { tell(now); draw(now); };
+    box.painted = draw;
     box.follow = (element) => { followed = element; place(); };
 
     loadPicture(scene.art).then(async (loaded) => {

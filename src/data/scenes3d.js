@@ -32,7 +32,7 @@ export const STAGE_THINGS = {
     ],
     meadow: [
         { art: 'sprites/tree-apple', x: 1.45, z: -2.3, height: 3.4 },
-        { art: 'sprites/haystack', x: -1.3, z: -1.9, height: 1.4 },
+        { art: 'sprites/haystack', x: -1.6, z: -2.2, height: 0.9 },
         { art: 'sprites/flowers', x: -1.1, z: -0.2, height: 0.4 },
         { art: 'sprites/grass', x: 1.0, z: 0.2, height: 0.45 },
     ],
