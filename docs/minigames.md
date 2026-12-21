@@ -147,7 +147,8 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   the end offers "Nochmal". Boards by grade in `LOVERS_BY_GRADE` (`src/data/lovers.js`): grade 1 10 and 10;
   grade 2 20 and 100 by tens; grade 3 100 by fives and 100 by ones; from grade 4 100 by ones and 1000 by fifties.
   Simulated: a child who knows the pairs and slips once in twenty wins at least 97 % of rounds, blind tapping
-  none. No painted backdrop yet.
+  none. With `math:range` closed, a board beyond last year's numbers gives way to the largest board that fits
+  them (grade 2: 20 and 20). Backdrop `game-lovers` by the artist.
 
 ## Idea pool
 
