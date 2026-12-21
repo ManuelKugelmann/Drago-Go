@@ -326,7 +326,7 @@ export async function openMap(root, { test = false } = {}) {
         inEncounter = true;
         const under = mapReady ? map.queryRenderedFeatures(map.project([dragon.lon, dragon.lat])) : [];
         const scene = sceneFor(under.map((f) => ({ layer: f.sourceLayer, class: f.properties?.class })), dragon.category, SCENES);
-        const { joined } = await startEncounter(dragon, { scene, returning: true });
+        const { joined } = await startEncounter(dragon, { scene, returning: true, flat: calm });
         inEncounter = false;
         if (!joined) return;
         await cameBack(friend.id, { found: true });
@@ -453,7 +453,7 @@ export async function openMap(root, { test = false } = {}) {
         // The scene behind the dragon is the place on the map where it stands.
         const under = mapReady ? map.queryRenderedFeatures(map.project([dragon.lon, dragon.lat])) : [];
         const scene = sceneFor(under.map((f) => ({ layer: f.sourceLayer, class: f.properties?.class })), dragon.category, SCENES);
-        const { joined } = await startEncounter(dragon, { first: friends.length === 0, scene });
+        const { joined } = await startEncounter(dragon, { first: friends.length === 0, scene, flat: calm });
         inEncounter = false;
         if (!joined) return;
         const friend = {
