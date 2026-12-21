@@ -16,6 +16,7 @@ export const STAGE = {
     haze: 0.3, // … by this much: far things are pale and soft, only near things keep their strong line
 };
 
+// The pictures are the map's sprites for now; places like ice, fire and desert need things of their own.
 // Things that stand in a place: picture in public/art/, x and z of the foot, height. The phone is held upright, so
 // at the dragon's depth the stage is only about three units wide, and the task card covers what is nearer than
 // about z = 1. Behind the dragon (z below about -1) or in front of it; the nearer thing covers the farther one.
@@ -35,23 +36,19 @@ export const STAGE_THINGS = {
     ],
     water: [
         { art: 'sprites/tree-poplar', x: -1.8, z: -2.6, height: 3.4 },
-        { art: 'sprites/rock', x: 1.6, z: -2.2, height: 0.8 },
         { art: 'sprites/reeds', x: -1.35, z: -0.8, height: 0.9 },
         { art: 'sprites/reeds', x: 1.2, z: 0.1, height: 0.6 },
     ],
     ice: [
         { art: 'sprites/tree-spruce', x: 1.7, z: -2.3, height: 3.2 },
-        { art: 'sprites/rock', x: -1.7, z: -2.4, height: 0.9 },
-        { art: 'sprites/rock', x: -1.4, z: -0.9, height: 0.6 },
+        { art: 'sprites/rock', x: -1.45, z: -0.9, height: 0.45 },
     ],
     fire: [
-        { art: 'sprites/rock', x: 1.6, z: -2.3, height: 1 },
-        { art: 'sprites/rock', x: -1.35, z: -0.8, height: 0.6 },
-        { art: 'sprites/rock', x: 1.3, z: 0.1, height: 0.45 },
+        { art: 'sprites/rock', x: -1.4, z: -0.8, height: 0.45 },
+        { art: 'sprites/rock', x: 1.3, z: 0.1, height: 0.35 },
     ],
     desert: [
-        { art: 'sprites/rock', x: -1.7, z: -2.4, height: 1 },
-        { art: 'sprites/rock', x: 1.35, z: -0.7, height: 0.55 },
+        { art: 'sprites/rock', x: 1.4, z: -0.7, height: 0.4 },
     ],
     mountain: [
         { art: 'sprites/tree-spruce', x: -1.8, z: -2.6, height: 3 },
