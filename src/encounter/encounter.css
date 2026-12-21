@@ -120,6 +120,7 @@
 
 .encounter-top .encounter-category {
     grid-area: 2 / 1 / 3 / 3;
+    margin-top: -6px; /* the row above is as high as its buttons; the line belongs to the name */
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -331,7 +332,9 @@
     /* On a short phone the number pad needs the room; with answers to tap or at the happy end the dragon may be big. */
     .encounter-picture { width: min(70vw, 40vh); }
     /* measured at 360x640: about 110 px are free above and below the card, so the dragon may take 40 of them */
-    .encounter-card:has(.encounter-pad:not([hidden])) .encounter-picture { width: min(56vw, 30vh); }
+    /* measured at 360x640 with the caption row as high as its buttons: at 30vh the pad's last row ended at 639 and the
+       sheet scrolled; 27vh leaves it clear */
+    .encounter-card:has(.encounter-pad:not([hidden])) .encounter-picture { width: min(56vw, 27vh); }
     .encounter-pad button { min-height: 48px; }
     .encounter-card.wordy .encounter-picture { width: min(60vw, 30vh); }
     /* a long question above the number pad: the dragon steps back so the last row of keys stays on screen */
