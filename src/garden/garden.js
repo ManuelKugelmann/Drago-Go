@@ -1,6 +1,7 @@
 // "Drachengarten": the child's dragons live in an overgrown garden that is restored step by step with stars.
 import './garden.css';
 import { artPath } from '../art.js';
+import { kitMark } from '../kit/kit.js';
 import { SCENE, STEPS } from '../data/garden.js';
 import { dragonImage } from '../dragons/canvas.js';
 import { load, update } from '../storage/storage.js';
@@ -79,7 +80,7 @@ export async function openGarden() {
 
         function showSteps() {
             const view = gardenView(stars, garden);
-            count.textContent = `⭐ ${view.balance}`;
+            count.innerHTML = `${kitMark('star', '⭐')} ${view.balance}`;
             count.setAttribute('aria-label', `${view.balance} Sterne`);
             picture.innerHTML = sceneSvg(garden, artPath('garden'));
             panel.replaceChildren();

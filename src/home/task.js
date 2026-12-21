@@ -1,6 +1,7 @@
 // One task for a befriended dragon, asked over the "Meine Drachen" screen.
 // Wrong answers only mean "try again"; after two misses the dragon offers another task.
 import { setArt } from '../art.js';
+import { kitMark } from '../kit/kit.js';
 import { dragonImage } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { asked, closed } from '../storage/learned.js';
@@ -36,7 +37,7 @@ export function askTask(friend, grade) {
                     ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button" data-key="${n}">${n}</button>`).join('')}
                     <button type="button" data-key="back" class="secondary" aria-label="Löschen">⌫</button>
                     <button type="button" data-key="0">0</button>
-                    <button type="button" data-key="ok" aria-label="Fertig">✓</button>
+                    <button type="button" data-key="ok" aria-label="Fertig">${kitMark('tick', '✓')}</button>
                 </div>
             </div>`;
         const $ = (selector) => sheet.querySelector(selector);

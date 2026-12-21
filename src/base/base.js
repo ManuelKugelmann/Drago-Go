@@ -30,6 +30,7 @@ import { awayId } from '../care/exploring.js';
 import { exploreLine } from '../data/explore.js';
 import { CLOUD_SVG, cloudSpots, rockSvg, skySvg, vineSpots, vineSvg } from './scene.js';
 import { createHomeStage } from './stage3d.js';
+import { kitMark } from '../kit/kit.js';
 import { THINGS, thingSvg } from './things.js';
 import { isWalking, startWalks, stopWalk } from './walks.js';
 import { nextWalk, stillAway } from './wander.js';
@@ -121,7 +122,8 @@ export async function openBase() {
             stars = Math.max(0, earned - spentOnGarden(validGarden(garden)));
             home = validBase(stored);
             const left = baseBalance(stars, home);
-            purse.textContent = `⭐ ${left}`;
+            purse.innerHTML = `${kitMark('star', '⭐')} ${left}`;
+            purse.setAttribute('aria-label', `${left} Sterne`);
             purse.setAttribute('aria-label', `${left} Sterne`);
         }
 
@@ -613,7 +615,8 @@ export async function openBase() {
         scroller.addEventListener('scroll', parallax, { passive: true });
         const watcher = new ResizeObserver(measure);
 
-        purse.textContent = `⭐ ${baseBalance(stars, home)}`;
+        purse.innerHTML = `${kitMark('star', '⭐')} ${baseBalance(stars, home)}`;
+        purse.setAttribute('aria-label', `${baseBalance(stars, home)} Sterne`);
         document.body.append(screen);
         measure();
         settle();

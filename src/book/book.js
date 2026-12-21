@@ -3,6 +3,7 @@
 import './book.css';
 import { openPhoto } from '../ar/photo.js';
 import { setArt } from '../art.js';
+import { kitMark } from '../kit/kit.js';
 import { dragonImage } from '../dragons/canvas.js';
 import { discoveries, EXPLORE_TEXT } from '../data/explore.js';
 import { dragonSvg } from '../dragons/sprite.js';
@@ -38,9 +39,9 @@ function card(entry, crystals) {
         item.append(
             element('p', 'book-about', `mag ${entry.subject}`),
             element('p', 'book-count', `${entry.count === 1 ? '1 Freund' : `${entry.count} Freunde`} · Stufe ${entry.level}`),
-            element('p', `book-crystals${entry.crystals > 0 ? ' book-crystals-some' : ''}`, `✨ ${entry.crystals} von ${crystals} Glitzerkristallen`),
+            marked('crystal', '✨', element('p', `book-crystals${entry.crystals > 0 ? ' book-crystals-some' : ''}`, ` ${entry.crystals} von ${crystals} Glitzerkristallen`)),
         );
-        if (entry.discoveries > 0) item.append(element('p', 'book-discoveries', `🧭 ${discoveries(entry.discoveries)}`));
+        if (entry.discoveries > 0) item.append(marked('compass', '🧭', element('p', 'book-discoveries', ` ${discoveries(entry.discoveries)}`)));
         if (entry.away) {
             item.append(element('p', 'book-away', EXPLORE_TEXT.awayShort)); // no photo of a dragon that is not at home
             return { item, draw: () => frame.append(picture(entry)) };
@@ -55,6 +56,9 @@ function card(entry, crystals) {
 }
 
 /** Opens the book over the current screen. Resolves when the child closes it. */
+/** Puts a mark of the interface kit before a line's text. */
+const marked = (name, fallback, line) => { line.insertAdjacentHTML('afterbegin', kitMark(name, fallback)); return line; };
+
 export async function openBook() {
     const [friends, growth, adventure, explore] = await Promise.all([load('friends', []), load('growth', {}), load('adventure', {}), load('explore', null)]);
     const book = bookPages(friends, growth, adventure, explore, Date.now());

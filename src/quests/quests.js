@@ -3,6 +3,7 @@ import './quests.css';
 import { FIRST_DAY, QUEST_BERRIES } from '../data/quests.js';
 import { on } from '../events.js';
 import { starsFor } from '../garden/stars.js';
+import { kitMark } from '../kit/kit.js';
 import { questKeeper } from './watch.js';
 
 const element = (tag, className, text) => {
@@ -22,7 +23,9 @@ function goalRow(goal) {
     const fill = element('span', '');
     fill.style.width = `${Math.round(100 * goal.count / goal.target)}%`;
     bar.append(fill);
-    row.append(element('span', 'quests-mark', goal.done ? '✓' : ''), element('p', 'quests-text', goal.text),
+    const mark = element('span', 'quests-mark', '');
+    if (goal.done) mark.innerHTML = kitMark('tick', '✓');
+    row.append(mark, element('p', 'quests-text', goal.text),
         element('p', 'quests-count', goal.done ? 'Geschafft!' : `${goal.count} von ${goal.target}`), bar);
     return row;
 }
