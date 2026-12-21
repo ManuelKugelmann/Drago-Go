@@ -254,6 +254,13 @@ export async function openBase() {
             }
             placeThings();
             for (const entry of dragons.values()) world.append(entry.button); // dragons stand in front of the things
+            if (stage3d) {
+                // the daylight that falls in through the cave mouth lies over the 3D scene as the drawn rock has it
+                world.querySelector('.base-daylight')?.remove();
+                const day = element('span', 'base-daylight');
+                day.style.cssText = `left:${-60 * unit}px;top:${(SCENE.upperFloor - SCENE.roomHeight) * unit}px;width:${170 * unit}px;height:${SCENE.roomHeight * unit}px`;
+                world.prepend(day);
+            }
             stage3d?.show(layout, { unit, viewWidth: scroller.clientWidth, viewHeight: scroller.clientHeight, lights: roomLights(home) });
         }
 

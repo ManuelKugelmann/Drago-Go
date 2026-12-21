@@ -165,7 +165,7 @@ export function createHomeStage(canvas) {
             stage.panel(`${room.id}/lantern`, [[middle - 11, high - 50, -LANTERN_BACK], [middle + 11, high - 50, -LANTERN_BACK], [middle - 11, high, -LANTERN_BACK], [middle + 11, high, -LANTERN_BACK]], lanterns.get(colour));
         }
         for (const [index, shaft] of rockOpenings(layout).filter((one) => one.ladder).entries()) {
-            const low = H - shaft.y - shaft.height - 40, high = H - shaft.y;
+            const low = H - shaft.y - shaft.height, high = H - shaft.y;
             stage.panel(`ladder${index}`, [[shaft.x, low, -LADDER_BACK], [shaft.x + 48, low, -LADDER_BACK], [shaft.x, high, -LADDER_BACK], [shaft.x + 48, high, -LADDER_BACK]], ladders.get(high - low) ?? ladders.set(high - low, ladderPicture(high - low)).get(high - low));
         }
         const shape = layout.rooms.map((room) => `${room.id}@${room.x}`).join();

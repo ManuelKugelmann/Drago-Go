@@ -33,6 +33,8 @@
 .base-stage { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - var(--front)); pointer-events: none; }
 .base-stage[hidden] { display: none; }
 .base-stage:not([hidden]) ~ .base-scroll .base-rock { visibility: hidden; }
+.base-daylight { position: absolute; display: none; pointer-events: none; background: linear-gradient(to right, var(--base-day, #bfe6f7), color-mix(in srgb, var(--base-day, #bfe6f7) 90%, transparent) 60%, transparent); }
+.base-stage:not([hidden]) ~ .base-scroll .base-daylight { display: block; }
 
 .base-scroll {
     position: absolute;
