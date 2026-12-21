@@ -28,7 +28,7 @@ const PRAISE = ['Richtig!', 'Super!', 'Genau!', 'Toll gemacht!'];
 /** Trial: the place as a real 3D stage (scene3d.js). */
 const SCENE_3D = new URLSearchParams(location.search).has('scene3d');
 
-export async function startEncounter(dragon, { first = false, scene = dragon.category, returning = false } = {}) {
+export async function startEncounter(dragon, { first = false, scene = dragon.category, returning = false, flat = false } = {}) {
     const grade = await load('grade', 1);
     // the child's choice from last time: the camera picture instead of the painted place
     const cameraWanted = await load('encounterCamera', false);
@@ -72,7 +72,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 <button type="button" class="encounter-done" hidden>Juhu!</button>
             </div>`;
         // Behind everything: the place where the two meet.
-        const place = SCENE_3D ? buildScene3d(scene) : buildScene(scene);
+        const place = SCENE_3D && !flat ? buildScene3d(scene) : buildScene(scene);
         sheet.prepend(place);
         /** Puts the picture's ground under the dragon's feet; the feet move when the layout changes. */
         const stand = () => requestAnimationFrame(() => {

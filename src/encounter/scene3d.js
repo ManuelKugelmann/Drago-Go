@@ -6,6 +6,7 @@ import { artPath } from '../art.js';
 import { STAGE, STAGE_THINGS } from '../data/scenes3d.js';
 import { SCENES } from '../data/scenes.js';
 import { camera, drape, groundAt, project, unitsPerScreen } from '../scene3d/maths.js';
+import { createPace } from '../scene3d/pace.js';
 import { createStage } from '../scene3d/stage.js';
 import { buildScene } from './scene.js';
 
@@ -20,12 +21,14 @@ const loadPicture = (name) => new Promise((done) => {
     image.src = artPath(name);
 });
 
+let tooSlow = false; // this phone could not keep up with the stage: flat scenes for the rest of the visit
 const FIXED_SWAY = new URLSearchParams(location.search).get('sway'); // ?sway=-1..1 holds the camera, for checks
 const calm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * -> the scene element (as buildScene gives it) with the stage on top. scene.follow(picture) puts the dragon on
  * the stage: `picture` is the element that holds the live dragon's canvas; call it again whenever the layout moves it.
+ * scene.leave() gives the stage back and shows the flat scene; it also happens by itself on a phone that is too slow.
  * scene.painted(ms) is to be called whenever the dragon has painted itself: only then the stage is drawn again.
  */
 export function buildScene3d(id) {
@@ -35,7 +38,7 @@ export function buildScene3d(id) {
     canvas.className = 'encounter-stage';
     canvas.hidden = true;
     let stage = null;
-    try { stage = scene.art ? createStage(canvas) : null; } catch (error) { console.warn(error); }
+    try { stage = scene.art && !tooSlow ? createStage(canvas) : null; } catch (error) { console.warn(error); }
     if (!stage) return box;
     box.querySelector('.encounter-backdrop').after(canvas);
 
@@ -75,6 +78,8 @@ export function buildScene3d(id) {
         stage = null;
     }
     canvas.addEventListener('webglcontextlost', leave);
+
+    const pace = createPace(); // two slow runs of pictures in a row, and the flat scene takes over
     box.leave = leave;
 
     function measure() {
@@ -122,7 +127,9 @@ export function buildScene3d(id) {
     function draw(now = performance.now()) {
         if (!stage || document.hidden || !rest) return;
         moveCamera(now, Math.min(0.1, (now - drawnAt) / 1000));
+        if (drawnAt && pace.add(now - drawnAt)) { tooSlow = true; leave(); }
         drawnAt = now;
+        if (!stage) return;
         stage.repaint('dragon');
         // with the camera picture as the place only the dragon is drawn, from the resting camera
         const bare = box.classList.contains('with-camera');
