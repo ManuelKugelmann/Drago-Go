@@ -361,7 +361,7 @@ export async function openBase() {
             if (!isOpen(home, work.id)) { tell(TEXTS.notYet); return; }
             const missing = work.cost - baseBalance(stars, home);
             if (missing > 0) { tell(missingText(missing)); return; }
-            const helper = residentOf(chosen) ?? residents[0];
+            const helper = residentOf(chosen) ?? residents.find((one) => one.friend.id !== gone); // never the dragon that is away exploring
             if (!helper) { tell(NO_FRIENDS_TEXT); return; }
             await away(async () => {
                 while (tasksLeft(home, work.id) > 0) {
