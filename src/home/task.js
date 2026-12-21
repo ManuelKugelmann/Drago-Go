@@ -1,5 +1,6 @@
 // One task for a befriended dragon, asked over the "Meine Drachen" screen.
 // Wrong answers only mean "try again"; after two misses the dragon offers another task.
+import { setArt } from '../art.js';
 import { dragonImage } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { asked, closed } from '../storage/learned.js';
@@ -20,6 +21,7 @@ export function askTask(friend, grade) {
 
         const sheet = document.createElement('div');
         sheet.className = 'home-task';
+        setArt(sheet, 'home');
         sheet.setAttribute('role', 'dialog');
         sheet.setAttribute('aria-modal', 'true');
         sheet.innerHTML = `
