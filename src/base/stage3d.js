@@ -68,6 +68,21 @@ function ladderPicture(height) {
     return canvas;
 }
 
+/** The climbing rope that hangs down the rock's left side. -> canvas, 40 units wide and 290 high */
+function ropePicture() {
+    const canvas = document.createElement('canvas'), scale = 3;
+    canvas.width = 40 * scale;
+    canvas.height = 290 * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+    ctx.strokeStyle = '#b98a4a';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.setLineDash([2, 9]);
+    ctx.stroke(new Path2D('M10 4 q26 60 6 150 q-14 60 8 130'));
+    return canvas;
+}
+
 /** A cavern's lantern on its cord, shining in `colour`. -> canvas, 22 units wide and 50 high */
 function lanternPicture(colour) {
     const canvas = document.createElement('canvas'), scale = 4;
@@ -147,7 +162,8 @@ export function createHomeStage(canvas) {
     const pictures = Promise.all(['base-rock', 'base-cavern', 'base-cavern-closed'].map(loadPicture));
     const dark = flat('#2c2124'), shade = flat('#4a352f');
     let size = null, world = 0, built = 0, scroll = 0;
-    const faces = new Map(), ladders = new Map(), lanterns = new Map(); // painted once per shape: the home is laid out again after every tap
+    const faces = new Map(), ladders = new Map(), lanterns = new Map();
+    let rope; // painted once per shape: the home is laid out again after every tap
 
     async function show(layout, { unit, viewWidth, viewHeight, lights = {} }) {
         const turn = ++built;
@@ -183,6 +199,8 @@ export function createHomeStage(canvas) {
         }
         const shape = layout.rooms.map((room) => `${room.id}@${room.x}`).join();
         if (!faces.has(shape)) faces.set(shape, rockFace(layout, rock));
+        const ropeTop = H - SCENE.upperFloor;
+        stage.panel('rope', [[-20, ropeTop - 290, 0], [20, ropeTop - 290, 0], [-20, ropeTop, 0], [20, ropeTop, 0]], rope ??= ropePicture());
         stage.panel('face', [[0, 0, 0], [W, 0, 0], [0, H, 0], [W, H, 0]], faces.get(shape));
         canvas.hidden = false;
         look(scroll);
