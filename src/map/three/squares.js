@@ -106,7 +106,7 @@ export function cutSquare({ positions, colors, surfaces, along, indices }, { col
         if (outline.some((n, i) => (i % 2 ? n < y0 || n > y1 : n < x0 || n > x1))) outline = half(half(half(half(outline, 1, 0, -x0), -1, 0, x1), 0, 1, -y0), 0, -1, y1);
         if (outline.length < 6) continue;
         const look = [colors[a], colors[a + 1], colors[a + 2]].map((part) => Math.round(Math.min(1, part) * 255)), surface = surfaces[indices[t]];
-        const name = ((look[0] * 256 + look[1]) * 256 + look[2]) * 16 + surface;
+        const name = ((look[0] * 256 + look[1]) * 256 + look[2]) * 32 + surface;
         if (!kinds.has(name)) kinds.set(name, kinds.size);
         const kind = kinds.get(name) * 2 ** 32, on = wayAt(positions, along, indices[t], indices[t + 1], indices[t + 2]);
         const corner = (x, y) => {

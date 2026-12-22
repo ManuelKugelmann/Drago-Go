@@ -1,16 +1,19 @@
 // How the shapes of the 3D map are painted: small shaders without lights (the light is baked into the colours), all
 // of them fading into the same haze. Colours are used as they are, without conversion.
+import { PER_STRIP, PER_WIDTH, STRIPS } from '../../three/borders.js';
 import { STEEPEST } from '../../three/hillshade.js';
 import { EYE_M, RIM_M } from '../../three/horizon.js';
 import { NET_M, NET_SIDE } from '../../three/relief.js';
-import { COMING_UP_M } from '../../three/scale.js';
+import { COMING_UP_M, WAY_M } from '../../three/scale.js';
 import { WAY } from '../../three/shadows.js';
 import { CURRENT, CURRENT_STEPS, NOWHERE, WAY_STEPS } from '../../three/squares.js';
 import { TRIMS } from '../../three/facades.js';
 import { GABLE, STONES } from '../../three/marks.js';
-import { FACADES, REPEAT_M, SURFACE, WALL_LIGHT, WINDOW_M } from '../../three/surfaces.js';
-import { BackSide, DoubleSide, EqualStencilFunc, IncrementStencilOp, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
+import { FACADES, REPEAT_M, SKIN_PX, SURFACE, WALL_LIGHT, WINDOW_M } from '../../three/surfaces.js';
+import { BackSide, CustomBlending, DoubleSide, EqualStencilFunc, IncrementStencilOp, OneFactor, ShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor } from 'three';
 
+/** A soft edge decides how much of the point is covered; the picture itself stays solid, or the page shines through. */
+export const CUT = { alphaToCoverage: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };
 /** Shared by all materials; the view sets them once per picture. */
 export const shared = {
     time: { value: 0 },
@@ -135,8 +138,15 @@ export function groundMaterial(skins, bare = false) {
             void main() {
                 float surface = floor(vSurface + 0.5);
                 vec2 hill = lying(vAt);
-                vec3 c;
-                if (surface == ${SURFACE.water}.0) {
+                vec3 c; float there = 1.0;
+                if (surface == ${SURFACE.border}.0) {
+                    // a painted strip: what is half clear takes the colour of its own ground, the rest keeps its own; no deeper into the small pictures than a strip stays apart from its neighbours
+                    vec2 at = vec2(vOn.x / ${PER_WIDTH * 8}.0, 1.0 - vOn.y / ${PER_STRIP * Object.keys(STRIPS).length}.0), fine = fwidth(at) * ${SKIN_PX}.0;
+                    vec4 strip = textureLod(skins, vec3(at, surface), clamp(log2(max(fine.x, fine.y)), 0.0, 2.6));
+                    there = clamp((strip.a - 0.45) / max(fwidth(strip.a), 0.05) + 0.5, 0.0, 1.0) * (1.0 - smoothstep(330.0, 520.0, length(vSeen)));
+                    if (there < 0.05) discard;
+                    c = mix(vColor * strip.rgb * 2.0, strip.rgb, smoothstep(0.84, 0.97, strip.a));
+                } else if (surface == ${SURFACE.water}.0) {
                     // two layers of ripples: a stream carries them along, on a lake they drift past each other
                     vec2 one = vOn.xy + (vOn.z > 0.5 ? vec2(-1.7, 0.0) : vec2(0.35, 0.12)) * time, two = (vOn.xy + (vOn.z > 0.5 ? vec2(-1.1, 0.0) : vec2(-0.22, 0.30)) * time) * 0.63 + 11.0;
                     float share = 0.45;
@@ -151,6 +161,12 @@ export function groundMaterial(skins, bare = false) {
                     float glint = smoothstep(1.16, 1.42, vOn.z > 1.5 ? mix(near.g, wide.g, share) * 1.12 : near.g * wide.g) * (1.0 - far());
                     c = vColor * mix(near, wide, share) + glint * vec3(0.20, 0.22, 0.20);
                 } else if (surface == ${SURFACE.field}.0) c = fields(vAt, vOn.z > 1.5 ? normalize(vOn.xy) : vec2(0.94, 0.34), vColor);
+                else if (surface == ${SURFACE.earth}.0 && vOn.z > 0.5) {
+                    // a track: two worn lanes, and grass between them
+                    float side = abs(vOn.y - ${(WAY_M.track / 2).toFixed(2)}), near = 1.0 - smoothstep(200.0, 380.0, length(vSeen)), wild = skin(${SURFACE.grass}.0, vAt).g;
+                    c = vColor * skin(${SURFACE.gravel}.0, vOn.yx) * (1.0 - 0.24 * near * (1.0 - smoothstep(0.16, 0.36, abs(side - 0.78))));
+                    c = mix(c, vec3(0.55, 0.70, 0.30) * wild, near * (1.0 - smoothstep(0.18, 0.42, side + 0.3 * (1.0 - wild))));
+                }
                 // the rows of stones lie across the street
                 else c = vColor * skin(surface, vOn.z > 0.5 ? vOn.yx : vAt);
                 // far away the brush strokes grow calm, or a wide meadow looks woven
@@ -160,8 +176,9 @@ export function groundMaterial(skins, bare = false) {
                 // the ring: how far the child reaches
                 float off = length(vAt - reach.xy) - reach.z, soft = fwidth(off);
                 float ring = max(0.13 * step(off, 0.0), 0.85 * (1.0 - smoothstep(0.9, 0.9 + soft, abs(off))));
-                gl_FragColor = vec4(mix(c, vec3(${RING.map((part) => part.toFixed(2)).join(', ')}), ring * (1.0 - far())), 1.0);
+                gl_FragColor = vec4(mix(c, vec3(${RING.map((part) => part.toFixed(2)).join(', ')}), ring * (1.0 - far())), there);
             }`,
+        ...(bare ? {} : CUT),
         depthWrite: bare, polygonOffset: bare, polygonOffsetFactor: 1, polygonOffsetUnits: 8
     });
 }

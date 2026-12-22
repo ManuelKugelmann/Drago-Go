@@ -6,6 +6,7 @@ import { hash } from '../spawn.js';
 import { inPolygon } from '../tiles/ask.js';
 import { createBuilder } from './builder.js';
 import { facadeOf } from './facades.js';
+import { addBridge, bridgesOf } from './bridges.js';
 import { SLOPED, addHouse, roofChoice } from './house.js';
 import { crownTowers, markChurches } from './churches.js';
 import { inside, middle, signedArea } from './rings.js';
@@ -129,9 +130,13 @@ function settle(houses, outlines) {
     }
 }
 
-/** things: of one piece; piece: its edges [x0, y0, x1, y1]. -> [{ x, y (its middle), houses: [{ rings, height, base, colour, stand, modern, top, church, guessed }] }] (the last three: churches.js) */
+/** things: of one piece; piece: its edges [x0, y0, x1, y1]. -> [{ x, y (its middle), houses: [{ rings, height, base, colour, stand, modern, top, church, guessed }] (the last three: churches.js), bridges: bridges.js }] */
 export function blocksOf(things, piece) {
-    const blocks = new Map();
+    const blocks = new Map(), blockAt = (x, y) => {
+        const col = Math.floor((x - piece[0]) / BLOCK_M), row = Math.floor((y - piece[1]) / BLOCK_M), key = `${col}:${row}`;
+        if (!blocks.has(key)) blocks.set(key, { x: piece[0] + (col + 0.5) * BLOCK_M, y: piece[1] + (row + 0.5) * BLOCK_M, houses: [], bridges: [] });
+        return blocks.get(key);
+    };
     let ways = null;
     for (const thing of things) {
         if (thing.layer !== 'building' || thing.kind !== 'area' || thing.props.hide_3d) continue;
@@ -143,11 +148,10 @@ export function blocksOf(things, piece) {
             // the overlap with the neighbour belongs to the neighbour
             if (x < piece[0] || y < piece[1] || x >= piece[2] || y >= piece[3]) continue;
             if (height === HEIGHT_UNKNOWN_M && !base && underground(rings, ways ??= openWays(things))) continue;
-            const col = Math.floor((x - piece[0]) / BLOCK_M), row = Math.floor((y - piece[1]) / BLOCK_M), key = `${col}:${row}`;
-            if (!blocks.has(key)) blocks.set(key, { x: piece[0] + (col + 0.5) * BLOCK_M, y: piece[1] + (row + 0.5) * BLOCK_M, houses: [] });
-            blocks.get(key).houses.push({ rings, height: raised(height), base: raised(base), colour: thing.props.colour });
+            blockAt(x, y).houses.push({ rings, height: raised(height), base: raised(base), colour: thing.props.colour });
         }
     }
+    for (const bridge of bridgesOf(things, piece)) blockAt(...bridge.line[0]).bridges.push(bridge);
     const all = [...blocks.values()];
     const houses = all.flatMap((block) => block.houses);
     const outlines = things.filter((thing) => thing.layer === 'building' && thing.kind === 'area' && thing.props.hide_3d).flatMap((thing) => thing.parts).filter(([ring]) => ring?.length >= 3);
@@ -183,5 +187,6 @@ export function raiseBlock(block, frame) {
         addHouse(builder, ring, holes, church || top ? height : storeyed(height), church ? base : storeyed(base), { ...face, castle, wall: wallOf(colour, face.wall), roof: top === 'dome' ? COPPER : top === 'spire' ? spire : tone, top: castle ? TERRACE : lid, deck, church: Boolean(church), modern, tiles: top !== 'dome' && (pick >>> 5) % 3 === 0 ? SURFACE.shingles : SURFACE.tiles }, top ?? kind);
         while (stands.length < builder.count * 2) stands.push(...stand);
     }
+    for (const bridge of block.bridges ?? []) addBridge(builder, bridge, (x, y) => stands.push(x, y));
     return { ...builder.mesh(), stands: Float32Array.from(stands) };
 }

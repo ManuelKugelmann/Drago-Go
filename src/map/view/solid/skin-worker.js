@@ -2,9 +2,10 @@
 // they show – blades in a meadow, leaves on a forest floor, stones, tiles, windows. Middle grey leaves the colour of the
 // vertex as it is, lighter and darker, warmer and colder paint shifts it. Told { pictures: surface -> address }
 // it takes those that load instead of painting them. It sends one after the other as { surface, pixels } to skins.js, and null at the end; the
-// alpha tells where glass is.
+// alpha tells where glass is, or of the strips what is cut out.
 import { canvasOf } from '../../drawn.js';
 import { SURFACE } from '../../three/surfaces.js';
+import { bled, hems } from './skins/borders.js';
 import { SIZE, board } from './skins/brush.js';
 import { church } from './skins/church.js';
 import { earth, field, grass, gravel, paving, rock, water, wood } from './skins/ground.js';
@@ -17,15 +18,15 @@ import { sky } from './skins/sky.js';
 import { timber } from './skins/timber.js';
 
 /** What is seen first is painted first. */
-const PAINTERS = { grass, sky, wall, tiles, paving, shingles, timber, brick, lodge, masonry, church, wood, gravel, earth, water, field, lid, rock };
+const PAINTERS = { grass, sky, wall, tiles, paving, border: hems, shingles, timber, brick, lodge, masonry, church, wood, gravel, earth, water, field, lid, rock };
 const GLAZED = [wall, timber, brick, lodge, masonry, church];
 
-/** ctx: a finished painting. glass: where panes are, white on black, or null. */
+/** ctx: a finished painting. glass: where panes are, white on black, or null; 'own': the alpha of the painting is kept. */
 function send(name, ctx, glass) {
-    const from = ctx.getImageData(0, 0, SIZE, SIZE).data, panes = glass?.getImageData(0, 0, SIZE, SIZE).data, pixels = new Uint8Array(from.length), row = SIZE * 4;
+    const own = glass === 'own', painted = ctx.getImageData(0, 0, SIZE, SIZE).data, from = own ? bled(painted) : painted, panes = own ? null : glass?.getImageData(0, 0, SIZE, SIZE).data, pixels = new Uint8Array(from.length), row = SIZE * 4;
     // a picture starts at its top, a texture at its foot
     for (let y = 0; y < SIZE; y++) pixels.set(from.subarray(y * row, (y + 1) * row), (SIZE - 1 - y) * row);
-    for (let i = 3; i < pixels.length; i += 4) pixels[i] = panes ? panes[((SIZE - 1 - Math.floor(i / row)) * row) + (i % row) - 3] : 0;
+    if (!own) for (let i = 3; i < pixels.length; i += 4) pixels[i] = panes ? panes[((SIZE - 1 - Math.floor(i / row)) * row) + (i % row) - 3] : 0;
     postMessage({ surface: SURFACE[name], pixels }, [pixels.buffer]);
 }
 
@@ -42,14 +43,15 @@ async function load(address) {
 onmessage = async ({ data: { pictures } }) => {
     const loading = Object.fromEntries(Object.entries(pictures).map(([name, address]) => [name, load(address)]));
     for (const [name, paint] of Object.entries(PAINTERS)) {
-        const picture = await loading[name];
+        const picture = await loading[name], kept = name === 'border' ? 'own' : null;
         if (picture) {
             const [, ctx] = canvasOf(SIZE, SIZE);
             ctx.drawImage(picture, 0, 0, SIZE, SIZE);
             picture.close();
-            send(name, ctx, null);
+            send(name, ctx, kept);
             continue;
         }
+        if (kept) { send(name, hems(), kept); continue; }
         const paper = board(97 + SURFACE[name] * 13), [, glass] = canvasOf(SIZE, SIZE);
         glass.fillRect(0, 0, SIZE, SIZE);
         paint(paper, glass);

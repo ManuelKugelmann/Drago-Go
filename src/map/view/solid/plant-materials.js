@@ -1,10 +1,10 @@
 // What the plants of the 3D map are drawn with: pictures that turn to the eye, trees with a body, and the shadows of both.
-import { CustomBlending, DoubleSide, OneFactor, ShaderMaterial, Vector4, ZeroFactor } from 'three';
+import { DoubleSide, ShaderMaterial, Vector4 } from 'three';
 import { CARDS, TIERS, cutOf } from '../../three/conifers.js';
 import { BODY_M, CLUMPS, CROWNS, FADE_M, TREES } from '../../three/crowns.js';
 import { WAY } from '../../three/shadows.js';
 import { CELLS } from '../../three/sheet-cells.js';
-import { FAR, HAZE, LAND, ONCE, PLACE, shared } from './materials.js';
+import { CUT, FAR, HAZE, LAND, ONCE, PLACE, shared } from './materials.js';
 
 // The wind: it swings what stands, and comes in gusts that run over the land.
 const WIND = 'float wind(vec2 at) { float gust = 0.55 + 0.45 * sin(time * 0.33 - dot(at, vec2(0.016, 0.009))); return (0.004 + 0.012 * gust) * sin(time * 1.1 + at.x * 0.21 + at.y * 0.17) + 0.007 * gust; }';
@@ -32,9 +32,7 @@ export function plantMaterial(sheet, side) {
                 if (a < 0.05 || length(vSeen) > hazeAt.y) discard;
                 gl_FragColor = vec4(hazed(c.rgb / max(c.a, 0.01)), a);
             }`,
-        side: DoubleSide, alphaToCoverage: true,
-        // the soft edge decides how much of the point is covered; the picture itself stays solid, or the page shines through
-        blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor
+        side: DoubleSide, ...CUT
     });
 }
 
@@ -114,8 +112,7 @@ export function crownMaterial(sheet, side) {
                 }
                 gl_FragColor = vec4(hazed(paint), a);
             }`,
-        side: DoubleSide, alphaToCoverage: true,
-        blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor
+        side: DoubleSide, ...CUT
     });
 }
 

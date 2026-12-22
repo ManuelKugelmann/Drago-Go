@@ -7,7 +7,10 @@ import { LAND, groundOf } from '../src/map/three/ground.js';
 import { blocksOf, raiseBlock, raised, storeyed, wallOf } from '../src/map/three/houses.js';
 import { signedArea } from '../src/map/three/rings.js';
 import { createBuilder } from '../src/map/three/builder.js';
+import { PER_STRIP, STRIPS, addBorder, shoresOf } from '../src/map/three/borders.js';
+import { addBridge, bridgesOf } from '../src/map/three/bridges.js';
 import { fortify } from '../src/map/three/castle.js';
+import { inside } from '../src/map/three/rings.js';
 import { TRIMS, facadeOf } from '../src/map/three/facades.js';
 import { GABLE, STONES } from '../src/map/three/marks.js';
 import { besideWays, countedTrees, strewnTrees } from '../src/map/three/plants.js';
@@ -318,6 +321,45 @@ test('castles: battlements all around, turrets at the corners that point outward
     assert.ok(build([[0, 0], [30, 0], [30, 0.2], [30, 20], [0, 20]]).positions.every(Number.isFinite));
     // a town hall of 90 x 60 m stays cheap
     assert.ok(build([[0, 0], [90, 0], [90, 60], [0, 60]]).indices.length / 3 < 1300);
+});
+
+test('bridges: over water only, a footway belongs to the road beside it, and the two parts of one that is cut meet', () => {
+    const river = { ...area('water', 'river', [square(0, 40, 200)]), parts: [[[[-50, 40], [250, 40], [250, 60], [-50, 60]]]] }, piece = [0, 0, 100, 100], next = [100, 0, 200, 100];
+    const way = (line, kind = 'minor', brunnel = 'bridge') => ({ layer: 'transportation', class: kind, kind: 'line', parts: [line], props: { brunnel } });
+    const over = way([[30, 35], [30, 65]]), foot = way([[35, 35], [35, 65]], 'path'), dry = way([[60, 5], [60, 25]]), slant = way([[85, 35], [130, 65]]);
+    assert.deepEqual(bridgesOf([river, over, foot, dry, way([[70, 35], [70, 65]], 'minor', ''), way([[80, 35], [80, 65]], 'rail')], piece).map(({ line, cut }) => [line[0][0], ...cut]), [[30, false, false]]);
+    const [left] = bridgesOf([river, slant], piece), [right] = bridgesOf([river, slant], next);
+    assert.deepEqual([left.cut, right.cut], [[false, true], [true, false]]);
+    close(left.line.at(-1)[0], 100); close(right.line[0][0], 100); close(left.line.at(-1)[1], right.line[0][1]);
+    const raised = (bridge) => { const builder = createBuilder({ colors: true, surfaces: true, marks: true }), stands = []; addBridge(builder, bridge, (x, y) => stands.push(x, y)); return { ...builder.mesh(), stands }; };
+    const deck = (mesh, x) => Math.max(...[...mesh.surfaces].flatMap((surface, i) => (surface === SURFACE.paving && Math.abs(mesh.stands[i * 2] - x) < 0.5 ? [mesh.positions[i * 3 + 2]] : [])));
+    const [a, b, whole] = [raised(left), raised(right), raised({ line: over.parts[0], width: 7, kind: 'minor' })];
+    close(deck(a, 100), deck(b, 100), 0.01);
+    assert.ok(deck(a, 85) < 0.2 && deck(b, 130) < 0.2 && deck(a, 100) > 3);
+    for (const mesh of [a, b, whole]) assert.ok(mesh.positions.every(Number.isFinite) && mesh.stands.length === mesh.surfaces.length * 2 && mesh.indices.length / 3 < 500);
+});
+
+test('borders: strips face up, their own ground lies on the side that is asked for; no shore where two waters touch or a stream flows in', () => {
+    const strip = (line, look) => { const builder = createBuilder({ colors: true, surfaces: true }), along = addBorder(builder, line, { wide: 2, strip: STRIPS.bank, color: [1, 1, 1], ...look }); return { ...builder.mesh(), along }; };
+    for (const own of [1, -1]) {
+        const { positions, indices, along } = strip([[0, 0], [10, 0], [10, 10]], { off: 3, own });
+        for (let t = 0; t < indices.length; t += 3) {
+            const [p, q, s] = [0, 1, 2].map((k) => [positions[indices[t + k] * 3], positions[indices[t + k] * 3 + 1]]);
+            assert.ok((q[0] - p[0]) * (s[1] - p[1]) - (s[0] - p[0]) * (q[1] - p[1]) > 0);
+        }
+        // to the right of a way to the east is the south
+        close(positions[1], -3 - own); close(positions[4], -3 + own);
+        assert.ok(along[1] < along[3] && Math.floor(along[1] / PER_STRIP) === STRIPS.bank && Math.floor(along[3] / PER_STRIP) === STRIPS.bank);
+    }
+    const ring = strip([...square(0, 0, 20), [0, 0]], { off: 0, own: 1 });
+    assert.equal(ring.indices.length / 3, 8, 'it closes');
+    const lake = area('water', 'river', [square(0, 0, 40)]), beside = area('water', 'river', [square(40, 0, 40)]), stream = { layer: 'waterway', class: 'stream', kind: 'line', parts: [[[20, 80], [20, 20]]], props: {}, box: [20, 20, 20, 80] };
+    const shores = shoresOf([lake, beside], [stream]), points = shores.flatMap(({ line }) => line);
+    assert.ok(shores.every(({ river }) => river));
+    assert.ok(!points.some(([x, y]) => Math.abs(x - 40) < 0.1 && y > 1 && y < 39), 'not between the two');
+    assert.ok(!shores.some(({ line }) => line.some(([x, y], i) => i && Math.abs(y - 40) < 0.1 && Math.min(x, line[i - 1][0]) < 20 && Math.max(x, line[i - 1][0]) > 20)), 'the mouth of the stream is open');
+    assert.equal(shoresOf([area('water', 'lake', [square(0, 0, 40)])], []).length, 1);
+    for (const turned of [square(0, 0, 40), square(0, 0, 40).reverse()]) { const [{ line: [a, b] }] = shoresOf([area('water', 'lake', [turned])], []); assert.ok(inside(...[(a[0] + b[0]) / 2 - (b[1] - a[1]) / 8, (a[1] + b[1]) / 2 + (b[0] - a[0]) / 8], square(0, 0, 40)), 'the water is to the left'); }
 });
 
 test('large houses: sloped where they are slim, along their walls only where they are wide, flat where they are low or modern', () => {

@@ -7,8 +7,9 @@ import { addArea } from '../src/map/three/area.js';
 import { eyeOf, overLand } from '../src/map/three/eye.js';
 import { blurred, hillshade } from '../src/map/three/hillshade.js';
 import { HEIGHT_PX, HEIGHT_ZOOM, NET_M, NET_SIDE, createHeights, createRelief, heightsOf, hitLand, SHADE_SIDE } from '../src/map/three/relief.js';
+import { PER_STRIP, STRIPS } from '../src/map/three/borders.js';
 import { curved, junctionsOf } from '../src/map/three/bends.js';
-import { groundOf } from '../src/map/three/ground.js';
+import { BEGINS_M, groundOf } from '../src/map/three/ground.js';
 import { WAY_M } from '../src/map/three/scale.js';
 import { CURRENT, CURRENT_STEPS, NOWHERE, SQUARE_M, WAY_STEPS, cutSquare, squaresOf } from '../src/map/three/squares.js';
 import { SURFACE } from '../src/map/three/surfaces.js';
@@ -114,10 +115,12 @@ test('squares: paving follows its way, metre by metre, and everything else lies 
     let paved = 0;
     for (let i = 0; i < cut.points.length / 2; i++) {
         const surface = cut.looks[i * 4 + 3], [u, v] = [cut.ons[i * 2], cut.ons[i * 2 + 1]];
+        if (surface === SURFACE.border) { assert.equal(Math.floor(v / WAY_STEPS / PER_STRIP), STRIPS.cobbles); continue; }
         if (surface !== SURFACE.paving) { assert.equal(u, NOWHERE); continue; }
         const [x, y] = place(cut, square, i), along = (x - 20) * dx + (y - 20) * dy;
         paved++;
-        if (along > 0 && along < long) close(u / WAY_STEPS, along, 0.1);
+        if (along > 0 && along < long) close(u / WAY_STEPS, along + BEGINS_M, 0.1);
+        assert.ok(u > 0, 'its round ends have metres, too');
         assert.ok(v / WAY_STEPS <= WAY_M.minor + 0.1);
     }
     assert.ok(paved > 12, 'cut along the net');
@@ -139,7 +142,7 @@ test('squares: the furrows of a field run along its longest edge, but not along 
     const field = (ring) => ({ layer: 'landcover', kind: 'area', class: 'farmland', props: {}, parts: [[ring]] });
     const mesh = groundOf([field([[10, 10], [110, 60], [90, 100], [10, 60]])]), square = squaresOf(mesh, [0, 0, SQUARE_M, SQUARE_M]).find((one) => one.col === 0 && one.row === 0), cut = cutSquare(mesh, square), long = Math.hypot(100, 50);
     assert.ok(cut.ons.length > 8);
-    for (let i = 0; i < cut.ons.length; i += 2) { close((cut.ons[i] - CURRENT) / CURRENT_STEPS, 100 / long, 0.01); close((cut.ons[i + 1] - CURRENT) / CURRENT_STEPS, 50 / long, 0.01); }
+    for (let i = 0; i < cut.ons.length; i += 2) if (cut.looks[i * 2 + 3] === SURFACE.field) { close((cut.ons[i] - CURRENT) / CURRENT_STEPS, 100 / long, 0.01); close((cut.ons[i + 1] - CURRENT) / CURRENT_STEPS, 50 / long, 0.01); }
 });
 
 test('streets: a bend becomes an arc within the corner, the ends stay, and junctions are found', () => {
