@@ -9,9 +9,9 @@
     flex-direction: column;
     align-items: center;
     gap: 10px;
-    /* the painted picture of the game, of an evening, under a light veil; without one, the plain ground */
+    /* the painted picture of the game, of an evening; without one, the plain ground.
+       Words that stand on it are light: 5.6 to 1 and more on each of the pictures */
     background:
-        linear-gradient(rgb(13 40 51 / 0.3), rgb(13 40 51 / 0.18) 30%, rgb(13 40 51 / 0.3)),
         var(--art, none) center / cover no-repeat,
         var(--ground, #0d2833);
     color: var(--text, #f3f7f4);

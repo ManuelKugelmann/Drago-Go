@@ -1,6 +1,7 @@
 // The things in the dragons' home, drawn by code. Each is { width, height, svg(state) }: drawn in a box
 // `width` wide and `height` high whose bottom centre (0, 0) stands on the floor. Pure strings.
 
+import { paintedThing } from './painted.js';
 import { toySvg } from './toys.js';
 
 const WOOD = '#9a6a3c', WOOD_DARK = '#6e4726', WOOD_LIGHT = '#c1894f', STRAW = '#e2b858', BERRY = '#d8366f';
@@ -151,10 +152,10 @@ export const THINGS = {
     toy: { width: 64, height: 68, svg: ({ game } = {}) => toySvg(game) },
 };
 
-/** The picture of a thing as an <svg> string. */
+/** The picture of a thing as an <svg> string: painted where the pictures are there, else drawn. */
 export function thingSvg(id, state) {
     const thing = THINGS[id];
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-thing.width / 2} ${-thing.height} ${thing.width} ${thing.height + 6}" aria-hidden="true">${thing.svg(state)}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-thing.width / 2} ${-thing.height} ${thing.width} ${thing.height + 6}" aria-hidden="true">${paintedThing(id, state) ?? thing.svg(state)}</svg>`;
 }
 
 /** The picture in a wish bubble. wish: { kind, id? } as in wishes.js */
