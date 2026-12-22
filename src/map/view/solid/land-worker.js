@@ -15,6 +15,7 @@ const MAP_URL = 'https://tiles.openfreemap.org/planet';
 const TREES_URL = 'https://vtod1.bayernwolke.de/tiles/web_vektor_by_baeume/{z}/{x}/{y}.pbf';
 const HEIGHTS_URL = 'https://tiles.mapterhorn.com/{z}/{x}/{y}.webp';
 const WANTED = { landuse: [], park: [], landcover: ['subclass'], water: [], waterway: ['brunnel'], transportation: ['brunnel', 'subclass'], building: ['render_height', 'render_min_height', 'hide_3d', 'colour'], poi: ['subclass', 'rank'] };
+const WANTED_NAMES = { transportation_name: ['name', 'subclass', 'brunnel', 'indoor'] };
 const WANTED_TREES = { Baeume: ['hoehe', 'nicht_im_wald', 'im_wasser'] };
 
 let address = null, frame = null, land = null, stores = [], tellHeights = null;
@@ -49,8 +50,14 @@ function layOut(turn, anchor) {
     const onTrouble = (error) => send({ what: 'trouble', text: String(error) });
     const things = (wanted) => (bytes, tile) => (bytes.length ? decodeTile(bytes, tile, frame, wanted) : []);
     const pieces = createTileStore({
-        template, zoom: PIECE_ZOOM, decode: things(WANTED), frame, onTrouble,
-        onTile(tile, things) { send({ what: 'things', tile: { x: tile.x, y: tile.y }, things }); built.addPiece(tile, things); ring(); },
+        template, zoom: PIECE_ZOOM, decode: things({ ...WANTED, ...WANTED_NAMES }), frame, onTrouble,
+        onTile(tile, content) {
+            // the names are for the signs only; the page asks for what lies where
+            const named = (one) => one.layer in WANTED_NAMES, names = content.filter(named), rest = content.filter((one) => !named(one));
+            send({ what: 'things', tile: { x: tile.x, y: tile.y }, things: rest });
+            built.addPiece(tile, rest, names);
+            ring();
+        },
         onDrop(tile) { send({ what: 'forget', tile: { x: tile.x, y: tile.y } }); built.dropPiece(tile); ring(); }
     });
     const trees = counted && createTileStore({

@@ -110,3 +110,14 @@ test('picture sheet: every plant has a cell of its own and a file', () => {
     assert.ok(cells.every((cell) => cell < SHEET_SIDE ** 2));
     assert.deepEqual(Object.keys(FILES), Object.keys(CELLS));
 });
+
+test('houses: a building people walk over lies under the ground and is not raised; a real house stays', () => {
+    const piece = [0, 0, 1000, 1000], building = (props) => area('building', undefined, [square(100, 100, 50)], props);
+    const way = (props = {}, y = 125) => ({ layer: 'transportation', class: 'path', kind: 'line', parts: [[[80, y], [170, y]]], props });
+    const count = (...things) => blocksOf(things, piece).reduce((sum, block) => sum + block.houses.length, 0);
+    assert.equal(count(building({ render_height: 5 }), way()), 0);
+    assert.equal(count(building({ render_height: 5 })), 1);
+    assert.equal(count(building({ render_height: 5 }), way({}, 160)), 1, 'the way runs beside it');
+    assert.equal(count(building({ render_height: 12 }), way()), 1, 'somebody has measured it');
+    for (const props of [{ brunnel: 'tunnel' }, { brunnel: 'bridge' }, { subclass: 'corridor' }]) assert.equal(count(building({ render_height: 5 }), way(props)), 1);
+});

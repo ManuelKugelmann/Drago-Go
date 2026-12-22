@@ -8,6 +8,7 @@ import { FETCH_M } from '../../three/scale.js';
 import { SHEET_SIDE } from '../../three/sheet-cells.js';
 import { SQUARE_M } from '../../three/squares.js';
 import { SURFACE } from '../../three/surfaces.js';
+import { createSigns } from './signs.js';
 import { groundMaterial, houseMaterial, plantMaterial, shadowMaterial, shared } from './materials.js';
 
 /** So many bytes go to the graphics card with one picture; what is larger goes alone. */
@@ -61,6 +62,7 @@ const popped = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
  */
 export function createWorld(scene, { skins, sheet, relief, still }) {
     const ground = groundMaterial(skins), bare = groundMaterial(skins, true), houses = houseMaterial(skins), plants = plantMaterial(sheet, SHEET_SIDE), shadows = shadowMaterial();
+    const signs = createSigns(scene);
     const up = new Map(); // key -> { meshes, plants: how many, box: { x, y, side, tall, unit } for what is left out when it is out of sight }
     const rising = new Map(); // key -> { meshes, start }
     let ready = []; // messages of the worker that wait for their picture
@@ -161,12 +163,13 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
             rise(key, one.meshes);
         },
         grove: ({ key, spots }) => plant(key, spots),
+        signs: ({ list }) => signs.show(list),
         drop({ key }) { for (const one of [...up.keys()]) if (one === key || one.startsWith(`${key} `)) drop(one); }
     };
 
     return {
         /** One of every material, so the graphics card can get ready for them (solid.js). */
-        materials: () => [ground, bare, houses, plants, shadows],
+        materials: () => [ground, bare, houses, plants, shadows, signs.material],
         /** The worker has something ready. */
         take(message) { ready.push(message); },
         /** Puts up some of what is ready, and lets things rise. now: ms. -> whether anything new is to be seen */
@@ -206,6 +209,7 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
         },
         clear() {
             ready = [];
+            signs.show([]);
             hills = null;
             relief.clear();
             shared.risen.value = relief.share = 0;

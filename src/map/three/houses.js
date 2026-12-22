@@ -5,7 +5,7 @@ import { rgbOf } from '../drawn.js';
 import { hash } from '../spawn.js';
 import { createBuilder } from './builder.js';
 import { addHouse, roofChoice } from './house.js';
-import { signedArea } from './rings.js';
+import { inside, signedArea } from './rings.js';
 
 export const BLOCK_M = 160;
 const WALLS = [WORLD_COLORS.wall, '#f7ecd6', '#eed3ae', '#e9d9c6'].map(rgbOf);
@@ -31,9 +31,40 @@ export function wallOf(colour, plain) {
  */
 export const raised = (metres) => (metres <= 8 ? metres : Math.min(32, 8 + (metres - 8) * 0.3));
 
+/** What the map says of a building whose height nobody has told. */
+const HEIGHT_UNKNOWN_M = 5;
+/** So many metres of ways run over the roof of an underground building; only large ones are asked. */
+const OVER_M = 30, STEP_M = 3, UNDERGROUND_FROM_M2 = 250;
+const INDOORS = new Set(['corridor', 'platform', 'steps']);
+
+/** Points along the ways one can walk or drive on under the open sky, STEP_M apart. */
+function openWays(things) {
+    const points = [];
+    for (const { layer, kind, class: type, props, parts } of things) {
+        if (layer !== 'transportation' || kind !== 'line' || props.brunnel || type === 'rail' || type === 'transit' || INDOORS.has(props.subclass)) continue;
+        for (const line of parts) {
+            for (let i = 1; i < line.length; i++) {
+                const [ax, ay] = line[i - 1], dx = line[i][0] - ax, dy = line[i][1] - ay, length = Math.hypot(dx, dy);
+                for (let s = STEP_M / 2; s < length; s += STEP_M) points.push([ax + (dx * s) / length, ay + (dy * s) / length]);
+            }
+        }
+    }
+    return points;
+}
+
+/** Whether a building lies under the ground (a station, a garage): people walk over it. The map does not say so itself. */
+function underground([ring, ...holes], ways) {
+    if (Math.abs(signedArea(ring)) < UNDERGROUND_FROM_M2) return false;
+    const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    let over = 0;
+    for (const [x, y] of ways) if (x > x0 && x < x1 && y > y0 && y < y1 && inside(x, y, ring) && !holes.some((hole) => inside(x, y, hole))) over += STEP_M;
+    return over >= OVER_M;
+}
+
 /** things: of one piece; piece: its edges [x0, y0, x1, y1]. -> [{ x, y (its middle), houses: [{ rings, height, base, colour }] }] */
 export function blocksOf(things, piece) {
     const blocks = new Map();
+    let ways = null;
     for (const thing of things) {
         if (thing.layer !== 'building' || thing.kind !== 'area' || thing.props.hide_3d) continue;
         const height = Number(thing.props.render_height) || 5, base = Number(thing.props.render_min_height) || 0;
@@ -43,6 +74,7 @@ export function blocksOf(things, piece) {
             const [x, y] = rings[0][0];
             // the overlap with the neighbour belongs to the neighbour
             if (x < piece[0] || y < piece[1] || x >= piece[2] || y >= piece[3]) continue;
+            if (height === HEIGHT_UNKNOWN_M && !base && underground(rings, ways ??= openWays(things))) continue;
             const col = Math.floor((x - piece[0]) / BLOCK_M), row = Math.floor((y - piece[1]) / BLOCK_M), key = `${col}:${row}`;
             if (!blocks.has(key)) blocks.set(key, { x: piece[0] + (col + 0.5) * BLOCK_M, y: piece[1] + (row + 0.5) * BLOCK_M, houses: [] });
             blocks.get(key).houses.push({ rings, height: raised(height), base: raised(base), colour: thing.props.colour });

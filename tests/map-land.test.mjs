@@ -23,7 +23,7 @@ function made(options = { counted: true }) {
     const things = [area('landcover', 'grass', x0, y0, x1 - x0)];
     for (let x = x0 + 5; x < x1; x += 60) for (let y = y0 + 5; y < y1; y += 60) things.push(house(x, y));
     land.around(HERE.lat, HERE.lon);
-    land.addPiece(tile, things);
+    land.addPiece(tile, things, [{ layer: 'transportation_name', class: 'minor', kind: 'line', parts: [[[-200, 20], [200, 20]]], props: { name: 'Drachenweg' } }]);
     return { land, sent, tile, things, all() { while (land.step()); return sent; } };
 }
 /** The middle of a block of houses, from the child. */
@@ -69,7 +69,7 @@ test('land: a forgotten piece is taken down with all that stands on it', () => {
     assert.ok(all().filter((one) => one.what === 'block' || one.what === 'ground').every((one) => one.key.startsWith(`${piece} `)));
     sent.length = 0;
     land.dropPiece(tile);
-    assert.deepEqual(all().filter((one) => one.what !== 'grove'), [{ what: 'drop', key: piece }]);
+    assert.deepEqual(all().filter((one) => one.what !== 'grove'), [{ what: 'drop', key: piece }, { what: 'signs', list: [] }]);
 });
 
 test('land: small plants follow the child, but not at every step; counted trees are planted once', () => {
@@ -85,6 +85,18 @@ test('land: small plants follow the child, but not at every step; counted trees 
     assert.deepEqual(groves(), []);
     walk(60);
     assert.deepEqual(groves(), ['small']);
+});
+
+test('land: the street signs around the child are told once, and again only when others stand there', () => {
+    const { land, sent, all } = made(), signs = () => sent.filter((one) => one.what === 'signs');
+    all();
+    assert.equal(signs().length, 1);
+    assert.ok(signs()[0].list.length > 0 && signs()[0].list.every((one) => one.name === 'Drachenweg'));
+    const walk = (metres) => { const to = frame.toPlace(0, metres); land.around(to.lat, to.lon); all(); };
+    walk(-70);
+    assert.equal(signs().length, 1);
+    walk(-900);
+    assert.deepEqual(signs().at(-1).list, []);
 });
 
 test('land: where nobody has counted the trees they are strewn', () => {

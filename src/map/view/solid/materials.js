@@ -138,6 +138,34 @@ export function plantMaterial(sheet, side) {
     });
 }
 
+/**
+ * The street signs, one per entry of the attribute spot (x, y, column and row on the picture). cells: [columns, rows] of the
+ * picture, metres: how wide and high a cell stands. Farther signs are built larger, so their names can be read for longer.
+ */
+export function signMaterial(picture, cells, metres) {
+    return new ShaderMaterial({
+        uniforms: { ...shared, picture: { value: picture }, cells: { value: new Vector2(...cells) }, metres: { value: new Vector2(...metres) } },
+        vertexShader: `attribute vec4 spot; uniform vec2 right, cells, metres; varying vec2 vUv; ${FAR} ${LAND}
+            void main() {
+                vec3 place = vec3(spot.xy, land(spot.xy));
+                vec2 size = metres * clamp(length((viewMatrix * vec4(place, 1.0)).xyz) / 270.0, 0.7, 1.7);
+                place += vec3(right * position.x * size.x, position.y * size.y);
+                vUv = vec2((spot.z + 0.5 + position.x) / cells.x, 1.0 - (spot.w + 1.0 - position.y) / cells.y);
+                ${PLACE}
+                // the houses beside it do not hide a name: it counts as much nearer than it is, at the same point of the screen
+                gl_Position = projectionMatrix * vec4(seen.xyz * (1.0 - 80.0 / max(length(seen.xyz), 160.0)), 1.0);
+            }`,
+        fragmentShader: `uniform sampler2D picture; varying vec2 vUv; ${HAZE}
+            void main() {
+                vec4 c = texture2D(picture, vUv);
+                float a = c.a * clear() * (1.0 - far());
+                if (a < 0.02) discard;
+                gl_FragColor = vec4(c.rgb / max(c.a, 0.01) * mix(vec3(1.0), light, 0.5), a);
+            }`,
+        side: DoubleSide, transparent: true, depthWrite: false
+    });
+}
+
 /** The soft shadow at the foot of every plant; same attribute spot. */
 export function shadowMaterial() {
     return new ShaderMaterial({
