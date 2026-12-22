@@ -29,27 +29,30 @@ export function paintedPiece(className, name) {
 /**
  * Moves layers with the sideways pan of `scroller`. The browser does it itself where it can (scroll timeline, Chrome
  * 115+), so the layers keep step with a fast swipe; elsewhere every scroll event sets them.
- * -> { set(layers), stop() }; layers: [{ node, from, to }], the shift in px at both ends of the pan. Call set() again
- * after every change of size.
+ * -> { set(layers), hold(), release(), stop() }; layers: [{ node, from, to }], the shift in px at both ends of the pan.
+ * Call set() again after every change of size. Between hold() and release() somebody else moves the layers.
  */
 export function followPan(scroller) {
     const own = typeof ScrollTimeline === 'function';
-    let layers = [], moves = [];
+    let layers = [], moves = [], held = false;
     const place = () => {
+        if (held) return;
         const range = scroller.scrollWidth - scroller.clientWidth, share = range > 0 ? scroller.scrollLeft / range : 0;
         for (const { node, from, to } of layers) node.style.transform = `translate3d(${from + (to - from) * share}px, 0, 0)`;
     };
     if (!own) scroller.addEventListener('scroll', place, { passive: true });
+    const start = () => {
+        for (const move of moves) move.cancel();
+        place(); // also holds while the timeline has nothing to scroll
+        moves = !own || held ? [] : layers.map(({ node, from, to }) => node.animate(
+            [{ transform: `translate3d(${from}px, 0, 0)` }, { transform: `translate3d(${to}px, 0, 0)` }],
+            { fill: 'both', timeline: new ScrollTimeline({ source: scroller, axis: 'x' }) },
+        ));
+    };
     return {
-        set(next) {
-            for (const move of moves) move.cancel();
-            layers = next;
-            place(); // also holds while the timeline has nothing to scroll
-            moves = !own ? [] : layers.map(({ node, from, to }) => node.animate(
-                [{ transform: `translate3d(${from}px, 0, 0)` }, { transform: `translate3d(${to}px, 0, 0)` }],
-                { fill: 'both', timeline: new ScrollTimeline({ source: scroller, axis: 'x' }) },
-            ));
-        },
+        set(next) { layers = next; start(); },
+        hold() { held = true; start(); },
+        release() { held = false; start(); },
         stop() {
             for (const move of moves) move.cancel();
             scroller.removeEventListener('scroll', place);
