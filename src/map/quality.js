@@ -22,10 +22,10 @@ export function isSlow(frameTimes) {
 
 /**
  * Starts watching. onStepDown(level) is called with 1, then 2, each time the frames stay slow for two
- * spells in a row. -> stop()
+ * spells in a row; from: the level it has already. -> stop()
  */
-export function watchFrameRate(onStepDown) {
-    let level = 0, last = 0, frame = 0, slowSpells = 0, spellStart = 0;
+export function watchFrameRate(onStepDown, from = 0) {
+    let level = from, last = 0, frame = 0, slowSpells = 0, spellStart = 0;
     let times = [];
     const tick = (now) => {
         if (last) times.push(now - last);

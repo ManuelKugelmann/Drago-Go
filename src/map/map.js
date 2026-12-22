@@ -12,6 +12,7 @@ import { SCENES } from '../data/scenes.js';
 // Loaded with the map, not on demand: after an app update mid-game an on-demand chunk would be gone.
 import { openHome } from '../home/home.js';
 import { emit, on } from '../events.js';
+import { fidelity, lighten } from '../fidelity.js';
 import { earnStars } from '../garden/earn.js';
 // Loaded with the map, like the home screen (see there).
 import { openGarden } from '../garden/garden.js';
@@ -595,12 +596,18 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         else tellWeather = watchWeather(() => me, (sky) => under(sky ?? FAIR, Boolean(sky)));
         refreshHint();
         keepAwake();
-        // On a phone that cannot keep up, show a little less rather than stutter.
-        watchFrameRate((level) => {
+        // On a phone that cannot keep up, show a little less rather than stutter; one that was slow last time begins with less.
+        const showLess = (level) => {
             if (level === 1) life.stop();
-            else calm = true; // no strolling, no new animated loops
+            else {
+                calm = true; // no strolling, no new animated loops
+                lighten();
+            }
             view.ease(level);
-        });
+        };
+        const slow = fidelity() === 'light';
+        if (slow) showLess(1);
+        watchFrameRate(showLess, slow ? 1 : 0);
         camp = createCamp($('.map-screen'), {
             // The number of dragons may have changed in there (it cannot today, but the sign stays honest).
             home: () => visitHome(),

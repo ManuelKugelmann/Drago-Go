@@ -74,6 +74,7 @@ src/sound.js            code-made tunes for game events (data in src/data/tunes.
 src/dev/                pages for developing: ?games lists every mini-game and adventure place
 src/style.css           global style + colour tokens
 src/events.js           tiny event bus between modules
+src/fidelity.js         'full' or 'light': how much this device can show, found out by the map
 src/data/               game content as data (categories, species, curriculum, words, levels, story, goals)
 src/map/                map, location, dragon spawning, painted look, camp, places, walking reward,
                         tags for storage (tag.js), Bavaria outline (bavaria.js)
