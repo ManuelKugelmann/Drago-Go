@@ -23,6 +23,21 @@ export function sheetOf(dragon) {
     return sheet;
 }
 
+const turns = new Map(); // species -> Promise of an image or null
+
+/** The strip with the other views of this dragon's species (views.js): a promise of the image, null where there is none. */
+export function turnsOf({ species }) {
+    if (!RIGGED.includes(species)) return Promise.resolve(null);
+    let strip = turns.get(species);
+    if (!strip) {
+        const image = new Image();
+        image.src = `${import.meta.env.BASE_URL}art/dragons/turns/${species}.webp`;
+        strip = image.decode().then(() => image, () => { turns.delete(species); return null; });
+        turns.set(species, strip);
+    }
+    return strip;
+}
+
 const rigs = new Map(); // species -> Promise of { image, rig } or null
 
 /** The parts on bones of this dragon's species, for a dragon that moves: a promise of { image, rig }, null where there are none. */

@@ -1,6 +1,6 @@
 // Paints the dragons with Replicate, one picture per run. Run by hand and always name them (every run is paid):
 //   node scripts/gen-dragons.mjs <folder for the raw pictures> <kind> <species[:seed]> [species[:seed] …]
-// Kinds (scripts/dragon-prompts.mjs): base, then blink, poses and rest, which start from the raw base picture in the folder.
+// Kinds (scripts/dragon-prompts.mjs): base, then blink, poses, rest and turns, which start from the raw base picture in the folder.
 // The raw pictures are cut and packed by scripts/cut-dragons.py. Prompts never contain names of the project or of people.
 // Needs REPLICATE_API_TOKEN or a local replicate.txt (git-ignored) in the main tree; it is never printed.
 import { execFileSync } from 'node:child_process';
@@ -19,7 +19,7 @@ function token() {
 }
 
 const [folder, kind, ...wanted] = process.argv.slice(2);
-if (!KINDS[kind] || !wanted.length) throw new Error('Usage: node scripts/gen-dragons.mjs <folder> <base|blink|poses|rest> <species[:seed]> …');
+if (!KINDS[kind] || !wanted.length) throw new Error('Usage: node scripts/gen-dragons.mjs <folder> <base|blink|poses|rest|turns> <species[:seed]> …');
 const jobs = wanted.map((entry) => { const [species, seed = '7'] = entry.split(':'); return { species, seed: Number(seed) }; });
 for (const { species } of jobs) if (!LOOKS[species]) throw new Error(`Unknown species: ${species}`);
 const headers = { Authorization: `Bearer ${token()}`, 'Content-Type': 'application/json' };
@@ -35,7 +35,7 @@ async function call(url, options) {
 }
 
 async function paint({ species, seed }) {
-    const input = { prompt: KINDS[kind](LOOKS[species]), aspect_ratio: '1:1', output_format: 'png', output_megapixels: kind === 'poses' || kind === 'rest' ? '2' : '1', seed };
+    const input = { prompt: KINDS[kind](LOOKS[species]), aspect_ratio: '1:1', output_format: 'png', output_megapixels: kind === 'base' || kind === 'blink' ? '1' : '2', seed };
     if (kind !== 'base') input.images = [`data:image/png;base64,${readFileSync(join(folder, `${species}-base.png`)).toString('base64')}`];
     let run = await call(`https://api.replicate.com/v1/models/${MODEL}/predictions`, { method: 'POST', headers: { Prefer: 'wait' }, body: JSON.stringify({ input }) });
     while (run.status === 'starting' || run.status === 'processing') {

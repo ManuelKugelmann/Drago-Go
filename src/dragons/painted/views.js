@@ -1,0 +1,38 @@
+// How a dragon moves when it is seen from the front, from half behind or from behind (public/art/dragons/turns/):
+// the picture is bent, there are no bones. Pure. Places: x from the middle, y up from the feet, shares of its height.
+import { pawAt } from '../puppet/gaits.js';
+import { swell } from './body.js';
+
+/** The cells of a strip, and where in a cell the dragon stands (scripts/cut-turns.py). */
+export const VIEWS = ['front', 'halfBack', 'back'];
+export const VIEW = { floor: 0.88, tall: 0.76 };
+const TAU = Math.PI * 2, STANDS = 0.6;
+const LIFT = 0.075, BOB = 0.014, ROCK = 0.035, HIP = 0.3; // a foot rises, the body bobs and rocks, the legs end
+const FLAP = 0.02, WALK_FLAP = 0.05, FLY_FLAP = 0.2; // how far the tip of a wing goes up and down
+const TAIL = 0.05, BREATH = 0.012;
+
+const ramp = (value, from, to) => { const t = Math.min(1, Math.max(0, (value - from) / (to - from))); return t * t * (3 - 2 * t); };
+
+/** Where a place of the picture goes. frame: of motion.js, body: of body.js. */
+export function bendView([x, y], view, frame, body) {
+    const { walk, stride, gait, fly, mood, breath, wag } = frame, step = Math.sin(TAU * stride);
+    const middle = view === 'halfBack' ? -0.04 : 0, out = x - middle, side = out < 0 ? -1 : 1, away = Math.abs(out);
+    let dx = 0, dy = 0;
+    const hanging = view === 'back' ? (1 - ramp(away, 0.05, 0.1)) * (1 - ramp(y, 0.05, 0.36)) : 0;
+    const raised = view === 'halfBack' ? ramp(out, 0.2, 0.42) : 0;
+    const leg = (1 - ramp(y, 0.08, HIP)) * (1 - hanging) * (1 - raised);
+    for (const [foot, late] of [[-1, 0], [1, 0.5]]) {
+        const { up } = pawAt(stride + late, STANDS);
+        dy += walk * gait.lift * LIFT * up * leg * ramp(foot * out, -0.04, 0.05);
+    }
+    const above = 1 - leg;
+    dy += above * walk * gait.bob * BOB * Math.abs(step) - body.short / 800 * ramp(y, 0, HIP) - (mood.low / 800) * above;
+    dx += (y * ROCK * walk * (0.5 + gait.rock) * step) - Math.max(0, y - 0.65) * 0.6 * ROCK * walk * step;
+    dx += out * BREATH * breath * Math.exp(-(((y - 0.35) / 0.2) ** 2));
+    dx += TAIL * Math.sin(wag) * (hanging * (1 - y) + raised * 0.5 * y);
+    const wing = ramp(away, 0.13, 0.45) * ramp(y, 0.08, 0.6) * (1 - ramp(y, 0.7, 1.25)) * (view === 'halfBack' ? 1 - ramp(out, 0.2, 0.32) : 1); // not the raised tail
+    const beat = Math.sin(fly ? TAU * stride : wag);
+    dy += wing * (mood.wings * 0.3 + FLAP * breath + (walk * WALK_FLAP + FLY_FLAP * fly) * beat);
+    dx -= side * wing * fly * 0.05 * (1 - beat);
+    return swell([x + dx, y + dy], [[middle, 0.33, 0.24, body.belly], [middle, 0.84, 0.24, body.head]]);
+}

@@ -88,6 +88,43 @@ export function clean({ gl, canvas }, room) {
     return side;
 }
 
+const MOST = 4; // so many pictures stay on the graphics card
+let context = null, textures = new Map(); // of this context: image -> its texture, the one used last at the end
+
+function textureFor(gl, image) {
+    if (context !== gl) { context = gl; textures = new Map(); }
+    const texture = textures.get(image) ?? textureOf(gl, image);
+    textures.delete(image);
+    textures.set(image, texture);
+    if (textures.size > MOST) { const [oldest] = textures.keys(); gl.deleteTexture(textures.get(oldest)); textures.delete(oldest); }
+    return texture;
+}
+
+/**
+ * Paints a net with a picture on it; the picture's texture is kept for a while.
+ * at: places, x from the middle, y down from the feet; zoom: what one of their units is on the square (2: all of it). uv: places in the picture.
+ */
+export function paintNet(tool, image, { at, uv, triangles, zoom, tint, show = 1 }) {
+    const { gl, uniform } = tool;
+    tool.scratch ??= [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()];
+    gl.bindTexture(gl.TEXTURE_2D, textureFor(gl, image));
+    gl.uniform4f(uniform.u_view, zoom, -zoom, 0, -1 + 2 * FOOT);
+    gl.uniformMatrix3fv(uniform.u_tint, false, tint);
+    gl.uniform3f(uniform.u_light, 1, 1, 1);
+    gl.uniform1f(uniform.u_shut, 2);
+    gl.uniform4f(uniform.u_lid, 0, 0, 1, 1);
+    gl.uniform1f(uniform.u_show, show);
+    gl.uniform4f(uniform.u_eye, 0, 0, 0, 0);
+    for (const [buffer, place, values] of [[tool.scratch[0], tool.at, at], [tool.scratch[1], tool.uv, uv]]) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, values, gl.DYNAMIC_DRAW);
+        gl.vertexAttribPointer(place, 2, gl.FLOAT, false, 0, 0);
+    }
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, tool.scratch[2]);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(triangles), gl.DYNAMIC_DRAW);
+    gl.drawElements(gl.TRIANGLES, triangles.length, gl.UNSIGNED_SHORT, 0);
+}
+
 /** hue in degrees, colour and light as factors, warm: -1..1 more blue or more golden -> the matrix that does it (as the CSS filters of those names) */
 export function tintOf({ hue, colour, light, warm = 0 }) {
     const cos = Math.cos((hue * Math.PI) / 180), sin = Math.sin((hue * Math.PI) / 180), grey = [0.213, 0.715, 0.072];
