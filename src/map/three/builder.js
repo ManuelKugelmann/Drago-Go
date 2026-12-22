@@ -1,0 +1,55 @@
+// Builds a mesh number by number into arrays that grow, so a town of houses leaves no heap of small objects.
+// Pure: no three.js, no DOM. The form of a mesh is described in mesh.js.
+
+const START = 256;
+
+function grown(array, needed) {
+    if (needed <= array.length) return array;
+    let size = array.length;
+    while (size < needed) size *= 2;
+    const next = new array.constructor(size);
+    next.set(array);
+    return next;
+}
+
+/**
+ * colors: whether every vertex carries a colour.
+ * -> { count, vertex(x, y, z, u, v, r, g, b) -> its index, triangle(a, b, c), mesh() -> the finished mesh }
+ */
+export function createBuilder({ colors = false } = {}) {
+    let positions = new Float32Array(START * 3), uvs = new Float32Array(START * 2);
+    let tints = colors ? new Float32Array(START * 3) : null;
+    let indices = new Uint32Array(START * 3);
+    let count = 0, corners = 0;
+    return {
+        /** How many vertices there are so far: the index the next one gets. */
+        get count() { return count; },
+        vertex(x, y, z, u, v, r = 1, g = 1, b = 1) {
+            positions = grown(positions, count * 3 + 3);
+            uvs = grown(uvs, count * 2 + 2);
+            positions[count * 3] = x;
+            positions[count * 3 + 1] = y;
+            positions[count * 3 + 2] = z;
+            uvs[count * 2] = u;
+            uvs[count * 2 + 1] = v;
+            if (tints) {
+                tints = grown(tints, count * 3 + 3);
+                tints[count * 3] = Math.min(1, r);
+                tints[count * 3 + 1] = Math.min(1, g);
+                tints[count * 3 + 2] = Math.min(1, b);
+            }
+            return count++;
+        },
+        triangle(a, b, c) {
+            indices = grown(indices, corners + 3);
+            indices[corners++] = a;
+            indices[corners++] = b;
+            indices[corners++] = c;
+        },
+        mesh() {
+            const mesh = { positions: positions.slice(0, count * 3), uvs: uvs.slice(0, count * 2), indices: indices.slice(0, corners) };
+            if (tints) mesh.colors = tints.slice(0, count * 3);
+            return mesh;
+        }
+    };
+}
