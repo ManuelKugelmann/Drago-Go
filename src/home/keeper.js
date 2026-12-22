@@ -5,7 +5,7 @@ import { START_FOOD, useFood } from '../care/food.js';
 import { earn, growthOf, leftToday } from '../care/growth.js';
 import { homeCards } from './view.js';
 
-export const REPLIES = { feed: 'Mmh, lecker! Danke!', task: 'Juhu, wieder etwas gelernt!', game: 'Das hat Spaß gemacht!' };
+export const REPLIES = { feed: 'Mmh, lecker! Danke!', task: 'Juhu, wieder etwas gelernt!', game: 'Das hat Spaß gemacht!', adventure: 'Das war ein tolles Abenteuer!' };
 export const FULL_REPLY = 'Ich bin satt.';
 export const RESTED_TEXT = 'Heute bin ich genug gewachsen. Morgen geht es weiter!';
 export const NO_FRIENDS_TEXT = 'Du hast noch keinen Drachen-Freund. Geh raus und finde einen!';
@@ -28,8 +28,16 @@ export async function createKeeper({ load, update, earnStars, emit }) {
             update('care', {}, (all) => ({ ...all, [friend.id]: step(all[friend.id] ?? newRecord(friend), now) })),
             update('growth', {}, (all) => earn(all, friend.id, kind, now)),
         ]);
-        const level = growthOf(growthBook[friend.id]).level;
-        return level > before ? `Ich bin gewachsen! Jetzt bin ich Stufe ${level}.` : REPLIES[kind];
+        return grownLine(friend.id, before) ?? REPLIES[kind];
+    }
+
+    async function reload() {
+        [records, growthBook] = await Promise.all([load('care', {}), load('growth', {})]);
+    }
+
+    function grownLine(friendId, before) {
+        const { level } = growthOf(growthBook[friendId]);
+        return level > before ? `Ich bin gewachsen! Jetzt bin ich Stufe ${level}.` : null;
     }
 
     /**
@@ -45,9 +53,16 @@ export async function createKeeper({ load, update, earnStars, emit }) {
 
     return {
         grade,
-        /** Reads care and growth again, after something else (the adventure) has looked after the dragons. */
-        async reload() {
-            [records, growthBook] = await Promise.all([load('care', {}), load('growth', {})]);
+        /** Reads care and growth again, after something else (a daily goal) has changed them. */
+        reload,
+        /**
+         * Back from an adventure, which stores care and growth itself. levelBefore: the dragon's level when they set off
+         * (a daily goal may have reloaded since); finished: did they finish a place?
+         * -> what the dragon says, '' if there is nothing to tell.
+         */
+        async returned(friendId, levelBefore, finished) {
+            await reload();
+            return grownLine(friendId, levelBefore) ?? (finished ? REPLIES.adventure : '');
         },
         residents,
         food: () => food,

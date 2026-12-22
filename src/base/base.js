@@ -496,12 +496,13 @@ export async function openBase({ berry = false } = {}) {
         // level: where a passage leads; without one the adventure takes the level that is next for this dragon.
         const adventureWith = (id, level) => once(async () => {
             const resident = residentOf(id);
-            await away(async () => {
-                await openAdventure({ friend: resident.friend, grade: keeper.grade, level });
+            const says = await away(async () => {
+                const { finished } = await openAdventure({ friend: resident.friend, grade: keeper.grade, level });
                 crystals = keepsakes(await load('adventure', null), LEVELS);
-                await keeper.reload();
                 await readPurse();
+                return keeper.returned(id, resident.level, finished);
             });
+            if (says) await cheer(id, says);
         });
 
         // ---------- discovering the home ----------
