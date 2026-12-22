@@ -74,6 +74,20 @@
 
 .bridge-place.filled { border-color: #5fd08f; }
 
+/* a letter that stands there from the start: no line to write on */
+.bridge-place.given { border-color: transparent; }
+
+/* the article before the word */
+.bridge-lead {
+    height: 40px;
+    display: grid;
+    place-items: center;
+    margin-right: 8px;
+    font-size: 22px;
+    font-weight: 700;
+    opacity: 0.85;
+}
+
 .bridge-stones {
     width: 100%;
     display: flex;

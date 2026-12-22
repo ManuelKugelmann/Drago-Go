@@ -1,4 +1,5 @@
-// "Buchstaben-Brücke" screen: a clue, empty places for the word, and letter stones to tap in order.
+// "Buchstaben-Brücke" screen: a clue, a place for every letter of the word (some stand there already), and letter
+// stones to tap for the empty places, in order.
 // Each finished word lays a plank over the stream; a wrong stone wobbles and stays where it is.
 import './bridge.css';
 import { WOBBLES_ALLOWED, isWon, newGame, newRound, stoneFor, tap } from './rules.js';
@@ -30,12 +31,17 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     const stones = element('div', 'bridge-stones');
     board.append(stream, clue, places, stones);
 
+    /** The places of the current word, one per letter. */
+    let slots = [];
+
     function show() {
         const word = game.round.words[game.current];
         clue.textContent = word.clue;
         clue.classList.remove('solved');
         clue.classList.toggle('sentence', word.clue.length > LONG_CLUE);
-        places.replaceChildren(...[...word.answer].map(() => element('span', 'bridge-place')));
+        // a letter that is not asked for stands in its place from the start
+        slots = [...word.answer].map((letter, index) => (word.gaps.includes(index) ? element('span', 'bridge-place') : element('span', 'bridge-place given', letter)));
+        places.replaceChildren(...(word.lead ? [element('span', 'bridge-lead', word.lead)] : []), ...slots);
         stones.replaceChildren(...word.stones.map((letter, index) => {
             const stone = element('button', 'bridge-stone', letter);
             stone.type = 'button';
@@ -43,14 +49,14 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
             return stone;
         }));
         say(`${word.prompt} (${game.current + 1} von ${total})`);
-        pointNext('Tippe die Buchstaben der Reihe nach an!');
+        pointNext(slots.some((slot) => slot.classList.contains('given')) ? 'Tippe die fehlenden Buchstaben der Reihe nach an!' : 'Tippe die Buchstaben der Reihe nach an!');
     }
 
     // The first time: a ring on the stone that comes next, until the first plank lies.
     function pointNext(line) {
         if (!teach.active) return;
         const word = game.round.words[game.current];
-        const wanted = stoneFor([...word.answer][game.laid]);
+        const wanted = stoneFor([...word.answer][word.gaps[game.laid]]);
         teach.point([...stones.children].find((stone) => !stone.disabled && stone.textContent === wanted) ?? null, line);
     }
 
@@ -67,7 +73,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     stones.addEventListener('click', (event) => {
         const stone = event.target.closest('.bridge-stone');
         if (!stone || locked) return;
-        const word = game.round.words[game.current], at = game.laid;
+        const word = game.round.words[game.current], at = word?.gaps[game.laid]; // no word any more once the bridge stands
         const { state, result } = tap(game, Number(stone.dataset.index));
         game = state;
         if (result === 'none') return;
@@ -79,7 +85,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         }
         stone.disabled = true;
         stone.classList.add('laid');
-        const place = places.children[at];
+        const place = slots[at];
         place.textContent = [...word.answer][at];
         place.classList.add('filled');
         if (result === 'letter') {

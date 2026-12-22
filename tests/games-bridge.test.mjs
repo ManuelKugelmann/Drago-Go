@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { WORDS, WOBBLES_ALLOWED, isWon, newGame, newRound, stoneFor, tap } from '../src/games/bridge/rules.js';
+import { KNOWN, WORDS, WOBBLES_ALLOWED, gapsFor, isWon, newGame, newRound, stoneFor, tap } from '../src/games/bridge/rules.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
 import { DEFINITIONS } from '../src/data/definitions.js';
 import { PLURALS } from '../src/data/german.js';
@@ -17,7 +17,13 @@ function rounds(subject, grade, count = 40) {
     return Array.from({ length: count }, () => newRound({ subject, grade, random }));
 }
 
-test('a round has six different words, each with all its letters among the stones and a few others', () => {
+/** The known words that fit the places of `word` when only the letters outside `gaps` stand there. */
+function fitting(word, gaps) {
+    const letters = [...word.toLowerCase()];
+    return KNOWN.filter((other) => other.length === letters.length && other.every((letter, index) => gaps.includes(index) || letter === letters[index])).map((other) => other.join(''));
+}
+
+test('a round has six different words, each with the letters of its gaps among the stones and a few others', () => {
     for (const subject of SUBJECTS) {
         for (const grade of GRADES) {
             for (const round of rounds(subject, grade)) {
@@ -26,9 +32,10 @@ test('a round has six different words, each with all its letters among the stone
                 for (const word of round.words) {
                     const letters = [...word.answer].map(stoneFor);
                     assert.ok(letters.length >= 3 && /^\p{L}+$/u.test(word.answer), word.answer);
+                    assert.ok(word.gaps.length >= 1 && word.gaps.every((index, at) => index >= 0 && index < letters.length && (at === 0 || index > word.gaps[at - 1])), `${word.answer}: gaps ${word.gaps}`);
                     const left = [...word.stones];
-                    for (const letter of letters) assert.ok(left.includes(letter) && left.splice(left.indexOf(letter), 1), `${word.answer} lacks ${letter}`);
-                    assert.equal(left.length, grade <= 2 ? 2 : 3);
+                    for (const letter of word.gaps.map((index) => letters[index])) assert.ok(left.includes(letter) && left.splice(left.indexOf(letter), 1), `${word.answer} lacks ${letter}`);
+                    assert.equal(left.length, Math.max(grade <= 2 ? 2 : 3, 6 - word.gaps.length), `${word.answer}: stones that do not fit`);
                     assert.ok(left.every((letter) => !letters.includes(letter)), `${word.answer}: a spare stone would fit`);
                     assert.ok(word.stones.length <= 13, `${word.answer}: ${word.stones.length} stones`);
                     assert.ok(word.prompt && word.clue && word.solved.includes(word.answer));
@@ -43,16 +50,17 @@ test('the clue fits the subject and never shows the whole word', () => {
         for (const word of round.words) {
             const noun = NOUNS.find((each) => each.de === word.answer);
             assert.ok(noun && [...word.answer].length <= 5, word.answer);
-            const [article, gaps] = word.clue.split(' ');
-            assert.equal(article, noun.article);
-            assert.equal(gaps.length, word.answer.length);
-            assert.equal(gaps[0], word.answer[0]);
-            assert.ok(gaps.includes('_') && [...gaps].every((sign, index) => sign === '_' || sign === word.answer[index]), word.clue);
+            assert.equal(word.lead, noun.article);
+            assert.ok(DEFINITIONS.some((each) => each.word === word.answer && each.clue === word.clue), word.clue);
+            assert.ok(!word.gaps.includes(0) && word.gaps.length < [...word.answer].length, `${word.answer}: the first letter stands there`);
         }
     }
     const described = rounds('german', 4).flatMap((round) => round.words).filter((word) => word.prompt === 'Was ist das?');
     assert.ok(described.length > 0);
-    for (const word of described) assert.ok(DEFINITIONS.some((each) => each.word === word.answer && each.clue === word.clue), word.clue);
+    for (const word of described) {
+        assert.ok(DEFINITIONS.some((each) => each.word === word.answer && each.clue === word.clue), word.clue);
+        assert.equal(word.gaps.length, [...word.answer].length, 'the whole word is built');
+    }
     const plural = rounds('german', 4).flatMap((round) => round.words).filter((word) => word.prompt.includes('Mehrzahl'));
     assert.ok(plural.length > 0);
     for (const word of plural) assert.ok(PLURALS.some((each) => each.forms[0] === word.answer && word.clue.startsWith(each.word)) && !word.clue.includes(word.answer));
@@ -69,11 +77,45 @@ test('the clue fits the subject and never shows the whole word', () => {
     }
 });
 
+// The owner met "der St___": Stern, Stuhl, Stift and Stein all fit, and only one of them counted.
+test('a word with gaps fits no other word we know, whichever letters are left out', () => {
+    const random = seeded(77);
+    for (const { de } of NOUNS) {
+        for (let turn = 0; turn < 60; turn++) {
+            const gaps = gapsFor(random, de);
+            assert.ok(gaps.length >= 1 && !gaps.includes(0), `${de}: gaps ${gaps}`);
+            assert.deepEqual(fitting(de, gaps), [de.toLowerCase()], `${de} with gaps at ${gaps}`);
+        }
+    }
+    // without the rule "St___" would be open to four words; with it the letters that stay tell them apart
+    for (const other of ['stein', 'stern', 'stift', 'stuhl']) assert.ok(fitting('Stein', [2, 3, 4]).includes(other), other);
+    // in whole rounds too, for every subject that builds German nouns
+    for (const grade of GRADES) {
+        for (const word of rounds('german', grade).flatMap((round) => round.words)) {
+            if (word.gaps.length < [...word.answer].length) assert.deepEqual(fitting(word.answer, word.gaps), [word.answer.toLowerCase()]);
+        }
+    }
+});
+
+test('a clue never stands for two different answers', () => {
+    for (const subject of SUBJECTS) {
+        for (const grade of GRADES) {
+            const answers = new Map();
+            for (const word of rounds(subject, grade, 120).flatMap((round) => round.words)) {
+                const clue = `${word.prompt}|${word.lead ?? ''}|${word.clue}`;
+                assert.equal(answers.get(clue) ?? word.answer, word.answer, `${subject} ${grade}: "${word.clue}" asks for two words`);
+                answers.set(clue, word.answer);
+            }
+        }
+    }
+});
+
 test('the right stone lays a letter, the last letter a plank, the last plank the bridge; a wrong stone only wobbles', () => {
     const round = newRound({ subject: 'german', grade: 2, random: seeded(5) });
     let game = newGame(round);
-    const rightStone = (state) => { const word = state.round.words[state.current]; return word.stones.findIndex((stone, index) => !state.used.includes(index) && stone === stoneFor([...word.answer][state.laid])); };
-    const wrongStone = (state) => { const word = state.round.words[state.current]; return word.stones.findIndex((stone, index) => !state.used.includes(index) && stone !== stoneFor([...word.answer][state.laid])); };
+    const wanted = (state) => { const word = state.round.words[state.current]; return stoneFor([...word.answer][word.gaps[state.laid]]); };
+    const rightStone = (state) => state.round.words[state.current].stones.findIndex((stone, index) => !state.used.includes(index) && stone === wanted(state));
+    const wrongStone = (state) => state.round.words[state.current].stones.findIndex((stone, index) => !state.used.includes(index) && stone !== wanted(state));
     const wobbled = tap(game, wrongStone(game));
     assert.deepEqual([wobbled.result, wobbled.state.wobbles, wobbled.state.laid, wobbled.state.used.length], ['wobble', 1, 0, 0]);
     const first = rightStone(game);
@@ -89,7 +131,8 @@ test('the right stone lays a letter, the last letter a plank, the last plank the
     }
     assert.equal(results.filter((result) => result === 'plank').length, WORDS - 1);
     assert.equal(results.at(-1), 'bridge');
-    assert.equal(results.length, round.words.reduce((sum, word) => sum + [...word.answer].length, 0));
+    assert.equal(results.length, round.words.reduce((sum, word) => sum + word.gaps.length, 0), 'only the gaps are tapped');
+    assert.ok(round.words.some((word) => word.gaps.length < [...word.answer].length), 'a round of grade 2 has a word with letters that stand there');
     assert.ok(game.done && isWon(game));
     assert.equal(tap(game, 0).result, 'none');
     assert.equal(isWon({ ...game, wobbles: WOBBLES_ALLOWED }), true);
@@ -134,7 +177,7 @@ test('tapping blindly does not win; a child who knows the words does, even with 
                 if (isWon(second)) careful += 1;
                 // knows the word, slips on one letter in twenty
                 const third = playRound(round, (game, word, free) => {
-                    const right = free.find((index) => word.stones[index] === stoneFor([...word.answer][game.laid]));
+                    const right = free.find((index) => word.stones[index] === stoneFor([...word.answer][word.gaps[game.laid]]));
                     return random() < 0.05 ? free[Math.floor(random() * free.length)] : right;
                 });
                 if (isWon(third)) knows += 1;
@@ -152,8 +195,8 @@ test('the bridge rules stay pure', () => {
     assert.ok(!/Math\.random|Date\.now|document\.|window\./.test(source));
 });
 
-test('every definition is short, fits one word only and does not give its word away', () => {
-    assert.ok(DEFINITIONS.length >= 48);
+test('every noun has a definition that is short, fits one word only and does not give its word away', () => {
+    assert.deepEqual(NOUNS.filter((noun) => !DEFINITIONS.some((each) => each.word === noun.de)).map((noun) => noun.de), []);
     assert.equal(new Set(DEFINITIONS.map((each) => each.word)).size, DEFINITIONS.length, 'a word is described twice');
     assert.equal(new Set(DEFINITIONS.map((each) => each.clue.toLowerCase())).size, DEFINITIONS.length, 'two words share a clue');
     for (const { word, clue } of DEFINITIONS) {
