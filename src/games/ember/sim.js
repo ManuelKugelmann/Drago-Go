@@ -4,7 +4,7 @@
 // times what went in and lets the river itself grow for the rest of the round; a wrong one lets the sparks trickle on.
 // Without a right gate the two rivers hold each other near the start: nothing is ever lost for good, there is no clock
 // to fear, and no way to the source without the gates.
-import { EMBER, FLUFF, CLOUD, PACKETS, LINE_LOW, createFlow, lineAt, meanLine, moveFlow, redirect, send } from './flow.js';
+import { EMBER, FLUFF, CLOUD, PACKETS, LINE_LOW, createFlow, lineAt, lineY, meanLine, moveFlow, redirect, send } from './flow.js';
 import { GATES, levelFor, newGates } from './rules.js';
 import { GATE_GIFTS, STREAK_BONUS, STREAK_MOST } from '../../data/ember.js';
 import { integer } from '../../tasks/chance.js';
@@ -13,24 +13,27 @@ export const STEP = 1 / 60;
 export const ASKED = 9; // sets of gates a round has
 export const FILLING = 2; // seconds of the whole river that a gate takes in; a grown river finds larger gates
 export const START_LINE = 0.3;
-const WAITED = 45; // seconds without a touch after which the round ends: the child is not there
-const PATIENCE = 60; // seconds one set of gates stands before the next one comes
+const PATIENCE = 90; // seconds one set of gates stands before its answer is shown and the next one comes
+const WAITED = 2 * PATIENCE; // seconds without a touch, two whole sets of gates, after which the child is not there
 
 const RIVER = { flow: 10, packets: 26, speed: 0.95, spread: 0.028, grows: 0.24 }; // sparks and packets a second; grows: with every right gate
 const GREY = { flow: 10, thicker: 40, least: 3, packets: 24, speed: 0.5 }; // flow: where a round starts; thicker: so much more all the way up at the source
 const GAIN = 0.0024; // how far one spark moves the whole line
 const CLOUD_CAUGHT = 0.15; // share of a cloud that is left when the river meets it
 const CLOUD_PACKETS = 7, CLOUD_SPEED = 0.26, CLOUD_CALM = 4; // calm: seconds without clouds while new gates are read
+const CLOUD_PLACES = [0.2, 0.5, 0.8];
+const GIFT_PACKETS = 40; // a second, out of an open gate
 const TRICKLE = { share: 0.4, speed: 0.45, seconds: 2.4 }; // what comes out of a wrong gate
 const PAUSE = { start: 3.2, right: 3.6, wrong: 4.2 }; // seconds until the next gates
 const TURN = 1.7; // how fast the river follows the finger (valley widths a second)
+const OVER_GATES = 0.4; // while gates stand the river to the line flies up the free middle to here, not through a gate
 const HOME_REACH = 0.09; // the source: this far to both sides of the middle the line has to arrive
 
 /** Where the gates hang, beside the free middle: one on the left over the dragon, two on the right under the thumb. */
 export const GATE_PLACES = [{ x: 0.19, y: 0.25 }, { x: 0.81, y: 0.135 }, { x: 0.81, y: 0.35 }];
 
 export function createRound({ subject, grade, random, closed, hold = false }) {
-    return {
+    const round = {
         subject, grade, random, closed, level: levelFor(grade),
         flow: createFlow(START_LINE), t: 0, rest: 0, untouched: 0,
         aim: 0.5, wish: 0.5, feeding: -1, // where the river goes and where the child wants it; the gate it flows into
@@ -43,7 +46,18 @@ export function createRound({ subject, grade, random, closed, hold = false }) {
         ember: 0, fluff: 0, // parts of the next packet
         best: START_LINE, done: false, won: false, ending: null,
         notes: [], // { type, ... } for the screen; it empties the list
+        rules: null, // what the flow has to know, made once
+        full: -1, // the gate that was filled in this step
     };
+    round.rules = {
+        gain: GAIN, caught: CLOUD_CAUGHT,
+        onGate(gate, amount) {
+            if (!round.gates) return;
+            round.gates.charge[gate] += amount;
+            if (round.gates.charge[gate] >= round.gates.takes) round.full = gate;
+        },
+    };
+    return round;
 }
 
 const note = (round, type, extra) => round.notes.push({ type, ...extra });
@@ -122,41 +136,72 @@ export function greyFlow(round) {
     return round.gates && round.feeding < 0 ? Math.min(grey, riverFlow(round)) : grey;
 }
 
+const packet = { kind: EMBER, x: 0, y: 0, toX: 0, toY: 0, turnY: 0, speed: 0, amount: 0, gate: -1, spread: 0, now: 0 }; // filled anew for each one
+const sway = (round) => round.random() * 2 - 1;
+
+function launch(round, kind, amount, spread, speed) {
+    packet.kind = kind;
+    packet.amount = amount;
+    packet.spread = spread;
+    packet.speed = speed;
+    packet.now = round.t;
+    send(round.flow, packet);
+}
+
+function from(x, y) {
+    packet.x = x;
+    packet.y = y;
+}
+
+/** After from(): the height where it turns aside is where it starts, if nothing else is said. */
+function to(x, y, gate = -1, turnY = packet.y) {
+    packet.toX = x;
+    packet.toY = y;
+    packet.turnY = turnY;
+    packet.gate = gate;
+}
+
 function flowRiver(round, dt) {
-    const { flow, random } = round, sway = () => random() * 2 - 1;
     round.ember += RIVER.packets * dt;
     for (; round.ember >= 1; round.ember -= 1) {
-        const amount = riverFlow(round) / RIVER.packets, spread = RIVER.spread * (1 + 0.08 * round.right);
-        const base = { kind: EMBER, x: 0.5 + sway() * 0.012, y: 0, amount, spread, now: round.t };
-        if (round.feeding >= 0) {
-            const { x, y } = GATE_PLACES[round.feeding];
-            // up the middle first, then over to the gate
-            send(flow, { ...base, toX: x + sway() * 0.05, toY: y, speed: RIVER.speed * 0.8, gate: round.feeding });
-        } else {
-            send(flow, { ...base, toX: round.aim + sway() * spread * 1.4, toY: round.gates ? LINE_LOW + 0.2 : LINE_LOW, speed: RIVER.speed });
-        }
+        const spread = RIVER.spread * (1 + 0.08 * round.right), place = GATE_PLACES[round.feeding];
+        from(0.5 + sway(round) * 0.012, 0);
+        if (place) to(place.x + sway(round) * 0.05, place.y, round.feeding); // up the middle first, then over to the gate
+        else if (round.gates) to(round.aim + sway(round) * spread * 1.4, lineY(round.flow, round.aim), -1, OVER_GATES);
+        else to(round.aim + sway(round) * spread * 1.4, LINE_LOW);
+        launch(round, EMBER, riverFlow(round) / RIVER.packets, spread, RIVER.speed * (place ? 0.8 : 1));
     }
     const { gift } = round;
     if (!gift) return;
-    gift.part += Math.min(dt, gift.left) * 40;
+    gift.part += Math.min(dt, gift.left) * GIFT_PACKETS;
     for (; gift.part >= 1; gift.part -= 1) {
-        const x = Math.min(0.97, Math.max(0.03, round.aim + sway() * gift.width));
-        send(flow, { kind: EMBER, x: gift.x + sway() * 0.07, y: gift.y, toX: x, toY: LINE_LOW + 0.16, speed: RIVER.speed * gift.speed, amount: gift.rate / 40, spread: 0.02 + gift.width * 0.2, now: round.t });
+        from(gift.x + sway(round) * 0.07, gift.y);
+        to(Math.min(0.97, Math.max(0.03, round.aim + sway(round) * gift.width)), LINE_LOW + 0.16);
+        launch(round, EMBER, gift.rate / GIFT_PACKETS, 0.02 + gift.width * 0.2, RIVER.speed * gift.speed);
     }
     gift.left -= dt;
     if (gift.left <= 0) round.gift = null;
 }
 
+/** Fluff falls out of the source and spreads over the valley on its way. */
+function fall(round, kind, x, amount, speed) {
+    from(0.5 + (x - 0.5) * 0.12, 1.02);
+    to(x, Math.min(0.9, LINE_LOW + 0.3));
+    launch(round, kind, amount, 0.03, speed);
+}
+
 function flowGrey(round, dt) {
-    const { flow, random, cloud } = round;
-    const fall = (kind, x, amount, speed) => send(flow, { kind, x: 0.5 + (x - 0.5) * 0.12, y: 1.02, toX: x, toY: Math.min(0.9, LINE_LOW + 0.3), speed, amount, spread: 0.03, now: round.t });
+    const { random, cloud } = round;
     round.fluff += GREY.packets * dt;
-    for (; round.fluff >= 1; round.fluff -= 1) fall(FLUFF, 0.02 + random() * 0.96, greyFlow(round) / GREY.packets, GREY.speed * (0.85 + random() * 0.3));
+    for (; round.fluff >= 1; round.fluff -= 1) {
+        const x = 0.02 + random() * 0.96;
+        fall(round, FLUFF, x, greyFlow(round) / GREY.packets, GREY.speed * (0.85 + random() * 0.3));
+    }
     // a thick cloud every now and then, to one side or the middle; none while the child is reading new gates
     cloud.in -= dt;
     if (cloud.in <= 0 && !cloud.left && round.next !== Infinity && round.t > 5) {
         cloud.left = CLOUD_PACKETS;
-        cloud.x = [0.2, 0.5, 0.8][integer(random, 0, 2)];
+        cloud.x = CLOUD_PLACES[integer(random, 0, CLOUD_PLACES.length - 1)];
         cloud.gap = 0;
         cloud.in = round.level.clouds.every * (0.75 + random() * 0.5);
         note(round, 'cloud', { x: cloud.x });
@@ -166,7 +211,7 @@ function flowGrey(round, dt) {
     if (cloud.gap > 0) return;
     cloud.gap = 0.07;
     cloud.left -= 1;
-    fall(CLOUD, cloud.x + (random() * 2 - 1) * 0.06, round.level.clouds.size / CLOUD_PACKETS, CLOUD_SPEED);
+    fall(round, CLOUD, cloud.x + sway(round) * 0.06, round.level.clouds.size / CLOUD_PACKETS, CLOUD_SPEED);
 }
 
 function step(round, dt) {
@@ -176,28 +221,21 @@ function step(round, dt) {
     round.aim += Math.min(turn, Math.max(-turn, round.wish - round.aim));
     flowRiver(round, dt);
     flowGrey(round, dt);
-    let full = -1;
-    const { caught, dents } = moveFlow(round.flow, dt, {
-        gain: GAIN, caught: CLOUD_CAUGHT,
-        onGate(gate, amount) {
-            if (!round.gates) return;
-            round.gates.charge[gate] += amount;
-            if (round.gates.charge[gate] >= round.gates.takes) full = gate;
-        },
-    });
+    round.full = -1;
+    const { caught, dents } = moveFlow(round.flow, dt, round.rules);
     if (caught) note(round, 'caught');
     if (dents) note(round, 'dent');
-    if (full >= 0) openGate(round, full);
+    if (round.full >= 0) openGate(round, round.full);
 
     round.best = Math.max(round.best, meanLine(round.flow));
     if (lineAt(round.flow, 0.5) >= 0.985 && lineAt(round.flow, 0.5 - HOME_REACH) >= 0.93 && lineAt(round.flow, 0.5 + HOME_REACH) >= 0.93) return end(round, true, 'won');
-    if (round.untouched > WAITED) return end(round, false, 'waited');
     if (round.gates) {
         round.gates.stands += dt;
         if (round.gates.stands > PATIENCE) closeGates(round, 'skipped', -1);
         return;
     }
     round.next -= dt;
+    if (round.untouched > WAITED) return end(round, false, 'waited');
     if (round.next > 0) return;
     if (round.asked >= ASKED) end(round, false, 'again');
     else openGates(round);

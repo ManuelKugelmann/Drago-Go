@@ -5,7 +5,7 @@ import { ACROSS } from './sprites.js';
 import { COLUMNS } from './flow.js';
 
 export const FLOATS = 8; // per spark: x, y, size, turn, alpha, add, cell, tint
-export const TINTS = 12;
+export const TINTS = 8;
 
 const VALLEY_VERTEX = `
 attribute vec2 corner; varying vec2 at; uniform vec2 size;
@@ -85,7 +85,7 @@ function program(gl, vertex, fragment) {
 }
 
 /**
- * -> { resize(layout, ratio, valley), draw(view, sparks, count), free() }, or null when the browser gives no WebGL.
+ * -> { resize(layout, ratio, valley), draw(scene, flow), free() }, or null when the browser gives no WebGL.
  * sheet: canvas of sprites.js. tints: colours 0..1, three numbers each. most: sparks there will ever be.
  */
 export function createPainter(canvas, sheet, tints, most) {
@@ -136,8 +136,8 @@ export function createPainter(canvas, sheet, tints, most) {
             gl.uniform1f(spark.places.largest, largest);
             gl.uniform3fv(spark.places.tints, tints);
         },
-        /** sparks: the array the picture was made with, count: how many of them are to be drawn. */
-        draw({ flow, time, bright, power }, sparks, count) {
+        /** scene: of scene.js, always the same one. */
+        draw({ sparks, count, time, bright, power }, flow) {
             for (let i = 0; i < COLUMNS; i++) {
                 line[i * 2] = flow.line[i] * 255;
                 line[i * 2 + 1] = Math.min(1, flow.heat[i] * 0.4) * 255;

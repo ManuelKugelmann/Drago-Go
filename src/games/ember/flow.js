@@ -18,6 +18,7 @@ export function createFlow(level) {
     return {
         kind: new Uint8Array(PACKETS), gate: new Int8Array(PACKETS),
         x: floats(), y: floats(), fromX: floats(), fromY: floats(), toX: floats(), toY: floats(),
+        turnY: floats(), // up to this height a packet flies straight on
         speed: floats(), amount: floats(), spread: floats(), born: floats(),
         free: Int16Array.from({ length: PACKETS }, (_, i) => PACKETS - 1 - i), left: PACKETS, // empty places, the last one is taken next
         top: 0, // no packet has ever flown beyond this place
@@ -48,11 +49,11 @@ export function meanLine(flow) {
 
 /** Where the way of a packet runs at a height: the picture strews its sparks along it. */
 export function wayX(flow, slot, y) {
-    return flow.fromX[slot] + (flow.toX[slot] - flow.fromX[slot]) * ease(clamp((y - flow.fromY[slot]) / (flow.toY[slot] - flow.fromY[slot]), 0, 1));
+    return flow.fromX[slot] + (flow.toX[slot] - flow.fromX[slot]) * ease(clamp((y - flow.turnY[slot]) / (flow.toY[slot] - flow.turnY[slot]), 0, 1));
 }
 
-/** Sends a packet on its way from one place to another. gate: the gate it flies into, or -1. */
-export function send(flow, { kind, x, y, toX, toY, speed, amount, gate = -1, spread = 0.02, now = 0 }) {
+/** Sends a packet on its way from one place to another. turnY: where it turns aside; gate: the gate it flies into, or -1. */
+export function send(flow, { kind, x, y, toX, toY, turnY = y, speed, amount, gate = -1, spread = 0.02, now = 0 }) {
     if (!flow.left) return; // more packets than the river can hold: never seen (tests/games-ember-flow.test.mjs)
     flow.left -= 1;
     const slot = flow.free[flow.left];
@@ -63,6 +64,7 @@ export function send(flow, { kind, x, y, toX, toY, speed, amount, gate = -1, spr
     flow.y[slot] = flow.fromY[slot] = y;
     flow.toX[slot] = toX;
     flow.toY[slot] = toY;
+    flow.turnY[slot] = turnY;
     flow.speed[slot] = speed;
     flow.amount[slot] = amount;
     flow.spread[slot] = spread;
@@ -73,7 +75,7 @@ export function send(flow, { kind, x, y, toX, toY, speed, amount, gate = -1, spr
 export function redirect(flow, slot, toX) {
     flow.gate[slot] = -1;
     flow.fromX[slot] = flow.x[slot];
-    flow.fromY[slot] = flow.y[slot];
+    flow.fromY[slot] = flow.turnY[slot] = flow.y[slot];
     flow.toX[slot] = toX;
     flow.toY[slot] = Math.max(LINE_LOW + 0.1, flow.y[slot] + 0.2);
 }

@@ -8,7 +8,7 @@ import { emit } from '../../events.js';
 import { pick } from '../../tasks/chance.js';
 import { showFitted } from '../fit.js';
 import { ASKED, GATE_PLACES, advance, createRound, feed } from './sim.js';
-import { gateBoxes, layoutOf, screenY } from './layout.js';
+import { layoutOf, screenY } from './layout.js';
 import { attachInput } from './input.js';
 import { placeDragon } from './dragon.js';
 import { createPace } from './pace.js';
@@ -83,7 +83,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         valley = paintValley(layout, VALLEY_RATIO);
         painter.resize(layout, ratio(), valley);
         root.style.setProperty('--ask-top', `${top}px`);
-        gateBoxes(layout).forEach((box, i) => {
+        layout.boxes.forEach((box, i) => {
             for (const side of ['left', 'top', 'width', 'height']) gates[i].style[side] = `${box[side]}px`;
         });
         hand.style.top = `${(layout.lowY + screenY(layout, 0.7)) / 2}px`;
@@ -92,7 +92,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
 
     /** Whether the child is reading: a task, or the right answer after a wrong gate. */
     const busy = () => round.gates || (round.shown && round.shown.picked !== round.shown.right);
-    const gatePlace = (gate) => { const box = gateBoxes(layout)[gate]; return [box.left + box.width / 2, box.top + 14]; };
+    const gatePlace = (gate) => { const box = layout.boxes[gate]; return [box.left + box.width / 2, box.top + 14]; };
 
     function writeSign(gate, text) {
         const sign = gate.lastElementChild;
@@ -191,7 +191,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
             painter.resize(layout, ratio(), valley);
         }
         advance(round, dt);
-        for (const note of round.notes.splice(0)) TELL[note.type](note);
+        if (round.notes.length) for (const note of round.notes.splice(0)) TELL[note.type](note);
         if (round.gates) {
             if (fed !== round.feeding) {
                 fed = round.feeding;
@@ -200,7 +200,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
             if (fed >= 0) gates[fed].style.setProperty('--full', Math.min(1, round.gates.charge[fed] / round.gates.takes).toFixed(3));
         } else fed = -1;
         strew(scene, round, layout, dt);
-        painter.draw({ flow: round.flow, time: scene.time, bright: scene.bright, power: scene.power }, scene.sparks, scene.count);
+        painter.draw(scene, round.flow);
         if (round.done) {
             ending -= dt;
             if (ending <= 0) {

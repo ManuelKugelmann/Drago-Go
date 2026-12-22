@@ -2,16 +2,16 @@
 // the rivers meet, and fills the list the painter draws (gl.js, or flat.js without WebGL). It only looks at the round
 // and never changes it. All lists are made once.
 import { CLOUD, EMBER, FREE, LINE_LOW, lineAt, lineY, wayX } from './flow.js';
-import { GATE_SIZE, gateBoxes, screenY } from './layout.js';
+import { GATE_SIZE, screenY } from './layout.js';
 import { FLOATS, TINTS } from './gl.js';
 import { FLUFF, GLOW, MOTE, RING, SHAPE, SLEEPY, SPARK, STAR, WOOL } from './sprites.js';
 
 export const MOST_SPARKS = 2048;
 const PUFFS = 240, TAU = Math.PI * 2;
 // sparks per packet of the river, fluffs per packet of the grey, by level of pace.js
-export const SPARKS_EACH = [14, 9, 5, 3], FLUFFS_EACH = [8, 5, 3, 2];
+const SPARKS_EACH = [14, 9, 5, 3], FLUFFS_EACH = [8, 5, 3, 2], GATE_SPARKS = [30, 22, 14, 8];
 
-const ELEMENT = 0, PALE = 1, WARM = 2, GOLD = 3, DARK = 4, MIDDLE = 5, LIGHT = 6, WHITE = 8, LILAC = 9;
+const ELEMENT = 0, PALE = 1, WARM = 2, GOLD = 3, DARK = 4, MIDDLE = 5, LIGHT = 6, LILAC = 7;
 
 /** The colours of the sparks for a dragon's category, three numbers 0..1 each. */
 export function tintsFor(color) {
@@ -19,7 +19,7 @@ export function tintsFor(color) {
     // clearer than the colour on the map: light laid over light turns white
     const [low, high] = [Math.min(...rgb(color)) * 0.72, Math.max(...rgb(color))];
     const own = rgb(color).map((each) => (each - low) / (high - low)), list = new Float32Array(TINTS * 3).fill(1);
-    [own, own.map((each) => each * 0.5 + 0.5), rgb('#fff1c9'), rgb('#ffcf66'), rgb('#4b4379'), rgb('#665d92'), rgb('#a59dcb'), rgb('#ffb486'), [1, 1, 1], rgb('#b9a9f2')]
+    [own, own.map((each) => each * 0.5 + 0.5), rgb('#fff1c9'), rgb('#ffcf66'), rgb('#4b4379'), rgb('#665d92'), rgb('#a59dcb'), rgb('#b9a9f2')]
         .forEach((tint, i) => list.set(tint, i * 3));
     return list;
 }
@@ -151,7 +151,7 @@ function source(scene, layout) {
 }
 
 function gateLights(scene, round, layout) {
-    const { gates, shown } = round, { time, level } = scene, boxes = gateBoxes(layout), most = [30, 22, 14, 8][level];
+    const { gates, shown } = round, { time, level } = scene, { boxes } = layout, most = GATE_SPARKS[level];
     for (let gate = 0; gate < boxes.length; gate++) {
         const share = gates ? within(gates.charge[gate] / gates.takes) : 0, right = shown && shown.right === gate && shown.picked !== gate;
         if (!gates && !right) continue;

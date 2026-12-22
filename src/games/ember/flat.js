@@ -41,7 +41,7 @@ export function createPlainPainter(canvas, sheet, tints) {
             paint.fillStyle = 'rgb(50 48 78 / 0.72)';
             paint.fillRect(0, 0, dull.width, dull.height);
         },
-        draw({ flow, bright }, sparks, count) {
+        draw({ sparks, count, bright }, flow) {
             const { width, height, sunX, sunY, lowY, topY } = layout;
             ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
             ctx.globalAlpha = 1;

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CLOUD, COLUMNS, EMBER, FLUFF, LINE_LOW, PACKETS, createFlow, lineAt, lineY, meanLine, moveFlow, send } from '../src/games/ember/flow.js';
 import { ASKED, GATE_PLACES, START_LINE, STEP, advance, createRound, feed, flying, greyFlow, riverFlow, steer } from '../src/games/ember/sim.js';
-import { GATE_SIZE, gateAt, gateBoxes, layoutOf, screenY } from '../src/games/ember/layout.js';
+import { GATE_SIZE, gateAt, layoutOf, screenY } from '../src/games/ember/layout.js';
 import { LAST_LEVEL, createPace } from '../src/games/ember/pace.js';
 import { seeded } from './seeded.mjs';
 
@@ -49,7 +49,8 @@ function play(kind, { subject = 'math', grade = 3, seed = 1, skill = 0.85, prepa
     }
     return { won: round.won, t: round.t, right: round.right, asked: round.asked, ending: round.ending, most, low, drop, line: meanLine(round.flow) };
 }
-const many = (kind, count, options) => Array.from({ length: count }, (_, i) => play(kind, { ...options, seed: i + 1 }));
+// other children in every grade and subject, but always the same ones
+const many = (kind, count, options) => Array.from({ length: count }, (_, i) => play(kind, { ...options, seed: i + 1 + (options.grade ?? 0) * 1000 + (options.subject ?? '').length * 20000 }));
 
 // ---- the flow ----
 
@@ -150,6 +151,24 @@ test('reading is free: while gates stand and none is fed, nothing is lost', () =
     }
 });
 
+test('there is no clock on a task: who thinks for long without a touch can still answer it', () => {
+    for (const thinks of [50, 85]) {
+        const round = createRound({ subject: 'math', grade: 3, random: seeded(6) });
+        while (!round.gates) advance(round, STEP);
+        const before = meanLine(round.flow), { right } = round.gates;
+        advance(round, thinks);
+        assert.ok(!round.done && round.gates && round.asked === 1, `${thinks} s: ${round.ending}`);
+        assert.ok(meanLine(round.flow) > before - 0.12, `the line fell from ${before} to ${meanLine(round.flow)}`);
+        feed(round, right);
+        advance(round, 4);
+        assert.equal(round.right, 1);
+    }
+    // then the answer is shown and new gates come; only after two sets without a touch the round ends
+    const round = createRound({ subject: 'math', grade: 3, random: seeded(6) });
+    advance(round, 100);
+    assert.deepEqual([round.done, round.skipped, round.asked], [false, 1, 2]);
+});
+
 test('for the first time the gates wait until the river was moved once', () => {
     const round = createRound({ subject: 'math', grade: 1, random: seeded(1), hold: true });
     advance(round, 20);
@@ -172,9 +191,9 @@ test('nothing is ever lost for good: from the very bottom, right gates in a row 
 
 test('who does nothing never wins, and the round ends by itself', () => {
     for (const grade of GRADES) {
-        for (const result of many('idle', 6, { grade })) {
+        for (const result of many('idle', 3, { grade })) {
             assert.deepEqual([result.won, result.ending], [false, 'waited'], `grade ${grade}`);
-            assert.ok(result.t < 50 && result.line > 0.1, 'and the sun is never swallowed');
+            assert.ok(result.t < 200 && result.line > 0.1, `the sun is never swallowed: ${result.t} s, ${result.line}`);
         }
     }
 });
@@ -210,7 +229,7 @@ test('the pool of packets is never used up, and nothing is thrown away', () => {
 
 test('gates lie apart, on the screen and in reach on every phone', () => {
     for (const [width, height] of [[360, 640], [360, 780], [384, 832], [412, 915]]) {
-        const layout = layoutOf(width, height, 190), boxes = gateBoxes(layout), label = `${width}x${height}`;
+        const layout = layoutOf(width, height, 190), { boxes } = layout, label = `${width}x${height}`;
         assert.ok(GATE_SIZE.width >= 48 && GATE_SIZE.height >= 48);
         for (const [i, box] of boxes.entries()) {
             assert.ok(box.left >= 0 && box.left + box.width <= width && box.top > height * 0.4 && box.top + box.height < height, label);

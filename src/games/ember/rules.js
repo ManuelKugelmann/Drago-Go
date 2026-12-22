@@ -45,8 +45,9 @@ export function isClear({ question, answer, choices }) {
 export function nearMisses(question, answer, random) {
     const right = Number(answer), [, a, b] = question.match(/^(\d+) · (\d+)$/) ?? [];
     const free = (numbers, taken = []) => numbers.filter((each) => each >= 0 && each !== right && !taken.includes(each));
-    const row = pick(random, [Number(a), Number(b)]), ten = right >= 20 ? 10 : 2;
-    const first = pick(random, free(a ? [right + row, right - row] : [right + ten, right - ten]));
+    const rows = [Number(a), Number(b)].filter((each) => each > 0), ten = right >= 20 ? 10 : 2; // no row of 0
+    const away = rows.length ? pick(random, rows) : ten;
+    const first = pick(random, free([right + away, right - away]));
     const beside = integer(random, 0, 1) ? right : first;
     const second = pick(random, free([beside + 1, beside - 1, beside + 1, beside - 1, right + 3], [first]));
     return [String(first), String(second)];

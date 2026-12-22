@@ -113,6 +113,9 @@ function polynomial(text) {
     return Number.isNaN(sum) ? null : sum;
 }
 
+/** "3 Rest 2" as a number of its own for every pair. */
+const remainder = (text) => { const [, whole, rest] = text.match(/^(\d+) Rest (\d+)$/) ?? []; return whole === undefined ? null : Number(whole) * 1000 + Number(rest) + 0.5; };
+
 test('maths gates in every grade: one right value, three that can be read, and the sum is right', () => {
     for (const grade of GRADES) {
         const random = seeded(grade * 31);
@@ -125,7 +128,8 @@ test('maths gates in every grade: one right value, three that can be read, and t
             assert.equal(set.gates.length, GATES, label);
             assert.ok(set.gates.every((text) => text.length <= LONGEST_ANSWER) && set.question.length <= LONGEST_QUESTION, label);
             const [, count] = set.question.match(/^(\d+) Funken/) ?? [];
-            const values = set.gates.map((text) => (count ? (text.startsWith('·') ? count * text.slice(2) : Number(count) + Number(text.slice(2))) : valueOf(text) ?? polynomial(text) ?? text));
+            const values = set.gates.map((text) => (count ? (text.startsWith('·') ? count * text.slice(2) : Number(count) + Number(text.slice(2))) : valueOf(text) ?? polynomial(text) ?? remainder(text)));
+            assert.ok(values.every((each) => each !== null), `a gate that is no number: ${label}`);
             assert.equal(new Set(values).size, GATES, label);
             if (count) {
                 more += 1;
@@ -159,6 +163,13 @@ test('the wrong numbers do not give the right one away', () => {
     }
     // smallest, middle or largest: whoever always taps the middle one is right no more than half of the time
     assert.ok(middle.every((each) => each > 6000 * 0.2 && each < 6000 * 0.5), String(middle));
+    // sums with nothing or one in them have few numbers around them
+    for (const [question, answer] of [['7 · 0', '0'], ['0 · 7', '0'], ['0 · 0', '0'], ['1 · 1', '1'], ['0 + 0', '0'], ['3 − 3', '0'], ['2 : 2', '1']]) {
+        for (let i = 0; i < 200; i++) {
+            const wrong = nearMisses(question, answer, random);
+            assert.ok(wrong.every((each) => /^\d+$/.test(each)) && new Set([answer, ...wrong]).size === 3, `${question}: ${wrong}`);
+        }
+    }
 });
 
 test('every subject has enough to ask, in texts a phone can show', () => {
