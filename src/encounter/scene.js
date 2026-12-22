@@ -3,9 +3,7 @@
 // "reduced motion" everything stands still.
 import { artUrl } from '../art.js';
 import { SCENES } from '../data/scenes.js';
-
-/** Where the dragon's feet are, as a share of the screen height (between the layouts with pad and with answers). */
-const FEET_AT = 0.34;
+import { hang } from './frame.js';
 
 /** -> the scene element for a scene id; put it first inside the encounter sheet. */
 export function buildScene(id) {
@@ -20,8 +18,6 @@ export function buildScene(id) {
     const backdrop = document.createElement('div');
     backdrop.className = 'encounter-backdrop';
     if (scene.art) backdrop.style.setProperty('--art', artUrl(scene.art));
-    // The dragon's feet are about a third down the screen; the picture is lifted until its ground is there.
-    backdrop.style.setProperty('--lift', `${Math.max(0, Math.round((scene.floor - FEET_AT) * 100))}vh`);
     const air = document.createElement('div');
     air.className = `encounter-motes ${scene.motes.move}`;
     air.style.setProperty('--mote', scene.motes.color);
@@ -33,19 +29,13 @@ export function buildScene(id) {
             + `animation-duration:${(9 + Math.random() * 9).toFixed(1)}s;animation-delay:${(-Math.random() * 18).toFixed(1)}s`;
         air.append(mote);
     }
-    const shade = document.createElement('div');
-    shade.className = 'encounter-shade';
-    box.append(backdrop, air, shade);
+    box.append(backdrop, air);
     return box;
 }
 
-/**
- * Lifts the picture so that its ground lies under the dragon. feetY: where the dragon's feet are on the screen,
- * in px from the top – it differs between the layouts (number pad, answers to tap, long question), so the
- * encounter measures it after every change. The backdrop reaches 4 % beyond the screen on every side.
- */
-export function standOn(box, feetY) {
-    const height = box.clientHeight;
-    const line = -0.04 * height + Number(box.dataset.floor) * height * 1.08;
-    box.querySelector('.encounter-backdrop').style.setProperty('--lift', `${Math.max(0, Math.round(line - feetY))}px`);
+/** Hangs the picture so that its ground lies under the dragon. feet: px from the top of the screen. */
+export function standOn(box, feet) {
+    const at = hang({ width: box.clientWidth, height: box.clientHeight, feet, floor: Number(box.dataset.floor) });
+    const { style } = box.querySelector('.encounter-backdrop');
+    for (const [side, px] of Object.entries(at)) style[side] = `${px}px`;
 }

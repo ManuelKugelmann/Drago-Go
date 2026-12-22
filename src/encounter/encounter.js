@@ -1,213 +1,217 @@
-// Meeting a dragon: it asks tasks in its favourite subject. After enough right answers it comes
-// along by its own choice. Wrong answers only mean "try again".
+// Meeting a dragon in its place: it comes, hides or plays, speaks in a bubble and wishes for a task, a berry or a game.
+// After enough solved tasks it comes along by its own choice. Wrong answers only mean "try again".
+import '../base/world/bubbles.css';
 import './encounter.css';
+import { throwBerry, showHearts, middleOf } from '../base/feeding.js';
+import { fitWords, wishBubbles } from '../base/world/bubbles.js';
+import { START_FOOD, useFood } from '../care/food.js';
 import { ABILITIES } from '../data/abilities.js';
 import { CATEGORIES } from '../data/dragons.js';
-import { mountDragon } from '../dragons/canvas.js';
-import { dragonSvg } from '../dragons/sprite.js';
-import { emit } from '../events.js';
-import { earnStars } from '../garden/earn.js';
-import { asked, likes, closed } from '../storage/learned.js';
-import { load, save } from '../storage/storage.js';
-import { cameraBackdrop, hasCamera } from '../ar/camera.js';
-import { PHOTO_TEXT } from '../data/photo.js';
 import { EXPLORE_TEXT, exploreLine } from '../data/explore.js';
-import { check, newTask, remembered } from '../tasks/tasks.js';
-import { pause, READ_MISSED } from '../pause.js';
-import { NEEDED, applyAnswer, startProgress } from './progress.js';
-import { buildScene, standOn } from './scene.js';
+import { MEETING_LINES } from '../data/meetings.js';
+import { SCENES } from '../data/scenes.js';
+import { mountDragon } from '../dragons/canvas.js';
+import { emit } from '../events.js';
+import { gamesFor, playGame } from '../games/games.js';
+import { sayGameMissing } from '../games/missing.js';
+import { earnStars } from '../garden/earn.js';
 import { kitMark } from '../kit/kit.js';
-import { buildScene3d } from './scene3d.js';
+import { READ_MISSED, pause } from '../pause.js';
+import { likes } from '../storage/learned.js';
+import { load, update } from '../storage/storage.js';
+import { cameraSwitch } from './cameraSwitch.js';
+import { TALL, frameFor, isLow, isWide } from './frame.js';
+import { NEEDED, applyAnswer, startProgress } from './progress.js';
+import { begin, next } from './roam.js';
+import { buildScene, standOn } from './scene.js';
+import { createMeetingStage } from './stage.js';
+import { createTaskPanel } from './taskPanel.js';
 
-const MAX_DIGITS = 5;
 const PRAISE = ['Richtig!', 'Super!', 'Genau!', 'Toll gemacht!'];
+const PRAISE_MS = 900; // the right answer is seen before the task goes away
+const EAT_MS = 3400;
+const STARTLE_MS = 500; // the small jump before it runs off
+const PEEK_EVERY_MS = 4600; // a hidden dragon stretches and looks about
+const MOVES = { hello: 'wave', found: 'happy', played: 'play' }; // what it does with its body when it says that
+const FOUND_BY_ITSELF_MS = 14000; // a dragon that nobody finds comes by itself
+const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas, and how much of its height the dragon fills
+const EDGE = 8; // px that stay free around the bubbles
+const FORCED_PLACE = new URLSearchParams(location.search).get('place'); // ?place=meadow: every meeting there, for a look
+
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const one = (list) => list[Math.floor(Math.random() * list.length)];
 
 /**
  * Opens the encounter over the map. Resolves with { joined } when it closes.
- * returning: one of the child's own dragons, met on its trip – it comes home, it does not join anew.
- * scene: id from src/data/scenes.js – the surroundings on the map; without it the dragon's own home is shown.
+ * first: the first friend of all – it does not hide. returning: one of the child's own dragons, met on its trip – it
+ * comes home, it does not join anew. scene: id from src/data/scenes.js – the surroundings on the map; without it the
+ * dragon's own home is shown. flat: the map has found the phone slow – no place in depth.
  */
-/** Trial: the place as a real 3D stage (scene3d.js). */
-const SCENE_3D = new URLSearchParams(location.search).has('scene3d');
-
 export async function startEncounter(dragon, { first = false, scene = dragon.category, returning = false, flat = false } = {}) {
-    const grade = await load('grade', 1);
-    // the child's choice from last time: the camera picture instead of the painted place
-    const cameraWanted = await load('encounterCamera', false);
+    const [grade, cameraWanted, basket] = await Promise.all([load('grade', 1), load('encounterCamera', false), load('food', START_FOOD)]);
+    const id = [FORCED_PLACE, scene].find((each) => SCENES[each]) ?? 'meadow';
     return new Promise((done) => {
-        let progress = startProgress();
-        let task = null;
-        let recent = [];
-        let entry = '';
-        let locked = false;
+        let progress = startProgress(), state = null, stage = null, live = null, frame = null;
+        let berries = basket, fed = false, busy = true, playing = false, asking = false, joined = false, closed = false, waiting = 0, peeking = 0, run = 0;
 
         const sheet = document.createElement('div');
         sheet.className = 'encounter';
         sheet.setAttribute('role', 'dialog');
         sheet.setAttribute('aria-modal', 'true');
+        sheet.setAttribute('aria-label', dragon.name);
         sheet.innerHTML = `
-            <div class="encounter-card">
-                <div class="encounter-top">
-                    <div class="encounter-who">
-                        <h2></h2>
-                        <p class="encounter-category"></p>
-                    </div>
-                    <div class="encounter-buttons">
-                        <button type="button" class="encounter-camera secondary" aria-pressed="false" aria-label="Kamera als Hintergrund" hidden>📷</button>
-                        <button type="button" class="encounter-close secondary">Später</button>
-                    </div>
+            <canvas class="encounter-stage" hidden></canvas>
+            <div class="encounter-picture"></div>
+            <button type="button" class="encounter-tap"></button>
+            <div class="encounter-top">
+                <div class="encounter-who">
+                    <h2></h2>
+                    <p class="encounter-category"></p>
                 </div>
-                <div class="encounter-picture"></div>
-                <p class="encounter-say kit-bubble" role="status"></p>
-                <div class="encounter-stars" aria-hidden="true"></div>
-                <div class="encounter-task">
-                    <p class="encounter-question"></p>
-                    <output class="encounter-entry" aria-label="Deine Antwort"></output>
-                    <div class="encounter-choices" hidden></div>
-                    <div class="encounter-pad">
-                        ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button" data-key="${n}">${n}</button>`).join('')}
-                        <button type="button" data-key="back" class="secondary" aria-label="Löschen">⌫</button>
-                        <button type="button" data-key="0">0</button>
-                        <button type="button" data-key="ok" aria-label="Fertig">✓</button>
-                    </div>
-                </div>
-                <button type="button" class="encounter-done" hidden>Juhu!</button>
-            </div>`;
-        // Behind everything: the place where the two meet.
-        const place = SCENE_3D ? buildScene3d(scene, { flat }) : buildScene(scene);
-        sheet.prepend(place);
-        /** Puts the picture's ground under the dragon's feet; the feet move when the layout changes. */
-        const stand = () => requestAnimationFrame(() => {
-            const picture = $('.encounter-picture');
-            if (!picture?.isConnected) return;
-            const box = picture.getBoundingClientRect();
-            // the rig says where the floor is in its canvas (ground: true); the canvas is 1.5 times as wide as high
-            const share = parseFloat(getComputedStyle(picture).getPropertyValue('--dragon-floor')) / 100 || 0.8;
-            standOn(place, box.top + (box.width / 1.5) * share);
-            place.follow?.(picture);
-        });
+                <button type="button" class="encounter-camera secondary" aria-pressed="false" aria-label="Kamera als Hintergrund" hidden>📷</button>
+                <button type="button" class="encounter-close secondary">Später</button>
+            </div>
+            <div class="world-bubble encounter-bubble"><p class="world-says" role="status"></p><p class="encounter-stars"></p></div>
+            <div class="world-wishes"></div>
+            <button type="button" class="encounter-done" hidden>Juhu!</button>`;
         const $ = (selector) => sheet.querySelector(selector);
-        /** The dragon speaks in a speech bubble; every new line pops up. */
-        const say = (text) => {
-            const bubble = $('.encounter-say');
-            bubble.textContent = text;
-            bubble.classList.remove('pop');
-            void bubble.offsetWidth; // restart the animation
-            bubble.classList.add('pop');
-        };
+        const place = buildScene(id); // the flat picture: until the stage is there, and wherever it cannot be
+        sheet.prepend(place);
+        const withCamera = () => place.classList.contains('with-camera');
+        const panel = createTaskPanel({ subject: dragon.subject, grade, onAnswer: answered, onClose: () => putAway() });
+        sheet.append(panel.node);
+        const holder = $('.encounter-picture'), tap = $('.encounter-tap'), bubble = $('.encounter-bubble'), row = $('.world-wishes');
 
         $('h2').textContent = dragon.name;
         $('.encounter-category').textContent = `${CATEGORIES[dragon.category]?.name ?? ''} · ${returning ? EXPLORE_TEXT.awayShort : likes(dragon.subject)}`;
 
-        // Live animated dragon; the drawn picture is the fallback if the canvas rig fails.
-        let live = null;
+        // ---------- where everything is ----------
 
-        // The camera picture as the place where the two meet: an option, off until the child turns it on. The
-        // picture is only shown, never kept; the camera goes off when the meeting ends or the app is put away.
-        let camera = null;
-        let explained = cameraWanted;
-        const cameraButton = $('.encounter-camera');
-        cameraButton.hidden = !hasCamera();
-        function cameraOff() {
-            camera?.stop();
-            camera = null;
-            place.classList.remove('with-camera');
-            cameraButton.setAttribute('aria-pressed', 'false');
+        const floorShare = () => parseFloat(holder.style.getPropertyValue('--dragon-floor')) / 100 || 0.91;
+        function measure() {
+            const width = sheet.clientWidth, height = sheet.clientHeight;
+            if (!width || !height) return;
+            const box = asking ? { width: panel.node.offsetWidth, height: panel.node.offsetHeight } : null;
+            frame = frameFor({ width, height, panel: box });
+            const tall = (TALL * frame.unit) / FIGURE;
+            holder.style.width = `${tall * LIVE_ASPECT}px`;
+            holder.style.left = `${frame.x - (tall * LIVE_ASPECT) / 2}px`;
+            holder.style.top = `${frame.y - tall * floorShare()}px`;
+            standOn(place, frame.y);
+            stage?.fit(frame);
+            lay();
         }
-        async function cameraOn({ quiet = false } = {}) {
-            try {
-                camera = await cameraBackdrop(place);
-                if (!sheet.isConnected) return cameraOff(); // closed while the browser was asking
-                place.classList.add('with-camera');
-                cameraButton.setAttribute('aria-pressed', 'true');
-                if (!quiet) say('Schau, da bin ich!');
-            } catch (error) {
-                if (!quiet) say(error?.name === 'NotAllowedError' ? PHOTO_TEXT.denied : PHOTO_TEXT.missing);
-            }
+        // The bubble over its head, the wishes under its feet, and something to tap where it is.
+        function lay() {
+            if (!frame) return;
+            const { x, y, height } = stage && !stage.moving() ? stage.where() : { x: frame.x, y: frame.y, height: frame.unit * TALL };
+            const width = sheet.clientWidth, half = bubble.offsetWidth / 2, covered = asking && isWide(width, sheet.clientHeight) ? panel.node.offsetWidth : 0;
+            const middle = Math.max(half + EDGE, Math.min(width - covered - half - EDGE, x));
+            bubble.style.left = `${middle}px`;
+            bubble.style.setProperty('--tail', `${Math.max(24, Math.min(2 * half - 36, x - middle + half + height * 0.12))}px`);
+            const top = $('.encounter-top');
+            bubble.style.top = `${Math.max(top.offsetTop + top.offsetHeight + 4, y - height - 10 - bubble.offsetHeight)}px`;
+            fitWords(row);
+            const low = isLow(width, sheet.clientHeight);
+            row.style.left = low ? `${width * 0.6}px` : '';
+            row.style.top = `${low ? (sheet.clientHeight - row.offsetHeight) / 2 + 20 : Math.min(frame.y + 16, sheet.clientHeight - row.offsetHeight - EDGE)}px`;
+            const wide = Math.max(56, height * 1.1), high = Math.max(56, height);
+            tap.style.cssText = `left:${x - wide / 2}px;top:${y - high}px;width:${wide}px;height:${high}px`;
         }
-        cameraButton.addEventListener('click', async () => {
-            if (camera) {
-                cameraOff();
-                save('encounterCamera', false);
-                return;
-            }
-            // the first tap only explains and sends the child to an adult; the second asks the browser
-            if (!explained) {
-                explained = true;
-                say('Für die Kamera frag einen Erwachsenen. Dann tippe nochmal.');
-                return;
-            }
-            await cameraOn();
-            if (camera) save('encounterCamera', true);
-        });
-        const awayFromApp = () => { if (document.hidden) cameraOff(); };
-        document.addEventListener('visibilitychange', awayFromApp);
+        const sizes = new ResizeObserver(measure);
 
-        function close(joined) {
-            document.removeEventListener('visibilitychange', awayFromApp);
-            cameraOff();
-            live?.destroy();
-            place.leave?.();
-            sheet.remove();
-            done({ joined });
-        }
+        // ---------- what it says and wishes ----------
 
-        function showStars() {
+        function say(text) {
+            $('.world-says').textContent = text;
+            bubble.classList.remove('pop');
+            void bubble.offsetWidth; // restart the animation
+            bubble.classList.add('pop');
+        }
+        const line = (key) => MEETING_LINES[key].replace('{n}', NEEDED);
+        const showStars = () => {
             $('.encounter-stars').innerHTML = kitMark('star', '★').repeat(progress.solved) + kitMark('star-empty', '☆').repeat(NEEDED - progress.solved);
+            $('.encounter-stars').setAttribute('aria-label', `${progress.solved} von ${NEEDED} Aufgaben gelöst`);
+        };
+        let game = one(gamesFor(dragon, grade));
+        function showWishes() {
+            const wishes = joined || asking || state.peeps ? [] : [
+                { kind: 'task' },
+                ...(!fed && berries > 0 ? [{ kind: 'berry' }] : []),
+                ...(game ? [{ kind: 'game', id: game.id, name: game.name }] : []),
+            ];
+            row.replaceChildren(...wishBubbles(wishes, (wish, button) => { if (!busy) ({ task: ask, berry: () => feed(button), game: play })[wish.kind](); }));
+            tap.setAttribute('aria-label', state.peeps ? 'Da guckt jemand hervor!' : dragon.name);
+            lay();
         }
 
-        function showEntry(right = false) {
-            $('.encounter-entry').textContent = entry || ' ';
-            $('.encounter-entry').classList.toggle('right', right);
-        }
-        const choice = (text) => [...$('.encounter-choices').children].find((button) => button.textContent === text);
+        // ---------- what it does ----------
 
-        // the right answer, where the child looks: the choice lit, or the number in the entry
-        function showRight() {
-            choice(task.answer)?.classList.add('right');
-            if (task.input === 'choice') return;
-            entry = task.answer;
-            showEntry(true);
+        const turn = (facing) => live?.set({ facing });
+        // It goes its way, says its line and wishes for something again. In a flat place it is simply there.
+        async function follow({ state: then, way, line: key }) {
+            const mine = ++run, over = () => closed || mine !== run; // a later turn of events takes over
+            state = then;
+            clearTimeout(waiting);
+            clearInterval(peeking);
+            busy = true;
+            if (key === 'runsOff') {
+                say(line(key));
+                live?.action('startle');
+                await wait(STARTLE_MS);
+                if (over()) return;
+            } else if (key && state.peeps) say(line(key));
+            sheet.classList.toggle('encounter-peeping', state.peeps);
+            sheet.classList.add('encounter-moving');
+            for (const [index, spot] of way.entries()) {
+                if (!stage || over()) break;
+                const last = index === way.length - 1;
+                await stage.go(spot, { turn, peeps: last && state.peeps });
+            }
+            if (over()) return;
+            sheet.classList.remove('encounter-moving');
+            busy = false;
+            if (key && !state.peeps) say(returning && key === 'hello' ? line('back') : line(key));
+            const move = key ? MOVES[key] : way.length && 'play';
+            if (move) live?.action(move);
+            if (state.peeps) {
+                waiting = setTimeout(found, FOUND_BY_ITSELF_MS);
+                peeking = setInterval(() => live?.action('peek'), PEEK_EVERY_MS);
+            }
+            showWishes();
+        }
+        const found = () => { if (!busy && state.peeps) follow(next(state, 'found', Math.random)); };
+        tap.addEventListener('click', () => {
+            if (state?.peeps) found();
+            else if (!busy) live?.action('happy');
+        });
+        // No depth (any longer), or the camera picture is the place: it stands with the child.
+        function still() {
+            if (!state) return;
+            stage?.stand('front');
+            turn('right');
+            follow(next(state, 'still', Math.random));
         }
 
-        function nextTask() {
-            // the last few tasks are remembered, so the same one does not come twice in a row
-            task = newTask({ subject: asked(dragon.subject), grade, random: Math.random, recent, closed: closed() });
-            recent = remembered(recent, task);
-            entry = '';
-            const isChoice = task.input === 'choice';
-            // Choice tasks bring a full question; arithmetic is just the term.
-            $('.encounter-question').textContent = isChoice ? task.question : `${task.question} = ?`;
-            // big type only for a short sum; a sentence to read – tapped or typed – is set smaller
-            $('.encounter-question').classList.toggle('long', isChoice || task.question.length > 14);
-            // a whole sentence to read: smaller type and a smaller dragon, so all three answers stay on a short phone
-            $('.encounter-card').classList.toggle('wordy', task.question.length > 36);
-            const choices = $('.encounter-choices');
-            choices.hidden = !isChoice;
-            $('.encounter-pad').hidden = isChoice;
-            $('.encounter-entry').hidden = isChoice;
-            choices.replaceChildren(...(isChoice ? task.choices : []).map((choice) => {
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.textContent = choice;
-                button.addEventListener('click', () => answer(choice));
-                return button;
-            }));
-            showEntry();
-            stand();
+        function ask() {
+            asking = true;
+            panel.ask();
+            panel.node.hidden = false;
+            panel.node.focus({ preventScroll: true });
+            sheet.classList.add('encounter-asking');
+            say(line('ask'));
+            showWishes();
+            measure();
+        }
+        function putAway() {
+            asking = false;
+            panel.node.hidden = true;
+            sheet.classList.remove('encounter-asking');
+            measure();
+            showWishes();
         }
 
-        function hop(className) {
-            const picture = $('.encounter-picture');
-            picture.classList.remove('happy', 'unsure');
-            void picture.offsetWidth; // restart the animation
-            picture.classList.add(className);
-            if (className === 'happy') live?.action('happy');
-        }
-
-        function answer(input) {
-            if (locked || input === '') return;
-            const correct = check(task, input);
+        function answered(correct, input) {
             // Every right answer is worth a star for the garden.
             if (correct) {
                 earnStars('task');
@@ -216,65 +220,118 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             const result = applyAnswer(progress, correct);
             progress = result.progress;
             showStars();
-            if (result.step === 'joined') {
-                hop('happy');
-                $('.encounter-task').hidden = true;
-                $('.encounter-pad').hidden = true; // the pad is done; the dragon gets its room back
-                $('.encounter-close').hidden = true;
-                $('.encounter-done').hidden = false;
-                // what this kind of dragon is good at in the adventure – a reason to take it along
-                // (not for the very first friend: the child has not seen an adventure yet)
-                const can = first ? null : ABILITIES[dragon.category]?.can;
-                say(returning ? exploreLine('found', dragon.name) : `${dragon.name} mag dich und kommt mit!${can ? ` ${can}` : ''}`);
-                $('.encounter-done').focus();
-                stand();
-                return;
-            }
+            if (result.step === 'joined') { joinIn(); return; }
             if (result.step === 'next') {
-                hop('happy');
-                say(PRAISE[Math.floor(Math.random() * PRAISE.length)]);
-                // Short pause so the child sees the right answer before the next task.
-                locked = true;
-                setTimeout(() => { locked = false; nextTask(); }, 700);
+                panel.showRight();
+                panel.lock(true);
+                live?.action('happy');
+                say(one(PRAISE));
+                setTimeout(() => {
+                    if (closed) return;
+                    putAway();
+                    follow(stage && !withCamera() ? next(state, 'solved', Math.random) : { state, way: [], line: null });
+                }, PRAISE_MS);
                 return;
             }
-            hop('unsure');
             if (result.step === 'swap') {
                 // the right answer is seen before another task comes
-                showRight();
+                panel.showRight();
                 say('Die war knifflig. Schau, das ist richtig.');
-                locked = true;
-                pause(sheet, READ_MISSED, () => { locked = false; say('Probier diese hier!'); nextTask(); });
+                panel.lock(true);
+                pause(sheet, READ_MISSED, () => { say('Probier diese hier!'); panel.ask(); measure(); });
             } else {
-                const tapped = choice(input);
-                if (tapped) tapped.disabled = true; // this one it is not
-                entry = '';
-                showEntry();
+                panel.again(input);
                 say('Fast! Versuch es nochmal.');
             }
         }
 
-        $('.encounter-pad').addEventListener('click', (event) => {
-            const key = event.target.closest('[data-key]')?.dataset.key;
-            if (!key || locked) return;
-            if (key === 'ok') return answer(entry);
-            entry = key === 'back' ? entry.slice(0, -1) : (entry + key).slice(0, MAX_DIGITS);
-            showEntry();
-        });
-        $('.encounter-close').addEventListener('click', () => close(false));
-        $('.encounter-done').addEventListener('click', () => close(true));
-
-        say(returning ? `Ich habe so viel entdeckt! Löse ${NEEDED} Aufgaben, dann komme ich heim.` : `Löse ${NEEDED} Aufgaben, dann komme ich mit!`);
-        showStars();
-        nextTask();
-        document.body.append(sheet);
-        try {
-            live = mountDragon($('.encounter-picture'), dragon, { mood: 'curious', growth: 0, ground: true, onPaint: place.painted });
-            stand();
-            if (cameraWanted && hasCamera()) cameraOn({ quiet: true });
-        } catch (error) {
-            console.warn(error);
-            $('.encounter-picture').innerHTML = dragonSvg(dragon, 200);
+        async function feed(button) {
+            busy = true;
+            fed = true;
+            berries = await update('food', START_FOOD, useFood);
+            emit('dragon:fed', { friendId: null });
+            await throwBerry(sheet, middleOf(button), holder);
+            showHearts(tap);
+            live?.action('eat');
+            say(line('fed'));
+            showWishes();
+            setTimeout(() => { busy = false; }, EAT_MS);
         }
+
+        async function play() {
+            busy = playing = true; // the game covers the place
+            const { won, missing } = await playGame(game.id, { friend: dragon, grade });
+            busy = playing = false;
+            if (missing) sayGameMissing();
+            if (!won) return;
+            await earnStars('game');
+            emit('game:won', { friendId: null, game: game.id });
+            game = one(gamesFor(dragon, grade).filter((each) => each !== game)) ?? null; // another one next time
+            live?.action(MOVES.played);
+            say(line('played'));
+            showWishes();
+        }
+
+        function joinIn() {
+            joined = true;
+            putAway();
+            live?.action('happy');
+            showHearts(tap);
+            // what this kind of dragon is good at in the adventure – a reason to take it along
+            // (not for the very first friend: the child has not seen an adventure yet)
+            const can = first ? null : ABILITIES[dragon.category]?.can;
+            say(returning ? exploreLine('found', dragon.name) : `${dragon.name} mag dich und kommt mit!${can ? ` ${can}` : ''}`);
+            $('.encounter-close').hidden = true;
+            $('.encounter-done').hidden = false;
+            $('.encounter-done').focus();
+            lay();
+        }
+
+        // ---------- coming and going ----------
+
+        const camera = cameraSwitch({ button: $('.encounter-camera'), place, wanted: cameraWanted, say, changed: (on) => { if (on) still(); } });
+        function close() {
+            closed = true;
+            clearTimeout(waiting);
+            clearInterval(peeking);
+            sizes.disconnect();
+            camera.leave();
+            panel.leave();
+            live?.destroy();
+            stage?.leave();
+            sheet.remove();
+            done({ joined });
+        }
+        $('.encounter-close').addEventListener('click', close);
+        $('.encounter-done').addEventListener('click', close);
+
+        document.body.append(sheet);
+        showStars();
+        live = mountDragon(holder, dragon, { mood: 'curious', growth: 0, ground: true, onPaint: (now) => { if (!playing) stage?.painted(now); } });
+        measure();
+        for (const each of [sheet, bubble, row, panel.node]) sizes.observe(each);
+        camera.start();
+
+        const canvas = $('.encounter-stage');
+        const flatNow = () => {
+            stage = null;
+            canvas.hidden = true;
+            sheet.classList.remove('encounter-deep');
+            if (!closed) still();
+        };
+        const deep = flat ? Promise.resolve(null) : createMeetingStage(canvas, { id, frame, bare: () => withCamera(), lost: flatNow });
+        deep.catch((error) => { console.warn(error); return null; }).then((made) => {
+            if (closed) { made?.leave(); return; }
+            stage = made;
+            const start = begin({ calm: !stage || first || returning || withCamera(), random: Math.random });
+            if (stage) {
+                canvas.hidden = false;
+                sheet.classList.add('encounter-deep');
+                stage.show(() => holder.querySelector('canvas'), floorShare());
+                stage.stand(start.from, start.state.peeps);
+            }
+            sheet.classList.add('encounter-here');
+            follow(start);
+        });
     });
 }

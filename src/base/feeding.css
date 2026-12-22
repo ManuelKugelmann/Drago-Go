@@ -1,0 +1,10 @@
+/* A berry on its way to a dragon, and the hearts when it has got it: at home and where a dragon is met. */
+.base-carried { position: fixed; z-index: 2; width: 34px; translate: -50% -70%; pointer-events: none; }
+.base-carried svg { display: block; width: 100%; height: auto; }
+.base-heart { position: absolute; bottom: 45%; width: 20px; opacity: 0; pointer-events: none; animation: base-heart 1.5s ease-out both; }
+.base-heart svg { display: block; width: 100%; height: auto; }
+@keyframes base-heart {
+    0% { opacity: 0; transform: translateY(8px) scale(0.4); }
+    25% { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--sway), -54px) scale(1.1); }
+}

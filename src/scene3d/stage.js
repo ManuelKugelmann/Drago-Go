@@ -16,6 +16,7 @@ const SURFACE_FRAGMENT = `
 precision mediump float;
 uniform sampler2D u_picture;
 uniform vec4 u_sheet;
+uniform float u_fade;
 uniform vec3 u_light;
 varying vec4 v_seen;
 void main() {
@@ -23,8 +24,8 @@ void main() {
     float down = u_sheet.z - (at.y - u_sheet.w) / u_sheet.y;
     // beside the picture it goes on as its own mirror image: a wide screen sees farther to the sides than the picture reaches
     float across = 1.0 - abs(mod(0.5 + at.x / u_sheet.x, 2.0) - 1.0);
-    // the picture runs out softly at its lower edge
-    vec4 color = texture2D(u_picture, vec2(across, down)) * (1.0 - smoothstep(0.8, 1.0, down));
+    // the picture runs out softly at its lower edge, from u_fade on
+    vec4 color = texture2D(u_picture, vec2(across, down)) * (1.0 - smoothstep(u_fade, u_fade + 0.2, down));
     gl_FragColor = vec4(min(color.rgb * u_light, color.a), color.a);
 }`;
 
@@ -87,7 +88,8 @@ function program(gl, vertex, fragment) {
  * -> the stage, or null where WebGL is missing.
  *   look(view)                       the camera (maths.js, camera)
  *   light([r, g, b])                 the light that lies on everything; [1, 1, 1] shows the pictures as they are painted
- *   surface(key, corners, picture, projector)   a flat four-cornered piece of the world; projector = { view, sheet }
+ *   surface(key, corners, picture, projector)   a flat four-cornered piece of the world; projector = { view, sheet, fade }:
+ *                                    fade: how far down the picture it begins to run out (0.8 unless given; 1: not at all)
  *   panel(key, corners, picture, [u0, v0, u1, v1])   a flat piece with its own picture (or the given part of it) on it;
  *                                    see-through parts of the picture are holes
  *   sheet(key, { at, width, height, below, picture, onTop, haze })   an upright picture with its feet at `at`;
@@ -133,6 +135,7 @@ export function createStage(canvas) {
             const { sheet } = one.projector;
             gl.uniformMatrix4fv(surfaceProgram.uniform('u_projector'), false, one.projector.view.matrix);
             gl.uniform4f(surfaceProgram.uniform('u_sheet'), sheet.width, sheet.height, sheet.floor, sheet.lineY);
+            gl.uniform1f(surfaceProgram.uniform('u_fade'), one.projector.fade ?? 0.8);
             gl.bindTexture(gl.TEXTURE_2D, one.texture);
             gl.bindBuffer(gl.ARRAY_BUFFER, one.buffer);
             gl.enableVertexAttribArray(position);

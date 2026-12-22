@@ -1,0 +1,62 @@
+// The places where a dragon is met, as cards at real depths. Lengths are the world's own units: the dragon is about 2
+// high, the floor is y = 0, the child looks straight along -z; with the child the dragon stands at 0, 0, 0.
+// The painting behind it all (art and floor line in scenes.js) lies on the floor and on a far wall.
+
+export const STAGE = {
+    eye: [0, 1.75, 8],
+    lean: 0.055, // how far the eye moves to a side, as a share of what the screen shows
+    wall: -13, // z of the far wall
+    tallest: 5, // so much of the wall's side is always painted, above the dragon's feet
+    lowest: -2.2, // and so much of it below them
+    far: [0.7, 0, -7.5], // where a dragon looks back from after it has run off
+};
+
+// hides: two things to hide behind (left, right). cards: what else stands there.
+// art: picture in public/art/, x and z of its foot, height. side: -1 or 1 instead of x – it stands at that edge of the screen.
+const tuft = (side, art = 'encounter/grass', height = 0.8) => ({ art, side, z: 2.2, height });
+export const PLACES = {
+    forest: {
+        hides: [{ art: 'encounter/bush', x: -1.2, z: -2.4, height: 1.55 }, { art: 'encounter/rock', x: 1.25, z: -3, height: 1.75 }],
+        cards: [{ art: 'sprites/tree-oak', x: -2.6, z: -6.5, height: 6 }, { art: 'sprites/tree-fir', x: 2.5, z: -5.6, height: 6.4 }, { art: 'sprites/tree-linden', x: 4.6, z: -8, height: 6 }, { art: 'sprites/tree-spruce', x: -5, z: -7.5, height: 6 }, tuft(-1), tuft(1, 'garden/plant-3', 1.2)],
+    },
+    meadow: {
+        hides: [{ art: 'encounter/haystack', x: -1.2, z: -2.4, height: 1.75 }, { art: 'encounter/berry-bush', x: 1.25, z: -3, height: 1.65 }],
+        cards: [{ art: 'sprites/tree-apple', x: 2.7, z: -6.5, height: 5.4 }, { art: 'sprites/tree-blossom', x: -4.4, z: -8, height: 5.4 }, tuft(-1, 'garden/plant-2', 1.2), tuft(1, 'encounter/flowers')],
+    },
+    water: {
+        hides: [{ art: 'encounter/reeds', x: -1.2, z: -2.2, height: 2.1 }, { art: 'encounter/rock', x: 1.25, z: -2.8, height: 1.75 }],
+        cards: [{ art: 'sprites/tree-poplar', x: -3.2, z: -7, height: 6 }, tuft(-1, 'encounter/reeds', 1.2), tuft(1, 'encounter/reeds', 1)],
+    },
+    ice: {
+        hides: [{ art: 'adventure/snow-bush', x: -1.15, z: -2.4, height: 1.9 }, { art: 'adventure/snow-rock', x: 1.25, z: -3, height: 1.9 }],
+        cards: [{ art: 'adventure/snow-fir', x: 2.7, z: -6, height: 5.6 }, { art: 'adventure/snow-fir', x: -3.4, z: -8, height: 5.6 }, tuft(1, 'adventure/snow-rock', 0.7)],
+    },
+    fire: {
+        hides: [{ art: 'encounter/rock', x: -1.2, z: -2.4, height: 1.7 }, { art: 'adventure/cave-stalagmite', x: 1.25, z: -3, height: 2.3 }],
+        cards: [{ art: 'adventure/cave-stalagmite', x: -3, z: -6.5, height: 3.2 }, tuft(1, 'encounter/rock', 0.6)],
+    },
+    desert: {
+        hides: [{ art: 'adventure/spot-sand-heap', x: -1.2, z: -2.4, height: 2 }, { art: 'encounter/rock', x: 1.25, z: -3, height: 1.75 }],
+        cards: [tuft(-1, 'encounter/rock', 0.6)],
+    },
+    mountain: {
+        hides: [{ art: 'encounter/rock', x: -1.2, z: -2.4, height: 1.75 }, { art: 'encounter/bush', x: 1.25, z: -3, height: 1.6 }],
+        cards: [{ art: 'sprites/tree-spruce', x: -2.8, z: -6.5, height: 6 }, { art: 'sprites/tree-fir', x: 3, z: -7, height: 6 }, tuft(-1, 'encounter/rock', 0.6), tuft(1)],
+    },
+    town: {
+        hides: [{ art: 'encounter/well', x: -1.25, z: -2.6, height: 2.1 }, { art: 'encounter/berry-bush', x: 1.25, z: -2.8, height: 1.6 }],
+        cards: [{ art: 'sprites/tree-linden', x: 3, z: -7, height: 5.4 }, { art: 'sprites/fence', x: -3, z: -5, height: 1.5 }, tuft(1, 'encounter/flowers')],
+    },
+};
+
+/** What the dragon says; {n}: how many tasks there are to solve. */
+export const MEETING_LINES = {
+    hello: 'Hallo! Löse {n} Aufgaben, dann komme ich mit!',
+    back: 'Ich habe so viel entdeckt! Löse {n} Aufgaben, dann komme ich heim.',
+    hides: 'Psst! Wer versteckt sich da?',
+    found: 'Hihi, du hast mich gefunden!',
+    runsOff: 'Richtig! Findest du mich?',
+    ask: 'Weißt du das?',
+    fed: 'Mmh, lecker! Danke!',
+    played: 'Das hat Spaß gemacht!',
+};

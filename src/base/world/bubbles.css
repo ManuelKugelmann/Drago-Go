@@ -1,0 +1,81 @@
+/* What a dragon says and wishes for: close up at home and where it is met. */
+.world-bubble {
+    position: absolute;
+    left: 50%;
+    width: min(300px, calc(100% - 24px));
+    box-sizing: border-box;
+    padding: 8px 14px 10px;
+    border: 3px solid #3a2418;
+    border-radius: 20px;
+    background: #fffaf0;
+    translate: -50% 0;
+}
+.world-bubble::after {
+    content: '';
+    position: absolute;
+    left: 62%;
+    top: calc(100% - 8px);
+    width: 14px;
+    height: 14px;
+    border: solid #3a2418;
+    border-width: 0 3px 3px 0;
+    background: #fffaf0;
+    rotate: 45deg;
+}
+.world-bubble h3 { margin: 0; font-size: 18px; line-height: 1.2; }
+.world-bubble h3 small { font-size: 14px; font-weight: 600; opacity: 0.75; }
+.world-says { margin: 4px 0 0; font-size: 17px; font-weight: 600; line-height: 1.25; }
+
+.world-wishes { position: absolute; left: 10px; right: 10px; display: flex; justify-content: center; align-items: flex-start; gap: 8px; }
+button.world-wish {
+    position: relative;
+    flex: 0 1 112px;
+    min-width: 0;
+    min-height: 96px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 6px;
+    border: 3px solid #3a2418;
+    border-radius: 26px;
+    background: #fff7e2;
+    color: #3a2418;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+    animation: world-wish 3.2s ease-in-out infinite;
+}
+button.world-wish:nth-child(2) { margin-top: 12px; animation-delay: -1.1s; }
+button.world-wish:nth-child(3) { animation-delay: -2.2s; }
+.world-wish svg { display: block; width: auto; height: 44px; overflow: visible; }
+.world-wish::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: -16px;
+    width: 9px;
+    height: 9px;
+    border: 3px solid #3a2418;
+    border-radius: 50%;
+    background: #fff7e2;
+    translate: -50% 0;
+}
+@media (max-height: 600px) {
+    button.world-wish { min-height: 84px; gap: 2px; padding: 6px 4px; }
+    .world-wish svg { height: 32px; }
+}
+/* on a large screen everything around the dragon is larger, so its words are too */
+@media (min-width: 900px) and (min-height: 700px) {
+    .world-bubble { width: 420px; padding: 12px 20px 14px; }
+    .world-bubble h3 { font-size: 24px; }
+    .world-bubble h3 small { font-size: 18px; }
+    .world-says { font-size: 22px; }
+    .world-wishes { gap: 14px; }
+    button.world-wish { flex-basis: 156px; min-height: 128px; font-size: 19px; }
+    .world-wish svg { height: 60px; }
+}
+@keyframes world-wish { 50% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { button.world-wish { animation: none; } }

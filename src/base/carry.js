@@ -1,4 +1,5 @@
 // A berry can be carried from the basket with a finger and dropped somewhere.
+import './feeding.css';
 import { element } from './dom.js';
 import { thingSvg } from './things.js';
 

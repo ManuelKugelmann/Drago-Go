@@ -134,9 +134,12 @@ export function startEncounter(dragon, { first = false, scene = dragon.category 
 Opens a full-screen panel over the map, resolves when it closes. On `joined: true` the map stores the
 friend and the dragon disappears from the map. `first`: the child's first friend (no ability line).
 `scene`: an id from `src/data/scenes.js` – the map session passes the surroundings under the dragon
-(`sceneFor` in `src/encounter/place.js`). Layers, back to front: `.encounter-scene` (painted backdrop that
-drifts slowly, floating motes, a shade that is clear over the top third) and the card – a caption with name and
-kind top left, the live dragon, its speech bubble `.encounter-say`, stars, the task. QA scripts: a first run
+(`sceneFor` in `src/encounter/place.js`). The place is a stage with depth (`stage.js` on `src/scene3d/`): the
+painting on floor and far wall, cards at real distances (`src/data/meetings.js`), the live dragon among them; the view
+never turns, the eye moves a little with mouse, finger or tilt (`lean.js`). The dragon hides, hops about or runs off
+to the back (`roam.js`, pure) and speaks in a bubble with wishes: a task, a berry, a game. Joining takes three solved
+tasks (`progress.js`); berry and game are extras, and a wrong answer never sends it away. Without WebGL, on a slow
+phone or with `flat` the painting hangs flat (`scene.js`) and the dragon stands with the child. QA scripts: a first run
 from grade 3 has a second panel after the grade (`.subjects-done`); camp icons are `.camp-bar .camp-home` etc.;
 the map cannot be dragged, only turned – walk in test mode by tapping; a first run from grade 2 has a third panel, the topics list (`.topics-panel .subjects-done`), and a later start can show one topic question before the map (`[data-answer="no"]`).
 
