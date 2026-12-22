@@ -33,6 +33,8 @@ import { spawnsAround } from './spawn.js';
 import { needLine, needing } from './needs.js';
 import { isTag, mixSeed, saltFor, tagOf } from './tag.js';
 import { categoryFromTerrain, followsTerrain } from './terrain.js';
+import { FAIR, WEATHERS } from './weather.js';
+import { watchWeather } from './watch-weather.js';
 import { reachFor, nextSpeed, REACH_WALK_M } from './reach.js';
 import { ORBIT_START_PX } from './orbit.js';
 import { STRETCH_M, addStep, movesOn } from './walk.js';
@@ -69,8 +71,8 @@ const NO_LOCATION_TEXT = {
 /** The child asked for the location, but the browser still holds a no from before and does not ask again. */
 const BLOCKED_TEXT = 'Der Standort ist für diese Seite gesperrt. Frag einen Erwachsenen: in den Einstellungen der Seite den Standort erlauben, dann nochmal tippen.';
 
-/** Opens the map inside root. test: no GPS, start in a park (or at test = { lat, lon }) and walk by tapping the map. */
-export async function openMap(root, { test = false } = {}) {
+/** Opens the map inside root. test: no GPS, start in a park (or at test = { lat, lon }) and walk by tapping the map, in friendly weather or in the one that is named (weather.js). */
+export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     root.innerHTML = `
         <div class="map-screen">
             <div class="map-gl"></div>
@@ -107,6 +109,8 @@ export async function openMap(root, { test = false } = {}) {
     /** The drawn map (see view/solid.js); set with the first place. */
     let view = null;
     let me = null;
+    // the child is somewhere else: which weather is there? (watch-weather.js, as soon as there is a map)
+    let tellWeather = () => {};
     /** A dragon or a bush can be reached from this distance. Generous on foot (dragons also land on roads and
      *  water) and wider the faster the child travels – see reach.js. The speed only lives in memory. */
     let reach = REACH_WALK_M;
@@ -550,6 +554,7 @@ export async function openMap(root, { test = false } = {}) {
         if (!view) createMap();
         view.reach(reach);
         view.center(me);
+        tellWeather();
         if (placeMarkers) lures = placeMarkers.refresh(me);
         refresh();
     }
@@ -585,6 +590,9 @@ export async function openMap(root, { test = false } = {}) {
         }
         turnWithFinger();
         const life = startLife($('.map-screen'));
+        const under = (sky, real) => { view.weather(sky, real); life.weather(sky); };
+        if (testStart) under(WEATHERS[weather] ?? FAIR, false);
+        else tellWeather = watchWeather(() => me, (sky) => under(sky ?? FAIR, Boolean(sky)));
         refreshHint();
         keepAwake();
         // On a phone that cannot keep up, show a little less rather than stutter.

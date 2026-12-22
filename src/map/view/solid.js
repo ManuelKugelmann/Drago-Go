@@ -14,6 +14,7 @@
 import { Mesh, PerspectiveCamera, PlaneGeometry, Scene, SphereGeometry, Vector3, WebGLRenderer } from 'three';
 import { topScreen } from '../../back.js';
 import { watchCompass } from '../compass.js';
+import { FAIR, turning } from '../weather.js';
 import { distanceMeters } from '../geo.js';
 import { between, createLook, ease } from '../look.js';
 import { ORBIT_START_PX, orbit } from '../orbit.js';
@@ -21,7 +22,7 @@ import { WALKABLE_WAYS } from '../publicLand.js';
 import { createFrame } from '../tiles/frame.js';
 import { createKnown } from '../tiles/known.js';
 import { thingsNear, thingsUnder } from '../tiles/ask.js';
-import { DAYLIGHT } from '../three/daylight.js';
+import { lightOf } from '../three/daylight.js';
 import { eyeOf, overLand, pixelsPerMetre, sideways, turnTowards } from '../three/eye.js';
 import { createFigures } from './solid/figures.js';
 import { HEIGHTS_BY, creditLine } from './credit.js';
@@ -85,18 +86,21 @@ export function createView(container, { at, metres, on }) {
     // Android takes the graphics away from a page that was out of sight for long: what the page did not keep is made anew
     canvas.addEventListener('webglcontextrestored', () => { skins.renew(); figures.renew(); on.renewed(); touch(); });
 
-    /** The light of the time of day; the map screen carries it (life.js). */
+    /** The light of the time of day, the map screen carries it (life.js), in the weather there is; that turns slowly to the one it shall be. */
     const screen = container.closest('.map-screen');
-    let daytime = null;
+    let daytime = null, weather = FAIR, coming = FAIR, lit = null, sight = [1, 1];
     function lightUp() {
-        if (daytime === screen.dataset.daytime) return;
+        if (daytime === screen.dataset.daytime && lit === weather) return;
         daytime = screen.dataset.daytime;
-        const { light, haze, mist, sky: blue, lamps } = DAYLIGHT[daytime] ?? DAYLIGHT.day;
+        lit = weather;
+        const { light, haze, mist, sky: blue, lamps, reach: far, weather: told } = lightOf(daytime, weather);
         shared.light.value.set(...light);
         shared.haze.value.set(...haze);
         shared.mist.value.set(...mist);
         shared.blue.value.set(...blue);
         shared.lamps.value = lamps;
+        shared.weather.value.set(...told);
+        sight = far;
     }
 
     let me = at, reach = metres;
@@ -233,6 +237,7 @@ export function createView(container, { at, metres, on }) {
         dirty = false;
         drawnAt = now;
         const seconds = still ? 0 : now / 1000;
+        if (weather !== coming) { weather = still ? coming : turning(weather, coming, 0.06); dirty = true; }
         lightUp();
         const { at: eye, up, right } = eyeOf(view), deck = world.deck(view.x, view.y), floor = relief.at(view.x, view.y) + deck;
         camera.position.set(eye[0], eye[1], overLand(view, landAt));
@@ -246,7 +251,7 @@ export function createView(container, { at, metres, on }) {
         // from farther up one sees farther
         const higher = Math.max(0, view.distance - VIEW.distance), details = Math.min(1.3, Math.max(0.75, VIEW.distance / view.distance));
         shared.comingUp.value.set(COMING_UP_M[0] * details, COMING_UP_M[1] * details);
-        shared.hazeAt.value.set(HAZE.from + higher, HAZE.to + higher);
+        shared.hazeAt.value.set(HAZE.from * sight[0] + higher, HAZE.to * sight[1] + higher);
         shared.right.value.set(...right);
         shared.lift.value = Math.min(1.5, 1 / Math.sin((Math.max(30, view.pitch) * Math.PI) / 180));
         marker.update(view.x, view.y, floor, deck, camera.position.distanceTo({ x: view.x, y: view.y, z: floor }), still ? null : seconds, Boolean(glide));
@@ -255,7 +260,7 @@ export function createView(container, { at, metres, on }) {
         renderer.render(scene, camera);
     }
 
-    credit(me);
+    credit.at(me);
     layOut();
     look.at(0, 0, true);
     measure();
@@ -292,7 +297,7 @@ export function createView(container, { at, metres, on }) {
         center(place) {
             const jump = distanceMeters(me, place);
             me = place;
-            credit(me);
+            credit.at(me);
             if (distanceMeters(frame.anchor, me) > NEW_FRAME_M) {
                 view.x = view.y = 0;
                 glide = null;
@@ -304,6 +309,13 @@ export function createView(container, { at, metres, on }) {
             look.at(...to, jump > JUMP_M);
             if (jump > 0) glide = { from: [view.x, view.y], to, start: performance.now(), takes: walkMs(jump) };
             lookAround();
+        },
+        /** next: how the weather looks (map/weather.js); real: the credit line names who measured it. */
+        weather(next, real) {
+            credit.weather(real);
+            if (next === coming) return;
+            coming = next;
+            touch();
         },
         reach(next) {
             if (next === reach) return;

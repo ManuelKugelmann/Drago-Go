@@ -1,6 +1,8 @@
 // Life on the map: birds cross the sky, butterflies flutter by day and fireflies glow in the evening (the shadows of
-// the clouds lie on the ground of the 3D scene). Drawn on a canvas above the map; it never takes taps.
+// the clouds lie on the ground of the 3D scene), and rain and snow fall. Drawn on a canvas above the map; it never takes taps.
 import { topScreen } from '../back.js';
+import { dropsAt, flakesAt } from './downpour.js';
+import { FAIR } from './weather.js';
 
 const TAU = Math.PI * 2;
 const between = (a, b) => a + Math.random() * (b - a);
@@ -13,19 +15,19 @@ export function daytime(hour) {
 }
 
 /**
- * Starts the life layer inside container (the map screen). -> { stop() }
+ * Starts the life layer inside container (the map screen). -> { weather(how it looks, weather.js), stop() }
  * With "reduce motion" set, nothing moves: only the light of the time of day is applied.
  */
 export function startLife(container) {
     const time = daytime(new Date().getHours());
     container.dataset.daytime = time;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return { stop() {} };
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return { weather() {}, stop() {} };
 
     const canvas = document.createElement('canvas');
     canvas.className = 'map-life';
     container.append(canvas);
     const ctx = canvas.getContext('2d');
-    let width = 0, height = 0, frame = 0, last = 0;
+    let width = 0, height = 0, frame = 0, last = 0, sky = FAIR;
 
     const flutter = Array.from({ length: time === 'day' ? 7 : 12 }, () => ({
         x: Math.random(), y: Math.random(), phase: Math.random() * TAU, speed: between(0.5, 1.1), hue: Math.floor(between(0, 4))
@@ -100,6 +102,25 @@ export function startLife(container) {
         }
     }
 
+    function drawDownpour(now) {
+        if (sky.rain) {
+            const drops = dropsAt(sky.rain, sky.wind, now, width, height);
+            ctx.strokeStyle = 'rgba(232, 243, 255, 0.62)';
+            ctx.lineWidth = 1.4;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            for (let i = 0; i < drops.length; i += 4) { ctx.moveTo(drops[i], drops[i + 1]); ctx.lineTo(drops[i + 2], drops[i + 3]); }
+            ctx.stroke();
+        }
+        if (sky.snow) {
+            const flakes = flakesAt(sky.snow, sky.wind, now, width, height);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.beginPath();
+            for (let i = 0; i < flakes.length; i += 3) { ctx.moveTo(flakes[i] + flakes[i + 2], flakes[i + 1]); ctx.arc(flakes[i], flakes[i + 1], flakes[i + 2], 0, TAU); }
+            ctx.fill();
+        }
+    }
+
     function tick(ms) {
         frame = requestAnimationFrame(tick);
         if (topScreen()) return; // a screen lies over the map: nobody sees the sky
@@ -107,8 +128,10 @@ export function startLife(container) {
         const dt = Math.min(0.1, now - last || 0.016);
         last = now;
         ctx.clearRect(0, 0, width, height);
-        drawFlutter(dt, now);
+        // in the wet and the cold they sit in the bushes
+        if (!sky.rain && !sky.snow && sky.white < 0.5 && sky.fog < 0.5) drawFlutter(dt, now);
         drawFlock(dt, now);
+        drawDownpour(now);
     }
 
     function run() {
@@ -126,6 +149,7 @@ export function startLife(container) {
     run();
 
     return {
+        weather(next) { sky = next; },
         stop() {
             if (frame) cancelAnimationFrame(frame);
             frame = 0;

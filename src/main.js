@@ -25,6 +25,8 @@ const app = document.getElementById('app');
 // ?test=48.05,11.6 starts at that place instead (to look at a village, a lake, a town).
 const testParam = new URLSearchParams(location.search).get('test');
 const [testLat, testLon] = (testParam ?? '').split(',').map(Number);
+// &weather=rain (fair, grey, fog, rain, snow, white): that weather, else it is friendly there.
+const weather = new URLSearchParams(location.search).get('weather') ?? undefined;
 const test = testParam === null ? false : Number.isFinite(testLat) && Number.isFinite(testLon) ? { lat: testLat, lon: testLon } : true;
 
 // ?games: all mini-games and adventure places on one page (for developing), without a map.
@@ -89,7 +91,7 @@ goButton.addEventListener('click', async () => {
         const { ensureGrade } = await import('./storage/grade.js');
         await ensureGrade();
         const { openMap } = await import('./map/map.js');
-        await openMap(app, { test });
+        await openMap(app, { test, weather });
     } catch (error) {
         console.error(error);
         goButton.disabled = false;

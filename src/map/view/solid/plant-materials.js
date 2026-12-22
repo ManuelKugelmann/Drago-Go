@@ -8,6 +8,8 @@ import { CUT, FAR, HAZE, LAND, ONCE, PLACE, shared } from './materials.js';
 
 // The wind: it swings what stands, and comes in gusts that run over the land.
 const WIND = 'float wind(vec2 at) { float gust = 0.55 + 0.45 * sin(time * 0.33 - dot(at, vec2(0.016, 0.009))); return (0.004 + 0.012 * gust) * sin(time * 1.1 + at.x * 0.21 + at.y * 0.17) + 0.007 * gust; }';
+// Snow lies on what is light in the painting of a plant: there the light falls from above.
+const SNOWY = 'vec3 snowy(vec3 c) { return mix(c, vec3(0.92, 0.96, 1.0), 0.8 * weather.w * smoothstep(0.35, 0.72, c.g)); }';
 // Small plants come up out of the ground as the child walks towards them.
 const COMING = `uniform vec3 reach; uniform vec2 comingUp;
     float coming(vec4 plant) { return plant.w > ${CELLS.grass - 1}.5 && plant.w < ${CELLS.reeds}.5 ? 1.0 - smoothstep(comingUp.x, comingUp.y, distance(plant.xy, reach.xy)) : 1.0; }`;
@@ -24,13 +26,13 @@ export function plantMaterial(sheet, side) {
                 vUv = vec2((cell.x + 0.5 + position.x) / ${side}.0, 1.0 - (cell.y + 1.0 - position.y) / ${side}.0);
                 ${PLACE}
             }`,
-        fragmentShader: `uniform sampler2D sheet; varying vec2 vUv; ${HAZE}
+        fragmentShader: `uniform sampler2D sheet; varying vec2 vUv; ${HAZE} ${SNOWY}
             void main() {
                 vec4 c = texture2D(sheet, vUv);
                 float a = clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0) * clear() * open();
                 // in the full haze nothing is left to be seen of it
                 if (a < 0.05 || length(vSeen) > hazeAt.y) discard;
-                gl_FragColor = vec4(hazed(c.rgb / max(c.a, 0.01)), a);
+                gl_FragColor = vec4(hazed(snowy(c.rgb / max(c.a, 0.01))), a);
             }`,
         side: DoubleSide, ...CUT
     });
@@ -99,7 +101,7 @@ export function crownMaterial(sheet, side) {
                 vUv = vec2((place.x + 0.5 + at.x) / ${side}.0, 1.0 - (place.y + 1.0 - at.y) / ${side}.0);
                 vSeen = seen.xyz; gl_Position = projectionMatrix * seen;
             }`,
-        fragmentShader: `uniform sampler2D sheet; varying vec2 vUv; varying vec3 vLit, vDim; varying float vSun, vThere; ${HAZE}
+        fragmentShader: `uniform sampler2D sheet; varying vec2 vUv; varying vec3 vLit, vDim; varying float vSun, vThere; ${HAZE} ${SNOWY}
             void main() {
                 vec4 c = texture2D(sheet, vUv);
                 float a = clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0) * clear() * open() * vThere;
@@ -108,8 +110,11 @@ export function crownMaterial(sheet, side) {
                 if (vSun >= 0.0) {
                     float tone = paint.g;
                     vec3 leaves = mix(vDim, vLit, smoothstep(0.34, 1.22, vSun * 0.95 + (tone - 0.55) * 1.05));
+                    // snow lies where the light falls on it
+                    leaves = mix(leaves, vec3(0.92, 0.96, 1.0), 0.85 * weather.w * smoothstep(0.5, 0.85, vSun * 0.9 + (tone - 0.55) * 0.8));
                     paint = paint.r - paint.b > 0.12 ? paint : leaves * mix(0.20, 1.0, smoothstep(0.14, 0.42, tone));
                 }
+                else paint = snowy(paint);
                 gl_FragColor = vec4(hazed(paint), a);
             }`,
         side: DoubleSide, ...CUT
@@ -131,7 +136,7 @@ export function shadowMaterial(sheet, side) {
                 gl_Position = projectionMatrix * vec4(seen.xyz * 0.996, 1.0);
             }`,
         fragmentShader: `uniform sampler2D sheet; uniform float lamps; varying vec2 vUv; ${HAZE}
-            void main() { float a = 0.42 * smoothstep(0.25, 0.75, texture2D(sheet, vUv, 1.0).a) * (1.0 - 0.6 * lamps) * (1.0 - far()); if (a < 0.06) discard; gl_FragColor = vec4(0.05, 0.18, 0.24, a); }`,
+            void main() { float a = 0.42 * smoothstep(0.25, 0.75, texture2D(sheet, vUv, 1.0).a) * weather.x * (1.0 - 0.6 * lamps) * (1.0 - far()); if (a < 0.06) discard; gl_FragColor = vec4(0.05, 0.18, 0.24, a); }`,
         transparent: true, depthWrite: false, side: DoubleSide, ...ONCE
     });
 }
