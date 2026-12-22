@@ -46,7 +46,7 @@ export function dragonStripSteps(dragon, size, options) {
  * options.pose: 'stand' (default), 'sit' or 'lie'; options.facing: 'right' (default) or 'left' – all may be given
  * at the start or with set(); the dragon changes its pose and turns round on its spot.
  * options.ground: the dragon stands on a painted ground – a stronger shadow under it, and the container gets
- * --dragon-floor, the height of the floor under its feet as a share of the canvas height (e.g. 95.0%).
+ * --dragon-floor, the height of the floor under its feet as a share of the canvas height (e.g. 91.0%).
  * options.onPaint: called after every picture the dragon has painted of itself (for a scene that shows the canvas elsewhere).
  * -> { set(options), action('happy' | 'eat'), destroy() }
  */

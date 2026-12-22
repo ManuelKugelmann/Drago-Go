@@ -209,7 +209,7 @@ export function createStage(canvas) {
             gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
             gl.enable(gl.BLEND);
             gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-            if (!bare) { drawSurfaces(); drawPanels(); }
+            if (!bare) { drawPanels(); drawSurfaces(); } // panels are solid; a surface may run out softly over them
             drawSheets(bare);
         },
         dispose() { gl.getExtension('WEBGL_lose_context')?.loseContext(); },
