@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { RIGGED } from '../src/data/dragonArt.js';
-import { act, createMotion, frameOf, lookAt, step, stillFrame } from '../src/dragons/painted/motion.js';
+import { act, createMotion, frameOf, lookAt, loopFrame, step, stillFrame } from '../src/dragons/painted/motion.js';
 import { createGaze, gazeOf, stepGaze } from '../src/dragons/painted/rig/gaze.js';
-import { poseOf } from '../src/dragons/painted/rig/pose.js';
+import { poseOf, strideOf } from '../src/dragons/painted/rig/pose.js';
 import { after, around, chain, follows, moved } from '../src/dragons/painted/rig/skin.js';
 import { seeded } from '../src/dragons/random.js';
 
@@ -48,6 +48,15 @@ for (const species of RIGGED) {
             if (shareOf(i, 1, tailFrom) > 0.97) assert.ok(wagging[i] < 0.06 * largest, `point ${points[i]} went ${wagging[i]}`);
             if (shareOf(i, tailFrom, 99) > 0.97) assert.ok(looking[i] < 1, `point ${points[i]} went ${looking[i]}`);
         });
+    });
+    test(`${species}: walking, every foot stands or is in the air, never in the ground, and the loop closes`, () => {
+        const round = Array.from({ length: 41 }, (_, i) => poseOf(rig, loopFrame(i / 40, { action: 'walk' })).body);
+        rig.joints.legs.forEach(([, foot], leg) => {
+            const way = round.map((body) => moved(body[1 + leg], foot)), standing = way.filter(([, y]) => Math.abs(y - foot[1]) < 0.01);
+            assert.ok(standing.length > 20 && way.every(([, y]) => y < foot[1] + 0.01) && Math.min(...way.map(([, y]) => y)) < foot[1] - 30);
+            assert.ok(near(way[0], way.at(-1), 1e-6));
+        });
+        assert.ok(strideOf(rig) > 0.15 && strideOf(rig) < 0.4, String(strideOf(rig)));
     });
 }
 

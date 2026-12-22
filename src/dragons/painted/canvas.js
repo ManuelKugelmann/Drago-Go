@@ -3,7 +3,7 @@
 import { topScreen } from '../../back.js';
 import { hashText, seeded } from '../random.js';
 import { createFigure } from './figure.js';
-import { act, createMotion, frameOf, lookAt, loopFrame, setLook, step, stillFrame } from './motion.js';
+import { act, createMotion, frameOf, lookAt, loopFrame, setLook, step, stillFrame, WALK_SECONDS } from './motion.js';
 import { partsOf, sheetOf } from './sheets.js';
 
 const MAX_FRAME = 0.05; // a longer gap (tab was hidden) counts as this many seconds
@@ -30,26 +30,27 @@ export function paintedImage(dragon, size, options = {}, onFail) {
     return canvas;
 }
 
-/** next() paints one picture of the loop; while the sheet is still loading it paints nothing and says there is more to come. */
-export function paintedStripSteps(dragon, size, { frames = 8, seconds = 2.4, ...options } = {}, onFail) {
+/** next() paints one picture of the loop; while the pictures are still loading it paints nothing and says there is more to come. */
+export function paintedStripSteps(dragon, size, { frames = 8, action, seconds = action === 'walk' ? WALK_SECONDS : 2.4, ...options } = {}, onFail) {
     const canvas = document.createElement('canvas'), pixels = Math.round(size * ratioOf(LIVE_RATIO));
     const place = options.compact ? COMPACT : SQUARE;
     canvas.width = pixels * frames;
     canvas.height = pixels;
     canvas.style.cssText = `display:block;width:${size * frames}px;height:${size}px`;
     const sheet = sheetOf(dragon);
-    let figure = null, at = 0, instead = null;
+    let figure = null, at = 0, instead = null, parts = null, waits = action === 'walk';
+    if (waits) partsOf(dragon).then((found) => { parts = found; waits = false; });
     const next = () => {
-        if (sheet.state === 'loading') return true;
+        if (sheet.state === 'loading' || waits) return true;
         if (sheet.state === 'failed') { instead ??= onFail(canvas); return instead(); }
         if (at >= frames) return false;
-        figure ??= createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth });
+        figure ??= createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth, parts });
         const ctx = canvas.getContext('2d');
         ctx.save();
         ctx.beginPath();
         ctx.rect(at * pixels, 0, pixels, pixels);
         ctx.clip();
-        figure(ctx, loopFrame(at / frames, options), (at + 0.5) * pixels, place.floor * pixels, { halo: !!options.compact });
+        figure(ctx, loopFrame(at / frames, { ...options, action }), (at + 0.5) * pixels, place.floor * pixels, { halo: !!options.compact });
         ctx.restore();
         at += 1;
         return true;

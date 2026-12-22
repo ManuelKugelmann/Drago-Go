@@ -62,6 +62,33 @@ test('a standing dragon begins to cheer without ducking: nothing jumps between t
     });
 });
 
+test('a turn is played once, begins and ends in the standing dragon, and nothing jumps', () => {
+    for (const name of ['wave', 'play', 'startle', 'peek']) {
+        const motion = motionOf();
+        run(motion, 0.5);
+        act(motion, name);
+        let before = frameOf(motion), most = 0;
+        run(motion, 2.5, (frame) => {
+            for (const key of ['squash', 'hop', 'joy', 'wave', 'bow']) assert.ok(Math.abs(frame[key] - before[key]) < 0.2, `${name} ${key} ${before[key]} ${frame[key]}`);
+            most = Math.max(most, frame.hop, frame.joy, frame.wave, frame.bow);
+            before = frame;
+        });
+        assert.ok(most > 0.05, name);
+        for (const key of ['hop', 'joy', 'wave', 'bow']) assert.equal(frameOf(motion)[key], 0, `${name} ${key}`);
+    }
+});
+
+test('it walks until it is told to stand, also out of sitting', () => {
+    const motion = motionOf({ pose: 'sit' });
+    act(motion, 'walk');
+    run(motion, 1.5);
+    assert.equal(frameOf(motion).walk, 1);
+    act(motion, 'stand');
+    run(motion, 1);
+    assert.equal(frameOf(motion).walk, 0);
+    assert.equal(frameOf(motion).cell, 'sit');
+});
+
 test('eating: the berry comes to the mouth, gets smaller and is gone, then the dragon is glad', () => {
     const motion = motionOf({ mood: 'grumpy' });
     act(motion, 'eat');
