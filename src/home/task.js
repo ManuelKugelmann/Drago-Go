@@ -1,14 +1,16 @@
 // One task for a befriended dragon, asked over the "Meine Drachen" screen.
-// Wrong answers only mean "try again"; after two misses the dragon offers another task.
+// Wrong answers only mean "try again"; after two misses the right answer is shown and the dragon offers another task.
 import { setArt } from '../art.js';
 import { kitMark } from '../kit/kit.js';
 import { dragonImage } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { asked, closed } from '../storage/learned.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
+import { pause, READ_MISSED } from '../pause.js';
 
 const MAX_DIGITS = 5;
 const TRIES_PER_TASK = 2;
+const RIGHT_SHOWN = 700; // ms the right answer is seen before the sheet closes
 const SHORT_TYPED = 14; // letters of a typed question that stay on one line in the large writing, above the number pad
 const SHORT_QUESTION = 36; // letters that fit in the large writing without pushing the answers off a small phone
 let recent = []; // the tasks asked a moment ago, with any dragon, so they do not come again at once
@@ -19,6 +21,8 @@ export function askTask(friend, grade) {
         let task = null;
         let entry = '';
         let misses = 0;
+        let locked = false; // while an answer is being shown
+        let gone = false;
 
         const sheet = document.createElement('div');
         sheet.className = 'home-task';
@@ -49,9 +53,15 @@ export function askTask(friend, grade) {
             $('.home-task-picture').innerHTML = dragonSvg(friend, 140);
         }
         const say = (text) => { $('.home-task-say').textContent = text; };
-        const showEntry = () => { $('.home-task-entry').textContent = entry || ' '; };
+        const showEntry = (right = false) => {
+            $('.home-task-entry').textContent = entry || ' ';
+            $('.home-task-entry').classList.toggle('right', right);
+        };
+        const choice = (text) => [...$('.home-task-choices').children].find((button) => button.textContent === text);
 
         function close(solved) {
+            if (gone) return;
+            gone = true;
             sheet.remove();
             done(solved);
         }
@@ -81,15 +91,32 @@ export function askTask(friend, grade) {
             showEntry();
         }
 
+        // the right answer, where the child looks: the choice lit, or the number in the entry
+        function showRight() {
+            choice(task.answer)?.classList.add('right');
+            if (task.input === 'choice') return;
+            entry = task.answer;
+            showEntry(true);
+        }
+
         function answer(input) {
-            if (input === '') return;
-            if (check(task, input)) return close(true);
+            if (input === '' || locked) return;
+            if (check(task, input)) {
+                locked = true;
+                showRight();
+                say('Richtig!');
+                return setTimeout(() => close(true), RIGHT_SHOWN);
+            }
             misses += 1;
             if (misses >= TRIES_PER_TASK) {
-                say('Die war knifflig. Probier diese hier!');
-                nextTask();
+                locked = true;
+                showRight();
+                say('Die war knifflig. Schau, das ist richtig.');
+                pause(sheet, READ_MISSED, () => { locked = false; say('Probier diese hier!'); nextTask(); });
             } else {
                 say('Fast! Versuch es nochmal.');
+                const tapped = choice(input);
+                if (tapped) tapped.disabled = true; // this one it is not
                 entry = '';
                 showEntry();
             }
@@ -97,7 +124,7 @@ export function askTask(friend, grade) {
 
         $('.home-task-pad').addEventListener('click', (event) => {
             const key = event.target.closest('[data-key]')?.dataset.key;
-            if (!key) return;
+            if (!key || locked) return;
             if (key === 'ok') return answer(entry);
             entry = key === 'back' ? entry.slice(0, -1) : (entry + key).slice(0, MAX_DIGITS);
             showEntry();

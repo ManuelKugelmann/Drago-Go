@@ -1,10 +1,9 @@
 // "Wörter sortieren" screen: a word, three bins, tap the right one. After every tap the right bin
-// is shown, so a wrong tap still teaches; then the next word comes.
+// is shown, so a wrong tap still teaches; then the next word comes – after a wrong tap later, or on a tap.
 import './articles.css';
 import { showFitted } from '../fit.js';
+import { pause, READ_RIGHT, READ_MISSED } from '../../pause.js';
 import { WORDS, NEEDED, newRound, isRight, isWon } from './rules.js';
-
-const PAUSE = 1200; // ms to read the answer before the next word
 
 export function start(stage, { friend, grade, random, say, finish }) {
     const { prompt, items } = newRound({ subject: friend.subject, grade, random });
@@ -33,7 +32,7 @@ export function start(stage, { friend, grade, random, say, finish }) {
             button.textContent = text;
             return button;
         }));
-        say(`${prompt} (${current + 1} von ${items.length})`);
+        say(current === 0 ? `${prompt} Schaffst du ${NEEDED} von ${items.length}?` : `${prompt} (${current + 1} von ${items.length})`);
     }
 
     function answer(button) {
@@ -45,18 +44,17 @@ export function start(stage, { friend, grade, random, say, finish }) {
         [...bins.children].find((each) => each.textContent === item.right).classList.add('right');
         showFitted(word, item.solved);
         word.classList.add('solved');
-        say(correct ? 'Richtig!' : 'Schau, so ist es richtig.');
+        say(correct ? `Richtig!${item.why ? ` ${item.why}` : ''}` : item.why ?? 'Schau, so ist es richtig.');
         locked = true;
-        setTimeout(next, PAUSE);
+        pause(board, correct ? READ_RIGHT : READ_MISSED, next);
     }
 
     function next() {
-        if (!board.isConnected) return; // the game was closed during the pause
         locked = false;
         current += 1;
         if (current < items.length) return show();
         const won = isWon(right);
-        finish(won, won ? undefined : `${right} von ${WORDS} richtig. Ab ${NEEDED} freut sich ${friend.name}. Nochmal?`);
+        finish(won, won ? undefined : `${right} von ${WORDS} richtig. ${friend.name} hat gern mit dir gespielt. Schaffst du ${NEEDED}?`);
     }
 
     bins.addEventListener('click', (event) => {

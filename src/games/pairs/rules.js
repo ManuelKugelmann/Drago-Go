@@ -1,13 +1,14 @@
 // "Drachen-Paare", pure rules. A memory board where a pair is two cards that belong together:
 // a term and its result, a word and its article or kind, a German word and its translation.
 // Chance comes from the injected `random`.
-import { NOUNS, VERBS, ADJECTIVES } from '../../data/words.js';
+import { NOUNS, ARTICLE_NOUNS, VERBS, ADJECTIVES } from '../../data/words.js';
 import { MORE_WORDS } from '../../data/english.js';
-import { FOREIGN_WORDS } from '../../data/german-secondary.js';
+import { FOREIGN_WORDS, FOREIGN_ALIKE } from '../../data/german-secondary.js';
 import { ENGLISH_GAMES_UPPER_FROM, GERMAN_GAMES_LATER_FROM } from '../../data/curriculum.js';
 import { mathsTask } from '../../tasks/maths.js';
 import { times } from '../../tasks/maths-primary.js';
 import { pick, shuffled } from '../../tasks/chance.js';
+import { apart } from '../../tasks/alike.js';
 
 /** How many cards lie side by side: by the subject and grade alone, so the cards can be measured before the board is drawn. */
 export function columnsFor(subject, grade) {
@@ -66,38 +67,47 @@ function groupedPairs(random, groups, count, fits) {
 }
 
 const MODES = {
-    maths: (random, grade, count, closed) => ({ prompt: 'Welche Karten gehören zusammen? Aufgabe und Ergebnis!', pairs: mathsPairs(random, grade, count, closed) }),
+    maths: (random, grade, count, closed) => ({
+        prompt: 'Welche Karten gehören zusammen? Aufgabe und Ergebnis!',
+        same: { ask: 'Das sind zwei Aufgaben. Such ein Ergebnis dazu!', answer: 'Das sind zwei Ergebnisse. Such eine Aufgabe dazu!' },
+        pairs: mathsPairs(random, grade, count, closed),
+    }),
     article: (random, count, fits) => ({
         grouped: true,
         prompt: 'Finde zu jedem Wort den Artikel: der, die oder das!',
-        pairs: groupedPairs(random, ['der', 'die', 'das'].map((article) => [article, NOUNS.filter((noun) => noun.article === article)]), count, fits),
+        same: { ask: 'Das sind zwei Wörter. Such einen Artikel dazu!', answer: 'Das sind zwei Artikel. Such ein Wort dazu!' },
+        pairs: groupedPairs(random, ['der', 'die', 'das'].map((article) => [article, ARTICLE_NOUNS.filter((noun) => noun.article === article)]), count, fits),
     }),
     kind: (random, count, fits) => ({
         grouped: true,
         prompt: 'Finde zu jedem Wort die Wortart!',
+        same: { ask: 'Das sind zwei Wörter. Such eine Wortart dazu!', answer: 'Das sind zwei Wortarten. Such ein Wort dazu!' },
         pairs: groupedPairs(random, [['Nomen', NOUNS], ['Verb', VERBS], ['Adjektiv', ADJECTIVES]], count, fits),
     }),
-    // A foreign word and what it means: long words, so the board with the wide cards. No meaning comes twice.
+    // A foreign word and what it means: long words, so the board with the wide cards. No meaning comes twice,
+    // and no two words whose meanings come close.
     foreign: (random, grade, fits) => {
+        const group = (row) => FOREIGN_ALIKE.find((names) => names.includes(row.word));
         const rows = shuffled(random, FOREIGN_WORDS)
             .filter((row) => (row.from ?? 1) <= grade && fits(row.word) && fits(row.forms[0]))
-            .filter((row, index, all) => all.findIndex((other) => other.forms[0] === row.forms[0]) === index);
+            .filter((row, index, all) => all.findIndex((other) => other.forms[0] === row.forms[0] || (group(row) && group(other) === group(row))) === index);
         return {
             prompt: 'Finde zu jedem Fremdwort, was es bedeutet!',
+            same: { ask: 'Das sind zwei Fremdwörter. Such eine Bedeutung dazu!', answer: 'Das sind zwei Bedeutungen. Such ein Fremdwort dazu!' },
             pairs: rows.slice(0, SMALL.pairs).map((row) => pairOf(row.word, row.forms[0], row.word)),
         };
     },
-    // Words that read the same in both languages ("warm") or share a translation would make two cards alike.
+    // Words that read the same in both languages ("warm"), share a translation or fit each other's translation
+    // ("schwer" – heavy, difficult) would make two cards alike.
     // isNew(word): the words a board leans on; of the others only a few come, more if the new ones run out.
     translation: (random, count, fits, list, field, language, isNew = () => true) => {
-        const words = shuffled(random, list)
-            .filter((word) => fits(word.de) && fits(word[field]))
-            .filter((word, index, all) => word[field].toLowerCase() !== word.de.toLowerCase()
-                && all.findIndex((other) => other[field] === word[field] || other.de === word.de) === index);
+        const words = apart(shuffled(random, list)
+            .filter((word) => fits(word.de) && fits(word[field]) && word[field].toLowerCase() !== word.de.toLowerCase()), field);
         const fresh = words.filter(isNew), earlier = words.filter((word) => !isNew(word));
         const chosen = [...fresh.slice(0, count - EARLIER_PAIRS), ...earlier, ...fresh.slice(count - EARLIER_PAIRS)].slice(0, count);
         return {
             prompt: `Finde zu jedem Wort das Wort auf ${language}!`,
+            same: { ask: `Das sind zwei deutsche Wörter. Such ein Wort auf ${language} dazu!`, answer: `Das sind zwei Wörter auf ${language}. Such ein deutsches Wort dazu!` },
             pairs: chosen.map((word) => pairOf(word.de, word[field], word.de)),
         };
     },
@@ -113,20 +123,21 @@ function roundFor(subject, grade, random, count, fits, closed) {
 }
 
 /**
- * One board. -> { prompt, columns, pairs: how many, limit: turns within which it counts as won, cards: [{ text, side: 'ask' | 'answer', value }] } with the
+ * One board. -> { prompt, same: { ask, answer }: what to say when two cards of that side were turned, columns,
+ * pairs: how many, limit: turns within which it counts as won, cards: [{ text, side: 'ask' | 'answer', value }] } with the
  * cards already shuffled. closed (optional): maths topics of this grade the class has not had yet – they stay off the cards.
  * fits(word): whether a word can be read on a card of this board; the others are left off.
  */
 export function newBoard({ subject, grade, random, fits = () => true, closed }) {
     const number = Math.round(Number(grade)) || 1;
     const size = number >= LARGE_FROM_GRADE ? LARGE : SMALL;
-    const { prompt, pairs, grouped = false } = roundFor(subject, number, random, size.pairs, fits, closed);
+    const { prompt, same, pairs, grouped = false } = roundFor(subject, number, random, size.pairs, fits, closed);
     const cards = pairs.flatMap((pair) => [
         { text: pair.ask, side: 'ask', value: pair.value },
         { text: pair.answer, side: 'answer', value: pair.value },
     ]);
     const limit = Math.floor(pairs.length * (grouped ? TURNS_PER_PAIR_GROUPED : TURNS_PER_PAIR));
-    return { prompt, columns: pairs.length === LARGE.pairs ? LARGE.columns : SMALL.columns, pairs: pairs.length, limit, cards: shuffled(random, cards) };
+    return { prompt, same, columns: pairs.length === LARGE.pairs ? LARGE.columns : SMALL.columns, pairs: pairs.length, limit, cards: shuffled(random, cards) };
 }
 
 /** Whether two cards belong together. */

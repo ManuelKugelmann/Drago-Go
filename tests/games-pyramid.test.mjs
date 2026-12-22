@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newPyramid, nextBrick, solvable, patterns, isRight, sizeFor } from '../src/games/pyramid/rules.js';
+import { newPyramid, nextBrick, solvable, patterns, isRight, sizeFor, whyWrong } from '../src/games/pyramid/rules.js';
 import { mathsLevel } from '../src/tasks/maths.js';
 import { seeded } from './seeded.mjs';
 
@@ -85,4 +85,34 @@ test('the same draws give the same wall, and no other chance is used', (t) => {
     });
     for (const grade of [1, 2, 5]) assert.deepEqual(newPyramid({ grade, random: seeded(9) }), newPyramid({ grade, random: seeded(9) }));
     for (const value of [0, 0.5, 0.999999, 1]) for (const grade of [1, 3]) assert.ok(newPyramid({ grade, random: () => value }).bricks[0][0] >= 1);
+});
+
+test('a wrong number: the line names the sum that does not come out, also where the stone is found by subtracting', () => {
+    const pyramid = { size: 3, bricks: [[12], [5, 7], [2, 3, 4]] };
+    const why = (known, brick, entry) => whyWrong(pyramid, new Set(known), brick, entry);
+    assert.deepEqual(why(['1-0', '1-1'], [0, 0], '13'), { look: [[1, 0], [1, 1]], line: 'Fast! 5 + 7 ergibt nicht 13.', hint: 'Schau auf die zwei Steine darunter.' });
+    assert.deepEqual(why(['0-0', '1-1'], [1, 0], '6'), { look: [[1, 1], [0, 0]], line: 'Fast! 6 + 7 ergibt nicht 12.', hint: 'Schau auf die zwei hellen Steine.' });
+    assert.equal(why(['0-0', '1-0'], [1, 1], '06').line, 'Fast! 5 + 6 ergibt nicht 12.');
+    assert.equal(why(['1-1', '2-1'], [2, 2], '9').line, 'Fast! 3 + 9 ergibt nicht 7.');
+    assert.deepEqual(why(['2-0'], [0, 0], '9'), { look: [], line: 'Fast! 9 passt hier nicht.', hint: 'Nimm erst einen anderen Stein!' });
+});
+
+test('on every wall each wrong number gets a true line about stones the child can see', () => {
+    for (const grade of [1, 2, 3, 5]) {
+        for (const pyramid of pyramids(grade, 60)) {
+            const known = new Set(pyramid.given.map(key));
+            for (let brick = nextBrick(pyramid.size, known); brick; brick = nextBrick(pyramid.size, known)) {
+                const value = pyramid.bricks[brick[0]][brick[1]];
+                for (const entry of [value + 1, value - 1, value + 10]) {
+                    const { look, line } = whyWrong(pyramid, known, brick, String(entry));
+                    assert.equal(look.length, 2);
+                    assert.ok(look.every((each) => known.has(key(each))));
+                    const [, a, b, sum] = line.match(/^Fast! (\d+) \+ (\d+) ergibt nicht (\d+)\.$/).map(Number);
+                    assert.notEqual(a + b, sum, line);
+                    assert.ok([a, b, sum].includes(entry), line);
+                }
+                known.add(key(brick));
+            }
+        }
+    }
 });

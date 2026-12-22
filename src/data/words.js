@@ -1,6 +1,8 @@
 // Words for the German, English and Italian tasks. Own list of everyday words a primary-school
 // child knows – written for this game, not taken from a book or a site.
 // de: German (what the player reads), en: English, it: Italian. Nouns carry their German article.
+// also: other words of a language that are right for the German word, too – they are never offered as wrong
+// answers and never lie on one board with it (src/tasks/alike.js).
 // The English and Italian sides are not checked against a school plan yet (English 3/4 could not be read);
 // they are reviewed with the English and Italian bands.
 
@@ -98,9 +100,9 @@ export const NOUNS = [
     { de: 'Affe', article: 'der', en: 'monkey', it: 'scimmia' },
     { de: 'Schlange', article: 'die', en: 'snake', it: 'serpente' },
     { de: 'Lehrer', article: 'der', en: 'teacher', it: 'insegnante' },
-    { de: 'Spiel', article: 'das', en: 'game', it: 'gioco' },
+    { de: 'Spiel', article: 'das', en: 'game', it: 'gioco', also: { en: ['play'] } },
     { de: 'Lied', article: 'das', en: 'song', it: 'canzone' },
-    { de: 'Farbe', article: 'die', en: 'colour', it: 'colore' },
+    { de: 'Farbe', article: 'die', en: 'colour', it: 'colore', also: { en: ['paint'] } },
     { de: 'Zahl', article: 'die', en: 'number', it: 'numero' },
     { de: 'Woche', article: 'die', en: 'week', it: 'settimana' },
     { de: 'Jahr', article: 'das', en: 'year', it: 'anno' },
@@ -122,7 +124,7 @@ const SAME_PLURAL = ['Fenster', 'Zimmer', 'Messer', 'Teller', 'Löffel', 'Schlü
 export const ARTICLE_NOUNS = NOUNS.filter((noun) => !SAME_PLURAL.includes(noun.de));
 
 export const VERBS = [
-    { de: 'laufen', en: 'run', it: 'correre' },
+    { de: 'laufen', en: 'run', it: 'correre', also: { en: ['go'], it: ['andare'] } },
     { de: 'essen', en: 'eat', it: 'mangiare' },
     { de: 'trinken', en: 'drink', it: 'bere' },
     { de: 'schlafen', en: 'sleep', it: 'dormire' },
@@ -153,7 +155,7 @@ export const VERBS = [
 
 export const ADJECTIVES = [
     { de: 'groß', en: 'big', it: 'grande' },
-    { de: 'klein', en: 'small', it: 'piccolo' },
+    { de: 'klein', en: 'small', it: 'piccolo', also: { en: ['short'], it: ['corto'] } },
     { de: 'schnell', en: 'fast', it: 'veloce' },
     { de: 'langsam', en: 'slow', it: 'lento' },
     { de: 'kalt', en: 'cold', it: 'freddo' },
@@ -167,7 +169,7 @@ export const ADJECTIVES = [
     { de: 'lang', en: 'long', it: 'lungo' },
     { de: 'kurz', en: 'short', it: 'corto' },
     { de: 'jung', en: 'young', it: 'giovane' },
-    { de: 'laut', en: 'loud', it: 'rumoroso' },
+    { de: 'laut', en: 'loud', it: 'rumoroso', also: { it: ['forte'] } },
     { de: 'leise', en: 'quiet', it: 'silenzioso' },
     { de: 'hell', en: 'bright', it: 'chiaro' },
     { de: 'dunkel', en: 'dark', it: 'scuro' },

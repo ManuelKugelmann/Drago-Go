@@ -48,7 +48,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
             stone.dataset.index = index;
             return stone;
         }));
-        say(`${word.prompt} (${game.current + 1} von ${total})`);
+        say(game.current === 0 ? `${word.prompt} Schaffst du die Brücke mit höchstens ${WOBBLES_ALLOWED} Wacklern?` : `${word.prompt} (${game.current + 1} von ${total})`);
         pointNext(slots.some((slot) => slot.classList.contains('given')) ? 'Tippe die fehlenden Buchstaben der Reihe nach an!' : 'Tippe die Buchstaben der Reihe nach an!');
     }
 
@@ -67,7 +67,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         const won = isWon(game);
         finish(won, won ? `Die Brücke steht! ${friend.name} läuft hinüber und freut sich.`
             : game.wobbles > COUNTED ? 'Die Brücke steht! Das hat ganz schön gewackelt. Probier es nochmal in Ruhe!'
-                : `Die Brücke steht! Es hat ${game.wobbles}-mal gewackelt. Mit höchstens ${WOBBLES_ALLOWED} Wacklern freut sich ${friend.name}. Nochmal?`);
+                : `Die Brücke steht! Es hat ${game.wobbles}-mal gewackelt. ${friend.name} hat gern mit dir gebaut. Schaffst du es mit höchstens ${WOBBLES_ALLOWED} Wacklern?`);
     }
 
     stones.addEventListener('click', (event) => {

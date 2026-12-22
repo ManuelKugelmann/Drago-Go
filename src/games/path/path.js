@@ -1,13 +1,23 @@
 // "Zahlenweg" screen: a board of number cells. The child draws a way from the start to the goal by sliding a
 // finger over the cells or tapping them one after the other; a cell already on the way takes the way back.
+// Nothing happens unseen: a wrong way is named, then rolls back cell by cell; after the last try a right way is
+// drawn cell by cell.
 import './path.css';
-import { BOARDS, NEEDED, TRIES, isRight, isWon, newRound, step, totalOf } from './rules.js';
+import { pause } from '../../pause.js';
+import { BOARDS, GOAL_LINE, TRIES, drawnOut, isRight, isWon, lostLine, newRound, step, takenBack, totalOf, triesLine, whyWrong } from './rules.js';
 
 const PAUSE = 1500; // ms to look at a checked way
+const BACK = 110; // ms a cell when a wrong way rolls back
+const DRAWN = 280; // ms a cell when a right way is shown
+const SHOWN = 5000; // ms to look at the way shown; a tap goes on earlier
+
+const PAW = '<svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="13.5" rx="5.2" ry="4.5"/><circle cx="3.6" cy="8.4" r="2"/><circle cx="7.8" cy="4.6" r="2.1"/><circle cx="12.2" cy="4.6" r="2.1"/><circle cx="16.4" cy="8.4" r="2"/></svg>';
 
 export function start(stage, { friend, grade, random, say, finish, teach }) {
     const round = newRound({ grade, random });
     let current = 0, found = 0, tries = 0, way = [0], locked = false, drawing = false;
+    let missed = false; // the line under the board says why the last way was wrong, until the next step
+    let jumped = false; // the line above says "Nur zum Nachbarfeld!", until the next step
 
     const screen = document.createElement('div');
     screen.className = 'path';
@@ -16,26 +26,39 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         <p class="path-ask"></p>
         <p class="path-now"></p>
         <div class="path-board"><svg class="path-line" aria-hidden="true"><polyline fill="none"/></svg></div>
-        <button type="button" class="secondary path-again">Von vorn</button>`;
+        <p class="path-why" aria-live="polite"></p>
+        <div class="path-foot">
+            <span class="path-tries" role="img">${PAW.repeat(TRIES)}</span>
+            <button type="button" class="secondary path-again">Von vorn</button>
+        </div>`;
     const $ = (selector) => screen.querySelector(selector);
     const dots = Array.from({ length: BOARDS }, () => $('.path-dots').appendChild(document.createElement('span')));
-    const grid = $('.path-board'), line = $('.path-line');
+    const grid = $('.path-board'), line = $('.path-line'), why = $('.path-why');
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     let cells = [];
 
-    function draw(shown = way) {
+    function draw() {
         const board = round[current];
-        if (shown.length > 1) teach.point(null); // the first step is taken: the ring has done its work
+        if (way.length > 1) teach.point(null); // the first step is taken: the ring has done its work
         cells.forEach((cell, index) => {
-            cell.classList.toggle('on', shown.includes(index));
-            cell.classList.toggle('head', shown.at(-1) === index);
+            cell.classList.toggle('on', way.includes(index));
+            cell.classList.toggle('head', way.at(-1) === index);
         });
-        line.querySelector('polyline').setAttribute('points', shown.map((cell) => `${(cell % board.size) + 0.5},${Math.floor(cell / board.size) + 0.5}`).join(' '));
-        $('.path-now').textContent = board.mode === 'multiples' ? `${shown.length} Felder` : `Jetzt: ${totalOf(board, shown)} · Du brauchst: ${board.target}`;
+        line.querySelector('polyline').setAttribute('points', way.map((cell) => `${(cell % board.size) + 0.5},${Math.floor(cell / board.size) + 0.5}`).join(' '));
+        $('.path-now').textContent = board.mode === 'multiples' ? `${way.length} Felder` : `Jetzt: ${totalOf(board, way)} · Du brauchst: ${board.target}`;
     }
+
+    function drawTries() {
+        [...$('.path-tries').children].forEach((paw, index) => paw.classList.toggle('used', index >= TRIES - tries));
+        $('.path-tries').setAttribute('aria-label', triesLine(TRIES - tries));
+    }
+
+    const count = () => `Weg ${current + 1} von ${BOARDS}`;
 
     function show() {
         const board = round[current];
         tries = 0;
+        missed = jumped = false;
         way = [board.start];
         grid.style.setProperty('--size', board.size);
         line.setAttribute('viewBox', `0 0 ${board.size} ${board.size}`);
@@ -51,70 +74,104 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         });
         grid.replaceChildren(line, ...cells);
         $('.path-ask').textContent = board.prompt;
-        say(`Weg ${current + 1} von ${BOARDS}`);
+        const first = current === 0;
+        say(first ? `${count()}. ${GOAL_LINE}` : count());
+        // the first time the teaching line covers the other one, so the goal stands here as well
+        why.textContent = first ? `Am grünen Feld wird dein Weg geprüft.${teach.active ? ` ${GOAL_LINE}` : ''}` : '';
         teach.point(cells[board.start], 'Zieh mit dem Finger von Zahl zu Zahl, vom gelben bis zum grünen Feld.');
         draw();
+        drawTries();
     }
 
-    function after(work) {
-        locked = true;
-        setTimeout(() => {
-            if (!screen.isConnected) return; // the game was closed during the pause
-            locked = false;
-            screen.classList.remove('right', 'wrong', 'shown');
-            work();
-        }, PAUSE);
+    const after = (ms, work) => setTimeout(() => { if (screen.isConnected) work(); }, ms); // the game may be closed meanwhile
+
+    // Shows one way after the other, then goes on.
+    function play(ways, ms, done) {
+        const [first, ...rest] = still ? ways.slice(-1) : ways;
+        if (!first) return done();
+        way = first;
+        draw();
+        after(still ? 0 : ms, () => play(still ? [] : rest, ms, done));
     }
 
-    function next(wasFound) {
-        if (wasFound) found += 1;
-        dots[current].className = wasFound ? 'right' : 'wrong';
-        after(() => {
-            current += 1;
-            if (current < BOARDS) return show();
-            const won = isWon(found);
-            finish(won, won ? undefined : `${found} von ${BOARDS} Wegen gefunden. Ab ${NEEDED} freut sich ${friend.name}. Nochmal?`);
+    function unlock() {
+        locked = false;
+        screen.classList.remove('right', 'wrong', 'shown');
+    }
+
+    function next() {
+        unlock();
+        current += 1;
+        if (current < BOARDS) return show();
+        const won = isWon(found);
+        finish(won, won ? undefined : lostLine(found, friend.name));
+    }
+
+    function showSolution() {
+        screen.classList.replace('wrong', 'shown');
+        say('Schau: So geht ein Weg.');
+        play(drawnOut(round[current].solution), DRAWN, () => {
+            say('Tippe, dann geht es weiter.');
+            pause(screen, SHOWN, next);
         });
     }
 
     function check() {
         const board = round[current];
+        locked = true;
+        drawing = false;
         if (isRight(board, way)) {
+            found += 1;
+            dots[current].className = 'right';
             screen.classList.add('right');
             teach.done();
             say('Richtig! Der Weg passt.');
-            return next(true);
+            return after(PAUSE, next);
         }
         tries += 1;
-        const why = board.mode === 'multiples' ? `Da war eine Zahl dabei, die nicht in die ${board.factor}er-Reihe gehört.` : `Das sind ${totalOf(board, way)}, nicht ${board.target}.`;
-        if (tries >= TRIES) {
-            screen.classList.add('shown');
-            say(`${why} Schau: So geht ein Weg.`);
-            way = board.solution;
-            draw();
-            return next(false);
-        }
+        drawTries();
+        const { line: reason, cell } = whyWrong(board, way);
+        why.textContent = reason;
+        if (cell != null) cells[cell].classList.add('off');
+        missed = true;
         screen.classList.add('wrong');
-        say(`${why} Probier einen anderen Weg!`);
-        after(() => { way = [board.start]; draw(); }); // the way springs back
+        const last = tries >= TRIES;
+        if (last) dots[current].className = 'wrong';
+        say(last ? 'Fast! Gleich siehst du einen Weg.' : 'Fast! Probier einen anderen Weg!');
+        after(PAUSE, () => play(takenBack(way), BACK, last ? showSolution : unlock));
     }
 
-    function reach(cell) {
+    // The child goes on: what was said about the last way or the last tap has done its work.
+    function clearLines() {
+        if (missed) {
+            why.textContent = '';
+            grid.querySelector('.off')?.classList.remove('off');
+        }
+        if (missed || jumped) say(count());
+        missed = jumped = false;
+    }
+
+    // tapped: the cell was touched on its own, not passed while sliding
+    function reach(cell, tapped) {
         if (locked || cell == null) return;
         const before = way;
         way = step(way, cell, round[current].size);
-        if (way === before) return;
+        if (way === before) {
+            if (tapped) { jumped = true; say('Nur zum Nachbarfeld!'); }
+            return;
+        }
+        if (way.length !== before.length) clearLines();
         draw();
         if (way.at(-1) === round[current].goal) check();
     }
     const cellAt = (event) => document.elementFromPoint(event.clientX, event.clientY)?.closest?.('.path-cell')?.dataset.cell;
     const numberOf = (value) => (value == null ? null : Number(value));
 
-    grid.addEventListener('pointerdown', (event) => { drawing = true; reach(numberOf(cellAt(event))); });
+    grid.addEventListener('pointerdown', (event) => { drawing = true; reach(numberOf(cellAt(event)), true); });
     grid.addEventListener('pointermove', (event) => { if (drawing) reach(numberOf(cellAt(event))); });
     for (const end of ['pointerup', 'pointercancel', 'pointerleave']) grid.addEventListener(end, () => { drawing = false; });
     // keyboard and switch access: a pressed cell is a step as well (a tap was already taken by pointerdown)
-    grid.addEventListener('click', (event) => reach(numberOf(event.target.closest('.path-cell')?.dataset.cell)));
+    grid.addEventListener('click', (event) => reach(numberOf(event.target.closest('.path-cell')?.dataset.cell), true));
     $('.path-again').addEventListener('click', () => { if (!locked) { way = [round[current].start]; draw(); } });
 
     stage.append(screen);

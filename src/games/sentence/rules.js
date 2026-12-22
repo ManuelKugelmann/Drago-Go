@@ -21,6 +21,18 @@ export const written = (texts, end) => { const line = texts.join(' '); return `$
 
 export const isWon = (right) => right >= NEEDED;
 
+/**
+ * The child's own mistake in a wrong order: measured against the right order that agrees with it in most places,
+ * the first tile that is out of place. -> { tile, after, place }: `tile` belongs at `place` (counted from 0),
+ * right behind `after` (null: it begins the sentence); or null when the order is a right one.
+ */
+export function mistake(sentence, texts) {
+    const agreeing = (order) => order.filter((text, index) => text === texts[index]).length;
+    const nearest = sentence.orders.reduce((best, order) => (agreeing(order) > agreeing(best) ? order : best));
+    const at = nearest.findIndex((text, index) => text !== texts[index]);
+    return at < 0 ? null : { tile: nearest[at], after: at > 0 ? nearest[at - 1] : null, place: at };
+}
+
 function sentenceOf(random, row) {
     const pinned = row.pinned ?? 0;
     const orders = rightOrders(row);

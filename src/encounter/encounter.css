@@ -314,6 +314,11 @@
     gap: 10px;
 }
 
+.encounter-choices button:disabled { opacity: 0.45; }
+
+.encounter-choices button.right,
+.encounter-entry.right { outline: 3px solid #5fd08f; outline-offset: 2px; }
+
 .encounter-done {
     margin-top: 16px;
     min-width: 10em;

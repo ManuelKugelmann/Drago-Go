@@ -5,6 +5,7 @@
 import { LANGUAGE_KINDS } from '../data/tasks/index.js';
 import { pick, shuffled, weighted } from './chance.js';
 import { tapped } from './answers.js';
+import { unlike } from './alike.js';
 import { levelOf, MATHS } from './topics.js';
 
 const LAST_GRADE = 13;
@@ -43,7 +44,8 @@ const SHAPES = {
         pool: (kind, grade) => kind.lists.map((list) => list.filter(inBand(grade))).filter((list) => list.length >= CHOICES),
         task(random, kind, lists) {
             const [word, ...others] = shuffled(random, pick(random, lists));
-            return tapped(random, filled(kind.question, word), word[kind.field], others.map((each) => each[kind.field]));
+            // a word that is right for this one, too, is never a wrong answer
+            return tapped(random, filled(kind.question, word), word[kind.field], unlike(word, others, kind.field).map((each) => each[kind.field]));
         },
     },
 };

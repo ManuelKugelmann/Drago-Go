@@ -1,11 +1,12 @@
 // "Was ist mehr?" (higher or lower), pure rules. A pair is two terms with different values that are
 // close together, so the child has to work them out. Chance comes from the injected `random`.
-// A term is { text, value, shown }: `value` is a fraction [top, bottom] so nothing is rounded;
-// `shown` is the worked-out value as text, or null when the term is already a plain number.
+// A term is { text, value, shown, form? }: `value` is a fraction [top, bottom] so nothing is rounded;
+// `shown` is the worked-out value as text, or null when the term is already a plain number;
+// `form` says how a plain number is written when it is no whole number ('fraction', 'decimal').
 import { COMPARE_BY_GRADE } from '../../data/curriculum.js';
 import { mathsLevel } from '../../tasks/maths.js';
 import { integer, pick, weighted } from '../../tasks/chance.js';
-import { whole, decimal } from '../../tasks/notation.js';
+import { whole, decimal, MINUS } from '../../tasks/notation.js';
 
 export const PAIRS = 10; // pairs in a round
 export const NEEDED = 8; // right answers to win – tapping at random wins about once in 18 rounds
@@ -15,7 +16,7 @@ const POWERS = [[2, 3], [2, 4], [2, 5], [2, 6], [3, 2], [3, 3], [3, 4], [4, 2], 
 const FRACTIONS = [[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [4, 5], [1, 6], [5, 6], [3, 8], [5, 8], [7, 8], [3, 10], [7, 10]];
 
 const worked = (text, number) => ({ text, value: [number, 1], shown: whole(number) });
-const plain = (text, value) => ({ text, value, shown: null });
+const plain = (text, value, form) => ({ text, value, shown: null, ...(form ? { form } : {}) });
 
 // left − right, as a whole number with the right sign (fractions are compared by cross-multiplying).
 export function difference(left, right) {
@@ -87,13 +88,13 @@ const KINDS = {
             worked(`${base}${SUPERSCRIPT[exponent]}`, base ** exponent));
     },
     fractions(random) {
-        return closePair(random, FRACTIONS, ([top, bottom]) => top / bottom).map(([top, bottom]) => plain(`${top}/${bottom}`, [top, bottom]));
+        return closePair(random, FRACTIONS, ([top, bottom]) => top / bottom).map(([top, bottom]) => plain(`${top}/${bottom}`, [top, bottom], 'fraction'));
     },
     // One place against two places after the comma: 0,5 and 0,45.
     decimals(random) {
         const tenths = integer(random, 1, 29) * 10;
         const hundredths = tenths + step(random, 9);
-        return [plain(decimal(tenths), [tenths, 100]), plain(decimal(hundredths), [hundredths, 100])];
+        return [plain(decimal(tenths), [tenths, 100], 'decimal'), plain(decimal(hundredths), [hundredths, 100], 'decimal')];
     },
 };
 
@@ -111,4 +112,32 @@ export function newRound({ grade, random }) {
 }
 
 export const isRight = (pair, side) => side === pair.larger;
+
+const divisor = (a, b) => (b ? divisor(b, a % b) : a);
+// Both numbers of a pair written in one form, so they can be told apart at a glance: fractions with the same
+// lower number, decimals with two places, whole numbers as they are.
+function inOneForm(pair) {
+    const terms = [pair.left, pair.right];
+    if (terms.some((term) => term.form === 'fraction')) {
+        const lower = (pair.left.value[1] * pair.right.value[1]) / divisor(pair.left.value[1], pair.right.value[1]);
+        return terms.map(({ value: [top, bottom] }) => `${(top * lower) / bottom}/${lower}`);
+    }
+    if (terms.some((term) => term.form === 'decimal')) return terms.map(({ value: [hundredths] }) => (hundredths / 100).toFixed(2).replace('.', ','));
+    return terms.map(({ value: [number] }) => whole(number));
+}
+
+/**
+ * Why the larger term is more, in one short line with both numbers in the same form:
+ * "2/5 = 4/10 und 1/2 = 5/10: 5/10 ist mehr." – "0,2 = 0,20 und 0,15: 0,20 ist mehr." – "38 ist mehr als 36."
+ */
+export function reason(pair) {
+    const [left, right] = inOneForm(pair);
+    const more = pair.larger === 'left' ? left : right, less = pair.larger === 'left' ? right : left;
+    if (pair.left.form) {
+        const told = (term, same) => (term.text === same ? same : `${term.text} = ${same}`);
+        return `${told(pair.left, left)} und ${told(pair.right, right)}: ${more} ist mehr.`;
+    }
+    // below zero the number with the smaller digits is more, which is the trap
+    return `${more} ist mehr als ${less}${more.startsWith(MINUS) ? ': Es liegt näher bei 0.' : '.'}`;
+}
 export const isWon = (rightAnswers) => rightAnswers >= NEEDED;

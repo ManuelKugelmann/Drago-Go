@@ -1,0 +1,48 @@
+// The dial of the "Uhrenturm": its two hands, and a pale second pair that keeps what the child had set.
+import { handAngles, inDialDigits, shortTurn } from './rules.js';
+
+const HANDS = `
+    <line class="clock-hour" y1="10" y2="-48" stroke="#3a2418" stroke-width="9" stroke-linecap="round"/>
+    <line class="clock-minute" y1="14" y2="-82" stroke="#c53a2c" stroke-width="6" stroke-linecap="round"/>`;
+const FACE = `<svg class="clock-face" viewBox="-110 -110 220 220" role="img">
+    <circle r="106" fill="#6e4726"/><circle r="98" fill="#fff7e2"/>
+    ${Array.from({ length: 60 }, (_, i) => `<line y1="-96" y2="${i % 5 ? -91 : -86}" stroke="#3a2418" stroke-width="${i % 5 ? 1 : 3}" transform="rotate(${i * 6})"/>`).join('')}
+    ${Array.from({ length: 12 }, (_, i) => { const a = ((i + 1) * 30 * Math.PI) / 180; return `<text x="${(Math.sin(a) * 72).toFixed(1)}" y="${(-Math.cos(a) * 72 + 7).toFixed(1)}" text-anchor="middle" font-size="20" font-weight="700" fill="#3a2418">${i + 1}</text>`; }).join('')}
+    <g class="clock-ghost">${HANDS}</g>
+    <g class="clock-hands">${HANDS}</g>
+    <circle r="7" fill="#3a2418"/></svg>`;
+
+export function createFace() {
+    const holder = document.createElement('div');
+    holder.innerHTML = FACE;
+    const element = holder.firstElementChild;
+    const handsOf = (group) => ({ hour: element.querySelector(`${group} .clock-hour`), minute: element.querySelector(`${group} .clock-minute`) });
+    const hands = handsOf('.clock-hands'), ghost = handsOf('.clock-ghost');
+    let angles = handAngles(0);
+
+    function put(pair, { hour, minute }) {
+        pair.hour.style.transform = `rotate(${hour}deg)`;
+        pair.minute.style.transform = `rotate(${minute}deg)`;
+    }
+    function point(dial, to) {
+        angles = to;
+        put(hands, to);
+        element.setAttribute('aria-label', `Die Uhr zeigt ${inDialDigits(dial)}`);
+    }
+
+    return {
+        element,
+        /** The hands stand at `dial` at once; the pale pair is gone. */
+        show(dial) {
+            element.classList.remove('turning', 'ghosted');
+            point(dial, handAngles(dial));
+        },
+        /** The hands turn slowly from where they stand to `dial`; a pale pair stays behind. */
+        turnTo(dial) {
+            put(ghost, angles);
+            element.classList.add('turning', 'ghosted');
+            const to = handAngles(dial);
+            point(dial, { hour: shortTurn(angles.hour, to.hour), minute: shortTurn(angles.minute, to.minute) });
+        },
+    };
+}

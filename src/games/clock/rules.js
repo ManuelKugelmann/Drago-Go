@@ -19,6 +19,9 @@ export function inDigits(time) {
     return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')} Uhr`;
 }
 
+/** The same on a dial without day and night: the hour after midnight is written 12, never 0 ("12:30 Uhr"). */
+export const inDialDigits = (time) => inDigits(time < 60 ? time + HALF_DAY : time);
+
 /** The time as people say it, on the twelve-hour dial: "halb 4", "Viertel vor 8", "5 nach halb 3". Steps of five minutes. */
 export function inWords(time) {
     const dial = dialOf(time), minute = dial % 60;
@@ -74,26 +77,35 @@ export function withHourAt(dial, angle) {
     return dialOf(hour * 60 + minute);
 }
 
+/** The angle to turn a hand to so that it takes the shorter way from `from` to the direction `to` (it may pass 360 or 0). */
+export function shortTurn(from, to) {
+    const way = turn(to - from);
+    return from + (way > 180 ? way - 360 : way); // half a turn goes clockwise, as a clock does
+}
+
 /** The dial moved by some minutes (the buttons beside the clock). */
 export const moved = (dial, minutes) => dialOf(dial + minutes);
 
 // Two wrong times next to the right one: the typical mistakes (hands mixed up, an hour off, a step off),
 // kept to times the grade knows, so none stands out as odd.
-function choicesFor(random, time, step) {
+function choicesFor(random, time, step, write) {
     const dial = dialOf(time), afternoon = time >= HALF_DAY ? HALF_DAY : 0;
     const swapped = (Math.round((dial % 60) / 5) % 12) * 60 + (Math.floor(dial / 60) * 5) % 60;
     const fits = (each) => each % step === 0 && each + afternoon !== time;
     const others = [...new Set([swapped, ...shuffled(random, [dial + 60, dial - 60, dial + step, dial - step, dial + 30, dial - 30, dial + 120])].map(dialOf).filter(fits))];
-    return shuffled(random, [time, ...others.slice(0, 2).map((each) => each + afternoon)]).map(inDigits);
+    return shuffled(random, [time, ...others.slice(0, 2).map((each) => each + afternoon)]).map(write);
 }
 
 /**
  * One round. -> [{ mode: 'set' | 'read', time, step, shown, answer, choices?, start? }]
  * set: `shown` is the time to set (words or digits), `start` the dial the clock stands at before.
+ * `answer` is the time in digits. "0:05" is only written in grades that meet the 24-hour day, and not for a time
+ * asked for in words ("5 nach 12").
  * read: the clock shows `time`, `choices` are three times in digits, `answer` is the right one.
  */
 export function newRound({ grade, random }) {
     const level = levelOf(grade);
+    const write = level.afternoon > 0 ? inDigits : inDialDigits;
     const times = new Set();
     while (times.size < CLOCKS) {
         const dial = integer(random, 0, HALF_DAY / level.step - 1) * level.step;
@@ -101,12 +113,12 @@ export function newRound({ grade, random }) {
     }
     return shuffled(random, [...times]).map((time, index) => {
         const mode = index % 2 === 0 ? 'set' : 'read';
-        const answer = inDigits(time);
-        if (mode === 'read') return { mode, time, step: level.step, shown: 'Wie spät ist es?', answer, choices: choicesFor(random, time, level.step) };
+        const answer = write(time);
+        if (mode === 'read') return { mode, time, step: level.step, shown: 'Wie spät ist es?', answer, choices: choicesFor(random, time, level.step, write) };
         // times after noon are given in digits, the others in words or digits
-        const shown = time >= HALF_DAY || random() < 0.4 ? answer : inWords(time);
+        const digits = time >= HALF_DAY || random() < 0.4;
         const start = dialOf(dialOf(time) + pick(random, [3, 4, 5, 7, 8, 9]) * 60 + pick(random, [0, 30]));
-        return { mode, time, step: level.step, shown, answer, start };
+        return { mode, time, step: level.step, shown: digits ? answer : inWords(time), answer: digits ? answer : inDialDigits(time), start };
     });
 }
 
@@ -114,3 +126,25 @@ export function newRound({ grade, random }) {
 export const isSet = (item, dial) => dialOf(item.time) === dialOf(dial);
 export const isRead = (item, choice) => choice === item.answer;
 export const isWon = (right) => right >= NEEDED;
+
+export const GOAL_LINE = `Schaffst du ${NEEDED} von ${CLOCKS}?`;
+export const lostLine = (right, name) => `${right} von ${CLOCKS} Uhren richtig. ${name} hat gern mit dir gespielt. Schaffst du ${NEEDED}?`;
+
+/** What an hour of the 24-hour day is called on the dial: "15 Uhr ist 3 Uhr am Nachmittag." Empty where it is the same number. */
+export function dayHourLine(time) {
+    const hour = Math.floor(time / 60);
+    if (hour >= 1 && hour <= 12) return '';
+    const part = hour === 0 || hour >= 22 ? 'in der Nacht' : hour >= 18 ? 'am Abend' : 'am Nachmittag';
+    return `${hour} Uhr ist ${hour % 12 || 12} Uhr ${part}.`;
+}
+
+/** After a wrong setting: what the child's hands showed, written the way the time was asked for. */
+export function setMissLine(item, dial) {
+    const digits = item.shown === item.answer;
+    const write = item.answer.startsWith('0:') ? inDigits : inDialDigits;
+    const had = digits ? write(dialOf(dial) + (item.time >= HALF_DAY ? HALF_DAY : 0)) : inWords(dial);
+    const hour = digits && !item.answer.startsWith('12:') ? dayHourLine(item.time) : '';
+    return `Das war ${had}. So sieht ${item.shown} aus.${hour && ` ${hour}`}`;
+}
+
+export const readMissLine = (item, choice) => `Du hast ${choice} getippt. Es ist ${item.answer}.`;
