@@ -77,18 +77,49 @@ function triangulate(points) {
 
 const key = (p) => `${Math.round(p[0] * 100)}:${Math.round(p[1] * 100)}`;
 
+/** Cuts a triangle of points [x, y, h] at h = level. -> { below, above }: triangles */
+function cut(triangle, level) {
+    const sides = { below: [], above: [] };
+    triangle.forEach((p, i) => {
+        const q = triangle[(i + 1) % 3];
+        if (p[2] <= level) sides.below.push(p);
+        if (p[2] >= level) sides.above.push(p);
+        if ((p[2] - level) * (q[2] - level) < 0) {
+            const t = (level - p[2]) / (q[2] - p[2]), at = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, level];
+            sides.below.push(at);
+            sides.above.push(at);
+        }
+    });
+    const fan = (points) => points.slice(2).map((p, i) => [points[0], points[i + 1], p]);
+    return { below: fan(sides.below), above: fan(sides.above) };
+}
+
 /**
  * ring: house footprint in metres [[x, y], …] (closed or open, any winding).
- * options: kind 'gabled' | 'hipped', pitch in degrees, maxRise in metres.
- * -> { rise, triangles: [{ kind: 'slope' | 'gable', points: [[x, y, z] × 3] }] } with z above the wall top,
+ * options: kind 'gabled' | 'hipped', pitch in degrees, maxRise in metres, holes: courtyards, the same form as ring;
+ * deckFrom, rim: a house this wide is sloped only so far in from its walls, the rest is a flat deck.
+ * -> { rise, width: twice the way from the walls to the innermost point, triangles: [{ kind: 'slope' | 'gable' | 'deck', points: [[x, y, z] × 3] }] } with z above the wall top,
  *    or null when no sound roof comes out (the caller then leaves the house flat).
  */
-export function roofMesh(ring, { kind = 'gabled', pitch = 40, maxRise = 6 } = {}) {
-    const points = cleanRing(ring);
-    if (points.length < 3 || points.length > 40) return null;
+export function roofMesh(ring, { holes = [], maxCorners = 40, ...options } = {}) {
+    const rings = [ring, ...holes].map(cleanRing).filter((points, i) => !i || points.length >= 3);
+    const corners = rings.reduce((sum, points) => sum + points.length, 0);
+    if (rings[0].length < 3 || corners > maxCorners) return null;
+    for (const [by, turn] of NUDGES) {
+        const roof = roofOver(by ? rings.map((points) => nudged(points, by, turn)) : rings, corners, options);
+        if (roof) return roof;
+    }
+    return null;
+}
+
+/** Where several edges meet in the same moment the skeleton often fails. Corners moved by so many metres, too little to be seen, help. */
+const NUDGES = [[0, 0], [0.03, 1], [0.03, 2], [0.08, 1], [0.08, 2], [0.15, 1], [0.15, 2]];
+const nudged = (points, by, turn) => points.map(([x, y], i) => [x + by * Math.sin(i * 12.9898 + turn), y + by * Math.sin(i * 78.233 + turn * 2)]);
+
+function roofOver([points, ...yards], corners, { kind = 'gabled', pitch = 40, maxRise = 6, deckFrom = Infinity, rim = Infinity }) {
     let faces;
     try {
-        const result = SkeletonBuilder.BuildFromGeoJSON([[points]]);
+        const result = SkeletonBuilder.BuildFromGeoJSON([[points, ...yards]]);
         faces = [...(result.Edges.array ?? result.Edges)].map((face) => ({
             a: [face.Edge.Begin.X, face.Edge.Begin.Y],
             b: [face.Edge.End.X, face.Edge.End.Y],
@@ -97,7 +128,7 @@ export function roofMesh(ring, { kind = 'gabled', pitch = 40, maxRise = 6 } = {}
     } catch {
         return null;
     }
-    if (faces.length !== points.length) return null;
+    if (faces.length !== corners) return null;
 
     // Height of a point = its distance from the wall of its own face.
     let top = 0;
@@ -119,7 +150,9 @@ export function roofMesh(ring, { kind = 'gabled', pitch = 40, maxRise = 6 } = {}
     // The ridge cannot be higher than half the house is wide.
     if (top > Math.min(box[2] - box[0], box[3] - box[1]) / 2 + 0.5) return null;
 
-    if (kind === 'gabled') {
+    // a deck has slopes all around it: a gable would stand up above it
+    const level = top * 2 >= deckFrom ? Math.min(rim, top) : top;
+    if (kind === 'gabled' && level === top) {
         // An end triangle between two four-cornered faces becomes a gable: its apex moves out over its wall.
         const moved = new Map();
         for (const face of faces) {
@@ -135,7 +168,7 @@ export function roofMesh(ring, { kind = 'gabled', pitch = 40, maxRise = 6 } = {}
     }
 
     const slope = Math.tan((pitch * Math.PI) / 180);
-    const scale = Math.min(slope, maxRise / top);
+    const scale = Math.min(slope, maxRise / level);
     const triangles = [];
     for (const face of faces) {
         const lifted = face.points.map((p, i) => [p[0], p[1], face.heights[i] * scale]);
@@ -143,8 +176,16 @@ export function roofMesh(ring, { kind = 'gabled', pitch = 40, maxRise = 6 } = {}
             triangles.push({ kind: 'gable', points: lifted });
             continue;
         }
-        for (const [i, j, k] of triangulate(face.points)) triangles.push({ kind: 'slope', points: [lifted[i], lifted[j], lifted[k]] });
+        for (const three of triangulate(face.points)) {
+            if (level === top) {
+                triangles.push({ kind: 'slope', points: three.map((i) => lifted[i]) });
+                continue;
+            }
+            const { below, above } = cut(three.map((i) => [...face.points[i], face.heights[i]]), level);
+            for (const part of below) triangles.push({ kind: 'slope', points: part.map(([x, y, h]) => [x, y, h * scale]) });
+            for (const part of above) triangles.push({ kind: 'deck', points: part.map(([x, y]) => [x, y, level * scale]) });
+        }
     }
     if (!triangles.length) return null;
-    return { rise: top * scale, triangles };
+    return { rise: level * scale, width: top * 2, triangles };
 }

@@ -270,6 +270,10 @@ test('roof planes: the rise is capped, straight-wall points are dropped, bad foo
     assert.equal(cleanRing([[0, 0], [6, 0], [12, 0], [12, 8], [12, 8], [0, 8], [0, 0]]).length, 4);
     assert.ok(roofMesh([[0, 0], [6, 0], [12, 0], [12, 8], [0, 8], [0, 0]], { kind: 'gabled' }));
     assert.equal(roofMesh([[0, 0], [5, 0], [0, 0]]), null);
+    assert.equal(roofMesh(RECT, { maxCorners: 3 }), null);
+    const lifted = roofMesh([[0, 0], [30, 0], [30, 24], [0, 24]], { kind: 'hipped', pitch: 45, maxRise: 10, deckFrom: 20, rim: 5 });
+    assert.deepEqual([lifted.width, lifted.rise].map(Math.round), [24, 5]);
+    assert.ok(Math.abs(lifted.triangles.filter((tri) => tri.kind === 'deck').reduce((sum, tri) => sum + areaOf(tri), 0) - 20 * 14) < 0.01, 'a flat deck five metres in');
     assert.equal(roofMesh([[0, 0], [0.2, 0], [0.2, 0.2], [0, 0.2], [0, 0]]), null);
 });
 

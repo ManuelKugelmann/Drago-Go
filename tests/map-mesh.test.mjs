@@ -296,10 +296,10 @@ test('house: colours stay within 0 and 1, a wall is darker at its foot, the lit 
     assert.equal(upper.uvs[1], 3);
 });
 
-test('house: a courtyard gets walls that face into the yard and a flat lid with the hole', () => {
+test('house: a courtyard gets walls that face into the yard and a lid with the hole, flat or sloped', () => {
     const outer = [[0, 0], [12, 0], [12, 12], [0, 12]], yard = [[4, 4], [8, 4], [8, 8], [4, 8]];
     for (const hole of [yard, yard.slice().reverse()]) {
-        const mesh = houseMesh(outer, [hole], 7, 0, COLOURS);
+        const mesh = houseMesh(outer, [hole], 7, 0, COLOURS, 'flat');
         sound(mesh);
         const list = triangles(mesh);
         const lid = list.filter((triangle) => !upright(triangle));
@@ -313,6 +313,11 @@ test('house: a courtyard gets walls that face into the yard and a flat lid with 
             const outward = n[0] * (at[0] - 6) + n[1] * (at[1] - 6);
             assert.ok(inYard ? outward < 0 : outward > 0);
         }
+        const roof = houseMesh(outer, [hole], 7, 0, COLOURS, 'hipped'), slopes = triangles(roof).filter((triangle) => !upright(triangle));
+        sound(roof);
+        assert.ok(slopes.every((triangle) => plan(triangle) > 0 && triangle.every((p) => p[2] >= 7)));
+        assert.ok(Math.abs(slopes.reduce((sum, triangle) => sum + plan(triangle), 0) - (144 - 16)) < 1e-3, 'the yard stays open');
+        assert.ok(Math.abs(Math.max(...slopes.flat().map((p) => p[2])) - 7 - 2 * Math.tan((38 * Math.PI) / 180)) < 1e-3, 'the ridge is in the middle of the wing');
     }
 });
 
@@ -327,7 +332,8 @@ test('house: towers, huts, halls, parts on other parts and flat kinds get a flat
     };
     lidOnly(houseMesh(HOUSE, null, 20, 0, COLOURS), 20, 80);
     lidOnly(houseMesh([[0, 0], [2, 0], [2, 2], [0, 2]], null, 2.5, 0, COLOURS), 2.5, 4);
-    lidOnly(houseMesh([[0, 0], [40, 0], [40, 30], [0, 30]], null, 8, 0, COLOURS), 8, 1200);
+    lidOnly(houseMesh([[0, 0], [40, 0], [40, 30], [0, 30]], null, 6, 0, COLOURS), 6, 1200);
+    lidOnly(houseMesh([[0, 0], [40, 0], [40, 20], [0, 20]], null, 8, 0, { ...COLOURS, modern: true }), 8, 800);
     lidOnly(houseMesh(HOUSE, null, 6, 0, COLOURS, 'flat'), 6, 80);
     const upper = houseMesh(HOUSE, null, 9, 6, COLOURS);
     lidOnly(upper, 9, 80);

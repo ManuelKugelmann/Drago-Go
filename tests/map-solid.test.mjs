@@ -13,7 +13,7 @@ const HERE = { lat: 48, lon: 11 };
 const close = (a, b, by = 1e-6) => assert.ok(Math.abs(a - b) < by, `${a} is not ${b}`);
 const view = (more) => ({ x: 10, y: 20, distance: 200, pitch: 60, bearing: 0, ...more });
 const square = (x, y, side) => [[x, y], [x + side, y], [x + side, y + side], [x, y + side]];
-const area = (layer, kind, rings, props = {}) => ({ layer, class: kind, kind: 'area', parts: [rings], props });
+const area = (layer, kind, rings, props = {}) => ({ layer, class: kind, kind: 'area', parts: [rings], props, box: [0, 1, 2, 3].map((i) => Math[i < 2 ? 'min' : 'max'](...rings[0].map((p) => p[i % 2]))) });
 
 test('eye: it stands behind the child and looks the way the map is turned', () => {
     const north = eyeOf(view()), east = eyeOf(view({ bearing: 90 }));
@@ -188,4 +188,29 @@ test('churches: the hall under the symbol gets a steep roof up to its height; ot
     assert.deepEqual(church.map((house) => house.top), ['nave', 'nave'], 'four slices are one choir');
     assert.equal(church[1].rings[0].length, 4);
     assert.deepEqual([church[1].base, ...church[1].stand], [0, 150, 108]);
+});
+
+test('large houses: sloped where they are slim, along their walls only where they are wide, flat where they are low or modern', () => {
+    const piece = [0, 0, 1000, 1000], frame = createFrame({ lat: 48.1517, lon: 11.5923 });
+    const rect = (x, y, wide, deep) => [[x, y], [x + wide, y], [x + wide, y + deep], [x, y + deep]];
+    const house = (ring, height) => area('building', undefined, [ring], { render_height: height }), land = (type) => area('landuse', type, [rect(0, 0, 900, 900)]);
+    // -> how much of the roof is what, in square metres
+    const roof = (...things) => {
+        const { positions, surfaces, indices } = raiseBlock(blocksOf(things, piece)[0], frame), seen = { [SURFACE.tiles]: 0, [SURFACE.lid]: 0 };
+        for (let i = 0; i < indices.length; i += 3) {
+            const [a, b, c] = [0, 1, 2].map((k) => positions.subarray(indices[i + k] * 3, indices[i + k] * 3 + 3));
+            if (surfaces[indices[i]] in seen) seen[surfaces[indices[i]]] += Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2;
+        }
+        return [seen[SURFACE.tiles], seen[SURFACE.lid]].map(Math.round);
+    };
+    assert.deepEqual(roof(house(rect(50, 50, 80, 16), 12)), [1280, 0]);
+    assert.deepEqual(roof(house(rect(50, 50, 80, 16), 12), land('school')), [0, 1280]);
+    assert.deepEqual(roof(house(rect(50, 50, 80, 16), 12), land('school'), land('residential')), [1280, 0], 'people live there, too');
+    assert.deepEqual(roof(house(rect(50, 50, 60, 40), 20)), [60 * 40 - 48 * 28, 48 * 28]);
+    assert.deepEqual(roof(house(rect(50, 50, 60, 40), 6)), [0, 2400], 'a hall');
+    const street = Array.from({ length: 8 }, (_, i) => house(rect(40 + i * 12, 100, 10, 12), 16)), untold = area('building', undefined, [rect(50, 60, 60, 30)], {});
+    const highest = (...things) => Math.max(...blocksOf(things, piece).flatMap((block) => block.houses).filter(({ rings: [ring] }) => ring[2][1] === 90).map((one) => one.height));
+    assert.equal(highest(untold), 5);
+    assert.equal(highest(untold, ...street), raised(16), 'as high as its neighbours');
+    assert.equal(highest(untold, land('retail'), ...street), 5);
 });

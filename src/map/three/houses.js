@@ -3,8 +3,9 @@
 import { WORLD_COLORS } from '../../data/palette.js';
 import { rgbOf } from '../drawn.js';
 import { hash } from '../spawn.js';
+import { inPolygon } from '../tiles/ask.js';
 import { createBuilder } from './builder.js';
-import { addHouse, roofChoice } from './house.js';
+import { SLOPED, addHouse, roofChoice } from './house.js';
 import { crownTowers, markChurches } from './churches.js';
 import { inside, middle, signedArea } from './rings.js';
 
@@ -64,6 +65,39 @@ function underground([ring, ...holes], ways) {
     return over >= OVER_M;
 }
 
+/** Large houses on such land have flat roofs – unless people live there, too: then it is an old town. */
+const MODERN = new Set(['school', 'education', 'kindergarten', 'college', 'university', 'hospital', 'retail', 'commercial', 'industrial', 'garages', 'railway', 'stadium', 'military']);
+
+/** Marks the large houses that are `modern`. */
+function markModern(houses, things) {
+    const land = things.filter((thing) => thing.layer === 'landuse' && thing.kind === 'area' && (thing.class === 'residential' || MODERN.has(thing.class)));
+    for (const house of houses) {
+        if (Math.abs(signedArea(house.rings[0])) <= SLOPED.large) continue;
+        const [x, y] = middle(house.rings[0]), on = land.filter(({ box, parts }) => x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3] && parts.some((rings) => inPolygon(x, y, rings)));
+        house.modern = on.length > 0 && on.every((one) => one.class !== 'residential');
+    }
+}
+
+/** A large house in a town whose height nobody has told is as high as those around it; in a village it stays low. Heights as built. */
+const TOWN = { minArea: 250, near: 80, neighbours: 6, height: 8 };
+
+function guessHeights(houses) {
+    const cells = new Map(), key = (x, y) => `${Math.floor(x / TOWN.near)}:${Math.floor(y / TOWN.near)}`;
+    for (const house of houses) {
+        if (house.height === HEIGHT_UNKNOWN_M || house.base || house.top) continue;
+        const at = middle(house.rings[0]), cell = key(...at);
+        if (!cells.has(cell)) cells.set(cell, []);
+        cells.get(cell).push([...at, house.height]);
+    }
+    for (const house of houses) {
+        if (house.height !== HEIGHT_UNKNOWN_M || house.base || house.church || house.modern || Math.abs(signedArea(house.rings[0])) < TOWN.minArea) continue;
+        const [x, y] = middle(house.rings[0]), heights = [];
+        for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) for (const [nx, ny, height] of cells.get(key(x + i * TOWN.near, y + k * TOWN.near)) ?? []) if (Math.hypot(nx - x, ny - y) < TOWN.near) heights.push(height);
+        const usual = heights.sort((a, b) => a - b)[heights.length >> 1];
+        if (heights.length >= TOWN.neighbours && usual >= TOWN.height) house.height = usual;
+    }
+}
+
 /** Up to this height a part with nothing under it is an archway or a roof on posts. */
 const ARCHWAY_M = 5;
 
@@ -87,7 +121,7 @@ function settle(houses, outlines) {
     }
 }
 
-/** things: of one piece; piece: its edges [x0, y0, x1, y1]. -> [{ x, y (its middle), houses: [{ rings, height, base, colour, stand, top, church }] }] (see churches.js) */
+/** things: of one piece; piece: its edges [x0, y0, x1, y1]. -> [{ x, y (its middle), houses: [{ rings, height, base, colour, stand, modern, top, church }] }] (the last two: churches.js) */
 export function blocksOf(things, piece) {
     const blocks = new Map();
     let ways = null;
@@ -109,9 +143,11 @@ export function blocksOf(things, piece) {
     const all = [...blocks.values()];
     const houses = all.flatMap((block) => block.houses);
     const outlines = things.filter((thing) => thing.layer === 'building' && thing.kind === 'area' && thing.props.hide_3d).flatMap((thing) => thing.parts).filter(([ring]) => ring?.length >= 3);
+    markModern(houses, things);
     crownTowers(houses);
     settle(houses, outlines);
     markChurches(houses, things, outlines, HEIGHT_UNKNOWN_M);
+    guessHeights(houses);
     for (const block of all) block.houses = block.houses.filter((house) => !house.gone);
     return all;
 }
@@ -122,7 +158,7 @@ export function blocksOf(things, piece) {
  */
 export function raiseBlock(block, frame) {
     const builder = createBuilder({ colors: true, surfaces: true }), stands = [];
-    for (const { rings: [ring, ...holes], height, base, colour, stand, top, church } of block.houses) {
+    for (const { rings: [ring, ...holes], height, base, colour, stand, modern, top, church } of block.houses) {
         // the parts of a church look alike
         const { lat, lon } = frame.toPlace(...(church ?? ring[0]));
         const pick = hash(Math.round(lon * 1e5), Math.round(lat * 1e5), 31);
@@ -132,8 +168,8 @@ export function raiseBlock(block, frame) {
         const wall = wallOf(colour, WALLS[(pick >>> 16) % WALLS.length]);
         // a flat roof is tiled like the sloped ones, only a hall gets a light lid
         const hall = Math.abs(signedArea(ring)) > LID_FROM_M2;
-        const lid = church ? tone : hall ? LIDS[(pick >>> 20) % LIDS.length] : ROOFS[(pick >>> 20) % TILES];
-        addHouse(builder, ring, holes, height, base, { wall, roof: top === 'dome' ? COPPER : top === 'spire' ? spire : tone, top: lid, church: Boolean(church) }, top ?? kind);
+        const deck = LIDS[(pick >>> 20) % LIDS.length], lid = church ? tone : hall ? deck : ROOFS[(pick >>> 20) % TILES];
+        addHouse(builder, ring, holes, height, base, { wall, roof: top === 'dome' ? COPPER : top === 'spire' ? spire : tone, top: lid, deck, church: Boolean(church), modern }, top ?? kind);
         while (stands.length < builder.count * 2) stands.push(...stand);
     }
     return { ...builder.mesh(), stands: Float32Array.from(stands) };

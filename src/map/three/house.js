@@ -7,8 +7,10 @@ import { shade, shadeOf } from './light.js';
 import { inside, signedArea, wound } from './rings.js';
 import { CHURCH, SURFACE, WINDOW_M } from './surfaces.js';
 
-/** What counts as a house that gets a sloped roof: not taller than four levels, not a shed, not a hall. */
-export const SLOPED = { maxHeight: 14, minArea: 30, maxArea: 700, pitch: 38 };
+/** What counts as a house that gets a sloped roof: not a tower block, not a shed. A larger one gets none where the look says it is modern. */
+export const SLOPED = { maxHeight: 14, minArea: 30, large: 700, pitch: 38, maxCorners: 90 };
+/** A house as wide as this is sloped only along its walls, so far in, with a flat deck in the middle; a low one is a hall and flat. */
+const WIDE = { from: 22, minHeight: 7.5, rim: 6 };
 /** The hall of a church: how steep, and how much of its height at most is roof – of a part that stands on another nearly all. */
 const NAVE = { pitch: 50, share: 0.55, shareAbove: 0.8 };
 /** A wall is this much darker where it meets the ground. */
@@ -67,6 +69,15 @@ function slope(builder, [a, b, c], height, roof) {
     builder.triangle(first, first + 1, first + 2);
 }
 
+/** A flat piece of a roof. */
+function flat(builder, [a, b, c], height, top) {
+    const turn = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), light = shade(0, 0, 1), first = builder.count;
+    if (Math.abs(turn) < 1e-6) return;
+    builder.paint(SURFACE.lid);
+    for (const p of turn > 0 ? [a, b, c] : [a, c, b]) builder.vertex(p[0], p[1], height + p[2], p[0], p[1], top[0] * light, top[1] * light, top[2] * light);
+    builder.triangle(first, first + 1, first + 2);
+}
+
 /** An upright gable: part of the wall, facing out of the house. u = metres along it, v = height. */
 function gable(builder, [a, b, c], outline, height, wall) {
     let nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]);
@@ -112,12 +123,13 @@ const centre = (points) => [0, 1].map((k) => points.reduce((sum, p) => sum + p[k
  * Adds a house to a builder with colours.
  * ring: its outline [[x, y], …] in metres, closed or open, any winding. holes: courtyards, the same form (or none).
  * height: top of the walls, base: their foot (above 0 for a part that stands on another), both in metres.
- * look: { wall, roof, top } as [r, g, b] 0–1; top is the flat lid and is the wall colour when left out; church: whether it
- * has the windows of one.
+ * look: { wall, roof, top, deck } as [r, g, b] 0–1; top is the flat lid and is the wall colour when left out, deck the flat middle
+ * of a wide sloped roof; church: whether it has the windows of one; modern: whether it is flat when it is large.
  * kind: 'gabled', 'hipped' or 'flat' (see roofChoice), 'spire' and 'dome' for a tower or 'nave' for the hall of a church: the tip
- * is at the height, the walls end below it. Any other sloped roof stands on top of the walls and comes only where the rules of SLOPED hold and a sound roof can be worked out; every other house gets a flat lid.
+ * is at the height, the walls end below it. Any other sloped roof stands on top of the walls and comes only where the rules of
+ * SLOPED and WIDE hold and a sound roof can be worked out; every other house gets a flat lid.
  */
-export function addHouse(builder, ring, holes, height, base, { wall, roof, top = wall, church = false }, kind = 'gabled') {
+export function addHouse(builder, ring, holes, height, base, { wall, roof, top = wall, deck = top, church = false, modern = false }, kind = 'gabled') {
     const outline = wound(cleanRing(ring), true);
     const area = Math.abs(signedArea(outline));
     if (outline.length < 3 || area < 0.01) return;
@@ -138,10 +150,9 @@ export function addHouse(builder, ring, holes, height, base, { wall, roof, top =
         towerRoof(builder, outline, tower, lid, rise, roof);
         return;
     }
-    const sloped = kind !== 'flat' && base === 0 && !yards.length && height > 0 && height <= SLOPED.maxHeight
-        && area >= SLOPED.minArea && area <= SLOPED.maxArea;
-    const made = nave ?? (sloped ? roofMesh(outline, { kind, pitch: SLOPED.pitch, maxRise: Math.min(6, Math.max(2.2, height * 0.6)) }) : null);
-    if (!made) {
+    const sloped = kind !== 'flat' && base === 0 && height > 0 && height <= SLOPED.maxHeight && area >= SLOPED.minArea && !(modern && area > SLOPED.large);
+    const made = nave ?? (sloped ? roofMesh(outline, { kind, pitch: SLOPED.pitch, maxRise: Math.min(6, Math.max(2.2, height * 0.6)), holes: yards, deckFrom: WIDE.from, rim: WIDE.rim, maxCorners: SLOPED.maxCorners }) : null);
+    if (!made || (!nave && made.width >= WIDE.from && height < WIDE.minHeight)) {
         const light = shade(0, 0, 1);
         builder.paint(SURFACE.lid);
         fill(builder, [outline, ...yards], lid, top[0] * light, top[1] * light, top[2] * light);
@@ -149,6 +160,7 @@ export function addHouse(builder, ring, holes, height, base, { wall, roof, top =
     }
     for (const triangle of made.triangles) {
         if (triangle.kind === 'gable') gable(builder, triangle.points, outline, lid, wall);
+        else if (triangle.kind === 'deck') flat(builder, triangle.points, lid, deck);
         else slope(builder, triangle.points, lid, roof);
     }
 }
