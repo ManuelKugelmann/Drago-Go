@@ -4,10 +4,11 @@ import { WORLD_COLORS } from '../../data/palette.js';
 import { cleanRing } from '../skeletonRoof.js';
 import { nearestOn } from '../tiles/ask.js';
 import { addArea } from './area.js';
+import { addRound, curved, junctionsOf } from './bends.js';
 import { createBuilder } from './builder.js';
 import { signedArea, widened, wound } from './rings.js';
 import { STREAM_M, WAY_M } from './scale.js';
-import { SURFACE } from './surfaces.js';
+import { REPEAT_M, SURFACE } from './surfaces.js';
 import { addWay } from './way.js';
 
 const rgb = (hex) => [parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255];
@@ -35,6 +36,16 @@ export const RUNS = -3;
 /** So far from its line a river may still reach. */
 const RIVER_M = 300;
 
+/** The direction of the longest edge of a field. Where the map was cut into pieces its edge runs straight to the north or the east: that one only when there is no other. */
+function longestEdge(ring) {
+    let best = [1, 0], longest = 0;
+    ring.forEach(([x, y], i) => {
+        const [nx, ny] = ring[(i + 1) % ring.length], dx = nx - x, dy = ny - y, long = Math.hypot(dx, dy) * (Math.abs(dx) < 0.05 || Math.abs(dy) < 0.05 ? 0.01 : 1);
+        if (long > longest) { longest = long; best = [dx / Math.hypot(dx, dy), dy / Math.hypot(dx, dy)]; }
+    });
+    return best;
+}
+
 /** The direction of the current at a point, or null. The lines of the map run downstream. */
 function currentAt(x, y, streams) {
     let run = null, least = RIVER_M;
@@ -51,7 +62,8 @@ function currentAt(x, y, streams) {
 
 /**
  * things: of one map piece (tiles/decode.js). -> { positions, colors, surfaces, along, indices }; along: for every corner of a way the metres
- * along it and across it, so paving follows the street and water flows; for the corners of a river RUNS plus the direction of its current;
+ * along it and across it, so paving follows the street and water flows; for the corners of a river RUNS plus the direction of its current,
+ * for those of a field RUNS plus the direction of its longest edge;
  * -1 for everything else.
  * The piece reaches a little over its edge into its neighbours; it is cut off there (squares.js), and with it the straight lines where shores and woods were cut.
  */
@@ -74,14 +86,24 @@ export function groundOf(things) {
     areas(of('landuse', 'area'), (one) => (one.class === 'pitch' || one.class === 'track' ? [COLORS.pitch, SURFACE.grass] : one.class === 'playground' ? [COLORS.sand, SURFACE.earth] : [COLORS.settled, SURFACE.grass]));
     areas(of('park', 'area'), () => [COLORS.grass, SURFACE.grass]);
     const cover = of('landcover', 'area');
-    areas(cover.filter((one) => one.class !== 'wood'), (one) => COVER[one.class] ?? COVER.grass);
+    // [first corner, the one after its last, direction]
+    const furrows = [];
+    for (const { class: kind, parts } of cover) {
+        if (kind === 'wood') continue;
+        const [color, surface] = COVER[kind] ?? COVER.grass;
+        for (const rings of parts) {
+            const from = builder.count;
+            pour(surface, () => addArea(builder, rings, { color }));
+            if (kind === 'farmland') furrows.push([from, builder.count, longestEdge(rings[0])]);
+        }
+    }
     const woods = cover.filter((one) => one.class === 'wood');
     areas(woods, () => COVER.wood);
     edges(woods, darker(COLORS.wood, 0.2), 1.6);
 
     const lakes = of('water', 'area');
     const streams = of('waterway', 'line').filter((one) => one.props.brunnel !== 'tunnel');
-    const flow = (extra, color, surface) => pour(surface, () => { for (const one of streams) for (const line of one.parts) ribbon(line, (STREAM_M[one.class] ?? 2) + extra, { color }); });
+    const flow = (extra, color, surface) => pour(surface, () => { for (const one of streams) { const width = STREAM_M[one.class] ?? 2; for (const line of one.parts) ribbon(curved(line, width), width + extra, { color }); } });
     flow(1.8, darker(COLORS.water, 0.35), SURFACE.plain);
     edges(lakes, darker(COLORS.water, 0.35), 2.6);
     flow(0, COLORS.water, SURFACE.water);
@@ -103,14 +125,19 @@ export function groundOf(things) {
 
     areas(of('transportation', 'area').filter((one) => one.class !== 'bridge'), () => [COLORS.road, SURFACE.paving]);
     const ways = of('transportation', 'line').filter((one) => one.props.brunnel !== 'tunnel' && WAY_M[one.class]);
+    const bent = (one) => one.parts.map((line) => curved(line, WAY_M[one.class] * 0.9));
     const rails = ways.filter((one) => one.class === 'rail' || one.class === 'transit');
     const roads = ways.filter((one) => WAY_ORDER.includes(one.class)).sort((a, b) => WAY_ORDER.indexOf(a.class) - WAY_ORDER.indexOf(b.class));
     // first the edges of all of them, then all their middles: so crossings stay open
-    pour(SURFACE.plain, () => { for (const one of roads) for (const line of one.parts) addWay(builder, line, WAY_M[one.class] + (EARTHY.has(one.class) ? 0.8 : 1.6), { color: EARTHY.has(one.class) ? darker(COLORS.path, 0.22) : COLORS.roadEdge }); });
+    pour(SURFACE.plain, () => { for (const one of roads) for (const line of bent(one)) addWay(builder, line, WAY_M[one.class] + (EARTHY.has(one.class) ? 0.8 : 1.6), { color: EARTHY.has(one.class) ? darker(COLORS.path, 0.22) : COLORS.roadEdge }); });
     for (const one of roads) {
         const [color, surface] = EARTHY.has(one.class) ? [COLORS.path, SURFACE.gravel] : [COLORS.road, SURFACE.paving];
-        pour(surface, () => { for (const line of one.parts) ribbon(line, WAY_M[one.class], { color }); });
+        pour(surface, () => { for (const line of bent(one)) ribbon(line, WAY_M[one.class], { color }); });
     }
+    const rounds = [builder.count], stones = [];
+    pour(SURFACE.paving, () => {
+        for (const one of junctionsOf(roads.filter((road) => !EARTHY.has(road.class)).flatMap((road) => road.parts.map((line) => ({ line, width: WAY_M[road.class] }))))) stones.push(...addRound(builder, one, one.width * 0.62, REPEAT_M[SURFACE.paving], COLORS.road));
+    });
     pour(SURFACE.gravel, () => {
         for (const one of rails) for (const line of one.parts) addWay(builder, line, WAY_M.rail, { color: COLORS.rail });
         for (const one of rails) for (const line of one.parts) addWay(builder, line, 1, { color: darker(COLORS.rail, 0.35) });
@@ -118,6 +145,8 @@ export function groundOf(things) {
 
     const { positions, uvs, colors, surfaces, indices } = builder.mesh(), along = new Float32Array(uvs.length).fill(-1);
     for (const [from, to, width] of ribbons) for (let i = from; i < to; i++) { along[i * 2] = uvs[i * 2]; along[i * 2 + 1] = uvs[i * 2 + 1] * width; }
+    along.set(stones, rounds[0] * 2);
+    for (const [from, to, [dx, dy]] of furrows) for (let i = from; i < to; i++) { along[i * 2] = RUNS + dx; along[i * 2 + 1] = dy; }
     for (let i = river[0]; i < river[1]; i++) {
         const run = currentAt(positions[i * 3], positions[i * 3 + 1], streams);
         if (run) { along[i * 2] = RUNS + run[0]; along[i * 2 + 1] = run[1]; }

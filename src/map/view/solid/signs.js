@@ -1,4 +1,4 @@
-// The names of the streets in the scene: they float over their street and run along it. All of them are painted on one
+// The names of the streets in the scene: they lie flat on their street and follow its bend. All of them are painted on one
 // picture and drawn in one go.
 import { BufferAttribute, CanvasTexture, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh } from 'three';
 import { canvasOf } from '../../drawn.js';
@@ -8,24 +8,27 @@ import { LAYER } from './world.js';
 
 /** The picture: rows of names, two beside each other. */
 const CELL_W = 512, CELL_H = 64, COLS = 2, ROWS = MOST_SIGNS / COLS;
-/** How high a cell stands in the scene, in metres, and the letters on it, in points of the picture. */
-const CELL_M = 6, LETTERS_PX = 42;
+/** How high a cell lies on the street, in metres, and the letters on it, in points of the picture. */
+const CELL_M = 7.6, LETTERS_PX = 42;
+/** A name is laid down in so many pieces, so it follows a bend and the hills. */
+const PIECES = 10;
 
 const quad = () => {
     const geometry = new InstancedBufferGeometry();
-    geometry.setAttribute('position', new BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3));
-    geometry.setIndex([0, 1, 2, 0, 2, 3]);
+    const at = Array.from({ length: PIECES + 1 }, (_, i) => i / PIECES - 0.5);
+    geometry.setAttribute('position', new BufferAttribute(Float32Array.from(at.flatMap((x) => [x, 0, 0, x, 1, 0])), 3));
+    geometry.setIndex(at.slice(1).flatMap((_, i) => [i * 2, i * 2 + 2, i * 2 + 3, i * 2, i * 2 + 3, i * 2 + 1]));
     return geometry;
 };
 
-/** -> { show([{ name, x, y, turn }]): the names that are written from now on, material } */
+/** -> { show([{ name, x, y, turn, bend, size }]): the names that are written from now on, material } */
 export function createSigns(scene) {
     const [canvas, ctx] = canvasOf(CELL_W * COLS, CELL_H * ROWS), texture = new CanvasTexture(canvas);
     texture.premultiplyAlpha = true;
     texture.magFilter = LinearFilter;
     texture.minFilter = LinearMipmapLinearFilter;
     const mesh = new Mesh(quad(), signMaterial(texture, [COLS, ROWS], [(CELL_M * CELL_W) / CELL_H, CELL_M]));
-    mesh.renderOrder = LAYER.plant;
+    mesh.renderOrder = LAYER.shadow + 0.5;
     mesh.frustumCulled = false;
     mesh.visible = false;
     scene.add(mesh);
@@ -49,7 +52,7 @@ export function createSigns(scene) {
     return {
         material: mesh.material,
         show(signs) {
-            const spots = new Float32Array(signs.length * 4), turns = Float32Array.from(signs, (one) => one.turn);
+            const spots = new Float32Array(signs.length * 4), lies = Float32Array.from(signs.flatMap((one) => [one.turn, one.bend, one.size]));
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             signs.forEach(({ name, x, y }, i) => {
                 const col = i % COLS, row = Math.floor(i / COLS);
@@ -60,7 +63,7 @@ export function createSigns(scene) {
             mesh.geometry.dispose();
             mesh.geometry = quad();
             mesh.geometry.setAttribute('spot', new InstancedBufferAttribute(spots, 4));
-            mesh.geometry.setAttribute('turn', new InstancedBufferAttribute(turns, 1));
+            mesh.geometry.setAttribute('lie', new InstancedBufferAttribute(lies, 3));
             mesh.visible = signs.length > 0;
         }
     };

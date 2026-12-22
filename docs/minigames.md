@@ -218,6 +218,9 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
 
 ## Idea pool
 
+Picked by the owner from this pool (2026-11-16, chat export read on 2026-12-22): "Yes. Sudoku/kenken, alchemy &kitchen, treasure coordinates math
+variant and geology variant, 2048, chain calc (select correct next node in labyrinth/cave explore / map explore)". After the maths match-3 these come first.
+
 ### Numbers and arithmetic
 
 - **2048 variant**: tiles merge by doubling, or by a target row (3, 6, 12, 24).
@@ -228,7 +231,11 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
 - **Number path**: draw a path through a grid so the running total hits the goal.
 - **Higher or lower**: compare two terms (3 × 8 or 5 × 5), then fractions and decimals.
 - **Fraction kitchen**: cut and combine food portions to feed the dragon exactly ¾.
-- **Maths match-3**: connect three tiles into a valid equation (3, 4, 12).
+- **Maths match-3**: connect three tiles into a valid equation (3, 4, 12). Owner: "match 2, match 3 based on verliebte zahlen and simple 3 part
+  add, subtract, multiply equations. Match many (multiplication row ~ color),..." and, on 2026-12-22, their prototype (`math-match3-v18.jsx` in
+  the local reference folder): 6x6, swapping two neighbours counts when touching stones make a + b = c or a × b = c, also diagonally; several
+  equations at once and chains count more; the equation floats up; new stones grow in on the spot. The prototype's pairs to 10 are "Verliebte Zahlen".
+- **Match many**: collect as many touching stones of one times-table row as you find; the row takes the place of the colour (owner's words above).
 - **Times-table ride** (owner's prototype "Ridgeline Rows"): ride downhill, numbers of the chosen row help, all others hurt.
 
 ### Space, time and measures

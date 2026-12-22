@@ -47,9 +47,12 @@ export function createHeights(frame, zoom = HEIGHT_ZOOM) {
         return (read(ix, iy) * (1 - fx) + read(ix + 1, iy) * fx) * (1 - fy) + (read(ix, iy + 1) * (1 - fx) + read(ix + 1, iy + 1) * fx) * fy;
     }
 
-    function gainHere() {
+    /** Asked of the tile with the anchor alone, or it would hang on which tiles came first. */
+    function gainHere({ x: col, y: row }) {
+        const edge = 2 / perMetre, left = corner.left + col * corner.size, top = corner.top - row * corner.size;
+        const east = (x) => Math.max(left + edge, Math.min(left + corner.size - edge, x)), north = (y) => Math.max(top - corner.size + edge, Math.min(top - edge, y));
         let low = Infinity, high = -Infinity;
-        for (let x = -LOOK_M; x <= LOOK_M; x += LOOK_M / 6) for (let y = -LOOK_M; y <= LOOK_M; y += LOOK_M / 6) { const at = measured(x, y); low = Math.min(low, at); high = Math.max(high, at); }
+        for (let x = -LOOK_M; x <= LOOK_M; x += LOOK_M / 6) for (let y = -LOOK_M; y <= LOOK_M; y += LOOK_M / 6) { const at = measured(east(x), north(y)); low = Math.min(low, at); high = Math.max(high, at); }
         return 1 + STEEPER * Math.max(0, 1 - (high - low) / GENTLE_M);
     }
 
@@ -61,7 +64,7 @@ export function createHeights(frame, zoom = HEIGHT_ZOOM) {
             middle = null;
             // only the tile with the anchor knows what 0 is
             const at = [-corner.left / corner.size, corner.top / corner.size].map(Math.floor);
-            if (x === at[0] && y === at[1] && base === null) { base = measured(0, 0); gain = gainHere(); }
+            if (x === at[0] && y === at[1] && base === null) { base = measured(0, 0); gain = gainHere({ x, y }); }
         },
         drop({ x, y }) { tiles.delete(`${x}/${y}`); last = null; },
         /** Metres above the sea at a place; null until the tile with the anchor is there. */

@@ -6,6 +6,7 @@ import { createBuilder } from '../src/map/three/builder.js';
 import { addArea } from '../src/map/three/area.js';
 import { eyeOf, overLand } from '../src/map/three/eye.js';
 import { HEIGHT_PX, HEIGHT_ZOOM, NET_M, NET_SIDE, createHeights, createRelief, heightsOf, hitLand } from '../src/map/three/relief.js';
+import { curved, junctionsOf } from '../src/map/three/bends.js';
 import { groundOf } from '../src/map/three/ground.js';
 import { WAY_M } from '../src/map/three/scale.js';
 import { CURRENT, CURRENT_STEPS, NOWHERE, SQUARE_M, WAY_STEPS, cutSquare, squaresOf } from '../src/map/three/squares.js';
@@ -42,6 +43,13 @@ test('relief: flat until heights are there, then the anchor is at 0 and the land
     for (let i = 0; i < 200; i++) { const x = (i * 37) % 900 - 450, y = (i * 53) % 700 - 350; close(relief.at(x, y), (hills(x, y) - hills(0, 0)) * gain, 1.6 * gain); }
     relief.share = 0.5;
     close(relief.at(200, 100), ((hills(200, 100) - hills(0, 0)) * gain) / 2, gain);
+});
+
+test('heights: hills are as steep whichever tile comes first', () => {
+    const near = createHeights(frame), next = { x: own.x + 1, y: own.y };
+    near.add(next, tileOf(next, () => 4000));
+    near.add(own, tileOf(own, hills));
+    assert.equal(near.gain(), hilly().heights.gain());
 });
 
 test('heights: mountains are as high as they are', () => {
@@ -109,6 +117,27 @@ test('squares: a river runs with its line, a lake lies still', () => {
         if (y > 100) { seen.lake++; assert.equal(u, NOWHERE); } else if (u > CURRENT - CURRENT_STEPS - 1) { seen.river++; close((u - CURRENT) / CURRENT_STEPS, -1, 0.01); close((v - CURRENT) / CURRENT_STEPS, 0, 0.01); }
     }
     assert.ok(seen.river > 4 && seen.lake > 4, JSON.stringify(seen));
+});
+
+test('squares: the furrows of a field run along its longest edge, but not along the cut between two pieces of the map', () => {
+    const field = (ring) => ({ layer: 'landcover', kind: 'area', class: 'farmland', props: {}, parts: [[ring]] });
+    const mesh = groundOf([field([[10, 10], [110, 60], [90, 100], [10, 60]])]), square = squaresOf(mesh, [0, 0, SQUARE_M, SQUARE_M]).find((one) => one.col === 0 && one.row === 0), cut = cutSquare(mesh, square), long = Math.hypot(100, 50);
+    assert.ok(cut.ons.length > 8);
+    for (let i = 0; i < cut.ons.length; i += 2) { close((cut.ons[i] - CURRENT) / CURRENT_STEPS, 100 / long, 0.01); close((cut.ons[i + 1] - CURRENT) / CURRENT_STEPS, 50 / long, 0.01); }
+});
+
+test('streets: a bend becomes an arc within the corner, the ends stay, and junctions are found', () => {
+    const corner = [[0, 0], [60, 0], [60, 60]], arc = curved(corner, 8);
+    assert.deepEqual([arc[0], arc.at(-1)], [corner[0], corner.at(-1)]);
+    assert.ok(arc.length > 6);
+    for (let i = 1; i + 1 < arc.length; i++) {
+        const [ax, ay] = [arc[i][0] - arc[i - 1][0], arc[i][1] - arc[i - 1][1]], [bx, by] = [arc[i + 1][0] - arc[i][0], arc[i + 1][1] - arc[i][1]];
+        assert.ok(Math.abs(Math.atan2(ax * by - ay * bx, ax * bx + ay * by)) < Math.PI / 10, 'no sharp turn is left');
+        assert.ok(Math.hypot(arc[i][0] - 60, arc[i][1]) < 8.1 && arc[i][0] <= 60.001 && arc[i][1] >= -0.001);
+    }
+    assert.deepEqual(curved([[0, 0], [50, 3], [100, 0]], 8), [[0, 0], [50, 3], [100, 0]], 'a slight bend stays');
+    const cross = junctionsOf([{ line: [[0, 0], [50, 0], [100, 0]], width: 8 }, { line: [[50, 0], [50, 40]], width: 6 }, { line: [[100, 0], [140, 0]], width: 6 }]);
+    assert.deepEqual(cross, [{ x: 50, y: 0, width: 8 }]);
 });
 
 /** A flat mesh of areas [x, y, side, colour, surface], poured one after the other. */

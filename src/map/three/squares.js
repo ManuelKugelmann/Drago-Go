@@ -11,8 +11,8 @@ const FINE = 65535;
 export const WAY_STEPS = 16, NOWHERE = 65535;
 /** A river tells its current instead: each part of the direction, -1..1, as CURRENT + part * CURRENT_STEPS. */
 export const CURRENT = 63000, CURRENT_STEPS = 2000;
-/** A very long way begins anew after so many steps. */
-const LONGEST = 60000;
+/** A very long way begins anew after so many steps, so that its numbers stay well below those of a river. */
+const LONGEST = 32000;
 
 /**
  * Sorts the triangles of a flat mesh into squares. edges: [x0, y0, x1, y1] of the piece.

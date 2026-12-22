@@ -11,6 +11,10 @@ test('signs: one in the middle of a street and along it, several on a long one, 
     const [sign, ...more] = signsOf([street('Kurze Gasse', [[0, 0], [100, 0]])], EDGES);
     assert.equal(more.length, 0);
     assert.deepEqual([sign.x, sign.y, sign.turn], [50, 0, 0]);
+    assert.equal(sign.size, 1);
+    const arc = Array.from({ length: 41 }, (_, i) => [Math.sin(i / 20) * 200, 200 - Math.cos(i / 20) * 200]), [round] = signsOf([street('Bogengasse', arc)], EDGES);
+    assert.ok(Math.abs(round.bend - 1 / 200) < 0.0005, 'it follows the bend, to the left');
+    assert.equal(signsOf([street('Sehr-lange-Namen-Straße-am-Graben', [[0, 0], [50, 0]])], EDGES).length, 0, 'no room for it');
     const [bent] = signsOf([street('Schräge Gasse', [[0, 0], [60, 60]])], EDGES);
     assert.ok(Math.abs(bent.turn - Math.PI / 4) < 1e-9);
     assert.equal(signsOf([street('B', [[0, 0], [100, 0]])], EDGES).length, 0, 'the way of an airfield');

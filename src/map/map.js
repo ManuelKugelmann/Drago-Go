@@ -393,9 +393,12 @@ export async function openMap(root, { test = false } = {}) {
             if (more) return requestAnimationFrame(paint);
             if (element.isConnected) {
                 stood.animate(strip, action ? 'walking' : 'idle');
-                // it sets off when it can walk
-                if (action) stood.roam(strollSpots(view, dragon), dragon.seed >>> 0);
-                else if (!calm) waiting.push({ ...job, action: 'walk' });
+                // it sets off when it can walk; who has nowhere to go needs no second strip
+                if (action) stood.roam(job.spots, dragon.seed >>> 0);
+                else if (!calm) {
+                    const spots = strollSpots(view, dragon);
+                    if (spots.length) waiting.push({ ...job, action: 'walk', spots });
+                }
             }
             later();
         };

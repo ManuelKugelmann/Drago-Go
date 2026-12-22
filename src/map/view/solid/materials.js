@@ -63,17 +63,17 @@ const SLOPE = `float sunny(vec2 at) {
         return 1.0 + clamp(lit * 2.6, -0.34, 0.20);
     }`;
 
-// Ploughed land is parted into fields that lie one beside the other: each has its own brown and its own furrows, and a green edge.
+// Ploughed land is parted into fields that lie one beside the other, along its longest edge: each has its own brown and its own furrows, and a green edge.
 const FIELDS = `float dice(vec2 n) { return fract(sin(dot(n, vec2(127.1, 311.7))) * 43758.5453); }
-    vec3 fields(vec2 at, vec3 color) {
-        vec2 turned = mat2(0.94, 0.34, -0.34, 0.94) * at, size = vec2(130.0, 62.0);
+    vec3 fields(vec2 at, vec2 edge, vec3 color) {
+        vec2 turned = vec2(dot(at, edge), dot(at, vec2(-edge.y, edge.x))), size = vec2(130.0, 62.0);
         float row = floor(turned.y / size.y);
         turned.x += dice(vec2(row, 7.0)) * size.x;
         vec2 one = vec2(floor(turned.x / size.x), row), within = turned - one * size;
-        float kind = dice(one + 3.0), edge = min(min(within.x, size.x - within.x), min(within.y, size.y - within.y));
+        float kind = dice(one + 3.0), rim = min(min(within.x, size.x - within.x), min(within.y, size.y - within.y));
         vec3 tint = kind < 0.35 ? vec3(0.90, 0.86, 0.84) : kind < 0.6 ? vec3(1.10, 1.12, 0.92) : kind < 0.8 ? vec3(0.86, 1.06, 0.72) : vec3(1.0);
         vec3 soil = color * tint * skin(${SURFACE.field}.0, dice(one) < 0.5 ? turned : turned.yx);
-        return mix(vec3(0.62, 0.72, 0.42) * skin(${SURFACE.grass}.0, at), soil, smoothstep(0.8, 2.0, edge));
+        return mix(vec3(0.62, 0.72, 0.42) * skin(${SURFACE.grass}.0, at), soil, smoothstep(0.8, 2.0, rim));
     }`;
 
 const RING = [1, 0.70, 0.28];
@@ -84,7 +84,7 @@ const CLOUDS = 'uniform float time; float clouds(vec2 at) { vec2 p = at / 95.0 -
 /**
  * The ground, a square of it at a time (three/squares.js); look: red, green, blue, surface. What was poured later lies on top,
  * so it leaves no depth behind. on: where on its way a corner lies, so paving follows the street and a stream flows;
- * of a river it tells the current.
+ * of a river it tells the current, of a field the direction of its longest edge.
  * bare: the land under it all does leave depth, set back a little; it hides what lies behind a hill.
  */
 export function groundMaterial(skins, bare = false) {
@@ -112,7 +112,7 @@ export function groundMaterial(skins, bare = false) {
                     vec3 near = skin(surface, one), wide = skin(surface, two);
                     float glint = smoothstep(1.16, 1.42, vOn.z > 1.5 ? mix(near.g, wide.g, share) * 1.12 : near.g * wide.g) * (1.0 - far());
                     c = vColor * mix(near, wide, share) + glint * vec3(0.20, 0.22, 0.20);
-                } else if (surface == ${SURFACE.field}.0) c = fields(vAt, vColor);
+                } else if (surface == ${SURFACE.field}.0) c = fields(vAt, vOn.z > 1.5 ? normalize(vOn.xy) : vec2(0.94, 0.34), vColor);
                 // the rows of stones lie across the street
                 else c = vColor * skin(surface, vOn.z > 0.5 ? vOn.yx : vAt);
                 // far away the brush strokes grow calm, or a wide meadow looks woven
@@ -262,28 +262,21 @@ export function crownMaterial(sheet, side) {
 }
 
 /**
- * The names of the streets, one per entry of the attribute spot (x, y, column and row on the picture); turn: the direction of its
- * street. cells: [columns, rows] of the picture, metres: how wide and high a cell is. A name floats over its street and runs along
- * it, but its letters stand upright before the eye. Farther ones are built larger, so they can be read for longer.
+ * The names of the streets, one per entry of the attribute spot (x, y, column and row on the picture); lie: the direction of its
+ * street there, how much the street bends (turn per metre) and its size. cells: [columns, rows] of the picture, metres: how long and
+ * high a cell is. A name lies flat on its street, follows its bend and is turned so that it reads from left to right.
  */
 export function signMaterial(picture, cells, metres) {
     return new ShaderMaterial({
         uniforms: { ...shared, picture: { value: picture }, cells: { value: new Vector2(...cells) }, metres: { value: new Vector2(...metres) } },
-        vertexShader: `attribute vec4 spot; attribute float turn; uniform vec2 cells, metres; varying vec2 vUv; ${FAR} ${LAND}
+        vertexShader: `attribute vec4 spot; attribute vec3 lie; uniform vec2 cells, metres, right; varying vec2 vUv; ${FAR} ${LAND}
             void main() {
-                vec3 place = vec3(spot.xy, land(spot.xy) + 1.0);
-                vec4 middle = viewMatrix * vec4(place, 1.0);
-                vec2 size = metres * clamp(length(middle.xyz) / 270.0, 0.6, 1.7);
-                // the direction of the street as it is seen on the screen; never upside down, never too steep to be read
-                vec3 along = (viewMatrix * vec4(cos(turn), sin(turn), 0.0, 0.0)).xyz;
-                vec2 run = along.xy * -middle.z + middle.xy * along.z;
-                float lean = clamp(atan(run.y, abs(run.x) + 0.0001) * (run.x < 0.0 ? -1.0 : 1.0), -0.55, 0.55);
-                vec2 off = vec2(position.x, position.y - 0.5) * size;
-                off = vec2(off.x * cos(lean) - off.y * sin(lean), off.x * sin(lean) + off.y * cos(lean));
+                vec2 way = vec2(cos(lie.x), sin(lie.x)); float reads = dot(way, right) < 0.0 ? -1.0 : 1.0; way *= reads;
+                float s = position.x * metres.x * lie.z, bend = lie.y * reads;
+                vec2 up = vec2(-way.y, way.x), at = spot.xy + way * s + up * bend * s * s * 0.5 + normalize(up - way * bend * s) * (position.y - 0.5) * metres.y * lie.z;
                 vUv = vec2((spot.z + 0.5 + position.x) / cells.x, 1.0 - (spot.w + 1.0 - position.y) / cells.y);
-                vec3 seen = middle.xyz + vec3(off, 0.0); vSeen = seen;
-                // the houses beside it do not hide a name: it counts as much nearer than it is, at the same point of the screen
-                gl_Position = projectionMatrix * vec4(seen * (1.0 - 80.0 / max(length(seen), 160.0)), 1.0);
+                vec3 place = vec3(at, land(at)); ${PLACE}
+                gl_Position = projectionMatrix * vec4(seen.xyz * 0.997, 1.0);
             }`,
         fragmentShader: `uniform sampler2D picture; varying vec2 vUv; ${HAZE}
             void main() {

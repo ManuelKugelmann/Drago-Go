@@ -9,9 +9,11 @@ const SHORTEST_M = 45;
 /** Large streets first: where there is no room for all, their names stay. */
 const RANK = ['primary', 'secondary', 'tertiary', 'minor', 'service', 'track', 'path', 'trunk'];
 /** Single letters are the ways of an airfield. */
-const SHORTEST_NAME = 3;
-/** A name lies along this many metres of its street, to either side of its middle. */
-const HALF_M = 16;
+const SHORTEST_NAME = 2;
+/** A letter takes about so many metres of the street. A name that finds no room is written smaller, but no smaller than this share. */
+const LETTER_M = 2.9, SMALLEST = 0.62;
+/** So sharp a bend (turn per metre) no name follows. */
+const MOST_BEND = 0.012;
 
 const lengthOf = (line) => line.reduce((sum, [x, y], i) => sum + (i ? Math.hypot(x - line[i - 1][0], y - line[i - 1][1]) : 0), 0);
 
@@ -26,10 +28,21 @@ function along(line, metres) {
     return line[line.length - 1];
 }
 
+/** Where a name of this length lies best on a line: near this middle, but where the street runs straightest. room: metres it has for itself. */
+function lieAt(line, middle, room, long) {
+    let best = null;
+    for (const share of [0, -0.25, 0.25, -0.5, 0.5]) {
+        const at = middle + share * (room - long), [[ax, ay], [x, y], [bx, by]] = [at - long / 2, at, at + long / 2].map((s) => along(line, Math.max(0, s)));
+        const turn = Math.atan2(by - ay, bx - ax), before = Math.atan2(y - ay, x - ax), after = Math.atan2(by - y, bx - x), bend = (Math.atan2(Math.sin(after - before), Math.cos(after - before)) * 2) / long;
+        if (!best || Math.abs(bend) < Math.abs(best.bend) - 0.0005) best = { x, y, turn, bend };
+    }
+    return best;
+}
+
 /** Whether a sign may stand here beside those that stand already. */
 const roomFor = (sign, others) => others.every((one) => { const away = Math.hypot(one.x - sign.x, one.y - sign.y); return away >= (one.name === sign.name ? AGAIN_M : APART_M); });
 
-/** names: the named ways of a map piece (layer transportation_name); edges: [x0, y0, x1, y1] of the piece. -> [{ name, x, y, turn: the direction of the street there }] */
+/** names: the named ways of a map piece (layer transportation_name); edges: [x0, y0, x1, y1] of the piece. -> [{ name, x, y, turn: the direction of the street there, bend: its turn per metre, size: 1 or less }] */
 export function signsOf(names, [x0, y0, x1, y1]) {
     const places = [];
     for (const { kind: form, class: kind, parts, props } of names) {
@@ -41,8 +54,10 @@ export function signsOf(names, [x0, y0, x1, y1]) {
             const length = lengthOf(line);
             if (length < SHORTEST_M) continue;
             for (let i = 0, count = Math.max(1, Math.round(length / AGAIN_M)); i < count; i++) {
-                const middle = (length * (i + 0.5)) / count, [x, y] = along(line, middle), [ax, ay] = along(line, middle - HALF_M), [bx, by] = along(line, middle + HALF_M);
-                const sign = { name: props.name, x, y, turn: Math.atan2(by - ay, bx - ax) };
+                const size = Math.min(1, length / count / (props.name.length * LETTER_M));
+                if (size < SMALLEST) continue;
+                const sign = { name: props.name, ...lieAt(line, (length * (i + 0.5)) / count, length / count, props.name.length * LETTER_M * size), size };
+                if (Math.abs(sign.bend) > MOST_BEND) continue;
                 if (sign.x >= x0 && sign.y >= y0 && sign.x < x1 && sign.y < y1) places.push({ sign, rank: RANK.indexOf(kind), length });
             }
         }
