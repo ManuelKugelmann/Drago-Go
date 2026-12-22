@@ -57,7 +57,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                     </div>
                 </div>
                 <div class="encounter-picture"></div>
-                <p class="encounter-say" role="status"></p>
+                <p class="encounter-say kit-bubble" role="status"></p>
                 <div class="encounter-stars" aria-hidden="true"></div>
                 <div class="encounter-task">
                     <p class="encounter-question"></p>

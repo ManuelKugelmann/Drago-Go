@@ -69,12 +69,12 @@ export async function openMap(root, { test = false } = {}) {
     root.innerHTML = `
         <div class="map-screen">
             <div class="map-gl"></div>
-            <p class="map-hint" hidden></p>
+            <p class="map-hint kit-panel" hidden></p>
             <div class="map-bar">
                 <span class="map-food" role="img" hidden></span>
                 <button type="button" class="map-locate secondary" hidden>Standort einschalten</button>
             </div>
-            <p class="map-toast" role="status" hidden></p>
+            <p class="map-toast kit-panel" role="status" hidden></p>
             <div class="map-wait">
                 <p class="map-wait-text">Ich suche deinen Standort …</p>
                 <div class="map-wait-buttons" hidden>
