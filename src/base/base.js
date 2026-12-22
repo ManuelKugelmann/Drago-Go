@@ -29,12 +29,13 @@ import { createPainter } from './pictures.js';
 import { artPath } from '../art.js';
 import { awayId } from '../care/exploring.js';
 import { exploreLine } from '../data/explore.js';
-import { followPan, paintedLayer, paintedPiece } from '../parallax/layers.js';
-import { hollowShift, layerShift, layerWidth } from '../parallax/maths.js';
+import { paintedLayer, paintedPiece } from '../parallax/layers.js';
+import { layerWidth } from '../parallax/maths.js';
 import { CLOUD_SVG, ISLET_SVG, cloudSpots, cornerPiece, faceSvg, hollowBox, ISLETS_TOP, isletSpots, laddersSvg, ledgePlants, topPlants, vineSpots, vineSvg, wallSvg } from './scene.js';
 import { createHomeStage } from './stage3d.js';
 import { kitMark } from '../kit/kit.js';
 import { THINGS, thingSvg } from './things.js';
+import { createHomeView } from './view.js';
 import { isWalking, startWalks, stopWalk } from './walks.js';
 import { nextWalk, stillAway } from './wander.js';
 
@@ -62,9 +63,9 @@ function thingButton(id, label, state) {
 
 // The rock with its caverns. Only the painted back walls of open caverns move while the child pans; everything in
 // front of them (arches, ladders, the rock's face, plants) is one still sheet, so the graphics memory stays small.
-// -> the parts that move, for followPan()
-function drawRock(rock, layout, { unit, view, wide, lights }) {
-    const moving = [], sheet = element('div', 'base-face');
+// -> the back walls that move, for the view
+function drawRock(rock, layout, { unit, lights }) {
+    const hollows = [], sheet = element('div', 'base-face');
     const boxOf = (room, className) => {
         const box = hollowBox(room), node = element('div', `${className} ${className}-${room.id}${room.closed ? ` ${className}-closed` : ''}`);
         node.style.cssText = `left:${box.x * unit}px;top:${box.y * unit}px;width:${box.width * unit}px;height:${box.height * unit}px`;
@@ -76,9 +77,7 @@ function drawRock(rock, layout, { unit, view, wide, lights }) {
         const wall = paintedLayer(element('div', 'base-wall'), 'base-cavern', wallSvg());
         node.append(wall);
         if (room.closed) { sheet.append(node); return null; } // nothing moves in there: it belongs to the still sheet
-        const { from, to, reach } = hollowShift({ x: box.x * unit, width: box.width * unit, view, scene: wide, depth: WALL_DEPTH });
-        wall.style.left = wall.style.right = `${-reach}px`;
-        moving.push({ node: wall, from, to });
+        hollows.push({ node: wall, x: box.x * unit, width: box.width * unit, depth: WALL_DEPTH });
         return node;
     }).filter(Boolean);
     const arches = layout.rooms.map((room, index) => {
@@ -96,7 +95,7 @@ function drawRock(rock, layout, { unit, view, wide, lights }) {
     });
     sheet.append(...arches, svg(laddersSvg(layout)), svg(faceSvg(layout, lights, artPath('base-rock'))), ...plants);
     rock.replaceChildren(...rooms, sheet);
-    return moving;
+    return hollows;
 }
 
 /**
@@ -132,7 +131,7 @@ export async function openBase({ berry = false } = {}) {
         world.append(stageCanvas, rock);
         scroller.append(world);
         screen.append(clouds, islets, scroller, near, plants, way, purse, board, front);
-        const pan = followPan(scroller);
+        const view = createHomeView({ scroller, world }); // pans, and can fly up to a cavern: view.setCamera()
 
         let unit = 1; // px per scene unit
         let layout = null, drawn = '';
@@ -280,16 +279,14 @@ export async function openBase({ berry = false } = {}) {
         function drawWorld() {
             const wide = layout.width * unit;
             world.style.width = `${wide}px`;
-            const view = scroller.clientWidth, moving = [];
-            world.classList.toggle('base-pans', wide > view);
-            moving.push(...drawRock(rock, layout, { unit, view, wide, lights: roomLights(home) }));
-            for (const [node, speed] of [[clouds, SPEED.clouds], [islets, SPEED.islets], [near, SPEED.vines], [plants, SPEED.plants]]) {
-                node.style.width = `${layerWidth(view, wide, speed)}px`;
-                moving.push({ node, ...layerShift(view, wide, speed) });
-            }
+            const shown = scroller.clientWidth;
+            world.classList.toggle('base-pans', wide > shown);
+            const hollows = drawRock(rock, layout, { unit, lights: roomLights(home) });
+            const layers = [[clouds, SPEED.clouds], [islets, SPEED.islets], [near, SPEED.vines], [plants, SPEED.plants]].map(([node, speed]) => ({ node, speed }));
+            for (const { node, speed } of layers) node.style.width = `${layerWidth(shown, wide, speed)}px`;
             islets.style.top = `${ISLETS_TOP * unit}px`;
             near.style.top = `${58 * unit}px`;
-            const across = (speed) => layerWidth(view, wide, speed) / unit;
+            const across = (speed) => layerWidth(shown, wide, speed) / unit;
             const image = (node, address) => { const picture = new Image(); picture.alt = ''; picture.src = address; node.append(picture); };
             clouds.replaceChildren(...cloudSpots(across(SPEED.clouds)).map((spot, index) => {
                 const cloud = paintedLayer(element('span', 'base-cloud'), spot.art, CLOUD_SVG, image);
@@ -311,7 +308,7 @@ export async function openBase({ berry = false } = {}) {
                 plant.style.cssText = `left:${spot.x * unit}px;height:${spot.height * unit}px;transform:translateX(-50%)${spot.turned ? ' scaleX(-1)' : ''}`;
                 return plant;
             }));
-            pan.set(moving);
+            view.show({ unit, wide, layers, hollows });
             placeDrips(world, layout, unit);
             for (const old of world.querySelectorAll('.base-light')) old.remove();
             for (const room of layout.rooms) {
@@ -656,7 +653,7 @@ export async function openBase({ berry = false } = {}) {
             painter.stop();
             clearTimeout(boardTimer);
             watcher.disconnect();
-            pan.stop();
+            view.stop();
             stage3d?.leave();
             screen.remove();
             done();
