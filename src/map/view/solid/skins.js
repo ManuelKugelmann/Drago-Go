@@ -5,7 +5,7 @@ import { artPath } from '../../../art.js';
 import { SKIN_PX, SURFACE } from '../../three/surfaces.js';
 
 /** The ground and the strips between its kinds come as painted pictures (public/art/map); where one does not load, the worker paints it. */
-const GROUND = { grass: 'ground/meadow', wood: 'ground/wood', gravel: 'ground/gravel', rock: 'ground/rock', paving: 'ground/paving', border: 'borders' };
+const GROUND = { grass: 'ground/meadow', wood: 'ground/wood', gravel: 'ground/gravel', rock: 'ground/rock', paving: 'ground/paving', border: 'borders', edging: 'edges' };
 const addresses = () => Object.fromEntries(Object.entries(GROUND).map(([name, file]) => [name, new URL(artPath(`map/${file}`), document.baseURI).href]));
 
 /** -> { texture, step(): puts the next painting on that is ready -> whether there was one } */

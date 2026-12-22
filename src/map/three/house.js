@@ -113,11 +113,12 @@ function gable(builder, [a, b, c], outline, height, { wall, facade, church, trim
  * kind: 'gabled', 'hipped' or 'flat' (see roofChoice), 'spire' and 'dome' for a tower or 'nave' for the hall of a church: the tip
  * is at the height, the walls end below it. Any other sloped roof stands on top of the walls and comes only where the rules of
  * SLOPED and WIDE hold and a sound roof can be worked out; every other house gets a flat lid.
+ * -> the sloped roof on its walls, { triangles, lid: how high these are }, for what hangs over them (edging.js), or null
  */
 export function addHouse(builder, ring, holes, height, base, { wall, roof, top = wall, deck = top, church = false, modern = false, facade = SURFACE.wall, trim = 0, stones = false, shift = 0, tiles = SURFACE.tiles, castle = null }, kind = 'gabled') {
     const outline = wound(cleanRing(ring), true);
     const area = Math.abs(signedArea(outline));
-    if (outline.length < 3 || area < 0.01) return;
+    if (outline.length < 3 || area < 0.01) return null;
     const yards = [];
     for (const hole of holes ?? []) {
         const points = wound(cleanRing(hole), false);
@@ -133,7 +134,7 @@ export function addHouse(builder, ring, holes, height, base, { wall, roof, top =
     }
     if (tower && rise > 0) {
         towerRoof(builder, outline, tower, lid, rise, roof, tiles);
-        return;
+        return null;
     }
     const sloped = kind !== 'flat' && base === 0 && height > 0 && height <= SLOPED.maxHeight && area >= SLOPED.minArea && !(modern && area > SLOPED.large);
     const made = nave ?? (sloped ? roofMesh(outline, { kind, pitch: SLOPED.pitch, maxRise: Math.min(6, Math.max(2.2, height * 0.6)), holes: yards, deckFrom: WIDE.from, rim: WIDE.rim, maxCorners: SLOPED.maxCorners }) : null);
@@ -142,13 +143,14 @@ export function addHouse(builder, ring, holes, height, base, { wall, roof, top =
         builder.paint(castle ? SURFACE.paving : SURFACE.lid);
         fill(builder, [outline, ...yards], lid, top[0] * light, top[1] * light, top[2] * light, along);
         if (castle) fortify(builder, [outline, ...yards], lid, { ...face, roof: castle }, along);
-        return;
+        return null;
     }
     for (const triangle of made.triangles) {
         if (triangle.kind === 'gable') gable(builder, triangle.points, outline, lid, face);
         else if (triangle.kind === 'deck') flat(builder, triangle.points, lid, deck);
         else slope(builder, triangle.points, lid, roof, tiles, made.rise);
     }
+    return { triangles: made.triangles, lid };
 }
 
 /** One house as a mesh of its own. See addHouse. */

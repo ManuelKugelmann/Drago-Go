@@ -16,6 +16,8 @@ export const VIEW = { distance: 270, nearest: 90, farthest: 320, pitch: 65, flat
 
 /** From here on things fade into the haze, and beyond the second number nothing is built. */
 export const HAZE = { from: 560, to: 960 };
+/** So far from the eye the strips on the edges of the houses begin to go, and here they are gone. */
+export const EDGING_M = [330, 420];
 /** Houses are built up to this distance from the child. */
 export const HOUSES_M = 620;
 /** The map is fetched up to this distance. */

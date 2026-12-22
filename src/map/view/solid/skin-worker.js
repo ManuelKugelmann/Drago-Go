@@ -5,7 +5,7 @@
 // alpha tells where glass is, or of the strips what is cut out.
 import { canvasOf } from '../../drawn.js';
 import { SURFACE } from '../../three/surfaces.js';
-import { bled, hems } from './skins/borders.js';
+import { bled, hems, nothing } from './skins/borders.js';
 import { SIZE, board } from './skins/brush.js';
 import { church } from './skins/church.js';
 import { earth, field, grass, gravel, paving, rock, water, wood } from './skins/ground.js';
@@ -18,7 +18,9 @@ import { sky } from './skins/sky.js';
 import { timber } from './skins/timber.js';
 
 /** What is seen first is painted first. */
-const PAINTERS = { grass, sky, wall, tiles, paving, border: hems, shingles, timber, brick, lodge, masonry, church, wood, gravel, earth, water, field, lid, rock };
+const PAINTERS = { grass, sky, wall, tiles, paving, border: hems, shingles, edging: nothing, timber, brick, lodge, masonry, church, wood, gravel, earth, water, field, lid, rock };
+/** Of these the alpha is kept. */
+const CUT_OUT = [hems, nothing];
 const GLAZED = [wall, timber, brick, lodge, masonry, church];
 
 /** ctx: a finished painting. glass: where panes are, white on black, or null; 'own': the alpha of the painting is kept. */
@@ -43,7 +45,7 @@ async function load(address) {
 onmessage = async ({ data: { pictures } }) => {
     const loading = Object.fromEntries(Object.entries(pictures).map(([name, address]) => [name, load(address)]));
     for (const [name, paint] of Object.entries(PAINTERS)) {
-        const picture = await loading[name], kept = name === 'border' ? 'own' : null;
+        const picture = await loading[name], kept = CUT_OUT.includes(paint) ? 'own' : null;
         if (picture) {
             const [, ctx] = canvasOf(SIZE, SIZE);
             ctx.drawImage(picture, 0, 0, SIZE, SIZE);
@@ -51,7 +53,7 @@ onmessage = async ({ data: { pictures } }) => {
             send(name, ctx, kept);
             continue;
         }
-        if (kept) { send(name, hems(), kept); continue; }
+        if (kept) { send(name, paint(), kept); continue; }
         const paper = board(97 + SURFACE[name] * 13), [, glass] = canvasOf(SIZE, SIZE);
         glass.fillRect(0, 0, SIZE, SIZE);
         paint(paper, glass);

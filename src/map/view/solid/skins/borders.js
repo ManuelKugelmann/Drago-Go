@@ -1,9 +1,12 @@
-// The strips where one ground meets another (three/borders.js), for the paintings: their alpha is kept, it tells what is cut out and
+// The strips where one ground meets another (three/borders.js) and over the edges of the houses (three/edging.js), for the paintings: their alpha is kept, it tells what is cut out and
 // which colours are their own.
 import { canvasOf } from '../../../drawn.js';
 import { SIZE } from './brush.js';
 
 const ROWS = 8, HIGH = SIZE / ROWS;
+
+/** Without the picture of what hangs over the edges of a house there is nothing, and the edges are straight. */
+export const nothing = () => canvasOf(SIZE, SIZE)[1];
 
 /** Without the picture: a tone for the own ground with a ragged hem, in the same place. */
 export function hems() {

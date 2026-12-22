@@ -23,16 +23,16 @@ const SIGNS_AGAIN_M = 50;
 const away = ([x0, y0, x1, y1], [x, y]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1));
 
 /** A block of houses as it goes to the graphics card: a byte per colour, short indices where they are enough. */
-export function packed({ positions, colors, uvs, surfaces, marks, stands, indices }) {
+export function packed({ positions, colors, uvs, stands, indices, ...more }) {
     const bytes = new Uint8Array(colors.length);
     for (let i = 0; i < bytes.length; i++) bytes[i] = Math.min(255, colors[i] * 255 + 0.5);
-    return { positions, colors: bytes, uvs, surfaces, marks, stands, indices: surfaces.length < 65536 ? Uint16Array.from(indices) : indices };
+    return { ...more, positions, colors: bytes, uvs, stands, indices: stands.length / 2 < 65536 ? Uint16Array.from(indices) : indices };
 }
 
 /**
  * counted: whether there is a survey of the trees (else they are strewn).
  * send(message): something is ready –
- *   { what: 'ground', key, x, y: the lower left corner of the square, mesh }, { what: 'block', key, x, y: its middle, mesh, shadow: shadows.js }, { what: 'grove', key, spots: Float32Array of
+ *   { what: 'ground', key, x, y: the lower left corner of the square, mesh }, { what: 'block', key, x, y: its middle, mesh, edging: another one for near by (edging.js), shadow: shadows.js }, { what: 'grove', key, spots: Float32Array of
  *   x, y, height, cell }, { what: 'signs', list: all street names that are written now (signs.js) }, { what: 'drop', key }: take down what is called so or begins with it and a space.
  */
 export function createLand(frame, { counted }, send) {
@@ -77,8 +77,8 @@ export function createLand(frame, { counted }, send) {
                 if (!wanted(block, far, HOUSES_M)) continue;
                 jobs.push([far, () => {
                     block.up = true;
-                    const mesh = packed(raiseBlock(block, frame));
-                    if (mesh.indices.length) send({ what: 'block', key: block.key, x: block.x, y: block.y, mesh, shadow: shadowsOf(block.houses), bridges: block.bridges });
+                    const { edging, ...houses } = raiseBlock(block, frame), mesh = packed(houses);
+                    if (mesh.indices.length) send({ what: 'block', key: block.key, x: block.x, y: block.y, mesh, edging: packed(edging), shadow: shadowsOf(block.houses), bridges: block.bridges });
                 }]);
             }
         }

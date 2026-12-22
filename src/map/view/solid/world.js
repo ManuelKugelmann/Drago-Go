@@ -6,13 +6,13 @@ import { BODY_M, FADE_M, TREES, treeSquares } from '../../three/crowns.js';
 import { LAND } from '../../three/ground.js';
 import { NET_M, NET_SIDE, SHADE_SIDE } from '../../three/relief.js';
 import { BLOCK_M } from '../../three/houses.js';
-import { FETCH_M } from '../../three/scale.js';
+import { EDGING_M, FETCH_M } from '../../three/scale.js';
 import { SHEET_SIDE } from '../../three/sheet-cells.js';
 import { SQUARE_M } from '../../three/squares.js';
 import { SURFACE } from '../../three/surfaces.js';
 import { createRidges } from './ridges.js';
 import { createSigns } from './signs.js';
-import { groundMaterial, houseMaterial, houseShadowMaterial, shared } from './materials.js';
+import { edgingMaterial, groundMaterial, houseMaterial, houseShadowMaterial, shared } from './materials.js';
 import { crownMaterial, plantMaterial, shadowMaterial } from './plant-materials.js';
 
 /** So many bytes go to the graphics card with one picture; what is larger goes alone. */
@@ -23,15 +23,20 @@ const BARE = Math.ceil((FETCH_M * 1.1) / NET_M);
 /** The order things are drawn in; what has no depth lies in this order. */
 export const LAYER = { sky: 0, ridges: 1, land: 2, ground: 3, shadow: 4, house: 5, plant: 6, figure: 7 };
 
-function housesOf({ positions, colors, uvs, surfaces, marks, stands, indices }) {
+function edgingOf({ positions, colors, uvs, stands, indices }) {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(positions, 3));
     geometry.setAttribute('color', new BufferAttribute(colors, 3, true));
     geometry.setAttribute('uv', new BufferAttribute(uvs, 2));
-    geometry.setAttribute('surface', new BufferAttribute(surfaces, 1));
-    geometry.setAttribute('mark', new BufferAttribute(marks, 4));
     geometry.setAttribute('stand', new BufferAttribute(stands, 2));
     geometry.setIndex(new BufferAttribute(indices, 1));
+    return geometry;
+}
+
+function housesOf(mesh) {
+    const geometry = edgingOf(mesh);
+    geometry.setAttribute('surface', new BufferAttribute(mesh.surfaces, 1));
+    geometry.setAttribute('mark', new BufferAttribute(mesh.marks, 4));
     return geometry;
 }
 
@@ -75,9 +80,9 @@ const popped = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
  * still: nothing rises, it is just there.
  */
 export function createWorld(scene, { skins, sheet, relief, still }) {
-    const ground = groundMaterial(skins), bare = groundMaterial(skins, true), houses = houseMaterial(skins), plants = plantMaterial(sheet, SHEET_SIDE), shadows = shadowMaterial(sheet, SHEET_SIDE), thrown = houseShadowMaterial(), crowns = crownMaterial(sheet, SHEET_SIDE);
+    const ground = groundMaterial(skins), bare = groundMaterial(skins, true), houses = houseMaterial(skins), edgings = edgingMaterial(skins), plants = plantMaterial(sheet, SHEET_SIDE), shadows = shadowMaterial(sheet, SHEET_SIDE), thrown = houseShadowMaterial(), crowns = crownMaterial(sheet, SHEET_SIDE);
     const signs = createSigns(scene), ridges = createRidges(scene, { skins, relief, order: LAYER.ridges, still });
-    // key -> { meshes, box: { x, y, side, tall, unit } for what is left out when it is out of sight }; a grove also { plants: how many, picture, body }
+    // key -> { meshes, box: { x, y, side, tall, unit } for what is left out when it is out of sight }; a block also { edging: one of its meshes, for near by }, a grove also { plants: how many, picture, body }
     const up = new Map();
     const rising = new Map(); // key -> { meshes, start }
     const decks = new Map(); // key -> the bridges of that block
@@ -194,9 +199,10 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
             up.set(key, one);
             bound(one);
         },
-        block({ key, x, y, mesh, shadow, bridges }) {
+        block({ key, x, y, mesh, edging, shadow, bridges }) {
             // a house belongs to the block of its first corner and may reach out of it
             const one = { meshes: [add(housesOf(mesh), houses, LAYER.house), add(shadowOf(shadow), thrown, LAYER.shadow)], box: { x: x - BLOCK_M, y: y - BLOCK_M, side: BLOCK_M * 2, tall: 40 } };
+            if (edging.indices.length) one.meshes.push(one.edging = add(edgingOf(edging), edgings, LAYER.house + 0.5));
             if (bridges.length) decks.set(key, bridges.map(shapeOf));
             up.set(key, one);
             bound(one);
@@ -210,7 +216,7 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
 
     return {
         /** One of every material, so the graphics card can get ready for them (solid.js). */
-        materials: () => [ground, bare, houses, plants, shadows, thrown, signs.material, ridges.material, crowns],
+        materials: () => [ground, bare, houses, edgings, plants, shadows, thrown, signs.material, ridges.material, crowns],
         /** The worker has something ready. */
         take(message) { ready.push(message); },
         /** How high over the land one stands at a place: more than 0 on a bridge. */
@@ -249,7 +255,8 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
         /** The child is here: the bare land lies around it. eye: where it is seen from; the groves near it have trees with a body, those in the full haze are left out. */
         around(x, y, eye) {
             lay(land, Math.round(x / NET_M) * NET_M, Math.round(y / NET_M) * NET_M, NET_M);
-            for (const { picture, body, meshes } of up.values()) {
+            for (const { picture, body, meshes, edging } of up.values()) {
+                if (edging) edging.visible = share === 1 && edging.geometry.boundingSphere.center.distanceTo(eye) < EDGING_M[1] + BLOCK_M * 0.8;
                 if (!picture) continue;
                 const { center, radius } = picture.geometry.boundingSphere, away = center.distanceTo(eye) - radius;
                 for (const mesh of meshes) mesh.visible = away < shared.hazeAt.value.y;

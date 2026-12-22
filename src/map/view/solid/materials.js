@@ -4,7 +4,7 @@ import { PER_STRIP, PER_WIDTH, STRIPS } from '../../three/borders.js';
 import { STEEPEST } from '../../three/hillshade.js';
 import { EYE_M, RIM_M } from '../../three/horizon.js';
 import { NET_M, NET_SIDE } from '../../three/relief.js';
-import { COMING_UP_M, WAY_M } from '../../three/scale.js';
+import { COMING_UP_M, EDGING_M, WAY_M } from '../../three/scale.js';
 import { WAY } from '../../three/shadows.js';
 import { CURRENT, CURRENT_STEPS, NOWHERE, WAY_STEPS } from '../../three/squares.js';
 import { TRIMS } from '../../three/facades.js';
@@ -247,9 +247,19 @@ export function houseMaterial(skins) {
                             c = mix(c, grey * (1.0 + 0.14 * smoothstep(0.80, 0.90, part) - 0.32 * (1.0 - smoothstep(0.04, 0.12, part))), stone * 0.92);
                         } else c *= 1.0 + 0.16 * near * (1.0 - smoothstep(0.05, 0.16, corner));
                     }
+                    // the house stands on a plinth of stones, a step before its door; on a slope more rows of them are seen
+                    float plinth = 0.0;
+                    if (!church && vUv.y < 0.6) {
+                        vec2 one = vec2(vUv.x / 0.95, vUv.y / 0.44); one.x += 0.5 * mod(floor(one.y), 2.0);
+                        vec2 part = fract(one), soft = max(vec2(0.03), fwidth(vUv) / vec2(0.95, 0.44));
+                        float joint = max(1.0 - smoothstep(0.02, 0.03 + soft.x, min(part.x, 1.0 - part.x)), 1.0 - smoothstep(0.03, 0.06 + soft.y, part.y)) * near;
+                        plinth = 1.0 - smoothstep(0.44, 0.44 + soft.y * 0.44, vUv.y);
+                        vec3 stone = vec3(0.80, 0.76, 0.68) * (0.62 + 0.45 * light) * (0.94 + 0.12 * fract(sin(dot(floor(one), vec2(78.2, 37.7))) * 437.5));
+                        c = mix(c, stone * (1.0 - 0.28 * joint + 0.14 * near * smoothstep(0.75, 0.9, part.y)), plinth);
+                    }
                     // the shade of the eaves, and what splashes up from the ground
                     c *= 1.0 - 0.36 * exp(-1.9 * max(0.0, down));
-                    c = mix(c, c * vec3(0.72, 0.74, 0.60), 0.55 * exp(-2.2 * max(0.0, vUv.y)) * near);
+                    c = mix(c, c * vec3(0.72, 0.74, 0.60), 0.55 * exp(-2.2 * max(0.0, vUv.y)) * near * (1.0 - 0.6 * plinth));
                 }
                 gl_FragColor = vec4(mix(hazed(c * clouds(vAt)), vec3(1.0, 0.84, 0.50), lamp), 1.0);
             }`,
@@ -301,6 +311,24 @@ export function blobMaterial() {
         fragmentShader: `varying vec3 vBlob; ${HAZE}
             void main() { float a = 0.42 * vBlob.z * (1.0 - smoothstep(0.25, 1.0, length(vBlob.xy))) * (1.0 - far()); if (a < 0.01) discard; gl_FragColor = vec4(0.10, 0.14, 0.18, a); }`,
         transparent: true, depthWrite: false
+    });
+}
+
+/** What hangs over the edges of the houses and grows at their feet (three/edging.js): middle grey in the picture is the colour of the vertex. It goes where it is too small to be seen. */
+export function edgingMaterial(skins) {
+    return new ShaderMaterial({
+        uniforms: skinned(skins),
+        vertexShader: `attribute vec3 color; attribute vec2 stand; varying vec3 vColor; varying vec2 vUv, vAt; ${FAR} ${LAND}
+            void main() { vColor = color; vUv = uv; vAt = position.xy; vec3 place = vec3(position.xy, land(stand) + position.z * grown()); ${PLACE} }`,
+        fragmentShader: `varying vec3 vColor; varying vec2 vUv, vAt; ${HAZE} ${SKIN} ${CLOUDS} ${SNOW}
+            void main() {
+                vec2 fine = fwidth(vUv) * ${SKIN_PX}.0;
+                vec4 strip = textureLod(skins, vec3(vUv, ${SURFACE.edging}.0), clamp(log2(max(fine.x, fine.y)), 0.0, 3.0));
+                float there = clamp((strip.a - 0.5) / max(fwidth(strip.a), 0.05) + 0.5, 0.0, 1.0) * (1.0 - smoothstep(${EDGING_M[0]}.0, ${EDGING_M[1]}.0, length(vSeen)));
+                if (there < 0.05) discard;
+                gl_FragColor = vec4(hazed(snowed(vColor * strip.rgb * 2.0, strip.g * 2.0, 0.15) * clouds(vAt)), there);
+            }`,
+        side: DoubleSide, ...CUT, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4
     });
 }
 

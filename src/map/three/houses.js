@@ -2,14 +2,16 @@
 // first. Pure.
 import { WORLD_COLORS } from '../../data/palette.js';
 import { rgbOf } from '../drawn.js';
+import { cleanRing } from '../skeletonRoof.js';
 import { hash } from '../spawn.js';
 import { inPolygon } from '../tiles/ask.js';
 import { createBuilder } from './builder.js';
+import { addEdging } from './edging.js';
 import { facadeOf } from './facades.js';
 import { addBridge, bridgesOf } from './bridges.js';
 import { SLOPED, addHouse, roofChoice } from './house.js';
 import { crownTowers, markChurches } from './churches.js';
-import { inside, middle, signedArea } from './rings.js';
+import { inside, middle, signedArea, wound } from './rings.js';
 import { SURFACE, WINDOW_M } from './surfaces.js';
 
 export const BLOCK_M = 160;
@@ -22,6 +24,8 @@ const COPPER = rgbOf('#7da394'), SPIRES = [...['#77808c', '#77808c', '#b5573c'].
 /** The roofs of large halls are light, and never green: they would be taken for a lawn. A large dark lid would weigh on the town. */
 const LIDS = ['#cdbd97', '#c2b18c', '#cdac84', '#b9b6a2'].map(rgbOf);
 
+/** A shed has straight edges. */
+const EDGED_FROM_M2 = 20;
 const LID_FROM_M2 = 2500;
 /** A house with a flat roof is a small castle from this area on, with pointed roofs in one of these colours. */
 const CASTLE_FROM_M2 = 160, POINTED = ['#3f7fae', '#d4562f', '#3b8f86', '#7a5a9c', '#cf7a35'].map(rgbOf), TERRACE = rgbOf('#cdbf9f');
@@ -166,10 +170,10 @@ export function blocksOf(things, piece) {
 
 /**
  * One block as a mesh, with one thing more: stands, the place x, y for every corner where its house stands. The land there is
- * its floor (view/solid/materials.js). The same house looks the same every time: a number made of its place on earth decides.
+ * its floor (view/solid/materials.js). edging: what hangs over its edges and grows at its foot (edging.js), a mesh of the same kind. The same house looks the same every time: a number made of its place on earth decides.
  */
 export function raiseBlock(block, frame) {
-    const builder = createBuilder({ colors: true, surfaces: true, marks: true }), stands = [];
+    const builder = createBuilder({ colors: true, surfaces: true, marks: true }), stands = [], edging = createBuilder({ colors: true }), edges = [];
     for (const { rings: [ring, ...holes], height, base, colour, stand, modern, top: told, church, guessed } of block.houses) {
         // the parts of a church look alike
         const { lat, lon } = frame.toPlace(...(church ?? ring[0]));
@@ -184,9 +188,12 @@ export function raiseBlock(block, frame) {
         const hall = area > LID_FROM_M2;
         const deck = LIDS[(pick >>> 20) % LIDS.length], lid = church ? tone : hall ? deck : ROOFS[(pick >>> 20) % TILES];
         // the tip of a tower is as high as it is told; what stands on something begins where that ends
-        addHouse(builder, ring, holes, church || top ? height : storeyed(height), church ? base : storeyed(base), { ...face, castle, wall: wallOf(colour, face.wall), roof: top === 'dome' ? COPPER : top === 'spire' ? spire : tone, top: castle ? TERRACE : lid, deck, church: Boolean(church), modern, tiles: top !== 'dome' && (pick >>> 5) % 3 === 0 ? SURFACE.shingles : SURFACE.tiles }, top ?? kind);
+        const wall = church || top ? height : storeyed(height), foot = church ? base : storeyed(base);
+        const roof = addHouse(builder, ring, holes, wall, foot, { ...face, castle, wall: wallOf(colour, face.wall), roof: top === 'dome' ? COPPER : top === 'spire' ? spire : tone, top: castle ? TERRACE : lid, deck, church: Boolean(church), modern, tiles: top !== 'dome' && (pick >>> 5) % 3 === 0 ? SURFACE.shingles : SURFACE.tiles }, top ?? kind);
         while (stands.length < builder.count * 2) stands.push(...stand);
+        const outline = wound(cleanRing(ring), true);
+        if (outline.length >= 3 && area >= EDGED_FROM_M2) addEdging(edging, { outline, roof, tone, wall: foot ? 0 : wall, floor: stand, pick }, (x, y) => edges.push(x, y));
     }
     for (const bridge of block.bridges ?? []) addBridge(builder, bridge, (x, y) => stands.push(x, y));
-    return { ...builder.mesh(), stands: Float32Array.from(stands) };
+    return { ...builder.mesh(), stands: Float32Array.from(stands), edging: { ...edging.mesh(), stands: Float32Array.from(edges) } };
 }
