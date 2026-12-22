@@ -129,7 +129,8 @@ test('read: what lies around the anchor, in metres from it, in the form and orde
     assert.deepEqual(things.map((one) => `${one.layer}/${one.class}/${one.kind}`), ['landcover/wood/area', 'water/lake/area', 'transportation/minor/line', 'transportation/rail/line']);
     const cell = 40_075_016.686 * Math.cos((ANCHOR.lat * Math.PI) / 180) / 2 ** META.zoom / SIDE;
     for (const one of things) {
-        assert.deepEqual(Object.keys(one), ['layer', 'class', 'kind', 'parts', 'box', 'props']);
+        assert.deepEqual(Object.keys(one), ['layer', 'class', 'kind', 'parts', 'box', 'props', 'coarse']);
+        assert.equal(one.coarse, true, 'so the game can tell it from a real piece');
         const points = one.parts.flat(one.kind === 'area' ? 2 : 1);
         for (const [x, y] of points) assert.ok(x >= one.box[0] && x <= one.box[2] && y >= one.box[1] && y <= one.box[3]);
         if (one.kind === 'area') for (const [x, y] of points) assert.ok(Math.abs(x) <= 300 + cell && Math.abs(y) <= 300 + cell, `${one.class} ${x} ${y}`);

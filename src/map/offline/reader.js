@@ -45,13 +45,13 @@ export async function openBase({ slice, unpack }) {
         return loading;
     }
 
-    /** One thing of the map, in the form of tiles/decode.js. */
+    /** One thing of the map, in the form of tiles/decode.js. coarse: it comes from here and not from a real piece – a cell of 100 m says nothing about gardens. */
     const thing = (kind, named, parts) => {
         const box = [Infinity, Infinity, -Infinity, -Infinity];
         for (const [x, y] of parts.flat(kind === 'area' ? 2 : 1)) {
             box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y);
         }
-        return { layer: named.layer, class: named.class, kind, parts, box, props: { ...named.props } };
+        return { layer: named.layer, class: named.class, kind, parts, box, props: { ...named.props }, coarse: true };
     };
 
     return {
@@ -63,7 +63,7 @@ export async function openBase({ slice, unpack }) {
         },
 
         /**
-         * Everything within `radius` metres of the anchor { lat, lon }: -> [{ layer, class, kind: 'area' | 'line', parts, box, props }],
+         * Everything within `radius` metres of the anchor { lat, lon }: -> [{ layer, class, kind: 'area' | 'line', parts, box, props, coarse: true }],
          * bottom first. Points are [x, y] in metres from the anchor, x east, y north. Areas are outlines along whole
          * cells (outer edge first, then holes), so they reach a little beyond the radius and are cut straight there;
          * lines come whole when a part of them is near.
