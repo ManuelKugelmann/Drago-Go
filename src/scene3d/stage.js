@@ -21,8 +21,10 @@ varying vec4 v_seen;
 void main() {
     vec2 at = v_seen.xy / v_seen.w;
     float down = u_sheet.z - (at.y - u_sheet.w) / u_sheet.y;
+    // beside the picture it goes on as its own mirror image: a wide screen sees farther to the sides than the picture reaches
+    float across = 1.0 - abs(mod(0.5 + at.x / u_sheet.x, 2.0) - 1.0);
     // the picture runs out softly at its lower edge
-    vec4 color = texture2D(u_picture, vec2(0.5 + at.x / u_sheet.x, down)) * (1.0 - smoothstep(0.8, 1.0, down));
+    vec4 color = texture2D(u_picture, vec2(across, down)) * (1.0 - smoothstep(0.8, 1.0, down));
     gl_FragColor = vec4(min(color.rgb * u_light, color.a), color.a);
 }`;
 

@@ -196,6 +196,7 @@
     flex-direction: column;
     gap: 6px;
 }
+.base-front:has(> .base-shelf) { height: 230px; } /* a dragon with its wishes, or the lanterns to choose from */
 .base-hint {
     margin: auto;
     padding: 10px 16px;

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { keyWay, wheelWay } from '../src/parallax/mousePan.js';
 import { cameraShift, hollowShift, layerScale, layerShift, layerWidth } from '../src/parallax/maths.js';
 
 const VIEWS = [[360, 1190], [412, 1500], [1200, 1300], [900, 700]]; // view and scene width in px; the last scene is narrower than the view
@@ -59,4 +60,14 @@ test('going closer, near layers grow faster than far ones, until the camera is t
     for (const zoom of [1.3, 2, 2.5]) at(zoom).reduce((before, scale) => { assert.ok(scale > before); return scale; }, 1);
     assert.equal(Math.round(layerScale(1, 2.5) * 1000), 2500, 'the ground is as large as asked');
     assert.equal(layerScale(1.42, 4), Infinity);
+});
+
+test('wheel and arrow keys pan sideways; a sideways turn is left to the browser', () => {
+    assert.equal(wheelWay({ deltaX: 0, deltaY: 100, deltaMode: 0 }, 1000), 100);
+    assert.equal(wheelWay({ deltaX: 0, deltaY: -3, deltaMode: 1 }, 1000), -120);
+    assert.equal(wheelWay({ deltaX: 0, deltaY: 1, deltaMode: 2 }, 1000), 1000);
+    assert.equal(wheelWay({ deltaX: 30, deltaY: 4, deltaMode: 0 }, 1000), 0);
+    assert.ok(keyWay('ArrowRight', 1000) > 0);
+    assert.equal(keyWay('ArrowLeft', 1000), -keyWay('ArrowRight', 1000));
+    assert.equal(keyWay('ArrowUp', 1000), 0);
 });

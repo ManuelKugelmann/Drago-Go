@@ -60,3 +60,18 @@ export function nearestPlace(places, x, y, reach, heightOf = () => 0) {
     }
     return best;
 }
+
+const LEDGE = { least: 84, most: 216 }; // px of ground in front of the rock: room for a hint, room for a dragon with its toys
+const LEAST_UNIT = 0.4;
+const WIDEST_ROOM = Math.max(...ROOMS.map((room) => room.width)) + SCENE.edge;
+
+/**
+ * How large the home is drawn on a screen of this size, px. The caverns take the height they can get, as long as the
+ * widest one still fits the width; what is left is the ledge in front.
+ * -> { unit: px per scene unit, front: px of the ledge }
+ */
+export function homeSize(width, height) {
+    const small = (height - LEDGE.most) / SCENE.height, large = (height - LEDGE.least) / SCENE.height;
+    const unit = Math.max(LEAST_UNIT, small, Math.min(large, width / WIDEST_ROOM));
+    return { unit, front: Math.max(LEDGE.least, height - unit * SCENE.height) };
+}

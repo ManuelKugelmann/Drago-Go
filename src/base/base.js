@@ -17,7 +17,7 @@ import { missingText } from '../garden/view.js';
 import { NO_FRIENDS_TEXT, RESTED_TEXT, basketText, createKeeper } from '../home/keeper.js';
 import { askTask } from '../home/task.js';
 import { load, update } from '../storage/storage.js';
-import { baseLayout, nearestPlace } from './layout.js';
+import { baseLayout, homeSize, nearestPlace } from './layout.js';
 import { isCured, needSigns, wantsBerry } from './needs.js';
 import { baseBalance, closedRooms, dig, discover, isOpen, keepsakes, roomLights, tasksLeft, validBase } from './rules.js';
 import { placeDrips, restWhenHidden, showTime, timeOfDay } from './ambience.js';
@@ -41,7 +41,6 @@ import { nextWalk, stillAway } from './wander.js';
 import { wishes } from './wishes.js';
 import { visitDragon } from './world/visit.js';
 
-const FRONT_HEIGHT = 216; // px of the ledge in front, where the chosen dragon stands
 const HOME_3D = new URLSearchParams(location.search).has('scene3d'); // trial: the rock and its caverns as a 3D scene (stage3d.js)
 const SPEED = { clouds: 0.12, islets: 0.35, vines: 1.2, plants: 1.42 }; // how much the layers behind and in front move with the rooms
 const WALL_DEPTH = 0.17; // how far a cavern's back wall lies behind the rock's face
@@ -115,7 +114,6 @@ export async function openBase({ berry = false } = {}) {
         screen.setAttribute('role', 'dialog');
         screen.setAttribute('aria-modal', 'true');
         screen.setAttribute('aria-label', 'Drachenhöhle');
-        screen.style.setProperty('--front', `${FRONT_HEIGHT}px`);
         const clouds = element('div', 'base-far base-clouds');
         const islets = element('div', 'base-far base-islets');
         const scroller = element('div', 'base-scroll');
@@ -361,9 +359,10 @@ export async function openBase({ berry = false } = {}) {
         }
 
         function measure() {
-            const next = Math.max(0.4, (screen.clientHeight - FRONT_HEIGHT) / SCENE.height);
-            if (next === unit && layout) return;
-            unit = next;
+            const size = homeSize(screen.clientWidth, screen.clientHeight);
+            screen.style.setProperty('--front', `${size.front}px`);
+            if (size.unit === unit && layout) return;
+            unit = size.unit;
             screen.style.setProperty('--unit', `${unit}px`);
             if (layout) { drawWorld(); placeDragons(); }
         }
@@ -421,11 +420,13 @@ export async function openBase({ berry = false } = {}) {
             once(async () => {
                 const place = layout.places.find((one) => one.id === chosen);
                 await partner.leave(layout.rooms.find((room) => room.id === place?.room));
+                const { button } = dragons.get(chosen);
                 partner = null;
                 chosen = null;
                 way.hidden = false;
                 settle();
                 showHint();
+                button.focus({ preventScroll: true }); // who plays with the keyboard goes on from here
             });
         }
 

@@ -40,6 +40,7 @@ export default defineConfig(({ command }) => ({
                 skipWaiting: true,
                 clientsClaim: true,
                 globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,woff2}', 'art/dragons/rig/*.json'],
+                globIgnores: ['art/puppets/**'], // a dragon on trial (src/dragons/puppet/), not in the game yet
                 // No navigation fallback: the release service worker (/Drago-Go/) would
                 // otherwise answer /Drago-Go/dev/ with the release page.
                 navigateFallback: null,
