@@ -374,9 +374,9 @@ export async function openMap(root, { test = false } = {}) {
     function nextStrip() {
         const job = waiting.shift();
         if (!job) { working = false; return; }
-        const { entry, action } = job, { dragon, element, stood } = entry;
+        const { entry, wish, action } = job, { dragon, element, stood } = entry;
         const later = () => (window.requestIdleCallback ?? ((run) => setTimeout(run, 60)))(nextStrip);
-        if (!element.isConnected || !entry.lively) return later();
+        if (!element.isConnected || entry.lively !== wish) return later();
         let strip;
         try {
             strip = dragonStripSteps(dragon, picturePx(), { compact: true, growth: 0, mood: natureOf(dragon), action, frames: stripFrames(action) });
@@ -394,24 +394,24 @@ export async function openMap(root, { test = false } = {}) {
                 return later();
             }
             if (more) return requestAnimationFrame(paint);
-            if (element.isConnected && entry.lively) {
+            if (element.isConnected && entry.lively === wish) {
                 stood.animate(strip, action ? 'walking' : 'idle');
                 // it sets off when it can walk; who has nowhere to go needs no second strip
                 if (action) stood.roam(job.spots, dragon.seed >>> 0);
                 else if (!calm) {
                     const spots = strollSpots(view, dragon);
-                    if (spots.length) waiting.push({ entry, action: 'walk', spots });
+                    if (spots.length) waiting.push({ entry, wish, action: 'walk', spots });
                 }
             }
             later();
         };
         requestAnimationFrame(paint);
     }
-    /** entry: { dragon, element, stood } */
+    /** entry: { dragon, element, stood }. Its `lively` is the wish for strips that counts: an older one still in the queue is void. */
     function animate(entry) {
         if (calm || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-        entry.lively = true;
-        waiting.push({ entry });
+        entry.lively = {};
+        waiting.push({ entry, wish: entry.lively });
         if (!working) {
             working = true;
             (window.requestIdleCallback ?? ((run) => setTimeout(run, 60)))(nextStrip);
@@ -446,7 +446,7 @@ export async function openMap(root, { test = false } = {}) {
             entry.stood.set({ near: away <= reach });
             // the strips of a dragon take more memory than all else about it: only who is near enough to be seen well has them
             if (away < LIVELY_M && !entry.lively) animate(entry);
-            else if (away > LIVELY_M * 1.3 && entry.lively) { entry.lively = false; entry.stood.hush(); }
+            else if (away > LIVELY_M * 1.3 && entry.lively) { entry.lively = null; entry.stood.hush(); }
         }
         for (const [id, entry] of shown) {
             if (live.has(id)) continue;
@@ -570,7 +570,7 @@ export async function openMap(root, { test = false } = {}) {
                     refreshHint();
                 },
                 renewed() {
-                    for (const entry of shown.values()) entry.lively = false;
+                    for (const entry of shown.values()) entry.lively = null;
                     if (explorer) animate(explorer);
                     refresh();
                 },

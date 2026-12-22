@@ -13,14 +13,26 @@ export function createSkins() {
     texture.minFilter = LinearMipmapLinearFilter;
     texture.generateMipmaps = true;
     texture.anisotropy = 4;
-    // all of them once, the plain ones, too; later only the layer that was painted
-    const all = () => { for (let i = 0; i < layers; i++) texture.addLayerUpdate(i); texture.needsUpdate = true; };
-    all();
     const ready = [];
-    let done = false;
+    let worker = null, waits = false; // waits: something is still to go to the graphics card
+    /** The graphics card has all of them: the page need not keep them, too. */
+    const release = () => { if (!worker && !ready.length && !waits) texture.image.data = null; };
+    const upload = (...numbers) => { for (const i of numbers) texture.addLayerUpdate(i); waits = texture.needsUpdate = true; };
+    texture.onUpdate = () => { waits = false; release(); };
+    /** All of them, the plain ones first; later only the layer that was painted. */
     function paint() {
-        const worker = new Worker(new URL('./skin-worker.js', import.meta.url), { type: 'module' });
-        worker.onmessage = ({ data: painting }) => { if (painting) ready.push(painting); else { done = true; worker.terminate(); } };
+        worker?.terminate();
+        ready.length = 0;
+        texture.image.data = plain();
+        upload(...Array(layers).keys());
+        const mine = worker = new Worker(new URL('./skin-worker.js', import.meta.url), { type: 'module' });
+        mine.onmessage = ({ data: painting }) => {
+            if (mine !== worker) return;
+            if (painting) return ready.push(painting);
+            mine.terminate();
+            worker = null;
+            release();
+        };
     }
     paint();
     return {
@@ -29,19 +41,10 @@ export function createSkins() {
             const next = ready.shift();
             if (!next) return false;
             texture.image.data.set(next.pixels, next.surface * layer);
-            texture.addLayerUpdate(next.surface);
-            texture.needsUpdate = true;
-            // the graphics card has all of them: the page need not keep them, too
-            if (done && !ready.length) texture.onUpdate = () => { texture.onUpdate = null; texture.image.data = null; };
+            upload(next.surface);
             return true;
         },
         /** The graphics card has forgotten everything: they are painted once more. */
-        renew() {
-            done = false;
-            ready.length = 0;
-            texture.image.data = plain();
-            all();
-            paint();
-        }
+        renew: paint
     };
 }

@@ -118,6 +118,7 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
                 },
                 /** strip: { canvas, frames, seconds, stride } (dragons/canvas.js); its canvas is used up. kind: 'idle' or 'walking'. */
                 animate({ canvas, frames, seconds, stride }, kind = 'idle') {
+                    one[kind]?.texture.dispose();
                     one[kind] = { texture: textureOf(canvas, true), frames, seconds, stride };
                     onChange();
                 },
