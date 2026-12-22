@@ -6,8 +6,8 @@
     flex-direction: column;
     gap: 8px;
     padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
-    background: var(--ground, #0d2833);
-    color: var(--text, #f3f7f4);
+    background: var(--page);
+    color: var(--ink);
 }
 
 .photo-header {
@@ -36,7 +36,7 @@
     min-height: 0;
     overflow: hidden;
     border-radius: 22px;
-    background: radial-gradient(circle at 50% 20%, var(--surface, #123a4a), var(--ground, #0d2833) 80%);
+    background: radial-gradient(circle at 50% 20%, #cfe6ea, #9cc3b0 80%);
     touch-action: none;
     user-select: none;
 }
@@ -61,7 +61,6 @@
     position: absolute;
     top: 10px;
     right: 10px;
-    background: rgb(13 40 51 / 0.72);
 }
 
 .photo-say {
@@ -83,8 +82,8 @@
 }
 
 .photo-look[aria-pressed='true'] {
-    background: var(--accent, #ffb347);
-    color: var(--accent-text, #2a1a00);
+    background: var(--accent) padding-box;
+    border-image: var(--frame-main);
 }
 
 .photo-controls {
@@ -109,7 +108,7 @@
     min-height: 72px;
     padding: 0;
     border-radius: 50%;
-    border: 5px solid var(--text, #f3f7f4);
+    border: 5px solid var(--ink);
     background: var(--accent, #ffb347);
 }
 
@@ -123,7 +122,7 @@
     justify-content: center;
     gap: 12px;
     padding: 16px;
-    background: rgb(13 40 51 / 0.94);
+    background: rgb(255 246 226 / 0.94);
 }
 
 .photo-result img {
@@ -152,8 +151,10 @@
     display: inline-flex;
     align-items: center;
     border-radius: 999px;
-    background: var(--accent, #ffb347);
+    background: var(--accent) padding-box;
     color: var(--accent-text, #2a1a00);
     font-weight: 700;
     text-decoration: none;
+    border: 0 solid transparent;
+    border-image: var(--frame-main);
 }

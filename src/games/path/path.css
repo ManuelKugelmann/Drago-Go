@@ -11,8 +11,8 @@
 .path-dots span.right { background: #5fd08f; }
 .path-dots span.wrong { background: var(--muted, #9fbcc2); }
 
-.path-ask { margin: 0; font-size: clamp(18px, 5.2vw, 22px); font-weight: 700; }
-.path-now { margin: 0; font-size: clamp(17px, 5vw, 21px); color: #ffd66b; }
+.path-ask { margin: 0; font-size: clamp(18px, 5.2vw, 22px); font-weight: 700; text-shadow: var(--rim); }
+.path-now { margin: 0; font-size: clamp(17px, 5vw, 21px); color: #ffd66b; text-shadow: var(--rim); }
 
 .path-board {
     position: relative;
@@ -29,19 +29,18 @@
     min-height: 48px;
     padding: 0;
     border-radius: 14px;
-    border: 3px solid rgb(255 255 255 / 0.14);
-    background: var(--surface, #123a4a);
-    color: var(--text, #f3f7f4);
+    border: 3px solid var(--ink);
+    background: #d9b99c padding-box;
+    color: var(--ink);
     font-size: clamp(20px, 6vw, 26px);
+    border-image: var(--frame-brick);
 }
-.game .path-cell.start { border-color: #ffd66b; }
-.game .path-cell.goal { border-color: #5fd08f; border-style: dashed; }
-.game .path-cell.on { background: #2c6f86; }
-.game .path-cell.head { background: #ffb347; color: #2a2118; }
-.game .path-cell.off { border-color: #ffb347; border-style: double; border-width: 6px; }
-.path.right .path-cell.on { background: #2f8f5f; color: #fff; }
-.path.wrong .path-cell.on { background: #56707a; color: #fff; }
-.path.shown .path-cell.on { background: #2f8f5f; color: #fff; }
+.game .path-cell.goal { outline: 3px dashed #7fe3a6; }
+.game .path-cell.on { border-image: var(--frame-brick-pick); background: #ffc95e padding-box; }
+.game .path-cell.head { border-image: var(--frame-key-pick); }
+.game .path-cell.off { outline: 4px double #ffd66b; }
+.game .path.right .path-cell.on, .game .path.shown .path-cell.on { border-image: var(--frame-brick-good); background: #a5d08e padding-box; }
+.game .path.wrong .path-cell.on { border-image: var(--frame-brick-dim); background: #b9aa9a padding-box; }
 
 .path-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 .path-line polyline { stroke: #ffd66b; stroke-opacity: 0.4; stroke-width: 0.14; stroke-linecap: round; stroke-linejoin: round; }
@@ -55,6 +54,7 @@
     color: #ffd66b;
     font-size: clamp(14px, 4.2vw, 17px);
     line-height: 1.3;
+    text-shadow: var(--rim);
 }
 
 .path-foot { display: flex; align-items: center; justify-content: center; gap: 20px; }

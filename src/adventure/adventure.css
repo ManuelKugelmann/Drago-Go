@@ -7,8 +7,8 @@
     flex-direction: column;
     gap: 8px;
     padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
-    background: var(--ground, #0d2833);
-    color: var(--text, #f4f7f8);
+    background: var(--page);
+    color: var(--ink);
 }
 .adventure > * {
     width: 100%;
@@ -55,7 +55,9 @@
     column-gap: 4px;
     padding: 4px 2px;
     border-radius: 12px;
-    background: var(--surface, #16323e);
+    background: var(--paper) padding-box;
+    border: 0 solid transparent;
+    border-image: var(--frame-key);
 }
 .adventure-bag b {
     font-size: 1.1rem;
@@ -66,7 +68,7 @@
     font-size: 14px;
     line-height: 1.15;
     hyphens: manual;
-    color: var(--muted, #a9bcc4);
+    color: var(--ink);
 }
 .adventure-talk {
     display: flex;

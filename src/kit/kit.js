@@ -1,7 +1,6 @@
-// The painted interface kit: small marks (star, berry, tick ...) and frames (panel, button) from public/art/kit/.
+// The painted interface kit: small marks (star, berry, tick ...) from public/art/kit/.
 // Use:  startKit()                      once when the app starts
 //       kitMark('star', '⭐')            -> HTML for a mark; shows the drawn or written mark until the kit is there
-//       class="kit-panel" / "kit-button" on a box: the painted frame lies over what the box draws itself
 import { artPath } from '../art.js';
 import { kitCss } from './layout.js';
 

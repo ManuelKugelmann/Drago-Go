@@ -1,7 +1,7 @@
 // Puts the photo together from what the stage shows: backdrop (camera picture, painted picture or colour) and dragon.
 import { coverCrop, dragonBox, photoSize } from './frame.js';
 
-const FALLBACK_TOP = '#123a4a', FALLBACK_BOTTOM = '#0d2833';
+const FALLBACK_TOP = '#cfe6ea', FALLBACK_BOTTOM = '#9cc3b0';
 
 function drawCovering(ctx, source, sourceWidth, sourceHeight, width, height, mirrored) {
     const crop = coverCrop(sourceWidth, sourceHeight, width, height);

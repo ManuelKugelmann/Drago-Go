@@ -1,5 +1,6 @@
 // One task for a befriended dragon, asked over the "Meine Drachen" screen.
 // Wrong answers only mean "try again"; after two misses the right answer is shown and the dragon offers another task.
+import './home.css';
 import { setArt } from '../art.js';
 import { kitMark } from '../kit/kit.js';
 import { dragonImage } from '../dragons/canvas.js';

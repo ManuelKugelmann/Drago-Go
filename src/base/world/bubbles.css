@@ -39,8 +39,9 @@ button.world-wish {
     gap: 4px;
     padding: 8px 6px;
     border: 3px solid #3a2418;
+    border-image: url(/art/kit/key.webp) 60 fill / 22px / 1px;
     border-radius: 26px;
-    background: #fff7e2;
+    background: #fff7e2 padding-box;
     color: #3a2418;
     font-size: 15px;
     font-weight: 700;

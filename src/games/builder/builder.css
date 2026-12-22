@@ -90,6 +90,7 @@
     font-size: clamp(15px, 4.4vw, 18px);
     font-weight: 600;
     line-height: 1.25;
+    text-shadow: none;
 }
 
 .game:has(.builder) .game-head { text-shadow: 0 1px 4px rgb(10 40 55 / 0.7); }
