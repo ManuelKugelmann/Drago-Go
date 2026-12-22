@@ -71,7 +71,7 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   through everything the data can ask. Rules move packets, the picture strews sparks along them, so a slow phone
   paints fewer and plays the same game. Simulated over all grades: doing nothing never wins, blind pulling 0.3 %, guessing
   the gates 3 %, right in 88 % of the gates 96–98 %, in all of them 100 %; a round takes about 75 s.
-  The picture behind the end (`game-ember.webp`) is a photo of the game itself, no painting.
+  The picture behind the end (`game-ember.webp`) is the valley as the game paints it (`valley.js`), saved as a file.
 - **Drachen-Paare** (`pairs`): a memory board where a pair is two cards that belong together – term and
   result (maths, from the grade's own tasks, no result twice), word and article or word kind (German), German
   word and translation (English, Italian from grade 3; before that they play the maths board). Cards match by
