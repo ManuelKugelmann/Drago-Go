@@ -84,6 +84,16 @@ test('after an adventure the keeper reads again what was stored', async () => {
     assert.equal(keeper.residents(NOW).find((one) => one.friend.id === 'a').level, 2);
 });
 
+test('back from an adventure the dragon tells that it has grown, or that it was fun, or nothing', async () => {
+    const { keeper, store } = await keeperWith();
+    assert.equal(await keeper.returned('a', 1, false), '');
+    assert.equal(await keeper.returned('a', 1, true), REPLIES.adventure);
+    await store.save('growth', { a: { xp: 60, day: 0, today: 0 } });
+    await keeper.reload(); // a daily goal, finished on the way
+    assert.equal(await keeper.returned('a', 1, true), 'Ich bin gewachsen! Jetzt bin ich Stufe 2.');
+    assert.equal(await keeper.returned('a', 2, true), REPLIES.adventure);
+});
+
 test('the basket tells its berries in proper German', () => {
     assert.equal(basketText(1), 'Im Korb: 1 Beere');
     assert.equal(basketText(7), 'Im Korb: 7 Beeren');

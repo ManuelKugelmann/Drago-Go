@@ -13,7 +13,7 @@ const WATCH_MS = 1600; // so long it keeps looking where a finger was
 // Where the feet stand and how tall the dragon is, as shares of the picture's height.
 export const SQUARE = { floor: 0.86, height: 0.8 };
 export const COMPACT = { floor: 0.93, height: 0.86 }; // on the map, with a halo
-export const LIVE = { floor: 0.95, height: 0.88 };
+export const LIVE = { floor: 0.91, height: 0.85 };
 
 const ratioOf = (most) => Math.min(window.devicePixelRatio || 1, most);
 
