@@ -29,6 +29,11 @@ function gateBoxes(layout) {
     });
 }
 
+/** Where the middle of a label stands that should stand at `middle`, so the whole label (`wide` px) stays on the screen. */
+export function keptOnScreen(middle, wide, width) {
+    return wide >= width ? width / 2 : Math.min(width - wide / 2, Math.max(wide / 2, middle));
+}
+
 const NEAR = 6; // px around a gate that still count as the gate
 
 /** The gate under a finger, or -1. */

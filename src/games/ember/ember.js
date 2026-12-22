@@ -8,7 +8,7 @@ import { emit } from '../../events.js';
 import { pick } from '../../tasks/chance.js';
 import { showFitted } from '../fit.js';
 import { ASKED, GATE_PLACES, advance, createRound, feed } from './sim.js';
-import { layoutOf, screenY } from './layout.js';
+import { keptOnScreen, layoutOf, screenY } from './layout.js';
 import { attachInput } from './input.js';
 import { placeDragon } from './dragon.js';
 import { createPace } from './pace.js';
@@ -26,6 +26,7 @@ const RATIOS = [2, 1.5, 1.25, 1]; // sharpest picture by level of pace.js
 const VALLEY_RATIO = 1.5; // the painted valley is soft anyway
 const ASK_HIGH = 66; // px kept free for the task, see ember.css
 const LONG_QUESTION = 16; // letters; longer ones are written smaller
+const GIFT_GROWS = 1.2; // the word over a gate swells to this (ember-rise in ember.css)
 const DANCE = 2.9, SIGH = 1; // seconds the end is shown: the star rises, or the dragon looks at what they reached
 
 export function start(stage, { friend, grade, random, say, finish, memory = {}, teach = NO_TEACH }) {
@@ -126,7 +127,10 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
             gates[picked].classList.add('right');
             burst(scene, ...gatePlace(picked), 26, 190);
             gift.textContent = found.label;
-            [gift.style.left, gift.style.top] = gatePlace(picked).map((px) => `${px}px`);
+            const [over, high] = gatePlace(picked);
+            // the word grows to GIFT_GROWS of its size while it rises: over an outer gate it would leave the screen
+            gift.style.left = `${keptOnScreen(over, gift.offsetWidth * GIFT_GROWS + 8, layout.width)}px`;
+            gift.style.top = `${high}px`;
             gift.classList.remove('rise');
             void gift.offsetWidth; // starts the movement anew
             gift.classList.add('rise');

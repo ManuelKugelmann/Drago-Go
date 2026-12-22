@@ -8,6 +8,10 @@
     text-shadow: 0 1px 3px rgb(24 28 60 / 0.9), 0 0 12px rgb(24 28 60 / 0.8);
 }
 .game:has(.ember) .game-say.game-tip { color: #ffd98a; }
+/* narrower than any phone: a phone whose writing is set large, where 13 px are 17 px on the glass. Three rows would lie over the task. */
+@media (max-width: 300px) {
+    .game:has(.ember) .game-say { font-size: 13px; }
+}
 .game:has(.ember) h2 { text-shadow: 0 2px 8px rgb(24 28 60 / 0.8); }
 
 .ember {
@@ -127,6 +131,7 @@
     position: absolute;
     margin: 0;
     transform: translate(-50%, -50%);
+    transform-origin: 0 0; /* its middle after the shift: so it swells in place and does not swing sideways */
     opacity: 0;
     color: #fff8d8;
     font-size: 34px;

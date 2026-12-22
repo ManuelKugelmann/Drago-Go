@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CLOUD, COLUMNS, EMBER, FLUFF, LINE_LOW, PACKETS, createFlow, lineAt, lineY, meanLine, moveFlow, send } from '../src/games/ember/flow.js';
 import { ASKED, GATE_PLACES, START_LINE, STEP, advance, createRound, feed, flying, greyFlow, riverFlow, steer } from '../src/games/ember/sim.js';
-import { GATE_SIZE, gateAt, layoutOf, screenY } from '../src/games/ember/layout.js';
+import { GATE_SIZE, gateAt, keptOnScreen, layoutOf, screenY } from '../src/games/ember/layout.js';
 import { LAST_LEVEL, createPace } from '../src/games/ember/pace.js';
 import { seeded } from './seeded.mjs';
 
@@ -258,4 +258,18 @@ test('a slow phone paints fewer sparks, step by step, and a pause is no slow pic
     assert.equal(slowStart.level, 0, 'loading at the start says nothing');
     for (let i = 0; i < 1000; i++) pace.add(30);
     assert.equal(pace.level, LAST_LEVEL);
+});
+
+test('a word over an outer gate stays on the screen', () => {
+    for (const width of [277, 320, 360, 412]) {
+        const { boxes } = layoutOf(width, 640, 120);
+        for (const box of boxes) {
+            for (const wide of [60, 160, 190]) {
+                const middle = keptOnScreen(box.left + box.width / 2, wide, width);
+                assert.ok(middle - wide / 2 >= 0 && middle + wide / 2 <= width, `${wide} px at ${width}: ${middle}`);
+            }
+        }
+    }
+    assert.equal(keptOnScreen(180, 60, 360), 180, 'a word with room stays where it is');
+    assert.equal(keptOnScreen(100, 400, 360), 180, 'a word wider than the screen stands in the middle');
 });
