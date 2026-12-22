@@ -43,3 +43,9 @@
     .game .pairs-card.open,
     .game .pairs-card.closed { animation: none; }
 }
+
+/* a very low screen (a small phone with its writing set large, 277x492): everything a little smaller, nothing below the screen */
+@media (max-height: 520px) {
+    .pairs { gap: 6px; }
+    .game .pairs-card { min-height: 48px; }
+}

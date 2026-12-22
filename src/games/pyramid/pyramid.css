@@ -87,7 +87,14 @@
     .pyramid-brick, .pyramid-game .game-pad button { min-height: 48px; }
 }
 @media (max-height: 620px) {
-    .pyramid-rule { font-size: 13px; }
+    .pyramid-rule { font-size: 14px; }
     .pyramid-why { font-size: 14px; }
     .pyramid-game .game-pad { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+}
+
+/* a very low screen (a small phone with its writing set large, 277x492): everything a little smaller, nothing below the screen */
+@media (max-height: 520px) {
+    .pyramid-brick, .pyramid-game .game-pad button { min-height: 40px; }
+    .pyramid-game .game-pad button { font-size: 22px; }
+    .pyramid-game .game-pad { grid-template-columns: repeat(6, 1fr); gap: 4px; }
 }

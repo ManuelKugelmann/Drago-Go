@@ -334,3 +334,11 @@ test('a place another friend has finished is open on the chooser for every drago
     const places = levelChoices(levels, undefined, [other]);
     assert.deepEqual(places.map((place) => [place.open, place.next, place.finished, place.crystal]), [[true, true, false, false], [true, false, false, false], [false, false, false, false]]);
 });
+
+test('a place name fits beside "Zurück" on a narrow phone: no piece of it is longer than 12 letters', () => {
+    for (const data of ISLANDS) {
+        const island = readIsland(data), parts = island.parts ?? island.name;
+        assert.equal(parts.replaceAll('|', ''), island.name, `${island.id}: the marked name is the name`);
+        for (const piece of parts.split(/[ |]/)) assert.ok(piece.length <= 12, `${island.id}: "${piece}" needs a joint`);
+    }
+});

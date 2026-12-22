@@ -28,7 +28,7 @@ export function readIsland(data) {
         things.push(thing);
         return kind === 'bridge' ? 'river' : kind === 'power' ? ABILITIES[thing.needs].ground : 'grass';
     }));
-    return { id: data.id, name: data.name, theme: data.theme ?? 'island', rocks: data.rocks ?? 'stone', berry: data.berry ?? 'Beere', gems: data.gems, wish: data.wish, creature: data.creature, width: data.rows[0].length, height: data.rows.length, tiles, things, start };
+    return { id: data.id, name: data.name, parts: data.parts, theme: data.theme ?? 'island', rocks: data.rocks ?? 'stone', berry: data.berry ?? 'Beere', gems: data.gems, wish: data.wish, creature: data.creature, width: data.rows[0].length, height: data.rows.length, tiles, things, start };
 }
 
 export function newState(island) {

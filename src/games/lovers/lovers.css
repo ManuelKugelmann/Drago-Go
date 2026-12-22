@@ -94,3 +94,10 @@
     .lovers-stone.wobble { animation: none; border-color: var(--muted, #9fbcc2); }
     .lovers-heart.beat { animation: none; }
 }
+
+/* a very low screen (a small phone with its writing set large, 277x492): everything a little smaller, nothing below the screen */
+@media (max-height: 520px) {
+    .lovers { gap: 8px; }
+    .lovers-stones { gap: 8px; }
+    .lovers-stone { min-height: 56px; }
+}
