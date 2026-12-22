@@ -13,8 +13,9 @@ export const GOALS = 2; // goals on each board, one after the other
 export const COLLECT = 6; // stones to collect for a goal: two lines
 export const TRIES = 5; // swaps the child may try for one goal, right or wrong
 export const NEEDED = 6; // goals reached, of BOARDS * GOALS, for the run to count as won
-const SCARCE = 5;
-const REFILLS = 30; // new stones are drawn up to this often until the board is calm again // with fewer stones of the goal class than this on the board, new stones are of it more often
+const SCARCE = 5; // with fewer stones of the goal class than this on the board, new stones are of it more often
+const REFILLS = 30; // new stones are drawn up to this often until the board is calm again
+const CORNER_DRAWS = 40; // a fresh stone is drawn up to this often so that it closes no corner
 
 const rowOf = (cell, size) => Math.floor(cell / size), columnOf = (cell, size) => cell % size;
 export const areNeighbours = (a, b, size) => Math.abs(rowOf(a, size) - rowOf(b, size)) + Math.abs(columnOf(a, size) - columnOf(b, size)) === 1;
@@ -48,6 +49,43 @@ export function linesIn(cells, board, goal) {
     for (const line of triplesIn(cells, board, goal)) for (const cell of line.cells) found.set(cell, line.laid);
     return found;
 }
+
+/**
+ * The lines that go together: lines of one kind that share a stone are one group (four in a row, an L, a T).
+ * -> [{ laid, cells: its stones, lines }], groups of the goal first.
+ */
+export function groupsIn(cells, board, goal) {
+    let groups = [];
+    for (const line of triplesIn(cells, board, goal)) {
+        const joined = groups.filter((group) => group.laid === line.laid && line.cells.some((cell) => group.cells.includes(cell)));
+        groups = groups.filter((group) => !joined.includes(group));
+        groups.push({
+            laid: line.laid,
+            cells: [...new Set([...joined.flatMap((group) => group.cells), ...line.cells])].sort((a, b) => a - b),
+            lines: [...joined.flatMap((group) => group.lines), line],
+        });
+    }
+    return groups.sort((a, b) => (b.laid === goal) - (a.laid === goal) || a.cells[0] - b.cells[0]);
+}
+
+/**
+ * Do three stones of one class touch around a corner at this cell? That is no line and does not go, but to a child
+ * it looks like stones that belong together already. (Boards of sums have no classes to look alike.)
+ */
+export function cornerAt(cells, board, cell) {
+    const { size } = board, row = rowOf(cell, size), column = columnOf(cell, size);
+    if (board.mode === 'sums') return false;
+    for (const top of [row - 1, row]) {
+        for (const left of [column - 1, column]) {
+            if (top < 0 || left < 0 || top + 1 >= size || left + 1 >= size) continue;
+            const four = [top * size + left, top * size + left + 1, (top + 1) * size + left, (top + 1) * size + left + 1].map((each) => cells[each]?.value);
+            if (four.some((value) => value != null && four.filter((each) => each === value).length >= 3)) return true;
+        }
+    }
+    return false;
+}
+
+export const hasCorner = (cells, board) => cells.some((_, cell) => cornerAt(cells, board, cell));
 
 const swapped = (cells, a, b) => { const next = [...cells]; [next[a], next[b]] = [next[b], next[a]]; return next; };
 
@@ -86,25 +124,45 @@ export function newCells(random, board, goal) {
     for (;;) {
         const cells = [];
         for (let cell = 0; cell < size * size; cell++) {
-            // never a stone that completes a line: the board starts without lines
-            let stone = null;
+            // never a stone that completes a line: the board starts without lines. And none that closes a corner of
+            // three of a class, as long as a few draws find another.
+            let stone = null, draws = 0;
             do {
                 stone = stoneOf(random, pick(random, board.classes), new Set(cells.map((each) => each.text)));
+                draws += 1;
             } while ((columnOf(cell, size) >= 2 && laidBy(board, goal, cells[cell - 2], cells[cell - 1], stone) != null)
-                || (rowOf(cell, size) >= 2 && laidBy(board, goal, cells[cell - 2 * size], cells[cell - size], stone) != null));
+                || (rowOf(cell, size) >= 2 && laidBy(board, goal, cells[cell - 2 * size], cells[cell - size], stone) != null)
+                || (draws < CORNER_DRAWS && cornerAt([...cells, stone], board, cell)));
             cells.push(stone);
         }
         if (isCalm(cells, board, goal)) return cells;
     }
 }
 
+// The stones in this order, cell by cell, but each cell takes the first stone left that closes no line and no
+// corner there (failing that, no line; failing that, the next one).
+function laidOut(stones, board, goal) {
+    const { size } = board, left = [...stones], cells = [];
+    const line = (cell, stone) => (columnOf(cell, size) >= 2 && laidBy(board, goal, cells[cell - 2], cells[cell - 1], stone) != null)
+        || (rowOf(cell, size) >= 2 && laidBy(board, goal, cells[cell - 2 * size], cells[cell - size], stone) != null);
+    for (let cell = 0; cell < stones.length; cell++) {
+        let at = left.findIndex((stone) => !line(cell, stone) && !cornerAt([...cells, stone], board, cell));
+        if (at < 0) at = left.findIndex((stone) => !line(cell, stone));
+        cells.push(left.splice(Math.max(0, at), 1)[0]);
+    }
+    return cells;
+}
+
 /** The same stones laid out anew so that the board is calm again; a fresh board when that does not work out. */
 export function reshuffled(random, cells, board, goal) {
+    let calm = null;
     for (let attempt = 0; attempt < 60; attempt++) {
-        const next = shuffled(random, cells);
-        if (isCalm(next, board, goal)) return next;
+        const next = laidOut(shuffled(random, cells), board, goal);
+        if (!isCalm(next, board, goal)) continue;
+        if (!hasCorner(next, board)) return next;
+        calm = calm ?? next;
     }
-    return newCells(random, board, goal);
+    return calm ?? newCells(random, board, goal);
 }
 
 // settle(), with new stones chosen so that the board is calm again whenever a few draws find such stones;
@@ -142,8 +200,8 @@ function settle(random, cells, cleared, board, goal) {
 /**
  * One swap. -> { laid: false } when it lays no line, else
  * { laid: true, gained: stones collected for the goal,
- *   steps: [{ cleared: cells, lines: the lines they lay in (see triplesIn) – what the screen names before they
- *   go, cells: the board afterwards }] (the swap's own lines first; then lines of stones
+ *   steps: [{ cleared: cells, lines: the lines they lay in (see triplesIn), groups: the same as groups that go one
+ *   after the other (see groupsIn) – what the screen names before they go, cells: the board afterwards }] (the swap's own lines first; then lines of stones
  *   that met while dropping – those are cleared but collect nothing; new stones are chosen not to make lines), mixed: the stones were laid out anew
  *   because no goal move was left, cells: the board the child plays on next }.
  */
@@ -154,9 +212,9 @@ export function swap(random, cells, a, b, board, goal) {
     const gained = [...first.values()].filter((laid) => laid === goal).length;
     const steps = [];
     for (let cleared = first; cleared.size; cleared = linesIn(next, board, goal)) {
-        const lines = triplesIn(next, board, goal);
+        const lines = triplesIn(next, board, goal), groups = groupsIn(next, board, goal);
         next = settled(random, next, [...cleared.keys()], board, goal);
-        steps.push({ cleared: [...cleared.keys()], lines, cells: next });
+        steps.push({ cleared: [...cleared.keys()], lines, groups, cells: next });
     }
     const mixed = goalMoves(next, board, goal).length === 0;
     if (mixed) next = reshuffled(random, next, board, goal);

@@ -1,7 +1,8 @@
 // "Drachensteine" screen: a board of stones. Tap a stone and then a neighbour (or push a stone towards one)
-// to swap them; three stones of one class in a line are collected.
-// Nothing happens unseen: the two stones glide to each other's place (and back when that lays no line), and a
-// line lights up and is named before it goes. The rule of the board stands above it all the time.
+// to swap them; three or more stones of one class in a straight line are collected.
+// Nothing happens unseen: the two stones glide to each other's place (and back when that lays no line), and
+// every group of stones lights up and is named on its own before it goes. The rule of the board stands above it
+// all the time.
 import './gems.css';
 import { dragonImage } from '../../dragons/canvas.js';
 import { BOARDS, COLLECT, GOALS, NEEDED, TRIES, areNeighbours, goalMoves, goalsFor, hintFor, isCalm, isWon, newCells, reshuffled, swap } from './rules.js';
@@ -12,7 +13,7 @@ import { fitted, newBoard } from './stones.js';
 const STEP = 420; // ms for stones to go and new ones to come
 const GLIDE = 300; // ms for two stones to glide to each other's place
 const NAMED = 1600; // ms a line stays lit, with what it is written above the board, before it goes
-const NAMED_MORE = 1100; // the same for lines of stones that met while falling
+const NAMED_MORE = 1100; // the same for every further group, and for lines of stones that met while falling
 const COUNT = ['', '', '', 'Drei', 'Vier', 'Fünf', 'Sechs'];
 const HINT_AFTER = 14000; // ms without a swap before a stone worth a look lights up
 const PUSH = 16; // px a finger moves before a touch is a push towards the neighbour
@@ -79,9 +80,9 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
     };
     // what belongs together on this board: stands above it all the time
     const RULE = {
-        words: () => 'Drei Wörter derselben Wortart in einer Reihe gehören zusammen.',
-        numbers: () => 'Drei Steine mit demselben Ergebnis in einer Reihe gehören zusammen.',
-        sums: (goal) => `Drei Steine in einer Reihe gehören zusammen, wenn sie ${goal} ergeben.`,
+        words: () => 'Drei oder mehr Wörter einer Wortart in gerader Reihe gehören zusammen.',
+        numbers: () => 'Drei oder mehr gleiche Ergebnisse in gerader Reihe gehören zusammen.',
+        sums: (goal) => `Drei Steine in gerader Reihe gehören zusammen, wenn sie ${goal} ergeben.`,
     };
     const WRONG = {
         words: 'Das gibt keine Dreierreihe. Welche drei Steine gehören zusammen?',
@@ -89,6 +90,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         sums: 'Das passt noch nicht. Welche drei Steine ergeben zusammen die Zahl?',
     };
     const after = (ms, work) => setTimeout(() => { if (screen.isConnected) work(); }, ms);
+    const showCount = () => { $('.gems-count').textContent = `${Math.min(have, COLLECT)} von ${COLLECT} · noch ${tries} ${tries === 1 ? 'Zug' : 'Züge'}`; };
 
     function draw(fresh = []) {
         buttons.forEach((button, cell) => {
@@ -101,7 +103,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         $('.gems-ask').textContent = ASK[board.mode](goals[turn]);
         why.textContent = RULE[board.mode](goals[turn]);
         why.classList.remove('named');
-        $('.gems-count').textContent = `${Math.min(have, COLLECT)} von ${COLLECT} · noch ${tries} ${tries === 1 ? 'Zug' : 'Züge'}`;
+        showCount();
     }
 
     // One hint a goal: after a long pause a stone that can lay a line lights up, until stones move.
@@ -112,7 +114,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         const move = goalMoves(cells, board, goals[turn])[0];
         if (!move) return teach.point(null);
         const second = chosen === move.a || chosen === move.b;
-        const line = second ? 'Jetzt tippe den Stein daneben an. Die zwei tauschen den Platz!' : 'Tippe den Stein mit dem Ring an.';
+        const line = second ? 'Jetzt tippe den Stein daneben an. Die zwei tauschen den Platz!' : 'Lege drei oder mehr in eine gerade Reihe: Tippe den Stein mit dem Ring an.';
         teach.point(buttons[!second ? move.a : chosen === move.a ? move.b : move.a], withLine ? line : undefined);
     }
 
@@ -148,7 +150,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         hinted = null;
         const mixed = !isCalm(cells, board, goals[turn]);
         if (mixed) cells = reshuffled(random, cells, board, goals[turn]);
-        const telling = newBoard && !goalTold && !teach.active && !mixed; // with a new board's short line: the line has two rows
+        const telling = newBoard && index > 0 && !goalTold && !teach.active && !mixed; // with a later board's short line: the line has two rows
         goalTold ||= telling;
         say([text, mixed ? 'Die Steine mischen sich neu.' : '', telling ? `Schaffst du ${NEEDED} von ${BOARDS * GOALS} Mal genug Steine?` : ''].filter(Boolean).join(' '));
         draw();
@@ -183,23 +185,29 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         }).join(' · ');
     }
 
-    // Shows the steps of a swap one after the other: a line lights up and is named, its stones go, the others
-    // fall, new ones come.
+    // Shows the steps of a swap one after the other. In a step every group goes on its own: it lights up and is
+    // named, its stones go and are counted; then the next group. Only then the others fall and new ones come.
     function play(steps, done, own = true) {
         const [step, ...rest] = steps;
         if (!step) return done();
-        for (const cell of step.cleared) buttons[cell].classList.add('lit');
-        why.textContent = nameOfLines(step.lines);
-        why.classList.add('named');
-        after(own ? NAMED : NAMED_MORE, () => {
-            for (const cell of step.cleared) buttons[cell].classList.add('gone');
-            after(STEP, () => {
-                const before = cells;
-                cells = step.cells;
-                draw(cells.map((stone, cell) => (stone !== before[cell] ? cell : -1)).filter((cell) => cell >= 0));
-                after(STEP, () => play(rest, done, false));
-            });
+        const fall = () => after(STEP, () => {
+            const before = cells;
+            cells = step.cells;
+            draw(cells.map((stone, cell) => (stone !== before[cell] ? cell : -1)).filter((cell) => cell >= 0));
+            after(STEP, () => play(rest, done, false));
         });
+        const go = ([group, ...others], first) => {
+            if (!group) return fall();
+            for (const cell of group.cells) buttons[cell].classList.add('lit');
+            why.textContent = nameOfLines(group.lines);
+            why.classList.add('named');
+            after(own && first ? NAMED : NAMED_MORE, () => {
+                for (const cell of group.cells) buttons[cell].classList.add('gone');
+                if (own && group.laid === goals[turn]) { have += group.cells.length; showCount(); } // counted as they go
+                after(others.length ? STEP : 0, () => go(others, false));
+            });
+        };
+        go(step.groups, true);
     }
 
     // The stones a and b glide to each other's place; with `back` they return, because the swap laid no line.
@@ -245,7 +253,6 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
                 after(STEP, finishTurn);
             });
         }
-        have += result.gained;
         if (hinted != null) hinted = 'given'; // the stones move: the lit stone has done its work
         const laidGoal = result.gained > 0;
         if (laidGoal) teach.done();
@@ -288,5 +295,5 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
     stage.append(screen);
     // the phone is turned: the whole game has a new size (the stage itself also changes with the board, so it is not watched)
     new ResizeObserver(fitBoard).observe(stage.closest('.game') ?? stage);
-    startBoard('Tausche zwei Steine!'); // what belongs in a row stands under the dots all the time
+    startBoard('Tausche zwei Steine, damit drei oder mehr in gerader Reihe liegen!'); // what belongs together stands under the dots all the time
 }
