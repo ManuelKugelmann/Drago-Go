@@ -16,7 +16,7 @@ function put(effects, kind, x, y, vx, vy, life, size, colour) {
 const spread = (by) => (Math.random() - 0.5) * by;
 
 export function splash(effects, x, y) {
-    for (let i = 0; i < 26; i++) put(effects, 'drop', x + spread(50), y, spread(190), -90 - Math.random() * 210, 0.9, 2.5 + Math.random() * 4.5, i % 3 ? 'rgb(225 248 252)' : 'rgb(150 215 230)');
+    for (let i = 0; i < 38; i++) { const side = spread(2); put(effects, 'drop', x + side * 24, y, side * 120, (-120 - Math.random() * 200) * (1 - 0.45 * Math.abs(side)), 0.95, 1.8 + Math.random() * 3, i % 3 ? 'rgb(235 250 253)' : 'rgb(165 222 234)'); }
     for (let i = 0; i < 3; i++) put(effects, 'ring', x, y + 3, 0, 0, 1.1 + i * 0.35, 40 + i * 26, '');
 }
 
@@ -56,7 +56,7 @@ export function drawEffects(ctx, effects, dt, surface) {
         ctx.globalAlpha = fade;
         ctx.fillStyle = each.colour;
         ctx.beginPath();
-        if (each.kind === 'drop') ctx.arc(each.x, each.y, each.size, 0, Math.PI * 2);
+        if (each.kind === 'drop') ctx.ellipse(each.x, each.y, each.size * 1.7, each.size * 0.8, Math.atan2(each.vy, each.vx), 0, Math.PI * 2);
         else ctx.ellipse(each.x, each.y, each.size, each.size * (each.kind === 'chip' ? 0.35 : 0.6), each.turn, 0, Math.PI * 2);
         ctx.fill();
     }

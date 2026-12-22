@@ -13,9 +13,9 @@ const SMOOTH = 0.07; // seconds a load must last to count: a jolt breaks nothing
 const RAMP = 0.5; // seconds until the bridge carries its own weight
 export const STRENGTH = { strut: 5, plank: 4.5, bend: 4 }; // pull or push along a bar, and what bends a plank
 
-/** nodes: [{ x, y, fixed }], bars: [{ id, kind: 'plank' | 'strut', a, b }] (a, b: places in nodes; a plank's a is its left end), water: height of its surface */
-export function createTruss({ nodes, bars, water = -Infinity }) {
-    const truss = { time: 0, water, nodes: [], bars: [], broken: [] };
+/** nodes: [{ x, y, fixed }], bars: [{ id, kind: 'plank' | 'strut', a, b }] (a, b: places in nodes; a plank's a is its left end), water: height of its surface, banks: where the gap begins and ends */
+export function createTruss({ nodes, bars, water = -Infinity, banks = [-Infinity, Infinity] }) {
+    const truss = { time: 0, water, banks, nodes: [], bars: [], broken: [] };
     for (const node of nodes) addNode(truss, node.x, node.y, node.fixed);
     for (const bar of bars) addBar(truss, bar);
     return truss;
@@ -86,6 +86,8 @@ function part(truss, h, loads) {
         }
         node.x += node.vx * h;
         node.y += node.vy * h;
+        const [left, right] = truss.banks;
+        if (node.y < 0 && (node.x < left || node.x > right)) { node.x = node.x < left ? left : right; node.vx *= -0.3; } // the rock is in the way
     }
     truss.time += h;
 }

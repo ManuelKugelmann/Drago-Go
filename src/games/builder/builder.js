@@ -13,7 +13,7 @@ import { attachInput } from './input.js';
 import { dress, lookFor, numberText } from './planks.js';
 import { FALLS, HINT_AFTER, equation, gapText, misfit, roundFor } from './rules.js';
 import { burst, createScene, drawScene, layoutScene } from './scene.js';
-import { createSite, isClosed, join, joints, laidPlanks, lay, strutFault, takePlank, takeStrut } from './site.js';
+import { createSite, isClosed, join, joints, laidPlanks, lay, openings, strutFault, takePlank, takeStrut } from './site.js';
 import { themeFor } from './themes.js';
 import { createView, tileOf, toX, toY } from './view.js';
 import { dragonSize } from './wagon.js';
@@ -85,19 +85,21 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     }
 
     // ---------- the first time: what to do is shown, one thing at a time ----------
-    function guideOn() {
+    // quiet: only the moving finger; what was just said stays.
+    function guideOn(quiet = false) {
+        const tell = (element, line) => (quiet ? teach.point(element) : teach.point(element, line));
         model.guide = null;
         if (!teach.active) return;
         const { site } = model, spot = (key) => { const [x, y] = key.split(',').map(Number); return { x: toX(view, x), y: toY(view, y) }; };
         if (!isClosed(site)) {
-            const next = nextPlank(site), tile = tileOf(view, next), first = laidPlanks(site).length === 0;
-            model.guide = { from: { x: tile.x + tile.w / 2, y: tile.y + tile.h / 2 }, to: { x: toX(view, site.level.gap / 2), y: toY(view, 0) } };
-            teach.point(null, first ? TEXT.teachPlank : TEXT.teachPlankMore);
+            const tile = tileOf(view, nextPlank(site)), first = laidPlanks(site).length === 0, [hole] = openings(site);
+            model.guide = { from: { x: tile.x + tile.w - 14, y: tile.y + tile.h - 12 }, to: { x: toX(view, (hole.from + hole.to) / 2), y: toY(view, 0) } };
+            tell(null, first ? TEXT.teachPlank : TEXT.teachPlankMore);
             return;
         }
         const strut = site.struts.length === 0 && hintFor(site);
-        if (strut) { model.guide = { from: spot(strut.a), to: spot(strut.b) }; teach.point(null, TEXT.teachStrut); return; }
-        teach.point(go, TEXT.teachGo);
+        if (strut) { model.guide = { from: spot(strut.a), to: spot(strut.b) }; tell(null, TEXT.teachStrut); return; }
+        tell(go, TEXT.teachGo);
     }
 
     // A plank that leads to a full deck. Only shown the first time; any other way to the sum is as good.
@@ -126,6 +128,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
                 const fault = misfit(site, id);
                 emit('builder:off');
                 say(fault ? TEXT.long(fault.sum, fault.by) : TEXT.noRoom);
+                return;
             }
             guideOn();
         },
@@ -199,7 +202,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
             model.hint = hintFor(site);
             if (model.hint) say(TEXT.hint);
         }
-        guideOn();
+        guideOn(true);
     }
 
     // The picture slides aside with the bridge that held, and the next site comes in.

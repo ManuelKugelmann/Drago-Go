@@ -3,6 +3,7 @@
 import { MARGIN, paintFar, paintNear, paintShore } from './backdrop.js';
 import { START, WATER } from './crossing.js';
 import { chips, createEffects, drawEffects, drip, petals, splash } from './effects.js';
+import { drawFloats } from './floats.js';
 import { drawPile, drawStock } from './pile.js';
 import { drawJoint, drawPlank, drawShade, drawStrut, drawTag } from './timber.js';
 import { GOLD, INK } from './themes.js';
@@ -68,6 +69,7 @@ function water(ctx, scene) {
     }
     ctx.stroke();
     ctx.globalAlpha = 1;
+    drawFloats(ctx, theme.floats, view.width, top + 40, Math.max(top + 90, view.height - 10), time);
 }
 
 // The bars of a bridge as drawn: from the drive while there is one, else as built with the loads of the last drive.
@@ -241,6 +243,9 @@ export function drawScene(ctx, scene, model, dt, shift = 0) {
     const wagon = run ?? { x: START, y: 0, tilt: 0, phase: 'wait' };
     const focus = toX(view, Math.max(0, Math.min(view.gap, wagon.x)));
     ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = scene.theme.sky[0];
+    ctx.fillRect(0, 0, ctx.canvas.width, 60 * ratio); // the camera may bare a strip above the sky
     camera(ctx, scene, focus, 0.33);
     if (shift) ctx.translate(shift, 0);
     lay(ctx, scene, layers.far);

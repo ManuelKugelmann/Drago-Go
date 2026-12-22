@@ -70,34 +70,6 @@ function cloud(ctx, x, y, size) {
     for (const [dx, dy, r] of [[-1.5, 0.1, 0.7], [-0.75, -0.25, 1], [0.25, -0.5, 1.15], [1.05, -0.05, 0.85], [1.7, 0.2, 0.5]]) puff(dx, dy, r, '255 253 246', 0.95);
 }
 
-// Lily pads or pieces of ice on the water, larger the nearer they are.
-function afloat(ctx, view, theme) {
-    const top = toY(view, WATER) + 26, deep = view.height - top;
-    for (let i = 0; i < 9; i++) {
-        const near = (i + 0.4) / 9, x = view.width * ((hash(i + 71) * 1.1 + i * 0.37) % 1.05), y = top + deep * near * near * 0.95, r = 9 + 20 * near;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.scale(1, 0.36);
-        ctx.beginPath();
-        if (theme.floats === 'floe') for (let k = 0; k < 7; k++) { const a = (k / 7) * TAU, far = r * (1 + 0.45 * hash(i * 7 + k)); ctx.lineTo(Math.cos(a) * far, Math.sin(a) * far); }
-        else { ctx.arc(0, 0, r, 0.5, TAU + 0.05); ctx.lineTo(0, 0); }
-        ctx.closePath();
-        ctx.shadowColor = 'rgb(20 60 80 / 0.35)';
-        ctx.shadowOffsetY = 5;
-        ctx.shadowBlur = 5;
-        ctx.fillStyle = theme.floats === 'floe' ? '#eef8fc' : i % 2 ? '#7fb56a' : '#94c47a';
-        ctx.fill();
-        ctx.restore();
-        if (theme.floats === 'lily' && i % 3 === 1) { // its flower
-            for (let k = 0; k < 6; k++) { ctx.fillStyle = k % 2 ? '#ffffff' : '#ffd9e6'; ctx.beginPath(); ctx.ellipse(x + 5 * Math.cos((k / 6) * TAU), y - 4 + 2.5 * Math.sin((k / 6) * TAU), 5, 3, (k / 6) * TAU, 0, TAU); ctx.fill(); }
-            ctx.fillStyle = '#ffcf4a';
-            ctx.beginPath();
-            ctx.arc(x, y - 5, 2.6, 0, TAU);
-            ctx.fill();
-        }
-    }
-}
-
 function hill(ctx, view, base, height, seed, colours) {
     ctx.beginPath();
     ctx.moveTo(-MARGIN, view.height);

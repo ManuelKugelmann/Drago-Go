@@ -13,7 +13,7 @@ const LONGEST = 40; // seconds, in case a wagon ever got stuck
 export function createCrossing(site) {
     const { gap, cart } = site.level, plan = blueprint(site);
     return {
-        site, truss: createTruss({ ...plan, water: WATER }), joints: plan.nodes, gap, time: 0, rest: 0,
+        site, truss: createTruss({ ...plan, water: WATER, banks: [0, gap] }), joints: plan.nodes, gap, time: 0, rest: 0,
         phase: 'roll', since: 0, // roll, fall, swim, fly – then 'back' (fell), or cheer – then 'across'
         x: START, y: 0, tilt: 0, vx: 0, vy: 0, spin: 0, from: null,
         loads: [{ x: 0, weight: (1 + cart) / 2 }, { x: 0, weight: (1 + cart) / 2 }],
@@ -68,7 +68,7 @@ const PHASES = {
     fall,
     swim(run) {
         run.vx = 0;
-        run.y = WATER - 0.35 * Math.exp(-2.5 * run.since) * Math.cos(9 * run.since) + 0.08 * Math.sin(4 * run.since);
+        run.y = WATER - 0.45 - 0.35 * Math.exp(-2.5 * run.since) * Math.cos(9 * run.since) + 0.08 * Math.sin(4 * run.since);
         run.tilt *= 0.9;
         if (run.since < SWIM) return;
         run.from = { x: run.x, y: run.y };

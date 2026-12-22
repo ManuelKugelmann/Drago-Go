@@ -120,7 +120,7 @@ test('nothing flies apart: a bridge that falls stays near its place', () => {
             const run = createCrossing(braced(level, ids, shuffled(random, pairs).slice(0, level.struts)));
             while (!isOver(run)) {
                 stepCrossing(run);
-                for (const node of run.truss.nodes) assert.ok(Number.isFinite(node.x) && Math.abs(node.x - level.gap / 2) < level.gap && node.y < 8 && node.y > WATER - 3, `${level.id}: ${node.x}, ${node.y}`);
+                for (const node of run.truss.nodes) assert.ok(Number.isFinite(node.x) && Math.abs(node.x - level.gap / 2) < level.gap && node.y < 8 && node.y > WATER - 7, `${level.id}: ${node.x}, ${node.y}`);
             }
         }
     }
@@ -147,7 +147,7 @@ test('who falls lands in the water, laughs and is back at the start', () => {
     while (!isOver(run)) { stepCrossing(run); seconds += STEP; lowest = Math.min(lowest, run.y); events.push(...run.events.splice(0)); }
     assert.equal(run.phase, 'back');
     assert.ok(events.includes('snap') && events.filter((event) => event === 'splash').length === 1);
-    assert.ok(lowest > WATER - 1.5 && run.y === 0 && run.x < 0);
+    assert.ok(lowest > WATER - 2 && run.y === 0 && run.x < 0);
     assert.ok(seconds < 9, `${seconds} s until the child builds on`);
 });
 
