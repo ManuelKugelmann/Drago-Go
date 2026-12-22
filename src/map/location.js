@@ -1,10 +1,11 @@
 // Device location. It stays on the device: nothing is stored or sent.
 
 /**
- * Where the game starts when there is no location (see startGps in map.js, and test mode): the
- * Viscardi-Gymnasium in Fürstenfeldbruck, the owner's choice. A fixed public place, nobody's position.
+ * Where the game starts when there is no location (see startGps in map.js, and test mode): the lawn beside
+ * the Viscardi-Gymnasium in Fürstenfeldbruck – open ground with houses, green and paths around it.
+ * A fixed public place, nobody's position.
  */
-export const TEST_START = { lat: 48.1675, lon: 11.2245 };
+export const TEST_START = { lat: 48.1678, lon: 11.2243 };
 
 const REASONS = { 1: 'denied', 2: 'unavailable', 3: 'timeout' };
 
