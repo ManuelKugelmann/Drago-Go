@@ -78,7 +78,8 @@ src/map/                map, location, dragon spawning, painted look, camp, plac
                         tags for storage (tag.js), Bavaria outline (bavaria.js)
 src/map/view/           what draws the map: solid.js + solid/ (three.js, one 3D scene; workers fetch, build and paint it); blank.js where nothing can be drawn
 src/map/tiles/          map pieces: fetch, decode to metres, what lies under a point
-src/map/three/          the 3D map as numbers: ground, heights, houses, plants, the eye (pure, no three.js in here)
+src/map/three/          the 3D map as numbers: ground, heights, light on the hills, houses, plants, the eye (pure, no three.js in here)
+src/map/look.js         where the view looks by itself: along the child's way, or where the phone points (compass.js reads the sensor)
 src/dragons/            how a dragon looks: canvas.js + painted/ (painted sheets and their motion; painted/rig/: parts on bones, eyes that look), rig/ and sprite.js as fallback
 src/encounter/          meeting a dragon (tasks are asked here)
 src/tasks/              task engine (by subject and grade)

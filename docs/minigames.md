@@ -128,7 +128,7 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   10 later. English and Italian from grade 3: the German word is the clue, the translation is built. Simulated:
   blind tapping wins 0 rounds; a child who knows the words and slips on one letter in twenty wins at least 97 %.
 - **Drachensteine** (`gems`, the first midi game): our own match-three. Swapping two neighbours (tap, tap – or
-  push a stone) is a move when it lays three stones that belong together in a line. Stones are not coloured or
+  push a stone) is a move when it lays three or more stones that belong together in a straight row; groups go one after the other. Stones are not coloured or
   shaped by what they are: only the writing tells. Three kinds of board (`newBoard` in `stones.js`):
   - *numbers* (6x6, maths and English dragons, boards 1, 2 and 4): four values a board, each stone another writing
     of its value ("6", "4+2", "9−3", "2·3", "12:2", at most 5 characters); no two stones on a fresh board look

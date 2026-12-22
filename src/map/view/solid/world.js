@@ -1,9 +1,9 @@
 // The land in the scene: ground, houses and plants, as the worker sends them (land-worker.js). A little of it is put up
 // per picture, so none has to wait, and houses and trees rise out of the ground.
-import { BufferAttribute, BufferGeometry, DataTexture, FloatType, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, RedFormat, Sphere, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, DataTexture, FloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, Mesh, RGFormat, RedFormat, Sphere, UnsignedByteType, Vector3 } from 'three';
 import { BODY_M, FADE_M, TREES, treeSquares } from '../../three/crowns.js';
 import { LAND } from '../../three/ground.js';
-import { NET_M, NET_SIDE } from '../../three/relief.js';
+import { NET_M, NET_SIDE, SHADE_SIDE } from '../../three/relief.js';
 import { BLOCK_M } from '../../three/houses.js';
 import { FETCH_M } from '../../three/scale.js';
 import { SHEET_SIDE } from '../../three/sheet-cells.js';
@@ -113,6 +113,11 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
     const heights = new DataTexture(new Float32Array(NET_SIDE ** 2), NET_SIDE, NET_SIDE, RedFormat, FloatType);
     heights.needsUpdate = true;
     shared.net.value = heights;
+    // and the light on it: as on flat land until the heights are there
+    const lie = new DataTexture(new Uint8Array(SHADE_SIDE ** 2 * 2).map((_, i) => (i % 2 ? 0 : 128)), SHADE_SIDE, SHADE_SIDE, RGFormat, UnsignedByteType);
+    lie.magFilter = lie.minFilter = LinearFilter;
+    lie.needsUpdate = true;
+    shared.lie.value = lie;
 
     /** Around what a square or a block fills: on hills it lies higher or lower. */
     function bound({ meshes, box: { x, y, side, tall, unit } }) {
@@ -174,6 +179,8 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
             relief.take(net);
             heights.image.data.set(net.heights);
             heights.needsUpdate = true;
+            lie.image.data.set(net.shade);
+            lie.needsUpdate = true;
             shared.netAt.value.set(net.col, net.row);
             hills ??= { start: null };
             settle();

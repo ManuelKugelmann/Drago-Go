@@ -2,14 +2,18 @@
 // lies on the land asks this net: the shaders (view/solid/materials.js, the same sum in GLSL) and the page with at().
 // So nothing is built again when heights arrive late. In metres of the frame; 0 is the height of the anchor. Pure.
 
+import { hillshade } from './hillshade.js';
+
 export const HEIGHT_ZOOM = 12, HEIGHT_PX = 512;
 /** The net: how wide its meshes are, and how many nodes it has on each side. It lies around the child and moves on with it. */
 export const NET_M = 45, NET_SIDE = 128;
+/** The picture of the light on the hills covers the net, with so many points on each side: about as many as were measured. */
+export const SHADE_SIDE = 448;
 /**
- * Gentle land is built steeper than it is, or nobody would see its hills: up to 1 + STEEPER times as high where everything within LOOK_M
- * lies at one height, and true to life from GENTLE_M of difference on. The same everywhere in a frame.
+ * Hills are built steeper than they are, or nobody would see them: so that the banks and slopes within LOOK_M that are steep for this
+ * land (only one place in twenty is steeper) rise as much as SEEN. At most MOST times as high, and mountains as they are. The same everywhere in a frame.
  */
-const STEEPER = 1.3, GENTLE_M = 300, LOOK_M = 1500;
+const SEEN = 0.55, MOST = 3.6, LOOK_M = 1500, STEEP_SHARE = 0.95, FLATTEST = 0.06;
 /** When the child is this far from the middle of the net, a new one is made around it. */
 const MOVE_ON_M = 1200;
 
@@ -24,7 +28,7 @@ export function heightsOf(rgba) {
 export function createHeights(frame, zoom = HEIGHT_ZOOM) {
     const tiles = new Map(); // 'x/y' -> { x, y, heights: HEIGHT_PX x HEIGHT_PX, from the upper left }
     const corner = frame.ofTile(0, 0, zoom), perMetre = HEIGHT_PX / corner.size;
-    let base = null, gain = 1, middle = null, last = null;
+    let base = null, gain = 1, typical = FLATTEST, middle = null, last = null;
 
     /** The height at a point of the height pictures; beyond what is known, the nearest that is. */
     function read(px, py) {
@@ -47,13 +51,19 @@ export function createHeights(frame, zoom = HEIGHT_ZOOM) {
         return (read(ix, iy) * (1 - fx) + read(ix + 1, iy) * fx) * (1 - fy) + (read(ix, iy + 1) * (1 - fx) + read(ix + 1, iy + 1) * fx) * fy;
     }
 
-    /** Asked of the tile with the anchor alone, or it would hang on which tiles came first. */
-    function gainHere({ x: col, y: row }) {
-        const edge = 2 / perMetre, left = corner.left + col * corner.size, top = corner.top - row * corner.size;
-        const east = (x) => Math.max(left + edge, Math.min(left + corner.size - edge, x)), north = (y) => Math.max(top - corner.size + edge, Math.min(top - edge, y));
-        let low = Infinity, high = -Infinity;
-        for (let x = -LOOK_M; x <= LOOK_M; x += LOOK_M / 6) for (let y = -LOOK_M; y <= LOOK_M; y += LOOK_M / 6) { const at = measured(east(x), north(y)); low = Math.min(low, at); high = Math.max(high, at); }
-        return 1 + STEEPER * Math.max(0, 1 - (high - low) / GENTLE_M);
+    /** What is steep for the land around the anchor. Asked of its own tile alone, or it would hang on which tiles came first. */
+    function steepHere({ x: col, y: row }) {
+        const edge = NET_M + 2 / perMetre, left = corner.left + col * corner.size, top = corner.top - row * corner.size, slopes = [];
+        for (let x = Math.max(-LOOK_M, left + edge); x <= Math.min(LOOK_M, left + corner.size - edge); x += NET_M) {
+            for (let y = Math.max(-LOOK_M, top - corner.size + edge); y <= Math.min(LOOK_M, top - edge); y += NET_M) slopes.push(Math.hypot(measured(x + NET_M, y) - measured(x - NET_M, y), measured(x, y + NET_M) - measured(x, y - NET_M)) / (2 * NET_M));
+        }
+        return Math.max(FLATTEST, slopes.sort((a, b) => a - b)[Math.floor(slopes.length * STEEP_SHARE)] ?? FLATTEST);
+    }
+    /** The light on the land under the net, whose lower left node is this one. */
+    function shadeOf(col, row) {
+        const step = (NET_M * NET_SIDE) / SHADE_SIDE, fine = new Float32Array(SHADE_SIDE ** 2);
+        for (let j = 0; j < SHADE_SIDE; j++) for (let i = 0; i < SHADE_SIDE; i++) fine[j * SHADE_SIDE + i] = measured(col * NET_M + (i + 0.5) * step, row * NET_M + (j + 0.5) * step);
+        return hillshade(fine, SHADE_SIDE, step, typical, gain);
     }
 
     return {
@@ -64,18 +74,18 @@ export function createHeights(frame, zoom = HEIGHT_ZOOM) {
             middle = null;
             // only the tile with the anchor knows what 0 is
             const at = [-corner.left / corner.size, corner.top / corner.size].map(Math.floor);
-            if (x === at[0] && y === at[1] && base === null) { base = measured(0, 0); gain = gainHere({ x, y }); }
+            if (x === at[0] && y === at[1] && base === null) { base = measured(0, 0); typical = steepHere({ x, y }); gain = Math.max(1, Math.min(MOST, SEEN / typical)); }
         },
         drop({ x, y }) { tiles.delete(`${x}/${y}`); last = null; },
         /** Metres above the sea at a place; null until the tile with the anchor is there. */
         over: (x, y) => (base === null ? null : measured(x, y)),
-        /** The net around a place { col, row: its lower left node, heights: row after row to the north }; null when there is nothing new to say. */
+        /** The net around a place { col, row: its lower left node, heights: row after row to the north, shade: hillshade() }; null when there is nothing new to say. */
         around(x, y) {
             if (base === null || !tiles.size || (middle && Math.hypot(x - middle[0], y - middle[1]) < MOVE_ON_M)) return null;
             middle = [x, y];
             const col = Math.round(x / NET_M) - NET_SIDE / 2, row = Math.round(y / NET_M) - NET_SIDE / 2, heights = new Float32Array(NET_SIDE ** 2);
             for (let j = 0; j < NET_SIDE; j++) for (let i = 0; i < NET_SIDE; i++) heights[j * NET_SIDE + i] = (measured((col + i) * NET_M, (row + j) * NET_M) - base) * gain;
-            return { col, row, heights };
+            return { col, row, heights, shade: shadeOf(col, row) };
         }
     };
 }

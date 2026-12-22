@@ -11,9 +11,11 @@
 //   reach(metres)          the circle around the child
 //   turn(dx, dy)           a finger went this far: the view turns around the child and tilts
 //   ease(level)            a slow phone: 1 = show a little less, 2 = as little as looks right
-import { CircleGeometry, Mesh, PerspectiveCamera, PlaneGeometry, Scene, SphereGeometry, Vector3, WebGLRenderer } from 'three';
+import { Mesh, PerspectiveCamera, PlaneGeometry, Scene, SphereGeometry, Vector3, WebGLRenderer } from 'three';
 import { topScreen } from '../../back.js';
+import { watchCompass } from '../compass.js';
 import { distanceMeters } from '../geo.js';
+import { between, createLook, ease } from '../look.js';
 import { ORBIT_START_PX, orbit } from '../orbit.js';
 import { WALKABLE_WAYS } from '../publicLand.js';
 import { createFrame } from '../tiles/frame.js';
@@ -23,12 +25,13 @@ import { DAYLIGHT } from '../three/daylight.js';
 import { eyeOf, overLand, pixelsPerMetre, sideways, turnTowards } from '../three/eye.js';
 import { createFigures } from './solid/figures.js';
 import { HEIGHTS_BY, creditLine } from './credit.js';
-import { figureMaterial, flatMaterial, shared, skyMaterial } from './solid/materials.js';
+import { createMarker } from './solid/marker.js';
+import { figureMaterial, shared, skyMaterial } from './solid/materials.js';
 import { plantSheet } from './solid/pictures.js';
 import { createPointers } from './solid/pointers.js';
 import { PIECE_ZOOM } from '../three/land.js';
 import { createRelief, hitLand } from '../three/relief.js';
-import { FETCH_M, HAZE, ME_M, VIEW } from '../three/scale.js';
+import { FETCH_M, HAZE, VIEW } from '../three/scale.js';
 import { createSkins } from './solid/skins.js';
 import { LAYER, createWorld } from './solid/world.js';
 
@@ -40,7 +43,12 @@ const NEW_FRAME_M = 15000;
 const CALM_FPS = 15;
 /** While a dragon walks in sight. */
 const WALK_FPS = 30;
-const GLIDE_MS = 600;
+/** The view turns to a dragon in this time. */
+const TURN_MS = 600;
+/** The child walks to its new place on the map: from one fix of the location to the next, or faster when it is far. */
+const walkMs = (metres) => Math.min(2600, 1000 + metres * 12);
+/** Farther than this at once nobody walked. */
+const JUMP_M = 400;
 
 const ratioUpTo = (most) => Math.min(window.devicePixelRatio || 1, most);
 
@@ -92,8 +100,10 @@ export function createView(container, { at, metres, on }) {
     let gotTile = false;
     /** Where the eye looks now and where it is going: the child. */
     const view = { x: 0, y: 0, distance: VIEW.distance, pitch: VIEW.pitch, bearing: 0 };
-    let glide = null, turn = null;
-    const pointers = createPointers(container, (dragon) => { turn = { from: view.bearing, to: view.bearing + sideways(view, dragon.x, dragon.y), start: performance.now() }; });
+    let glide = null, turn = null, before = 0;
+    const look = createLook(VIEW.flattest), byFinger = () => look.finger(performance.now() / 1000);
+    watchCompass(look.phone);
+    const pointers = createPointers(container, (dragon) => { byFinger(); turn = { from: view.bearing, to: view.bearing + sideways(view, dragon.x, dragon.y), start: performance.now() }; });
     /** Everything that stands: { place on earth, figure }. */
     const standing = new Set();
 
@@ -102,15 +112,8 @@ export function createView(container, { at, metres, on }) {
         return things && thingsUnder(things, ...frame.toXY(lat, lon));
     };
 
-    // ---- the child itself; the ring around it is drawn with the ground ----
-    const disc = (radius, color, order) => {
-        const mesh = new Mesh(new CircleGeometry(radius, 48), flatMaterial(color, 1));
-        mesh.renderOrder = LAYER.figure + order;
-        scene.add(mesh);
-        return mesh;
-    };
-    const BLUE = [0.18, 0.49, 0.96];
-    const pulse = disc(ME_M, BLUE, 2), rim = disc(ME_M * 0.85, [1, 1, 1], 3), dot = disc(ME_M * 0.62, BLUE, 4);
+    // the child itself; how far it reaches is drawn with the ground
+    const marker = createMarker(scene, touch);
 
     // ---- the land: a worker fetches and builds it, here it is only put up ----
     const land = new Worker(new URL('./solid/land-worker.js', import.meta.url), { type: 'module' });
@@ -194,7 +197,7 @@ export function createView(container, { at, metres, on }) {
     new ResizeObserver(measure).observe(container);
     // the graphics card gets all shaders beforehand and works on them by itself: the first picture does not wait for it
     const samples = new Scene();
-    for (const material of [...world.materials(), sky.material, figureMaterial(null), dot.material]) samples.add(new Mesh(new PlaneGeometry(), material));
+    for (const material of [...world.materials(), sky.material, figureMaterial(null), ...marker.materials]) samples.add(new Mesh(new PlaneGeometry(), material));
     const prepared = renderer.compileAsync(samples, camera).catch((error) => console.warn(error));
 
     function draw(now) {
@@ -203,18 +206,25 @@ export function createView(container, { at, metres, on }) {
         // one painting and a few houses at a time
         if (skins.step() | world.build(now)) dirty = true;
         if (glide) {
-            const done = Math.min(1, (now - glide.start) / GLIDE_MS), soft = done * done * (3 - 2 * done);
+            const done = Math.min(1, (now - glide.start) / glide.takes), soft = done * (1 + done * (1 - done));
             view.x = glide.from[0] + (glide.to[0] - glide.from[0]) * soft;
             view.y = glide.from[1] + (glide.to[1] - glide.from[1]) * soft;
             if (done === 1) glide = null;
             dirty = true;
         }
         if (turn) {
-            const done = Math.min(1, (now - turn.start) / GLIDE_MS);
+            const done = Math.min(1, (now - turn.start) / TURN_MS);
             view.bearing = turnTowards(turn.from, turn.to, done * done * (3 - 2 * done));
             if (done === 1) turn = null;
             dirty = true;
+        } else {
+            const { bearing, pitch } = look.wants(now / 1000), seconds = Math.min(0.2, (now - before) / 1000);
+            const round = bearing === null ? 0 : ease(between(view.bearing, bearing), seconds), tilt = pitch === null ? 0 : ease(pitch - view.pitch, seconds);
+            view.bearing += round;
+            view.pitch += tilt;
+            if (round || tilt) dirty = true;
         }
+        before = now;
         if (!dirty && (still || now - drawnAt < 1000 / (figures.walking() ? WALK_FPS : CALM_FPS))) return;
         dirty = false;
         drawnAt = now;
@@ -227,16 +237,14 @@ export function createView(container, { at, metres, on }) {
         world.around(view.x, view.y, camera.position);
         shared.reach.value.set(view.x, view.y, reach);
         camera.updateMatrixWorld();
+        shared.child.value.set(view.x, view.y, floor + 5).applyMatrix4(camera.matrixWorldInverse);
         shared.time.value = seconds % 3600;
         // from farther up one sees farther
         const higher = Math.max(0, view.distance - VIEW.distance);
         shared.hazeAt.value.set(HAZE.from + higher, HAZE.to + higher);
         shared.right.value.set(...right);
         shared.lift.value = Math.min(1.5, 1 / Math.sin((Math.max(30, view.pitch) * Math.PI) / 180));
-        for (const mesh of [pulse, rim, dot]) mesh.position.set(view.x, view.y, floor);
-        const beat = still ? 0.5 : (seconds % 2) / 2;
-        pulse.scale.setScalar(1 + beat * 1.2);
-        pulse.material.uniforms.color.value.w = 0.35 * (1 - beat);
+        marker.update(view.x, view.y, floor, camera.position.distanceTo({ x: view.x, y: view.y, z: floor }), still ? null : seconds, Boolean(glide));
         figures.update(seconds, camera, width, height, (away) => pixelsPerMetre(away, VIEW.angle, height));
         pointers.update(view, figures.dragons());
         renderer.render(scene, camera);
@@ -244,6 +252,7 @@ export function createView(container, { at, metres, on }) {
 
     credit(me);
     layOut();
+    look.at(0, 0, true);
     measure();
     prepared.then(() => requestAnimationFrame(draw));
     // the game may ask at once; it learns more with every piece that arrives (on.settled)
@@ -282,11 +291,13 @@ export function createView(container, { at, metres, on }) {
             if (distanceMeters(frame.anchor, me) > NEW_FRAME_M) {
                 view.x = view.y = 0;
                 glide = null;
+                look.at(0, 0, true);
                 layOut();
                 return;
             }
             const to = frame.toXY(me.lat, me.lon);
-            if (jump > 0) glide = { from: [view.x, view.y], to, start: performance.now() };
+            look.at(...to, jump > JUMP_M);
+            if (jump > 0) glide = { from: [view.x, view.y], to, start: performance.now(), takes: walkMs(jump) };
             lookAround();
         },
         reach(next) {
@@ -295,6 +306,7 @@ export function createView(container, { at, metres, on }) {
             touch();
         },
         turn(dx, dy) {
+            byFinger();
             turn = null;
             Object.assign(view, orbit(view, dx, dy, VIEW.flattest));
             touch();

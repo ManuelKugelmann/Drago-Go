@@ -8,6 +8,7 @@ import { createBuilder } from './builder.js';
 import { SLOPED, addHouse, roofChoice } from './house.js';
 import { crownTowers, markChurches } from './churches.js';
 import { inside, middle, signedArea } from './rings.js';
+import { WINDOW_M } from './surfaces.js';
 
 export const BLOCK_M = 160;
 const WALLS = [WORLD_COLORS.wall, '#f7ecd6', '#eed3ae', '#e9d9c6'].map(rgbOf);
@@ -34,6 +35,9 @@ export function wallOf(colour, plain) {
  * dragons and the child would vanish behind it. A church tower is still the tallest thing around.
  */
 export const raised = (metres) => (metres <= 8 ? metres : Math.min(32, 8 + (metres - 8) * 0.3));
+
+/** Walls are whole storeys high, or their painted windows would be stretched. Only what is lower than a door stays as it is. */
+export const storeyed = (metres) => (metres < WINDOW_M * 0.6 ? metres : Math.max(1, Math.round(metres / WINDOW_M)) * WINDOW_M);
 
 /** What the map says of a building whose height nobody has told. */
 const HEIGHT_UNKNOWN_M = 5;
@@ -170,7 +174,8 @@ export function raiseBlock(block, frame) {
         // a flat roof is tiled like the sloped ones, only a hall gets a light lid
         const hall = Math.abs(signedArea(ring)) > LID_FROM_M2;
         const deck = LIDS[(pick >>> 20) % LIDS.length], lid = church ? tone : hall ? deck : ROOFS[(pick >>> 20) % TILES];
-        addHouse(builder, ring, holes, height, base, { wall, roof: top === 'dome' ? COPPER : top === 'spire' ? spire : tone, top: lid, deck, church: Boolean(church), modern }, top ?? kind);
+        // the tip of a tower is as high as it is told; what stands on something begins where that ends
+        addHouse(builder, ring, holes, church || top ? height : storeyed(height), church ? base : storeyed(base), { wall, roof: top === 'dome' ? COPPER : top === 'spire' ? spire : tone, top: lid, deck, church: Boolean(church), modern }, top ?? kind);
         while (stands.length < builder.count * 2) stands.push(...stand);
     }
     return { ...builder.mesh(), stands: Float32Array.from(stands) };

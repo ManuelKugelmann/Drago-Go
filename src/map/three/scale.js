@@ -4,18 +4,18 @@
  * How tall the things of the game stand. On a phone a dragon is as large as a big tree, or it would not be found; a large screen
  * shows everything larger, so there it is only a little taller than a house.
  */
-const SIZES = { phone: { dragon: 24, bush: 11, lure: 13 }, large: { dragon: 16, bush: 7, lure: 9 } };
+const SIZES = { phone: { dragon: 24, bush: 11, lure: 13, me: 17 }, large: { dragon: 16, bush: 7, lure: 9, me: 13 } };
 /** Is a screen this small, in points of the page, held in a hand? Either way up. */
 export const isPhone = (width, height) => Math.min(width, height) < 700;
 export const sizesOn = (width, height) => (isPhone(width, height) ? SIZES.phone : SIZES.large);
-/** The dot where the child is. */
+/** The ring on the ground where the child is. */
 export const ME_M = 5;
 
-/** The view: how far the eye is from the child, how steep it looks (0 = straight down), how wide it sees (degrees, upright). */
-export const VIEW = { distance: 270, nearest: 120, farthest: 460, pitch: 65, flattest: 76, angle: 48 };
+/** The view: how far the eye is from the child, how steep it looks (0 = straight down, 90 = level with the ground), how wide it sees (degrees, upright). */
+export const VIEW = { distance: 270, nearest: 90, farthest: 380, pitch: 65, flattest: 87, angle: 48 };
 
 /** From here on things fade into the haze, and beyond the second number nothing is built. */
-export const HAZE = { from: 420, to: 950 };
+export const HAZE = { from: 560, to: 960 };
 /** Houses are built up to this distance from the child. */
 export const HOUSES_M = 620;
 /** The map is fetched up to this distance. */

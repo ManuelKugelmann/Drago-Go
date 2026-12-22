@@ -1,6 +1,7 @@
 // How the shapes of the 3D map are painted: small shaders without lights (the light is baked into the colours), all
 // of them fading into the same haze. Colours are used as they are, without conversion.
 import { BODY_M, CLUMPS, CROWNS, FADE_M, TREES } from '../../three/crowns.js';
+import { STEEPEST } from '../../three/hillshade.js';
 import { EYE_M, RIM_M } from '../../three/horizon.js';
 import { NET_M, NET_SIDE } from '../../three/relief.js';
 import { COMING_UP_M } from '../../three/scale.js';
@@ -22,8 +23,12 @@ export const shared = {
     net: { value: null },
     netAt: { value: new Vector2() },
     risen: { value: 0 },
+    // the light on the hills, over the whole net (three/hillshade.js)
+    lie: { value: null },
     /** The child and how far it reaches: x, y, metres. */
     reach: { value: new Vector3() },
+    /** The child as the eye sees it: to the right, up, towards the eye, in metres. */
+    child: { value: new Vector3(0, 0, -270) },
     /** The direction "to the right" on the ground, as the eye sees it: upright pictures turn to it. */
     right: { value: new Vector2(1, 0) },
     /** Upright pictures grow by this when they are seen from above, so they do not look squashed. */
@@ -42,8 +47,19 @@ const LAND = `uniform highp sampler2D net; uniform vec2 netAt; uniform float ris
         return risen * (east ? low + (side - low) * f.x + (high - side) * f.y : low + (high - side) * f.x + (side - low) * f.y);
     }
     float grown() { return modelMatrix[2][2]; }`;
-// clear(): what stands right before the eye is seen through.
-const HAZE = 'uniform vec3 haze, light; uniform vec2 hazeAt; varying vec3 vSeen; float far() { return smoothstep(hazeAt.x, hazeAt.y, length(vSeen)); } float clear() { return smoothstep(35.0, 65.0, length(vSeen)); } vec3 hazed(vec3 c) { return mix(c * light, haze, far()); }';
+// clear(): what stands right before the eye is seen through. open(): so are the trees between the eye and the child.
+// hazed(): the farther, the more of the blue air lies before a thing – its dark and its warm tones go first –, and in the end all is haze.
+const HAZE = `uniform vec3 haze, blue, light, child; uniform vec2 hazeAt; varying vec3 vSeen;
+    float far() { return smoothstep(hazeAt.x, hazeAt.y, length(vSeen)); }
+    float clear() { return smoothstep(35.0, 65.0, length(vSeen)); }
+    float open() {
+        float way = length(child), along = dot(vSeen, child) / way;
+        return along > way - 4.0 ? 1.0 : 0.22 + 0.78 * smoothstep(7.0, 15.0, length(vSeen - child / way * along));
+    }
+    vec3 hazed(vec3 c) {
+        vec3 left = exp(-max(length(vSeen) - 260.0, 0.0) / hazeAt.y * vec3(1.05, 0.72, 0.42));
+        return mix(mix(mix(haze, blue, 0.55), c * light, left), haze, far());
+    }`;
 
 // The painting of a surface as a factor: middle grey is 1. Seen once more much larger and turned, so a wide meadow does
 // not look like wallpaper.
@@ -56,11 +72,21 @@ const SKIN = `precision highp sampler2DArray; uniform sampler2DArray skins; unif
     }`;
 const skinned = (skins) => ({ ...shared, skins: { value: skins }, repeat: { value: REPEAT_M } });
 
-// Slopes towards the upper left lie in the light, those away from it in the shade: without this nobody sees that the land has hills.
-const SLOPE = `float sunny(vec2 at) {
-        vec2 up = vec2(land(at + vec2(${NET_M}.0, 0.0)) - land(at - vec2(${NET_M}.0, 0.0)), land(at + vec2(0.0, ${NET_M}.0)) - land(at - vec2(0.0, ${NET_M}.0))) / ${NET_M * 2}.0;
-        float lit = dot(up, vec2(0.62, -0.78));
-        return 1.0 + clamp(lit * 2.6, -0.34, 0.20);
+// The light on the hills (three/hillshade.js): warm on the slopes that face the sun, cool and blue in the shade. lying(): -1 to 1 the sun on a place, and how steep it is.
+const LYING = `uniform sampler2D lie; uniform vec2 netAt; uniform float risen;
+    vec2 lying(vec2 at) { vec2 seen = texture2D(lie, (at / ${NET_M}.0 - netAt) / ${NET_SIDE}.0).rg; return vec2(seen.r * 2.0 - 1.0, seen.g * ${STEEPEST.toFixed(1)}) * risen; }
+    vec3 sunlit(float sun) { return sun > 0.0 ? mix(vec3(1.0), vec3(1.26, 1.18, 0.98), sun) : mix(vec3(1.0), vec3(0.52, 0.61, 0.80), -sun); }`;
+
+// Where a slope grows steep the grass gets thin and shows the earth, and the steepest places are bare rock.
+const SLOPES = `vec3 slopes(vec3 grown, vec2 at, float steep, vec3 down) {
+        if (steep < 0.24) return grown;
+        vec3 soil = skin(${SURFACE.earth}.0, at);
+        float torn = steep + 0.5 * (soil.g - 1.0), dry = smoothstep(0.40, 0.70, torn), bare = smoothstep(0.78, 1.04, torn);
+        vec3 c = mix(grown, mix(grown * vec3(1.10, 0.98, 0.78), vec3(0.66, 0.55, 0.40) * soil, 0.75), dry);
+        if (bare <= 0.0) return c;
+        // its layers lie level: across the slope the painting goes by the height
+        vec3 stone = mix(skin(${SURFACE.rock}.0, vec2(at.x, down.z * 1.3)), skin(${SURFACE.rock}.0, vec2(at.y, down.z * 1.3)), smoothstep(-0.12, 0.12, abs(down.x) - abs(down.y)));
+        return mix(c, vec3(0.72, 0.69, 0.62) * stone, bare);
     }`;
 
 // Ploughed land is parted into fields that lie one beside the other, along its longest edge: each has its own brown and its own furrows, and a green edge.
@@ -90,20 +116,24 @@ const CLOUDS = 'uniform float time; float clouds(vec2 at) { vec2 p = at / 95.0 -
 export function groundMaterial(skins, bare = false) {
     return new ShaderMaterial({
         uniforms: skinned(skins),
-        vertexShader: `attribute vec4 look; ${bare ? '' : 'attribute vec2 on;'} varying vec3 vColor, vOn; varying vec2 vAt; varying float vSurface; ${FAR} ${LAND} ${SLOPE}
+        vertexShader: `attribute vec4 look; ${bare ? '' : 'attribute vec2 on;'} varying vec3 vColor, vOn, vDown; varying vec2 vAt; varying float vSurface; ${FAR} ${LAND}
             void main() {
-                vAt = (modelMatrix * vec4(position.xy, 0.0, 1.0)).xy; vColor = look.rgb / 255.0 * sunny(vAt); vSurface = look.a;
+                vAt = (modelMatrix * vec4(position.xy, 0.0, 1.0)).xy; vColor = look.rgb / 255.0; vSurface = look.a;
                 vOn = ${bare ? 'vec3(vAt, 0.0)' : `on.x > ${NOWHERE - 1}.5 ? vec3(vAt, 0.0) : on.x > ${CURRENT - CURRENT_STEPS - 1}.0 ? vec3((on - ${CURRENT}.0) / ${CURRENT_STEPS}.0, 2.0) : vec3(on / ${WAY_STEPS}.0, 1.0)`};
                 vec3 place = vec3(vAt, land(vAt)); ${PLACE}
+                vDown = vec3(land(vAt + vec2(20.0, 0.0)) - land(vAt - vec2(20.0, 0.0)), land(vAt + vec2(0.0, 20.0)) - land(vAt - vec2(0.0, 20.0)), place.z) * vec3(0.025, 0.025, 1.0);
             }`,
-        fragmentShader: `uniform vec3 reach; varying vec3 vColor, vOn; varying vec2 vAt; varying float vSurface; ${HAZE} ${SKIN} ${CLOUDS} ${FIELDS}
+        fragmentShader: `uniform vec3 reach; varying vec3 vColor, vOn, vDown; varying vec2 vAt; varying float vSurface; ${HAZE} ${SKIN} ${CLOUDS} ${FIELDS} ${LYING} ${SLOPES}
             void main() {
                 float surface = floor(vSurface + 0.5);
+                vec2 hill = lying(vAt);
                 vec3 c;
                 if (surface == ${SURFACE.water}.0) {
                     // two layers of ripples: a stream carries them along, on a lake they drift past each other
                     vec2 one = vOn.xy + (vOn.z > 0.5 ? vec2(-1.7, 0.0) : vec2(0.35, 0.12)) * time, two = (vOn.xy + (vOn.z > 0.5 ? vec2(-1.1, 0.0) : vec2(-0.22, 0.30)) * time) * 0.63 + 11.0;
                     float share = 0.45;
+                    // on a pond the ripples are short and cross each other
+                    if (vOn.z < 0.5) { one = vec2(one.x * 2.1, one.y * 0.9); two = vec2(two.x * 1.5 + two.y * 0.8, two.y * 1.1 - two.x * 0.6); }
                     if (vOn.z > 1.5) {
                         // the current of a river turns with its bends: each layer runs with it for a while and begins anew while the other one is seen
                         float beat = time / 7.0 + dot(vAt, vec2(0.011, 0.017)), a = fract(beat), b = fract(beat + 0.5);
@@ -117,7 +147,8 @@ export function groundMaterial(skins, bare = false) {
                 else c = vColor * skin(surface, vOn.z > 0.5 ? vOn.yx : vAt);
                 // far away the brush strokes grow calm, or a wide meadow looks woven
                 c = mix(c, vColor, 0.6 * smoothstep(170.0, 480.0, length(vSeen)));
-                c = hazed(c * clouds(vAt));
+                if (surface == ${SURFACE.grass}.0 || surface == ${SURFACE.wood}.0) c = slopes(c, vAt, hill.y, vDown);
+                c = hazed(c * clouds(vAt) * sunlit(surface == ${SURFACE.water}.0 ? 0.3 * hill.x : hill.x));
                 // the ring: how far the child reaches
                 float off = length(vAt - reach.xy) - reach.z, soft = fwidth(off);
                 float ring = max(0.13 * step(off, 0.0), 0.85 * (1.0 - smoothstep(0.9, 0.9 + soft, abs(off))));
@@ -163,7 +194,7 @@ export function houseMaterial(skins) {
 }
 
 // The wind: it swings what stands, and comes in gusts that run over the land.
-const WIND = 'float wind(vec2 at) { float gust = 0.55 + 0.45 * sin(time * 0.42 - dot(at, vec2(0.016, 0.009))); return (0.010 + 0.030 * gust) * sin(time * 1.5 + at.x * 0.21 + at.y * 0.17) + 0.014 * gust; }';
+const WIND = 'float wind(vec2 at) { float gust = 0.55 + 0.45 * sin(time * 0.33 - dot(at, vec2(0.016, 0.009))); return (0.004 + 0.012 * gust) * sin(time * 1.1 + at.x * 0.21 + at.y * 0.17) + 0.007 * gust; }';
 // Small plants come up out of the ground as the child walks towards them.
 const COMING = `uniform vec3 reach;
     float coming(vec4 plant) { return plant.w > ${CELLS.grass - 1}.5 && plant.w < ${CELLS.bush}.5 ? 1.0 - smoothstep(${COMING_UP_M[0]}.0, ${COMING_UP_M[1]}.0, distance(plant.xy, reach.xy)) : 1.0; }`;
@@ -183,7 +214,7 @@ export function plantMaterial(sheet, side) {
         fragmentShader: `uniform sampler2D sheet; varying vec2 vUv; ${HAZE}
             void main() {
                 vec4 c = texture2D(sheet, vUv);
-                float a = clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0) * clear();
+                float a = clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0) * clear() * open();
                 // in the full haze nothing is left to be seen of it
                 if (a < 0.05 || length(vSeen) > hazeAt.y) discard;
                 gl_FragColor = vec4(hazed(c.rgb / max(c.a, 0.01)), a);
@@ -246,7 +277,7 @@ export function crownMaterial(sheet, side) {
         fragmentShader: `uniform sampler2D sheet; varying vec2 vUv; varying vec3 vLit, vDim; varying float vSun, vThere; ${HAZE}
             void main() {
                 vec4 c = texture2D(sheet, vUv);
-                float a = clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0) * clear() * vThere;
+                float a = clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0) * clear() * open() * vThere;
                 if (a < 0.05 || length(vSeen) > hazeAt.y) discard;
                 vec3 paint = c.rgb / max(c.a, 0.01);
                 if (vSun >= 0.0) {
@@ -322,7 +353,7 @@ export function houseShadowMaterial() {
 /** One upright figure (a dragon). picture: a film strip of `frames` pictures side by side. */
 export function figureMaterial(picture) {
     return new ShaderMaterial({
-        uniforms: { ...shared, picture: { value: picture }, film: { value: new Vector2(0, 1) }, foot: { value: 0 }, bounce: { value: new Vector2(1, 0) }, side: { value: 1 }, glow: { value: 0 } },
+        uniforms: { ...shared, picture: { value: picture }, film: { value: new Vector2(0, 1) }, foot: { value: 0 }, bounce: { value: new Vector2(1, 0) }, side: { value: 1 }, glow: { value: 0 }, seen: { value: 1 } },
         vertexShader: `uniform vec2 right, film, bounce; uniform float lift, foot, side; varying vec2 vUv; ${FAR}
             void main() {
                 // bounce: how high it is stretched, and how far it hops off the ground (share of its height); side: 1 looks to the right, -1 to the left
@@ -330,10 +361,10 @@ export function figureMaterial(picture) {
                 vUv = vec2((film.x + 0.5 + position.x) / film.y, position.y);
                 ${PLACE}
             }`,
-        fragmentShader: `uniform sampler2D picture; uniform float glow; varying vec2 vUv; ${HAZE}
+        fragmentShader: `uniform sampler2D picture; uniform float glow, seen; varying vec2 vUv; ${HAZE}
             void main() {
                 vec4 c = texture2D(picture, vUv);
-                float a = c.a * clear();
+                float a = c.a * clear() * seen;
                 if (a < 0.02) discard;
                 vec3 lit = c.rgb / max(c.a, 0.01);
                 // a dragon stays clear to see, also at night
@@ -343,13 +374,13 @@ export function figureMaterial(picture) {
     });
 }
 
-/** Something flat on the ground that is seen through houses and hills, too: the place of the child. */
+/** Something flat that lies on the ground, under all that stands there: the place of the child. */
 export function flatMaterial(color, alpha) {
     return new ShaderMaterial({
         uniforms: { ...shared, color: { value: new Vector4(...color, alpha) } },
-        vertexShader: `${FAR} void main() { vec3 place = (modelMatrix * vec4(position, 1.0)).xyz; ${PLACE} }`,
+        vertexShader: `${FAR} ${LAND} void main() { vec2 at = (modelMatrix * vec4(position, 1.0)).xy; vec3 place = vec3(at, land(at)); ${PLACE} gl_Position = projectionMatrix * vec4(seen.xyz * 0.995, 1.0); }`,
         fragmentShader: `uniform vec4 color; ${HAZE} void main() { gl_FragColor = vec4(mix(color.rgb, haze, far()), color.a); }`,
-        side: DoubleSide, transparent: true, depthTest: false, depthWrite: false
+        side: DoubleSide, transparent: true, depthWrite: false
     });
 }
 
@@ -412,7 +443,7 @@ export function skyMaterial(skins) {
                 float cloud = texture(skins, vec3(at * 0.34 + time * 0.0006, ${SURFACE.sky}.0)).r;
                 c = mix(c, light, cloud * smoothstep(0.02, 0.2, up) * mix(0.85, 0.25, lamps));
                 // stars come out with the lamps
-                vec2 field = at * 26.0; vec2 one = floor(field);
+                vec2 field = vec2(atan(to.y, to.x), asin(up)) * 19.0; vec2 one = floor(field);
                 float star = fract(sin(dot(one, vec2(41.3, 289.1))) * 4375.5);
                 c += vec3(1.0, 0.95, 0.8) * step(0.93, star) * (1.0 - smoothstep(0.05, 0.16, length(fract(field) - 0.5))) * smoothstep(0.7, 1.0, lamps) * smoothstep(0.05, 0.25, up);
                 gl_FragColor = vec4(c, 1.0);

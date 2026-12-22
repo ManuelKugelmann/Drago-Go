@@ -193,6 +193,30 @@ function earth(paper) {
     pebbles(paper, 34, [2, 4.5], [1.02, 1.2]);
 }
 
+/** Bare rock: slabs that lie in layers, lit along their upper edge, with cracks and a little moss. */
+function rock(paper) {
+    const { ctx, between, at } = paper;
+    wash(paper, 26, 0.16, 0.6);
+    for (let i = 0; i < 190; i++) {
+        const x = between(0, SIZE), y = between(0, SIZE), w = between(26, 78), h = between(9, 24), lean = 0.16 * Math.sin((x / SIZE) * TAU) + between(-0.12, 0.12), l = between(0.86, 1.1), warm = between(-0.4, 0.5);
+        const edge = Array.from({ length: 7 }, (_, n) => between(-0.3, 0.3) * h * (n % 6 ? 1 : 0.3));
+        at(x, y, w, () => {
+            ctx.rotate(lean);
+            const slab = (dy, light, alpha) => {
+                ctx.fillStyle = tone(light, warm, alpha);
+                ctx.beginPath(); ctx.moveTo(-w, dy);
+                edge.forEach((up, n) => ctx.lineTo(-w + ((n + 0.5) / 7) * w * 2, dy - h * 0.7 + up));
+                ctx.lineTo(w, dy); ctx.quadraticCurveTo(0, dy + h * 0.8, -w, dy); ctx.fill();
+            };
+            slab(4, 0.62, 0.55); slab(0, l, 0.92);
+            ctx.fillStyle = tone(l * 1.2, warm + 0.3, 0.6);
+            ctx.save(); ctx.translate(between(-0.2, 0.2) * w, -h * 0.45); dab(ctx, w * 1.2, 3.2); ctx.restore();
+        });
+    }
+    dabs(paper, 70, { length: [18, 52], width: [1.2, 2.6], light: [0.5, 0.66], alpha: 0.6, turn: 1.2, wild: 0.7, follow: 0.2 });
+    dabs(paper, 60, { length: [12, 30], width: [4, 9], light: [0.86, 1.0], warm: [-1.6, -0.8], alpha: 0.4 });
+}
+
 function tiles({ ctx, between }) {
     // round-bottomed tiles, each row over the one below: painted from the eaves up. y runs down the roof
     const rows = 9, cols = 12, h = SIZE / rows, w = SIZE / cols;
@@ -356,7 +380,7 @@ function sky({ ctx, between, at }) {
 }
 
 /** What is seen first is painted first. */
-const PAINTERS = { grass, sky, wall, tiles, paving, church, wood, gravel, earth, water, field, lid };
+const PAINTERS = { grass, sky, wall, tiles, paving, church, wood, gravel, earth, water, field, lid, rock };
 const GLAZED = [wall, church];
 
 for (const [name, paint] of Object.entries(PAINTERS)) {

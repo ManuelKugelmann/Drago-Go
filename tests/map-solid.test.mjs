@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { VIEW, WAY_M, sizesOn } from '../src/map/three/scale.js';
 import { dragonPoints, eyeOf, outOfSight, pixelsPerMetre, sideways, turnTowards } from '../src/map/three/eye.js';
 import { LAND, groundOf } from '../src/map/three/ground.js';
-import { blocksOf, raiseBlock, raised, wallOf } from '../src/map/three/houses.js';
+import { blocksOf, raiseBlock, raised, storeyed, wallOf } from '../src/map/three/houses.js';
 import { besideWays, countedTrees, smallPlants, strewnTrees } from '../src/map/three/plants.js';
 import { REPEAT_M, SURFACE } from '../src/map/three/surfaces.js';
 import { CELLS, FILES, SHEET_SIDE } from '../src/map/three/sheet-cells.js';
@@ -66,6 +66,7 @@ test('houses: low ones as they are, tall ones pressed down, and taller stays tal
     assert.equal(raised(5), 5);
     for (let metres = 1; metres < 80; metres++) assert.ok(raised(metres + 1) > raised(metres));
     assert.ok(raised(20) < 12 && raised(300) <= 32);
+    assert.deepEqual([1.5, 2.2, 4.4, 5, 8, 11.6].map(storeyed), [1.5, 3, 3, 6, 9, 12], 'whole storeys, or the windows are cut or stretched');
 });
 
 test('houses: the same house looks the same from every start place', () => {

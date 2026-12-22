@@ -333,6 +333,8 @@ export async function openMap(root, { test = false } = {}) {
         const scene = sceneFor(view.under(here.lat, here.lon) ?? [], dragon.category, SCENES);
         const { joined } = await startEncounter(dragon, { scene, returning: true, flat: calm });
         inEncounter = false;
+        // the dragon may have been given a berry
+        showFood(await load('food', START_FOOD));
         if (!joined) return;
         await cameBack(friend.id, { found: true });
         hideExplorer();
@@ -461,6 +463,8 @@ export async function openMap(root, { test = false } = {}) {
         const scene = sceneFor(view.under(here.lat, here.lon) ?? [], dragon.category, SCENES);
         const { joined } = await startEncounter(dragon, { first: friends.length === 0, scene, flat: calm });
         inEncounter = false;
+        // the dragon may have been given a berry
+        showFood(await load('food', START_FOOD));
         if (!joined) return;
         const friend = {
             id: `${dragon.seed}-${Date.now()}`,

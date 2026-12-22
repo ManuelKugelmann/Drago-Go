@@ -5,7 +5,8 @@ import { tileAt } from '../src/map/geo.js';
 import { createBuilder } from '../src/map/three/builder.js';
 import { addArea } from '../src/map/three/area.js';
 import { eyeOf, overLand } from '../src/map/three/eye.js';
-import { HEIGHT_PX, HEIGHT_ZOOM, NET_M, NET_SIDE, createHeights, createRelief, heightsOf, hitLand } from '../src/map/three/relief.js';
+import { blurred, hillshade } from '../src/map/three/hillshade.js';
+import { HEIGHT_PX, HEIGHT_ZOOM, NET_M, NET_SIDE, createHeights, createRelief, heightsOf, hitLand, SHADE_SIDE } from '../src/map/three/relief.js';
 import { curved, junctionsOf } from '../src/map/three/bends.js';
 import { groundOf } from '../src/map/three/ground.js';
 import { WAY_M } from '../src/map/three/scale.js';
@@ -37,7 +38,7 @@ test('heights: the colours of a picture are metres, and a hole in it is no abyss
 
 test('relief: flat until heights are there, then the anchor is at 0 and the land follows what was measured', () => {
     const { heights, relief } = hilly(), gain = heights.gain();
-    assert.ok(gain > 1.5 && gain < 2.3, 'gentle hills are built steeper, or nobody would see them');
+    assert.ok(gain > 1.8 && gain <= 3.6, `gentle hills are built steeper, or nobody would see them: ${gain}`);
     assert.equal(createRelief().at(40, -90), 0);
     close(relief.at(0, 0), 0, 0.01);
     for (let i = 0; i < 200; i++) { const x = (i * 37) % 900 - 450, y = (i * 53) % 700 - 350; close(relief.at(x, y), (hills(x, y) - hills(0, 0)) * gain, 1.6 * gain); }
@@ -53,11 +54,26 @@ test('heights: hills are as steep whichever tile comes first', () => {
 });
 
 test('heights: mountains are as high as they are', () => {
-    const heights = createHeights(frame), relief = createRelief(), slope = (x) => 900 + x * 0.3;
+    const heights = createHeights(frame), relief = createRelief(), slope = (x) => 900 + x * 0.6;
     heights.add(own, tileOf(own, slope));
     relief.take(heights.around(0, 0));
     assert.equal(heights.gain(), 1);
-    close(relief.at(600, 0), 180, 1);
+    close(relief.at(600, 0), 360, 1);
+});
+
+test('light on the hills: the slope to the sun is bright, the one behind the hill dark, and flat land as it is', () => {
+    const side = 60, step = 13, ridge = Float32Array.from({ length: side * side }, (_, i) => 20 * Math.exp(-((((i % side) - Math.floor(i / side)) / 9) ** 2)));
+    const seen = hillshade(ridge, side, step, 0.15, 2), at = (i, j) => [seen[(j * side + i) * 2], seen[(j * side + i) * 2 + 1]];
+    assert.ok(at(26, 34)[0] > 170, `the sun comes from the upper left: ${at(26, 34)}`);
+    assert.ok(at(34, 26)[0] < 90, `behind the ridge lies shade: ${at(34, 26)}`);
+    assert.ok(at(26, 34)[1] > 20 && at(5, 55)[1] < 5, 'steep on the ridge, not beside it');
+    assert.ok(Math.abs(at(5, 55)[0] - 128) < 3);
+    const mean = blurred(Float32Array.from({ length: 100 }, (_, i) => i % 10), 10, 2);
+    assert.ok(Math.abs(mean[54] - 4) < 1e-5 && mean[50] < 1.5 && Math.abs(mean[50] - 0.6) < 1e-5, 'the edge goes on beyond the edge');
+    const { shade } = (() => { const heights = createHeights(frame); heights.add(own, tileOf(own, hills)); return heights.around(0, 0); })();
+    assert.equal(shade.length, SHADE_SIDE ** 2 * 2);
+    const suns = shade.filter((_, i) => i % 2 === 0);
+    assert.ok(suns.some((sun) => sun > 200) && suns.some((sun) => sun < 60));
 });
 
 test('heights: a neighbour that comes first does not say what 0 is', () => {

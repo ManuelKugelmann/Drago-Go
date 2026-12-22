@@ -81,7 +81,8 @@ export function thingsUnder(things, x, y) {
             if (near(thing.box, x, y, reach) && thing.parts.some((line) => distanceToLine(x, y, line) <= reach)) hits.push({ order, thing });
         }
     }
-    return hits.sort((a, b) => a.order - b.order).map(({ thing }) => ({ layer: thing.layer, class: thing.class }));
+    // of one layer, what comes later in a piece is drawn over what came before
+    return hits.reverse().sort((a, b) => a.order - b.order).map(({ thing }) => ({ layer: thing.layer, class: thing.class }));
 }
 
 /** Those of the things whose box comes within `gap` metres of the point. */
