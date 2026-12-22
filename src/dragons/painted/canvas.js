@@ -2,6 +2,7 @@
 // The canvases have their size at once; the painting appears on them as soon as its sheet has loaded.
 import { MOODS } from '../../data/dragonMoods.js';
 import { topScreen } from '../../back.js';
+import { createPacer } from '../../games/pace.js';
 import { hashText, seeded } from '../random.js';
 import { canMorph, createFigure } from './figure.js';
 import { bodyOf, gaitOf, natureOf, tallOf } from './body.js';
@@ -12,6 +13,7 @@ const MAX_FRAME = 0.05; // a longer gap (tab was hidden) counts as this many sec
 const STILL_RATIO = 3, LIVE_RATIO = 2;
 const IDLE_SECONDS = 2.4, STRIDE = 0.196; // STRIDE: of its height, one round of plain steps (strideOf in rig/pose.js, about the same for all)
 const LIVE_ASPECT = 1.5;
+const SCENE_GAP = 14, ALONE_GAP = 30; // ms between two pictures at least: in a scene that moves with it, and standing on its own
 const WATCH_MS = 1600; // so long it keeps looking where a finger was
 // Where the feet stand and how tall the dragon is, as shares of the picture's height.
 export const SQUARE = { floor: 0.86, height: 0.8 };
@@ -79,6 +81,7 @@ export function covered(canvas, top = topScreen()) {
 }
 
 export function mountPainted(container, dragon, options, onFail) {
+    const pacer = createPacer();
     let current = { ...options }, figure = null, parts = null, turns = null, touched = 0, width = 0, height = 0, ratio = 1, last = 0, frame = 0, onScreen = true, gone = false;
     const motion = createMotion(current, seeded((dragon.seed ^ hashText('motion')) >>> 0));
     const canvas = document.createElement('canvas');
@@ -103,6 +106,7 @@ export function mountPainted(container, dragon, options, onFail) {
 
     function tick(ms) {
         frame = requestAnimationFrame(tick);
+        if (pacer.due(ms, current.onPaint ? SCENE_GAP : ALONE_GAP) === null) return;
         if (covered(canvas)) { last = ms; return; } // nobody sees it: no step, no painting, and no jump afterwards
         if (motion.target && ms - touched > WATCH_MS) lookAt(motion, null);
         step(motion, Math.min(MAX_FRAME, Math.max(0, (ms - last) / 1000)));

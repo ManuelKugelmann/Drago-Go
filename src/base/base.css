@@ -281,9 +281,19 @@
 
 /* ---------- things that move ---------- */
 
-.base-glow, .base-light { animation: base-flicker 3.1s ease-in-out infinite; }
-.base-steam path { animation: base-steam 2.8s ease-in-out infinite; }
-.base-steam path + path { animation-delay: -1.4s; }
+.base-light { animation: base-flicker 3.1s ease-in-out infinite; }
+/* steam over the pot and the glow of its fire */
+.base-pot::before, .base-pot::after { content: ''; position: absolute; pointer-events: none; }
+.base-pot::before {
+    left: 20%; right: 20%; bottom: 52%; height: 46%;
+    background: radial-gradient(closest-side at 36% 66%, rgb(255 246 230 / 0.75), transparent), radial-gradient(closest-side at 64% 34%, rgb(255 246 230 / 0.6), transparent);
+    animation: base-steam 3.4s ease-in-out infinite;
+}
+.base-pot::after {
+    left: -10%; right: -10%; bottom: -12%; height: 40%;
+    background: radial-gradient(closest-side, rgb(255 170 70 / 0.55), transparent);
+    animation: base-flicker 2.3s ease-in-out infinite;
+}
 .base-cloud { animation: base-drift 38s ease-in-out infinite alternate; }
 .base-vine { animation: base-swing 6s ease-in-out infinite; }
 

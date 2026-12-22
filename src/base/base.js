@@ -595,7 +595,7 @@ export async function openBase({ berry = false } = {}) {
         // Now and then a dragon walks over to another cavern, or back home.
         const stopWalks = startWalks({
             pick() {
-                if (closed || busy || !layout || time === 'night') return null;
+                if (closed || busy || partner || !layout || time === 'night') return null;
                 // who needs something waits where it is looked after; the dragon at the front stays where it stands
                 const staying = new Set(residents.filter((one) => one.mood === 'sick' || one.mood === 'hungry' || one.friend.id === chosen || one.friend.id === gone
                     || (dragons.has(one.friend.id) && isWalking(dragons.get(one.friend.id)))).map((one) => one.friend.id));

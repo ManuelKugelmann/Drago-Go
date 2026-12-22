@@ -102,6 +102,12 @@ export function createPainter({ root, sizeOf, optionsOf, isCurrent }) {
         paint,
         watch(entry) { watched.set(entry.button, entry); inView.observe(entry.button); },
         unwatch(entry) { watched.delete(entry.button); inView.unobserve(entry.button); },
-        stop() { stopped = true; cancelAnimationFrame(pump); inView.disconnect(); },
+        stop() {
+            stopped = true;
+            cancelAnimationFrame(pump);
+            inView.disconnect();
+            // the strips are kept for the next visit; hanging in here they would keep this whole home alive with them
+            for (const entry of watched.values()) entry.picture.replaceChildren();
+        },
     };
 }

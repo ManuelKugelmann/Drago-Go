@@ -26,12 +26,11 @@ export const THINGS = {
     },
     pot: {
         width: 70, height: 110,
-        svg: () => `<g class="base-steam" fill="none" stroke="#fff6e6" stroke-width="5" stroke-linecap="round" opacity="0.6">
-                <path d="M-10 -58 q-8 -12 0 -24 q8 -12 0 -24"/><path d="M10 -60 q8 -12 0 -24 q-8 -12 0 -24"/></g>
-            <path d="M-28 -48 H28 Q34 -8 14 -6 H-14 Q-34 -8 -28 -48 Z" fill="#5f6f7a" ${INK}/>
+        // steam and the glow of the fire move: they are in base.css, as moving parts of a drawing are painted anew all the time
+        svg: () => `<path d="M-28 -48 H28 Q34 -8 14 -6 H-14 Q-34 -8 -28 -48 Z" fill="#5f6f7a" ${INK}/>
             <rect x="-32" y="-54" width="64" height="9" rx="4" fill="#7d909c" ${INK}/>
             <path d="M-16 -6 L-22 0 M16 -6 L22 0" stroke="#3a2418" stroke-width="5" stroke-linecap="round"/>
-            <ellipse cx="0" cy="0" rx="20" ry="4" fill="#ff9d3c" class="base-glow"/>`,
+            <ellipse cx="0" cy="0" rx="20" ry="4" fill="#ff9d3c"/>`,
     },
     nest: {
         width: 110, height: 40,
@@ -91,7 +90,7 @@ export const THINGS = {
         width: 120, height: 150,
         svg: () => `<path d="M-50 0 V-74 A50 56 0 0 1 50 -74 V0 Z" fill="#1d2c3d" ${INK}/>
             <path d="M-38 0 V-70 A38 44 0 0 1 38 -70 V0 Z" fill="#10202e"/>
-            <ellipse cx="0" cy="-8" rx="34" ry="9" fill="#3fb6d8" class="base-glow"/>
+            <ellipse cx="0" cy="-8" rx="34" ry="9" fill="#3fb6d8"/>
             <path d="M-22 -10 q8 -6 16 0 M4 -6 q8 -6 16 0" fill="none" stroke="#c9f4ff" stroke-width="3" stroke-linecap="round"/>
             <path d="M-56 0 l10 -14 l12 14 M34 0 l10 -12 l12 12" fill="#8d6f58" ${INK}/>`,
     },

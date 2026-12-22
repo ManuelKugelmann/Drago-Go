@@ -98,10 +98,9 @@
 
 /* First time in a game (teach in shell.js): the line that says what to do, and a ring on the thing to touch. */
 .game-say.game-tip { color: var(--accent, #ffb347); font-weight: 700; }
-.game .game-point { outline: 4px solid #ffd66b; outline-offset: 2px; animation: game-point 1.1s ease-in-out infinite alternate; }
-@keyframes game-point {
-    to { outline-offset: 8px; outline-color: rgb(255 214 107 / 0.35); }
-}
+.game .game-point { outline: 4px solid #ffd66b; outline-offset: 3px; animation: game-point 1.1s ease-in-out infinite alternate; }
+/* only what the graphics card moves by itself: a ring that grows would have the whole game painted anew all the time */
+@keyframes game-point { to { scale: 1.05; } }
 @media (prefers-reduced-motion: reduce) {
     .game .game-point { animation: none; }
 }

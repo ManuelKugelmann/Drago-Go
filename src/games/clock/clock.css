@@ -19,7 +19,7 @@
     filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.35));
 }
 .clock-setting .clock-face { touch-action: none; cursor: grab; }
-.clock-face.game-point { border-radius: 50%; }
+.game .clock-face.game-point { border-radius: 50%; animation: none; } /* a drawing that grows is painted anew all the time */
 
 /* the hands turn about the middle of the dial (0,0 of the drawing) */
 .clock-hour, .clock-minute { transform-origin: 0 0; }

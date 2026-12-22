@@ -2,6 +2,7 @@
 // something in a bubble and shows what it would like in wish bubbles. What a wish does is up to the caller.
 import './world.css';
 import { mountDragon } from '../../dragons/canvas.js';
+import { createPacer } from '../../games/pace.js';
 import { element } from '../dom.js';
 import { conditionRow } from '../condition.js';
 import { growthBar } from '../growthBar.js';
@@ -14,6 +15,7 @@ const BACK_SECONDS = 1.1;
 const SWAY_SECONDS = 9; // the camera drifts slowly to and fro, so the depth is felt
 const LIVE_ASPECT = 1.5;
 const EDGE = 8; // px that stay free around the bubbles
+const PICTURE_GAP = 14; // ms from picture to picture at least: about sixty a second, also on a faster screen
 const FADE_MS = 300; // as .world in world.css
 const SUN = { day: 1, dusk: 0.65, night: 0.35 }; // how full the magic sun is
 
@@ -60,8 +62,10 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
         bubble.style.top = `${Math.max(top, y - height - 12 - bubble.offsetHeight)}px`;
         row.style.top = `${Math.min(y + 14, node.clientHeight - row.offsetHeight - EDGE)}px`;
     };
+    const pacer = createPacer();
     const tick = (now) => {
         frame = requestAnimationFrame(tick);
+        if (pacer.due(now, PICTURE_GAP) === null) return;
         const seconds = Math.min(0.1, (now - last) / 1000);
         last = now;
         const goal = way > 0 ? 1 : 0;

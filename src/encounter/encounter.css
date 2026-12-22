@@ -30,7 +30,7 @@
 /* The place in depth; the dragon is drawn there, its own canvas stays where it stands with the child, unseen. */
 .encounter-stage { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .encounter-stage[hidden] { display: none; }
-.encounter-deep .encounter-backdrop { visibility: hidden; }
+.encounter-deep .encounter-backdrop { visibility: hidden; animation: none; }
 .encounter-deep .encounter-picture { opacity: 0; }
 
 .encounter-motes span {
