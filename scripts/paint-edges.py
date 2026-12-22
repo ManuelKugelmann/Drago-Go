@@ -161,17 +161,19 @@ def ivy():
         s.stroke([(x, y - big * 0.4), (x + big * 0.5 * -np.sin(turn), y + big * 0.5 * np.cos(turn))], np.add(tone, 30), 0.8)
     return s
 
-if __name__ == '__main__':
-    strips = []
-    for paint in (eaves, gable, ridge, moss, plaster, stones, grass, ivy):
+def save(paints, out):
+    flat = []
+    for paint in paints:
         strip = paint()
         strip.wash()
-        strips.append(strip.done())
-    flat = np.concatenate(strips)
+        flat.append(strip.done())
+    flat = np.concatenate(flat)
     colour = flat[..., :3] / np.maximum(flat[..., 3:], 1e-3)
     empty = flat[..., 3] < 0.02  # under the empty places lies the strip's own colour, or a smaller picture gets dark rims
     for i in range(8):
         part = slice(i * H, (i + 1) * H)
         colour[part][empty[part]] = np.average(colour[part].reshape(-1, 3), axis=0, weights=flat[part][..., 3].ravel())
-    Image.fromarray((np.dstack([colour, flat[..., 3:]]).clip(0, 1) * 255).round().astype(np.uint8)).save(OUT, quality=90, method=6, exact=True)
-    print(OUT.stat().st_size)
+    Image.fromarray((np.dstack([colour, flat[..., 3:]]).clip(0, 1) * 255).round().astype(np.uint8)).save(out, quality=90, method=6, exact=True)
+    print(out.name, out.stat().st_size)
+
+if __name__ == '__main__': save([eaves, gable, ridge, moss, plaster, stones, grass, ivy], OUT)
