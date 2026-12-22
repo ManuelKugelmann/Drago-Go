@@ -18,10 +18,17 @@ const TAU = Math.PI * 2;
 function layer(ctx, { width, height, half, deep }, art, { color, wash }, veil) {
     ctx.fillStyle = color;
     ctx.fillRect(0, 0, width, height);
-    if (art) {
-        const across = (2 * half) / TILE, along = Math.max(1, Math.round(deep / TILE));
+    const columns = Math.ceil((2 * half) / TILE), rows = 2 * Math.max(1, Math.round(deep / TILE / 2)); // even, so the ends of the picture meet
+    if (art && columns < 14) {
+        const wide = (width * TILE) / (2 * half), tall = height / rows;
         ctx.imageSmoothingQuality = 'high';
-        if (across < 14) for (let i = 0; i < across; i++) for (let k = 0; k < along; k++) ctx.drawImage(art, (i * width) / across, (k * height) / along, width / across + 1, height / along + 1);
+        for (let i = 0; i < columns; i++) for (let k = 0; k < rows; k++) { // every second one mirrored: the paintings do not repeat without a seam
+            ctx.save();
+            ctx.translate((i + 0.5) * wide, (k + 0.5) * tall);
+            ctx.scale(i % 2 ? -1 : 1, k % 2 ? -1 : 1);
+            ctx.drawImage(art, -wide / 2 - 0.5, -tall / 2 - 0.5, wide + 1, tall + 1);
+            ctx.restore();
+        }
     }
     ctx.fillStyle = wash;
     ctx.fillRect(0, 0, width, height);

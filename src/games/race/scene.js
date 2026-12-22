@@ -210,8 +210,9 @@ function drawBoards(ctx, scene, run) {
             }
             x += (archX - x) * near;
             y += (archY - h * 0.42 - y) * near;
-            scale *= 1 + (Math.min(0.9, (LANE * spot.scale) / w) - 1) * near; // side by side, never one over the other
-            x = Math.max((w * scale) / 2, Math.min(view.width - (w * scale) / 2, x));
+            scale *= 1 + (Math.min(0.9, (LANE * spot.scale) / w) - 1) * near;
+            const step = (w - 8) * scale; // on the screen and side by side, never one over the other
+            x = Math.max((lane + 0.5) * step, Math.min(view.width - (2.5 - lane) * step, x));
         }
         if (alpha <= 0) continue;
         if (result && lane === right) {

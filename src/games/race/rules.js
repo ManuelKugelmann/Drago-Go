@@ -59,6 +59,7 @@ const close = (a, b) => a === b || CLOSE_WORDS.some((row) => row.includes(a) && 
 /** True when two of the answers could be right for the question. */
 export function ambiguous(task) {
     if (OVERLAPPING.some((start) => task.question.startsWith(start))) return true;
+    if (task.also?.some((other) => task.choices.includes(other))) return true; // the task itself names a second right answer
     for (const [before, after] of TRANSLATIONS) {
         if (!task.question.startsWith(before) || !task.question.endsWith(after)) continue;
         const word = task.question.slice(before.length, -after.length);
@@ -92,7 +93,7 @@ export function wrongNumbers(random, question, answer) {
 }
 
 function toGate(random, task) {
-    if (task.input !== 'number') return { question: task.question, answer: task.answer, choices: task.choices };
+    if (task.input !== 'number') return { question: task.question, answer: task.answer, choices: task.choices, also: task.also };
     const wrong = wrongNumbers(random, task.question, Number(task.answer));
     return { question: `${task.question} = ?`, answer: task.answer, choices: [task.answer, ...wrong.map(String)] };
 }

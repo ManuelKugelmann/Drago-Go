@@ -12,13 +12,13 @@ export const TUNES = {
     'friend:new': { steps: [0, 2, 4, 5, 7], gap: 0.11, volume: 0.55 },
     'quest:done': { steps: [4, 5, 7], gap: 0.1, volume: 0.5 },
     'island:done': { steps: [0, 4, 2, 5, 4, 7], gap: 0.12, volume: 0.55 },
-    // two light steps, like feet: a stretch was walked
-    'walk:stretch': { steps: [0, 3, 5], gap: 0.13, volume: 0.4, pluck: true },
-    // high and sparkling: a hidden crystal
-    'secret:found': { steps: [5, 7, 6, 7], gap: 0.08, volume: 0.45 },
     // the race: a gust that lifts, a soft cloud, sparks on the way
     'race:right': { steps: [2, 4, 7], gap: 0.07, volume: 0.45 },
     'race:wrong': { steps: [1, 0], gap: 0.16, volume: 0.28 },
     'race:spark': { steps: [6], gap: 0, volume: 0.22, pluck: true },
-    'race:row': { steps: [3, 5, 6, 7], gap: 0.05, volume: 0.32, pluck: true }
+    'race:row': { steps: [3, 5, 6, 7], gap: 0.05, volume: 0.32, pluck: true },
+    // two light steps, like feet: a stretch was walked
+    'walk:stretch': { steps: [0, 3, 5], gap: 0.13, volume: 0.4, pluck: true },
+    // high and sparkling: a hidden crystal
+    'secret:found': { steps: [5, 7, 6, 7], gap: 0.08, volume: 0.45 }
 };

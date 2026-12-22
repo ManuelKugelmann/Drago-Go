@@ -16,7 +16,7 @@ export const GAMES = [
     { id: 'bridge', art: 'game-bridge', name: 'Buchstaben-Brücke', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./bridge/bridge.js') },
     { id: 'sentence', art: 'game-sentence', name: 'Satz-Baumeister', subjects: ['german', 'english', 'italian'], fromGrade: 2, fromGradeFor: { english: 5, italian: 6 }, load: () => import('./sentence/sentence.js') },
     { id: 'ride', art: 'game-ride', name: 'Reihen-Rutsch', subjects: ['math'], fromGrade: 2, load: () => import('./ride/ride.js') },
-    { id: 'race', name: 'Drachenflug', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./race/race.js') },
+    { id: 'race', art: 'game-ride', name: 'Drachenflug', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./race/race.js') },
 ];
 
 // The games that fit the dragon's subject and the grade. Like the tasks, a subject that has no

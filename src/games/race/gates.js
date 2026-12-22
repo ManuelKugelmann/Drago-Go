@@ -90,8 +90,9 @@ export function prepareBoards(gate, wide, tall, ratio) {
     const probe = sheet(1, 1).getContext('2d');
     // the same size of letters on all three, so none looks special
     let size = lines.some((each) => each.length > 1) ? 19 : 30;
-    const fits = () => { probe.font = `800 ${size}px ${FONT}`; return lines.flat().every((line) => probe.measureText(line).width <= wide - 18); };
-    while (size > 12 && !fits()) size -= 1;
+    const font = () => `${size < 18 ? 700 : 800} ${size}px ${FONT}`; // the heaviest letters are too wide for long words
+    const fits = () => { probe.font = font(); return lines.flat().every((line) => probe.measureText(line).width <= wide - 13); };
+    while (size > 12 && !fits()) size -= 0.5;
     return gate.choices.map((text, lane) => {
         const canvas = sheet((wide + 2 * PAD) * ratio, (tall + 2 * PAD + 6) * ratio), ctx = canvas.getContext('2d');
         const [color, light, dark] = LANE_COLORS[lane];
@@ -121,7 +122,7 @@ export function prepareBoards(gate, wide, tall, ratio) {
         ctx.lineWidth = 2.6;
         ctx.stroke();
         ctx.fillStyle = '#33211f';
-        ctx.font = `800 ${size}px ${FONT}`;
+        ctx.font = font();
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         const rows = lines[lane], step = size * 1.08;

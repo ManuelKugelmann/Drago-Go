@@ -114,6 +114,7 @@ test('translations: no gate shows a word that means nearly the same, and foreign
     assert.ok(seen > 10000);
     // the filter does catch the pairs it is there for
     assert.ok(ambiguous({ question: 'Was heißt „laufen“ auf Englisch?', answer: 'run', choices: ['run', 'go', 'sleep'] }));
+    assert.ok(ambiguous({ question: 'Welches Bild ist das?', answer: 'Metapher', also: ['Vergleich'], choices: ['Metapher', 'Vergleich', 'Ironie'] }));
     assert.ok(ambiguous({ question: 'Wozu gehört „fish“?', answer: 'Tiere', choices: ['Tiere', 'Einkaufen', 'Schule'] }));
     assert.ok(!ambiguous({ question: 'Was heißt „laufen“ auf Englisch?', answer: 'run', choices: ['run', 'read', 'sleep'] }));
 });

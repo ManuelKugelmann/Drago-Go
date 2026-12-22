@@ -151,6 +151,29 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   none. With `math:range` closed, a board beyond last year's numbers gives way to the largest board that fits
   them (grade 2: 20 and 20). Backdrop `game-lovers` by the artist.
 
+- **Drachenflug** (`race`, a 16-bit racer seen from behind; the owner: "dragon gliding instead of race car"): the
+  child's own dragon glides low over a winding way with hills. A finger anywhere on the picture says where it
+  flies (left, middle, right third = the three lanes); bends carry it outwards. A question stands on top, its three
+  answers hang on boards in the sky over their lane from the first moment, tied to three arches that come nearer.
+  Right gate: a gust of wind, a roll and sparks; wrong gate: a soft cloud, slower for a moment, the right answer
+  stays on the board. Nothing ends early. Three other dragons fly along beside the way and never through a gate, so
+  following one tells nothing; the place follows from the right gates only (2, `needed` − 2 and `needed` of them
+  pass one dragon each), so first place and a won race are the same thing.
+  The way is measured in seconds, not metres: 7–8 s from question to gate in grades 1–4 (8 gates, 6 win), 4.6 s plus
+  reading time from grade 5 (10 gates, 7 win). The gust is paid for with extra metres, so a fast child does not get
+  less time. This is no countdown: a gate that comes too early costs one gate, not the race. The last two seconds
+  before a gate are straight and level. A race takes 66–82 s when all is right, 85–98 s when all is wrong.
+  Simulated (2000 races each): no finger, one lane for ever or fidgeting wins 1–3 %; a child who knows 75 % of
+  the answers wins 66–76 %, 85 % wins 88–95 %, 95 % wins 99 %.
+  Questions come from the task engine. Exactly one gate may be right, which `tests/games-race.test.mjs` proves: maths
+  answers are read back as values, language items are checked for a wrong answer that is right elsewhere. Six kinds with
+  overlapping groups are left out (`KINDS_WITH_OVERLAP`: a fish is an animal and shopping) and words that mean
+  nearly the same are never offered against each other (`CLOSE_WORDS`, both in `src/data/closeWords.js`; the pairs
+  were found by reading the lists, not by a machine).
+  The dragon from behind is drawn by code in the colours and marks of its painting (`src/data/dragonBacks.js`, one
+  row per species; `src/games/race/back.js`), because the painted sheets show it from the side only. The land is that of
+  the dragon's category (`src/data/raceLands.js`); a water dragon flies along a river.
+
 ## Idea pool
 
 ### Numbers and arithmetic
