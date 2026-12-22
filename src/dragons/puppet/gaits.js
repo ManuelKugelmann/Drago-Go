@@ -8,16 +8,21 @@ const wave = (t) => Math.sin(t * TAU);
 const ease = (t) => t * t * (3 - 2 * t);
 const mix = (a, b, t) => a + (b - a) * t;
 
-/** cycles: steps of one leg per second. rest: share of a step the paw stands. step, lift: of the leg's length. */
+/**
+ * cycles: steps of one leg per second. rest: share of a step the paw stands. step, lift, bob: of the leg's length.
+ * beats: of the wings per second. glides: rests its wings between beats; a small one has to flutter all the time.
+ */
 export const STAGES = {
-    small: { cycles: 1.9, rest: 0.55, step: 0.62, lift: 0.2, bob: 0.035, nod: 0.05, sway: 0.16, beats: 2.1 },
-    young: { cycles: 1.25, rest: 0.6, step: 0.62, lift: 0.17, bob: 0.02, nod: 0.05, sway: 0.13, beats: 1.4 },
-    grown: { cycles: 0.72, rest: 0.66, step: 0.56, lift: 0.12, bob: 0.014, nod: 0.035, sway: 0.1, beats: 0.8 },
+    small: { cycles: 3, rest: 0.55, step: 0.62, lift: 0.3, bob: 0.05, nod: 0.05, sway: 0.18, beats: 6.5, breaths: 0.95, glides: false },
+    young: { cycles: 2.1, rest: 0.61, step: 0.62, lift: 0.24, bob: 0.03, nod: 0.04, sway: 0.13, beats: 4.4, breaths: 0.6, glides: true },
+    grown: { cycles: 1.2, rest: 0.68, step: 0.6, lift: 0.18, bob: 0.016, nod: 0.03, sway: 0.1, beats: 2.3, breaths: 0.3, glides: true },
 };
+// In the air it beats its wings BEATS times and then glides for half as long.
+const BEATS = 5;
+const beating = (beat) => { const at = ((beat / BEATS) % 1.5 + 1.5) % 1.5; return Math.min(1, Math.max(0, Math.min(at, 1 - at) * 8)); };
+// A beat: 1 wing up .. -1 wing down. The way down is quick (two fifths of the time), the way up slower.
+const stroke = (beat) => { const at = ((beat % 1) + 1) % 1; return at < 0.4 ? Math.cos((Math.PI * at) / 0.4) : -Math.cos((Math.PI * (at - 0.4)) / 0.6); };
 // The order of a walking four-legged animal: hind left, front left, hind right, front right.
-// In the air it beats its wings BEATS times and then glides as long.
-const BEATS = 2;
-const beating = (beat) => { const at = ((beat / BEATS) % 2 + 2) % 2; return Math.min(1, Math.max(0, Math.min(at, 1 - at) * 6)); };
 const TURN = { nearHind: 0, nearFront: 0.25, farHind: 0.5, farFront: 0.75 };
 
 const lengthOf = (joints) => joints.slice(1).reduce((sum, point, i) => sum + Math.hypot(point[0] - joints[i][0], point[1] - joints[i][1]), 0);
@@ -59,11 +64,11 @@ function leg(joints, trunk, { x, up, roll }, { ground, middle, step, lift, folde
 export function poseOf(rig, stage, time, { walk = 0, glide = 0 } = {}) {
     const way = STAGES[stage], { legs } = rig, long = lengthOf(legs.nearFront.slice(0, -1));
     const ground = Math.max(...Object.values(legs).map((joints) => joints.at(-2)[1])), phase = time * way.cycles;
-    const breath = wave(time * 0.32), beat = time * way.beats, power = beating(beat);
+    const breath = wave(time * way.breaths), beat = time * way.beats, power = way.glides ? beating(beat) : 1;
     const shoulder = legs.nearFront[0], hip = legs.nearHind[0], middle = [(shoulder[0] + hip[0]) / 2, (shoulder[1] + hip[1]) / 2];
     // a walking body rises twice in a step; the lower stride needs a little room in the knees
-    const rise = -Math.abs(wave(phase)) * way.bob * long * 2 * walk + walk * long * 0.05 + breath * long * 0.006 + wave(beat - 0.2) * long * 0.09 * power * glide;
-    const trunk = turnedAt(middle, wave(phase + 0.1) * 0.014 * walk + (-0.05 + wave(beat) * 0.02 * power) * glide, [middle[0], middle[1] + rise]);
+    const rise = -Math.abs(wave(phase)) * way.bob * long * 2 * walk + walk * long * 0.05 + breath * long * 0.006 + stroke(beat - 0.12) * long * 0.05 * power * glide;
+    const trunk = turnedAt(middle, wave(phase + 0.1) * 0.014 * walk + (-0.05 + stroke(beat) * 0.015 * power) * glide, [middle[0], middle[1] + rise]);
 
     const nod = wave(phase * 2 + 0.15) * way.nod * walk + breath * 0.012;
     const neck = [nod + 0.32 * glide, -nod * 0.4 + 0.3 * glide]; // gliding, the neck stretches forward
@@ -84,7 +89,7 @@ export function poseOf(rig, stage, time, { walk = 0, glide = 0 } = {}) {
             return [name, leg(joints, trunk, at, { ground: mix(joints.at(-2)[1], ground - (name.startsWith('far') ? long * 0.06 : 0), walk), middle: hind ? -0.2 : 0.02, step: way.step, lift: way.lift, folded: glide })];
         })),
         // the wing beats from the shoulder, its outer part follows a little later
-        wing: { trunk, open: (out) => mix(1 + (wave(phase * 2 - out * 0.1) * 0.03 * walk) + breath * 0.02, 0.66 + (0.06 + 0.02 * out) * breath + 0.78 * power * (wave(beat - out * 0.12) - 0.25), glide), turn: mix(0, -0.12, glide) },
+        wing: { trunk, open: (out) => mix(1 + (wave(phase * 2 - out * 0.1) * 0.03 * walk) + breath * 0.02, 0.7 + 0.04 * breath + 0.34 * power * stroke(beat - out * 0.12), glide), turn: mix(0, -0.12, glide) },
         sole: Math.max(...Object.values(legs).map((joints) => joints.at(-1)[1])) + long * 0.05,
         speed: way.cycles * way.step * long / way.rest * walk, // px per second the ground passes, so the paws do not slide
     };

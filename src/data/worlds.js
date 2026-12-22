@@ -24,7 +24,7 @@ export const WORLDS = {
         others: [[-2.95, 1.35, -5.9], [2.95, 1.35, -5.9]],
         flight: {
             outside: { eye: [0, 3.4, 14], target: [0, 3.3, -5] },
-            close: { eye: [0, 2.1, 1.2], target: [0, 1.7, -4] },
+            close: { eye: [0, 2.1, 1.2], target: [0, 1.35, -4] },
             nest: [1.4, 0, -14],
             front: [-0.06, 0, -3.9],
         },

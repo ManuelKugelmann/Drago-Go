@@ -48,6 +48,7 @@ test('every stage stands, walks and glides without a jump or a hole in the numbe
         for (let i = 0; i < 200; i++) {
             const pose = poseOf(rig, stage, i / 60, how), nose = moved(pose.body[3], rig.head[1]);
             assert.ok(nose.every(Number.isFinite) && Number.isFinite(pose.wing.open(1)));
+            for (const out of [0, 0.5, 1.25]) assert.ok(pose.wing.open(out) > 0.3, 'the wing never folds into a line');
             for (const [name, moves] of Object.entries(pose.legs)) assert.equal(moves.length, rig.legs[name].length - 1);
             if (before) assert.ok(far(nose, before) < 30);
             before = nose;
