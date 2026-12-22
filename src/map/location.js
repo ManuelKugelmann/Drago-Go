@@ -1,7 +1,7 @@
 // Device location. It stays on the device: nothing is stored or sent.
 
 /**
- * Where the game starts when there is no location ("Ohne Standort ausprobieren" and test mode): the
+ * Where the game starts when there is no location (see startGps in map.js, and test mode): the
  * Viscardi-Gymnasium in Fürstenfeldbruck, the owner's choice. A fixed public place, nobody's position.
  */
 export const TEST_START = { lat: 48.1675, lon: 11.2245 };

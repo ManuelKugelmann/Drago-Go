@@ -3,6 +3,9 @@
 | What | Source | Licence |
 | --- | --- | --- |
 | Map rendering | [MapLibre GL JS](https://maplibre.org/) | BSD-3-Clause |
+| 3D map (in trial, `?map3d`) | [three.js](https://threejs.org/) | MIT |
+| Reading map tiles | [pbf](https://github.com/mapbox/pbf), [vector-tile-js](https://github.com/mapbox/vector-tile-js) | BSD-3-Clause |
+| Cutting areas into triangles | [earcut](https://github.com/mapbox/earcut) | ISC |
 | Map tiles and style "liberty" | [OpenFreeMap](https://openfreemap.org/) | Free to use; style based on OSM Liberty / OpenMapTiles (BSD-3-Clause, CC-BY 4.0) |
 | Map data | © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | ODbL |
 | Background pictures in `public/art/`, map sprites in `public/art/sprites/`, adventure grounds and sprites in `public/art/adventure/` | Generated on Replicate with [FLUX.2 klein 4B](https://replicate.com/black-forest-labs/flux-2-klein-4b); start, home and the six encounter scenes by dragon category were first painted with [FLUX.1 schnell](https://replicate.com/black-forest-labs/flux-schnell) and repainted from those pictures, colours carried over with `scripts/match-colours.py`; sprites are sheets of objects on a plain ground, cut apart with `scripts/cut-sprites.py`; prompts in `scripts/gen-art.mjs` and `scripts/cut-sprites.py` | Models: Apache-2.0; generated pictures may be used freely |

@@ -5,6 +5,8 @@ export const CREDITS = [
     { what: 'Bäume und Grundstücksgrenzen in Bayern', who: 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de', link: 'https://www.geodaten.bayern.de', licence: 'CC BY 4.0' },
     { what: 'Geländerelief', who: 'Mapterhorn', link: 'https://mapterhorn.com/attribution', licence: 'frei mit Namensnennung' },
     { what: 'Kartenprogramm', who: 'MapLibre GL JS', link: 'https://maplibre.org/', licence: 'BSD-3-Clause' },
+    { what: '3D-Karte', who: 'three.js', link: 'https://threejs.org/', licence: 'MIT' },
+    { what: 'Kartendaten lesen', who: 'pbf, vector-tile-js und earcut von Mapbox', link: 'https://github.com/mapbox', licence: 'BSD-3-Clause, ISC' },
     { what: 'Dächer', who: 'straight-skeleton, nach der Methode von Streets GL', link: 'https://www.npmjs.com/package/straight-skeleton', licence: 'MIT' },
     { what: 'Bauwerkzeuge', who: 'Vite, vite-plugin-pwa', link: 'https://vite.dev/', licence: 'MIT' },
     { what: 'Gemalte Drachen und Hintergrundbilder', who: 'erzeugt mit FLUX.1 schnell und FLUX.2 klein 4B', link: 'https://replicate.com/black-forest-labs/flux-schnell', licence: 'Apache-2.0 (Modell)' },
