@@ -1,6 +1,7 @@
 // The picture of a cavern's world: planes, plants and dragons at real depths, seen by one camera.
 import { artPath } from '../../art.js';
 import { dragonImage, dragonReady } from '../../dragons/canvas.js';
+import { fitted } from '../../scene3d/fitted.js';
 import { camera, project, windowCamera } from '../../scene3d/maths.js';
 import { createStage } from '../../scene3d/stage.js';
 import { cameraOn, dragonOn } from './flight.js';
@@ -169,6 +170,7 @@ export async function createWorldStage(canvas, world, arrival) {
         }
     };
 
+    const onScreen = fitted(canvas);
     let live = null, liveBelow = 0, view = null, spot = null;
     return {
         follow(dragon, floor) { live = dragon; liveBelow = 1 - floor; },
@@ -183,10 +185,8 @@ export async function createWorldStage(canvas, world, arrival) {
         put(key, sheet) { stage.sheet(key, sheet); stage.repaint(key); },
         draw(at, sway = 0, { sun: strength = 1, seconds = 0 } = {}) {
             shine(strength, seconds);
-            const ratio = Math.min(MAX_RATIO, window.devicePixelRatio || 1);
-            const wide = Math.round(canvas.clientWidth * ratio), tall = Math.round(canvas.clientHeight * ratio);
-            if (canvas.width !== wide || canvas.height !== tall) { canvas.width = wide; canvas.height = tall; }
-            view = camera({ ...cameraOn(world.flight, at, sway), fovY: FOV, aspect: wide / tall });
+            onScreen.fit(Math.min(MAX_RATIO, window.devicePixelRatio || 1));
+            view = camera({ ...cameraOn(world.flight, at, sway), fovY: FOV, aspect: canvas.width / canvas.height });
             spot = dragonOn(world.flight, at).at;
             if (live?.width) {
                 const size = TALL / FIGURE;
@@ -201,6 +201,6 @@ export async function createWorldStage(canvas, world, arrival) {
             const y = (value) => ((1 - value) / 2) * canvas.clientHeight;
             return { x: ((foot.x + 1) / 2) * canvas.clientWidth, y: y(foot.y), height: y(foot.y) - y(head.y) };
         },
-        leave() { stage.dispose(); },
+        leave() { onScreen.leave(); stage.dispose(); },
     };
 }
