@@ -20,6 +20,6 @@ export function creditLine(container, more = []) {
         // one line on every screen: a narrow one gets smaller letters
         line.style.fontSize = '';
         const wide = line.scrollWidth / line.clientWidth;
-        if (wide > 1) line.style.fontSize = `${(8 / wide).toFixed(2)}px`;
+        if (wide > 1) line.style.fontSize = `${(7.8 / wide).toFixed(2)}px`;
     };
 }

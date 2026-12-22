@@ -17,6 +17,8 @@
 | Roof geometry | [straight-skeleton](https://www.npmjs.com/package/straight-skeleton) 1.1.0; method after [Streets GL](https://github.com/StrandedKitty/streets-gl) | MIT |
 | Build tooling | [Vite](https://vite.dev/), [vite-plugin-pwa](https://vite-pwa-org.netlify.app/) | MIT |
 
-The attribution shown on the map (OpenFreeMap © OpenMapTiles Data from OpenStreetMap) must stay visible.
+The line at the foot of the map (`src/map/view/credit.js`) must stay visible: OpenFreeMap © OpenMapTiles © OpenStreetMap, on the flat map
+© Mapterhorn, in Bavaria the Bayerische Vermessungsverwaltung with CC BY 4.0, each with its link. It is short to fit one line; the survey's
+full wording "Bayerische Vermessungsverwaltung – www.geodaten.bayern.de" stands in "Über das Spiel" (`src/data/credits.js`).
 
 Dragon pictures, map decoration and app icons are drawn by code in this repository.
