@@ -1,0 +1,140 @@
+// What the plants of the 3D map are drawn with: pictures that turn to the eye, trees with a body, and the shadows of both.
+import { CustomBlending, DoubleSide, OneFactor, ShaderMaterial, Vector4, ZeroFactor } from 'three';
+import { CARDS, TIERS, cutOf } from '../../three/conifers.js';
+import { BODY_M, CLUMPS, CROWNS, FADE_M, TREES } from '../../three/crowns.js';
+import { WAY } from '../../three/shadows.js';
+import { CELLS } from '../../three/sheet-cells.js';
+import { FAR, HAZE, LAND, ONCE, PLACE, shared } from './materials.js';
+
+// The wind: it swings what stands, and comes in gusts that run over the land.
+const WIND = 'float wind(vec2 at) { float gust = 0.55 + 0.45 * sin(time * 0.33 - dot(at, vec2(0.016, 0.009))); return (0.004 + 0.012 * gust) * sin(time * 1.1 + at.x * 0.21 + at.y * 0.17) + 0.007 * gust; }';
+// Small plants come up out of the ground as the child walks towards them.
+const COMING = `uniform vec3 reach; uniform vec2 comingUp;
+    float coming(vec4 plant) { return plant.w > ${CELLS.grass - 1}.5 && plant.w < ${CELLS.reeds}.5 ? 1.0 - smoothstep(comingUp.x, comingUp.y, distance(plant.xy, reach.xy)) : 1.0; }`;
+
+/** Upright pictures from the plant sheet, one per entry of the attribute spot (x, y, height, cell). */
+export function plantMaterial(sheet, side) {
+    return new ShaderMaterial({
+        uniforms: { ...shared, sheet: { value: sheet } },
+        vertexShader: `attribute vec4 spot; uniform vec2 right; uniform float lift, time; varying vec2 vUv; ${FAR} ${LAND} ${WIND} ${COMING}
+            void main() {
+                float sway = wind(spot.xy) * position.y, tall = spot.z * coming(spot);
+                vec3 place = vec3(spot.xy + right * (position.x + sway) * tall, land(spot.xy) + position.y * tall * lift * grown());
+                vec2 cell = vec2(mod(spot.w, ${side}.0), floor(spot.w / ${side}.0));
+                vUv = vec2((cell.x + 0.5 + position.x) / ${side}.0, 1.0 - (cell.y + 1.0 - position.y) / ${side}.0);
+                ${PLACE}
+            }`,
+        fragmentShader: `uniform sampler2D sheet; varying vec2 vUv; ${HAZE}
+            void main() {
+                vec4 c = texture2D(sheet, vUv);
+                float a = clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0) * clear() * open();
+                // in the full haze nothing is left to be seen of it
+                if (a < 0.05 || length(vSeen) > hazeAt.y) discard;
+                gl_FragColor = vec4(hazed(c.rgb / max(c.a, 0.01)), a);
+            }`,
+        side: DoubleSide, alphaToCoverage: true,
+        // the soft edge decides how much of the point is covered; the picture itself stays solid, or the page shines through
+        blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor
+    });
+}
+
+/**
+ * Trees with a body (three/crowns.js), one per entry of the attribute spot as above; part: which of its squares. A clump turns to
+ * the eye wherever it sits on the crown; its light is that of a ball, so the clumps look like one crown. As in the
+ * paintings beside them it comes from the upper left, wherever the eye is.
+ */
+export function crownMaterial(sheet, side) {
+    const four = (rows) => ({ value: rows.map((row) => new Vector4(...row)) });
+    return new ShaderMaterial({
+        uniforms: { ...shared, sheet: { value: sheet }, body: four(CROWNS.body), trunk: four(CROWNS.trunk), lit: four(CROWNS.lit), dim: four(CROWNS.dim),
+            tier: four(TIERS.map(({ low, high, foot, head }) => [low, high, foot, head])), cut: four(TIERS.map(cutOf)), card: four(TIERS.map(({ wide, cell }) => [wide, cell, 0, 0])) },
+        vertexShader: `attribute vec4 spot; attribute float part; uniform vec2 right; uniform float lift, time; uniform vec4 body[${TREES}], trunk[${TREES}], lit[${TREES}], dim[${TREES}], tier[${TIERS.length}], cut[${TIERS.length}], card[${TIERS.length}];
+            varying vec2 vUv; varying vec3 vLit, vDim; varying float vSun, vThere; ${FAR} ${LAND} ${WIND}
+            float chance(float n) { return fract(sin(n * 12.9898 + mod(spot.x, 97.0) * 0.731 + mod(spot.y, 89.0) * 1.377) * 43758.5453); }
+            void main() {
+                vec3 foot = vec3(spot.xy, land(spot.xy));
+                int kind = int(spot.w + 0.5);
+                float afar = smoothstep(${BODY_M}.0, ${BODY_M + FADE_M}.0, length((viewMatrix * vec4(foot, 1.0)).xyz) + 30.0 * chance(1.0)), cell = spot.w;
+                vThere = part < -0.5 ? afar : 1.0 - afar; vSun = -1.0; vLit = vDim = vec3(0.0);
+                if (vThere <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+                vec4 form = body[kind], stem = trunk[kind];
+                vec2 at = position.xy;
+                float sway = wind(spot.xy), tall = spot.z * grown();
+                vec4 seen;
+                if (part < 0.5) {
+                    if (part > -0.5) at *= vec2(stem.y * 2.0, stem.x);
+                    seen = viewMatrix * vec4(foot + vec3(right * (at.x + sway * at.y) * spot.z, at.y * tall * (part < -0.5 ? lift : 1.0)), 1.0);
+                } else if (stem.w > 0.5) {
+                    // a card of a conifer: it leans against the trunk, every tier is turned against the one below, every other card is mirrored
+                    float n = part - 1.0; int row = int(n / ${CARDS}.0); float side = n - float(row) * ${CARDS}.0;
+                    vec4 lie = tier[row], piece = cut[row];
+                    float around = 6.2832 * (chance(2.0) + (side + 0.37 * float(row)) / ${CARDS}.0);
+                    vec2 way = vec2(cos(around), sin(around)), across = vec2(-way.y, way.x);
+                    float high = mix(lie.x, lie.y, at.y);
+                    vec2 off = way * mix(lie.z, lie.w, at.y) + across * at.x * card[row].x + right * sway * high * 1.4;
+                    seen = viewMatrix * vec4(foot + vec3(off * spot.z, high * tall), 1.0);
+                    vec3 outward = normalize(vec3(way + across * at.x * 1.2, 0.5));
+                    vSun = (0.5 + 0.5 * dot(outward, normalize(vec3(right * -0.62 + vec2(right.y, -right.x) * 0.18, 0.76)))) * mix(0.82, 1.06, at.y);
+                    vLit = lit[kind].rgb; vDim = dim[kind].rgb; cell = card[row].y;
+                    if (mod(side, 2.0) > 0.5) at.x = -at.x;
+                    at = vec2(piece.x + (at.x + 0.5) * piece.z - 0.5, piece.y + at.y * piece.w);
+                } else {
+                    float n = part - 1.0, high = 1.0 - (n + 0.5) / ${CLUMPS - 1}.0 * 1.55, around = 2.39996 * n + 6.2832 * chance(2.0), size = form.w * (0.88 + 0.24 * chance(part + 3.0));
+                    vec3 way = vec3(vec2(cos(around), sin(around)) * sqrt(max(0.0, 1.0 - high * high)), high);
+                    // the last one is the dark heart of the crown, so nobody looks through between the others
+                    bool heart = part > float(${CLUMPS}) - 0.5;
+                    if (heart) { way = vec3(0.0); size = form.w * 1.5; }
+                    // every clump moves a little on its own
+                    float stir = heart ? 0.0 : 0.010 * sin(time * (1.6 + chance(part + 7.0)) + 6.2832 * chance(part + 11.0));
+                    vec3 middle = foot + vec3(way.xy * form.y * spot.z + right * (sway * (form.x + way.z * form.z) * 1.4 + stir) * spot.z, (form.x + way.z * form.z + stir * 0.7) * tall);
+                    vec2 off = vec2(at.x, at.y - 0.5) * 2.0;
+                    float turn = dot(way.xy, right) * -0.5 + (chance(part + 20.0) - 0.5) * 0.4; // the clumps at the sides lean outwards
+                    vec2 turned = vec2(off.x * cos(turn) - off.y * sin(turn), off.x * sin(turn) + off.y * cos(turn));
+                    seen = viewMatrix * vec4(middle, 1.0);
+                    seen.xy += turned * size * spot.z * min(1.0, grown());
+                    vec3 outward = normalize(vec3(way.xy, way.z * 0.9 + 0.1) + (vec4(turned, 0.0, 0.0) * viewMatrix).xyz * 0.55);
+                    vSun = 0.5 + 0.5 * dot(outward, normalize(vec3(right * -0.62 + vec2(right.y, -right.x) * 0.18, 0.76)));
+                    if (heart) vSun = 0.12;
+                    vLit = lit[kind].rgb; vDim = dim[kind].rgb; cell = stem.z;
+                }
+                vec2 place = vec2(mod(cell, ${side}.0), floor(cell / ${side}.0));
+                vUv = vec2((place.x + 0.5 + at.x) / ${side}.0, 1.0 - (place.y + 1.0 - at.y) / ${side}.0);
+                vSeen = seen.xyz; gl_Position = projectionMatrix * seen;
+            }`,
+        fragmentShader: `uniform sampler2D sheet; varying vec2 vUv; varying vec3 vLit, vDim; varying float vSun, vThere; ${HAZE}
+            void main() {
+                vec4 c = texture2D(sheet, vUv);
+                float a = clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0) * clear() * open() * vThere;
+                if (a < 0.05 || length(vSeen) > hazeAt.y) discard;
+                vec3 paint = c.rgb / max(c.a, 0.01);
+                if (vSun >= 0.0) {
+                    float tone = paint.g;
+                    vec3 leaves = mix(vDim, vLit, smoothstep(0.34, 1.22, vSun * 0.95 + (tone - 0.55) * 1.05));
+                    paint = paint.r - paint.b > 0.12 ? paint : leaves * mix(0.20, 1.0, smoothstep(0.14, 0.42, tone));
+                }
+                gl_FragColor = vec4(hazed(paint), a);
+            }`,
+        side: DoubleSide, alphaToCoverage: true,
+        blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor
+    });
+}
+
+/** The soft shadow at the foot of every plant; same attribute spot. */
+export function shadowMaterial(sheet, side) {
+    const [x, y] = WAY.map((part) => part.toFixed(3)), long = Math.hypot(...WAY), [ax, ay] = [-WAY[1] / long, WAY[0] / long].map((part) => part.toFixed(3));
+    return new ShaderMaterial({
+        uniforms: { ...shared, sheet: { value: sheet } },
+        vertexShader: `attribute vec4 spot; varying vec2 vUv; ${FAR} ${LAND} ${COMING}
+            void main() {
+                float tall = spot.z * coming(spot) * min(1.0, grown());
+                vec2 at = spot.xy + (vec2(${ax}, ${ay}) * position.x + vec2(${x}, ${y}) * position.y) * tall; vec3 place = vec3(at, land(at)); ${PLACE}
+                vec2 cell = vec2(mod(spot.w, ${side}.0), floor(spot.w / ${side}.0));
+                vUv = vec2((cell.x + 0.5 + position.x) / ${side}.0, 1.0 - (cell.y + 1.0 - position.y) / ${side}.0);
+                // a hair nearer to the eye at the same point of the screen: the land under it may bend
+                gl_Position = projectionMatrix * vec4(seen.xyz * 0.996, 1.0);
+            }`,
+        fragmentShader: `uniform sampler2D sheet; uniform float lamps; varying vec2 vUv; ${HAZE}
+            void main() { float a = 0.42 * smoothstep(0.25, 0.75, texture2D(sheet, vUv, 1.0).a) * (1.0 - 0.6 * lamps) * (1.0 - far()); if (a < 0.06) discard; gl_FragColor = vec4(0.05, 0.18, 0.24, a); }`,
+        transparent: true, depthWrite: false, side: DoubleSide, ...ONCE
+    });
+}

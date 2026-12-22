@@ -4,7 +4,8 @@ import { thingsUnder } from '../tiles/ask.js';
 import { createKnown, edgesOf } from '../tiles/known.js';
 import { groundOf } from './ground.js';
 import { blocksOf, raiseBlock } from './houses.js';
-import { besideWays, countedTrees, grovesOf, smallPlants, strewnTrees } from './plants.js';
+import { besideWays, countedTrees, grovesOf, strewnTrees } from './plants.js';
+import { smallPlants } from './small-plants.js';
 import { COMING_UP_M, FETCH_M, HOUSES_M, SMALL_PLANTS_M, TREES_M } from './scale.js';
 import { signsAround, signsOf } from './signs.js';
 import { shadowsOf } from './shadows.js';
@@ -97,7 +98,7 @@ export function createLand(frame, { counted }, send) {
             if (one.at) continue;
             jobs.push([key === 'small' ? LATER.small : LATER.trees, () => {
                 one.at = here;
-                send({ what: 'grove', key, spots: Float32Array.from(one.plants(frame.toPlace(...here), one.reach, frame, under, known.of('building')).flat()) });
+                send({ what: 'grove', key, spots: Float32Array.from(one.plants(frame.toPlace(...here), one.reach, frame, under, (layer) => known.of(layer)).flat()) });
             }]);
         }
         if (!signsAt) {

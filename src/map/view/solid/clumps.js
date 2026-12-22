@@ -21,14 +21,19 @@ function roundBelow(ctx, size, top, high) {
     ctx.globalCompositeOperation = 'source-over';
 }
 
+/** Takes the colour out of what is painted: the shader gives every tree its own. */
+export function grey(ctx, size, gain) {
+    const picture = ctx.getImageData(0, 0, size, size), { data } = picture;
+    for (let i = 0; i < data.length; i += 4) data[i] = data[i + 1] = data[i + 2] = Math.min(255, (data[i] * 0.35 + data[i + 1] * 0.6 + data[i + 2] * 0.05) * gain);
+    ctx.putImageData(picture, 0, 0);
+}
+
 /** bush: a picture or canvas -> a square canvas with one clump: grey from the dark rim to the lightest leaf. */
 export function clumpOf(bush, size, { fruit = false } = {}) {
     const [canvas, ctx] = canvasOf(size, size), high = size * 0.86, top = (size - high) / 2;
     ctx.drawImage(bush, 0, 0, bush.width, bush.height * LEAVES, 0, top, size, high);
     roundBelow(ctx, size, top, high);
-    const picture = ctx.getImageData(0, 0, size, size), { data } = picture;
-    for (let i = 0; i < data.length; i += 4) data[i] = data[i + 1] = data[i + 2] = Math.min(255, (data[i] * 0.35 + data[i + 1] * 0.6 + data[i + 2] * 0.05) * 1.15);
-    ctx.putImageData(picture, 0, 0);
+    grey(ctx, size, 1);
     if (fruit) {
         for (const [color, off, part] of [['rgb(60 8 8)', 0, 1.15], ['rgb(214 40 34)', 0, 1], ['rgb(255 150 120)', -0.35, 0.3]]) {
             const r = APPLE.r * size;

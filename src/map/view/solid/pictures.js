@@ -2,14 +2,31 @@
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter } from 'three';
 import { artPath } from '../../../art.js';
 import { canvasOf, decorImage, treeImage } from '../../drawn.js';
-import { CELLS, FILES, SHEET_SIDE } from '../../three/sheet-cells.js';
+import { AIR, CELLS, CELL_PX, FILES, SHEET_SIDE } from '../../three/sheet-cells.js';
 import { clumpOf } from './clumps.js';
+import { boughsOf, drawnTier } from './tiers.js';
 
-const CELL_PX = 256;
+const TREE = { oak: 0, linden: 1, fir: 2, blossom: 3, spruce: 2, poplar: 1, apple: 0 };
+const DECOR = { grass: 0, tall: 0, reeds: 0, fern: 0, signpost: 0, flowers: 1, clover: 1, poppies: 1, bells: 1 }; // everything else is a bush
 /** What is drawn by code where the painted picture is missing. */
-const DRAWN = { oak: () => treeImage(0), linden: () => treeImage(1), fir: () => treeImage(2), blossom: () => treeImage(3), spruce: () => treeImage(2), poplar: () => treeImage(1), apple: () => treeImage(0), grass: () => decorImage(0), flowers: () => decorImage(1), bush: () => decorImage(3), berries: () => decorImage(3), eaten: () => decorImage(3), signpost: () => decorImage(0), leaves: () => decorImage(3), fruit: () => decorImage(3) };
-/** What a cell shows is made from its picture. */
-const MADE = { leaves: (bush) => clumpOf(bush, CELL_PX), fruit: (bush) => clumpOf(bush, CELL_PX, { fruit: true }) };
+function drawn(name) {
+    if (name === 'boughs' || name === 'tip') return drawnTier();
+    const image = name in TREE ? treeImage(TREE[name]) : decorImage(DECOR[name] ?? 3), [canvas, ctx] = canvasOf(image.width, image.height);
+    ctx.putImageData(image, 0, 0);
+    return canvas;
+}
+/** What a cell shows is made from its pictures. */
+const MADE = {
+    leaves: ([bush]) => clumpOf(bush, CELL_PX), fruit: ([bush]) => clumpOf(bush, CELL_PX, { fruit: true }),
+    boughs: (tiers) => boughsOf(tiers, CELLS.boughs, CELL_PX), tip: (tiers) => boughsOf(tiers, CELLS.tip, CELL_PX)
+};
+/** -> the painted picture, or the one drawn by code */
+const load = (file, name) => new Promise((done) => {
+    const painted = new Image();
+    painted.onload = () => done(painted);
+    painted.onerror = () => done(drawn(name));
+    painted.src = artPath(`sprites/${file}`);
+});
 
 /** onChange(): another plant is there. */
 export function plantSheet(onChange) {
@@ -20,23 +37,14 @@ export function plantSheet(onChange) {
     texture.magFilter = LinearFilter;
     for (const [name, cell] of Object.entries(CELLS)) {
         const x = (cell % SHEET_SIDE) * CELL_PX, y = Math.floor(cell / SHEET_SIDE) * CELL_PX;
-        // a little air around every picture, or its neighbour shows at the rim from afar
-        const place = (source) => {
-            const picture = MADE[name]?.(source) ?? source, w = picture.width, h = picture.height;
-            const scale = (CELL_PX - 12) / Math.max(w, h);
-            ctx.clearRect(x, y, CELL_PX, CELL_PX);
-            ctx.drawImage(picture, x + (CELL_PX - w * scale) / 2, y + CELL_PX - 4 - h * scale, w * scale, h * scale);
+        Promise.all([FILES[name]].flat().map((file) => load(file, name))).then((sources) => {
+            const picture = MADE[name]?.(sources) ?? sources[0], w = picture.width, h = picture.height;
+            // a little air around every picture, or its neighbour shows at the rim from afar
+            const scale = (CELL_PX - AIR.side * 2) / Math.max(w, h);
+            ctx.drawImage(picture, x + (CELL_PX - w * scale) / 2, y + CELL_PX - AIR.foot - h * scale, w * scale, h * scale);
             texture.needsUpdate = true;
-        };
-        const painted = new Image();
-        painted.onload = () => { place(painted); onChange(); };
-        painted.onerror = () => {
-            const image = DRAWN[name](), [drawn, pen] = canvasOf(image.width, image.height);
-            pen.putImageData(image, 0, 0);
-            place(drawn);
             onChange();
-        };
-        painted.src = artPath(`sprites/${FILES[name]}`);
+        });
     }
     return texture;
 }

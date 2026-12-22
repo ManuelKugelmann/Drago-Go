@@ -10,7 +10,8 @@ import { createBuilder } from '../src/map/three/builder.js';
 import { fortify } from '../src/map/three/castle.js';
 import { TRIMS, facadeOf } from '../src/map/three/facades.js';
 import { GABLE, STONES } from '../src/map/three/marks.js';
-import { besideWays, countedTrees, smallPlants, strewnTrees } from '../src/map/three/plants.js';
+import { besideWays, countedTrees, strewnTrees } from '../src/map/three/plants.js';
+import { smallPlants } from '../src/map/three/small-plants.js';
 import { hash } from '../src/map/spawn.js';
 import { REPEAT_M, SURFACE } from '../src/map/three/surfaces.js';
 import { CELLS, FILES, SHEET_SIDE } from '../src/map/three/sheet-cells.js';
@@ -115,10 +116,10 @@ test('trees: none has its foot on a way, in the water or in a house', () => {
 
 test('bushes stand at the walls of houses, outside, and leave the street free', () => {
     const frame = createFrame(HERE), house = { box: [-20, -10, 20, 10], parts: [[[[-20, -10], [20, -10], [20, 10], [-20, 10], [-20, -10]]]] }, land = () => [{ layer: 'landuse', class: 'residential' }];
-    const bushes = smallPlants(HERE, 200, frame, land, [house]);
+    const bushes = smallPlants(HERE, 200, frame, land, (layer) => (layer === 'building' ? [house] : []));
     assert.ok(bushes.length >= 2 && bushes.length <= 14, String(bushes.length));
     for (const [x, y] of bushes) assert.ok(Math.abs(x) > 21 || Math.abs(y) > 11);
-    assert.equal(smallPlants(HERE, 200, frame, () => [{ layer: 'transportation', class: 'minor' }], [house]).length, 0);
+    assert.equal(smallPlants(HERE, 200, frame, () => [{ layer: 'transportation', class: 'minor' }], (layer) => (layer === 'building' ? [house] : [])).length, 0);
 });
 
 test('strewn trees and tufts: only where they may grow', () => {
@@ -128,7 +129,24 @@ test('strewn trees and tufts: only where they may grow', () => {
     assert.equal(strewnTrees(HERE, 200, frame, () => null).length, 0, 'not loaded yet');
     const tufts = smallPlants(HERE, 150, frame, () => [{ layer: 'landcover', class: 'grass' }]);
     assert.ok(tufts.length > 5 && tufts.every(([x, y]) => Math.hypot(x, y) < 230));
-    assert.equal(smallPlants(HERE, 150, frame, wood).length, 0);
+    const floor = smallPlants(HERE, 150, frame, wood);
+    assert.ok(floor.length > 5 && floor.every(([, , , cell]) => [CELLS.fern, CELLS.shrub].includes(cell)));
+    assert.equal(smallPlants(HERE, 150, frame, road).length, 0);
+});
+
+test('reeds: along the bank of a pond and of a stream, never where a piece of the map ends in the water or on a bridge', () => {
+    const frame = createFrame(HERE), pond = area('water', 'river', [[...square(-60, -40, 80), [-60, -40]]]);
+    const stream = { layer: 'waterway', class: 'stream', kind: 'line', parts: [[[60, -150], [60, 150]]], props: {}, box: [60, -150, 60, 150] };
+    const wet = (x, y) => x > -60 && x < 20 && y > -40 && y < 40;
+    // west of -60 the lake goes on in the next piece; a road crosses the stream at 0
+    const under = (lat, lon) => { const [x, y] = frame.toXY(lat, lon); return [{ layer: wet(x, y) || x <= -60 ? 'water' : Math.abs(x - 60) < 1.7 ? 'waterway' : Math.abs(y) < 5 ? 'transportation' : 'landcover', class: 'farmland' }]; };
+    const reeds = smallPlants(HERE, 200, frame, under, (layer) => ({ water: [pond], waterway: [stream] })[layer] ?? []);
+    assert.ok(reeds.length > 20 && reeds.every(([, , , cell]) => cell === CELLS.reeds));
+    const atPond = reeds.filter(([x]) => x < 40), atStream = reeds.filter(([x]) => x > 40);
+    assert.ok(atPond.length > 8 && atStream.length > 8);
+    for (const [x, y] of atPond) assert.ok(wet(x, y) && (x > -58 || Math.abs(y) > 37), `${x} ${y}`);
+    for (const [x, y] of atStream) assert.ok(Math.abs(Math.abs(x - 60) - 1) < 0.7 && Math.abs(y) > 4, `${x} ${y}`);
+    assert.deepEqual(smallPlants(HERE, 200, frame, under, (layer) => ({ water: [pond], waterway: [stream] })[layer] ?? []), reeds);
 });
 
 test('picture sheet: every plant has a cell of its own and a file', () => {

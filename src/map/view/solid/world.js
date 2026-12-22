@@ -11,7 +11,8 @@ import { SQUARE_M } from '../../three/squares.js';
 import { SURFACE } from '../../three/surfaces.js';
 import { createRidges } from './ridges.js';
 import { createSigns } from './signs.js';
-import { crownMaterial, groundMaterial, houseMaterial, houseShadowMaterial, plantMaterial, shadowMaterial, shared } from './materials.js';
+import { groundMaterial, houseMaterial, houseShadowMaterial, shared } from './materials.js';
+import { crownMaterial, plantMaterial, shadowMaterial } from './plant-materials.js';
 
 /** So many bytes go to the graphics card with one picture; what is larger goes alone. */
 const BYTES_A_PICTURE = 600_000;

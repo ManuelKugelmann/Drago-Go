@@ -1,9 +1,8 @@
-// Which plants stand where on the 3D map. Pure. A plant is [x, y, height, cell]: metres of the frame, and the
+// Which trees stand where on the 3D map; small-plants.js has the rest. Pure. A plant is [x, y, height, cell]: metres of the frame, and the
 // cell of the picture sheet (sheet-cells.js) that shows it.
 import { hash } from '../spawn.js';
 import { growsTree, treeSpots } from '../trees.js';
 import { distanceToLine, inPolygon, nearestOn } from '../tiles/ask.js';
-import { signedArea } from './rings.js';
 import { STREAM_M, WAY_M } from './scale.js';
 import { CELLS } from './sheet-cells.js';
 
@@ -11,8 +10,6 @@ import { CELLS } from './sheet-cells.js';
 const ONE_IN = { open: 3, wood: 5 };
 const WOOD_TREE_FROM_M = 13;
 const SPACING_M = 21;
-const SMALL_SPACING_M = 10;
-const SMALL_SHARE = 0.5, LONE_BUSH = 0.14;
 
 /** The kind of tree for a height: small ones carry blossoms or apples, tall ones are firs, the rest leaf trees. */
 function treeFor(height, pick) {
@@ -95,48 +92,6 @@ export function strewnTrees(center, radius, frame, under) {
         if (!growsTree(spot, ground)) continue;
         const height = ground === 'wood' ? 14 + spot.roll * 16 : 6 + spot.kind * 4;
         plants.push([...frame.toXY(spot.lat, spot.lon), height, treeFor(height, Math.floor(spot.roll * 997))]);
-    }
-    return plants;
-}
-
-/** A bush or flowers at every third stretch of wall or so, this far from it: beyond the strip around the house (ground.js). */
-const WALL_FROM_M = 4, WALL_STEP_M = 7, OFF_WALL_M = 2.2;
-
-function atWalls(center, radius, frame, under, houses) {
-    const plants = [], [cx, cy] = frame.toXY(center.lat, center.lon);
-    for (const { box, parts } of houses) {
-        if (box[0] > cx + radius || box[2] < cx - radius || box[1] > cy + radius || box[3] < cy - radius) continue;
-        for (const [ring] of parts) {
-            if (!(ring?.length > 3)) continue;
-            const out = signedArea(ring) > 0 ? 1 : -1;
-            for (let i = 1; i < ring.length; i++) {
-                const [ax, ay] = ring[i - 1], dx = ring[i][0] - ax, dy = ring[i][1] - ay, long = Math.hypot(dx, dy);
-                for (let s = WALL_STEP_M / 2; s < long && long >= WALL_FROM_M; s += WALL_STEP_M) {
-                    const x = ax + (dx * s + out * dy * OFF_WALL_M) / long, y = ay + (dy * s - out * dx * OFF_WALL_M) / long;
-                    if (Math.hypot(x - cx, y - cy) > radius) continue;
-                    const { lat, lon } = frame.toPlace(x, y), pick = hash(Math.round(lat * 1e6), Math.round(lon * 1e6), 43);
-                    if (pick % 5 > 1) continue;
-                    const [top] = under(lat, lon) ?? [];
-                    if (!top || ['building', 'transportation', 'water', 'waterway'].includes(top.layer)) continue;
-                    const flowers = (pick >>> 8) % 3 === 0;
-                    plants.push([x, y, flowers ? 1.7 : 2 + ((pick >>> 12) % 12) / 10, flowers ? CELLS.flowers : CELLS.bush]);
-                }
-            }
-        }
-    }
-    return plants;
-}
-
-/** Tufts, flowers and small bushes on meadows close to the child, and bushes at the walls of houses (things of the layer building). */
-export function smallPlants(center, radius, frame, under, houses = []) {
-    const plants = atWalls(center, radius, frame, under, houses);
-    for (const spot of treeSpots(center, radius, SMALL_SPACING_M)) {
-        if (spot.roll >= SMALL_SHARE) continue;
-        const [top] = under(spot.lat, spot.lon) ?? [];
-        const meadow = top && ((top.layer === 'landcover' && top.class === 'grass') || top.layer === 'park');
-        if (!meadow) continue;
-        const cell = spot.kind === 1 ? CELLS.flowers : spot.kind === 3 && spot.roll < LONE_BUSH ? CELLS.bush : CELLS.grass;
-        plants.push([...frame.toXY(spot.lat, spot.lon), cell === CELLS.bush ? 3.4 : 2.6, cell]);
     }
     return plants;
 }

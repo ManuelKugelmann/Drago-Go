@@ -1,17 +1,15 @@
 // How the shapes of the 3D map are painted: small shaders without lights (the light is baked into the colours), all
 // of them fading into the same haze. Colours are used as they are, without conversion.
-import { BODY_M, CLUMPS, CROWNS, FADE_M, TREES } from '../../three/crowns.js';
 import { STEEPEST } from '../../three/hillshade.js';
 import { EYE_M, RIM_M } from '../../three/horizon.js';
 import { NET_M, NET_SIDE } from '../../three/relief.js';
 import { COMING_UP_M } from '../../three/scale.js';
 import { WAY } from '../../three/shadows.js';
-import { CELLS } from '../../three/sheet-cells.js';
 import { CURRENT, CURRENT_STEPS, NOWHERE, WAY_STEPS } from '../../three/squares.js';
 import { TRIMS } from '../../three/facades.js';
 import { GABLE, STONES } from '../../three/marks.js';
 import { FACADES, REPEAT_M, SURFACE, WALL_LIGHT, WINDOW_M } from '../../three/surfaces.js';
-import { BackSide, CustomBlending, DoubleSide, EqualStencilFunc, IncrementStencilOp, OneFactor, ShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor } from 'three';
+import { BackSide, DoubleSide, EqualStencilFunc, IncrementStencilOp, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
 
 /** Shared by all materials; the view sets them once per picture. */
 export const shared = {
@@ -41,10 +39,10 @@ export const shared = {
 };
 
 // The way to the eye is measured for every point: across a large triangle it cannot be told from its corners.
-const FAR = 'varying vec3 vSeen;';
-const PLACE = 'vec4 seen = viewMatrix * vec4(place, 1.0); vSeen = seen.xyz; gl_Position = projectionMatrix * seen;';
+export const FAR = 'varying vec3 vSeen;';
+export const PLACE = 'vec4 seen = viewMatrix * vec4(place, 1.0); vSeen = seen.xyz; gl_Position = projectionMatrix * seen;';
 // The height of the land at a place: the same sum as at() in three/relief.js. grown(): how far a new house or tree has come up.
-const LAND = `uniform highp sampler2D net; uniform vec2 netAt; uniform float risen;
+export const LAND = `uniform highp sampler2D net; uniform vec2 netAt; uniform float risen;
     float land(vec2 at) {
         vec2 p = clamp(at / ${NET_M}.0 - netAt, 0.0, ${NET_SIDE - 1}.0 - 0.001);
         ivec2 i = ivec2(p); vec2 f = p - vec2(i); bool east = f.x >= f.y;
@@ -54,7 +52,7 @@ const LAND = `uniform highp sampler2D net; uniform vec2 netAt; uniform float ris
     float grown() { return modelMatrix[2][2]; }`;
 // clear(): what stands right before the eye is seen through. open(): so are the trees between the eye and the child.
 // hazed(): the farther, the more of the blue air lies before a thing – its dark and its warm tones go first –, and in the end all is haze.
-const HAZE = `uniform vec3 haze, blue, light, child; uniform vec2 hazeAt; varying vec3 vSeen;
+export const HAZE = `uniform vec3 haze, blue, light, child; uniform vec2 hazeAt; varying vec3 vSeen;
     float far() { return smoothstep(hazeAt.x, hazeAt.y, length(vSeen)); }
     float clear() { return smoothstep(35.0, 65.0, length(vSeen)); }
     float open() {
@@ -230,106 +228,8 @@ export function houseMaterial(skins) {
     });
 }
 
-// The wind: it swings what stands, and comes in gusts that run over the land.
-const WIND = 'float wind(vec2 at) { float gust = 0.55 + 0.45 * sin(time * 0.33 - dot(at, vec2(0.016, 0.009))); return (0.004 + 0.012 * gust) * sin(time * 1.1 + at.x * 0.21 + at.y * 0.17) + 0.007 * gust; }';
 // Shadows darken every point of the screen once: the stencil remembers where one was.
-const ONCE = { stencilWrite: true, stencilFunc: EqualStencilFunc, stencilRef: 0, stencilZPass: IncrementStencilOp };
-// Small plants come up out of the ground as the child walks towards them.
-const COMING = `uniform vec3 reach; uniform vec2 comingUp;
-    float coming(vec4 plant) { return plant.w > ${CELLS.grass - 1}.5 && plant.w < ${CELLS.bush}.5 ? 1.0 - smoothstep(comingUp.x, comingUp.y, distance(plant.xy, reach.xy)) : 1.0; }`;
-
-/** Upright pictures from the plant sheet, one per entry of the attribute spot (x, y, height, cell). */
-export function plantMaterial(sheet, side) {
-    return new ShaderMaterial({
-        uniforms: { ...shared, sheet: { value: sheet } },
-        vertexShader: `attribute vec4 spot; uniform vec2 right; uniform float lift, time; varying vec2 vUv; ${FAR} ${LAND} ${WIND} ${COMING}
-            void main() {
-                float sway = wind(spot.xy) * position.y, tall = spot.z * coming(spot);
-                vec3 place = vec3(spot.xy + right * (position.x + sway) * tall, land(spot.xy) + position.y * tall * lift * grown());
-                vec2 cell = vec2(mod(spot.w, ${side}.0), floor(spot.w / ${side}.0));
-                vUv = vec2((cell.x + 0.5 + position.x) / ${side}.0, 1.0 - (cell.y + 1.0 - position.y) / ${side}.0);
-                ${PLACE}
-            }`,
-        fragmentShader: `uniform sampler2D sheet; varying vec2 vUv; ${HAZE}
-            void main() {
-                vec4 c = texture2D(sheet, vUv);
-                float a = clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0) * clear() * open();
-                // in the full haze nothing is left to be seen of it
-                if (a < 0.05 || length(vSeen) > hazeAt.y) discard;
-                gl_FragColor = vec4(hazed(c.rgb / max(c.a, 0.01)), a);
-            }`,
-        side: DoubleSide, alphaToCoverage: true,
-        // the soft edge decides how much of the point is covered; the picture itself stays solid, or the page shines through
-        blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor
-    });
-}
-
-/**
- * Trees with a body (three/crowns.js), one per entry of the attribute spot as above; part: which of its squares. A clump turns to
- * the eye wherever it sits on the crown; its light is that of a ball, so the clumps look like one crown. As in the
- * paintings beside them it comes from the upper left, wherever the eye is.
- */
-export function crownMaterial(sheet, side) {
-    const four = (rows) => ({ value: rows.map((row) => new Vector4(...row)) });
-    return new ShaderMaterial({
-        uniforms: { ...shared, sheet: { value: sheet }, body: four(CROWNS.body), trunk: four(CROWNS.trunk), lit: four(CROWNS.lit), dim: four(CROWNS.dim) },
-        vertexShader: `attribute vec4 spot; attribute float part; uniform vec2 right; uniform float lift, time; uniform vec4 body[${TREES}], trunk[${TREES}], lit[${TREES}], dim[${TREES}];
-            varying vec2 vUv; varying vec3 vLit, vDim; varying float vSun, vThere; ${FAR} ${LAND} ${WIND}
-            float chance(float n) { return fract(sin(n * 12.9898 + mod(spot.x, 97.0) * 0.731 + mod(spot.y, 89.0) * 1.377) * 43758.5453); }
-            void main() {
-                vec3 foot = vec3(spot.xy, land(spot.xy));
-                int kind = int(spot.w + 0.5);
-                float afar = smoothstep(${BODY_M}.0, ${BODY_M + FADE_M}.0, length((viewMatrix * vec4(foot, 1.0)).xyz) + 30.0 * chance(1.0)), cell = spot.w;
-                if (body[kind].w == 0.0) afar = 1.0;
-                vThere = part < -0.5 ? afar : 1.0 - afar; vSun = -1.0; vLit = vDim = vec3(0.0);
-                if (vThere <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-                vec4 form = body[kind], stem = trunk[kind];
-                vec2 at = position.xy;
-                float sway = wind(spot.xy), tall = spot.z * grown();
-                vec4 seen;
-                if (part < 0.5) {
-                    if (part > -0.5) at *= vec2(stem.y * 2.0, stem.x);
-                    seen = viewMatrix * vec4(foot + vec3(right * (at.x + sway * at.y) * spot.z, at.y * tall * (part < -0.5 ? lift : 1.0)), 1.0);
-                } else {
-                    float n = part - 1.0, high = 1.0 - (n + 0.5) / ${CLUMPS - 1}.0 * 1.55, around = 2.39996 * n + 6.2832 * chance(2.0), size = form.w * (0.88 + 0.24 * chance(part + 3.0));
-                    vec3 way = vec3(vec2(cos(around), sin(around)) * sqrt(max(0.0, 1.0 - high * high)), high);
-                    // the last one is the dark heart of the crown, so nobody looks through between the others
-                    bool heart = part > float(${CLUMPS}) - 0.5;
-                    if (heart) { way = vec3(0.0); size = form.w * 1.5; }
-                    // every clump moves a little on its own
-                    float stir = heart ? 0.0 : 0.010 * sin(time * (1.6 + chance(part + 7.0)) + 6.2832 * chance(part + 11.0));
-                    vec3 middle = foot + vec3(way.xy * form.y * spot.z + right * (sway * (form.x + way.z * form.z) * 1.4 + stir) * spot.z, (form.x + way.z * form.z + stir * 0.7) * tall);
-                    vec2 off = vec2(at.x, at.y - 0.5) * 2.0;
-                    float turn = dot(way.xy, right) * -0.5 + (chance(part + 20.0) - 0.5) * 0.4; // the clumps at the sides lean outwards
-                    vec2 turned = vec2(off.x * cos(turn) - off.y * sin(turn), off.x * sin(turn) + off.y * cos(turn));
-                    seen = viewMatrix * vec4(middle, 1.0);
-                    seen.xy += turned * size * spot.z * min(1.0, grown());
-                    vec3 outward = normalize(vec3(way.xy, way.z * 0.9 + 0.1) + (vec4(turned, 0.0, 0.0) * viewMatrix).xyz * 0.55);
-                    vSun = 0.5 + 0.5 * dot(outward, normalize(vec3(right * -0.62 + vec2(right.y, -right.x) * 0.18, 0.76)));
-                    if (heart) vSun = 0.12;
-                    vLit = lit[kind].rgb; vDim = dim[kind].rgb; cell = stem.z;
-                }
-                vec2 place = vec2(mod(cell, ${side}.0), floor(cell / ${side}.0));
-                vUv = vec2((place.x + 0.5 + at.x) / ${side}.0, 1.0 - (place.y + 1.0 - at.y) / ${side}.0);
-                vSeen = seen.xyz; gl_Position = projectionMatrix * seen;
-            }`,
-        fragmentShader: `uniform sampler2D sheet; varying vec2 vUv; varying vec3 vLit, vDim; varying float vSun, vThere; ${HAZE}
-            void main() {
-                vec4 c = texture2D(sheet, vUv);
-                float a = clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0) * clear() * open() * vThere;
-                if (a < 0.05 || length(vSeen) > hazeAt.y) discard;
-                vec3 paint = c.rgb / max(c.a, 0.01);
-                if (vSun >= 0.0) {
-                    float tone = paint.g;
-                    vec3 leaves = mix(vDim, vLit, smoothstep(0.34, 1.22, vSun * 0.95 + (tone - 0.55) * 1.05));
-                    paint = paint.r - paint.b > 0.12 ? paint : leaves * mix(0.20, 1.0, smoothstep(0.14, 0.42, tone));
-                }
-                gl_FragColor = vec4(hazed(paint), a);
-            }`,
-        side: DoubleSide, alphaToCoverage: true,
-        blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor
-    });
-}
+export const ONCE = { stencilWrite: true, stencilFunc: EqualStencilFunc, stencilRef: 0, stencilZPass: IncrementStencilOp };
 
 /**
  * The names of the streets, one per entry of the attribute spot (x, y, column and row on the picture); lie: the direction of its
@@ -356,26 +256,6 @@ export function signMaterial(picture, cells, metres) {
                 gl_FragColor = vec4(c.rgb / max(c.a, 0.01) * mix(vec3(1.0), light, 0.5), a);
             }`,
         side: DoubleSide, transparent: true, depthWrite: false
-    });
-}
-
-/** The soft shadow at the foot of every plant; same attribute spot. */
-export function shadowMaterial(sheet, side) {
-    const [x, y] = WAY.map((part) => part.toFixed(3)), long = Math.hypot(...WAY), [ax, ay] = [-WAY[1] / long, WAY[0] / long].map((part) => part.toFixed(3));
-    return new ShaderMaterial({
-        uniforms: { ...shared, sheet: { value: sheet } },
-        vertexShader: `attribute vec4 spot; varying vec2 vUv; ${FAR} ${LAND} ${COMING}
-            void main() {
-                float tall = spot.z * coming(spot) * min(1.0, grown());
-                vec2 at = spot.xy + (vec2(${ax}, ${ay}) * position.x + vec2(${x}, ${y}) * position.y) * tall; vec3 place = vec3(at, land(at)); ${PLACE}
-                vec2 cell = vec2(mod(spot.w, ${side}.0), floor(spot.w / ${side}.0));
-                vUv = vec2((cell.x + 0.5 + position.x) / ${side}.0, 1.0 - (cell.y + 1.0 - position.y) / ${side}.0);
-                // a hair nearer to the eye at the same point of the screen: the land under it may bend
-                gl_Position = projectionMatrix * vec4(seen.xyz * 0.996, 1.0);
-            }`,
-        fragmentShader: `uniform sampler2D sheet; uniform float lamps; varying vec2 vUv; ${HAZE}
-            void main() { float a = 0.42 * smoothstep(0.25, 0.75, texture2D(sheet, vUv, 1.0).a) * (1.0 - 0.6 * lamps) * (1.0 - far()); if (a < 0.06) discard; gl_FragColor = vec4(0.05, 0.18, 0.24, a); }`,
-        transparent: true, depthWrite: false, side: DoubleSide, ...ONCE
     });
 }
 
