@@ -5,7 +5,7 @@ import { SPELL_MS, isSlow } from '../map/quality.js';
 /** What this visit has found out: once a scene was too slow, every scene stays flat. */
 export const visit = { tooSlow: false };
 
-/** Takes the gaps between pictures (ms) one by one. -> { add(gap) }; add returns true once two spells in a row were too slow. */
+/** Takes the gaps between pictures (ms) one by one. -> { add(gap) }; add returns true when two spells in a row were too slow, and counts anew. */
 export function createPace() {
     let gaps = [], length = 0, slowSpells = 0;
     return {
@@ -17,7 +17,9 @@ export function createPace() {
             slowSpells = isSlow(gaps) ? slowSpells + 1 : 0;
             gaps = [];
             length = 0;
-            return slowSpells >= 2;
+            if (slowSpells < 2) return false;
+            slowSpells = 0;
+            return true;
         },
     };
 }

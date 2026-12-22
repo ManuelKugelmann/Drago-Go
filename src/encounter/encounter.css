@@ -45,6 +45,8 @@
 
 .encounter-motes.fall span { animation-name: encounter-fall; }
 
+.light-scenes .encounter-motes { display: none; }
+
 @keyframes encounter-breathe {
     from { transform: scale(1) translate3d(-1%, 0, 0); }
     to { transform: scale(1.05) translate3d(1%, -1%, 0); }

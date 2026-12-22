@@ -28,3 +28,8 @@ test('one slow run between good ones does not count, and a tab that was away is 
     assert.equal(feed(pace, 60, RUN_MS + 60), null);
     assert.equal(createPace().add(5000), false);
 });
+
+test('a scene that stays slow is told so again, so that it can step down more than once', () => {
+    const pace = createPace();
+    assert.ok(Array.from({ length: 1500 }, () => pace.add(90)).filter(Boolean).length >= 2);
+});

@@ -3,6 +3,7 @@
 import { artPath } from '../art.js';
 import { PLACES, STAGE } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
+import { fidelity, lighten } from '../fidelity.js';
 import { project, windowCamera } from '../scene3d/maths.js';
 import { fitted } from '../scene3d/fitted.js';
 import { createPace, visit } from '../scene3d/pace.js';
@@ -12,7 +13,6 @@ import { calm, createLean } from './lean.js';
 import { facingOn } from '../scene3d/facing.js';
 import { hopAt, secondsOf } from './way.js';
 
-const MAX_RATIO = 2;
 const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas, and how much of its height the dragon fills
 const RESIZE_SECONDS = 0.4;
 const PEEP = { seconds: 3.4, deep: 0.55 }; // how it bobs up and down behind something, world units
@@ -145,7 +145,11 @@ export async function createMeetingStage(canvas, { id, frame, bare, lost }) {
         painted(now = performance.now()) {
             if (!stage || document.hidden) return;
             const gap = now - drawnAt;
-            if (drawnAt && pace.add(gap)) { visit.tooSlow = true; leave(); lost(); return; }
+            if (drawnAt && pace.add(gap)) {
+                // first with less in it; flat only where that does not help
+                if (fidelity() === 'light') { visit.tooSlow = true; leave(); lost(); return; }
+                lighten();
+            }
             drawnAt = now;
             if (change) {
                 change.since ??= now;
@@ -153,7 +157,7 @@ export async function createMeetingStage(canvas, { id, frame, bare, lost }) {
                 shown = betweenFrames(change.from, change.to, t);
                 if (t === 1) change = null;
             }
-            size.fit(Math.min(MAX_RATIO, window.devicePixelRatio || 1));
+            size.fit();
             const aside = lean.at(Math.min(0.1, gap / 1000)) * STAGE.lean * (shown.window.right - shown.window.left);
             const view = windowCamera({ eye: [bare() ? 0 : aside, up, back], window: shown.window, near: 0.1, far: 100 });
             const spot = moveDragon(now);

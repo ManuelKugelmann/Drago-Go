@@ -2,7 +2,9 @@
 // something in a bubble and shows what it would like in wish bubbles. What a wish does is up to the caller.
 import './world.css';
 import { mountDragon } from '../../dragons/canvas.js';
+import { lighten } from '../../fidelity.js';
 import { createPacer } from '../../games/pace.js';
+import { createPace } from '../../scene3d/pace.js';
 import { element } from '../dom.js';
 import { isLow } from '../../encounter/frame.js';
 import { conditionRow } from '../condition.js';
@@ -76,10 +78,11 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
         bubble.style.top = `${Math.max(top, y - height - 12 - bubble.offsetHeight)}px`;
         row.style.top = `${Math.min(y + 14, node.clientHeight - row.offsetHeight - EDGE)}px`;
     };
-    const pacer = createPacer();
+    const pacer = createPacer(), pace = createPace();
     const tick = (now) => {
         frame = requestAnimationFrame(tick);
         if (pacer.due(now, PICTURE_GAP) === null) return;
+        if (pace.add(now - last)) lighten();
         const seconds = Math.min(0.1, (now - last) / 1000);
         last = now;
         const goal = way > 0 ? 1 : 0;

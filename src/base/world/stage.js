@@ -7,7 +7,6 @@ import { createStage } from '../../scene3d/stage.js';
 import { cameraOn, dragonOn } from './flight.js';
 
 const FOV = (50 * Math.PI) / 180;
-const MAX_RATIO = 2;
 const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas and how much of its height the dragon fills
 const TALL = 2; // how high a grown dragon is, in world units
 const STILL = { size: 160, floor: 0.86, figure: 0.8 };
@@ -185,7 +184,7 @@ export async function createWorldStage(canvas, world, arrival) {
         put(key, sheet) { stage.sheet(key, sheet); stage.repaint(key); },
         draw(at, sway = 0, { sun: strength = 1, seconds = 0 } = {}) {
             shine(strength, seconds);
-            onScreen.fit(Math.min(MAX_RATIO, window.devicePixelRatio || 1));
+            onScreen.fit();
             view = camera({ ...cameraOn(world.flight, at, sway), fovY: FOV, aspect: canvas.width / canvas.height });
             spot = dragonOn(world.flight, at).at;
             if (live?.width) {

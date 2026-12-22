@@ -1,7 +1,8 @@
 import { setArt } from './art.js';
 import { guardBack } from './back.js';
 import { startDiary } from './diary.js';
-import { emit } from './events.js';
+import { emit, on } from './events.js';
+import { fidelity } from './fidelity.js';
 import './storage/players.css';
 import { getPlayers } from './storage/players.js';
 import { currentName } from './storage/players-value.js';
@@ -19,6 +20,10 @@ startDiary();
 // Daily goals count from the first moment, not only while their board is open.
 startQuests();
 startKit();
+// Style sheets leave out what only drifts by where the device cannot keep up.
+const lightScenes = () => document.documentElement.classList.add('light-scenes');
+if (fidelity() === 'light') lightScenes();
+on('fidelity:light', lightScenes);
 
 const app = document.getElementById('app');
 // ?test: no GPS; start in a park and walk by tapping the map (for developing at a desk).
