@@ -1,0 +1,91 @@
+/* The flight fills the screen to its edges, so there is as much to see and to steer on as possible. */
+.game:has(.race) { padding-bottom: 0; }
+.game:has(.race) .game-say { min-height: 2.5em; display: flex; align-items: center; line-height: 1.25; }
+.game:has(.race) .game-head, .game:has(.race) .game-say { flex: none; }
+
+.race {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 320px;
+    width: calc(100% + 32px);
+    margin: 0 -16px;
+    overflow: hidden;
+}
+
+.race-view {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: #a9dcf0;
+    touch-action: none;
+    user-select: none;
+    outline: none;
+}
+
+.race-top {
+    position: absolute;
+    inset: 6px 8px auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+}
+
+.race-bar { display: flex; align-items: center; gap: 8px; }
+
+.race-gates {
+    flex: 1;
+    display: flex;
+    gap: 5px;
+    margin: 0;
+    padding: 6px 8px;
+    list-style: none;
+    border-radius: 14px;
+    background: rgb(13 40 51 / 0.55);
+}
+
+.race-gates li {
+    flex: 1;
+    height: 12px;
+    border-radius: 6px;
+    background: rgb(255 255 255 / 0.32);
+}
+
+.race-gates li.next { background: #fff; }
+.race-gates li.right { background: #ffd23f; }
+.race-gates li.wrong { background: #9fc3dc; }
+
+.race-place {
+    padding: 2px 12px;
+    border-radius: 14px;
+    background: var(--accent, #ffb347);
+    color: var(--accent-text, #2a1a00);
+    font-weight: 800;
+    font-size: 17px;
+    line-height: 20px;
+    white-space: nowrap;
+}
+
+/* The question: its box keeps one height, so the boards under it never jump. */
+.race-question {
+    box-sizing: border-box;
+    height: 80px;
+    margin: 0;
+    padding: 4px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 3px solid #7a4f34;
+    border-radius: 18px;
+    background: #fff6df;
+    color: #33211f;
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1.15;
+    text-wrap: balance;
+    box-shadow: 0 3px 0 rgb(60 35 25 / 0.35);
+}
+
+.race-question.right { background: #fff0ae; border-color: #c98a12; }
+.race-question.wrong { background: #e2f0fa; border-color: #5b8db0; }
