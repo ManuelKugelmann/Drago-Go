@@ -4,7 +4,7 @@ import { MOODS } from '../../data/dragonMoods.js';
 import { topScreen } from '../../back.js';
 import { hashText, seeded } from '../random.js';
 import { canMorph, createFigure } from './figure.js';
-import { bodyOf, gaitOf, natureOf } from './body.js';
+import { bodyOf, gaitOf, natureOf, tallOf } from './body.js';
 import { act, createMotion, frameOf, letMorph, letTurn, lookAt, loopFrame, setBody, setLook, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
 import { partsOf, sheetOf, turnsOf } from './sheets.js';
 
@@ -26,7 +26,7 @@ export function paintedImage(dragon, size, options = {}, onFail) {
     canvas.width = canvas.height = pixels;
     canvas.style.width = canvas.style.height = `${size}px`;
     const sheet = sheetOf(dragon);
-    const paint = () => createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed })(
+    const paint = () => createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact })(
         canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { halo: !!options.compact, shadowed: !options.compact });
     if (sheet.state === 'ready') paint();
     else sheet.ready.then((worked) => (worked ? paint() : onFail(canvas)));
@@ -56,7 +56,7 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, .
         if (sheet.state === 'loading' || waits) return true;
         if (sheet.state === 'failed') { instead ??= onFail(canvas); return instead(); }
         if (at >= frames) return false;
-        figure ??= createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed, parts, turns });
+        figure ??= createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact, parts, turns });
         const ctx = canvas.getContext('2d');
         ctx.save();
         ctx.beginPath();
@@ -67,7 +67,7 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, .
         at += 1;
         return true;
     };
-    return { canvas, frames, seconds: seconds ?? walk?.seconds ?? (action === 'fly' ? WINGBEAT_SECONDS : IDLE_SECONDS), stride: walk ? walk.stride * place.height : 0, next };
+    return { canvas, frames, seconds: seconds ?? walk?.seconds ?? (action === 'fly' ? WINGBEAT_SECONDS : IDLE_SECONDS), stride: walk ? walk.stride * place.height * (options.compact ? 1 : tallOf(options.growth)) : 0, next };
 }
 
 /**

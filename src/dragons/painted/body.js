@@ -6,6 +6,8 @@ const FED = 0.65; // so full a dragon looks as painted
 const YOUNG_HEAD = 0.5, GROWN_HEAD = -0.12, YOUNG_LEGS = 46; // share the head is larger or smaller, px of the painting the legs are shorter
 const ROUND = 1, SLIM = 0.42; // at most this much wider or slimmer: chubby or slender, never fat or bony
 
+const YOUNG_TALL = 0.68; // how tall the youngest is beside a grown one
+
 const limit = (value, low, high) => Math.min(high, Math.max(low, value));
 
 /** Its nature: one of the moods, the same for good. */
@@ -20,6 +22,9 @@ export function bodyOf(dragon, { growth = 0.3, fed = FED } = {}) {
     const full = limit(0.55 * build + (fed > FED ? 0.6 * (fed - FED) / (1 - FED) : 0.8 * (fed - FED) / FED) + 0.2 * young, -1, 1);
     return { belly: full * (full > 0 ? ROUND : SLIM), head: GROWN_HEAD + (YOUNG_HEAD - GROWN_HEAD) * young, short: YOUNG_LEGS * young };
 }
+
+/** How tall it is beside a grown one: it shoots up while it is young and slows down later. growth: 0..1 -> YOUNG_TALL..1 */
+export const tallOf = (growth = 0.3) => YOUNG_TALL + (1 - YOUNG_TALL) * Math.sin((Math.PI / 2) * limit(growth, 0, 1));
 
 /** How it walks: the way of its mood (dragonMoods.js), with quick short steps while it is young and a rocking one when it is round. -> { seconds, step, lift, bob, rock } */
 export function gaitOf({ seconds, step, lift, bob, rock }, { belly, short }) {
