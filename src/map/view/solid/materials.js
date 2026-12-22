@@ -4,7 +4,7 @@ import { BODY_M, CLUMPS, CROWNS, FADE_M, TREES } from '../../three/crowns.js';
 import { EYE_M, RIM_M } from '../../three/horizon.js';
 import { NET_M, NET_SIDE } from '../../three/relief.js';
 import { REPEAT_M, SURFACE, WINDOW_M } from '../../three/surfaces.js';
-import { BackSide, CustomBlending, DoubleSide, OneFactor, ShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor } from 'three';
+import { BackSide, CustomBlending, DoubleSide, EqualStencilFunc, IncrementStencilOp, OneFactor, ShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor } from 'three';
 
 /** Shared by all materials; the view sets them once per picture. */
 export const shared = {
@@ -249,6 +249,19 @@ export function shadowMaterial() {
         fragmentShader: `varying vec2 vUv; ${HAZE}
             void main() { float a = 0.30 * (1.0 - smoothstep(0.35, 1.0, length(vUv))) * (1.0 - smoothstep(hazeAt.x, hazeAt.y, length(vSeen))); if (a < 0.01) discard; gl_FragColor = vec4(0.16, 0.22, 0.12, a); }`,
         transparent: true, depthWrite: false
+    });
+}
+
+/** What houses throw on the ground (three/shadows.js). Every point of the screen is darkened once: the stencil remembers where it was. */
+export function houseShadowMaterial() {
+    return new ShaderMaterial({
+        uniforms: shared,
+        vertexShader: `attribute float dark; varying float vDark; ${FAR} ${LAND}
+            void main() { vDark = dark * min(1.0, grown()); vec3 place = vec3(position.xy, land(position.xy)); ${PLACE} gl_Position = projectionMatrix * vec4(seen.xyz * 0.997, 1.0); }`,
+        fragmentShader: `uniform float lamps; varying float vDark; ${HAZE}
+            void main() { float a = 0.36 * vDark * (1.0 - 0.6 * lamps) * (1.0 - far()); if (a < 0.01) discard; gl_FragColor = vec4(0.10, 0.16, 0.24, a); }`,
+        transparent: true, depthWrite: false, side: DoubleSide,
+        stencilWrite: true, stencilFunc: EqualStencilFunc, stencilRef: 0, stencilZPass: IncrementStencilOp
     });
 }
 

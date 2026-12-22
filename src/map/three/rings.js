@@ -36,6 +36,25 @@ export function wound(points, anticlockwise) {
     return (signedArea(points) > 0) === anticlockwise ? points : points.slice().reverse();
 }
 
+/** No corner moves further out than so many times the width. */
+const SHARP = 2;
+
+/** An anticlockwise outline without repeated points, its walls moved outwards by so many metres. by: a number, or one per wall (corner i to i + 1). -> as many corners */
+export function widened(points, by) {
+    const wide = (i) => (typeof by === 'number' ? by : by[i]), out = points.map((a, i) => {
+        const b = points[(i + 1) % points.length], long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        return [(b[1] - a[1]) / long, (a[0] - b[0]) / long];
+    });
+    return points.map(([x, y], i) => {
+        const before = (i + points.length - 1) % points.length, [ax, ay] = out[before], [bx, by_] = out[i], turn = ax * by_ - ay * bx;
+        // two walls almost in line: straight out
+        if (Math.abs(turn) < 0.05) { const d = Math.max(wide(before), wide(i)); return [x + ((ax + bx) / 2) * d, y + ((ay + by_) / 2) * d]; }
+        const mx = (wide(before) * by_ - wide(i) * ay) / turn, my = (wide(i) * ax - wide(before) * bx) / turn;
+        const far = Math.hypot(mx, my), most = SHARP * Math.max(wide(before), wide(i)), part = far > most ? most / far : 1;
+        return [x + mx * part, y + my * part];
+    });
+}
+
 /** The middle of the box around the outline. */
 export const middle = (ring) => [0, 1].map((k) => (Math.min(...ring.map((p) => p[k])) + Math.max(...ring.map((p) => p[k]))) / 2);
 

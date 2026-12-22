@@ -1,7 +1,8 @@
 // The one light of the 3D map: from the south-west, fairly high. The child mostly looks north, so it sees the lit
 // sides of the houses. Baked into vertex colours, so a mesh needs no lit material. Pure.
 
-const LIGHT = (() => {
+/** Where it comes from, as a direction of length 1. */
+export const LIGHT = (() => {
     const v = [-0.5, -0.45, 0.74];
     const length = Math.hypot(...v);
     return v.map((n) => n / length);

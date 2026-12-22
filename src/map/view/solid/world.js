@@ -11,7 +11,7 @@ import { SQUARE_M } from '../../three/squares.js';
 import { SURFACE } from '../../three/surfaces.js';
 import { createRidges } from './ridges.js';
 import { createSigns } from './signs.js';
-import { crownMaterial, groundMaterial, houseMaterial, plantMaterial, shadowMaterial, shared } from './materials.js';
+import { crownMaterial, groundMaterial, houseMaterial, houseShadowMaterial, plantMaterial, shadowMaterial, shared } from './materials.js';
 
 /** So many bytes go to the graphics card with one picture; what is larger goes alone. */
 const BYTES_A_PICTURE = 600_000;
@@ -28,6 +28,14 @@ function housesOf({ positions, colors, uvs, surfaces, stands, indices }) {
     geometry.setAttribute('uv', new BufferAttribute(uvs, 2));
     geometry.setAttribute('surface', new BufferAttribute(surfaces, 1));
     geometry.setAttribute('stand', new BufferAttribute(stands, 2));
+    geometry.setIndex(new BufferAttribute(indices, 1));
+    return geometry;
+}
+
+function shadowOf({ points, darks, indices }) {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new BufferAttribute(points, 2));
+    geometry.setAttribute('dark', new BufferAttribute(darks, 1, true));
     geometry.setIndex(new BufferAttribute(indices, 1));
     return geometry;
 }
@@ -63,7 +71,7 @@ const popped = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
  * still: nothing rises, it is just there. bodies: leaf trees near the eye are round (three/crowns.js), not pictures.
  */
 export function createWorld(scene, { skins, sheet, relief, still, bodies = true }) {
-    const ground = groundMaterial(skins), bare = groundMaterial(skins, true), houses = houseMaterial(skins), plants = plantMaterial(sheet, SHEET_SIDE), shadows = shadowMaterial(), crowns = bodies ? crownMaterial(sheet, SHEET_SIDE) : null;
+    const ground = groundMaterial(skins), bare = groundMaterial(skins, true), houses = houseMaterial(skins), plants = plantMaterial(sheet, SHEET_SIDE), shadows = shadowMaterial(), thrown = houseShadowMaterial(), crowns = bodies ? crownMaterial(sheet, SHEET_SIDE) : null;
     const signs = createSigns(scene), ridges = createRidges(scene, { skins, relief, order: LAYER.ridges, still });
     // key -> { meshes, box: { x, y, side, tall, unit } for what is left out when it is out of sight }; a grove also { plants: how many, picture, body }
     const up = new Map();
@@ -174,9 +182,9 @@ export function createWorld(scene, { skins, sheet, relief, still, bodies = true 
             up.set(key, one);
             bound(one);
         },
-        block({ key, x, y, mesh }) {
+        block({ key, x, y, mesh, shadow }) {
             // a house belongs to the block of its first corner and may reach out of it
-            const one = { meshes: [add(housesOf(mesh), houses, LAYER.house)], box: { x: x - BLOCK_M, y: y - BLOCK_M, side: BLOCK_M * 2, tall: 40 } };
+            const one = { meshes: [add(housesOf(mesh), houses, LAYER.house), add(shadowOf(shadow), thrown, LAYER.shadow)], box: { x: x - BLOCK_M, y: y - BLOCK_M, side: BLOCK_M * 2, tall: 40 } };
             up.set(key, one);
             bound(one);
             rise(key, one.meshes);
@@ -189,7 +197,7 @@ export function createWorld(scene, { skins, sheet, relief, still, bodies = true 
 
     return {
         /** One of every material, so the graphics card can get ready for them (solid.js). */
-        materials: () => [ground, bare, houses, plants, shadows, signs.material, ridges.material, ...(crowns ? [crowns] : [])],
+        materials: () => [ground, bare, houses, plants, shadows, thrown, signs.material, ridges.material, ...(crowns ? [crowns] : [])],
         /** The worker has something ready. */
         take(message) { ready.push(message); },
         /** Puts up some of what is ready, and lets things rise. now: ms. -> whether anything new is to be seen */

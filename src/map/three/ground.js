@@ -1,8 +1,10 @@
 // The ground of one map piece as one mesh: land use, meadows, woods, water, shores and ways, laid over each other in
 // the order they are poured. It is drawn without depth, so what is poured later lies on top. Pure.
 import { WORLD_COLORS } from '../../data/palette.js';
+import { cleanRing } from '../skeletonRoof.js';
 import { addArea } from './area.js';
 import { createBuilder } from './builder.js';
+import { signedArea, widened, wound } from './rings.js';
 import { STREAM_M, WAY_M } from './scale.js';
 import { SURFACE } from './surfaces.js';
 import { addWay } from './way.js';
@@ -19,6 +21,10 @@ const COVER = {
 /** Small ways first, so the large ones run over them. */
 const WAY_ORDER = ['path', 'track', 'pier', 'service', 'minor', 'tertiary', 'secondary', 'primary', 'trunk', 'motorway'];
 const EARTHY = new Set(['path', 'track', 'pier']);
+
+/** What lies around a house, so it does not stand in the meadow like a toy: a strip so wide of one of these. Sheds and what stands on another part have none. */
+const STRIP_M = 1.3, STRIP_FROM_M2 = 25;
+const STRIPS = [[COLORS.road, SURFACE.paving], [COLORS.path, SURFACE.gravel], [darker(COLORS.grass, 0.16), SURFACE.grass], [darker(COLORS.path, 0.12), SURFACE.earth]];
 
 /**
  * things: of one map piece (tiles/decode.js). -> { positions, colors, surfaces, indices }
@@ -53,6 +59,16 @@ export function groundOf(things) {
     edges(lakes, darker(COLORS.water, 0.35), 2.6);
     areas(lakes, () => [COLORS.water, SURFACE.water]);
     flow(0, COLORS.water, SURFACE.water);
+
+    for (const { props, parts } of of('building', 'area')) {
+        if (props.hide_3d || props.render_min_height) continue;
+        for (const [ring] of parts) {
+            const outline = wound(cleanRing(ring), true), size = Math.abs(signedArea(outline));
+            if (outline.length < 3 || size < STRIP_FROM_M2) continue;
+            const [color, surface] = STRIPS[Math.floor(size) % STRIPS.length];
+            pour(surface, () => addArea(builder, [widened(outline, STRIP_M)], { color }));
+        }
+    }
 
     areas(of('transportation', 'area').filter((one) => one.class !== 'bridge'), () => [COLORS.road, SURFACE.paving]);
     const ways = of('transportation', 'line').filter((one) => one.props.brunnel !== 'tunnel' && WAY_M[one.class]);

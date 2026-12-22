@@ -7,6 +7,7 @@ import { blocksOf, raiseBlock } from './houses.js';
 import { countedTrees, grovesOf, smallPlants, strewnTrees } from './plants.js';
 import { FETCH_M, HOUSES_M, SMALL_PLANTS_M, TREES_M } from './scale.js';
 import { signsAround, signsOf } from './signs.js';
+import { shadowsOf } from './shadows.js';
 import { SQUARE_M, cutSquare, squaresOf } from './squares.js';
 
 export const PIECE_ZOOM = 14, TREE_ZOOM = 15;
@@ -29,7 +30,7 @@ export function packed({ positions, colors, uvs, surfaces, stands, indices }) {
 /**
  * counted: whether there is a survey of the trees (else they are strewn).
  * send(message): something is ready –
- *   { what: 'ground', key, x, y: the lower left corner of the square, mesh }, { what: 'block', key, x, y: its middle, mesh }, { what: 'grove', key, spots: Float32Array of
+ *   { what: 'ground', key, x, y: the lower left corner of the square, mesh }, { what: 'block', key, x, y: its middle, mesh, shadow: shadows.js }, { what: 'grove', key, spots: Float32Array of
  *   x, y, height, cell }, { what: 'signs', list: all street signs that stand now, [{ name, x, y }] }, { what: 'drop', key }: take down what is called so or begins with it and a space.
  */
 export function createLand(frame, { counted }, send) {
@@ -75,7 +76,7 @@ export function createLand(frame, { counted }, send) {
                 jobs.push([far, () => {
                     block.up = true;
                     const mesh = packed(raiseBlock(block, frame));
-                    if (mesh.indices.length) send({ what: 'block', key: block.key, x: block.x, y: block.y, mesh });
+                    if (mesh.indices.length) send({ what: 'block', key: block.key, x: block.x, y: block.y, mesh, shadow: shadowsOf(block.houses) });
                 }]);
             }
         }

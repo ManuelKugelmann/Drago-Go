@@ -39,7 +39,7 @@ export function createView(container, { at, metres, on }) {
     container.append(canvas, hits);
     const credit = creditLine(container, [HEIGHTS_BY]);
 
-    const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
+    const renderer = new WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'low-power' });
     renderer.setPixelRatio(ratioUpTo(2));
     // asking for the errors of a shader makes the page wait for the graphics card
     renderer.debug.checkShaderErrors = import.meta.env.DEV;

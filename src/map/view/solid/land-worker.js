@@ -45,7 +45,7 @@ function layOut(turn, anchor) {
     frame = createFrame(anchor);
     const counted = inBavaria(anchor.lat, anchor.lon);
     const send = (message) => {
-        const arrays = message.mesh ? Object.values(message.mesh) : message.spots ? [message.spots] : message.net ? [message.net.heights] : message.tops ? [message.heights, message.tops, message.rims] : [];
+        const arrays = message.mesh ? [message.mesh, message.shadow ?? {}].flatMap(Object.values) : message.spots ? [message.spots] : message.net ? [message.net.heights] : message.tops ? [message.heights, message.tops, message.rims] : [];
         postMessage({ turn, ...message }, arrays.map((array) => array.buffer));
     };
     const built = land = createLand(frame, { counted }, send);
