@@ -12,12 +12,12 @@ const TALL = 2; // how high a grown dragon is, in world units
 const STILL = { size: 160, floor: 0.86, figure: 0.8 };
 const AIR = [0.13, 0.12, 0.13]; // far things sink into the dark
 
-const loadPicture = (name) => new Promise((done) => {
+// Unpacked before it is handed out, so the first drawing does not have to stop for it.
+async function loadPicture(name) {
     const image = new Image();
-    image.onload = () => done(image);
-    image.onerror = () => done(null);
     image.src = artPath(name);
-});
+    return image.decode().then(() => image, () => null);
+}
 
 // Throws the painted picture into the room: its own frame is what the painter's eye sees.
 function projectorOf({ eye, fov, horizon }, picture) {
@@ -60,11 +60,13 @@ function glowOf(colour) {
 
 /**
  * -> { draw(at, sway, { sun, seconds }), feet(), others(friends), follow(canvas), leave() } once the pictures are there, or null where the
- * world cannot be drawn. follow: the live dragon's own canvas. feet: where the dragon is on the screen, px, and its height.
+ * world cannot be drawn. arrival: a promise; the scene is only built after it, as that takes a moment. follow: the live
+ * dragon's own canvas. feet: where the dragon is on the screen, px, and its height.
  */
-export async function createWorldStage(canvas, world) {
+export async function createWorldStage(canvas, world, arrival) {
     const names = [world.picture.art, world.frame.art, ...world.things.map((thing) => thing.art)];
     const pictures = new Map(await Promise.all(names.map(async (name) => [name, await loadPicture(name)])));
+    await arrival;
     const picture = pictures.get(world.picture.art);
     const stage = picture && createStage(canvas);
     if (!stage) return null;

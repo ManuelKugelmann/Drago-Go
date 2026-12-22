@@ -1,10 +1,11 @@
 // Close up with one dragon: the camera flies into its cavern's world, the dragon comes to meet the child, says
 // something in a bubble and shows what it would like in wish bubbles. What a wish does is up to the caller.
 import './world.css';
-import { WISH_LINES } from '../../data/wishes.js';
+import { wishLine } from '../../data/wishes.js';
 import { mountDragon } from '../../dragons/canvas.js';
 import { element } from '../dom.js';
-import { thingSvg } from '../things.js';
+import { growthBar } from '../growthBar.js';
+import { wishSvg } from '../things.js';
 import { FLIGHT_SECONDS } from './flight.js';
 import { createWorldStage } from './stage.js';
 
@@ -12,33 +13,40 @@ const LIVE_WIDTH = 450; // px the live dragon is painted at; more shows no more,
 const BACK_SECONDS = 1.1;
 const SWAY_SECONDS = 9; // the camera drifts slowly to and fro, so the depth is felt
 const LIVE_ASPECT = 1.5;
+const FADE_MS = 300; // as .world in world.css
+const SUN = { day: 1, dusk: 0.65, night: 0.35 }; // how full the magic sun is
 
 const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const pictureOf = (wish) => ({ berry: () => thingSvg('berry'), task: () => thingSvg('slate'), adventure: () => thingSvg('map'), game: () => thingSvg('toy', { game: wish.id }) })[wish.kind]();
 const button = (className, label) => Object.assign(element('button', className), { type: 'button', ariaLabel: label });
 
 /**
  * host: the screen it lies in. world: of data/worlds.js. friend, others: who comes and who lies in the nests behind.
- * look: { mood, growth } of the live dragon. head: what stands in the speech bubble above the words (name, growth bar).
- * onWish(wish), onLeave(): what happens on a tap.
- * -> { stand, say(text), wish(list), set(look), action(name), pause(on), leave() } or null where no world can be drawn.
- *    stand: an element that lies over the dragon on the screen (for berries and hearts). leave() resolves outside again.
+ * kind: what sort of dragon it is, in words. look: { mood, growth } of the live dragon. time: 'day', 'dusk' or 'night'.
+ * near: resolves when the camera has come up to the cavern and its world may show.
+ * onWish(wish, button), onLeave(): what happens on a tap.
+ * -> { node, stand, say(text), show({ resident, line, look, wishes, time }), action(name), pause(on), leave(), drop() }
+ *    or null where no world can be drawn. stand: an element that lies over the dragon on the screen (for berries and
+ *    hearts). leave() resolves outside again; drop() takes everything away at once.
  */
-export async function openCloseup({ host, world, friend, others, look, head = [], onWish, onLeave }) {
+export async function openCloseup({ host, world, friend, kind, others, look, time = 'day', near = null, onWish, onLeave }) {
     const node = element('div', 'world'), canvas = element('canvas', 'world-stage'), holder = element('div', 'world-live');
     const stand = element('div', 'world-stand'), bubble = element('div', 'world-bubble'), says = element('p', 'world-says'), row = element('div', 'world-wishes');
     const out = button('world-out', 'Zurück zur Höhle');
     out.dataset.wayOut = '';
     out.textContent = '‹';
     says.setAttribute('role', 'status');
-    bubble.append(...head, says);
+    const name = element('h3', '', friend.name), growth = growthBar((text) => { says.textContent = text; });
+    name.append(' ', element('small', '', kind));
+    bubble.append(name, growth.node, says);
     holder.style.width = `${LIVE_WIDTH}px`;
     node.append(holder, canvas, stand, bubble, row, out);
     host.append(node);
-    const stage = await createWorldStage(canvas, world).catch((error) => { console.warn(error); return null; });
-    if (!stage) { node.remove(); return null; }
+    const stage = await createWorldStage(canvas, world, near).catch((error) => { console.warn(error); return null; });
+    let live = null;
+    try { live = stage && mountDragon(holder, friend, { ...look, ground: true }); } catch (error) { console.warn(error); }
+    if (!live) { stage?.leave(); node.remove(); return null; }
 
-    const live = mountDragon(holder, friend, { ...look, ground: true });
+    let sun = SUN[time];
     let at = 0, way = 1, frame = 0, last = performance.now(), paused = false, arrived = null;
     const place = () => {
         const { x, y, height } = stage.feet();
@@ -58,14 +66,14 @@ export async function openCloseup({ host, world, friend, others, look, head = []
         }
         const dragon = holder.querySelector('canvas'); // the drawn dragon may have taken the painted one's place
         stage.follow(dragon, parseFloat(holder.style.getPropertyValue('--dragon-floor')) / 100 || 0.91);
-        stage.draw(at, calm() ? 0 : Math.sin((now / 1000 / SWAY_SECONDS) * Math.PI * 2));
+        stage.draw(at, calm() ? 0 : Math.sin((now / 1000 / SWAY_SECONDS) * Math.PI * 2), { sun, seconds: calm() ? 0 : now / 1000 });
     };
     const run = () => {
         cancelAnimationFrame(frame);
         last = performance.now();
         frame = paused || document.hidden ? 0 : requestAnimationFrame(tick);
     };
-    const resized = new ResizeObserver(() => { if (at === 1) { stage.draw(at); place(); } });
+    const resized = new ResizeObserver(() => { if (at === 1) { stage.draw(at, 0, { sun }); place(); } });
     resized.observe(node);
     document.addEventListener('visibilitychange', run);
     out.addEventListener('click', onLeave);
@@ -73,34 +81,50 @@ export async function openCloseup({ host, world, friend, others, look, head = []
     stand.addEventListener('click', () => live.action('happy'));
     stage.others(others);
     run();
+    node.classList.add('world-seen');
     await new Promise((done) => { arrived = done; });
 
+    let dropped = false;
+    const drop = () => {
+        if (dropped) return;
+        dropped = true;
+        cancelAnimationFrame(frame);
+        document.removeEventListener('visibilitychange', run);
+        resized.disconnect();
+        live.destroy();
+        stage.leave();
+        node.remove();
+    };
+    const pause = (on) => { paused = on; holder.hidden = on; run(); };
     return {
+        node,
         stand,
         say(text) { says.textContent = text; },
-        wish(list) {
-            row.replaceChildren(...list.map((wish) => {
-                const one = button('world-wish', WISH_LINES[wish.id ?? wish.kind] ?? wish.name);
-                one.innerHTML = pictureOf(wish);
+        show({ resident, line, look: next, wishes, time: hour }) {
+            sun = SUN[hour];
+            live.set(next);
+            growth.show(resident);
+            says.textContent = line;
+            row.replaceChildren(...wishes.map((wish) => {
+                const one = button('world-wish', wishLine(wish));
+                one.innerHTML = wishSvg(wish);
                 one.append(element('span', '', one.ariaLabel));
                 one.addEventListener('click', () => onWish(wish, one));
                 return one;
             }));
         },
-        set(next) { live.set(next); },
-        action(name) { live.action(name); },
+        action(what) { live.action(what); },
         /** While a task or a game lies over the world nothing here moves. */
-        pause(on) { paused = on; holder.hidden = on; run(); },
+        pause,
         async leave() {
+            pause(false);
             node.classList.remove('world-there');
             way = -1;
             await new Promise((done) => { arrived = done; });
-            cancelAnimationFrame(frame);
-            document.removeEventListener('visibilitychange', run);
-            resized.disconnect();
-            live.destroy();
-            stage.leave();
-            node.remove();
+            node.classList.remove('world-seen');
+            await new Promise((done) => { setTimeout(done, FADE_MS); });
+            drop();
         },
+        drop,
     };
 }

@@ -157,3 +157,6 @@ export function thingSvg(id, state) {
     const thing = THINGS[id];
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-thing.width / 2} ${-thing.height} ${thing.width} ${thing.height + 6}" aria-hidden="true">${thing.svg(state)}</svg>`;
 }
+
+/** The picture in a wish bubble. wish: { kind, id? } as in wishes.js */
+export const wishSvg = ({ kind, id }) => ({ berry: () => thingSvg('berry'), task: () => thingSvg('slate'), adventure: () => thingSvg('map'), game: () => thingSvg('toy', { game: id }) })[kind]();

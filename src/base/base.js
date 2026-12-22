@@ -1,13 +1,12 @@
-// The dragons' home: a floating rock with caverns, seen from the side. The child pans through the rooms,
-// taps a dragon to bring it to the front and looks after it with the things that stand around.
+// The dragons' home: a floating rock with caverns, seen from the side. The child pans through the rooms and taps a
+// dragon: the camera flies into its cavern's world, and the dragon comes and says what it would like (world/).
 import './base.css';
 import { openBook } from '../book/book.js';
 import { openAdventure } from '../adventure/adventure.js';
-import { DISCOVERIES, SCENE, SIGNS, TEXTS, growthText, keepsakeText } from '../data/base.js';
+import { DISCOVERIES, SCENE, SIGNS, TEXTS, keepsakeText } from '../data/base.js';
 import { STORY } from '../data/story.js';
 import { ISLANDS } from '../data/islands.js';
-import { mountDragon } from '../dragons/canvas.js';
-import { dragonSvg } from '../dragons/sprite.js';
+import { WORLDS } from '../data/worlds.js';
 import { emit, on } from '../events.js';
 import { gamesFor, playGame } from '../games/games.js';
 import { sayGameMissing } from '../games/missing.js';
@@ -32,12 +31,15 @@ import { exploreLine } from '../data/explore.js';
 import { paintedLayer, paintedPiece } from '../parallax/layers.js';
 import { layerWidth } from '../parallax/maths.js';
 import { CLOUD_SVG, ISLET_SVG, cloudSpots, cornerPiece, faceSvg, hollowBox, ISLETS_TOP, isletSpots, laddersSvg, ledgePlants, topPlants, vineSpots, vineSvg, wallSvg } from './scene.js';
+import { meetOnLedge } from './ledge.js';
 import { createHomeStage } from './stage3d.js';
 import { kitMark } from '../kit/kit.js';
 import { THINGS, thingSvg } from './things.js';
 import { createHomeView } from './view.js';
 import { isWalking, startWalks, stopWalk } from './walks.js';
 import { nextWalk, stillAway } from './wander.js';
+import { wishes } from './wishes.js';
+import { visitDragon } from './world/visit.js';
 
 const FRONT_HEIGHT = 216; // px of the ledge in front, where the chosen dragon stands
 const HOME_3D = new URLSearchParams(location.search).has('scene3d'); // trial: the rock and its caverns as a 3D scene (stage3d.js)
@@ -49,6 +51,8 @@ const SIGN_SECONDS = 2.6, WELCOME_SECONDS = 4, CHEER_SECONDS = 2.4;
 const RIG_MOOD = { happy: 'happy', hungry: 'grumpy', curious: 'curious', sick: 'sleepy' };
 const boxOf = (growth) => 130 + growth * 50;
 const FOOT = 0.14; // share of a picture below the dragon's feet
+/** The day where the child is, as a number: the wishes change with it. */
+const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
 const LEVELS = ISLANDS.map((island) => island.id);
 const DROP_REACH = 95; // scene units around a dragon where a dropped berry is its own
 
@@ -139,9 +143,10 @@ export async function openBase({ berry = false } = {}) {
         const cured = new Set(); // dragons that became well a moment ago
         let home = validBase(homeAtOpen); // what is discovered
         let stars = Math.max(0, earnedAtOpen - spentOnGarden(validGarden(gardenAtOpen))); // earned stars that the garden has not spent
-        let chosen = null; // id of the dragon at the front
-        let armed = false; // a berry is in the child's hand
-        let rig = null;
+        let chosen = null; // id of the dragon the child is with
+        let partner = null; // that dragon close up: world/visit.js, or ledge.js where no world can be drawn
+        let wantsOut = false; // the child asked to go back while something was going on
+        let asked = null; // id of the thing that was tapped first and waits for a dragon
         let chestTurn = 0;
         let time = 'day'; // 'day', 'dusk' or 'night': at night the lanterns glow and whoever needs nothing sleeps
         let crystals = keepsakes(adventureAtOpen, LEVELS); // the glitter crystals found in the adventures
@@ -160,9 +165,8 @@ export async function openBase({ berry = false } = {}) {
             const id = await awayId();
             if (id === gone || closed) return;
             gone = id;
-            if (chosen === gone) chosen = null;
             settle();
-            showFront();
+            if (gone != null && chosen === gone) part();
         }
 
         // Stars are shared with the garden, which may have spent some since we last looked.
@@ -341,7 +345,7 @@ export async function openBase({ berry = false } = {}) {
             const state = `${layout.rooms.length}/${JSON.stringify(home)}/${crystals.join()}/${starLantern}`;
             if (drawn !== state) { drawn = state; drawWorld(); }
             things.get('basket').firstElementChild.outerHTML = thingSvg('basket', { food: keeper.food() });
-            things.get('basket').classList.toggle('base-armed', armed);
+            for (const [id, node] of things) node.classList.toggle('base-armed', id === asked);
             // an empty basket and a dragon that waits for a berry: the way to the map shows itself
             things.get('exit')?.classList.toggle('base-ready', keeper.food() <= 0 && !!wantsBerry(residents));
             placeDragons();
@@ -353,8 +357,6 @@ export async function openBase({ berry = false } = {}) {
             const button = dragons.get(id)?.button;
             if (!button || button.classList.contains('base-cured')) return;
             button.classList.add('base-cured');
-            // it may move to another nest now: the one at the front stays in sight
-            if (id === chosen) scroller.scrollTo({ left: dragons.get(id).x * unit - scroller.clientWidth / 2, behavior: 'smooth' });
             setTimeout(() => { button.classList.remove('base-cured'); cured.delete(id); }, CHEER_SECONDS * 1000);
         }
 
@@ -366,22 +368,17 @@ export async function openBase({ berry = false } = {}) {
             if (layout) { drawWorld(); placeDragons(); }
         }
 
-        // ---------- the chosen dragon, at the front ----------
+        // ---------- together with one dragon ----------
 
-        function dropRig() {
-            rig?.destroy();
-            rig = null;
-        }
-
-        // Runs something that covers the home (a task, a game, the book, the garden) without the live dragon behind it.
+        // Runs something that covers the home (a task, a game, the book, the garden); nothing moves behind it.
         async function away(visit) {
-            dropRig();
-            front.replaceChildren();
+            partner?.pause(true);
             try {
                 return await visit();
             } finally {
                 settle();
-                showFront();
+                partner?.pause(false);
+                showPartner();
                 lookWhoIsAway();
             }
         }
@@ -391,42 +388,108 @@ export async function openBase({ berry = false } = {}) {
             if (busy) return;
             busy = true;
             try { await act(); } finally { busy = false; }
+            if (wantsOut) part();
         }
 
-        // from: where the berry comes from on the screen – the finger that let it go, the basket or the bowl.
-        const feedDragon = (id, from) => once(async () => {
-            armed = false;
-            if (chosen !== id) { chosen = id; showFront(); }
-            const { fed, says } = await keeper.feed(id, now());
-            const stand = frontParts?.stand;
-            if (!fed || !stand) {
+        // Tapped: the camera flies to the dragon, and it comes to meet the child.
+        const meet = (id) => once(async () => {
+            partner?.drop();
+            partner = null;
+            chosen = id;
+            way.hidden = true; // the way out of the world takes its place, also for the phone's back button
+            settle();
+            const { friend, kind } = residentOf(id), roomId = layout.places.find((place) => place.id === id).room;
+            const others = layout.places.filter((place) => place.room === roomId && place.id !== id && place.id !== gone).map((place) => residentOf(place.id).friend);
+            const shared = { friend, kind, look: optionsOf(residentOf(id)), onWish: grant };
+            partner = await visitDragon({
+                ...shared, host: screen, view, others, time, onLeave: part,
+                world: WORLDS[roomId] ?? WORLDS.nests,
+                room: layout.rooms.find((room) => room.id === roomId),
+                sizes: () => ({ wide: scroller.clientWidth / unit, high: scroller.clientHeight / unit, whole: layout.width }),
+            });
+            if (!partner) {
+                partner = meetOnLedge({ ...shared, front });
+                way.hidden = false;
+            }
+            showPartner();
+        });
+
+        // Back to the overview; asked for while something is going on, it waits until that is over.
+        function part() {
+            wantsOut = busy;
+            if (busy || !partner) return;
+            once(async () => {
+                const place = layout.places.find((one) => one.id === chosen);
+                await partner.leave(layout.rooms.find((room) => room.id === place?.room));
+                partner = null;
+                chosen = null;
+                way.hidden = false;
                 settle();
-                refreshFront(says);
-                stand?.classList.add('base-full');
-                setTimeout(() => stand?.classList.remove('base-full'), 600);
+                showHint();
+            });
+        }
+
+        const grant = ({ kind, id }, button) => {
+            if (kind === 'berry') feedDragon(chosen, middleOf(button));
+            else if (kind === 'task') learnWith(chosen);
+            else if (kind === 'adventure') adventureWith(chosen);
+            else playWith(chosen, gamesFor(residentOf(chosen).friend, keeper.grade).find((game) => game.id === id));
+        };
+
+        // What the dragon says and would like now.
+        function showPartner(reply) {
+            const resident = residentOf(chosen);
+            if (!resident || !partner) return;
+            const well = cured.has(chosen);
+            partner.show({
+                resident, time,
+                line: (well ? TEXTS.cured : reply) ?? (resident.rested && resident.mood === 'happy' ? RESTED_TEXT : resident.says),
+                look: optionsOf(resident),
+                resting: needSigns(resident).resting,
+                wishes: wishes(resident, gamesFor(resident.friend, keeper.grade).map((game) => game.id), today()),
+            });
+            if (well) partner.action('happy');
+        }
+
+        // The dragon answers: close up, or from its place in the cavern.
+        function answer(id, says) {
+            if (partner && id === chosen) showPartner(says);
+            else tell(`${residentOf(id).friend.name}: ${cured.has(id) ? TEXTS.cured : says}`);
+        }
+
+        const showHint = () => front.replaceChildren(element('p', 'base-hint', keeper.food() <= 0 && wantsBerry(residents) ? TEXTS.berriesOutside : residents.length ? 'Tippe einen Drachen an!' : NO_FRIENDS_TEXT));
+
+
+        // from: where the berry comes from on the screen – the finger that let it go, the basket or the wish.
+        const feedDragon = (id, from) => once(async () => {
+            const near = id === chosen ? partner : null, stand = near?.stand ?? dragons.get(id).button;
+            const { fed, says } = await keeper.feed(id, now());
+            if (!fed) {
+                settle();
+                answer(id, says);
                 return;
             }
-            await throwBerry(screen, from ?? middleOf(frontParts.bowl), stand);
+            await throwBerry(near?.node ?? screen, from, stand);
             showHearts(stand);
-            const eater = rig;
-            eater?.action('eat');
-            frontParts?.says.replaceChildren(says);
             settle();
+            if (!near) { answer(id, says); return; }
+            near.action('eat');
+            near.say(says);
             // it eats in peace; then it may have grown or become well
-            setTimeout(() => { if (rig === eater && chosen === id) refreshFront(says); }, EAT_SECONDS * 1000);
+            setTimeout(() => { if (partner === near) showPartner(says); }, EAT_SECONDS * 1000);
         });
 
         const learnWith = (id) => once(async () => {
             const resident = residentOf(id);
             const solved = await away(() => askTask(resident.friend, keeper.grade));
-            if (solved) await cheer(await keeper.learned(id, 'task', now()));
+            if (solved) await cheer(id, await keeper.learned(id, 'task', now()));
         });
 
         const playWith = (id, game) => once(async () => {
             const resident = residentOf(id);
             const { won, missing } = await away(() => playGame(game.id, { friend: resident.friend, grade: keeper.grade }));
             if (missing) sayGameMissing();
-            if (won) await cheer(await keeper.learned(id, 'game', now(), game.id));
+            if (won) await cheer(id, await keeper.learned(id, 'game', now(), game.id));
         });
 
         // The long game: an island to explore together. It pays its own stars and growth.
@@ -451,6 +514,10 @@ export async function openBase({ berry = false } = {}) {
             if (missing > 0) { tell(missingText(missing)); return; }
             const helper = residentOf(chosen) ?? residents.find((one) => one.friend.id !== gone); // never the dragon that is away exploring
             if (!helper) { tell(NO_FRIENDS_TEXT); return; }
+            partner?.drop(); // on the ledge: it is needed for the light
+            partner = null;
+            chosen = null;
+            showHint();
             await away(async () => {
                 while (tasksLeft(home, work.id) > 0) {
                     if (!(await askTask(helper.friend, keeper.grade))) break;
@@ -469,14 +536,12 @@ export async function openBase({ berry = false } = {}) {
             home = validBase(await update('base', null, (stored) => discover(validBase(stored), stars, work.id, look)));
             await readPurse();
             settle();
-            showFront();
+            showHint();
             if (home.done[work.id]) tell(`${helper.friend.name}: ${work.line}`);
         }
 
         // The child chooses how the lantern of the new room shines.
         function showLooks(work, helper) {
-            dropRig();
-            frontParts = null;
             const row = element('div', 'base-shelf base-looks');
             for (const look of work.looks) {
                 const choice = thingButton('lantern', look.name, { color: look.color });
@@ -487,133 +552,40 @@ export async function openBase({ berry = false } = {}) {
             front.replaceChildren(element('p', 'base-hint', TEXTS.chooseLight), row);
         }
 
-        async function cheer(says) {
+        async function cheer(id, says) {
             await readPurse();
             settle();
-            refreshFront(says);
-            rig?.action('happy');
-        }
-
-        let frontParts = null;
-
-        // Updates what the things at the front show, without taking the live dragon away.
-        function refreshFront(reply) {
-            const resident = residentOf(chosen);
-            if (!resident || !frontParts) return;
-            const { says, bowl, slate, growth, stand } = frontParts;
-            const well = cured.has(chosen);
-            stand.classList.toggle('base-resting-dragon', needSigns(resident).resting);
-            says.textContent = (well ? TEXTS.cured : reply) ?? (resident.rested && resident.mood === 'happy' ? RESTED_TEXT : resident.says);
-            bowl.firstElementChild.outerHTML = thingSvg('bowl', { food: resident.food / 100 });
-            bowl.setAttribute('aria-label', `Füttern. Futter: ${resident.food} %`);
-            slate.firstElementChild.outerHTML = thingSvg('slate', { learning: resident.learning / 100 });
-            slate.setAttribute('aria-label', `Aufgabe lösen. Lernen: ${resident.learning} %`);
-            growth.show(resident);
-            rig?.set({ mood: RIG_MOOD[resident.mood], growth: resident.friend.growth });
-            if (well) rig?.action('happy');
-        }
-
-        // How the dragon grows: from this level, along the bar, to the next one. Tapped, the dragon says what is missing.
-        function growthBar(tell) {
-            const node = element('button', 'base-growth');
-            node.type = 'button';
-            const from = element('span'), bar = element('span', 'base-bar'), fill = element('span'), to = element('span');
-            bar.append(fill);
-            node.append(from, bar, to);
-            let line = '';
-            node.addEventListener('click', () => tell(line));
-            return {
-                node,
-                show({ level, progress, tasksLeft }) {
-                    line = growthText(level, tasksLeft);
-                    from.textContent = `Stufe ${level}`;
-                    to.textContent = tasksLeft ? `${level + 1}` : '★';
-                    fill.style.width = `${Math.round(progress * 100)}%`;
-                    node.setAttribute('aria-label', `Stufe ${level}. ${line}`);
-                },
-            };
-        }
-
-        function showFront(reply) {
-            dropRig();
-            frontParts = null;
-            for (const [id, entry] of dragons) entry.button.classList.toggle('base-chosen', id === chosen);
-            const resident = residentOf(chosen);
-            if (!resident) {
-                chosen = null;
-                const waiting = keeper.food() <= 0 && wantsBerry(residents);
-                front.replaceChildren(element('p', 'base-hint', waiting ? TEXTS.berriesOutside : residents.length ? 'Tippe einen Drachen an!' : NO_FRIENDS_TEXT));
-                return;
-            }
-            const { friend } = resident;
-            const stand = element('div', 'base-stand');
-            try {
-                rig = mountDragon(stand, friend, { mood: RIG_MOOD[resident.mood], growth: friend.growth });
-            } catch (error) {
-                console.warn(error);
-                stand.innerHTML = dragonSvg(friend, 96);
-            }
-            const cover = element('span', 'base-blanket');
-            cover.innerHTML = thingSvg('blanket');
-            stand.append(cover);
-            const bubble = element('div', 'base-bubble');
-            const says = element('p', 'base-says');
-            says.setAttribute('role', 'status');
-            const name = element('h3', '', friend.name);
-            name.append(' ', element('small', '', resident.kind));
-            const growth = growthBar((text) => { says.textContent = text; });
-            bubble.append(name, element('p', 'base-about', resident.about), growth.node, says);
-
-            const shelf = element('div', 'base-shelf');
-            const tagged = (button, text) => { button.append(element('span', 'base-tag', text)); return button; };
-            const bowl = tagged(thingButton('bowl', ''), 'Füttern');
-            bowl.addEventListener('click', () => feedDragon(friend.id));
-            const slate = tagged(thingButton('slate', ''), 'Aufgabe');
-            slate.addEventListener('click', () => learnWith(friend.id));
-            shelf.append(bowl, slate);
-            for (const game of gamesFor(friend, keeper.grade)) {
-                const toy = tagged(thingButton('toy', game.name, { game: game.id }), game.name);
-                toy.addEventListener('click', () => playWith(friend.id, game));
-                shelf.append(toy);
-            }
-
-            const map = tagged(thingButton('map', 'Abenteuer'), 'Abenteuer');
-            map.addEventListener('click', () => adventureWith(friend.id));
-            shelf.append(map);
-
-            const top = element('div', 'base-top');
-            top.append(stand, bubble);
-            // more toys than fit: an arrow at the edge where the row goes on, which also moves it along
-            const row = element('div', 'base-row');
-            const arrow = (way, label) => {
-                const button = element('button', 'base-arrow', way < 0 ? '‹' : '›');
-                button.type = 'button';
-                button.setAttribute('aria-label', label);
-                button.addEventListener('click', () => shelf.scrollBy({ left: way * shelf.clientWidth * 0.7, behavior: 'smooth' }));
-                return button;
-            };
-            const back = arrow(-1, 'Zurück blättern'), on = arrow(1, 'Mehr Spielsachen');
-            row.append(back, shelf, on);
-            front.replaceChildren(top, row);
-            const cue = () => {
-                back.hidden = shelf.scrollLeft < 4;
-                on.hidden = shelf.scrollLeft + shelf.clientWidth > shelf.scrollWidth - 4;
-            };
-            shelf.addEventListener('scroll', cue, { passive: true });
-            cue();
-            frontParts = { says, bowl, slate, growth, stand };
-            refreshFront(reply);
+            answer(id, says);
+            if (partner && id === chosen) partner.action('happy'); else showHearts(dragons.get(id).button);
         }
 
         // ---------- taps ----------
 
+        // A thing that was tapped first waits for the dragon it is meant for.
+        const WITH = {
+            basket: (id) => feedDragon(id, middleOf(things.get('basket'))),
+            slate: (id) => learnWith(id),
+            chest(id) {
+                const games = gamesFor(residentOf(id).friend, keeper.grade);
+                playWith(id, games[chestTurn++ % games.length]);
+            },
+            tunnel: (id) => adventureWith(id, DISCOVERIES.find((one) => one.room === 'sea').level),
+        };
+
+        function ask(thing, text) {
+            if (!residents.length) { tell(NO_FRIENDS_TEXT); return; }
+            if (chosen != null) { WITH[thing](chosen); return; }
+            asked = thing;
+            settle();
+            tell(text);
+        }
+
         function tapDragon(id) {
             tell('');
             if (id === gone) { tell(goneLine()); return; }
-            if (armed) { feedDragon(id, middleOf(things.get('basket'))); return; }
-            chosen = chosen === id ? null : id;
-            settle();
-            showFront();
+            const thing = asked;
+            asked = null;
+            if (thing) { settle(); WITH[thing](id); } else if (id === chosen) part(); else meet(id);
         }
 
         // Now and then a dragon walks over to another cavern, or back home.
@@ -649,7 +621,7 @@ export async function openBase({ berry = false } = {}) {
             stopListening();
             stopKeepsakes();
             stopWalks();
-            dropRig();
+            partner?.drop();
             painter.stop();
             clearTimeout(boardTimer);
             watcher.disconnect();
@@ -660,25 +632,17 @@ export async function openBase({ berry = false } = {}) {
         }
 
         function tapThing(id) {
-            const resident = residentOf(chosen);
             if (id === 'exit') leave();
             else if (id === 'gate') once(() => away(async () => { await openGarden(); await readPurse(); }));
-            else if (id === 'tunnel') {
-                if (resident) adventureWith(chosen, DISCOVERIES.find((one) => one.room === 'sea').level); else tell(residents.length ? TEXTS.pickDragonToExplore : NO_FRIENDS_TEXT);
-            }
+            else if (id === 'tunnel') ask(id, TEXTS.pickDragonToExplore);
             else if (id === 'lectern') once(() => away(() => openBook()));
             else if (id === 'starlamp') tell(TEXTS.starLantern);
             else if (id === 'crystals') tell(keepsakeText(crystals.filter(Boolean).length, crystals.length));
+            else if (id === 'slate') ask(id, TEXTS.pickDragonToLearn);
+            else if (id === 'chest') ask(id, TEXTS.pickDragonToPlay);
             else if (id === 'basket') {
-                if (keeper.food() <= 0 || residents.length === 0) tell(residents.length ? basketText(0) : `${basketText(keeper.food())} ${NO_FRIENDS_TEXT}`);
-                else if (resident) feedDragon(chosen, middleOf(things.get('basket')));
-                else { armed = true; settle(); tell(`${basketText(keeper.food())}. ${TEXTS.pickDragonToFeed}`); }
-            } else if (id === 'slate') {
-                if (resident) learnWith(chosen); else tell(residents.length ? TEXTS.pickDragonToLearn : NO_FRIENDS_TEXT);
-            } else if (id === 'chest') {
-                const games = resident ? gamesFor(resident.friend, keeper.grade) : [];
-                if (games.length) playWith(chosen, games[chestTurn++ % games.length]);
-                else tell(residents.length ? TEXTS.pickDragonToPlay : NO_FRIENDS_TEXT);
+                if (keeper.food() <= 0 || !residents.length) tell(residents.length ? basketText(0) : `${basketText(keeper.food())} ${NO_FRIENDS_TEXT}`);
+                else ask(id, `${basketText(keeper.food())}. ${TEXTS.pickDragonToFeed}`);
             }
         }
 
@@ -697,11 +661,8 @@ export async function openBase({ berry = false } = {}) {
 
         world.addEventListener('click', () => {
             tell('');
-            if (!armed && chosen == null) return;
-            armed = false;
-            chosen = null;
-            settle();
-            showFront();
+            if (asked) { asked = null; settle(); }
+            part();
         });
         way.addEventListener('click', leave);
         if (stage3d) scroller.addEventListener('scroll', () => stage3d.look(scroller.scrollLeft), { passive: true });
@@ -712,7 +673,7 @@ export async function openBase({ berry = false } = {}) {
         document.body.append(screen);
         measure();
         settle();
-        showFront();
+        showHint();
         lookWhoIsAway();
         // on a tall screen the scene is wide: start where the dragon that needs most can be seen whole
         const first = layout.places.find((place) => place.id === residents[0]?.friend.id);

@@ -105,7 +105,7 @@ export function createStage(canvas) {
     gl.bindBuffer(gl.ARRAY_BUFFER, corners);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, 0, 0.5, 0, -0.5, 1, 0.5, 1]), gl.STATIC_DRAW);
     const surfaces = new Map(), panels = new Map(), sheets = new Map(), textures = new Map();
-    const textureOf = (picture) => textures.get(picture) ?? textures.set(picture, texture(picture)).get(picture); // one per picture, however many panels show it
+    const textureOf = (picture) => textures.get(picture) ?? textures.set(picture, texture(picture)).get(picture); // one per picture, however many panels and surfaces show it
     let view = null, light = [1, 1, 1];
 
     function texture(picture) {
@@ -191,7 +191,7 @@ export function createStage(canvas) {
             gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
             // as a strip: near left, near right, far left, far right
             gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points.flat()), gl.STATIC_DRAW);
-            surfaces.set(key, { buffer, texture: texture(picture), projector });
+            surfaces.set(key, { buffer, texture: textureOf(picture), projector });
         },
         panel(key, points, picture, [u0, v0, u1, v1] = [0, 0, 1, 1]) {
             // as a strip: lower left, lower right, upper left, upper right

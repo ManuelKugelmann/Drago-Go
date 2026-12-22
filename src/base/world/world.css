@@ -1,5 +1,7 @@
 /* Close up with one dragon in its cavern's world. Everything but the picture waits until the camera has arrived. */
-.world { position: absolute; inset: 0; z-index: 3; overflow: hidden; background: #1d1512; color: #3a2418; }
+.world { position: absolute; inset: 0; z-index: 3; overflow: hidden; background: #1d1512; color: #3a2418; opacity: 0; transition: opacity 0.3s; }
+.world-seen { opacity: 1; }
+.base-inside > :is(.base-scroll, .base-far, .base-near, .base-front, .base-stars) { visibility: hidden; } /* the world covers them */
 .world-stage { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .world-live { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; }
 .world-stand { position: absolute; }

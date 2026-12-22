@@ -12,7 +12,11 @@ export const WISH_LINES = {
     gems: 'Steine tauschen!',
     pairs: 'Paare finden!',
     path: 'Den Zahlenweg gehen!',
-    bridge: 'Eine Brücke bauen!',
+    bridge: 'Buchstaben-Brücke!',
+    builder: 'Eine Brücke bauen!',
     sentence: 'Sätze bauen!',
     ride: 'Rutschen!',
 };
+
+/** wish: { kind, id? } as in base/wishes.js */
+export const wishLine = ({ kind, id }) => WISH_LINES[id ?? kind];
