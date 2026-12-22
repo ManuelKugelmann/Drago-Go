@@ -256,10 +256,10 @@ test('decimals add up on the board without a stray digit', () => {
     }
 });
 
-test('what is said is short enough for two lines above the picture', () => {
+test('what is said is short enough for two lines above the picture (62 letters, measured at 360 px)', () => {
     const lines = [...LEVELS.map((level) => level.say), ...Object.values(BUILDER_TEXT.fault), ...Object.values(BUILDER_TEXT.fell), ...BUILDER_TEXT.go, ...BUILDER_TEXT.creak, ...BUILDER_TEXT.crossed,
-        BUILDER_TEXT.closed('225 + 375 + 300 = 900'), BUILDER_TEXT.long('225 + 375 + 450 = 1050', '150'), BUILDER_TEXT.noRoom, BUILDER_TEXT.joined, BUILDER_TEXT.taken, BUILDER_TEXT.again, BUILDER_TEXT.open, BUILDER_TEXT.hint, BUILDER_TEXT.teachStrut];
-    for (const line of lines) assert.ok(line.length <= 84, `${line.length}: ${line}`);
+        BUILDER_TEXT.closed('225 + 225 + 225 + 225 = 900'), BUILDER_TEXT.long('225 + 225 + 225 + 225 + 375 = 1275', '375'), BUILDER_TEXT.noRoom, BUILDER_TEXT.joined, BUILDER_TEXT.taken, BUILDER_TEXT.again, BUILDER_TEXT.open, BUILDER_TEXT.hint, BUILDER_TEXT.teachStrut];
+    for (const line of lines) assert.ok(line.length <= 62, `${line.length}: ${line}`);
 });
 
 // ---------- rounds ----------
