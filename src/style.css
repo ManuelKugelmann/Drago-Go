@@ -316,20 +316,7 @@ body:has(> [role='dialog']) > .update-now { display: none; }
 
 .camp-marker[hidden] { display: none; }
 
-.camp-icon {
-    width: 54px;
-    height: 54px;
-    display: grid;
-    place-items: center;
-    border: 3px solid #6b4522;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #d9a868, #a8743f 70%);
-}
-
-/* the icons are drawn in one grey; on the wooden plate they are cream */
-.camp-icon img { filter: brightness(0) invert(0.97) sepia(0.25); }
-
-.camp-drawn { line-height: 0; }
+.camp-icon { line-height: 0; }
 .camp-marker svg { width: 60px; height: 54px; }
 
 .camp-marker {
