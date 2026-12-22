@@ -1,12 +1,14 @@
 // "Satz-Baumeister" screen: loose word tiles below, the places of the sentence above. A tap lays a tile on
 // the next free place, a tap on a laid tile takes it back. A full line is checked by itself; a wrong order
-// only says try again, and after the second one the game shows the sentence.
+// says which word belongs elsewhere, and after the second one the game says so and shows the sentence with its
+// rule, long enough to read. No tile is ever marked right or wrong.
 import './sentence.css';
-import { CHECKS, NEEDED, ROUND, isRight, isWon, newRound, written } from './rules.js';
+import { pause, READ_MISSED } from '../../pause.js';
+import { CHECKS, NEEDED, ROUND, isRight, isWon, mistake, newRound, written } from './rules.js';
 
 const READ = 1500; // ms to read a right sentence
-const READ_SHOWN = 2600; // ms to read a sentence the game had to show
-const BACK = 1100; // ms a wrong order stays before the tiles go back
+const READ_A_TILE = 250; // ms more for every tile of a sentence the game had to show
+const BACK = 1600; // ms a wrong order stays before the tiles go back
 
 const capital = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
@@ -14,6 +16,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
     const { sentences } = newRound({ subject: friend.subject, grade, random });
     let current = 0, right = 0, misses = 0, locked = false;
     let laid = []; // per place: the bank tile lying there, or null
+    let goalTold = false; // the number to reach is said once, with the first sentence whose line is not the one of a first play
 
     const board = document.createElement('div');
     board.className = 'sentence';
@@ -61,7 +64,8 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         line.className = 'sentence-line';
         bank.replaceChildren(...sentence.loose.map((text) => tile('sentence-tile', text)));
         drawLine();
-        say(`Baue den Satz! (${current + 1} von ${sentences.length})`);
+        say(goalTold || teach.active ? `Baue den Satz! (${current + 1} von ${sentences.length})` : `Baue den Satz! Schaffst du ${NEEDED} von ${sentences.length}?`);
+        goalTold ||= !teach.active;
         if (teach.active) {
             const first = sentence.orders[0][sentence.fixed.length];
             teach.point([...bank.children].find((each) => each.textContent === first), 'Tippe die Wörter in der richtigen Reihenfolge an.');
@@ -87,28 +91,38 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         whole.textContent = byChild ? written([...sentence.fixed, ...laid.slice(sentence.fixed.length).map((button) => button.textContent)], sentence.end) : sentence.solved;
         line.replaceChildren(whole);
         bank.replaceChildren();
-        say(byChild ? 'Richtig gebaut!' : 'Schau, so heißt der Satz.');
-        setTimeout(next, byChild ? READ : READ_SHOWN);
+        say(byChild ? 'Richtig gebaut!' : `So heißt der Satz. ${sentence.hint}`);
+        pause(board, byChild ? READ : READ_MISSED + READ_A_TILE * sentence.places, next);
+    }
+
+    // what is out of place in the child's own order, without marking a tile
+    function hintFor(sentence, texts) {
+        const { tile, after, place } = mistake(sentence, texts);
+        if (!after) return `Der Satz fängt mit „${capital(tile)}“ an.`;
+        return `„${tile}“ kommt gleich nach „${place === 1 ? capital(after) : after}“.`;
     }
 
     function check() {
         const sentence = sentences[current];
+        const texts = [...sentence.fixed, ...laid.slice(sentence.fixed.length).map((button) => button.textContent)];
         locked = true;
-        if (isRight(sentence, [...sentence.fixed, ...laid.slice(sentence.fixed.length).map((button) => button.textContent)])) return solved(true);
+        if (isRight(sentence, texts)) return solved(true);
         misses += 1;
-        if (misses >= CHECKS) return setTimeout(() => { if (board.isConnected) solved(false); }, BACK);
         line.classList.add('miss');
-        say(`Noch nicht ganz. ${sentence.hint}`);
+        if (misses >= CHECKS) {
+            say('Das war knifflig. Ich zeige dir den Satz.');
+            return setTimeout(() => { if (board.isConnected) solved(false); }, BACK);
+        }
+        say(`Noch nicht ganz. ${hintFor(sentence, texts)} Noch ein Versuch!`);
         setTimeout(() => { if (board.isConnected) takeBack(); }, BACK);
     }
 
     function next() {
-        if (!board.isConnected) return; // the game was closed during the pause
         locked = false;
         current += 1;
         if (current < sentences.length) return show();
         const won = isWon(right);
-        finish(won, won ? undefined : `${right} von ${ROUND} Sätzen richtig gebaut. Ab ${NEEDED} freut sich ${friend.name}. Nochmal?`);
+        finish(won, won ? undefined : `${right} von ${ROUND} Sätzen richtig gebaut. ${friend.name} hat gern mit dir gespielt. Schaffst du ${NEEDED}?`);
     }
 
     bank.addEventListener('click', (event) => {

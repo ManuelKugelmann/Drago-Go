@@ -123,6 +123,13 @@ export const SUBJUNCTIVES = [
     ['Er sagt, er ___ Hunger.', 'habe', 'hat', 'hast'], ['Sie sagt, er ___ zu spät.', 'komme', 'kommt', 'kam'], ['Er meint, sie ___ das.', 'könne', 'kann', 'konnte'], ['Sie sagt, es ___ kalt.', 'sei', 'ist', 'war'], ['Er sagt, er ___ nichts.', 'sehe', 'sieht', 'sah'], ['Sie sagt, sie ___ ihn.', 'rufe', 'ruft', 'rief'], ['Er sagt, er ___ hier.', 'bleibe', 'bleibt', 'blieb'], ['Sie sagt, er ___ gut.', 'schlafe', 'schläft', 'schlief'], ['Er sagt, sie ___ Tee.', 'trinke', 'trinkt', 'trank'], ['Sie sagt, er ___ heim.', 'gehe', 'geht', 'ging'], ['Er sagt, er ___ es dir.', 'gebe', 'gibt', 'gab'], ['Sie sagt, sie ___ Bescheid.', 'wisse', 'weiß', 'wusste'],
 ].map(([text, ...forms]) => ({ text, forms }));
 
+// Foreign words whose meanings come close: the meaning of one could be put to the other ("Dialog" – "Gespräch"),
+// so a board of "Drachen-Paare" never holds two of a group.
+export const FOREIGN_ALIKE = [
+    ['Diskussion', 'Dialog', 'Interview'], ['Resultat', 'Fazit'], ['Effekt', 'Konsequenz'], ['Aspekt', 'Perspektive'],
+    ['Hypothese', 'Prognose'], ['Emotion', 'Atmosphäre'], ['Motiv', 'Argument'], ['Variante', 'Alternative'],
+];
+
 export const FOREIGN_WORDS = [
     ['Kompromiss', 'Einigung', 'Streit', 'Vertrag'], ['Konflikt', 'Streit', 'Lösung', 'Gespräch'], ['Argument', 'Begründung', 'Frage', 'Ergebnis'],
     ['Diskussion', 'Gespräch', 'Prüfung', 'Erlaubnis'], ['Experiment', 'Versuch', 'Ergebnis', 'Gerät'], ['Resultat', 'Ergebnis', 'Aufgabe', 'Versuch'],
@@ -182,7 +189,7 @@ export const DEVICE_NAMES = ['rhetorische Frage', 'Übertreibung', 'Ironie', 'El
 export const DEVICES = [
     ...sorted('rhetorische Frage', ['Wer will das schon?', 'Bin ich etwa dein Diener?', 'Ist das nicht herrlich?', 'Wer hätte das gedacht?', 'Sind wir nicht alle müde?', 'Wollen wir das wirklich?', 'Wer könnte da Nein sagen?', 'Habe ich es nicht gesagt?']),
     ...sorted('Übertreibung', ['Das habe ich tausendmal gesagt!', 'Ich warte seit einer Ewigkeit.', 'Der Koffer wiegt eine Tonne.', 'Ich könnte ein Pferd essen.', 'Das dauert ja Jahre!', 'Mir platzt gleich der Kopf.', 'Die ganze Welt war da.', 'Ich habe Millionen Fragen.']),
-    ...sorted('Ironie', ['„Tolles Wetter!“ – bei Dauerregen', '„Sehr pünktlich!“ – nach einer Stunde', '„Du bist ja früh dran!“ – viel zu spät', '„Wie ordentlich!“ – im Chaos', '„Das ging ja schnell.“ – nach Stunden', '„Sehr leise!“ – bei großem Lärm'], 10),
+    ...sorted('Ironie', ['„Das ist ja tolles Wetter!“ – bei Dauerregen', '„Du bist aber pünktlich!“ – nach einer Stunde', '„Du bist ja früh dran!“ – viel zu spät', '„Hier ist es aber ordentlich!“ – im Chaos', '„Das ging ja schnell.“ – nach Stunden', '„Ihr seid ja sehr leise!“ – bei großem Lärm'], 10),
     ...sorted('Ellipse', ['Ende gut, alles gut.', 'Je früher, desto besser.', 'Kein Kommentar.', 'Erst die Arbeit, dann das Spiel.', 'Schnell weg hier!', 'Viel Lärm um nichts.'], 10),
 ];
 

@@ -88,5 +88,6 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     });
 
     stage.append(root);
+    misses.textContent = LOVERS_TEXT.misses(0, WRONG_ALLOWED); // what is counted is in sight from the start
     show();
 }

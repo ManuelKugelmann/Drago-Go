@@ -1,5 +1,5 @@
 // "Drachen-Paare" screen: a board of face-down cards. Two cards are turned; if they belong together they
-// stay open, otherwise both are shown for a moment and turn back.
+// stay open, otherwise both are shown for a moment and turn back. The rule and the turns to reach stay in sight.
 import './pairs.css';
 import { showFitted } from '../fit.js';
 import { closed } from '../../storage/learned.js';
@@ -22,6 +22,9 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
     const board = newBoard({ subject: friend.subject, grade, random, fits: (word) => showFitted(probe, word), closed: closed() });
     probe.remove();
     grid.style.setProperty('--columns', board.columns);
+    const rule = document.createElement('p');
+    rule.className = 'pairs-rule';
+    rule.textContent = board.prompt;
     const count = document.createElement('p');
     count.className = 'pairs-count';
     const buttons = board.cards.map((card, index) => {
@@ -34,9 +37,12 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
     });
     grid.append(...buttons);
 
-    const showCount = () => { count.textContent = `${found} von ${board.pairs} Paaren · ${turns} ${turns === 1 ? 'Zug' : 'Züge'}`; };
+    const showCount = () => {
+        count.textContent = `${found} von ${board.pairs} Paaren · ${turns <= board.limit ? `${turns} von ${board.limit} Zügen` : `${turns} Züge, das Ziel war ${board.limit}`}`;
+    };
 
     function turnUp(button, card) {
+        button.classList.remove('closed');
         button.classList.add('open');
         showFitted(button, card.text);
         button.setAttribute('aria-label', card.text);
@@ -46,13 +52,14 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         button.textContent = '';
         button.style.fontSize = '';
         button.classList.remove('open', 'miss');
+        button.classList.add('closed'); // turns over, so it is seen going back
         button.setAttribute('aria-label', `Karte ${index + 1}, verdeckt`);
     }
 
     function end() {
         if (!grid.isConnected) return;
         const stars = rating(turns, board);
-        if (stars === 1) finish(false, `Alle Paare gefunden, in ${turns} Zügen! Schaffst du es in ${board.limit}? Dann freut sich ${friend.name} richtig.`);
+        if (stars === 1) finish(false, `Alle Paare gefunden, in ${turns} Zügen! ${friend.name} hat gern mit dir gespielt. Schaffst du es in ${board.limit}?`);
         else finish(true, stars === 3 ? `Alle Paare in nur ${turns} Zügen! ${friend.name} staunt.` : `Alle Paare gefunden! ${friend.name} freut sich.`);
     }
 
@@ -78,7 +85,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         }
         button.classList.add('miss');
         other.button.classList.add('miss');
-        say('Die gehören nicht zusammen. Merk sie dir!');
+        say(other.card.side === card.side ? board.same[card.side] : 'Die gehören nicht zusammen. Merk sie dir!');
         showCount();
         locked = true;
         setTimeout(() => {
@@ -89,8 +96,8 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         }, LOOK);
     });
 
-    stage.append(count, grid);
-    say(board.prompt);
+    stage.append(rule, count, grid);
+    say('Dreh zwei Karten um und merk dir, wo sie liegen!');
     teach.point(buttons[0], `Tippe zwei Karten an und dreh sie um. ${board.prompt}`);
     showCount();
 }

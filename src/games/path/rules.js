@@ -113,3 +113,21 @@ export function newRound({ grade, random }) {
 }
 
 export const isWon = (found) => found >= NEEDED;
+
+export const GOAL_LINE = `Schaffst du ${NEEDED} von ${BOARDS}?`;
+export const lostLine = (found, name) => `${found} von ${BOARDS} Wegen gefunden. ${name} hat gern mit dir gespielt. Schaffst du ${NEEDED}?`;
+export const triesLine = (left) => (left === 0 ? 'Alle Versuche benutzt' : `Noch ${left} ${left === 1 ? 'Versuch' : 'Versuche'}`);
+
+/** Why a way to the goal is not the one asked for. -> { line, cell: the first number that does not belong, null where only the total is off } */
+export function whyWrong(board, way) {
+    if (board.mode === 'multiples') {
+        const cell = way.find((each) => board.cells[each].value % board.factor !== 0);
+        return { line: `${board.cells[cell].text} ist nicht in der ${board.factor}er-Reihe.`, cell };
+    }
+    const total = totalOf(board, way);
+    return { line: board.mode === 'signed' ? `Du kommst bei ${total} an, nicht bei ${board.target}.` : `Zusammen sind das ${total}, nicht ${board.target}.`, cell: null };
+}
+
+/** The pictures of a way being taken back to its start, and of a way being drawn, one cell at a time. */
+export const takenBack = (way) => way.slice(1).map((_, index) => way.slice(0, way.length - 1 - index));
+export const drawnOut = (way) => way.map((_, index) => way.slice(0, index + 1));

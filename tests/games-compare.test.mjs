@@ -89,3 +89,25 @@ test('the same draws give the same round, and no other chance is used', (t) => {
     for (const grade of [1, 3, 6]) assert.deepEqual(newRound({ grade, random: seeded(4) }), newRound({ grade, random: seeded(4) }));
     for (const grade of GRADES) for (let step = 0; step <= 20; step++) assert.notEqual(newPair({ grade, random: () => step / 20 }).larger, undefined);
 });
+
+test('the reason names both numbers in one form and the larger one', async () => {
+    const { reason } = await import('../src/games/compare/rules.js');
+    const fraction = (top, bottom) => ({ text: `${top}/${bottom}`, value: [top, bottom], shown: null, form: 'fraction' });
+    const decimal = (text, hundredths) => ({ text, value: [hundredths, 100], shown: null, form: 'decimal' });
+    const number = (text, value) => ({ text, value: [value, 1], shown: String(value) });
+    assert.equal(reason({ left: fraction(2, 5), right: fraction(1, 2), larger: 'right' }), '2/5 = 4/10 und 1/2 = 5/10: 5/10 ist mehr.');
+    assert.equal(reason({ left: fraction(5, 8), right: fraction(3, 8), larger: 'left' }), '5/8 und 3/8: 5/8 ist mehr.');
+    assert.equal(reason({ left: decimal('0,2', 20), right: decimal('0,15', 15), larger: 'left' }), '0,2 = 0,20 und 0,15: 0,20 ist mehr.');
+    assert.equal(reason({ left: number('44 − 6', 38), right: number('30 + 6', 36), larger: 'left' }), '38 ist mehr als 36.');
+    assert.equal(reason({ left: number('−11', -11), right: number('−7', -7), larger: 'right' }), '−7 ist mehr als −11: Es liegt näher bei 0.');
+    assert.equal(reason({ left: number('2', 2), right: number('−3', -3), larger: 'left' }), '2 ist mehr als −3.');
+    // every pair the game deals: the line ends with the larger number and never calls two numbers the same
+    for (let grade = 1; grade <= 13; grade++) {
+        for (const pair of newRound({ grade, random: seeded(grade * 7) })) {
+            const line = reason(pair);
+            assert.match(line, / ist mehr/);
+            const [a, b] = pair.left.form ? line.split(': ')[0].split(' und ').map((part) => part.split(' = ').at(-1)) : line.replace(/:.*/, '').replace('.', '').split(' ist mehr als ');
+            assert.notEqual(a, b, line);
+        }
+    }
+});

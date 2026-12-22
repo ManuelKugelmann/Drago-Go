@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BOARDS, NEEDED, SIZE_OF, TRIES, allWays, isNextTo, isRight, isWay, isWon, newRound, step, totalOf } from '../src/games/path/rules.js';
+import { BOARDS, GOAL_LINE, NEEDED, SIZE_OF, TRIES, allWays, drawnOut, isNextTo, isRight, isWay, isWon, lostLine, newRound, step, takenBack, totalOf, triesLine, whyWrong } from '../src/games/path/rules.js';
 import { seeded } from './seeded.mjs';
 
 const rounds = (grade, count = 40) => { const random = seeded(grade * 17); return Array.from({ length: count }, () => newRound({ grade, random })); };
@@ -117,4 +117,35 @@ test('four of five boards win; who reckons finds every way in a short round, who
         assert.ok(steps[200] <= 130, `grade ${grade}: a round takes ${steps[200]} steps`);
         assert.ok(won / 400 < 0.05, `grade ${grade}: drawing any way wins ${won / 400}`);
     }
+});
+
+test('a wrong way: the line names the real reason, on every kind of board', () => {
+    const seen = new Set();
+    for (const board of rounds(5, 12).flat()) {
+        for (const way of allWays(board.size).filter((each) => !isRight(board, each))) {
+            const { line, cell } = whyWrong(board, way);
+            seen.add(board.mode);
+            if (board.mode === 'multiples') {
+                assert.ok(board.cells[cell].value % board.factor !== 0);
+                assert.ok(way.slice(0, way.indexOf(cell)).every((each) => board.cells[each].value % board.factor === 0), 'the first one is named');
+                assert.equal(line, `${board.cells[cell].value} ist nicht in der ${board.factor}er-Reihe.`);
+            } else {
+                assert.equal(cell, null);
+                assert.equal(line, board.mode === 'signed' ? `Du kommst bei ${totalOf(board, way)} an, nicht bei ${board.target}.` : `Zusammen sind das ${totalOf(board, way)}, nicht ${board.target}.`);
+                assert.notEqual(totalOf(board, way), board.target);
+            }
+        }
+    }
+    assert.deepEqual([...seen].sort(), ['multiples', 'signed', 'sum']);
+});
+
+test('a way rolls back to its start and is drawn from it, one cell at a time', () => {
+    assert.deepEqual(takenBack([0, 1, 4, 5]), [[0, 1, 4], [0, 1], [0]]);
+    assert.deepEqual(drawnOut([0, 1, 4]), [[0], [0, 1], [0, 1, 4]]);
+});
+
+test('tries, goal and the end of a round in words', () => {
+    assert.deepEqual([3, 1, 0].map(triesLine), ['Noch 3 Versuche', 'Noch 1 Versuch', 'Alle Versuche benutzt']);
+    assert.equal(GOAL_LINE, 'Schaffst du 4 von 5?');
+    assert.equal(lostLine(2, 'Luma'), '2 von 5 Wegen gefunden. Luma hat gern mit dir gespielt. Schaffst du 4?');
 });

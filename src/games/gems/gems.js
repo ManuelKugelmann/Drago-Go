@@ -122,7 +122,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         clearTimeout(hintTimer);
         const won = isWon(reached);
         finish(won, won ? `Du hast ${reached} von ${BOARDS * GOALS} Mal genug Steine gesammelt! ${friend.name} freut sich riesig.`
-            : `Du hast ${reached} von ${BOARDS * GOALS} Mal genug Steine gesammelt. Ab ${NEEDED} Mal freut sich ${friend.name} riesig. Nochmal?`);
+            : `Du hast ${reached} von ${BOARDS * GOALS} Mal genug Steine gesammelt. ${friend.name} hat gern mit dir gespielt. Schaffst du ${NEEDED} Mal?`);
     }
 
     function startGoal(text) {
@@ -268,5 +268,5 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
     grid.addEventListener('click', (event) => { const cell = cellOf(event); if (cell != null) tap(cell); });
 
     stage.append(screen);
-    startBoard(`Brett 1 von ${BOARDS}. Tausche zwei Steine: Drei, die zusammengehören, kommen in eine Reihe!`);
+    startBoard(`Tausche zwei Steine: Drei, die zusammengehören, kommen in eine Reihe! Schaffst du ${NEEDED} von ${BOARDS * GOALS} Mal genug Steine?`);
 }

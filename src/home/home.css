@@ -112,3 +112,7 @@
 }
 
 .home-task-choices button { min-height: 56px; }
+.home-task-choices button:disabled { opacity: 0.45; }
+
+.home-task-choices button.right,
+.home-task-entry.right { outline: 3px solid #5fd08f; outline-offset: 2px; }

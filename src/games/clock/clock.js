@@ -1,17 +1,12 @@
 // "Uhrenturm" screen: a big clock. Either the child sets the hands (by pulling them or with the buttons)
 // to the time asked for and taps "Fertig", or reads the clock and taps one of three times.
 import './clock.css';
-import { CLOCKS, NEEDED, handAngles, handAt, inDigits, isRead, isSet, isWon, moved, newRound, pulled, snapped, withHourAt, withMinuteAt } from './rules.js';
+import { pause } from '../../pause.js';
+import { createFace } from './face.js';
+import { GOAL_LINE, handAt, isRead, isSet, isWon, lostLine, moved, newRound, pulled, readMissLine, setMissLine, snapped, withHourAt, withMinuteAt } from './rules.js';
 
 const PAUSE = 1600; // ms to look at the right time before the next clock
-
-const FACE = `<svg class="clock-face" viewBox="-110 -110 220 220" role="img">
-    <circle r="106" fill="#6e4726"/><circle r="98" fill="#fff7e2"/>
-    ${Array.from({ length: 60 }, (_, i) => `<line y1="-96" y2="${i % 5 ? -91 : -86}" stroke="#3a2418" stroke-width="${i % 5 ? 1 : 3}" transform="rotate(${i * 6})"/>`).join('')}
-    ${Array.from({ length: 12 }, (_, i) => { const a = ((i + 1) * 30 * Math.PI) / 180; return `<text x="${(Math.sin(a) * 72).toFixed(1)}" y="${(-Math.cos(a) * 72 + 7).toFixed(1)}" text-anchor="middle" font-size="20" font-weight="700" fill="#3a2418">${i + 1}</text>`; }).join('')}
-    <line class="clock-hour" y1="10" y2="-48" stroke="#3a2418" stroke-width="9" stroke-linecap="round"/>
-    <line class="clock-minute" y1="14" y2="-82" stroke="#c53a2c" stroke-width="6" stroke-linecap="round"/>
-    <circle r="7" fill="#3a2418"/></svg>`;
+const MISSED = 6000; // ms after a miss: the hands turn and two sentences want to be read; a tap goes on earlier
 
 export function start(stage, { friend, random, say, grade, finish, teach }) {
     const round = newRound({ grade, random });
@@ -23,7 +18,7 @@ export function start(stage, { friend, random, say, grade, finish, teach }) {
     board.innerHTML = `
         <div class="clock-dots" aria-hidden="true"></div>
         <p class="clock-ask"></p>
-        ${FACE}
+        <p class="clock-why" aria-live="polite"></p>
         <div class="clock-set">
             <button type="button" class="secondary" data-move="-60" aria-label="Eine Stunde zurück">− Stunde</button>
             <button type="button" class="secondary" data-move="60" aria-label="Eine Stunde vor">+ Stunde</button>
@@ -34,14 +29,10 @@ export function start(stage, { friend, random, say, grade, finish, teach }) {
         <div class="clock-choices"></div>`;
     const $ = (selector) => board.querySelector(selector);
     const dots = Array.from({ length: round.length }, () => $('.clock-dots').appendChild(document.createElement('span')));
-    const face = $('.clock-face');
+    const clock = createFace(), face = clock.element, why = $('.clock-why');
+    why.before(face);
 
-    function draw() {
-        const angles = handAngles(dial);
-        $('.clock-hour').setAttribute('transform', `rotate(${angles.hour})`);
-        $('.clock-minute').setAttribute('transform', `rotate(${angles.minute})`);
-        face.setAttribute('aria-label', `Die Uhr zeigt ${inDigits(dial < 60 ? dial + 720 : dial)}`);
-    }
+    const draw = () => clock.show(dial);
 
     function show() {
         const item = round[current];
@@ -55,30 +46,34 @@ export function start(stage, { friend, random, say, grade, finish, teach }) {
             button.textContent = text;
             return button;
         }));
-        say(`Uhr ${current + 1} von ${round.length}`);
+        const count = `Uhr ${current + 1} von ${round.length}`;
+        say(current === 0 ? `${count}. ${GOAL_LINE}` : count);
+        why.textContent = current === 0 && teach.active ? GOAL_LINE : ''; // the first time the teaching line covers the other one
         if (item.mode === 'set') teach.point(face, 'Zieh die Zeiger mit dem Finger. Dann tippe „Fertig“.');
         else teach.point(null);
         draw();
     }
 
-    function answered(correct, text) {
+    function next() {
+        locked = false;
+        current += 1;
+        if (current < round.length) return show();
+        const won = isWon(right);
+        finish(won, won ? undefined : lostLine(right, friend.name));
+    }
+
+    // miss: what to say about a wrong answer. The clock shows the right time, whatever was answered.
+    function answered(correct, miss) {
         const item = round[current];
         if (correct && item.mode === 'set') teach.done();
         if (correct) right += 1;
+        else if (item.mode === 'set') clock.turnTo(item.time % 720);
         dots[current].className = correct ? 'right' : 'wrong';
-        dial = item.time % 720; // the clock shows the right time, whatever was answered
-        draw();
         $('.clock-ask').textContent = item.answer;
-        say(correct ? 'Richtig!' : text);
+        why.textContent = correct ? '' : miss;
+        say(correct ? 'Richtig!' : 'Fast! Tippe, dann geht es weiter.');
         locked = true;
-        setTimeout(() => {
-            if (!board.isConnected) return; // the game was closed during the pause
-            locked = false;
-            current += 1;
-            if (current < round.length) return show();
-            const won = isWon(right);
-            finish(won, won ? undefined : `${right} von ${CLOCKS} Uhren richtig. Ab ${NEEDED} freut sich ${friend.name}. Nochmal?`);
-        }, PAUSE);
+        pause(board, correct ? PAUSE : MISSED, next);
     }
 
     // Where a touch is on the face: its direction from the middle (degrees from twelve) and how far out (0..1).
@@ -119,12 +114,12 @@ export function start(stage, { friend, random, say, grade, finish, teach }) {
             dial = moved(dial, Math.abs(minutes) === 1 ? minutes * item.step : minutes);
             draw();
         } else if (event.target.closest('.clock-done')) {
-            answered(isSet(item, dial), `Schau: So sieht ${item.shown} aus.`);
+            answered(isSet(item, dial), setMissLine(item, dial));
         } else if (event.target.closest('.clock-choice')) {
             const choice = event.target.closest('.clock-choice');
             choice.classList.add('picked');
             [...$('.clock-choices').children].find((each) => each.textContent === item.answer).classList.add('right');
-            answered(isRead(item, choice.textContent), `Schau: Es ist ${item.answer}.`);
+            answered(isRead(item, choice.textContent), readMissLine(item, choice.textContent));
         }
     });
 

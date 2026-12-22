@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CLOCKS, NEEDED, dialOf, handAngles, inDigits, inWords, isRead, isSet, isWon, handAt, moved, newRound, pulled, snapped, withHourAt, withMinuteAt } from '../src/games/clock/rules.js';
+import { CLOCKS, GOAL_LINE, NEEDED, dayHourLine, dialOf, handAngles, inDialDigits, inDigits, inWords, lostLine, readMissLine, setMissLine, shortTurn, isRead, isSet, isWon, handAt, moved, newRound, pulled, snapped, withHourAt, withMinuteAt } from '../src/games/clock/rules.js';
 import { seeded } from './seeded.mjs';
 
 test('times are said the way people say them, for every five minutes', () => {
@@ -86,7 +86,9 @@ test('a round has eight different clocks, half to set and half to read, fitting 
             assert.equal(round.filter((item) => item.mode === 'set').length, CLOCKS / 2);
             for (const item of round) {
                 assert.equal(item.time % step, 0, `grade ${grade}: ${item.answer}`);
-                assert.equal(item.answer, inDigits(item.time));
+                const inWordsAsked = item.mode === 'set' && item.shown !== item.answer;
+                assert.equal(item.answer, grade <= 2 || inWordsAsked ? inDialDigits(item.time) : inDigits(item.time));
+                if (grade <= 2) for (const text of [item.shown, item.answer, ...(item.choices ?? [])]) assert.doesNotMatch(text, /^0:/, 'twelve is written 12 here');
                 if (item.time >= 720) afternoons += 1;
                 if (item.mode === 'read') {
                     assert.equal(item.choices.length, 3);
@@ -119,4 +121,51 @@ test('six of eight win; pressing through without thinking does not', () => {
         if (isWon(right)) won += 1;
     }
     assert.ok(won / 2000 < 0.01, `random pressing wins ${won / 2000}`);
+});
+
+test('without day and night the hour after midnight is written 12', () => {
+    assert.equal(inDialDigits(0), '12:00 Uhr');
+    assert.equal(inDialDigits(30), '12:30 Uhr');
+    assert.equal(inDialDigits(60), '1:00 Uhr');
+    assert.equal(inDialDigits(12 * 60 + 30), '12:30 Uhr');
+});
+
+test('a hand turns the shorter way, also over the twelve', () => {
+    assert.equal(shortTurn(350, 10), 370);
+    assert.equal(shortTurn(10, 350), -10);
+    assert.equal(shortTurn(90, 120), 120);
+    assert.equal(shortTurn(370, 20), 380);
+    assert.equal(shortTurn(45, 45), 45);
+    assert.equal(shortTurn(0, 180), 180);
+    assert.equal(shortTurn(180, 0), 360, 'half a turn goes clockwise');
+});
+
+test('hours of the 24-hour day are named as the dial shows them', () => {
+    assert.equal(dayHourLine(15 * 60 + 30), '15 Uhr ist 3 Uhr am Nachmittag.');
+    assert.equal(dayHourLine(20 * 60), '20 Uhr ist 8 Uhr am Abend.');
+    assert.equal(dayHourLine(23 * 60 + 5), '23 Uhr ist 11 Uhr in der Nacht.');
+    assert.equal(dayHourLine(5), '0 Uhr ist 12 Uhr in der Nacht.');
+    for (const hour of [1, 7, 12]) assert.equal(dayHourLine(hour * 60 + 20), '');
+});
+
+test('after a wrong setting the line says what the hands showed, written as the time was asked for', () => {
+    const line = (time, shown, answer, dial) => setMissLine({ time, shown, answer }, dial);
+    assert.equal(line(3 * 60 + 30, 'halb 4', '3:30 Uhr', 4 * 60 + 30), 'Das war halb 5. So sieht halb 4 aus.');
+    assert.equal(line(3 * 60 + 30, '3:30 Uhr', '3:30 Uhr', 0), 'Das war 12:00 Uhr. So sieht 3:30 Uhr aus.');
+    assert.equal(line(15 * 60 + 30, '15:30 Uhr', '15:30 Uhr', 4 * 60 + 30), 'Das war 16:30 Uhr. So sieht 15:30 Uhr aus. 15 Uhr ist 3 Uhr am Nachmittag.');
+    assert.equal(line(30, '12:30 Uhr', '12:30 Uhr', 60), 'Das war 1:00 Uhr. So sieht 12:30 Uhr aus.');
+    assert.equal(line(5, '0:05 Uhr', '0:05 Uhr', 10), 'Das war 0:10 Uhr. So sieht 0:05 Uhr aus. 0 Uhr ist 12 Uhr in der Nacht.');
+    assert.equal(readMissLine({ answer: '3:30 Uhr' }, '4:30 Uhr'), 'Du hast 4:30 Uhr getippt. Es ist 3:30 Uhr.');
+    for (const grade of [1, 2, 3, 4]) {
+        const random = seeded(grade + 70);
+        for (let i = 0; i < 40; i++) for (const item of newRound({ grade, random }).filter((each) => each.mode === 'set')) {
+            const [, had, asked] = setMissLine(item, item.start).match(/^Das war (.+?)\. So sieht (.+?) aus\./);
+            assert.notEqual(had, asked);
+        }
+    }
+});
+
+test('the goal is named at the start; a round not won ends friendly', () => {
+    assert.equal(GOAL_LINE, 'Schaffst du 6 von 8?');
+    assert.equal(lostLine(4, 'Luma'), '4 von 8 Uhren richtig. Luma hat gern mit dir gespielt. Schaffst du 6?');
 });

@@ -43,7 +43,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         show();
         say(`Sammle mindestens ${NEEDED} Zahlen aus deiner Reihe. Lass die anderen liegen!`);
         // the first time: one sentence and a ring on the button; the rest is said when it comes up in the run
-        teach.point(root.querySelector('.ride-go'), 'Sammle nur Zahlen aus deiner Reihe. Tippe auf „Los!“');
+        teach.point(root.querySelector('.ride-go'), `Sammle mindestens ${NEEDED} Zahlen aus deiner Reihe. Tippe auf „Los!“`);
     }
 
     function ride() {

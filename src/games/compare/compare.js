@@ -1,9 +1,10 @@
-// "Was ist mehr?" screen: two terms, tap the larger one. After every tap both values are shown,
-// so a wrong tap still teaches; then the next pair comes.
+// "Was ist mehr?" screen: two terms, tap the larger one. After every tap both values are shown and a line
+// says why the larger one is more, so a wrong tap still teaches; then the next pair comes.
 import './compare.css';
-import { PAIRS, NEEDED, newRound, isRight, isWon } from './rules.js';
+import { pause, READ_MISSED } from '../../pause.js';
+import { PAIRS, NEEDED, newRound, isRight, isWon, reason } from './rules.js';
 
-const PAUSE = 1400; // ms to read the worked-out values before the next pair
+const READ = 1600; // ms to read the worked-out values of a right answer before the next pair
 
 export function start(stage, { friend, grade, random, say, finish }) {
     const pairs = newRound({ grade, random });
@@ -28,7 +29,7 @@ export function start(stage, { friend, grade, random, say, finish }) {
             element.querySelector('.compare-text').textContent = pairs[current][side].text;
             element.querySelector('.compare-value').textContent = '';
         }
-        say(`Was ist mehr? Tippe es an. (${current + 1} von ${PAIRS})`);
+        say(current === 0 ? `Was ist mehr? Tippe es an. Schaffst du ${NEEDED} von ${PAIRS}?` : `Was ist mehr? Tippe es an. (${current + 1} von ${PAIRS})`);
     }
 
     function answer(side) {
@@ -41,18 +42,17 @@ export function start(stage, { friend, grade, random, say, finish }) {
         for (const each of ['left', 'right']) {
             term(each).querySelector('.compare-value').textContent = pair[each].shown === null ? '' : `= ${pair[each].shown}`;
         }
-        say(correct ? 'Richtig!' : 'Das andere ist mehr.');
+        say(correct ? `Richtig! ${reason(pair)}` : reason(pair));
         locked = true;
-        setTimeout(next, PAUSE);
+        pause(board, correct ? READ : READ_MISSED, next);
     }
 
     function next() {
-        if (!board.isConnected) return; // the game was closed during the pause
         locked = false;
         current += 1;
         if (current < PAIRS) return show();
         const won = isWon(right);
-        finish(won, won ? undefined : `${right} von ${PAIRS} richtig. Ab ${NEEDED} freut sich ${friend.name}. Nochmal?`);
+        finish(won, won ? undefined : `${right} von ${PAIRS} richtig. ${friend.name} hat gern mit dir gespielt. Schaffst du ${NEEDED}?`);
     }
 
     board.addEventListener('click', (event) => {

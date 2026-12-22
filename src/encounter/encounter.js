@@ -13,6 +13,7 @@ import { cameraBackdrop, hasCamera } from '../ar/camera.js';
 import { PHOTO_TEXT } from '../data/photo.js';
 import { EXPLORE_TEXT, exploreLine } from '../data/explore.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
+import { pause, READ_MISSED } from '../pause.js';
 import { NEEDED, applyAnswer, startProgress } from './progress.js';
 import { buildScene, standOn } from './scene.js';
 import { kitMark } from '../kit/kit.js';
@@ -155,8 +156,18 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             $('.encounter-stars').innerHTML = kitMark('star', '★').repeat(progress.solved) + kitMark('star-empty', '☆').repeat(NEEDED - progress.solved);
         }
 
-        function showEntry() {
+        function showEntry(right = false) {
             $('.encounter-entry').textContent = entry || ' ';
+            $('.encounter-entry').classList.toggle('right', right);
+        }
+        const choice = (text) => [...$('.encounter-choices').children].find((button) => button.textContent === text);
+
+        // the right answer, where the child looks: the choice lit, or the number in the entry
+        function showRight() {
+            choice(task.answer)?.classList.add('right');
+            if (task.input === 'choice') return;
+            entry = task.answer;
+            showEntry(true);
         }
 
         function nextTask() {
@@ -228,12 +239,17 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 return;
             }
             hop('unsure');
-            entry = '';
-            showEntry();
             if (result.step === 'swap') {
-                say('Die war knifflig. Probier diese hier!');
-                nextTask();
+                // the right answer is seen before another task comes
+                showRight();
+                say('Die war knifflig. Schau, das ist richtig.');
+                locked = true;
+                pause(sheet, READ_MISSED, () => { locked = false; say('Probier diese hier!'); nextTask(); });
             } else {
+                const tapped = choice(input);
+                if (tapped) tapped.disabled = true; // this one it is not
+                entry = '';
+                showEntry();
                 say('Fast! Versuch es nochmal.');
             }
         }

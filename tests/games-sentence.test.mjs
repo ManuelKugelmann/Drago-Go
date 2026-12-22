@@ -108,3 +108,25 @@ test('every hint belongs to a kind that some row uses', () => {
     const used = new Set(Object.values(SENTENCES).flatMap((rows) => rows.map((row) => row.kind)));
     assert.deepEqual(Object.keys(SENTENCE_HINTS).filter((kind) => !used.has(kind)), []);
 });
+
+test('a wrong order is told by its first tile out of place, against the right order nearest to it', async () => {
+    const { mistake } = await import('../src/games/sentence/rules.js');
+    const sentence = { orders: [['der', 'Hund', 'frisst', 'einen', 'großen', 'Knochen'], ['einen', 'großen', 'Knochen', 'frisst', 'der', 'Hund']] };
+    assert.deepEqual(mistake(sentence, ['der', 'Hund', 'frisst', 'einen', 'Knochen', 'großen']), { tile: 'großen', after: 'einen', place: 4 });
+    assert.deepEqual(mistake(sentence, ['Hund', 'der', 'frisst', 'einen', 'großen', 'Knochen']), { tile: 'der', after: null, place: 0 });
+    // nearer to the second right order: the hint leads there, not back to the first
+    assert.deepEqual(mistake(sentence, ['einen', 'großen', 'Knochen', 'frisst', 'Hund', 'der']), { tile: 'der', after: 'frisst', place: 4 });
+    assert.equal(mistake(sentence, sentence.orders[1]), null);
+    // every row of the game: any wrong order gets a hint whose tile really lies elsewhere
+    for (const subject of ['german', 'english', 'italian']) {
+        for (let grade = 2; grade <= 13; grade++) {
+            for (const each of newRound({ subject, grade, random: seeded(grade) }).sentences) {
+                const wrong = [...each.fixed, ...each.loose];
+                if (isRight(each, wrong)) continue;
+                const told = mistake(each, wrong);
+                assert.ok(told && wrong[told.place] !== told.tile, each.solved);
+                if (told.after) assert.equal(wrong[told.place - 1], told.after, each.solved);
+            }
+        }
+    }
+});
