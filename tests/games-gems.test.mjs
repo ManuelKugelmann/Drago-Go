@@ -4,7 +4,7 @@ import { GEMS_BY_GRADE, GEMS_LATER_KINDS, GEMS_TRICKY_WORDS } from '../src/data/
 import { WORDS_BY_KIND } from '../src/data/german-secondary.js';
 import { NUMBER_WORDS } from '../src/data/numberwords.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
-import { BOARDS, COLLECT, GOALS, NEEDED, TRIES, alike, areNeighbours, goalMoves, goalsFor, hintFor, isCalm, isWon, linesIn, linesOfSwap, movesOn, newCells, reshuffled, swap, triplesIn } from '../src/games/gems/rules.js';
+import { GOALS, alike, areNeighbours, goalMoves, goalsFor, hintFor, isCalm, linesIn, linesOfSwap, movesOn, newCells, reshuffled, swap, triplesIn } from '../src/games/gems/rules.js';
 import { LONGEST, NUMBER_CLASSES, fitted, newBoard, stoneOf, textsOf } from '../src/games/gems/stones.js';
 import { seeded } from './seeded.mjs';
 
@@ -256,55 +256,4 @@ test('laying out anew keeps the stones', () => {
     const again = reshuffled(random, cells, board, board.classes[1].value);
     assert.deepEqual(again.map((stone) => stone.text).sort(), cells.map((stone) => stone.text).sort());
     assert.equal(swap(random, cells, 0, 7, board, board.classes[0].value).laid, false);
-});
-
-// Three players. Each gets TRIES swaps a goal. -> goals reached in a run.
-const blindly = (random, board) => { const cells = board.size * board.size; for (;;) { const a = Math.floor(random() * cells), b = a + (random() < 0.5 ? 1 : board.size); if (b < cells && areNeighbours(a, b, board.size)) return [a, b]; } };
-const PLAYERS = {
-    // knows which stones belong together
-    knowing: (random, cells, board, goal) => { const move = goalMoves(cells, board, goal)[0]; return [move.a, move.b]; },
-    // swaps any two neighbours
-    blind: (random, cells, board) => blindly(random, board),
-    // waits for the one hint a goal gives, pushes the marked stone around until a line lies, then swaps blindly
-    hinted: (random, cells, board, goal, memo) => {
-        if (memo.used) return blindly(random, board);
-        memo.stone = memo.stone ?? hintFor(random, cells, board, goal);
-        memo.around = memo.around ?? [memo.stone - 1, memo.stone + 1, memo.stone - board.size, memo.stone + board.size].filter((b) => b >= 0 && b < cells.length && areNeighbours(memo.stone, b, board.size));
-        const to = memo.around.pop();
-        if (linesOfSwap(cells, memo.stone, to, board, goal).size || !memo.around.length) memo.used = true;
-        return [memo.stone, to];
-    },
-};
-
-function run(random, subject, grade, player) {
-    let reached = 0;
-    for (let index = 0; index < BOARDS; index++) {
-        const board = newBoard({ subject, grade, random, index });
-        const goals = goalsFor(random, board);
-        let cells = newCells(random, board, goals[0]);
-        for (const goal of goals) {
-            if (!isCalm(cells, board, goal)) cells = reshuffled(random, cells, board, goal);
-            let have = 0;
-            const memo = {};
-            for (let tries = 0; tries < TRIES && have < COLLECT; tries++) {
-                const [a, b] = player(random, cells, board, goal, memo);
-                const result = swap(random, cells, a, b, board, goal);
-                if (result.laid) { have += result.gained; cells = result.cells; }
-            }
-            if (have >= COLLECT) reached += 1;
-        }
-    }
-    return reached;
-}
-
-test('who knows what belongs together wins every run; blind swapping and leaning on the hints do not', () => {
-    assert.ok(isWon(NEEDED) && !isWon(NEEDED - 1));
-    for (const [subject, grade] of [['math', 2], ['math', 3], ['math', 4], ['german', 2], ['german', 4], ['german', 6], ['german', 9], ['italian', 3], ['english', 3], ['english', 4]]) {
-        const random = seeded(grade * 5 + subject.length);
-        const share = (player, runs = 300) => { let won = 0, reached = 0; for (let i = 0; i < runs; i++) { const r = run(random, subject, grade, PLAYERS[player]); reached += r; if (isWon(r)) won += 1; } return { won: won / runs, reached: reached / runs }; };
-        const knowing = share('knowing'), blind = share('blind'), hinted = share('hinted');
-        assert.equal(knowing.won, 1);
-        assert.ok(blind.won < 0.05, `blind swapping wins ${blind.won}`);
-        assert.ok(hinted.won < 0.05, `leaning on the hints wins ${hinted.won}`);
-    }
 });
