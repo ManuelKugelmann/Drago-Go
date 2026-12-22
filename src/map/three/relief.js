@@ -15,15 +15,18 @@ export function heightsOf(rgba) {
     return heights;
 }
 
-/** The measured heights, tile by tile (the worker keeps them). frame: createFrame() */
-export function createHeights(frame) {
+/** The measured heights, tile by tile (the worker keeps them). frame: createFrame(). zoom: the level of the tiles */
+export function createHeights(frame, zoom = HEIGHT_ZOOM) {
     const tiles = new Map(); // 'x/y' -> { x, y, heights: HEIGHT_PX x HEIGHT_PX, from the upper left }
-    const corner = frame.ofTile(0, 0, HEIGHT_ZOOM), perMetre = HEIGHT_PX / corner.size;
-    let base = null, middle = null;
+    const corner = frame.ofTile(0, 0, zoom), perMetre = HEIGHT_PX / corner.size;
+    let base = null, middle = null, last = null;
 
     /** The height at a point of the height pictures; beyond what is known, the nearest that is. */
     function read(px, py) {
-        const own = tiles.get(`${Math.floor(px / HEIGHT_PX)}/${Math.floor(py / HEIGHT_PX)}`);
+        const x = Math.floor(px / HEIGHT_PX), y = Math.floor(py / HEIGHT_PX);
+        // mostly the same tile as before
+        const own = last?.x === x && last.y === y ? last : tiles.get(`${x}/${y}`);
+        if (own) last = own;
         if (own) return own.heights[(py - own.y * HEIGHT_PX) * HEIGHT_PX + px - own.x * HEIGHT_PX];
         let best = Infinity, height = 0;
         for (const { x, y, heights } of tiles.values()) {
@@ -47,7 +50,9 @@ export function createHeights(frame) {
             const at = [-corner.left / corner.size, corner.top / corner.size].map(Math.floor);
             if (x === at[0] && y === at[1]) base ??= measured(0, 0);
         },
-        drop({ x, y }) { tiles.delete(`${x}/${y}`); },
+        drop({ x, y }) { tiles.delete(`${x}/${y}`); last = null; },
+        /** Metres above the sea at a place; null until the tile with the anchor is there. */
+        over: (x, y) => (base === null ? null : measured(x, y)),
         /** The net around a place { col, row: its lower left node, heights: row after row to the north }; null when there is nothing new to say. */
         around(x, y) {
             if (base === null || !tiles.size || (middle && Math.hypot(x - middle[0], y - middle[1]) < MOVE_ON_M)) return null;

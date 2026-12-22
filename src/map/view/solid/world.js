@@ -8,6 +8,7 @@ import { FETCH_M } from '../../three/scale.js';
 import { SHEET_SIDE } from '../../three/sheet-cells.js';
 import { SQUARE_M } from '../../three/squares.js';
 import { SURFACE } from '../../three/surfaces.js';
+import { createRidges } from './ridges.js';
 import { createSigns } from './signs.js';
 import { groundMaterial, houseMaterial, plantMaterial, shadowMaterial, shared } from './materials.js';
 
@@ -17,7 +18,7 @@ const RISE_MS = 650, HILLS_MS = 900;
 /** The bare land reaches this many meshes of its net to every side of the child. */
 const BARE = Math.ceil((FETCH_M * 1.1) / NET_M);
 /** The order things are drawn in; what has no depth lies in this order. */
-export const LAYER = { sky: 0, land: 1, ground: 2, shadow: 3, house: 4, plant: 5, figure: 6 };
+export const LAYER = { sky: 0, ridges: 1, land: 2, ground: 3, shadow: 4, house: 5, plant: 6, figure: 7 };
 
 function housesOf({ positions, colors, uvs, surfaces, stands, indices }) {
     const geometry = new BufferGeometry();
@@ -62,7 +63,7 @@ const popped = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
  */
 export function createWorld(scene, { skins, sheet, relief, still }) {
     const ground = groundMaterial(skins), bare = groundMaterial(skins, true), houses = houseMaterial(skins), plants = plantMaterial(sheet, SHEET_SIDE), shadows = shadowMaterial();
-    const signs = createSigns(scene);
+    const signs = createSigns(scene), ridges = createRidges(scene, { skins, relief, order: LAYER.ridges, still });
     const up = new Map(); // key -> { meshes, plants: how many, box: { x, y, side, tall, unit } for what is left out when it is out of sight }
     const rising = new Map(); // key -> { meshes, start }
     let ready = []; // messages of the worker that wait for their picture
@@ -164,12 +165,13 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
         },
         grove: ({ key, spots }) => plant(key, spots),
         signs: ({ list }) => signs.show(list),
+        ridges: ridges.take,
         drop({ key }) { for (const one of [...up.keys()]) if (one === key || one.startsWith(`${key} `)) drop(one); }
     };
 
     return {
         /** One of every material, so the graphics card can get ready for them (solid.js). */
-        materials: () => [ground, bare, houses, plants, shadows, signs.material],
+        materials: () => [ground, bare, houses, plants, shadows, signs.material, ridges.material],
         /** The worker has something ready. */
         take(message) { ready.push(message); },
         /** Puts up some of what is ready, and lets things rise. now: ms. -> whether anything new is to be seen */
@@ -197,7 +199,7 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
                 }
                 if (t === 1) rising.delete(key);
             }
-            return count > 0 || moving;
+            return ridges.step(now) || count > 0 || moving;
         },
         plant,
         /** The child is here: the bare land lies around it. */
@@ -210,6 +212,7 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
         clear() {
             ready = [];
             signs.show([]);
+            ridges.clear();
             hills = null;
             relief.clear();
             shared.risen.value = relief.share = 0;

@@ -2,8 +2,10 @@
 // To it:  { turn, anchor }  a new frame around this place; turn is its number and comes back with every message
 //         { at }            the child is here now
 // From it: { turn, what: 'things', tile, things } | { what: 'forget', tile } | { what: 'net', net } (relief.js) |
+//         { what: 'ridges', x, y, heights, tops, rims, sea } (horizon.js) |
 //         { what: 'trouble', text } | what land.js sends
 import { inBavaria } from '../../bavaria.js';
+import { LOOK_AGAIN_M, RIDGE_FETCH_M, RIDGE_ZOOM, ridgesAround } from '../../three/horizon.js';
 import { PIECE_ZOOM, TREE_ZOOM, createLand } from '../../three/land.js';
 import { HEIGHT_PX, HEIGHT_ZOOM, createHeights, heightsOf } from '../../three/relief.js';
 import { FETCH_M, TREES_M } from '../../three/scale.js';
@@ -18,7 +20,7 @@ const WANTED = { landuse: [], park: [], landcover: ['subclass'], water: [], wate
 const WANTED_NAMES = { transportation_name: ['name', 'subclass', 'brunnel', 'indoor'] };
 const WANTED_TREES = { Baeume: ['hoehe', 'nicht_im_wald', 'im_wasser'] };
 
-let address = null, frame = null, land = null, stores = [], tellHeights = null;
+let place = null, address = null, frame = null, land = null, stores = [], tellHeights = null, tellRidges = null;
 const template = () => (address ??= fetch(MAP_URL).then((answer) => answer.json()).then((map) => map.tiles[0]).catch((error) => { address = null; throw error; }));
 
 // one unit of work, then a look at what the page has said meanwhile
@@ -43,7 +45,7 @@ function layOut(turn, anchor) {
     frame = createFrame(anchor);
     const counted = inBavaria(anchor.lat, anchor.lon);
     const send = (message) => {
-        const arrays = message.mesh ? Object.values(message.mesh) : message.spots ? [message.spots] : message.net ? [message.net.heights] : [];
+        const arrays = message.mesh ? Object.values(message.mesh) : message.spots ? [message.spots] : message.net ? [message.net.heights] : message.tops ? [message.heights, message.tops, message.rims] : [];
         postMessage({ turn, ...message }, arrays.map((array) => array.buffer));
     };
     const built = land = createLand(frame, { counted }, send);
@@ -57,6 +59,8 @@ function layOut(turn, anchor) {
             send({ what: 'things', tile: { x: tile.x, y: tile.y }, things: rest });
             built.addPiece(tile, rest, names);
             ring();
+            // what is far away comes last
+            if (!stores.includes(distance)) { stores.push(distance); distance.store.around(...place, distance.reach); }
         },
         onDrop(tile) { send({ what: 'forget', tile: { x: tile.x, y: tile.y } }); built.dropPiece(tile); ring(); }
     });
@@ -77,13 +81,30 @@ function layOut(turn, anchor) {
         onTile(tile, content) { if (content) { heights.add(tile, content); tell(...here); } },
         onDrop: heights.drop
     });
+    const coarse = createHeights(frame, RIDGE_ZOOM);
+    let looked = null;
+    tellRidges = (x, y) => {
+        if (coarse.over(x, y) === null || (looked && Math.hypot(x - looked[0], y - looked[1]) < LOOK_AGAIN_M)) return;
+        looked = [x, y];
+        send({ what: 'ridges', x, y, ...ridgesAround(coarse.over, x, y) });
+    };
+    const distance = {
+        reach: RIDGE_FETCH_M,
+        store: createTileStore({
+            template: () => HEIGHTS_URL, zoom: RIDGE_ZOOM, decode: readHeights, frame, onTrouble,
+            onTile(tile, content) { if (content) { coarse.add(tile, content); looked = null; tellRidges(...here); } },
+            onDrop: coarse.drop
+        })
+    };
     stores = [{ store: pieces, reach: FETCH_M }, { store: hills, reach: FETCH_M }, ...(trees ? [{ store: trees, reach: TREES_M }] : [])];
 }
 
 onmessage = ({ data: { turn, anchor, at } }) => {
     if (anchor) layOut(turn, anchor);
+    place = [at.lat, at.lon];
     land.around(at.lat, at.lon);
     for (const { store, reach } of stores) store.around(at.lat, at.lon, reach);
     tellHeights(...frame.toXY(at.lat, at.lon));
+    tellRidges(...frame.toXY(at.lat, at.lon));
     ring();
 };

@@ -1,5 +1,6 @@
 // How the shapes of the 3D map are painted: small shaders without lights (the light is baked into the colours), all
 // of them fading into the same haze. Colours are used as they are, without conversion.
+import { RIM_M } from '../../three/horizon.js';
 import { NET_M, NET_SIDE } from '../../three/relief.js';
 import { REPEAT_M, SURFACE, WINDOW_M } from '../../three/surfaces.js';
 import { BackSide, CustomBlending, DoubleSide, OneFactor, ShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor } from 'three';
@@ -220,6 +221,50 @@ export function flatMaterial(color, alpha) {
 }
 
 /** The sky: from the haze at the rim of the world up into the blue, with a few soft clouds. */
+const vec = (parts) => `vec3(${parts.map((part) => part.toFixed(3)).join(', ')})`;
+const floats = (numbers) => `float[${numbers.length}](${numbers.map((number) => number.toFixed(3)).join(', ')})`;
+/** The rows of hills in the distance (three/horizon.js), the nearest first: their colour, how much haze lies over all of it, and how much of the painting is seen. */
+const HILLS = [
+    { tone: [0.45, 0.62, 0.42], haze: 0.30, paint: 0.6 }, { tone: [0.41, 0.60, 0.50], haze: 0.36, paint: 0.5 }, { tone: [0.38, 0.57, 0.61], haze: 0.40, paint: 0.4 },
+    { tone: [0.41, 0.58, 0.72], haze: 0.45, paint: 0.3 }, { tone: [0.46, 0.60, 0.80], haze: 0.48, paint: 0.2 }
+];
+/** Snow lies from here on, metres over the sea. */
+const SNOW_M = 1700;
+
+/**
+ * Hills and mountains in the distance (ridges.js). side: 0 at the foot and 1 at the edge, the row, metres along it; ridge: how high the edge is
+ * over the child's ground, how high the mountain is over the sea, and how high the built land ends there. sea: the child's ground over the sea. They have no depth and are never too far to be drawn.
+ */
+export function ridgeMaterial(skins) {
+    return new ShaderMaterial({
+        uniforms: { ...skinned(skins), up: { value: 0 }, sea: { value: 0 } },
+        vertexShader: `attribute vec3 side, ridge; uniform float up, sea; varying float vRow, vDown, vRise, vRim, vLevel; varying vec2 vAlong;
+            void main() {
+                float away = length(position.xy), edge = ridge.x * up + position.z * (1.0 - up), high = mix(position.z, edge, side.x);
+                vec3 place = (modelMatrix * vec4(position.xy, high, 1.0)).xyz;
+                vRow = side.y; vDown = (edge - high) / away; vRise = (place.z - cameraPosition.z) / distance(place.xy, cameraPosition.xy);
+                vRim = (modelMatrix[3][2] + ridge.z * up - cameraPosition.z) / distance(modelMatrix[3].xy + position.xy / away * ${RIM_M}.0, cameraPosition.xy);
+                vLevel = mix(sea, ridge.y, clamp(high / max(edge, 1.0), 0.0, 1.0)); vAlong = vec2(side.z, high) / away;
+                gl_Position = projectionMatrix * viewMatrix * vec4(place, 1.0); gl_Position.z = 0.0;
+            }`,
+        fragmentShader: `varying float vRow, vDown, vRise, vRim, vLevel; varying vec2 vAlong; uniform vec3 haze, light; ${SKIN}
+            const vec3 tones[${HILLS.length}] = vec3[${HILLS.length}](${HILLS.map((row) => vec(row.tone)).join(', ')});
+            const float veils[${HILLS.length}] = ${floats(HILLS.map((row) => row.haze))}, paints[${HILLS.length}] = ${floats(HILLS.map((row) => row.paint))};
+            void main() {
+                int row = int(vRow + 0.5);
+                vec3 paint = skin(${SURFACE.wood}.0, vAlong * vec2(260.0, 420.0));
+                vec3 c = tones[row] * mix(vec3(1.0), paint, paints[row]);
+                // snow on the high ones; never as pale as the sky behind, or it would look like a hole
+                float snow = smoothstep(${SNOW_M}.0, ${SNOW_M + 400}.0, vLevel + 420.0 * (paint.g - 1.0));
+                c = mix(c, vec3(0.92, 0.96, 1.0), snow * 0.55);
+                // the haze lies in the valleys: between the rows, and where the built land ends (vRim)
+                float valley = max(0.55 * smoothstep(0.0, 0.07, vDown), 1.0 - smoothstep(vRim + 0.004, vRim + 0.065, vRise));
+                gl_FragColor = vec4(mix(c * light, haze, veils[row] + (1.0 - veils[row]) * valley), 1.0);
+            }`,
+        depthTest: false, depthWrite: false
+    });
+}
+
 export function skyMaterial(skins) {
     return new ShaderMaterial({
         uniforms: { ...shared, skins: { value: skins } },
