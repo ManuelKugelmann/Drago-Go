@@ -1,11 +1,15 @@
 // How the shapes of the 3D map are painted: small shaders without lights (the light is baked into the colours), all
 // of them fading into the same haze. Colours are used as they are, without conversion.
-import { BackSide, CustomBlending, DoubleSide, OneFactor, ShaderMaterial, Vector2, Vector4, ZeroFactor } from 'three';
+import { BackSide, CustomBlending, DoubleSide, OneFactor, ShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor } from 'three';
 
 /** Shared by all materials; the view sets them once per picture. */
 export const shared = {
     time: { value: 0 },
-    haze: { value: new Vector4(0.86, 0.93, 0.93, 1) },
+    // the light of the day (three/daylight.js)
+    haze: { value: new Vector3() },
+    light: { value: new Vector3() },
+    blue: { value: new Vector3() },
+    lamps: { value: 0 },
     hazeAt: { value: new Vector2(380, 900) },
     /** The direction "to the right" on the ground, as the eye sees it: upright pictures turn to it. */
     right: { value: new Vector2(1, 0) },
@@ -16,7 +20,7 @@ export const shared = {
 // The way to the eye is measured for every point: across a large triangle it cannot be told from its corners.
 const FAR = 'varying vec3 vSeen;';
 const PLACE = 'vec4 seen = viewMatrix * modelMatrix * vec4(place, 1.0); vSeen = seen.xyz; gl_Position = projectionMatrix * seen;';
-const HAZE = 'uniform vec4 haze; uniform vec2 hazeAt; varying vec3 vSeen; vec3 hazed(vec3 c) { return mix(c, haze.rgb, haze.a * smoothstep(hazeAt.x, hazeAt.y, length(vSeen))); }';
+const HAZE = 'uniform vec3 haze, light; uniform vec2 hazeAt; varying vec3 vSeen; float far() { return smoothstep(hazeAt.x, hazeAt.y, length(vSeen)); } vec3 hazed(vec3 c) { return mix(c * light, haze, far()); }';
 
 // Shadows of clouds drift over land and houses: soft patches some hundred metres wide.
 const CLOUDS = 'uniform float time; float clouds(vec2 at) { vec2 p = at / 95.0 - vec2(time * 0.05, time * 0.02); float n = sin(p.x + 1.3 * sin(p.y * 0.7)) * sin(p.y * 1.1 + 0.9 * sin(p.x * 0.6)); return 1.0 - 0.13 * smoothstep(0.15, 0.85, n); }';
@@ -47,20 +51,25 @@ export function houseMaterial(brush) {
         uniforms: { ...shared, brush: { value: brush } },
         vertexShader: `attribute vec3 color; varying vec3 vColor; varying vec2 vUv; varying vec2 vAt; varying float vWall; ${FAR}
             void main() { vColor = color; vUv = uv; vAt = position.xy; vWall = abs(uv.y - position.z) < 0.01 ? 1.0 : 0.0; vec3 place = position; ${PLACE} }`,
-        fragmentShader: `uniform sampler2D brush; varying vec3 vColor; varying vec2 vUv; varying vec2 vAt; varying float vWall; ${HAZE} ${CLOUDS}
+        fragmentShader: `uniform sampler2D brush; varying vec3 vColor; uniform float lamps; varying vec2 vUv; varying vec2 vAt; varying float vWall; ${HAZE} ${CLOUDS}
             void main() {
+                float lamp = 0.0;
                 vec3 c = vColor * (0.9 + 0.2 * texture2D(brush, vUv / 9.0).r);
                 if (vWall > 0.99) {
                     // a window every 3 m along the wall and on every floor; far away they fade before they flicker
                     vec2 in3 = vec2(fract(vUv.x / 3.0), fract(vUv.y / 3.0));
                     vec2 pane = smoothstep(vec2(0.30, 0.34), vec2(0.34, 0.38), in3) * (1.0 - smoothstep(vec2(0.66, 0.74), vec2(0.70, 0.78), in3));
                     float near = 1.0 - smoothstep(160.0, 420.0, length(vSeen));
-                    c = mix(c, c * vec3(0.52, 0.60, 0.72), pane.x * pane.y * 0.85 * near);
+                    float glass = pane.x * pane.y * near;
+                    c = mix(c, c * vec3(0.52, 0.60, 0.72), glass * 0.85);
+                    // in the evening somebody is at home behind every other window
+                    float home = fract(sin(dot(floor(vUv / 3.0), vec2(12.99, 78.23))) * 4375.5);
+                    lamp = glass * lamps * step(0.5, home) * (1.0 - far());
                 } else {
                     // rows of tiles
                     c *= 0.95 + 0.1 * texture2D(brush, vUv / 14.0).b;
                 }
-                gl_FragColor = vec4(hazed(c * clouds(vAt)), 1.0);
+                gl_FragColor = vec4(mix(hazed(c * clouds(vAt)), vec3(1.0, 0.84, 0.50), lamp), 1.0);
             }`,
         side: DoubleSide
     });
@@ -120,7 +129,8 @@ export function figureMaterial(picture) {
                 vec4 c = texture2D(picture, vUv);
                 if (c.a < 0.02) discard;
                 vec3 lit = c.rgb / max(c.a, 0.01);
-                gl_FragColor = vec4(hazed(lit + glow * vec3(0.10, 0.07, 0.0)), c.a);
+                // a dragon stays clear to see, also at night
+                gl_FragColor = vec4(mix((lit + glow * vec3(0.10, 0.07, 0.0)) * mix(vec3(1.0), light, 0.4), haze, far()), c.a);
             }`,
         side: DoubleSide, transparent: true, depthWrite: false
     });
@@ -131,7 +141,7 @@ export function flatMaterial(color, alpha, above = false) {
     return new ShaderMaterial({
         uniforms: { ...shared, color: { value: new Vector4(...color, alpha) } },
         vertexShader: `${FAR} void main() { vec3 place = position; ${PLACE} }`,
-        fragmentShader: `uniform vec4 color; ${HAZE} void main() { gl_FragColor = vec4(hazed(color.rgb), color.a); }`,
+        fragmentShader: `uniform vec4 color; ${HAZE} void main() { gl_FragColor = vec4(mix(color.rgb, haze, far()), color.a); }`,
         side: DoubleSide, transparent: true, depthTest: !above, depthWrite: false
     });
 }
@@ -141,13 +151,17 @@ export function skyMaterial(brush) {
     return new ShaderMaterial({
         uniforms: { ...shared, brush: { value: brush } },
         vertexShader: 'varying vec3 vTo; void main() { vTo = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); }',
-        fragmentShader: `uniform sampler2D brush; uniform vec4 haze; uniform float time; varying vec3 vTo;
+        fragmentShader: `uniform sampler2D brush; uniform vec3 haze, blue, light; uniform float time, lamps; varying vec3 vTo;
             void main() {
                 vec3 to = normalize(vTo); float up = max(to.z, 0.0);
-                vec3 c = mix(haze.rgb, vec3(0.45, 0.73, 0.90), smoothstep(0.0, 0.45, up));
+                vec3 c = mix(haze, blue, smoothstep(0.0, 0.45, up));
                 vec2 at = to.xy / (up + 0.18);
                 float cloud = texture2D(brush, at * 0.11 + time * 0.0006).g * 0.6 + texture2D(brush, at * 0.23).r * 0.4;
-                c = mix(c, vec3(1.0), smoothstep(0.50, 0.62, cloud) * smoothstep(0.02, 0.2, up) * 0.75);
+                c = mix(c, light, smoothstep(0.50, 0.62, cloud) * smoothstep(0.02, 0.2, up) * mix(0.75, 0.25, lamps));
+                // stars come out with the lamps
+                vec2 field = at * 26.0; vec2 one = floor(field);
+                float star = fract(sin(dot(one, vec2(41.3, 289.1))) * 4375.5);
+                c += vec3(1.0, 0.95, 0.8) * step(0.93, star) * (1.0 - smoothstep(0.05, 0.16, length(fract(field) - 0.5))) * smoothstep(0.7, 1.0, lamps) * smoothstep(0.05, 0.25, up);
                 gl_FragColor = vec4(c, 1.0);
             }`,
         side: BackSide, depthTest: false, depthWrite: false

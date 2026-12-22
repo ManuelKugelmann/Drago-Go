@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { eyeOf, groundAt, outOfSight, pixelsPerMetre, sideways, turnTowards } from '../src/map/three/eye.js';
 import { LAND, STROKES, groundOf } from '../src/map/three/ground.js';
-import { blocksOf, raiseBlock } from '../src/map/three/houses.js';
+import { blocksOf, raiseBlock, raised } from '../src/map/three/houses.js';
 import { countedTrees, smallPlants, strewnTrees } from '../src/map/three/plants.js';
 import { VIEW } from '../src/map/three/scale.js';
 import { CELLS, FILES, SHEET_SIDE } from '../src/map/three/sheet-cells.js';
@@ -71,6 +71,12 @@ test('houses: each belongs to one piece and one block, and hidden ones stay out'
     const blocks = blocksOf([house(10, 10), house(30, 10), house(350, 350), house(-5, 10), house(400, 10), house(50, 50, { hide_3d: true })], piece);
     assert.deepEqual(blocks.map((b) => b.houses.length).sort(), [1, 2]);
     assert.deepEqual([blocks[0].x, blocks[0].y], [80, 80]);
+});
+
+test('houses: low ones as they are, tall ones pressed down, and taller stays taller', () => {
+    assert.equal(raised(5), 5);
+    for (let metres = 1; metres < 80; metres++) assert.ok(raised(metres + 1) > raised(metres));
+    assert.ok(raised(20) < 12 && raised(300) <= 32);
 });
 
 test('houses: the same house looks the same from every start place', () => {

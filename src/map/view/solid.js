@@ -1,6 +1,6 @@
 // The map as one real 3D scene (three.js): ground, houses, trees and dragons stand in the same world and hide each
 // other. It fetches the same map pieces as the flat map. What it offers to the game is described in flat.js.
-import { BufferAttribute, BufferGeometry, Color, Mesh, PerspectiveCamera, Scene, SphereGeometry, WebGLRenderer } from 'three';
+import { BufferAttribute, BufferGeometry, Mesh, PerspectiveCamera, Scene, SphereGeometry, WebGLRenderer } from 'three';
 import { topScreen } from '../../back.js';
 import { inBavaria } from '../bavaria.js';
 import { distanceMeters } from '../geo.js';
@@ -10,6 +10,7 @@ import { createFrame } from '../tiles/frame.js';
 import { createTileStore } from '../tiles/store.js';
 import { thingsUnder, waysNear } from '../tiles/ask.js';
 import { createBuilder } from '../three/builder.js';
+import { DAYLIGHT } from '../three/daylight.js';
 import { eyeOf, groundAt, pixelsPerMetre, sideways, turnTowards } from '../three/eye.js';
 import { createFigures } from './solid/figures.js';
 import { flatMaterial, shared, skyMaterial } from './solid/materials.js';
@@ -54,7 +55,6 @@ export function createView(container, { at, metres, on }) {
 
     const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
     renderer.setPixelRatio(ratioUpTo(2));
-    renderer.setClearColor(new Color(0.86, 0.93, 0.93));
     const scene = new Scene(), camera = new PerspectiveCamera(VIEW.angle, 1, 4, FETCH_M * 5);
     const brush = brushTexture();
     let dirty = true;
@@ -65,6 +65,19 @@ export function createView(container, { at, metres, on }) {
     sky.frustumCulled = false;
     scene.add(sky);
     const figures = createFigures(scene, { hits, world, onChange: touch });
+
+    /** The light of the time of day; the map screen carries it (life.js). */
+    const screen = container.closest('.map-screen');
+    let daytime = null;
+    function lightUp() {
+        if (daytime === screen.dataset.daytime) return;
+        daytime = screen.dataset.daytime;
+        const { light, haze, sky: blue, lamps } = DAYLIGHT[daytime] ?? DAYLIGHT.day;
+        shared.light.value.set(...light);
+        shared.haze.value.set(...haze);
+        shared.blue.value.set(...blue);
+        shared.lamps.value = lamps;
+    }
 
     let me = at, circle = metres;
     let frame, tiles, trees = null, address = null, share = 1;
@@ -241,6 +254,7 @@ export function createView(container, { at, metres, on }) {
         dirty = false;
         drawnAt = now;
         const seconds = still ? 0 : now / 1000;
+        lightUp();
         const { at: eye, up, right } = eyeOf(view);
         camera.position.set(...eye);
         camera.up.set(...up);
@@ -267,7 +281,7 @@ export function createView(container, { at, metres, on }) {
     requestAnimationFrame(draw);
     // the game may ask at once; it learns more with every piece that arrives (on.settled)
     queueMicrotask(on.ready);
-    container.closest('.map-screen')?.classList.add('is-solid');
+    screen.classList.add('is-solid');
 
     return {
         pad: container,

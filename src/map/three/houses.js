@@ -4,14 +4,23 @@ import { WORLD_COLORS } from '../../data/palette.js';
 import { rgbOf } from '../drawn.js';
 import { hash } from '../spawn.js';
 import { createBuilder } from './builder.js';
-import { SLOPED, addHouse, roofChoice } from './house.js';
+import { addHouse, roofChoice } from './house.js';
 import { signedArea } from './rings.js';
 
 const BLOCK_M = 160;
 const WALLS = [WORLD_COLORS.wall, '#f7ecd6', '#eed3ae', '#e9d9c6'].map(rgbOf);
 const ROOFS = [WORLD_COLORS.roof, '#c4623f', '#a8553a', '#8c6a55', '#7d8590'].map(rgbOf); // tiles, and a little slate
-/** Flat roofs are light, and never green: they would be taken for a lawn. A large dark lid would weigh on the town. */
+const TILES = 4;
+/** The roofs of large halls are light, and never green: they would be taken for a lawn. A large dark lid would weigh on the town. */
 const LIDS = ['#ece0c6', '#e2d3bd', '#e8cdb0', '#dcd6cf'].map(rgbOf);
+
+const LID_FROM_M2 = 2500;
+
+/**
+ * How high a house is built. Low ones as they are; what is taller is pressed down, or the streets of a city, the
+ * dragons and the child would vanish behind it. A church tower is still the tallest thing around.
+ */
+export const raised = (metres) => (metres <= 8 ? metres : Math.min(32, 8 + (metres - 8) * 0.3));
 
 /** things: of one piece; piece: its edges [x0, y0, x1, y1]. -> [{ x, y (its middle), houses: [{ rings, height, base }] }] */
 export function blocksOf(things, piece) {
@@ -27,7 +36,7 @@ export function blocksOf(things, piece) {
             if (x < piece[0] || y < piece[1] || x >= piece[2] || y >= piece[3]) continue;
             const col = Math.floor((x - piece[0]) / BLOCK_M), row = Math.floor((y - piece[1]) / BLOCK_M), key = `${col}:${row}`;
             if (!blocks.has(key)) blocks.set(key, { x: piece[0] + (col + 0.5) * BLOCK_M, y: piece[1] + (row + 0.5) * BLOCK_M, houses: [] });
-            blocks.get(key).houses.push({ rings, height, base });
+            blocks.get(key).houses.push({ rings, height: raised(height), base: raised(base) });
         }
     }
     return [...blocks.values()];
@@ -41,9 +50,9 @@ export function raiseBlock(block, frame) {
         const pick = hash(Math.round(lon * 1e5), Math.round(lat * 1e5), 31);
         const { kind, tone } = roofChoice(pick, ROOFS);
         const wall = WALLS[(pick >>> 16) % WALLS.length];
-        // a hut keeps the colour of its roof when that is flat, a hall or a block gets a light lid
-        const small = height <= SLOPED.maxHeight && Math.abs(signedArea(ring)) <= SLOPED.maxArea;
-        addHouse(builder, ring, holes, height, base, { wall, roof: tone, top: small ? tone : LIDS[(pick >>> 20) % LIDS.length] }, kind);
+        // a flat roof is tiled like the sloped ones, only a hall gets a light lid
+        const hall = Math.abs(signedArea(ring)) > LID_FROM_M2;
+        addHouse(builder, ring, holes, height, base, { wall, roof: tone, top: hall ? LIDS[(pick >>> 20) % LIDS.length] : ROOFS[(pick >>> 20) % TILES] }, kind);
     }
     return builder.mesh();
 }
