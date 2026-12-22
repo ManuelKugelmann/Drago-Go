@@ -218,6 +218,9 @@ button:disabled { opacity: 0.7; }
 body:has(> [role='dialog']) .map-screen { visibility: hidden; }
 /* and the page behind an open screen does not scroll under the finger (a start screen longer than a very small phone) */
 body:has(> [role='dialog']) { overflow: hidden; }
+body:has(> [role='dialog']) > .update-now { display: none; }
+/* a new version is there while the child plays (update.js) */
+.update-now { position: fixed; z-index: 5; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); transform: translateX(-50%); min-height: 48px; padding: 8px 18px; font-size: 15px; white-space: nowrap; }
 
 /* Clouds, birds, butterflies: above the map, below the markers' taps. */
 .map-life {

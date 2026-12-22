@@ -1,24 +1,5 @@
-// The service worker of a new version takes over at once (so no open page can hold an update back),
-// but the page only reloads while the bare start screen shows: reloading in the middle of an encounter – or
-// while the class is being chosen – would throw the child out. While playing, everything needed is already loaded (see map.js).
-let playing = false;
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
-    let controlled = Boolean(navigator.serviceWorker.controller);
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (controlled && !playing && !topScreen()) location.reload();
-        controlled = true;
-    });
-    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).then((registration) => {
-        // An installed app stays open for days: look for a new version whenever it comes to the front, and every
-        // half hour while it is in use.
-        const look = () => registration.update().catch(() => {});
-        document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
-        setInterval(look, 30 * 60 * 1000);
-    }).catch(() => {});
-}
-
 import { setArt } from './art.js';
-import { guardBack, topScreen } from './back.js';
+import { guardBack } from './back.js';
 import { startDiary } from './diary.js';
 import { emit } from './events.js';
 import './storage/players.css';
@@ -28,6 +9,11 @@ import { daytime } from './map/life.js';
 import { startQuests } from './quests/watch.js';
 import { startKit } from './kit/kit.js';
 import { setSound, soundOn, startSound } from './sound.js';
+import { watchUpdates } from './update.js';
+
+/** The map is open: from here on everything needed is loaded (see map.js). */
+let playing = false;
+if (import.meta.env.PROD) watchUpdates({ playing: () => playing });
 
 startDiary();
 // Daily goals count from the first moment, not only while their board is open.

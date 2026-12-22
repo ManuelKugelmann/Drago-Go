@@ -42,9 +42,11 @@ import * as flatView from './view/flat.js';
 /** Dragons are shown up to this distance. */
 const VIEW_RADIUS_M = 350;
 const REFRESH_MS = 15000;
-const MARKER_PX = 76;
+/** A dragon stands on a tablet or a desktop larger than on a phone, and is painted so large that it stays sharp there. */
+const LARGER = Math.min(2, Math.max(1, window.innerHeight / 800));
+const MARKER_PX = Math.round(76 * LARGER);
 /** The animated strip draws the dragon at about three quarters of its box, so the box is larger. */
-const STRIP_PX = 100;
+const STRIP_PX = Math.round(110 * LARGER);
 
 /** A location that takes longer than this does not hold up the game: it starts without one meanwhile. */
 const LOCATION_PATIENCE_MS = 9000;
@@ -60,9 +62,9 @@ const NO_LOCATION_TEXT = {
 /** The child asked for the location, but the browser still holds a no from before and does not ask again. */
 const BLOCKED_TEXT = 'Der Standort ist für diese Seite gesperrt. Frag einen Erwachsenen: in den Einstellungen der Seite den Standort erlauben, dann nochmal tippen.';
 
-/** ?map3d: the map as one 3D scene (in trial). Without WebGL 2, or when it cannot be loaded, the flat map stays. */
+/** The map is one 3D scene. Without WebGL 2, when it cannot be loaded, or with ?map2d, it is the flat map. */
 async function chosenView() {
-    if (!new URLSearchParams(location.search).has('map3d') || !document.createElement('canvas').getContext('webgl2')) return flatView;
+    if (new URLSearchParams(location.search).has('map2d') || !document.createElement('canvas').getContext('webgl2')) return flatView;
     return import('./view/solid.js').catch((error) => { console.warn(error); return flatView; });
 }
 
