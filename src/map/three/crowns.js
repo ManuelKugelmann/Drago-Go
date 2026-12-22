@@ -1,5 +1,5 @@
-// Leaf trees with a body: a painted trunk and a crown of leaf clumps around it, so one can walk around them. Firs stay pictures,
-// their pointed tiers look right from everywhere. Pure numbers; the shader that sets them up is crownMaterial
+// Leaf trees with a body: a painted trunk and a crown of leaf clumps around it, so one can walk around them. Firs and
+// poplars stay pictures, their pointed shape looks right from everywhere. Pure numbers; the shader that sets them up is crownMaterial
 // (view/solid/materials.js). All lengths are parts of the height of the tree.
 import { CELLS } from './sheet-cells.js';
 
@@ -13,11 +13,10 @@ const rgb = (hex) => [16, 8, 0].map((shift) => ((hex >> shift) & 255) / 255);
 // trunk: how much of the painted tree is its trunk (up to this height, so wide to
 // either side); lit, dim: the leaves in the sun and in the shade, taken from the paintings.
 const SHAPES = {
-    oak: { middle: 0.66, wide: 0.34, high: 0.23, clump: 0.165, trunk: [0.5, 0.2], lit: 0xb9b850, dim: 0x3b5a38 },
-    linden: { middle: 0.66, wide: 0.33, high: 0.24, clump: 0.165, trunk: [0.5, 0.2], lit: 0xcfcb55, dim: 0x3f6a36 },
-    blossom: { middle: 0.67, wide: 0.34, high: 0.22, clump: 0.16, trunk: [0.5, 0.2], lit: 0xffd0dc, dim: 0xd0688f },
-    poplar: { middle: 0.62, wide: 0.14, high: 0.33, clump: 0.12, trunk: [0.42, 0.14], lit: 0xb4c050, dim: 0x48702f },
-    apple: { middle: 0.67, wide: 0.33, high: 0.22, clump: 0.165, trunk: [0.5, 0.2], lit: 0xb6bc50, dim: 0x44692f }
+    oak: { middle: 0.66, wide: 0.34, high: 0.23, clump: 0.165, trunk: [0.5, 0.2], lit: 0xb6b44c, dim: 0x2c4630 },
+    linden: { middle: 0.66, wide: 0.33, high: 0.24, clump: 0.165, trunk: [0.5, 0.2], lit: 0xc9c650, dim: 0x2f5430 },
+    blossom: { middle: 0.67, wide: 0.34, high: 0.22, clump: 0.16, trunk: [0.5, 0.2], lit: 0xffd0dc, dim: 0xc05684 },
+    apple: { middle: 0.67, wide: 0.33, high: 0.22, clump: 0.165, trunk: [0.5, 0.2], lit: 0xb4ba4c, dim: 0x34562a }
 };
 /** Cells of the sheet below this number are trees. */
 export const TREES = 7;

@@ -216,6 +216,8 @@ button:disabled { opacity: 0.7; }
 /* While a screen lies over the map, the map and everything on it is not drawn: that saves a phone a lot of
    graphics memory. It keeps its size, so nothing has to be built anew afterwards. */
 body:has(> [role='dialog']) .map-screen { visibility: hidden; }
+/* and the page behind an open screen does not scroll under the finger (a start screen longer than a very small phone) */
+body:has(> [role='dialog']) { overflow: hidden; }
 
 /* Clouds, birds, butterflies: above the map, below the markers' taps. */
 .map-life {

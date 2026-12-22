@@ -12,11 +12,11 @@ test('every cell of the sheet has a picture and lies on the sheet, trees come fi
     for (const [name, cell] of Object.entries(CELLS)) assert.equal(cell < TREES, FILES[name].startsWith('tree-'), name);
 });
 
-test('leaf trees have a crown, firs stay pictures, and no crown is taller than its painted tree or reaches the ground', () => {
+test('leaf trees have a crown, firs and poplars stay pictures, and no crown is taller than its painted tree or reaches the ground', () => {
     for (const rows of Object.values(CROWNS)) assert.ok(rows.length === TREES && rows.every((row) => row.length === 4 && row.every(Number.isFinite)));
     for (const [name, cell] of Object.entries(CELLS).filter(([, each]) => each < TREES)) {
         const [middle, wide, high, clump] = CROWNS.body[cell], [stem] = CROWNS.trunk[cell];
-        if (name === 'fir' || name === 'spruce') { assert.equal(clump, 0, name); continue; }
+        if (['fir', 'spruce', 'poplar'].includes(name)) { assert.equal(clump, 0, name); continue; }
         assert.ok(middle + high + clump <= 1.08, `${name}: too tall`);
         assert.ok(middle - high - clump > 0.1, `${name}: no trunk to be seen`);
         assert.ok(wide + clump <= 0.52, `${name}: wider than its picture`);

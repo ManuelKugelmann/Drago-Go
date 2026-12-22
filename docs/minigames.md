@@ -137,8 +137,8 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
     4): the same, but the goal names the number in the dragon's language ("Sammle 6 Steine, die eleven
     ergeben!") and one stone in about five is the word. To twenty in grade 3, tens to a hundred from grade 4
     (`GEMS_NUMBER_WORDS`, words in `src/data/numberwords.js`); only words of at most 7 letters.
-  - *sums* (6x6, board 3 only): plain numbers; three in a line that add up to the goal ("Lege drei Steine in
-    eine Reihe, die zusammen 90 ergeben!"). Ranges by grade in `GEMS_BY_GRADE` (grade 2 to 20, grade 3 fives to
+  - *sums* (6x6, board 3 only): plain numbers; three in a line that add up to the goal ("Lege Reihen, die
+    90 ergeben!"). Ranges by grade in `GEMS_BY_GRADE` (grade 2 to 20, grade 3 fives to
     100, grade 4 fifties to 1000): few different stones, so a board offers about ten moves. With wide ranges a
     board had three, and a simulated child worked out some thirty pairs of stones for each move.
   - *words* (5x5, German from grade 2, Italian from grade 3): the three word kinds, in the dragon's language.

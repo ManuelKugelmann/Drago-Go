@@ -197,8 +197,8 @@ export function crownMaterial(sheet, side) {
                 vec3 paint = c.rgb / max(c.a, 0.01);
                 if (vSun >= 0.0) {
                     float tone = paint.g;
-                    vec3 leaves = mix(vDim, vLit, smoothstep(0.30, 1.12, vSun * 0.92 + (tone - 0.55) * 0.85));
-                    paint = paint.r - paint.b > 0.12 ? paint : leaves * mix(0.22, 1.0, smoothstep(0.10, 0.36, tone));
+                    vec3 leaves = mix(vDim, vLit, smoothstep(0.34, 1.22, vSun * 0.95 + (tone - 0.55) * 1.05));
+                    paint = paint.r - paint.b > 0.12 ? paint : leaves * mix(0.20, 1.0, smoothstep(0.14, 0.42, tone));
                 }
                 gl_FragColor = vec4(hazed(paint), a);
             }`,
