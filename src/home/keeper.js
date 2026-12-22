@@ -2,6 +2,7 @@
 // No DOM. The store ({ load, update } as in storage/store.js), earnStars and emit (events.js) are handed in.
 import { feed, newRecord, taskSolved } from '../care/care.js';
 import { START_FOOD, useFood } from '../care/food.js';
+import { fedOf } from '../care/condition.js';
 import { earn, growthOf, leftToday } from '../care/growth.js';
 import { homeCards } from './view.js';
 
@@ -42,12 +43,12 @@ export async function createKeeper({ load, update, earnStars, emit }) {
 
     /**
      * The dragons that live here, the neediest first: homeCards plus
-     * { level, progress, growth, rested (grew enough today) }; `friend` carries its `growth` for pictures and games.
+     * { level, progress, growth, rested (grew enough today) }; `friend` carries its `growth` and how `fed` it is for pictures and games.
      */
     function residents(now) {
         return homeCards(friends, records, now).map((card) => {
             const grown = growthOf(growthBook[card.friend.id]);
-            return { ...card, ...grown, rested: leftToday(growthBook, card.friend.id, now) === 0, friend: { ...card.friend, growth: grown.growth } };
+            return { ...card, ...grown, rested: leftToday(growthBook, card.friend.id, now) === 0, friend: { ...card.friend, growth: grown.growth, fed: fedOf(card.food) } };
         });
     }
 

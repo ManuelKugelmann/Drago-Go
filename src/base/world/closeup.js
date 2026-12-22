@@ -3,6 +3,7 @@
 import './world.css';
 import { mountDragon } from '../../dragons/canvas.js';
 import { element } from '../dom.js';
+import { conditionRow } from '../condition.js';
 import { growthBar } from '../growthBar.js';
 import { fitWords, wishBubbles } from './bubbles.js';
 import { FLIGHT_SECONDS } from './flight.js';
@@ -35,9 +36,9 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
     out.dataset.wayOut = '';
     out.textContent = '‹';
     says.setAttribute('role', 'status');
-    const name = element('h3', '', friend.name), growth = growthBar((text) => { says.textContent = text; });
+    const name = element('h3', '', friend.name), growth = growthBar((text) => { says.textContent = text; }), condition = conditionRow();
     name.append(' ', element('small', '', kind));
-    bubble.append(name, growth.node, says);
+    bubble.append(name, condition.about, growth.node, condition.node, says);
     holder.style.width = `${LIVE_WIDTH}px`;
     node.append(holder, canvas, stand, bubble, row, out);
     host.append(node);
@@ -106,7 +107,7 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
         show({ resident, line, look: next, wishes, time: hour }) {
             sun = SUN[hour];
             live.set(next);
-            growth.show(resident);
+            growth.show(resident, condition.show(resident, Date.now()));
             says.textContent = line;
             row.replaceChildren(...wishBubbles(wishes, onWish));
             if (at === 1) place();

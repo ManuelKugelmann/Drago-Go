@@ -3,6 +3,7 @@
 import { mountDragon } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { element } from './dom.js';
+import { conditionRow } from './condition.js';
 import { growthBar } from './growthBar.js';
 import { thingSvg, wishSvg } from './things.js';
 import { wishLine } from '../data/wishes.js';
@@ -11,9 +12,9 @@ import { wishLine } from '../data/wishes.js';
 export function meetOnLedge({ front, friend, kind, look, onWish }) {
     const stand = element('div', 'base-stand'), bubble = element('div', 'base-bubble'), says = element('p', 'base-says'), shelf = element('div', 'base-shelf');
     says.setAttribute('role', 'status');
-    const name = element('h3', '', friend.name), growth = growthBar((text) => { says.textContent = text; });
+    const name = element('h3', '', friend.name), growth = growthBar((text) => { says.textContent = text; }), condition = conditionRow();
     name.append(' ', element('small', '', kind));
-    bubble.append(name, growth.node, says);
+    bubble.append(name, condition.about, growth.node, condition.node, says);
     const top = element('div', 'base-top');
     top.append(stand, bubble);
     front.replaceChildren(top, shelf);
@@ -39,7 +40,7 @@ export function meetOnLedge({ front, friend, kind, look, onWish }) {
         show({ resident, line, look: next, wishes, resting }) {
             options = next;
             live?.set(next);
-            growth.show(resident);
+            growth.show(resident, condition.show(resident, Date.now()));
             says.textContent = line;
             stand.classList.toggle('base-resting-dragon', resting);
             shelf.replaceChildren(...wishes.map((wish) => {

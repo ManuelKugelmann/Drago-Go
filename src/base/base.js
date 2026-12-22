@@ -7,6 +7,7 @@ import { DISCOVERIES, SCENE, SIGNS, TEXTS, keepsakeText } from '../data/base.js'
 import { STORY } from '../data/story.js';
 import { ISLANDS } from '../data/islands.js';
 import { WORLDS } from '../data/worlds.js';
+import { natureOf } from '../dragons/canvas.js';
 import { emit, on } from '../events.js';
 import { gamesFor, playGame } from '../games/games.js';
 import { sayGameMissing } from '../games/missing.js';
@@ -195,11 +196,12 @@ export async function openBase({ berry = false } = {}) {
         const sizeOf = (friend) => Math.max(48, Math.round(boxOf(friend.growth) * unit));
         // At night a dragon that needs nothing sleeps – unless the child has called it to the front.
         const asleep = (resident) => time === 'night' && resident.friend.id !== chosen && (resident.mood === 'happy' || resident.mood === 'curious');
-        const optionsOf = (resident) => ({ growth: resident.friend.growth, mood: asleep(resident) ? 'sleepy' : RIG_MOOD[resident.mood] });
+        // A dragon that needs nothing is as it is by nature: proud, shy, curious ...
+        const optionsOf = (resident) => ({ growth: resident.friend.growth, fed: resident.friend.fed, mood: asleep(resident) ? 'sleepy' : resident.mood === 'happy' ? natureOf(resident.friend) : RIG_MOOD[resident.mood] });
 
         const painter = createPainter({ root: scroller, sizeOf, optionsOf, isCurrent: (entry) => dragons.get(entry.resident.friend.id) === entry });
 
-        const lookOf = (resident) => `${asleep(resident) ? 'asleep' : resident.mood}/${resident.level}/${Math.round(boxOf(resident.friend.growth) * unit)}`;
+        const lookOf = (resident) => `${asleep(resident) ? 'asleep' : resident.mood}/${resident.level}/${resident.friend.fed}/${Math.round(boxOf(resident.friend.growth) * unit)}`;
 
         function placeDragons() {
             for (const [id, entry] of dragons) {
