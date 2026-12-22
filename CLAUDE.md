@@ -84,7 +84,7 @@ src/dragons/            how a dragon looks: canvas.js + painted/ (painted sheets
 src/encounter/          meeting a dragon (tasks are asked here)
 src/tasks/              task engine (by subject and grade)
 src/storage/            on-device storage, grade entry
-src/care/               keeping owned dragons healthy, growth, berries (pure rules)
+src/care/               keeping owned dragons healthy, growth, berries, how one is doing (pure rules)
 src/home/               entry to the home (openHome), keeper and task sheet
 src/base/               the 2.5D side-view home: caverns, discoveries, walks, ambience; view.js pans it and flies up close
 src/parallax/           painted layers that move at their own speed (home, garden)

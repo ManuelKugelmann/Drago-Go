@@ -16,7 +16,7 @@ import { createTileStore } from '../../tiles/store.js';
 const MAP_URL = 'https://tiles.openfreemap.org/planet';
 const TREES_URL = 'https://vtod1.bayernwolke.de/tiles/web_vektor_by_baeume/{z}/{x}/{y}.pbf';
 const HEIGHTS_URL = 'https://tiles.mapterhorn.com/{z}/{x}/{y}.webp';
-const WANTED = { landuse: [], park: [], landcover: ['subclass'], water: [], waterway: ['brunnel'], transportation: ['brunnel', 'subclass'], building: ['render_height', 'render_min_height', 'hide_3d', 'colour'], poi: ['subclass', 'rank'] };
+const WANTED = { landuse: [], park: [], landcover: ['subclass'], water: [], waterway: ['brunnel'], transportation: ['brunnel', 'subclass'], building: ['render_height', 'render_min_height', 'hide_3d', 'colour'], poi: ['subclass', 'rank', 'name'] };
 const WANTED_NAMES = { transportation_name: ['name', 'subclass', 'brunnel', 'indoor'] };
 const WANTED_TREES = { Baeume: ['hoehe', 'nicht_im_wald', 'im_wasser'] };
 

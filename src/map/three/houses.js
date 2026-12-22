@@ -150,7 +150,7 @@ export function blocksOf(things, piece) {
     markModern(houses, things);
     crownTowers(houses);
     settle(houses, outlines);
-    markChurches(houses, things, outlines, HEIGHT_UNKNOWN_M);
+    for (const { hall, tower } of markChurches(houses, things, outlines, HEIGHT_UNKNOWN_M)) all.find((block) => block.houses.includes(hall)).houses.push(tower);
     guessHeights(houses);
     for (const block of all) block.houses = block.houses.filter((house) => !house.gone);
     return all;

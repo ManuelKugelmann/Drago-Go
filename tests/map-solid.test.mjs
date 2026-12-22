@@ -5,6 +5,7 @@ import { VIEW, WAY_M, sizesOn } from '../src/map/three/scale.js';
 import { dragonPoints, eyeOf, outOfSight, pixelsPerMetre, sideways, turnTowards } from '../src/map/three/eye.js';
 import { LAND, groundOf } from '../src/map/three/ground.js';
 import { blocksOf, raiseBlock, raised, storeyed, wallOf } from '../src/map/three/houses.js';
+import { signedArea } from '../src/map/three/rings.js';
 import { besideWays, countedTrees, smallPlants, strewnTrees } from '../src/map/three/plants.js';
 import { REPEAT_M, SURFACE } from '../src/map/three/surfaces.js';
 import { CELLS, FILES, SHEET_SIDE } from '../src/map/three/sheet-cells.js';
@@ -191,7 +192,7 @@ test('churches: the hall under the symbol gets a steep roof up to its height; ot
     const built = (...things) => blocksOf(things, piece).flatMap((block) => block.houses), tops = (...things) => built(...things).map((house) => house.top);
     const hall = part(rect(100, 100, 40, 16), 30);
     assert.deepEqual(tops(hall), [undefined], 'no symbol, no church');
-    assert.deepEqual(tops(hall, symbol(110, 105)), ['nave']);
+    assert.deepEqual(tops(hall, symbol(110, 105)), ['nave', 'spire'], 'and a turret on its ridge');
     assert.deepEqual(tops(hall, symbol(110, 90)), [undefined], 'a shrine beside a house');
     assert.deepEqual(tops(hall, symbol(110, 105, 'muslim')), [undefined]);
     assert.deepEqual(tops(part(rect(100, 100, 90, 90), 20), symbol(110, 105)), [undefined], 'a whole block');
@@ -200,15 +201,16 @@ test('churches: the hall under the symbol gets a steep roof up to its height; ot
     assert.ok(built(part(rect(100, 100, 30, 12), undefined), symbol(110, 105))[0].height > 8, 'nobody told its height');
     const [block] = blocksOf([hall, symbol(110, 105)], piece), { positions, surfaces, stands } = raiseBlock(block, frame);
     const heights = [...positions].filter((_, i) => i % 3 === 2);
-    assert.ok(Math.abs(Math.max(...heights) - raised(30)) < 1e-3, 'the ridge is at the height');
+    assert.ok(Math.abs(Math.max(...heights) - raised(30) - 5) < 1e-3, 'the ridge is at the height, the turret above it');
     assert.ok(positions.every(Number.isFinite) && stands.length / 2 === surfaces.length && surfaces.includes(SURFACE.church) && !surfaces.includes(SURFACE.wall));
     // a church drawn in parts, its choir in slices
     const outline = part(rect(100, 100, 60, 16), 30, 0, { hide_3d: true });
     const slices = [[[140, 100], [160, 100], [150, 108]], [[160, 100], [160, 116], [150, 108]], [[160, 116], [140, 116], [150, 108]], [[140, 116], [140, 100], [150, 108]]].map((ring, i) => part(ring, 28 + i * 0.1, i * 6));
     const church = built(outline, hall, ...slices, symbol(110, 105), symbol(150, 104));
-    assert.deepEqual(church.map((house) => house.top), ['nave', 'nave'], 'four slices are one choir');
-    assert.equal(church[1].rings[0].length, 4);
-    assert.deepEqual([church[1].base, ...church[1].stand], [0, 150, 108]);
+    assert.deepEqual(church.map((house) => house.top).sort(), ['nave', 'nave', 'spire'], 'four slices are one choir, and one turret for both symbols');
+    const choir = church.filter((house) => house.top === 'nave')[1];
+    assert.equal(choir.rings[0].length, 4);
+    assert.deepEqual([choir.base, ...choir.stand], [0, 150, 108]);
 });
 
 test('church towers: a small square house at the wall of a church, of a height nobody told, is its tower', () => {
@@ -228,9 +230,30 @@ test('church towers: a small square house at the wall of a church, of a height n
     assert.deepEqual(built(hall, part(eight, undefined), symbol).map((house) => [house.top, Boolean(house.guessed)]), [['nave', false], ['dome', false]], 'an octagon');
     // what is none
     for (const [why, ...things] of [['no church', hall, square(130, 114)], ['a height is told', hall, square(130, 114, 6, 8), symbol], ['away from the wall', hall, square(130, 122), symbol], ['a long shed', hall, part(rect(120, 114, 12, 4), undefined), symbol],
-        ['a hall of its own', hall, square(130, 114, 9), symbol], ['there is a tower', hall, square(94, 104, 6, 60), square(130, 114), symbol]]) assert.equal(built(...things).filter((house) => house.guessed).length, 0, why);
+        ['a hall of its own', hall, square(130, 114, 9), symbol], ['there is a tower', hall, square(94, 104, 6, 60), square(130, 114), symbol]]) assert.equal(built(...things).filter((house) => house.guessed && things.some((thing) => thing.parts[0].includes(house.rings[0]))).length, 0, why);
     const { positions, stands, surfaces } = raiseBlock(blocksOf([hall, square(130, 114), symbol], piece)[0], frame);
     assert.ok(positions.every(Number.isFinite) && stands.length / 2 === surfaces.length && Math.abs(Math.max(...positions.filter((_, i) => i % 3 === 2)) - tower.height) < 1e-3);
+});
+
+test('churches drawn as one outline: a tower at the west end inside it, a turret for a chapel, none where one stands', () => {
+    const piece = [0, 0, 1000, 1000], frame = createFrame({ lat: 48.1517, lon: 11.5923 });
+    const rect = (x, y, wide, deep) => [[x, y], [x + wide, y], [x + wide, y + deep], [x, y + deep]], part = (ring, height, base = 0) => area('building', undefined, [ring], { render_height: height, render_min_height: base });
+    const symbol = (x, y, name) => ({ layer: 'poi', class: 'place_of_worship', kind: 'point', parts: [[x, y]], box: [x, y, x, y], props: { subclass: 'christian', name } });
+    const built = (...things) => blocksOf(things, piece).flatMap((block) => block.houses), spires = (...things) => built(...things).filter((house) => house.top === 'spire');
+    const [nave, tower] = built(part(rect(100, 100, 40, 14)), symbol(120, 107));
+    const xs = tower.rings[0].map((p) => p[0]), ys = tower.rings[0].map((p) => p[1]);
+    assert.ok(Math.min(...xs) < 100 && Math.min(...xs) > 99 && Math.max(...xs) < 108, `in the west, a little before the front: ${xs}`);
+    assert.ok(Math.abs((Math.min(...ys) + Math.max(...ys)) / 2 - 107) < 1e-6 && Math.min(...ys) > 100 && Math.max(...ys) < 114, 'in the middle of the front');
+    assert.ok(tower.height > nave.height * 1.4 && !tower.base && tower.stand === nave.stand, 'on the same floor');
+    const [turret] = spires(part(rect(100, 100, 14, 7)), symbol(107, 103));
+    assert.ok(turret.base > 0 && Math.abs(signedArea(turret.rings[0])) < 7, 'a chapel has a turret');
+    assert.equal(spires(part(rect(100, 100, 40, 14)), part(rect(90, 104, 6, 6), 60), symbol(120, 107)).length, 1, 'there is a tower beside it');
+    assert.equal(spires(part(rect(100, 100, 40, 14)), symbol(120, 107), symbol(105, 103)).length, 1, 'two symbols, one church');
+    // a large one counts when it is called a church
+    const large = part(rect(100, 100, 80, 25));
+    assert.deepEqual([symbol(120, 107, 'Sankt Michael'), symbol(120, 107, 'Hauskapelle'), symbol(120, 107)].map((one) => spires(large, one).length), [1, 0, 0]);
+    const block = blocksOf([part(rect(100, 100, 40, 14)), symbol(120, 107)], piece)[0], { positions, stands, surfaces } = raiseBlock(block, frame);
+    assert.ok(positions.every(Number.isFinite) && stands.length / 2 === surfaces.length);
 });
 
 test('large houses: sloped where they are slim, along their walls only where they are wide, flat where they are low or modern', () => {
