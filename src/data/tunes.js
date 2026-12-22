@@ -29,5 +29,10 @@ export const TUNES = {
     'builder:creak': { steps: [1, 0, 1], gap: 0.06, volume: 0.22, pluck: true },
     'builder:snap': { steps: [3, 0], gap: 0.05, volume: 0.45, pluck: true },
     'builder:splash': { steps: [6, 4, 2, 0, 3, 3], gap: 0.09, volume: 0.35, pluck: true },
-    'builder:across': { steps: [0, 2, 3, 5], gap: 0.09, volume: 0.45 }
+    'builder:across': { steps: [0, 2, 3, 5], gap: 0.09, volume: 0.45 },
+    // "Funkenfluss": a gate opens; the wrong gate was only wool; a cloud turns into light; the grey wakes up as a star
+    'gate:right': { steps: [2, 4, 6], gap: 0.07, volume: 0.45 },
+    'gate:wrong': { steps: [1, 0], gap: 0.12, volume: 0.3, pluck: true },
+    'cloud:light': { steps: [4, 7], gap: 0.06, volume: 0.3, pluck: true },
+    'star:born': { steps: [0, 3, 5, 6, 7], gap: 0.12, volume: 0.45 }
 };

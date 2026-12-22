@@ -1,0 +1,154 @@
+// The two rivers of "Funkenfluss": packets of sparks and of fluff that fly on their ways, and the line where they meet.
+// Pure and always the same for the same input. A packet is a handful of sparks; how many of them are painted is up to
+// the picture (scene.js), so a slow phone paints fewer and plays the same game.
+// The valley: x 0..1 from left to right, y 0 (the magic sun) .. 1 (the source of the grey).
+
+export const FREE = 0, EMBER = 1, FLUFF = 2, CLOUD = 3; // kinds of packet
+export const PACKETS = 320;
+export const COLUMNS = 24; // the meeting line is a row of this many points
+export const LINE_LOW = 0.46; // the line never comes closer to the sun than this
+const LINE_TOP = 1;
+const SMOOTHING = 36; // how fast a dent in the line fills from its sides (columns² a second)
+const REACH = [0.4, 0.24, 0.06]; // how a packet's push spreads: its column, the next ones, those after
+const HITS = 256; // meetings remembered for the picture
+
+/** Everything that flows. The arrays are made once and used again. */
+export function createFlow(level) {
+    const floats = () => new Float32Array(PACKETS);
+    return {
+        kind: new Uint8Array(PACKETS), gate: new Int8Array(PACKETS),
+        x: floats(), y: floats(), fromX: floats(), fromY: floats(), toX: floats(), toY: floats(),
+        turnY: floats(), // up to this height a packet flies straight on
+        speed: floats(), amount: floats(), spread: floats(), born: floats(),
+        free: Int16Array.from({ length: PACKETS }, (_, i) => PACKETS - 1 - i), left: PACKETS, // empty places, the last one is taken next
+        top: 0, // no packet has ever flown beyond this place
+        line: new Float32Array(COLUMNS).fill(level), swap: new Float32Array(COLUMNS),
+        heat: new Float32Array(COLUMNS), // how much ember arrives in each column just now
+        // the last meetings, for the picture: where, which kind, and whether fluff turned into light there
+        hitX: new Float32Array(HITS), hitKind: new Uint8Array(HITS), hitLight: new Uint8Array(HITS), hits: 0,
+    };
+}
+
+const ease = (t) => t * t * (3 - 2 * t);
+const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+
+/** Height of the meeting line at x, 0..1 of its way from the sun's side to the source. */
+export function lineAt(flow, x) {
+    const at = clamp(x * COLUMNS - 0.5, 0, COLUMNS - 1), left = Math.floor(at), right = Math.min(COLUMNS - 1, left + 1);
+    return flow.line[left] + (flow.line[right] - flow.line[left]) * (at - left);
+}
+
+/** The same as a height in the valley. */
+export const lineY = (flow, x) => LINE_LOW + lineAt(flow, x) * (LINE_TOP - LINE_LOW);
+
+export function meanLine(flow) {
+    let sum = 0;
+    for (let i = 0; i < COLUMNS; i++) sum += flow.line[i];
+    return sum / COLUMNS;
+}
+
+/** Where the way of a packet runs at a height: the picture strews its sparks along it. */
+export function wayX(flow, slot, y) {
+    return flow.fromX[slot] + (flow.toX[slot] - flow.fromX[slot]) * ease(clamp((y - flow.turnY[slot]) / (flow.toY[slot] - flow.turnY[slot]), 0, 1));
+}
+
+/** Sends a packet on its way from one place to another. turnY: where it turns aside; gate: the gate it flies into, or -1. */
+export function send(flow, { kind, x, y, toX, toY, turnY = y, speed, amount, gate = -1, spread = 0.02, now = 0 }) {
+    if (!flow.left) return; // more packets than the river can hold: never seen (tests/games-ember-flow.test.mjs)
+    flow.left -= 1;
+    const slot = flow.free[flow.left];
+    flow.top = Math.max(flow.top, slot + 1);
+    flow.kind[slot] = kind;
+    flow.gate[slot] = gate;
+    flow.x[slot] = flow.fromX[slot] = x;
+    flow.y[slot] = flow.fromY[slot] = y;
+    flow.toX[slot] = toX;
+    flow.toY[slot] = toY;
+    flow.turnY[slot] = turnY;
+    flow.speed[slot] = speed;
+    flow.amount[slot] = amount;
+    flow.spread[slot] = spread;
+    flow.born[slot] = now;
+}
+
+/** Sends a packet that was on its way to a gate to the line instead. */
+export function redirect(flow, slot, toX) {
+    flow.gate[slot] = -1;
+    flow.fromX[slot] = flow.x[slot];
+    flow.fromY[slot] = flow.turnY[slot] = flow.y[slot];
+    flow.toX[slot] = toX;
+    flow.toY[slot] = Math.max(LINE_LOW + 0.1, flow.y[slot] + 0.2);
+}
+
+function push(flow, x, amount) {
+    const middle = clamp(Math.floor(x * COLUMNS), 0, COLUMNS - 1);
+    for (let away = -2; away <= 2; away++) {
+        const column = middle + away;
+        // what would fall over the edge stays in the outermost column
+        const inside = clamp(column, 0, COLUMNS - 1);
+        flow.line[inside] += amount * REACH[Math.abs(away)] * COLUMNS;
+        if (amount > 0) flow.heat[inside] += REACH[Math.abs(away)];
+    }
+}
+
+function land(flow, slot) {
+    flow.kind[slot] = FREE;
+    flow.free[flow.left] = slot;
+    flow.left += 1;
+}
+
+function meet(flow, slot, light) {
+    const at = flow.hits % HITS;
+    flow.hitX[at] = flow.x[slot];
+    flow.hitKind[at] = flow.kind[slot];
+    flow.hitLight[at] = light ? 1 : 0;
+    flow.hits += 1;
+    land(flow, slot);
+}
+
+/**
+ * Moves everything on by one step. gain: how far one spark moves the whole line. onGate(gate, amount): sparks
+ * arrived at a gate. caught: share of a cloud that is left where enough ember meets it.
+ * -> what the clouds met: { caught, dents } of this step
+ */
+const cloudResult = { caught: 0, dents: 0 };
+const CATCH_HEAT = 0.35; // ember in a column that dissolves a cloud
+export function moveFlow(flow, dt, { gain, caught, onGate }) {
+    cloudResult.caught = cloudResult.dents = 0;
+    for (let i = 0; i < flow.top; i++) {
+        const kind = flow.kind[i];
+        if (kind === FREE) continue;
+        const up = kind === EMBER ? 1 : -1;
+        flow.y[i] += up * flow.speed[i] * dt;
+        const way = clamp((flow.y[i] - flow.fromY[i]) / (flow.toY[i] - flow.fromY[i]), 0, 1);
+        flow.x[i] = wayX(flow, i, flow.y[i]);
+        if (kind === EMBER && flow.gate[i] >= 0) {
+            if (way < 1) continue;
+            onGate(flow.gate[i], flow.amount[i]);
+            land(flow, i);
+            continue;
+        }
+        const line = lineY(flow, flow.x[i]);
+        if (up * (flow.y[i] - line) < 0) continue;
+        const column = clamp(Math.floor(flow.x[i] * COLUMNS), 0, COLUMNS - 1);
+        const turned = kind === CLOUD && flow.heat[column] > CATCH_HEAT;
+        push(flow, flow.x[i], up * flow.amount[i] * gain * (turned ? caught : 1));
+        if (kind === CLOUD) cloudResult[turned ? 'caught' : 'dents'] += 1;
+        meet(flow, i, kind === EMBER || turned || flow.heat[column] > 0.1);
+    }
+    settle(flow, dt);
+    return cloudResult;
+}
+
+// Dents and hills of the line even out; it stays between the sun's side and the source.
+function settle(flow, dt) {
+    const { line, swap, heat } = flow, share = (SMOOTHING * dt) / 2, fade = Math.exp(-dt / 0.35);
+    for (let round = 0; round < 2; round++) {
+        for (let i = 0; i < COLUMNS; i++) {
+            const left = line[Math.max(0, i - 1)], right = line[Math.min(COLUMNS - 1, i + 1)];
+            swap[i] = clamp(line[i] + share * (left + right - 2 * line[i]), 0, 1);
+        }
+        line.set(swap);
+    }
+    for (let i = 0; i < COLUMNS; i++) heat[i] *= fade;
+}
