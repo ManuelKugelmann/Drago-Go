@@ -121,3 +121,24 @@ test('houses: a building people walk over lies under the ground and is not raise
     assert.equal(count(building({ render_height: 12 }), way()), 1, 'somebody has measured it');
     for (const props of [{ brunnel: 'tunnel' }, { brunnel: 'bridge' }, { subclass: 'corridor' }]) assert.equal(count(building({ render_height: 5 }), way(props)), 1);
 });
+
+test('houses: a part above the ground stands where the part under it does, so a slope does not tear them apart', () => {
+    const piece = [0, 0, 1000, 1000], part = (x, y, size, height, base) => area('building', undefined, [square(x, y, size)], { render_height: height, render_min_height: base });
+    const houses = (...things) => blocksOf(things, piece).flatMap((block) => block.houses);
+    const of = (all, base) => all.find((one) => one.base === base).stand;
+    // a hall, a tower at its corner that begins on the roof, and a top on the tower; told in any order
+    const all = houses(part(104, 104, 4, 8, 7), part(100, 100, 40, 6, 0), part(102, 102, 10, 7, 6));
+    assert.deepEqual(of(all, 0), [120, 120]);
+    assert.deepEqual(of(all, 6), [120, 120]);
+    assert.deepEqual(of(all, 7), [120, 120]);
+    // nothing under it: its own middle; and a neighbour is not under it
+    assert.deepEqual(of(houses(part(300, 300, 10, 8, 5), part(320, 300, 10, 5, 0)), 5), [305, 305]);
+});
+
+test('houses: a tower top without its tower gets walls down to the ground, an archway stays open', () => {
+    const piece = [0, 0, 1000, 1000], part = (x, size, props) => area('building', undefined, [square(x, 100, size)], props), outline = part(90, 60, { hide_3d: true, render_height: 30 });
+    const base = (...things) => blocksOf(things, piece).flatMap((block) => block.houses)[0].base;
+    assert.equal(base(outline, part(100, 6, { render_height: 30, render_min_height: 7 })), 0);
+    assert.equal(base(outline, part(100, 6, { render_height: 9, render_min_height: 4 })), 4, 'an archway');
+    assert.equal(base(part(100, 6, { render_height: 30, render_min_height: 7 })), 7, 'a bridge between two houses');
+});

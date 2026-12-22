@@ -61,7 +61,31 @@ function underground([ring, ...holes], ways) {
     return over >= OVER_M;
 }
 
-/** things: of one piece; piece: its edges [x0, y0, x1, y1]. -> [{ x, y (its middle), houses: [{ rings, height, base, colour }] }] */
+/** Up to this height a part with nothing under it is an archway or a roof on posts. */
+const ARCHWAY_M = 5;
+const middle = (ring) => [0, 1].map((k) => (Math.min(...ring.map((p) => p[k])) + Math.max(...ring.map((p) => p[k]))) / 2);
+
+/**
+ * Where a house stands: in its own middle. A part above the ground (a tower top, an upper floor) stands where the part under
+ * it does, or a slope would tear the two apart. Where only the top of a building is drawn as a part, there is none; then its
+ * walls go down to the ground, or it would float. outlines: the outer rings of buildings that are drawn in parts.
+ */
+function settle(houses, outlines) {
+    for (const house of houses) house.stand = middle(house.rings[0]);
+    for (const part of houses.filter((one) => one.base > 0).sort((a, b) => a.base - b.base)) {
+        const [x, y] = part.stand;
+        let nearest = Infinity;
+        for (const under of houses) {
+            const off = Math.abs(under.height - part.base);
+            if (under.base >= part.base || off >= nearest || !inside(x, y, under.rings[0])) continue;
+            nearest = off;
+            part.stand = under.stand;
+        }
+        if (nearest === Infinity && part.base > ARCHWAY_M && outlines.some((ring) => inside(x, y, ring))) part.base = 0;
+    }
+}
+
+/** things: of one piece; piece: its edges [x0, y0, x1, y1]. -> [{ x, y (its middle), houses: [{ rings, height, base, colour, stand }] }] */
 export function blocksOf(things, piece) {
     const blocks = new Map();
     let ways = null;
@@ -80,7 +104,9 @@ export function blocksOf(things, piece) {
             blocks.get(key).houses.push({ rings, height: raised(height), base: raised(base), colour: thing.props.colour });
         }
     }
-    return [...blocks.values()];
+    const all = [...blocks.values()];
+    settle(all.flatMap((block) => block.houses), things.filter((thing) => thing.layer === 'building' && thing.props.hide_3d).flatMap((thing) => thing.parts.map((rings) => rings[0] ?? [])));
+    return all;
 }
 
 /**
@@ -89,7 +115,7 @@ export function blocksOf(things, piece) {
  */
 export function raiseBlock(block, frame) {
     const builder = createBuilder({ colors: true, surfaces: true }), stands = [];
-    for (const { rings: [ring, ...holes], height, base, colour } of block.houses) {
+    for (const { rings: [ring, ...holes], height, base, colour, stand } of block.houses) {
         const { lat, lon } = frame.toPlace(...ring[0]);
         const pick = hash(Math.round(lon * 1e5), Math.round(lat * 1e5), 31);
         const { kind, tone } = roofChoice(pick, ROOFS);
@@ -97,8 +123,7 @@ export function raiseBlock(block, frame) {
         // a flat roof is tiled like the sloped ones, only a hall gets a light lid
         const hall = Math.abs(signedArea(ring)) > LID_FROM_M2;
         addHouse(builder, ring, holes, height, base, { wall, roof: tone, top: hall ? LIDS[(pick >>> 20) % LIDS.length] : ROOFS[(pick >>> 20) % TILES] }, kind);
-        const [x, y] = [0, 1].map((k) => (Math.min(...ring.map((p) => p[k])) + Math.max(...ring.map((p) => p[k]))) / 2);
-        while (stands.length < builder.count * 2) stands.push(x, y);
+        while (stands.length < builder.count * 2) stands.push(...stand);
     }
     return { ...builder.mesh(), stands: Float32Array.from(stands) };
 }
