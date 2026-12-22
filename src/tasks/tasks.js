@@ -22,11 +22,11 @@ export function newTask({ subject, grade, random, recent, closed }) {
     return task;
 }
 
-// 'choice': the tapped answer must be the right one.
+// 'choice': the tapped answer must be the right one, or one the task names as right, too (task.also).
 // 'number': accepts what a child types – a number or digits, with spaces or leading zeros.
 // Never throws.
 export function check(task, input) {
     const text = String(input ?? '').trim();
-    if (task.input === 'choice') return text === task.answer;
+    if (task.input === 'choice') return text === task.answer || (task.also ?? []).includes(text);
     return /^\d+$/.test(text) && Number(text) === Number(task.answer);
 }

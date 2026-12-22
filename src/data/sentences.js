@@ -51,7 +51,6 @@ const SOURCE = {
     periodo: 'Gym Italienisch 10: congiuntivo imperfetto, periodo ipotetico',
     doublePronoun: 'Gym Italienisch 10: pronomi doppi; farcela, andarsene',
     itPassive: 'Gym Italienisch 10: passive with essere and venire',
-    trapassato: 'Gym Italienisch 10: trapassato prossimo',
 };
 
 const row = (band, kind, pinned, tiles, end, de, also) => {
@@ -103,7 +102,6 @@ export const SENTENCE_HINTS = {
     periodo: 'Nach dem se-Satz kommt zuerst das Verb.',
     doublePronoun: 'Zwei Pronomen: beide stehen vor dem Verb.',
     itPassive: 'Erst essere oder venire, dann das Partizip, dann „da“.',
-    trapassato: 'Erst „era“, dann già, dann das Partizip.',
 };
 
 export const SENTENCES = {
@@ -267,7 +265,6 @@ export const SENTENCES = {
         row([8, 11], 'itPast', 1, ['Maria', 'è', 'andata', 'a', 'casa'], '.', 'Maria ist nach Hause gegangen.'),
         row([8, 11], 'itPast', 1, ['stamattina', 'mi', 'sono', 'alzato', 'presto'], '.', 'Heute Morgen bin ich früh aufgestanden.', [[0, 4, 1, 2, 3]]),
         row([8, 11], 'itPast', 1, ['noi', 'siamo', 'arrivati', 'molto', 'tardi'], '.', 'Wir sind sehr spät angekommen.'),
-        row([8, 11], 'itNegation', 1, ['io', 'non', 'ho', 'mai', 'visto', 'Roma'], '.', 'Ich habe Rom noch nie gesehen.'),
         row([8, 11], 'itNegation', 1, ['lui', 'non', 'dice', 'mai', 'niente'], '.', 'Er sagt nie etwas.'),
         row([8, 11], 'itPronoun', 1, ['Maria', 'mi', 'scrive', 'una', 'lettera'], '.', 'Maria schreibt mir einen Brief.'),
         row([8, 11], 'itPronoun', 1, ['la nonna', 'ci', 'prepara', 'la', 'cena'], '.', 'Die Oma macht uns das Abendessen.'),
@@ -276,7 +273,6 @@ export const SENTENCES = {
         row([8, 11], 'itGerund', 1, ['i ragazzi', 'stanno', 'giocando', 'a', 'calcio'], '.', 'Die Jungen spielen gerade Fußball.'),
         row([8, 11], 'itRelative', 1, ['il ragazzo', 'che', 'abita', 'qui', 'è', 'simpatico'], '.', 'Der Junge, der hier wohnt, ist nett.'),
         row([9, 13], 'itSubjunctive', 1, ['penso', 'che', 'lui', 'abbia', 'ragione'], '.', 'Ich denke, dass er recht hat.', [[0, 1, 3, 4, 2]]),
-        row([9, 13], 'itSubjunctive', 1, ['spero', 'che', 'tu', 'stia', 'bene'], '.', 'Ich hoffe, dass es dir gut geht.'),
         row([9, 13], 'ciNe', 1, ['io', 'ci', 'vado', 'domani', 'mattina'], '.', 'Ich gehe morgen früh hin.', [[0, 3, 4, 1, 2]]),
         row([9, 13], 'ciNe', 1, ['io', 'ne', 'voglio', 'un', 'po’'], '.', 'Ich möchte ein bisschen davon.'),
         row([9, 13], 'ciNe', 1, ['noi', 'ne', 'abbiamo', 'comprati', 'due'], '.', 'Wir haben zwei davon gekauft.'),
@@ -286,7 +282,6 @@ export const SENTENCES = {
         row([9, 13], 'itInfinitive', 1, ['io', 'comincio', 'a', 'capire', 'tutto'], '.', 'Ich fange an, alles zu verstehen.'),
         row([9, 13], 'itInfinitive', 1, ['lei', 'esce', 'senza', 'dire', 'niente'], '.', 'Sie geht hinaus, ohne etwas zu sagen.'),
         row([10, 13], 'periodo', 2, ['se avessi', 'tempo,', 'viaggerei', 'in', 'tutto', 'il mondo'], '.', 'Hätte ich Zeit, würde ich um die Welt reisen.'),
-        row([10, 13], 'periodo', 2, ['se fossi', 'ricco,', 'comprerei', 'una', 'casa', 'al mare'], '.', 'Wäre ich reich, kaufte ich ein Haus am Meer.'),
         row([10, 13], 'doublePronoun', 1, ['io', 'te', 'lo', 'do', 'subito'], '.', 'Ich gebe es dir sofort.', [[0, 4, 1, 2, 3]]),
         row([10, 13], 'doublePronoun', 1, ['io', 'me', 'ne', 'vado', 'adesso'], '.', 'Ich gehe jetzt weg.', [[0, 4, 1, 2, 3]]),
         row([10, 13], 'doublePronoun', 1, ['lei', 'glielo', 'ha', 'detto', 'ieri'], '.', 'Sie hat es ihm gestern gesagt.', [[0, 4, 1, 2, 3]]),
@@ -294,6 +289,5 @@ export const SENTENCES = {
         row([10, 13], 'itPassive', 1, ['il libro', 'è', 'stato', 'scritto', 'da Dante'], '.', 'Das Buch wurde von Dante geschrieben.'),
         row([10, 13], 'itPassive', 1, ['la pizza', 'viene', 'mangiata', 'da', 'tutti'], '.', 'Die Pizza wird von allen gegessen.'),
         row([10, 13], 'itPassive', 1, ['la lettera', 'è', 'stata', 'spedita', 'ieri'], '.', 'Der Brief wurde gestern abgeschickt.', [[0, 4, 1, 2, 3]]),
-        row([10, 13], 'trapassato', 1, ['lui', 'era', 'già', 'andato', 'via'], '.', 'Er war schon weggegangen.'),
     ],
 };

@@ -360,6 +360,13 @@
     .encounter-stars { font-size: 24px; }
 }
 
+/* Very short screens (a small old phone, a split window). Measured at 320x568: the pad's last row ended at 607;
+   with the dragon this small it ends at about 558. */
+@media (max-height: 600px) {
+    .encounter-card:has(.encounter-pad:not([hidden])) .encounter-picture { width: min(40vw, 15vh); }
+    .encounter-say { margin-top: 4px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .encounter-backdrop, .encounter-say.pop { animation: none; }
     .encounter-motes { display: none; }

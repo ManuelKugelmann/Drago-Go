@@ -148,9 +148,10 @@ export const FOREIGN_WORDS = [
 
 export const FIGURE_NAMES = ['Personifikation', 'Vergleich', 'Metapher'];
 export const FIGURES = [
+    // a personification is a kind of metaphor: for these "Metapher" counts as right, too
     ...sorted('Personifikation', ['Die Sonne lacht.', 'Der Wind flüstert.', 'Die Blätter tanzen.', 'Der Himmel weint.', 'Die Zeit rennt.', 'Der Mond wacht über uns.',
         'Der Wecker schreit.', 'Die Wellen umarmen den Strand.', 'Der Bach erzählt Geschichten.', 'Die Tür ächzt müde.',
-        'Der Sturm brüllt.', 'Die Sterne zwinkern.', 'Der Winter klopft an.', 'Die Stadt schläft.', 'Das Feuer frisst das Holz.']),
+        'Der Sturm brüllt.', 'Die Sterne zwinkern.', 'Der Winter klopft an.', 'Die Stadt schläft.', 'Das Feuer frisst das Holz.']).map((item) => ({ ...item, also: ['Metapher'] })),
     ...sorted('Vergleich', ['stark wie ein Bär', 'schnell wie der Wind', 'schlau wie ein Fuchs', 'still wie ein Mäuschen', 'Sie schwimmt wie ein Fisch.', 'kalt wie Eis',
         'Er strahlt wie die Sonne.', 'leicht wie eine Feder', 'Er ist groß wie ein Baum.', 'bunt wie ein Regenbogen',
         'frech wie ein Spatz', 'Sie singt wie eine Lerche.', 'hart wie Stein', 'rot wie eine Tomate', 'Er rennt wie ein Wiesel.']),
