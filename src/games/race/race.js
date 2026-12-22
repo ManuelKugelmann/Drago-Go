@@ -20,7 +20,7 @@ export const options = { ownDragon: true };
 
 export function start(stage, { friend, grade, random, say, finish, teach = NO_TEACH }) {
     const gates = createGates({ subject: friend.subject, grade, random, closed: closed() });
-    const run = createRun({ gates, grade, random });
+    const run = createRun({ gates, grade, random }), { needed } = levelFor(grade);
     const root = document.createElement('div');
     root.className = 'race';
     root.innerHTML = `
@@ -59,7 +59,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
             teach.done();
             dots[run.passed - 1].className = 'right';
             emit('race:right');
-            say(note.overtook ? (note.place === 1 ? 'Wir sind Erster! Weiter so!' : `Überholt! Jetzt sind wir ${PLACES[note.place]}.`) : CHEERS[run.good % CHEERS.length]);
+            say(run.good === 1 ? `${note.overtook ? 'Überholt' : 'Juhu, genau'}! Mit ${needed} Toren seid ihr Erster.` : note.overtook ? (note.place === 1 ? 'Wir sind Erster! Weiter so!' : `Überholt! Jetzt sind wir ${PLACES[note.place]}.`) : CHEERS[run.good % CHEERS.length]);
         }
         if (note.kind === 'wrong') {
             dots[run.passed - 1].className = 'wrong';
@@ -91,7 +91,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         const won = isWon(run.good, grade), of = `${run.good} von ${gates.length} Toren richtig`;
         finish(won, won
             ? `Erster! ${of}. ${friend.name} freut sich.`
-            : `${PLACES[place(run)]} im Ziel! ${of}. Mit ${levelFor(grade).needed} seid ihr Erster. Nochmal?`);
+            : `${PLACES[place(run)]} im Ziel! ${of}. Mit ${needed} seid ihr Erster. Nochmal?`);
     }
 
     createScene(friend, random).then((made) => {
@@ -102,7 +102,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         fit();
         attachInput(canvas, run);
         canvas.focus({ preventScroll: true });
-        say('Flieg durch das richtige Tor!');
+        say(`Flieg durchs richtige Tor! Mit ${needed} von ${gates.length} seid ihr Erster.`);
         teach.point(null, 'Leg den Finger links, in die Mitte oder rechts: Flieg durch das richtige Tor!');
         requestAnimationFrame((ms) => { last = ms; frame(ms); });
     });

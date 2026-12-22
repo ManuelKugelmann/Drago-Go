@@ -9,15 +9,15 @@
 // Any two joints lie far enough apart for a finger on a phone 360 px wide, and every order of planks that fills a gap
 // can be made to hold with the struts given (both in tests/games-builder.test.mjs).
 export const LEVELS = [
-    { id: 'brook', gap: 8, pile: [5, 3, 4], firm: [[0, -3], [8, -3]], struts: 2, cart: 1, say: 'Ein kleiner Bach! Welche Bretter passen genau hinüber?' },
-    { id: 'stone', gap: 10, pile: [6, 4, 5, 3, 2], firm: [[5, -3]], free: [[5, 3]], struts: 2, cart: 1, say: 'Da liegt ein Fels im Wasser. Der hilft uns bestimmt!' },
-    { id: 'knot', gap: 8, pile: [4, 3, 5, 6, 4], free: [[4, 3], [4, -3]], frame: [['0,0', '4,3'], ['4,3', '8,0']], struts: 3, cart: 1, say: 'Zwei Knoten schweben da. Kannst du einen festbinden?' },
+    { id: 'brook', gap: 8, pile: [5, 3, 4], firm: [[0, -3], [8, -3]], struts: 2, cart: 1, say: 'Ein Bach! Welche Bretter passen genau hinüber?' },
+    { id: 'stone', gap: 10, pile: [6, 4, 5, 3, 2], firm: [[5, -3]], free: [[5, 3]], struts: 2, cart: 1, say: 'Da liegt ein Fels im Wasser. Der hilft uns!' },
+    { id: 'knot', gap: 8, pile: [4, 3, 5, 6, 4], free: [[4, 3], [4, -3]], frame: [['0,0', '4,3'], ['4,3', '8,0']], struts: 3, cart: 1, say: 'Zwei Knoten schweben da. Bindest du einen fest?' },
     { id: 'hang', gap: 10, pile: [3, 4, 3, 5, 2], firm: [[0, 3], [10, 3]], free: [[5, -3]], struts: 2, cart: 1, say: 'Heute hängen wir die Brücke an den Säulen auf!' },
     { id: 'gorge', gap: 12, pile: [5, 4, 3, 6, 3], firm: [[0, -3], [6, -3], [12, -3]], free: [[3, 3], [9, 3]], struts: 3, cart: 1, say: 'Oh, ist das breit! Da brauchen wir mehr Bretter.' },
     { id: 'slant', gap: 10, pile: [4, 3, 3, 5, 2], firm: [[0, 3], [10, -3]], free: [[5, 3], [5, -3]], struts: 3, cart: 1, say: 'Links hält etwas oben, rechts unten. Knifflig!' },
     { id: 'heavy', gap: 10, pile: [5, 4, 3, 5, 3], firm: [[0, -3], [10, -3]], free: [[5, 3], [5, -3]], struts: 4, cart: 2, say: 'Ich nehme alle Kürbisse mit! Baust du extra stark?' },
-    { id: 'square', gap: 12, pile: [4, 5, 4, 3, 4], free: [[4, 3], [8, 3], [6, -3]], frame: [['0,0', '4,3'], ['4,3', '8,3'], ['8,3', '12,0']], struts: 6, cart: 1, say: 'Hält ein Viereck oder ein Dreieck? Wir probieren es!' },
-    { id: 'twin', gap: 8, pile: [3, 5, 4, 2, 2], free: [[2, 3], [6, 3], [4, -3]], frame: [['0,0', '4,-3'], ['4,-3', '8,0']], struts: 5, cart: 2, say: 'Klein, aber mein Wagen ist schwer! Was hält das aus?' },
+    { id: 'square', gap: 12, pile: [4, 5, 4, 3, 4], free: [[4, 3], [8, 3], [6, -3]], frame: [['0,0', '4,3'], ['4,3', '8,3'], ['8,3', '12,0']], struts: 6, cart: 1, say: 'Hält ein Viereck oder ein Dreieck? Probier es!' },
+    { id: 'twin', gap: 8, pile: [3, 5, 4, 2, 2], free: [[2, 3], [6, 3], [4, -3]], frame: [['0,0', '4,-3'], ['4,-3', '8,0']], struts: 5, cart: 2, say: 'Mein Wagen ist heute schwer! Was hält das aus?' },
     { id: 'under', gap: 10, pile: [4, 3, 3, 5, 2], free: [[3, -3], [7, -3], [5, 3]], frame: [['0,0', '5,3'], ['5,3', '10,0']], struts: 6, cart: 1, say: 'Unter der Brücke ist Platz für Dreiecke!' },
     { id: 'mixed', gap: 12, pile: [5, 3, 4, 4, 6], firm: [[4, -3]], free: [[9, 3], [9, -3]], struts: 4, cart: 1, say: 'Links ein Fels, rechts zwei Knoten. Was baust du?' },
     { id: 'long', gap: 12, pile: [3, 4, 3, 5, 3, 3], free: [[3, 3], [6, 3], [9, 3]], frame: [['0,0', '3,3'], ['3,3', '9,3'], ['9,3', '12,0']], struts: 7, cart: 1, say: 'Das wird unsere größte Brücke! Ich liebe Dreiecke.' },
@@ -50,6 +50,7 @@ export const BUILDER_BY_GRADE = [
 export const BUILDER_WORD_UNITS = [1, 10];
 
 export const BUILDER_TEXT = {
+    bridges: (count, say) => `${count} Brücken! ${say}`,
     teachPlank: 'Zieh ein Brett zur Lücke!',
     teachPlankMore: 'Super! Welches Brett füllt den Rest?',
     teachStrut: 'Zieh einen Balken vom Fels zum gelben Punkt!',

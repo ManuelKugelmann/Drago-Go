@@ -277,8 +277,8 @@ function numberLines() {
 }
 
 test('what is said is short enough for two lines above the picture, the sum for its board (62 and 35 letters, measured at 360 px)', () => {
-    const { closed, long, won, pause, ...texts } = BUILDER_TEXT, { said, boards } = numberLines();
-    const lines = [...LEVELS.map((level) => level.say), ...Object.values(texts).flatMap((text) => (typeof text === 'string' ? [text] : Object.values(text))), ...said];
+    const { closed, long, won, pause, bridges, ...texts } = BUILDER_TEXT, { said, boards } = numberLines();
+    const lines = [...LEVELS.map((level) => bridges(3, level.say)), ...Object.values(texts).flatMap((text) => (typeof text === 'string' ? [text] : Object.values(text))), ...said];
     for (const line of lines) assert.ok(line.length <= 62, `${line.length}: ${line}`);
     for (const line of boards) assert.ok(line.length <= 35, `${line.length}: ${line}`);
 });

@@ -59,7 +59,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         dots.forEach((dot, index) => dot.classList.toggle('builder-built', index < round.at));
         fit();
         changed();
-        if (!help()) say(laidPlanks(site).length ? TEXT.again : site.level.say);
+        if (!help()) say(laidPlanks(site).length ? TEXT.again : round.at === 0 ? TEXT.bridges(round.sites.length, site.level.say) : site.level.say);
         guideOn();
     }
 
