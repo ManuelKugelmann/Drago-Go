@@ -1,8 +1,8 @@
 // Where things lie on the screen: from cells of the building grid to CSS px and back, and what a finger touches. Pure.
-export const BANKS = [68, 44]; // px of ground beside the gap at the least, left and right
+const BANKS = [68, 44]; // px of ground beside the gap at the least, left and right
 const LARGEST = 36; // px of a cell on wide screens
 const ABOVE = 4.1, BELOW = 5.4; // cells kept free above the deck (knots, the wagon) and below it (rocks, water)
-export const FINGER = 26; // px around a joint that count as touching it
+const FINGER = 26; // px around a joint that count as touching it
 const BEAM = 24; // px beside a plank or strut that count as touching it
 export const PANEL = { rows: 2, columns: 3, tile: 54, gap: 6, side: 98 }; // the pile: height of a plank, room between, width of the column with the button
 
@@ -24,7 +24,6 @@ export function createView({ width, height, top, bottom, left, right }, gap) {
 export const toX = (view, x) => view.x0 + x * view.cell;
 export const toY = (view, y) => view.y0 - y * view.cell;
 export const cellX = (view, px) => (px - view.x0) / view.cell;
-export const cellY = (view, py) => (view.y0 - py) / view.cell;
 
 /** The place of a plank in the pile: { x, y, w, h } of its corner and size. */
 export function tileOf(view, index) {

@@ -256,10 +256,31 @@ test('decimals add up on the board without a stray digit', () => {
     }
 });
 
-test('what is said is short enough for two lines above the picture (62 letters, measured at 360 px)', () => {
-    const lines = [...LEVELS.map((level) => level.say), ...Object.values(BUILDER_TEXT.fault), ...Object.values(BUILDER_TEXT.fell), ...BUILDER_TEXT.go, ...BUILDER_TEXT.creak, ...BUILDER_TEXT.crossed,
-        BUILDER_TEXT.closed('225 + 225 + 225 + 225 = 900'), BUILDER_TEXT.long('225 + 225 + 225 + 225 + 375 = 1275', '375'), BUILDER_TEXT.noRoom, BUILDER_TEXT.joined, BUILDER_TEXT.taken, BUILDER_TEXT.again, BUILDER_TEXT.open, BUILDER_TEXT.hint, BUILDER_TEXT.teachStrut];
+// Everything the numbers of all grades make the dragon say, whatever planks lie on the bridge: { said, boards }
+function numberLines() {
+    const said = new Set(), boards = new Set(), units = new Set(BUILDER_BY_GRADE.flatMap((row) => row.looks.map((look) => look.unit)));
+    for (const level of LEVELS) for (const unit of units) {
+        const pile = level.pile.map((cells) => ({ cells, value: cells * unit, text: '' }));
+        for (let set = 1; set < 2 ** pile.length; set++) {
+            const site = createSite(level, pile), used = pile.map((_, id) => id).filter((id) => (set >> id) & 1);
+            if (used.reduce((sum, id) => sum + pile[id].cells, 0) > level.gap) continue;
+            for (const id of used) lay(site, id, 0);
+            boards.add(equation(site));
+            said.add(isClosed(site) ? BUILDER_TEXT.closed(gapText(site)) : equation(site));
+            for (const plank of site.planks) {
+                const fault = plank.at === null && misfit(site, plank.id);
+                if (fault) said.add(BUILDER_TEXT.long(fault.sum, fault.by));
+            }
+        }
+    }
+    return { said: [...said], boards: [...boards] };
+}
+
+test('what is said is short enough for two lines above the picture, the sum for its board (62 and 35 letters, measured at 360 px)', () => {
+    const { closed, long, won, pause, ...texts } = BUILDER_TEXT, { said, boards } = numberLines();
+    const lines = [...LEVELS.map((level) => level.say), ...Object.values(texts).flatMap((text) => (typeof text === 'string' ? [text] : Object.values(text))), ...said];
     for (const line of lines) assert.ok(line.length <= 62, `${line.length}: ${line}`);
+    for (const line of boards) assert.ok(line.length <= 35, `${line.length}: ${line}`);
 });
 
 // ---------- rounds ----------

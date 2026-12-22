@@ -9,7 +9,7 @@ const mix = (a, b, t) => a.map((value, index) => Math.round(value + (b[index] - 
 const colourAt = (load) => (load < 0.5 ? mix(STRAIN[0], STRAIN[1], load * 2) : mix(STRAIN[1], STRAIN[2], load * 2 - 1));
 const css = (colour) => `rgb(${colour.join(' ')})`;
 const STEPS = Array.from({ length: 21 }, (_, index) => { const colour = colourAt(index / 20); return { main: css(colour), light: css(mix(colour, [255, 244, 214], 0.45)), dark: css(mix(colour, [80, 44, 22], 0.45)) }; });
-export const strain = (load) => STEPS[Math.round(Math.max(0, Math.min(1, load)) * 20)];
+const strain = (load) => STEPS[Math.round(Math.max(0, Math.min(1, load)) * 20)];
 
 function curve(ctx, ax, ay, bx, by, bow, shift = 0) {
     const long = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / long, ny = (bx - ax) / long;

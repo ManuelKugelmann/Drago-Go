@@ -3,7 +3,7 @@
 import { LEVELS, TRIPS } from '../../data/builder.js';
 import { shuffled } from '../../tasks/chance.js';
 import { gradeNumber, numberText } from './planks.js';
-import { laidPlanks, openings } from './site.js';
+import { isClosed, laidPlanks, openings } from './site.js';
 
 export const FALLS = 5; // splashes in one round, then the dragon takes a break; "Nochmal" goes on at the same bridge
 export const HINT_AFTER = 2; // splashes at one bridge, then a dashed line shows a strut that would help
@@ -31,10 +31,10 @@ export function equation(site) {
     return `${parts.sort((a, b) => a.at - b.at).map((part) => part.text).join(' + ')} = ${gapText(site)}`;
 }
 
-/** What is said when a plank fits nowhere: { sum: "4 + 5 = 9", by: "1" } when the planks are too long together, null when only the place is taken. */
+/** What is said when a plank fits nowhere: { sum: "4 + 5 = 9", by: "1" } when the planks are too long together, null when only the place is taken or the deck is full. */
 export function misfit(site, id) {
     const all = [...laidPlanks(site), site.planks[id]], cells = all.reduce((sum, plank) => sum + plank.cells, 0);
-    if (cells <= site.level.gap) return null;
+    if (cells <= site.level.gap || isClosed(site)) return null;
     const sum = all.map((plank) => numberText(plank.value)).join(' + ');
     return { sum: all.length > 1 ? `${sum} = ${numberText(cells * unitOf(site))}` : sum, by: numberText((cells - site.level.gap) * unitOf(site)) };
 }

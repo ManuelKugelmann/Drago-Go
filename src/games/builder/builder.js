@@ -128,7 +128,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
             if (lay(site, id, px === null ? 0 : (px - view.x0) / view.cell)) {
                 emit('builder:plank');
                 edited();
-                if (isClosed(site)) say(TEXT.closed(equation(site)));
+                if (isClosed(site)) say(TEXT.closed(gapText(site)));
                 else say(equation(site));
             } else {
                 const fault = misfit(site, id);

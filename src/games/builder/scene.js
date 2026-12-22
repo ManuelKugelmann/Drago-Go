@@ -13,7 +13,7 @@ import { REACH, laidPlanks, openings, slotFor, strutFault, strutsLeft } from './
 
 const SHOWN = 0.13, SOFT = 0.011; // a joint gives by hundredths of a cell; the picture shows it larger, up to SHOWN cells more
 const CLOSER = 0.09; // how much nearer the camera comes during the drive; the far land comes a third of that
-const LOWER = 0.42;
+const LOWER = 0.42; // share of the room of the pile the picture sinks into while the pile is away
 const NEAR_BEND = 0.24; // cells the middle of a bar bends out at full load
 
 /** friend's moving picture comes as `strip` (dragonStripSteps). */

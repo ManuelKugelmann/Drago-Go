@@ -7,7 +7,7 @@ export const AXLE = 0.7; // cells from the middle of the wagon to each axle
 export const START = -1, WATER = -4.3; // where the wagon waits, how deep the water lies
 const SPEED = 1.9, PUSH = 2.4, WAIT = 0.7; // cells a second, a second squared, seconds the bridge settles first
 const DEEPEST = -1.1, STEEPEST = 0.55; // a deck lower or steeper than this no longer carries the wagon
-export const SWIM = 1.5, FLY = 1.3, CHEER = 1.5; // seconds
+const SWIM = 1.5, FLY = 1.3, CHEER = 1.5; // seconds
 const LONGEST = 40; // seconds, in case a wagon ever got stuck
 
 export function createCrossing(site) {

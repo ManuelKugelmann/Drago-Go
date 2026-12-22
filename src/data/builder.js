@@ -54,7 +54,7 @@ export const BUILDER_TEXT = {
     teachPlankMore: 'Super! Welches Brett füllt den Rest?',
     teachStrut: 'Zieh einen Balken vom Fels zum gelben Punkt!',
     teachGo: 'Fertig gebaut? Dann tippe auf „Los!“',
-    closed: (sum) => `${sum}. Passt genau! Jetzt die Balken!`,
+    closed: (gap) => `Genau ${gap}, das passt! Jetzt die Balken!`,
     joined: 'Der Balken sitzt!',
     taken: 'Weg ist er. Du kannst ihn neu setzen.',
     again: 'Da ist deine Brücke wieder. Bau weiter!',
@@ -78,6 +78,6 @@ export const BUILDER_TEXT = {
     },
     hint: 'Tipp: Probier mal die gestrichelte Linie!',
     crossed: ['Juhu, sie hält! Das hat Spaß gemacht!', 'Drüben! Du baust ja super!', 'Hui, war das schön wackelig!'],
-    won: (name, count) => `Alle ${count} Brücken halten! ${name} will am liebsten gleich noch mal rüber.`,
+    won: (name, count) => `${count === 2 ? 'Beide' : `Alle ${count}`} Brücken halten! ${name} will am liebsten gleich noch mal rüber.`,
     pause: (name) => `Haha, war das nass! ${name} schüttelt sich trocken. Deine Brücke wartet. Nochmal?`,
 };

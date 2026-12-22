@@ -5,7 +5,7 @@ import { WORLD_COLORS } from '../../data/palette.js';
 
 const { grass, wood, hedge, water, sand, ice } = WORLD_COLORS;
 
-export const THEMES = {
+const THEMES = {
     forest: { sky: ['#2a6780', '#86c3c2', '#fbe6b6'], hills: ['#a9d0b6', '#8cc096', '#72ab76'], grass: [grass, wood, hedge], rock: ['#c0b096', '#93826b', '#64564a'], water: ['#a9e0e2', water, '#3f91aa'], trees: ['tree-oak', 'tree-linden', 'tree-poplar'], plants: ['bush', 'flowers', 'grass'], far: ['bush', 'reeds', 'bush'], floats: 'lily', shadow: '60 110 70' },
     water: { sky: ['#1f6683', '#79c7cf', '#f8f0c6'], hills: ['#a6d3cf', '#82bfb8', '#64a797'], grass: [grass, '#8fc97c', '#5f9f66'], rock: ['#b7b3a2', '#868678', '#595d57'], water: ['#b4e8ea', '#74cbdc', '#3388a8'], trees: ['tree-linden', 'tree-poplar', 'tree-oak'], plants: ['reeds', 'flowers', 'bush'], far: ['reeds', 'bush', 'reeds'], floats: 'lily', shadow: '50 110 80' },
     ice: { sky: ['#2c5a86', '#93bfdd', '#f6e9ee'], hills: ['#d3e4ef', '#b5d1e3', '#98bcd3'], grass: ['#ffffff', ice, '#bcd9e8'], rock: ['#b3c0ce', '#8493a6', '#58667a'], water: ['#cdeef6', '#93d2e6', '#4c94b6'], trees: ['tree-spruce', 'tree-fir', 'tree-spruce'], plants: ['rock', 'grass', 'grass'], far: ['tree-spruce', 'rock', 'tree-fir'], floats: 'floe', shadow: '120 160 190' },
