@@ -45,10 +45,21 @@ test('a cheer hops and ends in the pose it began in', () => {
     let highest = 0;
     const cells = new Set();
     run(motion, 1.4, (frame) => { highest = Math.max(highest, frame.hop); cells.add(frame.cell); assert.ok(frame.hop >= 0); });
-    assert.ok(cells.has('cheer') && highest > 0.05);
+    assert.ok(cells.has('stand') && cells.has('blink') && highest > 0.05);
     run(motion, 1);
     assert.equal(frameOf(motion).cell, 'sit');
     assert.equal(frameOf(motion).hop, 0);
+});
+
+test('a standing dragon begins to cheer without ducking: nothing jumps between two moments', () => {
+    const motion = motionOf();
+    run(motion, 0.5);
+    act(motion, 'happy');
+    let before = frameOf(motion);
+    run(motion, 1.6, (frame) => {
+        for (const key of ['squash', 'hop', 'joy']) assert.ok(Math.abs(frame[key] - before[key]) < 0.12, `${key} ${before[key]} ${frame[key]}`);
+        before = frame;
+    });
 });
 
 test('eating: the berry comes to the mouth, gets smaller and is gone, then the dragon is glad', () => {
@@ -60,7 +71,7 @@ test('eating: the berry comes to the mouth, gets smaller and is gone, then the d
     sizes.reduce((before, size) => { assert.ok(size <= before); return size; });
     assert.equal(frameOf(motion).berry, null);
     run(motion, 0.6);
-    assert.equal(frameOf(motion).cell, 'cheer');
+    assert.ok(frameOf(motion).joy > 0.9);
     run(motion, 2);
     assert.equal(frameOf(motion).cell, 'hungry');
 });

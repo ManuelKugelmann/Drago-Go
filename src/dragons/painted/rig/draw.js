@@ -3,9 +3,9 @@
 import { depthAt, poseOf } from './pose.js';
 import { follows, moved } from './skin.js';
 
-const FAR = 0.72; // wing and arm on the far side lie in shade
+const FAR = [0.76, 0.79, 0.87], LIT = [1, 1, 1]; // wing and arm on the far side lie in cool shade: darker, and their colours stronger
 const ROOM = 1.7; // the picture is this many times as large as the dragon: room for raised arms and wings
-const EYE = { x: 0.34, y: 0.26, light: 0.45 }; // how far the iris travels (shares of its half size); the light on it moves less
+const EYE = { x: 0.42, y: 0.26 }; // how far the iris travels (shares of its half size)
 
 const VERTEX = `
 attribute vec2 a_at, a_uv;
@@ -17,7 +17,8 @@ const FRAGMENT = `
 precision mediump float;
 uniform sampler2D u_picture;
 uniform mat3 u_tint;
-uniform float u_light, u_shut;
+uniform float u_shut;
+uniform vec3 u_light;
 uniform vec4 u_lid;
 varying vec2 v_uv;
 void main() {
@@ -27,7 +28,9 @@ void main() {
     float lid = step(u_shut, 1.5);
     color.rgb *= 1.0 - lid * 0.9 * smoothstep(edge - 0.09, edge - 0.05, at.y) * step(u_shut, 0.97); // the lashes
     color *= 1.0 - lid * smoothstep(edge - 0.02, edge + 0.02, at.y);
-    gl_FragColor = vec4(clamp(u_tint * color.rgb, 0.0, color.a) * u_light, color.a);
+    vec3 tinted = u_tint * color.rgb;
+    if (u_light.r < 1.0) tinted = u_light * mix(vec3(dot(tinted, vec3(0.213, 0.715, 0.072))), tinted, 1.4);
+    gl_FragColor = vec4(clamp(tinted, 0.0, color.a), color.a);
 }`;
 
 let shared = null, unable = false; // unable: no WebGL on this phone, the whole picture is shown instead
@@ -81,7 +84,7 @@ function loadNets(tool, sheet) {
     gl.generateMipmap(gl.TEXTURE_2D);
     const parts = {};
     for (const [name, part] of Object.entries(rig.parts)) {
-        const { points, triangles } = part.points ? part : gridOf(part, name === 'lid' ? 4 : 1);
+        const { points, triangles } = part.points ? part : gridOf(part, name === 'lid' || name === 'farLid' ? 4 : 1);
         const [u, v, wide, tall] = part.from, uvs = new Float32Array(points.length * 2);
         points.forEach(([x, y], i) => {
             uvs[i * 2] = (u + ((x - part.at[0]) / part.size[0]) * wide) / sheetWide;
@@ -131,10 +134,10 @@ export function drawRig(sheet, frame, scale, tint) {
     gl.uniform4f(uniform.u_view, zoom, -zoom, -((left + right) / 2) * zoom, -1 + 2 * foot + bottom * zoom);
     gl.uniformMatrix3fv(uniform.u_tint, false, tint);
 
-    const paint = (name, place, { light = 1, shut = 2 } = {}) => {
+    const paint = (name, place, { light = LIT, shut = 2 } = {}) => {
         const part = parts[name];
         part.points.forEach((point, i) => { const [x, y] = place(point, i, part); part.values[i * 2] = x; part.values[i * 2 + 1] = y; });
-        gl.uniform1f(uniform.u_light, light);
+        gl.uniform3fv(uniform.u_light, light);
         gl.uniform1f(uniform.u_shut, shut);
         gl.uniform4fv(uniform.u_lid, part.lid);
         gl.bindBuffer(gl.ARRAY_BUFFER, part.uv);
@@ -151,15 +154,15 @@ export function drawRig(sheet, frame, scale, tint) {
         const follow = part.follow[i], k = part.depth[i] ? follow.findIndex((bone, at) => at % 2 === 0 && bone === headBone) : -1, deep = k < 0 ? 0 : part.depth[i] * follow[k + 1];
         return follows([x + pose.face[0] * deep, y + pose.face[1] * deep], follow, pose.body);
     };
-    const [ex, ey] = frame.gaze.eye, [rx, ry] = rig.eye.size, dx = ex * EYE.x * rx * 1.3, dy = ey * EYE.y * ry;
+    const [ex, ey] = frame.gaze.eye, [rx, ry] = rig.eye.size, dx = ex * EYE.x * rx, dy = ey * EYE.y * ry;
 
     paint('wing', (point) => moved(pose.farWing, point), { light: FAR });
-    paint('arm', (point, i, part) => follows(point, part.follow[i], pose.farArm), { light: FAR });
+    if (pose.farArm) paint('arm', (point, i, part) => follows(point, part.follow[i], pose.farArm), { light: FAR });
     paint('ball', onHead());
     paint('iris', onHead(dx, dy));
-    paint('light', onHead(dx * EYE.light, dy * EYE.light));
     paint('body', onBody);
     if (frame.lid > 0.02) paint('lid', onHead(), { shut: frame.lid });
+    if (frame.lid > 0.5 && parts.farLid) paint('farLid', onHead());
     paint('wing', (point) => moved(pose.wing, point));
     paint('arm', (point, i, part) => follows(point, part.follow[i], pose.arm));
     return { canvas, side, floor: side * (1 - foot) };
