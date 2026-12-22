@@ -7,8 +7,8 @@ const STEP = 1 / 120;
 const REACH = HALF - 0.4;      // as far as the finger can send the dragon
 const EDGE = HALF + 2.2;       // the curve cannot carry it further than this
 const SIDEWAYS = 14, TURNING = 95; // metres a second to the side, and how fast that changes
-const PULL = 0.42;             // how strongly a bend carries the dragon outwards
-const CLOUD = { seconds: 1.5, slower: 0.5 };
+const PULL = 0.2;              // how strongly a bend carries the dragon outwards
+const CLOUD = { seconds: 1.3, slower: 0.5 };
 const GUST = { seconds: 0.6, more: 0.14 }; // for a full row of sparks
 const BESIDE = 0.8;            // over the grass beside the way it is a little slower
 const GLIDING = 2.3, LOWEST = 1.5; // height over the ground
@@ -87,7 +87,7 @@ function step(run, dt) {
         if (run.target === null || Math.abs(run.target - middle) < LANE * 0.6) x += (middle - x) * Math.min(1, 7 * dt);
     }
     run.x = Math.max(-EDGE, Math.min(EDGE, x));
-    const lean = Math.max(-1, Math.min(1, run.side / SIDEWAYS + curve * 55));
+    const lean = Math.max(-1, Math.min(1, run.side / SIDEWAYS + curve * 22));
     run.lean += (lean - run.lean) * Math.min(1, 7 * dt);
 
     const from = run.z;
@@ -102,7 +102,7 @@ function step(run, dt) {
     if (next !== undefined && run.z >= next) passGate(run);
     for (const rival of run.rivals) {
         const missing = rival.mark - run.good;
-        const lead = missing > 0 ? 7 + missing * 6.5 : -26;
+        const lead = missing > 0 ? 5 + missing * 3.4 : -26;
         rival.lead += (lead - rival.lead) * Math.min(1, (missing > 0 ? 0.8 : 1.5) * dt);
         // they fly beside the way and well outside of the gates: following one tells nothing about the answer
         const z = run.z + rival.lead, gate = track.stops.some((stop) => Math.abs(stop - z) < 16);

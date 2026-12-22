@@ -9,12 +9,12 @@ export const LANE = 4;         // from the middle of one lane to the next
 export const HALF = LANE * 1.5; // half the width of the way
 export const CRUISE = 26;      // metres a second, times the pace of the grade
 export const BOOST = { seconds: 1.5, more: 0.62, fade: 16 }; // a gust: so much faster, so long, then slower again
-export const SHOWN = { right: 1.4, wrong: 2.4 }; // seconds the result of a gate stands before the next question
+export const SHOWN = { right: 1.4, wrong: 2.2 }; // seconds the result of a gate stands before the next question
 const START = 1.2, FINISH = 2.6; // extra seconds before the first gate and after the last
 const CALM = 2.1;              // seconds of straight, level way before a gate, so nobody is carried through a wrong one
 const AFTER = 14;              // metres straight behind a gate
 const AHEAD = 260;             // the land goes on behind the finish
-const HIGHEST = 11, SHARPEST = 0.0125, STEEPEST = 0.24;
+const HIGHEST = 14, SHARPEST = 0.034, STEEPEST = 0.24;
 
 export const cruiseFor = (grade) => CRUISE * levelFor(grade).pace;
 export const laneX = (lane) => (lane - 1) * LANE;
@@ -57,12 +57,12 @@ export function createTrack({ gates, grade, random }) {
         for (let k = 0; k < parts; k++) {
             const p = a + (way * k) / parts, q = a + (way * (k + 1)) / parts;
             bend(p, q, side * SHARPEST * (0.55 + 0.45 * random()));
-            if (k === 0 && stop !== length) sparkRow(track, random, p + (q - p) * 0.22, side, cruise);
+            if (stop !== length) sparkRow(track, random, p + (q - p) * 0.22, side, cruise);
             side = -side;
         }
         // over a hill and down again, or through a dip; the higher the land already is, the more likely it goes down
         const most = (way * 0.42 * STEEPEST) / 1.5; // easing is half as steep again in its middle
-        const up = Math.min(most, 3.5 + 4.5 * random()) * (height > HIGHEST / 2 ? -1 : height < -HIGHEST / 2 ? 1 : pick(random, [-1, 1]));
+        const up = Math.min(most, 6 + 6.5 * random()) * (height > HIGHEST / 2 ? -1 : height < -HIGHEST / 2 ? 1 : pick(random, [-1, 1]));
         climb(a, a + way * 0.42, up);
         climb(a + way * 0.5, a + way * 0.95, -up * (0.6 + 0.5 * random()));
         from = stop;

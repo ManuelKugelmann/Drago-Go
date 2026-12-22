@@ -34,7 +34,7 @@ export async function createScene(friend, random) {
         land, levels, plants, friend, company: company(friend, random), view: createView(), effects: prepareEffects(),
         gate: prepareGate(land, 1024), finish: prepareGate(land, 1024, true),
         backdrop: null, own: null, others: null, quality: 1, top: 0,
-        boards: null, leaving: null, time: 0, roll: 0, rollWay: 1, wind: 0, beat: 0, fog: 0,
+        boards: null, time: 0, roll: 0, rollWay: 1, wind: 0, beat: 0,
         actors: [],
     };
 }
@@ -42,18 +42,31 @@ export async function createScene(friend, random) {
 /** top: css px at the upper edge that the question covers. */
 export function resizeScene(scene, canvas, top) {
     const { view } = scene, width = canvas.clientWidth, height = canvas.clientHeight;
-    if (!width || !height) return;
-    const ratio = Math.min(2, window.devicePixelRatio || 1) * scene.quality;
-    canvas.width = Math.round(width * ratio);
-    canvas.height = Math.round(height * ratio);
-    scene.top = top;
+    if (!width || !height || (width === view.width && height === view.height && top === scene.top)) return;
     const horizon = Math.round(Math.max(height * HORIZON, top + BOARD.tall + BOARD.above + 18));
-    Object.assign(view, { width, height, ratio, horizon, focus: Math.min(width, height * 0.8) * FOCUS, row: scene.quality < 1 ? 3 : 2 });
-    scene.backdrop = prepareBackdrop(scene.land, width, horizon, Math.min(1.5, ratio));
-    const span = ((SPAN * view.focus) / BEHIND) * ratio;
+    Object.assign(view, { width, height, horizon, focus: Math.min(width, height * 0.8) * FOCUS });
+    scene.top = top;
+    sharpen(scene, canvas);
+    // painted once for this size; a lower quality later on only copies them smaller
+    scene.backdrop = prepareBackdrop(scene.land, width, horizon, Math.min(1.5, view.ratio));
+    const span = ((SPAN * view.focus) / BEHIND) * view.ratio;
     scene.own = prepareFlier(scene.friend, Math.min(360, span), [-1, -0.5, 0, 0.5, 1]);
     scene.others = scene.company.map((dragon) => prepareFlier(dragon, Math.min(170, span * 0.5), [0]));
-    scene.boards = scene.leaving = null;
+    scene.boards = null;
+}
+
+function sharpen(scene, canvas) { // how many pixels the picture has
+    const { view, quality } = scene, ratio = Math.min(2, window.devicePixelRatio || 1) * quality;
+    canvas.width = Math.round(view.width * ratio);
+    canvas.height = Math.round(view.height * ratio);
+    Object.assign(view, { ratio, row: quality < 1 ? 3 : 2 });
+}
+
+/** Slower phones get fewer pixels: call after a stretch of slow frames. */
+export function easeQuality(scene, canvas) {
+    if (scene.quality <= 0.5) return;
+    scene.quality = Math.max(0.5, scene.quality * 0.75);
+    sharpen(scene, canvas);
 }
 
 /** What just happened, for the eye. */
@@ -168,7 +181,7 @@ const smooth = (t) => { const c = Math.max(0, Math.min(1, t)); return c * c * (3
 function drawBoards(ctx, scene, run) {
     const { view } = scene, now = board(run);
     const wide = view.width / 3 - BOARD.gap * 2;
-    if (scene.boards && scene.boards.index !== now?.index) { scene.leaving = null; scene.boards = null; }
+    if (scene.boards && scene.boards.index !== now?.index) scene.boards = null;
     if (now && !scene.boards) scene.boards = { index: now.index, made: prepareBoards(now.gate, wide, BOARD.tall, view.ratio), since: scene.time };
     if (!scene.boards) return;
     const { made, since, index } = scene.boards, { right } = run.gates[index], result = now.result;
@@ -197,7 +210,8 @@ function drawBoards(ctx, scene, run) {
             }
             x += (archX - x) * near;
             y += (archY - h * 0.42 - y) * near;
-            scale *= 1 + (Math.min(1, (LANE * spot.scale) / w) - 1) * near; // side by side, never one over the other
+            scale *= 1 + (Math.min(0.9, (LANE * spot.scale) / w) - 1) * near; // side by side, never one over the other
+            x = Math.max((w * scale) / 2, Math.min(view.width - (w * scale) / 2, x));
         }
         if (alpha <= 0) continue;
         if (result && lane === right) {
@@ -229,6 +243,3 @@ export function drawScene(ctx, scene, run, dt) {
     drawBits(ctx, scene.effects, dt, false);
     drawBoards(ctx, scene, run);
 }
-
-/** Slower phones get fewer pixels: call after a stretch of slow frames. */
-export function easeQuality(scene) { scene.quality = Math.max(0.5, scene.quality * 0.75); }

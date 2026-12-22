@@ -73,7 +73,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     function watch(dt) {
         slow += dt;
         if (++frames < WATCH) return;
-        if (slow / frames > SLOW_FRAME && scene.quality > 0.5) { easeQuality(scene); fit(); }
+        if (slow / frames > SLOW_FRAME) easeQuality(scene, canvas);
         slow = frames = 0;
     }
 

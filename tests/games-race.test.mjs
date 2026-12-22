@@ -204,7 +204,7 @@ test('the course: straight and level before every gate, no wild bends or hills, 
             assert.ok(Math.abs(heightAt(track, z) - heightAt(track, stop)) < 0.4, `hill at a gate, seed ${seed}`);
         }
         for (let z = 0; z < track.length; z += SEGMENT) {
-            assert.ok(Math.abs(curveAt(track, z)) < 0.02 && Math.abs(heightAt(track, z)) < 25);
+            assert.ok(Math.abs(curveAt(track, z)) < 0.035 && Math.abs(heightAt(track, z)) < 25);
             assert.ok(Math.abs(heightAt(track, z + 1) - heightAt(track, z)) < 0.4, 'too steep');
         }
         assert.ok(track.curve.filter((c) => Math.abs(c) > 0.004).length * SEGMENT > track.length * 0.3, 'it winds');

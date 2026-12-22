@@ -19,7 +19,7 @@ export const RACE_LANDS = {
     mountain: {
         sky: ['#4f9fe0', '#9fd2f2', '#eef6f4'], sun: '#ffffff', haze: '#dbe8ee',
         ridges: [['peaks', '#a8c2da'], ['peaks', '#86a5be'], ['hills', '#93bb7c']],
-        ground: { art: `${ADVENTURE}ground-island-floor`, color: '#a3cc6a', wash: 'rgb(214 219 130 / 0.38)' }, way: { art: `${ADVENTURE}ground-cave-low`, color: '#c4bba9', wash: 'rgb(240 229 204 / 0.5)' },
+        ground: { art: `${ADVENTURE}ground-island-floor`, color: '#a3cc6a', wash: 'rgb(214 219 130 / 0.38)' }, way: { art: `${ADVENTURE}ground-cave-low`, color: '#d2bd97', wash: 'rgb(232 204 156 / 0.62)' },
         edge: ['#80764f', '#e0e6a0'], blade: ['#6f9c3f', '#c3d96c'], dots: ['#ffffff', '#ffe27a', '#e58ab5', '#9fa6b2'], bands: 0.07,
         plants: [flowers, flowers, rock, [`${ADVENTURE}boulder`, 2.6, 2], grass, [`${SPRITES}tree-spruce`, 5, 2]], far: [[`${SPRITES}tree-spruce`, 6.5, 4], [`${SPRITES}tree-fir`, 6.5, 3], [`${ADVENTURE}boulder`, 5, 2], rock], row: [fence, 3.4],
     },

@@ -1,4 +1,4 @@
-// The ground with the way in it, painted once as four flat pictures seen from above: the nearer, the finer.
+// The ground with the way in it, painted once as a few flat pictures seen from above: the nearer, the finer.
 // The course is then laid down row by row (scene.js), each row a strip from the picture that is wide enough for it.
 import { sheet, picture } from './art.js';
 import { seeded } from '../../dragons/random.js';
@@ -9,7 +9,8 @@ const LEVELS = [
     { half: 11, deep: 24, width: 1024, height: 1024 },
     { half: 27, deep: 48, width: 1024, height: 1024 },
     { half: 92, deep: 96, width: 1024, height: 512 },
-    { half: 360, deep: 96, width: 1024, height: 192 },
+    { half: 330, deep: 96, width: 1024, height: 192 },
+    { half: 1100, deep: 96, width: 1024, height: 64 }, // for the far end of a sharp bend
 ];
 const TILE = 15; // metres one painted texture covers
 const TAU = Math.PI * 2;
@@ -139,7 +140,7 @@ function paintLevel(level, land, art, veil) {
     return { canvas, half, deep, width, height, px, pz };
 }
 
-/** -> the four pictures of the ground, finest first. */
+/** -> the pictures of the ground, finest first. */
 export async function prepareGround(land) {
     const [ground, way] = await Promise.all([picture(land.ground.art), picture(land.way.art)]);
     return LEVELS.map((level, i) => paintLevel(level, land, { ground, way }, i > 1 ? { haze: land.haze, share: i === 2 ? 0.12 : 0.3 } : null));
