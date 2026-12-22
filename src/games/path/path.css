@@ -65,7 +65,7 @@
 .game .path-again { min-height: 48px; padding: 0 22px; font-size: 16px; }
 
 /* Short phones: the board gives way; its cells stay 48 px and more. */
-@media (max-height: 620px) {
+@media (max-height: 660px) {
     .path { gap: 6px; }
     .path-board { width: min(100%, calc(var(--size) * 84px), 38dvh); }
 }

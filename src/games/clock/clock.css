@@ -48,7 +48,7 @@
 .game .clock-choice.right { outline: 3px solid #5fd08f; }
 
 /* Short phones: a smaller dial, and the three times side by side. */
-@media (max-height: 620px) {
+@media (max-height: 660px) {
     .clock { gap: 8px; }
     .clock-face { width: min(60vw, 31dvh); }
     .clock:not(.clock-setting) .clock-choices { flex-direction: row; }
