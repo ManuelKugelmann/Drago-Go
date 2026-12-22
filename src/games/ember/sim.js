@@ -11,7 +11,7 @@ import { integer } from '../../tasks/chance.js';
 
 export const STEP = 1 / 60;
 export const ASKED = 9; // sets of gates a round has
-export const FILLING = 2; // seconds of the whole river that a gate takes in; a grown river finds larger gates
+const FILLING = 2; // seconds of the whole river that a gate takes in; a grown river finds larger gates
 export const START_LINE = 0.3;
 const PATIENCE = 90; // seconds one set of gates stands before its answer is shown and the next one comes
 const WAITED = 2 * PATIENCE; // seconds without a touch, two whole sets of gates, after which the child is not there
@@ -44,7 +44,7 @@ export function createRound({ subject, grade, random, closed, hold = false }) {
         gift: null, // what flows out of a gate just now
         cloud: { in: random() * 3 + 5, left: 0, x: 0.5, gap: 0 },
         ember: 0, fluff: 0, // parts of the next packet
-        best: START_LINE, done: false, won: false, ending: null,
+        done: false, won: false, ending: null,
         notes: [], // { type, ... } for the screen; it empties the list
         rules: null, // what the flow has to know, made once
         full: -1, // the gate that was filled in this step
@@ -227,7 +227,6 @@ function step(round, dt) {
     if (dents) note(round, 'dent');
     if (round.full >= 0) openGate(round, round.full);
 
-    round.best = Math.max(round.best, meanLine(round.flow));
     if (lineAt(round.flow, 0.5) >= 0.985 && lineAt(round.flow, 0.5 - HOME_REACH) >= 0.93 && lineAt(round.flow, 0.5 + HOME_REACH) >= 0.93) return end(round, true, 'won');
     if (round.gates) {
         round.gates.stands += dt;
