@@ -1,11 +1,18 @@
 // The ground of a map piece, cut into squares: only those near the child are made, and only those in sight are drawn.
 // Each is also cut along the net of the land (relief.js), so it lies on hills without gaps. Pure.
+import { RUNS } from './ground.js';
 import { NET_M } from './relief.js';
 
 /** A whole number of meshes of the net. */
 export const SQUARE_M = NET_M * 8;
 /** A place in a square is told in steps of its side / FINE: half a centimetre. */
 const FINE = 65535;
+/** Metres along and across a way are told in so many steps each; NOWHERE: this is no way. */
+export const WAY_STEPS = 16, NOWHERE = 65535;
+/** A river tells its current instead: each part of the direction, -1..1, as CURRENT + part * CURRENT_STEPS. */
+export const CURRENT = 63000, CURRENT_STEPS = 2000;
+/** A very long way begins anew after so many steps. */
+const LONGEST = 60000;
 
 /**
  * Sorts the triangles of a flat mesh into squares. edges: [x0, y0, x1, y1] of the piece.
@@ -69,12 +76,29 @@ function alongNet(outline, part) {
     }
 }
 
+const nowhere = () => [NOWHERE, NOWHERE];
+/** For a triangle of a way: (x, y) -> how far along and across the way that is, in steps; of a river: its current there. */
+function wayAt(positions, along, a, b, c) {
+    if (!along || along[a * 2] === -1) return nowhere;
+    const ax = positions[a * 3], ay = positions[a * 3 + 1], bx = positions[b * 3] - ax, by = positions[b * 3 + 1] - ay, cx = positions[c * 3] - ax, cy = positions[c * 3 + 1] - ay, area = bx * cy - by * cx;
+    if (Math.abs(area) < 1e-6) return nowhere;
+    const u = along[a * 2], v = along[a * 2 + 1], ub = along[b * 2] - u, vb = along[b * 2 + 1] - v, uc = along[c * 2] - u, vc = along[c * 2 + 1] - v;
+    const river = u < -1, all = !river || (along[b * 2] < -1 && along[c * 2] < -1);
+    if (!all) return nowhere;
+    const back = Math.floor((Math.max(0, Math.min(u, u + ub, u + uc)) * WAY_STEPS) / LONGEST) * LONGEST, steps = (n) => Math.max(0, Math.min(NOWHERE - 1, Math.round(n)));
+    return (x, y) => {
+        const p = ((x - ax) * cy - (y - ay) * cx) / area, q = (bx * (y - ay) - by * (x - ax)) / area;
+        if (river) return [steps(CURRENT + (u - RUNS + ub * p + uc * q) * CURRENT_STEPS), steps(CURRENT + (v + vb * p + vc * q) * CURRENT_STEPS)];
+        return [steps((u + ub * p + uc * q) * WAY_STEPS - back), steps((v + vb * p + vc * q) * WAY_STEPS)];
+    };
+}
+
 /**
- * Makes one square. mesh: { positions, colors, surfaces, indices }, each triangle of one colour and surface.
- * -> { points: x, y of every corner, 0..FINE across the square, looks: its red, green, blue and surface, indices }
+ * Makes one square. mesh: { positions, colors, surfaces, along, indices } (ground.js), each triangle of one colour and surface.
+ * -> { points: x, y of every corner, 0..FINE across the square, looks: its red, green, blue and surface, ons: where on its way it lies, indices }
  */
-export function cutSquare({ positions, colors, surfaces, indices }, { col, row, edges: [x0, y0, x1, y1], triangles }) {
-    const points = [], looks = [], corners = [], known = new Map(), kinds = new Map();
+export function cutSquare({ positions, colors, surfaces, along, indices }, { col, row, edges: [x0, y0, x1, y1], triangles }) {
+    const points = [], looks = [], ons = [], corners = [], known = new Map(), kinds = new Map();
     const left = col * SQUARE_M, low = row * SQUARE_M, fine = FINE / SQUARE_M;
     for (const t of triangles) {
         const a = indices[t] * 3, b = indices[t + 1] * 3, c = indices[t + 2] * 3;
@@ -84,14 +108,16 @@ export function cutSquare({ positions, colors, surfaces, indices }, { col, row, 
         const look = [colors[a], colors[a + 1], colors[a + 2]].map((part) => Math.round(Math.min(1, part) * 255)), surface = surfaces[indices[t]];
         const name = ((look[0] * 256 + look[1]) * 256 + look[2]) * 16 + surface;
         if (!kinds.has(name)) kinds.set(name, kinds.size);
-        const kind = kinds.get(name) * 2 ** 32;
+        const kind = kinds.get(name) * 2 ** 32, on = wayAt(positions, along, indices[t], indices[t + 1], indices[t + 2]);
         const corner = (x, y) => {
             const px = Math.max(0, Math.min(FINE, Math.round((x - left) * fine))), py = Math.max(0, Math.min(FINE, Math.round((y - low) * fine))), key = kind + px * 65536 + py;
+            const [u, v] = on(x, y);
             let at = known.get(key);
-            if (at === undefined) {
+            if (at === undefined || ons[at * 2] !== u || ons[at * 2 + 1] !== v) {
                 known.set(key, at = points.length / 2);
                 points.push(px, py);
                 looks.push(...look, surface);
+                ons.push(u, v);
             }
             return at;
         };
@@ -106,5 +132,5 @@ export function cutSquare({ positions, colors, surfaces, indices }, { col, row, 
             }
         });
     }
-    return { points: Uint16Array.from(points), looks: Uint8Array.from(looks), indices: points.length / 2 < 65536 ? Uint16Array.from(corners) : Uint32Array.from(corners) };
+    return { points: Uint16Array.from(points), looks: Uint8Array.from(looks), ons: Uint16Array.from(ons), indices: points.length / 2 < 65536 ? Uint16Array.from(corners) : Uint32Array.from(corners) };
 }

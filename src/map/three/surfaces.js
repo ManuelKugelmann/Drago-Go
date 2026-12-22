@@ -6,7 +6,7 @@ export const SURFACE = { plain: 0, grass: 1, wood: 2, field: 3, water: 4, gravel
 export const SKIN_PX = 512;
 
 /** How many metres one painting covers before it repeats, by number. */
-export const REPEAT_M = [16, 30, 30, 26, 34, 14, 12, 28, 9, 12, 18, 1, 12];
+export const REPEAT_M = [16, 18, 20, 20, 30, 8, 8, 18, 9, 12, 18, 1, 12];
 
 /** One of the windows, with the wall around it, is this wide and this high; a wall painting shows four by four of them. */
 export const WINDOW_M = 3;

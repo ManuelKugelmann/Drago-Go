@@ -6,7 +6,10 @@ import { createBuilder } from '../src/map/three/builder.js';
 import { addArea } from '../src/map/three/area.js';
 import { eyeOf, overLand } from '../src/map/three/eye.js';
 import { HEIGHT_PX, HEIGHT_ZOOM, NET_M, NET_SIDE, createHeights, createRelief, heightsOf, hitLand } from '../src/map/three/relief.js';
-import { SQUARE_M, cutSquare, squaresOf } from '../src/map/three/squares.js';
+import { groundOf } from '../src/map/three/ground.js';
+import { WAY_M } from '../src/map/three/scale.js';
+import { CURRENT, CURRENT_STEPS, NOWHERE, SQUARE_M, WAY_STEPS, cutSquare, squaresOf } from '../src/map/three/squares.js';
+import { SURFACE } from '../src/map/three/surfaces.js';
 import { createFrame } from '../src/map/tiles/frame.js';
 
 const HERE = { lat: 48, lon: 11 };
@@ -32,12 +35,21 @@ test('heights: the colours of a picture are metres, and a hole in it is no abyss
 });
 
 test('relief: flat until heights are there, then the anchor is at 0 and the land follows what was measured', () => {
-    const { relief } = hilly();
+    const { heights, relief } = hilly(), gain = heights.gain();
+    assert.ok(gain > 1.5 && gain < 2.3, 'gentle hills are built steeper, or nobody would see them');
     assert.equal(createRelief().at(40, -90), 0);
     close(relief.at(0, 0), 0, 0.01);
-    for (let i = 0; i < 200; i++) { const x = (i * 37) % 900 - 450, y = (i * 53) % 700 - 350; close(relief.at(x, y), hills(x, y) - hills(0, 0), 1.6); }
+    for (let i = 0; i < 200; i++) { const x = (i * 37) % 900 - 450, y = (i * 53) % 700 - 350; close(relief.at(x, y), (hills(x, y) - hills(0, 0)) * gain, 1.6 * gain); }
     relief.share = 0.5;
-    close(relief.at(200, 100), (hills(200, 100) - hills(0, 0)) / 2, 1);
+    close(relief.at(200, 100), ((hills(200, 100) - hills(0, 0)) * gain) / 2, gain);
+});
+
+test('heights: mountains are as high as they are', () => {
+    const heights = createHeights(frame), relief = createRelief(), slope = (x) => 900 + x * 0.3;
+    heights.add(own, tileOf(own, slope));
+    relief.take(heights.around(0, 0));
+    assert.equal(heights.gain(), 1);
+    close(relief.at(600, 0), 180, 1);
 });
 
 test('heights: a neighbour that comes first does not say what 0 is', () => {
@@ -69,6 +81,34 @@ test('relief: no step anywhere, also where two tiles meet, one is missing or the
     relief.take(heights.around(edge, 0));
     smooth(relief, edge - 150, 15);
     smooth(relief, edge + (NET_SIDE / 2) * NET_M - 150, 0);
+});
+
+test('squares: paving follows its way, metre by metre, and everything else lies in the open', () => {
+    const street = { layer: 'transportation', kind: 'line', class: 'minor', props: {}, parts: [[[20, 20], [320, 60]]] }, meadow = { layer: 'park', kind: 'area', class: 'park', props: {}, parts: [[[[0, 0], [340, 0], [340, 340], [0, 340]]]] };
+    const mesh = groundOf([street, meadow]), square = squaresOf(mesh, [0, 0, SQUARE_M, SQUARE_M]).find((one) => one.col === 0 && one.row === 0), cut = cutSquare(mesh, square);
+    const long = Math.hypot(300, 40), [dx, dy] = [300 / long, 40 / long];
+    let paved = 0;
+    for (let i = 0; i < cut.points.length / 2; i++) {
+        const surface = cut.looks[i * 4 + 3], [u, v] = [cut.ons[i * 2], cut.ons[i * 2 + 1]];
+        if (surface !== SURFACE.paving) { assert.equal(u, NOWHERE); continue; }
+        const [x, y] = place(cut, square, i), along = (x - 20) * dx + (y - 20) * dy;
+        paved++;
+        if (along > 0 && along < long) close(u / WAY_STEPS, along, 0.1);
+        assert.ok(v / WAY_STEPS <= WAY_M.minor + 0.1);
+    }
+    assert.ok(paved > 12, 'cut along the net');
+});
+
+test('squares: a river runs with its line, a lake lies still', () => {
+    const water = (type, y) => ({ layer: 'water', kind: 'area', class: type, props: {}, parts: [[[[10, y], [300, y], [300, y + 40], [10, y + 40]]]] }), line = { layer: 'waterway', kind: 'line', class: 'river', props: {}, parts: [[[300, 40], [10, 40]]] };
+    const mesh = groundOf([water('river', 20), water('lake', 200), line]), square = squaresOf(mesh, [0, 0, SQUARE_M, SQUARE_M]).find((one) => one.col === 0 && one.row === 0), cut = cutSquare(mesh, square);
+    const seen = { river: 0, lake: 0 };
+    for (let i = 0; i < cut.points.length / 2; i++) {
+        if (cut.looks[i * 4 + 3] !== SURFACE.water) continue;
+        const [, y] = place(cut, square, i), [u, v] = [cut.ons[i * 2], cut.ons[i * 2 + 1]];
+        if (y > 100) { seen.lake++; assert.equal(u, NOWHERE); } else if (u > CURRENT - CURRENT_STEPS - 1) { seen.river++; close((u - CURRENT) / CURRENT_STEPS, -1, 0.01); close((v - CURRENT) / CURRENT_STEPS, 0, 0.01); }
+    }
+    assert.ok(seen.river > 4 && seen.lake > 4, JSON.stringify(seen));
 });
 
 /** A flat mesh of areas [x, y, side, colour, surface], poured one after the other. */

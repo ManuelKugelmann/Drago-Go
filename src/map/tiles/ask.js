@@ -20,6 +20,17 @@ export function inPolygon(x, y, rings) {
     return within;
 }
 
+/** The nearest point of a line: [x, y, and the direction of the line there, dx, dy]. */
+export function nearestOn(x, y, line) {
+    let best = null, least = Infinity;
+    for (let i = 0; i + 1 < line.length; i++) {
+        const [ax, ay] = line[i], dx = line[i + 1][0] - ax, dy = line[i + 1][1] - ay, long = dx * dx + dy * dy;
+        const t = long ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / long)) : 0, px = ax + t * dx, py = ay + t * dy, away = Math.hypot(px - x, py - y);
+        if (away < least) { least = away; best = [px, py, dx, dy]; }
+    }
+    return best;
+}
+
 /** Distance of a point from a line of points. */
 export function distanceToLine(x, y, line) {
     let best = Infinity;

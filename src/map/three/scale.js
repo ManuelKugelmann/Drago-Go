@@ -22,8 +22,8 @@ export const HOUSES_M = 620;
 export const FETCH_M = 900;
 /** Survey trees and scattered trees stand up to this distance. */
 export const TREES_M = 620;
-/** Tufts, flowers and small bushes up to this distance. */
-export const SMALL_PLANTS_M = 170;
+/** Tufts, flowers and small bushes stand up to this distance; they come up as the child walks: small at the second number, whole at the first. */
+export const SMALL_PLANTS_M = 220, COMING_UP_M = [115, 165];
 
 /** How wide a way is drawn. A little wider than it is, so that a path can be seen from up here. */
 export const WAY_M = { motorway: 15, trunk: 12, primary: 9.5, secondary: 8.5, tertiary: 7.5, minor: 6, service: 4, track: 3.4, path: 2.6, rail: 3, transit: 3, pier: 3 };

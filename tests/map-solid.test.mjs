@@ -1,11 +1,11 @@
 // The pure parts of the 3D map: the eye, the ground, the houses, the plants. The places are made up.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { VIEW, sizesOn } from '../src/map/three/scale.js';
+import { VIEW, WAY_M, sizesOn } from '../src/map/three/scale.js';
 import { dragonPoints, eyeOf, outOfSight, pixelsPerMetre, sideways, turnTowards } from '../src/map/three/eye.js';
 import { LAND, groundOf } from '../src/map/three/ground.js';
 import { blocksOf, raiseBlock, raised, wallOf } from '../src/map/three/houses.js';
-import { countedTrees, smallPlants, strewnTrees } from '../src/map/three/plants.js';
+import { besideWays, countedTrees, smallPlants, strewnTrees } from '../src/map/three/plants.js';
 import { REPEAT_M, SURFACE } from '../src/map/three/surfaces.js';
 import { CELLS, FILES, SHEET_SIDE } from '../src/map/three/sheet-cells.js';
 import { createFrame } from '../src/map/tiles/frame.js';
@@ -93,6 +93,25 @@ test('trees: counted ones are thinned, the same way every time, and none stands 
     assert.deepEqual(countedTrees(all, frame), plants);
     assert.equal(countedTrees(all.map((one) => ({ ...one, props: { ...one.props, im_wasser: 'ja' } })), frame).length, 0);
     assert.ok(plants.every(([, , height, cell]) => height > 0 && cell < SHEET_SIDE ** 2));
+});
+
+test('trees: none has its foot on a way, in the water or in a house', () => {
+    const line = (layer, type, points, props = {}) => ({ layer, kind: 'line', class: type, props, parts: [points] }), area = (layer, x, y) => ({ layer, kind: 'area', props: {}, parts: [[[[x, y], [x + 20, y], [x + 20, y + 20], [x, y + 20]]]] });
+    const things = [line('transportation', 'secondary', [[-100, 0], [100, 0]]), line('waterway', 'stream', [[-100, 30], [100, 30]]), area('water', 0, 50), area('building', 40, 50)];
+    const planted = besideWays([[5, 1, 10, 0], [9, 0, 10, 0], [5, -40, 10, 0], [5, 30.5, 10, 0], [10, 60, 10, 0], [50, 60, 10, 0]], () => things);
+    assert.equal(planted.length, 3, 'stream, lake and house have none');
+    for (const [, y] of planted) assert.ok(Math.abs(y) > WAY_M.secondary / 2 + 1);
+    assert.deepEqual(planted[2], [5, -40, 10, 0], 'where there is room it stays');
+    // between two streets with no room left
+    assert.equal(besideWays([[0, 3, 10, 0]], () => [line('transportation', 'minor', [[-50, 0], [50, 0]]), line('transportation', 'minor', [[-50, 6], [50, 6]])]).length, 0);
+});
+
+test('bushes stand at the walls of houses, outside, and leave the street free', () => {
+    const frame = createFrame(HERE), house = { box: [-20, -10, 20, 10], parts: [[[[-20, -10], [20, -10], [20, 10], [-20, 10], [-20, -10]]]] }, land = () => [{ layer: 'landuse', class: 'residential' }];
+    const bushes = smallPlants(HERE, 200, frame, land, [house]);
+    assert.ok(bushes.length >= 2 && bushes.length <= 14, String(bushes.length));
+    for (const [x, y] of bushes) assert.ok(Math.abs(x) > 21 || Math.abs(y) > 11);
+    assert.equal(smallPlants(HERE, 200, frame, () => [{ layer: 'transportation', class: 'minor' }], [house]).length, 0);
 });
 
 test('strewn trees and tufts: only where they may grow', () => {

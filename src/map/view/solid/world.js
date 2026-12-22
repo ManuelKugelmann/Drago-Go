@@ -40,11 +40,12 @@ function shadowOf({ points, darks, indices }) {
     return geometry;
 }
 
-/** A flat mesh: the height comes from the net. points: x, y; looks: red, green, blue, surface. */
-function groundOf({ points, looks, indices }) {
+/** A flat mesh: the height comes from the net. points: x, y; looks: red, green, blue, surface; ons: where on its way it lies (three/squares.js). */
+function groundOf({ points, looks, ons, indices }) {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(points, 2, points instanceof Uint16Array));
     geometry.setAttribute('look', new BufferAttribute(looks, 4));
+    if (ons) geometry.setAttribute('on', new BufferAttribute(ons, 2));
     geometry.setIndex(new BufferAttribute(indices, 1));
     return geometry;
 }
@@ -55,7 +56,7 @@ function bareLand() {
         for (let i = 0; i < wide; i++) {
             const at = j * wide + i;
             points.push(i - BARE, j - BARE);
-            looks.push(...LAND.map((part) => Math.round(part * 255)), SURFACE.earth);
+            looks.push(...LAND.map((part) => Math.round(part * 255)), SURFACE.grass);
             if (i < wide - 1 && j < wide - 1) indices.push(at, at + 1, at + wide + 1, at, at + wide + 1, at + wide);
         }
     }

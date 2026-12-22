@@ -4,8 +4,8 @@ import { thingsUnder } from '../tiles/ask.js';
 import { createKnown, edgesOf } from '../tiles/known.js';
 import { groundOf } from './ground.js';
 import { blocksOf, raiseBlock } from './houses.js';
-import { countedTrees, grovesOf, smallPlants, strewnTrees } from './plants.js';
-import { FETCH_M, HOUSES_M, SMALL_PLANTS_M, TREES_M } from './scale.js';
+import { besideWays, countedTrees, grovesOf, smallPlants, strewnTrees } from './plants.js';
+import { COMING_UP_M, FETCH_M, HOUSES_M, SMALL_PLANTS_M, TREES_M } from './scale.js';
 import { signsAround, signsOf } from './signs.js';
 import { shadowsOf } from './shadows.js';
 import { SQUARE_M, cutSquare, squaresOf } from './squares.js';
@@ -14,7 +14,7 @@ export const PIECE_ZOOM = 14, TREE_ZOOM = 15;
 /** Added to the distance: ground comes before the houses on it, plants after the houses close by. */
 const LATER = { ground: -2000, small: 60, trees: 150 };
 /** Plants that follow the child are planted anew when it has walked this far. */
-const REPLANT_M = { small: SMALL_PLANTS_M / 4, strewn: TREES_M / 5 };
+const REPLANT_M = { small: SMALL_PLANTS_M - COMING_UP_M[1], strewn: TREES_M / 5 };
 /** After so many metres it is asked anew which street signs are near. */
 const SIGNS_AGAIN_M = 50;
 
@@ -31,7 +31,7 @@ export function packed({ positions, colors, uvs, surfaces, stands, indices }) {
  * counted: whether there is a survey of the trees (else they are strewn).
  * send(message): something is ready –
  *   { what: 'ground', key, x, y: the lower left corner of the square, mesh }, { what: 'block', key, x, y: its middle, mesh, shadow: shadows.js }, { what: 'grove', key, spots: Float32Array of
- *   x, y, height, cell }, { what: 'signs', list: all street signs that stand now, [{ name, x, y }] }, { what: 'drop', key }: take down what is called so or begins with it and a space.
+ *   x, y, height, cell }, { what: 'signs', list: all street names that are written now (signs.js) }, { what: 'drop', key }: take down what is called so or begins with it and a space.
  */
 export function createLand(frame, { counted }, send) {
     const pieces = new Map(); // key -> { edges, things: until it is prepared, ground: all of it, squares, blocks: [{ …, key, up }], signs }
@@ -81,12 +81,15 @@ export function createLand(frame, { counted }, send) {
             }
         }
         for (const [key, wood] of woods) {
-            if (!wood.things) continue;
+            const [left, low, right, top] = wood.edges, { lat, lon } = frame.toPlace((left + right) / 2, (low + top) / 2);
+            // where the ways run has to be known first
+            if (!wood.things || !known.has(lat, lon)) continue;
             jobs.push([away(wood.edges, here) + LATER.trees, () => {
                 const [x0, y0, x1, y1] = wood.edges;
                 // the overlap with the neighbour belongs to the neighbour
                 const own = countedTrees(wood.things, frame).filter(([x, y]) => x >= x0 && x < x1 && y >= y0 && y < y1);
-                for (const [name, plants] of grovesOf(own)) send({ what: 'grove', key: `${key} ${name}`, spots: Float32Array.from(plants.flat()) });
+                const near = (x, y) => { const at = frame.toPlace(x, y); return known.near(at.lat, at.lon); };
+                for (const [name, plants] of grovesOf(besideWays(own, near))) send({ what: 'grove', key: `${key} ${name}`, spots: Float32Array.from(plants.flat()) });
                 wood.things = null;
             }]);
         }
@@ -94,7 +97,7 @@ export function createLand(frame, { counted }, send) {
             if (one.at) continue;
             jobs.push([key === 'small' ? LATER.small : LATER.trees, () => {
                 one.at = here;
-                send({ what: 'grove', key, spots: Float32Array.from(one.plants(frame.toPlace(...here), one.reach, frame, under).flat()) });
+                send({ what: 'grove', key, spots: Float32Array.from(one.plants(frame.toPlace(...here), one.reach, frame, under, known.of('building')).flat()) });
             }]);
         }
         if (!signsAt) {

@@ -5,6 +5,11 @@
 export const HEIGHT_ZOOM = 12, HEIGHT_PX = 512;
 /** The net: how wide its meshes are, and how many nodes it has on each side. It lies around the child and moves on with it. */
 export const NET_M = 45, NET_SIDE = 128;
+/**
+ * Gentle land is built steeper than it is, or nobody would see its hills: up to 1 + STEEPER times as high where everything within LOOK_M
+ * lies at one height, and true to life from GENTLE_M of difference on. The same everywhere in a frame.
+ */
+const STEEPER = 1.3, GENTLE_M = 300, LOOK_M = 1500;
 /** When the child is this far from the middle of the net, a new one is made around it. */
 const MOVE_ON_M = 1200;
 
@@ -19,7 +24,7 @@ export function heightsOf(rgba) {
 export function createHeights(frame, zoom = HEIGHT_ZOOM) {
     const tiles = new Map(); // 'x/y' -> { x, y, heights: HEIGHT_PX x HEIGHT_PX, from the upper left }
     const corner = frame.ofTile(0, 0, zoom), perMetre = HEIGHT_PX / corner.size;
-    let base = null, middle = null, last = null;
+    let base = null, gain = 1, middle = null, last = null;
 
     /** The height at a point of the height pictures; beyond what is known, the nearest that is. */
     function read(px, py) {
@@ -42,13 +47,21 @@ export function createHeights(frame, zoom = HEIGHT_ZOOM) {
         return (read(ix, iy) * (1 - fx) + read(ix + 1, iy) * fx) * (1 - fy) + (read(ix, iy + 1) * (1 - fx) + read(ix + 1, iy + 1) * fx) * fy;
     }
 
+    function gainHere() {
+        let low = Infinity, high = -Infinity;
+        for (let x = -LOOK_M; x <= LOOK_M; x += LOOK_M / 6) for (let y = -LOOK_M; y <= LOOK_M; y += LOOK_M / 6) { const at = measured(x, y); low = Math.min(low, at); high = Math.max(high, at); }
+        return 1 + STEEPER * Math.max(0, 1 - (high - low) / GENTLE_M);
+    }
+
     return {
+        /** So many times as high as they are the hills of the net stand. */
+        gain: () => gain,
         add({ x, y }, heights) {
             tiles.set(`${x}/${y}`, { x, y, heights });
             middle = null;
             // only the tile with the anchor knows what 0 is
             const at = [-corner.left / corner.size, corner.top / corner.size].map(Math.floor);
-            if (x === at[0] && y === at[1]) base ??= measured(0, 0);
+            if (x === at[0] && y === at[1] && base === null) { base = measured(0, 0); gain = gainHere(); }
         },
         drop({ x, y }) { tiles.delete(`${x}/${y}`); last = null; },
         /** Metres above the sea at a place; null until the tile with the anchor is there. */
@@ -58,7 +71,7 @@ export function createHeights(frame, zoom = HEIGHT_ZOOM) {
             if (base === null || !tiles.size || (middle && Math.hypot(x - middle[0], y - middle[1]) < MOVE_ON_M)) return null;
             middle = [x, y];
             const col = Math.round(x / NET_M) - NET_SIDE / 2, row = Math.round(y / NET_M) - NET_SIDE / 2, heights = new Float32Array(NET_SIDE ** 2);
-            for (let j = 0; j < NET_SIDE; j++) for (let i = 0; i < NET_SIDE; i++) heights[j * NET_SIDE + i] = measured((col + i) * NET_M, (row + j) * NET_M) - base;
+            for (let j = 0; j < NET_SIDE; j++) for (let i = 0; i < NET_SIDE; i++) heights[j * NET_SIDE + i] = (measured((col + i) * NET_M, (row + j) * NET_M) - base) * gain;
             return { col, row, heights };
         }
     };

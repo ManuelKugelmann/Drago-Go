@@ -2,6 +2,7 @@
 // the order they are poured. It is drawn without depth, so what is poured later lies on top. Pure.
 import { WORLD_COLORS } from '../../data/palette.js';
 import { cleanRing } from '../skeletonRoof.js';
+import { nearestOn } from '../tiles/ask.js';
 import { addArea } from './area.js';
 import { createBuilder } from './builder.js';
 import { signedArea, widened, wound } from './rings.js';
@@ -12,10 +13,13 @@ import { addWay } from './way.js';
 const rgb = (hex) => [parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255];
 const darker = (color, by) => color.map((c) => c * (1 - by));
 const COLORS = Object.fromEntries(Object.entries(WORLD_COLORS).map(([name, hex]) => [name, rgb(hex)]));
-export const LAND = COLORS.land;
+/** Land of which the map says nothing: rough grass, no desert. */
+export const LAND = rgb('#c3cb94');
+/** Ploughed land. The material parts it into fields, each a little different. */
+const FIELD = rgb('#b8996c');
 
 const COVER = {
-    wood: [COLORS.wood, SURFACE.wood], grass: [COLORS.grass, SURFACE.grass], farmland: [COLORS.land, SURFACE.field],
+    wood: [COLORS.wood, SURFACE.wood], grass: [COLORS.grass, SURFACE.grass], farmland: [FIELD, SURFACE.field],
     sand: [COLORS.sand, SURFACE.earth], ice: [COLORS.ice, SURFACE.plain], wetland: [COLORS.wetland, SURFACE.grass], rock: [COLORS.rail, SURFACE.gravel]
 };
 /** Small ways first, so the large ones run over them. */
@@ -26,13 +30,36 @@ const EARTHY = new Set(['path', 'track', 'pier']);
 const STRIP_M = 1.3, STRIP_FROM_M2 = 25;
 const STRIPS = [[COLORS.road, SURFACE.paving], [COLORS.path, SURFACE.gravel], [darker(COLORS.grass, 0.16), SURFACE.grass], [darker(COLORS.path, 0.12), SURFACE.earth]];
 
+/** What along says of a river: RUNS + the east part of its direction, and the north part. */
+export const RUNS = -3;
+/** So far from its line a river may still reach. */
+const RIVER_M = 300;
+
+/** The direction of the current at a point, or null. The lines of the map run downstream. */
+function currentAt(x, y, streams) {
+    let run = null, least = RIVER_M;
+    for (const { parts, box } of streams) {
+        if (box && (x < box[0] - RIVER_M || x > box[2] + RIVER_M || y < box[1] - RIVER_M || y > box[3] + RIVER_M)) continue;
+        for (const line of parts) {
+            if (line.length < 2) continue;
+            const [px, py, dx, dy] = nearestOn(x, y, line), away = Math.hypot(px - x, py - y), long = Math.hypot(dx, dy);
+            if (away < least && long) { least = away; run = [dx / long, dy / long]; }
+        }
+    }
+    return run;
+}
+
 /**
- * things: of one map piece (tiles/decode.js). -> { positions, colors, surfaces, indices }
+ * things: of one map piece (tiles/decode.js). -> { positions, colors, surfaces, along, indices }; along: for every corner of a way the metres
+ * along it and across it, so paving follows the street and water flows; for the corners of a river RUNS plus the direction of its current;
+ * -1 for everything else.
  * The piece reaches a little over its edge into its neighbours; it is cut off there (squares.js), and with it the straight lines where shores and woods were cut.
  */
 export function groundOf(things) {
     const builder = createBuilder({ colors: true, surfaces: true });
     const pour = (surface, add) => { builder.paint(surface); add(); };
+    const ribbons = []; // [first corner, the one after its last, width]
+    const ribbon = (line, width, look) => { const from = builder.count; addWay(builder, line, width, look); ribbons.push([from, builder.count, width]); };
     const of = (layer, kind) => things.filter((thing) => thing.layer === layer && thing.kind === kind);
     const areas = (list, look) => {
         for (const thing of list) {
@@ -54,11 +81,15 @@ export function groundOf(things) {
 
     const lakes = of('water', 'area');
     const streams = of('waterway', 'line').filter((one) => one.props.brunnel !== 'tunnel');
-    const flow = (extra, color, surface) => pour(surface, () => { for (const one of streams) for (const line of one.parts) addWay(builder, line, (STREAM_M[one.class] ?? 2) + extra, { color }); });
+    const flow = (extra, color, surface) => pour(surface, () => { for (const one of streams) for (const line of one.parts) ribbon(line, (STREAM_M[one.class] ?? 2) + extra, { color }); });
     flow(1.8, darker(COLORS.water, 0.35), SURFACE.plain);
     edges(lakes, darker(COLORS.water, 0.35), 2.6);
-    areas(lakes, () => [COLORS.water, SURFACE.water]);
     flow(0, COLORS.water, SURFACE.water);
+    const isRiver = (one) => one.class === 'river', water = () => [COLORS.water, SURFACE.water];
+    areas(lakes.filter((one) => !isRiver(one)), water);
+    const river = [builder.count];
+    areas(lakes.filter(isRiver), water);
+    river.push(builder.count);
 
     for (const { props, parts } of of('building', 'area')) {
         if (props.hide_3d || props.render_min_height) continue;
@@ -78,13 +109,18 @@ export function groundOf(things) {
     pour(SURFACE.plain, () => { for (const one of roads) for (const line of one.parts) addWay(builder, line, WAY_M[one.class] + (EARTHY.has(one.class) ? 0.8 : 1.6), { color: EARTHY.has(one.class) ? darker(COLORS.path, 0.22) : COLORS.roadEdge }); });
     for (const one of roads) {
         const [color, surface] = EARTHY.has(one.class) ? [COLORS.path, SURFACE.gravel] : [COLORS.road, SURFACE.paving];
-        pour(surface, () => { for (const line of one.parts) addWay(builder, line, WAY_M[one.class], { color }); });
+        pour(surface, () => { for (const line of one.parts) ribbon(line, WAY_M[one.class], { color }); });
     }
     pour(SURFACE.gravel, () => {
         for (const one of rails) for (const line of one.parts) addWay(builder, line, WAY_M.rail, { color: COLORS.rail });
         for (const one of rails) for (const line of one.parts) addWay(builder, line, 1, { color: darker(COLORS.rail, 0.35) });
     });
 
-    const { positions, colors, surfaces, indices } = builder.mesh();
-    return { positions, colors, surfaces, indices };
+    const { positions, uvs, colors, surfaces, indices } = builder.mesh(), along = new Float32Array(uvs.length).fill(-1);
+    for (const [from, to, width] of ribbons) for (let i = from; i < to; i++) { along[i * 2] = uvs[i * 2]; along[i * 2 + 1] = uvs[i * 2 + 1] * width; }
+    for (let i = river[0]; i < river[1]; i++) {
+        const run = currentAt(positions[i * 3], positions[i * 3 + 1], streams);
+        if (run) { along[i * 2] = RUNS + run[0]; along[i * 2 + 1] = run[1]; }
+    }
+    return { positions, colors, surfaces, along, indices };
 }

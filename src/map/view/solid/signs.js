@@ -1,15 +1,15 @@
-// The street signs in the scene: small wooden boards on a post, turned to the eye like the trees. All of them are painted
-// on one picture and drawn in one go.
+// The names of the streets in the scene: they float over their street and run along it. All of them are painted on one
+// picture and drawn in one go.
 import { BufferAttribute, CanvasTexture, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh } from 'three';
 import { canvasOf } from '../../drawn.js';
-import { MOST_SIGNS, nameLines } from '../../three/signs.js';
+import { MOST_SIGNS } from '../../three/signs.js';
 import { signMaterial } from './materials.js';
 import { LAYER } from './world.js';
 
-/** The picture: rows of signs, two beside each other. */
-const CELL_W = 384, CELL_H = 96, COLS = 2, ROWS = MOST_SIGNS / COLS;
+/** The picture: rows of names, two beside each other. */
+const CELL_W = 512, CELL_H = 64, COLS = 2, ROWS = MOST_SIGNS / COLS;
 /** How high a cell stands in the scene, in metres, and the letters on it, in points of the picture. */
-const CELL_M = 11, LETTERS_PX = 30;
+const CELL_M = 6, LETTERS_PX = 42;
 
 const quad = () => {
     const geometry = new InstancedBufferGeometry();
@@ -18,7 +18,7 @@ const quad = () => {
     return geometry;
 };
 
-/** -> { show([{ name, x, y }]): the signs that stand from now on, material } */
+/** -> { show([{ name, x, y, turn }]): the names that are written from now on, material } */
 export function createSigns(scene) {
     const [canvas, ctx] = canvasOf(CELL_W * COLS, CELL_H * ROWS), texture = new CanvasTexture(canvas);
     texture.premultiplyAlpha = true;
@@ -31,33 +31,25 @@ export function createSigns(scene) {
     scene.add(mesh);
 
     function paint(name, x, y) {
-        const lines = nameLines(name);
         let size = LETTERS_PX;
         const font = () => { ctx.font = `700 ${size}px system-ui, sans-serif`; };
         font();
-        const widest = () => Math.max(...lines.map((line) => ctx.measureText(line).width));
-        while (widest() > CELL_W - 36 && size > 16) { size -= 2; font(); }
-        const row = size * 1.05, w = widest() + 26, h = row * lines.length + 12, left = x + (CELL_W - w) / 2, top = y + CELL_H - h - 18;
-        // the post, then the board with its edge
-        ctx.fillStyle = '#6b4423';
-        ctx.fillRect(x + CELL_W / 2 - 4, top + h - 4, 8, 22);
-        ctx.beginPath();
-        ctx.roundRect(left, top, w, h, 10);
-        ctx.fillStyle = '#a8733f';
-        ctx.fill();
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = '#6b4423';
-        ctx.stroke();
-        ctx.fillStyle = '#fff6df';
+        while (ctx.measureText(name).width > CELL_W - 24 && size > 18) { size -= 2; font(); }
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        lines.forEach((line, i) => ctx.fillText(line, x + CELL_W / 2, top + 7 + row * (i + 0.5)));
+        ctx.lineJoin = 'round';
+        // dark brown around cream letters: to be read on stone, on grass and at night
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = '#5a3a1e';
+        ctx.strokeText(name, x + CELL_W / 2, y + CELL_H / 2);
+        ctx.fillStyle = '#fff6df';
+        ctx.fillText(name, x + CELL_W / 2, y + CELL_H / 2);
     }
 
     return {
         material: mesh.material,
         show(signs) {
-            const spots = new Float32Array(signs.length * 4);
+            const spots = new Float32Array(signs.length * 4), turns = Float32Array.from(signs, (one) => one.turn);
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             signs.forEach(({ name, x, y }, i) => {
                 const col = i % COLS, row = Math.floor(i / COLS);
@@ -68,6 +60,7 @@ export function createSigns(scene) {
             mesh.geometry.dispose();
             mesh.geometry = quad();
             mesh.geometry.setAttribute('spot', new InstancedBufferAttribute(spots, 4));
+            mesh.geometry.setAttribute('turn', new InstancedBufferAttribute(turns, 1));
             mesh.visible = signs.length > 0;
         }
     };

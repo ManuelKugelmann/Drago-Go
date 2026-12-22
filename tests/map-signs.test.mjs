@@ -1,17 +1,19 @@
-// The street signs of the 3D map: which names, where, and how they are written. Made-up streets.
+// The street names of the 3D map: which names, and where. Made-up streets.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MOST_SIGNS, SIGNS_M, nameLines, signsAround, signsOf } from '../src/map/three/signs.js';
+import { MOST_SIGNS, SIGNS_M, signsAround, signsOf } from '../src/map/three/signs.js';
 
 const EDGES = [-800, -800, 800, 800];
 const street = (name, line, kind = 'minor', props = {}) => ({ layer: 'transportation_name', class: kind, kind: 'line', parts: [line], props: { name, ...props } });
 const apart = (signs) => { let least = Infinity; for (const a of signs) for (const b of signs) if (a !== b) least = Math.min(least, Math.hypot(a.x - b.x, a.y - b.y)); return least; };
 
-test('signs: one at the edge of a street, several along a long one, none for a stub', () => {
+test('signs: one in the middle of a street and along it, several on a long one, none for a stub', () => {
     const [sign, ...more] = signsOf([street('Kurze Gasse', [[0, 0], [100, 0]])], EDGES);
     assert.equal(more.length, 0);
-    assert.equal(sign.x, 50);
-    assert.ok(Math.abs(sign.y) > 2 && Math.abs(sign.y) < 6);
+    assert.deepEqual([sign.x, sign.y, sign.turn], [50, 0, 0]);
+    const [bent] = signsOf([street('Schräge Gasse', [[0, 0], [60, 60]])], EDGES);
+    assert.ok(Math.abs(bent.turn - Math.PI / 4) < 1e-9);
+    assert.equal(signsOf([street('B', [[0, 0], [100, 0]])], EDGES).length, 0, 'the way of an airfield');
     assert.equal(signsOf([street('Stummel', [[0, 0], [30, 0]])], EDGES).length, 0);
     const long = signsOf([street('Lange Straße', [[-600, 0], [0, 0], [600, 0]])], EDGES);
     assert.ok(long.length >= 4 && apart(long) >= 190);
@@ -34,11 +36,4 @@ test('signs: around the child only so many, none too far and none on top of anot
     assert.equal(signs.length, MOST_SIGNS);
     assert.ok(signs.every((one) => Math.hypot(one.x, one.y) <= SIGNS_M));
     assert.ok(apart(signs) >= 53);
-});
-
-test('signs: a long name stands in two lines, and no word is cut', () => {
-    assert.deepEqual(nameLines('Schulstraße'), ['Schulstraße']);
-    assert.deepEqual(nameLines('Balthasar-Neumann-Straße'), ['Balthasar-', 'Neumann-Straße']);
-    assert.deepEqual(nameLines('Platz der Blumenkinder'), ['Platz der', 'Blumenkinder']);
-    assert.deepEqual(nameLines('Unteilbarergemeindeweg'), ['Unteilbarergemeindeweg']);
 });
