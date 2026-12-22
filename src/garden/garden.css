@@ -39,9 +39,49 @@
     font-size: 16px;
 }
 
-.garden-viewport {
+/* the landscape: layers behind the scrolling lawn and plants in front of it, moved by parallax/layers.js */
+.garden-stage {
+    position: relative;
+    width: 100%;
+    margin: 0 auto;
     flex: 1 1 0;
     min-height: 150px;
+    overflow: hidden;
+    background: linear-gradient(#9fd8f5, #e9f7e4 45%);
+}
+
+.garden-layer {
+    position: absolute;
+    left: 0;
+    pointer-events: none;
+    background: 0 100% / auto 100% repeat-x;
+}
+
+.garden-layer > svg,
+.garden-lawn > svg {
+    display: block;
+    width: auto;
+    height: 100%;
+}
+
+.garden-sky { background-size: cover; }
+
+.garden-front {
+    bottom: 0;
+    height: 30%;
+}
+
+.garden-plant { position: absolute; }
+
+.garden-lawn {
+    position: absolute;
+    inset: 0;
+    background: center / 100% 100% no-repeat;
+}
+
+.garden-viewport {
+    position: relative;
+    height: 100%;
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior: contain;
@@ -54,6 +94,7 @@
 
 .garden-picture,
 .garden-picture svg {
+    position: relative;
     display: block;
     width: 100%;
     height: 100%;

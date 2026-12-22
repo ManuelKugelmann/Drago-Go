@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STEPS } from '../src/data/garden.js';
+import { SCENE, STEPS } from '../src/data/garden.js';
+import { BEHIND, FRONT_SPEED, PLANTS, drawnLayers } from '../src/garden/landscape.js';
 import { SHAPES, sceneSvg } from '../src/garden/scene.js';
 
 const all = (look) => ({ done: Object.fromEntries(STEPS.map((step) => [step.id, step.looks[Math.min(look, step.looks.length - 1)].id])) });
@@ -29,4 +30,27 @@ test('a finished step changes the picture, and so does another look', () => {
 test('a place that can be restored now carries a star; a finished garden has none', () => {
     assert.ok(sceneSvg({ done: {} }).includes('#ffd75a" stroke'));
     assert.ok(!sceneSvg(all(0)).includes('#ffd75a" stroke'));
+});
+
+test('wild places take painted plants when their pictures are there, and none are left in a finished garden', () => {
+    const art = (name) => `art/${name}.webp`;
+    assert.ok(!sceneSvg({ done: {} }).includes('<image'));
+    assert.ok(sound(sceneSvg({ done: {} }, art)) && sceneSvg({ done: {} }, art).includes('href="art/bush.webp"'));
+    assert.ok(!sceneSvg(all(0), art).includes('<image'));
+});
+
+test('every layer of the landscape has a drawing to fall back on, and far ones move less', () => {
+    const drawn = drawnLayers();
+    for (const id of [...BEHIND.map((layer) => layer.id), 'lawn']) assert.ok(sound(drawn[id]), id);
+    BEHIND.forEach((layer, i) => assert.ok(layer.speed < 1 && (i === 0 || layer.speed > BEHIND[i - 1].speed), layer.id));
+});
+
+test('no plant in front hides what stands low in the scene once it is brought to the middle', () => {
+    for (const view of [390, 480, 560]) for (const step of STEPS.filter((one) => one.at[1] >= 550)) {
+        const pan = Math.max(0, Math.min(SCENE.width - view, step.at[0] - view / 2));
+        for (const plant of PLANTS) {
+            const away = Math.abs(plant.x - FRONT_SPEED * pan - (step.at[0] - pan));
+            assert.ok(away > plant.height * 0.4 + 20, `${step.id} behind ${plant.art} at ${plant.x} (view ${view}): ${Math.round(away)}`);
+        }
+    }
 });

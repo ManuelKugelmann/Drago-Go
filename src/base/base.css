@@ -14,13 +14,14 @@
     position: absolute;
     left: 0;
     top: 0;
-    height: calc(100% - var(--front));
+    height: 0; /* what floats and grows here hangs over; a layer as high as the scene would cost graphics memory */
     pointer-events: none;
-    will-change: transform;
 }
-.base-far > svg, .base-rock svg { display: block; width: 100%; height: 100%; }
-.base-cloud, .base-vine, .base-light { position: absolute; pointer-events: none; }
-.base-cloud svg, .base-vine svg { display: block; width: 100%; height: auto; }
+.base-plants { top: auto; bottom: var(--front); }
+.base-cloud, .base-islet, .base-vine, .base-plant, .base-light { position: absolute; pointer-events: none; }
+.base-cloud > *, .base-islet > * { display: block; width: 100%; height: auto; }
+.base-vine > * { display: block; width: auto; height: 100%; }
+.base-plant { bottom: -8px; }
 .base-vine { transform: translateX(-50%); transform-origin: 50% 0; }
 .base-light {
     aspect-ratio: 1;
@@ -46,7 +47,23 @@
 }
 .base-scroll::-webkit-scrollbar { display: none; }
 .base-world { position: relative; height: 100%; margin: 0 auto; }
-.base-rock { position: absolute; inset: 0; }
+.base-pans { overflow-x: clip; } /* a dragon at the right end must not make the page longer than the layers know */
+.base-rock { position: absolute; inset: 0; pointer-events: none; }
+
+/* the rock, back to front: the back walls of the caverns, then one still sheet with arches, ladders and the face */
+.base-face, .base-sheet { position: absolute; inset: 0; }
+.base-sheet > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.base-room, .base-arch { position: absolute; overflow: hidden; }
+.base-wall { position: absolute; inset: 0; background: #3b2a2c center / 100% 100% no-repeat; }
+.base-wall > svg { display: block; width: 100%; height: 100%; }
+.base-arch { background: center / 100% 100% no-repeat; }
+.base-corner { position: absolute; bottom: 4px; translate: -50% 0; filter: brightness(0.8) saturate(0.75); } /* it stands back in the cavern */
+.base-top-plant { position: absolute; translate: -50% 0; }
+/* the cave mouth is open to the left: only the right column stands, and the sky itself shines in */
+.base-arch-mouth { background-size: 150% 100%; background-position: 100% 0; }
+.base-room-mouth, .base-arch-mouth { mask-image: linear-gradient(to right, transparent 24%, #000 58%); }
+.base-arch-closed::after { content: ''; position: absolute; inset: 0; background: rgb(22 15 18 / 0.74); } /* nobody has been in there yet */
+.base-shade { opacity: 0; }
 
 /* ---------- things and dragons in the rooms ---------- */
 
@@ -321,8 +338,13 @@
 .base-night { --base-day: #2c4278; background: linear-gradient(#0f1a3c, #263a6b 60%, #40548a); }
 .base-dusk .base-far { opacity: 0.6; }
 .base-night .base-far { opacity: 0.25; }
-.base-dusk .base-rock, .base-dusk .base-stage { filter: brightness(0.9); }
-.base-night .base-rock, .base-night .base-stage { filter: brightness(0.72) saturate(0.85); }
+.base-dusk .base-stage { filter: brightness(0.9); }
+.base-night .base-stage { filter: brightness(0.72) saturate(0.85); }
+/* a veil on the rock instead of a filter: its caverns move while the child pans */
+.base-dusk .base-shade { opacity: 0.1; }
+.base-night .base-shade { opacity: 0.32; }
+.base-dusk .base-plant, .base-dusk .base-vine, .base-dusk .base-top-plant { filter: brightness(0.88); }
+.base-night .base-plant, .base-night .base-vine, .base-night .base-top-plant { filter: brightness(0.6) saturate(0.85); }
 .base-night .base-light, .base-dusk .base-light { scale: 1.35; }
 .base-starglow { transform-box: fill-box; transform-origin: center; transition: opacity 1s; }
 .base-dusk .base-starglow { opacity: 0.6; }

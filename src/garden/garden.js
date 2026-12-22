@@ -4,11 +4,14 @@ import { artPath } from '../art.js';
 import { kitMark } from '../kit/kit.js';
 import { SCENE, STEPS } from '../data/garden.js';
 import { dragonImage } from '../dragons/canvas.js';
+import { followPan, paintedLayer, paintedPiece } from '../parallax/layers.js';
+import { layerShift, layerWidth } from '../parallax/maths.js';
 import { load, update } from '../storage/storage.js';
 import { spentOnBase, validBase } from '../base/rules.js';
 import { earnedStars } from './earn.js';
+import { BEHIND, FRONT_SPEED, PLANTS, PLANT_SUNK, drawnLayers } from './landscape.js';
 import { finish, validGarden } from './rules.js';
-import { SHAPES, sceneSvg } from './scene.js';
+import { SHAPES, WILD_PLANTS, sceneSvg } from './scene.js';
 import { gardenView, missingText } from './view.js';
 
 const DRAGON_SPOTS = [[330, 610], [770, 615], [1160, 605], [1480, 500], [70, 470]]; // scene places for up to five friends
@@ -34,6 +37,41 @@ function lookPicture(step, look) {
 // The stars the garden can spend: what was earned, minus what discoveries in the dragons' home have cost.
 const gardenStars = async () => Math.max(0, await earnedStars() - spentOnBase(validBase(await load('base', null))));
 
+// Puts the painted landscape round the scrolling lawn: sky and trees behind it, plants in front. -> { leave() }
+function createLandscape(stage, viewport, lawn) {
+    const drawn = drawnLayers();
+    paintedLayer(lawn, 'garden/lawn', drawn.lawn);
+    const layers = BEHIND.map(({ id, art, speed, top, height }) => {
+        const node = paintedLayer(element('div', `garden-layer garden-${id}`), art, drawn[id]);
+        node.style.top = `${(top / SCENE.height) * 100}%`;
+        node.style.height = `${(height / SCENE.height) * 100}%`;
+        return { node, speed };
+    });
+    const front = element('div', 'garden-layer garden-front'), low = SCENE.height * 0.3; // the layer is only as high as its plants
+    const plants = PLANTS.map((plant) => {
+        const node = paintedPiece('garden-plant', plant.art);
+        const whole = plant.height / (1 - PLANT_SUNK);
+        node.style.height = `${(whole / low) * 100}%`;
+        node.style.bottom = `${((plant.height - whole) / low) * 100}%`;
+        node.style.transform = `translateX(-50%)${plant.turned ? ' scaleX(-1)' : ''}`;
+        front.append(node);
+        return { node, x: plant.x };
+    });
+    stage.append(...layers.map((layer) => layer.node), viewport, front);
+    layers.push({ node: front, speed: FRONT_SPEED });
+
+    const pan = followPan(viewport);
+    const watcher = new ResizeObserver(() => {
+        stage.style.maxWidth = `${viewport.clientHeight * SCENE.width / SCENE.height}px`; // a window wider than the garden shows all of it in the middle
+        const view = viewport.clientWidth, unit = viewport.clientHeight / SCENE.height, wide = SCENE.width * unit;
+        for (const { node, speed } of layers) node.style.width = `${layerWidth(view, wide, speed)}px`;
+        for (const { node, x } of plants) node.style.left = `${x * unit}px`;
+        pan.set(layers.map(({ node, speed }) => ({ node, ...layerShift(view, wide, speed) })));
+    });
+    watcher.observe(viewport);
+    return { leave() { watcher.disconnect(); pan.stop(); } };
+}
+
 /** Opens the garden over the map. Resolves when the child closes it. */
 export async function openGarden() {
     const friends = (await load('friends', [])).slice(0, DRAGON_SPOTS.length);
@@ -51,16 +89,19 @@ export async function openGarden() {
         const count = element('p', 'garden-stars');
         const back = button('garden-close secondary', 'Zurück');
         header.append(title, count, back);
+        const stage = element('div', 'garden-stage');
         const viewport = element('div', 'garden-viewport');
         const scene = element('div', 'garden-scene');
         scene.style.aspectRatio = `${SCENE.width} / ${SCENE.height}`;
         const picture = element('div', 'garden-picture');
-        scene.append(picture);
+        const lawn = element('div', 'garden-lawn');
+        scene.append(lawn, picture);
         viewport.append(scene);
+        const landscape = createLandscape(stage, viewport, lawn);
         const say = element('p', 'garden-say');
         say.setAttribute('role', 'status');
         const panel = element('div', 'garden-panel');
-        screen.append(header, viewport, say, panel);
+        screen.append(header, stage, say, panel);
 
         friends.forEach((friend, index) => {
             const spot = element('div', 'garden-dragon');
@@ -73,6 +114,11 @@ export async function openGarden() {
                 // no canvas: the garden simply shows no dragons
             }
         });
+        // the wild places are drawn until the painted plants are there
+        let wildArt;
+        const plantArt = (name) => artPath(`sprites/${name}`);
+        Promise.all(WILD_PLANTS.map((name) => Object.assign(new Image(), { src: plantArt(name) }).decode()))
+            .then(() => { wildArt = plantArt; picture.innerHTML = sceneSvg(garden, wildArt); }, () => {});
         const speaker = () => (friends.length ? `${friends[Math.floor(Math.random() * friends.length)].name}: ` : '');
 
         // Brings a scene place into the middle of the screen.
@@ -82,7 +128,7 @@ export async function openGarden() {
             const view = gardenView(stars, garden);
             count.innerHTML = `${kitMark('star', '⭐')} ${view.balance}`;
             count.setAttribute('aria-label', `${view.balance} Sterne`);
-            picture.innerHTML = sceneSvg(garden, artPath('garden'));
+            picture.innerHTML = sceneSvg(garden, wildArt);
             panel.replaceChildren();
             panel.append(element('p', 'garden-progress', `${view.done} von ${view.total} geschafft`));
             if (view.complete) say.textContent = COMPLETE;
@@ -116,7 +162,7 @@ export async function openGarden() {
             panel.append(looks, other);
         }
 
-        back.addEventListener('click', () => { screen.remove(); done(); });
+        back.addEventListener('click', () => { landscape.leave(); screen.remove(); done(); });
         document.body.append(screen);
         showSteps();
         if (!garden.done[STEPS[0].id]) say.textContent = WELCOME;
