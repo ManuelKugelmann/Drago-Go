@@ -3,10 +3,11 @@ import { MATHS_BY_GRADE, HIGHEST_GRADE } from '../data/curriculum.js';
 import { weighted } from './chance.js';
 import { levelOf, MATHS } from './topics.js';
 import * as primary from './maths-primary.js';
+import * as quantities from './maths-quantities.js';
 import * as secondary from './maths-secondary.js';
 import * as upper from './maths-upper.js';
 
-const GENERATORS = { ...primary, ...secondary, ...upper };
+const GENERATORS = { ...primary, ...quantities, ...secondary, ...upper };
 
 // Callers may pass a number, a string from an input field, or nothing yet (before the grade is entered).
 const clamped = (grade) => Math.min(Math.max(Math.round(Number(grade)) || 1, 1), HIGHEST_GRADE);

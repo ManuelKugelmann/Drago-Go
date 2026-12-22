@@ -144,7 +144,8 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   - *words* (5x5, German from grade 2, Italian from grade 3): the three word kinds, in the dragon's language.
     From grade 3 German boards add words whose kind the ending does not show (`GEMS_TRICKY_WORDS`: "Essen",
     "golden"). No word kinds in English: "run", "drink", "cold" are of two kinds.
-  Text is one size per board and never under 14 px at 360 px wide, measured in the page; so German words have at
+  Text is one size per board and never under 14 px, measured in the page (the same on
+  the cards of Drachen-Paare: a word that does not fit at 14 px is not dealt); so German words have at
   most 8 letters, Italian and English ones 7 ("montagna" does not fit). The page font is the system's, so a
   phone sets it a little differently; the limits leave 1–4 px of 58.
   A run is 4 boards of 2 goals; a goal has 5 swaps, right or wrong, and ends reached or "Fast!" – the run goes
@@ -197,13 +198,14 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   flies (left, middle, right third = the three lanes); bends carry it outwards. A question stands on top, its three
   answers hang on boards in the sky over their lane from the first moment, tied to three arches that come nearer.
   Right gate: a gust of wind, a roll and sparks; wrong gate: a soft cloud, slower for a moment, the right answer
-  stays on the board. Nothing ends early. Three other dragons fly along beside the way and never through a gate, so
+  stays on the board, then a tailwind (at most 35 %) makes up for the missing gust. Word problems are not asked here:
+  reading and working them out takes longer than the way to a gate. Nothing ends early. Three other dragons fly along beside the way and never through a gate, so
   following one tells nothing; the place follows from the right gates only (2, `needed` − 2 and `needed` of them
   pass one dragon each), so first place and a won race are the same thing.
   The way is measured in seconds, not metres: 7–8 s from question to gate in grades 1–4 (8 gates, 6 win), 4.6 s plus
   reading time from grade 5 (10 gates, 7 win). The gust is paid for with extra metres, so a fast child does not get
   less time. This is no countdown: a gate that comes too early costs one gate, not the race. The last two seconds
-  before a gate are straight and level. A race takes 66–82 s when all is right, 85–98 s when all is wrong.
+  before a gate are straight and level. A race takes 66–82 s when all is right, 74–88 s when all is wrong.
   Simulated (2000 races each): no finger, one lane for ever or fidgeting wins 1–3 %; a child who knows 75 % of
   the answers wins 66–76 %, 85 % wins 88–95 %, 95 % wins 99 %.
   Questions come from the task engine. Exactly one gate may be right, which `tests/games-race.test.mjs` proves: maths

@@ -11,9 +11,11 @@ export const QUESTION_LENGTH = 72;
 
 // think: seconds from the question to its gates; perSign: more for every character there is to read beyond a
 // short sum. With `needed` of `gates` a child who guesses wins about one race in fifty.
+// longestSum: a longer maths question is a word problem; reading it and working it out takes more time than the way to the
+// gates, so it is not asked in flight.
 const LEVELS = [
-    { from: 1, gates: 8, needed: 6, think: 7.4, perSign: 0.03, pace: 0.86 },
-    { from: 3, gates: 8, needed: 6, think: 6.9, perSign: 0.025, pace: 0.95 },
+    { from: 1, gates: 8, needed: 6, think: 7.4, perSign: 0.03, pace: 0.86, longestSum: 48 },
+    { from: 3, gates: 8, needed: 6, think: 6.9, perSign: 0.025, pace: 0.95, longestSum: 48 },
     { from: 5, gates: 10, needed: 7, think: 4.6, perSign: 0.02, pace: 1.05 },
 ];
 const READ_FREE = 12, LONGEST = 8.2;
@@ -42,7 +44,7 @@ export function boardLines(text) {
     return best?.lines ?? null;
 }
 
-const fits = (gate) => gate.question.length <= QUESTION_LENGTH && gate.choices.every(boardLines) && !ambiguous(gate);
+const fits = (gate, longest) => gate.question.length <= longest && gate.choices.every(boardLines) && !ambiguous(gate);
 
 // ---- a typed sum becomes three numbers ----
 
@@ -79,10 +81,11 @@ const DRAWS = 60;
  * does not happen). -> { question, answer, choices: [left, middle, right], right: 0..2, task }
  */
 export function drawGate({ subject, grade, random, recent, closed }) {
+    const longest = (subject === 'math' && levelFor(grade).longestSum) || QUESTION_LENGTH;
     for (let draw = 0; draw < DRAWS; draw++) {
         const task = newTask({ subject, grade, random, recent, closed });
         const gate = toGate(random, task);
-        if (!fits(gate)) continue;
+        if (!fits(gate, longest)) continue;
         const choices = shuffled(random, gate.choices); // always anew: some tasks list their answers in a fixed order
         return { ...gate, choices, right: choices.indexOf(gate.answer), task };
     }

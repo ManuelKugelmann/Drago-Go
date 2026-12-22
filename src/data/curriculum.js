@@ -13,11 +13,12 @@
 // `rows`: the times-table rows whose reversals a grade divides by – grade 2 has the core rows only
 // (LehrplanPLUS GS Mathematik 1/2, 1.2: rows 1, 2, 5, 10 and their reversals; 3/4, 1.2: all rows, division with
 // remainder, and the tables carried to larger numbers, 6 · 4 -> 60 · 4).
+// Quantities, shapes and word problems (areas 2 and 3 of the same plan) are placed in src/data/tasks/maths-1-4.js.
 export const MATHS_BY_GRADE = [
     { from: 1, max: 20, kinds: { plus: 1, minus: 1 } },
-    { from: 2, max: 100, rows: [1, 2, 5, 10], kinds: { plus: 3, minus: 3, times: 4, divide: 1 } },
-    { from: 3, max: 1000, kinds: { plus: 3, minus: 3, times: 3, divide: 2, remainder: 1, timesTens: 1 } },
-    { from: 4, max: 1000, tensTimesTens: true, kinds: { plus: 3, minus: 3, times: 3, divide: 2, remainder: 1, timesTens: 1, largeNumbers: 1 } },
+    { from: 2, max: 100, rows: [1, 2, 5, 10], kinds: { plus: 3, minus: 3, times: 4, divide: 1, money: 0.7, lengths: 0.7, timeSpans: 0.7, shapes: 0.5, stories: 0.9 } },
+    { from: 3, max: 1000, kinds: { plus: 3, minus: 3, times: 4, divide: 2, remainder: 1, timesTens: 1, money: 0.6, lengths: 0.6, timeSpans: 0.6, weights: 0.4, litres: 0.3, shapes: 0.3, stories: 0.8 } },
+    { from: 4, max: 1000, tensTimesTens: true, kinds: { plus: 3.5, minus: 3.5, times: 4, divide: 2, remainder: 1, timesTens: 1, largeNumbers: 1, money: 0.5, lengths: 0.5, timeSpans: 0.5, weights: 0.4, litres: 0.3, everydayFractions: 0.4, shapes: 0.2, stories: 0.8 } },
     { from: 5, max: 1000, tensTimesTens: true, kinds: { plus: 1, minus: 1, times: 2, divide: 1, remainder: 1, timesTens: 1, largeNumbers: 1, negativeSums: 2, negativeTimes: 1, power: 2 } },
     { from: 6, max: 1000, kinds: { times: 1, negativeSums: 1, power: 1, fractionSums: 2, shortenFraction: 2, fractionTimes: 1, fractionDivide: 1, decimalSums: 2, decimalTimes: 1, decimalDivide: 1, percent: 1 } },
     { from: 7, max: 1000, kinds: { negativeSums: 1, negativeTimes: 2, fractionSums: 1, fractionTimes: 1, decimalSums: 1, decimalTimes: 1, percent: 2, power: 1, equation: 3, binomial: 1 } },

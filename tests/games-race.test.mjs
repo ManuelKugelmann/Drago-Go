@@ -13,6 +13,7 @@ import { newTask } from '../src/tasks/tasks.js';
 import { topicsOf } from '../src/tasks/topics.js';
 import { seeded } from '../src/dragons/random.js';
 import { child, fidget, lane, race } from './race-players.mjs';
+import { assertQuantity, isQuantity } from './quantities.mjs';
 
 const SUBJECTS = ['math', 'german', 'english', 'italian'];
 const GRADES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
@@ -47,7 +48,9 @@ test('maths: the three gates have three different values, in every grade', () =>
         const random = seeded(grade);
         for (let i = 0; i < 4000; i++) {
             const gate = drawGate({ subject: 'math', grade, random });
-            assert.equal(new Set(gate.choices.map(valueOf)).size, 3, `${gate.question} ${gate.choices.join(' | ')}`);
+            if (grade < 5) assert.ok(gate.question.length <= levelFor(grade).longestSum, `${gate.question}: too long to work out in flight`);
+            if (isQuantity(gate.task)) assertQuantity(gate.task);
+            else assert.equal(new Set(gate.choices.map(valueOf)).size, 3, `${gate.question} ${gate.choices.join(' | ')}`);
         }
     }
 });

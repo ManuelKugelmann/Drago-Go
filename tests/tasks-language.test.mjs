@@ -7,6 +7,7 @@ import { SPELLINGS_MORE } from '../src/data/german-secondary.js';
 import { MORE_WORDS, GRAMMAR_GAPS } from '../src/data/english.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
 import { seeded } from './seeded.mjs';
+import { isQuantity } from './quantities.mjs';
 
 const GRADES = Array.from({ length: 13 }, (_, index) => index + 1);
 const SPELLINGS = [...FIRST_SPELLINGS, ...SPELLINGS_MORE];
@@ -140,7 +141,7 @@ test('before a language starts at school its dragons ask maths', () => {
     for (const subject of ['english', 'italian']) {
         for (const grade of [1, 2, undefined, 'abc']) {
             for (const task of tasks(subject, grade ?? 1, 50).concat(newTask({ subject, grade, random: seeded(1) }))) {
-                assert.equal(task.input, 'number', task.question);
+                assert.ok(task.input === 'number' || isQuantity(task), task.question);
             }
         }
     }

@@ -151,7 +151,7 @@ export function check(task, input) // -> boolean
 Arithmetic is generated, never copied from books or sites. Grade tables in `src/data/curriculum.js` (`MATHS_BY_GRADE`, `LANGUAGE_BY_GRADE`).
 `input: 'number'`: whole number of at most 5 digits, typed on the pad; the question is a term and the panel adds ` = ?`.
 `input: 'choice'`: exactly 3 `choices` and a complete question (language tasks, and maths that cannot be typed:
-negative numbers, fractions, decimals, remainders, large numbers).
+negative numbers, fractions, decimals, remainders, large numbers, answers with a unit).
 
 ### Storage – `src/storage/`
 
@@ -217,7 +217,8 @@ emit('friend:new', friend)   on('friend:new', fn)
 | No GPS / permission denied | Owner, 2026-12-22: "if no location data: locate at viscardy gymnasium ffb". The game starts there by itself, the child walks by tapping the map, the location is still looked for and can be switched on by a button. At a desk a mouse click walks, too |
 | Maths by grade | 1 plus/minus to 20; 2 to 100 + times tables; 3 to 1000 + table division; 4 + remainders, tens, round numbers to a million; 5 + negative numbers, powers; 6 fractions, decimals, percent; 7 linear equations; 8+ equations with signs, linear functions; 9–13 their own topics (roots, quadratics, logarithms, probability, derivatives, integrals, vectors). Topic order from LehrplanPLUS; the brief's core stays over half in grades 2–4 |
 | Languages by grade | German: 1 articles; 2 + plural, word kinds, spelling; 3 + tenses; 4 cases; 5–8 grammar and foreign words; 9–13 terms, style devices, register, literary periods. English from grade 3 (words), grammar from 5 to 12 (Gymnasium order; a grammar row ends three grades after its start). Italian: the game's own steps from grade 3 (school starts it in grade 8 at the earliest), grammar after the plan from 8 to 10. Items carry grade bands, so older grades do not get primary rows. English/Italian dragons ask maths in grades 1–2 |
-| Not covered | No written arithmetic, geometry, quantities or word problems – only quick answers |
+| Quantities, shapes, word problems | Grades 2–4 (`src/data/tasks/maths-1-4.js`, `src/tasks/maths-quantities.js`), a small share beside the brief's core: 2 €/ct, m/cm, clock and calendar, shapes, one-step word problems; 3 + the comma for € and m, km, mm, kg, g, l, ml, s; 4 + ½, ¼, ¾ of everyday measures. Answered by tapping; the wrong answers are typical mistakes. Grade 1 stays plus/minus: word problems have to be read first |
+| Not covered | No written arithmetic, no drawing or measuring, no tables and charts, no quantities after grade 4 |
 | Mini-games | Owner's idea pool in `docs/minigames.md`; a won round counts like a solved care task; first three games chosen by the map session, not by the owner |
 | How many tasks until a dragon joins | 3 correct answers; wrong answers only mean "try again" |
 | What "sick" means, and how fast | Food and learning each run down over 3 days; below half the dragon asks (hungry / curious); sick only when one is empty; never worse than sick; one feeding plus one solved task cures |

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { newTask, check } from '../src/tasks/tasks.js';
 import { DIE_EVENTS } from '../src/data/maths-upper.js';
 import { seeded } from './seeded.mjs';
+import { assertQuantity, isQuantity } from './quantities.mjs';
 
 const GRADES = Array.from({ length: 13 }, (_, index) => index + 1);
 const SUPERSCRIPT = '⁰¹²³⁴⁵⁶';
@@ -109,6 +110,7 @@ function assertTask(task) {
     assert.equal(task.input, 'choice', text);
     assert.equal(task.choices.length, 3, text);
     assert.equal(new Set(task.choices).size, 3, `${text}: ${task.choices}`);
+    if (isQuantity(task)) return assertQuantity(task);
     assert.ok(/( = \?|\.)$/.test(task.question), `${text}: a tapped question is shown as it is`);
     if (task.answer.includes('Rest')) return assertRemainder(task);
     if (task.question.startsWith('(x ')) return assertBinomial(task);
@@ -134,10 +136,10 @@ test('an unknown or missing subject gets maths', () => {
     for (const subject of ['something-new', undefined]) for (const task of tasks(4, 50, subject)) assertTask(task);
 });
 
-test('grades 1 to 3 stay in their number range and type every answer but the remainder', () => {
+test('grades 1 to 3 stay in their number range and type every answer but the remainder and those with a unit', () => {
     for (const [grade, max] of [[1, 20], [2, 100], [3, 1000]]) {
         for (const task of tasks(grade)) {
-            if (task.answer.includes('Rest')) continue;
+            if (task.answer.includes('Rest') || isQuantity(task)) continue;
             assert.equal(task.input, 'number', task.question);
             const numbers = [...task.question.matchAll(/\d+/g)].map(Number);
             if (/[+−]/.test(task.question)) assert.ok(Math.max(...numbers, Number(task.answer)) <= max, `grade ${grade}: ${task.question}`);
@@ -158,7 +160,7 @@ test('times tables and plus/minus stay the larger part in grades 2 to 4', () => 
 });
 
 test('each topic first appears in its grade', () => {
-    const firstGrade = (pattern) => GRADES.find((grade) => tasks(grade).some((task) => pattern.test(task.question)));
+    const firstGrade = (pattern) => GRADES.find((grade) => tasks(grade).some((task) => !isQuantity(task) && pattern.test(task.question)));
     assert.equal(firstGrade(/ : \d+$/), 2, 'division');
     assert.equal(firstGrade(/ : \d+ = \?$/), 3, 'division with remainder');
     assert.equal(firstGrade(/^[2-9]0 · [2-9]$/), 3, 'tens times a table number');
@@ -230,7 +232,7 @@ test('grade 2 divides only inside the core rows 1, 2, 5 and 10', () => {
 });
 
 test('the Gymnasium topics come in the grade the plan names', () => {
-    const firstGrade = (pattern) => GRADES.find((grade) => tasks(grade, 1500).some((task) => pattern.test(task.question)));
+    const firstGrade = (pattern) => GRADES.find((grade) => tasks(grade, 1500).some((task) => !isQuantity(task) && pattern.test(task.question)));
     assert.equal(firstGrade(/^\d+\/\d+ [·:] /), 6, 'fractions times and by');
     assert.equal(firstGrade(/^\d+,\d+ [·:] /), 6, 'decimals times and by');
     assert.equal(firstGrade(/^\(x /), 7, 'binomial formulas');

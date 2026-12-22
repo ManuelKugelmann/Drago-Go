@@ -49,7 +49,7 @@ test('the first grade of a subject has no topics, Italian none below grade 8', (
 });
 
 test('the three sorts of topic', () => {
-    assert.deepEqual(topicsOf(MATHS, 3).map(({ id, sort }) => [id, sort]), [['math:range', 'range'], ['math:remainder', 'kind'], ['math:timesTens', 'kind']]);
+    assert.deepEqual(topicsOf(MATHS, 3).map(({ id, sort }) => [id, sort]), [['math:range', 'range'], ['math:remainder', 'kind'], ['math:timesTens', 'kind'], ['math:weights', 'kind'], ['math:litres', 'kind']]);
     assert.deepEqual(topicsOf('english', 6).map(({ id, sort }) => [id, sort]), [['english:grammar+', 'items']]); // new words are no topic
     assert.deepEqual(topicsOf('english', 5).map(({ id }) => id), ['english:grammar', 'english:irregularPast']); // nor a word list that starts
     assert.deepEqual(topicsOf('english', 9).map(({ id }) => id), ['english:grammar+']);
@@ -96,13 +96,13 @@ test('closed topics are never asked', () => {
     // grade 3 with the number range closed: plus and minus stay below 100, no remainder, no 30 · 7
     for (let n = 0; n < 400; n++) {
         const task = newTask({ subject: MATHS, grade: 3, random, closed: allClosed(MATHS, 3) });
-        const numbers = task.question.match(/\d+/g).map(Number);
+        const numbers = (task.question.match(/\d+/g) ?? []).map(Number);
         assert.ok(numbers.every((each) => each <= 100), task.question);
         assert.ok(!/Rest/.test(task.question), task.question);
     }
     // grade 3 with the range had: numbers above 100 do come
     const open = Array.from({ length: 400 }, () => newTask({ subject: MATHS, grade: 3, random, closed: ['math:remainder', 'math:timesTens'] }));
-    assert.ok(open.some((task) => task.question.match(/\d+/g).some((each) => Number(each) > 100)));
+    assert.ok(open.some((task) => (task.question.match(/\d+/g) ?? []).some((each) => Number(each) > 100)));
     // English 5 closed asks only what grade 4 asks
     const fourth = new Set(LANGUAGE_KINDS.grammar.items.map((item) => item.text));
     for (let n = 0; n < 200; n++) {
