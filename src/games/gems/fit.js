@@ -2,7 +2,7 @@
 // room is measured in the page, not assumed.
 import { textsOf } from './stones.js';
 
-const FLOOR = 13; // px: smaller writing is not read outdoors
+const FLOOR = 14; // px: smaller writing is not read outdoors
 const STEP = 0.5;
 const PROBE = 100; // px the probe is set in; widths scale with the size
 

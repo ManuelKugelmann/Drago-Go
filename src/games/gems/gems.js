@@ -6,6 +6,7 @@ import './gems.css';
 import { dragonImage } from '../../dragons/canvas.js';
 import { BOARDS, COLLECT, GOALS, NEEDED, TRIES, areNeighbours, goalMoves, goalsFor, hintFor, isCalm, isWon, newCells, reshuffled, swap } from './rules.js';
 import { measureStones } from './fit.js';
+import { boardRoom } from './room.js';
 import { fitted, newBoard } from './stones.js';
 
 const STEP = 420; // ms for stones to go and new ones to come
@@ -43,6 +44,17 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     $('.gems-dragon').append(dragonImage(friend, 64, { growth: friend.growth, mood: 'happy' }));
     const dots = Array.from({ length: BOARDS * GOALS }, () => $('.gems-dots').appendChild(document.createElement('span')));
+    // The stones are as large as the screen allows (room.js). The room is measured without the board: what the
+    // lines above it leave of the stage.
+    function fitBoard() {
+        if (!board || !screen.isConnected) return;
+        grid.hidden = true;
+        const free = stage.clientHeight - screen.offsetHeight - parseFloat(getComputedStyle(screen).rowGap || 0);
+        grid.hidden = false;
+        const { stone, gap } = boardRoom(board.size, document.documentElement.clientWidth, free);
+        grid.style.setProperty('--stone', `${stone}px`);
+        grid.style.setProperty('--gap', `${gap}px`);
+    }
     function layStones() {
         grid.style.setProperty('--size', board.size);
         grid.dataset.mode = board.mode;
@@ -55,6 +67,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
             return button;
         });
         grid.replaceChildren(...buttons);
+        fitBoard();
     }
 
     // how the goal is called: the number, the number as a word in the dragon's language, or the kind of word
@@ -273,5 +286,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
     grid.addEventListener('click', (event) => { const cell = cellOf(event); if (cell != null) tap(cell); });
 
     stage.append(screen);
+    // the phone is turned: the whole game has a new size (the stage itself also changes with the board, so it is not watched)
+    new ResizeObserver(fitBoard).observe(stage.closest('.game') ?? stage);
     startBoard('Tausche zwei Steine!'); // what belongs in a row stands under the dots all the time
 }
