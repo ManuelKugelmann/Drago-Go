@@ -8,7 +8,7 @@ const TOYS = ['pyramid', 'compare', 'articles', 'clock', 'pairs', 'path', 'gems'
 const FILES = {
     ...Object.fromEntries(['basket', 'basket-front', 'pot', 'lectern', 'lantern', 'starlamp', 'slate', 'book-red', 'book-blue', 'book-yellow', 'bowl', 'berry', 'map', 'blanket',
         'gate', 'plank', 'nest', 'kite', 'tunnel', ...[1, 2, 3, 4, 5].map((n) => `crystal-${n}`), ...[1, 2, 3, 4, 5, 6].map((n) => `stone-${n}`), ...TOYS.map((id) => `toy-${id}`)].map((id) => [id, `things/${id}`])),
-    signpost: 'sprites/signpost', chest: 'adventure/chest-open',
+    signpost: 'sprites/signpost', chest: 'adventure/chest-open', ladder: 'garden/things/ladder-wood',
 };
 const addresses = new Map(); // name -> address of a picture that has arrived
 let asked = null;
@@ -79,4 +79,5 @@ export function paintedThing(id, state) {
 }
 
 /** The lamp under the ceiling of a cavern, in the scene's units: x its middle, top where it hangs from. null: drawn. */
+export const ladder = (x, y, height) => (addresses.has('ladder') ? `<image href="${addresses.get('ladder')}" x="${x - 19}" y="${y}" width="38" height="${height}" preserveAspectRatio="none"/>` : null);
 export const hangingLantern = (x, top) => (addresses.has('lantern') ? `<image href="${addresses.get('lantern')}" x="${x - 17}" y="${top}" width="34" height="66" preserveAspectRatio="xMidYMin meet"/>` : null);

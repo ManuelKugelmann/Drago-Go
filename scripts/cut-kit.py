@@ -3,7 +3,7 @@
 Usage: python scripts/cut-kit.py
 Wood and stone (scripts/kit/) come from the first, darker backdrops of two games and are lit here for the day. Paper and buttons are painted here, with an inked edge that swells and thins like one drawn by hand. The style
 sheets cut each picture into nine slices (border-image), so its corners keep their shape at every size.
-The marks (star, tick, key ...) lie together on marks.webp; kit.json says where each one is (src/kit/).
+The heart is one picture. The marks (star, tick, key ...) lie together on marks.webp; kit.json says where each one is (src/kit/).
 """
 from pathlib import Path
 import json
@@ -189,8 +189,19 @@ def paint_marks():
     (OUT / 'kit.json').write_text(json.dumps({'sheet': {'file': 'kit/marks', 'width': sheet.width, 'height': sheet.height}, 'marks': places}, indent=1) + '\n', encoding='utf-8', newline='\n')
 
 
+def paint_heart():
+    """The heart that carries the number of "Verliebte Zahlen"."""
+    canvas = Canvas(240, 220, 61)
+    round_ = [2 * math.pi * k / 90 for k in range(90)]
+    heart = lambda size, x, y: [(x + 16 * math.sin(t) ** 3 * size, y - (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) * size) for t in round_]
+    canvas.solid(heart(6.9, 120, 98), (226, 78, 114), 0.55, 0.07, 7)
+    canvas.glaze(oval(66, 58, 24, 14), (255, 226, 232), 0.7, 5)
+    save('heart', canvas.picture)
+
+
 if __name__ == '__main__':
     paint_marks()
+    paint_heart()
     painted('paper', 3, (255, 250, 236), (247, 234, 208), 44, patches=0.03)
     painted('board', 21, (222, 170, 112), (190, 134, 82), 40, line=8, lip=(12, (132, 86, 48)), patches=0.09)
     # round buttons, cut at 110 px

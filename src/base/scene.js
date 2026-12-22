@@ -1,7 +1,7 @@
 // The dragons' home: a floating rock cut open from the side, in layers from far to near. Pure strings and places;
 // base.js puts the painted pictures between them and moves them.
 import { SCENE } from '../data/base.js';
-import { hangingLantern } from './painted.js';
+import { hangingLantern, ladder } from './painted.js';
 
 const ROCK = '#8d6f58', ROCK_LIGHT = '#a98a70', GRASS = '#8cc36c';
 const H = SCENE.height, ROOM_TOP = (floor) => floor - SCENE.roomHeight;
@@ -67,12 +67,8 @@ const sheet = (W, inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 
 export function laddersSvg(layout) {
     return sheet(layout.width, rockOpenings(layout).filter((one) => one.ladder).map(({ x, y, width, height }) => {
         const middle = x + width / 2, rungs = Array.from({ length: Math.floor((height - 12) / 15) }, (_, i) => `M${middle - 13} ${y + 12 + i * 15} h26`).join(' ');
-        const lit = rungs.replace(/M(\S+) (\S+) h26/g, (_, left, at) => `M${Number(left) + 4} ${at - 1} h17`);
-        return `<rect x="${x - 2}" y="${y}" width="${width + 4}" height="${SCENE.lowerFloor - SCENE.roomHeight + 20 - y}" fill="#3a2a27"/>
-            <path d="M${middle - 13} ${y + 2} V${y + height} M${middle + 13} ${y + 2} V${y + height} ${rungs}" fill="none" stroke="#3a2418" stroke-width="7" stroke-linecap="round"/>
-            <path d="M${middle - 13} ${y + 2} V${y + height} M${middle + 13} ${y + 2} V${y + height} ${rungs}" fill="none" stroke="#a8733f" stroke-width="4" stroke-linecap="round"/>
-            <path d="M${middle - 14} ${y + 3} V${y + height} M${middle + 12} ${y + 3} V${y + height} ${lit}" fill="none" stroke="#e3b577" stroke-width="1.6" stroke-linecap="round"/>
-            <path d="${rungs.replaceAll('h26', 'h4 m17 0 h5')}" fill="none" stroke="#7a4d28" stroke-width="3.4" opacity="0.6"/>`;
+        const dark = `<rect x="${x - 2}" y="${y}" width="${width + 4}" height="${SCENE.lowerFloor - SCENE.roomHeight + 20 - y}" fill="#3a2a27"/>`, bars = `<path d="M${middle - 13} ${y + 2} V${y + height} M${middle + 13} ${y + 2} V${y + height} ${rungs}" fill="none" stroke-linecap="round"`;
+        return dark + (ladder(middle, y, height) ?? `${bars} stroke="#3a2418" stroke-width="7"/>${bars} stroke="#c1894f" stroke-width="4"/>`);
     }).join(''));
 }
 

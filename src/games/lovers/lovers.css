@@ -40,6 +40,18 @@
     font-weight: 800;
 }
 
+.lovers-heart span::before { /* the painted heart, over the drawn one */
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: 50%;
+    top: 50%;
+    width: 124px;
+    height: 114px;
+    translate: -50% calc(-50% + 6px);
+    background: url(/art/kit/heart.webp) center / contain no-repeat;
+}
+
 .lovers-heart.beat { animation: lovers-beat 0.9s; }
 
 @keyframes lovers-beat {

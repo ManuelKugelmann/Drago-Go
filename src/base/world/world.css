@@ -25,3 +25,5 @@
     font-weight: 800;
     line-height: 1;
 }
+/* a phone on its side: the bubble stands beside the dragon and points at it */
+.world-low > .world-bubble::after { left: calc(100% - 8px); top: calc(50% - 7px); rotate: -45deg; }
