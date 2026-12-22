@@ -13,6 +13,9 @@ function cross(o, a, b) {
     return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 }
 
+/** The area of an outline on the ground. */
+const areaOf = (points) => Math.abs(points.reduce((sum, p, i) => sum + p[0] * points[(i + 1) % points.length][1] - points[(i + 1) % points.length][0] * p[1], 0)) / 2;
+
 /** Drops repeated points and points on a straight wall, so every wall is one edge. */
 export function cleanRing(ring) {
     let points = ring.slice();
@@ -102,12 +105,17 @@ function cut(triangle, level) {
  *    or null when no sound roof comes out (the caller then leaves the house flat).
  */
 export function roofMesh(ring, { holes = [], maxCorners = 40, ...options } = {}) {
-    const rings = [ring, ...holes].map(cleanRing).filter((points, i) => !i || points.length >= 3);
+    if (!ring.length) return null;
+    // The skeleton loses its way with large numbers: a house far from the anchor of the map had holes in its roof. So it is worked out around the house itself.
+    const [x0, y0] = ring[0], here = (points) => points.map(([x, y]) => [x - x0, y - y0]);
+    const rings = [ring, ...holes].map((points) => cleanRing(here(points))).filter((points, i) => !i || points.length >= 3);
     const corners = rings.reduce((sum, points) => sum + points.length, 0);
     if (rings[0].length < 3 || corners > maxCorners) return null;
     for (const [by, turn] of NUDGES) {
         const roof = roofOver(by ? rings.map((points) => nudged(points, by, turn)) : rings, corners, options);
-        if (roof) return roof;
+        if (!roof) continue;
+        for (const triangle of roof.triangles) triangle.points = triangle.points.map(([x, y, z]) => [x + x0, y + y0, z]);
+        return roof;
     }
     return null;
 }
@@ -186,6 +194,8 @@ function roofOver([points, ...yards], corners, { kind = 'gabled', pitch = 40, ma
             for (const part of above) triangles.push({ kind: 'deck', points: part.map(([x, y]) => [x, y, level * scale]) });
         }
     }
-    if (!triangles.length) return null;
+    // seen from above a sound roof covers the whole house
+    const seen = triangles.reduce((sum, one) => sum + (one.kind === 'gable' ? 0 : areaOf(one.points)), 0), whole = areaOf(points) - yards.reduce((sum, yard) => sum + areaOf(yard), 0);
+    if (!(Math.abs(seen - whole) <= whole * 0.01)) return null;
     return { rise: level * scale, width: top * 2, triangles };
 }

@@ -277,6 +277,21 @@ test('roof planes: the rise is capped, straight-wall points are dropped, bad foo
     assert.equal(roofMesh([[0, 0], [0.2, 0], [0.2, 0.2], [0, 0.2], [0, 0]]), null);
 });
 
+test('roof planes: a house far from the anchor of the map has the same whole roof', () => {
+    const area = (points) => Math.abs(points.reduce((sum, [x, y], i) => sum + x * points[(i + 1) % points.length][1] - points[(i + 1) % points.length][0] * y, 0)) / 2;
+    // turned a little: no wall runs along an axis
+    const turned = (points, turn) => points.map(([x, y]) => [x * Math.cos(turn) - y * Math.sin(turn), x * Math.sin(turn) + y * Math.cos(turn)]);
+    for (let i = 0; i < 40; i++) {
+        const long = 14 + i, house = turned(i % 2 ? [[0, 0], [long, 0], [long, 10], [10, 10], [10, 24], [0, 24]] : [[0, 0], [long, 0], [long, 10], [0, 10]], i * 0.37);
+        for (const away of [0, 1000, 2500, 20000]) {
+            const ring = house.map(([x, y]) => [x + away, y - away * 0.7]), roof = roofMesh(ring, { kind: 'gabled' });
+            assert.ok(roof, `house ${i}, ${away} m away`);
+            const seen = roof.triangles.filter((one) => one.kind !== 'gable').reduce((sum, one) => sum + area(one.points), 0);
+            assert.ok(Math.abs(seen / area(ring) - 1) < 0.01, `house ${i}, ${away} m away: the roof covers ${seen / area(ring)}`);
+        }
+    }
+});
+
 test('roof planes: the slope facing the light is brighter than the one facing away', () => {
     const towardsLight = shadeOf([[0, 0, 0], [10, 0, 0], [0, -4, 4]]);   // faces north
     const awayFromLight = shadeOf([[0, 0, 0], [10, 0, 0], [0, 4, 4]]);   // faces south
