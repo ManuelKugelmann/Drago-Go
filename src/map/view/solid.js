@@ -4,7 +4,8 @@
 //   under(lat, lon)        what lies there, topmost first: [{ layer, class }]; null while that part is not known yet
 //   around(lat, lon, metres) what lies around a place: { ways: lines a child can walk, houses, water: polygons }, points in metres from it
 //   pois()                 points of interest around: [{ lat, lon, class, subclass, rank }]; null while still loading
-//   stand(element, place, look) puts a thing on the map -> { set({ near, resting }), animate(strip), move(place), remove() }
+//   stand(element, place, look) puts a thing on the map -> { set({ near, resting }), move(place), remove() }, and for a dragon
+//                          animate(strip, 'idle' | 'walking'), roam(spots, seed) (stroll.js), place(): where it is now
 //                          look: { kind: 'dragon', dragon, canvas } or { kind: 'bush' | 'lure' }; element: the button that follows it
 //   center(place)          the child is here now; the view travels along
 //   reach(metres)          the circle around the child
@@ -37,6 +38,8 @@ const ASK_AGAIN_MS = 9000;
 const NEW_FRAME_M = 15000;
 /** While nothing but the dragons moves, this many pictures a second are enough. */
 const CALM_FPS = 15;
+/** While a dragon walks in sight. */
+const WALK_FPS = 30;
 const GLIDE_MS = 600;
 
 const ratioUpTo = (most) => Math.min(window.devicePixelRatio || 1, most);
@@ -212,7 +215,7 @@ export function createView(container, { at, metres, on }) {
             if (done === 1) turn = null;
             dirty = true;
         }
-        if (!dirty && (still || now - drawnAt < 1000 / CALM_FPS)) return;
+        if (!dirty && (still || now - drawnAt < 1000 / (figures.walking() ? WALK_FPS : CALM_FPS))) return;
         dirty = false;
         drawnAt = now;
         const seconds = still ? 0 : now / 1000;
@@ -265,6 +268,9 @@ export function createView(container, { at, metres, on }) {
             return {
                 set: one.figure.set,
                 animate: one.figure.animate,
+                roam: one.figure.roam,
+                /** Where it is now: a dragon strolls about. */
+                place: () => frame.toPlace(...one.figure.place()),
                 move(to) { one.place = to; one.figure.move(...frame.toXY(to.lat, to.lon)); },
                 remove() { standing.delete(one); one.figure.remove(); }
             };
@@ -295,6 +301,7 @@ export function createView(container, { at, metres, on }) {
         },
         ease(level) {
             world.thin(level === 1 ? 0.6 : 0.3);
+            if (level > 1) figures.rest();
             renderer.setPixelRatio(ratioUpTo(level === 1 ? 1.5 : 1));
             measure();
         },

@@ -2,7 +2,8 @@
 // trees and houses. A see-through button of the page follows it, so it can be tapped and read out like any button.
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, PlaneGeometry, Vector3 } from 'three';
 import { dragonImage, dragonReady } from '../../../dragons/canvas.js';
-import { figureMaterial } from './materials.js';
+import { figureMaterial, shared } from './materials.js';
+import { strollAt } from '../../stroll.js';
 import { CELLS } from '../../three/sheet-cells.js';
 import { sizesOn } from '../../three/scale.js';
 import { LAYER } from './world.js';
@@ -13,6 +14,10 @@ const TAP_PX = 48;
 /** The feet of a dragon stand this share above the lower edge of its picture (compact still and strip, dragons/canvas.js). */
 const DRAGON_FOOT = 0.07;
 const HOP_SECONDS = 1.1;
+/** One round of the walking strip takes a dragon this share of its picture's height ahead (dragons/canvas.js). */
+const STRIDE = 0.17;
+/** To turn round takes this long. */
+const TURN_SECONDS = 0.35;
 
 const upright = new PlaneGeometry(1, 1).translate(0, 0.5, 0);
 
@@ -27,6 +32,7 @@ function textureOf(canvas) {
 /** hits: the element the buttons live in. world: createWorld(). relief: createRelief(). onChange(): something looks different now. */
 export function createFigures(scene, { hits, world, relief, onChange }) {
     const all = new Set();
+    let last = 0, calm = false;
     const spot = new Vector3(), size = sizesOn(window.innerWidth, window.innerHeight);
 
     /** Bushes and signposts are drawn from the plant sheet, all in one go. */
@@ -35,11 +41,40 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
         onChange();
     }
 
+    /** A dragon walks its round, turned to where it goes. With the child close by, or on a slow phone, it stops at the next spot; then it looks at the child. */
+    function walk(one, seconds, dt) {
+        const { film, side, picture } = one.mesh.material.uniforms, { x: rx, y: ry } = shared.right.value, child = shared.reach.value;
+        if (one.spots) {
+            let stroll = strollAt(one.seed, one.clock, one.spots);
+            if (stroll.goes || !(one.near || calm)) stroll = strollAt(one.seed, one.clock += dt, one.spots);
+            one.x = one.home[0] + stroll.x;
+            one.y = one.home[1] + stroll.y;
+            one.stroll = stroll;
+        }
+        const goes = one.stroll?.goes, strip = (goes && one.walking) || one.idle;
+        // the pictures look to the right
+        const sideways = goes ? goes[0] * rx + goes[1] * ry : one.near ? ((child.x - one.x) * rx + (child.y - one.y) * ry) / size.dragon : 0;
+        if (Math.abs(sideways) > 0.25) one.facing = Math.sign(sideways);
+        const turned = side.value + Math.sign(one.facing - side.value) * Math.min(Math.abs(one.facing - side.value), (2 * dt) / TURN_SECONDS);
+        side.value = turned;
+        if (!strip) return;
+        if (picture.value !== strip.texture) {
+            picture.value = strip.texture;
+            film.value.y = strip.frames;
+        }
+        const round = strip === one.walking ? one.stroll.gone / (STRIDE * size.dragon) : seconds / strip.seconds;
+        film.value.x = Math.floor((round % 1) * strip.frames);
+    }
+
     return {
         replant,
+        /** A slow phone: nobody sets off any more. */
+        rest() { calm = true; },
+        /** Whether a dragon in sight is on its way. */
+        walking: () => [...all].some((one) => one.seen && one.stroll?.goes),
         /** element: the button. x, y: its place in the frame. look: { kind: 'dragon', dragon, canvas } or { kind: 'bush' | 'lure' }. */
         add(element, x, y, look) {
-            const one = { element, x, y, kind: look.kind, near: false, resting: false, start: Math.random() * 3 };
+            const one = { element, x, y, home: [x, y], kind: look.kind, near: false, resting: false, start: Math.random() * 3, facing: 1 };
             hits.append(element);
             // the figure stands in the scene; the button itself is only there for the finger
             element.classList.toggle('map-hit', look.kind !== 'dragon' || Boolean(look.canvas));
@@ -67,24 +102,30 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
                     one.resting = resting;
                     if (changed && !one.mesh) replant();
                 },
-                animate({ canvas, frames, seconds }) {
-                    const { uniforms } = one.mesh.material;
-                    uniforms.picture.value.dispose();
-                    uniforms.picture.value = textureOf(canvas);
-                    uniforms.film.value.set(0, frames);
-                    one.film = { frames, seconds };
+                /** strip: { canvas, frames, seconds } (dragons/canvas.js). kind: 'idle' or 'walking'. */
+                animate({ canvas, frames, seconds }, kind = 'idle') {
+                    if (kind === 'idle') one.mesh.material.uniforms.picture.value.dispose();
+                    one[kind] = { texture: textureOf(canvas), frames, seconds };
                     onChange();
                 },
-                move(nx, ny) {
-                    one.x = nx;
-                    one.y = ny;
+                /** From now on it strolls between its place and these spots (stroll.js). */
+                roam(spots, seed) {
+                    one.spots = spots;
+                    one.seed = seed;
+                    one.clock = 0;
                 },
+                move(nx, ny) {
+                    one.x += nx - one.home[0];
+                    one.y += ny - one.home[1];
+                    one.home = [nx, ny];
+                },
+                place: () => [one.x, one.y],
                 remove() {
                     all.delete(one);
                     element.remove();
                     if (!one.mesh) return replant();
                     scene.remove(one.mesh);
-                    one.mesh.material.uniforms.picture.value.dispose();
+                    for (const texture of [one.mesh.material.uniforms.picture.value, one.idle?.texture, one.walking?.texture]) texture?.dispose();
                     one.mesh.material.dispose();
                     onChange();
                 }
@@ -92,16 +133,18 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
         },
         /** The dragons in the scene: [{ x, y, name, seen: it is on the screen, portrait() }] */
         dragons: () => [...all].filter((one) => one.portrait),
-        /** Before each picture: the dragons breathe and hop, and the buttons follow. pixels(distance) -> CSS px per metre. */
+        /** Before each picture: the dragons breathe, walk and hop, and the buttons follow. pixels(distance) -> CSS px per metre. */
         update(seconds, camera, width, height, pixels) {
+            const dt = Math.min(0.2, Math.max(0, seconds - last));
+            last = seconds;
             for (const one of all) {
+                if (one.mesh) walk(one, seconds + one.start, dt);
                 spot.set(one.x, one.y, relief.at(one.x, one.y));
                 const away = camera.position.distanceTo(spot);
                 if (one.mesh) {
                     one.mesh.position.copy(spot);
-                    const { film, bounce, glow } = one.mesh.material.uniforms, t = seconds + one.start;
-                    if (one.film) film.value.x = Math.floor((t / one.film.seconds) * one.film.frames) % one.film.frames;
-                    const hop = one.near ? Math.max(0, Math.sin((t / HOP_SECONDS) * Math.PI * 2)) : 0;
+                    const { bounce, glow } = one.mesh.material.uniforms, t = seconds + one.start;
+                    const hop = one.near && !one.stroll?.goes ? Math.max(0, Math.sin((t / HOP_SECONDS) * Math.PI * 2)) : 0;
                     bounce.value.set(1 + 0.05 * hop + 0.015 * Math.sin(t * 1.85), 0.1 * hop);
                     glow.value = one.near ? 1 : 0;
                     // farther dragons first, so that nearer ones cover them softly

@@ -1,0 +1,45 @@
+// Dragons strolling on the map: where they may go, and where they are when. A made-up street in a public park in Munich.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { strollAt, strollSpots } from '../src/map/stroll.js';
+import { createFrame } from '../src/map/tiles/frame.js';
+
+const AT = { lat: 48.1517, lon: 11.5923 }, frame = createFrame(AT);
+const GARDEN = [{ layer: 'landuse', class: 'residential' }], STREET = [{ layer: 'transportation', class: 'minor' }, ...GARDEN], MEADOW = [{ layer: 'park' }], LAKE = [{ layer: 'water' }];
+/** of(x, y): what lies there, in metres from the place. */
+const view = (of, ways = []) => ({ under: (lat, lon) => of(...frame.toXY(lat, lon)), around: () => ({ ways, houses: [], water: [] }) });
+
+test('strolling: on a street between gardens a dragon goes up and down the street', () => {
+    const spots = strollSpots(view((x) => (Math.abs(x) < 4 ? STREET : GARDEN), [[[0, -200], [0, 200]]]), AT);
+    assert.equal(spots.length, 2);
+    for (const [x, y] of spots) assert.ok(Math.abs(x) < 4 && Math.abs(y) >= 10 && Math.abs(y) <= 26, `${x} ${y}`);
+    assert.ok(spots[0][1] * spots[1][1] < 0, 'both ways');
+});
+
+test('strolling: on a meadow in several directions, not into the lake, and out of the lake only over a bridge', () => {
+    const shore = (x) => (x > 8 ? LAKE : MEADOW), spots = strollSpots(view(shore), AT);
+    assert.ok(spots.length >= 3 && spots.every(([x]) => x <= 8.1));
+    assert.ok(strollSpots(view(() => LAKE), AT).length >= 3, 'a water dragon swims about');
+    assert.deepEqual(strollSpots(view(() => GARDEN), AT), []);
+    assert.deepEqual(strollSpots(view(() => null), AT), [], 'the map is not there yet');
+    const bridge = (x, y) => (Math.abs(y) < 3 ? [{ layer: 'transportation', class: 'path' }, ...LAKE] : LAKE);
+    for (const [, y] of strollSpots(view(bridge, [[[-50, 0], [50, 0]]]), AT)) assert.ok(Math.abs(y) < 3, 'it stays on the bridge');
+});
+
+test('strolling: it walks without a jump, stands about more than it walks, and visits all its spots', () => {
+    const spots = [[0, 20], [15, -5], [-12, -8]], seen = new Set();
+    let last = strollAt(987654321, 0, spots), walking = 0;
+    for (let i = 1; i <= 12000; i++) {
+        const now = strollAt(987654321, i / 10, spots), went = Math.hypot(now.x - last.x, now.y - last.y);
+        assert.ok(went < 0.7, `${went} metres in a tenth of a second`);
+        if (now.goes) {
+            walking++;
+            assert.ok(Math.abs(Math.hypot(...now.goes) - 1) < 1e-9 && now.gone >= 0 && now.gone <= 21);
+            if (went > 0.05 && last.goes) assert.ok((now.x - last.x) * now.goes[0] + (now.y - last.y) * now.goes[1] > 0, 'it looks where it goes');
+        } else seen.add(`${now.x.toFixed(3)}/${now.y.toFixed(3)}`);
+        last = now;
+    }
+    assert.ok(walking > 1200 && walking < 6000, String(walking));
+    assert.equal(seen.size, 4, 'its place and three spots');
+    assert.deepEqual(strollAt(5, 1234, []), { x: 0, y: 0, goes: null, gone: 0 });
+});

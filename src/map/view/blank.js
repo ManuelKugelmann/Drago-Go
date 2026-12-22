@@ -9,7 +9,7 @@ export function createView(container, { on }) {
         under: () => null,
         around: () => ({ ways: [], houses: [], water: [] }),
         pois: () => null,
-        stand: () => ({ set: nothing, animate: nothing, move: nothing, remove: nothing }),
+        stand: (element, place) => ({ set: nothing, animate: nothing, roam: nothing, move: nothing, place: () => place, remove: nothing }),
         center: nothing, reach: nothing, turn: nothing, ease: nothing
     };
 }

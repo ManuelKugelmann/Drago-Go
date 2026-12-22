@@ -277,21 +277,6 @@ test('sounds: every tune stays inside the scale and is shorter than a second', (
     }
 });
 
-import { wanderAround } from '../src/map/geo.js';
-
-test('wandering: a dragon stays near its place, moves slowly, and is the same for everyone', () => {
-    let last = null;
-    for (let seconds = 0; seconds < 600; seconds += 1) {
-        const at = wanderAround(PLACE, 123456789, seconds);
-        assert.ok(distanceMeters(PLACE, at) <= 9.01);
-        if (last) assert.ok(distanceMeters(last, at) < 1.5, 'no more than a slow walk per second');
-        last = at;
-    }
-    // seeds are 32-bit hashes; the loop is read from their higher bits
-    assert.deepEqual(wanderAround(PLACE, 123456789, 100), wanderAround(PLACE, 123456789, 100));
-    assert.notDeepEqual(wanderAround(PLACE, 123456789, 100), wanderAround(PLACE, 987654321, 100));
-});
-
 import { SLOW_FRAME_MS, WINDOW, isSlow } from '../src/map/quality.js';
 
 test('quality: steady slow frames count as stutter, smooth frames and single long gaps do not', () => {

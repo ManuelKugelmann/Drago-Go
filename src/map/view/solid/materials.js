@@ -329,11 +329,11 @@ export function houseShadowMaterial() {
 /** One upright figure (a dragon). picture: a film strip of `frames` pictures side by side. */
 export function figureMaterial(picture) {
     return new ShaderMaterial({
-        uniforms: { ...shared, picture: { value: picture }, film: { value: new Vector2(0, 1) }, foot: { value: 0 }, bounce: { value: new Vector2(1, 0) }, glow: { value: 0 } },
-        vertexShader: `uniform vec2 right, film, bounce; uniform float lift, foot; varying vec2 vUv; ${FAR}
+        uniforms: { ...shared, picture: { value: picture }, film: { value: new Vector2(0, 1) }, foot: { value: 0 }, bounce: { value: new Vector2(1, 0) }, side: { value: 1 }, glow: { value: 0 } },
+        vertexShader: `uniform vec2 right, film, bounce; uniform float lift, foot, side; varying vec2 vUv; ${FAR}
             void main() {
-                // bounce: how high it is stretched, and how far it hops off the ground (share of its height)
-                vec3 place = (modelMatrix * vec4(right * position.x / sqrt(bounce.x), ((position.y - foot) * bounce.x + bounce.y) * lift, 1.0)).xyz;
+                // bounce: how high it is stretched, and how far it hops off the ground (share of its height); side: 1 looks to the right, -1 to the left
+                vec3 place = (modelMatrix * vec4(right * position.x * side / sqrt(bounce.x), ((position.y - foot) * bounce.x + bounce.y) * lift, 1.0)).xyz;
                 vUv = vec2((film.x + 0.5 + position.x) / film.y, position.y);
                 ${PLACE}
             }`,

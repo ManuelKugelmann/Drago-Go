@@ -5,12 +5,12 @@ import { dragonImage, dragonStripSteps } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { createCamp } from './camp.js';
 import { besideWay, standingPlace } from './standing.js';
+import { strollSpots } from './stroll.js';
 import { startEncounter } from '../encounter/encounter.js';
 import { sceneFor } from '../encounter/place.js';
 import { SCENES } from '../data/scenes.js';
 // Loaded with the map, not on demand: after an app update mid-game an on-demand chunk would be gone.
 import { openHome } from '../home/home.js';
-import { topScreen } from '../back.js';
 import { emit, on } from '../events.js';
 import { earnStars } from '../garden/earn.js';
 // Loaded with the map, like the home screen (see there).
@@ -21,7 +21,7 @@ import { growthOf } from '../care/growth.js';
 import { load, save, update } from '../storage/storage.js';
 import { keepAwake } from './awake.js';
 import { basketSvg } from './basket.js';
-import { distanceMeters, offset, towards, wanderAround } from './geo.js';
+import { distanceMeters, offset, towards } from './geo.js';
 import { awayNow, cameBack } from '../care/exploring.js';
 import { exploreLine } from '../data/explore.js';
 import { startLife } from './life.js';
@@ -40,6 +40,7 @@ import { START_FOOD, addFood } from '../care/food.js';
 import { createView as createBlank } from './view/blank.js';
 import { createView } from './view/solid.js';
 import { dragonPoints } from './three/eye.js';
+import { isPhone } from './three/scale.js';
 
 /** Dragons are shown up to this distance. */
 const VIEW_RADIUS_M = 350;
@@ -48,6 +49,9 @@ const REFRESH_MS = 15000;
 const MARKER_PX = 76;
 /** The painting of a dragon for the scene, in points of the page (dragons/canvas.js paints at most two real points for each). */
 const picturePx = () => { const ratio = Math.min(2, window.devicePixelRatio || 1); return dragonPoints(window.innerWidth, window.innerHeight, ratio) / ratio; };
+
+/** Pictures of a strip: a phone keeps a leaner walk, every dragon has two strips in memory. */
+const stripFrames = (action) => (action && isPhone(window.innerWidth, window.innerHeight) ? 6 : 8);
 
 /** A location that takes longer than this does not hold up the game: it starts without one meanwhile. */
 const LOCATION_PATIENCE_MS = 9000;
@@ -311,21 +315,22 @@ export async function openMap(root, { test = false } = {}) {
             meetExplorer(event);
         });
         const stood = view.stand(element, at, { kind: 'dragon', dragon, canvas: element.querySelector('canvas') });
-        explorer = { friend: away.friend, until: away.until, at, dragon, stood };
+        explorer = { friend: away.friend, until: away.until, dragon, stood };
+        animate({ dragon, element, stood });
         stood.set({ near: distanceMeters(me, at) <= reach });
         toast(`${dragon.name} ist in der Nähe unterwegs. Findest du deinen Drachen?`, 6000);
     }
     async function meetExplorer(event) {
         if (inEncounter || !me || !explorer) return;
-        const { dragon, friend } = explorer;
-        const distance = distanceMeters(me, dragon);
+        const { dragon, friend } = explorer, here = explorer.stood.place();
+        const distance = distanceMeters(me, here);
         if (distance > reach) {
-            if (walkTo(dragon, event, reach * WALK_UP_TO)) return;
+            if (walkTo(here, event, reach * WALK_UP_TO)) return;
             toast(`${dragon.name} ist noch ${Math.round(distance - reach)} m zu weit weg. Geh näher ran!`);
             return;
         }
         inEncounter = true;
-        const scene = sceneFor(view.under(dragon.lat, dragon.lon) ?? [], dragon.category, SCENES);
+        const scene = sceneFor(view.under(here.lat, here.lon) ?? [], dragon.category, SCENES);
         const { joined } = await startEncounter(dragon, { scene, returning: true, flat: calm });
         inEncounter = false;
         if (!joined) return;
@@ -359,19 +364,19 @@ export async function openMap(root, { test = false } = {}) {
         return entry;
     }
 
-    // Dragons on the map breathe, sway and blink: each gets a strip of frames of its idle loop.
-    // A strip costs far more than a still, so they are made one at a time, one picture per frame.
+    // Dragons on the map breathe, sway and blink, and they stroll: each gets two strips of frames, of its idle loop and of
+    // its walk. A strip costs far more than a still, so they are made one at a time, one picture per frame.
     const waiting = [];
     let working = false;
     function nextStrip() {
         const job = waiting.shift();
         if (!job) { working = false; return; }
-        const { dragon, element, stood } = job;
+        const { dragon, element, stood, action } = job;
         const later = () => (window.requestIdleCallback ?? ((run) => setTimeout(run, 60)))(nextStrip);
-        if (!shown.has(dragon.id) || !element.isConnected) return later();
+        if (!element.isConnected) return later();
         let strip;
         try {
-            strip = dragonStripSteps(dragon, picturePx(), { compact: true, growth: 0 });
+            strip = dragonStripSteps(dragon, picturePx(), { compact: true, growth: 0, action, frames: stripFrames(action) });
         } catch (error) {
             console.warn(error); // the still stays
             return later();
@@ -386,11 +391,17 @@ export async function openMap(root, { test = false } = {}) {
                 return later();
             }
             if (more) return requestAnimationFrame(paint);
-            if (shown.has(dragon.id) && element.isConnected) stood.animate(strip);
+            if (element.isConnected) {
+                stood.animate(strip, action ? 'walking' : 'idle');
+                // it sets off when it can walk
+                if (action) stood.roam(strollSpots(view, dragon), dragon.seed >>> 0);
+                else if (!calm) waiting.push({ ...job, action: 'walk' });
+            }
             later();
         };
         requestAnimationFrame(paint);
     }
+    /** entry: { dragon, element, stood } */
     function animate(entry) {
         if (calm || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
         waiting.push(entry);
@@ -405,7 +416,7 @@ export async function openMap(root, { test = false } = {}) {
         if (!me || !view) return;
         // the dragon that is out exploring: looked for once a minute, and its glow follows the reach
         if (Date.now() - explorerAsked > 60000) showExplorer();
-        explorer?.stood.set({ near: distanceMeters(me, explorer.at) <= reach });
+        explorer?.stood.set({ near: distanceMeters(me, explorer.stood.place()) <= reach });
         const live = new Set();
         const now = Date.now();
         const spawns = spawnsAround(me, VIEW_RADIUS_M, now);
@@ -424,7 +435,7 @@ export async function openMap(root, { test = false } = {}) {
                 entry = addDragon({ ...spawn, lat: home.lat, lon: home.lon }, home.species);
             }
             live.add(spawn.id);
-            entry.stood.set({ near: distanceMeters(me, entry.dragon) <= reach });
+            entry.stood.set({ near: distanceMeters(me, entry.stood.place()) <= reach });
         }
         for (const [id, entry] of shown) {
             if (live.has(id)) continue;
@@ -435,15 +446,16 @@ export async function openMap(root, { test = false } = {}) {
 
     async function meet(dragon, event) {
         if (inEncounter || !me) return;
-        const distance = distanceMeters(me, dragon);
+        // it strolls about: what counts is where it is now
+        const here = shown.get(dragon.id)?.stood.place() ?? dragon, distance = distanceMeters(me, here);
         if (distance > reach) {
-            if (walkTo(dragon, event, reach * WALK_UP_TO)) return;
+            if (walkTo(here, event, reach * WALK_UP_TO)) return;
             toast(`${dragon.name} ist noch ${Math.round(distance - reach)} m zu weit weg. Geh näher ran!`);
             return;
         }
         inEncounter = true;
         // The scene behind the dragon is the place on the map where it stands.
-        const scene = sceneFor(view.under(dragon.lat, dragon.lon) ?? [], dragon.category, SCENES);
+        const scene = sceneFor(view.under(here.lat, here.lon) ?? [], dragon.category, SCENES);
         const { joined } = await startEncounter(dragon, { first: friends.length === 0, scene, flat: calm });
         inEncounter = false;
         if (!joined) return;
@@ -579,14 +591,6 @@ export async function openMap(root, { test = false } = {}) {
         on('back:map', () => toast('Noch einmal zurück beendet das Spiel.'));
         window.addEventListener('offline', () => toast('Kein Internet: Die Karte wächst erst später weiter.'));
         setInterval(() => { slowDown(); refresh(); }, REFRESH_MS);
-        // Dragons do not stand still: each strolls a slow loop around its place.
-        if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-            setInterval(() => {
-                if (document.hidden || calm || topScreen()) return;
-                const seconds = Date.now() / 1000;
-                for (const { dragon, stood } of shown.values()) stood.move(wanderAround(dragon, dragon.seed, seconds));
-            }, 120);
-        }
     }
 
 
