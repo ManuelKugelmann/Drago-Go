@@ -2,7 +2,10 @@
 // on the ground squashed, lifted or turned.
 import { BOXES, SHEET } from '../../data/dragonArt.js';
 import { hashText, seeded } from '../random.js';
-import { drawRig, tintOf } from './rig/draw.js';
+import { POINTS } from '../../data/dragonPoints.js';
+import { createMorph } from './rig/cells.js';
+import { drawRig } from './rig/draw.js';
+import { tintOf } from './rig/tool.js';
 
 const STAND = 0.8; // height of the standing dragon in its cell of the sheet
 const COLUMN = 3, ROW = 3; // px: the picture is bent in strips this wide
@@ -32,6 +35,14 @@ const blank = (canvas, width, height) => {
 };
 let bentTail = null, bent = null; // shared scratch canvases
 
+/** Whether the poses of this species turn into each other; it needs its parts for that. */
+export const canMorph = (species, parts) => Boolean(parts && POINTS[species]);
+
+// The bends of a whole picture, at a place in it (shares of its width and height). -> how far it goes, shares of the height
+const reachOf = (u, frame) => Math.max(0, 1 - u / TAIL_ENDS) ** 2 * TAIL_SWING * frame.tail;
+const leanOf = (v, frame) => LEAN * frame.lean * (1 - v) ** 2;
+const bendAt = (u, v, frame, cell) => (cell === 'sleep' ? [0, 0] : [leanOf(v, frame), reachOf(u, frame)]);
+
 const ON_BONES = new Set(['stand', 'blink']); // these are drawn from the parts where a species has them
 
 /**
@@ -42,6 +53,7 @@ export function createFigure(image, dragon, { height, growth, parts = null }) {
     const self = individual(dragon, growth);
     const side = image.naturalWidth / SHEET.columns, scale = (height * self.tall) / (STAND * side);
     const tint = parts && tintOf(self.tint), rigScale = parts && (height * self.tall) / (parts.rig.box[3] - parts.rig.box[1]);
+    const morphed = canMorph(dragon.species, parts) ? createMorph(parts, image, BOXES[dragon.species], POINTS[dragon.species], bendAt) : null;
     const cut = new Map(); // cell -> its picture at the size and in the colours of this dragon
 
     function pictureOf(cell) {
@@ -70,14 +82,13 @@ export function createFigure(image, dragon, { height, growth, parts = null }) {
         const first = blank(bentTail, width + 2 * margin, tall + 2 * margin);
         for (let x = 0; x < width; x += COLUMN) {
             const u = (x + COLUMN / 2) / width, w = Math.min(COLUMN, width - x);
-            const reach = asleep ? 0 : Math.max(0, 1 - u / TAIL_ENDS) ** 2 * TAIL_SWING;
-            first.drawImage(picture, x, 0, w, tall, margin + x, margin + reach * tall * frame.tail, w, tall);
+            first.drawImage(picture, x, 0, w, tall, margin + x, margin + (asleep ? 0 : reachOf(u, frame) * tall), w, tall);
         }
         const second = blank(bent, width + 2 * margin, tall + 2 * margin), whole = width + 2 * margin;
         for (let y = 0; y < tall + 2 * margin; y += ROW) {
             const v = Math.min(1, Math.max(0, (y - margin) / tall)); // 0 at the horns, 1 at the feet
             const wider = 1 + BULGE * frame.breath * Math.sin(Math.PI * Math.min(1, v * 1.05)) ** 2;
-            const shift = asleep ? 0 : LEAN * tall * frame.lean * (1 - v) ** 2;
+            const shift = asleep ? 0 : leanOf(v, frame) * tall;
             second.drawImage(bentTail, 0, y, whole, ROW, (whole * (1 - wider)) / 2 + shift, y, whole * wider, ROW);
         }
         return { canvas: bent, width: whole, height: tall + 2 * margin, margin };
@@ -113,7 +124,8 @@ export function createFigure(image, dragon, { height, growth, parts = null }) {
     }
 
     return function draw(ctx, frame, x, floor, { halo = false, ground = false } = {}) {
-        const rigged = parts && ON_BONES.has(frame.cell) ? drawRig(parts, frame, rigScale, tint) : null;
+        const between = morphed && frame.morph ? morphed(frame, scale * side, tint) : null;
+        const rigged = between ?? (parts && ON_BONES.has(frame.cell) ? drawRig(parts, frame, rigScale, tint) : null);
         if ((frame.walk || frame.fly) && !rigged) frame = { ...frame, hop: 0.03 * Math.abs(Math.sin(Math.PI * 2 * frame.stride)) }; // no legs to move: it trips along
         const [left, , right] = rigged ? parts.rig.box : [];
         const picture = rigged ? { width: (right - left) * rigScale * self.wide, height: height * self.tall } : pictureOf(frame.cell), shape = rigged ? null : bend(picture, frame);

@@ -1,9 +1,11 @@
 // How a painted dragon moves: which picture of its sheet is shown and how it is bent, squashed, lifted and turned.
 // Pure: no DOM, no clock of its own – step() is told the seconds that went by.
+import { LINE, morphAt, towardsPose } from './morph.js';
 import { createGaze, gazeOf, stepGaze } from './rig/gaze.js';
 
 const TAU = Math.PI * 2;
 const SWAP_SECONDS = 0.28; // from one picture to the next: the dragon ducks, changes and stretches up again
+const HURRY = 1.6; // so much faster it gets up when it has something to do
 const TURN_SECONDS = 0.35;
 const CHEER_SECONDS = 1.5, HOP_SECONDS = 0.5, HOP = 0.08; // HOP: share of the standing height
 const EAT_SECONDS = 2.4, FLY_SECONDS = 0.5, BITES = 4;
@@ -32,7 +34,7 @@ export function cellFor({ pose = 'stand', mood = 'calm' } = {}) {
     return pose === 'sit' ? 'sit' : 'stand';
 }
 
-const still = (cell) => ({ cell, breath: 0, wag: 0, swing: 0, joy: 0, walk: 0, stride: 0, wave: 0, bow: 0, fly: 0, lid: cell === 'blink' ? 1 : 0, gaze: AHEAD, tail: 0, lean: 0, squash: 0, hop: 0, flip: 1, berry: null });
+const still = (cell) => ({ cell, breath: 0, wag: 0, swing: 0, joy: 0, walk: 0, stride: 0, wave: 0, bow: 0, fly: 0, lid: cell === 'blink' ? 1 : 0, gaze: AHEAD, tail: 0, lean: 0, squash: 0, hop: 0, flip: 1, berry: null, morph: null });
 
 /**
  * One moment (0..1) of a seamless loop. Idle, about 2.4 seconds: one breath, one swing of the tail, one blink.
@@ -52,8 +54,13 @@ export const stillFrame = (look) => still(cellFor(look));
 /** look: { mood, pose, facing }. chance: () => 0..1, decides when it blinks. */
 export function createMotion(look, chance) {
     const cell = cellFor(look);
-    return { look: { ...look }, chance, cell, next: cell, swap: 1, side: look.facing === 'left' ? -1 : 1, breath: chance() * TAU, wag: chance() * TAU, sway: chance() * TAU,
+    return { look: { ...look }, chance, cell, next: cell, swap: 1, line: null, side: look.facing === 'left' ? -1 : 1, breath: chance() * TAU, wag: chance() * TAU, sway: chance() * TAU,
         blinkIn: 1 + chance() * 3, cheer: 0, eat: 0, turn: null, turnLeft: 0, walking: false, walk: 0, stride: 0, gaze: createGaze(chance), target: null };
+}
+
+/** Its poses can turn into each other (it has points and parts for that), or it ducks and changes. */
+export function letMorph(motion, can) {
+    if (can !== (motion.line !== null)) motion.line = can ? LINE.indexOf(motion.cell) : null;
 }
 
 export function setLook(motion, changes) {
@@ -85,20 +92,27 @@ export function step(motion, dt) {
     motion.wag += TAU * (motion.cheer > 0 ? JOY_WAG : mood.wag) * dt;
     motion.sway += TAU * 0.13 * dt;
     motion.side = towards(motion.side, motion.look.facing === 'left' ? -1 : 1, (2 * dt) / TURN_SECONDS);
-    if (motion.eat > 0) {
-        motion.eat = Math.max(0, motion.eat - dt);
-        if (motion.eat === 0) motion.cheer = CHEER_SECONDS;
-    } else motion.cheer = Math.max(0, motion.cheer - dt);
-    motion.turnLeft = Math.max(0, motion.turnLeft - dt);
+    if (motion.cell === 'stand') { // what it does begins once it is up
+        if (motion.eat > 0) {
+            motion.eat = Math.max(0, motion.eat - dt);
+            if (motion.eat === 0) motion.cheer = CHEER_SECONDS;
+        } else motion.cheer = Math.max(0, motion.cheer - dt);
+        motion.turnLeft = Math.max(0, motion.turnLeft - dt);
+    }
     if (!motion.turnLeft) motion.turn = null;
-    motion.walk = towards(motion.walk, motion.walking && motion.cell === 'stand' && !motion.eat ? 1 : 0, dt / WALK_IN);
+    motion.walk = towards(motion.walk, motion.walking && motion.cell === 'stand' && !motion.eat && !morphAt(motion.line ?? 0) ? 1 : 0, dt / WALK_IN);
     motion.stride = motion.walk ? motion.stride + dt / WALK_SECONDS : 0;
     stepGaze(motion.gaze, dt, motion.target && { x: motion.target.x * motion.side, y: motion.target.y });
     motion.blinkIn -= dt;
     if (motion.gaze.leapt && motion.blinkIn > 0.3 && motion.chance() < 0.5) motion.blinkIn = 0; // a wide look often comes with a blink
     if (motion.blinkIn < -BLINK_SECONDS) motion.blinkIn = 1.6 + motion.chance() * 3.4;
 
-    const wanted = motion.eat > 0 || motion.cheer > 0 || motion.turn || motion.walking ? 'stand' : cellFor(motion.look);
+    const busy = motion.eat > 0 || motion.cheer > 0 || motion.turn || motion.walking, wanted = busy ? 'stand' : cellFor(motion.look);
+    if (motion.line !== null) {
+        motion.line = towardsPose(motion.line, wanted, dt, busy ? HURRY : 1);
+        motion.cell = motion.next = LINE[Math.round(motion.line)];
+        return;
+    }
     if (wanted !== motion.next && motion.swap >= 0.5) { // on the way down it may still change its mind, on the way up it starts anew
         motion.next = wanted;
         motion.swap = 0;
@@ -130,12 +144,12 @@ function playTurn(frame, turn, at) {
 /**
  * What to draw now: { cell, breath, tail and lean (about -1..1), wag and swing (phase and width of the tail's wave),
  * joy (0..1: arms and wings up), walk and stride (0..1 how much it walks, rounds of its steps), wave and waved (one arm up, phase), bow (0..1), lid (1: eyes shut), gaze (rig/gaze.js), squash (0..1 lower, below 0 stretched),
- * hop (share of its height above the ground), flip (1 looks right, -1 left, between: turning),
+ * morph (null or on the way between two poses: { from, to, t }, morph.js), hop (share of its height above the ground), flip (1 looks right, -1 left, between: turning),
  * berry: null or { way: 0..1 from the ground in front of it to its mouth, size: 1..0 } }
  */
 export function frameOf(motion) {
     const mood = moodOf(motion.look.mood);
-    const frame = { ...still(motion.cell), breath: Math.sin(motion.breath), wag: motion.wag, swing: mood.tail, tail: mood.tail * Math.sin(motion.wag), lean: mood.lean * Math.sin(motion.sway), flip: motion.side, gaze: gazeOf(motion.gaze) };
+    const frame = { ...still(motion.cell), breath: Math.sin(motion.breath), wag: motion.wag, swing: mood.tail, tail: mood.tail * Math.sin(motion.wag), lean: mood.lean * Math.sin(motion.sway), flip: motion.side, gaze: gazeOf(motion.gaze), morph: morphAt(motion.line ?? 0) };
     if (frame.cell === 'stand' && motion.blinkIn < 0) {
         frame.cell = 'blink';
         frame.lid = Math.sin(Math.PI * Math.min(1, -motion.blinkIn / BLINK_SECONDS));

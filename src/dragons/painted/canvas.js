@@ -2,8 +2,8 @@
 // The canvases have their size at once; the painting appears on them as soon as its sheet has loaded.
 import { topScreen } from '../../back.js';
 import { hashText, seeded } from '../random.js';
-import { createFigure } from './figure.js';
-import { act, createMotion, frameOf, lookAt, loopFrame, setLook, step, stillFrame, WALK_SECONDS, WINGBEAT_SECONDS } from './motion.js';
+import { canMorph, createFigure } from './figure.js';
+import { act, createMotion, frameOf, letMorph, lookAt, loopFrame, setLook, step, stillFrame, WALK_SECONDS, WINGBEAT_SECONDS } from './motion.js';
 import { partsOf, sheetOf } from './sheets.js';
 
 const MAX_FRAME = 0.05; // a longer gap (tab was hidden) counts as this many seconds
@@ -120,7 +120,7 @@ export function mountPainted(container, dragon, options, onFail) {
     document.addEventListener('visibilitychange', run);
     layout();
     run();
-    partsOf(dragon).then((found) => { if (found && !gone) { parts = found; layout(); } });
+    partsOf(dragon).then((found) => { if (found && !gone) { parts = found; letMorph(motion, canMorph(dragon.species, parts)); layout(); } });
     sheet.ready.then((worked) => {
         if (gone) return;
         if (!worked) return onFail();

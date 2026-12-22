@@ -1,65 +1,11 @@
-// Draws a painted dragon from its parts: nets that follow bones, with living eyes behind the cut-open lids. One hidden
-// WebGL canvas serves all dragons; the caller copies the finished picture from it.
+// Draws a painted dragon from its parts: nets that follow bones, with living eyes behind the cut-open lids. The caller
+// copies the finished picture from the shared canvas (tool.js).
 import { depthAt, poseOf } from './pose.js';
 import { follows, moved } from './skin.js';
+import { clean, drawer, FOOT, textureOf } from './tool.js';
 
 const FAR = [0.76, 0.79, 0.87], LIT = [1, 1, 1]; // wing and arm on the far side lie in cool shade: darker, and their colours stronger
-const ROOM = 1.7; // the picture is this many times as large as the dragon: room for raised arms and wings
 const EYE = { x: 0.42, y: 0.26 }; // how far the iris travels (shares of its half size)
-
-const VERTEX = `
-attribute vec2 a_at, a_uv;
-uniform vec4 u_view;
-varying vec2 v_uv;
-void main() { gl_Position = vec4(a_at * u_view.xy + u_view.zw, 0.0, 1.0); v_uv = a_uv; }`;
-// u_tint: turns the colours of this one dragon. u_shut: how far the lid is down (over 1: no lid), u_lid: where it lies in the sheet
-const FRAGMENT = `
-precision mediump float;
-uniform sampler2D u_picture;
-uniform mat3 u_tint;
-uniform float u_shut;
-uniform vec3 u_light;
-uniform vec4 u_lid;
-varying vec2 v_uv;
-void main() {
-    vec4 color = texture2D(u_picture, v_uv);
-    vec2 at = (v_uv - u_lid.xy) / u_lid.zw;
-    float edge = u_shut * 1.15 - 0.55 * (at.x - 0.5) * (at.x - 0.5);
-    float lid = step(u_shut, 1.5);
-    color.rgb *= 1.0 - lid * 0.9 * smoothstep(edge - 0.09, edge - 0.05, at.y) * step(u_shut, 0.97); // the lashes
-    color *= 1.0 - lid * smoothstep(edge - 0.02, edge + 0.02, at.y);
-    vec3 tinted = u_tint * color.rgb;
-    if (u_light.r < 1.0) tinted = u_light * mix(vec3(dot(tinted, vec3(0.213, 0.715, 0.072))), tinted, 1.4);
-    gl_FragColor = vec4(clamp(tinted, 0.0, color.a), color.a);
-}`;
-
-let shared = null, unable = false; // unable: no WebGL on this phone, the whole picture is shown instead
-function drawer() {
-    if (unable) return null;
-    if (shared) return shared.gl.isContextLost() ? null : shared;
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true });
-    if (!gl) { unable = true; return null; }
-    canvas.addEventListener('webglcontextlost', () => { shared = null; }, { once: true });
-    const program = gl.createProgram();
-    for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
-        const shader = gl.createShader(type);
-        gl.shaderSource(shader, source);
-        gl.compileShader(shader);
-        gl.attachShader(program, shader);
-    }
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { unable = true; return null; }
-    gl.useProgram(program);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    const at = gl.getAttribLocation(program, 'a_at'), uv = gl.getAttribLocation(program, 'a_uv');
-    gl.enableVertexAttribArray(at);
-    gl.enableVertexAttribArray(uv);
-    const uniform = Object.fromEntries(['u_view', 'u_tint', 'u_light', 'u_shut', 'u_lid'].map((name) => [name, gl.getUniformLocation(program, name)]));
-    shared = { canvas, gl, at, uv, uniform, nets: new WeakMap() };
-    return shared;
-}
 
 // A part that has no net of its own (eyeball, iris, lid) gets a small one.
 function gridOf({ at: [left, top], size: [wide, tall] }, cells) {
@@ -76,12 +22,7 @@ function loadNets(tool, sheet) {
     const known = tool.nets.get(sheet);
     if (known) return known;
     const { gl } = tool, { image, rig } = sheet, [sheetWide, sheetTall] = rig.size;
-    const texture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-    for (const [name, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, name, value);
-    gl.generateMipmap(gl.TEXTURE_2D);
+    const texture = textureOf(gl, image);
     const parts = {};
     for (const [name, part] of Object.entries(rig.parts)) {
         const { points, triangles } = part.points ? part : gridOf(part, name === 'lid' || name === 'farLid' ? 4 : 1);
@@ -103,40 +44,25 @@ function loadNets(tool, sheet) {
     return loaded;
 }
 
-/** hue in degrees, colour and light as factors -> the matrix that does it (as the CSS filters of those names) */
-export function tintOf({ hue, colour, light }) {
-    const cos = Math.cos((hue * Math.PI) / 180), sin = Math.sin((hue * Math.PI) / 180), grey = [0.213, 0.715, 0.072];
-    const turned = [
-        [0.213 + cos * 0.787 - sin * 0.213, 0.715 - cos * 0.715 - sin * 0.715, 0.072 - cos * 0.072 + sin * 0.928],
-        [0.213 - cos * 0.213 + sin * 0.143, 0.715 + cos * 0.285 + sin * 0.14, 0.072 - cos * 0.072 - sin * 0.283],
-        [0.213 - cos * 0.213 - sin * 0.787, 0.715 - cos * 0.715 + sin * 0.715, 0.072 + cos * 0.928 + sin * 0.072],
-    ];
-    const rich = grey.map((_, r) => grey.map((share, c) => share * (1 - colour) + (r === c ? colour : 0)));
-    const both = rich.map((row) => [0, 1, 2].map((c) => light * row.reduce((sum, value, k) => sum + value * turned[k][c], 0)));
-    return new Float32Array([0, 1, 2].flatMap((c) => both.map((row) => row[c]))); // columns first
-}
-
 /**
  * sheet: { image, rig }. frame: of motion.js. scale: px on the target per px of the painting.
+ * warp: bends every point once more. show: how solid. over: the side of the square that is in work already (else a new one).
  * -> { canvas, side, floor } the picture (its upper left square of that side) and how far down in it the feet stand, in the middle; null without WebGL
  */
-export function drawRig(sheet, frame, scale, tint) {
+export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over } = {}) {
     const tool = drawer();
     if (!tool) return null;
     const { gl, canvas, uniform } = tool, { rig } = sheet, { texture, parts } = loadNets(tool, sheet), [left, top, right, bottom] = rig.box;
-    const side = Math.ceil(Math.max(right - left, bottom - top) * scale * ROOM), pose = poseOf(rig, frame);
-    if (canvas.height < side) canvas.width = canvas.height = side; // a new canvas is lower than it is wide
-    gl.viewport(0, canvas.height - side, side, side);
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
+    const room = Math.max(right - left, bottom - top) * scale, side = over ?? clean(tool, room), pose = poseOf(rig, frame);
     gl.bindTexture(gl.TEXTURE_2D, texture);
-    const zoom = (2 * scale) / side, foot = 0.14; // the feet stand this far above the lower edge
-    gl.uniform4f(uniform.u_view, zoom, -zoom, -((left + right) / 2) * zoom, -1 + 2 * foot + bottom * zoom);
+    const zoom = (2 * scale) / side;
+    gl.uniform4f(uniform.u_view, zoom, -zoom, -((left + right) / 2) * zoom, -1 + 2 * FOOT + bottom * zoom);
     gl.uniformMatrix3fv(uniform.u_tint, false, tint);
+    gl.uniform1f(uniform.u_show, show);
 
     const paint = (name, place, { light = LIT, shut = 2 } = {}) => {
         const part = parts[name];
-        part.points.forEach((point, i) => { const [x, y] = place(point, i, part); part.values[i * 2] = x; part.values[i * 2 + 1] = y; });
+        part.points.forEach((point, i) => { const spot = place(point, i, part), [x, y] = warp ? warp(spot) : spot; part.values[i * 2] = x; part.values[i * 2 + 1] = y; });
         gl.uniform3fv(uniform.u_light, light);
         gl.uniform1f(uniform.u_shut, shut);
         gl.uniform4fv(uniform.u_lid, part.lid);
@@ -165,5 +91,5 @@ export function drawRig(sheet, frame, scale, tint) {
     if (frame.lid > 0.5 && parts.farLid) paint('farLid', onHead());
     paint('wing', (point) => moved(pose.wing, point));
     paint('arm', (point, i, part) => follows(point, part.follow[i], pose.arm));
-    return { canvas, side, floor: side * (1 - foot) };
+    return { canvas, side, floor: side * (1 - FOOT) };
 }
