@@ -1,5 +1,6 @@
 // The painted dragon on a canvas: a still picture, a strip of an idle loop, and a live animated view.
 // The canvases have their size at once; the painting appears on them as soon as its sheet has loaded.
+import { topScreen } from '../../back.js';
 import { hashText, seeded } from '../random.js';
 import { createFigure } from './figure.js';
 import { act, createMotion, frameOf, lookAt, loopFrame, setLook, step, stillFrame } from './motion.js';
@@ -56,6 +57,14 @@ export function paintedStripSteps(dragon, size, { frames = 8, seconds = 2.4, ...
     return { canvas, frames, seconds, next };
 }
 
+/**
+ * A screen lies over this dragon: the one opened last holds neither the canvas nor the screen the canvas is in
+ * (a panel inside the dragon's own screen does not cover it).
+ */
+export function covered(canvas, top = topScreen()) {
+    return Boolean(top) && !top.contains(canvas) && !canvas.closest('[role="dialog"]')?.contains(top);
+}
+
 export function mountPainted(container, dragon, options, onFail) {
     let current = { ...options }, figure = null, parts = null, touched = 0, width = 0, height = 0, ratio = 1, last = 0, frame = 0, onScreen = true, gone = false;
     const motion = createMotion(current, seeded((dragon.seed ^ hashText('motion')) >>> 0));
@@ -73,6 +82,8 @@ export function mountPainted(container, dragon, options, onFail) {
     }
 
     function tick(ms) {
+        frame = requestAnimationFrame(tick);
+        if (covered(canvas)) { last = ms; return; } // nobody sees it: no step, no painting, and no jump afterwards
         if (motion.target && ms - touched > WATCH_MS) lookAt(motion, null);
         step(motion, Math.min(MAX_FRAME, Math.max(0, (ms - last) / 1000)));
         last = ms;
@@ -82,7 +93,6 @@ export function mountPainted(container, dragon, options, onFail) {
         ctx.clearRect(0, 0, wide, tall);
         figure(ctx, frameOf(motion), wide / 2, LIVE.floor * tall, { ground: !!current.ground });
         current.onPaint?.(ms);
-        frame = requestAnimationFrame(tick);
     }
 
     // It looks where the finger is.
