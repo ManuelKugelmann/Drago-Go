@@ -12,6 +12,7 @@
 #   base-rock 1:1: rounded brown boulders fitted together, a little moss
 #   base-hang 3:2 2 MP: hanging vines, moss and roots side by side on magenta
 #   base-far 3:2 2 MP: small floating islands and soft clouds without outlines on magenta
+# <old garden.webp>: the picture the garden had before; its colours are the measure for the new lawn (last in the repo at e57baa8, public/art/garden.webp)
 import sys
 from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageStat
