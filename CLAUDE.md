@@ -33,7 +33,8 @@ are ideas only and lose against the brief. Open decisions are listed in [`docs/b
 - **Privacy**: no accounts, no personal data, no free-text chat. Location is never stored, logged,
   sent to any server of ours, or put in URLs, tests or commits; the only thing that reveals the rough area is
   the download of map data for the surroundings (OpenFreeMap, Mapterhorn, Bavarian land survey tiles).
-  Never add a service that is sent the exact position (point lookups, geocoders). Progress lives on the device.
+  Never add a service that is sent the exact position (point lookups, geocoders); the weather is asked for at the same
+  points all over Bavaria for everybody (`src/map/weather.js`). Progress lives on the device.
 - **Public repo**: `References/` is local, git-ignored material for implementation tricks (read-only,
   never commit, never copy wholesale). In a worktree it is not present; read it at
   `C:\Projects\Drago-Go\References\`.
@@ -80,6 +81,7 @@ src/map/view/           what draws the map: solid.js + solid/ (three.js, one 3D 
 src/map/tiles/          map pieces: fetch, decode to metres, what lies under a point
 src/map/three/          the 3D map as numbers: ground, heights, light on the hills, houses, plants, the eye (pure, no three.js in here)
 src/map/look.js         where the view looks by itself: along the child's way, or where the phone points (compass.js reads the sensor)
+src/map/weather.js      the real weather as clouds, fog, rain, snow (watch-weather.js asks for it, downpour.js: drops and flakes)
 src/dragons/            how a dragon looks: canvas.js + painted/ (painted sheets and their motion; painted/rig/: parts on bones, eyes that look), rig/ and sprite.js as fallback
 src/encounter/          meeting a dragon (tasks are asked here)
 src/tasks/              task engine (by subject and grade)
@@ -102,7 +104,7 @@ tests/                  node --test
 
 ```bash
 npm ci
-npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map, ?games for all games on one page)
+npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map, &weather=rain|fog|snow|white|grey for another weather, ?games for all games on one page)
 npm test
 npm run build      # -> dist/
 npm run preview    # serves dist/ on :8080 (real service worker)

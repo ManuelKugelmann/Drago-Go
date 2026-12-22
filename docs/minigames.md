@@ -216,10 +216,21 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   row per species; `src/games/race/back.js`), because the painted sheets show it from the side only. The land is that of
   the dragon's category (`src/data/raceLands.js`); a water dragon flies along a river.
 
+- **Rechen-Trio** (`src/games/trio/`, data in `src/data/trio.js`; the owner's maths match-3): a 6x6 board of number stones. Two neighbours
+  change places; it counts when three stones in a row or around a corner then make a sum, a + b = c or a · b = c. Every sum lights up and
+  floats up written out on its own, its stones go, new ones grow in on the spot. Other boards read the same three stones as minus
+  (c − a = b) or as division (c : a = b). Three boards a game, six sums each; nothing can be lost: no count of moves, after 14 s a stone
+  worth moving lights up, after 14 s more its neighbour. By grade: grade 1 plus to 10, plus and minus to 20; grade 2 plus and minus to 100
+  (two digits and one digit), the rows of 2, 5 and 10; grade 3 all rows, division, minus to 100; from grade 4 rows from 3, division, tens
+  (6 · 70 = 420). No 0 and no 1 where it is multiplied. A board never shows a finished sum and always has a few swaps that make one: 3 to 9
+  of the 60 (up to 21 where the board has only the numbers to 10 or 20), so a sum is looked for and not hit blindly.
+  Other than in the prototype: no diagonals, no points, no chains (new stones finish no sum), no colours for an easy mode (the hint does
+  that), no pairs to 10 (that is "Verliebte Zahlen"); two sums at once are praised.
+
 ## Idea pool
 
 Picked by the owner from this pool (2026-11-16, chat export read on 2026-12-22): "Yes. Sudoku/kenken, alchemy &kitchen, treasure coordinates math
-variant and geology variant, 2048, chain calc (select correct next node in labyrinth/cave explore / map explore)". After the maths match-3 these come first.
+variant and geology variant, 2048, chain calc (select correct next node in labyrinth/cave explore / map explore)". These come first.
 
 ### Numbers and arithmetic
 
@@ -231,7 +242,7 @@ variant and geology variant, 2048, chain calc (select correct next node in labyr
 - **Number path**: draw a path through a grid so the running total hits the goal.
 - **Higher or lower**: compare two terms (3 × 8 or 5 × 5), then fractions and decimals.
 - **Fraction kitchen**: cut and combine food portions to feed the dragon exactly ¾.
-- **Maths match-3**: connect three tiles into a valid equation (3, 4, 12). Owner: "match 2, match 3 based on verliebte zahlen and simple 3 part
+- **Maths match-3** (built: Rechen-Trio, see above): connect three tiles into a valid equation (3, 4, 12). Owner: "match 2, match 3 based on verliebte zahlen and simple 3 part
   add, subtract, multiply equations. Match many (multiplication row ~ color),..." and, on 2026-12-22, their prototype (`math-match3-v18.jsx` in
   the local reference folder): 6x6, swapping two neighbours counts when touching stones make a + b = c or a × b = c, also diagonally; several
   equations at once and chains count more; the equation floats up; new stones grow in on the spot. The prototype's pairs to 10 are "Verliebte Zahlen".

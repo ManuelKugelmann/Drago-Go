@@ -4,6 +4,7 @@ export const CREDITS = [
     { what: 'Karte', who: 'OpenFreeMap © OpenMapTiles, Daten von OpenStreetMap', link: 'https://www.openstreetmap.org/copyright', licence: 'ODbL' },
     { what: 'Bäume und Grundstücksgrenzen in Bayern', who: 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de', link: 'https://www.geodaten.bayern.de', licence: 'CC BY 4.0' },
     { what: 'Geländerelief', who: 'Mapterhorn', link: 'https://mapterhorn.com/attribution', licence: 'frei mit Namensnennung' },
+    { what: 'Wetter', who: 'Weather data by Open-Meteo.com, für die Karte vereinfacht', link: 'https://open-meteo.com/', licence: 'CC BY 4.0' },
     { what: '3D-Karte', who: 'three.js', link: 'https://threejs.org/', licence: 'MIT' },
     { what: 'Kartendaten lesen', who: 'pbf, vector-tile-js und earcut von Mapbox', link: 'https://github.com/mapbox', licence: 'BSD-3-Clause, ISC' },
     { what: 'Dächer', who: 'straight-skeleton, nach der Methode von Streets GL', link: 'https://www.npmjs.com/package/straight-skeleton', licence: 'MIT' },
@@ -15,6 +16,7 @@ export const CREDITS = [
 export const ABOUT = [
     'Drago-Go ist ein Lernspiel: Draußen findest du Drachen. Löst du ihre Aufgaben, kommen sie mit.',
     'Dein Standort bleibt bei dir. Er wird nicht gespeichert und nicht an uns geschickt; nur die Karte für deine Umgebung wird geladen. Sie bleibt auf deinem Handy, damit sie auch ohne Internet da ist.',
+    'Auf der Karte ist das echte Wetter. Gefragt wird immer nach ganz Bayern, nie nach deinem Ort.',
     'Für ein Drachenfoto kannst du die Kamera einschalten. Das Kamerabild bleibt auf deinem Handy. Ein Foto wird nur gespeichert, wenn du auf den Auslöser tippst.',
     'Es gibt kein Konto, keine Werbung und nichts zu kaufen. Dein Spielstand liegt nur auf diesem Gerät.'
 ];

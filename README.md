@@ -47,7 +47,8 @@ verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richt
 - „Über das Spiel“ auf dem Startbildschirm nennt alle Quellen.
 - Der Standort wird nirgends gespeichert und nicht an uns geschickt. Nur die Kartendaten für die Umgebung
   werden geladen: von OpenFreeMap (Karte), Mapterhorn (Geländerelief) und der Bayerischen
-  Vermessungsverwaltung (Bäume, Grundstücksgrenzen). Es gibt kein Konto, keinen Chat und keine Werbung.
+  Vermessungsverwaltung (Bäume, Grundstücksgrenzen). Das echte Wetter kommt von Open-Meteo; dort wird für alle
+  Kinder nach denselben Punkten in ganz Bayern gefragt. Es gibt kein Konto, keinen Chat und keine Werbung.
 
 ## Entwickeln
 

@@ -13,11 +13,12 @@
 | Relief shading, hills of the 3D map | [Mapterhorn](https://mapterhorn.com/attribution) terrain tiles (in Bavaria from the land survey's DGM1, elsewhere Copernicus GLO-30) | Free to use with attribution; CC BY 4.0 for the Bavarian part |
 | Property lines in Bavaria (zoomed in) | [Bayerische Vermessungsverwaltung – www.geodaten.bayern.de](https://www.geodaten.bayern.de), ALKIS-Parzellarkarte (WMS) | CC BY 4.0 |
 | Single trees in Bavaria | [Bayerische Vermessungsverwaltung – www.geodaten.bayern.de](https://www.geodaten.bayern.de), vector tiles "Bäume" | CC BY 4.0 |
+| Weather on the map | [Weather data by Open-Meteo.com](https://open-meteo.com/), free for non-commercial use without advertising; read as clouds, fog, rain and snow by `src/map/weather.js` | CC BY 4.0 |
 | Roof geometry | [straight-skeleton](https://www.npmjs.com/package/straight-skeleton) 1.1.0; method after [Streets GL](https://github.com/StrandedKitty/streets-gl) | MIT |
 | Build tooling | [Vite](https://vite.dev/), [vite-plugin-pwa](https://vite-pwa-org.netlify.app/) | MIT |
 
 The line at the foot of the map (`src/map/view/credit.js`) must stay visible: OpenFreeMap © OpenMapTiles © OpenStreetMap
-© Mapterhorn, in Bavaria the Bayerische Vermessungsverwaltung with CC BY 4.0, each with its link. It is short to fit one line; the survey's
+© Mapterhorn, in Bavaria the Bayerische Vermessungsverwaltung with CC BY 4.0, each with its link, and "Weather data by Open-Meteo.com" while the weather is the real one. It is short to fit one line; the survey's
 full wording "Bayerische Vermessungsverwaltung – www.geodaten.bayern.de" stands in "Über das Spiel" (`src/data/credits.js`).
 
 Dragon pictures, map decoration and app icons are drawn by code in this repository; so are the small plants and vines in `public/art/sprites/` (`scripts/paint-plants.py`; its two bushes start from a painted one) and the marker and the edge strips for houses in `public/art/map/` (`scripts/paint-edges.py`) and for borders between grounds (`scripts/paint-borders.py`); the floors of the adventure places (`scripts/paint-floors.py`) and the soil, the stones and the turf of the home (`scripts/paint-soil.py`, `scripts/paint-heap.py`) are painted by code too, with tufts and pebbles from the generated grounds of the map.
