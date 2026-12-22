@@ -48,4 +48,11 @@ export const KINDS = {
         + `${BACKGROUND}. ${marks}. Each has exactly one tail. Never a face. `
         + 'Top left and bottom left: seen exactly from behind, the back of its head, its back, both wings spread wide to the left and right, its one tail hanging down in the middle towards the viewer. '
         + 'Top right and bottom right: seen from behind at an angle, walking away to the right, the back of its head and a bit of one cheek, both wings, its one tail curving up on the right side',
+    // parts in five directions; the three to the left are the mirrored ones to the right
+    heads: ({ marks }) => 'A character turnaround sheet of only the head of this same dragon, no body, no neck, five separate heads of the same size with wide gaps: three in the upper row, two in the lower row, same colours, same horns, same markings, same drawing style, '
+        + `${BACKGROUND}. ${marks}. Upper left: the head seen straight from the front, both eyes. Upper middle: the head turned halfway to the right, both eyes. Upper right: the head in exact side view facing right, one eye. `
+        + 'Lower left: the head turned away to the right, seen half from behind, only the cheek and the back of the horns, no eyes. Lower right: the head seen straight from behind, only the back of the head and the horns, no face, no eyes',
+    bodies: ({ marks }) => 'A character turnaround sheet of only the body of this same dragon without its head, without wings, without arms, five separate headless bodies like a plush toy sewing pattern, each a round torso with a short neck stump, two legs and one tail, same size, wide gaps: three in the upper row, two in the lower row, same colours, same markings, same drawing style, '
+        + `${BACKGROUND}. ${marks}. Upper left: seen straight from the front, the light belly. Upper middle: turned halfway to the right. Upper right: exact side view facing right, the tail on the left. `
+        + 'Lower left: turned away to the right, seen half from behind. Lower right: seen straight from behind, the tail hanging in the middle',
 };

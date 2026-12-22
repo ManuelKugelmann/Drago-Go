@@ -19,7 +19,7 @@ function token() {
 }
 
 const [folder, kind, ...wanted] = process.argv.slice(2);
-if (!KINDS[kind] || !wanted.length) throw new Error('Usage: node scripts/gen-dragons.mjs <folder> <base|blink|poses|rest|turns> <species[:seed]> …');
+if (!KINDS[kind] || !wanted.length) throw new Error('Usage: node scripts/gen-dragons.mjs <folder> <base|blink|poses|rest|turns|heads|bodies> <species[:seed]> …');
 const jobs = wanted.map((entry) => { const [species, seed = '7'] = entry.split(':'); return { species, seed: Number(seed) }; });
 for (const { species } of jobs) if (!LOOKS[species]) throw new Error(`Unknown species: ${species}`);
 const headers = { Authorization: `Bearer ${token()}`, 'Content-Type': 'application/json' };
