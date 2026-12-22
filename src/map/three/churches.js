@@ -16,6 +16,11 @@ const NAVE = { height: 6, minArea: 60 };
 const LARGEST_M2 = 7000;
 /** A church whose height nobody has told, by its area: a chapel is lower than a minster. Larger ones are left alone. */
 const UNTOLD = { maxArea: 1200, low: 4, perWidth: 0.35, most: 14 };
+/**
+ * The tower of many a church is a house of its own on the map, small, square, wall to wall with the hall, and nobody has told its height.
+ * square: its share of the circle around it; a square has 0.64, an octagon 0.9. gap: to the wall of the hall. Two of the same size are a pair.
+ */
+const SQUARE = { minArea: 14, maxArea: 60, square: 0.55, gap: 0.6, hall: 100, same: 0.93, high: (hall) => Math.min(30, hall * 1.5 + 7) };
 /** A house further from the symbol than this is not asked whether the symbol lies in it. */
 const FAR_M = 250;
 /** A tower as close as this to the wall of a church belongs to it. */
@@ -25,13 +30,29 @@ const areaOf = (house) => Math.abs(signedArea(house.rings[0]));
 const holds = ([ring, ...holes], [x, y]) => inside(x, y, ring) && !holes.some((hole) => inside(x, y, hole));
 const topmost = (house, houses, area) => !houses.some((other) => other.height > house.height && inside(...middle(other.rings[0]), house.rings[0]) && areaOf(other) >= area * STOREY);
 
+/** How much of the circle around it an outline fills. */
+const roundness = (ring) => { const [x, y] = middle(ring); return Math.abs(signedArea(ring)) / (Math.PI * Math.max(...ring.map((p) => Math.hypot(p[0] - x, p[1] - y))) ** 2); };
+const beside = (house, [ring], gap) => distanceToLine(...middle(house.rings[0]), [...ring, ring[0]]) <= Math.sqrt(areaOf(house)) / 2 + gap;
+
+/** Raises the small square houses at a hall that can only be its towers. Their roof is a guess (`guessed`), an octagon has a dome. */
+function raiseTowers(hall, near, unknown) {
+    const small = near.filter((house) => house !== hall && house.height === unknown && !house.base && house.rings.length === 1 && areaOf(house) >= SQUARE.minArea && areaOf(house) <= SQUARE.maxArea
+        && roundness(house.rings[0]) >= SQUARE.square && (beside(house, hall.rings, SQUARE.gap) || inside(...middle(house.rings[0]), hall.rings[0])));
+    const largest = Math.max(...small.map(areaOf)), towers = small.filter((house) => areaOf(house) >= largest * SQUARE.same);
+    if (towers.length > 2) return;
+    for (const tower of towers) {
+        const round = cleanRing(tower.rings[0]).length >= DOME.corners;
+        Object.assign(tower, { height: SQUARE.high(hall.height), top: round ? 'dome' : 'spire', guessed: !round });
+    }
+}
+
 /** Gives the topmost part of every tower its `top`: 'spire' or 'dome'. */
 export function crownTowers(houses) {
     for (const house of houses) {
         if (house.height < TOWER.height || house.rings.length > 1) continue;
-        const [ring] = house.rings, area = areaOf(house), [x, y] = middle(ring), round = Math.max(...ring.map((p) => Math.hypot(p[0] - x, p[1] - y)));
+        const [ring] = house.rings, area = areaOf(house);
         const dome = cleanRing(ring).length >= DOME.corners && area >= DOME.minArea;
-        if (area < TOWER.minArea || area > (dome ? DOME : TOWER).maxArea || house.height < TOWER.slender * Math.sqrt(area) || area < TOWER.compact * Math.PI * round * round) continue;
+        if (area < TOWER.minArea || area > (dome ? DOME : TOWER).maxArea || house.height < TOWER.slender * Math.sqrt(area) || roundness(ring) < TOWER.compact) continue;
         if (topmost(house, houses, area)) house.top = dome ? 'dome' : 'spire';
     }
 }
@@ -82,7 +103,7 @@ function join(parts) {
 }
 
 /**
- * Gives every part of a church its `church`, the place [x, y] of its symbol, and its halls the `top` 'nave'. After crownTowers, and
+ * Gives every part of a church its `church`, the place [x, y] of its symbol, its halls the `top` 'nave', and a height to towers that have none. After crownTowers, and
  * when every part stands on what is under it.
  * outlines: the rings of buildings that are drawn in parts; unknown: the height of a house nobody has told the height of.
  */
@@ -101,9 +122,12 @@ export function markChurches(houses, things, outlines, unknown) {
             }
             parts.push(house);
         }
-        const beside = near.filter((house) => house.top && !parts.includes(house) && parts.some(({ rings: [ring] }) => distanceToLine(...middle(house.rings[0]), [...ring, ring[0]]) <= Math.sqrt(areaOf(house)) / 2 + BESIDE_M));
+        const atWall = () => near.filter((house) => house.top && !parts.includes(house) && parts.some(({ rings }) => beside(house, rings, BESIDE_M)));
+        const hall = parts.reduce((a, b) => (a && areaOf(a) >= areaOf(b) ? a : b), null);
+        if (hall && areaOf(hall) >= SQUARE.hall && hall.height >= NAVE.height && !parts.some((part) => part.top) && !atWall().length) raiseTowers(hall, near, unknown);
+        const towers = atWall();
         join(parts);
-        for (const house of [...parts, ...beside]) {
+        for (const house of [...parts, ...towers]) {
             house.church = symbol;
             const area = areaOf(house);
             if (!house.top && house.rings.length === 1 && house.height >= NAVE.height && area >= NAVE.minArea && topmost(house, near, area)) house.top = 'nave';

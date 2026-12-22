@@ -190,6 +190,28 @@ test('churches: the hall under the symbol gets a steep roof up to its height; ot
     assert.deepEqual([church[1].base, ...church[1].stand], [0, 150, 108]);
 });
 
+test('church towers: a small square house at the wall of a church, of a height nobody told, is its tower', () => {
+    const piece = [0, 0, 1000, 1000], frame = createFrame({ lat: 48.1517, lon: 11.5923 });
+    const rect = (x, y, wide, deep) => [[x, y], [x + wide, y], [x + wide, y + deep], [x, y + deep]];
+    const part = (ring, height) => area('building', undefined, [ring], { render_height: height });
+    const symbol = { layer: 'poi', class: 'place_of_worship', kind: 'point', parts: [[110, 105]], box: [110, 105, 110, 105], props: { subclass: 'christian' } };
+    const built = (...things) => blocksOf(things, piece).flatMap((block) => block.houses), tops = (...things) => built(...things).map((house) => house.top);
+    const hall = part(rect(100, 100, 40, 14), undefined), square = (x, y, side = 6, height) => part(rect(x, y, side, side), height);
+    const [nave, tower] = built(hall, square(130, 114), symbol);
+    assert.deepEqual([nave.top, tower.top, tower.guessed], ['nave', 'spire', true]);
+    assert.ok(tower.height > nave.height * 1.5 && tower.church === nave.church);
+    assert.deepEqual(tops(hall, square(130, 106), symbol), ['nave', 'spire'], 'drawn inside the hall');
+    assert.deepEqual(tops(hall, square(100, 114), square(134, 114), symbol), ['nave', 'spire', 'spire'], 'a pair');
+    assert.deepEqual(tops(hall, square(100, 114, 4), square(130, 114), symbol), ['nave', undefined, 'spire'], 'the larger one of two');
+    const eight = Array.from({ length: 8 }, (_, i) => [130 + 3.4 * Math.cos((i * Math.PI) / 4), 117 + 3.4 * Math.sin((i * Math.PI) / 4)]);
+    assert.deepEqual(built(hall, part(eight, undefined), symbol).map((house) => [house.top, Boolean(house.guessed)]), [['nave', false], ['dome', false]], 'an octagon');
+    // what is none
+    for (const [why, ...things] of [['no church', hall, square(130, 114)], ['a height is told', hall, square(130, 114, 6, 8), symbol], ['away from the wall', hall, square(130, 122), symbol], ['a long shed', hall, part(rect(120, 114, 12, 4), undefined), symbol],
+        ['a hall of its own', hall, square(130, 114, 9), symbol], ['there is a tower', hall, square(94, 104, 6, 60), square(130, 114), symbol]]) assert.equal(built(...things).filter((house) => house.guessed).length, 0, why);
+    const { positions, stands, surfaces } = raiseBlock(blocksOf([hall, square(130, 114), symbol], piece)[0], frame);
+    assert.ok(positions.every(Number.isFinite) && stands.length / 2 === surfaces.length && Math.abs(Math.max(...positions.filter((_, i) => i % 3 === 2)) - tower.height) < 1e-3);
+});
+
 test('large houses: sloped where they are slim, along their walls only where they are wide, flat where they are low or modern', () => {
     const piece = [0, 0, 1000, 1000], frame = createFrame({ lat: 48.1517, lon: 11.5923 });
     const rect = (x, y, wide, deep) => [[x, y], [x + wide, y], [x + wide, y + deep], [x, y + deep]];

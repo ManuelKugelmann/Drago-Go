@@ -121,7 +121,7 @@ function settle(houses, outlines) {
     }
 }
 
-/** things: of one piece; piece: its edges [x0, y0, x1, y1]. -> [{ x, y (its middle), houses: [{ rings, height, base, colour, stand, modern, top, church }] }] (the last two: churches.js) */
+/** things: of one piece; piece: its edges [x0, y0, x1, y1]. -> [{ x, y (its middle), houses: [{ rings, height, base, colour, stand, modern, top, church, guessed }] }] (the last three: churches.js) */
 export function blocksOf(things, piece) {
     const blocks = new Map();
     let ways = null;
@@ -158,11 +158,12 @@ export function blocksOf(things, piece) {
  */
 export function raiseBlock(block, frame) {
     const builder = createBuilder({ colors: true, surfaces: true }), stands = [];
-    for (const { rings: [ring, ...holes], height, base, colour, stand, modern, top, church } of block.houses) {
+    for (const { rings: [ring, ...holes], height, base, colour, stand, modern, top: told, church, guessed } of block.houses) {
         // the parts of a church look alike
         const { lat, lon } = frame.toPlace(...(church ?? ring[0]));
         const pick = hash(Math.round(lon * 1e5), Math.round(lat * 1e5), 31);
         const { kind, tone } = roofChoice(pick, ROOFS);
+        const top = guessed && pick % 2 ? 'dome' : told;
         // two towers side by side have the same roof
         const spire = SPIRES[(church ? pick >>> 12 : hash(Math.round(lon * 700), Math.round(lat * 1000), 37)) % SPIRES.length];
         const wall = wallOf(colour, WALLS[(pick >>> 16) % WALLS.length]);
