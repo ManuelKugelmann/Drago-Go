@@ -24,6 +24,9 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
     let have = 0, tries = TRIES, reached = 0;
     let chosen = null, locked = false, hintTimer = 0, pushFrom = null;
     let hinted = null; // the stone that lit up for this goal; every goal gives one hint
+    // The number to reach is said once: with the first goal whose line is not covered by a first play's and has room
+    // for it (on a short phone the line holds two rows).
+    let goalTold = false;
 
     const screen = document.createElement('div');
     screen.className = 'gems';
@@ -132,7 +135,9 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         hinted = null;
         const mixed = !isCalm(cells, board, goals[turn]);
         if (mixed) cells = reshuffled(random, cells, board, goals[turn]);
-        say(mixed ? `${text} Die Steine mischen sich neu.` : text);
+        const telling = !goalTold && !teach.active && !mixed;
+        goalTold ||= telling;
+        say([text, mixed ? 'Die Steine mischen sich neu.' : '', telling ? `Schaffst du ${NEEDED} von ${BOARDS * GOALS} Mal genug Steine?` : ''].filter(Boolean).join(' '));
         draw();
         showFirstMove();
         waitForHint();
@@ -268,5 +273,5 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
     grid.addEventListener('click', (event) => { const cell = cellOf(event); if (cell != null) tap(cell); });
 
     stage.append(screen);
-    startBoard(`Tausche zwei Steine: Drei, die zusammengehören, kommen in eine Reihe! Schaffst du ${NEEDED} von ${BOARDS * GOALS} Mal genug Steine?`);
+    startBoard('Tausche zwei Steine!'); // what belongs in a row stands under the dots all the time
 }
