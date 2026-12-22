@@ -565,6 +565,9 @@ body:has(> [role='dialog']) .map-screen { visibility: hidden; }
     50% { transform: translateY(-7px) scale(1.06); }
 }
 
+/* What lies under another screen holds still: nobody sees it, and it empties the battery. The loops in code do the same (topScreen in back.js). */
+:is(#app, [role="dialog"]):has(~ [role="dialog"]) :is(*, *::before, *::after) { animation-play-state: paused !important; }
+
 @keyframes pulse {
     0% { box-shadow: 0 0 0 0 rgb(47 125 246 / 0.6); }
     100% { box-shadow: 0 0 0 18px rgb(47 125 246 / 0); }
