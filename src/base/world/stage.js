@@ -1,7 +1,7 @@
 // The picture of a cavern's world: planes, plants and dragons at real depths, seen by one camera.
 import { artPath } from '../../art.js';
 import { dragonImage, dragonReady } from '../../dragons/canvas.js';
-import { camera, project } from '../../scene3d/maths.js';
+import { camera, project, windowCamera } from '../../scene3d/maths.js';
 import { createStage } from '../../scene3d/stage.js';
 import { cameraOn, dragonOn } from './flight.js';
 
@@ -41,6 +41,68 @@ function groundAhead(picture) {
 }
 const fadesAt = ({ eye, fov, horizon }) => eye[2] - eye[1] / (2 * (FADE - horizon) * Math.tan((fov * Math.PI) / 360));
 
+const cropped = (picture, share) => {
+    const canvas = document.createElement('canvas'), { naturalWidth: wide, naturalHeight: tall } = picture, away = Math.round(wide * share);
+    canvas.width = wide - 2 * away;
+    canvas.height = tall;
+    canvas.getContext('2d').drawImage(picture, -away, 0);
+    return Object.assign(canvas, { naturalWidth: canvas.width, naturalHeight: tall });
+};
+
+// The painting on the floor, the far end and the rising sides of a valley.
+function buildValley(stage, world, picture) {
+    const { sides, wall } = world.picture, near = world.picture.eye[2] - 0.5, projector = projectorOf(world.picture, picture);
+    const half = sides[0][0], [wide, high] = sides.at(-1);
+    stage.surface('floor', [[-half, 0, near], [half, 0, near], [-half, 0, wall], [half, 0, wall]], picture, projector);
+    stage.surface('back', [[-wide, 0, wall], [wide, 0, wall], [-wide, high, wall], [wide, high, wall]], picture, projector);
+    const rise = Math.min(near, world.frame.z - 0.1); // the slopes begin behind the opening
+    for (const [index, [out, up]] of sides.slice(1).entries()) for (const side of [-1, 1]) {
+        const [from, low] = sides[index];
+        stage.surface(`side${side}${index}`, [[side * from, low, rise], [side * from, low, wall], [side * out, up, rise], [side * out, up, wall]], picture, projector);
+    }
+
+    const from = fadesAt(world.picture), to = world.flight.outside.eye[2];
+    // as wide as the painter sees at the place where the two meet, so path lies on path
+    const { eye, fov } = world.picture, reach = ((eye[2] - from) * Math.tan((fov * Math.PI) / 360) * picture.naturalWidth) / picture.naturalHeight;
+    const ahead = groundAhead(picture), more = Math.ceil((half - reach) / (2 * reach)); // a wide valley: mirrored on to both sides
+    for (let i = -more; i <= more; i++) {
+        const left = (2 * i - 1) * reach, right = left + 2 * reach;
+        stage.panel(`ahead${i}`, [[left, -0.03, to], [right, -0.03, to], [left, -0.03, from], [right, -0.03, from]], ahead, i % 2 ? [1, 0, 0, 1] : [0, 0, 1, 1]);
+    }
+}
+
+// Stones as a floor: one picture laid side by side, every other one mirrored so the edges meet, and darkened.
+function laidOut(stones, shade, columns, rows) {
+    const size = 480, canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+    canvas.width = columns * size;
+    canvas.height = rows * size;
+    for (let x = 0; x < columns; x++) for (let y = 0; y < rows; y++) {
+        const [turnX, turnY] = [x % 2, y % 2];
+        ctx.setTransform(turnX ? -1 : 1, 0, 0, turnY ? -1 : 1, (x + turnX) * size, (y + turnY) * size);
+        ctx.drawImage(stones, 0, 0, size, size);
+    }
+    ctx.resetTransform();
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    return canvas;
+}
+
+// A painting as the back wall, and stones on the floor in front of it.
+const STONE = 4.5, COLUMNS = 4, ROWS = 3; // how much floor one picture of stones covers, and how many there are
+function buildRoom(stage, { wall, height, floor }, picture, stones) {
+    // thrown from so far off that it hardly spreads
+    const wide = (height * picture.naturalWidth) / picture.naturalHeight, far = 200, grows = far / (far - wall), middle = height / 2;
+    const view = windowCamera({ eye: [0, middle, far], window: { left: (-wide / 2) * grows, right: (wide / 2) * grows, top: middle + middle * grows, bottom: middle - middle * grows }, near: 0.1, far: 1000 });
+    stage.surface('back', [[-30, 0, wall], [30, 0, wall], [-30, 2 * height, wall], [30, 2 * height, wall]], picture, { view, sheet: { width: 2, height: 2, floor: 0.5, lineY: 0 }, fade: 1 });
+    if (!stones) return;
+    const laid = laidOut(stones, floor.shade, COLUMNS, ROWS), half = (STONE * COLUMNS) / 2, deep = STONE * ROWS;
+    for (const part of [0, 1]) {
+        const back = wall + deep * part, front = back + deep;
+        stage.panel(`floor${part}`, [[-half, 0, front], [half, 0, front], [-half, 0, back], [half, 0, back]], laid, part ? [0, 1, 1, 0] : [0, 0, 1, 1]);
+    }
+}
+
 // Two round lights: a soft-edged disc and a wide faint halo.
 function glowOf(colour) {
     const round = (stops) => {
@@ -64,32 +126,29 @@ function glowOf(colour) {
  * dragon's own canvas. feet: where the dragon is on the screen, px, and its height.
  */
 export async function createWorldStage(canvas, world, arrival) {
-    const names = [world.picture.art, world.frame.art, ...world.things.map((thing) => thing.art)];
+    const ground = world.room ?? world.picture;
+    const names = [ground.art, ...(world.room ? [world.room.floor.art] : []), world.frame.art, ...world.things.map((thing) => thing.art)];
     const pictures = new Map(await Promise.all(names.map(async (name) => [name, await loadPicture(name)])));
     await arrival;
-    const picture = pictures.get(world.picture.art);
+    const painting = pictures.get(ground.art), picture = painting && ground.crop ? cropped(painting, ground.crop) : painting;
     const stage = picture && createStage(canvas);
     if (!stage) return null;
-    canvas.style.background = world.picture.shade;
+    canvas.style.background = ground.shade;
 
-    const { sides, wall } = world.picture, near = world.picture.eye[2] - 0.5, projector = projectorOf(world.picture, picture);
-    const half = sides[0][0], [wide, high] = sides.at(-1);
-    stage.surface('floor', [[-half, 0, near], [half, 0, near], [-half, 0, wall], [half, 0, wall]], picture, projector);
-    stage.surface('back', [[-wide, 0, wall], [wide, 0, wall], [-wide, high, wall], [wide, high, wall]], picture, projector);
-    for (const [index, [out, up]] of sides.slice(1).entries()) for (const side of [-1, 1]) {
-        const [from, low] = sides[index];
-        stage.surface(`side${side}${index}`, [[side * from, low, near], [side * from, low, wall], [side * out, up, near], [side * out, up, wall]], picture, projector);
-    }
-
-    const from = fadesAt(world.picture), to = world.flight.outside.eye[2];
-    // as wide as the painter sees at the place where the two meet, so path lies on path
-    const { eye, fov } = world.picture, reach = ((eye[2] - from) * Math.tan((fov * Math.PI) / 360) * picture.naturalWidth) / picture.naturalHeight;
-    stage.panel('ahead', [[-reach, -0.03, to], [reach, -0.03, to], [-reach, -0.03, from], [reach, -0.03, from]], groundAhead(picture));
+    if (world.room) buildRoom(stage, world.room, picture, pictures.get(world.room.floor.art));
+    else buildValley(stage, world, picture);
 
     const frame = pictures.get(world.frame.art);
     if (frame) {
         const { width, height: tall, y, z } = world.frame;
         stage.panel('frame', [[-width / 2, y, z], [width / 2, y, z], [-width / 2, y + tall, z], [width / 2, y + tall, z]], frame);
+        // on a wide screen the rock goes on beside and above the opening: the rim of its picture, drawn out
+        const RIM = 0.01, FAR = 40, top = y + tall;
+        for (const side of [-1, 1]) {
+            const [from, to] = [(side * width) / 2, side * FAR].sort((a, b) => a - b), u = side < 0 ? [0, RIM] : [1 - RIM, 1];
+            stage.panel(`rock${side}`, [[from, y, z], [to, y, z], [from, top, z], [to, top, z]], frame, [u[0], 0, u[1], 1]);
+        }
+        stage.panel('rock', [[-FAR, top, z], [FAR, top, z], [-FAR, FAR, z], [FAR, FAR, z]], frame, [0, 0, RIM, RIM]);
     }
     for (const [index, thing] of world.things.entries()) {
         const image = pictures.get(thing.art);

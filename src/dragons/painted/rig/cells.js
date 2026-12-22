@@ -4,21 +4,9 @@ import { SHEET } from '../../../data/dragonArt.js';
 import { swell } from '../body.js';
 import { blendOf, fieldsBetween, netOver } from '../morph.js';
 import { drawRig } from './draw.js';
-import { clean, drawer, FOOT, textureOf } from './tool.js';
+import { clean, drawer, FOOT, paintNet } from './tool.js';
 
 const HERE = [0, 0];
-const MOST = 4; // so many sheets stay on the graphics card
-let context = null, textures = new Map(); // of this context: the sheet's image -> its texture, the one used last at the end
-
-function sheetTexture(gl, image) {
-    if (context !== gl) { context = gl; textures = new Map(); }
-    const texture = textures.get(image) ?? textureOf(gl, image);
-    textures.delete(image);
-    textures.set(image, texture);
-    if (textures.size > MOST) { const [oldest] = textures.keys(); gl.deleteTexture(textures.get(oldest)); textures.delete(oldest); }
-    return texture;
-}
-
 /**
  * parts: { image, rig }, image: the sheet, boxes and points: of the species, bend: (share of width, share of height, frame, cell) -> [dx, dy] as shares of the figure.
  * own: { body, mouth } as for drawRig.
@@ -52,7 +40,7 @@ export function createMorph(parts, image, boxes, points, bend, own) {
     }
 
     function paintCell(tool, cell, frame, { size, side, tint, net, way, show }) {
-        const { gl, uniform } = tool, [l, t, r, b] = boxes[cell], index = SHEET.cells.indexOf(cell);
+        const [l, t, r, b] = boxes[cell], index = SHEET.cells.indexOf(cell);
         const at = new Float32Array(net.points.length * 2), uv = new Float32Array(net.points.length * 2);
         net.points.forEach(([x, y], i) => {
             const [u, v] = net.shares[i], [dx, dy] = bend(u, v, frame, cell);
@@ -62,24 +50,7 @@ export function createMorph(parts, image, boxes, points, bend, own) {
             uv[i * 2] = ((index % SHEET.columns) + l + u * (r - l)) / SHEET.columns;
             uv[i * 2 + 1] = (Math.floor(index / SHEET.columns) + t + v * (b - t)) / SHEET.rows;
         });
-        tool.scratch ??= [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()];
-        gl.bindTexture(gl.TEXTURE_2D, sheetTexture(gl, image));
-        const zoom = (2 * size) / side;
-        gl.uniform4f(uniform.u_view, zoom, -zoom, 0, -1 + 2 * FOOT);
-        gl.uniformMatrix3fv(uniform.u_tint, false, tint);
-        gl.uniform3f(uniform.u_light, 1, 1, 1);
-        gl.uniform1f(uniform.u_shut, 2);
-        gl.uniform4f(uniform.u_lid, 0, 0, 1, 1);
-        gl.uniform1f(uniform.u_show, show);
-        gl.uniform4f(uniform.u_eye, 0, 0, 0, 0);
-        for (const [buffer, place, values] of [[tool.scratch[0], tool.at, at], [tool.scratch[1], tool.uv, uv]]) {
-            gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-            gl.bufferData(gl.ARRAY_BUFFER, values, gl.DYNAMIC_DRAW);
-            gl.vertexAttribPointer(place, 2, gl.FLOAT, false, 0, 0);
-        }
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, tool.scratch[2]);
-        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(net.triangles), gl.DYNAMIC_DRAW);
-        gl.drawElements(gl.TRIANGLES, net.triangles.length, gl.UNSIGNED_SHORT, 0);
+        paintNet(tool, image, { at, uv, triangles: net.triangles, zoom: (2 * size) / side, tint, show });
     }
 
     return function draw(frame, size, tint) {

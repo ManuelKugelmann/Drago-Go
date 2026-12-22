@@ -7,6 +7,7 @@ import { MOUTHS } from '../../data/dragonFaces.js';
 import { bodyOf } from './body.js';
 import { createMorph } from './rig/cells.js';
 import { drawRig } from './rig/draw.js';
+import { createView } from './rig/views.js';
 import { tintOf } from './rig/tool.js';
 
 const STAND = 0.8; // height of the standing dragon in its cell of the sheet
@@ -48,14 +49,15 @@ const bendAt = (u, v, frame, cell) => (cell === 'sleep' ? [0, 0] : [leanOf(v, fr
 const ON_BONES = new Set(['stand', 'blink']); // these are drawn from the parts where a species has them
 
 /**
- * image: the loaded sheet. parts: { image, rig } of the species, if it has them (rig/). dragon: { species, seed }. height: how tall it stands, in px of the target canvas. growth, fed: 0..1, how grown up and how full it is.
+ * image: the loaded sheet. parts: { image, rig } of the species, if it has them (rig/). view: { image, name } to see it from another side (views.js). dragon: { species, seed }. height: how tall it stands, in px of the target canvas. growth, fed: 0..1, how grown up and how full it is.
  * -> draw(ctx, frame, x, floor, { halo }) paints a frame of motion.js with its feet at x, floor.
  */
-export function createFigure(image, dragon, { height, growth, fed, parts = null }) {
+export function createFigure(image, dragon, { height, growth, fed, parts = null, view = null }) {
     const self = individual(dragon, growth), own = { body: bodyOf(dragon, { growth, fed }), mouth: MOUTHS[dragon.species] };
     const side = image.naturalWidth / SHEET.columns, scale = (height * self.tall) / (STAND * side);
     const { hue, colour, light } = self.tint, tintIn = (mood) => tintOf({ hue, colour: colour * (1 + mood.colour), light: light * (1 + mood.light), warm: mood.warm }), rigScale = parts && (height * self.tall) / (parts.rig.box[3] - parts.rig.box[1]);
     const morphed = canMorph(dragon.species, parts) ? createMorph(parts, image, BOXES[dragon.species], POINTS[dragon.species], bendAt, own) : null;
+    const viewed = view && createView(view.image, view.name, own.body);
     const cut = new Map(); // cell -> its picture at the size and in the colours of this dragon
 
     function pictureOf(cell) {
@@ -126,14 +128,14 @@ export function createFigure(image, dragon, { height, growth, fed, parts = null 
     }
 
     return function draw(ctx, frame, x, floor, { halo = false, ground = false, shadowed = true } = {}) {
-        const standing = ON_BONES.has(frame.cell), tint = parts && tintIn(frame.mood);
-        const inPose = morphed && (frame.morph || !standing) ? morphed(frame, scale * side, tint) : null;
-        const rigged = inPose ?? (parts && standing ? drawRig(parts, frame, rigScale, tint, own) : null);
+        const standing = ON_BONES.has(frame.cell), tint = (parts || view) && tintIn(frame.mood), turned = viewed?.(frame, height * self.tall, tint);
+        const inPose = !turned && morphed && (frame.morph || !standing) ? morphed(frame, scale * side, tint) : null;
+        const rigged = turned ?? inPose ?? (parts && standing ? drawRig(parts, frame, rigScale, tint, own) : null);
         if ((frame.walk || frame.fly) && !rigged) frame = { ...frame, hop: 0.03 * Math.abs(Math.sin(Math.PI * 2 * frame.stride)) }; // no legs to move: it trips along
         const [left, , right] = standing ? parts?.rig.box ?? [] : BOXES[dragon.species][frame.cell];
         const picture = rigged ? { width: (right - left) * (standing ? rigScale : scale * side) * self.wide, height: height * self.tall } : pictureOf(frame.cell), shape = rigged ? null : bend(picture, frame);
         const up = 1 - frame.squash - DUCK * (1 - Math.abs(frame.flip)) + (standing ? 0 : frame.cell === 'sleep' ? BREATH_ASLEEP : BREATH_UP) * frame.breath;
-        const turned = Math.abs(frame.flip), flip = (frame.flip < 0 ? -1 : 1) * (NARROW + (1 - NARROW) * turned);
+        const flip = (frame.flip < 0 ? -1 : 1) * (NARROW + (1 - NARROW) * Math.abs(frame.flip));
         if (shadowed && !frame.fly) shadow(ctx, picture, frame, x, floor, ground);
         ctx.save();
         ctx.translate(x, floor - frame.hop * height);

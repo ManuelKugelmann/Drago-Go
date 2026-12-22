@@ -44,4 +44,8 @@ export const KINDS = {
     rest: ({ marks }) => 'The same dragon character two times, one above the other with a wide gap, both the same size, same big round head, same colours, same horns, same markings, same tail, same drawing style, '
         + `${BACKGROUND}. ${marks}. Top: lying flat on its belly fast asleep, facing right, its big head with both horns resting on its front paws on the right side, face clearly visible, both eyes closed, gentle smile, body behind the head, tail lying on the left. `
         + 'Bottom: sitting, facing right, a little hungry, both front paws on its round belly, head slightly lowered, big pleading eyes looking up, small wavy mouth, still cute',
+    turns: ({ marks }) => 'The same dragon character four times in a tidy 2 by 2 grid with wide gaps, all four seen from behind, each the same size, standing upright on its two hind legs, same colours, same horns, same markings, same wings, same drawing style, '
+        + `${BACKGROUND}. ${marks}. Each has exactly one tail. Never a face. `
+        + 'Top left and bottom left: seen exactly from behind, the back of its head, its back, both wings spread wide to the left and right, its one tail hanging down in the middle towards the viewer. '
+        + 'Top right and bottom right: seen from behind at an angle, walking away to the right, the back of its head and a bit of one cheek, both wings, its one tail curving up on the right side',
 };
