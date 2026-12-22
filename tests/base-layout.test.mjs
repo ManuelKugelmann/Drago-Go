@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ROOMS, ROOM_FOR_MOOD, SCENE, SIGNS } from '../src/data/base.js';
-import { baseLayout, nearestPlace } from '../src/base/layout.js';
+import { baseLayout, homeSize, nearestPlace } from '../src/base/layout.js';
 
 const residents = (...moods) => moods.map((mood, index) => ({ friend: { id: `d${index}` }, mood }));
 const MOODS = ['sick', 'hungry', 'curious', 'happy'];
@@ -77,4 +77,15 @@ test('a berry dropped near a dragon finds it, one dropped far away finds nobody'
     assert.equal(nearestPlace(places, happy.x - 10, happy.floor - 30, 70, height).id, 'd1');
     assert.equal(nearestPlace(places, hungry.x + 200, hungry.floor - 60, 70, height), null);
     assert.equal(nearestPlace([], 0, 0, 70), null);
+});
+
+test('the home fills its screen: on a large one the ledge is only as high as its hint, on a phone the caverns fit the width', () => {
+    for (const [width, height] of [[320, 568], [360, 640], [360, 780], [412, 915], [768, 1024], [1024, 768], [1440, 900], [1920, 1080]]) {
+        const { unit, front } = homeSize(width, height);
+        assert.ok(Math.abs(unit * SCENE.height + front - height) < 0.01, `${width}x${height}: a gap or an overlap`);
+        assert.ok(front >= 84 && front <= 216, `${width}x${height}: ledge ${front}`);
+        if (width >= 768) assert.equal(front, 84);
+        else assert.ok(front === 216 || unit * 400 <= width, `${width}x${height}: the caverns grew wider than the screen`);
+    }
+    assert.ok(homeSize(800, 300).unit >= 0.4); // a phone on its side
 });
