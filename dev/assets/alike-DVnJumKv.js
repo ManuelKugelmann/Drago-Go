@@ -1,0 +1,1 @@
+var e=(e,t)=>[e[t],...e.also?.[t]??[]].filter(Boolean),t=(t,n,r)=>t.de===n.de||e(t,r).includes(n[r])||e(n,r).includes(t[r]),n=(e,n,r)=>n.filter(n=>n!==e&&!t(e,n,r)),r=(e,n)=>e.reduce((e,r)=>e.some(e=>t(e,r,n))?e:[...e,r],[]);export{n,r as t};
