@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cameraOn, dragonOn } from '../src/base/world/flight.js';
+import { ROOMS } from '../src/data/base.js';
 import { WORLDS } from '../src/data/worlds.js';
 
 test('the camera flies from outside through the opening to the dragon', () => {
@@ -23,4 +24,18 @@ test('the dragon walks from its nest to the front and never into the camera', ()
             assert.ok(cameraOn(flight, at).eye[2] - spot[2] > 3);
         }
     }
+});
+
+test('every world names what it is made of, and nothing stands in the way of the dragon', () => {
+    for (const [id, world] of Object.entries(WORLDS)) {
+        assert.ok(Boolean(world.picture) !== Boolean(world.room), `${id}: a painted valley or a room`);
+        const { flight, things, others } = world, wall = (world.picture ?? world.room).wall;
+        assert.ok(flight.nest[2] > wall && flight.front[2] > flight.nest[2], id);
+        for (const { art, x, z, hang } of things) if (!hang) assert.ok(Math.abs(x) > 1.2 && z > wall, `${id}: ${art} stands on the way`);
+        assert.equal(others.length, 2, id);
+    }
+});
+
+test('every cavern where dragons live has its own world', () => {
+    for (const room of ROOMS.filter((one) => one.slots.length && one.id !== 'nest')) assert.ok(WORLDS[room.id], room.id);
 });
