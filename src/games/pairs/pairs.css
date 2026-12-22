@@ -44,8 +44,9 @@
     .game .pairs-card.closed { animation: none; }
 }
 
-/* a very low screen (a small phone with its writing set large, 277x492): everything a little smaller, nothing below the screen */
-@media (max-height: 520px) {
+/* a small phone with its writing set large (360x640 becomes 277x492): everything a little smaller, nothing below the
+   screen. Narrower than any phone, so 40 px are at least 52 px on the glass; a low screen of full width keeps 48 px. */
+@media (max-height: 520px) and (max-width: 300px) {
     .pairs { gap: 6px; }
     .game .pairs-card { min-height: 48px; }
 }

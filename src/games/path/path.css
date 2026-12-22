@@ -69,8 +69,8 @@
     .path { gap: 6px; }
     .path-board { width: min(100%, calc(var(--size) * 84px), 38dvh); }
 }
-/* a very low screen (a small phone with its writing set large, 277x492) */
-@media (max-height: 520px) {
+/* a small phone with its writing set large (277x492): 40 px are 52 px on the glass there; a low screen of full width keeps 48 px */
+@media (max-height: 520px) and (max-width: 300px) {
     .path { gap: 4px; }
     .path-board { width: min(100%, calc(var(--size) * 84px), 34dvh); gap: 4px; }
     .game .path-cell { min-height: 0; }
