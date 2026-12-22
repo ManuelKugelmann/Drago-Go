@@ -72,8 +72,7 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   ends kindly. No clock: while gates stand and none is fed, the grey only holds the line; after 90 s the answer is shown and
   new gates come, and only after two sets without a touch the round ends. Tasks come from the task
   engine; maths dragons from grade 2 also get "25 Funken. Wo werden es am meisten?" (times against plus). Exactly one gate is
-  right: `src/data/alsoRight.js` names second right answers (two translations, two groups, "die Teller"), the test goes
-  through everything the data can ask. Rules move packets, the picture strews sparks along them, so a slow phone
+  right (`src/tasks/oneRight.js`, as in Drachenflug), the test goes through everything the data can ask. Rules move packets, the picture strews sparks along them, so a slow phone
   paints fewer and plays the same game. Simulated over all grades: doing nothing never wins, blind pulling 0.3 %, guessing
   the gates 4 %, right in 88 % of the gates 96–98 %, in all of them 100 %; a round takes about 75 s.
   The picture behind the end (`game-ember.webp`) is the valley as the game paints it (`valley.js`), saved as a file.
@@ -208,10 +207,9 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   Simulated (2000 races each): no finger, one lane for ever or fidgeting wins 1–3 %; a child who knows 75 % of
   the answers wins 66–76 %, 85 % wins 88–95 %, 95 % wins 99 %.
   Questions come from the task engine. Exactly one gate may be right, which `tests/games-race.test.mjs` proves: maths
-  answers are read back as values, language items are checked for a wrong answer that is right elsewhere. Six kinds with
-  overlapping groups are left out (`KINDS_WITH_OVERLAP`: a fish is an animal and shopping) and words that mean
-  nearly the same are never offered against each other (`CLOSE_WORDS`, both in `src/data/closeWords.js`; the pairs
-  were found by reading the lists, not by a machine).
+  answers are read back as values, language items are checked for a wrong answer that is right elsewhere. Four kinds with
+  overlapping groups are left out, and words that mean nearly the same are never offered against each other
+  (`src/tasks/oneRight.js`, shared with Funkenfluss; the pairs were found by reading the lists, not by a machine).
   The dragon from behind is drawn by code in the colours and marks of its painting (`src/data/dragonBacks.js`, one
   row per species; `src/games/race/back.js`), because the painted sheets show it from the side only. The land is that of
   the dragon's category (`src/data/raceLands.js`); a water dragon flies along a river.

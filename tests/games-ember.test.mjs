@@ -5,9 +5,8 @@ import assert from 'node:assert/strict';
 import { LANGUAGE_BY_GRADE } from '../src/data/curriculum.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
 import { EMBER_BY_GRADE, EMBER_TEXT, GATE_GIFTS, MORE_NEEDS, SPARK_SHAPES } from '../src/data/ember.js';
-import { ALSO_RIGHT, UNSURE_QUESTIONS } from '../src/data/alsoRight.js';
 import { CATEGORIES } from '../src/data/dragons.js';
-import { GATES, LONGEST_ANSWER, LONGEST_QUESTION, askedWord, fitsToo, isClear, levelFor, nearMisses, newGates, solutionOf, valueOf } from '../src/games/ember/rules.js';
+import { GATES, LONGEST_ANSWER, LONGEST_QUESTION, isClear, levelFor, nearMisses, newGates, solutionOf, valueOf } from '../src/games/ember/rules.js';
 import { seeded } from './seeded.mjs';
 
 const GRADES = Array.from({ length: 13 }, (_, index) => index + 1);
@@ -29,7 +28,9 @@ function* everyTask(kind, grade) {
         return;
     }
     for (const item of kind.items.filter(inBand(grade))) {
-        if (kind.shape === 'sort') for (const wrong of pairs(kind.groups.filter((group) => group !== item.group))) yield task(item, item.group, wrong);
+        // the engine never deals a group that is right as well where there are more than fit on the gates
+        const wrongs = (group) => group !== item.group && !(kind.groups.length > GATES && item.also?.includes(group));
+        if (kind.shape === 'sort') for (const wrong of pairs(kind.groups.filter(wrongs))) yield { ...task(item, item.group, wrong), also: item.also };
         else yield task(item, item.forms[0], item.forms.slice(1));
     }
 }
@@ -60,7 +61,7 @@ test('language gates: of everything the data can ask, a set that is let through 
                     const right = rightFor.get(task.question), label = `${subject} ${grade} ${id}: ${task.question} ${task.choices}`;
                     assert.deepEqual(task.choices.filter((each) => right.has(each)), [task.answer], label);
                     if (kind.shape !== 'translate') continue;
-                    const german = askedWord(task.question);
+                    const german = task.question.match(/„([^“]+)“/)[1];
                     for (const wrong of task.choices.slice(1)) assert.ok(!germanFor.get(`${kind.field} ${wrong}`)?.has(german), label);
                 }
             }
@@ -70,29 +71,11 @@ test('language gates: of everything the data can ask, a set that is let through 
 });
 
 test('second right answers are kept off the gates', () => {
-    for (const [question, answer, also] of [
-        ['Was heißt „schwer“ auf Englisch?', 'heavy', 'difficult'], ['Was heißt „laufen“ auf Italienisch?', 'correre', 'andare'],
-        ['Wozu gehört „present“?', 'Feste', 'Einkaufen'], ['der, die oder das?  ___ Teller', 'der', 'die'],
-    ]) {
+    for (const [question, answer, also] of [['Was heißt „schwer“ auf Englisch?', 'heavy', 'difficult'], ['Was heißt „laufen“ auf Italienisch?', 'correre', 'andare']]) {
         assert.ok(!isClear({ question, answer, choices: [answer, also, 'xyz'] }), `${question} ${answer} / ${also}`);
         assert.ok(isClear({ question, answer, choices: [answer, 'abc', 'xyz'] }), question);
     }
-    assert.ok(!isClear({ question: 'Welches sprachliche Bild?  „Der Wind singt.“', answer: 'Personifikation', choices: ['Personifikation', 'Vergleich', 'Metapher'] }));
-});
-
-test('an article is only asked where the plural does not read the same', () => {
-    // these end like Teller or Messer, but have a plural of their own
-    const own = ['Apfel', 'Vater', 'Bruder', 'Vogel', 'Garten', 'Meer', 'Spiel'];
-    for (const { text, group } of LANGUAGE_KINDS.article.items) {
-        if (group === 'die' || !/(er|el|en|chen|lein)$/.test(text) || own.includes(text)) continue;
-        assert.ok(fitsToo(`der, die oder das?  ___ ${text}`, group, 'die'), `${group} ${text}: "die ${text}" is right as well`);
-    }
-});
-
-test('the table of further right answers names only words that are asked', () => {
-    const asked = new Set([...rightFor.keys()].map(askedWord));
-    for (const word of Object.keys(ALSO_RIGHT)) assert.ok(asked.has(word) || ['Himmel', 'Feuer', 'Käse', 'Wasser', 'Regen'].includes(word), word);
-    for (const unsure of UNSURE_QUESTIONS) assert.ok([...rightFor.keys()].some((question) => unsure.test(question)), String(unsure));
+    assert.ok(!isClear({ question: 'Welches sprachliche Bild?  „Der Wind singt.“', answer: 'Personifikation', choices: ['Personifikation', 'Vergleich', 'Metapher'], also: ['Metapher'] }));
 });
 
 test('values are compared, not letters', () => {

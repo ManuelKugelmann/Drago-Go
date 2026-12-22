@@ -2,7 +2,7 @@
 // Tasks come from the task engine; what the river does with the gates is in sim.js.
 import { newTask, remembered } from '../../tasks/tasks.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
-import { ALSO_RIGHT, UNSURE_QUESTIONS } from '../../data/alsoRight.js';
+import { ambiguous } from '../../tasks/oneRight.js';
 import { EMBER_BY_GRADE, EMBER_TEXT, MORE_NEEDS } from '../../data/ember.js';
 
 export const GATES = 3;
@@ -20,21 +20,19 @@ export function valueOf(text) {
     return top === undefined ? null : Number(top) / Number(bottom ?? 1);
 }
 
-/** The word a question asks about: the one in „…“, or the noun behind the gap of an article. */
-export const askedWord = (question) => question.match(/„([^“]+)“/)?.[1] ?? question.match(/___ (\p{L}+)$/u)?.[1] ?? '';
-
-/** Whether a wrong choice would be right too: it has the same value, or it is known to fit as well. */
-export function fitsToo(question, answer, other) {
-    const value = valueOf(answer);
-    return other === answer || (value !== null && value === valueOf(other)) || (ALSO_RIGHT[askedWord(question)] ?? []).includes(other);
+/** Whether two texts are the same number, or the same text. */
+function equal(one, other) {
+    const value = valueOf(one);
+    return one === other || (value !== null && value === valueOf(other));
 }
 
 /** Whether a task can stand on the gates: three of them, readable, and only one of them right. */
-export function isClear({ question, answer, choices }) {
+export function isClear(task) {
+    const { question, answer, choices } = task;
     return choices.length === GATES && choices.includes(answer)
         && question.length <= LONGEST_QUESTION && choices.every((each) => each.length <= LONGEST_ANSWER)
-        && !UNSURE_QUESTIONS.some((unsure) => unsure.test(question))
-        && choices.filter((each) => each !== answer).every((other) => !fitsToo(question, answer, other))
+        && choices.filter((each) => each !== answer).every((other) => !equal(answer, other))
+        && !ambiguous(task)
         && new Set(choices).size === GATES;
 }
 

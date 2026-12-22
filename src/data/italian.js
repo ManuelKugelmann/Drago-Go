@@ -3,12 +3,13 @@
 const split = (rows) => rows.split('|').map((row) => row.split('/'));
 const pick = (rows) => split(rows).map(([word, ...forms]) => ({ word, forms }));
 const gap = (from, rows) => split(rows).map(([text, ...forms]) => ({ from, text, forms }));
-const topic = (group, words) => words.split(' ').map((text) => ({ text, group }));
+// also: groups that are right for a word, too; never dealt as wrong ones
+const topic = (group, words, also = {}) => words.split(' ').map((text) => ({ text, group, ...(also[text] ? { also: also[text] } : {}) }));
 
 export const TOPIC_NAMES = ['Tiere', 'Essen', 'Familie', 'Schule', 'Körper', 'Kleidung'];
 export const TOPIC_WORDS = [
-    ...topic('Tiere', 'cane gatto uccello cavallo topo mucca anatra pecora maiale rana ape leone scimmia serpente coniglio orso'),
-    ...topic('Essen', 'mela pane latte formaggio uovo torta zuppa riso succo burro pasta gelato'),
+    ...topic('Tiere', 'cane gatto uccello cavallo topo mucca anatra pecora maiale rana ape leone scimmia serpente coniglio orso', { anatra: ['Essen'], maiale: ['Essen'], coniglio: ['Essen'] }),
+    ...topic('Essen', 'mela pane latte formaggio uovo torta zuppa riso succo burro pasta gelato', { uovo: ['Tiere'], latte: ['Tiere'] }),
     ...topic('Familie', 'madre padre fratello sorella nonna nonno zia zio cugino figlio figlia'),
     ...topic('Schule', 'libro penna matita quaderno banco insegnante zaino gomma classe lavagna'),
     ...topic('Körper', 'mano occhio naso orecchio bocca piede gamba testa braccio dente capelli dito'),

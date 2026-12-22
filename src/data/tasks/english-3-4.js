@@ -8,7 +8,8 @@
 import { NOUNS, VERBS, ADJECTIVES } from '../words.js';
 
 const FROM_PROFILE = 'GS Englisch 3/4, 4 Themengebiete: Familie und Freunde, Schule, Freizeit und Feste, Einkaufen (the choice of words is ours)';
-const topic = (group, words) => words.split(' ').map((text) => ({ text, group }));
+// also: groups that are right for a word, too – a birthday is a party and a family thing. They are never dealt as wrong ones.
+const topic = (group, words, also = {}) => words.split(' ').map((text) => ({ text, group, ...(also[text] ? { also: also[text] } : {}) }));
 const pick = (rows) => rows.map(([word, ...forms]) => ({ word, forms }));
 const gap = (rows) => rows.map(([text, ...forms]) => ({ text, forms }));
 
@@ -17,12 +18,19 @@ export const KINDS = {
     topic: {
         shape: 'sort', question: 'Wozu gehört „{text}“?', groups: ['Familie', 'Tiere', 'Schule', 'Freizeit', 'Feste', 'Einkaufen'], even: true,
         items: [
-            ...topic('Tiere', 'dog cat bird fish horse mouse cow duck sheep pig frog bee lion monkey snake rabbit'),
+            ...topic('Tiere', 'dog cat bird fish horse mouse cow duck sheep pig frog bee lion monkey snake rabbit', { dog: ['Familie'], cat: ['Familie'], fish: ['Einkaufen', 'Freizeit'], horse: ['Freizeit'] }),
             ...topic('Familie', 'mother father brother sister grandma grandpa baby aunt uncle cousin parents'),
-            ...topic('Schule', 'book pen pencil ruler desk teacher schoolbag rubber classroom'),
-            ...topic('Freizeit', 'football swimming reading dancing riding painting skating music cinema hobby bike tennis'),
-            ...topic('Feste', 'birthday Christmas Easter Halloween present party candle balloon invitation'),
-            ...topic('Einkaufen', 'shop money pound price basket supermarket apple bread milk cheese egg banana juice butter rice'),
+            ...topic('Schule', 'book pen pencil ruler desk teacher schoolbag rubber classroom', {
+                book: ['Freizeit', 'Einkaufen'], pen: ['Einkaufen'], pencil: ['Einkaufen'], ruler: ['Einkaufen'], schoolbag: ['Einkaufen'], rubber: ['Einkaufen']
+            }),
+            ...topic('Freizeit', 'football swimming reading dancing riding painting skating music cinema hobby bike tennis', {
+                football: ['Schule'], swimming: ['Schule'], reading: ['Schule'], dancing: ['Feste', 'Schule'], painting: ['Schule'], music: ['Feste', 'Schule'], hobby: ['Familie'], tennis: ['Schule']
+            }),
+            ...topic('Feste', 'birthday Christmas Easter Halloween present party candle balloon invitation', {
+                birthday: ['Familie', 'Freizeit'], Christmas: ['Familie', 'Freizeit'], Easter: ['Familie', 'Freizeit'], Halloween: ['Freizeit'], present: ['Einkaufen', 'Familie'],
+                party: ['Familie', 'Freizeit'], candle: ['Einkaufen'], balloon: ['Einkaufen', 'Freizeit'], invitation: ['Familie', 'Freizeit']
+            }),
+            ...topic('Einkaufen', 'shop money pound price basket supermarket apple bread milk cheese egg banana juice butter rice', { basket: ['Feste', 'Freizeit'], egg: ['Tiere', 'Feste'], milk: ['Tiere'] }),
         ],
         source: FROM_PROFILE,
     },

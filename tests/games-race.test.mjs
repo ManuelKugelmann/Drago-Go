@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { drawGate, createGates, wrongNumbers, boardLines, ambiguous, thinkSeconds, levelFor, isWon, placeFor, passMarks, BOARD_LINE, QUESTION_LENGTH } from '../src/games/race/rules.js';
+import { drawGate, createGates, wrongNumbers, boardLines, thinkSeconds, levelFor, isWon, placeFor, passMarks, BOARD_LINE, QUESTION_LENGTH } from '../src/games/race/rules.js';
 import { createTrack, curveAt, heightAt, laneX, HALF, SEGMENT } from '../src/games/race/track.js';
 import { createRun, advance, steer, board, place } from '../src/games/race/sim.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
 import { LANGUAGE_BY_GRADE } from '../src/data/curriculum.js';
 import { KINDS_WITH_OVERLAP } from '../src/data/tasks/overlap.js';
 import { alike } from '../src/tasks/alike.js';
+import { ambiguous } from '../src/tasks/oneRight.js';
 import { newTask } from '../src/tasks/tasks.js';
 import { topicsOf } from '../src/tasks/topics.js';
 import { seeded } from '../src/dragons/random.js';
@@ -119,7 +120,6 @@ test('translations: no gate shows a word that is right for the question, too (th
     // the filter does catch the pairs it is there for
     assert.ok(ambiguous({ question: 'Was heißt „laufen“ auf Englisch?', answer: 'run', choices: ['run', 'go', 'sleep'] }));
     assert.ok(ambiguous({ question: 'Welches Bild ist das?', answer: 'Metapher', also: ['Vergleich'], choices: ['Metapher', 'Vergleich', 'Ironie'] }));
-    assert.ok(ambiguous({ question: 'Wozu gehört „fish“?', answer: 'Tiere', choices: ['Tiere', 'Einkaufen', 'Schule'] }));
     assert.ok(!ambiguous({ question: 'Was heißt „laufen“ auf Englisch?', answer: 'run', choices: ['run', 'read', 'sleep'] }));
     // per language: "forte" is loud and strong, "loud" and "strong" are two things
     assert.ok(ambiguous({ question: 'Was heißt „laut“ auf Italienisch?', answer: 'rumoroso', choices: ['rumoroso', 'forte', 'piccolo'] }));

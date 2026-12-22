@@ -45,7 +45,9 @@
     margin: 0;
     max-width: 22em;
     font-size: clamp(16px, 4.6vw, 20px);
-    color: var(--muted, #9fbcc2);
+    /* light with a dark rim: it stands on painted pictures, from night sky to sunset */
+    color: var(--text, #f3f7f4);
+    text-shadow: 0 1px 2px rgb(13 40 51 / 0.9), 0 0 8px rgb(13 40 51 / 0.7);
 }
 
 .game-stage {

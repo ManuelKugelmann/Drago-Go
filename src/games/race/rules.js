@@ -3,9 +3,7 @@
 // Pure: chance comes from the injected `random`.
 import { newTask, remembered } from '../../tasks/tasks.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
-import { LANGUAGE_KINDS } from '../../data/tasks/index.js';
-import { KINDS_WITH_OVERLAP } from '../../data/tasks/overlap.js';
-import { alike } from '../../tasks/alike.js';
+import { ambiguous } from '../../tasks/oneRight.js';
 
 /** A gate's board holds two lines of this many characters; longer answers are not asked here. */
 export const BOARD_LINE = 13;
@@ -42,31 +40,6 @@ export function boardLines(text) {
         if (longest <= BOARD_LINE && (!best || longest < best.longest)) best = { lines, longest };
     }
     return best?.lines ?? null;
-}
-
-const startOf = (kind) => LANGUAGE_KINDS[kind].question.split('{')[0];
-const OVERLAPPING = KINDS_WITH_OVERLAP.map(startOf);
-
-// The translation questions: how each is asked, and all words of its language. Which words can be taken for each
-// other says src/tasks/alike.js, from the `also` of the word lists – the one place for it.
-const LISTED = Object.values(LANGUAGE_KINDS).filter((kind) => kind.lists);
-const TRANSLATIONS = [...new Set(LISTED.map((kind) => kind.question))].map((question) => {
-    const { field } = LISTED.find((kind) => kind.question === question);
-    return { ask: question.split('{de}'), field, words: LISTED.filter((kind) => kind.field === field).flatMap((kind) => kind.lists.flat()) };
-});
-
-/** True when two of the answers could be right for the question. */
-export function ambiguous(task) {
-    if (OVERLAPPING.some((start) => task.question.startsWith(start))) return true;
-    if (task.also?.some((other) => task.choices.includes(other))) return true; // the task itself names a second right answer
-    for (const { ask: [before, after], field, words } of TRANSLATIONS) {
-        if (!task.question.startsWith(before) || !task.question.endsWith(after)) continue;
-        const german = task.question.slice(before.length, -after.length);
-        const asked = words.filter((word) => word.de === german);
-        const wrong = words.filter((word) => word[field] !== task.answer && task.choices.includes(word[field]));
-        if (asked.some((word) => wrong.some((other) => alike(word, other, field)))) return true;
-    }
-    return false;
 }
 
 const fits = (gate) => gate.question.length <= QUESTION_LENGTH && gate.choices.every(boardLines) && !ambiguous(gate);
