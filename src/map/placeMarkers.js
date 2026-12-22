@@ -1,11 +1,9 @@
 // Berry bushes and meeting points on the map: reads the points of interest of the base map,
 // shows a marker for each place, and hands out berries when a bush in reach is tapped.
-import { Marker } from 'maplibre-gl';
 import { MAX_FOOD, START_FOOD, addFood } from '../care/food.js';
 import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
 import { load, update } from '../storage/storage.js';
-import { pin } from './pin.js';
 import { distanceMeters } from './geo.js';
 import { BUSH_REST_MS, berriesAt, placesAround } from './places.js';
 import { isTag } from './tag.js';
@@ -28,12 +26,12 @@ const LURE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" wi
 </svg>`;
 
 /**
- * map: the MapLibre map. reach(): metres, asked every time because it grows with the speed. onFood(count): called with the new number of berries.
+ * view: the drawn map (view/flat.js). reach(): metres, asked every time because it grows with the speed. onFood(count): called with the new number of berries.
  * walkTo(place, event): sets off to a place out of reach where the child walks by tapping, else false.
  * tag(key): the tag a place is remembered by (never its coordinates). toast(text): shows a short message. -> { refresh(me): shows the places around me, returns the lures }
  */
-export async function createPlaceMarkers(map, { viewRadius, reach, walkTo, tag, tagBefore = null, onFood, toast }) {
-    /** Place key -> { place, marker, element } */
+export async function createPlaceMarkers(view, { viewRadius, reach, walkTo, tag, tagBefore = null, onFood, toast }) {
+    /** Place key -> { place, stood } */
     const shown = new Map();
     let places = [];
     let me = null;
@@ -41,20 +39,6 @@ export async function createPlaceMarkers(map, { viewRadius, reach, walkTo, tag, 
     const fresh = (all, now) => Object.fromEntries(Object.entries(all).filter(([key, until]) => isTag(key) && until > now));
     let resting = await update('bushes', {}, (all) => fresh(all, Date.now()));
     onFood(await load('food', START_FOOD));
-
-    function readPois() {
-        const seen = new Set();
-        const pois = [];
-        for (const feature of map.querySourceFeatures('openmaptiles', { sourceLayer: 'poi' })) {
-            if (feature.geometry.type !== 'Point') continue;
-            const [lon, lat] = feature.geometry.coordinates;
-            const id = `${lat.toFixed(5)}:${lon.toFixed(5)}`;
-            if (seen.has(id)) continue; // the same point comes once per map tile
-            seen.add(id);
-            pois.push({ lat, lon, class: feature.properties.class, subclass: feature.properties.subclass, rank: feature.properties.rank });
-        }
-        return pois;
-    }
 
     /**
      * Until when this bush rests (0: it has berries). Just after midnight the tags are new; tagBefore(key) is
@@ -120,28 +104,25 @@ export async function createPlaceMarkers(map, { viewRadius, reach, walkTo, tag, 
         } else {
             element.setAttribute('aria-label', 'Treffpunkt: hier kommen gern Drachen vorbei');
         }
-        const marker = new Marker({ element: pin(element), anchor: 'bottom' }).setLngLat([place.lon, place.lat]).addTo(map);
-        shown.set(place.key, { place, marker, element });
+        shown.set(place.key, { place, stood: view.stand(element, place) });
     }
 
     /** Updates how each marker looks: in reach, resting. */
     function paint() {
         const now = Date.now();
-        for (const { place, element } of shown.values()) {
-            element.classList.toggle('near', Boolean(me) && distanceMeters(me, place) <= reach());
-            element.classList.toggle('resting', restsUntil(place.key) > now);
-        }
+        for (const { place, stood } of shown.values()) stood.set({ near: Boolean(me) && distanceMeters(me, place) <= reach(), resting: restsUntil(place.key) > now });
     }
 
     return {
         refresh(position) {
             me = position;
-            if (map.areTilesLoaded()) places = placesAround(readPois(), me, viewRadius);
+            const pois = view.pois();
+            if (pois) places = placesAround(pois, me, viewRadius);
             const live = new Set(places.map((p) => p.key));
             for (const place of places) if (!shown.has(place.key)) add(place);
             for (const [key, entry] of shown) {
                 if (live.has(key)) continue;
-                entry.marker.remove();
+                entry.stood.remove();
                 shown.delete(key);
             }
             paint();

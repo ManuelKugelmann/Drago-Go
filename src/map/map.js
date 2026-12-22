@@ -1,15 +1,10 @@
 // The map screen: shows where the player is, lets dragons appear around them, and starts an
 // encounter when a nearby dragon is tapped.
-import { Map as GlMap, Marker, setWorkerUrl } from 'maplibre-gl';
-import 'maplibre-gl/dist/maplibre-gl.css';
-// MapLibre 6 ships its worker as a separate file; the bundler has to emit it and tell MapLibre where.
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { pickSpecies } from '../data/dragons.js';
 import { dragonImage, dragonStripSteps } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { createCamp } from './camp.js';
-import { pin } from './pin.js';
-import { WALKABLE_WAYS, isPrivateGround, nearestOnWays } from './publicLand.js';
+import { isPrivateGround, nearestOnWays } from './publicLand.js';
 import { startEncounter } from '../encounter/encounter.js';
 import { sceneFor } from '../encounter/place.js';
 import { SCENES } from '../data/scenes.js';
@@ -26,12 +21,11 @@ import { growthOf } from '../care/growth.js';
 import { load, save, update } from '../storage/storage.js';
 import { keepAwake } from './awake.js';
 import { basketSvg } from './basket.js';
-import { circlePolygon, distanceMeters, offset, towards, wanderAround } from './geo.js';
+import { distanceMeters, offset, towards, wanderAround } from './geo.js';
 import { awayNow, cameBack } from '../care/exploring.js';
 import { exploreLine } from '../data/explore.js';
 import { startLife } from './life.js';
 import { TEST_START, watchLocation } from './location.js';
-import { paintMap } from './paint.js';
 import { createPlaceMarkers } from './placeMarkers.js';
 import { watchFrameRate } from './quality.js';
 import { spawnsAtLure } from './places.js';
@@ -40,20 +34,14 @@ import { needLine, needing } from './needs.js';
 import { isTag, mixSeed, saltFor, tagOf } from './tag.js';
 import { categoryFromTerrain, followsTerrain } from './terrain.js';
 import { reachFor, nextSpeed, REACH_WALK_M } from './reach.js';
-import { orbit, ORBIT_START_PX } from './orbit.js';
+import { ORBIT_START_PX } from './orbit.js';
 import { STRETCH_M, addStep, movesOn } from './walk.js';
 import { START_FOOD, addFood } from '../care/food.js';
+import { createView } from './view/flat.js';
 
-setWorkerUrl(workerUrl);
-
-const STYLE_URL ='https://tiles.openfreemap.org/styles/liberty';
 /** Dragons are shown up to this distance. */
 const VIEW_RADIUS_M = 350;
 const REFRESH_MS = 15000;
-/** The most device pixels per CSS pixel the map is drawn with. */
-const MAP_PIXEL_RATIO = 2;
-/** How long the map may take to arrive before the child is told that it does not load. */
-const MAP_PATIENCE_MS = 12000;
 const MARKER_PX = 76;
 /** The animated strip draws the dragon at about three quarters of its box, so the box is larger. */
 const STRIP_PX = 100;
@@ -107,10 +95,9 @@ export async function openMap(root, { test = false } = {}) {
     const met = await update('met', [], (list) => list.filter((m) => isTag(m.id) && m.until > Date.now()));
     const metIds = new Set(met.map((m) => m.id));
 
-    let map = null;
-    let mapReady = false;
+    /** The drawn map (see view/flat.js); set with the first place. */
+    let view = null;
     let me = null;
-    let meMarker = null;
     /** A dragon or a bush can be reached from this distance. Generous on foot (dragons also land on roads and
      *  water) and wider the faster the child travels – see reach.js. The speed only lives in memory. */
     let reach = REACH_WALK_M;
@@ -119,7 +106,6 @@ export async function openMap(root, { test = false } = {}) {
     let stopWatching = () => {};
     /** Set on slow phones: dragons stand still and get no new animated loops. */
     let calm = false;
-    let growTrees = () => {};
     /** Berry bushes and meeting points; set once the map has loaded. */
     let placeMarkers = null;
     /** Meeting points around the player: each attracts a few extra dragons. */
@@ -131,7 +117,7 @@ export async function openMap(root, { test = false } = {}) {
     document.body.append(toastEl);
     /** Spawn id -> species id, so a dragon keeps its kind for the whole session. */
     const resolved = new Map();
-    /** Spawn id -> { dragon, marker, element } for dragons on the map. */
+    /** Spawn id -> { dragon, stood, element } for dragons on the map. */
     const shown = new Map();
 
     /** The cave and the garden gate next to the player; set once the map exists. */
@@ -239,8 +225,7 @@ export async function openMap(root, { test = false } = {}) {
         toastTimer = setTimeout(nextToast, toastQueue.length > 1 ? Math.min(next.ms, 2200) : next.ms);
     }
 
-    /** Ways within this many screen pixels are looked at when a dragon has to step off private ground. */
-    const WAY_SEARCH_PX = 90;
+    /** How far a dragon steps to get off private ground. */
     const WAY_SEARCH_M = 80;
 
     /**
@@ -278,31 +263,25 @@ export async function openMap(root, { test = false } = {}) {
      * map there is not known yet.
      */
     function standingPlace(lat, lon) {
-        const at = [lon, lat];
-        if (!mapReady || !map.areTilesLoaded() || !map.getBounds().contains(at)) return null;
-        const point = map.project(at);
-        const under = map.queryRenderedFeatures(point).map((f) => ({ layer: f.sourceLayer, class: f.properties?.class }));
+        const under = view?.under(lat, lon) ?? null;
+        if (!under) return null;
         if (!isPrivateGround(under)) return { under, lat, lon };
-        const around = [[point.x - WAY_SEARCH_PX, point.y - WAY_SEARCH_PX], [point.x + WAY_SEARCH_PX, point.y + WAY_SEARCH_PX]];
-        const ways = map.queryRenderedFeatures(around)
-            .filter((f) => f.sourceLayer === 'transportation' && WALKABLE_WAYS.has(f.properties?.class))
-            .flatMap((f) => (f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : []));
-        const onWay = nearestOnWays({ lat, lon }, ways, WAY_SEARCH_M);
+        const onWay = nearestOnWays({ lat, lon }, view.ways(lat, lon, WAY_SEARCH_M), WAY_SEARCH_M);
         return onWay ? { under, ...onWay } : { under };
     }
 
     // ---- One of the child's own dragons has gone exploring (rules: src/care/explore.js) ----
     // It waits near the child, marked as theirs. Where it waits is worked out from where the child is when it is
     // first shown, kept only while the map is open and never stored.
-    /** { friend, until, at, marker, element } while a dragon is out and shown */
+    /** { friend, until, at, stood } while a dragon is out and shown */
     let explorer = null;
     let explorerAsked = 0;
     function hideExplorer() {
-        explorer?.marker.remove();
+        explorer?.stood.remove();
         explorer = null;
     }
     async function showExplorer() {
-        if (!me || !mapReady || inEncounter) return;
+        if (!me || !view || inEncounter) return;
         explorerAsked = Date.now();
         const wasOut = explorer?.friend;
         const [away] = await awayNow(friends, await load('care', {}));
@@ -342,9 +321,9 @@ export async function openMap(root, { test = false } = {}) {
             event.stopPropagation();
             meetExplorer(event);
         });
-        const marker = new Marker({ element: pin(element), anchor: 'bottom' }).setLngLat([at.lon, at.lat]).addTo(map);
-        explorer = { friend: away.friend, until: away.until, at, dragon, marker, element };
-        element.classList.toggle('near', distanceMeters(me, at) <= reach);
+        const stood = view.stand(element, at);
+        explorer = { friend: away.friend, until: away.until, at, dragon, stood };
+        stood.set({ near: distanceMeters(me, at) <= reach });
         toast(`${dragon.name} ist in der Nähe unterwegs. Findest du deinen Drachen?`, 6000);
     }
     async function meetExplorer(event) {
@@ -357,8 +336,7 @@ export async function openMap(root, { test = false } = {}) {
             return;
         }
         inEncounter = true;
-        const under = mapReady ? map.queryRenderedFeatures(map.project([dragon.lon, dragon.lat])) : [];
-        const scene = sceneFor(under.map((f) => ({ layer: f.sourceLayer, class: f.properties?.class })), dragon.category, SCENES);
+        const scene = sceneFor(view.under(dragon.lat, dragon.lon) ?? [], dragon.category, SCENES);
         const { joined } = await startEncounter(dragon, { scene, returning: true, flat: calm });
         inEncounter = false;
         if (!joined) return;
@@ -386,10 +364,9 @@ export async function openMap(root, { test = false } = {}) {
             event.stopPropagation();
             meet(dragon, event);
         });
-        animate(dragon, element);
-        const marker = new Marker({ element: pin(element), anchor: 'bottom' }).setLngLat([dragon.lon, dragon.lat]).addTo(map);
-        const entry = { dragon, marker, element };
+        const entry = { dragon, stood: view.stand(element, dragon), element };
         shown.set(dragon.id, entry);
+        animate(entry);
         return entry;
     }
 
@@ -400,7 +377,7 @@ export async function openMap(root, { test = false } = {}) {
     function nextStrip() {
         const job = waiting.shift();
         if (!job) { working = false; return; }
-        const { dragon, element } = job;
+        const { dragon, element, stood } = job;
         const later = () => (window.requestIdleCallback ?? ((run) => setTimeout(run, 60)))(nextStrip);
         if (!shown.has(dragon.id) || !element.isConnected) return later();
         let strip;
@@ -420,22 +397,14 @@ export async function openMap(root, { test = false } = {}) {
                 return later();
             }
             if (more) return requestAnimationFrame(paint);
-            if (shown.has(dragon.id) && element.isConnected) {
-                strip.canvas.style.animation = `dragon-strip ${strip.seconds}s steps(${strip.frames}) infinite`;
-                // Not all in step: every dragon starts somewhere else in its loop.
-                strip.canvas.style.animationDelay = `-${(Math.random() * strip.seconds).toFixed(2)}s`;
-                const box = document.createElement('div');
-                box.className = 'dragon-strip';
-                box.append(strip.canvas);
-                element.replaceChildren(box);
-            }
+            if (shown.has(dragon.id) && element.isConnected) stood.animate(strip);
             later();
         };
         requestAnimationFrame(paint);
     }
-    function animate(dragon, element) {
+    function animate(entry) {
         if (calm || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-        waiting.push({ dragon, element });
+        waiting.push(entry);
         if (!working) {
             working = true;
             (window.requestIdleCallback ?? ((run) => setTimeout(run, 60)))(nextStrip);
@@ -444,10 +413,10 @@ export async function openMap(root, { test = false } = {}) {
 
     /** Brings the dragons on the map in line with place and time. */
     function refresh() {
-        if (!me || !map) return;
+        if (!me || !view) return;
         // the dragon that is out exploring: looked for once a minute, and its glow follows the reach
         if (Date.now() - explorerAsked > 60000) showExplorer();
-        explorer?.element.classList.toggle('near', distanceMeters(me, explorer.at) <= reach);
+        explorer?.stood.set({ near: distanceMeters(me, explorer.at) <= reach });
         const live = new Set();
         const now = Date.now();
         const spawns = spawnsAround(me, VIEW_RADIUS_M, now);
@@ -466,11 +435,11 @@ export async function openMap(root, { test = false } = {}) {
                 entry = addDragon({ ...spawn, lat: home.lat, lon: home.lon }, home.species);
             }
             live.add(spawn.id);
-            entry.element.classList.toggle('near', distanceMeters(me, entry.dragon) <= reach);
+            entry.stood.set({ near: distanceMeters(me, entry.dragon) <= reach });
         }
         for (const [id, entry] of shown) {
             if (live.has(id)) continue;
-            entry.marker.remove();
+            entry.stood.remove();
             shown.delete(id);
         }
     }
@@ -485,8 +454,7 @@ export async function openMap(root, { test = false } = {}) {
         }
         inEncounter = true;
         // The scene behind the dragon is the place on the map where it stands.
-        const under = mapReady ? map.queryRenderedFeatures(map.project([dragon.lon, dragon.lat])) : [];
-        const scene = sceneFor(under.map((f) => ({ layer: f.sourceLayer, class: f.properties?.class })), dragon.category, SCENES);
+        const scene = sceneFor(view.under(dragon.lat, dragon.lon) ?? [], dragon.category, SCENES);
         const { joined } = await startEncounter(dragon, { first: friends.length === 0, scene, flat: calm });
         inEncounter = false;
         if (!joined) return;
@@ -514,10 +482,6 @@ export async function openMap(root, { test = false } = {}) {
         toast(friends.length === 1 ? `${dragon.name} wohnt jetzt bei dir. Tippe auf „1 Drache“!` : `${dragon.name} kommt mit dir mit!`, friends.length === 1 ? 7000 : undefined);
     }
 
-    function drawReach() {
-        if (mapReady && me) map.getSource('reach')?.setData(circlePolygon(me, reach));
-    }
-
     /** The fix before this one and when it came; only lives in memory. */
     let lastFix = null;
     /** When the speed was last worked out. Standing still brings no counted step, so the speed is let down by time. */
@@ -531,7 +495,7 @@ export async function openMap(root, { test = false } = {}) {
         const next = reachFor(speed);
         if (next === reach) return;
         reach = next;
-        drawReach();
+        view?.reach(reach);
         refresh();
     }
     async function countWalk(place) {
@@ -569,43 +533,31 @@ export async function openMap(root, { test = false } = {}) {
     function setPlace(place) {
         countWalk(place);
         me = { lat: place.lat, lon: place.lon };
-        if (!map) createMap();
-        meMarker.setLngLat([me.lon, me.lat]);
-        drawReach();
+        if (!view) createMap();
+        view.reach(reach);
+        view.center(me);
         if (placeMarkers) lures = placeMarkers.refresh(me);
-        // The view travels with the child, always.
-        map.easeTo({ center: [me.lon, me.lat], duration: 600 });
         refresh();
     }
 
     function createMap() {
         wait.hidden = true;
-        map = new GlMap({
-            container: $('.map-gl'),
-            style: STYLE_URL,
-            center: [me.lon, me.lat],
-            // The near view only. Zoom 15.5 is about 1.1 m per CSS px here: a phone screen shows roughly 400 m
-            // across, so several dragons beyond the reach circle are in view – that is as far out as it goes. Further
-            // out and closer in, parts of the painted map would switch on and off while zooming.
-            zoom: 16,
-            minZoom: 15.5,
-            // Compact: on a phone the full attribution line would cover the bottom of the screen.
-            attributionControl: { compact: true },
-            maxZoom: 17.5,
-            pitch: 45,
-            maxPitch: 60,
-            // A phone screen has two and a half to three device pixels per CSS pixel; the painted map does not need
-            // them all, and every one costs the graphics chip. Two is sharp enough; a slow phone gets fewer below.
-            pixelRatio: Math.min(window.devicePixelRatio || 1, MAP_PIXEL_RATIO),
-            // The child is always in the middle: the map cannot be pushed away, only turned, tilted and zoomed.
-            dragPan: false,
-            dragRotate: false,
-            keyboard: false,
-            doubleClickZoom: false,
-            boxZoom: false,
-            // given here, not by enable() afterwards: enabling a handler that is already on changes nothing
-            scrollZoom: { around: 'center' },
-            touchZoomRotate: { around: 'center' }
+        view = createView($('.map-gl'), {
+            at: me,
+            metres: reach,
+            on: {
+                ready: startPlaces,
+                settled() {
+                    if (me && placeMarkers) lures = placeMarkers.refresh(me);
+                    refresh();
+                },
+                missing(is) {
+                    mapMissing = is;
+                    refreshHint();
+                },
+                tap: walkTo,
+                scale: (factor) => $('.map-screen').style.setProperty('--world-scale', factor.toFixed(3))
+            }
         });
         turnWithFinger();
         const life = startLife($('.map-screen'));
@@ -613,16 +565,9 @@ export async function openMap(root, { test = false } = {}) {
         keepAwake();
         // On a phone that cannot keep up, show a little less rather than stutter.
         watchFrameRate((level) => {
-            if (level === 1) {
-                life.stop();
-                growTrees.thin?.(2); // half of the surveyed trees
-                map.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-            } else {
-                calm = true; // no strolling, no new animated loops
-                growTrees.thin?.(4);
-                map.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
-                if (map.getLayer('relief')) map.setLayoutProperty('relief', 'visibility', 'none');
-            }
+            if (level === 1) life.stop();
+            else calm = true; // no strolling, no new animated loops
+            view.ease(level);
         });
         camp = createCamp($('.map-screen'), {
             // The number of dragons may have changed in there (it cannot today, but the sign stays honest).
@@ -637,108 +582,38 @@ export async function openMap(root, { test = false } = {}) {
         if (cave) camp.show('cave');
         camp.badge('garden', 'Garten');
         showFriends();
-        const dot = document.createElement('div');
-        dot.className = 'me-marker';
-        meMarker = new Marker({ element: dot }).setLngLat([me.lon, me.lat]).addTo(map);
-
-        // Outdoors the network comes and goes. If the map has not arrived after a while, say so instead of
-        // showing an empty screen; the camp is there either way, so the dragons can still be visited.
-        // "Arrived" means a piece of the map itself: the description alone can come from the cache while every
-        // piece of the map fails, and then the screen is just as empty.
-        let gotTile = false;
-        const noMap = setTimeout(() => {
-            if (gotTile) return;
-            mapMissing = true;
-            refreshHint();
-        }, MAP_PATIENCE_MS);
-        map.on('data', (event) => {
-            if (gotTile || event.dataType !== 'source' || event.sourceId !== 'openmaptiles' || !event.tile) return;
-            gotTile = true;
-            clearTimeout(noMap);
-            mapMissing = false;
-            refreshHint();
-        });
         on('back:map', () => toast('Noch einmal zurück beendet das Spiel.'));
         window.addEventListener('offline', () => toast('Kein Internet: Die Karte wächst erst später weiter.'));
-        // Ask for the map again by itself: when the network is back, and every now and then until it arrives.
-        // Only when the map's description itself failed: a slow but working download must not be restarted.
-        let styleFailed = false;
-        map.on('error', (event) => {
-            if (!mapReady && String(event.error?.message ?? '').includes(STYLE_URL)) styleFailed = true;
-        });
-        const askAgain = () => {
-            if (mapReady || !styleFailed) return;
-            styleFailed = false;
-            map.setStyle(STYLE_URL);
-        };
-        window.addEventListener('online', askAgain);
-        const retry = setInterval(askAgain, MAP_PATIENCE_MS);
-
-        map.on('load', () => {
-            clearInterval(retry);
-            try {
-                growTrees = paintMap(map);
-            } catch (error) {
-                // Without the painted look the plain map still works.
-                console.warn(error);
-            }
-            map.addSource('reach', { type: 'geojson', data: circlePolygon(me, reach) });
-            map.addLayer({ id: 'reach-fill', type: 'fill', source: 'reach', paint: { 'fill-color': '#ffb347', 'fill-opacity': 0.14 } });
-            map.addLayer({ id: 'reach-line', type: 'line', source: 'reach', paint: { 'line-color': '#ffb347', 'line-width': 2, 'line-opacity': 0.8 } });
-            mapReady = true;
-            createPlaceMarkers(map, {
-                viewRadius: VIEW_RADIUS_M,
-                reach: () => reach,
-                walkTo: (place, event) => walkTo(place, event, reach * WALK_UP_TO),
-                tag, tagBefore: kept.before ? (id) => tagOf(id, kept.before) : null,
-                toast,
-                onFood: showFood
-            }).then((markers) => {
-                placeMarkers = markers;
-                if (me) lures = markers.refresh(me);
-                refresh();
-            });
-            refresh();
-        });
-        // Terrain is only known once the tiles under a dragon are drawn.
-        map.on('idle', () => {
-            if (me && placeMarkers) lures = placeMarkers.refresh(me);
-            refresh();
-            // Roofs, gardens, trees and flowers appear around what is being looked at, not only around the player.
-            if (me) {
-                const view = map.getCenter();
-                growTrees({ lat: view.lat, lon: view.lng });
-            }
-        });
-        // Dragons, bushes and signposts belong to the world: they grow and shrink with it when zooming.
-        const fitMarkers = () => {
-            const scale = Math.max(1, Math.min(4, 2 ** (map.getZoom() - 15.5))); // the same law as the trees (paint.js): twice as large per zoom level
-            $('.map-screen').style.setProperty('--world-scale', scale.toFixed(3));
-        };
-        map.on('zoom', fitMarkers);
-        fitMarkers();
-        map.on('click', (event) => {
-            if (event.originalEvent?.target?.closest?.('.dragon-marker')) return;
-            walkTo({ lat: event.lngLat.lat, lon: event.lngLat.lng }, event.originalEvent);
-        });
         setInterval(() => { slowDown(); refresh(); }, REFRESH_MS);
         // Dragons do not stand still: each strolls a slow loop around its place.
         if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
             setInterval(() => {
                 if (document.hidden || calm || topScreen()) return;
                 const seconds = Date.now() / 1000;
-                for (const { dragon, marker } of shown.values()) {
-                    const at = wanderAround(dragon, dragon.seed, seconds);
-                    marker.setLngLat([at.lon, at.lat]);
-                }
+                for (const { dragon, stood } of shown.values()) stood.move(wanderAround(dragon, dragon.seed, seconds));
             }, 120);
         }
     }
 
 
+    /** The map is there: bushes and meeting points appear, and the dragons learn where they stand. */
+    async function startPlaces() {
+        refresh();
+        placeMarkers = await createPlaceMarkers(view, {
+            viewRadius: VIEW_RADIUS_M,
+            reach: () => reach,
+            walkTo: (place, event) => walkTo(place, event, reach * WALK_UP_TO),
+            tag, tagBefore: kept.before ? (id) => tagOf(id, kept.before) : null,
+            toast,
+            onFood: showFood
+        });
+        if (me) lures = placeMarkers.refresh(me);
+        refresh();
+    }
+
     /** One finger (or the mouse) turns the view around the child and tilts it; a short tap stays a tap. */
     function turnWithFinger() {
-        const pad = map.getCanvasContainer();
+        const { pad } = view;
         const fingers = new Map();
         let turning = false;
         pad.addEventListener('pointerdown', (event) => {
@@ -753,7 +628,7 @@ export async function openMap(root, { test = false } = {}) {
             if (!turning && Math.hypot(dx, dy) < ORBIT_START_PX) return;
             turning = true;
             fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-            map.jumpTo({ ...orbit({ bearing: map.getBearing(), pitch: map.getPitch() }, dx, dy), center: [me.lon, me.lat] });
+            view.turn(dx, dy);
         });
         const lift = (event) => fingers.delete(event.pointerId);
         for (const type of ['pointerup', 'pointercancel', 'pointerleave']) pad.addEventListener(type, lift);
@@ -783,7 +658,7 @@ export async function openMap(root, { test = false } = {}) {
     function startGps({ asked = false } = {}) {
         let found = false, told = false;
         stopWatching();
-        const patience = setTimeout(() => { if (!map) startTest(); }, LOCATION_PATIENCE_MS);
+        const patience = setTimeout(() => { if (!view) startTest(); }, LOCATION_PATIENCE_MS);
         const stop = watchLocation((place) => {
             clearTimeout(patience);
             if (!found && test) {
@@ -803,7 +678,7 @@ export async function openMap(root, { test = false } = {}) {
             locateButton.disabled = false;
             // a no is final until it is asked again; a signal that is only weak may still come
             if (reason === 'denied' || reason === 'unsupported') stopWatching();
-            if (!map) startTest();
+            if (!view) startTest();
             if (told) return;
             told = true;
             toast(asked && reason === 'denied' ? BLOCKED_TEXT : NO_LOCATION_TEXT[reason] ?? NO_LOCATION_TEXT.unavailable, 9000);

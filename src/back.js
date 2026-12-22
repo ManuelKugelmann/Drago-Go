@@ -3,7 +3,7 @@
 // on top (a game, the home, a panel), as its own button would; on the map it takes a second one to leave.
 
 /** The button that leaves a screen, in every screen that lies over the map. */
-const WAY_OUT = '[class*="-close"], .base-way, [data-way-out]';
+const WAY_OUT = 'button[class*="-close"], .base-way, [data-way-out]';
 
 /** The screen on top: the one that was opened last. null on the map and the start screen. */
 export function topScreen(root = document) {
