@@ -62,12 +62,12 @@ test('heights: mountains are as high as they are', () => {
 });
 
 test('light on the hills: the slope to the sun is bright, the one behind the hill dark, and flat land as it is', () => {
-    const side = 60, step = 13, ridge = Float32Array.from({ length: side * side }, (_, i) => 20 * Math.exp(-((((i % side) - Math.floor(i / side)) / 9) ** 2)));
+    const side = 60, step = 13, ridge = Float32Array.from({ length: side * side }, (_, i) => 20 * Math.exp(-((((i % side) + Math.floor(i / side) - side) / 9) ** 2)));
     const seen = hillshade(ridge, side, step, 0.15, 2), at = (i, j) => [seen[(j * side + i) * 2], seen[(j * side + i) * 2 + 1]];
-    assert.ok(at(26, 34)[0] > 170, `the sun comes from the upper left: ${at(26, 34)}`);
-    assert.ok(at(34, 26)[0] < 90, `behind the ridge lies shade: ${at(34, 26)}`);
-    assert.ok(at(26, 34)[1] > 20 && at(5, 55)[1] < 5, 'steep on the ridge, not beside it');
-    assert.ok(Math.abs(at(5, 55)[0] - 128) < 3);
+    assert.ok(at(26, 26)[0] > 170, `the sun comes from the lower left: ${at(26, 26)}`);
+    assert.ok(at(34, 34)[0] < 90, `behind the ridge lies shade: ${at(34, 34)}`);
+    assert.ok(at(26, 26)[1] > 20 && at(5, 5)[1] < 5, 'steep on the ridge, not beside it');
+    assert.ok(Math.abs(at(5, 5)[0] - 128) < 3);
     const mean = blurred(Float32Array.from({ length: 100 }, (_, i) => i % 10), 10, 2);
     assert.ok(Math.abs(mean[54] - 4) < 1e-5 && mean[50] < 1.5 && Math.abs(mean[50] - 0.6) < 1e-5, 'the edge goes on beyond the edge');
     const { shade } = (() => { const heights = createHeights(frame); heights.add(own, tileOf(own, hills)); return heights.around(0, 0); })();

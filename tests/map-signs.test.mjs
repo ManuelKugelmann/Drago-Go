@@ -20,7 +20,8 @@ test('signs: one in the middle of a street and along it, several on a long one, 
     assert.equal(signsOf([street('B', [[0, 0], [100, 0]])], EDGES).length, 0, 'the way of an airfield');
     assert.equal(signsOf([street('Stummel', [[0, 0], [30, 0]])], EDGES).length, 0);
     const long = signsOf([street('Lange Straße', [[-600, 0], [0, 0], [600, 0]])], EDGES);
-    assert.ok(long.length >= 4 && apart(long) >= 190);
+    assert.ok(long.length >= 8 && apart(long) >= 120);
+    assert.ok(long.every((one) => Math.abs(one.x) < 600 - 9 - 12 * 2.9 / 2), 'none runs into the crossing at the end');
 });
 
 test('signs: tunnels, passages, nameless ways and what lies beyond the piece get none', () => {

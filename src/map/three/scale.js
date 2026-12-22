@@ -12,7 +12,7 @@ export const sizesOn = (width, height) => (isPhone(width, height) ? SIZES.phone 
 export const ME_M = 5;
 
 /** The view: how far the eye is from the child, how steep it looks (0 = straight down, 90 = level with the ground), how wide it sees (degrees, upright). */
-export const VIEW = { distance: 270, nearest: 90, farthest: 380, pitch: 65, flattest: 87, angle: 48 };
+export const VIEW = { distance: 270, nearest: 90, farthest: 320, pitch: 65, flattest: 87, angle: 48 };
 
 /** From here on things fade into the haze, and beyond the second number nothing is built. */
 export const HAZE = { from: 560, to: 960 };
@@ -22,7 +22,7 @@ export const HOUSES_M = 620;
 export const FETCH_M = 900;
 /** Survey trees and scattered trees stand up to this distance. */
 export const TREES_M = 620;
-/** Tufts, flowers and small bushes stand up to this distance; they come up as the child walks: small at the second number, whole at the first. */
+/** Tufts, flowers and small bushes stand up to this distance; they come up as the child walks: small at the second number, whole at the first – from the usual distance of the eye; nearer there are more. */
 export const SMALL_PLANTS_M = 220, COMING_UP_M = [115, 165];
 
 /** How wide a way is drawn. A little wider than it is, so that a path can be seen from up here. */

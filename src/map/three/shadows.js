@@ -5,7 +5,9 @@ import { LIGHT } from './light.js';
 import { widened, wound } from './rings.js';
 
 /** So far a shadow reaches for every metre of a house: shorter than the light would throw it, or the streets would be dark. */
-const LONG = 0.7, WAY = [(-LIGHT[0] / LIGHT[2]) * LONG, (-LIGHT[1] / LIGHT[2]) * LONG];
+const LONG = 0.7;
+/** Where the shadow of a point one metre up lies. */
+export const WAY = [(-LIGHT[0] / LIGHT[2]) * LONG, (-LIGHT[1] / LIGHT[2]) * LONG];
 /** How dark it is at the wall and at its far end, and the seam (0–255). */
 const AT_WALL = 255, AT_END = 150, SEAM = 190, SEAM_M = 1.5;
 

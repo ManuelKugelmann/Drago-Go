@@ -1,8 +1,9 @@
 // The light on the hills of the 3D map, worked out from the measured heights and finer than the net (relief.js): so even a town
 // on flat land shows its banks and terraces. The ground takes it as a picture (view/solid/materials.js). Pure.
+import { LIGHT } from './light.js';
 
-/** The light comes from the upper left of the map, as in every painting of the game. A slope that rises along this direction faces it. */
-const RISES = [0.62, -0.78];
+/** A slope that rises along this direction, away from the sun of the map, faces it. */
+const RISES = [-LIGHT[0], -LIGHT[1]].map((part) => part / Math.hypot(LIGHT[0], LIGHT[1]));
 /** Banks and ditches, and the great forms of the land: what is left when the heights are blurred over so many points. */
 const FINE = 0.45, WIDE = 0.55, BLUR = 6;
 /** How much brighter a ridge is than a slope, and how much darker a hollow. */

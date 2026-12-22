@@ -2,6 +2,7 @@
 // trees and houses. A see-through button of the page follows it, so it can be tapped and read out like any button.
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, PlaneGeometry, Vector3 } from 'three';
 import { dragonImage, dragonReady } from '../../../dragons/canvas.js';
+import { createBlobs } from './blobs.js';
 import { figureMaterial, shared } from './materials.js';
 import { strollAt } from '../../stroll.js';
 import { CELLS } from '../../three/sheet-cells.js';
@@ -14,15 +15,15 @@ const TAP_PX = 48;
 /** The feet of a dragon stand this share above the lower edge of its picture (compact still and strip, dragons/canvas.js). */
 const DRAGON_FOOT = 0.07;
 const HOP_SECONDS = 1.1;
-/** One round of the walking strip takes a dragon this share of its picture's height ahead (dragons/canvas.js). */
-const STRIDE = 0.17;
 /** To turn round takes this long. */
 const TURN_SECONDS = 0.35;
 
 const upright = new PlaneGeometry(1, 1).translate(0, 0.5, 0);
 
-function textureOf(canvas) {
+/** once: the page does not keep the picture; the graphics card has it (renew() asks for it again if that forgets everything). */
+function textureOf(canvas, once = false) {
     const texture = new CanvasTexture(canvas);
+    if (once) texture.onUpdate = () => { texture.onUpdate = null; canvas.width = canvas.height = 0; };
     texture.premultiplyAlpha = true;
     texture.minFilter = LinearMipmapLinearFilter;
     texture.magFilter = LinearFilter;
@@ -31,7 +32,7 @@ function textureOf(canvas) {
 
 /** hits: the element the buttons live in. world: createWorld(). relief: createRelief(). onChange(): something looks different now. */
 export function createFigures(scene, { hits, world, relief, onChange }) {
-    const all = new Set();
+    const all = new Set(), blobs = createBlobs(scene);
     let last = 0, calm = false;
     const spot = new Vector3(), size = sizesOn(window.innerWidth, window.innerHeight);
 
@@ -62,12 +63,24 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
             picture.value = strip.texture;
             film.value.y = strip.frames;
         }
-        const round = strip === one.walking ? one.stroll.gone / (STRIDE * size.dragon) : seconds / strip.seconds;
+        const round = strip === one.walking ? one.stroll.gone / (strip.stride * size.dragon) : seconds / strip.seconds;
         film.value.x = Math.floor((round % 1) * strip.frames);
+    }
+
+    /** Back to the still picture: what moves is made anew when it is wanted. */
+    function hush(one) {
+        for (const kind of ['idle', 'walking']) { one[kind]?.texture.dispose(); one[kind] = null; }
+        const { picture, film } = one.mesh.material.uniforms;
+        picture.value = one.still;
+        film.value.set(0, 1);
+        one.spots = one.stroll = null;
+        onChange();
     }
 
     return {
         replant,
+        /** The graphics card has forgotten everything. */
+        renew() { for (const one of all) if (one.mesh) hush(one); },
         /** A slow phone: nobody sets off any more. */
         rest() { calm = true; },
         /** Whether a dragon in sight is on its way. */
@@ -81,7 +94,8 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
             if (look.canvas) {
                 one.name = look.dragon.name;
                 one.portrait = () => (one.picture ??= dragonImage(look.dragon, PORTRAIT_PX, { compact: true, growth: 0 }));
-                one.mesh = new Mesh(upright, figureMaterial(textureOf(look.canvas)));
+                one.still = textureOf(look.canvas);
+                one.mesh = new Mesh(upright, figureMaterial(one.still));
                 one.mesh.renderOrder = LAYER.figure;
                 one.mesh.frustumCulled = false;
                 one.mesh.material.uniforms.foot.value = DRAGON_FOOT;
@@ -89,7 +103,7 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
                 scene.add(one.mesh);
                 // the still gets its painting a moment after it was made
                 dragonReady(look.dragon).then(() => requestAnimationFrame(() => {
-                    one.mesh.material.uniforms.picture.value.needsUpdate = true;
+                    one.still.needsUpdate = true;
                     onChange();
                 }));
             }
@@ -102,12 +116,13 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
                     one.resting = resting;
                     if (changed && !one.mesh) replant();
                 },
-                /** strip: { canvas, frames, seconds } (dragons/canvas.js). kind: 'idle' or 'walking'. */
-                animate({ canvas, frames, seconds }, kind = 'idle') {
-                    if (kind === 'idle') one.mesh.material.uniforms.picture.value.dispose();
-                    one[kind] = { texture: textureOf(canvas), frames, seconds };
+                /** strip: { canvas, frames, seconds, stride } (dragons/canvas.js); its canvas is used up. kind: 'idle' or 'walking'. */
+                animate({ canvas, frames, seconds, stride }, kind = 'idle') {
+                    one[kind] = { texture: textureOf(canvas, true), frames, seconds, stride };
                     onChange();
                 },
+                /** It is far away and stands still: its strips are let go. */
+                hush: () => hush(one),
                 /** From now on it strolls between its place and these spots (stroll.js). */
                 roam(spots, seed) {
                     one.spots = spots;
@@ -125,7 +140,7 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
                     element.remove();
                     if (!one.mesh) return replant();
                     scene.remove(one.mesh);
-                    for (const texture of [one.mesh.material.uniforms.picture.value, one.idle?.texture, one.walking?.texture]) texture?.dispose();
+                    for (const texture of [one.still, one.idle?.texture, one.walking?.texture]) texture?.dispose();
                     one.mesh.material.dispose();
                     onChange();
                 }
@@ -137,6 +152,7 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
         update(seconds, camera, width, height, pixels) {
             const dt = Math.min(0.2, Math.max(0, seconds - last));
             last = seconds;
+            const shaded = [];
             for (const one of all) {
                 if (one.mesh) walk(one, seconds + one.start, dt);
                 spot.set(one.x, one.y, relief.at(one.x, one.y));
@@ -145,6 +161,7 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
                     one.mesh.position.copy(spot);
                     const { bounce, glow } = one.mesh.material.uniforms, t = seconds + one.start;
                     const hop = one.near && !one.stroll?.goes ? Math.max(0, Math.sin((t / HOP_SECONDS) * Math.PI * 2)) : 0;
+                    one.hop = 0.1 * hop;
                     bounce.value.set(1 + 0.05 * hop + 0.015 * Math.sin(t * 1.85), 0.1 * hop);
                     glow.value = one.near ? 1 : 0;
                     // farther dragons first, so that nearer ones cover them softly
@@ -155,11 +172,13 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
                 const seen = spot.z < 1 && Math.abs(spot.x) < 1.3 && Math.abs(spot.y) < 1.4;
                 one.seen = spot.z < 1 && Math.abs(spot.x) < 0.95 && Math.abs(spot.y) < 0.98;
                 one.element.style.display = seen ? '' : 'none';
+                if (seen && one.mesh) shaded.push({ x: one.x, y: one.y, size: size.dragon, hop: one.hop });
                 if (!seen) continue;
                 one.element.style.width = one.element.style.height = `${box.toFixed(1)}px`;
                 one.element.style.transform = `translate(${((spot.x + 1) / 2 * width - box / 2).toFixed(1)}px, ${((1 - spot.y) / 2 * height - box).toFixed(1)}px)`;
                 one.element.style.zIndex = String(9999 - Math.min(9998, Math.round(away)));
             }
+            blobs.lay(shaded);
         }
     };
 }

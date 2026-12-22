@@ -1,7 +1,7 @@
 // The map screen: shows where the player is, lets dragons appear around them, and starts an
 // encounter when a nearby dragon is tapped.
 import { pickSpecies } from '../data/dragons.js';
-import { dragonImage, dragonStripSteps } from '../dragons/canvas.js';
+import { dragonImage, dragonStripSteps, natureOf } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { createCamp } from './camp.js';
 import { besideWay, standingPlace } from './standing.js';
@@ -44,6 +44,8 @@ import { isPhone } from './three/scale.js';
 
 /** Dragons are shown up to this distance. */
 const VIEW_RADIUS_M = 350;
+/** Up to this distance they breathe and stroll; farther away they stand still. */
+const LIVELY_M = 230;
 const REFRESH_MS = 15000;
 /** The drawn dragon, where none can be painted. */
 const MARKER_PX = 76;
@@ -305,7 +307,7 @@ export async function openMap(root, { test = false } = {}) {
         element.className = 'dragon-marker own';
         element.setAttribute('aria-label', `${dragon.name}, dein Drache. Er ist auf Entdeckungsreise.`);
         try {
-            element.append(dragonImage(dragon, picturePx(), { compact: true, growth: 0 }));
+            element.append(dragonImage(dragon, picturePx(), { compact: true, growth: 0, mood: natureOf(dragon) }));
         } catch (error) {
             console.warn(error);
             element.innerHTML = dragonSvg(dragon, MARKER_PX);
@@ -315,8 +317,8 @@ export async function openMap(root, { test = false } = {}) {
             meetExplorer(event);
         });
         const stood = view.stand(element, at, { kind: 'dragon', dragon, canvas: element.querySelector('canvas') });
-        explorer = { friend: away.friend, until: away.until, dragon, stood };
-        animate({ dragon, element, stood });
+        explorer = { friend: away.friend, until: away.until, dragon, element, stood };
+        animate(explorer);
         stood.set({ near: distanceMeters(me, at) <= reach });
         toast(`${dragon.name} ist in der Nähe unterwegs. Findest du deinen Drachen?`, 6000);
     }
@@ -351,7 +353,7 @@ export async function openMap(root, { test = false } = {}) {
         element.setAttribute('aria-label', dragon.name);
         // The rigged dragon itself stands on the map; the drawn head is the fallback.
         try {
-            element.append(dragonImage(dragon, picturePx(), { compact: true, growth: 0 }));
+            element.append(dragonImage(dragon, picturePx(), { compact: true, growth: 0, mood: natureOf(dragon) }));
         } catch (error) {
             console.warn(error);
             element.innerHTML = dragonSvg(dragon, MARKER_PX);
@@ -362,7 +364,6 @@ export async function openMap(root, { test = false } = {}) {
         });
         const entry = { dragon, stood: view.stand(element, dragon, { kind: 'dragon', dragon, canvas: element.querySelector('canvas') }), element };
         shown.set(dragon.id, entry);
-        animate(entry);
         return entry;
     }
 
@@ -373,12 +374,12 @@ export async function openMap(root, { test = false } = {}) {
     function nextStrip() {
         const job = waiting.shift();
         if (!job) { working = false; return; }
-        const { dragon, element, stood, action } = job;
+        const { entry, action } = job, { dragon, element, stood } = entry;
         const later = () => (window.requestIdleCallback ?? ((run) => setTimeout(run, 60)))(nextStrip);
-        if (!element.isConnected) return later();
+        if (!element.isConnected || !entry.lively) return later();
         let strip;
         try {
-            strip = dragonStripSteps(dragon, picturePx(), { compact: true, growth: 0, action, frames: stripFrames(action) });
+            strip = dragonStripSteps(dragon, picturePx(), { compact: true, growth: 0, mood: natureOf(dragon), action, frames: stripFrames(action) });
         } catch (error) {
             console.warn(error); // the still stays
             return later();
@@ -393,13 +394,13 @@ export async function openMap(root, { test = false } = {}) {
                 return later();
             }
             if (more) return requestAnimationFrame(paint);
-            if (element.isConnected) {
+            if (element.isConnected && entry.lively) {
                 stood.animate(strip, action ? 'walking' : 'idle');
                 // it sets off when it can walk; who has nowhere to go needs no second strip
                 if (action) stood.roam(job.spots, dragon.seed >>> 0);
                 else if (!calm) {
                     const spots = strollSpots(view, dragon);
-                    if (spots.length) waiting.push({ ...job, action: 'walk', spots });
+                    if (spots.length) waiting.push({ entry, action: 'walk', spots });
                 }
             }
             later();
@@ -409,7 +410,8 @@ export async function openMap(root, { test = false } = {}) {
     /** entry: { dragon, element, stood } */
     function animate(entry) {
         if (calm || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-        waiting.push(entry);
+        entry.lively = true;
+        waiting.push({ entry });
         if (!working) {
             working = true;
             (window.requestIdleCallback ?? ((run) => setTimeout(run, 60)))(nextStrip);
@@ -440,7 +442,11 @@ export async function openMap(root, { test = false } = {}) {
                 entry = addDragon({ ...spawn, lat: home.lat, lon: home.lon }, home.species);
             }
             live.add(spawn.id);
-            entry.stood.set({ near: distanceMeters(me, entry.stood.place()) <= reach });
+            const away = distanceMeters(me, entry.stood.place());
+            entry.stood.set({ near: away <= reach });
+            // the strips of a dragon take more memory than all else about it: only who is near enough to be seen well has them
+            if (away < LIVELY_M && !entry.lively) animate(entry);
+            else if (away > LIVELY_M * 1.3 && entry.lively) { entry.lively = false; entry.stood.hush(); }
         }
         for (const [id, entry] of shown) {
             if (live.has(id)) continue;
@@ -562,6 +568,11 @@ export async function openMap(root, { test = false } = {}) {
                 missing(is) {
                     mapMissing = is;
                     refreshHint();
+                },
+                renewed() {
+                    for (const entry of shown.values()) entry.lively = false;
+                    if (explorer) animate(explorer);
+                    refresh();
                 },
                 tap: walkTo
             }

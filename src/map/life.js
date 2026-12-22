@@ -34,7 +34,7 @@ export function startLife(container) {
     let nextFlock = between(4, 12);
 
     function resize() {
-        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        const ratio = Math.min(window.devicePixelRatio || 1, 1.25); // small soft things: a sharper sheet over the whole screen only costs memory
         width = container.clientWidth;
         height = container.clientHeight;
         canvas.width = Math.round(width * ratio);

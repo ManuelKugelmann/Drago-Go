@@ -72,7 +72,7 @@ const popped = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
  * still: nothing rises, it is just there.
  */
 export function createWorld(scene, { skins, sheet, relief, still }) {
-    const ground = groundMaterial(skins), bare = groundMaterial(skins, true), houses = houseMaterial(skins), plants = plantMaterial(sheet, SHEET_SIDE), shadows = shadowMaterial(), thrown = houseShadowMaterial(), crowns = crownMaterial(sheet, SHEET_SIDE);
+    const ground = groundMaterial(skins), bare = groundMaterial(skins, true), houses = houseMaterial(skins), plants = plantMaterial(sheet, SHEET_SIDE), shadows = shadowMaterial(sheet, SHEET_SIDE), thrown = houseShadowMaterial(), crowns = crownMaterial(sheet, SHEET_SIDE);
     const signs = createSigns(scene), ridges = createRidges(scene, { skins, relief, order: LAYER.ridges, still });
     // key -> { meshes, box: { x, y, side, tall, unit } for what is left out when it is out of sight }; a grove also { plants: how many, picture, body }
     const up = new Map();
@@ -129,7 +129,7 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
     }
     const settle = () => { for (const one of up.values()) if (one.box) bound(one); };
 
-    /** The shapes of a grove, as often as there are spots. as: 'picture' and 'shadow' are one square per plant, 'body' all the squares of a round tree. */
+    /** The shapes of a grove, as often as there are spots. as: 'picture' is one square per plant (the shadow uses it, too), 'body' all the squares of a round tree. */
     function groveOf(spots, as) {
         const geometry = new InstancedBufferGeometry();
         geometry.setAttribute('spot', spots);
@@ -140,8 +140,7 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
             geometry.setIndex(indices);
             return geometry;
         }
-        const y = as === 'shadow' ? -0.5 : 0;
-        geometry.setAttribute('position', new BufferAttribute(new Float32Array([-0.5, y, 0, 0.5, y, 0, 0.5, y + 1, 0, -0.5, y + 1, 0]), 3));
+        geometry.setAttribute('position', new BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3));
         geometry.setIndex([0, 1, 2, 0, 2, 3]);
         return geometry;
     }
@@ -157,7 +156,7 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
             for (const n of [0, 1]) { low[n] = Math.min(low[n], spots[i + n]); high[n] = Math.max(high[n], spots[i + n]); }
             high[2] = Math.max(high[2], spots[i + 2]);
         }
-        const picture = add(groveOf(all, 'picture'), plants, LAYER.plant), shadow = add(groveOf(all, 'shadow'), shadows, LAYER.shadow);
+        const picture = add(groveOf(all, 'picture'), plants, LAYER.plant), shadow = add(groveOf(all, 'picture'), shadows, LAYER.shadow);
         // a grove is all trees or all small plants
         const body = spots[3] < TREES ? add(groveOf(all, 'body'), crowns, LAYER.plant) : null;
         // from above they are drawn up to half as tall again (shared.lift)
@@ -167,7 +166,7 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
         bound(grove);
         thin(grove);
         // what is only planted anew does not grow a second time
-        if (first) rise(key, body ? [picture, body] : [picture]);
+        if (first) rise(key, body ? [picture, shadow, body] : [picture, shadow]);
     }
     function rise(key, meshes) {
         if (still) return;

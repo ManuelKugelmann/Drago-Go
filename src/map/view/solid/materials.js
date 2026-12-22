@@ -5,6 +5,7 @@ import { STEEPEST } from '../../three/hillshade.js';
 import { EYE_M, RIM_M } from '../../three/horizon.js';
 import { NET_M, NET_SIDE } from '../../three/relief.js';
 import { COMING_UP_M } from '../../three/scale.js';
+import { WAY } from '../../three/shadows.js';
 import { CELLS } from '../../three/sheet-cells.js';
 import { CURRENT, CURRENT_STEPS, NOWHERE, WAY_STEPS } from '../../three/squares.js';
 import { REPEAT_M, SURFACE, WINDOW_M } from '../../three/surfaces.js';
@@ -27,6 +28,8 @@ export const shared = {
     lie: { value: null },
     /** The child and how far it reaches: x, y, metres. */
     reach: { value: new Vector3() },
+    /** Small plants are whole up to the first distance from the child, and there are none from the second on. */
+    comingUp: { value: new Vector2(...COMING_UP_M) },
     /** The child as the eye sees it: to the right, up, towards the eye, in metres. */
     child: { value: new Vector3(0, 0, -270) },
     /** The direction "to the right" on the ground, as the eye sees it: upright pictures turn to it. */
@@ -195,9 +198,11 @@ export function houseMaterial(skins) {
 
 // The wind: it swings what stands, and comes in gusts that run over the land.
 const WIND = 'float wind(vec2 at) { float gust = 0.55 + 0.45 * sin(time * 0.33 - dot(at, vec2(0.016, 0.009))); return (0.004 + 0.012 * gust) * sin(time * 1.1 + at.x * 0.21 + at.y * 0.17) + 0.007 * gust; }';
+// Shadows darken every point of the screen once: the stencil remembers where one was.
+const ONCE = { stencilWrite: true, stencilFunc: EqualStencilFunc, stencilRef: 0, stencilZPass: IncrementStencilOp };
 // Small plants come up out of the ground as the child walks towards them.
-const COMING = `uniform vec3 reach;
-    float coming(vec4 plant) { return plant.w > ${CELLS.grass - 1}.5 && plant.w < ${CELLS.bush}.5 ? 1.0 - smoothstep(${COMING_UP_M[0]}.0, ${COMING_UP_M[1]}.0, distance(plant.xy, reach.xy)) : 1.0; }`;
+const COMING = `uniform vec3 reach; uniform vec2 comingUp;
+    float coming(vec4 plant) { return plant.w > ${CELLS.grass - 1}.5 && plant.w < ${CELLS.bush}.5 ? 1.0 - smoothstep(comingUp.x, comingUp.y, distance(plant.xy, reach.xy)) : 1.0; }`;
 
 /** Upright pictures from the plant sheet, one per entry of the attribute spot (x, y, height, cell). */
 export function plantMaterial(sheet, side) {
@@ -321,23 +326,42 @@ export function signMaterial(picture, cells, metres) {
 }
 
 /** The soft shadow at the foot of every plant; same attribute spot. */
-export function shadowMaterial() {
+export function shadowMaterial(sheet, side) {
+    const [x, y] = WAY.map((part) => part.toFixed(3)), long = Math.hypot(...WAY), [ax, ay] = [-WAY[1] / long, WAY[0] / long].map((part) => part.toFixed(3));
     return new ShaderMaterial({
-        uniforms: shared,
+        uniforms: { ...shared, sheet: { value: sheet } },
         vertexShader: `attribute vec4 spot; varying vec2 vUv; ${FAR} ${LAND} ${COMING}
             void main() {
-                vUv = position.xy * 2.0; float wide = spot.z * coming(spot);
-                vec2 at = spot.xy + vec2(0.10, -0.12) * wide + position.xy * vec2(0.85, 0.7) * wide; vec3 place = vec3(at, land(at)); ${PLACE}
+                float tall = spot.z * coming(spot) * min(1.0, grown());
+                vec2 at = spot.xy + (vec2(${ax}, ${ay}) * position.x + vec2(${x}, ${y}) * position.y) * tall; vec3 place = vec3(at, land(at)); ${PLACE}
+                vec2 cell = vec2(mod(spot.w, ${side}.0), floor(spot.w / ${side}.0));
+                vUv = vec2((cell.x + 0.5 + position.x) / ${side}.0, 1.0 - (cell.y + 1.0 - position.y) / ${side}.0);
                 // a hair nearer to the eye at the same point of the screen: the land under it may bend
                 gl_Position = projectionMatrix * vec4(seen.xyz * 0.996, 1.0);
             }`,
-        fragmentShader: `varying vec2 vUv; ${HAZE}
-            void main() { float a = 0.30 * (1.0 - smoothstep(0.35, 1.0, length(vUv))) * (1.0 - smoothstep(hazeAt.x, hazeAt.y, length(vSeen))); if (a < 0.01) discard; gl_FragColor = vec4(0.16, 0.22, 0.12, a); }`,
+        fragmentShader: `uniform sampler2D sheet; uniform float lamps; varying vec2 vUv; ${HAZE}
+            void main() { float a = 0.34 * smoothstep(0.25, 0.75, texture2D(sheet, vUv, 1.0).a) * (1.0 - 0.6 * lamps) * (1.0 - far()); if (a < 0.06) discard; gl_FragColor = vec4(0.10, 0.16, 0.24, a); }`,
+        transparent: true, depthWrite: false, side: DoubleSide, ...ONCE
+    });
+}
+
+/** The soft round under a dragon (blobs.js). blob: x, y, how wide, how dark. */
+export function blobMaterial() {
+    return new ShaderMaterial({
+        uniforms: shared,
+        vertexShader: `attribute vec4 blob; uniform vec2 right; varying vec3 vBlob; ${FAR} ${LAND}
+            void main() {
+                vBlob = vec3(position.xy * 2.0, blob.w);
+                vec2 at = blob.xy + vec2(${WAY.map((part) => (part * 0.12).toFixed(3)).join(', ')}) * blob.z + (right * position.x + vec2(-right.y, right.x) * position.y * 0.42) * blob.z; vec3 place = vec3(at, land(at)); ${PLACE}
+                gl_Position = projectionMatrix * vec4(seen.xyz * 0.995, 1.0);
+            }`,
+        fragmentShader: `varying vec3 vBlob; ${HAZE}
+            void main() { float a = 0.42 * vBlob.z * (1.0 - smoothstep(0.25, 1.0, length(vBlob.xy))) * (1.0 - far()); if (a < 0.01) discard; gl_FragColor = vec4(0.10, 0.14, 0.18, a); }`,
         transparent: true, depthWrite: false
     });
 }
 
-/** What houses throw on the ground (three/shadows.js). Every point of the screen is darkened once: the stencil remembers where it was. */
+/** What houses throw on the ground (three/shadows.js). */
 export function houseShadowMaterial() {
     return new ShaderMaterial({
         uniforms: shared,
@@ -345,8 +369,7 @@ export function houseShadowMaterial() {
             void main() { vDark = dark * min(1.0, grown()); vec3 place = vec3(position.xy, land(position.xy)); ${PLACE} gl_Position = projectionMatrix * vec4(seen.xyz * 0.997, 1.0); }`,
         fragmentShader: `uniform float lamps; varying float vDark; ${HAZE}
             void main() { float a = 0.36 * vDark * (1.0 - 0.6 * lamps) * (1.0 - far()); if (a < 0.01) discard; gl_FragColor = vec4(0.10, 0.16, 0.24, a); }`,
-        transparent: true, depthWrite: false, side: DoubleSide,
-        stencilWrite: true, stencilFunc: EqualStencilFunc, stencilRef: 0, stencilZPass: IncrementStencilOp
+        transparent: true, depthWrite: false, side: DoubleSide, ...ONCE
     });
 }
 

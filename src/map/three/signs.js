@@ -3,7 +3,7 @@
 /** So many signs stand around the child at the most, and none farther away than this. */
 export const MOST_SIGNS = 24, SIGNS_M = 340;
 /** Signs stand at least this far apart; the same name comes again only after the second distance. */
-const APART_M = 55, AGAIN_M = 190;
+const APART_M = 55, AGAIN_M = 120;
 /** A shorter stretch of street gets no sign of its own. */
 const SHORTEST_M = 45;
 /** Large streets first: where there is no room for all, their names stay. */
@@ -12,6 +12,8 @@ const RANK = ['primary', 'secondary', 'tertiary', 'minor', 'service', 'track', '
 const SHORTEST_NAME = 2;
 /** A letter takes about so many metres of the street. A name that finds no room is written smaller, but no smaller than this share. */
 const LETTER_M = 2.9, SMALLEST = 0.62;
+/** A name keeps so far from both ends of its street, or it runs into the crossing. */
+const END_M = 9;
 /** So sharp a bend (turn per metre) no name follows. */
 const MOST_BEND = 0.012;
 
@@ -53,10 +55,10 @@ export function signsOf(names, [x0, y0, x1, y1]) {
         for (const line of parts) {
             const length = lengthOf(line);
             if (length < SHORTEST_M) continue;
-            for (let i = 0, count = Math.max(1, Math.round(length / AGAIN_M)); i < count; i++) {
-                const size = Math.min(1, length / count / (props.name.length * LETTER_M));
+            for (let i = 0, count = Math.max(1, Math.floor((length - 2 * END_M) / AGAIN_M)), room = (length - 2 * END_M) / count; i < count; i++) {
+                const size = Math.min(1, room / (props.name.length * LETTER_M));
                 if (size < SMALLEST) continue;
-                const sign = { name: props.name, ...lieAt(line, (length * (i + 0.5)) / count, length / count, props.name.length * LETTER_M * size), size };
+                const sign = { name: props.name, ...lieAt(line, END_M + room * (i + 0.5), room, props.name.length * LETTER_M * size), size };
                 if (Math.abs(sign.bend) > MOST_BEND) continue;
                 if (sign.x >= x0 && sign.y >= y0 && sign.x < x1 && sign.y < y1) places.push({ sign, rank: RANK.indexOf(kind), length });
             }

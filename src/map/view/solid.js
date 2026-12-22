@@ -5,7 +5,7 @@
 //   around(lat, lon, metres) what lies around a place: { ways: lines a child can walk, houses, water: polygons }, points in metres from it
 //   pois()                 points of interest around: [{ lat, lon, class, subclass, rank }]; null while still loading
 //   stand(element, place, look) puts a thing on the map -> { set({ near, resting }), move(place), remove() }, and for a dragon
-//                          animate(strip, 'idle' | 'walking'), roam(spots, seed) (stroll.js), place(): where it is now
+//                          animate(strip, 'idle' | 'walking'), roam(spots, seed) (stroll.js), hush(): only the still picture is left, place(): where it is now
 //                          look: { kind: 'dragon', dragon, canvas } or { kind: 'bush' | 'lure' }; element: the button that follows it
 //   center(place)          the child is here now; the view travels along
 //   reach(metres)          the circle around the child
@@ -31,7 +31,7 @@ import { plantSheet } from './solid/pictures.js';
 import { createPointers } from './solid/pointers.js';
 import { PIECE_ZOOM } from '../three/land.js';
 import { createRelief, hitLand } from '../three/relief.js';
-import { FETCH_M, HAZE, VIEW } from '../three/scale.js';
+import { COMING_UP_M, FETCH_M, HAZE, VIEW } from '../three/scale.js';
 import { createSkins } from './solid/skins.js';
 import { LAYER, createWorld } from './solid/world.js';
 
@@ -54,7 +54,7 @@ const ratioUpTo = (most) => Math.min(window.devicePixelRatio || 1, most);
 
 /**
  * container: the element the map fills. at: { lat, lon } where the child is. metres: the reach at the start.
- * on: { ready() – the game may ask; settled() – new parts are known; missing(is) – it does not load, or does again;
+ * on: { ready() – the game may ask; renewed() – the strips of the dragons are gone and may be made anew; settled() – new parts are known; missing(is) – it does not load, or does again;
  *       tap(place, event) – a tap on the ground }
  */
 export function createView(container, { at, metres, on }) {
@@ -81,6 +81,9 @@ export function createView(container, { at, metres, on }) {
     sky.frustumCulled = false;
     scene.add(sky);
     const figures = createFigures(scene, { hits, world, relief, onChange: touch });
+
+    // Android takes the graphics away from a page that was out of sight for long: what the page did not keep is made anew
+    canvas.addEventListener('webglcontextrestored', () => { skins.renew(); figures.renew(); on.renewed(); touch(); });
 
     /** The light of the time of day; the map screen carries it (life.js). */
     const screen = container.closest('.map-screen');
@@ -240,7 +243,8 @@ export function createView(container, { at, metres, on }) {
         shared.child.value.set(view.x, view.y, floor + 5).applyMatrix4(camera.matrixWorldInverse);
         shared.time.value = seconds % 3600;
         // from farther up one sees farther
-        const higher = Math.max(0, view.distance - VIEW.distance);
+        const higher = Math.max(0, view.distance - VIEW.distance), details = Math.min(1.3, Math.max(0.75, VIEW.distance / view.distance));
+        shared.comingUp.value.set(COMING_UP_M[0] * details, COMING_UP_M[1] * details);
         shared.hazeAt.value.set(HAZE.from + higher, HAZE.to + higher);
         shared.right.value.set(...right);
         shared.lift.value = Math.min(1.5, 1 / Math.sin((Math.max(30, view.pitch) * Math.PI) / 180));
