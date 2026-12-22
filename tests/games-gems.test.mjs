@@ -4,7 +4,7 @@ import { GEMS_BY_GRADE, GEMS_LATER_KINDS, GEMS_TRICKY_WORDS } from '../src/data/
 import { WORDS_BY_KIND } from '../src/data/german-secondary.js';
 import { NUMBER_WORDS } from '../src/data/numberwords.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
-import { BOARDS, COLLECT, GOALS, NEEDED, TRIES, alike, areNeighbours, goalMoves, goalsFor, hintFor, isCalm, isWon, linesIn, linesOfSwap, movesOn, newCells, reshuffled, swap } from '../src/games/gems/rules.js';
+import { BOARDS, COLLECT, GOALS, NEEDED, TRIES, alike, areNeighbours, goalMoves, goalsFor, hintFor, isCalm, isWon, linesIn, linesOfSwap, movesOn, newCells, reshuffled, swap, triplesIn } from '../src/games/gems/rules.js';
 import { LONGEST, NUMBER_CLASSES, fitted, newBoard, stoneOf, textsOf } from '../src/games/gems/stones.js';
 import { seeded } from './seeded.mjs';
 
@@ -181,6 +181,37 @@ test('a swap counts only when it lays a line; every move is found', () => {
     assert.equal(linesOfSwap(plain, 30, 31, SAME).size, 0, 'lays nothing');
     assert.ok(movesOn(plain, SAME).some((move) => move.a === 2 && move.b === 3 && move.values.has('a')));
     for (const move of movesOn(plain, SAME)) assert.ok(linesOfSwap(plain, move.a, move.b, SAME).size >= 3);
+});
+
+// The screen names a line before it goes ("Drei Adjektive: …", "8 + 5 + 7 = 20"): it needs the three stones of each.
+test('every step of a swap says which lines of three it clears', () => {
+    const cells = lettered('aaab..', 'b.....', 'b.....', 'b..ccc', 'b.....', '.....d');
+    assert.deepEqual(triplesIn(cells, SAME).map((line) => [line.cells.join(','), line.laid]), [['0,1,2', 'a'], ['6,12,18', 'b'], ['12,18,24', 'b'], ['21,22,23', 'c']]);
+    for (const [subject, grade, index] of [['math', 2, 0], ['math', 3, 2], ['german', 4, 0]]) {
+        const random = seeded(grade * 31 + index);
+        const board = newBoard({ subject, grade, random, index });
+        const [goal] = goalsFor(random, board);
+        let steps = 0;
+        for (let round = 0; round < 40; round++) {
+            let before = newCells(random, board, goal);
+            const move = goalMoves(before, board, goal)[0];
+            const result = swap(random, before, move.a, move.b, board, goal);
+            assert.ok(result.laid);
+            [before[move.a], before[move.b]] = [before[move.b], before[move.a]];
+            for (const step of result.steps) {
+                assert.ok(step.lines.length >= 1);
+                assert.deepEqual([...new Set(step.lines.flatMap((line) => line.cells))].sort((a, b) => a - b), [...step.cleared].sort((a, b) => a - b), 'the lines are the cleared stones, no more and no less');
+                for (const line of step.lines) {
+                    const [a, b, c] = line.cells.map((cell) => before[cell]);
+                    if (board.mode === 'sums') assert.equal(a.value + b.value + c.value, line.laid);
+                    else assert.ok(a.value === line.laid && b.value === line.laid && c.value === line.laid);
+                }
+                before = step.cells;
+                steps += 1;
+            }
+        }
+        assert.ok(steps >= 40);
+    }
 });
 
 const KINDS = [['english', 3, 0], ['english', 4, 1], ['italian', 4, 1], ['math', 2, 0], ['math', 4, 0], ['math', 2, 2], ['math', 3, 2], ['math', 4, 2], ['german', 2, 0], ['german', 4, 0], ['german', 6, 0], ['german', 9, 1], ['italian', 3, 0]];

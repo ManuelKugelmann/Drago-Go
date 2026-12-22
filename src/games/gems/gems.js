@@ -1,5 +1,7 @@
 // "Drachensteine" screen: a board of stones. Tap a stone and then a neighbour (or push a stone towards one)
 // to swap them; three stones of one class in a line are collected.
+// Nothing happens unseen: the two stones glide to each other's place (and back when that lays no line), and a
+// line lights up and is named before it goes. The rule of the board stands above it all the time.
 import './gems.css';
 import { dragonImage } from '../../dragons/canvas.js';
 import { BOARDS, COLLECT, GOALS, NEEDED, TRIES, areNeighbours, goalMoves, goalsFor, hintFor, isCalm, isWon, newCells, reshuffled, swap } from './rules.js';
@@ -7,6 +9,10 @@ import { measureStones } from './fit.js';
 import { fitted, newBoard } from './stones.js';
 
 const STEP = 420; // ms for stones to go and new ones to come
+const GLIDE = 300; // ms for two stones to glide to each other's place
+const NAMED = 1600; // ms a line stays lit, with what it is written above the board, before it goes
+const NAMED_MORE = 1100; // the same for lines of stones that met while falling
+const COUNT = ['', '', '', 'Drei', 'Vier', 'Fünf', 'Sechs'];
 const HINT_AFTER = 14000; // ms without a swap before a stone worth a look lights up
 const PUSH = 16; // px a finger moves before a touch is a push towards the neighbour
 
@@ -27,9 +33,11 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
             <div class="gems-goal"><p class="gems-ask"></p><p class="gems-count"></p></div>
         </div>
         <div class="gems-dots" aria-hidden="true"></div>
+        <p class="gems-why" aria-live="polite"></p>
         <div class="gems-board"></div>`;
     const $ = (selector) => screen.querySelector(selector);
-    const grid = $('.gems-board');
+    const grid = $('.gems-board'), why = $('.gems-why');
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     $('.gems-dragon').append(dragonImage(friend, 64, { growth: friend.growth, mood: 'happy' }));
     const dots = Array.from({ length: BOARDS * GOALS }, () => $('.gems-dots').appendChild(document.createElement('span')));
     function layStones() {
@@ -53,6 +61,12 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         numbers: (goal) => `Sammle ${COLLECT} Steine, die ${nameOf(goal)} ergeben!`,
         sums: (goal) => `Lege drei Steine in eine Reihe, die zusammen ${goal} ergeben!`,
     };
+    // what belongs together on this board: stands above it all the time
+    const RULE = {
+        words: () => 'Drei Wörter derselben Wortart in einer Reihe gehören zusammen.',
+        numbers: () => 'Drei Steine mit demselben Ergebnis in einer Reihe gehören zusammen.',
+        sums: (goal) => `Drei Steine in einer Reihe gehören zusammen, wenn sie ${goal} ergeben.`,
+    };
     const WRONG = {
         words: 'Das gibt keine Dreierreihe. Welche drei Steine gehören zusammen?',
         numbers: 'Das gibt keine Dreierreihe. Welche drei Steine gehören zusammen?',
@@ -64,11 +78,13 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         buttons.forEach((button, cell) => {
             button.textContent = cells[cell].text;
             button.classList.toggle('chosen', cell === chosen);
-            button.classList.remove('gone', 'no');
+            button.classList.remove('gone', 'no', 'lit');
             button.classList.toggle('hint', cell === hinted);
             button.classList.toggle('fresh', fresh.includes(cell));
         });
         $('.gems-ask').textContent = ASK[board.mode](goals[turn]);
+        why.textContent = RULE[board.mode](goals[turn]);
+        why.classList.remove('named');
         $('.gems-count').textContent = `${Math.min(have, COLLECT)} von ${COLLECT} · noch ${tries} ${tries === 1 ? 'Zug' : 'Züge'}`;
     }
 
@@ -136,17 +152,53 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         startGoal(text);
     }
 
-    // Shows the steps of a swap one after the other: stones go, the others fall, new ones come.
-    function play(steps, done) {
+    // Why stones go, in words: what the three of a line have in common.
+    // "Drei Adjektive: groß, klein, neu" | "4+2, 9−3 und 2·3: alle ergeben 6" | "8 + 5 + 7 = 20"
+    function nameOfLines(lines) {
+        if (board.mode === 'sums') return lines.slice(0, 2).map((line) => `${line.cells.map((cell) => cells[cell].text).join(' + ')} = ${line.laid}`).join(' · ');
+        const groups = new Map(); // what is laid -> the writings of its stones
+        for (const line of lines) for (const cell of line.cells) groups.set(line.laid, (groups.get(line.laid) ?? new Set()).add(cells[cell].text));
+        return [...groups].map(([laid, texts]) => {
+            const list = [...texts];
+            return board.mode === 'words' ? `${COUNT[list.length] ?? list.length} ${nameOf(laid)}: ${list.join(', ')}`
+                : `${list.slice(0, -1).join(', ')} und ${list.at(-1)}: alle ergeben ${nameOf(laid)}`;
+        }).join(' · ');
+    }
+
+    // Shows the steps of a swap one after the other: a line lights up and is named, its stones go, the others
+    // fall, new ones come.
+    function play(steps, done, own = true) {
         const [step, ...rest] = steps;
         if (!step) return done();
-        for (const cell of step.cleared) buttons[cell].classList.add('gone');
-        after(STEP, () => {
-            const before = cells;
-            cells = step.cells;
-            draw(cells.map((stone, cell) => (stone !== before[cell] ? cell : -1)).filter((cell) => cell >= 0));
-            after(STEP, () => play(rest, done));
+        for (const cell of step.cleared) buttons[cell].classList.add('lit');
+        why.textContent = nameOfLines(step.lines);
+        why.classList.add('named');
+        after(own ? NAMED : NAMED_MORE, () => {
+            for (const cell of step.cleared) buttons[cell].classList.add('gone');
+            after(STEP, () => {
+                const before = cells;
+                cells = step.cells;
+                draw(cells.map((stone, cell) => (stone !== before[cell] ? cell : -1)).filter((cell) => cell >= 0));
+                after(STEP, () => play(rest, done, false));
+            });
         });
+    }
+
+    // The stones a and b glide to each other's place; with `back` they return, because the swap laid no line.
+    // Without `back` the writings have changed places already: each stone starts where its writing came from.
+    // -> ms it takes
+    function glide(a, b, back) {
+        if (still || !buttons[a].animate) return 0;
+        const from = buttons[a].getBoundingClientRect(), to = buttons[b].getBoundingClientRect();
+        const dx = to.left - from.left, dy = to.top - from.top;
+        const time = back ? GLIDE * 2.4 : GLIDE;
+        for (const [button, x, y] of [[buttons[a], dx, dy], [buttons[b], -dx, -dy]]) {
+            const there = { transform: `translate(${x}px, ${y}px)` };
+            button.classList.add('moving');
+            button.animate(back ? [{ transform: 'none' }, { ...there, offset: 0.42 }, { ...there, offset: 0.58 }, { transform: 'none' }] : [there, { transform: 'none' }], { duration: time, easing: 'ease-in-out' })
+                .finished.finally(() => button.classList.remove('moving'));
+        }
+        return time;
     }
 
     function trySwap(a, b) {
@@ -167,10 +219,13 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         };
         if (!result.laid) {
             draw();
-            buttons[a].classList.add('no');
-            buttons[b].classList.add('no');
             say(WRONG[board.mode]);
-            return after(STEP, finishTurn);
+            // there and back: the child sees that the two did change places, and that it laid nothing
+            return after(glide(a, b, true), () => {
+                buttons[a].classList.add('no');
+                buttons[b].classList.add('no');
+                after(STEP, finishTurn);
+            });
         }
         have += result.gained;
         if (hinted != null) hinted = 'given'; // the stones move: the lit stone has done its work
@@ -178,14 +233,14 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         if (laidGoal) teach.done();
         say(laidGoal ? `${result.gained} Steine gesammelt!` : `Eine Reihe – aber wir sammeln gerade ${nameOf(goal)}.`);
         if (laidGoal) { $('.gems-dragon').classList.remove('glad'); void $('.gems-dragon').offsetWidth; $('.gems-dragon').classList.add('glad'); }
-        // the two stones change places, then the lines go
+        // the two stones change places for all to see, then the lines light up and go
         [cells[a], cells[b]] = [cells[b], cells[a]];
         draw();
-        play(result.steps, () => {
+        after(glide(a, b, false), () => play(result.steps, () => {
             cells = result.cells;
             if (result.mixed && have < COLLECT && tries > 0) say('Die Steine mischen sich neu.');
             finishTurn();
-        });
+        }));
     }
 
     function tap(cell) {

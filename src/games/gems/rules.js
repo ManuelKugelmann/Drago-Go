@@ -25,13 +25,13 @@ function laidBy(board, goal, a, b, c) {
     return a.value === b.value && b.value === c.value ? a.value : null;
 }
 
-/** The cells that lie in a line of three stones that belong together. -> Map of cell -> what the line lays */
-export function linesIn(cells, board, goal) {
+/** Every line of three stones that belong together. -> [{ cells: [the three cells], laid: what the line lays }] */
+export function triplesIn(cells, board, goal) {
     const { size } = board;
-    const found = new Map();
+    const found = [];
     const check = (first, step) => {
         const laid = laidBy(board, goal, cells[first], cells[first + step], cells[first + 2 * step]);
-        if (laid != null) for (let at = 0; at < 3; at++) found.set(first + at * step, laid);
+        if (laid != null) found.push({ cells: [first, first + step, first + 2 * step], laid });
     };
     for (let row = 0; row < size; row++) {
         for (let column = 0; column < size; column++) {
@@ -39,6 +39,13 @@ export function linesIn(cells, board, goal) {
             if (row + 2 < size) check(row * size + column, size);
         }
     }
+    return found;
+}
+
+/** The cells that lie in a line of three stones that belong together. -> Map of cell -> what the line lays */
+export function linesIn(cells, board, goal) {
+    const found = new Map();
+    for (const line of triplesIn(cells, board, goal)) for (const cell of line.cells) found.set(cell, line.laid);
     return found;
 }
 
@@ -135,7 +142,8 @@ function settle(random, cells, cleared, board, goal) {
 /**
  * One swap. -> { laid: false } when it lays no line, else
  * { laid: true, gained: stones collected for the goal,
- *   steps: [{ cleared: cells, cells: the board afterwards }] (the swap's own lines first; then lines of stones
+ *   steps: [{ cleared: cells, lines: the lines they lay in (see triplesIn) – what the screen names before they
+ *   go, cells: the board afterwards }] (the swap's own lines first; then lines of stones
  *   that met while dropping – those are cleared but collect nothing; new stones are chosen not to make lines), mixed: the stones were laid out anew
  *   because no goal move was left, cells: the board the child plays on next }.
  */
@@ -146,8 +154,9 @@ export function swap(random, cells, a, b, board, goal) {
     const gained = [...first.values()].filter((laid) => laid === goal).length;
     const steps = [];
     for (let cleared = first; cleared.size; cleared = linesIn(next, board, goal)) {
+        const lines = triplesIn(next, board, goal);
         next = settled(random, next, [...cleared.keys()], board, goal);
-        steps.push({ cleared: [...cleared.keys()], cells: next });
+        steps.push({ cleared: [...cleared.keys()], lines, cells: next });
     }
     const mixed = goalMoves(next, board, goal).length === 0;
     if (mixed) next = reshuffled(random, next, board, goal);
