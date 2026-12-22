@@ -49,30 +49,80 @@ export function decodeLines(bytes) {
 }
 
 /**
- * The cells of the land grid as few rectangles of one class each: a run of like cells in a row, joined with the same
- * run in the rows below. cells: side² numbers (classes.js), row after row from the north-west. range: [i0, j0, i1, j1],
- * the cells looked at (i east, j south, the second pair is the first cell beyond).
- * -> [{ code, i0, j0, i1, j1 }]
+ * The outlines of everything of one class in a grid of cells: every patch as one polygon, its outer edge first and
+ * then the holes in it, corners only. Patches that touch at a corner alone are two. cells: wide × high numbers
+ * (classes.js), row after row from the north-west. -> [[outer, hole, …], …], points [i, j] in cells, i east, j south
  */
-export function rectangles(cells, side, [i0, j0, i1, j1] = [0, 0, side, side]) {
-    const done = [];
-    let open = new Map(); // 'from/to/code' -> the rectangle that reached the row above
-    for (let j = j0; j < j1; j++) {
-        const reaching = new Map();
-        for (let i = i0; i < i1;) {
-            const code = cells[j * side + i];
-            let end = i + 1;
-            while (end < i1 && cells[j * side + end] === code) end++;
-            if (code) {
-                const key = `${i}/${end}/${code}`, rectangle = open.get(key) ?? { code, i0: i, j0: j, i1: end, j1: j };
-                rectangle.j1 = j + 1;
-                open.delete(key);
-                reaching.set(key, rectangle);
-            }
-            i = end;
+export function outlines(cells, wide, high, code) {
+    const is = (i, j) => i >= 0 && j >= 0 && i < wide && j < high && cells[j * wide + i] === code;
+    // every edge between the class and something else, walked with the class on the right hand; by where it starts
+    const edges = new Map();
+    const edge = (i0, j0, i1, j1) => {
+        const key = j0 * (wide + 1) + i0;
+        edges.set(key, [...(edges.get(key) ?? []), [i1, j1]]);
+    };
+    for (let j = 0; j < high; j++) {
+        for (let i = 0; i < wide; i++) {
+            if (!is(i, j)) continue;
+            if (!is(i, j - 1)) edge(i, j, i + 1, j);
+            if (!is(i + 1, j)) edge(i + 1, j, i + 1, j + 1);
+            if (!is(i, j + 1)) edge(i + 1, j + 1, i, j + 1);
+            if (!is(i - 1, j)) edge(i, j + 1, i, j);
         }
-        done.push(...open.values());
-        open = reaching;
     }
-    return [...done, ...open.values()];
+    const outers = [], holes = [];
+    for (const [key, ends] of edges) {
+        while (ends.length) {
+            const start = [key % (wide + 1), Math.floor(key / (wide + 1))], ring = [];
+            let from = start, to = ends.pop(), last = null;
+            for (;;) {
+                const way = [to[0] - from[0], to[1] - from[1]];
+                if (!last || last[0] !== way[0] || last[1] !== way[1]) ring.push(from); // a corner
+                last = way;
+                if (to[0] === start[0] && to[1] === start[1]) break;
+                const next = edges.get(to[1] * (wide + 1) + to[0]);
+                // where two patches touch at a corner, the turn to the right stays with this patch
+                const at = next.length > 1 ? Math.max(0, next.findIndex(([i, j]) => i - to[0] === -way[1] && j - to[1] === way[0])) : 0;
+                [from, to] = [to, next.splice(at, 1)[0]];
+            }
+            if (last[0] === Math.sign(ring[1][0] - ring[0][0]) && last[1] === Math.sign(ring[1][1] - ring[0][1])) ring.shift(); // the start lay on a straight edge
+            let twice = 0;
+            for (let n = 0; n < ring.length; n++) { const [a, b] = [ring[n], ring[(n + 1) % ring.length]]; twice += a[0] * b[1] - b[0] * a[1]; }
+            (twice > 0 ? outers : holes).push({ ring, size: Math.abs(twice) });
+        }
+    }
+    const inside = (ring, x, y) => {
+        let odd = false;
+        for (let n = 0, m = ring.length - 1; n < ring.length; m = n++) {
+            const [ax, ay] = ring[n], [bx, by] = ring[m];
+            if ((ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) odd = !odd;
+        }
+        return odd;
+    };
+    // a hole belongs to the smallest patch around it; the cell left of its first edge lies in the hole
+    const polygons = outers.sort((a, b) => a.size - b.size).map((outer) => [outer.ring]);
+    for (const { ring } of holes) {
+        const [a, b] = ring, way = [Math.sign(b[0] - a[0]), Math.sign(b[1] - a[1])];
+        const x = a[0] + way[0] / 2 + way[1] / 2, y = a[1] + way[1] / 2 - way[0] / 2;
+        polygons.find(([outer]) => inside(outer, x, y)).push(ring);
+    }
+    return polygons;
+}
+
+/** Whether a line of points comes into the square of half the width `reach` around 0, 0 – also when it only crosses it. */
+export function entersSquare(points, reach) {
+    const within = ([x, y]) => Math.abs(x) <= reach && Math.abs(y) <= reach;
+    if (points.some(within)) return true;
+    for (let n = 1; n < points.length; n++) {
+        const [ax, ay] = points[n - 1], [bx, by] = points[n];
+        let from = 0, to = 1; // the part of this stretch inside the square, edge by edge
+        for (const [start, way] of [[ax, bx - ax], [ay, by - ay]]) {
+            if (way === 0) { if (Math.abs(start) > reach) from = 2; continue; }
+            const [t0, t1] = [(-reach - start) / way, (reach - start) / way].sort((a, b) => a - b);
+            from = Math.max(from, t0);
+            to = Math.min(to, t1);
+        }
+        if (from <= to) return true;
+    }
+    return false;
 }

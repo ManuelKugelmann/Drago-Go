@@ -4,20 +4,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { encodeHeights, encodeLines, packBase } from '../scripts/base-layer/encode.mjs';
-import { decodeHeights, decodeLines, rectangles } from '../src/map/offline/decode.js';
+import { decodeHeights, decodeLines, entersSquare, outlines } from '../src/map/offline/decode.js';
 import { readStart } from '../src/map/offline/file.js';
 import { openBase } from '../src/map/offline/reader.js';
 import { fromBlob } from '../src/map/offline/blob.js';
 import { AREA_CLASSES, AREAS_BOTTOM_UP, LINE_CLASSES } from '../src/map/offline/classes.js';
 import { pointOfTile, tileAt } from '../src/map/geo.js';
-import { HALF_WIDTH, thingsUnder } from '../src/map/tiles/ask.js';
+import { HALF_WIDTH, inPolygon, thingsUnder } from '../src/map/tiles/ask.js';
 import { categoryFromTerrain } from '../src/map/terrain.js';
+import { groundOf } from '../src/map/three/ground.js';
 import { isPrivateGround } from '../src/map/publicLand.js';
 
 const pack = (bytes) => new Uint8Array(gzipSync(bytes, { level: 9 }));
 const unpack = async (bytes) => new Uint8Array(gunzipSync(bytes));
 const META = { zoom: 11, cells: 128, heightCells: 64, heightStep: 2, extent: 4096, credit: 'made up', source: 'a test' };
-const SIDE = META.cells, HIGH = META.heightCells, CODE = { farmland: 1, wood: 3, water: 5, stream: 0, minor: 6 };
+const SIDE = META.cells, HIGH = META.heightCells, CODE = { farmland: 1, wood: 3, water: 5, stream: 0, minor: 6, rail: 12 };
 
 // Two pieces side by side. The anchor lies in the middle of a cell of the western one.
 const X = 1086, Y = 702, ANCHOR_CELL = [70, 40];
@@ -37,7 +38,8 @@ const [AX, AY] = unitOf(ANCHOR_CELL);
 const PIECES = [
     { x: X, y: Y, cells: westernCells(), heights: heightsOf(X), lines: [
         { code: CODE.minor, points: [[AX - 200, AY], [AX, AY], [AX + 200, AY + 30]] }, // a small road through the anchor
-        { code: CODE.stream, points: [[10, 10], [60, 12]] } // a stream far away in the corner
+        { code: CODE.stream, points: [[10, 10], [60, 12]] }, // a stream far away in the corner
+        { code: CODE.rail, points: [[AX - 1500, AY - 40], [AX + 1500, AY - 40]] } // a straight railway past the anchor: both ends far away
     ] },
     { x: X + 1, y: Y, cells: new Uint8Array(SIDE * SIDE).fill(CODE.farmland), heights: heightsOf(X + 1), lines: [] }
 ];
@@ -57,20 +59,54 @@ test('heights and lines come back as they were written', () => {
     assert.throws(() => decodeLines(encodeLines(lines).subarray(0, 6)), /too early/);
 });
 
-test('the rectangles cover every cell of a class once and nothing else', () => {
-    const side = 16, cells = Uint8Array.from({ length: side * side }, (_, at) => [0, 3, 3, 1, 5, 3][(Math.floor((at % side) / 4) * 5 + Math.floor(at / side / 3)) % 6]); // patches four wide, three high
-    for (let j = 4; j < 11; j++) for (let i = 2; i < 9; i++) cells[j * side + i] = 4; // a block: one rectangle
-    for (const range of [[0, 0, side, side], [3, 5, 12, 9]]) {
-        const drawn = new Uint8Array(side * side), found = rectangles(cells, side, range);
-        for (const { code, i0, j0, i1, j1 } of found) {
-            assert.ok(i0 < i1 && j0 < j1 && code > 0);
-            for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { assert.equal(drawn[j * side + i], 0, 'no cell twice'); drawn[j * side + i] = code; }
+test('the outlines hold every cell of a class and no other, whatever the land looks like', () => {
+    // chance with a fixed start, so a failure can be found again
+    let seed = 12345;
+    const chance = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const grids = [
+        { wide: 5, high: 4, cells: [0, 0, 0, 0, 0, 0, 3, 3, 3, 0, 0, 3, 0, 3, 0, 0, 3, 3, 3, 0] }, // a ring: one hole
+        { wide: 3, high: 3, cells: [3, 0, 0, 0, 3, 0, 0, 0, 3] }, // touching at corners only: three patches
+        { wide: 4, high: 4, cells: [3, 3, 3, 3, 3, 0, 0, 3, 3, 0, 3, 3, 3, 3, 0, 3] }, // a pocket that opens at a corner
+        ...Array.from({ length: 60 }, (_, n) => {
+            const wide = 3 + Math.floor(chance() * 12), high = 3 + Math.floor(chance() * 12), share = 0.25 + 0.5 * chance();
+            return { wide, high, cells: Array.from({ length: wide * high }, () => (chance() < share ? 3 : n % 2 ? 1 : 0)) };
+        })
+    ];
+    for (const { wide, high, cells } of grids) {
+        const polygons = outlines(Uint8Array.from(cells), wide, high, 3), picture = `${wide} wide: ${cells.join('')}`;
+        for (let j = 0; j < high; j++) {
+            for (let i = 0; i < wide; i++) {
+                const holding = polygons.filter((rings) => inPolygon(i + 0.5, j + 0.5, rings)).length;
+                assert.equal(holding, cells[j * wide + i] === 3 ? 1 : 0, `cell ${i}, ${j} of ${picture}`);
+            }
         }
-        const [i0, j0, i1, j1] = range;
-        for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) assert.equal(drawn[j * side + i], i >= i0 && i < i1 && j >= j0 && j < j1 ? cells[j * side + i] : 0);
-        assert.ok(found.length < (i1 - i0) * (j1 - j0) / 2, 'joined, not cell by cell');
+        for (const rings of polygons) {
+            for (const ring of rings) {
+                assert.ok(ring.length >= 4, picture);
+                // corners only: every point turns, along the lines of the grid
+                for (let n = 0; n < ring.length; n++) {
+                    const [p, q, r] = [ring[n], ring[(n + 1) % ring.length], ring[(n + 2) % ring.length]];
+                    assert.ok((p[0] === q[0]) !== (p[1] === q[1]), picture);
+                    assert.notEqual(p[0] === q[0], q[0] === r[0], `a point on a straight edge in ${picture}`);
+                }
+            }
+        }
     }
-    assert.equal(rectangles(cells, side).filter((one) => one.code === 4 && one.i1 - one.i0 === 7 && one.j1 - one.j0 === 7).length, 1);
+    assert.equal(outlines(Uint8Array.from(grids[0].cells), 5, 4, 3)[0].length, 2, 'the ring: an outer edge and one hole');
+    assert.equal(outlines(Uint8Array.from(grids[1].cells), 3, 3, 3).length, 3);
+    assert.deepEqual(outlines(new Uint8Array(9), 3, 3, 3), []);
+});
+
+test('a line counts as near when it only crosses the square, without a point in it', () => {
+    assert.ok(entersSquare([[-5000, 20], [5000, -30]], 300), 'a long straight road through the middle');
+    assert.ok(entersSquare([[-400, 0], [0, 400]], 300), 'across a corner');
+    assert.ok(entersSquare([[290, 290]], 300));
+    assert.ok(entersSquare([[900, 900], [100, 100]], 300));
+    assert.ok(!entersSquare([[-5000, 320], [5000, 301]], 300), 'past it in the north');
+    assert.ok(!entersSquare([[-700, 0], [0, 700]], 300), 'past the corner');
+    assert.ok(!entersSquare([[400, -5000], [400, 5000]], 300), 'past it in the east, straight north');
+    assert.ok(!entersSquare([[500, 0], [900, 0]], 300), 'pointing at it, but ending before');
+    assert.ok(!entersSquare([], 300));
 });
 
 test('the file: the same input gives the same bytes, whatever the order of the pieces; its start tells what is in it', async () => {
@@ -90,7 +126,7 @@ test('the file: the same input gives the same bytes, whatever the order of the p
 test('read: what lies around the anchor, in metres from it, in the form and order of the fetched pieces', async () => {
     const base = await open();
     const things = await base.read(ANCHOR, 300);
-    assert.deepEqual(things.map((one) => `${one.layer}/${one.class}/${one.kind}`), ['landcover/wood/area', 'water/lake/area', 'transportation/minor/line']);
+    assert.deepEqual(things.map((one) => `${one.layer}/${one.class}/${one.kind}`), ['landcover/wood/area', 'water/lake/area', 'transportation/minor/line', 'transportation/rail/line']);
     const cell = 40_075_016.686 * Math.cos((ANCHOR.lat * Math.PI) / 180) / 2 ** META.zoom / SIDE;
     for (const one of things) {
         assert.deepEqual(Object.keys(one), ['layer', 'class', 'kind', 'parts', 'box', 'props']);
@@ -101,6 +137,8 @@ test('read: what lies around the anchor, in metres from it, in the form and orde
     // the pond is two cells wide; the anchor sits in the middle of its north-western cell
     const pond = things[1];
     assert.equal(pond.parts.length, 1);
+    assert.deepEqual(things[0].parts.map((rings) => rings.length), [2], 'the wood is one patch with the pond as its hole');
+    assert.equal(things[0].parts[0][0].length, 4, 'and no edges inside it');
     assert.ok(Math.abs(pond.box[0] + cell / 2) < 0.01 && Math.abs(pond.box[2] - cell * 1.5) < 0.01 && Math.abs(pond.box[3] - cell / 2) < 0.01 && Math.abs(pond.box[1] + cell * 1.5) < 0.01, pond.box.join(' '));
     // the road goes through the anchor; the game's rules read the answer
     assert.deepEqual(thingsUnder(things, 0, 0), [{ layer: 'transportation', class: 'minor' }, { layer: 'water', class: 'lake' }]);
@@ -111,7 +149,17 @@ test('read: what lies around the anchor, in metres from it, in the form and orde
     assert.equal(isPrivateGround(thingsUnder(things, 0, 0)), false);
     // a wider look brings the stream in the corner, below the road
     const wide = (await base.read(ANCHOR, 9000)).map((one) => one.class);
-    assert.deepEqual(wide, ['farmland', 'wood', 'lake', 'stream', 'minor']);
+    assert.deepEqual(wide, ['farmland', 'wood', 'lake', 'stream', 'minor', 'rail']);
+});
+
+test('the 3D map can lay its ground from what read() gives: land, the pond, the road', async () => {
+    const base = await open();
+    const ground = groundOf(await base.read(ANCHOR, 2000));
+    assert.ok(ground.positions.length > 100 && ground.indices.length > 100);
+    for (const value of ground.positions) assert.ok(Number.isFinite(value));
+    // a patch with a pocket that opens at a corner is one outline that touches itself: it must still be filled
+    const pocket = [{ layer: 'landcover', class: 'wood', kind: 'area', parts: outlines(Uint8Array.from([3, 3, 3, 3, 3, 0, 0, 3, 3, 0, 3, 3, 3, 3, 0, 3]), 4, 4, 3).map((rings) => rings.map((ring) => ring.map(([i, j]) => [i * 100, -j * 100]))), box: [0, -400, 400, 0], props: {} }];
+    assert.ok(groundOf(pocket).indices.length >= 3 * 2 * 12, 'twelve cells of wood, two triangles each at least');
 });
 
 test('read: across the edge of two pieces the land goes on, and beyond the border there is nothing', async () => {
@@ -152,7 +200,7 @@ test('heightAt: metres between the measured corners, the same across the edge of
 test('as the page reads it: out of a Blob, each part unpacked by the browser\'s own gzip', async () => {
     const base = await openBase(fromBlob(new Blob([FILE])));
     assert.deepEqual(base.meta, META);
-    assert.deepEqual((await base.read(ANCHOR, 300)).map((one) => one.class), ['wood', 'lake', 'minor']);
+    assert.deepEqual((await base.read(ANCHOR, 300)).map((one) => one.class), ['wood', 'lake', 'minor', 'rail']);
     assert.ok(Math.abs(base.heightAt(ANCHOR.lat, ANCHOR.lon) - META.heightStep * (200 + 3 * (ANCHOR_CELL[0] + 0.5) / 2 - 2 * (ANCHOR_CELL[1] + 0.5) / 2)) < 1e-6);
 });
 

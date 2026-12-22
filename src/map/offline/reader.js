@@ -4,7 +4,7 @@
 import { tileAt } from '../geo.js';
 import { createFrame } from '../tiles/frame.js';
 import { AREA_CLASSES, AREAS_BOTTOM_UP, LINE_CLASSES } from './classes.js';
-import { decodeHeights, decodeLines, rectangles } from './decode.js';
+import { decodeHeights, decodeLines, entersSquare, outlines } from './decode.js';
 import { readStart } from './file.js';
 
 /** Unpacked pieces kept at a time: the one the child is in and its neighbours. */
@@ -64,32 +64,37 @@ export async function openBase({ slice, unpack }) {
 
         /**
          * Everything within `radius` metres of the anchor { lat, lon }: -> [{ layer, class, kind: 'area' | 'line', parts, box, props }],
-         * bottom first. Points are [x, y] in metres from the anchor, x east, y north. Areas are rectangles of whole
-         * cells, so they reach a little beyond the radius; lines come whole when a part of them is near.
+         * bottom first. Points are [x, y] in metres from the anchor, x east, y north. Areas are outlines along whole
+         * cells (outer edge first, then holes), so they reach a little beyond the radius and are cut straight there;
+         * lines come whole when a part of them is near.
          */
         async read(anchor, radius) {
             const frame = createFrame(anchor), size = frame.ofTile(0, 0, zoom).size, at = tileAt(anchor.lat, anchor.lon, zoom), reach = radius / size;
-            const areas = new Map(), lines = new Map(); // class number -> parts
+            // the cells the square around the anchor touches, out of all pieces it reaches, as one grid: so an outline
+            // does not stop where two pieces meet. Cells are counted from the north-west corner of the whole map.
+            const cell = size / side, corner = frame.ofTile(0, 0, zoom);
+            const west = Math.floor((at.x - reach) * side), north = Math.floor((at.y - reach) * side);
+            const wide = Math.ceil((at.x + reach) * side) - west, high = Math.ceil((at.y + reach) * side) - north;
+            const grid = new Uint8Array(wide * high), lines = new Map(); // lines: class number -> parts
             for (let y = Math.floor(at.y - reach); y <= Math.floor(at.y + reach); y++) {
                 for (let x = Math.floor(at.x - reach); x <= Math.floor(at.x + reach); x++) {
                     const loaded = await piece(`${x}/${y}`);
                     if (!loaded) continue;
-                    const { left, top } = frame.ofTile(x, y, zoom), cell = size / side, unit = size / extent;
-                    // the cells of this piece that the square around the anchor touches
-                    const range = [(-radius - left) / cell, (top - radius) / cell, (radius - left) / cell, (top + radius) / cell];
-                    const [i0, j0] = range.slice(0, 2).map((edge) => Math.max(0, Math.floor(edge))), [i1, j1] = range.slice(2).map((edge) => Math.min(side, Math.ceil(edge)));
-                    for (const { code, ...of } of rectangles(loaded.cells, side, [i0, j0, i1, j1])) {
-                        const [west, east, north, south] = [left + of.i0 * cell, left + of.i1 * cell, top - of.j0 * cell, top - of.j1 * cell];
-                        areas.set(code, [...(areas.get(code) ?? []), [[[west, south], [east, south], [east, north], [west, north]]]]);
+                    for (let j = Math.max(north, y * side); j < Math.min(north + high, (y + 1) * side); j++) {
+                        const from = (j - y * side) * side, i0 = Math.max(west, x * side), i1 = Math.min(west + wide, (x + 1) * side);
+                        grid.set(loaded.cells.subarray(from + i0 - x * side, from + i1 - x * side), (j - north) * wide + i0 - west);
                     }
+                    const { left, top } = frame.ofTile(x, y, zoom), unit = size / extent;
                     for (const { code, points } of loaded.lines) {
                         const line = points.map(([px, py]) => [left + px * unit, top - py * unit]);
-                        if (line.some(([px, py]) => Math.abs(px) <= radius && Math.abs(py) <= radius)) lines.set(code, [...(lines.get(code) ?? []), line]);
+                        if (entersSquare(line, radius)) lines.set(code, [...(lines.get(code) ?? []), line]);
                     }
                 }
             }
+            const metres = ([i, j]) => [corner.left + (west + i) * cell, corner.top - (north + j) * cell];
+            const areas = new Map(AREAS_BOTTOM_UP.filter((code) => grid.includes(code)).map((code) => [code, outlines(grid, wide, high, code).map((rings) => rings.map((ring) => ring.map(metres)))]));
             return [
-                ...AREAS_BOTTOM_UP.filter((code) => areas.has(code)).map((code) => thing('area', AREA_CLASSES[code], areas.get(code))),
+                ...[...areas].map(([code, parts]) => thing('area', AREA_CLASSES[code], parts)),
                 ...LINE_CLASSES.map((named, code) => lines.has(code) && thing('line', named, lines.get(code))).filter(Boolean)
             ];
         },
