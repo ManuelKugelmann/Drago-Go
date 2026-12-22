@@ -1,7 +1,10 @@
 // Device location. It stays on the device: nothing is stored or sent.
 
-/** Start of test mode: Englischer Garten in Munich (park, wood and water close together). */
-export const TEST_START = { lat: 48.1517, lon: 11.5923 };
+/**
+ * Where the game starts when there is no location ("Ohne Standort ausprobieren" and test mode): the
+ * Viscardi-Gymnasium in Fürstenfeldbruck, the owner's choice. A fixed public place, nobody's position.
+ */
+export const TEST_START = { lat: 48.1675, lon: 11.2245 };
 
 const REASONS = { 1: 'denied', 2: 'unavailable', 3: 'timeout' };
 
