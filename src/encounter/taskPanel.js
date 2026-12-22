@@ -1,0 +1,98 @@
+// The task a dragon asks where it is met: a question with answers to tap, or with a number pad.
+import { check, newTask, remembered } from '../tasks/tasks.js';
+import { asked, closed } from '../storage/learned.js';
+
+const MAX_DIGITS = 5;
+
+/**
+ * onAnswer(correct): after every answer; what follows is up to the caller. onClose(): the child puts the task away.
+ * -> { node, ask(): a new task, again(input): the same one once more, showRight(), lock(on) }
+ */
+export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
+    const node = document.createElement('div');
+    node.className = 'encounter-task';
+    node.hidden = true;
+    node.tabIndex = -1; // takes the focus when a task comes, so Enter means the task
+    node.innerHTML = `
+        <button type="button" class="encounter-away secondary" aria-label="Aufgabe weglegen">✕</button>
+        <p class="encounter-question"></p>
+        <output class="encounter-entry" aria-label="Deine Antwort"></output>
+        <div class="encounter-choices" hidden></div>
+        <div class="encounter-pad">
+            ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button" data-key="${n}">${n}</button>`).join('')}
+            <button type="button" data-key="back" class="secondary" aria-label="Löschen">⌫</button>
+            <button type="button" data-key="0">0</button>
+            <button type="button" data-key="ok" aria-label="Fertig">✓</button>
+        </div>`;
+    const $ = (selector) => node.querySelector(selector);
+    let task = null, recent = [], entry = '', locked = false;
+
+    function showEntry(right = false) {
+        $('.encounter-entry').textContent = entry || ' ';
+        $('.encounter-entry').classList.toggle('right', right);
+    }
+    const choice = (text) => [...$('.encounter-choices').children].find((button) => button.textContent === text);
+    const answer = (input) => { if (!locked && input !== '') onAnswer(check(task, input), input); };
+
+    function press(key) {
+        if (locked || task?.input === 'choice') return;
+        if (key === 'ok') { answer(entry); return; }
+        entry = key === 'back' ? entry.slice(0, -1) : (entry + key).slice(0, MAX_DIGITS);
+        showEntry();
+    }
+    $('.encounter-pad').addEventListener('click', (event) => {
+        const key = event.target.closest('[data-key]')?.dataset.key;
+        if (key) press(key);
+    });
+    // numbers from a keyboard; Enter on a button is that button's own
+    const typed = (event) => {
+        if (node.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
+        const key = /^\d$/.test(event.key) ? event.key : { Backspace: 'back', Enter: event.target.closest?.('button') ? null : 'ok' }[event.key];
+        if (key) press(key);
+    };
+    window.addEventListener('keydown', typed);
+    $('.encounter-away').addEventListener('click', onClose);
+
+    return {
+        node,
+        ask() {
+            // the last few tasks are remembered, so the same one does not come twice in a row
+            task = newTask({ subject: asked(subject), grade, random: Math.random, recent, closed: closed() });
+            recent = remembered(recent, task);
+            entry = '';
+            locked = false;
+            const isChoice = task.input === 'choice';
+            // Choice tasks bring a full question; arithmetic is just the term.
+            $('.encounter-question').textContent = isChoice ? task.question : `${task.question} = ?`;
+            // big type only for a short sum; a sentence to read is set smaller, a long one smaller still
+            $('.encounter-question').classList.toggle('long', isChoice || task.question.length > 14);
+            node.classList.toggle('wordy', task.question.length > 36);
+            $('.encounter-choices').hidden = !isChoice;
+            $('.encounter-pad').hidden = isChoice;
+            $('.encounter-entry').hidden = isChoice;
+            $('.encounter-choices').replaceChildren(...(isChoice ? task.choices : []).map((text) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = text;
+                button.addEventListener('click', () => answer(text));
+                return button;
+            }));
+            showEntry();
+        },
+        again(input) {
+            const tapped = choice(input);
+            if (tapped) tapped.disabled = true; // this one it is not
+            entry = '';
+            showEntry();
+        },
+        /** The right answer, where the child looks: the choice lit, or the number in the entry. */
+        showRight() {
+            choice(task.answer)?.classList.add('right');
+            if (task.input === 'choice') return;
+            entry = task.answer;
+            showEntry(true);
+        },
+        lock(on) { locked = on; },
+        leave() { window.removeEventListener('keydown', typed); },
+    };
+}

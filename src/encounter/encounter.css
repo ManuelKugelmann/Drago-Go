@@ -1,37 +1,21 @@
+/* Meeting a dragon. The place fills the screen; names, bubbles and the task lie over it. */
 .encounter {
     position: fixed;
     inset: 0;
     z-index: 10;
-    padding: max(16px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom));
-    display: flex;
-    justify-content: center;
+    overflow: hidden;
     background: var(--ground, #0d2833);
     color: var(--text, #f3f7f4);
-    text-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
-    overflow-y: auto;
+    user-select: none;
+    touch-action: none; /* a finger that moves over the place leans the view */
 }
 
-/* The scene: behind the card, never scrolling with it. The sheet is its own stacking context (fixed + z-index),
-   so -1 puts the scene above the sheet's plain colour and below everything else. */
-.encounter-scene {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    overflow: hidden;
-    pointer-events: none;
-}
+/* The flat place: until the stage is there, and wherever it cannot be. */
+.encounter-scene { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 
-/* Code-drawn sky and ground first; the painted picture lies over them where there is one. A little larger
-   than the screen, so the slow drift never shows an edge. */
+/* Code-drawn sky and ground first; the painted picture lies over them where there is one. scene.js hangs it. */
 .encounter-backdrop {
     position: absolute;
-    inset: -4%;
-    /* lifted so that the picture's ground lies under the dragon; what it leaves free below is dark anyway */
-    top: calc(-4% - var(--lift, 0vh));
-    bottom: calc(-4% + var(--lift, 0vh));
-    transition: top 0.35s ease-out, bottom 0.35s ease-out;
-    -webkit-mask-image: linear-gradient(#000 82%, transparent);
-    mask-image: linear-gradient(#000 82%, transparent);
     background:
         var(--art, none) center top / cover no-repeat,
         radial-gradient(120% 34% at 30% 47%, var(--scene-ground) 0 60%, transparent 61%),
@@ -40,23 +24,14 @@
     animation: encounter-breathe 26s ease-in-out infinite alternate;
 }
 
-/* Readable text below, the picture free above – where the dragon stands. */
-/* Trial (?scene3d): the 3D stage lies over the flat picture; the dragon is drawn on the stage, its own canvas stays
-   in place unseen, so the layout and the taps are as before. */
-.encounter-stage { position: absolute; inset: 0; width: 100%; height: 100%; }
-.encounter-stage[hidden] { display: none; }
-.encounter-stage-note { position: absolute; left: 8px; bottom: 6px; margin: 0; font-size: 12px; color: #fff; opacity: 0.8; }
-.encounter-picture-staged canvas { opacity: 0; }
-.encounter-scene.staged .encounter-backdrop { visibility: hidden; }
+/* with the camera on, the painted picture steps aside; the floating things stay */
+.encounter-scene.with-camera .encounter-backdrop { display: none; }
 
-.encounter-shade {
-    position: absolute;
-    inset: 0;
-    /* a soft dark veil at the very top too: the name and the kind line stand there, also over a bright sky */
-    background:
-        linear-gradient(rgb(13 40 51 / 0.5), rgb(13 40 51 / 0) 17%),
-        linear-gradient(rgb(13 40 51 / 0) 0 32%, rgb(13 40 51 / 0.66) 50%, rgb(13 40 51 / 0.94) 72%);
-}
+/* The place in depth; the dragon is drawn there, its own canvas stays where it stands with the child, unseen. */
+.encounter-stage { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.encounter-stage[hidden] { display: none; }
+.encounter-deep .encounter-backdrop { visibility: hidden; }
+.encounter-deep .encounter-picture { opacity: 0; }
 
 .encounter-motes span {
     position: absolute;
@@ -67,6 +42,7 @@
 }
 
 .encounter-motes.rise span { animation-name: encounter-rise; }
+
 .encounter-motes.fall span { animation-name: encounter-fall; }
 
 @keyframes encounter-breathe {
@@ -93,282 +69,124 @@
     100% { transform: translate3d(-22px, 150px, 0); opacity: 0; }
 }
 
-.encounter-card {
-    position: relative;
-    width: 100%;
-    max-width: 24em;
-    margin: auto 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    text-align: center;
-}
+.encounter-picture { position: absolute; pointer-events: none; }
 
-/* A caption box as in a comic: who this is, top left; the way out, top right. The dragon stands below it,
-   lower in the picture, with its speech bubble right under its feet. */
+/* What can be tapped where the dragon is. */
+.encounter .encounter-tap { position: absolute; min-width: 48px; min-height: 48px; padding: 0; border: 0; border-radius: 40%; background: none; }
+.encounter-moving .encounter-tap { pointer-events: none; }
+
+/* A soft dark veil under the name: it stands there also over a bright sky. */
 .encounter-top {
-    width: 100%;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: 10px;
-    text-align: left;
-}
-
-/* The name shares its row with the buttons; the line below it has the whole width, so it stays on one line and
-   the caption is never taller than two lines – on a short phone every line more pushes the number pad out. */
-.encounter-who { display: contents; }
-
-.encounter-top h2 {
-    grid-area: 1 / 1;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.encounter-top .encounter-buttons { grid-area: 1 / 2; }
-
-.encounter-top .encounter-category {
-    grid-area: 2 / 1 / 3 / 3;
-    margin-top: -6px; /* the row above is as high as its buttons; the line belongs to the name */
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.encounter-buttons {
-    flex: none;
+    position: absolute;
+    inset: 0 0 auto;
     display: flex;
+    align-items: center;
     gap: 8px;
-}
-
-/* the camera picture as the place: a small round switch beside the way out */
-.encounter-camera {
-    width: 48px;
-    min-height: 48px;
-    padding: 0;
-    font-size: 22px;
-    line-height: 1;
-}
-
-.encounter-camera[aria-pressed='true'] {
-    background: var(--accent, #ffb347);
-    border-color: transparent;
-}
-
-/* with the camera on, the painted picture steps aside; the floating things and the shade stay */
-.encounter-scene.with-camera .encounter-backdrop { display: none; }
-
-.encounter-close {
-    flex: none;
-    min-height: 48px;
-    padding: 0 14px;
-    font-size: 16px;
-}
-
-/* The live figure stands in the lower two thirds of its square. The square does not reach up into the caption:
-   in motion the head rises, and it must not lie over the name. */
-.encounter-picture {
-    width: min(78vw, 34vh, 300px);
-    margin: 0;
+    padding: max(8px, env(safe-area-inset-top)) 10px 10px 14px;
+    background: linear-gradient(rgb(13 40 51 / 0.6), rgb(13 40 51 / 0));
     pointer-events: none;
 }
+.encounter-top button { pointer-events: auto; flex: none; min-height: 48px; background: rgb(13 40 51 / 0.72); }
+.encounter-who { flex: 1; min-width: 0; text-shadow: 0 1px 2px rgb(0 0 0 / 0.9), 0 0 10px rgb(0 0 0 / 0.65); }
+.encounter-who > * { margin: 0; }
+.encounter h2 { font-size: clamp(20px, 6vw, 28px); line-height: 1.15; }
+.encounter-category { color: #e3eef0; font-size: 14px; font-weight: 600; }
+.encounter-close { padding: 0 14px; font-size: 16px; }
+/* the camera picture as the place: a small round switch beside the way out */
+.encounter-camera { width: 48px; padding: 0; font-size: 22px; line-height: 1; }
+.encounter-camera[aria-pressed='true'] { background: var(--accent, #ffb347); border-color: transparent; }
 
-.encounter-picture svg {
-    display: block;
-    width: 100%;
-    height: auto;
-}
-
-.encounter-picture.happy svg { animation: encounter-happy 0.6s ease-out; }
-.encounter-picture.unsure svg { animation: encounter-unsure 0.45s ease-in-out; }
-
-.encounter h2 {
-    margin: 0;
-    font-size: clamp(21px, 6.2vw, 30px);
-}
-
-/* name and kind stand on the bright part of the picture: light type with a strong dark edge */
-.encounter h2,
-.encounter-category {
-    text-shadow: 0 1px 2px rgb(0 0 0 / 0.9), 0 0 10px rgb(0 0 0 / 0.65);
-}
-
-.encounter-category {
-    margin: 0;
-    color: #e3eef0;
-    font-size: 14px;
-    font-weight: 600;
-}
-
-/* What the dragon says, as a comic speech bubble with its tail pointing up to the dragon. */
-.encounter-say {
-    position: relative;
-    margin: 10px 0 2px;
-    min-height: 1.4em;
-    max-width: 100%;
-    padding: 5px 14px;
-    border: 2.5px solid #1d2b30;
-    border-radius: 18px;
-    background: #fffdf4;
-    color: #1d2b30;
-    text-shadow: none;
-    font-size: 18px;
-    font-weight: 700;
-    line-height: 1.25;
-    box-shadow: 3px 4px 0 rgb(0 0 0 / 0.28);
-}
-
-.encounter-say::before {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: -8px;
-    width: 12px;
-    height: 12px;
-    margin-left: -6px;
-    border: solid #1d2b30;
-    border-width: 2.5px 0 0 2.5px;
-    background: #fffdf4;
-    transform: rotate(45deg);
-}
-
-.encounter-say.pop { animation: encounter-pop 0.28s ease-out; }
-
+/* The dragon speaks; until it is there nothing is to be seen of that. */
+.encounter-bubble { color: #3a2418; text-align: center; }
+.encounter-bubble::after { left: calc(var(--tail, 60%) - 7px); }
+.encounter-bubble .world-says { margin: 0; }
+.encounter-stars { margin: 2px 0 0; font-size: 24px; line-height: 1; letter-spacing: 0.15em; color: #e08a1e; }
+/* beside a task there is little room: the stars follow the words */
+.encounter-asking .encounter-bubble { width: max-content; max-width: min(300px, calc(100% - 24px)); padding: 5px 14px 7px; }
+.encounter-asking .encounter-bubble > * { display: inline; margin: 0 2px; font-size: 17px; }
+.encounter-bubble.pop { animation: encounter-pop 0.28s ease-out; }
+.encounter:not(.encounter-here) :is(.encounter-bubble, .world-wishes) { visibility: hidden; }
+.encounter-moving:not(.encounter-peeping) .encounter-bubble, .encounter-moving .world-wishes { visibility: hidden; }
+/* while somebody hides, the line belongs to nobody yet */
+.encounter-peeping .encounter-bubble::after { display: none; }
 @keyframes encounter-pop {
     0% { transform: scale(0.82); }
     70% { transform: scale(1.05); }
     100% { transform: scale(1); }
 }
 
-.encounter-stars {
-    font-size: 30px;
-    letter-spacing: 0.15em;
-    color: var(--accent, #ffb347);
+@media (min-width: 900px) and (min-height: 700px) {
+    .encounter-asking .encounter-bubble { max-width: 420px; padding: 9px 20px 11px; }
+    .encounter-asking .encounter-bubble > * { font-size: 22px; }
+    .encounter-stars { font-size: 30px; }
+    .encounter-category, .encounter-close { font-size: 18px; }
 }
 
+/* The task: a card at the lower edge, on a wide screen at the right one. */
 .encounter-task {
-    width: 100%;
+    position: absolute;
+    inset: auto 0 0;
+    box-sizing: border-box;
+    padding: 10px 16px max(12px, env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 8px;
+    border-radius: 24px 24px 0 0;
+    background: rgb(13 40 51 / 0.93);
+    text-align: center;
+    animation: encounter-rise-up 0.25s ease-out;
 }
+.encounter-task:focus { outline: none; }
+.encounter-task[hidden] { display: none; }
+@keyframes encounter-rise-up { from { translate: 0 40px; opacity: 0; } }
+.encounter .encounter-away { position: absolute; right: 8px; top: 8px; width: 48px; min-height: 48px; padding: 0; font-size: 20px; }
 
-.encounter-question {
-    margin: 4px 0 0;
-    font-size: clamp(34px, 11vw, 48px);
-    font-weight: 700;
-}
-
-.encounter-question.long {
-    font-size: clamp(22px, 6.5vw, 30px);
-}
-
-.encounter-card.wordy .encounter-question.long {
-    font-size: clamp(18px, 5.2vw, 24px);
-    line-height: 1.25;
-}
-
+.encounter-question { margin: 4px 52px 0; font-size: clamp(30px, 10vw, 44px); font-weight: 700; line-height: 1.15; }
+.encounter-question.long { font-size: clamp(22px, 6.2vw, 28px); }
+.wordy .encounter-question.long { font-size: clamp(18px, 5.2vw, 24px); line-height: 1.25; }
 .encounter-entry {
     display: block;
     min-width: 5em;
-    min-height: 56px;
-    padding: 4px 16px;
-    border-radius: 16px;
+    padding: 2px 16px;
     border: 2px solid var(--muted, #9fbcc2);
-    font-size: 36px;
+    border-radius: 16px;
+    font-size: 30px;
     font-weight: 700;
-    line-height: 44px;
+    line-height: 40px;
     white-space: pre;
 }
-
-.encounter-pad {
-    width: 100%;
-    max-width: 320px;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-}
-
+.encounter-entry[hidden] { display: none; }
+.encounter-pad { width: 100%; max-width: 320px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.encounter-pad[hidden] { display: none; }
 .encounter-pad button {
-    min-height: 56px;
+    min-height: 48px;
     padding: 0;
+    border: 2px solid rgb(255 255 255 / 0.12);
     border-radius: 16px;
-    font-size: 26px;
     background: var(--surface, #123a4a);
     color: var(--text, #f3f7f4);
-    border: 2px solid rgb(255 255 255 / 0.12);
+    font-size: 26px;
 }
-
-.encounter-pad button[data-key='ok'] {
-    background: var(--accent, #ffb347);
-    color: var(--accent-text, #2a1a00);
-    border-color: transparent;
-}
-
-.encounter-choices {
-    width: 100%;
-    display: grid;
-    gap: 10px;
-}
-
+.encounter-pad button[data-key='ok'] { background: var(--accent, #ffb347); color: var(--accent-text, #2a1a00); border-color: transparent; }
+.encounter-choices { width: 100%; max-width: 26em; display: grid; gap: 10px; }
+.encounter-choices[hidden] { display: none; }
 .encounter-choices button:disabled { opacity: 0.45; }
-
-.encounter-choices button.right,
-.encounter-entry.right { outline: 3px solid #5fd08f; outline-offset: 2px; }
-
-.encounter-done {
-    margin-top: 16px;
-    min-width: 10em;
-}
-
-@keyframes encounter-happy {
-    0%, 100% { transform: translateY(0) rotate(0); }
-    30% { transform: translateY(-18px) rotate(-6deg); }
-    60% { transform: translateY(-6px) rotate(6deg); }
-}
-
-@keyframes encounter-unsure {
-    0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-6px); }
-    75% { transform: translateX(6px); }
-}
-
-/* Short screens: keep the whole number pad in view (a phone browser leaves 600–750 px of height). */
-@media (max-height: 800px) {
-    .encounter-picture { width: min(60vw, 28vh); } /* not smaller than on the shorter phones below */
-    .encounter-pad button { min-height: 48px; }
-    .encounter-entry { min-height: 48px; line-height: 36px; font-size: 30px; }
-}
-
-@media (max-height: 680px) {
-    .encounter-card { gap: 3px; }
-    /* On a short phone the number pad needs the room; with answers to tap or at the happy end the dragon may be big. */
-    .encounter-picture { width: min(70vw, 40vh); }
-    /* measured at 360x640: about 110 px are free above and below the card, so the dragon may take 40 of them */
-    /* measured at 360x640 with the caption row as high as its buttons: at 30vh the pad's last row ended at 639 and the
-       sheet scrolled; 27vh leaves it clear */
-    .encounter-card:has(.encounter-pad:not([hidden])) .encounter-picture { width: min(56vw, 27vh); }
-    .encounter-pad button { min-height: 48px; }
-    .encounter-card.wordy .encounter-picture { width: min(60vw, 30vh); }
-    /* a long question above the number pad: the dragon steps back so the last row of keys stays on screen */
-    .encounter-card.wordy:has(.encounter-pad:not([hidden])) .encounter-picture { width: min(34vw, 12vh); }
-    .encounter-say { margin-top: 8px; padding: 3px 12px; font-size: 16px; }
-    .encounter-question { font-size: 30px; }
-    .encounter-stars { font-size: 24px; }
-}
-
-/* Very short screens (a small old phone, a split window). Measured at 320x568: the pad's last row ended at 607;
-   with the dragon this small it ends at about 558. */
+.encounter-choices button.right, .encounter-entry.right { outline: 3px solid #5fd08f; outline-offset: 2px; }
 @media (max-height: 600px) {
-    .encounter-card:has(.encounter-pad:not([hidden])) .encounter-picture { width: min(40vw, 15vh); }
-    .encounter-say { margin-top: 4px; }
+    .encounter-task { gap: 5px; padding-top: 6px; }
+    .encounter-question { font-size: 26px; }
+    .encounter-entry { font-size: 26px; line-height: 32px; }
+    .encounter-pad { gap: 5px; }
 }
+@media (min-aspect-ratio: 1/1) {
+    .encounter-task { inset: 0 0 0 auto; width: min(420px, 46%); justify-content: center; border-radius: 24px 0 0 24px; }
+}
+
+.encounter-done { position: absolute; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); min-width: 10em; min-height: 56px; translate: -50% 0; }
+.encounter-done[hidden] { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-    .encounter-backdrop, .encounter-say.pop { animation: none; }
+    .encounter-backdrop, .encounter-bubble.pop, .encounter-task { animation: none; }
     .encounter-motes { display: none; }
-    .encounter-picture svg { animation: none !important; }
 }

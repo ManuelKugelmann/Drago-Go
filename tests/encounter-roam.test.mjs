@@ -1,0 +1,93 @@
+// What a dragon does in the meeting place, and how the place lies on the screen.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { TALL, betweenFrames, frameFor, hang } from '../src/encounter/frame.js';
+import { begin, next } from '../src/encounter/roam.js';
+import { facingOn, hopAt, secondsOf } from '../src/encounter/way.js';
+import { MEETING_LINES } from '../src/data/meetings.js';
+
+const chances = (...values) => () => values.shift() ?? 0.5;
+const SOME = [0, 0.1, 0.29, 0.31, 0.5, 0.59, 0.61, 0.8, 0.99];
+
+test('a meeting begins with hiding, playing or coming; the first friend always comes', () => {
+    assert.equal(begin({ calm: false, random: chances(0.1, 0.2) }).state.peeps, true);
+    assert.deepEqual(begin({ calm: false, random: chances(0.6, 0.2) }).way, ['hide1', 'front']);
+    assert.deepEqual(begin({ calm: false, random: chances(0.9, 0.2) }).way, ['front']);
+    for (const value of SOME) {
+        const { state, way } = begin({ calm: true, random: () => value });
+        assert.equal(state.spot, 'front');
+        assert.deepEqual(way, ['front']);
+    }
+});
+
+test('a wrong answer never makes it run off or hide, whatever chance says', () => {
+    const here = { spot: 'front', peeps: false, shy: false };
+    for (const value of SOME) for (const event of ['missed', 'fed', 'played']) {
+        assert.deepEqual(next(here, event, () => value), { state: here, way: [], line: null });
+    }
+});
+
+test('it runs off once at most, always waits to be found, and comes back', () => {
+    let state = { spot: 'front', peeps: false, shy: false };
+    const off = next(state, 'solved', chances(0.1, 0.2));
+    assert.equal(off.state.spot, 'far');
+    assert.equal(off.state.peeps, true);
+    state = next(off.state, 'found').state;
+    assert.deepEqual([state.spot, state.peeps], ['front', false]);
+    for (const value of SOME) assert.equal(next(state, 'solved', () => value).state.spot, 'front', 'a second time');
+});
+
+test('whatever happens it ends at the front or waits where it can be tapped, and where the place is flat it is at the front', () => {
+    for (const a of SOME) for (const b of SOME) {
+        const first = begin({ calm: false, random: chances(a, b) });
+        const second = next({ ...first.state, spot: 'front', peeps: false }, 'solved', chances(b, a, a));
+        for (const { state, way } of [first, second]) {
+            assert.ok(state.spot === 'front' || state.peeps);
+            if (way.length) assert.equal(way.at(-1), state.spot);
+        }
+        const still = next(second.state, 'still');
+        assert.equal(still.state.spot, 'front');
+        assert.equal(still.line, second.state.peeps ? 'found' : null);
+    }
+});
+
+test('every line it may say is written', () => {
+    for (const key of ['hello', 'hides', 'found', 'runsOff']) assert.ok(MEETING_LINES[key]?.length > 0, key);
+});
+
+test('hops start and end on the ground, and it looks where it goes', () => {
+    const from = [0, 0, 0], to = [2, 0, -3];
+    assert.deepEqual(hopAt(from, to, 0), from);
+    assert.ok(hopAt(from, to, 1).every((value, i) => Math.abs(value - to[i]) < 1e-9));
+    assert.ok(hopAt(from, to, 0.5)[1] >= 0);
+    assert.ok(secondsOf(from, to) > secondsOf(from, [0.1, 0, 0]));
+    assert.equal(facingOn(from, to, 'left'), 'right');
+    assert.equal(facingOn(to, from, 'right'), 'left');
+    assert.equal(facingOn(from, [0, 0, -5], 'left'), 'left');
+});
+
+test('the dragon has room on every screen, also with a task beside or below it', () => {
+    for (const [width, height] of [[320, 568], [360, 640], [360, 780], [412, 915], [768, 1024], [1024, 768], [1440, 900], [780, 360]]) {
+        for (const panel of [null, { width: Math.min(420, width), height: 330 }]) {
+            const { unit, x, y, window } = frameFor({ width, height, panel }), name = `${width}x${height}${panel ? ' with a task' : ''}`;
+            assert.ok(y - unit * TALL >= 62, `${name}: its head is under the name`);
+            assert.ok(y <= height - (panel && width <= height ? panel.height : 0), `${name}: its feet are covered`);
+            assert.ok(x + unit * 1.2 <= width - (panel && width > height ? panel.width : 0), `${name}: the task covers it`);
+            assert.ok(unit * TALL >= 90, `${name}: the dragon is too small, ${unit * TALL}`);
+            assert.ok(Math.abs((window.right - window.left) * unit - width) < 1e-6 && Math.abs((window.top - window.bottom) * unit - height) < 1e-6, `${name}: the picture is stretched`);
+        }
+    }
+    const a = frameFor({ width: 360, height: 780 }), b = frameFor({ width: 360, height: 780, panel: { width: 360, height: 400 } });
+    assert.deepEqual(betweenFrames(a, b, 0), a);
+    assert.ok(Math.abs(betweenFrames(a, b, 1).y - b.y) < 1e-9);
+});
+
+test('the flat painting covers every screen, with its ground under the feet', () => {
+    for (const [width, height] of [[320, 568], [360, 780], [768, 1024], [1440, 900], [780, 360]]) {
+        for (const share of [0.3, 0.6, 0.85]) for (const floor of [0.42, 0.55, 0.7]) {
+            const feet = height * share, at = hang({ width, height, feet, floor });
+            assert.ok(at.left <= 0 && at.left + at.width >= width && at.top <= 0 && at.top + at.height >= height, `${width}x${height}: a gap`);
+            assert.ok((feet - at.top) / at.height > floor, 'it stands in the air');
+        }
+    }
+});

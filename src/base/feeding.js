@@ -1,5 +1,6 @@
 // A berry on its way to a dragon: it flies in an arc from the bowl, the basket or the child's finger to the
 // ground in front of the dragon's mouth, and little hearts rise when the dragon has got it.
+import './feeding.css';
 import { element } from './dom.js';
 import { thingSvg } from './things.js';
 

@@ -1,11 +1,10 @@
 // Close up with one dragon: the camera flies into its cavern's world, the dragon comes to meet the child, says
 // something in a bubble and shows what it would like in wish bubbles. What a wish does is up to the caller.
 import './world.css';
-import { wishLine } from '../../data/wishes.js';
 import { mountDragon } from '../../dragons/canvas.js';
 import { element } from '../dom.js';
 import { growthBar } from '../growthBar.js';
-import { wishSvg } from '../things.js';
+import { fitWords, wishBubbles } from './bubbles.js';
 import { FLIGHT_SECONDS } from './flight.js';
 import { createWorldStage } from './stage.js';
 
@@ -14,18 +13,10 @@ const BACK_SECONDS = 1.1;
 const SWAY_SECONDS = 9; // the camera drifts slowly to and fro, so the depth is felt
 const LIVE_ASPECT = 1.5;
 const EDGE = 8; // px that stay free around the bubbles
-const WORD_EDGE = 3; // px between a word and the rim of its bubble
 const FADE_MS = 300; // as .world in world.css
 const SUN = { day: 1, dusk: 0.65, night: 0.35 }; // how full the magic sun is
 
 const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-// A long word in large letters is wider than its bubble on a small phone: then that bubble's letters are a little smaller.
-function fitWords(row) {
-    const spans = [...row.children].map((one) => one.querySelector('span'));
-    for (const span of spans) span.style.fontSize = '';
-    const shares = spans.map((span) => (span.parentElement.clientWidth - 2 * WORD_EDGE) / span.offsetWidth);
-    spans.forEach((span, i) => { if (shares[i] < 1) span.style.fontSize = `${shares[i]}em`; });
-}
 const button = (className, label) => Object.assign(element('button', className), { type: 'button', ariaLabel: label });
 
 /**
@@ -117,13 +108,7 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
             live.set(next);
             growth.show(resident);
             says.textContent = line;
-            row.replaceChildren(...wishes.map((wish) => {
-                const one = button('world-wish', wishLine(wish));
-                one.innerHTML = wishSvg(wish);
-                one.append(element('span', '', one.ariaLabel));
-                one.addEventListener('click', () => onWish(wish, one));
-                return one;
-            }));
+            row.replaceChildren(...wishBubbles(wishes, onWish));
             if (at === 1) place();
         },
         action(what) { live.action(what); },
