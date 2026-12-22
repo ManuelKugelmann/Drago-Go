@@ -102,6 +102,7 @@ export function faceSvg(layout, lights = {}, art = '') {
     const ledges = layout.rooms.map((room) => { const box = hollowBox(room), y = box.y + box.height; return `M${box.x + 7} ${y} q${box.width / 2 - 7} ${3 + bump(room.x) * 3} ${box.width - 14} 0`; }).join(' ');
     return sheet(W, `<defs>
             ${art ? rockPattern(art) : ''}
+            <filter id="base-soft" filterUnits="userSpaceOnUse" x="-80" y="0" width="${W + 160}" height="${H}"><feGaussianBlur stdDeviation="7"/></filter>
             <clipPath id="base-outline"><path d="${outline}"/></clipPath>
             <mask id="base-open" maskUnits="userSpaceOnUse" x="-80" y="0" width="${W + 160}" height="${H}"><rect x="-80" width="${W + 160}" height="${H}" fill="#fff"/>
                 <path d="${hollows.join(' ')}" fill="#000"/>${rockOpenings(layout).filter((one) => one.ladder).map((one) => `<rect x="${one.x}" y="${one.y}" width="${one.width}" height="${one.height}" rx="${one.round}" fill="#000"/>`).join('')}</mask>
@@ -110,7 +111,7 @@ export function faceSvg(layout, lights = {}, art = '') {
         <g mask="url(#base-open)">
             <path d="${outline}" fill="${ROCK}"/>
             ${art ? `<path d="${outline}" fill="url(#base-rock-art)"/>` : ''}
-            <g clip-path="url(#base-outline)" fill="none" stroke-linejoin="round"><path d="${hollows.join(' ')}" stroke="#2c1c14" stroke-opacity="0.34" stroke-width="30"/><path d="${hollows.join(' ')}" stroke="#2c1c14" stroke-opacity="0.4" stroke-width="15"/></g>
+            <g clip-path="url(#base-outline)"><path d="${hollows.join(' ')}" fill="none" stroke="#2c1c14" stroke-opacity="0.75" stroke-width="22" filter="url(#base-soft)"/></g>
             <path class="base-shade" d="${outline}" fill="#10183c"/>
             <path d="${outline}" fill="none" stroke="#3a2418" stroke-width="4" stroke-linejoin="round"/>
         </g>

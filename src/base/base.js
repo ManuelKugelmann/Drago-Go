@@ -74,14 +74,13 @@ function drawRock(rock, layout, { unit, view, wide, lights }) {
     const rooms = layout.rooms.map((room) => {
         const { box, node } = boxOf(room, 'base-room');
         const wall = paintedLayer(element('div', 'base-wall'), 'base-cavern', wallSvg());
-        if (!room.closed) {
-            const { from, to, reach } = hollowShift({ x: box.x * unit, width: box.width * unit, view, scene: wide, depth: WALL_DEPTH });
-            wall.style.left = wall.style.right = `${-reach}px`;
-            moving.push({ node: wall, from, to });
-        }
         node.append(wall);
+        if (room.closed) { sheet.append(node); return null; } // nothing moves in there: it belongs to the still sheet
+        const { from, to, reach } = hollowShift({ x: box.x * unit, width: box.width * unit, view, scene: wide, depth: WALL_DEPTH });
+        wall.style.left = wall.style.right = `${-reach}px`;
+        moving.push({ node: wall, from, to });
         return node;
-    });
+    }).filter(Boolean);
     const arches = layout.rooms.map((room, index) => {
         const { box, node } = boxOf(room, 'base-arch');
         paintedLayer(node, 'base/arch', '');

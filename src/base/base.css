@@ -54,15 +54,13 @@
 .base-face, .base-sheet { position: absolute; inset: 0; }
 .base-sheet > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .base-room, .base-arch { position: absolute; overflow: hidden; }
-.base-room { background: #3b2a2c; }
-.base-wall { position: absolute; inset: 0; background: center / 100% 100% no-repeat; }
+.base-wall { position: absolute; inset: 0; background: #3b2a2c center / 100% 100% no-repeat; }
 .base-wall > svg { display: block; width: 100%; height: 100%; }
 .base-arch { background: center / 100% 100% no-repeat; }
 .base-corner { position: absolute; bottom: 4px; translate: -50% 0; filter: brightness(0.8) saturate(0.75); } /* it stands back in the cavern */
 .base-top-plant { position: absolute; translate: -50% 0; }
 /* the cave mouth is open to the left: only the right column stands, and the sky itself shines in */
 .base-arch-mouth { background-size: 150% 100%; background-position: 100% 0; }
-.base-room-mouth { background: none; }
 .base-room-mouth, .base-arch-mouth { mask-image: linear-gradient(to right, transparent 24%, #000 58%); }
 .base-arch-closed::after { content: ''; position: absolute; inset: 0; background: rgb(22 15 18 / 0.74); } /* nobody has been in there yet */
 .base-shade { opacity: 0; }
