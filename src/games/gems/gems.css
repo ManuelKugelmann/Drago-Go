@@ -22,7 +22,7 @@
 /* the rule of the board; while a line is lit, what that line is */
 .gems-why {
     width: 100%;
-    min-height: 2.7em;
+    min-height: 48px; /* room for the larger writing of a named line, so the board does not jump */
     margin: 0;
     display: grid;
     place-items: center;
