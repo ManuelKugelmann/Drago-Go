@@ -114,6 +114,7 @@ export function createFigure(image, dragon, { height, growth, parts = null }) {
 
     return function draw(ctx, frame, x, floor, { halo = false, ground = false } = {}) {
         const rigged = parts && ON_BONES.has(frame.cell) ? drawRig(parts, frame, rigScale, tint) : null;
+        if (frame.walk && !rigged) frame = { ...frame, hop: 0.03 * Math.abs(Math.sin(Math.PI * 2 * frame.stride)) }; // no legs to move: it trips along
         const [left, , right] = rigged ? parts.rig.box : [];
         const picture = rigged ? { width: (right - left) * rigScale * self.wide, height: height * self.tall } : pictureOf(frame.cell), shape = rigged ? null : bend(picture, frame);
         const up = 1 - frame.squash - DUCK * (1 - Math.abs(frame.flip)) + (rigged ? 0 : frame.cell === 'sleep' ? BREATH_ASLEEP : BREATH_UP) * frame.breath;

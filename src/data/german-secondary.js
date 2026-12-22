@@ -40,8 +40,12 @@ export const SENTENCE_PARTS_MORE = bracketed([
         'Sie weint [vor Glück].', '[Wegen des Sturms] fällt die Schule aus.', 'Er bleibt [aus Vorsicht] stehen.']),
 ]);
 
-// A sentence without its comma; the comma belongs after the first word given.
-const comma = (from, rows) => rows.map(([text, ...words]) => ({ from, text, forms: words.map((word) => `nach „${word}“`) }));
+// A sentence without its comma; the comma belongs after the first word given. An answer shows the place itself: 'hier, weil'.
+const place = (text, word) => {
+    const words = text.replace(/[.?!]$/, '').split(' ');
+    return `${word}, ${words[words.indexOf(word) + 1]}`;
+};
+const comma = (from, rows) => rows.map(([text, ...words]) => ({ from, text, forms: words.map((word) => place(text, word)) }));
 export const COMMAS = [
     ...comma(5, [
         ['Ich bleibe hier weil es regnet.', 'hier', 'bleibe', 'weil'], ['Sie lacht obwohl sie müde ist.', 'lacht', 'obwohl', 'müde'],

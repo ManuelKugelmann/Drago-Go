@@ -359,7 +359,7 @@ def bake(job):
         data[name] = {'from': [u, v, w, h], 'at': at, 'size': [size[1], size[0]], **({'points': points, 'triangles': triangles} if points else {}), **({'follow': follow} if follow else {})}
     ys, xs = np.nonzero(whole[..., 3] > 60)
     rig = {'size': [sheet.shape[1], sheet.shape[0]], 'box': [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1], 'parts': data,
-           'legs': len(spec['legs']), 'joints': {'neck': spec['neck'], 'tail': spec['tail'], 'arm': arm_joints, **spec['shoulders'],
+           'legs': len(spec['legs']), 'joints': {'legs': [[line[0], line[-1]] for line in spec['legs']], 'neck': spec['neck'], 'tail': spec['tail'], 'arm': arm_joints, **spec['shoulders'],
            'wing': spec['wingRoot'], 'farWing': [34, -10]}, 'arm': turns_of(arm_joints, own), 'face': spec['face'], 'eye': {'at': iris[:2], 'size': iris[2:]}}
     out = ROOT / 'public/art/dragons/rig'
     out.mkdir(parents=True, exist_ok=True)

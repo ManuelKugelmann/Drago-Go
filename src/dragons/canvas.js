@@ -24,7 +24,8 @@ export function dragonImage(dragon, size, options) {
  * An animated dragon without a running loop: one canvas with the `frames` pictures of a seamless idle loop side by
  * side, each `size` CSS px square. Show it in a box of `size` px with overflow hidden and move the canvas with
  * `animation: <name> <seconds>s steps(<frames>) infinite` from translateX(0) to translateX(-100%).
- * options: { frames = 8, seconds = 2.4, compact?, growth?, mood? } -> { canvas, frames, seconds, next() }
+ * options: { frames = 8, seconds = 2.4, compact?, growth?, mood?, action? } -> { canvas, frames, seconds, next() }
+ * action 'walk': it walks on the spot, looking right, one round of steps in 0.9 seconds; a round takes it about 0.2 of its height ahead.
  * Each next() paints one picture and returns whether more are to come; call it once per animation frame (never in a
  * plain loop: it also says "more" while the sheet is loading) and show the canvas when it returns false.
  */
@@ -48,7 +49,7 @@ export function dragonStripSteps(dragon, size, options) {
  * options.ground: the dragon stands on a painted ground – a stronger shadow under it, and the container gets
  * --dragon-floor, the height of the floor under its feet as a share of the canvas height (e.g. 91.0%).
  * options.onPaint: called after every picture the dragon has painted of itself (for a scene that shows the canvas elsewhere).
- * -> { set(options), action('happy' | 'eat'), destroy() }
+ * -> { set(options), action('happy' | 'eat' | 'wave' | 'play' | 'startle' | 'peek', or 'walk' until 'stand'), destroy() }
  */
 export function mountDragon(container, dragon, options = {}) {
     if (!isPainted(dragon)) return mountDrawn(container, dragon, options);

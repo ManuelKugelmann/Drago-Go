@@ -125,7 +125,7 @@ export function drawRig(sheet, frame, scale, tint) {
     if (!tool) return null;
     const { gl, canvas, uniform } = tool, { rig } = sheet, { texture, parts } = loadNets(tool, sheet), [left, top, right, bottom] = rig.box;
     const side = Math.ceil(Math.max(right - left, bottom - top) * scale * ROOM), pose = poseOf(rig, frame);
-    if (canvas.width < side) canvas.width = canvas.height = side;
+    if (canvas.height < side) canvas.width = canvas.height = side; // a new canvas is lower than it is wide
     gl.viewport(0, canvas.height - side, side, side);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
