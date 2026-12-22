@@ -32,7 +32,7 @@
     rotate: 45deg;
 }
 .world-bubble h3 { margin: 0; font-size: 18px; line-height: 1.2; }
-.world-bubble h3 small { font-size: 13px; font-weight: 600; opacity: 0.75; }
+.world-bubble h3 small { font-size: 14px; font-weight: 600; opacity: 0.75; }
 .world-says { margin: 4px 0 0; font-size: 17px; font-weight: 600; line-height: 1.25; }
 
 .world-wishes { position: absolute; left: 10px; right: 10px; display: flex; justify-content: center; align-items: flex-start; gap: 8px; }
@@ -71,6 +71,10 @@
     border-radius: 50%;
     background: #fff7e2;
     translate: -50% 0;
+}
+@media (max-height: 600px) {
+    .world .world-wish { min-height: 84px; gap: 2px; padding: 6px 4px; }
+    .world-wish svg { height: 32px; }
 }
 @keyframes world-wish { 50% { transform: translateY(-4px); } }
 

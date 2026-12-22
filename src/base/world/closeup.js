@@ -13,10 +13,19 @@ const LIVE_WIDTH = 450; // px the live dragon is painted at; more shows no more,
 const BACK_SECONDS = 1.1;
 const SWAY_SECONDS = 9; // the camera drifts slowly to and fro, so the depth is felt
 const LIVE_ASPECT = 1.5;
+const EDGE = 8; // px that stay free around the bubbles
+const WORD_EDGE = 3; // px between a word and the rim of its bubble
 const FADE_MS = 300; // as .world in world.css
 const SUN = { day: 1, dusk: 0.65, night: 0.35 }; // how full the magic sun is
 
 const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+// A long word in large letters is wider than its bubble on a small phone: then that bubble's letters are a little smaller.
+function fitWords(row) {
+    const spans = [...row.children].map((one) => one.querySelector('span'));
+    for (const span of spans) span.style.fontSize = '';
+    const shares = spans.map((span) => (span.parentElement.clientWidth - 2 * WORD_EDGE) / span.offsetWidth);
+    spans.forEach((span, i) => { if (shares[i] < 1) span.style.fontSize = `${shares[i]}em`; });
+}
 const button = (className, label) => Object.assign(element('button', className), { type: 'button', ariaLabel: label });
 
 /**
@@ -52,8 +61,11 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
         const { x, y, height } = stage.feet();
         const floor = parseFloat(holder.style.getPropertyValue('--dragon-floor')) / 100 || 0.91, tall = height / 0.85;
         stand.style.cssText = `left:${x - (tall * LIVE_ASPECT) / 2}px;top:${y - tall * floor}px;width:${tall * LIVE_ASPECT}px;height:${tall}px`;
-        bubble.style.bottom = `${node.clientHeight - (y - height) + 12}px`;
-        row.style.top = `${y + 14}px`;
+        // over its head and below its feet, but never under the way out and never off a small screen
+        fitWords(row);
+        const top = out.offsetTop + out.offsetHeight + EDGE;
+        bubble.style.top = `${Math.max(top, y - height - 12 - bubble.offsetHeight)}px`;
+        row.style.top = `${Math.min(y + 14, node.clientHeight - row.offsetHeight - EDGE)}px`;
     };
     const tick = (now) => {
         frame = requestAnimationFrame(tick);
@@ -74,7 +86,7 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
         frame = paused || document.hidden ? 0 : requestAnimationFrame(tick);
     };
     const resized = new ResizeObserver(() => { if (at === 1) { stage.draw(at, 0, { sun }); place(); } });
-    resized.observe(node);
+    for (const each of [node, bubble, row]) resized.observe(each); // longer words make a taller bubble
     document.addEventListener('visibilitychange', run);
     out.addEventListener('click', onLeave);
     canvas.addEventListener('click', onLeave);
@@ -112,6 +124,7 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
                 one.addEventListener('click', () => onWish(wish, one));
                 return one;
             }));
+            if (at === 1) place();
         },
         action(what) { live.action(what); },
         /** While a task or a game lies over the world nothing here moves. */

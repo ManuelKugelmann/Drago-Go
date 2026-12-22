@@ -228,7 +228,7 @@
     transform: translateY(-50%);
 }
 .base-bubble h3 { margin: 0; font-size: 16px; line-height: 1.2; }
-.base-bubble h3 small { font-size: 12px; font-weight: 600; opacity: 0.7; }
+.base-bubble h3 small { font-size: 14px; font-weight: 600; opacity: 0.7; }
 .base-says { margin: 2px 0 0; font-size: 14px; line-height: 1.25; font-weight: 600; }
 
 .base-shelf {
@@ -251,9 +251,9 @@
     min-width: 62px;
     height: 68px;
 }
-.base-shelf .base-thing svg { width: auto; height: 44px; }
+.base-shelf .base-thing svg { width: auto; height: 44px; flex: 0 1 auto; min-height: 0; } /* gives way to long words */
 .base-shelf .base-slate svg { height: 44px; width: auto; display: block; }
-.base-tag { font-size: 12px; line-height: 1.15; padding: 1px 6px; max-width: 100px; white-space: normal; text-align: center; overflow-wrap: anywhere; }
+.base-tag { font-size: 14px; line-height: 1.15; padding: 1px 4px; max-width: 94px; white-space: normal; text-align: center; overflow-wrap: anywhere; }
 /* from this level along the bar to the next: how far the dragon has grown. The tap area is taller than it looks. */
 .base .base-growth {
     position: relative;
@@ -262,7 +262,7 @@
     gap: 6px;
     width: 100%;
     margin: 3px 0 1px;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 700;
     cursor: pointer;
 }
