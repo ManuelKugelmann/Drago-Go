@@ -39,7 +39,7 @@ function newRound({ friend, grade, random }, built) {
         const look = lookFor({ subject, grade, turn: built * 2 + index, gap: level.gap, closed });
         return { count: look.unit === 1, site: createSite(level, dress(level, look, { subject, grade, random, closed })) };
     });
-    return { sites, at: 0, falls: 0 };
+    return { sites, at: 0, falls: 0, here: 0 }; // falls: splashes in this round, here: at this bridge
 }
 
 function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH }, round) {
@@ -49,19 +49,25 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         <button type="button" class="builder-go">Los!</button>`;
     const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d');
     const sum = root.querySelector('.builder-sum'), head = root.querySelector('.builder-top'), go = root.querySelector('.builder-go'), dots = [...root.querySelectorAll('.builder-dots span')];
-    let scene = null, view = null, last = 0, falls = 0, moving = null;
+    let scene = null, view = null, last = 0, moving = null;
     const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', count: false, call: null, mark: null, hint: null, guide: null };
 
-    function open(line) {
+    function open() {
         const { site, count } = round.sites[round.at];
         Object.assign(model, { site, count, gap: gapText(site), run: null, picked: null, tint: null, mark: null, hint: null });
         model.tags = Object.fromEntries(site.planks.map((plank) => [`p${plank.id}`, numberText(plank.value)]));
-        falls = 0;
         dots.forEach((dot, index) => dot.classList.toggle('builder-built', index < round.at));
         fit();
         changed();
-        say(line ?? site.level.say);
+        if (!help()) say(laidPlanks(site).length ? TEXT.again : site.level.say);
         guideOn();
+    }
+
+    // Who fell in often enough at this bridge sees a strut to try.
+    function help() {
+        model.hint = round.here >= HINT_AFTER && isClosed(model.site) ? hintFor(model.site) : null;
+        if (model.hint) say(TEXT.hint);
+        return model.hint;
     }
 
     // The canvas fills the overlay; what the title, the bubble and the board leave free is the site.
@@ -139,6 +145,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
             join(site, from, to);
             emit('builder:strut');
             edited();
+            say(TEXT.joined);
             guideOn();
         },
         pick(key) {
@@ -151,6 +158,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
             model.picked = null;
             emit('builder:off');
             edited();
+            say(kind === 'plank' ? equation(model.site) : TEXT.taken);
             guideOn();
         },
         away() { model.picked = null; },
@@ -185,12 +193,13 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         const { run, site } = model, result = report(run);
         if (result.crossed) {
             round.at += 1;
+            round.here = 0;
             if (round.at < round.sites.length) return moveOn();
             memory.round = null;
             update(DONE_KEY, 0, (built) => (Number(built) || 0) + 1).catch(() => {});
             return finish(true, TEXT.won(friend.name, round.sites.length));
         }
-        falls += 1;
+        round.here += 1;
         round.falls += 1;
         if (round.falls >= FALLS) {
             memory.round = { ...round, falls: 0 };
@@ -198,10 +207,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         }
         Object.assign(model, { run: null, tint: result.loads, mark: causeOf(site, result) });
         changed();
-        if (falls >= HINT_AFTER) {
-            model.hint = hintFor(site);
-            if (model.hint) say(TEXT.hint);
-        }
+        help();
         guideOn(true);
     }
 

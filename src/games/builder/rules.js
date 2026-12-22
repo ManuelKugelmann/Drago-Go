@@ -3,7 +3,7 @@
 import { LEVELS, TRIPS } from '../../data/builder.js';
 import { shuffled } from '../../tasks/chance.js';
 import { gradeNumber, numberText } from './planks.js';
-import { isClosed, laidPlanks, openings } from './site.js';
+import { laidPlanks, openings } from './site.js';
 
 export const FALLS = 5; // splashes in one round, then the dragon takes a break; "Nochmal" goes on at the same bridge
 export const HINT_AFTER = 2; // splashes at one bridge, then a dashed line shows a strut that would help
@@ -38,5 +38,3 @@ export function misfit(site, id) {
     const sum = all.map((plank) => numberText(plank.value)).join(' + ');
     return { sum: all.length > 1 ? `${sum} = ${numberText(cells * unitOf(site))}` : sum, by: numberText((cells - site.level.gap) * unitOf(site)) };
 }
-
-export { isClosed };

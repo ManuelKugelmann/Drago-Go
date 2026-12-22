@@ -70,10 +70,11 @@
     border-radius: 18px;
     font-size: 23px;
     font-weight: 800;
+    transition: opacity 0.25s 0.5s; /* comes back when the pile has slid in */
 }
 
 .builder-go.builder-early { background: #d9cdb0; color: #7d6b52; }
-.builder-go[hidden] { display: block !important; visibility: hidden; } /* keeps its place, so the site stays where it is */
+.builder-go[hidden] { display: block !important; visibility: hidden; opacity: 0; transition: none; } /* keeps its place, so the site stays where it is */
 
 /* What the dragon says stands in a bubble: the sky behind it is bright. */
 .game:has(.builder) .game-say {
