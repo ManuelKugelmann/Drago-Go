@@ -4,7 +4,7 @@ import { GEMS_BY_GRADE, GEMS_LATER_KINDS, GEMS_TRICKY_WORDS } from '../src/data/
 import { WORDS_BY_KIND } from '../src/data/german-secondary.js';
 import { NUMBER_WORDS } from '../src/data/numberwords.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
-import { GOALS, alike, areNeighbours, goalMoves, goalsFor, hintFor, isCalm, linesIn, linesOfSwap, movesOn, newCells, reshuffled, swap, triplesIn } from '../src/games/gems/rules.js';
+import { GOALS, alike, areNeighbours, cornerAt, goalMoves, goalsFor, groupsIn, hasCorner, hintFor, isCalm, linesIn, linesOfSwap, movesOn, newCells, reshuffled, swap, triplesIn } from '../src/games/gems/rules.js';
 import { LONGEST, NUMBER_CLASSES, fitted, newBoard, stoneOf, textsOf } from '../src/games/gems/stones.js';
 import { seeded } from './seeded.mjs';
 
@@ -212,6 +212,68 @@ test('every step of a swap says which lines of three it clears', () => {
         }
         assert.ok(steps >= 40);
     }
+});
+
+// The screen lets every group go on its own: a group is what belongs together, however many lines it is made of.
+test('lines of one kind that share a stone are one group: four in a row, an L, a T', () => {
+    const cells = lettered('aaab..', 'b.....', 'b.....', 'b..ccc', 'b.....', '.....d');
+    assert.deepEqual(groupsIn(cells, SAME, 'c').map((group) => [group.laid, group.cells.join(','), group.lines.length]),
+        [['c', '21,22,23', 1], ['a', '0,1,2', 1], ['b', '6,12,18,24', 2]], 'the goal first; four in a column are one group of two lines');
+    const corner = lettered('aaa...', 'a.....', 'a..bbb', '....b.', '....b.', '......');
+    assert.deepEqual(groupsIn(corner, SAME).map((group) => group.cells.join(',')), ['0,1,2,6,12', '15,16,17,22,28'], 'an L and a T of five stones each');
+    // a corner of three is no line: nothing goes, and no swap is found in it
+    const three = lettered('aa....', 'a.....', '......', '......', '......', '......');
+    assert.equal(groupsIn(three, SAME).length, 0);
+    assert.equal(linesIn(three, SAME).size, 0);
+    assert.ok(cornerAt(three, SAME, 0) && cornerAt(three, SAME, 1) && cornerAt(three, SAME, 6) && cornerAt(three, SAME, 7) && !cornerAt(three, SAME, 2));
+    assert.ok(hasCorner(three, SAME) && !hasCorner(cells, SAME));
+});
+
+test('the groups of a step are its cleared stones, each stone in one group', () => {
+    let two = 0;
+    for (const [subject, grade, index] of [['math', 2, 0], ['math', 3, 2], ['german', 4, 0], ['english', 4, 1]]) {
+        const random = seeded(grade * 17 + index);
+        const board = newBoard({ subject, grade, random, index });
+        const [goal] = goalsFor(random, board);
+        let cells = newCells(random, board, goal);
+        for (let round = 0; round < 60; round++) {
+            const moves = movesOn(cells, board, goal);
+            const move = moves[Math.floor(random() * moves.length)];
+            const result = swap(random, cells, move.a, move.b, board, goal);
+            for (const step of result.steps) {
+                const stones = step.groups.flatMap((group) => group.cells);
+                assert.equal(new Set(stones).size, stones.length, 'no stone in two groups');
+                assert.deepEqual([...stones].sort((a, b) => a - b), [...step.cleared].sort((a, b) => a - b));
+                assert.ok(step.groups.every((group) => group.cells.length >= 3 && group.lines.length >= 1));
+                if (step.groups.length > 1) two += 1;
+            }
+            const own = result.steps[0].groups.filter((group) => group.laid === goal);
+            assert.equal(own.reduce((sum, group) => sum + group.cells.length, 0), result.gained, 'what the groups of the goal hold is what the swap gained');
+            assert.deepEqual(result.steps[0].groups.map((group) => group.laid === goal), result.steps[0].groups.map((group) => group.laid === goal).sort((a, b) => b - a), 'groups of the goal go first');
+            cells = result.cells;
+        }
+    }
+    assert.ok(two >= 5, 'steps with more than one group were among them');
+});
+
+// Three of a class touching around a corner are no line, but look like one: a fresh board has none.
+test('a fresh board, and one laid out anew, has no three stones of a class around a corner', () => {
+    let fresh = 0, again = 0, corners = 0;
+    for (const [subject, grade, index] of [['math', 2, 0], ['math', 4, 1], ['german', 3, 0], ['german', 8, 0], ['english', 5, 0], ['italian', 5, 1]]) {
+        const random = seeded(grade * 13 + index);
+        for (let i = 0; i < 40; i++) {
+            const board = newBoard({ subject, grade, random, index });
+            const goals = goalsFor(random, board);
+            const cells = newCells(random, board, goals[0]);
+            assert.ok(!hasCorner(cells, board), `${subject} ${grade}: a fresh board has a corner`);
+            fresh += 1;
+            const next = reshuffled(random, cells, board, goals[1]);
+            assert.ok(isCalm(next, board, goals[1]));
+            again += 1;
+            if (hasCorner(next, board)) corners += 1;
+        }
+    }
+    assert.ok(fresh === 240 && corners / again < 0.05, `${corners} of ${again} boards laid out anew have a corner`);
 });
 
 const KINDS = [['english', 3, 0], ['english', 4, 1], ['italian', 4, 1], ['math', 2, 0], ['math', 4, 0], ['math', 2, 2], ['math', 3, 2], ['math', 4, 2], ['german', 2, 0], ['german', 4, 0], ['german', 6, 0], ['german', 9, 1], ['italian', 3, 0]];
