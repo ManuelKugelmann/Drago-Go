@@ -7,7 +7,7 @@ import { drawRig, tintOf } from './rig/draw.js';
 const STAND = 0.8; // height of the standing dragon in its cell of the sheet
 const COLUMN = 3, ROW = 3; // px: the picture is bent in strips this wide
 const TAIL_ENDS = 0.42; // the tail lies in this left share of the picture
-const TAIL_SWING = 0.035, WING_BEAT = 0.05, BULGE = 0.018, LEAN = 0.022, BREATH_UP = 0.012, BREATH_ASLEEP = 0.035; // shares of the figure's size
+const TAIL_SWING = 0.035, BULGE = 0.018, LEAN = 0.022, BREATH_UP = 0.012, BREATH_ASLEEP = 0.035; // shares of the figure's size
 const NARROW = 0.5; // a dragon that turns round gets no narrower than this and ducks a little, so it never looks like paper
 const DUCK = 0.1;
 const HALO = 'rgba(255,252,240,0.9)';
@@ -32,7 +32,7 @@ const blank = (canvas, width, height) => {
 };
 let bentTail = null, bent = null; // shared scratch canvases
 
-const ON_BONES = new Set(['stand', 'blink', 'cheer']); // these are drawn from the parts where a species has them
+const ON_BONES = new Set(['stand', 'blink']); // these are drawn from the parts where a species has them
 
 /**
  * image: the loaded sheet. parts: { image, rig } of the species, if it has them (rig/). dragon: { species, seed }. height: how tall it stands, in px of the target canvas.
@@ -60,17 +60,17 @@ export function createFigure(image, dragon, { height, growth, parts = null }) {
         return picture;
     }
 
-    // Bends the picture: first its columns up and down (tail, wings), then its rows sideways (breath, lean).
+    // Bends the picture: first its columns up and down (tail), then its rows sideways (breath, lean).
     // -> the canvas and the empty margin around the figure in it
     function bend(picture, frame) {
         const { width, height: tall } = picture, margin = Math.ceil(0.12 * tall);
-        const wings = frame.cell === 'cheer', asleep = frame.cell === 'sleep';
+        const asleep = frame.cell === 'sleep';
         bentTail ??= document.createElement('canvas');
         bent ??= document.createElement('canvas');
         const first = blank(bentTail, width + 2 * margin, tall + 2 * margin);
         for (let x = 0; x < width; x += COLUMN) {
             const u = (x + COLUMN / 2) / width, w = Math.min(COLUMN, width - x);
-            const reach = wings ? Math.max(0, Math.abs(2 * u - 1) - 0.35) ** 2 * WING_BEAT * 2 : asleep ? 0 : Math.max(0, 1 - u / TAIL_ENDS) ** 2 * TAIL_SWING;
+            const reach = asleep ? 0 : Math.max(0, 1 - u / TAIL_ENDS) ** 2 * TAIL_SWING;
             first.drawImage(picture, x, 0, w, tall, margin + x, margin + reach * tall * frame.tail, w, tall);
         }
         const second = blank(bent, width + 2 * margin, tall + 2 * margin), whole = width + 2 * margin;
@@ -84,7 +84,7 @@ export function createFigure(image, dragon, { height, growth, parts = null }) {
     }
 
     function shadow(ctx, picture, frame, x, floor, strong) {
-        const near = 1 - Math.min(0.6, frame.hop * 4), rx = picture.width * (frame.cell === 'cheer' ? 0.28 : 0.42) * near, ry = rx * 0.2;
+        const near = 1 - Math.min(0.6, frame.hop * 4), rx = picture.width * 0.42 * near, ry = rx * 0.2;
         const tone = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
         tone.addColorStop(0, `rgba(6,8,28,${(strong ? 0.5 : 0.3) * near})`);
         tone.addColorStop(0.55, `rgba(6,8,28,${(strong ? 0.3 : 0.17) * near})`);

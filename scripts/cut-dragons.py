@@ -1,9 +1,11 @@
 # Cuts the raw dragon pictures of scripts/gen-dragons.mjs from their magenta ground and packs one sheet per species.
 # Run by hand: python scripts/cut-dragons.py <folder of the raw pictures> <species> [species ...]
 # Writes public/art/dragons/<species>.webp and that species' entry in src/data/dragonArt.js.
-# A sheet is 3 x 2 cells: stand, blink, sit / sleep, cheer, hungry. All figures of a sheet share one scale; the feet
+# The standing dragon gets its arms from scripts/cut-rig.py (needs scripts/rigs/<species>.json).
+# A sheet is 3 x 2 cells: stand, blink, sit / sleep, hungry, -. All figures of a sheet share one scale; the feet
 # stand on the same line and the figure is centred in its cell.
 import json, re, sys
+from importlib.machinery import SourceFileLoader
 from multiprocessing import Pool
 from pathlib import Path
 import cv2
@@ -16,7 +18,7 @@ CELL = 448
 FLOOR = 0.93          # the feet's line, as a share of the cell's height
 STAND_HEIGHT = 0.80   # how tall the standing dragon is in its cell
 ROOM = 0.97           # the most of a cell a wide figure may fill
-CELLS = ['stand', 'blink', 'sit', 'sleep', 'cheer', 'hungry']
+CELLS = ['stand', 'blink', 'sit', 'sleep', 'hungry']
 # the model refused the closed-eyes picture for these; the eye is filled and the lid drawn here: centre and half size in the base picture
 EYES_BY_HAND = {'farnfluegel': (716, 275, 46, 40), 'wellenwusel': (714, 288, 46, 45)}
 GROUND_NEAR, HOLE_NEAR = 34, 26  # how far a colour may be from the ground colour (for gaps: measured as if it were unshaded, dark skins come close)
@@ -142,16 +144,17 @@ def pack(job):
     blink = drawn_eyes(raw['base'], by_hand) if by_hand else closed_eyes(raw['base'], Image.open(folder / f'{species}-blink.png'))
     whole = cut(raw['base'])
     shut = np.dstack([cut(blink)[..., :3], whole[..., 3]])
-    stand, = figures(whole, 1)
-    blinking, = figures(shut, 1)
-    sit, _, cheer, front = figures(cut(raw['poses']), 4)
+    with_arms = SourceFileLoader('cut_rig', str(ROOT / 'scripts/cut-rig.py')).load_module().with_arms
+    stand, = figures(with_arms(folder, species, whole), 1)
+    blinking, = figures(with_arms(folder, species, shut), 1)
+    sit, _, _, front = figures(cut(raw['poses']), 4)
     sleep, hungry = figures(cut(raw['rest']), 2)
     scale = STAND_HEIGHT * CELL / stand.shape[0]
     pose_scale = STAND_HEIGHT * CELL / front.shape[0]  # the front view is the ruler: the four of that picture are painted at one size
     rest_scale = 1.04 * pose_scale * sit.shape[0] / hungry.shape[0]  # sitting is sitting
     sheet = np.zeros((2 * CELL, 3 * CELL, 4), np.float32)
     boxes = {}
-    for index, (name, figure, k) in enumerate(zip(CELLS, (stand, blinking, sit, sleep, cheer, hungry), (scale, scale, pose_scale, rest_scale, pose_scale, rest_scale))):
+    for index, (name, figure, k) in enumerate(zip(CELLS, (stand, blinking, sit, sleep, hungry), (scale, scale, pose_scale, rest_scale, rest_scale))):
         h, w = figure.shape[:2]
         k = min(k, ROOM * CELL / w, (FLOOR - 0.02) * CELL / h)
         small = shrink(figure, k)
@@ -170,6 +173,7 @@ HEAD = '''// The painted dragons: one sheet per species in public/art/dragons/, 
 // A sheet is 3 x 2 square cells; `cells` names them in reading order, `floor` is the line the feet stand on (share of
 // the cell's height). BOXES: where each figure lies in its cell: [left, top, right, bottom] as shares of the cell.
 '''
+BONES = '// Species that also have parts on bones (public/art/dragons/rig/, written by scripts/cut-rig.py).'
 
 if __name__ == '__main__':
     folder, names = Path(sys.argv[1]), sys.argv[2:]
@@ -182,4 +186,4 @@ if __name__ == '__main__':
             boxes[species] = found
             print(species, f'{size // 1024} kB')
     lines = ',\n'.join(f'  {json.dumps(name)}: {json.dumps(found)}' for name, found in sorted(boxes.items()))
-    target.write_text(HEAD + f"export const SHEET = {{ columns: 3, rows: 2, cells: {json.dumps(CELLS)}, floor: {FLOOR} }};\n\nexport const BOXES = {{\n{lines}\n}};\n", 'utf8')
+    target.write_text(HEAD + f"export const SHEET = {{ columns: 3, rows: 2, cells: {json.dumps(CELLS)}, floor: {FLOOR} }};\n\n{BONES}\nexport const RIGGED = {json.dumps(sorted(p.stem for p in (ROOT / 'scripts/rigs').glob('*.json')))};\n\nexport const BOXES = {{\n{lines}\n}};\n", 'utf8')

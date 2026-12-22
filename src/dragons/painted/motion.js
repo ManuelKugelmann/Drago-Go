@@ -80,7 +80,7 @@ export function step(motion, dt) {
     if (motion.gaze.leapt && motion.blinkIn > 0.3 && motion.chance() < 0.5) motion.blinkIn = 0; // a wide look often comes with a blink
     if (motion.blinkIn < -BLINK_SECONDS) motion.blinkIn = 1.6 + motion.chance() * 3.4;
 
-    const wanted = motion.eat > 0 ? 'stand' : motion.cheer > 0 ? 'cheer' : cellFor(motion.look);
+    const wanted = motion.eat > 0 || motion.cheer > 0 ? 'stand' : cellFor(motion.look);
     if (wanted !== motion.next && motion.swap >= 0.5) { // on the way down it may still change its mind, on the way up it starts anew
         motion.next = wanted;
         motion.swap = 0;
@@ -103,15 +103,15 @@ export function frameOf(motion) {
         frame.lid = Math.sin(Math.PI * Math.min(1, -motion.blinkIn / BLINK_SECONDS));
     }
     if (motion.swap < 1) frame.squash = 0.2 * Math.sin(Math.PI * motion.swap);
-    if (motion.cheer > 0 && motion.cell === 'cheer') {
+    if (motion.cheer > 0 && motion.cell === 'stand') {
         const air = Math.abs(Math.sin((Math.PI * (CHEER_SECONDS - motion.cheer)) / HOP_SECONDS));
         frame.hop = HOP * air * Math.min(1, motion.cheer / HOP_SECONDS + 0.35);
         frame.squash += 0.1 * (1 - air) ** 3 - 0.03 * air;
-        frame.tail = 1.5 * Math.sin((TAU * motion.cheer) / 0.3); // the wings beat
     }
     if (motion.cheer > 0) {
         frame.joy = smooth(Math.min(1, (CHEER_SECONDS - motion.cheer) / JOY_IN, motion.cheer / JOY_OUT));
         frame.lid = Math.max(frame.lid, frame.joy);
+        if (frame.cell === 'stand' && frame.joy > 0.5) frame.cell = 'blink'; // the same picture with closed eyes
     }
     if (motion.eat > 0) {
         const gone = EAT_SECONDS - motion.eat, chewing = (gone - FLY_SECONDS) / (EAT_SECONDS - FLY_SECONDS);
