@@ -44,7 +44,7 @@ button.secondary {
     border: 2px solid var(--muted);
 }
 
-button:active { transform: scale(0.97); }
+button:active { scale: 0.97; } /* not as a transform: many buttons are placed with one */
 button:disabled { opacity: 0.7; }
 
 /* ---------- Start screen ---------- */
@@ -471,6 +471,7 @@ body:has(> [role='dialog']) > .update-now { display: none; }
     transform-origin: 50% 100%;
     scale: var(--world-scale, 1);
 }
+.map-pin > :active { scale: calc(var(--world-scale, 1) * 0.97); }
 
 .dragon-marker::before {
     content: '';

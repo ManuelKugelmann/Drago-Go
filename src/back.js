@@ -26,9 +26,13 @@ export function guardBack({ onMap }) {
     window.addEventListener('pointerup', keep, true);
     window.addEventListener('popstate', () => {
         kept = false;
-        const top = topScreen();
-        if (!top) onMap();
-        // a panel that needs an answer has no way out: "back" does nothing there
-        else [...top.querySelectorAll(WAY_OUT)].find((button) => !button.hidden)?.click();
+        if (topScreen()) goOut();
+        else onMap();
     });
+    window.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !event.repeat) goOut(); }); // the same on a keyboard
+}
+
+// A panel that needs an answer has no way out: "back" does nothing there.
+function goOut() {
+    [...topScreen()?.querySelectorAll(WAY_OUT) ?? []].find((button) => !button.hidden)?.click();
 }

@@ -420,11 +420,13 @@ export async function openBase({ berry = false } = {}) {
             once(async () => {
                 const place = layout.places.find((one) => one.id === chosen);
                 await partner.leave(layout.rooms.find((room) => room.id === place?.room));
+                const { button } = dragons.get(chosen);
                 partner = null;
                 chosen = null;
                 way.hidden = false;
                 settle();
                 showHint();
+                button.focus({ preventScroll: true }); // who plays with the keyboard goes on from here
             });
         }
 

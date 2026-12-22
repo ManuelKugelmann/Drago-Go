@@ -1,5 +1,6 @@
 // Painted layers that move at their own speed while the child pans a scene.
 import { artPath } from '../art.js';
+import { panByMouse } from './mousePan.js';
 
 const loaded = new Set(); // a scene that is built again takes its painted layers at once, without a flash of the drawn ones
 
@@ -28,7 +29,7 @@ export function paintedPiece(className, name) {
 
 /**
  * Moves layers with the sideways pan of `scroller`. The browser does it itself where it can (scroll timeline, Chrome
- * 115+), so the layers keep step with a fast swipe; elsewhere every scroll event sets them.
+ * 115+), so the layers keep step with a fast swipe; elsewhere every scroll event sets them. Mouse and keys pan as well.
  * -> { set(layers), hold(), release(), stop() }; layers: [{ node, from, to }], the shift in px at both ends of the pan.
  * Call set() again after every change of size. Between hold() and release() somebody else moves the layers.
  */
@@ -41,6 +42,7 @@ export function followPan(scroller) {
         for (const { node, from, to } of layers) node.style.transform = `translate3d(${from + (to - from) * share}px, 0, 0)`;
     };
     if (!own) scroller.addEventListener('scroll', place, { passive: true });
+    const stopMouse = panByMouse(scroller, () => !held);
     const start = () => {
         for (const move of moves) move.cancel();
         place(); // also holds while the timeline has nothing to scroll
@@ -54,6 +56,7 @@ export function followPan(scroller) {
         hold() { held = true; start(); },
         release() { held = false; start(); },
         stop() {
+            stopMouse();
             for (const move of moves) move.cancel();
             scroller.removeEventListener('scroll', place);
         },
