@@ -1,0 +1,261 @@
+// "Rechen-Trio" screen: a board of number stones. Tap a stone and then a neighbour (or push a stone towards one) to
+// swap them; three stones in a row or around a corner that make a sum are collected, and new ones grow in on the spot.
+// Nothing happens unseen: the two stones glide to each other's place (and back when that makes no sum), and every sum
+// lights up and floats up written out on its own before its stones go. Nothing can be lost: there is no count of
+// moves, and after a long look a stone worth moving lights up.
+import './trio.css';
+import { dragonImage } from '../../dragons/canvas.js';
+import { boardRoom } from '../gems/room.js';
+import { GOAL, SIZE, areNeighbours, boardsFor, cellsOf, grown, hintFor, newBoard, swap, written } from './rules.js';
+
+const STEP = 420; // ms for stones to go and new ones to grow
+const GLIDE = 300; // ms for two stones to glide to each other's place
+const NAMED = 1500; // ms a sum stays lit and written out before its stones go
+const NAMED_MORE = 1100; // the same for every further sum of one swap
+const HINT_AFTER = 14000; // ms without a swap before a stone worth moving lights up; as long again, and its neighbour too
+const PUSH = 16; // px a finger moves before a touch is a push towards the neighbour
+
+const ASK = { plus: 'Finde Plus-Aufgaben!', minus: 'Finde Minus-Aufgaben!', times: 'Finde Mal-Aufgaben!', divide: 'Finde Geteilt-Aufgaben!' };
+// what counts on this board: stands above it all the time
+const LIKE = { plus: '3 + 4 = 7', minus: '7 − 3 = 4', times: '3 · 4 = 12', divide: '12 : 3 = 4' };
+const rule = (kind) => `Drei Steine nebeneinander oder über Eck ergeben eine Aufgabe, wie ${LIKE[kind]}.`;
+const AT_ONCE = ['', '', 'Zwei Aufgaben auf einmal!', 'Drei Aufgaben auf einmal!'];
+
+export const options = { ownDragon: true, confirmLeave: true };
+
+export function start(stage, { friend, grade, random, say, finish, teach }) {
+    const boards = boardsFor(grade);
+    let index = 0, board = boards[0], values = [], have = 0;
+    let chosen = null, locked = false, pushFrom = null;
+    let hintTimer = 0, hinted = null, hint = []; // the swap the hint is about, and its stones that are lit so far
+
+    const screen = document.createElement('div');
+    screen.className = 'trio';
+    screen.innerHTML = `
+        <div class="trio-top">
+            <span class="trio-dragon"></span>
+            <div class="trio-goal"><p class="trio-ask"></p><p class="trio-count"></p></div>
+        </div>
+        <div class="trio-dots" aria-hidden="true"></div>
+        <p class="trio-rule"></p>
+        <div class="trio-field"><div class="trio-board"></div><p class="trio-sum" aria-live="polite" hidden></p></div>`;
+    const $ = (selector) => screen.querySelector(selector);
+    const grid = $('.trio-board'), sum = $('.trio-sum'), dragon = $('.trio-dragon');
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    dragon.append(dragonImage(friend, 64, { growth: friend.growth, mood: 'happy' }));
+    const dots = Array.from({ length: boards.length * GOAL }, () => $('.trio-dots').appendChild(document.createElement('span')));
+    const buttons = Array.from({ length: SIZE * SIZE }, (_, cell) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'trio-stone';
+        button.dataset.cell = cell;
+        return button;
+    });
+    grid.style.setProperty('--size', SIZE);
+    grid.replaceChildren(...buttons);
+
+    // The stones are as large as the screen allows. The room is measured without the board: what the lines above it
+    // leave of the stage.
+    function fitBoard() {
+        grid.hidden = true;
+        const free = stage.clientHeight - screen.offsetHeight - parseFloat(getComputedStyle(screen).rowGap || 0);
+        grid.hidden = false;
+        const { stone, gap } = boardRoom(SIZE, document.documentElement.clientWidth, free);
+        grid.style.setProperty('--stone', `${stone}px`);
+        grid.style.setProperty('--gap', `${gap}px`);
+    }
+
+    const after = (ms, work) => setTimeout(() => { if (screen.isConnected) work(); }, ms);
+
+    function draw(fresh = []) {
+        buttons.forEach((button, cell) => {
+            button.textContent = values[cell];
+            button.classList.toggle('chosen', cell === chosen);
+            button.classList.remove('gone', 'no', 'lit');
+            button.classList.toggle('hint', hint.includes(cell));
+            button.classList.toggle('fresh', fresh.includes(cell));
+        });
+        $('.trio-ask').textContent = ASK[board.kind];
+        $('.trio-rule').textContent = rule(board.kind);
+        $('.trio-count').textContent = `${Math.min(have, GOAL)} von ${GOAL}`;
+    }
+
+    // The very first game shows one whole swap: a ring on a stone, then on the neighbour it changes places with.
+    function showFirstMove(withLine = true) {
+        if (!teach.active) return;
+        const move = hintFor(values, board, () => 0);
+        if (!move) return teach.point(null);
+        const second = chosen === move.from || chosen === move.to;
+        const line = second ? 'Jetzt tippe den Stein daneben an. Die zwei tauschen den Platz!' : 'Tippe den Stein mit dem Ring an.';
+        teach.point(buttons[!second ? move.from : chosen === move.from ? move.to : move.from], withLine ? line : undefined);
+    }
+
+    // After a long look a stone worth moving lights up; after as long again the neighbour it changes places with.
+    function waitForHint() {
+        clearTimeout(hintTimer);
+        if (hint.length > 1) return;
+        hintTimer = after(HINT_AFTER, () => {
+            if (locked) return;
+            hinted ??= hintFor(values, board, random);
+            if (!hinted) return;
+            hint = hint.length ? [hinted.from, hinted.to] : [hinted.from];
+            draw();
+            say(hint.length > 1 ? 'Tausche die zwei leuchtenden Steine!' : 'Schau dir den leuchtenden Stein an. Wohin passt er?');
+            waitForHint();
+        });
+    }
+
+    function startBoard(line) {
+        board = boards[index];
+        values = newBoard(board, random);
+        have = 0;
+        chosen = null;
+        hinted = null;
+        hint = [];
+        draw(values.map((_, cell) => cell));
+        fitBoard();
+        say(line);
+        showFirstMove();
+        waitForHint();
+    }
+
+    function boardDone() {
+        index += 1;
+        if (index >= boards.length) return finish(true, `${boards.length * GOAL} Aufgaben gefunden! ${friend.name} freut sich.`);
+        startBoard('Super! Jetzt neue Steine.');
+    }
+
+    // The sum written out floats up from the middle of its three stones.
+    function float(text, cells) {
+        const field = sum.parentElement.getBoundingClientRect();
+        const boxes = cells.map((cell) => buttons[cell].getBoundingClientRect());
+        const x = boxes.reduce((all, box) => all + box.left + box.width / 2, 0) / boxes.length - field.left;
+        const y = Math.min(...boxes.map((box) => box.top)) - field.top;
+        sum.textContent = text;
+        sum.hidden = false;
+        const half = sum.offsetWidth / 2;
+        sum.style.left = `${Math.min(field.width - half - 2, Math.max(half + 2, x))}px`;
+        sum.style.top = `${Math.max(sum.offsetHeight, y)}px`; // above its stones, so their numbers stay readable
+        sum.classList.remove('up');
+        void sum.offsetWidth;
+        sum.classList.add('up');
+    }
+
+    // One sum after the other lights up, is written out and goes; a stone two sums share stays until the last of them.
+    function play(sums, done, first = true) {
+        if (!sums.length) { sum.hidden = true; return done(); }
+        const [now, ...rest] = sums;
+        for (const cell of now.cells) buttons[cell].classList.add('lit');
+        float(written(board.kind, now), now.cells);
+        dots[index * GOAL + have]?.classList.add('right');
+        have += 1;
+        $('.trio-count').textContent = `${Math.min(have, GOAL)} von ${GOAL}`;
+        after(first ? NAMED : NAMED_MORE, () => {
+            for (const cell of now.cells) if (!rest.some((later) => later.cells.includes(cell))) buttons[cell].classList.add('gone');
+            after(rest.length ? STEP / 2 : STEP, () => play(rest, done, false));
+        });
+    }
+
+    // Without `back` the numbers have changed places already: each stone starts where its number came from.
+    // -> ms it takes
+    function glide(a, b, back) {
+        if (still || !buttons[a].animate) return 0;
+        const from = buttons[a].getBoundingClientRect(), to = buttons[b].getBoundingClientRect();
+        const dx = to.left - from.left, dy = to.top - from.top;
+        const time = back ? GLIDE * 2.4 : GLIDE;
+        for (const [button, x, y] of [[buttons[a], dx, dy], [buttons[b], -dx, -dy]]) {
+            const there = { transform: `translate(${x}px, ${y}px)` };
+            button.classList.add('moving');
+            button.animate(back ? [{ transform: 'none' }, { ...there, offset: 0.42 }, { ...there, offset: 0.58 }, { transform: 'none' }] : [there, { transform: 'none' }], { duration: time, easing: 'ease-in-out' })
+                .finished.finally(() => button.classList.remove('moving'));
+        }
+        return time;
+    }
+
+    function trySwap(a, b) {
+        if (locked) return;
+        const result = swap(values, board.kind, a, b);
+        if (!result) return;
+        chosen = null;
+        locked = true;
+        clearTimeout(hintTimer);
+        const goOn = () => {
+            locked = false;
+            draw();
+            showFirstMove(false);
+            waitForHint();
+        };
+        if (!result.sums.length) {
+            draw();
+            say('Das ergibt keine Aufgabe. Welche drei passen zusammen?');
+            // there and back: the child sees that the two did change places, and that it made nothing
+            return after(glide(a, b, true), () => {
+                buttons[a].classList.add('no');
+                buttons[b].classList.add('no');
+                after(STEP, goOn);
+            });
+        }
+        teach.done();
+        hinted = null;
+        hint = [];
+        values = result.values;
+        draw();
+        say(result.sums.length === 1 ? `Ja! ${written(board.kind, result.sums[0])}` : AT_ONCE[result.sums.length] ?? 'So viele Aufgaben auf einmal!');
+        dragon.classList.remove('glad');
+        void dragon.offsetWidth;
+        dragon.classList.add('glad');
+        after(glide(a, b, false), () => play(result.sums.slice(0, GOAL - have), () => {
+            if (have >= GOAL) { locked = false; return boardDone(); }
+            const gone = cellsOf(result.sums);
+            const next = grown(values, gone, board, random);
+            values = next ?? newBoard(board, random);
+            draw(next ? gone : values.map((_, cell) => cell));
+            if (!next) say('Neue Steine!');
+            after(STEP, goOn);
+        }));
+    }
+
+    function tap(cell) {
+        if (locked) return;
+        if (chosen == null || !areNeighbours(chosen, cell)) {
+            chosen = chosen === cell ? null : cell;
+            draw();
+            return showFirstMove();
+        }
+        trySwap(chosen, cell);
+    }
+
+    const cellOf = (event) => { const value = event.target.closest?.('.trio-stone')?.dataset.cell; return value == null ? null : Number(value); };
+    grid.addEventListener('pointerdown', (event) => { const cell = cellOf(event); pushFrom = cell == null ? null : { cell, x: event.clientX, y: event.clientY }; });
+    grid.addEventListener('pointermove', (event) => {
+        if (!pushFrom || locked) return;
+        const dx = event.clientX - pushFrom.x, dy = event.clientY - pushFrom.y;
+        if (Math.hypot(dx, dy) < PUSH) return;
+        const { cell } = pushFrom;
+        pushFrom = null;
+        const to = Math.abs(dx) > Math.abs(dy) ? cell + Math.sign(dx) : cell + Math.sign(dy) * SIZE;
+        if (to >= 0 && to < values.length && areNeighbours(cell, to)) { chosen = null; trySwap(cell, to); }
+    });
+    for (const end of ['pointerup', 'pointercancel', 'pointerleave']) grid.addEventListener(end, () => { pushFrom = null; });
+    grid.addEventListener('click', (event) => { const cell = cellOf(event); if (cell != null) tap(cell); });
+    // on a keyboard the arrows walk from stone to stone; Enter or the space bar is the tap
+    grid.addEventListener('keydown', (event) => {
+        const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -SIZE, ArrowDown: SIZE }[event.key], cell = cellOf(event);
+        if (!step || cell == null) return;
+        const to = cell + step;
+        if (to >= 0 && to < values.length && areNeighbours(cell, to)) { buttons[to].focus(); event.preventDefault(); }
+    });
+
+    stage.append(screen);
+    // The phone is turned: the whole game has a new size. The game's window outlives a round ("Nochmal"), and what
+    // watches it would keep this round alive with it: the dots of this round are watched too, and when they are gone
+    // the watching ends, and the wait for a hint with it.
+    const sizes = new ResizeObserver(() => {
+        if (screen.isConnected) return fitBoard();
+        sizes.disconnect();
+        clearTimeout(hintTimer);
+    });
+    sizes.observe(stage.closest('.game') ?? stage);
+    sizes.observe($('.trio-dots'));
+    startBoard('Tausche zwei Steine, damit drei eine Aufgabe ergeben!');
+}
