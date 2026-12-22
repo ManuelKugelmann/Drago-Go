@@ -21,10 +21,10 @@ const SIGNS_AGAIN_M = 50;
 const away = ([x0, y0, x1, y1], [x, y]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1));
 
 /** A block of houses as it goes to the graphics card: a byte per colour, short indices where they are enough. */
-export function packed({ positions, colors, uvs, surfaces, stands, indices }) {
+export function packed({ positions, colors, uvs, surfaces, marks, stands, indices }) {
     const bytes = new Uint8Array(colors.length);
     for (let i = 0; i < bytes.length; i++) bytes[i] = Math.min(255, colors[i] * 255 + 0.5);
-    return { positions, colors: bytes, uvs, surfaces, stands, indices: surfaces.length < 65536 ? Uint16Array.from(indices) : indices };
+    return { positions, colors: bytes, uvs, surfaces, marks, stands, indices: surfaces.length < 65536 ? Uint16Array.from(indices) : indices };
 }
 
 /**

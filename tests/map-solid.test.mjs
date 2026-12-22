@@ -6,7 +6,10 @@ import { dragonPoints, eyeOf, outOfSight, pixelsPerMetre, sideways, turnTowards 
 import { LAND, groundOf } from '../src/map/three/ground.js';
 import { blocksOf, raiseBlock, raised, storeyed, wallOf } from '../src/map/three/houses.js';
 import { signedArea } from '../src/map/three/rings.js';
+import { TRIMS, facadeOf } from '../src/map/three/facades.js';
+import { GABLE, STONES } from '../src/map/three/house.js';
 import { besideWays, countedTrees, smallPlants, strewnTrees } from '../src/map/three/plants.js';
+import { hash } from '../src/map/spawn.js';
 import { REPEAT_M, SURFACE } from '../src/map/three/surfaces.js';
 import { CELLS, FILES, SHEET_SIDE } from '../src/map/three/sheet-cells.js';
 import { createFrame } from '../src/map/tiles/frame.js';
@@ -254,6 +257,30 @@ test('churches drawn as one outline: a tower at the west end inside it, a turret
     assert.deepEqual([symbol(120, 107, 'Sankt Michael'), symbol(120, 107, 'Hauskapelle'), symbol(120, 107)].map((one) => spires(large, one).length), [1, 0, 0]);
     const block = blocksOf([part(rect(100, 100, 40, 14)), symbol(120, 107)], piece)[0], { positions, stands, surfaces } = raiseBlock(block, frame);
     assert.ok(positions.every(Number.isFinite) && stands.length / 2 === surfaces.length);
+});
+
+test('walls: every kind comes up, more wood in the south and more timber frames in the north; a told colour is plaster, a large block never of wood', () => {
+    const count = (place) => { const seen = {}; for (let i = 0; i < 3000; i++) { const { facade } = facadeOf(hash(i, 7, 31), { area: 120, ...place }); seen[facade] = (seen[facade] ?? 0) + 1; } return seen; };
+    const south = count({ lat: 47.5 }), middle = count({ lat: 48.2 }), north = count({ lat: 49.9 });
+    for (const surface of [SURFACE.wall, SURFACE.timber, SURFACE.lodge, SURFACE.brick, SURFACE.masonry]) for (const seen of [south, middle, north]) assert.ok(seen[surface] > 60, `${surface}`);
+    assert.ok(south[SURFACE.lodge] > middle[SURFACE.lodge] && north[SURFACE.timber] > middle[SURFACE.timber]);
+    assert.deepEqual(Object.keys(count({ lat: 48.2, colour: '#5a81a0' })), [String(SURFACE.wall)]);
+    const large = count({ lat: 47.5, area: 2000 });
+    assert.ok(!large[SURFACE.lodge] && !large[SURFACE.timber] && large[SURFACE.brick]);
+    assert.ok(Object.values(SURFACE).every((surface) => REPEAT_M[surface] > 0), 'every surface has a size');
+});
+
+test('walls: every point knows how far it is from the corners of its wall, a gable that it is one', () => {
+    const piece = [0, 0, 1000, 1000], frame = createFrame({ lat: 48.1517, lon: 11.5923 }), house = area('building', undefined, [[[100, 100], [112, 100], [112, 109], [100, 109]]], { render_height: 6 });
+    const { marks, surfaces, positions } = raiseBlock(blocksOf([house], piece)[0], frame), walls = [];
+    assert.equal(marks.length, surfaces.length * 4);
+    surfaces.forEach((surface, i) => { if (surface !== SURFACE.tiles && surface !== SURFACE.shingles) walls.push([...marks.subarray(i * 4, i * 4 + 4), positions[i * 3 + 2]]); });
+    assert.ok(walls.every(([trim]) => trim < TRIMS.length) && new Set(walls.map(([trim]) => trim)).size === 1, 'one colour for all its shutters');
+    const upright = walls.filter(([, , wide]) => wide !== GABLE);
+    assert.equal(upright.length, 16);
+    assert.deepEqual(upright.slice(0, 4).map(([, left, wide]) => [left, wide]), [[0, 4], [4, 4], [4, 4], [0, 4]]);
+    assert.ok(upright.every(([, , , high]) => high % STONES === 2), 'two storeys');
+    assert.ok(walls.every(([, , wide, , z]) => wide !== GABLE || z >= 6));
 });
 
 test('large houses: sloped where they are slim, along their walls only where they are wide, flat where they are low or modern', () => {

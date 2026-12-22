@@ -8,7 +8,9 @@ import { COMING_UP_M } from '../../three/scale.js';
 import { WAY } from '../../three/shadows.js';
 import { CELLS } from '../../three/sheet-cells.js';
 import { CURRENT, CURRENT_STEPS, NOWHERE, WAY_STEPS } from '../../three/squares.js';
-import { REPEAT_M, SURFACE, WINDOW_M } from '../../three/surfaces.js';
+import { TRIMS } from '../../three/facades.js';
+import { GABLE, STONES } from '../../three/house.js';
+import { FACADES, REPEAT_M, SURFACE, WALL_LIGHT, WINDOW_M } from '../../three/surfaces.js';
 import { BackSide, CustomBlending, DoubleSide, EqualStencilFunc, IncrementStencilOp, OneFactor, ShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor } from 'three';
 
 /** Shared by all materials; the view sets them once per picture. */
@@ -170,27 +172,59 @@ const CELLAR_M = 2;
  */
 export function houseMaterial(skins) {
     return new ShaderMaterial({
-        uniforms: skinned(skins),
-        vertexShader: `attribute vec3 color; attribute float surface; attribute vec2 stand; varying vec3 vColor; varying vec2 vUv; varying vec2 vAt; varying float vSurface; ${FAR} ${LAND}
+        uniforms: { ...skinned(skins), trims: { value: TRIMS.map((color) => new Vector3(...color)) } },
+        vertexShader: `attribute vec3 color; attribute float surface; attribute vec4 mark; attribute vec2 stand; varying vec3 vColor; varying vec2 vUv; varying vec2 vAt; varying float vSurface; varying vec4 vMark; ${FAR} ${LAND}
             void main() {
                 float base = land(stand), foot = position.z < 0.01 ? min(land(position.xy) - base, 0.0) - ${CELLAR_M}.0 : 0.0;
-                vColor = color; vUv = uv + vec2(0.0, foot); vAt = position.xy; vSurface = surface;
+                vColor = color; vUv = uv + vec2(0.0, foot); vAt = position.xy; vSurface = surface; vMark = mark;
                 vec3 place = vec3(position.xy, base + foot + position.z * grown()); ${PLACE}
             }`,
-        fragmentShader: `uniform float lamps; varying vec3 vColor; varying vec2 vUv; varying vec2 vAt; varying float vSurface; ${HAZE} ${SKIN} ${CLOUDS}
+        fragmentShader: `uniform float lamps; uniform vec3 trims[${TRIMS.length}]; varying vec3 vColor; varying vec2 vUv; varying vec2 vAt; varying float vSurface; varying vec4 vMark; ${HAZE} ${SKIN} ${CLOUDS}
+            const float WINDOW = ${WINDOW_M}.0;
             void main() {
                 float surface = floor(vSurface + 0.5);
                 bool church = surface == ${SURFACE.church}.0;
-                if (surface != ${SURFACE.wall}.0 && !church) { gl_FragColor = vec4(hazed(vColor * skin(surface, vUv) * clouds(vAt)), 1.0); return; }
+                // what is small on a house is seen from near by only
+                float near = 1.0 - smoothstep(150.0, 300.0, length(vSeen));
+                if (surface != ${SURFACE.wall}.0 && !church && (surface < ${FACADES[0]}.0 || surface > ${FACADES[1]}.0)) {
+                    vec3 c = vColor * skin(surface, vUv);
+                    // a roof is darker towards the eaves, and its ridge catches the light
+                    if (surface == ${SURFACE.tiles}.0 || surface == ${SURFACE.shingles}.0) { float up = vMark.w / 255.0; c *= 0.86 + 0.2 * smoothstep(0.0, 0.5, up) + 0.3 * near * smoothstep(0.94, 0.99, up); }
+                    gl_FragColor = vec4(hazed(c * clouds(vAt)), 1.0); return;
+                }
                 // the painting has four floors; above them the upper three come again, for there is only one ground floor
                 // a church has its foot below the ground again and again
-                vec2 at = vUv; if (church) at.y = max(at.y, 0.15); else if (at.y >= ${WINDOW_M * 4}.0) at.y = ${WINDOW_M}.0 + mod(at.y - ${WINDOW_M}.0, ${WINDOW_M * 3}.0);
+                vec2 at = vUv; float wide = floor(vMark.z + 0.5); bool gable = wide > ${GABLE - 1}.0;
+                if (church) at.y = max(at.y, 0.15);
+                else if (gable) {
+                    // one window in the middle where there is room, beside it the strip between two windows to and fro
+                    float off = abs(vUv.x); bool open = vMark.y > 0.5 && off < WINDOW * 0.5 && vUv.y < WINDOW;
+                    at = vec2(open ? WINDOW * 0.5 + vUv.x : abs(mod(off - WINDOW * 0.5 + 0.42, 0.84) - 0.42), WINDOW + mod(vUv.y, WINDOW * 3.0));
+                } else if (at.y >= ${WINDOW_M * 4}.0) at.y = WINDOW + mod(at.y - WINDOW, WINDOW * 3.0);
                 vec2 grain = vUv / ${WINDOW_M * 4}.0;
                 vec4 painted = textureGrad(skins, vec3(at / ${WINDOW_M * 4}.0, surface), dFdx(grain), dFdy(grain));
                 // in the evening somebody is at home behind every other window
                 float home = church ? 1.0 : fract(sin(dot(floor(vUv / ${WINDOW_M}.0), vec2(12.99, 78.23))) * 4375.5);
                 float lamp = painted.a * lamps * step(0.45, home) * (1.0 - far());
-                gl_FragColor = vec4(mix(hazed(vColor * painted.rgb * 2.24 * clouds(vAt)), vec3(1.0, 0.84, 0.50), lamp), 1.0);
+                // pure green is the colour of the shutters and doors of this house
+                float key = church ? 0.0 : max(0.0, painted.g - max(painted.r, painted.b)), light = dot(vColor, vec3(0.333));
+                vec3 c = vColor * vec3(painted.r, painted.g - key, painted.b) * ${WALL_LIGHT.toFixed(2)} + trims[int(vMark.x + 0.5)] * key * 1.35 * (0.3 + 0.75 * light);
+                if (!gable) {
+                    float high = mod(floor(vMark.w + 0.5), ${STONES}.0) * WINDOW, down = high - vUv.y, corner = min(vMark.y, wide - vMark.y) * WINDOW;
+                    if (near > 0.0 && wide > 0.5 && !church) {
+                        if (vMark.w > ${STONES - 1}.5) {
+                            // large stones at the corners, a long one and a short one in turn
+                            float row = floor(vUv.y / 0.6), part = fract(vUv.y / 0.6), broad = 0.30 + 0.20 * mod(row, 2.0), soft = max(0.02, fwidth(corner));
+                            float stone = (1.0 - smoothstep(broad - soft, broad + soft, corner)) * near;
+                            vec3 grey = vec3(0.90, 0.85, 0.75) * (0.92 + 0.16 * fract(sin(row * 12.9) * 437.5)) * light * 1.12;
+                            c = mix(c, grey * (1.0 + 0.14 * smoothstep(0.80, 0.90, part) - 0.32 * (1.0 - smoothstep(0.04, 0.12, part))), stone * 0.92);
+                        } else c *= 1.0 + 0.16 * near * (1.0 - smoothstep(0.05, 0.16, corner));
+                    }
+                    // the shade of the eaves, and what splashes up from the ground
+                    c *= 1.0 - 0.36 * exp(-1.9 * max(0.0, down));
+                    c = mix(c, c * vec3(0.72, 0.74, 0.60), 0.55 * exp(-2.2 * max(0.0, vUv.y)) * near);
+                }
+                gl_FragColor = vec4(mix(hazed(c * clouds(vAt)), vec3(1.0, 0.84, 0.50), lamp), 1.0);
             }`,
         side: DoubleSide
     });

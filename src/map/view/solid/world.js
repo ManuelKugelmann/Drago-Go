@@ -21,12 +21,13 @@ const BARE = Math.ceil((FETCH_M * 1.1) / NET_M);
 /** The order things are drawn in; what has no depth lies in this order. */
 export const LAYER = { sky: 0, ridges: 1, land: 2, ground: 3, shadow: 4, house: 5, plant: 6, figure: 7 };
 
-function housesOf({ positions, colors, uvs, surfaces, stands, indices }) {
+function housesOf({ positions, colors, uvs, surfaces, marks, stands, indices }) {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(positions, 3));
     geometry.setAttribute('color', new BufferAttribute(colors, 3, true));
     geometry.setAttribute('uv', new BufferAttribute(uvs, 2));
     geometry.setAttribute('surface', new BufferAttribute(surfaces, 1));
+    geometry.setAttribute('mark', new BufferAttribute(marks, 4));
     geometry.setAttribute('stand', new BufferAttribute(stands, 2));
     geometry.setIndex(new BufferAttribute(indices, 1));
     return geometry;
