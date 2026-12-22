@@ -24,6 +24,8 @@ export default defineConfig(({ command }) => ({
         __BUILD__: JSON.stringify(command === 'build' ? commitStamp() : 'dev'),
         __VERSION__: JSON.stringify(VERSION)
     },
+    // Other sessions work in worktrees inside this folder: their saves must not reload the page here.
+    server: { watch: { ignored: ['**/.worktrees/**', '**/.claude/**', '**/devlog/**', '**/dist/**'] } },
     // The map library is one big chunk, loaded only when the map opens.
     build: { chunkSizeWarningLimit: 1200 },
     plugins: [
@@ -44,7 +46,7 @@ export default defineConfig(({ command }) => ({
                 navigateFallback: null,
                 // The start page with ?test (desk testing) is the same page: serve it from the precache too,
                 // otherwise it comes from the web cache and can be ten minutes behind.
-                ignoreURLParametersMatching: [/^test$/, /^utm_/, /^fbclid$/],
+                ignoreURLParametersMatching: [/^test$/, /^games$/, /^utm_/, /^fbclid$/],
                 // The map: every piece that was loaded once stays on the phone, so a place that was visited online
                 // is there again without a network. Oldest pieces go first when the store is full.
                 runtimeCaching: [

@@ -41,6 +41,9 @@ const testParam = new URLSearchParams(location.search).get('test');
 const [testLat, testLon] = (testParam ?? '').split(',').map(Number);
 const test = testParam === null ? false : Number.isFinite(testLat) && Number.isFinite(testLon) ? { lat: testLat, lon: testLon } : true;
 
+// ?games: all mini-games and adventure places on one page (for developing), without a map.
+const lineup = new URLSearchParams(location.search).has('games');
+
 app.innerHTML = `
     <div class="start">
         <button type="button" id="player" class="secondary start-player"></button>
@@ -51,6 +54,7 @@ app.innerHTML = `
         <button type="button" id="grade" class="secondary">Meine Klasse ändern</button>
         <button type="button" id="sound" class="secondary" aria-pressed="true">Töne: an</button>
         <button type="button" id="install" class="secondary" hidden>App installieren</button>
+        <button type="button" id="games" class="secondary" hidden>Alle Spiele (Test)</button>
         <button type="button" id="about" class="start-about">Über das Spiel</button>
         <p class="start-build">Version ${__VERSION__} · Stand ${__BUILD__}</p>
     </div>
@@ -119,6 +123,15 @@ document.getElementById('about').addEventListener('click', async () => {
     const { openAbout } = await import('./about.js');
     await openAbout();
 });
+
+const gamesButton = document.getElementById('games');
+gamesButton.hidden = !test;
+gamesButton.addEventListener('click', async () => {
+    guardBack({ onMap: () => {} });
+    const { openLineup } = await import('./dev/lineup.js');
+    openLineup();
+});
+if (lineup) gamesButton.click();
 
 // Who is playing: several children can share one phone, each with their own dragons.
 const playerButton = document.getElementById('player');
