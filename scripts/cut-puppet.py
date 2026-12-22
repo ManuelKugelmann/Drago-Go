@@ -94,6 +94,13 @@ def parts_of(rig, folder, stage):
                 hip = np.maximum(hip, polygon(leg["behind"], shape))
             parts[name] = (picture, np.maximum(soft, hip))
             body_alpha *= 1 - cut
+    # slivers of the legs that hang on to the belly
+    around = np.zeros(shape, np.uint8)
+    for leg in rig["legs"].values():
+        around |= (polygon(leg["cut"], shape) > 0.02).astype(np.uint8)
+    around = cv2.dilate(around, np.ones((61, 61))) * (np.mgrid[0:shape[0], 0:shape[1]][0] > min(point[1] for point in rig["legs"]["nearFront"]["belly"]) - 60)
+    whole = cv2.morphologyEx((body_alpha > 0.4).astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31)))
+    body_alpha *= 1 - around * (1 - cv2.dilate(whole, np.ones((3, 3))))
     parts["body"] = (body, body_alpha)
     parts["wing"] = (full, full_alpha * polygon(rig["wing"]["cut"], shape))
     return {name: (picture, without_crumbs(soft)) for name, (picture, soft) in parts.items()}
@@ -155,4 +162,5 @@ def main():
     (ROOT / "src/data/puppets" / f"{species}.json").write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
-main()
+if __name__ == "__main__":
+    main()
