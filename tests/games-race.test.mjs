@@ -6,7 +6,8 @@ import { createTrack, curveAt, heightAt, laneX, HALF, SEGMENT } from '../src/gam
 import { createRun, advance, steer, board, place } from '../src/games/race/sim.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
 import { LANGUAGE_BY_GRADE } from '../src/data/curriculum.js';
-import { CLOSE_WORDS, KINDS_WITH_OVERLAP } from '../src/data/closeWords.js';
+import { KINDS_WITH_OVERLAP } from '../src/data/tasks/overlap.js';
+import { alike } from '../src/tasks/alike.js';
 import { newTask } from '../src/tasks/tasks.js';
 import { topicsOf } from '../src/tasks/topics.js';
 import { seeded } from '../src/dragons/random.js';
@@ -96,19 +97,22 @@ test('articles: no noun with two articles is asked', () => {
     assert.deepEqual(nouns.filter((noun) => TWO.includes(noun)), []);
 });
 
-test('translations: no gate shows a word that means nearly the same, and foreign words are never equal', () => {
-    const german = new Map();
-    for (const kind of Object.values(LANGUAGE_KINDS)) for (const word of kind.lists?.flat() ?? []) german.set(word[kind.field], [...(german.get(word[kind.field]) ?? []), word.de]);
-    const near = (a, b) => a === b || CLOSE_WORDS.some((row) => row.includes(a) && row.includes(b));
+test('translations: no gate shows a word that is right for the question, too (the `also` of the word lists)', () => {
+    const words = { english: [], italian: [] };
+    for (const kind of Object.values(LANGUAGE_KINDS)) if (kind.lists) words[kind.field === 'en' ? 'english' : 'italian'].push(...kind.lists.flat());
     let seen = 0;
-    for (const subject of ['english', 'italian']) for (const grade of GRADES.slice(2)) {
+    for (const [subject, field] of [['english', 'en'], ['italian', 'it']]) for (const grade of GRADES.slice(2)) {
         const random = seeded(grade * 31);
         for (let i = 0; i < 2500; i++) {
             const gate = drawGate({ subject, grade, random });
             const word = /^Was heißt „(.+)“ auf (?:Englisch|Italienisch)\?$/.exec(gate.question)?.[1];
             if (!word) continue;
             seen += 1;
-            for (const choice of gate.choices) if (choice !== gate.answer) for (const other of german.get(choice) ?? []) assert.ok(!near(other, word), `${gate.question} ${gate.choices.join(' | ')}`);
+            const asked = words[subject].filter((each) => each.de === word);
+            for (const choice of gate.choices) {
+                if (choice === gate.answer) continue;
+                for (const other of words[subject].filter((each) => each[field] === choice)) assert.ok(!asked.some((each) => alike(each, other, field)), `${gate.question} ${gate.choices.join(' | ')}`);
+            }
         }
     }
     assert.ok(seen > 10000);
@@ -117,11 +121,12 @@ test('translations: no gate shows a word that means nearly the same, and foreign
     assert.ok(ambiguous({ question: 'Welches Bild ist das?', answer: 'Metapher', also: ['Vergleich'], choices: ['Metapher', 'Vergleich', 'Ironie'] }));
     assert.ok(ambiguous({ question: 'Wozu gehört „fish“?', answer: 'Tiere', choices: ['Tiere', 'Einkaufen', 'Schule'] }));
     assert.ok(!ambiguous({ question: 'Was heißt „laufen“ auf Englisch?', answer: 'run', choices: ['run', 'read', 'sleep'] }));
+    // per language: "forte" is loud and strong, "loud" and "strong" are two things
+    assert.ok(ambiguous({ question: 'Was heißt „laut“ auf Italienisch?', answer: 'rumoroso', choices: ['rumoroso', 'forte', 'piccolo'] }));
+    assert.ok(!ambiguous({ question: 'Was heißt „laut“ auf Englisch?', answer: 'loud', choices: ['loud', 'strong', 'small'] }));
 });
 
-test('the lists behind the filter name words and kinds that exist', () => {
-    const words = new Set(Object.values(LANGUAGE_KINDS).flatMap((kind) => kind.lists?.flat() ?? []).map((word) => word.de));
-    for (const row of CLOSE_WORDS) { assert.ok(row.length >= 2); for (const word of row) assert.ok(words.has(word), word); }
+test('the list behind the filter names kinds that exist', () => {
     for (const kind of KINDS_WITH_OVERLAP) assert.ok(LANGUAGE_KINDS[kind], kind);
 });
 
