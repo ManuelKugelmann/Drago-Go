@@ -37,7 +37,7 @@ import { reachFor, nextSpeed, REACH_WALK_M } from './reach.js';
 import { ORBIT_START_PX } from './orbit.js';
 import { STRETCH_M, addStep, movesOn } from './walk.js';
 import { START_FOOD, addFood } from '../care/food.js';
-import { createView } from './view/flat.js';
+import * as flatView from './view/flat.js';
 
 /** Dragons are shown up to this distance. */
 const VIEW_RADIUS_M = 350;
@@ -60,6 +60,12 @@ const NO_LOCATION_TEXT = {
 /** The child asked for the location, but the browser still holds a no from before and does not ask again. */
 const BLOCKED_TEXT = 'Der Standort ist für diese Seite gesperrt. Frag einen Erwachsenen: in den Einstellungen der Seite den Standort erlauben, dann nochmal tippen.';
 
+/** ?map3d: the map as one 3D scene (in trial). Without WebGL 2, or when it cannot be loaded, the flat map stays. */
+async function chosenView() {
+    if (!new URLSearchParams(location.search).has('map3d') || !document.createElement('canvas').getContext('webgl2')) return flatView;
+    return import('./view/solid.js').catch((error) => { console.warn(error); return flatView; });
+}
+
 /** Opens the map inside root. test: no GPS, start in a park (or at test = { lat, lon }) and walk by tapping the map. */
 export async function openMap(root, { test = false } = {}) {
     root.innerHTML = `
@@ -79,6 +85,7 @@ export async function openMap(root, { test = false } = {}) {
     const hint = $('.map-hint');
     const wait = $('.map-wait');
 
+    const { createView } = await chosenView();
     let friends = await load('friends', []);
     // A random string that stays on this device and is replaced every day. Spawn ids, bush keys and spawn seeds
     // are worked out from map coordinates, so they are only ever stored mixed with it (see tag.js). Once the
@@ -321,7 +328,7 @@ export async function openMap(root, { test = false } = {}) {
             event.stopPropagation();
             meetExplorer(event);
         });
-        const stood = view.stand(element, at);
+        const stood = view.stand(element, at, { kind: 'dragon', dragon, canvas: element.querySelector('canvas') });
         explorer = { friend: away.friend, until: away.until, at, dragon, stood };
         stood.set({ near: distanceMeters(me, at) <= reach });
         toast(`${dragon.name} ist in der Nähe unterwegs. Findest du deinen Drachen?`, 6000);
@@ -364,7 +371,7 @@ export async function openMap(root, { test = false } = {}) {
             event.stopPropagation();
             meet(dragon, event);
         });
-        const entry = { dragon, stood: view.stand(element, dragon), element };
+        const entry = { dragon, stood: view.stand(element, dragon, { kind: 'dragon', dragon, canvas: element.querySelector('canvas') }), element };
         shown.set(dragon.id, entry);
         animate(entry);
         return entry;
@@ -560,7 +567,7 @@ export async function openMap(root, { test = false } = {}) {
             }
         });
         turnWithFinger();
-        const life = startLife($('.map-screen'));
+        const life = startLife($('.map-screen'), { clouds: !view.hasClouds });
         refreshHint();
         keepAwake();
         // On a phone that cannot keep up, show a little less rather than stutter.

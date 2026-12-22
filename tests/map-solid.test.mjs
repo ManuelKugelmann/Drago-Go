@@ -1,0 +1,110 @@
+// The pure parts of the 3D map: the eye, the ground, the houses, the plants. The places are made up.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { eyeOf, groundAt, outOfSight, pixelsPerMetre, sideways, turnTowards } from '../src/map/three/eye.js';
+import { LAND, STROKES, groundOf } from '../src/map/three/ground.js';
+import { blocksOf, raiseBlock } from '../src/map/three/houses.js';
+import { countedTrees, smallPlants, strewnTrees } from '../src/map/three/plants.js';
+import { VIEW } from '../src/map/three/scale.js';
+import { CELLS, FILES, SHEET_SIDE } from '../src/map/three/sheet-cells.js';
+import { createFrame } from '../src/map/tiles/frame.js';
+
+const HERE = { lat: 48, lon: 11 };
+const close = (a, b, by = 1e-6) => assert.ok(Math.abs(a - b) < by, `${a} is not ${b}`);
+const view = (more) => ({ x: 10, y: 20, distance: 200, pitch: 60, bearing: 0, ...more });
+const square = (x, y, side) => [[x, y], [x + side, y], [x + side, y + side], [x, y + side]];
+const area = (layer, kind, rings, props = {}) => ({ layer, class: kind, kind: 'area', parts: [rings], props });
+
+test('eye: it stands behind the child and looks the way the map is turned', () => {
+    const north = eyeOf(view()), east = eyeOf(view({ bearing: 90 }));
+    close(north.at[0], 10); assert.ok(north.at[1] < 20 && north.at[2] > 0);
+    close(east.at[1], 20); assert.ok(east.at[0] < 10);
+    close(Math.hypot(north.at[0] - 10, north.at[1] - 20, north.at[2]), 200);
+    close(north.right[0], 1); close(east.right[1], -1);
+});
+
+test('eye: the middle of the screen is the child, right is right, up is farther away, and the sky is no ground', () => {
+    for (const bearing of [0, 90, 217]) {
+        const v = view({ bearing }), [x, y] = groundAt(v, 0, 0, VIEW.angle, 0.46);
+        close(x, 10); close(y, 20);
+        const [rx, ry] = groundAt(v, 0.5, 0, VIEW.angle, 0.46), { right } = eyeOf(v);
+        assert.ok((rx - 10) * right[0] + (ry - 20) * right[1] > 5);
+        const eye = eyeOf(v).at, far = groundAt(v, 0, 0.5, VIEW.angle, 0.46);
+        assert.ok(Math.hypot(far[0] - eye[0], far[1] - eye[1]) > Math.hypot(10 - eye[0], 20 - eye[1]));
+    }
+    assert.equal(groundAt(view({ pitch: VIEW.flattest }), 0, 1, VIEW.angle, 0.46), null);
+});
+
+test('eye: nearer is larger; a turn takes the short way', () => {
+    assert.ok(pixelsPerMetre(100, 45, 800) > pixelsPerMetre(200, 45, 800));
+    close(turnTowards(350, 10, 0.5), 360); close(turnTowards(10, 350, 0.5), 0); close(turnTowards(30, 90, 1), 90);
+});
+
+test('signs at the edge: the nearest dragon out of sight on either side', () => {
+    const v = { x: 0, y: 0, bearing: 90 };
+    close(sideways(v, 10, 0), 0); close(sideways(v, 0, 10), -90); close(sideways(v, 0, -10), 90);
+    const left = { x: 0, y: 50 }, farther = { x: 0, y: 90 }, right = { x: -5, y: -60 }, seen = { x: 3, y: 10, seen: true };
+    assert.deepEqual(outOfSight(v, [farther, left, right, seen]), { left, right });
+    assert.deepEqual(outOfSight(v, [seen]), { left: null, right: null });
+});
+
+test('ground: every vertex has a colour and a stroke, water lies over the meadow', () => {
+    const meadow = area('landcover', 'grass', [square(0, 0, 100)]), lake = area('water', 'lake', [square(20, 20, 30)]);
+    const mesh = groundOf([lake, meadow]);
+    assert.equal(mesh.colors.length, mesh.positions.length);
+    assert.equal(mesh.strokes.length, mesh.positions.length / 3);
+    assert.ok(mesh.indices.every((i) => i < mesh.strokes.length));
+    const order = [...mesh.indices].map((i) => mesh.strokes[i]);
+    assert.ok(order.indexOf(STROKES.grass) < order.indexOf(STROKES.water), 'the order they come in does not matter');
+    assert.equal(LAND.length, 3);
+});
+
+test('ground: what runs in a tunnel is not drawn; an empty piece is an empty mesh', () => {
+    const stream = (brunnel) => ({ layer: 'waterway', class: 'stream', kind: 'line', parts: [[[0, 0], [50, 0]]], props: { brunnel } });
+    assert.equal(groundOf([stream('tunnel')]).indices.length, 0);
+    assert.ok(groundOf([stream(undefined)]).indices.length > 0);
+    assert.equal(groundOf([]).positions.length, 0);
+});
+
+test('houses: each belongs to one piece and one block, and hidden ones stay out', () => {
+    const piece = [0, 0, 400, 400], house = (x, y, props) => area('building', undefined, [square(x, y, 10)], { render_height: 6, ...props });
+    const blocks = blocksOf([house(10, 10), house(30, 10), house(350, 350), house(-5, 10), house(400, 10), house(50, 50, { hide_3d: true })], piece);
+    assert.deepEqual(blocks.map((b) => b.houses.length).sort(), [1, 2]);
+    assert.deepEqual([blocks[0].x, blocks[0].y], [80, 80]);
+});
+
+test('houses: the same house looks the same from every start place', () => {
+    const colorsFrom = (anchor) => {
+        const frame = createFrame(anchor), [x, y] = frame.toXY(48.001, 11.001);
+        const [block] = blocksOf([area('building', undefined, [square(x, y, 10)], { render_height: 6 })], [x - 5, y - 5, x + 500, y + 500]);
+        return [...raiseBlock(block, frame).colors.slice(0, 12)];
+    };
+    assert.deepEqual(colorsFrom(HERE), colorsFrom({ lat: 48.003, lon: 11.002 }));
+});
+
+test('trees: counted ones are thinned, the same way every time, and none stands in water', () => {
+    const frame = createFrame(HERE);
+    const tree = (i, props) => ({ parts: [[(i % 30) * 7, Math.floor(i / 30) * 7]], props: { hoehe: '12', nicht_im_wald: 'ja', ...props } });
+    const all = Array.from({ length: 600 }, (_, i) => tree(i)), plants = countedTrees(all, frame);
+    assert.ok(plants.length > 120 && plants.length < 290, String(plants.length));
+    assert.deepEqual(countedTrees(all, frame), plants);
+    assert.equal(countedTrees(all.map((one) => ({ ...one, props: { ...one.props, im_wasser: 'ja' } })), frame).length, 0);
+    assert.ok(plants.every(([, , height, cell]) => height > 0 && cell < SHEET_SIDE ** 2));
+});
+
+test('strewn trees and tufts: only where they may grow', () => {
+    const frame = createFrame(HERE), wood = () => [{ layer: 'landcover', class: 'wood' }], road = () => [{ layer: 'transportation', class: 'minor' }, ...wood()];
+    assert.ok(strewnTrees(HERE, 200, frame, wood).length > 10);
+    assert.equal(strewnTrees(HERE, 200, frame, road).length, 0);
+    assert.equal(strewnTrees(HERE, 200, frame, () => null).length, 0, 'not loaded yet');
+    const tufts = smallPlants(HERE, 150, frame, () => [{ layer: 'landcover', class: 'grass' }]);
+    assert.ok(tufts.length > 5 && tufts.every(([x, y]) => Math.hypot(x, y) < 230));
+    assert.equal(smallPlants(HERE, 150, frame, wood).length, 0);
+});
+
+test('picture sheet: every plant has a cell of its own and a file', () => {
+    const cells = Object.values(CELLS);
+    assert.equal(new Set(cells).size, cells.length);
+    assert.ok(cells.every((cell) => cell < SHEET_SIDE ** 2));
+    assert.deepEqual(Object.keys(FILES), Object.keys(CELLS));
+});

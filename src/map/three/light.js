@@ -1,15 +1,15 @@
-// The one light of the map: from the north-west, fairly high – the side the painted trees are lit from.
-// Baked into vertex colours, so a mesh needs no lit material. Pure. (roofLayer.js uses the same numbers.)
+// The one light of the 3D map: from the south-west, fairly high. The child mostly looks north, so it sees the lit
+// sides of the houses. Baked into vertex colours, so a mesh needs no lit material. Pure.
 
 const LIGHT = (() => {
-    const v = [-0.45, 0.55, 0.7];
+    const v = [-0.5, -0.45, 0.74];
     const length = Math.hypot(...v);
     return v.map((n) => n / length);
 })();
 
-/** Brightness 0.55–1.1 of a face whose unit normal is (nx, ny, nz): x east, y north, z up. */
+/** Brightness 0.68–1.12 of a face whose unit normal is (nx, ny, nz): x east, y north, z up. */
 export function shade(nx, ny, nz) {
-    return 0.55 + 0.55 * Math.max(0, nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]);
+    return 0.68 + 0.44 * Math.max(0, nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]);
 }
 
 /** Brightness of a roof triangle [[x, y, z] × 3]: it faces up, whichever way it is wound. */

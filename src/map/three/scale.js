@@ -1,0 +1,22 @@
+// The sizes of the 3D map in one place, in metres of the real world. Pure data.
+
+/** How tall the things of the game stand. Dragons are as large as a big tree: seen from afar, but part of the world. */
+export const SIZE = { dragon: 24, bush: 11, lure: 13, me: 5 };
+
+/** The view: how far the eye is from the child, how steep it looks (0 = straight down), how wide it sees (degrees, upright). */
+export const VIEW = { distance: 270, nearest: 120, farthest: 460, pitch: 65, flattest: 76, angle: 48 };
+
+/** From here on things fade into the haze, and beyond the second number nothing is built. */
+export const HAZE = { from: 420, to: 950 };
+/** Houses are built up to this distance from the child. */
+export const HOUSES_M = 620;
+/** The map is fetched up to this distance. */
+export const FETCH_M = 900;
+/** Survey trees and scattered trees stand up to this distance. */
+export const TREES_M = 620;
+/** Tufts, flowers and small bushes up to this distance. */
+export const SMALL_PLANTS_M = 170;
+
+/** How wide a way is drawn. A little wider than it is, so that a path can be seen from up here. */
+export const WAY_M = { motorway: 15, trunk: 12, primary: 9.5, secondary: 8.5, tertiary: 7.5, minor: 6, service: 4, track: 3.4, path: 2.6, rail: 3, transit: 3, pier: 3 };
+export const STREAM_M = { river: 14, canal: 8, stream: 3.4, drain: 2, ditch: 2 };

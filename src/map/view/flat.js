@@ -3,7 +3,9 @@
 //   under(lat, lon)        what lies there, topmost first: [{ layer, class }]; null while that part is not known yet
 //   ways(lat, lon, metres) the ways around a place that a child can walk: lines of [lon, lat]
 //   pois()                 points of interest around: [{ lat, lon, class, subclass, rank }]; null while still loading
-//   stand(element, place)  puts a thing on the map -> { set({ near, resting }), animate(strip), move(place), remove() }
+//   hasClouds              true if the view lays the shadows of the clouds on its ground itself
+//   stand(element, place, look) puts a thing on the map -> { set({ near, resting }), animate(strip), move(place), remove() }
+//                          look: { kind: 'dragon', dragon, canvas } or { kind: 'bush' | 'lure' }, for a view that draws the thing itself
 //   center(place)          the child is here now; the view travels along
 //   reach(metres)          the circle around the child
 //   turn(dx, dy)           a finger went this far: the view turns around the child and tilts

@@ -14,9 +14,10 @@ export function daytime(hour) {
 
 /**
  * Starts the life layer inside container (the map screen). -> { stop() }
+ * clouds: whether their shadows are drawn here (a map in 3D lays them on its own ground).
  * With "reduce motion" set, nothing moves: only the light of the time of day is applied.
  */
-export function startLife(container) {
+export function startLife(container, { clouds: withClouds = true } = {}) {
     const time = daytime(new Date().getHours());
     container.dataset.daytime = time;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return { stop() {} };
@@ -126,7 +127,7 @@ export function startLife(container) {
         const dt = Math.min(0.1, now - last || 0.016);
         last = now;
         ctx.clearRect(0, 0, width, height);
-        drawClouds(dt);
+        if (withClouds) drawClouds(dt);
         drawFlutter(dt, now);
         drawFlock(dt, now);
     }

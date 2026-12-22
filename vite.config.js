@@ -46,7 +46,7 @@ export default defineConfig(({ command }) => ({
                 navigateFallback: null,
                 // The start page with ?test (desk testing) is the same page: serve it from the precache too,
                 // otherwise it comes from the web cache and can be ten minutes behind.
-                ignoreURLParametersMatching: [/^test$/, /^games$/, /^utm_/, /^fbclid$/],
+                ignoreURLParametersMatching: [/^test$/, /^games$/, /^map3d$/, /^utm_/, /^fbclid$/],
                 // The map: every piece that was loaded once stays on the phone, so a place that was visited online
                 // is there again without a network. Oldest pieces go first when the store is full.
                 runtimeCaching: [

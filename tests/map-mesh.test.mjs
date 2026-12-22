@@ -2,7 +2,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { shadeOf as roofLayerShade } from '../src/map/roofLayer.js';
 import {
     SLOPED, addArea, addHouse, addWay, areaMesh, createBuilder, houseMesh, merge, roofChoice, shade, shadeOf, wayMesh
 } from '../src/map/three/mesh.js';
@@ -283,9 +282,9 @@ test('house: colours stay within 0 and 1, a wall is darker at its foot, the lit 
     // the first wall: two vertices at the foot, two at the top
     assert.ok(mesh.colors[0] < mesh.colors[9] && mesh.colors[3] < mesh.colors[6]);
     assert.ok(Math.abs(mesh.colors[0] / mesh.colors[9] - 0.8) < 1e-6);
-    // walls in the order of the outline: south, east, north, west; the light comes from the north-west
+    // walls in the order of the outline: south, east, north, west; the light comes from the south-west
     const wall = (i) => mesh.colors[i * 12 + 9];
-    assert.ok(wall(2) > wall(0) && wall(3) > wall(1));
+    assert.ok(wall(0) > wall(2) && wall(3) > wall(1));
     assert.equal(wall(0), Math.fround(shade(0, -1, 0)));
     // a part that stands on another has no dark foot
     const upper = houseMesh(HOUSE, null, 9, 6, { wall: [1, 1, 1], roof: [1, 1, 1] });
@@ -388,13 +387,12 @@ test('house: a street of houses goes into one builder; the roof of a house comes
 
 /* ---------- light and purity ---------- */
 
-test('light: the mesh light is the light of the roof layer', () => {
-    for (const triangle of [
-        [[0, 0, 0], [10, 0, 0], [0, -4, 4]], [[0, 0, 0], [10, 0, 0], [0, 4, 4]], [[0, 0, 0], [0, 4, 4], [10, 0, 0]],
-        [[1, 2, 3], [4, 2, 3], [1, 7, 3]], [[0, 0, 0], [3, 1, 2], [-2, 5, 1]]
-    ]) assert.ok(Math.abs(shadeOf(triangle) - roofLayerShade(triangle)) < 1e-12);
-    assert.ok(shade(0, 1, 0) > shade(0, -1, 0) && shade(-1, 0, 0) > shade(1, 0, 0));
-    assert.equal(shade(0, 0, -1), 0.55);
+test('light: from the south-west and above; a roof is lit by its tilt, whichever way it is wound', () => {
+    assert.ok(shade(0, -1, 0) > shade(0, 1, 0) && shade(-1, 0, 0) > shade(1, 0, 0) && shade(0, 0, 1) > shade(0, -1, 0));
+    assert.equal(shade(0, 0, -1), shade(1, 0, 0), 'what the light does not reach is not black');
+    const south = [[0, 0, 0], [10, 0, 0], [0, 4, 4]], north = [[0, 0, 4], [10, 0, 4], [0, 4, 0]];
+    assert.ok(shadeOf(south) > shadeOf(north));
+    assert.equal(shadeOf(south), shadeOf([south[0], south[2], south[1]]));
 });
 
 test('mesh modules: no renderer, no page, no chance, no clock', () => {

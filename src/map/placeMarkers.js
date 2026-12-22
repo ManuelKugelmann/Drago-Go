@@ -104,7 +104,7 @@ export async function createPlaceMarkers(view, { viewRadius, reach, walkTo, tag,
         } else {
             element.setAttribute('aria-label', 'Treffpunkt: hier kommen gern Drachen vorbei');
         }
-        shown.set(place.key, { place, stood: view.stand(element, place) });
+        shown.set(place.key, { place, stood: view.stand(element, place, { kind: place.kind }) });
     }
 
     /** Updates how each marker looks: in reach, resting. */

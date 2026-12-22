@@ -74,6 +74,9 @@ src/events.js           tiny event bus between modules
 src/data/               game content as data (categories, species, curriculum, words, levels, story, goals)
 src/map/                map, location, dragon spawning, painted look, camp, places, walking reward,
                         tags for storage (tag.js), Bavaria outline (bavaria.js)
+src/map/view/           what draws the map: flat.js (MapLibre, the default) and solid.js + solid/ (three.js, one 3D scene, ?map3d)
+src/map/tiles/          map pieces: fetch, decode to metres, what lies under a point
+src/map/three/          the 3D map as numbers: ground, houses, plants, the eye (pure, no three.js in here)
 src/dragons/            how a dragon looks: canvas.js + painted/ (painted sheets and their motion), rig/ and sprite.js as fallback
 src/encounter/          meeting a dragon (tasks are asked here)
 src/tasks/              task engine (by subject and grade)
