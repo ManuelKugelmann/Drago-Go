@@ -1,0 +1,94 @@
+// The planks that lie ready on the shore, each with what is written on it, and the stock of struts.
+import { FONT } from './timber.js';
+import { GOLD, INK, TIMBER } from './themes.js';
+import { PANEL, tileOf } from './view.js';
+
+const LARGE = 24, SMALL = 13;
+
+// The largest size at which a writing fits its plank; measured once and kept on the plank.
+function sizeOf(ctx, plank, room) {
+    if (plank.room === room) return plank.size;
+    let size = LARGE;
+    for (; size > SMALL; size -= 1) {
+        ctx.font = `800 ${size}px ${FONT}`;
+        if (ctx.measureText(plank.text).width <= room) break;
+    }
+    plank.room = room;
+    plank.size = size;
+    return size;
+}
+
+function board(ctx, x, y, w, h) {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 7);
+    ctx.fillStyle = TIMBER.dark;
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(x + 1.5, y + 1.5, w - 3, h - 11, 6);
+    ctx.fillStyle = TIMBER.light;
+    ctx.fill();
+    ctx.strokeStyle = 'rgb(143 92 48 / 0.45)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (const at of [0.17, 0.72]) { ctx.moveTo(x + 7, y + h * at); ctx.quadraticCurveTo(x + w * 0.4, y + h * at + 3, x + w - 8, y + h * at - 1); }
+    ctx.stroke();
+}
+
+export function drawPile(ctx, view, planks, held, time, call) {
+    planks.forEach((plank, index) => {
+        const { x, y, w, h } = tileOf(view, index);
+        if (plank.at !== null || held === plank.id) { // its place in the grass
+            ctx.beginPath();
+            ctx.roundRect(x + 2, y + 2, w - 4, h - 4, 7);
+            ctx.fillStyle = 'rgb(60 84 40 / 0.28)';
+            ctx.fill();
+            return;
+        }
+        board(ctx, x, y, w, h);
+        ctx.font = `800 ${sizeOf(ctx, plank, w - 9)}px ${FONT}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = INK;
+        ctx.fillText(plank.text, x + w / 2, y + h / 2 - 3.5);
+        if (!call) return;
+        ctx.beginPath();
+        ctx.roundRect(x - 3, y - 3, w + 6, h + 6, 10);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = GOLD;
+        ctx.globalAlpha = 0.55 + 0.45 * Math.sin(time * 4.5);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+    });
+}
+
+/** How many struts are left: a bundle of beams and a number. */
+export function drawStock(ctx, view, left) {
+    const { side, top } = view.panel, middle = top + PANEL.tile / 2;
+    ctx.globalAlpha = left ? 1 : 0.45;
+    for (let i = Math.min(3, Math.max(1, left)) - 1; i >= 0; i--) {
+        ctx.save();
+        ctx.translate(side + 27 + i * 2, middle + 8 - i * 9);
+        ctx.rotate(-0.32 + i * 0.1);
+        ctx.beginPath();
+        ctx.roundRect(-23, -4.5, 46, 9, 4.5);
+        ctx.fillStyle = i % 2 ? TIMBER.main : TIMBER.light;
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = INK;
+        ctx.stroke();
+        ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+    ctx.font = `800 24px ${FONT}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 5;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = INK;
+    ctx.strokeText(`×${left}`, side + 58, middle);
+    ctx.fillStyle = '#fff7e2';
+    ctx.fillText(`×${left}`, side + 58, middle);
+}

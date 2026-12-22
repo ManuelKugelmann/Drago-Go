@@ -1,0 +1,252 @@
+// "Brückenbauer" screen: lay planks that add up to the gap, brace their joints, and let the dragon roll across.
+// Rules in rules.js, site.js and planks.js, physics in truss.js and crossing.js, the picture in scene.js.
+import './builder.css';
+import { BUILDER_TEXT as TEXT } from '../../data/builder.js';
+import { dragonStripSteps } from '../../dragons/canvas.js';
+import { emit } from '../../events.js';
+import { closed as closedTopics } from '../../storage/learned.js';
+import { load, update } from '../../storage/storage.js';
+import { pick } from '../../tasks/chance.js';
+import { advance, causeOf, createCrossing, isOver, report } from './crossing.js';
+import { hintFor } from './hint.js';
+import { attachInput } from './input.js';
+import { dress, lookFor, numberText } from './planks.js';
+import { FALLS, HINT_AFTER, equation, gapText, misfit, roundFor } from './rules.js';
+import { burst, createScene, drawScene, layoutScene } from './scene.js';
+import { createSite, isClosed, join, joints, laidPlanks, lay, openings, strutFault, takePlank, takeStrut } from './site.js';
+import { themeFor } from './themes.js';
+import { createView, tileOf, toX, toY } from './view.js';
+import { dragonSize } from './wagon.js';
+
+export const options = { ownDragon: true };
+const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
+const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
+const MOVE_ON = 0.8; // seconds from one bridge to the next
+const DONE_KEY = 'builder'; // rounds won, on the device: later rounds have harder bridges
+
+export function start(stage, context) {
+    const root = document.createElement('div');
+    root.className = 'builder';
+    stage.append(root);
+    const { memory = {} } = context;
+    if (memory.round) return play(root, context, memory.round); // "Nochmal": the same bridge, as it was left
+    load(DONE_KEY, 0).catch(() => 0).then((built) => { if (root.isConnected) play(root, context, newRound(context, Number(built) || 0)); });
+}
+
+function newRound({ friend, grade, random }, built) {
+    const levels = roundFor({ grade, built, random }), { subject } = friend, closed = closedTopics();
+    const sites = levels.map((level, index) => {
+        const look = lookFor({ subject, grade, turn: built * 2 + index, gap: level.gap, closed });
+        return { count: look.unit === 1, site: createSite(level, dress(level, look, { subject, grade, random, closed })) };
+    });
+    return { sites, at: 0, falls: 0, here: 0 }; // falls: splashes in this round, here: at this bridge
+}
+
+function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH }, round) {
+    root.innerHTML = `
+        <canvas class="builder-view" aria-label="Baustelle"></canvas>
+        <div class="builder-top"><p class="builder-sum"></p><span class="builder-dots" aria-hidden="true">${'<span></span>'.repeat(round.sites.length)}</span></div>
+        <button type="button" class="builder-go">Los!</button>`;
+    const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d');
+    const sum = root.querySelector('.builder-sum'), head = root.querySelector('.builder-top'), go = root.querySelector('.builder-go'), dots = [...root.querySelectorAll('.builder-dots span')];
+    let scene = null, view = null, last = 0, moving = null;
+    const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', count: false, call: null, mark: null, hint: null, guide: null };
+
+    function open() {
+        const { site, count } = round.sites[round.at];
+        Object.assign(model, { site, count, gap: gapText(site), run: null, picked: null, tint: null, mark: null, hint: null });
+        model.tags = Object.fromEntries(site.planks.map((plank) => [`p${plank.id}`, numberText(plank.value)]));
+        dots.forEach((dot, index) => dot.classList.toggle('builder-built', index < round.at));
+        fit();
+        changed();
+        if (!help()) say(laidPlanks(site).length ? TEXT.again : site.level.say);
+        guideOn();
+    }
+
+    // Who fell in often enough at this bridge sees a strut to try.
+    function help() {
+        model.hint = round.here >= HINT_AFTER && isClosed(model.site) ? hintFor(model.site) : null;
+        if (model.hint) say(TEXT.hint);
+        return model.hint;
+    }
+
+    // The canvas fills the overlay; what the title, the bubble and the board leave free is the site.
+    function fit() {
+        const box = canvas.getBoundingClientRect(), free = root.getBoundingClientRect(), top = head.getBoundingClientRect().bottom - box.top + 6;
+        view = createView({ width: box.width, height: box.height, top, bottom: free.bottom - box.top, left: free.left - box.left, right: free.right - box.left }, model.site.level.gap);
+        scene ??= createScene(themeFor(friend.category), dragonStripSteps(friend, dragonSize(view.cell), { frames: 8, seconds: 1.3, mood: 'happy', growth: friend.growth }));
+        layoutScene(scene, canvas, view, model.site.level);
+    }
+
+    // After every change to the bridge.
+    function changed() {
+        const { site } = model, done = isClosed(site);
+        model.joints = joints(site);
+        sum.textContent = equation(site);
+        sum.classList.toggle('builder-done', done);
+        sum.classList.toggle('builder-long', sum.textContent.length > 20);
+        go.classList.toggle('builder-early', !done);
+        go.hidden = false;
+        model.call = null;
+    }
+
+    // ---------- the first time: what to do is shown, one thing at a time ----------
+    // quiet: only the moving finger; what was just said stays.
+    function guideOn(quiet = false) {
+        const tell = (element, line) => (quiet ? teach.point(element) : teach.point(element, line));
+        model.guide = null;
+        if (!teach.active) return;
+        const { site } = model, spot = (key) => { const [x, y] = key.split(',').map(Number); return { x: toX(view, x), y: toY(view, y) }; };
+        if (!isClosed(site)) {
+            const tile = tileOf(view, nextPlank(site)), first = laidPlanks(site).length === 0, [hole] = openings(site);
+            model.guide = { from: { x: tile.x + tile.w - 14, y: tile.y + tile.h - 12 }, to: { x: toX(view, (hole.from + hole.to) / 2), y: toY(view, 0) } };
+            tell(null, first ? TEXT.teachPlank : TEXT.teachPlankMore);
+            return;
+        }
+        const strut = site.struts.length === 0 && hintFor(site);
+        if (strut) { model.guide = { from: spot(strut.a), to: spot(strut.b) }; tell(null, TEXT.teachStrut); return; }
+        tell(go, TEXT.teachGo);
+    }
+
+    // A plank that leads to a full deck. Only shown the first time; any other way to the sum is as good.
+    function nextPlank(site) {
+        const loose = site.planks.filter((plank) => plank.at === null), rest = site.level.gap - laidPlanks(site).reduce((all, plank) => all + plank.cells, 0);
+        const fills = (left, planks) => left === 0 || planks.some((plank) => plank.cells <= left && fills(left - plank.cells, planks.filter((each) => each !== plank)));
+        const good = loose.find((plank) => plank.cells <= rest && fills(rest - plank.cells, loose.filter((each) => each !== plank)));
+        return site.planks.indexOf(good ?? loose[0]);
+    }
+
+    // ---------- building ----------
+    const input = attachInput(root, canvas, () => (model.run || moving || !view ? null : {
+        view, planks: model.site.planks, joints: model.joints,
+        bars: [...laidPlanks(model.site).map((plank) => ({ kind: 'plank', id: plank.id, ax: plank.at, ay: 0, bx: plank.at + plank.cells, by: 0 })),
+            ...model.site.struts.map(({ id, a, b }) => { const [ax, ay] = a.split(',').map(Number), [bx, by] = b.split(',').map(Number); return { kind: 'strut', id, ax, ay, bx, by }; })],
+    }), {
+        plank(id, px) {
+            const { site } = model;
+            model.picked = null;
+            if (lay(site, id, px === null ? 0 : (px - view.x0) / view.cell)) {
+                emit('builder:plank');
+                edited();
+                if (isClosed(site)) say(TEXT.closed(gapText(site)));
+                else say(equation(site));
+            } else {
+                const fault = misfit(site, id);
+                emit('builder:off');
+                say(fault ? TEXT.long(fault.sum, fault.by) : TEXT.noRoom);
+                return;
+            }
+            guideOn();
+        },
+        strut(from, to) {
+            const { site } = model, fault = strutFault(site, from, to);
+            model.picked = null;
+            if (fault) { if (TEXT.fault[fault]) say(TEXT.fault[fault]); return; }
+            join(site, from, to);
+            emit('builder:strut');
+            edited();
+            say(TEXT.joined);
+            guideOn();
+        },
+        pick(key) {
+            const { picked } = model;
+            model.picked = picked === key ? null : key;
+            if (picked && picked !== key) this.strut(picked, key);
+        },
+        take({ kind, id }) {
+            if (kind === 'plank') takePlank(model.site, id); else takeStrut(model.site, id);
+            model.picked = null;
+            emit('builder:off');
+            edited();
+            say(kind === 'plank' ? equation(model.site) : TEXT.taken);
+            guideOn();
+        },
+        away() { model.picked = null; },
+    });
+
+    function edited() {
+        model.mark = null;
+        model.hint = null;
+        changed();
+    }
+
+    // ---------- the drive ----------
+    go.addEventListener('click', () => {
+        if (model.run || moving) return;
+        if (!isClosed(model.site)) { model.call = 'gap'; say(TEXT.open); return; }
+        teach.point(null);
+        Object.assign(model, { run: createCrossing(model.site), picked: null, mark: null, hint: null, guide: null, tint: null });
+        go.hidden = true;
+        say(pick(random, TEXT.go));
+    });
+
+    function heard(event) {
+        const { run } = model, broke = run.truss.broken.at(-1);
+        emit(`builder:${event}`);
+        if (event === 'snap') burst(scene, 'snap', broke.x, broke.y);
+        if (event === 'creak') say(pick(random, TEXT.creak));
+        if (event === 'splash') { burst(scene, 'splash', run.x, 0); say(TEXT.fell[causeOf(model.site, report(run)).why]); }
+        if (event === 'across') { burst(scene, 'across', run.x, 2); teach.done(); say(pick(random, TEXT.crossed)); }
+    }
+
+    function driven() {
+        const { run, site } = model, result = report(run);
+        if (result.crossed) {
+            round.at += 1;
+            round.here = 0;
+            if (round.at < round.sites.length) return moveOn();
+            memory.round = null;
+            update(DONE_KEY, 0, (built) => (Number(built) || 0) + 1).catch(() => {});
+            return finish(true, TEXT.won(friend.name, round.sites.length));
+        }
+        round.here += 1;
+        round.falls += 1;
+        if (round.falls >= FALLS) {
+            memory.round = { ...round, falls: 0 };
+            return finish(false, TEXT.pause(friend.name));
+        }
+        Object.assign(model, { run: null, tint: result.loads, mark: causeOf(site, result) });
+        changed();
+        help();
+        guideOn(true);
+    }
+
+    // The picture slides aside with the bridge that held, and the next site comes in.
+    function moveOn() {
+        const before = document.createElement('canvas');
+        before.width = canvas.width;
+        before.height = canvas.height;
+        before.getContext('2d').drawImage(canvas, 0, 0);
+        scene.close = 0;
+        open();
+        moving = { before, since: 0 };
+    }
+
+    // ---------- every frame ----------
+    const sizes = new ResizeObserver(() => { if (model.site) fit(); });
+    sizes.observe(root);
+
+    function frame(ms) {
+        if (!canvas.isConnected) return sizes.disconnect(); // the game was closed
+        const dt = Math.min(MAX_FRAME, (ms - last) / 1000 || 0);
+        last = ms;
+        model.drag = input.drag;
+        if (model.run) {
+            advance(model.run, dt);
+            for (const event of model.run.events.splice(0)) heard(event);
+        }
+        if (moving) {
+            moving.since += dt;
+            const way = Math.min(1, moving.since / MOVE_ON), eased = way * way * (3 - 2 * way), wide = view.width;
+            drawScene(ctx, scene, model, dt, wide * (1 - eased));
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.drawImage(moving.before, -eased * canvas.width, 0);
+            if (way >= 1) moving = null;
+        } else drawScene(ctx, scene, model, dt);
+        if (model.run && isOver(model.run)) driven();
+        requestAnimationFrame(frame);
+    }
+
+    open();
+    requestAnimationFrame(frame);
+}

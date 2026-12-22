@@ -1,0 +1,280 @@
+// The whole picture of a building site on one canvas: the still layers of backdrop.js, the bridge, the wagon, the
+// pile and what the finger holds. The camera moves a little closer while the dragon rolls over the bridge.
+import { MARGIN, paintFar, paintNear, paintShore } from './backdrop.js';
+import { START, WATER } from './crossing.js';
+import { chips, createEffects, drawEffects, drip, petals, splash } from './effects.js';
+import { drawFloats } from './floats.js';
+import { drawPile, drawStock } from './pile.js';
+import { drawJoint, drawPlank, drawShade, drawStrut, drawTag } from './timber.js';
+import { GOLD, INK } from './themes.js';
+import { cellX, toX, toY } from './view.js';
+import { drawWagon } from './wagon.js';
+import { REACH, laidPlanks, openings, slotFor, strutFault, strutsLeft } from './site.js';
+
+const SHOWN = 0.13, SOFT = 0.011; // a joint gives by hundredths of a cell; the picture shows it larger, up to SHOWN cells more
+const CLOSER = 0.09; // how much nearer the camera comes during the drive; the far land comes a third of that
+const LOWER = 0.42; // share of the room of the pile the picture sinks into while the pile is away
+const NEAR_BEND = 0.24; // cells the middle of a bar bends out at full load
+
+/** friend's moving picture comes as `strip` (dragonStripSteps). */
+export function createScene(theme, strip) {
+    return { theme, strip, view: null, ratio: 1, layers: null, effects: createEffects(), time: 0, close: 0, shake: 0, stale: false, painting: false };
+}
+
+export function layoutScene(scene, canvas, view, level) {
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(view.width * ratio);
+    canvas.height = Math.round(view.height * ratio);
+    Object.assign(scene, { view, ratio, level, stale: true });
+}
+
+// Paints the still layers anew when the size, the level or a picture that has arrived asks for it.
+function refresh(scene, ctx) {
+    if (!scene.stale) return;
+    const { view, theme, ratio, level } = scene, again = () => { scene.stale = true; };
+    scene.layers = { far: paintFar(view, theme, ratio, again), near: paintNear(view, theme, level, ratio, again), shore: paintShore(view, theme, ratio, again) };
+    const veil = ctx.createLinearGradient(0, toY(view, WATER), 0, toY(view, WATER - 2.2));
+    for (const [at, alpha] of [[0, 0.42], [0.35, 0.72], [1, 1]]) veil.addColorStop(at, `${theme.water[at === 1 ? 2 : 1]}${Math.round(alpha * 255).toString(16).padStart(2, '0')}`);
+    scene.veil = veil;
+    scene.stale = false;
+}
+
+/** Things to be seen when something happens; x, y in cells. */
+export function burst(scene, what, x, y) {
+    const { view, effects } = scene;
+    if (what === 'splash') { splash(effects, toX(view, x), toY(view, WATER)); scene.shake = 0.25; }
+    if (what === 'snap') { chips(effects, toX(view, x), toY(view, y)); scene.shake = 0.3; }
+    if (what === 'across') petals(effects, toX(view, x), toY(view, 2));
+}
+
+const shownAt = (rest, now) => { const off = now - rest; return now + Math.sign(off) * SHOWN * (1 - Math.exp(-Math.abs(off) / SOFT)); };
+
+function water(ctx, scene) {
+    const { view, time, theme } = scene, top = toY(view, WATER);
+    ctx.fillStyle = scene.veil;
+    ctx.beginPath();
+    ctx.moveTo(-MARGIN, view.height + 60);
+    for (let x = -MARGIN; x <= view.width + MARGIN; x += 12) ctx.lineTo(x, top + 1.8 * Math.sin(x / 21 + time * 1.6) + 1.2 * Math.sin(x / 9 - time * 2.1));
+    ctx.lineTo(view.width + MARGIN, view.height + 60);
+    ctx.fill();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = theme.water[0];
+    ctx.globalAlpha = 0.75;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < 13; i++) {
+        const row = i % 5, x = ((i * 97 + time * (7 + row * 2)) % (view.width + 80)) - 40, y = top + 9 + row * 13, wide = 9 + ((i * 37) % 17) + 4 * Math.sin(time * 1.3 + i);
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + wide / 2, y - 2.5, x + wide, y);
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    drawFloats(ctx, theme.floats, view.width, top + 40, Math.max(top + 90, view.height - 10), time);
+}
+
+// The bars of a bridge as drawn: from the drive while there is one, else as built with the loads of the last drive.
+function eachBar(scene, model, draw) {
+    const { view } = scene, { run, site, tint } = model;
+    if (run) {
+        const { nodes, bars } = run.truss;
+        for (const bar of bars) {
+            const p = nodes[bar.a], q = nodes[bar.b];
+            const ax = shownAt(p.x0, p.x), ay = shownAt(p.y0, p.y), bx = shownAt(q.x0, q.x), by = shownAt(q.y0, q.y);
+            const bend = bar.loose ? 0 : bar.kind === 'plank' ? bar.bend * 0.09 : Math.max(0, -bar.force) * 0.05;
+            draw(bar.kind, toX(view, ax), toY(view, ay), toX(view, bx), toY(view, by), Math.min(NEAR_BEND, bend) * view.cell, bar.loose ? 0.25 : bar.load, bar.id);
+        }
+        return;
+    }
+    for (const plank of laidPlanks(site)) draw('plank', toX(view, plank.at), toY(view, 0), toX(view, plank.at + plank.cells), toY(view, 0), 0, (tint?.[`p${plank.id}`] ?? 0) * 0.5, `p${plank.id}`);
+    for (const strut of site.struts) {
+        const [ax, ay] = strut.a.split(',').map(Number), [bx, by] = strut.b.split(',').map(Number);
+        draw('strut', toX(view, ax), toY(view, ay), toX(view, bx), toY(view, by), 0, (tint?.[strut.id] ?? 0) * 0.9, strut.id);
+    }
+}
+
+function bridge(ctx, scene, model, front) {
+    const { cell } = scene.view, thick = Math.max(6.5, cell * 0.27), deck = Math.max(9, cell * 0.36), dx = cell * 0.22, dy = -cell * 0.24;
+    if (!front) {
+        eachBar(scene, model, (kind, ax, ay, bx, by, bow) => drawShade(ctx, ax + dx, ay + dy + (kind === 'plank' ? deck / 2 : 0), bx + dx, by + dy + (kind === 'plank' ? deck / 2 : 0), kind === 'plank' ? deck : thick, bow));
+        return;
+    }
+    eachBar(scene, model, (kind, ax, ay, bx, by, bow, load) => { if (kind === 'strut') drawStrut(ctx, ax, ay, bx, by, thick, bow, load); });
+    eachBar(scene, model, (kind, ax, ay, bx, by, bow, load, id) => {
+        if (kind !== 'plank') return;
+        drawPlank(ctx, ax, ay, bx, by, deck, bow, load, model.site.planks[Number(id.slice(1))].cells);
+        drawTag(ctx, model.tags[id], (ax + bx) / 2, (ay + by) / 2 + deck + 11 + bow * 2, 14);
+    });
+}
+
+function knots(ctx, scene, model) {
+    const { view, time } = scene, { run, site } = model;
+    if (run) {
+        run.joints.forEach((joint, index) => { const now = run.truss.nodes[index]; drawJoint(ctx, joint.kind, toX(view, shownAt(joint.x, now.x)), toY(view, shownAt(joint.y, now.y)), { time }); });
+        return;
+    }
+    for (const joint of model.joints) {
+        const bare = joint.kind !== 'bank' && joint.kind !== 'firm' && !site.struts.some((strut) => strut.a === joint.key || strut.b === joint.key);
+        drawJoint(ctx, joint.kind, toX(view, joint.x), toY(view, joint.y), { bare, time });
+    }
+}
+
+// The rope over the open part of the gap, a knot in it for every metre where the child still counts, and how long it is.
+function gauge(ctx, scene, model) {
+    const { view, time } = scene, { site } = model, y = toY(view, 0);
+    ctx.strokeStyle = '#fff3d6';
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    for (const { from, to } of openings(site)) {
+        ctx.setLineDash([1, 7]);
+        ctx.beginPath();
+        ctx.moveTo(toX(view, from) + 12, y);
+        ctx.lineTo(toX(view, to) - 12, y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#fff3d6';
+        if (model.count) for (let x = from + 1; x < to; x++) { ctx.beginPath(); ctx.arc(toX(view, x), y, 3.6, 0, Math.PI * 2); ctx.fill(); }
+        const call = model.call === 'gap' ? 1.5 * Math.sin(time * 9) : 0;
+        if (!model.drag?.over) drawTag(ctx, '?', toX(view, (from + to) / 2), y + 19 + call, 17);
+    }
+    if (!openings(site).length) return;
+    const over = toY(view, 1.35), left = toX(view, 0), right = toX(view, view.gap), middle = (left + right) / 2;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (const [x, side] of [[left, 1], [right, -1]]) { ctx.moveTo(x + 7 * side, over - 5); ctx.lineTo(x, over); ctx.lineTo(x + 7 * side, over + 5); ctx.moveTo(x, over); ctx.lineTo(middle - side * 26, over); }
+    ctx.stroke();
+    drawTag(ctx, model.gap, middle, over, 18);
+}
+
+function ring(ctx, x, y, radius, colour, width = 3) {
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.lineWidth = width;
+    ctx.strokeStyle = colour;
+    ctx.stroke();
+}
+
+function dashed(ctx, x1, y1, x2, y2, colour, width) {
+    ctx.setLineDash([8, 7]);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+}
+
+const placeOf = (view, key) => { const [x, y] = key.split(',').map(Number); return { x: toX(view, x), y: toY(view, y) }; };
+
+// What the finger is about to do.
+function hand(ctx, scene, model) {
+    const { view, time } = scene, { drag, site, picked } = model, deck = Math.max(9, view.cell * 0.36);
+    if (drag?.kind === 'plank' && drag.moved) {
+        const plank = site.planks[drag.id], wide = plank.cells * view.cell, at = drag.over ? slotFor(site, drag.id, cellX(view, drag.x)) : null;
+        if (at !== null) { ctx.globalAlpha = 0.6 + 0.2 * Math.sin(time * 6); drawPlank(ctx, toX(view, at), toY(view, 0), toX(view, at + plank.cells), toY(view, 0), deck, 0, 0, plank.cells); ctx.globalAlpha = 1; }
+        const y = drag.y - 48;
+        drawPlank(ctx, drag.x - wide / 2, y, drag.x + wide / 2, y, deck + 3, 0, drag.over && at === null ? 0.95 : 0, plank.cells);
+        drawTag(ctx, plank.text, drag.x, y - 15, 16);
+    }
+    const from = drag?.kind === 'strut' ? drag.from : picked;
+    if (!from) return;
+    const start = placeOf(view, from);
+    ring(ctx, start.x, start.y, 17, GOLD);
+    for (const joint of model.joints) {
+        if (joint.key === from || strutFault(site, from, joint.key)) continue;
+        ring(ctx, toX(view, joint.x), toY(view, joint.y), 17 + 2 * Math.sin(time * 5), 'rgb(255 243 214 / 0.95)', 2.5);
+    }
+    if (drag?.kind !== 'strut' || !drag.moved) return;
+    if (drag.to) {
+        const end = placeOf(view, drag.to), fits = !strutFault(site, from, drag.to);
+        if (fits) { ctx.globalAlpha = 0.8; drawStrut(ctx, start.x, start.y, end.x, end.y, Math.max(6.5, view.cell * 0.27), 0, 0); ctx.globalAlpha = 1; ring(ctx, end.x, end.y, 24, GOLD, 4); }
+        else dashed(ctx, start.x, start.y, end.x, end.y, '#e4572e', 5);
+        return;
+    }
+    const far = Math.hypot(drag.x - start.x, drag.y - start.y) > REACH * view.cell;
+    dashed(ctx, start.x, start.y, drag.x, drag.y, far ? '#e4572e' : '#fff3d6', 5);
+}
+
+// Shows a way of the finger from one place to another, again and again, until the child has done it.
+function guide(ctx, scene, from, to) {
+    const way = (scene.time % 1.9) / 1.3, t = Math.max(0, Math.min(1, way)), eased = t * t * (3 - 2 * t);
+    const x = from.x + (to.x - from.x) * eased, y = from.y + (to.y - from.y) * eased;
+    dashed(ctx, from.x, from.y, to.x, to.y, 'rgb(255 207 74 / 0.9)', 4);
+    ctx.globalAlpha = way > 1.25 ? 0 : 0.95;
+    ctx.beginPath();
+    ctx.arc(x, y, 13, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff7e2';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+}
+
+function marks(ctx, scene, model) {
+    const { view, time } = scene, { mark, hint } = model;
+    if (mark) ring(ctx, toX(view, mark.x), toY(view, mark.y), 21 + 4 * Math.sin(time * 5), mark.why === 'strut' || mark.why === 'bend' ? '#ff6a4a' : GOLD, 4);
+    if (hint) { const p = placeOf(view, hint.a), q = placeOf(view, hint.b); dashed(ctx, p.x, p.y, q.x, q.y, GOLD, 6); }
+}
+
+function camera(ctx, scene, focusX, depth) {
+    const { view, ratio, close } = scene, zoom = 1 + CLOSER * close * depth, y = toY(view, -1);
+    const pan = close * depth * Math.max(-MARGIN * 0.6, Math.min(MARGIN * 0.6, (focusX - view.width / 2) * 0.22));
+    const wobble = scene.shake > 0 ? Math.sin(scene.time * 70) * 9 * scene.shake : 0;
+    const lower = close * LOWER * (view.height - view.panel.top); // the room the pile leaves free
+    ctx.setTransform(zoom * ratio, 0, 0, zoom * ratio, (focusX * (1 - zoom) - pan) * ratio, (y * (1 - zoom) + lower * (0.6 + 0.4 * depth) + wobble * depth) * ratio);
+}
+
+function lay(ctx, scene, layer) {
+    const { view } = scene;
+    ctx.drawImage(layer, -MARGIN, 0, view.width + 2 * MARGIN, view.height);
+}
+
+/** model: { site, joints, run, drag, picked, tint, tags, gap, count, call, mark, hint, guide, cart } – what the screen knows. shift: px the picture is moved aside. */
+export function drawScene(ctx, scene, model, dt, shift = 0) {
+    refresh(scene, ctx);
+    scene.time += dt;
+    scene.shake = Math.max(0, scene.shake - dt);
+    scene.close += ((model.run ? 1 : 0) - scene.close) * Math.min(1, dt * 3.2);
+    if (scene.strip.next && !scene.strip.next()) scene.strip.next = null; // the dragon's moving picture, one frame of it each time
+    const { view, ratio, layers, close } = scene, { run } = model;
+    const wagon = run ?? { x: START, y: 0, tilt: 0, phase: 'wait' };
+    const focus = toX(view, Math.max(0, Math.min(view.gap, wagon.x)));
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = scene.theme.sky[0];
+    ctx.fillRect(0, 0, ctx.canvas.width, 60 * ratio); // the camera may bare a strip above the sky
+    camera(ctx, scene, focus, 0.33);
+    if (shift) ctx.translate(shift, 0);
+    lay(ctx, scene, layers.far);
+    camera(ctx, scene, focus, 1);
+    if (shift) ctx.translate(shift, 0);
+    lay(ctx, scene, layers.near);
+    bridge(ctx, scene, model, false);
+    if (!run) gauge(ctx, scene, model);
+    const cheering = wagon.phase === 'cheer', hop = cheering ? Math.abs(Math.sin(wagon.since * 7)) * 15 : 0;
+    const riding = wagon.phase === 'roll' && run.vx > 0;
+    const shown = { x: toX(view, wagon.x), y: toY(view, wagon.y) + (riding ? 0.8 * Math.sin(scene.time * 22) : 0), tilt: wagon.tilt, turn: (wagon.x * view.cell) / (view.cell * 0.42), cell: view.cell, cart: scene.level.cart, strip: scene.strip, seconds: scene.time * (riding || cheering ? 1.6 : 1), hop };
+    bridge(ctx, scene, model, true);
+    knots(ctx, scene, model);
+    drawWagon(ctx, shown);
+    if (wagon.phase === 'fly' && Math.random() < 0.5) drip(scene.effects, shown.x, shown.y);
+    water(ctx, scene);
+    drawEffects(ctx, scene.effects, dt, toY(view, WATER) + 8);
+    if (!run) marks(ctx, scene, model);
+    // the shore with the pile sinks out of the picture during the drive
+    ctx.setTransform(ratio, 0, 0, ratio, shift * ratio, close * (view.height - view.panel.top - 6) * ratio);
+    lay(ctx, scene, layers.shore);
+    if (close < 0.97) {
+        drawPile(ctx, view, model.site.planks, model.drag?.kind === 'plank' && model.drag.moved ? model.drag.id : -1, scene.time, model.call === 'pile');
+        drawStock(ctx, view, strutsLeft(model.site));
+    }
+    ctx.setTransform(ratio, 0, 0, ratio, shift * ratio, 0);
+    if (!run && !shift) {
+        hand(ctx, scene, model);
+        if (model.guide && !model.drag) guide(ctx, scene, model.guide.from, model.guide.to);
+    }
+    ctx.restore();
+}

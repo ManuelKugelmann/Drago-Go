@@ -1,0 +1,83 @@
+// "Brückenbauer" (src/games/builder): the building sites, what is written on the planks by grade, and what the dragon says.
+
+// One building site. All places are cells of a grid, the deck lies at y = 0, y points up.
+// gap: width of the gap; planks lie end to end over it. pile: lengths of the planks that lie ready, in cells – more
+// than are needed. firm: points in the rock or on a stone pillar that never move (both banks are firm, too).
+// free: knots that hang loose until struts hold them; there are more than are needed, so there is more than one way
+// to build. frame: struts that tie the knots of one of these ways to the banks (for hints, see hint.js).
+// struts: how many there are. cart: weight in the wagon (the dragon itself weighs 1).
+// Any two joints lie far enough apart for a finger on a phone 360 px wide, and every order of planks that fills a gap
+// can be made to hold with the struts given (both in tests/games-builder.test.mjs).
+export const LEVELS = [
+    { id: 'brook', gap: 8, pile: [5, 3, 4], firm: [[0, -3], [8, -3]], struts: 2, cart: 1, say: 'Ein kleiner Bach! Welche Bretter passen genau hinüber?' },
+    { id: 'stone', gap: 10, pile: [6, 4, 5, 3, 2], firm: [[5, -3]], free: [[5, 3]], struts: 2, cart: 1, say: 'Da liegt ein Fels im Wasser. Der hilft uns bestimmt!' },
+    { id: 'knot', gap: 8, pile: [4, 3, 5, 6, 4], free: [[4, 3], [4, -3]], frame: [['0,0', '4,3'], ['4,3', '8,0']], struts: 3, cart: 1, say: 'Zwei Knoten schweben da. Kannst du einen festbinden?' },
+    { id: 'hang', gap: 10, pile: [3, 4, 3, 5, 2], firm: [[0, 3], [10, 3]], free: [[5, -3]], struts: 2, cart: 1, say: 'Heute hängen wir die Brücke an den Säulen auf!' },
+    { id: 'gorge', gap: 12, pile: [5, 4, 3, 6, 3], firm: [[0, -3], [6, -3], [12, -3]], free: [[3, 3], [9, 3]], struts: 3, cart: 1, say: 'Oh, ist das breit! Da brauchen wir mehr Bretter.' },
+    { id: 'slant', gap: 10, pile: [4, 3, 3, 5, 2], firm: [[0, 3], [10, -3]], free: [[5, 3], [5, -3]], struts: 3, cart: 1, say: 'Links hält etwas oben, rechts unten. Knifflig!' },
+    { id: 'heavy', gap: 10, pile: [5, 4, 3, 5, 3], firm: [[0, -3], [10, -3]], free: [[5, 3], [5, -3]], struts: 4, cart: 2, say: 'Ich nehme alle Kürbisse mit! Baust du extra stark?' },
+    { id: 'square', gap: 12, pile: [4, 5, 4, 3, 4], free: [[4, 3], [8, 3], [6, -3]], frame: [['0,0', '4,3'], ['4,3', '8,3'], ['8,3', '12,0']], struts: 6, cart: 1, say: 'Hält ein Viereck oder ein Dreieck? Wir probieren es!' },
+    { id: 'twin', gap: 8, pile: [3, 5, 4, 2, 2], free: [[2, 3], [6, 3], [4, -3]], frame: [['0,0', '4,-3'], ['4,-3', '8,0']], struts: 5, cart: 2, say: 'Klein, aber mein Wagen ist schwer! Was hält das aus?' },
+    { id: 'under', gap: 10, pile: [4, 3, 3, 5, 2], free: [[3, -3], [7, -3], [5, 3]], frame: [['0,0', '5,3'], ['5,3', '10,0']], struts: 6, cart: 1, say: 'Unter der Brücke ist Platz für Dreiecke!' },
+    { id: 'mixed', gap: 12, pile: [5, 3, 4, 4, 6], firm: [[4, -3]], free: [[9, 3], [9, -3]], struts: 4, cart: 1, say: 'Links ein Fels, rechts zwei Knoten. Was baust du?' },
+    { id: 'long', gap: 12, pile: [3, 4, 3, 5, 3, 3], free: [[3, 3], [6, 3], [9, 3]], frame: [['0,0', '3,3'], ['3,3', '9,3'], ['9,3', '12,0']], struts: 7, cart: 1, say: 'Das wird unsere größte Brücke! Ich liebe Dreiecke.' },
+    { id: 'pumpkins', gap: 12, pile: [4, 5, 3, 3, 3], firm: [[0, -3], [12, -3]], free: [[4, 3], [8, 3], [6, -3]], frame: [['0,-3', '6,-3']], struts: 6, cart: 2, say: 'Der Wagen ist randvoll. Hält deine Brücke das aus?' },
+];
+
+// The bridges of one round, in the order a child meets the rounds. from: first grade that gets them.
+export const TRIPS = [
+    { from: 1, levels: ['brook', 'stone', 'knot'] },
+    { from: 1, levels: ['hang', 'gorge'] },
+    { from: 1, levels: ['slant', 'heavy'] },
+    { from: 2, levels: ['square', 'twin'] },
+    { from: 2, levels: ['under', 'mixed'] },
+    { from: 3, levels: ['long', 'pumpkins'] },
+];
+
+// What a cell is worth and how the length stands on a plank, by grade; the bridges take turns with them.
+// write: plain = the number itself, tasks = a task of the grade whose answer is the length (src/tasks/maths.js).
+// The numbers stay in the range of the grade: to 20, to 100, to 1000, then decimals (as in MATHS_BY_GRADE).
+export const BUILDER_BY_GRADE = [
+    { from: 1, looks: [{ unit: 1, write: 'plain' }, { unit: 1, write: 'plain' }, { unit: 1, write: 'tasks' }] },
+    { from: 2, looks: [{ unit: 1, write: 'tasks' }, { unit: 5, write: 'plain' }, { unit: 2, write: 'tasks' }] },
+    { from: 3, looks: [{ unit: 25, write: 'plain' }, { unit: 4, write: 'tasks' }, { unit: 1, write: 'tasks' }] },
+    { from: 4, looks: [{ unit: 75, write: 'plain' }, { unit: 6, write: 'tasks' }, { unit: 8, write: 'tasks' }] },
+    { from: 6, looks: [{ unit: 0.25, write: 'plain' }, { unit: 1, write: 'tasks' }, { unit: 0.15, write: 'plain' }] },
+    { from: 7, looks: [{ unit: 0.25, write: 'plain' }, { unit: 0.15, write: 'plain' }, { unit: 0.125, write: 'plain' }] },
+    { from: 9, looks: [{ unit: 1, write: 'tasks' }, { unit: 0.15, write: 'plain' }] },
+];
+// English and Italian dragons have the lengths written as words, up to the largest number of the grade.
+export const BUILDER_WORD_UNITS = [1, 10];
+
+export const BUILDER_TEXT = {
+    teachPlank: 'Zieh ein Brett zur Lücke!',
+    teachPlankMore: 'Super! Welches Brett füllt den Rest?',
+    teachStrut: 'Zieh einen Balken vom Fels zum gelben Punkt!',
+    teachGo: 'Fertig gebaut? Dann tippe auf „Los!“',
+    closed: (gap) => `Genau ${gap}, das passt! Jetzt die Balken!`,
+    joined: 'Der Balken sitzt!',
+    taken: 'Weg ist er. Du kannst ihn neu setzen.',
+    again: 'Da ist deine Brücke wieder. Bau weiter!',
+    long: (sum, by) => `${sum}. Das ist ${by} zu lang!`,
+    noRoom: 'Kein Platz dafür. Tippe auf ein Brett, dann kommt es weg.',
+    open: 'Hui, da ist noch ein Loch! Welches Brett passt hinein?',
+    fault: {
+        far: 'So lang ist kein Balken. Such einen näheren Punkt!',
+        firm: 'Die zwei Punkte sind schon ganz fest.',
+        deck: 'Da liegt schon der Weg. Zieh nach oben oder unten!',
+        twice: 'Da ist schon ein Balken.',
+        none: 'Alle Balken sind verbaut. Tippe auf einen, dann kommt er weg.',
+    },
+    go: ['Los geht’s! Festhalten!', 'Ich roll los! Juhu!', 'Mal sehen, ob sie hält!'],
+    creak: ['Huch, das knarzt!', 'Hihi, das wackelt!'],
+    fell: {
+        bare: 'Platsch! Haha! Am gelben Punkt hat ein Balken gefehlt.',
+        shift: 'Platsch! Da hat sich was verschoben. Ein Dreieck hält besser!',
+        bend: 'Platsch! Das lange Brett hat sich zu sehr gebogen.',
+        strut: 'Platsch! Der rote Balken hatte zu viel zu tragen. Hilf ihm!',
+    },
+    hint: 'Tipp: Probier mal die gestrichelte Linie!',
+    crossed: ['Juhu, sie hält! Das hat Spaß gemacht!', 'Drüben! Du baust ja super!', 'Hui, war das schön wackelig!'],
+    won: (name, count) => `${count === 2 ? 'Beide' : `Alle ${count}`} Brücken halten! ${name} will am liebsten gleich noch mal rüber.`,
+    pause: (name) => `Haha, war das nass! ${name} schüttelt sich trocken. Deine Brücke wartet. Nochmal?`,
+};

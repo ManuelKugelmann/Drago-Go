@@ -158,6 +158,26 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   Simulated: a child who knows the pairs and slips once in twenty wins at least 97 % of rounds, blind tapping
   none. With `math:range` closed, a board beyond last year's numbers gives way to the largest board that fits
   them (grade 2: 20 and 20). Backdrop `game-lovers` by the artist.
+- **Brückenbauer** (`builder`): a construction game with real physics. A round is 2–3 bridges over calm water. The
+  number work is the building: planks carry lengths and have to add up to the gap (5 + 3 = 8), any sum and any
+  order will do; the board on top shows the sum so far, and a plank that is too long is answered with by how much.
+  Where two planks meet is a joint that needs struts, dragged from joint to joint: to rocks and pillars that hold,
+  or to loose knots that hold only as part of a triangle. Then the child's own dragon rolls over it with its cart.
+  Planks bend, wood turns yellow and red with its load. If it gives way the dragon splashes, laughs and flies
+  back; the bridge is whole again, the weak place is marked and the same bridge is improved.
+  - *Two verdicts, never mixed*: the sum decides whether the deck is closed, the physics whether it holds.
+  - *Levels* (13) and rounds as data in `src/data/builder.js`. The grade sets what a cell is worth and how it is
+    written: plain numbers, tasks of the grade (`mathsTask`), decimals from grade 6. English and Italian dragons
+    have number words on the planks from grade 3 (the board shows the numerals). Not offered to German
+    dragons. Rounds won are kept on the device (`builder`), later rounds are harder.
+  - *Physics* (`truss.js`): weights on stiff springs, 16 small steps for each 1/60 s; the load of a bar is
+    read straight from its spring. A second judge in the tests (equations of balance, `tests/builder-static.mjs`)
+    agrees with the drive to 0.04. Tests prove for every level and every order of planks that a bridge that holds
+    exists with the struts given, that planks alone fall, and that a square folds which one diagonal saves.
+  - *End*: 5 splashes in a round and the dragon takes a break; "Nochmal" goes on at the same bridge. After 2
+    splashes at one bridge a dashed line shows a strut that helps; following the hints alone leads to a bridge
+    that holds. Simulated (60 rounds each): building at random wins 0–15 % of rounds (15 % in
+    `hang`/`gorge`, at most 5 % elsewhere); building with a plan always wins.
 
 ## Idea pool
 
