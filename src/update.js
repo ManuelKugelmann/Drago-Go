@@ -10,10 +10,12 @@ const LOOK_AGAIN_MS = 10 * 60 * 1000;
 /** Pure: may the page load itself anew now? playing: the map is open; covered: a screen lies on top; away: ms the page was just out of sight. */
 export const mayReload = ({ playing, covered, away = 0 }) => !covered && (!playing || away >= AWAY_MS);
 
-/** playing(): whether the child has left the start screen. */
+/** playing(): whether the child has left the start screen. -> { waiting(): a new version is there, but the page still shows the old one } */
 export function watchUpdates({ playing }) {
-    if (!('serviceWorker' in navigator)) return;
-    let controlled = Boolean(navigator.serviceWorker.controller), hiddenAt = 0, waiting = false;
+    let waiting = false;
+    const state = { waiting: () => waiting };
+    if (!('serviceWorker' in navigator)) return state;
+    let controlled = Boolean(navigator.serviceWorker.controller), hiddenAt = 0;
     const renew = (away = 0) => {
         if (mayReload({ playing: playing(), covered: Boolean(topScreen()), away })) location.reload();
         else if (!waiting) offer();
@@ -42,4 +44,5 @@ export function watchUpdates({ playing }) {
         });
         setInterval(look, LOOK_AGAIN_MS);
     }).catch(() => {});
+    return state;
 }

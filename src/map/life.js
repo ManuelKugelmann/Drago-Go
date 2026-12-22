@@ -1,5 +1,5 @@
-// Life on the map: cloud shadows drift over the land, birds cross the sky, butterflies flutter
-// by day and fireflies glow in the evening. Drawn on a canvas above the map; it never takes taps.
+// Life on the map: birds cross the sky, butterflies flutter by day and fireflies glow in the evening (the shadows of
+// the clouds lie on the ground of the 3D scene). Drawn on a canvas above the map; it never takes taps.
 import { topScreen } from '../back.js';
 
 const TAU = Math.PI * 2;
@@ -14,10 +14,9 @@ export function daytime(hour) {
 
 /**
  * Starts the life layer inside container (the map screen). -> { stop() }
- * clouds: whether their shadows are drawn here (a map in 3D lays them on its own ground).
  * With "reduce motion" set, nothing moves: only the light of the time of day is applied.
  */
-export function startLife(container, { clouds: withClouds = true } = {}) {
+export function startLife(container) {
     const time = daytime(new Date().getHours());
     container.dataset.daytime = time;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return { stop() {} };
@@ -28,7 +27,6 @@ export function startLife(container, { clouds: withClouds = true } = {}) {
     const ctx = canvas.getContext('2d');
     let width = 0, height = 0, frame = 0, last = 0;
 
-    const clouds = Array.from({ length: 4 }, () => ({ x: Math.random(), y: Math.random(), r: between(0.25, 0.45), speed: between(0.004, 0.009) }));
     const flutter = Array.from({ length: time === 'day' ? 7 : 12 }, () => ({
         x: Math.random(), y: Math.random(), phase: Math.random() * TAU, speed: between(0.5, 1.1), hue: Math.floor(between(0, 4))
     }));
@@ -42,24 +40,6 @@ export function startLife(container, { clouds: withClouds = true } = {}) {
         canvas.width = Math.round(width * ratio);
         canvas.height = Math.round(height * ratio);
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    }
-
-    function drawClouds(dt) {
-        for (const cloud of clouds) {
-            cloud.x += cloud.speed * dt;
-            if (cloud.x - cloud.r > 1.2) {
-                cloud.x = -cloud.r - 0.2;
-                cloud.y = Math.random();
-            }
-            const x = cloud.x * width, y = cloud.y * height, r = cloud.r * Math.max(width, height);
-            const shadow = ctx.createRadialGradient(x, y, 0, x, y, r);
-            shadow.addColorStop(0, 'rgba(40, 50, 80, 0.13)');
-            shadow.addColorStop(1, 'rgba(40, 50, 80, 0)');
-            ctx.fillStyle = shadow;
-            ctx.beginPath();
-            ctx.ellipse(x, y, r, r * 0.6, 0, 0, TAU);
-            ctx.fill();
-        }
     }
 
     function drawFlock(dt, now) {
@@ -127,7 +107,6 @@ export function startLife(container, { clouds: withClouds = true } = {}) {
         const dt = Math.min(0.1, now - last || 0.016);
         last = now;
         ctx.clearRect(0, 0, width, height);
-        if (withClouds) drawClouds(dt);
         drawFlutter(dt, now);
         drawFlock(dt, now);
     }

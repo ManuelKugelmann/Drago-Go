@@ -53,13 +53,3 @@ export function wanderAround(home, seed, seconds, radius = 9) {
     const distance = Math.hypot(east, north) * radius * 0.7;
     return offset(home, distance, (Math.atan2(east, north) * 180) / Math.PI);
 }
-
-/** GeoJSON polygon: circle of radius metres around center. */
-export function circlePolygon(center, radius, corners = 48) {
-    const ring = [];
-    for (let i = 0; i <= corners; i++) {
-        const p = offset(center, radius, (i % corners) * (360 / corners));
-        ring.push([p.lon, p.lat]);
-    }
-    return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } };
-}

@@ -2,8 +2,7 @@
 
 | What | Source | Licence |
 | --- | --- | --- |
-| Map rendering | [MapLibre GL JS](https://maplibre.org/) | BSD-3-Clause |
-| 3D map (in trial, `?map3d`) | [three.js](https://threejs.org/) | MIT |
+| 3D map | [three.js](https://threejs.org/) | MIT |
 | Reading map tiles | [pbf](https://github.com/mapbox/pbf), [vector-tile-js](https://github.com/mapbox/vector-tile-js) | BSD-3-Clause |
 | Cutting areas into triangles | [earcut](https://github.com/mapbox/earcut) | ISC |
 | Map tiles and style "liberty" | [OpenFreeMap](https://openfreemap.org/) | Free to use; style based on OSM Liberty / OpenMapTiles (BSD-3-Clause, CC-BY 4.0) |

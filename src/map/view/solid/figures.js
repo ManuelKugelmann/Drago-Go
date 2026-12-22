@@ -4,7 +4,7 @@ import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, PlaneGeome
 import { dragonImage, dragonReady } from '../../../dragons/canvas.js';
 import { figureMaterial } from './materials.js';
 import { CELLS } from '../../three/sheet-cells.js';
-import { SIZE } from '../../three/scale.js';
+import { sizesOn } from '../../three/scale.js';
 import { LAYER } from './world.js';
 
 const PORTRAIT_PX = 52;
@@ -27,11 +27,11 @@ function textureOf(canvas) {
 /** hits: the element the buttons live in. world: createWorld(). relief: createRelief(). onChange(): something looks different now. */
 export function createFigures(scene, { hits, world, relief, onChange }) {
     const all = new Set();
-    const spot = new Vector3();
+    const spot = new Vector3(), size = sizesOn(window.innerWidth, window.innerHeight);
 
     /** Bushes and signposts are drawn from the plant sheet, all in one go. */
     function replant() {
-        world.plant('places', Float32Array.from([...all].filter((one) => one.kind !== 'dragon').flatMap((one) => [one.x, one.y, SIZE[one.kind], one.kind === 'lure' ? CELLS.signpost : one.resting ? CELLS.eaten : CELLS.berries])));
+        world.plant('places', Float32Array.from([...all].filter((one) => one.kind !== 'dragon').flatMap((one) => [one.x, one.y, size[one.kind], one.kind === 'lure' ? CELLS.signpost : one.resting ? CELLS.eaten : CELLS.berries])));
         onChange();
     }
 
@@ -50,7 +50,7 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
                 one.mesh.renderOrder = LAYER.figure;
                 one.mesh.frustumCulled = false;
                 one.mesh.material.uniforms.foot.value = DRAGON_FOOT;
-                one.mesh.scale.setScalar(SIZE.dragon);
+                one.mesh.scale.setScalar(size.dragon);
                 scene.add(one.mesh);
                 // the still gets its painting a moment after it was made
                 dragonReady(look.dragon).then(() => requestAnimationFrame(() => {
@@ -95,7 +95,6 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
         /** Before each picture: the dragons breathe and hop, and the buttons follow. pixels(distance) -> CSS px per metre. */
         update(seconds, camera, width, height, pixels) {
             for (const one of all) {
-                const size = SIZE[one.kind];
                 spot.set(one.x, one.y, relief.at(one.x, one.y));
                 const away = camera.position.distanceTo(spot);
                 if (one.mesh) {
@@ -108,7 +107,7 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
                     // farther dragons first, so that nearer ones cover them softly
                     one.mesh.renderOrder = LAYER.figure + 1 - Math.min(0.999, away / 10000);
                 }
-                const box = Math.max(TAP_PX, size * pixels(away) * (one.mesh ? 0.72 : 1));
+                const box = Math.max(TAP_PX, size[one.kind] * pixels(away) * (one.mesh ? 0.72 : 1));
                 spot.project(camera);
                 const seen = spot.z < 1 && Math.abs(spot.x) < 1.3 && Math.abs(spot.y) < 1.4;
                 one.seen = spot.z < 1 && Math.abs(spot.x) < 0.95 && Math.abs(spot.y) < 0.98;

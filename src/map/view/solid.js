@@ -1,5 +1,15 @@
 // The map as one real 3D scene (three.js): ground, houses, trees and dragons stand in the same world and hide each
-// other. It fetches the same map pieces as the flat map. What it offers to the game is described in flat.js.
+// other. The game speaks to it only through what createView returns (blank.js offers the same where nothing can be drawn):
+//   pad                    the element where fingers and the mouse turn the view
+//   under(lat, lon)        what lies there, topmost first: [{ layer, class }]; null while that part is not known yet
+//   around(lat, lon, metres) what lies around a place: { ways: lines a child can walk, houses, water: polygons }, points in metres from it
+//   pois()                 points of interest around: [{ lat, lon, class, subclass, rank }]; null while still loading
+//   stand(element, place, look) puts a thing on the map -> { set({ near, resting }), animate(strip), move(place), remove() }
+//                          look: { kind: 'dragon', dragon, canvas } or { kind: 'bush' | 'lure' }; element: the button that follows it
+//   center(place)          the child is here now; the view travels along
+//   reach(metres)          the circle around the child
+//   turn(dx, dy)           a finger went this far: the view turns around the child and tilts
+//   ease(level)            a slow phone: 1 = show a little less, 2 = as little as looks right
 import { CircleGeometry, Mesh, PerspectiveCamera, PlaneGeometry, Scene, SphereGeometry, Vector3, WebGLRenderer } from 'three';
 import { topScreen } from '../../back.js';
 import { distanceMeters } from '../geo.js';
@@ -17,7 +27,7 @@ import { plantSheet } from './solid/pictures.js';
 import { createPointers } from './solid/pointers.js';
 import { PIECE_ZOOM } from '../three/land.js';
 import { createRelief, hitLand } from '../three/relief.js';
-import { FETCH_M, HAZE, SIZE, VIEW } from '../three/scale.js';
+import { FETCH_M, HAZE, ME_M, VIEW } from '../three/scale.js';
 import { createSkins } from './solid/skins.js';
 import { LAYER, createWorld } from './solid/world.js';
 
@@ -31,6 +41,11 @@ const GLIDE_MS = 600;
 
 const ratioUpTo = (most) => Math.min(window.devicePixelRatio || 1, most);
 
+/**
+ * container: the element the map fills. at: { lat, lon } where the child is. metres: the reach at the start.
+ * on: { ready() – the game may ask; settled() – new parts are known; missing(is) – it does not load, or does again;
+ *       tap(place, event) – a tap on the ground }
+ */
 export function createView(container, { at, metres, on }) {
     const canvas = document.createElement('canvas');
     canvas.className = 'map-solid';
@@ -49,9 +64,7 @@ export function createView(container, { at, metres, on }) {
     const touch = () => { dirty = true; };
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const relief = createRelief(), landAt = (x, y) => relief.at(x, y);
-    // ?map3d=pictures: all trees are pictures that turn to the eye, to compare
-    const bodies = new URLSearchParams(location.search).get('map3d') !== 'pictures';
-    const world = createWorld(scene, { skins: skins.texture, sheet: plantSheet(touch), relief, still, bodies });
+    const world = createWorld(scene, { skins: skins.texture, sheet: plantSheet(touch), relief, still });
     const sky = new Mesh(new SphereGeometry(100, 24, 16), skyMaterial(skins.texture));
     sky.renderOrder = LAYER.sky;
     sky.frustumCulled = false;
@@ -94,7 +107,7 @@ export function createView(container, { at, metres, on }) {
         return mesh;
     };
     const BLUE = [0.18, 0.49, 0.96];
-    const pulse = disc(SIZE.me, BLUE, 2), rim = disc(SIZE.me * 0.85, [1, 1, 1], 3), dot = disc(SIZE.me * 0.62, BLUE, 4);
+    const pulse = disc(ME_M, BLUE, 2), rim = disc(ME_M * 0.85, [1, 1, 1], 3), dot = disc(ME_M * 0.62, BLUE, 4);
 
     // ---- the land: a worker fetches and builds it, here it is only put up ----
     const land = new Worker(new URL('./solid/land-worker.js', import.meta.url), { type: 'module' });
@@ -232,11 +245,9 @@ export function createView(container, { at, metres, on }) {
     prepared.then(() => requestAnimationFrame(draw));
     // the game may ask at once; it learns more with every piece that arrives (on.settled)
     queueMicrotask(on.ready);
-    screen.classList.add('is-solid');
 
     return {
         pad: container,
-        hasClouds: true,
         under,
         around(lat, lon, gap) {
             const [x, y] = frame.toXY(lat, lon), from = (points) => points.map(([px, py]) => [px - x, py - y]);

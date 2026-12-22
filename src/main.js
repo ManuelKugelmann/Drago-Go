@@ -13,7 +13,7 @@ import { watchUpdates } from './update.js';
 
 /** The map is open: from here on everything needed is loaded (see map.js). */
 let playing = false;
-if (import.meta.env.PROD) watchUpdates({ playing: () => playing });
+const updates = import.meta.env.PROD ? watchUpdates({ playing: () => playing }) : null;
 
 startDiary();
 // Daily goals count from the first moment, not only while their board is open.
@@ -78,6 +78,8 @@ Promise.all([import('./dragons/canvas.js'), import('./storage/storage.js'), impo
 
 const goButton = document.getElementById('go');
 goButton.addEventListener('click', async () => {
+    // the map of the old version is no longer on the server or in the store
+    if (updates?.waiting()) return location.reload();
     if (!playing) guardBack({ onMap: () => emit('back:map') });
     playing = true;
     goButton.disabled = true;

@@ -1,7 +1,7 @@
 // Geo maths, deterministic spawning and terrain -> category.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { towards, circlePolygon, distanceMeters, offset, pointOfTile, tileAt } from '../src/map/geo.js';
+import { towards, distanceMeters, offset, pointOfTile, tileAt } from '../src/map/geo.js';
 import { DURATION_MS, MAX_PER_TILE, ZOOM, spawnsAround, spawnsInTile } from '../src/map/spawn.js';
 import { categoryFromTerrain, followsTerrain, TERRAIN_SHARE } from '../src/map/terrain.js';
 
@@ -20,11 +20,8 @@ test('tile <-> point round trip', () => {
     assert.ok(distanceMeters(PLACE, p) < 0.01);
 });
 
-test('offset and circle keep the radius', () => {
-    assert.ok(Math.abs(distanceMeters(PLACE, offset(PLACE, 60, 135)) - 60) < 0.01);
-    const ring = circlePolygon(PLACE, 60).geometry.coordinates[0];
-    assert.deepEqual(ring[0], ring.at(-1));
-    for (const [lon, lat] of ring) assert.ok(Math.abs(distanceMeters(PLACE, { lat, lon }) - 60) < 0.01);
+test('offset: as far as asked, in every direction', () => {
+    for (let turn = 0; turn < 360; turn += 15) assert.ok(Math.abs(distanceMeters(PLACE, offset(PLACE, 60, turn)) - 60) < 0.01);
 });
 
 test('spawns: same tile and time give the same dragons', () => {
@@ -188,30 +185,7 @@ test('berries: a bush gives 1 to 3, the same within one rest period; the basket 
     assert.equal(useFood(0), 0);
 });
 
-import { gardenFor } from '../src/map/roofs.js';
-import { shadeOf } from '../src/map/roofLayer.js';
 import { cleanRing, roofMesh } from '../src/map/skeletonRoof.js';
-
-// A 12 m x 8 m house, turned by 30 degrees.
-function house(longM, shortM, turn = 30) {
-    const corner = (a, b) => {
-        const along = offset(PLACE, (a * longM) / 2, turn);
-        const p = offset(along, (b * shortM) / 2, turn + 90);
-        return [p.lon, p.lat];
-    };
-    const first = corner(-1, -1);
-    return [first, corner(1, -1), corner(1, 1), corner(-1, 1), first];
-}
-
-test('gardens: the plot reaches a few metres beyond the house on every side', () => {
-    const ring = house(12, 8);
-    const plot = gardenFor(ring, 6);
-    const point = ([lon, lat]) => ({ lon, lat });
-    const sides = [distanceMeters(point(plot[0]), point(plot[1])), distanceMeters(point(plot[1]), point(plot[2]))].sort((x, y) => x - y);
-    assert.ok(Math.abs(sides[0] - 22) < 0.2 && Math.abs(sides[1] - 26) < 0.2, String(sides));
-    assert.equal(gardenFor(house(30, 15), 30), null);
-    assert.equal(gardenFor(house(3, 3), 3), null);
-});
 
 import { daytime } from '../src/map/life.js';
 
@@ -290,13 +264,6 @@ test('roof planes: a house far from the anchor of the map has the same whole roo
             assert.ok(Math.abs(seen / area(ring) - 1) < 0.01, `house ${i}, ${away} m away: the roof covers ${seen / area(ring)}`);
         }
     }
-});
-
-test('roof planes: the slope facing the light is brighter than the one facing away', () => {
-    const towardsLight = shadeOf([[0, 0, 0], [10, 0, 0], [0, -4, 4]]);   // faces north
-    const awayFromLight = shadeOf([[0, 0, 0], [10, 0, 0], [0, 4, 4]]);   // faces south
-    assert.ok(towardsLight > awayFromLight);
-    assert.ok(awayFromLight >= 0.55 && towardsLight <= 1.1);
 });
 
 import { NOTES, TUNES } from '../src/data/tunes.js';

@@ -1,4 +1,4 @@
-// The small painter of the map: brush textures, trees and plants drawn by code, the same on every device.
+// The small painter of the map: trees and plants drawn by code, the same on every device.
 
 function randomFrom(seed) {
     let a = seed >>> 0;
@@ -29,33 +29,6 @@ export function canvasOf(width, height) {
     canvas.width = width;
     canvas.height = height;
     return [canvas, canvas.getContext('2d')];
-}
-
-/** A tileable square of short brush strokes in lighter and darker tones of one colour. */
-export function brushPattern(base, seed, { size = 64, strokes = 46, length = 12, angle = -0.5, spread = 0.5, strength = 0.13 } = {}) {
-    const [canvas, ctx] = canvasOf(size, size);
-    const rnd = randomFrom(seed);
-    ctx.fillStyle = base;
-    ctx.fillRect(0, 0, size, size);
-    ctx.lineCap = 'round';
-    for (let i = 0; i < strokes; i++) {
-        const x = rnd() * size, y = rnd() * size;
-        const a = angle + (rnd() - 0.5) * spread;
-        const l = length * (0.5 + rnd());
-        ctx.strokeStyle = shade(base, (rnd() - 0.5) * 2 * strength);
-        ctx.globalAlpha = 0.55 + rnd() * 0.4;
-        ctx.lineWidth = 2 + rnd() * 3.5;
-        // Draw each stroke nine times so it wraps around the edges.
-        for (const ox of [-size, 0, size]) {
-            for (const oy of [-size, 0, size]) {
-                ctx.beginPath();
-                ctx.moveTo(x + ox, y + oy);
-                ctx.lineTo(x + ox + Math.cos(a) * l, y + oy + Math.sin(a) * l);
-                ctx.stroke();
-            }
-        }
-    }
-    return ctx.getImageData(0, 0, size, size);
 }
 
 /** One painted tree, 96 x 120 px (drawn at half size). kind 0..3: two leaf trees, a fir, a blossom tree. */

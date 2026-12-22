@@ -26,7 +26,7 @@ export default defineConfig(({ command }) => ({
     },
     // Other sessions work in worktrees inside this folder: their saves must not reload the page here.
     server: { watch: { ignored: ['**/.worktrees/**', '**/.claude/**', '**/devlog/**', '**/dist/**'] } },
-    // The map library is one big chunk, loaded only when the map opens.
+    // The map with its 3D library is one big chunk, loaded only when the map opens.
     build: { chunkSizeWarningLimit: 1200 },
     plugins: [
         VitePWA({
@@ -39,22 +39,21 @@ export default defineConfig(({ command }) => ({
                 // A new worker takes over at once, so no open page can hold an update back.
                 skipWaiting: true,
                 clientsClaim: true,
-                // mjs: the MapLibre worker.
-                globPatterns: ['**/*.{js,mjs,css,html,ico,png,jpg,webp,svg,woff2}'],
+                globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,woff2}'],
                 // No navigation fallback: the release service worker (/Drago-Go/) would
                 // otherwise answer /Drago-Go/dev/ with the release page.
                 navigateFallback: null,
                 // The start page with ?test (desk testing) is the same page: serve it from the precache too,
                 // otherwise it comes from the web cache and can be ten minutes behind.
-                ignoreURLParametersMatching: [/^test$/, /^games$/, /^map[23]d$/, /^utm_/, /^fbclid$/],
+                ignoreURLParametersMatching: [/^test$/, /^games$/, /^utm_/, /^fbclid$/],
                 // The map: every piece that was loaded once stays on the phone, so a place that was visited online
                 // is there again without a network. Oldest pieces go first when the store is full.
                 runtimeCaching: [
                     {
-                        // the description of the map, its signs and letters: fresh when online, kept for offline
-                        urlPattern: ({ url }) => url.hostname === 'tiles.openfreemap.org' && !/.pbf$/.test(url.pathname),
+                        // where the pieces of the map are found: fresh when online, kept for offline
+                        urlPattern: ({ url }) => url.hostname === 'tiles.openfreemap.org' && !/\.pbf$/.test(url.pathname),
                         handler: 'StaleWhileRevalidate',
-                        options: { cacheName: 'map-style', expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 60 } }
+                        options: { cacheName: 'map-style', expiration: { maxEntries: 5, maxAgeSeconds: 60 * 60 * 24 * 60 } }
                     },
                     {
                         urlPattern: ({ url }) => ['tiles.openfreemap.org', 'vtod1.bayernwolke.de', 'tiles.mapterhorn.com', 'geoservices.bayern.de'].includes(url.hostname),

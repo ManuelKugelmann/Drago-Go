@@ -68,10 +68,10 @@ const popped = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
 
 /**
  * skins: the painted surfaces (skins.js), sheet: the plants (pictures.js), relief: createRelief(), for the page and the shaders.
- * still: nothing rises, it is just there. bodies: leaf trees near the eye are round (three/crowns.js), not pictures.
+ * still: nothing rises, it is just there.
  */
-export function createWorld(scene, { skins, sheet, relief, still, bodies = true }) {
-    const ground = groundMaterial(skins), bare = groundMaterial(skins, true), houses = houseMaterial(skins), plants = plantMaterial(sheet, SHEET_SIDE), shadows = shadowMaterial(), thrown = houseShadowMaterial(), crowns = bodies ? crownMaterial(sheet, SHEET_SIDE) : null;
+export function createWorld(scene, { skins, sheet, relief, still }) {
+    const ground = groundMaterial(skins), bare = groundMaterial(skins, true), houses = houseMaterial(skins), plants = plantMaterial(sheet, SHEET_SIDE), shadows = shadowMaterial(), thrown = houseShadowMaterial(), crowns = crownMaterial(sheet, SHEET_SIDE);
     const signs = createSigns(scene), ridges = createRidges(scene, { skins, relief, order: LAYER.ridges, still });
     // key -> { meshes, box: { x, y, side, tall, unit } for what is left out when it is out of sight }; a grove also { plants: how many, picture, body }
     const up = new Map();
@@ -153,7 +153,7 @@ export function createWorld(scene, { skins, sheet, relief, still, bodies = true 
         }
         const picture = add(groveOf(all, 'picture'), plants, LAYER.plant), shadow = add(groveOf(all, 'shadow'), shadows, LAYER.shadow);
         // a grove is all trees or all small plants
-        const body = crowns && spots[3] < TREES ? add(groveOf(all, 'body'), crowns, LAYER.plant) : null;
+        const body = spots[3] < TREES ? add(groveOf(all, 'body'), crowns, LAYER.plant) : null;
         // from above they are drawn up to half as tall again (shared.lift)
         const box = { x: low[0], y: low[1], side: Math.max(high[0] - low[0], high[1] - low[1]), tall: high[2] * 1.5 };
         const grove = { meshes: [picture, shadow, ...(body ? [body] : [])], picture, body, plants: spots.length / 4, box };
@@ -197,7 +197,7 @@ export function createWorld(scene, { skins, sheet, relief, still, bodies = true 
 
     return {
         /** One of every material, so the graphics card can get ready for them (solid.js). */
-        materials: () => [ground, bare, houses, plants, shadows, thrown, signs.material, ridges.material, ...(crowns ? [crowns] : [])],
+        materials: () => [ground, bare, houses, plants, shadows, thrown, signs.material, ridges.material, crowns],
         /** The worker has something ready. */
         take(message) { ready.push(message); },
         /** Puts up some of what is ready, and lets things rise. now: ms. -> whether anything new is to be seen */

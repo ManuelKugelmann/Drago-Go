@@ -37,16 +37,17 @@ import { reachFor, nextSpeed, REACH_WALK_M } from './reach.js';
 import { ORBIT_START_PX } from './orbit.js';
 import { STRETCH_M, addStep, movesOn } from './walk.js';
 import { START_FOOD, addFood } from '../care/food.js';
-import * as flatView from './view/flat.js';
+import { createView as createBlank } from './view/blank.js';
+import { createView } from './view/solid.js';
+import { dragonPoints } from './three/eye.js';
 
 /** Dragons are shown up to this distance. */
 const VIEW_RADIUS_M = 350;
 const REFRESH_MS = 15000;
-/** A dragon stands on a tablet or a desktop larger than on a phone, and is painted so large that it stays sharp there. */
-const LARGER = Math.min(2, Math.max(1, window.innerHeight / 800));
-const MARKER_PX = Math.round(76 * LARGER);
-/** The animated strip draws the dragon at about three quarters of its box, so the box is larger. */
-const STRIP_PX = Math.round(110 * LARGER);
+/** The drawn dragon, where none can be painted. */
+const MARKER_PX = 76;
+/** The painting of a dragon for the scene, in points of the page (dragons/canvas.js paints at most two real points for each). */
+const picturePx = () => { const ratio = Math.min(2, window.devicePixelRatio || 1); return dragonPoints(window.innerWidth, window.innerHeight, ratio) / ratio; };
 
 /** A location that takes longer than this does not hold up the game: it starts without one meanwhile. */
 const LOCATION_PATIENCE_MS = 9000;
@@ -61,12 +62,6 @@ const NO_LOCATION_TEXT = {
 };
 /** The child asked for the location, but the browser still holds a no from before and does not ask again. */
 const BLOCKED_TEXT = 'Der Standort ist für diese Seite gesperrt. Frag einen Erwachsenen: in den Einstellungen der Seite den Standort erlauben, dann nochmal tippen.';
-
-/** The map is one 3D scene. Without WebGL 2, when it cannot be loaded, or with ?map2d, it is the flat map. */
-async function chosenView() {
-    if (new URLSearchParams(location.search).has('map2d') || !document.createElement('canvas').getContext('webgl2')) return flatView;
-    return import('./view/solid.js').catch((error) => { console.warn(error); return flatView; });
-}
 
 /** Opens the map inside root. test: no GPS, start in a park (or at test = { lat, lon }) and walk by tapping the map. */
 export async function openMap(root, { test = false } = {}) {
@@ -87,7 +82,6 @@ export async function openMap(root, { test = false } = {}) {
     const hint = $('.map-hint');
     const wait = $('.map-wait');
 
-    const { createView } = await chosenView();
     let friends = await load('friends', []);
     // A random string that stays on this device and is replaced every day. Spawn ids, bush keys and spawn seeds
     // are worked out from map coordinates, so they are only ever stored mixed with it (see tag.js). Once the
@@ -104,7 +98,7 @@ export async function openMap(root, { test = false } = {}) {
     const met = await update('met', [], (list) => list.filter((m) => isTag(m.id) && m.until > Date.now()));
     const metIds = new Set(met.map((m) => m.id));
 
-    /** The drawn map (see view/flat.js); set with the first place. */
+    /** The drawn map (see view/solid.js); set with the first place. */
     let view = null;
     let me = null;
     /** A dragon or a bush can be reached from this distance. Generous on foot (dragons also land on roads and
@@ -202,9 +196,11 @@ export async function openMap(root, { test = false } = {}) {
      * The line at the top of the map says the one thing that matters most right now: that the map is missing,
      * what a child without a dragon should do first, or – at the desk – how test mode works.
      */
+    /** 'never': this device cannot draw the map at all. */
     let mapMissing = false;
     function refreshHint() {
-        const text = mapMissing ? 'Die Karte lädt nicht. Hast du gerade Internet? Deine Drachen kannst du trotzdem besuchen.'
+        const text = mapMissing === 'never' ? 'Dieses Gerät kann die Karte nicht zeichnen. Deine Drachen kannst du trotzdem besuchen!'
+            : mapMissing ? 'Die Karte lädt nicht. Hast du gerade Internet? Deine Drachen kannst du trotzdem besuchen.'
             : friends.length === 0 ? (test ? 'Tippe auf die Karte und lauf zu einem Drachen. Dann tippe ihn an!' : 'Geh zu einem Drachen und tippe ihn an!')
             : test ? 'Tippe auf die Karte, um dorthin zu laufen.' : '';
         hint.textContent = text;
@@ -305,7 +301,7 @@ export async function openMap(root, { test = false } = {}) {
         element.className = 'dragon-marker own';
         element.setAttribute('aria-label', `${dragon.name}, dein Drache. Er ist auf Entdeckungsreise.`);
         try {
-            element.append(dragonImage(dragon, MARKER_PX, { compact: true, growth: 0 }));
+            element.append(dragonImage(dragon, picturePx(), { compact: true, growth: 0 }));
         } catch (error) {
             console.warn(error);
             element.innerHTML = dragonSvg(dragon, MARKER_PX);
@@ -348,7 +344,7 @@ export async function openMap(root, { test = false } = {}) {
         element.setAttribute('aria-label', dragon.name);
         // The rigged dragon itself stands on the map; the drawn head is the fallback.
         try {
-            element.append(dragonImage(dragon, MARKER_PX, { compact: true, growth: 0 }));
+            element.append(dragonImage(dragon, picturePx(), { compact: true, growth: 0 }));
         } catch (error) {
             console.warn(error);
             element.innerHTML = dragonSvg(dragon, MARKER_PX);
@@ -375,7 +371,7 @@ export async function openMap(root, { test = false } = {}) {
         if (!shown.has(dragon.id) || !element.isConnected) return later();
         let strip;
         try {
-            strip = dragonStripSteps(dragon, STRIP_PX, { compact: true, growth: 0 });
+            strip = dragonStripSteps(dragon, picturePx(), { compact: true, growth: 0 });
         } catch (error) {
             console.warn(error); // the still stays
             return later();
@@ -535,7 +531,7 @@ export async function openMap(root, { test = false } = {}) {
 
     function createMap() {
         wait.hidden = true;
-        view = createView($('.map-gl'), {
+        const wishes = {
             at: me,
             metres: reach,
             on: {
@@ -548,12 +544,17 @@ export async function openMap(root, { test = false } = {}) {
                     mapMissing = is;
                     refreshHint();
                 },
-                tap: walkTo,
-                scale: (factor) => $('.map-screen').style.setProperty('--world-scale', factor.toFixed(3))
+                tap: walkTo
             }
-        });
+        };
+        try {
+            view = createView($('.map-gl'), wishes);
+        } catch (error) {
+            console.warn(error);
+            view = createBlank($('.map-gl'), wishes);
+        }
         turnWithFinger();
-        const life = startLife($('.map-screen'), { clouds: !view.hasClouds });
+        const life = startLife($('.map-screen'));
         refreshHint();
         keepAwake();
         // On a phone that cannot keep up, show a little less rather than stutter.

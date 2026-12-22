@@ -1,5 +1,4 @@
-// The pieces of the map around the child: fetched (from the same places as the flat map, so the offline store of
-// the service worker serves both), decoded and handed on while they are near.
+// The pieces of the map around the child: fetched (the service worker keeps them for offline), decoded and handed on while they are near.
 import { tileAt } from '../geo.js';
 
 /** How long to wait before a piece that failed is asked for again; twice as long every time, up to the second number. */

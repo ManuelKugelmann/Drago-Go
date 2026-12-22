@@ -1,7 +1,8 @@
 # Drago-Go – working instructions
 
-Location-based dragon learning game for children. Installable PWA for **Android phones (Chrome, portrait)**,
-static on GitHub Pages. Vite + plain JavaScript (ESM), no framework. Map: MapLibre GL + OpenFreeMap tiles.
+Location-based dragon learning game for children. Installable PWA for **Android phones (Chrome, portrait) first**;
+it also works on tablets and desktops (any window shape, mouse and keyboard).
+Static on GitHub Pages. Vite + plain JavaScript (ESM), no framework. Map: own three.js scene from OpenFreeMap tiles.
 
 - Release: https://manuelkugelmann.github.io/Drago-Go/ (`main`)
 - Dev: https://manuelkugelmann.github.io/Drago-Go/dev/ (`dev`)
@@ -75,7 +76,7 @@ src/events.js           tiny event bus between modules
 src/data/               game content as data (categories, species, curriculum, words, levels, story, goals)
 src/map/                map, location, dragon spawning, painted look, camp, places, walking reward,
                         tags for storage (tag.js), Bavaria outline (bavaria.js)
-src/map/view/           what draws the map: solid.js + solid/ (three.js, one 3D scene, the default; workers fetch, build and paint it) and flat.js (MapLibre: ?map2d, and where there is no WebGL 2)
+src/map/view/           what draws the map: solid.js + solid/ (three.js, one 3D scene; workers fetch, build and paint it); blank.js where nothing can be drawn
 src/map/tiles/          map pieces: fetch, decode to metres, what lies under a point
 src/map/three/          the 3D map as numbers: ground, heights, houses, plants, the eye (pure, no three.js in here)
 src/dragons/            how a dragon looks: canvas.js + painted/ (painted sheets and their motion; painted/rig/: parts on bones, eyes that look), rig/ and sprite.js as fallback

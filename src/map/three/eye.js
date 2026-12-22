@@ -1,5 +1,7 @@
 // Where the eye of the 3D map is and what lies around it. Pure. World: x east, y north, z up, in metres;
 // bearing in degrees, 0 = looking north, 90 = looking east; pitch in degrees, 0 = straight down.
+import { VIEW, isPhone, sizesOn } from './scale.js';
+
 const rad = (degrees) => (degrees * Math.PI) / 180;
 
 /** view: { x, y (what it looks at, on the ground), distance, pitch, bearing } -> { at: [x, y, z], up: [x, y, z], right: [x, y] } */
@@ -28,6 +30,20 @@ export function overLand(view, at) {
 
 /** How many CSS pixels a metre is at this distance from the eye. */
 export const pixelsPerMetre = (distance, angle, screenHeight) => screenHeight / 2 / Math.tan(rad(angle) / 2) / distance;
+
+/**
+ * How many real points high a dragon's picture is painted, so it stays sharp when the eye comes close. ratio: real points per point
+ * of the page. A phone keeps to the small one: a dragon's film has eight pictures, and memory is short there. Pure.
+ */
+export function dragonPoints(width, height, ratio) {
+    if (isPhone(width, height)) return DRAGON_POINTS.phone;
+    const close = sizesOn(width, height).dragon * pixelsPerMetre(VIEW.nearest, VIEW.angle, height) * ratio;
+    return Math.round(Math.min(DRAGON_POINTS.most, Math.max(DRAGON_POINTS.phone, close * NEARER_STILL)));
+}
+/** The painted sheets hold no more than the largest. */
+const DRAGON_POINTS = { phone: 200, most: 320 };
+/** Some dragons stand between the eye and the child. */
+const NEARER_STILL = 1.4;
 
 /** Between two angles by the short way round; share 0..1. */
 export function turnTowards(from, to, share) {

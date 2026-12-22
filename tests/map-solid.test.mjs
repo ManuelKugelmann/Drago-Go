@@ -1,7 +1,8 @@
 // The pure parts of the 3D map: the eye, the ground, the houses, the plants. The places are made up.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { eyeOf, outOfSight, pixelsPerMetre, sideways, turnTowards } from '../src/map/three/eye.js';
+import { VIEW, sizesOn } from '../src/map/three/scale.js';
+import { dragonPoints, eyeOf, outOfSight, pixelsPerMetre, sideways, turnTowards } from '../src/map/three/eye.js';
 import { LAND, groundOf } from '../src/map/three/ground.js';
 import { blocksOf, raiseBlock, raised, wallOf } from '../src/map/three/houses.js';
 import { countedTrees, smallPlants, strewnTrees } from '../src/map/three/plants.js';
@@ -235,4 +236,14 @@ test('large houses: sloped where they are slim, along their walls only where the
     assert.equal(highest(untold), 5);
     assert.equal(highest(untold, ...street), raised(16), 'as high as its neighbours');
     assert.equal(highest(untold, land('retail'), ...street), 5);
+});
+
+test('dragons are smaller on a large screen, and painted so large that they stay sharp there', () => {
+    assert.ok(sizesOn(1440, 900).dragon < sizesOn(360, 780).dragon);
+    assert.equal(sizesOn(780, 360), sizesOn(360, 780), 'a phone turned round is still a phone');
+    for (const [width, height, ratio] of [[768, 1024, 2], [1024, 768, 1], [1440, 900, 1], [1920, 1080, 1], [2560, 1300, 1]]) {
+        const onScreen = sizesOn(width, height).dragon * pixelsPerMetre(VIEW.nearest, VIEW.angle, height) * ratio, painted = dragonPoints(width, height, ratio);
+        assert.ok(painted >= Math.min(320, onScreen), `${width}x${height}: ${painted} for ${onScreen}`);
+    }
+    assert.equal(dragonPoints(360, 780, 2), 200);
 });

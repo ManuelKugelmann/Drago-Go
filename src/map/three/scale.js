@@ -1,7 +1,15 @@
 // The sizes of the 3D map in one place, in metres of the real world. Pure data.
 
-/** How tall the things of the game stand. Dragons are as large as a big tree: seen from afar, but part of the world. */
-export const SIZE = { dragon: 24, bush: 11, lure: 13, me: 5 };
+/**
+ * How tall the things of the game stand. On a phone a dragon is as large as a big tree, or it would not be found; a large screen
+ * shows everything larger, so there it is only a little taller than a house.
+ */
+const SIZES = { phone: { dragon: 24, bush: 11, lure: 13 }, large: { dragon: 16, bush: 7, lure: 9 } };
+/** Is a screen this small, in points of the page, held in a hand? Either way up. */
+export const isPhone = (width, height) => Math.min(width, height) < 700;
+export const sizesOn = (width, height) => (isPhone(width, height) ? SIZES.phone : SIZES.large);
+/** The dot where the child is. */
+export const ME_M = 5;
 
 /** The view: how far the eye is from the child, how steep it looks (0 = straight down), how wide it sees (degrees, upright). */
 export const VIEW = { distance: 270, nearest: 120, farthest: 460, pitch: 65, flattest: 76, angle: 48 };

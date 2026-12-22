@@ -1,5 +1,5 @@
 // Berry bushes and meeting points on the map: reads the points of interest of the base map,
-// shows a marker for each place, and hands out berries when a bush in reach is tapped.
+// puts a bush or a signpost on the map for each place, and hands out berries when a bush in reach is tapped.
 import { MAX_FOOD, START_FOOD, addFood } from '../care/food.js';
 import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
@@ -8,28 +8,11 @@ import { distanceMeters } from './geo.js';
 import { BUSH_REST_MS, berriesAt, placesAround } from './places.js';
 import { isTag } from './tag.js';
 
-const BUSH_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
-<ellipse cx="24" cy="42" rx="15" ry="4" fill="rgb(60 70 40 / 0.3)"/>
-<path d="M8 34c-5-7 0-16 8-15 1-8 13-9 16-1 8-2 13 8 8 15-3 5-28 6-32 1z" fill="#3f8f4f" stroke="#2b6a3c" stroke-width="2" stroke-linejoin="round"/>
-<path d="M13 30c-2-5 2-9 7-8 1-5 9-6 11-1 5-1 8 4 6 8" fill="#5bb565" opacity=".85"/>
-<g class="berries" fill="#e8425a" stroke="#a3233b" stroke-width="1.2">
-<circle cx="15" cy="30" r="4"/><circle cx="25" cy="24" r="4.3"/><circle cx="33" cy="31" r="4"/><circle cx="23" cy="35" r="3.6"/>
-</g>
-<g fill="#fff" opacity=".8"><circle cx="13.8" cy="28.6" r="1.1"/><circle cx="23.8" cy="22.6" r="1.2"/><circle cx="31.8" cy="29.6" r="1.1"/></g>
-</svg>`;
-
-const LURE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
-<ellipse cx="24" cy="43" rx="12" ry="3.5" fill="rgb(60 70 40 / 0.3)"/>
-<rect x="22" y="12" width="4" height="31" rx="2" fill="#8a6238" stroke="#5f4124" stroke-width="1.2"/>
-<path d="M26 13h15l-4 6 4 6H26z" fill="#ffb347" stroke="#b9731a" stroke-width="1.5" stroke-linejoin="round"/>
-<path class="spark" d="M12 8l1.6 4.4L18 14l-4.4 1.6L12 20l-1.6-4.4L6 14l4.400-1.6z" fill="#fff3b0" stroke="#e0a82e" stroke-width="1"/>
-</svg>`;
-
 /** So many new places are looked up in one go, the nearest first; the others follow. */
 const AT_ONCE = 5, NEXT_MS = 120;
 
 /**
- * view: the drawn map (view/flat.js). reach(): metres, asked every time because it grows with the speed. onFood(count): called with the new number of berries.
+ * view: the drawn map (view/solid.js). reach(): metres, asked every time because it grows with the speed. onFood(count): called with the new number of berries.
  * standAt(lat, lon): where a thing of this place stands, { lat, lon }; null while the map there is not known, false for nowhere.
  * walkTo(place, event): sets off to a place out of reach where the child walks by tapping, else false.
  * tag(key): the tag a place is remembered by (never its coordinates). toast(text): shows a short message. -> { refresh(me): shows the places around me, returns the lures }
@@ -97,11 +80,6 @@ export async function createPlaceMarkers(view, { viewRadius, standAt, reach, wal
         if (!spot) { shown.set(place.key, { place, stood: null }); return true; }
         const element = document.createElement(place.kind === 'bush' ? 'button' : 'div');
         element.className = `place-marker place-${place.kind}`;
-        // The painted picture; the drawn one takes over if it does not load.
-        const drawn = place.kind === 'bush' ? BUSH_SVG : LURE_SVG;
-        const painted = place.kind === 'bush' ? ['berry-bush', 'bush'] : ['signpost'];
-        element.innerHTML = painted.map((name, i) => `<img class="${i ? 'rest' : 'fresh'}" src="${import.meta.env.BASE_URL}art/sprites/${name}.webp" alt="" width="48" height="48">`).join('');
-        for (const img of element.querySelectorAll('img')) img.addEventListener('error', () => { element.innerHTML = drawn; }, { once: true });
         if (place.kind === 'bush') {
             element.type = 'button';
             element.setAttribute('aria-label', 'Beerenbusch');

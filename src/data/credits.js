@@ -4,7 +4,6 @@ export const CREDITS = [
     { what: 'Karte', who: 'OpenFreeMap © OpenMapTiles, Daten von OpenStreetMap', link: 'https://www.openstreetmap.org/copyright', licence: 'ODbL' },
     { what: 'Bäume und Grundstücksgrenzen in Bayern', who: 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de', link: 'https://www.geodaten.bayern.de', licence: 'CC BY 4.0' },
     { what: 'Geländerelief', who: 'Mapterhorn', link: 'https://mapterhorn.com/attribution', licence: 'frei mit Namensnennung' },
-    { what: 'Kartenprogramm', who: 'MapLibre GL JS', link: 'https://maplibre.org/', licence: 'BSD-3-Clause' },
     { what: '3D-Karte', who: 'three.js', link: 'https://threejs.org/', licence: 'MIT' },
     { what: 'Kartendaten lesen', who: 'pbf, vector-tile-js und earcut von Mapbox', link: 'https://github.com/mapbox', licence: 'BSD-3-Clause, ISC' },
     { what: 'Dächer', who: 'straight-skeleton, nach der Methode von Streets GL', link: 'https://www.npmjs.com/package/straight-skeleton', licence: 'MIT' },
