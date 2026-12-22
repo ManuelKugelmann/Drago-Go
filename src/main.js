@@ -51,10 +51,12 @@ app.innerHTML = `
         <h1>Drago-Go</h1>
         <p class="start-claim">Drachen finden. Aufgaben lösen. Drachen pflegen.</p>
         <button type="button" id="go">Los geht’s!</button>
-        <button type="button" id="grade" class="secondary">Meine Klasse ändern</button>
-        <button type="button" id="sound" class="secondary" aria-pressed="true">Töne: an</button>
-        <button type="button" id="install" class="secondary" hidden>App installieren</button>
-        <button type="button" id="games" class="secondary" hidden>Alle Spiele (Test)</button>
+        <div class="start-more">
+            <button type="button" id="grade" class="secondary">Meine Klasse ändern</button>
+            <button type="button" id="sound" class="secondary" aria-pressed="true">Töne: an</button>
+            <button type="button" id="install" class="secondary" hidden>App installieren</button>
+            <button type="button" id="games" class="secondary" hidden>Alle Spiele (Test)</button>
+        </div>
         <button type="button" id="about" class="start-about">Über das Spiel</button>
         <p class="start-build">Version ${__VERSION__} · Stand ${__BUILD__}</p>
     </div>

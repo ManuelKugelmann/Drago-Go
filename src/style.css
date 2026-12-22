@@ -66,7 +66,7 @@ button:disabled { opacity: 0.7; }
 }
 
 .start-dragon {
-    width: min(80vw, 30vh, 340px); /* leaves room for four controls on a 360x640 phone */
+    width: min(80vw, 30vh, 340px); /* leaves room for the controls on a 360x640 phone */
     cursor: pointer;
 }
 
@@ -88,6 +88,20 @@ button:disabled { opacity: 0.7; }
     max-width: 22em;
     font-size: clamp(16px, 4.6vw, 20px);
     color: var(--text);
+}
+
+/* the small controls stand side by side, so all of them fit a short phone */
+.start-more {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+.start-more button { min-height: 48px; padding: 0 12px; font-size: 15px; }
+
+@media (max-height: 600px) {
+    .start { gap: 8px; }
+    .start-dragon { width: 21vh; }
 }
 
 /* a quiet text link, not a fourth big button */
