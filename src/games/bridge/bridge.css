@@ -121,3 +121,13 @@
 @media (prefers-reduced-motion: reduce) {
     .bridge-stone.wobble { animation: none; outline: 3px solid var(--accent, #ffb347); }
 }
+
+/* a very low screen (a small phone with its writing set large, 277x492): everything a little smaller, nothing below the screen */
+@media (max-height: 520px) {
+    .bridge { gap: 8px; }
+    .bridge-stream { padding: 6px 8px; }
+    .bridge-clue { min-height: 52px; padding: 6px 10px; font-size: clamp(20px, 6.5vw, 28px); }
+    .bridge-clue.sentence { font-size: clamp(16px, 5vw, 20px); }
+    .bridge-stones { gap: 6px; }
+    .bridge-stone { width: 44px; min-height: 44px; font-size: 22px; }
+}

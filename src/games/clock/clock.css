@@ -40,8 +40,9 @@
 .clock-setting .clock-set { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } /* four in a row, also on a narrow phone */
 .clock:not(.clock-setting) .clock-choices { display: flex; flex-direction: column; }
 
-.game .clock-set button { min-height: 48px; padding: 0 2px; font-size: clamp(12px, 3.9vw, 14px); letter-spacing: -0.02em; white-space: nowrap; }
-.game .clock-set .clock-done { grid-column: 1 / -1; min-height: 52px; font-size: 18px; }
+/* "− Minuten": the sign above its word (a space as wide as the button breaks the line), so 14 px fit four in a row */
+.game .clock-set button { min-height: 48px; padding: 0 2px; font-size: 14px; line-height: 1.15; letter-spacing: -0.02em; word-spacing: 100vw; }
+.game .clock-set .clock-done { grid-column: 1 / -1; min-height: 52px; font-size: 18px; word-spacing: normal; }
 .game .clock-choice { min-height: 52px; }
 .game .clock-choice.picked { outline: 3px solid var(--muted, #9fbcc2); }
 .game .clock-choice.right { outline: 3px solid #5fd08f; }
@@ -49,11 +50,21 @@
 /* Short phones: a smaller dial, and the three times side by side. */
 @media (max-height: 620px) {
     .clock { gap: 8px; }
-    .clock-face { width: min(60vw, 32dvh); }
+    .clock-face { width: min(60vw, 31dvh); }
     .clock:not(.clock-setting) .clock-choices { flex-direction: row; }
     .game .clock-choice { flex: 1; padding: 0 2px; font-size: 16px; white-space: nowrap; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .turning .clock-hands line { transition: none; }
+}
+
+/* a very low screen (a small phone with its writing set large, 277x492): everything a little smaller, nothing below the screen */
+@media (max-height: 520px) {
+    .clock { gap: 5px; }
+    .clock-face { width: min(60vw, 26dvh); }
+    .clock-why { min-height: 1.3em; }
+    .game .clock-set { gap: 6px; }
+    .game .clock-set button, .game .clock-choice { min-height: 40px; }
+    .game .clock-set .clock-done { min-height: 44px; }
 }

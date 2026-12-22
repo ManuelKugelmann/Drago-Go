@@ -98,6 +98,6 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
 
     stage.append(rule, count, grid);
     say('Dreh zwei Karten um und merk dir, wo sie liegen!');
-    teach.point(buttons[0], `Tippe zwei Karten an und dreh sie um. ${board.prompt}`);
+    teach.point(buttons[0], 'Tippe zwei Karten an und dreh sie um.'); // what belongs together stands in the rule line below
     showCount();
 }
