@@ -1,7 +1,8 @@
 // The worker that paints what lies on the ground, the walls and the roofs of the 3D map (skins/): brush dabs that follow the thing
 // they show – blades in a meadow, leaves on a forest floor, stones, tiles, windows. Middle grey leaves the colour of the
-// vertex as it is, lighter and darker, warmer and colder paint shifts it. It sends one painting after the other as
-// { surface, pixels } to skins.js; the alpha tells where glass is.
+// vertex as it is, lighter and darker, warmer and colder paint shifts it. Told { pictures: surface -> address }
+// it takes those that load instead of painting them. It sends one after the other as { surface, pixels } to skins.js, and null at the end; the
+// alpha tells where glass is.
 import { canvasOf } from '../../drawn.js';
 import { SURFACE } from '../../three/surfaces.js';
 import { SIZE, board } from './skins/brush.js';
@@ -15,8 +16,6 @@ import { shingles } from './skins/shingles.js';
 import { sky } from './skins/sky.js';
 import { timber } from './skins/timber.js';
 
-/** Pictures of the ground (public/art/map/ground): where one does not load, the painting made here stays. */
-const PICTURES = { grass: 'meadow', wood: 'wood', gravel: 'gravel', rock: 'rock', paving: 'paving' };
 /** What is seen first is painted first. */
 const PAINTERS = { grass, sky, wall, tiles, paving, shingles, timber, brick, lodge, masonry, church, wood, gravel, earth, water, field, lid, rock };
 const GLAZED = [wall, timber, brick, lodge, masonry, church];
@@ -30,22 +29,31 @@ function send(name, ctx, glass) {
     postMessage({ surface: SURFACE[name], pixels }, [pixels.buffer]);
 }
 
-for (const [name, paint] of Object.entries(PAINTERS)) {
-    const paper = board(97 + SURFACE[name] * 13), [, glass] = canvasOf(SIZE, SIZE);
-    glass.fillRect(0, 0, SIZE, SIZE);
-    paint(paper, glass);
-    send(name, paper.ctx, GLAZED.includes(paint) ? glass : null);
-}
-for (const [name, file] of Object.entries(PICTURES)) {
+/** -> the picture with this address, or null */
+async function load(address) {
     try {
-        const answer = await fetch(`${import.meta.env.BASE_URL}art/map/ground/${file}.webp`);
-        if (!answer.ok) continue;
-        const picture = await createImageBitmap(await answer.blob()), [, ctx] = canvasOf(SIZE, SIZE);
-        ctx.drawImage(picture, 0, 0, SIZE, SIZE);
-        picture.close();
-        send(name, ctx, null);
-    } catch (error) {
-        console.warn(error);
+        const answer = await fetch(address);
+        return answer.ok ? await createImageBitmap(await answer.blob()) : null;
+    } catch {
+        return null;
     }
 }
-postMessage(null);
+
+onmessage = async ({ data: { pictures } }) => {
+    const loading = Object.fromEntries(Object.entries(pictures).map(([name, address]) => [name, load(address)]));
+    for (const [name, paint] of Object.entries(PAINTERS)) {
+        const picture = await loading[name];
+        if (picture) {
+            const [, ctx] = canvasOf(SIZE, SIZE);
+            ctx.drawImage(picture, 0, 0, SIZE, SIZE);
+            picture.close();
+            send(name, ctx, null);
+            continue;
+        }
+        const paper = board(97 + SURFACE[name] * 13), [, glass] = canvasOf(SIZE, SIZE);
+        glass.fillRect(0, 0, SIZE, SIZE);
+        paint(paper, glass);
+        send(name, paper.ctx, GLAZED.includes(paint) ? glass : null);
+    }
+    postMessage(null);
+};

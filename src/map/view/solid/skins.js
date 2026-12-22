@@ -1,7 +1,12 @@
 // The painted surfaces of the 3D map as one texture, a layer for each number of SURFACE. A worker paints them
 // (skin-worker.js); until a layer is there it is plain.
 import { DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } from 'three';
+import { artPath } from '../../../art.js';
 import { SKIN_PX, SURFACE } from '../../three/surfaces.js';
+
+/** The ground comes as painted pictures (public/art/map/ground); where one does not load, the worker paints it. */
+const GROUND = { grass: 'meadow', wood: 'wood', gravel: 'gravel', rock: 'rock', paving: 'paving' };
+const addresses = () => Object.fromEntries(Object.entries(GROUND).map(([name, file]) => [name, new URL(artPath(`map/ground/${file}`), document.baseURI).href]));
 
 /** -> { texture, step(): puts the next painting on that is ready -> whether there was one } */
 export function createSkins() {
@@ -26,6 +31,7 @@ export function createSkins() {
         texture.image.data = plain();
         upload(...Array(layers).keys());
         const mine = worker = new Worker(new URL('./skin-worker.js', import.meta.url), { type: 'module' });
+        mine.postMessage({ pictures: addresses() });
         mine.onmessage = ({ data: painting }) => {
             if (mine !== worker) return;
             if (painting) return ready.push(painting);
