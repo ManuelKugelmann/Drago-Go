@@ -21,8 +21,8 @@ uniform vec3 u_light;
 varying vec4 v_seen;
 void main() {
     vec2 at = v_seen.xy / v_seen.w;
-    float down = u_sheet.z - (at.y - u_sheet.w) / u_sheet.y;
-    // beside the picture it goes on as its own mirror image: a wide screen sees farther to the sides than the picture reaches
+    // beside and above the picture it goes on as its own mirror image: a wide screen sees farther than the picture reaches
+    float down = abs(u_sheet.z - (at.y - u_sheet.w) / u_sheet.y);
     float across = 1.0 - abs(mod(0.5 + at.x / u_sheet.x, 2.0) - 1.0);
     // the picture runs out softly at its lower edge, from u_fade on
     vec4 color = texture2D(u_picture, vec2(across, down)) * (1.0 - smoothstep(u_fade, u_fade + 0.2, down));
