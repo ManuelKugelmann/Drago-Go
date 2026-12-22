@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { COMMAS } from '../src/data/german-secondary.js';
 import assert from 'node:assert/strict';
 import { newTask, check } from '../src/tasks/tasks.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
@@ -214,5 +215,12 @@ test('topics: a group that is right for a word, too, is never dealt as a wrong o
             assert.ok(!task.choices.some((choice) => also.get(word).includes(choice)), `${word}: ${task.choices}`);
         }
         assert.ok(seen > 200);
+    }
+});
+
+test('comma tasks: every answer shows two words that stand side by side in the sentence, once, with the comma between them', () => {
+    for (const { text, forms } of COMMAS) {
+        assert.equal(new Set(forms).size, forms.length, text);
+        for (const form of forms) assert.equal(` ${text.replace(/[.?!]$/, '')} `.split(` ${form.replace(',', '')} `).length, 2, `${text} ${form}`);
     }
 });
