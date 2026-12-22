@@ -102,9 +102,10 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   picture there gets a ball, so adding a game does not require touching the base.
 - Optional `GAMES` field `fromGradeFor: { english: 3, italian: 3 }`: a subject joins a game later than `fromGrade`.
 - A game folder needs `rules.js` and `<id>.js`; a stylesheet is optional (canvas games).
-- **Buchstaben-Brücke** (`bridge`): six words a round, each built by tapping letter stones in order; every
-  word lays a plank. Stones are the word's letters plus 2 others (grades 1–2) or 3 (later), shown as capitals; the
-  laid word shows its real spelling. A wrong stone wobbles and stays; the bridge is always finished, and the round
+- **Buchstaben-Brücke** (`bridge`): six words a round; every word lays a plank. The child taps letter stones for the gaps
+  only, the given letters stand fixed. Every noun has a clue of its meaning, and the gaps never leave two words of the
+  game open (tested for every noun). Stones are the missing letters plus others (at least 6 stones), shown as
+  capitals; the laid word shows its real spelling. A wrong stone wobbles and stays; the bridge is always finished, and the round
   counts as won with at most 6 wobbles, otherwise the end offers "Nochmal". German: a noun from its article and a
   gapped word, from grade 2 also plurals; word length up to 5 letters in grade 1, 6 in grade 2, 8 in grades 3–4,
   10 later. English and Italian from grade 3: the German word is the clue, the translation is built. Simulated:

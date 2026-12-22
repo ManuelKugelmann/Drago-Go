@@ -65,13 +65,15 @@ are ideas only and lose against the brief. Open decisions are listed in [`docs/b
 index.html              shell
 src/main.js             start screen, opens the map
 src/about.js            "Über das Spiel": what the game is, privacy, credits (data in src/data/credits.js)
+src/back.js             the phone's back button closes what lies on top, instead of leaving the game
+src/diary.js            fault diary on the device (shown in "Über das Spiel"), without places or names
 src/sound.js            code-made tunes for game events (data in src/data/tunes.js)
 src/style.css           global style + colour tokens
 src/events.js           tiny event bus between modules
 src/data/               game content as data (categories, species, curriculum, words, levels, story, goals)
 src/map/                map, location, dragon spawning, painted look, camp, places, walking reward,
                         tags for storage (tag.js), Bavaria outline (bavaria.js)
-src/dragons/            how a dragon looks: sprite.js (drawn head, map markers), canvas.js + rig/ (animated rig)
+src/dragons/            how a dragon looks: canvas.js + painted/ (painted sheets and their motion), rig/ and sprite.js as fallback
 src/encounter/          meeting a dragon (tasks are asked here)
 src/tasks/              task engine (by subject and grade)
 src/storage/            on-device storage, grade entry
