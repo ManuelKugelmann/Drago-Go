@@ -20,6 +20,14 @@ test('every game is complete: one line in GAMES, its folder with rules and scree
     assert.deepEqual(folders.map((entry) => entry.name).sort(), ids(GAMES).sort(), 'a game folder is not in GAMES');
 });
 
+test('a long name may break on a narrow phone: its parts are the name, and none is longer than ten letters', () => {
+    for (const game of GAMES) {
+        const pieces = (game.parts ?? game.name).split(/[| ]|(?<=-)/);
+        assert.equal((game.parts ?? game.name).replaceAll('|', ''), game.name, game.id);
+        for (const piece of pieces) assert.ok(piece.length <= 10, `${game.name}: "${piece}" does not fit beside the dragon and "Zurück"`);
+    }
+});
+
 test('a dragon gets the games of its subject from their grade on', () => {
     const maths = { subject: 'math' };
     assert.ok(ids(gamesFor(maths, 1)).includes('pyramid'));

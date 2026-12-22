@@ -27,20 +27,40 @@
 
 .game-dragon { width: 56px; height: 56px; flex: none; }
 
+/* a long name breaks where shell.js marks it, so "Zurück" stays on the screen of a narrow phone */
 .game-head h2 {
     flex: 1;
+    min-width: 0;
     margin: 0;
-    font-size: clamp(20px, 6vw, 28px);
+    font-size: clamp(18px, 6vw, 28px);
+    line-height: 1.2;
     text-align: left;
+    overflow-wrap: break-word;
+    hyphens: manual;
 }
 
 .game-close {
+    flex: none;
     min-height: 48px;
     padding: 0 18px;
     font-size: 16px;
 }
 
+/* a phone whose writing is set large counts fewer px: the dragon and the edges give room to the name */
+@media (max-width: 300px) {
+    .game { padding-left: 10px; padding-right: 10px; }
+    .game-dragon { width: 40px; height: 40px; }
+    .game-dragon canvas { width: 40px !important; height: 40px !important; }
+    .game-close { padding: 0 12px; }
+}
+
+/* a very low screen (a small phone with its writing set large): less air around the game */
+@media (max-height: 500px) {
+    .game { gap: 6px; padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+}
+
 .game-say {
+    flex: none; /* never squeezed: a line that is cut tells nothing */
     min-height: 1.5em;
     margin: 0;
     max-width: 22em;

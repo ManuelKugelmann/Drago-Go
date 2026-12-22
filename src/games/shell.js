@@ -60,7 +60,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
                 learned?.();
             },
         };
-        $('#game-title').textContent = game.name;
+        $('#game-title').textContent = (game.parts ?? game.name).replaceAll('|', '\u00ad'); // may break at the joints of the word
         $('.game-dragon').append(dragonImage(friend, 56, { growth: friend.growth })); // same size as .game-dragon in shell.css
 
         function close(won) {

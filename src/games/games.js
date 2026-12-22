@@ -1,24 +1,25 @@
 // The mini-games a child can play with a dragon. This file must stay free of screens and styles
 // (they are loaded when a game is played), so the list can be read and tested anywhere.
 // art: the painted picture behind the game (public/art/), where one exists; without it the plain ground shows.
+// parts: the name with | where it may break on a narrow phone.
 // A new game is one line in GAMES plus its folder src/games/<id>/ – see docs/minigames.md.
 import { asked } from '../storage/learned.js';
 
 export const GAMES = [
-    { id: 'pyramid', art: 'game-pyramid', name: 'Zahlenmauer', subjects: ['math'], fromGrade: 1, load: () => import('./pyramid/pyramid.js') },
+    { id: 'pyramid', art: 'game-pyramid', name: 'Zahlenmauer', parts: 'Zahlen|mauer', subjects: ['math'], fromGrade: 1, load: () => import('./pyramid/pyramid.js') },
     { id: 'compare', art: 'game-compare', name: 'Was ist mehr?', subjects: ['math'], fromGrade: 1, load: () => import('./compare/compare.js') },
-    { id: 'lovers', art: 'game-lovers', name: 'Verliebte Zahlen', subjects: ['math'], fromGrade: 1, load: () => import('./lovers/lovers.js') },
-    { id: 'articles', art: 'game-articles', name: 'Wörter sortieren', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./articles/articles.js') },
-    { id: 'clock', art: 'game-clock', name: 'Uhrenturm', subjects: ['math'], fromGrade: 1, load: () => import('./clock/clock.js') },
-    { id: 'gems', art: 'game-gems', name: 'Drachensteine', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 2, load: () => import('./gems/gems.js') },
+    { id: 'lovers', art: 'game-lovers', name: 'Verliebte Zahlen', parts: 'Ver|liebte Zahlen', subjects: ['math'], fromGrade: 1, load: () => import('./lovers/lovers.js') },
+    { id: 'articles', art: 'game-articles', name: 'Wörter sortieren', parts: 'Wörter sor|tieren', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./articles/articles.js') },
+    { id: 'clock', art: 'game-clock', name: 'Uhrenturm', parts: 'Uhren|turm', subjects: ['math'], fromGrade: 1, load: () => import('./clock/clock.js') },
+    { id: 'gems', art: 'game-gems', name: 'Drachensteine', parts: 'Drachen|steine', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 2, load: () => import('./gems/gems.js') },
     { id: 'pairs', art: 'game-pairs', name: 'Drachen-Paare', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./pairs/pairs.js') },
-    { id: 'path', art: 'game-path', name: 'Zahlenweg', subjects: ['math'], fromGrade: 2, load: () => import('./path/path.js') },
-    { id: 'bridge', art: 'game-bridge', name: 'Buchstaben-Brücke', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./bridge/bridge.js') },
-    { id: 'sentence', art: 'game-sentence', name: 'Satz-Baumeister', subjects: ['german', 'english', 'italian'], fromGrade: 2, fromGradeFor: { english: 5, italian: 6 }, load: () => import('./sentence/sentence.js') },
-    { id: 'builder', art: 'game-bridge', name: 'Brückenbauer', subjects: ['math', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./builder/builder.js') },
+    { id: 'path', art: 'game-path', name: 'Zahlenweg', parts: 'Zahlen|weg', subjects: ['math'], fromGrade: 2, load: () => import('./path/path.js') },
+    { id: 'bridge', art: 'game-bridge', name: 'Buchstaben-Brücke', parts: 'Buch|staben-Brücke', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./bridge/bridge.js') },
+    { id: 'sentence', art: 'game-sentence', name: 'Satz-Baumeister', parts: 'Satz-Bau|meister', subjects: ['german', 'english', 'italian'], fromGrade: 2, fromGradeFor: { english: 5, italian: 6 }, load: () => import('./sentence/sentence.js') },
+    { id: 'builder', art: 'game-bridge', name: 'Brückenbauer', parts: 'Brücken|bauer', subjects: ['math', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./builder/builder.js') },
     { id: 'ride', art: 'game-ride', name: 'Reihen-Rutsch', subjects: ['math'], fromGrade: 2, load: () => import('./ride/ride.js') },
-    { id: 'race', art: 'game-ride', name: 'Drachenflug', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./race/race.js') },
-    { id: 'ember', art: 'game-ember', name: 'Funkenfluss', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./ember/ember.js') },
+    { id: 'race', art: 'game-ride', name: 'Drachenflug', parts: 'Drachen|flug', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./race/race.js') },
+    { id: 'ember', art: 'game-ember', name: 'Funkenfluss', parts: 'Funken|fluss', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./ember/ember.js') },
 ];
 
 // The games that fit the dragon's subject and the grade. Like the tasks, a subject that has no
