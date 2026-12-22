@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { ROOMS, SCENE } from '../src/data/base.js';
 import { baseLayout } from '../src/base/layout.js';
-import { CLOUD_SVG, cloudSpots, dripSpots, rockSvg, skySvg, vineSpots, vineSvg } from '../src/base/scene.js';
+import { CLOUD_SVG, ISLET_SVG, cloudSpots, cornerPiece, dripSpots, faceSvg, hollowBox, hollowPath, isletSpots, laddersSvg, ledgePlants, topPlants, vineSpots, vineSvg, wallSvg } from '../src/base/scene.js';
 import { THINGS, thingSvg } from '../src/base/things.js';
 import { TOY_GAMES } from '../src/base/toys.js';
 import { GAMES } from '../src/games/games.js';
@@ -40,9 +41,9 @@ test('the basket and the bowl show how much is in them', () => {
     assert.equal(berries(thingSvg('bowl', { food: 0 })), 0);
 });
 
-test('closed caverns are dark, and a chosen light shows in its room only', () => {
+test('closed caverns have no lantern, and a chosen light shows in its room only', () => {
     const layout = baseLayout([], new Set(['play', 'nook']));
-    const svg = rockSvg(layout, { gate: '#8fe3ff' });
+    const svg = faceSvg(layout, { gate: '#8fe3ff' });
     clean(svg, 'closed');
     assert.equal(svg.split('data-lantern').length - 1, layout.rooms.length - 2);
     assert.equal(svg.split('fill="#8fe3ff"').length - 1, 1);
@@ -50,28 +51,42 @@ test('closed caverns are dark, and a chosen light shows in its room only', () =>
     assert.ok(thingSvg('rubble', { left: 0 }).includes('<path'), 'a last stone lies there until the work is done');
 });
 
-test('painted pictures lie over the rock and in every cavern only when their addresses are given', () => {
+test('the painted rock lies over the drawn one only when its address is given', () => {
     const layout = baseLayout([], new Set(['play']));
-    assert.ok(!rockSvg(layout).includes('<image'));
-    const svg = rockSvg(layout, {}, { rock: 'art/rock.webp', cavern: 'art/cavern.webp', closed: 'art/closed.webp' });
+    assert.ok(!faceSvg(layout).includes('<image'));
+    const svg = faceSvg(layout, {}, 'art/rock.webp');
     clean(svg, 'painted');
-    assert.equal(svg.split('href="art/rock.webp"').length - 1, 4);
-    assert.equal(svg.split('href="art/cavern.webp"').length - 1, layout.rooms.length - 1);
-    assert.equal(svg.split('href="art/closed.webp"').length - 1, 1);
-    assert.ok(svg.includes(`fill="#8d6f58"`), 'the drawn rock stays underneath');
+    assert.equal(svg.split('href="art/rock.webp"').length - 1, 1);
+    assert.ok(svg.includes('fill="#8d6f58"'), 'the drawn rock stays underneath');
 });
 
-test('the cloud is a clean picture', () => clean(CLOUD_SVG, 'cloud'));
+test('the opening of a cavern stays inside its box, flat at the foot, and is the same every time', () => {
+    for (const room of baseLayout([]).rooms) {
+        const box = hollowBox(room), path = hollowPath(room), numbers = path.match(/-?\d+(\.\d+)?/g).map(Number);
+        assert.equal(path, hollowPath(room));
+        for (let i = 0; i < numbers.length; i += 2) {
+            assert.ok(numbers[i] >= box.x - 3 && numbers[i] <= box.x + box.width + 3, `${room.id}: x ${numbers[i]}`);
+            assert.ok(numbers[i + 1] >= box.y - 3 && numbers[i + 1] <= box.y + box.height + 1, `${room.id}: y ${numbers[i + 1]}`);
+        }
+        assert.equal(numbers[1], numbers.at(-1), 'the floor is level');
+        for (const place of [...room.slots, ...room.things.map((thing) => thing.x)]) assert.ok(place > box.x + 10 && place < box.x + box.width - 10, room.id);
+    }
+});
 
-test('the rock is drawn for an empty and for a crowded home, with a lantern in every cavern', () => {
+test('the drawn stand-ins are clean pictures', () => {
+    for (const svg of [CLOUD_SVG, ISLET_SVG, wallSvg()]) clean(svg, svg.slice(0, 60));
+});
+
+test('every layer of the home is drawn for an empty and for a crowded home, with a lantern in every cavern', () => {
     for (const count of [0, 3, 30]) {
         const layout = baseLayout(Array.from({ length: count }, (_, index) => ({ friend: { id: index }, mood: 'sick' })));
-        const svg = rockSvg(layout);
+        const svg = faceSvg(layout);
         clean(svg, `${count} dragons`);
         assert.equal(svg.split('data-lantern').length - 1, layout.rooms.length);
-        clean(skySvg(layout.width), 'sky');
-        assert.ok(cloudSpots(layout.width).length >= 4 && vineSpots(layout.width).length >= 3);
+        clean(laddersSvg(layout), 'ladders');
         for (const vine of vineSpots(layout.width)) clean(vineSvg(vine.long), 'vine');
+        const spots = [...cloudSpots(layout.width), ...isletSpots(layout.width), ...vineSpots(layout.width), ...ledgePlants(layout.width), ...topPlants(layout.width), ...layout.rooms.map(cornerPiece)];
+        for (const spot of spots) assert.ok(existsSync(new URL(`../public/art/${spot.art}.webp`, import.meta.url)), spot.art);
     }
 });
 

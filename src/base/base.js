@@ -29,7 +29,9 @@ import { createPainter } from './pictures.js';
 import { artPath } from '../art.js';
 import { awayId } from '../care/exploring.js';
 import { exploreLine } from '../data/explore.js';
-import { CLOUD_SVG, cloudSpots, rockSvg, skySvg, vineSpots, vineSvg } from './scene.js';
+import { followPan, paintedLayer, paintedPiece } from '../parallax/layers.js';
+import { hollowShift, layerShift, layerWidth } from '../parallax/maths.js';
+import { CLOUD_SVG, ISLET_SVG, cloudSpots, cornerPiece, faceSvg, hollowBox, ISLETS_TOP, isletSpots, laddersSvg, ledgePlants, topPlants, vineSpots, vineSvg, wallSvg } from './scene.js';
 import { createHomeStage } from './stage3d.js';
 import { kitMark } from '../kit/kit.js';
 import { THINGS, thingSvg } from './things.js';
@@ -38,7 +40,8 @@ import { nextWalk, stillAway } from './wander.js';
 
 const FRONT_HEIGHT = 216; // px of the ledge in front, where the chosen dragon stands
 const HOME_3D = new URLSearchParams(location.search).has('scene3d'); // trial: the rock and its caverns as a 3D scene (stage3d.js)
-const FAR = 0.35, NEAR = 1.2; // how much the layers behind and in front move with the rooms
+const SPEED = { clouds: 0.12, islets: 0.35, vines: 1.2, plants: 1.42 }; // how much the layers behind and in front move with the rooms
+const WALL_DEPTH = 0.17; // how far a cavern's back wall lies behind the rock's face
 const EAT_SECONDS = 3.4; // the live dragon takes about this long for a berry; a change of its size would interrupt it
 const SIGN_SECONDS = 2.6, WELCOME_SECONDS = 4, CHEER_SECONDS = 2.4;
 /** How a care mood looks on the dragon. */
@@ -57,6 +60,46 @@ function thingButton(id, label, state) {
     return button;
 }
 
+// The rock with its caverns. Only the painted back walls of open caverns move while the child pans; everything in
+// front of them (arches, ladders, the rock's face, plants) is one still sheet, so the graphics memory stays small.
+// -> the parts that move, for followPan()
+function drawRock(rock, layout, { unit, view, wide, lights }) {
+    const moving = [], sheet = element('div', 'base-face');
+    const boxOf = (room, className) => {
+        const box = hollowBox(room), node = element('div', `${className} ${className}-${room.id}${room.closed ? ` ${className}-closed` : ''}`);
+        node.style.cssText = `left:${box.x * unit}px;top:${box.y * unit}px;width:${box.width * unit}px;height:${box.height * unit}px`;
+        return { box, node };
+    };
+    const svg = (text) => { const node = element('div', 'base-sheet'); node.innerHTML = text; return node; };
+    const rooms = layout.rooms.map((room) => {
+        const { box, node } = boxOf(room, 'base-room');
+        const wall = paintedLayer(element('div', 'base-wall'), 'base-cavern', wallSvg());
+        if (!room.closed) {
+            const { from, to, reach } = hollowShift({ x: box.x * unit, width: box.width * unit, view, scene: wide, depth: WALL_DEPTH });
+            wall.style.left = wall.style.right = `${-reach}px`;
+            moving.push({ node: wall, from, to });
+        }
+        node.append(wall);
+        return node;
+    });
+    const arches = layout.rooms.map((room, index) => {
+        const { box, node } = boxOf(room, 'base-arch');
+        paintedLayer(node, 'base/arch', '');
+        const corner = cornerPiece(room, index), stone = paintedPiece('base-corner', corner.art);
+        stone.style.cssText = `left:${(corner.x - box.x) * unit}px;width:${corner.size * unit}px`;
+        node.append(stone);
+        return node;
+    });
+    const plants = topPlants(layout.width).map((spot) => {
+        const plant = paintedPiece('base-top-plant', spot.art);
+        plant.style.cssText = `left:${spot.x * unit}px;top:${(spot.y - spot.size) * unit}px;width:${spot.size * unit}px`;
+        return plant;
+    });
+    sheet.append(...arches, svg(laddersSvg(layout)), svg(faceSvg(layout, lights, artPath('base-rock'))), ...plants);
+    rock.replaceChildren(...rooms, sheet);
+    return moving;
+}
+
 /**
  * Opens the home over the map. Resolves when the child leaves through the cave mouth.
  * berry: the child comes from the basket on the map and has a berry in its hand for the dragon it taps.
@@ -71,11 +114,13 @@ export async function openBase({ berry = false } = {}) {
         screen.setAttribute('aria-modal', 'true');
         screen.setAttribute('aria-label', 'Drachenhöhle');
         screen.style.setProperty('--front', `${FRONT_HEIGHT}px`);
-        const far = element('div', 'base-far');
+        const clouds = element('div', 'base-far base-clouds');
+        const islets = element('div', 'base-far base-islets');
         const scroller = element('div', 'base-scroll');
         const world = element('div', 'base-world');
         const rock = element('div', 'base-rock');
-        const near = element('div', 'base-near');
+        const near = element('div', 'base-near base-vines');
+        const plants = element('div', 'base-near base-plants');
         const stageCanvas = element('canvas', 'base-stage');
         stageCanvas.hidden = true;
         const stage3d = HOME_3D ? createHomeStage(stageCanvas) : null;
@@ -87,7 +132,8 @@ export async function openBase({ berry = false } = {}) {
         way.classList.add('base-way');
         world.append(stageCanvas, rock);
         scroller.append(world);
-        screen.append(far, scroller, near, way, purse, board, front);
+        screen.append(clouds, islets, scroller, near, plants, way, purse, board, front);
+        const pan = followPan(scroller);
 
         let unit = 1; // px per scene unit
         let layout = null, drawn = '';
@@ -235,22 +281,38 @@ export async function openBase({ berry = false } = {}) {
         function drawWorld() {
             const wide = layout.width * unit;
             world.style.width = `${wide}px`;
-            rock.innerHTML = rockSvg(layout, roomLights(home), { rock: artPath('base-rock'), cavern: artPath('base-cavern'), closed: artPath('base-cavern-closed') });
-            far.style.width = `${wide}px`;
-            far.innerHTML = skySvg(layout.width);
-            for (const [index, spot] of cloudSpots(layout.width).entries()) {
-                const cloud = element('span', 'base-cloud');
-                cloud.innerHTML = CLOUD_SVG;
-                cloud.style.cssText = `left:${spot.x * unit}px;top:${spot.y * unit}px;width:${160 * unit}px;animation-delay:${-index * 7}s`;
-                far.append(cloud);
+            const view = scroller.clientWidth, moving = [];
+            world.classList.toggle('base-pans', wide > view);
+            moving.push(...drawRock(rock, layout, { unit, view, wide, lights: roomLights(home) }));
+            for (const [node, speed] of [[clouds, SPEED.clouds], [islets, SPEED.islets], [near, SPEED.vines], [plants, SPEED.plants]]) {
+                node.style.width = `${layerWidth(view, wide, speed)}px`;
+                moving.push({ node, ...layerShift(view, wide, speed) });
             }
-            near.style.width = `${wide * NEAR}px`;
-            near.replaceChildren(...vineSpots(layout.width * NEAR).map((spot, index) => {
-                const vine = element('span', 'base-vine');
-                vine.innerHTML = vineSvg(spot.long);
-                vine.style.cssText = `left:${spot.x * unit}px;top:${60 * unit}px;width:${40 * unit}px;animation-delay:${-index * 1.3}s`;
+            islets.style.top = `${ISLETS_TOP * unit}px`;
+            near.style.top = `${58 * unit}px`;
+            const across = (speed) => layerWidth(view, wide, speed) / unit;
+            const image = (node, address) => { const picture = new Image(); picture.alt = ''; picture.src = address; node.append(picture); };
+            clouds.replaceChildren(...cloudSpots(across(SPEED.clouds)).map((spot, index) => {
+                const cloud = paintedLayer(element('span', 'base-cloud'), spot.art, CLOUD_SVG, image);
+                cloud.style.cssText = `left:${spot.x * unit}px;top:${spot.y * unit}px;width:${130 * unit}px;animation-delay:${-index * 7}s`;
+                return cloud;
+            }));
+            islets.replaceChildren(...isletSpots(across(SPEED.islets)).map((spot) => {
+                const islet = paintedLayer(element('span', 'base-islet'), spot.art, ISLET_SVG, image);
+                islet.style.cssText = `left:${(spot.x - spot.size / 2) * unit}px;top:${(spot.y - ISLETS_TOP) * unit}px;width:${spot.size * unit}px`;
+                return islet;
+            }));
+            near.replaceChildren(...vineSpots(across(SPEED.vines)).map((spot, index) => {
+                const vine = paintedLayer(element('span', 'base-vine'), spot.art, vineSvg(spot.long), image);
+                vine.style.cssText = `left:${spot.x * unit}px;height:${spot.long * unit}px;animation-delay:${-index * 1.3}s`;
                 return vine;
             }));
+            plants.replaceChildren(...ledgePlants(across(SPEED.plants)).map((spot) => {
+                const plant = paintedPiece('base-plant', spot.art);
+                plant.style.cssText = `left:${spot.x * unit}px;height:${spot.height * unit}px;transform:translateX(-50%)${spot.turned ? ' scaleX(-1)' : ''}`;
+                return plant;
+            }));
+            pan.set(moving);
             placeDrips(world, layout, unit);
             for (const old of world.querySelectorAll('.base-light')) old.remove();
             for (const room of layout.rooms) {
@@ -306,12 +368,6 @@ export async function openBase({ berry = false } = {}) {
             unit = next;
             screen.style.setProperty('--unit', `${unit}px`);
             if (layout) { drawWorld(); placeDragons(); }
-        }
-
-        function parallax() {
-            far.style.transform = `translateX(${-scroller.scrollLeft * FAR}px)`;
-            near.style.transform = `translateX(${-scroller.scrollLeft * NEAR}px)`;
-            stage3d?.look(scroller.scrollLeft);
         }
 
         // ---------- the chosen dragon, at the front ----------
@@ -601,6 +657,7 @@ export async function openBase({ berry = false } = {}) {
             painter.stop();
             clearTimeout(boardTimer);
             watcher.disconnect();
+            pan.stop();
             stage3d?.leave();
             screen.remove();
             done();
@@ -651,7 +708,7 @@ export async function openBase({ berry = false } = {}) {
             showFront();
         });
         way.addEventListener('click', leave);
-        scroller.addEventListener('scroll', parallax, { passive: true });
+        if (stage3d) scroller.addEventListener('scroll', () => stage3d.look(scroller.scrollLeft), { passive: true });
         const watcher = new ResizeObserver(measure);
 
         purse.innerHTML = `${kitMark('star', '⭐')} ${baseBalance(stars, home)}`;

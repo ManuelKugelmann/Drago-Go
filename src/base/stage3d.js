@@ -6,14 +6,14 @@ import { artPath } from '../art.js';
 import { SCENE } from '../data/base.js';
 import { visit } from '../scene3d/pace.js';
 import { createStage } from '../scene3d/stage.js';
-import { rockOpenings, rockOutline } from './scene.js';
+import { hollowPath, rockOpenings, rockOutline } from './scene.js';
 import { homeCamera } from './view3d.js';
 
 const LANTERN_BACK = 50; // the lanterns hang inside the caverns
 const LADDER_BACK = 30; // the ladders stand a little inside the rock
 const DEPTH = 150; // how far back a cavern goes, in scene units
 const WALL_IN_PICTURE = 0.8; // the cavern picture: its upper part is the back wall, the rest the floor
-const TILE = 230; // the rock picture repeats every so many units, mirrored
+const TILE = 290; // the rock picture repeats every so many units
 const FACE_MAX_PX = 2048, MAX_RATIO = 2;
 const OVERSCAN = 0.35; // the picture is this share of the view wider on each side, for the way a swipe goes before the next drawing
 const H = SCENE.height;
@@ -34,15 +34,11 @@ const flat = (colour) => {
     return canvas;
 };
 
-// The rock picture as a fill without a seam: four copies, mirrored against each other.
+// The rock picture as a fill; it is made to repeat without a seam.
 function rockFill(ctx, picture) {
     const tile = document.createElement('canvas');
-    tile.width = tile.height = TILE * 2;
-    const paint = tile.getContext('2d');
-    for (const [flipX, flipY] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
-        paint.setTransform(flipX, 0, 0, flipY, flipX < 0 ? TILE * 2 : 0, flipY < 0 ? TILE * 2 : 0);
-        paint.drawImage(picture, 0, 0, TILE, TILE);
-    }
+    tile.width = tile.height = TILE;
+    tile.getContext('2d').drawImage(picture, 0, 0, TILE, TILE);
     return ctx.createPattern(tile, 'repeat');
 }
 
@@ -136,14 +132,14 @@ function rockFace(layout, picture) {
     ctx.lineWidth = 5;
     ctx.stroke(new Path2D(`M30 ${SCENE.upperFloor + 28} Q${W / 2} ${SCENE.upperFloor + 44} ${W - 30} ${SCENE.upperFloor + 26}`));
     ctx.strokeStyle = '#3a2418';
-    const hollows = layout.rooms.map(hollowOf), holes = [...hollows, ...rockOpenings(layout)];
-    const box = (hole) => { ctx.beginPath(); ctx.roundRect(hole.x, hole.y, hole.width, hole.height, hole.round); };
+    const hollows = layout.rooms.map((room) => new Path2D(hollowPath(room)));
+    const box = (hole) => { const path = new Path2D(); path.roundRect(hole.x, hole.y, hole.width, hole.height, hole.round); return path; };
     ctx.globalCompositeOperation = 'destination-out';
-    for (const hole of holes) { box(hole); ctx.fill(); }
+    for (const hole of [...hollows, ...rockOpenings(layout).map(box)]) ctx.fill(hole);
     // a dark rim round every cavern, only where rock is left: the thickness of the rock
     ctx.globalCompositeOperation = 'source-atop';
     ctx.lineWidth = 5;
-    for (const hole of hollows) { box(hole); ctx.stroke(); }
+    for (const hole of hollows) ctx.stroke(hole);
     return canvas;
 }
 
