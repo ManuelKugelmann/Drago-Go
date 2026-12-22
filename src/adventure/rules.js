@@ -59,16 +59,18 @@ export function approach(island, state, thing, dragon) {
     const no = (text) => ({ can: false, ask: false, text });
     const ask = (text) => ({ can: true, ask: true, text });
     const now = (text) => ({ can: true, ask: false, text });
+    // the dragon likes a puzzle: a task is something it looks forward to, never the price of a thing
+    const name = dragon?.name ?? 'Dein Drache';
     switch (thing.kind) {
         case 'bush': return done ? no(`Hier wachsen gerade keine ${island.berry}n mehr.`) : now(`${island.berry}n!`);
-        case 'chest': return done ? no('Die Truhe ist schon leer.') : ask('Die Truhe hat ein Rätselschloss. Löse die Aufgabe!');
+        case 'chest': return done ? no('Die Truhe ist schon leer.') : ask(`Die Truhe hat ein Rätselschloss. ${name} ruft: „Das knacken wir!“`);
         case 'gate':
             if (done) return no('Das Tor ist offen.');
             return state.keys > 0 ? now('Der Schlüssel passt!') : no('Das Tor ist zu. Irgendwo liegt ein Schlüssel in einer Truhe.');
         case 'bridge':
             if (done) return no('Die Brücke hält.');
             if (leadsToTakenSecret(island, state, thing)) return no('Hier ist nichts mehr.');
-            return ask(stepsLeft(state, thing) === TASKS.bridge ? 'Hier fehlt eine Brücke. Jede Aufgabe legt ein Brett.' : 'Noch ein Brett fehlt. Löse noch eine Aufgabe!');
+            return ask(stepsLeft(state, thing) === TASKS.bridge ? 'Hier fehlt eine Brücke. Jede Aufgabe legt ein Brett.' : 'Noch ein Brett fehlt. Eine Aufgabe noch, dann hält die Brücke!');
         case 'guardian':
             if (done) return no('Der Steinwächter lächelt dir zu.');
             return ask(stepsLeft(state, thing) === TASKS.guardian ? 'Der Steinwächter schläft tief. Weck ihn sanft mit einer Aufgabe.' : 'Er blinzelt schon. Noch eine Aufgabe!');
@@ -82,7 +84,7 @@ export function approach(island, state, thing, dragon) {
             return dragon?.category === thing.needs ? now(ability.see) : no(`${ability.see} Hier könnte ${ability.who} helfen.`);
         }
         case 'secret':
-            return done ? no('Hier lag der Glitzerkristall. Du hast ihn schon gefunden.') : { ...ask('Ein Glitzerkristall! Er sitzt fest. Dafür brauchst du eine knifflige Aufgabe.'), hard: true };
+            return done ? no('Hier lag der Glitzerkristall. Du hast ihn schon gefunden.') : { ...ask(`Ein Glitzerkristall sitzt fest. ${name} jubelt: „Au ja, eine knifflige Aufgabe!“`), hard: true };
         case 'exit':
             return state.placed >= island.gems ? now('Der Weg nach oben ist frei!') : no('Hier geht es nach oben. Der Weg öffnet sich, wenn alle Edelsteine im Schrein leuchten.');
         case 'shrine':

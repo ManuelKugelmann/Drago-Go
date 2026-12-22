@@ -29,6 +29,21 @@ test('every island is well formed', () => {
     }
 });
 
+test('a task on the way is something the dragon looks forward to, never an order or a price', () => {
+    for (const island of islands) {
+        const state = newState(island);
+        for (const each of island.things) {
+            for (const dragon of [undefined, { name: 'Seerosenschweif', category: 'water' }]) {
+                const plan = approach(island, state, each, dragon);
+                if (!plan.ask) continue;
+                assert.doesNotMatch(plan.text, /Löse|musst|brauchst|erst wenn/, `${island.id}, ${each.kind}: ${plan.text}`);
+                assert.ok(plan.text.length <= 90, `${island.id}, ${each.kind}: three rows on a narrow phone – ${plan.text.length} letters`);
+                if (each.kind === 'chest' || each.kind === 'secret') assert.ok(plan.text.includes(dragon?.name ?? 'Dein Drache'), plan.text);
+            }
+        }
+    }
+});
+
 // Plays an island like a child who tries everything in reach. -> { state, tasks, steps, order }
 // `curious`: also goes for the secret and the bridge that only leads to it. `dragon`: who plays ({ name, category }).
 function play(island, curious = false, dragon = undefined) {
