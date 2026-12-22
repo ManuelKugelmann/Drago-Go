@@ -10,5 +10,5 @@ if (!file) throw new Error('usage: node scripts/base-layer/inspect.mjs <file.gpk
 const db = new DatabaseSync(file, { readOnly: true });
 if (column) for (const { value, rows } of valuesOf(db, table, column)) console.log(`${String(rows).padStart(9)}  ${value}`);
 else if (table) console.log(shapesOf(db, table));
-else for (const layer of layersOf(db)) console.log(`${layer.table}  (${layer.type}, ${layer.rows} rows${layer.shape ? `, ${layer.shape.kind} in ${layer.shape.column}, srs ${layer.shape.srs}` : ''})\n    ${layer.columns.join(', ')}`);
+else for (const layer of layersOf(db)) console.log(`${layer.table}  (${layer.type}, ${layer.rows} rows${layer.shape ? `, ${layer.shape.kind} in ${layer.shape.column}, grid ${layer.shape.grid} (the file's number ${layer.shape.srs})` : ''})\n    ${layer.columns.join(', ')}`);
 db.close();

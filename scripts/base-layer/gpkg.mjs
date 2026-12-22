@@ -4,22 +4,28 @@ import { readGeometry } from './geometry.mjs';
 
 const quoted = (name) => `"${String(name).replaceAll('"', '""')}"`;
 
-/** -> [{ table, type, shape: { column, kind, srs } | null, rows, columns: [name] }], as the file lists them */
-export function layersOf(db) {
+// A layer without its number of rows: counting reads the whole table, and the survey's tables are large.
+// `srs` is the file's own number for the grid; `grid` says whose number it really is, e.g. 'EPSG:25832'.
+function layers(db) {
+    const grids = new Map(db.prepare('select srs_id, organization, organization_coordsys_id from gpkg_spatial_ref_sys').all().map((row) => [row.srs_id, `${row.organization}:${row.organization_coordsys_id}`]));
     const shapes = new Map(db.prepare('select table_name, column_name, geometry_type_name, srs_id from gpkg_geometry_columns').all().map((row) => [row.table_name, row]));
     return db.prepare('select table_name, data_type from gpkg_contents order by table_name').all().map(({ table_name: table, data_type: type }) => {
         const shape = shapes.get(table);
         return {
             table, type,
-            shape: shape ? { column: shape.column_name, kind: shape.geometry_type_name, srs: shape.srs_id } : null,
-            rows: db.prepare(`select count(*) n from ${quoted(table)}`).get().n,
+            shape: shape ? { column: shape.column_name, kind: shape.geometry_type_name, srs: shape.srs_id, grid: grids.get(shape.srs_id) ?? null } : null,
             columns: db.prepare(`pragma table_info(${quoted(table)})`).all().map((column) => column.name)
         };
     });
 }
 
+/** -> [{ table, type, shape: { column, kind, srs, grid } | null, rows, columns: [name] }], as the file lists them */
+export function layersOf(db) {
+    return layers(db).map((layer) => ({ ...layer, rows: db.prepare(`select count(*) n from ${quoted(layer.table)}`).get().n }));
+}
+
 function known(db, table, column) {
-    const layer = layersOf(db).find((each) => each.table === table);
+    const layer = layers(db).find((each) => each.table === table);
     if (!layer) throw new Error(`no layer ${table}`);
     if (column !== undefined && !layer.columns.includes(column)) throw new Error(`layer ${table} has no column ${column}`);
     return layer;

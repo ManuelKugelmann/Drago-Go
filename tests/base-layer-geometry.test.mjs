@@ -91,10 +91,12 @@ test('the questions to a GeoPackage: its layers, the values of a column, the kin
     const db = new DatabaseSync(':memory:');
     db.exec(`create table gpkg_contents (table_name text, data_type text);
         create table gpkg_geometry_columns (table_name text, column_name text, geometry_type_name text, srs_id integer);
+        create table gpkg_spatial_ref_sys (srs_id integer, organization text, organization_coordsys_id integer);
+        insert into gpkg_spatial_ref_sys values (4326, 'EPSG', 4326), (100001, 'EPSG', 25832);
         create table "made up" (fid integer primary key, geom blob, kind text);
         create table notes (fid integer primary key, word text);
         insert into gpkg_contents values ('made up', 'features'), ('notes', 'attributes');
-        insert into gpkg_geometry_columns values ('made up', 'geom', 'GEOMETRY', 25832);
+        insert into gpkg_geometry_columns values ('made up', 'geom', 'GEOMETRY', 100001);
         insert into notes (word) values ('a');`);
     const put = db.prepare('insert into "made up" (geom, kind) values (?, ?)');
     put.run(Uint8Array.from([...start(true, 1), ...polygon(true, [outer, hole])]), 'wood');
@@ -105,7 +107,7 @@ test('the questions to a GeoPackage: its layers, the values of a column, the kin
     put.run(null, 'wood');
 
     assert.deepEqual(layersOf(db), [
-        { table: 'made up', type: 'features', shape: { column: 'geom', kind: 'GEOMETRY', srs: 25832 }, rows: 6, columns: ['fid', 'geom', 'kind'] },
+        { table: 'made up', type: 'features', shape: { column: 'geom', kind: 'GEOMETRY', srs: 100001, grid: 'EPSG:25832' }, rows: 6, columns: ['fid', 'geom', 'kind'] },
         { table: 'notes', type: 'attributes', shape: null, rows: 1, columns: ['fid', 'word'] }
     ]);
     assert.deepEqual(valuesOf(db, 'made up', 'kind').map((each) => ({ ...each })), [{ value: 'wood', rows: 3 }, { value: 'odd', rows: 2 }, { value: 'road', rows: 1 }]);
