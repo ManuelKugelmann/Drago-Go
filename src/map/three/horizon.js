@@ -15,7 +15,7 @@ export const LOOK_AGAIN_M = 250;
 /** Here the built land ends (view/solid/world.js), and the mist begins that the rows stand in. */
 export const RIM_M = 990;
 /** How high over the child the eye usually is. */
-const EYE_M = 115;
+export const EYE_M = 115;
 /** Twice the radius of the earth, a little more because the air bends the light: far things sink behind the curve. */
 const CURVE_M = (2 * 6_371_000) / 0.87;
 /** The next look along a direction is this much farther. */

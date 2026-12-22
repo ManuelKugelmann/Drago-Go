@@ -49,7 +49,9 @@ export function createView(container, { at, metres, on }) {
     const touch = () => { dirty = true; };
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const relief = createRelief(), landAt = (x, y) => relief.at(x, y);
-    const world = createWorld(scene, { skins: skins.texture, sheet: plantSheet(touch), relief, still });
+    // ?map3d=pictures: all trees are pictures that turn to the eye, to compare
+    const bodies = new URLSearchParams(location.search).get('map3d') !== 'pictures';
+    const world = createWorld(scene, { skins: skins.texture, sheet: plantSheet(touch), relief, still, bodies });
     const sky = new Mesh(new SphereGeometry(100, 24, 16), skyMaterial(skins.texture));
     sky.renderOrder = LAYER.sky;
     sky.frustumCulled = false;
@@ -206,7 +208,7 @@ export function createView(container, { at, metres, on }) {
         camera.position.set(eye[0], eye[1], overLand(view, landAt));
         camera.up.set(...up);
         camera.lookAt(view.x, view.y, floor);
-        world.around(view.x, view.y);
+        world.around(view.x, view.y, camera.position);
         shared.reach.value.set(view.x, view.y, reach);
         camera.updateMatrixWorld();
         shared.time.value = seconds % 3600;

@@ -37,6 +37,19 @@ export function countedTrees(things, frame) {
     return plants;
 }
 
+/** So wide is a grove, the trees that are drawn or left out together. */
+const GROVE_M = 320;
+/** The plants parted into groves -> Map: name -> plants. */
+export function grovesOf(plants) {
+    const groves = new Map();
+    for (const plant of plants) {
+        const name = `${Math.floor(plant[0] / GROVE_M)} ${Math.floor(plant[1] / GROVE_M)}`;
+        if (!groves.has(name)) groves.set(name, []);
+        groves.get(name).push(plant);
+    }
+    return groves;
+}
+
 /** Where nobody has counted the trees: they are strewn over woods and parks. under(lat, lon) -> what lies there, or null. */
 export function strewnTrees(center, radius, frame, under) {
     const plants = [];

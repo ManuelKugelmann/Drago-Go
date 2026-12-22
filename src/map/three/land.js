@@ -4,7 +4,7 @@ import { thingsUnder } from '../tiles/ask.js';
 import { createKnown, edgesOf } from '../tiles/known.js';
 import { groundOf } from './ground.js';
 import { blocksOf, raiseBlock } from './houses.js';
-import { countedTrees, smallPlants, strewnTrees } from './plants.js';
+import { countedTrees, grovesOf, smallPlants, strewnTrees } from './plants.js';
 import { FETCH_M, HOUSES_M, SMALL_PLANTS_M, TREES_M } from './scale.js';
 import { signsAround, signsOf } from './signs.js';
 import { SQUARE_M, cutSquare, squaresOf } from './squares.js';
@@ -84,7 +84,8 @@ export function createLand(frame, { counted }, send) {
             jobs.push([away(wood.edges, here) + LATER.trees, () => {
                 const [x0, y0, x1, y1] = wood.edges;
                 // the overlap with the neighbour belongs to the neighbour
-                send({ what: 'grove', key, spots: Float32Array.from(countedTrees(wood.things, frame).filter(([x, y]) => x >= x0 && x < x1 && y >= y0 && y < y1).flat()) });
+                const own = countedTrees(wood.things, frame).filter(([x, y]) => x >= x0 && x < x1 && y >= y0 && y < y1);
+                for (const [name, plants] of grovesOf(own)) send({ what: 'grove', key: `${key} ${name}`, spots: Float32Array.from(plants.flat()) });
                 wood.things = null;
             }]);
         }

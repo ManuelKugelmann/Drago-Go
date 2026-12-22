@@ -1,6 +1,7 @@
 // How the shapes of the 3D map are painted: small shaders without lights (the light is baked into the colours), all
 // of them fading into the same haze. Colours are used as they are, without conversion.
-import { RIM_M } from '../../three/horizon.js';
+import { BODY_M, CLUMPS, CROWNS, FADE_M, TREES } from '../../three/crowns.js';
+import { EYE_M, RIM_M } from '../../three/horizon.js';
 import { NET_M, NET_SIDE } from '../../three/relief.js';
 import { REPEAT_M, SURFACE, WINDOW_M } from '../../three/surfaces.js';
 import { BackSide, CustomBlending, DoubleSide, OneFactor, ShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor } from 'three';
@@ -142,6 +143,71 @@ export function plantMaterial(sheet, side) {
 }
 
 /**
+ * Trees with a body (three/crowns.js), one per entry of the attribute spot as above; part: which of its squares. A clump turns to
+ * the eye wherever it sits on the crown; its light is that of a ball, so the clumps look like one crown. As in the
+ * paintings beside them it comes from the upper left, wherever the eye is.
+ */
+export function crownMaterial(sheet, side) {
+    const four = (rows) => ({ value: rows.map((row) => new Vector4(...row)) });
+    return new ShaderMaterial({
+        uniforms: { ...shared, sheet: { value: sheet }, body: four(CROWNS.body), trunk: four(CROWNS.trunk), lit: four(CROWNS.lit), dim: four(CROWNS.dim) },
+        vertexShader: `attribute vec4 spot; attribute float part; uniform vec2 right; uniform float lift, time; uniform vec4 body[${TREES}], trunk[${TREES}], lit[${TREES}], dim[${TREES}];
+            varying vec2 vUv; varying vec3 vLit, vDim; varying float vSun, vThere; ${FAR} ${LAND}
+            float chance(float n) { return fract(sin(n * 12.9898 + mod(spot.x, 97.0) * 0.731 + mod(spot.y, 89.0) * 1.377) * 43758.5453); }
+            void main() {
+                vec3 foot = vec3(spot.xy, land(spot.xy));
+                int kind = int(spot.w + 0.5);
+                float afar = smoothstep(${BODY_M}.0, ${BODY_M + FADE_M}.0, length((viewMatrix * vec4(foot, 1.0)).xyz) + 30.0 * chance(1.0)), cell = spot.w;
+                if (body[kind].w == 0.0) afar = 1.0;
+                vThere = part < -0.5 ? afar : 1.0 - afar; vSun = -1.0; vLit = vDim = vec3(0.0);
+                if (vThere <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+                vec4 form = body[kind], stem = trunk[kind];
+                vec2 at = position.xy;
+                float sway = sin(time * 1.3 + spot.x * 0.21 + spot.y * 0.17) * 0.018, tall = spot.z * grown();
+                vec4 seen;
+                if (part < 0.5) {
+                    if (part > -0.5) at *= vec2(stem.y * 2.0, stem.x);
+                    seen = viewMatrix * vec4(foot + vec3(right * (at.x + sway * at.y) * spot.z, at.y * tall * (part < -0.5 ? lift : 1.0)), 1.0);
+                } else {
+                    float n = part - 1.0, high = 1.0 - (n + 0.5) / ${CLUMPS - 1}.0 * 1.55, around = 2.39996 * n + 6.2832 * chance(2.0), size = form.w * (0.88 + 0.24 * chance(part + 3.0));
+                    vec3 way = vec3(vec2(cos(around), sin(around)) * sqrt(max(0.0, 1.0 - high * high)), high);
+                    // the last one is the dark heart of the crown, so nobody looks through between the others
+                    bool heart = part > float(${CLUMPS}) - 0.5;
+                    if (heart) { way = vec3(0.0); size = form.w * 1.5; }
+                    vec3 middle = foot + vec3(way.xy * form.y * spot.z + right * sway * spot.z, (form.x + way.z * form.z) * tall);
+                    vec2 off = vec2(at.x, at.y - 0.5) * 2.0;
+                    float turn = dot(way.xy, right) * -0.5 + (chance(part + 20.0) - 0.5) * 0.4; // the clumps at the sides lean outwards
+                    vec2 turned = vec2(off.x * cos(turn) - off.y * sin(turn), off.x * sin(turn) + off.y * cos(turn));
+                    seen = viewMatrix * vec4(middle, 1.0);
+                    seen.xy += turned * size * spot.z * min(1.0, grown());
+                    vec3 outward = normalize(vec3(way.xy, way.z * 0.9 + 0.1) + (vec4(turned, 0.0, 0.0) * viewMatrix).xyz * 0.55);
+                    vSun = 0.5 + 0.5 * dot(outward, normalize(vec3(right * -0.62 + vec2(right.y, -right.x) * 0.18, 0.76)));
+                    if (heart) vSun = 0.12;
+                    vLit = lit[kind].rgb; vDim = dim[kind].rgb; cell = stem.z;
+                }
+                vec2 place = vec2(mod(cell, ${side}.0), floor(cell / ${side}.0));
+                vUv = vec2((place.x + 0.5 + at.x) / ${side}.0, 1.0 - (place.y + 1.0 - at.y) / ${side}.0);
+                vSeen = seen.xyz; gl_Position = projectionMatrix * seen;
+            }`,
+        fragmentShader: `uniform sampler2D sheet; varying vec2 vUv; varying vec3 vLit, vDim; varying float vSun, vThere; ${HAZE}
+            void main() {
+                vec4 c = texture2D(sheet, vUv);
+                float a = clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0) * clear() * vThere;
+                if (a < 0.05 || length(vSeen) > hazeAt.y) discard;
+                vec3 paint = c.rgb / max(c.a, 0.01);
+                if (vSun >= 0.0) {
+                    float tone = paint.g;
+                    vec3 leaves = mix(vDim, vLit, smoothstep(0.30, 1.12, vSun * 0.92 + (tone - 0.55) * 0.85));
+                    paint = paint.r - paint.b > 0.12 ? paint : leaves * mix(0.22, 1.0, smoothstep(0.10, 0.36, tone));
+                }
+                gl_FragColor = vec4(hazed(paint), a);
+            }`,
+        side: DoubleSide, alphaToCoverage: true,
+        blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor
+    });
+}
+
+/**
  * The street signs, one per entry of the attribute spot (x, y, column and row on the picture). cells: [columns, rows] of the
  * picture, metres: how wide and high a cell stands. Farther signs are built larger, so their names can be read for longer.
  */
@@ -238,16 +304,16 @@ const SNOW_M = 1700;
 export function ridgeMaterial(skins) {
     return new ShaderMaterial({
         uniforms: { ...skinned(skins), up: { value: 0 }, sea: { value: 0 } },
-        vertexShader: `attribute vec3 side, ridge; uniform float up, sea; varying float vRow, vDown, vRise, vRim, vLevel; varying vec2 vAlong;
+        vertexShader: `attribute vec3 side, ridge; uniform float up, sea; varying float vRow, vDown, vRise, vRim, vLevel, vPlain; varying vec2 vAlong;
             void main() {
-                float away = length(position.xy), edge = ridge.x * up + position.z * (1.0 - up), high = mix(position.z, edge, side.x);
+                float away = length(position.xy); vPlain = 1.0 - smoothstep(-0.03, 0.012, (ridge.x - ${EYE_M}.0) / away); float edge = ridge.x * up + position.z * (1.0 - up), high = mix(position.z, edge, side.x);
                 vec3 place = (modelMatrix * vec4(position.xy, high, 1.0)).xyz;
                 vRow = side.y; vDown = (edge - high) / away; vRise = (place.z - cameraPosition.z) / distance(place.xy, cameraPosition.xy);
                 vRim = (modelMatrix[3][2] + ridge.z * up - cameraPosition.z) / distance(modelMatrix[3].xy + position.xy / away * ${RIM_M}.0, cameraPosition.xy);
                 vLevel = mix(sea, ridge.y, clamp(high / max(edge, 1.0), 0.0, 1.0)); vAlong = vec2(side.z, high) / away;
                 gl_Position = projectionMatrix * viewMatrix * vec4(place, 1.0); gl_Position.z = 0.0;
             }`,
-        fragmentShader: `varying float vRow, vDown, vRise, vRim, vLevel; varying vec2 vAlong; uniform vec3 haze, light; ${SKIN}
+        fragmentShader: `varying float vRow, vDown, vRise, vRim, vLevel, vPlain; varying vec2 vAlong; uniform vec3 haze, light; ${SKIN}
             const vec3 tones[${HILLS.length}] = vec3[${HILLS.length}](${HILLS.map((row) => vec(row.tone)).join(', ')});
             const float veils[${HILLS.length}] = ${floats(HILLS.map((row) => row.haze))}, paints[${HILLS.length}] = ${floats(HILLS.map((row) => row.paint))};
             void main() {
@@ -259,7 +325,9 @@ export function ridgeMaterial(skins) {
                 c = mix(c, vec3(0.92, 0.96, 1.0), snow * 0.55);
                 // the haze lies in the valleys: between the rows, and where the built land ends (vRim)
                 float valley = max(0.55 * smoothstep(0.0, 0.07, vDown), 1.0 - smoothstep(vRim + 0.004, vRim + 0.065, vRise));
-                gl_FragColor = vec4(mix(c * light, haze, veils[row] + (1.0 - veils[row]) * valley), 1.0);
+                // flat land does not rise out of it: over the whole plain it lies thick, or a green band would hang in the air
+                float veil = max(veils[row], (0.78 + 0.05 * vRow) * vPlain);
+                gl_FragColor = vec4(mix(c * light, haze, veil + (1.0 - veil) * valley), 1.0);
             }`,
         depthTest: false, depthWrite: false
     });

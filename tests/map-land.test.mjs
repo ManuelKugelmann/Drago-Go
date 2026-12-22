@@ -75,7 +75,8 @@ test('land: a forgotten piece is taken down with all that stands on it', () => {
 test('land: small plants follow the child, but not at every step; counted trees are planted once', () => {
     const { land, sent, all } = made();
     land.addTrees(tileOf(TREE_ZOOM), Array.from({ length: 60 }, (_, i) => ({ parts: [[i - 30, 3]], props: { hoehe: '12', nicht_im_wald: 'ja' } })));
-    const groves = () => sent.filter((one) => one.what === 'grove').map((one) => one.key.split(' ')[0]).sort();
+    // the counted trees come in several groves
+    const groves = () => [...new Set(sent.filter((one) => one.what === 'grove').map((one) => one.key.split(' ')[0]))].sort();
     all();
     assert.deepEqual(groves(), ['small', 'wood']);
     assert.ok(sent.filter((one) => one.what === 'grove').every((one) => one.spots instanceof Float32Array && one.spots.length > 0 && one.spots.length % 4 === 0));

@@ -1,6 +1,7 @@
 // The land in the scene: ground, houses and plants, as the worker sends them (land-worker.js). A little of it is put up
 // per picture, so none has to wait, and houses and trees rise out of the ground.
 import { BufferAttribute, BufferGeometry, DataTexture, FloatType, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, RedFormat, Sphere, Vector3 } from 'three';
+import { BODY_M, FADE_M, TREES, treeSquares } from '../../three/crowns.js';
 import { LAND } from '../../three/ground.js';
 import { NET_M, NET_SIDE } from '../../three/relief.js';
 import { BLOCK_M } from '../../three/houses.js';
@@ -10,7 +11,7 @@ import { SQUARE_M } from '../../three/squares.js';
 import { SURFACE } from '../../three/surfaces.js';
 import { createRidges } from './ridges.js';
 import { createSigns } from './signs.js';
-import { groundMaterial, houseMaterial, plantMaterial, shadowMaterial, shared } from './materials.js';
+import { crownMaterial, groundMaterial, houseMaterial, plantMaterial, shadowMaterial, shared } from './materials.js';
 
 /** So many bytes go to the graphics card with one picture; what is larger goes alone. */
 const BYTES_A_PICTURE = 600_000;
@@ -59,12 +60,13 @@ const popped = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
 
 /**
  * skins: the painted surfaces (skins.js), sheet: the plants (pictures.js), relief: createRelief(), for the page and the shaders.
- * still: nothing rises, it is just there.
+ * still: nothing rises, it is just there. bodies: leaf trees near the eye are round (three/crowns.js), not pictures.
  */
-export function createWorld(scene, { skins, sheet, relief, still }) {
-    const ground = groundMaterial(skins), bare = groundMaterial(skins, true), houses = houseMaterial(skins), plants = plantMaterial(sheet, SHEET_SIDE), shadows = shadowMaterial();
+export function createWorld(scene, { skins, sheet, relief, still, bodies = true }) {
+    const ground = groundMaterial(skins), bare = groundMaterial(skins, true), houses = houseMaterial(skins), plants = plantMaterial(sheet, SHEET_SIDE), shadows = shadowMaterial(), crowns = bodies ? crownMaterial(sheet, SHEET_SIDE) : null;
     const signs = createSigns(scene), ridges = createRidges(scene, { skins, relief, order: LAYER.ridges, still });
-    const up = new Map(); // key -> { meshes, plants: how many, box: { x, y, side, tall, unit } for what is left out when it is out of sight }
+    // key -> { meshes, box: { x, y, side, tall, unit } for what is left out when it is out of sight }; a grove also { plants: how many, picture, body }
+    const up = new Map();
     const rising = new Map(); // key -> { meshes, start }
     let ready = []; // messages of the worker that wait for their picture
     let share = 1, hills = null;
@@ -104,21 +106,29 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
     shared.net.value = heights;
 
     /** Around what a square or a block fills: on hills it lies higher or lower. */
-    function bound({ meshes: [mesh], box: { x, y, side, tall, unit } }) {
+    function bound({ meshes, box: { x, y, side, tall, unit } }) {
         let low = Infinity, high = -Infinity;
         for (let i = 0; i <= side + 1; i += NET_M / 2) for (let j = 0; j <= side + 1; j += NET_M / 2) { const at = relief.at(x + i, y + j); low = Math.min(low, at); high = Math.max(high, at); }
         const radius = Math.hypot(side, side, high - low + tall) / 2 + NET_M;
-        mesh.geometry.boundingSphere = new Sphere(unit ? new Vector3(0.5, 0.5, (low + high) / 2) : new Vector3(x + side / 2, y + side / 2, (low + high + tall) / 2), unit ? radius / side : radius);
+        const sphere = new Sphere(unit ? new Vector3(0.5, 0.5, (low + high) / 2) : new Vector3(x + side / 2, y + side / 2, (low + high + tall) / 2), unit ? radius / side : radius);
+        for (const mesh of meshes) mesh.geometry.boundingSphere = sphere;
     }
     const settle = () => { for (const one of up.values()) if (one.box) bound(one); };
 
-    /** What the eye turns to in a grove: one upright square per plant. */
-    function groveOf(spots, flat) {
+    /** The shapes of a grove, as often as there are spots. as: 'picture' and 'shadow' are one square per plant, 'body' all the squares of a round tree. */
+    function groveOf(spots, as) {
         const geometry = new InstancedBufferGeometry();
-        const y = flat ? -0.5 : 0;
+        geometry.setAttribute('spot', spots);
+        if (as === 'body') {
+            const { corners, parts, indices } = treeSquares();
+            geometry.setAttribute('position', new BufferAttribute(corners, 3));
+            geometry.setAttribute('part', new BufferAttribute(parts, 1));
+            geometry.setIndex(indices);
+            return geometry;
+        }
+        const y = as === 'shadow' ? -0.5 : 0;
         geometry.setAttribute('position', new BufferAttribute(new Float32Array([-0.5, y, 0, 0.5, y, 0, 0.5, y + 1, 0, -0.5, y + 1, 0]), 3));
         geometry.setIndex([0, 1, 2, 0, 2, 3]);
-        geometry.setAttribute('spot', new InstancedBufferAttribute(spots, 4));
         return geometry;
     }
     const thin = (one) => { for (const mesh of one.meshes) mesh.geometry.instanceCount = Math.ceil(one.plants * share); };
@@ -128,14 +138,22 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
         const first = !up.has(key);
         drop(key);
         if (!spots.length) return;
-        const meshes = [add(groveOf(spots, false), plants, LAYER.plant), add(groveOf(spots, true), shadows, LAYER.shadow)];
-        // they are strewn wider than the empty shape three.js measures
-        for (const mesh of meshes) mesh.frustumCulled = false;
-        const grove = { meshes, plants: spots.length / 4 };
+        const all = new InstancedBufferAttribute(spots, 4), low = [Infinity, Infinity], high = [-Infinity, -Infinity, 0];
+        for (let i = 0; i < spots.length; i += 4) {
+            for (const n of [0, 1]) { low[n] = Math.min(low[n], spots[i + n]); high[n] = Math.max(high[n], spots[i + n]); }
+            high[2] = Math.max(high[2], spots[i + 2]);
+        }
+        const picture = add(groveOf(all, 'picture'), plants, LAYER.plant), shadow = add(groveOf(all, 'shadow'), shadows, LAYER.shadow);
+        // a grove is all trees or all small plants
+        const body = crowns && spots[3] < TREES ? add(groveOf(all, 'body'), crowns, LAYER.plant) : null;
+        // from above they are drawn up to half as tall again (shared.lift)
+        const box = { x: low[0], y: low[1], side: Math.max(high[0] - low[0], high[1] - low[1]), tall: high[2] * 1.5 };
+        const grove = { meshes: [picture, shadow, ...(body ? [body] : [])], picture, body, plants: spots.length / 4, box };
         up.set(key, grove);
+        bound(grove);
         thin(grove);
         // what is only planted anew does not grow a second time
-        if (first) rise(key, [meshes[0]]);
+        if (first) rise(key, body ? [picture, body] : [picture]);
     }
     function rise(key, meshes) {
         if (still) return;
@@ -171,7 +189,7 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
 
     return {
         /** One of every material, so the graphics card can get ready for them (solid.js). */
-        materials: () => [ground, bare, houses, plants, shadows, signs.material, ridges.material],
+        materials: () => [ground, bare, houses, plants, shadows, signs.material, ridges.material, ...(crowns ? [crowns] : [])],
         /** The worker has something ready. */
         take(message) { ready.push(message); },
         /** Puts up some of what is ready, and lets things rise. now: ms. -> whether anything new is to be seen */
@@ -202,8 +220,17 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
             return ridges.step(now) || count > 0 || moving;
         },
         plant,
-        /** The child is here: the bare land lies around it. */
-        around: (x, y) => lay(land, Math.round(x / NET_M) * NET_M, Math.round(y / NET_M) * NET_M, NET_M),
+        /** The child is here: the bare land lies around it. eye: where it is seen from; the groves near it have trees with a body, those in the full haze are left out. */
+        around(x, y, eye) {
+            lay(land, Math.round(x / NET_M) * NET_M, Math.round(y / NET_M) * NET_M, NET_M);
+            for (const { picture, body, meshes } of up.values()) {
+                if (!picture) continue;
+                const { center, radius } = picture.geometry.boundingSphere, away = center.distanceTo(eye) - radius;
+                for (const mesh of meshes) mesh.visible = away < shared.hazeAt.value.y;
+                // a slow phone has pictures only
+                if (body) { body.visible = share === 1 && away < BODY_M + FADE_M; picture.visible &&= !body.visible; }
+            }
+        },
         /** part: how many of the plants are drawn (a slow phone). */
         thin(part) {
             share = part;
