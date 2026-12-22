@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { tileAt } from '../src/map/geo.js';
 import { PIECE_ZOOM, TREE_ZOOM, createLand, packed } from '../src/map/three/land.js';
-import { HOUSES_M } from '../src/map/three/scale.js';
+import { FETCH_M, HOUSES_M } from '../src/map/three/scale.js';
+import { SQUARE_M } from '../src/map/three/squares.js';
 import { createFrame } from '../src/map/tiles/frame.js';
 import { createKnown, edgesOf } from '../src/map/tiles/known.js';
 
@@ -25,14 +26,22 @@ function made(options = { counted: true }) {
     land.addPiece(tile, things);
     return { land, sent, tile, things, all() { while (land.step()); return sent; } };
 }
+/** The middle of a block of houses, from the child. */
 const middle = ({ mesh: { positions } }) => { let x = 0, y = 0; for (let i = 0; i < positions.length; i += 3) { x += positions[i]; y += positions[i + 1]; } return Math.hypot(x, y) / (positions.length / 3); };
 
-test('land: one thing at a time, the ground first, then the houses from near to far', () => {
+test('land: one thing at a time, the ground from near to far, then the houses likewise', () => {
     const { land, sent, all } = made();
     assert.equal(sent.length, 0, 'nothing is built before its turn');
-    assert.ok(land.step());
+    // first the piece is prepared, then its squares follow
+    land.step();
+    land.step();
     assert.deepEqual(sent.map((one) => one.what), ['ground']);
-    const blocks = all().filter((one) => one.what === 'block'), far = blocks.map(middle);
+    assert.ok(sent[0].x <= 0 && sent[0].x + SQUARE_M > 0 && sent[0].y <= 0 && sent[0].y + SQUARE_M > 0, 'the square under the child comes first');
+    all();
+    const order = sent.map((one) => one.what);
+    assert.ok(order.lastIndexOf('ground') < order.indexOf('block'));
+    assert.ok(sent.filter((one) => one.what === 'ground').every((one) => Math.hypot(Math.max(one.x, 0, -one.x - SQUARE_M), Math.max(one.y, 0, -one.y - SQUARE_M)) <= FETCH_M));
+    const blocks = sent.filter((one) => one.what === 'block'), far = blocks.map(middle);
     assert.ok(blocks.length > 5);
     // a block is 160 m wide: its houses may lie that much off its middle
     for (let i = 1; i < far.length; i++) assert.ok(far[i] > far[i - 1] - 160, `${far[i - 1]} before ${far[i]}`);
@@ -43,7 +52,7 @@ test('land: one thing at a time, the ground first, then the houses from near to 
 test('land: walking on builds what comes near and takes down what is left behind, each once', () => {
     const { land, sent, all } = made();
     all();
-    const first = new Set(sent.filter((one) => one.what === 'block').map((one) => one.key));
+    const built = () => sent.filter((one) => one.what === 'block' || one.what === 'ground'), first = new Set(built().map((one) => one.key));
     sent.length = 0;
     const there = frame.toPlace(1100, 0);
     land.around(there.lat, there.lon);
@@ -51,16 +60,16 @@ test('land: walking on builds what comes near and takes down what is left behind
     const dropped = sent.filter((one) => one.what === 'drop').map((one) => one.key);
     assert.ok(dropped.length > 0 && dropped.every((key) => first.has(key)));
     assert.equal(new Set(dropped).size, dropped.length);
-    assert.ok(sent.filter((one) => one.what === 'block').every((one) => !first.has(one.key) || dropped.includes(one.key)));
+    assert.ok(built().length > 0 && built().every((one) => !first.has(one.key) || dropped.includes(one.key)));
 });
 
 test('land: a forgotten piece is taken down with all that stands on it', () => {
     const { land, sent, tile, all } = made();
-    const ground = all().find((one) => one.what === 'ground').key;
-    assert.ok(sent.filter((one) => one.what === 'block').every((one) => one.key.startsWith(`${ground} `)));
+    const piece = `piece ${tile.x}/${tile.y}`;
+    assert.ok(all().filter((one) => one.what === 'block' || one.what === 'ground').every((one) => one.key.startsWith(`${piece} `)));
     sent.length = 0;
     land.dropPiece(tile);
-    assert.deepEqual(all().filter((one) => one.what !== 'grove'), [{ what: 'drop', key: ground }]);
+    assert.deepEqual(all().filter((one) => one.what !== 'grove'), [{ what: 'drop', key: piece }]);
 });
 
 test('land: small plants follow the child, but not at every step; counted trees are planted once', () => {
@@ -84,9 +93,9 @@ test('land: where nobody has counted the trees they are strewn', () => {
 });
 
 test('packed: a byte per colour, short indices for a small mesh', () => {
-    const mesh = packed({ positions: new Float32Array(9), colors: Float32Array.of(0, 0.5, 1, 1, 1, 1, 0, 0, 0), surfaces: new Uint8Array(3), indices: Uint32Array.of(0, 1, 2) });
+    const mesh = packed({ positions: new Float32Array(9), colors: Float32Array.of(0, 0.5, 1, 1, 1, 1, 0, 0, 0), uvs: new Float32Array(6), surfaces: new Uint8Array(3), stands: new Float32Array(6), indices: Uint32Array.of(0, 1, 2) });
     assert.deepEqual([...mesh.colors], [0, 128, 255, 255, 255, 255, 0, 0, 0]);
-    assert.ok(mesh.indices instanceof Uint16Array && !('uvs' in mesh));
+    assert.ok(mesh.indices instanceof Uint16Array);
 });
 
 test('known: the same answer as asking every thing, and null where the piece is missing', () => {

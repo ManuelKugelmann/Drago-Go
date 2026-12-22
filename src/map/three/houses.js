@@ -7,7 +7,7 @@ import { createBuilder } from './builder.js';
 import { addHouse, roofChoice } from './house.js';
 import { signedArea } from './rings.js';
 
-const BLOCK_M = 160;
+export const BLOCK_M = 160;
 const WALLS = [WORLD_COLORS.wall, '#f7ecd6', '#eed3ae', '#e9d9c6'].map(rgbOf);
 const ROOFS = [WORLD_COLORS.roof, '#c4623f', '#a8553a', '#8c6a55', '#7d8590'].map(rgbOf); // tiles, and a little slate
 const TILES = 4;
@@ -51,9 +51,12 @@ export function blocksOf(things, piece) {
     return [...blocks.values()];
 }
 
-/** One block as a mesh. The same house looks the same every time: a number made of its place on earth decides. */
+/**
+ * One block as a mesh, with one thing more: stands, the place x, y for every corner where its house stands. The land there is
+ * its floor (view/solid/materials.js). The same house looks the same every time: a number made of its place on earth decides.
+ */
 export function raiseBlock(block, frame) {
-    const builder = createBuilder({ colors: true, surfaces: true });
+    const builder = createBuilder({ colors: true, surfaces: true }), stands = [];
     for (const { rings: [ring, ...holes], height, base, colour } of block.houses) {
         const { lat, lon } = frame.toPlace(...ring[0]);
         const pick = hash(Math.round(lon * 1e5), Math.round(lat * 1e5), 31);
@@ -62,6 +65,8 @@ export function raiseBlock(block, frame) {
         // a flat roof is tiled like the sloped ones, only a hall gets a light lid
         const hall = Math.abs(signedArea(ring)) > LID_FROM_M2;
         addHouse(builder, ring, holes, height, base, { wall, roof: tone, top: hall ? LIDS[(pick >>> 20) % LIDS.length] : ROOFS[(pick >>> 20) % TILES] }, kind);
+        const [x, y] = [0, 1].map((k) => (Math.min(...ring.map((p) => p[k])) + Math.max(...ring.map((p) => p[k]))) / 2);
+        while (stands.length < builder.count * 2) stands.push(x, y);
     }
-    return builder.mesh();
+    return { ...builder.mesh(), stands: Float32Array.from(stands) };
 }

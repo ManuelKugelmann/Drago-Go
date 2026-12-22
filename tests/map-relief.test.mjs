@@ -1,0 +1,139 @@
+// The heights of the 3D map: one net for all that stands on the land, and the ground cut along it. Made-up hills.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { tileAt } from '../src/map/geo.js';
+import { createBuilder } from '../src/map/three/builder.js';
+import { addArea } from '../src/map/three/area.js';
+import { eyeOf, overLand } from '../src/map/three/eye.js';
+import { HEIGHT_PX, HEIGHT_ZOOM, NET_M, NET_SIDE, createHeights, createRelief, heightsOf, hitLand } from '../src/map/three/relief.js';
+import { SQUARE_M, cutSquare, squaresOf } from '../src/map/three/squares.js';
+import { createFrame } from '../src/map/tiles/frame.js';
+
+const HERE = { lat: 48, lon: 11 };
+const frame = createFrame(HERE);
+const own = (() => { const at = tileAt(HERE.lat, HERE.lon, HEIGHT_ZOOM); return { x: Math.floor(at.x), y: Math.floor(at.y) }; })();
+const { left, size } = frame.ofTile(own.x, own.y, HEIGHT_ZOOM);
+/** Heights over a tile, from a function of metres. */
+const tileOf = (tile, of) => {
+    const corner = frame.ofTile(tile.x, tile.y, HEIGHT_ZOOM), step = size / HEIGHT_PX;
+    return Float32Array.from({ length: HEIGHT_PX ** 2 }, (_, i) => of(corner.left + ((i % HEIGHT_PX) + 0.5) * step, corner.top - (Math.floor(i / HEIGHT_PX) + 0.5) * step));
+};
+const hills = (x, y) => 520 + 25 * Math.sin(x / 210) + 18 * Math.cos(y / 170);
+const close = (a, b, by) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
+function hilly(x = 0, y = 0) {
+    const heights = createHeights(frame), relief = createRelief();
+    heights.add(own, tileOf(own, hills));
+    relief.take(heights.around(x, y));
+    return { heights, relief };
+}
+
+test('heights: the colours of a picture are metres, and a hole in it is no abyss', () => {
+    assert.deepEqual([...heightsOf([128, 0, 0, 255, 130, 8, 128, 255, 0, 0, 0, 255])], [0, 520.5, -500]);
+});
+
+test('relief: flat until heights are there, then the anchor is at 0 and the land follows what was measured', () => {
+    const { relief } = hilly();
+    assert.equal(createRelief().at(40, -90), 0);
+    close(relief.at(0, 0), 0, 0.01);
+    for (let i = 0; i < 200; i++) { const x = (i * 37) % 900 - 450, y = (i * 53) % 700 - 350; close(relief.at(x, y), hills(x, y) - hills(0, 0), 1.6); }
+    relief.share = 0.5;
+    close(relief.at(200, 100), (hills(200, 100) - hills(0, 0)) / 2, 1);
+});
+
+test('heights: a neighbour that comes first does not say what 0 is', () => {
+    const heights = createHeights(frame), next = { x: own.x + 1, y: own.y };
+    heights.add(next, tileOf(next, hills));
+    assert.equal(heights.around(0, 0), null);
+    heights.add(own, tileOf(own, hills));
+    const relief = createRelief();
+    relief.take(heights.around(0, 0));
+    close(relief.at(0, 0), 0, 0.01);
+});
+
+test('heights: a new net only when the child has gone far or a tile has arrived, and the land stays the same under it', () => {
+    const { heights, relief } = hilly(), before = [100, 700, 1300].map((x) => relief.at(x, 40));
+    assert.equal(heights.around(300, 0), null);
+    const net = heights.around(1300, 0);
+    assert.ok(net && net.heights.length === NET_SIDE ** 2);
+    relief.take(net);
+    [100, 700, 1300].forEach((x, i) => close(relief.at(x, 40), before[i], 0.01));
+    heights.add({ x: own.x + 1, y: own.y }, tileOf({ x: own.x + 1, y: own.y }, hills));
+    assert.ok(heights.around(1300, 0));
+});
+
+test('relief: no step anywhere, also where two tiles meet, one is missing or the net ends', () => {
+    const smooth = (relief, x0, y0) => { let last = relief.at(x0, y0); for (let s = 0.25; s < 300; s += 0.25) { const next = relief.at(x0 + s, y0 + s * 0.4); close(next, last, 0.2); last = next; } };
+    const edge = left + size, { heights, relief } = hilly(edge, 0);
+    smooth(relief, edge - 150, 15);
+    heights.add({ x: own.x + 1, y: own.y }, tileOf({ x: own.x + 1, y: own.y }, hills));
+    relief.take(heights.around(edge, 0));
+    smooth(relief, edge - 150, 15);
+    smooth(relief, edge + (NET_SIDE / 2) * NET_M - 150, 0);
+});
+
+/** A flat mesh of areas [x, y, side, colour, surface], poured one after the other. */
+function poured(list) {
+    const builder = createBuilder({ colors: true, surfaces: true });
+    for (const [x, y, side, color, surface] of list) { builder.paint(surface); addArea(builder, [[[x, y], [x + side, y], [x + side, y + side], [x, y + side]]], { color }); }
+    return builder.mesh();
+}
+const place = ({ points }, { col, row }, i) => [(col + points[i * 2] / 65535) * SQUARE_M, (row + points[i * 2 + 1] / 65535) * SQUARE_M];
+function areaOf(mesh, square) {
+    let sum = 0;
+    for (let i = 0; i < mesh.indices.length; i += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) => place(mesh, square, mesh.indices[i + k])), twice = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+        assert.ok(twice > 0, 'a piece of ground faces down');
+        sum += twice / 2;
+    }
+    return sum;
+}
+
+test('squares: together they cover what was poured, and nothing beyond the edge of the piece', () => {
+    const edges = [-500, -420, 630, 710], mesh = poured([[-900, -900, 1800, [1, 0.5, 0.25], 1], [-60, -50, 130, [0, 1, 0], 4]]), squares = squaresOf(mesh, edges);
+    let sum = 0;
+    for (const square of squares) {
+        const cut = cutSquare(mesh, square);
+        sum += areaOf(cut, square);
+        for (let i = 0; i < cut.points.length / 2; i++) { const [x, y] = place(cut, square, i); assert.ok(x >= -500.01 && x <= 630.01 && y >= -420.01 && y <= 710.01); }
+    }
+    close(sum, 1130 * 1130 + 130 * 130, 60);
+});
+
+test('squares: every triangle lies in one mesh of the net, and what was poured later still comes later', () => {
+    const mesh = poured([[0, 0, SQUARE_M, [1, 0.5, 0.25], 1], [20, 30, 200, [0, 1, 0], 4]]), square = squaresOf(mesh, [0, 0, SQUARE_M, SQUARE_M]).find((one) => one.col === 0 && one.row === 0), cut = cutSquare(mesh, square);
+    const { relief } = hilly();
+    let last = 0;
+    for (let i = 0; i < cut.indices.length; i += 3) {
+        const corners = [0, 1, 2].map((k) => place(cut, square, cut.indices[i + k])), middle = [0, 1].map((k) => (corners[0][k] + corners[1][k] + corners[2][k]) / 3);
+        close(corners.reduce((sum, [x, y]) => sum + relief.at(x, y), 0) / 3, relief.at(...middle), 0.02);
+        const surface = cut.looks[cut.indices[i] * 4 + 3];
+        assert.ok(surface === 1 || surface === 4);
+        assert.ok(surface >= last);
+        last = surface;
+    }
+    assert.deepEqual([...cut.looks.slice(0, 4)], [255, 128, 64, 1]);
+});
+
+test('eye: over flat land it stays where it was, before a slope it goes up until nothing hides the child', () => {
+    const view = { x: 0, y: 0, distance: 270, pitch: 65, bearing: 0 }, [, y, z] = eyeOf(view).at;
+    close(overLand(view, () => 0), z, 1e-9);
+    close(overLand(view, () => 70), z + 70, 1e-9);
+    for (const slope of [0.2, 0.7, 1.1]) {
+        const at = (_, north) => -north * slope, high = overLand(view, at);
+        assert.ok(high >= z);
+        for (let part = 0.1; part <= 1; part += 0.1) assert.ok(high * part > at(0, y * part), 'the hill is in the way');
+        assert.ok(high >= at(0, y) + 44);
+    }
+    // a hill that falls away behind the child changes nothing
+    close(overLand(view, (_, north) => north * 0.5), z, 1e-9);
+});
+
+test('hitLand: a finger finds the slope it points at; the sky is no land', () => {
+    const { relief } = hilly(), at = (x, y) => relief.at(x, y), { at: eye } = eyeOf({ x: 0, y: 0, distance: 200, pitch: 60, bearing: 0 });
+    for (const [x, y] of [[0, 0], [60, 90], [-75, 140]]) {
+        const found = hitLand(at, eye, [x - eye[0], y - eye[1], at(x, y) - eye[2]], 2000);
+        close(Math.hypot(found[0] - x, found[1] - y), 0, 0.5);
+    }
+    assert.equal(hitLand(at, eye, [0, 1, 0.2], 2000), null);
+    assert.deepEqual(hitLand(() => 0, [0, 0, 100], [1, 0, -1], 500).map(Math.round), [100, 0]);
+});

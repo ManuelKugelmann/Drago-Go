@@ -22,8 +22,7 @@ const EARTHY = new Set(['path', 'track', 'pier']);
 
 /**
  * things: of one map piece (tiles/decode.js). -> { positions, colors, surfaces, indices }
- * The piece reaches a little over its edge into its neighbours; the material cuts it off there (view/solid/materials.js), and with
- * it the straight lines where shores and woods were cut.
+ * The piece reaches a little over its edge into its neighbours; it is cut off there (squares.js), and with it the straight lines where shores and woods were cut.
  */
 export function groundOf(things) {
     const builder = createBuilder({ colors: true, surfaces: true });

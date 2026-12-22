@@ -1,4 +1,4 @@
-// Where the eye of the 3D map is and what a finger points at. Pure. World: x east, y north, z up, in metres;
+// Where the eye of the 3D map is and what lies around it. Pure. World: x east, y north, z up, in metres;
 // bearing in degrees, 0 = looking north, 90 = looking east; pitch in degrees, 0 = straight down.
 const rad = (degrees) => (degrees * Math.PI) / 180;
 
@@ -12,17 +12,18 @@ export function eyeOf({ x, y, distance, pitch, bearing }) {
     };
 }
 
+/** So high the eye stays above a slope, over the trees that grow there. */
+const CLEAR_M = 45;
+
 /**
- * The point on the ground under a point of the screen. sx, sy: -1..1 from left to right and from bottom to top.
- * angle: how wide the eye sees upright, in degrees; aspect: width / height. -> [x, y], or null for the sky.
+ * How high the eye of a view stands over hilly land: where a hill rises between it and the child, or behind the child, it goes
+ * up with it. at(x, y): the height of the land. -> its height
  */
-export function groundAt(view, sx, sy, angle, aspect) {
-    const { at, up, right } = eyeOf(view), half = Math.tan(rad(angle) / 2);
-    const ahead = [view.x - at[0], view.y - at[1], -at[2]].map((n) => n / view.distance);
-    const to = [0, 1, 2].map((i) => ahead[i] + (right[i] ?? 0) * sx * half * aspect + up[i] * sy * half);
-    if (to[2] >= -0.02) return null;
-    const far = -at[2] / to[2];
-    return [at[0] + to[0] * far, at[1] + to[1] * far];
+export function overLand(view, at) {
+    const { at: [x, y, z] } = eyeOf(view), floor = at(view.x, view.y);
+    let steepest = 0;
+    for (let part = 0.125; part <= 1; part += 0.125) steepest = Math.max(steepest, (at(view.x + (x - view.x) * part, view.y + (y - view.y) * part) - floor) / part);
+    return floor + Math.max(z, steepest + Math.min(z, CLEAR_M));
 }
 
 /** How many CSS pixels a metre is at this distance from the eye. */

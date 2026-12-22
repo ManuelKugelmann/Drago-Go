@@ -1,17 +1,16 @@
 // The pieces of the map around the child: fetched (from the same places as the flat map, so the offline store of
-// the service worker serves both), decoded and kept while they are near.
+// the service worker serves both), decoded and handed on while they are near.
 import { tileAt } from '../geo.js';
-import { decodeTile } from './decode.js';
 
 /** How long to wait before a piece that failed is asked for again; twice as long every time, up to the second number. */
 const RETRY_MS = 8000, RETRY_MOST_MS = 64000;
 
 /**
- * template(): resolves to the address of a tile with {z}, {x}, {y}. zoom: which level is fetched. wanted: see decodeTile.
- * onTile(tile, things): a piece has arrived. onDrop(tile): a piece is far away and forgotten. onTrouble(): one failed.
+ * template(): resolves to the address of a tile with {z}, {x}, {y}. zoom: which level is fetched. decode(bytes, tile): what is
+ * in it, now or soon; bytes is empty where there is no piece. onTile(tile, content): a piece has arrived. onDrop(tile): a piece is far away and forgotten. onTrouble(): one failed.
  * -> { around(lat, lon, metres), stop() }
  */
-export function createTileStore({ template, zoom, wanted, frame, onTile, onDrop = () => {}, onTrouble = () => {} }) {
+export function createTileStore({ template, zoom, decode, frame, onTile, onDrop = () => {}, onTrouble = () => {} }) {
     const tiles = new Map(); // 'x/y' -> { x, y, z, there: whether it has arrived }
     const failed = new Map(); // 'x/y' -> how often
     const stopper = new AbortController();
@@ -22,11 +21,11 @@ export function createTileStore({ template, zoom, wanted, frame, onTile, onDrop 
             const answer = await fetch(address, { signal: stopper.signal });
             // no piece there (the sea, abroad): an empty one, not a fault
             if (!answer.ok && answer.status !== 404 && answer.status !== 204) throw new Error(`map piece: ${answer.status}`);
-            const bytes = answer.ok ? new Uint8Array(await answer.arrayBuffer()) : new Uint8Array();
+            const content = await decode(answer.ok ? new Uint8Array(await answer.arrayBuffer()) : new Uint8Array(), tile);
             if (tiles.get(key) !== tile || stopper.signal.aborted) return;
             tile.there = true;
             failed.delete(key);
-            onTile(tile, bytes.length ? decodeTile(bytes, tile, frame, wanted) : []);
+            onTile(tile, content);
         } catch (error) {
             if (stopper.signal.aborted || tiles.get(key) !== tile) return;
             onTrouble(error);

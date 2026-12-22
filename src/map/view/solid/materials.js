@@ -1,5 +1,6 @@
 // How the shapes of the 3D map are painted: small shaders without lights (the light is baked into the colours), all
 // of them fading into the same haze. Colours are used as they are, without conversion.
+import { NET_M, NET_SIDE } from '../../three/relief.js';
 import { REPEAT_M, SURFACE, WINDOW_M } from '../../three/surfaces.js';
 import { BackSide, CustomBlending, DoubleSide, OneFactor, ShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor } from 'three';
 
@@ -12,6 +13,12 @@ export const shared = {
     blue: { value: new Vector3() },
     lamps: { value: 0 },
     hazeAt: { value: new Vector2(380, 900) },
+    // the heights of the land (three/relief.js): a picture with a number per node, its lower left node, and how far it has risen
+    net: { value: null },
+    netAt: { value: new Vector2() },
+    risen: { value: 0 },
+    /** The child and how far it reaches: x, y, metres. */
+    reach: { value: new Vector3() },
     /** The direction "to the right" on the ground, as the eye sees it: upright pictures turn to it. */
     right: { value: new Vector2(1, 0) },
     /** Upright pictures grow by this when they are seen from above, so they do not look squashed. */
@@ -20,8 +27,18 @@ export const shared = {
 
 // The way to the eye is measured for every point: across a large triangle it cannot be told from its corners.
 const FAR = 'varying vec3 vSeen;';
-const PLACE = 'vec4 seen = viewMatrix * modelMatrix * vec4(place, 1.0); vSeen = seen.xyz; gl_Position = projectionMatrix * seen;';
-const HAZE = 'uniform vec3 haze, light; uniform vec2 hazeAt; varying vec3 vSeen; float far() { return smoothstep(hazeAt.x, hazeAt.y, length(vSeen)); } vec3 hazed(vec3 c) { return mix(c * light, haze, far()); }';
+const PLACE = 'vec4 seen = viewMatrix * vec4(place, 1.0); vSeen = seen.xyz; gl_Position = projectionMatrix * seen;';
+// The height of the land at a place: the same sum as at() in three/relief.js. grown(): how far a new house or tree has come up.
+const LAND = `uniform highp sampler2D net; uniform vec2 netAt; uniform float risen;
+    float land(vec2 at) {
+        vec2 p = clamp(at / ${NET_M}.0 - netAt, 0.0, ${NET_SIDE - 1}.0 - 0.001);
+        ivec2 i = ivec2(p); vec2 f = p - vec2(i); bool east = f.x >= f.y;
+        float low = texelFetch(net, i, 0).r, high = texelFetch(net, i + 1, 0).r, side = texelFetch(net, i + (east ? ivec2(1, 0) : ivec2(0, 1)), 0).r;
+        return risen * (east ? low + (side - low) * f.x + (high - side) * f.y : low + (high - side) * f.x + (side - low) * f.y);
+    }
+    float grown() { return modelMatrix[2][2]; }`;
+// clear(): what stands right before the eye is seen through.
+const HAZE = 'uniform vec3 haze, light; uniform vec2 hazeAt; varying vec3 vSeen; float far() { return smoothstep(hazeAt.x, hazeAt.y, length(vSeen)); } float clear() { return smoothstep(35.0, 65.0, length(vSeen)); } vec3 hazed(vec3 c) { return mix(c * light, haze, far()); }';
 
 // The painting of a surface as a factor: middle grey is 1. Seen once more much larger and turned, so a wide meadow does
 // not look like wallpaper.
@@ -34,32 +51,50 @@ const SKIN = `precision highp sampler2DArray; uniform sampler2DArray skins; unif
     }`;
 const skinned = (skins) => ({ ...shared, skins: { value: skins }, repeat: { value: REPEAT_M } });
 
+const RING = [1, 0.70, 0.28];
+
 // Shadows of clouds drift over land and houses: soft patches some hundred metres wide.
 const CLOUDS = 'uniform float time; float clouds(vec2 at) { vec2 p = at / 95.0 - vec2(time * 0.05, time * 0.02); float n = sin(p.x + 1.3 * sin(p.y * 0.7)) * sin(p.y * 1.1 + 0.9 * sin(p.x * 0.6)); return 1.0 - 0.13 * smoothstep(0.15, 0.85, n); }';
 
-/** The ground of one map piece. piece: [x0, y0, x1, y1], what lies beyond is left out. */
-export function groundMaterial(skins, piece) {
+/**
+ * The ground, a square of it at a time (three/squares.js); look: red, green, blue, surface. What was poured later lies on top,
+ * so it leaves no depth behind. bare: the land under it all does, set back a little; it hides what lies behind a hill.
+ */
+export function groundMaterial(skins, bare = false) {
     return new ShaderMaterial({
-        uniforms: { ...skinned(skins), piece: { value: new Vector4(...piece) } },
-        vertexShader: `attribute vec3 color; attribute float surface; varying vec3 vColor; varying vec2 vAt; varying float vSurface; ${FAR}
-            void main() { vColor = color; vAt = position.xy; vSurface = surface; vec3 place = position; ${PLACE} }`,
-        fragmentShader: `uniform vec4 piece; varying vec3 vColor; varying vec2 vAt; varying float vSurface; ${HAZE} ${SKIN} ${CLOUDS}
+        uniforms: skinned(skins),
+        vertexShader: `attribute vec4 look; varying vec3 vColor; varying vec2 vAt; varying float vSurface; ${FAR} ${LAND}
+            void main() { vColor = look.rgb / 255.0; vSurface = look.a; vAt = (modelMatrix * vec4(position.xy, 0.0, 1.0)).xy; vec3 place = vec3(vAt, land(vAt)); ${PLACE} }`,
+        fragmentShader: `uniform vec3 reach; varying vec3 vColor; varying vec2 vAt; varying float vSurface; ${HAZE} ${SKIN} ${CLOUDS}
             void main() {
-                if (vAt.x < piece.x || vAt.y < piece.y || vAt.x >= piece.z || vAt.y >= piece.w) discard;
                 float surface = floor(vSurface + 0.5);
                 vec2 at = surface == ${SURFACE.water}.0 ? vAt + vec2(time * 0.35, sin(time * 0.5) * 0.4) : vAt;
-                gl_FragColor = vec4(hazed(vColor * skin(surface, at) * clouds(vAt)), 1.0);
+                vec3 c = hazed(vColor * skin(surface, at) * clouds(vAt));
+                // the ring: how far the child reaches
+                float off = length(vAt - reach.xy) - reach.z, soft = fwidth(off);
+                float ring = max(0.13 * step(off, 0.0), 0.85 * (1.0 - smoothstep(0.9, 0.9 + soft, abs(off))));
+                gl_FragColor = vec4(mix(c, vec3(${RING.map((part) => part.toFixed(2)).join(', ')}), ring * (1.0 - far())), 1.0);
             }`,
-        side: DoubleSide, depthTest: false, depthWrite: false
+        depthWrite: bare, polygonOffset: bare, polygonOffsetFactor: 1, polygonOffsetUnits: 8
     });
 }
 
-/** Houses: painted walls with windows, tiled roofs, plain lids. */
+/** Walls reach this far into the ground. */
+const CELLAR_M = 2;
+
+/**
+ * Houses: painted walls with windows, tiled roofs, plain lids. stand: where the house stands (three/houses.js); the land there is
+ * its floor. On a slope its walls go on downhill until they reach the ground, with windows there, too.
+ */
 export function houseMaterial(skins) {
     return new ShaderMaterial({
         uniforms: skinned(skins),
-        vertexShader: `attribute vec3 color; attribute float surface; varying vec3 vColor; varying vec2 vUv; varying vec2 vAt; varying float vSurface; ${FAR}
-            void main() { vColor = color; vUv = uv; vAt = position.xy; vSurface = surface; vec3 place = position; ${PLACE} }`,
+        vertexShader: `attribute vec3 color; attribute float surface; attribute vec2 stand; varying vec3 vColor; varying vec2 vUv; varying vec2 vAt; varying float vSurface; ${FAR} ${LAND}
+            void main() {
+                float base = land(stand), foot = position.z < 0.01 ? min(land(position.xy) - base, 0.0) - ${CELLAR_M}.0 : 0.0;
+                vColor = color; vUv = uv + vec2(0.0, foot); vAt = position.xy; vSurface = surface;
+                vec3 place = vec3(position.xy, base + foot + position.z * grown()); ${PLACE}
+            }`,
         fragmentShader: `uniform float lamps; varying vec3 vColor; varying vec2 vUv; varying vec2 vAt; varying float vSurface; ${HAZE} ${SKIN} ${CLOUDS}
             void main() {
                 float surface = floor(vSurface + 0.5);
@@ -81,10 +116,10 @@ export function houseMaterial(skins) {
 export function plantMaterial(sheet, side) {
     return new ShaderMaterial({
         uniforms: { ...shared, sheet: { value: sheet } },
-        vertexShader: `attribute vec4 spot; uniform vec2 right; uniform float lift, time; varying vec2 vUv; ${FAR}
+        vertexShader: `attribute vec4 spot; uniform vec2 right; uniform float lift, time; varying vec2 vUv; ${FAR} ${LAND}
             void main() {
                 float sway = sin(time * 1.3 + spot.x * 0.21 + spot.y * 0.17) * 0.018 * position.y;
-                vec3 place = vec3(spot.xy + right * (position.x + sway) * spot.z, position.y * spot.z * lift);
+                vec3 place = vec3(spot.xy + right * (position.x + sway) * spot.z, land(spot.xy) + position.y * spot.z * lift * grown());
                 vec2 cell = vec2(mod(spot.w, ${side}.0), floor(spot.w / ${side}.0));
                 vUv = vec2((cell.x + 0.5 + position.x) / ${side}.0, 1.0 - (cell.y + 1.0 - position.y) / ${side}.0);
                 ${PLACE}
@@ -92,7 +127,7 @@ export function plantMaterial(sheet, side) {
         fragmentShader: `uniform sampler2D sheet; varying vec2 vUv; ${HAZE}
             void main() {
                 vec4 c = texture2D(sheet, vUv);
-                float a = clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0);
+                float a = clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0) * clear();
                 // in the full haze nothing is left to be seen of it
                 if (a < 0.05 || length(vSeen) > hazeAt.y) discard;
                 gl_FragColor = vec4(hazed(c.rgb / max(c.a, 0.01)), a);
@@ -107,8 +142,13 @@ export function plantMaterial(sheet, side) {
 export function shadowMaterial() {
     return new ShaderMaterial({
         uniforms: shared,
-        vertexShader: `attribute vec4 spot; varying vec2 vUv; ${FAR}
-            void main() { vUv = position.xy * 2.0; vec3 place = vec3(spot.xy + vec2(0.10, -0.12) * spot.z + position.xy * vec2(0.85, 0.7) * spot.z, 0.0); ${PLACE} }`,
+        vertexShader: `attribute vec4 spot; varying vec2 vUv; ${FAR} ${LAND}
+            void main() {
+                vUv = position.xy * 2.0;
+                vec2 at = spot.xy + vec2(0.10, -0.12) * spot.z + position.xy * vec2(0.85, 0.7) * spot.z; vec3 place = vec3(at, land(at)); ${PLACE}
+                // a hair nearer to the eye at the same point of the screen: the land under it may bend
+                gl_Position = projectionMatrix * vec4(seen.xyz * 0.996, 1.0);
+            }`,
         fragmentShader: `varying vec2 vUv; ${HAZE}
             void main() { float a = 0.30 * (1.0 - smoothstep(0.35, 1.0, length(vUv))) * (1.0 - smoothstep(hazeAt.x, hazeAt.y, length(vSeen))); if (a < 0.01) discard; gl_FragColor = vec4(0.16, 0.22, 0.12, a); }`,
         transparent: true, depthWrite: false
@@ -122,29 +162,30 @@ export function figureMaterial(picture) {
         vertexShader: `uniform vec2 right, film, bounce; uniform float lift, foot; varying vec2 vUv; ${FAR}
             void main() {
                 // bounce: how high it is stretched, and how far it hops off the ground (share of its height)
-                vec3 place = vec3(right * position.x / sqrt(bounce.x), ((position.y - foot) * bounce.x + bounce.y) * lift);
+                vec3 place = (modelMatrix * vec4(right * position.x / sqrt(bounce.x), ((position.y - foot) * bounce.x + bounce.y) * lift, 1.0)).xyz;
                 vUv = vec2((film.x + 0.5 + position.x) / film.y, position.y);
                 ${PLACE}
             }`,
         fragmentShader: `uniform sampler2D picture; uniform float glow; varying vec2 vUv; ${HAZE}
             void main() {
                 vec4 c = texture2D(picture, vUv);
-                if (c.a < 0.02) discard;
+                float a = c.a * clear();
+                if (a < 0.02) discard;
                 vec3 lit = c.rgb / max(c.a, 0.01);
                 // a dragon stays clear to see, also at night
-                gl_FragColor = vec4(mix((lit + glow * vec3(0.10, 0.07, 0.0)) * mix(vec3(1.0), light, 0.4), haze, far()), c.a);
+                gl_FragColor = vec4(mix((lit + glow * vec3(0.10, 0.07, 0.0)) * mix(vec3(1.0), light, 0.4), haze, far()), a);
             }`,
         side: DoubleSide, transparent: true, depthWrite: false
     });
 }
 
-/** Something flat and see-through on the ground: the reach, the place of the child. above: seen through houses, too. */
-export function flatMaterial(color, alpha, above = false) {
+/** Something flat on the ground that is seen through houses and hills, too: the place of the child. */
+export function flatMaterial(color, alpha) {
     return new ShaderMaterial({
         uniforms: { ...shared, color: { value: new Vector4(...color, alpha) } },
-        vertexShader: `${FAR} void main() { vec3 place = position; ${PLACE} }`,
+        vertexShader: `${FAR} void main() { vec3 place = (modelMatrix * vec4(position, 1.0)).xyz; ${PLACE} }`,
         fragmentShader: `uniform vec4 color; ${HAZE} void main() { gl_FragColor = vec4(mix(color.rgb, haze, far()), color.a); }`,
-        side: DoubleSide, transparent: true, depthTest: !above, depthWrite: false
+        side: DoubleSide, transparent: true, depthTest: false, depthWrite: false
     });
 }
 

@@ -11,13 +11,13 @@
 | Background pictures in `public/art/`, landscape layers of the garden and the dragons' home in `public/art/garden/` and `public/art/base/` (cut with `scripts/cut-layers.py`), map sprites in `public/art/sprites/`, adventure grounds and sprites in `public/art/adventure/` | Generated on Replicate with [FLUX.2 klein 4B](https://replicate.com/black-forest-labs/flux-2-klein-4b); start, home and the six encounter scenes by dragon category were first painted with [FLUX.1 schnell](https://replicate.com/black-forest-labs/flux-schnell) and repainted from those pictures, colours carried over with `scripts/match-colours.py`; sprites are sheets of objects on a plain ground, cut apart with `scripts/cut-sprites.py`; prompts in `scripts/gen-art.mjs` and `scripts/cut-sprites.py` | Models: Apache-2.0; generated pictures may be used freely |
 | Dragons in `public/art/dragons/` | Generated on Replicate with [FLUX.2 klein 4B](https://replicate.com/black-forest-labs/flux-2-klein-4b); prompts in `scripts/dragon-prompts.mjs`, cut and packed with `scripts/cut-dragons.py`, taken apart for moving with `scripts/cut-rig.py` | Model: Apache-2.0; generated pictures may be used freely |
 | Icons in `public/art/icons/` | [game-icons.net](https://game-icons.net/): by Lorc (berries, dragons, garden, center, adventure) and Delapouite (basket, star, book, bush, lure, game, task, feed, home, goals); recoloured, background removed | CC BY 3.0 |
-| Relief shading | [Mapterhorn](https://mapterhorn.com/attribution) terrain tiles (in Bavaria from the land survey's DGM1, elsewhere Copernicus GLO-30) | Free to use with attribution; CC BY 4.0 for the Bavarian part |
+| Relief shading, hills of the 3D map | [Mapterhorn](https://mapterhorn.com/attribution) terrain tiles (in Bavaria from the land survey's DGM1, elsewhere Copernicus GLO-30) | Free to use with attribution; CC BY 4.0 for the Bavarian part |
 | Property lines in Bavaria (zoomed in) | [Bayerische Vermessungsverwaltung – www.geodaten.bayern.de](https://www.geodaten.bayern.de), ALKIS-Parzellarkarte (WMS) | CC BY 4.0 |
 | Single trees in Bavaria | [Bayerische Vermessungsverwaltung – www.geodaten.bayern.de](https://www.geodaten.bayern.de), vector tiles "Bäume" | CC BY 4.0 |
 | Roof geometry | [straight-skeleton](https://www.npmjs.com/package/straight-skeleton) 1.1.0; method after [Streets GL](https://github.com/StrandedKitty/streets-gl) | MIT |
 | Build tooling | [Vite](https://vite.dev/), [vite-plugin-pwa](https://vite-pwa-org.netlify.app/) | MIT |
 
-The line at the foot of the map (`src/map/view/credit.js`) must stay visible: OpenFreeMap © OpenMapTiles © OpenStreetMap, on the flat map
+The line at the foot of the map (`src/map/view/credit.js`) must stay visible: OpenFreeMap © OpenMapTiles © OpenStreetMap
 © Mapterhorn, in Bavaria the Bayerische Vermessungsverwaltung with CC BY 4.0, each with its link. It is short to fit one line; the survey's
 full wording "Bayerische Vermessungsverwaltung – www.geodaten.bayern.de" stands in "Über das Spiel" (`src/data/credits.js`).
 

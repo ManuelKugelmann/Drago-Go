@@ -1,19 +1,23 @@
 // The worker that fetches the map and builds the land, away from the page: the page only has to show what is ready.
 // To it:  { turn, anchor }  a new frame around this place; turn is its number and comes back with every message
 //         { at }            the child is here now
-// From it: { turn, what: 'things', tile, things } | { what: 'forget', tile } | { what: 'trouble' } | what land.js sends
+// From it: { turn, what: 'things', tile, things } | { what: 'forget', tile } | { what: 'net', net } (relief.js) |
+//         { what: 'trouble', text } | what land.js sends
 import { inBavaria } from '../../bavaria.js';
 import { PIECE_ZOOM, TREE_ZOOM, createLand } from '../../three/land.js';
+import { HEIGHT_PX, HEIGHT_ZOOM, createHeights, heightsOf } from '../../three/relief.js';
 import { FETCH_M, TREES_M } from '../../three/scale.js';
+import { decodeTile } from '../../tiles/decode.js';
 import { createFrame } from '../../tiles/frame.js';
 import { createTileStore } from '../../tiles/store.js';
 
 const MAP_URL = 'https://tiles.openfreemap.org/planet';
 const TREES_URL = 'https://vtod1.bayernwolke.de/tiles/web_vektor_by_baeume/{z}/{x}/{y}.pbf';
+const HEIGHTS_URL = 'https://tiles.mapterhorn.com/{z}/{x}/{y}.webp';
 const WANTED = { landuse: [], park: [], landcover: ['subclass'], water: [], waterway: ['brunnel'], transportation: ['brunnel', 'subclass'], building: ['render_height', 'render_min_height', 'hide_3d', 'colour'], poi: ['subclass', 'rank'] };
 const WANTED_TREES = { Baeume: ['hoehe', 'nicht_im_wald', 'im_wasser'] };
 
-let address = null, land = null, tiles = null, trees = null;
+let address = null, frame = null, land = null, stores = [], tellHeights = null;
 const template = () => (address ??= fetch(MAP_URL).then((answer) => answer.json()).then((map) => map.tiles[0]).catch((error) => { address = null; throw error; }));
 
 // one unit of work, then a look at what the page has said meanwhile
@@ -22,32 +26,57 @@ let rung = false;
 const ring = () => { if (!rung) { rung = true; bell.port2.postMessage(0); } };
 bell.port1.onmessage = () => { rung = false; if (land.step()) ring(); };
 
+/** A picture whose colours are heights, point by point as they were stored: nothing may be blended or corrected. */
+async function readHeights(bytes) {
+    if (!bytes.length) return null;
+    const picture = await createImageBitmap(new Blob([bytes]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+    if (picture.width !== HEIGHT_PX || picture.height !== HEIGHT_PX) throw new Error(`heights: ${picture.width} x ${picture.height}`);
+    const paper = new OffscreenCanvas(HEIGHT_PX, HEIGHT_PX).getContext('2d', { willReadFrequently: true });
+    paper.drawImage(picture, 0, 0);
+    picture.close();
+    return heightsOf(paper.getImageData(0, 0, HEIGHT_PX, HEIGHT_PX).data);
+}
+
 function layOut(turn, anchor) {
-    tiles?.stop();
-    trees?.stop();
-    const frame = createFrame(anchor), counted = inBavaria(anchor.lat, anchor.lon);
+    for (const { store } of stores) store.stop();
+    frame = createFrame(anchor);
+    const counted = inBavaria(anchor.lat, anchor.lon);
     const send = (message) => {
-        const arrays = message.mesh ? Object.values(message.mesh) : message.spots ? [message.spots] : [];
+        const arrays = message.mesh ? Object.values(message.mesh) : message.spots ? [message.spots] : message.net ? [message.net.heights] : [];
         postMessage({ turn, ...message }, arrays.map((array) => array.buffer));
     };
     const built = land = createLand(frame, { counted }, send);
     const onTrouble = (error) => send({ what: 'trouble', text: String(error) });
-    tiles = createTileStore({
-        template, zoom: PIECE_ZOOM, wanted: WANTED, frame, onTrouble,
+    const things = (wanted) => (bytes, tile) => (bytes.length ? decodeTile(bytes, tile, frame, wanted) : []);
+    const pieces = createTileStore({
+        template, zoom: PIECE_ZOOM, decode: things(WANTED), frame, onTrouble,
         onTile(tile, things) { send({ what: 'things', tile: { x: tile.x, y: tile.y }, things }); built.addPiece(tile, things); ring(); },
         onDrop(tile) { send({ what: 'forget', tile: { x: tile.x, y: tile.y } }); built.dropPiece(tile); ring(); }
     });
-    trees = counted ? createTileStore({
-        template: () => TREES_URL, zoom: TREE_ZOOM, wanted: WANTED_TREES, frame, onTrouble,
+    const trees = counted && createTileStore({
+        template: () => TREES_URL, zoom: TREE_ZOOM, decode: things(WANTED_TREES), frame, onTrouble,
         onTile(tile, things) { built.addTrees(tile, things); ring(); },
         onDrop(tile) { built.dropTrees(tile); ring(); }
-    }) : null;
+    });
+    const heights = createHeights(frame);
+    let here = [0, 0];
+    const tell = tellHeights = (x, y) => {
+        here = [x, y];
+        const net = heights.around(x, y);
+        if (net) send({ what: 'net', net });
+    };
+    const hills = createTileStore({
+        template: () => HEIGHTS_URL, zoom: HEIGHT_ZOOM, decode: readHeights, frame, onTrouble,
+        onTile(tile, content) { if (content) { heights.add(tile, content); tell(...here); } },
+        onDrop: heights.drop
+    });
+    stores = [{ store: pieces, reach: FETCH_M }, { store: hills, reach: FETCH_M }, ...(trees ? [{ store: trees, reach: TREES_M }] : [])];
 }
 
 onmessage = ({ data: { turn, anchor, at } }) => {
     if (anchor) layOut(turn, anchor);
     land.around(at.lat, at.lon);
-    tiles.around(at.lat, at.lon, FETCH_M);
-    trees?.around(at.lat, at.lon, TREES_M);
+    for (const { store, reach } of stores) store.around(at.lat, at.lon, reach);
+    tellHeights(...frame.toXY(at.lat, at.lon));
     ring();
 };

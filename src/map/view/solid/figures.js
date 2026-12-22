@@ -24,8 +24,8 @@ function textureOf(canvas) {
     return texture;
 }
 
-/** hits: the element the buttons live in. world: createWorld(). onChange(): something looks different now. */
-export function createFigures(scene, { hits, world, onChange }) {
+/** hits: the element the buttons live in. world: createWorld(). relief: createRelief(). onChange(): something looks different now. */
+export function createFigures(scene, { hits, world, relief, onChange }) {
     const all = new Set();
     const spot = new Vector3();
 
@@ -51,7 +51,6 @@ export function createFigures(scene, { hits, world, onChange }) {
                 one.mesh.frustumCulled = false;
                 one.mesh.material.uniforms.foot.value = DRAGON_FOOT;
                 one.mesh.scale.setScalar(SIZE.dragon);
-                one.mesh.position.set(x, y, 0);
                 scene.add(one.mesh);
                 // the still gets its painting a moment after it was made
                 dragonReady(look.dragon).then(() => requestAnimationFrame(() => {
@@ -79,7 +78,6 @@ export function createFigures(scene, { hits, world, onChange }) {
                 move(nx, ny) {
                     one.x = nx;
                     one.y = ny;
-                    one.mesh?.position.set(nx, ny, 0);
                 },
                 remove() {
                     all.delete(one);
@@ -98,17 +96,19 @@ export function createFigures(scene, { hits, world, onChange }) {
         update(seconds, camera, width, height, pixels) {
             for (const one of all) {
                 const size = SIZE[one.kind];
+                spot.set(one.x, one.y, relief.at(one.x, one.y));
+                const away = camera.position.distanceTo(spot);
                 if (one.mesh) {
+                    one.mesh.position.copy(spot);
                     const { film, bounce, glow } = one.mesh.material.uniforms, t = seconds + one.start;
                     if (one.film) film.value.x = Math.floor((t / one.film.seconds) * one.film.frames) % one.film.frames;
                     const hop = one.near ? Math.max(0, Math.sin((t / HOP_SECONDS) * Math.PI * 2)) : 0;
                     bounce.value.set(1 + 0.05 * hop + 0.015 * Math.sin(t * 1.85), 0.1 * hop);
                     glow.value = one.near ? 1 : 0;
                     // farther dragons first, so that nearer ones cover them softly
-                    one.mesh.renderOrder = LAYER.figure + 1 - Math.min(0.999, camera.position.distanceTo(one.mesh.position) / 10000);
+                    one.mesh.renderOrder = LAYER.figure + 1 - Math.min(0.999, away / 10000);
                 }
-                spot.set(one.x, one.y, 0);
-                const away = camera.position.distanceTo(spot), box = Math.max(TAP_PX, size * pixels(away) * (one.mesh ? 0.72 : 1));
+                const box = Math.max(TAP_PX, size * pixels(away) * (one.mesh ? 0.72 : 1));
                 spot.project(camera);
                 const seen = spot.z < 1 && Math.abs(spot.x) < 1.3 && Math.abs(spot.y) < 1.4;
                 one.seen = spot.z < 1 && Math.abs(spot.x) < 0.95 && Math.abs(spot.y) < 0.98;

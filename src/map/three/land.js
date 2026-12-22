@@ -1,11 +1,12 @@
-// What is built of the 3D map and in which order: one unit of work after the other, the nearest first – the ground of a
-// piece, a block of houses, a grove. It runs in the worker (view/solid/land-worker.js), so no picture waits for it. Pure.
+// What is built of the 3D map and in which order: one unit of work after the other, the nearest first – a square
+// of ground, a block of houses, a grove. It runs in the worker (view/solid/land-worker.js), so no picture waits for it. Pure.
 import { thingsUnder } from '../tiles/ask.js';
 import { createKnown, edgesOf } from '../tiles/known.js';
 import { groundOf } from './ground.js';
 import { blocksOf, raiseBlock } from './houses.js';
 import { countedTrees, smallPlants, strewnTrees } from './plants.js';
-import { HOUSES_M, SMALL_PLANTS_M, TREES_M } from './scale.js';
+import { FETCH_M, HOUSES_M, SMALL_PLANTS_M, TREES_M } from './scale.js';
+import { SQUARE_M, cutSquare, squaresOf } from './squares.js';
 
 export const PIECE_ZOOM = 14, TREE_ZOOM = 15;
 /** Added to the distance: ground comes before the houses on it, plants after the houses close by. */
@@ -15,26 +16,32 @@ const REPLANT_M = { small: SMALL_PLANTS_M / 4, strewn: TREES_M / 5 };
 
 const away = ([x0, y0, x1, y1], [x, y]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1));
 
-/** The mesh as it goes to the graphics card: a byte per colour, short indices where they are enough. */
-export function packed({ positions, colors, uvs, surfaces, indices }) {
+/** A block of houses as it goes to the graphics card: a byte per colour, short indices where they are enough. */
+export function packed({ positions, colors, uvs, surfaces, stands, indices }) {
     const bytes = new Uint8Array(colors.length);
     for (let i = 0; i < bytes.length; i++) bytes[i] = Math.min(255, colors[i] * 255 + 0.5);
-    return { positions, colors: bytes, ...(uvs ? { uvs } : {}), surfaces, indices: surfaces.length < 65536 ? Uint16Array.from(indices) : indices };
+    return { positions, colors: bytes, uvs, surfaces, stands, indices: surfaces.length < 65536 ? Uint16Array.from(indices) : indices };
 }
 
 /**
  * counted: whether there is a survey of the trees (else they are strewn).
  * send(message): something is ready –
- *   { what: 'ground', key, edges, mesh }, { what: 'block', key, mesh }, { what: 'grove', key, spots: Float32Array of
+ *   { what: 'ground', key, x, y: the lower left corner of the square, mesh }, { what: 'block', key, x, y: its middle, mesh }, { what: 'grove', key, spots: Float32Array of
  *   x, y, height, cell }, { what: 'drop', key }: take down what is called so or begins with it and a space.
  */
 export function createLand(frame, { counted }, send) {
-    const pieces = new Map(); // key -> { edges, things: until its ground is made, blocks: [{ …blocksOf, key, up }] }
+    const pieces = new Map(); // key -> { edges, things: until it is prepared, ground: all of it, squares, blocks: [{ …, key, up }] }
     const woods = new Map(); // key -> { edges, things: until they are planted }
     const known = createKnown(frame, PIECE_ZOOM);
     const under = (lat, lon) => { const things = known.near(lat, lon); return things && thingsUnder(things, ...frame.toXY(lat, lon)); };
     const strewn = { small: { reach: SMALL_PLANTS_M, plants: smallPlants, at: null }, ...(counted ? {} : { strewn: { reach: TREES_M, plants: strewnTrees, at: null } }) };
     let here = [0, 0], jobs = [], stale = false;
+
+    /** Whether a square or a block is to be built now; what is far behind is taken down. */
+    function wanted(one, far, reach) {
+        if (one.up && far > reach * 1.5) { one.up = false; send({ what: 'drop', key: one.key }); }
+        return !one.up && far <= reach;
+    }
 
     /** A list of what is missing, the most urgent last. */
     function plan() {
@@ -43,20 +50,29 @@ export function createLand(frame, { counted }, send) {
         for (const [key, piece] of pieces) {
             if (piece.things) {
                 jobs.push([away(piece.edges, here) + LATER.ground, () => {
-                    send({ what: 'ground', key, edges: piece.edges, mesh: packed(groundOf(piece.things)) });
+                    piece.ground = groundOf(piece.things);
+                    piece.squares = squaresOf(piece.ground, piece.edges).map((square) => ({ ...square, key: `${key} ${square.col}:${square.row}`, up: false }));
                     piece.blocks = blocksOf(piece.things, piece.edges).map((block, i) => ({ ...block, key: `${key} ${i}`, up: false }));
                     piece.things = null;
                     stale = true;
                 }]);
             }
+            for (const square of piece.squares) {
+                const far = away(square.edges, here);
+                if (!wanted(square, far, FETCH_M)) continue;
+                jobs.push([far + LATER.ground, () => {
+                    square.up = true;
+                    const mesh = cutSquare(piece.ground, square);
+                    if (mesh.indices.length) send({ what: 'ground', key: square.key, x: square.col * SQUARE_M, y: square.row * SQUARE_M, mesh });
+                }]);
+            }
             for (const block of piece.blocks) {
                 const far = Math.hypot(block.x - here[0], block.y - here[1]);
-                if (block.up && far > HOUSES_M * 1.5) { block.up = false; send({ what: 'drop', key: block.key }); }
-                if (block.up || far > HOUSES_M) continue;
+                if (!wanted(block, far, HOUSES_M)) continue;
                 jobs.push([far, () => {
                     block.up = true;
                     const mesh = packed(raiseBlock(block, frame));
-                    if (mesh.indices.length) send({ what: 'block', key: block.key, mesh });
+                    if (mesh.indices.length) send({ what: 'block', key: block.key, x: block.x, y: block.y, mesh });
                 }]);
             }
         }
@@ -83,7 +99,7 @@ export function createLand(frame, { counted }, send) {
         addPiece(tile, things) {
             const key = `piece ${tile.x}/${tile.y}`, edges = edgesOf(tile, frame, PIECE_ZOOM);
             known.add(tile, things);
-            pieces.set(key, { edges, things, blocks: [] });
+            pieces.set(key, { edges, things, squares: [], blocks: [] });
             for (const one of Object.values(strewn)) if (away(edges, here) < one.reach) one.at = null;
             stale = true;
         },

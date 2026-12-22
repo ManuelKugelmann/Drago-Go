@@ -1,6 +1,6 @@
 // The map as one real 3D scene (three.js): ground, houses, trees and dragons stand in the same world and hide each
 // other. It fetches the same map pieces as the flat map. What it offers to the game is described in flat.js.
-import { BufferAttribute, BufferGeometry, Mesh, PerspectiveCamera, PlaneGeometry, Scene, SphereGeometry, WebGLRenderer } from 'three';
+import { CircleGeometry, Mesh, PerspectiveCamera, PlaneGeometry, Scene, SphereGeometry, Vector3, WebGLRenderer } from 'three';
 import { topScreen } from '../../back.js';
 import { distanceMeters } from '../geo.js';
 import { ORBIT_START_PX, orbit } from '../orbit.js';
@@ -8,21 +8,18 @@ import { WALKABLE_WAYS } from '../publicLand.js';
 import { createFrame } from '../tiles/frame.js';
 import { createKnown } from '../tiles/known.js';
 import { thingsUnder, waysNear } from '../tiles/ask.js';
-import { createBuilder } from '../three/builder.js';
 import { DAYLIGHT } from '../three/daylight.js';
-import { eyeOf, groundAt, pixelsPerMetre, sideways, turnTowards } from '../three/eye.js';
+import { eyeOf, overLand, pixelsPerMetre, sideways, turnTowards } from '../three/eye.js';
 import { createFigures } from './solid/figures.js';
-import { creditLine } from './credit.js';
+import { HEIGHTS_BY, creditLine } from './credit.js';
 import { figureMaterial, flatMaterial, shared, skyMaterial } from './solid/materials.js';
 import { plantSheet } from './solid/pictures.js';
 import { createPointers } from './solid/pointers.js';
 import { PIECE_ZOOM } from '../three/land.js';
+import { createRelief, hitLand } from '../three/relief.js';
 import { FETCH_M, HAZE, SIZE, VIEW } from '../three/scale.js';
-import { addWay } from '../three/way.js';
-import { addArea } from '../three/area.js';
 import { createSkins } from './solid/skins.js';
 import { LAYER, createWorld } from './solid/world.js';
-
 
 const PATIENCE_MS = 12000;
 const ASK_AGAIN_MS = 9000;
@@ -31,7 +28,6 @@ const NEW_FRAME_M = 15000;
 /** While nothing but the dragons moves, this many pictures a second are enough. */
 const CALM_FPS = 15;
 const GLIDE_MS = 600;
-const RING = [1, 0.70, 0.28];
 
 const ratioUpTo = (most) => Math.min(window.devicePixelRatio || 1, most);
 
@@ -41,7 +37,7 @@ export function createView(container, { at, metres, on }) {
     const hits = document.createElement('div');
     hits.className = 'map-hits';
     container.append(canvas, hits);
-    const credit = creditLine(container);
+    const credit = creditLine(container, [HEIGHTS_BY]);
 
     const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
     renderer.setPixelRatio(ratioUpTo(2));
@@ -52,12 +48,13 @@ export function createView(container, { at, metres, on }) {
     let dirty = true;
     const touch = () => { dirty = true; };
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const world = createWorld(scene, { skins: skins.texture, sheet: plantSheet(touch), still });
+    const relief = createRelief(), landAt = (x, y) => relief.at(x, y);
+    const world = createWorld(scene, { skins: skins.texture, sheet: plantSheet(touch), relief, still });
     const sky = new Mesh(new SphereGeometry(100, 24, 16), skyMaterial(skins.texture));
     sky.renderOrder = LAYER.sky;
     sky.frustumCulled = false;
     scene.add(sky);
-    const figures = createFigures(scene, { hits, world, onChange: touch });
+    const figures = createFigures(scene, { hits, world, relief, onChange: touch });
 
     /** The light of the time of day; the map screen carries it (life.js). */
     const screen = container.closest('.map-screen');
@@ -72,7 +69,7 @@ export function createView(container, { at, metres, on }) {
         shared.lamps.value = lamps;
     }
 
-    let me = at, circle = metres;
+    let me = at, reach = metres;
     let frame, known, turnOfFrame = 0;
     let gotTile = false;
     /** Where the eye looks now and where it is going: the child. */
@@ -87,32 +84,15 @@ export function createView(container, { at, metres, on }) {
         return things && thingsUnder(things, ...frame.toXY(lat, lon));
     };
 
-    // ---- the ring around the child and the child itself ----
-    const flat = (color, alpha, order, above) => {
-        const mesh = new Mesh(undefined, flatMaterial(color, alpha, above));
-        mesh.renderOrder = order;
-        mesh.frustumCulled = false;
+    // ---- the child itself; the ring around it is drawn with the ground ----
+    const disc = (radius, color, order) => {
+        const mesh = new Mesh(new CircleGeometry(radius, 48), flatMaterial(color, 1));
+        mesh.renderOrder = LAYER.figure + order;
         scene.add(mesh);
         return mesh;
     };
-    const ringFill = flat(RING, 0.13, LAYER.ring), ringLine = flat(RING, 0.85, LAYER.ring + 0.1);
-    const pulse = flat([0.18, 0.49, 0.96], 0.3, LAYER.ring + 0.2), rim = flat([1, 1, 1], 1, LAYER.figure + 2, true), dot = flat([0.18, 0.49, 0.96], 1, LAYER.figure + 3, true);
-    const round = (radius) => Array.from({ length: 72 }, (_, i) => [Math.cos((i / 36) * Math.PI) * radius, Math.sin((i / 36) * Math.PI) * radius]);
-    const shape = (mesh, pour) => {
-        const builder = createBuilder();
-        pour(builder);
-        const { positions, indices } = builder.mesh();
-        mesh.geometry.dispose();
-        mesh.geometry = new BufferGeometry();
-        mesh.geometry.setAttribute('position', new BufferAttribute(positions, 3));
-        mesh.geometry.setIndex(new BufferAttribute(indices, 1));
-    };
-    function drawReach() {
-        shape(ringFill, (builder) => addArea(builder, [round(circle)]));
-        shape(ringLine, (builder) => { const line = round(circle); addWay(builder, [...line, line[0]], 1.8); });
-        touch();
-    }
-    for (const [mesh, radius] of [[pulse, SIZE.me], [rim, SIZE.me * 0.85], [dot, SIZE.me * 0.62]]) shape(mesh, (builder) => addArea(builder, [round(radius)]));
+    const BLUE = [0.18, 0.49, 0.96];
+    const pulse = disc(SIZE.me, BLUE, 2), rim = disc(SIZE.me * 0.85, [1, 1, 1], 3), dot = disc(SIZE.me * 0.62, BLUE, 4);
 
     // ---- the land: a worker fetches and builds it, here it is only put up ----
     const land = new Worker(new URL('./solid/land-worker.js', import.meta.url), { type: 'module' });
@@ -177,7 +157,8 @@ export function createView(container, { at, metres, on }) {
     canvas.addEventListener('click', (event) => {
         if (moved) return;
         const box = canvas.getBoundingClientRect();
-        const spot = groundAt(view, ((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2, VIEW.angle, box.width / box.height);
+        const to = new Vector3(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2, 0.5).unproject(camera).sub(camera.position);
+        const spot = hitLand(landAt, camera.position.toArray(), to.toArray(), HAZE.to + view.distance);
         if (spot) on.tap(frame.toPlace(...spot), event);
     });
 
@@ -195,7 +176,7 @@ export function createView(container, { at, metres, on }) {
     new ResizeObserver(measure).observe(container);
     // the graphics card gets all shaders beforehand and works on them by itself: the first picture does not wait for it
     const samples = new Scene();
-    for (const material of [...world.materials(), sky.material, figureMaterial(null), flatMaterial(RING, 1)]) samples.add(new Mesh(new PlaneGeometry(), material));
+    for (const material of [...world.materials(), sky.material, figureMaterial(null), dot.material]) samples.add(new Mesh(new PlaneGeometry(), material));
     const prepared = renderer.compileAsync(samples, camera).catch((error) => console.warn(error));
 
     function draw(now) {
@@ -221,10 +202,12 @@ export function createView(container, { at, metres, on }) {
         drawnAt = now;
         const seconds = still ? 0 : now / 1000;
         lightUp();
-        const { at: eye, up, right } = eyeOf(view);
-        camera.position.set(...eye);
+        const { at: eye, up, right } = eyeOf(view), floor = relief.at(view.x, view.y);
+        camera.position.set(eye[0], eye[1], overLand(view, landAt));
         camera.up.set(...up);
-        camera.lookAt(view.x, view.y, 0);
+        camera.lookAt(view.x, view.y, floor);
+        world.around(view.x, view.y);
+        shared.reach.value.set(view.x, view.y, reach);
         camera.updateMatrixWorld();
         shared.time.value = seconds % 3600;
         // from farther up one sees farther
@@ -232,7 +215,7 @@ export function createView(container, { at, metres, on }) {
         shared.hazeAt.value.set(HAZE.from + higher, HAZE.to + higher);
         shared.right.value.set(...right);
         shared.lift.value = Math.min(1.5, 1 / Math.sin((Math.max(30, view.pitch) * Math.PI) / 180));
-        for (const mesh of [ringFill, ringLine, pulse, rim, dot]) mesh.position.set(view.x, view.y, 0);
+        for (const mesh of [pulse, rim, dot]) mesh.position.set(view.x, view.y, floor);
         const beat = still ? 0.5 : (seconds % 2) / 2;
         pulse.scale.setScalar(1 + beat * 1.2);
         pulse.material.uniforms.color.value.w = 0.35 * (1 - beat);
@@ -243,7 +226,6 @@ export function createView(container, { at, metres, on }) {
 
     credit(me);
     layOut();
-    drawReach();
     measure();
     prepared.then(() => requestAnimationFrame(draw));
     // the game may ask at once; it learns more with every piece that arrives (on.settled)
@@ -287,9 +269,9 @@ export function createView(container, { at, metres, on }) {
             lookAround();
         },
         reach(next) {
-            if (next === circle) return;
-            circle = next;
-            drawReach();
+            if (next === reach) return;
+            reach = next;
+            touch();
         },
         turn(dx, dy) {
             turn = null;

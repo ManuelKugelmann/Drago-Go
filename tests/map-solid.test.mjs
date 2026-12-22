@@ -1,11 +1,10 @@
 // The pure parts of the 3D map: the eye, the ground, the houses, the plants. The places are made up.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { eyeOf, groundAt, outOfSight, pixelsPerMetre, sideways, turnTowards } from '../src/map/three/eye.js';
+import { eyeOf, outOfSight, pixelsPerMetre, sideways, turnTowards } from '../src/map/three/eye.js';
 import { LAND, groundOf } from '../src/map/three/ground.js';
 import { blocksOf, raiseBlock, raised, wallOf } from '../src/map/three/houses.js';
 import { countedTrees, smallPlants, strewnTrees } from '../src/map/three/plants.js';
-import { VIEW } from '../src/map/three/scale.js';
 import { REPEAT_M, SURFACE } from '../src/map/three/surfaces.js';
 import { CELLS, FILES, SHEET_SIDE } from '../src/map/three/sheet-cells.js';
 import { createFrame } from '../src/map/tiles/frame.js';
@@ -22,18 +21,6 @@ test('eye: it stands behind the child and looks the way the map is turned', () =
     close(east.at[1], 20); assert.ok(east.at[0] < 10);
     close(Math.hypot(north.at[0] - 10, north.at[1] - 20, north.at[2]), 200);
     close(north.right[0], 1); close(east.right[1], -1);
-});
-
-test('eye: the middle of the screen is the child, right is right, up is farther away, and the sky is no ground', () => {
-    for (const bearing of [0, 90, 217]) {
-        const v = view({ bearing }), [x, y] = groundAt(v, 0, 0, VIEW.angle, 0.46);
-        close(x, 10); close(y, 20);
-        const [rx, ry] = groundAt(v, 0.5, 0, VIEW.angle, 0.46), { right } = eyeOf(v);
-        assert.ok((rx - 10) * right[0] + (ry - 20) * right[1] > 5);
-        const eye = eyeOf(v).at, far = groundAt(v, 0, 0.5, VIEW.angle, 0.46);
-        assert.ok(Math.hypot(far[0] - eye[0], far[1] - eye[1]) > Math.hypot(10 - eye[0], 20 - eye[1]));
-    }
-    assert.equal(groundAt(view({ pitch: VIEW.flattest }), 0, 1, VIEW.angle, 0.46), null);
 });
 
 test('eye: nearer is larger; a turn takes the short way', () => {

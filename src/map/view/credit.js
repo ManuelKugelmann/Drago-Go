@@ -3,6 +3,8 @@
 import { inBavaria } from '../bavaria.js';
 
 const link = (to, name) => `<a href="${to}" target="_blank" rel="noopener">${name}</a>`;
+/** For maps that show heights. */
+export const HEIGHTS_BY = link('https://mapterhorn.com/attribution', '© Mapterhorn');
 const WORLD = [link('https://openfreemap.org', 'OpenFreeMap'), link('https://www.openmaptiles.org/', '© OpenMapTiles'), link('https://www.openstreetmap.org/copyright', '© OpenStreetMap')];
 const BAVARIA = [link('https://www.geodaten.bayern.de', 'Bayerische Vermessungsverwaltung'), link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')];
 

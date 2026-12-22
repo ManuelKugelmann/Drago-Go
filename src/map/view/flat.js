@@ -15,7 +15,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 ships its worker as a separate file; the bundler has to emit it and tell MapLibre where.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { circlePolygon } from '../geo.js';
-import { creditLine } from './credit.js';
+import { HEIGHTS_BY, creditLine } from './credit.js';
 import { orbit } from '../orbit.js';
 import { paintMap } from '../paint.js';
 import { pin } from '../pin.js';
@@ -68,7 +68,7 @@ export function createView(container, { at, metres, on }) {
         scrollZoom: { around: 'center' },
         touchZoomRotate: { around: 'center' }
     });
-    const credit = creditLine(container, ['<a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener">© Mapterhorn</a>']);
+    const credit = creditLine(container, [HEIGHTS_BY]);
     credit(me);
     const dot = document.createElement('div');
     dot.className = 'me-marker';
