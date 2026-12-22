@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { CLOUD, COLUMNS, EMBER, FLUFF, LINE_LOW, PACKETS, createFlow, lineAt, lineY, meanLine, moveFlow, send } from '../src/games/ember/flow.js';
 import { ASKED, GATE_PLACES, START_LINE, STEP, advance, createRound, feed, flying, greyFlow, riverFlow, steer } from '../src/games/ember/sim.js';
 import { GATE_SIZE, gateAt, keptOnScreen, layoutOf, screenY } from '../src/games/ember/layout.js';
-import { LAST_LEVEL, createPace } from '../src/games/ember/pace.js';
+import { LAST_LEVEL, createPace } from '../src/games/pace.js';
 import { seeded } from './seeded.mjs';
 
 const GRADES = Array.from({ length: 13 }, (_, index) => index + 1);

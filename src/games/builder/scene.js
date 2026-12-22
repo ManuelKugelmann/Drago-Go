@@ -21,8 +21,9 @@ export function createScene(theme, strip) {
     return { theme, strip, view: null, ratio: 1, layers: null, effects: createEffects(), time: 0, close: 0, shake: 0, stale: false, painting: false };
 }
 
-export function layoutScene(scene, canvas, view, level) {
-    const ratio = Math.min(2, window.devicePixelRatio || 1);
+/** most: device pixels per px at most (fewer on a slow phone). */
+export function layoutScene(scene, canvas, view, level, most = 2) {
+    const ratio = Math.min(most, window.devicePixelRatio || 1);
     canvas.width = Math.round(view.width * ratio);
     canvas.height = Math.round(view.height * ratio);
     Object.assign(scene, { view, ratio, level, stale: true });

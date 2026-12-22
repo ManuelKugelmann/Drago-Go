@@ -294,6 +294,10 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
 
     stage.append(screen);
     // the phone is turned: the whole game has a new size (the stage itself also changes with the board, so it is not watched)
-    new ResizeObserver(fitBoard).observe(stage.closest('.game') ?? stage);
+    // The game's window outlives a round ("Nochmal"), and what watches it would keep the old round alive with it: the
+    // dots of this round are watched too, and when they are gone the watching ends.
+    const sizes = new ResizeObserver(() => (screen.isConnected ? fitBoard() : sizes.disconnect()));
+    sizes.observe(stage.closest('.game') ?? stage);
+    sizes.observe($('.gems-dots'));
     startBoard('Tausche zwei Steine, damit drei oder mehr in gerader Reihe liegen!'); // what belongs together stands under the dots all the time
 }

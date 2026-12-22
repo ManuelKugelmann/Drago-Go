@@ -11,7 +11,7 @@ import { ASKED, GATE_PLACES, advance, createRound, feed } from './sim.js';
 import { keptOnScreen, layoutOf, screenY } from './layout.js';
 import { attachInput } from './input.js';
 import { placeDragon } from './dragon.js';
-import { createPace } from './pace.js';
+import { RATIOS, createPace, createPacer } from '../pace.js';
 import { createPainter } from './gl.js';
 import { createPlainPainter } from './flat.js';
 import { MOST_SPARKS, burst, createScene, strew, tintsFor } from './scene.js';
@@ -22,7 +22,6 @@ export const options = { ownDragon: true };
 
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
-const RATIOS = [2, 1.5, 1.25, 1]; // sharpest picture by level of pace.js
 const VALLEY_RATIO = 1.5; // the painted valley is soft anyway
 const ASK_HIGH = 66; // px kept free for the task, see ember.css
 const LONG_QUESTION = 16; // letters; longer ones are written smaller
@@ -181,16 +180,17 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         lamps[round.asked - 1]?.classList.add(round.streak ? 'lit' : 'dim');
     }
 
-    let last = 0, fed = -1;
+    const pacer = createPacer(MAX_FRAME);
+    let fed = -1;
     function frame(ms) {
         if (!root.isConnected) { // the game was closed
             sizes.disconnect();
             dragon.destroy();
             return painter.free();
         }
-        const gone = last ? ms - last : 0, dt = Math.min(MAX_FRAME, gone / 1000);
-        last = ms;
-        if (pace.add(gone)) {
+        const dt = pacer.due(ms);
+        if (dt === null) return requestAnimationFrame(frame); // the screen offers more pictures than the game needs
+        if (pace.add(pacer.gap)) {
             scene.level = pace.level;
             painter.resize(layout, ratio(), valley);
         }

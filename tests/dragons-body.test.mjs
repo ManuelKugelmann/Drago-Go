@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { MOODS, NATURES } from '../src/data/dragonMoods.js';
 import { MOUTHS } from '../src/data/dragonFaces.js';
 import { RIGGED } from '../src/data/dragonArt.js';
-import { bodyOf, gaitOf, natureOf, swell } from '../src/dragons/painted/body.js';
+import { bodyOf, gaitOf, natureOf, tallOf, swell } from '../src/dragons/painted/body.js';
 import { createMotion, frameOf, setLook, step } from '../src/dragons/painted/motion.js';
 
 const dragons = Array.from({ length: 200 }, (_, seed) => ({ species: 'frostling', seed }));
@@ -49,4 +49,11 @@ test('one mood glides into the next, and the moods themselves stay as they are',
     for (let i = 0; i < 120; i++) { step(motion, 1 / 60); const { smile } = frameOf(motion).mood; assert.ok(smile >= before && smile - before < 0.1); before = smile; }
     assert.ok(before > 0.98);
     assert.deepEqual({ ...MOODS.calm }, calm);
+});
+
+test('a dragon gets taller as it grows, first quickly and then slowly', () => {
+    const tall = [0, 0.25, 0.5, 0.75, 1].map((growth) => tallOf(growth)), more = tall.slice(1).map((one, i) => one - tall[i]);
+    assert.ok(more.every((by, i) => by > 0 && (i === 0 || by < more[i - 1])));
+    assert.ok(tall[0] > 0.6 && tall[0] < 0.75);
+    assert.equal(tallOf(3), 1);
 });
