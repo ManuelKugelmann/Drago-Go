@@ -3,11 +3,12 @@
 import { topScreen } from '../../back.js';
 import { hashText, seeded } from '../random.js';
 import { createFigure } from './figure.js';
-import { act, createMotion, frameOf, lookAt, loopFrame, setLook, step, stillFrame, WALK_SECONDS } from './motion.js';
+import { act, createMotion, frameOf, lookAt, loopFrame, setLook, step, stillFrame, WALK_SECONDS, WINGBEAT_SECONDS } from './motion.js';
 import { partsOf, sheetOf } from './sheets.js';
 
 const MAX_FRAME = 0.05; // a longer gap (tab was hidden) counts as this many seconds
 const STILL_RATIO = 3, LIVE_RATIO = 2;
+const LOOPS = { walk: WALK_SECONDS, fly: WINGBEAT_SECONDS }; // the loops that need the parts on bones
 const LIVE_ASPECT = 1.5;
 const WATCH_MS = 1600; // so long it keeps looking where a finger was
 // Where the feet stand and how tall the dragon is, as shares of the picture's height.
@@ -31,14 +32,14 @@ export function paintedImage(dragon, size, options = {}, onFail) {
 }
 
 /** next() paints one picture of the loop; while the pictures are still loading it paints nothing and says there is more to come. */
-export function paintedStripSteps(dragon, size, { frames = 8, action, seconds = action === 'walk' ? WALK_SECONDS : 2.4, ...options } = {}, onFail) {
+export function paintedStripSteps(dragon, size, { frames = 8, action, seconds = LOOPS[action] ?? 2.4, ...options } = {}, onFail) {
     const canvas = document.createElement('canvas'), pixels = Math.round(size * ratioOf(LIVE_RATIO));
     const place = options.compact ? COMPACT : SQUARE;
     canvas.width = pixels * frames;
     canvas.height = pixels;
     canvas.style.cssText = `display:block;width:${size * frames}px;height:${size}px`;
     const sheet = sheetOf(dragon);
-    let figure = null, at = 0, instead = null, parts = null, waits = action === 'walk';
+    let figure = null, at = 0, instead = null, parts = null, waits = action in LOOPS;
     if (waits) partsOf(dragon).then((found) => { parts = found; waits = false; });
     const next = () => {
         if (sheet.state === 'loading' || waits) return true;

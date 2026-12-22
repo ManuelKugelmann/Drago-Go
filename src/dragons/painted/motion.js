@@ -11,7 +11,7 @@ const BLINK_SECONDS = 0.16;
 const JOY_WAG = 2; // the tail's waves per second while it cheers
 const JOY_IN = 0.3, JOY_OUT = 0.35; // seconds in which arms and wings go up and come down again
 const WALK_IN = 0.25; // seconds from standing to walking
-export const WALK_SECONDS = 0.9; // one step of each leg
+export const WALK_SECONDS = 0.9, WINGBEAT_SECONDS = 0.8; // one step of each leg; one beat of the wings
 // Short turns, each played once: how long they take
 const TURNS = { wave: 1.7, play: 2, startle: 0.8, peek: 2.2 };
 const AHEAD = { eye: [0, 0], head: [0, 0] };
@@ -32,13 +32,14 @@ export function cellFor({ pose = 'stand', mood = 'calm' } = {}) {
     return pose === 'sit' ? 'sit' : 'stand';
 }
 
-const still = (cell) => ({ cell, breath: 0, wag: 0, swing: 0, joy: 0, walk: 0, stride: 0, wave: 0, bow: 0, lid: cell === 'blink' ? 1 : 0, gaze: AHEAD, tail: 0, lean: 0, squash: 0, hop: 0, flip: 1, berry: null });
+const still = (cell) => ({ cell, breath: 0, wag: 0, swing: 0, joy: 0, walk: 0, stride: 0, wave: 0, bow: 0, fly: 0, lid: cell === 'blink' ? 1 : 0, gaze: AHEAD, tail: 0, lean: 0, squash: 0, hop: 0, flip: 1, berry: null });
 
 /**
  * One moment (0..1) of a seamless loop. Idle, about 2.4 seconds: one breath, one swing of the tail, one blink.
- * look.action 'walk', about 0.9 seconds: one step of each leg, on the spot.
+ * look.action 'fly', about 0.8 seconds: one beat of the wings, the body level. look.action 'walk', about 0.9 seconds: one step of each leg, on the spot.
  */
 export function loopFrame(at, look) {
+    if (look?.action === 'fly') return { ...still('stand'), fly: 1, stride: at, wag: TAU * at, swing: 1.1, tail: Math.sin(TAU * at), lean: 0.3 * Math.sin(TAU * at) };
     if (look?.action === 'walk') return { ...still('stand'), walk: 1, stride: at, wag: TAU * at, swing: 1.4, tail: 1.4 * Math.sin(TAU * at), lean: 0.3 * Math.sin(TAU * at) };
     const cell = cellFor(look), mood = moodOf(look?.mood);
     const blinks = cell === 'stand' && at > 0.7 && at < 0.82;
