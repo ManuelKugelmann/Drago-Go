@@ -101,7 +101,7 @@ function bridge(ctx, scene, model, front) {
     eachBar(scene, model, (kind, ax, ay, bx, by, bow, load) => { if (kind === 'strut') drawStrut(ctx, ax, ay, bx, by, thick, bow, load); });
     eachBar(scene, model, (kind, ax, ay, bx, by, bow, load, id) => {
         if (kind !== 'plank') return;
-        drawPlank(ctx, ax, ay, bx, by, deck, bow, load);
+        drawPlank(ctx, ax, ay, bx, by, deck, bow, load, model.site.planks[Number(id.slice(1))].cells);
         drawTag(ctx, model.tags[id], (ax + bx) / 2, (ay + by) / 2 + deck + 11 + bow * 2, 14);
     });
 }
@@ -134,7 +134,7 @@ function gauge(ctx, scene, model) {
         ctx.fillStyle = '#fff3d6';
         if (model.count) for (let x = from + 1; x < to; x++) { ctx.beginPath(); ctx.arc(toX(view, x), y, 3.6, 0, Math.PI * 2); ctx.fill(); }
         const call = model.call === 'gap' ? 1.5 * Math.sin(time * 9) : 0;
-        drawTag(ctx, '?', toX(view, (from + to) / 2), y + 19 + call, 17);
+        if (!model.drag?.over) drawTag(ctx, '?', toX(view, (from + to) / 2), y + 19 + call, 17);
     }
     if (!openings(site).length) return;
     const over = toY(view, 1.35), left = toX(view, 0), right = toX(view, view.gap), middle = (left + right) / 2;
@@ -173,9 +173,9 @@ function hand(ctx, scene, model) {
     const { view, time } = scene, { drag, site, picked } = model, deck = Math.max(9, view.cell * 0.36);
     if (drag?.kind === 'plank' && drag.moved) {
         const plank = site.planks[drag.id], wide = plank.cells * view.cell, at = drag.over ? slotFor(site, drag.id, cellX(view, drag.x)) : null;
-        if (at !== null) { ctx.globalAlpha = 0.6 + 0.2 * Math.sin(time * 6); drawPlank(ctx, toX(view, at), toY(view, 0), toX(view, at + plank.cells), toY(view, 0), deck, 0, 0); ctx.globalAlpha = 1; }
+        if (at !== null) { ctx.globalAlpha = 0.6 + 0.2 * Math.sin(time * 6); drawPlank(ctx, toX(view, at), toY(view, 0), toX(view, at + plank.cells), toY(view, 0), deck, 0, 0, plank.cells); ctx.globalAlpha = 1; }
         const y = drag.y - 48;
-        drawPlank(ctx, drag.x - wide / 2, y, drag.x + wide / 2, y, deck + 3, 0, drag.over && at === null ? 0.95 : 0);
+        drawPlank(ctx, drag.x - wide / 2, y, drag.x + wide / 2, y, deck + 3, 0, drag.over && at === null ? 0.95 : 0, plank.cells);
         drawTag(ctx, plank.text, drag.x, y - 15, 16);
     }
     const from = drag?.kind === 'strut' ? drag.from : picked;

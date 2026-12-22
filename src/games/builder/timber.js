@@ -50,9 +50,9 @@ export function drawShade(ctx, ax, ay, bx, by, thick, bow) {
     ctx.stroke();
 }
 
-/** A plank of the deck from a to b (its walking side), with its boards. sag: how far its middle hangs. */
-export function drawPlank(ctx, ax, ay, bx, by, thick, sag, load) {
-    const colours = strain(load), long = Math.hypot(bx - ax, by - ay) || 1, boards = Math.max(2, Math.round(long / 13));
+/** A plank of the deck from a to b (its walking side). sag: how far its middle hangs. boards: one for each unit of its length, a child may count them. */
+export function drawPlank(ctx, ax, ay, bx, by, thick, sag, load, boards) {
+    const colours = strain(load), long = Math.hypot(bx - ax, by - ay) || 1;
     ctx.lineCap = 'butt';
     ctx.lineJoin = 'round';
     curve(ctx, ax, ay, bx, by, sag, thick / 2);
@@ -68,7 +68,7 @@ export function drawPlank(ctx, ax, ay, bx, by, thick, sag, load) {
     ctx.stroke();
     const nx = -(by - ay) / long, ny = (bx - ax) / long;
     ctx.strokeStyle = colours.dark;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     for (let i = 1; i < boards; i++) {
         const t = i / boards, hang = sag * 4 * t * (1 - t), x = ax + (bx - ax) * t + nx * hang, y = ay + (by - ay) * t + ny * hang;
@@ -76,6 +76,14 @@ export function drawPlank(ctx, ax, ay, bx, by, thick, sag, load) {
         ctx.lineTo(x + nx * thick, y + ny * thick);
     }
     ctx.stroke();
+    ctx.fillStyle = colours.dark;
+    ctx.beginPath();
+    for (let i = 0; i < boards; i++) for (const side of [0.2, 0.8]) { // two nails in every board
+        const t = (i + side) / boards, down = sag * 4 * t * (1 - t) + thick * 0.62, x = ax + (bx - ax) * t + nx * down, y = ay + (by - ay) * t + ny * down;
+        ctx.moveTo(x + 1.3, y);
+        ctx.arc(x, y, 1.3, 0, Math.PI * 2);
+    }
+    ctx.fill();
 }
 
 /** A cream tag with a number. */
