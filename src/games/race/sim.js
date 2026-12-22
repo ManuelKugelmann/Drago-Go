@@ -1,6 +1,6 @@
 // The flight: steering, speed, gusts and clouds, the gates and the other dragons.
 // Pure: no DOM, time comes in as seconds, chance from the injected `random`.
-import { levelFor, passMarks, placeFor } from './rules.js';
+import { levelFor, passMarks, placeFor, thinkSeconds } from './rules.js';
 import { createTrack, heightAt, curveAt, laneX, nearestLane, LANE, HALF, BOOST, SHOWN } from './track.js';
 
 const STEP = 1 / 120;
@@ -9,6 +9,7 @@ const EDGE = HALF + 2.2;       // the curve cannot carry it further than this
 const SIDEWAYS = 14, TURNING = 95; // metres a second to the side, and how fast that changes
 const PULL = 0.2;              // how strongly a bend carries the dragon outwards
 const CLOUD = { seconds: 1.3, slower: 0.5 };
+const TAILWIND = 0.35;         // after the cloud of a wrong gate the wind carries the dragon so much faster at most
 const GUST = { seconds: 0.6, more: 0.14 }; // for a full row of sparks
 const BESIDE = 0.8;            // over the grass beside the way it is a little slower
 const GLIDING = 2.3, LOWEST = 1.5; // height over the ground
@@ -70,12 +71,23 @@ function takeSparks(run, from) {
 
 const towards = (value, goal, most) => value + Math.max(-most, Math.min(most, goal - value));
 
+// The way to a gate is long enough for the gust of a right gate. After a wrong one there is no gust, and the
+// dragon would fly that way at its usual speed: a child who knows little would fly longest. So the wind makes up
+// for it – just so much that the next question still stands as long as it must. -> the share of the usual speed
+function tailwind(run) {
+    const { last, track } = run, next = track.stops[run.passed];
+    if (!last || last.right || next === undefined) return 1;
+    const left = last.at + SHOWN.wrong + thinkSeconds(run.gates[run.passed], run.grade) - run.t;
+    return left > 0 ? Math.max(1, Math.min(1 + TAILWIND, (next - run.z) / left / track.cruise)) : 1;
+}
+
 function step(run, dt) {
     const { track } = run;
     run.t += dt;
     for (const timer of ['boost', 'cloud', 'gust']) run[timer] = Math.max(0, run[timer] - dt);
     const beside = Math.abs(run.x) > HALF + 0.3;
-    const goal = track.cruise * (run.boost > 0 ? 1 + BOOST.more : run.gust > 0 ? 1 + GUST.more : 1) * (run.cloud > 0 ? CLOUD.slower : 1) * (beside && run.boost <= 0 ? BESIDE : 1);
+    const wind = run.boost > 0 ? 1 + BOOST.more : Math.max(run.gust > 0 ? 1 + GUST.more : 1, tailwind(run));
+    const goal = track.cruise * wind * (run.cloud > 0 ? CLOUD.slower : 1) * (beside && run.boost <= 0 ? BESIDE : 1);
     run.speed = run.speed < goal ? towards(run.speed, goal, (run.boost > 0 ? 75 : 20) * dt) : towards(run.speed, goal, (run.cloud > 0 ? 40 : BOOST.fade) * dt);
 
     const curve = curveAt(track, run.z), next = track.stops[run.passed];
