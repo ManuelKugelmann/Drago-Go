@@ -109,6 +109,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
 
     function showSolution() {
         screen.classList.replace('wrong', 'shown');
+        why.textContent = ''; // the reason was about the child's own way, not about this one
         say('Schau: So geht ein Weg.');
         play(drawnOut(round[current].solution), DRAWN, () => {
             say('Tippe, dann geht es weiter.');

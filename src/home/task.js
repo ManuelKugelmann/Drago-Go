@@ -22,6 +22,7 @@ export function askTask(friend, grade) {
         let entry = '';
         let misses = 0;
         let locked = false; // while an answer is being shown
+        let solved = false;
         let gone = false;
 
         const sheet = document.createElement('div');
@@ -103,6 +104,7 @@ export function askTask(friend, grade) {
             if (input === '' || locked) return;
             if (check(task, input)) {
                 locked = true;
+                solved = true;
                 showRight();
                 say('Richtig!');
                 return setTimeout(() => close(true), RIGHT_SHOWN);
@@ -129,7 +131,7 @@ export function askTask(friend, grade) {
             entry = key === 'back' ? entry.slice(0, -1) : (entry + key).slice(0, MAX_DIGITS);
             showEntry();
         });
-        $('.home-task-close').addEventListener('click', () => close(false));
+        $('.home-task-close').addEventListener('click', () => close(solved)); // a task just solved stays solved
 
         say(`${friend.name} möchte mit dir lernen.`);
         nextTask();

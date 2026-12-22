@@ -16,6 +16,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
     const { sentences } = newRound({ subject: friend.subject, grade, random });
     let current = 0, right = 0, misses = 0, locked = false;
     let laid = []; // per place: the bank tile lying there, or null
+    let goalTold = false; // the number to reach is said once, with the first sentence whose line is not the one of a first play
 
     const board = document.createElement('div');
     board.className = 'sentence';
@@ -63,7 +64,8 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         line.className = 'sentence-line';
         bank.replaceChildren(...sentence.loose.map((text) => tile('sentence-tile', text)));
         drawLine();
-        say(current === 0 ? `Baue den Satz! Schaffst du ${NEEDED} von ${sentences.length}?` : `Baue den Satz! (${current + 1} von ${sentences.length})`);
+        say(goalTold || teach.active ? `Baue den Satz! (${current + 1} von ${sentences.length})` : `Baue den Satz! Schaffst du ${NEEDED} von ${sentences.length}?`);
+        goalTold ||= !teach.active;
         if (teach.active) {
             const first = sentence.orders[0][sentence.fixed.length];
             teach.point([...bank.children].find((each) => each.textContent === first), 'Tippe die Wörter in der richtigen Reihenfolge an.');

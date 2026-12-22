@@ -27,11 +27,15 @@
 .game .pairs-card.found { border-color: #5fd08f; }
 .game .pairs-card.miss { border-color: var(--muted, #9fbcc2); }
 
-/* a card turns over, both ways */
-.game .pairs-card.open,
-.game .pairs-card.closed { animation: pairs-turn 0.2s ease-out; }
+/* a card turns over, both ways: two names, because the same one would not start again when the class changes */
+.game .pairs-card.open { animation: pairs-turn-up 0.2s ease-out; }
+.game .pairs-card.closed { animation: pairs-turn-down 0.2s ease-out; }
 
-@keyframes pairs-turn {
+@keyframes pairs-turn-up {
+    from { transform: scaleX(0.1); }
+}
+
+@keyframes pairs-turn-down {
     from { transform: scaleX(0.1); }
 }
 

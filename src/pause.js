@@ -6,7 +6,11 @@ export const READ_MISSED = 3200; // ms to read what was right after a miss
 
 const TAP_FROM = 350; // ms before a tap counts, so the tap that gave the answer does not skip the pause
 
-/** Calls `next` after `ms`, or as soon as the child taps `root`; never once `root` has left the page. */
+/**
+ * Calls `next` after `ms`, or as soon as the child taps `root`; never once `root` has left the page.
+ * The tap is taken as a whole click: on a touch screen the click lands where the finger is lifted, and a tap
+ * taken at finger-down would change the board under it, so the lifted finger would answer the next task.
+ */
 export function pause(root, ms, next) {
     let over = false;
     const go = () => {
@@ -14,9 +18,9 @@ export function pause(root, ms, next) {
         over = true;
         clearTimeout(timer);
         clearTimeout(listening);
-        root.removeEventListener('pointerdown', go);
+        root.removeEventListener('click', go);
         if (root.isConnected) next();
     };
     const timer = setTimeout(go, ms);
-    const listening = setTimeout(() => root.addEventListener('pointerdown', go), TAP_FROM);
+    const listening = setTimeout(() => root.addEventListener('click', go), TAP_FROM);
 }

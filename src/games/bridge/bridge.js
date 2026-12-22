@@ -20,6 +20,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     let game = newGame(newRound({ subject: friend.subject, grade, random }));
     const total = game.round.words.length;
     let locked = false;
+    let goalTold = false;
 
     const board = element('div', 'bridge');
     const stream = element('div', 'bridge-stream');
@@ -48,7 +49,9 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
             stone.dataset.index = index;
             return stone;
         }));
-        say(game.current === 0 ? `${word.prompt} Schaffst du die Brücke mit höchstens ${WOBBLES_ALLOWED} Wacklern?` : `${word.prompt} (${game.current + 1} von ${total})`);
+        // the number to keep to is said once, with the first word whose line is not the one of a first play
+        say(goalTold || teach.active ? `${word.prompt} (${game.current + 1} von ${total})` : `${word.prompt} Schaffst du die Brücke mit höchstens ${WOBBLES_ALLOWED} Wacklern?`);
+        goalTold ||= !teach.active;
         pointNext(slots.some((slot) => slot.classList.contains('given')) ? 'Tippe die fehlenden Buchstaben der Reihe nach an!' : 'Tippe die Buchstaben der Reihe nach an!');
     }
 
