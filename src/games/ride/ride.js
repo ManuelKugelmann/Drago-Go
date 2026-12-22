@@ -8,6 +8,7 @@ import { createScene, resizeScene, drawScene } from './scene.js';
 import { attachInput } from './input.js';
 import { themeFor } from './themes.js';
 import { dragonImage } from '../../dragons/canvas.js';
+import { RATIOS, createPace, createPacer } from '../pace.js';
 
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
@@ -63,26 +64,31 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         const run = createRun({ row, grade, random });
         const scene = createScene(themeFor(friend.category), dragonImage(friend, 96, { growth: friend.growth }));
         const poll = attachInput(canvas, run);
-        const sizes = new ResizeObserver(() => resizeScene(scene, canvas));
+        const pacer = createPacer(MAX_FRAME), pace = createPace(); // a phone that cannot keep up gets fewer pixels
+        const fit = () => resizeScene(scene, canvas, RATIOS[pace.level]);
+        const sizes = new ResizeObserver(fit);
         sizes.observe(canvas);
-        resizeScene(scene, canvas);
+        fit();
         canvas.focus({ preventScroll: true });
         say(`Sammle die Zahlen der ${row}er-Reihe!`);
         teach.point(null, 'Tippe, dann springt dein Drache!');
         const jumped = () => teach.done(); // the first tap or key is the first jump
         canvas.addEventListener('pointerdown', jumped, { once: true });
         canvas.addEventListener('keydown', jumped, { once: true });
-        let last = 0;
 
+        const shown = { gone: '', score: '' };
         function frame(ms) {
             if (!canvas.isConnected) return sizes.disconnect(); // the game was closed
-            const dt = Math.min(MAX_FRAME, (ms - last) / 1000 || 0);
-            last = ms;
+            const dt = pacer.due(ms);
+            if (dt === null) return requestAnimationFrame(frame); // the screen offers more pictures than the ride needs
+            if (pace.add(pacer.gap)) fit();
             poll();
             advance(run, dt);
             for (const note of run.notes.splice(0)) say(note.text);
-            way.style.transform = `scaleX(${Math.min(1, run.rider.x / run.length)})`;
-            count.textContent = `✓ ${run.good}  ✗ ${run.bad}  ★ ${run.points}`;
+            // the page is only told what has changed: every word written into it is measured and painted anew
+            const gone = `scaleX(${Math.min(1, run.rider.x / run.length).toFixed(3)})`, score = `✓ ${run.good}  ✗ ${run.bad}  ★ ${run.points}`;
+            if (gone !== shown.gone) way.style.transform = shown.gone = gone;
+            if (score !== shown.score) count.textContent = shown.score = score;
             fork.hidden = !atFork(run.track, run.rider.x);
             drawScene(ctx, scene, run, dt);
             if (!run.done) return requestAnimationFrame(frame);
