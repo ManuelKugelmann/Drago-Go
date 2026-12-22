@@ -26,6 +26,7 @@ export function dragonImage(dragon, size, options) {
  * `animation: <name> <seconds>s steps(<frames>) infinite` from translateX(0) to translateX(-100%).
  * options: { frames = 8, seconds = 2.4, compact?, growth?, mood?, action? } -> { canvas, frames, seconds, next() }
  * action 'walk': it walks on the spot, looking right, one round of steps in 0.9 seconds; a round takes it about 0.2 of its height ahead.
+ * action 'fly': it flies level, looking right, one beat of the wings in 0.8 seconds.
  * Each next() paints one picture and returns whether more are to come; call it once per animation frame (never in a
  * plain loop: it also says "more" while the sheet is loading) and show the canvas when it returns false.
  */
