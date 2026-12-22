@@ -7,6 +7,7 @@ const BOW = 0.2; // radians the body leans forward in a bow
 const HEAD_TURN = 0.09, HEAD_NOD = 0.07, NECK = 0.05; // radians at the widest look
 const TAIL = 0.07, TAIL_LAG = 0.62; // each joint of the tail swings this much, and this much later than the one before
 const FLAP = 0.05, BEAT = 0.55;
+const FLEX = { joy: 0.3, fly: 0.5 }; // radians the tip of a wing trails behind its root
 const SWAY = 0.05; // radians the arms swing
 const STEP = 95, LIFT = 42, STANDS = 0.6; // px of the painting a foot goes in one step and rises; share of the step it stands
 const BOB = 9, ARM_SWING = 0.2; // px the body rises twice in a step; radians the arms swing against the legs
@@ -28,7 +29,7 @@ function legMove([hip, foot], phase, walk, sink) {
 
 /**
  * rig: public/art/dragons/rig/<species>.json. frame: of motion.js.
- * -> { body, arm, farArm: moves per bone (farArm: none where it is painted on the body), wing, farWing: one move each, head: the head's move, face: [x, y] shift of its middle }
+ * -> { body, arm, farArm: moves per bone (farArm: none where it is painted on the body), wing, farWing: one move each, flex, farFlex: how far their tips bend on (wingPoint), head: the head's move, face: [x, y] shift of its middle }
  */
 export function poseOf(rig, frame) {
     const { joints } = rig, { breath, lean, gaze, joy = 0, swing = 0, wag = 0, walk = 0, stride = 0, wave = 0, waved = 0, bow = 0, fly = 0 } = frame;
@@ -44,6 +45,7 @@ export function poseOf(rig, frame) {
 
     const beat = Math.sin(wag), wings = (late) => FLAP * breath + BEAT * joy * (0.5 + 0.5 * Math.sin(wag - late)) + fly * (FLY.lift + FLY.beat * Math.sin(TAU * stride - late) - FLY.body);
     const wing = after(trunk, around(joints.wing, { turn: wings(0), tall: 1 - 0.12 * joy * beat + 0.25 * fly, wide: 1 + 0.25 * fly }));
+    const flex = (late) => -FLEX.joy * joy * Math.cos(wag - late) - FLEX.fly * fly * Math.cos(TAU * stride - late);
     const farAt = [joints.wing[0] + joints.farWing[0], joints.wing[1] + joints.farWing[1]];
     const farWing = after(trunk, around(joints.wing, { turn: wings(0.4) + 0.1, wide: 0.94, tall: 0.94, to: farAt }));
 
@@ -54,7 +56,13 @@ export function poseOf(rig, frame) {
         const lower = after(upper, around(joints.arm[1], { turn: mix(rig.arm.rest[1], rig.arm.up[1], up) + sway + flap + greet }));
         return [upper, lower, after(lower, around(joints.arm[2], { turn: sway + flap + greet }))];
     };
-    return { body: [trunk, ...joints.legs.map((line, i) => (fly ? after(trunk, around(line[0], { turn: (FLY.legs + (i === 1 ? FLY.farLeg : 0) + 0.08 * Math.sin(TAU * stride + i)) * fly, tall: 1 - 0.08 * fly })) : legMove(line, stride + BEAT_OF[i], walk, sink))), ...neck, head, ...tail], arm: reach(joints.near, 0, 1, wave), farArm: joints.far && reach(joints.far, 0.9, -0.7, 0), wing, farWing, head, face: [FACE.x * gaze.head[0], FACE.y * gaze.head[1]] };
+    return { body: [trunk, ...joints.legs.map((line, i) => (fly ? after(trunk, around(line[0], { turn: (FLY.legs + (i === 1 ? FLY.farLeg : 0) + 0.08 * Math.sin(TAU * stride + i)) * fly, tall: 1 - 0.08 * fly })) : legMove(line, stride + BEAT_OF[i], walk, sink))), ...neck, head, ...tail], arm: reach(joints.near, 0, 1, wave), farArm: joints.far && reach(joints.far, 0.9, -0.7, 0), wing, farWing, flex: flex(0), farFlex: flex(0.4), head, face: [FACE.x * gaze.head[0], FACE.y * gaze.head[1]] };
+}
+
+/** A wing is soft: the further from its root [x, y] and the nearer to its tip (reach: px), the more a point turns on by `flex`. */
+export function wingPoint([x, y], [rootX, rootY], reach, flex) {
+    const dx = x - rootX, dy = y - rootY, turn = flex * Math.min(1, Math.hypot(dx, dy) / reach) ** 1.5, cos = Math.cos(turn), sin = Math.sin(turn);
+    return [rootX + cos * dx - sin * dy, rootY + sin * dx + cos * dy];
 }
 
 /** How much a point of the head comes along when the face turns: the middle most, the edge not at all. */

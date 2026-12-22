@@ -1,6 +1,6 @@
 // Draws a painted dragon from its parts: nets that follow bones, with living eyes behind the cut-open lids. The caller
 // copies the finished picture from the shared canvas (tool.js).
-import { depthAt, poseOf } from './pose.js';
+import { depthAt, poseOf, wingPoint } from './pose.js';
 import { follows, moved } from './skin.js';
 import { clean, drawer, FOOT, textureOf } from './tool.js';
 
@@ -82,14 +82,15 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     };
     const [ex, ey] = frame.gaze.eye, [rx, ry] = rig.eye.size, dx = ex * EYE.x * rx, dy = ey * EYE.y * ry;
 
-    paint('wing', (point) => moved(pose.farWing, point), { light: FAR });
+    const root = rig.joints.wing, reach = parts.wing.reach ??= Math.max(...parts.wing.points.map(([x, y]) => Math.hypot(x - root[0], y - root[1])));
+    paint('wing', (point) => moved(pose.farWing, wingPoint(point, root, reach, pose.farFlex)), { light: FAR });
     if (pose.farArm) paint('arm', (point, i, part) => follows(point, part.follow[i], pose.farArm), { light: FAR });
     paint('ball', onHead());
     paint('iris', onHead(dx, dy));
     paint('body', onBody);
     if (frame.lid > 0.02) paint('lid', onHead(), { shut: frame.lid });
     if (frame.lid > 0.5 && parts.farLid) paint('farLid', onHead());
-    paint('wing', (point) => moved(pose.wing, point));
+    paint('wing', (point) => moved(pose.wing, wingPoint(point, root, reach, pose.flex)));
     paint('arm', (point, i, part) => follows(point, part.follow[i], pose.arm));
     return { canvas, side, floor: side * (1 - FOOT) };
 }

@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { RIGGED } from '../src/data/dragonArt.js';
 import { act, createMotion, frameOf, lookAt, loopFrame, step, stillFrame } from '../src/dragons/painted/motion.js';
 import { createGaze, gazeOf, stepGaze } from '../src/dragons/painted/rig/gaze.js';
-import { poseOf, strideOf } from '../src/dragons/painted/rig/pose.js';
+import { poseOf, strideOf, wingPoint } from '../src/dragons/painted/rig/pose.js';
 import { after, around, chain, follows, moved } from '../src/dragons/painted/rig/skin.js';
 import { seeded } from '../src/dragons/random.js';
 
@@ -63,7 +63,9 @@ for (const species of RIGGED) {
         const [rootX, rootY] = rig.joints.wing, tips = round.map(({ wing }) => moved(wing, [rootX - 150, rootY])[1] - moved(wing, [rootX, rootY])[1]);
         assert.ok(Math.min(...tips) < -60 && Math.max(...tips) > 40, `${Math.min(...tips)} ${Math.max(...tips)}`);
         rig.joints.legs.forEach(([hip, foot], leg) => { for (const { body } of round) assert.ok(moved(body[1 + leg], foot)[0] < moved(body[1 + leg], hip)[0] - 0.5 * (foot[1] - hip[1])); });
-        assert.ok(near(round[0].wing, round.at(-1).wing, 1e-6));
+        assert.ok(near(round[0].wing, round.at(-1).wing, 1e-6) && Math.abs(round[0].flex - round.at(-1).flex) < 1e-6);
+        assert.deepEqual(wingPoint([rootX, rootY], [rootX, rootY], 200, 0.5), [rootX, rootY]);
+        assert.ok(Math.max(...round.map(({ flex }) => Math.abs(wingPoint([rootX - 200, rootY], [rootX, rootY], 200, flex)[1] - rootY))) > 50); // the tip trails
     });
 }
 
