@@ -16,13 +16,22 @@ const LIDS = ['#ece0c6', '#e2d3bd', '#e8cdb0', '#dcd6cf'].map(rgbOf);
 
 const LID_FROM_M2 = 2500;
 
+/** The colours mappers write as words. */
+const NAMED = { white: '#ffffff', grey: '#a9a9a6', gray: '#a9a9a6', silver: '#c4c6c8', black: '#4a4745', beige: '#ead9b8', cream: '#fff3d0', yellow: '#f2d472', ochre: '#d9a441', orange: '#e59a52', red: '#c25b45', maroon: '#8d4038', brown: '#9b6b4a', tan: '#d3b48c', pink: '#eebdb8', green: '#8fb28a', blue: '#86a9c6' };
+
+/** The wall of a house: where the map knows its real colour, that one – softened, so it fits the painted town: never dark, and never glaring white. */
+export function wallOf(colour, plain) {
+    const hex = NAMED[colour] ?? (/^#[0-9a-f]{6}$/i.test(colour) ? colour : null);
+    return hex ? rgbOf(hex).map((part, i) => plain[i] * 0.35 + (0.25 + part * 0.62) * 0.65) : plain;
+}
+
 /**
  * How high a house is built. Low ones as they are; what is taller is pressed down, or the streets of a city, the
  * dragons and the child would vanish behind it. A church tower is still the tallest thing around.
  */
 export const raised = (metres) => (metres <= 8 ? metres : Math.min(32, 8 + (metres - 8) * 0.3));
 
-/** things: of one piece; piece: its edges [x0, y0, x1, y1]. -> [{ x, y (its middle), houses: [{ rings, height, base }] }] */
+/** things: of one piece; piece: its edges [x0, y0, x1, y1]. -> [{ x, y (its middle), houses: [{ rings, height, base, colour }] }] */
 export function blocksOf(things, piece) {
     const blocks = new Map();
     for (const thing of things) {
@@ -36,7 +45,7 @@ export function blocksOf(things, piece) {
             if (x < piece[0] || y < piece[1] || x >= piece[2] || y >= piece[3]) continue;
             const col = Math.floor((x - piece[0]) / BLOCK_M), row = Math.floor((y - piece[1]) / BLOCK_M), key = `${col}:${row}`;
             if (!blocks.has(key)) blocks.set(key, { x: piece[0] + (col + 0.5) * BLOCK_M, y: piece[1] + (row + 0.5) * BLOCK_M, houses: [] });
-            blocks.get(key).houses.push({ rings, height: raised(height), base: raised(base) });
+            blocks.get(key).houses.push({ rings, height: raised(height), base: raised(base), colour: thing.props.colour });
         }
     }
     return [...blocks.values()];
@@ -45,11 +54,11 @@ export function blocksOf(things, piece) {
 /** One block as a mesh. The same house looks the same every time: a number made of its place on earth decides. */
 export function raiseBlock(block, frame) {
     const builder = createBuilder({ colors: true, surfaces: true });
-    for (const { rings: [ring, ...holes], height, base } of block.houses) {
+    for (const { rings: [ring, ...holes], height, base, colour } of block.houses) {
         const { lat, lon } = frame.toPlace(...ring[0]);
         const pick = hash(Math.round(lon * 1e5), Math.round(lat * 1e5), 31);
         const { kind, tone } = roofChoice(pick, ROOFS);
-        const wall = WALLS[(pick >>> 16) % WALLS.length];
+        const wall = wallOf(colour, WALLS[(pick >>> 16) % WALLS.length]);
         // a flat roof is tiled like the sloped ones, only a hall gets a light lid
         const hall = Math.abs(signedArea(ring)) > LID_FROM_M2;
         addHouse(builder, ring, holes, height, base, { wall, roof: tone, top: hall ? LIDS[(pick >>> 20) % LIDS.length] : ROOFS[(pick >>> 20) % TILES] }, kind);

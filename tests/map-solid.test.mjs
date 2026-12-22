@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { eyeOf, groundAt, outOfSight, pixelsPerMetre, sideways, turnTowards } from '../src/map/three/eye.js';
 import { LAND, groundOf } from '../src/map/three/ground.js';
-import { blocksOf, raiseBlock, raised } from '../src/map/three/houses.js';
+import { blocksOf, raiseBlock, raised, wallOf } from '../src/map/three/houses.js';
 import { countedTrees, smallPlants, strewnTrees } from '../src/map/three/plants.js';
 import { VIEW } from '../src/map/three/scale.js';
 import { REPEAT_M, SURFACE } from '../src/map/three/surfaces.js';
@@ -87,6 +87,14 @@ test('houses: the same house looks the same from every start place', () => {
         return [...raiseBlock(block, frame).colors.slice(0, 12)];
     };
     assert.deepEqual(colorsFrom(HERE), colorsFrom({ lat: 48.003, lon: 11.002 }));
+});
+
+test('houses: a real colour of the map shows, softened; what is no colour changes nothing', () => {
+    const plain = [0.95, 0.88, 0.75], [r, g, b] = wallOf('#5a81a0', plain);
+    assert.ok(b > g && g > r, 'blue stays blue');
+    assert.ok(Math.min(...wallOf('black', plain), ...wallOf('#000000', plain)) > 0.35, 'never dark');
+    assert.ok(wallOf('white', plain).every((part) => part > 0.8 && part < 0.92), 'white is not glaring');
+    for (const none of [undefined, '', '#12', 'plaster']) assert.deepEqual(wallOf(none, plain), plain);
 });
 
 test('trees: counted ones are thinned, the same way every time, and none stands in water', () => {

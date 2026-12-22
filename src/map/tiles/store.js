@@ -3,7 +3,8 @@
 import { tileAt } from '../geo.js';
 import { decodeTile } from './decode.js';
 
-const RETRY_MS = 8000;
+/** How long to wait before a piece that failed is asked for again; twice as long every time, up to the second number. */
+const RETRY_MS = 8000, RETRY_MOST_MS = 64000;
 
 /**
  * template(): resolves to the address of a tile with {z}, {x}, {y}. zoom: which level is fetched. wanted: see decodeTile.
@@ -12,6 +13,7 @@ const RETRY_MS = 8000;
  */
 export function createTileStore({ template, zoom, wanted, frame, onTile, onDrop = () => {}, onTrouble = () => {} }) {
     const tiles = new Map(); // 'x/y' -> { x, y, z, there: whether it has arrived }
+    const failed = new Map(); // 'x/y' -> how often
     const stopper = new AbortController();
 
     async function fetchTile(key, tile) {
@@ -23,12 +25,15 @@ export function createTileStore({ template, zoom, wanted, frame, onTile, onDrop 
             const bytes = answer.ok ? new Uint8Array(await answer.arrayBuffer()) : new Uint8Array();
             if (tiles.get(key) !== tile || stopper.signal.aborted) return;
             tile.there = true;
+            failed.delete(key);
             onTile(tile, bytes.length ? decodeTile(bytes, tile, frame, wanted) : []);
         } catch (error) {
             if (stopper.signal.aborted || tiles.get(key) !== tile) return;
             onTrouble(error);
-            // asked for again at the next look around, but not at once
-            setTimeout(() => { if (tiles.get(key) === tile) tiles.delete(key); }, RETRY_MS);
+            // asked for again at the next look around, but not at once: a piece abroad fails every time
+            const times = failed.get(key) ?? 0;
+            failed.set(key, times + 1);
+            setTimeout(() => { if (tiles.get(key) === tile) tiles.delete(key); }, Math.min(RETRY_MOST_MS, RETRY_MS * 2 ** times));
         }
     }
 

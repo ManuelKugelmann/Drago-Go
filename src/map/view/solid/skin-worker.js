@@ -70,13 +70,14 @@ function dab(ctx, length, width) {
 }
 
 /** Which way the brush moves at a place: slow curves that close at the edges, so the dabs lie in swathes. */
-const swathe = (x, y, turn = 0) => turn + 0.9 * Math.sin((x / SIZE) * TAU + 1.3 * Math.sin((y / SIZE) * TAU)) + 0.7 * Math.cos((y / SIZE) * TAU + 0.8);
+const swathe = (x, y) => 0.9 * Math.sin((x / SIZE) * TAU + 1.3 * Math.sin((y / SIZE) * TAU)) + 0.7 * Math.cos((y / SIZE) * TAU + 0.8);
 
-function dabs(paper, count, { length, width, light, warm = [0, 0], alpha = 0.8, turn = 0, wild = 0.4 }) {
+/** follow: how much the dabs lie in swathes (0 = all the same way). */
+function dabs(paper, count, { length, width, light, warm = [0, 0], alpha = 0.8, turn = 0, wild = 0.4, follow = 1 }) {
     const { ctx, between, at } = paper;
     for (let i = 0; i < count; i++) {
         const x = between(0, SIZE), y = between(0, SIZE), l = between(...length), w = between(...width);
-        const color = tone(between(...light), between(...warm), alpha), angle = swathe(x, y, turn) + between(-wild, wild);
+        const color = tone(between(...light), between(...warm), alpha), angle = turn + follow * swathe(x, y) + between(-wild, wild);
         at(x, y, l, () => { ctx.rotate(angle); ctx.fillStyle = color; dab(ctx, l, w); });
     }
 }
@@ -137,10 +138,11 @@ function field(paper) {
 
 function water(paper) {
     wash(paper, 18, 0.1, 0.5);
-    const wide = { turn: 0, wild: 0.12 };
-    dabs(paper, 90, { length: [60, 130], width: [3, 7], light: [0.84, 0.94], warm: [-0.8, 0], alpha: 0.45, ...wide });
-    dabs(paper, 80, { length: [40, 100], width: [2, 5], light: [1.1, 1.26], warm: [-0.6, 0], alpha: 0.5, ...wide });
-    dabs(paper, 34, { length: [22, 48], width: [1.5, 3], light: [1.6, 1.9], alpha: 0.6, ...wide });
+    // long calm ripples, all lying the same way
+    const wide = { wild: 0.05, follow: 0.05 };
+    dabs(paper, 110, { length: [70, 170], width: [3, 7], light: [0.86, 0.95], warm: [-0.8, 0], alpha: 0.45, ...wide });
+    dabs(paper, 90, { length: [50, 130], width: [2, 5], light: [1.08, 1.22], warm: [-0.6, 0], alpha: 0.5, ...wide });
+    dabs(paper, 26, { length: [24, 60], width: [1.5, 3], light: [1.5, 1.8], alpha: 0.55, ...wide });
 }
 
 /** Pebbles of one size range, each with its shaded foot and lit top. */
@@ -274,7 +276,7 @@ function wall(paper, glass) {
 function lid(paper) {
     const { ctx } = paper;
     wash(paper, 16, 0.08, 0.5);
-    dabs(paper, 170, { length: [30, 80], width: [6, 14], light: [0.94, 1.06], warm: [-0.4, 0.5], alpha: 0.4, wild: 0.2 });
+    dabs(paper, 170, { length: [30, 80], width: [6, 14], light: [0.94, 1.06], warm: [-0.4, 0.5], alpha: 0.4, wild: 0.2, follow: 0 });
     // seams of the sheets it is covered with
     for (let i = 0; i < 4; i++) {
         ctx.fillStyle = tone(0.82, 0.1, 0.5); ctx.fillRect(0, i * 128 + 60, SIZE, 3);
