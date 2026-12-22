@@ -35,8 +35,10 @@ const SHAPES = {
         task(random, kind, items) {
             const item = pick(random, kind.even ? evenly(random, kind, items) : items);
             const question = filled(kind.question, item);
-            if (kind.groups.length <= CHOICES) return { question, answer: item.group, input: 'choice', choices: [...kind.groups] };
-            return tapped(random, question, item.group, shuffled(random, kind.groups.filter((group) => group !== item.group)));
+            // a group that is right for this item, too (item.also), counts as right where all groups are shown,
+            // and is never dealt as a wrong answer where only some are
+            if (kind.groups.length <= CHOICES) return { question, answer: item.group, input: 'choice', choices: [...kind.groups], ...(item.also ? { also: item.also } : {}) };
+            return tapped(random, question, item.group, shuffled(random, kind.groups.filter((group) => group !== item.group && !item.also?.includes(group))));
         },
     },
     translate: {

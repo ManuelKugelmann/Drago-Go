@@ -109,3 +109,18 @@ test('"Drachen-Paare" has a line for two cards of the same side, for every kind 
         }
     }
 });
+
+test('a personification may be called a metaphor: both answers count, and the task still shows three', async () => {
+    const { check } = await import('../src/tasks/tasks.js');
+    let seen = 0;
+    const random = seeded(77);
+    for (let round = 0; round < 4000 && seen < 40; round++) {
+        const task = languageTask('german', 8, random);
+        if (!task?.question.startsWith('Welches sprachliche Bild?')) continue;
+        assert.equal(task.choices.length, 3);
+        if (task.answer !== 'Personifikation') { assert.equal(task.also, undefined); assert.ok(!check(task, task.choices.find((choice) => choice !== task.answer))); continue; }
+        seen += 1;
+        assert.ok(check(task, 'Personifikation') && check(task, 'Metapher') && !check(task, 'Vergleich'), task.question);
+    }
+    assert.ok(seen >= 10, `${seen} personifications asked`);
+});
