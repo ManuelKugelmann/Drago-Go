@@ -11,6 +11,7 @@ import { spentOnBase, validBase } from '../base/rules.js';
 import { earnedStars } from './earn.js';
 import { BEHIND, FRONT_SPEED, PLANTS, PLANT_SUNK, drawnLayers } from './landscape.js';
 import { finish, validGarden } from './rules.js';
+import { GARDEN_ART } from '../data/gardenArt.js';
 import { fetchThings, thingArt } from './painted.js';
 import { WILD_PLANTS, sceneSvg, thingSvg } from './scene.js';
 import { gardenView, missingText } from './view.js';
@@ -31,7 +32,8 @@ const button = (className, text) => Object.assign(element('button', className, t
 // One look of a step as a small picture.
 function lookPicture(step, look) {
     const picture = element('span', 'garden-look-picture');
-    picture.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -230 260 270" aria-hidden="true">${thingSvg(step, look, thingArt(step.id, look.id))}</svg>`;
+    const [x, y, width, height] = GARDEN_ART[step.id], air = 0.08 * Math.max(width, height);
+    picture.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x - air} ${y - air} ${width + 2 * air} ${height + 2 * air}" aria-hidden="true">${thingSvg(step, look, thingArt(step.id, look.id))}</svg>`;
     return picture;
 }
 
