@@ -5,13 +5,15 @@ import { sortIntoSquares } from './ask.js';
 /** frame: createFrame(). zoom: the level of the pieces. A piece is { x, y } with its things (decode.js). */
 export function createKnown(frame, zoom) {
     const pieces = new Map(); // 'x/y' -> { tile, things, squares: made with the first question }
-    let all = null;
+    let all = null, byLayer = {};
     const pieceAt = (lat, lon) => { const at = tileAt(lat, lon, zoom); return pieces.get(`${Math.floor(at.x)}/${Math.floor(at.y)}`); };
     return {
-        add(tile, things) { pieces.set(`${tile.x}/${tile.y}`, { tile, things, squares: null }); all = null; },
-        drop(tile) { if (pieces.delete(`${tile.x}/${tile.y}`)) all = null; },
+        add(tile, things) { pieces.set(`${tile.x}/${tile.y}`, { tile, things, squares: null }); all = null; byLayer = {}; },
+        drop(tile) { if (pieces.delete(`${tile.x}/${tile.y}`)) { all = null; byLayer = {}; } },
         /** Everything known, from all pieces. */
         things: () => (all ??= [...pieces.values()].flatMap((piece) => piece.things)),
+        /** Everything known of one layer. */
+        of(layer) { return (byLayer[layer] ??= this.things().filter((thing) => thing.layer === layer)); },
         /** Whether the piece with this place is there. */
         has: (lat, lon) => Boolean(pieceAt(lat, lon)),
         /** The things that may lie at the place; null while its piece is missing. */

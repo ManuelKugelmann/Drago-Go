@@ -25,13 +25,17 @@ const LURE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" wi
 <path class="spark" d="M12 8l1.6 4.4L18 14l-4.4 1.6L12 20l-1.6-4.4L6 14l4.400-1.6z" fill="#fff3b0" stroke="#e0a82e" stroke-width="1"/>
 </svg>`;
 
+/** So many new places are looked up in one go, the nearest first; the others follow. */
+const AT_ONCE = 5, NEXT_MS = 120;
+
 /**
  * view: the drawn map (view/flat.js). reach(): metres, asked every time because it grows with the speed. onFood(count): called with the new number of berries.
+ * standAt(lat, lon): where a thing of this place stands, { lat, lon }; null while the map there is not known, false for nowhere.
  * walkTo(place, event): sets off to a place out of reach where the child walks by tapping, else false.
  * tag(key): the tag a place is remembered by (never its coordinates). toast(text): shows a short message. -> { refresh(me): shows the places around me, returns the lures }
  */
-export async function createPlaceMarkers(view, { viewRadius, reach, walkTo, tag, tagBefore = null, onFood, toast }) {
-    /** Place key -> { place, stood } */
+export async function createPlaceMarkers(view, { viewRadius, standAt, reach, walkTo, tag, tagBefore = null, onFood, toast }) {
+    /** Place key -> { place: with the spot it stands on, stood: null when there is no room for it } */
     const shown = new Map();
     let places = [];
     let me = null;
@@ -86,7 +90,11 @@ export async function createPlaceMarkers(view, { viewRadius, reach, walkTo, tag,
         paint();
     }
 
-    function add(place) {
+    function add(point) {
+        const spot = standAt(point.lat, point.lon);
+        if (spot === null) return false;
+        const place = { ...point, ...spot };
+        if (!spot) { shown.set(place.key, { place, stood: null }); return true; }
         const element = document.createElement(place.kind === 'bush' ? 'button' : 'div');
         element.className = `place-marker place-${place.kind}`;
         // The painted picture; the drawn one takes over if it does not load.
@@ -105,28 +113,37 @@ export async function createPlaceMarkers(view, { viewRadius, reach, walkTo, tag,
             element.setAttribute('aria-label', 'Treffpunkt: hier kommen gern Drachen vorbei');
         }
         shown.set(place.key, { place, stood: view.stand(element, place, { kind: place.kind }) });
+        return true;
     }
 
     /** Updates how each marker looks: in reach, resting. */
     function paint() {
         const now = Date.now();
-        for (const { place, stood } of shown.values()) stood.set({ near: Boolean(me) && distanceMeters(me, place) <= reach(), resting: restsUntil(place.key) > now });
+        for (const { place, stood } of shown.values()) stood?.set({ near: Boolean(me) && distanceMeters(me, place) <= reach(), resting: restsUntil(place.key) > now });
     }
 
-    return {
+    let next = 0;
+    const markers = {
         refresh(position) {
             me = position;
             const pois = view.pois();
             if (pois) places = placesAround(pois, me, viewRadius);
             const live = new Set(places.map((p) => p.key));
-            for (const place of places) if (!shown.has(place.key)) add(place);
+            clearTimeout(next);
+            let added = 0;
+            for (const place of places) {
+                if (shown.has(place.key) || !add(place) || ++added < AT_ONCE) continue;
+                next = setTimeout(() => markers.refresh(me), NEXT_MS);
+                break;
+            }
             for (const [key, entry] of shown) {
                 if (live.has(key)) continue;
-                entry.stood.remove();
+                entry.stood?.remove();
                 shown.delete(key);
             }
             paint();
             return places.filter((p) => p.kind === 'lure');
         }
     };
+    return markers;
 }

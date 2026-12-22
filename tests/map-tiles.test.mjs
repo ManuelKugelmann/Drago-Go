@@ -4,8 +4,7 @@ import { PbfWriter } from 'pbf';
 import { distanceMeters, pointOfTile, tileAt } from '../src/map/geo.js';
 import { createFrame } from '../src/map/tiles/frame.js';
 import { decodeTile } from '../src/map/tiles/decode.js';
-import { distanceToLine, inPolygon, thingsUnder, waysNear } from '../src/map/tiles/ask.js';
-import { WALKABLE_WAYS } from '../src/map/publicLand.js';
+import { distanceToLine, inPolygon, thingsNear, thingsUnder } from '../src/map/tiles/ask.js';
 
 const PLACE = { lat: 48.1517, lon: 11.5923 }; // the English Garden in Munich, a public park
 
@@ -87,8 +86,8 @@ test('what lies under a point: the topmost first, a way also a step beside its m
     assert.ok(!inPolygon(5, 5, [[[0, 0], [10, 0], [10, 10], [0, 10]], [[4, 4], [6, 4], [6, 6], [4, 6]]]), 'a courtyard is outside');
 });
 
-test('the ways a dragon can step onto', () => {
+test('what lies around a place: only what comes near enough', () => {
     const things = [way('path', [0, 0], [0, 100]), way('motorway', [5, 0], [5, 100]), way('minor', [300, 0], [300, 100])];
-    assert.equal(waysNear(things, 20, 50, 80, WALKABLE_WAYS).length, 1);
-    assert.equal(waysNear(things, 20, 50, 400, WALKABLE_WAYS).length, 2);
+    assert.equal(thingsNear(things, 20, 50, 80).length, 2);
+    assert.equal(thingsNear(things, 20, 50, 400).length, 3);
 });

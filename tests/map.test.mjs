@@ -490,7 +490,7 @@ test('encounter scene: the surroundings decide, the dragon’s home is the fallb
 });
 
 test('public land: no dragon in a garden or on a house; a way through private land is public', async () => {
-    const { isPrivateGround, nearestOnWays } = await import('../src/map/publicLand.js');
+    const { isPrivateGround } = await import('../src/map/publicLand.js');
     assert.equal(isPrivateGround([{ layer: 'building' }]), true);
     assert.equal(isPrivateGround([{ layer: 'transportation', class: 'path' }, { layer: 'building' }]), true, 'a house stays a house');
     assert.equal(isPrivateGround([{ layer: 'landuse', class: 'residential' }]), true, 'gardens and yards');
@@ -501,16 +501,6 @@ test('public land: no dragon in a garden or on a house; a way through private la
     assert.equal(isPrivateGround([{ layer: 'landcover', class: 'grass' }]), false);
     assert.equal(isPrivateGround([]), false);
     assert.equal(isPrivateGround(undefined), false);
-    const at = { lat: 48.1, lon: 11.5 };
-    const east = (m) => [11.5 + m / (111320 * Math.cos((48.1 * Math.PI) / 180)), 48.1];
-    const street = [[east(30)[0], 48.0995], [east(30)[0], 48.1005]]; // runs north–south, 30 m to the east
-    const onWay = nearestOnWays(at, [street], 80);
-    assert.ok(Math.abs(distanceMeters(at, onWay) - 30) < 0.5, 'the nearest point is straight across');
-    assert.ok(Math.abs(onWay.lat - at.lat) < 1e-6);
-    assert.equal(nearestOnWays(at, [street], 20), null, 'too far: the dragon does not appear');
-    assert.equal(nearestOnWays(at, [], 80), null);
-    const far = [[east(200)[0], 48.1], [east(300)[0], 48.1]];
-    assert.ok(Math.abs(distanceMeters(at, nearestOnWays(at, [far, street], 80)) - 30) < 0.5, 'the nearer of two ways');
 });
 
 test('walking up to a thing stops short of it', () => {

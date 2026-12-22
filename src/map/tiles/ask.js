@@ -73,9 +73,5 @@ export function thingsUnder(things, x, y) {
     return hits.sort((a, b) => a.order - b.order).map(({ thing }) => ({ layer: thing.layer, class: thing.class }));
 }
 
-/** -> lines of ways of these classes that come within `gap` metres of the point. */
-export function waysNear(things, x, y, gap, classes) {
-    return things
-        .filter((thing) => thing.layer === 'transportation' && thing.kind === 'line' && classes.has(thing.class) && near(thing.box, x, y, gap))
-        .flatMap((thing) => thing.parts);
-}
+/** Those of the things whose box comes within `gap` metres of the point. */
+export const thingsNear = (things, x, y, gap) => things.filter((thing) => near(thing.box, x, y, gap));

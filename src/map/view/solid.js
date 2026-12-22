@@ -7,7 +7,7 @@ import { ORBIT_START_PX, orbit } from '../orbit.js';
 import { WALKABLE_WAYS } from '../publicLand.js';
 import { createFrame } from '../tiles/frame.js';
 import { createKnown } from '../tiles/known.js';
-import { thingsUnder, waysNear } from '../tiles/ask.js';
+import { thingsNear, thingsUnder } from '../tiles/ask.js';
 import { DAYLIGHT } from '../three/daylight.js';
 import { eyeOf, overLand, pixelsPerMetre, sideways, turnTowards } from '../three/eye.js';
 import { createFigures } from './solid/figures.js';
@@ -236,9 +236,11 @@ export function createView(container, { at, metres, on }) {
         pad: container,
         hasClouds: true,
         under,
-        ways(lat, lon, gap) {
-            const [x, y] = frame.toXY(lat, lon);
-            return waysNear(known.things(), x, y, gap, WALKABLE_WAYS).map((line) => line.map(([px, py]) => { const place = frame.toPlace(px, py); return [place.lon, place.lat]; }));
+        around(lat, lon, gap) {
+            const [x, y] = frame.toXY(lat, lon), from = (points) => points.map(([px, py]) => [px - x, py - y]);
+            const parts = (layer, kind) => thingsNear(known.of(layer), x, y, gap).filter((one) => one.kind === kind);
+            const areas = (layer) => parts(layer, 'area').flatMap((one) => one.parts.map((rings) => rings.map(from)));
+            return { ways: parts('transportation', 'line').filter((one) => WALKABLE_WAYS.has(one.class)).flatMap((one) => one.parts.map(from)), houses: areas('building'), water: areas('water') };
         },
         pois() {
             if (!known.has(me.lat, me.lon)) return null;

@@ -4,7 +4,7 @@ import { pickSpecies } from '../data/dragons.js';
 import { dragonImage, dragonStripSteps } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { createCamp } from './camp.js';
-import { isPrivateGround, nearestOnWays } from './publicLand.js';
+import { besideWay, standingPlace } from './standing.js';
 import { startEncounter } from '../encounter/encounter.js';
 import { sceneFor } from '../encounter/place.js';
 import { SCENES } from '../data/scenes.js';
@@ -232,9 +232,6 @@ export async function openMap(root, { test = false } = {}) {
         toastTimer = setTimeout(nextToast, toastQueue.length > 1 ? Math.min(next.ms, 2200) : next.ms);
     }
 
-    /** How far a dragon steps to get off private ground. */
-    const WAY_SEARCH_M = 80;
-
     /**
      * A tap on the map or on a thing that is out of reach, while the child walks by tapping. A mouse means a desk:
      * nobody walks there, so its first click takes over from the location. -> false on a phone that has a location.
@@ -255,26 +252,13 @@ export async function openMap(root, { test = false } = {}) {
      */
     function resolve(spawn) {
         if (resolved.has(spawn.id)) return resolved.get(spawn.id);
-        const spot = standingPlace(spawn.lat, spawn.lon);
+        const spot = standingPlace(view, spawn.lat, spawn.lon);
         // Without a map (no network) the dragons still come; their place cannot be checked then.
         if (spot === null) return mapMissing ? { species: pickSpecies(spawn.roll, undefined), lat: spawn.lat, lon: spawn.lon } : null;
         const species = pickSpecies(spawn.roll, followsTerrain(spawn.seed) ? categoryFromTerrain(spot.under) : undefined);
         const home = spot.lat === undefined ? false : { species, lat: spot.lat, lon: spot.lon };
         resolved.set(spawn.id, home);
         return home;
-    }
-
-    /**
-     * Where a dragon may stand near this point: { under, lat, lon } – the point itself on public ground, the
-     * nearest walkable way when it is a garden or a house, { under } alone when no way is near. null while the
-     * map there is not known yet.
-     */
-    function standingPlace(lat, lon) {
-        const under = view?.under(lat, lon) ?? null;
-        if (!under) return null;
-        if (!isPrivateGround(under)) return { under, lat, lon };
-        const onWay = nearestOnWays({ lat, lon }, view.ways(lat, lon, WAY_SEARCH_M), WAY_SEARCH_M);
-        return onWay ? { under, ...onWay } : { under };
     }
 
     // ---- One of the child's own dragons has gone exploring (rules: src/care/explore.js) ----
@@ -304,7 +288,7 @@ export async function openMap(root, { test = false } = {}) {
         const seed = away.friend.seed >>> 0;
         let at = null;
         for (let turn = 0; turn < 4 && !at; turn++) {
-            const spot = standingPlace(...Object.values(offset(me, 90 + (seed % 70), (seed % 360) + turn * 90)));
+            const spot = standingPlace(view, ...Object.values(offset(me, 90 + (seed % 70), (seed % 360) + turn * 90)));
             if (spot === null) {
                 // the map there is not known yet: look again in a few seconds, not only with the minute
                 setTimeout(showExplorer, 4000);
@@ -608,6 +592,8 @@ export async function openMap(root, { test = false } = {}) {
         refresh();
         placeMarkers = await createPlaceMarkers(view, {
             viewRadius: VIEW_RADIUS_M,
+            // without a map (no network) the bushes stay at their points
+            standAt: (lat, lon) => besideWay(view, lat, lon) ?? (mapMissing ? { lat, lon } : null),
             reach: () => reach,
             walkTo: (place, event) => walkTo(place, event, reach * WALK_UP_TO),
             tag, tagBefore: kept.before ? (id) => tagOf(id, kept.before) : null,

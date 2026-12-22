@@ -1,7 +1,7 @@
 // The map drawn by MapLibre. The game speaks to a map view only through what createView returns, so the 3D view
 // (solid.js) can stand in its place:
 //   under(lat, lon)        what lies there, topmost first: [{ layer, class }]; null while that part is not known yet
-//   ways(lat, lon, metres) the ways around a place that a child can walk: lines of [lon, lat]
+//   around(lat, lon, metres) what lies around a place: { ways: lines a child can walk, houses, water: polygons }, points in metres from it
 //   pois()                 points of interest around: [{ lat, lon, class, subclass, rank }]; null while still loading
 //   hasClouds              true if the view lays the shadows of the clouds on its ground itself
 //   stand(element, place, look) puts a thing on the map -> { set({ near, resting }), animate(strip), move(place), remove() }
@@ -15,6 +15,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 ships its worker as a separate file; the bundler has to emit it and tell MapLibre where.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { circlePolygon } from '../geo.js';
+import { createFrame } from '../tiles/frame.js';
 import { HEIGHTS_BY, creditLine } from './credit.js';
 import { orbit } from '../orbit.js';
 import { paintMap } from '../paint.js';
@@ -139,11 +140,13 @@ export function createView(container, { at, metres, on }) {
             if (!ready || !map.areTilesLoaded() || !map.getBounds().contains([lon, lat])) return null;
             return found(map.project([lon, lat]));
         },
-        ways(lat, lon) {
-            const point = map.project([lon, lat]);
-            return found([[point.x - WAY_SEARCH_PX, point.y - WAY_SEARCH_PX], [point.x + WAY_SEARCH_PX, point.y + WAY_SEARCH_PX]])
-                .filter((f) => f.layer === 'transportation' && WALKABLE_WAYS.has(f.class))
-                .flatMap((f) => (f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : []));
+        around(lat, lon) {
+            const point = map.project([lon, lat]), { toXY } = createFrame({ lat, lon }), from = (points) => points.map(([pLon, pLat]) => toXY(pLat, pLon));
+            const all = found([[point.x - WAY_SEARCH_PX, point.y - WAY_SEARCH_PX], [point.x + WAY_SEARCH_PX, point.y + WAY_SEARCH_PX]]);
+            // one part or several of them, as GeoJSON has it
+            const parts = (layer, type) => all.filter((f) => f.layer === layer && f.geometry.type.endsWith(type)).flatMap((f) => (f.geometry.type === type ? [f.geometry.coordinates] : f.geometry.coordinates).map((part) => ({ part, class: f.class })));
+            const areas = (layer) => parts(layer, 'Polygon').map(({ part }) => part.map(from));
+            return { ways: parts('transportation', 'LineString').filter((one) => WALKABLE_WAYS.has(one.class)).map(({ part }) => from(part)), houses: areas('building'), water: areas('water') };
         },
         pois() {
             if (!ready || !map.areTilesLoaded()) return null;
