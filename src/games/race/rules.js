@@ -6,7 +6,6 @@ import { integer, pick, shuffled } from '../../tasks/chance.js';
 import { LANGUAGE_KINDS } from '../../data/tasks/index.js';
 import { CLOSE_WORDS, KINDS_WITH_OVERLAP } from '../../data/closeWords.js';
 
-export const LANES = 3;
 /** A gate's board holds two lines of this many characters; longer answers are not asked here. */
 export const BOARD_LINE = 13;
 export const QUESTION_LENGTH = 72;

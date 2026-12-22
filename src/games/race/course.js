@@ -5,7 +5,7 @@ import { SEGMENT, heightAt, curveAt } from './track.js';
 import { fitting } from './art.js';
 
 export const BEHIND = 5.4;     // metres from the eye to the dragon
-export const EYE = 5.1;      // metres from the ground to the eye
+const EYE = 5.1;      // metres from the ground to the eye
 const FOLLOW = 0.42;         // share of the dragon's way to the side that the eye goes along
 const PIECES = 70, NEAREST = 2.1;
 const SEEN = PIECES * SEGMENT;

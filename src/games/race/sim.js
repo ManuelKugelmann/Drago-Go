@@ -14,7 +14,7 @@ const BESIDE = 0.8;            // over the grass beside the way it is a little s
 const GLIDING = 2.3, LOWEST = 1.5; // height over the ground
 const MAGNET = 0.55;           // seconds before a gate in which the dragon settles into its lane
 const CATCH = 1.7;             // how near a spark must be
-export const AFTERGLOW = 1.4;  // seconds the flight goes on behind the finish
+const AFTERGLOW = 1.4;  // seconds the flight goes on behind the finish
 
 export function createRun({ gates, grade, random }) {
     const track = createTrack({ gates, grade, random });

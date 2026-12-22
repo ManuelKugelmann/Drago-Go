@@ -7,7 +7,7 @@ import { thinkSeconds, levelFor } from './rules.js';
 export const SEGMENT = 3;
 export const LANE = 4;         // from the middle of one lane to the next
 export const HALF = LANE * 1.5; // half the width of the way
-export const CRUISE = 26;      // metres a second, times the pace of the grade
+const CRUISE = 26;      // metres a second, times the pace of the grade
 export const BOOST = { seconds: 1.5, more: 0.62, fade: 16 }; // a gust: so much faster, so long, then slower again
 export const SHOWN = { right: 1.4, wrong: 2.2 }; // seconds the result of a gate stands before the next question
 const START = 1.2, FINISH = 2.6; // extra seconds before the first gate and after the last
@@ -16,12 +16,12 @@ const AFTER = 14;              // metres straight behind a gate
 const AHEAD = 260;             // the land goes on behind the finish
 const HIGHEST = 14, SHARPEST = 0.034, STEEPEST = 0.24;
 
-export const cruiseFor = (grade) => CRUISE * levelFor(grade).pace;
+const cruiseFor = (grade) => CRUISE * levelFor(grade).pace;
 export const laneX = (lane) => (lane - 1) * LANE;
 export const nearestLane = (x) => Math.min(2, Math.max(0, Math.round(x / LANE) + 1));
 
 /** The metres a gust carries further than plain gliding would. */
-export const boostMetres = (cruise) => { const more = cruise * BOOST.more; return more * BOOST.seconds + (more * more) / (2 * BOOST.fade); };
+const boostMetres = (cruise) => { const more = cruise * BOOST.more; return more * BOOST.seconds + (more * more) / (2 * BOOST.fade); };
 
 const ease = (t) => t * t * (3 - 2 * t);
 
