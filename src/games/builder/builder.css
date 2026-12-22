@@ -80,7 +80,7 @@
 .game:has(.builder) .game-say {
     display: grid;
     align-content: center;
-    min-height: 58px;
+    min-height: 62px;
     max-width: 330px;
     padding: 6px 14px;
     border: 2.5px solid #3a2418;
