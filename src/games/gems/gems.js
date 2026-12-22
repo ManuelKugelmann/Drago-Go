@@ -75,7 +75,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
     const ASK = {
         words: (goal) => `Sammle ${COLLECT} ${goal}!`,
         numbers: (goal) => `Sammle ${COLLECT} Steine, die ${nameOf(goal)} ergeben!`,
-        sums: (goal) => `Lege drei Steine in eine Reihe, die zusammen ${goal} ergeben!`,
+        sums: (goal) => `Lege Reihen, die ${goal} ergeben!`, // the rule under the dots says: three stones, together
     };
     // what belongs together on this board: stands above it all the time
     const RULE = {
@@ -141,14 +141,14 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
             : `Du hast ${reached} von ${BOARDS * GOALS} Mal genug Steine gesammelt. ${friend.name} hat gern mit dir gespielt. Schaffst du ${NEEDED} Mal?`);
     }
 
-    function startGoal(text) {
+    function startGoal(text, newBoard = false) {
         have = 0;
         tries = TRIES;
         chosen = null;
         hinted = null;
         const mixed = !isCalm(cells, board, goals[turn]);
         if (mixed) cells = reshuffled(random, cells, board, goals[turn]);
-        const telling = !goalTold && !teach.active && !mixed;
+        const telling = newBoard && !goalTold && !teach.active && !mixed; // with a new board's short line: the line has two rows
         goalTold ||= telling;
         say([text, mixed ? 'Die Steine mischen sich neu.' : '', telling ? `Schaffst du ${NEEDED} von ${BOARDS * GOALS} Mal genug Steine?` : ''].filter(Boolean).join(' '));
         draw();
@@ -167,7 +167,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         if (size) grid.style.setProperty('--stone-size', `${size}px`);
         goals = goalsFor(random, board);
         cells = newCells(random, board, goals[0]);
-        startGoal(text);
+        startGoal(text, true);
     }
 
     // Why stones go, in words: what the three of a line have in common.
@@ -176,7 +176,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         if (board.mode === 'sums') return lines.slice(0, 2).map((line) => `${line.cells.map((cell) => cells[cell].text).join(' + ')} = ${line.laid}`).join(' · ');
         const groups = new Map(); // what is laid -> the writings of its stones
         for (const line of lines) for (const cell of line.cells) groups.set(line.laid, (groups.get(line.laid) ?? new Set()).add(cells[cell].text));
-        return [...groups].map(([laid, texts]) => {
+        return [...groups].slice(0, 2).map(([laid, texts]) => {
             const list = [...texts];
             return board.mode === 'words' ? `${COUNT[list.length] ?? list.length} ${nameOf(laid)}: ${list.join(', ')}`
                 : `${list.slice(0, -1).join(', ')} und ${list.at(-1)}: alle ergeben ${nameOf(laid)}`;
