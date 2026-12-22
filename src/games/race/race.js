@@ -81,13 +81,11 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         if (!canvas.isConnected) return sizes.disconnect(); // the game was closed
         const dt = Math.min(MAX_FRAME, (ms - last) / 1000 || 0);
         last = ms;
-        if (canvas.clientWidth) { // while the shell asks about leaving, the game waits
-            advance(run, dt);
-            drawScene(ctx, scene, run, dt);
-            for (const note of run.notes.splice(0)) hear(note);
-            showBoard();
-            watch(dt);
-        }
+        advance(run, dt);
+        drawScene(ctx, scene, run, dt);
+        for (const note of run.notes.splice(0)) hear(note);
+        showBoard();
+        watch(dt);
         if (!run.done) return requestAnimationFrame(frame);
         sizes.disconnect();
         const won = isWon(run.good, grade), of = `${run.good} von ${gates.length} Toren richtig`;
