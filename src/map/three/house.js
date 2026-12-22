@@ -5,10 +5,12 @@ import { fill } from './area.js';
 import { createBuilder } from './builder.js';
 import { shade, shadeOf } from './light.js';
 import { inside, signedArea, wound } from './rings.js';
-import { SURFACE, WINDOW_M } from './surfaces.js';
+import { CHURCH, SURFACE, WINDOW_M } from './surfaces.js';
 
 /** What counts as a house that gets a sloped roof: not taller than four levels, not a shed, not a hall. */
 export const SLOPED = { maxHeight: 14, minArea: 30, maxArea: 700, pitch: 38 };
+/** The hall of a church: how steep, and how much of its height at most is roof – of a part that stands on another nearly all. */
+const NAVE = { pitch: 50, share: 0.55, shareAbove: 0.8 };
 /** A wall is this much darker where it meets the ground. */
 const FOOT = 0.8;
 
@@ -21,16 +23,17 @@ export function roofChoice(pick, tones) {
 }
 
 /** Whole windows only: how many fit. A wall too narrow or too low for one has none. */
-const windows = (metres) => (metres < WINDOW_M * 0.6 ? 0 : Math.max(1, Math.round(metres / WINDOW_M)));
+const windows = (metres, each = WINDOW_M) => (metres < each * 0.6 ? 0 : Math.max(1, Math.round(metres / each)));
 
 /**
  * Upright walls along an outline; the outside is on the right of the way round. uv counts windows, WINDOW_M each: u goes
- * along the walls, v up from the ground floor, or from the first floor for a part that stands on another.
+ * along the walls, v up from the ground floor, or from the first floor for a part that stands on another. The windows of a
+ * church are as high as a storey: a hall has one, a tower several.
  */
-function walls(builder, points, base, top, wall) {
+function walls(builder, points, base, top, wall, church, storeys) {
     const foot = base === 0 ? FOOT : 1;
-    const from = base === 0 ? 0 : WINDOW_M, to = from + windows(top - base) * WINDOW_M;
-    builder.paint(SURFACE.wall);
+    const from = base === 0 || church ? 0 : WINDOW_M, to = from + (church ? storeys * 4 : windows(top - base)) * WINDOW_M;
+    builder.paint(church ? SURFACE.church : SURFACE.wall);
     let run = 0;
     for (let i = 0; i < points.length; i++) {
         const a = points[i], b = points[(i + 1) % points.length];
@@ -38,7 +41,7 @@ function walls(builder, points, base, top, wall) {
         if (!(length > 0)) continue;
         const light = shade(dy / length, -dx / length, 0);
         const red = wall[0] * light, green = wall[1] * light, blue = wall[2] * light;
-        const end = run + windows(length) * WINDOW_M;
+        const end = run + windows(length, church ? CHURCH.bay : WINDOW_M) * WINDOW_M;
         const low = builder.vertex(a[0], a[1], base, run, from, red * foot, green * foot, blue * foot);
         builder.vertex(b[0], b[1], base, end, from, red * foot, green * foot, blue * foot);
         builder.vertex(b[0], b[1], top, end, to, red, green, blue);
@@ -109,12 +112,12 @@ const centre = (points) => [0, 1].map((k) => points.reduce((sum, p) => sum + p[k
  * Adds a house to a builder with colours.
  * ring: its outline [[x, y], …] in metres, closed or open, any winding. holes: courtyards, the same form (or none).
  * height: top of the walls, base: their foot (above 0 for a part that stands on another), both in metres.
- * colours: { wall, roof, top } as [r, g, b] 0–1; top is the flat lid and is the wall colour when left out.
- * kind: 'gabled', 'hipped' or 'flat' (see roofChoice), or 'spire' and 'dome' for a tower: the tip is at the height, the walls
- * end below it. A sloped roof stands on top of the walls and comes only
- * where the rules of SLOPED hold and a sound roof can be worked out; every other house gets a flat lid.
+ * look: { wall, roof, top } as [r, g, b] 0–1; top is the flat lid and is the wall colour when left out; church: whether it
+ * has the windows of one.
+ * kind: 'gabled', 'hipped' or 'flat' (see roofChoice), 'spire' and 'dome' for a tower or 'nave' for the hall of a church: the tip
+ * is at the height, the walls end below it. Any other sloped roof stands on top of the walls and comes only where the rules of SLOPED hold and a sound roof can be worked out; every other house gets a flat lid.
  */
-export function addHouse(builder, ring, holes, height, base, { wall, roof, top = wall }, kind = 'gabled') {
+export function addHouse(builder, ring, holes, height, base, { wall, roof, top = wall, church = false }, kind = 'gabled') {
     const outline = wound(cleanRing(ring), true);
     const area = Math.abs(signedArea(outline));
     if (outline.length < 3 || area < 0.01) return;
@@ -123,19 +126,21 @@ export function addHouse(builder, ring, holes, height, base, { wall, roof, top =
         const points = wound(cleanRing(hole), false);
         if (points.length >= 3) yards.push(points);
     }
-    const tower = TOWER_ROOFS[kind], rise = tower ? roofRise(area, height - base, base > 0) : 0;
+    const tower = TOWER_ROOFS[kind];
+    const nave = kind === 'nave' && !yards.length ? roofMesh(outline, { kind: 'gabled', pitch: NAVE.pitch, maxRise: (height - base) * (base > 0 ? NAVE.shareAbove : NAVE.share) }) : null;
+    const rise = tower ? roofRise(area, height - base, base > 0) : nave?.rise ?? 0;
     const lid = Math.max(height - rise, base);
     if (lid > base) {
-        walls(builder, outline, base, lid, wall);
-        for (const yard of yards) walls(builder, yard, base, lid, wall);
+        const storeys = kind === 'nave' ? 1 : windows(lid - base, CHURCH.storey);
+        for (const line of [outline, ...yards]) walls(builder, line, base, lid, wall, church, storeys);
     }
-    if (rise > 0) {
+    if (tower && rise > 0) {
         towerRoof(builder, outline, tower, lid, rise, roof);
         return;
     }
     const sloped = kind !== 'flat' && base === 0 && !yards.length && height > 0 && height <= SLOPED.maxHeight
         && area >= SLOPED.minArea && area <= SLOPED.maxArea;
-    const made = sloped ? roofMesh(outline, { kind, pitch: SLOPED.pitch, maxRise: Math.min(6, Math.max(2.2, height * 0.6)) }) : null;
+    const made = nave ?? (sloped ? roofMesh(outline, { kind, pitch: SLOPED.pitch, maxRise: Math.min(6, Math.max(2.2, height * 0.6)) }) : null);
     if (!made) {
         const light = shade(0, 0, 1);
         builder.paint(SURFACE.lid);
@@ -143,8 +148,8 @@ export function addHouse(builder, ring, holes, height, base, { wall, roof, top =
         return;
     }
     for (const triangle of made.triangles) {
-        if (triangle.kind === 'gable') gable(builder, triangle.points, outline, height, wall);
-        else slope(builder, triangle.points, height, roof);
+        if (triangle.kind === 'gable') gable(builder, triangle.points, outline, lid, wall);
+        else slope(builder, triangle.points, lid, roof);
     }
 }
 

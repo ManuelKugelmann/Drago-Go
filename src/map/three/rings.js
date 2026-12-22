@@ -36,6 +36,9 @@ export function wound(points, anticlockwise) {
     return (signedArea(points) > 0) === anticlockwise ? points : points.slice().reverse();
 }
 
+/** The middle of the box around the outline. */
+export const middle = (ring) => [0, 1].map((k) => (Math.min(...ring.map((p) => p[k])) + Math.max(...ring.map((p) => p[k]))) / 2);
+
 /** Whether (x, y) lies inside the outline. */
 export function inside(x, y, points) {
     let within = false;

@@ -5,8 +5,8 @@ import { rgbOf } from '../drawn.js';
 import { hash } from '../spawn.js';
 import { createBuilder } from './builder.js';
 import { addHouse, roofChoice } from './house.js';
-import { inside, signedArea } from './rings.js';
-import { cleanRing } from '../skeletonRoof.js';
+import { crownTowers, markChurches } from './churches.js';
+import { inside, middle, signedArea } from './rings.js';
 
 export const BLOCK_M = 160;
 const WALLS = [WORLD_COLORS.wall, '#f7ecd6', '#eed3ae', '#e9d9c6'].map(rgbOf);
@@ -66,12 +66,11 @@ function underground([ring, ...holes], ways) {
 
 /** Up to this height a part with nothing under it is an archway or a roof on posts. */
 const ARCHWAY_M = 5;
-const middle = (ring) => [0, 1].map((k) => (Math.min(...ring.map((p) => p[k])) + Math.max(...ring.map((p) => p[k]))) / 2);
 
 /**
  * Where a house stands: in its own middle. A part above the ground (a tower top, an upper floor) stands where the part under
  * it does, or a slope would tear the two apart. Where only the top of a building is drawn as a part, there is none; then its
- * walls go down to the ground, or it would float. outlines: the outer rings of buildings that are drawn in parts.
+ * walls go down to the ground, or it would float. outlines: the rings of buildings that are drawn in parts.
  */
 function settle(houses, outlines) {
     for (const house of houses) house.stand = middle(house.rings[0]);
@@ -84,37 +83,17 @@ function settle(houses, outlines) {
             nearest = off;
             part.stand = under.stand;
         }
-        if (nearest === Infinity && part.base > ARCHWAY_M && outlines.some((ring) => inside(x, y, ring))) part.base = 0;
+        if (nearest === Infinity && part.base > ARCHWAY_M && outlines.some(([ring]) => inside(x, y, ring))) part.base = 0;
     }
 }
 
-/** A church tower or one of a town wall: tall, slender, as wide as deep. Heights as they are built here (raised). */
-const TOWER = { height: 12, slender: 1.5, minArea: 9, maxArea: 170, compact: 0.5 };
-/** What stands on a tower is a further storey of it from this share of its width on. */
-const STOREY = 0.4;
-/** A wide round one has an onion dome, as so often in Bavaria. */
-const DOME = { corners: 7, minArea: 60, maxArea: 260 };
-
-/** Marks the towers with `top`, 'spire' or 'dome': the topmost part of each, the map itself knows nothing of their roofs. */
-function crown(houses) {
-    for (const house of houses) {
-        if (house.height < TOWER.height || house.rings.length > 1) continue;
-        const [ring] = house.rings, area = Math.abs(signedArea(ring)), [x, y] = middle(ring), round = Math.max(...ring.map((p) => Math.hypot(p[0] - x, p[1] - y)));
-        const dome = cleanRing(ring).length >= DOME.corners && area >= DOME.minArea;
-        if (area < TOWER.minArea || area > (dome ? DOME : TOWER).maxArea || house.height < TOWER.slender * Math.sqrt(area) || area < TOWER.compact * Math.PI * round * round) continue;
-        // a ball, a cross or a slim lantern on top is no further storey
-        const topmost = !houses.some((other) => other.height > house.height && inside(...middle(other.rings[0]), ring) && Math.abs(signedArea(other.rings[0])) >= area * STOREY);
-        if (topmost) house.top = dome ? 'dome' : 'spire';
-    }
-}
-
-/** things: of one piece; piece: its edges [x0, y0, x1, y1]. -> [{ x, y (its middle), houses: [{ rings, height, base, colour, stand, top }] }] */
+/** things: of one piece; piece: its edges [x0, y0, x1, y1]. -> [{ x, y (its middle), houses: [{ rings, height, base, colour, stand, top, church }] }] (see churches.js) */
 export function blocksOf(things, piece) {
     const blocks = new Map();
     let ways = null;
     for (const thing of things) {
         if (thing.layer !== 'building' || thing.kind !== 'area' || thing.props.hide_3d) continue;
-        const height = Number(thing.props.render_height) || 5, base = Number(thing.props.render_min_height) || 0;
+        const height = Number(thing.props.render_height) || HEIGHT_UNKNOWN_M, base = Number(thing.props.render_min_height) || 0;
         // the pieces pack the houses of a street into a few shapes: every single house counts
         for (const rings of thing.parts) {
             if (!(rings[0]?.length >= 3)) continue;
@@ -129,8 +108,11 @@ export function blocksOf(things, piece) {
     }
     const all = [...blocks.values()];
     const houses = all.flatMap((block) => block.houses);
-    crown(houses);
-    settle(houses, things.filter((thing) => thing.layer === 'building' && thing.props.hide_3d).flatMap((thing) => thing.parts.map((rings) => rings[0] ?? [])));
+    const outlines = things.filter((thing) => thing.layer === 'building' && thing.kind === 'area' && thing.props.hide_3d).flatMap((thing) => thing.parts).filter(([ring]) => ring?.length >= 3);
+    crownTowers(houses);
+    settle(houses, outlines);
+    markChurches(houses, things, outlines, HEIGHT_UNKNOWN_M);
+    for (const block of all) block.houses = block.houses.filter((house) => !house.gone);
     return all;
 }
 
@@ -140,16 +122,18 @@ export function blocksOf(things, piece) {
  */
 export function raiseBlock(block, frame) {
     const builder = createBuilder({ colors: true, surfaces: true }), stands = [];
-    for (const { rings: [ring, ...holes], height, base, colour, stand, top } of block.houses) {
-        const { lat, lon } = frame.toPlace(...ring[0]);
+    for (const { rings: [ring, ...holes], height, base, colour, stand, top, church } of block.houses) {
+        // the parts of a church look alike
+        const { lat, lon } = frame.toPlace(...(church ?? ring[0]));
         const pick = hash(Math.round(lon * 1e5), Math.round(lat * 1e5), 31);
         const { kind, tone } = roofChoice(pick, ROOFS);
-        // two towers of one church have the same roof
-        const spire = SPIRES[hash(Math.round(lon * 700), Math.round(lat * 1000), 37) % SPIRES.length];
+        // two towers side by side have the same roof
+        const spire = SPIRES[(church ? pick >>> 12 : hash(Math.round(lon * 700), Math.round(lat * 1000), 37)) % SPIRES.length];
         const wall = wallOf(colour, WALLS[(pick >>> 16) % WALLS.length]);
         // a flat roof is tiled like the sloped ones, only a hall gets a light lid
         const hall = Math.abs(signedArea(ring)) > LID_FROM_M2;
-        addHouse(builder, ring, holes, height, base, { wall, roof: top === 'dome' ? COPPER : top ? spire : tone, top: hall ? LIDS[(pick >>> 20) % LIDS.length] : ROOFS[(pick >>> 20) % TILES] }, top ?? kind);
+        const lid = church ? tone : hall ? LIDS[(pick >>> 20) % LIDS.length] : ROOFS[(pick >>> 20) % TILES];
+        addHouse(builder, ring, holes, height, base, { wall, roof: top === 'dome' ? COPPER : top === 'spire' ? spire : tone, top: lid, church: Boolean(church) }, top ?? kind);
         while (stands.length < builder.count * 2) stands.push(...stand);
     }
     return { ...builder.mesh(), stands: Float32Array.from(stands) };

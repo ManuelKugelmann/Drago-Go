@@ -161,3 +161,31 @@ test('towers: a tall slender building ends in a point at its height, only its to
         assert.ok(Math.abs(at[0] - x) < 1e-3 && positions.every(Number.isFinite) && stands.length / 2 === positions.length / 3);
     }
 });
+
+test('churches: the hall under the symbol gets a steep roof up to its height; other houses, faiths and blocks with a chapel stay as they are', () => {
+    const piece = [0, 0, 1000, 1000], frame = createFrame({ lat: 48.1517, lon: 11.5923 });
+    const rect = (x, y, wide, deep) => [[x, y], [x + wide, y], [x + wide, y + deep], [x, y + deep]];
+    const part = (ring, height, base = 0, more = {}) => area('building', undefined, [ring], { render_height: height, render_min_height: base, ...more });
+    const symbol = (x, y, subclass = 'christian') => ({ layer: 'poi', class: 'place_of_worship', kind: 'point', parts: [[x, y]], box: [x, y, x, y], props: { subclass } });
+    const built = (...things) => blocksOf(things, piece).flatMap((block) => block.houses), tops = (...things) => built(...things).map((house) => house.top);
+    const hall = part(rect(100, 100, 40, 16), 30);
+    assert.deepEqual(tops(hall), [undefined], 'no symbol, no church');
+    assert.deepEqual(tops(hall, symbol(110, 105)), ['nave']);
+    assert.deepEqual(tops(hall, symbol(110, 90)), [undefined], 'a shrine beside a house');
+    assert.deepEqual(tops(hall, symbol(110, 105, 'muslim')), [undefined]);
+    assert.deepEqual(tops(part(rect(100, 100, 90, 90), 20), symbol(110, 105)), [undefined], 'a whole block');
+    assert.deepEqual(tops(part(rect(100, 100, 6, 6), 60), hall, symbol(120, 105)), ['spire', 'nave']);
+    assert.ok(built(part(rect(94, 104, 6, 6), 60), hall, symbol(120, 105)).every((house) => house.church), 'the tower beside it belongs to it');
+    assert.ok(built(part(rect(100, 100, 30, 12), undefined), symbol(110, 105))[0].height > 8, 'nobody told its height');
+    const [block] = blocksOf([hall, symbol(110, 105)], piece), { positions, surfaces, stands } = raiseBlock(block, frame);
+    const heights = [...positions].filter((_, i) => i % 3 === 2);
+    assert.ok(Math.abs(Math.max(...heights) - raised(30)) < 1e-3, 'the ridge is at the height');
+    assert.ok(positions.every(Number.isFinite) && stands.length / 2 === surfaces.length && surfaces.includes(SURFACE.church) && !surfaces.includes(SURFACE.wall));
+    // a church drawn in parts, its choir in slices
+    const outline = part(rect(100, 100, 60, 16), 30, 0, { hide_3d: true });
+    const slices = [[[140, 100], [160, 100], [150, 108]], [[160, 100], [160, 116], [150, 108]], [[160, 116], [140, 116], [150, 108]], [[140, 116], [140, 100], [150, 108]]].map((ring, i) => part(ring, 28 + i * 0.1, i * 6));
+    const church = built(outline, hall, ...slices, symbol(110, 105), symbol(150, 104));
+    assert.deepEqual(church.map((house) => house.top), ['nave', 'nave'], 'four slices are one choir');
+    assert.equal(church[1].rings[0].length, 4);
+    assert.deepEqual([church[1].base, ...church[1].stand], [0, 150, 108]);
+});

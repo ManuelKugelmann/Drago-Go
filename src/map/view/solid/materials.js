@@ -98,13 +98,15 @@ export function houseMaterial(skins) {
         fragmentShader: `uniform float lamps; varying vec3 vColor; varying vec2 vUv; varying vec2 vAt; varying float vSurface; ${HAZE} ${SKIN} ${CLOUDS}
             void main() {
                 float surface = floor(vSurface + 0.5);
-                if (surface != ${SURFACE.wall}.0) { gl_FragColor = vec4(hazed(vColor * skin(surface, vUv) * clouds(vAt)), 1.0); return; }
+                bool church = surface == ${SURFACE.church}.0;
+                if (surface != ${SURFACE.wall}.0 && !church) { gl_FragColor = vec4(hazed(vColor * skin(surface, vUv) * clouds(vAt)), 1.0); return; }
                 // the painting has four floors; above them the upper three come again, for there is only one ground floor
-                vec2 at = vUv; if (at.y >= ${WINDOW_M * 4}.0) at.y = ${WINDOW_M}.0 + mod(at.y - ${WINDOW_M}.0, ${WINDOW_M * 3}.0);
+                // a church has its foot below the ground again and again
+                vec2 at = vUv; if (church) at.y = max(at.y, 0.15); else if (at.y >= ${WINDOW_M * 4}.0) at.y = ${WINDOW_M}.0 + mod(at.y - ${WINDOW_M}.0, ${WINDOW_M * 3}.0);
                 vec2 grain = vUv / ${WINDOW_M * 4}.0;
                 vec4 painted = textureGrad(skins, vec3(at / ${WINDOW_M * 4}.0, surface), dFdx(grain), dFdy(grain));
                 // in the evening somebody is at home behind every other window
-                float home = fract(sin(dot(floor(vUv / ${WINDOW_M}.0), vec2(12.99, 78.23))) * 4375.5);
+                float home = church ? 1.0 : fract(sin(dot(floor(vUv / ${WINDOW_M}.0), vec2(12.99, 78.23))) * 4375.5);
                 float lamp = painted.a * lamps * step(0.45, home) * (1.0 - far());
                 gl_FragColor = vec4(mix(hazed(vColor * painted.rgb * 2.24 * clouds(vAt)), vec3(1.0, 0.84, 0.50), lamp), 1.0);
             }`,

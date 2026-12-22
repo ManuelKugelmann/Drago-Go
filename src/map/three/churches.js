@@ -1,0 +1,112 @@
+// Towers and churches among the houses of a map piece. The map says nothing of their roofs: the shape tells a tower, the
+// symbol for a place of worship tells a church. Pure.
+import { cleanRing } from '../skeletonRoof.js';
+import { distanceToLine } from '../tiles/ask.js';
+import { inside, middle, signedArea, tidy, wound } from './rings.js';
+
+/** A church tower or one of a town wall: tall, slender, as wide as deep. Heights as they are built (raised, see houses.js). */
+const TOWER = { height: 12, slender: 1.5, minArea: 9, maxArea: 170, compact: 0.5 };
+/** A wide round one has an onion dome, as so often in Bavaria. */
+const DOME = { corners: 7, minArea: 60, maxArea: 260 };
+/** What stands on a part is a further storey of it from this share of its area on. A ball, a cross or a slim lantern is none. */
+const STOREY = 0.4;
+/** The hall of a church: its roof is steep and its ridge is at its height. */
+const NAVE = { height: 6, minArea: 60 };
+/** What is larger or has a courtyard is no church but a block with a chapel in it. */
+const LARGEST_M2 = 7000;
+/** A church whose height nobody has told, by its area: a chapel is lower than a minster. Larger ones are left alone. */
+const UNTOLD = { maxArea: 1200, low: 4, perWidth: 0.35, most: 14 };
+/** A house further from the symbol than this is not asked whether the symbol lies in it. */
+const FAR_M = 250;
+/** A tower as close as this to the wall of a church belongs to it. */
+const BESIDE_M = 1.5;
+
+const areaOf = (house) => Math.abs(signedArea(house.rings[0]));
+const holds = ([ring, ...holes], [x, y]) => inside(x, y, ring) && !holes.some((hole) => inside(x, y, hole));
+const topmost = (house, houses, area) => !houses.some((other) => other.height > house.height && inside(...middle(other.rings[0]), house.rings[0]) && areaOf(other) >= area * STOREY);
+
+/** Gives the topmost part of every tower its `top`: 'spire' or 'dome'. */
+export function crownTowers(houses) {
+    for (const house of houses) {
+        if (house.height < TOWER.height || house.rings.length > 1) continue;
+        const [ring] = house.rings, area = areaOf(house), [x, y] = middle(ring), round = Math.max(...ring.map((p) => Math.hypot(p[0] - x, p[1] - y)));
+        const dome = cleanRing(ring).length >= DOME.corners && area >= DOME.minArea;
+        if (area < TOWER.minArea || area > (dome ? DOME : TOWER).maxArea || house.height < TOWER.slender * Math.sqrt(area) || area < TOWER.compact * Math.PI * round * round) continue;
+        if (topmost(house, houses, area)) house.top = dome ? 'dome' : 'spire';
+    }
+}
+
+/**
+ * The one outline around parts that lie side by side: the edges two of them share fall away. Neighbours have the same
+ * corners on the map. -> a ring, or null where they do not make one whole
+ */
+function around(parts) {
+    const edges = new Map();
+    for (const { rings: [ring] } of parts) {
+        const points = wound(tidy(ring), true);
+        points.forEach((a, i) => {
+            const b = points[(i + 1) % points.length];
+            if (!edges.delete(`${b} ${a}`)) edges.set(`${a} ${b}`, [a, b]);
+        });
+    }
+    const next = new Map([...edges.values()].map(([a, b]) => [String(a), b])), [start] = next.values(), ring = [];
+    for (let p = start; p && ring.length < next.size; p = next.get(String(p))) ring.push(p);
+    // all of it in one round, and back at its start
+    return ring.length >= 3 && next.size === edges.size && new Set(ring.map(String)).size === edges.size ? ring : null;
+}
+
+/** Parts whose heights differ by less are equally high. */
+const LEVEL_M = 0.3;
+const level = (a, b) => Math.abs(a.height - b.height) < LEVEL_M && Math.abs(a.base - b.base) < LEVEL_M;
+
+/** Many a choir is drawn in slices like a cake: parts of the same height that share an edge become one. The others are `gone`. */
+function join(parts) {
+    const edges = ({ rings: [ring] }) => tidy(ring).map((a, i, all) => [a, all[(i + 1) % all.length]].map((p) => p.join()).sort().join(' '));
+    const left = parts.filter((part) => !part.top && part.rings.length === 1).map((part) => ({ part, edges: edges(part) }));
+    while (left.length) {
+        const group = [left.pop()], shared = new Set(group[0].edges);
+        for (let i = left.length - 1; i >= 0; i--) {
+            const { part, edges } = left[i];
+            if (!level(part, group[0].part) || !edges.some((edge) => shared.has(edge))) continue;
+            group.push(...left.splice(i, 1));
+            for (const edge of edges) shared.add(edge);
+            i = left.length;
+        }
+        const ring = group.length > 1 && around(group.map((one) => one.part));
+        if (!ring) continue;
+        const [{ part: whole }, ...others] = group;
+        for (const { part } of others) part.gone = true;
+        whole.rings = [ring];
+        if (!whole.base) whole.stand = middle(ring);
+    }
+}
+
+/**
+ * Gives every part of a church its `church`, the place [x, y] of its symbol, and its halls the `top` 'nave'. After crownTowers, and
+ * when every part stands on what is under it.
+ * outlines: the rings of buildings that are drawn in parts; unknown: the height of a house nobody has told the height of.
+ */
+export function markChurches(houses, things, outlines, unknown) {
+    const symbols = things.filter((thing) => thing.layer === 'poi' && thing.class === 'place_of_worship' && thing.props.subclass === 'christian').flatMap((thing) => thing.parts);
+    for (const symbol of symbols) {
+        const near = houses.filter(({ gone, rings: [[[x, y]]] }) => !gone && Math.hypot(x - symbol[0], y - symbol[1]) < FAR_M);
+        const church = (rings) => rings.length === 1 && Math.abs(signedArea(rings[0])) <= LARGEST_M2 && holds(rings, symbol);
+        const whole = outlines.filter(church), parts = [];
+        for (const house of near) {
+            const own = church(house.rings), area = areaOf(house);
+            if (!own && !whole.some((rings) => holds(rings, middle(house.rings[0])))) continue;
+            if (house.height === unknown && own) {
+                if (area > UNTOLD.maxArea) continue;
+                house.height = Math.min(UNTOLD.most, UNTOLD.low + UNTOLD.perWidth * Math.sqrt(area));
+            }
+            parts.push(house);
+        }
+        const beside = near.filter((house) => house.top && !parts.includes(house) && parts.some(({ rings: [ring] }) => distanceToLine(...middle(house.rings[0]), [...ring, ring[0]]) <= Math.sqrt(areaOf(house)) / 2 + BESIDE_M));
+        join(parts);
+        for (const house of [...parts, ...beside]) {
+            house.church = symbol;
+            const area = areaOf(house);
+            if (!house.top && house.rings.length === 1 && house.height >= NAVE.height && area >= NAVE.minArea && topmost(house, near, area)) house.top = 'nave';
+        }
+    }
+}
