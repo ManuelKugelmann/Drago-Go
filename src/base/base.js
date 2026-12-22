@@ -263,11 +263,13 @@ export async function openBase({ berry = false } = {}) {
                     if (id === 'starlamp' && !starLantern) continue;
                     // rubble closes a cavern: it names the work, what it costs, and shrinks with every solved task
                     const work = id === 'rubble' ? DISCOVERIES.find((one) => one.room === room.id) : null;
-                    const name = work ? `${work.name} · ${work.cost} ⭐` : SIGNS[id];
+                    const name = work ? `${work.name} · ${work.cost} Sterne` : SIGNS[id];
                     const tappable = name != null;
                     const node = tappable ? thingButton(id, name, { food: keeper.food(), found: crystals, left: work ? tasksLeft(home, work.id) / work.tasks : 1 }) : element('span', `base-decor base-${id}`);
                     if (tappable) {
-                        node.append(element('span', 'base-sign', name));
+                        const sign = element('span', 'base-sign', work ? `${work.name} · ${work.cost} ` : name);
+                        if (work) sign.insertAdjacentHTML('beforeend', kitMark('star', '⭐'));
+                        node.append(sign);
                         if (work) node.classList.toggle('base-ready', isOpen(home, work.id));
                         if (id === 'basket') carryBerries(node, { screen, canCarry: () => !busy && keeper.food() > 0 && residents.length > 0, dropped: berryDropped }); // first, so the end of a carry is not taken for a tap
                         node.addEventListener('click', (event) => { event.stopPropagation(); showSign(node); if (work) explore(work); else tapThing(id); });

@@ -138,7 +138,8 @@ export async function openGarden() {
             panel.append(element('p', 'garden-progress', `${view.done} von ${view.total} geschafft`));
             if (view.complete) say.textContent = COMPLETE;
             for (const { step, affordable, missing } of view.steps) {
-                const choice = button(affordable ? 'garden-step' : 'garden-step secondary', `${step.name} · ${step.cost} ⭐`);
+                const choice = button(affordable ? 'garden-step' : 'garden-step secondary', `${step.name} · ${step.cost} `);
+                choice.insertAdjacentHTML('beforeend', kitMark('star', '⭐'));
                 choice.addEventListener('click', () => {
                     showPlace(step.at[0]);
                     if (affordable) showLooks(step); else say.textContent = missingText(missing);

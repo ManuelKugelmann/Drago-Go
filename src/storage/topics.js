@@ -8,6 +8,7 @@ import { setClosed } from './learned.js';
 import { SUBJECTS } from '../data/dragons.js';
 import { START_FOOD, addFood } from '../care/food.js';
 import { topicsFor, topicsState, allHad, closedTopics, nextQuestion, answered, withHad } from './topics-value.js';
+import { kitMark } from '../kit/kit.js';
 
 const KEY = 'topics';
 const DAY_MS = 86400000;
@@ -110,7 +111,7 @@ export async function askDueTopic(grade, subjects) {
             }
             panel.innerHTML = `
                 <h2 id="topic-title">Super!</h2>
-                <p>Ab jetzt fragen dich die Drachen auch danach.${result.gift ? ' Dafür bekommst du eine Beere. 🫐' : ''}</p>
+                <p>Ab jetzt fragen dich die Drachen auch danach.${result.gift ? ` Dafür bekommst du eine Beere. ${kitMark('berry', '🫐')}` : ''}</p>
                 <button type="button" class="subjects-done">Weiter</button>
             `;
             panel.querySelector('button').addEventListener('click', () => {

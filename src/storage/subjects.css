@@ -34,7 +34,8 @@
     background: var(--paper) padding-box;
 }
 
-.subjects-switch::after { content: '–'; margin-left: 0.35em; }
+.subjects-fixed .kit-mark, .subjects-switch::after { margin-left: 0.35em; }
+.subjects-switch::after { content: '–'; }
 
 .subjects-switch[aria-pressed='true'] {
     border-image: var(--frame-key-pick);

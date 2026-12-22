@@ -67,9 +67,12 @@ const sheet = (W, inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 
 export function laddersSvg(layout) {
     return sheet(layout.width, rockOpenings(layout).filter((one) => one.ladder).map(({ x, y, width, height }) => {
         const middle = x + width / 2, rungs = Array.from({ length: Math.floor((height - 12) / 15) }, (_, i) => `M${middle - 13} ${y + 12 + i * 15} h26`).join(' ');
+        const lit = rungs.replace(/M(\S+) (\S+) h26/g, (_, left, at) => `M${Number(left) + 4} ${at - 1} h17`);
         return `<rect x="${x - 2}" y="${y}" width="${width + 4}" height="${SCENE.lowerFloor - SCENE.roomHeight + 20 - y}" fill="#3a2a27"/>
             <path d="M${middle - 13} ${y + 2} V${y + height} M${middle + 13} ${y + 2} V${y + height} ${rungs}" fill="none" stroke="#3a2418" stroke-width="7" stroke-linecap="round"/>
-            <path d="M${middle - 13} ${y + 2} V${y + height} M${middle + 13} ${y + 2} V${y + height} ${rungs}" fill="none" stroke="#c1894f" stroke-width="4" stroke-linecap="round"/>`;
+            <path d="M${middle - 13} ${y + 2} V${y + height} M${middle + 13} ${y + 2} V${y + height} ${rungs}" fill="none" stroke="#a8733f" stroke-width="4" stroke-linecap="round"/>
+            <path d="M${middle - 14} ${y + 3} V${y + height} M${middle + 12} ${y + 3} V${y + height} ${lit}" fill="none" stroke="#e3b577" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="${rungs.replaceAll('h26', 'h4 m17 0 h5')}" fill="none" stroke="#7a4d28" stroke-width="3.4" opacity="0.6"/>`;
     }).join(''));
 }
 
@@ -152,8 +155,8 @@ export const isletSpots = (width) => Array.from({ length: Math.ceil(width / 310)
 /** One of them drawn by code, 120 x 100 units. */
 export const ISLET_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" aria-hidden="true"><path d="M0 24 Q60 8 120 24 L94 58 L70 94 L42 64 Z" fill="#9db0bf"/><path d="M0 24 Q60 8 120 24 Q60 34 0 24 Z" fill="#a9cf9a"/></svg>';
 
-/** The plants of the near layer, hanging from the grass: [{ x, long, art }] in scene units, for a layer `width` wide. */
-export const vineSpots = (width) => Array.from({ length: Math.ceil(width / 330) }, (_, i) => ({ x: 150 + i * 330, long: 96 + ((i * 53) % 3) * 30, art: `base/hang-${1 + ((i * 2) % 5)}` }));
+/** The plants of the near layer, hanging from the grass, short enough to leave the signs below free: [{ x, long, art }] in scene units, for a layer `width` wide. */
+export const vineSpots = (width) => Array.from({ length: Math.ceil(width / 330) }, (_, i) => ({ x: 150 + i * 330, long: 50 + ((i * 53) % 3) * 12, art: `base/hang-${1 + ((i * 2) % 5)}` }));
 
 /** One vine drawn by code, 40 units wide and `long` units high, hanging from the middle of its top edge. */
 export function vineSvg(long) {

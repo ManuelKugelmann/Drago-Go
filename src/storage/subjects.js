@@ -5,6 +5,7 @@ import './subjects.css';
 import { load, save } from './storage.js';
 import { setLearned } from './learned.js';
 import { SWITCHES, CHOICE_FROM_GRADE, subjectsFor } from './subjects-value.js';
+import { kitMark } from '../kit/kit.js';
 
 const KEY = 'subjects';
 
@@ -29,8 +30,8 @@ export async function askSubjects(grade) {
             <h2 id="subjects-title">Was lernst du?</h2>
             <p>Tippe an, welche Sprachen du in der Schule hast.</p>
             <div class="subjects-list">
-                <span class="subjects-fixed">Mathe ✓</span>
-                <span class="subjects-fixed">Deutsch ✓</span>
+                <span class="subjects-fixed">Mathe ${kitMark('tick', '✓')}</span>
+                <span class="subjects-fixed">Deutsch ${kitMark('tick', '✓')}</span>
                 ${SWITCHES.map(({ id, name }) => `<button type="button" class="subjects-switch" data-subject="${id}" aria-pressed="${subjects[id]}">${name}</button>`).join('')}
             </div>
             <button type="button" class="subjects-done">Fertig</button>

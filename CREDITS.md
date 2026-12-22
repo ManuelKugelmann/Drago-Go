@@ -21,4 +21,14 @@ The line at the foot of the map (`src/map/view/credit.js`) must stay visible: Op
 © Mapterhorn, in Bavaria the Bayerische Vermessungsverwaltung with CC BY 4.0, each with its link, and "Weather data by Open-Meteo.com" while the weather is the real one. It is short to fit one line; the survey's
 full wording "Bayerische Vermessungsverwaltung – www.geodaten.bayern.de" stands in "Über das Spiel" (`src/data/credits.js`).
 
-Dragon pictures, map decoration and app icons are drawn by code in this repository; so are the small plants and vines in `public/art/sprites/` (`scripts/paint-plants.py`; its two bushes start from a painted one) and the marker and the edge strips for houses in `public/art/map/` (`scripts/paint-edges.py`) and for borders between grounds (`scripts/paint-borders.py`); the frames of panels, buttons and game pieces in `public/art/kit/` (`scripts/cut-kit.py`: paper and buttons by code, wood and stone cut from the backdrops of two games); the things and toys of the dragons' home in `public/art/things/` (`scripts/cut-things.py`: by code, or cut from our own painted backdrops and icons); the floors of the adventure places (`scripts/paint-floors.py`) and the soil, the stones and the turf of the home (`scripts/paint-soil.py`, `scripts/paint-heap.py`) and the things of the garden (`scripts/paint-garden.py`, its plants from the painted ones in `public/art/sprites/`) are painted by code too, with tufts and pebbles from the generated grounds of the map.
+Drawn or painted by code in this repository (one line each, so that two changes do not meet in one line):
+
+- dragon pictures (the drawn ones), map decoration, app icons
+- small plants and vines in `public/art/sprites/`: `scripts/paint-plants.py`; its two bushes start from a painted one
+- the marker and the edge strips in `public/art/map/`: `scripts/paint-edges.py` for houses, `scripts/paint-borders.py` for borders between grounds
+- frames of panels, buttons and game pieces in `public/art/kit/`: `scripts/cut-kit.py` with `scripts/brush.py`; paper and buttons by code, wood and stone cut from the backdrops of two games
+- small marks (star, tick, key ...) in `public/art/kit/`: `scripts/cut-kit.py`
+- things and toys of the dragons' home in `public/art/things/`: `scripts/cut-things.py`; by code, or cut from our own painted backdrops and icons
+- soil, stones and turf of the home: `scripts/paint-soil.py`, `scripts/paint-heap.py`; tufts and pebbles from the generated grounds of the map
+- floors of the adventure places: `scripts/paint-floors.py`; tufts and pebbles from the generated grounds of the map
+- things of the garden: `scripts/paint-garden.py`; its plants from the painted ones in `public/art/sprites/`

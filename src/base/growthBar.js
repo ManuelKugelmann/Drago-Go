@@ -1,5 +1,6 @@
 // How a dragon grows: from this level, along the bar, to the next one. Tapped, the dragon says what is missing.
 import { growthText } from '../data/base.js';
+import { kitMark } from '../kit/kit.js';
 import { element } from './dom.js';
 
 /** tell(text): shows what the dragon says. -> { node, show(resident) } */
@@ -17,7 +18,7 @@ export function growthBar(tell) {
         show({ level, progress, tasksLeft }, days) {
             line = `${days} ${growthText(level, tasksLeft)}`;
             from.textContent = `Stufe ${level}`;
-            to.textContent = tasksLeft ? `${level + 1}` : '★';
+            to.innerHTML = tasksLeft ? `${level + 1}` : kitMark('star', '★');
             fill.style.width = `${Math.round(progress * 100)}%`;
             node.setAttribute('aria-label', `Stufe ${level}. ${line}`);
         },

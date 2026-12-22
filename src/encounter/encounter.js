@@ -70,7 +70,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                     <h2></h2>
                     <p class="encounter-category"></p>
                 </div>
-                <button type="button" class="encounter-camera secondary" aria-pressed="false" aria-label="Kamera als Hintergrund" hidden>📷</button>
+                <button type="button" class="encounter-camera secondary" aria-pressed="false" aria-label="Kamera als Hintergrund" hidden>${kitMark('camera', '📷')}</button>
                 <button type="button" class="encounter-close secondary">Später</button>
             </div>
             <div class="world-bubble encounter-bubble"><p class="world-says" role="status"></p><p class="encounter-stars"></p></div>

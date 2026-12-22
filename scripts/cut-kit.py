@@ -1,13 +1,16 @@
-"""The painted frames of the interface (public/art/kit/): paper, buttons, a wooden sign and a brick.
+"""The painted frames of the interface (public/art/kit/): paper, buttons, a wooden sign and a brick; and its small marks.
 
 Usage: python scripts/cut-kit.py
 Wood and stone (scripts/kit/) come from the first, darker backdrops of two games and are lit here for the day. Paper and buttons are painted here, with an inked edge that swells and thins like one drawn by hand. The style
 sheets cut each picture into nine slices (border-image), so its corners keep their shape at every size.
+The marks (star, tick, key ...) lie together on marks.webp; kit.json says where each one is (src/kit/).
 """
 from pathlib import Path
+import json
 import math
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from brush import Canvas, berry, curve, oval
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / 'public' / 'art' / 'kit'
@@ -106,7 +109,88 @@ def save(name, picture):
     print(name, picture.size, round(file.stat().st_size / 1024, 1), 'KB')
 
 
+# ---------- marks: each on a canvas of 96 px ----------
+
+def star_shape(cx, cy, r, inner=0.5, points=5):
+    return [(cx + math.sin(math.pi * k / points) * r * (1 if k % 2 == 0 else inner), cy - math.cos(math.pi * k / points) * r * (1 if k % 2 == 0 else inner)) for k in range(points * 2)]
+
+
+def star(c):
+    c.solid(star_shape(48, 52, 43, 0.54), (255, 200, 62), 0.7, 0.06, 5.5)
+    c.glaze(star_shape(41, 43, 15, 0.6), (255, 250, 214), 0.8, 3)
+
+
+def star_empty(c):
+    c.solid(star_shape(48, 52, 43, 0.54), (246, 232, 204), 0.3, 0.05, 5.5)
+
+
+def tick(c):
+    way = curve((15, 54), (28, 64), (39, 78), (54, 48), (82, 18))
+    c.line(way, 20)
+    c.line(way, 11, (112, 190, 92))
+    c.line([(x - 1.5, y - 2) for x, y in way[3:-4]], 3, (206, 240, 180), 0.8)
+
+
+def berries(c):
+    c.solid(curve((46, 30), (58, 8), (82, 10), (72, 28), (46, 32)), (120, 176, 78), 0.4, 0.08, 4)
+    berry(c, 32, 62, 24)
+    berry(c, 66, 58, 25)
+
+
+def key(c):
+    for width, colour in ((17, None), (8, (246, 190, 66))):
+        for line in ([(42, 54), (82, 16)], [(70, 28), (82, 40)], [(60, 37), (70, 47)]):
+            c.line(line, width, *([colour] if colour else []))
+    c.solid(oval(30, 64, 23, 23), (246, 190, 66), 0.7, 0.06, 5)
+    c.solid(oval(28, 66, 9, 9), (255, 246, 226), 0.1, 0, 4)
+
+
+def gem(c):
+    c.solid([(24, 18), (72, 18), (90, 42), (48, 88), (6, 42)], (96, 186, 232), 0.7, 0.08, 5.5)
+    c.glaze([(24, 20), (48, 20), (36, 42), (10, 42)], (232, 250, 255), 0.75, 1.5)
+    c.glaze([(60, 42), (88, 42), (50, 84)], (36, 92, 160), 0.4, 1.5)
+    for line in ([(8, 42), (88, 42)], [(36, 42), (48, 86)], [(60, 42), (48, 86)], [(48, 20), (36, 42)], [(48, 20), (60, 42)]):
+        c.line(line, 2.2, strength=0.75)
+
+
+def crystal(c):
+    for points, colour in (([(16, 86), (6, 54), (18, 36), (34, 54), (38, 86)], (126, 206, 236)), ([(56, 86), (64, 50), (78, 36), (90, 54), (80, 86)], (242, 160, 200)), ([(30, 88), (28, 34), (47, 6), (66, 34), (64, 88)], (196, 156, 240))):
+        c.solid(points, colour, 0.7, 0.08, 5)
+    c.glaze([(32, 36), (46, 14), (46, 80), (34, 82)], (250, 240, 255), 0.6, 2)
+    c.line([(47, 10), (47, 84)], 2, strength=0.6)
+
+
+def compass(c):
+    c.solid(oval(48, 50, 41, 41), (222, 160, 78), 0.6, 0.07, 5.5)
+    c.solid(oval(48, 50, 30, 30), (255, 248, 230), 0.25, 0.03, 3.5)
+    c.solid([(64, 28), (55, 56), (42, 44)], (222, 74, 70), 0.3, 0, 2.5)
+    c.solid([(32, 72), (55, 56), (42, 44)], (96, 140, 168), 0.3, 0, 2.5)
+
+
+def camera(c):
+    c.solid([(28, 26), (36, 12), (60, 12), (68, 26)], (92, 128, 140), 0.4, 0.05, 5)
+    c.solid(curve((8, 34), (14, 25), (82, 25), (88, 34), (88, 74), (82, 82), (14, 82), (8, 74), (8, 34)), (112, 156, 168), 0.6, 0.07, 5.5)
+    c.solid(oval(48, 53, 22, 22), (255, 246, 226), 0.3, 0.03, 4.5)
+    c.solid(oval(48, 53, 13, 13), (58, 88, 112), 0.7, 0.05, 3.5, 0.8)
+    c.solid(oval(77, 36, 4, 4), (255, 206, 96), 0.2, 0, 2)
+
+
+MARKS = {'star': star, 'star-empty': star_empty, 'tick': tick, 'berry': berries, 'key': key, 'gem': gem, 'crystal': crystal, 'compass': compass, 'camera': camera}
+
+
+def paint_marks():
+    sheet, places = Image.new('RGBA', (len(MARKS) * 96, 96), (0, 0, 0, 0)), {}
+    for number, (name, paint) in enumerate(MARKS.items()):
+        canvas = Canvas(96, 96, 40 + number)
+        paint(canvas)
+        sheet.paste(canvas.picture, (number * 96, 0))
+        places[name] = {'x': number * 96, 'y': 0, 'width': 96, 'height': 96}
+    save('marks', sheet)
+    (OUT / 'kit.json').write_text(json.dumps({'sheet': {'file': 'kit/marks', 'width': sheet.width, 'height': sheet.height}, 'marks': places}, indent=1) + '\n', encoding='utf-8', newline='\n')
+
+
 if __name__ == '__main__':
+    paint_marks()
     painted('paper', 3, (255, 250, 236), (247, 234, 208), 44, patches=0.03)
     painted('board', 21, (222, 170, 112), (190, 134, 82), 40, line=8, lip=(12, (132, 86, 48)), patches=0.09)
     # round buttons, cut at 110 px
