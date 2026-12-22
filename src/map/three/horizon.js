@@ -66,13 +66,23 @@ function crown(row, way) {
     return CROWNS[row] * wood * (0.35 + 0.65 * chance(Math.floor(way / CROWN) + row * 31)) * Math.sqrt(1 - across * across * 0.8);
 }
 
+/** The land may hide the hills before it ends: it is looked at from here to its rim. */
+const LAND_FROM_M = 550;
+/** How high the built land would have to be at its rim to be seen as high as the highest of it is in this direction. */
+function rimAt(land, x, y, turn) {
+    let best = -Infinity;
+    for (let away = LAND_FROM_M; away <= RIM_M; away += 55) best = Math.max(best, ((land(x + Math.sin(turn) * away, y + Math.cos(turn) * away) - EYE_M) * RIM_M) / away);
+    return best + EYE_M;
+}
+
 /**
+ * height(x, y): metres over the sea, coarse and far. land(x, y): how high the built land stands there over the child's ground.
  * -> { heights: how high the edge of every row stands over the child's ground, WAYS points one after the other; tops: metres over the sea there;
- *      rims: how high the land is at RIM_M in each of the WAYS directions, over the child's ground; sea: how high that is over the sea }
+ *      rims: how high the built land is seen at RIM_M in each of the WAYS directions (rimAt); sea: how high that is over the sea }
  */
-export function ridgesAround(height, x, y) {
+export function ridgesAround(height, x, y, land = (ex, ey) => height(ex, ey) - height(x, y)) {
     const { angles, tops } = skyline(height, x, y), heights = new Float32Array(ROWS.length * WAYS), seas = new Float32Array(ROWS.length * WAYS), fine = WAYS / LOOKS, sea = height(x, y);
-    const land = Float32Array.from({ length: LOOKS }, (_, look) => height(x + Math.sin((look / LOOKS) * 2 * Math.PI) * RIM_M, y + Math.cos((look / LOOKS) * 2 * Math.PI) * RIM_M) - sea);
+    const seen = Float32Array.from({ length: LOOKS }, (_, look) => rimAt(land, x, y, (look / LOOKS) * 2 * Math.PI));
     const between = (numbers, way) => { const look = Math.floor(way / fine), share = (way % fine) / fine; return numbers[look] * (1 - share) + numbers[(look + 1) % LOOKS] * share; };
     ROWS.forEach(({ at }, row) => {
         // how high the mountains are changes from one direction to the next with every gap between them; the snow does not
@@ -82,7 +92,7 @@ export function ridgesAround(height, x, y) {
             seas[row * WAYS + way] = between(calm, way);
         }
     });
-    return { heights, tops: seas, rims: Float32Array.from({ length: WAYS }, (_, way) => between(land, way)), sea };
+    return { heights, tops: seas, rims: Float32Array.from({ length: WAYS }, (_, way) => between(seen, way)), sea };
 }
 /** Where the foot of a row stands, deep in the haze. */
 export const footOf = ({ at }) => EYE_M - 0.17 * at;

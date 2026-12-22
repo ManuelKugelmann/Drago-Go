@@ -91,9 +91,10 @@ export function createView(container, { at, metres, on }) {
     function lightUp() {
         if (daytime === screen.dataset.daytime) return;
         daytime = screen.dataset.daytime;
-        const { light, haze, sky: blue, lamps } = DAYLIGHT[daytime] ?? DAYLIGHT.day;
+        const { light, haze, mist, sky: blue, lamps } = DAYLIGHT[daytime] ?? DAYLIGHT.day;
         shared.light.value.set(...light);
         shared.haze.value.set(...haze);
+        shared.mist.value.set(...mist);
         shared.blue.value.set(...blue);
         shared.lamps.value = lamps;
     }

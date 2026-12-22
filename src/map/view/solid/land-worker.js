@@ -78,7 +78,7 @@ function layOut(turn, anchor) {
     };
     const hills = createTileStore({
         template: () => HEIGHTS_URL, zoom: HEIGHT_ZOOM, decode: readHeights, frame, onTrouble,
-        onTile(tile, content) { if (content) { heights.add(tile, content); tell(...here); } },
+        onTile(tile, content) { if (content) { heights.add(tile, content); tell(...here); looked = null; tellRidges(...here); } },
         onDrop: heights.drop
     });
     const coarse = createHeights(frame, RIDGE_ZOOM);
@@ -86,7 +86,8 @@ function layOut(turn, anchor) {
     tellRidges = (x, y) => {
         if (coarse.over(x, y) === null || (looked && Math.hypot(x - looked[0], y - looked[1]) < LOOK_AGAIN_M)) return;
         looked = [x, y];
-        send({ what: 'ridges', x, y, ...ridgesAround(coarse.over, x, y) });
+        const own = heights.over(x, y);
+        send({ what: 'ridges', x, y, ...ridgesAround(coarse.over, x, y, own === null ? undefined : (ex, ey) => (heights.over(ex, ey) - own) * heights.gain()) });
     };
     const distance = {
         reach: RIDGE_FETCH_M,

@@ -44,6 +44,9 @@ test('horizon: the edge of a row closes around the child, stands over its foot, 
     // a slope that climbs to the east: there the mist lies higher
     const slope = ridgesAround((x) => 500 + x * 0.1, 0, 0).rims;
     assert.ok(Math.abs(slope[WAYS / 4] - RIM_M * 0.1) < 0.01 && Math.abs(slope[(WAYS / 4) * 3] + RIM_M * 0.1) < 0.01);
+    // a hill in the middle of the built land hides more than its rim does
+    const hill = ridgesAround(flat, 0, 0, (x, y) => (Math.hypot(x - 600, y) < 60 ? 80 : 0)).rims;
+    assert.ok(hill[WAYS / 4] > 40 && hill[WAYS / 4] < 80 && Math.abs(hill[(WAYS / 4) * 3]) < 0.01, String(hill[WAYS / 4]));
     assert.equal(heights.length, ROWS.length * WAYS);
     assert.equal(tops.length, heights.length);
     ROWS.forEach((row, i) => {
