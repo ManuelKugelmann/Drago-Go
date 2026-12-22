@@ -2,6 +2,7 @@
 // Run by hand and always name the pictures: `node scripts/gen-art.mjs <name> [name …]` (every run is paid).
 // Needs REPLICATE_API_TOKEN or a local replicate.txt (git-ignored).
 // Prompts never contain names of the project, of people or of children.
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -55,13 +56,22 @@ export const PICTURES = {
     'game-pairs': { prompt: `a cosy dragon den inside a cave in the evening seen from above, at the edges soft cushions, a straw nest, a lantern and a few toys, the whole middle an empty dark wooden floor, ${DUSK}` },
     'game-path': { prompt: `a meadow at dusk seen from above, round flat stepping stones only along the left and right edges and at the bottom, dark blue-green grass with a few closed flowers, fireflies at the edges, ${DUSK}` },
     'game-lovers': { prompt: `a quiet garden terrace in the evening, at the left and right edges lanterns hanging in pairs, two small trees whose crowns lean together at the very top, pairs of round stones at the bottom edge, a few soft pink blossoms, ${DUSK}` },
+    // The worlds behind the caverns' openings (src/data/worlds.js): thrown onto a floor, slopes and a far end, so the view has
+    // to be straight on, the floor empty and the light without its sun, which hangs in the scene as a thing of its own.
+    'world-nests': { prompt: `a hidden world inside a gigantic hollow mountain: a secluded green valley completely closed in by rock, seen straight down its middle, symmetrical one-point perspective, `
+        + `a wide empty path of bare earth and short grass runs along the flat valley floor from the bottom edge to the far end, on both sides grassy terraces rise outwards with shallow round bird-like nests of woven twigs lying flat on the grass, mossy boulders and small trees, `
+        + `the far end is closed by huge misty blue-green rock walls with a thin waterfall that curve up and meet high overhead as one vast dome of rock with hanging plants, deep teal and violet shade in the dome, `
+        + `soft golden light falls from the upper middle onto the terraces and the path, twilight mood, mid tones, no opening in the rock, no daylight, no white areas, `
+        + `no sun, no moon, no sky, no clouds, no buildings, no barrels, the lowest fifth only plain ground, ${HAND}` },
     'base-rock': { aspect: '1:1', prompt: `a warm brown layered rock face seen from the side, filling the whole picture edge to edge, soft horizontal strata, a few small roots and pebbles, mid tones, even light, no single eye-catching stone, no sky, no ground, ${HAND}` },
     'base-cavern': { aspect: '3:2', prompt: `the empty inside of a rounded warm brown cave hollow seen from the front, filling the whole picture, darkest in the top corners, a lighter warm back wall in the middle as if lit by a lantern that is not in the picture, a flat earth floor along the bottom edge, nothing standing in it, no lantern, no objects, ${HAND}` },
 };
 
 function token() {
     if (process.env.REPLICATE_API_TOKEN) return process.env.REPLICATE_API_TOKEN.trim();
-    const file = resolve(ROOT, 'replicate.txt');
+    // the main tree keeps the file; a worktree has none
+    const main = resolve(ROOT, execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: ROOT, encoding: 'utf8' }).trim(), '..');
+    const file = resolve(main, 'replicate.txt');
     if (existsSync(file)) return readFileSync(file, 'utf8').trim();
     throw new Error('No Replicate token: set REPLICATE_API_TOKEN or put it in replicate.txt');
 }

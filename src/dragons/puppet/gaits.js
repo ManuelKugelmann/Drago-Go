@@ -1,0 +1,91 @@
+// How a puppet dragon moves: standing, walking, gliding. Pure: a clock in, the moves of all bones out.
+// Young and grown dragons differ in how they move, not only in their build: the small one trips along quickly and bobs,
+// the grown one strides slowly, its paws rest longer on the ground than they are in the air.
+import { bend, chain, laid, moved, turnedAt } from './bones.js';
+
+const TAU = Math.PI * 2;
+const wave = (t) => Math.sin(t * TAU);
+const ease = (t) => t * t * (3 - 2 * t);
+const mix = (a, b, t) => a + (b - a) * t;
+
+/** cycles: steps of one leg per second. rest: share of a step the paw stands. step, lift: of the leg's length. */
+export const STAGES = {
+    small: { cycles: 1.9, rest: 0.55, step: 0.62, lift: 0.2, bob: 0.035, nod: 0.05, sway: 0.16, beats: 2.1 },
+    young: { cycles: 1.25, rest: 0.6, step: 0.62, lift: 0.17, bob: 0.02, nod: 0.05, sway: 0.13, beats: 1.4 },
+    grown: { cycles: 0.72, rest: 0.66, step: 0.56, lift: 0.12, bob: 0.014, nod: 0.035, sway: 0.1, beats: 0.8 },
+};
+// The order of a walking four-legged animal: hind left, front left, hind right, front right.
+// In the air it beats its wings BEATS times and then glides as long.
+const BEATS = 2;
+const beating = (beat) => { const at = ((beat / BEATS) % 2 + 2) % 2; return Math.min(1, Math.max(0, Math.min(at, 1 - at) * 6)); };
+const TURN = { nearHind: 0, nearFront: 0.25, farHind: 0.5, farFront: 0.75 };
+
+const lengthOf = (joints) => joints.slice(1).reduce((sum, point, i) => sum + Math.hypot(point[0] - joints[i][0], point[1] - joints[i][1]), 0);
+
+/** Where a paw is in its step: -> { x: -0.5..0.5 of the step ahead, up: 0..1 in the air, roll: how far the heel is lifted } */
+export function pawAt(phase, rest) {
+    const p = ((phase % 1) + 1) % 1;
+    if (p < rest) return { x: 0.5 - p / rest, up: 0, roll: Math.max(0, p / rest - 0.7) / 0.3 };
+    const swing = (p - rest) / (1 - rest);
+    return { x: ease(swing) - 0.5, up: Math.sin(Math.PI * swing), roll: 1 - ease(Math.min(1, swing * 1.6)) };
+}
+
+// One leg: the paw's place decides, the bones follow. Hind legs have a bone more (the long foot above the paw).
+function leg(joints, trunk, { x, up, roll }, { ground, middle, step, lift, folded }) {
+    const paw = joints.length - 2, hind = joints.length === 5, long = lengthOf(joints.slice(0, -1));
+    const root = moved(trunk, joints[0]);
+    // folded: gliding, the leg trails backwards under the belly
+    const ankle = [mix(joints[0][0] + middle * long + x * step * long, root[0] - long * (hind ? 0.72 : 0.3), folded), mix(ground - (up * lift + roll * 0.05) * long, root[1] + long * (hind ? 0.38 : 0.42), folded)];
+    const heel = mix(roll * 0.5 + up * 0.35, hind ? 1.5 : 1.35, folded);
+    let foot = null, goal = ankle;
+    if (hind) {
+        const turn = mix(up * 0.35 + roll * 0.3 - x * 0.35, 1.1, folded), rest = [joints[2][0] - joints[3][0], joints[2][1] - joints[3][1]];
+        const a = Math.cos(turn), b = Math.sin(turn);
+        goal = [ankle[0] + a * rest[0] - b * rest[1], ankle[1] + b * rest[0] + a * rest[1]];
+        foot = true;
+    }
+    const bent = bend(joints, root, goal), end = foot ? [ankle[0] + bent.ankle[0] - goal[0], ankle[1] + bent.ankle[1] - goal[1]] : bent.ankle;
+    const moves = [laid(joints[0], joints[1], root, bent.knee), laid(joints[1], joints[2], bent.knee, bent.ankle)];
+    if (foot) moves.push(laid(joints[2], joints[3], bent.ankle, end));
+    moves.push(turnedAt(joints[paw], heel, end));
+    return moves;
+}
+
+/**
+ * rig: of data/puppets. stage: 'small' | 'young' | 'grown'. time: seconds.
+ * walk, glide: 0..1, how much of each (both 0: it stands and breathes).
+ * -> { body: moves, legs: { name: moves }, wing: { move, open(share) }, sole: the height of the ground it stands on, speed: px of the painting it goes per second }
+ */
+export function poseOf(rig, stage, time, { walk = 0, glide = 0 } = {}) {
+    const way = STAGES[stage], { legs } = rig, long = lengthOf(legs.nearFront.slice(0, -1));
+    const ground = Math.max(...Object.values(legs).map((joints) => joints.at(-2)[1])), phase = time * way.cycles;
+    const breath = wave(time * 0.32), beat = time * way.beats, power = beating(beat);
+    const shoulder = legs.nearFront[0], hip = legs.nearHind[0], middle = [(shoulder[0] + hip[0]) / 2, (shoulder[1] + hip[1]) / 2];
+    // a walking body rises twice in a step; the lower stride needs a little room in the knees
+    const rise = -Math.abs(wave(phase)) * way.bob * long * 2 * walk + walk * long * 0.05 + breath * long * 0.006 + wave(beat - 0.2) * long * 0.09 * power * glide;
+    const trunk = turnedAt(middle, wave(phase + 0.1) * 0.014 * walk + (-0.05 + wave(beat) * 0.02 * power) * glide, [middle[0], middle[1] + rise]);
+
+    const nod = wave(phase * 2 + 0.15) * way.nod * walk + breath * 0.012;
+    const neck = [nod + 0.32 * glide, -nod * 0.4 + 0.3 * glide]; // gliding, the neck stretches forward
+    const head = -nod * 0.8 - 0.42 * glide;
+    const bends = rig.tail.length - 1;
+    const tail = Array.from({ length: bends }, (_, i) => {
+        const lag = i * 0.13, sway = wave(time * mix(0.35, way.cycles, walk) - lag) * way.sway * (0.4 + i * 0.16);
+        return sway * mix(0.55, 1, walk) + wave(beat - 0.3 - lag) * 0.06 * power * glide + rig.straight[i] * 0.6 * glide;
+    });
+    const neckMoves = chain([...rig.neck], neck, trunk);
+    const headMove = chain([rig.neck.at(-1), rig.head[1]], [neck[0] + neck[1] + head], turnedAt(rig.neck.at(-1), Math.atan2(trunk.b, trunk.a), moved(neckMoves.at(-1), rig.neck.at(-1))))[0];
+
+    return {
+        body: [trunk, ...neckMoves, headMove, ...chain(rig.tail, tail, trunk)],
+        legs: Object.fromEntries(Object.entries(legs).map(([name, joints]) => {
+            const hind = name.endsWith('Hind'), paw = walk > 0 ? pawAt(phase - TURN[name], way.rest) : { x: 0, up: 0, roll: 0 };
+            const at = { x: mix((joints.at(-2)[0] - joints[0][0]) / long / way.step - (hind ? -0.2 : 0.02) / way.step, paw.x, walk), up: paw.up * walk, roll: paw.roll * walk };
+            return [name, leg(joints, trunk, at, { ground: mix(joints.at(-2)[1], ground - (name.startsWith('far') ? long * 0.06 : 0), walk), middle: hind ? -0.2 : 0.02, step: way.step, lift: way.lift, folded: glide })];
+        })),
+        // the wing beats from the shoulder, its outer part follows a little later
+        wing: { trunk, open: (out) => mix(1 + (wave(phase * 2 - out * 0.1) * 0.03 * walk) + breath * 0.02, 0.66 + (0.06 + 0.02 * out) * breath + 0.78 * power * (wave(beat - out * 0.12) - 0.25), glide), turn: mix(0, -0.12, glide) },
+        sole: Math.max(...Object.values(legs).map((joints) => joints.at(-1)[1])) + long * 0.05,
+        speed: way.cycles * way.step * long / way.rest * walk, // px per second the ground passes, so the paws do not slide
+    };
+}

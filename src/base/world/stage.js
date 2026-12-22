@@ -41,8 +41,25 @@ function groundAhead(picture) {
 }
 const fadesAt = ({ eye, fov, horizon }) => eye[2] - eye[1] / (2 * (FADE - horizon) * Math.tan((fov * Math.PI) / 360));
 
+// Two round lights: a soft-edged disc and a wide faint halo.
+function glowOf(colour) {
+    const round = (stops) => {
+        const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+        canvas.width = canvas.height = 128;
+        const tone = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+        for (const [at, value] of stops) tone.addColorStop(at, value);
+        ctx.fillStyle = tone;
+        ctx.fillRect(0, 0, 128, 128);
+        return canvas;
+    };
+    return {
+        disc: round([[0, '#fff6cf'], [0.34, '#ffe9a0'], [0.42, `${colour}80`], [0.65, `${colour}2c`], [1, `${colour}00`]]),
+        halo: round([[0, `${colour}48`], [0.35, `${colour}1c`], [1, `${colour}00`]]),
+    };
+}
+
 /**
- * -> { draw(at, sway), feet(), others(friends), follow(canvas), leave() } once the pictures are there, or null where the
+ * -> { draw(at, sway, { sun, seconds }), feet(), others(friends), follow(canvas), leave() } once the pictures are there, or null where the
  * world cannot be drawn. follow: the live dragon's own canvas. feet: where the dragon is on the screen, px, and its height.
  */
 export async function createWorldStage(canvas, world) {
@@ -51,14 +68,21 @@ export async function createWorldStage(canvas, world) {
     const picture = pictures.get(world.picture.art);
     const stage = picture && createStage(canvas);
     if (!stage) return null;
+    canvas.style.background = world.picture.shade;
 
-    const { half, wall, height } = world.picture, near = world.picture.eye[2] - 0.5, projector = projectorOf(world.picture, picture);
+    const { sides, wall } = world.picture, near = world.picture.eye[2] - 0.5, projector = projectorOf(world.picture, picture);
+    const half = sides[0][0], [wide, high] = sides.at(-1);
     stage.surface('floor', [[-half, 0, near], [half, 0, near], [-half, 0, wall], [half, 0, wall]], picture, projector);
-    stage.surface('back', [[-half, 0, wall], [half, 0, wall], [-half, height, wall], [half, height, wall]], picture, projector);
-    for (const [key, x] of [['left', -half], ['right', half]]) stage.surface(key, [[x, 0, near], [x, 0, wall], [x, height, near], [x, height, wall]], picture, projector);
+    stage.surface('back', [[-wide, 0, wall], [wide, 0, wall], [-wide, high, wall], [wide, high, wall]], picture, projector);
+    for (const [index, [out, up]] of sides.slice(1).entries()) for (const side of [-1, 1]) {
+        const [from, low] = sides[index];
+        stage.surface(`side${side}${index}`, [[side * from, low, near], [side * from, low, wall], [side * out, up, near], [side * out, up, wall]], picture, projector);
+    }
 
     const from = fadesAt(world.picture), to = world.flight.outside.eye[2];
-    stage.panel('ahead', [[-half * 2, -0.03, to], [half * 2, -0.03, to], [-half * 2, -0.03, from], [half * 2, -0.03, from]], groundAhead(picture));
+    // as wide as the painter sees at the place where the two meet, so path lies on path
+    const { eye, fov } = world.picture, reach = ((eye[2] - from) * Math.tan((fov * Math.PI) / 360) * picture.naturalWidth) / picture.naturalHeight;
+    stage.panel('ahead', [[-reach, -0.03, to], [reach, -0.03, to], [-reach, -0.03, from], [reach, -0.03, from]], groundAhead(picture));
 
     const frame = pictures.get(world.frame.art);
     if (frame) {
@@ -71,6 +95,19 @@ export async function createWorldStage(canvas, world) {
         stage.sheet(`thing${index}`, { at: [thing.x, thing.hang ? thing.hang - thing.height : 0, thing.z], width: (thing.height * image.naturalWidth) / image.naturalHeight, height: thing.height, picture: image, haze: [...AIR, Math.max(0, Math.min(0.55, -thing.z * 0.025))] });
     }
 
+    // The sun is a glow of its own, so it can be full or asleep; sparks of its light drift through the valley.
+    const { sun } = world, glow = sun && glowOf(sun.colour);
+    const shine = (strength, seconds) => {
+        if (!sun) return;
+        stage.light(sun.full.map((value, i) => sun.asleep[i] + (value - sun.asleep[i]) * strength));
+        const size = sun.size * (0.55 + 0.45 * strength) * (1 + Math.sin(seconds * 0.9) * 0.02);
+        for (const [key, share] of [['halo', 2.6], ['sun', 1]]) stage.sheet(key, { at: [sun.at[0], sun.at[1] - (size * share) / 2, sun.at[2] + (key === 'sun' ? 0.2 : 0)], width: size * share, height: size * share, picture: key === 'sun' ? glow.disc : glow.halo, glow: 1 });
+        for (let i = 0; i < sun.sparks; i++) {
+            const way = (seconds * (0.02 + (i % 5) * 0.004) + i * 0.618) % 1, big = (0.1 + (i % 4) * 0.035) * Math.sin(way * Math.PI) * strength + 0.001;
+            stage.sheet(`spark${i}`, { at: [Math.sin(i * 2.4 + seconds * 0.25) * (1.2 + (i % 6) * 0.7), 0.6 + way * 6, -2 - ((i * 7) % 23)], width: big, height: big, picture: glow.disc, glow: 1 });
+        }
+    };
+
     let live = null, liveBelow = 0, view = null, spot = null;
     return {
         follow(dragon, floor) { live = dragon; liveBelow = 1 - floor; },
@@ -81,7 +118,10 @@ export async function createWorldStage(canvas, world) {
                 stage.sheet(`other${index}`, { at, width: size, height: size, below: 1 - STILL.floor, onTop: true, picture: dragonImage(friend, STILL.size, { growth: friend.growth, pose: 'lie' }), haze: [...AIR, 0.25] });
             }));
         },
-        draw(at, sway = 0) {
+        /** An upright picture of the caller's own in this world (scene3d/stage.js, sheet), painted anew before every drawing. */
+        put(key, sheet) { stage.sheet(key, sheet); stage.repaint(key); },
+        draw(at, sway = 0, { sun: strength = 1, seconds = 0 } = {}) {
+            shine(strength, seconds);
             const ratio = Math.min(MAX_RATIO, window.devicePixelRatio || 1);
             const wide = Math.round(canvas.clientWidth * ratio), tall = Math.round(canvas.clientHeight * ratio);
             if (canvas.width !== wide || canvas.height !== tall) { canvas.width = wide; canvas.height = tall; }
