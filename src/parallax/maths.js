@@ -18,3 +18,19 @@ export function hollowShift({ x, width, view, scene, depth }) {
     const range = Math.max(0, scene - view), offset = (pan) => (range ? (pan + view / 2 - x - width / 2) * depth : 0);
     return { from: offset(0), to: offset(range), reach: ((view + width) / 2) * depth };
 }
+
+/**
+ * How much larger a layer looks when the camera has gone towards the ground until that is `zoom` times as large: what
+ * is nearer grows faster, the sky hardly at all. Infinity: the camera has gone through it.
+ */
+export function layerScale(speed, zoom) {
+    const gone = speed * (1 - 1 / zoom);
+    return gone < 1 ? 1 / (1 - gone) : Infinity;
+}
+
+/**
+ * Where a layer stands along one axis when a camera looks at the scene. pan: how far the scene is panned (px), mid: the
+ * middle of the view, start: where the layer's box begins when nothing is panned, rest: where it stands without a transform.
+ * -> its shift in px, for a transform with its origin at the box's upper left corner
+ */
+export const cameraShift = ({ speed, scale, pan, mid, start, rest = start }) => mid + (start - pan * speed - mid) * scale - rest;

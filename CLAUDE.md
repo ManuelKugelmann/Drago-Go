@@ -83,7 +83,8 @@ src/tasks/              task engine (by subject and grade)
 src/storage/            on-device storage, grade entry
 src/care/               keeping owned dragons healthy, growth, berries (pure rules)
 src/home/               entry to the home (openHome), keeper and task sheet
-src/base/               the 2.5D side-view home: caverns, discoveries, walks, ambience
+src/base/               the 2.5D side-view home: caverns, discoveries, walks, ambience; view.js pans it and flies up close
+src/parallax/           painted layers that move at their own speed (home, garden)
 src/book/               "Drachenbuch": all species, crystals, abilities
 src/garden/             "Drachengarten" and the star balance
 src/games/              mini-games, one folder each, registered in games.js

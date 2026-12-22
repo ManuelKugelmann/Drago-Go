@@ -116,6 +116,11 @@ export const NOUNS = [
     { de: 'König', article: 'der', en: 'king', it: 're' },
 ];
 
+// Nouns whose plural reads like the singular: "der, die oder das? ___ Fenster" has two right answers ("die Fenster"),
+// so they are not asked for their article.
+const SAME_PLURAL = ['Fenster', 'Zimmer', 'Messer', 'Teller', 'Löffel', 'Schlüssel', 'Lehrer', 'Himmel', 'Feuer', 'Käse'];
+export const ARTICLE_NOUNS = NOUNS.filter((noun) => !SAME_PLURAL.includes(noun.de));
+
 export const VERBS = [
     { de: 'laufen', en: 'run', it: 'correre' },
     { de: 'essen', en: 'eat', it: 'mangiare' },

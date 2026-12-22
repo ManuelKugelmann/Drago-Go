@@ -208,7 +208,7 @@ async function playLevel({ friend, grade, level }) {
         const solved = await askTask(friend, hard ? Math.min(TOP_GRADE, (Number(grade) || 1) + 1) : grade);
         asking = false;
         if (!root.isConnected) return;
-        if (!solved) return say('Kein Problem. Tippe auf „Aufgabe lösen“, wenn du magst.');
+        if (!solved) return say('Kein Problem. Tippe nochmal auf den Knopf, wenn du magst.');
         payTask();
         happen(thing);
     }

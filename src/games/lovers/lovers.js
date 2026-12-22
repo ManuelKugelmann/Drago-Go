@@ -15,14 +15,16 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
 
     const root = document.createElement('div');
     root.className = 'lovers';
-    root.innerHTML = '<p class="lovers-heart"><span></span></p><div class="lovers-stones"></div>';
-    const heart = root.querySelector('.lovers-heart span'), stones = root.querySelector('.lovers-stones');
+    root.innerHTML = '<p class="lovers-heart"><span></span></p><p class="lovers-misses" aria-live="polite"></p><div class="lovers-stones"></div>';
+    const heart = root.querySelector('.lovers-heart span'), stones = root.querySelector('.lovers-stones'), misses = root.querySelector('.lovers-misses');
     const board = () => game.boards[game.current];
     const stone = (index) => stones.children[index];
 
     function show() {
         const { target, stones: numbers } = board();
         heart.textContent = whole(target);
+        // a new target on the second board: the heart beats, so the change is seen
+        heart.parentElement.classList.toggle('beat', game.current > 0);
         stones.replaceChildren(...numbers.map((number, index) => {
             const button = document.createElement('button');
             button.type = 'button';
@@ -70,6 +72,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         if (result === 'wrong') {
             shake(stone(first));
             shake(button);
+            misses.textContent = LOVERS_TEXT.misses(game.wrong, WRONG_ALLOWED);
             return say(LOVERS_TEXT.wrong(whole(a), whole(b), whole(a + b)));
         }
         teach.done();

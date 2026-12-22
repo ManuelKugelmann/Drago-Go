@@ -265,7 +265,7 @@ export const SENTENCES = {
         row([8, 11], 'thereIs', 1, ['ci sono', 'due', 'libri', 'sul', 'tavolo'], '.', 'Auf dem Tisch liegen zwei Bücher.', [[0, 3, 4, 1, 2]]),
         row([8, 11], 'itPast', 1, ['ieri', 'ho', 'mangiato', 'la', 'pizza'], '.', 'Gestern habe ich Pizza gegessen.'),
         row([8, 11], 'itPast', 1, ['Maria', 'è', 'andata', 'a', 'casa'], '.', 'Maria ist nach Hause gegangen.'),
-        row([8, 11], 'itPast', 1, ['stamattina', 'mi', 'sono', 'alzato', 'presto'], '.', 'Heute Morgen bin ich früh aufgestanden.'),
+        row([8, 11], 'itPast', 1, ['stamattina', 'mi', 'sono', 'alzato', 'presto'], '.', 'Heute Morgen bin ich früh aufgestanden.', [[0, 4, 1, 2, 3]]),
         row([8, 11], 'itPast', 1, ['noi', 'siamo', 'arrivati', 'molto', 'tardi'], '.', 'Wir sind sehr spät angekommen.'),
         row([8, 11], 'itNegation', 1, ['io', 'non', 'ho', 'mai', 'visto', 'Roma'], '.', 'Ich habe Rom noch nie gesehen.'),
         row([8, 11], 'itNegation', 1, ['lui', 'non', 'dice', 'mai', 'niente'], '.', 'Er sagt nie etwas.'),
