@@ -8,7 +8,7 @@ export const VIEWS = ['front', 'halfBack', 'back'];
 export const VIEW = { floor: 0.88, tall: 0.76 };
 const TAU = Math.PI * 2, STANDS = 0.6;
 const LIFT = 0.075, BOB = 0.014, ROCK = 0.035, HIP = 0.3; // a foot rises, the body bobs and rocks, the legs end
-const FLAP = 0.02, WALK_FLAP = 0.05, FLY_FLAP = 0.2; // how far the tip of a wing goes up and down
+const FLAP = 0.02, WALK_FLAP = 0.05, FLY_FLAP = 0.2, JOY = 0.1; // how far the tip of a wing goes up and down
 const TAIL = 0.05, BREATH = 0.012;
 
 const ramp = (value, from, to) => { const t = Math.min(1, Math.max(0, (value - from) / (to - from))); return t * t * (3 - 2 * t); };
@@ -32,7 +32,7 @@ export function bendView([x, y], view, frame, body) {
     dx += TAIL * Math.sin(wag) * (hanging * (1 - y) + raised * 0.5 * y);
     const wing = ramp(away, 0.13, 0.45) * ramp(y, 0.08, 0.6) * (1 - ramp(y, 0.7, 1.25)) * (view === 'halfBack' ? 1 - ramp(out, 0.2, 0.32) : 1); // not the raised tail
     const beat = Math.sin(fly ? TAU * stride : wag);
-    dy += wing * (mood.wings * 0.3 + FLAP * breath + (walk * WALK_FLAP + FLY_FLAP * fly) * beat);
+    dy += wing * (mood.wings * 0.3 + FLAP * breath + JOY * frame.joy + (walk * WALK_FLAP + FLY_FLAP * fly) * beat);
     dx -= side * wing * fly * 0.05 * (1 - beat);
     return swell([x + dx, y + dy], [[middle, 0.33, 0.24, body.belly], [middle, 0.84, 0.24, body.head]]);
 }
