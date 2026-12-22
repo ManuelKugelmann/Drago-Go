@@ -1,11 +1,11 @@
 // The service worker of a new version takes over at once (so no open page can hold an update back),
-// but the page only reloads while the start screen shows: reloading in the middle of an encounter
-// would throw the child out. While playing, everything needed is already loaded (see map.js).
+// but the page only reloads while the bare start screen shows: reloading in the middle of an encounter – or
+// while the class is being chosen – would throw the child out. While playing, everything needed is already loaded (see map.js).
 let playing = false;
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
     let controlled = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (controlled && !playing) location.reload();
+        if (controlled && !playing && !topScreen()) location.reload();
         controlled = true;
     });
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).then((registration) => {
@@ -18,6 +18,9 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 }
 
 import { setArt } from './art.js';
+import { guardBack, topScreen } from './back.js';
+import { startDiary } from './diary.js';
+import { emit } from './events.js';
 import './storage/players.css';
 import { getPlayers } from './storage/players.js';
 import { currentName } from './storage/players-value.js';
@@ -26,6 +29,7 @@ import { startQuests } from './quests/watch.js';
 import { startKit } from './kit/kit.js';
 import { setSound, soundOn, startSound } from './sound.js';
 
+startDiary();
 // Daily goals count from the first moment, not only while their board is open.
 startQuests();
 startKit();
@@ -82,6 +86,7 @@ Promise.all([import('./dragons/canvas.js'), import('./storage/storage.js'), impo
 
 const goButton = document.getElementById('go');
 goButton.addEventListener('click', async () => {
+    if (!playing) guardBack({ onMap: () => emit('back:map') });
     playing = true;
     goButton.disabled = true;
     goButton.textContent = 'Die Karte wird geladen …';
@@ -93,7 +98,6 @@ goButton.addEventListener('click', async () => {
         await openMap(app, { test });
     } catch (error) {
         console.error(error);
-        playing = false;
         goButton.disabled = false;
         goButton.textContent = 'Nochmal versuchen';
     }

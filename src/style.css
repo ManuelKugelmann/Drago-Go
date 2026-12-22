@@ -13,13 +13,14 @@
 html, body {
     height: 100%;
     margin: 0;
+    /* on both: Chrome only heeds the one on html, and without it a sideways swipe leaves the page */
+    overscroll-behavior: none;
 }
 
 body {
     background: radial-gradient(circle at 50% 30%, var(--surface), var(--ground) 70%);
     color: var(--text);
     font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    overscroll-behavior: none;
     -webkit-tap-highlight-color: transparent;
 }
 
@@ -125,6 +126,7 @@ button:disabled { opacity: 0.7; }
 .about header button { min-height: 48px; padding: 0 18px; font-size: 16px; }
 .about ul { margin: 0; padding-left: 20px; }
 .about li { margin-bottom: 4px; font-size: 15px; }
+.about-faults { overflow-x: auto; margin: 0 0 12px; padding: 10px; border-radius: 10px; background: rgb(0 0 0 / 0.25); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 /* each link on its own line and tall enough for a thumb */
 .about a { display: block; padding: 13px 0; color: var(--accent); }
 
@@ -163,6 +165,15 @@ button:disabled { opacity: 0.7; }
     background: radial-gradient(ellipse at 50% 45%, rgb(255 244 214 / 0) 55%, rgb(120 84 40 / 0.22) 100%);
     mix-blend-mode: multiply;
 }
+
+/* The map takes every finger itself. With its own panning switched off, the map library would leave sideways
+   and up-and-down swipes to the browser, which then ends the turn after a few pixels. */
+.map-screen .map-gl .maplibregl-canvas-container.maplibregl-touch-zoom-rotate,
+.map-screen .map-gl .maplibregl-canvas-container.maplibregl-touch-zoom-rotate .maplibregl-canvas { touch-action: none; }
+
+/* While a screen lies over the map, the map and everything on it is not drawn: that saves a phone a lot of
+   graphics memory. It keeps its size, so nothing has to be built anew afterwards. */
+body:has(> [role='dialog']) .map-screen { visibility: hidden; }
 
 /* Clouds, birds, butterflies: above the map, below the markers' taps. */
 .map-life {
@@ -223,27 +234,13 @@ button:disabled { opacity: 0.7; }
     pointer-events: none;
 }
 
-.map-friends {
-    pointer-events: auto;
-    padding: 0 20px;
-    background: rgb(13 40 51 / 0.92);
-    color: var(--text);
-    border: 2px solid var(--accent);
-    font-size: 17px;
-    box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
-}
-
-.map-garden {
-    pointer-events: auto;
-    padding: 0 18px;
-    background: rgb(13 40 51 / 0.92);
-    color: var(--text);
-    border: 2px solid var(--muted);
-    font-size: 17px;
-    box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
-}
-
 .map-food {
+    pointer-events: auto;
+    min-height: 0;
+    padding: 0;
+    border-radius: 12px;
+    background: none;
+    cursor: pointer;
     margin-right: auto;
     line-height: 0;
     filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.35));
@@ -277,12 +274,6 @@ button:disabled { opacity: 0.7; }
     margin: 0;
     max-width: 20em;
     font-size: 20px;
-}
-
-.map-wait-buttons {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
 }
 
 .me-marker {
@@ -415,6 +406,8 @@ button:disabled { opacity: 0.7; }
 .place-lure .spark { animation: twinkle 1.8s ease-in-out infinite; transform-origin: 12px 14px; }
 
 .dragon-marker > * {
+    /* the round button is what is tapped, not the larger picture box: the ground beside a dragon stays free */
+    pointer-events: none;
     display: block;
     transform-origin: 50% 100%;
 }

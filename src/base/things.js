@@ -150,16 +150,6 @@ export const THINGS = {
     },
     // game: the mini-game this toy starts; each has its own picture (toys.js)
     toy: { width: 64, height: 68, svg: ({ game } = {}) => toySvg(game) },
-    post: {
-        width: 56, height: 100,
-        // level 1..10 and progress 0..1 towards the next: marks cut into a measuring post
-        svg: ({ level = 1, progress = 0, top = 10 } = {}) => {
-            const reach = Math.min(1, (level - 1 + progress) / (top - 1));
-            return `<rect x="-9" y="-92" width="18" height="92" rx="5" fill="${WOOD_LIGHT}" ${INK}/>
-                <rect x="-6" y="${-4 - 84 * reach}" width="12" height="${84 * reach}" rx="3" fill="#7fc97a"/>
-                ${Array.from({ length: top - 1 }, (_, i) => `<path d="M-9 ${-12 - i * 9.3} h${i % 3 === 2 ? 14 : 9}" stroke="#3a2418" stroke-width="2"/>`).join('')}`;
-        },
-    },
 };
 
 /** The picture of a thing as an <svg> string. */

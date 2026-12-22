@@ -1,5 +1,6 @@
 // Gives the map its storybook look: a warm palette, brush-stroke textures for land, water and
 // roofs, painted trees in woods and parks, and less clutter. Everything is drawn by code.
+import { topScreen } from '../back.js';
 import { inBavaria } from './bavaria.js';
 import { WORLD_COLORS } from '../data/palette.js';
 import { distanceMeters } from './geo.js';
@@ -507,7 +508,7 @@ export function paintMap(map) {
         const ripples = [4, 41, 42, 43].map((seed) => brushPattern(COLORS.water, seed, { angle: 0, spread: 0.25, strength: 0.16, length: 18, strokes: 34 }));
         let step = 0;
         setInterval(() => {
-            if (document.hidden || !map.hasImage('paint-water')) return;
+            if (document.hidden || topScreen() || !map.hasImage('paint-water')) return;
             step = (step + 1) % ripples.length;
             map.updateImage('paint-water', ripples[step]);
         }, 650);

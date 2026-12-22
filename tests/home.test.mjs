@@ -15,7 +15,8 @@ test('a friend without a care record starts full and happy', () => {
     const [card] = homeCards([friend('a', NOW)], {}, NOW);
     assert.equal(card.mood, 'happy');
     assert.equal(card.says, 'Mir geht es gut!');
-    assert.equal(card.about, 'Eisdrachen · mag Mathe');
+    assert.equal(card.kind, 'Eisdrachen');
+    assert.equal(card.about, 'mag Mathe');
     assert.deepEqual([card.food, card.learning, card.canFeed], [100, 100, false]);
 });
 
@@ -50,5 +51,6 @@ test('feeding is offered only when the dragon has room, and a fed dragon then wa
 test('unknown category or subject still gives a readable line, and broken entries are skipped', () => {
     const cards = homeCards([null, {}, friend('a', NOW, { category: 'moon', subject: 'music' })], {}, NOW);
     assert.equal(cards.length, 1);
+    assert.equal(cards[0].kind, '');
     assert.equal(cards[0].about, 'mag Aufgaben');
 });

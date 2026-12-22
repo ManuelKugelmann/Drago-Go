@@ -29,9 +29,10 @@ const LURE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" wi
 
 /**
  * map: the MapLibre map. reach(): metres, asked every time because it grows with the speed. onFood(count): called with the new number of berries.
+ * walkTo(place, event): sets off to a place out of reach where the child walks by tapping, else false.
  * tag(key): the tag a place is remembered by (never its coordinates). toast(text): shows a short message. -> { refresh(me): shows the places around me, returns the lures }
  */
-export async function createPlaceMarkers(map, { viewRadius, reach, tag, tagBefore = null, onFood, toast }) {
+export async function createPlaceMarkers(map, { viewRadius, reach, walkTo, tag, tagBefore = null, onFood, toast }) {
     /** Place key -> { place, marker, element } */
     const shown = new Map();
     let places = [];
@@ -64,10 +65,11 @@ export async function createPlaceMarkers(map, { viewRadius, reach, tag, tagBefor
     /** Bushes being picked right now: a second tap must wait for the first, or the berries count twice. */
     const picking = new Set();
 
-    async function pick(place) {
+    async function pick(place, event) {
         if (!me || picking.has(place.key)) return;
         const distance = distanceMeters(me, place);
         if (distance > reach()) {
+            if (walkTo(place, event)) return;
             toast(`Der Beerenbusch ist noch ${Math.round(distance - reach())} m zu weit weg.`);
             return;
         }
@@ -113,7 +115,7 @@ export async function createPlaceMarkers(map, { viewRadius, reach, tag, tagBefor
             element.setAttribute('aria-label', 'Beerenbusch');
             element.addEventListener('click', (event) => {
                 event.stopPropagation();
-                pick(place);
+                pick(place, event);
             });
         } else {
             element.setAttribute('aria-label', 'Treffpunkt: hier kommen gern Drachen vorbei');

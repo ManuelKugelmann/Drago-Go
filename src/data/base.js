@@ -61,6 +61,12 @@ export function keepsakeText(found, all) {
     return `${found} von ${all} Glitzerkristallen gefunden. Die anderen liegen noch im Abenteuer versteckt.`;
 }
 
+/** What a dragon says when the child taps the bar that shows how it grows. */
+export function growthText(level, tasksLeft) {
+    if (tasksLeft === 0) return 'Ich bin ganz groß geworden. Danke!';
+    return `Noch ${tasksLeft === 1 ? '1 Aufgabe' : `${tasksLeft} Aufgaben`}, dann wachse ich: Stufe ${level + 1}!`;
+}
+
 export const TEXTS = {
     pickDragonToFeed: 'Tippe einen Drachen an, dann bekommt er eine Beere!',
     pickDragonToLearn: 'Tippe erst einen Drachen an. Dann lernen wir zusammen!',

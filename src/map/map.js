@@ -15,6 +15,7 @@ import { sceneFor } from '../encounter/place.js';
 import { SCENES } from '../data/scenes.js';
 // Loaded with the map, not on demand: after an app update mid-game an on-demand chunk would be gone.
 import { openHome } from '../home/home.js';
+import { topScreen } from '../back.js';
 import { emit, on } from '../events.js';
 import { earnStars } from '../garden/earn.js';
 // Loaded with the map, like the home screen (see there).
@@ -25,7 +26,7 @@ import { growthOf } from '../care/growth.js';
 import { load, save, update } from '../storage/storage.js';
 import { keepAwake } from './awake.js';
 import { basketSvg } from './basket.js';
-import { circlePolygon, distanceMeters, offset, wanderAround } from './geo.js';
+import { circlePolygon, distanceMeters, offset, towards, wanderAround } from './geo.js';
 import { awayNow, cameBack } from '../care/exploring.js';
 import { exploreLine } from '../data/explore.js';
 import { startLife } from './life.js';
@@ -57,12 +58,19 @@ const MARKER_PX = 76;
 /** The animated strip draws the dragon at about three quarters of its box, so the box is larger. */
 const STRIP_PX = 100;
 
-const ERROR_TEXT = {
-    denied: 'Ich darf deinen Standort nicht sehen. Frag einen Erwachsenen: Der Standort muss für diese Seite erlaubt sein. Tippe dann auf „Nochmal“.',
-    unsupported: 'Dieses Gerät kann mir keinen Standort sagen. Frag einen Erwachsenen.',
-    unavailable: 'Ich finde deinen Standort gerade nicht. Draußen klappt es am besten.',
-    timeout: 'Ich finde deinen Standort gerade nicht. Draußen klappt es am besten.'
+/** A location that takes longer than this does not hold up the game: it starts without one meanwhile. */
+const LOCATION_PATIENCE_MS = 9000;
+/** The map keeps this share of the reach between the child and a thing it walks to by a tap. */
+const WALK_UP_TO = 0.5;
+
+const NO_LOCATION_TEXT = {
+    denied: 'Ich darf deinen Standort nicht sehen. Du kannst trotzdem spielen: Tippe auf die Karte, um zu laufen!',
+    unsupported: 'Dieses Gerät kann mir keinen Standort sagen. Tippe auf die Karte, um zu laufen!',
+    unavailable: 'Ich finde deinen Standort gerade nicht. Draußen klappt es am besten. Bis dahin: Tippe auf die Karte!',
+    timeout: 'Ich finde deinen Standort gerade nicht. Draußen klappt es am besten. Bis dahin: Tippe auf die Karte!'
 };
+/** The child asked for the location, but the browser still holds a no from before and does not ask again. */
+const BLOCKED_TEXT = 'Der Standort ist für diese Seite gesperrt. Frag einen Erwachsenen: in den Einstellungen der Seite den Standort erlauben, dann nochmal tippen.';
 
 /** Opens the map inside root. test: no GPS, start in a park (or at test = { lat, lon }) and walk by tapping the map. */
 export async function openMap(root, { test = false } = {}) {
@@ -71,16 +79,12 @@ export async function openMap(root, { test = false } = {}) {
             <div class="map-gl"></div>
             <p class="map-hint kit-panel" hidden></p>
             <div class="map-bar">
-                <span class="map-food" role="img" hidden></span>
+                <button type="button" class="map-food" hidden></button>
                 <button type="button" class="map-locate secondary" hidden>Standort einschalten</button>
             </div>
             <p class="map-toast kit-panel" role="status" hidden></p>
             <div class="map-wait">
                 <p class="map-wait-text">Ich suche deinen Standort …</p>
-                <div class="map-wait-buttons" hidden>
-                    <button type="button" class="map-retry">Nochmal</button>
-                    <button type="button" class="map-try secondary">Ohne Standort ausprobieren</button>
-                </div>
             </div>
         </div>`;
     const $ = (selector) => root.querySelector(selector);
@@ -175,7 +179,7 @@ export async function openMap(root, { test = false } = {}) {
     function showFood(count) {
         const el = $('.map-food');
         el.innerHTML = basketSvg(count);
-        el.setAttribute('aria-label', count === 1 ? '1 Beere im Korb' : `${count} Beeren im Korb`);
+        el.setAttribute('aria-label', `${count === 1 ? '1 Beere' : `${count} Beeren`} im Korb. Tippe, um einen Drachen zu füttern.`);
         el.hidden = false;
         if (foodShown !== null && count > foodShown) {
             el.classList.remove('grew');
@@ -185,6 +189,20 @@ export async function openMap(root, { test = false } = {}) {
         foodShown = count;
     }
 
+    /** The dragons' home. berry: the child comes from the basket and already has a berry in its hand. */
+    async function visitHome(options) {
+        await openHome(options);
+        friends = await load('friends', []);
+        showFood(await load('food', START_FOOD));
+        showFriends();
+        showExplorer();
+    }
+    $('.map-food').addEventListener('click', () => {
+        if (!foodShown) toast('Dein Korb ist leer. Pflücke Beeren an den Büschen auf der Karte!');
+        else if (friends.length === 0) toast('Mit den Beeren fütterst du später deine Drachen. Finde erst einen Drachen-Freund!');
+        else visitHome({ berry: true });
+    });
+
     /**
      * The line at the top of the map says the one thing that matters most right now: that the map is missing,
      * what a child without a dragon should do first, or – at the desk – how test mode works.
@@ -193,7 +211,7 @@ export async function openMap(root, { test = false } = {}) {
     function refreshHint() {
         const text = mapMissing ? 'Die Karte lädt nicht. Hast du gerade Internet? Deine Drachen kannst du trotzdem besuchen.'
             : friends.length === 0 ? (test ? 'Tippe auf die Karte und lauf zu einem Drachen. Dann tippe ihn an!' : 'Geh zu einem Drachen und tippe ihn an!')
-            : test ? 'Testmodus: Tippe auf die Karte, um dorthin zu laufen.' : '';
+            : test ? 'Tippe auf die Karte, um dorthin zu laufen.' : '';
         hint.textContent = text;
         hint.hidden = !text;
     }
@@ -224,6 +242,20 @@ export async function openMap(root, { test = false } = {}) {
     /** Ways within this many screen pixels are looked at when a dragon has to step off private ground. */
     const WAY_SEARCH_PX = 90;
     const WAY_SEARCH_M = 80;
+
+    /**
+     * A tap on the map or on a thing that is out of reach, while the child walks by tapping. A mouse means a desk:
+     * nobody walks there, so its first click takes over from the location. -> false on a phone that has a location.
+     */
+    function walkTo(place, event, gap = 0) {
+        if (!test && event?.pointerType === 'mouse') {
+            stopWatching();
+            walkByTapping();
+        }
+        if (!test || !me) return false;
+        setPlace(towards(me, place, gap));
+        return true;
+    }
 
     /**
      * Where and what a spawn is: { species, lat, lon }. null while the map under it is not known yet; false when
@@ -308,18 +340,19 @@ export async function openMap(root, { test = false } = {}) {
         }
         element.addEventListener('click', (event) => {
             event.stopPropagation();
-            meetExplorer();
+            meetExplorer(event);
         });
         const marker = new Marker({ element: pin(element), anchor: 'bottom' }).setLngLat([at.lon, at.lat]).addTo(map);
         explorer = { friend: away.friend, until: away.until, at, dragon, marker, element };
         element.classList.toggle('near', distanceMeters(me, at) <= reach);
         toast(`${dragon.name} ist in der Nähe unterwegs. Findest du deinen Drachen?`, 6000);
     }
-    async function meetExplorer() {
+    async function meetExplorer(event) {
         if (inEncounter || !me || !explorer) return;
         const { dragon, friend } = explorer;
         const distance = distanceMeters(me, dragon);
         if (distance > reach) {
+            if (walkTo(dragon, event, reach * WALK_UP_TO)) return;
             toast(`${dragon.name} ist noch ${Math.round(distance - reach)} m zu weit weg. Geh näher ran!`);
             return;
         }
@@ -351,7 +384,7 @@ export async function openMap(root, { test = false } = {}) {
         }
         element.addEventListener('click', (event) => {
             event.stopPropagation();
-            meet(dragon);
+            meet(dragon, event);
         });
         animate(dragon, element);
         const marker = new Marker({ element: pin(element), anchor: 'bottom' }).setLngLat([dragon.lon, dragon.lat]).addTo(map);
@@ -442,10 +475,11 @@ export async function openMap(root, { test = false } = {}) {
         }
     }
 
-    async function meet(dragon) {
+    async function meet(dragon, event) {
         if (inEncounter || !me) return;
         const distance = distanceMeters(me, dragon);
         if (distance > reach) {
+            if (walkTo(dragon, event, reach * WALK_UP_TO)) return;
             toast(`${dragon.name} ist noch ${Math.round(distance - reach)} m zu weit weg. Geh näher ran!`);
             return;
         }
@@ -592,7 +626,7 @@ export async function openMap(root, { test = false } = {}) {
         });
         camp = createCamp($('.map-screen'), {
             // The number of dragons may have changed in there (it cannot today, but the sign stays honest).
-            home: async () => { await openHome(); friends = await load('friends', []); showFriends(); showExplorer(); },
+            home: () => visitHome(),
             garden: () => openGarden(),
             quests: () => openQuests(),
             cave: () => enterCave()
@@ -624,6 +658,7 @@ export async function openMap(root, { test = false } = {}) {
             mapMissing = false;
             refreshHint();
         });
+        on('back:map', () => toast('Noch einmal zurück beendet das Spiel.'));
         window.addEventListener('offline', () => toast('Kein Internet: Die Karte wächst erst später weiter.'));
         // Ask for the map again by itself: when the network is back, and every now and then until it arrives.
         // Only when the map's description itself failed: a slow but working download must not be restarted.
@@ -654,6 +689,7 @@ export async function openMap(root, { test = false } = {}) {
             createPlaceMarkers(map, {
                 viewRadius: VIEW_RADIUS_M,
                 reach: () => reach,
+                walkTo: (place, event) => walkTo(place, event, reach * WALK_UP_TO),
                 tag, tagBefore: kept.before ? (id) => tagOf(id, kept.before) : null,
                 toast,
                 onFood: showFood
@@ -681,18 +717,15 @@ export async function openMap(root, { test = false } = {}) {
         };
         map.on('zoom', fitMarkers);
         fitMarkers();
-        if (test) {
-            map.on('click', (event) => {
-                if (!test) return; // the real location has taken over since
-                if (event.originalEvent?.target?.closest?.('.dragon-marker')) return;
-                setPlace({ lat: event.lngLat.lat, lon: event.lngLat.lng });
-            });
-        }
+        map.on('click', (event) => {
+            if (event.originalEvent?.target?.closest?.('.dragon-marker')) return;
+            walkTo({ lat: event.lngLat.lat, lon: event.lngLat.lng }, event.originalEvent);
+        });
         setInterval(() => { slowDown(); refresh(); }, REFRESH_MS);
         // Dragons do not stand still: each strolls a slow loop around its place.
         if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
             setInterval(() => {
-                if (document.hidden || inEncounter || calm) return;
+                if (document.hidden || calm || topScreen()) return;
                 const seconds = Date.now() / 1000;
                 for (const { dragon, marker } of shown.values()) {
                     const at = wanderAround(dragon, dragon.seed, seconds);
@@ -727,61 +760,63 @@ export async function openMap(root, { test = false } = {}) {
     }
 
     const testStart = test;
+    const locateButton = $('.map-locate');
+
+    /** Without a location the child walks by tapping the map; the button asks for the location (again). */
+    function walkByTapping() {
+        test = true;
+        lastFix = null;
+        locateButton.hidden = testStart !== false;
+        locateButton.disabled = false;
+        refreshHint();
+    }
 
     function startTest() {
-        test = true;
-        stopWatching();
-        refreshHint();
+        walkByTapping();
         setPlace(typeof testStart === 'object' ? testStart : TEST_START);
     }
 
-    function startGps() {
-        $('.map-wait-text').textContent = 'Ich suche deinen Standort …';
-        $('.map-wait-buttons').hidden = true;
-        stopWatching();
-        stopWatching = watchLocation(setPlace, (reason) => {
-            // Once the map is up, a lost signal is not worth a message: the last place stays.
-            if (map) return;
-            stopWatching();
-            $('.map-wait-text').textContent = ERROR_TEXT[reason] ?? ERROR_TEXT.unavailable;
-            $('.map-wait-buttons').hidden = false;
-        });
-    }
-
     /**
-     * Playing without the location is not a one-way street: the button on the map asks for it again. If the
-     * browser still holds a no from before, it will not ask a second time – then the child is told how an adult
-     * can allow it for this page.
+     * Looks for the child's location. While it is not known, or may not be seen, the game starts at a fixed place
+     * (TEST_START); as soon as a location comes, the child is there. asked: the child tapped the button.
      */
-    const locateButton = $('.map-locate');
-    locateButton.addEventListener('click', () => {
-        locateButton.disabled = true;
-        let found = false;
+    function startGps({ asked = false } = {}) {
+        let found = false, told = false;
         stopWatching();
-        stopWatching = watchLocation((place) => {
-            if (!found) {
-                found = true;
+        const patience = setTimeout(() => { if (!map) startTest(); }, LOCATION_PATIENCE_MS);
+        const stop = watchLocation((place) => {
+            clearTimeout(patience);
+            if (!found && test) {
                 test = false;
+                // the way from the start place to here was not walked
+                lastFix = null;
+                speed = 0;
                 locateButton.hidden = true;
                 refreshHint();
                 toast('Jetzt sehe ich, wo du bist. Los geht’s!');
             }
+            found = true;
             setPlace(place);
         }, (reason) => {
             if (found) return; // a lost signal later: the last place stays
-            stopWatching();
+            clearTimeout(patience);
             locateButton.disabled = false;
-            toast(reason === 'denied'
-                ? 'Der Standort ist für diese Seite gesperrt. Frag einen Erwachsenen: in den Einstellungen der Seite den Standort erlauben, dann nochmal tippen.'
-                : ERROR_TEXT[reason] ?? ERROR_TEXT.unavailable, 9000);
+            // a no is final until it is asked again; a signal that is only weak may still come
+            if (reason === 'denied' || reason === 'unsupported') stopWatching();
+            if (!map) startTest();
+            if (told) return;
+            told = true;
+            toast(asked && reason === 'denied' ? BLOCKED_TEXT : NO_LOCATION_TEXT[reason] ?? NO_LOCATION_TEXT.unavailable, 9000);
         });
-    });
+        stopWatching = () => {
+            clearTimeout(patience);
+            stop();
+        };
+    }
 
-    $('.map-retry').addEventListener('click', startGps);
-    $('.map-try').addEventListener('click', () => {
-        // chosen by the child (not by ?test at a desk): the way back to the real location stays open
-        locateButton.hidden = false;
-        startTest();
+    locateButton.addEventListener('click', () => {
+        locateButton.disabled = true;
+        startGps({ asked: true });
     });
 
     if (test) startTest();

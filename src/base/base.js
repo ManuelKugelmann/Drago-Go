@@ -3,7 +3,7 @@
 import './base.css';
 import { openBook } from '../book/book.js';
 import { openAdventure } from '../adventure/adventure.js';
-import { DISCOVERIES, SCENE, SIGNS, TEXTS, keepsakeText } from '../data/base.js';
+import { DISCOVERIES, SCENE, SIGNS, TEXTS, growthText, keepsakeText } from '../data/base.js';
 import { STORY } from '../data/story.js';
 import { ISLANDS } from '../data/islands.js';
 import { mountDragon } from '../dragons/canvas.js';
@@ -24,6 +24,7 @@ import { baseBalance, closedRooms, dig, discover, isOpen, keepsakes, roomLights,
 import { placeDrips, restWhenHidden, showTime, timeOfDay } from './ambience.js';
 import { carryBerries } from './carry.js';
 import { element } from './dom.js';
+import { middleOf, showHearts, throwBerry } from './feeding.js';
 import { createPainter } from './pictures.js';
 import { artPath } from '../art.js';
 import { awayId } from '../care/exploring.js';
@@ -35,9 +36,10 @@ import { THINGS, thingSvg } from './things.js';
 import { isWalking, startWalks, stopWalk } from './walks.js';
 import { nextWalk, stillAway } from './wander.js';
 
-const FRONT_HEIGHT = 200; // px of the ledge in front, where the chosen dragon stands
+const FRONT_HEIGHT = 216; // px of the ledge in front, where the chosen dragon stands
 const HOME_3D = new URLSearchParams(location.search).has('scene3d'); // trial: the rock and its caverns as a 3D scene (stage3d.js)
 const FAR = 0.35, NEAR = 1.2; // how much the layers behind and in front move with the rooms
+const EAT_SECONDS = 3.4; // the live dragon takes about this long for a berry; a change of its size would interrupt it
 const SIGN_SECONDS = 2.6, WELCOME_SECONDS = 4, CHEER_SECONDS = 2.4;
 /** How a care mood looks on the dragon. */
 const RIG_MOOD = { happy: 'happy', hungry: 'grumpy', curious: 'curious', sick: 'sleepy' };
@@ -55,8 +57,11 @@ function thingButton(id, label, state) {
     return button;
 }
 
-/** Opens the home over the map. Resolves when the child leaves through the cave mouth. */
-export async function openBase() {
+/**
+ * Opens the home over the map. Resolves when the child leaves through the cave mouth.
+ * berry: the child comes from the basket on the map and has a berry in its hand for the dragon it taps.
+ */
+export async function openBase({ berry = false } = {}) {
     const keeper = await createKeeper({ load, update, earnStars, emit });
     const [earnedAtOpen, gardenAtOpen, homeAtOpen, adventureAtOpen, keptAtOpen] = await Promise.all([earnedStars(), load('garden', null), load('base', null), load('adventure', null), load('keepsakes', null)]);
 
@@ -336,12 +341,27 @@ export async function openBase() {
             try { await act(); } finally { busy = false; }
         }
 
-        const feedDragon = (id) => once(async () => {
+        // from: where the berry comes from on the screen – the finger that let it go, the basket or the bowl.
+        const feedDragon = (id, from) => once(async () => {
             armed = false;
+            if (chosen !== id) { chosen = id; showFront(); }
             const { fed, says } = await keeper.feed(id, now());
+            const stand = frontParts?.stand;
+            if (!fed || !stand) {
+                settle();
+                refreshFront(says);
+                stand?.classList.add('base-full');
+                setTimeout(() => stand?.classList.remove('base-full'), 600);
+                return;
+            }
+            await throwBerry(screen, from ?? middleOf(frontParts.bowl), stand);
+            showHearts(stand);
+            const eater = rig;
+            eater?.action('eat');
+            frontParts?.says.replaceChildren(says);
             settle();
-            if (chosen !== id) { chosen = id; showFront(says); } else refreshFront(says);
-            if (fed && !cured.has(id)) rig?.action('eat');
+            // it eats in peace; then it may have grown or become well
+            setTimeout(() => { if (rig === eater && chosen === id) refreshFront(says); }, EAT_SECONDS * 1000);
         });
 
         const learnWith = (id) => once(async () => {
@@ -428,7 +448,7 @@ export async function openBase() {
         function refreshFront(reply) {
             const resident = residentOf(chosen);
             if (!resident || !frontParts) return;
-            const { says, bowl, slate, post, level, stand } = frontParts;
+            const { says, bowl, slate, growth, stand } = frontParts;
             const well = cured.has(chosen);
             stand.classList.toggle('base-resting-dragon', needSigns(resident).resting);
             says.textContent = (well ? TEXTS.cured : reply) ?? (resident.rested && resident.mood === 'happy' ? RESTED_TEXT : resident.says);
@@ -436,10 +456,30 @@ export async function openBase() {
             bowl.setAttribute('aria-label', `Füttern. Futter: ${resident.food} %`);
             slate.firstElementChild.outerHTML = thingSvg('slate', { learning: resident.learning / 100 });
             slate.setAttribute('aria-label', `Aufgabe lösen. Lernen: ${resident.learning} %`);
-            post.innerHTML = thingSvg('post', resident);
-            level.textContent = `Stufe ${resident.level}`;
+            growth.show(resident);
             rig?.set({ mood: RIG_MOOD[resident.mood], growth: resident.friend.growth });
             if (well) rig?.action('happy');
+        }
+
+        // How the dragon grows: from this level, along the bar, to the next one. Tapped, the dragon says what is missing.
+        function growthBar(tell) {
+            const node = element('button', 'base-growth');
+            node.type = 'button';
+            const from = element('span'), bar = element('span', 'base-bar'), fill = element('span'), to = element('span');
+            bar.append(fill);
+            node.append(from, bar, to);
+            let line = '';
+            node.addEventListener('click', () => tell(line));
+            return {
+                node,
+                show({ level, progress, tasksLeft }) {
+                    line = growthText(level, tasksLeft);
+                    from.textContent = `Stufe ${level}`;
+                    to.textContent = tasksLeft ? `${level + 1}` : '★';
+                    fill.style.width = `${Math.round(progress * 100)}%`;
+                    node.setAttribute('aria-label', `Stufe ${level}. ${line}`);
+                },
+            };
         }
 
         function showFront(reply) {
@@ -467,11 +507,10 @@ export async function openBase() {
             const bubble = element('div', 'base-bubble');
             const says = element('p', 'base-says');
             says.setAttribute('role', 'status');
-            const growth = element('div', 'base-growth');
-            const post = element('span', 'base-post');
-            const level = element('span', 'base-tag');
-            growth.append(element('h3', '', friend.name), level, post);
-            bubble.append(growth, element('p', 'base-about', resident.about), says);
+            const name = element('h3', '', friend.name);
+            name.append(' ', element('small', '', resident.kind));
+            const growth = growthBar((text) => { says.textContent = text; });
+            bubble.append(name, element('p', 'base-about', resident.about), growth.node, says);
 
             const shelf = element('div', 'base-shelf');
             const tagged = (button, text) => { button.append(element('span', 'base-tag', text)); return button; };
@@ -510,7 +549,7 @@ export async function openBase() {
             };
             shelf.addEventListener('scroll', cue, { passive: true });
             cue();
-            frontParts = { says, bowl, slate, post, level, stand };
+            frontParts = { says, bowl, slate, growth, stand };
             refreshFront(reply);
         }
 
@@ -519,7 +558,7 @@ export async function openBase() {
         function tapDragon(id) {
             tell('');
             if (id === gone) { tell(goneLine()); return; }
-            if (armed) { feedDragon(id); return; }
+            if (armed) { feedDragon(id, middleOf(things.get('basket'))); return; }
             chosen = chosen === id ? null : id;
             settle();
             showFront();
@@ -579,7 +618,7 @@ export async function openBase() {
             else if (id === 'crystals') tell(keepsakeText(crystals.filter(Boolean).length, crystals.length));
             else if (id === 'basket') {
                 if (keeper.food() <= 0 || residents.length === 0) tell(residents.length ? basketText(0) : `${basketText(keeper.food())} ${NO_FRIENDS_TEXT}`);
-                else if (resident) feedDragon(chosen);
+                else if (resident) feedDragon(chosen, middleOf(things.get('basket')));
                 else { armed = true; settle(); tell(`${basketText(keeper.food())}. ${TEXTS.pickDragonToFeed}`); }
             } else if (id === 'slate') {
                 if (resident) learnWith(chosen); else tell(residents.length ? TEXTS.pickDragonToLearn : NO_FRIENDS_TEXT);
@@ -600,7 +639,7 @@ export async function openBase() {
         function berryDropped(x, y) {
             const box = world.getBoundingClientRect();
             const place = nearestPlace(standing(box), (x - box.left) / unit, (y - box.top) / unit, DROP_REACH, (one) => boxOf(residentOf(one.id).friend.growth) * 0.6);
-            if (place?.id === gone) tell(goneLine()); else if (place) feedDragon(place.id); else tell(TEXTS.pickDragonToFeed);
+            if (place?.id === gone) tell(goneLine()); else if (place) feedDragon(place.id, { x, y }); else tell(TEXTS.pickDragonToFeed);
         }
 
         world.addEventListener('click', () => {
@@ -629,6 +668,7 @@ export async function openBase() {
         }
         watcher.observe(screen);
         for (const button of things.values()) showSign(button, WELCOME_SECONDS);
+        if (berry) tapThing('basket');
         screen.tabIndex = -1;
         screen.focus({ preventScroll: true });
     });

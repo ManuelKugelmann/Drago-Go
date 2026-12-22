@@ -53,14 +53,15 @@ export function grow(all, friendId, xp) {
 /**
  * For a friend's entry of the growth book (or nothing, for a new friend):
  * -> { level: 1..10, progress: 0..1 towards the next level (1 at the top level),
+ *      tasksLeft: solved tasks until the next level (0 at the top level),
  *      growth: 0..1 for the dragon picture (0 = hatchling, 1 = fully grown) }
  */
 export function growthOf(entry) {
     const have = sound(entry?.xp);
     let level = 1;
     while (level < TOP_LEVEL && have >= LEVEL_STARTS[level]) level += 1;
-    if (level === TOP_LEVEL) return { level, progress: 1, growth: 1 };
+    if (level === TOP_LEVEL) return { level, progress: 1, tasksLeft: 0, growth: 1 };
     const from = LEVEL_STARTS[level - 1], to = LEVEL_STARTS[level];
     const progress = (have - from) / (to - from);
-    return { level, progress, growth: (level - 1 + progress) / (TOP_LEVEL - 1) };
+    return { level, progress, tasksLeft: Math.ceil((to - have) / EARNS.task), growth: (level - 1 + progress) / (TOP_LEVEL - 1) };
 }

@@ -1,0 +1,50 @@
+// A berry on its way to a dragon: it flies in an arc from the bowl, the basket or the child's finger to the
+// ground in front of the dragon's mouth, and little hearts rise when the dragon has got it.
+import { element } from './dom.js';
+import { thingSvg } from './things.js';
+
+const FLIGHT_MS = 520;
+const HEARTS = 4;
+/** Where the rig puts its food, as shares of the live dragon's picture. */
+const PLATE = { x: 0.84, y: 0.8 };
+const HEART = '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20C4 14 1 10 1 6.5A5.5 5.5 0 0 1 12 4.5A5.5 5.5 0 0 1 23 6.5C23 10 20 14 12 20Z" fill="#ff6f8f" stroke="#3a2418" stroke-width="2" stroke-linejoin="round"/></svg>';
+
+const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/** The middle of an element on the screen: { x, y }. */
+export function middleOf(node) {
+    const box = node.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+}
+
+/** screen: the home. from: { x, y } on the screen. stand: the box of the live dragon. Resolves when the berry has landed. */
+export async function throwBerry(screen, from, stand) {
+    if (calm()) return;
+    const box = stand.getBoundingClientRect();
+    const to = { x: box.left + box.width * PLATE.x, y: box.top + box.height * PLATE.y };
+    const berry = element('span', 'base-carried');
+    berry.innerHTML = thingSvg('berry');
+    berry.style.left = `${from.x}px`;
+    berry.style.top = `${from.y}px`;
+    screen.append(berry);
+    const top = Math.min(0, to.y - from.y) - 46;
+    const flight = berry.animate([
+        { transform: 'none', easing: 'ease-out' },
+        { transform: `translate(${(to.x - from.x) / 2}px, ${top}px) rotate(160deg) scale(1.15)`, easing: 'ease-in' },
+        { transform: `translate(${to.x - from.x}px, ${to.y - from.y}px) rotate(320deg) scale(0.75)` },
+    ], { duration: FLIGHT_MS });
+    await flight.finished.catch(() => {});
+    berry.remove();
+}
+
+/** Hearts rise from the dragon in `stand`. */
+export function showHearts(stand) {
+    if (calm()) return;
+    for (let i = 0; i < HEARTS; i++) {
+        const heart = element('span', 'base-heart');
+        heart.innerHTML = HEART;
+        heart.style.cssText = `left:${28 + i * 15}%;animation-delay:${i * 0.22}s;--sway:${i % 2 ? 9 : -9}px`;
+        heart.addEventListener('animationend', () => heart.remove());
+        stand.append(heart);
+    }
+}

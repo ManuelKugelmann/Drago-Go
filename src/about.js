@@ -1,5 +1,33 @@
 // "Über das Spiel": what the game is, what happens with the location, and whose work it is built on.
 import { ABOUT, CREDITS } from './data/credits.js';
+import { diaryEntries } from './diary.js';
+
+/** For adults: what went wrong lately, to pass on. Nothing when all went well. */
+function faults() {
+    const entries = diaryEntries();
+    if (!entries.length) return [];
+    const heading = document.createElement('h3');
+    heading.textContent = 'Fehlerbuch (für Erwachsene)';
+    const hello = document.createElement('p');
+    hello.textContent = 'Das ist zuletzt schiefgegangen. Es steht nur auf diesem Gerät, ohne Orte und Namen.';
+    const lines = [`Drago-Go ${__VERSION__} (${__BUILD__})`, ...entries.map((one) => `${one.at}  ${one.what}`)].join('\n');
+    const text = document.createElement('pre');
+    text.className = 'about-faults';
+    text.textContent = lines;
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'secondary';
+    copy.textContent = 'Kopieren';
+    copy.addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(lines);
+            copy.textContent = 'Kopiert';
+        } catch {
+            copy.textContent = 'Das ging nicht. Bitte markieren und kopieren.';
+        }
+    });
+    return [heading, hello, text, copy];
+}
 
 /** Opens the page over the start screen. Resolves when it is closed. */
 export function openAbout() {
@@ -15,7 +43,7 @@ export function openAbout() {
         title.textContent = 'Über das Spiel';
         const back = document.createElement('button');
         back.type = 'button';
-        back.className = 'secondary';
+        back.className = 'about-close secondary';
         back.textContent = 'Zurück';
         header.append(title, back);
         sheet.append(header);
@@ -39,7 +67,7 @@ export function openAbout() {
             item.append(what, link, ` (${credit.licence})`);
             list.append(item);
         }
-        sheet.append(heading, list);
+        sheet.append(heading, list, ...faults());
         back.addEventListener('click', () => {
             sheet.remove();
             done();

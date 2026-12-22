@@ -24,6 +24,13 @@ export function pointOfTile(x, y, z) {
     return { lat: deg(Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n)))), lon: (x / n) * 360 - 180 };
 }
 
+/** Point on the way from one place to another, gap metres before the other; the start itself when it is nearer than that. */
+export function towards(from, to, gap) {
+    const way = distanceMeters(from, to);
+    const share = way > gap ? 1 - gap / way : 0;
+    return { lat: from.lat + (to.lat - from.lat) * share, lon: from.lon + (to.lon - from.lon) * share };
+}
+
 /** Point at distance meters and bearing (degrees, 0 = north) from start. */
 export function offset(start, meters, bearing) {
     const d = meters / EARTH_RADIUS_M;

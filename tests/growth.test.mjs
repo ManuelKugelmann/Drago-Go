@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { growthText } from '../src/data/base.js';
 import { EARNS, DAILY, TOP_LEVEL, earn, leftToday, growthOf } from '../src/care/growth.js';
 import { bookPages } from '../src/book/pages.js';
 import { CATEGORIES, SPECIES } from '../src/data/dragons.js';
 
 test('a new friend is a level 1 hatchling; five tasks make level 2', () => {
-    assert.deepEqual(growthOf(undefined), { level: 1, progress: 0, growth: 0 });
+    assert.deepEqual(growthOf(undefined), { level: 1, progress: 0, tasksLeft: 5, growth: 0 });
     assert.equal(growthOf({ xp: 4 * EARNS.task }).level, 1);
     assert.equal(growthOf({ xp: 5 * EARNS.task }).level, 2);
     for (const broken of [null, NaN, -20, 'viel', {}, { xp: NaN }, { xp: -5 }, { xp: Infinity }, { xp: 'viel' }]) assert.equal(growthOf(broken).level, 1);
@@ -23,7 +24,7 @@ test('growing never goes backwards and ends fully grown at the top level', () =>
         assert.ok(now.level - last.level <= 1 && now.progress >= 0 && now.progress <= 1 && now.growth <= 1);
         last = now;
     }
-    assert.deepEqual(last, { level: TOP_LEVEL, progress: 1, growth: 1 });
+    assert.deepEqual(last, { level: TOP_LEVEL, progress: 1, tasksLeft: 0, growth: 1 });
     assert.equal(TOP_LEVEL, 10);
 });
 
@@ -109,4 +110,14 @@ test('the book counts the glitter crystals of the friend who found the most', ()
     const known = book.pages.flatMap((page) => page.entries).filter((entry) => entry.known);
     assert.deepEqual(known.map((entry) => [entry.name, entry.crystals]).sort(), [['Frostling', 2], ['Glutnase', 0]]);
     assert.equal(bookPages(friends).pages.flatMap((page) => page.entries).find((entry) => entry.known).crystals, 0);
+});
+
+test('a dragon knows how many tasks are missing to its next level', () => {
+    assert.equal(growthOf({ xp: 1 }).tasksLeft, 5);
+    assert.equal(growthOf({ xp: 49 }).tasksLeft, 1);
+    assert.equal(growthOf({ xp: 50 }).tasksLeft, 9);
+    assert.equal(growthOf({ xp: 99999 }).tasksLeft, 0);
+    assert.equal(growthText(1, 1), 'Noch 1 Aufgabe, dann wachse ich: Stufe 2!');
+    assert.equal(growthText(3, 4), 'Noch 4 Aufgaben, dann wachse ich: Stufe 4!');
+    assert.ok(!growthText(10, 0).includes('Stufe'));
 });

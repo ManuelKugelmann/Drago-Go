@@ -1,7 +1,7 @@
 // Geo maths, deterministic spawning and terrain -> category.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { circlePolygon, distanceMeters, offset, pointOfTile, tileAt } from '../src/map/geo.js';
+import { towards, circlePolygon, distanceMeters, offset, pointOfTile, tileAt } from '../src/map/geo.js';
 import { DURATION_MS, MAX_PER_TILE, ZOOM, spawnsAround, spawnsInTile } from '../src/map/spawn.js';
 import { categoryFromTerrain, followsTerrain, TERRAIN_SHARE } from '../src/map/terrain.js';
 
@@ -511,4 +511,13 @@ test('public land: no dragon in a garden or on a house; a way through private la
     assert.equal(nearestOnWays(at, [], 80), null);
     const far = [[east(200)[0], 48.1], [east(300)[0], 48.1]];
     assert.ok(Math.abs(distanceMeters(at, nearestOnWays(at, [far, street], 80)) - 30) < 0.5, 'the nearer of two ways');
+});
+
+test('walking up to a thing stops short of it', () => {
+    const tree = offset(PLACE, 200, 70);
+    const near = towards(PLACE, tree, 30);
+    assert.ok(Math.abs(distanceMeters(near, tree) - 30) < 0.5);
+    assert.ok(Math.abs(distanceMeters(PLACE, near) - 170) < 0.5);
+    assert.deepEqual(towards(PLACE, offset(PLACE, 10, 0), 30), PLACE);
+    assert.ok(distanceMeters(towards(PLACE, tree, 0), tree) < 0.01);
 });

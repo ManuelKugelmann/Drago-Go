@@ -1,5 +1,6 @@
 // Life on the map: cloud shadows drift over the land, birds cross the sky, butterflies flutter
 // by day and fireflies glow in the evening. Drawn on a canvas above the map; it never takes taps.
+import { topScreen } from '../back.js';
 
 const TAU = Math.PI * 2;
 const between = (a, b) => a + Math.random() * (b - a);
@@ -119,6 +120,8 @@ export function startLife(container) {
     }
 
     function tick(ms) {
+        frame = requestAnimationFrame(tick);
+        if (topScreen()) return; // a screen lies over the map: nobody sees the sky
         const now = ms / 1000;
         const dt = Math.min(0.1, now - last || 0.016);
         last = now;
@@ -126,7 +129,6 @@ export function startLife(container) {
         drawClouds(dt);
         drawFlutter(dt, now);
         drawFlock(dt, now);
-        frame = requestAnimationFrame(tick);
     }
 
     function run() {
