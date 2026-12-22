@@ -6,7 +6,7 @@ import { hashText, seeded } from '../random.js';
 import { canMorph, createFigure } from './figure.js';
 import { bodyOf, gaitOf, natureOf } from './body.js';
 import { act, createMotion, frameOf, letMorph, lookAt, loopFrame, setBody, setLook, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
-import { partsOf, sheetOf } from './sheets.js';
+import { partsOf, sheetOf, turnsOf } from './sheets.js';
 
 const MAX_FRAME = 0.05; // a longer gap (tab was hidden) counts as this many seconds
 const STILL_RATIO = 3, LIVE_RATIO = 2;
@@ -40,7 +40,7 @@ export function walkOf(dragon, { mood = natureOf(dragon), growth, fed } = {}) {
 }
 
 /** next() paints one picture of the loop; while the pictures are still loading it paints nothing and says there is more to come. */
-export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, ...options } = {}, onFail) {
+export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, view = 'side', ...options } = {}, onFail) {
     const walk = action === 'walk' ? walkOf(dragon, options) : null, body = bodyOf(dragon, options);
     if (walk) options.mood ??= natureOf(dragon);
     const canvas = document.createElement('canvas'), pixels = Math.round(size * ratioOf(LIVE_RATIO));
@@ -49,13 +49,14 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, .
     canvas.height = pixels;
     canvas.style.cssText = `display:block;width:${size * frames}px;height:${size}px`;
     const sheet = sheetOf(dragon);
-    let figure = null, at = 0, instead = null, parts = null, waits = true;
-    partsOf(dragon).then((found) => { parts = found; waits = false; });
+    let figure = null, at = 0, instead = null, parts = null, other = null, waits = true;
+    const turned = view === 'side' ? null : turnsOf(dragon).then((image) => { other = image && { image, name: view }; });
+    (turned ?? partsOf(dragon).then((found) => { parts = found; })).then(() => { waits = false; });
     const next = () => {
         if (sheet.state === 'loading' || waits) return true;
         if (sheet.state === 'failed') { instead ??= onFail(canvas); return instead(); }
         if (at >= frames) return false;
-        figure ??= createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed, parts });
+        figure ??= createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed, parts, view: other });
         const ctx = canvas.getContext('2d');
         ctx.save();
         ctx.beginPath();
