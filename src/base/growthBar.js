@@ -13,8 +13,9 @@ export function growthBar(tell) {
     node.addEventListener('click', () => tell(line));
     return {
         node,
-        show({ level, progress, tasksLeft }) {
-            line = growthText(level, tasksLeft);
+        /** days: how long it has been with the child, in words. */
+        show({ level, progress, tasksLeft }, days) {
+            line = `${days} ${growthText(level, tasksLeft)}`;
             from.textContent = `Stufe ${level}`;
             to.textContent = tasksLeft ? `${level + 1}` : '★';
             fill.style.width = `${Math.round(progress * 100)}%`;

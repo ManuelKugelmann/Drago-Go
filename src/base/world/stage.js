@@ -176,7 +176,7 @@ export async function createWorldStage(canvas, world, arrival) {
             await Promise.all(friends.slice(0, world.others.length).map(async (friend, index) => {
                 await dragonReady(friend);
                 const at = world.others[index], size = (TALL * 0.8) / STILL.figure;
-                stage.sheet(`other${index}`, { at, width: size, height: size, below: 1 - STILL.floor, onTop: true, picture: dragonImage(friend, STILL.size, { growth: friend.growth, pose: 'lie' }), haze: [...AIR, 0.25] });
+                stage.sheet(`other${index}`, { at, width: size, height: size, below: 1 - STILL.floor, onTop: true, picture: dragonImage(friend, STILL.size, { growth: friend.growth, fed: friend.fed, pose: 'lie' }), haze: [...AIR, 0.25] });
             }));
         },
         /** An upright picture of the caller's own in this world (scene3d/stage.js, sheet), painted anew before every drawing. */

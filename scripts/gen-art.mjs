@@ -28,6 +28,10 @@ const REPAINT = 'Repaint this picture as anime background art with calm flat col
     + 'clouds, mist, light, water and everything far away soft without any outlines, '
     + 'the same view, the same composition, the same colours and the same light, nothing added, no characters, no text';
 
+// Ground of the 3D map, seen from straight above; scripts/cut-ground.py makes it seamless and takes its colour out.
+const FLOOR = 'seen exactly from straight above like a floor texture, filling the whole picture evenly from edge to edge, no horizon, no border, no large single things, even flat light without shadows, '
+    + 'hand-painted anime background art, loose painterly brush strokes in two or three clear tones, calm, no outlines, no characters, no text';
+
 // name -> { prompt, model?, aspect?, quality?, from? }. Defaults: KLEIN, 9:16, quality 82.
 // `from` names an existing picture that the model repaints (same view, new light).
 export const PICTURES = {
@@ -65,6 +69,12 @@ export const PICTURES = {
         + `no sun, no moon, no sky, no clouds, no buildings, no barrels, the lowest fifth only plain ground, ${HAND}` },
     'base-rock': { aspect: '1:1', prompt: `a warm brown layered rock face seen from the side, filling the whole picture edge to edge, soft horizontal strata, a few small roots and pebbles, mid tones, even light, no single eye-catching stone, no sky, no ground, ${HAND}` },
     'base-cavern': { aspect: '3:2', prompt: `the empty inside of a rounded warm brown cave hollow seen from the front, filling the whole picture, darkest in the top corners, a lighter warm back wall in the middle as if lit by a lantern that is not in the picture, a flat earth floor along the bottom edge, nothing standing in it, no lantern, no objects, ${HAND}` },
+    // raw pictures, not part of the game: move them away and cut them (scripts/cut-ground.py)
+    'ground-meadow': { aspect: '1:1', prompt: `soft short meadow grass with small tufts, a few clover patches and a few tiny white and yellow flowers, ${FLOOR}` },
+    'ground-wood': { aspect: '1:1', prompt: `forest floor of dark soft earth, green moss cushions, fallen brown leaves and a few small ferns, ${FLOOR}` },
+    'ground-gravel': { aspect: '1:1', prompt: `a trodden light earth path surface with small rounded pebbles of different sizes and a few tiny grass blades, ${FLOOR}` },
+    'ground-rock': { aspect: '1:1', prompt: `bare mountain rock slab with broad flat facets, soft cracks and a few patches of moss, ${FLOOR}` },
+    'ground-paving': { aspect: '1:1', prompt: `old cobblestone paving of small uneven rounded stones in light grey and warm beige, thin mossy joints, ${FLOOR}` },
 };
 
 function token() {

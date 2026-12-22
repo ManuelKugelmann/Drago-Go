@@ -1,5 +1,7 @@
 // Where the camera is on its way into a cavern's world, and where the dragon is that comes to meet it. Pure.
 
+import { facingOn } from '../../scene3d/facing.js';
+
 const clamp = (t) => Math.min(1, Math.max(0, t));
 const smooth = (t) => { const x = clamp(t); return x * x * (3 - 2 * x); };
 const between = (a, b, t) => a.map((value, i) => value * (1 - t) + b[i] * t);
@@ -22,4 +24,10 @@ export function dragonOn({ nest, front }, at) {
     const spot = between(nest, front, smooth(way));
     if (walking) spot[1] += Math.abs(Math.sin(way * HOPS * Math.PI)) * HOP;
     return { at: spot, walking };
+}
+
+/** Which way it looks. inward: the camera comes, and it comes to meet it; else it goes back to its nest. */
+export function facingAt({ nest, front }, at, inward) {
+    if (!dragonOn({ nest, front }, at).walking) return 'right';
+    return inward ? facingOn(nest, front) : facingOn(front, nest);
 }

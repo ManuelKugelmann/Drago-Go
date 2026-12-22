@@ -13,6 +13,3 @@ export function hopAt(from, to, t) {
     spot[1] += Math.abs(Math.sin(t * hops * Math.PI)) * HOP_HIGH;
     return spot;
 }
-
-/** Which way it looks while it goes; straight to the back or the front it keeps looking as before. */
-export const facingOn = (from, to, before) => (Math.abs(to[0] - from[0]) < 0.2 ? before : to[0] > from[0] ? 'right' : 'left');

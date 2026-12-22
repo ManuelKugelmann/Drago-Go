@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { RIGGED } from '../src/data/dragonArt.js';
 import { MOODS } from '../src/data/dragonMoods.js';
 import { bodyOf } from '../src/dragons/painted/body.js';
-import { loopFrame } from '../src/dragons/painted/motion.js';
+import { createMotion, frameOf, letTurn, loopFrame, setLook, step } from '../src/dragons/painted/motion.js';
 import { bendView, VIEWS } from '../src/dragons/painted/views.js';
 
 const near = (a, b) => Math.abs(a - b) < 1e-6;
@@ -35,3 +35,21 @@ for (const view of VIEWS) {
         }
     });
 }
+
+test('it turns narrow before the picture changes, and lies down only when seen from the side', () => {
+    const motion = createMotion({}, () => 0.5), run = (seconds, check = () => {}) => { for (let t = 0; t < seconds; t += 1 / 60) { step(motion, 1 / 60); check(frameOf(motion)); } };
+    setLook(motion, { facing: 'back' });
+    run(1);
+    assert.equal(frameOf(motion).view, 'side'); // its pictures are not there yet
+    letTurn(motion);
+    let before = frameOf(motion);
+    const smoothly = (frame) => { if (frame.view !== before.view) assert.ok(Math.abs(frame.flip) < 0.2); before = frame; };
+    run(1, smoothly);
+    assert.deepEqual([before.view, before.flip], ['back', 1]);
+    setLook(motion, { facing: 'backLeft' });
+    run(1, smoothly);
+    assert.deepEqual([before.view, before.flip], ['halfBack', -1]);
+    setLook(motion, { pose: 'lie' });
+    run(3, (frame) => { smoothly(frame); assert.ok(frame.view === 'side' || frame.cell !== 'sleep'); });
+    assert.deepEqual([before.view, before.cell], ['side', 'sleep']);
+});

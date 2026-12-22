@@ -30,6 +30,8 @@ export function individual(dragon, growth = 0.3) {
     };
 }
 
+const FROM_AHEAD = 0.62; // how wide its shadow is drawn when it is seen from the front or from behind, a share of its height
+
 const blank = (canvas, width, height) => {
     if (canvas.width < width || canvas.height < height) { canvas.width = Math.max(canvas.width, width); canvas.height = Math.max(canvas.height, height); }
     const ctx = canvas.getContext('2d');
@@ -49,15 +51,19 @@ const bendAt = (u, v, frame, cell) => (cell === 'sleep' ? [0, 0] : [leanOf(v, fr
 const ON_BONES = new Set(['stand', 'blink']); // these are drawn from the parts where a species has them
 
 /**
- * image: the loaded sheet. parts: { image, rig } of the species, if it has them (rig/). view: { image, name } to see it from another side (views.js). dragon: { species, seed }. height: how tall it stands, in px of the target canvas. growth, fed: 0..1, how grown up and how full it is.
+ * image: the loaded sheet. parts: { image, rig } of the species, if it has them (rig/). turns: the strip of its other views (views.js), for frames with a view. dragon: { species, seed }. height: how tall it stands, in px of the target canvas. growth, fed: 0..1, how grown up and how full it is.
  * -> draw(ctx, frame, x, floor, { halo }) paints a frame of motion.js with its feet at x, floor.
  */
-export function createFigure(image, dragon, { height, growth, fed, parts = null, view = null }) {
+export function createFigure(image, dragon, { height, growth, fed, parts = null, turns = null }) {
     const self = individual(dragon, growth), own = { body: bodyOf(dragon, { growth, fed }), mouth: MOUTHS[dragon.species] };
     const side = image.naturalWidth / SHEET.columns, scale = (height * self.tall) / (STAND * side);
     const { hue, colour, light } = self.tint, tintIn = (mood) => tintOf({ hue, colour: colour * (1 + mood.colour), light: light * (1 + mood.light), warm: mood.warm }), rigScale = parts && (height * self.tall) / (parts.rig.box[3] - parts.rig.box[1]);
     const morphed = canMorph(dragon.species, parts) ? createMorph(parts, image, BOXES[dragon.species], POINTS[dragon.species], bendAt, own) : null;
-    const viewed = view && createView(view.image, view.name, own.body);
+    const views = new Map(); // view -> how it is drawn
+    const viewed = (frame, tint) => {
+        if (!views.has(frame.view)) views.set(frame.view, createView(turns, frame.view, own.body));
+        return views.get(frame.view)(frame, height * self.tall, tint);
+    };
     const cut = new Map(); // cell -> its picture at the size and in the colours of this dragon
 
     function pictureOf(cell) {
@@ -128,12 +134,12 @@ export function createFigure(image, dragon, { height, growth, fed, parts = null,
     }
 
     return function draw(ctx, frame, x, floor, { halo = false, ground = false, shadowed = true } = {}) {
-        const standing = ON_BONES.has(frame.cell), tint = (parts || view) && tintIn(frame.mood), turned = viewed?.(frame, height * self.tall, tint);
+        const standing = ON_BONES.has(frame.cell), tint = (parts || turns) && tintIn(frame.mood), turned = turns && frame.view !== 'side' ? viewed(frame, tint) : null;
         const inPose = !turned && morphed && (frame.morph || !standing) ? morphed(frame, scale * side, tint) : null;
         const rigged = turned ?? inPose ?? (parts && standing ? drawRig(parts, frame, rigScale, tint, own) : null);
         if ((frame.walk || frame.fly) && !rigged) frame = { ...frame, hop: 0.03 * Math.abs(Math.sin(Math.PI * 2 * frame.stride)) }; // no legs to move: it trips along
         const [left, , right] = standing ? parts?.rig.box ?? [] : BOXES[dragon.species][frame.cell];
-        const picture = rigged ? { width: (right - left) * (standing ? rigScale : scale * side) * self.wide, height: height * self.tall } : pictureOf(frame.cell), shape = rigged ? null : bend(picture, frame);
+        const picture = turned ? { width: FROM_AHEAD * height, height: height * self.tall } : rigged ? { width: (right - left) * (standing ? rigScale : scale * side) * self.wide, height: height * self.tall } : pictureOf(frame.cell), shape = rigged ? null : bend(picture, frame);
         const up = 1 - frame.squash - DUCK * (1 - Math.abs(frame.flip)) + (standing ? 0 : frame.cell === 'sleep' ? BREATH_ASLEEP : BREATH_UP) * frame.breath;
         const flip = (frame.flip < 0 ? -1 : 1) * (NARROW + (1 - NARROW) * Math.abs(frame.flip));
         if (shadowed && !frame.fly) shadow(ctx, picture, frame, x, floor, ground);

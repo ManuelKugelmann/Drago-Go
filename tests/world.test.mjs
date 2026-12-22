@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cameraOn, dragonOn } from '../src/base/world/flight.js';
+import { cameraOn, dragonOn, facingAt } from '../src/base/world/flight.js';
 import { ROOMS } from '../src/data/base.js';
 import { WORLDS } from '../src/data/worlds.js';
 
@@ -38,4 +38,11 @@ test('every world names what it is made of, and nothing stands in the way of the
 
 test('every cavern where dragons live has its own world', () => {
     for (const room of ROOMS.filter((one) => one.slots.length && one.id !== 'nest')) assert.ok(WORLDS[room.id], room.id);
+});
+
+test('the dragon shows its face when it comes and its back when it goes, and stands still at both ends', () => {
+    for (const { flight } of Object.values(WORLDS)) {
+        assert.deepEqual([facingAt(flight, 0, true), facingAt(flight, 1, true)], ['right', 'right']);
+        assert.deepEqual([facingAt(flight, 0.6, true), facingAt(flight, 0.6, false)], ['front', 'back']);
+    }
 });

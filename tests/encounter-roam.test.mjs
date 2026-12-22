@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TALL, betweenFrames, frameFor, hang } from '../src/encounter/frame.js';
 import { begin, next } from '../src/encounter/roam.js';
-import { facingOn, hopAt, secondsOf } from '../src/encounter/way.js';
+import { hopAt, secondsOf } from '../src/encounter/way.js';
+import { facingOn } from '../src/scene3d/facing.js';
 import { MEETING_LINES } from '../src/data/meetings.js';
 
 const chances = (...values) => () => values.shift() ?? 0.5;
@@ -61,9 +62,9 @@ test('hops start and end on the ground, and it looks where it goes', () => {
     assert.ok(hopAt(from, to, 1).every((value, i) => Math.abs(value - to[i]) < 1e-9));
     assert.ok(hopAt(from, to, 0.5)[1] >= 0);
     assert.ok(secondsOf(from, to) > secondsOf(from, [0.1, 0, 0]));
-    assert.equal(facingOn(from, to, 'left'), 'right');
-    assert.equal(facingOn(to, from, 'right'), 'left');
-    assert.equal(facingOn(from, [0, 0, -5], 'left'), 'left');
+    const ways = { right: [3, 0, 0], left: [-2, 0, 1], front: [0.5, 0, 5], back: [0.7, 0, -7.5], backRight: to, backLeft: [-2, 0, -2] };
+    for (const [facing, spot] of Object.entries(ways)) assert.equal(facingOn(from, spot), facing);
+    assert.equal(facingOn(from, [0.1, 0, -0.1], 'left'), 'left');
 });
 
 test('the dragon has room on every screen, also with a task beside or below it', () => {
