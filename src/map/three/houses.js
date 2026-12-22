@@ -14,14 +14,16 @@ import { SURFACE, WINDOW_M } from './surfaces.js';
 export const BLOCK_M = 160;
 /** The walls of churches. */
 const WALLS = [WORLD_COLORS.wall, '#f7ecd6', '#eed3ae', '#e9d9c6'].map(rgbOf);
-const ROOFS = ['#e87b45', '#d9683c', '#c25237', '#a85a3f', '#76828f'].map(rgbOf); // tiles, and a little slate
+const ROOFS = ['#e87b45', '#d9683c', '#c25237', '#a85a3f', '#547695'].map(rgbOf); // tiles, and a little slate
 const TILES = 4;
 /** Pointed roofs of towers: mostly slate, some old copper, some tiles. A dome is of old copper. */
 const COPPER = rgbOf('#7da394'), SPIRES = [...['#77808c', '#77808c', '#b5573c'].map(rgbOf), COPPER];
 /** The roofs of large halls are light, and never green: they would be taken for a lawn. A large dark lid would weigh on the town. */
-const LIDS = ['#ece0c6', '#e2d3bd', '#e8cdb0', '#dcd6cf'].map(rgbOf);
+const LIDS = ['#cdbd97', '#c2b18c', '#cdac84', '#b9b6a2'].map(rgbOf);
 
 const LID_FROM_M2 = 2500;
+/** A house with a flat roof is a small castle from this area on, with pointed roofs in one of these colours. */
+const CASTLE_FROM_M2 = 160, POINTED = ['#3f7fae', '#d4562f', '#3b8f86', '#7a5a9c', '#cf7a35'].map(rgbOf), TERRACE = rgbOf('#cdbf9f');
 
 /** The colours mappers write as words. */
 const NAMED = { white: '#ffffff', grey: '#a9a9a6', gray: '#a9a9a6', silver: '#c4c6c8', black: '#4a4745', beige: '#ead9b8', cream: '#fff3d0', yellow: '#f2d472', ochre: '#d9a441', orange: '#e59a52', red: '#c25b45', maroon: '#8d4038', brown: '#9b6b4a', tan: '#d3b48c', pink: '#eebdb8', green: '#8fb28a', blue: '#86a9c6' };
@@ -172,12 +174,13 @@ export function raiseBlock(block, frame) {
         const top = guessed && pick % 2 ? 'dome' : told;
         // two towers side by side have the same roof
         const spire = SPIRES[(church ? pick >>> 12 : hash(Math.round(lon * 700), Math.round(lat * 1000), 37)) % SPIRES.length];
-        const area = Math.abs(signedArea(ring)), face = church ? { wall: WALLS[(pick >>> 16) % WALLS.length] } : facadeOf(pick, { lat, area, colour });
+        const area = Math.abs(signedArea(ring)), castle = !church && !top && !base && area >= CASTLE_FROM_M2 ? POINTED[(pick >>> 9) % POINTED.length] : null;
+        const face = church ? { wall: WALLS[(pick >>> 16) % WALLS.length] } : facadeOf(pick, { lat, area, colour });
         // a flat roof is tiled like the sloped ones, only a hall gets a light lid
         const hall = area > LID_FROM_M2;
         const deck = LIDS[(pick >>> 20) % LIDS.length], lid = church ? tone : hall ? deck : ROOFS[(pick >>> 20) % TILES];
         // the tip of a tower is as high as it is told; what stands on something begins where that ends
-        addHouse(builder, ring, holes, church || top ? height : storeyed(height), church ? base : storeyed(base), { ...face, wall: wallOf(colour, face.wall), roof: top === 'dome' ? COPPER : top === 'spire' ? spire : tone, top: lid, deck, church: Boolean(church), modern, tiles: top !== 'dome' && (pick >>> 5) % 3 === 0 ? SURFACE.shingles : SURFACE.tiles }, top ?? kind);
+        addHouse(builder, ring, holes, church || top ? height : storeyed(height), church ? base : storeyed(base), { ...face, castle, wall: wallOf(colour, face.wall), roof: top === 'dome' ? COPPER : top === 'spire' ? spire : tone, top: castle ? TERRACE : lid, deck, church: Boolean(church), modern, tiles: top !== 'dome' && (pick >>> 5) % 3 === 0 ? SURFACE.shingles : SURFACE.tiles }, top ?? kind);
         while (stands.length < builder.count * 2) stands.push(...stand);
     }
     return { ...builder.mesh(), stands: Float32Array.from(stands) };

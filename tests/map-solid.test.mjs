@@ -6,8 +6,10 @@ import { dragonPoints, eyeOf, outOfSight, pixelsPerMetre, sideways, turnTowards 
 import { LAND, groundOf } from '../src/map/three/ground.js';
 import { blocksOf, raiseBlock, raised, storeyed, wallOf } from '../src/map/three/houses.js';
 import { signedArea } from '../src/map/three/rings.js';
+import { createBuilder } from '../src/map/three/builder.js';
+import { fortify } from '../src/map/three/castle.js';
 import { TRIMS, facadeOf } from '../src/map/three/facades.js';
-import { GABLE, STONES } from '../src/map/three/house.js';
+import { GABLE, STONES } from '../src/map/three/marks.js';
 import { besideWays, countedTrees, smallPlants, strewnTrees } from '../src/map/three/plants.js';
 import { hash } from '../src/map/spawn.js';
 import { REPEAT_M, SURFACE } from '../src/map/three/surfaces.js';
@@ -283,13 +285,32 @@ test('walls: every point knows how far it is from the corners of its wall, a gab
     assert.ok(walls.every(([, , wide, , z]) => wide !== GABLE || z >= 6));
 });
 
+test('castles: battlements all around, turrets at the corners that point outwards, nothing broken where a wall is short', () => {
+    const colours = { wall: [0.9, 0.9, 0.9], facade: SURFACE.masonry, trim: 1, roof: [0.3, 0.5, 0.7] };
+    const build = (ring) => { const builder = createBuilder({ colors: true, surfaces: true, marks: true }); fortify(builder, [ring], 9, colours, [1, 0]); return builder.mesh(); };
+    const hall = build([[0, 0], [40, 0], [40, 25], [0, 25]]), high = [...hall.positions].filter((_, i) => i % 3 === 2);
+    assert.ok(hall.positions.every(Number.isFinite) && Math.max(...high) > 16 && Math.max(...high) < 30);
+    // every pointed roof has a pole of four corners and a pennant of three
+    const tips = (mesh) => mesh.surfaces.filter((surface) => surface === SURFACE.plain).length / 7;
+    assert.equal(tips(hall), 5, 'four turrets and a keep in the middle');
+    assert.equal(tips(build([[0, 0], [12, 0], [12, 14], [0, 14]])), 0, 'a small one has battlements only');
+    // an L: the inner corner has none
+    const angle = build([[0, 0], [60, 0], [60, 20], [20, 20], [20, 60], [0, 60]]);
+    angle.surfaces.forEach((surface, i) => { if (surface === SURFACE.shingles) assert.ok(Math.hypot(angle.positions[i * 3] - 20, angle.positions[i * 3 + 1] - 20) > 3); });
+    assert.ok(build([[0, 0], [30, 0], [30, 0.2], [30, 20], [0, 20]]).positions.every(Number.isFinite));
+    // a town hall of 90 x 60 m stays cheap
+    assert.ok(build([[0, 0], [90, 0], [90, 60], [0, 60]]).indices.length / 3 < 1300);
+});
+
 test('large houses: sloped where they are slim, along their walls only where they are wide, flat where they are low or modern', () => {
     const piece = [0, 0, 1000, 1000], frame = createFrame({ lat: 48.1517, lon: 11.5923 });
     const rect = (x, y, wide, deep) => [[x, y], [x + wide, y], [x + wide, y + deep], [x, y + deep]];
     const house = (ring, height) => area('building', undefined, [ring], { render_height: height }), land = (type) => area('landuse', type, [rect(0, 0, 900, 900)]);
     // -> how much of the roof is what, in square metres
     const roof = (...things) => {
-        const { positions, surfaces, indices } = raiseBlock(blocksOf(things, piece)[0], frame), seen = { [SURFACE.tiles]: 0, [SURFACE.lid]: 0 };
+        // roof tiles come in two kinds, a flat roof is a terrace where the house is a castle
+        const { positions, surfaces: made, indices } = raiseBlock(blocksOf(things, piece)[0], frame), seen = { [SURFACE.tiles]: 0, [SURFACE.lid]: 0 };
+        const surfaces = made.map((surface) => (surface === SURFACE.paving ? SURFACE.lid : surface === SURFACE.shingles ? SURFACE.tiles : surface));
         for (let i = 0; i < indices.length; i += 3) {
             const [a, b, c] = [0, 1, 2].map((k) => positions.subarray(indices[i + k] * 3, indices[i + k] * 3 + 3));
             if (surfaces[indices[i]] in seen) seen[surfaces[indices[i]]] += Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2;
@@ -297,10 +318,12 @@ test('large houses: sloped where they are slim, along their walls only where the
         return [seen[SURFACE.tiles], seen[SURFACE.lid]].map(Math.round);
     };
     assert.deepEqual(roof(house(rect(50, 50, 80, 16), 12)), [1280, 0]);
-    assert.deepEqual(roof(house(rect(50, 50, 80, 16), 12), land('school')), [0, 1280]);
+    // without the pointed roofs of its turrets
+    const flat = (area, [tiles, lid]) => assert.ok(lid === area && tiles < area * 0.25, `${tiles} ${lid}`);
+    flat(1280, roof(house(rect(50, 50, 80, 16), 12), land('school')));
     assert.deepEqual(roof(house(rect(50, 50, 80, 16), 12), land('school'), land('residential')), [1280, 0], 'people live there, too');
     assert.deepEqual(roof(house(rect(50, 50, 60, 40), 20)), [60 * 40 - 48 * 28, 48 * 28]);
-    assert.deepEqual(roof(house(rect(50, 50, 60, 40), 6)), [0, 2400], 'a hall');
+    flat(2400, roof(house(rect(50, 50, 60, 40), 6)));
     const street = Array.from({ length: 8 }, (_, i) => house(rect(40 + i * 12, 100, 10, 12), 16)), untold = area('building', undefined, [rect(50, 60, 60, 30)], {});
     const highest = (...things) => Math.max(...blocksOf(things, piece).flatMap((block) => block.houses).filter(({ rings: [ring] }) => ring[2][1] === 90).map((one) => one.height));
     assert.equal(highest(untold), 5);

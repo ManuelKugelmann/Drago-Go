@@ -1,6 +1,6 @@
 // The ground of one map piece as one mesh: land use, meadows, woods, water, shores and ways, laid over each other in
 // the order they are poured. It is drawn without depth, so what is poured later lies on top. Pure.
-import { WORLD_COLORS } from '../../data/palette.js';
+import { MAP_COLORS } from '../../data/palette.js';
 import { cleanRing } from '../skeletonRoof.js';
 import { nearestOn } from '../tiles/ask.js';
 import { addArea } from './area.js';
@@ -13,11 +13,11 @@ import { addWay } from './way.js';
 
 const rgb = (hex) => [parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255];
 const darker = (color, by) => color.map((c) => c * (1 - by));
-const COLORS = Object.fromEntries(Object.entries(WORLD_COLORS).map(([name, hex]) => [name, rgb(hex)]));
+const COLORS = Object.fromEntries(Object.entries(MAP_COLORS).map(([name, hex]) => [name, rgb(hex)]));
 /** Land of which the map says nothing: rough grass, no desert. */
-export const LAND = rgb('#c3cb94');
+export const LAND = rgb('#a2b457');
 /** Ploughed land. The material parts it into fields, each a little different. */
-const FIELD = rgb('#b8996c');
+const FIELD = rgb('#a87d4c');
 
 const COVER = {
     wood: [COLORS.wood, SURFACE.wood], grass: [COLORS.grass, SURFACE.grass], farmland: [FIELD, SURFACE.field],

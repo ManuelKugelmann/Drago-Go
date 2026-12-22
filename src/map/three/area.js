@@ -5,9 +5,9 @@ import { tidy } from './rings.js';
 
 /**
  * Fills tidy outlines (first the outer one, then the holes; any winding) at height z.
- * Triangles face up; uv = the place in metres, so a picture laid on it tiles across areas without a seam.
+ * Triangles face up; uv = the place in metres, so a picture laid on it tiles across areas without a seam; along: the direction it is turned to.
  */
-export function fill(builder, rings, z, r = 1, g = 1, b = 1) {
+export function fill(builder, rings, z, r = 1, g = 1, b = 1, [ax, ay] = [1, 0]) {
     const flat = [], holes = [];
     const first = builder.count;
     for (const ring of rings) {
@@ -16,7 +16,7 @@ export function fill(builder, rings, z, r = 1, g = 1, b = 1) {
     }
     const cut = earcut(flat, holes);
     if (!cut.length) return;
-    for (let i = 0; i < flat.length; i += 2) builder.vertex(flat[i], flat[i + 1], z, flat[i], flat[i + 1], r, g, b);
+    for (let i = 0; i < flat.length; i += 2) builder.vertex(flat[i], flat[i + 1], z, flat[i] * ax + flat[i + 1] * ay, flat[i + 1] * ax - flat[i] * ay, r, g, b);
     for (let i = 0; i < cut.length; i += 3) {
         const a = cut[i], p = cut[i + 1], q = cut[i + 2];
         const turn = (flat[p * 2] - flat[a * 2]) * (flat[q * 2 + 1] - flat[a * 2 + 1]) - (flat[p * 2 + 1] - flat[a * 2 + 1]) * (flat[q * 2] - flat[a * 2]);

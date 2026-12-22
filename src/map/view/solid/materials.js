@@ -9,7 +9,7 @@ import { WAY } from '../../three/shadows.js';
 import { CELLS } from '../../three/sheet-cells.js';
 import { CURRENT, CURRENT_STEPS, NOWHERE, WAY_STEPS } from '../../three/squares.js';
 import { TRIMS } from '../../three/facades.js';
-import { GABLE, STONES } from '../../three/house.js';
+import { GABLE, STONES } from '../../three/marks.js';
 import { FACADES, REPEAT_M, SURFACE, WALL_LIGHT, WINDOW_M } from '../../three/surfaces.js';
 import { BackSide, CustomBlending, DoubleSide, EqualStencilFunc, IncrementStencilOp, OneFactor, ShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor } from 'three';
 
@@ -374,7 +374,7 @@ export function shadowMaterial(sheet, side) {
                 gl_Position = projectionMatrix * vec4(seen.xyz * 0.996, 1.0);
             }`,
         fragmentShader: `uniform sampler2D sheet; uniform float lamps; varying vec2 vUv; ${HAZE}
-            void main() { float a = 0.34 * smoothstep(0.25, 0.75, texture2D(sheet, vUv, 1.0).a) * (1.0 - 0.6 * lamps) * (1.0 - far()); if (a < 0.06) discard; gl_FragColor = vec4(0.10, 0.16, 0.24, a); }`,
+            void main() { float a = 0.42 * smoothstep(0.25, 0.75, texture2D(sheet, vUv, 1.0).a) * (1.0 - 0.6 * lamps) * (1.0 - far()); if (a < 0.06) discard; gl_FragColor = vec4(0.05, 0.18, 0.24, a); }`,
         transparent: true, depthWrite: false, side: DoubleSide, ...ONCE
     });
 }
@@ -402,7 +402,7 @@ export function houseShadowMaterial() {
         vertexShader: `attribute float dark; varying float vDark; ${FAR} ${LAND}
             void main() { vDark = dark * min(1.0, grown()); vec3 place = vec3(position.xy, land(position.xy)); ${PLACE} gl_Position = projectionMatrix * vec4(seen.xyz * 0.997, 1.0); }`,
         fragmentShader: `uniform float lamps; varying float vDark; ${HAZE}
-            void main() { float a = 0.36 * vDark * (1.0 - 0.6 * lamps) * (1.0 - far()); if (a < 0.01) discard; gl_FragColor = vec4(0.10, 0.16, 0.24, a); }`,
+            void main() { float a = 0.44 * vDark * (1.0 - 0.6 * lamps) * (1.0 - far()); if (a < 0.01) discard; gl_FragColor = vec4(0.05, 0.18, 0.24, a); }`,
         transparent: true, depthWrite: false, side: DoubleSide, ...ONCE
     });
 }

@@ -15,19 +15,37 @@ import { shingles } from './skins/shingles.js';
 import { sky } from './skins/sky.js';
 import { timber } from './skins/timber.js';
 
+/** Pictures of the ground (public/art/map/ground): where one does not load, the painting made here stays. */
+const PICTURES = { grass: 'meadow', wood: 'wood', gravel: 'gravel', rock: 'rock', paving: 'paving' };
 /** What is seen first is painted first. */
 const PAINTERS = { grass, sky, wall, tiles, paving, shingles, timber, brick, lodge, masonry, church, wood, gravel, earth, water, field, lid, rock };
 const GLAZED = [wall, timber, brick, lodge, masonry, church];
+
+/** ctx: a finished painting. glass: where panes are, white on black, or null. */
+function send(name, ctx, glass) {
+    const from = ctx.getImageData(0, 0, SIZE, SIZE).data, panes = glass?.getImageData(0, 0, SIZE, SIZE).data, pixels = new Uint8Array(from.length), row = SIZE * 4;
+    // a picture starts at its top, a texture at its foot
+    for (let y = 0; y < SIZE; y++) pixels.set(from.subarray(y * row, (y + 1) * row), (SIZE - 1 - y) * row);
+    for (let i = 3; i < pixels.length; i += 4) pixels[i] = panes ? panes[((SIZE - 1 - Math.floor(i / row)) * row) + (i % row) - 3] : 0;
+    postMessage({ surface: SURFACE[name], pixels }, [pixels.buffer]);
+}
 
 for (const [name, paint] of Object.entries(PAINTERS)) {
     const paper = board(97 + SURFACE[name] * 13), [, glass] = canvasOf(SIZE, SIZE);
     glass.fillRect(0, 0, SIZE, SIZE);
     paint(paper, glass);
-    const from = paper.ctx.getImageData(0, 0, SIZE, SIZE).data, panes = GLAZED.includes(paint) ? glass.getImageData(0, 0, SIZE, SIZE).data : null;
-    const pixels = new Uint8Array(from.length), row = SIZE * 4;
-    // a picture starts at its top, a texture at its foot
-    for (let y = 0; y < SIZE; y++) pixels.set(from.subarray(y * row, (y + 1) * row), (SIZE - 1 - y) * row);
-    for (let i = 3; i < pixels.length; i += 4) pixels[i] = panes ? panes[((SIZE - 1 - Math.floor(i / row)) * row) + (i % row) - 3] : 0;
-    postMessage({ surface: SURFACE[name], pixels }, [pixels.buffer]);
+    send(name, paper.ctx, GLAZED.includes(paint) ? glass : null);
+}
+for (const [name, file] of Object.entries(PICTURES)) {
+    try {
+        const answer = await fetch(`${import.meta.env.BASE_URL}art/map/ground/${file}.webp`);
+        if (!answer.ok) continue;
+        const picture = await createImageBitmap(await answer.blob()), [, ctx] = canvasOf(SIZE, SIZE);
+        ctx.drawImage(picture, 0, 0, SIZE, SIZE);
+        picture.close();
+        send(name, ctx, null);
+    } catch (error) {
+        console.warn(error);
+    }
 }
 postMessage(null);
