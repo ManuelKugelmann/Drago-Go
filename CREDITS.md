@@ -20,4 +20,4 @@ The line at the foot of the map (`src/map/view/credit.js`) must stay visible: Op
 © Mapterhorn, in Bavaria the Bayerische Vermessungsverwaltung with CC BY 4.0, each with its link. It is short to fit one line; the survey's
 full wording "Bayerische Vermessungsverwaltung – www.geodaten.bayern.de" stands in "Über das Spiel" (`src/data/credits.js`).
 
-Dragon pictures, map decoration and app icons are drawn by code in this repository; so are the small plants and vines in `public/art/sprites/` (`scripts/paint-plants.py`; its two bushes start from a painted one) and the marker and the edge strips for houses in `public/art/map/` (`scripts/paint-edges.py`).
+Dragon pictures, map decoration and app icons are drawn by code in this repository; so are the small plants and vines in `public/art/sprites/` (`scripts/paint-plants.py`; its two bushes start from a painted one) and the marker and the edge strips for houses in `public/art/map/` (`scripts/paint-edges.py`) and for borders between grounds (`scripts/paint-borders.py`).
