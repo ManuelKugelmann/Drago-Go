@@ -3,6 +3,7 @@
 import { thingsUnder } from '../tiles/ask.js';
 import { createKnown, edgesOf } from '../tiles/known.js';
 import { groundOf } from './ground.js';
+import { bridgesOf } from './bridges.js';
 import { blocksOf, raiseBlock } from './houses.js';
 import { besideWays, countedTrees, grovesOf, strewnTrees } from './plants.js';
 import { smallPlants } from './small-plants.js';
@@ -77,7 +78,7 @@ export function createLand(frame, { counted }, send) {
                 jobs.push([far, () => {
                     block.up = true;
                     const mesh = packed(raiseBlock(block, frame));
-                    if (mesh.indices.length) send({ what: 'block', key: block.key, x: block.x, y: block.y, mesh, shadow: shadowsOf(block.houses) });
+                    if (mesh.indices.length) send({ what: 'block', key: block.key, x: block.x, y: block.y, mesh, shadow: shadowsOf(block.houses), bridges: block.bridges });
                 }]);
             }
         }
@@ -117,7 +118,7 @@ export function createLand(frame, { counted }, send) {
         addPiece(tile, things, names) {
             const key = `piece ${tile.x}/${tile.y}`, edges = edgesOf(tile, frame, PIECE_ZOOM);
             known.add(tile, things);
-            pieces.set(key, { edges, things, squares: [], blocks: [], signs: signsOf(names, edges) });
+            pieces.set(key, { edges, things, squares: [], blocks: [], signs: signsOf(names, edges, bridgesOf(things, edges)) });
             signsAt = null;
             for (const one of Object.values(strewn)) if (away(edges, here) < one.reach) one.at = null;
             stale = true;

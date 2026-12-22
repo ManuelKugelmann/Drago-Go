@@ -13,7 +13,7 @@ const WIDE = 256, HIGH = 320, TIP = 4 / 160;
 const THROUGH = 0.55;
 const BLUE = [0.18, 0.49, 0.96], WHITE = [1, 1, 1], SHADE = [0.10, 0.14, 0.12];
 
-/** onChange(): the picture is there. -> { materials, update(x, y, z, away, seconds, walks) } */
+/** onChange(): the picture is there. -> { materials, update(x, y, z, deck: how much of z is a bridge, away, seconds, walks) } */
 export function createMarker(scene, onChange) {
     const flat = (radius, color, order, alpha = 1) => {
         const mesh = new Mesh(new CircleGeometry(radius, 40), flatMaterial(color, alpha));
@@ -53,8 +53,9 @@ export function createMarker(scene, onChange) {
     return {
         materials: [shade.material],
         /** away: metres from the eye. walks: the child is on its way. seconds: null where nothing may move. */
-        update(x, y, z, away, seconds, walks) {
-            for (const mesh of [shade, pulse, ...dot]) mesh.position.set(x, y, 0);
+        update(x, y, z, deck, away, seconds, walks) {
+            pulse.position.set(x, y, 0);
+            for (const mesh of [shade, ...dot]) mesh.position.set(x, y, deck);
             const beat = seconds === null ? 0.5 : (seconds % 2) / 2, hop = seconds === null ? 0 : walks ? Math.abs(Math.sin(seconds * 6)) : 0.25 + 0.25 * Math.sin(seconds * 2);
             pulse.scale.setScalar(1 + beat * 1.2);
             pulse.material.uniforms.color.value.w = 0.35 * (1 - beat);

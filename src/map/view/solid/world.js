@@ -1,6 +1,7 @@
 // The land in the scene: ground, houses and plants, as the worker sends them (land-worker.js). A little of it is put up
 // per picture, so none has to wait, and houses and trees rise out of the ground.
 import { BufferAttribute, BufferGeometry, DataTexture, FloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, Mesh, RGFormat, RedFormat, Sphere, UnsignedByteType, Vector3 } from 'three';
+import { deckAt, shapeOf } from '../../three/bridges.js';
 import { BODY_M, FADE_M, TREES, treeSquares } from '../../three/crowns.js';
 import { LAND } from '../../three/ground.js';
 import { NET_M, NET_SIDE, SHADE_SIDE } from '../../three/relief.js';
@@ -79,6 +80,7 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
     // key -> { meshes, box: { x, y, side, tall, unit } for what is left out when it is out of sight }; a grove also { plants: how many, picture, body }
     const up = new Map();
     const rising = new Map(); // key -> { meshes, start }
+    const decks = new Map(); // key -> the bridges of that block
     let ready = []; // messages of the worker that wait for their picture
     let share = 1, hills = null;
 
@@ -96,6 +98,7 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
         }
         up.delete(key);
         rising.delete(key);
+        decks.delete(key);
     }
 
     const lay = (mesh, x, y, side) => {
@@ -191,9 +194,10 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
             up.set(key, one);
             bound(one);
         },
-        block({ key, x, y, mesh, shadow }) {
+        block({ key, x, y, mesh, shadow, bridges }) {
             // a house belongs to the block of its first corner and may reach out of it
             const one = { meshes: [add(housesOf(mesh), houses, LAYER.house), add(shadowOf(shadow), thrown, LAYER.shadow)], box: { x: x - BLOCK_M, y: y - BLOCK_M, side: BLOCK_M * 2, tall: 40 } };
+            if (bridges.length) decks.set(key, bridges.map(shapeOf));
             up.set(key, one);
             bound(one);
             rise(key, one.meshes);
@@ -209,6 +213,11 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
         materials: () => [ground, bare, houses, plants, shadows, thrown, signs.material, ridges.material, crowns],
         /** The worker has something ready. */
         take(message) { ready.push(message); },
+        /** How high over the land one stands at a place: more than 0 on a bridge. */
+        deck(x, y) {
+            for (const shapes of decks.values()) { const high = deckAt(shapes, x, y); if (high) return high; }
+            return 0;
+        },
         /** Puts up some of what is ready, and lets things rise. now: ms. -> whether anything new is to be seen */
         build(now) {
             let bytes = 0, count = 0;

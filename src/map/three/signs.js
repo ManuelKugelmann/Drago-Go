@@ -1,5 +1,7 @@
 // The names of the streets: which of them are written on the 3D map, and where. The places are fixed, so a name
 // does not wander along with the child. Pure.
+import { distanceToLine } from '../tiles/ask.js';
+
 /** So many signs stand around the child at the most, and none farther away than this. */
 export const MOST_SIGNS = 24, SIGNS_M = 340;
 /** Signs stand at least this far apart; the same name comes again only after the second distance. */
@@ -44,8 +46,9 @@ function lieAt(line, middle, room, long) {
 /** Whether a sign may stand here beside those that stand already. */
 const roomFor = (sign, others) => others.every((one) => { const away = Math.hypot(one.x - sign.x, one.y - sign.y); return away >= (one.name === sign.name ? AGAIN_M : APART_M); });
 
-/** names: the named ways of a map piece (layer transportation_name); edges: [x0, y0, x1, y1] of the piece. -> [{ name, x, y, turn: the direction of the street there, bend: its turn per metre, size: 1 or less }] */
-export function signsOf(names, [x0, y0, x1, y1]) {
+/** names: the named ways of a map piece (layer transportation_name); edges: [x0, y0, x1, y1] of the piece; bridges: bridgesOf(), a name would lie under them. -> [{ name, x, y, turn: the direction of the street there, bend: its turn per metre, size: 1 or less }] */
+export function signsOf(names, [x0, y0, x1, y1], bridges = []) {
+    const covered = ({ x, y, turn }, long) => bridges.some(({ line, width }) => [-0.5, -0.25, 0, 0.25, 0.5].some((part) => distanceToLine(x + Math.cos(turn) * long * part, y + Math.sin(turn) * long * part, line) < width / 2 + 1));
     const places = [];
     for (const { kind: form, class: kind, parts, props } of names) {
         // some names belong to a junction, a single point
@@ -59,7 +62,7 @@ export function signsOf(names, [x0, y0, x1, y1]) {
                 const size = Math.min(1, room / (props.name.length * LETTER_M));
                 if (size < SMALLEST) continue;
                 const sign = { name: props.name, ...lieAt(line, END_M + room * (i + 0.5), room, props.name.length * LETTER_M * size), size };
-                if (Math.abs(sign.bend) > MOST_BEND) continue;
+                if (Math.abs(sign.bend) > MOST_BEND || covered(sign, props.name.length * LETTER_M * size)) continue;
                 if (sign.x >= x0 && sign.y >= y0 && sign.x < x1 && sign.y < y1) places.push({ sign, rank: RANK.indexOf(kind), length });
             }
         }

@@ -281,14 +281,14 @@ export function signMaterial(picture, cells, metres) {
     });
 }
 
-/** The soft round under a dragon (blobs.js). blob: x, y, how wide, how dark. */
+/** The soft round under a dragon (blobs.js). blob: x, y, how wide, how dark; deck: how high over the land it lies. */
 export function blobMaterial() {
     return new ShaderMaterial({
         uniforms: shared,
-        vertexShader: `attribute vec4 blob; uniform vec2 right; varying vec3 vBlob; ${FAR} ${LAND}
+        vertexShader: `attribute vec4 blob; attribute float deck; uniform vec2 right; varying vec3 vBlob; ${FAR} ${LAND}
             void main() {
                 vBlob = vec3(position.xy * 2.0, blob.w);
-                vec2 at = blob.xy + vec2(${WAY.map((part) => (part * 0.12).toFixed(3)).join(', ')}) * blob.z + (right * position.x + vec2(-right.y, right.x) * position.y * 0.42) * blob.z; vec3 place = vec3(at, land(at)); ${PLACE}
+                vec2 at = blob.xy + vec2(${WAY.map((part) => (part * 0.12).toFixed(3)).join(', ')}) * blob.z + (right * position.x + vec2(-right.y, right.x) * position.y * 0.42) * blob.z; vec3 place = vec3(at, land(at) + deck); ${PLACE}
                 gl_Position = projectionMatrix * vec4(seen.xyz * 0.995, 1.0);
             }`,
         fragmentShader: `varying vec3 vBlob; ${HAZE}
@@ -333,11 +333,11 @@ export function figureMaterial(picture) {
     });
 }
 
-/** Something flat that lies on the ground, under all that stands there: the place of the child. */
+/** Something flat that lies on the ground (or so high over it as its mesh is), under all that stands there: the place of the child. */
 export function flatMaterial(color, alpha) {
     return new ShaderMaterial({
         uniforms: { ...shared, color: { value: new Vector4(...color, alpha) } },
-        vertexShader: `${FAR} ${LAND} void main() { vec2 at = (modelMatrix * vec4(position, 1.0)).xy; vec3 place = vec3(at, land(at)); ${PLACE} gl_Position = projectionMatrix * vec4(seen.xyz * 0.995, 1.0); }`,
+        vertexShader: `${FAR} ${LAND} void main() { vec2 at = (modelMatrix * vec4(position, 1.0)).xy; vec3 place = vec3(at, land(at) + modelMatrix[3].z); ${PLACE} gl_Position = projectionMatrix * vec4(seen.xyz * 0.995, 1.0); }`,
         fragmentShader: `uniform vec4 color; ${HAZE} void main() { gl_FragColor = vec4(mix(color.rgb, veil(), far()), color.a); }`,
         side: DoubleSide, transparent: true, depthWrite: false
     });

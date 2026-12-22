@@ -73,17 +73,35 @@ export function bridgesOf(things, piece) {
     return kept.map(({ line, width, kind, cut }) => ({ line, width, kind, cut }));
 }
 
-/** Adds a bridge to a builder with colours, surfaces and marks. stand(x, y) is called for every vertex: the land there is its floor. */
-export function addBridge(builder, { line, width, kind, cut = [false, false] }, stand) {
-    const middle = curved(line, width), long = lengthOf(middle), count = Math.max(4, Math.ceil(long / STEP_M));
+/** How a bridge runs and rises. -> { middle: its line, long, half: of its width, high(share of its length): the deck over the land there } */
+export function shapeOf({ line, width, cut = [false, false] }) {
+    const middle = curved(line, width), long = lengthOf(middle);
     // where it goes on in the next piece it has its full height, so both parts meet
     const parted = cut[0] || cut[1], rise = parted ? RISE.most : Math.min(RISE.most, long * RISE.share + RISE.more), ramp = parted ? Math.min(long, RAMP_M) : long / 2;
     const climbed = (metres) => 1 - Math.max(0, 1 - metres / ramp) ** 2.4;
     const high = (share) => DECK_M + rise * Math.min(cut[0] ? 1 : climbed(share * long), cut[1] ? 1 : climbed((1 - share) * long));
+    return { middle, long, half: width / 2, high };
+}
+
+/** How high over the land one stands at a place: on the deck of one of these bridges (shapeOf), or 0. */
+export function deckAt(shapes, x, y) {
+    for (const { middle, long, half, high } of shapes) {
+        for (let i = 1, before = 0; i < middle.length; i++) {
+            const [ax, ay] = middle[i - 1], dx = middle[i][0] - ax, dy = middle[i][1] - ay, part = Math.hypot(dx, dy), on = part && ((x - ax) * dx + (y - ay) * dy) / part;
+            if (on >= 0 && on <= part && Math.abs((x - ax) * dy - (y - ay) * dx) <= half * part) return high((before + on) / long);
+            before += part;
+        }
+    }
+    return 0;
+}
+
+/** Adds a bridge to a builder with colours, surfaces and marks. stand(x, y) is called for every vertex: the land there is its floor. */
+export function addBridge(builder, bridge, stand) {
+    const { width, kind } = bridge, { middle, long, half, high } = shapeOf(bridge), count = Math.max(4, Math.ceil(long / STEP_M));
     const at = (metres, off) => { const [x, y, dx, dy] = pointAt(middle, metres); return [x + dy * off, y - dx * off, x, y]; }; // off: to the right
     const point = ([x, y, sx, sy], z, u, v, color) => { stand(sx, sy); return builder.vertex(x, y, z, u, v, ...color); };
     const quad = (corners) => { const [a, b, c, d] = corners.map((one) => point(...one)); builder.triangle(a, b, c); builder.triangle(a, c, d); };
-    const lit = (color, light) => color.map((part) => part * light), half = width / 2, up = shade(0, 0, 1);
+    const lit = (color, light) => color.map((part) => part * light), up = shade(0, 0, 1);
 
     builder.mark(0, 0, GABLE, 0);
     for (let i = 0; i < count; i++) {

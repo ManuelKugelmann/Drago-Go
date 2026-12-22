@@ -8,7 +8,7 @@ import { blocksOf, raiseBlock, raised, storeyed, wallOf } from '../src/map/three
 import { signedArea } from '../src/map/three/rings.js';
 import { createBuilder } from '../src/map/three/builder.js';
 import { PER_STRIP, STRIPS, addBorder, shoresOf } from '../src/map/three/borders.js';
-import { addBridge, bridgesOf } from '../src/map/three/bridges.js';
+import { addBridge, bridgesOf, deckAt, shapeOf } from '../src/map/three/bridges.js';
 import { fortify } from '../src/map/three/castle.js';
 import { inside } from '../src/map/three/rings.js';
 import { TRIMS, facadeOf } from '../src/map/three/facades.js';
@@ -335,6 +335,11 @@ test('bridges: over water only, a footway belongs to the road beside it, and the
     const deck = (mesh, x) => Math.max(...[...mesh.surfaces].flatMap((surface, i) => (surface === SURFACE.paving && Math.abs(mesh.stands[i * 2] - x) < 0.5 ? [mesh.positions[i * 3 + 2]] : [])));
     const [a, b, whole] = [raised(left), raised(right), raised({ line: over.parts[0], width: 7, kind: 'minor' })];
     close(deck(a, 100), deck(b, 100), 0.01);
+    // who walks over it stands on the deck, and beside it on the land
+    const shape = shapeOf({ line: over.parts[0], width: 7 }), high = (x, y) => deckAt([shape], x, y);
+    assert.ok(high(30, 50) > 3 && high(30, 36) < 1 && high(33, 50) === high(30, 50));
+    assert.deepEqual([high(34, 50), high(30, 34), high(30, 66), deckAt([], 30, 50)], [0, 0, 0, 0]);
+    for (let y = 36; y < 65; y++) assert.ok(Math.abs(high(30, y) - high(30, y - 1)) < 0.8, 'no step');
     assert.ok(deck(a, 85) < 0.2 && deck(b, 130) < 0.2 && deck(a, 100) > 3);
     for (const mesh of [a, b, whole]) assert.ok(mesh.positions.every(Number.isFinite) && mesh.stands.length === mesh.surfaces.length * 2 && mesh.indices.length / 3 < 500);
 });

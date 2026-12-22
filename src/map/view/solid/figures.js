@@ -156,7 +156,8 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
             const shaded = [];
             for (const one of all) {
                 if (one.mesh) walk(one, seconds + one.start, dt);
-                spot.set(one.x, one.y, relief.at(one.x, one.y));
+                const deck = world.deck(one.x, one.y);
+                spot.set(one.x, one.y, relief.at(one.x, one.y) + deck);
                 const away = camera.position.distanceTo(spot);
                 if (one.mesh) {
                     one.mesh.position.copy(spot);
@@ -173,7 +174,7 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
                 const seen = spot.z < 1 && Math.abs(spot.x) < 1.3 && Math.abs(spot.y) < 1.4;
                 one.seen = spot.z < 1 && Math.abs(spot.x) < 0.95 && Math.abs(spot.y) < 0.98;
                 one.element.style.display = seen ? '' : 'none';
-                if (seen && one.mesh) shaded.push({ x: one.x, y: one.y, size: size.dragon, hop: one.hop });
+                if (seen && one.mesh) shaded.push({ x: one.x, y: one.y, deck, size: size.dragon, hop: one.hop });
                 if (!seen) continue;
                 one.element.style.width = one.element.style.height = `${box.toFixed(1)}px`;
                 one.element.style.transform = `translate(${((spot.x + 1) / 2 * width - box / 2).toFixed(1)}px, ${((1 - spot.y) / 2 * height - box).toFixed(1)}px)`;

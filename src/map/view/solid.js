@@ -234,7 +234,7 @@ export function createView(container, { at, metres, on }) {
         drawnAt = now;
         const seconds = still ? 0 : now / 1000;
         lightUp();
-        const { at: eye, up, right } = eyeOf(view), floor = relief.at(view.x, view.y);
+        const { at: eye, up, right } = eyeOf(view), deck = world.deck(view.x, view.y), floor = relief.at(view.x, view.y) + deck;
         camera.position.set(eye[0], eye[1], overLand(view, landAt));
         camera.up.set(...up);
         camera.lookAt(view.x, view.y, floor);
@@ -249,7 +249,7 @@ export function createView(container, { at, metres, on }) {
         shared.hazeAt.value.set(HAZE.from + higher, HAZE.to + higher);
         shared.right.value.set(...right);
         shared.lift.value = Math.min(1.5, 1 / Math.sin((Math.max(30, view.pitch) * Math.PI) / 180));
-        marker.update(view.x, view.y, floor, camera.position.distanceTo({ x: view.x, y: view.y, z: floor }), still ? null : seconds, Boolean(glide));
+        marker.update(view.x, view.y, floor, deck, camera.position.distanceTo({ x: view.x, y: view.y, z: floor }), still ? null : seconds, Boolean(glide));
         figures.update(seconds, camera, width, height, (away) => pixelsPerMetre(away, VIEW.angle, height));
         pointers.update(view, figures.dragons());
         renderer.render(scene, camera);
