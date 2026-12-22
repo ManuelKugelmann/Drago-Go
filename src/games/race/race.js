@@ -5,6 +5,7 @@ import { createGates, isWon, levelFor } from './rules.js';
 import { createRun, advance, board, place } from './sim.js';
 import { createScene, resizeScene, drawScene, react, easeQuality } from './scene.js';
 import { attachInput } from './input.js';
+import { createPacer } from '../pace.js';
 import { closed } from '../../storage/learned.js';
 import { emit } from '../../events.js';
 
@@ -34,7 +35,8 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     const canvas = $('canvas'), ctx = canvas.getContext('2d', { alpha: false }), question = $('.race-question'), dots = [...$('.race-gates').children];
     say('Gleich geht es los!');
 
-    let scene = null, last = 0, shown = '', standing = 0, slow = 0, frames = 0;
+    let scene = null, shown = '', standing = 0, slow = 0, frames = 0;
+    const pacer = createPacer(MAX_FRAME);
     const fit = () => { if (scene) resizeScene(scene, canvas, $('.race-top').offsetTop + $('.race-top').offsetHeight); };
     const sizes = new ResizeObserver(fit);
 
@@ -79,8 +81,8 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
 
     function frame(ms) {
         if (!canvas.isConnected) return sizes.disconnect(); // the game was closed
-        const dt = Math.min(MAX_FRAME, (ms - last) / 1000 || 0);
-        last = ms;
+        const dt = pacer.due(ms);
+        if (dt === null) return requestAnimationFrame(frame); // the screen offers more pictures than the flight needs
         advance(run, dt);
         drawScene(ctx, scene, run, dt);
         for (const note of run.notes.splice(0)) hear(note);
@@ -104,6 +106,6 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         canvas.focus({ preventScroll: true });
         say(`Flieg durchs richtige Tor! Mit ${needed} von ${gates.length} seid ihr Erster.`);
         teach.point(null, 'Leg den Finger links, in die Mitte oder rechts: Flieg durch das richtige Tor!');
-        requestAnimationFrame((ms) => { last = ms; frame(ms); });
+        requestAnimationFrame(frame);
     });
 }

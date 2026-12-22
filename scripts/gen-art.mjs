@@ -69,7 +69,12 @@ export const PICTURES = {
         + `no sun, no moon, no sky, no clouds, no buildings, no barrels, the lowest fifth only plain ground, ${HAND}` },
     'base-rock': { aspect: '1:1', prompt: `a warm brown layered rock face seen from the side, filling the whole picture edge to edge, soft horizontal strata, a few small roots and pebbles, mid tones, even light, no single eye-catching stone, no sky, no ground, ${HAND}` },
     'base-cavern': { aspect: '3:2', prompt: `the empty inside of a rounded warm brown cave hollow seen from the front, filling the whole picture, darkest in the top corners, a lighter warm back wall in the middle as if lit by a lantern that is not in the picture, a flat earth floor along the bottom edge, nothing standing in it, no lantern, no objects, ${HAND}` },
-    // raw pictures, not part of the game: move them away and cut them (scripts/cut-ground.py)
+    // raw pictures, not part of the game: move them away and cut them (scripts/cut-icons.py, scripts/cut-ground.py)
+    'icon-sheet': { aspect: '1:1', prompt: 'nine separate small game icons in a tidy 3 by 3 grid with wide empty gaps, each one compact chunky object seen slightly from above, on a plain flat white background, no ground, no shadows on the ground. '
+        + 'First row: a mossy round rock cave with a warm orange glowing entrance; a small arched wooden garden gate covered with pink and yellow flowers; a wooden notice board with a little red roof, three blank paper notes and one golden star on it. '
+        + 'Second row: a dark rocky cave mouth with big glowing blue and violet crystals; an empty woven wicker basket with a handle; a thick closed old book with a green leather cover and a golden dragon scale on it. '
+        + 'Third row: a red and white round target on a wooden stand with one arrow; a rolled treasure map with a red ribbon; a brass compass with a red needle. '
+        + 'Hand-painted anime style for children, clean strong dark outline, soft painterly cel shading, rich saturated colours, warm light from the upper left, cool blue-green shadows, simple shapes that read well when very small, no text, no letters, no numbers' },
     'ground-meadow': { aspect: '1:1', prompt: `soft short meadow grass with small tufts, a few clover patches and a few tiny white and yellow flowers, ${FLOOR}` },
     'ground-wood': { aspect: '1:1', prompt: `forest floor of dark soft earth, green moss cushions, fallen brown leaves and a few small ferns, ${FLOOR}` },
     'ground-gravel': { aspect: '1:1', prompt: `a trodden light earth path surface with small rounded pebbles of different sizes and a few tiny grass blades, ${FLOOR}` },

@@ -9,8 +9,7 @@ export const CREDITS = [
     { what: 'Dächer', who: 'straight-skeleton, nach der Methode von Streets GL', link: 'https://www.npmjs.com/package/straight-skeleton', licence: 'MIT' },
     { what: 'Bauwerkzeuge', who: 'Vite, vite-plugin-pwa', link: 'https://vite.dev/', licence: 'MIT' },
     { what: 'Gemalte Drachen und Hintergrundbilder', who: 'erzeugt mit FLUX.1 schnell und FLUX.2 klein 4B', link: 'https://replicate.com/black-forest-labs/flux-schnell', licence: 'Apache-2.0 (Modell)' },
-    { what: 'Drachen aus beweglichen Teilen', who: 'erzeugt mit FLUX.2 dev und FLUX.2 klein 9B', link: 'https://replicate.com/black-forest-labs/flux-2-dev', licence: 'FLUX Non-Commercial License (Modell)' },
-    { what: 'Zeichen und Symbole', who: 'Lorc und Delapouite, game-icons.net', link: 'https://game-icons.net/', licence: 'CC BY 3.0' }
+    { what: 'Drachen aus beweglichen Teilen', who: 'erzeugt mit FLUX.2 dev und FLUX.2 klein 9B', link: 'https://replicate.com/black-forest-labs/flux-2-dev', licence: 'FLUX Non-Commercial License (Modell)' }
 ];
 
 export const ABOUT = [

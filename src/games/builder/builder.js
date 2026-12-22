@@ -17,11 +17,13 @@ import { createSite, isClosed, join, joints, laidPlanks, lay, openings, strutFau
 import { themeFor } from './themes.js';
 import { createView, tileOf, toX, toY } from './view.js';
 import { dragonSize } from './wagon.js';
+import { RATIOS, createPace, createPacer } from '../pace.js';
 
 export const options = { ownDragon: true };
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
 const MOVE_ON = 0.8; // seconds from one bridge to the next
+const AT_REST = 30; // ms between two pictures while nothing is built or driven: the water alone needs no more
 const DONE_KEY = 'builder'; // rounds won, on the device: later rounds have harder bridges
 
 export function start(stage, context) {
@@ -49,7 +51,8 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         <button type="button" class="builder-go">Los!</button>`;
     const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d');
     const sum = root.querySelector('.builder-sum'), head = root.querySelector('.builder-top'), go = root.querySelector('.builder-go'), dots = [...root.querySelectorAll('.builder-dots span')];
-    let scene = null, view = null, last = 0, moving = null;
+    let scene = null, view = null, moving = null;
+    const pacer = createPacer(MAX_FRAME), pace = createPace(); // a phone that cannot keep up gets fewer pixels
     const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', count: false, call: null, mark: null, hint: null, guide: null };
 
     function open() {
@@ -75,7 +78,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         const box = canvas.getBoundingClientRect(), free = root.getBoundingClientRect(), top = head.getBoundingClientRect().bottom - box.top + 6;
         view = createView({ width: box.width, height: box.height, top, bottom: free.bottom - box.top, left: free.left - box.left, right: free.right - box.left }, model.site.level.gap);
         scene ??= createScene(themeFor(friend.category), dragonStripSteps(friend, dragonSize(view.cell), { frames: 8, seconds: 1.3, mood: 'happy', growth: friend.growth }));
-        layoutScene(scene, canvas, view, model.site.level);
+        layoutScene(scene, canvas, view, model.site.level, RATIOS[pace.level]);
     }
 
     // After every change to the bridge.
@@ -228,8 +231,10 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
 
     function frame(ms) {
         if (!canvas.isConnected) return sizes.disconnect(); // the game was closed
-        const dt = Math.min(MAX_FRAME, (ms - last) / 1000 || 0);
-        last = ms;
+        const busy = model.run || moving || input.drag;
+        const dt = pacer.due(ms, busy ? undefined : AT_REST);
+        if (dt === null) return requestAnimationFrame(frame); // the screen offers more pictures than the site needs
+        if (busy && !moving && pace.add(pacer.gap)) fit(); // judged while something is built or driven: at rest it paints seldom on purpose
         model.drag = input.drag;
         if (model.run) {
             advance(model.run, dt);

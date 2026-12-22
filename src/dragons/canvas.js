@@ -4,7 +4,7 @@ import { mountPainted, paintedImage, paintedStripSteps } from './painted/canvas.
 import { isPainted, sheetOf } from './painted/sheets.js';
 import { drawnImage, drawnStripSteps, mountDrawn } from './rig/canvas.js';
 
-export { natureOf } from './painted/body.js'; // the mood a dragon has by nature, for good
+export { natureOf, tallOf } from './painted/body.js'; // the mood a dragon has by nature, for good; (growth) -> how tall it is beside a grown one
 export { walkOf } from './painted/canvas.js'; // (dragon, { mood, growth, fed }) -> { seconds, stride }: one round of its steps, stride as a share of its height
 
 // Puts the finished picture of one canvas onto another of about the same size.
@@ -17,7 +17,7 @@ export const dragonReady = (dragon) => (isPainted(dragon) ? sheetOf(dragon).read
  * A still picture of the dragon: a square canvas of `size` CSS px, transparent. Same dragon, same picture.
  * It has its size at once and is painted when the dragon's sheet is there (see dragonReady).
  * options: { mood?, pose?, growth?, fed?, compact?: true } – compact fills the square and adds a light halo, so it reads on a busy map;
- * it has no shadow, the map lays one on its ground.
+ * it has no shadow, the map lays one on its ground. In every other picture a young dragon is smaller than a grown one (tallOf).
  */
 export function dragonImage(dragon, size, options) {
     if (!isPainted(dragon)) return drawnImage(dragon, size, options);

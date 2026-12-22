@@ -73,12 +73,10 @@ export function createCamp(screen, open) {
         element.type = 'button';
         element.className = `camp-marker camp-${place.kind}`;
         element.setAttribute('aria-label', place.label);
-        // The icon from public/art/icons on a round wooden plate; the drawn picture takes over if it does not load.
-        element.innerHTML = `<span class="camp-icon"><img src="${import.meta.env.BASE_URL}art/icons/${place.icon}.svg" alt="" width="34" height="34"></span><span class="camp-sign"></span>`;
+        // the painted icon; the drawn picture takes over if it does not load
+        element.innerHTML = `<span class="camp-icon"><img src="${import.meta.env.BASE_URL}art/icons/painted/${place.icon}.webp" alt="" width="62" height="62"></span><span class="camp-sign"></span>`;
         element.querySelector('img').addEventListener('error', () => {
-            const plate = element.querySelector('.camp-icon');
-            plate.className = 'camp-drawn';
-            plate.innerHTML = place.svg;
+            element.querySelector('.camp-icon').innerHTML = place.svg;
         }, { once: true });
         element.hidden = Boolean(place.hidden);
         element.addEventListener('click', async () => {

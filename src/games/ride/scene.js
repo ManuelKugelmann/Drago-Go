@@ -9,16 +9,28 @@ const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const KIND_COLOR = { boost: '#f2a93b', star: '#a98bf0' };
 const INK = '#1b2b3a';
 
+// Every number is written in one font, made larger or smaller by the canvas: a font the canvas is given anew has
+// to be read anew, and that cost more than all the rest of a number.
+const LETTERS = 20, WRITING = `700 ${LETTERS}px ${FONT}`;
+function write(ctx, text, x, y, px) {
+    const grown = px / LETTERS;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(grown, grown);
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+}
+
 const hash = (i) => { const t = Math.sin(i * 127.1 + 311.7) * 43758.5453; return t - Math.floor(t); };
 
 export function createScene(theme, riderImage) {
     return { theme, riderImage, cam: { x: 0, y: null }, spray: [], wings: 0, width: 0, height: 0, ratio: 1, scale: 1, vw: 0, vh: 0 };
 }
 
-/** Fits the canvas' pixels to its size on screen. */
-export function resizeScene(scene, canvas) {
+/** Fits the canvas' pixels to its size on screen. most: device pixels per px at most (fewer on a slow phone). */
+export function resizeScene(scene, canvas, most = 2) {
     const box = canvas.getBoundingClientRect();
-    scene.ratio = Math.min(2, window.devicePixelRatio || 1);
+    scene.ratio = Math.min(most, window.devicePixelRatio || 1);
     scene.width = box.width || 320;
     scene.height = box.height || 400;
     canvas.width = Math.round(scene.width * scene.ratio);
@@ -131,9 +143,6 @@ function post(ctx, x, y, height, width) {
 function signpost(ctx, scene, e, y, lane) {
     ctx.strokeStyle = scene.theme.ink;
     post(ctx, e.x, y, 118, 4);
-    ctx.font = `700 22px ${FONT}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
     for (const side of [1, 0]) {
         const top = y - (side ? 108 : 70), chosen = lane === side;
         ctx.fillStyle = '#ffffff';
@@ -150,7 +159,7 @@ function signpost(ctx, scene, e, y, lane) {
         ctx.lineTo(e.x + 14, top + tip);
         ctx.lineTo(e.x + 22, top - tip);
         ctx.fill();
-        ctx.fillText(e.gate[side].n, e.x + 48, top + 1.5);
+        write(ctx, e.gate[side].n, e.x + 48, top + 1.5, 22);
     }
 }
 
@@ -200,10 +209,7 @@ function things(ctx, scene, run, lane) {
             ctx.arc(e.x, cy, r - 2, 0, TAU);
             ctx.stroke();
             ctx.fillStyle = INK;
-            ctx.font = `700 ${Math.round(r * (e.n > 99 ? 0.76 : 0.92))}px ${FONT}`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(e.n, e.x, cy + 1.5);
+            write(ctx, e.n, e.x, cy + 1.5, r * (e.n > 99 ? 0.76 : 0.92));
             badge(ctx, e.kind, e.x + r * 0.78, cy - r * 0.78, r * 0.25);
         }
     }
@@ -230,6 +236,9 @@ export function drawScene(ctx, scene, run, dt) {
     cam.x = p.x - scene.vw * RIDER_AT;
     cam.y = cam.y === null ? targetY : cam.y + (targetY - cam.y) * Math.min(1, dt * 6);
     ctx.setTransform(scene.ratio, 0, 0, scene.ratio, 0, 0);
+    ctx.font = WRITING;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
     sky(ctx, scene);
     const wobble = run.shake > 0 ? Math.sin(run.t * 90) * 3 : 0;
     const k = scene.scale * scene.ratio;
