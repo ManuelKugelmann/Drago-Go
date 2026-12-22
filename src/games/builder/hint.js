@@ -1,0 +1,21 @@
+// The strut a child who is stuck could try next. Pure. The `frame` of a level (src/data/builder.js) ties its knots to
+// the banks; after that every joint of the deck wants a strut to something that holds, and then a second one.
+import { joints, strutFault, strutsLeft } from './site.js';
+
+/** -> { a, b } (keys of two joints), or null when no strut is left or nothing more would help. */
+export function hintFor(site) {
+    if (!strutsLeft(site)) return null;
+    const { frame = [] } = site.level, all = joints(site);
+    const missing = frame.find(([a, b]) => !strutFault(site, a, b));
+    if (missing) return { a: missing[0], b: missing[1] };
+    const holding = all.filter((joint) => joint.kind === 'firm' || (joint.kind === 'free' && frame.flat().includes(joint.key)));
+    const tied = (joint) => site.struts.filter((strut) => strut.a === joint.key || strut.b === joint.key).length;
+    const deck = all.filter((joint) => joint.kind === 'deck');
+    for (const count of [0, 1]) {
+        for (const joint of deck.filter((each) => tied(each) === count)) {
+            const near = holding.filter((each) => !strutFault(site, each.key, joint.key)).sort((p, q) => Math.hypot(p.x - joint.x, p.y) - Math.hypot(q.x - joint.x, q.y));
+            if (near.length) return { a: near[0].key, b: joint.key };
+        }
+    }
+    return null;
+}

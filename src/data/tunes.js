@@ -15,5 +15,14 @@ export const TUNES = {
     // two light steps, like feet: a stretch was walked
     'walk:stretch': { steps: [0, 3, 5], gap: 0.13, volume: 0.4, pluck: true },
     // high and sparkling: a hidden crystal
-    'secret:found': { steps: [5, 7, 6, 7], gap: 0.08, volume: 0.45 }
+    'secret:found': { steps: [5, 7, 6, 7], gap: 0.08, volume: 0.45 },
+    // "Brückenbauer": a plank is laid, a strut is fixed, something is taken off or does not fit, the bridge creaks,
+    // a beam gives way, the splash and the laugh after it, across
+    'builder:plank': { steps: [0, 1], gap: 0.05, volume: 0.45, pluck: true },
+    'builder:strut': { steps: [2, 3], gap: 0.05, volume: 0.4, pluck: true },
+    'builder:off': { steps: [1], gap: 0, volume: 0.3, pluck: true },
+    'builder:creak': { steps: [1, 0, 1], gap: 0.06, volume: 0.22, pluck: true },
+    'builder:snap': { steps: [3, 0], gap: 0.05, volume: 0.45, pluck: true },
+    'builder:splash': { steps: [6, 4, 2, 0, 3, 3], gap: 0.09, volume: 0.35, pluck: true },
+    'builder:across': { steps: [0, 2, 3, 5], gap: 0.09, volume: 0.45 }
 };

@@ -1,0 +1,95 @@
+/* The picture fills the whole overlay, behind the title and the line of the dragon; the free part of .builder is the site. */
+.builder {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.builder-view {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+}
+
+.builder-top {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    pointer-events: none;
+}
+
+/* the sum of the planks on a wooden board */
+.builder-sum {
+    margin: 0;
+    padding: 5px 16px 6px;
+    border: 2.5px solid #3a2418;
+    border-radius: 12px;
+    background: linear-gradient(#e3b278, #c98d50);
+    color: #3a2418;
+    font-size: clamp(19px, 5.8vw, 25px);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* four planks with three-digit lengths */
+.builder-sum.builder-long { font-size: 17px; }
+
+.builder-sum.builder-done { background: linear-gradient(#ffe08a, #f3b53c); }
+
+/* one small arch for every bridge of the round */
+.builder-dots { display: flex; gap: 5px; }
+
+.builder-dots span {
+    width: 17px;
+    height: 12px;
+    border: 3px solid rgb(255 247 226 / 0.75);
+    border-bottom: 0;
+    border-radius: 12px 12px 0 0;
+}
+
+.builder-dots .builder-built { border-color: #ffcf4a; background: #ffcf4a; }
+
+.builder-go {
+    align-self: flex-end;
+    width: 98px;
+    height: 54px;
+    min-height: 54px;
+    padding: 0;
+    border: 2.5px solid #3a2418;
+    border-radius: 18px;
+    font-size: 23px;
+    font-weight: 800;
+}
+
+.builder-go.builder-early { background: #d9cdb0; color: #7d6b52; }
+.builder-go[hidden] { display: block !important; visibility: hidden; } /* keeps its place, so the site stays where it is */
+
+/* What the dragon says stands in a bubble: the sky behind it is bright. */
+.game:has(.builder) .game-say {
+    display: grid;
+    align-content: center;
+    min-height: 58px;
+    max-width: 330px;
+    padding: 6px 14px;
+    border: 2.5px solid #3a2418;
+    border-radius: 18px;
+    background: #fff7e2;
+    color: #3a2418;
+    font-size: clamp(15px, 4.4vw, 18px);
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.game:has(.builder) .game-head { text-shadow: 0 1px 4px rgb(10 40 55 / 0.7); }
+.game:has(.builder) .game-close { background: rgb(18 58 74 / 0.72); border-color: rgb(255 255 255 / 0.55); }

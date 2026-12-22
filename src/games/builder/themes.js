@@ -1,0 +1,22 @@
+// The colours and plants of the place, by the dragon's category. sky: top (dark enough for the title), middle, horizon.
+// hills: far to near. grass, rock, water: light, middle, dark. trees, plants and far (the slope behind the water):
+// pictures in public/art/sprites/. floats: what swims on the water, 'lily' or 'floe'. shadow: soft dark spots on the ground.
+import { WORLD_COLORS } from '../../data/palette.js';
+
+const { grass, wood, hedge, water, sand, ice } = WORLD_COLORS;
+
+export const THEMES = {
+    forest: { sky: ['#2a6780', '#86c3c2', '#fbe6b6'], hills: ['#a9d0b6', '#8cc096', '#72ab76'], grass: [grass, wood, hedge], rock: ['#c0b096', '#93826b', '#64564a'], water: ['#a9e0e2', water, '#3f91aa'], trees: ['tree-oak', 'tree-linden', 'tree-poplar'], plants: ['bush', 'flowers', 'grass'], far: ['bush', 'reeds', 'bush'], floats: 'lily', shadow: '60 110 70' },
+    water: { sky: ['#1f6683', '#79c7cf', '#f8f0c6'], hills: ['#a6d3cf', '#82bfb8', '#64a797'], grass: [grass, '#8fc97c', '#5f9f66'], rock: ['#b7b3a2', '#868678', '#595d57'], water: ['#b4e8ea', '#74cbdc', '#3388a8'], trees: ['tree-linden', 'tree-poplar', 'tree-oak'], plants: ['reeds', 'flowers', 'bush'], far: ['reeds', 'bush', 'reeds'], floats: 'lily', shadow: '50 110 80' },
+    ice: { sky: ['#2c5a86', '#93bfdd', '#f6e9ee'], hills: ['#d3e4ef', '#b5d1e3', '#98bcd3'], grass: ['#ffffff', ice, '#bcd9e8'], rock: ['#b3c0ce', '#8493a6', '#58667a'], water: ['#cdeef6', '#93d2e6', '#4c94b6'], trees: ['tree-spruce', 'tree-fir', 'tree-spruce'], plants: ['rock', 'grass', 'grass'], far: ['tree-spruce', 'rock', 'tree-fir'], floats: 'floe', shadow: '120 160 190' },
+    desert: { sky: ['#336c88', '#eac592', '#fdebc2'], hills: ['#eccb97', '#deb07a', '#cb955e'], grass: [sand, '#e2c27e', '#c49a58'], rock: ['#deb482', '#bb875a', '#87593b'], water: ['#b8e6e0', '#74c8d0', '#3b8ea2'], trees: ['tree-poplar', 'tree-apple', 'tree-poplar'], plants: ['rock', 'grass', 'reeds'], far: ['rock', 'reeds', 'grass'], floats: 'lily', shadow: '160 110 60' },
+    fire: { sky: ['#4b4672', '#e09276', '#ffdca6'], hills: ['#dca48a', '#c08472', '#9f6860'], grass: ['#dcd596', '#bdbd74', '#90955a'], rock: ['#a5877f', '#7a5d57', '#503d3b'], water: ['#b5e0da', '#74bfca', '#3b8099'], trees: ['tree-blossom', 'tree-poplar', 'tree-blossom'], plants: ['rock', 'flowers', 'grass'], far: ['rock', 'reeds', 'flowers'], floats: 'lily', shadow: '110 90 60' },
+    mountain: { sky: ['#315a80', '#9bbdd0', '#f5ead4'], hills: ['#c0ccd4', '#9eb0ba', '#8098a0'], grass: ['#c3d69a', '#9bbf80', '#6f9a66'], rock: ['#bcbab4', '#8c8b8a', '#5b5c61'], water: ['#b9e2ea', '#7dc3d8', '#4087a5'], trees: ['tree-fir', 'tree-spruce', 'tree-fir'], plants: ['rock', 'flowers', 'grass'], far: ['rock', 'bush', 'tree-fir'], floats: 'lily', shadow: '70 110 80' },
+};
+
+export const themeFor = (category) => THEMES[category] ?? THEMES.forest;
+
+export const INK = '#3a2418'; // outlines of near and important things
+export const TIMBER = { light: '#e3b278', main: '#c98d50', dark: '#8f5c30', tag: '#fff3d6' };
+export const STRAIN = [[227, 161, 88], [246, 178, 52], [226, 66, 48]]; // a strut at rest, at half its strength, about to break
+export const GOLD = '#ffcf4a';

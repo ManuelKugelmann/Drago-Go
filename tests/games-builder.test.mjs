@@ -1,0 +1,332 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { BUILDER_BY_GRADE, BUILDER_TEXT, LEVELS, TRIPS } from '../src/data/builder.js';
+import { MATHS_BY_GRADE } from '../src/data/curriculum.js';
+import { NUMBER_WORDS } from '../src/data/numberwords.js';
+import { shuffled, integer, pick } from '../src/tasks/chance.js';
+import { mathsTask } from '../src/tasks/maths.js';
+import { STEP, STRENGTH, createTruss, stepTruss } from '../src/games/builder/truss.js';
+import { blueprint, createSite, isClosed, join, joints, laidPlanks, lay, openings, slotFor, strutFault, strutsLeft, takePlank, takeStrut } from '../src/games/builder/site.js';
+import { WATER, advance, causeOf, createCrossing, isOver, report, stepCrossing, testDrive } from '../src/games/builder/crossing.js';
+import { FALLS, equation, gapText, misfit, roundFor, tripsFor } from '../src/games/builder/rules.js';
+import { LONGEST, dress, lookFor, numberText } from '../src/games/builder/planks.js';
+import { hintFor } from '../src/games/builder/hint.js';
+import { braced, decked, decksOf, greatestLoad, holding, newSite, strutPairs } from './builder-static.mjs';
+import { seeded } from './seeded.mjs';
+
+const levelOf = (id) => LEVELS.find((level) => level.id === id);
+// All struts sets that hold, by level and deck; looked for once.
+const sets = new Map();
+function held(level, ids) {
+    const key = `${level.id} ${ids}`;
+    if (!sets.has(key)) sets.set(key, holding(level, ids, 0.9, level.struts));
+    return sets.get(key);
+}
+const GRADES = Array.from({ length: 13 }, (_, index) => index + 1);
+
+// ---------- levels ----------
+
+test('levels are complete, and every one comes up in a round', () => {
+    assert.ok(LEVELS.length >= 8);
+    assert.equal(new Set(LEVELS.map((level) => level.id)).size, LEVELS.length);
+    assert.deepEqual(TRIPS.flatMap((trip) => trip.levels).sort(), LEVELS.map((level) => level.id).sort());
+    for (const level of LEVELS) {
+        assert.ok(level.pile.length <= 6, `${level.id}: the pile has six places`);
+        assert.ok(level.pile.reduce((sum, cells) => sum + cells) > level.gap, `${level.id}: a plank must be left over, or there is nothing to choose`);
+        assert.ok(level.say.length <= 60 && level.struts >= 1 && level.cart >= 1, level.id);
+    }
+});
+
+test('two joints are never closer than a finger is wide on the smallest phone', () => {
+    for (const level of LEVELS) {
+        const cell = Math.min(31, (360 - 112) / level.gap); // px; the banks take 112 of 360 (view.js)
+        for (const ids of decksOf(level).values()) {
+            const all = joints(decked(level, ids));
+            for (const a of all) for (const b of all) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) * cell >= 48, `${level.id}: ${a.key} and ${b.key}`);
+        }
+    }
+});
+
+test('every order of planks that fills the gap is accepted and can be made to hold with the struts given', () => {
+    for (const level of LEVELS) {
+        const decks = decksOf(level);
+        assert.ok(decks.size >= 2, `${level.id}: more than one sum is right`);
+        for (const [sum, ids] of decks) {
+            const site = decked(level, ids);
+            assert.ok(isClosed(site) && !equation(site).includes('?'), `${level.id} ${sum}`);
+            const [best] = held(level, ids);
+            assert.ok(best, `${level.id} ${sum}: no bridge holds`);
+            const { crossed, loads } = testDrive(braced(level, ids, best.pairs));
+            assert.ok(crossed, `${level.id} ${sum}: falls although the forces are fine`);
+            assert.ok(Math.max(...Object.values(loads)) < 0.95, `${level.id} ${sum}: too close to breaking`);
+        }
+    }
+});
+
+test('weak bridges fall: planks alone, and a good bridge that lost a strut it needs', () => {
+    for (const level of LEVELS) {
+        for (const [sum, ids] of decksOf(level)) {
+            const bare = decked(level, ids), drive = testDrive(bare);
+            assert.ok(!drive.crossed, `${level.id} ${sum}: holds without a strut`);
+            assert.equal(causeOf(bare, drive).why, 'bare');
+            const least = held(level, ids).reduce((a, b) => (b.pairs.length < a.pairs.length ? b : a));
+            // the least bridge that holds holds no more without any one of its struts – unless the forces say it would
+            for (let gone = 0; gone < least.pairs.length; gone++) {
+                const site = braced(level, ids, least.pairs.filter((_, index) => index !== gone));
+                if (greatestLoad(blueprint(site), level) > 1.3) assert.ok(!testDrive(site).crossed, `${level.id} ${sum}: holds without ${least.pairs[gone]}`);
+            }
+        }
+    }
+});
+
+test('a square folds, the same square with one diagonal carries', () => {
+    const level = levelOf('square'), ids = decksOf(level).get('4+4+4');
+    const frame = [['0,0', '4,3'], ['4,3', '4,0'], ['4,3', '8,3'], ['8,3', '8,0'], ['8,3', '12,0']];
+    const square = braced(level, ids, frame), fallen = testDrive(square);
+    assert.ok(!fallen.crossed);
+    assert.equal(causeOf(square, fallen).why, 'shift');
+    for (const diagonal of [['4,3', '8,0'], ['8,3', '4,0']]) assert.ok(testDrive(braced(level, ids, [...frame, diagonal])).crossed);
+});
+
+// ---------- physics ----------
+
+test('the load read from the springs is the force of the textbook', () => {
+    // two bars in a V turned over, a weight on the tip: each carries weight / (2 · sine of its slope)
+    const truss = createTruss({
+        nodes: [{ x: 0, y: 0, fixed: true }, { x: 4, y: 3 }, { x: 8, y: 0, fixed: true }, { x: 4, y: 0 }, { x: 0, y: 0, fixed: true }],
+        bars: [{ id: 'a', kind: 'strut', a: 0, b: 1 }, { id: 'b', kind: 'strut', a: 1, b: 2 }, { id: 'c', kind: 'strut', a: 1, b: 3 }, { id: 'p', kind: 'plank', a: 4, b: 3 }],
+    });
+    for (let i = 0; i < 240; i++) stepTruss(truss, [{ x: 3.999, weight: 2 }]);
+    const own = (0.06 * (5 + 5 + 3)) / 2 + (0.06 * (3 + 4)) / 2; // half of every bar hangs on its end; the hanger and the plank on the lower one
+    const [a, b, hanger] = truss.bars;
+    assert.ok(Math.abs(hanger.force - (2 + (0.06 * (3 + 4)) / 2)) < 0.02, `hanger ${hanger.force}`);
+    for (const bar of [a, b]) assert.ok(Math.abs(-bar.force - (2 + own) / (2 * 0.6)) < 0.03, `${bar.force}`);
+    assert.ok(Math.abs(a.load - Math.abs(a.force) / STRENGTH.strut) < 1e-9);
+});
+
+test('the drive and the equations of balance agree on the greatest load', () => {
+    for (const level of LEVELS) {
+        const [ids] = decksOf(level).values(), [best] = held(level, ids);
+        const { loads } = testDrive(braced(level, ids, best.pairs));
+        assert.ok(Math.abs(Math.max(...Object.values(loads)) - best.load) < 0.04, `${level.id}: ${best.load} and ${Math.max(...Object.values(loads))}`);
+    }
+});
+
+test('nothing flies apart: a bridge that falls stays near its place', () => {
+    const random = seeded(3);
+    for (const level of LEVELS) {
+        const ids = pick(random, [...decksOf(level).values()]), pairs = strutPairs(decked(level, ids));
+        for (let i = 0; i < 6; i++) {
+            const run = createCrossing(braced(level, ids, shuffled(random, pairs).slice(0, level.struts)));
+            while (!isOver(run)) {
+                stepCrossing(run);
+                for (const node of run.truss.nodes) assert.ok(Number.isFinite(node.x) && Math.abs(node.x - level.gap / 2) < level.gap && node.y < 8 && node.y > WATER - 3, `${level.id}: ${node.x}, ${node.y}`);
+            }
+        }
+    }
+});
+
+test('the same bridge always ends the same way, however the time comes in', () => {
+    const level = levelOf('knot'), ids = decksOf(level).get('4+4');
+    for (const pairs of [[], [['0,0', '4,3'], ['4,3', '8,0'], ['4,3', '4,0']]]) {
+        const whole = report(createAndRun(level, ids, pairs, () => STEP)), random = seeded(8);
+        const jerky = report(createAndRun(level, ids, pairs, () => 0.004 + random() * 0.045));
+        assert.deepEqual(jerky, whole);
+    }
+});
+
+function createAndRun(level, ids, pairs, next) {
+    const run = createCrossing(braced(level, ids, pairs));
+    while (!isOver(run)) advance(run, next());
+    return run;
+}
+
+test('who falls lands in the water, laughs and is back at the start', () => {
+    const level = levelOf('brook'), run = createCrossing(decked(level, decksOf(level).get('5+3'))), events = [];
+    let lowest = 0, seconds = 0;
+    while (!isOver(run)) { stepCrossing(run); seconds += STEP; lowest = Math.min(lowest, run.y); events.push(...run.events.splice(0)); }
+    assert.equal(run.phase, 'back');
+    assert.ok(events.includes('snap') && events.filter((event) => event === 'splash').length === 1);
+    assert.ok(lowest > WATER - 1.5 && run.y === 0 && run.x < 0);
+    assert.ok(seconds < 9, `${seconds} s until the child builds on`);
+});
+
+// ---------- building ----------
+
+test('planks lie against an end, from either side, and fit nowhere when they are too long', () => {
+    const site = newSite(levelOf('stone')), id = (cells) => site.planks.find((plank) => plank.cells === cells).id;
+    assert.equal(equation(site), '? = 10');
+    assert.equal(slotFor(site, id(4), 1), 0);
+    assert.equal(slotFor(site, id(4), 9), 6);
+    assert.ok(lay(site, id(4), 9));
+    assert.equal(equation(site), '? + 4 = 10');
+    assert.ok(lay(site, id(3), 0));
+    assert.equal(equation(site), '3 + ? + 4 = 10');
+    assert.equal(slotFor(site, id(5), 4), null);
+    assert.deepEqual(misfit(site, id(5)), { sum: '3 + 4 + 5 = 12', by: '2' });
+    takePlank(site, id(3));
+    assert.ok(lay(site, id(6), 2));
+    assert.ok(isClosed(site));
+    assert.equal(equation(site), '6 + 4 = 10');
+});
+
+test('a plank that is short enough but has no place is not called too long', () => {
+    const site = newSite(levelOf('gorge')), of = (cells, nth = 0) => site.planks.filter((plank) => plank.cells === cells)[nth].id;
+    for (const [id, x] of [[of(3), 0], [of(4), 4], [of(3, 1), 12]]) assert.ok(lay(site, id, x));
+    takePlank(site, of(3)); // open: 0..3 and 7..9
+    assert.equal(openings(site).length, 2);
+    assert.equal(slotFor(site, of(5), 1), null);
+    assert.equal(misfit(site, of(5)), null);
+});
+
+test('struts join joints that can move, within reach, and go back to the stock', () => {
+    const site = decked(levelOf('hang'), decksOf(levelOf('hang')).get('3+4+3'));
+    assert.equal(strutFault(site, '0,3', '3,0'), null);
+    assert.equal(strutFault(site, '0,3', '10,3'), 'firm');
+    assert.equal(strutFault(site, '0,3', '7,0'), 'far');
+    assert.equal(strutFault(site, '3,0', '7,0'), 'deck');
+    assert.equal(strutFault(site, '3,0', '3,0'), 'same');
+    assert.ok(join(site, '0,3', '3,0'));
+    assert.equal(strutFault(site, '3,0', '0,3'), 'twice');
+    assert.ok(join(site, '10,3', '7,0'));
+    assert.equal(strutFault(site, '5,-3', '7,0'), 'none');
+    takeStrut(site, site.struts[0].id);
+    assert.equal(strutsLeft(site), 1);
+    takePlank(site, laidPlanks(site)[1].id); // both joints stay, a plank still ends there
+    assert.equal(site.struts.length, 1);
+    takePlank(site, laidPlanks(site)[1].id);
+    assert.equal(site.struts.length, 0, 'the joint is gone and its strut with it');
+});
+
+// ---------- what stands on the planks ----------
+
+test('every plank says its length, in the numbers of the grade and short enough for the pile', () => {
+    for (const grade of GRADES) {
+        const { max } = MATHS_BY_GRADE.findLast((row) => row.from <= grade);
+        for (let turn = 0; turn < 6; turn++) {
+            const random = seeded(grade * 10 + turn), level = LEVELS[(grade + turn * 3) % LEVELS.length];
+            const look = lookFor({ subject: 'math', grade, turn, gap: level.gap }), pile = dress(level, look, { subject: 'math', grade, random });
+            assert.deepEqual(pile.map((plank) => plank.cells).sort(), [...level.pile].sort());
+            const answers = new Map();
+            if (look.write === 'tasks') { const again = seeded(1); for (let i = 0; i < 20000; i++) { const task = mathsTask(grade, again); answers.set(task.question, Number(task.answer)); } }
+            for (const plank of pile) {
+                assert.ok(Math.abs(plank.value - plank.cells * look.unit) < 1e-9 && plank.value * 1 <= max);
+                assert.ok(plank.text.length <= LONGEST, plank.text);
+                if (plank.text !== numberText(plank.value) && answers.has(plank.text)) assert.equal(answers.get(plank.text), plank.value, plank.text);
+            }
+            assert.ok(level.gap * look.unit <= max, `grade ${grade}: a gap of ${level.gap * look.unit}`);
+        }
+    }
+});
+
+test('tasks are really used where a grade asks for them', () => {
+    for (const { from, looks } of BUILDER_BY_GRADE) {
+        looks.forEach((look, turn) => {
+            if (look.write !== 'tasks') return;
+            const level = levelOf('gorge'), pile = dress(level, lookFor({ subject: 'math', grade: from, turn, gap: level.gap }), { subject: 'math', grade: from, random: seeded(from) });
+            assert.ok(pile.filter((plank) => plank.text !== numberText(plank.value)).length >= 2, `grade ${from}: ${pile.map((plank) => plank.text)}`);
+        });
+    }
+});
+
+test('while the larger numbers of the year have not come up, the planks keep to those of the year before', () => {
+    const closed = ['math:range'];
+    for (let turn = 0; turn < 3; turn++) assert.deepEqual(lookFor({ subject: 'math', grade: 2, turn, gap: 10, closed }), lookFor({ subject: 'math', grade: 1, turn, gap: 10 }));
+});
+
+test('English and Italian dragons have the lengths written as words', () => {
+    for (const subject of ['english', 'italian']) {
+        for (const grade of [3, 4, 8]) {
+            for (const level of LEVELS) for (const turn of [0, 1]) {
+                const look = lookFor({ subject, grade, turn, gap: level.gap });
+                for (const plank of dress(level, look, { subject, grade, random: seeded(turn) })) assert.equal(plank.text, NUMBER_WORDS[subject][plank.value]);
+            }
+        }
+    }
+});
+
+test('decimals add up on the board without a stray digit', () => {
+    const level = levelOf('gorge');
+    for (const unit of [0.15, 0.125, 0.25]) {
+        const site = createSite(level, level.pile.map((cells) => ({ cells, value: cells * unit, text: '' })));
+        for (const id of decksOf(level).get('5+4+3')) lay(site, id, 0);
+        const [sum, gap] = equation(site).split(' = ');
+        assert.ok(Math.abs(sum.split(' + ').reduce((all, part) => all + Number(part.replace(',', '.')), 0) - Number(gap.replace(',', '.'))) < 1e-9, equation(site));
+        assert.ok(gapText(site).length <= 5);
+    }
+});
+
+test('what is said is short enough for two lines above the picture', () => {
+    const lines = [...LEVELS.map((level) => level.say), ...Object.values(BUILDER_TEXT.fault), ...Object.values(BUILDER_TEXT.fell), ...BUILDER_TEXT.go, ...BUILDER_TEXT.creak, ...BUILDER_TEXT.crossed,
+        BUILDER_TEXT.closed('225 + 375 + 300 = 900'), BUILDER_TEXT.long('225 + 375 + 450 = 1050', '150'), BUILDER_TEXT.noRoom, BUILDER_TEXT.open, BUILDER_TEXT.hint, BUILDER_TEXT.teachStrut];
+    for (const line of lines) assert.ok(line.length <= 84, `${line.length}: ${line}`);
+});
+
+// ---------- rounds ----------
+
+test('rounds grow with what the child has built and with the grade', () => {
+    assert.deepEqual(roundFor({ grade: 1, built: 0, random: seeded(1) }).map((level) => level.id), TRIPS[0].levels);
+    for (const grade of [...GRADES, undefined, '2', 'abc']) {
+        const trips = tripsFor(grade);
+        assert.ok(trips.length >= 3);
+        for (let built = 0; built < 12; built++) {
+            const levels = roundFor({ grade, built, random: seeded(built) });
+            assert.ok(levels.length >= 2 && levels.every(Boolean) && new Set(levels).size === levels.length);
+            assert.ok(levels.every((level) => trips.some((trip) => trip.levels.includes(level.id))));
+        }
+    }
+    assert.ok(tripsFor(4).length > tripsFor(1).length);
+});
+
+// Lays planks and struts blindly. A plank that does not fit goes back, so the deck gets closed in the end;
+// after a splash all struts and now and then a plank are taken off and laid anew.
+function buildBlindly(site, random) {
+    while (!isClosed(site)) {
+        const loose = site.planks.filter((plank) => plank.at === null), fitting = loose.filter((plank) => slotFor(site, plank.id, 0) !== null);
+        if (!fitting.length) takePlank(site, pick(random, laidPlanks(site)).id);
+        else lay(site, pick(random, fitting).id, random() * site.level.gap);
+    }
+    while (strutsLeft(site) > 0) {
+        const open = strutPairs(site);
+        if (!open.length) break;
+        join(site, ...pick(random, open));
+    }
+}
+
+test('building at random rarely wins a round, building with a plan always does', () => {
+    const random = seeded(77), ROUNDS = 60;
+    for (const trip of TRIPS) {
+        let won = 0;
+        for (let round = 0; round < ROUNDS; round++) {
+            let falls = 0;
+            for (const id of trip.levels) {
+                const site = newSite(levelOf(id));
+                while (falls < FALLS) {
+                    buildBlindly(site, random);
+                    if (testDrive(site).crossed) break;
+                    falls += 1;
+                    site.struts = [];
+                    if (random() < 0.5) takePlank(site, pick(random, laidPlanks(site)).id);
+                }
+            }
+            if (falls < FALLS) won += 1;
+        }
+        console.log(`# ${trip.levels.join(', ')}: random building wins ${won} of ${ROUNDS} rounds`);
+        assert.ok(won / ROUNDS <= 0.2, `${trip.levels}: ${won} of ${ROUNDS}`);
+    }
+});
+
+test('the hint shows a strut that can be laid, and following hints alone brings a bridge that holds', () => {
+    for (const level of LEVELS) {
+        for (const ids of decksOf(level).values()) {
+            const site = decked(level, ids);
+            for (let i = 0; i < level.struts; i++) {
+                const hint = hintFor(site);
+                if (!hint) break;
+                assert.equal(strutFault(site, hint.a, hint.b), null);
+                join(site, hint.a, hint.b);
+            }
+            assert.ok(testDrive(site).crossed, `${level.id}: ${ids} with ${site.struts.map((strut) => `${strut.a}–${strut.b}`)}`);
+        }
+    }
+});
