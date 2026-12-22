@@ -6,6 +6,7 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { placeOfUtm, toMap } from '../scripts/base-layer/project.mjs';
 import { createPainter, FINE } from '../scripts/base-layer/paint.mjs';
 import { joined, thinned, cutIntoPieces } from '../scripts/base-layer/ways.mjs';
+import { createMeasured, cornerSteps } from '../scripts/base-layer/heights.mjs';
 import { packBase } from '../scripts/base-layer/encode.mjs';
 import { openBase } from '../src/map/offline/reader.js';
 import { AREA_CLASSES } from '../src/map/offline/classes.js';
@@ -123,6 +124,8 @@ test('a line keeps its bends and loses the points between them', () => {
     assert.deepEqual(thinned(line, 0.1), line);
     assert.deepEqual(thinned([[0, 0], [5, 5]], 100), [[0, 0], [5, 5]]);
     assert.deepEqual(thinned([[0, 0], [50, 30], [0, 0]], 1), [[0, 0], [50, 30], [0, 0]], 'out and back the same way');
+    assert.deepEqual(thinned([[0, 0], [100, 1], [50, 0]], 2), [[0, 0], [100, 1], [50, 0]], 'out and half the way back: the far end stays');
+    assert.deepEqual(thinned([[0, 0], [100, 1], [50, 0], [51, 0.5], [52, 0]], 2), [[0, 0], [100, 1], [52, 0]]);
 });
 
 test('a line is cut where two pieces meet, and both parts hold the point on the edge', () => {
@@ -145,6 +148,38 @@ test('a line is cut where two pieces meet, and both parts hold the point on the 
     assert.deepEqual(cutIntoPieces([[5, 5]], extent), []);
 });
 
+test('measured heights are read between their values, also across two tiles; where one is missing there is no answer', () => {
+    const px = 4, measured = createMeasured(px);
+    // a slope over two tiles side by side: 10 m more with every value to the east, 1 m more to the south
+    const tile = (x) => Float32Array.from({ length: px * px }, (_, at) => 300 + 10 * (x * px + (at % px)) + Math.floor(at / px));
+    measured.add(5, 9, tile(5));
+    measured.add(6, 9, tile(6));
+    const slope = (u, v) => 300 + 10 * (u * px - 0.5) + ((v - 9) * px - 0.5);
+    for (const [u, v] of [[5.125, 9.125], [5.5, 9.5], [5.99, 9.4], [6, 9.5], [6.01, 9.6], [6.8, 9.8]]) assert.ok(Math.abs(measured.at(u, v) - slope(u, v)) < 1e-9, `${u}, ${v}`);
+    assert.equal(measured.at(5.05, 9.5), null, 'half a value from the western edge: the tile beside it is missing');
+    assert.equal(measured.at(5.5, 9.95), null);
+    assert.equal(measured.at(7.5, 9.5), null);
+    assert.throws(() => measured.add(1, 1, new Float32Array(5)), /values/);
+});
+
+test('the corners of a piece: whole steps; beyond the border the nearest height from inside, never a measured one', () => {
+    const side = 4, across = side + 1;
+    const metresAt = (i, j) => (i === 4 && j === 4 ? null : 500 + 7 * i + 100 * j); // one corner was not measured
+    const inside = (i) => i >= 2; // the border runs north to south
+    const steps = cornerSteps({ side, step: 2, metresAt, inside });
+    assert.equal(steps.length, across * across);
+    for (let j = 0; j < across; j++) {
+        for (let i = 0; i < across; i++) {
+            const from = i === 4 && j === 4 ? [3, 4] : [Math.max(2, i), j]; // the unmeasured corner takes its neighbour's
+            const wanted = Math.round((500 + 7 * from[0] + 100 * from[1]) / 2);
+            if (i === 4 && j === 4) assert.ok([wanted, Math.round((500 + 28 + 300) / 2)].includes(steps[j * across + i]), 'from the corner west of it or north of it');
+            else assert.equal(steps[j * across + i], wanted, `corner ${i}, ${j}`);
+        }
+    }
+    assert.deepEqual(cornerSteps({ side, step: 2, metresAt, inside: () => false }), new Int16Array(across * across), 'a piece with no corner inside');
+    assert.equal(cornerSteps({ side, step: 1, metresAt: () => -3.4, inside: () => true })[7], -3, 'below the sea');
+});
+
 test('from the survey\'s metres to the game: a wood with a pond and a road through it are found again at their place', async () => {
     const meta = { zoom: 11, cells: 128, heightCells: 64, heightStep: 2, extent: 4096, credit: 'made up', source: 'a test' };
     const middle = utmOf(48.9, 11.6), around = (half) => [[-half, -half], [half, -half], [half, half], [-half, half]].map(([e, n]) => [middle[0] + e, middle[1] + n]);
@@ -157,7 +192,17 @@ test('from the survey\'s metres to the game: a wood with a pond and a road throu
         for (const part of cutIntoPieces(thinned(points, 2), meta.extent)) lines.set(`${part.x}/${part.y}`, [...(lines.get(`${part.x}/${part.y}`) ?? []), { code, points: part.points }]);
     }
     for (const own of lines.values()) assert.equal(own.length, 1, 'the three stretches are one line, cut only where pieces meet');
-    const pieces = paint.pieces().map(({ x, y }) => ({ x, y, cells: paint.cellsOf(x, y), heights: new Int16Array((meta.heightCells + 1) ** 2).fill(190), lines: lines.get(`${x}/${y}`) ?? [] }));
+    // heights measured in tiles two levels up: 400 m at the west of the map tile the middle lies in, 3000 m more at its east – a steep made-up land
+    const up = 2 ** 2, measured = createMeasured(64), home = tileAt(48.9, 11.6, meta.zoom - 2), [hx, hy] = [Math.floor(home.x), Math.floor(home.y)];
+    for (let x = hx - 1; x <= hx + 1; x++) for (let y = hy - 1; y <= hy + 1; y++) measured.add(x, y, Float32Array.from({ length: 64 * 64 }, (_, at) => 400 + (3000 * ((x - hx) * 64 + (at % 64) + 0.5)) / 64));
+    const land = (i, j) => paint.cellsOf(Math.floor(i / meta.cells), Math.floor(j / meta.cells))[(j % meta.cells) * meta.cells + (i % meta.cells)];
+    const ratio = meta.cells / meta.heightCells;
+    const heightsFor = (x, y) => cornerSteps({
+        side: meta.heightCells, step: meta.heightStep,
+        metresAt: (i, j) => measured.at((x + i / meta.heightCells) / up, (y + j / meta.heightCells) / up),
+        inside: (i, j) => [[-1, -1], [0, -1], [-1, 0], [0, 0]].some(([di, dj]) => land(x * meta.cells + i * ratio + di, y * meta.cells + j * ratio + dj) > 0)
+    });
+    const pieces = paint.pieces().map(({ x, y }) => ({ x, y, cells: paint.cellsOf(x, y), heights: heightsFor(x, y), lines: lines.get(`${x}/${y}`) ?? [] }));
     const file = packBase({ meta, pieces, pack: (bytes) => new Uint8Array(gzipSync(bytes)) });
     const base = await openBase({ slice: async (from, to) => file.subarray(from, to), unpack: async (bytes) => new Uint8Array(gunzipSync(bytes)) });
 
@@ -173,5 +218,11 @@ test('from the survey\'s metres to the game: a wood with a pond and a road throu
     assert.deepEqual(under(1200, 10), ['minor', 'wood']);
     assert.deepEqual(under(-2500, 10), ['minor'], 'the road beyond the wood, in open land the file knows nothing about');
     assert.deepEqual(under(0, 1900), []);
-    assert.equal(base.heightAt(anchor.lat, anchor.lon), 380);
+    // in the wood the heights are the measured slope, to within a step; far outside the wood they are no longer measured
+    for (const [east, north] of [[0, 0], [700, -900], [-1200, 300]]) {
+        const { lat, lon } = placeOfUtm(middle[0] + east, middle[1] + north), at = tileAt(lat, lon, meta.zoom - 2);
+        assert.ok(Math.abs(base.heightAt(lat, lon) - (400 + 3000 * (at.x - hx))) <= meta.heightStep, `${east}, ${north}: ${base.heightAt(lat, lon)}`);
+    }
+    const outside = placeOfUtm(middle[0] - 1900, middle[1]), there = tileAt(outside.lat, outside.lon, meta.zoom - 2);
+    assert.ok(base.heightAt(outside.lat, outside.lon) - (400 + 3000 * (there.x - hx)) > 5, 'west of the wood the land falls, but the file holds the height of the wood\'s edge');
 });

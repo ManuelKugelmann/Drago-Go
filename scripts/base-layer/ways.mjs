@@ -1,5 +1,7 @@
 // Ways and streams -> the lines of the offline base map: stretches joined to long lines, fewer points, cut where
 // two pieces meet. Pure. Points are [x, y] in units of the whole map (see project.mjs): `extent` units a piece.
+// Stretches in tunnels must be left out before any of this: the file has no mark for them, and the game would
+// draw them on the land.
 
 const keyOf = ([x, y]) => `${x}/${y}`;
 
@@ -34,17 +36,19 @@ export function joined(lines) {
     return out;
 }
 
-/** Fewer points: none is left out that lies more than `gap` units off the line through its neighbours (Douglas–Peucker). */
+/** Fewer points: none is left out that lies more than `gap` units off the stretch between the points kept (Douglas–Peucker). */
 export function thinned(points, gap) {
     if (points.length < 3) return points;
     const keep = new Uint8Array(points.length), stack = [[0, points.length - 1]];
     keep[0] = keep[points.length - 1] = 1;
     while (stack.length) {
-        const [from, to] = stack.pop(), [ax, ay] = points[from], [bx, by] = points[to], long = Math.hypot(bx - ax, by - ay);
+        const [from, to] = stack.pop(), [ax, ay] = points[from], [bx, by] = points[to], square = (bx - ax) ** 2 + (by - ay) ** 2;
         let far = gap, at = -1;
         for (let n = from + 1; n < to; n++) {
             const [x, y] = points[n];
-            const away = long ? Math.abs((bx - ax) * (ay - y) - (ax - x) * (by - ay)) / long : Math.hypot(x - ax, y - ay);
+            // to the stretch itself, not to the endless line through it: a way that turns back keeps its far end
+            const along = square ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / square)) : 0;
+            const away = Math.hypot(x - ax - (bx - ax) * along, y - ay - (by - ay) * along);
             if (away > far) { far = away; at = n; }
         }
         if (at >= 0) { keep[at] = 1; stack.push([from, at], [at, to]); }
