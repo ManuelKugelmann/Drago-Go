@@ -58,6 +58,13 @@ for (const species of RIGGED) {
         });
         assert.ok(strideOf(rig) > 0.15 && strideOf(rig) < 0.4, String(strideOf(rig)));
     });
+    test(`${species}: flying, the wings beat up and down, the feet trail behind the hips, and the loop closes`, () => {
+        const round = Array.from({ length: 21 }, (_, i) => poseOf(rig, loopFrame(i / 20, { action: 'fly' })));
+        const [rootX, rootY] = rig.joints.wing, tips = round.map(({ wing }) => moved(wing, [rootX - 150, rootY])[1] - moved(wing, [rootX, rootY])[1]);
+        assert.ok(Math.min(...tips) < -60 && Math.max(...tips) > 40, `${Math.min(...tips)} ${Math.max(...tips)}`);
+        rig.joints.legs.forEach(([hip, foot], leg) => { for (const { body } of round) assert.ok(moved(body[1 + leg], foot)[0] < moved(body[1 + leg], hip)[0] - 0.5 * (foot[1] - hip[1])); });
+        assert.ok(near(round[0].wing, round.at(-1).wing, 1e-6));
+    });
 }
 
 test('it looks around by itself: rests, jumps, and the head comes after the eyes', () => {
