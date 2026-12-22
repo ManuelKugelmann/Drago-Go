@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { RIGGED } from '../src/data/dragonArt.js';
+import { act, createMotion, frameOf, lookAt, step, stillFrame } from '../src/dragons/painted/motion.js';
+import { createGaze, gazeOf, stepGaze } from '../src/dragons/painted/rig/gaze.js';
+import { poseOf } from '../src/dragons/painted/rig/pose.js';
+import { after, around, chain, follows, moved } from '../src/dragons/painted/rig/skin.js';
+import { seeded } from '../src/dragons/random.js';
+
+const near = (a, b, by = 1e-9) => a.every((v, i) => Math.abs(v - b[i]) <= by);
+const rigOf = (species) => JSON.parse(readFileSync(new URL(`../public/art/dragons/rig/${species}.json`, import.meta.url)));
+const rest = stillFrame({});
+
+test('a turn keeps its own point still and goes clockwise on the screen', () => {
+    const turn = around([10, 20], { turn: Math.PI / 2 });
+    assert.ok(near(moved(turn, [10, 20]), [10, 20]));
+    assert.ok(near(moved(turn, [11, 20]), [10, 21]));
+    assert.ok(near(moved(after(around([0, 0], { to: [5, 0] }), turn), [10, 20]), [15, 20]));
+});
+
+test('in a chain every bone hangs on the end of the one before', () => {
+    const joints = [[0, 0], [10, 0], [20, 0]], [first, second] = chain(joints, [0.4, 0.5]);
+    assert.ok(near(moved(first, joints[1]), moved(second, joints[1])));
+    assert.ok(near(follows([10, 0], [0, 0.3, 1, 0.7], [first, second]), moved(first, [10, 0])));
+});
+
+for (const species of RIGGED) {
+    const rig = rigOf(species), { points, follow } = rig.parts.body;
+    const place = (frame) => { const { body } = poseOf(rig, frame); return points.map((point, i) => follows(point, follow[i], body)); };
+    const strayed = (a, b) => a.map(([x, y], i) => Math.hypot(x - b[i][0], y - b[i][1]));
+    const tailFrom = 1 + rig.legs + rig.joints.neck.length; // bones: trunk, legs, neck, head, tail
+    const shareOf = (i, from, to) => follow[i].reduce((sum, v, k) => sum + (k % 2 === 0 && v >= from && v < to ? follow[i][k + 1] : 0), 0);
+
+    test(`${species}: its files are there and every point follows bones that exist, in shares that make a whole`, () => {
+        assert.ok(existsSync(new URL(`../public/art/dragons/rig/${species}.webp`, import.meta.url)));
+        const bones = poseOf(rig, rest);
+        for (const [name, moves] of [['body', bones.body], ['arm', bones.arm]]) for (const bone of rig.parts[name].follow) {
+            assert.ok(Math.abs(bone.reduce((sum, v, i) => sum + (i % 2 ? v : 0), 0) - 1) < 0.02);
+            assert.ok(bone.every((v, i) => i % 2 || moves[v]));
+        }
+    });
+    test(`${species}: a wagging tail moves neither head nor feet, a turning head moves no tail`, () => {
+        const calm = place(rest), wagging = strayed(calm, place({ ...rest, swing: 1.6, wag: 0 })), looking = strayed(calm, place({ ...rest, gaze: { eye: [1, 0], head: [1, 0.5] } }));
+        const largest = Math.max(...wagging);
+        assert.ok(largest > 8 && Math.max(...looking) > 5);
+        points.forEach((_, i) => {
+            if (shareOf(i, 1, tailFrom) > 0.97) assert.ok(wagging[i] < 0.06 * largest, `point ${points[i]} went ${wagging[i]}`);
+            if (shareOf(i, tailFrom, 99) > 0.97) assert.ok(looking[i] < 1, `point ${points[i]} went ${looking[i]}`);
+        });
+    });
+}
+
+test('it looks around by itself: rests, jumps, and the head comes after the eyes', () => {
+    const gaze = createGaze(seeded(3)), eyes = [];
+    let jumps = 0, resting = 0;
+    for (let i = 0; i < 1800; i++) {
+        const before = gaze.x;
+        stepGaze(gaze, 1 / 60);
+        const by = Math.abs(gaze.x - before), { eye, head } = gazeOf(gaze);
+        if (by > 0.1) jumps += 1;
+        if (by < 0.004) resting += 1;
+        assert.ok([...eye, ...head].every((v) => Math.abs(v) <= 1));
+        eyes.push(eye[0]);
+    }
+    assert.ok(jumps >= 5 && resting > 1200, `${jumps} ${resting}`);
+    assert.ok(Math.max(...eyes) - Math.min(...eyes) > 0.8);
+});
+
+test('it follows a finger, also when it is turned round', () => {
+    for (const side of [1, -1]) {
+        const motion = createMotion({}, seeded(5));
+        motion.side = side;
+        lookAt(motion, { x: 1, y: 0 });
+        for (let i = 0; i < 20; i++) step(motion, 1 / 60);
+        assert.ok(frameOf(motion).gaze.eye[0] * motion.side > 0.3);
+    }
+});
+
+test('joy lifts the arms and lets them down again', () => {
+    const motion = createMotion({}, seeded(5)), joys = [];
+    act(motion, 'happy');
+    for (let i = 0; i < 240; i++) { step(motion, 1 / 60); joys.push(frameOf(motion).joy); }
+    assert.ok(Math.max(...joys) > 0.95 && joys.at(-1) === 0);
+    assert.ok(joys.every((joy, i) => !i || Math.abs(joy - joys[i - 1]) < 0.15));
+});

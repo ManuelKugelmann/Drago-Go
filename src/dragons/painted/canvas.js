@@ -2,12 +2,13 @@
 // The canvases have their size at once; the painting appears on them as soon as its sheet has loaded.
 import { hashText, seeded } from '../random.js';
 import { createFigure } from './figure.js';
-import { act, createMotion, frameOf, loopFrame, setLook, step, stillFrame } from './motion.js';
-import { sheetOf } from './sheets.js';
+import { act, createMotion, frameOf, lookAt, loopFrame, setLook, step, stillFrame } from './motion.js';
+import { partsOf, sheetOf } from './sheets.js';
 
 const MAX_FRAME = 0.05; // a longer gap (tab was hidden) counts as this many seconds
 const STILL_RATIO = 3, LIVE_RATIO = 2;
 const LIVE_ASPECT = 1.5;
+const WATCH_MS = 1600; // so long it keeps looking where a finger was
 // Where the feet stand and how tall the dragon is, as shares of the picture's height.
 export const SQUARE = { floor: 0.86, height: 0.8 };
 export const COMPACT = { floor: 0.93, height: 0.86 }; // on the map, with a halo
@@ -56,7 +57,7 @@ export function paintedStripSteps(dragon, size, { frames = 8, seconds = 2.4, ...
 }
 
 export function mountPainted(container, dragon, options, onFail) {
-    let current = { ...options }, figure = null, width = 0, height = 0, ratio = 1, last = 0, frame = 0, onScreen = true, gone = false;
+    let current = { ...options }, figure = null, parts = null, touched = 0, width = 0, height = 0, ratio = 1, last = 0, frame = 0, onScreen = true, gone = false;
     const motion = createMotion(current, seeded((dragon.seed ^ hashText('motion')) >>> 0));
     const canvas = document.createElement('canvas');
     canvas.style.cssText = `display:block;width:100%;aspect-ratio:${LIVE_ASPECT}`;
@@ -67,11 +68,12 @@ export function mountPainted(container, dragon, options, onFail) {
         width = canvas.clientWidth || 200;
         height = width / LIVE_ASPECT;
         ratio = ratioOf(LIVE_RATIO);
-        if (sheet.state === 'ready') figure = createFigure(sheet.image, dragon, { height: LIVE.height * height * ratio, growth: current.growth });
+        if (sheet.state === 'ready') figure = createFigure(sheet.image, dragon, { height: LIVE.height * height * ratio, growth: current.growth, parts });
         if (current.ground) container.style.setProperty('--dragon-floor', `${(LIVE.floor * 100).toFixed(1)}%`);
     }
 
     function tick(ms) {
+        if (motion.target && ms - touched > WATCH_MS) lookAt(motion, null);
         step(motion, Math.min(MAX_FRAME, Math.max(0, (ms - last) / 1000)));
         last = ms;
         const wide = Math.round(width * ratio), tall = Math.round(height * ratio);
@@ -82,6 +84,16 @@ export function mountPainted(container, dragon, options, onFail) {
         current.onPaint?.(ms);
         frame = requestAnimationFrame(tick);
     }
+
+    // It looks where the finger is.
+    function watch({ clientX, clientY }) {
+        const box = canvas.getBoundingClientRect();
+        if (!box.width) return;
+        touched = performance.now();
+        lookAt(motion, { x: (clientX - box.left - box.width * 0.6) / box.width, y: (clientY - box.top - box.height * 0.35) / box.height });
+    }
+    window.addEventListener('pointerdown', watch, { passive: true });
+    window.addEventListener('pointermove', watch, { passive: true });
 
     // The loop only runs while the dragon can be seen.
     function run() {
@@ -96,6 +108,7 @@ export function mountPainted(container, dragon, options, onFail) {
     document.addEventListener('visibilitychange', run);
     layout();
     run();
+    partsOf(dragon).then((found) => { if (found && !gone) { parts = found; layout(); } });
     sheet.ready.then((worked) => {
         if (gone) return;
         if (!worked) return onFail();
@@ -117,6 +130,8 @@ export function mountPainted(container, dragon, options, onFail) {
             watcher.disconnect();
             resizer.disconnect();
             document.removeEventListener('visibilitychange', run);
+            window.removeEventListener('pointerdown', watch);
+            window.removeEventListener('pointermove', watch);
             canvas.remove();
         },
     };

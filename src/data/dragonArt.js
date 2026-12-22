@@ -3,6 +3,9 @@
 // the cell's height). BOXES: where each figure lies in its cell: [left, top, right, bottom] as shares of the cell.
 export const SHEET = { columns: 3, rows: 2, cells: ["stand", "blink", "sit", "sleep", "cheer", "hungry"], floor: 0.93 };
 
+// Species that also have parts on bones (public/art/dragons/rig/, written by scripts/cut-rig.py).
+export const RIGGED = ["seerosenschweif"];
+
 export const BOXES = {
   "blattwedel": {"stand": [0.141, 0.132, 0.857, 0.931], "blink": [0.141, 0.132, 0.857, 0.931], "sit": [0.176, 0.286, 0.824, 0.931], "sleep": [0.016, 0.551, 0.984, 0.931], "cheer": [0.121, 0.228, 0.879, 0.931], "hungry": [0.136, 0.259, 0.862, 0.931]},
   "duenenhuepfer": {"stand": [0.136, 0.132, 0.862, 0.931], "blink": [0.136, 0.132, 0.862, 0.931], "sit": [0.181, 0.304, 0.819, 0.931], "sleep": [0.013, 0.547, 0.984, 0.931], "cheer": [0.154, 0.167, 0.846, 0.931], "hungry": [0.181, 0.279, 0.819, 0.931]},

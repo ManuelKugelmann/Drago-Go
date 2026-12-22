@@ -2,6 +2,7 @@
 // on the ground squashed, lifted or turned.
 import { BOXES, SHEET } from '../../data/dragonArt.js';
 import { hashText, seeded } from '../random.js';
+import { drawRig, tintOf } from './rig/draw.js';
 
 const STAND = 0.8; // height of the standing dragon in its cell of the sheet
 const COLUMN = 3, ROW = 3; // px: the picture is bent in strips this wide
@@ -11,11 +12,13 @@ const NARROW = 0.5; // a dragon that turns round gets no narrower than this and 
 const DUCK = 0.1;
 const HALO = 'rgba(255,252,240,0.9)';
 
-/** What sets this one dragon apart from others of its species, and what its growth does. -> { filter, tall, wide } */
+/** What sets this one dragon apart from others of its species, and what its growth does. -> { filter, tint, tall, wide } */
 export function individual(dragon, growth = 0.3) {
     const chance = seeded((dragon.seed ^ hashText(dragon.species)) >>> 0), spread = (by) => (chance() - 0.5) * 2 * by;
+    const hue = spread(5), colour = 1 + spread(0.12), light = 1 + spread(0.08);
     return {
-        filter: `hue-rotate(${spread(5).toFixed(1)}deg) saturate(${(1 + spread(0.12)).toFixed(2)}) brightness(${(1 + spread(0.08)).toFixed(2)})`,
+        filter: `hue-rotate(${hue.toFixed(1)}deg) saturate(${colour.toFixed(2)}) brightness(${light.toFixed(2)})`,
+        tint: { hue, colour, light },
         tall: 0.9 + 0.1 * Math.min(1, Math.max(0, growth)),
         wide: 1 + spread(0.04),
     };
@@ -29,13 +32,16 @@ const blank = (canvas, width, height) => {
 };
 let bentTail = null, bent = null; // shared scratch canvases
 
+const ON_BONES = new Set(['stand', 'blink', 'cheer']); // these are drawn from the parts where a species has them
+
 /**
- * image: the loaded sheet. dragon: { species, seed }. height: how tall it stands, in px of the target canvas.
+ * image: the loaded sheet. parts: { image, rig } of the species, if it has them (rig/). dragon: { species, seed }. height: how tall it stands, in px of the target canvas.
  * -> draw(ctx, frame, x, floor, { halo }) paints a frame of motion.js with its feet at x, floor.
  */
-export function createFigure(image, dragon, { height, growth }) {
+export function createFigure(image, dragon, { height, growth, parts = null }) {
     const self = individual(dragon, growth);
     const side = image.naturalWidth / SHEET.columns, scale = (height * self.tall) / (STAND * side);
+    const tint = parts && tintOf(self.tint), rigScale = parts && (height * self.tall) / (parts.rig.box[3] - parts.rig.box[1]);
     const cut = new Map(); // cell -> its picture at the size and in the colours of this dragon
 
     function pictureOf(cell) {
@@ -107,14 +113,16 @@ export function createFigure(image, dragon, { height, growth }) {
     }
 
     return function draw(ctx, frame, x, floor, { halo = false, ground = false } = {}) {
-        const picture = pictureOf(frame.cell), shape = bend(picture, frame);
-        const up = 1 - frame.squash - DUCK * (1 - Math.abs(frame.flip)) + (frame.cell === 'sleep' ? BREATH_ASLEEP : BREATH_UP) * frame.breath;
+        const rigged = parts && ON_BONES.has(frame.cell) ? drawRig(parts, frame, rigScale, tint) : null;
+        const [left, , right] = rigged ? parts.rig.box : [];
+        const picture = rigged ? { width: (right - left) * rigScale * self.wide, height: height * self.tall } : pictureOf(frame.cell), shape = rigged ? null : bend(picture, frame);
+        const up = 1 - frame.squash - DUCK * (1 - Math.abs(frame.flip)) + (rigged ? 0 : frame.cell === 'sleep' ? BREATH_ASLEEP : BREATH_UP) * frame.breath;
         const turned = Math.abs(frame.flip), flip = (frame.flip < 0 ? -1 : 1) * (NARROW + (1 - NARROW) * turned);
         shadow(ctx, picture, frame, x, floor, ground);
         ctx.save();
         ctx.translate(x, floor - frame.hop * height);
         ctx.scale(flip * (1 + 0.6 * frame.squash), up);
-        const put = () => ctx.drawImage(shape.canvas, 0, 0, shape.width, shape.height, -shape.width / 2, -(shape.height - shape.margin), shape.width, shape.height);
+        const put = () => (rigged ? ctx.drawImage(rigged.canvas, 0, 0, rigged.side, rigged.side, (-rigged.side / 2) * self.wide, -rigged.floor, rigged.side * self.wide, rigged.side) : ctx.drawImage(shape.canvas, 0, 0, shape.width, shape.height, -shape.width / 2, -(shape.height - shape.margin), shape.width, shape.height));
         if (halo) {
             ctx.shadowColor = HALO;
             ctx.shadowBlur = height * 0.05;

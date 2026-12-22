@@ -1,5 +1,5 @@
 // Loads the painted sheets (public/art/dragons/), each once and only when a dragon of that species is to be seen.
-import { BOXES } from '../../data/dragonArt.js';
+import { BOXES, RIGGED } from '../../data/dragonArt.js';
 
 const sheets = new Map(); // species -> { image, state: 'loading' | 'ready' | 'failed', ready: Promise<boolean> }
 
@@ -21,4 +21,19 @@ export function sheetOf(dragon) {
         sheets.set(dragon.species, sheet);
     }
     return sheet;
+}
+
+const rigs = new Map(); // species -> Promise of { image, rig } or null
+
+/** The parts on bones of this dragon's species, for a dragon that moves: a promise of { image, rig }, null where there are none. */
+export function partsOf({ species }) {
+    if (!RIGGED.includes(species)) return Promise.resolve(null);
+    let parts = rigs.get(species);
+    if (!parts) {
+        const image = new Image(), address = `${import.meta.env.BASE_URL}art/dragons/rig/${species}`;
+        image.src = `${address}.webp`;
+        parts = Promise.all([image.decode(), fetch(`${address}.json`).then((answer) => answer.json())]).then(([, rig]) => ({ image, rig }), () => { rigs.delete(species); return null; });
+        rigs.set(species, parts);
+    }
+    return parts;
 }
