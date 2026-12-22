@@ -12,4 +12,15 @@ export const alike = (a, b, field) => a.de === b.de || fitting(a, field).include
 export const unlike = (word, list, field) => list.filter((each) => each !== word && !alike(word, each, field));
 
 /** `list` without every word that is alike to one before it: a board on which each card has one partner only. */
-export const apart = (list, field) => list.reduce((kept, word) => (kept.some((each) => alike(each, word, field)) ? kept : [...kept, word]), []);
+export function apart(list, field) {
+    // of the words kept so far: their German, their text, and every text that fits them – `alike` in one pass
+    const names = new Set(), texts = new Set(), fits = new Set();
+    return list.filter((word) => {
+        const own = fitting(word, field);
+        if (names.has(word.de) || fits.has(word[field]) || own.some((text) => texts.has(text))) return false;
+        names.add(word.de);
+        for (const text of own) fits.add(text);
+        if (word[field]) texts.add(word[field]);
+        return true;
+    });
+}

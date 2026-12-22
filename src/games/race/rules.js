@@ -4,7 +4,8 @@
 import { newTask, remembered } from '../../tasks/tasks.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 import { LANGUAGE_KINDS } from '../../data/tasks/index.js';
-import { CLOSE_WORDS, KINDS_WITH_OVERLAP } from '../../data/closeWords.js';
+import { KINDS_WITH_OVERLAP } from '../../data/tasks/overlap.js';
+import { alike } from '../../tasks/alike.js';
 
 /** A gate's board holds two lines of this many characters; longer answers are not asked here. */
 export const BOARD_LINE = 13;
@@ -46,23 +47,24 @@ export function boardLines(text) {
 const startOf = (kind) => LANGUAGE_KINDS[kind].question.split('{')[0];
 const OVERLAPPING = KINDS_WITH_OVERLAP.map(startOf);
 
-// foreign word -> the German words it stands for in the word lists
-const GERMAN_FOR = new Map();
-for (const kind of Object.values(LANGUAGE_KINDS)) {
-    for (const word of kind.lists?.flat() ?? []) GERMAN_FOR.set(word[kind.field], [...(GERMAN_FOR.get(word[kind.field]) ?? []), word.de]);
-}
-const TRANSLATIONS = [...new Set(Object.values(LANGUAGE_KINDS).filter((kind) => kind.lists).map((kind) => kind.question))]
-    .map((question) => question.split('{de}'));
-const close = (a, b) => a === b || CLOSE_WORDS.some((row) => row.includes(a) && row.includes(b));
+// The translation questions: how each is asked, and all words of its language. Which words can be taken for each
+// other says src/tasks/alike.js, from the `also` of the word lists – the one place for it.
+const LISTED = Object.values(LANGUAGE_KINDS).filter((kind) => kind.lists);
+const TRANSLATIONS = [...new Set(LISTED.map((kind) => kind.question))].map((question) => {
+    const { field } = LISTED.find((kind) => kind.question === question);
+    return { ask: question.split('{de}'), field, words: LISTED.filter((kind) => kind.field === field).flatMap((kind) => kind.lists.flat()) };
+});
 
 /** True when two of the answers could be right for the question. */
 export function ambiguous(task) {
     if (OVERLAPPING.some((start) => task.question.startsWith(start))) return true;
     if (task.also?.some((other) => task.choices.includes(other))) return true; // the task itself names a second right answer
-    for (const [before, after] of TRANSLATIONS) {
+    for (const { ask: [before, after], field, words } of TRANSLATIONS) {
         if (!task.question.startsWith(before) || !task.question.endsWith(after)) continue;
-        const word = task.question.slice(before.length, -after.length);
-        for (const choice of task.choices) if (choice !== task.answer && (GERMAN_FOR.get(choice) ?? []).some((german) => close(german, word))) return true;
+        const german = task.question.slice(before.length, -after.length);
+        const asked = words.filter((word) => word.de === german);
+        const wrong = words.filter((word) => word[field] !== task.answer && task.choices.includes(word[field]));
+        if (asked.some((word) => wrong.some((other) => alike(word, other, field)))) return true;
     }
     return false;
 }
