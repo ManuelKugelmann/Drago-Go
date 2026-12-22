@@ -1,0 +1,129 @@
+// Paints one moment of a painted dragon: takes its picture from the sheet, bends it (tail, breath, lean), and sets it
+// on the ground squashed, lifted or turned.
+import { BOXES, SHEET } from '../../data/dragonArt.js';
+import { hashText, seeded } from '../random.js';
+
+const STAND = 0.8; // height of the standing dragon in its cell of the sheet
+const COLUMN = 3, ROW = 3; // px: the picture is bent in strips this wide
+const TAIL_ENDS = 0.42; // the tail lies in this left share of the picture
+const TAIL_SWING = 0.035, WING_BEAT = 0.05, BULGE = 0.018, LEAN = 0.022, BREATH_UP = 0.012, BREATH_ASLEEP = 0.035; // shares of the figure's size
+const NARROW = 0.5; // a dragon that turns round gets no narrower than this and ducks a little, so it never looks like paper
+const DUCK = 0.1;
+const HALO = 'rgba(255,252,240,0.9)';
+
+/** What sets this one dragon apart from others of its species, and what its growth does. -> { filter, tall, wide } */
+export function individual(dragon, growth = 0.3) {
+    const chance = seeded((dragon.seed ^ hashText(dragon.species)) >>> 0), spread = (by) => (chance() - 0.5) * 2 * by;
+    return {
+        filter: `hue-rotate(${spread(5).toFixed(1)}deg) saturate(${(1 + spread(0.12)).toFixed(2)}) brightness(${(1 + spread(0.08)).toFixed(2)})`,
+        tall: 0.9 + 0.1 * Math.min(1, Math.max(0, growth)),
+        wide: 1 + spread(0.04),
+    };
+}
+
+const blank = (canvas, width, height) => {
+    if (canvas.width < width || canvas.height < height) { canvas.width = Math.max(canvas.width, width); canvas.height = Math.max(canvas.height, height); }
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    return ctx;
+};
+let bentTail = null, bent = null; // shared scratch canvases
+
+/**
+ * image: the loaded sheet. dragon: { species, seed }. height: how tall it stands, in px of the target canvas.
+ * -> draw(ctx, frame, x, floor, { halo }) paints a frame of motion.js with its feet at x, floor.
+ */
+export function createFigure(image, dragon, { height, growth }) {
+    const self = individual(dragon, growth);
+    const side = image.naturalWidth / SHEET.columns, scale = (height * self.tall) / (STAND * side);
+    const cut = new Map(); // cell -> its picture at the size and in the colours of this dragon
+
+    function pictureOf(cell) {
+        let picture = cut.get(cell);
+        if (!picture) {
+            const index = SHEET.cells.indexOf(cell), [left, top, right, bottom] = BOXES[dragon.species][cell].map((share) => share * side);
+            picture = document.createElement('canvas');
+            picture.width = Math.max(1, Math.round((right - left) * scale * self.wide));
+            picture.height = Math.max(1, Math.round((bottom - top) * scale));
+            const ctx = picture.getContext('2d');
+            ctx.imageSmoothingQuality = 'high';
+            ctx.filter = self.filter;
+            ctx.drawImage(image, (index % SHEET.columns) * side + left, Math.floor(index / SHEET.columns) * side + top, right - left, bottom - top, 0, 0, picture.width, picture.height);
+            cut.set(cell, picture);
+        }
+        return picture;
+    }
+
+    // Bends the picture: first its columns up and down (tail, wings), then its rows sideways (breath, lean).
+    // -> the canvas and the empty margin around the figure in it
+    function bend(picture, frame) {
+        const { width, height: tall } = picture, margin = Math.ceil(0.12 * tall);
+        const wings = frame.cell === 'cheer', asleep = frame.cell === 'sleep';
+        bentTail ??= document.createElement('canvas');
+        bent ??= document.createElement('canvas');
+        const first = blank(bentTail, width + 2 * margin, tall + 2 * margin);
+        for (let x = 0; x < width; x += COLUMN) {
+            const u = (x + COLUMN / 2) / width, w = Math.min(COLUMN, width - x);
+            const reach = wings ? Math.max(0, Math.abs(2 * u - 1) - 0.35) ** 2 * WING_BEAT * 2 : asleep ? 0 : Math.max(0, 1 - u / TAIL_ENDS) ** 2 * TAIL_SWING;
+            first.drawImage(picture, x, 0, w, tall, margin + x, margin + reach * tall * frame.tail, w, tall);
+        }
+        const second = blank(bent, width + 2 * margin, tall + 2 * margin), whole = width + 2 * margin;
+        for (let y = 0; y < tall + 2 * margin; y += ROW) {
+            const v = Math.min(1, Math.max(0, (y - margin) / tall)); // 0 at the horns, 1 at the feet
+            const wider = 1 + BULGE * frame.breath * Math.sin(Math.PI * Math.min(1, v * 1.05)) ** 2;
+            const shift = asleep ? 0 : LEAN * tall * frame.lean * (1 - v) ** 2;
+            second.drawImage(bentTail, 0, y, whole, ROW, (whole * (1 - wider)) / 2 + shift, y, whole * wider, ROW);
+        }
+        return { canvas: bent, width: whole, height: tall + 2 * margin, margin };
+    }
+
+    function shadow(ctx, picture, frame, x, floor, strong) {
+        const near = 1 - Math.min(0.6, frame.hop * 4), rx = picture.width * (frame.cell === 'cheer' ? 0.28 : 0.42) * near, ry = rx * 0.2;
+        const tone = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+        tone.addColorStop(0, `rgba(6,8,28,${(strong ? 0.5 : 0.3) * near})`);
+        tone.addColorStop(0.55, `rgba(6,8,28,${(strong ? 0.3 : 0.17) * near})`);
+        tone.addColorStop(1, 'rgba(6,8,28,0)');
+        ctx.save();
+        ctx.translate(x, floor - ry * 0.25);
+        ctx.scale(rx, ry);
+        ctx.fillStyle = tone;
+        ctx.beginPath();
+        ctx.arc(0, 0, 1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function berry(ctx, { way, size }, picture, x, floor, side) {
+        const r = height * 0.055 * Math.sqrt(size), out = 1 - way, mouthX = picture.width * 0.4, mouthY = picture.height * 0.66;
+        const bx = x + side * (mouthX + height * 0.35 * out), by = floor - mouthY * way - height * 0.3 * Math.sin(Math.PI * way) - r * out;
+        const dot = (dx, dy, radius, colour) => { ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(bx + dx * r, by + dy * r, radius * r, 0, Math.PI * 2); ctx.fill(); };
+        dot(0, 0, 1.18, '#3b1030');
+        dot(0, 0, 1, '#ff5d8f');
+        dot(-0.3, -0.3, 0.28, '#ffc2d6');
+        ctx.fillStyle = '#7be08a';
+        ctx.beginPath();
+        ctx.ellipse(bx + 0.4 * r, by - r, 0.6 * r, 0.28 * r, -0.6, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    return function draw(ctx, frame, x, floor, { halo = false, ground = false } = {}) {
+        const picture = pictureOf(frame.cell), shape = bend(picture, frame);
+        const up = 1 - frame.squash - DUCK * (1 - Math.abs(frame.flip)) + (frame.cell === 'sleep' ? BREATH_ASLEEP : BREATH_UP) * frame.breath;
+        const turned = Math.abs(frame.flip), flip = (frame.flip < 0 ? -1 : 1) * (NARROW + (1 - NARROW) * turned);
+        shadow(ctx, picture, frame, x, floor, ground);
+        ctx.save();
+        ctx.translate(x, floor - frame.hop * height);
+        ctx.scale(flip * (1 + 0.6 * frame.squash), up);
+        const put = () => ctx.drawImage(shape.canvas, 0, 0, shape.width, shape.height, -shape.width / 2, -(shape.height - shape.margin), shape.width, shape.height);
+        if (halo) {
+            ctx.shadowColor = HALO;
+            ctx.shadowBlur = height * 0.05;
+            put();
+            put();
+            ctx.shadowColor = 'transparent';
+        }
+        put();
+        ctx.restore();
+        if (frame.berry) berry(ctx, frame.berry, picture, x, floor, Math.sign(flip));
+    };
+}

@@ -57,12 +57,11 @@ setArt(app.querySelector('.start'), { day: 'start', dusk: 'start-dusk', night: '
 
 // A live dragon greets the child: one of its own dragons, as big as it has grown, or – before the first
 // friend – a different stranger on every visit. The emoji stays if the rig fails.
-Promise.all([import('./dragons/canvas.js'), import('./storage/storage.js'), import('./care/growth.js'), import('./map/needs.js')]).then(async ([{ mountDragon }, { load }, { growthOf }, { needing, needLine }]) => {
+Promise.all([import('./dragons/canvas.js'), import('./storage/storage.js'), import('./care/growth.js'), import('./map/needs.js'), import('./data/dragons.js')]).then(async ([{ mountDragon }, { load }, { growthOf }, { needing, needLine }, { pickSpecies }]) => {
     const stage = app.querySelector('.start-dragon');
     if (!stage) return;
-    const categories = ['ice', 'desert', 'forest', 'water', 'fire', 'mountain'];
-    const seed = Math.floor(Math.random() * 0xffffffff);
-    let greeter = { seed, species: 'greeter', category: categories[seed % categories.length] };
+    const seed = Math.floor(Math.random() * 0xffffffff), species = pickSpecies(Math.random());
+    let greeter = { seed, species: species.id, category: species.category };
     let growth = 0.35;
     const [friends, growthBook, care] = await Promise.all([load('friends', []), load('growth', {}), load('care', {})]);
     let mood = 'happy';

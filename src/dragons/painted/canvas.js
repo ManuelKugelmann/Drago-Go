@@ -1,0 +1,123 @@
+// The painted dragon on a canvas: a still picture, a strip of an idle loop, and a live animated view.
+// The canvases have their size at once; the painting appears on them as soon as its sheet has loaded.
+import { hashText, seeded } from '../random.js';
+import { createFigure } from './figure.js';
+import { act, createMotion, frameOf, loopFrame, setLook, step, stillFrame } from './motion.js';
+import { sheetOf } from './sheets.js';
+
+const MAX_FRAME = 0.05; // a longer gap (tab was hidden) counts as this many seconds
+const STILL_RATIO = 3, LIVE_RATIO = 2;
+const LIVE_ASPECT = 1.5;
+// Where the feet stand and how tall the dragon is, as shares of the picture's height.
+export const SQUARE = { floor: 0.86, height: 0.8 };
+export const COMPACT = { floor: 0.93, height: 0.86 }; // on the map, with a halo
+export const LIVE = { floor: 0.95, height: 0.88 };
+
+const ratioOf = (most) => Math.min(window.devicePixelRatio || 1, most);
+
+export function paintedImage(dragon, size, options = {}, onFail) {
+    const canvas = document.createElement('canvas'), pixels = Math.round(size * ratioOf(STILL_RATIO));
+    const place = options.compact ? COMPACT : SQUARE;
+    canvas.width = canvas.height = pixels;
+    canvas.style.width = canvas.style.height = `${size}px`;
+    const sheet = sheetOf(dragon);
+    const paint = () => createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth })(
+        canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { halo: !!options.compact });
+    if (sheet.state === 'ready') paint();
+    else sheet.ready.then((worked) => (worked ? paint() : onFail(canvas)));
+    return canvas;
+}
+
+/** next() paints one picture of the loop; while the sheet is still loading it paints nothing and says there is more to come. */
+export function paintedStripSteps(dragon, size, { frames = 8, seconds = 2.4, ...options } = {}, onFail) {
+    const canvas = document.createElement('canvas'), pixels = Math.round(size * ratioOf(LIVE_RATIO));
+    const place = options.compact ? COMPACT : SQUARE;
+    canvas.width = pixels * frames;
+    canvas.height = pixels;
+    canvas.style.cssText = `display:block;width:${size * frames}px;height:${size}px`;
+    const sheet = sheetOf(dragon);
+    let figure = null, at = 0, instead = null;
+    const next = () => {
+        if (sheet.state === 'loading') return true;
+        if (sheet.state === 'failed') { instead ??= onFail(canvas); return instead(); }
+        if (at >= frames) return false;
+        figure ??= createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth });
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(at * pixels, 0, pixels, pixels);
+        ctx.clip();
+        figure(ctx, loopFrame(at / frames, options), (at + 0.5) * pixels, place.floor * pixels, { halo: !!options.compact });
+        ctx.restore();
+        at += 1;
+        return true;
+    };
+    return { canvas, frames, seconds, next };
+}
+
+export function mountPainted(container, dragon, options, onFail) {
+    let current = { ...options }, figure = null, width = 0, height = 0, ratio = 1, last = 0, frame = 0, onScreen = true, gone = false;
+    const motion = createMotion(current, seeded((dragon.seed ^ hashText('motion')) >>> 0));
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = `display:block;width:100%;aspect-ratio:${LIVE_ASPECT}`;
+    container.append(canvas);
+    const sheet = sheetOf(dragon);
+
+    function layout() {
+        width = canvas.clientWidth || 200;
+        height = width / LIVE_ASPECT;
+        ratio = ratioOf(LIVE_RATIO);
+        if (sheet.state === 'ready') figure = createFigure(sheet.image, dragon, { height: LIVE.height * height * ratio, growth: current.growth });
+        if (current.ground) container.style.setProperty('--dragon-floor', `${(LIVE.floor * 100).toFixed(1)}%`);
+    }
+
+    function tick(ms) {
+        step(motion, Math.min(MAX_FRAME, Math.max(0, (ms - last) / 1000)));
+        last = ms;
+        const wide = Math.round(width * ratio), tall = Math.round(height * ratio);
+        if (canvas.width !== wide || canvas.height !== tall) { canvas.width = wide; canvas.height = tall; }
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, wide, tall);
+        figure(ctx, frameOf(motion), wide / 2, LIVE.floor * tall, { ground: !!current.ground });
+        current.onPaint?.(ms);
+        frame = requestAnimationFrame(tick);
+    }
+
+    // The loop only runs while the dragon can be seen.
+    function run() {
+        const wanted = figure && onScreen && !document.hidden && !gone;
+        if (wanted && !frame) { last = performance.now(); frame = requestAnimationFrame(tick); }
+        if (!wanted && frame) { cancelAnimationFrame(frame); frame = 0; }
+    }
+    const watcher = new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; run(); });
+    const resizer = new ResizeObserver(layout);
+    watcher.observe(canvas);
+    resizer.observe(canvas);
+    document.addEventListener('visibilitychange', run);
+    layout();
+    run();
+    sheet.ready.then((worked) => {
+        if (gone) return;
+        if (!worked) return onFail();
+        layout();
+        run();
+    });
+
+    return {
+        set(changes) {
+            const grown = changes.growth != null && changes.growth !== current.growth;
+            current = { ...current, ...changes };
+            setLook(motion, changes);
+            if (grown) layout();
+        },
+        action(name) { act(motion, name); },
+        destroy() {
+            gone = true;
+            run();
+            watcher.disconnect();
+            resizer.disconnect();
+            document.removeEventListener('visibilitychange', run);
+            canvas.remove();
+        },
+    };
+}

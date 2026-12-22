@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { BOXES, SHEET } from '../src/data/dragonArt.js';
+import { SPECIES } from '../src/data/dragons.js';
+import { act, cellFor, createMotion, frameOf, loopFrame, setLook, step, stillFrame } from '../src/dragons/painted/motion.js';
+
+const STEP = 1 / 60;
+const run = (motion, seconds, see = () => {}) => { for (let t = 0; t < seconds; t += STEP) { step(motion, STEP); see(frameOf(motion)); } };
+const motionOf = (look = {}) => createMotion(look, () => 0.5);
+
+test('every species has a painted sheet, and every figure lies inside its cell with its feet on the floor line', () => {
+    for (const { id } of SPECIES) {
+        assert.ok(existsSync(new URL(`../public/art/dragons/${id}.webp`, import.meta.url)), id);
+        for (const cell of SHEET.cells) {
+            const [left, top, right, bottom] = BOXES[id][cell];
+            assert.ok(left >= 0 && top >= 0 && right <= 1 && left < right && top < bottom, `${id} ${cell}`);
+            assert.ok(Math.abs(bottom - SHEET.floor) < 0.01, `${id} ${cell} stands at ${bottom}`);
+        }
+        assert.deepEqual(BOXES[id].stand, BOXES[id].blink, `${id}: the closed eyes fit on the open ones`);
+    }
+});
+
+test('pose and mood choose the picture, and every one of them is on the sheet', () => {
+    assert.equal(cellFor({}), 'stand');
+    assert.equal(cellFor({ mood: 'grumpy' }), 'hungry');
+    assert.equal(cellFor({ mood: 'sleepy' }), 'sleep');
+    assert.equal(cellFor({ pose: 'lie', mood: 'happy' }), 'sleep');
+    assert.equal(cellFor({ pose: 'sit' }), 'sit');
+    assert.equal(cellFor({ mood: 'unknown' }), 'stand');
+    for (const mood of ['calm', 'happy', 'curious', 'sleepy', 'grumpy']) assert.ok(SHEET.cells.includes(stillFrame({ mood }).cell));
+});
+
+test('the idle loop closes and blinks once', () => {
+    const first = loopFrame(0, { mood: 'happy' }), last = loopFrame(1, { mood: 'happy' });
+    for (const key of ['breath', 'tail', 'lean']) assert.ok(Math.abs(first[key] - last[key]) < 1e-9, key);
+    const cells = Array.from({ length: 8 }, (_, i) => loopFrame(i / 8, {}).cell);
+    assert.equal(cells.filter((cell) => cell === 'blink').length, 1);
+});
+
+test('a cheer hops and ends in the pose it began in', () => {
+    const motion = motionOf({ pose: 'sit' });
+    run(motion, 0.5);
+    act(motion, 'happy');
+    let highest = 0;
+    const cells = new Set();
+    run(motion, 1.4, (frame) => { highest = Math.max(highest, frame.hop); cells.add(frame.cell); assert.ok(frame.hop >= 0); });
+    assert.ok(cells.has('cheer') && highest > 0.05);
+    run(motion, 1);
+    assert.equal(frameOf(motion).cell, 'sit');
+    assert.equal(frameOf(motion).hop, 0);
+});
+
+test('eating: the berry comes to the mouth, gets smaller and is gone, then the dragon is glad', () => {
+    const motion = motionOf({ mood: 'grumpy' });
+    act(motion, 'eat');
+    const sizes = [];
+    run(motion, 2.3, ({ berry }) => { if (berry) { sizes.push(berry.size); assert.ok(berry.way >= 0 && berry.way <= 1); } });
+    assert.ok(sizes.length > 60 && sizes.at(-1) < sizes[0]);
+    sizes.reduce((before, size) => { assert.ok(size <= before); return size; });
+    assert.equal(frameOf(motion).berry, null);
+    run(motion, 0.6);
+    assert.equal(frameOf(motion).cell, 'cheer');
+    run(motion, 2);
+    assert.equal(frameOf(motion).cell, 'hungry');
+});
+
+test('it turns round smoothly and changes its picture only while it is ducked', () => {
+    const motion = motionOf();
+    setLook(motion, { facing: 'left', pose: 'lie' });
+    let before = frameOf(motion);
+    run(motion, 1, (frame) => {
+        assert.ok(Math.abs(frame.flip - before.flip) < 0.2);
+        if (frame.cell === 'sleep' && before.cell !== 'sleep') assert.ok(frame.squash > 0.15);
+        before = frame;
+    });
+    assert.equal(before.flip, -1);
+    assert.equal(before.cell, 'sleep');
+});
