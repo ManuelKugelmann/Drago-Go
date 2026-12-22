@@ -16,7 +16,9 @@ export const WISH_LINES = {
     builder: 'Eine Brücke bauen!',
     sentence: 'Sätze bauen!',
     ride: 'Rutschen!',
+    race: 'Eine Runde fliegen!',
+    ember: 'Funken sammeln!',
 };
 
-/** wish: { kind, id? } as in base/wishes.js */
-export const wishLine = ({ kind, id }) => WISH_LINES[id ?? kind];
+/** wish: { kind, id? } as in base/wishes.js; name: what the game is called */
+export const wishLine = ({ kind, id, name }) => WISH_LINES[id ?? kind] ?? name;

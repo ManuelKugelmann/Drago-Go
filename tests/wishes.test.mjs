@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { wishes } from '../src/base/wishes.js';
-import { WISH_LINES } from '../src/data/wishes.js';
+import { WISH_LINES, wishLine } from '../src/data/wishes.js';
 import { GAMES } from '../src/games/games.js';
 
 const IDS = GAMES.map((game) => game.id);
@@ -39,6 +39,8 @@ test('tomorrow brings something else, and now and then the adventure', () => {
     assert.equal(days.filter((list) => kinds(list).includes('adventure')).length, 3);
 });
 
-test('every wish has a line', () => {
-    for (const id of ['berry', 'task', 'adventure', ...IDS]) assert.ok(WISH_LINES[id], id);
+test('every wish has a line; a game without one is wished for by its name', () => {
+    for (const kind of ['berry', 'task', 'adventure']) assert.ok(wishLine({ kind }), kind);
+    for (const id of Object.keys(WISH_LINES)) assert.ok(['berry', 'task', 'adventure', ...IDS].includes(id), id);
+    assert.equal(wishLine({ kind: 'game', id: 'new', name: 'Neues Spiel' }), 'Neues Spiel');
 });

@@ -2,6 +2,7 @@
 // Each is drawn in a box 64 wide and 64 high with its foot at (0, 0), like the things in things.js.
 const INK = 'stroke="#3a2418" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
 const block = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${fill}" ${INK}/>`;
+const heart = (x, y, fill) => `<path d="M${x} ${y} c-22 -14 -20 -30 -9 -30 q7 0 9 8 q2 -8 9 -8 c11 0 13 16 -9 30 Z" fill="${fill}" ${INK}/>`;
 const BALL = `<circle cx="0" cy="-28" r="26" fill="#ff6f61" ${INK}/><path d="M-24 -38 q24 -14 48 0 M-24 -18 q24 14 48 0" fill="none" stroke="#fff3d6" stroke-width="5"/>`;
 
 const TOYS = {
@@ -24,6 +25,14 @@ const TOYS = {
     // three word tiles in a row and a full stop
     sentence: `${block(-32, -40, 22, 18, '#f7efdc')}${block(-8, -26, 16, 18, '#dff2e6')}${block(10, -40, 18, 18, '#f7efdc')}<circle cx="30" cy="-8" r="4" fill="#3a2418"/><path d="M-32 -6 h56" fill="none" ${INK}/>`,
     ride: `<path d="M-26 -4 v-48 h14 v48 M-26 -30 h14 M-26 -16 h14" fill="none" ${INK}/><path d="M-12 -52 q30 6 40 48 h-12 q-8 -28 -28 -34 Z" fill="#ff6f61" ${INK}/>`,
+    // two hearts that belong together
+    lovers: `${heart(-13, -10, '#ff6f61')}${heart(13, -22, '#ff9fb8')}`,
+    // two banks and the board that is still missing between them
+    builder: `${block(-32, -24, 16, 22, '#9bd66a')}${block(16, -24, 16, 22, '#9bd66a')}<path d="M-16 -2 q16 -8 32 0" fill="none" stroke="#7ec8e3" stroke-width="6" opacity="0.7"/><path d="M-17 -50 h34 v9 h-34 Z" fill="#c1894f" ${INK}/><path d="M0 -37 v9 M-5 -32 l5 5 5 -5" fill="none" ${INK}/>`,
+    // a wing with the wind under it
+    race: `<path d="M-28 -14 q2 -36 54 -40 q-6 10 -8 16 q-8 -2 -12 6 q-8 -3 -13 6 q-9 -1 -21 12 Z" fill="#62c7e8" ${INK}/><path d="M-10 -6 h24 M2 -14 h26" fill="none" ${INK}/>`,
+    // a spark over the river
+    ember: `<path d="M-30 -6 q15 -10 30 0 t30 0" fill="none" stroke="#ff8a3c" stroke-width="7" stroke-linecap="round"/><path d="M0 -60 q20 20 14 34 q-4 10 -14 10 q-10 0 -14 -10 q-3 -10 6 -16 q0 8 5 8 q6 -8 3 -26 Z" fill="#ffd66b" ${INK}/>`,
 };
 
 /** The inside of the toy's picture for a game; a ball for a game that has no toy of its own yet. */

@@ -440,13 +440,13 @@ export async function openBase({ berry = false } = {}) {
         function showPartner(reply) {
             const resident = residentOf(chosen);
             if (!resident || !partner) return;
-            const well = cured.has(chosen);
+            const well = cured.has(chosen), games = gamesFor(resident.friend, keeper.grade);
             partner.show({
                 resident, time,
                 line: (well ? TEXTS.cured : reply) ?? (resident.rested && resident.mood === 'happy' ? RESTED_TEXT : resident.says),
                 look: optionsOf(resident),
                 resting: needSigns(resident).resting,
-                wishes: wishes(resident, gamesFor(resident.friend, keeper.grade).map((game) => game.id), today()),
+                wishes: wishes(resident, games.map((game) => game.id), today()).map((wish) => ({ ...wish, name: games.find((game) => game.id === wish.id)?.name })),
             });
             if (well) partner.action('happy');
         }
