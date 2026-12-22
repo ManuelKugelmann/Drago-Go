@@ -1,0 +1,72 @@
+// The same picture without WebGL (src/games/ember/gl.js), for a browser that gives none: the valley in light, a grey copy
+// cut off at the line, and the sparks as small pictures laid on top. Plainer and slower, but the game can be played.
+import { CELL, ACROSS } from './sprites.js';
+import { COLUMNS } from './flow.js';
+import { FLOATS } from './gl.js';
+
+const MOST = 450; // sparks: every so many-th is left out beyond that
+
+export function createPlainPainter(canvas, sheet, tints) {
+    const ctx = canvas.getContext('2d');
+    const tinted = new Map(); // picture and colour -> a small canvas
+    let layout = null, ratio = 1, light = null, dull = null;
+
+    function picture(cell, tint) {
+        const key = cell * 64 + tint;
+        let made = tinted.get(key);
+        if (!made) {
+            made = document.createElement('canvas');
+            made.width = made.height = CELL;
+            const paint = made.getContext('2d');
+            paint.drawImage(sheet, (cell % ACROSS) * CELL, Math.floor(cell / ACROSS) * CELL, CELL, CELL, 0, 0, CELL, CELL);
+            paint.globalCompositeOperation = 'source-atop';
+            paint.globalAlpha = 0.8;
+            paint.fillStyle = `rgb(${[0, 1, 2].map((i) => Math.round(tints[tint * 3 + i] * 255)).join(' ')})`;
+            paint.fillRect(0, 0, CELL, CELL);
+            tinted.set(key, made);
+        }
+        return made;
+    }
+
+    return {
+        resize(next, nextRatio, valley) {
+            [layout, ratio, light] = [next, nextRatio, valley];
+            canvas.width = Math.round(layout.width * ratio);
+            canvas.height = Math.round(layout.height * ratio);
+            dull = document.createElement('canvas');
+            dull.width = valley.width;
+            dull.height = valley.height;
+            const paint = dull.getContext('2d');
+            paint.drawImage(valley, 0, 0);
+            paint.fillStyle = 'rgb(50 48 78 / 0.72)';
+            paint.fillRect(0, 0, dull.width, dull.height);
+        },
+        draw({ flow, bright }, sparks, count) {
+            const { width, height, sunX, sunY, lowY, topY } = layout;
+            ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+            ctx.globalAlpha = 1;
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.drawImage(light, 0, 0, width, height);
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            for (let i = 0; i < COLUMNS; i++) ctx.lineTo((width * i) / (COLUMNS - 1), lowY + (topY - lowY) * flow.line[i] - bright * (height + 80));
+            ctx.lineTo(width, 0);
+            ctx.clip();
+            ctx.drawImage(dull, 0, 0, width, height);
+            ctx.restore();
+            ctx.fillStyle = '#ffe9ae';
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, 17, 0, Math.PI * 2);
+            ctx.fill();
+            const jump = Math.max(1, Math.ceil(count / MOST)) * FLOATS;
+            for (let at = 0; at < count * FLOATS; at += jump) {
+                const size = sparks[at + 2], half = size / 2;
+                ctx.globalCompositeOperation = sparks[at + 5] > 0.5 ? 'lighter' : 'source-over';
+                ctx.globalAlpha = Math.min(1, sparks[at + 4]);
+                ctx.drawImage(picture(sparks[at + 6], sparks[at + 7]), sparks[at] - half, sparks[at + 1] - half, size, size);
+            }
+        },
+        free() {},
+    };
+}

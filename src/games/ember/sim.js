@@ -7,7 +7,7 @@
 import { EMBER, FLUFF, CLOUD, PACKETS, LINE_LOW, createFlow, lineAt, meanLine, moveFlow, redirect, send } from './flow.js';
 import { GATES, levelFor, newGates } from './rules.js';
 import { GATE_GIFTS, STREAK_BONUS, STREAK_MOST } from '../../data/ember.js';
-import { integer, pick } from '../../tasks/chance.js';
+import { integer } from '../../tasks/chance.js';
 
 export const STEP = 1 / 60;
 export const ASKED = 9; // sets of gates a round has
@@ -17,7 +17,7 @@ const WAITED = 45; // seconds without a touch after which the round ends: the ch
 const PATIENCE = 60; // seconds one set of gates stands before the next one comes
 
 const RIVER = { flow: 10, packets: 26, speed: 0.95, spread: 0.028, grows: 0.24 }; // sparks and packets a second; grows: with every right gate
-const GREY = { flow: 10, thicker: 60, least: 3, packets: 24, speed: 0.5 }; // flow: where a round starts; thicker: so much more all the way up at the source
+const GREY = { flow: 10, thicker: 40, least: 3, packets: 24, speed: 0.5 }; // flow: where a round starts; thicker: so much more all the way up at the source
 const GAIN = 0.0024; // how far one spark moves the whole line
 const CLOUD_CAUGHT = 0.15; // share of a cloud that is left when the river meets it
 const CLOUD_PACKETS = 7, CLOUD_SPEED = 0.26, CLOUD_CALM = 4; // calm: seconds without clouds while new gates are read
@@ -26,12 +26,8 @@ const PAUSE = { start: 3.2, right: 3.6, wrong: 4.2 }; // seconds until the next 
 const TURN = 1.7; // how fast the river follows the finger (valley widths a second)
 const HOME_REACH = 0.09; // the source: this far to both sides of the middle the line has to arrive
 
-/** Where gates hang: beside the free middle, one on one side and two on the other. */
-export const GATE_PLACES = [
-    [{ side: -1, y: 0.24 }, { side: 1, y: 0.13 }, { side: 1, y: 0.35 }],
-    [{ side: -1, y: 0.13 }, { side: -1, y: 0.35 }, { side: 1, y: 0.24 }],
-];
-export const GATE_X = 0.19; // from the edge
+/** Where the gates hang, beside the free middle: one on the left over the dragon, two on the right under the thumb. */
+export const GATE_PLACES = [{ x: 0.19, y: 0.25 }, { x: 0.81, y: 0.135 }, { x: 0.81, y: 0.35 }];
 
 export function createRound({ subject, grade, random, closed, hold = false }) {
     return {
@@ -39,8 +35,8 @@ export function createRound({ subject, grade, random, closed, hold = false }) {
         flow: createFlow(START_LINE), t: 0, rest: 0, untouched: 0,
         aim: 0.5, wish: 0.5, feeding: -1, // where the river goes and where the child wants it; the gate it flows into
         right: 0, wrong: 0, skipped: 0, streak: 0, asked: 0, recent: undefined,
-        gates: null, // { question, texts, right, solution, places, takes, charge, stands } while a set stands
-        shown: null, // { texts, right, picked, places } of the last set, until the next one comes
+        gates: null, // { question, texts, right, solution, takes, charge, stands } while a set stands
+        shown: null, // { texts, right, picked } of the last set, until the next one comes
         next: hold ? Infinity : PAUSE.start, // seconds until the next gates; held until the child has moved the river once
         gift: null, // what flows out of a gate just now
         cloud: { in: random() * 3 + 5, left: 0, x: 0.5, gap: 0 },
@@ -79,15 +75,14 @@ function openGates(round) {
     round.gates = {
         question, texts: gates, right, solution, stands: 0,
         takes: riverFlow(round) * FILLING, charge: new Float32Array(GATES), // sparks a gate takes, and has taken
-        places: pick(round.random, GATE_PLACES).map(({ side, y }) => ({ x: side < 0 ? GATE_X : 1 - GATE_X, y })),
     };
     round.cloud.in = Math.max(round.cloud.in, CLOUD_CALM);
     note(round, 'gates');
 }
 
 function closeGates(round, type, picked) {
-    const { texts, right, places, solution } = round.gates;
-    round.shown = { texts, right, places, picked };
+    const { texts, right, solution } = round.gates;
+    round.shown = { texts, right, picked };
     round.gates = null;
     round.feeding = -1;
     round.next = type === 'right' ? PAUSE.right : PAUSE.wrong;
@@ -99,8 +94,7 @@ function closeGates(round, type, picked) {
 }
 
 function openGate(round, gate) {
-    const { right, places, takes } = round.gates;
-    const from = places[gate];
+    const { right, takes } = round.gates, from = GATE_PLACES[gate];
     if (gate === right) {
         const gift = GATE_GIFTS[round.right % GATE_GIFTS.length];
         const times = gift.times + STREAK_BONUS * Math.min(STREAK_MOST, round.streak);
@@ -135,7 +129,7 @@ function flowRiver(round, dt) {
         const amount = riverFlow(round) / RIVER.packets, spread = RIVER.spread * (1 + 0.08 * round.right);
         const base = { kind: EMBER, x: 0.5 + sway() * 0.012, y: 0, amount, spread, now: round.t };
         if (round.feeding >= 0) {
-            const { x, y } = round.gates.places[round.feeding];
+            const { x, y } = GATE_PLACES[round.feeding];
             // up the middle first, then over to the gate
             send(flow, { ...base, toX: x + sway() * 0.05, toY: y, speed: RIVER.speed * 0.8, gate: round.feeding });
         } else {

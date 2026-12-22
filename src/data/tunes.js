@@ -15,5 +15,10 @@ export const TUNES = {
     // two light steps, like feet: a stretch was walked
     'walk:stretch': { steps: [0, 3, 5], gap: 0.13, volume: 0.4, pluck: true },
     // high and sparkling: a hidden crystal
-    'secret:found': { steps: [5, 7, 6, 7], gap: 0.08, volume: 0.45 }
+    'secret:found': { steps: [5, 7, 6, 7], gap: 0.08, volume: 0.45 },
+    // "Funkenfluss": a gate opens; the wrong gate was only wool; a cloud turns into light; the grey wakes up as a star
+    'gate:right': { steps: [2, 4, 6], gap: 0.07, volume: 0.45 },
+    'gate:wrong': { steps: [1, 0], gap: 0.12, volume: 0.3, pluck: true },
+    'cloud:light': { steps: [4, 7], gap: 0.06, volume: 0.3, pluck: true },
+    'star:born': { steps: [0, 3, 5, 6, 7], gap: 0.12, volume: 0.45 },
 };

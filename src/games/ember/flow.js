@@ -46,6 +46,11 @@ export function meanLine(flow) {
     return sum / COLUMNS;
 }
 
+/** Where the way of a packet runs at a height: the picture strews its sparks along it. */
+export function wayX(flow, slot, y) {
+    return flow.fromX[slot] + (flow.toX[slot] - flow.fromX[slot]) * ease(clamp((y - flow.fromY[slot]) / (flow.toY[slot] - flow.fromY[slot]), 0, 1));
+}
+
 /** Sends a packet on its way from one place to another. gate: the gate it flies into, or -1. */
 export function send(flow, { kind, x, y, toX, toY, speed, amount, gate = -1, spread = 0.02, now = 0 }) {
     if (!flow.left) return; // more packets than the river can hold: never seen (tests/games-ember-flow.test.mjs)
@@ -114,7 +119,7 @@ export function moveFlow(flow, dt, { gain, caught, onGate }) {
         const up = kind === EMBER ? 1 : -1;
         flow.y[i] += up * flow.speed[i] * dt;
         const way = clamp((flow.y[i] - flow.fromY[i]) / (flow.toY[i] - flow.fromY[i]), 0, 1);
-        flow.x[i] = flow.fromX[i] + (flow.toX[i] - flow.fromX[i]) * ease(way);
+        flow.x[i] = wayX(flow, i, flow.y[i]);
         if (kind === EMBER && flow.gate[i] >= 0) {
             if (way < 1) continue;
             onGate(flow.gate[i], flow.amount[i]);

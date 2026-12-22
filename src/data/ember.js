@@ -39,6 +39,7 @@ export const EMBER_TEXT = {
     solution: (answer) => `Richtig ist: ${answer}.`,
     cloud: 'Eine Flusenwolke! Lenk die Funken drauf!',
     caught: 'Puff! Aus Flusen wird Licht!',
+    star: 'Schau, das Grau wacht auf: Es ist ein Stern!',
     won: (name) => `Das ganze Tal leuchtet! ${name} tanzt im Funkenregen.`,
     again: (name) => `So viel Tal leuchtet schon! ${name} will gleich nochmal Funken sausen lassen.`,
     waited: (name) => `${name} hat mit den Funken auf dich gewartet. Magst du mitspielen?`,
