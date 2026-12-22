@@ -78,6 +78,7 @@ export const ISLANDS = [
     {
         id: 'cavern',
         name: 'Die Tropfsteingänge',
+        parts: 'Die Tropf|stein|gänge', // where the name may break on a narrow phone
         theme: 'cave',
         berry: 'Glühbeere',
         gems: 3,
@@ -107,6 +108,7 @@ export const ISLANDS = [
     {
         id: 'crystal',
         name: 'Die Kristallhalle',
+        parts: 'Die Kristall|halle',
         theme: 'cave',
         rocks: 'crystal',
         berry: 'Glühbeere',
@@ -200,6 +202,7 @@ export const ISLANDS = [
 export const FINALE = {
     id: 'summit',
     name: 'Der Sternengipfel',
+        parts: 'Der Sternen|gipfel',
     theme: 'snow',
     berry: 'Schneebeere',
     gems: 6,

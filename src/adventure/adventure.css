@@ -22,8 +22,12 @@
     gap: 12px;
 }
 .adventure-header h2 {
+    min-width: 0;
     margin: 0;
     font-size: 1.2rem;
+    line-height: 1.2;
+    overflow-wrap: break-word;
+    hyphens: manual;
 }
 .adventure-close {
     min-height: 48px;
@@ -59,7 +63,9 @@
 .adventure-bag small {
     grid-column: 1 / -1;
     text-align: center;
-    font-size: 0.72rem;
+    font-size: 14px;
+    line-height: 1.15;
+    hyphens: manual;
     color: var(--muted, #a9bcc4);
 }
 .adventure-talk {

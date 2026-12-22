@@ -79,15 +79,15 @@ async function playLevel({ friend, grade, level }) {
         <header class="adventure-header"><h2></h2><button type="button" class="adventure-close secondary">Zurück</button></header>
         <canvas class="adventure-map" aria-label="Das Abenteuer. Tippe, wohin du laufen willst."></canvas>
         <ul class="adventure-bag" aria-label="Das hast du dabei">
-            <li><span aria-hidden="true">${island.theme === 'cave' ? '🫐' : '🍓'}</span><b data-count="berries"></b><small>${island.berry}n</small></li>
+            <li><span aria-hidden="true">${island.theme === 'cave' ? '🫐' : '🍓'}</span><b data-count="berries"></b><small>Beeren</small></li>
             <li><span aria-hidden="true">🔑</span><b data-count="keys"></b><small>Schlüssel</small></li>
-            <li><span aria-hidden="true">💎</span><b data-count="gems"></b><small>Edelsteine</small></li>
+            <li><span aria-hidden="true">💎</span><b data-count="gems"></b><small>Edel\u00adsteine</small></li>
             <li><span aria-hidden="true">✨</span><b data-count="placed"></b><small>im Schrein</small></li>
         </ul>
         <div class="adventure-talk"><p role="status"></p><button type="button" class="adventure-do" hidden></button></div>`;
     const $ = (selector) => root.querySelector(selector);
     const canvas = $('.adventure-map'), doButton = $('.adventure-do');
-    $('h2').textContent = island.name;
+    $('h2').textContent = (island.parts ?? island.name).replaceAll('|', '\u00ad');
     canvas.style.background = SKY[island.theme] ?? SKY.island;
     const scene = createScene(island, pictureOf(friend));
 
