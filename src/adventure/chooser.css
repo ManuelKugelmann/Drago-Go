@@ -1,5 +1,6 @@
 /* The adventure's map: places on a strip, joined by a dotted way. Sits on the adventure's own layer. */
 .chooser { overflow-y: auto; }
+.chooser > * { flex: none; } /* a list longer than the screen scrolls; nothing in it is squeezed */
 .chooser-map {
     display: flex;
     align-items: center;
@@ -97,8 +98,8 @@
     gap: 2px;
     min-width: 0;
 }
-.chooser-words b { font-size: 1.05rem; overflow-wrap: anywhere; }
-.chooser-words small { color: var(--muted, #9fbcc2); font-size: 0.85rem; }
+.chooser-words b { font-size: 1.05rem; line-height: 1.2; overflow-wrap: anywhere; hyphens: manual; }
+.chooser-words small { color: var(--muted, #9fbcc2); font-size: 14px; }
 .chooser-next .chooser-words small { color: var(--accent, #ffb347); }
 .chooser-crystal { flex: none; font-size: 1.4rem; }
 /* a small phone: all six places still fit without scrolling */

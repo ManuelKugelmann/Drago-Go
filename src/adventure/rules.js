@@ -202,8 +202,8 @@ export function levelChoices(levels, saved, others = []) {
     const states = savedStates(saved), secrets = savedSecrets(saved);
     const count = Number.isInteger(saved?.count) && saved.count > 0 ? saved.count : 0;
     const next = (levels.find((level) => !finished[level.id]) ?? levels[count % levels.length])?.id;
-    return levels.map(({ id, name, theme }) => {
+    return levels.map(({ id, name, parts, theme }) => {
         const done = Boolean(finished[id]), begun = Boolean(states[id]);
-        return { id, name, theme: theme ?? 'island', finished: done, begun, crystal: Boolean(secrets[id]), next: id === next, open: done || begun || id === next || known.some((found) => found[id]) };
+        return { id, name, parts, theme: theme ?? 'island', finished: done, begun, crystal: Boolean(secrets[id]), next: id === next, open: done || begun || id === next || known.some((found) => found[id]) };
     });
 }

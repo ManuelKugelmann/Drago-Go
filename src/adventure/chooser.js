@@ -25,7 +25,7 @@ function starMap(map, crystals, places, leave) {
     for (let n = 0; n < (map?.total ?? 0); n++) stars.append(element('i', n < map.pieces ? 'chooser-piece-found' : '', '★'));
     const words = element('span', 'chooser-words');
     const first = !map ? 'Wohin soll es gehen?' : !map.open ? `Sternenkarte: ${map.pieces} von ${map.total} Stücken`
-        : map.begun ? `${map.name}: Weiter geht es!` : map.finished ? `${map.name}: Nochmal spielen?` : `Die Sternenkarte ist fertig! Auf zum Sternengipfel!`;
+        : map.begun ? `${map.name}: Weiter geht es!` : map.finished ? `${map.name}: Nochmal spielen?` : `Die Sternenkarte ist fertig! Auf zum Sternen\u00adgipfel!`;
     words.append(element('b', '', first), element('small', '', `✨ ${crystals} von ${places} Glitzerkristallen`));
     row.append(stars, words);
     if (map?.open) {
@@ -66,7 +66,7 @@ export function chooseLevel(places, friend, map) {
             const spot = element('span', 'chooser-spot', place.open ? String(index + 1) : '?');
             spot.setAttribute('aria-hidden', 'true');
             const words = element('span', 'chooser-words');
-            words.append(element('b', '', place.open ? place.name : '???'), element('small', '', about(place)));
+            words.append(element('b', '', place.open ? (place.parts ?? place.name).replaceAll('|', '\u00ad') : '???'), element('small', '', about(place)));
             button.append(spot, words);
             if (place.crystal) {
                 const crystal = element('span', 'chooser-crystal', '✨');
