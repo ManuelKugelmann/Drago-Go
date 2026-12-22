@@ -3,7 +3,7 @@
 // und reflektieren" (4.3 words and sentences, 4.4 spelling), read on lehrplanplus.bayern.de in December 2026.
 // The plan for 3/4 names neither the tenses nor the cases, so those names are asked from grade 5 on only.
 // "game's own" marks a kind the plan does not name: practice in reading and in words.
-import { NOUNS, VERBS, ADJECTIVES } from '../words.js';
+import { NOUNS, ARTICLE_NOUNS, VERBS, ADJECTIVES } from '../words.js';
 import { PLURALS, SPELLINGS, CASE_GAPS, TENSE_NAMES, TENSE_TIMES, TENSE_SENTENCES } from '../german.js';
 import { SPELLINGS_MORE } from '../german-secondary.js';
 import {
@@ -20,7 +20,7 @@ const byTense = (names) => TENSE_SENTENCES.flatMap((sentence) => Object.keys(nam
 export const KINDS = {
     article: {
         shape: 'sort', question: 'der, die oder das?  ___ {text}', groups: ['der', 'die', 'das'],
-        items: NOUNS.map((noun) => ({ text: noun.de, group: noun.article })), source: 'GS Deutsch 1/2, 4.3: Nomen und Artikel bestimmen',
+        items: ARTICLE_NOUNS.map((noun) => ({ text: noun.de, group: noun.article })), source: 'GS Deutsch 1/2, 4.3: Nomen und Artikel bestimmen',
     },
     syllables: { shape: 'pick', question: 'Wie viele Silben hat „{word}“?', items: SYLLABLES, source: 'GS Deutsch 1/2, 4.3: Aufbau von Silben' },
     vowel: { shape: 'pick', question: 'Welcher Vokal steckt in „{word}“?', items: VOWELS, source: 'GS Deutsch 1/2, 4.3: Vokale und Konsonanten' },

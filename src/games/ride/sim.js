@@ -64,7 +64,7 @@ function collect(run, e) {
         Object.assign(run, { streak: 0, bad: run.bad + 1, slow: SLOW_SECONDS, boost: 0 });
         p.s *= 0.6;
         p.vx *= 0.75;
-        return note(run, explain(e.n, run.row), 'bad');
+        return note(run, `${explain(e.n, run.row)} – Kurz langsamer.`, 'bad');
     }
     run.streak += 1;
     run.good += 1;
@@ -162,7 +162,7 @@ function step(run, dt) {
             const crooked = p.airTime > 0.2 && Math.abs(angle(p.rot - landing)) > 1.05;
             Object.assign(p, { ground: true, gliding: false, y: ground(p.x), rot: landing, s: Math.min(fastest * 1.4, Math.max(along, slowest * 0.5)) });
             if (p.tumble) Object.assign(p, { tumble: false, s: slowest * 0.35, stun: 0.4 });
-            else if (crooked) { Object.assign(p, { s: slowest * 0.35, stun: 0.7 }); stumble(run, 'Hoppla!'); }
+            else if (crooked) { Object.assign(p, { s: slowest * 0.35, stun: 0.7 }); stumble(run, 'Hoppla, schief gelandet! Dreh den Salto fertig.'); }
             else if (flips > 0) {
                 run.points += FLIP_POINTS * flips;
                 run.boost = Math.max(run.boost, 1.2 * flips);

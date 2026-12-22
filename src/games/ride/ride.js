@@ -1,7 +1,7 @@
 // "Reihen-Rutsch" screen: pick a times-table row, then surf down the hill with your dragon and
 // collect only the numbers of that row. Rules in rules.js, the ride in sim.js, the picture in scene.js.
 import './ride.css';
-import { ROWS, defaultRow, isWon, advice } from './rules.js';
+import { ROWS, NEEDED, defaultRow, isWon, advice } from './rules.js';
 import { atFork } from './track.js';
 import { createRun, advance } from './sim.js';
 import { createScene, resizeScene, drawScene } from './scene.js';
@@ -41,7 +41,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         });
         root.querySelector('.ride-go').addEventListener('click', ride);
         show();
-        say('Sammle nur Zahlen aus deiner Reihe. Lass die anderen liegen!');
+        say(`Sammle mindestens ${NEEDED} Zahlen aus deiner Reihe. Lass die anderen liegen!`);
         // the first time: one sentence and a ring on the button; the rest is said when it comes up in the run
         teach.point(root.querySelector('.ride-go'), 'Sammle nur Zahlen aus deiner Reihe. Tippe auf „Los!“');
     }

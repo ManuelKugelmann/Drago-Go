@@ -40,6 +40,22 @@
     font-weight: 800;
 }
 
+.lovers-heart.beat { animation: lovers-beat 0.9s; }
+
+@keyframes lovers-beat {
+    30% { transform: scale(1.18); }
+    60% { transform: scale(0.96); }
+}
+
+/* how often two stones did not fit, counted where the child sees it; the line keeps its room while it is empty */
+.lovers-misses {
+    min-height: 1.4em;
+    margin: -6px 0 -4px;
+    color: var(--muted, #9fbcc2);
+    font-size: 15px;
+    text-align: center;
+}
+
 .lovers-stones {
     width: 100%;
     display: grid;
@@ -76,4 +92,5 @@
 
 @media (prefers-reduced-motion: reduce) {
     .lovers-stone.wobble { animation: none; border-color: var(--muted, #9fbcc2); }
+    .lovers-heart.beat { animation: none; }
 }
