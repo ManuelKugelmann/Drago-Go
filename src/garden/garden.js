@@ -11,7 +11,8 @@ import { spentOnBase, validBase } from '../base/rules.js';
 import { earnedStars } from './earn.js';
 import { BEHIND, FRONT_SPEED, PLANTS, PLANT_SUNK, drawnLayers } from './landscape.js';
 import { finish, validGarden } from './rules.js';
-import { SHAPES, WILD_PLANTS, sceneSvg } from './scene.js';
+import { fetchThings, thingArt } from './painted.js';
+import { WILD_PLANTS, sceneSvg, thingSvg } from './scene.js';
 import { gardenView, missingText } from './view.js';
 
 const DRAGON_SPOTS = [[330, 610], [770, 615], [1160, 605], [1480, 500], [70, 470]]; // scene places for up to five friends
@@ -30,7 +31,7 @@ const button = (className, text) => Object.assign(element('button', className, t
 // One look of a step as a small picture.
 function lookPicture(step, look) {
     const picture = element('span', 'garden-look-picture');
-    picture.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -230 260 270" aria-hidden="true">${SHAPES[step.shape](...look.colors)}</svg>`;
+    picture.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -230 260 270" aria-hidden="true">${thingSvg(step, look, thingArt(step.id, look.id))}</svg>`;
     return picture;
 }
 
@@ -118,7 +119,8 @@ export async function openGarden() {
         let wildArt;
         const plantArt = (name) => artPath(`sprites/${name}`);
         Promise.all(WILD_PLANTS.map((name) => Object.assign(new Image(), { src: plantArt(name) }).decode()))
-            .then(() => { wildArt = plantArt; picture.innerHTML = sceneSvg(garden, wildArt); }, () => {});
+            .then(() => { wildArt = plantArt; drawScene(); }, () => {});
+        const drawScene = () => { picture.innerHTML = sceneSvg(garden, wildArt, thingArt); };
         const speaker = () => (friends.length ? `${friends[Math.floor(Math.random() * friends.length)].name}: ` : '');
 
         // Brings a scene place into the middle of the screen.
@@ -128,7 +130,8 @@ export async function openGarden() {
             const view = gardenView(stars, garden);
             count.innerHTML = `${kitMark('star', '⭐')} ${view.balance}`;
             count.setAttribute('aria-label', `${view.balance} Sterne`);
-            picture.innerHTML = sceneSvg(garden, wildArt);
+            drawScene();
+            fetchThings(Object.entries(garden.done)).then((arrived) => { if (arrived) drawScene(); });
             panel.replaceChildren();
             panel.append(element('p', 'garden-progress', `${view.done} von ${view.total} geschafft`));
             if (view.complete) say.textContent = COMPLETE;
@@ -149,6 +152,7 @@ export async function openGarden() {
             for (const look of step.looks) {
                 const choice = button('garden-look secondary', '');
                 choice.append(lookPicture(step, look), element('span', '', look.name));
+                fetchThings([[step.id, look.id]]).then((arrived) => { if (arrived) choice.firstChild.replaceWith(lookPicture(step, look)); });
                 choice.addEventListener('click', async () => {
                     stars = await gardenStars();
                     garden = validGarden(await update('garden', null, (stored) => finish(validGarden(stored), stars, step.id, look.id)));
