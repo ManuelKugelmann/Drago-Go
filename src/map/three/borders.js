@@ -54,12 +54,12 @@ const PIECE_M = 8, BEYOND_M = 1.6;
 
 /**
  * The real shores of areas of water: where two of them touch, and where a stream flows in, there is none. -> [{ line: with the water to its left, river }]
- * lakes, streams: things of the map (tiles/decode.js)
+ * lakes, streams: things of the map (tiles/decode.js). The same for paved squares and the ways that lead onto them; wide: metres of every class of way.
  */
-export function shoresOf(lakes, streams) {
+export function shoresOf(lakes, streams, wide = STREAM_M) {
     const shores = [], hit = ({ box }, x, y, gap) => !box || (x > box[0] - gap && x < box[2] + gap && y > box[1] - gap && y < box[3] + gap);
     const wet = (x, y) => lakes.some((one) => hit(one, x, y, 0) && one.parts.some((rings) => inPolygon(x, y, rings)))
-        || streams.some((one) => { const half = (STREAM_M[one.class] ?? 2) / 2 + 0.6; return hit(one, x, y, half) && one.parts.some((line) => distanceToLine(x, y, line) < half); });
+        || streams.some((one) => { const half = (wide[one.class] ?? 2) / 2 + 0.6; return hit(one, x, y, half) && one.parts.some((line) => distanceToLine(x, y, line) < half); });
     for (const lake of lakes) {
         for (const rings of lake.parts) {
             rings.forEach((ring, hole) => {

@@ -33,7 +33,7 @@ const STRIP_M = 1.3, STRIP_FROM_M2 = 25;
 const AROUND = [[COLORS.road, SURFACE.paving], [COLORS.path, SURFACE.gravel], [darker(COLORS.grass, 0.16), SURFACE.grass], [darker(COLORS.path, 0.12), SURFACE.earth]];
 
 /** How wide the painted strips are where one ground meets another (borders.js), in metres. */
-const BORDER = { path: 1.5, road: 2.4, wood: 3.4, field: 2.6, shore: 3.4, river: 3, brook: 1.7, foam: 2.2 };
+const BORDER = { path: 1.5, road: 2.4, wood: 3.4, field: 2.6, shore: 3.4, river: 3, brook: 1.7, foam: 2.2, lawn: 1.9 };
 /** Along the shore the ground shines through the water, so far out. */
 const SHALLOW_M = 3.8, SHALLOW = COLORS.water.map((part, i) => part * 0.68 + COLORS.sand[i] * 0.32);
 
@@ -150,11 +150,14 @@ export function groundOf(things) {
         }
     }
 
-    areas(of('transportation', 'area').filter((one) => one.class !== 'bridge'), () => [COLORS.road, SURFACE.paving]);
+    const squares = of('transportation', 'area').filter((one) => one.class !== 'bridge');
+    areas(squares, () => [COLORS.road, SURFACE.paving]);
     const ways = of('transportation', 'line').filter((one) => one.props.brunnel !== 'tunnel' && WAY_M[one.class]);
     const bent = (one) => one.parts.map((line) => curved(line, WAY_M[one.class] * 0.9));
     const rails = ways.filter((one) => one.class === 'rail' || one.class === 'transit');
     const roads = ways.filter((one) => WAY_ORDER.includes(one.class)).sort((a, b) => WAY_ORDER.indexOf(a.class) - WAY_ORDER.indexOf(b.class));
+    // grass hangs over the rim of a square
+    for (const { line } of shoresOf(squares, roads, WAY_M)) border(line, { off: 0, wide: BORDER.lawn, own: 1, strip: STRIPS.grass, color: COLORS.grass });
     // first the edges of all of them, then all their middles: so crossings stay open
     for (const one of roads) {
         // a bridge (bridges.js) has walls
