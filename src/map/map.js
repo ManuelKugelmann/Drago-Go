@@ -654,7 +654,7 @@ export async function openMap(root, { test = false } = {}) {
             createPlaceMarkers(map, {
                 viewRadius: VIEW_RADIUS_M,
                 reach: () => reach,
-                tag,
+                tag, tagBefore: kept.before ? (id) => tagOf(id, kept.before) : null,
                 toast,
                 onFood: showFood
             }).then((markers) => {

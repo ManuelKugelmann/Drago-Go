@@ -31,7 +31,7 @@ const LURE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" wi
  * map: the MapLibre map. reach(): metres, asked every time because it grows with the speed. onFood(count): called with the new number of berries.
  * tag(key): the tag a place is remembered by (never its coordinates). toast(text): shows a short message. -> { refresh(me): shows the places around me, returns the lures }
  */
-export async function createPlaceMarkers(map, { viewRadius, reach, tag, onFood, toast }) {
+export async function createPlaceMarkers(map, { viewRadius, reach, tag, tagBefore = null, onFood, toast }) {
     /** Place key -> { place, marker, element } */
     const shown = new Map();
     let places = [];
@@ -55,6 +55,12 @@ export async function createPlaceMarkers(map, { viewRadius, reach, tag, onFood, 
         return pois;
     }
 
+    /**
+     * Until when this bush rests (0: it has berries). Just after midnight the tags are new; tagBefore(key) is
+     * yesterday's tag for as long as the map still knows it, so a bush picked at five to twelve stays empty.
+     */
+    const restsUntil = (key) => Math.max(resting[tag(key)] ?? 0, tagBefore ? resting[tagBefore(key)] ?? 0 : 0);
+
     /** Bushes being picked right now: a second tap must wait for the first, or the berries count twice. */
     const picking = new Set();
 
@@ -66,7 +72,7 @@ export async function createPlaceMarkers(map, { viewRadius, reach, tag, onFood, 
             return;
         }
         const now = Date.now();
-        if (resting[tag(place.key)] > now) {
+        if (restsUntil(place.key) > now) {
             toast('Hier wachsen gerade neue Beeren. Komm später wieder!');
             return;
         }
@@ -121,7 +127,7 @@ export async function createPlaceMarkers(map, { viewRadius, reach, tag, onFood, 
         const now = Date.now();
         for (const { place, element } of shown.values()) {
             element.classList.toggle('near', Boolean(me) && distanceMeters(me, place) <= reach());
-            element.classList.toggle('resting', resting[tag(place.key)] > now);
+            element.classList.toggle('resting', restsUntil(place.key) > now);
         }
     }
 
