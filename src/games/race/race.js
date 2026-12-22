@@ -1,0 +1,111 @@
+// "Drachenflug" screen: the child's own dragon glides over a winding way and through the gate with the right answer.
+// Rules in rules.js, the flight in sim.js, the picture in scene.js.
+import './race.css';
+import { createGates, isWon, levelFor } from './rules.js';
+import { createRun, advance, board, place } from './sim.js';
+import { createScene, resizeScene, drawScene, react, easeQuality } from './scene.js';
+import { attachInput } from './input.js';
+import { closed } from '../../storage/learned.js';
+import { emit } from '../../events.js';
+
+const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
+const MAX_FRAME = 0.05;             // a longer gap (the tab was hidden) counts as this many seconds
+const SLOW_FRAME = 0.0235, WATCH = 45; // when this many frames take longer than that on average, fewer pixels are drawn
+const LETTERS = [34, 29, 25, 22, 19, 17]; // px: the question is written as large as its box allows
+const PLACES = ['', 'Erster', 'Zweiter', 'Dritter', 'Vierter'];
+const CHEERS = ['Rückenwind! Huiii!', 'Juhu, genau!', 'Jaaa! Wir sind schnell!', 'Richtig! Festhalten!'];
+const CLOUDS = ['Hihi, eine weiche Wolke!', 'Puh, Wolkenwatte!', 'Macht nichts, weiter!'];
+
+export const options = { ownDragon: true };
+
+export function start(stage, { friend, grade, random, say, finish, teach = NO_TEACH }) {
+    const gates = createGates({ subject: friend.subject, grade, random, closed: closed() });
+    const run = createRun({ gates, grade, random });
+    const root = document.createElement('div');
+    root.className = 'race';
+    root.innerHTML = `
+        <canvas class="race-view" tabindex="0" aria-label="Flug"></canvas>
+        <div class="race-top">
+            <div class="race-bar"><ol class="race-gates" aria-hidden="true">${gates.map(() => '<li></li>').join('')}</ol><span class="race-place"></span></div>
+            <p class="race-question" role="status"></p>
+        </div>`;
+    stage.append(root);
+    const $ = (selector) => root.querySelector(selector);
+    const canvas = $('canvas'), ctx = canvas.getContext('2d', { alpha: false }), question = $('.race-question'), dots = [...$('.race-gates').children];
+    say('Gleich geht es los!');
+
+    let scene = null, last = 0, shown = '', standing = 0, slow = 0, frames = 0;
+    const fit = () => { if (scene) resizeScene(scene, canvas, $('.race-top').offsetTop + $('.race-top').offsetHeight); };
+    const sizes = new ResizeObserver(fit);
+
+    function showBoard() {
+        const now = board(run), key = now ? `${now.index}|${Boolean(now.result)}` : 'end';
+        if (key !== shown) {
+            shown = key;
+            question.classList.toggle('right', now?.result?.right === true);
+            question.classList.toggle('wrong', now?.result?.right === false);
+            question.textContent = !now ? 'Ab ins Ziel!' : !now.result ? now.gate.question : now.result.right ? `Ja! ${now.gate.answer}` : `Richtig ist: ${now.gate.answer}`;
+            for (const size of LETTERS) { question.style.fontSize = `${size}px`; if (question.scrollHeight <= question.clientHeight && question.scrollWidth <= question.clientWidth) break; }
+            dots.forEach((dot, i) => dot.classList.toggle('next', i === now?.index && !now.result));
+        }
+        if (place(run) !== standing) { standing = place(run); $('.race-place').textContent = `Platz ${standing}`; }
+    }
+
+    function hear(note) {
+        react(scene, note, run);
+        if (note.kind === 'spark') emit('race:spark');
+        if (note.kind === 'row') { emit('race:row'); say('Alle Funken! Schwupp!'); }
+        if (note.kind === 'right') {
+            teach.done();
+            dots[run.passed - 1].className = 'right';
+            emit('race:right');
+            say(note.overtook ? (note.place === 1 ? 'Wir sind Erster! Weiter so!' : `Überholt! Jetzt sind wir ${PLACES[note.place]}.`) : CHEERS[run.good % CHEERS.length]);
+        }
+        if (note.kind === 'wrong') {
+            dots[run.passed - 1].className = 'wrong';
+            emit('race:wrong');
+            say(CLOUDS[run.bad % CLOUDS.length]);
+        }
+        if (note.kind === 'finish') say('Im Ziel!');
+    }
+
+    // A phone that cannot keep up gets a picture with fewer pixels; the flight itself stays the same.
+    function watch(dt) {
+        slow += dt;
+        if (++frames < WATCH) return;
+        if (slow / frames > SLOW_FRAME && scene.quality > 0.5) { easeQuality(scene); fit(); }
+        slow = frames = 0;
+    }
+
+    function frame(ms) {
+        if (!canvas.isConnected) return sizes.disconnect(); // the game was closed
+        const dt = Math.min(MAX_FRAME, (ms - last) / 1000 || 0);
+        last = ms;
+        if (canvas.clientWidth) { // while the shell asks about leaving, the game waits
+            advance(run, dt);
+            drawScene(ctx, scene, run, dt);
+            for (const note of run.notes.splice(0)) hear(note);
+            showBoard();
+            watch(dt);
+        }
+        if (!run.done) return requestAnimationFrame(frame);
+        sizes.disconnect();
+        const won = isWon(run.good, grade), of = `${run.good} von ${gates.length} Toren richtig`;
+        finish(won, won
+            ? `Erster! ${of}. ${friend.name} freut sich.`
+            : `${PLACES[place(run)]} im Ziel! ${of}. Mit ${levelFor(grade).needed} seid ihr Erster. Nochmal?`);
+    }
+
+    createScene(friend, random).then((made) => {
+        if (!canvas.isConnected) return;
+        scene = made;
+        showBoard();
+        sizes.observe(canvas);
+        fit();
+        attachInput(canvas, run);
+        canvas.focus({ preventScroll: true });
+        say('Flieg durch das richtige Tor!');
+        teach.point(null, 'Leg den Finger links, in die Mitte oder rechts: Flieg durch das richtige Tor!');
+        requestAnimationFrame((ms) => { last = ms; frame(ms); });
+    });
+}

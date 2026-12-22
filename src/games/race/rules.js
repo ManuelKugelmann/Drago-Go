@@ -16,7 +16,7 @@ export const QUESTION_LENGTH = 72;
 const LEVELS = [
     { from: 1, gates: 8, needed: 6, think: 7.4, perSign: 0.03, pace: 0.86 },
     { from: 3, gates: 8, needed: 6, think: 6.9, perSign: 0.025, pace: 0.95 },
-    { from: 5, gates: 10, needed: 7, think: 4.9, perSign: 0.022, pace: 1.05 },
+    { from: 5, gates: 10, needed: 7, think: 4.6, perSign: 0.02, pace: 1.05 },
 ];
 const READ_FREE = 12, LONGEST = 8.2;
 

@@ -1,0 +1,234 @@
+// The picture of the flight: far land, ground, everything standing along the way, the gates with their boards, the
+// other dragons and the child's own one in front. Reads the run (sim.js), never changes it.
+import { RACE_LANDS } from '../../data/raceLands.js';
+import { SPECIES } from '../../data/dragons.js';
+import { shuffled } from '../../tasks/chance.js';
+import { preparePlants } from './art.js';
+import { prepareGround } from './ground.js';
+import { prepareBackdrop, drawBackdrop } from './backdrop.js';
+import { prepareGate, prepareBoards, ARCH, GATE_WIDE, GATE_TALL } from './gates.js';
+import { prepareFlier, drawFlier } from './flier.js';
+import { prepareEffects, cheer, soften, catchSpark, drawWind, drawBits } from './effects.js';
+import { createView, follow, layOut, project, drawGround, drawStanding, BEHIND } from './course.js';
+import { laneX, LANE } from './track.js';
+import { board } from './sim.js';
+
+const FOCUS = 0.585;         // how wide the eye sees, as a share of the width: at the dragon the three lanes fill the screen
+const HORIZON = 0.385, SPAN = 3.75; // where the horizon lies; metres from wing tip to wing tip
+const BOARD = { tall: 50, above: 12, gap: 5 }; // css px
+const NEAR_GATE = [6.2, 12]; // metres from the eye over which the boards leave the sky and settle on their arches
+const ROLL = 0.75;           // seconds of a roll of joy
+const TAU = Math.PI * 2;
+
+/** The dragons that fly along: of other species, friendly company. */
+function company(friend, random) {
+    const others = shuffled(random, SPECIES.filter((each) => each.id !== friend.species));
+    return others.slice(0, 3).map((species, i) => ({ species: species.id, category: species.category, seed: 1000 + i, growth: 0.3 }));
+}
+
+/** Loads the pictures and paints what is painted once. */
+export async function createScene(friend, random) {
+    const land = RACE_LANDS[friend.category] ?? RACE_LANDS.forest;
+    const [levels, plants] = await Promise.all([prepareGround(land), preparePlants(land)]);
+    return {
+        land, levels, plants, friend, company: company(friend, random), view: createView(), effects: prepareEffects(),
+        gate: prepareGate(land, 1024), finish: prepareGate(land, 1024, true),
+        backdrop: null, own: null, others: null, quality: 1, top: 0,
+        boards: null, leaving: null, time: 0, roll: 0, rollWay: 1, wind: 0, beat: 0, fog: 0,
+        actors: [],
+    };
+}
+
+/** top: css px at the upper edge that the question covers. */
+export function resizeScene(scene, canvas, top) {
+    const { view } = scene, width = canvas.clientWidth, height = canvas.clientHeight;
+    if (!width || !height) return;
+    const ratio = Math.min(2, window.devicePixelRatio || 1) * scene.quality;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    scene.top = top;
+    const horizon = Math.round(Math.max(height * HORIZON, top + BOARD.tall + BOARD.above + 18));
+    Object.assign(view, { width, height, ratio, horizon, focus: Math.min(width, height * 0.8) * FOCUS, row: scene.quality < 1 ? 3 : 2 });
+    scene.backdrop = prepareBackdrop(scene.land, width, horizon, Math.min(1.5, ratio));
+    const span = ((SPAN * view.focus) / BEHIND) * ratio;
+    scene.own = prepareFlier(scene.friend, Math.min(360, span), [-1, -0.5, 0, 0.5, 1]);
+    scene.others = scene.company.map((dragon) => prepareFlier(dragon, Math.min(170, span * 0.5), [0]));
+    scene.boards = scene.leaving = null;
+}
+
+/** What just happened, for the eye. */
+export function react(scene, note, run) {
+    const { effects } = scene, { x, y } = dragonAt(scene, run);
+    if (note.kind === 'right') { cheer(effects, x, y); scene.roll = ROLL; scene.rollWay = run.x > 0 ? -1 : 1; }
+    if (note.kind === 'wrong') { soften(effects, x, y); scene.roll = 0; }
+    if (note.kind === 'spark' || note.kind === 'row') catchSpark(effects, x, y - 10);
+    if (note.kind === 'finish') cheer(effects, x, y);
+}
+
+const where = { x: 0, y: 0, floor: 0, scale: 1 };
+function dragonAt(scene, run) {
+    const { view } = scene, spot = project(view, run.z, run.x);
+    if (!spot) return Object.assign(where, { x: view.width / 2, y: view.height * 0.6, floor: view.height * 0.75, scale: 30 });
+    return Object.assign(where, { x: spot.x, floor: spot.y, y: spot.y - run.lift * spot.scale, scale: spot.scale });
+}
+
+function drawOwn(ctx, scene, run, dt) {
+    const { view, effects } = scene, { x, y, floor, scale } = dragonAt(scene, run);
+    const span = SPAN * scale, shade = span * Math.max(0.55, 0.98 - (run.lift - 1.5) * 0.12);
+    ctx.globalAlpha = Math.max(0.35, 0.95 - (run.lift - 1.5) * 0.16); // the shadow shows how high it flies
+    ctx.drawImage(effects.shadow, x - shade / 2, floor - shade * 0.11, shade, shade * 0.22);
+    ctx.globalAlpha = 1;
+    scene.wind += ((run.boost > 0 ? 1 : 0) - scene.wind) * Math.min(1, (run.boost > 0 ? 9 : 2.2) * dt);
+    drawWind(ctx, effects, view, scene.wind, dt);
+    if (scene.wind > 0.05) {
+        for (const side of [-1, 1]) {
+            const push = (scene.time * 1.7 + (side > 0 ? 0.5 : 0)) % 1, size = 58 + 26 * push;
+            ctx.globalAlpha = scene.wind * Math.sin(push * Math.PI);
+            ctx.save();
+            ctx.translate(x + side * (span * 0.42 + push * 22), y + 34 - push * 46);
+            ctx.scale(side, 1);
+            ctx.drawImage(effects.curl, -size / 2, -size / 2, size, size);
+            ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+    }
+    // it glides with spread wings and beats them now and then; with the wind behind it, more
+    scene.beat += dt * (0.42 + 1.5 * scene.wind + (run.cloud > 0 ? 0.8 : 0));
+    scene.roll = Math.max(0, scene.roll - dt);
+    const t = 1 - scene.roll / ROLL, turn = scene.roll > 0 ? scene.rollWay * TAU * t * t * (3 - 2 * t) : 0;
+    const bob = Math.sin(scene.time * 2.1) * 2.4 + (run.cloud > 0 ? Math.sin(scene.time * 17) * 1.4 : 0);
+    drawBits(ctx, effects, dt, true);
+    drawFlier(ctx, scene.own, x, y + bob, span, scene.beat, run.lean * 1.15, run.lean * 0.4 + turn);
+}
+
+function drawRival(ctx, scene, run, i) {
+    const rival = run.rivals[i], { view } = scene;
+    const beside = Math.sign(rival.x) * (Math.abs(rival.x) + rival.away * 2.4) + Math.sin(scene.time * 0.8 + i * 2) * 0.7;
+    const spot = project(view, run.z + rival.lead, beside);
+    if (!spot || spot.y > spot.clip + 60 * spot.scale / 30) return;
+    const span = SPAN * 0.92 * spot.scale, up = 2.4 + Math.sin(scene.time * 1.3 + i) * 0.35;
+    ctx.globalAlpha = Math.min(1, (spot.depth - 2) / 2, (130 - spot.depth) / 30) * 0.75;
+    if (ctx.globalAlpha <= 0) return;
+    ctx.drawImage(scene.effects.shadow, spot.x - span * 0.42, spot.y - span * 0.09, span * 0.84, span * 0.18);
+    ctx.globalAlpha /= 0.75;
+    drawFlier(ctx, scene.others[i], spot.x, spot.y - up * spot.scale, span, scene.time * 0.55 + i * 0.3, 0, Math.sin(scene.time * 0.8 + i * 2 + 1.5) * 0.14);
+    ctx.globalAlpha = 1;
+}
+
+function drawGate(ctx, view, pictures, z) {
+    const spot = project(view, z, 0);
+    if (!spot) return;
+    const wide = GATE_WIDE * spot.scale, tall = GATE_TALL * spot.scale, top = spot.y - tall, seen = Math.min(1, (spot.clip - top) / tall);
+    if (seen <= 0) return;
+    const px = wide * view.ratio, image = px > 300 ? pictures[0] : px > 80 ? pictures[1] : pictures[2];
+    ctx.globalAlpha = Math.max(0, Math.min(1, (spot.depth - 2.2) / 2.4, (200 - spot.depth) / 40));
+    ctx.drawImage(image, 0, 0, image.width, image.height * seen, spot.x - wide / 2, top, wide, tall * seen);
+    ctx.globalAlpha = 1;
+}
+
+// Everything that stands or flies along the way, far to near.
+function drawAlong(ctx, scene, run, dt) {
+    const { view, plants, actors, effects } = scene, { track } = run, { things } = track;
+    actors.length = 0;
+    const add = (z, draw, extra) => { if (z > view.eyeZ && z < view.eyeZ + 200) actors.push({ z, draw, extra }); };
+    for (const stop of track.stops) add(stop, 'gate', scene.gate);
+    add(track.length, 'gate', scene.finish);
+    run.rivals.forEach((rival, i) => add(run.z + rival.lead, 'rival', i));
+    for (const spark of track.sparks) if (!spark.taken) add(spark.z, 'spark', spark);
+    add(run.z, 'own', null);
+    actors.sort((a, b) => b.z - a.z);
+    let next = 0, last = things.length - 1;
+    while (last >= 0 && things[last].z > view.eyeZ + 200) last--;
+    const act = (actor) => {
+        if (actor.draw === 'gate') drawGate(ctx, view, actor.extra, actor.z);
+        else if (actor.draw === 'rival') drawRival(ctx, scene, run, actor.extra);
+        else if (actor.draw === 'own') drawOwn(ctx, scene, run, dt);
+        else {
+            const spot = project(view, actor.z, actor.extra.x);
+            if (!spot || spot.y > spot.clip + 2 || spot.depth > 120) return;
+            const size = 1.15 * spot.scale * (1 + 0.1 * Math.sin(scene.time * 6 + actor.z)), up = 1.7 * spot.scale;
+            ctx.drawImage(effects.kinds.star, spot.x - size / 2, spot.y - up - size / 2, size, size);
+        }
+    };
+    for (let i = last; i >= 0 && things[i].z > view.eyeZ + 1; i--) {
+        const thing = things[i];
+        while (next < actors.length && actors[next].z >= thing.z) act(actors[next++]);
+        const spot = project(view, thing.z, thing.x);
+        if (!spot) continue;
+        let plant = plants.row;
+        if (!thing.row) { const list = thing.near ? plants.plants : plants.far; plant = list[0]; for (const each of list) if (each.until >= thing.kind) { plant = each; break; } }
+        drawStanding(ctx, view, spot, plant.sizes, plant.wide * thing.size, thing.flip);
+    }
+    while (next < actors.length) act(actors[next++]);
+}
+
+const smooth = (t) => { const c = Math.max(0, Math.min(1, t)); return c * c * (3 - 2 * c); };
+
+// The three boards: from the moment the question is asked they hang over their lane, at the end they come down to the arches.
+function drawBoards(ctx, scene, run) {
+    const { view } = scene, now = board(run);
+    const wide = view.width / 3 - BOARD.gap * 2;
+    if (scene.boards && scene.boards.index !== now?.index) { scene.leaving = null; scene.boards = null; }
+    if (now && !scene.boards) scene.boards = { index: now.index, made: prepareBoards(now.gate, wide, BOARD.tall, view.ratio), since: scene.time };
+    if (!scene.boards) return;
+    const { made, since, index } = scene.boards, { right } = run.gates[index], result = now.result;
+    const stop = run.track.stops[index], away = stop - view.eyeZ;
+    const spot = result ? null : project(view, stop, 0);
+    const near = spot ? smooth((NEAR_GATE[1] - away) / (NEAR_GATE[1] - NEAR_GATE[0])) : 0;
+    const appear = smooth((scene.time - since) / 0.45);
+    for (let lane = 0; lane < 3; lane++) {
+        const { canvas, wide: w, tall: h } = made[lane];
+        const sway = Math.sin(scene.time * 1.5 + lane * 1.9);
+        let x = (view.width / 3) * (lane + 0.5) + sway * 1.6, y = view.horizon - BOARD.above - h / 2 + Math.cos(scene.time * 1.8 + lane) * 1.6 - (1 - appear) * 70, scale = 0.7 + 0.3 * appear, alpha = appear;
+        if (result) { // after the gate: the right board stays and grows a little, the others fly off
+            const gone = (run.t - result.at) / 0.6;
+            if (lane === right) { scale = 1 + 0.13 * smooth(gone * 2); x = Math.max(w * scale / 2 - 2, Math.min(view.width - (w * scale) / 2 + 2, x)); }
+            else { y -= 60 * gone * gone + 10 * gone; x += (lane - 1) * 26 * gone; alpha = Math.max(0, 1 - gone); }
+        } else if (spot) {
+            const archX = spot.x + laneX(lane) * spot.scale, archY = spot.y - ARCH * spot.scale;
+            const open = Math.min(1, (100 - away) / 30);
+            if (open > 0 && archY < spot.clip) { // the strings
+                ctx.globalAlpha = 0.65 * open * appear * (1 - near * 0.6);
+                ctx.strokeStyle = '#6b4a3a';
+                ctx.lineWidth = 1.3;
+                ctx.beginPath();
+                for (const s of [-1, 1]) { ctx.moveTo(x + s * w * 0.3, y + h * 0.36); ctx.quadraticCurveTo((x + archX) / 2 + s * w * 0.12, (y + archY) / 2 + 8, archX + s * spot.scale * 0.7, archY + spot.scale * 0.5); }
+                ctx.stroke();
+            }
+            x += (archX - x) * near;
+            y += (archY - h * 0.42 - y) * near;
+            scale *= 1 + (Math.min(1, (LANE * spot.scale) / w) - 1) * near; // side by side, never one over the other
+        }
+        if (alpha <= 0) continue;
+        if (result && lane === right) {
+            ctx.globalAlpha = 0.9 * Math.min(1, (run.t - result.at) * 5);
+            const glow = w * 1.5;
+            ctx.drawImage(scene.effects.kinds.puff, x - glow / 2, y - glow * 0.42, glow, glow * 0.8);
+        }
+        ctx.globalAlpha = alpha;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(sway * 0.018 * (1 - near));
+        ctx.scale(scale, scale);
+        ctx.drawImage(canvas, -w / 2, -h / 2, w, h);
+        ctx.restore();
+        ctx.globalAlpha = 1;
+    }
+}
+
+export function drawScene(ctx, scene, run, dt) {
+    const { view, backdrop, land } = scene;
+    if (!backdrop) return;
+    scene.time += dt;
+    follow(view, run, dt);
+    layOut(view, run.track);
+    ctx.setTransform(view.ratio, 0, 0, view.ratio, 0, 0);
+    drawBackdrop(ctx, backdrop, view.width, view.turned, Math.max(0, Math.min(38, view.skyline - view.horizon)), scene.time);
+    drawGround(ctx, view, scene.levels, land.haze);
+    drawAlong(ctx, scene, run, dt);
+    drawBits(ctx, scene.effects, dt, false);
+    drawBoards(ctx, scene, run);
+}
+
+/** Slower phones get fewer pixels: call after a stretch of slow frames. */
+export function easeQuality(scene) { scene.quality = Math.max(0.5, scene.quality * 0.75); }

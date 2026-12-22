@@ -15,5 +15,10 @@ export const TUNES = {
     // two light steps, like feet: a stretch was walked
     'walk:stretch': { steps: [0, 3, 5], gap: 0.13, volume: 0.4, pluck: true },
     // high and sparkling: a hidden crystal
-    'secret:found': { steps: [5, 7, 6, 7], gap: 0.08, volume: 0.45 }
+    'secret:found': { steps: [5, 7, 6, 7], gap: 0.08, volume: 0.45 },
+    // the race: a gust that lifts, a soft cloud, sparks on the way
+    'race:right': { steps: [2, 4, 7], gap: 0.07, volume: 0.45 },
+    'race:wrong': { steps: [1, 0], gap: 0.16, volume: 0.28 },
+    'race:spark': { steps: [6], gap: 0, volume: 0.22, pluck: true },
+    'race:row': { steps: [3, 5, 6, 7], gap: 0.05, volume: 0.32, pluck: true }
 };

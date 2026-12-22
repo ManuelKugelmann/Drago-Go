@@ -1,0 +1,103 @@
+// The pictures of the course, made ready once: every painted sprite in three sizes, the far ones paler and softer,
+// so a frame only copies. A picture that does not load is drawn by code instead.
+import { artPath } from '../../art.js';
+
+const WAIT_MS = 2500; // a race never waits longer than this for its pictures
+const SIZES = [192, 88, 36]; // px, for near, middle and far
+const VEIL = [0, 0.2, 0.46]; // how much haze lies over each of them
+const AUTUMN = 'hue-rotate(-58deg) saturate(1.25) brightness(1.02)';
+
+const loaded = new Map();
+export function picture(name) {
+    if (!loaded.has(name)) {
+        const image = new Image();
+        const ready = new Promise((done) => { image.onload = () => done(image); image.onerror = () => { loaded.delete(name); done(null); }; });
+        image.src = artPath(name);
+        loaded.set(name, ready);
+    }
+    return Promise.race([loaded.get(name), new Promise((done) => setTimeout(done, WAIT_MS, null))]);
+}
+
+export function sheet(width, height) {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(width));
+    canvas.height = Math.max(1, Math.round(height));
+    return canvas;
+}
+
+const TAU = Math.PI * 2;
+const LINE = '#4a2f2a';
+const outlined = (ctx, fill, width = 7) => { ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = width; ctx.stroke(); };
+
+// Drawn by code, 192 × 192 with the foot at the bottom centre. `cactus` and `palm` have no painting at all.
+const DRAWN = {
+    cactus(ctx) {
+        const arm = (points, wide) => { for (const [w, c] of [[wide + 12, LINE], [wide, '#6fae5c']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); points.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.stroke(); } };
+        arm([[60, 122], [44, 118], [40, 84]], 20);
+        arm([[128, 104], [146, 98], [148, 66]], 18);
+        arm([[94, 182], [94, 44]], 40);
+        ctx.strokeStyle = '#a5d481';
+        ctx.lineWidth = 6;
+        for (const [x, a, b] of [[103, 44, 160], [43, 84, 104], [151, 66, 86]]) { ctx.beginPath(); ctx.moveTo(x, a); ctx.lineTo(x, b); ctx.stroke(); }
+        ctx.strokeStyle = '#4c8646';
+        ctx.lineWidth = 4;
+        for (const x of [82, 92]) { ctx.beginPath(); ctx.moveTo(x, 50); ctx.lineTo(x, 172); ctx.stroke(); }
+        for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; ctx.beginPath(); ctx.arc(94 + Math.cos(a) * 11, 22 + Math.sin(a) * 9, 8, 0, TAU); outlined(ctx, '#ff8fb0', 4); }
+        ctx.beginPath(); ctx.arc(94, 22, 7, 0, TAU); outlined(ctx, '#ffe08a', 3);
+    },
+    palm(ctx) {
+        for (const [w, c] of [[24, LINE], [14, '#b98652']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(92, 186); ctx.quadraticCurveTo(84, 120, 104, 66); ctx.stroke(); }
+        for (const [a, long] of [[-2.9, 80], [-2.35, 72], [-0.8, 72], [-0.25, 80], [0.35, 62], [2.8, 62], [-1.57, 52]]) {
+            ctx.save(); ctx.translate(104, 62); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(long * 0.5, -26, long, 12); ctx.quadraticCurveTo(long * 0.45, 4, 0, 0); outlined(ctx, a > 0 ? '#5f9c4e' : '#7fbf5d', 5); ctx.restore();
+        }
+    },
+    stone(ctx) { ctx.beginPath(); ctx.moveTo(24, 184); ctx.quadraticCurveTo(24, 96, 90, 84); ctx.quadraticCurveTo(164, 88, 168, 184); ctx.closePath(); outlined(ctx, '#a9a4a6'); ctx.beginPath(); ctx.ellipse(112, 112, 26, 12, 0.3, 0, TAU); ctx.fillStyle = '#c9c5c5'; ctx.fill(); },
+    leaves(ctx) { for (const [x, y, r] of [[60, 140, 44], [132, 140, 44], [96, 104, 50]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); outlined(ctx, '#7dbb5e'); } ctx.fillStyle = '#a3d57c'; for (const [x, y] of [[80, 92], [122, 122], [58, 128]]) { ctx.beginPath(); ctx.arc(x, y, 14, 0, TAU); ctx.fill(); } },
+    tree(ctx) { ctx.fillStyle = '#8a5f3c'; ctx.fillRect(84, 130, 24, 58); ctx.strokeStyle = LINE; ctx.lineWidth = 6; ctx.strokeRect(84, 130, 24, 58); for (const [x, y, r] of [[58, 96, 40], [134, 96, 40], [96, 60, 50], [96, 108, 40]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); outlined(ctx, '#6fb058', 6); } },
+};
+const standIn = (name) => (DRAWN[name] ? name : /tree|fir/.test(name) ? 'tree' : /rock|boulder|crystal|heap/.test(name) ? 'stone' : 'leaves');
+
+/** One thing beside the way: [near, middle, far] canvases, each square with the foot at the bottom centre. */
+async function prepare(name, look, haze) {
+    const image = DRAWN[name] ? null : await picture(name);
+    const whole = sheet(192, 192), ctx = whole.getContext('2d');
+    ctx.lineJoin = ctx.lineCap = 'round';
+    ctx.imageSmoothingQuality = 'high';
+    ctx.fillStyle = 'rgb(30 45 50 / 0.24)'; // a soft shadow at its foot, or it would hover
+    ctx.beginPath();
+    ctx.ellipse(100, 181, 74, 10, 0, 0, TAU);
+    ctx.fill();
+    if (look === 'autumn') ctx.filter = AUTUMN;
+    if (image) ctx.drawImage(image, 0, 0, 192, 192);
+    else DRAWN[standIn(name)](ctx);
+    let from = whole;
+    return SIZES.map((side, i) => {
+        const canvas = sheet(side, side), into = canvas.getContext('2d');
+        into.imageSmoothingQuality = 'high';
+        into.drawImage(from, 0, 0, side, side);
+        from = canvas;
+        const veiled = sheet(side, side), over = veiled.getContext('2d');
+        over.drawImage(canvas, 0, 0);
+        over.globalCompositeOperation = 'source-atop';
+        over.globalAlpha = VEIL[i];
+        over.fillStyle = haze;
+        over.fillRect(0, 0, side, side);
+        return veiled;
+    });
+}
+
+/** Everything that grows in a land: { plants, far, row } with entries { sizes, wide, until }; `until` is where its share of 0..1 ends. */
+export async function preparePlants(land) {
+    const made = new Map();
+    const of = (name, look) => { const key = `${name}|${look ?? ''}`; if (!made.has(key)) made.set(key, prepare(name, look, land.haze)); return made.get(key); };
+    const list = async (entries) => {
+        const all = entries.reduce((sum, [, , often]) => sum + often, 0);
+        let until = 0;
+        return Promise.all(entries.map(async ([name, wide, often, look]) => { until += often / all; const end = until; return { sizes: await of(name, look), wide, until: end }; }));
+    };
+    const [plants, far, row] = await Promise.all([list(land.plants), list(land.far), of(land.row[0])]);
+    return { plants, far, row: { sizes: row, wide: land.row[1] } };
+}
+
+/** The size to draw from for `px` device pixels. */
+export const fitting = (sizes, px) => (px > SIZES[1] * 1.15 ? sizes[0] : px > SIZES[2] * 1.2 ? sizes[1] : sizes[2]);

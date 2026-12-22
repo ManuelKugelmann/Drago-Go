@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { drawGate, createGates, wrongNumbers, boardLines, ambiguous, thinkSeconds, levelFor, isWon, placeFor, passMarks, BOARD_LINE, QUESTION_LENGTH } from '../src/games/race/rules.js';
+import { createTrack, curveAt, heightAt, laneX, HALF, SEGMENT } from '../src/games/race/track.js';
+import { createRun, advance, steer, board, place } from '../src/games/race/sim.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
 import { LANGUAGE_BY_GRADE } from '../src/data/curriculum.js';
 import { CLOSE_WORDS, KINDS_WITH_OVERLAP } from '../src/data/closeWords.js';
@@ -186,5 +189,133 @@ test('the place in the race follows from the right gates: first place is a won r
         let blind = 0;
         for (let k = needed; k <= gates; k++) blind += ways(gates, k) * (1 / 3) ** k * (2 / 3) ** (gates - k);
         assert.ok(blind < 0.021, `grade ${grade}: ${blind}`);
+    }
+});
+
+// ---- the course ----
+
+test('the course: straight and level before every gate, no wild bends or hills, the same for the same chance', () => {
+    for (const grade of [1, 3, 7]) for (let seed = 1; seed <= 25; seed++) {
+        const gates = createGates({ subject: 'math', grade, random: seeded(seed) });
+        const track = createTrack({ gates, grade, random: seeded(seed) });
+        assert.equal(track.stops.length, gates.length);
+        for (const stop of track.stops) for (let z = stop - track.cruise * 1.8; z <= stop + 6; z += 1) {
+            assert.ok(Math.abs(curveAt(track, z)) < 1e-6, `bend at a gate, seed ${seed}`);
+            assert.ok(Math.abs(heightAt(track, z) - heightAt(track, stop)) < 0.4, `hill at a gate, seed ${seed}`);
+        }
+        for (let z = 0; z < track.length; z += SEGMENT) {
+            assert.ok(Math.abs(curveAt(track, z)) < 0.02 && Math.abs(heightAt(track, z)) < 25);
+            assert.ok(Math.abs(heightAt(track, z + 1) - heightAt(track, z)) < 0.4, 'too steep');
+        }
+        assert.ok(track.curve.filter((c) => Math.abs(c) > 0.004).length * SEGMENT > track.length * 0.3, 'it winds');
+        for (const thing of track.things) assert.ok(Math.abs(thing.x) > HALF + 1, 'nothing stands on the way');
+        for (const spark of track.sparks) assert.ok(Math.abs(spark.x) <= HALF && track.stops.every((stop) => stop < spark.z || stop - spark.z > track.cruise * 1.5), 'no spark right before a gate');
+        assert.deepEqual(track.stops, createTrack({ gates, grade, random: seeded(seed) }).stops);
+    }
+});
+
+// ---- whole races ----
+
+function race(seed, subject, grade, play) {
+    const run = createRun({ gates: createGates({ subject, grade, random: seeded(seed) }), grade, random: seeded(seed + 500) });
+    const hands = seeded(seed + 9000);
+    const shown = []; // seconds each question stood before its gate
+    let since = 0, index = -1;
+    for (let frame = 0; frame < 60 * 200 && !run.done; frame++) {
+        const now = board(run);
+        if (now && !now.result && now.index !== index) { index = now.index; since = run.t; }
+        play?.(run, hands, index >= 0 && !now?.result ? run.t - since : 0);
+        const before = run.passed;
+        advance(run, 1 / 60);
+        if (run.passed > before) shown.push(run.t - since);
+        for (const value of [run.x, run.z, run.speed, run.height, run.lean]) assert.ok(Number.isFinite(value));
+        run.notes.length = 0;
+    }
+    assert.ok(run.done, `${subject} ${grade} arrives`);
+    assert.equal(run.good + run.bad, run.gates.length);
+    return { run, shown, won: isWon(run.good, grade) };
+}
+
+const lane = (which) => (run) => steer(run, laneX(which));
+const fidget = (run, hands) => { if (hands() < 0.03) steer(run, hands() < 0.2 ? null : (hands() * 2 - 1) * HALF); };
+// Knows `share` of the answers; decides after 1.5 to 4 seconds, points a little beside the lane, lifts the finger now and then.
+const child = (share) => {
+    let index = -1, goal = 0, after = 0;
+    return (run, hands, waited) => {
+        if (run.passed !== index) { index = run.passed; after = 1.5 + 2.5 * hands(); const gate = run.gates[index]; goal = !gate ? 0 : laneX(hands() < share ? gate.right : (gate.right + (hands() < 0.5 ? 1 : 2)) % 3) + (hands() - 0.5) * 2.4; }
+        if (waited > after) steer(run, goal);
+        else if (hands() < 0.02) steer(run, hands() < 0.5 ? null : (hands() * 2 - 1) * HALF);
+    };
+};
+
+test('a race takes a minute to a minute and a half, whatever the child does, and always leaves time to think', () => {
+    for (const subject of SUBJECTS) for (const grade of [1, 2, 3, 4, 5, 7, 9, 11, 13]) {
+        for (const play of [undefined, lane(0), fidget, child(1), child(0)]) for (let seed = 1; seed <= 4; seed++) {
+            const { run, shown } = race(seed * 13 + grade, subject, grade, play);
+            assert.ok(run.t > 58 && run.t < 101, `${subject} ${grade}: ${run.t.toFixed(0)} s`);
+            shown.forEach((seconds, i) => assert.ok(seconds > thinkSeconds(run.gates[i], grade) - 0.35, `${subject} ${grade}: only ${seconds.toFixed(2)} s for "${run.gates[i].question}"`));
+        }
+    }
+});
+
+function wins(play, grade, races = 300) {
+    let won = 0;
+    for (let seed = 1; seed <= races; seed++) if (race(seed, 'math', grade, play?.make ? play.make() : play).won) won += 1;
+    return won / races;
+}
+
+test('who does not look does not win; who knows most answers does', () => {
+    for (const grade of [2, 6]) {
+        for (const blind of [undefined, lane(0), lane(1), lane(2), fidget]) assert.ok(wins(blind, grade) <= 0.06, `grade ${grade}: a blind hand wins ${wins(blind, grade)}`);
+        assert.ok(wins({ make: () => child(0.9) }, grade) >= 0.88);
+        assert.equal(wins({ make: () => child(1) }, grade), 1);
+    }
+});
+
+test('a right gate makes faster, a wrong one slower and never stops; the others are passed one by one', () => {
+    const run = createRun({ gates: createGates({ subject: 'math', grade: 3, random: seeded(1) }), grade: 3, random: seeded(2) });
+    const { cruise } = run.track;
+    const through = (right) => {
+        const before = run.passed;
+        while (run.passed === before) { const gate = run.gates[run.passed]; steer(run, laneX(right ? gate.right : (gate.right + 1) % 3)); advance(run, 1 / 60); }
+        let low = Infinity, high = 0;
+        for (let i = 0; i < 90; i++) { advance(run, 1 / 60); low = Math.min(low, run.speed); high = Math.max(high, run.speed); }
+        return { low, high };
+    };
+    assert.equal(place(run), 4);
+    assert.ok(through(true).high > cruise * 1.5);
+    const slow = through(false);
+    assert.ok(slow.low < cruise * 0.6 && slow.low > cruise * 0.4);
+    assert.equal(board(run).result.right, false); // the right answer still stands on the board
+    for (let i = 0; i < 6; i++) through(true);
+    assert.equal(run.good, 7);
+    assert.equal(place(run), 1);
+    assert.ok(run.rivals.every((rival) => rival.lead < 0));
+});
+
+test('a bend carries the dragon outwards, the finger holds it, and full rows of sparks give a gust', () => {
+    const run = createRun({ gates: createGates({ subject: 'math', grade: 3, random: seeded(4) }), grade: 3, random: seeded(4) });
+    let out = 0;
+    while (run.passed === 0) { advance(run, 1 / 60); out = Math.max(out, Math.abs(run.x)); }
+    assert.ok(out > 2, `drifted ${out.toFixed(1)} m`);
+    const held = createRun({ gates: createGates({ subject: 'math', grade: 3, random: seeded(4) }), grade: 3, random: seeded(4) });
+    out = 0;
+    while (held.passed === 0) { steer(held, 0); advance(held, 1 / 60); out = Math.max(out, Math.abs(held.x)); }
+    assert.ok(out < 1.3, `held within ${out.toFixed(1)} m`);
+    const eager = createRun({ gates: createGates({ subject: 'math', grade: 3, random: seeded(4) }), grade: 3, random: seeded(4) });
+    let rows = 0;
+    while (!eager.done) {
+        const spark = eager.track.sparks.find((each) => each.z > eager.z);
+        if (spark) steer(eager, spark.x);
+        advance(eager, 1 / 60);
+        rows += eager.notes.splice(0).filter((note) => note.kind === 'row').length;
+    }
+    assert.ok(rows >= 5, `${rows} full rows`);
+});
+
+test('the race rules stay pure', () => {
+    for (const file of ['rules.js', 'track.js', 'sim.js']) {
+        const source = readFileSync(new URL(`../src/games/race/${file}`, import.meta.url), 'utf8');
+        assert.ok(!/Math\.random|Date\.now|document\.|window\./.test(source), file);
     }
 });
