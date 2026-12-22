@@ -1,6 +1,7 @@
 // The dragons' home: a floating rock cut open from the side, in layers from far to near. Pure strings and places;
 // base.js puts the painted pictures between them and moves them.
 import { SCENE } from '../data/base.js';
+import { hangingLantern } from './painted.js';
 
 const ROCK = '#8d6f58', ROCK_LIGHT = '#a98a70', GRASS = '#8cc36c';
 const H = SCENE.height, ROOM_TOP = (floor) => floor - SCENE.roomHeight;
@@ -66,9 +67,12 @@ const sheet = (W, inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 
 export function laddersSvg(layout) {
     return sheet(layout.width, rockOpenings(layout).filter((one) => one.ladder).map(({ x, y, width, height }) => {
         const middle = x + width / 2, rungs = Array.from({ length: Math.floor((height - 12) / 15) }, (_, i) => `M${middle - 13} ${y + 12 + i * 15} h26`).join(' ');
+        const lit = rungs.replace(/M(\S+) (\S+) h26/g, (_, left, at) => `M${Number(left) + 4} ${at - 1} h17`);
         return `<rect x="${x - 2}" y="${y}" width="${width + 4}" height="${SCENE.lowerFloor - SCENE.roomHeight + 20 - y}" fill="#3a2a27"/>
             <path d="M${middle - 13} ${y + 2} V${y + height} M${middle + 13} ${y + 2} V${y + height} ${rungs}" fill="none" stroke="#3a2418" stroke-width="7" stroke-linecap="round"/>
-            <path d="M${middle - 13} ${y + 2} V${y + height} M${middle + 13} ${y + 2} V${y + height} ${rungs}" fill="none" stroke="#c1894f" stroke-width="4" stroke-linecap="round"/>`;
+            <path d="M${middle - 13} ${y + 2} V${y + height} M${middle + 13} ${y + 2} V${y + height} ${rungs}" fill="none" stroke="#a8733f" stroke-width="4" stroke-linecap="round"/>
+            <path d="M${middle - 14} ${y + 3} V${y + height} M${middle + 12} ${y + 3} V${y + height} ${lit}" fill="none" stroke="#e3b577" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="${rungs.replaceAll('h26', 'h4 m17 0 h5')}" fill="none" stroke="#7a4d28" stroke-width="3.4" opacity="0.6"/>`;
     }).join(''));
 }
 
@@ -84,6 +88,8 @@ const rockPattern = (address) => `<pattern id="base-rock-art" patternUnits="user
 
 function lantern(room, light = '#ffd66b') {
     const top = ROOM_TOP(room.floor), middle = room.x + room.width / 2;
+    const painted = hangingLantern(middle, top + 14);
+    if (painted) return `<path d="M${middle} ${top + 4} v14" stroke="#3a2418" stroke-width="3"/>${painted}<ellipse cx="${middle}" cy="${top + 52}" rx="9" ry="11" fill="${light}" opacity="0.4" data-lantern=""/>`;
     return `<path d="M${middle} ${top + 4} v24" stroke="#3a2418" stroke-width="3"/>
         <rect x="${middle - 9}" y="${top + 28}" width="18" height="24" rx="5" fill="${light}" stroke="#3a2418" stroke-width="2.5" data-lantern=""/>
         <rect x="${middle - 11}" y="${top + 24}" width="22" height="6" rx="2" fill="#6e4726"/>`;
@@ -93,12 +99,14 @@ function lantern(room, light = '#ffd66b') {
  * The face of the rock with an opening for every cavern and ladder shaft; what lies behind shows through. The rock
  * between two caverns stands like a pillar: whoever walks from one to the other passes in front of it.
  * layout: from baseLayout(). lights: { [roomId]: lantern colour } where the child chose one.
- * art: address of the painted rock; without it the drawn rock shows alone.
+ * art: address of the painted rock; without it the drawn rock shows alone. turf: addresses of painted pieces of grass, laid along
+ * the top over the drawn one.
  */
-export function faceSvg(layout, lights = {}, art = '') {
+export function faceSvg(layout, lights = {}, art = '', turf = []) {
     const W = layout.width, outline = rockOutline(W), hollows = layout.rooms.map(hollowPath);
     const tufts = Array.from({ length: Math.round(W / 46) }, (_, i) => `M${26 + i * 46} 52 l5 -14 l4 14 l6 -10 l3 10`).join(' ');
     const waves = Math.round(W / 27), edge = Array.from({ length: waves + 1 }, (_, i) => { const t = i / waves; return [20 + t * (W - 40), 84 - Math.sin(t * Math.PI) * 18 + bump(i + 90) * 13]; }).reverse();
+    const lawn = turf.length ? Array.from({ length: Math.ceil((W - 60) / 108) }, (_, i) => { const x = Math.min(4 + i * 108, W - 164), t = (x + 60) / (W - 40); return `<image href="${turf[i % turf.length]}" x="${x}" y="${round1(50 - 80 * t * (1 - t))}" width="160" height="64"/>`; }).join('') : '';
     const ledges = layout.rooms.map((room) => { const box = hollowBox(room), y = box.y + box.height; return `M${box.x + 7} ${y} q${box.width / 2 - 7} ${3 + bump(room.x) * 3} ${box.width - 14} 0`; }).join(' ');
     return sheet(W, `<defs>
             ${art ? rockPattern(art) : ''}
@@ -118,7 +126,7 @@ export function faceSvg(layout, lights = {}, art = '') {
         <g clip-path="url(#base-outline)" fill="none" stroke-linecap="round"><path d="${hollows.join(' ')}" stroke="#3a2418" stroke-width="3.5"/>
             <path d="${ledges}" stroke="#3a2418" stroke-width="10"/><path d="${ledges}" stroke="${ROCK_LIGHT}" stroke-width="6"/></g>
         <path d="M20 70 Q${W / 2} 30 ${W - 20} 70 L${edge[0][0]} ${round1(edge[0][1])} ${soft(edge)} Z" fill="${GRASS}" stroke="#3a2418" stroke-width="3" stroke-linejoin="round"/>
-        <path d="${tufts}" fill="none" stroke="#5c9a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 12)"/>
+        ${lawn || `<path d="${tufts}" fill="none" stroke="#5c9a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 12)"/>`}
         ${layout.rooms.filter((room) => !room.closed).map((room) => lantern(room, lights[room.id])).join('')}
         <path d="M-10 ${SCENE.upperFloor + 4} q26 60 6 150 q-14 60 8 130" fill="none" stroke="#b98a4a" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 9"/>`);
 }
@@ -147,8 +155,8 @@ export const isletSpots = (width) => Array.from({ length: Math.ceil(width / 310)
 /** One of them drawn by code, 120 x 100 units. */
 export const ISLET_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" aria-hidden="true"><path d="M0 24 Q60 8 120 24 L94 58 L70 94 L42 64 Z" fill="#9db0bf"/><path d="M0 24 Q60 8 120 24 Q60 34 0 24 Z" fill="#a9cf9a"/></svg>';
 
-/** The plants of the near layer, hanging from the grass: [{ x, long, art }] in scene units, for a layer `width` wide. */
-export const vineSpots = (width) => Array.from({ length: Math.ceil(width / 330) }, (_, i) => ({ x: 150 + i * 330, long: 96 + ((i * 53) % 3) * 30, art: `base/hang-${1 + ((i * 2) % 5)}` }));
+/** The plants of the near layer, hanging from the grass, short enough to leave the signs below free: [{ x, long, art }] in scene units, for a layer `width` wide. */
+export const vineSpots = (width) => Array.from({ length: Math.ceil(width / 330) }, (_, i) => ({ x: 150 + i * 330, long: 50 + ((i * 53) % 3) * 12, art: `base/hang-${1 + ((i * 2) % 5)}` }));
 
 /** One vine drawn by code, 40 units wide and `long` units high, hanging from the middle of its top edge. */
 export function vineSvg(long) {

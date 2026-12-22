@@ -25,8 +25,9 @@ import { placeDrips, restWhenHidden, showTime, timeOfDay } from './ambience.js';
 import { carryBerries } from './carry.js';
 import { element } from './dom.js';
 import { middleOf, showHearts, throwBerry } from './feeding.js';
+import { loadThings } from './painted.js';
 import { createPainter } from './pictures.js';
-import { artPath } from '../art.js';
+import { artPath, setArt } from '../art.js';
 import { awayId } from '../care/exploring.js';
 import { exploreLine } from '../data/explore.js';
 import { paintedLayer, paintedPiece } from '../parallax/layers.js';
@@ -42,6 +43,7 @@ import { nextWalk, stillAway } from './wander.js';
 import { wishes } from './wishes.js';
 import { visitDragon } from './world/visit.js';
 
+const TURF = [1, 2, 3].map((i) => artPath(`base/turf-${i}`)); // painted grass along the top of the rock
 const HOME_3D = new URLSearchParams(location.search).has('scene3d'); // trial: the rock and its caverns as a 3D scene (stage3d.js)
 const SPEED = { clouds: 0.12, islets: 0.35, vines: 1.2, plants: 1.42 }; // how much the layers behind and in front move with the rooms
 const WALL_DEPTH = 0.17; // how far a cavern's back wall lies behind the rock's face
@@ -97,7 +99,7 @@ function drawRock(rock, layout, { unit, lights }) {
         plant.style.cssText = `left:${spot.x * unit}px;top:${(spot.y - spot.size) * unit}px;width:${spot.size * unit}px`;
         return plant;
     });
-    sheet.append(...arches, svg(laddersSvg(layout)), svg(faceSvg(layout, lights, artPath('base-rock'))), ...plants);
+    sheet.append(...arches, svg(laddersSvg(layout)), svg(faceSvg(layout, lights, artPath('base-rock'), TURF)), ...plants);
     rock.replaceChildren(...rooms, sheet);
     return hollows;
 }
@@ -108,7 +110,7 @@ function drawRock(rock, layout, { unit, lights }) {
  */
 export async function openBase({ berry = false } = {}) {
     const keeper = await createKeeper({ load, update, earnStars, emit });
-    const [earnedAtOpen, gardenAtOpen, homeAtOpen, adventureAtOpen, keptAtOpen] = await Promise.all([earnedStars(), load('garden', null), load('base', null), load('adventure', null), load('keepsakes', null)]);
+    const [earnedAtOpen, gardenAtOpen, homeAtOpen, adventureAtOpen, keptAtOpen] = await Promise.all([earnedStars(), load('garden', null), load('base', null), load('adventure', null), load('keepsakes', null), loadThings()]);
 
     return new Promise((done) => {
         const screen = element('div', 'base');
@@ -129,6 +131,7 @@ export async function openBase({ berry = false } = {}) {
         const board = element('p', 'base-board');
         board.setAttribute('role', 'status');
         const front = element('div', 'base-front');
+        setArt(front, 'base/soil');
         const way = thingButton('exit', SIGNS.exit); // the way out stays in reach wherever the child has panned
         way.classList.add('base-way');
         world.append(stageCanvas, rock);
@@ -260,11 +263,13 @@ export async function openBase({ berry = false } = {}) {
                     if (id === 'starlamp' && !starLantern) continue;
                     // rubble closes a cavern: it names the work, what it costs, and shrinks with every solved task
                     const work = id === 'rubble' ? DISCOVERIES.find((one) => one.room === room.id) : null;
-                    const name = work ? `${work.name} · ${work.cost} ⭐` : SIGNS[id];
+                    const name = work ? `${work.name} · ${work.cost} Sterne` : SIGNS[id];
                     const tappable = name != null;
                     const node = tappable ? thingButton(id, name, { food: keeper.food(), found: crystals, left: work ? tasksLeft(home, work.id) / work.tasks : 1 }) : element('span', `base-decor base-${id}`);
                     if (tappable) {
-                        node.append(element('span', 'base-sign', name));
+                        const sign = element('span', 'base-sign', work ? `${work.name} · ${work.cost} ` : name);
+                        if (work) sign.insertAdjacentHTML('beforeend', kitMark('star', '⭐'));
+                        node.append(sign);
                         if (work) node.classList.toggle('base-ready', isOpen(home, work.id));
                         if (id === 'basket') carryBerries(node, { screen, canCarry: () => !busy && keeper.food() > 0 && residents.length > 0, dropped: berryDropped }); // first, so the end of a carry is not taken for a tap
                         node.addEventListener('click', (event) => { event.stopPropagation(); showSign(node); if (work) explore(work); else tapThing(id); });

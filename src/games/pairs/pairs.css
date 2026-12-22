@@ -6,26 +6,28 @@
 }
 
 .pairs-rule { margin: 0; font-size: 15px; text-align: center; }
-.pairs-count { margin: 0; color: var(--muted, #9fbcc2); }
+.pairs-count { margin: 0; }
+.pairs-rule, .pairs-count { text-shadow: var(--rim); }
 
 .game .pairs-card {
     min-height: clamp(64px, 17vw, 84px);
     padding: 4px;
     border-radius: 14px;
-    border: 3px solid rgb(255 255 255 / 0.14);
-    background:
-        radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.16) 0 9px, transparent 10px),
-        var(--surface, #123a4a);
-    color: var(--text, #f3f7f4);
+    border: 3px solid var(--ink);
+    border-image: var(--frame-back);
+    background: #4f96a5 padding-box;
+    color: var(--ink);
     font-size: clamp(17px, 5vw, 22px);
     overflow-wrap: anywhere;
     line-height: 1.1;
 }
 
-.game .pairs-card.open { background: #f6efdc; color: #2a2118; }
-.game .pairs-card.open.pairs-answer { background: #dff2e6; }
-.game .pairs-card.found { border-color: #5fd08f; }
-.game .pairs-card.miss { border-color: var(--muted, #9fbcc2); }
+/* from behind: a star on every card */
+.game .pairs-card:not(.open)::after { content: '★'; color: #ffe2a0; font-size: 26px; }
+.game .pairs-card.open { border-image: var(--frame-key); background: var(--paper) padding-box; }
+.game .pairs-card.open.pairs-answer { border-image: var(--frame-key-blue); background: #d3e8ee padding-box; }
+.game .pairs-card.open.found { border-image: var(--frame-key-good); background: #b5dc9a padding-box; }
+.game .pairs-card.open.miss { border-image: var(--frame-key-dim); background: #d8cfc0 padding-box; }
 
 /* a card turns over, both ways: two names, because the same one would not start again when the class changes */
 .game .pairs-card.open { animation: pairs-turn-up 0.2s ease-out; }

@@ -21,8 +21,9 @@
 .sentence-meaning {
     margin: 0;
     font-size: 17px;
-    color: var(--muted, #9fbcc2);
+    color: var(--text);
     text-align: center;
+    text-shadow: var(--rim);
 }
 
 /* The sentence being built: places in reading order, the end mark behind them. */
@@ -37,12 +38,14 @@
     justify-content: center;
     gap: 6px;
     border-radius: 20px;
-    background: var(--surface, #123a4a);
+    background: var(--paper) padding-box;
     border: 3px solid transparent;
+    border-image: var(--frame-paper);
+    color: var(--ink);
 }
 
-.sentence-line.right { border-color: #5fd08f; }
-.sentence-line.shown { border-color: var(--muted, #9fbcc2); }
+.sentence-line.right { border-image: var(--frame-key-good); background: #b5dc9a padding-box; }
+.sentence-line.shown { border-image: var(--frame-key-dim); background: #d8cfc0 padding-box; }
 .sentence-line.miss { animation: sentence-no 0.4s; }
 
 @keyframes sentence-no {
@@ -54,7 +57,7 @@
     width: 56px;
     height: 48px;
     border-radius: 14px;
-    border: 2px dashed rgb(255 255 255 / 0.3);
+    border: 2px dashed rgb(58 36 24 / 0.45);
 }
 
 .sentence-end { font-size: 26px; font-weight: 700; }
@@ -65,8 +68,6 @@
     font-weight: 700;
     text-align: center;
 }
-
-.sentence-line.right .sentence-whole { color: #5fd08f; }
 
 .sentence-bank {
     width: 100%;
@@ -86,13 +87,13 @@
     border-radius: 14px;
     font-size: 19px;
     font-weight: 700;
-    background: #f7efdc;
-    color: #2a1a00;
-    border: 0;
-    box-shadow: 0 3px 0 rgb(0 0 0 / 0.25);
+    border: 0 solid transparent;
+    border-image: var(--frame-key);
+    background: var(--paper) padding-box;
+    color: var(--ink);
 }
 
-.sentence .sentence-tile.pinned { background: #dff2e6; opacity: 1; box-shadow: none; }
+.sentence .sentence-tile.pinned { border-image: var(--frame-key-good); background: #b5dc9a padding-box; opacity: 1; }
 
 /* A laid tile leaves its spot in the bank empty, so the others stay where they are. */
 .sentence-bank .sentence-tile.laid { visibility: hidden; }

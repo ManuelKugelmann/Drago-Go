@@ -4,6 +4,7 @@ import { artPath } from '../art.js';
 import { PLACES, STAGE } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
 import { project, windowCamera } from '../scene3d/maths.js';
+import { fitted } from '../scene3d/fitted.js';
 import { createPace, visit } from '../scene3d/pace.js';
 import { createStage } from '../scene3d/stage.js';
 import { TALL, betweenFrames } from './frame.js';
@@ -91,7 +92,7 @@ export async function createMeetingStage(canvas, { id, frame, bare, lost }) {
         far: STAGE.far,
         ...Object.fromEntries(place.hides.map((card, i) => [`hide${i}`, [card.x - Math.sign(card.x) * ASIDE, 0, card.z - BEHIND]])),
     };
-    const lean = createLean(), pace = createPace();
+    const lean = createLean(), pace = createPace(), size = fitted(canvas);
     let dragon = null, below = 0.09, facing = 'right';
     let at = spots.front, walk = null, peeps = false, peepsSince = 0;
     let shown = frame, change = null, drawnAt = 0;
@@ -113,6 +114,7 @@ export async function createMeetingStage(canvas, { id, frame, bare, lost }) {
         if (!stage) return;
         settled();
         lean.stop();
+        size.leave();
         stage.dispose();
         stage = null;
     }
@@ -151,15 +153,14 @@ export async function createMeetingStage(canvas, { id, frame, bare, lost }) {
                 shown = betweenFrames(change.from, change.to, t);
                 if (t === 1) change = null;
             }
-            const ratio = Math.min(MAX_RATIO, window.devicePixelRatio || 1), w = Math.round(canvas.clientWidth * ratio), h = Math.round(canvas.clientHeight * ratio);
-            if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+            size.fit(Math.min(MAX_RATIO, window.devicePixelRatio || 1));
             const aside = lean.at(Math.min(0.1, gap / 1000)) * STAGE.lean * (shown.window.right - shown.window.left);
             const view = windowCamera({ eye: [bare() ? 0 : aside, up, back], window: shown.window, near: 0.1, far: 100 });
             const spot = moveDragon(now);
             const live = dragon?.(); // the drawn dragon may have taken the painted one's place
             if (live?.width) {
-                const size = TALL / FIGURE;
-                stage.sheet('dragon', { at: spot, width: size * LIVE_ASPECT, height: size, below, picture: live, onTop: true, always: true });
+                const tall = TALL / FIGURE;
+                stage.sheet('dragon', { at: spot, width: tall * LIVE_ASPECT, height: tall, below, picture: live, onTop: true, always: true });
                 stage.repaint('dragon');
             }
             stage.look(view);

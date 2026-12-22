@@ -6,7 +6,7 @@
 .topics-panel h3 {
     margin: 12px 0 0;
     font-size: 18px;
-    color: var(--muted, #9fbcc2);
+    color: var(--ink);
 }
 
 .topics-list {
@@ -32,7 +32,7 @@
     align-self: stretch;
     margin: 0 -20px calc(-1 * max(24px, env(safe-area-inset-bottom)));
     padding: 12px 20px max(24px, env(safe-area-inset-bottom));
-    background: var(--ground, #0d2833);
+    background: linear-gradient(rgb(255 246 226 / 0), var(--paper) 30%);
 }
 
 .topics-foot .subjects-done { margin-top: 0; }
