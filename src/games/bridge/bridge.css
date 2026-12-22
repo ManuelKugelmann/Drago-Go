@@ -25,9 +25,8 @@
 }
 
 .bridge-plank.laid {
-    border: 2px solid #7a5230;
-    background: #c99a5b;
-    box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.12);
+    border: 2px solid var(--ink);
+    background: linear-gradient(#e0a869, #c98d50);
 }
 
 .bridge-clue {
@@ -39,15 +38,18 @@
     align-items: center;
     justify-content: center;
     border-radius: 24px;
-    background: var(--surface, #123a4a);
+    background: var(--paper) padding-box;
     font-size: clamp(24px, 7.5vw, 34px);
     font-weight: 700;
     letter-spacing: 0.08em;
     text-align: center;
     overflow-wrap: anywhere;
+    border: 0 solid transparent;
+    border-image: var(--frame-paper);
+    color: var(--ink);
 }
 
-.bridge-clue.solved { color: #5fd08f; letter-spacing: 0; }
+.bridge-clue.solved { color: var(--good-ink); letter-spacing: 0; }
 
 .bridge-clue.sentence {
     font-size: clamp(19px, 5.6vw, 24px);
@@ -61,6 +63,7 @@
     justify-content: center;
     gap: 4px;
     min-height: 44px;
+    text-shadow: var(--rim);
 }
 
 /* ten places stay in one row also on a 320 px phone: they start narrow and grow to 28 px where there is room */
@@ -106,11 +109,12 @@
     aspect-ratio: 1;
     padding: 0;
     border-radius: 16px 18px 14px 20px;
-    background: #cfd6d8;
-    color: #18323c;
+    background: #d9b99c padding-box;
+    color: var(--ink);
     font-size: 26px;
     font-weight: 700;
-    box-shadow: inset 0 -5px 0 rgb(0 0 0 / 0.16);
+    border: 0 solid transparent;
+    border-image: var(--frame-brick);
 }
 
 .bridge-stone.laid { visibility: hidden; }

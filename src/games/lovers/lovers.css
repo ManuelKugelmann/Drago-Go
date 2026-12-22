@@ -51,9 +51,10 @@
 .lovers-misses {
     min-height: 1.4em;
     margin: -6px 0 -4px;
-    color: var(--muted, #9fbcc2);
+    color: var(--text);
     font-size: 15px;
     text-align: center;
+    text-shadow: var(--rim);
 }
 
 .lovers-stones {
@@ -67,19 +68,21 @@
     min-height: 68px;
     padding: 4px;
     border-radius: 22px 26px 20px 28px;
-    border: 3px solid rgb(255 255 255 / 0.14);
-    background: var(--surface, #123a4a);
-    color: var(--text, #f3f7f4);
+    border: 3px solid var(--ink);
+    background: #d9b99c padding-box;
+    color: var(--ink);
     font-size: clamp(22px, 6.6vw, 30px);
     font-weight: 700;
+    border-image: var(--frame-brick);
 }
 
-.lovers-stone.picked { border-color: #ffb347; background: #1d5266; }
+.lovers-stone.picked { border-image: var(--frame-brick-pick); background: #ffc95e padding-box; }
 
 .lovers-stone.paired {
     border-color: transparent;
-    background: rgb(232 88 122 / 0.22);
-    color: #f6a9bb;
+    border-image: none;
+    background: rgb(232 88 122 / 0.3);
+    color: #ffd0da;
     opacity: 1;
 }
 
@@ -91,7 +94,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .lovers-stone.wobble { animation: none; border-color: var(--muted, #9fbcc2); }
+    .lovers-stone.wobble { animation: none; border-image: var(--frame-brick-dim); }
     .lovers-heart.beat { animation: none; }
 }
 

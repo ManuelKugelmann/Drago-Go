@@ -1,9 +1,8 @@
 // The painted interface kit as style rules. Pure: the kit's description in, CSS text out.
 // The description (public/art/kit/kit.json) is:
 //   { sheet: { file, width, height },                       one picture with all small marks
-//     marks: { star: { x, y, width, height }, ... },        where each mark lies on it, in its pixels
-//     frames: { panel: { file, top, right, bottom, left, shown }, ... } }   whole pictures cut into nine slices:
-//                                                           the insets in the picture's pixels, shown = px on screen
+//     marks: { star: { x, y, width, height }, ... } }       where each mark lies on it, in its pixels
+// The painted frames of panels and buttons are plain style sheets: --frame-... in style.css.
 // Everything hangs on the class `kit-on` (set once the description has arrived), so without the kit every screen
 // keeps what it draws itself.
 
@@ -28,14 +27,6 @@ export function kitCss(kit, addressOf) {
         rules.push(`.kit-on .kit-mark[data-kit="${name}"]{display:inline-block;width:1em;height:1em;vertical-align:-0.15em;`
             + `background:url("${addressOf(sheet.file)}") ${position}/${size} no-repeat}`
             + `.kit-on .kit-mark[data-kit="${name}"]>span{visibility:hidden}`);
-    }
-    for (const [name, frame] of Object.entries(kit?.frames ?? {})) {
-        const insets = [frame.top, frame.right, frame.bottom, frame.left];
-        if (!NAME.test(name) || !insets.every((inset) => inset > 0)) continue;
-        const shown = frame.shown > 0 ? frame.shown : Math.min(...insets);
-        const widths = insets.map((inset) => `${Math.round((inset / Math.min(...insets)) * shown)}px`).join(' ');
-        rules.push(`.kit-on .kit-${name}{border-style:solid;border-color:transparent;border-width:${widths};`
-            + `border-image:url("${addressOf(frame.file)}") ${insets.join(' ')} fill/${widths} stretch;background:none}`);
     }
     return rules.join('\n');
 }
