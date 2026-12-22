@@ -12,6 +12,7 @@ import { ambiguous } from '../src/tasks/oneRight.js';
 import { newTask } from '../src/tasks/tasks.js';
 import { topicsOf } from '../src/tasks/topics.js';
 import { seeded } from '../src/dragons/random.js';
+import { child, fidget, lane, race } from './race-players.mjs';
 
 const SUBJECTS = ['math', 'german', 'english', 'italian'];
 const GRADES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
@@ -222,38 +223,6 @@ test('the course: straight and level before every gate, no wild bends or hills, 
 
 // ---- whole races ----
 
-function race(seed, subject, grade, play) {
-    const run = createRun({ gates: createGates({ subject, grade, random: seeded(seed) }), grade, random: seeded(seed + 500) });
-    const hands = seeded(seed + 9000);
-    const shown = []; // seconds each question stood before its gate
-    let since = 0, index = -1;
-    for (let frame = 0; frame < 60 * 200 && !run.done; frame++) {
-        const now = board(run);
-        if (now && !now.result && now.index !== index) { index = now.index; since = run.t; }
-        play?.(run, hands, index >= 0 && !now?.result ? run.t - since : 0);
-        const before = run.passed;
-        advance(run, 1 / 60);
-        if (run.passed > before) shown.push(run.t - since);
-        for (const value of [run.x, run.z, run.speed, run.height, run.lean]) assert.ok(Number.isFinite(value));
-        run.notes.length = 0;
-    }
-    assert.ok(run.done, `${subject} ${grade} arrives`);
-    assert.equal(run.good + run.bad, run.gates.length);
-    return { run, shown, won: isWon(run.good, grade) };
-}
-
-const lane = (which) => (run) => steer(run, laneX(which));
-const fidget = (run, hands) => { if (hands() < 0.03) steer(run, hands() < 0.2 ? null : (hands() * 2 - 1) * HALF); };
-// Knows `share` of the answers; decides after 1.5 to 4 seconds, points a little beside the lane, lifts the finger now and then.
-const child = (share) => {
-    let index = -1, goal = 0, after = 0;
-    return (run, hands, waited) => {
-        if (run.passed !== index) { index = run.passed; after = 1.5 + 2.5 * hands(); const gate = run.gates[index]; goal = !gate ? 0 : laneX(hands() < share ? gate.right : (gate.right + (hands() < 0.5 ? 1 : 2)) % 3) + (hands() - 0.5) * 2.4; }
-        if (waited > after) steer(run, goal);
-        else if (hands() < 0.02) steer(run, hands() < 0.5 ? null : (hands() * 2 - 1) * HALF);
-    };
-};
-
 test('a race takes a minute to a minute and a half, whatever the child does, and always leaves time to think', () => {
     for (const subject of SUBJECTS) for (const grade of [1, 2, 3, 4, 5, 7, 9, 11, 13]) {
         for (const play of [undefined, lane(0), fidget, child(1), child(0)]) for (let seed = 1; seed <= 4; seed++) {
@@ -261,20 +230,6 @@ test('a race takes a minute to a minute and a half, whatever the child does, and
             assert.ok(run.t > 58 && run.t < 101, `${subject} ${grade}: ${run.t.toFixed(0)} s`);
             shown.forEach((seconds, i) => assert.ok(seconds > thinkSeconds(run.gates[i], grade) - 0.35, `${subject} ${grade}: only ${seconds.toFixed(2)} s for "${run.gates[i].question}"`));
         }
-    }
-});
-
-function wins(play, grade, races = 300) {
-    let won = 0;
-    for (let seed = 1; seed <= races; seed++) if (race(seed, 'math', grade, play?.make ? play.make() : play).won) won += 1;
-    return won / races;
-}
-
-test('who does not look does not win; who knows most answers does', () => {
-    for (const grade of [2, 6]) {
-        for (const blind of [undefined, lane(0), lane(1), lane(2), fidget]) assert.ok(wins(blind, grade) <= 0.06, `grade ${grade}: a blind hand wins ${wins(blind, grade)}`);
-        assert.ok(wins({ make: () => child(0.9) }, grade) >= 0.88);
-        assert.equal(wins({ make: () => child(1) }, grade), 1);
     }
 });
 
