@@ -233,6 +233,10 @@ test('a slow phone paints fewer sparks, step by step, and a pause is no slow pic
     assert.equal(pace.level, 0);
     for (let i = 0; i < 50; i++) pace.add(30);
     assert.equal(pace.level, 1);
+    const slowStart = createPace();
+    for (let i = 0; i < 14; i++) slowStart.add(100);
+    for (let i = 0; i < 200; i++) slowStart.add(16.7);
+    assert.equal(slowStart.level, 0, 'loading at the start says nothing');
     for (let i = 0; i < 1000; i++) pace.add(30);
     assert.equal(pace.level, LAST_LEVEL);
 });

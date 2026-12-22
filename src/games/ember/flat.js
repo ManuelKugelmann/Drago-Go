@@ -1,6 +1,6 @@
 // The same picture without WebGL (src/games/ember/gl.js), for a browser that gives none: the valley in light, a grey copy
 // cut off at the line, and the sparks as small pictures laid on top. Plainer and slower, but the game can be played.
-import { CELL, ACROSS } from './sprites.js';
+import { ACROSS, CELL, SLEEPY } from './sprites.js';
 import { COLUMNS } from './flow.js';
 import { FLOATS } from './gl.js';
 
@@ -20,7 +20,7 @@ export function createPlainPainter(canvas, sheet, tints) {
             const paint = made.getContext('2d');
             paint.drawImage(sheet, (cell % ACROSS) * CELL, Math.floor(cell / ACROSS) * CELL, CELL, CELL, 0, 0, CELL, CELL);
             paint.globalCompositeOperation = 'source-atop';
-            paint.globalAlpha = 0.8;
+            paint.globalAlpha = cell === SLEEPY ? 0.4 : 0.8; // its face stays to be seen
             paint.fillStyle = `rgb(${[0, 1, 2].map((i) => Math.round(tints[tint * 3 + i] * 255)).join(' ')})`;
             paint.fillRect(0, 0, CELL, CELL);
             tinted.set(key, made);

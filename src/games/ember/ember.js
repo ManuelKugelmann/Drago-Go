@@ -87,25 +87,37 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
             for (const side of ['left', 'top', 'width', 'height']) gates[i].style[side] = `${box[side]}px`;
         });
         hand.style.top = `${(layout.lowY + screenY(layout, 0.7)) / 2}px`;
-        if (round.gates) round.gates.texts.forEach((text, i) => showFitted(gates[i].lastElementChild, text));
+        if (round.gates) round.gates.texts.forEach((text, i) => writeSign(gates[i], text));
     }
 
+    /** Whether the child is reading: a task, or the right answer after a wrong gate. */
+    const busy = () => round.gates || (round.shown && round.shown.picked !== round.shown.right);
     const gatePlace = (gate) => { const box = gateBoxes(layout)[gate]; return [box.left + box.width / 2, box.top + 14]; };
+
+    function writeSign(gate, text) {
+        const sign = gate.lastElementChild;
+        sign.classList.remove('two');
+        showFitted(sign, text);
+        if (sign.scrollHeight <= sign.clientHeight) return;
+        sign.classList.add('two'); // two lines need smaller letters
+        showFitted(sign, text);
+    }
 
     // What the round has to tell: words, sounds and what the gates look like.
     const TELL = {
         gates() {
             const { question, texts } = round.gates;
-            ask.textContent = question;
+            ask.textContent = question.replace('  ', '\n'); // what is asked, and the line with the gap
             ask.classList.toggle('long', question.length > LONG_QUESTION);
+            ask.classList.remove('tight');
             ask.hidden = false;
+            ask.classList.toggle('tight', ask.offsetHeight > ASK_HIGH);
             gates.forEach((gate, i) => {
                 gate.className = 'ember-gate';
                 gate.style.setProperty('--full', 0);
                 gate.hidden = false;
-                showFitted(gate.lastElementChild, texts[i]);
+                writeSign(gate, texts[i]);
             });
-            dragon.rest();
             say(pick(random, EMBER_TEXT.ask));
             teach.point(ask, EMBER_TEXT.feed);
         },
@@ -138,13 +150,13 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         cloud() {
             cloudCaught = false;
             clouds += 1;
-            if (clouds <= 2 && !round.gates) say(EMBER_TEXT.cloud);
+            if (clouds <= 2 && !busy()) say(EMBER_TEXT.cloud);
         },
         caught() {
             if (cloudCaught) return; // a cloud is several packets
             cloudCaught = true;
             emit('cloud:light');
-            if (clouds <= 2 && !round.gates) say(EMBER_TEXT.caught);
+            if (clouds <= 2 && !busy()) say(EMBER_TEXT.caught);
         },
         dent() {},
         end({ won }) {
@@ -154,7 +166,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
             if (!won) return;
             scene.won = 0.001;
             burst(scene, layout.sunX, layout.topY, 60, 320);
-            dragon.cheer();
+            dragon.cheer(2);
             say(EMBER_TEXT.star);
             emit('star:born');
         },
@@ -176,7 +188,6 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         last = ms;
         if (pace.add(gone)) {
             scene.level = pace.level;
-            dragon.simplify();
             painter.resize(layout, ratio(), valley);
         }
         advance(round, dt);

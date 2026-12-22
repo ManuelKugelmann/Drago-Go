@@ -62,22 +62,31 @@ const SHAPES = {
     },
 };
 
-// A ball of wool: many short curved hairs round a soft body.
-function wool(ctx, hairs, seed, body = 0.3) {
-    const fill = ctx.createRadialGradient(-0.07, -0.1, 0.02, 0, 0, body * 1.25);
-    fill.addColorStop(0, 'rgb(255 255 255 / 1)');
-    fill.addColorStop(0.55, 'rgb(205 205 215 / 0.95)');
-    fill.addColorStop(1, 'rgb(170 170 190 / 0)');
-    ctx.fillStyle = fill;
-    ctx.fillRect(-0.5, -0.5, 1, 1);
-    ctx.lineCap = 'round';
-    for (let i = 0; i < hairs; i++) {
-        const a = i * 2.39996 + seed, near = body * (0.35 + 0.5 * ((i * 0.618 + seed) % 1)), far = body * (1.05 + 0.4 * ((i * 0.377 + seed) % 1)), bend = i % 2 ? 0.5 : -0.5;
-        ctx.strokeStyle = i % 3 ? 'rgb(214 214 226 / 0.55)' : 'rgb(255 255 255 / 0.6)';
-        ctx.lineWidth = 0.018;
+// A ball of fluff: soft puffs round a soft body, light from above, with a few curls of wool on it.
+function wool(ctx, puffs, seed, body) {
+    const chance = (i) => ((i * 0.618 + seed) % 1), soft = (x, y, r, tone, alpha) => {
+        const fill = ctx.createRadialGradient(x - r * 0.2, y - r * 0.3, r * 0.1, x, y, r);
+        fill.addColorStop(0, `rgb(${tone} / ${alpha})`);
+        fill.addColorStop(0.6, `rgb(${tone} / ${alpha * 0.8})`);
+        fill.addColorStop(1, `rgb(${tone} / 0)`);
+        ctx.fillStyle = fill;
         ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * near, Math.sin(a) * near);
-        ctx.quadraticCurveTo(Math.cos(a + bend * 0.5) * (near + far) * 0.55, Math.sin(a + bend * 0.5) * (near + far) * 0.55, Math.cos(a + bend * 0.6) * far, Math.sin(a + bend * 0.6) * far);
+        ctx.arc(x, y, r, 0, TAU);
+        ctx.fill();
+    };
+    for (let i = 0; i < puffs; i++) { // the puffs of the edge, darker below
+        const a = (i / puffs) * TAU + seed, far = body * (0.78 + 0.16 * chance(i * 3)), low = Math.sin(a) * 0.5 + 0.5, tone = Math.round(225 - 62 * low);
+        soft(Math.cos(a) * far, Math.sin(a) * far * 0.92, body * (0.5 + 0.16 * chance(i)), `${tone} ${tone} ${tone + 12}`, 0.95);
+    }
+    soft(0, 0, body * 1.08, '226 226 236', 1);
+    soft(-body * 0.2, -body * 0.32, body * 0.66, '255 255 255', 0.85);
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 0.014;
+    for (let i = 0; i < puffs; i++) { // curls
+        const a = i * 2.39996 + seed, far = body * (0.45 + 0.6 * chance(i * 7)), r = body * (0.14 + 0.1 * chance(i * 5)), turn = chance(i * 11) * TAU;
+        ctx.strokeStyle = i % 2 ? 'rgb(255 255 255 / 0.6)' : 'rgb(150 150 178 / 0.5)';
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * far, Math.sin(a) * far * 0.92, r, turn, turn + 3.6);
         ctx.stroke();
     }
 }
@@ -125,9 +134,9 @@ export function drawSprites(shape) {
         ctx.fillStyle = ctx.strokeStyle = '#fff';
         SHAPES[shape](ctx);
     });
-    draw(FLUFF, () => wool(ctx, 34, 0.3));
-    draw(WOOL, () => wool(ctx, 26, 1.7, 0.27));
-    draw(SLEEPY, () => { wool(ctx, 60, 0.9, 0.3); sleepyFace(ctx); });
+    draw(FLUFF, () => wool(ctx, 9, 0.3, 0.3));
+    draw(WOOL, () => wool(ctx, 7, 1.7, 0.28));
+    draw(SLEEPY, () => { wool(ctx, 13, 0.9, 0.33); sleepyFace(ctx); });
     draw(RING, () => {
         const fill = ctx.createRadialGradient(0, 0, 0.26, 0, 0, 0.48);
         fill.addColorStop(0, 'rgb(255 255 255 / 0)');

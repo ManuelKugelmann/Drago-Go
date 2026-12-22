@@ -115,7 +115,7 @@ function river(scene, round, layout, slot, each) {
 
 function fluff(scene, round, layout, slot, each) {
     const { flow } = round, { time } = scene, { width } = layout, y = flow.y[slot], cloud = flow.kind[slot] === CLOUD;
-    const fade = within((round.t - flow.born[slot]) * 3) * within((y - lineY(flow, flow.x[slot])) / 0.02 + 0.6);
+    const fade = within((round.t - flow.born[slot]) * 3) * within((y - lineY(flow, flow.x[slot])) / 0.02 + 0.6) * within(1 - scene.won * 1.5);
     if (cloud) {
         for (let k = 0; k < 2; k++) {
             const a = h(slot * 13 + k * 7), bob = Math.sin(time * 1.6 + a * 30);
@@ -127,7 +127,7 @@ function fluff(scene, round, layout, slot, each) {
     for (let k = 0; k < each; k++) {
         const a = h(slot * 19 + k * 3), b = h(slot * 31 + k * 13), c = h(slot * 5 + k * 17), along = y + (b - 0.5) * 0.09;
         const x = wayX(flow, slot, along) * width + (a - 0.5) * 46 + Math.sin(time * (0.8 + c) + a * 30) * 7;
-        put(scene, x, screenY(layout, along), 16 + 18 * c * c, time * (a - 0.5) * 1.6 + c * 6, fade * (0.7 + 0.3 * b), 0, k % 2 ? WOOL : FLUFF, c < 0.34 ? DARK : c < 0.72 ? MIDDLE : LIGHT);
+        put(scene, x, screenY(layout, along), 15 + 19 * b * b, Math.sin(time * 0.7 + c * 40) * 0.5, fade * (0.7 + 0.3 * b), 0, k % 2 ? WOOL : FLUFF, c < 0.34 ? DARK : c < 0.72 ? MIDDLE : LIGHT);
     }
 }
 
@@ -138,7 +138,7 @@ function source(scene, layout) {
     if (asleep > 0) {
         for (let i = 0; i < 13; i++) {
             const a = (i / 13) * TAU + time * 0.16, far = 22 + 9 * h(i * 3) + Math.sin(time * 0.9 + i) * 2;
-            put(scene, x + Math.cos(a) * far * 1.35, y + Math.sin(a) * far * 0.62, 26 + 14 * h(i), a, 0.85 * asleep, 0, i % 2 ? WOOL : FLUFF, i % 3 ? DARK : MIDDLE);
+            put(scene, x + Math.cos(a) * far * 1.35, y + Math.sin(a) * far * 0.62, 26 + 14 * h(i), 0, 0.9 * asleep, 0, i % 2 ? WOOL : FLUFF, i % 3 ? DARK : MIDDLE);
         }
         put(scene, x, y - 2, 72 + 4 * Math.sin(time * 1.5), Math.sin(time * 0.75) * 0.06, asleep, 0, SLEEPY, LILAC);
     }
@@ -190,8 +190,8 @@ export function strew(scene, round, layout, dt) {
         scene.bright = within((scene.won - 0.25) / 1.5) ** 2;
     }
     meetings(scene, flow, layout);
-    source(scene, layout);
     for (let i = 0; i < flow.top; i++) if (flow.kind[i] !== FREE && flow.kind[i] !== EMBER) fluff(scene, round, layout, i, fluffs);
+    source(scene, layout);
     air(scene, round, layout);
     for (let i = 0; i < flow.top; i++) if (flow.kind[i] === EMBER) river(scene, round, layout, i, sparks);
     gateLights(scene, round, layout);

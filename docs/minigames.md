@@ -59,6 +59,19 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   score. Bots that hold all the time or press blindly win 9–15 % of rides; a child who knows the row wins
   93–100 % with or without gliding. Wings and board are code-drawn in the category's colours (the rig has no
   flying pose).
+- **Funkenfluss** (`ember`; ember = "Funken", void = "das Grau", "Flusen"): a river of sparks in the dragon's element flows
+  from a small magic sun, fluff comes against it from a ball of wool that is fast asleep; they cancel one for one, and the
+  meeting line moves. The finger bends the river: along the line (clouds of fluff come down in three places), or into one of
+  three gates with a task above them. A gate takes two seconds of the whole river, which is missing at the line meanwhile. The
+  right gate gives back three times as much and lets the river grow for the round; a wrong one gives a trickle and the right
+  one is shown. Line at the source = won, the grey wakes up as a star; after 9 sets of gates, or 45 s without a touch, the
+  round ends kindly. No clock: while gates stand and none is fed, the grey only holds the line. Tasks come from the task
+  engine; maths dragons from grade 2 also get "25 Funken. Wo werden es am meisten?" (times against plus). Exactly one gate is
+  right: `src/data/alsoRight.js` names second right answers (two translations, two groups, "die Teller"), the test goes
+  through everything the data can ask. Rules move packets, the picture strews sparks along them, so a slow phone
+  paints fewer and plays the same game. Simulated over all grades: doing nothing never wins, blind pulling 0.3 %, guessing
+  the gates 3 %, right in 88 % of the gates 96–98 %, in all of them 100 %; a round takes about 75 s.
+  The picture behind the end (`game-ember.webp`) is a photo of the game itself, no painting.
 - **Drachen-Paare** (`pairs`): a memory board where a pair is two cards that belong together – term and
   result (maths, from the grade's own tasks, no result twice), word and article or word kind (German), German
   word and translation (English, Italian from grade 3; before that they play the maths board). Cards match by
