@@ -6,7 +6,7 @@ import { element } from '../dom.js';
 import { conditionRow } from '../condition.js';
 import { growthBar } from '../growthBar.js';
 import { fitWords, wishBubbles } from './bubbles.js';
-import { FLIGHT_SECONDS } from './flight.js';
+import { FLIGHT_SECONDS, facingAt } from './flight.js';
 import { createWorldStage } from './stage.js';
 
 const LIVE_WIDTH = 450; // px the live dragon is painted at; more shows no more, its sheet is not finer
@@ -48,6 +48,7 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
     if (!live) { stage?.leave(); node.remove(); return null; }
 
     let sun = SUN[time];
+    let facing = 'right';
     let at = 0, way = 1, frame = 0, last = performance.now(), paused = false, arrived = null;
     const place = () => {
         const { x, y, height } = stage.feet();
@@ -68,6 +69,8 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
             at = calm() ? goal : Math.min(1, Math.max(0, at + (seconds * way) / (way > 0 ? FLIGHT_SECONDS : BACK_SECONDS)));
             if (at === goal) { place(); node.classList.toggle('world-there', at === 1); arrived?.(); arrived = null; }
         }
+        const looks = facingAt(world.flight, at, way > 0);
+        if (looks !== facing) { facing = looks; live.set({ facing }); }
         const dragon = holder.querySelector('canvas'); // the drawn dragon may have taken the painted one's place
         stage.follow(dragon, parseFloat(holder.style.getPropertyValue('--dragon-floor')) / 100 || 0.91);
         stage.draw(at, calm() ? 0 : Math.sin((now / 1000 / SWAY_SECONDS) * Math.PI * 2), { sun, seconds: calm() ? 0 : now / 1000 });

@@ -8,7 +8,8 @@ import { createPace, visit } from '../scene3d/pace.js';
 import { createStage } from '../scene3d/stage.js';
 import { TALL, betweenFrames } from './frame.js';
 import { calm, createLean } from './lean.js';
-import { facingOn, hopAt, secondsOf } from './way.js';
+import { facingOn } from '../scene3d/facing.js';
+import { hopAt, secondsOf } from './way.js';
 
 const MAX_RATIO = 2;
 const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas, and how much of its height the dragon fills
@@ -40,7 +41,7 @@ function shadowPicture() {
  * -> null where there is no WebGL or no painting, else {
  *   show(dragon, floor)     dragon(): the live dragon's canvas now; floor: the floor in it (0 top .. 1 bottom)
  *   stand(spot, peeps)      puts the dragon there at once
- *   go(spot, turn)          it hops there; turn('left' | 'right') when it has to look the other way. Resolves when it is there.
+ *   go(spot, turn)          it hops there; turn(facing) with every way it has to look. Resolves when it is there.
  *   fit(frame)              the place lies differently on the screen, e.g. because a task has come up
  *   painted(now)            to be called whenever the dragon has painted itself: draws the picture
  *   moving()                it is on its way
