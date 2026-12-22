@@ -4,6 +4,9 @@ import { mountPainted, paintedImage, paintedStripSteps } from './painted/canvas.
 import { isPainted, sheetOf } from './painted/sheets.js';
 import { drawnImage, drawnStripSteps, mountDrawn } from './rig/canvas.js';
 
+export { natureOf } from './painted/body.js'; // the mood a dragon has by nature, for good
+export { walkOf } from './painted/canvas.js'; // (dragon, { mood, growth, fed }) -> { seconds, stride }: one round of its steps, stride as a share of its height
+
 // Puts the finished picture of one canvas onto another of about the same size.
 const copy = (from, to) => to.getContext('2d').drawImage(from, 0, 0, to.width, to.height);
 
@@ -13,7 +16,8 @@ export const dragonReady = (dragon) => (isPainted(dragon) ? sheetOf(dragon).read
 /**
  * A still picture of the dragon: a square canvas of `size` CSS px, transparent. Same dragon, same picture.
  * It has its size at once and is painted when the dragon's sheet is there (see dragonReady).
- * options: { mood?, pose?, growth?, compact?: true } – compact fills the square and adds a light halo, so it reads on a busy map.
+ * options: { mood?, pose?, growth?, fed?, compact?: true } – compact fills the square and adds a light halo, so it reads on a busy map;
+ * it has no shadow, the map lays one on its ground.
  */
 export function dragonImage(dragon, size, options) {
     if (!isPainted(dragon)) return drawnImage(dragon, size, options);
@@ -24,8 +28,9 @@ export function dragonImage(dragon, size, options) {
  * An animated dragon without a running loop: one canvas with the `frames` pictures of a seamless idle loop side by
  * side, each `size` CSS px square. Show it in a box of `size` px with overflow hidden and move the canvas with
  * `animation: <name> <seconds>s steps(<frames>) infinite` from translateX(0) to translateX(-100%).
- * options: { frames = 8, seconds = 2.4, compact?, growth?, mood?, action? } -> { canvas, frames, seconds, next() }
- * action 'walk': it walks on the spot, looking right, one round of steps in 0.9 seconds; a round takes it about 0.2 of its height ahead.
+ * options: { frames = 8, seconds?, compact?, growth?, fed?, mood?, action? } -> { canvas, frames, seconds, stride, next() }
+ * action 'walk': it walks on the spot, looking right, one round of steps in `seconds`; a round takes it `stride` of `size` ahead.
+ * Both depend on its mood (without one: its nature), its age and its build.
  * action 'fly': it flies level, looking right, one beat of the wings in 0.8 seconds.
  * Each next() paints one picture and returns whether more are to come; call it once per animation frame (never in a
  * plain loop: it also says "more" while the sheet is loading) and show the canvas when it returns false.
@@ -44,7 +49,8 @@ export function dragonStripSteps(dragon, size, options) {
 
 /**
  * A live dragon inside `container`: a canvas as wide as the container and two thirds as high.
- * options: { mood?: 'calm' | 'happy' | 'curious' | 'sleepy' | 'grumpy', growth?: 0..1 }
+ * options: { mood?: 'calm' | 'happy' | 'proud' | 'curious' | 'shy' | 'sleepy' | 'grumpy' (src/data/dragonMoods.js), growth?: 0..1,
+ * fed?: 0..1 (how full it is: slim to round; about 0.65 looks as painted) }
  * options.pose: 'stand' (default), 'sit' or 'lie'; options.facing: 'right' (default) or 'left' – all may be given
  * at the start or with set(); the dragon changes its pose and turns round on its spot.
  * options.ground: the dragon stands on a painted ground – a stronger shadow under it, and the container gets

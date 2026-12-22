@@ -1,14 +1,16 @@
 // The painted dragon on a canvas: a still picture, a strip of an idle loop, and a live animated view.
 // The canvases have their size at once; the painting appears on them as soon as its sheet has loaded.
+import { MOODS } from '../../data/dragonMoods.js';
 import { topScreen } from '../../back.js';
 import { hashText, seeded } from '../random.js';
 import { canMorph, createFigure } from './figure.js';
-import { act, createMotion, frameOf, letMorph, lookAt, loopFrame, setLook, step, stillFrame, WALK_SECONDS, WINGBEAT_SECONDS } from './motion.js';
+import { bodyOf, gaitOf, natureOf } from './body.js';
+import { act, createMotion, frameOf, letMorph, lookAt, loopFrame, setBody, setLook, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
 import { partsOf, sheetOf } from './sheets.js';
 
 const MAX_FRAME = 0.05; // a longer gap (tab was hidden) counts as this many seconds
 const STILL_RATIO = 3, LIVE_RATIO = 2;
-const LOOPS = { walk: WALK_SECONDS, fly: WINGBEAT_SECONDS }; // the loops that need the parts on bones
+const IDLE_SECONDS = 2.4, STRIDE = 0.196; // STRIDE: of its height, one round of plain steps (strideOf in rig/pose.js, about the same for all)
 const LIVE_ASPECT = 1.5;
 const WATCH_MS = 1600; // so long it keeps looking where a finger was
 // Where the feet stand and how tall the dragon is, as shares of the picture's height.
@@ -24,39 +26,47 @@ export function paintedImage(dragon, size, options = {}, onFail) {
     canvas.width = canvas.height = pixels;
     canvas.style.width = canvas.style.height = `${size}px`;
     const sheet = sheetOf(dragon);
-    const paint = () => createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth })(
-        canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { halo: !!options.compact });
+    const paint = () => createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed })(
+        canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { halo: !!options.compact, shadowed: !options.compact });
     if (sheet.state === 'ready') paint();
     else sheet.ready.then((worked) => (worked ? paint() : onFail(canvas)));
     return canvas;
 }
 
+/** How this dragon walks: seconds for one round of its steps, and how far that takes it, as a share of its height. */
+export function walkOf(dragon, { mood = natureOf(dragon), growth, fed } = {}) {
+    const { seconds, step } = gaitOf(MOODS[mood] ?? MOODS.calm, bodyOf(dragon, { growth, fed }));
+    return { seconds, stride: STRIDE * step };
+}
+
 /** next() paints one picture of the loop; while the pictures are still loading it paints nothing and says there is more to come. */
-export function paintedStripSteps(dragon, size, { frames = 8, action, seconds = LOOPS[action] ?? 2.4, ...options } = {}, onFail) {
+export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, ...options } = {}, onFail) {
+    const walk = action === 'walk' ? walkOf(dragon, options) : null, body = bodyOf(dragon, options);
+    if (walk) options.mood ??= natureOf(dragon);
     const canvas = document.createElement('canvas'), pixels = Math.round(size * ratioOf(LIVE_RATIO));
     const place = options.compact ? COMPACT : SQUARE;
     canvas.width = pixels * frames;
     canvas.height = pixels;
     canvas.style.cssText = `display:block;width:${size * frames}px;height:${size}px`;
     const sheet = sheetOf(dragon);
-    let figure = null, at = 0, instead = null, parts = null, waits = action in LOOPS;
-    if (waits) partsOf(dragon).then((found) => { parts = found; waits = false; });
+    let figure = null, at = 0, instead = null, parts = null, waits = true;
+    partsOf(dragon).then((found) => { parts = found; waits = false; });
     const next = () => {
         if (sheet.state === 'loading' || waits) return true;
         if (sheet.state === 'failed') { instead ??= onFail(canvas); return instead(); }
         if (at >= frames) return false;
-        figure ??= createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth, parts });
+        figure ??= createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed, parts });
         const ctx = canvas.getContext('2d');
         ctx.save();
         ctx.beginPath();
         ctx.rect(at * pixels, 0, pixels, pixels);
         ctx.clip();
-        figure(ctx, loopFrame(at / frames, { ...options, action }), (at + 0.5) * pixels, place.floor * pixels, { halo: !!options.compact });
+        figure(ctx, loopFrame(at / frames, { ...options, action }, body), (at + 0.5) * pixels, place.floor * pixels, { halo: !!options.compact, shadowed: !options.compact });
         ctx.restore();
         at += 1;
         return true;
     };
-    return { canvas, frames, seconds, next };
+    return { canvas, frames, seconds: seconds ?? walk?.seconds ?? (action === 'fly' ? WINGBEAT_SECONDS : IDLE_SECONDS), stride: walk ? walk.stride * place.height : 0, next };
 }
 
 /**
@@ -79,7 +89,8 @@ export function mountPainted(container, dragon, options, onFail) {
         width = canvas.clientWidth || 200;
         height = width / LIVE_ASPECT;
         ratio = ratioOf(LIVE_RATIO);
-        if (sheet.state === 'ready') figure = createFigure(sheet.image, dragon, { height: LIVE.height * height * ratio, growth: current.growth, parts });
+        if (sheet.state === 'ready') figure = createFigure(sheet.image, dragon, { height: LIVE.height * height * ratio, growth: current.growth, fed: current.fed, parts });
+        setBody(motion, bodyOf(dragon, current));
         if (current.ground) container.style.setProperty('--dragon-floor', `${(LIVE.floor * 100).toFixed(1)}%`);
     }
 
@@ -130,7 +141,7 @@ export function mountPainted(container, dragon, options, onFail) {
 
     return {
         set(changes) {
-            const grown = changes.growth != null && changes.growth !== current.growth;
+            const grown = ['growth', 'fed'].some((key) => changes[key] != null && changes[key] !== current[key]);
             current = { ...current, ...changes };
             setLook(motion, changes);
             if (grown) layout();

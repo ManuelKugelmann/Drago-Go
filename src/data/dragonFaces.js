@@ -1,0 +1,28 @@
+// Where the near corner of the mouth lies in the painted parts of each species, seen from the eye (px of the painting):
+// there a smile is drawn up or down (src/dragons/painted/rig/draw.js).
+export const MOUTHS = {
+    blattwedel: [-1, 76],
+    duenenhuepfer: [-12, 72],
+    echohorn: [9, 69],
+    farnfluegel: [9, 62],
+    felsenpurzel: [11, 79],
+    flackerschweif: [-9, 73],
+    frostling: [46, 72],
+    funkenfloh: [11, 69],
+    gipfelgucker: [-6, 66],
+    glitzerfirn: [2, 61],
+    glutnase: [9, 82],
+    kaktuskralle: [11, 76],
+    kieselkopf: [31, 74],
+    kohlebauch: [9, 67],
+    moosruecken: [10, 73],
+    perlenauge: [24, 76],
+    pilzhuetchen: [13, 83],
+    plitschling: [58, 76],
+    sandschnauz: [10, 90],
+    schneeflitz: [9, 65],
+    seerosenschweif: [-2, 66],
+    sonnenschuppe: [11, 68],
+    wellenwusel: [2, 65],
+    zapfenzahn: [26, 74],
+};

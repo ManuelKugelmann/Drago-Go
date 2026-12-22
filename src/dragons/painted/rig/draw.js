@@ -1,10 +1,13 @@
 // Draws a painted dragon from its parts: nets that follow bones, with living eyes behind the cut-open lids. The caller
 // copies the finished picture from the shared canvas (tool.js).
+import { swell } from '../body.js';
 import { depthAt, poseOf, wingPoint } from './pose.js';
 import { follows, moved } from './skin.js';
 import { clean, drawer, FOOT, textureOf } from './tool.js';
 
 const FAR = [0.76, 0.79, 0.87], LIT = [1, 1, 1]; // wing and arm on the far side lie in cool shade: darker, and their colours stronger
+const BELLY_REACH = 215; // px of the painting
+const NO_FACE = [0, 0, 0, 0];
 const EYE = { x: 0.42, y: 0.26 }; // how far the iris travels (shares of its half size)
 
 // A part that has no net of its own (eyeball, iris, lid) gets a small one.
@@ -32,7 +35,8 @@ function loadNets(tool, sheet) {
             uvs[i * 2 + 1] = (v + ((y - part.at[1]) / part.size[1]) * tall) / sheetTall;
         });
         const made = { points, count: triangles.length, follow: part.follow, values: new Float32Array(points.length * 2), at: gl.createBuffer(), uv: gl.createBuffer(), order: gl.createBuffer(),
-            depth: name === 'arm' || name === 'wing' ? null : points.map((point) => depthAt(point, rig.face)), lid: [u / sheetWide, v / sheetTall, wide / sheetWide, tall / sheetTall] };
+            depth: name === 'arm' || name === 'wing' ? null : points.map((point) => depthAt(point, rig.face)), lid: [u / sheetWide, v / sheetTall, wide / sheetWide, tall / sheetTall],
+            eye: [(u + ((rig.eye.at[0] - part.at[0]) / part.size[0]) * wide) / sheetWide, (v + ((rig.eye.at[1] - part.at[1]) / part.size[1]) * tall) / sheetTall, (sheetWide * part.size[0]) / wide, (sheetTall * part.size[1]) / tall] };
         gl.bindBuffer(gl.ARRAY_BUFFER, made.uv);
         gl.bufferData(gl.ARRAY_BUFFER, uvs, gl.STATIC_DRAW);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, made.order);
@@ -47,25 +51,30 @@ function loadNets(tool, sheet) {
 /**
  * sheet: { image, rig }. frame: of motion.js. scale: px on the target per px of the painting.
  * warp: bends every point once more. show: how solid. over: the side of the square that is in work already (else a new one).
+ * body: of body.js. mouth: where its corner lies (src/data/dragonFaces.js), for the looks of the mood.
  * -> { canvas, side, floor } the picture (its upper left square of that side) and how far down in it the feet stand, in the middle; null without WebGL
  */
-export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over } = {}) {
+export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over, body = { belly: 0, head: 0, short: 0 }, mouth = null } = {}) {
     const tool = drawer();
     if (!tool) return null;
     const { gl, canvas, uniform } = tool, { rig } = sheet, { texture, parts } = loadNets(tool, sheet), [left, top, right, bottom] = rig.box;
-    const room = Math.max(right - left, bottom - top) * scale, side = over ?? clean(tool, room), pose = poseOf(rig, frame);
+    const room = Math.max(right - left, bottom - top) * scale, side = over ?? clean(tool, room), pose = poseOf(rig, { ...frame, short: body.short }), { mood } = frame;
+    const { neck, tail } = rig.joints, middle = moved(pose.body[0], [(tail[0][0] + 3 * neck[0][0]) / 4, (tail[0][1] + neck[0][1]) / 2]);
+    const places = [[...middle, BELLY_REACH, body.belly], [...moved(pose.head, rig.face.at), 1.5 * rig.face.size[0], body.head]];
     gl.bindTexture(gl.TEXTURE_2D, texture);
     const zoom = (2 * scale) / side;
     gl.uniform4f(uniform.u_view, zoom, -zoom, -((left + right) / 2) * zoom, -1 + 2 * FOOT + bottom * zoom);
     gl.uniformMatrix3fv(uniform.u_tint, false, tint);
     gl.uniform1f(uniform.u_show, show);
+    if (mouth) { gl.uniform2fv(uniform.u_mouth, mouth); gl.uniform4f(uniform.u_look, mood.brow, mood.frown, mood.smile, mood.blush); }
 
     const paint = (name, place, { light = LIT, shut = 2 } = {}) => {
         const part = parts[name];
-        part.points.forEach((point, i) => { const spot = place(point, i, part), [x, y] = warp ? warp(spot) : spot; part.values[i * 2] = x; part.values[i * 2 + 1] = y; });
+        part.points.forEach((point, i) => { const spot = swell(place(point, i, part), places), [x, y] = warp ? warp(spot) : spot; part.values[i * 2] = x; part.values[i * 2 + 1] = y; });
         gl.uniform3fv(uniform.u_light, light);
         gl.uniform1f(uniform.u_shut, shut);
         gl.uniform4fv(uniform.u_lid, part.lid);
+        gl.uniform4fv(uniform.u_eye, mouth && name === 'body' ? part.eye : NO_FACE);
         gl.bindBuffer(gl.ARRAY_BUFFER, part.uv);
         gl.vertexAttribPointer(tool.uv, 2, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, part.at);

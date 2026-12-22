@@ -7,7 +7,9 @@ attribute vec2 a_at, a_uv;
 uniform vec4 u_view;
 varying vec2 v_uv;
 void main() { gl_Position = vec4(a_at * u_view.xy + u_view.zw, 0.0, 1.0); v_uv = a_uv; }`;
-// u_tint: turns the colours of this one dragon. u_show: how solid it is. u_shut: how far the lid is down (over 1: no lid), u_lid: where it lies in the sheet
+// u_tint: turns the colours of this one dragon. u_show: how solid it is.
+// u_eye: where the eye lies in the sheet, px of the painting per sheet (0: no face here); u_mouth: the corner of the mouth, px from the eye;
+// u_look: brow, frown, smile, blush (src/data/dragonMoods.js), each moves a small soft spot of the painting. u_shut: how far the lid is down (over 1: no lid), u_lid: where it lies in the sheet
 const FRAGMENT = `
 precision mediump float;
 uniform sampler2D u_picture;
@@ -16,11 +18,19 @@ uniform float u_shut;
 uniform vec3 u_light;
 uniform vec4 u_lid;
 uniform float u_show;
+uniform vec4 u_eye;
+uniform vec2 u_mouth;
+uniform vec4 u_look;
 varying vec2 v_uv;
+float near(vec2 at, vec2 size) { vec2 d = at / size; return exp(-dot(d, d)); }
 void main() {
-    vec4 color = texture2D(u_picture, v_uv);
+    vec2 from = v_uv, face = (v_uv - u_eye.xy) * u_eye.zw;
+    vec2 brow = face - vec2(-28.0, -60.0), corner = face - u_mouth;
+    if (u_eye.z > 0.0) from -= (near(brow, vec2(40.0, 22.0)) * vec2(0.0, -11.0 * u_look.x + 0.4 * u_look.y * brow.x) + near(corner, vec2(40.0, 38.0)) * smoothstep(40.0, 74.0, face.y) * vec2(-5.0, -21.0) * u_look.z) / u_eye.zw;
+    vec4 color = texture2D(u_picture, from);
+    if (u_eye.z > 0.0) color.rgb = mix(color.rgb, vec3(0.98, 0.42, 0.45) * color.a, 0.5 * u_look.w * near(corner - vec2(-48.0, -16.0), vec2(30.0, 20.0)));
     vec2 at = (v_uv - u_lid.xy) / u_lid.zw;
-    float edge = u_shut * 1.15 - 0.55 * (at.x - 0.5) * (at.x - 0.5);
+    float edge = u_shut * 1.15 - 0.55 * (at.x - 0.5) * (at.x - 0.5) + 0.4 * u_look.y * (at.x - 0.5) * step(u_shut, 0.9);
     float lid = step(u_shut, 1.5);
     color.rgb *= 1.0 - lid * 0.9 * smoothstep(edge - 0.09, edge - 0.05, at.y) * step(u_shut, 0.97); // the lashes
     color *= 1.0 - lid * smoothstep(edge - 0.02, edge + 0.02, at.y);
@@ -52,7 +62,7 @@ export function drawer() {
     const at = gl.getAttribLocation(program, 'a_at'), uv = gl.getAttribLocation(program, 'a_uv');
     gl.enableVertexAttribArray(at);
     gl.enableVertexAttribArray(uv);
-    const uniform = Object.fromEntries(['u_view', 'u_tint', 'u_light', 'u_shut', 'u_lid', 'u_show'].map((name) => [name, gl.getUniformLocation(program, name)]));
+    const uniform = Object.fromEntries(['u_view', 'u_tint', 'u_light', 'u_shut', 'u_lid', 'u_show', 'u_eye', 'u_mouth', 'u_look'].map((name) => [name, gl.getUniformLocation(program, name)]));
     shared = { canvas, gl, at, uv, uniform, nets: new WeakMap() };
     return shared;
 }
@@ -78,8 +88,8 @@ export function clean({ gl, canvas }, room) {
     return side;
 }
 
-/** hue in degrees, colour and light as factors -> the matrix that does it (as the CSS filters of those names) */
-export function tintOf({ hue, colour, light }) {
+/** hue in degrees, colour and light as factors, warm: -1..1 more blue or more golden -> the matrix that does it (as the CSS filters of those names) */
+export function tintOf({ hue, colour, light, warm = 0 }) {
     const cos = Math.cos((hue * Math.PI) / 180), sin = Math.sin((hue * Math.PI) / 180), grey = [0.213, 0.715, 0.072];
     const turned = [
         [0.213 + cos * 0.787 - sin * 0.213, 0.715 - cos * 0.715 - sin * 0.715, 0.072 - cos * 0.072 + sin * 0.928],
@@ -87,6 +97,6 @@ export function tintOf({ hue, colour, light }) {
         [0.213 - cos * 0.213 - sin * 0.787, 0.715 - cos * 0.715 + sin * 0.715, 0.072 + cos * 0.928 + sin * 0.072],
     ];
     const rich = grey.map((_, r) => grey.map((share, c) => share * (1 - colour) + (r === c ? colour : 0)));
-    const both = rich.map((row) => [0, 1, 2].map((c) => light * row.reduce((sum, value, k) => sum + value * turned[k][c], 0)));
+    const both = rich.map((row, r) => [0, 1, 2].map((c) => light * (1 + warm * [0.07, 0.01, -0.09][r]) * row.reduce((sum, value, k) => sum + value * turned[k][c], 0)));
     return new Float32Array([0, 1, 2].flatMap((c) => both.map((row) => row[c]))); // columns first
 }

@@ -1,0 +1,38 @@
+// What one dragon is like: slim or round, small and big-headed or grown up, and its nature. Pure.
+import { NATURES } from '../../data/dragonMoods.js';
+import { hashText, seeded } from '../random.js';
+
+const FED = 0.65; // so full a dragon looks as painted
+const YOUNG_HEAD = 0.5, GROWN_HEAD = -0.12, YOUNG_LEGS = 46; // share the head is larger or smaller, px of the painting the legs are shorter
+const ROUND = 1, SLIM = 0.42; // at most this much wider or slimmer: chubby or slender, never fat or bony
+
+const limit = (value, low, high) => Math.min(high, Math.max(low, value));
+
+/** Its nature: one of the moods, the same for good. */
+export const natureOf = (dragon) => NATURES[Math.floor(seeded((dragon.seed ^ hashText('nature')) >>> 0)() * NATURES.length)];
+
+/**
+ * growth: 0..1, fed: 0 (hungry for days) .. 1 (just eaten).
+ * -> { belly: share it is wider (below 0: slimmer), head: share the head is larger, short: px the legs are shorter }
+ */
+export function bodyOf(dragon, { growth = 0.3, fed = FED } = {}) {
+    const build = seeded((dragon.seed ^ hashText('build')) >>> 0)() * 2 - 1, young = 1 - limit(growth, 0, 1);
+    const full = limit(0.55 * build + (fed > FED ? 0.6 * (fed - FED) / (1 - FED) : 0.8 * (fed - FED) / FED) + 0.2 * young, -1, 1);
+    return { belly: full * (full > 0 ? ROUND : SLIM), head: GROWN_HEAD + (YOUNG_HEAD - GROWN_HEAD) * young, short: YOUNG_LEGS * young };
+}
+
+/** How it walks: the way of its mood (dragonMoods.js), with quick short steps while it is young and a rocking one when it is round. -> { seconds, step, lift, bob, rock } */
+export function gaitOf({ seconds, step, lift, bob, rock }, { belly, short }) {
+    const young = short / YOUNG_LEGS, heavy = Math.max(0, belly / ROUND);
+    return { seconds: seconds * (1 - 0.16 * young + 0.12 * heavy), step: step * (1 - 0.14 * young), lift: lift * (1 - 0.15 * heavy), bob, rock: rock + 0.4 * young + 0.8 * heavy };
+}
+
+/** Swells the places [x, y, reach, share] of a picture; softly, so nothing around them tears. */
+export function swell([x, y], places) {
+    for (const [cx, cy, reach, share] of places) {
+        const dx = x - cx, dy = y - cy, by = share * Math.exp(-(dx * dx + dy * dy) / (reach * reach));
+        x += dx * by;
+        y += dy * by;
+    }
+    return [x, y];
+}

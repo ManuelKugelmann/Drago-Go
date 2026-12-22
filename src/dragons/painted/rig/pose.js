@@ -1,4 +1,5 @@
 // What the bones of a standing painted dragon do in one moment of motion.js. Pure.
+import { MOODS } from '../../../data/dragonMoods.js';
 import { pawAt } from '../../puppet/gaits.js';
 import { after, around, chain } from './skin.js';
 
@@ -13,37 +14,39 @@ const STEP = 95, LIFT = 42, STANDS = 0.6; // px of the painting a foot goes in o
 const BOB = 9, ARM_SWING = 0.2; // px the body rises twice in a step; radians the arms swing against the legs
 // Flying: radians the body tips forward, head and tail turn back, the legs trail; how far the wings go up and down
 const FLY = { body: 0.62, neck: -0.3, head: -0.26, tail: -0.95, legs: 0.75, farLeg: 0.4, arms: 0.5, lift: 0.28, beat: 0.75, sink: 14 };
+const ROCK = 0.045; // radians a rocking dragon sways with each step
 const BEAT_OF = [0, 0.5, 0.45]; // near leg, far leg and, where one is painted, the third: when in the step each one is
 export const FACE = { x: 15, y: 9 }; // px of the painting: how far the middle of the face moves when it looks to the side
 
-/** How far a walking dragon gets in one round of its steps, as a share of its standing height. */
+/** How far a walking dragon gets in one round of its steps, as a share of its standing height; times gait.step. */
 export const strideOf = ({ box: [, top, , bottom] }) => STEP / STANDS / (bottom - top);
 
 const mix = (a, b, share) => a + (b - a) * share;
 
 // A leg in its step. It is pushed along like a stack of cards, not turned: so the sole stays flat on the ground.
-function legMove([hip, foot], phase, walk, sink) {
-    const { x, up } = pawAt(phase, STANDS), long = foot[1] - hip[1], slant = (walk * x * STEP) / long, tall = 1 - (walk * up * LIFT + sink) / long;
+function legMove([hip, foot], phase, walk, sink, gait) {
+    const { x, up } = pawAt(phase, STANDS), long = foot[1] - hip[1], slant = (walk * x * STEP * gait.step) / long, tall = 1 - (walk * up * LIFT * gait.lift + sink) / long;
     return [1, 0, slant, tall, -slant * hip[1], hip[1] * (1 - tall) + sink];
 }
 
 /**
- * rig: public/art/dragons/rig/<species>.json. frame: of motion.js.
+ * rig: public/art/dragons/rig/<species>.json. frame: of motion.js, with short: px its legs are shorter.
  * -> { body, arm, farArm: moves per bone (farArm: none where it is painted on the body), wing, farWing: one move each, flex, farFlex: how far their tips bend on (wingPoint), head: the head's move, face: [x, y] shift of its middle }
  */
 export function poseOf(rig, frame) {
-    const { joints } = rig, { breath, lean, gaze, joy = 0, swing = 0, wag = 0, walk = 0, stride = 0, wave = 0, waved = 0, bow = 0, fly = 0 } = frame;
+    const { joints } = rig, { breath, lean, gaze, joy = 0, swing = 0, wag = 0, walk = 0, stride = 0, wave = 0, waved = 0, bow = 0, fly = 0, short = 0, gait = MOODS.calm, mood = MOODS.calm } = frame;
+    const held = 1 - fly; // in the air it holds itself the same in every mood
     const hip = [(joints.tail[0][0] + joints.neck[0][0]) / 2, joints.tail[0][1]];
-    const step = Math.sin(TAU * stride) * walk, sink = -BOB * walk * Math.abs(Math.sin(TAU * stride)) + fly * FLY.sink * Math.sin(TAU * stride + 0.6);
-    const trunk = around(hip, { to: [hip[0], hip[1] + sink], wide: 1 + 0.008 * breath, tall: 1 + 0.014 * breath, turn: 0.015 * step - 0.05 * joy + BOW * bow + FLY.body * fly });
-    const neckBones = joints.neck.length - 1, bend = NECK * gaze.head[0] + 0.02 * lean - 0.05 * joy + FLY.neck * fly;
+    const step = Math.sin(TAU * stride) * walk, sink = short + held * mood.low - BOB * gait.bob * walk * Math.abs(Math.sin(TAU * stride)) + fly * FLY.sink * Math.sin(TAU * stride + 0.6);
+    const trunk = around(hip, { to: [hip[0], hip[1] + sink], wide: 1 + 0.008 * breath, tall: 1 + 0.014 * breath, turn: 0.015 * step + ROCK * gait.rock * step - 0.05 * joy + BOW * bow + FLY.body * fly });
+    const neckBones = joints.neck.length - 1, bend = NECK * gaze.head[0] + 0.02 * lean - 0.05 * joy + FLY.neck * fly + held * mood.neck;
     const neck = chain(joints.neck, joints.neck.slice(1).map(() => bend / neckBones), trunk);
-    const nod = HEAD_TURN * gaze.head[0] * 0.5 + HEAD_NOD * gaze.head[1] + 0.03 * lean - 0.12 * joy - 0.6 * BOW * bow + FLY.head * fly;
+    const nod = HEAD_TURN * gaze.head[0] * 0.5 + HEAD_NOD * gaze.head[1] + 0.03 * lean - 0.12 * joy - 0.6 * BOW * bow + FLY.head * fly + held * mood.nod;
     const head = after(neck.at(-1), around(joints.neck.at(-1), { turn: nod }));
     const count = joints.tail.length - 1;
-    const tail = chain(joints.tail, Array.from({ length: count }, (_, i) => TAIL * swing * (0.35 + i / count) * Math.sin(wag - i * TAIL_LAG) + (FLY.tail * fly) / count), trunk);
+    const tail = chain(joints.tail, Array.from({ length: count }, (_, i) => TAIL * swing * (0.35 + i / count) * Math.sin(wag - i * TAIL_LAG) + (FLY.tail * fly + held * mood.tailUp) / count), trunk);
 
-    const beat = Math.sin(wag), wings = (late) => FLAP * breath + BEAT * joy * (0.5 + 0.5 * Math.sin(wag - late)) + fly * (FLY.lift + FLY.beat * Math.sin(TAU * stride - late) - FLY.body);
+    const beat = Math.sin(wag), wings = (late) => FLAP * breath + held * mood.wings + BEAT * joy * (0.5 + 0.5 * Math.sin(wag - late)) + fly * (FLY.lift + FLY.beat * Math.sin(TAU * stride - late) - FLY.body);
     const wing = after(trunk, around(joints.wing, { turn: wings(0), tall: 1 - 0.12 * joy * beat + 0.25 * fly, wide: 1 + 0.25 * fly }));
     const flex = (late) => -FLEX.joy * joy * Math.cos(wag - late) - FLEX.fly * fly * Math.cos(TAU * stride - late);
     const farAt = [joints.wing[0] + joints.farWing[0], joints.wing[1] + joints.farWing[1]];
@@ -56,7 +59,7 @@ export function poseOf(rig, frame) {
         const lower = after(upper, around(joints.arm[1], { turn: mix(rig.arm.rest[1], rig.arm.up[1], up) + sway + flap + greet }));
         return [upper, lower, after(lower, around(joints.arm[2], { turn: sway + flap + greet }))];
     };
-    return { body: [trunk, ...joints.legs.map((line, i) => (fly ? after(trunk, around(line[0], { turn: (FLY.legs + (i === 1 ? FLY.farLeg : 0) + 0.08 * Math.sin(TAU * stride + i)) * fly, tall: 1 - 0.08 * fly })) : legMove(line, stride + BEAT_OF[i], walk, sink))), ...neck, head, ...tail], arm: reach(joints.near, 0, 1, wave), farArm: joints.far && reach(joints.far, 0.9, -0.7, 0), wing, farWing, flex: flex(0), farFlex: flex(0.4), head, face: [FACE.x * gaze.head[0], FACE.y * gaze.head[1]] };
+    return { body: [trunk, ...joints.legs.map((line, i) => (fly ? after(trunk, around(line[0], { turn: (FLY.legs + (i === 1 ? FLY.farLeg : 0) + 0.08 * Math.sin(TAU * stride + i)) * fly, tall: 1 - 0.08 * fly })) : legMove(line, stride + BEAT_OF[i], walk, sink, gait))), ...neck, head, ...tail], arm: reach(joints.near, 0, 1, wave), farArm: joints.far && reach(joints.far, 0.9, -0.7, 0), wing, farWing, flex: flex(0), farFlex: flex(0.4), head, face: [FACE.x * gaze.head[0], FACE.y * gaze.head[1]] };
 }
 
 /** A wing is soft: the further from its root [x, y] and the nearer to its tip (reach: px), the more a point turns on by `flex`. */
