@@ -27,6 +27,16 @@ test('a skin fits a graphics card: small numbers, four bones a point, everything
     }
 });
 
+test('the light skin has a third of the points, as many bones and the same outline', () => {
+    const wide = (values, axis) => { const all = [...values].filter((_, i) => i % 3 === axis); return [Math.min(...all), Math.max(...all)]; };
+    for (const rig of Object.values(RIGS)) {
+        const full = skinOf(rig), light = skinOf(rig, { light: true });
+        assert.ok(light.positions.length < full.positions.length * 0.36 && light.count === full.count);
+        assert.ok(light.indices.every((i) => i < light.positions.length / 3) && light.uvs.every((uv) => uv >= 0 && uv <= 1));
+        for (const axis of [0, 1]) wide(full.positions, axis).forEach((end, i) => assert.ok(Math.abs(end - wide(light.positions, axis)[i]) < 0.03));
+    }
+});
+
 test('in every state all points stay near the dragon, and nothing sinks into the ground', () => {
     for (const [stage, rig] of Object.entries(RIGS)) {
         const skin = skinOf(rig);

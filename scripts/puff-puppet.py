@@ -23,6 +23,7 @@ PARTS = ("body", "wing", "nearHind", "nearFront")
 SHEET = 1024
 GAP = 6  # px between two parts on the sheet
 COARSE = 8
+LIGHT = 2.15  # how much wider the net for dragons seen small is
 
 
 def nearest(mask):
@@ -34,18 +35,9 @@ def nearest(mask):
     return spots[labels]
 
 
-def puffed(rgb, alpha, step, cap, share, rim):
-    """rim: px of painted outline that skin replaces; the outline is drawn by the renderer.
-    -> skin without outline, its alpha, and the net: points [x, y, thickness] and triangles."""
-    solid = alpha > 0.5
+def net_over(solid, thick, step):
+    """-> points [x, y, thickness] and triangles"""
     height, width = solid.shape
-    deep = cv2.distanceTransform(np.pad(solid, 1).astype(np.uint8), cv2.DIST_L2, 5)[1:-1, 1:-1]
-    inner = deep > rim
-    source = nearest(inner)
-    far = cv2.distanceTransform((~inner).astype(np.uint8), cv2.DIST_L2, 5)
-    skin = np.where((~inner & (far < 26))[..., None], rgb[source[..., 1], source[..., 0]], rgb)
-    round_ = np.minimum(deep, cap)
-    thick = cv2.GaussianBlur(np.sqrt(round_ * (2 * cap - round_)) * share, (0, 0), 7) * np.clip(deep / 6, 0, 1)
     ys, xs = np.nonzero(solid)
     left, top = max(0, xs.min() - 2), max(0, ys.min() - 2)
     edge = nearest(solid)
@@ -65,7 +57,21 @@ def puffed(rgb, alpha, step, cap, share, rim):
             if solid[top + j * step:top + (j + 1) * step + 1, left + i * step:left + (i + 1) * step + 1].any():
                 a, b, c, d = point(i, j), point(i + 1, j), point(i, j + 1), point(i + 1, j + 1)
                 triangles += [a, b, c, b, d, c]
-    return skin, cv2.dilate(alpha, np.ones((5, 5))), points, triangles
+    return points, triangles
+
+
+def puffed(rgb, alpha, step, cap, share, rim):
+    """rim: px of painted outline that skin replaces; the outline is drawn by the renderer.
+    -> skin without outline, its alpha, the net over it, and a light net with fewer points."""
+    solid = alpha > 0.5
+    deep = cv2.distanceTransform(np.pad(solid, 1).astype(np.uint8), cv2.DIST_L2, 5)[1:-1, 1:-1]
+    inner = deep > rim
+    source = nearest(inner)
+    far = cv2.distanceTransform((~inner).astype(np.uint8), cv2.DIST_L2, 5)
+    skin = np.where((~inner & (far < 26))[..., None], rgb[source[..., 1], source[..., 0]], rgb)
+    round_ = np.minimum(deep, cap)
+    thick = cv2.GaussianBlur(np.sqrt(round_ * (2 * cap - round_)) * share, (0, 0), 7) * np.clip(deep / 6, 0, 1)
+    return skin, cv2.dilate(alpha, np.ones((5, 5))), net_over(solid, thick, step), net_over(solid, thick, round(step * LIGHT))
 
 
 def places(masks, scale):
@@ -104,7 +110,7 @@ def main():
         scale = next(s for s in np.arange(1.2, 0.3, -0.01) if places(masks, s))
         spots, sheet, parts = places(masks, scale), np.zeros((SHEET, SHEET, 4), np.uint8), {}
         for name in PARTS:
-            skin, alpha, points, triangles = skins[name]
+            skin, alpha, (points, triangles), (few, wide) = skins[name]
             x0, y0, x1, y1 = crops[name]
             picture = np.dstack([skin, np.full_like(alpha, 255)])[y0:y1, x0:x1].clip(0, 255).astype(np.uint8)
             size = (int(round((x1 - x0) * scale)), int(round((y1 - y0) * scale)))
@@ -112,7 +118,7 @@ def main():
             keep = cv2.resize(masks[name].astype(np.uint8), size, interpolation=cv2.INTER_NEAREST) > 0
             x, y = spots[name]
             sheet[y:y + size[1], x:x + size[0]][keep] = picture[keep]
-            parts[name] = {"points": points, "triangles": triangles, "on": [round(x - float(x0) * scale, 1), round(y - float(y0) * scale, 1)]}
+            parts[name] = {"points": points, "triangles": triangles, "light": {"points": few, "triangles": wide}, "on": [round(x - float(x0) * scale, 1), round(y - float(y0) * scale, 1)]}
         target = ROOT / "public/art/puppets" / f"{species}-{stage}-skin.webp"
         Image.fromarray(sheet).save(target, quality=88, method=6)
         data[stage] = {
@@ -121,7 +127,7 @@ def main():
             "neck": rig["neck"], "head": rig["head"], "crown": rig["crown"], "tail": rig["tail"],
             "straight": cutter.straightened(rig["tail"]), "wing": {key: rig["wing"][key] for key in ("root", "wrist")},
         }
-        print(stage, f"scale {scale:.2f}", sum(len(part["points"]) for part in parts.values()), "points", f"{target.stat().st_size // 1024} kB")
+        print(stage, f"scale {scale:.2f}", sum(len(part["points"]) for part in parts.values()), "points, light", sum(len(part["light"]["points"]) for part in parts.values()), f"{target.stat().st_size // 1024} kB")
     out = ROOT / "src/data/puppets" / f"{species}-skin.json"
     out.write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"{out.stat().st_size // 1024} kB of numbers")

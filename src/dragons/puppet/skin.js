@@ -30,8 +30,11 @@ const four = (list) => {
     return { bones: best.map(([, bone]) => bone), weights: best.map(([share]) => share / all) };
 };
 
-/** rig: one stage of data/puppets/<species>-skin.json. -> { positions, uvs, bones, weights, indices, count (of bones) } */
-export function skinOf(rig) {
+/**
+ * rig: one stage of data/puppets/<species>-skin.json. light: fewer points, for a dragon seen small; bones and uvs mean the same.
+ * -> { positions, uvs, bones, weights, indices, count (of bones) }
+ */
+export function skinOf(rig, { light = false } = {}) {
     const { order, count } = bonesOf(rig), { middle, sole, unit } = roomOf(rig), positions = [], uvs = [], bones = [], weights = [], indices = [];
     const lines = {
         body: [[rig.legs.nearHind[0], rig.legs.nearFront[0]], ...pairs(rig.neck), rig.crown, ...pairs(rig.tail)],
@@ -41,7 +44,7 @@ export function skinOf(rig) {
     const { root, wrist } = rig.wing, arm = Math.hypot(wrist[0] - root[0], wrist[1] - root[1]);
 
     function add(name, first, faces, across, followed) {
-        const { points, triangles, on } = rig.parts[name];
+        const { on } = rig.parts[name], { points, triangles } = light ? rig.parts[name].light : rig.parts[name];
         for (const face of faces) {
             const from = positions.length / 3;
             for (const [x, y, thick] of points) {

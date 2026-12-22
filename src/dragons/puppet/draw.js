@@ -85,15 +85,15 @@ function tool() {
 }
 
 /**
- * image: the skin. rig: one stage of data/puppets/<species>-skin.json.
+ * image: the skin. rig: one stage of data/puppets/<species>-skin.json. light: fewer points (skin.js).
  * -> draw(ctx, seconds, how, { x, ground, height, turn, tip }) : its paws on the line `ground`, its middle at x, `height` px tall;
  *    turn: radians, 0 = seen from its left side, plus = it faces us; tip: how far we look down on it. -> its speed in px a second.
  *    null where the graphics card cannot do it.
  */
-export function createDragon(image, rig, stage) {
+export function createDragon(image, rig, stage, { light = false } = {}) {
     const shop = tool();
     if (!shop) return null;
-    const { gl, canvas } = shop, skin = skinOf(rig);
+    const { gl, canvas } = shop, skin = skinOf(rig, { light });
     const paint = programOf(gl, BODY_VERTEX(skin.count), BODY_FRAGMENT, ['a_place', 'a_uv', 'a_bones', 'a_weights']), net = gl.createVertexArray(), texture = gl.createTexture(), matrices = new Float32Array(skin.count * 16);
     gl.bindVertexArray(net);
     for (const [i, [values, size, type]] of [[skin.positions, 3, gl.FLOAT], [skin.uvs, 2, gl.FLOAT], [skin.bones, 4, gl.UNSIGNED_BYTE], [skin.weights, 4, gl.FLOAT]].entries()) {
