@@ -142,3 +142,22 @@ test('houses: a tower top without its tower gets walls down to the ground, an ar
     assert.equal(base(outline, part(100, 6, { render_height: 9, render_min_height: 4 })), 4, 'an archway');
     assert.equal(base(part(100, 6, { render_height: 30, render_min_height: 7 })), 7, 'a bridge between two houses');
 });
+
+test('towers: a tall slender building ends in a point at its height, only its topmost part; halls, blocks and houses do not', () => {
+    const piece = [0, 0, 1000, 1000], part = (x, size, height, base = 0) => area('building', undefined, [square(x, 100, size)], { render_height: height, render_min_height: base });
+    const spires = (...things) => blocksOf(things, piece).flatMap((block) => block.houses).map((house) => house.top === 'spire');
+    assert.deepEqual(spires(part(100, 6, 50)), [true]);
+    assert.deepEqual(spires(part(100, 30, 50)), [false], 'a block of flats');
+    assert.deepEqual(spires(part(100, 6, 12)), [false], 'a narrow house');
+    assert.deepEqual(spires(part(100, 7, 40), part(101, 5, 60, 40)), [false, true]);
+    assert.deepEqual(spires(part(100, 6, 50), part(102, 1, 54, 50)), [true, false], 'a cross on the tower');
+    const round = area('building', undefined, [[...Array(9).keys()].map((i) => [106 + 7 * Math.cos((i * Math.PI) / 4), 106 + 7 * Math.sin((i * Math.PI) / 4)])], { render_height: 90 });
+    assert.equal(blocksOf([round], piece)[0].houses[0].top, 'dome');
+    for (const [thing, height, x] of [[part(100, 6, 50), 50, 103], [round, 90, 106]]) {
+        const [block] = blocksOf([thing], piece), { positions, stands } = raiseBlock(block, createFrame({ lat: 48.1517, lon: 11.5923 }));
+        let tip = 0, at = null;
+        for (let i = 0; i < positions.length; i += 3) if (positions[i + 2] > tip) { tip = positions[i + 2]; at = [positions[i], positions[i + 1]]; }
+        assert.ok(Math.abs(tip - raised(height)) < 1e-3, 'the tip is at the height');
+        assert.ok(Math.abs(at[0] - x) < 1e-3 && positions.every(Number.isFinite) && stands.length / 2 === positions.length / 3);
+    }
+});

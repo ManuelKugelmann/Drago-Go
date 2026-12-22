@@ -83,12 +83,35 @@ function gable(builder, [a, b, c], outline, height, wall) {
     builder.triangle(first, first + 1, first + 2);
 }
 
+/** The roof of a tower from its eaves up: [how wide, how high], both as a share. */
+const TOWER_ROOFS = {
+    spire: [[1, 0], [0, 1]],
+    dome: [[1, 0], [1.07, 0.16], [0.97, 0.38], [0.66, 0.6], [0.26, 0.76], [0.11, 0.86], [0, 1]]
+};
+/** How much of a tower of this height is its roof. The top part of a tower is little else. */
+const roofRise = (area, height, top) => Math.min(1.7 * Math.sqrt(area), height * (top ? 0.85 : 0.45));
+
+/** The roof of a tower: rings around its middle, one above the other. */
+function towerRoof(builder, outline, profile, low, rise, roof) {
+    const [x, y] = centre(outline), at = ([px, py], [wide, high]) => [x + (px - x) * wide, y + (py - y) * wide, high * rise];
+    for (let k = 1; k < profile.length; k++) {
+        outline.forEach((a, i) => {
+            const b = outline[(i + 1) % outline.length], [from, to] = [profile[k - 1], profile[k]];
+            slope(builder, [at(a, from), at(b, from), at(b, to)], low, roof);
+            if (to[0] > 0) slope(builder, [at(a, from), at(b, to), at(a, to)], low, roof);
+        });
+    }
+}
+
+const centre = (points) => [0, 1].map((k) => points.reduce((sum, p) => sum + p[k], 0) / points.length);
+
 /**
  * Adds a house to a builder with colours.
  * ring: its outline [[x, y], …] in metres, closed or open, any winding. holes: courtyards, the same form (or none).
  * height: top of the walls, base: their foot (above 0 for a part that stands on another), both in metres.
  * colours: { wall, roof, top } as [r, g, b] 0–1; top is the flat lid and is the wall colour when left out.
- * kind: 'gabled', 'hipped' or 'flat' (see roofChoice). A sloped roof stands on top of the walls and comes only
+ * kind: 'gabled', 'hipped' or 'flat' (see roofChoice), or 'spire' and 'dome' for a tower: the tip is at the height, the walls
+ * end below it. A sloped roof stands on top of the walls and comes only
  * where the rules of SLOPED hold and a sound roof can be worked out; every other house gets a flat lid.
  */
 export function addHouse(builder, ring, holes, height, base, { wall, roof, top = wall }, kind = 'gabled') {
@@ -100,10 +123,15 @@ export function addHouse(builder, ring, holes, height, base, { wall, roof, top =
         const points = wound(cleanRing(hole), false);
         if (points.length >= 3) yards.push(points);
     }
-    const lid = Math.max(height, base);
+    const tower = TOWER_ROOFS[kind], rise = tower ? roofRise(area, height - base, base > 0) : 0;
+    const lid = Math.max(height - rise, base);
     if (lid > base) {
         walls(builder, outline, base, lid, wall);
         for (const yard of yards) walls(builder, yard, base, lid, wall);
+    }
+    if (rise > 0) {
+        towerRoof(builder, outline, tower, lid, rise, roof);
+        return;
     }
     const sloped = kind !== 'flat' && base === 0 && !yards.length && height > 0 && height <= SLOPED.maxHeight
         && area >= SLOPED.minArea && area <= SLOPED.maxArea;
