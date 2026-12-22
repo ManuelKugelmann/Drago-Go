@@ -15,6 +15,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 ships its worker as a separate file; the bundler has to emit it and tell MapLibre where.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { circlePolygon } from '../geo.js';
+import { creditLine } from './credit.js';
 import { orbit } from '../orbit.js';
 import { paintMap } from '../paint.js';
 import { pin } from '../pin.js';
@@ -50,8 +51,7 @@ export function createView(container, { at, metres, on }) {
         // out and closer in, parts of the painted map would switch on and off while zooming.
         zoom: 16,
         minZoom: 15.5,
-        // Compact: on a phone the full attribution line would cover the bottom of the screen.
-        attributionControl: { compact: true },
+        attributionControl: false, // one small line of our own (credit.js)
         maxZoom: 17.5,
         pitch: 45,
         maxPitch: 60,
@@ -68,6 +68,8 @@ export function createView(container, { at, metres, on }) {
         scrollZoom: { around: 'center' },
         touchZoomRotate: { around: 'center' }
     });
+    const credit = creditLine(container, ['<a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener">© Mapterhorn</a>']);
+    credit(me);
     const dot = document.createElement('div');
     dot.className = 'me-marker';
     const meMarker = new Marker({ element: dot }).setLngLat([me.lon, me.lat]).addTo(map);
@@ -174,6 +176,7 @@ export function createView(container, { at, metres, on }) {
             };
         },
         center(place) {
+            credit(place);
             me = place;
             meMarker.setLngLat([me.lon, me.lat]);
             drawReach();

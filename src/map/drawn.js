@@ -23,8 +23,9 @@ export function rgbOf(hex) {
     return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
+/** A canvas and its pen; also in a worker, where there is no page. */
 export function canvasOf(width, height) {
-    const canvas = document.createElement('canvas');
+    const canvas = typeof document === 'undefined' ? new OffscreenCanvas(width, height) : document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
     return [canvas, canvas.getContext('2d')];

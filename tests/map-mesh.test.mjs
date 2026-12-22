@@ -289,9 +289,11 @@ test('house: colours stay within 0 and 1, a wall is darker at its foot, the lit 
     // a part that stands on another has no dark foot
     const upper = houseMesh(HOUSE, null, 9, 6, { wall: [1, 1, 1], roof: [1, 1, 1] });
     assert.equal(upper.colors[0], upper.colors[9]);
-    // wall uv: metres along the outline, and the height
-    assert.deepEqual([...mesh.uvs.slice(0, 8)], [0, 0, 10, 0, 10, 6, 0, 6]);
-    assert.deepEqual([...mesh.uvs.slice(8, 12)], [10, 0, 18, 0]);
+    // wall uv: whole windows of 3 m, never a cut one: three on the 10 m side, three on the 8 m side, two floors
+    assert.deepEqual([...mesh.uvs.slice(0, 8)], [0, 0, 9, 0, 9, 6, 0, 6]);
+    assert.deepEqual([...mesh.uvs.slice(8, 12)], [9, 0, 18, 0]);
+    // what stands on another part has no doors: it starts at the first floor
+    assert.equal(upper.uvs[1], 3);
 });
 
 test('house: a courtyard gets walls that face into the yard and a flat lid with the hole', () => {

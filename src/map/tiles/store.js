@@ -8,12 +8,11 @@ const RETRY_MS = 8000;
 /**
  * template(): resolves to the address of a tile with {z}, {x}, {y}. zoom: which level is fetched. wanted: see decodeTile.
  * onTile(tile, things): a piece has arrived. onDrop(tile): a piece is far away and forgotten. onTrouble(): one failed.
- * -> { around(lat, lon, metres), things(), has(lat, lon), stop() }
+ * -> { around(lat, lon, metres), stop() }
  */
 export function createTileStore({ template, zoom, wanted, frame, onTile, onDrop = () => {}, onTrouble = () => {} }) {
-    const tiles = new Map(); // 'x/y' -> { x, y, z, things: null while it is on its way }
+    const tiles = new Map(); // 'x/y' -> { x, y, z, there: whether it has arrived }
     const stopper = new AbortController();
-    let all = null;
 
     async function fetchTile(key, tile) {
         try {
@@ -22,10 +21,9 @@ export function createTileStore({ template, zoom, wanted, frame, onTile, onDrop 
             // no piece there (the sea, abroad): an empty one, not a fault
             if (!answer.ok && answer.status !== 404 && answer.status !== 204) throw new Error(`map piece: ${answer.status}`);
             const bytes = answer.ok ? new Uint8Array(await answer.arrayBuffer()) : new Uint8Array();
-            if (tiles.get(key) !== tile) return;
-            tile.things = bytes.length ? decodeTile(bytes, tile, frame, wanted) : [];
-            all = null;
-            onTile(tile, tile.things);
+            if (tiles.get(key) !== tile || stopper.signal.aborted) return;
+            tile.there = true;
+            onTile(tile, bytes.length ? decodeTile(bytes, tile, frame, wanted) : []);
         } catch (error) {
             if (stopper.signal.aborted || tiles.get(key) !== tile) return;
             onTrouble(error);
@@ -35,32 +33,26 @@ export function createTileStore({ template, zoom, wanted, frame, onTile, onDrop 
     }
 
     return {
-        /** Fetches every piece within `metres` of the place and forgets those far beyond. */
+        /** Fetches every piece within `metres` of the place, the nearest first, and forgets those far beyond. */
         around(lat, lon, metres) {
             const at = tileAt(lat, lon, zoom), size = frame.ofTile(0, 0, zoom).size, reach = metres / size;
+            const missing = [];
             for (let x = Math.floor(at.x - reach); x <= Math.floor(at.x + reach); x++) {
                 for (let y = Math.floor(at.y - reach); y <= Math.floor(at.y + reach); y++) {
-                    const key = `${x}/${y}`;
-                    if (tiles.has(key)) continue;
-                    const tile = { x, y, z: zoom, things: null };
-                    tiles.set(key, tile);
-                    fetchTile(key, tile);
+                    if (!tiles.has(`${x}/${y}`)) missing.push({ x, y, z: zoom, there: false });
                 }
             }
-            for (const [key, tile] of tiles) {
-                const away = Math.max(tile.x - at.x, at.x - tile.x - 1, tile.y - at.y, at.y - tile.y - 1);
-                if (away <= reach + 1) continue;
-                tiles.delete(key);
-                all = null;
-                if (tile.things) onDrop(tile);
+            const away = (tile) => Math.max(tile.x - at.x, at.x - tile.x - 1, tile.y - at.y, at.y - tile.y - 1);
+            for (const tile of missing.sort((a, b) => away(a) - away(b))) {
+                const key = `${tile.x}/${tile.y}`;
+                tiles.set(key, tile);
+                fetchTile(key, tile);
             }
-        },
-        /** Everything known, from all pieces. */
-        things: () => (all ??= [...tiles.values()].flatMap((tile) => tile.things ?? [])),
-        /** Whether the piece with this place has arrived. */
-        has(lat, lon) {
-            const at = tileAt(lat, lon, zoom);
-            return Boolean(tiles.get(`${Math.floor(at.x)}/${Math.floor(at.y)}`)?.things);
+            for (const [key, tile] of tiles) {
+                if (away(tile) <= reach + 1) continue;
+                tiles.delete(key);
+                if (tile.there) onDrop(tile);
+            }
         },
         stop: () => stopper.abort()
     };

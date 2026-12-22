@@ -14,7 +14,6 @@ import { growsTree, treeSpots } from './trees.js';
 const COLORS = WORLD_COLORS;
 
 /** One and the same line for every Bavarian source, so the map shows it once. */
-const BAVARIA_CREDIT = '<a href="https://www.geodaten.bayern.de">Bayerische Vermessungsverwaltung – www.geodaten.bayern.de</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>';
 
 const TREE_RADIUS_M = 420;
 const TREE_SPACING_M = 26;
@@ -209,8 +208,7 @@ export function paintMap(map) {
         tiles: ['https://tiles.mapterhorn.com/{z}/{x}/{y}.webp'],
         tileSize: 512,
         encoding: 'terrarium',
-        maxzoom: 12, // detail that exists everywhere; finer tiles are missing outside a few countries
-        attribution: '<a href="https://mapterhorn.com/attribution">© Mapterhorn</a>'
+        maxzoom: 12 // detail that exists everywhere; finer tiles are missing outside a few countries
     });
     map.addLayer({
         id: 'relief',
@@ -236,8 +234,7 @@ export function paintMap(map) {
         tiles: ['https://geoservices.bayern.de/od/wms/alkis/v1/parzellarkarte?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=by_alkis_parzellarkarte_umr_schwarz&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=512&HEIGHT=512&FORMAT=image/png&TRANSPARENT=true'],
         tileSize: 512,
         minzoom: 16,
-        bounds: [8.8, 47.2, 14, 50.6],
-        attribution: BAVARIA_CREDIT
+        bounds: [8.8, 47.2, 14, 50.6]
     });
     if (bavaria) map.addLayer({ id: 'parcels', type: 'raster', source: 'parcels', minzoom: 16, paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 16, 0, 16.7, 0.28] } }, firstRoad); // fades in, does not pop
 
@@ -248,8 +245,7 @@ export function paintMap(map) {
         tiles: ['https://vtod1.bayernwolke.de/tiles/web_vektor_by_baeume/{z}/{x}/{y}.pbf'],
         minzoom: 15,
         maxzoom: 15,
-        bounds: [8.8, 47.2, 14, 50.6],
-        attribution: BAVARIA_CREDIT
+        bounds: [8.8, 47.2, 14, 50.6]
     });
 
     map.addSource('trees', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });

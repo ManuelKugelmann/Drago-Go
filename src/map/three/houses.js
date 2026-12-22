@@ -44,7 +44,7 @@ export function blocksOf(things, piece) {
 
 /** One block as a mesh. The same house looks the same every time: a number made of its place on earth decides. */
 export function raiseBlock(block, frame) {
-    const builder = createBuilder({ colors: true });
+    const builder = createBuilder({ colors: true, surfaces: true });
     for (const { rings: [ring, ...holes], height, base } of block.houses) {
         const { lat, lon } = frame.toPlace(...ring[0]);
         const pick = hash(Math.round(lon * 1e5), Math.round(lat * 1e5), 31);

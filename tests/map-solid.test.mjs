@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { eyeOf, groundAt, outOfSight, pixelsPerMetre, sideways, turnTowards } from '../src/map/three/eye.js';
-import { LAND, STROKES, groundOf } from '../src/map/three/ground.js';
+import { LAND, groundOf } from '../src/map/three/ground.js';
 import { blocksOf, raiseBlock, raised } from '../src/map/three/houses.js';
 import { countedTrees, smallPlants, strewnTrees } from '../src/map/three/plants.js';
 import { VIEW } from '../src/map/three/scale.js';
+import { REPEAT_M, SURFACE } from '../src/map/three/surfaces.js';
 import { CELLS, FILES, SHEET_SIDE } from '../src/map/three/sheet-cells.js';
 import { createFrame } from '../src/map/tiles/frame.js';
 
@@ -52,10 +53,10 @@ test('ground: every vertex has a colour and a stroke, water lies over the meadow
     const meadow = area('landcover', 'grass', [square(0, 0, 100)]), lake = area('water', 'lake', [square(20, 20, 30)]);
     const mesh = groundOf([lake, meadow]);
     assert.equal(mesh.colors.length, mesh.positions.length);
-    assert.equal(mesh.strokes.length, mesh.positions.length / 3);
-    assert.ok(mesh.indices.every((i) => i < mesh.strokes.length));
-    const order = [...mesh.indices].map((i) => mesh.strokes[i]);
-    assert.ok(order.indexOf(STROKES.grass) < order.indexOf(STROKES.water), 'the order they come in does not matter');
+    assert.equal(mesh.surfaces.length, mesh.positions.length / 3);
+    assert.ok(mesh.indices.every((i) => i < mesh.surfaces.length));
+    const order = [...mesh.indices].map((i) => mesh.surfaces[i]);
+    assert.ok(order.indexOf(SURFACE.grass) < order.indexOf(SURFACE.water), 'the order they come in does not matter');
     assert.equal(LAND.length, 3);
 });
 

@@ -5,6 +5,7 @@ import { fill } from './area.js';
 import { createBuilder } from './builder.js';
 import { shade, shadeOf } from './light.js';
 import { inside, signedArea, wound } from './rings.js';
+import { SURFACE, WINDOW_M } from './surfaces.js';
 
 /** What counts as a house that gets a sloped roof: not taller than four levels, not a shed, not a hall. */
 export const SLOPED = { maxHeight: 14, minArea: 30, maxArea: 700, pitch: 38 };
@@ -19,9 +20,17 @@ export function roofChoice(pick, tones) {
     return { kind: pick % 100 < 70 ? 'gabled' : 'hipped', tone: tones[(pick >>> 8) % tones.length] };
 }
 
-/** Upright walls along an outline; the outside is on the right of the way round. u = metres along, v = height. */
+/** Whole windows only: how many fit. A wall too narrow or too low for one has none. */
+const windows = (metres) => (metres < WINDOW_M * 0.6 ? 0 : Math.max(1, Math.round(metres / WINDOW_M)));
+
+/**
+ * Upright walls along an outline; the outside is on the right of the way round. uv counts windows, WINDOW_M each: u goes
+ * along the walls, v up from the ground floor, or from the first floor for a part that stands on another.
+ */
 function walls(builder, points, base, top, wall) {
     const foot = base === 0 ? FOOT : 1;
+    const from = base === 0 ? 0 : WINDOW_M, to = from + windows(top - base) * WINDOW_M;
+    builder.paint(SURFACE.wall);
     let run = 0;
     for (let i = 0; i < points.length; i++) {
         const a = points[i], b = points[(i + 1) % points.length];
@@ -29,23 +38,29 @@ function walls(builder, points, base, top, wall) {
         if (!(length > 0)) continue;
         const light = shade(dy / length, -dx / length, 0);
         const red = wall[0] * light, green = wall[1] * light, blue = wall[2] * light;
-        const low = builder.vertex(a[0], a[1], base, run, base, red * foot, green * foot, blue * foot);
-        builder.vertex(b[0], b[1], base, run + length, base, red * foot, green * foot, blue * foot);
-        builder.vertex(b[0], b[1], top, run + length, top, red, green, blue);
-        builder.vertex(a[0], a[1], top, run, top, red, green, blue);
+        const end = run + windows(length) * WINDOW_M;
+        const low = builder.vertex(a[0], a[1], base, run, from, red * foot, green * foot, blue * foot);
+        builder.vertex(b[0], b[1], base, end, from, red * foot, green * foot, blue * foot);
+        builder.vertex(b[0], b[1], top, end, to, red, green, blue);
+        builder.vertex(a[0], a[1], top, run, to, red, green, blue);
         builder.triangle(low, low + 1, low + 2);
         builder.triangle(low, low + 2, low + 3);
-        run += length;
+        run = end;
     }
 }
 
-/** A roof slope: faces up, lit by its tilt. uv = its place seen from above. */
+/** A roof slope: faces up, lit by its tilt. u = metres along the eaves, v = metres up the slope, so tiles lie in rows. */
 function slope(builder, [a, b, c], height, roof) {
     const turn = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
     if (turn === 0) return;
     const light = shadeOf([a, b, c]);
     const first = builder.count;
-    for (const p of turn > 0 ? [a, b, c] : [a, c, b]) builder.vertex(p[0], p[1], height + p[2], p[0], p[1], roof[0] * light, roof[1] * light, roof[2] * light);
+    // downhill, as a direction on the ground, and how much longer the slope is than its shadow
+    const nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
+    const flat = Math.hypot(nx, ny), side = turn > 0 ? 1 : -1;
+    const dx = flat > 1e-9 ? (nx / flat) * side : 0, dy = flat > 1e-9 ? (ny / flat) * side : -1, longer = Math.hypot(flat, turn) / Math.abs(turn);
+    builder.paint(SURFACE.tiles);
+    for (const p of turn > 0 ? [a, b, c] : [a, c, b]) builder.vertex(p[0], p[1], height + p[2], p[1] * dx - p[0] * dy, -(p[0] * dx + p[1] * dy) * longer, roof[0] * light, roof[1] * light, roof[2] * light);
     builder.triangle(first, first + 1, first + 2);
 }
 
@@ -60,6 +75,7 @@ function gable(builder, [a, b, c], outline, height, wall) {
     // a step out of the gable along its front must leave the house, else the front is the other side
     const inward = inside((a[0] + b[0] + c[0]) / 3 + nx * 0.05, (a[1] + b[1] + c[1]) / 3 + ny * 0.05, outline);
     const light = inward ? shade(-nx, -ny, 0) : shade(nx, ny, 0);
+    builder.paint(SURFACE.plain);
     const first = builder.count;
     for (const p of inward ? [a, c, b] : [a, b, c]) {
         builder.vertex(p[0], p[1], height + p[2], Math.hypot(p[0] - a[0], p[1] - a[1]), height + p[2], wall[0] * light, wall[1] * light, wall[2] * light);
@@ -94,6 +110,7 @@ export function addHouse(builder, ring, holes, height, base, { wall, roof, top =
     const made = sloped ? roofMesh(outline, { kind, pitch: SLOPED.pitch, maxRise: Math.min(6, Math.max(2.2, height * 0.6)) }) : null;
     if (!made) {
         const light = shade(0, 0, 1);
+        builder.paint(SURFACE.lid);
         fill(builder, [outline, ...yards], lid, top[0] * light, top[1] * light, top[2] * light);
         return;
     }

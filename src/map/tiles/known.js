@@ -1,0 +1,31 @@
+// The map pieces that are there, and what lies where on them. Pure.
+import { tileAt } from '../geo.js';
+import { sortIntoSquares } from './ask.js';
+
+/** frame: createFrame(). zoom: the level of the pieces. A piece is { x, y } with its things (decode.js). */
+export function createKnown(frame, zoom) {
+    const pieces = new Map(); // 'x/y' -> { tile, things, squares: made with the first question }
+    let all = null;
+    const pieceAt = (lat, lon) => { const at = tileAt(lat, lon, zoom); return pieces.get(`${Math.floor(at.x)}/${Math.floor(at.y)}`); };
+    return {
+        add(tile, things) { pieces.set(`${tile.x}/${tile.y}`, { tile, things, squares: null }); all = null; },
+        drop(tile) { if (pieces.delete(`${tile.x}/${tile.y}`)) all = null; },
+        /** Everything known, from all pieces. */
+        things: () => (all ??= [...pieces.values()].flatMap((piece) => piece.things)),
+        /** Whether the piece with this place is there. */
+        has: (lat, lon) => Boolean(pieceAt(lat, lon)),
+        /** The things that may lie at the place; null while its piece is missing. */
+        near(lat, lon) {
+            const piece = pieceAt(lat, lon);
+            if (!piece) return null;
+            piece.squares ??= sortIntoSquares(piece.things, edgesOf(piece.tile, frame, zoom));
+            return piece.squares(...frame.toXY(lat, lon));
+        }
+    };
+}
+
+/** The edges of a piece in metres: [x0, y0, x1, y1]. */
+export function edgesOf(tile, frame, zoom) {
+    const { left, top, size } = frame.ofTile(tile.x, tile.y, zoom);
+    return [left, top - size, left + size, top];
+}

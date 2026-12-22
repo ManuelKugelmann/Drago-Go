@@ -192,10 +192,12 @@ button:disabled { opacity: 0.7; }
 .map-pointer-left::after { left: -14px; transform: translateY(-50%) rotate(45deg); }
 .map-pointer-right { right: 18px; }
 .map-pointer-right::after { right: -14px; transform: translateY(-50%) rotate(225deg); }
-.map-credit { position: absolute; left: 8px; bottom: 8px; z-index: 3; max-width: 70%; font-size: 11px; color: #f3f7f4; text-shadow: 0 0 3px #2b3a2a, 0 0 3px #2b3a2a; }
-.map-credit summary { display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid currentColor; border-radius: 50%; font-weight: 700; list-style: none; cursor: pointer; }
-.map-credit p { margin: 4px 0 0; }
-.map-credit a { color: inherit; }
+/* The map's credits: one small line at the foot of the map (view/credit.js fits it to the width). */
+.map-credit {
+    position: absolute; left: 0; right: 0; bottom: env(safe-area-inset-bottom, 0); z-index: 3; margin: 0; padding: 0 4px 2px;
+    font-size: 8px; line-height: 1.25; text-align: center; white-space: nowrap; color: #fff; text-shadow: 0 0 2px #24331f, 0 0 3px #24331f; pointer-events: none;
+}
+.map-credit a { color: inherit; text-decoration: none; pointer-events: auto; }
 
 /* While a screen lies over the map, the map and everything on it is not drawn: that saves a phone a lot of
    graphics memory. It keeps its size, so nothing has to be built anew afterwards. */
@@ -560,24 +562,6 @@ body:has(> [role='dialog']) .map-screen { visibility: hidden; }
     .dragon-marker > *,
     .dragon-marker.near > *,
     .me-marker { animation: none; }
-}
-
-/* The map's credits: no white box. Light writing with a dark edge straight on the map, small; the round
-   button that folds them away keeps its place. */
-.map-screen .maplibregl-ctrl-attrib,
-.map-screen .maplibregl-ctrl-attrib.maplibregl-compact,
-.map-screen .maplibregl-ctrl-attrib.maplibregl-compact-show {
-    background: transparent;
-    color: #f3f7f4;
-    font-size: 11px;
-    text-shadow: 0 1px 2px rgb(0 0 0 / 0.9), 0 0 6px rgb(0 0 0 / 0.7);
-}
-
-.map-screen .maplibregl-ctrl-attrib a { color: inherit; }
-
-.map-screen .maplibregl-ctrl-attrib-button {
-    background-color: rgb(13 40 51 / 0.55);
-    filter: invert(1);
 }
 
 /* "Standort einschalten": on the map while the child plays without the location. */

@@ -13,17 +13,20 @@ function grown(array, needed) {
 }
 
 /**
- * colors: whether every vertex carries a colour.
- * -> { count, vertex(x, y, z, u, v, r, g, b) -> its index, triangle(a, b, c), mesh() -> the finished mesh }
+ * colors: whether every vertex carries a colour. surfaces: whether it carries what it is made of (surfaces.js).
+ * -> { count, paint(surface): for the vertices from here on, vertex(x, y, z, u, v, r, g, b) -> its index,
+ *      triangle(a, b, c), mesh() -> the finished mesh }
  */
-export function createBuilder({ colors = false } = {}) {
+export function createBuilder({ colors = false, surfaces = false } = {}) {
     let positions = new Float32Array(START * 3), uvs = new Float32Array(START * 2);
     let tints = colors ? new Float32Array(START * 3) : null;
+    let made = surfaces ? new Uint8Array(START) : null;
     let indices = new Uint32Array(START * 3);
-    let count = 0, corners = 0;
+    let count = 0, corners = 0, surface = 0;
     return {
         /** How many vertices there are so far: the index the next one gets. */
         get count() { return count; },
+        paint(next) { surface = next; },
         vertex(x, y, z, u, v, r = 1, g = 1, b = 1) {
             positions = grown(positions, count * 3 + 3);
             uvs = grown(uvs, count * 2 + 2);
@@ -38,6 +41,10 @@ export function createBuilder({ colors = false } = {}) {
                 tints[count * 3 + 1] = Math.min(1, g);
                 tints[count * 3 + 2] = Math.min(1, b);
             }
+            if (made) {
+                made = grown(made, count + 1);
+                made[count] = surface;
+            }
             return count++;
         },
         triangle(a, b, c) {
@@ -49,6 +56,7 @@ export function createBuilder({ colors = false } = {}) {
         mesh() {
             const mesh = { positions: positions.slice(0, count * 3), uvs: uvs.slice(0, count * 2), indices: indices.slice(0, corners) };
             if (tints) mesh.colors = tints.slice(0, count * 3);
+            if (made) mesh.surfaces = made.slice(0, count);
             return mesh;
         }
     };

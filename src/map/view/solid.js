@@ -1,33 +1,28 @@
 // The map as one real 3D scene (three.js): ground, houses, trees and dragons stand in the same world and hide each
 // other. It fetches the same map pieces as the flat map. What it offers to the game is described in flat.js.
-import { BufferAttribute, BufferGeometry, Mesh, PerspectiveCamera, Scene, SphereGeometry, WebGLRenderer } from 'three';
+import { BufferAttribute, BufferGeometry, Mesh, PerspectiveCamera, PlaneGeometry, Scene, SphereGeometry, WebGLRenderer } from 'three';
 import { topScreen } from '../../back.js';
-import { inBavaria } from '../bavaria.js';
 import { distanceMeters } from '../geo.js';
 import { ORBIT_START_PX, orbit } from '../orbit.js';
 import { WALKABLE_WAYS } from '../publicLand.js';
 import { createFrame } from '../tiles/frame.js';
-import { createTileStore } from '../tiles/store.js';
+import { createKnown } from '../tiles/known.js';
 import { thingsUnder, waysNear } from '../tiles/ask.js';
 import { createBuilder } from '../three/builder.js';
 import { DAYLIGHT } from '../three/daylight.js';
 import { eyeOf, groundAt, pixelsPerMetre, sideways, turnTowards } from '../three/eye.js';
 import { createFigures } from './solid/figures.js';
-import { flatMaterial, shared, skyMaterial } from './solid/materials.js';
-import { brushTexture, plantSheet } from './solid/pictures.js';
+import { creditLine } from './credit.js';
+import { figureMaterial, flatMaterial, shared, skyMaterial } from './solid/materials.js';
+import { plantSheet } from './solid/pictures.js';
 import { createPointers } from './solid/pointers.js';
-import { countedTrees, smallPlants, strewnTrees } from '../three/plants.js';
-import { FETCH_M, HAZE, SIZE, SMALL_PLANTS_M, TREES_M, VIEW } from '../three/scale.js';
+import { PIECE_ZOOM } from '../three/land.js';
+import { FETCH_M, HAZE, SIZE, VIEW } from '../three/scale.js';
 import { addWay } from '../three/way.js';
 import { addArea } from '../three/area.js';
+import { createSkins } from './solid/skins.js';
 import { LAYER, createWorld } from './solid/world.js';
 
-const MAP_URL = 'https://tiles.openfreemap.org/planet';
-const TREES_URL = 'https://vtod1.bayernwolke.de/tiles/web_vektor_by_baeume/{z}/{x}/{y}.pbf';
-const WANTED = { landuse: [], park: [], landcover: ['subclass'], water: [], waterway: ['brunnel'], transportation: ['brunnel', 'subclass'], building: ['render_height', 'render_min_height', 'hide_3d'], poi: ['subclass', 'rank'] };
-const WANTED_TREES = { Baeume: ['hoehe', 'nicht_im_wald', 'im_wasser'] };
-const CREDITS = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> Daten von <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
-const BAVARIA_CREDIT = ' | <a href="https://www.geodaten.bayern.de" target="_blank" rel="noopener">Bayerische Vermessungsverwaltung – www.geodaten.bayern.de</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>';
 
 const PATIENCE_MS = 12000;
 const ASK_AGAIN_MS = 9000;
@@ -45,22 +40,20 @@ export function createView(container, { at, metres, on }) {
     canvas.className = 'map-solid';
     const hits = document.createElement('div');
     hits.className = 'map-hits';
-    const credit = document.createElement('details');
-    credit.className = 'map-credit';
-    // it can be read at the start and folds away with the first touch of the map
-    credit.open = true;
-    canvas.addEventListener('pointerdown', () => { credit.open = false; }, { once: true });
-    credit.innerHTML = '<summary aria-label="Quellen der Karte">i</summary><p></p>';
-    container.append(canvas, hits, credit);
+    container.append(canvas, hits);
+    const credit = creditLine(container);
 
     const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
     renderer.setPixelRatio(ratioUpTo(2));
+    // asking for the errors of a shader makes the page wait for the graphics card
+    renderer.debug.checkShaderErrors = import.meta.env.DEV;
     const scene = new Scene(), camera = new PerspectiveCamera(VIEW.angle, 1, 4, FETCH_M * 5);
-    const brush = brushTexture();
+    const skins = createSkins();
     let dirty = true;
     const touch = () => { dirty = true; };
-    const world = createWorld(scene, { brush, sheet: plantSheet(touch) });
-    const sky = new Mesh(new SphereGeometry(100, 24, 16), skyMaterial(brush));
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const world = createWorld(scene, { skins: skins.texture, sheet: plantSheet(touch), still });
+    const sky = new Mesh(new SphereGeometry(100, 24, 16), skyMaterial(skins.texture));
     sky.renderOrder = LAYER.sky;
     sky.frustumCulled = false;
     scene.add(sky);
@@ -80,7 +73,7 @@ export function createView(container, { at, metres, on }) {
     }
 
     let me = at, circle = metres;
-    let frame, tiles, trees = null, address = null, share = 1;
+    let frame, known, turnOfFrame = 0;
     let gotTile = false;
     /** Where the eye looks now and where it is going: the child. */
     const view = { x: 0, y: 0, distance: VIEW.distance, pitch: VIEW.pitch, bearing: 0 };
@@ -89,8 +82,10 @@ export function createView(container, { at, metres, on }) {
     /** Everything that stands: { place on earth, figure }. */
     const standing = new Set();
 
-    const template = () => (address ??= fetch(MAP_URL).then((answer) => answer.json()).then((map) => map.tiles[0]).catch((error) => { address = null; throw error; }));
-    const under = (lat, lon) => (tiles.has(lat, lon) ? thingsUnder(tiles.things(), ...frame.toXY(lat, lon)) : null);
+    const under = (lat, lon) => {
+        const things = known.near(lat, lon);
+        return things && thingsUnder(things, ...frame.toXY(lat, lon));
+    };
 
     // ---- the ring around the child and the child itself ----
     const flat = (color, alpha, order, above) => {
@@ -119,66 +114,33 @@ export function createView(container, { at, metres, on }) {
     }
     for (const [mesh, radius] of [[pulse, SIZE.me], [rim, SIZE.me * 0.85], [dot, SIZE.me * 0.62]]) shape(mesh, (builder) => addArea(builder, [round(radius)]));
 
-    // ---- the land ----
-    const keyOf = (tile) => `${tile.x}/${tile.y}`;
-    const edges = (tile) => { const { left, top, size } = frame.ofTile(tile.x, tile.y, tile.z); return [left, top - size, left + size, top]; };
-
-    /** Trees nobody has counted, and tufts and flowers: they follow the child. */
-    let plantedAt = null;
-    function plantAround(anew = false) {
-        if (!anew && plantedAt && distanceMeters(plantedAt, me) < SMALL_PLANTS_M / 4) return;
-        plantedAt = me;
-        world.plant('small', smallPlants(me, SMALL_PLANTS_M, frame, under));
-        if (!trees) world.plant('strewn', strewnTrees(me, TREES_M, frame, under));
-        world.thin(share);
-        touch();
-    }
+    // ---- the land: a worker fetches and builds it, here it is only put up ----
+    const land = new Worker(new URL('./solid/land-worker.js', import.meta.url), { type: 'module' });
+    land.onmessage = ({ data }) => {
+        // from before the world was laid out anew
+        if (data.turn !== turnOfFrame) return;
+        if (data.what === 'trouble') return console.warn(data.text);
+        if (data.what === 'forget') return known.drop(data.tile);
+        if (data.what !== 'things') return world.take(data);
+        known.add(data.tile, data.things);
+        if (!gotTile) {
+            gotTile = true;
+            clearTimeout(noMap);
+            on.missing(false);
+        }
+        on.settled();
+    };
+    land.onerror = (event) => console.warn('land worker', event.message);
+    const lookAround = () => land.postMessage({ at: { lat: me.lat, lon: me.lon } });
 
     function layOut() {
         world.clear();
-        tiles?.stop();
-        trees?.stop();
         frame = createFrame(me);
-        plantedAt = null;
-        const bavaria = inBavaria(me.lat, me.lon);
-        credit.querySelector('p').innerHTML = CREDITS + (bavaria ? BAVARIA_CREDIT : '');
-        tiles = createTileStore({
-            template, zoom: 14, wanted: WANTED, frame,
-            onTile(tile, things) {
-                if (!gotTile) {
-                    gotTile = true;
-                    clearTimeout(noMap);
-                    on.missing(false);
-                }
-                world.addPiece(keyOf(tile), things, edges(tile), frame);
-                world.around(...frame.toXY(me.lat, me.lon));
-                plantAround(true);
-                on.settled();
-            },
-            onDrop: (tile) => world.dropPiece(keyOf(tile)),
-            onTrouble: (error) => console.warn(error)
-        });
-        trees = bavaria ? createTileStore({
-            template: () => TREES_URL, zoom: 15, wanted: WANTED_TREES, frame,
-            onTile(tile, things) {
-                const [x0, y0, x1, y1] = edges(tile);
-                // the overlap with the neighbour belongs to the neighbour
-                world.plant(`counted ${keyOf(tile)}`, countedTrees(things, frame).filter(([x, y]) => x >= x0 && x < x1 && y >= y0 && y < y1));
-                world.thin(share);
-                touch();
-            },
-            onDrop: (tile) => world.plant(`counted ${keyOf(tile)}`, [])
-        }) : null;
+        known = createKnown(frame, PIECE_ZOOM);
+        land.postMessage({ turn: ++turnOfFrame, anchor: frame.anchor, at: frame.anchor });
         // everything keeps its place on earth and gets new numbers
         for (const one of standing) one.figure.move(...frame.toXY(one.place.lat, one.place.lon));
         figures.replant();
-        lookAround();
-    }
-    function lookAround() {
-        tiles.around(me.lat, me.lon, FETCH_M);
-        trees?.around(me.lat, me.lon, TREES_M);
-        world.around(...frame.toXY(me.lat, me.lon));
-        plantAround();
     }
     const noMap = setTimeout(() => { if (!gotTile) on.missing(true); }, PATIENCE_MS);
     // a piece that could not be fetched is asked for again when the network is back, and every now and then
@@ -231,12 +193,16 @@ export function createView(container, { at, metres, on }) {
         touch();
     };
     new ResizeObserver(measure).observe(container);
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    // the graphics card gets all shaders beforehand and works on them by itself: the first picture does not wait for it
+    const samples = new Scene();
+    for (const material of [...world.materials(), sky.material, figureMaterial(null), flatMaterial(RING, 1)]) samples.add(new Mesh(new PlaneGeometry(), material));
+    const prepared = renderer.compileAsync(samples, camera).catch((error) => console.warn(error));
 
     function draw(now) {
         requestAnimationFrame(draw);
         if (document.hidden || !width || topScreen()) return;
-        if (world.build()) dirty = true;
+        // one painting and a few houses at a time
+        if (skins.step() | world.build(now)) dirty = true;
         if (glide) {
             const done = Math.min(1, (now - glide.start) / GLIDE_MS), soft = done * done * (3 - 2 * done);
             view.x = glide.from[0] + (glide.to[0] - glide.from[0]) * soft;
@@ -275,10 +241,11 @@ export function createView(container, { at, metres, on }) {
         renderer.render(scene, camera);
     }
 
+    credit(me);
     layOut();
     drawReach();
     measure();
-    requestAnimationFrame(draw);
+    prepared.then(() => requestAnimationFrame(draw));
     // the game may ask at once; it learns more with every piece that arrives (on.settled)
     queueMicrotask(on.ready);
     screen.classList.add('is-solid');
@@ -289,11 +256,11 @@ export function createView(container, { at, metres, on }) {
         under,
         ways(lat, lon, gap) {
             const [x, y] = frame.toXY(lat, lon);
-            return waysNear(tiles.things(), x, y, gap, WALKABLE_WAYS).map((line) => line.map(([px, py]) => { const place = frame.toPlace(px, py); return [place.lon, place.lat]; }));
+            return waysNear(known.things(), x, y, gap, WALKABLE_WAYS).map((line) => line.map(([px, py]) => { const place = frame.toPlace(px, py); return [place.lon, place.lat]; }));
         },
         pois() {
-            if (!tiles.has(me.lat, me.lon)) return null;
-            return tiles.things().filter((one) => one.layer === 'poi').flatMap((one) => one.parts.map(([x, y]) => ({ ...frame.toPlace(x, y), class: one.class, subclass: one.props.subclass, rank: one.props.rank })));
+            if (!known.has(me.lat, me.lon)) return null;
+            return known.things().filter((one) => one.layer === 'poi').flatMap((one) => one.parts.map(([x, y]) => ({ ...frame.toPlace(x, y), class: one.class, subclass: one.props.subclass, rank: one.props.rank })));
         },
         stand(element, place, look) {
             const one = { place, figure: figures.add(element, ...frame.toXY(place.lat, place.lon), look) };
@@ -308,6 +275,7 @@ export function createView(container, { at, metres, on }) {
         center(place) {
             const jump = distanceMeters(me, place);
             me = place;
+            credit(me);
             if (distanceMeters(frame.anchor, me) > NEW_FRAME_M) {
                 view.x = view.y = 0;
                 glide = null;
@@ -329,8 +297,7 @@ export function createView(container, { at, metres, on }) {
             touch();
         },
         ease(level) {
-            share = level === 1 ? 0.6 : 0.3;
-            world.thin(share);
+            world.thin(level === 1 ? 0.6 : 0.3);
             renderer.setPixelRatio(ratioUpTo(level === 1 ? 1.5 : 1));
             measure();
         },

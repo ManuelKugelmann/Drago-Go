@@ -1,5 +1,6 @@
 // How the shapes of the 3D map are painted: small shaders without lights (the light is baked into the colours), all
 // of them fading into the same haze. Colours are used as they are, without conversion.
+import { REPEAT_M, SURFACE, WINDOW_M } from '../../three/surfaces.js';
 import { BackSide, CustomBlending, DoubleSide, OneFactor, ShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor } from 'three';
 
 /** Shared by all materials; the view sets them once per picture. */
@@ -22,54 +23,55 @@ const FAR = 'varying vec3 vSeen;';
 const PLACE = 'vec4 seen = viewMatrix * modelMatrix * vec4(place, 1.0); vSeen = seen.xyz; gl_Position = projectionMatrix * seen;';
 const HAZE = 'uniform vec3 haze, light; uniform vec2 hazeAt; varying vec3 vSeen; float far() { return smoothstep(hazeAt.x, hazeAt.y, length(vSeen)); } vec3 hazed(vec3 c) { return mix(c * light, haze, far()); }';
 
+// The painting of a surface as a factor: middle grey is 1. Seen once more much larger and turned, so a wide meadow does
+// not look like wallpaper.
+const SKIN = `precision highp sampler2DArray; uniform sampler2DArray skins; uniform float repeat[${REPEAT_M.length}];
+    vec3 skin(float surface, vec2 at) {
+        vec2 fine = at / repeat[int(surface)];
+        vec3 wide = texture(skins, vec3(vec2(fine.x * 0.8 - fine.y * 0.6, fine.x * 0.6 + fine.y * 0.8) * 0.19, surface)).rgb;
+        // the strokes a little stronger than they are painted
+        return max(vec3(0.0), 1.0 + (texture(skins, vec3(fine, surface)).rgb * 2.0 - 1.0) * 1.35) * (0.62 + 0.76 * dot(wide, vec3(0.3333)));
+    }`;
+const skinned = (skins) => ({ ...shared, skins: { value: skins }, repeat: { value: REPEAT_M } });
+
 // Shadows of clouds drift over land and houses: soft patches some hundred metres wide.
 const CLOUDS = 'uniform float time; float clouds(vec2 at) { vec2 p = at / 95.0 - vec2(time * 0.05, time * 0.02); float n = sin(p.x + 1.3 * sin(p.y * 0.7)) * sin(p.y * 1.1 + 0.9 * sin(p.x * 0.6)); return 1.0 - 0.13 * smoothstep(0.15, 0.85, n); }';
 
 /** The ground of one map piece. piece: [x0, y0, x1, y1], what lies beyond is left out. */
-export function groundMaterial(brush, piece) {
+export function groundMaterial(skins, piece) {
     return new ShaderMaterial({
-        uniforms: { ...shared, brush: { value: brush }, piece: { value: new Vector4(...piece) } },
-        vertexShader: `attribute vec3 color; attribute float stroke; varying vec3 vColor; varying vec2 vAt; varying float vStroke; ${FAR}
-            void main() { vColor = color; vAt = position.xy; vStroke = stroke; vec3 place = position; ${PLACE} }`,
-        fragmentShader: `uniform sampler2D brush; uniform vec4 piece; varying vec3 vColor; varying vec2 vAt; varying float vStroke; ${HAZE} ${CLOUDS}
+        uniforms: { ...skinned(skins), piece: { value: new Vector4(...piece) } },
+        vertexShader: `attribute vec3 color; attribute float surface; varying vec3 vColor; varying vec2 vAt; varying float vSurface; ${FAR}
+            void main() { vColor = color; vAt = position.xy; vSurface = surface; vec3 place = position; ${PLACE} }`,
+        fragmentShader: `uniform vec4 piece; varying vec3 vColor; varying vec2 vAt; varying float vSurface; ${HAZE} ${SKIN} ${CLOUDS}
             void main() {
                 if (vAt.x < piece.x || vAt.y < piece.y || vAt.x >= piece.z || vAt.y >= piece.w) discard;
-                bool water = vStroke > 1.5 && vStroke < 2.5;
-                vec4 fine = texture2D(brush, vAt / 34.0 + (water ? vec2(time * 0.012, sin(time * 0.5) * 0.01) : vec2(0.0)));
-                float mark = vStroke < 0.5 ? fine.r : vStroke < 1.5 ? fine.g : water ? fine.b : 0.5;
-                // large soft patches keep a wide meadow from looking like wallpaper
-                float patchy = texture2D(brush, vAt / 260.0).g;
-                gl_FragColor = vec4(hazed(vColor * (1.0 + (mark - 0.5) * 0.36) * (0.93 + 0.14 * patchy) * clouds(vAt)), 1.0);
+                float surface = floor(vSurface + 0.5);
+                vec2 at = surface == ${SURFACE.water}.0 ? vAt + vec2(time * 0.35, sin(time * 0.5) * 0.4) : vAt;
+                gl_FragColor = vec4(hazed(vColor * skin(surface, at) * clouds(vAt)), 1.0);
             }`,
         side: DoubleSide, depthTest: false, depthWrite: false
     });
 }
 
-/** Houses. A wall is told by its uv: the height stands in v. Windows are painted onto it. */
-export function houseMaterial(brush) {
+/** Houses: painted walls with windows, tiled roofs, plain lids. */
+export function houseMaterial(skins) {
     return new ShaderMaterial({
-        uniforms: { ...shared, brush: { value: brush } },
-        vertexShader: `attribute vec3 color; varying vec3 vColor; varying vec2 vUv; varying vec2 vAt; varying float vWall; ${FAR}
-            void main() { vColor = color; vUv = uv; vAt = position.xy; vWall = abs(uv.y - position.z) < 0.01 ? 1.0 : 0.0; vec3 place = position; ${PLACE} }`,
-        fragmentShader: `uniform sampler2D brush; varying vec3 vColor; uniform float lamps; varying vec2 vUv; varying vec2 vAt; varying float vWall; ${HAZE} ${CLOUDS}
+        uniforms: skinned(skins),
+        vertexShader: `attribute vec3 color; attribute float surface; varying vec3 vColor; varying vec2 vUv; varying vec2 vAt; varying float vSurface; ${FAR}
+            void main() { vColor = color; vUv = uv; vAt = position.xy; vSurface = surface; vec3 place = position; ${PLACE} }`,
+        fragmentShader: `uniform float lamps; varying vec3 vColor; varying vec2 vUv; varying vec2 vAt; varying float vSurface; ${HAZE} ${SKIN} ${CLOUDS}
             void main() {
-                float lamp = 0.0;
-                vec3 c = vColor * (0.9 + 0.2 * texture2D(brush, vUv / 9.0).r);
-                if (vWall > 0.99) {
-                    // a window every 3 m along the wall and on every floor; far away they fade before they flicker
-                    vec2 in3 = vec2(fract(vUv.x / 3.0), fract(vUv.y / 3.0));
-                    vec2 pane = smoothstep(vec2(0.30, 0.34), vec2(0.34, 0.38), in3) * (1.0 - smoothstep(vec2(0.66, 0.74), vec2(0.70, 0.78), in3));
-                    float near = 1.0 - smoothstep(160.0, 420.0, length(vSeen));
-                    float glass = pane.x * pane.y * near;
-                    c = mix(c, c * vec3(0.52, 0.60, 0.72), glass * 0.85);
-                    // in the evening somebody is at home behind every other window
-                    float home = fract(sin(dot(floor(vUv / 3.0), vec2(12.99, 78.23))) * 4375.5);
-                    lamp = glass * lamps * step(0.5, home) * (1.0 - far());
-                } else {
-                    // rows of tiles
-                    c *= 0.95 + 0.1 * texture2D(brush, vUv / 14.0).b;
-                }
-                gl_FragColor = vec4(mix(hazed(c * clouds(vAt)), vec3(1.0, 0.84, 0.50), lamp), 1.0);
+                float surface = floor(vSurface + 0.5);
+                if (surface != ${SURFACE.wall}.0) { gl_FragColor = vec4(hazed(vColor * skin(surface, vUv) * clouds(vAt)), 1.0); return; }
+                // the painting has four floors; above them the upper three come again, for there is only one ground floor
+                vec2 at = vUv; if (at.y >= ${WINDOW_M * 4}.0) at.y = ${WINDOW_M}.0 + mod(at.y - ${WINDOW_M}.0, ${WINDOW_M * 3}.0);
+                vec2 grain = vUv / ${WINDOW_M * 4}.0;
+                vec4 painted = textureGrad(skins, vec3(at / ${WINDOW_M * 4}.0, surface), dFdx(grain), dFdy(grain));
+                // in the evening somebody is at home behind every other window
+                float home = fract(sin(dot(floor(vUv / ${WINDOW_M}.0), vec2(12.99, 78.23))) * 4375.5);
+                float lamp = painted.a * lamps * step(0.45, home) * (1.0 - far());
+                gl_FragColor = vec4(mix(hazed(vColor * painted.rgb * 2.24 * clouds(vAt)), vec3(1.0, 0.84, 0.50), lamp), 1.0);
             }`,
         side: DoubleSide
     });
@@ -147,17 +149,17 @@ export function flatMaterial(color, alpha, above = false) {
 }
 
 /** The sky: from the haze at the rim of the world up into the blue, with a few soft clouds. */
-export function skyMaterial(brush) {
+export function skyMaterial(skins) {
     return new ShaderMaterial({
-        uniforms: { ...shared, brush: { value: brush } },
+        uniforms: { ...shared, skins: { value: skins } },
         vertexShader: 'varying vec3 vTo; void main() { vTo = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); }',
-        fragmentShader: `uniform sampler2D brush; uniform vec3 haze, blue, light; uniform float time, lamps; varying vec3 vTo;
+        fragmentShader: `precision highp sampler2DArray; uniform sampler2DArray skins; uniform vec3 haze, blue, light; uniform float time, lamps; varying vec3 vTo;
             void main() {
                 vec3 to = normalize(vTo); float up = max(to.z, 0.0);
                 vec3 c = mix(haze, blue, smoothstep(0.0, 0.45, up));
                 vec2 at = to.xy / (up + 0.18);
-                float cloud = texture2D(brush, at * 0.11 + time * 0.0006).g * 0.6 + texture2D(brush, at * 0.23).r * 0.4;
-                c = mix(c, light, smoothstep(0.50, 0.62, cloud) * smoothstep(0.02, 0.2, up) * mix(0.75, 0.25, lamps));
+                float cloud = texture(skins, vec3(at * 0.34 + time * 0.0006, ${SURFACE.sky}.0)).r;
+                c = mix(c, light, cloud * smoothstep(0.02, 0.2, up) * mix(0.85, 0.25, lamps));
                 // stars come out with the lamps
                 vec2 field = at * 26.0; vec2 one = floor(field);
                 float star = fract(sin(dot(one, vec2(41.3, 289.1))) * 4375.5);

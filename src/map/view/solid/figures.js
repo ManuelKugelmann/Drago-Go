@@ -31,7 +31,7 @@ export function createFigures(scene, { hits, world, onChange }) {
 
     /** Bushes and signposts are drawn from the plant sheet, all in one go. */
     function replant() {
-        world.plant('places', [...all].filter((one) => one.kind !== 'dragon').map((one) => [one.x, one.y, SIZE[one.kind], one.kind === 'lure' ? CELLS.signpost : one.resting ? CELLS.eaten : CELLS.berries]));
+        world.plant('places', Float32Array.from([...all].filter((one) => one.kind !== 'dragon').flatMap((one) => [one.x, one.y, SIZE[one.kind], one.kind === 'lure' ? CELLS.signpost : one.resting ? CELLS.eaten : CELLS.berries])));
         onChange();
     }
 

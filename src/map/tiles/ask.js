@@ -34,6 +34,29 @@ export function distanceToLine(x, y, line) {
 
 const near = (box, x, y, gap) => x >= box[0] - gap && x <= box[2] + gap && y >= box[1] - gap && y <= box[3] + gap;
 
+const CELLS = 24;
+
+/**
+ * Sorts the things of one piece into squares by their box, so a question about a point looks at a few of them only.
+ * edges: [x0, y0, x1, y1] of the piece. -> near(x, y): the things that may lie there
+ */
+export function sortIntoSquares(things, [x0, y0, x1, y1]) {
+    const squares = new Map();
+    const col = (x) => Math.max(0, Math.min(CELLS - 1, Math.floor(((x - x0) / (x1 - x0)) * CELLS)));
+    const row = (y) => Math.max(0, Math.min(CELLS - 1, Math.floor(((y - y0) / (y1 - y0)) * CELLS)));
+    for (const thing of things) {
+        const gap = thing.kind === 'line' ? (HALF_WIDTH[thing.class] ?? DEFAULT_HALF_WIDTH) + SLACK : 0, box = thing.box;
+        for (let c = col(box[0] - gap); c <= col(box[2] + gap); c++) {
+            for (let r = row(box[1] - gap); r <= row(box[3] + gap); r++) {
+                const key = c * CELLS + r;
+                if (!squares.has(key)) squares.set(key, []);
+                squares.get(key).push(thing);
+            }
+        }
+    }
+    return (x, y) => squares.get(col(x) * CELLS + row(y)) ?? [];
+}
+
 /** -> [{ layer, class }] of everything under the point, topmost first – the form the game's rules read (terrain.js, publicLand.js, place.js). */
 export function thingsUnder(things, x, y) {
     const hits = [];

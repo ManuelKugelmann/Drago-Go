@@ -1,0 +1,119 @@
+// What is built of the 3D map and in which order: one unit of work after the other, the nearest first – the ground of a
+// piece, a block of houses, a grove. It runs in the worker (view/solid/land-worker.js), so no picture waits for it. Pure.
+import { thingsUnder } from '../tiles/ask.js';
+import { createKnown, edgesOf } from '../tiles/known.js';
+import { groundOf } from './ground.js';
+import { blocksOf, raiseBlock } from './houses.js';
+import { countedTrees, smallPlants, strewnTrees } from './plants.js';
+import { HOUSES_M, SMALL_PLANTS_M, TREES_M } from './scale.js';
+
+export const PIECE_ZOOM = 14, TREE_ZOOM = 15;
+/** Added to the distance: ground comes before the houses on it, plants after the houses close by. */
+const LATER = { ground: -2000, small: 60, trees: 150 };
+/** Plants that follow the child are planted anew when it has walked this far. */
+const REPLANT_M = { small: SMALL_PLANTS_M / 4, strewn: TREES_M / 5 };
+
+const away = ([x0, y0, x1, y1], [x, y]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1));
+
+/** The mesh as it goes to the graphics card: a byte per colour, short indices where they are enough. */
+export function packed({ positions, colors, uvs, surfaces, indices }) {
+    const bytes = new Uint8Array(colors.length);
+    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.min(255, colors[i] * 255 + 0.5);
+    return { positions, colors: bytes, ...(uvs ? { uvs } : {}), surfaces, indices: surfaces.length < 65536 ? Uint16Array.from(indices) : indices };
+}
+
+/**
+ * counted: whether there is a survey of the trees (else they are strewn).
+ * send(message): something is ready –
+ *   { what: 'ground', key, edges, mesh }, { what: 'block', key, mesh }, { what: 'grove', key, spots: Float32Array of
+ *   x, y, height, cell }, { what: 'drop', key }: take down what is called so or begins with it and a space.
+ */
+export function createLand(frame, { counted }, send) {
+    const pieces = new Map(); // key -> { edges, things: until its ground is made, blocks: [{ …blocksOf, key, up }] }
+    const woods = new Map(); // key -> { edges, things: until they are planted }
+    const known = createKnown(frame, PIECE_ZOOM);
+    const under = (lat, lon) => { const things = known.near(lat, lon); return things && thingsUnder(things, ...frame.toXY(lat, lon)); };
+    const strewn = { small: { reach: SMALL_PLANTS_M, plants: smallPlants, at: null }, ...(counted ? {} : { strewn: { reach: TREES_M, plants: strewnTrees, at: null } }) };
+    let here = [0, 0], jobs = [], stale = false;
+
+    /** A list of what is missing, the most urgent last. */
+    function plan() {
+        stale = false;
+        jobs = [];
+        for (const [key, piece] of pieces) {
+            if (piece.things) {
+                jobs.push([away(piece.edges, here) + LATER.ground, () => {
+                    send({ what: 'ground', key, edges: piece.edges, mesh: packed(groundOf(piece.things)) });
+                    piece.blocks = blocksOf(piece.things, piece.edges).map((block, i) => ({ ...block, key: `${key} ${i}`, up: false }));
+                    piece.things = null;
+                    stale = true;
+                }]);
+            }
+            for (const block of piece.blocks) {
+                const far = Math.hypot(block.x - here[0], block.y - here[1]);
+                if (block.up && far > HOUSES_M * 1.5) { block.up = false; send({ what: 'drop', key: block.key }); }
+                if (block.up || far > HOUSES_M) continue;
+                jobs.push([far, () => {
+                    block.up = true;
+                    const mesh = packed(raiseBlock(block, frame));
+                    if (mesh.indices.length) send({ what: 'block', key: block.key, mesh });
+                }]);
+            }
+        }
+        for (const [key, wood] of woods) {
+            if (!wood.things) continue;
+            jobs.push([away(wood.edges, here) + LATER.trees, () => {
+                const [x0, y0, x1, y1] = wood.edges;
+                // the overlap with the neighbour belongs to the neighbour
+                send({ what: 'grove', key, spots: Float32Array.from(countedTrees(wood.things, frame).filter(([x, y]) => x >= x0 && x < x1 && y >= y0 && y < y1).flat()) });
+                wood.things = null;
+            }]);
+        }
+        for (const [key, one] of Object.entries(strewn)) {
+            if (one.at) continue;
+            jobs.push([key === 'small' ? LATER.small : LATER.trees, () => {
+                one.at = here;
+                send({ what: 'grove', key, spots: Float32Array.from(one.plants(frame.toPlace(...here), one.reach, frame, under).flat()) });
+            }]);
+        }
+        jobs.sort((a, b) => b[0] - a[0]);
+    }
+
+    return {
+        addPiece(tile, things) {
+            const key = `piece ${tile.x}/${tile.y}`, edges = edgesOf(tile, frame, PIECE_ZOOM);
+            known.add(tile, things);
+            pieces.set(key, { edges, things, blocks: [] });
+            for (const one of Object.values(strewn)) if (away(edges, here) < one.reach) one.at = null;
+            stale = true;
+        },
+        dropPiece(tile) {
+            const key = `piece ${tile.x}/${tile.y}`;
+            known.drop(tile);
+            if (pieces.delete(key)) send({ what: 'drop', key });
+            stale = true;
+        },
+        addTrees(tile, things) {
+            woods.set(`wood ${tile.x}/${tile.y}`, { edges: edgesOf(tile, frame, TREE_ZOOM), things });
+            stale = true;
+        },
+        dropTrees(tile) {
+            const key = `wood ${tile.x}/${tile.y}`;
+            if (woods.delete(key)) send({ what: 'drop', key });
+            stale = true;
+        },
+        /** The child is at this place now. */
+        around(lat, lon) {
+            here = frame.toXY(lat, lon);
+            for (const [key, one] of Object.entries(strewn)) if (one.at && Math.hypot(one.at[0] - here[0], one.at[1] - here[1]) > REPLANT_M[key]) one.at = null;
+            stale = true;
+        },
+        /** Does the most urgent unit of work. -> false when everything is built */
+        step() {
+            if (stale) plan();
+            const job = jobs.pop();
+            job?.[1]();
+            return Boolean(job);
+        }
+    };
+}
