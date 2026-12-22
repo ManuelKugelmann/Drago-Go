@@ -14,6 +14,10 @@ workstream table of [`briefing.md`](briefing.md).
 - A round is short: 1–2 minutes, one-handed, portrait, touch targets ≥ 48 px. Midi games (so far: `gems`) are
   a run of several boards, 5–8 minutes.
 - Pure rules (board generation, move check, win check) in their own module with tests; chance is injected.
+- A right answer is never offered as a wrong one: wrong words come from `unlike()` / `apart()` (`src/tasks/alike.js`); words that
+  mean the same carry `also` (`src/data/words.js`, `english.js`). "der, die oder das" is asked only of `ARTICLE_NOUNS`.
+- After a miss the child sees what was right and why, and the next task waits (`pause()` in `src/pause.js`: 3.2 s or a tap).
+- The number to reach is said at the start ("Schaffst du 8 von 10?") and again at the end.
 
 ## Contract – `src/games/games.js`
 
