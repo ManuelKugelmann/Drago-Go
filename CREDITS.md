@@ -37,6 +37,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - things of the dragons' home in `public/art/things/`: `scripts/cut-things.py`; by code, or cut from our own painted backdrops and icons
 - sacks, weights and cups of the dragon kitchen, its wooden spoon and the scales, `public/art/things/scoop-*.webp`, `spoon.webp`, `scales-*.webp`: painted with FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer, cut with `scripts/cut-scoops.py`
 - `scripts/ground-colours.py` made the colours of some of our pictures calmer (listed in it); their sources and licences stay as given
+- puzzle boards that are places, `public/art/boards/` (floor of an old temple and its slabs, stepping stones: `scripts/paint-boards.py`; nests in the moss, field of snow: `scripts/paint-hollows.py`)
 - stones to answer with, `public/art/kit/slab-*.webp`, `public/art/kit/flint-*.webp`: `scripts/paint-stones.py`
 - soil, stones and turf of the home: `scripts/paint-soil.py`, `scripts/paint-heap.py`; tufts and pebbles from the generated grounds of the map
 - a thing out of each land for the ways of the dragon book, `public/art/book/`: `scripts/cut-book-things.py`, cut from the generated things of the map, the meetings and the adventure places

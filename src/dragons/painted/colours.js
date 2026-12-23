@@ -102,9 +102,12 @@ function gridOf() {
 
 /** How much of a colour is skin of the body, 0..1. */
 function skinOf(species) {
-    const { body, shade, ...others } = COLOURS[species], near = ([light, a, b], [other, x, y], reach) => Math.exp(-(((a - x) ** 2 + (b - y) ** 2) / reach ** 2 + ((light - other) / NEAR_LIGHT) ** 2));
-    return (colour) => {
-        const skin = near(colour, body, NEAR.body) + near(colour, shade, NEAR.body), rest = PARTS.filter((part) => !alike(others[part], body) && !alike(others[part], shade)).reduce((sum, part) => sum + near(colour, others[part], NEAR.part), 0);
+    const { body, shade, ...others } = COLOURS[species], rests = PARTS.map((part) => others[part]).filter((part) => !alike(part, body) && !alike(part, shade));
+    const near = (light, a, b, of, reach) => Math.exp(-(((a - of[1]) ** 2 + (b - of[2]) ** 2) / reach ** 2 + ((light - of[0]) / NEAR_LIGHT) ** 2));
+    return (light, a, b) => {
+        const skin = near(light, a, b, body, NEAR.body) + near(light, a, b, shade, NEAR.body);
+        let rest = 0;
+        for (const part of rests) rest += near(light, a, b, part, NEAR.part);
         return skin / (skin + rest + 0.08);
     };
 }
@@ -117,7 +120,7 @@ export function tableOf(species, look) {
         if (remap) remap(grid[i * 3], grid[i * 3 + 1], grid[i * 3 + 2]);
         else intoRgb(...calmed([grid[i * 3], grid[i * 3 + 1], grid[i * 3 + 2]], much));
         for (let k = 0; k < 3; k++) table[i * 4 + k] = Math.round(mixed[k] * 255);
-        table[i * 4 + 3] = Math.round(255 * skin([grid[i * 3], grid[i * 3 + 1], grid[i * 3 + 2]]));
+        table[i * 4 + 3] = Math.round(255 * skin(grid[i * 3], grid[i * 3 + 1], grid[i * 3 + 2]));
     }
     return table;
 }

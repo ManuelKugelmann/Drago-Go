@@ -3,7 +3,7 @@
 import { STYLES, WILD_ELEMENTS } from '../data/dragonElements.js';
 import { marksFor } from '../data/dragonMarks.js';
 import { SHAPES } from '../data/dragonShapes.js';
-import { hornsFor, thingsFor, WINGS } from '../data/dragonWears.js';
+import { HORNS, hornsFor, thingsFor, WINGS } from '../data/dragonWears.js';
 import { grownFor } from '../dragons/painted/heads/place.js';
 import { paintingOf } from '../dragons/kinds.js';
 import { hashText, seeded } from '../dragons/random.js';
@@ -42,7 +42,7 @@ export function wildLook(seed, kind) {
     const large = pickOf(hornsFor(species), HORNED, seed, 'horns');
     // large horns are not made longer still
     const shape = pickOf(Object.keys(SHAPES).filter((name) => !UNFIT[species]?.includes(name) && !(large && name === 'longHorned')), IN_SHAPE, seed, 'shape');
-    const horns = large ?? (shape === 'longHorned' ? undefined : pickOf(grownFor(species).filter((name) => !hornsFor(species).includes(name)), HEADED, seed, 'head'));
+    const horns = large ?? (shape === 'longHorned' ? undefined : pickOf(grownFor(species).filter((name) => !Object.hasOwn(HORNS, name)), HEADED, seed, 'head'));
     const wings = pickOf(Object.keys(WINGS), WINGED, seed, 'wings');
     const wears = pickOf(thingsFor(species, { horns }), DRESSED, seed, 'wears'), marks = pickOf(marksFor(species), MARKED, seed, 'marks');
     return element || style || shape || horns || wings || wears || marks ? { ...(element && { element }), ...(style && { style }), ...(shape && { shape }), ...(horns && { horns }), ...(wings && { wings }), ...(wears && { wears }), ...(marks && { marks }) } : null;

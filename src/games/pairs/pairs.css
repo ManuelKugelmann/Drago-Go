@@ -1,45 +1,58 @@
 .pairs {
+    position: relative;
+    isolation: isolate;
     width: 100%;
     display: grid;
     grid-template-columns: repeat(var(--columns), 1fr);
     gap: 8px;
+}
+/* the stones lie on a page of the dragon's book: old paper with the fold on its left. It reaches 8 px beyond the stones
+   into the edge of the game, so it takes no room from them. */
+.pairs::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    z-index: -1;
+    border-radius: 3px 8px 8px 3px;
+    background:
+        linear-gradient(90deg, rgb(86 58 30 / 0.4), rgb(86 58 30 / 0) 16px),
+        repeating-linear-gradient(rgb(120 90 50 / 0) 0 30px, rgb(120 90 50 / 0.12) 30px 31px),
+        linear-gradient(#eadcbb, #dccba5);
+    box-shadow: inset 0 0 0 1px #b79f73, 0 3px 8px rgb(20 12 30 / 0.55);
+    pointer-events: none;
 }
 
 .pairs-rule { margin: 0; font-size: 15px; text-align: center; }
 .pairs-count { margin: 0; }
 .pairs-rule, .pairs-count { text-shadow: var(--rim); }
 
+/* a flat stone from the river (kit/river-*.webp, scripts/draw-boards.py): rough from behind, with a sleeping dragon carved
+   into it; turned over, the polished side with the word. Under the picture lie a star and a plain face, which is what is
+   seen without it. */
 .game .pairs-card {
+    --river: url(/art/kit/river-back.webp);
+    --river-plain: #7d9db0;
+    --river-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L10 14.6 4.6 17.5l1.2-6L1.3 7.3l6.1-.7z' fill='%23dfeaf0'/%3E%3C/svg%3E");
     min-height: clamp(64px, 17vw, 84px);
-    padding: 4px;
-    border-radius: 14px;
-    border: 3px solid var(--ink);
-    border-image: var(--frame-back);
-    background: #4f96a5 padding-box;
+    padding: 6px 9px;
+    border: 0;
+    border-image: none;
+    border-radius: 40%;
+    background: var(--river) center / 100% 100% no-repeat, var(--river-mark) center / 26% auto no-repeat, radial-gradient(closest-side, var(--river-plain) 93%, transparent 95%);
     color: var(--ink);
+    filter: drop-shadow(0 2px 1px rgb(60 40 20 / 0.45)); /* it lies on the paper */
     font-size: clamp(17px, 5vw, 22px);
     overflow-wrap: anywhere;
     line-height: 1.1;
 }
 
-/* from behind: a dragon asleep under a star, printed in gold; without the picture the star is there alone */
-.game .pairs-card:not(.open)::after {
-    content: '★';
-    display: block;
-    width: min(100%, 84px);
-    margin: 0 auto;
-    padding-bottom: min(39%, 33px);
-    background: url(/art/kit/card-dragon.webp) 50% 100% / 100% auto no-repeat;
-    color: #ffe2a0;
-    font-size: 18px;
-    line-height: 17px;
-}
-.game .pairs-card.open { border-image: var(--frame-key); background: var(--paper) padding-box; }
-.game .pairs-card.open.pairs-answer { border-image: var(--frame-key-blue); background: #d3e8ee padding-box; }
-.game .pairs-card.open.found { border-image: var(--frame-key-good); background: #b5dc9a padding-box; }
-.game .pairs-card.open.miss { border-image: var(--frame-key-dim); background: #d8cfc0 padding-box; }
+/* turned over: light for what is asked, bluish for an answer; the one that waits for its partner lies in a ring of light */
+.game .pairs-card.open { --river: url(/art/kit/river.webp); --river-plain: #ecd9b4; --river-mark: none; box-shadow: 0 0 0 3px #ffd66b, 0 0 10px 2px #ffd66b; }
+.game .pairs-card.open.pairs-answer { --river: url(/art/kit/river-blue.webp); --river-plain: #a8c3cc; }
+.game .pairs-card.open.found { --river: url(/art/kit/river-good.webp); --river-plain: #a6ba78; box-shadow: none; }
+.game .pairs-card.open.miss { --river: url(/art/kit/river-dim.webp); --river-plain: #c9bdae; box-shadow: none; }
 
-/* a card turns over, both ways: two names, because the same one would not start again when the class changes */
+/* a stone turns over, both ways: two names, because the same one would not start again when the class changes */
 .game .pairs-card.open { animation: pairs-turn-up 0.2s ease-out; }
 .game .pairs-card.closed { animation: pairs-turn-down 0.2s ease-out; }
 
