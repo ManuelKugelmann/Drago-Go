@@ -1,0 +1,1 @@
+var e=e=>Math.min(4,Math.max(.8,e.length/11));function t(t,n){n&&t?.action(`talk`,{seconds:e(n)})}export{t};
