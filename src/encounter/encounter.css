@@ -198,6 +198,11 @@
 /* a small phone with large writing: the dragon needs the height more than its category does */
 @media (max-aspect-ratio: 1/1) and (max-height: 480px) {
     .encounter-asking .encounter-category { display: none; }
+    /* one row of keys less: what is not a digit from 1 to 9 stands in a column of its own */
+    .encounter-pad { grid-template-columns: repeat(4, 1fr); }
+    .encounter-pad button[data-key='back'] { grid-area: 1 / 4; }
+    .encounter-pad button[data-key='0'] { grid-area: 2 / 4; }
+    .encounter-pad button[data-key='ok'] { grid-area: 3 / 4; }
 }
 @media (min-aspect-ratio: 1/1) {
     .encounter-task { inset: 0 0 0 auto; width: min(420px, 46%); overflow-y: auto; justify-content: safe center; border-radius: 24px 0 0 24px; }
