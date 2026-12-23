@@ -3,9 +3,9 @@ import { createShelf } from '../../../shelf.js';
 
 const ROOM = 1.7; // the picture is this many times as large as the dragon: room for raised arms and wings
 export const FOOT = 0.14; // the feet stand this far above the lower edge, share of the side
-// So many pictures and species stay on the graphics card, and besides them all that were drawn within the last so many
-// drawings: in the garden more species than that may be in view, and loading them anew for each picture would be slow.
-const PICTURES = 4, SPECIES = 8, REST = 1000;
+// So many pictures and species stay on the graphics card, and besides them all that were drawn a moment ago: in the
+// garden more species than that may be in view, and loading them anew for each picture would be slow.
+const PICTURES = 4, SPECIES = 8, MOMENT = { rest: 4000, now: () => performance.now() };
 
 const VERTEX = `
 attribute vec2 a_at, a_uv;
@@ -72,8 +72,8 @@ export function drawer() {
     const uniform = Object.fromEntries(['u_view', 'u_tint', 'u_light', 'u_shut', 'u_lid', 'u_show', 'u_eye', 'u_mouth', 'u_look'].map((name) => [name, gl.getUniformLocation(program, name)]));
     shared = { canvas, gl, at, uv, uniform,
         // what lies on the graphics card is freed at once: left to the browser, it may stay for long
-        textures: createShelf(PICTURES, { rest: REST, free: (texture) => gl.deleteTexture(texture) }),
-        nets: createShelf(SPECIES, { rest: REST, free: ({ texture, parts }) => {
+        textures: createShelf(PICTURES, { ...MOMENT, free: (texture) => gl.deleteTexture(texture) }),
+        nets: createShelf(SPECIES, { ...MOMENT, free: ({ texture, parts }) => {
             gl.deleteTexture(texture);
             for (const part of Object.values(parts)) for (const buffer of [part.at, part.uv, part.order]) gl.deleteBuffer(buffer);
         } }),
