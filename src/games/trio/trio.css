@@ -75,7 +75,7 @@
 .game .trio-stone.moving { position: relative; z-index: 2; }
 .game .trio-stone.gone { transform: scale(0.2); opacity: 0; }
 .game .trio-stone.fresh { animation: trio-grow 0.35s ease-out; }
-.game .trio-stone.no { animation: trio-no 0.35s ease-in-out; }
+
 .game .trio-stone.hint { background: url(/art/kit/pebble-good.webp) center / 100% 100%, linear-gradient(#a9d67c, #a9d67c) center / 84% 84% no-repeat; }
 
 /* the sum, written out over its three stones */
@@ -99,7 +99,7 @@
 .trio-sum.up { animation: trio-up 1.4s ease-out both; }
 
 @keyframes trio-grow { from { transform: scale(0.2); opacity: 0.2; } }
-@keyframes trio-no { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
 @keyframes trio-up { from { transform: translate(-50%, -20%); opacity: 0; } 18% { opacity: 1; } to { transform: translate(-50%, -100%); } }
 
 /* a low screen: the gaps give their room to the board */
@@ -116,7 +116,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .game .trio-stone.fresh, .game .trio-stone.no, .trio-sum.up { animation: none; }
+    .game .trio-stone.fresh, .trio-sum.up { animation: none; }
     .game .trio-stone { transition: none; }
 }
 

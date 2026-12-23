@@ -68,9 +68,9 @@ export function again(element, { delay = 0 } = {}) {
 
 /**
  * A star flies in a bow from one thing to another, which takes it with a hop. The game has changed `to` already;
- * until the star lands it waits unseen.
+ * until the star lands it waits unseen – unless it is a thing that is read all the time (a count): then `due: false`.
  */
-export function fly(from, to, { ms = 560, size = 22, delay = 0 } = {}) {
+export function fly(from, to, { ms = 560, size = 22, delay = 0, due = true } = {}) {
     if (calm() || !from?.isConnected || !to?.isConnected) return;
     const begin = middle(from), end = middle(to), one = star(size);
     const lift = Math.min(90, 20 + Math.hypot(end.x - begin.x, end.y - begin.y) * 0.3), STEPS = 8;
@@ -78,7 +78,7 @@ export function fly(from, to, { ms = 560, size = 22, delay = 0 } = {}) {
         const at = flightAt(begin, end, index / STEPS, lift);
         return { translate: `${at.x}px ${at.y}px`, scale: String(1.2 - 0.5 * (index / STEPS)), rotate: `${index * 40}deg`, opacity: index ? 1 : 0 }; // unseen until it starts
     });
-    to.classList.add('motion-due');
+    if (due) to.classList.add('motion-due');
     gone(one.animate(frames, { duration: ms, delay, easing: 'ease-in-out', fill: 'both' }), one).then(() => {
         to.classList.remove('motion-due');
         hop(to, { high: 6 });

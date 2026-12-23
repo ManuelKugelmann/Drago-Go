@@ -115,11 +115,11 @@
 .game .gems-stone.moving { position: relative; z-index: 2; }
 .game .gems-stone.gone { transform: scale(0.2); opacity: 0; }
 .game .gems-stone.fresh { animation: gems-fall 0.35s ease-out; }
-.game .gems-stone.no { animation: gems-no 0.35s ease-in-out; }
+
 .game .gems-stone.hint { --slab: url(/art/boards/slab-good.webp); --plain: linear-gradient(#b9c99a, #a6b885); box-shadow: 0 0 10px 2px #8fae5d; }
 
 @keyframes gems-fall { from { transform: translateY(-40%); opacity: 0.2; } }
-@keyframes gems-no { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
 
 /* a low screen: the gaps give their room to the board */
 @media (max-height: 500px) {
@@ -136,7 +136,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .game .gems-stone.fresh, .game .gems-stone.no { animation: none; }
+    .game .gems-stone.fresh { animation: none; }
     .game .gems-stone { transition: none; }
 }
 
