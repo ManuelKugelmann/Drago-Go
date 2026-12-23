@@ -21,7 +21,7 @@ const cup = (level) => {
 };
 
 /** The picture of a scoop as SVG; its foot stands in the middle of the lower edge. */
-function scoopSvg(unit, rank) {
+export function scoopSvg(unit, rank) {
     const inside = unit === 'pieces' ? sack : unit === 'g' ? weight : cup([0.3, 0.5, 0.75, 1][rank]);
     return `<svg viewBox="-36 -50 72 54" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g transform="scale(${SIZE[rank]})" ${INK}>${inside}</g></svg>`;
 }
