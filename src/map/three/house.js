@@ -111,13 +111,13 @@ function gable(builder, [a, b, c], outline, height, { wall, facade, church, trim
  * look: { wall, roof, top, deck } as [r, g, b] 0–1; top is the flat lid and is the wall colour when left out, deck the flat middle
  * of a wide sloped roof; church: whether it has the windows of one; modern: whether it is flat when it is large; facade, trim, stones, shift: what its
  * walls are made of (facades.js); tiles: the surface of its roof; castle: the colour of its pointed roofs, if a flat one gets battlements and turrets (castle.js).
- * lean: the wall it leans on (leanto.js) if its kind is 'lean'.
+ * lean: the wall it leans on (leanto.js) if its kind is 'lean'; eaves: the roof of a church hall begins no lower than here.
  * kind: 'gabled', 'hipped' or 'flat' (see roofChoice), 'spire' and 'dome' for a tower, 'nave' for the hall of a church or 'lean' for its aisle: the tip
  * is at the height, the walls end below it. Any other sloped roof stands on top of the walls and comes only where the rules of
  * SLOPED and WIDE hold and a sound roof can be worked out; every other house gets a flat lid.
  * -> the sloped roof on its walls, { triangles, lid: how high these are }, for what hangs over them (edging.js), or null
  */
-export function addHouse(builder, ring, holes, height, base, { wall, roof, top = wall, deck = top, church = false, modern = false, facade = SURFACE.wall, trim = 0, stones = false, shift = 0, tiles = SURFACE.tiles, castle = null, lean = null }, kind = 'gabled') {
+export function addHouse(builder, ring, holes, height, base, { wall, roof, top = wall, deck = top, church = false, modern = false, facade = SURFACE.wall, trim = 0, stones = false, shift = 0, tiles = SURFACE.tiles, castle = null, lean = null, eaves = 0 }, kind = 'gabled') {
     const outline = wound(cleanRing(ring), true);
     const area = Math.abs(signedArea(outline));
     if (outline.length < 3 || area < 0.01) return null;
@@ -128,7 +128,7 @@ export function addHouse(builder, ring, holes, height, base, { wall, roof, top =
     }
     const tower = TOWER_ROOFS[kind], face = { wall, church, facade, trim, stones, shift };
     const leaning = kind === 'lean';
-    const nave = leaning ? leanRoof(outline, lean, height - base) : kind === 'nave' && !yards.length ? roofMesh(outline, { kind: 'gabled', pitch: NAVE.pitch, maxRise: (height - base) * (base > 0 ? NAVE.shareAbove : NAVE.share) }) : null;
+    const nave = leaning ? leanRoof(outline, lean, height - base) : kind === 'nave' && !yards.length ? roofMesh(outline, { kind: 'gabled', pitch: NAVE.pitch, maxRise: Math.min((height - base) * (base > 0 ? NAVE.shareAbove : NAVE.share), height - eaves) }) : null;
     const rise = tower ? roofRise(area, height - base, base > 0) : nave?.rise ?? 0;
     const lid = Math.max(height - rise, base);
     if (lid > base) {

@@ -25,6 +25,8 @@ const UNTOLD = { maxArea: 1200, low: 4, perWidth: 0.35, most: 14 };
 const SQUARE = { minArea: 14, maxArea: 60, square: 0.55, gap: 0.6, hall: 100, same: 0.93, high: (hall) => Math.min(30, hall * 1.5 + 7) };
 /** Of the tall parts of a church any that rises so much above its hall is a tower, even a low one. */
 const ABOVE_HALL_M = 0.8;
+/** Where an aisle leans on a hall its roof ends below that of the hall, which begins at most at this share of its height. */
+const EAVES = 0.62;
 /** A tower whose middle is as close as this to a hall is its tower. */
 const NEAR_M = 14;
 /** A large house whose height nobody has told is a church, no monastery or school with a chapel, when it is called so. */
@@ -120,7 +122,7 @@ function join(parts) {
 }
 
 /**
- * Gives every part of a church its `church`, the place [x, y] of its symbol, its halls the `top` 'nave', aisles and porches the `top` 'lean' and the wall they `lean` on (leanto.js), and a height to towers that have none. After crownTowers, and
+ * Gives every part of a church its `church`, the place [x, y] of its symbol, its halls the `top` 'nave', aisles and porches the `top` 'lean' and the wall they `lean` on (leanto.js), the hall then the height of its `eaves`, and a height to towers that have none. After crownTowers, and
  * when every part stands on what is under it. -> the towers of churches the map shows none of: [{ hall, tower: a house of its own }]
  * outlines: the rings of buildings that are drawn in parts; unknown: the height of a house nobody has told the height of.
  */
@@ -153,8 +155,14 @@ export function markChurches(houses, things, outlines, unknown) {
             if (!house.top && house.rings.length === 1 && house.height >= NAVE.height && area >= NAVE.minArea && topmost(house, near, area)) house.top = 'nave';
         }
         const standing = parts.filter((part) => !part.gone && part.top !== 'spire' && part.top !== 'dome');
-        for (const part of standing) if (part !== hall) part.lean = leanOn(part, standing);
-        for (const part of standing) if (part.lean) part.top = 'lean';
+        const leaning = standing.filter((part) => part !== hall && (part.lean = leanOn(part, standing)));
+        for (const part of leaning) part.top = 'lean';
+        for (const part of leaning) {
+            const { on } = part.lean;
+            if (on.top !== 'nave') continue;
+            part.height = Math.min(part.height, on.base + (on.height - on.base) * EAVES);
+            on.eaves = Math.max(on.eaves ?? 0, part.height);
+        }
         if (hall?.top === 'nave' && !halls.has(hall)) halls.set(hall, !untold.has(hall));
     }
     const towers = houses.filter((house) => house.top === 'spire' || house.top === 'dome'), added = [];

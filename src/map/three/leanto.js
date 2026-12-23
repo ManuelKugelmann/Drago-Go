@@ -14,7 +14,7 @@ const seenFrom = ([x, y], [px, py], [dx, dy]) => [(px - x) * dx + (py - y) * dy,
 
 /**
  * The wall a part leans on, or null. part, others: houses { rings, height, base } (houses.js).
- * -> { at: [x, y] on that wall, out: the direction away from it, deep: metres from there to its far side }
+ * -> { on: the other house, at: [x, y] on that wall, out: the direction away from it, deep: metres from there to its far side }
  */
 export function leanOn(part, others) {
     if (part.rings.length > 1) return null;
@@ -38,7 +38,7 @@ export function leanOn(part, others) {
             // all of it lies on one side of the wall
             if (away.some((off) => off * side < -TOUCH_M) || shared < SHARE * length || deep > length * (deep > PORCH_M ? SLIM : 1)) return;
             most = shared;
-            best = { at, out: [-way[1] * side, way[0] * side], deep };
+            best = { on: other, at, out: [-way[1] * side, way[0] * side], deep };
         });
     }
     return best;

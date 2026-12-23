@@ -286,7 +286,7 @@ test('aisles: a low part of a church along a higher one gets one slope down from
     const part = (ring, height, more = {}) => area('building', undefined, [ring], { render_height: height, ...more });
     const symbol = { layer: 'poi', class: 'place_of_worship', kind: 'point', parts: [[110, 105]], box: [110, 105, 110, 105], props: { subclass: 'christian' } };
     const outline = part(rect(80, 80, 90, 60), 30, { hide_3d: true }), hall = part(rect(100, 100, 40, 14), 30), built = (...things) => blocksOf([outline, hall, symbol, ...things], piece).flatMap((block) => block.houses);
-    const lean = (ring, height = 9) => built(part(ring, height)).find((house) => Math.abs(house.height - raised(height)) < 1e-9 && !house.base).lean;
+    const lean = (ring, height = 9) => built(part(ring, height)).find((house) => !house.base && Math.abs(house.rings[0][0][0] - ring[0][0]) < 1e-9 && Math.abs(house.rings[0][0][1] - ring[0][1]) < 1e-9).lean;
     const aisle = lean(rect(102, 114, 36, 5));
     assert.deepEqual([aisle.out.map(Math.round), Math.round(aisle.deep)], [[0, 1], 5]);
     assert.deepEqual(lean(rect(102, 94, 36, 6)).out.map(Math.round), [0, -1], 'on the other side');
@@ -298,6 +298,11 @@ test('aisles: a low part of a church along a higher one gets one slope down from
     assert.ok(roof.lid > 5 && roof.lid < 7);
     assert.deepEqual([eaves.length, verges.length, ridges.length], [1, 3, 0], 'the third one is towards the hall: nothing is open where the aisle is longer');
     for (let i = 0; i < positions.length; i += 3) if (positions[i + 2] > roof.lid + 0.1) close(positions[i + 1], 114, 1e-3);
+    // on the map the roof of the hall begins where that of the aisle ends, and nothing juts out of it
+    const houses = built(part(rect(102, 114, 36, 5), 20)), [nave, side] = ['nave', 'lean'].map((top) => houses.find((house) => house.top === top));
+    assert.ok(side.height < nave.height * 0.63 && nave.eaves === side.height);
+    const high = createBuilder({ colors: true }), over = addHouse(high, nave.rings[0], [], nave.height, 0, { wall: [1, 1, 1], roof: [1, 0, 0], church: true, eaves: nave.eaves }, 'nave');
+    assert.ok(over.lid >= side.height - 1e-6);
     const [block] = blocksOf([outline, hall, symbol, part(rect(102, 114, 36, 5), 9)], piece);
     assert.ok(raiseBlock(block, frame).positions.every(Number.isFinite));
 });
