@@ -78,7 +78,7 @@ export const KINDS = {
             ['Happy ___ Year!', 'New', 'Old', 'Good'], ['How ___ is the apple?', 'much', 'many', 'more'], ['Can I ___ you? – Yes, an apple, please.', 'help', 'have', 'like'],
             ['I don’t ___ spinach.', 'like', 'likes', 'liking'], ['Do you like tea? – Yes, I ___.', 'do', 'am', 'like'], ['How are you? – I’m ___, thanks.', 'fine', 'nine', 'sorry'],
             ['What’s your hobby? – I like ___.', 'riding', 'ride', 'rides'], ['My favourite subject ___ Art.', 'is', 'are', 'am'], ['___ is your teacher? – Mrs Hill.', 'Who', 'What', 'How'],
-            ['Good___, see you tomorrow!', 'bye', 'morning', 'please'], ['I have got a ___. It’s a hamster.', 'pet', 'pen', 'present'],
+            ['Good___, see you tomorrow!', 'bye', 'morning', 'please'], ['I have got a ___. It’s a hamster.', 'pet', 'pen', 'pear'],
         ]),
         source: FROM_PROFILE,
     },
