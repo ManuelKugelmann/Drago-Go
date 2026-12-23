@@ -21,7 +21,7 @@ export function createHeadAhead({ image, head }, joint, dressed, lids) {
         for (const { box, net: eye, lid, corners } of eyes) {
             if (shut < 0.97) paintNet(tool, image, { ...whole, at: put(eye.shares), uv: inPicture(head, lookThrough(eye, box, frame.gaze.eye)), triangles: eye.triangles });
             if (shut <= 0.02) continue;
-            if (shut > 0.85) paintNet(tool, image, { ...whole, at: put(corners), uv: inPicture(head, corners, true), triangles: eye.triangles });
+            if (shut > 0.8) paintNet(tool, image, { ...whole, show: (show ?? 1) * Math.min(1, (shut - 0.8) / 0.17), at: put(corners), uv: inPicture(head, corners, true), triangles: eye.triangles });
             const { at, from } = lidAt(lid, shut, shut < 0.9 ? (box[0] < middle ? lids.slant : -lids.slant) : 0);
             // the skin of the lid is that of the head without eyes, where it is; the painted line of the eye comes down with it
             const all = lid.lid.triangles, rows = all.length / 3;
