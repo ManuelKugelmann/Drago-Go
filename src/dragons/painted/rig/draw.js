@@ -116,7 +116,7 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
             const deep = depthAt([x, y], rig.face), spot = swell(moved(pose.head, [x + pose.face[0] * deep, y + pose.face[1] * deep]), places), [px, py] = warp ? warp(spot) : spot;
             return [px - middleX, py - bottom];
         }));
-        paintNet(tool, worn.image, { at, uv: worn.uv, triangles: worn.triangles, zoom, tint: { matrix: tint.matrix }, show });
+        paintNet(tool, worn.image, { at, uv: worn.uv, triangles: worn.triangles, zoom, tint: worn.grows ? tint : { matrix: tint.matrix }, show });
         begin();
     }
     paint('wing', (point) => moved(pose.wing, wingPoint(point, root, reach, pose.flex)));

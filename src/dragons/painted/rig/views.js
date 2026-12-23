@@ -22,7 +22,7 @@ export function createView(strip, view, body, eyes = [], dressed = null) {
         const bent = (all) => Float32Array.from(all.flatMap((place) => { const [x, y] = bendView(place, view, frame, body); return [x, -y]; }));
         paintNet(tool, strip, { at: bent(places), uv: uvs[STRIP.indexOf(shown)], triangles, zoom, tint });
         if (shown === 'front') for (const eye of looks) paintNet(tool, strip, { at: bent(eye.places), uv: inStrip(lookThrough(eye.net, eye.box, frame.gaze.eye), 0), triangles: eye.net.triangles, zoom, tint });
-        if (worn) paintNet(tool, dressed.image, { at: bent(wornPlaces), uv: worn.uv, triangles: worn.triangles, zoom, tint: { matrix: tint.matrix } });
+        if (worn) paintNet(tool, dressed.image, { at: bent(wornPlaces), uv: worn.uv, triangles: worn.triangles, zoom, tint: dressed.grows ? tint : { matrix: tint.matrix } });
         return { canvas: tool.canvas, side, floor: side * (1 - FOOT) };
     };
 }

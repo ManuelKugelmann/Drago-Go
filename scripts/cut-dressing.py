@@ -1,4 +1,4 @@
-"""Cuts what some painted dragons wear (cap, flower, wreath, pebbles) out of all their pictures, so that others can wear it.
+"""Cuts what some painted dragons wear (cap, flower, wreath, pebbles, big horns) out of all their pictures, so that others can wear it.
 
 Reads public/art/dragons/<species>.webp and turns/<species>.webp, writes public/art/dragons/worn/<thing>.webp (its pictures
 side by side, transparent) and src/data/dragonDressing.js (where each lies in the cell it came from).
@@ -16,19 +16,28 @@ ROOT = Path(__file__).resolve().parent.parent
 ART = ROOT / 'public/art/dragons'
 VIEWS = ['front', 'halfBack', 'back']
 WHITE = lambda l, a, b: (l > 86) & (np.hypot(a, b) < 14)  # spots and highlights
-# seed: picks its colours out of (lightness, a, b); close: gaps up to twice so many px belong to it; lent: [left, top, right, bottom], shares
+# seed: picks its colours out of (lightness, a, b); close: gaps up to twice so many px belong to it; lent: [left, top, right, bottom], shares; grows: takes on the colour of the wearer's own horns
 THINGS = {
     'cap': {'from': 'pilzhuetchen', 'seed': lambda l, a, b: ((a > 30) & (b < 40)) | WHITE(l, a, b), 'close': 10},
     'flower': {'from': 'kaktuskralle', 'seed': lambda l, a, b: (np.hypot(a, b) > 56) & (l > 60) & (a > 12), 'close': 7, 'only': ['side'], 'lent': {'halfBack': [0.395, 0.115, 0.535, 0.262], 'back': [0.43, 0.115, 0.57, 0.262]}},
     'wreath': {'from': 'gipfelgucker', 'seed': lambda l, a, b: ((a < -9) & (b > 8)) | ((b < -24) & (l > 38)), 'close': 4},
     'pebbles': {'from': 'kieselkopf', 'seed': lambda l, a, b: ((np.hypot(a, b) > 17) & ((a < 0) | (b < -5))) | (np.hypot(a, b) > 40) | WHITE(l, a, b), 'close': 5},
+    'bigHorns': {'from': 'echohorn', 'grows': True},
 }
-# where colours are not enough, outlines set by eye, percent of the cell. only: exactly this; without: not this; with: this too
+# where colours are not enough, outlines set by eye, percent of the cell. only: exactly these; without: not this; with: this too
 BY_HAND = {
-    ('flower', 'side'): {'only': [(51.4, 20.7), (51.1, 19), (52, 17.3), (54, 16.3), (55.7, 16.3), (56.5, 17.1), (57.6, 16.2), (59.2, 16.1), (60.4, 17.3), (61.6, 17.7), (62.3, 19.2), (62.1, 20.5), (61.2, 21.6), (61.7, 23.5), (60.5, 25.6), (58.8, 26), (57.3, 25.4), (56.8, 27), (55.2, 27.8), (53.5, 27.3), (52.7, 25.7), (51, 25.6), (50.2, 23.6), (50.4, 22.1)]},
+    ('flower', 'side'): {'only': [[(51.4, 20.7), (51.1, 19), (52, 17.3), (54, 16.3), (55.7, 16.3), (56.5, 17.1), (57.6, 16.2), (59.2, 16.1), (60.4, 17.3), (61.6, 17.7), (62.3, 19.2), (62.1, 20.5), (61.2, 21.6), (61.7, 23.5), (60.5, 25.6), (58.8, 26), (57.3, 25.4), (56.8, 27), (55.2, 27.8), (53.5, 27.3), (52.7, 25.7), (51, 25.6), (50.2, 23.6), (50.4, 22.1)]]},
     ('wreath', 'side'): {'without': [(65.2, 12), (76, 12), (76, 19), (72, 19.3), (71.3, 18.4), (70.2, 17), (68.8, 16.3), (67.3, 16.9), (66, 17.4), (65.2, 16.8)]},
     ('pebbles', 'halfBack'): {'with': [(46.4, 19), (49.5, 18.4), (52.4, 19.5), (52.6, 22), (51, 24), (47.5, 23.5)]},
     ('pebbles', 'back'): {'with': [(51.5, 25.5), (50.5, 27), (50.4, 29.5), (52, 31.7), (54, 32.2), (56, 31.6), (57.3, 29.5), (57.2, 27), (56.2, 25.5)]},
+    ('bigHorns', 'side'): {'only': [[(44.2, 14), (45.5, 13.4), (48, 14), (54, 16), (60, 18.8), (64, 22), (66.2, 24.8), (66, 26.5), (64, 28.8), (61, 30.8), (57.5, 31.4), (55.5, 30.4), (52, 26), (48, 20)],
+                                    [(60.3, 13.8), (61.5, 13.3), (66, 14.8), (70, 17), (74, 20.2), (76, 23.5), (76.8, 26.4), (74, 24.8), (70, 23.6), (66.8, 23.3), (64, 18.5)]]},
+    ('bigHorns', 'front'): {'only': [[(34.6, 12.6), (36, 12.1), (38, 12.6), (42, 14.6), (45.8, 17.8), (43, 19.5), (40.5, 22), (39.3, 24.3), (37.5, 22), (35.8, 17)],
+                                     [(54.3, 17.8), (56, 14.5), (58.5, 12.3), (60.5, 12.1), (62, 14), (63, 18), (62.3, 21.5), (61.3, 24), (59.5, 21.3), (57, 19.2)]]},
+    ('bigHorns', 'halfBack'): {'only': [[(41, 12.2), (42.2, 13), (42.8, 17), (42.6, 21), (41.2, 23.6), (38.5, 24.6), (36, 23.6), (34.3, 20.8), (34.3, 18), (36.5, 15), (39, 12.8)],
+                                        [(48.2, 12.2), (50.5, 12.9), (54, 15.2), (55.7, 18), (55.5, 21.5), (53.5, 24.1), (51.5, 24.3), (49.3, 23), (48, 20), (47.4, 15)]]},
+    ('bigHorns', 'back'): {'only': [[(37, 12.3), (39, 13), (42.5, 16), (45.5, 18.6), (46.8, 21), (46.4, 25), (44.5, 27.7), (42, 27.3), (38, 24.5), (35.3, 20.5), (34.8, 17.5), (35.6, 14)],
+                                    [(62.8, 12.3), (64.2, 14), (65.1, 17.5), (64.6, 20.5), (62, 24.8), (58, 27.4), (55, 27.7), (53.3, 25), (53, 21), (54.4, 18.6), (57.3, 16), (60.5, 13.2)]]},
 }
 HEAD = {'side': (0.36, 0.08, 0.86, 0.46), 'front': (0.2, 0.05, 0.8, 0.4), 'halfBack': (0.2, 0.05, 0.75, 0.42), 'back': (0.2, 0.05, 0.8, 0.42)}
 
@@ -52,8 +61,13 @@ def outline(points, side):
     return mask.astype(bool)
 
 
+def softened(mask, cell):
+    return ndi.gaussian_filter(mask.astype(np.float32), 0.8) * cell[..., 3] / 255
+
+
 def cut(cell, spec, region, by_hand):
     side = cell.shape[0]
+    if 'only' in by_hand: return softened(np.any([outline(one, side) for one in by_hand['only']], axis=0), cell)
     lab = cv2.cvtColor(cell[..., :3].astype(np.float32) / 255, cv2.COLOR_RGB2LAB)
     l, a, b = lab[..., 0], lab[..., 1], lab[..., 2]
     inside = np.zeros((side, side), bool)
@@ -70,13 +84,11 @@ def cut(cell, spec, region, by_hand):
     reach = max(2, round(5 * side / 448))  # its own outline belongs to it
     ring = ndi.binary_dilation(keep, disk(reach)) & ~keep & (l < 32)
     keep = ndi.binary_fill_holes(ndi.binary_closing(np.pad(keep | ring, 9), disk(2))[9:-9, 9:-9])
-    if 'only' in by_hand: keep = outline(by_hand['only'], side)
     if 'without' in by_hand: keep &= ~outline(by_hand['without'], side)
     if 'with' in by_hand: keep |= outline(by_hand['with'], side)
     label, count = ndi.label(keep)
     keep = label == 1 + np.argmax(ndi.sum_labels(keep, label, np.arange(1, count + 1)))  # no loose slivers
-    alpha = ndi.gaussian_filter(keep.astype(np.float32), 0.8) * cell[..., 3] / 255
-    return alpha
+    return softened(keep, cell)
 
 
 def heads():
@@ -120,10 +132,10 @@ def bake(thing):
         found[name] = {'from': found['side']['from'], 'at': at}
     (ART / 'worn').mkdir(exist_ok=True)
     Image.fromarray(sheet, 'RGBA').save(ART / f'worn/{thing}.webp', quality=88, alpha_quality=95, method=6)
-    return {'of': spec['from'], 'size': [sheet.shape[1], sheet.shape[0]], 'pictures': found}
+    return {'of': spec['from'], **({'grows': True} if spec.get('grows') else {}), 'size': [sheet.shape[1], sheet.shape[0]], 'pictures': found}
 
 
 if __name__ == '__main__':
     out = {thing: bake(thing) for thing in sys.argv[1:] or THINGS}
     lines = ',\n'.join(f'    {thing}: {json.dumps(data)}' for thing, data in out.items())
-    (ROOT / 'src/data/dragonDressing.js').write_text('// What a dragon can wear, written by scripts/cut-dressing.py. of: the species it was painted on; pictures: from the side and per view,\n// from: [x, y, width, height] in public/art/dragons/worn/<thing>.webp, at: where it lay in the cell, shares [left, top, right, bottom].\nexport const DRESSING = {\n' + lines + ',\n};\n\n// The heads in the turned views: [middle, share of the cell; size, 1 is usual].\nexport const HEADS = {\n' + ',\n'.join(f'    {name}: {json.dumps(views)}' for name, views in heads().items()) + ',\n};\n', 'utf8')
+    (ROOT / 'src/data/dragonDressing.js').write_text('// What a dragon can wear, written by scripts/cut-dressing.py. of: the species it was painted on; grows: it takes on the colour the horns of its wearer have; pictures: from the side and per view,\n// from: [x, y, width, height] in public/art/dragons/worn/<thing>.webp, at: where it lay in the cell, shares [left, top, right, bottom].\nexport const DRESSING = {\n' + lines + ',\n};\n\n// The heads in the turned views: [middle, share of the cell; size, 1 is usual].\nexport const HEADS = {\n' + ',\n'.join(f'    {name}: {json.dumps(views)}' for name, views in heads().items()) + ',\n};\n', 'utf8')

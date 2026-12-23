@@ -104,6 +104,17 @@ export function coloursOf({ species, look }) {
     return { key, table: tables.get(key, () => tableOf(species, look)) };
 }
 
+/** Horns painted on one species (`from`) in the colour of the horns of another (`to`); pixels: RGBA, changed in place. */
+export function recolourHorns(pixels, from, to) {
+    const [light, a, b] = COLOURS[from].horns, [newLight, newA, newB] = COLOURS[to].horns;
+    for (let i = 0; i < pixels.length; i += 4) {
+        if (!pixels[i + 3]) continue;
+        const [l, u, v] = labOf([pixels[i] / 255, pixels[i + 1] / 255, pixels[i + 2] / 255]), ink = Math.min(1, Math.max(0, (l - 0.25) / 0.25)); // the dark lines stay
+        const made = rgbOf([l + (newLight - light) * ink, u + (newA + (u - a) / 2 - u) * ink, v + (newB + (v - b) / 2 - v) * ink]);
+        for (let k = 0; k < 3; k++) pixels[i + k] = Math.round(255 * made[k]);
+    }
+}
+
 /** Puts the colours of a table on pixels (red, green, blue, alpha; 0..255), as the graphics card does. */
 export function recolour(pixels, table) {
     const scale = (TABLE - 1) / 255, most = TABLE - 2, up = 4, over = 4 * TABLE, behind = 4 * TABLE * TABLE;

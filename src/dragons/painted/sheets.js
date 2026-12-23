@@ -1,8 +1,10 @@
 // Loads the painted sheets (public/art/dragons/), only when a dragon of that species is to be seen. Unpacked, the
 // pictures of one species take 8 MB, so only those of the species seen last stay ready; the browser keeps the files.
+import { DRESSING } from '../../data/dragonDressing.js';
 import { BOXES, RIGGED } from '../../data/dragonArt.js';
 import { createShelf } from '../../shelf.js';
-import { unpacked } from '../../unpacked.js';
+import { sizeOf, unpacked } from '../../unpacked.js';
+import { recolourHorns } from './colours.js';
 import { wornBy } from './worn.js';
 
 const KEPT = 8; // species
@@ -34,11 +36,25 @@ export function turnsOf({ species }) {
     return turns.get(species, () => unpacked(address(`turns/${species}.webp`)).catch(() => { turns.drop(species); return null; }));
 }
 
-/** What this dragon wears (worn.js): a promise of { thing, image }, null for nothing. */
+// Horns look as if they were the wearer's own.
+function grown(image, from, to) {
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = sizeOf(image);
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(image, 0, 0);
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    recolourHorns(pixels.data, from, to);
+    ctx.putImageData(pixels, 0, 0);
+    return canvas;
+}
+
+/** What this dragon wears (worn.js): a promise of { thing, image, grows }, null for nothing. grows: it takes on all the colours the dragon has. */
 export function dressingOf(dragon) {
     const thing = wornBy(dragon);
     if (!thing) return Promise.resolve(null);
-    return dressing.get(thing, () => unpacked(address(`worn/${thing}.webp`)).then((image) => ({ thing, image }), () => { dressing.drop(thing); return null; }));
+    const { of, grows = false } = DRESSING[thing], key = grows ? `${thing} ${dragon.species}` : thing;
+    return dressing.get(key, () => unpacked(address(`worn/${thing}.webp`))
+        .then((image) => ({ thing, image: grows ? grown(image, of, dragon.species) : image, grows }), () => { dressing.drop(key); return null; }));
 }
 
 /** The parts on bones of this dragon's species, for a dragon that moves: a promise of { species, image, rig }, null where there are none. */
