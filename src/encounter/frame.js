@@ -27,8 +27,8 @@ export function frameFor({ width, height, panel = null, speech = 0, top = TOP })
     const under = panel || low ? EDGE : roomy ? ROOMY.wishes : WISHES;
     const room = bottom - top - over - under;
     const unit = Math.max(SMALLEST, Math.min(room / TALL, right / LONG, (height * (low ? 1 : LARGEST)) / TALL));
-    const spare = room - unit * TALL;
-    const x = right / 2, y = bottom - under - (spare > 0 ? spare * 0.4 : Math.max(spare, -HIDDEN * unit * TALL - under));
+    const spare = room - unit * TALL, sinks = panel && !beside ? HIDDEN * unit * TALL + under : 0; // only behind the answers
+    const x = right / 2, y = bottom - under - (spare > 0 ? spare * 0.4 : Math.max(spare, -sinks));
     return { unit, x, y, window: { left: -x / unit, right: (width - x) / unit, top: y / unit, bottom: (y - height) / unit } };
 }
 

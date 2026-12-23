@@ -94,6 +94,10 @@ test('the dragon has room on every screen, also with a task beside or below it',
         assert.ok(head >= Math.min(62 + speech, height - card - unit), `${height}, ${speech}: the bubble lies on its head`);
         assert.ok(height - card - head >= unit, `${height}, ${speech}: less than half of it is to be seen`);
     }
+    // nothing lies under its feet that could hide them: they stay on the screen and above the wishes
+    for (const [width, height, panel, under] of [[568, 250, { width: 300, height: 250 }, 14], [320, 380, null, 150]]) {
+        assert.ok(frameFor({ width, height, panel, speech: 120 }).y <= height - under, `${width}x${height}: its feet are gone`);
+    }
     const a = frameFor({ width: 360, height: 780 }), b = frameFor({ width: 360, height: 780, panel: { width: 360, height: 400 } });
     assert.deepEqual(betweenFrames(a, b, 0), a);
     assert.ok(Math.abs(betweenFrames(a, b, 1).y - b.y) < 1e-9);
