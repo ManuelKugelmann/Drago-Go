@@ -8,6 +8,7 @@ const FACE = { wide: 0.12, high: 0.1, move: [0.022, 0.014] }; // the middle of t
 const COLUMNS = 14;
 const SKIN = 0.4, CLEAR = 0.12, LASH = 0.2; // the lid is skin from so far above the eye, up to so close to it, and the eye's upper line: shares of half its height
 const BANDS = 3; // rows of the lid: where the skin begins, where it ends, the line above and below
+const SLANT = 0.24; // the ends of a slanted lid, shares of the eye's height
 const AHEAD = 0.3; // it is painted looking ahead: so much of the way is left for the iris in that direction
 
 const ramp = (value, from, to) => { const t = Math.min(1, Math.max(0, (value - from) / (to - from))); return t * t * (3 - 2 * t); };
@@ -34,12 +35,12 @@ export function eyeNets(box) {
 /** Where the net over the eye takes its picture from. */
 export const seenThrough = ({ look, box }, [x, y]) => lookThrough(look, box, [x > 0 ? x * AHEAD : x, y]);
 
-/** shut: 0..1. -> { at, from }: where the points of the lid lie now, and where their picture comes from */
-export function lidAt({ box: [x, y, wide, high] }, shut) {
+/** shut: 0..1. slant: its right end lower (above 0) or higher. -> { at, from }: where the points of the lid lie now, and where their picture comes from */
+export function lidAt({ box: [x, y, wide, high] }, shut, slant = 0) {
     const at = [], from = [];
     for (let r = 0; r <= BANDS; r++) for (let c = 0; c <= COLUMNS; c++) {
         const across = (c / COLUMNS) * 2 - 1, round = Math.sqrt(1 - across * across), arc = round * high, top = y - arc, line = LASH * arc;
-        const begins = top - SKIN * high, edge = top + line + shut * (2 * arc - line);
+        const begins = top - SKIN * high, edge = top + line + Math.min(1, Math.max(0, shut + slant * SLANT * across)) * (2 * arc - line);
         const column = x + across * wide;
         from.push([column, [begins, top - CLEAR * high, top, top + line][r]]);
         at.push([column, [begins, edge - line - CLEAR * high * (1 - shut), edge - line, edge][r]]);

@@ -1,5 +1,11 @@
 // Eyes that look around in a painting from the front: a fine net lies over each eye and only the picture on it is moved,
 // all of it in the middle, nothing at the rim. Pure. Places are shares of the cell, y down.
+import { EYE_SHAPES } from '../../data/dragonEyeShapes.js';
+
+const ROUND = { lid: 0, slant: 0, brow: 0 };
+/** The shape of its eyes. */
+export const lidsOf = (look) => (Object.hasOwn(EYE_SHAPES, look?.eyes ?? '') ? EYE_SHAPES[look.eyes] : ROUND);
+
 const LINES = 12; // so many meshes across an eye
 const MOVE = [0.4, 0.26]; // how far the pupil goes, shares of half the eye
 const PUPIL = 0.4, RIM = 0.9; // so much of the eye moves as one piece; from here on its dark rim stays where it is

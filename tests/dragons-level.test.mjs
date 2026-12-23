@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { SPECIES } from '../src/data/dragons.js';
 import { HATS, TAILS } from '../src/data/dragonTails.js';
 import { bodyOf } from '../src/dragons/painted/body.js';
-import { levelled, levelNets } from '../src/dragons/painted/level.js';
+import { levelled, levelNets, tuckOf } from '../src/dragons/painted/level.js';
 import { loopFrame } from '../src/dragons/painted/motion.js';
 import { bendView } from '../src/dragons/painted/views.js';
 
@@ -26,12 +26,26 @@ test('stretched out the trunk is short, the rump narrow, the wings reach wide an
     assert.ok(Math.abs(at(0, 0.35, 'tail')[1] - at(0, 0.35)[1]) < 0.01, 'its root stays on the rump');
 });
 
+test('the legs lie back along the tail, each dragon in its own way, and never hang to the side', () => {
+    const ways = new Set();
+    for (const chance of [0, 0.3, 0.6, 0.9]) {
+        const tuck = tuckOf(chance), foot = (side) => { const [right, up] = levelled([side * 0.15, 0], 1, undefined, tuck); return [side * 0.15 + right, up]; };
+        for (const side of [-1, 1]) assert.ok(Math.abs(foot(side)[0]) < 0.1 && foot(side)[0] * side > 0);
+        assert.ok(Math.min(foot(-1)[1], foot(1)[1]) < at(0, 0.12)[1] - 0.15);
+        ways.add(`${foot(-1)} ${foot(1)}`);
+    }
+    assert.equal(ways.size, 4);
+    assert.equal(bodyOf({ seed: 9 }).tuck, bodyOf({ seed: 9 }, { growth: 1 }).tuck);
+});
+
 test('nothing is folded: what is higher stays higher, what is further out stays further out', () => {
-    const body = { ...bodyOf({ seed: 3 }), wings: 1 }; // beside the body, under the wings, nothing is painted
-    for (const beat of [0, 0.25, 0.5, 0.75]) {
-        const frame = loopFrame(beat, { action: 'fly', level: 1, view: 'back' }, body), go = (x, y, part) => bendView([x, y], 'back', frame, body, part);
-        for (const x of [-0.4, -0.24, -0.15, 0, 0.1, 0.2, 0.3, 0.5]) for (let y = Math.abs(x) > 0.24 ? 0.42 : 0; y < 0.98; y += 0.02) assert.ok(go(x, y + 0.02)[1] > go(x, y)[1], `beat ${beat}, ${x}, ${y.toFixed(2)}`);
-        for (const y of [0, 0.1, 0.2, 0.35, 0.5, 0.65, 0.8]) for (let x = 0; x < (y < 0.42 ? 0.24 : 0.5); x += 0.02) assert.ok(go(x + 0.02, y)[0] > go(x, y)[0], `beat ${beat}, ${x.toFixed(2)}, ${y}`);
+    for (const chance of [0, 0.3, 0.6, 0.9]) {
+        const body = { ...bodyOf({ seed: 3 }), wings: 1, tuck: tuckOf(chance) }; // beside the body, under the wings, nothing is painted
+        for (const beat of [0, 0.25, 0.5, 0.75]) {
+            const frame = loopFrame(beat, { action: 'fly', level: 1, view: 'back' }, body), go = (x, y, part) => bendView([x, y], 'back', frame, body, part);
+            for (const x of [-0.4, -0.24, -0.15, 0, 0.1, 0.2, 0.3, 0.5]) for (let y = Math.abs(x) > 0.24 ? 0.42 : 0; y < 0.98; y += 0.02) assert.ok(go(x, y + 0.02)[1] > go(x, y)[1], `beat ${beat}, ${x}, ${y.toFixed(2)}`);
+            for (const y of [0, 0.1, 0.2, 0.35, 0.5, 0.65, 0.8]) for (let x = 0; x < (y < 0.42 ? 0.24 : 0.5); x += 0.02) assert.ok(go(x + 0.02, y)[0] > go(x, y)[0], `beat ${beat}, ${x.toFixed(2)}, ${y}`);
+        }
     }
 });
 

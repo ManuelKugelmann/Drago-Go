@@ -8,7 +8,7 @@ const composed = new Map(SPECIES.filter((kind) => kind.painted).map((kind) => [k
 /** The species whose painting this one uses: most have their own. */
 export const paintingOf = (species, kinds = composed) => kinds.get(species)?.painted ?? species;
 
-/** What is fixed for the kind stays, the rest differs from one dragon to the next. own, wild: { element?, style?, shape?, horns?, wings?, stature?, wears? } */
+/** What is fixed for the kind stays, the rest differs from one dragon to the next. own, wild: { element?, style?, shape?, horns?, wings?, stature?, eyes?, wears? } */
 export function lookOf(own, wild) {
     const { horns, wears, shape, stature, ...rest } = wild ?? {}, free = {};
     if (!own.horns && !own.wears) Object.assign(free, horns && { horns }, wears && { wears }); // two things on one head would lie on each other

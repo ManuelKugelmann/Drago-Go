@@ -1,12 +1,14 @@
 // A dragon that flies away, stretched out: it is seen from behind and a little from above. The painting from behind shows it
 // upright; here its places are moved so that it lies in the air: the trunk gets short, as one looks along it, the rump
-// narrow, the hind legs are tucked back, the tail trails towards the viewer and the wings reach wide. Pure.
+// narrow, the hind legs lie back along the tail, the tail trails towards the viewer and the wings reach wide. Pure.
 // Places as in views.js: x from the middle, y up from the feet, shares of its height.
 const MIDDLE = 0.4;                      // this height stays where it is
 const HIP = 0.12, NECK = 0.68;           // between them lies the trunk
-const TRUNK = 0.52, HEAD = 0.9, LEGS = 0.8; // what is left of their length
+const TRUNK = 0.52, HEAD = 0.9; // what is left of their length
 const RUMP = { at: 0.2, reach: 0.2, wide: 0.7 }; // how wide the rump still is
-const FOOT = { out: 0.15, to: 0.105, wide: 0.5, from: 0.11 }; // the feet point backwards: narrow, and closer together
+const FOOT = { out: 0.15, wide: 0.45, from: 0.2 }; // the feet point backwards: narrow, soles up
+// How a dragon holds its hind legs in the air, along the tail. to: how far from the middle the feet are, long: how long its left and its right leg are then
+const TUCKS = [{ to: 0.06, long: [1.5, 1.5] }, { to: 0.085, long: [1.4, 1.4] }, { to: 0.07, long: [0.95, 1.55] }, { to: 0.07, long: [1.55, 0.95] }];
 const WING = { root: 0.5, wide: 1.12, tall: 1.06, under: 0.75 }; // under: the same for what hangs below its root
 const TAIL = { from: 0.36, long: 1.12, wide: 1.35 };
 // Below the rump the painting shows nothing between the tail and the legs: there the tail is cut free (data/dragonTails.js says where).
@@ -17,20 +19,23 @@ const ramp = (value, from, to) => { const t = Math.min(1, Math.max(0, (value - f
 const mix = (a, b, t) => a + (b - a) * t;
 
 // How high a place of the trunk, the head and the legs lies then.
-const along = (y) => (y > NECK ? along(NECK) + (y - NECK) * HEAD : y < HIP ? along(HIP) + (y - HIP) * LEGS : MIDDLE + (y - MIDDLE) * TRUNK);
+const along = (y, legs) => (y > NECK ? along(NECK) + (y - NECK) * HEAD : y < HIP ? along(HIP) + (y - HIP) * legs : MIDDLE + (y - MIDDLE) * TRUNK);
 
 /** How much a place of the tail goes its own way: at its root not at all. */
 export const trails = (y) => 1 - ramp(y, CUT.top, TAIL.from);
 
-/** level: 0 upright as painted .. 1 stretched out. part: 'tail' or 'head' for what goes with one of them alone. -> how far the place goes: [right, up] */
-export function levelled([x, y], level, part) {
+/** Which way of holding its legs a dragon has for good. chance: 0..1 */
+export const tuckOf = (chance) => TUCKS[Math.floor(chance * TUCKS.length)];
+
+/** level: 0 upright as painted .. 1 stretched out. part: 'tail' or 'head' for what goes with one of them alone. tuck: of tuckOf. -> how far the place goes: [right, up] */
+export function levelled([x, y], level, part, tuck = TUCKS[0]) {
     if (!level) return [0, 0];
     const away = Math.abs(x), pulled = part === 'tail' ? trails(y) : 0;
     const wing = part === 'head' ? 0 : ramp(away, 0.12, 0.26) * ramp(y, 0.28, 0.46);
     const slim = 1 - (1 - RUMP.wide) * Math.exp(-(((y - RUMP.at) / RUMP.reach) ** 2));
-    const foot = away * slim + (1 - ramp(y, 0, FOOT.from)) * (FOOT.to + (away - FOOT.out) * FOOT.wide - away * slim) * ramp(away, 0, 0.05);
+    const foot = away * slim + (1 - ramp(y, 0, FOOT.from)) * (tuck.to + (away - FOOT.out) * FOOT.wide - away * slim) * ramp(away, 0, 0.05);
     const out = mix(mix(foot, away * WING.wide, wing), away * TAIL.wide, pulled);
-    const high = mix(along(y), along(WING.root) + (y - WING.root) * (y < WING.root ? WING.under : WING.tall), wing);
+    const high = mix(along(y, mix(...tuck.long, ramp(x, -0.05, 0.05))), along(WING.root) + (y - WING.root) * (y < WING.root ? WING.under : WING.tall), wing);
     return [level * Math.sign(x) * (out - away), level * (mix(high, along(TAIL.from) + (y - TAIL.from) * TAIL.long, pulled) - y)];
 }
 
