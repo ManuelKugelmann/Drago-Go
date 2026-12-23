@@ -1,5 +1,15 @@
-// "Drachenküche": the pictures of what lies ready beside the pot, drawn by code: little sacks for things that are counted, weights
-// of brass for grams, cups for what is poured. rank 0..3: from the smallest to the largest of the four.
+// "Drachenküche": what lies ready on the table: little sacks for things that are counted, weights of brass for grams, cups for what is
+// poured; painted (public/art/things/scoop-*), drawn by code where a picture does not arrive. rank 0..3: from the smallest to the largest of the four.
+import { artPath } from '../../art.js';
+
+const KIND = { pieces: 'sack', g: 'weight', ml: 'cup' };
+/** Width and height of the painted ones, true to scale within each kind. */
+const SIZES = {
+    sack: [[96, 69], [98, 122], [93, 168], [173, 192]],
+    weight: [[88, 74], [60, 118], [105, 168], [161, 192]],
+    cup: [[75, 100], [130, 103], [139, 160], [184, 192]],
+};
+
 const INK = 'stroke="#3a2418" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
 const SIZE = [0.66, 0.77, 0.88, 1];
 
@@ -11,7 +21,20 @@ const cup = (level) => {
 };
 
 /** The picture of a scoop as SVG; its foot stands in the middle of the lower edge. */
-export function scoopSvg(unit, rank) {
+function scoopSvg(unit, rank) {
     const inside = unit === 'pieces' ? sack : unit === 'g' ? weight : cup([0.3, 0.5, 0.75, 1][rank]);
-    return `<svg viewBox="-36 -50 72 54" aria-hidden="true"><g transform="scale(${SIZE[rank]})" ${INK}>${inside}</g></svg>`;
+    return `<svg viewBox="-36 -50 72 54" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g transform="scale(${SIZE[rank]})" ${INK}>${inside}</g></svg>`;
+}
+
+/** The thing itself, as an element whose size kitchen.css sets by --wide and --high (px of the painting). */
+export function scoopThing(unit, rank) {
+    const kind = KIND[unit] ?? 'cup', [wide, high] = SIZES[kind][rank], thing = document.createElement('span'), picture = new Image();
+    thing.className = 'kitchen-thing';
+    thing.style.cssText = `--wide: ${wide}; --high: ${high}`;
+    picture.alt = '';
+    picture.draggable = false;
+    picture.onerror = () => { thing.innerHTML = scoopSvg(unit, rank); };
+    picture.src = artPath(`things/scoop-${kind}-${rank + 1}`);
+    thing.append(picture);
+    return thing;
 }

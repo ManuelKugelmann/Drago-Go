@@ -1,5 +1,5 @@
-// "Drachenküche" screen: a slate with the recipe, the dragon at its pot, four scoops. The child taps scoops until the amount is in
-// the pot and stirs. When it does not fit, the pot tells how much is in it and how much is missing or too much, and
+// "Drachenküche" screen: a slate with the recipe, the dragon at its pot, and a table with four things to measure with, a bowl and
+// the wooden spoon. The child taps what goes into the pot until the amount is right, and then the spoon. When it does not fit, the pot tells how much is in it and how much is missing or too much, and
 // the child goes on from there; at the third time a way to do it is shown.
 import './kitchen.css';
 import { artUrl } from '../../art.js';
@@ -11,7 +11,7 @@ import { closed } from '../../storage/learned.js';
 import { pick } from '../../tasks/chance.js';
 import { TAPS, amount, inSmall } from './orders.js';
 import { FULL, NEEDED, ORDERS, PER_MEAL, isWon, newRound, stir, worked } from './rules.js';
-import { scoopSvg } from './scoops.js';
+import { scoopThing } from './scoops.js';
 
 const STIR = 700; // ms the spoon goes round
 const FLIGHT = 340; // ms a scoop flies into the pot
@@ -30,16 +30,16 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
 
     const root = document.createElement('div');
     root.className = 'kitchen';
-    root.style.setProperty('--pot', artUrl('things/pot'));
-    root.style.setProperty('--bowl', artUrl('things/bowl'));
+    for (const [name, thing] of [['full', 'pot'], ['empty', 'pot-empty'], ['bowl', 'bowl'], ['spoon', 'spoon']]) root.style.setProperty(`--${name}`, artUrl(`things/${thing}`));
     root.innerHTML = `
-        <div class="kitchen-slate"><p class="kitchen-meal"><span></span><i></i><i></i><i></i></p><p class="kitchen-ask"></p></div>
+        <div class="kitchen-slate"><p class="kitchen-meal"><span></span><i></i><i></i><i></i></p><p class="kitchen-ask"></p><p class="kitchen-in" aria-live="polite"></p></div>
         <div class="kitchen-hearth"><div class="kitchen-dragon"></div><div class="kitchen-pot"><b></b></div></div>
-        <p class="kitchen-in" aria-live="polite"></p>
-        <div class="kitchen-scoops"></div>
-        <div class="kitchen-foot">
-            <button type="button" class="secondary kitchen-back">Eins heraus</button>
-            <button type="button" class="kitchen-stir">Umrühren</button>
+        <div class="kitchen-table">
+            <div class="kitchen-scoops"></div>
+            <div class="kitchen-foot">
+                <button type="button" class="kitchen-back"><i></i><span>Eins heraus</span></button>
+                <button type="button" class="kitchen-stir"><i></i><span>Umrühren</span></button>
+            </div>
         </div>`;
     const $ = (selector) => root.querySelector(selector);
     const scoops = $('.kitchen-scoops'), potView = $('.kitchen-pot'), ticks = [...root.querySelectorAll('.kitchen-meal i')];
@@ -54,6 +54,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         const { unit } = order();
         $('.kitchen-in').textContent = pot.length ? pot.map((scoop) => amount(unit, scoop)).join(' + ') : TEXT.empty;
         $('.kitchen-in').classList.toggle('none', !pot.length);
+        potView.classList.toggle('filled', pot.length > 0);
         $('.kitchen-back').disabled = $('.kitchen-stir').disabled = busy || !pot.length;
     }
 
@@ -71,13 +72,13 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         line.innerHTML = '<span></span> <strong></strong> <em></em>';
         line.querySelector('span').textContent = `${food}:`;
         line.querySelector('strong').textContent = ask;
-        line.classList.toggle('long', food.length + ask.length > 19);
+        line.dataset.long = food.length + ask.length > 34 ? 2 : food.length + ask.length > 19 ? 1 : 0;
         scoops.replaceChildren(...ready.map((scoop, rank) => {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'kitchen-scoop';
             button.dataset.scoop = scoop;
-            button.innerHTML = `${scoopSvg(unit, rank)}<b>${amount(unit, scoop)}</b>`;
+            button.append(scoopThing(unit, rank), Object.assign(document.createElement('b'), { textContent: amount(unit, scoop) }));
             return button;
         }));
         showPot();
@@ -88,10 +89,10 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     /** A picture of the scoop flies from its place into the pot. */
     function fly(button) {
         if (still || !button?.animate) return;
-        const from = button.querySelector('svg').getBoundingClientRect(), to = potView.getBoundingClientRect(), own = root.getBoundingClientRect(), grown = root.currentCSSZoom ?? 1;
-        const picture = button.querySelector('svg').cloneNode(true);
+        const from = button.querySelector('.kitchen-thing').getBoundingClientRect(), to = potView.getBoundingClientRect(), own = root.getBoundingClientRect(), grown = root.currentCSSZoom ?? 1;
+        const picture = button.querySelector('.kitchen-thing').cloneNode(true);
         picture.classList.add('kitchen-flying');
-        picture.style.cssText = `width:${from.width / grown}px;left:${(from.x - own.x) / grown}px;top:${(from.y - own.y) / grown}px`;
+        picture.style.cssText = `width:${from.width / grown}px;left:${(from.x - own.x) / grown}px;top:${(from.y - own.y) / grown}px;height:${from.height / grown}px`;
         root.append(picture);
         const x = (to.x + to.width / 2 - from.x - from.width / 2) / grown, y = (to.y + to.height * 0.2 - from.y - from.height / 2) / grown;
         picture.animate([{ translate: '0 0', scale: 1 }, { translate: `${x * 0.6}px ${y - 46}px`, scale: 0.95, offset: 0.6 }, { translate: `${x}px ${y}px`, scale: 0.35 }], { duration: FLIGHT, easing: 'ease-in' }).finished
@@ -175,8 +176,8 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         stirred += 1;
         teach.point(null);
         showPot();
-        potView.classList.add('stirred');
-        after(still ? 0 : STIR, () => { potView.classList.remove('stirred'); check(); });
+        root.classList.add('stirs');
+        after(still ? 0 : STIR, () => { root.classList.remove('stirs'); check(); });
     });
 
     stage.parentElement.classList.add('kitchen-room');
