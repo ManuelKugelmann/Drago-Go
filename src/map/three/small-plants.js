@@ -1,5 +1,5 @@
-// The small plants around the child: tufts and flowers on meadows, ferns in the woods, reeds along the water, bushes at the walls of
-// houses. Pure. A plant is [x, y, height, cell] as in plants.js.
+// The small plants around the child: tufts and flowers on meadows, ferns in the woods, bushes at their edge and at the walls of houses,
+// reeds along the water. Pure. A plant is [x, y, height, cell] as in plants.js.
 import { hash } from '../spawn.js';
 import { treeSpots } from '../trees.js';
 import { signedArea } from './rings.js';
@@ -91,6 +91,34 @@ function atWater(here, radius, frame, under, waters) {
     return plants;
 }
 
+/**
+ * The edge of a wood is closed by bushes and flowers: a spot every so many metres, three of four have one; what lies so far to either side is asked.
+ * Often a way runs along the edge: then they stand behind it, so far into the wood.
+ */
+const EDGE = { step: 5, share: [3, 4], beyond: 4, spread: 3.2, behind: [5.5, 8.5] };
+const EDGE_PLANTS = [CELLS.bush, CELLS.shrub, CELLS.bush, CELLS.fern, CELLS.bush, CELLS.shrub, CELLS.roses, CELLS.tall];
+
+function atEdges(here, radius, frame, under, woods) {
+    const plants = [], place = (x, y) => frame.toPlace(x, y), what = (x, y) => { const { lat, lon } = place(x, y); return under(lat, lon); };
+    const isWood = (things) => things.some((one) => one.layer === 'landcover' && one.class === 'wood');
+    for (const one of woods) {
+        if (one.class !== 'wood' || one.kind !== 'area' || outside(one.box, here, radius)) continue;
+        for (const ring of one.parts.flat()) {
+            along(ring, EDGE.step, here, radius, (x, y, [nx, ny]) => {
+                const pick = numberOf(place(x, y), 61);
+                if (pick % EDGE.share[1] >= EDGE.share[0]) return;
+                // wood on one side only: where a piece of the map ends in the middle of a wood there is no edge
+                const sides = [1, -1].map((way) => what(x + nx * way * EDGE.beyond, y + ny * way * EDGE.beyond));
+                if (sides.some((things) => !things) || isWood(sides[0]) === isWood(sides[1])) return;
+                const open = isWood(sides[0]) ? -1 : 1, share = ((pick >>> 6) % 10) / 10, at = (off) => [x + nx * open * off, y + ny * open * off];
+                const spot = [(share - 0.35) * EDGE.spread, ...EDGE.behind.map((off) => -off - share)].map(at).find(([px, py]) => !(what(px, py) ?? [{ layer: 'water' }]).some((thing) => BUILT.includes(thing.layer)));
+                if (spot) plants.push(plant(...spot, EDGE_PLANTS[(pick >>> 10) % EDGE_PLANTS.length], 1.1 + ((pick >>> 14) % 12) / 14));
+            });
+        }
+    }
+    return plants;
+}
+
 function onMeadow(spot) {
     if (spot.roll >= MEADOW) return null;
     if (spot.kind === 3 && spot.roll < LONE_BUSH) return CELLS.bush;
@@ -104,7 +132,7 @@ const inWood = (spot) => (spot.roll < WOOD ? (spot.kind === 1 ? CELLS.shrub : CE
 /** under(lat, lon) -> what lies there, the topmost first, or null; of(layer) -> all things of this layer. */
 export function smallPlants(center, radius, frame, under, of = () => []) {
     const here = frame.toXY(center.lat, center.lon);
-    const plants = [...atWalls(here, radius, frame, under, of('building')), ...atWater(here, radius, frame, under, [...of('water'), ...of('waterway')])];
+    const plants = [...atWalls(here, radius, frame, under, of('building')), ...atWater(here, radius, frame, under, [...of('water'), ...of('waterway')]), ...atEdges(here, radius, frame, under, of('landcover'))];
     for (const spot of treeSpots(center, radius, SPACING_M)) {
         const [top] = under(spot.lat, spot.lon) ?? [];
         const meadow = top && ((top.layer === 'landcover' && top.class === 'grass') || top.layer === 'park');

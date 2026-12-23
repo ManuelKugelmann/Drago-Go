@@ -2,9 +2,12 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { readFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 // base './': all paths relative. The deploy sets --base per branch
 // (main -> /Drago-Go/, dev -> /Drago-Go/dev/), see .github/workflows/deploy.yml.
+/** The folder of this file, with slashes on every system. */
+const ROOT = fileURLToPath(new URL('.', import.meta.url)).replaceAll('\\', '/').replace(/\/$/, '');
 const BUILD = new Date().toISOString().slice(0, 16).replace('T', ' ');
 // The commit this build was made from: its time (UTC) and short name, shown on the start screen. Without git
 // (a source archive) the build time stands in.
@@ -24,8 +27,9 @@ export default defineConfig(({ command }) => ({
         __BUILD__: JSON.stringify(command === 'build' ? commitStamp() : 'dev'),
         __VERSION__: JSON.stringify(VERSION)
     },
-    // Other sessions work in worktrees inside this folder: their saves must not reload the page here.
-    server: { watch: { ignored: ['**/.worktrees/**', '**/.claude/**', '**/devlog/**', '**/dist/**'] } },
+    // Other sessions work in worktrees inside this folder: their saves must not reload the page here. Only those below this
+    // very folder: a server that is started in a worktree has to see its own.
+    server: { watch: { ignored: ['.worktrees', '.claude', 'devlog', 'dist'].map((folder) => `${ROOT}/${folder}/**`) } },
     // The map with its 3D library is one big chunk, loaded only when the map opens.
     build: { chunkSizeWarningLimit: 1200 },
     plugins: [

@@ -164,6 +164,19 @@ test('reeds: along the bank of a pond and of a stream, never where a piece of th
     assert.deepEqual(smallPlants(HERE, 200, frame, under, (layer) => ({ water: [pond], waterway: [stream] })[layer] ?? []), reeds);
 });
 
+test('edge of a wood: bushes close it, behind the way that runs along it, and none where a piece of the map ends in the wood', () => {
+    const frame = createFrame(HERE), wood = { ...area('landcover', 'wood', [[...square(-100, -100, 100), [-100, -100]]]), box: [-100, -100, 0, 0] };
+    // to the west the wood goes on in the next piece, along the south runs a way; to the north and the east lies a field
+    const under = (lat, lon) => { const [x, y] = frame.toXY(lat, lon); return y > -106 && y < -97 ? [{ layer: 'transportation', class: 'minor' }, ...(y > -100 && x < 0 ? [{ layer: 'landcover', class: 'wood' }] : [])] : [{ layer: 'landcover', class: x < 0 && y < 0 && y > -100 ? 'wood' : 'farmland' }]; };
+    const at = (x0, x1, y0, y1) => smallPlants(HERE, 200, frame, under, (layer) => (layer === 'landcover' ? [wood] : [])).filter(([x, y, , cell]) => [CELLS.bush, CELLS.roses].includes(cell) && x > x0 && x < x1 && y > y0 && y < y1);
+    // of some twenty spots on either side three in four have a plant, and every other one of those is a bush or a rose
+    const north = at(-95, -5, -4, 4).length, east = at(-4, 4, -90, -5).length;
+    assert.ok(north > 2 && east > 2 && north + east > 8, `${north} ${east}`);
+    assert.equal(at(-104, -96, -90, -10).length, 0, 'no edge in the middle of the wood');
+    assert.equal(at(-95, -5, -106, -97).length, 0, 'none on the way');
+    assert.ok(at(-95, -5, -97, -88).length > 3, 'but behind it');
+});
+
 test('picture sheet: every plant has a cell of its own and a file', () => {
     const cells = Object.values(CELLS);
     assert.equal(new Set(cells).size, cells.length);
