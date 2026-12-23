@@ -6,6 +6,8 @@ import { PAIRS, NEEDED, newRound, isRight, isWon, reason } from './rules.js';
 
 const READ = 1600; // ms to read the worked-out values of a right answer before the next pair
 
+export const options = { grows: true };
+
 export function start(stage, { friend, grade, random, say, finish }) {
     const pairs = newRound({ grade, random });
     let current = 0;

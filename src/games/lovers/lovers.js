@@ -8,6 +8,8 @@ import { closed } from '../../storage/learned.js';
 const PAUSE = 1300; // ms to see the cleared board before the next one
 const NO_TEACH = { active: false, point() {}, done() {} };
 
+export const options = { grows: true };
+
 export function start(stage, { friend, grade, random, say, finish, teach = NO_TEACH }) {
     let game = newRound({ grade, random, closed: closed() });
     let picked = null; // index of the stone tapped first

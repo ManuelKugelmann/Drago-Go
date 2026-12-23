@@ -123,8 +123,7 @@ export function faceSvg(layout, lights = {}, art = '', turf = []) {
             <path d="${ledges}" stroke="#3a2418" stroke-width="10"/><path d="${ledges}" stroke="${ROCK_LIGHT}" stroke-width="6"/></g>
         <path d="M20 70 Q${W / 2} 30 ${W - 20} 70 L${edge[0][0]} ${round1(edge[0][1])} ${soft(edge)} Z" fill="${GRASS}" stroke="#3a2418" stroke-width="3" stroke-linejoin="round"/>
         ${lawn || `<path d="${tufts}" fill="none" stroke="#5c9a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 12)"/>`}
-        ${layout.rooms.filter((room) => !room.closed).map((room) => lantern(room, lights[room.id])).join('')}
-        <path d="M-10 ${SCENE.upperFloor + 4} q26 60 6 150 q-14 60 8 130" fill="none" stroke="#b98a4a" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 9"/>`);
+        ${layout.rooms.filter((room) => !room.closed).map((room) => lantern(room, lights[room.id])).join('')}`);
 }
 
 /** Painted plants on the rock's grass: [{ art, x, y: of the foot, size }] in scene units. */
@@ -132,6 +131,12 @@ export const topPlants = (W) => Array.from({ length: Math.floor((W - 120) / 118)
     const x = 132 + i * 118 + bump(i + 7) * 44, t = (x - 20) / (W - 40);
     return { art: `sprites/${['grass', 'flowers', 'grass', 'bush'][i % 4]}`, x, y: 72 - Math.sin(t * Math.PI) * 18, size: 34 + bump(i + 3) * 14 };
 });
+
+/** What grows at the cave mouth, where the wall ends in the daylight: [{ art, x, y: of the top edge, long }] in scene units, long: its height. */
+export const MOUTH_PLANTS = [
+    { art: 'base/hang-1', x: 24, y: 86, long: 168 }, { art: 'base/hang-5', x: 45, y: 84, long: 112 },
+    { art: 'base/hang-1', x: 64, y: 84, long: 74 }, { art: 'sprites/grass', x: 34, y: 268, long: 36 },
+];
 
 /** A painted stone or crystal at the right end of the index-th cavern, behind its things: { art, x, size }; the floor is its foot. */
 export const cornerPiece = (room, index) => ({ art: `adventure/${['cave-stalagmite', 'cave-crystal-violet', 'cave-stalagmite', 'cave-crystal-blue'][index % 4]}`, x: room.x + room.width - 32, size: 46 });

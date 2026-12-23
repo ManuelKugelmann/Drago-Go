@@ -16,7 +16,7 @@
 
 .path-board {
     position: relative;
-    width: min(100%, calc(var(--size) * 84px), 46dvh);
+    width: min(100%, calc(var(--size) * 84px), calc(46dvh / var(--game-zoom, 1)));
     display: grid;
     grid-template-columns: repeat(var(--size), 1fr);
     gap: 6px;
@@ -67,12 +67,12 @@
 /* Short phones: the board gives way; its cells stay 48 px and more. */
 @media (max-height: 660px) {
     .path { gap: 6px; }
-    .path-board { width: min(100%, calc(var(--size) * 84px), 38dvh); }
+    .path-board { width: min(100%, calc(var(--size) * 84px), calc(38dvh / var(--game-zoom, 1))); }
 }
 /* a small phone with its writing set large (277x492): 40 px are 52 px on the glass there; a low screen of full width keeps 48 px */
 @media (max-height: 520px) and (max-width: 300px) {
     .path { gap: 4px; }
-    .path-board { width: min(100%, calc(var(--size) * 84px), 34dvh); gap: 4px; }
+    .path-board { width: min(100%, calc(var(--size) * 84px), calc(34dvh / var(--game-zoom, 1))); gap: 4px; }
     .game .path-cell { min-height: 0; }
     .path-why { min-height: 1.3em; }
     .game .path-again { min-height: 40px; }

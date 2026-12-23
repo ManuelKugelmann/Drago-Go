@@ -6,6 +6,7 @@
 import './trio.css';
 import { dragonImage } from '../../dragons/canvas.js';
 import { boardRoom } from '../gems/room.js';
+import { zoomOf } from '../zoom.js';
 import { GOAL, SIZE, areNeighbours, boardsFor, cellsOf, grown, hintFor, newBoard, swap, written } from './rules.js';
 
 const STEP = 420; // ms for stones to go and new ones to grow
@@ -21,7 +22,7 @@ const LIKE = { plus: '3 + 4 = 7', minus: '7 − 3 = 4', times: '3 · 4 = 12', di
 const rule = (kind) => `Drei Steine nebeneinander oder über Eck ergeben eine Aufgabe, wie ${LIKE[kind]}.`;
 const AT_ONCE = ['', '', 'Zwei Aufgaben auf einmal!', 'Drei Aufgaben auf einmal!'];
 
-export const options = { ownDragon: true, confirmLeave: true };
+export const options = { ownDragon: true, confirmLeave: true, grows: true };
 
 export function start(stage, { friend, grade, random, say, finish, teach }) {
     const boards = boardsFor(grade);
@@ -60,7 +61,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         grid.hidden = true;
         const free = stage.clientHeight - screen.offsetHeight - parseFloat(getComputedStyle(screen).rowGap || 0);
         grid.hidden = false;
-        const { stone, gap } = boardRoom(SIZE, document.documentElement.clientWidth, free);
+        const { stone, gap } = boardRoom(SIZE, document.documentElement.clientWidth / zoomOf(grid), free);
         grid.style.setProperty('--stone', `${stone}px`);
         grid.style.setProperty('--gap', `${gap}px`);
     }
@@ -127,14 +128,14 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
 
     // The sum written out floats up from the middle of its three stones.
     function float(text, cells) {
-        const field = sum.parentElement.getBoundingClientRect();
+        const field = sum.parentElement.getBoundingClientRect(), zoom = zoomOf(grid);
         const boxes = cells.map((cell) => buttons[cell].getBoundingClientRect());
-        const x = boxes.reduce((all, box) => all + box.left + box.width / 2, 0) / boxes.length - field.left;
-        const y = Math.min(...boxes.map((box) => box.top)) - field.top;
+        const x = (boxes.reduce((all, box) => all + box.left + box.width / 2, 0) / boxes.length - field.left) / zoom;
+        const y = (Math.min(...boxes.map((box) => box.top)) - field.top) / zoom;
         sum.textContent = text;
         sum.hidden = false;
         const half = sum.offsetWidth / 2;
-        sum.style.left = `${Math.min(field.width - half - 2, Math.max(half + 2, x))}px`;
+        sum.style.left = `${Math.min(field.width / zoom - half - 2, Math.max(half + 2, x))}px`;
         sum.style.top = `${Math.max(sum.offsetHeight, y)}px`; // above its stones, so their numbers stay readable
         sum.classList.remove('up');
         void sum.offsetWidth;
@@ -160,8 +161,8 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
     // -> ms it takes
     function glide(a, b, back) {
         if (still || !buttons[a].animate) return 0;
-        const from = buttons[a].getBoundingClientRect(), to = buttons[b].getBoundingClientRect();
-        const dx = to.left - from.left, dy = to.top - from.top;
+        const from = buttons[a].getBoundingClientRect(), to = buttons[b].getBoundingClientRect(), zoom = zoomOf(grid);
+        const dx = (to.left - from.left) / zoom, dy = (to.top - from.top) / zoom;
         const time = back ? GLIDE * 2.4 : GLIDE;
         for (const [button, x, y] of [[buttons[a], dx, dy], [buttons[b], -dx, -dy]]) {
             const there = { transform: `translate(${x}px, ${y}px)` };

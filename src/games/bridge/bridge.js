@@ -16,6 +16,8 @@ const element = (tag, className, text) => {
     return node;
 };
 
+export const options = { grows: true };
+
 export function start(stage, { friend, grade, random, say, finish, teach = NO_TEACH }) {
     let game = newGame(newRound({ subject: friend.subject, grade, random }));
     const total = game.round.words.length;
