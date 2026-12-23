@@ -371,7 +371,7 @@ export function createView(container, { at, metres, on }) {
         ease(level) {
             world.thin(level === 1 ? 0.6 : 0.3);
             shared.worked.value = 0;
-            if (level > 1) { figures.rest(); world.leaveFar(); }
+            if (level > 1) { figures.rest(); world.leaveFar(); land.postMessage({ near: true }); }
             renderer.setPixelRatio(ratioUpTo(level === 1 ? 1.5 : 1));
             measure();
         },

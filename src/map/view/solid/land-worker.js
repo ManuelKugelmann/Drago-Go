@@ -2,6 +2,7 @@
 // To it:  { turn, anchor }  a new frame around this place; turn is its number and comes back with every message
 //         { at }            the child is here now
 //         { keep }          a service worker has come: it shall see all that was fetched before it
+//         { near }          a slow phone: the woods and villages far behind the land are not wanted any more
 // From it: { turn, what: 'things', tile, things } | { what: 'forget', tile } | { what: 'net', net } (relief.js) |
 //         { what: 'ridges', x, y, heights, tops, rims, sea } (horizon.js) | { what: 'far', x, y, spots } (far.js) |
 //         { what: 'trouble', text } | what land.js sends
@@ -23,7 +24,7 @@ const WANTED_FAR = { landcover: [], landuse: [], place: [] };
 const WANTED_NAMES = { transportation_name: ['name', 'subclass', 'brunnel', 'indoor'] };
 const WANTED_TREES = { Baeume: ['hoehe', 'nicht_im_wald', 'im_wasser'] };
 
-let place = null, address = null, frame = null, land = null, stores = [], tellHeights = null, tellRidges = null;
+let onlyNear = false, place = null, address = null, frame = null, land = null, stores = [], tellHeights = null, tellRidges = null;
 const template = () => (address ??= fetch(MAP_URL).then((answer) => answer.json()).then((map) => map.tiles[0]).catch((error) => { address = null; throw error; }));
 
 // one unit of work, then a look at what the page has said meanwhile
@@ -63,7 +64,7 @@ function layOut(turn, anchor) {
             built.addPiece(tile, rest, names);
             ring();
             // what is far away comes last
-            if (!stores.includes(distance)) for (const one of [distance, wide]) { stores.push(one); one.store.around(...place, one.reach); }
+            if (!stores.includes(distance)) for (const one of onlyNear ? [distance] : [distance, wide]) { stores.push(one); one.store.around(...place, one.reach); }
         },
         onDrop(tile) { send({ what: 'forget', tile: { x: tile.x, y: tile.y } }); built.dropPiece(tile); ring(); }
     });
@@ -92,7 +93,7 @@ function layOut(turn, anchor) {
         looked = [x, y];
         const own = heights.over(x, y);
         send({ what: 'ridges', x, y, ...ridgesAround(coarse.over, x, y, own === null ? undefined : (ex, ey) => (heights.over(ex, ey) - own) * heights.gain()) });
-        if (behind.size) send({ what: 'far', x, y, spots: farAround([...behind.values()], (ex, ey) => coarse.over(ex, ey) ?? 0, x, y) });
+        if (behind.size && !onlyNear) send({ what: 'far', x, y, spots: farAround([...behind.values()], (ex, ey) => coarse.over(ex, ey) ?? 0, x, y) });
     };
     const distance = {
         reach: RIDGE_FETCH_M,
@@ -104,6 +105,7 @@ function layOut(turn, anchor) {
     };
     const wide = {
         reach: FAR_M,
+        far: true,
         store: createTileStore({
             template, zoom: FAR_ZOOM, decode: things(WANTED_FAR), frame, onTrouble,
             onTile(tile, content) { behind.set(`${tile.x}/${tile.y}`, farPiece(content)); looked = null; tellRidges(...here); },
@@ -113,13 +115,20 @@ function layOut(turn, anchor) {
     stores = [{ store: pieces, reach: FETCH_M }, { store: hills, reach: FETCH_M }, ...(trees ? [{ store: trees, reach: TREES_M }] : [])];
 }
 
+function leaveFar() {
+    onlyNear = true;
+    for (const one of stores) if (one.far) one.store.stop();
+    stores = stores.filter((one) => !one.far);
+}
+
 function keep() {
     address = null; // where the pieces are found has to be kept, too
     for (const { store } of stores) store.again();
 }
 
-onmessage = ({ data: { turn, anchor, at, keep: worker } }) => {
+onmessage = ({ data: { turn, anchor, at, keep: worker, near } }) => {
     if (worker) return keep();
+    if (near) return leaveFar();
     if (anchor) layOut(turn, anchor);
     place = [at.lat, at.lon];
     land.around(at.lat, at.lon);
