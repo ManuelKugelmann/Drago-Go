@@ -18,6 +18,7 @@ const WATCH_MS = 1600; // so long it keeps looking where a finger was
 // Where the feet stand and how tall the dragon is, as shares of the picture's height.
 export const SQUARE = { floor: 0.86, height: 0.8 };
 export const COMPACT = { floor: 0.93, height: 0.86 }; // on the map, with a halo
+export const COMPACT_BACK = { floor: 0.875, height: 0.79 }; // seen from behind the tail hangs lower than the feet and the wings are wide
 export const LIVE = { floor: 0.91, height: 0.85 };
 
 const ratioOf = (most) => Math.min(window.devicePixelRatio || 1, most);
@@ -46,7 +47,7 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, .
     const walk = action === 'walk' ? walkOf(dragon, options) : null, body = bodyOf(dragon, options);
     if (walk) options.mood ??= natureOf(dragon);
     const canvas = document.createElement('canvas'), pixels = Math.round(size * ratioOf(LIVE_RATIO));
-    const place = options.compact ? COMPACT : SQUARE;
+    const place = !options.compact ? SQUARE : options.view === 'back' ? COMPACT_BACK : COMPACT;
     canvas.width = pixels * frames;
     canvas.height = pixels;
     canvas.style.cssText = `display:block;width:${size * frames}px;height:${size}px`;

@@ -45,7 +45,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
             cell.classList.toggle('head', way.at(-1) === index);
         });
         line.querySelector('polyline').setAttribute('points', way.map((cell) => `${(cell % board.size) + 0.5},${Math.floor(cell / board.size) + 0.5}`).join(' '));
-        $('.path-now').textContent = board.mode === 'multiples' ? `${way.length} Felder` : `Jetzt: ${totalOf(board, way)} · Du brauchst: ${board.target}`;
+        $('.path-now').textContent = board.mode === 'multiples' ? `${way.length} ${way.length === 1 ? 'Feld' : 'Felder'}` : `Jetzt: ${totalOf(board, way)} · Du brauchst: ${board.target}`;
     }
 
     function drawTries() {
