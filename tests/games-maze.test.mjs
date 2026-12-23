@@ -1,0 +1,120 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { CHAMBERS, NEEDED, TUNNELS, apply, isWon, levelFor, newRound, reckoned, signText } from '../src/games/maze/rules.js';
+import { DOORS, SHEET, START, signsAt, sizeAt, stopsAt, trail } from '../src/games/maze/layout.js';
+import { CAVES, MAZE_BY_GRADE, MAZE_TEXT } from '../src/data/maze.js';
+import { seeded } from './seeded.mjs';
+
+const GRADES = [1, 2, 3, 4, 5, 6, 7, 9, 13];
+const rounds = (grade, count = 60, closed = []) => { const random = seeded(grade * 31 + 7); return Array.from({ length: count }, () => newRound({ grade, random, closed })); };
+const chance = (seed) => { const random = seeded(seed); return () => random(); };
+
+test('a chain runs through the whole round: each cave starts with the number the last one led to', () => {
+    for (const grade of GRADES) {
+        for (const round of rounds(grade)) {
+            assert.equal(round.length, TUNNELS);
+            round.forEach((tunnel, index) => {
+                assert.equal(tunnel.signs.length, levelFor(grade).steps[index]);
+                let value = tunnel.from;
+                for (const sign of tunnel.signs) assert.equal(value = apply(value, sign), sign.to);
+                assert.equal(tunnel.chambers[tunnel.right], value);
+                if (index) assert.equal(tunnel.from, round[index - 1].signs.at(-1).to);
+            });
+        }
+    }
+});
+
+test('three different openings, one of them right', () => {
+    for (const grade of GRADES) {
+        for (const { chambers, signs } of rounds(grade).flat()) {
+            assert.equal(new Set(chambers).size, CHAMBERS);
+            assert.equal(chambers.filter((value) => value === signs.at(-1).to).length, 1);
+            for (const value of chambers) assert.ok(Number.isInteger(value) && value >= Math.min(0, levelFor(grade).lowest));
+        }
+    }
+});
+
+test('the numbers fit the grade, and nothing hard has to be carried in the head', () => {
+    const TABLE = 10;
+    for (const grade of GRADES) {
+        const level = levelFor(grade);
+        for (const { from, signs } of rounds(grade).flat()) {
+            let value = from;
+            for (const { kind, by, to } of signs) {
+                assert.ok(Number.isInteger(to) && to >= level.lowest && to <= level.highest, `grade ${grade}: ${to}`);
+                assert.ok(Math.abs(to) <= 200 || to % 10 === 0, `grade ${grade} carries ${to}`);
+                const factor = kind === 'times' ? value : kind === 'divide' ? to : null;
+                if (factor !== null) assert.ok(Math.abs(factor) <= TABLE || factor % 10 === 0 || (Math.abs(by) === 2 && Math.abs(factor) <= 100), `grade ${grade}: ${value} ${signText({ kind, by })}`);
+                assert.notEqual(to, value);
+                value = to;
+            }
+        }
+    }
+    assert.ok(rounds(1).flat().every(({ signs }) => signs.every(({ kind }) => kind === 'plus' || kind === 'minus')));
+    assert.ok(rounds(2).flat().every(({ signs }) => signs.every(({ kind, by }) => !['times', 'divide'].includes(kind) || [2, 5, 10].includes(by))));
+    assert.ok(rounds(4).flat().every(({ signs }) => signs.every(({ to }) => to > 0)));
+    assert.ok(rounds(5).flat().some(({ signs }) => signs.some(({ to }) => to < 0)));
+    assert.ok(rounds(7).flat().some(({ signs }) => signs.some(({ kind, by }) => kind !== 'minus' && by < 0)));
+});
+
+test('what the class has not had yet is left out, in the first grade of a row only', () => {
+    const kinds = (list) => new Set(list.flat().flatMap(({ signs }) => signs.map(({ kind }) => kind)));
+    assert.ok(!kinds(rounds(2, 60, ['math:times', 'math:divide'])).has('times'));
+    assert.ok(rounds(2, 60, ['math:range', 'math:times', 'math:divide']).flat().every(({ signs }) => signs.every(({ to }) => to <= 20)));
+    assert.ok(rounds(5, 60, ['math:negativeSums']).flat().every(({ signs }) => signs.every(({ to }) => to >= 0)));
+    assert.ok(!kinds(rounds(5, 60, ['math:power'])).has('square'));
+    assert.ok(rounds(7, 60, ['math:negativeTimes']).flat().every(({ signs }) => signs.every(({ by }) => by > 0)));
+    assert.deepEqual(levelFor(6, ['math:negativeSums']), levelFor(6));
+});
+
+test('a round is not won by tapping at random, nor by the size of the numbers', () => {
+    const picks = {
+        random: (tunnel, roll) => Math.floor(roll() * CHAMBERS),
+        smallest: ({ chambers }) => chambers.indexOf(Math.min(...chambers)),
+        largest: ({ chambers }) => chambers.indexOf(Math.max(...chambers)),
+        middle: ({ chambers }) => chambers.indexOf([...chambers].sort((a, b) => a - b)[1]),
+    };
+    for (const grade of [1, 3, 5, 7]) {
+        for (const [name, choose] of Object.entries(picks)) {
+            const roll = chance(5), all = rounds(grade, 400);
+            const won = all.filter((round) => isWon(round.filter((tunnel) => choose(tunnel, roll) === tunnel.right).length)).length / all.length;
+            assert.ok(won < 0.08, `grade ${grade}, ${name}: ${won}`);
+        }
+    }
+    assert.ok(isWon(NEEDED) && !isWon(NEEDED - 1));
+});
+
+test('signs and steps are written the German way', () => {
+    assert.equal(signText({ kind: 'plus', by: 5 }), '+ 5');
+    assert.equal(signText({ kind: 'minus', by: 12 }), '− 12');
+    assert.equal(signText({ kind: 'times', by: -3 }), '· (−3)');
+    assert.equal(signText({ kind: 'square', by: 2 }), 'hoch 2');
+    assert.deepEqual(reckoned({ from: 7, signs: [{ kind: 'plus', by: 5, to: 12 }, { kind: 'times', by: 2, to: 24 }] }), ['7 + 5 = 12', '12 · 2 = 24']);
+    assert.deepEqual(reckoned({ from: -4, signs: [{ kind: 'square', by: 2, to: 16 }] }), ['(−4) · (−4) = 16']);
+});
+
+test('everything stands on the sheet, and signs keep clear of each other, the dragon and the openings', () => {
+    const inside = ([x, y]) => x > 0 && x < SHEET.wide && y > 0 && y < SHEET.high;
+    for (const count of new Set(MAZE_BY_GRADE.flatMap(({ steps }) => steps))) {
+        const signs = signsAt(count);
+        assert.equal(signs.length, count);
+        assert.equal(stopsAt(count).length, count + 1);
+        assert.ok([...signs, ...stopsAt(count), START, ...DOORS].every(inside));
+        signs.forEach(([x, y], index) => {
+            assert.ok(x > 50 && x < SHEET.wide - 50 && y > Math.max(...DOORS.map((door) => door[1])) + 30, `sign ${index + 1} of ${count}`);
+            assert.ok(index === 0 || y < signs[index - 1][1] - 40, 'the next sign stands farther up the trail');
+            assert.ok(Math.abs(x - START[0]) > 90 || y < START[1] - 110, 'not where the dragon starts');
+        });
+        assert.match(trail(count).line, /^M88 \d+( C[\d. ]+)+$/);
+        assert.equal(trail(count).forks.length, CHAMBERS);
+    }
+    assert.equal(sizeAt(START[1]), 1);
+    assert.ok(sizeAt(DOORS[1][1]) >= 0.5 && sizeAt(DOORS[1][1]) < 0.6);
+});
+
+test('the caves use pictures that exist, and the words fit a phone', () => {
+    for (const { things } of CAVES) for (const { art } of things) assert.ok(existsSync(new URL(`../public/art/${art}.webp`, import.meta.url)), art);
+    const lines = [`${MAZE_TEXT.goal(NEEDED, TUNNELS)} ${MAZE_TEXT.start}`, MAZE_TEXT.teach, `${MAZE_TEXT.count(2, TUNNELS)}. ${MAZE_TEXT.goal(NEEDED, TUNNELS)}`, MAZE_TEXT.then('−100'), ...MAZE_TEXT.right, ...MAZE_TEXT.dead];
+    for (const line of lines) assert.ok(line.length <= 62, line);
+});

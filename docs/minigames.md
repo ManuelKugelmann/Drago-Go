@@ -133,6 +133,17 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   shown while drawing. Any way that fits is right. A wrong way springs back for free; after the third wrong
   way one right way is shown and the board counts as not found – that keeps "no win by tapping at random"
   (drawing any way wins about 2 % of rounds).
+- **Rechenhöhle** (`maze`): 8 caves a round, 6 crystals win. Chain calculation, the owner's pick from the pool ("select
+  correct next node in labyrinth/cave explore"): the dragon carries a number, one to three signs stand along the trail
+  ("+ 5", "· 2"), and it goes on through the one of three openings with the number that comes out; that number is carried
+  into the next cave. Each sign is a step of its own, one after the other, so "Punkt vor Strich" has no say. By grade in
+  `src/data/maze.js`: to 20; to 100 with the rows of 2, 5 and 10; all rows; below zero and squares from 5; factors below
+  zero from 7. Topics the class has not had yet are left out. What is carried stays small: only steps from the times
+  table, doubling and halving up to a hundred, and beyond 200 round numbers alone (a first version had grade 4 carry 954).
+  Wrong openings hold what a slip leads to (a sign left out, plus for minus, one row too far, a ten beside it). A crystal
+  is for the first try; after a miss the dragon walks the trail slowly, every step is named and stays on its sign, and the
+  child goes on through the right opening, so nobody gets stuck. Simulated: tapping at random wins 2 % of rounds, always
+  the smallest, middle or largest number 1–4 %; who gets 75 / 85 / 95 % of the single steps right wins about 45 / 73 / 98 %.
 - The base shows one toy per game on the ledge (`src/base/toys.js`, keyed by game id). A game without a
   picture there gets a ball, so adding a game does not require touching the base.
 - Optional `GAMES` field `fromGradeFor: { english: 3, italian: 3 }`: a subject joins a game later than `fromGrade`.

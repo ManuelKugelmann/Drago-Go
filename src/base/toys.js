@@ -25,6 +25,8 @@ const TOYS = {
     // three word tiles in a row and a full stop
     sentence: `${block(-32, -40, 22, 18, '#f7efdc')}${block(-8, -26, 16, 18, '#dff2e6')}${block(10, -40, 18, 18, '#f7efdc')}<circle cx="30" cy="-8" r="4" fill="#3a2418"/><path d="M-32 -6 h56" fill="none" ${INK}/>`,
     ride: `<path d="M-26 -4 v-48 h14 v48 M-26 -30 h14 M-26 -16 h14" fill="none" ${INK}/><path d="M-12 -52 q30 6 40 48 h-12 q-8 -28 -28 -34 Z" fill="#ff6f61" ${INK}/>`,
+    // a way into the rock, with a light deep inside
+    maze: `<path d="M-30 -2 v-28 q0 -32 30 -32 q30 0 30 32 v28 Z" fill="#8d93b0" ${INK}/><path d="M-16 -2 v-22 q0 -20 16 -20 q16 0 16 20 v22 Z" fill="#2b2440" ${INK}/><circle cx="0" cy="-18" r="7" fill="#ffd66b"/>`,
     // two hearts that belong together
     lovers: `${heart(-13, -10, '#ff6f61')}${heart(13, -22, '#ff9fb8')}`,
     // two banks and the board that is still missing between them
