@@ -25,6 +25,19 @@ GAP_NEAR = 8.6  # a gap shows the ground as it is around the figure, evenly; pin
 GROUND_NEAR, HOLE_NEAR = 34, 26  # how far a colour may be from the ground colour (for gaps: measured as if it were unshaded, dark skins come close)
 
 
+def darkest_near(rgb, inside, clear):
+    """-> for every pixel the colour of the darkest one of the figure within 3 px, and whether it lies as deep in the figure as that one or deeper."""
+    light, deep = np.where(inside, rgb.mean(2), 999), ndi.distance_transform_edt(~clear)
+    best, colour, depth = np.full(light.shape, 999.0), rgb.copy(), deep.copy()
+    for y in range(-3, 4):
+        for x in range(-3, 4):
+            if x * x + y * y > 10: continue
+            there = [np.roll(one, (y, x), (0, 1)) for one in (light, rgb, deep)]
+            darker = there[0] < best
+            best[darker], colour[darker], depth[darker] = there[0][darker], there[1][darker], there[2][darker]
+    return colour, deep >= depth
+
+
 def strangeness(plain, piece, out):
     """How far an enclosed piece is from the ground around it, in its colour and in how even it is. plain: the picture without its shades."""
     ys, xs = np.nonzero(piece)
@@ -62,8 +75,13 @@ def cut(picture):
     # along the edge each pixel is a mix of the figure's line just inside and the ground just outside
     inner = rgb[tuple(ndi.distance_transform_edt(~solid, return_distances=False, return_indices=True))]
     outer = rgb[tuple(ndi.distance_transform_edt(~clear, return_distances=False, return_indices=True))]
+    # a thin line has light skin just inside: there the line itself is the colour that is mixed, and what lies behind it is whole
+    line, behind = darkest_near(rgb, ~clear, clear)
+    thin = band & (inner.mean(2) > 75) & (line.mean(2) < 75)
+    inner = np.where(thin[..., None], line, inner)
     way = inner - outer
     share = np.clip(((rgb - outer) * way).sum(2) / np.maximum((way * way).sum(2), 1), 0, 1)
+    solid |= thin & behind
     alpha = np.where(solid, 1, np.where(band, share, 0)).astype(np.float32)
     colour = np.where(solid[..., None], rgb, inner)
     return np.dstack([colour, alpha * 255])

@@ -48,14 +48,14 @@ function grown(image, species) {
     return canvas;
 }
 
-/** What this dragon wears (worn.js): a promise of { thing, image, grows }, null for nothing. grows: it takes on all the colours the dragon has. */
-export function dressingOf(dragon) {
-    const thing = wornBy(dragon);
-    if (!thing) return Promise.resolve(null);
-    const { grows = false } = DRESSING[thing], key = grows ? `${thing} ${dragon.species}` : thing;
+function pictureOf(thing, species) {
+    const { grows = false } = DRESSING[thing], key = grows ? `${thing} ${species}` : thing;
     return dressing.get(key, () => unpacked(address(`worn/${thing}.webp`))
-        .then((image) => ({ thing, image: grows ? grown(image, dragon.species) : image, grows }), () => { dressing.drop(key); return null; }));
+        .then((image) => ({ thing, image: grows ? grown(image, species) : image, grows }), () => { dressing.drop(key); return null; }));
 }
+
+/** What is laid on this dragon's head (worn.js): a promise of [{ thing, image, grows }], the lowest first. grows: it takes on all the colours the dragon has. */
+export const dressingOf = (dragon) => Promise.all(wornBy(dragon).map((thing) => pictureOf(thing, dragon.species))).then((all) => all.filter(Boolean));
 
 /** The parts on bones of this dragon's species, for a dragon that moves: a promise of { species, image, rig }, null where there are none. */
 export function partsOf({ species }) {

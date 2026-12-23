@@ -38,6 +38,15 @@ for (const view of VIEWS) {
     });
 }
 
+test('from behind a wide tip of the tail swings as a whole, and the feet stay', () => {
+    const at = (x, y, wag) => bendView([x, y], 'back', { ...loopFrame(0, {}, plain), wag }, plain)[0];
+    for (const wag of [-Math.PI / 2, Math.PI / 2]) {
+        const moved = [-0.1, 0, 0.1].map((x) => at(x, -0.05, wag) - at(x, -0.05, 0));
+        assert.ok(Math.abs(moved[1]) > 0.03 && moved.every((dx) => Math.abs(dx - moved[1]) < 0.003), `${moved}`);
+        for (const x of [-0.12, 0.12]) assert.ok(Math.abs(at(x, 0, wag) - at(x, 0, 0)) < 0.001);
+    }
+});
+
 test('it turns narrow before the picture changes, and lies down only when seen from the side', () => {
     const motion = createMotion({}, () => 0.5), run = (seconds, check = () => {}) => { for (let t = 0; t < seconds; t += 1 / 60) { step(motion, 1 / 60); check(frameOf(motion)); } };
     setLook(motion, { facing: 'back' });

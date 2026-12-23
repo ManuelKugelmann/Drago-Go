@@ -44,6 +44,19 @@ test('it speaks as long as told, standing or sitting, and shuts its mouth by its
     }
 });
 
+test('a hungry dragon gets up to speak and sits down again, unless little movement is wanted', () => {
+    const motion = moving({ mood: 'grumpy' }), seen = [];
+    assert.equal(frameOf(motion).cell, 'hungry');
+    act(motion, 'talk', { seconds: 1.5 });
+    run(motion, 5, ({ mouth, cell }) => { seen.push(mouth); if (mouth > 0.02) assert.ok(cell === 'stand' || cell === 'blink', cell); });
+    assert.ok(seen.filter((mouth) => mouth > 0.3).length > 12, 'it says all of it, once it is up');
+    assert.equal(frameOf(motion).cell, 'hungry');
+    const quiet = moving({ mood: 'grumpy' });
+    setQuiet(quiet, true);
+    act(quiet, 'talk', { seconds: 1 });
+    run(quiet, 2, ({ cell }) => assert.equal(cell, 'hungry'));
+});
+
 test('another action ends the speaking', () => {
     const motion = moving();
     act(motion, 'talk', { seconds: 9 });

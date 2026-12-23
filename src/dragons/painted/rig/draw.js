@@ -2,6 +2,7 @@
 // copies the finished picture from the shared canvas (tool.js).
 import { swell } from '../body.js';
 import { gapeOf, roomForJaw } from '../mouth.js';
+import { tintOn } from '../worn.js';
 import { placesOf } from '../shape.js';
 import { depthAt, poseOf, wingPoint } from './pose.js';
 import { follows, moved } from './skin.js';
@@ -55,10 +56,10 @@ function loadNets(tool, sheet) {
  * warp: bends every point once more. show: how solid. over: the side of the square that is in work already (else a new one).
  * body: of body.js. mouth: where its corner lies (src/data/dragonFaces.js), for the looks of the mood; line: along which it opens (src/data/dragonMouths.js).
  * spots: of shape.js, spotAt: (name) -> where that spot is in the painting, cell: px of the painting per cell of the sheet.
- * worn: { thing, image, points, uv, triangles }, what it wears (worn.js), points: px of the painting.
+ * worn: [{ image, grows, points, uv, triangles }], what is laid on its head (worn.js), points: px of the painting.
  * -> { canvas, side, floor } the picture (its upper left square of that side) and how far down in it the feet stand, in the middle; null without WebGL
  */
-export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over, body = { belly: 0, head: 0, short: 0 }, mouth = null, line = null, spots = [], spotAt, cell, worn = null } = {}) {
+export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over, body = { belly: 0, head: 0, short: 0 }, mouth = null, line = null, spots = [], spotAt, cell, worn = [] } = {}) {
     const tool = drawer();
     if (!tool) return null;
     const { gl, canvas, uniform } = tool, { rig } = sheet, { texture, parts, speaks } = tool.nets.get(sheet.species, () => loadNets(tool, sheet)), [left, top, right, bottom] = rig.box;
@@ -111,14 +112,14 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     openJaw(tool, null);
     if (frame.lid > 0.02) paint('lid', onHead(), { shut: frame.lid });
     if (frame.lid > 0.5 && parts.farLid) paint('farLid', onHead());
-    if (worn) {
-        const at = Float32Array.from(worn.points.flatMap(([x, y]) => {
+    for (const one of worn) {
+        const at = Float32Array.from(one.points.flatMap(([x, y]) => {
             const deep = depthAt([x, y], rig.face), spot = swell(moved(pose.head, [x + pose.face[0] * deep, y + pose.face[1] * deep]), places), [px, py] = warp ? warp(spot) : spot;
             return [px - middleX, py - bottom];
         }));
-        paintNet(tool, worn.image, { at, uv: worn.uv, triangles: worn.triangles, zoom, tint: worn.grows ? tint : { matrix: tint.matrix }, show });
-        begin();
+        paintNet(tool, one.image, { at, uv: one.uv, triangles: one.triangles, zoom, tint: tintOn(one, tint), show });
     }
+    if (worn.length) begin();
     paint('wing', (point) => moved(pose.wing, wingPoint(point, root, reach, pose.flex)));
     paint('arm', (point, i, part) => follows(point, part.follow[i], pose.arm));
     return { canvas, side, floor: side * (1 - FOOT) };

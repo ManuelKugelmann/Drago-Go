@@ -108,7 +108,7 @@ export function lookAt(motion, target) {
 /**
  * 'happy': hops for joy. 'eat': a berry flies to its mouth, it eats, then it is glad. 'walk': walks on the spot until 'stand'.
  * 'wave', 'play' (bows and hops), 'startle' (a small jump, never afraid), 'peek' (stretches, paws up, looks about): once.
- * 'talk': its mouth moves for so many seconds, or until it does something else.
+ * 'talk': its mouth moves for so many seconds, or until it does something else. A hungry one gets up for it: its mouth moves only standing and sitting.
  */
 export function act(motion, name, { seconds = TALK_SECONDS } = {}) {
     if (name === 'talk') { motion.talk = seconds; motion.talked = 0; }
@@ -129,7 +129,7 @@ function mouthOf(motion) {
         const gone = EAT_SECONDS - motion.eat;
         return gone < FLY_SECONDS ? 0.8 * smooth(Math.max(0, gone / FLY_SECONDS - 0.4) / 0.6) : 0.45 * Math.sin((Math.PI * BITES * (gone - FLY_SECONDS)) / (EAT_SECONDS - FLY_SECONDS)) ** 2;
     }
-    if (motion.talk > 0) return talkAt(motion.talked);
+    if (motion.talk > 0) return motion.cell === 'hungry' ? 0 : talkAt(motion.talked);
     if (motion.cell !== 'stand') return 0;
     if (motion.cheer > 0.3) return 0.5;
     return motion.turn === 'startle' && motion.turnLeft > 0.15 ? 0.4 : 0;
@@ -143,7 +143,8 @@ function stepYawn(motion, wanted, dt) {
 }
 
 export function step(motion, dt) {
-    const { mood } = motion, goal = moodOf(motion.look.mood), glide = 1 - Math.exp(-dt / MOOD_SECONDS);
+    const asks = motion.talk > 0 && !motion.quiet && cellFor(motion.look) === 'hungry'; // for something to eat, and not crossly
+    const { mood } = motion, goal = asks ? MOODS.shy : moodOf(motion.look.mood), glide = 1 - Math.exp(-dt / MOOD_SECONDS);
     for (const key of Object.keys(goal)) mood[key] += (goal[key] - mood[key]) * glide;
     motion.breath += TAU * mood.breath * dt;
     motion.wag += TAU * (motion.cheer > 0 ? JOY_WAG : mood.wag) * dt;
@@ -164,11 +165,13 @@ export function step(motion, dt) {
     if (motion.gaze.leapt && motion.blinkIn > 0.3 && motion.chance() < 0.5) motion.blinkIn = 0; // a wide look often comes with a blink
     if (motion.blinkIn < -BLINK_SECONDS) motion.blinkIn = 1.6 + motion.chance() * 3.4;
 
-    const busy = motion.eat > 0 || motion.cheer > 0 || motion.turn || motion.walking, goes = busy || motion.view !== 'side' ? 'stand' : cellFor(motion.look);
+    const busy = motion.eat > 0 || motion.cheer > 0 || motion.turn || motion.walking || asks, goes = busy || motion.view !== 'side' ? 'stand' : cellFor(motion.look);
     stepYawn(motion, goes, dt);
     const wanted = motion.yawn > 0 ? motion.cell : goes;
-    motion.talk = Math.max(0, motion.talk - dt);
-    motion.talked += dt;
+    if (!asks || motion.cell === 'stand') {
+        motion.talk = Math.max(0, motion.talk - dt);
+        motion.talked += dt;
+    }
     motion.mouth = motion.quiet ? 0 : towards(motion.mouth, mouthOf(motion), dt / MOUTH_IN);
     if (motion.line !== null) {
         motion.line = towardsPose(motion.line, wanted, dt, busy ? HURRY : 1);

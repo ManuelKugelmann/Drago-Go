@@ -11,6 +11,8 @@ from PIL import Image
 RIGS = 'public/art/dragons/rig/'
 A = np.array([[0.4122214708, 0.5363325363, 0.0514459929], [0.2119034982, 0.6806995451, 0.1073969566], [0.0883024619, 0.2817188376, 0.6299787005]])
 B = np.array([[0.2104542553, 0.7936177850, -0.0040720468], [1.9779984951, -2.4285922050, 0.4505937099], [0.0259040371, 0.7827717662, -0.8086757660]])
+# two shades cover equally much of these; which one won changed with every cut
+BY_HAND = {'frostling': {'horns': np.array([0.656, 0.084, -0.106])}}
 
 
 def lab_of(rgb):
@@ -56,7 +58,7 @@ def colours(species):
     belly = max((p for p in patches(cut('body', (0.5, 0.52, 0.78, 0.9))) if apart(p[1], body) > 0.07), key=lambda p: p[0] * (0.2 + p[1][0]), default=(0, body))[1]
     horns = max((p for p in patches(cut('body', (0.42, 0, 0.9, 0.14))) if apart(p[1], body) > 0.07), key=lambda p: p[0], default=(0, body))[1]
     wing = max((p for p in patches(cut('wing')) if apart(p[1], body) > 0.07), key=lambda p: p[0] * p[1][0] ** 1.5, default=(0, body))[1]
-    return {'body': body, 'shade': shade, 'belly': belly, 'horns': horns, 'wing': wing}
+    return {'body': body, 'shade': shade, 'belly': belly, 'horns': horns, 'wing': wing, **BY_HAND.get(species, {})}
 
 
 if __name__ == '__main__':
