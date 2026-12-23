@@ -4,6 +4,7 @@ import { FRONT_HEADS } from '../../data/dragonFrontHeads.js';
 import { netOver } from './morph.js';
 
 const SKULL = 287; // px of the painting from crown to chin: as high as the painted heads from the side
+const BODY = 780; // px of the painting: a dragon from the feet to the horns
 const SEAT = [8, 46]; // px of the painting from the top joint of the neck to the chin
 const SLIDE = 0.13; // so far the middle of the face goes for a full turn, share of the width of the skull; its edge stays
 const NOD = 0.06;
@@ -18,6 +19,12 @@ export function seatOf(species, joint) {
     const { skull: [middle, crown, chin] } = FRONT_HEADS[species], unit = SKULL / (chin - crown);
     return ([u, v]) => [joint[0] + SEAT[0] + (u - middle) * unit, joint[1] + SEAT[1] + (v - chin) * unit];
 }
+
+/** How tall the whole dragon would be in that picture, a share of the picture's height. */
+export const tallIn = (species) => { const { skull: [, crown, chin], piece } = FRONT_HEADS[species]; return ((BODY / SKULL) * (chin - crown)) / piece[2] / TALL; };
+
+/** The middle of that skull in px of the painting. */
+export const middleOf = (joint) => [joint[0] + SEAT[0], joint[1] + SEAT[1] - SKULL / 2];
 
 /** The face turns a little: its middle goes along, its edge stays. turn: [x, y], -1..1 */
 export function turnedFace(species, [x, y]) {

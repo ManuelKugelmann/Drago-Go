@@ -2,6 +2,7 @@
 import { createShelf } from '../../../shelf.js';
 import { TABLE } from '../colours.js';
 import { mark, MARK_UNIFORMS, MARKS_DECLARED } from './marks.js';
+import { LIGHT_UNIFORMS, shine } from './light.js';
 import { form, RELIEF_DECLARED, RELIEF_UNIFORMS } from './relief.js';
 
 const GROWS = 64; // px, so that two dragons of almost the same size need it only once
@@ -78,7 +79,13 @@ void main() {
     vec4 color = texture(u_picture, from), painted = color;
     if (u_worn > 0.5 && color.a > 0.0) color.rgb = dressed(color.rgb / color.a) * color.a;
     if (u_marked > 0 && color.a > 0.01) color.rgb = marked(color.rgb / color.a, painted.rgb / painted.a, v_uv, texture(u_table, min(painted.rgb / painted.a, 1.0) * ${((TABLE - 1) / TABLE).toFixed(6)} + ${(0.5 / TABLE).toFixed(6)}).a) * color.a;
-    if (u_steep > 0.0 && color.a > 0.01) color.rgb = formed(color.rgb / color.a, painted.rgb / painted.a, v_uv, across) * color.a;
+    if (u_steep > 0.0 && u_shaped > 0.5 && color.a > 0.01) color.rgb = formed(color.rgb / color.a, painted.rgb / painted.a, v_uv, across) * color.a;
+    color.rgb = nearHead(color.rgb);
+    if (u_lit > 0.5 && color.a > 0.01) {
+        highp vec2 rise;
+        highp float level, wide;
+        color.rgb = lit(color.rgb, u_steep > 0.0 ? bent(v_uv, across, 1.8, rise, level, wide) : vec3(0.0, 0.0, 1.0));
+    }
     if (u_eye.z > 0.0) color.rgb = mix(color.rgb, vec3(0.98, 0.42, 0.45) * color.a, 0.5 * u_look.w * near(corner - vec2(-48.0, -16.0), vec2(30.0, 20.0)));
     color = mix(color, vec4(throat, 1.0), inside) * (1.0 - gone);
     if (u_off.w > 0.0) color *= max(smoothstep(-3.0, 3.0, face.y - u_off.x - u_off.y * face.x), 1.0 - smoothstep(-3.0, 3.0, face.x - u_off.z));
@@ -142,7 +149,7 @@ export function drawer() {
     const at = gl.getAttribLocation(program, 'a_at'), uv = gl.getAttribLocation(program, 'a_uv');
     gl.enableVertexAttribArray(at);
     gl.enableVertexAttribArray(uv);
-    const uniform = Object.fromEntries(['u_view', 'u_table', 'u_worn', 'u_tint', 'u_light', 'u_shut', 'u_lid', 'u_show', 'u_eye', 'u_mouth', 'u_look', 'u_jaw', 'u_gape', 'u_line', 'u_deep', 'u_off', ...RELIEF_UNIFORMS, ...MARK_UNIFORMS].map((name) => [name, gl.getUniformLocation(program, name)]));
+    const uniform = Object.fromEntries(['u_view', 'u_table', 'u_worn', 'u_tint', 'u_light', 'u_shut', 'u_lid', 'u_show', 'u_eye', 'u_mouth', 'u_look', 'u_jaw', 'u_gape', 'u_line', 'u_deep', 'u_off', ...RELIEF_UNIFORMS, ...LIGHT_UNIFORMS, ...MARK_UNIFORMS].map((name) => [name, gl.getUniformLocation(program, name)]));
     gl.uniform1i(uniform.u_table, 1); // its own place, beside the painting
     gl.uniform1i(uniform.u_heights, 2);
     shared = { canvas, gl, at, uv, uniform,
@@ -201,6 +208,7 @@ export function clean(tool, room) {
     gl.viewport(0, canvas.height - side, side, side);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    shine(tool, side, FOOT);
     return side;
 }
 

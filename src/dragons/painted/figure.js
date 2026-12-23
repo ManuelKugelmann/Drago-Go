@@ -3,6 +3,7 @@
 import { BOXES, SHEET } from '../../data/dragonArt.js';
 import { hashText, seeded } from '../random.js';
 import { POINTS } from '../../data/dragonPoints.js';
+import { FRONT_HEADS } from '../../data/dragonFrontHeads.js';
 import { createHeadAhead } from './rig/ahead.js';
 import { lidsOf } from './eyes.js';
 import { FRONT_EYES } from '../../data/dragonEyes.js';
@@ -18,16 +19,19 @@ import { drawRig } from './rig/draw.js';
 import { tallOf } from './body.js';
 import { drawnOf, placesAhead, spotsOf } from './shape.js';
 import { ON_MAP } from '../../data/dragonSigns.js';
-import { signsAt } from './signs.js';
+import { glowOf, signsAt } from './signs.js';
 import { paintSpecks } from './specks.js';
 import { narrowedOf, wingsAt } from './wings.js';
 import { wornOn } from './worn.js';
+import { VIEW } from './views.js';
 import { createView } from './rig/views.js';
 import { hasMarks, marksOf } from './rig/marks.js';
-import { tintOf } from './rig/tool.js';
+import { gather, mirrored, together } from './rig/light.js';
+import { drawer, tintOf } from './rig/tool.js';
 import { sizeOf } from '../../unpacked.js';
 
 const STAND = 0.8; // height of the standing dragon in its cell of the sheet
+const SKULL = 0.37; // height of its head, share of its height
 const COLUMN = 3, ROW = 3; // px: the picture is bent in strips this wide
 const TAIL_ENDS = 0.42; // the tail lies in this left share of the picture
 const TAIL_SWING = 0.035, BULGE = 0.018, LEAN = 0.022, BREATH_UP = 0.012, BREATH_ASLEEP = 0.035; // shares of the figure's size
@@ -180,17 +184,31 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
         ctx.fill();
     }
 
-    return function draw(ctx, frame, x, floor, { halo = false, ground = false, shadowed = true } = {}) {
+    // Where its head is, x to its front, y up from its feet, in its heights. Standing the bones say it better (rig/draw.js).
+    const headIn = (cell) => { const [l, , r, b] = BOXES[dragon.species][cell], [x, y] = POINTS[dragon.species]?.[cell]?.eye ?? [r - 0.15, b - 0.6]; return [(x - (l + r) / 2) / STAND, (b - y) / STAND]; };
+    const headOf = ({ cell, morph, view }) => {
+        if (turns && view !== 'side') { const { skull: [, crown, chin] } = FRONT_HEADS[dragon.species] ?? { skull: [0, 0.17, 0.4] }; return [0, (VIEW.floor - (crown + chin) / 2) / VIEW.tall]; }
+        if (!morph) return headIn(cell);
+        const from = headIn(morph.from), to = headIn(morph.to);
+        return from.map((at, i) => at + (to[i] - at) * morph.t);
+    };
+
+    return function draw(ctx, frame, x, floor, { halo = false, ground = false, shadowed = true, lit = null } = {}) {
+        const around = element ? signsAt(element, frame.sign) : null, tool = drawer(), tall = height * self.tall;
+        draw.glows = lit && element ? glowOf(element, around, highOf(frame) / tall) : [];
+        if (tool) Object.assign(tool, { tall, head: headOf(frame), headSeen: null, lit: lit && gather({ sun: lit.sun, lights: [...together(draw.glows), ...mirrored(lit.lights, frame.flip)], flip: frame.flip }) });
         const standing = ON_BONES.has(frame.cell), tint = (parts || turns) && tintIn(frame.mood), turned = turns && frame.view !== 'side' ? viewed(frame, tint) : null;
         const inPose = !turned && morphed && (frame.morph || !standing) ? morphed(frame, scale * side, tint) : null;
         const rigged = turned ?? inPose ?? (parts && standing ? drawRig(parts, frame, rigScale, tint, own) : null);
         if ((frame.walk || frame.fly) && !rigged) frame = { ...frame, hop: 0.03 * Math.abs(Math.sin(Math.PI * 2 * frame.stride)) }; // no legs to move: it trips along
+        const at = tool?.headSeen ?? headOf(frame).map((v) => v * tall);
+        draw.head = { x: x + (frame.flip < 0 ? -1 : 1) * at[0], y: floor - at[1] - frame.hop * height, size: SKULL * tall * (1 + 0.4 * body.head) };
         const [left, , right] = standing ? parts?.rig.box ?? [] : BOXES[dragon.species][frame.cell];
         const picture = turned ? { width: FROM_AHEAD * height * self.tall, height: height * self.tall } : rigged ? { width: (right - left) * (standing ? rigScale : scale * side) * self.wide, height: height * self.tall } : pictureOf(frame.cell), shape = rigged ? null : bend(picture, frame);
         const up = 1 - frame.squash - DUCK * (1 - Math.abs(frame.flip)) + (standing ? 0 : frame.cell === 'sleep' ? BREATH_ASLEEP : BREATH_UP) * frame.breath;
         const flip = (frame.flip < 0 ? -1 : 1) * (NARROW + (1 - NARROW) * Math.abs(frame.flip));
         if (shadowed && !frame.fly) shadow(ctx, picture, frame, x, floor, ground);
-        const signs = element ? signsAt(element, frame.sign) : null, specks = (behind) => signs && paintSpecks(ctx, signs.filter((one) => (one.behind || overFace(frame, one)) === behind), x, floor - frame.hop * height, height * self.tall, highOf(frame), flip < 0 ? -1 : 1, fills ? ON_MAP : 1);
+        const signs = around, specks = (behind) => signs && paintSpecks(ctx, signs.filter((one) => (one.behind || overFace(frame, one)) === behind), x, floor - frame.hop * height, height * self.tall, highOf(frame), flip < 0 ? -1 : 1, fills ? ON_MAP : 1);
         specks(true);
         ctx.save();
         ctx.translate(x, floor - frame.hop * height);

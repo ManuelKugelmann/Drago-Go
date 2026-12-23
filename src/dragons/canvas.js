@@ -65,11 +65,14 @@ export function dragonStripSteps(dragon, size, options) {
  * (x to the right, y down, -1..1; the eyes go first, the head follows, and it turns round for something far behind it); null: around by itself.
  * A finger on the screen comes before the child, but not before a thing.
  * options.mouth: 0 (shut) .. 1 (wide open), as often as a voice is measured; null: the mouth moves by itself again ('talk', eating, yawning).
+ * options.sun: [right, up, towards the child], where the light of the place comes from; left out: from the upper left, as it is painted.
+ * options.lights: [{ at: [x, y, z], color: [r, g, b], strength: 0..1 }], what glows near by, four at most, as often as it changes: from its feet, in heights
+ * of the dragon, x right on the screen, y up, z towards the child. glows(): the same list of what glows on the dragon itself. A slow device leaves the light out.
  * options.ground: the dragon stands on a painted ground – a stronger shadow under it, and the container gets
  * --dragon-floor, the height of the floor under its feet as a share of the canvas height (e.g. 91.0%).
  * options.onPaint: called after every picture the dragon has painted of itself (for a scene that shows the canvas elsewhere).
  * options.gap: ms between two pictures at least, for a scene that shows fewer of them while little happens.
- * -> { set(options), action('happy' | 'eat' | 'wave' | 'play' | 'startle' | 'peek', or 'walk' until 'stand'), action('talk', { seconds = 2 }): its mouth moves so long, or until it does something else, destroy() }
+ * -> { set(options), action('happy' | 'eat' | 'wave' | 'play' | 'startle' | 'peek', or 'walk' until 'stand'), action('talk', { seconds = 2 }): its mouth moves so long, or until it does something else, glows(), head(): { x, y, size } or null: the middle of its head and how high that is, in shares of the canvas's width, height and height, y from the top, destroy() }
  */
 export function mountDragon(container, dragon, options = {}) {
     if (!hasPainting(dragon)) return mountDrawn(container, dragon, options);
@@ -81,6 +84,8 @@ export function mountDragon(container, dragon, options = {}) {
     return {
         set(changes) { current = { ...current, ...changes }; live.set(changes); },
         action(name, options) { live.action(name, options); },
+        glows: () => live.glows?.() ?? [],
+        head: () => live.head?.() ?? null,
         destroy() { live.destroy(); },
     };
 }
