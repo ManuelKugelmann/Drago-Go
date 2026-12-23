@@ -7,7 +7,7 @@ import { closed } from '../../storage/learned.js';
 import { TREASURE_FLAG, TREASURE_TEXT as TEXT } from '../../data/treasure.js';
 import { CLUES, NEEDED, bandFor, isRight, isWon, newRound, slip } from './rules.js';
 import { createBoard, fitOf } from './board.js';
-import { iconImage } from './icons.js';
+import { drawWhatFails, iconImage } from './icons.js';
 
 const KEYS = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
 
@@ -21,6 +21,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         <div class="treasure-note"><p class="treasure-title"></p><ol class="treasure-steps"></ol></div>
         <div class="treasure-map" tabindex="0"></div>
         <button type="button" class="treasure-dig" disabled>${TEXT.dig}</button>`;
+    drawWhatFails(screen);
     const $ = (selector) => screen.querySelector(selector);
     const dots = Array.from({ length: CLUES }, () => $('.treasure-dots').appendChild(document.createElement('span')));
     const [title, steps, map, dig] = [$('.treasure-title'), $('.treasure-steps'), $('.treasure-map'), $('.treasure-dig')];
@@ -37,7 +38,6 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
     $('.treasure-note').style.minHeight = `${$('.treasure-note').offsetHeight}px`;
     map.focus({ preventScroll: true }); // the arrow keys work at once
     const round = newRound({ grade, random, closed: closed(), fit: fitOf({ width: map.clientWidth, height: map.clientHeight }) });
-
 
     let current = 0, found = 0, picked = null, locked = false;
     const coins = [];

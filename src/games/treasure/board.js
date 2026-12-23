@@ -1,6 +1,7 @@
 // "Schatzkarte": the map. A grid of crossings drawn as SVG in real px, so the numbers keep their size on every window;
 // landmarks, the flag, treasures and the mark of the child on it; and which crossing a finger means.
-import { ICONS } from './icons.js';
+import { icon } from './icons.js';
+import { island } from './island.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const PAD = 28; // px around the outermost crossings: room for the numbers, the flag and half a landmark
@@ -21,9 +22,15 @@ export function createBoard(holder, grid, marks, picked) {
     const svg = document.createElementNS(NS, 'svg');
     svg.classList.add('treasure-svg');
     holder.append(svg);
+    const layers = Object.fromEntries(['land', 'marks', 'found', 'pick'].map((name) => [name, { group: svg.appendChild(document.createElementNS(NS, 'g')), markup: '' }]));
+    /** Writes a layer only when it changed: the land stays while the child's mark moves over it. */
+    const put = (name, markup) => {
+        const layer = layers[name];
+        if (layer.markup !== markup) layer.group.innerHTML = layer.markup = markup;
+    };
     let pitch = TIGHT;
     const px = (x) => PAD + (x - grid.fromX) * pitch, py = (y) => PAD + (grid.toY - y) * pitch;
-    const at = (icon, place, name = icon) => `<g class="treasure-${name}" data-icon="${icon}" data-x="${place.x}" data-y="${place.y}" transform="translate(${px(place.x)} ${py(place.y)})">${ICONS[icon]}</g>`;
+    const at = (id, place, name = id) => `<g class="treasure-${name}" data-icon="${id}" data-x="${place.x}" data-y="${place.y}" transform="translate(${px(place.x)} ${py(place.y)})">${icon(id)}</g>`;
 
     function ground() {
         const [left, right, top, bottom] = [px(grid.fromX), px(grid.toX), py(grid.toY), py(grid.fromY)];
@@ -49,11 +56,11 @@ export function createBoard(holder, grid, marks, picked) {
         for (const [name, value] of Object.entries({ width, height, viewBox: `0 0 ${width} ${height}` })) svg.setAttribute(name, value);
         Object.assign(svg.dataset, { pad: PAD, pitch, fromX: grid.fromX, toY: grid.toY });
         const trace = state.trace ? `<polyline class="treasure-trace" points="${state.trace.map((corner) => `${px(corner.x)},${py(corner.y)}`).join(' ')}"/>` : '';
-        svg.innerHTML = `<rect class="treasure-ground" width="${width}" height="${height}" rx="18"/>${ground()}`
-            + marks.map((mark) => at(mark.id, mark, 'mark')).join('')
-            + state.holes.map((place) => at('hole', place)).join('') + trace
-            + state.coins.map((place) => at('coin', place)).join('')
-            + (state.flag ? at('flag', state.flag) : '') + (state.pick ? at('pick', state.pick) : '');
+        put('land', island(width, height) + ground());
+        put('marks', marks.map((mark) => at(mark.id, mark, 'mark')).join(''));
+        put('found', state.holes.map((place) => at('hole', place)).join('') + trace + state.coins.map((place) => at('coin', place)).join('')
+            + (state.flag ? at('flag', state.flag) : ''));
+        put('pick', state.pick ? at('pick', state.pick) : '');
     }
 
     /** The crossing nearest to a place on the screen. */

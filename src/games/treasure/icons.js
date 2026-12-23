@@ -1,16 +1,47 @@
-// "Schatzkarte": the little pictures on the map, code-drawn. Each is SVG markup around (0|0), about 26 px in size; the flag
-// stands with its foot on (0|0).
-export const ICONS = {
-    palm: '<path d="M0 12Q-3 0 1-8" stroke="#8a5a2b" stroke-width="4" fill="none" stroke-linecap="round"/><g fill="#3f9b4b" stroke="#276b33" stroke-width="0.8"><ellipse cx="-7" cy="-8" rx="8" ry="3.4" transform="rotate(-25 -7 -8)"/><ellipse cx="9" cy="-8" rx="8" ry="3.4" transform="rotate(25 9 -8)"/><ellipse cx="-3" cy="-13" rx="7" ry="3" transform="rotate(-62 -3 -13)"/><ellipse cx="5" cy="-13" rx="7" ry="3" transform="rotate(62 5 -13)"/></g>',
+// "Schatzkarte": the little pictures on the map, painted ones with a code-drawn one each in case the painting does not load.
+// Each is SVG markup around (0|0), about 30 px in size; the flag stands with its foot on (0|0).
+import { artPath } from '../../art.js';
+
+/** art: the painting in public/art/; box: where it lies, [x, y, width, height]; glow: gold behind it. */
+const PAINTED = {
+    tree: { art: 'sprites/tree-apple', box: [-17, -23, 34, 34] },
+    rock: { art: 'sprites/rock', box: [-15, -18, 30, 30] },
+    hut: { art: 'garden/things/house-red', box: [-16, -19, 32, 29.3] },
+    well: { art: 'sprites/well', box: [-16, -21, 32, 32] },
+    signpost: { art: 'sprites/signpost', box: [-16, -21, 32, 32] },
+    flag: { art: 'garden/things/flag-berry', box: [-3, -31, 21.7, 32] },
+    coin: { art: 'adventure/chest-open', box: [-16, -20, 32, 32], glow: true },
+};
+
+const DRAWN = {
+    tree: '<path d="M0 11V0" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round"/><circle cy="-7" r="12" fill="#6fb058" stroke="#3a2418" stroke-width="1.5"/><g fill="#d8413a"><circle cx="-5" cy="-9" r="2"/><circle cx="4" cy="-12" r="2"/><circle cx="4" cy="-3" r="2"/></g>',
     rock: '<path d="M-12 9L-9-4L-2-10L7-7L12 2L11 9Z" fill="#8d8f98" stroke="#55575f" stroke-width="1.5" stroke-linejoin="round"/><path d="M-4-3L2-6" stroke="#c9cbd2" stroke-width="2" stroke-linecap="round"/>',
     hut: '<rect x="-9" y="-2" width="18" height="12" fill="#c98f52" stroke="#6b4423" stroke-width="1.5"/><path d="M-13-1L0-13L13-1Z" fill="#b2452f" stroke="#6b2a1c" stroke-width="1.5" stroke-linejoin="round"/><rect x="-3" y="3" width="6" height="7" fill="#6b4423"/>',
     well: '<path d="M-9-2V-12H9V-2" fill="none" stroke="#6b4423" stroke-width="2"/><ellipse cy="4" rx="12" ry="7.5" fill="#9a9ca6" stroke="#55575f" stroke-width="1.5"/><ellipse cy="3" rx="7.5" ry="4.2" fill="#3d7fc4"/>',
-    boat: '<path d="M-13 3H13L8 11H-8Z" fill="#8a5a2b" stroke="#55361a" stroke-width="1.5" stroke-linejoin="round"/><path d="M0 3V-13" stroke="#55361a" stroke-width="2"/><path d="M2-12L11 0H2Z" fill="#f6f1e2" stroke="#8c8672"/>',
+    signpost: '<path d="M0 11V-14" stroke="#6b4423" stroke-width="4" stroke-linecap="round"/><path d="M-11-13H7L13-8L7-3H-11Z" fill="#c98f52" stroke="#6b4423" stroke-width="1.5" stroke-linejoin="round"/>',
     flag: '<circle r="3.5" fill="#5a4226"/><path d="M0 0V-24" stroke="#5a4226" stroke-width="2.5" stroke-linecap="round"/><path d="M1-24L15-19L1-13Z" fill="#e2493b" stroke="#8f2219" stroke-linejoin="round"/>',
     coin: '<circle r="10" fill="#f6c443" stroke="#9a6b12" stroke-width="2"/><circle r="5.5" fill="none" stroke="#fff3c4" stroke-width="1.5"/>',
-    hole: '<ellipse rx="11" ry="7" fill="#6b4b2a" stroke="#4a3219" stroke-width="1.5"/>',
-    pick: '<circle r="15" fill="rgb(255 255 255 / 0.35)" stroke="#d2552a" stroke-width="3"/><path d="M-6 0H6M0-6V6" stroke="#d2552a" stroke-width="3" stroke-linecap="round"/>',
+    hole: '<ellipse cy="1" rx="13" ry="8.5" fill="#f7e6bb" stroke="#a5793f" stroke-width="1.2"/><ellipse rx="9.5" ry="5.6" fill="#8a5f34"/><ellipse cy="1.4" rx="7.5" ry="3.8" fill="#5b3a1c"/>',
+    // the cross of a treasure map, with a light rim: to be seen on sand, lines and pictures
+    pick: '<circle r="16" fill="rgb(255 252 240 / 0.55)"/><g fill="none" stroke-linecap="round"><path d="M-8-8Q0-2 8.5 8M8-8.5Q1-1-8.5 8" stroke="#fffaf0" stroke-width="9"/><path d="M-8-8Q0-2 8.5 8M8-8.5Q1-1-8.5 8" stroke="#cf3527" stroke-width="5"/></g>',
 };
 
+/** The markup of a picture. */
+export function icon(id) {
+    const painted = PAINTED[id];
+    if (!painted) return DRAWN[id];
+    const [x, y, width, height] = painted.box, glow = painted.glow ? '<circle cy="-3" r="17" fill="rgb(255 205 60 / 0.55)"/>' : '';
+    return `${glow}<image data-painted="${id}" href="${artPath(painted.art)}" x="${x}" y="${y}" width="${width}" height="${height}"/>`;
+}
+
+/** Listens inside `root`: a painting that does not load gives way to the drawn picture, one of the ground to its colour. */
+export function drawWhatFails(root) {
+    root.addEventListener('error', ({ target }) => {
+        if (target.localName !== 'image') return;
+        if (target.dataset.painted) target.outerHTML = DRAWN[target.dataset.painted];
+        else target.remove();
+    }, true); // "error" does not rise by itself
+}
+
 /** One of the pictures as a small image for a line of writing. */
-export const iconImage = (id) => `<svg class="treasure-icon" viewBox="-15 ${id === 'flag' ? -27 : -15} 30 30" aria-hidden="true">${ICONS[id]}</svg>`;
+export const iconImage = (id) => `<svg class="treasure-icon" viewBox="${id === 'flag' ? '-9 -32 34 34' : '-17 -22 34 34'}" aria-hidden="true">${icon(id)}</svg>`;

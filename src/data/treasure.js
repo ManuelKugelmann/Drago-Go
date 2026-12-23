@@ -19,11 +19,11 @@ export const TREASURE_BANDS = [
 
 /** Landmarks of the plan. `at` reads after "Start". */
 export const TREASURE_MARKS = [
-    { id: 'palm', at: 'bei der Palme' },
+    { id: 'tree', at: 'beim Apfelbaum' },
     { id: 'rock', at: 'beim Felsen' },
     { id: 'hut', at: 'bei der Hütte' },
     { id: 'well', at: 'beim Brunnen' },
-    { id: 'boat', at: 'beim Boot' },
+    { id: 'signpost', at: 'beim Wegweiser' },
 ];
 export const TREASURE_FLAG = { id: 'flag', at: 'bei der Fahne' };
 

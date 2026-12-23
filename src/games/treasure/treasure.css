@@ -1,3 +1,11 @@
+/* the lagoon is bright: dusk above it, so the light words can be read */
+.game:has(.treasure) {
+    background:
+        linear-gradient(rgb(8 32 48 / 0.6), rgb(8 32 48 / 0.35) 24%, rgb(8 32 48 / 0.12) 60%),
+        var(--art, none) center / cover no-repeat,
+        var(--ground, #0d2833);
+}
+
 .treasure {
     width: 100%;
     flex: 1;
@@ -14,27 +22,31 @@
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    background: rgb(255 255 255 / 0.15);
+    border: 1.5px solid #3a2418;
+    background: rgb(255 246 226 / 0.55);
 }
 
 .treasure-dots span.right { background: #5fd08f; }
-.treasure-dots span.wrong { background: var(--muted, #9fbcc2); }
+.treasure-dots span.wrong { background: #7f98a6; }
 
 /* the dragon's line keeps two rows, so the map below does not jump when a shorter line comes */
 .game:has(.treasure) > .game-say { min-height: 2lh; }
 
-/* the slip of paper with the clue */.treasure-note {
+/* the slip of paper with the clue */
+.treasure-note {
     flex: none;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
     justify-content: center;
     min-width: min(100%, 230px);
-    padding: 6px 16px 8px;
-    border-radius: 6px 14px 8px 16px;
-    background: #f6ecd0;
-    color: #3d2c16;
-    box-shadow: 0 2px 0 #b89f6a, 0 6px 14px rgb(0 0 0 / 0.3);
+    padding: 8px 18px 10px;
+    border: 0 solid transparent;
+    border-image: var(--frame-paper);
+    border-radius: 20px;
+    background: var(--paper) padding-box;
+    color: var(--paper-ink, #3a2418);
+    box-shadow: 0 5px 12px rgb(0 0 0 / 0.28);
     text-align: left;
 }
 
@@ -47,7 +59,7 @@
     font-weight: 700;
 }
 
-.treasure-icon { width: 30px; height: 30px; flex: none; }
+.treasure-icon { width: 32px; height: 32px; margin: -3px 0; flex: none; }
 
 .treasure-steps {
     margin: 0;
@@ -73,9 +85,13 @@
     cursor: pointer;
 }
 
-.treasure-svg { display: block; flex: none; filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.35)); }
-.treasure-ground { fill: #ecd9a4; stroke: #a98850; stroke-width: 2; }
-.treasure-lines { fill: none; stroke: rgb(110 82 44 / 0.3); stroke-width: 1.5; }
+.treasure-svg { box-sizing: content-box; margin: -3px; display: block; flex: none; border: 3px solid #3a2418; border-radius: 22px; box-shadow: 0 5px 12px rgb(0 0 0 / 0.35); }
+.treasure-sea { fill: #4f9fd0; }
+.treasure-shallow { fill: none; stroke: rgb(190 240 245 / 0.5); stroke-width: 15; stroke-linejoin: round; }
+.treasure-foam { fill: none; stroke: rgb(255 255 255 / 0.9); stroke-width: 6; stroke-linejoin: round; }
+.treasure-ground { fill: #f0dca4; }
+.treasure-shore { fill: none; stroke: #b98d4c; stroke-width: 1.5; }
+.treasure-lines { fill: none; stroke: rgb(110 82 44 / 0.38); stroke-width: 1.5; }
 .treasure-spots circle { fill: rgb(110 82 44 / 0.55); }
 .treasure-axes { fill: none; stroke: #4a3219; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -83,7 +99,7 @@
     font-size: 15px;
     font-weight: 700;
     fill: #3d2c16;
-    stroke: #ecd9a4; /* a rim in the map's colour: the number stays readable on a line */
+    stroke: #f3deaa; /* a rim in the map's colour: the number stays readable on a line */
     stroke-width: 4px;
     paint-order: stroke;
 }
@@ -112,7 +128,7 @@
     font-size: 20px;
 }
 
-.treasure-dig:disabled { opacity: 0.45; }
+.treasure-dig:disabled { border-image: var(--frame-plain); color: rgb(58 36 24 / 0.55); }
 
 @media (prefers-reduced-motion: reduce) {
     .treasure-pick, .treasure-coin { animation: none; }
