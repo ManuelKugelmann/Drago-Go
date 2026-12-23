@@ -15,7 +15,7 @@
     gap: 4px;
     padding: 10px 8px;
     border-radius: 16px;
-    background: linear-gradient(#3f93b5, #2c7a9c);
+    background: url(/art/kit/stream.webp) center / auto 100% repeat-x, linear-gradient(#3f93b5, #2c7a9c);
 }
 
 .bridge-plank {
@@ -26,7 +26,8 @@
 
 .bridge-plank.laid {
     border: 2px solid var(--ink);
-    background: linear-gradient(#e0a869, #c98d50);
+    border-image: url(/art/kit/board.webp) 60 fill / 9px / 1px;
+    background: linear-gradient(#e0a869, #c98d50) padding-box;
 }
 
 .bridge-clue {

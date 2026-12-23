@@ -27,7 +27,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - small plants and vines in `public/art/sprites/`: `scripts/paint-plants.py`; its two bushes start from a painted one
 - the marker and the edge strips in `public/art/map/`: `scripts/paint-edges.py` for houses, `scripts/paint-borders.py` for borders between grounds
 - frames of panels, buttons and game pieces in `public/art/kit/`: `scripts/cut-kit.py` with `scripts/brush.py`; paper and buttons by code, wood and stone cut from the backdrops of two games
-- small marks (star, tick, key ...) and the heart in `public/art/kit/`: `scripts/cut-kit.py`
+- small marks (star, tick, key ...), the heart, the clock and the stream in `public/art/kit/`: `scripts/cut-kit.py`
 - things and toys of the dragons' home in `public/art/things/`: `scripts/cut-things.py`; by code, or cut from our own painted backdrops and icons
 - soil, stones and turf of the home: `scripts/paint-soil.py`, `scripts/paint-heap.py`; tufts and pebbles from the generated grounds of the map
 - floors of the adventure places: `scripts/paint-floors.py`; tufts and pebbles from the generated grounds of the map

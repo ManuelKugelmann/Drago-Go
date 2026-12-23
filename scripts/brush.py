@@ -46,7 +46,8 @@ class Canvas:
         side = (dark - lit)[..., None]  # > 0 towards the upper left
         tone = 1 + side * round_ + (depth[..., None] - 0.9) * round_ * 0.3 + self.cloudy(5) * patches
         base = np.array(colour, np.float32)
-        warm = np.where(side > 0, [1.02, 1.0, 0.94], [0.97, 0.96, 1.04])
+        sunny = np.clip(side * 4 + 0.5, 0, 1)  # warm in the light, cool in the shade
+        warm = np.array([1.02, 1.0, 0.94]) * sunny + np.array([0.97, 0.96, 1.04]) * (1 - sunny)
         area = np.clip(base * tone * warm, 0, 255)
         if shine:
             box = inside.getbbox()

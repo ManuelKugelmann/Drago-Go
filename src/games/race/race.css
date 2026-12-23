@@ -58,6 +58,8 @@
 
 .race-place {
     padding: 2px 12px;
+    border: 0 solid transparent;
+    border-image: url(/art/kit/key-pick.webp) 60 fill / 10px / 2px;
     border-radius: 14px;
     background: var(--accent, #ffb347);
     color: var(--accent-text, #2a1a00);
@@ -77,15 +79,15 @@
     align-items: center;
     justify-content: center;
     border: 3px solid #7a4f34;
+    border-image: var(--frame-paper);
     border-radius: 18px;
-    background: #fff6df;
-    color: #33211f;
+    background: #fff6df padding-box;
+    color: var(--ink);
     font-size: 34px;
     font-weight: 800;
     line-height: 1.15;
     text-wrap: balance;
-    box-shadow: 0 3px 0 rgb(60 35 25 / 0.35);
 }
 
-.race-question.right { background: #fff0ae; border-color: #c98a12; }
-.race-question.wrong { background: #e2f0fa; border-color: #5b8db0; }
+.race-question.right { background: #fff0ae padding-box; border-image: var(--frame-key-pick); }
+.race-question.wrong { background: #e2f0fa padding-box; border-image: var(--frame-key-blue); }
