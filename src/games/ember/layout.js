@@ -9,6 +9,7 @@ const SUN_UP = 74; // the magic sun hovers this far over the bottom edge
 const SUN_ROOM = 40; // px over the sun where the line stands when fluff lands on it
 const SOURCE_DOWN = 26; // the source of the grey lies this far under the task
 const EDGE = 6, APART = 10; // px a gate keeps from the edge and from the gate beside it; from the gate over it
+const UNDER_TASK = 6, OVER_SUN = 4; // px a row of gates keeps from the task over it and from the end of the lanes
 export const POWER_SIZE = 60; // px: the round button of the dragon's power
 const POWER_UP = 22, POWER_IN = 10; // px it keeps from the bottom edge (the lamps lie there) and from the side
 const SOURCE_FREE = 34; // px under the source that stay free of gates: on a low screen it moves up, under the task
@@ -20,7 +21,7 @@ const SOURCE_FREE = 34; // px under the source that stay free of gates: on a low
 export function layoutOf(width, height, top, faded = 0) {
     const sunY = height - SUN_UP, lowY = sunY - SUN_ROOM;
     const layout = { width, height, sunX: width / 2, sunY, lowY, topY: Math.min(top + SOURCE_DOWN, lowY - 60) };
-    const boxes = gateBoxes(layout, faded + EDGE);
+    const boxes = gateBoxes(layout, faded + EDGE, top);
     const power = { left: width - faded - POWER_IN - POWER_SIZE, top: height - POWER_UP - POWER_SIZE, width: POWER_SIZE, height: POWER_SIZE };
     return { ...layout, topY: Math.min(layout.topY, boxes[1].top - SOURCE_FREE), boxes, power };
 }
@@ -36,7 +37,8 @@ export function valleyY({ sunY, lowY, topY }, px) {
 }
 
 // The gates as boxes in px: [{ left, top, width, height }]. The outer two stand side by side, the middle one over them.
-function gateBoxes(layout, edge) {
+// On a low window (a phone held sideways) the middle one would lie on the task: there all three hang in one row.
+function gateBoxes(layout, edge, top) {
     const { height } = GATE_SIZE, width = Math.min(GATE_SIZE.width, Math.floor((layout.width - 2 * edge - APART) / 2));
     const boxes = GATE_PLACES.map(({ x, y }) => {
         const middle = Math.min(layout.width - width / 2 - edge, Math.max(width / 2 + edge, x * layout.width));
@@ -44,7 +46,10 @@ function gateBoxes(layout, edge) {
     });
     const [left, over] = boxes;
     over.top = Math.min(over.top, left.top - height - APART);
-    return boxes;
+    if (over.top >= top + UNDER_TASK) return boxes;
+    const free = layout.width - 2 * edge, wide = Math.min(GATE_SIZE.width, Math.floor((free - 2 * APART) / 3)), between = (free - 3 * wide) / 2;
+    const row = Math.round(Math.max(top + UNDER_TASK, Math.min(left.top, layout.lowY - height - OVER_SUN))); // under the task first
+    return boxes.map((_, i) => ({ left: edge + i * (wide + between), top: row, width: wide, height }));
 }
 
 /** Where the middle of a label stands that should stand at `middle`, so the whole label (`wide` px) stays on the screen. */

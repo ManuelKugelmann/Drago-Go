@@ -115,19 +115,16 @@ export function createCamp(screen, open) {
         /** A thought bubble with a berry over the dragon cave while a dragon in there needs the child. */
         need(label) {
             const home = places.find((place) => place.kind === 'home').element;
-            let bubble = home.querySelector('.camp-need');
-            if (!label) {
-                bubble?.remove();
-                home.setAttribute('aria-label', 'Meine Drachen');
-                return;
-            }
-            if (!bubble) {
-                bubble = document.createElement('span');
+            const words = label ? `Meine Drachen. ${label}` : 'Meine Drachen';
+            if (label && home.getAttribute('aria-label') === words) return;
+            home.querySelector('.camp-need')?.remove(); // a new need gets a new bubble: it bobs a few times and then rests
+            home.setAttribute('aria-label', words);
+            if (label) {
+                const bubble = document.createElement('span');
                 bubble.className = 'camp-need';
                 bubble.innerHTML = NEED_SVG;
                 home.append(bubble);
             }
-            home.setAttribute('aria-label', `Meine Drachen. ${label}`);
         },
         badge(kind, text) {
             const sign = places.find((place) => place.kind === kind)?.element.querySelector('.camp-sign');

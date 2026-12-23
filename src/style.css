@@ -416,7 +416,7 @@ body:has(> [role='dialog']) > .update-now { display: none; }
     left: calc(50% - 40px);
     line-height: 0;
     pointer-events: none;
-    animation: need-bob 2.2s ease-in-out infinite;
+    animation: need-bob 2.2s ease-in-out 5;
 }
 
 .camp-marker .camp-need svg { width: 30px; height: 30px; }
