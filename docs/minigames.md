@@ -161,6 +161,12 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   (`look()` in `rules.js`): so there is one solution and nobody has to guess; the number of looks makes a board easier or
   harder. A full nest tells at once what it comes to, a number that lies twice is shown, nothing is ever lost, and a tip lays
   the next egg, so nobody gets stuck.
+- **Schneeball-Doppel** (`double`, maths, from grade 1): the "2048" of the owner's pick. Snowballs roll over a 4 × 4 field by a
+  swipe, an arrow button or an arrow key; two equal ones become one of twice the number, and two small ones fall after every
+  move. The first two times a number is made the dragon asks for it (a + a = ?, three answers built from real mistakes: a lost
+  carry, only the front digit doubled, a neighbour's double, a lost minus). The largest ball ends the round; one of four sums
+  may be missed. Sliding cannot be lost: where nothing rolls, the dragon melts the small balls. Rows per grade are data
+  (`starts` in `src/data/double.js`): 1 to 16 in grade 1, up to rows below zero (grade 5) and with a comma (grade 6).
 - **Schatzkarte** (`treasure`): 8 treasures, 6 right digs win. A slip of paper says where the treasure lies, the child puts a
   mark on a crossing of the map (tap, slide, arrow keys) and digs with the button. Then the right way is drawn dotted, and the
   dragon names the mistake where the dig shows it (numbers exchanged, a direction turned round, a minus overlooked). Grades by
@@ -297,7 +303,6 @@ variant and geology variant, 2048, chain calc (select correct next node in labyr
 
 ### Numbers and arithmetic
 
-- **2048 variant**: tiles merge by doubling, or by a target row (3, 6, 12, 24).
 - **Target number**: reach 24 from four numbers using + − × ÷.
 - **Balance scale**: put weights on both sides until it levels – equations, later solving for x.
 - **Bowling or darts**: knock down pins whose numbers sum to the target, or subtract from 301.
