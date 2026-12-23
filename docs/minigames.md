@@ -166,7 +166,11 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   dragon names the mistake where the dig shows it (numbers exchanged, a direction turned round, a minus overlooked). Grades by
   LehrplanPLUS, sources in `src/data/treasure.js`: 1–2 a way of two legs from a flag, 3–4 a plan with landmarks, from 5 a
   point (x|y), below zero from 6 (in 5 once the class has had negative numbers), from 8 also a line and an x. No coordinates in
-  Grundschule: LehrplanPLUS has none there. The crossings are closer than 48 px on small phones; that is why a tap only places
+  Grundschule: LehrplanPLUS has none there. From grade 5 three of the eight treasures go the other way: the map shows the
+  treasure as a cross, the slip says (?|?), and the child names the point with one of three buttons in the place of the dig
+  button (keys 1, 2, 3). The wrong ones are the telling mistakes (numbers exchanged, always offered; a sign turned, else one
+  line off) and all lie on the map. Three, because a child who sets every point right but always makes the same mistake when
+  reading then finds five. The crossings are closer than 48 px on small phones; that is why a tap only places
   a mark that can be moved, and the dig is a button of full size.
 - The base shows one toy per game on the ledge (`src/base/toys.js`, keyed by game id). A game without a
   picture there gets a ball, so adding a game does not require touching the base.
