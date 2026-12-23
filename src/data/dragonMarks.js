@@ -11,3 +11,9 @@ export const MARKS = {
     heart: { form: 'heart', side: [[-0.03, -0.02, 0.2]], back: [[0, 0.06, 0.28]] },
     star: { form: 'star', side: [[-0.03, -0.02, 0.22]], back: [[0, 0.06, 0.3]] },
 };
+
+/** What would lie over a pattern the kind was painted with. */
+const UNFIT = { sandschnauz: ['stripes'], flackerschweif: ['stripes'], pilzhuetchen: ['dapples'], moosruecken: ['dapples'] };
+
+/** The markings that suit a dragon of this species. */
+export const marksFor = (species) => Object.keys(MARKS).filter((name) => !UNFIT[species]?.includes(name));
