@@ -8,9 +8,11 @@ import { createScene, resizeScene, drawScene } from './scene.js';
 import { attachInput } from './input.js';
 import { themeFor } from './themes.js';
 import { dragonImage } from '../../dragons/canvas.js';
+import { kitMark } from '../../kit/kit.js';
 import { RATIOS, createPacer } from '../pace.js';
 import { createDevicePace } from '../device-pace.js';
 
+const TICK = kitMark('tick', '✓'), MISS = kitMark('miss', '✗'), STAR = kitMark('star', '★');
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
 
@@ -87,9 +89,9 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
             advance(run, dt);
             for (const note of run.notes.splice(0)) say(note.text);
             // the page is only told what has changed: every word written into it is measured and painted anew
-            const gone = `scaleX(${Math.min(1, run.rider.x / run.length).toFixed(3)})`, score = `✓ ${run.good}  ✗ ${run.bad}  ★ ${run.points}`;
+            const gone = `scaleX(${Math.min(1, run.rider.x / run.length).toFixed(3)})`, score = `${TICK} ${run.good} &ensp;${MISS} ${run.bad} &ensp;${STAR} ${run.points}`;
             if (gone !== shown.gone) way.style.transform = shown.gone = gone;
-            if (score !== shown.score) count.textContent = shown.score = score;
+            if (score !== shown.score) count.innerHTML = shown.score = score;
             fork.hidden = !atFork(run.track, run.rider.x);
             drawScene(ctx, scene, run, dt);
             if (!run.done) return requestAnimationFrame(frame);

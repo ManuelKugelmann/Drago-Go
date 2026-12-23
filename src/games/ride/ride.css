@@ -109,9 +109,11 @@
     transform: translateX(-50%);
     margin: 0;
     padding: 8px 14px;
+    border: 2px solid transparent;
     border-radius: 14px;
-    background: #e4572e;
-    color: #fff;
+    border-image: url(/art/kit/key-pick.webp) 60 fill / 14px / 1px;
+    background: linear-gradient(#ffe08a, #f3b53c) padding-box;
+    color: #3a2418;
     font-weight: 700;
     white-space: nowrap;
     pointer-events: none;

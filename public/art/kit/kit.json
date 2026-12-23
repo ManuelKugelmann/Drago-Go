@@ -1,7 +1,7 @@
 {
  "sheet": {
   "file": "kit/marks",
-  "width": 864,
+  "width": 960,
   "height": 96
  },
  "marks": {
@@ -55,6 +55,12 @@
   },
   "camera": {
    "x": 768,
+   "y": 0,
+   "width": 96,
+   "height": 96
+  },
+  "miss": {
+   "x": 864,
    "y": 0,
    "width": 96,
    "height": 96
