@@ -316,7 +316,7 @@ export async function openBase({ berry = false } = {}) {
             const layers = [[clouds, SPEED.clouds], [islets, SPEED.islets], [near, SPEED.vines], [plants, SPEED.plants]].map(([node, speed]) => ({ node, speed }));
             for (const { node, speed } of layers) node.style.width = `${layerWidth(shown, wide, speed)}px`;
             islets.style.top = `${ISLETS_TOP * unit}px`;
-            near.style.top = `${58 * unit}px`;
+            near.style.top = `${76 * unit}px`; // among the tips of the turf, so they grow out from under it
             const across = (speed) => layerWidth(shown, wide, speed) / unit;
             const image = (node, address) => { const picture = new Image(); picture.alt = ''; picture.src = address; node.append(picture); };
             clouds.replaceChildren(...cloudSpots(across(SPEED.clouds)).map((spot, index) => {

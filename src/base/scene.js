@@ -158,7 +158,7 @@ export const isletSpots = (width) => Array.from({ length: Math.ceil(width / 310)
 export const ISLET_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" aria-hidden="true"><path d="M0 24 Q60 8 120 24 L94 58 L70 94 L42 64 Z" fill="#9db0bf"/><path d="M0 24 Q60 8 120 24 Q60 34 0 24 Z" fill="#a9cf9a"/></svg>';
 
 /** The plants of the near layer, hanging from the grass, short enough to leave the signs below free: [{ x, long, art }] in scene units, for a layer `width` wide. */
-export const vineSpots = (width) => Array.from({ length: Math.ceil(width / 330) }, (_, i) => ({ x: 150 + i * 330, long: 50 + ((i * 53) % 3) * 12, art: `base/hang-${1 + ((i * 2) % 5)}` }));
+export const vineSpots = (width) => Array.from({ length: Math.ceil(width / 330) }, (_, i) => ({ x: 150 + i * 330, long: 40 + ((i * 53) % 3) * 9, art: `base/hang-${1 + ((i * 2) % 5)}` }));
 
 /** One vine drawn by code, 40 units wide and `long` units high, hanging from the middle of its top edge. */
 export function vineSvg(long) {
