@@ -1,0 +1,1 @@
+import{i as e,n as t,r as n}from"./speed-4ofBUnGN.js";import{_ as r,h as i}from"./canvas-CVNg9rnN.js";function a(a){let o=+(n()===`light`),s=i(o),c=s.add.bind(s),l=t(a);return s.add=t=>{l(t);let n=c(t);return n&&r(o,s.level)&&e(),n},s}export{a as t};
