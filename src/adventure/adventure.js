@@ -18,6 +18,7 @@ import { watchSpeed } from '../speed.js';
 import { daytime } from '../map/life.js';
 import { load, update } from '../storage/storage.js';
 import { loadArt, picture } from './art.js';
+import { asSignpost } from '../signpost.js';
 import { chooseLevel } from './chooser.js';
 import { FAREWELL, GROWING } from './farewell.js';
 import { pathNextTo, pathTo } from './path.js';
@@ -284,6 +285,7 @@ async function playLevel({ friend, grade, level }) {
         root.remove();
         Promise.resolve(finished ? null : keep()).then(() => done({ finished })); // stored before the chooser reads it
     }
+    asSignpost($('.adventure-close'));
     $('.adventure-close').addEventListener('click', close);
 
     document.body.append(root);
