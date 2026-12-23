@@ -154,7 +154,9 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     paint('body', onBody, { part: torso });
     gl.uniform4f(uniform.u_off, 0, 0, 0, 0);
     openJaw(tool, null);
-    if (other) {
+    const nearWing = () => paint('wing', (point) => moved(pose.wing, wingPoint(point, root, reach, pose.flex)));
+    if (other) { // it leans out towards the child, before the wing
+        nearWing();
         other(tool, (point) => { const spot = swell(moved(pose.head, point), places), [px, py] = warp ? warp(spot) : spot; return [px - middleX, py - bottom]; }, frame, { zoom, tint, show });
         begin();
     } else {
@@ -162,8 +164,8 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
         if (shut > 0.02) paint('lid', onHead(), { shut });
         if (frame.lid > 0.5 && parts.farLid) paint('farLid', onHead());
         dressed(false);
+        nearWing();
     }
-    paint('wing', (point) => moved(pose.wing, wingPoint(point, root, reach, pose.flex)));
     paint('arm', (point, i, part) => follows(point, part.follow[i], pose.arm));
     return { canvas, side, floor: side * (1 - FOOT) };
 }

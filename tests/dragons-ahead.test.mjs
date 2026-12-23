@@ -10,11 +10,13 @@ import { seeded } from '../src/dragons/random.js';
 const run = (motion, seconds, each = () => {}) => { for (let t = 0; t < seconds; t += 1 / 60) { step(motion, 1 / 60); each(frameOf(motion)); } return frameOf(motion); };
 const stands = (look) => { const motion = createMotion(look, seeded(3)); letMorph(motion, true); letLookAhead(motion); return motion; };
 
+const LOOKS = [{}, { bare: true }, { worn: true }];
+
 test('every painted dragon has a head that looks at the child, with its eyes and its mouth in it', () => {
-    for (const species of Object.keys(BOXES)) for (const own of [true, false]) {
-        const head = headFor(species, own), { kind, eyes, skull: [middle, crown, chin, wide], mouth: [left, right, , , , , deep] } = head;
-        assert.equal(kind, own && Object.hasOwn(QUARTER_HEADS, species) ? 'quarter' : 'heads', species);
-        for (const folder of [kind, `relief/${kind}`]) assert.ok(existsSync(new URL(`../public/art/dragons/${folder}/${species}.webp`, import.meta.url)), `${folder} ${species}`);
+    for (const species of Object.keys(BOXES)) for (const look of LOOKS) {
+        const head = headFor(species, look), { kind, path, eyes, skull: [middle, crown, chin, wide], mouth: [left, right, , , , , deep] } = head;
+        assert.equal(kind, !look.worn && Object.hasOwn(QUARTER_HEADS, species) && (!look.bare || QUARTER_HEADS[species].line) ? 'quarter' : 'heads', species);
+        for (const folder of [path, `relief/${path}`]) assert.ok(existsSync(new URL(`../public/art/dragons/${folder}/${species}.webp`, import.meta.url)), `${folder} ${species}`);
         assert.ok(crown < chin && wide > 0.1 && Math.abs(middle - 0.5) < 0.14 && tallIn(head) > 0.8 && tallIn(head) < 4, species);
         assert.equal(eyes.length, 2, species);
         for (const [x, y] of eyes) assert.ok(Math.abs(x - middle) < wide / 2 && y > crown && y < chin, species);
@@ -24,8 +26,8 @@ test('every painted dragon has a head that looks at the child, with its eyes and
 });
 
 test('its chin sits at the top of the neck, the middle of the face turns and its edge stays', () => {
-    for (const own of [true, false]) {
-    const head = headFor('echohorn', own), { skull: [middle, crown, chin, wide] } = head, seat = seatOf(head, [645, 475]), face = turnedFace(head, [1, 0]);
+    for (const worn of [true, false]) {
+    const head = headFor('echohorn', { worn }), { skull: [middle, crown, chin, wide] } = head, seat = seatOf(head, [645, 475]), face = turnedFace(head, [1, 0]);
     assert.ok(Math.hypot(seat([middle, chin])[0] - 645, seat([middle, chin])[1] - 475) < 60);
     assert.ok(seat([middle, crown])[1] < 300);
     assert.ok(face([middle, (crown + chin) / 2])[0] > middle + 0.05 * wide);
@@ -34,7 +36,7 @@ test('its chin sits at the top of the neck, the middle of the face turns and its
 });
 
 test('an open mouth leaves room to the chin', () => {
-    for (const species of Object.keys(BOXES)) for (const own of [true, false]) { const { gape, deep } = mouthAhead(headFor(species, own), 1); assert.ok(gape[2] > 0 && gape[2] < 0.7 * deep, species); }
+    for (const species of Object.keys(BOXES)) for (const look of LOOKS) { const { gape, deep } = mouthAhead(headFor(species, look), 1); assert.ok(gape[2] > 0 && gape[2] < 0.7 * deep, species); }
     assert.equal(mouthAhead(headFor('echohorn'), 0).gape[2], 0);
 });
 

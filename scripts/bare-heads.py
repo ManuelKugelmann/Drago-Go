@@ -165,4 +165,5 @@ def main():
                    f'export const NAPES = {{\n{backs},\n}};\n')
 
 
-main()
+if __name__ == '__main__':
+    main()

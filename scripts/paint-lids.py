@@ -27,6 +27,9 @@ EYES = {
     'sonnenschuppe': ((138, 100), (172, 99)), 'wellenwusel': ((148, 79), (175, 78)), 'zapfenzahn': ((146, 90), (185, 89)),
 }
 
+# where the outline of the head runs into an eye: measured by hand, middle x, y and half its width and height, shares of the cell
+BY_HAND = {'funkenfloh': [[0.4562, 0.2799, 0.0344, 0.0334], [0.5890, 0.2737, 0.0281, 0.0310]]}
+
 
 def eye_around(face, solid, x, y):
     """-> the mask of one eye: what lies around the place and is not skin, nor the outline of the head, and the colour of the skin beside it."""
@@ -75,7 +78,7 @@ def job(species):
     strip = np.asarray(Image.open(file).convert('RGBA'))[:, :3 * CELL]
     closed, boxes = shut(strip[:, :CELL].astype(np.float64) / 255, EYES[species])
     Image.fromarray(np.concatenate([strip, (closed.clip(0, 1) * 255).round().astype(np.uint8)], axis=1)).save(file, quality=90, method=4)
-    return species, [[round(float(v) / CELL, 4) for v in box] for box in boxes]
+    return species, BY_HAND.get(species) or [[round(float(v) / CELL, 4) for v in box] for box in boxes]
 
 
 if __name__ == '__main__':

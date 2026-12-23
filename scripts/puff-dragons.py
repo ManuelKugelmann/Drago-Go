@@ -109,8 +109,9 @@ def main(names):
 
         store(of_head(Image.open(f'{ART}heads/{name}.webp').convert('RGBA'), heads[name]['piece'], heads[name]['skull'], front.get(name, [])), f'{OUT}heads/{name}.webp')
         if name in quarter:
-            one, head = quarter[name], Image.open(f'{ART}quarter/{name}.webp').convert('RGBA')
-            store(of_head(head, one['piece'], one['skull'], one['eyes']), f'{OUT}quarter/{name}.webp')
+            one = quarter[name]
+            for path in ('quarter/', 'quarter/bare/')[:2 if 'line' in one else 1]:
+                store(of_head(Image.open(f'{ART}{path}{name}.webp').convert('RGBA'), one['piece'], one['skull'], one['eyes']), f'{OUT}{path}{name}.webp')
         print(name)
 
 

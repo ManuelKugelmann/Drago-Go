@@ -1,10 +1,11 @@
 """Cuts the heads that look at the child half from the side:
-python scripts/cut-quarter-heads.py <folder of the raw pictures, quarter-<species>-cut.png>   -> public/art/dragons/quarter/<species>.webp, src/data/dragonQuarterHeads.js
+python scripts/cut-quarter-heads.py <folder of the raw pictures, quarter-<species>-cut.png>   -> public/art/dragons/quarter/<species>.webp, the same without its horns in quarter/bare/, src/data/dragonQuarterHeads.js
 Run by hand. Measured by hand in scripts/quarter-heads.json, px of the raw picture (1024 x 1024):
 eyes: middle and half the size, with the painted line; skull: its middle, crown, chin, and how wide it is; jaw: the line from the throat below the chin and up to the nape, all below it is taken away and
-the line is drawn anew, thinner towards the nape; mouth: just under the painted one, from left to right; lean: radians the head is turned forward; away: scraps that do not belong to it; from: the name of the raw picture, if it is another.
+the line is drawn anew, thinner towards the nape; mouth: just under the painted one, from left to right; crown: the line of the skull from the far brow to the nape, and goes: the outlines of its horns, as in bare-heads.py (none: it keeps its horns); lean: radians the head is turned forward; away: scraps that do not belong to it; from: the name of the raw picture, if it is another.
 """
 import json
+import os
 import sys
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
@@ -15,6 +16,8 @@ from scipy import ndimage as ndi
 
 ROOT = Path(__file__).resolve().parent.parent
 heads = SourceFileLoader('cut_heads', str(ROOT / 'scripts/cut-heads.py')).load_module()
+bare_heads = SourceFileLoader('bare_heads', str(ROOT / 'scripts/bare-heads.py')).load_module()
+IN_CELL = 132  # px a skull is high in a cell of the sheet, for which the numbers of bare-heads.py are made
 RAW, SIDE, MARGIN, FINE = 1024, heads.SIDE, 10, 2
 OUTLINE = 7  # how wide the painted outline of a face is, px of the raw picture
 LINE, THIN = 6.5, 0.35  # half the width of the line of the jaw, px of the raw picture; from this share of its way on it gets thinner
@@ -82,7 +85,17 @@ def sheet_of(flat):
     return np.dstack([flat[..., :3] / np.maximum(flat[..., 3:], 1e-3), flat[..., 3:]])
 
 
-def job(species, how, folder):
+def without_horns(small, how, put, scale, tones):
+    """small: colours multiplied. put: (places in the raw picture) -> in this one."""
+    _, crown, chin, _ = how['skull']
+    zoom = (chin - crown) * scale / IN_CELL
+    image = Image.fromarray((sheet_of(small).clip(0, 1) * 255).round().astype(np.uint8), 'RGBA')
+    made, _ = bare_heads.bare(image, put(how['crown']), {'goes': [put(one) for one in how['goes']]}, zoom, 2 * LINE * scale, tones)
+    done = np.asarray(made).astype(np.float32) / 255
+    return np.dstack([done[..., :3] * done[..., 3:], done[..., 3]])
+
+
+def job(species, how, folder, tones):
     raw = np.asarray(Image.open(folder / f"quarter-{how.get('from', species)}-cut.png").convert('RGBA')).astype(np.float32) / 255
     how = {**how, 'eyes': [below_line(raw, *eye) for eye in how['eyes']]}
     done = cut(raw, how)
@@ -92,29 +105,35 @@ def job(species, how, folder):
     flat = np.dstack([done[..., :3] * done[..., 3:], done[..., 3]])
     scale = SIDE / size
     small = cv2.warpAffine(cv2.GaussianBlur(flat, (0, 0), 0.4 / scale), np.float32([[scale, 0, -left * scale], [0, scale, -top * scale]]), (SIDE, SIDE), flags=cv2.INTER_LINEAR).clip(0, 1)
-    sheet = np.zeros((SIDE + SIDE // 2, SIDE, 4), np.float32)
-    sheet[:SIDE] = sheet_of(small)
-    sheet[SIDE:, :SIDE // 2] = shut(small, [[(x - left) / size, (y - top) / size, w / size, h / size] for x, y, w, h in how['eyes']], scale)
+    eyes = [[(x - left) / size, (y - top) / size, w / size, h / size] for x, y, w, h in how['eyes']]
+    put = lambda points: (np.array(points, float) - [left, top]) * scale
     out = ROOT / 'public/art/dragons/quarter'
-    out.mkdir(exist_ok=True)
-    Image.fromarray((sheet.clip(0, 1) * 255).round().astype(np.uint8)).save(out / f'{species}.webp', quality=88, method=6)
+    for path, head in [(out, small)] + ([(out / 'bare', without_horns(small, how, put, scale, tones))] if 'goes' in how else []):
+        path.mkdir(exist_ok=True)
+        sheet = np.zeros((SIDE + SIDE // 2, SIDE, 4), np.float32)
+        sheet[:SIDE] = sheet_of(head)
+        sheet[SIDE:, :SIDE // 2] = shut(head, eyes, scale)
+        Image.fromarray((sheet.clip(0, 1) * 255).round().astype(np.uint8)).save(path / f'{species}.webp', quality=88, method=6)
     mouth = np.array(how['mouth'], float)
     t = (mouth[:, 0] - mouth[0, 0]) / (mouth[-1, 0] - mouth[0, 0])
     d, c, b, a = np.polyfit(t, (mouth[:, 1] - top) / size, 3)
     middle, crown, chin, wide = how['skull']
     share = lambda values: [v / RAW for v in values]
     return {'piece': share([left, top, size]), 'skull': share([middle, crown, chin, wide]), 'mouth': [(mouth[0, 0] - left) / size, (mouth[-1, 0] - left) / size, a, b, c, d, (chin - top) / size - (a + b / 2 + c / 4 + d / 8)],
-            'eyes': [share(eye) for eye in how['eyes']], 'lean': how['lean']}
+            'eyes': [share(eye) for eye in how['eyes']], 'lean': how['lean'], **({'line': (put(how['crown'])).round(1).tolist()} if 'crown' in how else {})}
 
 
 if __name__ == '__main__':
+    folder = Path(sys.argv[1]).resolve()
     written = lambda value: '[' + ', '.join(map(written, value)) + ']' if isinstance(value, list) else f'{value:.4f}'
-    lines = []
+    os.chdir(ROOT)
+    colours, lines = bare_heads.from_js('dragonColours.js', 'COLOURS'), []
     for species, how in sorted(json.loads((ROOT / 'scripts/quarter-heads.json').read_text()).items()):
-        one = job(species, how, Path(sys.argv[1]))
+        one = job(species, how, folder, [colours[species][tone] for tone in ('body', 'shade')])
         lines.append(f"    {species}: {{ {', '.join(f'{key}: {written(value)}' for key, value in one.items())} }},")
         print(species)
     (ROOT / 'src/data/dragonQuarterHeads.js').write_text('\n'.join([
         '// The heads that look at the child half from the side (public/art/dragons/quarter/). Written by scripts/cut-quarter-heads.py, not by hand. Shares of the painting.',
         '// piece, skull and mouth: as in dragonFrontHeads.js. eyes: as in dragonEyes.js. lean: radians it is turned forward, it was painted looking up.',
+        '// line: of the skull, px of the picture (448), as in dragonSkulls.js; without one it keeps the horns it was painted with.',
         'export const QUARTER_HEADS = {', *lines, '};', '']), encoding='utf-8', newline='\n')

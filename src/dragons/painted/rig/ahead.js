@@ -8,7 +8,8 @@ import { paintNet } from './tool.js';
 /** image, head: of aheadOf (sheets.js). joint: the top one of the neck. dressed: of dressingOf (sheets.js). lids: of lidsOf (eyes.js). -> draw(tool, place, frame, { zoom, tint, show }), draw.middle: where the middle of the skull is, px of the painting; place: (px of the painting) => where it is on the target */
 export function createHeadAhead({ image, head }, joint, dressed, lids) {
     const net = netOfHead(head), seat = seatOf(head, joint), [middle] = head.skull, eyes = head.eyes.map((box) => ({ box, net: netOnEye(box), lid: eyeNets(box) }));
-    const worn = wornOn(dressed, 'front');
+    const [left, top, side] = head.piece, quarter = head.kind === 'quarter'; // what grows on that one has its places in its own picture
+    const worn = wornOn(dressed, quarter ? 'quarter' : 'front').map((one) => (quarter ? { ...one, points: one.points.map(([x, y]) => [left + x * side, top + y * side]) } : one));
     function draw(tool, place, frame, { zoom, tint, show }) {
         const face = turnedFace(head, frame.gaze.head), put = (shares) => Float32Array.from(shares.flatMap((share) => place(seat(face(share))))), whole = { zoom, tint, show };
         const wear = (behind) => { for (const one of worn) if (one.behind === behind) paintNet(tool, one.image, { ...whole, at: put(one.points), uv: one.uv, triangles: one.triangles, tint: tintOn(one, tint) }); };
