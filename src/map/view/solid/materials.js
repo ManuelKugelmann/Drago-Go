@@ -41,7 +41,9 @@ export const shared = {
     /** The direction "to the right" on the ground, as the eye sees it: upright pictures turn to it. */
     right: { value: new Vector2(1, 0) },
     /** Upright pictures grow by this when they are seen from above, so they do not look squashed. */
-    lift: { value: 1 }
+    lift: { value: 1 },
+    /** 1: brush strokes stand out and walls show their age; 0 on a slow phone. */
+    worked: { value: 1 }
 };
 
 // The way to the eye is measured for every point: across a large triangle it cannot be told from its corners.
@@ -76,13 +78,18 @@ export const HAZE = `${VEIL} uniform vec3 blue, light, child; uniform vec2 hazeA
 
 // The painting of a surface as a factor: middle grey is 1. Seen once more much larger and turned, so a wide meadow does
 // not look like wallpaper.
-const SKIN = `precision highp sampler2DArray; uniform sampler2DArray skins; uniform float repeat[${REPEAT_M.length}];
-    vec3 skin(float surface, vec2 at) {
+const SKIN = `precision highp sampler2DArray; uniform sampler2DArray skins; uniform float repeat[${REPEAT_M.length}], worked;
+    // The strokes stand out a little: what is painted light is high, and its side towards the sun catches the light. sun: a step that way in metres, much: 0 to 1.
+    vec3 skin(float surface, vec2 at, vec2 sun, float much) {
         vec2 fine = at / repeat[int(surface)];
+        vec3 painted = texture(skins, vec3(fine, surface)).rgb;
+        float high = 1.0;
+        if (much * worked > 0.0) high += much * clamp(1.5 * (painted.g - texture(skins, vec3(fine + sun / repeat[int(surface)], surface)).g), -0.30, 0.34);
         vec3 wide = texture(skins, vec3(vec2(fine.x * 0.8 - fine.y * 0.6, fine.x * 0.6 + fine.y * 0.8) * 0.19, surface)).rgb;
         // the strokes a little stronger than they are painted
-        return max(vec3(0.0), 1.0 + (texture(skins, vec3(fine, surface)).rgb * 2.0 - 1.0) * 1.35) * (0.62 + 0.76 * dot(wide, vec3(0.3333)));
-    }`;
+        return max(vec3(0.0), 1.0 + (painted * 2.0 - 1.0) * 1.35) * (0.62 + 0.76 * dot(wide, vec3(0.3333))) * high;
+    }
+    vec3 skin(float surface, vec2 at) { return skin(surface, at, vec2(0.0), 0.0); }`;
 const skinned = (skins) => ({ ...shared, skins: { value: skins }, repeat: { value: REPEAT_M } });
 
 // The light on the hills (three/hillshade.js): warm on the slopes that face the sun, cool and blue in the shade. lying(): -1 to 1 the sun on a place, and how steep it is.
@@ -173,7 +180,7 @@ export function groundMaterial(skins, bare = false) {
                     c = mix(c, vec3(0.55, 0.70, 0.30) * wild, near * (1.0 - smoothstep(0.18, 0.42, side + 0.3 * (1.0 - wild))));
                 }
                 // the rows of stones lie across the street
-                else c = vColor * skin(surface, vOn.z > 0.5 ? vOn.yx : vAt);
+                else c = vColor * skin(surface, vOn.z > 0.5 ? vOn.yx : vAt, vec2(-0.08), surface == ${SURFACE.border}.0 ? 0.0 : 1.0 - smoothstep(110.0, 170.0, length(vSeen)));
                 // far away the brush strokes grow calm, or a wide meadow looks woven
                 c = mix(c, vColor, 0.6 * smoothstep(170.0, 480.0, length(vSeen)));
                 if (surface == ${SURFACE.grass}.0 || surface == ${SURFACE.wood}.0) c = slopes(c, vAt, hill.y, vDown);
@@ -213,7 +220,7 @@ export function houseMaterial(skins) {
                 // what is small on a house is seen from near by only
                 float near = 1.0 - smoothstep(150.0, 300.0, length(vSeen));
                 if (surface != ${SURFACE.wall}.0 && !church && (surface < ${FACADES[0]}.0 || surface > ${FACADES[1]}.0)) {
-                    vec3 paint = skin(surface, vUv), c = vColor * paint;
+                    vec3 paint = skin(surface, vUv, vec2(-0.03, 0.06), near), c = vColor * paint;
                     // a roof is darker towards the eaves, and its ridge catches the light
                     if (surface == ${SURFACE.tiles}.0 || surface == ${SURFACE.shingles}.0) { float up = vMark.w / 255.0; c *= 0.86 + 0.2 * smoothstep(0.0, 0.5, up) + 0.3 * near * smoothstep(0.94, 0.99, up); c = snowed(c, paint.g, 0.1); }
                     else if (surface == ${SURFACE.paving}.0 || surface == ${SURFACE.lid}.0) c = snowed(c, paint.g, 0.3);
@@ -256,6 +263,12 @@ export function houseMaterial(skins) {
                         plinth = 1.0 - smoothstep(0.44, 0.44 + soft.y * 0.44, vUv.y);
                         vec3 stone = vec3(0.80, 0.76, 0.68) * (0.62 + 0.45 * light) * (0.94 + 0.12 * fract(sin(dot(floor(one), vec2(78.2, 37.7))) * 437.5));
                         c = mix(c, stone * (1.0 - 0.28 * joint + 0.14 * near * smoothstep(0.75, 0.9, part.y)), plinth);
+                    }
+                    // age: rain has drawn streaks down from the eaves and up from the foot, and the corners are worn light
+                    if (near * worked > 0.0 && !church) {
+                        float streak = texture(skins, vec3(vUv.x * 0.083, vUv.y * 0.012 + 0.37 * floor(vMark.x + 0.5), ${SURFACE.earth}.0)).g, wet = exp(-0.45 * max(0.0, down)) + 0.8 * exp(-0.9 * max(0.0, vUv.y));
+                        c *= 1.0 - near * wet * 0.42 * smoothstep(0.46, 0.60, streak) * (1.0 - plinth);
+                        c = mix(c, c * 1.22 + 0.03, near * (1.0 - smoothstep(0.04, 0.10 + 0.5 * max(0.0, streak - 0.45), corner)) * step(0.5, wide) * 0.7);
                     }
                     // the shade of the eaves, and what splashes up from the ground
                     c *= 1.0 - 0.36 * exp(-1.9 * max(0.0, down));
