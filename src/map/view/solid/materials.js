@@ -210,12 +210,14 @@ export function houseMaterial(skins) {
             }`,
         fragmentShader: `uniform float lamps; uniform vec3 trims[${TRIMS.length}]; varying vec3 vColor; varying vec2 vUv; varying vec2 vAt; varying float vSurface; varying vec4 vMark; ${HAZE} ${SKIN} ${CLOUDS} ${SNOW}
             const float WINDOW = ${WINDOW_M}.0;
-            // rows of hewn stones: how bright each is, with its joints, its lit upper edge and its own shade
-            float hewn(vec2 at, vec2 size, float near) {
-                vec2 one = at / size; one.x += 0.5 * mod(floor(one.y), 2.0);
-                vec2 part = fract(one), soft = max(vec2(0.03), fwidth(at) / size);
-                float joint = max(1.0 - smoothstep(0.02, 0.03 + soft.x, min(part.x, 1.0 - part.x)), 1.0 - smoothstep(0.03, 0.06 + soft.y, part.y)) * near;
-                return (0.94 + 0.12 * fract(sin(dot(floor(one), vec2(78.2, 37.7))) * 437.5)) * (1.0 - 0.28 * joint + 0.14 * near * smoothstep(0.75, 0.9, part.y));
+            // rows of hewn stones, wide and narrow ones: each of them sandy, ochre or a blue grey, with its joints and its lit upper edge
+            vec3 hewn(vec2 at, vec2 size, float near) {
+                vec2 one = at / size; float row = floor(one.y);
+                one.x += 0.5 * mod(row, 2.0) + 0.28 * sin(one.x * 1.7 + row * 2.4);
+                vec2 part = fract(one), soft = max(vec2(0.04), fwidth(at) / size);
+                float own = fract(sin(dot(floor(one), vec2(78.2, 37.7))) * 437.5), joint = max(1.0 - smoothstep(0.03, 0.05 + soft.x, min(part.x, 1.0 - part.x)), 1.0 - smoothstep(0.06, 0.11 + soft.y, part.y)) * near;
+                vec3 tone = own < 0.45 ? vec3(1.06, 1.00, 0.88) : own < 0.72 ? vec3(1.04, 0.95, 0.80) : vec3(0.90, 0.95, 1.02);
+                return 1.1 * mix(vec3(1.02, 0.98, 0.90), tone, 0.35 + 0.65 * near) * (0.95 + 0.10 * fract(own * 7.0)) * (1.0 - 0.17 * joint + 0.10 * near * smoothstep(0.75, 0.9, part.y));
             }
             void main() {
                 float surface = floor(vSurface + 0.5);

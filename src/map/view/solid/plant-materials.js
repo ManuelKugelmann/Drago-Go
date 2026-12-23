@@ -74,7 +74,8 @@ export function crownMaterial(sheet, side) {
                 float sway = wind(spot.xy), tall = spot.z * grown();
                 vec4 seen;
                 if (part < 0.5) {
-                    if (part > -0.5) at *= vec2(stem.y * 2.0, stem.x);
+                    // the crown throws its shade on the trunk: below -1, the lower the darker (see the fragment shader)
+                    if (part > -0.5) { vSun -= at.y; at *= vec2(stem.y * 2.0, stem.x); }
                     seen = viewMatrix * vec4(foot + vec3(right * (at.x + sway * at.y) * spot.z, 0.0) + (part < -0.5 ? upright : vec3(0.0, 0.0, 1.0)) * at.y * tall, 1.0);
                 } else if (stem.w > 0.5) {
                     // a card of a conifer: it leans against the trunk, every tier is turned against the one below, every other card is mirrored
@@ -86,7 +87,7 @@ export function crownMaterial(sheet, side) {
                     vec2 off = way * mix(lie.z, lie.w, at.y) + across * at.x * card[row].x + right * sway * high * 1.4;
                     seen = viewMatrix * vec4(foot + vec3(off * spot.z, high * tall), 1.0);
                     vec3 outward = normalize(vec3(way + across * at.x * 1.2, 0.5));
-                    vSun = (0.5 + 0.5 * dot(outward, normalize(vec3(right * -0.62 + vec2(right.y, -right.x) * 0.18, 0.76)))) * mix(0.82, 1.06, at.y);
+                    vSun = (0.5 + 0.5 * dot(outward, normalize(vec3(right * -0.62 + vec2(right.y, -right.x) * 0.18, 0.76)))) * mix(0.62, 1.08, at.y) * mix(0.86, 1.03, high);
                     vLit = lit[kind].rgb; vDim = dim[kind].rgb; cell = card[row].y;
                     if (mod(side, 2.0) > 0.5) at.x = -at.x;
                     at = vec2(piece.x + (at.x + 0.5) * piece.z - 0.5, piece.y + at.y * piece.w);
@@ -106,7 +107,8 @@ export function crownMaterial(sheet, side) {
                     seen.xy += turned * size * spot.z * min(1.0, grown());
                     vec3 outward = normalize(vec3(way.xy, way.z * 0.9 + 0.1) + (vec4(turned, 0.0, 0.0) * viewMatrix).xyz * 0.55);
                     vSun = 0.5 + 0.5 * dot(outward, normalize(vec3(right * -0.62 + vec2(right.y, -right.x) * 0.18, 0.76)));
-                    if (heart) vSun = 0.12;
+                    // underneath, little light comes in
+                    vSun = heart ? 0.06 : vSun * mix(0.42, 1.04, smoothstep(-1.0, 0.45, (way.z * form.z + turned.y * size) / (form.z + size * 0.6)));
                     vLit = lit[kind].rgb; vDim = dim[kind].rgb; cell = stem.z;
                 }
                 vec2 place = vec2(mod(cell, ${side}.0), floor(cell / ${side}.0));
@@ -126,7 +128,7 @@ export function crownMaterial(sheet, side) {
                     leaves = mix(leaves, vec3(0.92, 0.96, 1.0), 0.85 * weather.w * smoothstep(0.5, 0.85, vSun * 0.9 + (tone - 0.55) * 0.8));
                     paint = paint.r - paint.b > 0.12 ? paint : leaves * mix(0.20, 1.0, smoothstep(0.14, 0.42, tone));
                 }
-                else paint = snowy(paint);
+                else paint = snowy(paint) * (1.0 - 0.5 * smoothstep(-1.35, -1.95, vSun));
                 gl_FragColor = vec4(hazed(paint), a);
             }`,
         side: DoubleSide, ...CUT
