@@ -16,28 +16,38 @@ const linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const encoded = (v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
 
 /** [red, green, blue], each 0..1 -> OKLab */
-export function labOf(rgb) {
-    const [r, g, b] = rgb.map(linear);
+export const labOf = ([r, g, b]) => fromLinear(linear(r), linear(g), linear(b));
+
+function fromLinear(r, g, b) {
     const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
     return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
 }
 
-function linearOf([light, a, b]) {
+// The sums below run some ten thousand times for one dragon, on a phone while the map opens: they write into one place instead of making lists.
+const mixed = [0, 0, 0];
+function intoLinear(light, a, b) {
     const l = (light + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (light - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (light - 0.0894841775 * a - 1.291485548 * b) ** 3;
-    return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
+    mixed[0] = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+    mixed[1] = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+    mixed[2] = -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s;
 }
 
-const shows = ([r, g, b]) => r > -0.002 && r < 1.002 && g > -0.002 && g < 1.002 && b > -0.002 && b < 1.002;
+const within = (v) => v > -0.002 && v < 1.002, shows = () => within(mixed[0]) && within(mixed[1]) && within(mixed[2]);
+
+function intoRgb(light, a, b) {
+    intoLinear(light, a, b);
+    if (!shows()) {
+        let low = 0, high = 1;
+        for (let i = 0; i < 7; i++) { const middle = (low + high) / 2; intoLinear(light, a * middle, b * middle); if (shows()) low = middle; else high = middle; }
+        intoLinear(light, a * low, b * low);
+    }
+    for (let k = 0; k < 3; k++) mixed[k] = encoded(Math.min(1, Math.max(0, mixed[k])));
+}
 
 /** OKLab -> [red, green, blue], 0..1; a colour no screen can show gets paler until one can. */
 export function rgbOf([light, a, b]) {
-    let rgb = linearOf([light, a, b]);
-    if (!shows(rgb)) {
-        let low = 0, high = 1;
-        for (let i = 0; i < 7; i++) { const middle = (low + high) / 2; if (shows(linearOf([light, a * middle, b * middle]))) low = middle; else high = middle; }
-        rgb = linearOf([light, a * low, b * low]);
-    }
-    return rgb.map((v) => encoded(Math.min(1, Math.max(0, v))));
+    intoRgb(light, a, b);
+    return [...mixed];
 }
 
 const fromHex = (hex) => labOf([1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255));
@@ -53,7 +63,7 @@ const alike = ([light, a, b], [other, x, y]) => Math.hypot(a - (x * light) / oth
 /** Whether this look changes any colour. */
 export const recolours = (look) => Boolean(look && (Object.hasOwn(ELEMENTS, look.element ?? '') || Object.hasOwn(STYLES, look.style ?? '')));
 
-// The colours of this look on this species. -> (OKLab) => [red, green, blue], 0..1
+// The colours of this look on this species. -> (light, a, b): puts [red, green, blue], 0..1, into `mixed`
 function remapOf(species, look) {
     const own = COLOURS[species], element = ELEMENTS[look.element], style = STYLES[look.style];
     const moveOf = (part, near) => {
@@ -63,35 +73,40 @@ function remapOf(species, look) {
     const body = moveOf('body', NEAR.body), dim = own.shade[0] / own.body[0];
     const shade = { from: own.shade, to: body.to.map((v) => v * dim), near: NEAR.body };
     const moves = [body, shade, ...PARTS.filter((part) => ![own.body, own.shade].some((of) => alike(own[part], of))).map((part) => moveOf(part, NEAR.part))];
-    return (lab) => {
-        const sum = lab.map((v) => v * KEPT);
-        let weights = KEPT;
+    return (light, x, y) => {
+        let sum0 = light * KEPT, sum1 = x * KEPT, sum2 = y * KEPT, weights = KEPT;
         for (const { from, to, near } of moves) {
-            const dark = lab[0] < from[0], fades = dark ? lab[0] / from[0] : (1 - lab[0]) / (1 - from[0]); // towards black and white a colour fades
-            const a = lab[1] - from[1] * fades, b = lab[2] - from[2] * fades, off = (lab[0] - from[0]) / NEAR_LIGHT;
+            const dark = light < from[0], fades = dark ? light / from[0] : (1 - light) / (1 - from[0]); // towards black and white a colour fades
+            const a = x - from[1] * fades, b = y - from[2] * fades, off = (light - from[0]) / NEAR_LIGHT;
             const distance = (a * a + b * b) / (near * near) + off * off;
             if (distance > 16) continue; // it has no say here
             const weight = Math.exp(-distance);
-            sum[0] += weight * (dark ? to[0] * fades : 1 - (1 - to[0]) * fades);
-            sum[1] += weight * (to[1] * fades + a * RESIDUE);
-            sum[2] += weight * (to[2] * fades + b * RESIDUE);
+            sum0 += weight * (dark ? to[0] * fades : 1 - (1 - to[0]) * fades);
+            sum1 += weight * (to[1] * fades + a * RESIDUE);
+            sum2 += weight * (to[2] * fades + b * RESIDUE);
             weights += weight;
         }
-        return rgbOf(sum.map((v) => v / weights));
+        intoRgb(sum0 / weights, sum1 / weights, sum2 / weights);
     };
 }
 
-const steps = (make) => Array.from({ length: TABLE ** 3 }, (_, i) => make([i % TABLE, Math.floor(i / TABLE) % TABLE, Math.floor(i / TABLE ** 2)].map((at) => at / (TABLE - 1))));
-let grid = null; // the OKLab colour of every place in a table, the same for all
+const PLACES = TABLE ** 3;
+let grid = null; // the OKLab colour of every place in a table, three numbers each, the same for all
+function gridOf() {
+    const all = new Float64Array(PLACES * 3), light = Array.from({ length: TABLE }, (_, at) => linear(at / (TABLE - 1)));
+    for (let i = 0; i < PLACES; i++) all.set(fromLinear(light[i % TABLE], light[Math.floor(i / TABLE) % TABLE], light[Math.floor(i / TABLE ** 2)]), i * 3);
+    return all;
+}
 
 /** All colours of a look as a table: TABLE x TABLE x TABLE colours of 4 bytes, red runs fastest, then green, then blue. */
 export function tableOf(species, look) {
-    grid ??= steps(labOf);
-    const remap = remapOf(species, look), table = new Uint8Array(TABLE ** 3 * 4);
-    grid.forEach((lab, i) => {
-        remap(lab).forEach((v, k) => { table[i * 4 + k] = Math.round(v * 255); });
+    grid ??= gridOf();
+    const remap = remapOf(species, look), table = new Uint8Array(PLACES * 4);
+    for (let i = 0; i < PLACES; i++) {
+        remap(grid[i * 3], grid[i * 3 + 1], grid[i * 3 + 2]);
+        for (let k = 0; k < 3; k++) table[i * 4 + k] = Math.round(mixed[k] * 255);
         table[i * 4 + 3] = 255;
-    });
+    }
     return table;
 }
 

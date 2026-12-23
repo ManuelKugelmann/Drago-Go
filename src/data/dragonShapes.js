@@ -28,3 +28,6 @@ export const SHAPES = {
         { at: 'snout', reach: 0.09, move: [-0.02, 0] },
     ],
 };
+
+/** These reach higher than the paintings: how much smaller such a dragon is drawn, so that its horns end inside its picture. */
+export const DRAWN = { longHorned: 0.96, slender: 0.95 };

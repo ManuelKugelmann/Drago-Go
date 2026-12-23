@@ -11,7 +11,7 @@ import { coloursOf, recolour } from './colours.js';
 import { createMorph } from './rig/cells.js';
 import { drawRig } from './rig/draw.js';
 import { tallOf } from './body.js';
-import { placesAhead, spotsOf } from './shape.js';
+import { drawnOf, placesAhead, spotsOf } from './shape.js';
 import { narrowedOf, wingsOf } from './wings.js';
 import { netOnPose } from './worn.js';
 import { createView } from './rig/views.js';
@@ -71,7 +71,7 @@ function spotsIn({ box: [left, top, , bottom] }, species) {
  * -> draw(ctx, frame, x, floor, { halo }) paints a frame of motion.js with its feet at x, floor.
  */
 export function createFigure(image, dragon, { height, growth, fed, fills = false, parts = null, turns = null, dressing = [] }) {
-    const self = { ...individual(dragon, growth), ...(fills && { tall: 1 }) }, spots = spotsOf(dragon.look), own = { body: { ...bodyOf(dragon, { growth, fed }), ahead: placesAhead(spots), wings: wingsOf(dragon.look), narrowed: narrowedOf(dragon.species) }, mouth: MOUTHS[dragon.species], line: MOUTH_LINES[dragon.species], seated: SEATED[dragon.species], spots, ...(parts && spotsIn(parts.rig, dragon.species)) };
+    const one = individual(dragon, growth), self = { ...one, tall: (fills ? 1 : one.tall) * drawnOf(dragon.look) }, spots = spotsOf(dragon.look), own = { body: { ...bodyOf(dragon, { growth, fed }), ahead: placesAhead(spots), wings: wingsOf(dragon.look), narrowed: narrowedOf(dragon.species) }, mouth: MOUTHS[dragon.species], line: MOUTH_LINES[dragon.species], seated: SEATED[dragon.species], spots, ...(parts && spotsIn(parts.rig, dragon.species)) };
     own.dressed = POINTS[dragon.species] ? dressing.map((one) => ({ ...one, species: dragon.species })) : [];
     if (parts) own.worn = own.dressed.map((one) => { const net = netOnPose(one.thing, one.species, 'stand'); return { ...one, ...net, points: net.points.map(own.placeAt) }; });
     const side = sizeOf(image)[0] / SHEET.columns, scale = (height * self.tall) / (STAND * side);
