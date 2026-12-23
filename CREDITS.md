@@ -34,7 +34,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - toys of the mini-games, `public/art/things/toy-*.webp`, the round number stones `public/art/kit/pebble*.webp` and the snow of Schneeball-Doppel `public/art/kit/snow-*.webp`: `scripts/draw-toys.py`
 - things of the dragons' home in `public/art/things/`: `scripts/cut-things.py`; by code, or cut from our own painted backdrops and icons
 - soil, stones and turf of the home: `scripts/paint-soil.py`, `scripts/paint-heap.py`; tufts and pebbles from the generated grounds of the map
-- round pictures of the lands in the dragon book, `public/art/book/`: `scripts/cut-book-places.py`, cut from the generated paintings of the meetings
+- a thing out of each land for the ways of the dragon book, `public/art/book/`: `scripts/cut-book-things.py`, cut from the generated things of the map, the meetings and the adventure places
 - floor on the castles of the map, `public/art/map/ground/terrace.webp`: `scripts/paint-terrace.py`
 - lit windows of the town, `public/art/encounter/lamps-town.webp`: `scripts/paint-lamps.py`, found in the generated painting
 - dragon on the back of the cards, `public/art/kit/card-dragon.webp`: `scripts/paint-cardback.py`, printed from the generated sheet of a dragon

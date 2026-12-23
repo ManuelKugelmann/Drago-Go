@@ -24,5 +24,7 @@ export const BOOK_TEXT = {
     lands: 'Zu welchen Drachen?',
     unknown: 'Noch nicht getroffen',
     hidden: ['Hier versteckt sich noch jemand!', 'Manchmal triffst du sie auch ganz woanders.'],
+    likes: 'Ich mag {subject}!',
+    many: 'Wir sind schon {n}.',
     photo: 'Foto',
 };

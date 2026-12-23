@@ -11,7 +11,7 @@ const SCREENS = [[246, 437], [320, 568], [360, 640], [412, 915], [568, 320], [78
 const box = (left, top, width, height) => ({ left, top, right: left + width, bottom: top + height });
 const apart = (a, b) => a.right <= b.left + 0.5 || b.right <= a.left + 0.5 || a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5;
 
-test('every kind of dragon has a land with its painting, a small round picture and two things to hide behind', () => {
+test('every kind of dragon has a land with its painting, a thing that leads there and two things to hide behind', () => {
     for (const category of Object.keys(CATEGORIES)) {
         assert.ok(BOOK_LANDS[category] && SCENES[category] && PLACES[category].hides.length === 2, category);
         for (const art of [SCENES[category].art, `book/${category}`, ...PLACES[category].hides.map((hide) => hide.art)]) assert.ok(existsSync(new URL(`../public/art/${art}.webp`, import.meta.url)), art);
