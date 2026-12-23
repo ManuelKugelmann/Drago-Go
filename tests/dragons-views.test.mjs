@@ -5,7 +5,7 @@ import { RIGGED } from '../src/data/dragonArt.js';
 import { MOODS } from '../src/data/dragonMoods.js';
 import { bodyOf } from '../src/dragons/painted/body.js';
 import { createMotion, frameOf, letTurn, loopFrame, setLook, step } from '../src/dragons/painted/motion.js';
-import { bendView, VIEWS } from '../src/dragons/painted/views.js';
+import { bendView, cellOf, STRIP, VIEWS } from '../src/dragons/painted/views.js';
 
 const near = (a, b) => Math.abs(a - b) < 1e-6;
 const plain = bodyOf({ seed: 4 }, { growth: 1 });
@@ -52,4 +52,12 @@ test('it turns narrow before the picture changes, and lies down only when seen f
     setLook(motion, { pose: 'lie' });
     run(3, (frame) => { smoothly(frame); assert.ok(frame.view === 'side' || frame.cell !== 'sleep'); });
     assert.deepEqual([before.view, before.cell], ['side', 'sleep']);
+});
+
+test('seen from the front it blinks, from behind nobody sees it', () => {
+    assert.equal(cellOf('front', { cell: 'stand', lid: 0 }), 'front');
+    assert.equal(cellOf('front', { cell: 'blink', lid: 0 }), 'frontShut');
+    assert.equal(cellOf('front', { cell: 'stand', lid: 1 }), 'frontShut');
+    assert.equal(cellOf('back', { cell: 'blink', lid: 1 }), 'back');
+    for (const view of VIEWS) assert.ok(STRIP.includes(cellOf(view, { cell: 'blink', lid: 1 })));
 });

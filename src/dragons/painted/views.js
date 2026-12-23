@@ -3,8 +3,11 @@
 import { pawAt } from '../puppet/gaits.js';
 import { swell } from './body.js';
 
-/** The cells of a strip, and where in a cell the dragon stands (scripts/cut-turns.py). */
+/** The cells of a strip, and where in a cell the dragon stands (scripts/cut-turns.py; the shut eyes: scripts/paint-lids.py). */
 export const VIEWS = ['front', 'halfBack', 'back'];
+export const STRIP = [...VIEWS, 'frontShut'];
+/** Which cell shows this moment. */
+export const cellOf = (view, frame) => (view === 'front' && (frame.cell === 'blink' || frame.lid > 0.5) ? 'frontShut' : view);
 export const VIEW = { floor: 0.88, tall: 0.76 };
 const TAU = Math.PI * 2, STANDS = 0.6;
 const LIFT = 0.075, BOB = 0.014, ROCK = 0.035, HIP = 0.3; // a foot rises, the body bobs and rocks, the legs end
