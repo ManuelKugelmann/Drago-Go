@@ -95,6 +95,8 @@
     max-width: 320px;
 }
 
+.game-end { transition: opacity 0.25s; }
+.game-end[inert] { opacity: 0.45; }
 .game-end[hidden], .game-leave[hidden], .game-stage[hidden] { display: none; }
 
 /* First time in a game (teach in shell.js): the line that says what to do, and a ring on the thing to touch. */

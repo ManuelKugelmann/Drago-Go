@@ -12,6 +12,8 @@ import { setArt } from '../art.js';
 import './shell.css';
 import { dragonImage } from '../dragons/canvas.js';
 
+const END_WAIT_MS = 900; // the buttons at the end take no tap for so long
+
 export function openShell(game, screen, { friend, grade, seen = true, learned }) {
     return new Promise((done) => {
         const overlay = document.createElement('div');
@@ -73,11 +75,13 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
             $('.game-dragon').hidden = false;
             $('.game-stage').replaceChildren();
             say(text ?? (won ? `Geschafft! ${friend.name} freut sich.` : 'Fast! Magst du es nochmal versuchen?'));
-            $('.game-end').hidden = false;
+            const end = $('.game-end');
+            end.hidden = false;
+            end.inert = true; // who is still tapping (a jump at the finish) does not close the result unread
+            setTimeout(() => { end.inert = false; $('.game-done').focus(); }, END_WAIT_MS);
             $('.game-again').hidden = won;
             $('.game-close').hidden = true;
             $('.game-done').onclick = () => close(won);
-            $('.game-done').focus();
         }
 
         function round() {
