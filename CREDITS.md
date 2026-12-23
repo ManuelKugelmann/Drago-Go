@@ -38,12 +38,12 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - sacks, weights and cups of the dragon kitchen, its wooden spoon and the scales, `public/art/things/scoop-*.webp`, `spoon.webp`, `scales-*.webp`: painted with FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer, cut with `scripts/cut-scoops.py`
 - `scripts/ground-colours.py` made the colours of some of our pictures calmer (listed in it); their sources and licences stay as given
 - puzzle boards that are places, `public/art/boards/` (floor of an old temple and its slabs, stepping stones: `scripts/paint-boards.py`; nests in the moss, field of snow: `scripts/paint-hollows.py`)
+- ground of the old temple, `public/art/ground-temple.webp`: painted with FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer
 - stones to answer with, `public/art/kit/slab-*.webp`, `public/art/kit/flint-*.webp`: `scripts/paint-stones.py`
 - soil, stones and turf of the home: `scripts/paint-soil.py`, `scripts/paint-heap.py`; tufts and pebbles from the generated grounds of the map
 - a thing out of each land for the ways of the dragon book, `public/art/book/`: `scripts/cut-book-things.py`, cut from the generated things of the map, the meetings and the adventure places
 - floor on the castles of the map, `public/art/map/ground/terrace.webp`: `scripts/paint-terrace.py`
 - lit windows of the town, `public/art/encounter/lamps-town.webp`: `scripts/paint-lamps.py`, found in the generated painting
-- dragon on the back of the cards, `public/art/kit/card-dragon.webp`: `scripts/paint-cardback.py`, printed from the generated sheet of a dragon
 - hungry creatures and stone guardian of the adventure places, `public/art/adventure/creature-*.webp`, `guardian-*.webp`, with the shrine (`shrine.webp`) and the star lantern (`public/art/things/starlamp.webp`): `scripts/draw-creatures.py`
 - floors of the adventure places: `scripts/paint-floors.py`; tufts and pebbles from the generated grounds of the map; sandstone and water of the oasis from the generated grounds of the cave and the island
 - palm and prickly pear of the oasis, `public/art/adventure/desert-*.webp`: `scripts/draw-oasis.py`
