@@ -11,6 +11,11 @@
     margin: 0 calc(-1 * var(--game-side, 16px));
     overflow: hidden;
 }
+/* beside the flight there is room: a wooden frame around it, outside, so it covers nothing */
+@media (min-width: 520px) and (min-height: 480px) {
+    .game:has(.race) { padding-bottom: 18px; }
+    .race { margin-top: 10px; border: 0 solid transparent; border-image: url(/art/kit/board.webp) 60 / 26px / 14px; }
+}
 
 .race-view {
     position: absolute;

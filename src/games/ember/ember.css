@@ -27,6 +27,11 @@
     -webkit-user-select: none;
 }
 .ember-view { position: absolute; inset: 0; width: 100%; height: 100%; outline: none; }
+/* beside the valley there is room: the same evening lies on the painting around it, and the valley fades into it */
+@media (min-width: 560px) {
+    .game:has(.ember) { background: linear-gradient(rgb(44 38 84 / 0.86), rgb(40 48 78 / 0.72) 50%, rgb(30 62 52 / 0.62)), var(--art, none) center / cover no-repeat, var(--ground, #0d2833); }
+    .ember { mask-image: linear-gradient(90deg, transparent, #000 44px calc(100% - 44px), transparent); }
+}
 
 .ember-ask {
     position: absolute;
