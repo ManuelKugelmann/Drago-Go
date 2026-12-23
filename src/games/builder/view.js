@@ -1,32 +1,40 @@
 // Where things lie on the screen: from cells of the building grid to CSS px and back, and what a finger touches. Pure.
-const BANKS = [68, 44]; // px of ground beside the gap at the least, left and right
+const BANKS = [68, 44]; // px of ground beside the gap at the least, left and right …
+const BANKS_FULL = 360, BANKS_LEAST = 0.66; // … from this width on; a narrower window has less, down to this share
 const LARGEST = 36; // px of a cell on wide screens
 const ABOVE = 4.1, BELOW = 5.4; // cells kept free above the deck (knots, the wagon) and below it (rocks, water)
 const BELOW_LOW = 3.9; // on a low window the shore lies over the water: only the rocks have to show
+const TILE_WIDE = 48, BUTTON_LEAST = 60; // px: a plank of the pile wants this width, and the button gives up to this for it
 const SMALLEST = 8; // px of a cell at the least: in a window that is far too small things lie on each other, but nothing breaks
 const FINGER = 26; // px around a joint that count as touching it
 const BEAM = 24; // px beside a plank or strut that count as touching it
-// The pile: height of a plank, room between, width of the column with the button, and of the struts beside it on a low window.
+// The pile: height of a plank, room between, width of the column with the button, and of the struts beside it on a wide low window.
 export const PANEL = { tile: 54, gap: 6, side: 98, stock: 104 };
 const PILE = { rows: 2, columns: 3 }, PILE_LOW = { rows: 1, columns: 6 }; // the struts lie over the button, or left of it
 
 /**
  * width, height: the picture. top, bottom, left, right: the part of it that is free for the site and, at its foot, for the pile.
  * low: a low, wide window (a phone held sideways) – the pile is one row, so the site keeps the height.
+ * short: a low window of any width – the shore lies over the water.
+ * panel.button: px of width of "Los!"; panel.small: how much smaller than usual the struts beside the pile are drawn.
  */
-export function createView({ width, height, top, bottom, left, right, low = false }, gap) {
-    const { rows, columns } = low ? PILE_LOW : PILE, cells = ABOVE + (low ? BELOW_LOW : BELOW);
+export function createView({ width, height, top, bottom, left, right, low = false, short = low }, gap) {
+    const { rows, columns } = low ? PILE_LOW : PILE, cells = ABOVE + (short ? BELOW_LOW : BELOW);
+    const banks = BANKS.map((bank) => bank * Math.max(BANKS_LEAST, Math.min(1, width / BANKS_FULL)));
     const panelTop = bottom - rows * PANEL.tile - (rows - 1) * PANEL.gap;
     const room = panelTop - 12 - top;
-    const cell = Math.max(SMALLEST, Math.min(LARGEST, (width - BANKS[0] - BANKS[1]) / gap, room / cells));
+    const cell = Math.max(SMALLEST, Math.min(LARGEST, (width - banks[0] - banks[1]) / gap, room / cells));
     const spare = Math.max(0, room - cell * cells);
-    const side = right - PANEL.side - (low ? PANEL.stock : 0);
+    // on a narrow window the button gives room to the planks, so they stay wide enough for a finger
+    const wanted = columns * TILE_WIDE + (columns - 1) * PANEL.gap + 10;
+    const button = low ? PANEL.side : Math.max(BUTTON_LEAST, Math.min(PANEL.side, right - left - wanted));
+    const side = right - button - (low ? PANEL.stock : 0);
     const tile = (side - 10 - left - PANEL.gap * (columns - 1)) / columns;
     return {
         width, height, cell, gap,
-        x0: BANKS[0] + (width - BANKS[0] - BANKS[1] - gap * cell) / 2,
+        x0: banks[0] + (width - banks[0] - banks[1] - gap * cell) / 2,
         y0: top + ABOVE * cell + spare * 0.55,
-        panel: { left, right, top: panelTop, bottom, tile, side, columns },
+        panel: { left, right, top: panelTop, bottom, tile, side, columns, button, small: button / PANEL.side },
     };
 }
 
@@ -62,6 +70,21 @@ export function jointAt(view, joints, px, py, reach = FINGER) {
 function beside(px, py, ax, ay, bx, by) {
     const dx = bx - ax, dy = by - ay, along = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
     return Math.hypot(px - ax - dx * along, py - ay - dy * along);
+}
+
+/**
+ * What a tap means: { joint } for the joint under the finger, { bar } for the plank or strut there, or null.
+ * A plank shorter than two fingers has no point of its own, every one lies within a finger of a joint: such a plank
+ * counts where its middle is nearer than the joint. Not while a joint is picked (`joining`): then the child is tying
+ * a strut with two taps, and a tap near a joint always means the joint.
+ */
+export function tapOn(view, joints, bars, px, py, joining = false) {
+    const joint = jointAt(view, joints, px, py), bar = barAt(view, bars, px, py);
+    if (!joint) return bar ? { bar } : null;
+    const plank = !joining && bar?.kind === 'plank' ? bars.find((each) => each.kind === 'plank' && each.id === bar.id) : null;
+    if (!plank || (plank.bx - plank.ax) * view.cell >= 2 * FINGER) return { joint };
+    const middle = Math.hypot(toX(view, (plank.ax + plank.bx) / 2) - px, toY(view, plank.ay) - py);
+    return middle < Math.hypot(toX(view, joint.x) - px, toY(view, joint.y) - py) ? { bar } : { joint };
 }
 
 /** The bar nearest to a finger: { kind: 'plank' | 'strut', id }, or null. bars: [{ kind, id, ax, ay, bx, by }] in cells. */
