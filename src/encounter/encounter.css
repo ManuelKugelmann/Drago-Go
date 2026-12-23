@@ -196,6 +196,14 @@
     .encounter .encounter-away { right: 8px; top: 8px; }
     .encounter-asking .encounter-bubble { max-width: min(460px, calc(54% - 24px)); }
 }
+/* where there is height enough the answers are a card of their own beside the dragon, and the place goes on around it */
+@media (min-aspect-ratio: 1/1) and (min-height: 560px) {
+    .encounter-task { inset: 50% 24px auto auto; width: min(400px, 40%); padding: 22px 20px; overflow: visible; translate: 0 -50%; border: 3px solid var(--ink); border-radius: 28px; animation-name: encounter-fade; }
+    .encounter .encounter-away { right: -14px; top: -26px; }
+    .encounter-pad { max-width: none; }
+    .encounter-pad button { min-height: 60px; }
+}
+@keyframes encounter-fade { from { opacity: 0; } }
 /* a phone on its side */
 @media (min-aspect-ratio: 1/1) and (max-height: 420px) {
     .encounter-question { font-size: 26px; }

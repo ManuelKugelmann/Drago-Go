@@ -102,7 +102,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         function measure() {
             const width = sheet.clientWidth, height = sheet.clientHeight;
             if (!width || !height) return;
-            const box = asking ? { width: panel.node.offsetWidth, height: panel.node.offsetHeight } : null;
+            const box = asking ? { width: width - panel.node.offsetLeft, height: panel.node.offsetHeight } : null;
             speech = asking ? Math.max(speech, bubble.offsetHeight + TAIL) : 0;
             frame = frameFor({ width, height, panel: box, speech, top: named() });
             const tall = (TALL * frame.unit) / FIGURE;
@@ -117,7 +117,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         function lay() {
             if (!frame) return;
             const { x, y, height } = stage && !stage.moving() ? stage.where() : { x: frame.x, y: frame.y, height: frame.unit * TALL };
-            const width = sheet.clientWidth, half = bubble.offsetWidth / 2, covered = asking && isWide(width, sheet.clientHeight) ? panel.node.offsetWidth : 0;
+            const width = sheet.clientWidth, half = bubble.offsetWidth / 2, covered = asking && isWide(width, sheet.clientHeight) ? width - panel.node.offsetLeft : 0;
             const middle = Math.max(half + EDGE, Math.min(width - covered - half - EDGE, x));
             bubble.style.left = `${middle}px`;
             bubble.style.setProperty('--tail', `${Math.max(24, Math.min(2 * half - 36, x - middle + half + height * 0.12))}px`);
