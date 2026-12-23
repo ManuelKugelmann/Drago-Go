@@ -41,6 +41,8 @@ function recordingContext() {
     return { context, calls };
 }
 
+const OWN = SPECIES.filter((kind) => !kind.painted); // the drawn stand-in tells these apart by its build and colour
+
 test('every species stands as a finite skeleton, also while cheering and eating', () => {
     for (const species of SPECIES) {
         for (const seed of [0, 1, 2891336453]) {
@@ -78,12 +80,12 @@ test('the same dragon moves the same way; another seed gives another body and po
 });
 
 test('species of one category differ in build, categories in palette', () => {
-    const builds = new Set(SPECIES.map((species) => JSON.stringify(props(createDragon(dragonOf(species, 7))))));
-    assert.equal(builds.size, SPECIES.length);
-    const bodies = SPECIES.map((species) => createDragon(dragonOf(species, 7)).t.rgb.body);
+    const builds = new Set(OWN.map((species) => JSON.stringify(props(createDragon(dragonOf(species, 7))))));
+    assert.equal(builds.size, OWN.length);
+    const bodies = OWN.map((species) => createDragon(dragonOf(species, 7)).t.rgb.body);
     const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
     for (let i = 0; i < bodies.length; i++) {
-        for (let j = i + 1; j < bodies.length; j++) assert.ok(apart(bodies[i], bodies[j]) > 8, `${SPECIES[i].id} and ${SPECIES[j].id} have the same skin colour`);
+        for (let j = i + 1; j < bodies.length; j++) assert.ok(apart(bodies[i], bodies[j]) > 8, `${OWN[i].id} and ${OWN[j].id} have the same skin colour`);
     }
 });
 
@@ -165,7 +167,7 @@ test('the ground shadow is painted with finite numbers', () => {
 });
 
 test('the idle loop comes round: the frame after the last one is the first again, and the frames differ', () => {
-    for (const species of [SPECIES[0], SPECIES[7], SPECIES[13], SPECIES[22]]) {
+    for (const species of [OWN[0], OWN[7], OWN[13], OWN[22]]) {
         for (const options of [{ growth: 0 }, { growth: 1 }, { compact: true, growth: 1 }]) {
             const d = run(createDragon(dragonOf(species, 21), options), 1.5);
             // where the dragon is, without how fast its springs move

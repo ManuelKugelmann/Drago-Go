@@ -1,18 +1,22 @@
 // A dragon on a canvas, for every screen: painted (painted/) where its species has a painting, drawn (rig/) otherwise
 // and whenever the painting cannot be loaded.
-import { mountPainted, paintedImage, paintedStripSteps } from './painted/canvas.js';
+import { asPainted } from './kinds.js';
+import { mountPainted, paintedImage, paintedStripSteps, walkOf as walkAsPainted } from './painted/canvas.js';
 import { isPainted, sheetOf } from './painted/sheets.js';
 import { drawnImage, drawnStripSteps, mountDrawn } from './rig/canvas.js';
 
 export { natureOf, tallOf } from './painted/body.js'; // the mood a dragon has by nature, for good; (growth) -> how tall it is beside a grown one
 export { expectLive } from './painted/canvas.js'; // (width): a live dragon will soon be mounted in a box so wide
-export { walkOf } from './painted/canvas.js'; // (dragon, { mood, growth, fed }) -> { seconds, stride }: one round of its steps, stride as a share of its height
+/** (dragon, { mood, growth, fed }) -> { seconds, stride }: one round of its steps, stride as a share of its height */
+export const walkOf = (dragon, options) => walkAsPainted(asPainted(dragon), options);
+
+const hasPainting = (dragon) => isPainted(asPainted(dragon));
 
 // Puts the finished picture of one canvas onto another of about the same size.
 const copy = (from, to) => to.getContext('2d').drawImage(from, 0, 0, to.width, to.height);
 
 /** Resolves when the pictures of this dragon can be painted at once (also when only the drawn one is to be had). */
-export const dragonReady = (dragon) => (isPainted(dragon) ? sheetOf(dragon).ready : Promise.resolve(true));
+export const dragonReady = (dragon) => (hasPainting(dragon) ? sheetOf(asPainted(dragon)).ready : Promise.resolve(true));
 
 /**
  * A still picture of the dragon: a square canvas of `size` CSS px, transparent. Same dragon, same picture.
@@ -21,8 +25,8 @@ export const dragonReady = (dragon) => (isPainted(dragon) ? sheetOf(dragon).read
  * it has no shadow, the map lays one on its ground. In every other picture a young dragon is smaller than a grown one (tallOf).
  */
 export function dragonImage(dragon, size, options) {
-    if (!isPainted(dragon)) return drawnImage(dragon, size, options);
-    return paintedImage(dragon, size, options, (canvas) => copy(drawnImage(dragon, size, options), canvas));
+    if (!hasPainting(dragon)) return drawnImage(dragon, size, options);
+    return paintedImage(asPainted(dragon), size, options, (canvas) => copy(drawnImage(dragon, size, options), canvas));
 }
 
 /**
@@ -39,8 +43,8 @@ export function dragonImage(dragon, size, options) {
  * plain loop: it also says "more" while the sheet is loading) and show the canvas when it returns false.
  */
 export function dragonStripSteps(dragon, size, options) {
-    if (!isPainted(dragon)) return drawnStripSteps(dragon, size, options);
-    return paintedStripSteps(dragon, size, options, (canvas) => {
+    if (!hasPainting(dragon)) return drawnStripSteps(dragon, size, options);
+    return paintedStripSteps(asPainted(dragon), size, options, (canvas) => {
         const drawn = drawnStripSteps(dragon, size, options);
         return () => {
             const more = drawn.next();
@@ -64,9 +68,9 @@ export function dragonStripSteps(dragon, size, options) {
  * -> { set(options), action('happy' | 'eat' | 'wave' | 'play' | 'startle' | 'peek', or 'walk' until 'stand'), action('talk', { seconds = 2 }): its mouth moves so long, or until it does something else, destroy() }
  */
 export function mountDragon(container, dragon, options = {}) {
-    if (!isPainted(dragon)) return mountDrawn(container, dragon, options);
+    if (!hasPainting(dragon)) return mountDrawn(container, dragon, options);
     let current = { ...options };
-    let live = mountPainted(container, dragon, options, () => {
+    let live = mountPainted(container, asPainted(dragon), options, () => {
         live.destroy();
         live = mountDrawn(container, dragon, current);
     });

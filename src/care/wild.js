@@ -3,6 +3,7 @@
 import { ELEMENTS, STYLES } from '../data/dragonElements.js';
 import { SHAPES } from '../data/dragonShapes.js';
 import { hornsFor, thingsFor, WINGS } from '../data/dragonWears.js';
+import { paintingOf } from '../dragons/kinds.js';
 import { hashText, seeded } from '../dragons/random.js';
 import { growthOf } from './growth.js';
 
@@ -32,7 +33,8 @@ function pickOf(names, share, seed, what) {
 }
 
 /** -> how it differs from the painting of its species: { element?, style?, shape?, horns?, wings?, wears? } (data/dragonElements.js, dragonShapes.js, dragonWears.js), or null. It is kept with a dragon that joins, so what is added later never changes one that is at home. */
-export function wildLook(seed, species) {
+export function wildLook(seed, kind) {
+    const species = paintingOf(kind); // what suits it depends on the painting
     const element = pickOf(Object.keys(ELEMENTS), IN_ELEMENT, seed, 'element');
     const style = element ? undefined : pickOf(Object.keys(STYLES), IN_STYLE, seed, 'style'); // an element is seen best in its own colours
     const horns = pickOf(hornsFor(species), HORNED, seed, 'horns');

@@ -11,7 +11,7 @@ const HOLDS = ['horn', 'eye', 'snout', 'chin']; // these places of the head say 
 /** The names of what is laid on this dragon's head, the lowest first: its horns, then what it wears. What it was painted with it has already. */
 export function wornBy({ species, look }) {
     const horns = Object.hasOwn(HORNS, look?.horns ?? '') ? HORNS[look.horns] : null;
-    return [...new Set([horns, look?.wears])].filter((thing) => thing && Object.hasOwn(DRESSING, thing) && DRESSING[thing].of !== species);
+    return [...new Set([horns, look?.wears].flat())].filter((thing) => thing && Object.hasOwn(DRESSING, thing) && DRESSING[thing].of !== species);
 }
 
 /** The colours for one of these things: horns take on all that the dragon has, the rest only its mood. */
