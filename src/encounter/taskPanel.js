@@ -1,4 +1,4 @@
-// The task a dragon asks where it is met: a question with answers to tap, or with a number pad.
+// The task a dragon asks where it is met: the question, which it says itself (encounter.js puts it into its bubble), and a card with answers to tap or a number pad.
 import { questionText } from '../tasks/question.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
 import { asked, closed } from '../storage/learned.js';
@@ -8,7 +8,7 @@ const MAX_DIGITS = 5;
 
 /**
  * onAnswer(correct): after every answer; what follows is up to the caller. onClose(): the child puts the task away.
- * -> { node, ask(): a new task, again(input): the same one once more, showRight(), lock(on) }
+ * -> { node: the card, question: what the dragon says, ask(): a new task, again(input): the same one once more, showRight(), lock(on) }
  */
 export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
     const node = document.createElement('div');
@@ -17,7 +17,6 @@ export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
     node.tabIndex = -1; // takes the focus when a task comes, so Enter means the task
     node.innerHTML = `
         <button type="button" class="encounter-away secondary" aria-label="Aufgabe weglegen">✕</button>
-        <p class="encounter-question"></p>
         <output class="encounter-entry" aria-label="Deine Antwort"></output>
         <div class="encounter-choices" hidden></div>
         <div class="encounter-pad">
@@ -26,6 +25,9 @@ export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
             <button type="button" data-key="0">0</button>
             <button type="button" data-key="ok" aria-label="Fertig">${kitMark('tick', '✓')}</button>
         </div>`;
+    const question = document.createElement('p');
+    question.className = 'encounter-question';
+    question.setAttribute('role', 'status');
     const $ = (selector) => node.querySelector(selector);
     let task = null, recent = [], entry = '', locked = false;
 
@@ -57,6 +59,7 @@ export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
 
     return {
         node,
+        question,
         ask() {
             // the last few tasks are remembered, so the same one does not come twice in a row
             task = newTask({ subject: asked(subject), grade, random: Math.random, recent, closed: closed() });
@@ -64,10 +67,10 @@ export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
             entry = '';
             locked = false;
             const isChoice = task.input === 'choice';
-            $('.encounter-question').textContent = questionText(task);
+            question.textContent = questionText(task);
             // big type only for a short sum; a sentence to read is set smaller, a long one smaller still
-            $('.encounter-question').classList.toggle('long', isChoice || task.question.length > 14);
-            node.classList.toggle('wordy', task.question.length > 36);
+            question.classList.toggle('long', isChoice || task.question.length > 14);
+            question.classList.toggle('wordy', task.question.length > 36);
             $('.encounter-choices').hidden = !isChoice;
             $('.encounter-pad').hidden = isChoice;
             $('.encounter-entry').hidden = isChoice;

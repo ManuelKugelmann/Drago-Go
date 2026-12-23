@@ -38,6 +38,8 @@ const MOVES = { hello: 'wave', found: 'happy', played: 'play' }; // what it does
 const FOUND_BY_ITSELF_MS = 14000; // a dragon that nobody finds comes by itself
 const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas, and how much of its height the dragon fills
 const EDGE = 8; // px that stay free around the bubbles
+const TAIL = 12; // px between a bubble and the head below it
+const VEIL = 16; // px of the dark veil under the name on which a bubble may lie
 const FORCED_PLACE = new URLSearchParams(location.search).get('place'); // ?place=meadow: every meeting there, for a look
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -56,6 +58,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
     return new Promise((done) => {
         let progress = startProgress(), state = null, stage = null, live = null, frame = null;
         let berries = basket, fed = false, busy = true, playing = false, asking = false, joined = false, closed = false, waiting = 0, peeking = 0, run = 0;
+        let speech = 0; // px of the bubble while it asks; it only grows, so the dragon does not jump with every word
 
         const sheet = document.createElement('div');
         sheet.className = 'encounter';
@@ -85,6 +88,8 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         const panel = createTaskPanel({ subject: dragon.subject, grade, onAnswer: answered, onClose: () => putAway() });
         sheet.append(panel.node);
         const holder = $('.encounter-picture'), tap = $('.encounter-tap'), bubble = $('.encounter-bubble'), row = $('.world-wishes');
+        bubble.append(panel.question);
+        panel.question.hidden = true;
 
         $('h2').textContent = dragon.name;
         $('.encounter-category').textContent = `${CATEGORIES[dragon.category]?.name ?? ''}\u00a0· ${returning ? EXPLORE_TEXT.awayShort : likes(dragon.subject)}`;
@@ -92,11 +97,14 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         // ---------- where everything is ----------
 
         const floorShare = () => parseFloat(holder.style.getPropertyValue('--dragon-floor')) / 100 || 0.91;
+        /** So far down the row with its name reaches; the veil under it goes on for a bit. */
+        const named = () => $('.encounter-top').offsetHeight - VEIL;
         function measure() {
             const width = sheet.clientWidth, height = sheet.clientHeight;
             if (!width || !height) return;
             const box = asking ? { width: panel.node.offsetWidth, height: panel.node.offsetHeight } : null;
-            frame = frameFor({ width, height, panel: box });
+            speech = asking ? Math.max(speech, bubble.offsetHeight + TAIL) : 0;
+            frame = frameFor({ width, height, panel: box, speech, top: named() });
             const tall = (TALL * frame.unit) / FIGURE;
             holder.style.width = `${tall * LIVE_ASPECT}px`;
             holder.style.left = `${frame.x - (tall * LIVE_ASPECT) / 2}px`;
@@ -113,8 +121,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             const middle = Math.max(half + EDGE, Math.min(width - covered - half - EDGE, x));
             bubble.style.left = `${middle}px`;
             bubble.style.setProperty('--tail', `${Math.max(24, Math.min(2 * half - 36, x - middle + half + height * 0.12))}px`);
-            const top = $('.encounter-top');
-            bubble.style.top = `${Math.max(top.offsetTop + top.offsetHeight + 4, y - height - 10 - bubble.offsetHeight)}px`;
+            bubble.style.top = `${Math.max(named(), y - height - 10 - bubble.offsetHeight)}px`;
             fitWords(row);
             const low = isLow(width, sheet.clientHeight);
             row.style.left = low ? `${width * 0.6}px` : '';
@@ -200,7 +207,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         function ask() {
             asking = true;
             panel.ask();
-            panel.node.hidden = false;
+            panel.node.hidden = panel.question.hidden = false;
             panel.node.focus({ preventScroll: true });
             sheet.classList.add('encounter-asking');
             say(line('ask'));
@@ -209,7 +216,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         }
         function putAway() {
             asking = false;
-            panel.node.hidden = true;
+            panel.node.hidden = panel.question.hidden = true;
             sheet.classList.remove('encounter-asking');
             measure();
             showWishes();
@@ -242,7 +249,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 panel.showRight();
                 say('Die war knifflig. Schau, das ist richtig.');
                 panel.lock(true);
-                pause(sheet, READ_MISSED, () => { say('Probier diese hier!'); panel.ask(); measure(); });
+                pause(sheet, READ_MISSED, () => { say('Probier diese hier!'); panel.ask(); speech = 0; measure(); });
             } else {
                 panel.again(input);
                 say('Fast! Versuch es nochmal.');

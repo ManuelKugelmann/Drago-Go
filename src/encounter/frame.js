@@ -4,7 +4,7 @@
 
 export const TALL = 2; // how high the dragon is, world units
 const LONG = 2.9; // how much width it needs
-const TOP = 62; // px of the row with its name
+const TOP = 62; // px of the row with its name, at least
 const SPEECH = 112, SPEECH_SHORT = 70; // px for the bubble over its head
 const WISHES = 150, EDGE = 14; // px under its feet: for the wishes, or just a rim
 const ROOMY = { width: 900, height: 700, speech: 150, short: 84, wishes: 186 }; // from this size on bubbles.css makes them larger
@@ -17,14 +17,14 @@ export const isWide = (width, height) => width > height;
 /** On a low wide screen (a phone on its side) the wishes stand beside the dragon: there is no height for them under it. */
 export const isLow = (width, height) => width > height && height < 560;
 
-/** panel: px of the task that lies over the place, { width, height }, or null. -> { unit: px per world unit, x, y: the dragon's feet, px, window } */
-export function frameFor({ width, height, panel = null }) {
+/** panel: px of the answers that lie over the place, { width, height }, or null; speech: px of the bubble with the question; top: px of the row with its name. -> { unit: px per world unit, x, y: the dragon's feet, px, window } */
+export function frameFor({ width, height, panel = null, speech = 0, top = TOP }) {
     const beside = panel && isWide(width, height);
     const low = !panel && isLow(width, height), right = beside ? width - panel.width : low ? width * 0.6 : width, bottom = panel && !beside ? height - panel.height : height;
     const roomy = width >= ROOMY.width && height >= ROOMY.height;
-    const over = panel ? (roomy ? ROOMY.short : SPEECH_SHORT) : roomy ? ROOMY.speech : SPEECH;
+    const over = panel ? Math.max(roomy ? ROOMY.short : SPEECH_SHORT, speech) : roomy ? ROOMY.speech : SPEECH;
     const under = panel || low ? EDGE : roomy ? ROOMY.wishes : WISHES;
-    const room = bottom - TOP - over - under;
+    const room = bottom - Math.max(TOP, top) - over - under;
     const unit = Math.max(SMALLEST, Math.min(room / TALL, right / LONG, (height * (low ? 1 : LARGEST)) / TALL));
     const x = right / 2, y = bottom - under - Math.max(0, room - unit * TALL) * 0.4;
     return { unit, x, y, window: { left: -x / unit, right: (width - x) / unit, top: y / unit, bottom: (y - height) / unit } };

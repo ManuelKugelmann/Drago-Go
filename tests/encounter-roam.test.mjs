@@ -81,6 +81,11 @@ test('the dragon has room on every screen, also with a task beside or below it',
             assert.ok(Math.abs((window.right - window.left) * unit - width) < 1e-6 && Math.abs((window.top - window.bottom) * unit - height) < 1e-6, `${name}: the picture is stretched`);
         }
     }
+    // the dragon makes room for a question that takes more lines, and its head stays under the bubble
+    for (const speech of [70, 110, 150]) {
+        const { unit, y } = frameFor({ width: 360, height: 640, panel: { width: 360, height: 230 }, speech });
+        assert.ok(y - unit * TALL >= 62 + speech, `the bubble of ${speech} px lies on its head`);
+    }
     const a = frameFor({ width: 360, height: 780 }), b = frameFor({ width: 360, height: 780, panel: { width: 360, height: 400 } });
     assert.deepEqual(betweenFrames(a, b, 0), a);
     assert.ok(Math.abs(betweenFrames(a, b, 1).y - b.y) < 1e-9);

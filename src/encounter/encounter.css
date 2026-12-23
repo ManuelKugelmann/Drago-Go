@@ -108,8 +108,12 @@
 .encounter-bubble .world-says { margin: 0; }
 .encounter-stars { margin: 2px 0 0; font-size: 24px; line-height: 1; letter-spacing: 0.15em; color: #e08a1e; }
 /* beside a task there is little room: the stars follow the words */
-.encounter-asking .encounter-bubble { width: max-content; max-width: min(300px, calc(100% - 24px)); padding: 5px 14px 7px; }
-.encounter-asking .encounter-bubble > * { display: inline; margin: 0 2px; font-size: 17px; }
+.encounter-asking .encounter-bubble { width: max-content; max-width: min(340px, calc(100% - 24px)); padding: 5px 16px 7px; }
+.encounter-asking .encounter-bubble > :not(.encounter-question) { display: inline; margin: 0 2px; font-size: 17px; }
+.encounter-asking .encounter-stars { white-space: nowrap; }
+.encounter-question { margin: 2px 0 3px; font-size: clamp(28px, 9vw, 40px); font-weight: 700; line-height: 1.15; }
+.encounter-question.long { font-size: clamp(21px, 6vw, 26px); line-height: 1.2; }
+.encounter-question.wordy { font-size: clamp(18px, 5.2vw, 22px); line-height: 1.25; }
 .encounter-bubble.pop { animation: encounter-pop 0.28s ease-out; }
 .encounter:not(.encounter-here) :is(.encounter-bubble, .world-wishes) { visibility: hidden; }
 .encounter-moving:not(.encounter-peeping) .encounter-bubble, .encounter-moving .world-wishes { visibility: hidden; }
@@ -122,13 +126,15 @@
 }
 
 @media (min-width: 900px) and (min-height: 700px) {
-    .encounter-asking .encounter-bubble { max-width: 420px; padding: 9px 20px 11px; }
-    .encounter-asking .encounter-bubble > * { font-size: 22px; }
+    .encounter-asking .encounter-bubble { max-width: 460px; padding: 9px 20px 11px; }
+    .encounter-asking .encounter-bubble > :not(.encounter-question) { font-size: 22px; }
+    .encounter-question.long { font-size: 30px; }
+    .encounter-question.wordy { font-size: 26px; }
     .encounter-stars { font-size: 30px; }
     .encounter-category, .encounter-close { font-size: 18px; }
 }
 
-/* The task: a card at the lower edge, on a wide screen at the right one. */
+/* The answers: a card at the lower edge, on a wide screen at the right one. */
 .encounter-task {
     position: absolute;
     inset: auto 0 0;
@@ -147,11 +153,9 @@
 .encounter-task:focus { outline: none; }
 .encounter-task[hidden] { display: none; }
 @keyframes encounter-rise-up { from { translate: 0 40px; opacity: 0; } }
-.encounter .encounter-away { position: absolute; right: 8px; top: 8px; width: 48px; min-height: 48px; padding: 0; font-size: 20px; }
+/* it sits on the corner of the card and takes no room from the answers */
+.encounter .encounter-away { position: absolute; right: 12px; top: -40px; width: 48px; min-height: 48px; padding: 0; font-size: 20px; }
 
-.encounter-question { margin: 4px 52px 0; font-size: clamp(30px, 10vw, 44px); font-weight: 700; line-height: 1.15; }
-.encounter-question.long { font-size: clamp(22px, 6.2vw, 28px); }
-.wordy .encounter-question.long { font-size: clamp(18px, 5.2vw, 24px); line-height: 1.25; }
 .encounter-entry {
     display: block;
     min-width: 5em;
@@ -184,19 +188,19 @@
 .encounter-choices button.right, .encounter-entry.right { outline: 3px solid #5fd08f; outline-offset: 2px; }
 @media (max-height: 600px) {
     .encounter-task { gap: 5px; padding-top: 6px; }
-    .encounter-question { font-size: 26px; }
     .encounter-entry { font-size: 26px; line-height: 32px; }
     .encounter-pad { gap: 5px; }
 }
 @media (min-aspect-ratio: 1/1) {
     .encounter-task { inset: 0 0 0 auto; width: min(420px, 46%); overflow-y: auto; justify-content: safe center; border-radius: 24px 0 0 24px; }
+    .encounter .encounter-away { right: 8px; top: 8px; }
+    .encounter-asking .encounter-bubble { max-width: min(460px, calc(54% - 24px)); }
 }
-/* a phone on its side: a long question gets more room beside the dragon, and is set smaller */
+/* a phone on its side */
 @media (min-aspect-ratio: 1/1) and (max-height: 420px) {
-    .encounter-task.wordy { width: min(420px, 56%); }
-    .encounter-question { margin-left: 4px; }
+    .encounter-question { font-size: 26px; }
     .encounter-question.long { font-size: 20px; }
-    .wordy .encounter-question.long { font-size: 18px; line-height: 1.2; }
+    .encounter-question.wordy { font-size: 17px; line-height: 1.2; }
     .encounter-choices { gap: 6px; }
     .encounter-choices button { min-height: 48px; }
 }
