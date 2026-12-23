@@ -19,10 +19,14 @@ export function middleOf(node) {
 }
 
 /** screen: the home. from: { x, y } on the screen. stand: the box of the live dragon. Resolves when the berry has landed. */
-export async function throwBerry(screen, from, stand) {
-    if (calm()) return;
+export function throwBerry(screen, from, stand) {
     const box = stand.getBoundingClientRect();
-    const to = { x: box.left + box.width * PLATE.x, y: box.top + box.height * PLATE.y };
+    return flyBerry(screen, from, { x: box.left + box.width * PLATE.x, y: box.top + box.height * PLATE.y });
+}
+
+/** A berry flies over the screen in a bow, from and to: { x, y }. delay: ms before it sets off. Resolves when it has landed. */
+export async function flyBerry(screen, from, to, delay = 0) {
+    if (calm()) return;
     const berry = element('span', 'base-carried');
     berry.innerHTML = thingSvg('berry');
     berry.style.left = `${from.x}px`;
@@ -33,7 +37,7 @@ export async function throwBerry(screen, from, stand) {
         { transform: 'none', easing: 'ease-out' },
         { transform: `translate(${(to.x - from.x) / 2}px, ${top}px) rotate(160deg) scale(1.15)`, easing: 'ease-in' },
         { transform: `translate(${to.x - from.x}px, ${to.y - from.y}px) rotate(320deg) scale(0.75)` },
-    ], { duration: FLIGHT_MS });
+    ], { duration: FLIGHT_MS, delay, fill: 'backwards' });
     await flight.finished.catch(() => {});
     berry.remove();
 }

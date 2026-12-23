@@ -37,7 +37,7 @@ const test = testParam === null ? false : Number.isFinite(testLat) && Number.isF
 const page = ['games', 'dragons'].find((name) => new URLSearchParams(location.search).has(name));
 
 app.innerHTML = `
-    <div class="start">
+    <div class="start moves">
         <button type="button" id="player" class="secondary start-player"></button>
         <div class="start-sky">
             <h1>Drago-Go</h1>

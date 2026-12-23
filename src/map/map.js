@@ -26,6 +26,8 @@ import { load, save, update } from '../storage/storage.js';
 import { keepAwake } from './awake.js';
 import { basketPicture } from './basket.js';
 import { carryBerries, isOn } from '../base/carry.js';
+import { flyBerry, middleOf } from '../base/feeding.js';
+import { arrive } from '../motion.js';
 import { loadThings } from '../base/painted.js';
 import { distanceMeters, offset, towards } from './geo.js';
 import { awayNow, cameBack } from '../care/exploring.js';
@@ -55,6 +57,7 @@ const VIEW_RADIUS_M = 350;
 /** Up to this distance they breathe and stroll; farther away they stand still. */
 const LIVELY_M = 230;
 /** After a piece of the map has come, dragons and places wait this long for the next one. */
+const BERRY_APART_MS = 130; // between two berries that fly from a bush into the basket
 const SETTLE_MS = 120;
 /** So close one sees whether a dragon that walks shows its back or its face: only there it gets these views. */
 const TURNED_M = 120;
@@ -95,7 +98,7 @@ const BLOCKED_TEXT = 'Der Standort ist für diese Seite gesperrt. Frag einen Erw
 /** Opens the map inside root. test: no GPS, start in a park (or at test = { lat, lon }) and walk by tapping the map, in friendly weather or in the one that is named (weather.js). */
 export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     root.innerHTML = `
-        <div class="map-screen">
+        <div class="map-screen moves">
             <div class="map-gl"></div>
             <p class="map-hint" hidden></p>
             <button type="button" class="map-locate secondary" hidden>Standort einschalten</button>
@@ -213,6 +216,16 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         foodShown = count;
     }
 
+    /** Berries fly from the bush into the basket, one by one. */
+    async function gathered(count, { from = null, gained = 0 } = {}) {
+        const basket = $('.map-food');
+        if (from?.isConnected && !basket.hidden) {
+            const box = basket.querySelector('.camp-icon').getBoundingClientRect();
+            await Promise.all(Array.from({ length: gained }, (_, i) => flyBerry(root.firstElementChild, middleOf(from), { x: box.left + box.width / 2, y: box.top + box.height * 0.45 }, i * BERRY_APART_MS)));
+        }
+        showFood(count);
+    }
+
     /** The first friend: what to tap now. */
     const welcome = (friend) => `${friend.name} wohnt jetzt bei dir. Tippe auf „1\u00a0Drache“!`;
     /** The dragons' home. berry: the child comes from the basket, the way leads straight to the dragon that wants a berry most. */
@@ -278,6 +291,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         }
         toastEl.textContent = next.text;
         toastEl.hidden = false;
+        arrive([toastEl]);
         clearTimeout(toastTimer);
         // with more toastQueue, each one gets a shorter turn so the queue never drags
         toastTimer = setTimeout(nextToast, toastQueue.length > 1 ? Math.min(next.ms, 2200) : next.ms);
@@ -727,7 +741,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             walkTo: (place, event) => walkTo(place, event, reach * WALK_UP_TO),
             tag, tagBefore: kept.before ? (id) => tagOf(id, kept.before) : null,
             toast,
-            onFood: showFood
+            onFood: gathered
         });
         if (me) lures = placeMarkers.refresh(me);
         refresh();

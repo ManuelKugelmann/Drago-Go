@@ -6,6 +6,7 @@ import { openAdventure } from '../adventure/adventure.js';
 import { DISCOVERIES, KIN, SCENE, SIGNS, TEXTS, keepsakeText, kinText } from '../data/base.js';
 import { CATEGORIES } from '../data/dragons.js';
 import { calm } from '../calm.js';
+import { count, fly } from '../motion.js';
 import { STORY } from '../data/story.js';
 import { ISLANDS } from '../data/islands.js';
 import { WORLDS } from '../data/worlds.js';
@@ -122,7 +123,7 @@ export async function openBase({ berry = false } = {}) {
     const [earnedAtOpen, gardenAtOpen, homeAtOpen, adventureAtOpen, keptAtOpen, cavesAtOpen] = await Promise.all([earnedStars(), load('garden', null), load('base', null), load('adventure', null), load('keepsakes', null), load('caves', []), loadThings()]);
 
     return new Promise((done) => {
-        const screen = element('div', 'base');
+        const screen = element('div', 'base moves');
         screen.setAttribute('role', 'dialog');
         screen.setAttribute('aria-modal', 'true');
         screen.setAttribute('aria-label', 'Drachenhöhle');
@@ -181,14 +182,19 @@ export async function openBase({ berry = false } = {}) {
         }
 
         // Stars are shared with the garden, which may have spent some since we last looked.
-        async function readPurse() {
+        async function readPurse(from) {
             const [earned, garden, stored] = await Promise.all([earnedStars(), load('garden', null), load('base', null)]);
             stars = Math.max(0, earned - spentOnGarden(validGarden(garden)));
             home = validBase(stored);
-            const left = baseBalance(stars, home);
-            purse.innerHTML = `${kitMark('star', '⭐')} ${left}`;
+            showPurse(from);
+        }
+        // from: what has earned new stars; one of them flies from there to the others.
+        function showPurse(from = null) {
+            const left = baseBalance(stars, home), number = purse.querySelector('.base-stars-count');
             purse.setAttribute('aria-label', `${left} Sterne`);
-            purse.setAttribute('aria-label', `${left} Sterne`);
+            if (!number) { purse.innerHTML = `${kitMark('star', '⭐')} <span class="base-stars-count">${left}</span>`; return; }
+            if (from && left > Number(number.textContent)) fly(from, purse.firstElementChild);
+            count(number, left);
         }
 
         function tell(text) {
@@ -591,7 +597,7 @@ export async function openBase({ berry = false } = {}) {
         }
 
         async function cheer(id, says) {
-            await readPurse();
+            await readPurse(partner && id === chosen ? partner.stand : dragons.get(id).button);
             settle();
             if (partner && id === chosen) partner.action('happy'); else showHearts(dragons.get(id).button);
             answer(id, says);
@@ -715,8 +721,7 @@ export async function openBase({ berry = false } = {}) {
         if (stage3d) scroller.addEventListener('scroll', () => stage3d.look(scroller.scrollLeft), { passive: true });
         const watcher = new ResizeObserver(measure);
 
-        purse.innerHTML = `${kitMark('star', '⭐')} ${baseBalance(stars, home)}`;
-        purse.setAttribute('aria-label', `${baseBalance(stars, home)} Sterne`);
+        showPurse();
         document.body.append(screen);
         measure();
         settle();

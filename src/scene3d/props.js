@@ -9,8 +9,11 @@ import { shadowSheet } from './shadow.js';
 const HIGH = 288; // px of a thing's picture
 const HOP = { every: 5.2, apart: 1.1, seconds: 0.5, high: 0.14 }; // now and then each of them hops, one after the other; its own heights
 const DOWN = 0.12; // so much flatter while a finger is on it
+const COMES = { apart: 0.09, seconds: 0.34 }; // they come in one after the other, growing out of the ground
 
 const spring = (t) => Math.sin(Math.PI * t);
+/** From 0 to 1 and a little over it before. */
+const springsUp = (t) => (t >= 1 ? 1 : 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2);
 
 /** stage: of stage.js. canvas: where it draws. sun(): where the light comes from, as in shine.js. */
 export function createProps(stage, canvas, sun) {
@@ -38,7 +41,8 @@ export function createProps(stage, canvas, sun) {
                 const foot = box.height ? groundAt(view, ...at(box.left + box.width / 2, box.top + box.height * (-y / height))) : null;
                 if (!foot) return null;
                 const here = project(view, foot), above = project(view, [foot[0], 1, foot[2]]), unit = ((above.y - here.y) / 2) * screen.height; // px of one unit there
-                return { button, index, foot, height: box.height / unit, width: box.width / unit, since: before.find((one) => one?.button === button)?.since ?? null };
+                const word = button.textContent; // the page makes its buttons anew after every tap; what stood there before does not come again
+                return { button, index, word, foot, height: box.height / unit, width: box.width / unit, since: before.find((one) => one?.index === index && one.word === word)?.since ?? null };
             });
             for (const one of before) if (one && !things.some((each) => each?.index === one.index)) for (const key of ['prop', 'shadow']) stage.remove(`${key}-${one.index}`);
         },
@@ -50,8 +54,8 @@ export function createProps(stage, canvas, sun) {
                 if (!made.picture) continue;
                 one.since ??= now;
                 const seconds = (now - one.since) / 1000, turn = (seconds - one.index * HOP.apart) % HOP.every, hop = !calm() && seconds > one.index * HOP.apart && turn < HOP.seconds ? spring(turn / HOP.seconds) : 0;
-                const flat = one.button.matches(':active') ? DOWN : 0, up = hop * HOP.high * one.height, size = { width: one.width * made.grows[0] * (1 + flat * 0.6 - hop * 0.04), height: one.height * made.grows[1] * (1 - flat + hop * 0.05) };
-                stage.sheet(`shadow-${one.index}`, { ...shadowSheet({ at: one.foot, width: one.width * 0.86, height: one.height, sun: sun(), up }), over: true, always: true });
+                const come = calm() ? 1 : springsUp(Math.max(0.02, (seconds - one.index * COMES.apart) / COMES.seconds)), flat = one.button.matches(':active') ? DOWN : 0, up = hop * HOP.high * one.height, size = { width: one.width * made.grows[0] * (1 + flat * 0.6 - hop * 0.04) * come, height: one.height * made.grows[1] * (1 - flat + hop * 0.05) * come };
+                stage.sheet(`shadow-${one.index}`, { ...shadowSheet({ at: one.foot, width: one.width * 0.86 * come, height: one.height, sun: sun(), up }), over: true, always: true });
                 stage.sheet(`prop-${one.index}`, { at: [one.foot[0], up, one.foot[2]], ...size, below: made.below, picture: made.picture, form: made.form, onTop: true, over: true, always: true });
             }
         },

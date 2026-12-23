@@ -14,7 +14,7 @@ const AT_ONCE_MS = 6, NEXT_MS = 50;
 const STEPS_M = 12;
 
 /**
- * view: the drawn map (view/solid.js). reach(): metres, asked every time because it grows with the speed. onFood(count): called with the new number of berries.
+ * view: the drawn map (view/solid.js). reach(): metres, asked every time because it grows with the speed. onFood(count, { from, gained }): called with the new number of berries; from: the bush they are from, gained: how many.
  * standAt(lat, lon): where a thing of this place stands, { lat, lon }; null while the map there is not known, false for nowhere.
  * walkTo(place, event): sets off to a place out of reach where the child walks by tapping, else false.
  * tag(key): the tag a place is remembered by (never its coordinates). toast(text): shows a short message. -> { refresh(me, news): shows the places around me, returns the lures; news: there is a new piece of the map }
@@ -67,7 +67,7 @@ export async function createPlaceMarkers(view, { viewRadius, standAt, reach, wal
         }
         const food = await update('food', START_FOOD, (have) => addFood(have, berriesAt(place, now)));
         resting = await update('bushes', {}, (all) => ({ ...fresh(all, now), [tag(place.key)]: now + BUSH_REST_MS }));
-        onFood(food);
+        onFood(food, { from: shown.get(place.key)?.element, gained: food - before });
         earnStars('berries');
         const gained = food - before;
         emit('berries:picked', { count: gained });
@@ -92,7 +92,7 @@ export async function createPlaceMarkers(view, { viewRadius, standAt, reach, wal
         } else {
             element.setAttribute('aria-label', 'Treffpunkt: hier kommen gern Drachen vorbei');
         }
-        shown.set(place.key, { place, stood: view.stand(element, place, { kind: place.kind }) });
+        shown.set(place.key, { place, element, stood: view.stand(element, place, { kind: place.kind }) });
     }
 
     /** Updates how each marker looks: in reach, resting. */

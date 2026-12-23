@@ -68,7 +68,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         let speech = 0; // px of the bubble while it asks; it only grows, so the dragon does not jump with every word
 
         const sheet = document.createElement('div');
-        sheet.className = 'encounter';
+        sheet.className = 'encounter moves';
         sheet.setAttribute('role', 'dialog');
         sheet.setAttribute('aria-modal', 'true');
         sheet.setAttribute('aria-label', dragon.name);
