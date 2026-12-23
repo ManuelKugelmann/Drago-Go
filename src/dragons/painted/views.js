@@ -33,7 +33,9 @@ export function bendView([x, y], view, frame, body) {
     dx += (y * ROCK * walk * (0.5 + gait.rock) * step) - Math.max(0, y - 0.65) * 0.6 * ROCK * walk * step;
     dx += out * BREATH * breath * Math.exp(-(((y - 0.35) / 0.2) ** 2));
     dx += TAIL * Math.sin(wag) * (hanging * (1 - y) + raised * 0.5 * y);
-    const wing = ramp(away, 0.13, 0.45) * ramp(y, 0.08, 0.6) * (1 - ramp(y, 0.7, 1.25)) * (view === 'halfBack' ? 1 - ramp(out, 0.2, 0.32) : 1); // not the raised tail
+    // half from behind the wing beside the raised tail is short: it beats gently, or the tail would go with it
+    const spread = view !== 'halfBack' ? ramp(away, 0.13, 0.45) : out < 0 ? ramp(away, 0.1, 0.42) : 0.42 * ramp(out, 0.08, 0.25) * (1 - ramp(out, 0.24, 0.38)) * (1 - ramp(y, 0.66, 0.95));
+    const wing = spread * ramp(y, 0.08, 0.6) * (1 - ramp(y, 0.7, 1.25));
     const beat = Math.sin(fly ? TAU * stride : wag);
     dy += wing * (mood.wings * 0.3 + FLAP * breath + JOY * frame.joy + (walk * WALK_FLAP + FLY_FLAP * fly) * beat);
     dx -= side * wing * fly * 0.05 * (1 - beat);
