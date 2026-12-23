@@ -2,9 +2,10 @@
 // To it:  { turn, anchor }  a new frame around this place; turn is its number and comes back with every message
 //         { at }            the child is here now
 // From it: { turn, what: 'things', tile, things } | { what: 'forget', tile } | { what: 'net', net } (relief.js) |
-//         { what: 'ridges', x, y, heights, tops, rims, sea } (horizon.js) |
+//         { what: 'ridges', x, y, heights, tops, rims, sea } (horizon.js) | { what: 'far', x, y, spots } (far.js) |
 //         { what: 'trouble', text } | what land.js sends
 import { inBavaria } from '../../bavaria.js';
+import { FAR_M, FAR_ZOOM, farAround, farPiece } from '../../three/far.js';
 import { LOOK_AGAIN_M, RIDGE_FETCH_M, RIDGE_ZOOM, ridgesAround } from '../../three/horizon.js';
 import { PIECE_ZOOM, TREE_ZOOM, createLand } from '../../three/land.js';
 import { HEIGHT_PX, HEIGHT_ZOOM, createHeights, heightsOf } from '../../three/relief.js';
@@ -17,6 +18,7 @@ const MAP_URL = 'https://tiles.openfreemap.org/planet';
 const TREES_URL = 'https://vtod1.bayernwolke.de/tiles/web_vektor_by_baeume/{z}/{x}/{y}.pbf';
 const HEIGHTS_URL = 'https://tiles.mapterhorn.com/{z}/{x}/{y}.webp';
 const WANTED = { landuse: [], park: [], landcover: ['subclass'], water: [], waterway: ['brunnel'], transportation: ['brunnel', 'subclass'], building: ['render_height', 'render_min_height', 'hide_3d', 'colour'], poi: ['subclass', 'rank', 'name'] };
+const WANTED_FAR = { landcover: [], landuse: [], place: [] };
 const WANTED_NAMES = { transportation_name: ['name', 'subclass', 'brunnel', 'indoor'] };
 const WANTED_TREES = { Baeume: ['hoehe', 'nicht_im_wald', 'im_wasser'] };
 
@@ -60,7 +62,7 @@ function layOut(turn, anchor) {
             built.addPiece(tile, rest, names);
             ring();
             // what is far away comes last
-            if (!stores.includes(distance)) { stores.push(distance); distance.store.around(...place, distance.reach); }
+            if (!stores.includes(distance)) for (const one of [distance, wide]) { stores.push(one); one.store.around(...place, one.reach); }
         },
         onDrop(tile) { send({ what: 'forget', tile: { x: tile.x, y: tile.y } }); built.dropPiece(tile); ring(); }
     });
@@ -82,12 +84,14 @@ function layOut(turn, anchor) {
         onDrop: heights.drop
     });
     const coarse = createHeights(frame, RIDGE_ZOOM);
+    const behind = new Map(); // 'x/y' -> the woods and villages of a coarse piece of the map
     let looked = null;
     tellRidges = (x, y) => {
         if (coarse.over(x, y) === null || (looked && Math.hypot(x - looked[0], y - looked[1]) < LOOK_AGAIN_M)) return;
         looked = [x, y];
         const own = heights.over(x, y);
         send({ what: 'ridges', x, y, ...ridgesAround(coarse.over, x, y, own === null ? undefined : (ex, ey) => (heights.over(ex, ey) - own) * heights.gain()) });
+        if (behind.size) send({ what: 'far', x, y, spots: farAround([...behind.values()], (ex, ey) => coarse.over(ex, ey) ?? 0, x, y) });
     };
     const distance = {
         reach: RIDGE_FETCH_M,
@@ -95,6 +99,14 @@ function layOut(turn, anchor) {
             template: () => HEIGHTS_URL, zoom: RIDGE_ZOOM, decode: readHeights, frame, onTrouble,
             onTile(tile, content) { if (content) { coarse.add(tile, content); looked = null; tellRidges(...here); } },
             onDrop: coarse.drop
+        })
+    };
+    const wide = {
+        reach: FAR_M,
+        store: createTileStore({
+            template, zoom: FAR_ZOOM, decode: things(WANTED_FAR), frame, onTrouble,
+            onTile(tile, content) { behind.set(`${tile.x}/${tile.y}`, farPiece(content)); looked = null; tellRidges(...here); },
+            onDrop(tile) { behind.delete(`${tile.x}/${tile.y}`); }
         })
     };
     stores = [{ store: pieces, reach: FETCH_M }, { store: hills, reach: FETCH_M }, ...(trees ? [{ store: trees, reach: TREES_M }] : [])];

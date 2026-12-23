@@ -19,11 +19,14 @@ export const EYE_M = 115;
 /** Twice the radius of the earth, a little more because the air bends the light: far things sink behind the curve. */
 const CURVE_M = (2 * 6_371_000) / 0.87;
 /** The next look along a direction is this much farther. */
-const STEP = 1.05;
+export const STEP = 1.05;
 
 /** Far hills are painted taller than they are, as one remembers them; what is tall already grows little. Angles over the horizon. */
 const TIMES = 2.5, TALLEST = (13 * Math.PI) / 180;
 export const taller = (angle) => (angle <= 0 ? angle : TALLEST * (1 - Math.exp((-angle * TIMES) / TALLEST)));
+
+/** How steep one looks up from the eye to a place so high (both over the sea) and so far away; below 0: down to it. */
+export const riseTo = (there, eye, away) => (there - eye - away ** 2 / CURVE_M) / away;
 
 /** height(x, y): metres over the sea. -> per row and direction the angle over the horizon, as it is, and how high the place is that is seen there. */
 export function skyline(height, x, y) {
@@ -33,7 +36,7 @@ export function skyline(height, x, y) {
             const turn = (look / LOOKS) * 2 * Math.PI, east = Math.sin(turn), north = Math.cos(turn);
             let best = -Infinity, top = 0;
             for (let away = from; away <= to; away *= STEP) {
-                const there = height(x + east * away, y + north * away), rise = (there - eye - away ** 2 / CURVE_M) / away;
+                const there = height(x + east * away, y + north * away), rise = riseTo(there, eye, away);
                 if (rise > best) { best = rise; top = there; }
             }
             angles[row * LOOKS + look] = Math.atan(best);

@@ -58,18 +58,14 @@ export const LAND = `uniform highp sampler2D net; uniform vec2 netAt; uniform fl
         return risen * (east ? low + (side - low) * f.x + (high - side) * f.y : low + (high - side) * f.x + (side - low) * f.y);
     }
     float grown() { return modelMatrix[2][2]; }`;
-// clear(): what stands right before the eye is seen through. open(): so are the trees between the eye and the child.
+// clear(): what stands right before the eye is seen through (plants: open() in plant-materials.js).
 // hazed(): the farther, the more of the blue air lies before a thing – its dark and its warm tones go first –, and in the end all is haze.
 // veil(): what far things fade into, by the direction one looks in: the mist over the land, and from the horizon up the haze of the sky.
-const VEIL = 'uniform vec3 haze, mist; uniform vec4 weather; vec3 veil(float rise) { return mix(mist, haze, smoothstep(-0.075, 0.0, rise)); }';
-export const HAZE = `${VEIL} uniform vec3 blue, light, child; uniform vec2 hazeAt; varying vec3 vSeen;
+export const VEIL = 'uniform vec3 haze, mist; uniform vec4 weather; vec3 veil(float rise) { return mix(mist, haze, smoothstep(-0.075, 0.0, rise)); }';
+export const HAZE = `${VEIL} uniform vec3 blue, light; uniform vec2 hazeAt; varying vec3 vSeen;
     vec3 veil() { return veil(dot(vSeen, viewMatrix[2].xyz) / length(vSeen)); }
     float far() { return smoothstep(hazeAt.x, hazeAt.y, length(vSeen)); }
     float clear() { return smoothstep(35.0, 65.0, length(vSeen)); }
-    float open() {
-        float way = length(child), along = dot(vSeen, child) / way;
-        return along > way - 4.0 ? 1.0 : 0.22 + 0.78 * smoothstep(7.0, 15.0, length(vSeen - child / way * along));
-    }
     vec3 hazed(vec3 c) {
         vec3 left = exp(-max(length(vSeen) - 260.0, 0.0) / hazeAt.y * vec3(1.05, 0.72, 0.42));
         // fog lies between the houses already, but not over the dragons (figureMaterial)
@@ -425,9 +421,10 @@ export function ridgeMaterial(skins) {
             float dice(vec2 n) { return fract(sin(dot(n, vec2(127.1, 311.7))) * 43758.5453); }
             // woods, meadows and fields as one sees them from the side: long thin strips, thinner towards the edge
             vec3 country(vec2 at, vec3 tone, vec3 paint) {
-                vec2 strip = vec2(at.x * 16.0, at.y * 105.0) + (paint.rg - 1.0) * vec2(0.5, 1.3);
+                // 100 of them all around, so the first one follows the last
+                vec2 strip = vec2(at.x * 100.0 / 6.283185, at.y * 105.0) + (paint.rg - 1.0) * vec2(0.5, 0.7);
                 float line = floor(strip.y); strip.x += dice(vec2(line, 3.0)) * 19.0;
-                float kind = dice(vec2(floor(strip.x), line)), rim = smoothstep(0.0, 0.25, fract(strip.y));
+                float kind = dice(vec2(mod(floor(strip.x), 100.0), line)), rim = smoothstep(0.0, 0.25, fract(strip.y));
                 vec3 c = kind < 0.42 ? tone * vec3(0.66, 0.80, 0.86) : kind < 0.72 ? tone * vec3(1.22, 1.20, 0.92) : kind < 0.86 ? tone * vec3(1.62, 1.30, 0.86) : tone;
                 return mix(tone * 0.80, c, rim);
             }
@@ -435,8 +432,11 @@ export function ridgeMaterial(skins) {
             const float veils[${HILLS.length}] = ${floats(HILLS.map((row) => row.haze))}, paints[${HILLS.length}] = ${floats(HILLS.map((row) => row.paint))};
             void main() {
                 int row = int(vRow + 0.5);
-                vec3 paint = skin(${SURFACE.wood}.0, vAlong * vec2(260.0, 420.0));
-                vec3 c = (row < 3 ? country(vAlong + vRow * 0.37, tones[row], paint) : tones[row]) * mix(vec3(1.0), paint, paints[row]);
+                // to the north, where the circle closes, the painting meets its mirror image
+                vec3 paint = skin(${SURFACE.wood}.0, vec2(3.141593 - abs(vAlong.x - 3.141593), vAlong.y) * vec2(260.0, 420.0));
+                // a plain is calm: soft fields, and the woods and villages of far.js stand on it
+                vec3 c = row < 3 ? country(vec2(vAlong.x, vAlong.y + vRow * 0.37), tones[row], paint) : tones[row];
+                c = mix(c, tones[row] * 1.12, 0.62 * vPlain) * mix(vec3(1.0), paint, paints[row] * (1.0 - 0.75 * vPlain));
                 // snow on the high ones; never as pale as the sky behind, or it would look like a hole
                 float snow = smoothstep(${SNOW_M}.0, ${SNOW_M + 400}.0, vLevel + 420.0 * (paint.g - 1.0));
                 c = mix(c, vec3(0.92, 0.96, 1.0), max(snow * 0.55, 0.6 * weather.w));

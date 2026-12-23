@@ -10,6 +10,7 @@ import { EDGING_M, FETCH_M } from '../../three/scale.js';
 import { SHEET_SIDE } from '../../three/sheet-cells.js';
 import { SQUARE_M } from '../../three/squares.js';
 import { SURFACE } from '../../three/surfaces.js';
+import { createFar } from './far.js';
 import { createRidges } from './ridges.js';
 import { createSigns } from './signs.js';
 import { edgingMaterial, groundMaterial, houseMaterial, houseShadowMaterial, shared } from './materials.js';
@@ -81,7 +82,7 @@ const popped = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
  */
 export function createWorld(scene, { skins, sheet, relief, still }) {
     const ground = groundMaterial(skins), bare = groundMaterial(skins, true), houses = houseMaterial(skins), edgings = edgingMaterial(skins), plants = plantMaterial(sheet, SHEET_SIDE), shadows = shadowMaterial(sheet, SHEET_SIDE), thrown = houseShadowMaterial(), crowns = crownMaterial(sheet, SHEET_SIDE);
-    const signs = createSigns(scene), ridges = createRidges(scene, { skins, relief, order: LAYER.ridges, still });
+    const signs = createSigns(scene), ridges = createRidges(scene, { skins, relief, order: LAYER.ridges, still }), far = createFar(scene, { relief, order: LAYER.ridges + 0.5, still });
     // key -> { meshes, box: { x, y, side, tall, unit } for what is left out when it is out of sight }; a block also { edging: one of its meshes, for near by }, a grove also { plants: how many, picture, body }
     const up = new Map();
     const rising = new Map(); // key -> { meshes, start }
@@ -210,12 +211,13 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
         grove: ({ key, spots }) => plant(key, spots),
         signs: ({ list }) => signs.show(list),
         ridges: ridges.take,
+        far: far.take,
         drop({ key }) { for (const one of [...up.keys()]) if (one === key || one.startsWith(`${key} `)) drop(one); }
     };
 
     return {
         /** One of every material, so the graphics card can get ready for them (solid.js). */
-        materials: () => [ground, bare, houses, edgings, plants, shadows, thrown, signs.material, ridges.material, crowns],
+        materials: () => [ground, bare, houses, edgings, plants, shadows, thrown, signs.material, ridges.material, far.material, crowns],
         /** The worker has something ready. */
         take(message) { ready.push(message); },
         /** How high over the land one stands at a place: more than 0 on a bridge. */
@@ -248,7 +250,7 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
                 }
                 if (t === 1) rising.delete(key);
             }
-            return ridges.step(now) || count > 0 || moving;
+            return ridges.step(now) | far.step(now) || count > 0 || moving;
         },
         plant,
         /** The child is here: the bare land lies around it. eye: where it is seen from; the groves near it have trees with a body, those in the full haze are left out. */
@@ -272,6 +274,7 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
             ready = [];
             signs.show([]);
             ridges.clear();
+            far.clear();
             hills = null;
             relief.clear();
             shared.risen.value = relief.share = 0;

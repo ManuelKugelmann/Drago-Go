@@ -10,7 +10,7 @@ const PICTURE = `${import.meta.env.BASE_URL}art/map/player.svg`;
 /** The picture is painted this large, in points; its tip is so far above its lower edge, as a share of its height. */
 const WIDE = 256, HIGH = 320, TIP = 4 / 160;
 /** How much of it is seen through what covers it. */
-const THROUGH = 0.55;
+const THROUGH = 0.8;
 const BLUE = [0.18, 0.49, 0.96], WHITE = [1, 1, 1], SHADE = [0.10, 0.14, 0.12];
 
 /** onChange(): the picture is there. -> { materials, update(x, y, z, deck: how much of z is a bridge, away, seconds, walks) } */
