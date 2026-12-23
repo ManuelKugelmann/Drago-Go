@@ -1,0 +1,1 @@
+import{i as e,n as t,r as n}from"./speed-x6IFeD9l.js";import{_ as r,y as i}from"./canvas-DARXGpR6.js";function a(a){let o=+(n()===`light`),s=r(o),c=s.add.bind(s),l=t(a);return s.add=t=>{l(t);let n=c(t);return n&&i(o,s.level)&&e(),n},s}export{a as t};
