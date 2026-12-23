@@ -85,8 +85,13 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   right in 60 % of the gates 43 %, in 75 % 79 %, in 88 % 98 %, in all of them 100 %; a round takes 70–80 s for those who know.
   The right gates carry the round: a child that only taps gates and never leads the river wins as often, only with a tired sun
   for a third of the time. How much the lanes decide is one number (what a tired sun costs). That the valley picks the kind of
-  power-up, not the child, is our reading of the owner's "powerups for spread or focus of ember beam". Open from the owner's
-  notes: dragon powers. The picture behind the end (`game-ember.webp`) is the valley as the game painted it before the lanes
+  power-up, not the child, is our reading of the owner's "powerups for spread or focus of ember beam". Every kind of dragon has
+  a small power (our reading of the owner's "dragon powers in games"; `src/data/powers.js`, strengths in `src/data/ember.js`):
+  ice lets the fluff stand still, fire makes sparks count double, water goes up all lanes, forest holds the fluff of one lane,
+  desert blows it away, mountain guards the sun. Three right gates make it ready; the child sets it off with the round button
+  in the corner beside the sun, or leaves it. It works in the lanes only: tapped during a task it waits until the gates have
+  gone. It helps a little and never wins alone: guessing by taps wins 10–12 % of the rounds with it and 8 % without (children
+  who tap late, 260 rounds a kind). No other game has powers yet. The picture behind the end (`game-ember.webp`) is the valley as the game painted it before the lanes
   (`valley.js`), saved as a file.
 - **Drachen-Paare** (`pairs`): a memory board where a pair is two cards that belong together – term and
   result (maths, from the grade's own tasks, no result twice), word and article or word kind (German), German
