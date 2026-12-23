@@ -11,7 +11,8 @@ import { fitted } from '../scene3d/fitted.js';
 import { createPace, visit } from '../scene3d/pace.js';
 import { createStage } from '../scene3d/stage.js';
 import { TALL, betweenFrames } from './frame.js';
-import { calm, createLean } from './lean.js';
+import { calm } from '../calm.js';
+import { createLean } from './lean.js';
 import { facingOn } from '../scene3d/facing.js';
 import { hopAt, secondsOf } from './way.js';
 

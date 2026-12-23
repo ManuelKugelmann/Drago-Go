@@ -1,5 +1,6 @@
 // Close up with one dragon: the camera flies into its cavern's world, the dragon comes to meet the child, says
 // something in a bubble and shows what it would like in wish bubbles. What a wish does is up to the caller.
+import { calm } from '../../calm.js';
 import './world.css';
 import { mountDragon } from '../../dragons/canvas.js';
 import { lighten } from '../../fidelity.js';
@@ -24,7 +25,6 @@ const NARROW = 190; // px a bubble needs, so that its lines do not break after e
 const FADE_MS = 300; // as .world in world.css
 const SUN = { day: 1, dusk: 0.65, night: 0.35 }; // how full the magic sun is
 
-const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const button = (className, label) => Object.assign(element('button', className), { type: 'button', ariaLabel: label });
 
 /**

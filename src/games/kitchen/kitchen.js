@@ -179,6 +179,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         after(still ? 0 : STIR, () => { potView.classList.remove('stirred'); check(); });
     });
 
+    stage.parentElement.classList.add('kitchen-room');
     stage.append(root);
     watch.observe(stage, { childList: true });
     watch.observe(document.body, { childList: true });

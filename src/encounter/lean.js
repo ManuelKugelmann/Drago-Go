@@ -1,9 +1,8 @@
 // Which way the child leans to look at the place: the mouse, a finger that moves over it, or the tilt of the phone.
+import { calm } from '../calm.js';
+
 const TILT = { full: 20, rest: 0.12 }; // degrees for all the way; small movements of the hand (this share) do nothing
 const PER_SECOND = 5; // how quickly the picture follows
-
-/** Whether this phone asks for little movement. */
-export const calm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** -> { at(seconds): -1 .. 1, a little nearer to where the child looks after so many seconds, stop() } */
 export function createLean() {

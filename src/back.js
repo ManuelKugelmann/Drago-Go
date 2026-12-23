@@ -10,6 +10,14 @@ export function topScreen(root = document) {
     return [...root.querySelectorAll('[role="dialog"]')].pop() ?? null;
 }
 
+const LATELY_MS = 100;
+let lately = null, askedAt = -Infinity;
+/** topScreen() for whoever asks with every picture: the page is searched ten times a second at most. now: ms */
+export function topScreenLately(now = performance.now(), root = document) {
+    if (now - askedAt >= LATELY_MS || now < askedAt || lately?.isConnected === false) { lately = topScreen(root); askedAt = now; }
+    return lately;
+}
+
 /**
  * Starts listening. onMap(): called when "back" was pressed with nothing open (the next one leaves the game).
  * The browser only takes a kept place in the history seriously after a touch, so it is laid down with the

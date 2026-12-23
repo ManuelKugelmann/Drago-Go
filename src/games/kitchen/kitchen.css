@@ -1,5 +1,6 @@
 /* "Drachenküche": the kitchen in the cave. From top to bottom: slate, dragon and pot, what is in it, the scoops, stirring. */
-.game:has(.kitchen) { --ground: #3b2a22; background: linear-gradient(rgb(34 22 18 / 0.72), rgb(34 22 18 / 0.4) 45%, rgb(34 22 18 / 0.62)), var(--art, none) center / cover no-repeat, var(--ground); }
+/* the class stays on the game while its end is shown, so the words there stand on dark rock as well */
+.game.kitchen-room { --ground: #3b2a22; background: linear-gradient(rgb(34 22 18 / 0.72), rgb(34 22 18 / 0.4) 45%, rgb(34 22 18 / 0.62)), var(--art, none) center / cover no-repeat, var(--ground); }
 .game:has(.kitchen) .game-say { min-height: 2.6em; line-height: 1.3; }
 
 .kitchen { position: relative; width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }

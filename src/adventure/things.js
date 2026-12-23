@@ -5,6 +5,7 @@ import { CATEGORIES } from '../data/dragons.js';
 import { WORLD_COLORS as C } from '../data/palette.js';
 import { drawStanding } from './art.js';
 import { SEAT } from './farewell.js';
+import { drawFunkel } from './funkel.js';
 import { thingPicture } from './thingsArt.js';
 
 const WOOD = '#a8703f';
@@ -41,31 +42,20 @@ function line(ctx, T, points, color = INK) {
 }
 const shadow = (ctx, px, py, T, wide = 0.36) => ellipse(ctx, px + T / 2, py + T * 0.86, T * wide, T * 0.11, 'rgb(40 60 40 / 0.26)');
 
-/** Funkel, the small star of the story (src/data/story.js); it sits on every shrine until it flies home. */
-export function drawFunkel(ctx, cx, cy, r) {
-    ctx.fillStyle = 'rgb(255 236 150 / 0.35)';
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 1.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ffd65c';
-    ctx.beginPath();
-    for (let n = 0; n < 10; n++) {
-        const turn = -Math.PI / 2 + n * Math.PI / 5, far = n % 2 ? r * 0.55 : r;
-        ctx.lineTo(cx + Math.cos(turn) * far, cy + Math.sin(turn) * far);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ellipse(ctx, cx - r * 0.22, cy + r * 0.05, r * 0.09, r * 0.12, INK);
-    ellipse(ctx, cx + r * 0.22, cy + r * 0.05, r * 0.09, r * 0.12, INK);
-}
-
 // The places for the gems on the front of the shrine, the ones already laid in shining. y: height on the tile.
 function sockets(ctx, px, py, T, placed, wanted, y) {
     const apart = Math.min(0.19, 0.62 / Math.max(1, wanted - 1));
     for (let n = 0; n < wanted; n++) {
         const x = px + T * (0.5 + (n - (wanted - 1) / 2) * apart);
-        ellipse(ctx, x, py + T * y, T * 0.075, T * 0.075, n < placed ? GEM : STONE_DARK);
-        if (n < placed) ellipse(ctx, x - T * 0.025, py + T * (y - 0.03), T * 0.025, T * 0.025, '#ffffff');
+        ellipse(ctx, x, py + T * y, T * 0.088, T * 0.088, INK);
+        if (n >= placed) {
+            ellipse(ctx, x, py + T * y, T * 0.068, T * 0.068, '#6f6a60');
+            ellipse(ctx, x, py + T * (y + 0.022), T * 0.052, T * 0.044, STONE_DARK); // the light falls on its lower half
+            continue;
+        }
+        ellipse(ctx, x, py + T * y, T * 0.07, T * 0.07, '#2f9fc8');
+        ellipse(ctx, x - T * 0.008, py + T * (y - 0.012), T * 0.052, T * 0.05, GEM);
+        ellipse(ctx, x - T * 0.025, py + T * (y - 0.03), T * 0.022, T * 0.022, '#ffffff');
     }
 }
 

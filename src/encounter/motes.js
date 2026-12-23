@@ -1,7 +1,7 @@
 // The small things that float through a place: snow, sparks, pollen. They are painted on one canvas of their own. As
 // moving elements of the page they had the whole page styled anew for every picture the dragon paints beside them.
 import { fidelity } from '../fidelity.js';
-import { calm } from './lean.js';
+import { calm } from '../calm.js';
 
 // how each kind moves in its time: px at the start, in the middle and at the end; full: from when to when it is seen best, and how well
 const WAYS = {
