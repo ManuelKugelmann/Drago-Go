@@ -199,19 +199,33 @@
     left: calc(var(--power-lane, 1) * 100% / 3);
     right: auto;
     width: 33.4%;
-    background: repeating-linear-gradient(98deg, rgb(64 150 78 / 0.5) 0 3px, transparent 3px 19px), linear-gradient(rgb(128 208 122 / 0.5), rgb(128 208 122 / 0.12) 70%, transparent);
+    /* the ivy of the home grows down along both sides of the lane; between them the river stays in sight */
+    background:
+        url(/art/base/hang-1.webp) 0 0 / 34% auto repeat-y,
+        url(/art/base/hang-1.webp) 100% -70px / 34% auto repeat-y,
+        linear-gradient(90deg, transparent, rgb(128 208 122 / 0.34) 30% 70%, transparent);
+    mask: linear-gradient(transparent, #000 9% 70%, transparent 92%);
+    animation: ember-grow 0.7s ease-out;
 }
 .ember[data-power="desert"] .ember-veil {
     background: linear-gradient(100deg, transparent 32%, rgb(252 222 160 / 0.6) 50%, transparent 68%) 0 0 / 300% 100% no-repeat;
     animation: ember-wind 1s linear;
 }
+@keyframes ember-grow { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0); } }
+@keyframes ember-stack { from { translate: 0 40px; } }
 @keyframes ember-wind { from { background-position: 100% 0; } to { background-position: 0 0; } }
-.ember[data-power="mountain"] .ember-veil { /* a low rock before the sun, where the lanes end */
-    inset: calc(var(--low-y, 70%) - 32px) 7% auto;
-    height: 42px;
-    border-radius: 50% 50% 16px 16px / 90% 90% 16px 16px;
-    background: linear-gradient(#cdc0b6, #93857b);
-    box-shadow: inset 0 4px 0 #e6dcd3, 0 4px 10px rgb(0 0 0 / 0.35);
+.ember[data-power="mountain"] .ember-veil { /* a wall of stones before the sun, where the lanes end; the mound behind them is all there is without their pictures */
+    inset: calc(var(--low-y, 70%) - 48px) 4% auto;
+    height: 62px;
+    background:
+        url(/art/things/stone-2.webp) 28% 100% / auto 92% no-repeat,
+        url(/art/things/stone-5.webp) 72% 100% / auto 90% no-repeat,
+        url(/art/things/stone-3.webp) 6% 100% / auto 76% no-repeat,
+        url(/art/things/stone-1.webp) 94% 100% / auto 74% no-repeat,
+        url(/art/things/stone-6.webp) 51% 100% / auto 100% no-repeat,
+        radial-gradient(ellipse 50% 60% at 50% 100%, #8b7466 96%, transparent);
+    filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.35));
+    animation: ember-stack 0.35s ease-out;
 }
 
 /* The first time: a finger shows how to pull the river. */
@@ -239,6 +253,7 @@
 @media (prefers-reduced-motion: reduce) {
     .ember-hand { animation-duration: 6s; }
     .ember-power.ready { animation-duration: 2.4s; }
+    .ember[data-power="forest"] .ember-veil, .ember[data-power="mountain"] .ember-veil { animation: none; }
     .ember[data-power="desert"] .ember-veil { animation: none; background-position: 50% 0; }
     .ember-ask, .ember-gate { animation: none; }
 }

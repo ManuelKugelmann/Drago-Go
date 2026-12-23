@@ -5,11 +5,13 @@ import { fitted } from '../../scene3d/fitted.js';
 import { camera, project, windowCamera } from '../../scene3d/maths.js';
 import { createStage } from '../../scene3d/stage.js';
 import { cameraOn, dragonOn } from './flight.js';
+import { surround } from './surround.js';
 
 const FOV = (50 * Math.PI) / 180;
 const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas and how much of its height the dragon fills
 const TALL = 2; // how high a grown dragon is, in world units
 const STILL = { size: 160, floor: 0.86, figure: 0.8 };
+const ROCK = 'base-rock'; // the home's own, around the opening
 const AIR = [0.13, 0.12, 0.13]; // far things sink into the dark
 
 // Unpacked before it is handed out, so the first drawing does not have to stop for it.
@@ -119,7 +121,7 @@ function glowOf(colour) {
  */
 export async function createWorldStage(canvas, world, arrival) {
     const ground = world.room ?? world.picture;
-    const names = [ground.art, ...(world.room ? [world.room.floor.art] : []), world.frame.art, ...world.things.map((thing) => thing.art)];
+    const names = [ground.art, ...(world.room ? [world.room.floor.art] : []), world.frame.art, ROCK, ...world.things.map((thing) => thing.art)];
     const pictures = new Map(await Promise.all(names.map(async (name) => [name, await loadPicture(name)])));
     await arrival;
     const picture = pictures.get(ground.art);
@@ -134,13 +136,7 @@ export async function createWorldStage(canvas, world, arrival) {
     if (frame) {
         const { width, height: tall, y, z } = world.frame;
         stage.panel('frame', [[-width / 2, y, z], [width / 2, y, z], [-width / 2, y + tall, z], [width / 2, y + tall, z]], frame);
-        // on a wide screen the rock goes on beside and above the opening: the rim of its picture, drawn out
-        const RIM = 0.01, FAR = 40, top = y + tall;
-        for (const side of [-1, 1]) {
-            const [from, to] = [(side * width) / 2, side * FAR].sort((a, b) => a - b), u = side < 0 ? [0, RIM] : [1 - RIM, 1];
-            stage.panel(`rock${side}`, [[from, y, z], [to, y, z], [from, top, z], [to, top, z]], frame, [u[0], 0, u[1], 1]);
-        }
-        stage.panel('rock', [[-FAR, top, z], [FAR, top, z], [-FAR, FAR, z], [FAR, FAR, z]], frame, [0, 0, RIM, RIM]);
+        surround(stage, world.frame, frame, pictures.get(ROCK));
     }
     for (const [index, thing] of world.things.entries()) {
         const image = pictures.get(thing.art);

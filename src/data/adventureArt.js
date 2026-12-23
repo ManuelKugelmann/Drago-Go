@@ -45,6 +45,7 @@ export const THING_ART = {
     bridge: { closed: 'adventure/bridge' },
     bush: { open: 'adventure/berry-bush-empty', closed: 'adventure/berry-bush' },
     boulder: { closed: 'adventure/boulder' },
+    creature: { open: 'adventure/creature-moss-happy', closed: 'adventure/creature-moss' },
     power: {
         ice: { open: 'adventure/spot-ice-floe' },
         water: { open: 'adventure/spot-stepping-stones' },
@@ -56,9 +57,14 @@ export const THING_ART = {
         cave: {
             bush: { open: 'adventure/cave-bush-empty', closed: 'adventure/cave-bush' },
             exit: { open: 'adventure/cave-exit-open', closed: 'adventure/cave-exit-closed' },
+            creature: { open: 'adventure/creature-glow-happy', closed: 'adventure/creature-glow' },
+        },
+        forest: {
+            creature: { open: 'adventure/creature-mushroom-happy', closed: 'adventure/creature-mushroom' },
         },
         snow: {
             bush: { open: 'adventure/snow-bush-empty', closed: 'adventure/snow-bush' },
+            creature: { open: 'adventure/creature-snow-happy', closed: 'adventure/creature-snow' },
         },
     },
 };
