@@ -1,7 +1,7 @@
 // The eye that looks down on a level at a slant, and the way from the screen back to a tile. Pure.
 // It never turns: it goes along with the dragon, so near things pass far ones.
 import { camera, project, rayThrough } from '../../scene3d/maths.js';
-import { passable } from '../rules.js';
+import { passable, thingAt } from '../rules.js';
 
 /** down: how steeply it looks, in degrees below level. far: tiles from the eye to the dragon. low: where the dragon stands, 0 middle .. 1 lower edge. */
 const EYE = { down: 40, far: 11, low: 0.16 };
@@ -36,6 +36,15 @@ export function screenOf(view, [x, y, z], { width, height }) {
 
 /** How far down in the picture the horizon lies, CSS px; above it (less than 0) while the eye looks down. */
 export const horizonOf = (view, size) => screenOf(view, [view.eye[0], view.eye[1], view.eye[2] - 1e4], size).y;
+
+const ASIDE = { free: 0.7, tight: 0.42 }; // tiles, by whether there is room beside it
+
+/** How far to the side (in tiles, left is less than 0) the dragon stands on a tile, so that what it stops in front of is not hidden behind it. */
+export function asideFrom(island, state, { x, y }) {
+    if (!thingAt(island, x, y - 1) || passable(island, state, x, y - 1)) return 0;
+    if (passable(island, state, x - 1, y)) return -ASIDE.free;
+    return passable(island, state, x + 1, y) ? ASIDE.free : -ASIDE.tight;
+}
 
 // The tile whose ground is seen at a point of the picture; null above the horizon.
 function groundTile(view, px, py, { width, height }, { heightOf }) {

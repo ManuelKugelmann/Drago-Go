@@ -91,7 +91,8 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   desert blows it away, mountain guards the sun. Three right gates make it ready; the child sets it off with the round button
   in the corner beside the sun, or leaves it. It works in the lanes only: tapped during a task it waits until the gates have
   gone. It helps a little and never wins alone: guessing by taps wins 10–12 % of the rounds with it and 8 % without (children
-  who tap late, 260 rounds a kind). No other game has powers yet. The picture behind the end (`game-ember.webp`) is the valley as the game painted it before the lanes
+  who tap late, 260 rounds a kind). No other game has powers yet. On a low,
+  wide window the three gates hang in one row under the task. The picture behind the end (`game-ember.webp`) is the valley as the game painted it before the lanes
   (`valley.js`), saved as a file.
 - **Drachen-Paare** (`pairs`): a memory board where a pair is two cards that belong together – term and
   result (maths, from the grade's own tasks, no result twice), word and article or word kind (German), German

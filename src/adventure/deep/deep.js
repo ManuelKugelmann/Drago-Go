@@ -9,10 +9,10 @@ import { drawEnding } from '../ending.js';
 import { SEAT, WAVES, asideAt, dragonAside, gazeAt, guardianAside, treeAside } from '../farewell.js';
 import { drawLight, lightTowards } from '../light.js';
 import { lookOf, speck, tileFor } from '../look.js';
-import { passable } from '../rules.js';
+import { passable, thingAt } from '../rules.js';
 import { drawStandingTile } from '../standing.js';
 import { drawThing } from '../things.js';
-import { eyeOn, horizonOf, screenOf, slantOf, tileUnder } from './eye.js';
+import { asideFrom, eyeOn, horizonOf, screenOf, slantOf, tileUnder } from './eye.js';
 import { BEYOND, HEIGHT, crownsOf, groundOf, heightAt, layerOf, sheetOf, sidesOf, topOf } from './land.js';
 import { FLAT, UPRIGHT, flatPicture, foamPicture, groundPicture, plainPicture, ringPicture, shadePicture, shadowPicture, uprightPicture } from './pictures.js';
 import { drawSky, drawStars } from './sky.js';
@@ -28,6 +28,7 @@ const WALL_SIDE = { tint: [0.72, 0.72, 0.78], rim: [[1.1, 1.1, 1.1], 0.05] }; //
 const PATIENCE = 600; // ms the level waits for its painted pictures, so it is not built twice; then it comes drawn in code
 const LIFT = 0.015; // what lies on the ground is a touch above it
 const DRAGON = 1.7; // tiles, the still picture
+const SIDESTEP = 0.09; // tiles a drawing, when it makes room for what is behind it
 const HOP = { still: 0.14, living: 0.05 }; // how high it hops from tile to tile: a dragon that moves its legs needs it less
 const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (thing.needs === 'ice' || thing.needs === 'water'));
 
@@ -49,7 +50,7 @@ export function createDeep(scene, { lost, ready }) {
     const plain = plainPicture(), shown = new Map(), upright = new Map(), standing = scene.pieces.filter(({ piece }) => piece.standing).map(({ piece }) => piece);
     if (look.closed) standing.push(...crownsOf(island, lie, (x, y) => speck(x, y, 11), CROWNS[look.closed]).map((tile) => ({ ...tile, kind: island.rocks === 'crystal' ? 'crystal' : 'tree' })));
     let waits = setTimeout(() => { waits = null; ready(); }, PATIENCE);
-    let waved = false, taller = tallerAt(0), size = null, view = null, drawn = null, dressed = null; // drawn: the state in the picture; dressed: the pictures the ground was made with
+    let waved = false, aside = 0, taller = tallerAt(0), size = null, view = null, drawn = null, dressed = null; // drawn: the state in the picture; dressed: the pictures the ground was made with
 
     function dress() {
         dressed = scene.art;
@@ -131,6 +132,14 @@ export function createDeep(scene, { lost, ready }) {
         return { ...dragon, ...moved(dragon, goes), facing: 1, hop: goes.x ? Math.sin(way * Math.PI) : 0 };
     }
 
+    // Where it stops it takes half a step to the side of what is behind it. Drawing by drawing, so it does not jump.
+    function stepAside(state, target) {
+        const behind = thingAt(island, state.x, state.y - 1), stops = !target || behind === thingAt(island, target.x, target.y);
+        const goal = behind && stops && !scene.ending && upright.has(behind.id) ? asideFrom(island, state, state) : 0;
+        aside += Math.max(-SIDESTEP, Math.min(SIDESTEP, goal - aside));
+        return aside;
+    }
+
     function dressDragon(dragon) {
         const { picture } = scene, wide = picture.width || picture.naturalWidth, high = picture.height || picture.naturalHeight;
         const x = dragon.x + 0.5, z = footAt(dragon) + 0.01, y = heightAt(heightOf, x, dragon.y + 0.5);
@@ -171,6 +180,7 @@ export function createDeep(scene, { lost, ready }) {
             dressThings(state);
             view = eyeOn(island, { x: dragon.x + 0.5, z: dragon.y + 0.5 }, size, up);
             if (scene.ending) dragon = makeRoom(state, dragon);
+            dragon = { ...dragon, x: dragon.x + stepAside(state, target) };
             dressDragon(dragon);
             stage.move('ring', target && [target.x + 0.5, heightOf(target.x, target.y) + LIFT, target.y + 0.55]);
             stage.look(view);

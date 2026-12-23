@@ -8,6 +8,7 @@ import { STORY } from '../data/story.js';
 import { newRecord, taskSolved } from '../care/care.js';
 import { earn } from '../care/growth.js';
 import { dragonImage, dragonReady } from '../dragons/canvas.js';
+import { asideFrom } from './deep/eye.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
@@ -245,7 +246,7 @@ async function playLevel({ friend, grade, level }) {
         happen(thing);
     }
     function visit(thing) {
-        if (thing.x !== state.x) facing = thing.x > state.x ? 1 : -1;
+        facing = Math.sign(thing.x - state.x || -asideFrom(island, state, state)) || facing; // it looks at the thing
         scene.walker?.stay(facing > 0 ? 'right' : 'left');
         draw();
         const plan = approach(island, state, thing, friend);

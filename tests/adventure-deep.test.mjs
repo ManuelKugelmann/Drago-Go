@@ -1,7 +1,7 @@
 // The slanted view of the adventure places: solid ground with soft edges, and taps that find what the child sees.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { eyeOn, horizonOf, screenOf } from '../src/adventure/deep/eye.js';
+import { asideFrom, eyeOn, horizonOf, screenOf } from '../src/adventure/deep/eye.js';
 import { HEIGHT, crownsOf, groundOf, heightAt, layerOf, sidesOf, topOf } from '../src/adventure/deep/land.js';
 import { lookOf, tileFor } from '../src/adventure/look.js';
 import { newState, passable, readIsland } from '../src/adventure/rules.js';
@@ -75,6 +75,13 @@ test('the dragon stays in the picture, wherever it stands', () => {
             }
         }
     }
+});
+
+test('the dragon stands beside what it stops in front of, on the side where there is room', () => {
+    const island = readIsland({ ...ISLANDS[0], rows: ['TTTTTTT', 'TC.G.CT', 'T..@..T', 'TTTTTTT'] }), state = newState(island), guardian = island.things.find(({ x }) => x === 3);
+    const at = (x, y) => Math.sign(asideFrom(island, state, { x, y }));
+    assert.deepEqual([at(1, 2), at(2, 2), at(3, 2), at(5, 2)], [1, 0, -1, -1]);
+    assert.equal(Math.sign(asideFrom(island, { ...state, done: { ...state.done, [guardian.id]: true } }, { x: 3, y: 2 })), 0, 'an opened guardian is walked through');
 });
 
 test('at the end of the story the eye looks up: sky over the horizon, the shrine and the dragon still in the picture', () => {
