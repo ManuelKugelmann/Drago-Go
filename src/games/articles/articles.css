@@ -57,3 +57,8 @@
 
 .sort-bin.picked { border-image: var(--frame-sign-dim); background: #b9aa9a padding-box; }
 .sort-bin.right { border-image: var(--frame-sign-good); background: #a5d08e padding-box; }
+
+/* held sideways (shell.css) */
+@media (min-width: 560px) and (max-height: 480px) {
+    .sort-word { min-height: 88px; }
+}

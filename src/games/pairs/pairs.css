@@ -52,3 +52,8 @@
     .pairs { gap: 6px; }
     .game .pairs-card { min-height: 48px; }
 }
+
+/* held sideways (shell.css) */
+@media (min-width: 560px) and (max-height: 480px) {
+    .game .pairs-card { min-height: min(84px, calc((var(--game-high) - 24px) / 4)); }
+}

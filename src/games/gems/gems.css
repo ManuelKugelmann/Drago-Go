@@ -104,3 +104,13 @@
     .gems-dragon.glad, .game .gems-stone.fresh, .game .gems-stone.no { animation: none; }
     .game .gems-stone { transition: none; }
 }
+
+/* held sideways (shell.css) */
+@media (min-width: 560px) and (max-height: 480px) {
+    .gems-board {
+        --gap: 2px !important; /* whatever was measured when the board began: its stones follow the window */
+        --stone: min(64px, calc((var(--game-high) + 2px) / var(--size) - 2px)) !important;
+    }
+    .game:has(.gems) .game-say { height: auto; font-size: 16px; }
+    .gems-ask { min-height: 0; font-size: 17px; }
+}
