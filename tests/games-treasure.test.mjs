@@ -127,6 +127,30 @@ test('points: never the origin, few easy ones, and where numbers below zero are 
     }
 });
 
+test('from grade 5 three clues of a round go the other way: the map shows the treasure, the child names its point', () => {
+    for (const grade of [1, 2, 3, 4]) for (const round of rounds(grade, 40)) assert.ok(round.clues.every((clue) => !clue.choices));
+    const first = new Set();
+    for (const [grade, more] of [[5, { closed: NO_MINUS }], [5, {}], [6, {}], [8, {}], [8, { fit: { across: 5, up: 7 } }]]) {
+        for (const round of rounds(grade, 300, more)) {
+            const reads = round.clues.filter((clue) => clue.kind === 'read');
+            assert.equal(reads.length, 3);
+            assert.notEqual(round.clues[0].kind, 'read', 'the first clue teaches the mark and the dig');
+            for (const clue of reads) {
+                assert.equal(clue.choices.length, 3);
+                assert.equal(clue.choices.filter((place) => isRight(clue, place)).length, 1);
+                assert.equal(new Set(clue.choices.map(({ x, y }) => `${x} ${y}`)).size, 3);
+                assert.ok(clue.choices.every((place) => inGrid(round.grid, place)), 'a number the map does not have gives itself away');
+                assert.deepEqual(clue.note.lines, ['(?|?)']);
+                assert.ok(clue.choices.some((place) => !isRight(clue, place) && place.x === clue.at.y && place.y === clue.at.x), 'the numbers exchanged are always offered');
+                assert.notEqual(Math.abs(clue.at.x), Math.abs(clue.at.y));
+                if (round.grid.fromX < 0) assert.ok(clue.choices.some((place) => !isRight(clue, place) && slip(clue, place) === 'sign'), 'and a sign turned, where there are signs');
+                first.add(clue.choices.findIndex((place) => isRight(clue, place)));
+            }
+        }
+    }
+    assert.deepEqual([...first].sort(), [0, 1, 2], 'the right one stands in every place');
+});
+
 test('lines come from grade 8: the treasure lies on the line at the x that is named', () => {
     assert.ok(!rounds(7).some((round) => round.clues.some((clue) => clue.kind === 'line')));
     const lines = rounds(8).flatMap((round) => round.clues.filter((clue) => clue.kind === 'line'));
@@ -199,13 +223,23 @@ test('nobody wins by one fixed mistake or by digging anywhere', () => {
         short: (clue) => (clue.legs ? gone(clue.start, clue.legs.map((leg) => ({ ...leg, steps: leg.steps - 1 }))) : { x: clue.at.x - Math.sign(clue.at.x), y: clue.at.y - Math.sign(clue.at.y) }),
         anywhere: (clue, grid, random) => ({ x: grid.fromX + Math.floor(random() * (grid.toX - grid.fromX + 1)), y: grid.fromY + Math.floor(random() * (grid.toY - grid.fromY + 1)) }),
     };
+    // reading a point: the child takes the choice its mistake leads to; where that is not offered it counts as right
+    const answer = (child, clue, grid, random) => {
+        const spot = child(clue, grid, random);
+        if (!clue.choices) return spot;
+        if (child === children.anywhere) return clue.choices[Math.floor(random() * clue.choices.length)];
+        return clue.choices.find((place) => place.x === spot.x && place.y === spot.y) ?? clue.at;
+    };
     for (const grade of GRADES) {
         rounds(grade, 300).forEach((round, seed) => {
             const random = seeded(seed + 1000);
             for (const [name, child] of Object.entries(children)) {
-                const right = round.clues.filter((clue) => isRight(clue, child(clue, round.grid, random))).length;
+                const right = round.clues.filter((clue) => isRight(clue, answer(child, clue, round.grid, random))).length;
                 assert.ok(right < NEEDED - 1, `${name} in grade ${grade}: ${right} right`);
             }
+            // who sets every point right but exchanges the numbers when reading does not win either, nor the other way round
+            const reads = round.clues.filter((clue) => clue.choices).length;
+            assert.ok(reads === 0 || (CLUES - reads < NEEDED && reads < NEEDED), `grade ${grade}: ${reads} to be read`);
         });
     }
     for (const round of rounds(6, 300)) assert.ok(round.clues.filter((clue) => clue.at.x >= 0 && clue.at.y >= 0).length < NEEDED - 1, 'overlooking every minus');

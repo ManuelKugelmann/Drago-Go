@@ -22,6 +22,8 @@ const DRAWN = {
     flag: '<circle r="3.5" fill="#5a4226"/><path d="M0 0V-24" stroke="#5a4226" stroke-width="2.5" stroke-linecap="round"/><path d="M1-24L15-19L1-13Z" fill="#e2493b" stroke="#8f2219" stroke-linejoin="round"/>',
     coin: '<circle r="10" fill="#f6c443" stroke="#9a6b12" stroke-width="2"/><circle r="5.5" fill="none" stroke="#fff3c4" stroke-width="1.5"/>',
     hole: '<ellipse cy="1" rx="13" ry="8.5" fill="#f7e6bb" stroke="#a5793f" stroke-width="1.2"/><ellipse rx="9.5" ry="5.6" fill="#8a5f34"/><ellipse cy="1.4" rx="7.5" ry="3.8" fill="#5b3a1c"/>',
+    // a treasure the map shows, for the child to read its point: thin, so the numbers on the axes beside it stay readable
+    cross: '<circle r="14" fill="none" stroke="rgb(255 210 63 / 0.75)" stroke-width="2.5"/><g fill="none" stroke-linecap="round"><path d="M-6-6L6 6M6-6L-6 6" stroke="#3a2418" stroke-width="8"/><path d="M-6-6L6 6M6-6L-6 6" stroke="#ffd23f" stroke-width="4"/></g>',
     // the cross of a treasure map, with a light rim: to be seen on sand, lines and pictures
     pick: '<circle r="16" fill="rgb(255 252 240 / 0.55)"/><g fill="none" stroke-linecap="round"><path d="M-8-8Q0-2 8.5 8M8-8.5Q1-1-8.5 8" stroke="#fffaf0" stroke-width="9"/><path d="M-8-8Q0-2 8.5 8M8-8.5Q1-1-8.5 8" stroke="#cf3527" stroke-width="5"/></g>',
 };
