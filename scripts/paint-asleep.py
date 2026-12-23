@@ -5,6 +5,7 @@
 # Run by hand after cut-dragons.py and cut-rig.py: python scripts/paint-asleep.py [species ...]
 # The first run keeps each picture as it was in scripts/asleep/ (<species>.webp asleep, <species>-<cell>.webp); every run
 # starts from there. After cutting a species anew delete its files there.
+# Do not run match-poses.py after this: it works points out from the boxes, and those include the wings now.
 import json, re, sys
 from multiprocessing import Pool
 from pathlib import Path
@@ -102,7 +103,7 @@ def stripes(sheet, asleep):
 
 def sitting_leaf(sheet, sitting):
     outline = [(55, 65), (130, 65), (130, 130), (119, 141), (110, 145), (98, 146), (70, 140)]
-    sitting.alpha_composite(laid(cut(cell(sheet, 'stand'), outline), (110, 142), (203, 405), 112, 0.72))
+    sitting.alpha_composite(laid(cut(cell(sheet, 'stand'), outline), (110, 142), (203, 400), 112, 0.72))
     return sitting
 
 def sitting_lily(sheet, sitting):
@@ -162,9 +163,11 @@ def paint(species):
         if special: picture = special(sheet, picture)
         x, y = PLACES[name]
         sheet.paste(picture, (x * CELL, y * CELL))
-        solid = np.asarray(picture)[..., 3] > 8
-        rows, columns = np.flatnonzero(solid.any(1)), np.flatnonzero(solid.any(0))
-        boxes[name] = [round(float(v) / CELL, 3) for v in (columns[0], rows[0], columns[-1] + 1, rows[-1] + 1)]
+        # the game sets a dragon on the ground and centres it by its box: the middle and the bottom stay those of the bare figure
+        left, _, right, bottom = Image.open(kept).getchannel('A').point(lambda a: 255 * (a > 8)).getbbox()
+        new_left, top, new_right, _ = picture.getchannel('A').point(lambda a: 255 * (a > 8)).getbbox()
+        wider = max(left - new_left, new_right - right, 0)
+        boxes[name] = [round(v / CELL, 3) for v in (left - wider, top, right + wider, bottom)]
     sheet.save(path, quality=84, alpha_quality=90, method=6)
     return species, boxes, path.stat().st_size
 
