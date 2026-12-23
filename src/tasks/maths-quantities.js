@@ -127,16 +127,19 @@ export function shapes(random, { from }) {
 }
 
 const SUMS = {
-    plus: (a, b) => [a + b, Math.abs(a - b), a + b + 10, a + b - 10],
+    plus: (a, b) => [a + b, Math.abs(a - b), a + b + 10, a + b - 10, a + b + 1],
     minus: (a, b) => [a - b, a + b, a - b + 10, a - b - 10, a - b + 1],
     times: (a, b) => [a * b, a + b, a * b + b, a * b - b],
-    divide: (a, b) => [a, a * b - b, a + 1, a - 1],
+    divide: (a, b) => [a, a * b - b, a + 1, a - 1, a + 2],
     price: (a, b) => [b, a * b - a, b + 1, b - 1]
 };
 const drawn = (random, range, step = 1) => (range.of ? pick(random, range.of) : stepped(random, ...range, step));
 
+// The units are words in the plural: no "1 Eier".
+const countable = (numbers, unit) => positive(numbers).filter((number) => number > 1 || unit.length <= 2);
+
 export function stories(random, { from }) {
     const { text, sum, a: as, b: bs, step, unit } = pick(random, STORIES.filter((story) => story.from <= from && (story.to ?? from) >= from));
     const a = drawn(random, as, step), b = drawn(random, bs, step), [right, ...wrong] = SUMS[sum](a, b);
-    return tapped(random, glued(text.replace('{a}', a).replace('{b}', b).replace('{n}', a * b)), of(right, unit), positive(wrong).map((number) => of(number, unit)));
+    return tapped(random, glued(text.replace('{a}', a).replace('{b}', b).replace('{n}', a * b)), of(right, unit), countable(wrong, unit).map((number) => of(number, unit)));
 }

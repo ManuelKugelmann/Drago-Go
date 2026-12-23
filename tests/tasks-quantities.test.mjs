@@ -57,6 +57,8 @@ test('word problems: whole results that a child can work out in its grade', () =
             const numbers = [...task.question.replace(/\u00a0/g, '').matchAll(/\d+/g), ...task.answer.replace(/\u00a0/g, '').matchAll(/^\d+/g)].map(Number);
             assert.ok(Math.max(...numbers) <= (row.from === 2 ? 100 : 1000), task.question);
             assert.ok(numbers.at(-1) >= 2, task.question);
+            assert.equal(task.choices.length, 3, task.question);
+            assert.ok(!task.choices.some((choice) => /^1\u00a0\p{L}{3}/u.test(choice)), `${task.question} ${task.choices.join(' | ')}`);
         }
     }
 });
