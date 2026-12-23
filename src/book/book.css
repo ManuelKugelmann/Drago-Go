@@ -77,6 +77,12 @@
     gap: 10px;
 }
 
+/* on tablets and desktops the four dragons of a kind stand side by side */
+@media (min-width: 760px) {
+    .book > * { max-width: 720px; }
+    .book-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
 .book-entry {
     padding: 10px 8px 12px;
     border-radius: 18px;

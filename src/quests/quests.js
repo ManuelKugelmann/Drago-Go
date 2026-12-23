@@ -59,6 +59,7 @@ export function openQuests() {
             const view = await questKeeper.view();
             if (!screen.isConnected) return;
             hello.textContent = view.first && !view.full ? FIRST_DAY.welcome : '';
+            if (hello.textContent) hello.insertAdjacentHTML('afterbegin', `${kitMark('star', '★')} `);
             hello.hidden = hello.textContent === '';
             list.replaceChildren(...view.goals.map(goalRow));
             says.textContent = view.full ? 'Alle Ziele geschafft! Morgen hängen neue hier.' : rewardText();

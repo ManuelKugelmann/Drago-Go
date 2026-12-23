@@ -112,7 +112,3 @@
     color: #3a2a1a;
     font-weight: 700;
 }
-.quests-hello::before {
-    content: '★ ';
-    color: #e0a11b;
-}
