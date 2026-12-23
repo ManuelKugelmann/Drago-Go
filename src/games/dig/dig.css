@@ -1,0 +1,145 @@
+/* "Steinschatz": the ground cut open with a scale at its side; below it the tools, a find's card, or three names */
+.game:has(.dig) {
+    background:
+        linear-gradient(rgb(24 16 10 / 0.6), rgb(24 16 10 / 0.42)),
+        var(--art, none) center / cover no-repeat,
+        var(--ground, #2a1d14);
+}
+
+/* the dragon's line keeps its rows (three on a narrow phone), so the cut below never jumps */
+.game:has(.dig) > .game-say { min-height: 2.5em; line-height: 1.25; text-wrap: balance; }
+@media (max-width: 330px) { .game:has(.dig) > .game-say { min-height: 3.75em; } }
+
+.dig { width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+
+/* the cut: a finger may land anywhere in it and drag the line */
+.dig-cut {
+    flex: 1 1 0;
+    min-height: 150px;
+    padding: 10px 0; /* room for the first and the last number of the scale */
+    container-type: size;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: ns-resize;
+    outline: none;
+}
+.dig.keys .dig-cut:focus-visible { outline: 3px solid #ffd76a; outline-offset: 2px; border-radius: 10px; }
+
+.dig-inner { position: relative; height: 100%; display: grid; grid-template-columns: 62px minmax(0, 1fr); }
+
+.dig-scale { position: relative; border-right: 3px solid #f3f7f4; }
+.dig-mark, .dig-flag { font-style: normal; }
+.dig-mark { position: absolute; right: 0; width: 6px; height: 0; border-top: 2px solid #f3f7f4; translate: 0 -1px; }
+.dig-mark.long { width: 11px; }
+.dig-mark b { position: absolute; right: 15px; top: 0; translate: 0 -55%; font-size: 14px; line-height: 1; font-weight: 700; color: #f3f7f4; text-shadow: var(--rim); white-space: nowrap; text-size-adjust: none; }
+/* a low cut has room for every second number only */
+@container (max-height: 300px) { .dig-mark.alt b { display: none; } }
+
+.dig-ground { position: relative; grid-area: 1 / 2; }
+.dig-ground > :first-child { border-top-right-radius: 10px; }
+.dig-layer.last { border-bottom-right-radius: 10px; }
+.dig-flags { position: relative; grid-area: 1 / 2; pointer-events: none; }
+.dig-sky { position: absolute; inset: 0 0 auto; background: linear-gradient(#bfe3f5, #e8f5fb); overflow: hidden; }
+.dig-tower { position: absolute; inset: 0; background: #8fa37a; clip-path: polygon(38% 100%, 78% 6%, 100% 30%, 100% 100%); } /* a hill: flags above the ground stand on it */
+.dig-layer { position: absolute; left: 0; right: 0; box-shadow: inset 0 2px 0 rgb(58 36 24 / 0.35); }
+.dig-layer span { position: absolute; left: 8px; top: 50%; translate: 0 -50%; font-size: 14px; line-height: 1; font-weight: 700; color: #3a2418; text-size-adjust: none; }
+.dig-layer.dark span { color: #f6ead6; }
+
+/* the hole that was dug, and what lay at its end */
+.dig-shaft { position: absolute; left: 50%; width: 26px; height: 0; translate: -50% 0; background: rgb(36 22 14 / 0.78); border-radius: 0 0 13px 13px; transition: height 0.4s ease-out; }
+.dig-found { position: absolute; left: 50%; width: 46px; height: 46px; translate: -50% -50%; border-radius: 50%; background: radial-gradient(#fff8dc 45%, rgb(255 248 220 / 0) 72%); }
+.dig-found svg, .dig-card svg, .dig-shelf svg { display: block; width: 100%; height: 100%; }
+
+/* a flag in the wall of the cut: a dashed line at its depth, its number on a pennant at the right */
+.dig-flag { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed #b3261c; }
+.dig-flag b {
+    position: absolute; right: 0; top: 0; translate: 0 -50%;
+    min-width: 30px; padding: 4px 8px 4px 16px;
+    background: #e2493b; color: #fff; font-size: 15px; line-height: 1; font-weight: 800; white-space: nowrap; text-size-adjust: none;
+    clip-path: polygon(0 50%, 12px 0, 100% 0, 100% 100%, 12px 100%);
+}
+.dig-flag.read b { font-size: 18px; }
+
+/* the line the child sets, with the depth written where the scale is */
+.dig-marker { position: absolute; left: 0; right: 0; height: 0; border-top: 3px solid #fff; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6)); pointer-events: none; }
+.dig-marker b {
+    position: absolute; left: 0; top: 0; translate: 0 -50%;
+    width: 59px; padding: 5px 0; border-radius: 8px;
+    background: #fff; color: #3a2418; font-size: 14px; line-height: 1; font-weight: 800; text-align: center; white-space: nowrap; text-size-adjust: none;
+}
+.dig-hint { position: absolute; left: 50%; top: 16px; translate: -50% 0; padding: 5px 10px; border-radius: 10px; background: #fff; color: #3a2418; font-size: 16px; line-height: 1.2; font-weight: 800; font-style: normal; white-space: nowrap; }
+/* while the first words stand at the line, the names of the layers wait */
+.dig-cut:has(.dig-hint:not([hidden])) .dig-layer span { visibility: hidden; }
+.dig-marker::after { content: ''; position: absolute; right: 50%; top: -1.5px; width: 22px; height: 22px; translate: 50% -50%; border-radius: 50%; background: #fff; border: 3px solid #3a2418; box-sizing: border-box; }
+
+/* the find, large, with its name and one sentence */
+.dig-card { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px 12px; border-radius: 14px; background: #f6ead6; color: #3a2418; }
+.dig-card svg { width: min(132px, 100%); height: auto; aspect-ratio: 1; flex: 0 1 auto; min-height: 56px; max-height: 132px; }
+.dig-card b { font-size: 22px; line-height: 1.15; }
+.dig-card p { margin: 0; font-size: 16px; line-height: 1.3; text-wrap: balance; }
+
+.dig-foot { flex: none; }
+.dig-tools, .dig-after { display: flex; gap: 8px; }
+.dig-fine { flex: none; width: 54px; min-height: 52px; padding: 0; touch-action: none; }
+.dig-fine svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+.dig-go, .dig-on { flex: 1; min-width: 0; min-height: 52px; padding: 0 6px; font-size: 19px; font-weight: 800; }
+.dig-open { flex: none; min-height: 52px; padding: 0 12px; font-size: 16px; }
+@media (max-width: 300px) { .dig-tools, .dig-after { gap: 6px; } .dig-fine { width: 50px; } .dig-open { padding: 0 8px; } }
+.dig-names { display: flex; flex-direction: column; gap: 6px; }
+.dig-names button { min-height: 48px; font-size: 17px; font-weight: 700; }
+.dig-names button.right { background: #3f9b52; color: #fff; opacity: 1; }
+.dig-names button.chosen:not(.right) { background: #c98f52; color: #fff; opacity: 1; }
+.dig [hidden] { display: none; }
+
+/* the shelf stands in the game's place; its list scrolls */
+.dig.shelved > :not(.dig-shelf) { display: none; }
+.dig-shelf { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; color: #f6ead6; text-align: left; }
+.dig-shelf h3 { flex: none; margin: 0; font-size: 18px; text-align: center; text-shadow: var(--rim); }
+.dig-shelf ul { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); align-content: start; gap: 6px; }
+.dig-shelf li { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 10px; align-items: center; padding: 6px 10px; border-radius: 12px; background: #f6ead6; color: #3a2418; }
+.dig-shelf li svg { grid-row: 1 / 3; width: 48px; height: 48px; }
+.dig-shelf li b { font-size: 16px; align-self: end; }
+.dig-shelf li span { font-size: 14px; line-height: 1.25; align-self: start; }
+.dig-shelf li.unknown { background: rgb(246 234 214 / 0.16); color: #f6ead6; }
+.dig-shelf li.unknown svg { opacity: 0.45; filter: grayscale(1); }
+.dig-shelf-shut { flex: none; min-height: 52px; font-size: 18px; font-weight: 800; }
+
+@media (prefers-reduced-motion: reduce) { .dig-shaft { transition: none; } }
+
+/* a small phone with its writing set large: less air */
+@media (max-height: 500px) {
+    .dig { gap: 5px; }
+    .dig-cut { padding: 8px 0; }
+    .dig-card { padding: 6px 10px; gap: 2px; }
+    .dig-card b { font-size: 19px; }
+    .dig-card p { font-size: 15px; }
+    .dig-names { gap: 4px; }
+}
+
+/* a phone held sideways: the tools on the left under the dragon's line, the cut on the right over the whole height */
+@media (min-width: 560px) and (max-height: 480px) {
+    .game:has(.dig) {
+        display: grid;
+        grid-template-columns: minmax(0, 300px) minmax(0, 420px);
+        grid-template-rows: repeat(6, max-content) minmax(max-content, 1fr);
+        justify-content: center;
+        justify-items: center;
+        gap: 5px clamp(12px, 2.6vw, 20px);
+        padding-left: max(var(--game-side), env(safe-area-inset-left));
+        padding-right: max(var(--game-side), env(safe-area-inset-right));
+    }
+    .game:has(.dig) > .game-stage:not([hidden]) {
+        grid-area: 1 / 1 / -1 / -1;
+        max-width: none;
+        display: grid;
+        grid-template: subgrid / subgrid;
+        gap: inherit;
+        justify-items: stretch;
+    }
+    .game:has(.dig) > .game-stage::before { content: ''; grid-area: 1 / 1 / 3 / 2; } /* the head and the line lie there */
+    .game-stage > .dig { display: contents; }
+
+    .game .game-stage .dig-foot { grid-area: 7 / 1 / 8 / 2; align-self: end; width: 100%; }
+    .game .game-stage :is(.dig-cut, .dig-card, .dig-shelf) { grid-area: 1 / 2 / -1 / 3; align-self: center; width: 100%; height: calc(100dvh - 16px); min-height: 0; }
+}
