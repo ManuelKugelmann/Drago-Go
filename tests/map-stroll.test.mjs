@@ -1,7 +1,7 @@
 // Dragons strolling on the map: where they may go, and where they are when. A made-up street in a public park in Munich.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { strollAt, strollSpots } from '../src/map/stroll.js';
+import { strollAt, strollSpots, viewOf } from '../src/map/stroll.js';
 import { createFrame } from '../src/map/tiles/frame.js';
 
 const AT = { lat: 48.1517, lon: 11.5923 }, frame = createFrame(AT);
@@ -42,4 +42,14 @@ test('strolling: it walks without a jump, stands about more than it walks, and v
     assert.ok(walking > 1200 && walking < 6000, String(walking));
     assert.equal(seen.size, 4, 'its place and three spots');
     assert.deepEqual(strollAt(5, 1234, []), { x: 0, y: 0, goes: null, gone: 0 });
+});
+
+test('strolling: who goes away shows its back, who comes shows its face, and nothing flickers in between', () => {
+    const turn = (angle) => [Math.cos(angle), Math.sin(angle)], north = [1, 0]; // the eye looks north, east is to the right
+    assert.deepEqual([[0, 1], [0, -1], [1, 0], [-1, 0], turn(0.8), turn(-0.8)].map((goes) => viewOf(goes, north)), ['halfBack', 'front', 'side', 'side', 'halfBack', 'side']);
+    // the same way, seen by an eye that looks south
+    assert.equal(viewOf([0, 1], [-1, 0]), 'front');
+    let now = 'side', changes = 0;
+    for (let i = 0; i < 400; i++) { const next = viewOf(turn(Math.PI / 6 + 0.05 * Math.sin(i)), north, now); if (next !== now) changes++; now = next; }
+    assert.ok(changes <= 1, String(changes));
 });

@@ -4,7 +4,7 @@ import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, PlaneGeome
 import { dragonImage, dragonReady } from '../../../dragons/canvas.js';
 import { createBlobs } from './blobs.js';
 import { figureMaterial, shared } from './materials.js';
-import { strollAt } from '../../stroll.js';
+import { TURNED, strollAt, viewOf } from '../../stroll.js';
 import { CELLS } from '../../three/sheet-cells.js';
 import { sizesOn } from '../../three/scale.js';
 import { LAYER } from './world.js';
@@ -15,6 +15,8 @@ const TAP_PX = 48;
 /** The feet of a dragon stand this share above the lower edge of its picture (compact still and strip, dragons/canvas.js). */
 const DRAGON_FOOT = 0.07;
 const HOP_SECONDS = 1.1;
+/** The strips a dragon can have: standing, and walking in all its views. */
+const STRIPS = ['idle', 'walking', ...TURNED];
 /** To turn round takes this long. */
 const TURN_SECONDS = 0.35;
 
@@ -52,24 +54,28 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
             one.y = one.home[1] + stroll.y;
             one.stroll = stroll;
         }
-        const goes = one.stroll?.goes, strip = (goes && one.walking) || one.idle;
+        const goes = one.stroll?.goes, view = goes ? viewOf(goes, [rx, ry], one.view) : 'side', wanted = one[view] ? view : 'side';
         // the pictures look to the right
         const sideways = goes ? goes[0] * rx + goes[1] * ry : one.near ? ((child.x - one.x) * rx + (child.y - one.y) * ry) / size.dragon : 0;
         if (Math.abs(sideways) > 0.25) one.facing = Math.sign(sideways);
-        const turned = side.value + Math.sign(one.facing - side.value) * Math.min(Math.abs(one.facing - side.value), (2 * dt) / TURN_SECONDS);
-        side.value = turned;
+        // it turns until only its edge is seen, and there one view takes over from the other
+        const to = wanted === one.view ? one.facing : 0;
+        side.value += Math.sign(to - side.value) * Math.min(Math.abs(to - side.value), (2 * dt) / TURN_SECONDS);
+        if (side.value === 0) one.view = wanted;
+        const strip = one[one.view] ?? ((goes && one.walking) || one.idle);
         if (!strip) return;
         if (picture.value !== strip.texture) {
             picture.value = strip.texture;
             film.value.y = strip.frames;
         }
-        const round = strip === one.walking ? one.stroll.gone / (strip.stride * size.dragon) : seconds / strip.seconds;
+        const round = strip !== one.idle ? one.stroll.gone / (strip.stride * size.dragon) : seconds / strip.seconds;
         film.value.x = Math.floor((round % 1) * strip.frames);
     }
 
     /** Back to the still picture: what moves is made anew when it is wanted. */
     function hush(one) {
-        for (const kind of ['idle', 'walking']) { one[kind]?.texture.dispose(); one[kind] = null; }
+        for (const kind of STRIPS) { one[kind]?.texture.dispose(); one[kind] = null; }
+        one.view = 'side';
         const { picture, film } = one.mesh.material.uniforms;
         picture.value = one.still;
         film.value.set(0, 1);
@@ -87,7 +93,7 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
         walking: () => [...all].some((one) => one.seen && one.stroll?.goes),
         /** element: the button. x, y: its place in the frame. look: { kind: 'dragon', dragon, canvas } or { kind: 'bush' | 'lure' }. */
         add(element, x, y, look) {
-            const one = { element, x, y, home: [x, y], kind: look.kind, near: false, resting: false, start: Math.random() * 3, facing: 1 };
+            const one = { element, x, y, home: [x, y], kind: look.kind, near: false, resting: false, start: Math.random() * 3, facing: 1, view: 'side' };
             hits.append(element);
             // the figure stands in the scene; the button itself is only there for the finger
             element.classList.toggle('map-hit', look.kind !== 'dragon' || Boolean(look.canvas));
@@ -116,7 +122,7 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
                     one.resting = resting;
                     if (changed && !one.mesh) replant();
                 },
-                /** strip: { canvas, frames, seconds, stride } (dragons/canvas.js); its canvas is used up. kind: 'idle' or 'walking'. */
+                /** strip: { canvas, frames, seconds, stride } (dragons/canvas.js); its canvas is used up. kind: 'idle', 'walking' (seen from the side) or one of TURNED (stroll.js). */
                 animate({ canvas, frames, seconds, stride }, kind = 'idle') {
                     one[kind]?.texture.dispose();
                     one[kind] = { texture: textureOf(canvas, true), frames, seconds, stride };
@@ -141,7 +147,7 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
                     element.remove();
                     if (!one.mesh) return replant();
                     scene.remove(one.mesh);
-                    for (const texture of [one.still, one.idle?.texture, one.walking?.texture]) texture?.dispose();
+                    for (const texture of [one.still, ...STRIPS.map((kind) => one[kind]?.texture)]) texture?.dispose();
                     one.mesh.material.dispose();
                     onChange();
                 }

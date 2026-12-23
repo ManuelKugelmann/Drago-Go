@@ -5,7 +5,7 @@ import { dragonImage, dragonStripSteps, natureOf } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { createCamp } from './camp.js';
 import { besideWay, standingPlace } from './standing.js';
-import { strollSpots } from './stroll.js';
+import { TURNED, strollSpots } from './stroll.js';
 import { startEncounter } from '../encounter/encounter.js';
 import { sceneFor } from '../encounter/place.js';
 import { SCENES } from '../data/scenes.js';
@@ -49,6 +49,8 @@ import { isPhone } from './three/scale.js';
 const VIEW_RADIUS_M = 350;
 /** Up to this distance they breathe and stroll; farther away they stand still. */
 const LIVELY_M = 230;
+/** So close one sees whether a dragon that walks shows its back or its face: only there it gets these views. */
+const TURNED_M = 120;
 const REFRESH_MS = 15000;
 /** The drawn dragon, where none can be painted. */
 const MARKER_PX = 76;
@@ -379,12 +381,12 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     function nextStrip() {
         const job = waiting.shift();
         if (!job) { working = false; return; }
-        const { entry, wish, action } = job, { dragon, element, stood } = entry;
+        const { entry, wish, action, view: seen } = job, { dragon, element, stood } = entry;
         const later = () => (window.requestIdleCallback ?? ((run) => setTimeout(run, 60)))(nextStrip);
         if (!element.isConnected || entry.lively !== wish) return later();
         let strip;
         try {
-            strip = dragonStripSteps(dragon, picturePx(), { compact: true, growth: 0, mood: natureOf(dragon), action, frames: stripFrames(action) });
+            strip = dragonStripSteps(dragon, picturePx(), { compact: true, growth: 0, mood: natureOf(dragon), action, view: seen, frames: stripFrames(action) });
         } catch (error) {
             console.warn(error); // the still stays
             return later();
@@ -400,10 +402,12 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             }
             if (more) return requestAnimationFrame(paint);
             if (element.isConnected && entry.lively === wish) {
-                stood.animate(strip, action ? 'walking' : 'idle');
+                stood.animate(strip, seen ?? (action ? 'walking' : 'idle'));
                 // it sets off when it can walk; who has nowhere to go needs no second strip
-                if (action) stood.roam(job.spots, dragon.seed >>> 0);
-                else if (!calm) {
+                if (action && !seen) {
+                    stood.roam(job.spots, dragon.seed >>> 0);
+                    entry.roams = wish;
+                } else if (!action && !calm) {
                     const spots = strollSpots(view, dragon);
                     if (spots.length) waiting.push({ entry, wish, action: 'walk', spots });
                 }
@@ -416,11 +420,19 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     function animate(entry) {
         if (calm || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
         entry.lively = {};
-        waiting.push({ entry, wish: entry.lively });
-        if (!working) {
-            working = true;
-            (window.requestIdleCallback ?? ((run) => setTimeout(run, 60)))(nextStrip);
-        }
+        order({ entry, wish: entry.lively });
+    }
+    /** It walks close by: from now on it shows its back when it goes away and its face when it comes. */
+    function turnRound(entry) {
+        if (calm || !entry.lively || entry.roams !== entry.lively || entry.turns === entry.lively || fidelity() === 'light') return;
+        entry.turns = entry.lively;
+        for (const view of TURNED) order({ entry, wish: entry.lively, action: 'walk', view });
+    }
+    function order(job) {
+        waiting.push(job);
+        if (working) return;
+        working = true;
+        (window.requestIdleCallback ?? ((run) => setTimeout(run, 60)))(nextStrip);
     }
 
     /** Brings the dragons on the map in line with place and time. */
@@ -451,6 +463,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             entry.stood.set({ near: away <= reach });
             // the strips of a dragon take more memory than all else about it: only who is near enough to be seen well has them
             if (away < LIVELY_M && !entry.lively) animate(entry);
+            else if (away < TURNED_M) turnRound(entry);
             else if (away > LIVELY_M * 1.3 && entry.lively) { entry.lively = null; entry.stood.hush(); }
         }
         for (const [id, entry] of shown) {

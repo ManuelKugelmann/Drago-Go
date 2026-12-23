@@ -177,7 +177,7 @@ export function groundMaterial(skins, bare = false) {
                 // far away the brush strokes grow calm, or a wide meadow looks woven
                 c = mix(c, vColor, 0.6 * smoothstep(170.0, 480.0, length(vSeen)));
                 if (surface == ${SURFACE.grass}.0 || surface == ${SURFACE.wood}.0) c = slopes(c, vAt, hill.y, vDown);
-                if (weather.w > 0.01 && surface != ${SURFACE.water}.0) c = snowed(c, skin(${SURFACE.grass}.0, vAt * 0.7).g, surface == ${SURFACE.border}.0 ? 0.55 : surface == ${SURFACE.paving}.0 || surface == ${SURFACE.gravel}.0 || surface == ${SURFACE.earth}.0 ? 0.5 : 0.12);
+                if (weather.w > 0.01 && surface != ${SURFACE.water}.0) c = snowed(c, skin(${SURFACE.grass}.0, vAt * 0.7).g, surface == ${SURFACE.border}.0 ? 0.2 : surface == ${SURFACE.paving}.0 || surface == ${SURFACE.gravel}.0 || surface == ${SURFACE.earth}.0 ? 0.5 : 0.12);
                 c = hazed(c * clouds(vAt) * sunlit(surface == ${SURFACE.water}.0 ? 0.3 * hill.x : hill.x));
                 // the ring: how far the child reaches
                 float off = length(vAt - reach.xy) - reach.z, soft = fwidth(off);
@@ -216,7 +216,7 @@ export function houseMaterial(skins) {
                     vec3 paint = skin(surface, vUv), c = vColor * paint;
                     // a roof is darker towards the eaves, and its ridge catches the light
                     if (surface == ${SURFACE.tiles}.0 || surface == ${SURFACE.shingles}.0) { float up = vMark.w / 255.0; c *= 0.86 + 0.2 * smoothstep(0.0, 0.5, up) + 0.3 * near * smoothstep(0.94, 0.99, up); c = snowed(c, paint.g, 0.1); }
-                    else if (surface == ${SURFACE.paving}.0) c = snowed(c, paint.g, 0.3);
+                    else if (surface == ${SURFACE.paving}.0 || surface == ${SURFACE.lid}.0) c = snowed(c, paint.g, 0.3);
                     gl_FragColor = vec4(hazed(c * clouds(vAt)), 1.0); return;
                 }
                 // the painting has four floors; above them the upper three come again, for there is only one ground floor

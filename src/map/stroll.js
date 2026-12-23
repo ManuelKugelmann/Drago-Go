@@ -67,3 +67,16 @@ export function strollAt(seed, seconds, spots) {
     const there = t < back, share = soft((t - (there ? out : back)) / walk), at = there ? share : 1 - share, to = there ? 1 : -1;
     return { x: x * at, y: y * at, goes: [(to * x) / long, (to * y) / long], gone: share * long };
 }
+
+/** The views a walking dragon has besides the one from the side (dragons/canvas.js). */
+export const TURNED = ['halfBack', 'front'];
+
+/**
+ * How one sees a dragon that walks this way: from the side, half from behind, or from the front. goes, right: directions on the
+ * ground, where it goes and what is "to the right" for the eye. now: how it is seen already; it keeps that a little longer.
+ */
+export function viewOf(goes, [rx, ry], now = 'side') {
+    const away = goes[1] * rx - goes[0] * ry, least = (view, from) => (now === view ? from - 0.12 : from);
+    if (away > least('halfBack', 0.5)) return 'halfBack';
+    return -away > least('front', 0.75) ? 'front' : 'side';
+}
