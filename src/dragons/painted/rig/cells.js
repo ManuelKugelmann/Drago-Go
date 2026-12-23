@@ -6,7 +6,7 @@ import { blendOf, fieldsBetween, netOver } from '../morph.js';
 import { gapeOf } from '../mouth.js';
 import { placesOf } from '../shape.js';
 import { wingPlaces } from '../wings.js';
-import { netOnPose, tintOn } from '../worn.js';
+import { tintOn, wornOn } from '../worn.js';
 import { drawRig } from './draw.js';
 import { turnOf, unitOf } from './marks.js';
 import { clean, drawer, FOOT, paintNet } from './tool.js';
@@ -18,7 +18,7 @@ const jawOf = (index, [[x, y], line], open) => ({ eye: [((index % SHEET.columns)
 
 /**
  * parts: { image, rig }, image: the sheet, boxes and points: of the species, bend: (share of width, share of height, frame, cell) -> [dx, dy] as shares of the figure.
- * own: { body, mouth, line, spots, dressed } as for drawRig; seated: [eye, line] of the mouth in the sitting picture; dressed: [{ thing, image, grows, species }], what is laid on its head.
+ * own: { body, mouth, line, spots, dressed } as for drawRig; seated: [eye, line] of the mouth in the sitting picture; dressed: of dressingOf (sheets.js), what grows and lies on its head.
  * -> draw(frame, size, tint) with size: px per cell, for a pose or the way between two; it gives the same as drawRig, null without WebGL
  */
 export function createMorph(parts, image, boxes, points, bend, own) {
@@ -55,16 +55,16 @@ export function createMorph(parts, image, boxes, points, bend, own) {
         const key = morph ? `${cell} ${morph.from} ${morph.to}` : cell;
         if (!nets.has(key)) {
             const net = netOver(boxes[cell]), at = net.points.map((point) => swell(point, places[cell]));
-            nets.set(key, { ...net, points: at, ways: field ? at.map(field) : null, worn: own.dressed.map((one) => ({ of: one, ...wornOn(one, cell, field) })) });
+            nets.set(key, { ...net, points: at, ways: field ? at.map(field) : null, worn: wornOn(own.dressed, cell).map((one) => bentLike(one, cell, field)) });
         }
         return nets.get(key);
     }
 
     // The net of what it wears, with the same bends as the picture under it.
-    function wornOn({ thing, species }, cell, field) {
-        const [l, t, r, b] = boxes[cell], { points: spots, uv, triangles } = netOnPose(thing, species, cell);
+    function bentLike({ points: spots, ...one }, cell, field) {
+        const [l, t, r, b] = boxes[cell];
         const at = spots.map(([x, y]) => swell([x - (l + r) / 2, y - b], places[cell]));
-        return { points: at, shares: spots.map(([x, y]) => [(x - l) / (r - l), (y - t) / (b - t)]), ways: field ? at.map(field) : null, uv, triangles };
+        return { ...one, points: at, shares: spots.map(([x, y]) => [(x - l) / (r - l), (y - t) / (b - t)]), ways: field ? at.map(field) : null };
     }
 
     // Where its markings hang in the sheet.
@@ -85,8 +85,10 @@ export function createMorph(parts, image, boxes, points, bend, own) {
             return at;
         };
         net.uv ??= Float32Array.from(net.shares.flatMap(([u, v]) => [((index % SHEET.columns) + l + u * (r - l)) / SHEET.columns, (Math.floor(index / SHEET.columns) + t + v * (b - t)) / SHEET.rows]));
+        const dressed = (behind) => { for (const one of net.worn) if (one.behind === behind) paintNet(tool, one.image, { at: placed(one), uv: one.uv, triangles: one.triangles, zoom, tint: tintOn(one, tint), show }); };
+        dressed(true);
         paintNet(tool, image, { at: placed(net), uv: net.uv, feet: [((index % SHEET.columns) + (l + r) / 2) / SHEET.columns, (Math.floor(index / SHEET.columns) + b) / SHEET.rows], triangles: net.triangles, zoom, tint, show, marks: tint.marks ? marksIn(cell, index) : null, jaw: cell === 'sit' && frame.mouth > 0.01 ? jawOf(index, own.seated, frame.mouth) : null });
-        for (const one of net.worn) paintNet(tool, one.of.image, { at: placed(one), uv: one.uv, triangles: one.triangles, zoom, tint: tintOn(one.of, tint), show });
+        dressed(false);
     }
 
     return function draw(frame, size, tint) {

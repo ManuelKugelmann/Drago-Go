@@ -2,7 +2,7 @@
 import { SKULLS, SOCKETS } from '../../../data/dragonHeads.js';
 
 const FINE = 10, EVEN = 80; // so many steps from one measured point to the next; so many on the whole line
-const TURNED = ['front', 'halfBack', 'back'];
+export const TURNED = ['front', 'halfBack', 'back'];
 
 /** The line of the skull through its measured points, rounded (Catmull-Rom), as EVEN places equally far from each other. */
 export function lineThrough(points) {
@@ -26,7 +26,7 @@ export function lineThrough(points) {
     });
 }
 
-/** A head in one painting. -> { line, wide: its chord, sockets, spot(along, deep): { at, out } with deep in chords and out the direction straight outwards }, null: nothing can grow here */
+/** A head in one painting. -> { line, wide: its chord, turned: seen from the front or from behind, sockets, spot(along, deep): { at, out } with deep in chords and out the direction straight outwards }, null: nothing can grow here */
 export function headOf(species, picture) {
     const points = SKULLS[species]?.[picture];
     if (!points) return null;
@@ -36,5 +36,5 @@ export function headOf(species, picture) {
         const far = Math.hypot(after[0] - before[0], after[1] - before[1]), x = -(after[1] - before[1]) / far, y = (after[0] - before[0]) / far;
         return { at: [a[0] + (b[0] - a[0]) * t - x * deep * wide, a[1] + (b[1] - a[1]) * t - y * deep * wide], out: (Math.atan2(-y, x) * 180) / Math.PI };
     };
-    return { line, wide, spot, sockets: SOCKETS[TURNED.includes(picture) ? picture : 'side'] };
+    return { line, wide, spot, turned: TURNED.includes(picture), sockets: SOCKETS[TURNED.includes(picture) ? picture : 'side'] };
 }

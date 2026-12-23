@@ -1,0 +1,56 @@
+// What grows on the head of a dragon as two small pictures for every way it is seen, one behind the head and one on it, with the nets that carry them (as worn.js does for what is worn).
+import { GROWN, SKULLS } from '../../../data/dragonHeads.js';
+import { COLOURS } from '../../../data/dragonColours.js';
+import { createShelf } from '../../../shelf.js';
+import { coloursOf, labOf, recolour, rgbOf } from '../colours.js';
+import { netOver } from '../morph.js';
+import { fitOf } from '../worn.js';
+import { grow } from './grow.js';
+import { headOf, TURNED } from './place.js';
+
+const SHARP = 1.5; // px of these pictures per px of the cell
+const CELL = 448, VIEW = 320, INK = 2.15, INK_VIEW = 1.8;
+const ROOM = { left: 0.95, right: 0.75, up: 0.95, down: 0.4, nape: 0.85 }; // round the line of the skull, chords; nape: down, from behind
+const AGES = 4; // so many steps from young to grown
+const YOUNG = 0.3;
+
+/** What grows on this dragon's head instead of its painted horns, null: nothing. */
+export const grownOn = ({ species, look }) => (Object.hasOwn(GROWN, look?.horns ?? '') && Object.hasOwn(SKULLS, species) ? GROWN[look.horns] : null);
+
+/** The colours of the parts, from those this dragon has: its own horn colour, but matt, darker at the root and worn pale at the tip. full: as strong as its horns were painted. */
+export function tonesOf(dragon, full) {
+    const own = COLOURS[dragon.species], colours = coloursOf(dragon);
+    const seen = (lab) => { const pixel = [...rgbOf(lab).map((v) => v * 255), 255]; if (colours) recolour(pixel, colours.table); return pixel.slice(0, 3); };
+    const [painted, a, b] = labOf(seen(own.horns).map((v) => v / 255)), light = painted + (full ? 0.05 : 0), keeps = full ? 1 : 0.7, tone = (l, share, warm) => rgbOf([Math.min(0.92, Math.max(0.2, l)), a * share * keeps, b * share * keeps + warm]).map((v) => v * 255);
+    const skin = seen(own.body), shade = seen(own.shade);
+    return { skin, shade, root: tone(light - 0.2, 0.8, 0.008).map((v, k) => v * 0.65 + shade[k] * 0.35), dark: tone(light - 0.13, 0.9, 0.004), horn: tone(light, 1, 0.004), light: tone(light + 0.22, 0.45, 0.026) };
+}
+
+const pictures = createShelf(24);
+
+function layerOf(dragon, grown, picture, behind, age) {
+    const key = [dragon.species, dragon.look.horns, dragon.look.element, dragon.look.style, picture, behind, age].join(' ');
+    return pictures.get(key, () => {
+        const head = headOf(dragon.species, picture), xs = head.line.map(([x]) => x), ys = head.line.map(([, y]) => y), { wide } = head;
+        const left = Math.min(...xs) - ROOM.left * wide, top = Math.max(0, Math.min(...ys) - ROOM.up * wide), right = Math.max(...xs) + ROOM.right * wide, bottom = Math.max(...ys) + (picture === 'back' || picture === 'halfBack' ? ROOM.nape : ROOM.down) * wide;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.ceil((right - left) * SHARP);
+        canvas.height = Math.ceil((bottom - top) * SHARP);
+        const ctx = canvas.getContext('2d');
+        ctx.scale(SHARP, SHARP);
+        ctx.translate(-left, -top);
+        return grow(ctx, head, grown, behind, tonesOf(dragon, grown.full), TURNED.includes(picture) ? INK_VIEW : INK, age) ? { image: canvas, box: [left, top, right, bottom] } : null;
+    });
+}
+
+/** growth: 0..1. -> [{ behind, on(picture) }] like dressingOf in sheets.js, picture: a cell of the sheet or a view */
+export function layersOn(dragon, growth = YOUNG) {
+    const grown = grownOn(dragon), age = Math.round(Math.max(0, (growth - YOUNG) / (1 - YOUNG)) * AGES) / AGES;
+    return [true, false].map((behind) => ({ behind, grows: false, on(picture) {
+        const turned = TURNED.includes(picture), from = turned ? picture : 'stand', layer = layerOf(dragon, grown, from, behind, age);
+        if (!layer) return null;
+        // sitting or lying it is the head it has when it stands, only turned
+        const { box: [left, top, right, bottom] } = layer, { shares, triangles } = netOver(layer.box), fit = turned || !SKULLS[dragon.species][picture] ? (at) => at : fitOf(headOf(dragon.species, 'stand').line, headOf(dragon.species, picture).line), side = turned ? VIEW : CELL;
+        return { image: layer.image, uv: Float32Array.from(shares.flat()), triangles, points: shares.map(([u, v]) => fit([left + u * (right - left), top + v * (bottom - top)]).map((at) => at / side)) };
+    } }));
+}

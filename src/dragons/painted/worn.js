@@ -1,6 +1,7 @@
 // What a dragon wears and which horns it has (dragon.look.wears, .horns; data/dragonDressing.js): a small picture that was cut out of the painting of
 // another species, laid on its head by the points that match in all paintings. Pure.
 import { DRESSING, HEADS } from '../../data/dragonDressing.js';
+import { SKULLS } from '../../data/dragonHeads.js';
 import { POINTS } from '../../data/dragonPoints.js';
 import { HORNS } from '../../data/dragonWears.js';
 
@@ -10,7 +11,7 @@ const HOLDS = ['horn', 'eye', 'snout', 'chin']; // these places of the head say 
 
 /** The names of what is laid on this dragon's head, the lowest first: its horns, then what it wears. What it was painted with it has already; what was drawn for it (drawn: true) it has not. */
 export function wornBy({ species, look }) {
-    const horns = Object.hasOwn(HORNS, look?.horns ?? '') ? HORNS[look.horns] : null;
+    const horns = Object.hasOwn(HORNS, look?.horns ?? '') && !Object.hasOwn(SKULLS, species) ? HORNS[look.horns] : null; // else they grow there (heads/)
     return [...new Set([horns, look?.wears].flat())].filter((thing) => thing && Object.hasOwn(DRESSING, thing) && (DRESSING[thing].drawn || DRESSING[thing].of !== species));
 }
 
@@ -58,3 +59,6 @@ export function netOnPose(thing, species, cell) {
     const net = netOfThing(thing, 'side'), fit = fitOf(holds.map((name) => from[name]), holds.map((name) => to[name]));
     return { ...net, points: net.points.map(fit) };
 }
+
+/** What of all that (dressingOf in sheets.js) is to be seen in this picture, with its net there. -> [{ grows, behind, image, points, uv, triangles }] */
+export const wornOn = (dressing, picture) => dressing.map(({ grows, behind, on }) => { const net = on(picture); return net && { grows, behind, ...net }; }).filter(Boolean);

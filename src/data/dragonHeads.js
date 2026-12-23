@@ -12,11 +12,24 @@ export const SKULLS = {
     },
 };
 
+/**
+ * What can grow there instead of the horns a dragon was painted with (dragon.look.horns). pair, one: horns in the sockets near and far, and brow: { grain: ringed | faceted | grooved (heads/horn.js),
+ * long, wide, bend, blunt, barrel, skinned, tines, ahead: what is different from the front and from behind, out: so much nearer to the line }; shield, cap, fringe: true. full: as large and as strongly coloured as it says, on the young too.
+ */
+export const GROWN = {
+    big: { full: true, pair: { grain: 'ringed', long: 0.8, wide: 0.44, bend: 6, turn: 20, blunt: 0.25, barrel: 1, skinned: 0.07, ahead: { long: 0.62, wide: 0.38, turn: 26, bend: -58, out: 0.05 } } },
+    slate: { pair: { grain: 'faceted', long: 0.47, wide: 0.27, bend: -10 } },
+    comb: { one: { grain: 'grooved', long: 0.36, wide: 0.2, bend: 14 }, fringe: true },
+    crown: { pair: { grain: 'ringed', long: 0.42, wide: 0.22, bend: 34 }, one: { grain: 'ringed', long: 0.27, wide: 0.17, bend: 16 }, cap: true },
+    shield: { pair: { grain: 'grooved', long: 0.36, wide: 0.2, bend: 24 }, shield: true },
+    antlers: { pair: { grain: 'grooved', long: 0.62, wide: 0.15, bend: 44, tines: [{ t: 0.2, turn: -62, long: 0.36, wide: 0.72, bend: -34 }, { t: 0.5, turn: -58, long: 0.42, wide: 0.66, bend: -30 }] } },
+};
+
 // The sockets, in terms of that line, so they fit every head. along: 0..1 on the line, deep: how far inside it, turn: degrees against the way straight out (more leans back, or to the left), size: share,
 // side: which way a horn bends (-1 the other way), behind: its root is hidden behind the head. All lengths are shares of the line's chord (from its first to its last point).
 export const SOCKETS = {
     side: {
-        near: { along: 0.64, deep: 0.075, turn: -4, size: 1, side: 1 },
+        near: { along: 0.65, deep: 0.075, turn: -4, size: 1, side: 1 },
         far: { along: 0.2, deep: 0.05, turn: 40, size: 0.86, side: 1, behind: true },
         brow: { along: 0.13, deep: 0.07, turn: -4, size: 0.8, side: 1 },
         shield: { from: 0.34, to: 1, deep: 0.04, long: 0.36, lean: 10, behind: true },
@@ -37,7 +50,7 @@ export const SOCKETS = {
         brow: { along: 0.66, deep: 0.02, turn: 0, size: 0.6, side: 1, behind: true },
         shield: { from: 0.27, to: 1, deep: 0.36, long: 0.66, lean: 0 },
         cap: { from: 0.3, to: 0.97, deep: 0.36 },
-        fringe: { at: 0.55, down: 1.02, long: 0.3, lean: -8 },
+        fringe: { at: 0.55, down: 1.06, long: 0.3, lean: -8 },
     },
     back: {
         near: { along: 0.75, deep: 0.15, turn: -18, size: 1.1, side: 1 },
@@ -45,6 +58,6 @@ export const SOCKETS = {
         brow: { along: 0.5, deep: 0.02, turn: 0, size: 0.6, side: 1, behind: true },
         shield: { from: 0, to: 1, deep: 0.36, long: 0.7, lean: 0 },
         cap: { from: 0.06, to: 0.94, deep: 0.36 },
-        fringe: { at: 0.5, down: 1.08, long: 0.3, lean: 0 },
+        fringe: { at: 0.5, down: 1.16, long: 0.3, lean: 0 },
     },
 };

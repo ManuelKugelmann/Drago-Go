@@ -5,28 +5,43 @@ import { BOXES, RIGGED } from '../../data/dragonArt.js';
 import { createShelf } from '../../shelf.js';
 import { sizeOf, unpacked } from '../../unpacked.js';
 import { recolourHorns } from './colours.js';
+import { withBareHead, withBareHeights } from './heads/bare.js';
+import { grownOn, layersOn } from './heads/layers.js';
 import { giveRelief, hasRelief } from './rig/relief.js';
 import { drawerReady } from './rig/tool.js';
-import { VIEW } from './views.js';
-import { wornBy } from './worn.js';
+import { VIEW, VIEWS } from './views.js';
+import { netOnPose, netOnView, wornBy } from './worn.js';
 
 const KEPT = 8; // species
-const sheets = createShelf(KEPT), turns = createShelf(KEPT), rigs = createShelf(KEPT), dressing = createShelf(KEPT);
+const sheets = createShelf(KEPT), turns = createShelf(KEPT), rigs = createShelf(KEPT), dressing = createShelf(KEPT), pieces = createShelf(KEPT);
 const address = (path) => `${import.meta.env.BASE_URL}art/dragons/${path}`;
+
+// Where other horns grow, the painted ones are taken off: such a dragon has pictures of its own beside those of its species.
+const keyOf = (dragon) => (grownOn(dragon) ? `${dragon.species} bare` : dragon.species);
+const piecesFor = (dragon) => (grownOn(dragon) ? pieces.get(dragon.species, () => unpacked(address(`bare/${dragon.species}.webp`)).catch(() => { pieces.drop(dragon.species); return null; })) : Promise.resolve(null));
+const bared = new WeakSet(); // the paintings without their horns
+async function pictured(dragon, kind, path) {
+    const [image, found] = await Promise.all([unpacked(address(path)), piecesFor(dragon)]);
+    if (!found) return image;
+    const bare = withBareHead(image, found, dragon.species, kind);
+    bared.add(bare);
+    return bare;
+}
 
 /** Whether this dragon has a painting. */
 export const isPainted = (dragon) => Object.hasOwn(BOXES, dragon.species);
 
 /** -> { image, state: 'loading' | 'ready' | 'failed', ready } of a painted dragon; the first call starts loading. `ready` tells whether it worked, `image` is there from then on. */
-export function sheetOf({ species }) {
-    return sheets.get(species, () => {
+export function sheetOf(dragon) {
+    const key = keyOf(dragon);
+    return sheets.get(key, () => {
         const sheet = { image: null, state: 'loading' };
-        sheet.ready = unpacked(address(`${species}.webp`)).then((image) => {
+        sheet.ready = pictured(dragon, 'cells', `${dragon.species}.webp`).then((image) => {
             Object.assign(sheet, { image, state: 'ready' });
             return true;
         }, () => {
             sheet.state = 'failed';
-            sheets.drop(species); // the next dragon of the species tries again
+            sheets.drop(key); // the next dragon of the species tries again
             return false;
         });
         return sheet;
@@ -38,16 +53,16 @@ const STANDS = 0.4; // height of the standing dragon, share of the sheet's
 /** The heights of a painting (rig/relief.js), for a dragon whose element shapes its skin. -> a promise of what was given */
 async function withForms({ species, look }, kind, painting, tall, given = painting) {
     if (!painting || !hasRelief(look)) return given;
-    if (!formed.has(painting)) formed.set(painting, unpacked(address(`relief/${kind}/${species}.webp`)).then((heights) => giveRelief(painting, heights, tall), () => { formed.delete(painting); }));
+    if (!formed.has(painting)) formed.set(painting, unpacked(address(`relief/${kind}/${species}.webp`)).then((heights) => giveRelief(painting, bared.has(painting) ? withBareHeights(heights, species, kind, sizeOf(painting)) : heights, tall), () => { formed.delete(painting); }));
     await formed.get(painting);
     return given;
 }
 
 /** The strip with the other views of this dragon's species (views.js): a promise of the image, null where there is none. */
 export function turnsOf(dragon) {
-    const { species } = dragon;
+    const { species } = dragon, key = keyOf(dragon);
     if (!RIGGED.includes(species)) return Promise.resolve(null);
-    const drawn = drawerReady(), loading = turns.get(species, () => unpacked(address(`turns/${species}.webp`)).catch(() => { turns.drop(species); return null; }));
+    const drawn = drawerReady(), loading = turns.get(key, () => pictured(dragon, 'turns', `turns/${species}.webp`).catch(() => { turns.drop(key); return null; }));
     return Promise.all([loading, drawn]).then(([strip]) => withForms(dragon, 'turns', strip, VIEW.tall));
 }
 
@@ -66,19 +81,28 @@ function grown(image, species) {
 function pictureOf(thing, species) {
     const { grows = false } = DRESSING[thing], key = grows ? `${thing} ${species}` : thing;
     return dressing.get(key, () => unpacked(address(`worn/${thing}.webp`))
-        .then((image) => ({ thing, image: grows ? grown(image, species) : image, grows }), () => { dressing.drop(key); return null; }));
+        .then((image) => {
+            const picture = grows ? grown(image, species) : image;
+            return { grows, behind: false, on: (seen) => { const net = VIEWS.includes(seen) ? netOnView(thing, species, seen) : netOnPose(thing, species, seen); return net && { ...net, image: picture }; } };
+        }, () => { dressing.drop(key); return null; }));
 }
 
-/** What is laid on this dragon's head (worn.js): a promise of [{ thing, image, grows }], the lowest first. grows: it takes on all the colours the dragon has. */
-export const dressingOf = (dragon) => Promise.all(wornBy(dragon).map((thing) => pictureOf(thing, dragon.species))).then((all) => all.filter(Boolean));
+/**
+ * What grows on this dragon's head (heads/) and what is laid on it (worn.js): a promise of [{ grows, behind, on(picture) }], the lowest first. grows: it takes on all the colours the dragon has; behind: it is painted
+ * before the head; on: -> { image, points, uv, triangles } in the picture of this name ('stand', 'sit', 'back' ...), shares of its cell, null where nothing is to be seen.
+ */
+export async function dressingOf(dragon, growth) {
+    const [bare, ...worn] = await Promise.all([piecesFor(dragon), ...wornBy(dragon).map((thing) => pictureOf(thing, dragon.species))]);
+    return [...(bare ? layersOn(dragon, growth) : []), ...worn.filter(Boolean)];
+}
 
-/** The parts on bones of this dragon's species, for a dragon that moves: a promise of { species, image, rig }, null where there are none. */
+/** The parts on bones of this dragon's species, for a dragon that moves: a promise of { species: its name and whether its horns are off, image, rig }, null where there are none. */
 export function partsOf(dragon) {
-    const { species } = dragon;
+    const { species } = dragon, key = keyOf(dragon);
     if (!RIGGED.includes(species)) return Promise.resolve(null);
     const drawn = drawerReady();
-    return rigs.get(species, () => Promise.all([unpacked(address(`rig/${species}.webp`)), fetch(address(`rig/${species}.json`)).then((answer) => answer.json())])
-        .then(([image, rig]) => ({ species, image, rig }), () => { rigs.drop(species); return null; })).then(async (parts) => {
+    return rigs.get(key, () => Promise.all([pictured(dragon, 'rig', `rig/${species}.webp`), fetch(address(`rig/${species}.json`)).then((answer) => answer.json())])
+        .then(([image, rig]) => ({ species: key, image, rig }), () => { rigs.drop(key); return null; })).then(async (parts) => {
         await drawn;
         if (!parts || !hasRelief(dragon.look)) return parts;
         const { box, size, parts: { body } } = parts.rig, sheet = sheetOf(dragon);

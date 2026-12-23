@@ -12,8 +12,8 @@ test('a dragon wears what its look says, but not twice what it was painted with'
 });
 
 test('other horns lie under what it wears, however they are written down', () => {
-    assert.deepEqual(wornBy({ species: 'frostling', look: { horns: 'big', wears: 'flower' } }), ['bigHorns', 'flower']);
-    for (const look of [{ horns: 'big' }, { wears: 'bigHorns' }, { horns: 'big', wears: 'bigHorns' }]) assert.deepEqual(wornBy({ species: 'frostling', look }), ['bigHorns']);
+    assert.deepEqual(wornBy({ species: 'sandschnauz', look: { horns: 'big', wears: 'flower' } }), ['bigHorns', 'flower']);
+    for (const look of [{ horns: 'big' }, { wears: 'bigHorns' }, { horns: 'big', wears: 'bigHorns' }]) assert.deepEqual(wornBy({ species: 'sandschnauz', look }), ['bigHorns']);
     for (const [species, horns] of [['echohorn', 'big'], ['frostling', 'toString'], ['frostling', undefined]]) assert.deepEqual(wornBy({ species, look: { horns } }), []);
 });
 

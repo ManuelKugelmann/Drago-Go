@@ -32,7 +32,7 @@ test('what differs from one dragon to the next stays where the kind says nothing
 });
 
 test('a dragon can wear several things, its horns lie lowest', () => {
-    assert.deepEqual(wornBy({ species: 'frostling', look: { horns: 'big', wears: ['flower', 'pebbles'] } }), ['bigHorns', 'flower', 'pebbles']);
+    assert.deepEqual(wornBy({ species: 'sandschnauz', look: { horns: 'big', wears: ['flower', 'pebbles'] } }), ['bigHorns', 'flower', 'pebbles']);
     assert.deepEqual(wornBy({ species: 'frostling', look: { wears: 'flower' } }), ['flower']);
 });
 
