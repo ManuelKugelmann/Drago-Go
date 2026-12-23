@@ -5,7 +5,7 @@ import { WORDS_BY_KIND } from '../src/data/german-secondary.js';
 import { NUMBER_WORDS } from '../src/data/numberwords.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
 import { GOALS, alike, areNeighbours, cornerAt, goalMoves, goalsFor, groupsIn, hasCorner, hintFor, isCalm, linesIn, linesOfSwap, movesOn, newCells, reshuffled, swap, triplesIn } from '../src/games/gems/rules.js';
-import { LONGEST, NUMBER_CLASSES, fitted, newBoard, stoneOf, textsOf } from '../src/games/gems/stones.js';
+import { LONGEST, NUMBER_CLASSES, SLABS, fitted, newBoard, slabOf, stoneOf, textsOf } from '../src/games/gems/stones.js';
 import { seeded } from './seeded.mjs';
 
 // What a stone's writing comes to: the number behind "2·3" or "12:2".
@@ -318,4 +318,16 @@ test('laying out anew keeps the stones', () => {
     const again = reshuffled(random, cells, board, board.classes[1].value);
     assert.deepEqual(again.map((stone) => stone.text).sort(), cells.map((stone) => stone.text).sort());
     assert.equal(swap(random, cells, 0, 7, board, board.classes[0].value).laid, false);
+});
+
+test('Drachensteine: a writing always lies on the same kind of slab, and a board is laid with all kinds', () => {
+    for (const text of ['28', '25+3', '4·7', 'springen', 'hundred']) {
+        assert.equal(slabOf(text), slabOf(text));
+        assert.ok(slabOf(text) >= 1 && slabOf(text) <= SLABS);
+    }
+    for (const subject of ['math', 'german']) {
+        const board = newBoard({ subject, grade: 3, random: seeded(5) });
+        const kinds = new Set(board.classes.flatMap(textsOf).map(slabOf));
+        assert.equal(kinds.size, SLABS, `${subject}: kinds ${[...kinds]}`);
+    }
 });

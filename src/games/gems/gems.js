@@ -8,7 +8,7 @@ import { BOARDS, COLLECT, GOALS, NEEDED, TRIES, areNeighbours, goalMoves, goalsF
 import { measureStones } from './fit.js';
 import { boardRoom } from './room.js';
 import { zoomOf } from '../zoom.js';
-import { fitted, newBoard } from './stones.js';
+import { fitted, newBoard, slabOf } from './stones.js';
 
 const STEP = 420; // ms for stones to go and new ones to come
 const GLIDE = 300; // ms for two stones to glide to each other's place
@@ -56,7 +56,7 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
         grid.style.setProperty('--size', board.size);
         grid.dataset.mode = board.mode;
         grid.dataset.size = board.size;
-        grid.dataset.gem = index % 3; // every board of a run has stones of its own colour
+        grid.dataset.gem = index % 3; // every board of a run hides dragon stones of its own colour
         buttons = Array.from({ length: board.size * board.size }, (_, cell) => {
             const button = document.createElement('button');
             button.type = 'button';
@@ -92,6 +92,7 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
     function draw(fresh = []) {
         buttons.forEach((button, cell) => {
             button.textContent = cells[cell].text;
+            button.dataset.slab = slabOf(cells[cell].text);
             button.classList.toggle('chosen', cell === chosen);
             button.classList.remove('gone', 'no', 'lit');
             button.classList.toggle('hint', cell === hinted);

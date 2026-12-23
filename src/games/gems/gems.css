@@ -47,27 +47,36 @@
     user-select: none;
 }
 
-/* a stone is a cut gem, one colour for each board of a run (kit/gem-0..2, scripts/draw-boards.py); --gem-plain is the round
-   stone that is seen where the picture is missing */
-.gems-board { --gem: url(/art/kit/gem-0.webp); --gem-plain: #cfe0ed; position: relative; isolation: isolate; }
-.gems-board[data-gem='1'] { --gem: url(/art/kit/gem-1.webp); --gem-plain: #dcd8ea; }
-.gems-board[data-gem='2'] { --gem: url(/art/kit/gem-2.webp); --gem-plain: #ecd9df; }
-/* they are set into the floor of an old temple: a slab of dark stone with a worn rim, its joints between the stones, moss
-   in two corners. It lies in the 4 px the board keeps from the side of the screen (room.js), so it takes no room. */
+/* The board is the floor of an old temple (boards/floor-5 and -6: the hollows of the stones in the middle, one cell of
+   trodden earth around them). A cell of the picture is a stone and its joint; the picture begins one cell and half a
+   joint before the board, above it and on its left. To the right and below it ends with the 4 px the board always keeps
+   from the edge of the screen (room.js) and runs out softly there, so it never makes the page wider or longer. It lies
+   under everything that is written. Without the picture: dark earth under the stones. */
+.gems-board {
+    position: relative;
+    --pitch: calc(var(--stone, 48px) + var(--gap, 4px));
+    --ring: calc(var(--pitch) + var(--gap, 4px) / 2);
+    --earth: calc(var(--size) * var(--pitch) - var(--gap, 4px) + 8px);
+    --gem: url(/art/kit/gem-0.webp); /* what a row turns into: a dragon stone, one colour for each board of a run */
+}
+.gems-board[data-gem='1'] { --gem: url(/art/kit/gem-1.webp); }
+.gems-board[data-gem='2'] { --gem: url(/art/kit/gem-2.webp); }
 .gems-board::before {
     content: '';
     position: absolute;
-    inset: -4px;
     z-index: -1;
-    border-radius: 10px;
+    left: calc(-1 * var(--ring));
+    top: calc(-1 * var(--ring));
+    right: -4px;
+    bottom: -4px;
+    mask: linear-gradient(to left, transparent, #000 4px), linear-gradient(to top, transparent, #000 4px);
+    mask-composite: intersect;
     background:
-        radial-gradient(circle at 0 100%, #5f7a3e 0 9px, rgb(95 122 62 / 0) 15px),
-        radial-gradient(circle at 100% 0, #6b8747 0 7px, rgb(107 135 71 / 0) 12px),
-        radial-gradient(circle at 34% 100%, rgb(95 122 62 / 0.8) 0 4px, rgb(95 122 62 / 0) 8px),
-        linear-gradient(#4b4659, #3a3647);
-    box-shadow: inset 0 0 0 2px #2a2735, inset 0 3px 0 0 rgb(255 255 255 / 0.1), 0 4px 9px rgb(8 6 18 / 0.6);
+        url(/art/boards/floor-6.webp) 0 0 / calc((var(--size) + 2) * var(--pitch)) auto no-repeat,
+        linear-gradient(#54432f, #463829) calc(var(--ring) - 4px) calc(var(--ring) - 4px) / var(--earth) var(--earth) no-repeat;
     pointer-events: none;
 }
+.gems-board[data-size='5']::before { background-image: url(/art/boards/floor-5.webp), linear-gradient(#54432f, #463829); }
 .gems-board[hidden] { display: none; }
 
 .game .gems-stone {
@@ -77,9 +86,13 @@
     padding: 0 3px; /* the writing keeps off the rim of the stone */
     border: 0;
     border-image: none;
-    border-radius: 24%;
-    background: var(--gem) center / 100% 100% no-repeat, radial-gradient(closest-side, var(--gem-plain) 91%, transparent 93%);
-    color: var(--ink);
+    border-radius: 9%;
+    /* a slab of the old paving, one of four kinds by what is written on it (slabOf in stones.js), so it keeps its look
+       when it changes places; --plain is the stone that is seen where the picture is missing */
+    --slab: url(/art/boards/slab-1.webp);
+    --plain: linear-gradient(#ddd2bb, #c9bda4);
+    background: var(--slab) center / 100% 100% no-repeat, var(--plain) center / var(--plain-size, 84%) var(--plain-size, 84%) no-repeat;
+    color: #2a1a00;
     /* one size for every stone of a board; --stone-size when the usual one is too wide for a word (fit.js) */
     font-size: var(--stone-size, clamp(14px, 4.1vw, 18px));
     font-weight: 700;
@@ -89,14 +102,18 @@
 }
 .gems-board[data-size='5'] .gems-stone { padding: 0 2px; letter-spacing: -0.045em; }
 .gems-board[data-mode='sums'] .gems-stone { font-size: var(--stone-size, clamp(16px, 4.8vw, 21px)); }
-/* picked: the golden stone in a ring of light; a line that counts glows */
-.game .gems-stone.chosen { --gem: url(/art/kit/gem-pick.webp); --gem-plain: #f5e1b8; box-shadow: 0 0 0 3px #ffd66b, 0 0 10px 3px #ffd66b; transform: scale(1.06); }
-.game .gems-stone.lit { --gem: url(/art/kit/gem-pick.webp); --gem-plain: #f5e1b8; box-shadow: 0 0 12px 3px #ffd66b; transform: scale(1.05); }
+.game .gems-stone[data-slab='2'] { --slab: url(/art/boards/slab-2.webp); }
+.game .gems-stone[data-slab='3'] { --slab: url(/art/boards/slab-3.webp); }
+.game .gems-stone[data-slab='4'] { --slab: url(/art/boards/slab-4.webp); }
+/* picked: the slab is lifted, ochre, in a ring of light, its shadow down and to the right; a row that counts turns into
+   dragon stones that glow */
+.game .gems-stone.chosen { --slab: url(/art/boards/slab-pick.webp); --plain: linear-gradient(#e6c57c, #d6b061); box-shadow: 0 0 0 3px #ffd66b, 0 0 10px 3px #ffd66b; filter: drop-shadow(3px 4px 2px rgb(30 20 8 / 0.6)); transform: translate(-1px, -2px) scale(1.06); }
+.game .gems-stone.lit { --slab: var(--gem); --plain: linear-gradient(#f5e1b8, #f5e1b8); --plain-size: 62%; border-radius: 24%; box-shadow: 0 0 12px 3px #ffd66b; transform: scale(1.05); }
 .game .gems-stone.moving { position: relative; z-index: 2; }
 .game .gems-stone.gone { transform: scale(0.2); opacity: 0; }
 .game .gems-stone.fresh { animation: gems-fall 0.35s ease-out; }
 .game .gems-stone.no { animation: gems-no 0.35s ease-in-out; }
-.game .gems-stone.hint { --gem: url(/art/kit/gem-good.webp); --gem-plain: #d7e3c6; box-shadow: 0 0 10px 2px #8fae5d; }
+.game .gems-stone.hint { --slab: url(/art/boards/slab-good.webp); --plain: linear-gradient(#b9c99a, #a6b885); box-shadow: 0 0 10px 2px #8fae5d; }
 
 @keyframes gems-fall { from { transform: translateY(-40%); opacity: 0.2; } }
 @keyframes gems-no { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }

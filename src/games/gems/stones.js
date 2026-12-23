@@ -8,6 +8,14 @@ import { WORDS_BY_KIND } from '../../data/german-secondary.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 
 export const NUMBER_CLASSES = 4; // different values on one board of numbers
+export const SLABS = 4; // kinds of paving stones a board is laid with
+
+/** Which kind of slab carries this writing, 1 to SLABS: the same writing lies on the same kind wherever it moves. */
+export function slabOf(text) {
+    let sum = 0;
+    for (const letter of String(text)) sum = (sum * 31 + letter.codePointAt(0)) % 9973;
+    return 1 + (sum % SLABS);
+}
 // Letters of a word that fit a stone at 14 px on a 360 px screen, measured in the page with some room to
 // spare, as phones set other fonts ("montagna", "eighteen" and "quaranta" do not fit).
 export const LONGEST = { de: 8, en: 7, it: 7 };
