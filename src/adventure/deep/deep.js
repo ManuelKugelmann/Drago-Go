@@ -28,7 +28,7 @@ const WALL_SIDE = { tint: [0.72, 0.72, 0.78], rim: [[1.1, 1.1, 1.1], 0.05] }; //
 const PATIENCE = 600; // ms the level waits for its painted pictures, so it is not built twice; then it comes drawn in code
 const LIFT = 0.015; // what lies on the ground is a touch above it
 const DRAGON = 1.7; // tiles, the still picture
-const SIDESTEP = 0.09; // tiles a drawing, when it makes room for what is behind it
+const SIDESTEP = { speed: 4.5, gap: 0.05 }; // when it makes room for what is behind it: tiles a second; a longer gap between two pictures counts as this many seconds
 const HOP = { still: 0.14, living: 0.05 }; // how high it hops from tile to tile: a dragon that moves its legs needs it less
 const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (thing.needs === 'ice' || thing.needs === 'water'));
 
@@ -50,7 +50,7 @@ export function createDeep(scene, { lost, ready }) {
     const plain = plainPicture(), shown = new Map(), upright = new Map(), standing = scene.pieces.filter(({ piece }) => piece.standing).map(({ piece }) => piece);
     if (look.closed) standing.push(...crownsOf(island, lie, (x, y) => speck(x, y, 11), CROWNS[look.closed]).map((tile) => ({ ...tile, kind: island.rocks === 'crystal' ? 'crystal' : 'tree' })));
     let waits = setTimeout(() => { waits = null; ready(); }, PATIENCE);
-    let waved = false, aside = 0, taller = tallerAt(0), size = null, view = null, drawn = null, dressed = null; // drawn: the state in the picture; dressed: the pictures the ground was made with
+    let waved = false, aside = 0, stepped = 0, taller = tallerAt(0), size = null, view = null, drawn = null, dressed = null; // drawn: the state in the picture; dressed: the pictures the ground was made with
 
     function dress() {
         dressed = scene.art;
@@ -132,11 +132,14 @@ export function createDeep(scene, { lost, ready }) {
         return { ...dragon, ...moved(dragon, goes), facing: 1, hop: goes.x ? Math.sin(way * Math.PI) : 0 };
     }
 
-    // Where it stops it takes half a step to the side of what is behind it. Drawing by drawing, so it does not jump.
+    // Where it stops it takes half a step to the side of what is behind it. Little by little, so it does not jump;
+    // a still dragon is not drawn again once it stands, so then it has to be there.
     function stepAside(state, target) {
         const behind = thingAt(island, state.x, state.y - 1), stops = !target || behind === thingAt(island, target.x, target.y);
         const goal = behind && stops && !scene.ending && upright.has(behind.id) ? asideFrom(island, state, state) : 0;
-        aside += Math.max(-SIDESTEP, Math.min(SIDESTEP, goal - aside));
+        const now = performance.now(), most = !scene.walker && !target ? Infinity : SIDESTEP.speed * Math.min(SIDESTEP.gap, (now - stepped) / 1000);
+        stepped = now;
+        aside += Math.max(-most, Math.min(most, goal - aside));
         return aside;
     }
 
