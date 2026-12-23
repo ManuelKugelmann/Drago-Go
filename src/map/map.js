@@ -61,8 +61,13 @@ const KEEP_BACK_MS = 30000;
 const REFRESH_MS = 15000;
 /** The drawn dragon, where none can be painted. */
 const MARKER_PX = 76;
+let dragonPx = 0; // kept until the window changes: asking for its size makes the browser lay out the page, for every dragon anew
+window.addEventListener('resize', () => { dragonPx = 0; });
 /** The painting of a dragon for the scene, in points of the page (dragons/canvas.js paints at most two real points for each). */
-const picturePx = () => { const ratio = Math.min(2, window.devicePixelRatio || 1); return dragonPoints(window.innerWidth, window.innerHeight, ratio) / ratio; };
+const picturePx = () => {
+    if (!dragonPx) { const ratio = Math.min(2, window.devicePixelRatio || 1); dragonPx = dragonPoints(window.innerWidth, window.innerHeight, ratio) / ratio; }
+    return dragonPx;
+};
 
 /** Pictures of a strip: a phone keeps a leaner walk, every dragon has two strips in memory. */
 const stripFrames = (action) => (action && isPhone(window.innerWidth, window.innerHeight) ? 6 : 8);

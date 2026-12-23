@@ -11,6 +11,7 @@ import { drawRig } from './rig/draw.js';
 import { tallOf } from './body.js';
 import { createView } from './rig/views.js';
 import { tintOf } from './rig/tool.js';
+import { sizeOf } from '../../unpacked.js';
 
 const STAND = 0.8; // height of the standing dragon in its cell of the sheet
 const COLUMN = 3, ROW = 3; // px: the picture is bent in strips this wide
@@ -58,7 +59,7 @@ const ON_BONES = new Set(['stand', 'blink']); // these are drawn from the parts 
  */
 export function createFigure(image, dragon, { height, growth, fed, fills = false, parts = null, turns = null }) {
     const self = { ...individual(dragon, growth), ...(fills && { tall: 1 }) }, own = { body: bodyOf(dragon, { growth, fed }), mouth: MOUTHS[dragon.species] };
-    const side = image.naturalWidth / SHEET.columns, scale = (height * self.tall) / (STAND * side);
+    const side = sizeOf(image)[0] / SHEET.columns, scale = (height * self.tall) / (STAND * side);
     const { hue, colour, light } = self.tint, tintIn = (mood) => tintOf({ hue, colour: colour * (1 + mood.colour), light: light * (1 + mood.light), warm: mood.warm }), rigScale = parts && (height * self.tall) / (parts.rig.box[3] - parts.rig.box[1]);
     const morphed = canMorph(dragon.species, parts) ? createMorph(parts, image, BOXES[dragon.species], POINTS[dragon.species], bendAt, own) : null;
     const views = new Map(); // view -> how it is drawn
