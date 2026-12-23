@@ -9,6 +9,7 @@ import { marksFor } from '../src/data/dragonMarks.js';
 import { paintingOf } from '../src/dragons/kinds.js';
 import { SHAPES } from '../src/data/dragonShapes.js';
 import { grownFor } from '../src/dragons/painted/heads/place.js';
+import { BUILDS, STATURES } from '../src/data/dragonStatures.js';
 import { hornsFor, WINGS } from '../src/data/dragonWears.js';
 import { SPECIES } from '../src/data/dragons.js';
 
@@ -39,7 +40,7 @@ test('wild dragons of a kind differ in colours and shape, the same dragon always
         for (const name of Object.keys(all)) assert.ok(many[name] / seeds.length > 0.6 * (1 - painted) / Object.keys(all).length, name);
     }
     const plain = seeds.filter((seed) => wildLook(seed, 'frostling') === null).length / seeds.length;
-    assert.ok(plain > 0.03 && plain < 0.075, 'about one in twenty is as painted');
+    assert.ok(plain > 0.015 && plain < 0.045, 'about one in thirty is as painted');
     const horned = seeds.map((seed) => wildLook(seed, 'frostling')).filter((look) => look?.horns === 'big');
     assert.ok(Math.abs(horned.length / seeds.length - 0.25) < 0.05);
     assert.ok(horned.every((look) => look.shape !== 'longHorned'), 'large horns are not made longer still');
@@ -80,8 +81,14 @@ test('one wild dragon in five has a marking that suits its kind, by a choice of 
         assert.ok(Math.abs(found.length / seeds.length - 0.2) < 0.03, id);
         assert.deepEqual([...new Set(found)].sort(), marksFor(paintingOf(id)).sort(), id);
     }
-    // as they were before there were markings and other heads
-    assert.deepEqual(BEFORE.map(([seed, id]) => { const { marks, horns, ...rest } = wildLook(seed, id) ?? {}; return horns === 'big' ? { ...rest, horns } : rest; }), BEFORE.map(([, , look]) => look));
+    // as they were before there were markings, other heads and statures
+    assert.deepEqual(BEFORE.map(([seed, id]) => { const { marks, horns, stature, ...rest } = wildLook(seed, id) ?? {}; return horns === 'big' ? { ...rest, horns } : rest; }), BEFORE.map(([, , look]) => look));
+});
+
+test('four in ten are long, stocky, tall or small, but none that is sturdy or slender already', () => {
+    const looks = seeds.map((seed) => wildLook(seed, 'blattwedel')), many = Object.fromEntries(Object.keys(STATURES).map((name) => [name, looks.filter((look) => look?.stature === name).length / seeds.length]));
+    for (const [name, share] of Object.entries(many)) assert.ok(share > 0.06 && share < 0.14, `${name} ${share}`);
+    assert.ok(looks.every((look) => !(look?.stature && BUILDS.includes(look.shape))));
 });
 
 test('one wild dragon in four has another head, one that its kind can carry whole (more, where there are no large horns to get)', () => {
