@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { coverCrop, dragonBox, MAX_SIZE, MIN_SIZE, moved, photoSize, pinched, PHOTO_LONG_SIDE, START_PLACE } from '../src/ar/frame.js';
-import { PHOTO_MOODS, PHOTO_POSES, PHOTO_TEXT } from '../src/data/photo.js';
-import { MOODS } from '../src/dragons/rig/shapes.js';
+import { coverCrop, dragonBox, MAX_SIZE, MIN_SIZE, moved, photoSize, pinched, PHOTO_LONG_SIDE, START_PLACE, startPlace } from '../src/ar/frame.js';
+import { PHOTO_LOOKS, PHOTO_TEXT } from '../src/data/photo.js';
+import { MOODS } from '../src/data/dragonMoods.js';
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
 
@@ -54,13 +54,19 @@ test('the dragon box is the same share of the stage on screen and in the photo',
     for (const key of ['x', 'y', 'width', 'height']) near(large[key], small[key] * size.scale);
 });
 
-test('every look is a mood the rig knows, with a short label; the texts are there', () => {
-    assert.ok(PHOTO_MOODS.length >= 3);
-    for (const { mood, label } of PHOTO_MOODS) {
-        assert.ok(MOODS[mood], mood);
-        assert.ok(label.length > 0 && label.length <= 10, label);
+test('every look is a pose and a mood a dragon knows, each its own, with a short label; the texts are there', () => {
+    assert.equal(new Set(PHOTO_LOOKS.map(({ pose, mood }) => `${pose} ${mood}`)).size, PHOTO_LOOKS.length);
+    for (const { pose, mood, label } of PHOTO_LOOKS) {
+        assert.ok(MOODS[mood] && ['stand', 'sit', 'lie'].includes(pose), label);
+        assert.ok(label.length > 0 && label.length <= 9, label); // it stands on the edge of a shelf
     }
-    assert.deepEqual(PHOTO_POSES.map(({ pose }) => pose), ['stand', 'sit', 'lie']);
-    for (const { label } of PHOTO_POSES) assert.ok(label.length > 0 && label.length <= 10, label);
     for (const [key, text] of Object.entries(PHOTO_TEXT)) assert.ok(text.length > 0 && text.length <= 140, key);
+});
+
+test('at the start all of the dragon is on the stage, whatever its shape', () => {
+    for (const [width, height] of [[336, 336], [222, 115], [1256, 520], [336, 700]]) {
+        const box = dragonBox(startPlace(width, height), width, height, 1.5);
+        assert.ok(box.y >= 0 && box.y + box.height <= height * 1.02 && box.x >= 0, `${width} x ${height}`);
+    }
+    assert.deepEqual(startPlace(0, 0), { ...START_PLACE });
 });

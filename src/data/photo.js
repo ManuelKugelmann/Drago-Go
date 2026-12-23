@@ -1,18 +1,12 @@
-// "Drachenfoto": the looks a dragon can put on for a photo – moods (src/dragons/rig/shapes.js) and poses
-// (mountDragon in src/dragons/canvas.js) – and the words of the screen.
+// "Drachenfoto": the looks a dragon can put on for a photo, and the words of the screen.
 
-export const PHOTO_POSES = [
-    { pose: 'stand', label: 'Stehen' },
-    { pose: 'sit', label: 'Sitzen' },
-    { pose: 'lie', label: 'Schlafen' }, // curled up with closed eyes
-];
-
-export const PHOTO_MOODS = [
-    { mood: 'happy', label: 'Fröhlich' },
-    { mood: 'calm', label: 'Ruhig' },
-    { mood: 'curious', label: 'Neugierig' },
-    { mood: 'sleepy', label: 'Müde' },
-    { mood: 'grumpy', label: 'Brummig' },
+/** Pose and mood of mountDragon (src/dragons/canvas.js). Only what can be told apart in small: a tired dragon lies down anyway, a grumpy one sits. */
+export const PHOTO_LOOKS = [
+    { label: 'Fröhlich', pose: 'stand', mood: 'happy' },
+    { label: 'Stolz', pose: 'stand', mood: 'proud' },
+    { label: 'Sitzen', pose: 'sit', mood: 'calm' },
+    { label: 'Brummig', pose: 'sit', mood: 'grumpy' },
+    { label: 'Schlafen', pose: 'lie', mood: 'calm' }, // curled up with closed eyes
 ];
 
 /** The painted picture behind the dragon while the camera is off, by category. */

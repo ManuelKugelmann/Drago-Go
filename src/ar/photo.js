@@ -4,14 +4,15 @@
 // a photo exists only after the shutter and leaves the game only through the phone's own save or share.
 import './photo.css';
 import { artPath } from '../art.js';
-import { PHOTO_MOODS, PHOTO_POSES, PHOTO_TEXT, photoBackdrop } from '../data/photo.js';
-import { mountDragon } from '../dragons/canvas.js';
+import { PHOTO_LOOKS, PHOTO_TEXT, photoBackdrop } from '../data/photo.js';
+import { dragonImage, mountDragon } from '../dragons/canvas.js';
 import { kitMark } from '../kit/kit.js';
 import { cameraBackdrop, FRONT, hasCamera } from './camera.js';
-import { moved, pinched, START_PLACE } from './frame.js';
+import { moved, pinched, START_PLACE, startPlace } from './frame.js';
 import { takePhoto } from './snapshot.js';
 
 const FILE_NAME = 'drachenfoto.jpg';
+const SMALL = 66; // px, a dragon on the shelf
 
 const element = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -60,7 +61,7 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
         screen.append(header, stage, say, controls);
 
         let place = { ...START_PLACE }, camera = null, shown = null, facing = 'right';
-        const live = mountDragon(holder, dragon, { mood: PHOTO_MOODS[0].mood, pose: PHOTO_POSES[0].pose, facing, growth });
+        const live = mountDragon(holder, dragon, { mood: PHOTO_LOOKS[0].mood, pose: PHOTO_LOOKS[0].pose, facing, growth });
 
         function layout() {
             holder.style.left = `${place.x * 100}%`;
@@ -69,23 +70,20 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
         }
         layout();
 
-        // a row of looks each for the poses and the moods; one of each is on
-        function chips(entries, key) {
-            const looks = element('div', 'photo-looks');
-            const group = entries.map((entry, index) => {
-                const chip = button('photo-look secondary', entry.label);
-                chip.setAttribute('aria-pressed', String(index === 0));
-                chip.addEventListener('click', () => {
-                    live.set({ [key]: entry[key] });
-                    for (const each of group) each.setAttribute('aria-pressed', String(each === chip));
-                });
-                return chip;
+        // the looks: the same dragon in small, in a row on a shelf
+        const shelf = element('div', 'photo-shelf');
+        const looks = PHOTO_LOOKS.map(({ label, pose, mood }, index) => {
+            const look = button('photo-look', '');
+            look.append(dragonImage(dragon, SMALL, { pose, mood, growth, compact: true }), element('span', '', label));
+            look.setAttribute('aria-pressed', String(index === 0));
+            look.addEventListener('click', () => {
+                live.set({ pose, mood });
+                for (const each of looks) each.setAttribute('aria-pressed', String(each === look));
             });
-            looks.append(...group);
-            controls.before(looks);
-        }
-        chips(PHOTO_POSES, 'pose');
-        chips(PHOTO_MOODS, 'mood');
+            return look;
+        });
+        shelf.append(...looks);
+        controls.before(shelf);
         turn.addEventListener('click', () => {
             facing = facing === 'right' ? 'left' : 'right';
             live.set({ facing }); // the dragon turns round on its spot
@@ -213,6 +211,8 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
             done();
         });
         document.body.append(screen);
+        place = startPlace(stage.clientWidth, stage.clientHeight);
+        layout();
         back.focus({ preventScroll: true });
     });
 }

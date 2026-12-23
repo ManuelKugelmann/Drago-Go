@@ -9,6 +9,12 @@ const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 /** Where the dragon stands at the start: x, y = its middle as shares of the stage, size = width share. */
 export const START_PLACE = Object.freeze({ x: 0.5, y: 0.62, size: 0.8 });
 
+/** The same on a stage of this size: on a wide one it stands smaller, so all of it is seen. */
+export function startPlace(stageWidth, stageHeight) {
+    if (!(stageWidth > 0 && stageHeight > 0)) return { ...START_PLACE };
+    return { ...START_PLACE, size: clamp(1.15 * stageHeight / stageWidth, MIN_SIZE, START_PLACE.size) };
+}
+
 /** The place after a drag by dx, dy (shares of the stage); the middle stays on the stage. */
 export function moved(place, dx, dy) {
     return { ...place, x: clamp(place.x + dx, 0, 1), y: clamp(place.y + dy, 0, 1) };
