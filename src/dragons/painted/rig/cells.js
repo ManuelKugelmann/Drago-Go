@@ -3,13 +3,15 @@
 import { SHEET } from '../../../data/dragonArt.js';
 import { swell } from '../body.js';
 import { blendOf, fieldsBetween, netOver } from '../morph.js';
+import { placesOf } from '../shape.js';
 import { drawRig } from './draw.js';
 import { clean, drawer, FOOT, paintNet } from './tool.js';
 
 const HERE = [0, 0];
+const stayInside = ({ move: [, down] = HERE, ...spot }) => ({ ...spot, move: [0, down] }); // a lying dragon fills the picture from side to side
 /**
  * parts: { image, rig }, image: the sheet, boxes and points: of the species, bend: (share of width, share of height, frame, cell) -> [dx, dy] as shares of the figure.
- * own: { body, mouth } as for drawRig.
+ * own: { body, mouth, spots } as for drawRig.
  * -> draw(frame, size, tint) with size: px per cell, for a pose or the way between two; it gives the same as drawRig, null without WebGL
  */
 export function createMorph(parts, image, boxes, points, bend, own) {
@@ -18,9 +20,10 @@ export function createMorph(parts, image, boxes, points, bend, own) {
     const room = Math.max((right - left) * share, stands);
 
     // Where this dragon is rounder or slimmer and its head larger or smaller than painted, per pose.
-    const places = Object.fromEntries(Object.entries(points).map(([cell, { eye, nape, haunch, chest = haunch }]) => {
+    const places = Object.fromEntries(Object.entries(points).map(([cell, known]) => {
+        const { eye, nape, haunch, chest = haunch } = known;
         const [l, , r, b] = boxes[cell], at = ([x, y], [u, v]) => [(x + u - l - r) / 2, (y + v) / 2 - b];
-        return [cell, [[...at(haunch, chest), 0.21, own.body.belly], [...at(eye, eye), 0.27, own.body.head]]];
+        return [cell, [[...at(haunch, chest), 0.21, own.body.belly], [...at(eye, eye), 0.27, own.body.head], ...placesOf(cell === 'sleep' ? own.spots.map(stayInside) : own.spots, (name) => known[name] && at(known[name], known[name]))]];
     }));
 
     function fieldsOf(morph) {

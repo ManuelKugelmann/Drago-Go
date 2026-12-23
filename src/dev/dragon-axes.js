@@ -1,6 +1,7 @@
 // What the page of all dragons (dragons.js) can lay side by side, as data. Pure.
 import { ELEMENTS, STYLES } from '../data/dragonElements.js';
 import { MOODS } from '../data/dragonMoods.js';
+import { SHAPES } from '../data/dragonShapes.js';
 
 const share = (value) => `${Math.round(value * 100)} %`;
 
@@ -13,6 +14,7 @@ const MOOD_NAMES = { calm: 'ruhig', happy: 'froh', proud: 'stolz', curious: 'neu
 /** And of the elements and the ways to wear them. */
 const ELEMENT_NAMES = { fire: 'Feuer', ice: 'Eis', earth: 'Erde', light: 'Licht', lightning: 'Blitz', poison: 'Gift', metal: 'Metall', wood: 'Holz', plasma: 'Plasma', night: 'Nacht' };
 const STYLE_NAMES = { soft: 'zart', deep: 'kräftig', forward: 'Farbton vor', backward: 'Farbton zurück' };
+const SHAPE_NAMES = { sturdy: 'kräftig', slender: 'schlank', snouty: 'lange Schnauze', bigEyed: 'große Augen', longHorned: 'lange Hörner', roundCheeked: 'Pausbacken' };
 
 const SEED = 20261222;
 /** One of the many dragons of a kind, the same one every time. */
@@ -30,6 +32,7 @@ export const AXES = [
     { id: 'view', name: 'Blick', columns: [['zur Seite', 'side'], ['nach vorn', 'front'], ['schräg weg', 'halfBack'], ['von hinten', 'back']].map(([name, view]) => ({ name, options: { view } })) },
     { id: 'element', name: 'Element', columns: [{ name: 'gemalt', options: {} }, ...Object.keys(ELEMENTS).map((element) => ({ name: ELEMENT_NAMES[element] ?? element, look: { element }, options: {} }))] },
     { id: 'style', name: 'Farbstil', columns: [{ name: 'gemalt', options: {} }, ...Object.keys(STYLES).map((style) => ({ name: STYLE_NAMES[style] ?? style, look: { style }, options: {} }))] },
+    { id: 'shape', name: 'Form', columns: [{ name: 'gemalt', options: {} }, ...Object.keys(SHAPES).map((shape) => ({ name: SHAPE_NAMES[shape] ?? shape, look: { shape }, options: {} }))] },
 ];
 
 /** What a live dragon can be asked for: buttons of the page. set: options of mountDragon(); action: its actions. */

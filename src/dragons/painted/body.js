@@ -32,12 +32,12 @@ export function gaitOf({ seconds, step, lift, bob, rock }, { belly, short }) {
     return { seconds: seconds * (1 - 0.16 * young + 0.12 * heavy), step: step * (1 - 0.14 * young), lift: lift * (1 - 0.15 * heavy), bob, rock: rock + 0.4 * young + 0.8 * heavy };
 }
 
-/** Swells the places [x, y, reach, share] of a picture; softly, so nothing around them tears. */
+/** Swells the places [x, y, reach, share] of a picture, or moves them by [.., right, down]; softly, so nothing around them tears. */
 export function swell([x, y], places) {
-    for (const [cx, cy, reach, share] of places) {
-        const dx = x - cx, dy = y - cy, by = share * Math.exp(-(dx * dx + dy * dy) / (reach * reach));
-        x += dx * by;
-        y += dy * by;
+    for (const [cx, cy, reach, share, right = 0, down = 0] of places) {
+        const dx = x - cx, dy = y - cy, near = Math.exp(-(dx * dx + dy * dy) / (reach * reach));
+        x += (dx * share + right) * near;
+        y += (dy * share + down) * near;
     }
     return [x, y];
 }

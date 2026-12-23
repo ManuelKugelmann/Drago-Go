@@ -10,6 +10,7 @@ import { coloursOf, recolour } from './colours.js';
 import { createMorph } from './rig/cells.js';
 import { drawRig } from './rig/draw.js';
 import { tallOf } from './body.js';
+import { placesAhead, spotsOf } from './shape.js';
 import { createView } from './rig/views.js';
 import { tintOf } from './rig/tool.js';
 import { sizeOf } from '../../unpacked.js';
@@ -54,12 +55,18 @@ const bendAt = (u, v, frame, cell) => (cell === 'sleep' ? [0, 0] : [leanOf(v, fr
 
 const ON_BONES = new Set(['stand', 'blink']); // these are drawn from the parts where a species has them
 
+// Where the spots of a species lie in the painting its parts were cut from. -> { spotAt, cell } for drawRig
+function spotsIn({ box: [left, top, , bottom] }, species) {
+    const [l, t, , b] = BOXES[species].stand, cell = (bottom - top) / (b - t), known = POINTS[species]?.stand ?? {};
+    return { cell, spotAt: (name) => known[name] && [left + (known[name][0] - l) * cell, bottom + (known[name][1] - b) * cell] };
+}
+
 /**
  * image: the loaded sheet. parts: { image, rig } of the species, if it has them (rig/). turns: the strip of its other views (views.js), for frames with a view. dragon: { species, seed }. height: how tall it stands when it is grown, in px of the target canvas; fills: this one is so tall, however young. growth, fed: 0..1, how grown up and how full it is.
  * -> draw(ctx, frame, x, floor, { halo }) paints a frame of motion.js with its feet at x, floor.
  */
 export function createFigure(image, dragon, { height, growth, fed, fills = false, parts = null, turns = null }) {
-    const self = { ...individual(dragon, growth), ...(fills && { tall: 1 }) }, own = { body: bodyOf(dragon, { growth, fed }), mouth: MOUTHS[dragon.species] };
+    const self = { ...individual(dragon, growth), ...(fills && { tall: 1 }) }, spots = spotsOf(dragon.look), own = { body: { ...bodyOf(dragon, { growth, fed }), ahead: placesAhead(spots) }, mouth: MOUTHS[dragon.species], spots, ...(parts && spotsIn(parts.rig, dragon.species)) };
     const side = sizeOf(image)[0] / SHEET.columns, scale = (height * self.tall) / (STAND * side);
     const colours = coloursOf(dragon), { hue, colour, light } = self.tint, tintIn = (mood) => tintOf({ colours, hue, colour: colour * (1 + mood.colour), light: light * (1 + mood.light), warm: mood.warm }), rigScale = parts && (height * self.tall) / (parts.rig.box[3] - parts.rig.box[1]);
     const morphed = canMorph(dragon.species, parts) ? createMorph(parts, image, BOXES[dragon.species], POINTS[dragon.species], bendAt, own) : null;

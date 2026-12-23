@@ -45,5 +45,5 @@ export function bendView([x, y], view, frame, body) {
     const beat = Math.sin(fly ? TAU * stride : wag);
     dy += wing * (mood.wings * 0.3 + FLAP * breath + JOY * frame.joy + (walk * WALK_FLAP + FLY_FLAP * fly) * beat);
     dx -= side * wing * fly * 0.05 * (1 - beat);
-    return swell([x + dx, y + dy], [[middle, 0.33, 0.24, body.belly], [middle, 0.84, 0.24, body.head]]);
+    return swell([x + dx, y + dy], [[middle, 0.33, 0.24, body.belly], [middle, 0.84, 0.24, body.head], ...(body.ahead ?? [])]);
 }
