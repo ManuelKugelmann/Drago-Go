@@ -7,6 +7,17 @@ const bracketed = (rows) => rows.map((row) => ({ ...row, text: row.text.replace(
 
 // und / weil: both go as Konjunktion here, since a Subjunktion is also called a subordinating Konjunktion.
 export const WORD_KINDS_MORE = ['Pronomen', 'Präposition', 'Konjunktion', 'Adverb', 'Numerale'];
+// Words that are of a second kind, too ("auf und ab", "ohne zu fragen", "links der Straße"), after the word kinds of dwds.de:
+// that kind is never offered as a wrong answer.
+const SECOND_KIND = {
+    Adverb: ['auf', 'mit', 'hinter', 'vor', 'unter', 'bei', 'durch', 'über', 'an', 'für', 'aus', 'von', 'nach', 'innerhalb', 'entlang', 'aber', 'denn', 'indem'],
+    Konjunktion: ['ohne', 'trotzdem', 'deshalb'],
+    Präposition: ['links', 'rechts', 'ob'],
+};
+const withSecond = (row) => {
+    const also = Object.keys(SECOND_KIND).filter((kind) => SECOND_KIND[kind].includes(row.text));
+    return also.length ? { ...row, also } : row;
+};
 export const WORDS_BY_KIND = [
     ...sorted('Pronomen', ['ich', 'du', 'er', 'wir', 'mich', 'dich', 'uns', 'euch', 'mein', 'dein', 'unser', 'dieser', 'jener', 'niemand', 'jemand', 'man',
         'ihn', 'ihnen', 'euer', 'welcher', 'jeder', 'etwas', 'nichts', 'wer', 'einander']),
@@ -16,7 +27,7 @@ export const WORDS_BY_KIND = [
     ...sorted('Adverb', ['heute', 'gestern', 'hier', 'dort', 'oben', 'unten', 'oft', 'immer', 'nie', 'gern', 'sehr', 'bald', 'draußen', 'vielleicht', 'manchmal', 'sofort', 'überall',
         'morgens', 'abends', 'damals', 'jetzt', 'links', 'rechts', 'hinten', 'vorne', 'innen', 'außen', 'deshalb', 'trotzdem', 'leider', 'kaum', 'ziemlich', 'fast', 'dorthin', 'hierher', 'nirgends', 'meistens']),
     ...sorted('Numerale', ['zwei', 'sieben', 'zwölf', 'hundert', 'tausend', 'erster', 'dritter', 'zehnter', 'drei', 'fünf', 'elf', 'zwanzig', 'dreißig', 'neunzig', 'zweiter', 'fünfter', 'achter']),
-];
+].map(withSecond);
 
 export const SENTENCE_PART_NAMES_MORE = ['Dativobjekt', 'Akkusativobjekt', 'Lokaladverbiale', 'Temporaladverbiale', 'Modaladverbiale', 'Kausaladverbiale'];
 export const SENTENCE_PARTS_MORE = bracketed([

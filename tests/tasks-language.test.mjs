@@ -199,8 +199,8 @@ test('no noun asked for its article has a plural that reads the same ("die Fenst
     for (const article of ['der', 'die', 'das']) assert.ok(ARTICLE_NOUNS.filter((noun) => noun.article === article).length >= 20, article);
 });
 
-test('topics: a group that is right for a word, too, is never dealt as a wrong one, and two wrong ones are left', () => {
-    for (const [subject, id] of [['english', 'topic'], ['italian', 'italianTopic']]) {
+test('topics and word kinds: a group that is right for a word, too, is never dealt as a wrong one, and two wrong ones are left', () => {
+    for (const [subject, id, grade] of [['english', 'topic', 4], ['italian', 'italianTopic', 4], ['german', 'wordKindMore', 6]]) {
         const { groups, items } = LANGUAGE_KINDS[id], also = new Map(items.map((item) => [item.text, item.also ?? []]));
         for (const item of items) {
             for (const group of item.also ?? []) assert.ok(groups.includes(group) && group !== item.group, `${item.text} ${group}`);
@@ -209,7 +209,7 @@ test('topics: a group that is right for a word, too, is never dealt as a wrong o
         const random = seeded(5);
         let seen = 0;
         for (let i = 0; i < 6000; i++) {
-            const task = newTask({ subject, grade: 4, random }), word = task.question.match(/^Wozu gehört „(.+)“\?$/)?.[1];
+            const task = newTask({ subject, grade, random }), word = task.question.match(/^(?:Wozu|Zu welcher Wortart) gehört „(.+)“\?$/)?.[1];
             if (!word) continue;
             seen += 1;
             assert.ok(!task.choices.some((choice) => also.get(word).includes(choice)), `${word}: ${task.choices}`);
