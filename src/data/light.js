@@ -1,4 +1,4 @@
-// Evening and night on the painted places: where a dragon is met, and the garden.
+// Evening and night on the painted places: where a dragon is met, the garden, and the adventure places.
 
 /**
  * The light of the hour (map/life.js, daytime) on a painted place: red, green and blue the paintings are multiplied
@@ -10,4 +10,20 @@ export const LIGHTS = {
     day: { place: [1, 1, 1], dragon: [1, 1, 1], motes: null },
     dusk: { place: [1, 0.8, 0.72], dragon: [1, 0.93, 0.87], motes: null },
     night: { place: [0.44, 0.54, 0.84, 0.3], dragon: [0.84, 0.88, 1], motes: '#ffe28c' },
+};
+
+/**
+ * The light in the adventure places (adventure/light.js), again as what the picture is multiplied with. dark: everywhere;
+ * pool: around the dragon, `reach` in tiles. A cave has its own dimness at every hour. Every sign has to stay readable.
+ * glows: what shines by itself, by the kind of thing.
+ */
+export const ADVENTURE_LIGHTS = {
+    dusk: { dark: [1, 0.8, 0.72], pool: { reach: 3, color: [1, 0.95, 0.86] } },
+    night: { dark: [0.52, 0.6, 0.82], pool: { reach: 3.4, color: [1, 0.95, 0.82] } },
+    cave: { dark: [0.62, 0.62, 0.84], pool: { reach: 3.4, color: [1, 0.96, 0.86] } },
+    glows: {
+        shrine: { reach: 2.2, color: [1, 0.94, 0.72] }, // Funkel sits there
+        crystal: { reach: 1.9, color: [0.86, 0.86, 1] },
+        secret: { reach: 1.5, color: [0.84, 0.96, 1] },
+    },
 };

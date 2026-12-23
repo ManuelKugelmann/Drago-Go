@@ -12,6 +12,7 @@ import { dragonSvg } from '../dragons/sprite.js';
 import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
 import { askTask } from '../home/task.js';
+import { daytime } from '../map/life.js';
 import { load, update } from '../storage/storage.js';
 import { loadArt } from './art.js';
 import { chooseLevel } from './chooser.js';
@@ -28,13 +29,15 @@ const LEVEL_IDS = ISLANDS.map((level) => level.id);
 const PLACES = [...ISLANDS, FINALE]; // everything that can be played
 const SKY = { island: '#78c6d8', cave: '#2b2a38', forest: '#2f5d3a', snow: '#5b8fb0' }; // what shows where the level ends
 
+const PICTURE = 128; // CSS px: as large as the dragon ever is on a tile (scene.js)
+
 function pictureOf(friend) {
     try {
-        return dragonImage(friend, 96, { growth: friend.growth });
+        return dragonImage(friend, PICTURE, { growth: friend.growth });
     } catch (error) {
         console.warn(error);
         const drawn = new Image();
-        drawn.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(dragonSvg(friend, 96))}`;
+        drawn.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(dragonSvg(friend, PICTURE))}`;
         return drawn;
     }
 }
@@ -90,7 +93,7 @@ async function playLevel({ friend, grade, level }) {
     const canvas = $('.adventure-map'), doButton = $('.adventure-do');
     $('h2').textContent = (island.parts ?? island.name).replaceAll('|', '\u00ad');
     canvas.style.background = SKY[island.theme] ?? SKY.island;
-    const scene = createScene(island, pictureOf(friend));
+    const scene = createScene(island, pictureOf(friend), daytime(new Date().getHours()));
 
     let route = [], arrived = null, target = null;
     let from = { x: state.x, y: state.y }, progress = 1, facing = 1;
