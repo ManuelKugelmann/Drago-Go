@@ -192,7 +192,10 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   Planks bend, wood turns yellow and red with its load. If it gives way the dragon splashes, laughs and flies
   back; the bridge is whole again, the weak place is marked and the same bridge is improved.
   - *Low, wide window* (a phone on its side): one row of planks at the foot, bubble and sum in one row at the top;
-    the name is hidden there.
+    the name is hidden there. Under 360 px of width the banks are narrower, up to 480 px of height the shore lies over the
+    water, and "Los!" gives width to the planks.
+  - *Taking back*: a tap on a laid plank; on one shorter than two fingers the tap counts for the plank where its middle is
+    nearer than the joint.
   - *Two verdicts, never mixed*: the sum decides whether the deck is closed, the physics whether it holds.
   - *Levels* (13) and rounds as data in `src/data/builder.js`. The grade sets what a cell is worth and how it is
     written: plain numbers, tasks of the grade (`mathsTask`), decimals from grade 6. English and Italian dragons
