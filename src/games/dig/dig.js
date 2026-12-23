@@ -100,14 +100,14 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         });
     }
 
-    /** The find's card: picture, name, one sentence. It is kept on the device at once. */
+    /** The find itself, large, with its tag: name and one sentence. It is kept on the device at once. */
     function show(find) {
-        if (!known.includes(find.id)) known.push(find.id);
+        known = [...known.filter((id) => id !== find.id), find.id]; // the newest last: the shelf reads its tag first
         count();
         update(KEPT, {}, (kept) => keptWith(kept, find.id)).catch(() => {});
         [area.hidden, card.hidden, tools.hidden, afterwards.hidden] = [true, false, true, false];
         card.dataset.find = find.id;
-        card.innerHTML = `${findSvg(find.id)}<b>${find.name}</b><p>${find.fact}</p>`;
+        card.innerHTML = `${findSvg(find.id)}<div class="dig-tag"><b>${find.name}</b><p>${find.fact}</p></div>`;
         say('');
         armed(afterwards);
         $('.dig-on').focus({ preventScroll: true });
