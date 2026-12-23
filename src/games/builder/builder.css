@@ -122,3 +122,14 @@
     .game:has(> .game-stage:not([hidden]) > .builder) .builder-top { position: absolute; top: var(--low-top); right: calc(var(--low-left) + 104px); }
     .game:has(> .game-stage:not([hidden]) > .builder) .builder-go { margin-top: auto; }
 }
+
+/* "Los!" beside a pile that needs the room (view.js makes it narrower on a narrow window) */
+.builder-go.builder-slim { font-size: 19px; }
+
+/* A low upright window (a small phone with its writing set large): the name gives its place to the arches of the
+   round, so the site gets their row. */
+@media (max-width: 559px) and (max-height: 480px) {
+    .game:has(> .game-stage:not([hidden]) > .builder) > .game-head { justify-content: flex-end; }
+    .game:has(> .game-stage:not([hidden]) > .builder) > .game-head h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .game:has(> .game-stage:not([hidden]) > .builder) .builder-dots { position: absolute; top: calc(max(8px, env(safe-area-inset-top)) + 14px); left: var(--game-side); }
+}

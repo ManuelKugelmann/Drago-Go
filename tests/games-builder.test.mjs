@@ -11,7 +11,7 @@ import { WATER, advance, causeOf, createCrossing, isOver, report, stepCrossing, 
 import { FALLS, equation, gapText, misfit, roundFor, tripsFor } from '../src/games/builder/rules.js';
 import { LONGEST, dress, lookFor, numberText } from '../src/games/builder/planks.js';
 import { hintFor } from '../src/games/builder/hint.js';
-import { createView, tileAt, tileOf, toX, toY } from '../src/games/builder/view.js';
+import { createView, jointAt, tapOn, tileAt, tileOf, toX, toY } from '../src/games/builder/view.js';
 import { braced, decked, decksOf, greatestLoad, holding, newSite, strutPairs } from './builder-static.mjs';
 import { seeded } from './seeded.mjs';
 
@@ -355,12 +355,13 @@ test('the hint shows a strut that can be laid, and following hints alone brings 
 
 // ---------- where things lie on the screen ----------
 
-const viewOf = (width, height, top, low) => createView({ width, height, top, bottom: height - 8, left: 16, right: width - 16, low }, 12);
+const viewOf = (width, height, top, low, edge = 16) => createView({ width, height, top, bottom: height - 8, left: edge, right: width - edge, low, short: height <= 480 }, 12);
 
 test('the site has room on a phone held upright and on one held sideways, and the pile is in reach', () => {
     for (const [width, height, top, low] of [[360, 640, 190, false], [412, 915, 200, false], [568, 320, 82, true], [780, 300, 82, true], [780, 360, 82, true], [915, 412, 82, true]]) {
         const view = viewOf(width, height, top, low), name = `${width}x${height}`;
         assert.ok(view.cell >= 15, `${name}: a cell has ${view.cell} px`);
+        assert.equal(view.panel.button, 98, `${name}: the button has its full width`);
         assert.ok(toY(view, 3) - 0.9 * view.cell >= top, `${name}: a knot three cells up lies under the words`);
         assert.ok(toY(view, -3) + 0.6 * view.cell <= view.panel.top, `${name}: a rock three cells down lies over the pile`);
         assert.ok(toX(view, 0) >= 60 && toX(view, 12) <= width - 40, `${name}: both banks are in the picture`);
@@ -372,6 +373,44 @@ test('the site has room on a phone held upright and on one held sideways, and th
         }
         assert.equal(new Set(tiles.map((tile) => tile.y)).size, low ? 1 : 2, `${name}: rows of the pile`);
     }
+});
+
+test('a small phone with its writing set large: narrower banks and a narrower button leave room for the site and for planks a finger hits', () => {
+    for (const [width, height, top, edge, least] of [[277, 600, 205, 10, 14], [246, 437, 186, 10, 12.5]]) {
+        const view = viewOf(width, height, top, false, edge), name = `${width}x${height}`;
+        assert.ok(view.cell >= least, `${name}: a cell has ${view.cell} px`);
+        assert.ok(toX(view, 0) - view.cell - 30 >= 0, `${name}: the wagon waits inside the picture`);
+        assert.ok(toX(view, 12) <= width - 28, `${name}: the far bank is in the picture`);
+        assert.ok(view.panel.button >= 60 && view.panel.button < 98 && tileOf(view, 0).w >= 48, `${name}: button ${view.panel.button}, plank ${tileOf(view, 0).w}`);
+        assert.ok(tileOf(view, 2).x + tileOf(view, 2).w <= view.panel.side - 9, `${name}: the planks end before the struts`);
+    }
+});
+
+test('a tap on the middle of a short plank takes the plank; everywhere else a tap near a joint means the joint, as before', () => {
+    const view = viewOf(360, 640, 190, false);
+    const joints = [{ key: '0,0', x: 0, y: 0 }, { key: '2,0', x: 2, y: 0 }, { key: '5,0', x: 5, y: 0 }, { key: '0,-3', x: 0, y: -3 }];
+    const bars = [{ kind: 'plank', id: 4, ax: 0, ay: 0, bx: 2, by: 0 }, { kind: 'plank', id: 1, ax: 2, ay: 0, bx: 5, by: 0 }, { kind: 'strut', id: 's0', ax: 0, ay: -3, bx: 2, by: 0 }];
+    const tap = (x, y = 0, joining = false) => tapOn(view, joints, bars, toX(view, x), toY(view, y), joining);
+    const px = (far) => far / view.cell; // px along the deck, in cells
+    assert.ok(2 * view.cell < 52 && 3 * view.cell >= 52, 'two cells are shorter than two fingers, three are not');
+    assert.ok(jointAt(view, joints, toX(view, 1), toY(view, 0)), 'the middle of the short plank lies within a finger of a joint');
+    assert.deepEqual(tap(1), { bar: { kind: 'plank', id: 4 } });
+    assert.equal(tap(0.3).joint.key, '0,0');
+    assert.equal(tap(1.8).joint.key, '2,0');
+    // the plank of three cells has a point of its own: within a finger of its ends the joint counts, as it always did
+    assert.equal(tap(2 + px(20)).joint.key, '2,0', '20 px from the end of a plank of 74 px');
+    assert.equal(tap(2 + px(25)).joint.key, '2,0');
+    assert.equal(tap(5 - px(20)).joint.key, '5,0');
+    assert.deepEqual(tap(3.5), { bar: { kind: 'plank', id: 1 } });
+    // a strut by two taps: while a joint is picked, a tap near a joint is the joint on a short plank, too
+    assert.ok(tap(1, 0, true).joint, 'even its very middle');
+    assert.equal(tap(2 - px(10), 0, true).joint.key, '2,0', '10 px beside the joint');
+    assert.equal(tap(2 - px(10)).joint.key, '2,0', 'with nothing picked as well: the joint is nearer than the middle');
+    assert.equal(tap(2 - px(17), 0, true).joint.key, '2,0', '17 px beside the joint, 8 px from the middle');
+    assert.deepEqual(tap(2 - px(17)), { bar: { kind: 'plank', id: 4 } }, 'the same tap with nothing picked takes the short plank');
+    assert.equal(tap(0.1, -2.9).joint.key, '0,-3', 'a strut does not take a tap away from its joint');
+    assert.deepEqual(tap(1, -1.5), { bar: { kind: 'strut', id: 's0' } });
+    assert.equal(tap(4.5, 3), null);
 });
 
 test('a window that is far too small shows a tiny site instead of breaking', () => {

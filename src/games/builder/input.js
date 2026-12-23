@@ -1,12 +1,12 @@
 // One finger: drag a plank from the pile to the gap, drag from joint to joint for a strut, tap what lies there to take
 // it back. A tap does it, too: on a plank of the pile (it goes to the first open place), on one joint and then another.
-import { barAt, jointAt, tileAt } from './view.js';
+import { jointAt, tapOn, tileAt } from './view.js';
 
 const MOVED = 9; // px until a touch is a drag
 const CATCH = 34; // px around a joint that catch the end of a strut
 
 /**
- * site(): { view, planks, joints, bars } of this moment, or null while nothing may be touched.
+ * site(): { view, planks, joints, bars, picked: a joint is picked } of this moment, or null while nothing may be touched.
  * act: { plank(id, x) (x: px of the finger, or null for a tap), strut(from, to), pick(key), take(bar), away() }
  * -> { drag } – what the finger holds: { kind: 'plank', id, x, y, over, moved } | { kind: 'strut', from, to, x, y, moved } | null
  */
@@ -50,9 +50,10 @@ export function attachInput(target, canvas, site, act) {
         if (!drag || !now || !kept) return;
         if (drag.kind === 'plank') { if (!drag.moved) act.plank(drag.id, null); else if (drag.over) act.plank(drag.id, drag.x); return; }
         if (drag.kind === 'strut' && drag.moved) { if (drag.to) act.strut(drag.from, drag.to); return; }
-        if (drag.kind === 'strut') return act.pick(drag.from);
-        const bar = drag.moved ? null : barAt(now.view, now.bars, drag.x, drag.y);
-        if (bar) act.take(bar); else act.away();
+        const tapped = drag.moved ? null : tapOn(now.view, now.joints, now.bars, drag.x, drag.y, now.picked);
+        if (tapped?.joint) act.pick(tapped.joint.key);
+        else if (tapped?.bar) act.take(tapped.bar);
+        else act.away();
     };
     target.addEventListener('pointerup', (event) => lift(event, true));
     target.addEventListener('pointercancel', (event) => lift(event, false));

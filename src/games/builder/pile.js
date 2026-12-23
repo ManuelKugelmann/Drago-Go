@@ -66,14 +66,14 @@ export function drawPile(ctx, view, planks, held, time, call) {
 
 /** How many struts are left: a bundle of beams and a number. */
 export function drawStock(ctx, view, left) {
-    const { side, top } = view.panel, middle = top + PANEL.tile / 2;
+    const { side, top, small: k } = view.panel, middle = top + PANEL.tile / 2; // k: smaller beside a narrow button
     ctx.globalAlpha = left ? 1 : 0.45;
     for (let i = Math.min(3, Math.max(1, left)) - 1; i >= 0; i--) {
         ctx.save();
-        ctx.translate(side + 27 + i * 2, middle + 8 - i * 9);
+        ctx.translate(side + (27 + i * 2) * k, middle + (8 - i * 9) * k);
         ctx.rotate(-0.32 + i * 0.1);
         ctx.beginPath();
-        ctx.roundRect(-23, -4.5, 46, 9, 4.5);
+        ctx.roundRect(-23 * k, -4.5 * k, 46 * k, 9 * k, 4.5 * k);
         ctx.fillStyle = i % 2 ? TIMBER.main : TIMBER.light;
         ctx.fill();
         ctx.lineWidth = 2.2;
@@ -82,13 +82,13 @@ export function drawStock(ctx, view, left) {
         ctx.restore();
     }
     ctx.globalAlpha = 1;
-    ctx.font = `800 24px ${FONT}`;
+    ctx.font = `800 ${Math.max(15, Math.round(24 * k))}px ${FONT}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 5 * k;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = INK;
-    ctx.strokeText(`×${left}`, side + 58, middle);
+    ctx.strokeText(`×${left}`, side + 58 * k, middle);
     ctx.fillStyle = '#fff7e2';
-    ctx.fillText(`×${left}`, side + 58, middle);
+    ctx.fillText(`×${left}`, side + 58 * k, middle);
 }

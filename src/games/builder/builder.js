@@ -27,6 +27,7 @@ const MOVE_ON = 0.8; // seconds from one bridge to the next
 const AT_REST = 30; // ms between two pictures while nothing is built or driven: the water alone needs no more
 const DONE_KEY = 'builder'; // rounds won, on the device: later rounds have harder bridges
 const LOW_WINDOW = '(min-width: 560px) and (max-height: 480px)'; // a phone held sideways: the same words as in builder.css
+const SHORT_WINDOW = '(max-height: 480px)'; // also a small phone with its writing set large
 
 export function start(stage, context) {
     const root = document.createElement('div');
@@ -81,7 +82,9 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     function fit() {
         const box = canvas.getBoundingClientRect(), free = root.getBoundingClientRect(), low = matchMedia(LOW_WINDOW).matches;
         const top = Math.max(head.getBoundingClientRect().bottom, low && bubble ? bubble.getBoundingClientRect().bottom : 0) - box.top + 6;
-        view = createView({ width: box.width, height: box.height, top, bottom: free.bottom - box.top, left: free.left - box.left, right: free.right - box.left, low }, model.site.level.gap);
+        view = createView({ width: box.width, height: box.height, top, bottom: free.bottom - box.top, left: free.left - box.left, right: free.right - box.left, low, short: matchMedia(SHORT_WINDOW).matches }, model.site.level.gap);
+        go.style.width = `${view.panel.button}px`;
+        go.classList.toggle('builder-slim', view.panel.small < 0.85);
         scene ??= createScene(themeFor(friend.category), dragonStripSteps(friend, dragonSize(view.cell), { frames: 8, seconds: 1.3, mood: 'happy', growth: friend.growth }));
         layoutScene(scene, canvas, view, model.site.level, RATIOS[pace.level]);
     }
@@ -126,7 +129,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
 
     // ---------- building ----------
     const input = attachInput(root, canvas, () => (model.run || moving || !view ? null : {
-        view, planks: model.site.planks, joints: model.joints,
+        view, planks: model.site.planks, joints: model.joints, picked: model.picked !== null,
         bars: [...laidPlanks(model.site).map((plank) => ({ kind: 'plank', id: plank.id, ax: plank.at, ay: 0, bx: plank.at + plank.cells, by: 0 })),
             ...model.site.struts.map(({ id, a, b }) => { const [ax, ay] = a.split(',').map(Number), [bx, by] = b.split(',').map(Number); return { kind: 'strut', id, ax, ay, bx, by }; })],
     }), {
