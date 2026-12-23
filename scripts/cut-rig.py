@@ -375,6 +375,7 @@ def bake(job):
     shade = np.clip((rgb @ ground) / (ground @ ground), 0.3, 1.25)[..., None]
     label, count = ndi.label(ndi.binary_opening((np.linalg.norm(rgb - shade * ground, axis=2) < 26 * shade[..., 0]) & (wing > 0)))
     small = 1 + np.flatnonzero(ndi.sum_labels(np.ones_like(label), label, np.arange(1, count + 1)) < 900) if count else []  # what is larger is painted skin
+    if spec.get('pinkWing'): small = []  # its own colour comes too close to the ground's; its real gaps are cut out already
     gap = np.isin(label, small)
     feather = whole.copy()
     feather[..., 3] *= wing * (1 - ndi.gaussian_filter(ndi.binary_dilation(gap, iterations=2).astype(np.float32), 0.8))
