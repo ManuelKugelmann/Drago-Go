@@ -6,12 +6,12 @@
 // The first time a child plays a game it gets `teach` that works: teach.point(element, line) puts a pulsing
 //   ring on the thing to tap or drag (null takes it away) and shows one line; teach.done() at the first right
 //   action ends it for good. Later teach.active is false and both do nothing, so a screen calls them freely.
-// A screen may export `options`: ownDragon – it shows the dragon itself, the head shows it at the end only;
+// A screen may export `options`: ownDragon – it shows the dragon itself, so the head does not;
 //   confirmLeave – a long game: "Zurück" asks once before the run is given up;
 //   grows – on a wide and high window (tablet, desktop) the whole game is shown larger (zoom.js).
 import { setArt } from '../art.js';
 import './shell.css';
-import { dragonImage } from '../dragons/canvas.js';
+import { dragonImage, mountDragon } from '../dragons/canvas.js';
 import { growWithWindow } from './zoom.js';
 
 const END_WAIT_MS = 900; // the buttons at the end take no tap for so long
@@ -36,6 +36,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
                 <button type="button" class="game-stay">Weiterspielen</button>
                 <button type="button" class="game-go secondary">Aufhören</button>
             </div>
+            <div class="game-cheer" aria-hidden="true" hidden></div>
             <div class="game-end" hidden>
                 <button type="button" class="game-again secondary">Nochmal</button>
                 <button type="button" class="game-done">Fertig</button>
@@ -68,16 +69,32 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
         $('#game-title').textContent = (game.parts ?? game.name).replaceAll('|', '\u00ad'); // may break at the joints of the word
         $('.game-dragon').append(dragonImage(friend, 56, { growth: friend.growth })); // same size as .game-dragon in shell.css
 
+        // At the end of a round the dragon stands there large: glad, or curious about another try.
+        let cheering = null;
+        function cheer(won) {
+            cheering = mountDragon($('.game-cheer'), friend, { mood: won ? 'happy' : 'curious', growth: friend.growth });
+            cheering.action(won ? 'happy' : 'wave');
+        }
+        function calmDown() {
+            cheering?.destroy();
+            cheering = null;
+            $('.game-cheer').replaceChildren();
+        }
+
         function close(won) {
             stopGrowing();
+            calmDown();
             overlay.remove();
             done({ won });
         }
 
         function finish(won, text) {
             ask(false); // a round that ends by itself answers the question
-            $('.game-dragon').hidden = false;
+            calmDown();
+            $('.game-dragon').hidden = true;
             $('.game-stage').replaceChildren();
+            $('.game-cheer').hidden = false;
+            cheer(won);
             say(text ?? (won ? `Geschafft! ${friend.name} freut sich.` : 'Fast! Magst du es nochmal versuchen?'));
             const end = $('.game-end');
             end.hidden = false;
@@ -90,6 +107,8 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
 
         function round() {
             $('.game-end').hidden = true;
+            $('.game-cheer').hidden = true;
+            calmDown();
             $('.game-dragon').hidden = Boolean(options.ownDragon);
             $('.game-close').hidden = false;
             $('.game-stage').replaceChildren();
