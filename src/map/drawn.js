@@ -23,12 +23,12 @@ export function rgbOf(hex) {
     return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
-/** A canvas and its pen; also in a worker, where there is no page. */
-export function canvasOf(width, height) {
+/** A canvas and its pen; also in a worker, where there is no page. read: its points are read again, so it stays off the graphics card, which would make the page wait for them. */
+export function canvasOf(width, height, { read = false } = {}) {
     const canvas = typeof document === 'undefined' ? new OffscreenCanvas(width, height) : document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
-    return [canvas, canvas.getContext('2d')];
+    return [canvas, canvas.getContext('2d', { willReadFrequently: read })];
 }
 
 /** One painted tree, 96 x 120 px (drawn at half size). kind 0..3: two leaf trees, a fir, a blossom tree. */

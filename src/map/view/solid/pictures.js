@@ -35,10 +35,17 @@ export function plantSheet(onChange) {
     texture.premultiplyAlpha = true;
     texture.minFilter = LinearMipmapLinearFilter;
     texture.magFilter = LinearFilter;
+    let last = Promise.resolve(); // what is made here is made one after the other, with a pause for the map in between
+    const inTurn = (make) => {
+        const made = last.then(() => new Promise((next) => setTimeout(next))).then(make);
+        last = made.catch(() => {});
+        return made;
+    };
     for (const [name, cell] of Object.entries(CELLS)) {
         const x = (cell % SHEET_SIDE) * CELL_PX, y = Math.floor(cell / SHEET_SIDE) * CELL_PX;
-        Promise.all([FILES[name]].flat().map((file) => load(file, name))).then((sources) => {
-            const picture = MADE[name]?.(sources) ?? sources[0], w = picture.width, h = picture.height;
+        const pictures = Promise.all([FILES[name]].flat().map((file) => load(file, name)));
+        pictures.then((sources) => (MADE[name] ? inTurn(() => MADE[name](sources)) : sources[0])).then((picture) => {
+            const w = picture.width, h = picture.height;
             // a little air around every picture, or its neighbour shows at the rim from afar
             const scale = (CELL_PX - AIR.side * 2) / Math.max(w, h);
             ctx.drawImage(picture, x + (CELL_PX - w * scale) / 2, y + CELL_PX - AIR.foot - h * scale, w * scale, h * scale);

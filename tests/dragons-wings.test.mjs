@@ -22,12 +22,14 @@ test('sitting, hungry and asleep a wing of every species grows or shrinks in its
     for (const species of Object.keys(BOXES)) assert.equal(wingPlaces('sleep', POINTS[species].sleep, WINGS.large).length, 1);
 });
 
-test('from the front and from behind the wings stay inside the picture and the picture does not fold', () => {
-    for (const view of VIEWS) for (const size of Object.values(WINGS)) for (const y of range(0, 1.2, 0.02)) {
+test('from the front and from behind large wings get taller, not wider: painted ones reach almost to the edge; the picture does not fold', () => {
+    for (const view of VIEWS) for (const [size, narrowed] of [[WINGS.large, 1], [WINGS.small, 1], [1, 0.84], [WINGS.large, 0.84]]) for (const y of range(0, 1.2, 0.02)) {
         const slack = y > 0.82 ? 0.02 : 0; // beside the head nothing is painted where it folds a little
-        const row = range(-0.56, 0.56, 0.02).map((x) => x + wingShift([x, y], view, size)[0]);
-        row.forEach((x, i) => assert.ok(Math.abs(x) <= 0.6 && (!i || x > row[i - 1] - slack), `${view} ${size} ${y} ${x}`));
+        const places = range(-0.6, 0.6, 0.02), row = places.map((x) => x + wingShift([x, y], view, size, narrowed)[0]);
+        row.forEach((x, i) => assert.ok(Math.abs(x) <= Math.abs(places[i]) + 1e-9 && (!i || x > row[i - 1] - slack), `${view} ${size} ${y} ${x}`));
     }
+    const tall = (size) => { const [top, bottom] = [0.8, 0.5].map((y) => y + wingShift([0.45, y], 'front', size)[1]); return top - bottom; };
+    assert.ok(tall(WINGS.large) > 1.25 * tall(1) && tall(WINGS.small) < 0.8 * tall(1));
 });
 
 test('from the front and from behind face, belly, hands and feet stay where they are', () => {

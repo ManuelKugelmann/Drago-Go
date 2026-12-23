@@ -1,10 +1,13 @@
 // The shape of a dragon other than it was painted (data/dragonShapes.js): spots of its body that are larger, smaller or
 // somewhere else. Every painting knows where its spots are, so the shape is the same in every pose. Pure.
-import { SHAPES } from '../../data/dragonShapes.js';
+import { DRAWN, SHAPES } from '../../data/dragonShapes.js';
 
 const NONE = [];
 /** look: dragon.look -> the spots its shape changes */
 export const spotsOf = (look) => (look && Object.hasOwn(SHAPES, look.shape ?? '') ? SHAPES[look.shape] : NONE);
+
+/** How large it is drawn, a share of the size of one that is as painted. */
+export const drawnOf = (look) => (Object.hasOwn(DRAWN, look?.shape ?? '') ? DRAWN[look.shape] : 1);
 
 /** -> places for swell() (body.js). whereIs: (name of a spot) -> [x, y], none if this picture does not show it; size: how long a cell of the sheet is there */
 export const placesOf = (spots, whereIs, size = 1) => spots.flatMap(({ at, reach, grow = 0, move = [0, 0] }) => {

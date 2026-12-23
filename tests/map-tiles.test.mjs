@@ -5,6 +5,7 @@ import { distanceMeters, pointOfTile, tileAt } from '../src/map/geo.js';
 import { createFrame } from '../src/map/tiles/frame.js';
 import { decodeTile } from '../src/map/tiles/decode.js';
 import { distanceToLine, inPolygon, near, sortIntoSquares, thingsUnder } from '../src/map/tiles/ask.js';
+import { buffersOf, pack, unpack } from '../src/map/tiles/pack.js';
 
 const PLACE = { lat: 48.1517, lon: 11.5923 }; // the English Garden in Munich, a public park
 
@@ -103,4 +104,23 @@ test('what lies around a place: only what comes near enough', () => {
     const count = (gap) => sortIntoSquares(things, [0, 0, 400, 400])(20, 50, gap).filter((thing) => near(thing.box, 20, 50, gap)).length;
     assert.equal(count(80), 2);
     assert.equal(count(400), 3);
+});
+
+test('a piece packed for the way from the worker to the page comes out as it went in', () => {
+    const shared = { render_height: 9 }, square = (x, y) => [[x, y], [x + 8.125, y], [x + 8.125, y + 7.3], [x, y + 7.3]];
+    const things = [
+        { layer: 'building', class: undefined, kind: 'area', parts: [[square(1.7, -3.1), square(3, -1)]], box: [1.7, -3.1, 9.825, 4.2], props: shared },
+        { layer: 'building', class: undefined, kind: 'area', parts: [[square(50, 60)]], box: [50, 60, 58.125, 67.3], props: shared },
+        { layer: 'transportation', class: 'path', kind: 'line', parts: [[[0, 0], [1 / 3, 2 / 3], [-4, 5]]], box: [-4, 0, 1 / 3, 5], props: { brunnel: 'bridge' } },
+        { layer: 'poi', class: 'school', kind: 'point', parts: [[12, 13], [14, 15]], box: [12, 13, 14, 15], props: {} },
+        { layer: 'landuse', class: 'park', kind: 'area', parts: [], box: [0, 0, 0, 0], props: {} }
+    ];
+    const packed = pack(things), sent = structuredClone(packed, { transfer: buffersOf(packed) }), back = unpack(sent);
+    assert.equal(packed.points.length, 0, 'handed over, not copied');
+    // the shapes last, and from the end, as somebody may ask for them
+    const shapes = back.map((_, i) => back[back.length - 1 - i].parts).reverse();
+    assert.deepEqual(back.map(({ layer, class: name, kind, box, props }, i) => ({ layer, class: name, kind, parts: shapes[i], box, props })), things);
+    assert.equal(back[0].props, back[1].props, 'the houses of one feature still share their properties');
+    assert.equal(back[0].parts, back[0].parts, 'a shape is made once');
+    assert.deepEqual(unpack(pack([])), []);
 });

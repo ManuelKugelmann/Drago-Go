@@ -11,8 +11,8 @@ import { coloursOf, recolour } from './colours.js';
 import { createMorph } from './rig/cells.js';
 import { drawRig } from './rig/draw.js';
 import { tallOf } from './body.js';
-import { placesAhead, spotsOf } from './shape.js';
-import { wingsOf } from './wings.js';
+import { drawnOf, placesAhead, spotsOf } from './shape.js';
+import { narrowedOf, wingsOf } from './wings.js';
 import { netOnPose } from './worn.js';
 import { createView } from './rig/views.js';
 import { tintOf } from './rig/tool.js';
@@ -38,6 +38,7 @@ export function individual(dragon, growth = 0.3) {
     };
 }
 
+const OPEN_WINGS = 0.98; // no dragon is drawn wider than this from the front or from behind, and none wider than painted where it fills its picture: the wings and the tail end at the edge
 const FROM_AHEAD = 0.62; // how wide its shadow is drawn when it is seen from the front or from behind, a share of its height
 
 const blank = (canvas, width, height) => {
@@ -70,7 +71,7 @@ function spotsIn({ box: [left, top, , bottom] }, species) {
  * -> draw(ctx, frame, x, floor, { halo }) paints a frame of motion.js with its feet at x, floor.
  */
 export function createFigure(image, dragon, { height, growth, fed, fills = false, parts = null, turns = null, dressing = [] }) {
-    const self = { ...individual(dragon, growth), ...(fills && { tall: 1 }) }, spots = spotsOf(dragon.look), own = { body: { ...bodyOf(dragon, { growth, fed }), ahead: placesAhead(spots), wings: wingsOf(dragon.look) }, mouth: MOUTHS[dragon.species], line: MOUTH_LINES[dragon.species], seated: SEATED[dragon.species], spots, ...(parts && spotsIn(parts.rig, dragon.species)) };
+    const one = individual(dragon, growth), self = { ...one, tall: (fills ? 1 : one.tall) * drawnOf(dragon.look) }, spots = spotsOf(dragon.look), own = { body: { ...bodyOf(dragon, { growth, fed }), ahead: placesAhead(spots), wings: wingsOf(dragon.look), narrowed: narrowedOf(dragon.species) }, mouth: MOUTHS[dragon.species], line: MOUTH_LINES[dragon.species], seated: SEATED[dragon.species], spots, ...(parts && spotsIn(parts.rig, dragon.species)) };
     own.dressed = POINTS[dragon.species] ? dressing.map((one) => ({ ...one, species: dragon.species })) : [];
     if (parts) own.worn = own.dressed.map((one) => { const net = netOnPose(one.thing, one.species, 'stand'); return { ...one, ...net, points: net.points.map(own.placeAt) }; });
     const side = sizeOf(image)[0] / SHEET.columns, scale = (height * self.tall) / (STAND * side);
@@ -102,7 +103,7 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
             picture = document.createElement('canvas');
             picture.width = Math.max(1, Math.round((right - left) * scale * self.wide));
             picture.height = Math.max(1, Math.round((bottom - top) * scale));
-            const ctx = picture.getContext('2d');
+            const ctx = picture.getContext('2d', { willReadFrequently: Boolean(colours) });
             ctx.imageSmoothingQuality = 'high';
             if (!colours) ctx.filter = self.filter;
             ctx.drawImage(image, (index % SHEET.columns) * side + left, Math.floor(index / SHEET.columns) * side + top, right - left, bottom - top, 0, 0, picture.width, picture.height);
@@ -176,7 +177,8 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
         ctx.save();
         ctx.translate(x, floor - frame.hop * height);
         ctx.scale(flip * (1 + 0.6 * frame.squash), up);
-        const put = () => (rigged ? ctx.drawImage(rigged.canvas, 0, 0, rigged.side, rigged.side, (-rigged.side / 2) * self.wide, -rigged.floor, rigged.side * self.wide, rigged.side) : ctx.drawImage(shape.canvas, 0, 0, shape.width, shape.height, -shape.width / 2, -(shape.height - shape.margin), shape.width, shape.height));
+        const wide = Math.min(turned ? OPEN_WINGS : fills ? 1 : self.wide, self.wide);
+        const put = () => (rigged ? ctx.drawImage(rigged.canvas, 0, 0, rigged.side, rigged.side, (-rigged.side / 2) * wide, -rigged.floor, rigged.side * wide, rigged.side) : ctx.drawImage(shape.canvas, 0, 0, shape.width, shape.height, -shape.width / 2, -(shape.height - shape.margin), shape.width, shape.height));
         if (halo) {
             ctx.shadowColor = HALO;
             ctx.shadowBlur = height * 0.05;

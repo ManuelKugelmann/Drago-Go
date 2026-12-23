@@ -7,6 +7,9 @@ export const HORNS = { big: 'bigHorns' };
 /** The wings a dragon can have other than its own (dragon.look.wings) -> how many times as large as painted. */
 export const WINGS = { large: 1.4, small: 0.7 };
 
+/** Painted wider from half behind than the picture of a walking dragon is: how wide the wing beside the free side is drawn there. */
+export const NARROWED = { farnfluegel: 0.84, seerosenschweif: 0.86 };
+
 const UNFIT = {
     echohorn: ['bigHorns'],
     pilzhuetchen: ['cap', 'flower', 'wreath', 'pebbles', 'bigHorns'],

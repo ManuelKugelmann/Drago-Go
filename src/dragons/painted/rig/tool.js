@@ -81,14 +81,15 @@ void main() {
     o_color = vec4(clamp(tinted, 0.0, color.a), color.a) * u_show;
 }`;
 
-let shared = null, unable = false; // unable: no WebGL on this phone, the whole picture is shown instead
-export function drawer() {
-    if (unable) return null;
-    if (shared) return shared.gl.isContextLost() ? null : shared;
+let shared = null, ordered = null, unable = false; // unable: no WebGL on this phone, the whole picture is shown instead
+
+/** Orders the drawing program ahead: the graphics card makes it ready beside the game. Whoever draws at once has to wait for it. */
+export function orderDrawer() {
+    if (unable || shared || ordered) return;
     const canvas = document.createElement('canvas');
     const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true });
-    if (!gl) { unable = true; return null; }
-    canvas.addEventListener('webglcontextlost', () => { shared = null; }, { once: true });
+    if (!gl) { unable = true; return; }
+    canvas.addEventListener('webglcontextlost', () => { shared = ordered = null; }, { once: true });
     const program = gl.createProgram();
     for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
         const shader = gl.createShader(type);
@@ -97,6 +98,16 @@ export function drawer() {
         gl.attachShader(program, shader);
     }
     gl.linkProgram(program);
+    ordered = { canvas, gl, program };
+}
+
+/** -> what draws the parts of all dragons, null where that cannot be done */
+export function drawer() {
+    if (shared) return shared.gl.isContextLost() ? null : shared;
+    orderDrawer();
+    if (unable) return null;
+    const { canvas, gl, program } = ordered;
+    if (gl.isContextLost()) return null;
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { unable = true; return null; }
     gl.useProgram(program);
     gl.enable(gl.BLEND);

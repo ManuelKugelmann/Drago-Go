@@ -5,7 +5,7 @@ import { grey } from './clumps.js';
 
 /** pictures: the tiers of this cell, the lower one first -> a square canvas. */
 export function boughsOf(pictures, cell, size) {
-    const [canvas, ctx] = canvasOf(size, size);
+    const [canvas, ctx] = canvasOf(size, size, { read: true });
     TIERS.filter((tier) => tier.cell === cell).forEach(({ cut: [x, y, wide, high] }, i) => ctx.drawImage(pictures[i], x * size, (1 - y - high) * size, wide * size, high * size));
     grey(ctx, size, 1.75);
     return canvas;
