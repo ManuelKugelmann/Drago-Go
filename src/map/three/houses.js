@@ -9,6 +9,7 @@ import { createBuilder } from './builder.js';
 import { addEdging } from './edging.js';
 import { facadeOf } from './facades.js';
 import { addBridge, bridgesOf } from './bridges.js';
+import { addChimneys } from './chimneys.js';
 import { SLOPED, addHouse, roofChoice } from './house.js';
 import { crownTowers, markChurches } from './churches.js';
 import { inside, middle, signedArea, wound } from './rings.js';
@@ -190,6 +191,7 @@ export function raiseBlock(block, frame) {
         // the tip of a tower is as high as it is told; what stands on something begins where that ends
         const wall = church || top ? height : storeyed(height), foot = church ? base : storeyed(base);
         const roof = addHouse(builder, ring, holes, wall, foot, { ...face, castle, wall: wallOf(colour, face.wall), roof: top === 'dome' ? COPPER : top === 'spire' ? spire : tone, top: castle ? TERRACE : lid, deck, church: Boolean(church), modern, tiles: top !== 'dome' && (pick >>> 5) % 3 === 0 ? SURFACE.shingles : SURFACE.tiles }, top ?? kind);
+        if (roof && !church) addChimneys(builder, roof, pick);
         while (stands.length < builder.count * 2) stands.push(...stand);
         const outline = wound(cleanRing(ring), true);
         if (outline.length >= 3 && area >= EDGED_FROM_M2) addEdging(edging, { outline, roof, tone, wall: foot ? 0 : wall, floor: stand, pick }, (x, y) => edges.push(x, y));

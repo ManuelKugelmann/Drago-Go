@@ -10,6 +10,7 @@ import { createBuilder } from '../src/map/three/builder.js';
 import { PER_STRIP, STRIPS, addBorder, shoresOf } from '../src/map/three/borders.js';
 import { addBridge, bridgesOf, deckAt, shapeOf } from '../src/map/three/bridges.js';
 import { fortify } from '../src/map/three/castle.js';
+import { addChimneys } from '../src/map/three/chimneys.js';
 import { addEdging, roofLines } from '../src/map/three/edging.js';
 import { addHouse } from '../src/map/three/house.js';
 import { inside } from '../src/map/three/rings.js';
@@ -391,6 +392,19 @@ test('edging: tiles hang over the eaves and the gables of a house, one row lies 
     assert.ok(lowest(raise(1)) === 0 && lowest(raise(1, 0)) > 5, 'no grass on a part that stands on another');
 });
 
+test('chimneys: they stand on the roof and look over its ridge; a small roof has none', () => {
+    const look = { wall: [1, 1, 1], roof: [1, 0.5, 0.3] }, built = (size, pick) => { const builder = createBuilder({ colors: true, surfaces: true, marks: true }), roof = addHouse(createBuilder({ colors: true, surfaces: true, marks: true }), size, [], 6, 0, look, 'gabled'); addChimneys(builder, roof, pick); return { ...builder.mesh(), top: roof.lid + Math.max(...roof.triangles.flatMap(({ points }) => points.map((p) => p[2]))) }; };
+    const house = square(0, 0, 8).map(([x, y]) => [x * 2, y]), seen = new Set();
+    for (let pick = 0; pick < 4000; pick += 7) {
+        const { positions, indices, top } = built(house, pick);
+        seen.add(indices.length / 3);
+        for (let i = 0; i < positions.length; i += 3) assert.ok(positions[i] > 0 && positions[i] < 16 && positions[i + 1] > 0 && positions[i + 1] < 8 && positions[i + 2] > 6 && positions[i + 2] < top + 1.5);
+        if (positions.length) assert.ok(Math.max(...positions.filter((_, i) => i % 3 === 2)) > top + 1);
+    }
+    assert.deepEqual([...seen].sort((a, b) => a - b), [0, 18, 36]);
+    assert.equal(built(square(0, 0, 6), 3).indices.length, 0);
+});
+
 test('large houses: sloped where they are slim, along their walls only where they are wide, flat where they are low or modern', () => {
     const piece = [0, 0, 1000, 1000], frame = createFrame({ lat: 48.1517, lon: 11.5923 });
     const rect = (x, y, wide, deep) => [[x, y], [x + wide, y], [x + wide, y + deep], [x, y + deep]];
@@ -406,7 +420,8 @@ test('large houses: sloped where they are slim, along their walls only where the
         }
         return [seen[SURFACE.tiles], seen[SURFACE.lid]].map(Math.round);
     };
-    assert.deepEqual(roof(house(rect(50, 50, 80, 16), 12)), [1280, 0]);
+    const [sloped, slabs] = roof(house(rect(50, 50, 80, 16), 12));
+    assert.ok(sloped === 1280 && slabs < 4, `${sloped} ${slabs}, slabs only on the chimneys`);
     // without the pointed roofs of its turrets
     const flat = (area, [tiles, lid]) => assert.ok(lid === area && tiles < area * 0.25, `${tiles} ${lid}`);
     flat(1280, roof(house(rect(50, 50, 80, 16), 12), land('school')));
