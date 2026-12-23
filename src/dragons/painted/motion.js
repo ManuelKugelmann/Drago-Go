@@ -40,7 +40,7 @@ export function cellFor({ pose = 'stand', mood = 'calm' } = {}) {
 const FACINGS = { right: ['side', 1], left: ['side', -1], front: ['front', 1], back: ['back', 1], backRight: ['halfBack', 1], backLeft: ['halfBack', -1] };
 const facingOf = ({ facing }) => FACINGS[facing] ?? FACINGS.right;
 
-const still = (cell, mood = MOODS.calm) => ({ cell, mood, gait: MOODS.calm, breath: 0, wag: 0, swing: 0, joy: 0, walk: 0, stride: 0, wave: 0, bow: 0, fly: 0, lid: cell === 'blink' ? 1 : mood.lid, gaze: AHEAD, tail: 0, lean: 0, squash: 0, mouth: 0, hop: 0, flip: 1, view: 'side', berry: null, morph: null, sign: AT_REST });
+const still = (cell, mood = MOODS.calm) => ({ cell, mood, gait: MOODS.calm, breath: 0, wag: 0, swing: 0, joy: 0, walk: 0, stride: 0, wave: 0, bow: 0, fly: 0, level: 0, lid: cell === 'blink' ? 1 : mood.lid, gaze: AHEAD, tail: 0, lean: 0, squash: 0, mouth: 0, hop: 0, flip: 1, view: 'side', berry: null, morph: null, sign: AT_REST });
 
 /**
  * One moment (0..1) of a seamless loop. Idle, about 2.4 seconds: one breath, one swing of the tail, one blink.
@@ -52,7 +52,7 @@ export function loopFrame(at, look, body = PLAIN) {
 
 function loopOf(at, look, body) {
     const mood = moodOf(look?.mood);
-    if (look?.action === 'fly') return { ...still('stand', mood), fly: 1, sign: swayed(at), stride: at, wag: TAU * at, swing: 1.1, tail: Math.sin(TAU * at), lean: 0.3 * Math.sin(TAU * at) };
+    if (look?.action === 'fly') return { ...still('stand', mood), fly: 1, level: look.level ?? 0, sign: swayed(at), stride: at, wag: TAU * at, swing: 1.1, tail: Math.sin(TAU * at), lean: 0.3 * Math.sin(TAU * at) };
     if (look?.action === 'walk') return { ...still('stand', mood), gait: gaitOf(mood, body), walk: 1, sign: swayed(at), stride: at, wag: TAU * at, swing: 0.6 + 0.8 * mood.tail, tail: 1.4 * Math.sin(TAU * at), lean: 0.3 * Math.sin(TAU * at) };
     const cell = cellFor(look);
     const blinks = cell === 'stand' && at > 0.7 && at < 0.82;

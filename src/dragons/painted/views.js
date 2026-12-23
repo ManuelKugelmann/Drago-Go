@@ -2,6 +2,7 @@
 // the picture is bent, there are no bones. Pure. Places: x from the middle, y up from the feet, shares of its height.
 import { pawAt } from '../puppet/gaits.js';
 import { swell } from './body.js';
+import { levelled, trails } from './level.js';
 import { wingShift } from './wings.js';
 
 /** The cells of a strip, and where in a cell the dragon stands (scripts/cut-turns.py; the shut eyes: scripts/paint-lids.py). */
@@ -21,12 +22,12 @@ const FACE = { x: 0, y: 0.8, wide: 0.13, high: 0.11, turn: [0.03, 0.02] }; // fr
 const ramp = (value, from, to) => { const t = Math.min(1, Math.max(0, (value - from) / (to - from))); return t * t * (3 - 2 * t); };
 
 /** Where a place of the picture goes. frame: of motion.js, body: of body.js. */
-export function bendView([x, y], view, frame, body) {
+export function bendView([x, y], view, frame, body, part) {
     const { walk, stride, gait, fly, mood, breath, wag } = frame, step = Math.sin(TAU * stride);
     const middle = view === 'halfBack' ? -0.04 : 0, out = x - middle, side = out < 0 ? -1 : 1, away = Math.abs(out);
     let dx = 0, dy = 0;
     const tip = 0.1 * (1 - ramp(y, -0.045, -0.005)); // below the feet there is only the tail: a wide tip (lily, fern) swings as a whole
-    const hanging = view === 'back' ? (1 - ramp(away, 0.05 + tip, 0.1 + tip)) * (1 - ramp(y, 0.05, 0.36)) : 0;
+    const hanging = frame.level && view === 'back' ? (part === 'tail' ? trails(y) : 0) : view === 'back' ? (1 - ramp(away, 0.05 + tip, 0.1 + tip)) * (1 - ramp(y, 0.05, 0.36)) : 0;
     const raised = view === 'halfBack' ? ramp(out, 0.2, 0.42) : 0;
     const leg = (1 - ramp(y, 0.08, HIP)) * (1 - hanging) * (1 - raised);
     for (const [foot, late] of [[-1, 0], [1, 0.5]]) {
@@ -52,5 +53,6 @@ export function bendView([x, y], view, frame, body) {
     dy += wing * (mood.wings * 0.3 + FLAP * breath + JOY * frame.joy + (walk * WALK_FLAP + FLY_FLAP * fly) * beat);
     dx -= side * wing * fly * 0.05 * (1 - beat);
     const [wider, higher] = wingShift([x, y], view, body.wings ?? 1, body.narrowed);
-    return swell([x + dx + wider, y + dy + higher], [[middle, 0.33 + legs, 0.24, body.belly], [middle, 0.84 + legs + longer, 0.24, body.head], ...(body.ahead ?? [])]);
+    const [aside, along] = view === 'back' ? levelled([x, y], frame.level, part) : [0, 0];
+    return swell([x + dx + wider + aside, y + dy + higher + along], [[middle, 0.33 + legs, 0.24, body.belly], [middle, 0.84 + legs + longer, 0.24, body.head], ...(body.ahead ?? [])]);
 }

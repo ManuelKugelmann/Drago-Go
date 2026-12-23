@@ -23,6 +23,7 @@ export const QUESTION = { tall: 80, gap: 6 };
 export const questionTall = (width, height) => (width >= 560 && height <= 480 ? 56 : QUESTION.tall);
 const GROWING = [70, 16];    // metres from the eye over which the boards grow to their full size
 const NEAR_GATE = [6.2, 12]; // metres from the eye over which the boards settle on their arches
+const CLIMB = 3;             // metres a second upwards that show as a full climb
 const ROLL = 0.75;           // seconds of a roll of joy
 export const EASED = 0.75;   // of its pixels (a side), what the picture keeps when the phone cannot keep up
 const TAU = Math.PI * 2;
@@ -41,7 +42,7 @@ export async function createScene(friend, random, quality = 1) {
         land, levels, plants, friend, company: company(friend, random), view: createView(), effects: prepareEffects(),
         gate: prepareGate(land, 1024), finish: prepareGate(land, 1024, true),
         backdrop: null, own: null, others: null, fliers: [], quality, top: 0,
-        boards: null, time: 0, roll: 0, rollWay: 1, wind: 0, beat: 0,
+        boards: null, time: 0, roll: 0, rollWay: 1, wind: 0, beat: 0, height: null, climb: 0,
         ask: { tall: QUESTION.tall, x: 0, bottom: 0 }, // tall: set by the page, css px of the question as it stands; x, bottom: where it belongs
         actors: [],
     };
@@ -121,6 +122,10 @@ function drawOwn(ctx, scene, run, dt) {
         }
         ctx.globalAlpha = 1;
     }
+    // up a hill it climbs, behind it it dives, a little late
+    const rise = dt && scene.height !== null ? (run.height - scene.height) / dt / CLIMB : 0;
+    scene.height = run.height;
+    scene.climb += (Math.max(-1, Math.min(1, rise)) - scene.climb) * Math.min(1, 5 * dt);
     // it beats its wings all the way, faster with the wind behind it and in a cloud
     scene.beat += dt * (1 + 1.1 * scene.wind + (run.cloud > 0 ? 0.6 : 0));
     scene.roll = Math.max(0, scene.roll - dt);
@@ -128,7 +133,7 @@ function drawOwn(ctx, scene, run, dt) {
     // every beat lifts it a little, and it dips into a change of lanes
     const bob = Math.sin(scene.time * 2.1) * 1.6 - Math.sin(scene.beat * TAU) * 0.016 * span + Math.abs(run.lean) * 0.045 * span + (run.cloud > 0 ? Math.sin(scene.time * 17) * 1.4 : 0);
     drawBits(ctx, effects, dt, true);
-    drawFlier(ctx, scene.own, x, y + bob, span * (1 + 0.05 * Math.abs(run.lean)), scene.beat, run.lean * 1.15, run.lean * 0.4 + turn, dt);
+    drawFlier(ctx, scene.own, x, y + bob, span * (1 + 0.05 * Math.abs(run.lean)), scene.beat, run.lean * 1.15, run.lean * 0.4 + turn, scene.climb);
 }
 
 function drawRival(ctx, scene, run, i) {
