@@ -39,7 +39,9 @@
     border-radius: 16px;
     background: #78c6d8;
     touch-action: manipulation;
+    outline: none;
 }
+.adventure-map:focus-visible { outline: 4px solid #ffd66b; outline-offset: -4px; } /* only for who plays by keys */
 /* the living dragon paints itself here; it is seen in the level (deep/walker.js) */
 .adventure > .adventure-live {
     position: absolute;

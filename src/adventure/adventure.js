@@ -21,13 +21,14 @@ import { loadArt, picture } from './art.js';
 import { chooseLevel } from './chooser.js';
 import { FAREWELL, GROWING } from './farewell.js';
 import { pathNextTo, pathTo } from './path.js';
+import { keyStep } from './steps.js';
+import { createWalk } from './walk.js';
 import { SAVE_VERSION, approach, complete, levelChoices, readIsland, restore, savedFinished, savedSecrets, savedStates, thingAt, withSecretTaken } from './rules.js';
 import { finaleChoice, mapPieces, mapPlaces, withKeepsake } from './story.js';
 import { createScene, drawScene, leaveScene, notePace, resizeScene, tileAt, useArt, wakeDragon } from './view.js';
 import { kitMark } from '../kit/kit.js';
 
-const STEP = 0.17; // seconds per tile
-const MAX_FRAME = 0.05;
+
 const TOP_GRADE = 13;
 const LEVEL_IDS = ISLANDS.map((level) => level.id);
 const MAP_IDS = mapPlaces(ISLANDS);
@@ -59,7 +60,8 @@ export async function openAdventure({ friend, grade, level }) {
     for (;;) {
         const book = (await load('adventure', {})) ?? {};
         const others = Object.keys(book).filter((id) => id !== friend.id).map((id) => book[id]);
-        const picked = await chooseLevel(levelChoices(ISLANDS, book[friend.id], others), friend, finaleChoice(book, friend.id, MAP_IDS, FINALE));
+        const picked = await chooseLevel(levelChoices(ISLANDS, book[friend.id], others), friend, { ...finaleChoice(book, friend.id, MAP_IDS, FINALE), parts: FINALE.parts },
+            { at: book[friend.id]?.at, picture: pictureOf(friend) });
         if (!picked) return { finished };
         finished = (await playLevel({ friend, grade, level: picked })).finished || finished;
     }
@@ -85,7 +87,7 @@ async function playLevel({ friend, grade, level }) {
     root.setAttribute('aria-modal', 'true');
     root.innerHTML = `
         <header class="adventure-header"><h2></h2><button type="button" class="adventure-close secondary">Zurück</button></header>
-        <canvas class="adventure-map" aria-label="Das Abenteuer. Tippe, wohin du laufen willst."></canvas>
+        <canvas class="adventure-map" tabindex="0" aria-label="Das Abenteuer. Tippe, wohin du laufen willst, oder nimm die Pfeiltasten."></canvas>
         <ul class="adventure-bag" aria-label="Das hast du dabei">
             <li>${kitMark('berry', island.theme === 'cave' ? '🫐' : '🍓')}<b data-count="berries"></b><small>Beeren</small></li>
             <li>${kitMark('key', '🔑')}<b data-count="keys"></b><small>Schlüssel</small></li>
@@ -99,14 +101,13 @@ async function playLevel({ friend, grade, level }) {
     const fit = () => { resizeScene(scene, canvas); draw(); };
     const scene = createScene(fit, island, pictureOf(friend), daytime(new Date().getHours()));
 
-    let route = [], arrived = null, target = null;
-    let from = { x: state.x, y: state.y }, progress = 1, facing = 1;
-    let running = false, last = 0, asking = false, finished = false;
+    let asking = false, finished = false, story = false, held = null; // story: a piece of the story waits for its button; held: the arrow key that is down
     let onDo = null;
 
     const say = (text) => { $('.adventure-talk p').textContent = text; };
     function offer(label, action) {
         onDo = action;
+        if (!action && document.activeElement === doButton) canvas.focus({ preventScroll: true }); // the keys go on in the level
         doButton.hidden = !action;
         if (action) doButton.textContent = label;
     }
@@ -115,54 +116,29 @@ async function playLevel({ friend, grade, level }) {
         $('[data-count="placed"]').textContent = `${state.placed}/${island.gems}`;
     }
     function draw() {
-        const hop = Math.sin(progress * Math.PI);
-        drawScene(scene, canvas, state, { x: from.x + (state.x - from.x) * progress, y: from.y + (state.y - from.y) * progress, hop, facing }, target);
+        drawScene(scene, canvas, state, walking.pose(), walking.target());
     }
     const keep = () => quietly(update('adventure', {}, (all) => {
         const states = { ...savedStates(all?.[friend.id]) };
         if (finished || state === untouched) delete states[island.id]; else states[island.id] = state;
         secrets = { ...savedSecrets(all?.[friend.id]), ...secrets };
         const levels = { ...savedFinished(all?.[friend.id], LEVEL_IDS, [FINALE.id]), ...(finished ? { [island.id]: true } : {}) };
-        return { ...all, [friend.id]: { version: SAVE_VERSION, count: islandsDone, states, secrets, finished: levels } };
+        return { ...all, [friend.id]: { version: SAVE_VERSION, count: islandsDone, states, secrets, finished: levels, at: island.id } }; // at: where the dragon stands on the adventure's map
     }));
 
     const noteGap = watchSpeed('adventure');
-    function frame(ms) {
-        if (!canvas.isConnected) { running = false; return; }
-        const dt = Math.min(MAX_FRAME, last ? (ms - last) / 1000 : 0);
-        if (last) { noteGap(ms - last); notePace(scene, ms - last); }
-        last = ms;
-        if (progress >= 1 && route.length) {
-            const step = route.shift();
-            from = { x: state.x, y: state.y };
-            if (step.x !== state.x) facing = step.x > state.x ? 1 : -1;
-            scene.walker?.go(state, step);
-            state = { ...state, x: step.x, y: step.y };
-            progress = 0;
-        }
-        if (progress < 1) progress = Math.min(1, progress + dt / STEP);
-        draw();
-        if (progress < 1 || route.length) return requestAnimationFrame(frame);
-        running = false;
-        target = null;
-        scene.walker?.stay();
-        draw();
-        keep();
-        const then = arrived;
-        arrived = null;
-        then?.();
-    }
+    const walking = createWalk(canvas, scene, {
+        at: () => state,
+        step: (tile) => { state = { ...state, x: tile.x, y: tile.y }; },
+        draw,
+        rested: () => keep(),
+        gap: (ms) => { noteGap(ms); notePace(scene, ms); },
+        onward: () => (held && !asking && !finished ? keyStep(island, state, held)?.walk ?? null : null),
+    });
     function walk(way, goal, then) {
-        route = way;
-        target = way.length ? goal : null;
-        arrived = then;
         offer('', null);
-        if (running) return;
-        running = true;
-        last = 0;
-        requestAnimationFrame(frame);
+        walking.go(way, goal, then);
     }
-
     function payTask() {
         const now = Date.now();
         // care and a star for every task; the dragon grows from the finished island as a whole
@@ -242,13 +218,15 @@ async function playLevel({ friend, grade, level }) {
         const solved = await askTask(friend, hard ? Math.min(TOP_GRADE, (Number(grade) || 1) + 1) : grade);
         asking = false;
         if (!root.isConnected) return;
+        canvas.focus({ preventScroll: true }); // the task's sheet took the focus along
         if (!solved) return say('Kein Problem. Tippe nochmal auf den Knopf, wenn du magst.');
         payTask();
         happen(thing);
     }
     function visit(thing) {
-        facing = Math.sign(thing.x - state.x || -asideFrom(island, state, state)) || facing; // it looks at the thing
-        scene.walker?.stay(facing > 0 ? 'right' : 'left');
+        const side = Math.sign(thing.x - state.x || -asideFrom(island, state, state)); // it looks at the thing
+        if (side) walking.face(side);
+        scene.walker?.stay(walking.pose().facing > 0 ? 'right' : 'left');
         draw();
         const plan = approach(island, state, thing, friend);
         say(plan.text);
@@ -274,6 +252,22 @@ async function playLevel({ friend, grade, level }) {
         walk(way, tile, null);
     });
     doButton.addEventListener('click', () => onDo?.());
+    // Arrow keys walk one tile, a held one keeps walking; what stands in the way is visited as by a tap. Enter or space
+    // presses the button that is offered. Nothing while a task is asked or a piece of the story waits for its button.
+    root.addEventListener('keydown', (event) => {
+        if (asking) return;
+        if ((event.key === 'Enter' || event.key === ' ') && onDo && !event.target.closest('button')) {
+            event.preventDefault();
+            return onDo();
+        }
+        const step = finished || story ? null : keyStep(island, state, event.key);
+        if (!step) return;
+        event.preventDefault();
+        held = event.key;
+        if (walking.busy()) return; // on the way: the held key goes on at the next tile
+        if (step.walk) { say(''); walk([step.walk], null, null); } else if (step.visit) visit(step.visit); else say('Dort kannst du nicht laufen.');
+    });
+    root.addEventListener('keyup', (event) => { if (event.key === held) held = null; });
 
     let done;
     const closed = new Promise((resolve) => { done = resolve; });
@@ -292,10 +286,12 @@ async function playLevel({ friend, grade, level }) {
     const opening = begun || told ? null : STORY.places[island.id]?.start;
     if (opening) {
         say(opening);
-        offer('Los!', () => { say(hello); offer('', null); });
+        story = true;
+        offer('Los!', () => { story = false; say(hello); offer('', null); canvas.focus({ preventScroll: true }); });
     } else say(hello);
-    wakeDragon(scene, root, friend, () => { if (!running) draw(); }); // on the way the level is drawn anyway
+    wakeDragon(scene, root, friend, () => { if (!walking.busy()) draw(); }); // on the way the level is drawn anyway
     sizes.observe(canvas);
+    (opening ? doButton : canvas).focus({ preventScroll: true });
     // the level is drawn only when something moves: once more when the dragon has been painted
     quietly(dragonReady(friend).then(() => requestAnimationFrame(() => { if (canvas.isConnected) draw(); })));
     // the painted pictures come when they have loaded; until then, and without them, the level is drawn in code
