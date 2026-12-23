@@ -56,7 +56,7 @@
 .gems-board {
     position: relative;
     --pitch: calc(var(--stone, 48px) + var(--gap, 4px));
-    --rim: calc(var(--pitch) / 2);
+    --apron: calc(var(--pitch) / 2); /* how far the floor reaches beyond the stones */
     --earth: calc(var(--size) * var(--pitch) - var(--gap, 4px) + 8px);
     --gem: url(/art/kit/gem-0.webp); /* what a row turns into: a dragon stone, one colour for each board of a run */
 }
@@ -66,15 +66,15 @@
     content: '';
     position: absolute;
     z-index: -1;
-    inset: calc(-1 * var(--rim));
-    --fade: transparent, #000 var(--rim), #000 calc(100% - var(--rim)), transparent;
+    inset: calc(-1 * var(--apron));
+    --fade: transparent, #000 var(--apron), #000 calc(100% - var(--apron)), transparent;
     mask: linear-gradient(to right, var(--fade)), linear-gradient(to bottom, var(--fade));
     mask-composite: intersect;
     /* the picture's first hollow begins one cell and half a joint before the first stone */
-    --lead: calc(-1 * (var(--rim) + var(--gap, 4px) / 2));
+    --lead: calc(-1 * (var(--apron) + var(--gap, 4px) / 2));
     background:
         url(/art/boards/floor-6.webp) var(--lead) var(--lead) / calc((var(--size) + 2) * var(--pitch)) auto no-repeat,
-        linear-gradient(#54432f, #463829) calc(var(--rim) - 4px) calc(var(--rim) - 4px) / var(--earth) var(--earth) no-repeat;
+        linear-gradient(#54432f, #463829) calc(var(--apron) - 4px) calc(var(--apron) - 4px) / var(--earth) var(--earth) no-repeat;
     pointer-events: none;
 }
 .gems-board[data-size='5']::before { background-image: url(/art/boards/floor-5.webp), linear-gradient(#54432f, #463829); }
@@ -84,7 +84,9 @@
     width: var(--stone, 48px);
     height: var(--stone, 48px);
     min-height: 0;
-    padding: 0 calc(var(--stone, 48px) * 0.06); /* the writing keeps off the rim of the stone (fit.js fits it into what is left) */
+    /* the writing keeps 6 % off the rim of the stone (fit.js fits it into what is left); a stone smaller than a finger
+       needs all of its width for the writing */
+    padding: 0 clamp(0px, (var(--stone, 48px) - 34px) * 0.2, var(--stone, 48px) * 0.06);
     border: 0;
     border-image: none;
     border-radius: 9%;
