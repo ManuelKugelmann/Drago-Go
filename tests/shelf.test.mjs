@@ -22,10 +22,12 @@ test('what falls off is freed, once', () => {
 });
 
 test('what is in use stays, however many there are', () => {
-    const made = [], freed = [], shelf = createShelf(2, { rest: 10, free: (thing) => freed.push(thing) });
+    let ms = 0;
+    const made = [], freed = [], shelf = createShelf(2, { rest: 100, now: () => ms, free: (thing) => freed.push(thing) });
     const get = (key) => shelf.get(key, () => { made.push(key); return key; });
-    for (let picture = 0; picture < 5; picture++) for (const key of ['a', 'b', 'c', 'd']) get(key);
+    for (let picture = 0; picture < 50; picture++, ms += 16) for (const key of ['a', 'b', 'c', 'd']) get(key);
     assert.deepEqual([made.join(''), freed], ['abcd', []]);
-    for (let picture = 0; picture < 12; picture++) get('d');
+    ms += 100;
+    get('d');
     assert.deepEqual(freed, ['a', 'b'], 'two stay');
 });
