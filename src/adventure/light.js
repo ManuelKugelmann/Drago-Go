@@ -7,6 +7,12 @@ const COARSE = 8; // CSS px to one of its points: light has no edges
 /** time: of daytime() in map/life.js. -> { dark, pool }, or null where it is full day. Pure. */
 export const lightOf = (theme, time) => ADVENTURE_LIGHTS[theme === 'cave' ? 'cave' : time] ?? null;
 
+/** The light on its way to another one, share 0..1. light: of lightOf, null is full day. Pure. */
+export function lightTowards(light, later, share) {
+    const mix = (from, to) => to.map((part, n) => from[n] + (part - from[n]) * share), white = [1, 1, 1];
+    return { dark: mix(light?.dark ?? white, later.dark), pool: { reach: later.pool.reach, color: mix(light?.pool.color ?? white, later.pool.color) } };
+}
+
 /** What glows in a level, for good: -> [{ x, y: in tiles, reach: how far, in tiles, color }]. Pure. */
 export const glowsOf = (pieces) => pieces.flatMap((piece) => {
     const glow = ADVENTURE_LIGHTS.glows[piece.kind];

@@ -4,20 +4,25 @@
 import { fidelity } from '../../fidelity.js';
 import { visit } from '../../scene3d/pace.js';
 import { createStage } from '../../scene3d/stage.js';
+import { ADVENTURE_LIGHTS } from '../../data/light.js';
 import { drawEnding } from '../ending.js';
-import { drawLight } from '../light.js';
+import { SEAT, WAVES, asideAt, dragonAside, gazeAt, guardianAside, treeAside } from '../farewell.js';
+import { drawLight, lightTowards } from '../light.js';
 import { lookOf, speck, tileFor } from '../look.js';
+import { passable } from '../rules.js';
 import { drawStandingTile } from '../standing.js';
 import { drawThing } from '../things.js';
-import { EYE, eyeOn, screenOf, tileUnder } from './eye.js';
+import { eyeOn, horizonOf, screenOf, slantOf, tileUnder } from './eye.js';
 import { BEYOND, HEIGHT, crownsOf, groundOf, heightAt, layerOf, sheetOf, sidesOf, topOf } from './land.js';
 import { FLAT, UPRIGHT, flatPicture, foamPicture, groundPicture, plainPicture, ringPicture, shadePicture, shadowPicture, uprightPicture } from './pictures.js';
+import { drawSky, drawStars } from './sky.js';
 import { LIVING } from './walker.js';
 
 const RATIO = { full: 2, light: 1.25 };
 const PIECE_PX = { full: 192, light: 128 }; // a thing's own picture
 const SHARED_PX = 256; // trees and rocks: one picture for all of a kind, with smaller copies for far away
-const TALLER = 1 / Math.cos(EYE.down * Math.PI / 180); // seen from above everything upright looks shorter; pictures keep their shape
+const tallerAt = (up) => 1 / Math.cos(slantOf(up)); // seen from above everything upright looks shorter; pictures keep their shape
+const FUNKEL = { up: 0.72, at: 0.45 }; // so many tiles it flies up in the flat view; here to this share of the way to the horizon
 const CROWNS = { thicket: 0.55, rock: 0.1 }; // share of the wood or rock around a level on which a tree or a stone stands
 const WALL_SIDE = { tint: [0.72, 0.72, 0.78], rim: [[1.1, 1.1, 1.1], 0.05] }; // its front is the wall's own picture, darker, with a lit edge on top
 const PATIENCE = 600; // ms the level waits for its painted pictures, so it is not built twice; then it comes drawn in code
@@ -41,10 +46,10 @@ export function createDeep(scene, { lost, ready }) {
     const area = { x0: 0, y0: 0, x1: island.width, y1: island.height }, far = { x0: -BEYOND, y0: -BEYOND, x1: island.width + BEYOND, y1: island.height + BEYOND };
     const dry = (x, y) => lie(x, y) !== 'wet', raised = (x, y) => lie(x, y) === 'high' || lie(x, y) === 'wall', walled = (x, y) => lie(x, y) === 'wall';
     const layers = { low: layerOf(dry, area), high: layerOf(raised, area), wall: look.closed ? layerOf(walled, area) : [] };
-    const plain = plainPicture(), shown = new Map(), standing = scene.pieces.filter(({ piece }) => piece.standing).map(({ piece }) => piece);
+    const plain = plainPicture(), shown = new Map(), upright = new Map(), standing = scene.pieces.filter(({ piece }) => piece.standing).map(({ piece }) => piece);
     if (look.closed) standing.push(...crownsOf(island, lie, (x, y) => speck(x, y, 11), CROWNS[look.closed]).map((tile) => ({ ...tile, kind: island.rocks === 'crystal' ? 'crystal' : 'tree' })));
     let waits = setTimeout(() => { waits = null; ready(); }, PATIENCE);
-    let size = null, view = null, drawn = null, dressed = null; // drawn: the state in the picture; dressed: the pictures the ground was made with
+    let waved = false, taller = tallerAt(0), size = null, view = null, drawn = null, dressed = null; // drawn: the state in the picture; dressed: the pictures the ground was made with
 
     function dress() {
         dressed = scene.art;
@@ -75,13 +80,22 @@ export function createDeep(scene, { lost, ready }) {
         dressStanding();
     }
 
+    // between two tiles something stands as far back as on the one with a wall in front
+    const footAt = ({ x, y }) => y + Math.min(...[Math.floor, Math.ceil].map((side) => footOf(side(x), side(y)) - side(y)));
+
+    // An upright picture on its tile.
+    function stand(key, { x, y }, picture, shared = false) {
+        upright.set(key, { x, y, picture, shared });
+        stage.sheet(key, { at: [x + 0.5, heightAt(heightOf, x + 0.5, y + 0.5), footAt({ x, y })], width: UPRIGHT.wide, height: UPRIGHT.tall * taller, picture, shared });
+    }
+
     // Trees and rocks never change; all of a kind share a picture.
     function dressStanding() {
         const kinds = new Map();
         for (const { x, y, kind } of standing) {
             const which = `${kind}${speck(x, y, 4) >= 0.5}`;
             if (!kinds.has(which)) kinds.set(which, uprightPicture(SHARED_PX, (ctx, T) => { ctx.translate(-x * T, -y * T); drawStandingTile(ctx, island, { x, y, kind }, T, scene.art); }));
-            stage.sheet(`${x},${y}`, { at: [x + 0.5, heightOf(x, y), footOf(x, y)], width: UPRIGHT.wide, height: UPRIGHT.tall * TALLER, picture: kinds.get(which), shared: true });
+            stand(`${x},${y}`, { x, y }, kinds.get(which), true);
         }
     }
 
@@ -92,28 +106,43 @@ export function createDeep(scene, { lost, ready }) {
             if (shown.get(thing.id) === now) continue;
             shown.set(thing.id, now);
             const paint = (ctx, T) => { ctx.translate(-thing.x * T, -thing.y * T); drawThing(ctx, island, state, thing, T, scene.art, Boolean(scene.ending)); };
-            const px = PIECE_PX[fidelity()], x = thing.x + 0.5, y = heightOf(thing.x, thing.y);
+            const px = PIECE_PX[fidelity()];
             if (LYING(thing)) {
                 stage.mesh(thing.id, lying(FLAT), flatPicture(px, paint), { soft: true });
-                stage.move(thing.id, [x, y + LIFT, thing.y + 0.5]);
-            } else stage.sheet(thing.id, { at: [x, y, footOf(thing.x, thing.y)], width: UPRIGHT.wide, height: UPRIGHT.tall * TALLER, picture: uprightPicture(px, paint) });
+                stage.move(thing.id, [thing.x + 0.5, heightOf(thing.x, thing.y) + LIFT, thing.y + 0.5]);
+            } else stand(thing.id, thing, uprightPicture(px, paint));
         }
     }
 
-    // between two tiles it stands as far back as on the one with a wall in front
-    const dragonFoot = ({ x, y }) => y + Math.min(...[Math.floor, Math.ceil].map((side) => footOf(side(x), side(y)) - side(y)));
+    // At the end of the story all who stand before the shrine make room, and watch Funkel go. -> where the dragon is
+    function makeRoom(state, dragon) {
+        const shrine = island.things.find(({ kind }) => kind === 'shrine'), way = asideAt(scene.ending.seconds);
+        const moved = (who, { x, y }) => ({ x: who.x + x * way, y: who.y + y * way }), goes = dragonAside(dragon, shrine);
+        for (const tree of standing) {
+            const key = `${tree.x},${tree.y}`, aside = treeAside(tree, shrine);
+            if (aside.x) stand(key, moved(tree, aside), upright.get(key).picture, true);
+        }
+        for (const thing of island.things) {
+            if (upright.has(thing.id) && thing !== shrine && passable(island, state, thing.x, thing.y)) stand(thing.id, moved(thing, guardianAside(thing, shrine, dragon)), upright.get(thing.id).picture);
+        }
+        if (way === 1) scene.walker?.stay('right');
+        else if (way && goes.x) scene.walker?.go(dragon, { x: dragon.x + goes.x, y: dragon.y });
+        if (!waved && scene.ending.seconds > WAVES) { waved = true; scene.walker?.wave(); }
+        return { ...dragon, ...moved(dragon, goes), facing: 1, hop: goes.x ? Math.sin(way * Math.PI) : 0 };
+    }
+
     function dressDragon(dragon) {
         const { picture } = scene, wide = picture.width || picture.naturalWidth, high = picture.height || picture.naturalHeight;
-        const x = dragon.x + 0.5, z = dragonFoot(dragon) + 0.01, y = heightAt(heightOf, x, dragon.y + 0.5);
+        const x = dragon.x + 0.5, z = footAt(dragon) + 0.01, y = heightAt(heightOf, x, dragon.y + 0.5);
         stage.move('shadow', [x, y + LIFT * 2, dragon.y + 0.72]);
         const living = scene.walker?.picture();
         if (living?.width) {
-            stage.sheet('dragon', { at: [x, y + dragon.hop * HOP.living, z], width: LIVING.wide, height: LIVING.tall * TALLER, below: 1 - LIVING.floor - 0.04, picture: living });
+            stage.sheet('dragon', { at: [x, y + dragon.hop * HOP.living, z], width: LIVING.wide, height: LIVING.tall * taller, below: 1 - LIVING.floor - 0.04, picture: living });
             stage.repaint('dragon');
             return;
         }
         if (!wide || !high) return; // the fallback picture is still loading
-        stage.sheet('dragon', { at: [x, y + dragon.hop * HOP.still, z], width: DRAGON * dragon.facing, height: DRAGON * high / wide * TALLER, below: 0.06, picture });
+        stage.sheet('dragon', { at: [x, y + dragon.hop * HOP.still, z], width: DRAGON * dragon.facing, height: DRAGON * high / wide * taller, below: 0.06, picture });
         stage.repaint('dragon'); // it may have painted itself since
     }
 
@@ -130,30 +159,39 @@ export function createDeep(scene, { lost, ready }) {
         draw(canvas, state, dragon, target) {
             if (!stage || !size) return;
             const ctx = canvas.getContext('2d'), { ratio, width, height } = size;
-            ctx.setTransform(1, 0, 0, 1, 0, 0);
-            ctx.fillStyle = look.air;
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            if (waits !== null) return;
+            ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+            if (waits !== null) return drawSky(ctx, size, 0, look.air, 0);
+            const up = scene.ending ? gazeAt(scene.ending.seconds) : 0;
             drawn = state;
             if (dressed !== scene.art) dress();
+            if (taller !== tallerAt(up)) {
+                taller = tallerAt(up);
+                for (const [key, { x, y, picture, shared }] of upright) stand(key, { x, y }, picture, shared);
+            }
             dressThings(state);
+            view = eyeOn(island, { x: dragon.x + 0.5, z: dragon.y + 0.5 }, size, up);
+            if (scene.ending) dragon = makeRoom(state, dragon);
             dressDragon(dragon);
             stage.move('ring', target && [target.x + 0.5, heightOf(target.x, target.y) + LIFT, target.y + 0.55]);
-            view = eyeOn(island, { x: dragon.x + 0.5, z: dragon.y + 0.5 }, size);
             stage.look(view);
             stage.draw();
-            ctx.drawImage(glass, 0, 0);
-            const flat = Math.sin(EYE.down * Math.PI / 180), at = ({ x, y }) => screenOf(view, [x + 0.5, heightAt(heightOf, x + 0.5, y + 0.5), y + 0.5], size);
-            drawLight({ ...size, light: scene.light, glows: scene.glows, shade: scene.shade ??= document.createElement('canvas') }, canvas, dragon, (pool) => {
+            const horizon = horizonOf(view, size);
+            drawSky(ctx, size, horizon, look.air, up);
+            ctx.drawImage(glass, 0, 0, width, height);
+            const flat = Math.sin(slantOf(up)), light = up ? lightTowards(scene.light, ADVENTURE_LIGHTS.night, up) : scene.light, at = ({ x, y }) => screenOf(view, [x + 0.5, heightAt(heightOf, x + 0.5, y + 0.5), y + 0.5], size);
+            drawLight({ ...size, light, glows: scene.glows, shade: scene.shade ??= document.createElement('canvas') }, canvas, dragon, (pool) => {
                 const { x, y, unit } = at(pool);
                 return { x, y: y - unit * 0.3, reach: pool.reach * unit, flat: (1 + flat) / 2 };
             });
             if (!scene.ending) return;
+            ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+            drawStars(ctx, size, horizon, up);
             // the end of the story is told in the plane the shrine stands in
-            const shrine = island.things.find((thing) => thing.kind === 'shrine'), stand = screenOf(view, [shrine.x + 0.5, heightOf(shrine.x, shrine.y), footOf(shrine.x, shrine.y)], size);
-            const plane = { island, width, height, tile: stand.unit, cameraX: (shrine.x + 0.5) * stand.unit - stand.x, cameraY: (shrine.y + 1) * stand.unit - stand.y };
+            const shrine = island.things.find((thing) => thing.kind === 'shrine'), seat = screenOf(view, [shrine.x + 0.5, heightOf(shrine.x, shrine.y), footOf(shrine.x, shrine.y)], size);
+            const plane = { island, width, height, tile: seat.unit, cameraX: (shrine.x + 0.5) * seat.unit - seat.x, cameraY: (shrine.y + 1) * seat.unit - seat.y };
+            plane.lift = 1 + up * Math.max(0, ((shrine.y + SEAT) * seat.unit - plane.cameraY - horizon * FUNKEL.at) / (FUNKEL.up * seat.unit) - 1);
             ctx.setTransform(ratio, 0, 0, ratio, -plane.cameraX * ratio, -plane.cameraY * ratio);
-            drawEnding(ctx, plane, scene.ending, { ...dragon, x: (at(dragon).x + plane.cameraX) / stand.unit - 0.5 });
+            drawEnding(ctx, plane, scene.ending, { ...dragon, x: (at(dragon).x + plane.cameraX) / seat.unit - 0.5 });
         },
         tileAt(x, y) {
             return (view && tileUnder(view, x, y, size, island, drawn, ground)) ?? { x: -1, y: -1 };

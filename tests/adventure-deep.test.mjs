@@ -1,7 +1,7 @@
 // The slanted view of the adventure places: solid ground with soft edges, and taps that find what the child sees.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { eyeOn, screenOf } from '../src/adventure/deep/eye.js';
+import { eyeOn, horizonOf, screenOf } from '../src/adventure/deep/eye.js';
 import { HEIGHT, crownsOf, groundOf, heightAt, layerOf, sidesOf, topOf } from '../src/adventure/deep/land.js';
 import { lookOf, tileFor } from '../src/adventure/look.js';
 import { newState, passable, readIsland } from '../src/adventure/rules.js';
@@ -73,6 +73,20 @@ test('the dragon stays in the picture, wherever it stands', () => {
                 assert.ok(foot.x > 22 && foot.x < width - 22 && foot.y > 60 && foot.y < height - 8, `${island.id} ${width}x${height}: ${x}, ${y} at ${Math.round(foot.x)}, ${Math.round(foot.y)}`);
                 assert.ok(foot.unit > 40, `${island.id}: a tile has only ${foot.unit} px where the dragon stands`);
             }
+        }
+    }
+});
+
+test('at the end of the story the eye looks up: sky over the horizon, the shrine and the dragon still in the picture', () => {
+    const island = readIsland(FINALE), shrine = island.things.find(({ kind }) => kind === 'shrine');
+    for (const [width, height] of PICTURES) {
+        const size = { width, height, tile: tileFor(width) }, dragon = { x: shrine.x + 0.5, z: shrine.y + 1.5 };
+        assert.ok(horizonOf(eyeOn(island, dragon, size), size) < 0, 'no sky on the way');
+        const view = eyeOn(island, dragon, size, 1), horizon = horizonOf(view, size);
+        assert.ok(horizon > height * 0.2 && horizon < height * 0.35, `${width}x${height}: horizon at ${Math.round(horizon)}`);
+        for (const z of [shrine.y + 0.95, shrine.y + 1.95]) {
+            const foot = screenOf(view, [dragon.x, 0, z], size);
+            assert.ok(foot.y < height && foot.y - foot.unit * 1.2 > 0, `${width}x${height}: foot at ${Math.round(foot.y)}`);
         }
     }
 });

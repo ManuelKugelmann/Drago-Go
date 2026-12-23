@@ -5,10 +5,13 @@ const HOPS = 1, HIGH = 0.3; // seconds of hopping for joy, and how high
 const WAY = 2.6; // seconds of the way up
 const SKY = { right: 1.7, up: 0.72, size: 0.8 }; // where it stays, as seen from its seat; the shrine stands in the second row
 const WAVE = 1.6; // seconds it waves from up there
+/** After so many seconds it has arrived and waves. */
+export const WAVES = HOPS + WAY;
 /** After so many seconds nothing moves any more. */
 export const FAREWELL = HOPS + WAY + WAVE;
 /** Funkel's seat: so far below the upper edge of the shrine's tile. */
 export const SEAT = 0.1;
+const CURTAIN = 2; // so many trees to each side, and so far they go
 export const GROWING = 0.7; // seconds the lantern takes to become large
 
 const eased = (t) => t * t * (3 - 2 * t);
@@ -32,6 +35,19 @@ export function sparksAt(seconds) {
     return Array.from({ length: 9 }, (_, n) => (n + 1) * 0.09).filter((ago) => seconds - ago > HOPS && seconds - ago < HOPS + WAY)
         .map((ago) => { const { right, up } = funkelAt(seconds - ago); return { right, up, light: 1 - ago / 0.9 }; });
 }
+
+/** How far the eye has looked up to the sky and the evening has come, 0..1 (only where the level is seen at a slant). */
+export const gazeAt = (seconds) => eased(share(seconds - HOPS + 0.4, WAY));
+
+/** How far those who stand before the shrine have made room for Funkel's lantern, 0..1 (only where the level is seen at a slant). */
+export const asideAt = (seconds) => share(seconds - 0.4, 0.8);
+
+/** Where they go, in tiles: the trees in front part like a curtain, a little behind their neighbours ... */
+export const treeAside = ({ x, y }, shrine) => (y === shrine.y + 2 && Math.abs(x - shrine.x) <= CURTAIN ? { x: Math.sign(x - shrine.x) * CURTAIN, y: -0.2 } : { x: 0, y: 0 });
+/** ... the dragon to the left when it stands before the shrine ... */
+export const dragonAside = (dragon, shrine) => ({ x: dragon.x === shrine.x ? -1 : 0, y: 0 });
+/** ... and an opened guardian from the way behind the dragon up to the side where the dragon is not. */
+export const guardianAside = ({ x, y }, shrine, dragon) => (x !== shrine.x || y < shrine.y || y - shrine.y > 2 ? { x: 0, y: 0 } : { x: dragon.x > shrine.x ? -1 : 1, y: shrine.y + 1 - y });
 
 /** How far the lantern has come: 0 before it is there, 1 when it stands. Funkel puts it down as soon as it leaves. */
 export const lampAt = (seconds) => eased(share(seconds - HOPS - 0.25, 0.6));

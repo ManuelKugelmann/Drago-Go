@@ -27,13 +27,14 @@ function drawLamp(ctx, image, x, y, high) {
 
 /**
  * ending: { seconds: since the last gem was laid, lamp: is there a lantern to leave?, image: its picture or null,
- * gift: seconds since the child has read on, or null }. The context counts in CSS px of the whole level.
+ * gift: seconds since the child has read on, or null }.
+ * scene.lift: how many times higher Funkel flies than in the flat view, where the sky is far up (1 unless given). The context counts in CSS px of the whole level.
  */
 export function drawEnding(ctx, scene, ending, dragon) {
     const { tile: T, island } = scene, shrine = island.things.find((thing) => thing.kind === 'shrine');
     const x = (shrine.x + 0.5) * T, y = (shrine.y + SEAT) * T;
     // in a low window the sky begins further down
-    const high = (up) => Math.max(scene.cameraY + T * 0.34, y - up * T);
+    const high = (up) => Math.max(scene.cameraY + T * 0.34, y - up * T * (scene.lift ?? 1));
     for (const spark of sparksAt(ending.seconds)) {
         ctx.fillStyle = `rgb(255 232 140 / ${spark.light})`;
         ctx.beginPath();

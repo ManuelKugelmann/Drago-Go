@@ -4,20 +4,26 @@ import { camera, project, rayThrough } from '../../scene3d/maths.js';
 import { passable } from '../rules.js';
 
 /** down: how steeply it looks, in degrees below level. far: tiles from the eye to the dragon. low: where the dragon stands, 0 middle .. 1 lower edge. */
-export const EYE = { down: 40, far: 11, low: 0.16 };
+const EYE = { down: 40, far: 11, low: 0.16 };
+/** When it looks up to the sky it comes down behind the dragon, and the horizon lies so far above the middle (1: the upper edge). */
+const SKY = { down: 13, horizon: 0.5 };
 const MARGIN = { side: 3, back: 3, front: 1.5 }; // tiles from the rim at which the eye stops following
 const FINGER = 48; // CSS px
 
 const between = (value, low, high) => (low > high ? (low + high) / 2 : Math.max(low, Math.min(high, value)));
 
+/** How steeply it looks at the dragon, in radians. up: 0..1, how far it has looked up to the sky. */
+export const slantOf = (up = 0) => (EYE.down + (SKY.down - EYE.down) * up) * Math.PI / 180;
+
 /** dragon: { x, z } of the middle of its tile. width, height: of the picture, tile: size of a tile where the dragon stands, all CSS px. */
-export function eyeOn(island, dragon, { width, height, tile }) {
-    const slant = EYE.down * Math.PI / 180, half = height / 2 / tile / EYE.far; // tangent of half the opening
+export function eyeOn(island, dragon, { width, height, tile }, up = 0) {
+    const slant = slantOf(up), half = height / 2 / tile / EYE.far; // tangent of half the opening
     const x = between(dragon.x, MARGIN.side, island.width - MARGIN.side), z = between(dragon.z, MARGIN.back, island.height - MARGIN.front);
     // the dragon stands a little below the middle: the way ahead is worth more than the way back
-    const ahead = z - EYE.low * half * EYE.far / Math.sin(slant);
+    const ahead = z - EYE.low * (1 - up) * half * EYE.far / Math.sin(slant), gaze = slant + (Math.atan(SKY.horizon * half) - slant) * up;
+    const eye = [x, Math.sin(slant) * EYE.far, ahead + Math.cos(slant) * EYE.far];
     return camera({
-        eye: [x, Math.sin(slant) * EYE.far, ahead + Math.cos(slant) * EYE.far], target: [x, 0, ahead],
+        eye, target: [x, eye[1] - Math.sin(gaze), eye[2] - Math.cos(gaze)],
         fovY: 2 * Math.atan(half), aspect: width / height, near: 0.5, far: 120,
     });
 }
@@ -27,6 +33,9 @@ export function screenOf(view, [x, y, z], { width, height }) {
     const seen = project(view, [x, y, z]);
     return { x: (seen.x + 1) / 2 * width, y: (1 - seen.y) / 2 * height, unit: height / 2 / Math.tan(view.fovY / 2) / seen.depth };
 }
+
+/** How far down in the picture the horizon lies, CSS px; above it (less than 0) while the eye looks down. */
+export const horizonOf = (view, size) => screenOf(view, [view.eye[0], view.eye[1], view.eye[2] - 1e4], size).y;
 
 // The tile whose ground is seen at a point of the picture; null above the horizon.
 function groundTile(view, px, py, { width, height }, { heightOf }) {
