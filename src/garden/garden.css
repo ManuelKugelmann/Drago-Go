@@ -4,7 +4,7 @@
     z-index: 10;
     display: flex;
     flex-direction: column;
-    background: linear-gradient(rgb(255 246 226 / 0.2), rgb(255 246 226 / 0.6)), var(--page); /* paler at the foot, where the words are */
+    background: linear-gradient(rgb(255 246 226 / 0.2), rgb(255 246 226 / 0.6) 60%, rgb(255 246 226 / 0.86) 80%), var(--page); /* paler at the foot, where the words are */
     color: var(--ink);
 }
 
