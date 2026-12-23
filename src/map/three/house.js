@@ -140,7 +140,7 @@ export function addHouse(builder, ring, holes, height, base, { wall, roof, top =
     const made = nave ?? (sloped ? roofMesh(outline, { kind, pitch: SLOPED.pitch, maxRise: Math.min(6, Math.max(2.2, height * 0.6)), holes: yards, deckFrom: WIDE.from, rim: WIDE.rim, maxCorners: SLOPED.maxCorners }) : null);
     if (!made || (!nave && made.width >= WIDE.from && height < WIDE.minHeight)) {
         const light = shade(0, 0, 1), along = longest(outline);
-        builder.paint(castle ? SURFACE.paving : SURFACE.lid);
+        builder.paint(castle ? SURFACE.terrace : SURFACE.lid);
         fill(builder, [outline, ...yards], lid, top[0] * light, top[1] * light, top[2] * light, along);
         if (castle) fortify(builder, [outline, ...yards], lid, { ...face, roof: castle }, along);
         return null;

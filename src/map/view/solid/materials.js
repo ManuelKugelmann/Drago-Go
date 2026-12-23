@@ -73,7 +73,7 @@ export const HAZE = `${VEIL} uniform vec3 blue, light; uniform vec2 hazeAt; vary
     }`;
 
 // The painting of a surface as a factor: middle grey is 1. Seen once more much larger and turned, so a wide meadow does
-// not look like wallpaper.
+// not look like wallpaper; slabs take the light and shade of the meadow for that, their own joints would lie across them.
 const SKIN = `precision highp sampler2DArray; uniform sampler2DArray skins; uniform float repeat[${REPEAT_M.length}], worked;
     // The strokes stand out a little: what is painted light is high, and its side towards the sun catches the light. sun: a step that way in metres, much: 0 to 1.
     vec3 skin(float surface, vec2 at, vec2 sun, float much) {
@@ -81,7 +81,7 @@ const SKIN = `precision highp sampler2DArray; uniform sampler2DArray skins; unif
         vec3 painted = texture(skins, vec3(fine, surface)).rgb;
         float high = 1.0;
         if (much * worked > 0.0) high += much * clamp(1.5 * (painted.g - texture(skins, vec3(fine + sun / repeat[int(surface)], surface)).g), -0.30, 0.34);
-        vec3 wide = texture(skins, vec3(vec2(fine.x * 0.8 - fine.y * 0.6, fine.x * 0.6 + fine.y * 0.8) * 0.19, surface)).rgb;
+        vec3 wide = texture(skins, vec3(vec2(fine.x * 0.8 - fine.y * 0.6, fine.x * 0.6 + fine.y * 0.8) * 0.19, surface == ${SURFACE.terrace}.0 ? ${SURFACE.grass}.0 : surface)).rgb;
         // the strokes a little stronger than they are painted
         return max(vec3(0.0), 1.0 + (painted * 2.0 - 1.0) * 1.35) * (0.62 + 0.76 * dot(wide, vec3(0.3333))) * high;
     }
@@ -228,7 +228,7 @@ export function houseMaterial(skins) {
                     vec3 paint = skin(surface, vUv, vec2(-0.03, 0.06), near), c = vColor * paint;
                     // a roof is darker towards the eaves, and its ridge catches the light
                     if (surface == ${SURFACE.tiles}.0 || surface == ${SURFACE.shingles}.0) { float up = vMark.w / 255.0; c *= 0.86 + 0.2 * smoothstep(0.0, 0.5, up) + 0.3 * near * smoothstep(0.94, 0.99, up); c = snowed(c, paint.g, 0.1); }
-                    else if (surface == ${SURFACE.paving}.0 || surface == ${SURFACE.lid}.0) c = snowed(c, paint.g, 0.3);
+                    else if (surface == ${SURFACE.paving}.0 || surface == ${SURFACE.lid}.0 || surface == ${SURFACE.terrace}.0) c = snowed(c, paint.g, 0.3);
                     gl_FragColor = vec4(hazed(c * clouds(vAt)), 1.0); return;
                 }
                 // the painting has four floors; above them the upper three come again, for there is only one ground floor

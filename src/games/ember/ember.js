@@ -8,7 +8,7 @@ import { emit } from '../../events.js';
 import { pick } from '../../tasks/chance.js';
 import { showFitted } from '../fit.js';
 import { ASKED, GATE_PLACES, advance, createRound, feed } from './sim.js';
-import { keptOnScreen, layoutOf, screenY } from './layout.js';
+import { keptOnScreen, layoutOf, screenY, valleyY } from './layout.js';
 import { attachInput } from './input.js';
 import { placeDragon } from './dragon.js';
 import { RATIOS, createPacer } from '../pace.js';
@@ -25,6 +25,7 @@ const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell 
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
 const VALLEY_RATIO = 1.5; // the painted valley is soft anyway
 const ASK_HIGH = 66; // px kept free for the task, see ember.css
+const FADED = 44; // px at both sides where the picture fades out on a wide window, see ember.css
 const LONG_QUESTION = 16; // letters; longer ones are written smaller
 const GIFT_GROWS = 1.2; // the word over a gate swells to this (ember-rise in ember.css)
 const DANCE = 2.9, SIGH = 1; // seconds the end is shown: the star rises, or the dragon looks at what they reached
@@ -50,7 +51,8 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
     const sheet = drawSprites(SPARK_SHAPES[friend.category] ?? 'star'), tints = tintsFor(CATEGORIES[friend.category]?.color ?? '#ffcf66');
     root.style.setProperty('--ember', CATEGORIES[friend.category]?.color ?? '#ffcf66');
     const dragon = placeDragon($('.ember-dragon'), friend);
-    let canvas = $('.ember-view'), painter = openPainter(), layout = null, valley = null, ending = 0, cloudCaught = false, clouds = 0;
+    let canvas = $('.ember-view'), painter = openPainter(), layout = null, valley = null, ending = 0, cloudCaught = false, clouds = 0, tiredSaid = 0;
+    const gifts = {};
 
     function openPainter() {
         try {
@@ -81,12 +83,13 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         const { clientWidth: width, clientHeight: height } = root;
         if (!width || (layout?.width === width && layout.height === height)) return;
         const top = stage.getBoundingClientRect().top - root.getBoundingClientRect().top;
-        layout = layoutOf(width, height, top + ASK_HIGH);
+        layout = layoutOf(width, height, top + ASK_HIGH, getComputedStyle(root).maskImage === 'none' ? 0 : FADED);
         valley = paintValley(layout, VALLEY_RATIO);
         painter.resize(layout, ratio(), valley);
         root.style.setProperty('--ask-top', `${top}px`);
         layout.boxes.forEach((box, i) => {
             for (const side of ['left', 'top', 'width', 'height']) gates[i].style[side] = `${box[side]}px`;
+            Object.assign(round.places[i], { x: (box.left + box.width / 2) / width, y: valleyY(layout, box.top + box.height / 2) }); // the sparks fly to where it hangs
         });
         hand.style.top = `${(layout.lowY + screenY(layout, 0.7)) / 2}px`;
         if (round.gates) round.gates.texts.forEach((text, i) => writeSign(gates[i], text));
@@ -136,7 +139,8 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
             void gift.offsetWidth; // starts the movement anew
             gift.classList.add('rise');
             dragon.cheer();
-            say(streak > 1 && streak % 2 === 0 ? EMBER_TEXT.streak(streak) : pick(random, EMBER_TEXT.right));
+            gifts[found.id] = (gifts[found.id] ?? 0) + 1; // what the river does now is said the first two times
+            say(gifts[found.id] <= 2 ? EMBER_TEXT.gift[found.id] : streak > 1 && streak % 2 === 0 ? EMBER_TEXT.streak(streak) : pick(random, EMBER_TEXT.right));
             emit('gate:right');
             teach.done();
         },
@@ -164,6 +168,17 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
             if (clouds <= 2 && !busy()) say(EMBER_TEXT.caught);
         },
         dent() {},
+        tired() {
+            tiredSaid += 1;
+            if (tiredSaid <= 3 && !busy()) say(EMBER_TEXT.tired);
+        },
+        rested() {
+            if (tiredSaid <= 3 && !busy()) say(EMBER_TEXT.rested);
+        },
+        woke({ thirds }) {
+            burst(scene, layout.sunX, layout.topY, 16, 150);
+            if (!busy()) say(EMBER_TEXT.woke[thirds - 1]);
+        },
         end({ won }) {
             closeGates();
             gates.forEach((gate) => { gate.hidden = true; });

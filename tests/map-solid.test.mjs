@@ -443,7 +443,7 @@ test('large houses: sloped where they are slim, along their walls only where the
     const roof = (...things) => {
         // roof tiles come in two kinds, a flat roof is a terrace where the house is a castle
         const { positions, surfaces: made, indices } = raiseBlock(blocksOf(things, piece)[0], frame), seen = { [SURFACE.tiles]: 0, [SURFACE.lid]: 0 };
-        const surfaces = made.map((surface) => (surface === SURFACE.paving ? SURFACE.lid : surface === SURFACE.shingles ? SURFACE.tiles : surface));
+        const surfaces = made.map((surface) => (surface === SURFACE.terrace ? SURFACE.lid : surface === SURFACE.shingles ? SURFACE.tiles : surface));
         for (let i = 0; i < indices.length; i += 3) {
             const [a, b, c] = [0, 1, 2].map((k) => positions.subarray(indices[i + k] * 3, indices[i + k] * 3 + 3));
             if (surfaces[indices[i]] in seen) seen[surfaces[indices[i]]] += Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2;
