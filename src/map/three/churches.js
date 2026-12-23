@@ -2,6 +2,7 @@
 // symbol for a place of worship tells a church. Pure.
 import { cleanRing } from '../skeletonRoof.js';
 import { distanceToLine } from '../tiles/ask.js';
+import { leanOn } from './leanto.js';
 import { inside, middle, signedArea, tidy, wound } from './rings.js';
 import { steepleOf } from './steeple.js';
 
@@ -119,7 +120,7 @@ function join(parts) {
 }
 
 /**
- * Gives every part of a church its `church`, the place [x, y] of its symbol, its halls the `top` 'nave', and a height to towers that have none. After crownTowers, and
+ * Gives every part of a church its `church`, the place [x, y] of its symbol, its halls the `top` 'nave', aisles and porches the `top` 'lean' and the wall they `lean` on (leanto.js), and a height to towers that have none. After crownTowers, and
  * when every part stands on what is under it. -> the towers of churches the map shows none of: [{ hall, tower: a house of its own }]
  * outlines: the rings of buildings that are drawn in parts; unknown: the height of a house nobody has told the height of.
  */
@@ -151,6 +152,9 @@ export function markChurches(houses, things, outlines, unknown) {
             const area = areaOf(house);
             if (!house.top && house.rings.length === 1 && house.height >= NAVE.height && area >= NAVE.minArea && topmost(house, near, area)) house.top = 'nave';
         }
+        const standing = parts.filter((part) => !part.gone && part.top !== 'spire' && part.top !== 'dome');
+        for (const part of standing) if (part !== hall) part.lean = leanOn(part, standing);
+        for (const part of standing) if (part.lean) part.top = 'lean';
         if (hall?.top === 'nave' && !halls.has(hall)) halls.set(hall, !untold.has(hall));
     }
     const towers = houses.filter((house) => house.top === 'spire' || house.top === 'dome'), added = [];

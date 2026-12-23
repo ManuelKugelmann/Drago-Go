@@ -131,7 +131,7 @@ function settle(houses, outlines) {
     }
 }
 
-/** things: of one piece; piece: its edges [x0, y0, x1, y1]. -> [{ x, y (its middle), houses: [{ rings, height, base, colour, stand, modern, top, church, guessed }] (the last three: churches.js), bridges: bridges.js }] */
+/** things: of one piece; piece: its edges [x0, y0, x1, y1]. -> [{ x, y (its middle), houses: [{ rings, height, base, colour, stand, modern, top, church, guessed, lean }] (the last four: churches.js), bridges: bridges.js }] */
 export function blocksOf(things, piece) {
     const blocks = new Map(), blockAt = (x, y) => {
         const col = Math.floor((x - piece[0]) / BLOCK_M), row = Math.floor((y - piece[1]) / BLOCK_M), key = `${col}:${row}`;
@@ -171,7 +171,7 @@ export function blocksOf(things, piece) {
  */
 export function raiseBlock(block, frame) {
     const builder = createBuilder({ colors: true, surfaces: true, marks: true }), stands = [], edging = createBuilder({ colors: true }), edges = [];
-    for (const { rings: [ring, ...holes], height, base, colour, stand, modern, top: told, church, guessed } of block.houses) {
+    for (const { rings: [ring, ...holes], height, base, colour, stand, modern, top: told, church, guessed, lean } of block.houses) {
         // the parts of a church look alike
         const { lat, lon } = frame.toPlace(...(church ?? ring[0]));
         const pick = hash(Math.round(lon * 1e5), Math.round(lat * 1e5), 31);
@@ -186,7 +186,7 @@ export function raiseBlock(block, frame) {
         const deck = LIDS[(pick >>> 20) % LIDS.length], lid = church ? tone : hall ? deck : ROOFS[(pick >>> 20) % TILES];
         // the tip of a tower is as high as it is told; what stands on something begins where that ends
         const wall = church || top ? height : storeyed(height), foot = church ? base : storeyed(base);
-        const roof = addHouse(builder, ring, holes, wall, foot, { ...face, castle, wall: wallOf(colour, face.wall), roof: top === 'dome' ? COPPER : top === 'spire' ? spire : tone, top: castle ? TERRACE : lid, deck, church: Boolean(church), modern, tiles: top !== 'dome' && (pick >>> 5) % 3 === 0 ? SURFACE.shingles : SURFACE.tiles }, top ?? kind);
+        const roof = addHouse(builder, ring, holes, wall, foot, { ...face, castle, wall: wallOf(colour, face.wall), roof: top === 'dome' ? COPPER : top === 'spire' ? spire : tone, top: castle ? TERRACE : lid, deck, church: Boolean(church), modern, lean, tiles: top !== 'dome' && (pick >>> 5) % 3 === 0 ? SURFACE.shingles : SURFACE.tiles }, top ?? kind);
         if (roof && !church) addChimneys(builder, roof, pick);
         while (stands.length < builder.count * 2) stands.push(...stand);
         const outline = wound(cleanRing(ring), true);

@@ -280,6 +280,28 @@ test('churches: the hall under the symbol gets a steep roof up to its height; ot
     assert.deepEqual([choir.base, ...choir.stand], [0, 150, 108]);
 });
 
+test('aisles: a low part of a church along a higher one gets one slope down from its wall', () => {
+    const piece = [0, 0, 1000, 1000], frame = createFrame({ lat: 48.1517, lon: 11.5923 });
+    const rect = (x, y, wide, deep) => [[x, y], [x + wide, y], [x + wide, y + deep], [x, y + deep]];
+    const part = (ring, height, more = {}) => area('building', undefined, [ring], { render_height: height, ...more });
+    const symbol = { layer: 'poi', class: 'place_of_worship', kind: 'point', parts: [[110, 105]], box: [110, 105, 110, 105], props: { subclass: 'christian' } };
+    const outline = part(rect(80, 80, 90, 60), 30, { hide_3d: true }), hall = part(rect(100, 100, 40, 14), 30), built = (...things) => blocksOf([outline, hall, symbol, ...things], piece).flatMap((block) => block.houses);
+    const lean = (ring, height = 9) => built(part(ring, height)).find((house) => Math.abs(house.height - raised(height)) < 1e-9 && !house.base).lean;
+    const aisle = lean(rect(102, 114, 36, 5));
+    assert.deepEqual([aisle.out.map(Math.round), Math.round(aisle.deep)], [[0, 1], 5]);
+    assert.deepEqual(lean(rect(102, 94, 36, 6)).out.map(Math.round), [0, -1], 'on the other side');
+    for (const [why, ring, height] of [['a wing that goes away from the hall', rect(105, 114, 8, 20)], ['nearly as high', rect(102, 114, 36, 5), 29.9], ['away from the wall', rect(102, 116, 36, 5)], ['only its corner touches', rect(135, 114, 30, 5)], ['a large square wing', rect(105, 114, 14, 13)]]) assert.ok(!lean(ring, height), why);
+    // as a mesh: closed towards the hall and away from it, its upper edge at its height, one line of eaves
+    const builder = createBuilder({ colors: true }), roof = addHouse(builder, rect(102, 114, 36, 5), [], 9, 0, { wall: [1, 1, 1], roof: [1, 0, 0], church: true, lean: aisle }, 'lean'), { positions } = builder.mesh();
+    const heights = [...positions].filter((_, i) => i % 3 === 2), { eaves, verges, ridges } = roofLines(roof.triangles);
+    close(Math.max(...heights), 9, 1e-4);
+    assert.ok(roof.lid > 5 && roof.lid < 7);
+    assert.deepEqual([eaves.length, verges.length, ridges.length], [1, 3, 0], 'the third one is towards the hall: nothing is open where the aisle is longer');
+    for (let i = 0; i < positions.length; i += 3) if (positions[i + 2] > roof.lid + 0.1) close(positions[i + 1], 114, 1e-3);
+    const [block] = blocksOf([outline, hall, symbol, part(rect(102, 114, 36, 5), 9)], piece);
+    assert.ok(raiseBlock(block, frame).positions.every(Number.isFinite));
+});
+
 test('church towers: a small square house at the wall of a church, of a height nobody told, is its tower', () => {
     const piece = [0, 0, 1000, 1000], frame = createFrame({ lat: 48.1517, lon: 11.5923 });
     const rect = (x, y, wide, deep) => [[x, y], [x + wide, y], [x + wide, y + deep], [x, y + deep]];
