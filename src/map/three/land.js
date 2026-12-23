@@ -89,8 +89,8 @@ export function createLand(frame, { counted }, send) {
             jobs.push([away(wood.edges, here) + LATER.trees, () => {
                 const [x0, y0, x1, y1] = wood.edges;
                 // the overlap with the neighbour belongs to the neighbour
-                const own = countedTrees(wood.things, frame).filter(([x, y]) => x >= x0 && x < x1 && y >= y0 && y < y1);
                 const near = (x, y) => { const at = frame.toPlace(x, y); return known.near(at.lat, at.lon); };
+                const own = countedTrees(wood.things, frame, near).filter(([x, y]) => x >= x0 && x < x1 && y >= y0 && y < y1);
                 for (const [name, plants] of grovesOf(besideWays(own, near))) send({ what: 'grove', key: `${key} ${name}`, spots: Float32Array.from(plants.flat()) });
                 wood.things = null;
             }]);

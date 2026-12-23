@@ -107,6 +107,10 @@ test('trees: counted ones are thinned, the same way every time, and none stands 
     assert.deepEqual(countedTrees(all, frame), plants);
     assert.equal(countedTrees(all.map((one) => ({ ...one, props: { ...one.props, im_wasser: 'ja' } })), frame).length, 0);
     assert.ok(plants.every(([, , height, cell]) => height > 0 && cell < SHEET_SIDE ** 2));
+    // along a stream there are twice as many, and those that stood there before still do
+    const stream = { layer: 'waterway', kind: 'line', class: 'stream', props: {}, parts: [[[-50, 63], [300, 63]]] }, rows = countedTrees(all, frame, () => [stream]), beside = (list) => list.filter(([, y]) => Math.abs(y - 63) < 14 + 3.4 / 2).length;
+    assert.ok(beside(rows) > 1.6 * beside(plants) && rows.length - plants.length === beside(rows) - beside(plants), `${beside(plants)} ${beside(rows)}`);
+    assert.ok(plants.every((plant) => rows.some((one) => one[0] === plant[0] && one[1] === plant[1])));
 });
 
 test('trees: none has its foot on a way, in the water or in a house', () => {

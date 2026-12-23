@@ -8,6 +8,8 @@ import { CELLS } from './sheet-cells.js';
 
 /** Of the trees the land survey has counted one in so many stands here: in the open, and in a wood (the taller ones only). */
 const ONE_IN = { open: 3, wood: 5 };
+/** So near to a stream or a lake twice as many of the open ones stand, so that a row of trees follows the water. */
+const BANK_M = 14;
 const WOOD_TREE_FROM_M = 13;
 const SPACING_M = 21;
 
@@ -19,8 +21,11 @@ function treeFor(height, pick) {
     return pick % 2 ? CELLS.fir : CELLS.spruce;
 }
 
-/** The trees of the survey (layer Baeume). The same ones every time: a number made of the place on earth decides. */
-export function countedTrees(things, frame) {
+const isBank = (things, x, y) => things.some((one) => one.props?.brunnel !== 'tunnel' && ((one.layer === 'waterway' && one.kind === 'line' && one.parts.some((line) => distanceToLine(x, y, line) < (STREAM_M[one.class] ?? 2) / 2 + BANK_M))
+    || (one.layer === 'water' && one.kind === 'area' && one.parts.some((rings) => rings.some((ring) => distanceToLine(x, y, ring) < BANK_M)))));
+
+/** The trees of the survey (layer Baeume). The same ones every time: a number made of the place on earth decides. near(x, y): the things that may lie there. */
+export function countedTrees(things, frame, near = () => []) {
     const plants = [];
     for (const { parts, props } of things) {
         if (props.im_wasser === 'ja') continue;
@@ -30,7 +35,8 @@ export function countedTrees(things, frame) {
         for (const [x, y] of parts) {
             const { lat, lon } = frame.toPlace(x, y);
             const pick = hash(Math.round(lat * 1e6), Math.round(lon * 1e6), 41);
-            if (pick % (open ? ONE_IN.open : ONE_IN.wood)) continue;
+            const turn = pick % (open ? ONE_IN.open : ONE_IN.wood);
+            if (turn && !(open && turn === 1 && isBank(near(x, y) ?? [], x, y))) continue;
             plants.push([x, y, height * 1.1, treeFor(height, pick >>> 8)]);
         }
     }
