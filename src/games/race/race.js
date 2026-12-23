@@ -16,6 +16,7 @@ const MAX_FRAME = 0.05;             // a longer gap (the tab was hidden) counts 
 const SLOW_FRAME = 0.0235, WATCH = 45; // when this many frames take longer than that on average, fewer pixels are drawn
 const WARMING_UP = 1.5;             // seconds at the start that say nothing: the dragons are still being painted
 const LETTERS = [34, 29, 25, 22, 19, 17]; // px: the question is written as large as its box allows
+const SAMPLE = 'Welches Wort? 1234567890 + − · : = äöüß'; // signs the questions are made of
 const PLACES = ['', 'Erster', 'Zweiter', 'Dritter', 'Vierter'];
 const CHEERS = ['Rückenwind! Huiii!', 'Juhu, genau!', 'Jaaa! Wir sind schnell!', 'Richtig! Festhalten!'];
 const CLOUDS = ['Hihi, eine weiche Wolke!', 'Puh, Wolkenwatte!', 'Macht nichts, weiter!'];
@@ -57,6 +58,11 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         if (left === box.left && top === box.top) return;
         Object.assign(box, { left, top });
         question.style.transform = `translate(${left}px, ${top}px)`;
+    }
+    // The first letters of each size take a slow phone some time: that is spent before the flight, not at a gate.
+    function warmLetters() {
+        question.textContent = SAMPLE;
+        for (const size of LETTERS) { question.style.fontSize = `${size}px`; question.getBoundingClientRect(); }
     }
     const sizes = new ResizeObserver(fit);
 
@@ -124,6 +130,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     createScene(friend, random, fidelity() === 'light' ? EASED : 1).then((made) => {
         if (!canvas.isConnected) return;
         scene = made;
+        warmLetters();
         showBoard();
         sizes.observe(canvas);
         fit();

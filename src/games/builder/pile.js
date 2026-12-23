@@ -1,4 +1,5 @@
 // The planks that lie ready on the shore, each with what is written on it, and the stock of struts.
+import { fittingSize } from '../../letters.js';
 import { FONT } from './timber.js';
 import { GOLD, INK, TIMBER } from './themes.js';
 import { PANEL, tileOf } from './view.js';
@@ -8,14 +9,9 @@ const LARGE = 24, SMALL = 13;
 // The largest size at which a writing fits its plank; measured once and kept on the plank.
 function sizeOf(ctx, plank, room) {
     if (plank.room === room) return plank.size;
-    let size = LARGE;
-    for (; size > SMALL; size -= 1) {
-        ctx.font = `800 ${size}px ${FONT}`;
-        if (ctx.measureText(plank.text).width <= room) break;
-    }
     plank.room = room;
-    plank.size = size;
-    return size;
+    plank.size = fittingSize(ctx, (size) => `800 ${size}px ${FONT}`, [plank.text], { most: LARGE, least: SMALL, room });
+    return plank.size;
 }
 
 function board(ctx, x, y, w, h) {

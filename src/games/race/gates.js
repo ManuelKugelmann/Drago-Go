@@ -1,5 +1,6 @@
 // The gates over the way, one arch for each lane, and the three boards with the answers. The boards hang over their
 // gate like kites on strings (scene.js), so they can be read from the moment the question is asked.
+import { fittingSize } from '../../letters.js';
 import { sheet } from './art.js';
 import { boardLines } from './rules.js';
 import { LANE, HALF } from './track.js';
@@ -84,15 +85,22 @@ export function prepareGate(land, pixelsWide, finish = false) {
     return [make(pixelsWide, 0), make(Math.max(96, pixelsWide * 0.32), 0.16), make(72, 0.4)];
 }
 
+const LIGHTER = 18, LEAST = 12; // px: smaller letters are less bold, for the heaviest are too wide for long words
+const fontOf = (size) => `${size < LIGHTER ? 700 : 800} ${size}px ${FONT}`;
+let probe = null;
+
+function sizeOf(lines, most, room) {
+    probe ??= sheet(1, 1).getContext('2d');
+    const fitting = (weight, largest, least) => fittingSize(probe, (size) => `${weight} ${size}px ${FONT}`, lines, { most: largest, least, room, step: 0.5 });
+    const bold = fitting(800, most, LEAST);
+    return bold >= LIGHTER ? bold : fitting(700, LIGHTER - 0.5, LEAST);
+}
+
 /** Draws the three boards of a gate. wide, tall: css px of one board. -> [{ canvas, wide, tall }] */
 export function prepareBoards(gate, wide, tall, ratio) {
     const lines = gate.choices.map(boardLines), PAD = 5;
-    const probe = sheet(1, 1).getContext('2d');
     // the same size of letters on all three, so none looks special
-    let size = lines.some((each) => each.length > 1) ? 19 : 30;
-    const font = () => `${size < 18 ? 700 : 800} ${size}px ${FONT}`; // the heaviest letters are too wide for long words
-    const fits = () => { probe.font = font(); return lines.flat().every((line) => probe.measureText(line).width <= wide - 13); };
-    while (size > 12 && !fits()) size -= 0.5;
+    const size = sizeOf(lines.flat(), lines.some((each) => each.length > 1) ? 19 : 30, wide - 13);
     return gate.choices.map((text, lane) => {
         const canvas = sheet((wide + 2 * PAD) * ratio, (tall + 2 * PAD + 6) * ratio), ctx = canvas.getContext('2d');
         const [color, light, dark] = LANE_COLORS[lane];
@@ -122,7 +130,7 @@ export function prepareBoards(gate, wide, tall, ratio) {
         ctx.lineWidth = 2.6;
         ctx.stroke();
         ctx.fillStyle = '#33211f';
-        ctx.font = font();
+        ctx.font = fontOf(size);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         const rows = lines[lane], step = size * 1.08;

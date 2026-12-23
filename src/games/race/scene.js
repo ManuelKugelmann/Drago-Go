@@ -197,7 +197,10 @@ const smooth = (t) => { const c = Math.max(0, Math.min(1, t)); return c * c * (3
 function drawBoards(ctx, scene, run) {
     const { view, ask } = scene, now = board(run);
     const wide = Math.min(BOARD.widest, view.width / 3 - BOARD.gap * 2), highest = scene.top + QUESTION.gap + ask.tall + QUESTION.gap;
-    if (scene.boards && scene.boards.index !== now?.index) scene.boards = null;
+    if (scene.boards && scene.boards.index !== now?.index) {
+        scene.boards = null;
+        if (now) return; // the new question is written in this picture, its boards are painted in the next: both at once would make it late
+    }
     if (now && !scene.boards) scene.boards = { index: now.index, made: prepareBoards(now.gate, wide, BOARD.tall, view.ratio), since: scene.time };
     ask.x = view.width / 2;
     ask.bottom = highest - QUESTION.gap;
