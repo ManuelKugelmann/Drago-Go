@@ -14,7 +14,7 @@
 .clock-ask { margin: 0; min-height: 1.3em; font-size: clamp(20px, 6vw, 26px); font-weight: 700; text-shadow: var(--rim); }
 
 .clock-face {
-    width: min(68vw, 250px, 36dvh);
+    width: min(68vw, 250px, calc(36dvh / var(--game-zoom, 1)));
     height: auto;
     filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.35));
 }
@@ -51,7 +51,7 @@
 /* Short phones: a smaller dial, and the three times side by side. */
 @media (max-height: 660px) {
     .clock { gap: 8px; }
-    .clock-face { width: min(60vw, 31dvh); }
+    .clock-face { width: min(60vw, calc(31dvh / var(--game-zoom, 1))); }
     .clock:not(.clock-setting) .clock-choices { flex-direction: row; }
     .game .clock-choice { flex: 1; padding: 0 2px; font-size: 16px; white-space: nowrap; }
 }
@@ -64,7 +64,7 @@
    screen. Narrower than any phone, so 40 px are at least 52 px on the glass; a low screen of full width keeps 48 px. */
 @media (max-height: 520px) and (max-width: 300px) {
     .clock { gap: 5px; }
-    .clock-face { width: min(60vw, 26dvh); }
+    .clock-face { width: min(60vw, calc(26dvh / var(--game-zoom, 1))); }
     .clock-why { min-height: 1.3em; }
     .game .clock-set { gap: 6px; }
     .game .clock-set button, .game .clock-choice { min-height: 40px; }

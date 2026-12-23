@@ -7,6 +7,8 @@ import { columnsFor, isPair, newBoard, rating } from './rules.js';
 
 const LOOK = 1300; // ms to read two cards that do not belong together
 
+export const options = { grows: true };
+
 export function start(stage, { friend, grade, random, say, finish, teach }) {
     let first = null; // the card turned first in this turn
     let turns = 0, found = 0, locked = false;

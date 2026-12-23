@@ -5,6 +5,8 @@ import { showFitted } from '../fit.js';
 import { pause, READ_RIGHT, READ_MISSED } from '../../pause.js';
 import { WORDS, NEEDED, newRound, isRight, isWon } from './rules.js';
 
+export const options = { grows: true };
+
 export function start(stage, { friend, grade, random, say, finish }) {
     const { prompt, items } = newRound({ subject: friend.subject, grade, random });
     let current = 0;

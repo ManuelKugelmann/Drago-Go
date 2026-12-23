@@ -8,6 +8,8 @@ const MAX_DIGITS = 4;
 const LAST_SEEN = 1300; // ms to see the finished wall
 const key = ([row, index]) => `${row}-${index}`;
 
+export const options = { grows: true };
+
 export function start(stage, { grade, random, say, finish, teach }) {
     const pyramid = newPyramid({ grade, random });
     const known = new Set(pyramid.given.map(key));

@@ -8,6 +8,7 @@ import { dragonImage } from '../../dragons/canvas.js';
 import { BOARDS, COLLECT, GOALS, NEEDED, TRIES, areNeighbours, goalMoves, goalsFor, hintFor, isCalm, isWon, newCells, reshuffled, swap } from './rules.js';
 import { measureStones } from './fit.js';
 import { boardRoom } from './room.js';
+import { zoomOf } from '../zoom.js';
 import { fitted, newBoard } from './stones.js';
 
 const STEP = 420; // ms for stones to go and new ones to come
@@ -18,7 +19,7 @@ const COUNT = ['', '', '', 'Drei', 'Vier', 'Fünf', 'Sechs'];
 const HINT_AFTER = 14000; // ms without a swap before a stone worth a look lights up
 const PUSH = 16; // px a finger moves before a touch is a push towards the neighbour
 
-export const options = { ownDragon: true, confirmLeave: true };
+export const options = { ownDragon: true, confirmLeave: true, grows: true };
 
 export function start(stage, { friend, grade, random, say, finish, teach }) {
     let index = 0, turn = 0; // which board of the run, which goal on it
@@ -52,7 +53,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         grid.hidden = true;
         const free = stage.clientHeight - screen.offsetHeight - parseFloat(getComputedStyle(screen).rowGap || 0);
         grid.hidden = false;
-        const { stone, gap } = boardRoom(board.size, document.documentElement.clientWidth, free);
+        const { stone, gap } = boardRoom(board.size, document.documentElement.clientWidth / zoomOf(grid), free);
         grid.style.setProperty('--stone', `${stone}px`);
         grid.style.setProperty('--gap', `${gap}px`);
     }
@@ -215,8 +216,8 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
     // -> ms it takes
     function glide(a, b, back) {
         if (still || !buttons[a].animate) return 0;
-        const from = buttons[a].getBoundingClientRect(), to = buttons[b].getBoundingClientRect();
-        const dx = to.left - from.left, dy = to.top - from.top;
+        const from = buttons[a].getBoundingClientRect(), to = buttons[b].getBoundingClientRect(), zoom = zoomOf(grid);
+        const dx = (to.left - from.left) / zoom, dy = (to.top - from.top) / zoom;
         const time = back ? GLIDE * 2.4 : GLIDE;
         for (const [button, x, y] of [[buttons[a], dx, dy], [buttons[b], -dx, -dy]]) {
             const there = { transform: `translate(${x}px, ${y}px)` };

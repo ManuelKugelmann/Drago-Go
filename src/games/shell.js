@@ -7,10 +7,12 @@
 //   ring on the thing to tap or drag (null takes it away) and shows one line; teach.done() at the first right
 //   action ends it for good. Later teach.active is false and both do nothing, so a screen calls them freely.
 // A screen may export `options`: ownDragon – it shows the dragon itself, the head shows it at the end only;
-//   confirmLeave – a long game: "Zurück" asks once before the run is given up.
+//   confirmLeave – a long game: "Zurück" asks once before the run is given up;
+//   grows – on a wide and high window (tablet, desktop) the whole game is shown larger (zoom.js).
 import { setArt } from '../art.js';
 import './shell.css';
 import { dragonImage } from '../dragons/canvas.js';
+import { growWithWindow } from './zoom.js';
 
 const END_WAIT_MS = 900; // the buttons at the end take no tap for so long
 
@@ -41,6 +43,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
         const $ = (selector) => overlay.querySelector(selector);
         const memory = {};
         const options = screen.options ?? {};
+        const stopGrowing = options.grows ? growWithWindow(overlay) : () => {};
         let asking = false, said = ''; // while the child is asked about leaving, what the game says waits in `said`
         const show = (text) => { $('.game-say').textContent = text; };
         const say = (text) => { said = text; $('.game-say').classList.remove('game-tip'); if (!asking) show(text); };
@@ -66,6 +69,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
         $('.game-dragon').append(dragonImage(friend, 56, { growth: friend.growth })); // same size as .game-dragon in shell.css
 
         function close(won) {
+            stopGrowing();
             overlay.remove();
             done({ won });
         }

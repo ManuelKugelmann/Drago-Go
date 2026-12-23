@@ -8,6 +8,8 @@ import { GOAL_LINE, handAt, isRead, isSet, isWon, lostLine, moved, newRound, pul
 const PAUSE = 1600; // ms to look at the right time before the next clock
 const MISSED = 6000; // ms after a miss: the hands turn and two sentences want to be read; a tap goes on earlier
 
+export const options = { grows: true };
+
 export function start(stage, { friend, random, say, grade, finish, teach }) {
     const round = newRound({ grade, random });
     let current = 0, right = 0, dial = 0, locked = false;
