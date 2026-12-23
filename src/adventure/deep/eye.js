@@ -34,6 +34,19 @@ export function screenOf(view, [x, y, z], { width, height }) {
     return { x: (seen.x + 1) / 2 * width, y: (1 - seen.y) / 2 * height, unit: height / 2 / Math.tan(view.fovY / 2) / seen.depth };
 }
 
+const STRETCH = 3; // an upright picture is never made taller than this many times its height
+
+/**
+ * How tall (in tiles) an upright picture with its foot at `foot` has to be made, so that it shows `tall` tiles high there and
+ * keeps its shape. Seen from above everything that stands looks shorter, and the more so the nearer it stands to the lower edge:
+ * there the eye looks almost straight down on it. Pictures further back need less.
+ */
+export function uprightTall(view, foot, tall) {
+    const from = [0, 1, 2].map((i) => foot[i] - view.eye[i]), along = (axis) => from[0] * axis[0] + from[1] * axis[1] + from[2] * axis[2];
+    const depth = along(view.forward), under = view.up[1] * depth - view.forward[1] * (along(view.up) + tall);
+    return under * STRETCH > depth ? tall * depth / under : tall * STRETCH;
+}
+
 /** How far down in the picture the horizon lies, CSS px; above it (less than 0) while the eye looks down. */
 export const horizonOf = (view, size) => screenOf(view, [view.eye[0], view.eye[1], view.eye[2] - 1e4], size).y;
 

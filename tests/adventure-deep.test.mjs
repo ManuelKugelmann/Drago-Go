@@ -1,7 +1,7 @@
 // The slanted view of the adventure places: solid ground with soft edges, and taps that find what the child sees.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { asideFrom, eyeOn, horizonOf, screenOf } from '../src/adventure/deep/eye.js';
+import { asideFrom, eyeOn, horizonOf, screenOf, uprightTall } from '../src/adventure/deep/eye.js';
 import { HEIGHT, crownsOf, groundOf, heightAt, layerOf, sidesOf, topOf } from '../src/adventure/deep/land.js';
 import { lookOf, tileFor } from '../src/adventure/look.js';
 import { newState, passable, readIsland } from '../src/adventure/rules.js';
@@ -82,6 +82,37 @@ test('the dragon stands beside what it stops in front of, on the side where ther
     const at = (x, y) => Math.sign(asideFrom(island, state, { x, y }));
     assert.deepEqual([at(1, 2), at(2, 2), at(3, 2), at(5, 2)], [1, 0, -1, -1]);
     assert.equal(Math.sign(asideFrom(island, { ...state, done: { ...state.done, [guardian.id]: true } }, { x: 3, y: 2 })), 0, 'an opened guardian is walked through');
+});
+
+test('an upright picture keeps its shape in every row: as high in the picture as a tile there is wide, times its height', () => {
+    const shown = (view, size, foot, tall) => { // px from its foot to its top
+        const made = uprightTall(view, foot, tall);
+        return screenOf(view, foot, size).y - screenOf(view, [foot[0], foot[1] + made, foot[2]], size).y;
+    };
+    for (const island of LEVELS) {
+        for (const [width, height] of PICTURES) {
+            const size = { width, height, tile: tileFor(width) }, dragon = { x: island.start.x + 0.5, z: island.start.y + 0.5 };
+            for (const up of [0, 0.5, 1]) {
+                const view = eyeOn(island, dragon, size, up);
+                for (let z = -2; z <= island.height + 2; z += 0.5) {
+                    for (const [high, tall] of [[HEIGHT.low, 1.5], [HEIGHT.high, 1.5], [HEIGHT.high, 2.4]]) {
+                        const foot = [dragon.x, high, z], seen = screenOf(view, foot, size);
+                        if (seen.y < 0 || seen.y > height + seen.unit) continue; // not in the picture
+                        const made = uprightTall(view, foot, tall);
+                        assert.ok(made > 0 && made <= tall * 3 + 1e-9, `${island.id}: ${made}`);
+                        if (made < tall * 3) assert.ok(Math.abs(shown(view, size, foot, tall) - tall * seen.unit) < 0.01 * tall * seen.unit, `${island.id} ${width}x${height} z ${z}: ${shown(view, size, foot, tall)} px for ${tall * seen.unit}`);
+                    }
+                }
+            }
+        }
+    }
+});
+
+test('near the lower edge an upright picture is made taller than in the middle, never smaller than it is', () => {
+    const island = LEVELS[0], size = { width: 388, height: 650, tile: tileFor(388) }, dragon = { x: island.start.x + 0.5, z: island.start.y + 0.5 };
+    const view = eyeOn(island, dragon, size), at = (z) => uprightTall(view, [dragon.x, HEIGHT.high, z], 1.5);
+    assert.ok(at(dragon.z + 3) > at(dragon.z) && at(dragon.z) > at(dragon.z - 4));
+    assert.ok(at(dragon.z - 6) >= 1.5);
 });
 
 test('at the end of the story the eye looks up: sky over the horizon, the shrine and the dragon still in the picture', () => {
