@@ -56,10 +56,10 @@ export const PLACES = {
     },
 };
 
-/** What the dragon says; {n}: how many tasks there are to solve. */
+/** What the dragon says; {n}: how many tasks there are to solve, {name}: the child's (storage/players-value.js). */
 export const MEETING_LINES = {
-    hello: 'Hallo! Löse {n} Aufgaben, dann komme ich mit!',
-    back: 'Ich habe so viel entdeckt! Löse {n} Aufgaben, dann komme ich heim.',
+    hello: 'Hallo{name}! Löse {n} Aufgaben, dann komme ich mit!',
+    back: 'Ich habe so viel entdeckt{name}! Löse {n} Aufgaben, dann komme ich heim.',
     hides: 'Psst! Wer versteckt sich da?',
     found: 'Hihi, du hast mich gefunden!',
     runsOff: 'Richtig! Findest du mich?',

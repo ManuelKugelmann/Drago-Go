@@ -19,6 +19,7 @@ import { earnStars } from '../garden/earn.js';
 import { kitMark } from '../kit/kit.js';
 import { READ_MISSED, pause } from '../pause.js';
 import { likes } from '../storage/learned.js';
+import { sayTo } from '../storage/players.js';
 import { load, update } from '../storage/storage.js';
 import { cameraSwitch } from './cameraSwitch.js';
 import { TALL, frameFor, isLow, isWide } from './frame.js';
@@ -130,7 +131,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             void bubble.offsetWidth; // restart the animation
             bubble.classList.add('pop');
         }
-        const line = (key) => MEETING_LINES[key].replace('{n}', NEEDED);
+        const line = (key) => sayTo(MEETING_LINES[key].replace('{n}', NEEDED));
         const showStars = () => {
             $('.encounter-stars').innerHTML = kitMark('star', '★').repeat(progress.solved) + kitMark('star-empty', '☆').repeat(NEEDED - progress.solved);
             $('.encounter-stars').setAttribute('aria-label', `${progress.solved} von ${NEEDED} Aufgaben gelöst`);

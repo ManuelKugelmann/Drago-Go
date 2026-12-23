@@ -5,8 +5,8 @@ import { startDiary } from './diary.js';
 import { emit, on } from './events.js';
 import { makeLasting } from './storage/lasting.js';
 import './storage/players.css';
-import { getPlayers } from './storage/players.js';
-import { currentName, hasChosenName } from './storage/players-value.js';
+import { getPlayers, sayTo } from './storage/players.js';
+import { currentName } from './storage/players-value.js';
 import { daytime } from './map/life.js';
 import { startQuests } from './quests/watch.js';
 import { startKit } from './kit/kit.js';
@@ -75,7 +75,7 @@ Promise.all([import('./dragons/canvas.js'), import('./storage/storage.js'), impo
         greeter = first?.friend ?? friends[seed % friends.length];
         growth = growthOf(growthBook[greeter.id]).growth;
         mood = first ? (first.mood === 'sick' ? 'sleepy' : 'curious') : 'happy';
-        app.querySelector('.start-claim').textContent = first ? needLine(greeter.name, first.mood) : `${greeter.name} freut sich auf dich${hasChosenName(getPlayers()) ? `, ${currentName(getPlayers())}` : ''}!`;
+        app.querySelector('.start-claim').textContent = first ? needLine(greeter.name, first.mood) : sayTo(`${greeter.name} freut sich auf dich{name}!`);
     }
     if (!document.body.contains(stage)) return; // the child was faster and is on the map already
     stage.querySelector('.start-emoji').remove();

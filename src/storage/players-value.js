@@ -85,6 +85,11 @@ export function hasChosenName(players) {
     return Boolean(players.list.find((p) => p.id === players.current)?.named);
 }
 
+/** A line with the child's name in it: '{name}' becomes ', Mia', or nothing as long as the child has not chosen one. */
+export function addressed(line, players) {
+    return line.replace('{name}', () => (hasChosenName(players) ? `, ${currentName(players)}` : ''));
+}
+
 /** The name of the player who is playing. */
 export function currentName(players) {
     return players.list.find((p) => p.id === players.current)?.name ?? '';

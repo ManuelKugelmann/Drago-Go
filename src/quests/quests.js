@@ -4,6 +4,7 @@ import { FIRST_DAY, QUEST_BERRIES } from '../data/quests.js';
 import { on } from '../events.js';
 import { starsFor } from '../garden/stars.js';
 import { kitMark } from '../kit/kit.js';
+import { sayTo } from '../storage/players.js';
 import { questKeeper } from './watch.js';
 
 const element = (tag, className, text) => {
@@ -58,7 +59,7 @@ export function openQuests() {
         async function show() {
             const view = await questKeeper.view();
             if (!screen.isConnected) return;
-            hello.textContent = view.first && !view.full ? FIRST_DAY.welcome : '';
+            hello.textContent = view.first && !view.full ? sayTo(FIRST_DAY.welcome) : '';
             if (hello.textContent) hello.insertAdjacentHTML('afterbegin', `${kitMark('star', '★')} `);
             hello.hidden = hello.textContent === '';
             list.replaceChildren(...view.goals.map(goalRow));
