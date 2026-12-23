@@ -16,7 +16,7 @@ ART, OUT, UP = 'public/art/dragons/', 'src/data/dragonBare.js', 3
 CELLS = {'stand': (0, 0), 'blink': (448, 0), 'sit': (896, 0), 'sleep': (0, 448), 'hungry': (448, 448)}
 TURNS = {'front': 0, 'halfBack': 320, 'back': 640, 'frontShut': 960}
 SAME = {'blink': 'stand', 'frontShut': 'front', 'rig': 'stand'}  # drawn along the lines of another
-INK, REACH, ROUND, LIKE, SLIVER, NEAR, CRUMB = (24, 22, 32), 26, 34, 0.035, 5, 9, 90  # the outline's colour; from how far the skin is taken; margin of the piece that is worked on, px; how alike skin is, OKLab; how wide a left-over of an outline is and how far from what went, px; what hangs on nothing and is smaller goes too, px²
+INK, REACH, ROUND, LIKE, SLIVER, NEAR, CRUMB, EDGE, RIM, DARK = (24, 22, 32), 26, 34, 0.035, 5, 9, 90, 2, 4, 17  # the outline's colour; from how far the skin is taken; margin of the piece that is worked on, px; how alike skin is, OKLab; how wide a left-over of an outline is and how far from what went, px; what hangs on nothing and is smaller goes too, px²; half the outline of the skull and the width of an outline, px; how light a dark horn is at least, L of CIELAB
 
 
 def from_js(file, name):
@@ -74,10 +74,22 @@ def bare(image, skull, how, zoom, thick, tones):
     disc = lambda px: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * round(px * unit) + 1,) * 2)
     body = cv2.dilate(cv2.morphologyEx(left.astype(np.uint8), cv2.MORPH_OPEN, disc(SLIVER / 2)), disc(SLIVER * 0.75)) > 0
     out |= left & ~body & ~under & ~more & nd.binary_dilation(goes, iterations=NEAR * unit)
+    # where two outlines met they are as thick as a spine: near what went, ink above the skull stays only round something that has a colour
+    light = cv2.cvtColor(rgb / 255, cv2.COLOR_RGB2LAB)[..., 0]
+    ink = (light < 30) & (alpha > 60)
+    beside, off = nd.binary_dilation(goes, iterations=NEAR * unit), nd.distance_transform_edt(~under) > EDGE * unit
+    coloured = cv2.morphologyEx((left & (light > DARK) & off & (alpha > 200)).astype(np.uint8), cv2.MORPH_OPEN, disc(1.5))
+    stubs = left & beside & off & ~more & ~(cv2.dilate(coloured, disc(RIM)) > 0)
+    out |= stubs
+    # and small strokes on the skin, wholly beside it
+    strokes, _ = nd.label(ink & under & ~hole & (nd.distance_transform_edt(under) > EDGE * unit))
+    whole = np.bincount(strokes.ravel()) == np.bincount(strokes.ravel(), beside.ravel())
+    whole[0] = False
+    hole |= nd.binary_dilation(whole[strokes], iterations=unit) & under
+    ink &= ~hole
     crumbs, _ = nd.label((alpha > 0) & ~out)
     sizes = np.bincount(crumbs.ravel())
     out |= (crumbs > 0) & (sizes[crumbs] < CRUMB * unit ** 2)
-    ink = (cv2.cvtColor(rgb / 255, cv2.COLOR_RGB2LAB)[..., 0] < 30) & (alpha > 60)
     known = (alpha > 200) & ~nd.binary_dilation(goes | more, iterations=2 * unit) & ~nd.binary_dilation(ink, iterations=unit + 1) & (nd.distance_transform_edt(~(goes | more)) < REACH * unit)
     shades = oklab(rgb)
     if not how.get('hood'):
@@ -91,7 +103,7 @@ def bare(image, skull, how, zoom, thick, tones):
     for one in [line, *how.get('lines', [])]:
         cv2.polylines(drawn, [np.round(np.array(one) * UP * 16).astype(np.int32)], False, 255, round(thick * UP), cv2.LINE_AA, 4)
         if one is line:  # only where a horn stood: elsewhere it is still there, or a fin lies over it
-            drawn[~nd.binary_dilation(goes, iterations=2 * unit)] = 0
+            drawn[~nd.binary_dilation(goes | stubs, iterations=2 * unit)] = 0
     share = (drawn / 255.0)[..., None]
     rgb, alpha = rgb * (1 - share) + np.array(INK) * share, np.maximum(alpha, drawn)
     small = cv2.resize(np.dstack([rgb * (alpha[..., None] / 255), alpha]).astype(np.float32), (wide, tall), interpolation=cv2.INTER_AREA)
