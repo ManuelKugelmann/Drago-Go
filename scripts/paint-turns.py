@@ -30,6 +30,16 @@ def line(strip, points, width=2.2):
     strip.paste((*INK, 255), (0, 0), fine.resize(strip.size, Image.BOX))
     return strip
 
+def longer(strip, whole, top, end, sides, narrow):
+    """The tail goes on from its row `top` down to `end`, there `narrow` times as wide. whole: the picture that row is taken from."""
+    left, right = sides
+    row, middle, out = np.asarray(whole)[top].astype(np.float32), (left + right) / 2, np.asarray(strip).copy()
+    xs = np.arange(left, right + 1)
+    for y in range(top, end):
+        wide = 1 - (1 - narrow) * (y - top) / (end - top)
+        for k in range(4): out[y, xs, k] = np.maximum(out[y, xs, k] if k == 3 else 0, np.interp(middle + (xs - middle) / wide, xs, row[xs, k], 0, 0))
+    return Image.fromarray(out)
+
 def recoloured(strip, outline, wanted, colour):
     """Pixels inside the outline that `wanted` picks get `colour` of theirs."""
     pixels = np.asarray(strip).astype(np.float32).copy()
@@ -59,7 +69,9 @@ def seerosenschweif(strip):
     pixels[..., 3] *= 1 - pink * where
     strip = Image.fromarray(pixels.astype(np.uint8))
     lily = cut(strip, [(478, 40), (570, 40), (570, 102), (536, 98), (530, 90), (526, 87), (521, 91), (516, 99), (478, 102)])
-    return on(strip, laid(lily, (526, 91), (799, 291), 6, 0.66))
+    # the tail goes on straight down to the lily instead of ending in a point beside the foot
+    strip = longer(tidy(strip, [(788, 252), (815, 252), (806, 270), (792, 292), (778, 292), (779, 284), (781.5, 279.5), (784.5, 274), (786.3, 268), (787, 258)]), strip, 252, 292, (789, 810), 0.7)
+    return on(strip, laid(lily, (526, 91), (799, 307), 6, 0.66))
 
 def farnfluegel(strip):
     fern = cut(strip, [(530, 54), (586, 54), (586, 100), (570, 102), (565, 98), (559, 99), (555, 104), (530, 106)])

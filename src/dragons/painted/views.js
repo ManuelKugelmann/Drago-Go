@@ -22,7 +22,8 @@ export function bendView([x, y], view, frame, body) {
     const { walk, stride, gait, fly, mood, breath, wag } = frame, step = Math.sin(TAU * stride);
     const middle = view === 'halfBack' ? -0.04 : 0, out = x - middle, side = out < 0 ? -1 : 1, away = Math.abs(out);
     let dx = 0, dy = 0;
-    const hanging = view === 'back' ? (1 - ramp(away, 0.05, 0.1)) * (1 - ramp(y, 0.05, 0.36)) : 0;
+    const tip = 0.1 * (1 - ramp(y, -0.045, -0.005)); // below the feet there is only the tail: a wide tip (lily, fern) swings as a whole
+    const hanging = view === 'back' ? (1 - ramp(away, 0.05 + tip, 0.1 + tip)) * (1 - ramp(y, 0.05, 0.36)) : 0;
     const raised = view === 'halfBack' ? ramp(out, 0.2, 0.42) : 0;
     const leg = (1 - ramp(y, 0.08, HIP)) * (1 - hanging) * (1 - raised);
     for (const [foot, late] of [[-1, 0], [1, 0.5]]) {
