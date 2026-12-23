@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cameraOn, dragonOn, facingAt } from '../src/base/world/flight.js';
-import { ROOMS } from '../src/data/base.js';
+import { existsSync } from 'node:fs';
+import { KIN, ROOMS } from '../src/data/base.js';
 import { WORLDS } from '../src/data/worlds.js';
 
 test('the camera flies from outside through the opening to the dragon', () => {
@@ -24,6 +25,11 @@ test('the dragon walks from its nest to the front and never into the camera', ()
             assert.ok(cameraOn(flight, at).eye[2] - spot[2] > 3);
         }
     }
+});
+
+test('every kind with a cavern of its own has a world, and every cavern a picture of what is seen through its opening', () => {
+    for (const kind of Object.keys(KIN.names)) assert.ok(WORLDS[`cave-${kind}`], kind);
+    for (const view of [...ROOMS.map((room) => room.view).filter(Boolean), ...Object.keys(KIN.names).map((kind) => `cave-${kind}`)]) assert.ok(existsSync(new URL(`../public/art/base/view-${view}.webp`, import.meta.url)), view);
 });
 
 test('every world names what it is made of, and nothing stands in the way of the dragon', () => {

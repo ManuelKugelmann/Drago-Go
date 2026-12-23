@@ -11,6 +11,7 @@ import { formOfPicture } from '../scene3d/form.js';
 import { fitted } from '../scene3d/fitted.js';
 import { createPace, visit } from '../scene3d/pace.js';
 import { createProps } from '../scene3d/props.js';
+import { breathing, ownGlow, seenFrom } from '../scene3d/glows.js';
 import { shadowSheet } from '../scene3d/shadow.js';
 import { standApart } from '../scene3d/apart.js';
 import { createStage } from '../scene3d/stage.js';
@@ -28,7 +29,6 @@ const PEEP = { seconds: 3.4, deep: 0.55 }; // how it bobs up and down behind som
 const BEHIND = 0.3, ASIDE = 0.35; // where it hides, seen from the thing
 const WIDEST = 5; // a wider window does not make the eye move farther, world units
 const RUNS_OUT = 0.09; // of its height: so far up a bush or a rock runs out into the ground it stands in
-const OWN_GLOW = { strength: 0.6, reach: 1.7 }; // the flames and sparks of a dragon light what is near it
 const HAZE = { from: -4, most: 0.35 }; // far things are paler
 
 const loadPicture = (name) => unpacked(artPath(name)).catch(() => null);
@@ -126,14 +126,6 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     }
     canvas.addEventListener('webglcontextlost', () => { if (stage) { leave(); lost(); } });
 
-    // all of them together as one lamp
-    function ownGlow(glows, [x, y, z]) {
-        const all = glows.reduce((sum, { strength }) => sum + strength, 0);
-        if (!all) return [];
-        const mean = (key) => [0, 1, 2].map((i) => glows.reduce((sum, one) => sum + one[key][i] * one.strength, 0) / all), [right, up, near] = mean('at');
-        return [{ at: [x + right * TALL, y + up * TALL, z + near * TALL], color: mean('color'), strength: Math.min(1, all) * OWN_GLOW.strength, reach: OWN_GLOW.reach }];
-    }
-
     // as it will be once the place has moved to its new frame, and with the eye in the middle
     const atRest = () => windowCamera({ eye: STAGE.eye, window: change?.to.window ?? shown.window, near: 0.1, far: 100 });
 
@@ -187,16 +179,13 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
                 stage.repaint('dragon');
             }
             props.draw(now);
-            const beat = calm() ? 1 : 1 + 0.12 * Math.sin(now / 420) + 0.06 * Math.sin(now / 171); // embers breathe
-            lamps = (place.glows ?? []).map((lamp) => ({ ...lamp, strength: lamp.strength * beat }));
-            stage.lamps([...ownGlow(glows, spot), ...lamps], 1.08 * beat);
+            const embers = breathing(place.glows, now, calm());
+            lamps = embers.lamps;
+            stage.lamps([...ownGlow(glows, spot, TALL), ...lamps], 1.08 * embers.beat);
             stage.look(view);
             stage.draw(bare());
         },
-        lights: () => lamps.map(({ at: [x, y, z], color, strength, reach }) => {
-            const way = [x - at[0], y - at[1], z - at[2]], far = Math.hypot(...way) / reach;
-            return { at: way.map((one) => one / TALL), color, strength: Math.min(1, strength / (1 + 3 * far * far)) };
-        }),
+        lights: () => seenFrom(lamps, at, TALL),
         /** How far the eye is aside, -1 .. 1. */
         aside: () => leant,
         moving: () => !!walk,

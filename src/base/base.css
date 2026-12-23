@@ -54,6 +54,9 @@
 .base-sheet > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .base-room, .base-arch { position: absolute; overflow: hidden; }
 .base-wall { position: absolute; inset: 0; background: #3b2a2c center / 100% 100% no-repeat; }
+/* the world behind a cavern, seen through its opening: far away, so a little paler; before it the cavern's ground with its boulders */
+.base-view { background-size: cover; background-position: 50% 46%; filter: brightness(0.94) saturate(0.88); }
+.base-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 45%; background: center bottom / 100% 100% no-repeat; }
 .base-wall > svg { display: block; width: 100%; height: 100%; }
 .base-arch { background: center / 100% 100% no-repeat; }
 .base-corner { position: absolute; bottom: 4px; translate: -50% 0; filter: brightness(0.8) saturate(0.75); } /* it stands back in the cavern */

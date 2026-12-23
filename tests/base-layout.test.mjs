@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ROOMS, ROOM_FOR_MOOD, SCENE, SIGNS } from '../src/data/base.js';
-import { baseLayout, homeSize, nearestPlace } from '../src/base/layout.js';
+import { baseLayout, homeSize, kinOf, nearestPlace } from '../src/base/layout.js';
 
 const residents = (...moods) => moods.map((mood, index) => ({ friend: { id: `d${index}` }, mood }));
 const MOODS = ['sick', 'hungry', 'curious', 'happy'];
@@ -37,6 +37,20 @@ test('a full room sends the next dragon to a nest, and nobody shares a place', (
     const layout = baseLayout(residents('hungry', 'hungry', 'hungry', 'hungry'));
     assert.deepEqual(layout.places.map((place) => place.room), ['pantry', 'pantry', 'nest', 'nest']);
     assert.equal(new Set(layout.places.map((place) => `${place.x}/${place.floor}`)).size, 4);
+});
+
+test('dragons of one kind dig a cavern of their own with the second of them, and nobody moves in with another kind', () => {
+    const friend = (id, category, since) => ({ friend: { id, category, since }, mood: 'happy' });
+    assert.deepEqual(kinOf([{ category: 'fire', since: 1 }, { category: 'ice', since: 2 }]), []);
+    const who = [friend('a', 'ice', 1), friend('b', 'fire', 2), friend('c', 'fire', 3), friend('d', 'ice', 9), friend('e', 'water', 4)];
+    assert.deepEqual(kinOf(who.map((one) => one.friend)), ['fire', 'ice'], 'the one that was dug first stays first');
+    const { rooms, places } = baseLayout(who);
+    assert.deepEqual(places.map((place) => place.room), ['cave-ice', 'cave-fire', 'cave-fire', 'cave-ice', 'play']);
+    assert.equal(new Set(rooms.map((room) => `${room.level}/${room.x}`)).size, rooms.length);
+    const hungry = baseLayout([{ ...who[1], mood: 'hungry' }, ...who.slice(2)]);
+    assert.equal(hungry.places[0].room, 'pantry', 'who needs something waits where it is looked after');
+    const crowd = baseLayout(Array.from({ length: 40 }, (_, i) => friend(`f${i}`, i < 20 ? 'fire' : 'ice', i)));
+    for (const place of crowd.places) assert.ok(place.room !== (Number(place.id.slice(1)) < 20 ? 'cave-ice' : 'cave-fire'), place.room);
 });
 
 test('one, fourteen and forty dragons all find a place; the home grows to the right', () => {

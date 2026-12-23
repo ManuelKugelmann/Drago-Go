@@ -1,26 +1,41 @@
 // Who is where in the dragons' home. Pure: the residents in, rooms and places out.
-import { EXTRA_ROOM, ROOMS, ROOM_FOR_MOOD, SCENE } from '../data/base.js';
+import { EXTRA_ROOM, KIN, ROOMS, ROOM_FOR_MOOD, SCENE } from '../data/base.js';
 
 const floorOf = (level) => (level === 0 ? SCENE.upperFloor : SCENE.lowerFloor);
 const FIXED_END = Math.max(...ROOMS.map((room) => room.x + room.width));
 
-// The nth further sleeping cavern: lower level first, then the upper one beside the same column.
-function extraRoom(n) {
+/** The kinds of dragons that have a cavern of their own, in the order in which they dug it: when the second of them came. friends: [{ category, since }] */
+export function kinOf(friends) {
+    const came = new Map(Object.keys(KIN.names).map((kind) => [kind, friends.filter((friend) => friend.category === kind).map((friend) => friend.since ?? 0).sort((a, b) => a - b)]));
+    return [...came].filter(([, times]) => times.length >= KIN.from).sort(([, a], [, b]) => a[KIN.from - 1] - b[KIN.from - 1]).map(([kind]) => kind);
+}
+const caveOf = (kind) => `cave-${kind}`;
+
+// The nth further cavern, of one kind or with nests: lower level first, then the upper one beside the same column.
+function extraRoom(n, kind = null) {
     const x = FIXED_END + EXTRA_ROOM.gap + Math.floor(n / 2) * (EXTRA_ROOM.width + EXTRA_ROOM.gap);
     const slots = EXTRA_ROOM.slots.map((offset) => x + offset);
-    return { id: `nest${n + 2}`, level: n % 2 === 0 ? 1 : 0, x, width: EXTRA_ROOM.width, slots, things: slots.map((slot) => ({ id: 'nest', x: slot })) };
+    const room = { level: n % 2 === 0 ? 1 : 0, x, width: EXTRA_ROOM.width, slots };
+    return kind ? { id: caveOf(kind), kind, view: caveOf(kind), ...room, things: [] } : { id: `nest${n + 2}`, view: 'nests', ...room, things: slots.map((slot) => ({ id: 'nest', x: slot })) };
 }
 
 /**
- * residents: [{ friend: { id }, mood }] in the order they should be served (neediest first).
+ * residents: [{ friend: { id, category, since }, mood }] in the order they should be served (neediest first).
  * closed: Set of room ids that are not discovered yet: nobody lives there, rubble lies in them.
  * -> { width, rooms: [{ id, level, x, width, floor, slots, things, closed }], places: [{ id, room, x, floor }] }
- * Every resident gets exactly one place; a room that is full or closed sends the dragon to a nest.
+ * Every resident gets exactly one place. Who needs something waits where it is looked after; who is happy is at home with its own kind, if they have a
+ * cavern. A room that is full or closed sends the dragon there, too, or to a nest.
  */
 export function baseLayout(residents, closed = new Set()) {
     const rooms = ROOMS.map((room) => (closed.has(room.id)
         ? { ...room, floor: floorOf(room.level), closed: true, slots: [], things: [{ id: 'rubble', x: room.x + room.width / 2 }] }
         : { ...room, floor: floorOf(room.level), closed: false }));
+    const kinds = kinOf(residents.map((one) => one.friend)), more = (kind) => {
+        const room = extraRoom(rooms.length - ROOMS.length, kind);
+        rooms.push({ ...room, floor: floorOf(room.level), closed: false });
+        return rooms.at(-1);
+    };
+    for (const kind of kinds) more(kind);
     const free = new Map(rooms.map((room) => [room.id, [...room.slots]]));
     const places = [];
     const take = (roomId) => {
@@ -31,18 +46,16 @@ export function baseLayout(residents, closed = new Set()) {
     };
     const waiting = [];
     for (const { friend, mood } of residents) {
-        const wanted = ROOM_FOR_MOOD[mood] ?? 'nest';
-        const place = take(wanted) ?? (wanted === 'nest' ? null : take('nest'));
+        const own = kinds.includes(friend.category) ? caveOf(friend.category) : null, wanted = ROOM_FOR_MOOD[mood] ?? 'nest';
+        const place = (mood === 'happy' && take(own)) || take(wanted) || take(own) || take('nest');
         if (place) places.push({ id: friend.id, ...place });
         else waiting.push(friend.id);
     }
     for (const id of waiting) {
         let place = null;
-        for (const room of rooms) { place = place ?? take(room.id); }
+        for (const room of rooms) { if (!kinds.some((kind) => room.id === caveOf(kind))) place = place ?? take(room.id); } // nobody moves in with another kind
         if (!place) {
-            const room = { ...extraRoom(rooms.length - ROOMS.length), closed: false };
-            room.floor = floorOf(room.level);
-            rooms.push(room);
+            const room = more();
             free.set(room.id, [...room.slots]);
             place = take(room.id);
         }

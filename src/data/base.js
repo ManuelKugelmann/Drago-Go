@@ -8,13 +8,14 @@ export const ROOM_FOR_MOOD = { hungry: 'pantry', sick: 'nest', curious: 'nook', 
 
 // level: 0 = upper caverns, 1 = lower caverns. x, width: the cavern. slots: x of each dragon place.
 // things: what stands in the room, by x; each is drawn by src/base/things.js and may be tapped.
+// view: the world (data/worlds.js) behind it, seen through its opening: public/art/base/view-<view>.webp.
 export const ROOMS = [
     { id: 'mouth', level: 0, x: 0, width: 300, slots: [], things: [{ id: 'exit', x: 96 }, { id: 'lectern', x: 222 }] },
-    { id: 'pantry', level: 0, x: 320, width: 400, slots: [545, 665], things: [{ id: 'basket', x: 385 }, { id: 'pot', x: 450 }, { id: 'crystals', x: 418, lift: 118 }, { id: 'starlamp', x: 610, lift: 96 }] },
-    { id: 'nest', level: 0, x: 740, width: 400, slots: [810, 940, 1070], things: [{ id: 'nest', x: 810 }, { id: 'nest', x: 940 }, { id: 'nest', x: 1070 }] },
+    { id: 'pantry', view: 'pantry', level: 0, x: 320, width: 400, slots: [545, 665], things: [{ id: 'basket', x: 385 }, { id: 'pot', x: 450 }, { id: 'crystals', x: 418, lift: 118 }, { id: 'starlamp', x: 610, lift: 96 }] },
+    { id: 'nest', view: 'nests', level: 0, x: 740, width: 400, slots: [810, 940, 1070], things: [{ id: 'nest', x: 810 }, { id: 'nest', x: 940 }, { id: 'nest', x: 1070 }] },
     { id: 'gate', level: 1, x: 60, width: 240, slots: [], things: [{ id: 'gate', x: 170 }] },
-    { id: 'play', level: 1, x: 320, width: 400, slots: [520, 660], things: [{ id: 'chest', x: 385 }] },
-    { id: 'nook', level: 1, x: 740, width: 400, slots: [990, 1092], things: [{ id: 'slate', x: 830 }] },
+    { id: 'play', view: 'play', level: 1, x: 320, width: 400, slots: [520, 660], things: [{ id: 'chest', x: 385 }] },
+    { id: 'nook', view: 'nook', level: 1, x: 740, width: 400, slots: [990, 1092], things: [{ id: 'slate', x: 830 }] },
     { id: 'sea', level: 1, x: 1160, width: 240, slots: [], things: [{ id: 'tunnel', x: 1280 }] },
 ];
 
@@ -38,7 +39,15 @@ export const DISCOVERIES = [
     { id: 'sea', kind: 'passage', room: 'sea', target: 'adventure', level: 'sea', name: 'Tunnel in die Tiefe graben', cost: 12, tasks: 4, after: ['nook'], looks: [], line: 'Hörst du das Rauschen? Da unten liegt ein Meer. Komm, wir gehen auf ein Abenteuer!' },
 ];
 
-/** More friends than places: further sleeping caverns are added to the right, lower level first. */
+/** Dragons of one kind that live here together dig a cavern of their own, a small world for them alone: from how many on, and what it is called. Its world is cave-<kind> in data/worlds.js; a kind without such a world is not in the list. */
+export const KIN = {
+    from: 2,
+    names: { fire: 'Gluthöhle', ice: 'Eishöhle', desert: 'Sandhöhle', forest: 'Waldhöhle', mountain: 'Berghöhle' },
+};
+/** What the home says when such a cavern is there for the first time. kind: 'Feuerdrachen'. */
+export const kinText = (kind, name) => `Schau, hier wohnen jetzt mehrere ${kind}. Sie haben sich eine ${name} gegraben!`;
+
+/** More friends than places: further caverns are added to the right, lower level first: those of one kind, then more nests. */
 export const EXTRA_ROOM = { width: 400, gap: 20, slots: [80, 200, 320] };
 
 /** The wooden signs: what a thing is called when it is tapped. */

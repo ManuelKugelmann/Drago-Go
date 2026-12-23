@@ -54,7 +54,7 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
     expectLive(LIVE_WIDTH);
     const stage = await createWorldStage(canvas, world, near).catch((error) => { console.warn(error); return null; });
     let live = null;
-    try { live = stage && mountDragon(holder, friend, { ...look, ground: true, look: 'child' }); } catch (error) { console.warn(error); }
+    try { live = stage && mountDragon(holder, friend, { ...look, ground: true, look: 'child', sun: stage.sun }); } catch (error) { console.warn(error); }
     if (!live) { stage?.leave(); node.remove(); return null; }
 
     let sun = SUN[time];
@@ -103,7 +103,9 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
         if (looks !== facing) { facing = looks; live.set({ facing }); }
         const dragon = holder.querySelector('canvas'); // the drawn dragon may have taken the painted one's place
         stage.follow(dragon, parseFloat(holder.style.getPropertyValue('--dragon-floor')) / 100 || 0.91);
-        stage.draw(at, calm() ? 0 : Math.sin((now / 1000 / SWAY_SECONDS) * Math.PI * 2), { sun, seconds: calm() ? 0 : now / 1000 });
+        stage.draw(at, calm() ? 0 : Math.sin((now / 1000 / SWAY_SECONDS) * Math.PI * 2), { sun, seconds: calm() ? 0 : now / 1000, glows: live.glows?.() ?? [] });
+        const lights = stage.lights();
+        if (lights.length) live.set({ lights });
     };
     const run = () => {
         cancelAnimationFrame(frame);

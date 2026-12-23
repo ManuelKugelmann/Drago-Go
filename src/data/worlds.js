@@ -11,12 +11,50 @@
 //   height: how high it is there) and goes on as its own mirror image at both sides. floor: { art, shade }, a picture
 //   laid out on the floor, darkened to that colour.
 // frame: the opening the camera flies through. things: upright pictures; hang: from the top instead of the floor.
+// light: { full, asleep } by day and by night, for a world without such a sun. glows, forms: as in data/meetings.js: what shines near by, and how the light falls on the painted things.
 // others: where the dragons lie that live here, too. flight: the camera outside and close up, and where the dragon
 //   gets up and where it stops.
 // what stands a step nearer to the child than the toes of the dragon close up, and covers them a little
 const byFeet = (x, art, height) => ({ art, x, z: -3.68, height });
 
+const FLIGHT = {
+    outside: { eye: [0, 3.4, 14], target: [0, 3.3, -5] },
+    close: { eye: [0, 2.1, 1.2], target: [0, 1.35, -4] },
+    nest: [0.9, 0, -14],
+    front: [-0.06, 0, -3.9],
+};
+// The cavern of one kind of dragons (KIN in data/base.js).
+const cave = ({ art, deep, horizon, shade, ...own }) => ({
+    light: { full: [1.03, 1.02, 1], asleep: [0.5, 0.58, 0.86] },
+    picture: { art, deep, eye: [0, 2.4, 6], fov: 58, horizon, sides: [[12, 0], [18, 1], [24, 40]], wall: -34, shade },
+    frame: { art: 'base/arch', z: 4, width: 11.5, height: 9, y: -0.5 },
+    others: [[-2.6, 0, -8.6], [2.7, 0, -9]],
+    flight: FLIGHT,
+    ...own,
+});
+
 export const WORLDS = {
+    'cave-fire': cave({
+        art: 'encounter-fire', deep: 'fire', horizon: 0.589, shade: '#4a2a26', light: { full: [1.06, 1.03, 1], asleep: [0.84, 0.7, 0.84] }, // the lava glows by itself
+        glows: [{ at: [0.4, 0.9, -8.5], color: [1, 0.4, 0.1], strength: 1.1, reach: 4.5 }, { at: [-2.4, 0.1, -3.2], color: [1, 0.32, 0.08], strength: 0.7, reach: 2.2 }, { at: [2.6, 0.1, -3], color: [1, 0.32, 0.08], strength: 0.7, reach: 2.2 }],
+        things: [{ art: 'encounter/spikes-fire', x: 2.6, z: -6.4, height: 2 }, { art: 'encounter/rock-fire', x: -2.3, z: -6, height: 1.5 }, byFeet(-0.52, 'encounter/rock-fire', 0.22), byFeet(0.12, 'encounter/rock-fire', 0.16)],
+    }),
+    'cave-ice': cave({
+        art: 'encounter-ice', deep: 'ice', horizon: 0.579, shade: '#a9cfe6', forms: { deep: 0.8, sheen: 0.4, gloss: 9 },
+        things: [{ art: 'adventure/snow-bush', x: -2.4, z: -6.2, height: 1.6 }, { art: 'adventure/snow-rock', x: 2.4, z: -5.8, height: 1.5 }, byFeet(-0.52, 'adventure/snow-rock', 0.24), byFeet(0.12, 'adventure/snow-rock', 0.16)],
+    }),
+    'cave-desert': cave({
+        art: 'encounter-desert', deep: 'desert', horizon: 0.5, shade: '#d9ab62',
+        things: [{ art: 'encounter/cactus', x: 2.7, z: -7.5, height: 3 }, { art: 'encounter/rock-sand', x: -2.3, z: -6, height: 1.4 }, byFeet(-0.52, 'encounter/rock-sand', 0.16), byFeet(0.12, 'encounter/rock-sand', 0.2)],
+    }),
+    'cave-forest': cave({
+        art: 'encounter-forest', deep: 'forest', horizon: 0.566, shade: '#4f8a4a',
+        things: [{ art: 'encounter/bush', x: -2.4, z: -6.2, height: 1.4 }, { art: 'garden/plant-3', x: 1.9, z: -4.4, height: 1.1 }, byFeet(-0.52, 'encounter/grass', 0.34), byFeet(0.12, 'encounter/rock', 0.18)],
+    }),
+    'cave-mountain': cave({
+        art: 'encounter-mountain', deep: 'mountain', horizon: 0.573, shade: '#8d8f8a',
+        things: [{ art: 'encounter/rock', x: -2.4, z: -6.2, height: 1.6 }, { art: 'encounter/bush', x: 2.4, z: -6, height: 1.3 }, byFeet(-0.52, 'encounter/rock', 0.18), byFeet(0.12, 'encounter/grass', 0.3)],
+    }),
     nests: {
         picture: { art: 'world-nests', deep: 'nests', eye: [0, 2.6, 6], fov: 58, horizon: 0.575, sides: [[1.6, 0], [2.2, 1.1], [6, 2.4], [9, 40]], wall: -45, shade: '#263a30' },
         // the magic sun: where it hangs, how large it is, its colour, and the light it gives when it is full and when it sleeps
