@@ -13,7 +13,7 @@ const PROBE = 100; // px the probe is set in; widths scale with the size
 export function measureStones(stone) {
     const style = getComputedStyle(stone);
     const usual = parseFloat(style.fontSize);
-    const room = stone.clientWidth - 2;
+    const room = stone.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight); // the stone without its rim
     const probe = document.createElement('span');
     probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font-family:${style.fontFamily};font-weight:${style.fontWeight};font-size:${PROBE}px;letter-spacing:${parseFloat(style.letterSpacing) / usual || 0}em`;
     const widths = new Map();
