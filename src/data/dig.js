@@ -64,7 +64,7 @@ export const DIG_FINDS = [
         sources: [`${WIKI}Flussbett`, 'https://www.geothermie.de/bibliothek/lexikon-der-geothermie/s/schotter'] },
     { id: 'pudding', place: 'gravel', layer: 'pudding', name: 'Nagelfluh', fact: 'Kies, den Kalk zu festem Stein verklebt hat.',
         sources: [`${WIKI}Nagelfluh`, 'https://www.ubahnbau-muenchen.de/der-muenchner-baugrund'] },
-    { id: 'sharktooth', place: 'gravel', layer: 'seasand', name: 'Haizahn', fact: 'Vor etwa 20 Millionen Jahren war hier ein Meer mit Haien.',
+    { id: 'sharktooth', place: 'gravel', layer: 'seasand', name: 'Haizahn', fact: 'Vor etwa 20 Millionen Jahren lebten in Bayern Haie im Meer.',
         sources: ['https://www.innovations-report.de/fachgebiete/biowissenschaften-chemie/bericht-170/', 'https://epub.ub.uni-muenchen.de/22321/'] },
     { id: 'hotwater', place: 'gravel', layer: 'deeplime', name: 'Heißes Wasser', fact: 'Tief im Kalkstein ist heißes Wasser. Es heizt Häuser.',
         sources: ['https://www.swm.de/unternehmen/magazin/energie/tiefengeothermie-muenchen-interview', `${LFU}wasser/thermische_nutzung/thermalwassernutzung/index.htm`] },

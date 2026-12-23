@@ -115,7 +115,7 @@
 .dig-go, .dig-on { flex: 1; min-width: 0; min-height: 52px; padding: 0 6px; font-size: 19px; font-weight: 800; }
 .dig-open { flex: none; min-height: 52px; padding: 0 12px; font-size: 16px; }
 @media (max-width: 300px) { .dig-tools, .dig-after { gap: 6px; } .dig-fine { width: 50px; } .dig-open { padding: 0 8px; } }
-.dig-names { display: flex; flex-direction: column; gap: 6px; }
+.dig-names { display: flex; flex-direction: column; gap: 6px; outline: none; }
 .dig-names button { min-height: 48px; font-size: 17px; font-weight: 700; }
 .dig-names button.right { background: #3f9b52; color: #fff; opacity: 1; }
 .dig-names button.chosen:not(.right) { background: #c98f52; color: #fff; opacity: 1; }

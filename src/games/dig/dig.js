@@ -20,6 +20,7 @@ const FETCH = 900; // ms to see where the find lay, before its card comes
 
 const ARMED = 400; // ms before "Weiter" and the names take a tap: the tap before may come twice
 const HOLD = [380, 70]; // ms until a held fine button repeats, and between repeats
+const STILL = 300; // ms the line has to rest after a finger moved it, before "Graben!" takes a tap: a slip beside the button digs nothing
 const ASK_AFTER = [2, 4]; // after these clues the dragon asks for a name
 const KEYS = { ArrowUp: -1, ArrowDown: 1, PageUp: -10, PageDown: 10 };
 const NO_TEACH = { active: false, point() {}, done() {} };
@@ -44,7 +45,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
                 <button type="button" class="dig-go" disabled>${TEXT.dig}</button>
             </div>
             <div class="dig-after" hidden><button type="button" class="secondary dig-open"></button><button type="button" class="dig-on">${TEXT.on}</button></div>
-            <div class="dig-names" hidden></div>
+            <div class="dig-names" tabindex="-1" hidden></div>
         </div>`;
     const $ = (selector) => screen.querySelector(selector);
     const [area, card, tools, afterwards, names, go, open] = [$('.dig-cut'), $('.dig-card'), $('.dig-tools'), $('.dig-after'), $('.dig-names'), $('.dig-go'), $('.dig-open')];
@@ -52,6 +53,14 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     const after = (ms, work) => setTimeout(() => { if (screen.isConnected) work(); }, ms); // the game may be closed meanwhile
     const count = () => { open.textContent = TEXT.shelf(known.length); };
     const armed = (element) => { element.classList.add('waiting'); after(ARMED, () => element.classList.remove('waiting')); };
+
+    let resting = null;
+    /** A finger moved the line: "Graben!" waits a moment. */
+    function touched() {
+        clearTimeout(resting);
+        go.classList.add('waiting');
+        resting = after(STILL, () => go.classList.remove('waiting'));
+    }
 
     function set(to) {
         if (busy) return;
@@ -75,8 +84,8 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         area.focus({ preventScroll: true });
     }
 
-    function dig() {
-        if (busy || !moved) return;
+    function dig(event) {
+        if (busy || !moved || holding || (event?.detail > 0 && go.classList.contains('waiting'))) return; // event.detail 0: Enter or space
         busy = true;
         go.disabled = true;
         const now = round.clues[index], hit = isRight(now, depth), find = nameOf(now.find);
@@ -114,6 +123,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         say(TEXT.ask);
         [afterwards.hidden, names.hidden] = [true, false];
         armed(names);
+        names.focus({ preventScroll: true }); // "Weiter" is gone: the keys 1, 2, 3 need a place inside the game
         names.replaceChildren(...asked.choices.map((id) => {
             const button = Object.assign(document.createElement('button'), { type: 'button', textContent: nameOf(id).name });
             button.addEventListener('click', () => {
@@ -136,14 +146,22 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
 
     // the marker: a drag or a tap on the cut sets it where the finger is; the fine buttons and the keys move it by one step
     let dragging = false;
-    area.addEventListener('pointerdown', (event) => { dragging = true; area.setPointerCapture?.(event.pointerId); set(cut.depthAt(event.clientY)); });
-    area.addEventListener('pointermove', (event) => { if (dragging) set(cut.depthAt(event.clientY)); });
+    // (not on the free edge above and below the ground: a thumb on its way to "Graben!" grazes that)
+    area.addEventListener('pointerdown', (event) => {
+        const ground = cut.ground.getBoundingClientRect();
+        if (event.clientY < ground.top - 2 || event.clientY > ground.bottom + 2) return;
+        dragging = true;
+        area.setPointerCapture?.(event.pointerId);
+        set(cut.depthAt(event.clientY));
+        touched();
+    });
+    area.addEventListener('pointermove', (event) => { if (dragging) { set(cut.depthAt(event.clientY)); touched(); } });
     for (const end of ['pointerup', 'pointercancel']) area.addEventListener(end, () => { dragging = false; });
     let holding = null;
     const release = () => { clearTimeout(holding); clearInterval(holding); holding = null; };
     for (const button of screen.querySelectorAll('.dig-fine')) {
         const step = () => set(depth + Number(button.dataset.way) * band.step);
-        button.addEventListener('pointerdown', () => { release(); step(); holding = setTimeout(() => { holding = setInterval(() => (screen.isConnected ? step() : release()), HOLD[1]); }, HOLD[0]); });
+        button.addEventListener('pointerdown', () => { release(); step(); touched(); holding = setTimeout(() => { holding = setInterval(() => (screen.isConnected ? (step(), touched()) : release()), HOLD[1]); }, HOLD[0]); });
         for (const end of ['pointerup', 'pointercancel', 'pointerleave']) button.addEventListener(end, release);
         button.addEventListener('click', (event) => { if (event.detail === 0) step(); }); // Enter or space; a finger has stepped already
     }

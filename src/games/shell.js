@@ -127,7 +127,10 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
         }
 
         $('.game-close').addEventListener('click', () => (options.confirmLeave ? ask(true) : close(false)));
-        $('.game-stay').addEventListener('click', () => ask(false));
+        // who plays by keys goes on where they were: the game's part that had the focus gets it back
+        let held = null;
+        $('.game-stage').addEventListener('focusin', (event) => { held = event.target; });
+        $('.game-stay').addEventListener('click', () => { ask(false); if (held?.isConnected) held.focus({ preventScroll: true }); });
         $('.game-go').addEventListener('click', () => close(false));
         $('.game-again').addEventListener('click', round);
         document.body.append(overlay);
