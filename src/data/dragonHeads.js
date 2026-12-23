@@ -1,8 +1,9 @@
 /**
  * What can grow there instead of the horns a dragon was painted with (dragon.look.horns). pair, one: horns in the sockets near and far, and brow: { grain: ringed | faceted | grooved (heads/horn.js),
- * long, wide, bend, blunt, barrel, skinned, tines, ahead: what is different from the front and from behind, out: so much nearer to the line }; shield, cap, fringe: true. full: as large and as strongly coloured as it says, on the young too.
+ * long, wide, bend, blunt, barrel, skinned, tines, ahead: what is different from the front and from behind, out: so much nearer to the line }; shield, cap, fringe: true. base: the head a kind starts from, not one of the sets that come up by chance. full: as large and as strongly coloured as it says, on the young too.
  */
 export const GROWN = {
+    buds: { base: true, pair: { grain: 'grooved', long: 0.17, wide: 0.17, bend: 6, blunt: 0.4, skinned: 0.12 } },
     big: { full: true, pair: { grain: 'ringed', long: 0.8, wide: 0.44, bend: 6, turn: 20, blunt: 0.25, barrel: 1, skinned: 0.07, ahead: { long: 0.68, wide: 0.43, turn: 26, bend: -58, out: 0.05 } } },
     slate: { pair: { grain: 'faceted', long: 0.47, wide: 0.27, bend: -10 } },
     comb: { one: { grain: 'grooved', long: 0.36, wide: 0.2, bend: 14 }, fringe: true },

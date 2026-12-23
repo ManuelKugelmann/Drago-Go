@@ -25,7 +25,7 @@ const SHAPE_NAMES = { sturdy: 'kräftig', slender: 'schlank', snouty: 'lange Sch
 const STATURE_NAMES = { long: 'lang', stocky: 'stämmig', tall: 'hochbeinig', small: 'klein und flink' };
 const MARK_NAMES = { dapples: 'Tupfen', stripes: 'Streifen', heart: 'Herz', star: 'Stern', snowflake: 'Schneeflocke' };
 const DRESSING_NAMES = { cap: 'Pilzhut', flower: 'Blüte', wreath: 'Mooskranz', pebbles: 'Kiesel', butterfly: 'Schmetterling', shell: 'Muschel', acorns: 'Eicheln', iceCrystals: 'Eiskristalle', feather: 'Feder' };
-const HORN_NAMES = { big: 'große Hörner', slate: 'Schieferhörner', comb: 'Stirnhorn und Kamm', crown: 'drei Hörner und Platte', shield: 'Nackenschild', antlers: 'Geweih' }, WING_NAMES = { large: 'große Flügel', small: 'kleine Flügel' };
+const HORN_NAMES = { big: 'große Hörner', buds: 'Knospen', slate: 'Schieferhörner', comb: 'Stirnhorn und Kamm', crown: 'drei Hörner und Platte', shield: 'Nackenschild', antlers: 'Geweih' }, WING_NAMES = { large: 'große Flügel', small: 'kleine Flügel' };
 
 const SEED = 20261222;
 /** One of the many dragons of a kind, the same one every time. */
