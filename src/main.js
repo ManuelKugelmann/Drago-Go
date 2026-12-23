@@ -1,5 +1,6 @@
 import { setArt } from './art.js';
 import { guardBack } from './back.js';
+import { markCovered } from './covered.js';
 import { startDiary } from './diary.js';
 import { emit, on } from './events.js';
 import { makeLasting } from './storage/lasting.js';
@@ -17,6 +18,7 @@ let playing = false;
 const updates = import.meta.env.PROD ? watchUpdates({ playing: () => playing }) : null;
 
 startDiary();
+markCovered();
 // Daily goals count from the first moment, not only while their board is open.
 startQuests();
 startKit();

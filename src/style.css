@@ -501,10 +501,8 @@ body:has(> [role='dialog']) > .update-now { display: none; }
     50% { transform: scale(1.03, 0.97); }
 }
 
-/* What lies under another screen holds still: nobody sees it, and it empties the battery. The loops in code do the same (topScreen in back.js). */
-:is(#app, [role="dialog"]):has(~ [role="dialog"]) *,
-:is(#app, [role="dialog"]):has(~ [role="dialog"]) ::before,
-:is(#app, [role="dialog"]):has(~ [role="dialog"]) ::after { animation-play-state: paused !important; }
+/* What lies under another screen holds still: nobody sees it, and it empties the battery. covered.js sets the class; the loops in code do the same (topScreen in back.js). */
+.covered *, .covered ::before, .covered ::after { animation-play-state: paused !important; }
 
 @media (prefers-reduced-motion: reduce) {
     .start-emoji,
