@@ -1,6 +1,6 @@
 // The woods and villages far behind the land (three/far.js): upright strips, each painted by the graphics card as a row of
 // treetops or of small houses, over the hills (ridges.js) and under everything else. All of them are drawn in one go.
-import { BufferAttribute, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute, Mesh, ShaderMaterial, Vector2 } from 'three';
+import { BufferAttribute, CustomBlending, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, SrcAlphaFactor, Vector2, ZeroFactor } from 'three';
 import { CHURCH, FAR_M, FAR_PARTS, NEEDLES, VILLAGE } from '../../three/far.js';
 import { VEIL, shared } from './materials.js';
 
@@ -54,7 +54,8 @@ function farMaterial() {
                 float thick = max(0.60 + 0.10 * (1.0 - smoothstep(1250.0, 1900.0, vAway)) + 0.18 * smoothstep(2500.0, ${FAR_M}.0, vAway), smoothstep(0.0, 0.8, weather.z));
                 gl_FragColor = vec4(mix(mix(c * light, veil(vRise), thick), vec3(1.0, 0.82, 0.46), lamp * 0.8 * (1.0 - smoothstep(0.0, 0.8, weather.z))), all.a * up * smoothstep(0.02, 0.42, vAt.y));
             }`,
-        depthTest: false, depthWrite: false, transparent: true
+        // it blends, but is not called transparent: three.js draws all that is transparent after the land and the houses, and then it would cover them
+        depthTest: false, depthWrite: false, blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor
     });
 }
 
