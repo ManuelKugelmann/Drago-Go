@@ -60,7 +60,10 @@ export const LAND = `uniform highp sampler2D net; uniform vec2 netAt; uniform fl
         return risen * (east ? low + (side - low) * f.x + (high - side) * f.y : low + (high - side) * f.x + (side - low) * f.y);
     }
     float grown() { return modelMatrix[2][2]; }`;
+/** How far the strongest colours of the land are drawn towards grey: 0 as painted, 1 grey. */
+const HELD_BACK = 0.36;
 // clear(): what stands right before the eye is seen through (plants: open() in plant-materials.js, dragons: figures.js).
+// calmer(): strong colours are held back, grey and brown tones stay as painted; the nearer to grey a colour is, the less happens to it.
 // hazed(): the farther, the more of the blue air lies before a thing – its dark and its warm tones go first –, and in the end all is haze.
 // veil(): what far things fade into, by the direction one looks in: the mist over the land, and from the horizon up the haze of the sky.
 export const VEIL = 'uniform vec3 haze, mist; uniform vec4 weather; vec3 veil(float rise) { return mix(mist, haze, smoothstep(-0.075, 0.0, rise)); }';
@@ -68,10 +71,14 @@ export const HAZE = `${VEIL} uniform vec3 blue, light; uniform vec2 hazeAt; vary
     vec3 veil() { return veil(dot(vSeen, viewMatrix[2].xyz) / length(vSeen)); }
     float far() { return smoothstep(hazeAt.x, hazeAt.y, length(vSeen)); }
     float clear() { return smoothstep(35.0, 65.0, length(vSeen)); }
+    vec3 calmer(vec3 c) {
+        float strong = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+        return mix(c, vec3(dot(c, vec3(0.30, 0.59, 0.11))), ${HELD_BACK.toFixed(2)} * smoothstep(0.12, 0.62, strong));
+    }
     vec3 hazed(vec3 c) {
         vec3 left = exp(-max(length(vSeen) - 260.0, 0.0) / hazeAt.y * vec3(1.05, 0.72, 0.42));
         // fog lies between the houses already, but not over the dragons (figureMaterial)
-        return mix(mix(mix(haze, blue, 0.55), c * light, left), veil(), max(far(), weather.z * 0.72 * smoothstep(140.0, 560.0, length(vSeen))));
+        return mix(mix(mix(haze, blue, 0.55), calmer(c) * light, left), veil(), max(far(), weather.z * 0.72 * smoothstep(140.0, 560.0, length(vSeen))));
     }`;
 
 // The painting of a surface as a factor: middle grey is 1. Seen once more much larger and turned, so a wide meadow does
