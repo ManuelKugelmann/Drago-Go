@@ -93,8 +93,9 @@
 }
 
 .book-picture {
-    width: 116px;
-    height: 116px;
+    width: min(116px, 100%);
+    aspect-ratio: 1;
+    min-height: 0;
     margin: 0 auto 4px;
     border-radius: 50%;
     background: color-mix(in srgb, var(--kind, #ffb347) 32%, transparent);
@@ -148,4 +149,13 @@
     display: grid;
     place-items: center;
     font-style: italic;
+}
+
+/* a phone whose writing is set large */
+@media (max-width: 300px) {
+    .book > .book-header { gap: 8px; }
+    .book-header h2 { font-size: 20px; }
+    .book-close { padding: 0 12px; }
+    .book-entry { padding-left: 2px; padding-right: 2px; }
+    .book-picture > * { width: 100% !important; height: 100% !important; } /* the dragon has its px as a style */
 }

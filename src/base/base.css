@@ -105,11 +105,13 @@
     position: absolute;
     left: 50%;
     bottom: calc(100% + 4px);
+    translate: var(--shift, 0) 0;
     transform: translateX(-50%) scale(0.6);
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.2s, transform 0.2s;
 }
+.base-named { z-index: 1; } /* no other thing lies over its name */
 .base-named .base-sign { opacity: 1; transform: translateX(-50%); animation: base-swing 1.8s ease-in-out infinite; transform-origin: 50% 0; }
 .base-exit .base-sign { left: 70%; }
 

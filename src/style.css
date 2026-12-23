@@ -161,6 +161,10 @@ button:disabled { opacity: 0.7; }
     .start-claim { margin: 0; }
     .start .start-build { position: static; }
 }
+/* a phone whose writing is set large: the name of the game begins below the button with the player */
+@media (max-width: 300px) {
+    .start-sky { padding-top: 58px; }
+}
 
 /* a quiet text link, not a fourth big button */
 .start-about {
