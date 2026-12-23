@@ -1,15 +1,14 @@
 /* A wooden sign that hangs on a hook, with a name or an answer on it (sign.js). */
 .asking .name-sign {
-    --sign: 58px; /* height of the wood */
     position: relative;
     box-sizing: border-box;
     width: 100%;
-    height: calc(var(--sign) + 20px);
+    height: calc(var(--sign, 58px) + 20px); /* --sign: height of the wood */
     margin: 0;
     padding: 20px 6% 4px;
     border: 0;
     border-radius: 0;
-    background: url(/art/school/name-sign.webp) center bottom / 100% var(--sign) no-repeat, linear-gradient(#c79a62, #b58449) center calc(100% - 4px) / 96% calc(var(--sign) - 10px) no-repeat;
+    background: url(/art/school/name-sign.webp) center bottom / 100% var(--sign, 58px) no-repeat, linear-gradient(#c79a62, #b58449) center calc(100% - 4px) / 96% calc(var(--sign, 58px) - 10px) no-repeat;
     box-shadow: none;
     filter: drop-shadow(0 4px 2px rgb(30 16 4 / 0.45));
     color: #2a1a00;
@@ -18,7 +17,8 @@
     line-height: 1;
     text-overflow: ellipsis;
 }
-.name-sign::before { content: ''; position: absolute; left: 15%; top: 0; width: 70%; height: 38px; background: url(/art/school/name-hook.webp) center / 100% 100% no-repeat; pointer-events: none; }
+.name-sign::before { content: ''; position: absolute; left: 15%; top: 0; width: 70%; height: calc(20px + 0.31 * var(--sign, 58px)); background: url(/art/school/name-hook.webp) center / 100% 100% no-repeat; pointer-events: none; }
 /* the one who is playing */
 .asking .name-sign[aria-pressed='true'] { filter: drop-shadow(0 0 6px #ffd66b) drop-shadow(0 0 3px #ffd66b); }
+@media (max-width: 300px) { .asking .name-sign { padding: 22px 2% 2px; font-size: 12.5px; white-space: nowrap; } }
 .asking .name-sign.quiet { color: #5b3a1c; font-weight: 600; }

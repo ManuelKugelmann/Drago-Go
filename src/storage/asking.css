@@ -10,6 +10,12 @@
 }
 /* --wide, --high: the world below the head; everything in it is reckoned from them */
 .asking > * { --wide: min(100cqw, 60cqh); --high: 77cqh; position: absolute; }
+.asking.deep { background: #a9c46c; }
+.asking > .asking-place { left: 0; top: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.25s; }
+.asking.deep > .asking-place { opacity: 1; }
+.asking.waits > .asking-world, .asking.waits > .asking-dragon { opacity: 0; } /* a moment, until it is known how the place can be shown */
+/* in the deep place the dragon stands among the other things; its own canvas is only where it is painted */
+.asking.deep > .asking-dragon { width: calc(0.6 * var(--wide)); opacity: 0; }
 .asking-dragon { left: calc(50cqw - 0.5 * var(--wide)); top: 6cqh; width: calc(0.36 * var(--wide)); pointer-events: none; transform-origin: 50% 91%; }
 .asking-dragon canvas { display: block; }
 .asking-head { left: calc(50cqw - 0.16 * var(--wide)); top: max(3cqh, env(safe-area-inset-top)); width: calc(0.63 * var(--wide)); height: 18cqh; }
@@ -30,10 +36,32 @@
     text-wrap: balance;
 }
 .asking-say::before { content: ''; position: absolute; left: -10px; bottom: 34%; width: 13px; height: 13px; border: solid #3a2418; border-width: 0 0 3px 3px; background: inherit; transform: rotate(45deg); }
+/* beside the way it stands lower: the bubble points down to it */
+.asking.deep.on-way .asking-say::before { left: 9%; bottom: -10px; transform: rotate(-45deg); }
 .asking-say h2 { margin: 0; font-size: 1.2em; }
 .asking-say p { margin: 0; font-size: 0.94em; }
 .asking-say p:empty { display: none; }
 .asking-world { left: calc(50cqw - 0.5 * var(--wide)); top: 23cqh; width: var(--wide); height: var(--high); }
+
+/* the wooden wall: planks between two posts that stand in the meadow, grass before their feet */
+.asking-wall { position: absolute; inset: 0 calc(0.02 * var(--wide)) 74px; }
+.asking-wall::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 -34px;
+    background:
+        linear-gradient(90deg, #6d4a2c, #93683f 45%, #5d3e24) 5% 0 / calc(0.05 * var(--wide)) 100% no-repeat,
+        linear-gradient(90deg, #6d4a2c, #93683f 45%, #5d3e24) 95% 0 / calc(0.05 * var(--wide)) 100% no-repeat;
+    filter: drop-shadow(0 0 1px #2c1a0e) drop-shadow(0 0 1px #2c1a0e);
+}
+.asking-planks { position: absolute; inset: 0; background: url(/art/school/boards.webp) center / 100% 100% no-repeat, #7d5636; filter: drop-shadow(0 6px 5px rgb(30 24 8 / 0.45)); }
+/* a ledge on the wall for what stands there; in a grid it is a row of its own */
+.ledge { display: block; grid-column: 1 / -1; height: 13px; margin: 0 -14px; background: linear-gradient(#b98a57, #8b613a 40%, #64421f); border-radius: 2px; box-shadow: 0 5px 4px rgb(20 12 4 / 0.5); }
+.asking-tufts { position: absolute; left: 0; right: 0; bottom: 30px; height: 62px; pointer-events: none; }
+.asking-tufts img { position: absolute; bottom: 0; height: 100%; }
+.asking-tufts img:nth-child(1) { left: -2%; }
+.asking-tufts img:nth-child(2) { left: 77%; height: 78%; }
+.asking-tufts img:nth-child(3) { left: 90%; height: 92%; scale: -1 1; }
 
 /* "Fertig", "Weiter": always at the same place at the lower edge of the world */
 .asking-foot { position: absolute; left: 0; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 12px; }
@@ -50,8 +78,10 @@
     .asking-head { left: 2cqw; top: 5cqh; width: 33cqw; height: 42cqh; }
     .asking-say { font-size: clamp(14px, 2.2cqw, 20px); }
     .asking-say::before { left: 40%; bottom: -10px; transform: rotate(-45deg); }
-    .asking-dragon { left: 4cqw; top: 53cqh; width: 28cqw; }
+    .asking-dragon, .asking.deep > .asking-dragon { left: 4cqw; top: 53cqh; width: 28cqw; }
     .asking-world { left: 37cqw; top: 0; }
+    .asking-wall { top: 8px; }
+    .asking.deep .asking-say::before { left: 40%; }
 }
 /* a phone whose writing is set large: the question comes before the line under it */
 @media (max-width: 300px) {

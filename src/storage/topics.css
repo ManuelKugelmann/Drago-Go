@@ -1,7 +1,7 @@
-/* The page of an exercise book with what the class has had (topics.js), one page for every subject. Its rows are fixed; a longer page scrolls in itself. */
+/* The page of an exercise book with what the class has had (topics.js), a subject begins on a new page. As many rows as fit; they fill the page. */
 .page {
     position: absolute;
-    inset: 0 calc(0.03 * var(--wide)) 76px;
+    inset: 9px calc(0.025 * var(--wide)) 9px;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -12,11 +12,12 @@
     filter: drop-shadow(0 5px 5px rgb(40 34 10 / 0.4));
 }
 .page h3 { flex: none; margin: 0; padding: 0 6px 4px; font-size: 20px; line-height: 26px; color: #7a3d2a; text-align: left; }
-.page-lines { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-auto-rows: minmax(48px, 58px); align-content: start; }
+.page-lines { flex: 1; min-height: 0; display: grid; }
+.page-number { flex: none; height: 18px; font-size: 13px; line-height: 18px; color: #7a6a52; text-align: center; }
 .asking .topic-line {
     margin: 0;
     padding: 0 6px;
-    min-height: 48px;
+    min-height: 0;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -36,17 +37,10 @@
 .topic-box .kit-mark { position: absolute; left: -1px; bottom: 0; font-size: 32px; line-height: 1; }
 .topic-line[aria-pressed='false'] .kit-mark { visibility: hidden; }
 
+@media (max-width: 300px) { .asking .topic-line { gap: 8px; padding: 0 2px; font-size: 15px; } }
+
 /* one question at the start of the game: two wooden signs to answer, the exercise book to look at more */
-.answers { position: absolute; left: 5%; right: 5%; top: calc(0.34 * var(--high)); display: grid; grid-template-columns: repeat(2, 1fr); gap: 5%; padding: 4px 8% 0; }
-/* the frame they hang on: two posts in the meadow and a beam */
-.answers::before {
-    content: '';
-    position: absolute;
-    inset: -14px 0 -70px;
-    background:
-        linear-gradient(#a87848, #8a5d35) top / 100% 20px no-repeat,
-        linear-gradient(90deg, #a87848, #8a5d35) 3% 0 / 16px 100% no-repeat,
-        linear-gradient(90deg, #a87848, #8a5d35) 97% 0 / 16px 100% no-repeat;
-    filter: drop-shadow(0 0 1px #3a2418) drop-shadow(0 0 1px #3a2418) drop-shadow(0 4px 3px rgb(40 34 10 / 0.4));
-}
-.gift { position: absolute; left: 50%; top: 42%; width: 22%; translate: -50% -50%; filter: drop-shadow(0 6px 5px rgb(40 34 10 / 0.45)); }
+.asking-wall.short { top: 26%; bottom: 40%; }
+.answers { position: absolute; inset: 0 6%; display: grid; grid-template-columns: repeat(2, 1fr); align-content: center; gap: 5%; }
+.gift { position: absolute; left: 50%; bottom: 22%; height: 56%; translate: -50% 5%; filter: drop-shadow(0 6px 5px rgb(40 34 10 / 0.45)); }
+.gift + .ledge { position: absolute; left: 30%; right: 30%; bottom: 17%; margin: 0; }

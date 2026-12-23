@@ -1,18 +1,17 @@
 /* The wall with the names (playersPanel.js), and the button with the player on the start screen. */
 .name-wall {
     position: absolute;
-    inset: 0 calc(0.04 * var(--wide)) 76px;
+    inset: 0;
     box-sizing: border-box;
-    padding: 12px 5% 14px;
+    padding: 14px 6% 14px;
     display: flex;
     flex-direction: column;
     justify-content: space-evenly;
     gap: 6px;
-    overflow-y: auto;
-    border-radius: 8px;
-    background: url(/art/school/boards.webp) center / 100% 100% no-repeat, #7d5636;
+    /* three rows of signs under the field for the name always fit */
+    --sign: clamp(32px, calc((var(--high) - 190px) / 3 - 26px), 58px);
 }
-.name-signs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 5%; }
+.name-signs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 5%; }
 
 /* a name of one's own: written on a sheet that is pinned to the wall. High up, so the keyboard of the phone does not cover it */
 .players-own { flex: none; display: flex; gap: 8px; }

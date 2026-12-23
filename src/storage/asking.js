@@ -1,39 +1,79 @@
-// What is asked before the map opens (name, class, subjects, topics) is asked by a dragon on a meadow: it says the question in its bubble, and
-// the answers are things that lie in the world below. One question follows the other in the same place. Head and world have fixed shares of the window.
+// What is asked before the map opens (name, class, subjects, topics) is asked by a dragon on a hill in the meadow: it says the question in its bubble, and
+// the answers are things that lie there: stones of the way up, or what hangs and stands on a wooden wall. One question follows the other in the same
+// place. The place has depth (meadow.js); where that cannot be shown everything is flat. Head and world have fixed shares of the window.
 import './asking.css';
-import { setArt } from '../art.js';
+import { artPath, setArt } from '../art.js';
+import { calm } from '../calm.js';
+import { BOARD_Z } from '../data/schoolway.js';
 import { fitWords } from '../fit-words.js';
 import { greeter } from '../greeter.js';
+import { createMeadow } from './meadow.js';
 
 const HOP_MS = 800, BACK_MS = 500;
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TUFT_Z = 3; // the grass at the foot of the wall stands nearer than the wall itself
+const LOW = '(min-width: 480px) and (max-height: 480px)'; // a phone held sideways, as in asking.css
+
+/** The wooden wall in the meadow with something on it; nearer grass covers its foot. */
+export const wall = (html, look = '') => `<div class="asking-wall ${look}"><div class="asking-planks">${html}</div></div>
+    <div class="asking-tufts" aria-hidden="true">${['grass', 'flowers', 'grass'].map((name) => `<img src="${artPath(`encounter/${name}`)}" alt="">`).join('')}</div>`;
 
 /**
- * -> { ask({ title, hint, world: html of the things, look: class of the world }) -> the element of the world, which lasts until the next question;
- *      say(hint): another line under the question; hop(element): the dragon hops onto a thing, resolves when it is there; close() }
+ * -> { ask({ title, hint, world: html of the things, stones: those of the way (meadow.js), if they are the answers }) -> the element of the world, which lasts
+ *      until the next question; say(hint): another line under the question; hop(element): the dragon hops onto a thing, resolves when it is there; close() }
  */
 export function openAsking() {
     const panel = document.createElement('div');
-    panel.className = 'asking';
+    panel.className = 'asking waits';
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-modal', 'true');
     panel.setAttribute('aria-labelledby', 'asking-title');
     panel.innerHTML = `
-        <div class="asking-head"><div class="asking-say"><h2 id="asking-title"></h2><p role="status"></p></div></div>
+        <canvas class="asking-place" aria-hidden="true"></canvas>
+        <div class="asking-dragon" aria-hidden="true"></div>
         <div class="asking-world"></div>
-        <div class="asking-dragon" aria-hidden="true"></div>`;
+        <div class="asking-head"><div class="asking-say"><h2 id="asking-title"></h2><p role="status"></p></div></div>`;
     setArt(panel, 'encounter-meadow');
-    const spot = panel.querySelector('.asking-dragon'), bubble = panel.querySelector('.asking-say');
+    const spot = panel.querySelector('.asking-dragon'), bubble = panel.querySelector('.asking-say'), $world = () => panel.querySelector('.asking-world');
     const refit = new ResizeObserver(() => fitWords(bubble));
     refit.observe(bubble);
-    let live = null, away = null; // away: the hop that took it from its place
+    let live = null, place = null, stones = null, away = null; // away: in the flat picture, the hop that took it from its place
+    document.body.append(panel);
+
+    /** Where the dragon stands while it asks: beside the way, or on top of the wall. px of its feet, its height, and what it stands on. */
+    function home() {
+        const { clientWidth: wide, clientHeight: high } = panel, world = $world(), left = world.offsetLeft, across = world.offsetWidth;
+        if (matchMedia(LOW).matches) return [{ x: wide * 0.17, y: high * 0.93, tall: high * 0.36 }, 'ground'];
+        if (stones) return [{ x: left + across * 0.2, y: high * 0.425, tall: high * 0.155 }, 'ground'];
+        return [{ x: left + across * 0.18, y: world.offsetTop + 5, tall: high * 0.125 }, BOARD_Z];
+    }
+
+    function goFlat() { place = null; panel.classList.remove('deep', 'waits'); for (const thing of panel.querySelectorAll('.asking-wall, .asking-tufts')) thing.style.translate = ''; }
+    createMeadow(panel.querySelector('.asking-place'), { column: () => { const { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = $world(); return { left, top, width, height }; }, lost: goFlat }).then((made) => {
+        if (!made) return goFlat();
+        if (!panel.isConnected) return made.leave();
+        place = made;
+        if (stones) place.stones(stones);
+        place.stand(...home());
+        place.show(() => spot.querySelector('canvas'), parseFloat(getComputedStyle(spot).getPropertyValue('--dragon-floor')) / 100 || 0.91);
+        place.painted();
+        panel.classList.add('deep');
+        panel.classList.remove('waits');
+    }).catch((error) => { console.warn(error); goFlat(); });
+
+    /** Draws the place; the things that lie over it move with the eye like everything at their distance. */
+    function painted(now) {
+        const shift = place?.painted(now);
+        if (!shift) return;
+        for (const [selector, z] of [['.asking-wall', BOARD_Z], ['.asking-tufts', TUFT_Z]]) { const thing = panel.querySelector(selector); if (thing) thing.style.translate = `${shift(z).toFixed(1)}px`; }
+    }
     // the question can be answered without the dragon, too
     Promise.all([greeter(), import('../dragons/canvas.js')]).then(([{ dragon, growth }, { mountDragon }]) => {
         if (!panel.isConnected) return;
-        live = mountDragon(spot, dragon, { mood: 'happy', growth, ground: true });
+        live = mountDragon(spot, dragon, { mood: 'happy', growth, ground: true, onPaint: painted });
         live.action('talk', { seconds: 2 });
     }).catch((error) => console.warn(error));
-    document.body.append(panel);
+    const turned = () => place?.stand(...home());
+    window.addEventListener('resize', turned);
 
     const say = (hint) => {
         bubble.querySelector('p').textContent = hint;
@@ -42,32 +82,43 @@ export function openAsking() {
     };
     return {
         say,
-        ask({ title, hint = '', world, look = '' }) {
+        ask({ title, hint = '', world, stones: next = null }) {
             const fresh = document.createElement('div');
-            fresh.className = `asking-world ${look}`;
+            fresh.className = 'asking-world';
             fresh.innerHTML = world;
-            panel.querySelector('.asking-world').replaceWith(fresh);
+            $world().replaceWith(fresh);
+            panel.classList.toggle('on-way', Boolean(next));
             bubble.querySelector('h2').textContent = title;
             say(hint);
+            const moves = Boolean(next) !== Boolean(stones);
+            stones = next;
+            if (place && moves) {
+                place.stones(stones);
+                if (calm()) place.stand(...home()); else place.hop(...home());
+            }
             if (away) {
                 const from = getComputedStyle(spot).transform;
                 away.cancel();
                 away = null;
-                if (!still()) spot.animate([{ transform: from }, { transform: 'none' }], { duration: BACK_MS, easing: 'ease-in-out' });
+                if (!calm()) spot.animate([{ transform: from }, { transform: 'none' }], { duration: BACK_MS, easing: 'ease-in-out' });
             }
             return fresh;
         },
         async hop(element) {
-            if (!live || still()) return;
-            const from = spot.getBoundingClientRect(), to = element.getBoundingClientRect(), floor = parseFloat(getComputedStyle(spot).getPropertyValue('--dragon-floor')) / 100 || 0.91;
-            const x = to.x + to.width / 2 - (from.x + from.width / 2), y = to.y + to.height * 0.45 - (from.y + from.height * floor);
+            if (!live || calm()) return;
+            const to = element.getBoundingClientRect(), x = to.x + to.width / 2;
             live.action('happy');
-            away = spot.animate([{ transform: 'none' }, { transform: `translate(${x * 0.5}px, ${Math.min(0, y) - from.height * 0.45}px) scale(0.92)`, offset: 0.45, easing: 'ease-in' }, { transform: `translate(${x}px, ${y}px) scale(0.8)` }], { duration: HOP_MS, easing: 'ease-out', fill: 'forwards' });
+            if (place) return place.hop({ x, y: to.y + to.height * 0.5, tall: panel.clientHeight * 0.14 });
+            const from = spot.getBoundingClientRect(), floor = parseFloat(getComputedStyle(spot).getPropertyValue('--dragon-floor')) / 100 || 0.91;
+            const right = x - (from.x + from.width / 2), down = to.y + to.height * 0.45 - (from.y + from.height * floor);
+            away = spot.animate([{ transform: 'none' }, { transform: `translate(${right * 0.5}px, ${Math.min(0, down) - from.height * 0.45}px) scale(0.92)`, offset: 0.45, easing: 'ease-in' }, { transform: `translate(${right}px, ${down}px) scale(0.8)` }], { duration: HOP_MS, easing: 'ease-out', fill: 'forwards' });
             await away.finished;
         },
         close() {
+            window.removeEventListener('resize', turned);
             refit.disconnect();
             live?.destroy();
+            place?.leave();
             panel.remove();
         },
     };

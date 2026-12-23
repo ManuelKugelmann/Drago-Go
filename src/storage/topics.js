@@ -9,7 +9,8 @@ import { START_FOOD, addFood } from '../care/food.js';
 import { topicsFor, topicsState, allHad, closedTopics, nextQuestion, answered, withHad } from './topics-value.js';
 import { kitMark } from '../kit/kit.js';
 import { artPath } from '../art.js';
-import { openAsking } from './asking.js';
+import { leaves, turnPage, wipeToTurn } from '../page-turn.js';
+import { openAsking, wall } from './asking.js';
 import { woodenSign } from './sign.js';
 
 const KEY = 'topics';
@@ -35,42 +36,67 @@ export async function ensureTopics(grade, { known = false } = {}) {
 
 const upper = (name) => name[0].toUpperCase() + name.slice(1);
 
+const ROW_PX = 48; // a line to tick is at least this high
+
 /** The pages with this grade's topics, a box to tick for each. scene: see asking.js. Resolves when the child is through; no topics, no page. */
 export async function askTopics(grade, subjects, scene, { known = false } = {}) {
     const state = await ensureTopics(grade, { known });
     const topics = topicsFor(grade, subjects);
     if (!topics.length) return;
-    const pages = [...new Set(topics.map(({ subject }) => subject))], had = new Set(state.had);
-    let at = 0;
-    await new Promise((resolve) => {
-        function open() {
-            const subject = pages[at], last = at === pages.length - 1;
-            const world = scene.ask({
-                title: 'Was hattet ihr schon?',
-                hint: 'Hake ab, was ihr in der Schule gelernt habt. Nur danach fragen dich die Drachen.',
-                world: `<div class="page"><h3>${SUBJECTS[subject].name}</h3><div class="page-lines">
-                        ${topics.filter((topic) => topic.subject === subject).map(({ id, name }) => `<button type="button" class="topic-line" data-topic="${id}" aria-pressed="${had.has(id)}"><span class="topic-box">${kitMark('tick', '✓')}</span>${upper(name)}</button>`).join('')}
-                    </div></div>
-                    <div class="asking-foot">${at > 0 ? '<button type="button" class="secondary page-back">Zurück</button>' : ''}<button type="button" class="subjects-done">${last ? 'Fertig' : 'Umblättern'}</button></div>`,
-            });
-            world.querySelector('.subjects-done').focus({ preventScroll: true });
-            world.addEventListener('click', async (event) => {
-                const line = event.target.closest('[data-topic]');
-                if (line) {
-                    const on = line.getAttribute('aria-pressed') !== 'true';
-                    line.setAttribute('aria-pressed', String(on));
-                    return on ? had.add(line.dataset.topic) : had.delete(line.dataset.topic);
-                }
-                if (event.target.closest('.page-back')) { at--; return open(); }
-                if (!event.target.closest('.subjects-done') || world.dataset.done) return;
-                if (!last) { at++; return open(); }
-                world.dataset.done = 'yes';
-                await keep(withHad(state, topics.map(({ id }) => id), [...had]));
-                resolve();
-            });
-        }
-        open();
+    const bySubject = [...new Set(topics.map(({ subject }) => subject))].map((subject) => topics.filter((topic) => topic.subject === subject)), had = new Set(state.had);
+    const world = scene.ask({
+        title: 'Was hattet ihr schon?',
+        hint: 'Hake ab, was ihr in der Schule gelernt habt. Nur danach fragen dich die Drachen.',
+        world: `${wall('<div class="page"><h3></h3><div class="page-lines"></div><small class="page-number"></small></div>')}
+            <div class="asking-foot"><button type="button" class="secondary page-back">Zurück</button><button type="button" class="subjects-done"></button></div>`,
     });
+    const page = world.querySelector('.page'), lines = page.querySelector('.page-lines'), next = world.querySelector('.subjects-done');
+    let pages = [], at = 0, rows = 0;
+    const isLast = () => at === pages.length - 1;
+
+    function write() {
+        const { group, items, part, of } = pages[at];
+        page.querySelector('h3').textContent = SUBJECTS[bySubject[group][0].subject].name + (of > 1 ? ` ${part + 1}` : '');
+        page.querySelector('.page-number').textContent = `Seite ${at + 1} von ${pages.length}`;
+        lines.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+        lines.innerHTML = items.map(({ id, name }) => `<button type="button" class="topic-line" data-topic="${id}" aria-pressed="${had.has(id)}"><span class="topic-box">${kitMark('tick', '✓')}</span>${upper(name)}</button>`).join('');
+        world.querySelector('.page-back').style.visibility = at ? '' : 'hidden';
+        next.textContent = isLast() ? 'Fertig' : 'Umblättern';
+    }
+    /** As many lines as fit; the one that was on top stays in sight. */
+    function fold() {
+        const fit = Math.max(1, Math.floor(lines.clientHeight / ROW_PX));
+        if (fit === rows) return;
+        const top = pages[at]?.items[0];
+        rows = fit;
+        pages = leaves(bySubject, rows);
+        at = Math.max(0, pages.findIndex(({ items }) => items.includes(top)));
+        write();
+    }
+    function turn(forward) {
+        if (forward ? isLast() : !at) return;
+        turnPage(page, forward, () => { at += forward ? 1 : -1; write(); });
+    }
+    fold();
+    wipeToTurn(page, turn);
+    const watcher = new ResizeObserver(fold);
+    watcher.observe(lines);
+    next.focus({ preventScroll: true });
+    await new Promise((resolve) => world.addEventListener('click', async (event) => {
+        const line = event.target.closest('[data-topic]');
+        if (line) {
+            const on = line.getAttribute('aria-pressed') !== 'true';
+            line.setAttribute('aria-pressed', String(on));
+            return on ? had.add(line.dataset.topic) : had.delete(line.dataset.topic);
+        }
+        if (event.target.closest('.page-back')) return turn(false);
+        if (!event.target.closest('.subjects-done') || world.dataset.done) return;
+        if (!isLast()) return turn(true);
+        world.dataset.done = 'yes';
+        watcher.disconnect();
+        await keep(withHad(state, topics.map(({ id }) => id), [...had]));
+        resolve();
+    }));
 }
 
 /** At the start of the game: one question when one is due. "Ja" opens the topic and brings a berry. */
@@ -81,7 +107,7 @@ export async function askDueTopic(grade, subjects) {
     const scene = openAsking();
     const world = scene.ask({
         title: `Habt ihr in der Schule schon ${topic.name} gehabt?`,
-        world: '<div class="answers"></div><div class="asking-foot"><button type="button" class="secondary topics-more">Mehr Themen ansehen</button></div>',
+        world: `${wall('<div class="answers"></div>', 'short')}<div class="asking-foot"><button type="button" class="secondary topics-more">Mehr Themen ansehen</button></div>`,
     });
     world.querySelector('.answers').append(woodenSign('Ja', { answer: 'yes' }), woodenSign('Noch nicht', { answer: 'no' }));
     const answer = await new Promise((resolve) => world.addEventListener('click', (event) => {
@@ -97,7 +123,7 @@ export async function askDueTopic(grade, subjects) {
             const thanks = scene.ask({
                 title: 'Super!',
                 hint: `Ab jetzt fragen dich die Drachen auch danach.${gift ? ' Dafür bekommst du eine Beere.' : ''}`,
-                world: `${gift ? `<img class="gift" src="${artPath('things/berry')}" alt="">` : ''}<div class="asking-foot"><button type="button" class="subjects-done">Weiter</button></div>`,
+                world: `${wall(gift ? `<img class="gift" src="${artPath('things/berry')}" alt=""><i class="ledge"></i>` : '', 'short')}<div class="asking-foot"><button type="button" class="subjects-done">Weiter</button></div>`,
             });
             thanks.querySelector('button').focus({ preventScroll: true });
             await new Promise((resolve) => thanks.querySelector('button').addEventListener('click', resolve, { once: true }));

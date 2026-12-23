@@ -18,6 +18,7 @@ function askStone(scene, now) {
     const world = scene.ask({
         title: 'In welche Klasse gehst du?',
         hint: 'Tippe auf deinen Stein. Dann passen die Aufgaben zu dir.',
+        stones: stones.map((stone, i) => ({ ...stone, text: `${GRADES[i]}.`, lit: GRADES[i] === now })),
         world: `<svg class="path-way" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${line}"/><path d="${line}"/></svg>
             ${GRADES.map((grade, i) => `<button type="button" class="path-stone${grade === now ? ' now' : ''}" data-grade="${grade}" aria-label="${grade}. Klasse" style="left: ${stones[i].x.toFixed(1)}%; top: ${stones[i].y.toFixed(1)}%; --size: ${stones[i].size.toFixed(2)}">${grade}.</button>`).join('')}`,
     });

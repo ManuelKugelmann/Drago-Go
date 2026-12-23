@@ -24,5 +24,9 @@
     paint-order: stroke fill;
     stroke-linejoin: round;
 }
+/* in the deep place the stones lie in the ground there (meadow.js): here is only what the finger hits */
+.asking.deep .path-way { display: none; }
+.asking.deep .path-stone { background: none; filter: none; color: transparent; -webkit-text-stroke: 0; }
+
 /* the class the child is in */
-.asking .path-stone.now { filter: drop-shadow(0 0 7px #ffd66b) drop-shadow(0 0 3px #ffd66b) drop-shadow(0 3px 2px rgb(40 34 10 / 0.45)); }
+.asking:not(.deep) .path-stone.now { filter: drop-shadow(0 0 7px #ffd66b) drop-shadow(0 0 3px #ffd66b) drop-shadow(0 3px 2px rgb(40 34 10 / 0.45)); }

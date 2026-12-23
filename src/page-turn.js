@@ -1,0 +1,41 @@
+// Lists are pages of a book: nothing scrolls, the page is turned. How many things go on a page, and the turning itself.
+import './page-turn.css';
+import { calm } from './calm.js';
+
+const TURN_MS = 420, SWIPE_PX = 45;
+
+/** groups: lists of things that never share a page; rows: how many fit on one. -> [{ group, items, part, of: pages of this group }] */
+export const leaves = (groups, rows) => groups.flatMap((items, group) => {
+    const of = Math.ceil(items.length / rows);
+    return Array.from({ length: of }, (_, part) => ({ group, items: items.slice(part * rows, (part + 1) * rows), part, of }));
+});
+
+/** Turns a page: change() writes the next one on it. forward: the old one goes over to the left; else the one before comes back from there. */
+export function turnPage(page, forward, change) {
+    if (calm()) return change();
+    const old = page.cloneNode(true), flying = forward ? old : page;
+    old.inert = true;
+    old.setAttribute('aria-hidden', 'true');
+    if (forward) page.after(old); else page.before(old);
+    change();
+    const flat = { transform: 'perspective(900px) rotateY(0)', opacity: 1 }, over = { transform: 'perspective(900px) rotateY(-96deg)', opacity: 0.85 };
+    flying.classList.add('page-turning');
+    flying.animate(forward ? [flat, over] : [over, flat], { duration: TURN_MS, easing: forward ? 'ease-in' : 'ease-out' }).finished.catch(() => {}).then(() => { flying.classList.remove('page-turning'); old.remove(); });
+}
+
+/** A finger that wipes over the page turns it, too: turn(forward). The tap that would end it does not count. */
+export function wipeToTurn(page, turn) {
+    let from = null;
+    page.classList.add('page-wiped');
+    page.addEventListener('pointerdown', (event) => { from = event.isPrimary ? [event.clientX, event.clientY] : null; });
+    page.addEventListener('pointerup', (event) => {
+        if (!from) return;
+        const right = event.clientX - from[0], down = event.clientY - from[1];
+        from = null;
+        if (Math.abs(right) < SWIPE_PX || Math.abs(right) < Math.abs(down) * 1.5) return;
+        const end = (click) => { click.stopPropagation(); click.preventDefault(); };
+        page.addEventListener('click', end, { capture: true, once: true });
+        setTimeout(() => page.removeEventListener('click', end, { capture: true }), 0);
+        turn(right < 0);
+    });
+}

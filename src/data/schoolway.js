@@ -1,0 +1,25 @@
+// The hill where the first questions are asked (storage/meadow.js), in the world's own units: the ground rises away from the child, which looks
+// straight along -z through a window in the plane z = 0. Colours are multiplied with grey pictures of the ground (public/art/map/ground/).
+export const HILL = { slope: 0.5, crest: -7.4, round: 3.2 };
+export const EYE = [0, 4.6, 12];
+/** What the window shows from its lower to its upper edge; a low one (a phone held sideways) looks at the slope only. */
+export const TALL = { high: { top: 5.8, bottom: -3.2 }, low: { top: 4.4, bottom: -4.6 } };
+export const LEAN = 0.11; // how far the eye moves to a side, as a share of what the window shows
+export const BOARD_Z = 2.2; // where the board with names, books and pages stands
+
+export const GRASS = { low: [0.82, 0.98, 0.5], high: [1.12, 1.24, 0.66], shade: 0.42 }; // at the child's feet, on the crest; how dark the side away from the light is
+export const TRODDEN = [1.72, 1.5, 1.06];
+export const STONE = { dark: [0.62, 0.6, 0.62], bright: [1.66, 1.6, 1.48] };
+
+/** Far behind the crest hangs the upper part of the painted meadow. */
+export const FAR = { art: 'encounter-meadow', z: -42, part: [0, 0, 1, 0.4], tall: 21, foot: -1.5 };
+
+/** What grows there. x of its foot; z of it, or on: a share of the way from the child's feet to the crest; height. */
+export const PLANTS = [
+    { art: 'sprites/tree-apple', x: -3.1, z: -8.6, height: 4.2 }, { art: 'sprites/tree-linden', x: 4.4, z: -9.4, height: 5 }, { art: 'sprites/tree-blossom', x: -7.4, z: -9, height: 4.6 },
+    { art: 'sprites/tree-oak', x: 9, z: -8.8, height: 5 }, { art: 'sprites/tree-fir', x: -12, z: -10, height: 6 }, { art: 'sprites/tree-spruce', x: 13.5, z: -10, height: 6 },
+    { art: 'encounter/berry-bush', x: 5.6, z: -5.4, height: 1.3 }, { art: 'encounter/bush', x: -5.4, z: -5, height: 1.4 }, { art: 'encounter/bush', x: 8.4, z: -2.2, height: 1.5 },
+    { art: 'encounter/flowers', x: -5.2, z: -0.6, height: 0.8 }, { art: 'encounter/flowers', x: 6.2, z: 0.4, height: 0.9 }, { art: 'encounter/rock', x: -8.2, z: -1.6, height: 1.2 },
+];
+/** Small tufts between the rows of stones and before their feet, never over a number: across as a share of the column, down as one of the window. */
+export const TUFTS = [[0.3, 0.8], [0.63, 0.805], [0.255, 0.985], [0.49, 0.982], [0.03, 0.8], [0.985, 0.62], [0.45, 0.615], [0.78, 0.605], [0.02, 0.62], [0.5, 0.435], [0.93, 0.31], [0.42, 0.29], [0.9, 0.995]];

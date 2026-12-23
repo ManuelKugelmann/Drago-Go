@@ -6,6 +6,7 @@ import { setLearned } from './learned.js';
 import { SUBJECTS } from '../data/dragons.js';
 import { ALWAYS, SWITCHES, CHOICE_FROM_GRADE, subjectsFor } from './subjects-value.js';
 import { kitMark } from '../kit/kit.js';
+import { wall } from './asking.js';
 
 const KEY = 'subjects';
 
@@ -25,10 +26,12 @@ export async function askSubjects(grade, scene) {
     const world = scene.ask({
         title: 'Was lernst du?',
         hint: 'Tippe an, welche Sprachen du in der Schule hast.',
-        world: `<div class="books">
+        world: `${wall(`<div class="books">
                 ${ALWAYS.map((id) => `<div class="book" data-book="${id}">${cover(SUBJECTS[id].name)}</div>`).join('')}
+                <i class="ledge"></i>
                 ${SWITCHES.map(({ id, name }) => `<button type="button" class="book" data-book="${id}" data-subject="${id}" aria-pressed="${subjects[id]}">${cover(name)}</button>`).join('')}
-            </div>
+                <i class="ledge"></i>
+            </div>`)}
             <div class="asking-foot"><button type="button" class="subjects-done">Fertig</button></div>`,
     });
     world.querySelector('.subjects-done').focus({ preventScroll: true });

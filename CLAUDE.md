@@ -46,6 +46,9 @@ are ideas only and lose against the brief. Open decisions are listed in [`docs/b
 - **Things, not cards**: what is tapped is the thing itself in the picture; a puzzle board is a place in the world (stepping stones,
   temple floor, wall, page of a book), not a grid of keys on a panel.
 - **Stable layout**: fixed sizes or percentages; nothing moves because a text or a value changed.
+- **3D always means depth, layers and parallax**: things have their places in one world and are seen by one camera, near ones pass far ones.
+  A thing (stone, board, sign) is either fully in that world or plainly flat; never a mix of perspectives.
+- **Pages, not scrolling**: a list shows as many lines as fit and is turned like a page (`src/page-turn.js`).
 - Every graphic has a code-drawn fallback; the game runs without image files.
 - Content first as **data** in `src/data/`, not as special cases in code.
 - Pure logic (no DOM, no `Math.random`, no `Date.now` inside) goes in its own module with a test in
@@ -79,6 +82,7 @@ src/signpost.js         the way out of games and places: a button that looks lik
 src/update.js           new versions: when the page loads itself anew, when a button offers it
 src/greeter.js          which dragon greets the child on the start screen and asks the first questions
 src/fit-words.js        words in a bubble of a fixed size: too long ones are written smaller
+src/page-turn.js        lists as pages that are turned, by a button or a wiping finger
 src/diary.js            fault diary on the device (shown in "Über das Spiel"), without places or names
 src/sound.js            code-made tunes for game events (data in src/data/tunes.js)
 src/dev/                pages for developing: ?games lists every mini-game and adventure place, ?dragons every dragon side by side
@@ -94,9 +98,11 @@ src/map/three/          the 3D map as numbers: ground, heights, light on the hil
 src/map/look.js         where the view looks by itself: along the child's way, or where the phone points (compass.js reads the sensor)
 src/map/weather.js      the real weather as clouds, fog, rain, snow (watch-weather.js asks for it, downpour.js: drops and flakes)
 src/dragons/            how a dragon looks: canvas.js + painted/ (painted sheets and their motion; painted/rig/: parts on bones, eyes that look), rig/ and sprite.js as fallback
+src/scene3d/            scenes in real depth: camera, sheets and meshes (stage.js), paintings as bodies (body.js), ground, ways and stones (ground.js)
 src/encounter/          meeting a dragon (tasks are asked here); backdrop.js hangs up the painted place
 src/tasks/              task engine (by subject and grade)
-src/storage/            on-device storage; the questions before the map opens (asking.js: a dragon asks, things in the meadow are the answers)
+src/storage/            on-device storage; the questions before the map opens (asking.js: a dragon asks, things in the meadow are the answers;
+                        meadow.js: the meadow in real depth, data in src/data/schoolway.js)
 src/care/               keeping owned dragons healthy, growth, berries, how one is doing (pure rules)
 src/home/               entry to the home (openHome), keeper and task sheet
 src/base/               the 2.5D side-view home: caverns, discoveries, walks, ambience; view.js pans it and flies up close
