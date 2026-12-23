@@ -5,9 +5,11 @@ import { eyeNets, lidAt } from '../seated.js';
 import { tintOn, wornOn } from '../worn.js';
 import { paintNet } from './tool.js';
 
+const CORNERS = 1.4; // a painted eye may have a pointed corner beside the round lid: how far the skin of a shut one goes, times its width
+
 /** image, head: of aheadOf (sheets.js). joint: the top one of the neck. dressed: of dressingOf (sheets.js). lids: of lidsOf (eyes.js). -> draw(tool, place, frame, { zoom, tint, show }), draw.middle: where the middle of the skull is, px of the painting; place: (px of the painting) => where it is on the target */
 export function createHeadAhead({ image, head }, joint, dressed, lids) {
-    const net = netOfHead(head), seat = seatOf(head, joint), [middle] = head.skull, eyes = head.eyes.map((box) => ({ box, net: netOnEye(box), lid: eyeNets(box) }));
+    const net = netOfHead(head), seat = seatOf(head, joint), [middle] = head.skull, eyes = head.eyes.map((box) => ({ box, net: netOnEye(box), lid: eyeNets(box), corners: netOnEye([box[0], box[1], CORNERS * box[2], box[3]]).shares }));
     const [left, top, side] = head.piece, quarter = head.kind === 'quarter'; // what grows on that one has its places in its own picture
     const worn = wornOn(dressed, quarter ? 'quarter' : 'front').map((one) => (quarter ? { ...one, points: one.points.map(([x, y]) => [left + x * side, top + y * side]) } : one));
     function draw(tool, place, frame, { zoom, tint, show }) {
@@ -16,9 +18,10 @@ export function createHeadAhead({ image, head }, joint, dressed, lids) {
         wear(true);
         paintNet(tool, image, { ...whole, at: put(net.shares), uv: net.uv, triangles: net.triangles, jaw: frame.mouth > 0.01 ? mouthAhead(head, frame.mouth) : null });
         const shut = Math.max(frame.lid, lids.lid);
-        for (const { box, net: eye, lid } of eyes) {
+        for (const { box, net: eye, lid, corners } of eyes) {
             if (shut < 0.97) paintNet(tool, image, { ...whole, at: put(eye.shares), uv: inPicture(head, lookThrough(eye, box, frame.gaze.eye)), triangles: eye.triangles });
             if (shut <= 0.02) continue;
+            if (shut > 0.85) paintNet(tool, image, { ...whole, at: put(corners), uv: inPicture(head, corners, true), triangles: eye.triangles });
             const { at, from } = lidAt(lid, shut, shut < 0.9 ? (box[0] < middle ? lids.slant : -lids.slant) : 0);
             // the skin of the lid is that of the head without eyes, where it is; the painted line of the eye comes down with it
             const all = lid.lid.triangles, rows = all.length / 3;

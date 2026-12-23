@@ -8,6 +8,7 @@ import json
 import os
 import sys
 from importlib.machinery import SourceFileLoader
+from multiprocessing import Pool
 from pathlib import Path
 import cv2
 import numpy as np
@@ -73,7 +74,7 @@ def below_line(raw, x, y, wide, high):
 
 def shut(small, eyes, scale):
     """The head without eyes; the outline of the face, close to the far eye, stays."""
-    half = heads.without_eyes(small, eyes, 1.06)
+    half = heads.without_eyes(small, eyes, 1.06, corners=3)
     inside = ndi.distance_transform_edt(small[..., 3] > 0.5) / scale
     edge = cv2.resize(((OUTLINE + 2 - inside) / 3).clip(0, 1).astype(np.float32), half.shape[1::-1], interpolation=cv2.INTER_AREA)[..., None]
     before = cv2.resize(sheet_of(small), half.shape[1::-1], interpolation=cv2.INTER_AREA)
@@ -90,7 +91,7 @@ def without_horns(small, how, put, scale, tones):
     _, crown, chin, _ = how['skull']
     zoom = (chin - crown) * scale / IN_CELL
     image = Image.fromarray((sheet_of(small).clip(0, 1) * 255).round().astype(np.uint8), 'RGBA')
-    made, _ = bare_heads.bare(image, put(how['crown']), {'goes': [put(one) for one in how['goes']]}, zoom, 2 * LINE * scale, tones)
+    made, _ = bare_heads.bare(image, put(how['crown']), {key: [put(one) for one in how.get(key, [])] for key in ('goes', 'lines')}, zoom, 2 * LINE * scale, tones)
     done = np.asarray(made).astype(np.float32) / 255
     return np.dstack([done[..., :3] * done[..., 3:], done[..., 3]])
 
@@ -128,8 +129,10 @@ if __name__ == '__main__':
     written = lambda value: '[' + ', '.join(map(written, value)) + ']' if isinstance(value, list) else f'{value:.4f}'
     os.chdir(ROOT)
     colours, lines = bare_heads.from_js('dragonColours.js', 'COLOURS'), []
-    for species, how in sorted(json.loads((ROOT / 'scripts/quarter-heads.json').read_text()).items()):
-        one = job(species, how, folder, [colours[species][tone] for tone in ('body', 'shade')])
+    measured = sorted(json.loads((ROOT / 'scripts/quarter-heads.json').read_text()).items())
+    with Pool(3) as pool:
+        made = pool.starmap(job, [(species, how, folder, [colours[species][tone] for tone in ('body', 'shade')]) for species, how in measured])
+    for (species, _), one in zip(measured, made):
         lines.append(f"    {species}: {{ {', '.join(f'{key}: {written(value)}' for key, value in one.items())} }},")
         print(species)
     (ROOT / 'src/data/dragonQuarterHeads.js').write_text('\n'.join([
