@@ -52,10 +52,10 @@ def share(mask, blur=0.0):
     return np.asarray(mask.filter(ImageFilter.GaussianBlur(blur)) if blur else mask, np.float32) / 255
 
 
-def stone(name, seed, size, colour, corner, thick, rough, line, cracks, lichen=0.35):
-    """thick: px of its side that shows below its top. line: px of ink. cracks: how many. lichen: how much of it grows there."""
+def stone(seed, size, colour, corner, thick, rough, line, cracks, lichen=0.35, edge=None):
+    """thick: px of its side that shows below its top. line: px of ink. cracks: how many. lichen: how much of it grows there. edge: a shape of its own."""
     rng, (wide, high) = np.random.default_rng(seed), size
-    edge = outline(rng, wide, high, line + 1, corner, rough)
+    edge = edge or outline(rng, wide, high, line + 1, corner, rough)
     whole = filled(size, edge)
     middle = (wide / 2, high / 2)
     drawn = lambda points, px: [(x + (middle[0] - x) / middle[0] * px, y + (middle[1] - y) / middle[1] * px) for x, y in points]
@@ -104,13 +104,17 @@ def stone(name, seed, size, colour, corner, thick, rough, line, cracks, lichen=0
     paint = paint * inside + INK * (1 - inside)
     picture = Image.fromarray(np.clip(paint, 0, 255).astype(np.uint8))
     picture.putalpha(whole)
-    picture.save(OUT / f'{name}.webp', quality=84, method=6)
-    print(name, size, round((OUT / f'{name}.webp').stat().st_size / 1024, 1), 'KB')
+    return picture
+
+
+def save(name, *how):
+    stone(*how).save(OUT / f'{name}.webp', quality=84, method=6)
+    print(name, how[1], round((OUT / f'{name}.webp').stat().st_size / 1024, 1), 'KB')
 
 
 if __name__ == '__main__':
     for n, colour in enumerate((GREY, BROWN, WARM), 1):
-        stone(f'slab-{n}', 20 + n, (720, 126), colour, 24, 12, 2.6, 5, 4)
-        stone(f'flint-{n}', 40 + n, (156, 138), colour, 54, 12, 1.5, 5, 0, 0.12)
-    stone('slab-good', 24, (720, 126), MOSS, 24, 12, 2.6, 5, 3, 0.6)
-    stone('flint-done', 44, (156, 138), OCHRE, 54, 12, 1.5, 5, 0, 0)
+        save(f'slab-{n}', 20 + n, (720, 126), colour, 24, 12, 2.6, 5, 4)
+        save(f'flint-{n}', 40 + n, (156, 138), colour, 54, 12, 1.5, 5, 0, 0.12)
+    save('slab-good', 24, (720, 126), MOSS, 24, 12, 2.6, 5, 3, 0.6)
+    save('flint-done', 44, (156, 138), OCHRE, 54, 12, 1.5, 5, 0, 0)
