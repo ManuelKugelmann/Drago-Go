@@ -215,6 +215,7 @@ async function playLevel({ friend, grade, level }) {
     async function solveFor(thing, hard) {
         if (asking) return;
         asking = true;
+        held = null; // the key's end is heard by the task
         const solved = await askTask(friend, hard ? Math.min(TOP_GRADE, (Number(grade) || 1) + 1) : grade);
         asking = false;
         if (!root.isConnected) return;
@@ -254,8 +255,8 @@ async function playLevel({ friend, grade, level }) {
     doButton.addEventListener('click', () => onDo?.());
     // Arrow keys walk one tile, a held one keeps walking; what stands in the way is visited as by a tap. Enter or space
     // presses the button that is offered. Nothing while a task is asked or a piece of the story waits for its button.
-    root.addEventListener('keydown', (event) => {
-        if (asking) return;
+    const onKey = (event) => {
+        if (asking || (!root.contains(event.target) && event.target !== document.body)) return;
         if ((event.key === 'Enter' || event.key === ' ') && onDo && !event.target.closest('button')) {
             event.preventDefault();
             return onDo();
@@ -266,13 +267,19 @@ async function playLevel({ friend, grade, level }) {
         held = event.key;
         if (walking.busy()) return; // on the way: the held key goes on at the next tile
         if (step.walk) { say(''); walk([step.walk], null, null); } else if (step.visit) visit(step.visit); else say('Dort kannst du nicht laufen.');
-    });
-    root.addEventListener('keyup', (event) => { if (event.key === held) held = null; });
+    };
+    const onKeyUp = (event) => { if (event.type === 'blur' || event.key === held) held = null; };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onKeyUp);
 
     let done;
     const closed = new Promise((resolve) => { done = resolve; });
     const sizes = new ResizeObserver(fit);
     function close() {
+        document.removeEventListener('keydown', onKey);
+        document.removeEventListener('keyup', onKeyUp);
+        window.removeEventListener('blur', onKeyUp);
         sizes.disconnect();
         leaveScene(scene);
         root.remove();

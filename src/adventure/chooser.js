@@ -13,7 +13,7 @@ import { pathNextTo, pathTo } from './path.js';
 import { placeArt } from './placeMark.js';
 import { thingAt } from './rules.js';
 import { keyStep } from './steps.js';
-import { createScene, drawScene, leaveScene, resizeScene, spotOf, tileAt, useArt, wakeDragon } from './view.js';
+import { createScene, drawScene, leaveScene, notePace, resizeScene, spotOf, tileAt, useArt, wakeDragon } from './view.js';
 import { createWalk } from './walk.js';
 import { readWorld, standBy, worldNow } from './world.js';
 
@@ -63,7 +63,7 @@ export function chooseLevel(places, friend, map, { at, picture }) {
             <p class="chooser-bubble" role="status" hidden></p>`;
         const canvas = root.querySelector('canvas'), list = root.querySelector('ol'), bubble = root.querySelector('.chooser-bubble');
 
-        const fit = () => { resizeScene(scene, canvas); draw(); };
+        const fit = () => { resizeScene(scene, canvas); room = null; draw(); };
         const scene = createScene(fit, world, picture, daytime(new Date().getHours()));
         let held = null; // the arrow key that is down
         let look = null; // the row the eye is on while it comes down the island; null: with the dragon
@@ -71,6 +71,7 @@ export function chooseLevel(places, friend, map, { at, picture }) {
             at: () => state,
             step: (tile) => { state = { ...state, x: tile.x, y: tile.y }; },
             draw: () => draw(),
+            gap: (ms) => notePace(scene, ms),
             onward: () => (held ? keyStep(world, state, held)?.walk ?? null : null),
         });
         const pose = () => (look === null ? walk.pose() : { ...walk.pose(), look });
@@ -80,8 +81,8 @@ export function chooseLevel(places, friend, map, { at, picture }) {
             clearTimeout(said);
             bubble.hidden = !text;
             bubble.textContent = text ?? '';
-            if (!text) return;
-            said = setTimeout(say, SAID, null);
+            room = null; // the line takes or frees room on the picture
+            if (text) said = setTimeout(say, SAID, null);
             lay();
         }
 
@@ -96,56 +97,75 @@ export function chooseLevel(places, friend, map, { at, picture }) {
             const item = element('li', '');
             item.append(button);
             list.append(item);
-            return { button, thing, place };
+            return { button, sign: button.firstElementChild, thing, place };
         });
 
-        // Every spot's button lies where its picture is. A sign stands over its place and is pushed in from the side edges; one
-        // that would lie on another sign, on the title or outside the picture goes under its place, and gives way only if it
-        // has no room there either. The next place is asked first, then the nearer ones.
-        function lay() {
+        // What lies on the picture and how large the signs are, measured once per size of the screen and per line of the
+        // dragon: the places are then laid out by numbers alone, picture after picture, without asking the page again.
+        let room = null;
+        function measure() {
             const box = canvas.getBoundingClientRect();
-            const taken = [...root.querySelectorAll('.adventure-header > *, .chooser-bubble:not([hidden])')].map((each) => each.getBoundingClientRect());
-            const dragon = spotOf(scene, walk.pose()); // no sign lies on the dragon
-            if (dragon) taken.push({ left: box.left + dragon.x - dragon.unit * 0.45, right: box.left + dragon.x + dragon.unit * 0.45, top: box.top + dragon.y - dragon.unit, bottom: box.top + dragon.y });
-            const near = (each) => Math.abs(each.thing.x - state.x) + Math.abs(each.thing.y - state.y) - (each.place.next ? 100 : 0);
-            for (const { button, thing, place } of [...buttons].sort((a, b) => near(a) - near(b))) {
-                // as large as the picture, and only what of it lies in the screen: at least a finger's width must be left
-                const here = spotOf(scene, thing), half = here && Math.max(FINGER, here.unit * 1.25 * thing.size) / 2, middle = here && here.y - here.unit * 0.35 * thing.size;
-                const left = here && Math.max(0, here.x - half), right = here && Math.min(box.width, here.x + half), top = here && Math.max(0, middle - half), bottom = here && Math.min(box.height, middle + half);
-                const seen = here && right - left >= FINGER && bottom - top >= FINGER;
-                button.hidden = !seen;
-                if (!seen) continue;
-                Object.assign(button.style, { left: `${(left + right) / 2}px`, top: `${(top + bottom) / 2}px`, width: `${right - left}px`, height: `${bottom - top}px` });
-                const sign = button.firstElementChild;
-                if (!sign) continue;
-                // far away a sign would be larger than its place and hide the next one: the name shows when the dragon comes near
-                if (here.unit * 1.25 * thing.size < FINGER && !place.next) { sign.style.visibility = 'hidden'; continue; }
-                sign.style.left = '50%';
-                const wide = sign.getBoundingClientRect(), push = Math.max(0, box.left + 4 - wide.left) - Math.max(0, wide.right - box.right + 4);
-                sign.style.left = `calc(50% + ${push}px)`;
-                const fits = (below) => {
-                    sign.classList.toggle('below', below);
-                    const lies = sign.getBoundingClientRect();
-                    const free = lies.top >= box.top && lies.bottom <= box.bottom && !taken.some((other) => overlap(lies, other));
-                    if (free) taken.push(lies);
-                    return free;
-                };
-                sign.style.visibility = fits(false) || fits(true) ? '' : 'hidden';
-            }
+            const fixed = [...root.querySelectorAll('.adventure-header > *, .chooser-bubble:not([hidden])')].map((each) => each.getBoundingClientRect())
+                .map((lies) => ({ left: lies.left - box.left, right: lies.right - box.left, top: lies.top - box.top, bottom: lies.bottom - box.top }));
+            for (const each of buttons) if (each.sign) Object.assign(each, { wide: each.sign.offsetWidth, tall: each.sign.offsetHeight });
+            room = { width: box.width, height: box.height, fixed };
         }
 
+        // Every spot's button lies where its picture is, as large as the picture and only what of it lies in the screen. A
+        // place out of sight keeps a button at the edge it lies behind, so keys and screen readers still reach it. A sign
+        // stands over its place and is pushed in from the side edges; one that would lie on another sign, on the title, on
+        // the dragon or outside the picture goes under its place, and gives way only if it has no room there either. Far
+        // away a sign would be larger than its place: the name shows when the dragon comes near. The next place is asked
+        // first, then the nearer ones.
+        function lay() {
+            if (!room) measure();
+            const { width, height } = room, taken = [...room.fixed];
+            const dragon = spotOf(scene, walk.pose());
+            if (dragon) taken.push({ left: dragon.x - dragon.unit * 0.45, right: dragon.x + dragon.unit * 0.45, top: dragon.y - dragon.unit, bottom: dragon.y });
+            const near = (each) => Math.abs(each.thing.x - state.x) + Math.abs(each.thing.y - state.y) - (each.place.next ? 100 : 0);
+            for (const each of [...buttons].sort((a, b) => near(a) - near(b))) {
+                const { button, sign, thing, place } = each;
+                const here = spotOf(scene, thing);
+                if (!here) continue;
+                const half = Math.max(FINGER, here.unit * 1.25 * thing.size) / 2, middle = here.y - here.unit * 0.35 * thing.size;
+                let left = Math.max(0, here.x - half), right = Math.min(width, here.x + half), top = Math.max(0, middle - half), bottom = Math.min(height, middle + half);
+                const seen = right - left >= FINGER && bottom - top >= FINGER;
+                if (!seen) { // a finger's square at the edge it lies behind
+                    left = Math.max(0, Math.min(width - FINGER, here.x - FINGER / 2)); right = left + FINGER;
+                    top = Math.max(0, Math.min(height - FINGER, middle - FINGER / 2)); bottom = top + FINGER;
+                }
+                button.classList.toggle('out', !seen);
+                Object.assign(button.style, { left: `${(left + right) / 2}px`, top: `${(top + bottom) / 2}px`, width: `${right - left}px`, height: `${bottom - top}px` });
+                if (!sign) continue;
+                let shown = seen && (place.next || here.unit * 1.25 * thing.size >= FINGER);
+                if (shown) {
+                    const centre = Math.max(each.wide / 2 + 4, Math.min(width - each.wide / 2 - 4, (left + right) / 2));
+                    const at = (below) => ({ left: centre - each.wide / 2, right: centre + each.wide / 2, top: below ? bottom - 4 : top + 4 - each.tall, bottom: below ? bottom - 4 + each.tall : top + 4 });
+                    const free = (lies) => lies.top >= 0 && lies.bottom <= height && !taken.some((other) => overlap(lies, other));
+                    const over = at(false), under = at(true), lies = free(over) ? over : free(under) ? under : null;
+                    shown = Boolean(lies);
+                    if (lies) {
+                        taken.push(lies);
+                        sign.classList.toggle('below', lies === under);
+                        sign.style.left = `calc(50% + ${centre - (left + right) / 2}px)`;
+                    }
+                }
+                sign.style.visibility = shown ? '' : 'hidden';
+            }
+        }
         function draw() {
             drawScene(scene, canvas, state, pose(), walk.target());
             lay();
         }
 
         // On opening the eye comes down the island once, from the summit to the dragon: the child sees how far it still is,
-        // also where the map is longer than the screen. Not for who wants little movement; any tap or key ends it.
+        // also where the map is longer than the screen. It waits at the summit until the painted pictures are there. Not for
+        // who wants little movement; any tap or key ends it.
+        const top = Math.min(...now.spots.map((spot) => spot.thing.y));
+        if (!calm() && state.y - top >= 2) look = top;
         function overview() {
-            const top = Math.min(...now.spots.map((spot) => spot.thing.y));
-            if (calm() || state.y - top < 2) return;
+            if (look === null) return;
             let from = null;
-            look = top;
             const next = (ms) => {
                 if (look === null || !canvas.isConnected) return;
                 from ??= ms;
@@ -160,6 +180,9 @@ export function chooseLevel(places, friend, map, { at, picture }) {
 
         const sizes = new ResizeObserver(fit);
         function leave(id) {
+            document.removeEventListener('keydown', onKey);
+            document.removeEventListener('keyup', onKeyUp);
+            window.removeEventListener('blur', onKeyUp);
             clearTimeout(said);
             sizes.disconnect();
             leaveScene(scene);
@@ -195,8 +218,10 @@ export function chooseLevel(places, friend, map, { at, picture }) {
             if (way) walk.go(way, tile);
         });
 
-        // arrow keys: one tile a press, a held key keeps walking; into a spot: as a tap on it
-        root.addEventListener('keydown', (event) => {
+        // Arrow keys: one tile a press, a held key keeps walking; into a spot: as a tap on it. Heard on the whole page, for the
+        // focus may lie on nothing (a tap on the picture); a key that is let go elsewhere, or a window that is left, ends it.
+        const onKey = (event) => {
+            if (!root.contains(event.target) && event.target !== document.body) return;
             settle();
             const step = keyStep(world, state, event.key);
             if (!step) return;
@@ -204,8 +229,11 @@ export function chooseLevel(places, friend, map, { at, picture }) {
             held = event.key;
             if (walk.busy()) return; // on the way: the held key goes on at the next tile
             if (step.walk) { say(null); walk.go([step.walk], null); } else if (step.visit?.kind === 'place') visit(step.visit);
-        });
-        root.addEventListener('keyup', (event) => { if (event.key === held) held = null; });
+        };
+        const onKeyUp = (event) => { if (event.type === 'blur' || event.key === held) held = null; };
+        document.addEventListener('keydown', onKey);
+        document.addEventListener('keyup', onKeyUp);
+        window.addEventListener('blur', onKeyUp);
         root.querySelector('.adventure-close').addEventListener('click', () => leave(null));
 
         document.body.append(root);
@@ -218,10 +246,10 @@ export function chooseLevel(places, friend, map, { at, picture }) {
         later(Promise.all([loadArt(world.theme), ...names.map(loadPicture)]), ([art, ...pictures]) => {
             pictures.forEach((image, n) => { if (image) art.set(names[n], image); });
             if (art.size) { useArt(scene, art); fit(); }
+            overview();
         });
         const ability = ABILITIES[friend?.category];
         if (ability) say(`${friend.name} kommt mit. ${ability.can}`);
         (root.querySelector('.chooser-next') ?? root.querySelector('.adventure-close')).focus({ preventScroll: true });
-        overview();
     });
 }

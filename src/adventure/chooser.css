@@ -29,7 +29,9 @@
     cursor: pointer;
     z-index: 1; /* its sign lies over the ring of the next place */
 }
-.chooser-place[hidden] { display: none; }
+/* out of sight: it waits at the edge it lies behind, for keys and screen readers; a finger gets the picture's place under it */
+.chooser-place.out { pointer-events: none; z-index: 0; }
+.chooser-place.out.chooser-next { box-shadow: none; animation: none; }
 .chooser-place:focus-visible { outline: 4px solid #ffd66b; outline-offset: 2px; }
 .chooser-next { z-index: 0; box-shadow: 0 0 0 3px #fff, 0 0 14px 6px rgb(255 214 107 / 0.9); animation: chooser-next 1.1s ease-in-out infinite alternate; }
 @keyframes chooser-next { to { box-shadow: 0 0 0 3px #fff, 0 0 22px 10px rgb(255 214 107 / 0.55); } }
