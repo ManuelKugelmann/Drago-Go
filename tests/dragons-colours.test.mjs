@@ -15,7 +15,7 @@ test('there and back a colour stays the same', () => {
 });
 
 test('every painted species has its main colours', () => {
-    for (const { id } of SPECIES) for (const part of ['body', 'shade', 'belly', 'horns', 'wing']) assert.equal(COLOURS[id]?.[part]?.length, 3, `${id} ${part}`);
+    for (const { id } of SPECIES.filter((kind) => !kind.painted)) for (const part of ['body', 'shade', 'belly', 'horns', 'wing']) assert.equal(COLOURS[id]?.[part]?.length, 3, `${id} ${part}`);
 });
 
 test('without a look, or with one nobody knows, nothing changes', () => {
@@ -26,14 +26,14 @@ test('without a look, or with one nobody knows, nothing changes', () => {
 });
 
 test('the body takes on the hue of the element, on every species', () => {
-    for (const { id } of SPECIES) for (const element of ['fire', 'lightning', 'plasma']) {
+    for (const { id } of SPECIES.filter((kind) => !kind.painted)) for (const element of ['fire', 'lightning', 'plasma']) {
         const wanted = labOf([1, 3, 5].map((at) => parseInt(ELEMENTS[element].body.slice(at, at + 2), 16) / 255));
         for (const part of ['body', 'shade']) assert.ok(between(hue(worn(id, { element }, COLOURS[id][part])), hue(wanted)) < 25, `${id} ${element} ${part}`);
     }
 });
 
 test('the shade stays darker than the body, the outline dark, white white', () => {
-    for (const { id } of SPECIES) for (const element of Object.keys(ELEMENTS)) {
+    for (const { id } of SPECIES.filter((kind) => !kind.painted)) for (const element of Object.keys(ELEMENTS)) {
         const { body, shade } = COLOURS[id];
         if (shade[0] < body[0] - 0.03) assert.ok(worn(id, { element }, shade)[0] < worn(id, { element }, body)[0], `${id} ${element}`);
         assert.ok(worn(id, { element }, [0.12, 0, 0])[0] < 0.3, `outline of ${id} ${element}`);

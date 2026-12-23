@@ -1,7 +1,9 @@
 // Dragon content as data: subjects, categories, species. Names are German because the player reads them.
 // First draft – only ice and desert are from the owner's brief; the other categories and the
 // species → subject table are open decisions (docs/briefing.md).
-// Every category has one species per subject, so each kind of place can ask for each subject.
+// Every category has at least one species per subject, so each kind of place can ask for each subject.
+// A species has a painting of its own (public/art/dragons/), or it names the species whose painting it uses and the look it always has on it
+// (src/dragons/kinds.js): painted: 'funkenfloh', look: { element?, style?, shape?, horns?, wings?, wears?: ['flower'] }. What is left out differs from one dragon to the next.
 
 export const SUBJECTS = {
   math: { name: 'Mathe' },

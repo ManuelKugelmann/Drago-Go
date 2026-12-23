@@ -29,8 +29,8 @@ test('every species has a unique id and name and points at a known category and 
 
 test('every category offers every subject', () => {
   for (const category of Object.keys(CATEGORIES)) {
-    const subjects = SPECIES.filter((species) => species.category === category).map((species) => species.subject);
-    assert.deepEqual(subjects.sort(), Object.keys(SUBJECTS).sort(), category);
+    const subjects = new Set(SPECIES.filter((species) => species.category === category).map((species) => species.subject));
+    assert.deepEqual([...subjects].sort(), Object.keys(SUBJECTS).sort(), category);
   }
 });
 

@@ -8,10 +8,10 @@ const NET = 5; // rows and columns of the small net it bends with
 const BROW = 0.24; // of the height of a turned view: there a smaller thing stays where it is
 const HOLDS = ['horn', 'eye', 'snout', 'chin']; // these places of the head say where it goes
 
-/** The names of what is laid on this dragon's head, the lowest first: its horns, then what it wears. What it was painted with it has already. */
+/** The names of what is laid on this dragon's head, the lowest first: its horns, then what it wears. What it was painted with it has already; what was drawn for it (drawn: true) it has not. */
 export function wornBy({ species, look }) {
     const horns = Object.hasOwn(HORNS, look?.horns ?? '') ? HORNS[look.horns] : null;
-    return [...new Set([horns, look?.wears])].filter((thing) => thing && Object.hasOwn(DRESSING, thing) && DRESSING[thing].of !== species);
+    return [...new Set([horns, look?.wears].flat())].filter((thing) => thing && Object.hasOwn(DRESSING, thing) && (DRESSING[thing].drawn || DRESSING[thing].of !== species));
 }
 
 /** The colours for one of these things: horns take on all that the dragon has, the rest only its mood. */
