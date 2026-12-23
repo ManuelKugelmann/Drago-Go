@@ -1,6 +1,7 @@
 // "Uhrenturm" screen: a big clock. Either the child sets the hands (by pulling them or with the buttons)
 // to the time asked for and taps "Fertig", or reads the clock and taps one of three times.
 import './clock.css';
+import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
 import { pause } from '../../pause.js';
 import { createFace } from './face.js';
 import { GOAL_LINE, handAt, isRead, isSet, isWon, lostLine, moved, newRound, pulled, readMissLine, setMissLine, snapped, withHourAt, withMinuteAt } from './rules.js';
@@ -10,7 +11,7 @@ const MISSED = 6000; // ms after a miss: the hands turn and two sentences want t
 
 export const options = { grows: true };
 
-export function start(stage, { friend, random, say, grade, finish, teach }) {
+export function start(stage, { friend, random, say, nod, grade, finish, teach }) {
     const round = newRound({ grade, random });
     let current = 0, right = 0, dial = 0, locked = false;
     let pull = null; // while a hand is pulled: { hand, angle: where the finger was, minutes: unsnapped time }
@@ -48,6 +49,7 @@ export function start(stage, { friend, random, say, grade, finish, teach }) {
             button.textContent = text;
             return button;
         }));
+        arrive([...$('.clock-choices').children]);
         const count = `Uhr ${current + 1} von ${round.length}`;
         say(current === 0 ? `${count}. ${GOAL_LINE}` : count);
         why.textContent = current === 0 && teach.active ? GOAL_LINE : ''; // the first time the teaching line covers the other one
@@ -65,8 +67,10 @@ export function start(stage, { friend, random, say, grade, finish, teach }) {
     }
 
     // miss: what to say about a wrong answer. The clock shows the right time, whatever was answered.
-    function answered(correct, miss) {
+    // touched: what the child answered with (a time, or "Fertig"); it hops and sends a star to the row, or shakes its head.
+    function answered(correct, miss, touched) {
         const item = round[current];
+        if (correct) { cheer(touched); fly(item.mode === 'set' ? face : touched, dots[current]); nod(); } else again(touched);
         if (correct && item.mode === 'set') teach.done();
         if (correct) right += 1;
         else if (item.mode === 'set') clock.turnTo(item.time % 720);
@@ -116,12 +120,14 @@ export function start(stage, { friend, random, say, grade, finish, teach }) {
             dial = moved(dial, Math.abs(minutes) === 1 ? minutes * item.step : minutes);
             draw();
         } else if (event.target.closest('.clock-done')) {
-            answered(isSet(item, dial), setMissLine(item, dial));
+            answered(isSet(item, dial), setMissLine(item, dial), $('.clock-done'));
         } else if (event.target.closest('.clock-choice')) {
             const choice = event.target.closest('.clock-choice');
             choice.classList.add('picked');
-            [...$('.clock-choices').children].find((each) => each.textContent === item.answer).classList.add('right');
-            answered(isRead(item, choice.textContent), readMissLine(item, choice.textContent));
+            const home = [...$('.clock-choices').children].find((each) => each.textContent === item.answer);
+            home.classList.add('right');
+            if (home !== choice) hop(home, { delay: 250 });
+            answered(isRead(item, choice.textContent), readMissLine(item, choice.textContent), choice);
         }
     });
 

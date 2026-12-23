@@ -2,14 +2,16 @@
 // turned; if they belong together they stay open, otherwise both are shown for a moment and turn back. The rule and the turns to reach stay in sight.
 import './pairs.css';
 import { showFitted } from '../fit.js';
+import { again, arrive, right as cheer } from '../../motion.js';
 import { closed } from '../../storage/learned.js';
 import { columnsFor, isPair, newBoard, rating } from './rules.js';
 
 const LOOK = 1300; // ms to read two cards that do not belong together
+const TURNED = 200; // ms a stone takes to turn over (pairs.css)
 
 export const options = { grows: true };
 
-export function start(stage, { friend, grade, random, say, finish, teach }) {
+export function start(stage, { friend, grade, random, say, nod, watch, finish, teach }) {
     let first = null; // the card turned first in this turn
     let turns = 0, found = 0, locked = false;
 
@@ -38,6 +40,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         return button;
     });
     grid.append(...buttons);
+    arrive(buttons, board.columns);
 
     const showCount = () => {
         count.textContent = `${found} von ${board.pairs} Paaren · ${turns <= board.limit ? `${turns} von ${board.limit} Zügen` : `${turns} Züge, das Ziel war ${board.limit}`}`;
@@ -70,6 +73,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         if (!button || locked || button.classList.contains('open')) return;
         const index = Number(button.dataset.index), card = board.cards[index];
         turnUp(button, card);
+        watch(button);
         teach.point(null);
         if (!first) { first = { button, card, index }; return; }
         const other = first;
@@ -80,6 +84,8 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
             found += 1;
             button.classList.add('found');
             other.button.classList.add('found');
+            for (const each of [other.button, button]) cheer(each, { delay: TURNED }); // once the second one lies open
+            nod();
             say(found < board.pairs ? 'Ein Paar!' : 'Geschafft!');
             showCount();
             if (found === board.pairs) { locked = true; setTimeout(end, LOOK); }
@@ -87,6 +93,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         }
         button.classList.add('miss');
         other.button.classList.add('miss');
+        for (const each of [other.button, button]) again(each, { delay: TURNED });
         say(other.card.side === card.side ? board.same[card.side] : 'Die gehören nicht zusammen. Merk sie dir!');
         showCount();
         locked = true;

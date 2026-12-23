@@ -2,6 +2,7 @@
 // stones to tap for the empty places, in order.
 // Each finished word lays a plank over the stream; a wrong stone wobbles and stays where it is.
 import './bridge.css';
+import { again, arrive, land, right } from '../../motion.js';
 import { WOBBLES_ALLOWED, isWon, newGame, newRound, stoneFor, tap } from './rules.js';
 
 const PAUSE = 1300; // ms to read the finished word before the next one
@@ -18,7 +19,7 @@ const element = (tag, className, text) => {
 
 export const options = { grows: true };
 
-export function start(stage, { friend, grade, random, say, finish, teach = NO_TEACH }) {
+export function start(stage, { friend, grade, random, say, glad, nod, watch, finish, teach = NO_TEACH }) {
     let game = newGame(newRound({ subject: friend.subject, grade, random }));
     const total = game.round.words.length;
     let locked = false;
@@ -51,6 +52,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
             stone.dataset.index = index;
             return stone;
         }));
+        arrive([...stones.children]);
         // the number to keep to is said once, with the first word whose line is not the one of a first play
         say(goalTold || teach.active ? `${word.prompt} (${game.current + 1} von ${total})` : `${word.prompt} Schaffst du die Brücke mit höchstens ${WOBBLES_ALLOWED} Wacklern?`);
         goalTold ||= !teach.active;
@@ -83,9 +85,8 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         game = state;
         if (result === 'none') return;
         if (result === 'wobble') {
-            stone.classList.remove('wobble');
-            void stone.offsetWidth; // start the wobble again on a second wrong tap
-            stone.classList.add('wobble');
+            stone.classList.add('wobble'); // where nothing moves, it gets a rim (bridge.css)
+            again(stone);
             return say('Der Stein wackelt. Probier einen anderen!');
         }
         stone.disabled = true;
@@ -93,12 +94,17 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         const place = slots[at];
         place.textContent = [...word.answer][at];
         place.classList.add('filled');
+        land(place);
+        watch(place);
         if (result === 'letter') {
             say(`${word.prompt} (${game.current + 1} von ${total})`);
             return pointNext();
         }
         teach.done();
-        planks[result === 'bridge' ? total - 1 : game.current - 1].classList.add('laid');
+        const plank = planks[result === 'bridge' ? total - 1 : game.current - 1];
+        plank.classList.add('laid');
+        right(plank);
+        if (result === 'bridge') glad(); else nod();
         clue.textContent = word.solved;
         clue.classList.remove('sentence');
         clue.classList.add('solved');

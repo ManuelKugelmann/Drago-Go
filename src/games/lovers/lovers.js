@@ -1,5 +1,6 @@
 // "Verliebte Zahlen" screen: a heart with the target, twelve number stones; tap two that make the target together.
 import './lovers.css';
+import { again, arrive, hop, land, right as cheer } from '../../motion.js';
 import { newRound, choose, isWon, WRONG_ALLOWED } from './rules.js';
 import { LOVERS_TEXT } from '../../data/lovers.js';
 import { whole } from '../../tasks/notation.js';
@@ -10,7 +11,7 @@ const NO_TEACH = { active: false, point() {}, done() {} };
 
 export const options = { grows: true };
 
-export function start(stage, { friend, grade, random, say, finish, teach = NO_TEACH }) {
+export function start(stage, { friend, grade, random, say, glad, nod, watch, finish, teach = NO_TEACH }) {
     let game = newRound({ grade, random, closed: closed() });
     let picked = null; // index of the stone tapped first
     let locked = false;
@@ -25,8 +26,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     function show() {
         const { target, stones: numbers } = board();
         heart.textContent = whole(target);
-        // a new target on the second board: the heart beats, so the change is seen
-        heart.parentElement.classList.toggle('beat', game.current > 0);
+        if (game.current > 0) hop(heart.parentElement); // a new target on the second board: the heart hops, so the change is seen
         stones.replaceChildren(...numbers.map((number, index) => {
             const button = document.createElement('button');
             button.type = 'button';
@@ -35,6 +35,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
             button.textContent = whole(number);
             return button;
         }));
+        arrive([...stones.children]);
         picked = null;
         say(`${LOVERS_TEXT.ask(whole(target))} (${game.current + 1} von ${game.boards.length})`);
         teach.point(stone(0), LOVERS_TEXT.teach(whole(target)));
@@ -49,9 +50,9 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     }
 
     function shake(button) {
-        button.classList.remove('wobble', 'picked');
-        void button.offsetWidth; // start the wobble again on a second wrong pair
-        button.classList.add('wobble');
+        button.classList.remove('picked');
+        button.classList.add('wobble'); // where nothing moves, its frame is dimmed (lovers.css)
+        again(button);
     }
 
     stones.addEventListener('click', (event) => {
@@ -62,6 +63,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
             picked = picked === index ? null : index;
             button.classList.toggle('picked', picked === index);
             button.classList.remove('wobble');
+            if (picked === index) { land(button); watch(button); }
             const line = picked === null ? LOVERS_TEXT.ask(whole(target)) : LOVERS_TEXT.partner(whole(numbers[index]), whole(target));
             if (teach.active) teach.point(null, line); else say(line);
             return;
@@ -82,7 +84,9 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
             each.disabled = true;
             each.classList.remove('picked', 'wobble');
             each.classList.add('paired');
+            cheer(each);
         }
+        if (result === 'pair') nod(); else glad();
         say(LOVERS_TEXT.right(whole(a), whole(b), whole(target)));
         if (result === 'pair') return;
         locked = true;
