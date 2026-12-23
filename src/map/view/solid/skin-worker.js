@@ -18,7 +18,7 @@ import { sky } from './skins/sky.js';
 import { timber } from './skins/timber.js';
 
 /** What is seen first is painted first. */
-const PAINTERS = { grass, sky, wall, tiles, paving, border: hems, shingles, edging: nothing, timber, brick, lodge, masonry, church, wood, gravel, earth, water, field, lid, rock };
+const PAINTERS = { grass, sky, wall, tiles, paving, terrace: paving, border: hems, shingles, edging: nothing, timber, brick, lodge, masonry, church, wood, gravel, earth, water, field, lid, rock };
 /** Of these the alpha is kept. */
 const CUT_OUT = [hems, nothing];
 const GLAZED = [wall, timber, brick, lodge, masonry, church];
