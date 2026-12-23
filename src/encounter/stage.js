@@ -54,7 +54,7 @@ function shadowPicture() {
 export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day, bare, lost }) {
     const scene = SCENES[id], place = PLACES[id];
     if (!scene?.art || visit.tooSlow) return null;
-    const cards = [...place.hides, ...place.cards], names = [scene.art, ...new Set(cards.map((card) => card.art))];
+    const cards = [...place.hides, ...place.cards], names = [...new Set([scene.art, ...cards.map((card) => card.art), light.lamps].filter(Boolean))];
     const pictures = new Map(await Promise.all(names.map(async (name) => [name, await loadPicture(name)])));
     const painting = pictures.get(scene.art);
     let stage = null;
@@ -74,6 +74,10 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     const W = 40, near = back - 0.4;
     stage.surface('floor', [[-W, 0, near], [W, 0, near], [-W, 0, STAGE.wall], [W, 0, STAGE.wall]], painting, drawn(Math.max(1, (line - STAGE.lowest) / ((1 - scene.floor) * high))));
     stage.surface('wall', [[-W, 0, STAGE.wall], [W, 0, STAGE.wall], [-W, 30, STAGE.wall], [W, 30, STAGE.wall]], painting, drawn(1));
+
+    // Lamps lie on the far wall as the painting does, and go on mirrored like it.
+    const lamps = pictures.get(light.lamps), deep = (back - STAGE.wall) / back;
+    if (lamps) for (const side of [-1, 0, 1]) stage.sheet(`lamps${side}`, { at: [side * wide * deep, 0, STAGE.wall], width: (side ? -1 : 1) * wide * deep, height: high * deep, below: 1 - scene.floor, picture: lamps, onTop: true, glow: 1 });
 
     const air = [1, 3, 5].map((i) => parseInt(scene.sky[1].slice(i, i + 2), 16) / 255), shadow = shadowPicture();
     const seen = (card) => pictures.get(card.art); // a card whose picture is missing is simply not there

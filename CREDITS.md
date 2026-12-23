@@ -31,6 +31,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - things and toys of the dragons' home in `public/art/things/`: `scripts/cut-things.py`; by code, or cut from our own painted backdrops and icons
 - soil, stones and turf of the home: `scripts/paint-soil.py`, `scripts/paint-heap.py`; tufts and pebbles from the generated grounds of the map
 - floor on the castles of the map, `public/art/map/ground/terrace.webp`: `scripts/paint-terrace.py`
+- lit windows of the town, `public/art/encounter/lamps-town.webp`: `scripts/paint-lamps.py`, found in the generated painting
 - floors of the adventure places: `scripts/paint-floors.py`; tufts and pebbles from the generated grounds of the map
 - things of the garden: `scripts/paint-garden.py`; its plants from the painted ones in `public/art/sprites/`
 - rocks, sand, cactus and stepping stone where a dragon is met: `scripts/paint-meeting.py`, from the painted pieces in `public/art/encounter/` and `public/art/adventure/`; the cactus by code alone
