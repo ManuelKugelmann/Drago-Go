@@ -21,6 +21,7 @@ import { ORBIT_START_PX, orbit } from '../orbit.js';
 import { WALKABLE_WAYS } from '../publicLand.js';
 import { createFrame } from '../tiles/frame.js';
 import { createKnown } from '../tiles/known.js';
+import { unpack } from '../tiles/pack.js';
 import { thingsUnder } from '../tiles/ask.js';
 import { lightOf } from '../three/daylight.js';
 import { eyeOf, firstLook, isFromAbove, overLand, pixelsPerMetre, sideways, turnTowards, uprightOf } from '../three/eye.js';
@@ -151,7 +152,7 @@ export function createView(container, { at, metres, on }) {
         if (data.what === 'trouble') return console.warn(data.text);
         if (data.what === 'forget') return known.drop(data.tile);
         if (data.what !== 'things') return world.take(data);
-        known.add(data.tile, data.things);
+        known.add(data.tile, unpack(data.packed));
         if (!gotTile) {
             gotTile = true;
             clearTimeout(noMap);

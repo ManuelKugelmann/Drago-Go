@@ -3,7 +3,7 @@
 //         { at }            the child is here now
 //         { keep }          a service worker has come: it shall see all that was fetched before it
 //         { near }          a slow phone: the woods and villages far behind the land are not wanted any more
-// From it: { turn, what: 'things', tile, things } | { what: 'forget', tile } | { what: 'net', net } (relief.js) |
+// From it: { turn, what: 'things', tile, packed } (pack.js) | { what: 'forget', tile } | { what: 'net', net } (relief.js) |
 //         { what: 'ridges', x, y, heights, tops, rims, sea } (horizon.js) | { what: 'far', x, y, spots } (far.js) |
 //         { what: 'trouble', text } | what land.js sends
 import { inBavaria } from '../../bavaria.js';
@@ -14,6 +14,7 @@ import { HEIGHT_PX, HEIGHT_ZOOM, createHeights, heightsOf } from '../../three/re
 import { FETCH_M, TREES_M } from '../../three/scale.js';
 import { decodeTile } from '../../tiles/decode.js';
 import { createFrame } from '../../tiles/frame.js';
+import { buffersOf, pack } from '../../tiles/pack.js';
 import { createTileStore } from '../../tiles/store.js';
 
 const MAP_URL = 'https://tiles.openfreemap.org/planet';
@@ -50,7 +51,7 @@ function layOut(turn, anchor) {
     const counted = inBavaria(anchor.lat, anchor.lon);
     const send = (message) => {
         const arrays = message.mesh ? [message.mesh, message.shadow ?? {}].flatMap(Object.values) : message.spots ? [message.spots] : message.net ? [message.net.heights, message.net.shade] : message.tops ? [message.heights, message.tops, message.rims] : [];
-        postMessage({ turn, ...message }, arrays.map((array) => array.buffer));
+        postMessage({ turn, ...message }, message.packed ? buffersOf(message.packed) : arrays.map((array) => array.buffer));
     };
     const built = land = createLand(frame, { counted }, send);
     const onTrouble = (error) => send({ what: 'trouble', text: String(error) });
@@ -60,7 +61,7 @@ function layOut(turn, anchor) {
         onTile(tile, content) {
             // the names are for the signs only; the page asks for what lies where
             const named = (one) => one.layer in WANTED_NAMES, names = content.filter(named), rest = content.filter((one) => !named(one));
-            send({ what: 'things', tile: { x: tile.x, y: tile.y }, things: rest });
+            send({ what: 'things', tile: { x: tile.x, y: tile.y }, packed: pack(rest) });
             built.addPiece(tile, rest, names);
             ring();
             // what is far away comes last

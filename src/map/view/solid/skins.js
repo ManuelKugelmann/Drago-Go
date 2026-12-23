@@ -11,8 +11,9 @@ const addresses = () => Object.fromEntries(Object.entries(GROUND).map(([name, fi
 /** -> { texture, step(): puts the next painting on that is ready -> whether there was one } */
 export function createSkins() {
     const layers = Object.keys(SURFACE).length, layer = SKIN_PX * SKIN_PX * 4;
-    const plain = () => { const data = new Uint8Array(layer * layers).fill(128); for (let i = 3; i < data.length; i += 4) data[i] = 0; return data; };
-    const texture = new DataArrayTexture(plain(), SKIN_PX, SKIN_PX, layers);
+    /** Grey without a painting (alpha 0), a point at a time: 22 MB byte by byte would be felt when the map opens. */
+    const plain = () => new Uint8Array(new Uint32Array((layer * layers) / 4).fill(0x00808080).buffer);
+    const texture = new DataArrayTexture(null, SKIN_PX, SKIN_PX, layers);
     texture.wrapS = texture.wrapT = RepeatWrapping;
     texture.magFilter = LinearFilter;
     texture.minFilter = LinearMipmapLinearFilter;
@@ -28,7 +29,7 @@ export function createSkins() {
     function paint() {
         worker?.terminate();
         ready.length = 0;
-        texture.image.data = plain();
+        texture.image.data ??= plain();
         upload(...Array(layers).keys());
         const mine = worker = new Worker(new URL('./skin-worker.js', import.meta.url), { type: 'module' });
         mine.postMessage({ pictures: addresses() });
