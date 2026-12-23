@@ -20,7 +20,7 @@ import { mountDragon } from '../dragons/canvas.js';
 import { speak } from '../dragons/speech.js';
 import { fidelity } from '../fidelity.js';
 import { fitWords } from '../fit-words.js';
-import '../motion.css';
+import { arrive, gather } from '../motion.js';
 import { lookAt } from '../motion-steps.js';
 import { growWithWindow } from './zoom.js';
 
@@ -156,6 +156,11 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
             end.inert = true; // who is still tapping (a jump at the finish) does not close the result unread
             setTimeout(() => { end.inert = false; $('.game-done').focus(); }, END_WAIT_MS);
             $('.game-again').hidden = won;
+            // A small scene, once everything has its place: stars fly to the dragon one after the other, it jumps, then
+            // the buttons come. Nothing waits for it: the buttons take taps as soon as END_WAIT_MS is over, as before.
+            const starsIn = won ? gather($('.game-cheer')) : 0;
+            if (starsIn) setTimeout(() => cheering?.action('happy'), starsIn);
+            arrive([...end.querySelectorAll('button:not([hidden])')], 1, { after: Math.min(starsIn, END_WAIT_MS) });
             $('.game-close').hidden = true;
             $('.game-done').onclick = () => close(won);
         }

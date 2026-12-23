@@ -66,6 +66,28 @@ export function again(element, { delay = 0 } = {}) {
     return move(element, [1, -1, 0.8, -0.6, 0].map((share, index) => ({ rotate: `${index ? share * turn : 0}deg` })), { duration: 420, delay, easing: 'ease-in-out' });
 }
 
+// The pictures of a star's flight in a bow: it turns and gets smaller on its way, and is unseen until it starts.
+const BOW_STEPS = 8;
+const bow = (begin, end, lift) => Array.from({ length: BOW_STEPS + 1 }, (_, index) => {
+    const at = flightAt(begin, end, index / BOW_STEPS, lift);
+    return { translate: `${at.x}px ${at.y}px`, scale: String(1.2 - 0.5 * (index / BOW_STEPS)), rotate: `${index * 40}deg`, opacity: index ? 1 : 0 };
+});
+
+/**
+ * Stars fly in from all around to a thing, one after the other; it hops when the last one lands.
+ * -> ms until then, 0 where nothing moves. The caller may do something at that time, but waits for nothing.
+ */
+export function gather(to, { stars = 5, gap = 110, ms = 460 } = {}) {
+    if (calm() || !to?.isConnected) return 0;
+    const end = middle(to), far = Math.max(window.innerWidth, window.innerHeight) * 0.6, all = (stars - 1) * gap + ms;
+    sparkWays(stars, far, 0.07).forEach((way, index) => {
+        const one = star(22);
+        gone(one.animate(bow({ x: end.x + way.x, y: end.y + way.y }, end, 40), { duration: ms, delay: index * gap, easing: 'ease-in', fill: 'both' }), one);
+    });
+    hop(to, { delay: all - 40, high: 14 });
+    return all;
+}
+
 /**
  * A star flies in a bow from one thing to another, which takes it with a hop. The game has changed `to` already;
  * until the star lands it waits unseen – unless it is a thing that is read all the time (a count): then `due: false`.
@@ -73,25 +95,20 @@ export function again(element, { delay = 0 } = {}) {
 export function fly(from, to, { ms = 560, size = 22, delay = 0, due = true } = {}) {
     if (calm() || !from?.isConnected || !to?.isConnected) return;
     const begin = middle(from), end = middle(to), one = star(size);
-    const lift = Math.min(90, 20 + Math.hypot(end.x - begin.x, end.y - begin.y) * 0.3), STEPS = 8;
-    const frames = Array.from({ length: STEPS + 1 }, (_, index) => {
-        const at = flightAt(begin, end, index / STEPS, lift);
-        return { translate: `${at.x}px ${at.y}px`, scale: String(1.2 - 0.5 * (index / STEPS)), rotate: `${index * 40}deg`, opacity: index ? 1 : 0 }; // unseen until it starts
-    });
     if (due) to.classList.add('motion-due');
-    gone(one.animate(frames, { duration: ms, delay, easing: 'ease-in-out', fill: 'both' }), one).then(() => {
+    gone(one.animate(bow(begin, end, Math.min(90, 20 + Math.hypot(end.x - begin.x, end.y - begin.y) * 0.3)), { duration: ms, delay, easing: 'ease-in-out', fill: 'both' }), one).then(() => {
         to.classList.remove('motion-due');
         hop(to, { high: 6 });
     });
 }
 
-/** Things come in one after the other, a board (`wide` things in a row) by its diagonals. They take taps from the start. */
-export function arrive(elements, wide = elements.length) {
+/** Things come in one after the other, a board (`wide` things in a row) by its diagonals, `after` ms from now. They take taps from the start. */
+export function arrive(elements, wide = elements.length, { after = 0 } = {}) {
     if (calm()) return;
     arriveDelays(elements.length, wide).forEach((delay, index) => elements[index].animate([
         { opacity: 0, translate: '0 10px', scale: '0.9' },
         { opacity: 1, translate: '0 0', scale: '1' },
-    ], { duration: 260, delay, easing: BOUNCE, fill: 'backwards' }));
+    ], { duration: 260, delay: after + delay, easing: BOUNCE, fill: 'backwards' }));
 }
 
 const counting = new WeakMap();
