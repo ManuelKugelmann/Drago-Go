@@ -20,7 +20,10 @@ varying vec2 at;
 uniform sampler2D valley, line; uniform vec2 size, sun; uniform vec3 tint; uniform float time, lowY, topY, bright, power;
 void main() {
     vec3 color = texture2D(valley, at / size).rgb;
-    vec2 here = texture2D(line, vec2(at.x / size.x, 0.5)).ra; // how far the line is, how much ember meets there
+    // the line jumps between two lanes: there the light creeps along the grass instead of ending at a ruler's edge
+    float sway = sin(at.y * 0.055) * 5.0 + sin(at.y * 0.021 + 1.0) * 7.0 + (color.g - 0.5) * 40.0;
+    vec2 here = vec2(0.0); // how far the line is, how much ember meets there
+    for (int i = -1; i <= 1; i++) here += texture2D(line, vec2((at.x + sway + float(i) * 7.0) / size.x, 0.5)).ra / 3.0;
     float edge = mix(lowY, topY, here.x) - bright * (size.y + 80.0)
         + sin(at.x * 0.045 + time * 0.9) * 4.0 + sin(at.x * 0.13 - time * 1.4) * 2.5 + (color.g - 0.5) * 26.0;
     float lit = smoothstep(-20.0, 22.0, at.y - edge);
