@@ -5,6 +5,8 @@ import { COLUMNS } from './flow.js';
 import { FLOATS } from './gl.js';
 
 const MOST = 450; // sparks: every so many-th is left out beyond that
+const SOFT = 14; // px: how far the grey thins out into the light
+const SHADE = 'rgb(50 48 78 / 0.3)'; // the grey of the copy, thin
 
 export function createPlainPainter(canvas, sheet, tints) {
     const ctx = canvas.getContext('2d');
@@ -47,11 +49,21 @@ export function createPlainPainter(canvas, sheet, tints) {
             ctx.globalAlpha = 1;
             ctx.globalCompositeOperation = 'source-over';
             ctx.drawImage(light, 0, 0, width, height);
+            const edge = (i) => lowY + (topY - lowY) * flow.line[i] - bright * (height + 80);
             ctx.save();
             ctx.beginPath();
-            ctx.moveTo(0, 0);
-            for (let i = 0; i < COLUMNS; i++) ctx.lineTo((width * i) / (COLUMNS - 1), lowY + (topY - lowY) * flow.line[i] - bright * (height + 80));
-            ctx.lineTo(width, 0);
+            ctx.moveTo(-SOFT, -SOFT);
+            ctx.lineTo(-SOFT, edge(0));
+            for (let i = 0; i < COLUMNS; i++) ctx.lineTo((width * (i + 0.5)) / COLUMNS, edge(i));
+            ctx.lineTo(width + SOFT, edge(COLUMNS - 1));
+            ctx.lineTo(width + SOFT, -SOFT);
+            // the grey ends in two faint bands on the light's side instead of at a ruler's edge; the copy covers their other half
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = SHADE;
+            for (const wide of [SOFT * 2, SOFT]) {
+                ctx.lineWidth = wide;
+                ctx.stroke();
+            }
             ctx.clip();
             ctx.drawImage(dull, 0, 0, width, height);
             ctx.restore();
