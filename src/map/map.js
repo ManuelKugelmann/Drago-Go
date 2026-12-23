@@ -7,8 +7,7 @@ import { createCamp } from './camp.js';
 import { besideWay, standingPlace } from './standing.js';
 import { TURNED, strollSpots } from './stroll.js';
 import { startEncounter } from '../encounter/encounter.js';
-import { sceneFor } from '../encounter/place.js';
-import { SCENES } from '../data/scenes.js';
+import { sceneAt } from '../encounter/place.js';
 // Loaded with the map, not on demand: after an app update mid-game an on-demand chunk would be gone.
 import { openHome } from '../home/home.js';
 import { emit, on } from '../events.js';
@@ -26,6 +25,8 @@ import { wildGrowth, wildLook, wildXp } from '../care/wild.js';
 import { load, save, update } from '../storage/storage.js';
 import { keepAwake } from './awake.js';
 import { basketSvg } from './basket.js';
+import { carryBerries, isOn } from '../base/carry.js';
+import { loadThings } from '../base/painted.js';
 import { distanceMeters, offset, towards } from './geo.js';
 import { awayNow, cameBack } from '../care/exploring.js';
 import { exploreLine } from '../data/explore.js';
@@ -151,7 +152,8 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     /** Spawn id -> species id, so a dragon keeps its kind for the whole session. */
     const resolved = new Map();
     /** Spawn id -> { dragon, stood, element } for dragons on the map. */
-    const shown = new Map();
+    const shown = new Map(), THROWN_NEAR = 26, SMELLS_IT = 2; // px beside a dragon where a berry still reaches it; it comes from so many times as far as the child reaches
+    loadThings(); // the berry a child takes out of the basket
 
     /** The cave and the garden gate next to the player; set once the map exists. */
     let camp = null;
@@ -208,7 +210,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         foodShown = count;
     }
 
-    /** The dragons' home. berry: the child comes from the basket and already has a berry in its hand. */
+    /** The dragons' home. berry: the child comes from the basket, the way leads straight to the dragon that wants a berry most. */
     /** The first friend: what to tap now. */
     const welcome = (friend) => `${friend.name} wohnt jetzt bei dir. Tippe auf „1\u00a0Drache“!`;
     async function visitHome(options) {
@@ -223,6 +225,15 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         if (!foodShown) toast('Dein Korb ist leer. Pflücke Beeren an den Büschen auf der Karte!');
         else if (friends.length === 0) toast('Mit den Beeren fütterst du später deine Drachen. Finde erst einen Drachen-Freund!');
         else visitHome({ berry: true });
+    });
+
+    // A berry thrown from the basket to a dragon on the map: it comes and eats it.
+    carryBerries($('.map-food'), {
+        screen: root.firstElementChild, canCarry: () => foodShown > 0 && !inEncounter,
+        at: (x, y) => [...shown.values()].find(({ element }) => element.style.display !== 'none' && isOn(element, x, y, THROWN_NEAR)) ?? null,
+        give: ({ dragon }) => { showFood(foodShown); meet(dragon, null, { treat: true }); },
+        missed: () => toast('Wirf die Beere zu einem Drachen!'),
+        taken: (out) => { $('.map-food svg').outerHTML = basketSvg(foodShown - (out ? 1 : 0)); },
     });
 
     /**
@@ -363,7 +374,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             return;
         }
         inEncounter = true;
-        const scene = sceneFor(view.under(here.lat, here.lon) ?? [], dragon.category, SCENES);
+        const scene = sceneAt(view, here.lat, here.lon);
         const { joined } = await startEncounter(dragon, { scene, returning: true, flat: calm });
         inEncounter = false;
         // the dragon may have been given a berry
@@ -520,19 +531,20 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         if (late) more = setTimeout(refresh, NEXT_MS);
     }
 
-    async function meet(dragon, event) {
+    async function meet(dragon, event, { treat = false } = {}) {
         if (inEncounter || !me) return;
         // it strolls about: what counts is where it is now
         const here = shown.get(dragon.id)?.stood.place() ?? dragon, distance = distanceMeters(me, here);
-        if (distance > reach) {
+        // for a berry it comes a part of the way
+        if (distance > reach * (treat ? SMELLS_IT : 1)) {
             if (walkTo(here, event, reach * WALK_UP_TO)) return;
             toast(`${dragon.name} ist noch ${Math.round(distance - reach)} m zu weit weg. Geh näher ran!`);
             return;
         }
         inEncounter = true;
         // The scene behind the dragon is the place on the map where it stands.
-        const scene = sceneFor(view.under(here.lat, here.lon) ?? [], dragon.category, SCENES);
-        const { joined } = await startEncounter(dragon, { first: friends.length === 0, scene, flat: calm });
+        const scene = sceneAt(view, here.lat, here.lon);
+        const { joined } = await startEncounter(dragon, { first: friends.length === 0, scene, flat: calm, treat });
         inEncounter = false;
         // the dragon may have been given a berry
         showFood(await load('food', START_FOOD));

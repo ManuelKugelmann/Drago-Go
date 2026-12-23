@@ -2,19 +2,31 @@
 import './bubbles.css';
 import { wishLine } from '../../data/wishes.js';
 import { element } from '../dom.js';
+import { carryBerries, isOn } from '../carry.js';
 import { wishSvg } from '../things.js';
 
+const NEAR = 24; // px beside the dragon that still mean the dragon
 const EDGE = 8; // px that stay free under the words
 const WORD_EDGE = 3; // px between a word and the rim of its bubble
 
-/** wishes: [{ kind, id?, name? }]. onWish(wish, button). -> one button for each */
-export function wishBubbles(wishes, onWish) {
+/**
+ * wishes: [{ kind, id?, name?, food?, wanted? }]. onWish(wish, button, from): from: where a berry was let go, that was taken out of the basket.
+ * screen: where a berry is shown on its way; dragon: the element that lies over the dragon; mouth(open): it holds its mouth open for a berry. -> one button for each
+ */
+export function wishBubbles(wishes, onWish, { screen, dragon, mouth }) {
     return wishes.map((wish) => {
         const one = element('button', 'world-wish'), line = wishLine(wish);
         one.type = 'button';
         one.innerHTML = wishSvg(wish);
         one.append(element('span', '', line));
         one.addEventListener('click', () => onWish(wish, one));
+        if (wish.kind === 'basket') {
+            one.classList.add('world-basket');
+            carryBerries(one, {
+                screen, canCarry: () => wish.food > 0, at: (x, y) => (isOn(dragon, x, y, NEAR) ? dragon : null), give: (_, from) => onWish(wish, one, from), over: (who) => mouth(Boolean(who)),
+                taken: (out) => { one.querySelector('svg').outerHTML = wishSvg({ ...wish, food: wish.food - (out ? 1 : 0) }); },
+            });
+        }
         return one;
     });
 }

@@ -9,20 +9,22 @@ const resident = (changes = {}, id = 'a') => ({ friend: { id }, food: 90, learni
 const SICK = { food: 0, learning: 0, mood: 'sick' };
 const kinds = (list) => list.map((wish) => wish.kind);
 
-test('two or three wishes, none twice, the same all day', () => {
+test('the basket and one or two wishes, none twice, the same all day', () => {
     for (let n = 1; n <= IDS.length; n++) for (let day = 0; day < 30; day++) for (const mood of [{}, SICK, { food: 10, mood: 'hungry' }]) {
         const list = wishes(resident(mood), IDS.slice(0, n), day);
         assert.ok(list.length >= 2 && list.length <= 3, `${n} games, day ${day}: ${list.length}`);
+        assert.equal(list[0].kind, 'basket');
         assert.equal(new Set(list.map((wish) => wish.kind + wish.id)).size, list.length);
         assert.deepEqual(list, wishes(resident(mood), IDS.slice(0, n), day));
     }
 });
 
 test('what the dragon needs comes first', () => {
-    assert.equal(kinds(wishes(resident({ food: 10, mood: 'hungry' }), IDS, 5))[0], 'berry');
-    assert.equal(kinds(wishes(resident({ learning: 10, mood: 'curious' }), IDS, 5))[0], 'task');
-    assert.deepEqual(kinds(wishes(resident(SICK), IDS, 5)).slice(0, 2), ['berry', 'task']);
-    assert.notEqual(kinds(wishes(resident(), IDS, 5))[0], 'task');
+    assert.equal(wishes(resident({ food: 10, mood: 'hungry' }), IDS, 5)[0].wanted, true);
+    assert.equal(wishes(resident(), IDS, 5)[0].wanted, false);
+    assert.equal(kinds(wishes(resident({ learning: 10, mood: 'curious' }), IDS, 5))[1], 'task');
+    assert.equal(kinds(wishes(resident(SICK), IDS, 5))[1], 'task');
+    assert.notEqual(kinds(wishes(resident(), IDS, 5))[1], 'task');
 });
 
 test('every game comes up within as many days as there are games, even for a sick dragon', () => {
@@ -40,7 +42,8 @@ test('tomorrow brings something else, and now and then the adventure', () => {
 });
 
 test('every wish has a line; a game without one is wished for by its name', () => {
-    for (const kind of ['berry', 'task', 'adventure']) assert.ok(wishLine({ kind }), kind);
-    for (const id of Object.keys(WISH_LINES)) assert.ok(['berry', 'task', 'adventure', ...IDS].includes(id), id);
+    for (const kind of ['basket', 'task', 'adventure']) assert.ok(wishLine({ kind }), kind);
+    for (const id of Object.keys(WISH_LINES)) assert.ok(['basket', 'berry', 'empty', 'task', 'adventure', ...IDS].includes(id), id);
+    assert.deepEqual([{ food: 3, wanted: true }, { food: 3 }, { food: 0, wanted: true }].map((state) => wishLine({ kind: 'basket', ...state })), [WISH_LINES.berry, WISH_LINES.basket, WISH_LINES.empty]);
     assert.equal(wishLine({ kind: 'game', id: 'new', name: 'Neues Spiel' }), 'Neues Spiel');
 });

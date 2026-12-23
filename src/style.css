@@ -319,6 +319,7 @@ body:has(> [role='dialog']) > .update-now { display: none; }
 }
 
 .map-food {
+    touch-action: none; /* a berry can be thrown out of it */
     pointer-events: auto;
     min-height: 0;
     padding: 0;

@@ -7,6 +7,7 @@ import { SCENES } from '../data/scenes.js';
 import { fidelity, lighten } from '../fidelity.js';
 import { watchSpeed } from '../speed.js';
 import { project, windowCamera } from '../scene3d/maths.js';
+import { formOfPicture } from '../scene3d/form.js';
 import { fitted } from '../scene3d/fitted.js';
 import { createPace, visit } from '../scene3d/pace.js';
 import { standApart } from '../scene3d/apart.js';
@@ -67,7 +68,10 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     try { stage = backdrop && createStage(canvas); } catch (error) { console.warn(error); }
     if (!stage) return null;
     stage.light(light.place);
-    if (backdrop.shaped) stage.forms({ sun: light.sun, painted: place.sun ?? PAINTED_SUN, ...(place.forms ?? FORMS) });
+    const lit = fidelity() !== 'light';
+    if (lit) stage.forms({ sun: light.sun, painted: place.sun ?? PAINTED_SUN, ...(place.forms ?? FORMS), ...(backdrop.shaped ? {} : { sheen: 0 }) });
+    if (lit) stage.around(backdrop.around());
+    const formOf = new Map(lit ? [...pictures].filter(([, picture]) => picture).map(([name, picture]) => [name, formOfPicture(picture)]) : []);
     const [, up, back] = STAGE.eye;
     let { wide, things } = backdrop.hang(stage, { floor: scene.floor, lamps: pictures.get(light.lamps) });
     const leans = backdrop.deep ? STAGE.lean.deep : STAGE.lean.flat;
@@ -84,7 +88,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             const wanted = card.seam ? card.seam * (wide / 2) * reach : card.side ? (card.side < 0 ? window.left : window.right) * reach - card.side * width * 0.3 : card.x;
             const { x, z } = standing(card, wanted, width), pale = z < HAZE.from ? Math.min(HAZE.most, (HAZE.from - z) * 0.08) : 0;
             stage.sheet(`shadow${index}`, { at: [x, 0, z - 0.02], width: width * 1.05, height: 0.36, below: 0.5, picture: shadow, onTop: true });
-            stage.sheet(`card${index}`, { at: [x, 0, z], width, height: card.height, below: card.below ?? 0.03, picture, onTop: true, haze: [...air, pale], foot: card.height * RUNS_OUT, tufts: place.tufts });
+            stage.sheet(`card${index}`, { at: [x, 0, z], width, height: card.height, below: card.below ?? 0.03, picture, onTop: true, haze: [...air, pale], foot: card.height * RUNS_OUT, tufts: place.tufts, form: formOf.get(card.art) });
         }
     }
 
@@ -171,9 +175,11 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             const live = dragon?.(); // the drawn dragon may have taken the painted one's place
             if (live?.width) {
                 const tall = TALL / FIGURE;
-                stage.sheet('dragon', { at: spot, width: tall * LIVE_ASPECT, height: tall, below, picture: live, onTop: true, always: true, light: (bare() ? LIGHTS.day : light).dragon });
+                stage.sheet('dragon', { at: spot, width: tall * LIVE_ASPECT, height: tall, below, picture: live, onTop: true, always: true, light: (bare() ? LIGHTS.day : light).dragon, form: 'round' });
                 stage.repaint('dragon');
             }
+            const beat = calm() ? 1 : 1 + 0.12 * Math.sin(now / 420) + 0.06 * Math.sin(now / 171); // embers breathe
+            stage.lamps((place.glows ?? []).map((lamp) => ({ ...lamp, strength: lamp.strength * beat })), 1.08 * beat);
             stage.look(view);
             stage.draw(bare());
         },

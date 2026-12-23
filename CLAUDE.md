@@ -134,5 +134,5 @@ npm run preview    # serves dist/ on :8080 (real service worker)
 - In Git Bash, `--base=/Drago-Go/` gets mangled into a Windows path: prefix `MSYS_NO_PATHCONV=1`.
 - Release and dev share one origin. The service worker has no navigation fallback on purpose
   (the release worker would otherwise answer `/dev/`). Keep manifest paths relative.
-- After a deploy the old service worker may still serve the previous page once: compare the build
-  stamp at the bottom of the start screen before trusting what you see.
+- After a deploy the old service worker may still serve the previous page once: open `<branch url>/fresh.html` (throws the kept copy
+  away, `public/fresh.html`), and compare the build stamp at the bottom of the start screen before trusting what you see.

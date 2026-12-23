@@ -3,7 +3,8 @@
   <python with torch and transformers> -B -X utf8 scripts/shape-places.py <folder> [place ...]
 
 <folder> has the depth model in depth-anything-v2-small/, as for cut-places.py, which has to run before: this looks at its two layers in public/art/deep/.
-Writes public/art/deep/<place>-near-shape.webp and <place>-behind-shape.webp: red = to the right, green = up, blue = towards the child, 128 = not at all.
+Writes public/art/deep/<place>-near-shape.webp and <place>-behind-shape.webp: red = to the right, green = up, 128 = not at all; blue = how much it shines
+by itself (lava, by its colour: GLOWS).
 """
 import importlib.util, json, sys
 from pathlib import Path
@@ -20,6 +21,9 @@ SOFT = 2.2       # px: the model's own steps are smoothed away
 FARTHEST = 0.02  # nearness of the sky: it has no form
 JUMP = 1.5       # so many times farther within a few pixels: another thing
 WIDE_VIEW = 1.35 # half the height of a painting, seen from as far as this many of it
+
+GLOWS = {'fire': (5, 58)}  # hues of what shines by itself
+SKY = {'fire': 0.46}  # share of the height above which nothing does
 
 
 def facing(near, horizon):
@@ -41,10 +45,19 @@ def facing(near, horizon):
     return normal / np.linalg.norm(normal, axis=2, keepdims=True)
 
 
-def save(name, normal):
+def glowing(place, picture):
+    hue, strong, bright = np.moveaxis(cv2.cvtColor(np.asarray(picture, np.float32) / 255, cv2.COLOR_RGB2HSV), 2, 0)
+    from_, to = GLOWS.get(place, (0, 0))
+    if from_ == to: return np.zeros_like(hue)
+    there = np.clip((strong - 0.6) / 0.2, 0, 1) * np.clip((bright - 0.62) / 0.25, 0, 1) * ((hue > from_) & (hue < to))
+    there[: int(SKY.get(place, 0) * len(there))] = 0  # an evening sky has the same colours
+    return cv2.GaussianBlur(there.astype(np.float32), (0, 0), 1.5)
+
+
+def save(name, normal, glow):
     h, w = normal.shape[:2]
-    small = cv2.resize(normal.astype(np.float32), (w // SMALLER, h // SMALLER), interpolation=cv2.INTER_AREA)
-    Image.fromarray(np.round(small * 127 + 128).clip(0, 255).astype(np.uint8)).save(DEEP / f'{name}-shape.webp', quality=82, method=6)
+    small = cv2.resize(np.dstack([normal[..., :2] * 127 + 128, glow * 255]).astype(np.float32), (w // SMALLER, h // SMALLER), interpolation=cv2.INTER_AREA)
+    Image.fromarray(np.round(small).clip(0, 255).astype(np.uint8)).save(DEEP / f'{name}-shape.webp', quality=82, method=6)
 
 
 def shape(model, place):
@@ -54,8 +67,8 @@ def shape(model, place):
     horizon = json.loads((DEEP / f'{place}.json').read_text())['horizon']
     near, behind = places.nearness(model, whole), places.nearness(model, plate.convert('RGB'))
     top = np.percentile(near, 99.8)
-    save(f'{place}-near', facing(near / top, horizon))
-    save(f'{place}-behind', facing(behind / top, horizon))
+    save(f'{place}-near', facing(near / top, horizon), glowing(place, whole))
+    save(f'{place}-behind', facing(behind / top, horizon), glowing(place, plate.convert('RGB')))
     print(place, [round((DEEP / f'{place}-{layer}-shape.webp').stat().st_size / 1024) for layer in ('near', 'behind')], 'KB')
 
 

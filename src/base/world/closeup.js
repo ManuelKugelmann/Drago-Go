@@ -23,6 +23,7 @@ const LIVE_ASPECT = 1.5;
 const EDGE = 8; // px that stay free around the bubbles
 const PICTURE_GAP = 14; // ms from picture to picture at least: about sixty a second, also on a faster screen
 const NARROW = 190; // px a bubble needs, so that its lines do not break after every word
+const WIDE = 0.9; // how far it opens its mouth for a berry
 const FADE_MS = 300; // as .world in world.css
 const SUN = { day: 1, dusk: 0.65, night: 0.35 }; // how full the magic sun is
 
@@ -32,7 +33,7 @@ const button = (className, label) => Object.assign(element('button', className),
  * host: the screen it lies in. world: of data/worlds.js. friend, others: who comes and who lies in the nests behind.
  * kind: what sort of dragon it is, in words. look: { mood, growth } of the live dragon. time: 'day', 'dusk' or 'night'.
  * near: resolves when the camera has come up to the cavern and its world may show.
- * onWish(wish, button), onLeave(): what happens on a tap.
+ * onWish(wish, button, from), onLeave(): what happens on a tap (from: bubbles.js).
  * -> { node, stand, say(text) (with its mouth full; it speaks with the next show()), show({ resident, line, look, wishes, time }), action(name), pause(on), leave(), drop() }
  *    or null where no world can be drawn. stand: an element that lies over the dragon on the screen (for berries and
  *    hearts). leave() resolves outside again; drop() takes everything away at once.
@@ -140,7 +141,7 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
             growth.show(resident, condition.show(resident, Date.now()));
             says.textContent = line;
             if (line !== spoken) speak(live, spoken = line);
-            row.replaceChildren(...wishBubbles(wishes, onWish));
+            row.replaceChildren(...wishBubbles(wishes, onWish, { screen: node, dragon: stand, mouth: (open) => live.set({ mouth: open ? WIDE : null }) }));
             if (at === 1) place();
         },
         action(what) { live.action(what); },

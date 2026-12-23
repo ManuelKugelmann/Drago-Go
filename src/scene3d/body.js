@@ -1,7 +1,7 @@
 // A painted place with depth of its own: its pictures and numbers from public/art/deep/ (scripts/cut-places.py), hung up on a stage.
 import { artPath, numbersPath } from '../art.js';
 import { fidelity } from '../fidelity.js';
-import { letGo, unpacked } from '../unpacked.js';
+import { letGo, pointsOf, unpacked } from '../unpacked.js';
 import { solidOf } from './apart.js';
 import { reliefMesh, unpackLayer } from './relief.js';
 
@@ -38,12 +38,7 @@ export function hangBody(stage, numbers, { near, behind, nearShape, behindShape 
 
 // How solid a picture is around a point: looked up in a copy as small as the net of the place.
 function solidIn(picture, { columns, rows }) {
-    const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
-    canvas.width = columns;
-    canvas.height = rows;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(picture, 0, 0, columns, rows);
-    const { data } = ctx.getImageData(0, 0, columns, rows), cell = (share, count) => Math.min(count - 1, Math.floor(share * count));
+    const data = pointsOf([picture], columns, rows), cell = (share, count) => Math.min(count - 1, Math.floor(share * count));
     return (u, v) => data[(cell(v, rows) * columns + cell(u, columns)) * 4 + 3] / 255;
 }
 

@@ -49,6 +49,7 @@
     text-align: center;
 }
 .world-wishes .world-wish:nth-child(2) { margin-top: 10px; }
+.world-wishes .world-basket { touch-action: none; } /* a berry can be taken out of it */
 .world-wish svg {
     display: block;
     width: auto;

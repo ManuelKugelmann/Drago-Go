@@ -18,5 +18,15 @@ export async function unpacked(address) {
 /** Gives the room back at once instead of some time later. */
 export const letGo = (picture) => picture?.close?.();
 
+/** The points of a small copy of these pictures, laid over each other: four bytes each, a row after the other. */
+export function pointsOf(pictures, width, height) {
+    const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
+    canvas.width = width;
+    canvas.height = height;
+    ctx.imageSmoothingQuality = 'high';
+    for (const picture of pictures) ctx.drawImage(picture, 0, 0, width, height);
+    return ctx.getImageData(0, 0, width, height).data;
+}
+
 /** Width and height of either kind. */
 export const sizeOf = (picture) => [picture.naturalWidth ?? picture.width, picture.naturalHeight ?? picture.height];

@@ -112,7 +112,7 @@ function drawRock(rock, layout, { unit, lights }) {
 
 /**
  * Opens the home over the map. Resolves when the child leaves through the cave mouth.
- * berry: the child comes from the basket on the map and has a berry in its hand for the dragon it taps.
+ * berry: the child comes from the basket on the map: the way leads straight to the dragon that wants a berry most.
  */
 export async function openBase({ berry = false } = {}) {
     const keeper = await createKeeper({ load, update, earnStars, emit });
@@ -297,7 +297,7 @@ export async function openBase({ berry = false } = {}) {
                         if (work) sign.insertAdjacentHTML('beforeend', kitMark('star', '⭐'));
                         node.append(sign);
                         if (work) node.classList.toggle('base-ready', isOpen(home, work.id));
-                        if (id === 'basket') carryBerries(node, { screen, canCarry: () => !busy && keeper.food() > 0 && residents.length > 0, dropped: berryDropped }); // first, so the end of a carry is not taken for a tap
+                        if (id === 'basket') carryBerries(node, { screen, canCarry: () => !busy && keeper.food() > 0 && residents.length > 0, at: berryAt, give: (place, from) => { if (place.id === gone) tell(goneLine()); else feedDragon(place.id, from); }, missed: () => tell(TEXTS.pickDragonToFeed) }); // first, so the end of a carry is not taken for a tap
                         node.addEventListener('click', (event) => { event.stopPropagation(); showSign(node); if (work) explore(work); else tapThing(id); });
                         things.set(work ? `rubble/${work.id}` : id, node);
                     } else {
@@ -463,8 +463,8 @@ export async function openBase({ berry = false } = {}) {
             });
         }
 
-        const grant = ({ kind, id }, button) => {
-            if (kind === 'berry') feedDragon(chosen, middleOf(button));
+        const grant = ({ kind, id }, button, from = middleOf(button)) => {
+            if (kind === 'basket') { if (keeper.food() > 0) feedDragon(chosen, from); else showPartner(TEXTS.berriesOutside); }
             else if (kind === 'task') learnWith(chosen);
             else if (kind === 'adventure') adventureWith(chosen);
             else playWith(chosen, gamesFor(residentOf(chosen).friend, keeper.grade).find((game) => game.id === id));
@@ -481,7 +481,7 @@ export async function openBase({ berry = false } = {}) {
                 line: (well ? TEXTS.cured : reply) ?? (resident.rested && resident.mood === 'happy' ? RESTED_TEXT : resident.says),
                 look: optionsOf(resident),
                 resting: needSigns(resident).resting,
-                wishes: wishes(resident, games.map((game) => game.id), today()).map((wish) => ({ ...wish, name: games.find((game) => game.id === wish.id)?.name })),
+                wishes: wishes(resident, games.map((game) => game.id), today()).map((wish) => ({ ...wish, food: keeper.food(), name: games.find((game) => game.id === wish.id)?.name })),
             });
         }
 
@@ -687,11 +687,10 @@ export async function openBase({ berry = false } = {}) {
             return { ...place, x: (at.left + at.width / 2 - box.left) / unit };
         });
 
-        // A berry carried from the basket and let go on a dragon feeds it.
-        function berryDropped(x, y) {
+        // A berry carried from the basket and let go on a dragon, or thrown to it, feeds it.
+        function berryAt(x, y) {
             const box = world.getBoundingClientRect();
-            const place = nearestPlace(standing(box), (x - box.left) / unit, (y - box.top) / unit, DROP_REACH, (one) => boxOf(residentOf(one.id).friend.growth) * 0.6);
-            if (place?.id === gone) tell(goneLine()); else if (place) feedDragon(place.id, { x, y }); else tell(TEXTS.pickDragonToFeed);
+            return nearestPlace(standing(box), (x - box.left) / unit, (y - box.top) / unit, DROP_REACH, (one) => boxOf(residentOf(one.id).friend.growth) * 0.6);
         }
 
         world.addEventListener('click', () => {
@@ -717,7 +716,8 @@ export async function openBase({ berry = false } = {}) {
         }
         watcher.observe(screen);
         showSigns(WELCOME_SECONDS);
-        if (berry) tapThing('basket');
+        const hungry = berry && keeper.food() > 0 && [wantsBerry(residents), ...residents].find((one) => one && one.friend.id !== gone);
+        if (hungry) meet(hungry.friend.id);
         screen.tabIndex = -1;
         screen.focus({ preventScroll: true });
     });

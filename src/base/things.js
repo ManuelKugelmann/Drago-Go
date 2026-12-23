@@ -159,4 +159,4 @@ export function thingSvg(id, state) {
 }
 
 /** The picture in a wish bubble. wish: { kind, id? } as in wishes.js */
-export const wishSvg = ({ kind, id }) => ({ berry: () => thingSvg('berry'), task: () => thingSvg('slate'), adventure: () => thingSvg('map'), game: () => thingSvg('toy', { game: id }) })[kind]();
+export const wishSvg = ({ kind, id, food }) => ({ basket: () => thingSvg('basket', { food }), task: () => thingSvg('slate'), adventure: () => thingSvg('map'), game: () => thingSvg('toy', { game: id }) })[kind]();

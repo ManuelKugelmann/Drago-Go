@@ -5,6 +5,7 @@
 import { fidelity } from '../fidelity.js';
 import { sizeOf } from '../unpacked.js';
 import { project } from './maths.js';
+import { SHINE, setShine, sunFrom } from './shine.js';
 
 const SURFACE_VERTEX = `
 attribute vec3 a_position;
@@ -42,20 +43,27 @@ uniform mat4 u_matrix;
 uniform vec3 u_at, u_right;
 uniform vec3 u_size; // width, height, share of the height that hangs below the feet
 varying vec2 v_uv;
+varying vec3 v_at;
 void main() {
     vec3 place = u_at + u_right * a_corner.x * u_size.x + vec3(0.0, 1.0, 0.0) * (a_corner.y - u_size.z) * u_size.y;
     gl_Position = u_matrix * vec4(place, 1.0);
     v_uv = vec2(a_corner.x + 0.5, 1.0 - a_corner.y);
+    v_at = place;
 }`;
 
+// u_from_...: the colours of the place around the thing (around.js). u_shape: its form (blown.js); without one it is taken for a round thing.
 const SHEET_FRAGMENT = `
 precision mediump float;
-uniform sampler2D u_picture;
+uniform sampler2D u_picture, u_shape;
+uniform float u_shaped, u_much, u_side; // it has a form; how much light falls anew; -1: the picture is mirrored
+uniform vec3 u_from_up, u_from_down, u_from_left, u_from_right;
 uniform vec4 u_haze; // colour of the air and how much of it lies over the picture
 uniform float u_glow; // 1: the picture is light and only makes brighter what lies behind it
 uniform vec3 u_foot; // share of its height, wobbles across, softness: so high up it runs out into the ground, not in a straight line
 ${LIT}
+${SHINE}
 varying vec2 v_uv;
+varying vec3 v_at;
 void main() {
     vec4 color = texture2D(u_picture, v_uv);
     if (u_foot.x > 0.0) {
@@ -63,7 +71,15 @@ void main() {
         color *= smoothstep(0.0, u_foot.z, (1.0 - v_uv.y) / u_foot.x - tuft * (1.0 - u_foot.z));
     }
     if (color.a < 0.02) discard;
-    gl_FragColor = vec4(lit(color, mix(color.rgb, u_haze.rgb * color.a, u_haze.a)), color.a * (1.0 - u_glow));
+    vec3 seen = color.rgb, lamps = vec3(0.0);
+    if (u_much > 0.0) {
+        vec3 faces = u_shaped > 0.5 ? facesOf(texture2D(u_shape, v_uv).rg) : normalize(vec3((v_uv.x - 0.5) * 1.5, (0.5 - v_uv.y) * 0.8, 0.8));
+        faces.x *= u_side;
+        vec2 to = u_shaped > 0.5 ? clamp(vec2(0.5) + faces.xy * 0.5 + (v_uv * vec2(1.0, -1.0) + vec2(-0.5, 0.5)) * 0.6, 0.0, 1.0) : vec2(v_uv.x, 1.0 - v_uv.y);
+        seen *= turned(color.rgb, faces, u_much) * mix(u_from_down, u_from_up, to.y) * mix(u_from_left, u_from_right, to.x);
+        lamps = lamplight(color.rgb, faces, v_at) * color.a;
+    }
+    gl_FragColor = vec4(min(lit(color, mix(seen, u_haze.rgb * color.a, u_haze.a)) + lamps, color.a), color.a * (1.0 - u_glow));
 }`;
 
 const PANEL_VERTEX = `
@@ -100,21 +116,18 @@ void main() { v_at = a_position + u_move; gl_Position = u_matrix * vec4(v_at, 1.
 const FORMED = `
 uniform vec4 u_forms;
 uniform vec2 u_step;
-uniform vec3 u_sun;
 uniform vec3 u_eye;
-uniform sampler2D u_shape; // which way every spot faces, where the painting has such a picture (scripts/shape-places.py)
-uniform vec3 u_painted; // where the painter's own light comes from
+uniform sampler2D u_shape; // which way every spot faces, and in blue how much it shines by itself, where the painting has such a picture (scripts/shape-places.py)
 uniform float u_shaped; // 1: it has one. Then the painting is as it was painted while the sun stands where the painter had it, and is lit anew when it does not
-float high(vec2 uv) { return dot(texture2D(u_picture, uv).rgb, vec3(0.3, 0.59, 0.11)); }
+uniform float u_pulse; // how strongly what shines by itself does so right now, around 1
+${SHINE}
+float high(vec2 uv) { return brightness(texture2D(u_picture, uv).rgb); }
 vec3 formed(vec4 color, vec2 uv, vec3 at) {
     if (u_forms.x <= 0.0) return color.rgb;
     if (u_shaped > 0.5) {
-        vec3 faces = normalize(texture2D(u_shape, uv).rgb * 2.0 - 1.0);
-        float spark = pow(max(0.0, dot(faces, normalize(u_sun + normalize(u_eye - at)))), u_forms.z);
-        // only what faces sideways: ground and sky have the colour of the hour already
-        float more = clamp(1.0 + 0.5 * u_forms.x * faces.x * (u_sun.x - u_painted.x), 0.7, 1.4), bright = dot(color.rgb, vec3(0.3, 0.59, 0.11)) / max(color.a, 0.01);
-        if (more > 1.0) more = 1.0 + (more - 1.0) * (1.0 - smoothstep(0.35, 0.95, bright)); // what is bright already does not burn out
-        return color.rgb * more + color.a * u_forms.y * spark * smoothstep(0.1, 0.5, bright) * (1.0 - bright);
+        vec3 faces = facesOf(texture2D(u_shape, uv).rg);
+        float spark = pow(max(0.0, dot(faces, normalize(u_sun + normalize(u_eye - at)))), u_forms.z), bright = brightness(color.rgb) / max(color.a, 0.01);
+        return color.rgb * turned(color.rgb, faces, u_forms.x) + color.a * u_forms.y * spark * smoothstep(0.1, 0.5, bright) * (1.0 - bright);
     }
     vec2 x = vec2(u_step.x, 0.0), y = vec2(0.0, u_step.y);
     vec3 normal = normalize(vec3((vec2(high(uv - x), high(uv + y)) - vec2(high(uv + x), high(uv - y))) * u_forms.x, 1.0));
@@ -140,11 +153,15 @@ void main() {
     vec4 color = texture2D(u_picture, v_uv) * v_color;
     if (color.a < u_solid) discard;
     vec3 seen = lit(color, formed(color, v_uv, v_at));
+    if (u_shaped > 0.5 && u_forms.x > 0.0) {
+        vec3 shape = texture2D(u_shape, v_uv).rgb;
+        seen = mix(seen + lamplight(color.rgb, facesOf(shape.rg), v_at) * color.a, color.rgb * u_pulse, shape.b);
+    }
     gl_FragColor = vec4(mix(seen, u_haze * color.a, smoothstep(u_air.x, u_air.y, v_far)), color.a * (1.0 - u_glow));
 }`;
 
-const unit = (way) => { const long = Math.hypot(...way); return way.map((one) => one / long); };
 const NO_FORMS = [0, 0, 0, 0], STEP_PX = 1.5; // how far apart in the picture two spots are that make a slope
+const EVEN = Object.fromEntries(['up', 'down', 'left', 'right'].map((side) => [side, [1, 1, 1]]));
 const PLAIN = [1, 1, 1, 0], lightFrom = ([r, g, b, faded = 0]) => [r, g, b, faded];
 
 function program(gl, vertex, fragment) {
@@ -172,6 +189,9 @@ function program(gl, vertex, fragment) {
  *   forms({ sun, deep, sheen, gloss })   what is painted on the meshes has a form (data/light.js): sun: where the light comes from, [right, up, towards the child];
  *                                    deep: how high the painted forms are, with a picture of the shape 0 .. 1, how much of the new light; sheen, gloss: how strong and
  *                                    how small the shine is; painted: where the painter's light comes from
+ *   around({ up, down, left, right })   the colours of the place, as factors (around.js): sheets with a `form` take them on
+ *   lamps([{ at, color, strength, reach }], pulse)   what shines near by, three at most (shine.js): it lights the meshes with a shape and the sheets with a `form`;
+ *                                    pulse: how strongly what shines by itself in the paintings does so right now, around 1
  *   surface(key, corners, picture, projector)   a flat four-cornered piece of the world; projector = { view, sheet, fade }:
  *                                    fade: how far down the picture it begins to run out (0.8 unless given; 1: not at all)
  *   panel(key, corners, picture, [u0, v0, u1, v1])   a flat piece with its own picture (or the given part of it) on it;
@@ -189,7 +209,8 @@ function program(gl, vertex, fragment) {
  *                                    glow: 1 for something that shines (a sun, a spark);
  *                                    foot: so high up, in the world's units, it runs out unevenly into the ground; tufts: in tufts, as in grass;
  *                                    light: its own light instead of the one that lies on everything;
- *                                    shared: many sheets show this picture and it never changes
+ *                                    shared: many sheets show this picture and it never changes;
+ *                                    form: light falls on it, 'round' or a picture of which way its spots face (blown.js), none: it stays as it is
  *   repaint(key)                     the picture of a sheet has changed (a live canvas)
  *   dispose()
  *   draw(bare)                       bare: only the sheets marked `always` and nothing else (the place is something else,
@@ -205,7 +226,7 @@ export function createStage(canvas) {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, 0, 0.5, 0, -0.5, 1, 0.5, 1]), gl.STATIC_DRAW);
     const surfaces = new Map(), panels = new Map(), meshes = new Map(), sheets = new Map(), textures = new Map();
     const textureOf = (picture) => textures.get(picture) ?? textures.set(picture, texture(picture)).get(picture); // one per picture, however many panels and surfaces show it
-    let view = null, light = PLAIN, air = { color: [1, 1, 1], reach: [1e6, 1e7] }, forms = null;
+    let view = null, light = PLAIN, air = { color: [1, 1, 1], reach: [1e6, 1e7] }, forms = null, around = EVEN, lamps = [], pulse = 1;
 
     function texture(picture) {
         const made = gl.createTexture();
@@ -239,7 +260,12 @@ export function createStage(canvas) {
         gl.uniform3f(meshProgram.uniform('u_haze'), ...air.color);
         gl.uniform2f(meshProgram.uniform('u_air'), ...air.reach);
         const formed = forms && fidelity() !== 'light';
-        if (formed) { gl.uniform3f(meshProgram.uniform('u_sun'), ...forms.sun); gl.uniform3f(meshProgram.uniform('u_painted'), ...forms.painted); gl.uniform3f(meshProgram.uniform('u_eye'), ...view.eye); gl.uniform1i(meshProgram.uniform('u_shape'), 1); }
+        if (formed) {
+            setShine(gl, meshProgram.uniform, forms, lamps);
+            gl.uniform3f(meshProgram.uniform('u_eye'), ...view.eye);
+            gl.uniform1i(meshProgram.uniform('u_shape'), 1);
+            gl.uniform1f(meshProgram.uniform('u_pulse'), pulse);
+        }
         gl.enable(gl.DEPTH_TEST);
         const places = [['a_position', 3, 0], ['a_uv', 2, 12], ['a_color', 4, 20]].map(([name, size, from]) => [meshProgram.attribute(name), size, from]);
         for (const [place] of places) gl.enableVertexAttribArray(place);
@@ -322,6 +348,12 @@ export function createStage(canvas) {
         gl.enableVertexAttribArray(corner);
         gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
         gl.depthMask(false); // see-through edges: drawn far to near instead of written into the depth
+        const formed = !bare && forms && fidelity() !== 'light';
+        if (formed) {
+            setShine(gl, sheetProgram.uniform, forms, lamps);
+            gl.uniform1i(sheetProgram.uniform('u_shape'), 1);
+            for (const [side, color] of Object.entries(around)) gl.uniform3f(sheetProgram.uniform(`u_from_${side}`), ...color);
+        }
         const front = !bare && [...meshes.values()].some((one) => one.front && one.at); // then only that is left in the depth
         const order = [...sheets.values()].filter((one) => !bare || one.always).sort((a, b) => project(view, b.at).depth - project(view, a.at).depth);
         for (const one of order) {
@@ -332,6 +364,10 @@ export function createStage(canvas) {
             gl.uniform1f(sheetProgram.uniform('u_glow'), one.glow);
             gl.uniform3f(sheetProgram.uniform('u_foot'), one.foot / one.height, one.width * (one.tufts ? 34 : 9), one.tufts ? 0.35 : 0.7);
             gl.uniform4f(sheetProgram.uniform('u_light'), ...(one.glow ? PLAIN : one.light ?? light));
+            gl.uniform1f(sheetProgram.uniform('u_much'), formed && one.form ? forms.how[0] : 0);
+            gl.uniform1f(sheetProgram.uniform('u_shaped'), one.shape ? 1 : 0);
+            gl.uniform1f(sheetProgram.uniform('u_side'), Math.sign(one.width));
+            if (one.shape && formed) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, one.shape); gl.activeTexture(gl.TEXTURE0); }
             gl.bindTexture(gl.TEXTURE_2D, one.texture);
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         }
@@ -341,7 +377,9 @@ export function createStage(canvas) {
     return {
         look(next) { view = next; },
         light(colour) { light = lightFrom(colour); },
-        forms({ sun, painted = sun, deep, sheen = 0, gloss = 20 }) { forms = { sun: unit(sun), painted: unit(painted), how: [deep, sheen, gloss, 0] }; },
+        forms({ sun, painted = sun, deep, sheen = 0, gloss = 20 }) { forms = { ...sunFrom(sun, painted), how: [deep, sheen, gloss, 0] }; },
+        around(colors) { around = colors; },
+        lamps(list, now = 1) { lamps = list; pulse = now; },
         surface(key, points, picture, projector) {
             const buffer = gl.createBuffer();
             gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -373,11 +411,11 @@ export function createStage(canvas) {
         },
         move(key, at) { const one = meshes.get(key); if (one) one.at = at; },
         air(color, near, far) { air = { color, reach: [near, far] }; },
-        sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0, foot = 0, tufts = false, light: own = null, shared = false }) {
+        sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0, foot = 0, tufts = false, light: own = null, shared = false, form = null }) {
             const known = sheets.get(key);
             const made = shared ? sharedOf(picture) : known?.picture === picture ? known.texture : texture(picture);
             if (known && known.texture !== made && !known.shared) gl.deleteTexture(known.texture);
-            sheets.set(key, { at, width, height, below, picture, onTop, always, haze, glow, foot, tufts, light: own && lightFrom(own), shared, texture: made });
+            sheets.set(key, { at, width, height, below, picture, onTop, always, haze, glow, foot, tufts, light: own && lightFrom(own), shared, form, shape: form && form !== 'round' ? textureOf(form) : null, texture: made });
         },
         repaint(key) {
             const one = sheets.get(key);

@@ -2,6 +2,8 @@
 // A game without a line of its own is wished for by its name.
 export const WISH_LINES = {
     berry: 'Eine Beere, bitte!',
+    basket: 'Beeren',
+    empty: 'Der Korb ist leer',
     task: 'Eine Aufgabe, ja?',
     adventure: 'Auf ins Abenteuer!',
     pyramid: 'Zahlen stapeln!',
@@ -20,5 +22,5 @@ export const WISH_LINES = {
     ember: 'Funken sammeln!',
 };
 
-/** wish: { kind, id? } as in base/wishes.js; name: what the game is called */
-export const wishLine = ({ kind, id, name }) => WISH_LINES[id ?? kind] ?? name;
+/** wish: { kind, id?, wanted? } as in base/wishes.js; name: what the game is called; food: how many berries are in the basket */
+export const wishLine = ({ kind, id, name, wanted, food }) => WISH_LINES[kind === 'basket' && (food === 0 ? 'empty' : wanted && 'berry') || (id ?? kind)] ?? name;

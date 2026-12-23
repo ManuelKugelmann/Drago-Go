@@ -5,8 +5,10 @@ import { PLACES, STAGE } from '../data/meetings.js';
 import { bodyNumbers, bodyPictures, hangBody, letBodyGo } from '../scene3d/body.js';
 import { windowCamera } from '../scene3d/maths.js';
 import { hangRelief } from '../scene3d/relief.js';
-import { letGo, sizeOf, unpacked } from '../unpacked.js';
+import { aroundOf } from '../scene3d/around.js';
+import { letGo, pointsOf, sizeOf, unpacked } from '../unpacked.js';
 
+const SMALL = [24, 42]; // points of the painting that are enough to know its colours
 const FLOOR_WIDE = 40; // how far floor and wall go to each side, world units
 const MIRRORED = 1.3; // the window may be so much wider than the painting; a wider one would show the mirror image beside it
 const TALLEST = 6.6; // the painting is at least so high in the plane of the dragon: beside a small one a tree stays a tree
@@ -55,6 +57,7 @@ function hangFlat(stage, painting, floor, lamps) {
  *   hang(stage, { floor, lamps }) -> { wide: how wide the painting is in the plane z = 0, things: triangles of what stands near in it (scene3d/apart.js) }. floor: where the ground begins in the flat painting (0 top .. 1 bottom);
  *                                        lamps: picture of what shines on it, or null
  *   widen(seen)                          the window is wider now, because the phone was turned; -> as hang, null where nothing changed
+ *   around()                             the colours of the place around what stands in it (scene3d/around.js)
  *   letGo()
  * }
  */
@@ -74,6 +77,7 @@ export async function loadBackdrop(id, art, seen, relit = false) {
             hungFor = now;
             return again?.();
         },
+        around: () => aroundOf(pointsOf(body ? [body.pictures.behind, body.pictures.near] : [painting], ...SMALL), ...SMALL),
         letGo() { if (body) letBodyGo(body.pictures); else letGo(painting); },
     };
 }

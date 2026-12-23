@@ -6,9 +6,13 @@ Ein Drachen-Lernspiel für Android-Handys. Läuft im Browser und lässt sich als
 |---|---|---|
 | **Release** | https://manuelkugelmann.github.io/Drago-Go/ | `main` |
 | **Dev** | https://manuelkugelmann.github.io/Drago-Go/dev/ | `dev` |
+| **Dev, garantiert neu** | https://manuelkugelmann.github.io/Drago-Go/dev/fresh.html | `dev` |
 
 Auf dem Handy in Chrome öffnen und **App installieren** antippen (oder Menü ⋮ → „Zum Startbildschirm hinzufügen“).
 Release und Dev lassen sich nebeneinander installieren und haben getrennte Spielstände.
+
+**Zeigt der Browser noch eine alte Version?** Der Link „garantiert neu“ wirft die gespeicherte Kopie des Spiels weg und holt die
+neueste. Spielstand und Karten bleiben. Im Testmodus: [`fresh.html?test`](https://manuelkugelmann.github.io/Drago-Go/dev/fresh.html?test).
 
 Am Schreibtisch ausprobieren, ohne GPS: [Dev im Testmodus](https://manuelkugelmann.github.io/Drago-Go/dev/?test) –
 man startet in einem Park und läuft, indem man auf die Karte tippt.

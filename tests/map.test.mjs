@@ -437,8 +437,8 @@ test('orbit: a finger turns and tilts the view, within limits', async () => {
     assert.ok(Math.abs(round - -140) < 0.001, 'wraps round the back');
 });
 
-test('encounter scene: the surroundings decide, the dragon’s home is the fallback', async () => {
-    const { sceneFromTerrain, sceneFor } = await import('../src/encounter/place.js');
+test('encounter scene: a place like the surroundings on the map, never a fantastic one', async () => {
+    const { sceneFromTerrain, sceneOf, sceneAt } = await import('../src/encounter/place.js');
     const { SCENES } = await import('../src/data/scenes.js');
     assert.equal(sceneFromTerrain([{ layer: 'landcover', class: 'wood' }]), 'forest');
     assert.equal(sceneFromTerrain([{ layer: 'transportation', class: 'path' }, { layer: 'water' }]), 'water');
@@ -449,9 +449,15 @@ test('encounter scene: the surroundings decide, the dragon’s home is the fallb
     assert.equal(sceneFromTerrain([{ layer: 'landuse', class: 'residential' }]), 'town');
     assert.equal(sceneFromTerrain([{ layer: 'transportation', class: 'minor' }]), null);
     assert.equal(sceneFromTerrain(undefined), null);
-    assert.equal(sceneFor([{ layer: 'landcover', class: 'wood' }], 'ice', SCENES), 'forest', 'an ice dragon met in the wood');
-    assert.equal(sceneFor([], 'ice', SCENES), 'ice', 'nothing known: its home');
-    assert.equal(sceneFor([], 'unknown', SCENES), 'meadow');
+    assert.equal(sceneFromTerrain([{ layer: 'landcover', class: 'sand' }]), null, 'no desert on a playground');
+    assert.equal(sceneFromTerrain([{ layer: 'landcover', class: 'ice' }]), 'mountain');
+    const wood = [{ layer: 'landcover', class: 'wood' }], grass = [{ layer: 'landcover', class: 'grass' }], river = [{ layer: 'water' }], homes = [{ layer: 'landuse', class: 'residential' }];
+    assert.equal(sceneOf(wood, [river]), 'forest');
+    assert.equal(sceneOf(grass, [homes, river]), 'water', 'on the bank');
+    assert.equal(sceneOf(grass, [homes, homes]), 'meadow');
+    assert.equal(sceneOf([], [grass, homes, homes]), 'town', 'a road: what most of its surroundings are');
+    assert.equal(sceneOf(null, [null]), 'meadow', 'nothing known');
+    assert.equal(sceneAt({ under: (lat) => (lat > 48.0001 ? river : grass) }, 48, 11), 'water');
     for (const [id, scene] of Object.entries(SCENES)) {
         assert.equal(scene.sky.length, 2, id);
         assert.ok(scene.floor > 0.3 && scene.floor <= 0.75, `${id}: the ground line is somewhere in the middle of the picture`);

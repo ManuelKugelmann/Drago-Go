@@ -3,6 +3,8 @@
 import '../base/world/bubbles.css';
 import './encounter.css';
 import { throwBerry, showHearts, middleOf } from '../base/feeding.js';
+import { TEXTS } from '../data/base.js';
+import { FULL_REPLY } from '../home/keeper.js';
 import { loadThings } from '../base/painted.js';
 import { besideTop, fitWords, wishBubbles } from '../base/world/bubbles.js';
 import { START_FOOD, useFood } from '../care/food.js';
@@ -34,7 +36,7 @@ import { createTaskPanel } from './taskPanel.js';
 
 const PRAISE = ['Richtig!', 'Super!', 'Genau!', 'Toll gemacht!'];
 const PRAISE_MS = 900; // the right answer is seen before the task goes away
-const EAT_MS = 3400;
+const EAT_MS = 3400, WIDE = 0.9; // how far it opens its mouth for a berry
 const STARTLE_MS = 500; // the small jump before it runs off
 const PEEK_EVERY_MS = 4600; // a hidden dragon stretches and looks about
 const MOVES = { hello: 'wave', found: 'happy', played: 'play' }; // what it does with its body when it says that
@@ -50,8 +52,9 @@ const one = (list) => list[Math.floor(Math.random() * list.length)];
  * first: the first friend of all – it does not hide. returning: one of the child's own dragons, met on its trip – it
  * comes home, it does not join anew. scene: id from src/data/scenes.js – the surroundings on the map; without it the
  * dragon's own home is shown. flat: the map has found the phone slow – no place in depth.
+ * treat: the child has thrown it a berry from the map: it comes at once and eats.
  */
-export async function startEncounter(dragon, { first = false, scene = dragon.category, returning = false, flat = false } = {}) {
+export async function startEncounter(dragon, { first = false, scene = dragon.category, returning = false, flat = false, treat = false } = {}) {
     loadThings(); // the wishes come a little later: their pictures are there by then
     const [grade, cameraWanted, basket] = await Promise.all([load('grade', 1), load('encounterCamera', false), load('food', START_FOOD)]);
     const id = [FORCED_PLACE, scene].find((each) => SCENES[each]) ?? 'meadow';
@@ -142,11 +145,11 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         let game = one(gamesFor(dragon, grade));
         function showWishes() {
             const wishes = joined || asking || state.peeps ? [] : [
+                { kind: 'basket', food: berries, wanted: !fed },
                 { kind: 'task' },
-                ...(!fed && berries > 0 ? [{ kind: 'berry' }] : []),
                 ...(game ? [{ kind: 'game', id: game.id, name: game.name }] : []),
             ];
-            row.replaceChildren(...wishBubbles(wishes, (wish, button) => { if (!busy) ({ task: ask, berry: () => feed(button), game: play })[wish.kind](); }));
+            row.replaceChildren(...wishBubbles(wishes, (wish, button, from = middleOf(button)) => { if (!busy) ({ task: ask, basket: () => feed(from), game: play })[wish.kind](); }, { screen: sheet, dragon: tap, mouth: (open) => live?.set({ mouth: open ? WIDE : null }) }));
             tap.setAttribute('aria-label', state.peeps ? 'Da guckt jemand hervor!' : dragon.name);
             lay();
         }
@@ -185,6 +188,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 peeking = setInterval(() => live?.action('peek'), PEEK_EVERY_MS);
             }
             showWishes();
+            if (treat && !joined) { treat = false; feed(middleOf(row.querySelector('.world-basket'))); }
         }
         const found = () => { if (!busy && state.peeps) follow(next(state, 'found', Math.random)); };
         tap.addEventListener('click', () => {
@@ -251,12 +255,17 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             }
         }
 
-        async function feed(button) {
+        async function feed(from) {
+            if (fed || berries <= 0) {
+                say(fed ? FULL_REPLY : TEXTS.berriesOutside, { told: !fed });
+                showWishes();
+                return;
+            }
             busy = true;
             fed = true;
             berries = await update('food', START_FOOD, useFood);
             emit('dragon:fed', { friendId: null });
-            await throwBerry(sheet, middleOf(button), holder);
+            await throwBerry(sheet, from, holder);
             showHearts(tap);
             live?.action('eat');
             say(line('fed'), { told: true }); // its mouth is full
@@ -329,7 +338,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         deep.catch((error) => { console.warn(error); return null; }).then((made) => {
             if (closed) { made?.leave(); return; }
             stage = made;
-            const start = begin({ calm: !stage || first || returning || withCamera(), random: Math.random });
+            const start = begin({ calm: !stage || first || returning || treat || withCamera(), random: Math.random });
             if (stage) {
                 canvas.hidden = false;
                 sheet.classList.add('encounter-deep');
