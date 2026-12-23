@@ -13,6 +13,7 @@ const TAU = Math.PI * 2, STANDS = 0.6;
 const LIFT = 0.075, BOB = 0.014, ROCK = 0.035, HIP = 0.3; // a foot rises, the body bobs and rocks, the legs end
 const FLAP = 0.02, WALK_FLAP = 0.05, FLY_FLAP = 0.2, JOY = 0.1; // how far the tip of a wing goes up and down
 const TAIL = 0.05, BREATH = 0.012;
+const FACE = { x: 0, y: 0.8, wide: 0.13, high: 0.11, turn: [0.03, 0.02] }; // from the front: the middle of the face goes along with a look, the edge of the head stays
 
 const ramp = (value, from, to) => { const t = Math.min(1, Math.max(0, (value - from) / (to - from))); return t * t * (3 - 2 * t); };
 
@@ -32,6 +33,11 @@ export function bendView([x, y], view, frame, body) {
     dy += above * walk * gait.bob * BOB * Math.abs(step) - body.short / 800 * ramp(y, 0, HIP) - (mood.low / 800) * above;
     dx += (y * ROCK * walk * (0.5 + gait.rock) * step) - Math.max(0, y - 0.65) * 0.6 * ROCK * walk * step;
     dx += out * BREATH * breath * Math.exp(-(((y - 0.35) / 0.2) ** 2));
+    if (view === 'front') {
+        const near = Math.exp(-(((x - FACE.x) / FACE.wide) ** 2) - ((y - FACE.y) / FACE.high) ** 2);
+        dx += near * FACE.turn[0] * frame.gaze.head[0];
+        dy -= near * FACE.turn[1] * frame.gaze.head[1];
+    }
     dx += TAIL * Math.sin(wag) * (hanging * (1 - y) + raised * 0.5 * y);
     // half from behind the wing beside the raised tail is short: it beats gently, or the tail would go with it
     const spread = view !== 'halfBack' ? ramp(away, 0.13, 0.45) : out < 0 ? ramp(away, 0.1, 0.42) : 0.42 * ramp(out, 0.08, 0.25) * (1 - ramp(out, 0.24, 0.38)) * (1 - ramp(y, 0.66, 0.95));

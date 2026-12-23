@@ -5,6 +5,8 @@ import { RIGGED } from '../src/data/dragonArt.js';
 import { MOODS } from '../src/data/dragonMoods.js';
 import { bodyOf } from '../src/dragons/painted/body.js';
 import { createMotion, frameOf, letTurn, loopFrame, setLook, step } from '../src/dragons/painted/motion.js';
+import { FRONT_EYES } from '../src/data/dragonEyes.js';
+import { lookThrough, netOnEye } from '../src/dragons/painted/eyes.js';
 import { bendView, cellOf, STRIP, VIEWS } from '../src/dragons/painted/views.js';
 
 const near = (a, b) => Math.abs(a - b) < 1e-6;
@@ -60,4 +62,37 @@ test('seen from the front it blinks, from behind nobody sees it', () => {
     assert.equal(cellOf('front', { cell: 'stand', lid: 1 }), 'frontShut');
     assert.equal(cellOf('back', { cell: 'blink', lid: 1 }), 'back');
     for (const view of VIEWS) assert.ok(STRIP.includes(cellOf(view, { cell: 'blink', lid: 1 })));
+});
+
+test('eyes from the front: the pupil moves, the edge of the eye stays, and nothing folds', () => {
+    for (const species of RIGGED) {
+        assert.equal(FRONT_EYES[species].length, 2, species);
+        for (const box of FRONT_EYES[species]) {
+            const net = netOnEye(box), lines = Math.sqrt(net.shares.length), middle = (net.shares.length - 1) / 2;
+            assert.deepEqual(lookThrough(net, box, [0, 0]), net.shares);
+            for (const look of [[1, 0], [-1, 0], [0, 1], [0.8, -0.8]]) {
+                const from = lookThrough(net, box, look);
+                assert.ok(Math.sign(net.shares[middle][0] - from[middle][0]) === Math.sign(look[0]) && Math.sign(net.shares[middle][1] - from[middle][1]) === Math.sign(look[1]));
+                for (let i = 0; i < from.length; i++) {
+                    const c = i % lines, r = Math.floor(i / lines);
+                    if (c === 0 || r === 0 || c === lines - 1 || r === lines - 1) assert.deepEqual(from[i], net.shares[i]);
+                    if (c > 0) assert.ok(from[i][0] > from[i - 1][0]);
+                    if (r > 0) assert.ok(from[i][1] > from[i - lines][1]);
+                }
+            }
+        }
+    }
+});
+
+test('from the front the face turns with a look, the head stays, and nothing folds', () => {
+    for (const growth of [0, 1]) for (const head of [[1, 0], [-1, 0], [0, 1], [0.8, -0.8]]) {
+        const body = bodyOf({ seed: 4 }, { growth, fed: 0.5 }), ahead = { ...loopFrame(0, {}, body), gaze: { eye: [0, 0], head: [0, 0] } }, frame = { ...ahead, gaze: { eye: head, head } };
+        const go = (x, y) => bendView([x, y], 'front', frame, body), by = 0.02, nose = go(0, 0.8), before = bendView([0, 0.8], 'front', ahead, body);
+        if (head[0]) assert.ok((nose[0] - before[0]) * head[0] > 0.01, `${head}`);
+        if (head[1]) assert.ok((before[1] - nose[1]) * head[1] > 0.01, `${head}`);
+        for (let x = -0.3; x <= 0.3; x += 0.03) for (let y = 0.5; y <= 1.05; y += 0.03) {
+            const a = go(x, y), b = go(x + by, y), c = go(x, y + by);
+            assert.ok((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0, `${head} ${x.toFixed(2)} ${y.toFixed(2)}`);
+        }
+    }
 });
