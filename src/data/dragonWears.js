@@ -21,8 +21,8 @@ const UNFIT = {
 
 const HIDES_HORNS = ['cap'];
 
-/** The things a dragon of this species may wear (dragon.look.wears). horns: the ones it has instead of its own (dragon.look.horns), if any. */
-export const thingsFor = (species, { horns } = {}) => Object.keys(DRESSING).filter((thing) => !DRESSING[thing].grows && !UNFIT[species]?.includes(thing) && !(horns && HIDES_HORNS.includes(thing)));
+/** The things a dragon of this species may wear (dragon.look.wears). What was drawn for one kind (drawn: true) no other gets by chance. horns: the ones it has instead of its own (dragon.look.horns), if any. */
+export const thingsFor = (species, { horns } = {}) => Object.keys(DRESSING).filter((thing) => !DRESSING[thing].grows && !DRESSING[thing].drawn && !UNFIT[species]?.includes(thing) && !(horns && HIDES_HORNS.includes(thing)));
 
 /** The horns that suit a dragon of this species (dragon.look.horns). */
 export const hornsFor = (species) => Object.keys(HORNS).filter((name) => !UNFIT[species]?.includes(HORNS[name]));

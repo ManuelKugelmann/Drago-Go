@@ -35,6 +35,13 @@ test('a dragon can wear several things, its horns lie lowest', () => {
     assert.deepEqual(wornBy({ species: 'frostling', look: { wears: 'flower' } }), ['flower']);
 });
 
+test('a thing drawn for one painting is worn on it, and nobody else gets it by chance', (t) => {
+    DRESSING.trialCrest = { ...DRESSING.flower, of: 'frostling', drawn: true };
+    t.after(() => { delete DRESSING.trialCrest; });
+    assert.deepEqual(wornBy({ species: 'frostling', look: { wears: ['trialCrest'] } }), ['trialCrest']);
+    for (const { id } of SPECIES) assert.ok(!thingsFor(id).includes('trialCrest'), id);
+});
+
 test('every kind that uses another painting names one that exists, and a look that exists and suits it', () => {
     for (const { id, painted, look } of SPECIES.filter((kind) => kind.painted || kind.look)) {
         assert.ok(Object.hasOwn(BOXES, painted) && !Object.hasOwn(BOXES, id), id);
@@ -42,6 +49,6 @@ test('every kind that uses another painting names one that exists, and a look th
         assert.deepEqual(rest, {}, id);
         for (const [name, all] of [[element, ELEMENTS], [style, STYLES], [shape, SHAPES], [horns, HORNS], [wings, WINGS]]) assert.ok(name === undefined || Object.hasOwn(all, name), `${id} ${name}`);
         assert.ok(!horns || hornsFor(painted).includes(horns), `${id} ${horns}`);
-        for (const thing of [wears].flat()) assert.ok(Object.hasOwn(DRESSING, thing) && thingsFor(painted, { horns }).includes(thing), `${id} ${thing}`);
+        for (const thing of [wears].flat()) assert.ok(Object.hasOwn(DRESSING, thing) && (DRESSING[thing].drawn ? DRESSING[thing].of === painted : thingsFor(painted, { horns }).includes(thing)), `${id} ${thing}`);
     }
 });
