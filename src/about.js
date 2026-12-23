@@ -3,6 +3,7 @@ import { ABOUT, CREDITS } from './data/credits.js';
 import { diaryEntries } from './diary.js';
 import { fidelity } from './fidelity.js';
 import { speedNote } from './speed.js';
+import { isLasting } from './storage/lasting.js';
 
 /** For adults: something this device has noted down, to pass on by hand. Nothing when there is nothing to tell. */
 function toPassOn(name, about, notes) {
@@ -35,6 +36,7 @@ const faults = () => toPassOn('Fehlerbuch', 'Das ist zuletzt schiefgegangen. Es 
 
 function speed() {
     const lines = speedNote();
+    if (lines.length && isLasting() !== null) lines.unshift(`Spielstand: ${isLasting() ? 'bleibt immer auf dem Gerät' : 'der Browser kann ihn löschen, wenn der Speicher voll ist'}`);
     if (lines.length) lines.unshift(`Grafik: ${fidelity() === 'light' ? 'sparsam' : 'voll'}`);
     return toPassOn('So flüssig läuft das Spiel', 'Gezählt wird nur auf diesem Gerät, seit der letzten neuen Version.', lines);
 }

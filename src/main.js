@@ -1,7 +1,8 @@
 import { setArt } from './art.js';
 import { guardBack } from './back.js';
 import { startDiary } from './diary.js';
-import { emit } from './events.js';
+import { emit, on } from './events.js';
+import { makeLasting } from './storage/lasting.js';
 import './storage/players.css';
 import { getPlayers } from './storage/players.js';
 import { currentName } from './storage/players-value.js';
@@ -65,6 +66,7 @@ Promise.all([import('./dragons/canvas.js'), import('./storage/storage.js'), impo
     let growth = 0.35;
     const [friends, growthBook, care] = await Promise.all([load('friends', []), load('growth', {}), load('care', {})]);
     let mood = 'happy';
+    if (friends.length) makeLasting(); // there is something to lose; the browser may have thought better of it since the last time
     if (friends.length && document.body.contains(stage)) {
         // the dragon that needs the child most comes to the door; otherwise any of them
         const [first] = needing(friends, care, Date.now());
@@ -159,6 +161,7 @@ installButton.addEventListener('click', async () => {
     installPrompt = null;
     installButton.hidden = true;
 });
-window.addEventListener('appinstalled', () => { installButton.hidden = true; });
+window.addEventListener('appinstalled', () => { installButton.hidden = true; makeLasting(); });
+on('friend:new', () => makeLasting());
 
 console.info(`Drago-Go ${__VERSION__} (${__BUILD__})`);
