@@ -10,6 +10,23 @@ export const leaves = (groups, rows) => groups.flatMap((items, group) => {
     return Array.from({ length: of }, (_, part) => ({ group, items: items.slice(part * rows, (part + 1) * rows), part, of }));
 });
 
+/**
+ * Text that runs on over pages. heights: of its pieces, one below the other; room: height of a page; heads: which pieces are headings (true), they never
+ * stand alone at the lower end. A piece that is higher than a page gets one for itself. -> [[index of the first piece, index after the last], ...]
+ */
+export function runOn(heights, room, heads = []) {
+    const pages = [];
+    let first = 0, used = 0;
+    const end = (index) => { pages.push([first, index]); first = index; used = 0; };
+    for (let index = 0; index < heights.length; index++) {
+        const needs = heights[index] + (heads[index] ? heights[index + 1] ?? 0 : 0);
+        if (index > first && used + needs > room) end(index);
+        used += heights[index];
+    }
+    end(heights.length);
+    return pages;
+}
+
 /** Turns a page: change() writes the next one on it. forward: the old one goes over to the left; else the one before comes back from there. */
 export function turnPage(page, forward, change) {
     if (calm()) return change();
