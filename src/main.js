@@ -47,7 +47,7 @@ app.innerHTML = `
         </div>
         <button type="button" id="go">Los geht’s!</button>
         <div class="start-more">
-            <button type="button" id="grade" class="secondary">Meine Klasse ändern</button>
+            <button type="button" id="grade" class="secondary" hidden>Meine Klasse ändern</button>
             <button type="button" id="sound" class="secondary" aria-pressed="true">Töne: an</button>
             <button type="button" id="install" class="secondary" hidden>App installieren</button>
             <button type="button" id="games" class="secondary" hidden>Alle Spiele (Test)</button>
@@ -141,7 +141,10 @@ playerButton.addEventListener('click', async () => {
     await askPlayer();
 });
 
-document.getElementById('grade').addEventListener('click', async () => {
+// Nothing to change before the first start has asked for it.
+const gradeButton = document.getElementById('grade');
+import('./storage/storage.js').then(({ load }) => load('grade', null)).then((grade) => { gradeButton.hidden = !grade; }).catch((error) => console.warn(error));
+gradeButton.addEventListener('click', async () => {
     const { askGrade } = await import('./storage/grade.js');
     await askGrade();
 });
