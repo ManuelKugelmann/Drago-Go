@@ -22,17 +22,17 @@ def cell(sheet, name):
     x, y = PLACES[name]
     return sheet.crop((x * CELL, y * CELL, (x + 1) * CELL, (y + 1) * CELL))
 
-def inside(outline):
-    mask = Image.new('L', (CELL * FINE, CELL * FINE))
+def inside(outline, size=(CELL, CELL)):
+    mask = Image.new('L', (size[0] * FINE, size[1] * FINE))
     ImageDraw.Draw(mask).polygon([(x * FINE, y * FINE) for x, y in outline], fill=255)
-    return mask.resize((CELL, CELL), Image.BOX)
+    return mask.resize(size, Image.BOX)
 
 def cut(picture, outline):
     piece = np.asarray(picture).copy()
-    piece[..., 3] = (piece[..., 3] * (np.asarray(inside(outline)) / 255.0)).astype(np.uint8)
+    piece[..., 3] = (piece[..., 3] * (np.asarray(inside(outline, picture.size)) / 255.0)).astype(np.uint8)
     return Image.fromarray(piece)
 
-def laid(piece, hold, at, turn=0, size=1, high=1):
+def laid(piece, hold, at, turn=0, size=1, high=1, onto=(CELL, CELL)):
     """The piece moved so that its point `hold` comes to `at`, turned clockwise by `turn` degrees around it; high: how much
     of its own height it keeps."""
     a = np.radians(turn)
@@ -41,7 +41,7 @@ def laid(piece, hold, at, turn=0, size=1, high=1):
     way = (*back[0], shift[0], *back[1], shift[1])
     flat = np.asarray(piece).astype(np.float32)
     flat[..., :3] *= flat[..., 3:] / 255  # or the empty places bleed into the rim
-    layers = [Image.fromarray(flat[..., k]).transform((CELL, CELL), Image.AFFINE, way, Image.BICUBIC) for k in range(4)]
+    layers = [Image.fromarray(flat[..., k]).transform(onto, Image.AFFINE, way, Image.BICUBIC) for k in range(4)]
     out = np.dstack([np.asarray(layer) for layer in layers]).clip(0, 255)
     out[..., :3] = (out[..., :3] * 255 / np.maximum(out[..., 3:], 1)).clip(0, 255)
     return Image.fromarray(out.astype(np.uint8))
@@ -124,7 +124,7 @@ WINGLESS = {'sit': ['pilzhuetchen'], 'hungry': ['felsenpurzel', 'flackerschweif'
 
 def tidy(picture, outline):
     pixels = np.asarray(picture).copy()
-    pixels[np.asarray(inside(outline)) > 127, 3] = 0
+    pixels[np.asarray(inside(outline, picture.size)) > 127, 3] = 0
     return Image.fromarray(pixels)
 
 def mended(wing):
