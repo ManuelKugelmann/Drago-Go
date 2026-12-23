@@ -17,6 +17,8 @@ const HERE = [0, 0], CELL = 448; // px of a cell in the sheet, as in data/dragon
 const stayInside = ({ move: [, down] = HERE, ...spot }) => ({ ...spot, move: [0, down] }); // a lying dragon fills the picture from side to side
 const jawOf = (index, [[x, y], line], open) => ({ eye: [((index % SHEET.columns) + x) / SHEET.columns, (Math.floor(index / SHEET.columns) + y) / SHEET.rows, SHEET.columns * CELL, SHEET.rows * CELL], gape: gapeOf(line, open), line: line.slice(2) });
 
+const NEARER = { head: 0.014, reach: 0.22 }; // the head goes against the way of the eye that sees the scene, as in draw.js; shares of a cell
+
 /**
  * parts: { image, rig }, image: the sheet, boxes and points: of the species, bend: (share of width, share of height, frame, cell) -> [dx, dy] as shares of the figure.
  * own: { body, mouth, line, spots, dressed } as for drawRig; seated: [eye, line] of the mouth in the sitting picture; eyes: where its eyes are there (data/dragonSeatedEyes.js); lids: of lidsOf (eyes.js); dressed: of dressingOf (sheets.js), what grows and lies on its head.
@@ -87,12 +89,13 @@ export function createMorph(parts, image, boxes, points, bend, own) {
 
     function paintCell(tool, cell, frame, { size, side, tint, net, way, show }) {
         const [l, t, r, b] = boxes[cell], index = SHEET.cells.indexOf(cell), zoom = (2 * size) / side, living = eyes && cell === 'sit';
+        const [px, py] = grown[cell].eye ?? HERE, eyeway = -NEARER.head * (frame.aside ?? 0), nearer = (x, y) => (eyeway ? eyeway * Math.exp(-((x - px + (l + r) / 2) ** 2 + (y - py + b) ** 2) / NEARER.reach ** 2) : 0);
         const placed = (one) => {
             const at = one.at ??= new Float32Array(one.points.length * 2);
             one.points.forEach(([x, y], i) => {
                 const [u, v] = one.shares[i], [dx, dy] = bend(u, v, frame, cell), [wx, wy] = one.ways?.[i] ?? HERE;
                 const [hx, hy] = living ? turnSeated([l + u * (r - l), t + v * (b - t)], points.sit, frame.gaze.head) : HERE;
-                at[i * 2] = x + dx * (b - t) + way * wx + hx;
+                at[i * 2] = x + dx * (b - t) + way * wx + hx + nearer(x, y);
                 at[i * 2 + 1] = y + dy * (b - t) + way * wy + hy;
             });
             return at;

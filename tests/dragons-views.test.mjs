@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { RIGGED } from '../src/data/dragonArt.js';
 import { MOODS } from '../src/data/dragonMoods.js';
 import { bodyOf } from '../src/dragons/painted/body.js';
-import { createMotion, frameOf, letTurn, loopFrame, setLook, step } from '../src/dragons/painted/motion.js';
+import { createMotion, frameOf, letTurn, loopFrame, setLook, step, stillFrame } from '../src/dragons/painted/motion.js';
 import { FRONT_EYES } from '../src/data/dragonEyes.js';
 import { lookThrough, netOnEye } from '../src/dragons/painted/eyes.js';
 import { placesAhead } from '../src/dragons/painted/shape.js';
@@ -109,4 +109,11 @@ test('from the front the face turns with a look, the head stays, and nothing fol
             assert.ok((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0, `${head} ${x.toFixed(2)} ${y.toFixed(2)}`);
         }
     }
+});
+
+test('from the front the head goes against the way of the eye, the feet stay, and the neck holds together', () => {
+    const at = (y, aside) => bendView([0, y], 'front', { ...stillFrame({}), aside }, { belly: 0, head: 0, short: 0, wings: 1 })[0];
+    assert.ok(at(0.85, 1) < at(0.85, 0) && at(0.85, -1) > at(0.85, 0));
+    assert.equal(at(0.1, 1), at(0.1, 0));
+    for (let y = 0.4; y < 0.9; y += 0.01) assert.ok(Math.abs((at(y + 0.01, 1) - at(y + 0.01, 0)) - (at(y, 1) - at(y, 0))) < 0.002);
 });
