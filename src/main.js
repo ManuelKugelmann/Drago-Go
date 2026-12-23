@@ -40,9 +40,11 @@ const lineup = new URLSearchParams(location.search).has('games');
 app.innerHTML = `
     <div class="start">
         <button type="button" id="player" class="secondary start-player"></button>
-        <div class="start-dragon" aria-hidden="true"><span class="start-emoji">🐉</span></div>
-        <h1>Drago-Go</h1>
-        <p class="start-claim">Drachen finden. Aufgaben lösen. Drachen pflegen.</p>
+        <div class="start-sky">
+            <h1>Drago-Go</h1>
+            <p class="start-claim">Drachen finden. Aufgaben lösen. Drachen pflegen.</p>
+            <div class="start-dragon" aria-hidden="true"><span class="start-emoji">🐉</span></div>
+        </div>
         <button type="button" id="go">Los geht’s!</button>
         <div class="start-more">
             <button type="button" id="grade" class="secondary">Meine Klasse ändern</button>
@@ -78,7 +80,7 @@ Promise.all([import('./dragons/canvas.js'), import('./storage/storage.js'), impo
     }
     if (!document.body.contains(stage)) return; // the child was faster and is on the map already
     stage.querySelector('.start-emoji').remove();
-    const live = mountDragon(stage, greeter, { mood, growth });
+    const live = mountDragon(stage, greeter, { mood, growth, ground: true });
     stage.addEventListener('click', () => live.action('happy'));
     setTimeout(() => live.action('happy'), 1200);
 }).catch((error) => console.warn(error));

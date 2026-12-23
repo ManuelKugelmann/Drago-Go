@@ -83,10 +83,13 @@ button:disabled { opacity: 0.7; }
 
 /* ---------- Start screen ---------- */
 
+/* the top of the painted hill lies at 57% of the picture: placed like this it is at 57% of the screen, whatever its shape, and the dragon stands on it */
 .start {
+    --hill: 57dvh;
+    --front: 5dvh;
     background:
-        linear-gradient(rgb(13 40 51 / 0) 25%, rgb(13 40 51 / 0.38) 55%, rgb(13 40 51 / 0.5)),
-        var(--art, none) center top / cover no-repeat;
+        linear-gradient(rgb(12 62 104 / 0.38), rgb(12 62 104 / 0.24) 28%, rgb(12 62 104 / 0) 46%, rgb(13 40 51 / 0) 60%, rgb(13 40 51 / 0.35)),
+        var(--art, none) center 57% / cover no-repeat;
     text-shadow: 0 2px 6px rgb(0 0 0 / 0.55);
     position: relative;
     min-height: 100dvh;
@@ -94,13 +97,24 @@ button:disabled { opacity: 0.7; }
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
     gap: 12px;
     text-align: center;
 }
 
+/* the sky ends where the dragon stands, a little in front of the top of the hill */
+.start-sky {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: calc(var(--hill) + var(--front) - max(24px, env(safe-area-inset-top)));
+    padding-top: 44px; /* under the button with the name of the player */
+}
+
 .start-dragon {
-    width: min(80vw, 30vh, 340px); /* leaves room for the controls on a 360x640 phone */
+    width: min(76vw, 40dvh, 520px); /* leaves room for the title and the controls on a 360x640 phone */
+    margin-top: auto;
     cursor: pointer;
 }
 
@@ -108,18 +122,20 @@ button:disabled { opacity: 0.7; }
     display: block;
     font-size: clamp(96px, 34vw, 180px);
     line-height: 1;
-    animation: float 3.2s ease-in-out infinite;
+    /* it is only seen when the painted dragon does not come */
+    animation: float 3.2s ease-in-out infinite, start-late 0.4s 5s backwards;
 }
 
 .start h1 {
-    margin: 0;
-    font-size: clamp(36px, 11vw, 64px);
+    margin: auto 0 0;
+    font-size: clamp(36px, min(11vw, 13dvh), 72px);
     letter-spacing: 0.02em;
 }
 
 .start-claim {
     margin: 0 0 8px; /* two lines for a new player must still fit 360x640 */
-    max-width: 22em;
+    max-width: 26em;
+    text-wrap: balance;
     font-size: clamp(16px, 4.6vw, 20px);
     color: var(--text);
 }
@@ -133,9 +149,16 @@ button:disabled { opacity: 0.7; }
 }
 .start-more button { min-height: 48px; padding: 0 12px; font-size: 15px; }
 
-@media (max-height: 600px) {
-    .start { gap: 8px; }
-    .start-dragon { width: 21vh; }
+@keyframes start-late { from { opacity: 0; } }
+
+@media (max-height: 700px) {
+    .start { --front: 2dvh; gap: 6px; }
+}
+/* a phone held sideways: the page scrolls, and nothing lies over the buttons */
+@media (max-height: 480px) {
+    .start-sky { padding-top: 0; }
+    .start-claim { margin: 0; }
+    .start .start-build { position: static; }
 }
 
 /* a quiet text link, not a fourth big button */
