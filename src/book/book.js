@@ -1,13 +1,13 @@
 // "Drachenbuch": every kind of dragon there is, each in its own land. One land fills the screen; a swipe, an arrow key
-// or a round picture at the lower edge leads to the others.
+// or a thing out of another land at the lower edge leads there.
 import './book.css';
 import { setArt } from '../art.js';
 import { topScreen } from '../back.js';
 import { BOOK_LANDS, BOOK_TEXT } from '../data/bookLands.js';
 import { load } from '../storage/storage.js';
-import { openCard } from './card.js';
 import { element } from './element.js';
 import { landLayout } from './land.js';
+import { bringNear } from './near.js';
 import { bookPages } from './pages.js';
 import { createScene } from './scene.js';
 
@@ -34,7 +34,7 @@ export async function openBook() {
             ways.replaceChildren(...layout.ways.map(({ x, y, land, step }) => {
                 const to = land ?? wrap(at + step), way = element('button', 'book-way');
                 setArt(way, `book/${pages[to].category}`);
-                way.style.backgroundColor = pages[to].color;
+                way.style.setProperty('--color', pages[to].color);
                 way.setAttribute('aria-label', pages[to].name);
                 if (to === at) way.setAttribute('aria-current', 'page');
                 way.style.left = `${x}px`;
@@ -57,7 +57,7 @@ export async function openBook() {
             at = to;
             scene = createScene(pages[at], (entry, spot) => {
                 scene.rest();
-                openCard(screen, entry, crystals, () => { scene.wake(); spot.focus(); });
+                bringNear(screen, entry, crystals, () => { scene.wake(); spot.focus(); });
             });
             lands.append(scene.root);
             place();
@@ -85,7 +85,7 @@ export async function openBook() {
         lands.addEventListener('click', (event) => { if (swiped) { event.stopPropagation(); swiped = false; } }, true);
         const onKey = ({ key }) => {
             const side = { ArrowRight: 1, ArrowLeft: -1 }[key];
-            if (side && topScreen() === screen) go(wrap(at + side), side); // not behind a card or the camera
+            if (side && topScreen() === screen) go(wrap(at + side), side); // not behind a dragon that has come near, or the camera
         };
         document.addEventListener('keydown', onKey);
 

@@ -1,6 +1,7 @@
 // The one hidden WebGL canvas on which all painted dragons are drawn, one after the other; the caller copies the picture.
 import { createShelf } from '../../../shelf.js';
 import { TABLE } from '../colours.js';
+import { mark, MARK_UNIFORMS, MARKS_DECLARED } from './marks.js';
 import { form, RELIEF_DECLARED, RELIEF_UNIFORMS } from './relief.js';
 
 const GROWS = 64; // px, so that two dragons of almost the same size need it only once
@@ -36,7 +37,7 @@ uniform vec4 u_look;
 uniform highp vec4 u_jaw;
 uniform vec3 u_gape;
 uniform vec4 u_line;
-vec3 dressed(vec3 color) { return texture(u_table, min(color, 1.0) * ${((TABLE - 1) / TABLE).toFixed(6)} + ${(0.5 / TABLE).toFixed(6)}).rgb; }${RELIEF_DECLARED}
+vec3 dressed(vec3 color) { return texture(u_table, min(color, 1.0) * ${((TABLE - 1) / TABLE).toFixed(6)} + ${(0.5 / TABLE).toFixed(6)}).rgb; }${RELIEF_DECLARED}${MARKS_DECLARED}
 in highp vec2 v_uv;
 out vec4 o_color;
 float near(vec2 at, vec2 size) { vec2 d = at / size; return exp(-dot(d, d)); }
@@ -70,6 +71,7 @@ void main() {
     }
     vec4 color = texture(u_picture, from), painted = color;
     if (u_worn > 0.5 && color.a > 0.0) color.rgb = dressed(color.rgb / color.a) * color.a;
+    if (u_marked > 0 && color.a > 0.01) color.rgb = marked(color.rgb / color.a, painted.rgb / painted.a, v_uv, texture(u_table, min(painted.rgb / painted.a, 1.0) * ${((TABLE - 1) / TABLE).toFixed(6)} + ${(0.5 / TABLE).toFixed(6)}).a) * color.a;
     if (u_steep > 0.0 && color.a > 0.01) color.rgb = formed(color.rgb / color.a, painted.rgb / painted.a, v_uv, across) * color.a;
     if (u_eye.z > 0.0) color.rgb = mix(color.rgb, vec3(0.98, 0.42, 0.45) * color.a, 0.5 * u_look.w * near(corner - vec2(-48.0, -16.0), vec2(30.0, 20.0)));
     color = mix(color, vec4(throat, 1.0), inside) * (1.0 - gone);
@@ -88,7 +90,7 @@ void main() {
 let shared = null, ordered = null, unable = false; // unable: no WebGL on this phone, the whole picture is shown instead
 
 /** Orders the drawing program ahead: the graphics card makes it ready beside the game. Whoever draws at once has to wait for it. */
-export function orderDrawer() {
+function orderDrawer() {
     if (unable || shared || ordered) return;
     const canvas = document.createElement('canvas');
     const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true });
@@ -105,6 +107,20 @@ export function orderDrawer() {
     ordered = { canvas, gl, program };
 }
 
+const LOOK_AGAIN_MS = 15;
+/** Orders the drawing program. -> a promise: whoever draws from then on does not have to wait for it */
+export function drawerReady() {
+    orderDrawer();
+    return new Promise((ready) => {
+        (function look() {
+            const { gl, program } = ordered ?? {}, asks = !shared && gl && !gl.isContextLost() && gl.getExtension('KHR_parallel_shader_compile');
+            if (!asks) ready(); // nothing to wait for, or no way to know: the first picture waits then
+            else if (!gl.getProgramParameter(program, asks.COMPLETION_STATUS_KHR)) setTimeout(look, LOOK_AGAIN_MS);
+            else { drawer(); ready(); } // what is still to be asked of the graphics card is asked here, not in the middle of a picture
+        })();
+    });
+}
+
 /** -> what draws the parts of all dragons, null where that cannot be done */
 export function drawer() {
     if (shared) return shared.gl.isContextLost() ? null : shared;
@@ -119,7 +135,7 @@ export function drawer() {
     const at = gl.getAttribLocation(program, 'a_at'), uv = gl.getAttribLocation(program, 'a_uv');
     gl.enableVertexAttribArray(at);
     gl.enableVertexAttribArray(uv);
-    const uniform = Object.fromEntries(['u_view', 'u_table', 'u_worn', 'u_tint', 'u_light', 'u_shut', 'u_lid', 'u_show', 'u_eye', 'u_mouth', 'u_look', 'u_jaw', 'u_gape', 'u_line', ...RELIEF_UNIFORMS].map((name) => [name, gl.getUniformLocation(program, name)]));
+    const uniform = Object.fromEntries(['u_view', 'u_table', 'u_worn', 'u_tint', 'u_light', 'u_shut', 'u_lid', 'u_show', 'u_eye', 'u_mouth', 'u_look', 'u_jaw', 'u_gape', 'u_line', ...RELIEF_UNIFORMS, ...MARK_UNIFORMS].map((name) => [name, gl.getUniformLocation(program, name)]));
     gl.uniform1i(uniform.u_table, 1); // its own place, beside the painting
     gl.uniform1i(uniform.u_heights, 2);
     shared = { canvas, gl, at, uv, uniform,
@@ -190,9 +206,9 @@ export function openJaw({ gl, uniform }, jaw) {
 /**
  * Paints a net with a picture on it; the picture's texture is kept for a while.
  * at: places, x from the middle, y down from the feet; zoom: what one of their units is on the square (2: all of it). uv: places in the picture, feet: the one between its feet.
- * jaw: { eye, gape, line } of an open mouth (mouth.js), for the shader.
+ * jaw: { eye, gape, line } of an open mouth (mouth.js),  for the shader. marks: where its markings hang (marks.js), null: it has none here.
  */
-export function paintNet(tool, image, { at, uv, feet = [0, 0], triangles, zoom, tint, show = 1, jaw = null }) {
+export function paintNet(tool, image, { at, uv, feet = [0, 0], triangles, zoom, tint, show = 1, jaw = null, marks = null }) {
     const { gl, uniform } = tool;
     tool.scratch ??= [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()];
     gl.bindTexture(gl.TEXTURE_2D, tool.textures.get(image, () => textureOf(gl, image)));
@@ -206,6 +222,7 @@ export function paintNet(tool, image, { at, uv, feet = [0, 0], triangles, zoom, 
     gl.uniform1f(uniform.u_show, show);
     gl.uniform4f(uniform.u_eye, 0, 0, 0, 0);
     openJaw(tool, jaw);
+    mark(tool, tint.marks, marks, marks?.seen);
     for (const [buffer, place, values] of [[tool.scratch[0], tool.at, at], [tool.scratch[1], tool.uv, uv]]) {
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
         gl.bufferData(gl.ARRAY_BUFFER, values, gl.DYNAMIC_DRAW);
@@ -217,7 +234,7 @@ export function paintNet(tool, image, { at, uv, feet = [0, 0], triangles, zoom, 
 }
 
 /** hue in degrees, colour and light as factors, warm: -1..1 more blue or more golden -> { matrix } that does it (as the CSS filters of those names), with colours: of colours.js, put on before, and element: whose forms it has (relief.js) */
-export function tintOf({ hue, colour, light, warm = 0, colours = null, element = null }) {
+export function tintOf({ hue, colour, light, warm = 0, colours = null, element = null, marks = null }) {
     const cos = Math.cos((hue * Math.PI) / 180), sin = Math.sin((hue * Math.PI) / 180), grey = [0.213, 0.715, 0.072];
     const turned = [
         [0.213 + cos * 0.787 - sin * 0.213, 0.715 - cos * 0.715 - sin * 0.715, 0.072 - cos * 0.072 + sin * 0.928],
@@ -226,5 +243,5 @@ export function tintOf({ hue, colour, light, warm = 0, colours = null, element =
     ];
     const rich = grey.map((_, r) => grey.map((share, c) => share * (1 - colour) + (r === c ? colour : 0)));
     const both = rich.map((row, r) => [0, 1, 2].map((c) => light * (1 + warm * [0.07, 0.01, -0.09][r]) * row.reduce((sum, value, k) => sum + value * turned[k][c], 0)));
-    return { matrix: new Float32Array([0, 1, 2].flatMap((c) => both.map((row) => row[c]))), colours, element }; // columns first
+    return { matrix: new Float32Array([0, 1, 2].flatMap((c) => both.map((row) => row[c]))), colours, element, marks }; // columns first
 }

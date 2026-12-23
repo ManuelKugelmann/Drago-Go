@@ -1,7 +1,7 @@
 {
  "sheet": {
   "file": "kit/marks",
-  "width": 960,
+  "width": 1056,
   "height": 96
  },
  "marks": {
@@ -61,6 +61,12 @@
   },
   "miss": {
    "x": 864,
+   "y": 0,
+   "width": 96,
+   "height": 96
+  },
+  "gem-empty": {
+   "x": 960,
    "y": 0,
    "width": 96,
    "height": 96

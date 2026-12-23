@@ -3,11 +3,11 @@ import { BOOK_PLACES } from '../data/bookLands.js';
 
 const EDGE = 10, TAG = 26, LANE = 8; // px: free edge, height of a name under its dragon, room between two things
 const SIGN = { width: 176, height: 54 }, WAY_OUT = { width: 124, height: 60 }; // the sign with the name; "Zurück" at the top right
-export const STONE = 48; // the round pictures of the other lands
+export const STONE = 48; // the things that lead to the other lands
 const LARGEST = 300; // px, a dragon: its painting has no more to show
 
 /**
- * A row of round pictures at the lower edge, one per land; where that is too narrow only the land before and the one after.
+ * A row of things at the lower edge, one per land; where that is too narrow only the land before and the one after.
  * -> [{ x, y (their middles), land (its number) or step (-1, 1) }]
  */
 function waysOf(count, width, height) {

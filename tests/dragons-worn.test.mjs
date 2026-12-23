@@ -23,15 +23,15 @@ test('a fit finds turn, size and shift again', () => {
 });
 
 /** Who can wear it: all, or only the painting it was drawn for. */
-const wearersOf = (thing) => (DRESSING[thing].drawn ? [DRESSING[thing].of] : Object.keys(POINTS));
+const wearersOf = (thing) => (DRESSING[thing].drawn && !DRESSING[thing].anyone ? [DRESSING[thing].of] : Object.keys(POINTS));
 
 test('every thing has its picture and sits on the head of every species, in every pose', () => {
-    for (const [thing, { drawn }] of Object.entries(DRESSING)) {
+    for (const [thing, { drawn, anyone }] of Object.entries(DRESSING)) {
         assert.ok(existsSync(new URL(`../public/art/dragons/worn/${thing}.webp`, import.meta.url)), thing);
         for (const species of wearersOf(thing)) for (const [cell, { eye, horn }] of Object.entries(POINTS[species])) {
             const { points, uv } = netOnPose(thing, species, cell), middle = [0, 1].map((k) => points.reduce((sum, at) => sum + at[k], 0) / points.length);
             if (thing === 'bigHorns') { assert.ok(middle[1] < eye[1], `horns of ${species}, ${cell}`); continue; } // they reach far behind the head
-            assert.ok(Math.hypot(middle[0] - (eye[0] + horn[0]) / 2, middle[1] - (eye[1] + horn[1]) / 2) < (drawn ? 0.14 : 0.12), `${thing} on ${species}, ${cell}`);
+            assert.ok(Math.hypot(middle[0] - (eye[0] + horn[0]) / 2, middle[1] - (eye[1] + horn[1]) / 2) < (drawn && !anyone ? 0.14 : 0.12), `${thing} on ${species}, ${cell}`);
             assert.ok(!drawn || Math.max(...points.map(([, y]) => y)) > horn[1] + 0.04, `${thing} stands on the head of ${species}, ${cell}`); // a moon rises higher than a cap
             assert.ok(middle[1] < eye[1], `${thing} above the eye of ${species}, ${cell}`);
             assert.ok(uv.every((v) => v >= 0 && v <= 1));
@@ -53,10 +53,14 @@ test('what cannot be seen from the front is not drawn there', () => {
     assert.ok(netOfThing('flower', 'back') && netOfThing('cap', 'front'));
 });
 
+/** Drawn for any dragon. */
+const SMALL = ['butterfly', 'shell', 'acorns', 'iceCrystals', 'feather'];
+
 test('no species may wear what it has already', () => {
-    for (const [thing, { of }] of Object.entries(DRESSING)) assert.ok(!thingsFor(of).includes(thing));
-    assert.deepEqual(thingsFor('frostling'), ['cap', 'flower', 'wreath', 'pebbles']);
-    assert.deepEqual(thingsFor('frostling', { horns: 'big' }), ['flower', 'wreath', 'pebbles']);
+    for (const [thing, { of, anyone }] of Object.entries(DRESSING)) assert.ok(anyone || !thingsFor(of).includes(thing));
+    for (const of of ['pilzhuetchen', 'kieselkopf', 'gipfelgucker', 'kaktuskralle']) assert.ok(thingsFor(of).every((thing) => !DRESSING[thing].anyone), of); // painted with something on the head
+    assert.deepEqual(thingsFor('frostling'), ['cap', 'flower', 'wreath', 'pebbles', ...SMALL]);
+    assert.deepEqual(thingsFor('frostling', { horns: 'big' }), ['flower', 'wreath', 'pebbles', ...SMALL]);
     for (const [name, picture] of Object.entries(HORNS)) {
         assert.ok(DRESSING[picture].grows && !hornsFor(DRESSING[picture].of).includes(name));
         assert.ok(hornsFor('frostling').includes(name));

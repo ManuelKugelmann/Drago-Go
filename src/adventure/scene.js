@@ -3,7 +3,7 @@
 import { drawEnding } from './ending.js';
 import { beyondOf, paintGround } from './ground.js';
 import { drawLight, glowsOf, lightOf } from './light.js';
-import { tileFor } from './look.js';
+import { tileOf } from './look.js';
 import { drawStandingTile, standingOf } from './standing.js';
 import { drawThing } from './things.js';
 
@@ -29,7 +29,7 @@ export function resizeScene(scene, canvas) {
     scene.width = box.width || 328;
     scene.height = box.height || 400;
     const ratio = Math.min(2, window.devicePixelRatio || 1);
-    const tile = tileFor(scene.width);
+    const tile = tileOf(scene.island, scene.width, scene.height);
     canvas.width = Math.round(scene.width * ratio);
     canvas.height = Math.round(scene.height * ratio);
     if (tile === scene.tile && ratio === scene.ratio && scene.ground) return;
@@ -44,13 +44,16 @@ function camera(at, size, view) {
     return size <= view ? (size - view) / 2 : Math.max(0, Math.min(size - view, at - view / 2));
 }
 
+/** Where the middle of a tile is on the canvas: { x, y, unit: CSS px a tile has there }. */
+export const spotOf = (scene, { x, y }) => ({ x: (x + 0.5) * scene.tile - scene.cameraX, y: (y + 0.5) * scene.tile - scene.cameraY, unit: scene.tile });
+
 /** The tile under a point of the canvas (CSS px from its top left corner). */
 export function tileAt(scene, x, y) {
     return { x: Math.floor((x + scene.cameraX) / scene.tile), y: Math.floor((y + scene.cameraY) / scene.tile) };
 }
 
 /**
- * Draws one frame. `dragon`: { x, y: where it is in tiles (may be between two), hop: 0..1, facing: 1 | -1 },
+ * Draws one frame. `dragon`: { x, y: where it is in tiles (may be between two), hop: 0..1, facing: 1 | -1, look?: the row the eye is on instead },
  * `target`: the tile it is walking to, or null. Before the first resizeScene there is nothing to draw.
  * `scene.ending`: the end of the story, once it has come (ending.js).
  */
@@ -59,7 +62,7 @@ export function drawScene(scene, canvas, state, dragon, target) {
     if (!scene.ground) return;
     const ctx = canvas.getContext('2d');
     scene.cameraX = camera((dragon.x + 0.5) * T, island.width * T, scene.width);
-    scene.cameraY = camera((dragon.y + 0.5) * T, island.height * T, scene.height);
+    scene.cameraY = camera(((dragon.look ?? dragon.y) + 0.5) * T, island.height * T, scene.height); // look: the row the eye is on, when not the dragon's
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const left = -Math.round(scene.cameraX * ratio), top = -Math.round(scene.cameraY * ratio);
     if (island.width * T < scene.width || island.height * T < scene.height) {
@@ -88,7 +91,15 @@ export function drawScene(scene, canvas, state, dragon, target) {
         }
         if (!seen(piece)) continue;
         if (piece.standing) drawStandingTile(ctx, island, piece, T, scene.art);
-        else drawThing(ctx, island, state, piece, T, scene.art, Boolean(scene.ending));
+        else if (piece.size) { // a spot on the adventure's map: larger, from its foot
+            const x = (piece.x + 0.5) * T, y = (piece.y + 0.92) * T;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(piece.size, piece.size);
+            ctx.translate(-x, -y);
+            drawThing(ctx, island, state, piece, T, scene.art);
+            ctx.restore();
+        } else drawThing(ctx, island, state, piece, T, scene.art, Boolean(scene.ending));
     }
     if (!dragonDrawn) drawDragon(ctx, scene.picture, dragon, T);
     drawLight(scene, canvas, dragon);

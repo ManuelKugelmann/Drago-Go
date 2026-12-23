@@ -10,7 +10,7 @@ import { element } from './element.js';
 
 const RESTS = 1000, AWAKE = 40; // ms between two pictures of a dragon
 const TURN = { awake: 3200, pause: 1300 }; // ms one dragon is alive, and until the next one is
-const WAYS = 62; // px at the lower edge, for the round pictures; as much at the upper one, for the sign and "Zurück"
+const WAYS = 62; // px at the lower edge, for the ways; as much at the upper one, for the sign and "Zurück"
 const HOLDER = 1.5 / 0.85; // a live dragon's box: so many times as wide as a grown dragon is high
 
 const px = (node, places) => Object.entries(places).forEach(([name, value]) => node.style.setProperty(name, `${value.toFixed(1)}px`));

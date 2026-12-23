@@ -28,13 +28,15 @@ export function artNames(theme) {
     return [...new Set([...namesIn(GROUND_ART[theme]), ...namesIn(standing), ...namesIn(everywhere), ...namesIn(themes[theme])])];
 }
 
-/** -> Map name -> picture, with whatever has loaded in time. */
-export async function loadArt(theme) {
-    const names = artNames(theme);
+/** names: of pictures. -> Map name -> picture, with whatever has loaded in time. */
+export async function loadPictures(names) {
     const late = new Promise((done) => setTimeout(done, WAIT_MS, null));
     const pictures = await Promise.all(names.map((name) => Promise.race([picture(name), late])));
     return new Map(names.map((name, n) => [name, pictures[n]]).filter(([, image]) => image));
 }
+
+/** -> Map name -> picture for a theme, with whatever has loaded in time. */
+export const loadArt = (theme) => loadPictures(artNames(theme));
 
 /** Draws a square picture with its foot at the bottom centre of a tile. size: width in tiles. */
 export function drawStanding(ctx, image, px, py, T, size = 1) {

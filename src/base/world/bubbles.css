@@ -27,47 +27,51 @@
 .world-says { margin: 4px 0 0; font-size: 17px; font-weight: 600; line-height: 1.25; }
 
 .world-wishes { position: absolute; left: 10px; right: 10px; display: flex; justify-content: center; align-items: flex-start; gap: 8px; }
-/* two classes, so the plain buttons of the home (.base button) do not undress them, whichever file comes first */
+/* What it would like lies before it: the thing itself, its word written across its foot. What is tapped is the thing.
+   Two classes, so the plain buttons of the home (.base button) do not undress it, whichever file comes first. */
 .world-wishes .world-wish {
     position: relative;
     flex: 0 1 112px;
     min-width: 0;
-    min-height: 96px;
+    min-height: 112px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 4px;
-    padding: 8px 6px;
-    border: 3px solid #3a2418;
-    border-image: url(/art/kit/key.webp) 60 fill / 22px / 1px;
-    border-radius: 26px;
-    background: #fff7e2 padding-box;
-    color: #3a2418;
-    font-size: 15px;
+    justify-content: flex-start;
+    padding: 0;
+    border: 0;
+    border-radius: 24px;
+    background: radial-gradient(closest-side, rgb(30 24 20 / 0.55), transparent) 50% 74px / 92px 20px no-repeat; /* its shadow on the ground */
+    color: #fffaf0;
+    font-size: 16px;
     font-weight: 700;
-    line-height: 1.15;
+    line-height: 1.1;
     text-align: center;
+}
+.world-wishes .world-wish:nth-child(2) { margin-top: 10px; }
+.world-wish svg {
+    display: block;
+    width: auto;
+    height: 84px;
+    overflow: visible;
+    filter: drop-shadow(0 0 1px #fffaf0) drop-shadow(0 0 1px #fffaf0);
+    transform-origin: 50% 100%;
     animation: world-wish 3.2s ease-in-out 4; /* then it rests: every moving piece has the page styled anew for each picture */
 }
-.world-wishes .world-wish:nth-child(2) { margin-top: 12px; animation-delay: -1.1s; }
-.world-wishes .world-wish:nth-child(3) { animation-delay: -2.2s; }
-.world-wish svg { display: block; width: auto; height: 44px; overflow: visible; }
-.world-wish::before {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: -16px;
-    width: 9px;
-    height: 9px;
-    border: 3px solid #3a2418;
-    border-radius: 50%;
-    background: #fff7e2;
-    translate: -50% 0;
+.world-wish:nth-child(2) svg { animation-delay: -1.1s; }
+.world-wish:nth-child(3) svg { animation-delay: -2.2s; }
+.world-wish:active svg { scale: 0.94; }
+/* light letters with an inked rim: they read on snow, on grass and in a dark cave */
+.world-wish span {
+    margin-top: -1px;
+    -webkit-text-stroke: 4px #3a2418;
+    paint-order: stroke fill;
+    stroke-linejoin: round;
+    text-wrap: balance;
 }
 @media (max-height: 600px) {
-    .world-wishes .world-wish { min-height: 84px; gap: 2px; padding: 6px 4px; }
-    .world-wish svg { height: 32px; }
+    .world-wishes .world-wish { min-height: 88px; background-position: 50% 50px; font-size: 15px; }
+    .world-wish svg { height: 60px; }
 }
 /* on a large screen everything around the dragon is larger, so its words are too */
 @media (min-width: 900px) and (min-height: 700px) {
@@ -76,8 +80,8 @@
     .world-bubble h3 small { font-size: 18px; }
     .world-says { font-size: 22px; }
     .world-wishes { gap: 14px; }
-    .world-wishes .world-wish { flex-basis: 156px; min-height: 128px; font-size: 19px; }
-    .world-wish svg { height: 60px; }
+    .world-wishes .world-wish { flex-basis: 156px; min-height: 156px; background-position: 50% 104px; background-size: 130px 26px; font-size: 21px; }
+    .world-wish svg { height: 116px; }
 }
-@keyframes world-wish { 50% { transform: translateY(-4px); } }
-@media (prefers-reduced-motion: reduce) { .world-wishes .world-wish { animation: none; } }
+@keyframes world-wish { 50% { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .world-wish svg { animation: none; } }

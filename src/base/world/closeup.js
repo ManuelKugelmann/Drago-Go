@@ -12,7 +12,7 @@ import { element } from '../dom.js';
 import { isLow } from '../../encounter/frame.js';
 import { conditionRow } from '../condition.js';
 import { growthBar } from '../growthBar.js';
-import { fitWords, wishBubbles } from './bubbles.js';
+import { besideTop, fitWords, wishBubbles } from './bubbles.js';
 import { FLIGHT_SECONDS, facingAt } from './flight.js';
 import { createWorldStage } from './stage.js';
 
@@ -76,7 +76,7 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
             row.style.left = `${x + beside}px`;
             fitWords(row);
             bubble.style.top = under ? `max(${top}px, ${middle(bubble)})` : middle(bubble);
-            row.style.top = middle(row);
+            row.style.top = `${besideTop(row, y, node.clientHeight)}px`;
             return;
         }
         bubble.style.width = bubble.style.left = row.style.left = '';

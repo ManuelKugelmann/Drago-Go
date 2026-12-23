@@ -1,0 +1,81 @@
+/* One dragon of the book at the front of its land; the others, the sign and the ways step aside so long. */
+.book-one-near > .book-lands :is(.book-spot, .book-sign, .book-bubble), .book-one-near > :is(.book-ways, .book-close) { visibility: hidden; }
+
+.book-near {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: grid;
+    grid-template-rows: 1fr auto auto;
+    justify-items: center;
+    align-items: end;
+    padding: 72px 12px max(16px, env(safe-area-inset-bottom));
+    background: radial-gradient(90% 60% at 50% 62%, transparent 40%, rgb(40 28 18 / 0.32));
+    animation: book-near 0.35s ease-out;
+}
+@keyframes book-near { from { opacity: 0; } }
+.book-near > .book-close { position: absolute; top: max(8px, env(safe-area-inset-top)); right: 10px; min-height: 48px; margin: 0; padding: 0 18px; font-size: 16px; }
+
+.book-near-dragon { position: relative; width: var(--size); height: var(--size); min-height: 0; padding: 0; border: 0; border-radius: 40%; background: none; animation: book-step 0.4s ease-out; }
+@keyframes book-step { from { transform: scale(0.6) translateY(-20%); } }
+
+/* what it says */
+.book-near-bubble {
+    position: relative;
+    margin-bottom: 14px;
+    max-width: min(320px, 100%);
+    padding: 8px 18px 10px;
+    border: 3px solid var(--ink);
+    border-radius: 20px;
+    background: #fffaf0;
+    text-align: center;
+}
+.book-near-bubble::after {
+    content: '';
+    position: absolute;
+    left: 60%;
+    top: calc(100% - 7px);
+    width: 14px;
+    height: 14px;
+    border: solid var(--ink);
+    border-width: 0 3px 3px 0;
+    background: #fffaf0;
+    rotate: 45deg;
+}
+.book-near-bubble h3 { margin: 0; font-size: 21px; line-height: 1.2; }
+.book-near-bubble small { font-size: 15px; font-weight: 600; opacity: 0.75; }
+.book-near-bubble p { margin: 3px 0 0; font-size: 17px; font-weight: 600; line-height: 1.25; }
+
+/* what lies before it */
+.book-near-ground { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 18px; }
+.book-crystals { display: flex; justify-content: center; }
+.book-crystal { width: clamp(28px, 11vw, 46px); aspect-ratio: 1; display: grid; place-items: end center; color: #8a5fc8; font-size: 24px; }
+.book-crystal:nth-child(even) { translate: 0 8px; }
+.book-crystal img { display: block; max-width: 100%; max-height: 100%; }
+.book-crystal:nth-child(3n) { rotate: 7deg; }
+.book-crystal:nth-child(3n + 1) { rotate: -6deg; }
+.book-crystal-missing { filter: grayscale(1) brightness(0.8) drop-shadow(0 0 1px #fff); opacity: 0.42; }
+.book-near .world-wishes { position: static; }
+.book-near .book-camera { flex: none; width: 96px; min-height: 84px; background-position: 50% 50px; }
+.book-camera .kit-mark { height: 62px; font-size: 60px; line-height: 1; -webkit-text-stroke: 0; }
+
+/* a small phone with large writing: the camera hangs in the free corner above */
+@media (max-aspect-ratio: 1/1) and (max-height: 500px) {
+    .book-near { padding-top: 60px; }
+    .book-near .world-wishes { position: absolute; left: 8px; right: auto; top: 6px; }
+    .book-near .book-camera { width: 72px; min-height: 48px; }
+    .book-camera .kit-mark { height: 38px; font-size: 38px; }
+    .book-near-bubble { padding: 5px 12px 7px; }
+    .book-near-bubble h3 { font-size: 18px; }
+    .book-near-bubble p { font-size: 15px; }
+}
+/* wider than high: the dragon on the left, its words and its things beside it */
+@media (min-aspect-ratio: 1/1) {
+    .book-near { grid-template: 1fr auto / 1fr 1fr; column-gap: 28px; padding-top: 64px; }
+    .book-near-dragon { grid-area: 1 / 1 / 3 / 2; justify-self: end; margin-bottom: 24px; }
+    .book-near-bubble { grid-area: 1 / 2; justify-self: start; }
+    .book-near-bubble::after { left: -10px; top: 50%; rotate: 135deg; }
+    .book-near-ground { grid-area: 2 / 2; justify-self: start; flex-direction: row; gap: 14px; margin-top: 0; }
+    .book-crystal { width: clamp(24px, 4.6vw, 44px); }
+}
+@media (prefers-reduced-motion: reduce) { .book-near, .book-near-dragon { animation: none; } }

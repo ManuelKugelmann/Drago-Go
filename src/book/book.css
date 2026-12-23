@@ -115,39 +115,40 @@
 .book-bubble-below::after { top: -10px; rotate: 225deg; }
 
 /* The ways to the other lands. */
+/* The ways to the other lands: a thing out of each, standing at the lower edge. Without its picture a dot in the colour of the land. */
 .book-ways > .book-way {
     position: absolute;
     z-index: 2;
     width: 48px;
-    min-height: 48px;
-    height: 48px;
+    min-height: 52px;
+    height: 52px;
     padding: 0;
     border: 0;
-    border-radius: 50%;
-    background: var(--art, none) center / cover;
-    background-clip: content-box;
-    box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 5px #fff3d6, inset 0 0 0 6px var(--ink);
+    border-radius: 16px;
+    background: none;
+    filter: drop-shadow(0 0 1px #fff3d6) drop-shadow(0 0 1px #fff3d6) drop-shadow(0 2px 2px rgb(40 28 18 / 0.5));
     transform: translate(-50%, -50%);
 }
-.book-ways > .book-way[aria-current] { box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 6px #ffc93c, inset 0 0 0 7px var(--ink); scale: 1.08; }
-
-.book-veil { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; padding: 12px; background: rgb(40 28 18 / 0.35); }
-.book-card {
-    width: min(320px, 100%);
-    max-height: 100%;
-    overflow-y: auto;
-    padding: 14px 16px 16px;
-    border: 2px solid var(--ink);
-    border-image: var(--frame-paper);
-    border-radius: 18px;
-    background: var(--paper) padding-box;
-    text-align: center;
+.book-ways > .book-way::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--art, radial-gradient(closest-side, var(--color) 60%, transparent 62%)) center 2px / 46px 46px no-repeat;
 }
-.book-card h3 { margin: 0 0 4px; font-size: 22px; }
-.book-card p { margin: 3px 0; font-size: 16px; }
-.book-card .book-crystals-some { color: #9a5200; font-weight: 700; }
-.book-card-keys { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-.book-card-keys button { min-height: 48px; margin: 0; padding: 0 18px; font-size: 16px; }
+/* where one is: it stands larger, in a ring of light */
+.book-ways > .book-way[aria-current] { scale: 1.1; }
+.book-ways > .book-way[aria-current]::after {
+    content: '';
+    position: absolute;
+    z-index: -1; /* under the thing: the filter keeps both together */
+    left: -1px;
+    right: -1px;
+    bottom: -2px;
+    height: 16px;
+    border: 3px solid #ffd34d;
+    border-radius: 50%;
+    background: rgb(255 226 120 / 0.45);
+}
 
 @media (min-width: 560px) { .book-bubble { max-width: 440px; } }
 @media (prefers-reduced-motion: reduce) { .book-ducks .book-stand, .book-ducks .book-hide { animation: none; } }
