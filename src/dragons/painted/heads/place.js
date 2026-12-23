@@ -2,6 +2,7 @@
 import { GROWN, MISSING, SOCKETS } from '../../../data/dragonHeads.js';
 import { SKULLS } from '../../../data/dragonSkulls.js';
 
+const SOCKETS_OF = { pair: ['near', 'far'], one: ['brow'], shield: ['shield'], cap: ['cap'], fringe: ['fringe'] };
 const FINE = 10, EVEN = 80; // so many steps from one measured point to the next; so many on the whole line
 export const TURNED = ['front', 'halfBack', 'back'];
 
@@ -38,12 +39,15 @@ export function headOf(species, picture) {
         return { at: [a[0] + (b[0] - a[0]) * t - x * deep * wide, a[1] + (b[1] - a[1]) * t - y * deep * wide], out: (Math.atan2(-y, x) * 180) / Math.PI };
     };
     const turned = TURNED.includes(picture), sockets = { ...SOCKETS[turned ? picture : 'side'] };
-    for (const name of MISSING[species] ?? []) delete sockets[name];
+    for (const part of MISSING[species] ?? []) for (const name of SOCKETS_OF[part]) delete sockets[name];
     return { line, wide, spot, turned, sockets };
 }
 
 /** The head this kind starts from, for a dragon that has none of the sets; undefined where the painted horns cannot be taken off. */
 export const baseFor = (species) => (SKULLS[species] ? Object.keys(GROWN).find((name) => GROWN[name].base) : undefined);
+
+/** Whether this grows on this head, wholly or in part. The base is a head without anything where it has no sockets. */
+export const growsOn = (species, name) => Boolean(SKULLS[species]) && Object.hasOwn(GROWN, name ?? '') && (Boolean(GROWN[name].base) || Object.keys(SOCKETS_OF).some((part) => GROWN[name][part] && !MISSING[species]?.includes(part)));
 
 /** The names of all sets that can grow whole on this head (GROWN). */
 export const grownFor = (species) => (SKULLS[species] ? Object.keys(GROWN).filter((name) => !GROWN[name].base && !MISSING[species]?.some((part) => GROWN[name][part])) : []);

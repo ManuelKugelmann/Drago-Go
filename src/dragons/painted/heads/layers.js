@@ -8,7 +8,7 @@ import { coloursOf, labOf, recolour, rgbOf } from '../colours.js';
 import { netOver } from '../morph.js';
 import { fitOf, hornsOf } from '../worn.js';
 import { grow } from './grow.js';
-import { headOf, TURNED } from './place.js';
+import { growsOn, headOf, TURNED } from './place.js';
 
 const SHARP = 1.5; // px of these pictures per px of the cell
 const CELL = 448, VIEW = 320, INK = 2.15, INK_VIEW = 1.8;
@@ -17,7 +17,7 @@ const AGES = 4; // so many steps from young to grown
 const YOUNG = 0.3;
 
 /** The name of what grows on this dragon's head instead of its painted horns (GROWN), null: nothing. */
-export const grownOn = ({ species, look }) => (Object.hasOwn(SKULLS, species) && Object.hasOwn(GROWN, hornsOf(look) ?? '') ? hornsOf(look) : null);
+export const grownOn = ({ species, look }) => (growsOn(species, hornsOf(look)) ? hornsOf(look) : null);
 
 /** The colours of the parts, from those this dragon has: its own horn colour, but matt, darker at the root and worn pale at the tip. full: as strong as its horns were painted, and not yellowed. picture: from behind the skin may have another colour. */
 export function tonesOf(dragon, full, picture) {
