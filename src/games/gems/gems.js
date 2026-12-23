@@ -79,11 +79,11 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         numbers: (goal) => `Sammle ${COLLECT} Steine, die ${nameOf(goal)} ergeben!`,
         sums: (goal) => `Lege Reihen, die ${goal} ergeben!`, // the rule under the dots says: three stones, together
     };
-    // what belongs together on this board: stands above it all the time
+    // what belongs together on this board: stands above it all the time, in two rows on the smallest screen
     const RULE = {
-        words: () => 'Drei oder mehr Wörter einer Wortart in gerader Reihe gehören zusammen.',
-        numbers: () => 'Drei oder mehr gleiche Ergebnisse in gerader Reihe gehören zusammen.',
-        sums: (goal) => `Drei Steine in gerader Reihe gehören zusammen, wenn sie ${goal} ergeben.`,
+        words: () => 'In gerader Reihe: drei oder mehr Wörter einer Wortart.',
+        numbers: () => 'In gerader Reihe: drei oder mehr gleiche Ergebnisse.',
+        sums: (goal) => `In gerader Reihe: drei Steine, die zusammen ${goal} ergeben.`,
     };
     const WRONG = {
         words: 'Das gibt keine Dreierreihe. Welche drei Steine gehören zusammen?',
@@ -115,7 +115,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         const move = goalMoves(cells, board, goals[turn])[0];
         if (!move) return teach.point(null);
         const second = chosen === move.a || chosen === move.b;
-        const line = second ? 'Jetzt tippe den Stein daneben an. Die zwei tauschen den Platz!' : 'Lege drei oder mehr in eine gerade Reihe: Tippe den Stein mit dem Ring an.';
+        const line = second ? 'Jetzt tippe den Stein daneben an. Die zwei tauschen den Platz!' : 'Tippe den Stein mit dem Ring an.';
         teach.point(buttons[!second ? move.a : chosen === move.a ? move.b : move.a], withLine ? line : undefined);
     }
 

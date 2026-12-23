@@ -92,6 +92,7 @@
 }
 /* narrower than any phone: a phone whose writing is set large, where 13 px are 17 px on the glass */
 @media (max-width: 300px) {
+    .gems { --why: 37px; }
     .game:has(.gems) .game-say, .gems-why.named { font-size: 13px; }
     .gems-ask { font-size: 15px; }
 }
