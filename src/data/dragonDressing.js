@@ -1,10 +1,11 @@
-// What a dragon can wear, written by scripts/cut-dressing.py. of: the species it was painted on; pictures: from the side and per view,
+// What a dragon can wear, written by scripts/cut-dressing.py. of: the species it was painted on; grows: it takes on the colour the horns of its wearer have; pictures: from the side and per view,
 // from: [x, y, width, height] in public/art/dragons/worn/<thing>.webp, at: where it lay in the cell, shares [left, top, right, bottom].
 export const DRESSING = {
     cap: {"of": "pilzhuetchen", "size": [540, 126], "pictures": {"side": {"from": [0, 0, 187, 126], "at": [0.404, 0.1339, 0.8214, 0.4152]}, "front": {"from": [191, 0, 124, 81], "at": [0.3063, 0.1219, 0.6937, 0.375]}, "halfBack": {"from": [319, 0, 104, 77], "at": [0.2938, 0.1219, 0.6188, 0.3625]}, "back": {"from": [427, 0, 113, 88], "at": [0.3219, 0.1219, 0.675, 0.3969]}}},
     flower: {"of": "kaktuskralle", "size": [57, 55], "pictures": {"side": {"from": [0, 0, 57, 55], "at": [0.5, 0.1607, 0.6272, 0.2835]}, "halfBack": {"from": [0, 0, 57, 55], "at": [0.395, 0.115, 0.535, 0.262]}, "back": {"from": [0, 0, 57, 55], "at": [0.43, 0.115, 0.57, 0.262]}}},
     wreath: {"of": "gipfelgucker", "size": [215, 38], "pictures": {"side": {"from": [0, 0, 73, 38], "at": [0.5804, 0.1607, 0.7433, 0.2455]}, "front": {"from": [77, 0, 40, 23], "at": [0.4437, 0.1281, 0.5687, 0.2]}, "halfBack": {"from": [121, 0, 39, 31], "at": [0.4031, 0.1344, 0.525, 0.2313]}, "back": {"from": [164, 0, 51, 33], "at": [0.425, 0.125, 0.5844, 0.2281]}}},
     pebbles: {"of": "kieselkopf", "size": [350, 73], "pictures": {"side": {"from": [0, 0, 126, 52], "at": [0.4888, 0.1339, 0.7701, 0.25]}, "front": {"from": [130, 0, 70, 29], "at": [0.3875, 0.1219, 0.6062, 0.2125]}, "halfBack": {"from": [204, 0, 69, 66], "at": [0.35, 0.1219, 0.5656, 0.3281]}, "back": {"from": [277, 0, 73, 73], "at": [0.3875, 0.1219, 0.6156, 0.35]}}},
+    bigHorns: {"of": "echohorn", "grows": true, "size": [422, 83], "pictures": {"side": {"from": [0, 0, 148, 83], "at": [0.442, 0.1339, 0.7723, 0.3192]}, "front": {"from": [152, 0, 93, 41], "at": [0.3438, 0.1219, 0.6344, 0.25]}, "halfBack": {"from": [249, 0, 71, 42], "at": [0.3406, 0.1219, 0.5625, 0.2531]}, "back": {"from": [324, 0, 98, 52], "at": [0.3469, 0.1219, 0.6531, 0.2844]}}},
 };
 
 // The heads in the turned views: [middle, share of the cell; size, 1 is usual].

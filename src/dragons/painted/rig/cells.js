@@ -66,7 +66,7 @@ export function createMorph(parts, image, boxes, points, bend, own) {
         };
         net.uv ??= Float32Array.from(net.shares.flatMap(([u, v]) => [((index % SHEET.columns) + l + u * (r - l)) / SHEET.columns, (Math.floor(index / SHEET.columns) + t + v * (b - t)) / SHEET.rows]));
         paintNet(tool, image, { at: placed(net), uv: net.uv, triangles: net.triangles, zoom, tint, show, jaw: cell === 'sit' && frame.mouth > 0.01 ? jawOf(index, own.seated, frame.mouth) : null });
-        if (net.worn) paintNet(tool, own.dressed.image, { at: placed(net.worn), uv: net.worn.uv, triangles: net.worn.triangles, zoom, tint: { matrix: tint.matrix }, show });
+        if (net.worn) paintNet(tool, own.dressed.image, { at: placed(net.worn), uv: net.worn.uv, triangles: net.worn.triangles, zoom, tint: own.dressed.grows ? tint : { matrix: tint.matrix }, show });
     }
 
     return function draw(frame, size, tint) {
