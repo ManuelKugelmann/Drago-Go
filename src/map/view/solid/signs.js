@@ -1,6 +1,7 @@
 // The names of the streets in the scene: they lie flat on their street and follow its bend. All of them are painted on one
 // picture and drawn in one go.
 import { BufferAttribute, CanvasTexture, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh } from 'three';
+import { fittingSize } from '../../../letters.js';
 import { canvasOf } from '../../drawn.js';
 import { MOST_SIGNS } from '../../three/signs.js';
 import { signMaterial } from './materials.js';
@@ -34,10 +35,8 @@ export function createSigns(scene) {
     scene.add(mesh);
 
     function paint(name, x, y) {
-        let size = LETTERS_PX;
-        const font = () => { ctx.font = `700 ${size}px system-ui, sans-serif`; };
-        font();
-        while (ctx.measureText(name).width > CELL_W - 24 && size > 18) { size -= 2; font(); }
+        const font = (size) => `700 ${size}px system-ui, sans-serif`;
+        ctx.font = font(fittingSize(ctx, font, [name], { most: LETTERS_PX, least: 18, room: CELL_W - 24, step: 2 }));
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.lineJoin = 'round';
