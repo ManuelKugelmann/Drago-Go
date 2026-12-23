@@ -1,9 +1,9 @@
 // A visit to one dragon: the home's camera comes up to its cavern, the cavern's world opens and the dragon comes to
 // meet the child. Afterwards the way back, to the cavern where the dragon lives now.
+import { calm } from '../../calm.js';
 import { APPROACH_SECONDS, cameraBetween, cavernShot, overviewOn } from './approach.js';
 import { openCloseup } from './closeup.js';
 
-const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 function fly(view, from, to) {
     if (calm()) { view.setCamera(to); return Promise.resolve(); }

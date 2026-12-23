@@ -12,7 +12,7 @@
 //   turn(dx, dy)           a finger went this far: the view turns around the child and tilts
 //   ease(level)            a slow phone: 1 = show a little less, 2 = as little as looks right
 import { Mesh, PerspectiveCamera, PlaneGeometry, Scene, SphereGeometry, Vector3, WebGLRenderer } from 'three';
-import { topScreen } from '../../back.js';
+import { topScreenLately } from '../../back.js';
 import { watchCompass } from '../compass.js';
 import { FAIR, turning } from '../weather.js';
 import { distanceMeters } from '../geo.js';
@@ -231,7 +231,7 @@ export function createView(container, { at, metres, on }) {
 
     function draw(now) {
         requestAnimationFrame(draw);
-        if (document.hidden || !width || topScreen()) return;
+        if (document.hidden || !width || topScreenLately()) return;
         // one painting and a few houses at a time
         if (skins.step() | world.build(now)) dirty = true;
         if (glide) {

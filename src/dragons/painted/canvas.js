@@ -1,7 +1,7 @@
 // The painted dragon on a canvas: a still picture, a strip of an idle loop, and a live animated view.
 // The canvases have their size at once; the painting appears on them as soon as its sheet has loaded.
 import { MOODS } from '../../data/dragonMoods.js';
-import { topScreen } from '../../back.js';
+import { topScreenLately } from '../../back.js';
 import { createPacer } from '../../games/pace.js';
 import { hashText, seeded } from '../random.js';
 import { canMorph, createFigure } from './figure.js';
@@ -77,7 +77,7 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, .
  * A screen lies over this dragon: the one opened last holds neither the canvas nor the screen the canvas is in
  * (a panel inside the dragon's own screen does not cover it).
  */
-export function covered(canvas, top = topScreen()) {
+export function covered(canvas, top = topScreenLately()) {
     return Boolean(top) && !top.contains(canvas) && !canvas.closest('[role="dialog"]')?.contains(top);
 }
 

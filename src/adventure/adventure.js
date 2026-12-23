@@ -12,7 +12,7 @@ import { asideFrom } from './deep/eye.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
-import { calm } from '../encounter/lean.js';
+import { calm } from '../calm.js';
 import { askTask } from '../home/task.js';
 import { watchSpeed } from '../speed.js';
 import { daytime } from '../map/life.js';

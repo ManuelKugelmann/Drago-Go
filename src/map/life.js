@@ -1,6 +1,6 @@
 // Life on the map: birds cross the sky, butterflies flutter by day and fireflies glow in the evening (the shadows of
 // the clouds lie on the ground of the 3D scene), and rain and snow fall. Drawn on a canvas above the map; it never takes taps.
-import { topScreen } from '../back.js';
+import { topScreenLately } from '../back.js';
 import { dropsAt, flakesAt } from './downpour.js';
 import { FAIR } from './weather.js';
 
@@ -123,7 +123,7 @@ export function startLife(container) {
 
     function tick(ms) {
         frame = requestAnimationFrame(tick);
-        if (topScreen()) return; // a screen lies over the map: nobody sees the sky
+        if (topScreenLately()) return; // a screen lies over the map: nobody sees the sky
         const now = ms / 1000;
         const dt = Math.min(0.1, now - last || 0.016);
         last = now;
