@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { BOXES, SHEET } from '../src/data/dragonArt.js';
 import { SPECIES } from '../src/data/dragons.js';
-import { act, cellFor, createMotion, frameOf, loopFrame, setLook, step, stillFrame } from '../src/dragons/painted/motion.js';
+import { act, cellFor, createMotion, frameOf, letLookAhead, loopFrame, setLook, step, stillFrame } from '../src/dragons/painted/motion.js';
 
 const STEP = 1 / 60;
 const run = (motion, seconds, see = () => {}) => { for (let t = 0; t < seconds; t += STEP) { step(motion, STEP); see(frameOf(motion)); } };
@@ -75,6 +75,22 @@ test('a turn is played once, begins and ends in the standing dragon, and nothing
         });
         assert.ok(most > 0.05, name);
         for (const key of ['hop', 'joy', 'wave', 'bow']) assert.equal(frameOf(motion)[key], 0, `${name} ${key}`);
+    }
+});
+
+test('it nods twice while it talks, its face to the child or sitting, and nothing jumps', () => {
+    for (const look of [{ look: 'child' }, { look: 'child', pose: 'sit' }]) {
+        const motion = motionOf(look);
+        letLookAhead(motion);
+        run(motion, 1.5);
+        act(motion, 'talk', { seconds: 3 });
+        act(motion, 'nod');
+        const start = frameOf(motion).gaze.head[1], downs = [];
+        let before = start, wide = 0;
+        run(motion, 1, ({ gaze, mouth }) => { assert.ok(Math.abs(gaze.head[1] - before) < 0.12); before = gaze.head[1]; downs.push(before); wide = Math.max(wide, mouth); });
+        assert.ok(wide > 0.3);
+        assert.equal(downs.filter((y, i) => y > start + 0.2 && y > downs[i - 1] && y >= downs[i + 1]).length, 2);
+        assert.ok(Math.abs(before - start) < 0.1);
     }
 });
 
