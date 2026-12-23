@@ -1,0 +1,15 @@
+.dragons-choice { position: sticky; top: -12px; left: 0; z-index: 2; padding: 6px 0; background: #2b2a38; }
+.dragons-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
+.dragons-row[hidden] { display: none; }
+.dragons-row strong { min-width: 7.5em; }
+.lineup button[aria-pressed='true'] { outline: 3px solid #ffd66b; }
+.dragons-table { display: grid; grid-template-columns: 128px repeat(var(--columns), 128px); gap: 6px; width: max-content; }
+.dragons-column { align-self: end; text-align: center; font-size: 14px; }
+.dragons-name { position: sticky; left: -14px; z-index: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 8px 0 14px; border-left: 6px solid transparent; background: #2b2a38; font-size: 15px; overflow-wrap: anywhere; }
+.dragons-name small { font-weight: 400; opacity: 0.75; }
+.lineup .dragons-cell { width: 128px; height: 128px; min-height: 0; margin: 0; padding: 0; overflow: hidden; border: 0; border-radius: 14px; background: linear-gradient(#cfe6ee 60%, #b9d493 60%); box-shadow: none; }
+.dragons-live { z-index: 11; }
+.dragons-stage { width: min(100%, 560px); margin: 8px auto; border-radius: 18px; background: linear-gradient(#cfe6ee 70%, #b9d493 70%); }
+.dragons-slide { display: flex; align-items: center; gap: 12px; max-width: 560px; min-height: 48px; margin: 0 auto; }
+.dragons-slide input { flex: 1; }
+@media (width < 600px) { .dragons-row strong { flex-basis: 100%; } }

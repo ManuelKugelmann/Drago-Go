@@ -1,0 +1,34 @@
+// What the page of all dragons (dragons.js) can lay side by side, as data. Pure.
+import { MOODS } from '../data/dragonMoods.js';
+
+const share = (value) => `${Math.round(value * 100)} %`;
+
+/** How old a dragon is where the columns do not tell it. */
+export const AGES = [{ name: 'jung', growth: 0 }, { name: 'halb groß', growth: 0.5 }, { name: 'groß', growth: 1 }];
+
+/** The names of the moods for the people who build the game. */
+const MOOD_NAMES = { calm: 'ruhig', happy: 'froh', proud: 'stolz', curious: 'neugierig', shy: 'schüchtern', sleepy: 'müde', grumpy: 'brummig' };
+
+const SEED = 20261222;
+/** One of the many dragons of a kind, the same one every time. */
+export const seedOf = (i) => (SEED + i * 7919) >>> 0;
+
+/**
+ * Each choice of columns: { id, name, columns: [{ name, seed?, options }] }; options are those of dragonStripSteps
+ * (src/dragons/canvas.js), seed tells which dragon of the kind it is.
+ */
+export const AXES = [
+    { id: 'one', name: 'Einzelne', columns: Array.from({ length: 8 }, (_, i) => ({ name: `Nr. ${i + 1}`, seed: seedOf(i), options: {} })) },
+    { id: 'age', name: 'Alter', columns: [0, 0.2, 0.4, 0.6, 0.8, 1].map((growth) => ({ name: share(growth), options: { growth } })) },
+    { id: 'fed', name: 'Futter', columns: [0, 0.25, 0.65, 0.85, 1].map((fed) => ({ name: share(fed), options: { fed } })) },
+    { id: 'mood', name: 'Stimmung', columns: Object.keys(MOODS).map((mood) => ({ name: MOOD_NAMES[mood] ?? mood, options: { mood } })) },
+    { id: 'view', name: 'Blick', columns: [['zur Seite', 'side'], ['nach vorn', 'front'], ['schräg weg', 'halfBack'], ['von hinten', 'back']].map(([name, view]) => ({ name, options: { view } })) },
+];
+
+/** What a live dragon can be asked for: buttons of the page. set: options of mountDragon(); action: its actions. */
+export const LIVE = [
+    { name: 'Stimmung', set: Object.keys(MOODS).map((mood) => [MOOD_NAMES[mood] ?? mood, { mood }]) },
+    { name: 'Blick', set: [['rechts', 'right'], ['links', 'left'], ['vorn', 'front'], ['hinten', 'back'], ['schräg rechts', 'backRight'], ['schräg links', 'backLeft']].map(([name, facing]) => [name, { facing }]) },
+    { name: 'Haltung', set: [['steht', 'stand'], ['sitzt', 'sit'], ['liegt', 'lie']].map(([name, pose]) => [name, { pose }]) },
+    { name: 'Bewegung', action: [['freut sich', 'happy'], ['frisst', 'eat'], ['winkt', 'wave'], ['spielt', 'play'], ['staunt', 'startle'], ['schaut sich um', 'peek'], ['geht', 'walk'], ['bleibt stehen', 'stand']] },
+];

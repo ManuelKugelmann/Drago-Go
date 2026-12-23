@@ -1,13 +1,14 @@
-// "Wer spielt?": the players on this device. Tap a player to play with their dragons; a new player picks a
-// name from a few proposals. Nothing is typed and nothing leaves the phone.
+// "Wer spielt?": the players on this device. Tap a player to play with their dragons; a new player types a name or
+// picks one of a few proposals, and the one who is playing can take another name. Nothing leaves the phone.
 import './grade.css';
 import './players.css';
-import { canAdd, canRemove, proposeNames } from './players-value.js';
-import { getPlayers, removeOther, startNewPlayer, switchTo } from './players.js';
+import { NAME_LETTERS } from '../data/players.js';
+import { canAdd, canRemove, currentName, isTaken, proposeNames, tidyName } from './players-value.js';
+import { getPlayers, removeOther, renameMe, startNewPlayer, switchTo } from './players.js';
 
-const PROPOSALS = 5; // with the two buttons below they fit a 640 px high phone without scrolling
+const PROPOSALS = 3; // with the field above and the two buttons below they fit a 640 px high phone without scrolling
 
-/** Opens the panel; resolves when it is closed without a change (a change reloads the game). */
+/** Opens the panel; resolves when it is closed (another player reloads the game). */
 export function askPlayer() {
     return new Promise((resolve) => {
         let players = getPlayers();
@@ -34,15 +35,27 @@ export function askPlayer() {
                 entry.setAttribute('aria-pressed', String(player.id === players.current));
                 list.append(entry);
             }
+            panel.append(button('players-rename secondary', 'Meinen Namen ändern'));
             if (canAdd(players)) panel.append(button('players-new secondary', 'Neuer Spieler'));
             if (players.list.length > 1) panel.append(button('players-remove secondary', 'Spieler entfernen'));
             panel.append(button('players-back secondary', 'Zurück'));
         }
 
-        function showNames() {
-            panel.innerHTML = '<h2 id="players-title">Such dir einen Namen aus</h2><p>So heißt du im Spiel.</p><div class="players-list"></div>';
+        let forNew = false; // whose name is asked for: a new player's, or that of the one who is playing
+        const take = (name) => {
+            if (forNew) return startNewPlayer(name);
+            renameMe(name);
+            players = getPlayers();
+            showList();
+        };
+
+        function showNames(typed = forNew ? '' : currentName(players)) {
+            panel.innerHTML = `<h2 id="players-title">Wie willst du heißen?</h2><p role="status">Schreib einen Namen oder such dir einen aus. Er bleibt auf diesem Gerät.</p>
+                <form class="players-own"><input type="text" aria-label="Dein Name" placeholder="Dein Name" maxlength="${NAME_LETTERS}" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button type="submit">Fertig</button></form>
+                <div class="players-list"></div>`;
             const list = panel.querySelector('.players-list');
             const taken = players.list.map((player) => player.name);
+            panel.querySelector('input').value = typed;
             for (const name of proposeNames(Math.random, PROPOSALS, taken)) list.append(button('players-entry', name, { name }));
             panel.append(button('players-more secondary', 'Andere Namen'), button('players-list-back secondary', 'Zurück'));
         }
@@ -62,13 +75,21 @@ export function askPlayer() {
             panel.append(button('players-keep', 'Nein, behalten'), button('players-gone secondary', 'Ja, entfernen', { gone: id }));
         }
 
+        panel.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const field = panel.querySelector('input'), name = tidyName(field.value), mine = forNew ? null : players.current;
+            if (name && !isTaken(players, name, mine)) return take(name);
+            panel.querySelector('[role="status"]').textContent = name ? 'So heißt hier schon jemand. Schreib einen anderen Namen.' : 'Schreib deinen Namen in das Feld.';
+            field.focus();
+        });
+
         panel.addEventListener('click', (event) => {
             const target = event.target.closest('button');
             if (!target) return;
             if (target.dataset.player) {
                 // the one already playing: nothing to change
                 if (target.dataset.player === players.current) { panel.remove(); resolve(); } else switchTo(target.dataset.player);
-            } else if (target.dataset.name) startNewPlayer(target.dataset.name);
+            } else if (target.dataset.name) take(target.dataset.name);
             else if (target.dataset.remove) askRemove(target.dataset.remove);
             else if (target.dataset.gone) {
                 target.disabled = true;
@@ -78,7 +99,8 @@ export function askPlayer() {
                 });
             } else if (target.matches('.players-remove')) showRemovable();
             else if (target.matches('.players-keep')) showList();
-            else if (target.matches('.players-new, .players-more')) showNames();
+            else if (target.matches('.players-new, .players-rename')) { forNew = target.matches('.players-new'); showNames(); }
+            else if (target.matches('.players-more')) showNames(panel.querySelector('input').value);
             else if (target.matches('.players-list-back')) showList();
             else if (target.matches('.players-back')) { panel.remove(); resolve(); }
         });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FIRST_PLAYER, addPlayer, canAdd, canRemove, choosePlayer, removePlayer, currentName, playersFrom, proposeNames, saveSuffix } from '../src/storage/players-value.js';
-import { MAX_PLAYERS, PLAYER_ADJECTIVES, PLAYER_ANIMALS } from '../src/data/players.js';
+import { FIRST_PLAYER, addPlayer, canAdd, canRemove, choosePlayer, removePlayer, currentName, isTaken, playersFrom, proposeNames, renameCurrent, saveSuffix, tidyName } from '../src/storage/players-value.js';
+import { MAX_PLAYERS, NAME_LETTERS, PLAYER_ADJECTIVES, PLAYER_ANIMALS } from '../src/data/players.js';
 
 function seeded(seed) {
     let s = seed >>> 0;
@@ -68,4 +68,24 @@ test('players: names are picked from proposals – different ones, none that is 
         assert.ok(stem, `${name}: the adjective must agree with the animal`);
         assert.ok(name.length <= 18, `${name}: fits on a button`);
     }
+});
+
+test('players: a typed name is tidied up, and nothing but spaces or marks is none', () => {
+    assert.equal(tidyName('  Mia   Sofie '), 'Mia Sofie');
+    assert.equal(tidyName('Jo\u0308rg\nX'), 'Jörg X', 'one letter for ö, no line break');
+    assert.equal(tidyName('\u202egro\u202c'), 'gro', 'no hidden marks that turn the writing round');
+    assert.equal(tidyName('🐉'), '🐉');
+    for (const none of ['', '   ', '...', '\n', '-']) assert.equal(tidyName(none), '');
+    const long = tidyName('Drachenreiterin von Hohenstein');
+    assert.ok([...long].length <= NAME_LETTERS && !long.endsWith(' '));
+    assert.equal(tidyName('<b>Max</b>'), '<b>Max</b>', 'only text: it is always written with textContent');
+});
+
+test('players: a new name keeps the player and the save; two of the same name are told apart', () => {
+    const two = addPlayer(playersFrom(null, 'Flinker Fuchs'), 'Mia'), renamed = renameCurrent(two, 'Drachenmia');
+    assert.deepEqual(renamed, { current: 'b', list: [{ id: 'a', name: 'Flinker Fuchs' }, { id: 'b', name: 'Drachenmia' }] });
+    assert.equal(currentName(two), 'Mia', 'the old record is left alone');
+    assert.deepEqual(playersFrom(JSON.parse(JSON.stringify(renamed)), 'x'), renamed, 'and it is read back like that');
+    assert.ok(isTaken(two, 'flinker fuchs') && isTaken(two, 'MIA'));
+    assert.ok(!isTaken(two, 'mia', 'b'), 'one may keep the own name');
 });

@@ -32,8 +32,8 @@ const [testLat, testLon] = (testParam ?? '').split(',').map(Number);
 const weather = new URLSearchParams(location.search).get('weather') ?? undefined;
 const test = testParam === null ? false : Number.isFinite(testLat) && Number.isFinite(testLon) ? { lat: testLat, lon: testLon } : true;
 
-// ?games: all mini-games and adventure places on one page (for developing), without a map.
-const lineup = new URLSearchParams(location.search).has('games');
+// ?games: all mini-games and adventure places on one page, ?dragons: all dragons (for developing), without a map.
+const page = ['games', 'dragons'].find((name) => new URLSearchParams(location.search).has(name));
 
 app.innerHTML = `
     <div class="start">
@@ -49,6 +49,7 @@ app.innerHTML = `
             <button type="button" id="sound" class="secondary" aria-pressed="true">Töne: an</button>
             <button type="button" id="install" class="secondary" hidden>App installieren</button>
             <button type="button" id="games" class="secondary" hidden>Alle Spiele (Test)</button>
+            <button type="button" id="dragons" class="secondary" hidden>Alle Drachen (Test)</button>
         </div>
         <button type="button" id="about" class="start-about">Über das Spiel</button>
         <p class="start-build">Version ${__VERSION__} · Stand ${__BUILD__}</p>
@@ -122,22 +123,28 @@ document.getElementById('about').addEventListener('click', async () => {
     await openAbout();
 });
 
-const gamesButton = document.getElementById('games');
-gamesButton.hidden = !test;
-gamesButton.addEventListener('click', async () => {
-    guardBack({ onMap: () => {} });
-    const { openLineup } = await import('./dev/lineup.js');
-    openLineup();
-});
-if (lineup) gamesButton.click();
+const pages = { games: () => import('./dev/lineup.js').then((made) => made.openLineup), dragons: () => import('./dev/dragons.js').then((made) => made.openDragons) };
+for (const [name, load] of Object.entries(pages)) {
+    const button = document.getElementById(name);
+    button.hidden = !test;
+    button.addEventListener('click', async () => {
+        guardBack({ onMap: () => {} });
+        (await load())();
+    });
+    if (page === name) button.click();
+}
 
 // Who is playing: several children can share one phone, each with their own dragons.
 const playerButton = document.getElementById('player');
-playerButton.textContent = currentName(getPlayers());
-playerButton.setAttribute('aria-label', `Spieler: ${currentName(getPlayers())}. Tippe, um zu wechseln.`);
+const showPlayer = () => {
+    playerButton.textContent = currentName(getPlayers());
+    playerButton.setAttribute('aria-label', `Spieler: ${currentName(getPlayers())}. Tippe, um den Namen zu ändern oder zu wechseln.`);
+};
+showPlayer();
 playerButton.addEventListener('click', async () => {
     const { askPlayer } = await import('./storage/playersPanel.js');
     await askPlayer();
+    showPlayer();
 });
 
 // Nothing to change before the first start has asked for it.

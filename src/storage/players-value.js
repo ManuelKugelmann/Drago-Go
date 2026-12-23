@@ -1,6 +1,6 @@
-// Players on this device – the game's "accounts". Pure rules. A player is an id and a picked name; each player
-// has its own save on the device (see idb.js). Nothing here is sent anywhere, and nobody types a name.
-import { ADJECTIVE_ENDING, MAX_PLAYERS, PLAYER_ADJECTIVES, PLAYER_ANIMALS } from '../data/players.js';
+// Players on this device – the game's "accounts". Pure rules. A player is an id and a name, picked or typed; each
+// player has its own save on the device (see idb.js). Nothing here is sent anywhere.
+import { ADJECTIVE_ENDING, MAX_PLAYERS, NAME_LETTERS, PLAYER_ADJECTIVES, PLAYER_ANIMALS } from '../data/players.js';
 
 /** The first player keeps the save that existed before there were players. */
 export const FIRST_PLAYER = 'a';
@@ -26,6 +26,24 @@ export function proposeNames(random, count, taken = []) {
         if (!names.includes(name) && !taken.includes(name)) names.push(name);
     }
     return names;
+}
+
+/** What the child has typed, as a name: single spaces, no line breaks or hidden characters, not too long. '' when there is no letter, number or picture in it. */
+export function tidyName(text) {
+    const plain = String(text).normalize('NFC').replace(/[\p{Cc}\u200b\u202a-\u202e\u2066-\u2069]/gu, ' ').replace(/\s+/g, ' ').trim();
+    const name = [...plain].slice(0, NAME_LETTERS).join('').trim();
+    return /[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(name) ? name : '';
+}
+
+/** Whether somebody else on this device is called that, however it is written. id: who asks, left out for a new player. */
+export function isTaken(players, name, id = null) {
+    const plain = (one) => one.toLocaleLowerCase('de');
+    return players.list.some((p) => p.id !== id && plain(p.name) === plain(name));
+}
+
+/** -> the record with a new name for the one who is playing. Their save is found by the id, so it stays theirs. */
+export function renameCurrent(players, name) {
+    return { ...players, list: players.list.map((p) => (p.id === players.current ? { ...p, name } : p)) };
 }
 
 /** Whether another player fits on this device. */

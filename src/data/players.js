@@ -1,5 +1,5 @@
-// Names a player can pick on this device. Picked, never typed: no real name ends up in the game.
-// A name is an adjective and an animal; the adjective takes the ending of the animal's gender.
+// Names a player can pick on this device; or the child types one, which stays on the device like everything else.
+// A picked name is an adjective and an animal; the adjective takes the ending of the animal's gender.
 export const PLAYER_ADJECTIVES = ['Flink', 'Mutig', 'Schlau', 'Lustig', 'Froh', 'Wild', 'Leis', 'Stark', 'Bunt', 'Klug', 'Munter', 'Tapfer'];
 
 /** g: 'm' der, 'f' die, 'n' das */
@@ -14,3 +14,6 @@ export const ADJECTIVE_ENDING = { m: 'er', f: 'e', n: 'es' };
 
 /** As many players as fit on one screen of a phone – brothers, sisters, a friend. */
 export const MAX_PLAYERS = 6;
+
+/** So many letters a typed name has at most: it has to fit on its button. */
+export const NAME_LETTERS = 18;

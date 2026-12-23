@@ -18,5 +18,5 @@ export const ABOUT = [
     'Dein Standort bleibt bei dir. Er wird nicht gespeichert und nicht an uns geschickt; nur die Karte für deine Umgebung wird geladen. Sie bleibt auf deinem Handy, damit sie auch ohne Internet da ist.',
     'Auf der Karte ist das echte Wetter. Gefragt wird immer nach ganz Bayern, nie nach deinem Ort.',
     'Für ein Drachenfoto kannst du die Kamera einschalten. Das Kamerabild bleibt auf deinem Handy. Ein Foto wird nur gespeichert, wenn du auf den Auslöser tippst.',
-    'Es gibt kein Konto, keine Werbung und nichts zu kaufen. Dein Spielstand liegt nur auf diesem Gerät. Dort zählt das Spiel auch, wie flüssig es läuft; weitergeben kannst nur du es.'
+    'Es gibt kein Konto, keine Werbung und nichts zu kaufen. Dein Name im Spiel und dein Spielstand liegen nur auf diesem Gerät. Dort zählt das Spiel auch, wie flüssig es läuft; weitergeben kannst nur du es.'
 ];
