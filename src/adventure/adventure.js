@@ -12,6 +12,7 @@ import { dragonSvg } from '../dragons/sprite.js';
 import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
 import { askTask } from '../home/task.js';
+import { watchSpeed } from '../speed.js';
 import { daytime } from '../map/life.js';
 import { load, update } from '../storage/storage.js';
 import { loadArt } from './art.js';
@@ -122,9 +123,11 @@ async function playLevel({ friend, grade, level }) {
         return { ...all, [friend.id]: { version: SAVE_VERSION, count: islandsDone, states, secrets, finished: levels } };
     }));
 
+    const noteGap = watchSpeed('adventure');
     function frame(ms) {
         if (!canvas.isConnected) { running = false; return; }
         const dt = Math.min(MAX_FRAME, last ? (ms - last) / 1000 : 0);
+        if (last) noteGap(ms - last);
         last = ms;
         if (progress >= 1 && route.length) {
             const step = route.shift();
