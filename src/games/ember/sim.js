@@ -17,10 +17,10 @@ const PATIENCE = 90; // seconds one set of gates stands before its answer is sho
 const WAITED = 2 * PATIENCE; // seconds without a touch, two whole sets of gates, after which the child is not there
 
 const RIVER = { flow: 10, packets: 26, speed: 0.95, spread: 0.028, grows: 0.24 }; // sparks and packets a second; grows: with every right gate
-const GREY = { flow: 10, thicker: 40, least: 3, packets: 24, speed: 0.5 }; // flow: where a round starts; thicker: so much more all the way up at the source
+const GREY = { flow: 10, thicker: 40, least: 3, packets: 15, speed: 0.3 }; // flow: where a round starts; thicker: so much more all the way up at the source
 const GAIN = 0.0024; // how far one spark moves the whole line
 const CLOUD_CAUGHT = 0.15; // share of a cloud that is left when the river meets it
-const CLOUD_PACKETS = 7, CLOUD_SPEED = 0.26, CLOUD_CALM = 4; // calm: seconds without clouds while new gates are read
+const CLOUD_PACKETS = 7, CLOUD_SPEED = 0.19, CLOUD_CALM = 4; // calm: seconds without clouds while new gates are read
 const CLOUD_PLACES = [0.2, 0.5, 0.8];
 const GIFT_PACKETS = 40; // a second, out of an open gate
 const TRICKLE = { share: 0.4, speed: 0.45, seconds: 2.4 }; // what comes out of a wrong gate
