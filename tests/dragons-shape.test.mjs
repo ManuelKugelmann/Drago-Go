@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { POINTS } from '../src/data/dragonPoints.js';
-import { SHAPES } from '../src/data/dragonShapes.js';
+import { DRAWN, SHAPES } from '../src/data/dragonShapes.js';
 import { swell } from '../src/dragons/painted/body.js';
-import { placesAhead, placesOf, spotsOf } from '../src/dragons/painted/shape.js';
+import { drawnOf, placesAhead, placesOf, spotsOf } from '../src/dragons/painted/shape.js';
 
 test('without a shape, or with one nobody knows, nothing changes', () => {
     for (const look of [undefined, null, {}, { shape: 'cube' }, { shape: 'constructor' }]) assert.deepEqual(spotsOf(look), []);
@@ -42,3 +42,10 @@ test('seen from ahead both sides change alike, to less than a pixel', () => { //
 });
 
 test('a spot the picture does not show is left out', () => assert.deepEqual(placesOf([{ at: 'tail', reach: 0.1 }], () => undefined), []));
+
+test('only shapes that reach higher than the paintings are drawn a little smaller', () => {
+    assert.equal(drawnOf(undefined), 1);
+    assert.equal(drawnOf({ shape: 'toString' }), 1);
+    for (const shape of Object.keys(SHAPES)) assert.ok(drawnOf({ shape }) === 1 || (Object.hasOwn(DRAWN, shape) && DRAWN[shape] >= 0.94 && DRAWN[shape] < 1), shape);
+    assert.ok(Object.keys(DRAWN).every((shape) => Object.hasOwn(SHAPES, shape)));
+});
