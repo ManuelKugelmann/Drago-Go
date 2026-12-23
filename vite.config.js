@@ -45,7 +45,10 @@ export default defineConfig(({ command }) => ({
                 skipWaiting: true,
                 clientsClaim: true,
                 globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,woff2}', 'art/dragons/rig/*.json', 'art/kit/kit.json', 'art/deep/*.json'],
-                globIgnores: ['art/puppets/**'], // a dragon on trial (src/dragons/puppet/), not in the game yet
+                globIgnores: [
+                    'art/puppets/**', // a dragon on trial (src/dragons/puppet/), not in the game yet
+                    'art/deep/*-wide*' // paintings for tablets and desktops; a phone never asks for them
+                ],
                 // No navigation fallback: the release service worker (/Drago-Go/) would
                 // otherwise answer /Drago-Go/dev/ with the release page.
                 navigateFallback: null,
@@ -55,6 +58,7 @@ export default defineConfig(({ command }) => ({
                 // The map: every piece that was loaded once stays on the phone, so a place that was visited online
                 // is there again without a network. Oldest pieces go first when the store is full.
                 runtimeCaching: [
+                    { urlPattern: ({ url }) => /\/art\/deep\/[a-z-]+-wide/.test(url.pathname), handler: 'StaleWhileRevalidate', options: { cacheName: 'wide-paintings', expiration: { maxEntries: 60 } } },
                     {
                         // where the pieces of the map are found: fresh when online, kept for offline
                         urlPattern: ({ url }) => url.hostname === 'tiles.openfreemap.org' && !/\.pbf$/.test(url.pathname),

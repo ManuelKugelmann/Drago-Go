@@ -1,7 +1,7 @@
 // The painting behind a meeting: a body with depth where scripts/cut-places.py has made one (public/art/deep/), else the flat painting on the
 // floor and on a far wall. Either way it lies on the floor y = 0 and is, seen from where the eye rests, as it was painted.
 import { artPath } from '../art.js';
-import { STAGE } from '../data/meetings.js';
+import { PLACES, STAGE } from '../data/meetings.js';
 import { bodyNumbers, bodyPictures, hangBody, letBodyGo } from '../scene3d/body.js';
 import { windowCamera } from '../scene3d/maths.js';
 import { hangRelief } from '../scene3d/relief.js';
@@ -14,9 +14,13 @@ const TALLEST = 6.6; // the painting is at least so high in the plane of the dra
 const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide / tall; };
 
 async function loadBody(id, seen) {
-    const numbers = await bodyNumbers(id), hung = numbers && hangRelief(numbers, { eye: STAGE.eye, top: STAGE.tallest, bottom: STAGE.lowest, aspect: numbers.aspect, least: TALLEST });
-    const pictures = hung && seen <= hung.wide * MIRRORED ? await bodyPictures(id) : null;
-    return pictures && { numbers, pictures, hung };
+    for (const name of PLACES[id]?.wide ? [id, `${id}-wide`] : [id]) { // the painting for a window held upright, and the one for tablets and desktops
+        const numbers = await bodyNumbers(name), hung = numbers && hangRelief(numbers, { eye: STAGE.eye, top: STAGE.tallest, bottom: STAGE.lowest, aspect: numbers.aspect, least: TALLEST });
+        if (!hung || seen > hung.wide * MIRRORED) continue;
+        const pictures = await bodyPictures(name);
+        if (pictures) return { numbers, pictures, hung };
+    }
+    return null;
 }
 
 const BELOW = 0.2; // of its height

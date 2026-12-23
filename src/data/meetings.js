@@ -12,7 +12,7 @@ export const STAGE = {
 };
 
 // hides: two things to hide behind (left, right). cards: what else stands there. flat: what stands there only while the painting has no depth of
-// its own (public/art/deep/). tufts: things run out into the ground in tufts, as in grass; else softly.
+// its own (public/art/deep/). tufts: things run out into the ground in tufts, as in grass; else softly. wide: it has a painting for wide windows, too (public/art/deep/<place>-wide*).
 // art: picture in public/art/, x and z of its foot, height. below: how much of it, as a share, lies lower than the floor. side: -1 or 1 instead of x – it stands at that edge of the screen.
 const tuft = (side, art = 'encounter/grass', height = 0.8) => ({ art, side, z: 2.2, height });
 // On a wide screen the painting goes on mirrored. seam: -1 or 1 instead of x – it stands on the left or right line where that begins and hides
@@ -36,11 +36,13 @@ export const PLACES = {
     },
     water: {
         tufts: true,
+        wide: true,
         hides: [{ art: 'encounter/reeds', x: -1.2, z: -2.2, height: 2.1 }, { art: 'encounter/rock', x: 1.25, z: -2.8, height: 1.75 }],
         cards: [stone(0, -0.1, 0.75), stone(0.7, -7.6, 0.75), tuft(-1, 'encounter/reeds', 1.2), tuft(1, 'encounter/reeds', 1), byFeet(-0.72, 'encounter/reeds', 0.62)],
         flat: [seam(-1, 'encounter/reeds', 0.8, 1.5), seam(-1, 'encounter/reeds', 2.8, 1.1), { art: 'sprites/tree-poplar', x: -3.2, z: -7, height: 6 }],
     },
     ice: {
+        wide: true,
         hides: [{ art: 'adventure/snow-bush', x: -1.15, z: -2.4, height: 1.9 }, { art: 'adventure/snow-rock', x: 1.25, z: -3, height: 1.9 }],
         cards: [tuft(1, 'adventure/snow-rock', 0.7), byFeet(-0.46, 'adventure/snow-rock', 0.28), byFeet(0.2, 'adventure/snow-rock', 0.18)],
         flat: [seam(-1, 'adventure/snow-rock', 0.6, 1.2), seam(1, 'adventure/snow-bush', 0.4, 1.3), seam(1, 'adventure/snow-rock', 2.5, 0.8), { art: 'adventure/snow-fir', x: 2.7, z: -6, height: 5.6 }, { art: 'adventure/snow-fir', x: -3.4, z: -8, height: 5.6 }],
