@@ -8,7 +8,7 @@ const RISES = [-LIGHT[0], -LIGHT[1]].map((part) => part / Math.hypot(LIGHT[0], L
 const FINE = 0.45, WIDE = 0.55, BLUR = 6;
 /** How much brighter a ridge is than a slope, and how much darker a hollow. */
 const RIDGE = 0.22;
-/** A slope as steep as this, as it is built, is the steepest the picture tells apart. */
+/** A slope as steep as this is the steepest the picture tells apart. */
 export const STEEPEST = 1.5;
 /** Gentle slopes are lit almost like steep ones: the eye finds the hills by them. */
 const softly = (slope) => Math.max(-1, Math.min(1, Math.asinh(slope * 6) / Math.asinh(9.6)));
@@ -30,7 +30,8 @@ export function blurred(values, side, by) {
 
 /**
  * heights: side x side metres, row after row to the north, `step` metres apart. typical: a slope that is steep for this land. gain: so many times as steep it is built.
- * -> two bytes a point: the sun on it (128: as on flat land) and how steep it is built (255: STEEPEST)
+ * -> two bytes a point: the sun on it (128: as on flat land) and how steep it is (255: STEEPEST),
+ * half way between the real land and the one that is built: grass turns to earth and rock by it, and a meadow on a hill is no cliff
  */
 export function hillshade(heights, side, step, typical, gain) {
     const calm = blurred(heights, side, BLUR), out = new Uint8Array(side * side * 2), line = (n) => Math.max(0, Math.min(side - 1, n)) * side;
@@ -42,7 +43,7 @@ export function hillshade(heights, side, step, typical, gain) {
             const sun = FINE * softly((dx * RISES[0] + dy * RISES[1]) / typical) + WIDE * softly((1.6 * (cx * RISES[0] + cy * RISES[1])) / typical);
             const over = Math.max(-1, Math.min(1, (heights[here] - calm[here]) / (typical * step * BLUR * 0.5)));
             out[here * 2] = Math.round(128 + 127 * Math.max(-1, Math.min(1, sun + RIDGE * over)));
-            out[here * 2 + 1] = Math.round(255 * Math.min(1, (Math.hypot(dx, dy) * gain) / STEEPEST));
+            out[here * 2 + 1] = Math.round(255 * Math.min(1, (Math.hypot(dx, dy) * Math.sqrt(gain)) / STEEPEST));
         }
     }
     return out;

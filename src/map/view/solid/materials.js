@@ -95,12 +95,12 @@ const LYING = `uniform sampler2D lie; uniform vec2 netAt; uniform float risen;
     vec2 lying(vec2 at) { vec2 seen = texture2D(lie, (at / ${NET_M}.0 - netAt) / ${NET_SIDE}.0).rg; return vec2(seen.r * 2.0 - 1.0, seen.g * ${STEEPEST.toFixed(1)}) * risen; }
     vec3 sunlit(float sun) { return sun > 0.0 ? mix(vec3(1.0), vec3(1.26, 1.18, 0.98), sun) : mix(vec3(1.0), vec3(0.52, 0.61, 0.80), -sun); }`;
 
-// Where a slope grows steep the grass gets thin and shows the earth, and the steepest places are bare rock.
+// Where a slope grows steep the grass gets thin and shows the earth, and the steepest places are bare rock; so is the scree of the mountains.
 const SLOPES = `vec3 slopes(vec3 grown, vec2 at, float steep, vec3 down) {
-        if (steep < 0.24) return grown;
+        if (steep < 0.30) return grown;
         vec3 soil = skin(${SURFACE.earth}.0, at);
-        float torn = steep + 0.5 * (soil.g - 1.0), dry = smoothstep(0.40, 0.70, torn), bare = smoothstep(0.78, 1.04, torn);
-        vec3 c = mix(grown, mix(grown * vec3(1.10, 0.98, 0.78), vec3(0.66, 0.55, 0.40) * soil, 0.75), dry);
+        float torn = steep + 0.5 * (soil.g - 1.0), dry = smoothstep(0.46, 0.80, torn), bare = smoothstep(0.80, 1.06, torn);
+        vec3 c = mix(grown, mix(grown * vec3(1.10, 0.98, 0.78), vec3(0.72, 0.60, 0.43) * soil, 0.60), dry);
         if (bare <= 0.0) return c;
         // its layers lie level: across the slope the painting goes by the height
         vec3 stone = mix(skin(${SURFACE.rock}.0, vec2(at.x, down.z * 1.3)), skin(${SURFACE.rock}.0, vec2(at.y, down.z * 1.3)), smoothstep(-0.12, 0.12, abs(down.x) - abs(down.y)));
@@ -181,7 +181,7 @@ export function groundMaterial(skins, bare = false) {
                 else c = vColor * skin(surface, vOn.z > 0.5 ? vOn.yx : vAt, vec2(-0.08), surface == ${SURFACE.border}.0 ? 0.0 : 1.0 - smoothstep(110.0, 170.0, length(vSeen)));
                 // far away the brush strokes grow calm, or a wide meadow looks woven
                 c = mix(c, vColor, 0.6 * smoothstep(170.0, 480.0, length(vSeen)));
-                if (surface == ${SURFACE.grass}.0 || surface == ${SURFACE.wood}.0) c = slopes(c, vAt, hill.y, vDown);
+                if (surface == ${SURFACE.grass}.0 || surface == ${SURFACE.wood}.0 || (surface == ${SURFACE.gravel}.0 && vOn.z < 0.5)) c = slopes(c, vAt, hill.y, vDown);
                 if (weather.w > 0.01 && surface != ${SURFACE.water}.0) c = snowed(c, skin(${SURFACE.grass}.0, vAt * 0.7).g, surface == ${SURFACE.border}.0 ? 0.2 : surface == ${SURFACE.paving}.0 || surface == ${SURFACE.gravel}.0 || surface == ${SURFACE.earth}.0 ? 0.5 : 0.12);
                 c = hazed(c * clouds(vAt) * sunlit(surface == ${SURFACE.water}.0 ? 0.3 * hill.x : hill.x));
                 // the ring: how far the child reaches
