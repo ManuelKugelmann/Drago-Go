@@ -8,7 +8,7 @@ const PAINTED = { wide: 1.2, ratio: 390 / 360, foot: 14 / 390 }; // in units of 
 const kindOf = (place) => (place.theme === 'cave' ? place.id : place.theme);
 
 /** The names of all painted pictures a map of these places can use (see picture() in art.js). */
-export const placeArt = (places) => [...new Set([...places.map((place) => `adventure/place-${kindOf(place)}`), 'adventure/place-cloud', 'adventure/place-flag', 'things/lantern'])];
+export const placeArt = (places) => [...new Set([...places.map((place) => `adventure/place-${kindOf(place)}`), 'adventure/place-cloud', 'adventure/place-flag', 'adventure/place-sparkle', 'things/lantern'])];
 
 // a painted picture with its foot at (0|0)
 function painted(ctx, image, u, wide = PAINTED.wide, x = 0) {
@@ -79,7 +79,7 @@ const PICTURES = {
         const glint = { sea: '#4fb6d6', cavern: '#e0c58f', crystal: '#c79be8' }[place.id] ?? '#e0c58f';
         if (place.id === 'crystal') for (const x of [-0.42, 0.4]) shape(ctx, [[(x - 0.07) * u, 0], [x * u, -u * 0.3], [(x + 0.07) * u, 0]], glint);
         else if (place.id === 'sea') round(ctx, 0, -u * 0.05, u * 0.17, u * 0.05, glint, false);
-        else for (const x of [-0.12, 0, 0.12]) shape(ctx, [[(x - 0.04) * u, -u * 0.52], [x * u, -u * 0.36], [(x + 0.04) * u, -u * 0.52]], glint);
+        else shape(ctx, [[-u * 0.15, 0], [-u * 0.09, -u * 0.2], [-u * 0.1, -u * 0.51], [0, -u * 0.55], [-u * 0.02, -u * 0.2], [u * 0.05, 0]], glint); // one grown column: a row of dripstones looks like teeth
     },
     forest(ctx, u) {
         fir(ctx, -u * 0.32, -u * 0.06, u * 0.95, '#3f8a4a');
@@ -130,6 +130,13 @@ function clouds(ctx, u) {
     for (const [x, y, r] of [[-0.3, -0.3, 0.26], [0.08, -0.46, 0.32], [0.4, -0.26, 0.22], [-0.02, -0.16, 0.3]]) round(ctx, x * u, y * u + u * 0.02, r * u, r * u * 0.66, '#f4f7fb', false); // the outlines inside go
 }
 
+function sparkle(ctx, u, image, wide) { // the glitter of the crystal; wide: its width in u
+    const x = -u * 0.5, y = -u * 0.2, side = wide * u;
+    if (image) { ctx.drawImage(image, x - side / 2, y - side / 2, side, side); return; }
+    ctx.strokeStyle = '#3e68b2';
+    star(ctx, x, y, side * 0.36, '#d8f8ff', 4);
+}
+
 /** Draws a place's spot at its tile. T: the tile size; place: see worldNow in world.js; art: the pictures that have loaded. */
 export function drawPlace(ctx, px, py, T, place, art) {
     const u = T * 1.15;
@@ -161,7 +168,10 @@ export function drawPlace(ctx, px, py, T, place, art) {
             round(ctx, u * 0.5, -u * 0.3, u * 0.08, u * 0.1, '#ffd66b');
         }
     }
-    if (place.crystal) star(ctx, -u * 0.52, -u * 0.2, u * 0.17, '#9be8f0', 4);
-    else if (place.finished && place.theme !== 'summit') star(ctx, -u * 0.52, -u * 0.2, u * 0.1, 'rgb(255 255 255 / 0.55)', 4); // something still glitters here
+    if (place.crystal) sparkle(ctx, u, art?.get('adventure/place-sparkle'), 0.48);
+    else if (place.finished && place.theme !== 'summit') { // something still glitters here
+        ctx.globalAlpha = 0.6;
+        sparkle(ctx, u, art?.get('adventure/place-sparkle'), 0.26);
+    }
     ctx.restore();
 }

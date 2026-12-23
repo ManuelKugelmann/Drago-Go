@@ -46,8 +46,9 @@
     max-width: 104px;
     padding: 2px 7px 3px;
     border: 2px solid #3a2418;
+    border-image: url(/art/kit/board.webp) 60 fill / 11px / 1px; /* as the signs at home */
     border-radius: 7px;
-    background: #e9c08a;
+    background: #e9c08a padding-box;
     color: #3a2418;
     font-size: 14px;
     line-height: 1.12;
