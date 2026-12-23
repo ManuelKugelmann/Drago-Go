@@ -11,13 +11,18 @@ varying vec4 v_seen;
 void main() { gl_Position = u_matrix * vec4(a_position, 1.0); v_seen = u_projector * vec4(a_position, 1.0); }`;
 
 // The picture is thrown onto the surface from where the resting camera stands, like a slide projector:
+// The light on a picture. u_light = red, green, blue, and how much of the picture's own colour is lost in it, as in the night.
+const LIT = `
+uniform vec4 u_light;
+vec3 lit(vec4 color, vec3 seen) { return min(mix(seen, vec3(dot(seen, vec3(0.3, 0.59, 0.11))), u_light.a) * u_light.rgb, color.a); }`;
+
 // u_sheet = (width, height, floor, lineY) of the draped picture (maths.js, drape).
 const SURFACE_FRAGMENT = `
 precision mediump float;
 uniform sampler2D u_picture;
 uniform vec4 u_sheet;
 uniform float u_fade;
-uniform vec3 u_light;
+${LIT}
 varying vec4 v_seen;
 void main() {
     vec2 at = v_seen.xy / v_seen.w;
@@ -26,7 +31,7 @@ void main() {
     float across = 1.0 - abs(mod(0.5 + at.x / u_sheet.x, 2.0) - 1.0);
     // the picture runs out softly at its lower edge, from u_fade on
     vec4 color = texture2D(u_picture, vec2(across, down)) * (1.0 - smoothstep(u_fade, u_fade + 0.2, down));
-    gl_FragColor = vec4(min(color.rgb * u_light, color.a), color.a);
+    gl_FragColor = vec4(lit(color, color.rgb), color.a);
 }`;
 
 const SHEET_VERTEX = `
@@ -46,12 +51,12 @@ precision mediump float;
 uniform sampler2D u_picture;
 uniform vec4 u_haze; // colour of the air and how much of it lies over the picture
 uniform float u_glow; // 1: the picture is light and only makes brighter what lies behind it
-uniform vec3 u_light;
+${LIT}
 varying vec2 v_uv;
 void main() {
     vec4 color = texture2D(u_picture, v_uv);
     if (color.a < 0.02) discard;
-    gl_FragColor = vec4(min(mix(color.rgb, u_haze.rgb * color.a, u_haze.a) * u_light, color.a), color.a * (1.0 - u_glow));
+    gl_FragColor = vec4(lit(color, mix(color.rgb, u_haze.rgb * color.a, u_haze.a)), color.a * (1.0 - u_glow));
 }`;
 
 const PANEL_VERTEX = `
@@ -65,9 +70,11 @@ void main() { gl_Position = u_matrix * vec4(a_position, 1.0); v_uv = a_uv; }`;
 const PANEL_FRAGMENT = `
 precision mediump float;
 uniform sampler2D u_picture;
-uniform vec3 u_light;
+${LIT}
 varying vec2 v_uv;
-void main() { vec4 color = texture2D(u_picture, v_uv); if (color.a < 0.5) discard; gl_FragColor = vec4(min(color.rgb * u_light, color.a), color.a); }`;
+void main() { vec4 color = texture2D(u_picture, v_uv); if (color.a < 0.5) discard; gl_FragColor = vec4(lit(color, color.rgb), color.a); }`;
+
+const PLAIN = [1, 1, 1, 0], lightFrom = ([r, g, b, faded = 0]) => [r, g, b, faded];
 
 function program(gl, vertex, fragment) {
     const made = gl.createProgram();
@@ -89,7 +96,8 @@ function program(gl, vertex, fragment) {
 /**
  * -> the stage, or null where WebGL is missing.
  *   look(view)                       the camera (maths.js, camera)
- *   light([r, g, b])                 the light that lies on everything; [1, 1, 1] shows the pictures as they are painted
+ *   light([r, g, b, faded])          the light that lies on everything; [1, 1, 1] shows the pictures as they are painted;
+ *                                    faded: 0 (unless given) to 1, how much of their colour is lost in it
  *   surface(key, corners, picture, projector)   a flat four-cornered piece of the world; projector = { view, sheet, fade }:
  *                                    fade: how far down the picture it begins to run out (0.8 unless given; 1: not at all)
  *   panel(key, corners, picture, [u0, v0, u1, v1])   a flat piece with its own picture (or the given part of it) on it;
@@ -97,7 +105,8 @@ function program(gl, vertex, fragment) {
  *   sheet(key, { at, width, height, below, picture, onTop, haze })   an upright picture with its feet at `at`;
  *                                    below: share of its height under the feet; onTop: the ground never covers it;
  *                                    haze: [r, g, b, amount] from 0 to 1 – far things fade into the air;
- *                                    glow: 1 for something that shines (a sun, a spark)
+ *                                    glow: 1 for something that shines (a sun, a spark);
+ *                                    light: its own light instead of the one that lies on everything
  *   repaint(key)                     the picture of a sheet has changed (a live canvas)
  *   dispose()
  *   draw(bare)                       bare: only the sheets marked `always` and nothing else (the place is something else,
@@ -112,7 +121,7 @@ export function createStage(canvas) {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, 0, 0.5, 0, -0.5, 1, 0.5, 1]), gl.STATIC_DRAW);
     const surfaces = new Map(), panels = new Map(), sheets = new Map(), textures = new Map();
     const textureOf = (picture) => textures.get(picture) ?? textures.set(picture, texture(picture)).get(picture); // one per picture, however many panels and surfaces show it
-    let view = null, light = [1, 1, 1];
+    let view = null, light = PLAIN;
 
     function texture(picture) {
         const made = gl.createTexture();
@@ -129,7 +138,7 @@ export function createStage(canvas) {
     function drawSurfaces() {
         gl.useProgram(surfaceProgram.made);
         gl.uniformMatrix4fv(surfaceProgram.uniform('u_matrix'), false, view.matrix);
-        gl.uniform3f(surfaceProgram.uniform('u_light'), ...light);
+        gl.uniform4f(surfaceProgram.uniform('u_light'), ...light);
         gl.depthMask(true);
         gl.enable(gl.DEPTH_TEST);
         const position = surfaceProgram.attribute('a_position');
@@ -149,7 +158,7 @@ export function createStage(canvas) {
     function drawPanels() {
         gl.useProgram(panelProgram.made);
         gl.uniformMatrix4fv(panelProgram.uniform('u_matrix'), false, view.matrix);
-        gl.uniform3f(panelProgram.uniform('u_light'), ...light);
+        gl.uniform4f(panelProgram.uniform('u_light'), ...light);
         gl.depthMask(true);
         gl.enable(gl.DEPTH_TEST);
         const position = panelProgram.attribute('a_position'), uv = panelProgram.attribute('a_uv');
@@ -183,7 +192,7 @@ export function createStage(canvas) {
             gl.uniform3f(sheetProgram.uniform('u_size'), one.width, one.height, one.below);
             gl.uniform4f(sheetProgram.uniform('u_haze'), ...one.haze);
             gl.uniform1f(sheetProgram.uniform('u_glow'), one.glow);
-            gl.uniform3f(sheetProgram.uniform('u_light'), ...(one.glow ? [1, 1, 1] : light));
+            gl.uniform4f(sheetProgram.uniform('u_light'), ...(one.glow ? PLAIN : one.light ?? light));
             gl.bindTexture(gl.TEXTURE_2D, one.texture);
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         }
@@ -192,7 +201,7 @@ export function createStage(canvas) {
 
     return {
         look(next) { view = next; },
-        light(colour) { light = colour; },
+        light(colour) { light = lightFrom(colour); },
         surface(key, points, picture, projector) {
             const buffer = gl.createBuffer();
             gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -208,11 +217,11 @@ export function createStage(canvas) {
             gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points.flatMap((point, i) => [...point, ...uvs[i]])), gl.STATIC_DRAW);
             panels.set(key, { buffer, texture: textureOf(picture) });
         },
-        sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0 }) {
+        sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0, light: own = null }) {
             const known = sheets.get(key);
             const made = known?.picture === picture ? known.texture : texture(picture);
             if (known && known.texture !== made) gl.deleteTexture(known.texture);
-            sheets.set(key, { at, width, height, below, picture, onTop, always, haze, glow, texture: made });
+            sheets.set(key, { at, width, height, below, picture, onTop, always, haze, glow, light: own && lightFrom(own), texture: made });
         },
         repaint(key) {
             const one = sheets.get(key);

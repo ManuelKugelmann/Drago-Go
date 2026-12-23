@@ -1,7 +1,7 @@
 // The meeting place in depth: the painting on floor and far wall, cards that stand at their own distances, and the live
 // dragon among them. The view never turns; the eye only moves a little to the sides, so near things pass far ones.
 import { artPath } from '../art.js';
-import { PLACES, STAGE } from '../data/meetings.js';
+import { LIGHTS, PLACES, STAGE } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
 import { fidelity, lighten } from '../fidelity.js';
 import { project, windowCamera } from '../scene3d/maths.js';
@@ -38,7 +38,7 @@ function shadowPicture() {
 }
 
 /**
- * canvas: where it is drawn. id: of data/scenes.js. frame: of frame.js. lost(): the phone cannot show it any longer.
+ * canvas: where it is drawn. id: of data/scenes.js. frame: of frame.js. light: of LIGHTS. lost(): the phone cannot show it any longer.
  * -> null where there is no WebGL or no painting, else {
  *   show(dragon, floor)     dragon(): the live dragon's canvas now; floor: the floor in it (0 top .. 1 bottom)
  *   stand(spot, peeps)      puts the dragon there at once
@@ -50,7 +50,7 @@ function shadowPicture() {
  *   leave()
  * }
  */
-export async function createMeetingStage(canvas, { id, frame, bare, lost }) {
+export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day, bare, lost }) {
     const scene = SCENES[id], place = PLACES[id];
     if (!scene?.art || visit.tooSlow) return null;
     const cards = [...place.hides, ...place.cards], names = [scene.art, ...new Set(cards.map((card) => card.art))];
@@ -59,6 +59,7 @@ export async function createMeetingStage(canvas, { id, frame, bare, lost }) {
     let stage = null;
     try { stage = painting && createStage(canvas); } catch (error) { console.warn(error); }
     if (!stage) return null;
+    stage.light(light.place);
 
     // The painting hangs so that its floor begins where the far wall stands.
     const [, up, back] = STAGE.eye, line = up - (up * back) / (back - STAGE.wall);
@@ -164,7 +165,7 @@ export async function createMeetingStage(canvas, { id, frame, bare, lost }) {
             const live = dragon?.(); // the drawn dragon may have taken the painted one's place
             if (live?.width) {
                 const tall = TALL / FIGURE;
-                stage.sheet('dragon', { at: spot, width: tall * LIVE_ASPECT, height: tall, below, picture: live, onTop: true, always: true });
+                stage.sheet('dragon', { at: spot, width: tall * LIVE_ASPECT, height: tall, below, picture: live, onTop: true, always: true, light: (bare() ? LIGHTS.day : light).dragon });
                 stage.repaint('dragon');
             }
             stage.look(view);

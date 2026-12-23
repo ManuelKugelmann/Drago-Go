@@ -2,11 +2,12 @@
 // things floating through the air. All movement is CSS on transform and opacity, so a slow phone copes; with
 // "reduced motion" everything stands still.
 import { artUrl } from '../art.js';
+import { LIGHTS } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
 import { hang } from './frame.js';
 
-/** -> the scene element for a scene id; put it first inside the encounter sheet. */
-export function buildScene(id) {
+/** -> the scene element for a scene id; put it first inside the encounter sheet. light: of LIGHTS in data/meetings.js. */
+export function buildScene(id, light = LIGHTS.day) {
     const scene = SCENES[id] ?? SCENES.meadow;
     const box = document.createElement('div');
     box.className = 'encounter-scene';
@@ -18,9 +19,16 @@ export function buildScene(id) {
     const backdrop = document.createElement('div');
     backdrop.className = 'encounter-backdrop';
     if (scene.art) backdrop.style.setProperty('--art', artUrl(scene.art));
+    if (light !== LIGHTS.day) {
+        const [r, g, b, faded = 0] = light.place;
+        const veils = ['encounter-faded', 'encounter-light'].map((name) => Object.assign(document.createElement('div'), { className: name }));
+        veils[0].style.opacity = faded;
+        veils[1].style.background = `rgb(${r * 255} ${g * 255} ${b * 255})`;
+        backdrop.append(...veils);
+    }
     const air = document.createElement('div');
     air.className = `encounter-motes ${scene.motes.move}`;
-    air.style.setProperty('--mote', scene.motes.color);
+    air.style.setProperty('--mote', light.motes ?? scene.motes.color);
     for (let i = 0; i < scene.motes.count; i++) {
         const mote = document.createElement('span');
         const size = scene.motes.size * (0.6 + Math.random() * 0.8);

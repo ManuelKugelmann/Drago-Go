@@ -11,6 +11,18 @@ export const STAGE = {
     far: [0.7, 0, -7.5], // where a dragon looks back from after it has run off
 };
 
+/**
+ * The light of the hour (map/life.js, daytime) on a meeting: red, green and blue the paintings are multiplied
+ * with, and as a fourth number how much of their own colour they lose, from 0 to 1.
+ * The dragon keeps more of it than its place, so it is always easy to see. motes: what floats glows in this colour instead.
+ * A place can have its own `light` for an hour (PLACES).
+ */
+export const LIGHTS = {
+    day: { place: [1, 1, 1], dragon: [1, 1, 1], motes: null },
+    dusk: { place: [1, 0.8, 0.72], dragon: [1, 0.93, 0.87], motes: null },
+    night: { place: [0.44, 0.54, 0.84, 0.3], dragon: [0.84, 0.88, 1], motes: '#ffe28c' },
+};
+
 // hides: two things to hide behind (left, right). cards: what else stands there.
 // art: picture in public/art/, x and z of its foot, height. below: how much of it, as a share, lies lower than the floor. side: -1 or 1 instead of x – it stands at that edge of the screen.
 const tuft = (side, art = 'encounter/grass', height = 0.8) => ({ art, side, z: 2.2, height });
@@ -36,10 +48,12 @@ export const PLACES = {
         cards: [seam(-1, 'adventure/snow-rock', 0.6, 1.2), seam(1, 'adventure/snow-bush', 0.4, 1.3), seam(1, 'adventure/snow-rock', 2.5, 0.8), { art: 'adventure/snow-fir', x: 2.7, z: -6, height: 5.6 }, { art: 'adventure/snow-fir', x: -3.4, z: -8, height: 5.6 }, tuft(1, 'adventure/snow-rock', 0.7)],
     },
     fire: {
+        light: { night: [0.8, 0.66, 0.84] }, // the lava glows by itself
         hides: [{ art: 'encounter/rock-fire', x: -1.2, z: -2.4, height: 1.7 }, { art: 'encounter/spikes-fire', x: 1.25, z: -3, height: 2 }],
         cards: [seam(-1, 'encounter/spikes-fire', -0.4, 1.4), seam(-1, 'encounter/rock-fire', 1.8, 0.9), seam(1, 'encounter/rock-fire', 0.4, 1.1), seam(1, 'encounter/spikes-fire', 2.2, 0.9), { art: 'encounter/spikes-fire', x: -3, z: -6.5, height: 2.8 }, tuft(1, 'encounter/rock-fire', 0.6)],
     },
     desert: {
+        light: { night: [0.42, 0.54, 0.96, 0.7] }, // sand has no blue of its own
         hides: [{ art: 'encounter/sand', x: -1.2, z: -2.4, height: 1.6 }, { art: 'encounter/rock-sand', x: 1.25, z: -3, height: 1.75 }],
         cards: [seam(1, 'encounter/rock-sand', 1.6, 0.8), { art: 'encounter/cactus', x: 1.75, z: -6.5, height: 4 }, tuft(-1, 'encounter/rock-sand', 0.6)],
     },

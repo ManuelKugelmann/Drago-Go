@@ -22,6 +22,7 @@ import { likes } from '../storage/learned.js';
 import { load, update } from '../storage/storage.js';
 import { cameraSwitch } from './cameraSwitch.js';
 import { TALL, frameFor, isLow, isWide } from './frame.js';
+import { lightOf } from './light.js';
 import { NEEDED, applyAnswer, startProgress } from './progress.js';
 import { begin, next } from './roam.js';
 import { buildScene, standOn } from './scene.js';
@@ -77,7 +78,8 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             <div class="world-wishes"></div>
             <button type="button" class="encounter-done" hidden>Juhu!</button>`;
         const $ = (selector) => sheet.querySelector(selector);
-        const place = buildScene(id); // the flat picture: until the stage is there, and wherever it cannot be
+        const light = lightOf(id, new Date().getHours());
+        const place = buildScene(id, light); // the flat picture: until the stage is there, and wherever it cannot be
         sheet.prepend(place);
         const withCamera = () => place.classList.contains('with-camera');
         const panel = createTaskPanel({ subject: dragon.subject, grade, onAnswer: answered, onClose: () => putAway() });
@@ -321,7 +323,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             sheet.classList.remove('encounter-deep');
             if (!closed) still();
         };
-        const deep = flat ? Promise.resolve(null) : createMeetingStage(canvas, { id, frame, bare: () => withCamera(), lost: flatNow });
+        const deep = flat ? Promise.resolve(null) : createMeetingStage(canvas, { id, frame, light, bare: () => withCamera(), lost: flatNow });
         deep.catch((error) => { console.warn(error); return null; }).then((made) => {
             if (closed) { made?.leave(); return; }
             stage = made;

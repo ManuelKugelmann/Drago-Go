@@ -24,6 +24,10 @@
     animation: encounter-breathe 26s ease-in-out infinite alternate;
 }
 
+/* the light of the evening and the night on it */
+.encounter-faded, .encounter-light { position: absolute; inset: 0; mix-blend-mode: multiply; }
+.encounter-faded { background: #808080; mix-blend-mode: saturation; }
+
 /* with the camera on, the painted picture steps aside; the floating things stay */
 .encounter-scene.with-camera .encounter-backdrop { display: none; }
 

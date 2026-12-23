@@ -2,11 +2,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TALL, betweenFrames, frameFor, hang } from '../src/encounter/frame.js';
+import { lightOf } from '../src/encounter/light.js';
 import { begin, next } from '../src/encounter/roam.js';
 import { hopAt, secondsOf } from '../src/encounter/way.js';
 import { facingOn } from '../src/scene3d/facing.js';
 import { existsSync } from 'node:fs';
-import { MEETING_LINES, PLACES } from '../src/data/meetings.js';
+import { LIGHTS, MEETING_LINES, PLACES } from '../src/data/meetings.js';
 
 const chances = (...values) => () => values.shift() ?? 0.5;
 const SOME = [0, 0.1, 0.29, 0.31, 0.5, 0.59, 0.61, 0.8, 0.99];
@@ -101,5 +102,15 @@ test('whatever stands in a meeting place has a picture and exactly one way to sa
             assert.equal(['x', 'side', 'seam'].filter((key) => key in card).length, 1, `${place}: ${card.art}`);
             for (const key of ['side', 'seam']) if (key in card) assert.equal(Math.abs(card[key]), 1, `${place}: ${card.art}`);
         }
+    }
+});
+
+test('by day a meeting looks as it is painted; later it is darker, and the dragon is always the brightest', () => {
+    const sum = ([r, g, b]) => r + g + b;
+    for (const id of Object.keys(PLACES)) {
+        assert.equal(lightOf(id, 12), LIGHTS.day);
+        const dusk = lightOf(id, 19), night = lightOf(id, 23);
+        assert.ok(sum(night.place) < sum(dusk.place) && sum(dusk.place) < 3, id);
+        for (const { place, dragon } of [dusk, night]) assert.ok(place.slice(0, 3).every((part) => part > 0.3 && part <= 1) && sum(dragon) > sum(place), id);
     }
 });
