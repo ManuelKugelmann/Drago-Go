@@ -1,5 +1,4 @@
 // Paints the ride: sky, far ridges, the two routes with what stands on them, and the dragon on its board.
-import { createPainter } from './painted.js';
 import { drawRider } from './rider.js';
 import { rimAt, heightAt, splitAt, inChasm, BUBBLE } from './track.js';
 
@@ -24,9 +23,10 @@ function write(ctx, text, x, y, px) {
 
 const hash = (i) => { const t = Math.sin(i * 127.1 + 311.7) * 43758.5453; return t - Math.floor(t); };
 
-export function createScene(theme, riderImage) {
+/** painting: the promise of createPainter (painted.js). */
+export function createScene(theme, riderImage, painting) {
     const scene = { theme, riderImage, painter: null, cam: { x: 0, y: null }, spray: [], wings: 0, width: 0, height: 0, ratio: 1, scale: 1, vw: 0, vh: 0 };
-    createPainter(theme).then((painter) => { if (scene.width) painter?.fit(scene); scene.painter = painter; }, console.warn); // drawn until then
+    painting.then((painter) => { if (scene.width) painter?.fit(scene); scene.painter = painter; }, console.warn); // drawn until then
     return scene;
 }
 
