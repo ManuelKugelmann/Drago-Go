@@ -26,6 +26,10 @@
     gap: 10px;
 }
 
+/* where the board stands beside them, their empty part can lie over it: they never take a tap from it */
+.game-head, .game-say { pointer-events: none; }
+.game-head > button { pointer-events: auto; }
+
 .game-dragon { width: 56px; height: 56px; flex: none; }
 
 /* a long name breaks where shell.js marks it, so "Zurück" stays on the screen of a narrow phone */
