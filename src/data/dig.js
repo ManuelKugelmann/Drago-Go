@@ -1,6 +1,6 @@
 // "Steinschatz": a cut through the ground. What the child reckons per grade, the kinds of ground with their layers in true
 // order, and what is found in them. Depths are made up for each round; the order of the layers and what lies in which is not.
-// The sentences about the finds and their sources come with the checked facts (devlog/research/geology-dig.md).
+// Every sentence about a find stands on two web pages of different owners, named beside it.
 
 /**
  * top, bottom: the cut in metres below the ground (above it: below zero); step: what the marker moves by; edge: where layers
@@ -26,43 +26,73 @@ export const DIG_BANDS = [
         source: 'LehrplanPLUS Gymnasium M5 1.1 und 1.2: Sachsituationen mit negativen ganzen Zahlen; Addition und Subtraktion ganzer Zahlen' },
 ];
 
-/** Kinds of ground. layers from the top down: the: article, share: how thick beside the others. No place has a real name. */
+const WIKI = 'https://de.wikipedia.org/wiki/', LFU = 'https://www.lfu.bayern.de/', GEOTOPE = `${LFU}geologie/bayerns_schoenste_geotope/`;
+const GROUND = 'https://www.wissen.de/bildwb/die-boeden-vielschichtiger-untergrund', STONES = 'https://www.wissen.de/bildwb/mineralien-und-gesteine-die-bausteine-der-erdkruste';
+
+/**
+ * Kinds of ground. layers from the top down: the: article, share: how thick beside the others; sources: where that order
+ * is stated. No place has a real name, and which one comes up is chance: never where the child is.
+ */
 export const DIG_PLACES = [
     { id: 'gravel', name: 'Schotterebene', layers: [
-        { id: 'soil', name: 'Erde', the: 'Die', share: 1 }, { id: 'gravel', name: 'Kies', the: 'Der', share: 3 },
-        { id: 'loam', name: 'Lehm', the: 'Der', share: 1 }, { id: 'pudding', name: 'Nagelfluh', the: 'Die', share: 2 },
-        { id: 'flinz', name: 'Flinz', the: 'Der', share: 2 }, { id: 'seasand', name: 'Meeressand', the: 'Der', share: 2 }] },
+        { id: 'soil', name: 'Erde', the: 'Die', share: 2 }, { id: 'gravel', name: 'Kies', the: 'Der', share: 3 },
+        { id: 'pudding', name: 'Nagelfluh', the: 'Die', share: 2 }, { id: 'flinz', name: 'Flinz', the: 'Der', share: 2 },
+        { id: 'seasand', name: 'Meeressand', the: 'Der', share: 2 }, { id: 'deeplime', name: 'Kalkstein', the: 'Der', share: 2 }],
+    sources: [`${WIKI}Münchner_Schotterebene`, 'https://verein-dachauer-moos.de/landschaft/lage-und-entstehung.html', `${GEOTOPE}18`, `${WIKI}Molassebecken`,
+        `${LFU}wasser/grundwasservorkommen/grundwasserleiter/index.htm`] },
     { id: 'lime', name: 'Kalkberge', layers: [
         { id: 'soil', name: 'Erde', the: 'Die', share: 1 }, { id: 'slab', name: 'Plattenkalk', the: 'Der', share: 4 },
         { id: 'lime', name: 'Kalkstein', the: 'Der', share: 2 }, { id: 'sandstone', name: 'Sandstein', the: 'Der', share: 2 },
-        { id: 'clay', name: 'Ton', the: 'Der', share: 2 }] },
+        { id: 'clay', name: 'Ton', the: 'Der', share: 2 }],
+    sources: [`${WIKI}Geologie_der_Fränkischen_Alb`, `${GEOTOPE}74/index.htm`, 'https://www.fsvf.de/natur/geologie'] },
     { id: 'granite', name: 'Granitberge', layers: [
         { id: 'soil', name: 'Waldboden', the: 'Der', share: 1 }, { id: 'grus', name: 'Grus', the: 'Der', share: 1 },
-        { id: 'granite', name: 'Granit', the: 'Der', share: 8 }] },
+        { id: 'granite', name: 'Granit', the: 'Der', share: 8 }],
+    sources: ['https://www.naturparkwelten.de/granit.html', `${WIKI}Granit`] },
 ];
 
-/** What is found. The ids are kept on children's devices (storage key `finds`): never rename one. */
+/**
+ * What is found: fact is one true sentence, stated on each of the two pages in sources (read 2026-12-23).
+ * The ids are kept on children's devices (storage key `finds`): never rename one.
+ */
 export const DIG_FINDS = [
-    { id: 'humus', place: 'gravel', layer: 'soil', name: 'Humus' },
-    { id: 'pebble', place: 'gravel', layer: 'gravel', name: 'Kieselstein' },
-    { id: 'loam', place: 'gravel', layer: 'loam', name: 'Lehm' },
-    { id: 'pudding', place: 'gravel', layer: 'pudding', name: 'Nagelfluh' },
-    { id: 'marl', place: 'gravel', layer: 'flinz', name: 'Mergel' },
-    { id: 'sharktooth', place: 'gravel', layer: 'seasand', name: 'Haizahn' },
-    { id: 'dendrite', place: 'lime', layer: 'slab', name: 'Dendrit' },
-    { id: 'firstbird', place: 'lime', layer: 'slab', name: 'Urvogel' },
-    { id: 'sealily', place: 'lime', layer: 'slab', name: 'Seelilie' },
-    { id: 'ammonite', place: 'lime', layer: 'lime', name: 'Ammonit' },
-    { id: 'ironstone', place: 'lime', layer: 'sandstone', name: 'Eisensandstein' },
-    { id: 'belemnite', place: 'lime', layer: 'clay', name: 'Donnerkeil' },
-    { id: 'grus', place: 'granite', layer: 'grus', name: 'Granitgrus' },
-    { id: 'granite', place: 'granite', layer: 'granite', name: 'Granit' },
-    { id: 'feldspar', place: 'granite', layer: 'granite', name: 'Feldspat' },
-    { id: 'quartz', place: 'granite', layer: 'granite', name: 'Quarz' },
-    { id: 'mica', place: 'granite', layer: 'granite', name: 'Glimmer' },
-    { id: 'crystal', place: 'granite', layer: 'granite', name: 'Bergkristall' },
+    { id: 'humus', place: 'gravel', layer: 'soil', name: 'Humus', fact: 'Dunkle Erde aus verrotteten Pflanzen und Tieren.',
+        sources: [`${LFU}boden/was_sind_boeden/bodenaufbau/index.htm`, GROUND] },
+    { id: 'loam', place: 'gravel', layer: 'soil', name: 'Lehm', fact: 'Eine Mischung aus Sand, feinem Schluff und Ton.',
+        sources: [`${WIKI}Lehm`, GROUND] },
+    { id: 'pebble', place: 'gravel', layer: 'gravel', name: 'Kieselstein', fact: 'Wasser hat ihn gerollt und rund geschliffen.',
+        sources: [`${WIKI}Flussbett`, 'https://www.geothermie.de/bibliothek/lexikon-der-geothermie/s/schotter'] },
+    { id: 'pudding', place: 'gravel', layer: 'pudding', name: 'Nagelfluh', fact: 'Kies, den Kalk zu festem Stein verklebt hat.',
+        sources: [`${WIKI}Nagelfluh`, 'https://www.ubahnbau-muenchen.de/der-muenchner-baugrund'] },
+    { id: 'sharktooth', place: 'gravel', layer: 'seasand', name: 'Haizahn', fact: 'Vor etwa 20 Millionen Jahren war hier ein Meer mit Haien.',
+        sources: ['https://www.innovations-report.de/fachgebiete/biowissenschaften-chemie/bericht-170/', 'https://epub.ub.uni-muenchen.de/22321/'] },
+    { id: 'hotwater', place: 'gravel', layer: 'deeplime', name: 'Heißes Wasser', fact: 'Tief im Kalkstein ist heißes Wasser. Es heizt Häuser.',
+        sources: ['https://www.swm.de/unternehmen/magazin/energie/tiefengeothermie-muenchen-interview', `${LFU}wasser/thermische_nutzung/thermalwassernutzung/index.htm`] },
+    { id: 'dendrite', place: 'lime', layer: 'slab', name: 'Dendrit', fact: 'Kein Fossil! Eisen und Mangan wachsen wie kleine Farne.',
+        sources: [`${WIKI}Dendrit_(Kristallographie)`, 'https://www.steine-und-minerale.de/artikel.php?topic=4&ID=87'] },
+    { id: 'firstbird', place: 'lime', layer: 'slab', name: 'Urvogel', fact: 'Alle Urvögel, die man kennt, lagen in solchem Plattenkalk.',
+        sources: [`${WIKI}Solnhofener_Plattenkalk`, `${GEOTOPE}71`] },
+    { id: 'sealily', place: 'lime', layer: 'slab', name: 'Seelilie', fact: 'Ein Tier, keine Pflanze! Verwandt mit Seestern und Seeigel.',
+        sources: ['https://scilogs.spektrum.de/mente-et-malleo/die-seelilie-encrinus-liliiformis-fossil-des-jahres-2019/', `${WIKI}Seelilien_und_Haarsterne`] },
+    { id: 'ammonite', place: 'lime', layer: 'lime', name: 'Ammonit', fact: 'Ein Meerestier mit Spiralschale, verwandt mit Tintenfischen.',
+        sources: [`${WIKI}Ammoniten`, 'https://www.wissen.de/ammoniten'] },
+    { id: 'ironstone', place: 'lime', layer: 'sandstone', name: 'Eisensandstein', fact: 'Brauner Sandstein mit viel Eisen darin.',
+        sources: [`${GEOTOPE}74/index.htm`, `${WIKI}Geologie_der_Fränkischen_Alb`] },
+    { id: 'belemnite', place: 'lime', layer: 'clay', name: 'Donnerkeil', fact: 'Der harte Kern eines Tieres, das wie ein Tintenfisch aussah.',
+        sources: [`${WIKI}Belemniten`, 'https://www.bgs.ac.uk/discoveringGeology/time/fossilfocus/belemnite.html'] },
+    { id: 'grus', place: 'granite', layer: 'grus', name: 'Granitgrus', fact: 'So zerfällt Granit mit der Zeit: zu grobem Sand.',
+        sources: ['https://www.naturparkwelten.de/granit.html', `${WIKI}Granit`] },
+    { id: 'granite', place: 'granite', layer: 'granite', name: 'Granit', fact: 'Feldspat, Quarz und Glimmer, die drei vergess ich nimmer!',
+        sources: ['https://uol.de/icbm/geooekologie/lehre/gesteinsgalerie/granit', STONES] },
+    { id: 'feldspar', place: 'granite', layer: 'granite', name: 'Feldspat', fact: 'Kein Mineral gibt es in der Erdkruste öfter.',
+        sources: [`${WIKI}Quarz`, 'https://www.vulkane.net/blogmobil/wiki/quarz/'] },
+    { id: 'quartz', place: 'granite', layer: 'granite', name: 'Quarz', fact: 'Im Bayerischen Wald ist ein Gang aus weißem Quarz 150 km lang.',
+        sources: [`${WIKI}Pfahl_(Bayerischer_Wald)`, `${GEOTOPE}1`] },
+    { id: 'mica', place: 'granite', layer: 'granite', name: 'Glimmer', fact: 'Glimmer zerfällt in dünne, glänzende Blättchen.',
+        sources: [STONES, `${WIKI}Glimmergruppe`] },
+    { id: 'crystal', place: 'granite', layer: 'granite', name: 'Bergkristall', fact: 'Bergkristall ist Quarz, klar wie Glas.',
+        sources: ['https://uni-tuebingen.de/de/87354', `${WIKI}Quarz`] },
 ];
-
 export const DIG_TEXT = {
     first: 'Stell die Tiefe ein. Dann grabe!',
     below: (far) => `Der Fund liegt ${far} unter der Fahne.`,

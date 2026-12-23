@@ -36,6 +36,18 @@ test('kinds of ground: every place has six finds, each in a layer of its place; 
     for (const find of DIG_FINDS) assert.match(find.id, /^[a-z]+$/);
 });
 
+test('every find has one short true sentence and two pages of different owners that state it; no page is a file to download', () => {
+    const owner = (url) => new URL(url).hostname.split('.').slice(-2).join('.');
+    for (const find of DIG_FINDS) {
+        assert.ok(find.fact.length >= 20 && find.fact.length <= 62, `${find.id}: ${find.fact.length} letters`);
+        assert.match(find.fact, /[.!]$/);
+        assert.ok(find.sources.length >= 2, find.id);
+        assert.ok(new Set(find.sources.map(owner)).size >= 2, `${find.id}: both pages belong to ${owner(find.sources[0])}`);
+    }
+    for (const url of [...DIG_FINDS, ...DIG_PLACES].flatMap((each) => each.sources)) { assert.match(url, /^https:\/\//); assert.doesNotMatch(url, /\.pdf($|\?)/); }
+    for (const place of DIG_PLACES) assert.ok(new Set(place.sources.map(owner)).size >= 2, `${place.id}: the order of its layers stands on one owner's pages only`);
+});
+
 test('layers keep their order, fill the cut and are thick enough for a name', () => {
     for (const band of DIG_BANDS) for (const place of DIG_PLACES) for (let seed = 1; seed <= 40; seed++) {
         const layers = layersOf(seeded(seed), band, place);
