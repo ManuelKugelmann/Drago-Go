@@ -14,11 +14,14 @@ export const STAGE = {
 // hides: two things to hide behind (left, right). cards: what else stands there.
 // art: picture in public/art/, x and z of its foot, height. below: how much of it, as a share, lies lower than the floor. side: -1 or 1 instead of x – it stands at that edge of the screen.
 const tuft = (side, art = 'encounter/grass', height = 0.8) => ({ art, side, z: 2.2, height });
+// On a wide screen the painting goes on mirrored. seam: -1 or 1 instead of x – it stands on the left or right line where that begins and hides
+// the doubles; on a phone held upright only its outer part looks in at the edge.
+const seam = (side, art, z, height) => ({ art, seam: side, z, height });
 const stone = (x, z, height) => ({ art: 'encounter/stone-flat', x, z, height, below: 0.62 }); // to stand on
 export const PLACES = {
     forest: {
         hides: [{ art: 'encounter/bush', x: -1.2, z: -2.4, height: 1.55 }, { art: 'encounter/rock', x: 1.25, z: -3, height: 1.75 }],
-        cards: [{ art: 'sprites/tree-oak', x: -2.6, z: -6.5, height: 6 }, { art: 'sprites/tree-fir', x: 2.5, z: -5.6, height: 6.4 }, { art: 'sprites/tree-linden', x: 4.6, z: -8, height: 6 }, { art: 'sprites/tree-spruce', x: -5, z: -7.5, height: 6 }, tuft(-1), tuft(1, 'garden/plant-3', 1.2)],
+        cards: [seam(-1, 'encounter/bush', 0.6, 1.1), seam(-1, 'encounter/rock', 2.6, 0.75), seam(1, 'encounter/bush', 0.2, 1.3), seam(1, 'garden/plant-3', 2.4, 1.2), { art: 'sprites/tree-oak', x: -2.6, z: -6.5, height: 6 }, { art: 'sprites/tree-fir', x: 2.5, z: -5.6, height: 6.4 }, { art: 'sprites/tree-linden', x: 4.6, z: -8, height: 6 }, { art: 'sprites/tree-spruce', x: -5, z: -7.5, height: 6 }, tuft(-1), tuft(1, 'garden/plant-3', 1.2)],
     },
     meadow: {
         hides: [{ art: 'encounter/haystack', x: -1.2, z: -2.4, height: 1.75 }, { art: 'encounter/berry-bush', x: 1.25, z: -3, height: 1.65 }],
@@ -26,23 +29,23 @@ export const PLACES = {
     },
     water: {
         hides: [{ art: 'encounter/reeds', x: -1.2, z: -2.2, height: 2.1 }, { art: 'encounter/rock', x: 1.25, z: -2.8, height: 1.75 }],
-        cards: [stone(0, -0.1, 0.75), stone(0.7, -7.6, 0.75), { art: 'sprites/tree-poplar', x: -3.2, z: -7, height: 6 }, tuft(-1, 'encounter/reeds', 1.2), tuft(1, 'encounter/reeds', 1)],
+        cards: [seam(-1, 'encounter/reeds', 0.8, 1.5), seam(-1, 'encounter/reeds', 2.8, 1.1), stone(0, -0.1, 0.75), stone(0.7, -7.6, 0.75), { art: 'sprites/tree-poplar', x: -3.2, z: -7, height: 6 }, tuft(-1, 'encounter/reeds', 1.2), tuft(1, 'encounter/reeds', 1)],
     },
     ice: {
         hides: [{ art: 'adventure/snow-bush', x: -1.15, z: -2.4, height: 1.9 }, { art: 'adventure/snow-rock', x: 1.25, z: -3, height: 1.9 }],
-        cards: [{ art: 'adventure/snow-fir', x: 2.7, z: -6, height: 5.6 }, { art: 'adventure/snow-fir', x: -3.4, z: -8, height: 5.6 }, tuft(1, 'adventure/snow-rock', 0.7)],
+        cards: [seam(-1, 'adventure/snow-rock', 0.6, 1.2), seam(1, 'adventure/snow-bush', 0.4, 1.3), seam(1, 'adventure/snow-rock', 2.5, 0.8), { art: 'adventure/snow-fir', x: 2.7, z: -6, height: 5.6 }, { art: 'adventure/snow-fir', x: -3.4, z: -8, height: 5.6 }, tuft(1, 'adventure/snow-rock', 0.7)],
     },
     fire: {
         hides: [{ art: 'encounter/rock-fire', x: -1.2, z: -2.4, height: 1.7 }, { art: 'encounter/spikes-fire', x: 1.25, z: -3, height: 2 }],
-        cards: [{ art: 'encounter/spikes-fire', x: -3, z: -6.5, height: 2.8 }, tuft(1, 'encounter/rock-fire', 0.6)],
+        cards: [seam(-1, 'encounter/spikes-fire', -0.4, 1.4), seam(-1, 'encounter/rock-fire', 1.8, 0.9), seam(1, 'encounter/rock-fire', 0.4, 1.1), seam(1, 'encounter/spikes-fire', 2.2, 0.9), { art: 'encounter/spikes-fire', x: -3, z: -6.5, height: 2.8 }, tuft(1, 'encounter/rock-fire', 0.6)],
     },
     desert: {
         hides: [{ art: 'encounter/sand', x: -1.2, z: -2.4, height: 1.6 }, { art: 'encounter/rock-sand', x: 1.25, z: -3, height: 1.75 }],
-        cards: [{ art: 'encounter/cactus', x: 1.75, z: -6.5, height: 4 }, tuft(-1, 'encounter/rock-sand', 0.6)],
+        cards: [seam(1, 'encounter/rock-sand', 1.6, 0.8), { art: 'encounter/cactus', x: 1.75, z: -6.5, height: 4 }, tuft(-1, 'encounter/rock-sand', 0.6)],
     },
     mountain: {
         hides: [{ art: 'encounter/rock', x: -1.2, z: -2.4, height: 1.75 }, { art: 'encounter/bush', x: 1.25, z: -3, height: 1.6 }],
-        cards: [{ art: 'sprites/tree-spruce', x: -2.8, z: -6.5, height: 6 }, { art: 'sprites/tree-fir', x: 3, z: -7, height: 6 }, tuft(-1, 'encounter/rock', 0.6), tuft(1)],
+        cards: [seam(-1, 'encounter/rock', 0.8, 0.9), seam(-1, 'encounter/grass', 2.5, 0.9), seam(1, 'encounter/grass', 0.4, 1), seam(1, 'encounter/bush', 2.3, 0.9), { art: 'sprites/tree-spruce', x: -2.8, z: -6.5, height: 6 }, { art: 'sprites/tree-fir', x: 3, z: -7, height: 6 }, tuft(-1, 'encounter/rock', 0.6), tuft(1)],
     },
     town: {
         hides: [{ art: 'encounter/well', x: -1.25, z: -2.6, height: 2.1 }, { art: 'encounter/berry-bush', x: 1.25, z: -2.8, height: 1.6 }],

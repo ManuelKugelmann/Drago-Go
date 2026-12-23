@@ -32,7 +32,7 @@ import { awayId } from '../care/exploring.js';
 import { exploreLine } from '../data/explore.js';
 import { paintedLayer, paintedPiece } from '../parallax/layers.js';
 import { layerWidth } from '../parallax/maths.js';
-import { CLOUD_SVG, ISLET_SVG, cloudSpots, cornerPiece, faceSvg, hollowBox, ISLETS_TOP, isletSpots, laddersSvg, ledgePlants, topPlants, vineSpots, vineSvg, wallSvg } from './scene.js';
+import { CLOUD_SVG, ISLET_SVG, cloudSpots, cornerPiece, faceSvg, hollowBox, ISLETS_TOP, isletSpots, laddersSvg, ledgePlants, MOUTH_PLANTS, topPlants, vineSpots, vineSvg, wallSvg } from './scene.js';
 import { meetOnLedge } from './ledge.js';
 import { createHomeStage } from './stage3d.js';
 import { kitMark } from '../kit/kit.js';
@@ -99,7 +99,12 @@ function drawRock(rock, layout, { unit, lights }) {
         plant.style.cssText = `left:${spot.x * unit}px;top:${(spot.y - spot.size) * unit}px;width:${spot.size * unit}px`;
         return plant;
     });
-    sheet.append(...arches, svg(laddersSvg(layout)), svg(faceSvg(layout, lights, artPath('base-rock'), TURF)), ...plants);
+    const mouth = MOUTH_PLANTS.map((spot) => {
+        const plant = paintedPiece('base-mouth-plant', spot.art);
+        plant.style.cssText = `left:${spot.x * unit}px;top:${spot.y * unit}px;height:${spot.long * unit}px`;
+        return plant;
+    });
+    sheet.append(...arches, svg(laddersSvg(layout)), ...mouth, svg(faceSvg(layout, lights, artPath('base-rock'), TURF)), ...plants);
     rock.replaceChildren(...rooms, sheet);
     return hollows;
 }
