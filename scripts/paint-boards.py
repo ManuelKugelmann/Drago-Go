@@ -3,7 +3,7 @@
   python scripts/paint-boards.py   -> floor-5, floor-6, slab-1 .. slab-4, slab-pick, slab-good, step-1 .. step-5 (also -on, -good, -deep), step-goal .webp
 A stepping stone lies in the middle of a square picture, with the rings it makes in the water; every one keeps its shape in each state.
 The floor is a square of (n + 2) x (n + 2) equal cells. The n x n in the middle are hollows for the slabs (130 of the
-136 px of a cell); the ring around them is what is left of the old paving; it may run out of the screen.
+136 px of a cell); the ring around them is trodden earth that fades out, it may run out of the screen.
 """
 import math
 from importlib import import_module
@@ -81,26 +81,10 @@ def floor(n, seed):
     green = MOSS * (1 + 2.2 * grain[..., None] + 0.22 * stones.patches(rng, size, cells * 9)[..., None])
     paint = paint * (1 - grown[..., None]) + green * grown[..., None]
     picture = Image.fromarray(np.clip(paint, 0, 255).astype(np.uint8)).convert('RGBA')
-    # around the board: trodden earth that runs out unevenly, on it what is left of the old paving, darker than what is played with
+    # around the board: trodden earth that runs out unevenly into the ground of the game (public/art/ground-temple.webp)
     out = np.maximum(np.maximum(CELL - x, x - wide + CELL), np.maximum(CELL - y, y - wide + CELL)) / CELL  # cells away from the board
-    earth = np.clip((0.5 + 0.34 * stones.patches(rng, size, cells * 2) - out) * 4, 0, 1)
-    alpha = Image.fromarray(np.uint8(earth * 255))
-    ring = [(a, b) for a in range(cells) for b in range(cells) if a in (0, cells - 1) or b in (0, cells - 1)]
-    for k, (a, b) in enumerate(ring):
-        if rng.random() < (0.55 if a in (0, cells - 1) and b in (0, cells - 1) else 0.2): continue
-        long, high = (round(SLAB * rng.uniform(0.66, 0.96)) for _ in range(2))
-        old = stones.stone(seed * 100 + k, (long, high), [c * rng.uniform(0.56, 0.66) for c in (SAND, GREY, CLAY)[k % 3]], 17, 6, 3.4, 3, 2, 0.9).rotate(rng.uniform(-9, 9), Image.BICUBIC, expand=True)
-        # close to the board, with a little chance along it
-        put = lambda at, length: CELL - length - 4 if at == 0 else wide - CELL + 4 if at == cells - 1 else round(at * CELL + (CELL - length) / 2 + rng.uniform(-9, 9))
-        place = (max(0, put(a, old.width) - int(rng.integers(0, 9)) * (a == 0)), max(0, put(b, old.height) - int(rng.integers(0, 9)) * (b == 0)))
-        shade = Image.new('L', size, 0)
-        shade.paste(150, (place[0] + 4, place[1] + 6), old.getchannel('A'))
-        shade = shade.filter(ImageFilter.GaussianBlur(4))
-        picture = Image.composite(Image.new('RGBA', size, (30, 24, 20, 255)), picture, shade)
-        alpha = ImageChops.lighter(alpha, shade)
-        picture.paste(old, place, old)
-        alpha.paste(255, place, old.getchannel('A'))
-    picture.putalpha(alpha)
+    earth = np.clip((0.42 + 0.3 * stones.patches(rng, size, cells * 2) - out) * 2.6, 0, 1)
+    picture.putalpha(Image.fromarray(np.uint8(np.where(out <= 0.06, 1, earth) * 255)))
     return picture
 
 
