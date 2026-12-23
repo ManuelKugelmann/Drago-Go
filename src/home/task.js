@@ -5,6 +5,7 @@ import '../encounter/encounter.css';
 import './home.css';
 import { CATEGORIES } from '../data/dragons.js';
 import { mountDragon } from '../dragons/canvas.js';
+import { speak } from '../dragons/speech.js';
 import { TALL, frameFor, isWide } from '../encounter/frame.js';
 import { TAIL, hangBubble, standLive } from '../encounter/lay.js';
 import { lightOf } from '../encounter/light.js';
@@ -43,7 +44,7 @@ export function askTask(friend, grade) {
         $('h2').textContent = friend.name;
         $('.encounter-category').textContent = `${CATEGORIES[friend.category]?.name ?? ''}\u00a0· ${likes(friend.subject)}`;
 
-        const say = (text) => { $('.world-says').textContent = text; };
+        const say = (text) => { $('.world-says').textContent = text; speak(live, text); };
         function measure() {
             const width = sheet.clientWidth, height = sheet.clientHeight, top = $('.encounter-who').offsetTop + $('.encounter-who').offsetHeight + 6;
             if (!width || !height) return;

@@ -3,6 +3,7 @@
 import { calm } from '../../calm.js';
 import './world.css';
 import { mountDragon } from '../../dragons/canvas.js';
+import { speak } from '../../dragons/speech.js';
 import { lighten } from '../../fidelity.js';
 import { watchSpeed } from '../../speed.js';
 import { createPacer } from '../../games/pace.js';
@@ -32,7 +33,7 @@ const button = (className, label) => Object.assign(element('button', className),
  * kind: what sort of dragon it is, in words. look: { mood, growth } of the live dragon. time: 'day', 'dusk' or 'night'.
  * near: resolves when the camera has come up to the cavern and its world may show.
  * onWish(wish, button), onLeave(): what happens on a tap.
- * -> { node, stand, say(text), show({ resident, line, look, wishes, time }), action(name), pause(on), leave(), drop() }
+ * -> { node, stand, say(text) (with its mouth full; it speaks with the next show()), show({ resident, line, look, wishes, time }), action(name), pause(on), leave(), drop() }
  *    or null where no world can be drawn. stand: an element that lies over the dragon on the screen (for berries and
  *    hearts). leave() resolves outside again; drop() takes everything away at once.
  */
@@ -43,7 +44,7 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
     out.dataset.wayOut = '';
     out.textContent = '‹';
     says.setAttribute('role', 'status');
-    const name = element('h3', '', friend.name), growth = growthBar((text) => { says.textContent = text; }), condition = conditionRow();
+    const name = element('h3', '', friend.name), growth = growthBar((text) => { says.textContent = text; speak(live, text); }), condition = conditionRow();
     name.append(' ', element('small', '', kind));
     bubble.append(name, condition.about, growth.node, condition.node, says);
     holder.style.width = `${LIVE_WIDTH}px`;
@@ -116,7 +117,7 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
     node.classList.add('world-seen');
     await new Promise((done) => { arrived = done; });
 
-    let dropped = false;
+    let dropped = false, spoken = null; // spoken: the line it said last
     const drop = () => {
         if (dropped) return;
         dropped = true;
@@ -131,12 +132,13 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
     return {
         node,
         stand,
-        say(text) { says.textContent = text; },
+        say(text) { says.textContent = text; spoken = null; },
         show({ resident, line, look: next, wishes, time: hour }) {
             sun = SUN[hour];
             live.set(next);
             growth.show(resident, condition.show(resident, Date.now()));
             says.textContent = line;
+            if (line !== spoken) speak(live, spoken = line);
             row.replaceChildren(...wishBubbles(wishes, onWish));
             if (at === 1) place();
         },

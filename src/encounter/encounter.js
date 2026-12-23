@@ -12,6 +12,7 @@ import { EXPLORE_TEXT, exploreLine } from '../data/explore.js';
 import { MEETING_LINES } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
 import { mountDragon } from '../dragons/canvas.js';
+import { speak } from '../dragons/speech.js';
 import { emit } from '../events.js';
 import { gamesFor, playGame } from '../games/games.js';
 import { sayGameMissing } from '../games/missing.js';
@@ -125,11 +126,13 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
 
         // ---------- what it says and wishes ----------
 
-        function say(text) {
+        // told: these are not the dragon's own words, so its mouth stays shut
+        function say(text, { told = false } = {}) {
             $('.world-says').textContent = text;
             bubble.classList.remove('pop');
             void bubble.offsetWidth; // restart the animation
             bubble.classList.add('pop');
+            if (!told) speak(live, text);
         }
         const line = (key) => sayTo(MEETING_LINES[key].replace('{n}', NEEDED));
         const showStars = () => {
@@ -159,11 +162,11 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             clearInterval(peeking);
             busy = true;
             if (key === 'runsOff') {
-                say(line(key));
                 live?.action('startle');
+                say(line(key));
                 await wait(STARTLE_MS);
                 if (over()) return;
-            } else if (key && state.peeps) say(line(key));
+            } else if (key && state.peeps) say(line(key), { told: true });
             sheet.classList.toggle('encounter-peeping', state.peeps);
             sheet.classList.add('encounter-moving');
             for (const [index, spot] of way.entries()) {
@@ -174,9 +177,9 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             if (over()) return;
             sheet.classList.remove('encounter-moving');
             busy = false;
-            if (key && !state.peeps) say(returning && key === 'hello' ? line('back') : line(key));
             const move = key ? MOVES[key] : way.length && 'play';
             if (move) live?.action(move);
+            if (key && !state.peeps) say(returning && key === 'hello' ? line('back') : line(key));
             if (state.peeps) {
                 waiting = setTimeout(found, FOUND_BY_ITSELF_MS);
                 peeking = setInterval(() => live?.action('peek'), PEEK_EVERY_MS);
@@ -256,9 +259,9 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             await throwBerry(sheet, middleOf(button), holder);
             showHearts(tap);
             live?.action('eat');
-            say(line('fed'));
+            say(line('fed'), { told: true }); // its mouth is full
             showWishes();
-            setTimeout(() => { busy = false; }, EAT_MS);
+            setTimeout(() => { busy = false; if (!closed) speak(live, line('fed')); }, EAT_MS);
         }
 
         async function play() {
@@ -283,7 +286,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             // what this kind of dragon is good at in the adventure – a reason to take it along
             // (not for the very first friend: the child has not seen an adventure yet)
             const can = first ? null : ABILITIES[dragon.category]?.can;
-            say(returning ? exploreLine('found', dragon.name) : `${dragon.name} mag dich und kommt mit!${can ? ` ${can}` : ''}`);
+            say(returning ? exploreLine('found', dragon.name) : `${dragon.name} mag dich und kommt mit!${can ? ` ${can}` : ''}`, { told: true });
             $('.encounter-close').hidden = true;
             $('.encounter-done').hidden = false;
             $('.encounter-done').focus();
@@ -292,7 +295,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
 
         // ---------- coming and going ----------
 
-        const camera = cameraSwitch({ button: $('.encounter-camera'), place, wanted: cameraWanted, say, changed: (on) => { if (on) still(); } });
+        const camera = cameraSwitch({ button: $('.encounter-camera'), place, wanted: cameraWanted, say: (text) => say(text, { told: true }), changed: (on) => { if (on) still(); } });
         function close() {
             closed = true;
             clearTimeout(waiting);

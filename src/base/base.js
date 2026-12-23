@@ -475,6 +475,7 @@ export async function openBase({ berry = false } = {}) {
             const resident = residentOf(chosen);
             if (!resident || !partner) return;
             const well = cured.has(chosen), games = gamesFor(resident.friend, keeper.grade);
+            if (well) partner.action('happy');
             partner.show({
                 resident, time,
                 line: (well ? TEXTS.cured : reply) ?? (resident.rested && resident.mood === 'happy' ? RESTED_TEXT : resident.says),
@@ -482,7 +483,6 @@ export async function openBase({ berry = false } = {}) {
                 resting: needSigns(resident).resting,
                 wishes: wishes(resident, games.map((game) => game.id), today()).map((wish) => ({ ...wish, name: games.find((game) => game.id === wish.id)?.name })),
             });
-            if (well) partner.action('happy');
         }
 
         // The dragon answers: close up, or from its place in the cavern.
@@ -590,8 +590,8 @@ export async function openBase({ berry = false } = {}) {
         async function cheer(id, says) {
             await readPurse();
             settle();
-            answer(id, says);
             if (partner && id === chosen) partner.action('happy'); else showHearts(dragons.get(id).button);
+            answer(id, says);
         }
 
         // ---------- taps ----------

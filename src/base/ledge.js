@@ -1,6 +1,7 @@
 // Together with one dragon on the ledge in front of the home. Only where a cavern's world cannot be drawn
 // (world/closeup.js); it offers the same: the live dragon, what it says and what it would like.
 import { mountDragon } from '../dragons/canvas.js';
+import { speak } from '../dragons/speech.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { element } from './dom.js';
 import { conditionRow } from './condition.js';
@@ -12,14 +13,14 @@ import { wishLine } from '../data/wishes.js';
 export function meetOnLedge({ front, friend, kind, look, onWish }) {
     const stand = element('div', 'base-stand'), bubble = element('div', 'base-bubble'), says = element('p', 'base-says'), shelf = element('div', 'base-shelf');
     says.setAttribute('role', 'status');
-    const name = element('h3', '', friend.name), growth = growthBar((text) => { says.textContent = text; }), condition = conditionRow();
+    const name = element('h3', '', friend.name), growth = growthBar((text) => { says.textContent = text; speak(live, text); }), condition = conditionRow();
     name.append(' ', element('small', '', kind));
     bubble.append(name, condition.about, growth.node, condition.node, says);
     const top = element('div', 'base-top');
     top.append(stand, bubble);
     front.replaceChildren(top, shelf);
 
-    let live = null, options = look;
+    let live = null, options = look, spoken = null; // spoken: the line it said last
     const mount = () => {
         try {
             live = mountDragon(stand, friend, options);
@@ -36,12 +37,13 @@ export function meetOnLedge({ front, friend, kind, look, onWish }) {
     return {
         node: front,
         stand,
-        say(text) { says.textContent = text; },
+        say(text) { says.textContent = text; spoken = null; },
         show({ resident, line, look: next, wishes, resting }) {
             options = next;
             live?.set(next);
             growth.show(resident, condition.show(resident, Date.now()));
             says.textContent = line;
+            if (line !== spoken) speak(live, spoken = line);
             stand.classList.toggle('base-resting-dragon', resting);
             shelf.replaceChildren(...wishes.map((wish) => {
                 const button = element('button', 'base-thing');
