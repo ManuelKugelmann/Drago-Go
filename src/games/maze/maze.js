@@ -156,12 +156,12 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     }
 
     function choose(door) {
+        if (state !== 'asks' && state !== 'missed') return; // after the last cave there is no next one to ask for
         const { right } = round[current], button = doors.children[door], gem = gems[current];
         if (state === 'missed') {
             if (door === right) enter(right);
             return;
         }
-        if (state !== 'asks') return;
         state = 'walks';
         button.classList.add('picked');
         if (door === right) {

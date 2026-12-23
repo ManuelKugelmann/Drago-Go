@@ -161,6 +161,13 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   (`look()` in `rules.js`): so there is one solution and nobody has to guess; the number of looks makes a board easier or
   harder. A full nest tells at once what it comes to, a number that lies twice is shown, nothing is ever lost, and a tip lays
   the next egg, so nobody gets stuck.
+- **Schatzkarte** (`treasure`): 8 treasures, 6 right digs win. A slip of paper says where the treasure lies, the child puts a
+  mark on a crossing of the map (tap, slide, arrow keys) and digs with the button. Then the right way is drawn dotted, and the
+  dragon names the mistake where the dig shows it (numbers exchanged, a direction turned round, a minus overlooked). Grades by
+  LehrplanPLUS, sources in `src/data/treasure.js`: 1–2 a way of two legs from a flag, 3–4 a plan with landmarks, from 5 a
+  point (x|y), below zero from 6 (in 5 once the class has had negative numbers), from 8 also a line and an x. No coordinates in
+  Grundschule: LehrplanPLUS has none there. The crossings are closer than 48 px on small phones; that is why a tap only places
+  a mark that can be moved, and the dig is a button of full size.
 - The base shows one toy per game on the ledge (`src/base/toys.js`, keyed by game id). A game without a
   picture there gets a ball, so adding a game does not require touching the base.
 - Optional `GAMES` field `fromGradeFor: { english: 3, italian: 3 }`: a subject joins a game later than `fromGrade`.

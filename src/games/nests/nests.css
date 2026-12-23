@@ -66,4 +66,5 @@
     .nests { flex: none; gap: 8px; padding-right: calc(100dvh - 6px); }
     .nests-place { position: fixed; top: 8px; right: max(16px, calc(50% - 380px), env(safe-area-inset-right)); width: calc(100dvh - 16px); height: calc(100dvh - 16px); max-height: none; }
     .nests-rule, .nests-why { font-size: 15px; }
+    .game .nests-foot button { min-height: 48px; }
 }

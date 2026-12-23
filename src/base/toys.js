@@ -29,6 +29,8 @@ const TOYS = {
     maze: `<path d="M-30 -2 v-28 q0 -32 30 -32 q30 0 30 32 v28 Z" fill="#8d93b0" ${INK}/><path d="M-16 -2 v-22 q0 -20 16 -20 q16 0 16 20 v22 Z" fill="#2b2440" ${INK}/><circle cx="0" cy="-18" r="7" fill="#ffd66b"/>`,
     // a little pot with something red in it
     kitchen: `<path d="M-14 -8 l-4 8 M14 -8 l4 8" fill="none" ${INK}/><path d="M-26 -42 h52 q4 36 -14 36 h-24 q-18 0 -14 -36 Z" fill="#8394ab" ${INK}/><ellipse cx="0" cy="-42" rx="26" ry="7" fill="#d9543f" ${INK}/><path d="M10 -44 l12 -20" fill="none" stroke="#c1894f" stroke-width="6" stroke-linecap="round"/>`,
+    // a chest with gold in it
+    treasure: `<path d="M-28 -30 q0 -26 20 -26 h16 q20 0 20 26 Z" fill="#b9793f" ${INK}/><g fill="#ffd66b" ${INK}><circle cx="-14" cy="-30" r="7"/><circle cx="14" cy="-30" r="7"/><circle cx="0" cy="-33" r="8"/></g><path d="M-28 -28 h56 v26 h-56 Z" fill="#a8703f" ${INK}/><path d="M-17 -28 v26 M17 -28 v26" fill="none" stroke="#6e4726" stroke-width="4"/><rect x="-6" y="-27" width="12" height="13" rx="3" fill="#ffd66b" ${INK}/>`,
     // a nest with three eggs
     nests: `<g fill="#f7e6c3" ${INK}><ellipse cx="-13" cy="-26" rx="9" ry="12"/><ellipse cx="13" cy="-26" rx="9" ry="12"/><ellipse cx="0" cy="-30" rx="10" ry="14"/></g><path d="M-30 -24 h60 q-2 22 -20 22 h-20 q-18 0 -20 -22 Z" fill="#a8703f" ${INK}/><path d="M-24 -16 q24 8 48 0 M-19 -9 q19 6 38 0" fill="none" stroke="#d9a869" stroke-width="3" stroke-linecap="round"/>`,
     // two hearts that belong together
