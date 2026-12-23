@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { COLOURS } from '../src/data/dragonColours.js';
 import { ELEMENTS, STYLES } from '../src/data/dragonElements.js';
 import { SPECIES } from '../src/data/dragons.js';
+import { calmed, heldBack } from '../src/dragons/painted/calm.js';
 import { coloursOf, labOf, recolour, recolours, rgbOf, TABLE, tableOf } from '../src/dragons/painted/colours.js';
 
 const pixel = (rgb) => Uint8ClampedArray.from([...rgb.map((v) => Math.round(v * 255)), 255]);
@@ -18,10 +19,10 @@ test('every painted species has its main colours', () => {
     for (const { id } of SPECIES.filter((kind) => !kind.painted)) for (const part of ['body', 'shade', 'belly', 'horns', 'wing']) assert.equal(COLOURS[id]?.[part]?.length, 3, `${id} ${part}`);
 });
 
-test('without a look, or with one nobody knows, nothing changes', () => {
+test('without a look, or with one nobody knows, it keeps its own colours, only calmer', () => {
     for (const look of [undefined, null, {}, { element: 'cheese' }, { element: 'toString' }]) {
         assert.equal(recolours(look), false);
-        assert.equal(coloursOf({ species: 'frostling', look }), null);
+        assert.equal(coloursOf({ species: 'frostling', look }).key, coloursOf({ species: 'wellenwusel' }).key, 'one table for all');
     }
 });
 
@@ -42,7 +43,7 @@ test('the shade stays darker than the body, the outline dark, white white', () =
 });
 
 test('a style alone changes the own colours a little', () => {
-    const { body } = COLOURS.frostling, soft = worn('frostling', { style: 'soft' }, body);
+    const body = calmed(COLOURS.frostling.body, heldBack('frostling')), soft = worn('frostling', { style: 'soft' }, COLOURS.frostling.body);
     assert.ok(Math.hypot(soft[1], soft[2]) < Math.hypot(body[1], body[2]));
     assert.ok(between(hue(soft), hue(body)) < 12);
     assert.ok(Object.keys(STYLES).length > 1);

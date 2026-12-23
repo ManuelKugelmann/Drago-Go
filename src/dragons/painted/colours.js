@@ -1,10 +1,11 @@
 // Gives a painted dragon other colours: every colour of the painting moves as far as the main colour it belongs to
 // (body, its shade, belly, horns, wing; data/dragonColours.js), so its light, shade and pattern stay. Worked out in OKLab, where
-// equal steps look equal. Pure. The result is a table that the graphics card and the still pictures read alike.
+// equal steps look equal. At last strong colours are held back (calm.js). Pure. The result is a table that the graphics card and the still pictures read alike.
 import { COLOURS } from '../../data/dragonColours.js';
 import { ELEMENTS, STYLES } from '../../data/dragonElements.js';
 import { MARKS } from '../../data/dragonMarks.js';
 import { createShelf } from '../../shelf.js';
+import { calmed, heldBack } from './calm.js';
 
 export const TABLE = 20; // so many steps of red, green and blue; what lies between is mixed (1 of 255 off on average)
 const PARTS = ['belly', 'horns', 'wing'];
@@ -61,11 +62,11 @@ function worn([light, a, b], { lighter, stronger, turn }) {
 // A wing in the colour of the body, only darker or lighter, is no part with a colour of its own.
 const alike = ([light, a, b], [other, x, y]) => Math.hypot(a - (x * light) / other, b - (y * light) / other) < 0.025 && light < other * 1.1;
 
-/** Whether this look changes any colour. */
+/** Whether this look has other colours than its species. */
 export const recolours = (look) => Boolean(look && (Object.hasOwn(ELEMENTS, look.element ?? '') || Object.hasOwn(STYLES, look.style ?? '')));
 
 // The colours of this look on this species. -> (light, a, b): puts [red, green, blue], 0..1, into `mixed`
-function remapOf(species, look) {
+function remapOf(species, look, much) {
     const own = COLOURS[species], element = ELEMENTS[look.element], style = STYLES[look.style];
     const moveOf = (part, near) => {
         const from = own[part], wanted = element ? fromHex(element[part]) : from, [light, a, b] = style ? worn(wanted, style) : wanted;
@@ -87,7 +88,7 @@ function remapOf(species, look) {
             sum2 += weight * (to[2] * fades + b * RESIDUE);
             weights += weight;
         }
-        intoRgb(sum0 / weights, sum1 / weights, sum2 / weights);
+        intoRgb(...calmed([sum0 / weights, sum1 / weights, sum2 / weights], much));
     };
 }
 
@@ -111,21 +112,36 @@ function skinOf(species) {
 /** All colours of a look as a table: TABLE x TABLE x TABLE colours of 4 bytes, red runs fastest, then green, then blue. The fourth says how much of it is skin of the body. */
 export function tableOf(species, look) {
     grid ??= gridOf();
-    const remap = recolours(look) ? remapOf(species, look) : null, skin = skinOf(species), table = new Uint8Array(PLACES * 4);
+    const much = heldBack(species, look), remap = recolours(look) ? remapOf(species, look, much) : null, skin = skinOf(species), table = new Uint8Array(PLACES * 4);
     for (let i = 0; i < PLACES; i++) {
         if (remap) remap(grid[i * 3], grid[i * 3 + 1], grid[i * 3 + 2]);
-        else intoRgb(grid[i * 3], grid[i * 3 + 1], grid[i * 3 + 2]);
+        else intoRgb(...calmed([grid[i * 3], grid[i * 3 + 1], grid[i * 3 + 2]], much));
         for (let k = 0; k < 3; k++) table[i * 4 + k] = Math.round(mixed[k] * 255);
         table[i * 4 + 3] = Math.round(255 * skin([grid[i * 3], grid[i * 3 + 1], grid[i * 3 + 2]]));
     }
     return table;
 }
 
+/** The table of all dragons in their own colours: these are only held back, on every species alike. It knows nothing of their skin. */
+function calmTable(much) {
+    grid ??= gridOf();
+    const table = new Uint8Array(PLACES * 4);
+    for (let i = 0; i < PLACES; i++) {
+        intoRgb(...calmed([grid[i * 3], grid[i * 3 + 1], grid[i * 3 + 2]], much));
+        for (let k = 0; k < 3; k++) table[i * 4 + k] = Math.round(mixed[k] * 255);
+    }
+    return table;
+}
+
 const tables = createShelf(24);
 
-/** What this dragon wears other than the colours it was painted in. dragon.look: { element?, style? } (data/dragonElements.js) -> { key, table }, null: nothing */
+/** The colours of this dragon, if they are not just those it was painted in. dragon.look: { element?, style? } (data/dragonElements.js) -> { key, table }, null: nothing */
 export function coloursOf({ species, look }) {
-    if (!(recolours(look) || Object.hasOwn(MARKS, look?.marks ?? '')) || !COLOURS[species]) return null;
+    if (!COLOURS[species]) return null;
+    if (!recolours(look) && !Object.hasOwn(MARKS, look?.marks ?? '')) {
+        const much = heldBack(species, look), key = `calm ${much}`;
+        return much ? { key, table: tables.get(key, () => calmTable(much)) } : null;
+    }
     const key = `${species} ${look.element} ${look.style}`;
     return { key, table: tables.get(key, () => tableOf(species, look)) };
 }

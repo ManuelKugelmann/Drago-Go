@@ -31,11 +31,11 @@ test('a marking finds its place in every pose of every species, and is not seen 
 
 test('the table of a marked dragon keeps its colours and knows its skin from its belly, and the marking can be seen on it', () => {
     for (const species of Object.keys(COLOURS)) {
-        const colours = coloursOf({ species, look: { marks: 'star' } }), at = (lab) => { const [r, g, b] = rgbOf(lab).map((v) => Math.round(v * (TABLE - 1))); return [...colours.table.slice((r + g * TABLE + b * TABLE ** 2) * 4, (r + g * TABLE + b * TABLE ** 2) * 4 + 4)].map((v, k) => (k < 3 ? v - 255 * [r, g, b][k] / (TABLE - 1) : v)); };
-        const [red, green, blue, skin] = at(COLOURS[species].body);
-        assert.ok(Math.max(...[red, green, blue].map(Math.abs)) < 2, species);
+        const colours = coloursOf({ species, look: { marks: 'star' } }), at = ({ table }, lab) => { const [r, g, b] = rgbOf(lab).map((v) => Math.round(v * (TABLE - 1))), i = (r + g * TABLE + b * TABLE ** 2) * 4; return [...table.slice(i, i + 4)]; };
+        const [red, green, blue, skin] = at(colours, COLOURS[species].body), without = at(coloursOf({ species }), COLOURS[species].body);
+        assert.deepEqual([red, green, blue], without.slice(0, 3), species);
         assert.ok(skin > 120, `${species}: ${skin}`);
-        const { colour } = markColour(species, colours), body = COLOURS[species].body;
+        const { colour } = markColour(species, colours), body = labOf([red, green, blue].map((v) => v / 255));
         assert.ok(Math.hypot(...labOf(colour).map((v, k) => v - body[k])) > 0.1, `${species}: its marking cannot be seen`);
     }
 });
