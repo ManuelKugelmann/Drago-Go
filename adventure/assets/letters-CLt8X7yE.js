@@ -1,0 +1,1 @@
+function e(e,t,n,{most:r,least:i,room:a,step:o=1}){e.font=t(20);let s=Math.max(0,...n.map(t=>e.measureText(t).width));if(!s)return r;let c=Math.ceil((r-a*20/s)/o-1e-6);return Math.max(i,r-Math.max(0,c)*o)}export{e as t};
