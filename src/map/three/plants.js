@@ -9,7 +9,7 @@ import { CELLS } from './sheet-cells.js';
 /** Of the trees the land survey has counted one in so many stands here: in the open, and in a wood (the taller ones only). */
 const ONE_IN = { open: 3, wood: 5 };
 /** So near to a stream or a lake twice as many of the open ones stand, so that a row of trees follows the water. */
-const BANK_M = 14;
+const BANK_M = 14, BROAD_M = 21;
 const WOOD_TREE_FROM_M = 13;
 const SPACING_M = 21;
 
@@ -19,6 +19,15 @@ function treeFor(height, pick) {
     if (height < 15) return [CELLS.oak, CELLS.linden, CELLS.oak, CELLS.apple][pick % 4];
     if (height < 25) return [CELLS.linden, CELLS.oak, CELLS.poplar, CELLS.linden, CELLS.spruce][pick % 5];
     return pick % 2 ? CELLS.fir : CELLS.spruce;
+}
+
+/** By the water stand leaf trees, tall ones are mostly poplars; a conifer only now and then. -> [height, cell] */
+function bankTree(height, pick) {
+    const cell = treeFor(height, pick);
+    if ((cell !== CELLS.fir && cell !== CELLS.spruce) || (pick >>> 4) % 10 === 0) return [height, cell];
+    const leafy = [CELLS.poplar, CELLS.linden, CELLS.poplar, CELLS.oak, CELLS.linden][(pick >>> 7) % 5];
+    // a crown as high as a tall spruce would be much too wide
+    return [leafy === CELLS.poplar ? height : Math.min(height, BROAD_M), leafy];
 }
 
 const isBank = (things, x, y) => things.some((one) => one.props?.brunnel !== 'tunnel' && ((one.layer === 'waterway' && one.kind === 'line' && one.parts.some((line) => distanceToLine(x, y, line) < (STREAM_M[one.class] ?? 2) / 2 + BANK_M))
@@ -36,8 +45,11 @@ export function countedTrees(things, frame, near = () => []) {
             const { lat, lon } = frame.toPlace(x, y);
             const pick = hash(Math.round(lat * 1e6), Math.round(lon * 1e6), 41);
             const turn = pick % (open ? ONE_IN.open : ONE_IN.wood);
-            if (turn && !(open && turn === 1 && isBank(near(x, y) ?? [], x, y))) continue;
-            plants.push([x, y, height * 1.1, treeFor(height, pick >>> 8)]);
+            if (turn > (open ? 1 : 0)) continue;
+            const bank = open && isBank(near(x, y) ?? [], x, y);
+            if (turn && !bank) continue;
+            const [tall, cell] = bank ? bankTree(height, pick >>> 8) : [height, treeFor(height, pick >>> 8)];
+            plants.push([x, y, tall * 1.1, cell]);
         }
     }
     return plants;

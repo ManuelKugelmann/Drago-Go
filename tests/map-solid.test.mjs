@@ -111,6 +111,11 @@ test('trees: counted ones are thinned, the same way every time, and none stands 
     const stream = { layer: 'waterway', kind: 'line', class: 'stream', props: {}, parts: [[[-50, 63], [300, 63]]] }, rows = countedTrees(all, frame, () => [stream]), beside = (list) => list.filter(([, y]) => Math.abs(y - 63) < 14 + 3.4 / 2).length;
     assert.ok(beside(rows) > 1.6 * beside(plants) && rows.length - plants.length === beside(rows) - beside(plants), `${beside(plants)} ${beside(rows)}`);
     assert.ok(plants.every((plant) => rows.some((one) => one[0] === plant[0] && one[1] === plant[1])));
+    // leaf trees, even where the survey has tall ones; elsewhere those are conifers
+    const tall = all.map((one) => ({ ...one, props: { ...one.props, hoehe: '30' } })), pointed = (list) => list.filter(([, , , cell]) => cell === CELLS.fir || cell === CELLS.spruce).length / list.length;
+    const bank = countedTrees(tall, frame, () => [stream]).filter(([, y]) => Math.abs(y - 63) < 15);
+    assert.ok(pointed(countedTrees(tall, frame)) === 1 && pointed(bank) < 0.25, String(pointed(bank)));
+    assert.ok(bank.every(([, , height, cell]) => ![CELLS.linden, CELLS.oak].includes(cell) || height < 24));
 });
 
 test('trees: none has its foot on a way, in the water or in a house', () => {
