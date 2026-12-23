@@ -339,8 +339,8 @@
 /* a veil on the rock instead of a filter: its caverns move while the child pans */
 .base-dusk .base-shade { opacity: 0.1; }
 .base-night .base-shade { opacity: 0.32; }
-.base-dusk .base-plant, .base-dusk .base-vine, .base-dusk .base-top-plant, .base-dusk .base-mouth-plant { filter: brightness(0.88); }
-.base-night .base-plant, .base-night .base-vine, .base-night .base-top-plant, .base-night .base-mouth-plant { filter: brightness(0.6) saturate(0.85); }
+.base-dusk .base-turf, .base-dusk .base-front::before, .base-dusk .base-plant, .base-dusk .base-vine, .base-dusk .base-top-plant, .base-dusk .base-mouth-plant { filter: brightness(0.88); }
+.base-night .base-turf, .base-night .base-front::before, .base-night .base-plant, .base-night .base-vine, .base-night .base-top-plant, .base-night .base-mouth-plant { filter: brightness(0.6) saturate(0.85); }
 .base-night .base-light, .base-dusk .base-light { scale: 1.35; }
 .base-starglow { transform-box: fill-box; transform-origin: center; transition: opacity 1s; }
 .base-dusk .base-starglow { opacity: 0.6; }
