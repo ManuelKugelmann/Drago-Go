@@ -30,10 +30,10 @@ function face(builder, a, b, low, high, wall, bright = 1) {
     builder.triangle(first, first + 2, first + 3);
 }
 
-/** A level quadrilateral that faces up. */
+/** A level quadrilateral that faces up; its stones lie along the first edge. */
 function level(builder, corners, z, wall) {
-    const light = shade(0, 0, 1) * 1.04, first = builder.count;
-    for (const [x, y] of corners) builder.vertex(x, y, z, x, y, ...wall.map((part) => part * light));
+    const light = shade(0, 0, 1) * 1.04, first = builder.count, [[ax, ay], [bx, by]] = corners, long = Math.hypot(bx - ax, by - ay) || 1, along = [(bx - ax) / long, (by - ay) / long];
+    for (const [x, y] of corners) builder.vertex(x, y, z, (x - ax) * along[0] + (y - ay) * along[1], (y - ay) * along[0] - (x - ax) * along[1], ...wall.map((part) => part * light));
     builder.triangle(first, first + 1, first + 2);
     builder.triangle(first, first + 2, first + 3);
 }
@@ -113,11 +113,12 @@ function pennant(builder, [x, y], tip, trim) {
     const cloth = CLOTHS[trim % CLOTHS.length], first = builder.count;
     builder.paint(SURFACE.plain);
     for (const [px, pz] of [[-0.07, tip - 0.3], [0.07, tip - 0.3], [0.07, tip + PENNANT.pole], [-0.07, tip + PENNANT.pole]]) builder.vertex(x + px, y, pz, 0, 0, ...POLE);
-    builder.triangle(first, first + 1, first + 2);
-    builder.triangle(first, first + 2, first + 3);
+    const seen = (a, b, c) => { builder.triangle(a, b, c); builder.triangle(a, c, b); };
+    seen(first, first + 1, first + 2);
+    seen(first, first + 2, first + 3);
     const at = builder.count;
     for (const [px, pz] of [[0, tip + PENNANT.pole - PENNANT.high], [PENNANT.long, tip + PENNANT.pole - PENNANT.high / 2], [0, tip + PENNANT.pole]]) builder.vertex(x + px, y + px * 0.25, pz, 0, 0, ...cloth);
-    builder.triangle(at, at + 1, at + 2);
+    seen(at, at + 1, at + 2);
 }
 
 /** The place on the roof farthest from its edges. -> { at, room: metres to the nearest edge } */

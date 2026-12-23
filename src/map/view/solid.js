@@ -28,6 +28,7 @@ import { createFigures } from './solid/figures.js';
 import { HEIGHTS_BY, creditLine } from './credit.js';
 import { createMarker } from './solid/marker.js';
 import { figureMaterial, shared, skyMaterial } from './solid/materials.js';
+import { createOpening } from './solid/opening.js';
 import { plantSheet } from './solid/pictures.js';
 import { createPointers } from './solid/pointers.js';
 import { PIECE_ZOOM } from '../three/land.js';
@@ -140,6 +141,8 @@ export function createView(container, { at, metres, on }) {
     // the child itself; how far it reaches is drawn with the ground
     const marker = createMarker(scene, touch);
 
+    const opening = createOpening({ housesNear: (x, y, metres) => thingsNear(known.of('building'), x, y, metres), landAt, still });
+
     // ---- the land: a worker fetches and builds it, here it is only put up ----
     const land = new Worker(new URL('./solid/land-worker.js', import.meta.url), { type: 'module' });
     land.onmessage = ({ data }) => {
@@ -213,7 +216,7 @@ export function createView(container, { at, metres, on }) {
     });
 
     // ---- pictures ----
-    let width = 0, height = 0, drawnAt = 0;
+    let width = 0, height = 0, drawnAt = 0, mayOpen = false;
     const measure = () => {
         width = container.clientWidth;
         height = container.clientHeight;
@@ -264,7 +267,9 @@ export function createView(container, { at, metres, on }) {
         camera.position.set(eye[0], eye[1], overLand(view, landAt));
         camera.up.set(...up);
         camera.lookAt(view.x, view.y, floor);
-        world.around(view.x, view.y, camera.position);
+        const open = mayOpen ? opening(now, [view.x, view.y, floor + 1], camera.position.toArray()) : 0;
+        if (open !== shared.opened.value) { shared.opened.value = open; dirty = true; }
+        world.around(view.x, view.y, camera.position, open > 0);
         shared.reach.value.set(view.x, view.y, reach);
         camera.updateMatrixWorld();
         shared.child.value.set(view.x, view.y, floor + 5).applyMatrix4(camera.matrixWorldInverse);
@@ -290,7 +295,13 @@ export function createView(container, { at, metres, on }) {
     layOut();
     look.at(0, 0, true);
     measure();
-    prepared.then(() => requestAnimationFrame(draw));
+    prepared.then(() => {
+        requestAnimationFrame(draw);
+        // what is seldom needed comes after the first picture
+        const later = new Scene();
+        later.add(new Mesh(new PlaneGeometry(), world.later));
+        return renderer.compileAsync(later, camera);
+    }).then(() => { mayOpen = true; }).catch((error) => console.warn(error));
     // the game may ask at once; it learns more with every piece that arrives (on.settled)
     queueMicrotask(on.ready);
 

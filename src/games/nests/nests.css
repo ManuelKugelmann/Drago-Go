@@ -64,7 +64,8 @@
     .game:has(.nests) .game-say, .game:has(.nests) .game-head { width: min(760px, 100%); padding-right: calc(100dvh - 6px); max-width: none; text-align: left; }
     .game:has(.nests) .game-stage { position: static; max-width: 760px; }
     .nests { flex: none; gap: 8px; padding-right: calc(100dvh - 6px); }
-    .nests-place { position: fixed; top: 8px; right: max(16px, calc(50% - 380px), env(safe-area-inset-right)); width: calc(100dvh - 16px); height: calc(100dvh - 16px); max-height: none; }
+    .nests-place { position: fixed; z-index: 2; top: 8px; right: max(16px, calc(50% - 380px), env(safe-area-inset-right)); width: calc(100dvh - 16px); height: calc(100dvh - 16px); max-height: none; }
     .nests-rule, .nests-why { font-size: 15px; }
+    .nests-why { min-height: 2.5em; }
     .game .nests-foot button { min-height: 48px; }
 }

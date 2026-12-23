@@ -11,6 +11,7 @@ const near = (a, b, why) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-
 
 test('an outline moved outwards keeps its corners, wall by wall', () => {
     widened(SQUARE, 1).forEach((p, i) => near(p, [[-1, -1], [11, -1], [11, 11], [-1, 11]][i]));
+    widened(SQUARE, -1).forEach((p, i) => near(p, [[1, 1], [9, 1], [9, 9], [1, 9]][i], 'inwards'));
     widened(SQUARE, [2, 0, 1, 0]).forEach((p, i) => near(p, [[0, -2], [10, -2], [10, 11], [0, 11]][i], 'each wall by its own'));
     const angle = [[0, 0], [20, 0], [20, 8], [8, 8], [8, 20], [0, 20]], wide = widened(angle, 1);
     near(wide[3], [9, 9], 'the corner in the angle');

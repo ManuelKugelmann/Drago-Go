@@ -13,6 +13,7 @@ import { addChimneys } from './chimneys.js';
 import { SLOPED, addHouse, roofChoice } from './house.js';
 import { crownTowers, markChurches } from './churches.js';
 import { inside, middle, signedArea, wound } from './rings.js';
+import { raised } from './scale.js';
 import { SURFACE, WINDOW_M } from './surfaces.js';
 import { dropInner } from './within.js';
 
@@ -40,12 +41,6 @@ export function wallOf(colour, plain) {
     const hex = NAMED[colour] ?? (/^#[0-9a-f]{6}$/i.test(colour) ? colour : null);
     return hex ? rgbOf(hex).map((part, i) => plain[i] * 0.35 + (0.25 + part * 0.62) * 0.65) : plain;
 }
-
-/**
- * How high a house is built. Low ones as they are; what is taller is pressed down, or the streets of a city, the
- * dragons and the child would vanish behind it. A church tower is still the tallest thing around.
- */
-export const raised = (metres) => (metres <= 8 ? metres : Math.min(32, 8 + (metres - 8) * 0.3));
 
 /** Walls are whole storeys high, or their painted windows would be stretched. Only what is lower than a door stays as it is. */
 export const storeyed = (metres) => (metres < WINDOW_M * 0.6 ? metres : Math.max(1, Math.round(metres / WINDOW_M)) * WINDOW_M);

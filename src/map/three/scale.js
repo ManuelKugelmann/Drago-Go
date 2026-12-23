@@ -8,6 +8,12 @@ const SIZES = { phone: { dragon: 24, bush: 11, lure: 13, me: 17 }, large: { drag
 /** Is a screen this small, in points of the page, held in a hand? Either way up. */
 export const isPhone = (width, height) => Math.min(width, height) < 700;
 export const sizesOn = (width, height) => (isPhone(width, height) ? SIZES.phone : SIZES.large);
+/**
+ * How high a house is built. Low ones as they are; what is taller is pressed down, or the streets of a city, the
+ * dragons and the child would vanish behind it. A church tower is still the tallest thing around.
+ */
+export const raised = (metres) => (metres <= 8 ? metres : Math.min(32, 8 + (metres - 8) * 0.3));
+
 /** The ring on the ground where the child is. */
 export const ME_M = 5;
 

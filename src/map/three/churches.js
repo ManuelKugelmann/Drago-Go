@@ -5,7 +5,7 @@ import { distanceToLine } from '../tiles/ask.js';
 import { inside, middle, signedArea, tidy, wound } from './rings.js';
 import { steepleOf } from './steeple.js';
 
-/** A church tower or one of a town wall: tall, slender, as wide as deep. Heights as they are built (raised, see houses.js). */
+/** A church tower or one of a town wall: tall, slender, as wide as deep. Heights as they are built (raised, see scale.js). */
 const TOWER = { height: 12, slender: 1.5, minArea: 9, maxArea: 170, compact: 0.5 };
 /** A wide round one has an onion dome, as so often in Bavaria. */
 const DOME = { corners: 7, minArea: 60, maxArea: 260 };

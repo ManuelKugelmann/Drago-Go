@@ -4,13 +4,13 @@ import { PER_STRIP, PER_WIDTH, STRIPS } from '../../three/borders.js';
 import { STEEPEST } from '../../three/hillshade.js';
 import { EYE_M, RIM_M } from '../../three/horizon.js';
 import { NET_M, NET_SIDE } from '../../three/relief.js';
-import { COMING_UP_M, EDGING_M, WAY_M } from '../../three/scale.js';
+import { COMING_UP_M, EDGING_M, VIEW, WAY_M } from '../../three/scale.js';
 import { WAY } from '../../three/shadows.js';
 import { CURRENT, CURRENT_STEPS, NOWHERE, WAY_STEPS } from '../../three/squares.js';
 import { TRIMS } from '../../three/facades.js';
 import { GABLE, HEWN, STONES } from '../../three/marks.js';
 import { FACADES, REPEAT_M, SKIN_PX, SURFACE, WALL_LIGHT, WINDOW_M } from '../../three/surfaces.js';
-import { BackSide, CustomBlending, DoubleSide, EqualStencilFunc, GreaterDepth, IncrementStencilOp, OneFactor, ShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor } from 'three';
+import { BackSide, CustomBlending, DoubleSide, EqualStencilFunc, FrontSide, GreaterDepth, IncrementStencilOp, OneFactor, ShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor } from 'three';
 
 /** A soft edge decides how much of the point is covered; the picture itself stays solid, or the page shines through. */
 export const CUT = { alphaToCoverage: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };
@@ -38,6 +38,8 @@ export const shared = {
     comingUp: { value: new Vector2(...COMING_UP_M) },
     /** The child as the eye sees it: to the right, up, towards the eye, in metres. */
     child: { value: new Vector3(0, 0, -270) },
+    /** How far the houses before a hidden child are open: 0 to 1. */
+    opened: { value: 0 },
     /** The direction "to the right" on the ground, as the eye sees it: upright pictures turn to it. */
     right: { value: new Vector2(1, 0) },
     /** Where "up" goes for an upright picture (three/eye.js): seen from above it grows and leans back, so it does not look squashed. */
@@ -192,14 +194,29 @@ export function groundMaterial(skins, bare = false) {
     });
 }
 
+// Houses between the eye and the child open around it, with a brushed rim: as wide as OPEN says, in metres and in shares of the way from the eye.
+const OPEN = { metres: 8, share: 0.06, rim: 7 };
+/** No opening is wider. */
+export const OPENING_M = OPEN.metres + OPEN.share * VIEW.farthest * 1.5;
+const OPENING = `uniform vec3 child; uniform float opened;
+    float whole() {
+        if (opened <= 0.0) return 1.0;
+        float way = length(child), along = dot(vSeen, child) / way;
+        vec2 beside = (vSeen.xy - child.xy * along / way) * way / max(along, 1.0);
+        float wide = opened * (${OPEN.metres.toFixed(1)} + ${OPEN.share.toFixed(2)} * way), brush = texture(skins, vec3(beside / 26.0, ${SURFACE.earth}.0)).g - 0.5;
+        return max(smoothstep(wide - ${OPEN.rim}.0, wide, length(beside) + 9.0 * brush), smoothstep(way - 6.0, way - 1.0, along));
+    }`;
+
 /** Walls reach this far into the ground. */
 const CELLAR_M = 2;
 
 /**
  * Houses: painted walls with windows, tiled roofs, plain lids. stand: where the house stands (three/houses.js); the land there is
  * its floor. On a slope its walls go on downhill until they reach the ground, with windows there, too.
+ * Only the outside is drawn: an eye within a house sees through its walls.
+ * opens: with the opening around the child. What may be left out costs a phone time everywhere, so few houses get this one (world.js).
  */
-export function houseMaterial(skins) {
+export function houseMaterial(skins, opens = false) {
     return new ShaderMaterial({
         uniforms: { ...skinned(skins), trims: { value: TRIMS.map((color) => new Vector3(...color)) } },
         vertexShader: `attribute vec3 color; attribute float surface; attribute vec4 mark; attribute vec2 stand; varying vec3 vColor; varying vec2 vUv; varying vec2 vAt; varying float vSurface; varying vec4 vMark; ${FAR} ${LAND}
@@ -208,7 +225,7 @@ export function houseMaterial(skins) {
                 vColor = color; vUv = uv + vec2(0.0, foot); vAt = position.xy; vSurface = surface; vMark = mark;
                 vec3 place = vec3(position.xy, base + foot + position.z * grown()); ${PLACE}
             }`,
-        fragmentShader: `uniform float lamps; uniform vec3 trims[${TRIMS.length}]; varying vec3 vColor; varying vec2 vUv; varying vec2 vAt; varying float vSurface; varying vec4 vMark; ${HAZE} ${SKIN} ${CLOUDS} ${SNOW}
+        fragmentShader: `uniform float lamps; uniform vec3 trims[${TRIMS.length}]; varying vec3 vColor; varying vec2 vUv; varying vec2 vAt; varying float vSurface; varying vec4 vMark; ${HAZE} ${SKIN} ${CLOUDS} ${SNOW} ${opens ? OPENING : ''}
             const float WINDOW = ${WINDOW_M}.0;
             // rows of hewn stones, wide and narrow ones: each of them sandy, ochre or a blue grey, with its joints and its lit upper edge
             vec3 hewn(vec2 at, vec2 size, float near) {
@@ -220,6 +237,8 @@ export function houseMaterial(skins) {
                 return 1.1 * mix(vec3(1.02, 0.98, 0.90), tone, 0.35 + 0.65 * near) * (0.95 + 0.10 * fract(own * 7.0)) * (1.0 - 0.17 * joint + 0.10 * near * smoothstep(0.75, 0.9, part.y));
             }
             void main() {
+                float there = ${opens ? 'whole()' : '1.0'};
+                ${opens ? 'if (there < 0.05) discard;' : ''}
                 float surface = floor(vSurface + 0.5);
                 bool church = surface == ${SURFACE.church}.0;
                 // what is small on a house is seen from near by only
@@ -229,12 +248,12 @@ export function houseMaterial(skins) {
                     // a roof is darker towards the eaves, and its ridge catches the light
                     if (surface == ${SURFACE.tiles}.0 || surface == ${SURFACE.shingles}.0) { float up = vMark.w / 255.0; c *= 0.86 + 0.2 * smoothstep(0.0, 0.5, up) + 0.3 * near * smoothstep(0.94, 0.99, up); c = snowed(c, paint.g, 0.1); }
                     else if (surface == ${SURFACE.paving}.0 || surface == ${SURFACE.lid}.0 || surface == ${SURFACE.terrace}.0) c = snowed(c, paint.g, 0.3);
-                    gl_FragColor = vec4(hazed(c * clouds(vAt)), 1.0); return;
+                    gl_FragColor = vec4(hazed(c * clouds(vAt)), there); return;
                 }
                 // the painting has four floors; above them the upper three come again, for there is only one ground floor
                 // a church has its foot below the ground again and again
                 vec2 at = vUv; float wide = floor(vMark.z + 0.5); bool gable = wide > ${GABLE - 1}.0;
-                if (gable && vMark.y > ${HEWN}.0 - 0.5) { gl_FragColor = vec4(hazed(vColor * hewn(vUv, vec2(0.8, 0.42), near) * clouds(vAt)), 1.0); return; }
+                if (gable && vMark.y > ${HEWN}.0 - 0.5) { gl_FragColor = vec4(hazed(vColor * hewn(vUv, vec2(0.8, 0.42), near) * clouds(vAt)), there); return; }
                 if (church) at.y = max(at.y, 0.15);
                 else if (gable) {
                     // one window in the middle where there is room, beside it the strip between two windows to and fro
@@ -276,9 +295,9 @@ export function houseMaterial(skins) {
                     c *= 1.0 - 0.36 * exp(-1.9 * max(0.0, down));
                     c = mix(c, c * vec3(0.72, 0.74, 0.60), 0.55 * exp(-2.2 * max(0.0, vUv.y)) * near * (1.0 - 0.6 * plinth));
                 }
-                gl_FragColor = vec4(mix(hazed(c * clouds(vAt)), vec3(1.0, 0.84, 0.50), lamp), 1.0);
+                gl_FragColor = vec4(mix(hazed(c * clouds(vAt)), vec3(1.0, 0.84, 0.50), lamp), there);
             }`,
-        side: DoubleSide
+        side: FrontSide, ...(opens ? CUT : {})
     });
 }
 
@@ -335,11 +354,11 @@ export function edgingMaterial(skins) {
         uniforms: skinned(skins),
         vertexShader: `attribute vec3 color; attribute vec2 stand; varying vec3 vColor; varying vec2 vUv, vAt; ${FAR} ${LAND}
             void main() { vColor = color; vUv = uv; vAt = position.xy; vec3 place = vec3(position.xy, land(stand) + position.z * grown()); ${PLACE} }`,
-        fragmentShader: `varying vec3 vColor; varying vec2 vUv, vAt; ${HAZE} ${SKIN} ${CLOUDS} ${SNOW}
+        fragmentShader: `varying vec3 vColor; varying vec2 vUv, vAt; ${HAZE} ${SKIN} ${CLOUDS} ${SNOW} ${OPENING}
             void main() {
                 vec2 fine = fwidth(vUv) * ${SKIN_PX}.0;
                 vec4 strip = textureLod(skins, vec3(vUv, ${SURFACE.edging}.0), clamp(log2(max(fine.x, fine.y)), 0.0, 3.0));
-                float there = clamp((strip.a - 0.5) / max(fwidth(strip.a), 0.05) + 0.5, 0.0, 1.0) * (1.0 - smoothstep(${EDGING_M[0]}.0, ${EDGING_M[1]}.0, length(vSeen)));
+                float there = clamp((strip.a - 0.5) / max(fwidth(strip.a), 0.05) + 0.5, 0.0, 1.0) * (1.0 - smoothstep(${EDGING_M[0]}.0, ${EDGING_M[1]}.0, length(vSeen))) * smoothstep(16.0, 34.0, length(vSeen)) * whole();
                 if (there < 0.05) discard;
                 gl_FragColor = vec4(hazed(snowed(vColor * strip.rgb * 2.0, strip.g * 2.0, 0.15) * clouds(vAt)), there);
             }`,

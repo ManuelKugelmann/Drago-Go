@@ -7,13 +7,14 @@ import { LAND } from '../../three/ground.js';
 import { NET_M, NET_SIDE, SHADE_SIDE } from '../../three/relief.js';
 import { BLOCK_M } from '../../three/houses.js';
 import { EDGING_M, FETCH_M } from '../../three/scale.js';
+import { passes } from '../../three/sight.js';
 import { SHEET_SIDE } from '../../three/sheet-cells.js';
 import { SQUARE_M } from '../../three/squares.js';
 import { SURFACE } from '../../three/surfaces.js';
 import { createFar } from './far.js';
 import { createRidges } from './ridges.js';
 import { createSigns } from './signs.js';
-import { edgingMaterial, groundMaterial, houseMaterial, houseShadowMaterial, shared } from './materials.js';
+import { OPENING_M, edgingMaterial, groundMaterial, houseMaterial, houseShadowMaterial, shared } from './materials.js';
 import { crownMaterial, plantMaterial, shadowMaterial } from './plant-materials.js';
 
 /** So many bytes go to the graphics card with one picture; what is larger goes alone. */
@@ -81,7 +82,7 @@ const popped = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
  * still: nothing rises, it is just there.
  */
 export function createWorld(scene, { skins, sheet, relief, still }) {
-    const ground = groundMaterial(skins), bare = groundMaterial(skins, true), houses = houseMaterial(skins), edgings = edgingMaterial(skins), plants = plantMaterial(sheet, SHEET_SIDE), shadows = shadowMaterial(sheet, SHEET_SIDE), thrown = houseShadowMaterial(), crowns = crownMaterial(sheet, SHEET_SIDE);
+    const ground = groundMaterial(skins), bare = groundMaterial(skins, true), houses = houseMaterial(skins), opened = houseMaterial(skins, true), edgings = edgingMaterial(skins), plants = plantMaterial(sheet, SHEET_SIDE), shadows = shadowMaterial(sheet, SHEET_SIDE), thrown = houseShadowMaterial(), crowns = crownMaterial(sheet, SHEET_SIDE);
     const signs = createSigns(scene), ridges = createRidges(scene, { skins, relief, order: LAYER.ridges, still }), far = createFar(scene, { relief, order: LAYER.ridges + 0.5, still });
     // key -> { meshes, box: { x, y, side, tall, unit } for what is left out when it is out of sight }; a block also { edging: one of its meshes, for near by }, a grove also { plants: how many, picture, body }
     const up = new Map();
@@ -201,10 +202,12 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
         },
         block({ key, x, y, mesh, edging, shadow, bridges }) {
             // a house belongs to the block of its first corner and may reach out of it
-            const one = { meshes: [add(housesOf(mesh), houses, LAYER.house), add(shadowOf(shadow), thrown, LAYER.shadow)], box: { x: x - BLOCK_M, y: y - BLOCK_M, side: BLOCK_M * 2, tall: 40 } };
+            const one = { house: add(housesOf(mesh), houses, LAYER.house), box: { x: x - BLOCK_M, y: y - BLOCK_M, side: BLOCK_M * 2, tall: 40 } };
+            one.meshes = [one.house, add(shadowOf(shadow), thrown, LAYER.shadow)];
             if (edging.indices.length) one.meshes.push(one.edging = add(edgingOf(edging), edgings, LAYER.house + 0.5));
             if (bridges.length) decks.set(key, bridges.map(shapeOf));
             up.set(key, one);
+            one.house.geometry.computeBoundingBox();
             bound(one);
             rise(key, one.meshes);
         },
@@ -218,6 +221,8 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
     return {
         /** One of every material, so the graphics card can get ready for them (solid.js). */
         materials: () => [ground, bare, houses, edgings, plants, shadows, thrown, signs.material, ridges.material, far.material, crowns],
+        /** The material that is needed only when a house hides the child. */
+        later: opened,
         /** The worker has something ready. */
         take(message) { ready.push(message); },
         /** How high over the land one stands at a place: more than 0 on a bridge. */
@@ -253,10 +258,12 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
             return ridges.step(now) | far.step(now) || count > 0 || moving;
         },
         plant,
-        /** The child is here: the bare land lies around it. eye: where it is seen from; the groves near it have trees with a body, those in the full haze are left out. */
-        around(x, y, eye) {
+        /** The child is here: the bare land lies around it. eye: where it is seen from; the groves near it have trees with a body, those in the full haze are left out.
+         *  open: a house hides the child, so those between it and the eye get the material with the opening. */
+        around(x, y, eye, open) {
             lay(land, Math.round(x / NET_M) * NET_M, Math.round(y / NET_M) * NET_M, NET_M);
-            for (const { picture, body, meshes, edging } of up.values()) {
+            for (const { picture, body, meshes, edging, house } of up.values()) {
+                if (house) house.material = open && passes(house.geometry.boundingBox, [x, y], [eye.x, eye.y], OPENING_M) ? opened : houses;
                 if (edging) edging.visible = share === 1 && edging.geometry.boundingSphere.center.distanceTo(eye) < EDGING_M[1] + BLOCK_M * 0.8;
                 if (!picture) continue;
                 const { center, radius } = picture.geometry.boundingSphere, away = center.distanceTo(eye) - radius;

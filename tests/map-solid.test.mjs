@@ -1,10 +1,10 @@
 // The pure parts of the 3D map: the eye, the ground, the houses, the plants. The places are made up.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { VIEW, WAY_M, sizesOn } from '../src/map/three/scale.js';
+import { VIEW, WAY_M, raised, sizesOn } from '../src/map/three/scale.js';
 import { dragonPoints, eyeOf, firstLook, isFromAbove, outOfSight, pixelsPerMetre, sideways, turnTowards, uprightOf } from '../src/map/three/eye.js';
 import { LAND, groundOf } from '../src/map/three/ground.js';
-import { blocksOf, raiseBlock, raised, storeyed, wallOf } from '../src/map/three/houses.js';
+import { blocksOf, raiseBlock, storeyed, wallOf } from '../src/map/three/houses.js';
 import { signedArea } from '../src/map/three/rings.js';
 import { createBuilder } from '../src/map/three/builder.js';
 import { PER_STRIP, STRIPS, addBorder, shoresOf } from '../src/map/three/borders.js';
@@ -364,6 +364,16 @@ test('castles: battlements all around, turrets at the corners that point outward
     const tops = new Set([...build([[0, 0], [12, 0], [12, 14], [0, 14]]).positions].filter((z, i) => i % 3 === 2 && z > 10.2).map((z) => z.toFixed(2)));
     assert.ok(tops.size > 8, String(tops.size));
     assert.deepEqual(hall.positions, build([[0, 0], [40, 0], [40, 25], [0, 25]]).positions);
+    // only the outside of a wall is drawn: whatever is nearly level faces up, and the battlements of the south wall face south outside, north inside
+    const small = build([[0, 0], [12, 0], [12, 14], [0, 14]]), corner = (i) => [0, 1, 2].map((n) => small.positions[small.indices[i] * 3 + n]);
+    for (let i = 0; i < small.indices.length; i += 3) {
+        const [p, q, r] = [corner(i), corner(i + 1), corner(i + 2)], [ux, uy, uz, vx, vy, vz] = [...q.map((v, n) => v - p[n]), ...r.map((v, n) => v - p[n])];
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, long = Math.hypot(nx, ny, nz);
+        if (long < 1e-9) continue;
+        assert.ok(nz / long > -0.01, 'nothing faces down');
+        const y = (p[1] + q[1] + r[1]) / 3;
+        if (Math.abs(ny / long) > 0.99 && y < 1) assert.ok(ny < 0 ? y < 0 : y > 0, `${y} ${ny}`);
+    }
     // a town hall of 90 x 60 m stays cheap
     assert.ok(build([[0, 0], [90, 0], [90, 60], [0, 60]]).indices.length / 3 < 1300);
 });
