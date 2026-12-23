@@ -4,6 +4,7 @@
 // every group of stones lights up and is named on its own before it goes. The rule of the board stands above it
 // all the time.
 import './gems.css';
+import { again, fly, hop } from '../../motion.js';
 import { BOARDS, COLLECT, GOALS, NEEDED, TRIES, areNeighbours, goalMoves, goalsFor, hintFor, isCalm, isWon, newCells, reshuffled, swap } from './rules.js';
 import { measureStones } from './fit.js';
 import { boardRoom } from './room.js';
@@ -94,7 +95,7 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
             button.textContent = cells[cell].text;
             button.dataset.slab = slabOf(cells[cell].text);
             button.classList.toggle('chosen', cell === chosen);
-            button.classList.remove('gone', 'no', 'lit');
+            button.classList.remove('gone', 'lit');
             button.classList.toggle('hint', cell === hinted);
             button.classList.toggle('fresh', fresh.includes(cell));
         });
@@ -196,12 +197,16 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
         });
         const go = ([group, ...others], first) => {
             if (!group) return fall();
-            for (const cell of group.cells) buttons[cell].classList.add('lit');
+            for (const cell of group.cells) { buttons[cell].classList.add('lit'); hop(buttons[cell], { high: 5 }); }
             why.textContent = nameOfLines(group.lines);
             why.classList.add('named');
             after(own && first ? NAMED : NAMED_MORE, () => {
                 for (const cell of group.cells) buttons[cell].classList.add('gone');
-                if (own && group.laid === goals[turn]) { have += group.cells.length; showCount(); } // counted as they go
+                if (own && group.laid === goals[turn]) { // counted as they go: a star takes them to the count
+                    have += group.cells.length;
+                    showCount();
+                    fly(buttons[group.cells[Math.floor(group.cells.length / 2)]], $('.gems-count'), { due: false });
+                }
                 after(others.length ? STEP : 0, () => go(others, false));
             });
         };
@@ -246,8 +251,8 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
             say(WRONG[board.mode]);
             // there and back: the child sees that the two did change places, and that it laid nothing
             return after(glide(a, b, true), () => {
-                buttons[a].classList.add('no');
-                buttons[b].classList.add('no');
+                again(buttons[a]);
+                again(buttons[b]);
                 after(STEP, finishTurn);
             });
         }

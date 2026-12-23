@@ -4,6 +4,7 @@
 // lights up and floats up written out on its own before its stones go. Nothing can be lost: there is no count of
 // moves, and after a long look a stone worth moving lights up.
 import './trio.css';
+import { again, fly, hop } from '../../motion.js';
 import { boardRoom } from '../gems/room.js';
 import { zoomOf } from '../zoom.js';
 import { GOAL, SIZE, areNeighbours, boardsFor, cellsOf, grown, hintFor, newBoard, swap, written } from './rules.js';
@@ -67,7 +68,7 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
         buttons.forEach((button, cell) => {
             button.textContent = values[cell];
             button.classList.toggle('chosen', cell === chosen);
-            button.classList.remove('gone', 'no', 'lit');
+            button.classList.remove('gone', 'lit');
             button.classList.toggle('hint', hint.includes(cell));
             button.classList.toggle('fresh', fresh.includes(cell));
         });
@@ -141,9 +142,11 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
     function play(sums, done, first = true) {
         if (!sums.length) { sum.hidden = true; return done(); }
         const [now, ...rest] = sums;
-        for (const cell of now.cells) buttons[cell].classList.add('lit');
+        for (const cell of now.cells) { buttons[cell].classList.add('lit'); hop(buttons[cell], { high: 5 }); }
         float(written(board.kind, now), now.cells);
-        dots[index * GOAL + have]?.classList.add('right');
+        const dot = dots[index * GOAL + have];
+        dot?.classList.add('right');
+        if (dot) fly(buttons[now.cells[Math.floor(now.cells.length / 2)]], dot, { delay: 250 }); // a star takes the sum to the row
         have += 1;
         $('.trio-count').textContent = `${Math.min(have, GOAL)} von ${GOAL}`;
         after(first ? NAMED : NAMED_MORE, () => {
@@ -186,8 +189,8 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
             say('Das ergibt keine Aufgabe. Welche drei passen zusammen?');
             // there and back: the child sees that the two did change places, and that it made nothing
             return after(glide(a, b, true), () => {
-                buttons[a].classList.add('no');
-                buttons[b].classList.add('no');
+                again(buttons[a]);
+                again(buttons[b]);
                 after(STEP, goOn);
             });
         }
