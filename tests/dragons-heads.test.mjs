@@ -5,9 +5,10 @@ import { BARE } from '../src/data/dragonBare.js';
 import { GROWN, MISSING, SOCKETS } from '../src/data/dragonHeads.js';
 import { SKULLS } from '../src/data/dragonSkulls.js';
 import { HORNS } from '../src/data/dragonWears.js';
-import { grownFor, headOf, lineThrough } from '../src/dragons/painted/heads/place.js';
+import { baseFor, grownFor, headOf, lineThrough } from '../src/dragons/painted/heads/place.js';
 import { spineOf } from '../src/dragons/painted/heads/horn.js';
 
+const STONES = ['kieselkopf', 'kaktuskralle'];
 const PICTURES = ['stand', 'sit', 'sleep', 'hungry', 'front', 'halfBack', 'back'];
 
 test('the line of a skull goes through its ends in even steps', () => {
@@ -25,9 +26,10 @@ test('out of the crown is up, and deeper is further inside', () => {
     }
 });
 
-test('a head with a mane has fewer sockets, but horns fit everywhere', () => {
+test('a head with a mane has fewer sockets, but horns fit everywhere, except where stones or a flower are', () => {
     for (const species of Object.keys(MISSING)) assert.ok(SKULLS[species], species);
-    for (const species of Object.keys(SKULLS)) for (const name of ['big', 'slate', 'antlers']) assert.ok(grownFor(species).includes(name), `${species} ${name}`);
+    for (const species of Object.keys(SKULLS)) for (const name of ['big', 'slate', 'antlers']) assert.equal(grownFor(species).includes(name), !STONES.includes(species), `${species} ${name}`);
+    for (const species of STONES) assert.deepEqual([grownFor(species), headOf(species, 'stand').sockets, baseFor(species)], [[], {}, 'buds'], species);
     assert.equal(headOf('funkenfloh', 'back').sockets.cap, undefined);
     assert.ok(SOCKETS.back.cap && headOf('blattwedel', 'back').sockets.cap);
     assert.deepEqual(grownFor('nobody'), []);
