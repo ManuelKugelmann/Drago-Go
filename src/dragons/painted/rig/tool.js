@@ -15,6 +15,7 @@ out vec2 v_uv;
 void main() { gl_Position = vec4(a_at * u_view.xy + u_view.zw, 0.0, 1.0); v_uv = a_uv; }`;
 // u_table: other colours for the whole painting (colours.js), u_worn: 1 if this dragon wears any. u_tint: turns the colours of this one dragon. u_show: how solid it is.
 // u_eye: where the eye lies in the sheet, px of the painting per sheet (0: no face here); u_mouth: the corner of the mouth, px from the eye;
+// u_jaw: as u_eye, for the mouth that opens; u_gape: x of its corner and of the front lip, px it is open there (0: shut); u_line: y of the line between, a + b t + c t^2 + d t^3
 // u_look: brow, frown, smile, blush (src/data/dragonMoods.js), each moves a small soft spot of the painting. u_shut: how far the lid is down (over 1: no lid), u_lid: where it lies in the sheet
 const FRAGMENT = `#version 300 es
 precision mediump float;
@@ -30,16 +31,43 @@ uniform float u_show;
 uniform vec4 u_eye;
 uniform vec2 u_mouth;
 uniform vec4 u_look;
-in vec2 v_uv;
+uniform highp vec4 u_jaw;
+uniform vec3 u_gape;
+uniform vec4 u_line;
+in highp vec2 v_uv;
 out vec4 o_color;
 float near(vec2 at, vec2 size) { vec2 d = at / size; return exp(-dot(d, d)); }
 void main() {
-    vec2 from = v_uv, face = (v_uv - u_eye.xy) * u_eye.zw;
+    highp vec2 from = v_uv;
+    vec2 face = (v_uv - u_eye.xy) * u_eye.zw;
     vec2 brow = face - vec2(-28.0, -60.0), corner = face - u_mouth;
     if (u_eye.z > 0.0) from -= (near(brow, vec2(40.0, 22.0)) * vec2(0.0, -11.0 * u_look.x + 0.4 * u_look.y * brow.x) + near(corner, vec2(40.0, 38.0)) * smoothstep(40.0, 74.0, face.y) * vec2(-5.0, -21.0) * u_look.z) / u_eye.zw;
+    // the mouth: what lies under its line comes down, less the lower it is, and the gap shows the inside
+    float inside = 0.0, gone = 0.0;
+    vec3 throat = vec3(0.0);
+    if (u_gape.z > 0.0) {
+        highp vec2 at = (from - u_jaw.xy) * u_jaw.zw;
+        float way = (at.x - u_gape.x) / (u_gape.y - u_gape.x), t = clamp(way, 0.0, 1.0), wide = u_gape.y - u_gape.x;
+        float below = at.y - (u_line.x + t * (u_line.y + t * (u_line.z + t * u_line.w)));
+        float open = u_gape.z * t * (2.0 - t), deep = 1.1 * wide, line = 0.016 * wide;
+        // seen from the side the gap ends in front, a little rounded, with the line of the far lip
+        float front = (u_gape.y - at.x) / wide + 0.05 * (1.0 - pow(abs(2.0 * below / (open + 0.001) - 1.0), 2.0)) - 0.035;
+        if (below > 0.0 && below < deep) {
+            if (way > 1.0) gone = smoothstep(0.02 * wide, 0.035 * wide, below) * (1.0 - smoothstep(0.3 * wide, 0.4 * wide, below)); // the snout keeps its lower rim
+            if (way < 1.0 || below > 0.04 * wide) at.y -= below - max(0.0, below - open) * deep / (deep - open);
+            from = at / u_jaw.zw + u_jaw.xy;
+            float soft = 1.0 - smoothstep(open - line, open, below);
+            inside = soft * smoothstep(-0.008, 0.008, front);
+            if (way < 1.0) gone = soft * (1.0 - smoothstep(-0.008, 0.008, front));
+            vec2 tongue = vec2((way - 0.6) / 0.29, (below - open) / (0.6 * open + 0.001));
+            throat = mix(vec3(0.36, 0.09, 0.15), vec3(0.93, 0.47, 0.5), 1.0 - smoothstep(0.8, 1.0, length(tongue)));
+            throat = mix(vec3(0.05, 0.03, 0.05), throat, smoothstep(0.02, 0.035, front));
+        }
+    }
     vec4 color = texture(u_picture, from);
     if (u_worn > 0.5 && color.a > 0.0) color.rgb = texture(u_table, min(color.rgb / color.a, 1.0) * ${((TABLE - 1) / TABLE).toFixed(6)} + ${(0.5 / TABLE).toFixed(6)}).rgb * color.a;
     if (u_eye.z > 0.0) color.rgb = mix(color.rgb, vec3(0.98, 0.42, 0.45) * color.a, 0.5 * u_look.w * near(corner - vec2(-48.0, -16.0), vec2(30.0, 20.0)));
+    color = mix(color, vec4(throat, 1.0), inside) * (1.0 - gone);
     vec2 at = (v_uv - u_lid.xy) / u_lid.zw;
     // on its way down the lid arches over the eyeball, shut it is a line that hangs down
     float bend = mix(-1.1, 0.55, smoothstep(0.55, 0.95, u_shut));
@@ -75,7 +103,7 @@ export function drawer() {
     const at = gl.getAttribLocation(program, 'a_at'), uv = gl.getAttribLocation(program, 'a_uv');
     gl.enableVertexAttribArray(at);
     gl.enableVertexAttribArray(uv);
-    const uniform = Object.fromEntries(['u_view', 'u_table', 'u_worn', 'u_tint', 'u_light', 'u_shut', 'u_lid', 'u_show', 'u_eye', 'u_mouth', 'u_look'].map((name) => [name, gl.getUniformLocation(program, name)]));
+    const uniform = Object.fromEntries(['u_view', 'u_table', 'u_worn', 'u_tint', 'u_light', 'u_shut', 'u_lid', 'u_show', 'u_eye', 'u_mouth', 'u_look', 'u_jaw', 'u_gape', 'u_line'].map((name) => [name, gl.getUniformLocation(program, name)]));
     gl.uniform1i(uniform.u_table, 1); // its own place, beside the painting
     shared = { canvas, gl, at, uv, uniform,
         // what lies on the graphics card is freed at once: left to the browser, it may stay for long
@@ -129,11 +157,18 @@ export function clean({ gl, canvas }, room) {
     return side;
 }
 
+/** Tells the shader of an open mouth, null: shut. */
+export function openJaw({ gl, uniform }, jaw) {
+    gl.uniform3fv(uniform.u_gape, jaw ? jaw.gape : [0, 1, 0]);
+    if (jaw) { gl.uniform4fv(uniform.u_jaw, jaw.eye); gl.uniform4fv(uniform.u_line, jaw.line); }
+}
+
 /**
  * Paints a net with a picture on it; the picture's texture is kept for a while.
  * at: places, x from the middle, y down from the feet; zoom: what one of their units is on the square (2: all of it). uv: places in the picture.
+ * jaw: { eye, gape, line } of an open mouth (mouth.js), for the shader.
  */
-export function paintNet(tool, image, { at, uv, triangles, zoom, tint, show = 1 }) {
+export function paintNet(tool, image, { at, uv, triangles, zoom, tint, show = 1, jaw = null }) {
     const { gl, uniform } = tool;
     tool.scratch ??= [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()];
     gl.bindTexture(gl.TEXTURE_2D, tool.textures.get(image, () => textureOf(gl, image)));
@@ -144,6 +179,7 @@ export function paintNet(tool, image, { at, uv, triangles, zoom, tint, show = 1 
     gl.uniform4f(uniform.u_lid, 0, 0, 1, 1);
     gl.uniform1f(uniform.u_show, show);
     gl.uniform4f(uniform.u_eye, 0, 0, 0, 0);
+    openJaw(tool, jaw);
     for (const [buffer, place, values] of [[tool.scratch[0], tool.at, at], [tool.scratch[1], tool.uv, uv]]) {
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
         gl.bufferData(gl.ARRAY_BUFFER, values, gl.DYNAMIC_DRAW);

@@ -101,6 +101,8 @@ export function mountPainted(container, dragon, options, onFail) {
         if (current.ground) container.style.setProperty('--dragon-floor', `${(LIVE.floor * 100).toFixed(1)}%`);
     }
 
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)'); // then its mouth stays shut
+
     // The views from the front and from behind are fetched when they are first asked for.
     function fetchTurns() {
         if (turns || ['left', 'right', undefined].includes(current.facing)) return;
@@ -118,7 +120,9 @@ export function mountPainted(container, dragon, options, onFail) {
         if (canvas.width !== wide || canvas.height !== tall) { canvas.width = wide; canvas.height = tall; }
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, wide, tall);
-        figure(ctx, frameOf(motion), wide / 2, LIVE.floor * tall, { ground: !!current.ground });
+        const now = frameOf(motion);
+        if (calm.matches) now.mouth = 0;
+        figure(ctx, now, wide / 2, LIVE.floor * tall, { ground: !!current.ground });
         current.onPaint?.(ms);
     }
 
@@ -163,7 +167,7 @@ export function mountPainted(container, dragon, options, onFail) {
             if (grown) layout();
             fetchTurns();
         },
-        action(name) { act(motion, name); },
+        action(name, options) { act(motion, name, options); },
         destroy() {
             gone = true;
             run();
