@@ -22,7 +22,7 @@ export const QUESTS = [
     { id: 'game-2', picture: 'things/toy-ball', at: 'home', text: 'Gewinne zwei Spiele', event: 'game:won', target: 2, needs: ['game'] },
     { id: 'feed-1', picture: 'things/bowl', at: 'home', text: 'Füttere einen Drachen', event: 'dragon:fed', target: 1, needs: ['hungry'], urgent: true },
     { id: 'gems-1', picture: 'things/toy-gems', at: 'home', text: 'Gewinne Drachen\u00adsteine', event: 'game:won', only: { game: 'gems' }, target: 1, needs: ['gems'] },
-    { id: 'island-1', picture: 'icons/painted/adventure', at: 'home', text: 'Schaffe ein Aben\u00adteuer', event: 'island:done', target: 1, needs: ['friend'] },
+    { id: 'island-1', picture: 'things/crystal-cave', at: 'home', text: 'Schaffe ein Aben\u00adteuer', event: 'island:done', target: 1, needs: ['friend'] },
     { id: 'crystal-1', picture: 'things/crystal-2', at: 'home', text: 'Finde einen Glitzer\u00adkristall', event: 'secret:found', target: 1, needs: ['crystal'] },
 ];
 

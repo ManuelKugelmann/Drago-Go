@@ -304,35 +304,9 @@ body:has(> [role='dialog']) > .update-now { display: none; }
     font-weight: 600;
 }
 
-.map-bar {
-    z-index: 3;
-    position: absolute;
-    left: 12px;
-    right: 12px;
-    /* above the map credits, which take up to three lines on a narrow phone */
-    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 76px);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    pointer-events: none;
-}
+.map-food { touch-action: none; } /* a berry can be thrown out of it */
 
-.map-food {
-    touch-action: none; /* a berry can be thrown out of it */
-    pointer-events: auto;
-    min-height: 0;
-    padding: 0;
-    border-radius: 12px;
-    background: none;
-    cursor: pointer;
-    margin-right: auto;
-    line-height: 0;
-    filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.35));
-    border: 0;
-}
-
-.map-food.grew { animation: basket-hop 0.5s ease-out; }
+.map-food.grew:not(.stands) { animation: basket-hop 0.5s ease-out; }
 
 @keyframes basket-hop {
     30% { transform: translateY(-9px) scale(1.12); }
@@ -375,28 +349,33 @@ body:has(> [role='dialog']) > .update-now { display: none; }
     border: 0;
 }
 
-/* The camp: icons at the right edge of the screen, each with a small wooden sign. */
+/* The things at the lower edge of the map, each with a small wooden sign: they stand on the ground there (view/solid/shelf.js), here only the picture until
+   they do, and what is touched. */
 .camp-bar {
+    --high: 58px;
     z-index: 3;
     position: absolute;
-    right: max(6px, env(safe-area-inset-right));
-    top: 50%;
-    translate: 0 -50%;
+    left: 0;
+    right: 0;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 4px;
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
+    justify-content: space-evenly;
+    align-items: flex-end;
+    pointer-events: none;
 }
 
 .camp-marker[hidden] { display: none; }
 
-.camp-icon { line-height: 0; }
-.camp-marker svg { width: 60px; height: 54px; }
+.camp-icon { display: flex; justify-content: center; line-height: 0; }
+.camp-icon > * { width: auto; height: var(--high); max-width: calc(var(--high) * 1.2); object-fit: contain; object-position: 50% 100%; }
+.camp-marker.stands .camp-icon { opacity: 0; }
 
 .camp-marker {
-    z-index: 5;
+    min-width: 50px;
     min-height: 0;
-    min-width: 64px; /* a long sign ("12 Drachen") moves the icons in from the edge instead of leaving the screen */
     padding: 0;
     background: transparent;
     border-radius: 12px;
@@ -405,9 +384,12 @@ body:has(> [role='dialog']) > .update-now { display: none; }
     align-items: center;
     position: relative;
     cursor: pointer;
-    filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.4));
+    pointer-events: auto;
     border: 0;
 }
+
+@media (max-height: 480px) { .camp-bar { --high: 50px; } }
+@media (min-width: 700px) and (min-height: 700px) { .camp-bar { --high: 88px; } .camp-sign { font-size: 15px; } }
 
 .camp-marker .glow { animation: twinkle 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 
@@ -446,8 +428,8 @@ body:has(> [role='dialog']) > .update-now { display: none; }
 .camp-lights .lit { background: #ffe27a; box-shadow: 0 0 6px 2px rgb(255 214 110 / 0.9); }
 
 .camp-sign {
-    margin-top: -4px;
-    padding: 2px 8px;
+    margin-top: 1px;
+    padding: 2px 6px;
     border-radius: 6px;
     background: #a8743f;
     border: 2px solid #6b4522;
@@ -517,7 +499,10 @@ body:has(> [role='dialog']) > .update-now { display: none; }
 
 /* "Standort einschalten": on the map while the child plays without the location. */
 .map-locate {
-    pointer-events: auto;
+    z-index: 3;
+    position: absolute;
+    right: 12px;
+    bottom: calc(env(safe-area-inset-bottom) + 128px);
     min-height: 48px;
     padding: 0 16px;
     font-size: 15px;

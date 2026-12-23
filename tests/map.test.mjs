@@ -326,17 +326,17 @@ test('walking: every full stretch pays once; standing, jitter and driving pay no
 });
 
 test('berry basket: empty shows no berry, one berry shows one, a full basket shows all', async () => {
-    const { berriesDrawn, basketSvg } = await import('../src/map/basket.js');
+    const { berriesDrawn, basketPicture } = await import('../src/map/basket.js');
     const { MAX_FOOD: full } = await import('../src/care/food.js');
     assert.equal(berriesDrawn(0), 0);
     assert.equal(berriesDrawn(1), 1);
-    assert.equal(berriesDrawn(full), 9);
-    assert.equal(berriesDrawn(full + 50), 9);
+    assert.equal(berriesDrawn(full), 8);
+    assert.equal(berriesDrawn(full + 50), 8);
     assert.equal(berriesDrawn('broken'), 0);
     let before = 0;
     for (let n = 0; n <= full; n++) { assert.ok(berriesDrawn(n) >= before, String(n)); before = berriesDrawn(n); }
-    assert.ok(basketSvg(7).includes('>7</text>'));
-    assert.equal((basketSvg(full).match(/#e8425a/g) ?? []).length, 9);
+    const berries = (count) => (basketPicture(count).match(/fill="#d8366f"/g) ?? []).length;
+    assert.deepEqual([berries(0), berries(1), berries(full)], [0, 1, 8]);
 });
 
 test('tags: stable per device, different between devices, and nothing of the coordinates shows', async () => {

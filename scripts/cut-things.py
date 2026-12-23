@@ -1,8 +1,8 @@
 """The things in the dragons' home as painted pictures: public/art/things/.
 
 Usage: python scripts/cut-things.py
-Lectern and lantern are cut from two backdrops (scripts/things/), basket and garden gate are the map's icons without
-their light rim, signpost, chest and boulders come from the map and the adventure. What nobody has painted yet (pot,
+Lectern and lantern are cut from two backdrops (scripts/things/), basket, garden gate, caves and goals board are icons
+(scripts/icons/) without their light rim, signpost, chest and boulders come from the map and the adventure. What nobody has painted yet (pot,
 bowl, berry, slate, map, blanket, plank) is painted here: light from the upper left, soft patches, an inked edge.
 Crystals, tunnel and kite are drawings taken as one picture (scripts/things/drawn.webp) and painted over.
 """
@@ -41,8 +41,8 @@ def cut(name, outline, holes=(), longest=300, lift=1.0):
 
 
 def without_rim(name, source, longest=220, white=256):
-    """An icon of the map without the light line around it. white: what is as light as this and grey goes everywhere."""
-    picture = Image.open(ART / f'{source}.webp').convert('RGBA')
+    """An icon without the light line around it. white: what is as light as this and grey goes everywhere."""
+    picture = Image.open(HERE / 'icons' / f'{source}.webp').convert('RGBA')
     big = picture.resize((picture.width * 2, picture.height * 2), Image.LANCZOS)
     data = np.asarray(big).astype(np.int32)
     light = (data[..., :3].min(axis=2) > 150) & (data[..., :3].max(axis=2) - data[..., :3].min(axis=2) < 70)
@@ -228,9 +228,11 @@ if __name__ == '__main__':
                     (94, 180), (100, 196), (99, 204), (80, 210), (57, 212), (35, 208), (21, 202), (22, 196), (34, 183), (16, 176), (13, 165), (18, 130), (20, 86), (19, 72)],
         holes=[[(36, 60), (38, 32), (46, 20.5), (57, 16.5), (68, 20.5), (75, 30), (78, 48), (81, 61), (73, 58), (73, 52), (77, 47), (70, 40), (60, 36), (57, 33), (54, 36), (44, 40), (37, 47), (42, 52), (42, 58)]],
         longest=190, lift=0.85)
-    without_rim('basket', 'icons/painted/basket')
-    without_rim('basket-front', 'icons/painted/basket-front')
-    without_rim('gate', 'icons/painted/garden', 300, white=170)
+    without_rim('basket', 'basket')
+    without_rim('basket-front', 'basket-front')
+    without_rim('gate', 'garden', 300, white=170)
+    for name, icon in (('cave', 'home'), ('goals', 'goals'), ('crystal-cave', 'adventure')):
+        without_rim(name, icon, 200)
     paint_berry()
     paint_pot()
     paint_pot('pot-empty', soup=False)

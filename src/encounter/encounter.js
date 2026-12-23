@@ -332,8 +332,9 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         live = mountDragon(holder, dragon, { mood: 'curious', growth: dragon.growth ?? 0, ground: true, look: 'child', ...(light.sun === LIGHTS.day.sun ? {} : { sun: light.sun }), onPaint: (now) => {
             if (playing || !stage) return;
             stage.painted(now, live?.glows());
-            const lights = stage?.lights() ?? [];
-            if (lights.length) live?.set({ lights });
+            if (!stage) return;
+            const lights = stage.lights();
+            live?.set({ aside: stage.aside(), ...(lights.length ? { lights } : {}) });
         } });
         measure();
         for (const each of [sheet, bubble, row, panel.node]) sizes.observe(each);

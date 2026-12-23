@@ -1,5 +1,5 @@
-// The camp: the dragon cave, the garden gate, the goals board and the adventure cave as icons at the edge of
-// the screen. (They used to stand on the map next to the player; there they covered what the child came to see.)
+// The camp: the dragon cave, the garden gate, the goals board and the adventure cave as things at the lower edge of the map, beside the basket
+// (view/solid/shelf.js puts them on the ground there).
 
 const CAVE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 64" width="72" height="64" aria-hidden="true">
 <ellipse cx="36" cy="58" rx="30" ry="5" fill="rgb(40 50 30 / 0.3)"/>
@@ -54,27 +54,25 @@ const KEEPSAKES = {
 };
 
 /**
- * Adds the camp to the map screen. screen: the element of the map screen. open: { home(), garden(), quests(), cave() }.
+ * Adds the camp to the map screen. bar: the row at its lower edge. open: { home(), garden(), quests(), cave() }.
  * -> { show(kind), keepsake(id), need(label), badge(kind, text), lights(done) }; badge writes the small sign under an icon,
  * e.g. the number of dragons; lights: one little lantern at the goals for each goal of the day, lit when it is reached.
  */
-export function createCamp(screen, open) {
+export function createCamp(bar, open) {
     let opening = false;
-    const bar = document.createElement('div');
-    bar.className = 'camp-bar';
     const places = [
-        { kind: 'home', svg: CAVE_SVG, icon: 'home', label: 'Meine Drachen' },
-        { kind: 'garden', svg: GATE_SVG, icon: 'garden', label: 'Drachengarten' },
-        { kind: 'quests', svg: BOARD_SVG, icon: 'goals', label: 'Ziele für heute' },
+        { kind: 'home', svg: CAVE_SVG, art: 'cave', label: 'Meine Drachen' },
+        { kind: 'garden', svg: GATE_SVG, art: 'gate', label: 'Drachengarten' },
+        { kind: 'quests', svg: BOARD_SVG, art: 'goals', label: 'Ziele für heute' },
         // only there after a cave has been explored (see show)
-        { kind: 'cave', svg: MOUTH_SVG, icon: 'adventure', label: 'Abenteuerhöhle', hidden: true }
+        { kind: 'cave', svg: MOUTH_SVG, art: 'crystal-cave', label: 'Abenteuerhöhle', hidden: true }
     ].map((place) => {
         const element = document.createElement('button');
         element.type = 'button';
         element.className = `camp-marker camp-${place.kind}`;
         element.setAttribute('aria-label', place.label);
         // the painted icon; the drawn picture takes over if it does not load
-        element.innerHTML = `<span class="camp-icon"><img src="${import.meta.env.BASE_URL}art/icons/painted/${place.icon}.webp" alt="" width="62" height="62"></span><span class="camp-sign"></span>`;
+        element.innerHTML = `<span class="camp-icon"><img src="${import.meta.env.BASE_URL}art/things/${place.art}.webp" alt=""></span><span class="camp-sign"></span>`;
         element.querySelector('img').addEventListener('error', () => {
             element.querySelector('.camp-icon').innerHTML = place.svg;
         }, { once: true });
@@ -92,7 +90,6 @@ export function createCamp(screen, open) {
         bar.append(element);
         return { ...place, element };
     });
-    screen.append(bar);
 
     return {
         /** Lets an icon appear that was hidden so far. */

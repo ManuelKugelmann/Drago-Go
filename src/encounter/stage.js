@@ -97,7 +97,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     };
     const props = createProps(stage, canvas, () => light.sun);
     const lean = createLean(), pace = createPace(), noteGap = watchSpeed('meet'), size = fitted(canvas);
-    let lamps = [], dragon = null, below = 0.09, facing = 'right';
+    let leant = 0, lamps = [], dragon = null, below = 0.09, facing = 'right';
     let at = spots.front, walk = null, peeps = false, peepsSince = 0;
     let shown = frame, change = null, drawnAt = 0;
     placeCards(frame.window);
@@ -176,7 +176,8 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
                 if (t === 1) change = null;
             }
             size.fit();
-            const aside = lean.at(Math.min(0.1, gap / 1000)) * leans * Math.min(WIDEST, shown.window.right - shown.window.left);
+            leant = lean.at(Math.min(0.1, gap / 1000));
+            const aside = leant * leans * Math.min(WIDEST, shown.window.right - shown.window.left);
             const view = windowCamera({ eye: [bare() ? 0 : aside, up, back], window: shown.window, near: 0.1, far: 100 });
             const spot = moveDragon(now);
             const live = dragon?.(); // the drawn dragon may have taken the painted one's place
@@ -196,6 +197,8 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             const way = [x - at[0], y - at[1], z - at[2]], far = Math.hypot(...way) / reach;
             return { at: way.map((one) => one / TALL), color, strength: Math.min(1, strength / (1 + 3 * far * far)) };
         }),
+        /** How far the eye is aside, -1 .. 1. */
+        aside: () => leant,
         moving: () => !!walk,
         /** The things in front of it (scene3d/props.js). */
         lay(buttons) { props.lay(buttons, atRest()); },

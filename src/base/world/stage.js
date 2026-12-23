@@ -4,6 +4,7 @@ import { dragonImage, dragonReady } from '../../dragons/canvas.js';
 import { fitted } from '../../scene3d/fitted.js';
 import { camera, project, windowCamera } from '../../scene3d/maths.js';
 import { createProps } from '../../scene3d/props.js';
+import { shadowSheet } from '../../scene3d/shadow.js';
 import { createStage } from '../../scene3d/stage.js';
 import { cameraOn, dragonOn } from './flight.js';
 import { loadDeep } from './deep.js';
@@ -18,6 +19,7 @@ const STILL = { size: 160, floor: 0.86, figure: 0.8 };
 const ROCK = 'base-rock'; // the home's own, around the opening
 const AIR = [0.13, 0.12, 0.13]; // far things sink into the dark
 const FROM_ABOVE = [-0.3, 0.9, 0.3]; // where the light of the cavern's own sun comes from
+const RUNS_OUT = 0.09; // the lowest part of what stands there, as a share of its height, goes over into the ground
 
 const loadPicture = (name) => unpacked(artPath(name)).catch(() => null);
 const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide / tall; };
@@ -148,7 +150,9 @@ export async function createWorldStage(canvas, world, arrival) {
     for (const [index, thing] of world.things.entries()) {
         const image = pictures.get(thing.art);
         if (!image) continue;
-        stage.sheet(`thing${index}`, { at: [thing.x, thing.hang ? thing.hang - thing.height : 0, thing.z], width: thing.height * shapeOf(image), height: thing.height, picture: image, haze: [...AIR, Math.max(0, Math.min(0.55, -thing.z * 0.025))] });
+        const width = thing.height * shapeOf(image), at = [thing.x, thing.hang ? thing.hang - thing.height : 0, thing.z];
+        if (!thing.hang) stage.sheet(`shadow${index}`, shadowSheet({ at, width, height: thing.height, sun: FROM_ABOVE }));
+        stage.sheet(`thing${index}`, { at, width, height: thing.height, picture: image, foot: thing.hang ? 0 : thing.height * RUNS_OUT, onTop: !thing.hang, haze: [...AIR, Math.max(0, Math.min(0.55, -thing.z * 0.025))] });
     }
 
     // The sun is a glow of its own, so it can be full or asleep; sparks of its light drift through the valley.

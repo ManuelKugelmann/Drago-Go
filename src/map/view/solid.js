@@ -25,6 +25,7 @@ import { unpack } from '../tiles/pack.js';
 import { thingsUnder } from '../tiles/ask.js';
 import { lightOf } from '../three/daylight.js';
 import { eyeOf, firstLook, isFromAbove, overLand, pixelsPerMetre, sideways, turnTowards, uprightOf } from '../three/eye.js';
+import { createShelf } from './solid/shelf.js';
 import { createFigures } from './solid/figures.js';
 import { HEIGHTS_BY, creditLine } from './credit.js';
 import { createMarker } from './solid/marker.js';
@@ -111,6 +112,7 @@ export function createView(container, { at, metres, on }) {
     let gotTile = false;
     /** Where the eye looks now and where it is going: the child. */
     const view = { x: 0, y: 0, distance: VIEW.distance, pitch: VIEW.pitch, bearing: 0 };
+    let shelf = null;
     let above = false;
     let glide = null, turn = null, before = 0;
     /** When the first dragons were there; Infinity: nobody has to be shown to the child any more. */
@@ -299,6 +301,7 @@ export function createView(container, { at, metres, on }) {
         figures.update(seconds, camera, above, width, height, (away) => pixelsPerMetre(away, VIEW.angle, height));
         greet(now);
         renderer.render(scene, camera);
+        shelf?.draw(renderer, { ...view, right }, now);
     }
 
     credit.at(me);
@@ -355,6 +358,8 @@ export function createView(container, { at, metres, on }) {
             if (jump > 0) glide = { from: [view.x, view.y], to, start: performance.now(), takes: walkMs(jump) };
             lookAround();
         },
+        /** The things of the page stand on the ground right before the child. bar: the row of their buttons. */
+        shelf(bar) { shelf = createShelf({ container, bar, onChange: touch }); },
         /** next: how the weather looks (map/weather.js); real: the credit line names who measured it. */
         weather(next, real) {
             credit.weather(real);

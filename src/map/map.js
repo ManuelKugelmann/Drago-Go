@@ -24,7 +24,7 @@ import { grow, growthOf } from '../care/growth.js';
 import { wildGrowth, wildLook, wildXp } from '../care/wild.js';
 import { load, save, update } from '../storage/storage.js';
 import { keepAwake } from './awake.js';
-import { basketSvg } from './basket.js';
+import { basketPicture } from './basket.js';
 import { carryBerries, isOn } from '../base/carry.js';
 import { loadThings } from '../base/painted.js';
 import { distanceMeters, offset, towards } from './geo.js';
@@ -98,9 +98,9 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         <div class="map-screen">
             <div class="map-gl"></div>
             <p class="map-hint" hidden></p>
-            <div class="map-bar">
-                <button type="button" class="map-food" hidden></button>
-                <button type="button" class="map-locate secondary" hidden>Standort einschalten</button>
+            <button type="button" class="map-locate secondary" hidden>Standort einschalten</button>
+            <div class="camp-bar">
+                <button type="button" class="map-food camp-marker" hidden><span class="camp-icon"></span><span class="camp-sign"></span></button>
             </div>
             <p class="map-toast" role="status" hidden></p>
             <div class="map-wait">
@@ -155,7 +155,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     let skyNow = FAIR; // the weather over the map
     const outside = () => ({ time: $('.map-screen').dataset.daytime, weather: skyNow });
     const shown = new Map(), THROWN_NEAR = 26, SMELLS_IT = 2; // px beside a dragon where a berry still reaches it; it comes from so many times as far as the child reaches
-    loadThings(); // the berry a child takes out of the basket
+    loadThings().then(() => { if (foodShown !== null) showFood(foodShown); }); // the basket, and the berry a child takes out of it
 
     /** The cave and the garden gate next to the player; set once the map exists. */
     let camp = null;
@@ -201,7 +201,8 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     let foodShown = null;
     function showFood(count) {
         const el = $('.map-food');
-        el.innerHTML = basketSvg(count);
+        el.querySelector('.camp-icon').innerHTML = basketPicture(count);
+        el.querySelector('.camp-sign').textContent = count;
         el.setAttribute('aria-label', `${count === 1 ? '1 Beere' : `${count} Beeren`} im Korb. Tippe, um einen Drachen zu füttern.`);
         el.hidden = false;
         if (foodShown !== null && count > foodShown) {
@@ -235,7 +236,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         at: (x, y) => [...shown.values()].find(({ element }) => element.style.display !== 'none' && isOn(element, x, y, THROWN_NEAR)) ?? null,
         give: ({ dragon }) => { showFood(foodShown); meet(dragon, null, { treat: true }); },
         missed: () => toast('Wirf die Beere zu einem Drachen!'),
-        taken: (out) => { $('.map-food svg').outerHTML = basketSvg(foodShown - (out ? 1 : 0)); },
+        taken: (out) => { $('.map-food .camp-icon').innerHTML = basketPicture(foodShown - (out ? 1 : 0)); },
     });
 
     /**
@@ -692,7 +693,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         if (slow) showLess(1);
         const noteGap = watchSpeed('map');
         watchFrameRate(showLess, slow ? 1 : 0, (times) => { if (!topScreen()) times.forEach(noteGap); });
-        camp = createCamp($('.map-screen'), {
+        camp = createCamp($('.camp-bar'), {
             // The number of dragons may have changed in there (it cannot today, but the sign stays honest).
             home: () => visitHome(),
             garden: () => openGarden(),
@@ -700,6 +701,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             cave: () => enterCave()
         });
         for (const id of Object.keys(keepsakes)) camp.keepsake(id);
+        view.shelf($('.camp-bar'));
         camp.badge('quests', 'Ziele');
         const showGoals = () => questKeeper.view().then(({ goals }) => camp.lights(goals.map((goal) => goal.done))).catch((error) => console.warn(error));
         showGoals();

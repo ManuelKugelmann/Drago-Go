@@ -1,4 +1,5 @@
-# Cuts the painted icons of the map screen: python scripts/cut-icons.py <icon-sheet raw picture>   -> public/art/icons/painted/<name>.webp
+# Cuts the painted things of the map screen: python scripts/cut-icons.py <icon-sheet raw picture>   -> scripts/icons/<name>.webp, from where
+# scripts/cut-things.py takes them without their rim.
 # Run by hand; the raw sheet comes from scripts/gen-art.mjs. 160 x 160, with a light rim, so an icon stands out from any map.
 # The basket comes in two pieces: the berries lie between its back and its front.
 import sys
@@ -8,7 +9,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 
-OUT = Path(__file__).resolve().parent.parent / 'public/art/icons/painted'
+OUT = Path(__file__).resolve().parent / 'icons'
 SIDE, ROOM, RIM = 160, 146, 3.2
 GRID = ['home', 'garden', 'goals', 'adventure', 'basket']  # in reading order; the others are not used
 OPEN = {'garden', 'basket'}  # one sees through these
