@@ -1,7 +1,7 @@
-// "Schneeball-Doppel" screen: snowballs with numbers lie on a field. The child rolls them all one way (a swipe over the
-// field, an arrow button, an arrow key); two equal ones that meet become one of twice the number. The first times a new
-// number is made the dragon asks for it, and the child names it with one of three buttons that then stand in the arrows'
-// place (or the keys 1, 2, 3).
+// "Schneeball-Doppel" screen: snowballs with numbers lie on a field. The child rolls them all one way: a swipe over the
+// field, a tap on the side of the field they shall roll to, or an arrow key. Two equal ones that meet become one of twice
+// the number. The first times a new number is made the dragon asks for it, and the child names it with one of three buttons
+// in the row below the field (or the keys 1, 2, 3). That row is for answers only: no tap that rolls balls ever lands there.
 // Sliding cannot be lost: where nothing rolls any more the dragon melts the small balls. The answers decide the round.
 import './double.css';
 import { emit } from '../../events.js';
@@ -14,30 +14,27 @@ import { DROPS, SIZE, added, isWon, joinedTo, newRound, question, shown } from '
 
 const ROLL = 130; // ms a ball takes to roll
 const MELT = 1400; // ms to read why the small balls go
-const ARMED = 900; // ms before the answers take a tap: they stand where the arrows stood, and a finger may be on its way there
-const QUIET = 700; // ms without a tap after one that came too early: who taps on and on answers nothing unread
-const SWIPE = 22; // px a finger moves at least
+const ARMED = 400; // ms before the answers take a tap: the tap that went on from the sum before may come twice
+const SWIPE = 22; // px a finger moves at least; less is a tap
 const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
-const ARROWS = { left: 'M15 5L7 12l8 7', up: 'M5 15l7-8 7 8', down: 'M5 9l7 8 7-8', right: 'M9 5l8 7-8 7' };
+
 const NO_TEACH = { active: false, point() {}, done() {} };
 
 export const options = { grows: true, confirmLeave: true }; // a swipe from the edge is the phone's "back": it asks before the round is gone
 
 export function start(stage, { friend, grade, random, say, finish, teach = NO_TEACH }) {
     const round = newRound({ grade, random, closed: closed() });
-    let field = round.field, made = [], missed = 0, busy = false, asking = null, rolled = false, armed = null;
+    let field = round.field, made = [], missed = 0, busy = false, asking = null, rolled = false;
     const known = new Set([0]); // steps whose number the child has seen
     let hidden = null; // the step that is asked right now: its number stands nowhere meanwhile
 
     const screen = document.createElement('div');
     screen.className = 'double';
     screen.innerHTML = `
-        <ol class="double-row" aria-hidden="true">${round.values.map(() => '<li></li>').join('')}</ol>
-        <div class="double-field" tabindex="0"><div class="double-board">${'<i></i>'.repeat(SIZE * SIZE)}<div class="double-balls"></div></div></div>
-        <div class="double-arrows">${Object.keys(ARROWS).map((way) => `<button type="button" class="secondary" data-way="${way}" aria-label="${TEXT.arrows[way]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ARROWS[way]}"/></svg></button>`).join('')}</div>
-        <div class="double-answers" hidden></div>`;
+        <div class="double-field" tabindex="0"><div class="double-board">${'<i></i>'.repeat(SIZE * SIZE)}${Object.keys(DIRECTIONS).map((way) => `<span class="double-way" data-way="${way}"></span>`).join('')}<div class="double-balls"></div></div></div>
+        <div class="double-foot"><ol class="double-row" aria-hidden="true">${round.values.map(() => '<li></li>').join('')}</ol><div class="double-answers" hidden></div></div>`;
     const $ = (selector) => screen.querySelector(selector);
-    const [row, area, board, balls, arrows, answers] = [$('.double-row'), $('.double-field'), $('.double-board'), $('.double-balls'), $('.double-arrows'), $('.double-answers')];
+    const [row, area, board, balls, answers] = [$('.double-row'), $('.double-field'), $('.double-board'), $('.double-balls'), $('.double-answers')];
     screen.style.setProperty('--size', SIZE);
     row.style.setProperty('--across', round.values.length > 5 ? Math.ceil(round.values.length / 2) : round.values.length);
     const after = (ms, work) => setTimeout(() => { if (screen.isConnected) work(); }, ms); // the game may be closed meanwhile
@@ -65,11 +62,6 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     const relabel = () => {
         for (const one of lying) if (one) write(one);
         [...row.children].forEach((chip, step) => { chip.textContent = label(step); chip.classList.toggle('known', !open(step)); });
-    };
-    const lock = (ms) => {
-        answers.classList.add('waiting');
-        clearTimeout(armed);
-        armed = setTimeout(() => answers.classList.remove('waiting'), ms);
     };
 
     function move(way) {
@@ -126,9 +118,9 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         if (steps.length === 0) return go();
         const [step, ...rest] = steps, asked = question(random, round, step);
         asking = asked;
-        [arrows.hidden, answers.hidden] = [true, false];
-        area.focus({ preventScroll: true }); // an arrow that had the keys is gone
-        lock(ARMED);
+        [row.hidden, answers.hidden] = [true, false];
+        answers.classList.add('waiting');
+        after(ARMED, () => answers.classList.remove('waiting'));
         hidden = step;
         relabel();
         answers.replaceChildren(...asked.choices.map((choice) => {
@@ -136,6 +128,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
             button.addEventListener('click', () => answer(choice, button));
             return button;
         }));
+        answers.toggleAttribute('data-long', asked.choices.some((choice) => shown(round, choice.value).length > 5)); // smaller writing
         const a = added(round, asked.a);
         say(TEXT.ask(a));
         screen.dataset.sum = 'asked'; // the dragon's line shows it large
@@ -158,8 +151,8 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
             if (right) delete screen.dataset.sum;
             say(TEXT.told(right ? oneOf(random, TEXT.right) : TEXT.wrong, a, shown(round, asked.sum)));
             pause(screen, right ? READ_RIGHT : READ_MISSED, () => {
-                [arrows.hidden, answers.hidden] = [false, true];
-                area.focus({ preventScroll: true });
+                [row.hidden, answers.hidden] = [false, true];
+                area.focus({ preventScroll: true }); // the button that had the keys is gone
                 delete screen.dataset.sum;
                 say(TEXT.onward);
                 ask(rest, go);
@@ -167,25 +160,27 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         }
     }
 
-    arrows.addEventListener('click', ({ target }) => { const way = target.closest('button')?.dataset.way; if (way) move(way); });
+
     screen.addEventListener('keydown', (event) => {
         screen.classList.add('keys'); // from now on the field shows that it has the keys
-        if (asking && answers.classList.contains('waiting')) return void lock(QUIET);
+
         if (asking) return void answers.children[Number(event.key) - 1]?.click(); // the keys 1, 2, 3
         if (!KEYS[event.key]) return;
         event.preventDefault();
         move(KEYS[event.key]);
     });
-    answers.addEventListener('pointerdown', () => { if (answers.classList.contains('waiting')) lock(QUIET); }); // too early: wait until the finger rests
+
     let from = null;
     area.addEventListener('pointerdown', (event) => { from = { x: event.clientX, y: event.clientY }; area.setPointerCapture?.(event.pointerId); });
     area.addEventListener('pointercancel', () => { from = null; });
     area.addEventListener('pointerup', (event) => {
         if (!from) return;
-        const [dx, dy] = [event.clientX - from.x, event.clientY - from.y];
+        // a swipe rolls its own way; a tap rolls to the side of the field it is nearest to
+        const [dx, dy] = [event.clientX - from.x, event.clientY - from.y], box = board.getBoundingClientRect();
+        const [x, y] = Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE ? [from.x - box.left - box.width / 2, from.y - box.top - box.height / 2] : [dx, dy];
         from = null;
-        if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE) return;
-        move(Object.keys(DIRECTIONS).find((way) => (Math.abs(dx) > Math.abs(dy) ? DIRECTIONS[way][0] === Math.sign(dx) : DIRECTIONS[way][1] === Math.sign(dy))));
+        const way = Object.keys(DIRECTIONS).find((each) => (Math.abs(x) > Math.abs(y) ? DIRECTIONS[each][0] === Math.sign(x) : DIRECTIONS[each][1] === Math.sign(y)));
+        if (way) move(way);
     });
 
     stage.append(screen);

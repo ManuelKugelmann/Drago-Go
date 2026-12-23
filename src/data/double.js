@@ -20,7 +20,7 @@ export const DOUBLE_BANDS = [
 export const DOUBLE_TEXT = {
     // what the dragon says while a round runs fits two rows on the narrowest phone (about 54 letters)
     first: 'Rolle zwei gleiche Schneebälle zusammen!',
-    teach: 'Wische über das Feld. Alle Bälle rollen dorthin.',
+    teach: 'Wische über das Feld oder tippe an seinen Rand.',
     teachJoin: 'Zwei gleiche Bälle werden ein großer.',
     ask: (a) => `${a} + ${a} = ?`,
     told: (word, a, sum) => `${word} ${a} + ${a} = ${sum}`,
@@ -29,5 +29,4 @@ export const DOUBLE_TEXT = {
     onward: 'Rolle weiter!',
     melt: (name) => `Voll! ${name} schmilzt kleine Bälle.`,
     lost: (missed, name) => `Der größte Schneeball ist fertig! ${missed} Aufgaben waren noch schwer. ${name} rollt gern noch einmal mit dir.`,
-    arrows: { left: 'nach links', right: 'nach rechts', up: 'nach oben', down: 'nach unten' },
 };

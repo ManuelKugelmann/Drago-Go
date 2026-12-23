@@ -1,4 +1,4 @@
-/* "Schneeball-Doppel": a field of ice, snowballs with numbers on it, arrows below (or the three answers) */
+/* "Schneeball-Doppel": a field of ice, snowballs with numbers on it; below it the numbers found so far, or three answers */
 .game:has(.double) {
     background:
         linear-gradient(rgb(10 26 52 / 0.62), rgb(10 26 52 / 0.38) 30%, rgb(10 26 52 / 0.2)),
@@ -21,9 +21,9 @@
     gap: 8px;
 }
 
-/* the row of numbers that has been found so far */
+/* the row of numbers that has been found so far; it stands in the foot while nothing is asked */
 /* five in one line; six stand as two lines of three, so the longest numbers fit beside each other on a small phone */
-.double-row { flex: none; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(var(--across), auto); justify-content: center; gap: 4px; }
+.double-row { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(var(--across), auto); justify-content: center; gap: 4px; }
 
 .double-row li {
     min-width: 26px;
@@ -74,6 +74,13 @@
 .double-board > i { border-radius: 14px; background: url(/art/kit/snow-hollow.webp) center / 100% 100%, radial-gradient(circle closest-side, rgb(255 255 255 / 0.14) 88%, transparent 90%); }
 .double-balls { position: absolute; inset: var(--gap); pointer-events: none; }
 
+/* small arrowheads at the four sides: a tap there rolls the balls that way */
+.double-way { position: absolute; width: 9px; height: 9px; border: solid rgb(255 255 255 / 0.6); border-width: 3px 3px 0 0; pointer-events: none; }
+.double-way[data-way="up"] { left: calc(50% - 6px); top: 10px; rotate: -45deg; }
+.double-way[data-way="down"] { left: calc(50% - 6px); bottom: 10px; rotate: 135deg; }
+.double-way[data-way="left"] { top: calc(50% - 6px); left: 10px; rotate: -135deg; }
+.double-way[data-way="right"] { top: calc(50% - 6px); right: 10px; rotate: 45deg; }
+
 .double-ball {
     --snow: #d7ecfa;
     --ball: url(/art/kit/snow-0.webp);
@@ -115,15 +122,14 @@
 @keyframes double-grown { from { scale: 1.25; } }
 @keyframes double-open { to { outline-color: rgb(255 214 107 / 0.3); } }
 
-/* the arrows, and in their place the three answers: one row of one height, so the field keeps its size */
-.double-arrows, .double-answers { flex: none; width: 100%; max-width: 400px; display: grid; gap: 6px; }
-.double-arrows { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.double-answers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.double-arrows[hidden], .double-answers[hidden] { display: none; }
-.double-arrows button, .double-answers button { min-width: 0; min-height: 56px; padding: 0 2px; font-size: 19px; white-space: nowrap; }
-.double-arrows svg { display: block; width: 28px; height: 28px; margin: auto; fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+/* the foot: the numbers found so far, and in their place the three answers; one height, so the field keeps its size */
+.double-foot { flex: none; width: 100%; max-width: 400px; min-height: 62px; /* two lines of numbers, also in large writing */ display: grid; align-items: center; }
+.double-answers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.double-row[hidden], .double-answers[hidden] { display: none; }
+.double-answers button { min-width: 0; min-height: 56px; padding: 0 2px; font-size: 19px; white-space: nowrap; }
+.double-answers[data-long] button { font-size: 16px; }
 .double-answers button { transition: opacity 0.15s; }
-.double-answers.waiting button { pointer-events: none; opacity: 0.7; } /* not yet: see double.js */
+.double-answers.waiting button { pointer-events: none; opacity: 0.7; } /* not yet: ARMED in double.js */
 .double-answers button:disabled { opacity: 1; border-image: var(--frame-plain); background: var(--paper) padding-box; color: rgb(58 36 24 / 0.7); }
 .double-answers button.right:disabled { outline: 3px solid #5fd08f; border-image: var(--frame-main-good); background: #a9d67c padding-box; color: #3a2418; }
 .double-answers button.wrong:disabled { border-image: var(--frame-main); background: var(--accent) padding-box; color: #3a2418; }
@@ -136,12 +142,12 @@
 /* a small phone with its writing set large: less air, so the field keeps its room */
 @media (max-height: 500px) {
     .double { gap: 5px; }
-    .double-row { display: none; } /* the balls show the numbers */
     .double-board { --gap: 4px; }
-    .double-arrows button, .double-answers button { min-height: 48px; font-size: 17px; }
+    .double-foot { min-height: 50px; }
+    .double-answers button { min-height: 48px; font-size: 17px; }
 }
 
-/* a phone held sideways: the row and the buttons on the left, the field on the right over the whole height */
+/* a phone held sideways: the foot on the left under the dragon's line, the field on the right over the whole height */
 @media (min-width: 560px) and (max-height: 480px) {
     .game:has(.double) > .game-say { --sum: 20px; } /* the line has only the left half */
     .game:has(.double) {
@@ -165,7 +171,7 @@
     }
     .game:has(.double) > .game-stage::before { content: ''; grid-area: 1 / 1 / 3 / 2; } /* the head and the line lie there */
     .game-stage > .double { display: contents; }
-    .game .game-stage .double-row { display: grid; }
+
     .game .game-stage .double-field {
         grid-area: 1 / 2 / -1 / 3;
         align-self: center;
