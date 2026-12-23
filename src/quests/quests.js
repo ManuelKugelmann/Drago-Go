@@ -1,11 +1,26 @@
-// The notice board with today's goals. It only shows; counting happens in watch.js from app start.
+// Today's goals: three lanterns on a string over the evening hill, and the child's own dragons below them. A lantern glows
+// the brighter the nearer its goal is, the little lights below it are the steps, and every day with all goals is a star in the
+// sky. A tap on a lantern goes where its goal is reached. It only shows; counting happens in watch.js from app start.
 import './quests.css';
-import { FIRST_DAY, QUEST_BERRIES } from '../data/quests.js';
+import { drawFunkel } from '../adventure/funkel.js';
+import { artPath, setArt } from '../art.js';
+import { awayId } from '../care/exploring.js';
+import { growthOf } from '../care/growth.js';
+import { SPECIES } from '../data/dragons.js';
+import { FIRST_DAY, QUEST_BERRIES, QUEST_TEXT as TEXT } from '../data/quests.js';
+import { dragonImage, mountDragon } from '../dragons/canvas.js';
 import { on } from '../events.js';
 import { starsFor } from '../garden/stars.js';
-import { kitMark } from '../kit/kit.js';
+import { homeCards } from '../home/view.js';
 import { sayTo } from '../storage/players.js';
+import { load } from '../storage/storage.js';
+import { lanternSvg } from './lantern.js';
+import { dayOf, glowOf, lightsOf, starsAt } from './rules.js';
 import { questKeeper } from './watch.js';
+
+const LIGHT_UP = [500, 450]; // ms until the first lantern takes its light, and from one to the next
+const COMPANY = 3; // so many dragons come along
+const FUNKEL = 96, SHADOW = 96; // px of Funkel's picture, and of the dragon in a lantern
 
 const element = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -14,65 +29,136 @@ const element = (tag, className, text) => {
     return node;
 };
 
-function goalRow(goal) {
-    const row = element('li', `quests-goal${goal.done ? ' quests-done' : ''}`);
-    const bar = element('div', 'quests-bar');
-    bar.setAttribute('role', 'progressbar');
-    bar.setAttribute('aria-valuemin', '0');
-    bar.setAttribute('aria-valuemax', String(goal.target));
-    bar.setAttribute('aria-valuenow', String(goal.count));
-    const fill = element('span', '');
-    fill.style.width = `${Math.round(100 * goal.count / goal.target)}%`;
-    bar.append(fill);
-    const mark = element('span', 'quests-mark', '');
-    if (goal.done) mark.innerHTML = kitMark('tick', '✓');
-    row.append(mark, element('p', 'quests-text', goal.text),
-        element('p', 'quests-count', goal.done ? 'Geschafft!' : `${goal.count} von ${goal.target}`), bar);
-    return row;
+/** What is seen in a lantern. friends: the child's dragons. */
+function pictureOf({ picture }, friends) {
+    if (picture !== 'dragon') return Object.assign(new Image(), { src: artPath(picture), alt: '' });
+    const strangers = SPECIES.filter(({ id }) => !friends.some((friend) => friend.species === id)), { id, category } = (strangers.length ? strangers : SPECIES)[dayOf(Date.now()) % (strangers.length || SPECIES.length)];
+    const shadow = dragonImage({ species: id, category, seed: 1 }, SHADOW, { compact: true });
+    shadow.classList.add('quests-shadow');
+    shadow.style.width = shadow.style.height = ''; // as large as its lantern
+    return shadow;
 }
 
-const rewardText = () => {
-    const stars = starsFor('quest');
-    const berries = QUEST_BERRIES === 1 ? '1 Beere' : `${QUEST_BERRIES} Beeren`;
-    return stars > 0 ? `Für jedes Ziel bekommst du ${stars === 1 ? '1 Stern' : `${stars} Sterne`} und ${berries}. Mit Sternen machst du Höhle und Garten schöner.` : `Für jedes Ziel bekommst du ${berries}.`;
-};
-const daysText = (days) => (days === 1 ? 'An einem Tag hast du schon alle Ziele geschafft.' : `An ${days} Tagen hast du schon alle Ziele geschafft.`);
+/** A goal's lantern, still dark. -> { node, show(goal) } */
+function lantern(goal, which, friends) {
+    const node = element('button', 'quests-lantern');
+    node.type = 'button';
+    node.dataset.goal = goal.id;
+    node.innerHTML = `<span class="quests-paper"><span class="quests-glow"></span>${lanternSvg(which)}</span><span class="quests-tag"></span><span class="quests-lights" aria-hidden="true"></span>`;
+    const picture = pictureOf(goal, friends);
+    picture.addEventListener('error', () => picture.remove(), { once: true }); // the words say it, too
+    node.querySelector('.quests-paper').append(picture);
+    node.querySelector('.quests-tag').textContent = goal.text;
+    return {
+        node,
+        show(now) {
+            const { many, lit } = lightsOf(now);
+            node.style.setProperty('--light', glowOf(now));
+            node.classList.toggle('quests-done', now.done);
+            node.querySelector('.quests-lights').innerHTML = Array.from({ length: many }, (_, n) => `<i${n < lit ? ' class="lit"' : ''}></i>`).join('');
+            node.setAttribute('aria-label', `${goal.text.replaceAll('\u00ad', '')}: ${now.done ? 'Geschafft!' : `${now.count} von ${now.target}`}`);
+        },
+    };
+}
 
-/** Opens the board over the current screen. Resolves when the child closes it. */
+/** The dragons that are at home, a few of them; without any there is Funkel, the little star. -> { node, stop(), cheer(), any: is there one? } */
+async function company() {
+    const node = element('div', 'quests-company'), lives = [];
+    const [friends, records, book, gone] = await Promise.all([load('friends', []), load('care', {}), load('growth', {}), awayId().catch(() => null)]);
+    const here = homeCards(friends, records, Date.now()).filter(({ friend }) => friend.id !== gone).slice(0, COMPANY);
+    return {
+        node,
+        any: here.length > 0,
+        /** Only once it lies on the page: a dragon is painted as large as its place. */
+        start() {
+            for (const [index, { friend, mood }] of here.entries()) {
+                const stand = element('div', 'quests-dragon');
+                node.append(stand);
+                try {
+                    lives.push(mountDragon(stand, friend, { growth: growthOf(book[friend.id]).growth, mood: mood === 'sick' ? 'sleepy' : 'happy', pose: index === 1 ? 'sit' : 'stand', facing: index === here.length - 1 && index > 0 ? 'left' : 'right', ground: true }));
+                } catch (error) { console.warn(error); }
+            }
+            if (here.length) return;
+            const funkel = Object.assign(element('canvas', 'quests-funkel'), { width: FUNKEL * 2, height: FUNKEL * 2 });
+            drawFunkel(funkel.getContext('2d'), FUNKEL, FUNKEL, FUNKEL * 0.48);
+            node.append(funkel);
+        },
+        cheer: () => lives.forEach((live) => live.action('happy')),
+        stop: () => lives.splice(0).forEach((live) => live.destroy()),
+    };
+}
+
+/** Opens the evening hill over the current screen. Resolves when the child leaves: 'home' if it wants to go to its dragons for a goal, else null. */
 export function openQuests() {
     return new Promise((done) => {
         const screen = element('div', 'quests');
         screen.setAttribute('role', 'dialog');
         screen.setAttribute('aria-modal', 'true');
-        const header = element('header', 'quests-header');
-        const close = element('button', 'quests-close secondary', 'Zurück');
+        screen.setAttribute('aria-labelledby', 'quests-title');
+        setArt(screen, 'start-dusk');
+        const header = element('header', 'quests-header'), title = element('h2', '', TEXT.title), close = element('button', 'quests-close secondary', 'Zurück');
+        title.id = 'quests-title';
         close.type = 'button';
-        header.append(element('h2', '', 'Ziele für heute'), close);
-        const boardNode = element('div', 'quests-board');
-        const hello = element('p', 'quests-hello');
-        const list = element('ul', 'quests-list');
-        const says = element('p', 'quests-says');
-        const days = element('p', 'quests-days');
-        boardNode.append(hello, list, says);
-        screen.append(header, boardNode, days);
+        header.append(title, close);
+        const sky = element('div', 'quests-sky'), string = element('div', 'quests-string'), camp = element('div', 'quests-camp'), says = element('p', 'quests-says');
+        sky.setAttribute('aria-hidden', 'true');
+        says.setAttribute('role', 'status');
+        string.innerHTML = '<svg class="quests-rope" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M-2 1 Q50 27 102 1"/></svg>';
+        camp.append(says);
+        screen.append(sky, header, string, camp);
 
+        let lanterns = [], goals = [], friends = null, open = true;
+        const after = (ms, work) => setTimeout(() => { if (open) work(); }, ms);
+        const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        function leave(to) {
+            open = false;
+            stop();
+            friends?.stop();
+            screen.remove();
+            done(to);
+        }
+        function tapped(goal) {
+            if (goal.done) { says.textContent = TEXT.done; return friends?.cheer(); }
+            leave(goal.at === 'home' && friends?.any ? 'home' : null);
+        }
         async function show() {
-            const view = await questKeeper.view();
-            if (!screen.isConnected) return;
-            hello.textContent = view.first && !view.full ? sayTo(FIRST_DAY.welcome) : '';
-            if (hello.textContent) hello.insertAdjacentHTML('afterbegin', `${kitMark('star', '★')} `);
-            hello.hidden = hello.textContent === '';
-            list.replaceChildren(...view.goals.map(goalRow));
-            says.textContent = view.full ? 'Alle Ziele geschafft! Morgen hängen neue hier.' : rewardText();
-            days.textContent = view.fullDays > 0 ? daysText(view.fullDays) : '';
+            const [view, own] = await Promise.all([questKeeper.view(), load('friends', [])]);
+            if (!open) return;
+            const first = !lanterns.length;
+            goals = view.goals;
+            if (first) {
+                lanterns = goals.map((goal, index) => lantern(goal, index, own));
+                lanterns.forEach(({ node, show: light }, index) => {
+                    light({ ...goals[index], count: 0, done: false });
+                    node.addEventListener('click', () => tapped(goals[index]));
+                    string.append(node);
+                });
+            }
+            // they take their light one after the other
+            lanterns.forEach((one, index) => {
+                const light = () => { one.show(goals[index]); if (goals[index].done && index === lanterns.length - 1) friends?.cheer(); };
+                if (first && !calm) after(LIGHT_UP[0] + index * LIGHT_UP[1], light); else light();
+            });
+            sky.replaceChildren(...starsAt(view.fullDays).map(({ x, y, size }) => {
+                const star = element('i', '');
+                star.style.cssText = `left:${(x * 100).toFixed(1)}%;top:${(y * 100).toFixed(1)}%;--size:${size}`;
+                return star;
+            }));
+            const lines = view.full ? [TEXT.full] : view.first ? [sayTo(FIRST_DAY.welcome)] : [TEXT.gives(starsFor('quest'), QUEST_BERRIES), TEXT.more];
+            if (view.fullDays > 0) lines.push(TEXT.nights(view.fullDays));
+            let line = 0;
+            says.textContent = lines[0];
+            camp.onclick = () => { says.textContent = lines[line = (line + 1) % lines.length]; friends?.cheer(); };
         }
         const stop = on('quests:changed', () => show().catch((error) => console.warn(error)));
-        close.addEventListener('click', () => {
-            stop();
-            screen.remove();
-            done();
-        });
+        close.addEventListener('click', () => leave(null));
         document.body.append(screen);
         show().catch((error) => console.warn(error));
+        company().then((here) => {
+            if (!open) return;
+            friends = here;
+            camp.append(here.node);
+            here.start();
+        }).catch((error) => console.warn(error));
     });
 }

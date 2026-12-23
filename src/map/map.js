@@ -19,6 +19,7 @@ import { earnStars } from '../garden/earn.js';
 // Loaded with the map, like the home screen (see there).
 import { openGarden } from '../garden/garden.js';
 import { openQuests } from '../quests/quests.js';
+import { questKeeper } from '../quests/watch.js';
 import { openAdventure } from '../adventure/adventure.js';
 import { grow, growthOf } from '../care/growth.js';
 import { wildGrowth, wildLook, wildXp } from '../care/wild.js';
@@ -682,11 +683,14 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             // The number of dragons may have changed in there (it cannot today, but the sign stays honest).
             home: () => visitHome(),
             garden: () => openGarden(),
-            quests: () => openQuests(),
+            quests: async () => { if (await openQuests() === 'home') await visitHome(); },
             cave: () => enterCave()
         });
         for (const id of Object.keys(keepsakes)) camp.keepsake(id);
         camp.badge('quests', 'Ziele');
+        const showGoals = () => questKeeper.view().then(({ goals }) => camp.lights(goals.map((goal) => goal.done))).catch((error) => console.warn(error));
+        showGoals();
+        on('quests:changed', showGoals);
         camp.badge('cave', 'Abenteuer'); // not "Höhle": the dragons' home next to it is a cave too
         if (cave) camp.show('cave');
         camp.badge('garden', 'Garten');

@@ -92,10 +92,27 @@ export function count(state, event, data, pool) {
     return { state: { ...state, goals, full: state.full || full, fullDays: state.fullDays + (full ? 1 : 0) }, finished, full };
 }
 
-/** What the board shows: [{ id, text, count, target, done }]. */
+/** What hangs at the camp: [{ id, text, picture, at, count, target, done }]. */
 export function board(state, pool) {
     return state.goals.map((goal) => {
-        const rule = pool.find((one) => one.id === goal.id);
-        return { id: goal.id, text: rule.text, count: goal.count, target: rule.target, done: goal.done };
+        const { text, picture, at, target } = pool.find((one) => one.id === goal.id);
+        return { id: goal.id, text, picture, at, count: goal.count, target, done: goal.done };
     });
+}
+
+/** More little lights than this cannot be told apart below a lantern. */
+const MOST_LIGHTS = 10;
+/** The way to a goal as little lights on a string: one for each step, for metres one for each hundred. A goal of one step has none. -> { many, lit } */
+export function lightsOf({ count, target, done }) {
+    if (target <= 1) return { many: 0, lit: 0 };
+    const many = target <= MOST_LIGHTS ? target : Math.min(MOST_LIGHTS, Math.ceil(target / 100));
+    return { many, lit: done ? many : Math.min(many - 1, Math.floor((count / target) * many)) };
+}
+/** How bright a lantern is, 0 (dark) to 1 (its goal is reached): a goal that is only begun glows, but clearly less. */
+export const glowOf = ({ count, target, done }) => (done ? 1 : Math.min(0.55, 0.55 * (count / target)));
+
+/** Where the stars stand for the days with all goals, as shares of the sky: the same place every evening, spread evenly, never more than the sky holds. -> [{ x, y, size }] */
+export function starsAt(days, most = 40) {
+    const GOLDEN = 0.618034;
+    return Array.from({ length: Math.min(most, days) }, (_, n) => ({ x: 0.04 + 0.92 * ((0.31 + n * GOLDEN) % 1), y: 0.06 + 0.88 * ((0.5 + n * GOLDEN * GOLDEN * 1.9) % 1), size: 0.6 + 0.4 * ((n * 7) % 5) / 4 }));
 }

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { FIRST_DAY, QUESTS, QUESTS_PER_DAY } from '../src/data/quests.js';
-import { VERSION, dayOf, drawGoals, today, count, board } from '../src/quests/rules.js';
+import { VERSION, dayOf, drawGoals, today, count, board, glowOf, lightsOf, starsAt } from '../src/quests/rules.js';
 import { QUEST_EVENTS, createQuestKeeper } from '../src/quests/keeper.js';
 import { createStore } from '../src/storage/store.js';
 
@@ -223,5 +223,36 @@ test('a hungry dragon always brings the feeding goal, in first place', () => {
         assert.equal(goals.length, QUESTS_PER_DAY);
         assert.equal(new Set(goals).size, goals.length);
         assert.ok(!drawGoals(QUESTS, day, { ...ALL, hungry: false }, QUESTS_PER_DAY).includes('feed-1'));
+    }
+});
+
+test('every goal has a picture for its lantern and a place where it is reached', () => {
+    for (const goal of QUESTS) {
+        assert.ok(['home', 'map'].includes(goal.at), goal.id);
+        assert.ok(goal.picture === 'dragon' || existsSync(new URL(`../public/art/${goal.picture}.webp`, import.meta.url)), goal.picture);
+        assert.equal(goal.outside === true, goal.at === 'map', `${goal.id}: outside is on the map`);
+    }
+});
+
+test('a lantern shows how near its goal is', () => {
+    assert.deepEqual(lightsOf({ count: 0, target: 1, done: false }), { many: 0, lit: 0 });
+    assert.deepEqual(lightsOf({ count: 3, target: 5, done: false }), { many: 5, lit: 3 });
+    assert.deepEqual(lightsOf({ count: 250, target: 600, done: false }), { many: 6, lit: 2 });
+    assert.deepEqual(lightsOf({ count: 599, target: 600, done: false }), { many: 6, lit: 5 });
+    assert.deepEqual(lightsOf({ count: 600, target: 600, done: true }), { many: 6, lit: 6 });
+    for (const goal of QUESTS) assert.ok(lightsOf({ count: 0, target: goal.target, done: false }).many <= 10, goal.id);
+    assert.equal(glowOf({ count: 0, target: 5, done: false }), 0);
+    assert.ok(glowOf({ count: 4, target: 5, done: false }) < 0.6, 'nearly done is not done');
+    assert.equal(glowOf({ count: 5, target: 5, done: true }), 1);
+});
+
+test('the stars of the full days keep their places and do not lie on each other', () => {
+    assert.deepEqual(starsAt(0), []);
+    assert.deepEqual(starsAt(7), starsAt(8).slice(0, 7));
+    const sky = starsAt(1000);
+    assert.equal(sky.length, 40);
+    for (const [n, star] of sky.entries()) {
+        assert.ok(star.x >= 0 && star.x <= 1 && star.y >= 0 && star.y <= 1);
+        for (const other of sky.slice(n + 1)) assert.ok(Math.hypot((star.x - other.x) * 360, (star.y - other.y) * 215) > 12, `${n}`);
     }
 });

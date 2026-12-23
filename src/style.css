@@ -444,6 +444,11 @@ body:has(> [role='dialog']) > .update-now { display: none; }
 
 .camp-marker .camp-keepsake svg { width: 24px; height: 30px; }
 
+/* one little lantern for each goal of the day, on a string below the roof of the goals */
+.camp-lights { position: absolute; top: 22px; left: 50%; display: flex; gap: 4px; transform: translateX(-50%); pointer-events: none; }
+.camp-lights i { width: 11px; height: 11px; border: 2px solid #3a2418; border-radius: 50%; background: #6f5a6a; }
+.camp-lights .lit { background: #ffe27a; box-shadow: 0 0 6px 2px rgb(255 214 110 / 0.9); }
+
 .camp-sign {
     margin-top: -4px;
     padding: 2px 8px;

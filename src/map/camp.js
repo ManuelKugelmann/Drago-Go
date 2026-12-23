@@ -55,8 +55,8 @@ const KEEPSAKES = {
 
 /**
  * Adds the camp to the map screen. screen: the element of the map screen. open: { home(), garden(), quests(), cave() }.
- * -> { show(kind), keepsake(id), need(label), badge(kind, text) }; badge writes the small sign under an icon,
- * e.g. the number of dragons.
+ * -> { show(kind), keepsake(id), need(label), badge(kind, text), lights(done) }; badge writes the small sign under an icon,
+ * e.g. the number of dragons; lights: one little lantern at the goals for each goal of the day, lit when it is reached.
  */
 export function createCamp(screen, open) {
     let opening = false;
@@ -125,6 +125,15 @@ export function createCamp(screen, open) {
                 bubble.innerHTML = NEED_SVG;
                 home.append(bubble);
             }
+        },
+        lights(done) {
+            const { element, label } = places.find((place) => place.kind === 'quests'), lit = done.filter(Boolean).length;
+            element.querySelector('.camp-lights')?.remove();
+            element.setAttribute('aria-label', `${label}: ${lit} von ${done.length} geschafft`);
+            const string = document.createElement('span');
+            string.className = 'camp-lights';
+            string.innerHTML = done.map((is) => `<i${is ? ' class="lit"' : ''}></i>`).join('');
+            element.append(string);
         },
         badge(kind, text) {
             const sign = places.find((place) => place.kind === kind)?.element.querySelector('.camp-sign');

@@ -1,4 +1,5 @@
 // The pool of daily goals. Three are drawn each day (src/quests/rules.js).
+// picture: what is seen in its lantern (public/art/), 'dragon': the shadow of a kind the child has not met; at: where the child does it, 'home' or out on the 'map'
 // event:   the event that counts towards the goal (src/events.js)
 // sum:     the event's field that is added up; without it every event counts as one
 // only:    fields the event must carry with these values to count ({ game: 'gems' }: only that mini-game)
@@ -10,24 +11,24 @@
 // urgent:  always among the day's goals when it can be reached (a hungry dragon comes before any draw)
 // first:   only ever asked on the very first day (FIRST_DAY below), never drawn for a later day
 export const QUESTS = [
-    { id: 'find-1', text: 'Finde einen neuen Drachen', event: 'friend:new', target: 1, needs: [], outside: true },
-    { id: 'find-first', text: 'Finde einen Drachen', event: 'friend:new', target: 1, needs: [], outside: true, first: true },
-    { id: 'berries-5', text: 'Pflücke 5 Beeren', event: 'berries:picked', sum: 'count', target: 5, needs: ['room'], outside: true },
-    { id: 'walk-600', text: 'Laufe 600 Meter', event: 'walk:stretch', sum: 'meters', target: 600, needs: [], outside: true },
-    { id: 'tasks-3', text: 'Löse 3 Aufgaben', event: 'task:solved', target: 3, needs: [] },
-    { id: 'tasks-6', text: 'Löse 6 Aufgaben', event: 'task:solved', target: 6, needs: ['friend'] },
-    { id: 'tasks-10', text: 'Löse 10 Aufgaben', event: 'task:solved', target: 10, needs: ['friend'] },
-    { id: 'game-1', text: 'Gewinne ein Spiel', event: 'game:won', target: 1, needs: ['game'] },
-    { id: 'game-2', text: 'Gewinne zwei Spiele', event: 'game:won', target: 2, needs: ['game'] },
-    { id: 'feed-1', text: 'Füttere einen Drachen', event: 'dragon:fed', target: 1, needs: ['hungry'], urgent: true },
-    { id: 'gems-1', text: 'Gewinne Drachensteine', event: 'game:won', only: { game: 'gems' }, target: 1, needs: ['gems'] },
-    { id: 'island-1', text: 'Schaffe ein Abenteuer', event: 'island:done', target: 1, needs: ['friend'] },
-    { id: 'crystal-1', text: 'Finde einen Glitzerkristall', event: 'secret:found', target: 1, needs: ['crystal'] },
+    { id: 'find-1', picture: 'dragon', at: 'map', text: 'Finde einen neuen Drachen', event: 'friend:new', target: 1, needs: [], outside: true },
+    { id: 'find-first', picture: 'dragon', at: 'map', text: 'Finde einen Drachen', event: 'friend:new', target: 1, needs: [], outside: true, first: true },
+    { id: 'berries-5', picture: 'things/berry', at: 'map', text: 'Pflücke 5 Beeren', event: 'berries:picked', sum: 'count', target: 5, needs: ['room'], outside: true },
+    { id: 'walk-600', picture: 'things/map', at: 'map', text: 'Laufe 600 Meter', event: 'walk:stretch', sum: 'meters', target: 600, needs: [], outside: true },
+    { id: 'tasks-3', picture: 'things/slate', at: 'home', text: 'Löse 3 Aufgaben', event: 'task:solved', target: 3, needs: [] },
+    { id: 'tasks-6', picture: 'things/slate', at: 'home', text: 'Löse 6 Aufgaben', event: 'task:solved', target: 6, needs: ['friend'] },
+    { id: 'tasks-10', picture: 'things/slate', at: 'home', text: 'Löse 10 Aufgaben', event: 'task:solved', target: 10, needs: ['friend'] },
+    { id: 'game-1', picture: 'things/toy-ball', at: 'home', text: 'Gewinne ein Spiel', event: 'game:won', target: 1, needs: ['game'] },
+    { id: 'game-2', picture: 'things/toy-ball', at: 'home', text: 'Gewinne zwei Spiele', event: 'game:won', target: 2, needs: ['game'] },
+    { id: 'feed-1', picture: 'things/bowl', at: 'home', text: 'Füttere einen Drachen', event: 'dragon:fed', target: 1, needs: ['hungry'], urgent: true },
+    { id: 'gems-1', picture: 'things/toy-gems', at: 'home', text: 'Gewinne Drachen\u00adsteine', event: 'game:won', only: { game: 'gems' }, target: 1, needs: ['gems'] },
+    { id: 'island-1', picture: 'icons/painted/adventure', at: 'home', text: 'Schaffe ein Aben\u00adteuer', event: 'island:done', target: 1, needs: ['friend'] },
+    { id: 'crystal-1', picture: 'things/crystal-2', at: 'home', text: 'Finde einen Glitzer\u00adkristall', event: 'secret:found', target: 1, needs: ['crystal'] },
 ];
 
 /**
  * The very first day of a child without a dragon: these goals in this order instead of a draw, so the board
- * shows what to do first. `welcome` is what Funkel says on the board that day; {name}: the child's.
+ * shows what to do first. `welcome` is what Funkel says that day; {name}: the child's.
  */
 export const FIRST_DAY = {
     goals: ['find-first', 'game-1', 'berries-5'],
@@ -38,3 +39,13 @@ export const FIRST_DAY = {
 export const QUEST_BERRIES = 2;
 /** Goals drawn per day. */
 export const QUESTS_PER_DAY = 3;
+
+/** What is said at the camp. */
+export const QUEST_TEXT = {
+    title: 'Ziele für heute',
+    gives: (stars, berries) => `Für jede Laterne bekommst du ${stars} Sterne und ${berries} Beeren!`,
+    more: 'Mit Sternen machst du Höhle und Garten schöner.',
+    full: 'Alle Laternen leuchten! Ein neuer Stern steht am Himmel. Morgen gibt es neue Ziele.',
+    done: 'Diese Laterne leuchtet schon. Toll gemacht!',
+    nights: (days) => (days === 1 ? 'Der Stern oben ist für einen Tag, an dem alle Laternen geleuchtet haben.' : `Die ${days} Sterne oben sind für ${days} Tage, an denen alle Laternen geleuchtet haben.`),
+};

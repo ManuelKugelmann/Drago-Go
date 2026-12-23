@@ -91,12 +91,12 @@ src/care/               keeping owned dragons healthy, growth, berries, how one 
 src/home/               entry to the home (openHome), keeper and task sheet
 src/base/               the 2.5D side-view home: caverns, discoveries, walks, ambience; view.js pans it and flies up close
 src/parallax/           painted layers that move at their own speed (home, garden)
-src/book/               "Drachenbuch": all species, crystals, abilities
+src/book/               "Drachenbuch": a land for every kind of dragon, the unknown ones as shadows; land.js places everything (data in src/data/bookLands.js), crystals, abilities
 src/garden/             "Drachengarten" and the star balance
 src/games/              mini-games, one folder each, registered in games.js
 src/adventure/          adventure places, chooser, story and finale; view.js shows a level at a slant in real depth (deep/), or flat from above
                         (scene.js) where a device cannot do that
-src/quests/             three goals a day, board at the camp
+src/quests/             three goals a day: lanterns over the evening hill, small ones at the camp
 public/manifest.json    PWA manifest (relative paths – release and dev share one origin)
 scripts/gen-icons.mjs   generates PWA icons (prebuild)
 tests/                  node --test
