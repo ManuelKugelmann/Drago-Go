@@ -81,7 +81,7 @@ export function createView(container, { at, metres, on }) {
     sky.renderOrder = LAYER.sky;
     sky.frustumCulled = false;
     scene.add(sky);
-    const figures = createFigures(scene, { hits, world, relief, onChange: touch });
+    const figures = createFigures(scene, { hits, world, relief, still, onChange: touch });
 
     // Android takes the graphics away from a page that was out of sight for long: what the page did not keep is made anew
     canvas.addEventListener('webglcontextrestored', () => { skins.renew(); figures.renew(); on.renewed(); touch(); });
@@ -339,7 +339,7 @@ export function createView(container, { at, metres, on }) {
         ease(level) {
             world.thin(level === 1 ? 0.6 : 0.3);
             shared.worked.value = 0;
-            if (level > 1) figures.rest();
+            if (level > 1) { figures.rest(); world.leaveFar(); }
             renderer.setPixelRatio(ratioUpTo(level === 1 ? 1.5 : 1));
             measure();
         },

@@ -59,16 +59,16 @@ function farMaterial() {
     });
 }
 
-/** still: they do not rise, they are just there. -> { material, take({ x, y, spots }), step(now) -> whether they move, clear() } */
+/** still: they do not rise, they are just there. -> { material, take({ x, y, spots }), step(now) -> whether they move, clear(), leave(): none any more, for a slow phone } */
 export function createFar(scene, { relief, order, still }) {
     const material = farMaterial();
-    let mesh = null, start = null;
+    let mesh = null, start = null, left = false;
     const drop = () => { if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); mesh = null; } };
     return {
         material,
         take({ x, y, spots }) {
             drop();
-            if (!spots.length) return;
+            if (left || !spots.length) return;
             const geometry = new InstancedBufferGeometry(), numbers = new InstancedInterleavedBuffer(spots, FAR_PARTS);
             geometry.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]), 3));
             geometry.setIndex([0, 1, 2, 0, 2, 3]);
@@ -90,6 +90,7 @@ export function createFar(scene, { relief, order, still }) {
             material.uniforms.up.value = 1 - (1 - t) ** 3;
             return was < 1;
         },
-        clear() { drop(); start = null; material.uniforms.up.value = 0; }
+        clear() { drop(); start = null; material.uniforms.up.value = 0; },
+        leave() { left = true; drop(); }
     };
 }

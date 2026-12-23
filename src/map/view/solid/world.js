@@ -270,6 +270,8 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
             share = part;
             for (const one of up.values()) if (one.plants) thin(one);
         },
+        /** Without the woods and villages behind the land: only the hills are left there (a very slow phone). */
+        leaveFar: far.leave,
         clear() {
             ready = [];
             signs.show([]);

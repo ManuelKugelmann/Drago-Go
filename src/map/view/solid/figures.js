@@ -38,8 +38,8 @@ function textureOf(canvas, once = false) {
     return texture;
 }
 
-/** hits: the element the buttons live in. world: createWorld(). relief: createRelief(). onChange(): something looks different now. */
-export function createFigures(scene, { hits, world, relief, onChange }) {
+/** hits: the element the buttons live in. world: createWorld(). relief: createRelief(). still: nothing moves by itself, what changes is so at once. onChange(): something looks different now. */
+export function createFigures(scene, { hits, world, relief, still, onChange }) {
     const all = new Set(), blobs = createBlobs(scene);
     let last = 0, calm = false;
     const spot = new Vector3(), size = sizesOn(window.innerWidth, window.innerHeight);
@@ -70,7 +70,8 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
         // it turns until only its edge is seen, and there one view takes over from the other
         const to = wanted !== one.view ? 0 : wanted === 'back' ? 1 : one.facing;
         side.value += Math.sign(to - side.value) * Math.min(Math.abs(to - side.value), (2 * dt) / TURN_SECONDS);
-        if (side.value === 0) one.view = wanted;
+        if (still) [one.view, side.value] = [wanted, wanted === 'back' ? 1 : one.facing];
+        else if (side.value === 0) one.view = wanted;
         const [hx, hy] = goes ?? (one.near ? [child.x - one.x, child.y - one.y] : [Math.cos(one.heads), Math.sin(one.heads)]), wheel = Math.atan2(hy, hx) - one.heads;
         one.heads += Math.max(-WHEELS * dt, Math.min(WHEELS * dt, Math.atan2(Math.sin(wheel), Math.cos(wheel))));
         lies.value.set(Math.cos(one.heads), Math.sin(one.heads), one.view === 'back' ? LIES : 0);
@@ -192,7 +193,7 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
                     bounce.value.set(1 + 0.05 * hop + 0.015 * Math.sin(t * 1.85), 0.1 * hop);
                     glow.value = one.near ? 1 : 0;
                     if (away < GONE_M || away > BACK_M) one.gone = away < GONE_M;
-                    there.value = Math.min(1, Math.max(0, there.value + (one.gone ? -dt : dt) / FADE_SECONDS));
+                    there.value = still ? Number(!one.gone) : Math.min(1, Math.max(0, there.value + (one.gone ? -dt : dt) / FADE_SECONDS));
                     one.mesh.visible = there.value > 0;
                     // farther dragons first, so that nearer ones cover them softly
                     one.mesh.renderOrder = LAYER.figure + 1 - Math.min(0.999, away / 10000);
