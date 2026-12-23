@@ -2,22 +2,31 @@
 const BANKS = [68, 44]; // px of ground beside the gap at the least, left and right
 const LARGEST = 36; // px of a cell on wide screens
 const ABOVE = 4.1, BELOW = 5.4; // cells kept free above the deck (knots, the wagon) and below it (rocks, water)
+const BELOW_LOW = 3.9; // on a low window the shore lies over the water: only the rocks have to show
+const SMALLEST = 8; // px of a cell at the least: in a window that is far too small things lie on each other, but nothing breaks
 const FINGER = 26; // px around a joint that count as touching it
 const BEAM = 24; // px beside a plank or strut that count as touching it
-export const PANEL = { rows: 2, columns: 3, tile: 54, gap: 6, side: 98 }; // the pile: height of a plank, room between, width of the column with the button
+// The pile: height of a plank, room between, width of the column with the button, and of the struts beside it on a low window.
+export const PANEL = { tile: 54, gap: 6, side: 98, stock: 104 };
+const PILE = { rows: 2, columns: 3 }, PILE_LOW = { rows: 1, columns: 6 }; // the struts lie over the button, or left of it
 
-/** width, height: the picture. top, bottom, left, right: the part of it that is free for the site and, at its foot, for the pile. */
-export function createView({ width, height, top, bottom, left, right }, gap) {
-    const panelTop = bottom - PANEL.rows * PANEL.tile - PANEL.gap;
+/**
+ * width, height: the picture. top, bottom, left, right: the part of it that is free for the site and, at its foot, for the pile.
+ * low: a low, wide window (a phone held sideways) – the pile is one row, so the site keeps the height.
+ */
+export function createView({ width, height, top, bottom, left, right, low = false }, gap) {
+    const { rows, columns } = low ? PILE_LOW : PILE, cells = ABOVE + (low ? BELOW_LOW : BELOW);
+    const panelTop = bottom - rows * PANEL.tile - (rows - 1) * PANEL.gap;
     const room = panelTop - 12 - top;
-    const cell = Math.min(LARGEST, (width - BANKS[0] - BANKS[1]) / gap, room / (ABOVE + BELOW));
-    const spare = room - cell * (ABOVE + BELOW);
-    const wide = right - left - PANEL.side - 10, tile = (wide - PANEL.gap * (PANEL.columns - 1)) / PANEL.columns;
+    const cell = Math.max(SMALLEST, Math.min(LARGEST, (width - BANKS[0] - BANKS[1]) / gap, room / cells));
+    const spare = Math.max(0, room - cell * cells);
+    const side = right - PANEL.side - (low ? PANEL.stock : 0);
+    const tile = (side - 10 - left - PANEL.gap * (columns - 1)) / columns;
     return {
         width, height, cell, gap,
         x0: BANKS[0] + (width - BANKS[0] - BANKS[1] - gap * cell) / 2,
         y0: top + ABOVE * cell + spare * 0.55,
-        panel: { left, right, top: panelTop, bottom, tile, side: right - PANEL.side },
+        panel: { left, right, top: panelTop, bottom, tile, side, columns },
     };
 }
 
@@ -27,7 +36,7 @@ export const cellX = (view, px) => (px - view.x0) / view.cell;
 
 /** The place of a plank in the pile: { x, y, w, h } of its corner and size. */
 export function tileOf(view, index) {
-    const { left, top, tile } = view.panel, column = index % PANEL.columns, row = Math.floor(index / PANEL.columns);
+    const { left, top, tile, columns } = view.panel, column = index % columns, row = Math.floor(index / columns);
     return { x: left + column * (tile + PANEL.gap), y: top + row * (PANEL.tile + PANEL.gap), w: tile, h: PANEL.tile };
 }
 

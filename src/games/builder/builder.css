@@ -99,3 +99,26 @@
 
 .game:has(.builder) .game-head { text-shadow: 0 1px 4px rgb(10 40 55 / 0.7); }
 .game:has(.builder) .game-close { background: rgb(18 58 74 / 0.72); border-color: rgb(255 255 255 / 0.55); }
+
+/* A low, wide window (a phone held sideways): what the dragon says, the sum and the way back stand in one row at the
+   top and the name gives its room away; the pile is one row at the foot (view.js). The rest is the site. */
+@media (min-width: 560px) and (max-height: 480px) {
+    .game:has(> .game-stage:not([hidden]) > .builder) {
+        --low-wide: min(760px, 100% - 2 * var(--game-side));
+        --low-left: calc((100% - var(--low-wide)) / 2);
+        --low-top: max(8px, env(safe-area-inset-top));
+    }
+    .game:has(> .game-stage:not([hidden]) > .builder) > .game-head { max-width: 760px; justify-content: flex-end; }
+    .game:has(> .game-stage:not([hidden]) > .builder) > .game-head h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .game:has(> .game-stage:not([hidden]) > .builder) > .game-say {
+        position: absolute;
+        top: var(--low-top);
+        left: var(--low-left);
+        width: calc(var(--low-wide) - 104px - 228px); /* "Zurück" and the widest sum stand beside it */
+        min-height: 68px; /* three lines: the site keeps its place when the dragon says more */
+        font-size: 15px;
+    }
+    .game:has(> .game-stage:not([hidden]) > .builder) > .game-stage { max-width: 760px; }
+    .game:has(> .game-stage:not([hidden]) > .builder) .builder-top { position: absolute; top: var(--low-top); right: calc(var(--low-left) + 104px); }
+    .game:has(> .game-stage:not([hidden]) > .builder) .builder-go { margin-top: auto; }
+}
