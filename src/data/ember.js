@@ -27,7 +27,7 @@ export const SPARK_SHAPES = { ice: 'crystal', desert: 'star', forest: 'leaf', wa
 
 export const EMBER_TEXT = {
     start: 'Zieh den Funkenfluss mit dem Finger! Er macht das Grau wieder bunt.',
-    goal: 'Schaffst du es bis zur Quelle vom Grau?',
+    goal: 'Bring die Funken bis ganz nach oben. Dann wacht das Grau auf!',
     steer: 'Zieh mit dem Finger nach links und rechts. Die Funken kommen mit!',
     feed: 'Welches Tor ist richtig? Tippe es an, dann sausen die Funken hinein!',
     ask: ['Welches Tor nehmen wir?', 'Ein Rätsel-Tor! Lenk die Funken hinein!', 'Oh, neue Tore! Welches passt?'],
@@ -39,6 +39,9 @@ export const EMBER_TEXT = {
     solution: (answer) => `Richtig ist: ${answer}.`,
     cloud: 'Eine Flusenwolke! Lenk die Funken drauf!',
     caught: 'Puff! Aus Flusen wird Licht!',
+    tired: 'Oh, Flusen auf der Sonne! Sie wird müde. Schieb die Flusen weg!',
+    rested: 'Die Sonne ist wieder munter!',
+    woke: ['Die Funken kitzeln das Grau. Es blinzelt schon!', 'Das Grau gähnt. Gleich ist es wach!'],
     star: 'Schau, das Grau wacht auf: Es ist ein Stern!',
     won: (name) => `Das ganze Tal leuchtet! ${name} tanzt im Funkenregen.`,
     again: (name) => `So viel Tal leuchtet schon! ${name} will gleich nochmal Funken sausen lassen.`,

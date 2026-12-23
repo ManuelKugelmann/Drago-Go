@@ -1,12 +1,15 @@
 // The two rivers of "Funkenfluss": packets of sparks and of fluff that fly on their ways, and the line where they meet.
 // Pure and always the same for the same input. A packet is a handful of sparks; how many of them are painted is up to
 // the picture (scene.js), so a slow phone paints fewer and plays the same game.
-// The valley: x 0..1 from left to right, y 0 (the magic sun) .. 1 (the source of the grey).
+// The valley: x 0..1 from left to right, y 0 (the magic sun) .. 1 (the source of the grey). It has three lanes side by
+// side; each has its own stretch of the line. Where the line of a lane stands at the source, sparks get through to it;
+// where it stands at the sun, fluff lands on the sun.
 
 export const FREE = 0, EMBER = 1, FLUFF = 2, CLOUD = 3; // kinds of packet
 export const PACKETS = 320;
 export const COLUMNS = 24; // the meeting line is a row of this many points
-export const LINE_LOW = 0.46; // the line never comes closer to the sun than this
+export const LANES = 3, LANE = COLUMNS / LANES; // lanes, and the points of the line each one has
+export const LINE_LOW = 0.1; // the line never comes closer to the sun than this: there the fluff lands on it
 const LINE_TOP = 1;
 const SMOOTHING = 36; // how fast a dent in the line fills from its sides (columns² a second)
 const REACH = [0.4, 0.24, 0.06]; // how a packet's push spreads: its column, the next ones, those after
@@ -24,6 +27,8 @@ export function createFlow(level) {
         top: 0, // no packet has ever flown beyond this place
         line: new Float32Array(COLUMNS).fill(level), swap: new Float32Array(COLUMNS),
         heat: new Float32Array(COLUMNS), // how much ember arrives in each column just now
+        through: new Float32Array(LANES), // sparks that got through to the source in the last step, by lane
+        landed: new Float32Array(LANES), // fluff that landed on the sun in the last step, by lane
         // the last meetings, for the picture: where, which kind, and whether fluff turned into light there
         hitX: new Float32Array(HITS), hitKind: new Uint8Array(HITS), hitLight: new Uint8Array(HITS), hits: 0,
     };
@@ -40,6 +45,17 @@ export function lineAt(flow, x) {
 
 /** The same as a height in the valley. */
 export const lineY = (flow, x) => LINE_LOW + lineAt(flow, x) * (LINE_TOP - LINE_LOW);
+
+/** The lane a place lies in, and where the middle of a lane is. */
+export const laneOf = (x) => clamp(Math.floor(x * LANES), 0, LANES - 1);
+export const laneX = (lane) => (lane + 0.5) / LANES;
+
+/** How far the line of one lane is, 0 (at the sun) .. 1 (at the source). */
+export function laneLine(flow, lane) {
+    let sum = 0;
+    for (let i = lane * LANE; i < (lane + 1) * LANE; i++) sum += flow.line[i];
+    return sum / LANE;
+}
 
 export function meanLine(flow) {
     let sum = 0;
@@ -81,11 +97,10 @@ export function redirect(flow, slot, toX) {
 }
 
 function push(flow, x, amount) {
-    const middle = clamp(Math.floor(x * COLUMNS), 0, COLUMNS - 1);
+    const middle = clamp(Math.floor(x * COLUMNS), 0, COLUMNS - 1), first = Math.floor(middle / LANE) * LANE;
     for (let away = -2; away <= 2; away++) {
-        const column = middle + away;
-        // what would fall over the edge stays in the outermost column
-        const inside = clamp(column, 0, COLUMNS - 1);
+        // what would fall over the edge of the lane stays in its outermost column
+        const inside = clamp(middle + away, first, first + LANE - 1);
         flow.line[inside] += amount * REACH[Math.abs(away)] * COLUMNS;
         if (amount > 0) flow.heat[inside] += REACH[Math.abs(away)];
     }
@@ -109,7 +124,7 @@ function meet(flow, slot, light) {
 /**
  * Moves everything on by one step. gain: how far one spark moves the whole line. onGate(gate, amount): sparks
  * arrived at a gate. caught: share of a cloud that is left where enough ember meets it.
- * -> what the clouds met: { caught, dents } of this step
+ * -> what the clouds met: { caught, dents } of this step; flow.through and flow.landed say what got past the line
  */
 const cloudResult = { caught: 0, dents: 0 };
 const CATCH_HEAT = 0.35; // ember in a column that dissolves a cloud
@@ -136,19 +151,28 @@ export function moveFlow(flow, dt, { gain, caught, onGate }) {
         if (kind === CLOUD) cloudResult[turned ? 'caught' : 'dents'] += 1;
         meet(flow, i, kind === EMBER || turned || flow.heat[column] > 0.1);
     }
-    settle(flow, dt);
+    settle(flow, dt, gain * COLUMNS);
     return cloudResult;
 }
 
-// Dents and hills of the line even out; it stays between the sun's side and the source.
-function settle(flow, dt) {
-    const { line, swap, heat } = flow, share = (SMOOTHING * dt) / 2, fade = Math.exp(-dt / 0.35);
+// Dents and hills of the line even out inside each lane; it stays between the sun and the source. What was pushed
+// beyond got through: sparks to the source, fluff to the sun. each: how far one spark moves one point of the line.
+function settle(flow, dt, each) {
+    const { line, swap, heat, through, landed } = flow, share = (SMOOTHING * dt) / 2, fade = Math.exp(-dt / 0.35);
     for (let round = 0; round < 2; round++) {
         for (let i = 0; i < COLUMNS; i++) {
-            const left = line[Math.max(0, i - 1)], right = line[Math.min(COLUMNS - 1, i + 1)];
-            swap[i] = clamp(line[i] + share * (left + right - 2 * line[i]), 0, 1);
+            const first = Math.floor(i / LANE) * LANE;
+            const left = line[Math.max(first, i - 1)], right = line[Math.min(first + LANE - 1, i + 1)];
+            swap[i] = line[i] + share * (left + right - 2 * line[i]);
         }
         line.set(swap);
     }
-    for (let i = 0; i < COLUMNS; i++) heat[i] *= fade;
+    through.fill(0);
+    landed.fill(0);
+    for (let i = 0; i < COLUMNS; i++) {
+        const lane = Math.floor(i / LANE);
+        if (line[i] > 1) { through[lane] += (line[i] - 1) / each; line[i] = 1; }
+        if (line[i] < 0) { landed[lane] -= line[i] / each; line[i] = 0; }
+        heat[i] *= fade;
+    }
 }
