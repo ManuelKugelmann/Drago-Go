@@ -32,3 +32,4 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - soil, stones and turf of the home: `scripts/paint-soil.py`, `scripts/paint-heap.py`; tufts and pebbles from the generated grounds of the map
 - floors of the adventure places: `scripts/paint-floors.py`; tufts and pebbles from the generated grounds of the map
 - things of the garden: `scripts/paint-garden.py`; its plants from the painted ones in `public/art/sprites/`
+- rocks, sand, cactus and stepping stone where a dragon is met: `scripts/paint-meeting.py`, from the painted pieces in `public/art/encounter/` and `public/art/adventure/`; the cactus by code alone

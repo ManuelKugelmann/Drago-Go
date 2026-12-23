@@ -83,7 +83,7 @@ export async function createMeetingStage(canvas, { id, frame, bare, lost }) {
             const x = card.side ? (card.side < 0 ? window.left : window.right) * reach - card.side * width * 0.3 : card.x;
             const pale = card.z < HAZE.from ? Math.min(HAZE.most, (HAZE.from - card.z) * 0.08) : 0;
             stage.sheet(`shadow${index}`, { at: [x, 0, card.z - 0.02], width: width * 1.05, height: 0.36, below: 0.5, picture: shadow, onTop: true });
-            stage.sheet(`card${index}`, { at: [x, 0, card.z], width, height: card.height, below: 0.03, picture, onTop: true, haze: [...air, pale] });
+            stage.sheet(`card${index}`, { at: [x, 0, card.z], width, height: card.height, below: card.below ?? 0.03, picture, onTop: true, haze: [...air, pale] });
         }
     }
 

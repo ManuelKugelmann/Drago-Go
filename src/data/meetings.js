@@ -12,8 +12,9 @@ export const STAGE = {
 };
 
 // hides: two things to hide behind (left, right). cards: what else stands there.
-// art: picture in public/art/, x and z of its foot, height. side: -1 or 1 instead of x – it stands at that edge of the screen.
+// art: picture in public/art/, x and z of its foot, height. below: how much of it, as a share, lies lower than the floor. side: -1 or 1 instead of x – it stands at that edge of the screen.
 const tuft = (side, art = 'encounter/grass', height = 0.8) => ({ art, side, z: 2.2, height });
+const stone = (x, z, height) => ({ art: 'encounter/stone-flat', x, z, height, below: 0.62 }); // to stand on
 export const PLACES = {
     forest: {
         hides: [{ art: 'encounter/bush', x: -1.2, z: -2.4, height: 1.55 }, { art: 'encounter/rock', x: 1.25, z: -3, height: 1.75 }],
@@ -25,19 +26,19 @@ export const PLACES = {
     },
     water: {
         hides: [{ art: 'encounter/reeds', x: -1.2, z: -2.2, height: 2.1 }, { art: 'encounter/rock', x: 1.25, z: -2.8, height: 1.75 }],
-        cards: [{ art: 'sprites/tree-poplar', x: -3.2, z: -7, height: 6 }, tuft(-1, 'encounter/reeds', 1.2), tuft(1, 'encounter/reeds', 1)],
+        cards: [stone(0, -0.1, 0.75), stone(0.7, -7.6, 0.75), { art: 'sprites/tree-poplar', x: -3.2, z: -7, height: 6 }, tuft(-1, 'encounter/reeds', 1.2), tuft(1, 'encounter/reeds', 1)],
     },
     ice: {
         hides: [{ art: 'adventure/snow-bush', x: -1.15, z: -2.4, height: 1.9 }, { art: 'adventure/snow-rock', x: 1.25, z: -3, height: 1.9 }],
         cards: [{ art: 'adventure/snow-fir', x: 2.7, z: -6, height: 5.6 }, { art: 'adventure/snow-fir', x: -3.4, z: -8, height: 5.6 }, tuft(1, 'adventure/snow-rock', 0.7)],
     },
     fire: {
-        hides: [{ art: 'encounter/rock', x: -1.2, z: -2.4, height: 1.7 }, { art: 'adventure/cave-stalagmite', x: 1.25, z: -3, height: 2.3 }],
-        cards: [{ art: 'adventure/cave-stalagmite', x: -3, z: -6.5, height: 3.2 }, tuft(1, 'encounter/rock', 0.6)],
+        hides: [{ art: 'encounter/rock-fire', x: -1.2, z: -2.4, height: 1.7 }, { art: 'encounter/spikes-fire', x: 1.25, z: -3, height: 2 }],
+        cards: [{ art: 'encounter/spikes-fire', x: -3, z: -6.5, height: 2.8 }, tuft(1, 'encounter/rock-fire', 0.6)],
     },
     desert: {
-        hides: [{ art: 'adventure/spot-sand-heap', x: -1.2, z: -2.4, height: 2 }, { art: 'encounter/rock', x: 1.25, z: -3, height: 1.75 }],
-        cards: [tuft(-1, 'encounter/rock', 0.6)],
+        hides: [{ art: 'encounter/sand', x: -1.2, z: -2.4, height: 1.6 }, { art: 'encounter/rock-sand', x: 1.25, z: -3, height: 1.75 }],
+        cards: [{ art: 'encounter/cactus', x: 1.75, z: -6.5, height: 4 }, tuft(-1, 'encounter/rock-sand', 0.6)],
     },
     mountain: {
         hides: [{ art: 'encounter/rock', x: -1.2, z: -2.4, height: 1.75 }, { art: 'encounter/bush', x: 1.25, z: -3, height: 1.6 }],
