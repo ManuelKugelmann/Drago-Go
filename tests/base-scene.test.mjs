@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { ROOMS, SCENE } from '../src/data/base.js';
 import { baseLayout } from '../src/base/layout.js';
-import { CLOUD_SVG, ISLET_SVG, cloudSpots, cornerPiece, dripSpots, faceSvg, hollowBox, hollowPath, isletSpots, laddersSvg, ledgePlants, topPlants, vineSpots, vineSvg, wallSvg } from '../src/base/scene.js';
+import { CLOUD_SVG, ISLET_SVG, cloudSpots, cornerPiece, dripSpots, faceSvg, hollowBox, hollowPath, isletSpots, laddersSvg, ledgePlants, MOUTH_PLANTS, topPlants, vineSpots, vineSvg, wallSvg } from '../src/base/scene.js';
 import { THINGS, thingSvg } from '../src/base/things.js';
 import { TOY_GAMES } from '../src/base/toys.js';
 import { GAMES } from '../src/games/games.js';
@@ -85,7 +85,7 @@ test('every layer of the home is drawn for an empty and for a crowded home, with
         assert.equal(svg.split('data-lantern').length - 1, layout.rooms.length);
         clean(laddersSvg(layout), 'ladders');
         for (const vine of vineSpots(layout.width)) clean(vineSvg(vine.long), 'vine');
-        const spots = [...cloudSpots(layout.width), ...isletSpots(layout.width), ...vineSpots(layout.width), ...ledgePlants(layout.width), ...topPlants(layout.width), ...layout.rooms.map(cornerPiece)];
+        const spots = [...cloudSpots(layout.width), ...isletSpots(layout.width), ...vineSpots(layout.width), ...ledgePlants(layout.width), ...topPlants(layout.width), ...MOUTH_PLANTS, ...layout.rooms.map(cornerPiece)];
         for (const spot of spots) assert.ok(existsSync(new URL(`../public/art/${spot.art}.webp`, import.meta.url)), spot.art);
     }
 });
