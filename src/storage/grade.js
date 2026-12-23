@@ -1,8 +1,11 @@
-// Grade entry: asked once on first start, stored on the device, changeable later. The subjects and the
+// Grade entry: asked once on first start, after the name, stored on the device, changeable later. The subjects and the
 // topics of the running school year follow the grade.
 import './grade.css';
 import { load, save } from './storage.js';
 import { GRADES, validGrade } from './grade-value.js';
+import { getPlayers } from './players.js';
+import { hasChosenName } from './players-value.js';
+import { askName } from './playersPanel.js';
 import { askSubjects, ensureSubjects } from './subjects.js';
 import { askTopics, askDueTopic } from './topics.js';
 
@@ -44,7 +47,10 @@ export function askGrade() {
 // The stored grade, or the answer to the panel when none is stored yet.
 export async function ensureGrade() {
     const stored = validGrade(await load(KEY, null));
-    if (stored === null) return askGrade();
+    if (stored === null) {
+        if (!hasChosenName(getPlayers())) await askName();
+        return askGrade();
+    }
     await askDueTopic(stored, await ensureSubjects(stored));
     return stored;
 }

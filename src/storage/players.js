@@ -27,7 +27,7 @@ function write(players) {
 
 let players = read();
 
-/** { current, list: [{ id, name }] } */
+/** { current, list: [{ id, name, named }] } */
 export const getPlayers = () => players;
 
 /** Part of the name of the current player's save; read once when the save is opened. */

@@ -1,5 +1,6 @@
-// Players on this device – the game's "accounts". Pure rules. A player is an id and a name, picked or typed; each
-// player has its own save on the device (see idb.js). Nothing here is sent anywhere.
+// Players on this device – the game's "accounts". Pure rules. A player is an id and a name, picked or typed
+// (named: true; the very first one gets a proposal until then); each player has its own save on the device (see idb.js).
+// Nothing here is sent anywhere.
 import { ADJECTIVE_ENDING, MAX_PLAYERS, NAME_LETTERS, PLAYER_ADJECTIVES, PLAYER_ANIMALS } from '../data/players.js';
 
 /** The first player keeps the save that existed before there were players. */
@@ -43,7 +44,7 @@ export function isTaken(players, name, id = null) {
 
 /** -> the record with a new name for the one who is playing. Their save is found by the id, so it stays theirs. */
 export function renameCurrent(players, name) {
-    return { ...players, list: players.list.map((p) => (p.id === players.current ? { ...p, name } : p)) };
+    return { ...players, list: players.list.map((p) => (p.id === players.current ? { ...p, name, named: true } : p)) };
 }
 
 /** Whether another player fits on this device. */
@@ -56,7 +57,7 @@ export function addPlayer(players, name) {
     if (!canAdd(players)) return players;
     const used = new Set(players.list.map((p) => p.id));
     const id = 'abcdefghijklmnopqrstuvwxyz'.split('').find((letter) => !used.has(letter));
-    return { current: id, list: [...players.list, { id, name }] };
+    return { current: id, list: [...players.list, { id, name, named: true }] };
 }
 
 /** -> the record with this player as the one playing; unchanged for an unknown id. */
@@ -77,6 +78,11 @@ export function removePlayer(players, id) {
 /** -> what is added to the name of the save for this player: nothing for the first, so the old save stays theirs. */
 export function saveSuffix(playerId) {
     return playerId === FIRST_PLAYER ? '' : `#${playerId}`;
+}
+
+/** Whether the one who is playing has chosen the name, not the game. */
+export function hasChosenName(players) {
+    return Boolean(players.list.find((p) => p.id === players.current)?.named);
 }
 
 /** The name of the player who is playing. */

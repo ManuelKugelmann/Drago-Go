@@ -81,3 +81,10 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
+
+/* a phone held sideways: beside the name of the game, not over it */
+@media (height < 420px) and (width >= 480px) {
+    .start-player {
+        max-width: calc(50vw - 124px);
+    }
+}

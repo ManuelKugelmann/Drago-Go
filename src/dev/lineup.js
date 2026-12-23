@@ -30,6 +30,7 @@ export function openLineup() {
     page.innerHTML = `
         <header>
             <h2 id="lineup-title">Alle Spiele</h2>
+            <button type="button" class="lineup-dragons secondary">Alle Drachen</button>
             <button type="button" class="lineup-close secondary">Zurück</button>
         </header>
         <div class="lineup-grade">
@@ -95,6 +96,7 @@ export function openLineup() {
         }
         return one.item;
     }));
+    page.querySelector('.lineup-dragons').addEventListener('click', async () => (await import('./dragons.js')).openDragons());
     // a reload brings back the subjects and topics of the child
     page.querySelector('.lineup-close').addEventListener('click', () => {
         const address = new URL(location.href);

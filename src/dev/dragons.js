@@ -1,6 +1,6 @@
 // For the people who build the game: all dragons side by side. Every kind is a row, the columns show single dragons,
-// ages, food, moods or views; a tap brings one of them to life. Opened by ?dragons in the address, or by the button that
-// the start screen shows with ?test. Nothing here is linked for children.
+// ages, food, moods or views; a tap brings one of them to life. Opened by ?dragons in the address, or from the page of
+// all games (lineup.js). Nothing here is linked for children.
 import './lineup.css';
 import './dragons.css';
 import { CATEGORIES, SPECIES } from '../data/dragons.js';
@@ -91,9 +91,8 @@ export function openDragons() {
     page.setAttribute('aria-label', 'Alle Drachen');
     const head = make('header', ''), choice = make('div', 'dragons-choice'), table = make('div', 'dragons-table');
     const leave = key('Zurück', () => {
-        const address = new URL(location.href);
-        address.searchParams.delete('dragons');
-        location.replace(address);
+        painter.clear();
+        page.remove();
     });
     leave.classList.add('lineup-close');
     head.append(make('h2', '', `Alle Drachen (${SPECIES.length} Arten)`), leave);

@@ -8,8 +8,11 @@ import { getPlayers, removeOther, renameMe, startNewPlayer, switchTo } from './p
 
 const PROPOSALS = 3; // with the field above and the two buttons below they fit a 640 px high phone without scrolling
 
+/** The very first start: how the child wants to be called. Resolves when it has a name. */
+export const askName = () => askPlayer({ onlyName: true });
+
 /** Opens the panel; resolves when it is closed (another player reloads the game). */
-export function askPlayer() {
+export function askPlayer({ onlyName = false } = {}) {
     return new Promise((resolve) => {
         let players = getPlayers();
         const panel = document.createElement('div');
@@ -45,6 +48,7 @@ export function askPlayer() {
         const take = (name) => {
             if (forNew) return startNewPlayer(name);
             renameMe(name);
+            if (onlyName) { panel.remove(); return resolve(); }
             players = getPlayers();
             showList();
         };
@@ -57,7 +61,8 @@ export function askPlayer() {
             const taken = players.list.map((player) => player.name);
             panel.querySelector('input').value = typed;
             for (const name of proposeNames(Math.random, PROPOSALS, taken)) list.append(button('players-entry', name, { name }));
-            panel.append(button('players-more secondary', 'Andere Namen'), button('players-list-back secondary', 'Zurück'));
+            panel.append(button('players-more secondary', 'Andere Namen'));
+            if (!onlyName) panel.append(button('players-list-back secondary', 'Zurück'));
         }
 
         // Taking a player off the device: pick who, then say yes once more. The one who is playing cannot go.
@@ -105,7 +110,8 @@ export function askPlayer() {
             else if (target.matches('.players-back')) { panel.remove(); resolve(); }
         });
 
-        showList();
+        if (onlyName) showNames(); else showList();
         document.body.append(panel);
+        if (onlyName) panel.querySelector('[type="submit"]').focus();
     });
 }

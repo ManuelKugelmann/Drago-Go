@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FIRST_PLAYER, addPlayer, canAdd, canRemove, choosePlayer, removePlayer, currentName, isTaken, playersFrom, proposeNames, renameCurrent, saveSuffix, tidyName } from '../src/storage/players-value.js';
+import { FIRST_PLAYER, addPlayer, canAdd, canRemove, choosePlayer, removePlayer, currentName, hasChosenName, isTaken, playersFrom, proposeNames, renameCurrent, saveSuffix, tidyName } from '../src/storage/players-value.js';
 import { MAX_PLAYERS, NAME_LETTERS, PLAYER_ADJECTIVES, PLAYER_ANIMALS } from '../src/data/players.js';
 
 function seeded(seed) {
@@ -83,7 +83,9 @@ test('players: a typed name is tidied up, and nothing but spaces or marks is non
 
 test('players: a new name keeps the player and the save; two of the same name are told apart', () => {
     const two = addPlayer(playersFrom(null, 'Flinker Fuchs'), 'Mia'), renamed = renameCurrent(two, 'Drachenmia');
-    assert.deepEqual(renamed, { current: 'b', list: [{ id: 'a', name: 'Flinker Fuchs' }, { id: 'b', name: 'Drachenmia' }] });
+    assert.deepEqual(renamed, { current: 'b', list: [{ id: 'a', name: 'Flinker Fuchs' }, { id: 'b', name: 'Drachenmia', named: true }] });
+    assert.ok(hasChosenName(renamed) && hasChosenName(two), 'a new player has chosen a name');
+    assert.ok(!hasChosenName(playersFrom(null, 'Flinker Fuchs')), 'the very first one is asked at the first start');
     assert.equal(currentName(two), 'Mia', 'the old record is left alone');
     assert.deepEqual(playersFrom(JSON.parse(JSON.stringify(renamed)), 'x'), renamed, 'and it is read back like that');
     assert.ok(isTaken(two, 'flinker fuchs') && isTaken(two, 'MIA'));

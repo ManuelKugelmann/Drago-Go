@@ -6,7 +6,7 @@ import { emit, on } from './events.js';
 import { makeLasting } from './storage/lasting.js';
 import './storage/players.css';
 import { getPlayers } from './storage/players.js';
-import { currentName } from './storage/players-value.js';
+import { currentName, hasChosenName } from './storage/players-value.js';
 import { daytime } from './map/life.js';
 import { startQuests } from './quests/watch.js';
 import { startKit } from './kit/kit.js';
@@ -49,7 +49,6 @@ app.innerHTML = `
             <button type="button" id="sound" class="secondary" aria-pressed="true">Töne: an</button>
             <button type="button" id="install" class="secondary" hidden>App installieren</button>
             <button type="button" id="games" class="secondary" hidden>Alle Spiele (Test)</button>
-            <button type="button" id="dragons" class="secondary" hidden>Alle Drachen (Test)</button>
         </div>
         <button type="button" id="about" class="start-about">Über das Spiel</button>
         <p class="start-build">Version ${__VERSION__} · Stand ${__BUILD__}</p>
@@ -76,7 +75,7 @@ Promise.all([import('./dragons/canvas.js'), import('./storage/storage.js'), impo
         greeter = first?.friend ?? friends[seed % friends.length];
         growth = growthOf(growthBook[greeter.id]).growth;
         mood = first ? (first.mood === 'sick' ? 'sleepy' : 'curious') : 'happy';
-        app.querySelector('.start-claim').textContent = first ? needLine(greeter.name, first.mood) : `${greeter.name} freut sich auf dich!`;
+        app.querySelector('.start-claim').textContent = first ? needLine(greeter.name, first.mood) : `${greeter.name} freut sich auf dich${hasChosenName(getPlayers()) ? `, ${currentName(getPlayers())}` : ''}!`;
     }
     if (!document.body.contains(stage)) return; // the child was faster and is on the map already
     stage.querySelector('.start-emoji').remove();
@@ -124,15 +123,14 @@ document.getElementById('about').addEventListener('click', async () => {
 });
 
 const pages = { games: () => import('./dev/lineup.js').then((made) => made.openLineup), dragons: () => import('./dev/dragons.js').then((made) => made.openDragons) };
-for (const [name, load] of Object.entries(pages)) {
-    const button = document.getElementById(name);
-    button.hidden = !test;
-    button.addEventListener('click', async () => {
-        guardBack({ onMap: () => {} });
-        (await load())();
-    });
-    if (page === name) button.click();
-}
+const openPage = async (name) => {
+    guardBack({ onMap: () => {} });
+    (await pages[name]())();
+};
+const gamesButton = document.getElementById('games');
+gamesButton.hidden = !test;
+gamesButton.addEventListener('click', () => openPage('games'));
+if (page) openPage(page);
 
 // Who is playing: several children can share one phone, each with their own dragons.
 const playerButton = document.getElementById('player');
