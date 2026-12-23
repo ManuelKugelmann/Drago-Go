@@ -23,14 +23,14 @@ flat = lambda corners: 'M' + 'L'.join(f'{x} {y}' for x, y in corners) + 'Z'
 
 def gem(colour):
     """A cut stone seen from above: a large light face, narrow slanted ones round it, each with its own light."""
-    outer, inner, light, deep = ring(3, 17), ring(14.5, 11), mix(colour, '#ffffff', 0.55), mix(colour, '#2b1f5c', 0.4)
+    outer, inner, light, deep = ring(3, 17), ring(14.5, 11), mix(colour, '#ffffff', 0.55), mix(colour, '#2a2838', 0.4)
     shades = [mix(colour, '#ffffff', 0.5), mix(colour, '#ffffff', 0.12), mix(colour, deep, 0.35), mix(colour, deep, 0.75), deep, mix(colour, deep, 0.6), colour, mix(colour, '#ffffff', 0.72)]  # above, then clockwise
     slants = ''.join(f'<path d="{flat([outer[k], outer[(k + 1) % 8], inner[(k + 1) % 8], inner[k]])}" fill="{shade}" stroke="{mix(shade, "#ffffff", 0.45)}" stroke-width="0.9"/>' for k, shade in enumerate(shades))
     return f'''<linearGradient id="face" x1="0.1" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="{mix(colour, '#ffffff', 0.9)}"/><stop offset="0.55" stop-color="{mix(colour, '#ffffff', 0.66)}"/><stop offset="1" stop-color="{mix(colour, '#ffffff', 0.46)}"/></linearGradient>
         <clipPath id="in"><path d="{flat(inner)}"/></clipPath>{slants}<path d="{flat(inner)}" fill="url(#face)"/>
-        <g clip-path="url(#in)"><path d="M10 52L52 10H66L10 66Z" fill="#fff" opacity="0.4"/><path d="M10 74L74 10H79L10 79Z" fill="#fff" opacity="0.3"/></g>
+        <g clip-path="url(#in)"><path d="M10 52L52 10H66L10 66Z" fill="#fff" opacity="0.24"/><path d="M10 74L74 10H79L10 79Z" fill="#fff" opacity="0.18"/></g>
         <path d="{flat(inner)}" fill="none" stroke="#fff" stroke-width="1.6" opacity="0.85"/>
-        <path d="M17 8L19 13.5L25 15.5L19 17.5L17 23L15 17.5L9 15.5L15 13.5Z" fill="#fff"/>
+        <path d="M17 8L19 13.5L25 15.5L19 17.5L17 23L15 17.5L9 15.5L15 13.5Z" fill="#fff" opacity="0.75"/>
         <path d="{flat(outer)}" fill="none" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>'''
 
 EDGE = 'M48 3C72 1 90 7 95 24C100 42 97 62 94 76C89 93 70 97 49 97C27 98 11 94 6 77C1 60 0 41 6 25C12 8 27 4 48 3Z'
@@ -63,8 +63,8 @@ def carved(stone):
     rgb = pixels[..., :3] * (1 - 0.72 * small(groove)) + (255 - pixels[..., :3]) * 0.6 * small(lit)
     return Image.fromarray(np.concatenate([rgb.clip(0, 255), pixels[..., 3:]], -1).round().astype(np.uint8), 'RGBA')
 
-GEMS = {'gem-0': '#58b2ee', 'gem-1': '#ab8bf0', 'gem-2': '#f58cb4', 'gem-pick': '#ffb91f', 'gem-good': '#74c944'}  # one for each board of a run; chosen; a hint
-SLABS = {'river-back': ('#7d9db0', False), 'river': ('#ecd9b4', True), 'river-blue': ('#a9d4e6', True), 'river-good': ('#a5d67c', True), 'river-dim': ('#c9bdae', True)}  # not slab-*: those are the field stones of the answers (paint-stones.py)
+GEMS = {'gem-0': '#6699b5', 'gem-1': '#9480b0', 'gem-2': '#c08088', 'gem-pick': '#d99a2b', 'gem-good': '#86a656'}  # colours of real stones: one for each board of a run; chosen; a hint, moss green like every "right"
+SLABS = {'river-back': ('#7d9db0', False), 'river': ('#ecd9b4', True), 'river-blue': ('#a8c3cc', True), 'river-good': ('#a6ba78', True), 'river-dim': ('#c9bdae', True)}  # not slab-*: those are the field stones of the answers (paint-stones.py)
 
 if __name__ == '__main__':
     pictures = painted([*((name, gem(colour)) for name, colour in GEMS.items()), *((name, slab(*how)) for name, how in SLABS.items())], PX)

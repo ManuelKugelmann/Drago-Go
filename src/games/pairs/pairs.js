@@ -1,5 +1,5 @@
-// "Drachen-Paare" screen: a board of face-down cards. Two cards are turned; if they belong together they
-// stay open, otherwise both are shown for a moment and turn back. The rule and the turns to reach stay in sight.
+// "Drachen-Paare" screen: a board of flat stones that lie face down (in the code they are still called cards). Two are
+// turned; if they belong together they stay open, otherwise both are shown for a moment and turn back. The rule and the turns to reach stay in sight.
 import './pairs.css';
 import { showFitted } from '../fit.js';
 import { closed } from '../../storage/learned.js';
@@ -34,7 +34,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         button.type = 'button';
         button.className = `pairs-card pairs-${card.side}`;
         button.dataset.index = index;
-        button.setAttribute('aria-label', `Karte ${index + 1}, verdeckt`);
+        button.setAttribute('aria-label', `Stein ${index + 1}, verdeckt`);
         return button;
     });
     grid.append(...buttons);
@@ -55,7 +55,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         button.style.fontSize = '';
         button.classList.remove('open', 'miss');
         button.classList.add('closed'); // turns over, so it is seen going back
-        button.setAttribute('aria-label', `Karte ${index + 1}, verdeckt`);
+        button.setAttribute('aria-label', `Stein ${index + 1}, verdeckt`);
     }
 
     function end() {
@@ -99,7 +99,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
     });
 
     stage.append(rule, count, grid);
-    say('Dreh zwei Karten um und merk dir, wo sie liegen!');
-    teach.point(buttons[0], 'Tippe zwei Karten an und dreh sie um.'); // what belongs together stands in the rule line below
+    say('Dreh zwei Steine um und merk dir, wo sie liegen!');
+    teach.point(buttons[0], 'Tippe zwei Steine an und dreh sie um.'); // what belongs together stands in the rule line below
     showCount();
 }

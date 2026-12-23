@@ -68,7 +68,7 @@ function groupedPairs(random, groups, count, fits) {
 
 const MODES = {
     maths: (random, grade, count, closed) => ({
-        prompt: 'Welche Karten gehören zusammen? Aufgabe und Ergebnis!',
+        prompt: 'Welche Steine gehören zusammen? Aufgabe und Ergebnis!',
         same: { ask: 'Das sind zwei Aufgaben. Such ein Ergebnis dazu!', answer: 'Das sind zwei Ergebnisse. Such eine Aufgabe dazu!' },
         pairs: mathsPairs(random, grade, count, closed),
     }),

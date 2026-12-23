@@ -56,6 +56,7 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
         grid.style.setProperty('--size', board.size);
         grid.dataset.mode = board.mode;
         grid.dataset.size = board.size;
+        grid.dataset.gem = index % 3; // every board of a run has stones of its own colour
         buttons = Array.from({ length: board.size * board.size }, (_, cell) => {
             const button = document.createElement('button');
             button.type = 'button';
