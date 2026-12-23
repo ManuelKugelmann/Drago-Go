@@ -48,7 +48,7 @@
     font-weight: 700;
     line-height: 1.15;
     text-align: center;
-    animation: world-wish 3.2s ease-in-out infinite;
+    animation: world-wish 3.2s ease-in-out 4; /* then it rests: every moving piece has the page styled anew for each picture */
 }
 .world-wishes .world-wish:nth-child(2) { margin-top: 12px; animation-delay: -1.1s; }
 .world-wishes .world-wish:nth-child(3) { animation-delay: -2.2s; }

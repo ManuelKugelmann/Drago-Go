@@ -41,14 +41,6 @@ function groundAhead(picture) {
 }
 const fadesAt = ({ eye, fov, horizon }) => eye[2] - eye[1] / (2 * (FADE - horizon) * Math.tan((fov * Math.PI) / 360));
 
-const cropped = (picture, share) => {
-    const canvas = document.createElement('canvas'), { naturalWidth: wide, naturalHeight: tall } = picture, away = Math.round(wide * share);
-    canvas.width = wide - 2 * away;
-    canvas.height = tall;
-    canvas.getContext('2d').drawImage(picture, -away, 0);
-    return Object.assign(canvas, { naturalWidth: canvas.width, naturalHeight: tall });
-};
-
 // The painting on the floor, the far end and the rising sides of a valley.
 function buildValley(stage, world, picture) {
     const { sides, wall } = world.picture, near = world.picture.eye[2] - 0.5, projector = projectorOf(world.picture, picture);
@@ -130,7 +122,7 @@ export async function createWorldStage(canvas, world, arrival) {
     const names = [ground.art, ...(world.room ? [world.room.floor.art] : []), world.frame.art, ...world.things.map((thing) => thing.art)];
     const pictures = new Map(await Promise.all(names.map(async (name) => [name, await loadPicture(name)])));
     await arrival;
-    const painting = pictures.get(ground.art), picture = painting && ground.crop ? cropped(painting, ground.crop) : painting;
+    const picture = pictures.get(ground.art);
     const stage = picture && createStage(canvas);
     if (!stage) return null;
     canvas.style.background = ground.shade;

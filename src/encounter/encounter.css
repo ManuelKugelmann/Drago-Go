@@ -21,7 +21,6 @@
         radial-gradient(120% 34% at 30% 47%, var(--scene-ground) 0 60%, transparent 61%),
         radial-gradient(140% 40% at 85% 52%, var(--scene-ground) 0 60%, transparent 61%),
         linear-gradient(var(--sky-top), var(--sky-low) 40%, var(--scene-ground) 46%);
-    animation: encounter-breathe 26s ease-in-out infinite alternate;
 }
 
 /* the light of the evening and the night on it */
@@ -35,46 +34,10 @@
 /* The place in depth; the dragon is drawn there, its own canvas stays where it stands with the child, unseen. */
 .encounter-stage { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .encounter-stage[hidden] { display: none; }
-.encounter-deep .encounter-backdrop { visibility: hidden; animation: none; }
+.encounter-deep .encounter-backdrop { visibility: hidden; }
 .encounter-deep .encounter-picture { opacity: 0; }
 
-.encounter-motes span {
-    position: absolute;
-    border-radius: 50%;
-    background: var(--mote, #fff);
-    opacity: 0;
-    animation: encounter-drift linear infinite;
-}
-
-.encounter-motes.rise span { animation-name: encounter-rise; }
-
-.encounter-motes.fall span { animation-name: encounter-fall; }
-
-.light-scenes .encounter-motes { display: none; }
-
-@keyframes encounter-breathe {
-    from { transform: scale(1) translate3d(-1%, 0, 0); }
-    to { transform: scale(1.05) translate3d(1%, -1%, 0); }
-}
-
-@keyframes encounter-drift {
-    0% { transform: translate3d(-30px, 0, 0); opacity: 0; }
-    20%, 80% { opacity: 0.75; }
-    50% { transform: translate3d(40px, -14px, 0); }
-    100% { transform: translate3d(110px, 6px, 0); opacity: 0; }
-}
-
-@keyframes encounter-rise {
-    0% { transform: translate3d(0, 60px, 0); opacity: 0; }
-    20%, 70% { opacity: 0.8; }
-    100% { transform: translate3d(16px, -120px, 0); opacity: 0; }
-}
-
-@keyframes encounter-fall {
-    0% { transform: translate3d(0, -60px, 0); opacity: 0; }
-    20%, 80% { opacity: 0.85; }
-    100% { transform: translate3d(-22px, 150px, 0); opacity: 0; }
-}
+.encounter-motes { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 .encounter-picture { position: absolute; pointer-events: none; }
 
@@ -230,6 +193,5 @@
 .encounter-done[hidden] { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-    .encounter-backdrop, .encounter-bubble.pop, .encounter-task { animation: none; }
-    .encounter-motes { display: none; }
+    .encounter-bubble.pop, .encounter-task { animation: none; }
 }

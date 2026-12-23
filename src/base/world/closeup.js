@@ -20,6 +20,7 @@ const SWAY_SECONDS = 9; // the camera drifts slowly to and fro, so the depth is 
 const LIVE_ASPECT = 1.5;
 const EDGE = 8; // px that stay free around the bubbles
 const PICTURE_GAP = 14; // ms from picture to picture at least: about sixty a second, also on a faster screen
+const NARROW = 190; // px a bubble needs, so that its lines do not break after every word
 const FADE_MS = 300; // as .world in world.css
 const SUN = { day: 1, dusk: 0.65, night: 0.35 }; // how full the magic sun is
 
@@ -67,11 +68,12 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
         node.classList.toggle('world-low', low);
         if (low) { // a phone on its side: the bubble before it, the wishes behind it
             const beside = height * 0.75, middle = (each) => `${Math.max(EDGE, (node.clientHeight - each.offsetHeight) / 2)}px`;
-            bubble.style.width = `${Math.min(300, x - beside - out.offsetLeft - out.offsetWidth - EDGE)}px`;
-            bubble.style.left = `${x - beside - bubble.offsetWidth / 2}px`;
+            const right = x - beside, besideOut = right - out.offsetLeft - out.offsetWidth - EDGE, under = besideOut < NARROW; // too narrow beside the way out: under it
+            bubble.style.width = `${Math.min(300, under ? right - EDGE : besideOut)}px`;
+            bubble.style.left = `${right - bubble.offsetWidth / 2}px`;
             row.style.left = `${x + beside}px`;
             fitWords(row);
-            bubble.style.top = middle(bubble);
+            bubble.style.top = under ? `max(${top}px, ${middle(bubble)})` : middle(bubble);
             row.style.top = middle(row);
             return;
         }

@@ -5,7 +5,7 @@
 //   its painter "stood" (eye), so the camera can move through it. horizon: the height of the eye in the picture
 //   (0 top .. 1 bottom), fov: how wide it sees, in degrees (a narrower eye makes a deeper world). sides: how the ground rises
 //   to the right (and mirrored to the left), as points [out, up] from the edge of the flat path; wall: where the far end stands,
-//   shade: the colour of what the painting leaves open. crop: this share of it is cut off at both sides.
+//   shade: the colour of what the painting leaves open.
 // room: instead of `picture`, a painting without a way into the depth: it stands upright as the back wall (wall: its z,
 //   height: how high it is there) and goes on as its own mirror image at both sides. floor: { art, shade }, a picture
 //   laid out on the floor, darkened to that colour.
@@ -32,10 +32,10 @@ export const WORLDS = {
             front: [-0.06, 0, -3.9],
         },
     },
-    // a valley under the rock where the fruit trees grow
+    // a hill in the evening sun where the fruit trees grow
     pantry: {
-        picture: { art: 'game-ember', eye: [0, 3.4, 6], fov: 58, horizon: 0.305, crop: 0.09, sides: [[15, 0], [22, 1], [26, 40]], wall: -45, shade: '#4c6a4c' },
-        sun: { at: [0, 5.2, -43], size: 11, colour: '#ffb35c', full: [1.36, 1.26, 1.1], asleep: [0.62, 0.66, 0.92], sparks: 14 },
+        picture: { art: 'start-dusk', eye: [0, 2.4, 6], fov: 58, horizon: 0.5, sides: [[12, 0], [18, 1], [24, 40]], wall: -40, shade: '#4c5a3c' },
+        sun: { at: [2.4, 4.4, -39], size: 8, colour: '#ffb35c', full: [1.02, 1.04, 1.04], asleep: [0.58, 0.63, 0.9], sparks: 14 },
         frame: { art: 'base/arch', z: 4, width: 11.5, height: 9, y: -0.5 },
         things: [
             { art: 'sprites/tree-apple', x: -3.4, z: -9.5, height: 4.6 },

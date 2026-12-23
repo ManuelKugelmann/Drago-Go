@@ -12,12 +12,12 @@ const meet = (a, b) => a.x < b.x + b.width + APART && b.x < a.x + a.width + APAR
 
 /**
  * All signs at once. signs: [{ x, y, width, height, middle }], middle: where their thing stands; taken: boxes that are in the way.
- * -> for each its shift in px, or null: its thing is out of sight, or there is no free place for it.
+ * -> for each its shift in px, or null: its thing is out of sight, the sign would hang above the screen, or there is no free place for it.
  */
 export function placeSigns(signs, view, taken = []) {
     const boxes = [...taken];
     return signs.map((sign) => {
-        if (sign.middle < 0 || sign.middle > view) return null;
+        if (sign.middle < 0 || sign.middle > view || sign.y < 0) return null;
         const shift = shiftInto(sign, view), box = { ...sign, x: sign.x + shift };
         if (boxes.some((other) => meet(box, other))) return null;
         boxes.push(box);
