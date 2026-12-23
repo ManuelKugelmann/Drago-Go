@@ -31,7 +31,9 @@ test('every world names what it is made of, and nothing stands in the way of the
         assert.ok(Boolean(world.picture) !== Boolean(world.room), `${id}: a painted valley or a room`);
         const { flight, things, others } = world, wall = (world.picture ?? world.room).wall;
         assert.ok(flight.nest[2] > wall && flight.front[2] > flight.nest[2], id);
-        for (const { art, x, z, hang } of things) if (!hang) assert.ok(Math.abs(x) > 1.2 && z > wall, `${id}: ${art} stands on the way`);
+        // only something small may stand on its way: before its toes, where it comes to a halt
+        const byFeet = ({ z, height }) => height < 0.4 && z > flight.front[2] && z < flight.front[2] + 0.4;
+        for (const thing of things) if (!thing.hang) assert.ok((Math.abs(thing.x) > 1.2 || byFeet(thing)) && thing.z > wall, `${id}: ${thing.art} stands on the way`);
         assert.equal(others.length, 2, id);
     }
 });

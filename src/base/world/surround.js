@@ -8,16 +8,16 @@ const INK = '#1b110d';
 const STONES = 6.5; // one picture of the rock covers so much
 const BROWN = '#80615c', DARK = '#1c1211';
 
-function canvasOf(width, height) {
+export function canvasOf(width, height) {
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(width * FINE);
     canvas.height = Math.round(height * FINE);
     return canvas;
 }
 
-// The rock with nothing on it, in the brown of the arch.
-function bare(width, height, rock) {
-    const canvas = canvasOf(width, height), ctx = canvas.getContext('2d'), size = STONES * FINE;
+/** The rock with nothing on it, in the brown of the arch. stones: how much of the world one picture of it covers */
+export function bare(canvas, rock, stones = STONES) {
+    const ctx = canvas.getContext('2d'), size = stones * FINE;
     ctx.fillStyle = '#8a7563';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     if (rock) for (let x = 0; x < canvas.width; x += size) for (let y = 0; y < canvas.height; y += size) ctx.drawImage(rock, x, y, size, size);
@@ -28,7 +28,7 @@ function bare(width, height, rock) {
     return canvas;
 }
 
-function fade(ctx, [x0, y0, x1, y1], stops) {
+export function fade(ctx, [x0, y0, x1, y1], stops) {
     const tone = ctx.createLinearGradient(x0 * FINE, y0 * FINE, x1 * FINE, y1 * FINE);
     for (const [at, colour] of stops) tone.addColorStop(at, colour);
     ctx.fillStyle = tone;
@@ -36,11 +36,11 @@ function fade(ctx, [x0, y0, x1, y1], stops) {
 }
 const SINK = [[0, `${DARK}00`], [1, DARK]];
 
-// Rounded stones end on the ground, with an ink line, as the arch does. y: world units from the top of the canvas.
-function foot(ctx, y) {
+/** Rounded stones end on the ground, with an ink line, as the arch does. y: world units from the top of the canvas; out: how wide it is. */
+export function foot(ctx, y, out = OUT) {
     const line = new Path2D(), below = new Path2D();
     line.moveTo(0, y * FINE);
-    for (let x = 0, i = 0; x < OUT; i++) {
+    for (let x = 0, i = 0; x < out; i++) {
         const wide = 1.1 + ((i * 5) % 4) * 0.35;
         line.quadraticCurveTo((x + wide / 2) * FINE, (y + 0.22 + ((i * 3) % 4) * 0.09) * FINE, (x + wide) * FINE, y * FINE);
         x += wide;
@@ -59,7 +59,7 @@ function foot(ctx, y) {
 
 // Beside the arch, as seen on the right; the left one is painted the same way and laid turned round.
 function beside(arch, { width, height }, rock, side) {
-    const canvas = bare(OUT, UP + height, rock), rim = canvasOf(RIM, UP + height), ctx = rim.getContext('2d');
+    const canvas = bare(canvasOf(OUT, UP + height), rock), rim = canvasOf(RIM, UP + height), ctx = rim.getContext('2d');
     for (const over of [1, -1]) { // beside it, and once more turned over in the corner above
         ctx.setTransform(side < 0 ? FINE : -FINE, 0, 0, over * FINE, side < 0 ? 0 : width * FINE, UP * FINE);
         ctx.drawImage(arch, 0, 0, width, height);
@@ -76,7 +76,7 @@ function beside(arch, { width, height }, rock, side) {
 }
 
 function above(arch, { width, height }, rock) {
-    const canvas = bare(width, UP, rock), rim = canvasOf(width, UP), ctx = rim.getContext('2d');
+    const canvas = bare(canvasOf(width, UP), rock), rim = canvasOf(width, UP), ctx = rim.getContext('2d');
     ctx.setTransform(FINE, 0, 0, -FINE, 0, UP * FINE);
     ctx.drawImage(arch, 0, 0, width, height);
     ctx.resetTransform();

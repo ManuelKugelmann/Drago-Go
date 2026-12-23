@@ -3,7 +3,6 @@
 // eye moves, near things pass far ones. The painted floor lies exactly in the plane y = 0. Pure.
 
 const FAR = 70; // where the sky hangs, world units from the eye
-const BELOW = 0.2; // so much of the floor goes on past the lower edge, as its own mirror image
 
 /** The numbers of a layer, as the file has them (base64, a byte each). */
 export const unpackLayer = (text) => Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
@@ -23,10 +22,11 @@ const mirrored = (i, count) => { const j = ((i % (2 * count)) + 2 * count) % (2 
 /**
  * One layer as triangles. relief: { horizon, slope, columns, rows }; near: the layer's numbers, 0 (far) .. 255 (near), a row after the other,
  * (columns + 1) x (rows + 1) of them; hung: of hangRelief; eye: [x, y, z] where it rests. holes: a layer that is only somewhere;
- * places without anything near are left out; sides: so much of the width goes on past each side, as its own mirror image. -> { positions, uvs }
+ * places without anything near are left out; sides, below: so much of the width and of the
+ * height goes on past the edges, as its own mirror image. -> { positions, uvs }
  */
-export function reliefMesh({ horizon, slope, columns, rows }, near, { wide, high, low }, eye, { holes = false, sides = 0 } = {}) {
-    const extra = Math.ceil(columns * sides), under = Math.ceil(rows * BELOW), positions = [], uvs = [];
+export function reliefMesh({ horizon, slope, columns, rows }, near, { wide, high, low }, eye, { holes = false, sides = 0, below = 0 } = {}) {
+    const extra = Math.ceil(columns * sides), under = Math.ceil(rows * below), positions = [], uvs = [];
     const nearAt = (c, r) => near[mirrored(r, rows) * (columns + 1) + mirrored(c, columns)] / 255;
     // On the floor nearness grows evenly with the row; that gives the distance for every number.
     const perUnit = (high * low) / (slope * eye[1] * eye[2]);

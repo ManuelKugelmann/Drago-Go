@@ -14,18 +14,26 @@ from PIL import Image
 from transformers import AutoModelForDepthEstimation
 
 ART, HERE = Path(__file__).parent.parent / 'public' / 'art', Path(__file__).parent
-FLOOR = {  # between which columns (shares of the width) the floor lies open
-    'forest': (0.42, 0.66), 'water': (0.4, 0.95), 'ice': (0.35, 0.65), 'fire': (0.35, 0.65),
-    'desert': (0.4, 0.9), 'mountain': (0.2, 0.8), 'meadow': (0.3, 0.6), 'town': (0.2, 0.8),
+# floor: between which columns (shares of the width) the floor lies open; art: the painting, where it is not encounter-<place>;
+# covered: the floor can only be seen once the near things are gone; own: what the near things leave open stays the painting's own; below: what lies behind is a valley far below, so much nearer it looks than it is
+HILL = dict(floor=(0.2, 0.7), below=4)
+PLACES = {
+    'forest': dict(floor=(0.42, 0.66)), 'water': dict(floor=(0.4, 0.95)), 'ice': dict(floor=(0.35, 0.65)), 'fire': dict(floor=(0.35, 0.65)),
+    'desert': dict(floor=(0.4, 0.9)), 'mountain': dict(floor=(0.2, 0.8)), 'meadow': dict(floor=(0.3, 0.6)), 'town': dict(floor=(0.2, 0.8)),
+    'nests': dict(art='world-nests', floor=(0.44, 0.58), own=True), 'book': dict(art='book', floor=(0.35, 0.65), covered=True),
+    'start': dict(art='start', **HILL), 'start-dusk': dict(art='start-dusk', **HILL), 'start-night': dict(art='start-night', **HILL),
 }
 COLUMNS, ROWS = 48, 84
+TONED = 40     # px: so far the painting's light reaches into the part painted anew
 NARROW = 0.3   # of the width: what is narrower stands upright, all of it at one distance
 SMOOTH = 14    # px: over this much the near things' own distances are evened out; a blade of grass would else be torn into steps
-STANDS_OUT = 0.05  # so much nearer than what is behind it belongs to the near things
+STANDS_OUT = 0.05  # so much nearer than what is behind it belongs to the near things, where it is painted differently;
+CLEARLY = 0.2      # so much nearer even where both have the same colour
 LONG = 1036    # longer side of what the model is shown
 MEAN, STD = np.array([0.485, 0.456, 0.406]), np.array([0.229, 0.224, 0.225])
 
 
+def art_of(place): return PLACES[place].get('art', f'encounter-{place}')
 def square(size): return np.ones((size, size), np.uint8)
 
 
@@ -64,7 +72,7 @@ def floor_of(near, columns):
 
 def near_things(painting, near, behind, differs):
     """-> how solid the near layer is, and its nearness where narrow things stand upright"""
-    core = cv2.morphologyEx(((near - behind > STANDS_OUT) & (differs > 8)).astype(np.uint8), cv2.MORPH_CLOSE, square(9))
+    core = cv2.morphologyEx((((near - behind > STANDS_OUT) & (differs > 8)) | (near - behind > CLEARLY)).astype(np.uint8), cv2.MORPH_CLOSE, square(9))
     count, label, stats, _ = cv2.connectedComponentsWithStats(core)
     keep, near = np.zeros(core.shape, bool), near.copy()
     for i in range(1, count):
@@ -78,10 +86,24 @@ def near_things(painting, near, behind, differs):
     return np.clip((edge - 0.35) / 0.4, 0, 1) * cv2.dilate(keep.astype(np.uint8), square(5)), near
 
 
+def flattened(near, horizon, slope):
+    """What lies almost in the floor lies in it: feet stand on it, and other pieces of floor meet it."""
+    floor = slope * (np.arange(near.shape[0])[:, None] / near.shape[0] - horizon)
+    off = near - floor
+    return np.where(floor > 0.05, floor + off * np.clip((np.abs(off) - 0.03) / 0.04, 0, 1), near)
+
+
 def evened(values, known):
     """Blurred inside its own edge only."""
     share = cv2.GaussianBlur(known.astype(np.float32), (0, 0), SMOOTH)
     return np.where(share > 0.01, cv2.GaussianBlur(np.where(known, values, 0).astype(np.float32), (0, 0), SMOOTH) / np.maximum(share, 0.01), values)
+
+
+def toned(plate, painting, gone):
+    """The plate in the light of the painting: as much brighter or darker, colour by colour, as the painting is around there."""
+    seen = (1 - gone)[..., None].astype(np.float32)
+    near_by = lambda picture: cv2.GaussianBlur(picture * seen, (0, 0), TONED) + 0.02 * cv2.GaussianBlur(picture, (0, 0), 4 * TONED)
+    return (plate * np.clip(near_by(painting) / np.maximum(near_by(plate), 1e-3), 0.6, 1.6)).clip(0, 255)
 
 
 def spread(values, known):
@@ -107,12 +129,12 @@ def calmed(place, picture):
     spec = importlib.util.spec_from_file_location('ground_colours', HERE / 'ground-colours.py')
     ground = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ground)
-    how = ground.PICTURES.get(f'encounter-{place}')
+    how = ground.PICTURES.get(art_of(place))
     return ground.calmer(picture, **how).convert('RGB') if how else picture
 
 
 def cut(model, folder, place):
-    picture = Image.open(ART / f'encounter-{place}.webp').convert('RGB')
+    picture = Image.open(ART / f'{art_of(place)}.webp').convert('RGB')
     plate = calmed(place, Image.open(folder / 'out' / f'{place}-behind.png').convert('RGB').resize(picture.size))
     painting = np.asarray(picture, np.float32)
     plate = laid_over(painting, np.asarray(plate, np.float32))
@@ -121,10 +143,15 @@ def cut(model, folder, place):
     near, behind = near / top, behind / top
     differs = cv2.GaussianBlur(np.abs(painting - plate).mean(2), (0, 0), 3)
     behind = np.polyval(np.polyfit(behind[differs < 9], near[differs < 9], 1), behind)  # both by the same measure
-    horizon, slope = floor_of(near, FLOOR[place])
+    horizon, slope = floor_of(behind if PLACES[place].get('covered') else near, PLACES[place]['floor'])
+    behind = behind / PLACES[place].get('below', 1)
     solid, near = near_things(painting, near, behind, differs)
     sure = cv2.erode((solid > 0.6).astype(np.uint8), square(3)) > 0
     near = spread(evened(near, sure), sure)
+    if PLACES[place].get('own'):
+        gone = cv2.GaussianBlur(cv2.dilate((solid > 0.02).astype(np.uint8), square(9)).astype(np.float32), (0, 0), 3)
+        plate = painting * (1 - gone[..., None]) + toned(plate, painting, gone) * gone[..., None]
+    if 'below' not in PLACES[place]: behind = flattened(behind, horizon, slope)
     there = knots(cv2.dilate((solid > 0.02).astype(np.uint8), square(29)))
     front = np.dstack([painting, solid * 255]).astype(np.uint8)
     front[front[..., 3] == 0] = 0  # what is not seen needs no room
@@ -139,4 +166,4 @@ def cut(model, folder, place):
 if __name__ == '__main__':
     folder = Path(sys.argv[1])
     model = AutoModelForDepthEstimation.from_pretrained(folder / 'depth-anything-v2-small', local_files_only=True).cuda().eval()
-    for place in sys.argv[2:] or FLOOR: cut(model, folder, place)
+    for place in sys.argv[2:] or PLACES: cut(model, folder, place)

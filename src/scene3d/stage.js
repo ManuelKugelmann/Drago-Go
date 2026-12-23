@@ -135,7 +135,7 @@ function program(gl, vertex, fragment) {
  *   mesh(key, { positions, uvs, colors }, picture, { soft })   triangles of any shape; colors: four numbers a corner, multiplied
  *                                    with the picture (none: plain white). A picture whose sides are powers of two is repeated.
  *                                    soft: see-through, laid over everything solid in the order they were made;
- *                                    front: things with soft edges that stand before the rest: only they cover sheets that are `onTop`;
+ *                                    edges: solid, with soft edges; front: these stand before all the rest: only they cover sheets that are `onTop`;
  *                                    glow: the picture is light, for soft ones
  *   move(key, [x, y, z])             puts a mesh somewhere else; null takes it out of the picture
  *   air([r, g, b], near, far)        what is farther than `near` fades into this colour, and is gone at `far` (meshes only; sheets have `haze`)
@@ -196,16 +196,16 @@ export function createStage(canvas) {
         gl.enable(gl.DEPTH_TEST);
         const places = [['a_position', 3, 0], ['a_uv', 2, 12], ['a_color', 4, 20]].map(([name, size, from]) => [meshProgram.attribute(name), size, from]);
         for (const [place] of places) gl.enableVertexAttribArray(place);
-        const front = [...meshes.values()].some((one) => one.front && one.at);
-        // what stands in front comes last, first its colours, then once more only for the depth where it is not see-through
-        for (const [soft, inFront, depthOnly] of front ? [[false, false], [true, false], [false, true], [false, true, true]] : [[false, false], [true, false]]) {
-            if (inFront && !depthOnly) gl.clear(gl.DEPTH_BUFFER_BIT);
+        const all = [...meshes.values()].filter((one) => one.at), edged = all.some((one) => one.edges), front = all.some((one) => one.front);
+        // what has soft edges comes last, first its colours, then once more only for the depth where it is not see-through
+        for (const [soft, edges, depthOnly] of edged ? [[false, false], [true, false], [false, true], [false, true, true]] : [[false, false], [true, false]]) {
+            if (front && edges && !depthOnly) gl.clear(gl.DEPTH_BUFFER_BIT);
             gl.depthFunc(soft ? gl.LEQUAL : gl.LESS); // light may lie exactly on what it shines on
-            gl.depthMask(!soft && (!inFront || Boolean(depthOnly)));
+            gl.depthMask(!soft && (!edges || Boolean(depthOnly)));
             gl.colorMask(!depthOnly, !depthOnly, !depthOnly, !depthOnly);
             gl.uniform1f(meshProgram.uniform('u_solid'), depthOnly ? 0.5 : 0);
-            for (const one of meshes.values()) {
-                if (one.soft !== soft || one.front !== inFront || !one.at) continue;
+            for (const one of all) {
+                if (one.soft !== soft || one.edges !== edges) continue;
                 gl.uniform4f(meshProgram.uniform('u_light'), ...(one.glow ? PLAIN : light));
                 gl.uniform1f(meshProgram.uniform('u_glow'), one.glow ? 1 : 0);
                 gl.uniform3f(meshProgram.uniform('u_move'), ...one.at);
@@ -304,7 +304,7 @@ export function createStage(canvas) {
             gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points.flatMap((point, i) => [...point, ...uvs[i]])), gl.STATIC_DRAW);
             panels.set(key, { buffer, texture: textureOf(picture) });
         },
-        mesh(key, { positions, uvs, colors }, picture, { soft = false, front = false, glow = false } = {}) {
+        mesh(key, { positions, uvs, colors }, picture, { soft = false, edges = false, front = false, glow = false } = {}) {
             meshProgram ??= program(gl, MESH_VERTEX, MESH_FRAGMENT);
             const count = positions.length / 3, all = new Float32Array(count * 9);
             for (let n = 0, to = 0; n < count; n++) {
@@ -315,7 +315,7 @@ export function createStage(canvas) {
             const known = meshes.get(key), buffer = known?.buffer ?? gl.createBuffer();
             gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
             gl.bufferData(gl.ARRAY_BUFFER, all, gl.STATIC_DRAW);
-            meshes.set(key, { buffer, count, soft, front, glow, at: known?.at ?? [0, 0, 0], texture: sharedOf(picture) });
+            meshes.set(key, { buffer, count, soft, edges, front, glow, at: known?.at ?? [0, 0, 0], texture: sharedOf(picture) });
         },
         move(key, at) { const one = meshes.get(key); if (one) one.at = at; },
         air(color, near, far) { air = { color, reach: [near, far] }; },

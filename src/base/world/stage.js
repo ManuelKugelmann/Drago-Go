@@ -5,7 +5,9 @@ import { fitted } from '../../scene3d/fitted.js';
 import { camera, project, windowCamera } from '../../scene3d/maths.js';
 import { createStage } from '../../scene3d/stage.js';
 import { cameraOn, dragonOn } from './flight.js';
+import { loadDeep } from './deep.js';
 import { surround } from './surround.js';
+import { threshold } from './threshold.js';
 import { letGo, sizeOf, unpacked } from '../../unpacked.js';
 
 const FOV = (50 * Math.PI) / 180;
@@ -41,7 +43,7 @@ function groundAhead(picture) {
 const fadesAt = ({ eye, fov, horizon }) => eye[2] - eye[1] / (2 * (FADE - horizon) * Math.tan((fov * Math.PI) / 360));
 
 // The painting on the floor, the far end and the rising sides of a valley.
-function buildValley(stage, world, picture) {
+function buildSides(stage, world, picture) {
     const { sides, wall } = world.picture, near = world.picture.eye[2] - 0.5, projector = projectorOf(world.picture, picture);
     const half = sides[0][0], [wide, high] = sides.at(-1);
     stage.surface('floor', [[-half, 0, near], [half, 0, near], [-half, 0, wall], [half, 0, wall]], picture, projector);
@@ -51,8 +53,11 @@ function buildValley(stage, world, picture) {
         const [from, low] = sides[index];
         stage.surface(`side${side}${index}`, [[side * from, low, rise], [side * from, low, wall], [side * out, up, rise], [side * out, up, wall]], picture, projector);
     }
+}
 
-    const from = fadesAt(world.picture), to = world.flight.outside.eye[2];
+// The ground between the painter's feet and the opening.
+function buildAhead(stage, world, picture) {
+    const half = world.picture.sides[0][0], from = fadesAt(world.picture), to = world.flight.outside.eye[2];
     // as wide as the painter sees at the place where the two meet, so path lies on path
     const { eye, fov } = world.picture, reach = (eye[2] - from) * Math.tan((fov * Math.PI) / 360) * shapeOf(picture);
     const ahead = groundAhead(picture), more = Math.ceil((half - reach) / (2 * reach)); // a wide valley: mirrored on to both sides
@@ -119,7 +124,7 @@ function glowOf(colour) {
 export async function createWorldStage(canvas, world, arrival) {
     const ground = world.room ?? world.picture;
     const names = [ground.art, ...(world.room ? [world.room.floor.art] : []), world.frame.art, ROCK, ...world.things.map((thing) => thing.art)];
-    const pictures = new Map(await Promise.all(names.map(async (name) => [name, await loadPicture(name)])));
+    const [deep, ...loaded] = await Promise.all([world.picture && loadDeep(world.picture), ...names.map(async (name) => [name, await loadPicture(name)])]), pictures = new Map(loaded);
     await arrival;
     const picture = pictures.get(ground.art);
     const stage = picture && createStage(canvas);
@@ -129,7 +134,8 @@ export async function createWorldStage(canvas, world, arrival) {
     onScreen.fit(); // before the pictures: a canvas that changes its size waits until the graphics card has taken them all
 
     if (world.room) buildRoom(stage, world.room, picture, pictures.get(world.room.floor.art));
-    else buildValley(stage, world, picture);
+    else if (deep) threshold(stage, pictures.get(ROCK), deep.ends, world.flight.outside.eye[2]);
+    else { buildSides(stage, world, picture); buildAhead(stage, world, picture); }
 
     const frame = pictures.get(world.frame.art);
     if (frame) {
@@ -171,6 +177,7 @@ export async function createWorldStage(canvas, world, arrival) {
         draw(at, sway = 0, { sun: strength = 1, seconds = 0 } = {}) {
             shine(strength, seconds);
             onScreen.fit();
+            deep?.hang(stage, canvas.width / canvas.height);
             view = camera({ ...cameraOn(world.flight, at, sway), fovY: FOV, aspect: canvas.width / canvas.height });
             spot = dragonOn(world.flight, at).at;
             if (live?.width) {
@@ -186,6 +193,6 @@ export async function createWorldStage(canvas, world, arrival) {
             const y = (value) => ((1 - value) / 2) * canvas.clientHeight;
             return { x: ((foot.x + 1) / 2) * canvas.clientWidth, y: y(foot.y), height: y(foot.y) - y(head.y) };
         },
-        leave() { onScreen.leave(); stage.dispose(); pictures.forEach(letGo); },
+        leave() { onScreen.leave(); stage.dispose(); pictures.forEach(letGo); deep?.letGo(); },
     };
 }

@@ -1,9 +1,10 @@
 // The painting behind a meeting: a body with depth where scripts/cut-places.py has made one (public/art/deep/), else the flat painting on the
 // floor and on a far wall. Either way it lies on the floor y = 0 and is, seen from where the eye rests, as it was painted.
-import { artPath, numbersPath } from '../art.js';
+import { artPath } from '../art.js';
 import { STAGE } from '../data/meetings.js';
+import { bodyNumbers, bodyPictures, hangBody, letBodyGo } from '../scene3d/body.js';
 import { windowCamera } from '../scene3d/maths.js';
-import { hangRelief, reliefMesh, unpackLayer } from '../scene3d/relief.js';
+import { hangRelief } from '../scene3d/relief.js';
 import { letGo, sizeOf, unpacked } from '../unpacked.js';
 
 const FLOOR_WIDE = 40; // how far floor and wall go to each side, world units
@@ -13,21 +14,15 @@ const TALLEST = 6.6; // the painting is at least so high in the plane of the dra
 const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide / tall; };
 
 async function loadBody(id, seen) {
-    try {
-        const numbers = await (await fetch(numbersPath(`deep/${id}`))).json(); // the knots of the net are as far apart to the side as down
-        const hung = hangRelief(numbers, { eye: STAGE.eye, top: STAGE.tallest, bottom: STAGE.lowest, aspect: numbers.columns / numbers.rows, least: TALLEST });
-        if (seen > hung.wide * MIRRORED) return null;
-        const [near, behind] = await Promise.all(['near', 'behind'].map((layer) => unpacked(artPath(`deep/${id}-${layer}`))));
-        return { numbers, near, behind, hung };
-    } catch { return null; }
+    const numbers = await bodyNumbers(id), hung = numbers && hangRelief(numbers, { eye: STAGE.eye, top: STAGE.tallest, bottom: STAGE.lowest, aspect: numbers.aspect, least: TALLEST });
+    const pictures = hung && seen <= hung.wide * MIRRORED ? await bodyPictures(id) : null;
+    return pictures && { numbers, pictures, hung };
 }
 
+const BELOW = 0.2; // of its height
 const SPARE = 0.25; // of the painting's width, past each edge of the window: the eye moves, and what is far moves with it
-function hangBody(stage, { numbers, near, behind, hung }, lamps, seen) {
-    const sides = Math.max(0, seen / hung.wide - 1) / 2 + SPARE, far = reliefMesh(numbers, unpackLayer(numbers.behind), hung, STAGE.eye, { sides });
-    stage.mesh('behind', far, behind);
-    if (lamps) stage.mesh('lamps', far, lamps, { soft: true, glow: true });
-    stage.mesh('near', reliefMesh(numbers, unpackLayer(numbers.near), hung, STAGE.eye, { sides, holes: true }), near, { front: true });
+function hangDeep(stage, { numbers, pictures, hung }, lamps, seen) {
+    hangBody(stage, numbers, pictures, { hung, eye: STAGE.eye, sides: Math.max(0, seen / hung.wide - 1) / 2 + SPARE, below: BELOW, lamps, front: true });
     return hung.wide;
 }
 
@@ -64,7 +59,7 @@ export async function loadBackdrop(id, art, seen) {
     return {
         deep: Boolean(body),
         hang(stage, { floor, lamps }) {
-            again = body && (() => hangBody(stage, body, lamps, hungFor));
+            again = body && (() => hangDeep(stage, body, lamps, hungFor));
             return body ? again() : hangFlat(stage, painting, floor, lamps);
         },
         widen(now) {
@@ -72,6 +67,6 @@ export async function loadBackdrop(id, art, seen) {
             hungFor = now;
             again?.();
         },
-        letGo() { for (const picture of [painting, body?.near, body?.behind]) if (picture) letGo(picture); },
+        letGo() { if (body) letBodyGo(body.pictures); else letGo(painting); },
     };
 }
