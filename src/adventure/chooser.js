@@ -9,6 +9,7 @@ import { WORLD } from '../data/world.js';
 import { dragonReady } from '../dragons/canvas.js';
 import { daytime } from '../map/life.js';
 import { artNames, loadPictures } from './art.js';
+import { asSignpost } from '../signpost.js';
 import { pathNextTo, pathTo } from './path.js';
 import { placeArt } from './placeMark.js';
 import { thingAt } from './rules.js';
@@ -236,7 +237,8 @@ export function chooseLevel(places, friend, map, { at, picture }) {
         document.addEventListener('keydown', onKey);
         document.addEventListener('keyup', onKeyUp);
         window.addEventListener('blur', onKeyUp);
-        root.querySelector('.adventure-close').addEventListener('click', () => leave(null));
+        asSignpost(root.querySelector('.adventure-close'));
+    root.querySelector('.adventure-close').addEventListener('click', () => leave(null));
 
         document.body.append(root);
         wakeDragon(scene, root, friend, () => { if (!walk.busy()) draw(); });

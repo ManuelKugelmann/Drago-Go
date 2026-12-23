@@ -2,7 +2,9 @@
    lie the places' buttons with their wooden signs. */
 .chooser-world { position: absolute; inset: 0; }
 .chooser-places { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; overflow: hidden; }
-.chooser .adventure-header h2 { font-size: 1.4rem; }
+/* the map needs no name over it: the word is read out, the wooden sign in the corner is the way back */
+.chooser .adventure-header { justify-content: flex-end; }
+.chooser .adventure-header h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* a spot: as large as its picture, at least 48 px; nothing of its own is seen but the sign and, for the next place, a ring */
 .chooser-place {
     position: absolute;

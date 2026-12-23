@@ -48,6 +48,7 @@ export function drawLight(scene, canvas, dragon, place = fromAbove(scene)) {
     ctx.globalCompositeOperation = 'lighten';
     for (const glow of [...glows, { ...dragon, ...light.pool }]) {
         const { x, y, reach, flat } = place(glow);
+        if (!(reach > 0)) continue; // behind the eye: at a slant that is what lies below the lower edge of a long level
         ctx.setTransform(1 / COARSE, 0, 0, flat / COARSE, x / COARSE, y / COARSE);
         pool(ctx, 0, 0, reach, glow.color);
     }

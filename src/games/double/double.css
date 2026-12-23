@@ -139,7 +139,7 @@
 .double-answers button { transition: opacity 0.15s; }
 .double-answers.waiting button { pointer-events: none; opacity: 0.7; } /* not yet: ARMED in double.js */
 .double-answers button:disabled { opacity: 1; border-image: var(--frame-plain); background: var(--paper) padding-box; color: rgb(58 36 24 / 0.7); }
-.double-answers button.right:disabled { outline: 3px solid #5fd08f; border-image: var(--frame-main-good); background: #a9d67c padding-box; color: #3a2418; }
+.double-answers button.right:disabled { outline: 3px solid #8fae5d; border-image: var(--frame-main-good); background: #a9d67c padding-box; color: #3a2418; }
 .double-answers button.wrong:disabled { border-image: var(--frame-main); background: var(--accent) padding-box; color: #3a2418; }
 
 @media (prefers-reduced-motion: reduce) {
