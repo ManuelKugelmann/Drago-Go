@@ -47,6 +47,8 @@
     place-items: center;
     container-type: size;
     touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
     outline: none;
 }
 
@@ -120,7 +122,8 @@
 .double-arrows[hidden], .double-answers[hidden] { display: none; }
 .double-arrows button, .double-answers button { min-width: 0; min-height: 56px; padding: 0 2px; font-size: 19px; white-space: nowrap; }
 .double-arrows svg { display: block; width: 28px; height: 28px; margin: auto; fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
-.double-answers.waiting button { pointer-events: none; }
+.double-answers button { transition: opacity 0.15s; }
+.double-answers.waiting button { pointer-events: none; opacity: 0.7; } /* not yet: see double.js */
 .double-answers button:disabled { opacity: 1; border-image: var(--frame-plain); background: var(--paper) padding-box; color: rgb(58 36 24 / 0.7); }
 .double-answers button.right:disabled { outline: 3px solid #5fd08f; border-image: var(--frame-main-good); background: #a9d67c padding-box; color: #3a2418; }
 .double-answers button.wrong:disabled { border-image: var(--frame-main); background: var(--accent) padding-box; color: #3a2418; }

@@ -14,18 +14,20 @@ import { DROPS, SIZE, added, isWon, joinedTo, newRound, question, shown } from '
 
 const ROLL = 130; // ms a ball takes to roll
 const MELT = 1400; // ms to read why the small balls go
-const ARMED = 400; // ms before the answers take a tap: the finger that rolled the balls is still there
+const ARMED = 900; // ms before the answers take a tap: they stand where the arrows stood, and a finger may be on its way there
+const QUIET = 700; // ms without a tap after one that came too early: who taps on and on answers nothing unread
 const SWIPE = 22; // px a finger moves at least
 const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
 const ARROWS = { left: 'M15 5L7 12l8 7', up: 'M5 15l7-8 7 8', down: 'M5 9l7 8 7-8', right: 'M9 5l8 7-8 7' };
 const NO_TEACH = { active: false, point() {}, done() {} };
 
-export const options = { grows: true };
+export const options = { grows: true, confirmLeave: true }; // a swipe from the edge is the phone's "back": it asks before the round is gone
 
 export function start(stage, { friend, grade, random, say, finish, teach = NO_TEACH }) {
     const round = newRound({ grade, random, closed: closed() });
-    let field = round.field, made = [], missed = 0, busy = false, asking = null, rolled = false;
+    let field = round.field, made = [], missed = 0, busy = false, asking = null, rolled = false, armed = null;
     const known = new Set([0]); // steps whose number the child has seen
+    let hidden = null; // the step that is asked right now: its number stands nowhere meanwhile
 
     const screen = document.createElement('div');
     screen.className = 'double';
@@ -41,13 +43,14 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     const after = (ms, work) => setTimeout(() => { if (screen.isConnected) work(); }, ms); // the game may be closed meanwhile
     const lying = Array(SIZE * SIZE).fill(null); // the ball of each place
 
-    const label = (step) => (known.has(step) ? shown(round, round.values[step]).replace('\u00a0', '\u202f') : '?');
-    /** Writes a ball's number, or "?" while the child has not named it yet. */
+    const open = (step) => !known.has(step) || step === hidden;
+    const label = (step) => (open(step) ? '?' : shown(round, round.values[step]).replace('\u00a0', '\u202f'));
+    /** Writes a ball's number, or "?" while the child has not named it yet or is asked for it. */
     function write(one) {
         const step = Number(one.dataset.step);
         one.textContent = label(step);
         one.dataset.len = Math.min(5, one.textContent.length);
-        one.classList.toggle('open', !known.has(step));
+        one.classList.toggle('open', open(step));
     }
     function ball(at, step, how) {
         const one = document.createElement('b');
@@ -61,7 +64,12 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     }
     const relabel = () => {
         for (const one of lying) if (one) write(one);
-        [...row.children].forEach((chip, step) => { chip.textContent = label(step); chip.classList.toggle('known', known.has(step)); });
+        [...row.children].forEach((chip, step) => { chip.textContent = label(step); chip.classList.toggle('known', !open(step)); });
+    };
+    const lock = (ms) => {
+        answers.classList.add('waiting');
+        clearTimeout(armed);
+        armed = setTimeout(() => answers.classList.remove('waiting'), ms);
     };
 
     function move(way) {
@@ -120,8 +128,9 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         asking = asked;
         [arrows.hidden, answers.hidden] = [true, false];
         area.focus({ preventScroll: true }); // an arrow that had the keys is gone
-        answers.classList.add('waiting');
-        after(ARMED, () => answers.classList.remove('waiting'));
+        lock(ARMED);
+        hidden = step;
+        relabel();
         answers.replaceChildren(...asked.choices.map((choice) => {
             const button = Object.assign(document.createElement('button'), { type: 'button', textContent: shown(round, choice.value) });
             button.addEventListener('click', () => answer(choice, button));
@@ -143,6 +152,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
                 button.className = asked.choices[index].kind === 'right' ? 'right' : asked.choices[index] === choice ? 'wrong' : '';
             });
             known.add(step);
+            hidden = null;
             relabel();
             emit(right ? 'double:right' : 'double:off');
             if (right) delete screen.dataset.sum;
@@ -160,11 +170,13 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     arrows.addEventListener('click', ({ target }) => { const way = target.closest('button')?.dataset.way; if (way) move(way); });
     screen.addEventListener('keydown', (event) => {
         screen.classList.add('keys'); // from now on the field shows that it has the keys
+        if (asking && answers.classList.contains('waiting')) return void lock(QUIET);
         if (asking) return void answers.children[Number(event.key) - 1]?.click(); // the keys 1, 2, 3
         if (!KEYS[event.key]) return;
         event.preventDefault();
         move(KEYS[event.key]);
     });
+    answers.addEventListener('pointerdown', () => { if (answers.classList.contains('waiting')) lock(QUIET); }); // too early: wait until the finger rests
     let from = null;
     area.addEventListener('pointerdown', (event) => { from = { x: event.clientX, y: event.clientY }; area.setPointerCapture?.(event.pointerId); });
     area.addEventListener('pointercancel', () => { from = null; });

@@ -31,6 +31,8 @@ const TOYS = {
     kitchen: `<path d="M-14 -8 l-4 8 M14 -8 l4 8" fill="none" ${INK}/><path d="M-26 -42 h52 q4 36 -14 36 h-24 q-18 0 -14 -36 Z" fill="#8394ab" ${INK}/><ellipse cx="0" cy="-42" rx="26" ry="7" fill="#d9543f" ${INK}/><path d="M10 -44 l12 -20" fill="none" stroke="#c1894f" stroke-width="6" stroke-linecap="round"/>`,
     // a chest with gold in it
     treasure: `<path d="M-28 -30 q0 -26 20 -26 h16 q20 0 20 26 Z" fill="#b9793f" ${INK}/><g fill="#ffd66b" ${INK}><circle cx="-14" cy="-30" r="7"/><circle cx="14" cy="-30" r="7"/><circle cx="0" cy="-33" r="8"/></g><path d="M-28 -28 h56 v26 h-56 Z" fill="#a8703f" ${INK}/><path d="M-17 -28 v26 M17 -28 v26" fill="none" stroke="#6e4726" stroke-width="4"/><rect x="-6" y="-27" width="12" height="13" rx="3" fill="#ffd66b" ${INK}/>`,
+    // two snowballs, a large one and a small one
+    double: `<g fill="#eef7ff" ${INK}><circle cx="-10" cy="-24" r="22"/><circle cx="18" cy="-13" r="12"/></g><path d="M-25 -18 q6 12 21 11 M10 -11 q4 6 12 3" fill="none" stroke="#a9cbe6" stroke-width="4" stroke-linecap="round"/><path d="M-22 -34 q4 -7 11 -8 M12 -19 q2 -3 5 -3" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`,
     // a nest with three eggs
     nests: `<g fill="#f7e6c3" ${INK}><ellipse cx="-13" cy="-26" rx="9" ry="12"/><ellipse cx="13" cy="-26" rx="9" ry="12"/><ellipse cx="0" cy="-30" rx="10" ry="14"/></g><path d="M-30 -24 h60 q-2 22 -20 22 h-20 q-18 0 -20 -22 Z" fill="#a8703f" ${INK}/><path d="M-24 -16 q24 8 48 0 M-19 -9 q19 6 38 0" fill="none" stroke="#d9a869" stroke-width="3" stroke-linecap="round"/>`,
     // three stones that make a sum
