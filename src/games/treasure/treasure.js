@@ -1,5 +1,7 @@
 // "Schatzkarte" screen: a slip of paper says where the treasure lies, the child puts its mark on the map (a tap, a slide,
 // or the arrow keys) and digs with the button. After the dig the right way is drawn; then the next slip comes.
+// Some clues go the other way: the map shows the treasure and the child names its point with one of the buttons that then
+// stand in the dig button's place (or with the keys 1, 2, 3).
 import './treasure.css';
 import { pause, READ_MISSED, READ_RIGHT } from '../../pause.js';
 import { pick as oneOf } from '../../tasks/chance.js';
@@ -20,11 +22,12 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         <div class="treasure-dots" aria-hidden="true"></div>
         <div class="treasure-note"><p class="treasure-title"></p><ol class="treasure-steps"></ol></div>
         <div class="treasure-map" tabindex="0"></div>
+        <div class="treasure-choices" hidden></div>
         <button type="button" class="treasure-dig" disabled>${TEXT.dig}</button>`;
     drawWhatFails(screen);
     const $ = (selector) => screen.querySelector(selector);
     const dots = Array.from({ length: CLUES }, () => $('.treasure-dots').appendChild(document.createElement('span')));
-    const [title, steps, map, dig] = [$('.treasure-title'), $('.treasure-steps'), $('.treasure-map'), $('.treasure-dig')];
+    const [title, steps, map, dig, choices] = [$('.treasure-title'), $('.treasure-steps'), $('.treasure-map'), $('.treasure-dig'), $('.treasure-choices')];
     const lined = (lines) => steps.replaceChildren(...lines.map((line) => Object.assign(document.createElement('li'), { textContent: line })));
 
     // the slip is as high as its longest clue and the dragon's line stands, before the map is measured: so the map keeps its
@@ -41,8 +44,9 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
 
     let current = 0, found = 0, picked = null, locked = false;
     const coins = [];
+    const reading = () => Boolean(round.clues[current].choices);
     const board = createBoard(map, round.grid, round.marks, (spot) => {
-        if (locked) return;
+        if (locked || reading()) return;
         picked = spot;
         board.show({ pick: spot });
         dig.disabled = false;
@@ -52,28 +56,43 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
     function show() {
         const clue = round.clues[current];
         [picked, locked, dig.disabled] = [null, false, true];
+        [dig.hidden, choices.hidden] = [reading(), !reading()];
+        if (choices.contains(document.activeElement)) map.focus({ preventScroll: true }); // the answer that was clicked goes: the keys stay with the map
+        choices.replaceChildren(...(clue.choices ?? []).map((place) => {
+            const button = Object.assign(document.createElement('button'), { type: 'button', textContent: TEXT.point(place.x, place.y) });
+            button.addEventListener('click', () => settle(place));
+            return button;
+        }));
         title.innerHTML = clue.mark ? `${iconImage(clue.mark)}<span></span>` : '<span></span>';
         title.lastChild.textContent = clue.note.title;
         lined(clue.note.lines);
-        board.show({ pick: null, holes: [], trace: null, coins: [...coins], flag: clue.mark === 'flag' ? clue.start : null });
-        say(current === 0 ? TEXT.first(NEEDED, CLUES) : TEXT.next(current + 1, CLUES));
-        teach.point(map, TEXT.teach);
+        board.show({ pick: null, holes: [], trace: null, coins: [...coins], flag: clue.mark === 'flag' ? clue.start : null, cross: reading() ? clue.at : null });
+        say(current === 0 ? TEXT.first(NEEDED, CLUES) : reading() ? TEXT.read(current + 1, CLUES) : TEXT.next(current + 1, CLUES));
+        teach.point(reading() ? choices : map, reading() ? TEXT.teachRead : TEXT.teach);
     }
 
-    function digHere() {
-        if (locked || !picked) return;
-        const clue = round.clues[current], right = isRight(clue, picked);
+    /** The child's answer: the place it digs at, or the point it read off the map. */
+    function settle(spot) {
+        if (locked) return;
+        const clue = round.clues[current], right = isRight(clue, spot);
         [locked, dig.disabled] = [true, true];
         if (right) found += 1;
-        if (right) teach.done();
+        if (right && !clue.choices) teach.done(); // a lucky answer among three does not end the hints for the mark and the dig
         else teach.point(null);
         dots[current].className = right ? 'right' : 'wrong';
         coins.push(clue.at);
-        board.show({ pick: null, holes: right ? [] : [picked], trace: clue.way, coins: [...coins] });
-        const hint = TEXT[slip(clue, picked)];
+        [...choices.children].forEach((button, index) => {
+            button.disabled = true;
+            button.className = isRight(clue, clue.choices[index]) ? 'right' : clue.choices[index] === spot ? 'wrong' : '';
+        });
+        if (clue.choices) lined([TEXT.point(clue.at.x, clue.at.y)]);
+        board.show({ pick: null, cross: null, holes: right ? [] : [spot], trace: clue.way, coins: [...coins] });
+        const hint = TEXT[slip(clue, spot)];
         say(right ? oneOf(random, TEXT.found) : hint ?? clue.why ?? TEXT.missed);
         pause(screen, right ? READ_RIGHT : READ_MISSED, next);
     }
+
+    const digHere = () => { if (picked && !reading()) settle(picked); };
 
     function next() {
         current += 1;
@@ -84,9 +103,11 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
 
     dig.addEventListener('click', digHere);
     map.addEventListener('keydown', (event) => {
+        if (locked) return;
+        if (reading()) return void choices.children[Number(event.key) - 1]?.click(); // the keys 1, 2, 3
         if (event.key === 'Enter') return digHere();
         const step = KEYS[event.key];
-        if (!step || locked) return;
+        if (!step) return;
         event.preventDefault();
         picked = board.beside(picked ?? round.clues[current].start ?? { x: 0, y: 0 }, ...step);
         board.show({ pick: picked });

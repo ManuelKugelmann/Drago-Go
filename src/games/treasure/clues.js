@@ -1,8 +1,10 @@
-// "Schatzkarte": one clue – a way of steps from a start, a point (x|y), or a line and an x. Pure; chance is handed in.
+// "Schatzkarte": one clue – a way of steps from a start, a point (x|y), a line and an x, or a point to be read off the map.
+// Pure; chance is handed in.
 // A clue: { kind, start, mark, legs, at, note: { title, lines }, why, way } – `at` is where the treasure lies, `way` the
 // corners of the right way to it (shown after the dig), `note` what stands on the slip of paper. A point and a line also have
-// `why`: the way there in words (the steps of a way stand on the slip already).
-import { integer, pick } from '../../tasks/chance.js';
+// `why`: the way there in words (the steps of a way stand on the slip already). A point to be read (kind 'read') has
+// `choices`: places of which one is `at`; the map shows the treasure and the child names it.
+import { integer, pick, shuffled } from '../../tasks/chance.js';
 import { TREASURE_TEXT as TEXT } from '../../data/treasure.js';
 
 const TRIES = 300;
@@ -70,6 +72,34 @@ export function pointClue(random, { grid, fits }) {
         note: { title: TEXT.pointAsk, lines: [TEXT.point(at.x, at.y)] },
         why: TEXT.pointWhy(at.x, at.y),
     };
+}
+
+const CHOICES = 3;
+const onMap = (grid, { x, y }) => x >= grid.fromX && x <= grid.toX && y >= grid.fromY && y <= grid.toY;
+const exchanged = ({ x, y }) => ({ x: y, y: x });
+
+/**
+ * What a child may read instead of `at`, the telling mistakes first: the two numbers exchanged; where the map has numbers
+ * below zero, a sign turned; then a place one line off. All lie on the map – a number the map does not have is no choice.
+ */
+function misreadings(random, grid, at) {
+    const signs = grid.fromX < 0 || grid.fromY < 0 ? shuffled(random, [{ x: -at.x, y: at.y }, { x: at.x, y: -at.y }, { x: -at.x, y: -at.y }]) : [];
+    const beside = shuffled(random, [[1, 0], [-1, 0], [0, 1], [0, -1]]).map(([dx, dy]) => ({ x: at.x + dx, y: at.y + dy }));
+    const wrong = [];
+    for (const place of [exchanged(at), ...signs, ...beside]) {
+        if (onMap(grid, place) && !same(place, at) && !wrong.some((other) => same(other, place))) wrong.push(place);
+    }
+    return wrong.slice(0, CHOICES - 1);
+}
+
+/**
+ * The other way round: the treasure is marked on the map, the child names its point – one of `choices`. Its two numbers
+ * differ, also without their signs, and the point with them exchanged lies on the map too: so that mistake is always among
+ * the choices, and it is another place than the one a turned sign leads to.
+ */
+export function readClue(random, { grid, fits }) {
+    const clue = pointClue(random, { grid, fits: (at) => fits(at) && Math.abs(at.x) !== Math.abs(at.y) && onMap(grid, exchanged(at)) });
+    return { ...clue, kind: 'read', note: { title: TEXT.pointAsk, lines: [TEXT.pointOpen] }, choices: shuffled(random, [clue.at, ...misreadings(random, grid, clue.at)]) };
 }
 
 /** A line y = m · x + t and an x: the treasure lies at the point of the line there. */

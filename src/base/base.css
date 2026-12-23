@@ -23,7 +23,7 @@
 .base-vine > * { display: block; width: auto; height: 100%; }
 .base-plant { bottom: -8px; }
 .base-vine { transform: translateX(-50%); transform-origin: 50% 0; transition: opacity 0.5s; }
-.base:has(.base-named) .base-vine { opacity: 0.15; } /* it hangs in front of everything, also of the names */
+.base-naming .base-vine { opacity: 0.15; } /* it hangs in front of everything, also of the names */
 .base-light {
     aspect-ratio: 1;
     border-radius: 50%;

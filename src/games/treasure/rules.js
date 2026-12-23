@@ -2,7 +2,7 @@
 // What each grade is asked stands in src/data/treasure.js.
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 import { TREASURE_BANDS, TREASURE_FLAG, TREASURE_MARKS } from '../../data/treasure.js';
-import { lineClue, pointClue, same, soundWay, wayClue } from './clues.js';
+import { lineClue, pointClue, readClue, same, soundWay, wayClue } from './clues.js';
 
 export const CLUES = 8, NEEDED = 6;
 export const LEAST = 5; // crossings a side of the map has at least, however small the window: fewer leave too few places
@@ -67,8 +67,9 @@ function points(random, band, grid) {
         if ((at.x === 0 && at.y === 0) || clues.some((clue) => same(clue.at, at))) return false;
         return !(sort.alike && had.alike >= EASY) && !(sort.onX && had.onX >= EASY) && !(sort.onY && had.onY >= EASY) && !(sort.plain && had.plain >= PLAIN);
     };
+    const reads = shuffled(random, Array.from({ length: CLUES - 1 }, (_, index) => index + 1)).slice(0, band.reads ?? 0); // never the first
     for (let number = 0; number < CLUES; number++) {
-        const clue = (random() < band.lines ? lineClue : pointClue)(random, { grid, fits });
+        const clue = (reads.includes(number) ? readClue : random() < band.lines ? lineClue : pointClue)(random, { grid, fits });
         for (const [sort, is] of Object.entries(sorts(clue.at))) had[sort] += is ? 1 : 0;
         clues.push(clue);
     }
@@ -91,8 +92,8 @@ export const isRight = (clue, spot) => same(clue.at, spot);
 export const isWon = (right) => right >= NEEDED;
 
 /**
- * What a wrong dig shows about the mistake: 'mirrored' – a direction of a way turned round; 'sign' – a minus sign of a point
- * overlooked or added; 'swapped' – the two numbers of a point exchanged; null – something else.
+ * What a wrong dig, or a wrong reading, shows about the mistake: 'mirrored' – a direction of a way turned round; 'sign' – a
+ * minus sign of a point overlooked or added; 'swapped' – the two numbers of a point exchanged; null – something else.
  */
 export function slip(clue, spot) {
     const from = clue.start ?? { x: 0, y: 0 };

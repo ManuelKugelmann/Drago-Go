@@ -207,7 +207,11 @@ export async function openBase({ berry = false } = {}) {
         function showSign(button, seconds = SIGN_SECONDS, shift = shiftInto(signBox(button), scroller.clientWidth)) {
             button.style.setProperty('--shift', `${shift}px`);
             button.classList.add('base-named');
-            setTimeout(() => button.classList.remove('base-named'), seconds * 1000);
+            screen.classList.add('base-naming');
+            setTimeout(() => {
+                button.classList.remove('base-named');
+                screen.classList.toggle('base-naming', Boolean(screen.querySelector('.base-named')));
+            }, seconds * 1000);
         }
 
         /** The names of all things in sight, as far as there is room for them. */
