@@ -3,6 +3,7 @@
 import './world.css';
 import { mountDragon } from '../../dragons/canvas.js';
 import { lighten } from '../../fidelity.js';
+import { watchSpeed } from '../../speed.js';
 import { createPacer } from '../../games/pace.js';
 import { createPace } from '../../scene3d/pace.js';
 import { element } from '../dom.js';
@@ -78,11 +79,12 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
         bubble.style.top = `${Math.max(top, y - height - 12 - bubble.offsetHeight)}px`;
         row.style.top = `${Math.min(y + 14, node.clientHeight - row.offsetHeight - EDGE)}px`;
     };
-    const pacer = createPacer(), pace = createPace();
+    const pacer = createPacer(), pace = createPace(), noteGap = watchSpeed('visit');
     const tick = (now) => {
         frame = requestAnimationFrame(tick);
         if (pacer.due(now, PICTURE_GAP) === null) return;
         if (pace.add(now - last)) lighten();
+        noteGap(now - last);
         const seconds = Math.min(0.1, (now - last) / 1000);
         last = now;
         const goal = way > 0 ? 1 : 0;

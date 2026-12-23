@@ -53,7 +53,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d');
     const sum = root.querySelector('.builder-sum'), head = root.querySelector('.builder-top'), go = root.querySelector('.builder-go'), dots = [...root.querySelectorAll('.builder-dots span')];
     let scene = null, view = null, moving = null;
-    const pacer = createPacer(MAX_FRAME), pace = createDevicePace(); // a phone that cannot keep up gets fewer pixels
+    const pacer = createPacer(MAX_FRAME), pace = createDevicePace('builder'); // a phone that cannot keep up gets fewer pixels
     const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', count: false, call: null, mark: null, hint: null, guide: null };
 
     function open() {

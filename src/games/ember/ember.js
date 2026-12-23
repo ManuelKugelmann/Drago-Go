@@ -46,7 +46,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
     const ask = $('.ember-ask'), gates = [...root.querySelectorAll('.ember-gate')], lamps = [...root.querySelectorAll('.ember-lamps i')], gift = $('.ember-gift'), hand = $('.ember-hand');
 
     const round = createRound({ subject: friend.subject, grade, random, closed: closed(), hold: teach.active });
-    const scene = createScene(), pace = createDevicePace();
+    const scene = createScene(), pace = createDevicePace('ember');
     scene.level = pace.level;
     const sheet = drawSprites(SPARK_SHAPES[friend.category] ?? 'star'), tints = tintsFor(CATEGORIES[friend.category]?.color ?? '#ffcf66');
     root.style.setProperty('--ember', CATEGORIES[friend.category]?.color ?? '#ffcf66');
