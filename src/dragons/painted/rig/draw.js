@@ -68,7 +68,7 @@ function loadNets(tool, sheet) {
  * spots: of shape.js, spotAt: (name) -> where that spot is in the painting, cell: px of the painting per cell of the sheet.
  * ahead: of createHeadAhead (ahead.js), the head it shows while frame.ahead.
  * lids: of lidsOf (eyes.js), the shape of its eyes.
- * worn: [{ image, grows, behind, points, uv, triangles }], what grows and lies on its head (worn.js), points: px of the painting.
+ * worn: [{ image, grows, tail, behind, points, uv, triangles }], what grows and lies on its head or at its tail (worn.js), points: px of the painting.
  * -> { canvas, side, floor } the picture (its upper left square of that side) and how far down in it the feet stand, in the middle; null without WebGL
  */
 export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over, body = { belly: 0, head: 0, short: 0, wings: 1 }, mouth = null, line = null, spots = [], spotAt, cell, worn = [], lids = lidsOf(null), ahead = null } = {}) {
@@ -131,11 +131,11 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     const root = rig.joints.wing, reach = parts.wing.reach ??= Math.max(...parts.wing.points.map(([x, y]) => Math.hypot(x - root[0], y - root[1])));
     paint('wing', (point) => { const [x, y] = moved(pose.farWing, wingPoint(point, root, reach, pose.farFlex)); return [x + NEARER.wing * eyeway, y]; }, { light: FAR });
     if (pose.farArm) paint('arm', (point, i, part) => follows(point, part.follow[i], pose.farArm), { light: FAR });
-    const dressed = (behind) => {
-        const all = worn.filter((one) => one.behind === behind);
+    const dressed = (behind, atTail = false) => {
+        const all = worn.filter((one) => one.tail === atTail && one.behind === behind);
         for (const one of all) {
             const at = Float32Array.from(one.points.flatMap(([x, y]) => {
-                const deep = depthAt([x, y], rig.face), spot = swell(moved(pose.head, [x + pose.face[0] * deep, y + pose.face[1] * deep]), places), [px, py] = warp ? warp(spot) : spot;
+                const deep = atTail ? 0 : depthAt([x, y], rig.face), spot = swell(moved(atTail ? pose.body.at(-1) : pose.head, [x + pose.face[0] * deep, y + pose.face[1] * deep]), places), [px, py] = warp ? warp(spot) : spot;
                 return [px - middleX, py - bottom];
             }));
             paintNet(tool, one.image, { at, uv: one.uv, triangles: one.triangles, zoom, tint: tintOn(one, tint), show });
@@ -154,6 +154,7 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     paint('body', onBody, { part: torso });
     gl.uniform4f(uniform.u_off, 0, 0, 0, 0);
     openJaw(tool, null);
+    dressed(false, true);
     const nearWing = () => paint('wing', (point) => moved(pose.wing, wingPoint(point, root, reach, pose.flex)));
     if (other) { // it leans out towards the child, before the wing
         nearWing();

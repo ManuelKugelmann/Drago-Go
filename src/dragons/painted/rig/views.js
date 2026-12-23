@@ -26,7 +26,7 @@ export function createView(strip, view, body, eyes = [], dressed = [], lids = nu
         if (!tool) return null;
         const side = clean(tool, height), zoom = (2 * height) / side, shown = cellOf(view, frame);
         const bent = (all, part) => Float32Array.from(all.flatMap((place) => { const [x, y] = bendView(place, view, frame, body, part); return [x, -y]; }));
-        const wear = (behind) => { for (const one of worn) if (one.behind === behind) paintNet(tool, one.image, { at: bent(one.places, 'head'), uv: one.uv, triangles: one.triangles, zoom, tint: tintOn(one, tint) }); };
+        const wear = (behind) => { for (const one of worn) if (one.behind === behind) paintNet(tool, one.image, { at: bent(one.places, one.tail ? frame.level && 'tail' : 'head'), uv: one.uv, triangles: one.triangles, zoom, tint: tintOn(one, tint) }); };
         wear(true);
         const whole = { feet: inStrip([[0.5, VIEW.floor]], STRIP.indexOf(shown)), zoom, tint, marks };
         if (frame.level && parts.length) for (const part of parts) paintNet(tool, strip, { ...whole, at: bent(part.places, part.part), uv: part.uv, triangles: part.triangles });

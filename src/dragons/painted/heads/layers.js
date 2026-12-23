@@ -20,13 +20,23 @@ const YOUNG = 0.3;
 /** The name of what grows on this dragon's head instead of its painted horns (GROWN), null: nothing. */
 export const grownOn = ({ species, look }) => (growsOn(species, hornsOf(look)) ? hornsOf(look) : null);
 
+/** -> (a colour of the painting, OKLab) => how it is seen on this dragon: [red, green, blue], 0..255 */
+export function seenOn(dragon) {
+    const colours = coloursOf(dragon);
+    return (lab) => { const pixel = [...rgbOf(lab).map((v) => v * 255), 255]; if (colours) recolour(pixel, colours.table); return pixel.slice(0, 3); };
+}
+
+/** The tones of something matt that was painted in this colour, darker at the root and worn pale at the tip. */
+export function tonesFrom(colour, seen, full = false) {
+    const [light, a, b] = labOf(seen(colour).map((v) => v / 255)), keeps = full ? 1.15 : 0.7, aged = full ? 0 : 1, tone = (l, share, warm) => rgbOf([Math.min(0.92, Math.max(0.2, l)), a * share * keeps, b * share * keeps + warm * aged]).map((v) => v * 255);
+    return { root: tone(light - 0.2, 0.8, 0.008), dark: tone(light - 0.13, 0.9, 0.004), horn: tone(light, 1, 0.004), light: tone(light + 0.2, full ? 0.65 : 0.45, 0.026) };
+}
+
 /** The colours of the parts, from those this dragon has: its own horn colour, but matt, darker at the root and worn pale at the tip. full: as strong as its horns were painted, and not yellowed. picture: from behind the skin may have another colour. */
 export function tonesOf(dragon, full, picture) {
-    const own = COLOURS[dragon.species], nape = NAPES[dragon.species]?.[picture], colours = coloursOf(dragon);
-    const seen = (lab) => { const pixel = [...rgbOf(lab).map((v) => v * 255), 255]; if (colours) recolour(pixel, colours.table); return pixel.slice(0, 3); };
-    const [light, a, b] = labOf(seen(own.horns).map((v) => v / 255)), keeps = full ? 1.15 : 0.7, aged = full ? 0 : 1, tone = (l, share, warm) => rgbOf([Math.min(0.92, Math.max(0.2, l)), a * share * keeps, b * share * keeps + warm * aged]).map((v) => v * 255);
+    const own = COLOURS[dragon.species], nape = NAPES[dragon.species]?.[picture], seen = seenOn(dragon), tones = tonesFrom(own.horns, seen, full);
     const skin = seen(nape ?? own.body), shade = seen(nape ? nape.map((v, k) => v + (own.shade[k] - own.body[k]) * 0.6) : own.shade);
-    return { skin, shade, root: tone(light - 0.2, 0.8, 0.008).map((v, k) => v * 0.65 + shade[k] * 0.35), dark: tone(light - 0.13, 0.9, 0.004), horn: tone(light, 1, 0.004), light: tone(light + 0.2, full ? 0.65 : 0.45, 0.026) };
+    return { ...tones, skin, shade, root: tones.root.map((v, k) => v * 0.65 + shade[k] * 0.35) };
 }
 
 const pictures = createShelf(24);

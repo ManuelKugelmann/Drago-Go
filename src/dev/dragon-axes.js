@@ -7,6 +7,7 @@ import { MARKS } from '../data/dragonMarks.js';
 import { MOODS } from '../data/dragonMoods.js';
 import { SHAPES } from '../data/dragonShapes.js';
 import { EYE_SHAPES } from '../data/dragonEyeShapes.js';
+import { TAIL_TIPS } from '../data/dragonTailTips.js';
 import { STATURES } from '../data/dragonStatures.js';
 import { HORNS, WINGS } from '../data/dragonWears.js';
 
@@ -26,6 +27,7 @@ const SHAPE_NAMES = { sturdy: 'kräftig', slender: 'schlank', snouty: 'lange Sch
 const EYE_NAMES = { bold: 'kühn', dreamy: 'verträumt', gentle: 'sanft' }, STATURE_NAMES = { long: 'lang', stocky: 'stämmig', tall: 'hochbeinig', swan: 'langhalsig', small: 'klein und flink' };
 const MARK_NAMES = { dapples: 'Tupfen', stripes: 'Streifen', heart: 'Herz', star: 'Stern', snowflake: 'Schneeflocke' };
 const DRESSING_NAMES = { cap: 'Pilzhut', flower: 'Blüte', wreath: 'Mooskranz', pebbles: 'Kiesel', butterfly: 'Schmetterling', shell: 'Muschel', acorns: 'Eicheln', iceCrystals: 'Eiskristalle', feather: 'Feder' };
+const TAIL_NAMES = { spade: 'Pfeilspitze', fan: 'Fächer', club: 'Keule', tuft: 'Quaste' };
 const HORN_NAMES = { big: 'große Hörner', buds: 'Knospen', slate: 'Schieferhörner', comb: 'Stirnhorn und Kamm', crown: 'drei Hörner und Platte', shield: 'Nackenschild', antlers: 'Geweih' }, WING_NAMES = { large: 'große Flügel', small: 'kleine Flügel' };
 
 const SEED = 20261222;
@@ -49,6 +51,7 @@ export const AXES = [
     { id: 'eyes', name: 'Augen', columns: [{ name: 'gemalt', options: {} }, ...[['', {}], [', sitzend', { pose: 'sit' }], [', von vorn', { view: 'front' }]].flatMap(([seen, options]) => Object.keys(EYE_SHAPES).map((eyes) => ({ name: `${EYE_NAMES[eyes] ?? eyes}${seen}`, look: { eyes }, options })))] },
     { id: 'marks', name: 'Muster', columns: [{ name: 'gemalt', options: {} }, ...['side', 'back'].flatMap((view) => Object.keys(MARKS).map((marks) => ({ name: `${MARK_NAMES[marks] ?? marks}${view === 'back' ? ', von hinten' : ''}`, look: { marks }, options: { view } })))] },
     { id: 'wings', name: 'Flügel', columns: [{ name: 'gemalt', options: {} }, ...['side', 'back'].flatMap((view) => Object.keys(WINGS).map((wings) => ({ name: `${WING_NAMES[wings] ?? wings}${view === 'back' ? ', von hinten' : ''}`, look: { wings }, options: { view } })))] },
+    { id: 'tail', name: 'Schwanz', columns: [{ name: 'gemalt', options: {} }, ...[['', {}], [', sitzend', { pose: 'sit' }], [', von hinten', { view: 'back' }]].flatMap(([seen, options]) => Object.keys(TAIL_TIPS).map((tail) => ({ name: `${TAIL_NAMES[tail] ?? tail}${seen}`, look: { tail }, options })))] },
     { id: 'head', name: 'Kopf', columns: [{ name: 'gemalt', options: {} }, ...['side', 'front', 'back'].flatMap((view) => Object.keys(GROWN).map((horns) => ({ name: `${HORN_NAMES[horns] ?? horns}${{ side: '', front: ', von vorn', back: ', von hinten' }[view]}`, look: { horns }, options: { view } })))] },
     { id: 'wears', name: 'Schmuck', columns: [{ name: 'gemalt', options: {} }, ...Object.keys(HORNS).map((horns) => ({ name: HORN_NAMES[horns] ?? horns, look: { horns }, options: {} })), ...Object.keys(DRESSING).filter((thing) => !DRESSING[thing].grows).map((wears) => ({ name: DRESSING_NAMES[wears] ?? wears, look: { wears }, options: {} }))] },
 ];
