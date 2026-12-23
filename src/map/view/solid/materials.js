@@ -268,6 +268,16 @@ export function houseMaterial(skins, opens = false) {
                 // pure green is the colour of the shutters and doors of this house
                 float key = church ? 0.0 : max(0.0, painted.g - max(painted.r, painted.b)), light = dot(vColor, vec3(0.333));
                 vec3 c = vColor * vec3(painted.r, painted.g - key, painted.b) * ${WALL_LIGHT.toFixed(2)} + trims[int(vMark.x + 0.5)] * key * 1.35 * (0.3 + 0.75 * light);
+                // what is painted light stands out, only of timbered houses it is the dark beams: their side towards the sun catches the light, joints and corners lie deeper and are dark. Glass is flat.
+                if (near * worked > 0.0) {
+                    vec2 px = dFdx(grain), py = dFdy(grain), toSun = vec2(-0.045, 0.07) / ${WINDOW_M * 4}.0;
+                    const vec3 grey = vec3(0.45, 0.45, 0.10);
+                    float side = surface == ${SURFACE.timber}.0 ? -1.0 : 1.0, here = dot(painted.rgb, grey);
+                    float next = dot(textureGrad(skins, vec3(at / ${WINDOW_M * 4}.0 + toSun, surface), px, py).rgb, grey), about = dot(textureLod(skins, vec3(at / ${WINDOW_M * 4}.0, surface), 4.0).rgb, grey);
+                    float catches = clamp(1.7 * side * (here - next), -0.26, 0.30), deep = clamp(2.2 * side * (here - about), -1.0, 1.0);
+                    c *= 1.0 + near * (1.0 - painted.a) * catches;
+                    c *= mix(vec3(1.0), deep < 0.0 ? vec3(0.84, 0.82, 0.88) : vec3(1.07, 1.05, 1.00), near * (1.0 - painted.a) * abs(deep));
+                }
                 if (!gable) {
                     float high = mod(floor(vMark.w + 0.5), ${STONES}.0) * WINDOW, down = high - vUv.y, corner = min(vMark.y, wide - vMark.y) * WINDOW;
                     if (near > 0.0 && wide > 0.5 && !church) {
