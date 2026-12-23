@@ -11,18 +11,6 @@ export const STAGE = {
     far: [0.7, 0, -7.5], // where a dragon looks back from after it has run off
 };
 
-/**
- * The light of the hour (map/life.js, daytime) on a meeting: red, green and blue the paintings are multiplied
- * with, and as a fourth number how much of their own colour they lose, from 0 to 1.
- * The dragon keeps more of it than its place, so it is always easy to see. motes: what floats glows in this colour instead.
- * A place can have its own `light` for an hour (PLACES).
- */
-export const LIGHTS = {
-    day: { place: [1, 1, 1], dragon: [1, 1, 1], motes: null },
-    dusk: { place: [1, 0.8, 0.72], dragon: [1, 0.93, 0.87], motes: null },
-    night: { place: [0.44, 0.54, 0.84, 0.3], dragon: [0.84, 0.88, 1], motes: '#ffe28c' },
-};
-
 // hides: two things to hide behind (left, right). cards: what else stands there.
 // art: picture in public/art/, x and z of its foot, height. below: how much of it, as a share, lies lower than the floor. side: -1 or 1 instead of x – it stands at that edge of the screen.
 const tuft = (side, art = 'encounter/grass', height = 0.8) => ({ art, side, z: 2.2, height });

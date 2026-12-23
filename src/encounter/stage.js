@@ -1,7 +1,8 @@
 // The meeting place in depth: the painting on floor and far wall, cards that stand at their own distances, and the live
 // dragon among them. The view never turns; the eye only moves a little to the sides, so near things pass far ones.
 import { artPath } from '../art.js';
-import { LIGHTS, PLACES, STAGE } from '../data/meetings.js';
+import { LIGHTS } from '../data/light.js';
+import { PLACES, STAGE } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
 import { fidelity, lighten } from '../fidelity.js';
 import { project, windowCamera } from '../scene3d/maths.js';

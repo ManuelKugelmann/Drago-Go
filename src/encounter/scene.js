@@ -2,11 +2,11 @@
 // things floating through the air. All movement is CSS on transform and opacity, so a slow phone copes; with
 // "reduced motion" everything stands still.
 import { artUrl } from '../art.js';
-import { LIGHTS } from '../data/meetings.js';
+import { LIGHTS } from '../data/light.js';
 import { SCENES } from '../data/scenes.js';
 import { hang } from './frame.js';
 
-/** -> the scene element for a scene id; put it first inside the encounter sheet. light: of LIGHTS in data/meetings.js. */
+/** -> the scene element for a scene id; put it first inside the encounter sheet. light: of LIGHTS in data/light.js. */
 export function buildScene(id, light = LIGHTS.day) {
     const scene = SCENES[id] ?? SCENES.meadow;
     const box = document.createElement('div');

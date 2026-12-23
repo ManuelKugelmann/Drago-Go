@@ -85,10 +85,23 @@
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior: contain;
+    scrollbar-width: none; /* a mouse drags it, parallax/mousePan.js */
 }
 
 .garden-scene {
     position: relative;
+    height: 100%;
+}
+
+.garden-shining {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.garden-shining svg {
+    display: block;
+    width: 100%;
     height: 100%;
 }
 
@@ -105,6 +118,10 @@
     transform: translate(-50%, -88%);
     pointer-events: none;
 }
+
+/* evening and night; by day there is no filter (garden.js) */
+.garden-layer, .garden-lawn, .garden-picture { filter: var(--light-place, none); }
+.garden-dragon { filter: var(--light-dragon, none); }
 
 .garden-say,
 .garden-panel {
