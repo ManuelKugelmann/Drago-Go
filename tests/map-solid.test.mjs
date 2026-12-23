@@ -322,6 +322,10 @@ test('castles: battlements all around, turrets at the corners that point outward
     const angle = build([[0, 0], [60, 0], [60, 20], [20, 20], [20, 60], [0, 60]]);
     angle.surfaces.forEach((surface, i) => { if (surface === SURFACE.shingles) assert.ok(Math.hypot(angle.positions[i * 3] - 20, angle.positions[i * 3 + 1] - 20) > 3); });
     assert.ok(build([[0, 0], [30, 0], [30, 0.2], [30, 20], [0, 20]]).positions.every(Number.isFinite));
+    // the merlons are not all of one height, their stones stand out a little, and the same house always looks the same
+    const tops = new Set([...build([[0, 0], [12, 0], [12, 14], [0, 14]]).positions].filter((z, i) => i % 3 === 2 && z > 10.2).map((z) => z.toFixed(2)));
+    assert.ok(tops.size > 8, String(tops.size));
+    assert.deepEqual(hall.positions, build([[0, 0], [40, 0], [40, 25], [0, 25]]).positions);
     // a town hall of 90 x 60 m stays cheap
     assert.ok(build([[0, 0], [90, 0], [90, 60], [0, 60]]).indices.length / 3 < 1300);
 });

@@ -6,3 +6,5 @@
  * for the left whether there is room for one of its own in it.
  */
 export const STONES = 64, GABLE = 255;
+/** In the second place of a gable: it is a wall of hewn stones, without any painting (castle.js). 1: one of the windows is in it. */
+export const HEWN = 2;

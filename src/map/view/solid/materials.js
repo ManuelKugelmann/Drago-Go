@@ -8,7 +8,7 @@ import { COMING_UP_M, EDGING_M, WAY_M } from '../../three/scale.js';
 import { WAY } from '../../three/shadows.js';
 import { CURRENT, CURRENT_STEPS, NOWHERE, WAY_STEPS } from '../../three/squares.js';
 import { TRIMS } from '../../three/facades.js';
-import { GABLE, STONES } from '../../three/marks.js';
+import { GABLE, HEWN, STONES } from '../../three/marks.js';
 import { FACADES, REPEAT_M, SKIN_PX, SURFACE, WALL_LIGHT, WINDOW_M } from '../../three/surfaces.js';
 import { BackSide, CustomBlending, DoubleSide, EqualStencilFunc, IncrementStencilOp, OneFactor, ShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor } from 'three';
 
@@ -210,6 +210,13 @@ export function houseMaterial(skins) {
             }`,
         fragmentShader: `uniform float lamps; uniform vec3 trims[${TRIMS.length}]; varying vec3 vColor; varying vec2 vUv; varying vec2 vAt; varying float vSurface; varying vec4 vMark; ${HAZE} ${SKIN} ${CLOUDS} ${SNOW}
             const float WINDOW = ${WINDOW_M}.0;
+            // rows of hewn stones: how bright each is, with its joints, its lit upper edge and its own shade
+            float hewn(vec2 at, vec2 size, float near) {
+                vec2 one = at / size; one.x += 0.5 * mod(floor(one.y), 2.0);
+                vec2 part = fract(one), soft = max(vec2(0.03), fwidth(at) / size);
+                float joint = max(1.0 - smoothstep(0.02, 0.03 + soft.x, min(part.x, 1.0 - part.x)), 1.0 - smoothstep(0.03, 0.06 + soft.y, part.y)) * near;
+                return (0.94 + 0.12 * fract(sin(dot(floor(one), vec2(78.2, 37.7))) * 437.5)) * (1.0 - 0.28 * joint + 0.14 * near * smoothstep(0.75, 0.9, part.y));
+            }
             void main() {
                 float surface = floor(vSurface + 0.5);
                 bool church = surface == ${SURFACE.church}.0;
@@ -225,6 +232,7 @@ export function houseMaterial(skins) {
                 // the painting has four floors; above them the upper three come again, for there is only one ground floor
                 // a church has its foot below the ground again and again
                 vec2 at = vUv; float wide = floor(vMark.z + 0.5); bool gable = wide > ${GABLE - 1}.0;
+                if (gable && vMark.y > ${HEWN}.0 - 0.5) { gl_FragColor = vec4(hazed(vColor * hewn(vUv, vec2(0.8, 0.42), near) * clouds(vAt)), 1.0); return; }
                 if (church) at.y = max(at.y, 0.15);
                 else if (gable) {
                     // one window in the middle where there is room, beside it the strip between two windows to and fro
@@ -253,12 +261,8 @@ export function houseMaterial(skins) {
                     // the house stands on a plinth of stones, a step before its door; on a slope more rows of them are seen
                     float plinth = 0.0;
                     if (!church && vUv.y < 0.6) {
-                        vec2 one = vec2(vUv.x / 0.95, vUv.y / 0.44); one.x += 0.5 * mod(floor(one.y), 2.0);
-                        vec2 part = fract(one), soft = max(vec2(0.03), fwidth(vUv) / vec2(0.95, 0.44));
-                        float joint = max(1.0 - smoothstep(0.02, 0.03 + soft.x, min(part.x, 1.0 - part.x)), 1.0 - smoothstep(0.03, 0.06 + soft.y, part.y)) * near;
-                        plinth = 1.0 - smoothstep(0.44, 0.44 + soft.y * 0.44, vUv.y);
-                        vec3 stone = vec3(0.80, 0.76, 0.68) * (0.62 + 0.45 * light) * (0.94 + 0.12 * fract(sin(dot(floor(one), vec2(78.2, 37.7))) * 437.5));
-                        c = mix(c, stone * (1.0 - 0.28 * joint + 0.14 * near * smoothstep(0.75, 0.9, part.y)), plinth);
+                        plinth = 1.0 - smoothstep(0.44, 0.44 + max(0.0132, fwidth(vUv.y)), vUv.y);
+                        c = mix(c, vec3(0.80, 0.76, 0.68) * (0.62 + 0.45 * light) * hewn(vUv, vec2(0.95, 0.44), near), plinth);
                     }
                     // age: rain has drawn streaks down from the eaves and up from the foot, and the corners are worn light
                     if (near * worked > 0.0 && !church) {

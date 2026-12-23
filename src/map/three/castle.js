@@ -1,6 +1,6 @@
 // Large houses with a flat roof are small castles: battlements along the edge, turrets with pointed roofs and pennants at the corners. Pure.
-import { shade } from './light.js';
-import { GABLE } from './marks.js';
+import { shade, shadeOf } from './light.js';
+import { GABLE, HEWN } from './marks.js';
 import { distanceToLine } from '../tiles/ask.js';
 import { inside, signedArea, widened } from './rings.js';
 import { TOWER_ROOFS, towerRoof } from './roof.js';
@@ -8,6 +8,8 @@ import { SURFACE, WINDOW_M } from './surfaces.js';
 
 /** The wall that runs along the edge of the roof, and the merlons on it: metres. It stands out of the house a little and begins below the edge. */
 const PARAPET = { out: 0.3, deep: 0.65, below: 0.7, high: 0.8 }, MERLON = { every: 4, share: 0.5, high: 1, most: 100 };
+/** Every merlon has a stone on top like a little roof: how far it stands out, how high it is. No two are quite the same, and so many of them have crumbled. */
+const CAP = { out: 0.1, high: 0.38 }, STONE = [0.90, 0.85, 0.75], CRUMBLED = 0.07;
 /** Turrets stand at corners that point outwards, so far from each other at least; the first one is the highest. */
 const TURRET = { sides: 8, least: 1.5, most: 3, share: 0.055, apart: 9, above: 2.6, first: 3.4, roof: 2.5, eaves: 1.18, from: 300 };
 /** In the middle of a wide roof stands a keep: so many windows wide and high, where there is room for it and a walk around it. */
@@ -36,19 +38,42 @@ function level(builder, corners, z, wall) {
     builder.triangle(first, first + 2, first + 3);
 }
 
+/** A number between 0 and 1 that is always the same for the same place. */
+const chance = (x, y, n) => { const v = Math.sin(x * 12.99 + y * 78.23 + n * 37.7) * 4375.85; return v - Math.floor(v); };
+
+/** Battlements are of hewn stone, whatever the house is made of, with a touch of its colour. */
+const stoneOf = (wall) => wall.map((part, n) => part * 0.35 + STONE[n] * 0.65);
+
+/** The stone on top of a merlon: four slopes up to a short ridge. corners: outside from left to right, then back inside. */
+function cap(builder, [a, b, c, d], low, high, tone) {
+    const middle = (p, q, share) => [p[0] + (q[0] - p[0]) * share, p[1] + (q[1] - p[1]) * share], left = middle(a, d, 0.5), right = middle(b, c, 0.5);
+    const from = [...middle(left, right, 0.22), high], to = [...middle(left, right, 0.78), high], [p, q, r, s] = [a, b, c, d].map((corner) => [...corner, low]);
+    for (const slope of [[p, q, to, from], [r, s, from, to], [q, r, to], [s, p, from]]) {
+        const light = shadeOf(slope), long = Math.hypot(slope[1][0] - slope[0][0], slope[1][1] - slope[0][1]), first = builder.count;
+        slope.forEach(([x, y, z], i) => builder.vertex(x, y, z, i === 1 || i === 2 ? long : 0, z > low ? 0.38 : 0.06, ...tone.map((part) => part * light)));
+        for (let i = 2; i < slope.length; i++) builder.triangle(first, first + i - 1, first + i);
+    }
+}
+
+/** wall: the colour of its stones. */
 function battlements(builder, ring, lid, wall, step) {
-    const outer = widened(ring, PARAPET.out), inner = widened(ring, PARAPET.out - PARAPET.deep), top = lid + PARAPET.high;
+    const outer = widened(ring, PARAPET.out), inner = widened(ring, PARAPET.out - PARAPET.deep), top = lid + PARAPET.high, stone = wall.map((part) => part * 1.12);
     ring.forEach((_, i) => {
         const k = (i + 1) % ring.length, [a, b, c, d] = [outer[i], outer[k], inner[k], inner[i]], long = Math.hypot(b[0] - a[0], b[1] - a[1]);
         if (long < 0.3) return;
         face(builder, a, b, lid - PARAPET.below, top, wall, 1.05);
         face(builder, c, d, lid, top, wall, 0.86);
-        level(builder, [a, b, c, d], top, wall);
+        // the top is worn pale
+        level(builder, [a, b, c, d], top, stone);
         const count = Math.floor((long - 1) / step), at = (from, to, t) => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
         for (let n = 0; n < count; n++) {
-            const middle = (n + 0.5) / count, half = (step * MERLON.share) / 2 / long, corners = [at(a, b, middle - half), at(a, b, middle + half), at(d, c, middle + half), at(d, c, middle - half)];
-            for (let side = 0; side < 4; side++) face(builder, corners[side], corners[(side + 1) % 4], top, top + MERLON.high, wall, side === 2 ? 0.86 : 1.05);
-            level(builder, corners, top + MERLON.high, wall);
+            const own = (what) => chance(a[0] + n, a[1], what), crumbled = own(1) < CRUMBLED, high = top + MERLON.high * (crumbled ? 0.4 : 0.9 + 0.24 * own(2));
+            const middle = (n + 0.5) / count, half = ((step * MERLON.share) / 2 / long) * (0.86 + 0.26 * own(3)), point = (along, across) => at(at(a, b, along), at(d, c, along), across);
+            const block = (out) => { const wide = half + out / long, deep = out / PARAPET.deep; return [point(middle - wide, -deep), point(middle + wide, -deep), point(middle + wide, 1 + deep), point(middle - wide, 1 + deep)]; };
+            const corners = block(0);
+            for (let side = 0; side < 4; side++) face(builder, corners[side], corners[(side + 1) % 4], top, high, wall, side === 2 ? 0.86 : 1.05);
+            if (crumbled) level(builder, corners, high, stone);
+            else cap(builder, block(CAP.out), high, high + CAP.high, stone);
         }
     });
 }
@@ -75,9 +100,10 @@ function turret(builder, [x, y], radius, high, { wall, facade, roof, trim }, tal
     const foot = ring(radius), wide = ring(radius * TURRET.eaves), top = high + TURRET.above + (tall ? TURRET.first : 0), rise = radius * TURRET.roof;
     builder.paint(facade);
     builder.mark(trim, 0, GABLE, 0);
-    // from the ground up, and a wider band under the roof
+    // from the ground up, and a wider band of stone under the roof
     foot.forEach((p, i) => face(builder, p, foot[(i + 1) % foot.length], 0, top, wall));
-    wide.forEach((p, i) => face(builder, p, wide[(i + 1) % wide.length], top - 0.9, top, wall, 1.06));
+    builder.mark(trim, HEWN, GABLE, 0);
+    wide.forEach((p, i) => face(builder, p, wide[(i + 1) % wide.length], top - 0.9, top, stoneOf(wall), 1.06));
     towerRoof(builder, wide, TOWER_ROOFS.spire, top, rise, roof, SURFACE.shingles);
     pennant(builder, [x, y], top + rise, trim);
 }
@@ -136,10 +162,10 @@ function keep(builder, rings, lid, { wall, facade, trim, roof }, [ax, ay]) {
 export function fortify(builder, rings, lid, look, along) {
     const [outline] = rings, area = signedArea(outline), round = rings.reduce((sum, ring) => sum + ring.reduce((part, p, i) => part + Math.hypot(ring[(i + 1) % ring.length][0] - p[0], ring[(i + 1) % ring.length][1] - p[1]), 0), 0);
     builder.paint(look.facade);
-    builder.mark(look.trim, 0, GABLE, 0);
+    builder.mark(look.trim, HEWN, GABLE, 0);
     // a very long wall has wider ones
     const step = Math.max(MERLON.every, round / MERLON.most);
-    for (const ring of rings) battlements(builder, ring, lid, look.wall, step);
+    for (const ring of rings) battlements(builder, ring, lid, stoneOf(look.wall), step);
     if (area < TURRET.from) return;
     const radius = Math.min(TURRET.most, Math.max(TURRET.least, Math.sqrt(area) * TURRET.share));
     corners(outline, area > 1500 ? 6 : 4).forEach((corner, i) => turret(builder, corner, radius * (i ? 1 : 1.2), lid, look, !i));
