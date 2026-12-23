@@ -33,14 +33,15 @@ export function playGame(id, { friend, grade }) // -> Promise<{ won: boolean }>
 when it closes. One folder per game: `src/games/<id>/` with `rules.js` (pure), `<id>.js` (screen), `<id>.css`.
 
 A game screen exports `start(stage, { friend, grade, random, say, finish })`: draw into `stage`, talk via
-`say(text)`, end with `finish(won, text?)`. The shell (`src/games/shell.js`) owns the title, the dragon picture,
-"Zurück" (= not won), the end screen and "Nochmal". Shared number pad: `src/games/pad.js` `createPad(onKey)`.
+`say(text)`, end with `finish(won, text?)`. The shell (`src/games/shell.js`) owns the title, the dragon in the head who
+says the line in a bubble (at most about 80 letters: long ones are written smaller, the head keeps its height), the way
+out (= not won; a wooden sign), the end screen and "Nochmal". Shared number pad: `src/games/pad.js` `createPad(onKey)`.
 A `GAMES` entry is one line: `{ id, name, subjects, fromGrade, load: () => import('./<id>/<id>.js') }`.
 First time: `start` also gets `teach`. `teach.point(element, line)` puts a pulsing ring on the thing to tap or
 drag (`null` takes it away) and shows one line in place of `say`; `teach.done()` at the first right action ends
 it for good (storage key `gamesSeen`, `{ [id]: true }`). When the game was played right once both do nothing
 and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask before a long run is left) and
-`ownDragon` (the head shows the dragon on the end screen only).
+`ownDragon` (the game shows the dragon itself: the head has the name, the line stands under it).
 `tests/games.test.mjs` fails if a folder under `src/games/` is not registered or lacks its three files.
 
 ## Decisions so far

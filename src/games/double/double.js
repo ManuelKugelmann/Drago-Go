@@ -130,8 +130,8 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         }));
         answers.toggleAttribute('data-long', asked.choices.some((choice) => shown(round, choice.value).length > 5)); // smaller writing
         const a = added(round, asked.a);
+        screen.dataset.sum = 'asked'; // the dragon's bubble shows it large
         say(TEXT.ask(a));
-        screen.dataset.sum = 'asked'; // the dragon's line shows it large
         teach.point(answers); // without a line of its own: the sum keeps the dragon's line
 
         function answer(choice) {

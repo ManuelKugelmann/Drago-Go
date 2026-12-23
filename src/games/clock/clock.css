@@ -68,6 +68,7 @@
     .clock-why { min-height: 1.3em; }
     .game .clock-set { gap: 6px; }
     .game .clock-set button, .game .clock-choice { min-height: 40px; }
+    .game .clock-set button:not(.clock-done) { font-size: 12.5px; }
     .game .clock-set .clock-done { min-height: 44px; }
 }
 

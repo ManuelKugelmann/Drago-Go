@@ -122,22 +122,18 @@
 .ride-fork[hidden] { display: none; }
 
 /* A low, wide window (a phone held sideways), during the ride: the slope takes the whole window under one row with
-   the row's badge, the way, the count and "Zurück"; the name gives its room away and the dragon's line lies on the sky. */
+   the row's badge, the way, the count and the sign that leads out; the dragon rides, so only its words lie on the sky. */
 @media (min-width: 560px) and (max-height: 480px) {
     .game:has(> .game-stage:not([hidden]) .ride-frame) {
         --low-wide: min(900px, 100% - 2 * var(--game-side));
         --low-left: calc((100% - var(--low-wide)) / 2);
         --low-top: max(8px, env(safe-area-inset-top));
     }
-    .game:has(> .game-stage:not([hidden]) .ride-frame) > .game-head {
-        position: absolute;
-        top: var(--low-top);
-        right: var(--low-left);
-        z-index: 2;
-        width: auto;
-    }
+    .game:has(> .game-stage:not([hidden]) .ride-frame) > .game-head { display: contents; }
+    .game:has(> .game-stage:not([hidden]) .ride-frame) .game-close { position: absolute; top: var(--low-top); right: var(--low-left); z-index: 2; }
     .game:has(> .game-stage:not([hidden]) .ride-frame) > .game-head :is(h2, .game-dragon) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .game:has(> .game-stage:not([hidden]) .ride-frame) > .game-say {
+    .game:has(> .game-stage:not([hidden]) .ride-frame) .game-say::before { display: none; }
+    .game:has(> .game-stage:not([hidden]) .ride-frame) .game-say {
         position: absolute;
         top: calc(var(--low-top) + 60px);
         left: 50%;
@@ -147,12 +143,9 @@
         max-width: var(--low-wide);
         min-height: 0;
         padding: 3px 14px;
-        border-radius: 12px;
-        background: rgb(10 36 48 / 0.72); /* the slope behind it is bright */
         font-size: 16px;
-        pointer-events: none;
     }
     .game:has(> .game-stage:not([hidden]) .ride-frame) > .game-stage { max-width: 900px; }
-    .game:has(> .game-stage:not([hidden]) .ride-frame) .ride-hud { min-height: 48px; margin-right: 106px; } /* "Zurück" stands beside it */
+    .game:has(> .game-stage:not([hidden]) .ride-frame) .ride-hud { min-height: 48px; margin-right: 60px; } /* the way out stands beside it */
     .game:has(> .game-stage:not([hidden]) .ride-frame) .ride-frame { min-height: 0; }
 }

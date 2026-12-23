@@ -6,10 +6,6 @@
         var(--ground, #2a1d14);
 }
 
-/* the dragon's line keeps its rows (three on a narrow phone), so the cut below never jumps */
-.game:has(.dig) > .game-say { min-height: 2.5em; line-height: 1.25; text-wrap: balance; }
-@media (max-width: 330px) { .game:has(.dig) > .game-say { min-height: 3.75em; } }
-
 .dig { width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
 
 /* the cut: a finger may land anywhere in it and drag the line */

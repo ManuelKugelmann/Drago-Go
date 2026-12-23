@@ -29,9 +29,6 @@
 .treasure-dots span.right { background: #5fd08f; }
 .treasure-dots span.wrong { background: #7f98a6; }
 
-/* the dragon's line keeps two rows, so the map below does not jump when a shorter line comes */
-.game:has(.treasure) > .game-say { min-height: 2lh; }
-
 /* the slip of paper with the clue */
 .treasure-note {
     flex: none;

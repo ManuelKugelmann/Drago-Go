@@ -98,7 +98,6 @@
 }
 
 .game:has(.builder) .game-head { text-shadow: 0 1px 4px rgb(10 40 55 / 0.7); }
-.game:has(.builder) .game-close { background: rgb(18 58 74 / 0.72); border-color: rgb(255 255 255 / 0.55); }
 
 /* A low, wide window (a phone held sideways): what the dragon says, the sum and the way back stand in one row at the
    top and the name gives its room away; the pile is one row at the foot (view.js). The rest is the site. */
