@@ -189,7 +189,8 @@
     max-width: 96px;
     aspect-ratio: 1;
     border-radius: 14px;
-    background: linear-gradient(#cfeeff 55%, #a9d77a 55%);
+    background: url(/art/garden/lawn.webp) 62% 72% / auto 210%, url(/art/garden/sky.webp) center / cover, linear-gradient(#cfeeff 35%, #a9d77a 35%); /* a corner of the garden */
+    box-shadow: 0 0 0 1.5px var(--ink);
 }
 
 .garden-look-picture svg {
