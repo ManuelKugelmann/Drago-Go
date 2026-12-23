@@ -6,7 +6,7 @@ import { wildGrowth, wildLook, wildXp } from '../src/care/wild.js';
 import { AGES } from '../src/data/condition.js';
 import { STYLES } from '../src/data/dragonElements.js';
 import { SHAPES } from '../src/data/dragonShapes.js';
-import { thingsFor } from '../src/data/dragonWears.js';
+import { hornsFor, thingsFor } from '../src/data/dragonWears.js';
 import { SPECIES } from '../src/data/dragons.js';
 
 const seeds = Array.from({ length: 4000 }, (_, i) => (i * 2654435761) >>> 0), ageOf = (growth) => AGES.find((one) => growth < one.below).name;
@@ -36,10 +36,13 @@ test('wild dragons of a kind differ in colours and shape, the same dragon always
         for (const name of Object.keys(all)) assert.ok(many[name] / seeds.length > 0.6 * (1 - painted) / Object.keys(all).length, name);
     }
     const plain = seeds.filter((seed) => wildLook(seed, 'frostling') === null).length / seeds.length;
-    assert.ok(plain > 0.12 && plain < 0.2, 'about one in six is as painted');
+    assert.ok(plain > 0.09 && plain < 0.15, 'about one in eight is as painted');
+    const horned = seeds.map((seed) => wildLook(seed, 'frostling')).filter((look) => look?.horns);
+    assert.ok(Math.abs(horned.length / seeds.length - 0.25) < 0.05);
+    assert.ok(horned.some((look) => look.wears) && horned.every((look) => look.wears !== 'cap' && look.shape !== 'longHorned'), 'a cap would hide large horns');
     for (const seed of seeds.slice(0, 50)) assert.deepEqual(wildLook(seed, 'frostling'), wildLook(seed, 'frostling'));
     assert.ok(seeds.every((seed) => !wildLook(seed, 'frostling')?.element), 'elements are not on the map yet');
     assert.ok(seeds.every((seed) => wildLook(seed, 'pilzhuetchen')?.shape !== 'longHorned'), 'its cap keeps its form');
-    for (const { id } of SPECIES) assert.ok(seeds.every((seed) => { const wears = wildLook(seed, id)?.wears; return !wears || thingsFor(id).includes(wears); }), id);
+    for (const { id } of SPECIES) assert.ok(seeds.every((seed) => { const { wears, horns } = wildLook(seed, id) ?? {}; return (!wears || thingsFor(id, { horns }).includes(wears)) && (!horns || hornsFor(id).includes(horns)); }), id);
     for (const species of ['pilzhuetchen', 'kaktuskralle']) assert.ok(SPECIES.some((one) => one.id === species), species);
 });

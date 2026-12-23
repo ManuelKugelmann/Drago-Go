@@ -3,6 +3,7 @@ import { DRESSING } from '../data/dragonDressing.js';
 import { ELEMENTS, STYLES } from '../data/dragonElements.js';
 import { MOODS } from '../data/dragonMoods.js';
 import { SHAPES } from '../data/dragonShapes.js';
+import { HORNS } from '../data/dragonWears.js';
 
 const share = (value) => `${Math.round(value * 100)} %`;
 
@@ -16,7 +17,8 @@ const MOOD_NAMES = { calm: 'ruhig', happy: 'froh', proud: 'stolz', curious: 'neu
 const ELEMENT_NAMES = { fire: 'Feuer', ice: 'Eis', earth: 'Erde', light: 'Licht', lightning: 'Blitz', poison: 'Gift', metal: 'Metall', wood: 'Holz', plasma: 'Plasma', night: 'Nacht' };
 const STYLE_NAMES = { soft: 'zart', deep: 'kräftig', forward: 'Farbton vor', backward: 'Farbton zurück' };
 const SHAPE_NAMES = { sturdy: 'kräftig', slender: 'schlank', snouty: 'lange Schnauze', bigEyed: 'große Augen', longHorned: 'lange Hörner', roundCheeked: 'Pausbacken' };
-const DRESSING_NAMES = { cap: 'Pilzhut', flower: 'Blüte', wreath: 'Mooskranz', pebbles: 'Kiesel', bigHorns: 'große Hörner' };
+const DRESSING_NAMES = { cap: 'Pilzhut', flower: 'Blüte', wreath: 'Mooskranz', pebbles: 'Kiesel' };
+const HORN_NAMES = { big: 'große Hörner' };
 
 const SEED = 20261222;
 /** One of the many dragons of a kind, the same one every time. */
@@ -35,7 +37,7 @@ export const AXES = [
     { id: 'element', name: 'Element', columns: [{ name: 'gemalt', options: {} }, ...Object.keys(ELEMENTS).map((element) => ({ name: ELEMENT_NAMES[element] ?? element, look: { element }, options: {} }))] },
     { id: 'style', name: 'Farbstil', columns: [{ name: 'gemalt', options: {} }, ...Object.keys(STYLES).map((style) => ({ name: STYLE_NAMES[style] ?? style, look: { style }, options: {} }))] },
     { id: 'shape', name: 'Form', columns: [{ name: 'gemalt', options: {} }, ...Object.keys(SHAPES).map((shape) => ({ name: SHAPE_NAMES[shape] ?? shape, look: { shape }, options: {} }))] },
-    { id: 'wears', name: 'Schmuck', columns: [{ name: 'gemalt', options: {} }, ...Object.keys(DRESSING).map((wears) => ({ name: DRESSING_NAMES[wears] ?? wears, look: { wears }, options: {} }))] },
+    { id: 'wears', name: 'Schmuck', columns: [{ name: 'gemalt', options: {} }, ...Object.keys(HORNS).map((horns) => ({ name: HORN_NAMES[horns] ?? horns, look: { horns }, options: {} })), ...Object.keys(DRESSING).filter((thing) => !DRESSING[thing].grows).map((wears) => ({ name: DRESSING_NAMES[wears] ?? wears, look: { wears }, options: {} }))] },
 ];
 
 /** What a live dragon can be asked for: buttons of the page. set: options of mountDragon(); action: its actions. */
@@ -43,5 +45,5 @@ export const LIVE = [
     { name: 'Stimmung', set: Object.keys(MOODS).map((mood) => [MOOD_NAMES[mood] ?? mood, { mood }]) },
     { name: 'Blick', set: [['rechts', 'right'], ['links', 'left'], ['vorn', 'front'], ['hinten', 'back'], ['schräg rechts', 'backRight'], ['schräg links', 'backLeft']].map(([name, facing]) => [name, { facing }]) },
     { name: 'Haltung', set: [['steht', 'stand'], ['sitzt', 'sit'], ['liegt', 'lie']].map(([name, pose]) => [name, { pose }]) },
-    { name: 'Bewegung', action: [['freut sich', 'happy'], ['frisst', 'eat'], ['winkt', 'wave'], ['spielt', 'play'], ['staunt', 'startle'], ['schaut sich um', 'peek'], ['geht', 'walk'], ['bleibt stehen', 'stand']] },
+    { name: 'Bewegung', action: [['freut sich', 'happy'], ['spricht', 'talk'], ['frisst', 'eat'], ['winkt', 'wave'], ['spielt', 'play'], ['staunt', 'startle'], ['schaut sich um', 'peek'], ['geht', 'walk'], ['bleibt stehen', 'stand']] },
 ];
