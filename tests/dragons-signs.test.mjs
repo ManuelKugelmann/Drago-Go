@@ -9,6 +9,7 @@ const near = (a, b, by, what) => assert.ok(Math.abs(a - b) < by, `${what}: ${a} 
 
 test('only elements have something floating about them, few things and inside the picture', () => {
     assert.deepEqual(signsAt(undefined, 0.4), []);
+    assert.deepEqual(Object.keys(SIGNS).sort(), Object.keys(ELEMENTS).sort());
     for (const element of Object.keys(SIGNS)) {
         assert.ok(element in ELEMENTS, element);
         for (let i = 0; i < 100; i++) {

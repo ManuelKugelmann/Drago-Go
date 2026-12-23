@@ -27,7 +27,8 @@ uniform vec4 u_fold;
 uniform vec4 u_proud;
 uniform vec4 u_sheen;
 const highp vec3 LAMP = vec3(-0.452, 0.602, 0.658), SHINE = vec3(-0.24, 0.34, 0.909);
-vec3 formed(vec3 color, highp vec2 uv, highp mat2 across) {
+// painted: the colour of the painting itself, color: what the table made of it
+vec3 formed(vec3 color, vec3 painted, highp vec2 uv, highp mat2 across) {
     highp vec2 size = vec2(textureSize(u_heights, 0));
     // texels to the right and up on the screen, and how many of them one point covers: a small picture takes a smaller copy
     highp mat2 texels = mat2(across[0] * size, across[1] * size);
@@ -42,14 +43,16 @@ vec3 formed(vec3 color, highp vec2 uv, highp mat2 across) {
     for (int i = 0; i < 8; i++) { float turn = 0.785398 * float(i); around += textureLod(u_heights, uv + (i % 2 == 0 ? 2.6 : 5.2) * (1.0 + 0.5 * level) * vec2(cos(turn), sin(turn)) / size, 1.5 + 0.5 * level).r; }
     highp float raised = here - around / 8.0;
     float bright = dot(color, vec3(0.213, 0.715, 0.072)), skin = smoothstep(0.14, 0.34, bright), fold = clamp(-7.0 * raised, 0.0, 1.0), proud = clamp(9.0 * raised - 0.08, 0.0, 1.0);
-    float beside = fold * (1.0 - smoothstep(0.45, 0.85, fold)) * 1.6; // the deepest is the painted line itself, it stays
+    // the painted line is the lowest place: it stays as it is, whatever the table took it for, and what glows begins inside of it
+    float inner = smoothstep(0.16, 0.34, here), line = max(1.0 - smoothstep(0.08, 0.24, here), smoothstep(0.55, 0.9, fold)) * (1.0 - smoothstep(0.4, 0.56, dot(painted, vec3(0.213, 0.715, 0.072))));
+    float beside = fold * (1.0 - smoothstep(0.45, 0.85, fold)) * 1.6 * inner;
 
     color *= 1.0 - u_forms.y * fold;
     color *= 1.0 + u_forms.x * (dot(normal, LAMP) - LAMP.z);
     color = mix(color, u_fold.rgb, min(1.0, u_fold.a * beside * skin));
-    color = mix(color, u_proud.rgb, u_proud.a * proud * skin);
+    color = mix(color, u_proud.rgb, u_proud.a * proud * skin * inner);
     color += u_sheen.rgb * (u_sheen.a * skin * max(0.0, pow(max(0.0, dot(normal, SHINE)), u_forms.w) - pow(SHINE.z, u_forms.w)));
-    return clamp(color * (1.0 + u_forms.z * sin(3.0 * normal.x - 7.0 * normal.y)), 0.0, 1.0);
+    return mix(clamp(color * (1.0 + u_forms.z * sin(3.0 * normal.x - 7.0 * normal.y)), 0.0, 1.0), 0.75 * painted, line);
 }`;
 
 const none = [0, 0, 0, 0], colourOf = ([hex, much]) => [...[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255), much];

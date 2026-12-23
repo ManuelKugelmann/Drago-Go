@@ -14,6 +14,7 @@ export const swayed = (at) => AT_REST + RUN * Math.sin(TAU * at);
 // Each way: (at 0..1 along it, the thing's own numbers) -> { x, y, size, turn, light, behind }; x from the middle of the dragon, y up from the floor, both as shares of its height.
 const WAYS = {
     rise: (at, [x, y]) => ({ x: x + 0.035 * Math.sin(TAU * (at + y)), y: y + 0.28 * at, size: 1 - 0.4 * at, turn: 0, light: Math.min(1, 5 * at, 2.2 * (1 - at)), behind: false }),
+    fall: (at, [x, y]) => ({ x: x + 0.03 * Math.sin(TAU * (at + y)), y: y + 0.26 * (1 - at), size: 1, turn: TAU * at / 3, light: Math.min(1, 4 * at, 3 * (1 - at)), behind: false }),
     stay: (at, [x, y]) => ({ x, y, size: 0.55 + 0.45 * Math.sin(Math.PI * at), turn: 0, light: Math.sin(Math.PI * at) ** 0.7, behind: false }),
     // tilted: high behind its neck, low in front of its legs, never across its face
     round: (at, [wide, y]) => ({ x: wide * Math.cos(TAU * at), y: y + 0.2 * Math.sin(TAU * at) + 0.02 * Math.sin(2 * TAU * at), size: 1 - 0.2 * Math.sin(TAU * at), turn: 0.7 * Math.sin(TAU * at + 1), light: 1, behind: Math.sin(TAU * at) > 0 }),
