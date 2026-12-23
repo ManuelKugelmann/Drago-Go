@@ -97,102 +97,19 @@
     .encounter-category, .encounter-close { font-size: 18px; }
 }
 
-/* The answers: a card at the lower edge, on a wide screen at the right one. */
-.encounter-task {
-    position: absolute;
-    inset: auto 0 0;
-    box-sizing: border-box;
-    padding: 10px 16px max(12px, env(safe-area-inset-bottom));
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    border-radius: 24px 24px 0 0;
-    background: linear-gradient(#fffaf0, #f7e8c8);
-    text-align: center;
-    animation: encounter-rise-up 0.25s ease-out;
-    color: var(--ink);
-}
-.encounter-task:focus { outline: none; }
-.encounter-task[hidden] { display: none; }
-@keyframes encounter-rise-up { from { translate: 0 40px; opacity: 0; } }
-/* it sits on the corner of the card and takes no room from the answers */
-.encounter .encounter-away { position: absolute; right: 12px; top: -43px; width: 48px; min-height: 48px; padding: 0; font-size: 20px; }
-
-.encounter-entry {
-    display: block;
-    min-width: 5em;
-    padding: 2px 16px;
-    border: 2px solid var(--ink);
-    border-image: url(/art/kit/paper.webp) 60 fill / 16px / 1px;
-    border-radius: 16px;
-    font-size: 30px;
-    font-weight: 700;
-    line-height: 40px;
-    white-space: pre;
-    background: #fffaf0 padding-box;
-}
-.encounter-entry[hidden] { display: none; }
-.encounter-pad { width: 100%; max-width: 320px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.encounter-pad[hidden] { display: none; }
-.encounter-pad button {
-    min-height: 48px;
-    padding: 0;
-    border: 2px solid var(--ink);
-    border-radius: 16px;
-    background: var(--paper) padding-box;
-    color: var(--ink);
-    font-size: 26px;
-    border-image: var(--frame-key);
-}
-.encounter-pad button[data-key='ok'] { background: var(--accent) padding-box; border-image: var(--frame-key-pick); }
-.encounter-choices { width: 100%; max-width: 26em; display: grid; gap: 10px; }
-.encounter-choices[hidden] { display: none; }
-.encounter-choices button:disabled { opacity: 0.45; }
-.encounter-choices button.right, .encounter-entry.right { outline: 3px solid #5fd08f; outline-offset: 2px; }
-.encounter-choices button.right { border-image: var(--frame-main-good); background: #a9d67c padding-box; }
-.encounter-entry.right { border-image: var(--frame-key-good); background: #b5dc9a padding-box; }
-@media (max-height: 600px) {
-    .encounter-task { gap: 5px; padding-top: 6px; }
-    .encounter-entry { font-size: 26px; line-height: 32px; }
-    .encounter-pad { gap: 5px; }
-    .encounter-choices { gap: 8px; }
-    .encounter-choices button { min-height: 48px; }
-}
 /* a small phone with large writing: the dragon needs the height more than its category does */
-@media (max-aspect-ratio: 1/1) and (max-height: 480px) {
-    .encounter-asking .encounter-category { display: none; }
-    /* one row of keys less: what is not a digit from 1 to 9 stands in a column of its own */
-    .encounter-pad { grid-template-columns: repeat(4, 1fr); }
-    .encounter-pad button[data-key='back'] { grid-area: 1 / 4; }
-    .encounter-pad button[data-key='0'] { grid-area: 2 / 4; }
-    .encounter-pad button[data-key='ok'] { grid-area: 3 / 4; }
-}
-@media (min-aspect-ratio: 1/1) {
-    .encounter-task { inset: 0 0 0 auto; width: min(420px, 46%); overflow-y: auto; justify-content: safe center; border-radius: 24px 0 0 24px; }
-    .encounter .encounter-away { right: 8px; top: 8px; }
-    .encounter-asking .encounter-bubble { max-width: min(460px, calc(54% - 24px)); }
-}
-/* where there is height enough the answers are a card of their own beside the dragon, and the place goes on around it */
-@media (min-aspect-ratio: 1/1) and (min-height: 560px) {
-    .encounter-task { inset: 50% 24px auto auto; width: min(400px, 40%); padding: 22px 20px; overflow: visible; translate: 0 -50%; border: 3px solid var(--ink); border-radius: 28px; animation-name: encounter-fade; }
-    .encounter .encounter-away { right: -14px; top: -26px; }
-    .encounter-pad { max-width: none; }
-    .encounter-pad button { min-height: 60px; }
-}
-@keyframes encounter-fade { from { opacity: 0; } }
+@media (max-aspect-ratio: 1/1) and (max-height: 480px) { .encounter-asking .encounter-category { display: none; } }
+@media (min-aspect-ratio: 1/1) { .encounter-asking .encounter-bubble { max-width: min(460px, calc(54% - 24px)); } }
 /* a phone on its side */
 @media (min-aspect-ratio: 1/1) and (max-height: 420px) {
     .encounter-question { font-size: 26px; }
     .encounter-question.long { font-size: 20px; }
     .encounter-question.wordy { font-size: 17px; line-height: 1.2; }
-    .encounter-choices { gap: 6px; }
-    .encounter-choices button { min-height: 48px; }
 }
 
 .encounter-done { position: absolute; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); min-width: 10em; min-height: 56px; translate: -50% 0; }
 .encounter-done[hidden] { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-    .encounter-bubble.pop, .encounter-task { animation: none; }
+    .encounter-bubble.pop { animation: none; }
 }

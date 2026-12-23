@@ -1,4 +1,5 @@
-// The task a dragon asks, where it is met, at home and in the adventure: the question, which the dragon says itself (it goes into its bubble), and a card with answers to tap or a number pad.
+// The task a dragon asks, where it is met, at home and in the adventure: the question, which the dragon says itself (it goes into its bubble), and stones with the answers to tap or with numbers.
+import './answers.css';
 import { questionText } from '../tasks/question.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
 import { asked, closed } from '../storage/learned.js';
@@ -9,7 +10,7 @@ let recent = []; // the last few tasks, with any dragon, so the same one does no
 
 /**
  * onAnswer(correct): after every answer; what follows is up to the caller. onClose(): the child puts the task away.
- * -> { node: the card, question: what the dragon says, ask(): a new task, again(input): the same one once more, showRight(), lock(on) }
+ * -> { node: the answers, question: what the dragon says, ask(): a new task, again(input): the same one once more, showRight(), lock(on) }
  */
 export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
     const node = document.createElement('div');

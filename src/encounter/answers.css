@@ -1,0 +1,106 @@
+/* The answers to a task (taskPanel.js) lie in the place itself: slabs of field stone with words, pebbles with numbers, and a small
+   board for the number so far. scripts/paint-stones.py paints them; without the pictures they are plain stones. */
+.encounter-task {
+    --slab: url(/art/kit/slab-1.webp);
+    position: absolute;
+    inset: auto 0 0;
+    box-sizing: border-box;
+    padding: 4px 14px max(12px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+    animation: encounter-rise-up 0.25s ease-out;
+    color: var(--ink);
+}
+.encounter-task:focus { outline: none; }
+.encounter-task > [hidden], .encounter-task[hidden] { display: none; }
+@keyframes encounter-rise-up { from { translate: 0 40px; opacity: 0; } }
+/* it stands above the stones and takes no room from them */
+.encounter .encounter-away { position: absolute; right: 12px; top: -48px; width: 48px; min-height: 48px; padding: 0; font-size: 20px; }
+
+.encounter-entry {
+    display: block;
+    min-width: 5em;
+    padding: 2px 16px;
+    border: 3px solid var(--ink);
+    border-image: url(/art/kit/board.webp) 60 fill / 16px / 1px;
+    border-radius: 14px;
+    background: #c49a68 padding-box;
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 40px;
+    white-space: pre;
+    filter: drop-shadow(0 3px 2px rgb(30 24 20 / 0.45));
+}
+
+/* three rows only, so the dragon keeps its room: what is not a digit from 1 to 9 stands in a column of its own */
+.encounter-pad { display: grid; grid-template-columns: repeat(4, minmax(48px, 66px)); justify-content: center; gap: 6px 8px; width: 100%; }
+.encounter-pad button {
+    min-height: 58px;
+    padding: 0 0 4px;
+    border: 0;
+    border-radius: 42%;
+    background: var(--pebble, url(/art/kit/flint-1.webp)) center / 100% 100% no-repeat, radial-gradient(closest-side, #c3bbab 96%, transparent) center / 84% 80% no-repeat;
+    color: var(--ink);
+    font-size: 29px;
+    font-weight: 700;
+    filter: drop-shadow(0 3px 2px rgb(30 24 20 / 0.45));
+}
+.encounter-pad button:nth-child(3n) { --pebble: url(/art/kit/flint-2.webp); }
+.encounter-pad button:nth-child(4n + 2) { --pebble: url(/art/kit/flint-3.webp); }
+.encounter-pad button[data-key='back'] { grid-area: 1 / 4; }
+.encounter-pad button[data-key='0'] { grid-area: 2 / 4; }
+.encounter-pad button[data-key='ok'] { --pebble: url(/art/kit/flint-done.webp); grid-area: 3 / 4; }
+
+.encounter-choices { width: 100%; max-width: 26em; display: grid; gap: 8px; }
+.encounter-choices button {
+    min-height: 58px;
+    padding: 4px 18px 8px;
+    border: 3px solid var(--ink);
+    border-image: var(--slab) 44 54 fill / 20px 24px;
+    border-radius: 14px;
+    background: linear-gradient(var(--stone, #c3bbab) 0 0) center / calc(100% - 24px) calc(100% - 20px) no-repeat; /* well inside the painted edge */
+    color: var(--ink);
+    font-size: 20px;
+    font-weight: 700;
+    filter: drop-shadow(0 3px 2px rgb(30 24 20 / 0.45));
+}
+.encounter-choices button:nth-child(2) { --slab: url(/art/kit/slab-2.webp); }
+.encounter-choices button:nth-child(3) { --slab: url(/art/kit/slab-3.webp); }
+/* not this one: it goes pale. The right one: grown over with moss, light about it */
+.encounter-choices button:disabled { opacity: 0.5; }
+.encounter-choices button.right, .encounter-entry.right { opacity: 1; filter: drop-shadow(0 0 2px #fff3c4) drop-shadow(0 0 7px #ffe9a0); }
+.encounter-choices button.right { --slab: url(/art/kit/slab-good.webp); --stone: #a3aa84; }
+.encounter-entry.right { border-image: url(/art/kit/slab-good.webp) 44 54 fill / 16px 20px / 1px; background: none; }
+
+@media (max-height: 600px) {
+    .encounter-task { gap: 5px; }
+    .encounter-entry { font-size: 26px; line-height: 32px; }
+    .encounter-pad { gap: 4px 6px; }
+    .encounter-pad button, .encounter-choices button { min-height: 52px; }
+    .encounter-choices { gap: 6px; }
+}
+/* a small phone with large writing */
+@media (max-aspect-ratio: 1/1) and (max-height: 480px) {
+    .encounter-task { gap: 3px; padding-bottom: 6px; }
+    .encounter-entry { font-size: 22px; line-height: 26px; }
+    .encounter-pad { gap: 2px 6px; }
+    .encounter-pad button, .encounter-choices button { min-height: 48px; }
+}
+/* held sideways they lie on the right, below the way out */
+@media (min-aspect-ratio: 1/1) {
+    .encounter-task { inset: 0 0 0 auto; width: min(420px, 46%); padding: 62px 12px 8px; overflow-y: auto; justify-content: safe center; }
+    .encounter .encounter-away { right: 12px; top: 8px; }
+}
+/* the way out of the task lies where the way out of the meeting is: the task is put away first */
+@media (min-aspect-ratio: 1/1) and (max-height: 559px) { .encounter-asking .encounter-top button { visibility: hidden; } }
+@media (min-aspect-ratio: 1/1) and (min-height: 560px) {
+    .encounter-task { inset: 50% 24px auto auto; width: min(400px, 40%); padding: 0; overflow: visible; translate: 0 -50%; animation-name: encounter-fade; }
+    .encounter .encounter-away { right: 0; top: -58px; }
+    .encounter-pad { grid-template-columns: repeat(4, minmax(48px, 80px)); }
+    .encounter-pad button { min-height: 70px; }
+}
+@keyframes encounter-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .encounter-task { animation: none; } }
