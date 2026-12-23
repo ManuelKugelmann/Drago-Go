@@ -68,6 +68,7 @@ index.html              shell
 src/main.js             start screen, opens the map
 src/about.js            "Über das Spiel": what the game is, privacy, credits (data in src/data/credits.js)
 src/back.js             the phone's back button closes what lies on top, instead of leaving the game
+src/signpost.js         the way out of games and places: a button that looks like the wooden sign of the home
 src/update.js           new versions: when the page loads itself anew, when a button offers it
 src/diary.js            fault diary on the device (shown in "Über das Spiel"), without places or names
 src/sound.js            code-made tunes for game events (data in src/data/tunes.js)

@@ -1,17 +1,5 @@
-/* "Funkenfluss": the valley fills the whole screen, title and words lie on it. */
-.game:has(.ember) .game-head, .game:has(.ember) .game-say { position: relative; z-index: 1; }
-.game:has(.ember) .game-say {
-    min-height: 2.7em; /* two lines, so the task under it stays where it is */
-    line-height: 1.35;
-    color: #fff8e6;
-    text-shadow: 0 1px 3px rgb(24 28 60 / 0.9), 0 0 12px rgb(24 28 60 / 0.8);
-}
-.game:has(.ember) .game-say.game-tip { color: #ffd98a; }
-/* narrower than any phone: a phone whose writing is set large, where 13 px are 17 px on the glass. Three rows would lie over the task. */
-@media (max-width: 300px) {
-    .game:has(.ember) .game-say { font-size: 13px; }
-}
-.game:has(.ember) h2 { text-shadow: 0 2px 8px rgb(24 28 60 / 0.8); }
+/* "Funkenfluss": the valley fills the whole screen, the head lies on it. */
+.game:has(.ember) { --tail: 12%; }
 
 .ember {
     position: absolute;
@@ -257,23 +245,8 @@
     .ember-ask, .ember-gate { animation: none; }
 }
 
-/* A low, wide window (a phone held sideways): the name gives its row to what the dragon says, the task is lower, and
-   the three gates hang in one row under it (layout.js). */
+/* A low, wide window (a phone held sideways): the task is lower, and the three gates hang in one row under it (layout.js). */
 @media (min-width: 560px) and (max-height: 480px) {
-    .game:has(.ember) .game-head { justify-content: flex-end; }
-    .game:has(.ember) .game-head h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .game:has(.ember) .game-say {
-        position: absolute;
-        top: max(12px, env(safe-area-inset-top));
-        left: calc(50% - 210px);
-        display: grid;
-        place-items: center;
-        width: 308px; /* the head is 420 px wide, "Zurück" stands beside it */
-        min-height: 48px;
-        margin: 0;
-        font-size: 15px;
-        line-height: 1.25;
-    }
     .ember-ask { min-height: 44px; padding: 2px 18px; border-radius: 16px; font-size: 24px; }
     .ember-ask.long { font-size: 16px; }
     .ember-ask.tight { font-size: 14px; }

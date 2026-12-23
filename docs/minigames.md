@@ -32,7 +32,7 @@ export function playGame(id, { friend, grade }) // -> Promise<{ won: boolean }>
 `playGame` opens a full-screen overlay on `document.body` (z-index 20, above "Meine Drachen") and resolves
 when it closes. One folder per game: `src/games/<id>/` with `rules.js` (pure), `<id>.js` (screen), `<id>.css`.
 
-A game screen exports `start(stage, { friend, grade, random, say, finish })`: draw into `stage`, talk via
+A game screen exports `start(stage, { friend, grade, random, say, glad, finish })`: draw into `stage`, talk via
 `say(text)`, end with `finish(won, text?)`. The shell (`src/games/shell.js`) owns the title, the dragon in the head who
 says the line in a bubble (at most about 80 letters: long ones are written smaller, the head keeps its height), the way
 out (= not won; a wooden sign), the end screen and "Nochmal". Shared number pad: `src/games/pad.js` `createPad(onKey)`.
@@ -41,7 +41,7 @@ First time: `start` also gets `teach`. `teach.point(element, line)` puts a pulsi
 drag (`null` takes it away) and shows one line in place of `say`; `teach.done()` at the first right action ends
 it for good (storage key `gamesSeen`, `{ [id]: true }`). When the game was played right once both do nothing
 and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask before a long run is left) and
-`ownDragon` (the game shows the dragon itself: the head has the name, the line stands under it).
+`ownDragon` (the dragon stands in the scene of the game, the bubble in the head points down to it; `--tail` says where).
 `tests/games.test.mjs` fails if a folder under `src/games/` is not registered or lacks its three files.
 
 ## Decisions so far
@@ -231,8 +231,8 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   and reads about 135 words in a word run (2–4 minutes). 5 boards of 3 goals of 9 came to 500–600 stones. Measured over 300 runs each: who
   knows what belongs together wins every run in 16 swaps; blind swapping reaches under 1 of 8 goals and never
   wins; leaning on the hints reaches 1–2 of 8 and wins at most 1 run in 100.
-  The shell asks before a midi game is left (`options.confirmLeave`) and leaves the dragon to the game
-  (`options.ownDragon`). Not built: word–translation sets, keeping a run when the child leaves.
+  The shell asks before a midi game is left (`options.confirmLeave`) and its dragon in the head
+  is glad at every right move (`glad`). Not built: word–translation sets, keeping a run when the child leaves.
   Why stones go away is shown: swapped stones glide, the finished line lights up and is named above the board for
   1.6 s ("4+2, 9−3 und 2·3: alle ergeben 6"), then they fall. The rule of the round stands above the board all the
   time. Which lines a swap finishes is pure (`triplesIn` in `rules.js`).

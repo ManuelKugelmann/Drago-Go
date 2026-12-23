@@ -77,7 +77,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         return model.hint;
     }
 
-    // The canvas fills the overlay; what the title, the bubble and the board leave free is the site.
+    // The canvas fills the overlay; what the bubble and the board leave free is the site.
     // On a low window the bubble stands beside the board, and the lower of the two counts.
     function fit() {
         const box = canvas.getBoundingClientRect(), free = root.getBoundingClientRect(), low = matchMedia(LOW_WINDOW).matches;

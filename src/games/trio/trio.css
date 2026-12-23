@@ -17,10 +17,7 @@
     gap: var(--rows);
 }
 
-.trio-top { width: 100%; display: flex; align-items: center; gap: 10px; }
-.trio-dragon { flex: none; width: 64px; height: 64px; }
-.trio-dragon.glad { animation: trio-glad 0.6s ease-out; }
-.trio-goal { flex: 1; text-align: left; text-shadow: var(--rim); }
+.trio-goal { text-shadow: var(--rim); }
 .trio-ask { margin: 0; font-size: clamp(17px, 5vw, 21px); line-height: 1.2; font-weight: 700; }
 .trio-count { margin: 2px 0 0; color: #ffd66b; font-size: clamp(15px, 4.4vw, 18px); }
 
@@ -45,9 +42,6 @@
     text-align: center;
     text-shadow: var(--rim);
 }
-
-/* the line above the game keeps room for two rows, so the board does not move when it changes */
-.game:has(.trio) .game-say { height: 2.5em; display: grid; place-items: center; font-size: clamp(14px, 4.4vw, 20px); line-height: 1.25; }
 
 .trio-field { position: relative; flex: none; }
 
@@ -106,26 +100,23 @@
 
 @keyframes trio-grow { from { transform: scale(0.2); opacity: 0.2; } }
 @keyframes trio-no { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
-@keyframes trio-glad { 40% { transform: translateY(-10px) rotate(-4deg); } 70% { transform: translateY(0) rotate(3deg); } }
 @keyframes trio-up { from { transform: translate(-50%, -20%); opacity: 0; } 18% { opacity: 1; } to { transform: translate(-50%, -100%); } }
 
-/* a low screen: the dragon and the gaps give their room to the board */
+/* a low screen: the gaps give their room to the board */
 @media (max-height: 600px) {
     .trio { --rows: 6px; }
-    .trio-dragon, .trio-dragon canvas { width: 48px !important; height: 48px !important; }
 }
 @media (max-height: 500px) {
     .game .trio { --rows: 4px; }
 }
 /* narrower than any phone: a phone whose writing is set large, where 13 px are 17 px on the glass */
 @media (max-width: 300px) {
-    .game:has(.trio) .game-say { font-size: 13px; }
     .trio-ask { font-size: 15px; }
     .game .trio-stone { font-size: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .trio-dragon.glad, .game .trio-stone.fresh, .game .trio-stone.no, .trio-sum.up { animation: none; }
+    .game .trio-stone.fresh, .game .trio-stone.no, .trio-sum.up { animation: none; }
     .game .trio-stone { transition: none; }
 }
 
@@ -135,7 +126,6 @@
         --gap: 2px !important; /* whatever was measured when the board began: its stones follow the window */
         --stone: min(64px, calc((var(--game-high) + 2px) / var(--size) - 2px)) !important;
     }
-    .game:has(.trio) .game-say { height: auto; font-size: 16px; }
     .trio-ask { font-size: 17px; }
     .trio-rule { min-height: 0; }
 }

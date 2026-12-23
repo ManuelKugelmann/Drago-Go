@@ -1,16 +1,17 @@
 // The frame around every mini-game: the dragon, what it says, the way out and the end of a round.
-// A game screen exports start(stage, { friend, grade, random, say, finish, memory }):
+// A game screen exports start(stage, { friend, grade, random, say, glad, finish, memory }):
 //   it draws itself into `stage`, tells the child things with say(text) and ends the round with
 //   finish(won, text?). It keeps nothing outside `stage`; the shell empties it. What must survive "Nochmal"
 //   (a choice the child made) goes into `memory`, an object that lives as long as the game stays open.
 // The first time a child plays a game it gets `teach` that works: teach.point(element, line) puts a pulsing
 //   ring on the thing to tap or drag (null takes it away) and shows one line; teach.done() at the first right
 //   action ends it for good. Later teach.active is false and both do nothing, so a screen calls them freely.
-// A screen may export `options`: ownDragon – it shows the dragon itself, so the head has the name and the line stands under it; in
-//     every other game the dragon stands in the head and says the line in a bubble;
+// A screen may export `options`: ownDragon – the dragon stands in the scene of the game, so the bubble in the head points down to it;
+//     in every other game the dragon stands in the head beside its bubble, and glad() makes it hop;
 //   confirmLeave – a long game: "Zurück" asks once before the run is given up;
 //   grows – on a wide and high window (tablet, desktop) the whole game is shown larger (zoom.js).
-import { artPath, setArt } from '../art.js';
+import { setArt } from '../art.js';
+import { asSignpost } from '../signpost.js';
 import './shell.css';
 import { mountDragon } from '../dragons/canvas.js';
 import { speak } from '../dragons/speech.js';
@@ -33,9 +34,9 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
             <header class="game-head">
                 <div class="game-dragon" aria-hidden="true"></div>
                 <h2 id="game-title"></h2>
+                <p class="game-say" role="status"></p>
                 <button type="button" class="game-close secondary">Zurück</button>
             </header>
-            <p class="game-say" role="status"></p>
             <div class="game-stage"></div>
             <div class="game-leave" hidden>
                 <button type="button" class="game-stay">Weiterspielen</button>
@@ -51,7 +52,8 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
         const options = screen.options ?? {};
         const stopGrowing = options.grows ? growWithWindow(overlay) : () => {};
         let asking = false, said = ''; // while the child is asked about leaving, what the game says waits in `said`
-        const head = $('.game-head'), words = $('.game-say'), talks = !options.ownDragon;
+        const head = $('.game-head'), words = $('.game-say');
+        overlay.classList.toggle('game-apart', Boolean(options.ownDragon));
         const show = (text) => {
             if (text && text !== words.textContent) speak(talker ?? cheering, text);
             words.textContent = text;
@@ -60,7 +62,6 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
         // The head keeps its height whatever is said, so the board under it never jumps: long words are written smaller.
         function fitWords() {
             words.style.fontSize = '';
-            if (words.parentElement !== head) return;
             const room = parseFloat(getComputedStyle(head).minHeight), least = window.innerWidth > 300 ? SMALLEST : TIGHT;
             for (let size = parseFloat(getComputedStyle(words).fontSize); words.offsetHeight > room && size > least;) {
                 size = Math.max(least, size - 0.5);
@@ -87,30 +88,18 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
             },
         };
         $('#game-title').textContent = (game.parts ?? game.name).replaceAll('|', '\u00ad'); // may break at the joints of the word
-        // the way out is the wooden sign of the home; until its picture is there, the word
-        Object.assign(new Image(), { src: artPath('sprites/signpost'), alt: '', onload() {
-            $('.game-close').setAttribute('aria-label', 'Zurück');
-            $('.game-close').classList.add('game-signed');
-            $('.game-close').replaceChildren(this);
-        } });
+        asSignpost($('.game-close'));
 
-        // The dragon in the head; the words stand beside it, inside the head.
-        // At the end of a round every game has the large dragon, so there the words are always in a bubble.
-        let talker = null, over = false;
+        // The dragon in the head.
+        let talker = null;
         function company(here) {
             talker?.destroy();
             talker = null;
-            $('.game-dragon').replaceChildren();
             $('.game-dragon').hidden = !here;
             if (!here) return;
             talker = mountDragon($('.game-dragon'), friend, { mood: 'happy', growth: friend.growth, gap: GAP[fidelity()] });
         }
-        function putWords() {
-            const inside = talks || over;
-            if (inside !== (words.parentElement === head)) inside ? $('.game-close').before(words) : head.after(words);
-            fitWords();
-        }
-        putWords();
+        const glad = () => talker?.action('happy');
         window.addEventListener('resize', fitWords);
 
         // At the end of a round the dragon stands there large: glad, or curious about another try.
@@ -138,10 +127,8 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
             ask(false); // a round that ends by itself answers the question
             calmDown();
             company(false);
-            over = true;
             overlay.classList.add('game-over');
             $('.game-stage').replaceChildren();
-            putWords();
             $('.game-cheer').hidden = false;
             cheer(won);
             say(text ?? (won ? `Geschafft! ${friend.name} freut sich.` : 'Fast! Magst du es nochmal versuchen?'));
@@ -158,14 +145,12 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
             $('.game-end').hidden = true;
             $('.game-cheer').hidden = true;
             calmDown();
-            over = false;
             overlay.classList.remove('game-over');
-            putWords();
-            company(talks);
+            company(!options.ownDragon);
             $('.game-close').hidden = false;
             $('.game-stage').replaceChildren();
             say('');
-            screen.start($('.game-stage'), { friend, grade, random: Math.random, say, finish, memory, teach });
+            screen.start($('.game-stage'), { friend, grade, random: Math.random, say, glad, finish, memory, teach });
         }
 
         // Asking hides the game, so nothing is played meanwhile; "Weiterspielen" shows it again as it was.

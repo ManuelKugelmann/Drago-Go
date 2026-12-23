@@ -4,7 +4,6 @@
 // lights up and floats up written out on its own before its stones go. Nothing can be lost: there is no count of
 // moves, and after a long look a stone worth moving lights up.
 import './trio.css';
-import { dragonImage } from '../../dragons/canvas.js';
 import { boardRoom } from '../gems/room.js';
 import { zoomOf } from '../zoom.js';
 import { GOAL, SIZE, areNeighbours, boardsFor, cellsOf, grown, hintFor, newBoard, swap, written } from './rules.js';
@@ -22,9 +21,9 @@ const LIKE = { plus: '3 + 4 = 7', minus: '7 − 3 = 4', times: '3 · 4 = 12', di
 const rule = (kind) => `Drei Steine nebeneinander oder über Eck ergeben eine Aufgabe, wie ${LIKE[kind]}.`;
 const AT_ONCE = ['', '', 'Zwei Aufgaben auf einmal!', 'Drei Aufgaben auf einmal!'];
 
-export const options = { ownDragon: true, confirmLeave: true, grows: true };
+export const options = { confirmLeave: true, grows: true };
 
-export function start(stage, { friend, grade, random, say, finish, teach }) {
+export function start(stage, { friend, grade, random, say, glad, finish, teach }) {
     const boards = boardsFor(grade);
     let index = 0, board = boards[0], values = [], have = 0;
     let chosen = null, locked = false, pushFrom = null;
@@ -33,17 +32,13 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
     const screen = document.createElement('div');
     screen.className = 'trio';
     screen.innerHTML = `
-        <div class="trio-top">
-            <span class="trio-dragon"></span>
-            <div class="trio-goal"><p class="trio-ask"></p><p class="trio-count"></p></div>
-        </div>
+        <div class="trio-goal"><p class="trio-ask"></p><p class="trio-count"></p></div>
         <div class="trio-dots" aria-hidden="true"></div>
         <p class="trio-rule"></p>
         <div class="trio-field"><div class="trio-board"></div><p class="trio-sum" aria-live="polite" hidden></p></div>`;
     const $ = (selector) => screen.querySelector(selector);
-    const grid = $('.trio-board'), sum = $('.trio-sum'), dragon = $('.trio-dragon');
+    const grid = $('.trio-board'), sum = $('.trio-sum');
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    dragon.append(dragonImage(friend, 64, { growth: friend.growth, mood: 'happy' }));
     const dots = Array.from({ length: boards.length * GOAL }, () => $('.trio-dots').appendChild(document.createElement('span')));
     const buttons = Array.from({ length: SIZE * SIZE }, (_, cell) => {
         const button = document.createElement('button');
@@ -201,10 +196,8 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         hint = [];
         values = result.values;
         draw();
+        glad();
         say(result.sums.length === 1 ? `Ja! ${written(board.kind, result.sums[0])}` : AT_ONCE[result.sums.length] ?? 'So viele Aufgaben auf einmal!');
-        dragon.classList.remove('glad');
-        void dragon.offsetWidth;
-        dragon.classList.add('glad');
         after(glide(a, b, false), () => play(result.sums.slice(0, GOAL - have), () => {
             if (have >= GOAL) { locked = false; return boardDone(); }
             const gone = cellsOf(result.sums);
