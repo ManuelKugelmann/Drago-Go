@@ -20,6 +20,7 @@ import { growWithWindow } from './zoom.js';
 
 const END_WAIT_MS = 900; // the buttons at the end take no tap for so long
 const GAP = { full: 50, light: 120 }; // ms between two pictures of the dragon in the head: it is small, and the game needs the device more
+const FEW = 12; // letters: a word of praise as short as this is written large
 const SMALLEST = 14, TIGHT = 12; // px of the writing in the bubble at least; TIGHT: where the phone's own writing is set large, a px is 1.3 times larger
 
 export function openShell(game, screen, { friend, grade, seen = true, learned }) {
@@ -52,22 +53,48 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
         const options = screen.options ?? {};
         const stopGrowing = options.grows ? growWithWindow(overlay) : () => {};
         let asking = false, said = ''; // while the child is asked about leaving, what the game says waits in `said`
-        const head = $('.game-head'), words = $('.game-say');
+        const words = $('.game-say');
         overlay.classList.toggle('game-apart', Boolean(options.ownDragon));
         const show = (text) => {
             if (text && text !== words.textContent) speak(talker ?? cheering, text);
             words.textContent = text;
+            words.toggleAttribute('data-few', text.length > 0 && text.length <= FEW);
             fitWords();
         };
-        // The head keeps its height whatever is said, so the board under it never jumps: long words are written smaller.
+        // The bubble has a fixed height (--head-high in shell.css), so nothing under it ever jumps: words that are too
+        // high or too wide for it are written smaller. Measured is the writing itself against the room inside the bubble's edge.
+        // A phone may show all writing larger than the page asks for (its setting for large writing): then the smallest
+        // size is counted in what is seen, not in what the page asked for.
+        let grown = 0;
+        function writingGrows() {
+            const probe = overlay.appendChild(document.createElement('span'));
+            probe.textContent = 'x';
+            probe.style.cssText = 'position:absolute;visibility:hidden;display:inline-block;font-size:100px;line-height:1';
+            const share = probe.offsetHeight / 100;
+            probe.remove();
+            return share >= 1 ? share : 1;
+        }
         function fitWords() {
             words.style.fontSize = '';
-            const room = parseFloat(getComputedStyle(head).minHeight), least = window.innerWidth > 300 ? SMALLEST : TIGHT;
-            for (let size = parseFloat(getComputedStyle(words).fontSize); words.offsetHeight > room && size > least;) {
+            if (!words.textContent || !words.offsetHeight) return;
+            grown ||= writingGrows();
+            const ink = document.createRange();
+            ink.selectNodeContents(words);
+            const style = getComputedStyle(words), least = (window.innerWidth > 300 ? SMALLEST : TIGHT) / grown;
+            const high = () => (words.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)) / words.offsetHeight;
+            const wide = () => (words.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)) / words.offsetWidth;
+            const fits = () => {
+                const written = ink.getBoundingClientRect(), bubble = words.getBoundingClientRect();
+                return written.height <= bubble.height * high() + 0.5 && written.width <= bubble.width * wide() + 0.5;
+            };
+            for (let size = parseFloat(style.fontSize); !fits() && size > least;) {
                 size = Math.max(least, size - 0.5);
                 words.style.fontSize = `${size}px`;
             }
         }
+        // its width changes with the window, with the game that moves in, and at the end of a round
+        const refit = new ResizeObserver(fitWords);
+        refit.observe(words);
         const say = (text) => { said = text; words.classList.remove('game-tip'); if (!asking) show(text); };
         let taught = seen, pointed = null;
         const teach = {
@@ -100,7 +127,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
             talker = mountDragon($('.game-dragon'), friend, { mood: 'happy', growth: friend.growth, gap: GAP[fidelity()] });
         }
         const glad = () => talker?.action('happy');
-        window.addEventListener('resize', fitWords);
+
 
         // At the end of a round the dragon stands there large: glad, or curious about another try.
         let cheering = null;
@@ -116,7 +143,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
 
         function close(won) {
             stopGrowing();
-            window.removeEventListener('resize', fitWords);
+            refit.disconnect();
             company(false);
             calmDown();
             overlay.remove();
