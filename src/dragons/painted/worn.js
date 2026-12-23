@@ -63,5 +63,5 @@ export function netOnPose(thing, species, cell) {
     return { ...net, points: net.points.map(fit) };
 }
 
-/** What of all that (dressingOf in sheets.js) is to be seen in this picture, with its net there. -> [{ grows, behind, image, points, uv, triangles }] */
-export const wornOn = (dressing, picture) => dressing.map(({ grows, behind, on }) => { const net = on(picture); return net && { grows, behind, ...net }; }).filter(Boolean);
+/** What of all that (dressingOf in sheets.js) is to be seen in this picture, with its net there. -> [{ grows, tail: it hangs at the tail (tails/), behind, image, points, uv, triangles }] */
+export const wornOn = (dressing, picture) => dressing.map(({ grows, tail = false, behind, on }) => { const net = on(picture); return net && { grows, tail, behind, ...net }; }).filter(Boolean);
