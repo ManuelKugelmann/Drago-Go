@@ -1,6 +1,6 @@
 // The island on the canvas: the painted ground, what stands on it, the things, the dragon, and a camera
 // that follows it.
-import { paintGround } from './ground.js';
+import { beyondOf, paintGround } from './ground.js';
 import { drawLight, glowsOf, lightOf } from './light.js';
 import { drawStandingTile, standingOf } from './standing.js';
 import { drawThing } from './things.js';
@@ -16,7 +16,7 @@ export function createScene(island, picture, time, art = new Map()) {
     const pieces = [...standingOf(island).map((tile) => ({ ...tile, standing: true })), ...island.things]
         .map((piece) => ({ piece, row: FLAT.has(piece.kind) ? -1 : piece.y }))
         .sort((a, b) => a.row - b.row);
-    return { island, picture, art, pieces, light: lightOf(island.theme, time), glows: glowsOf(pieces.map(({ piece }) => piece)), tile: 0, ratio: 1, width: 0, height: 0, ground: null, cameraX: 0, cameraY: 0 };
+    return { island, picture, art, pieces, light: lightOf(island.theme, time), glows: glowsOf(pieces.map(({ piece }) => piece)), tile: 0, ratio: 1, width: 0, height: 0, ground: null, beyond: null, cameraX: 0, cameraY: 0 };
 }
 
 /** Gives the scene its painted pictures; the ground is painted again with them at the next resizeScene. */
@@ -37,6 +37,7 @@ export function resizeScene(scene, canvas) {
     scene.tile = tile;
     scene.ratio = ratio;
     scene.ground = paintGround(scene.island, tile, ratio, scene.art);
+    scene.beyond = beyondOf(canvas.getContext('2d'), scene.island, tile, scene.art);
 }
 
 // Keeps the dragon in the middle without showing anything beyond the island; a small island is centred.
@@ -51,17 +52,24 @@ export function tileAt(scene, x, y) {
 
 /**
  * Draws one frame. `dragon`: { x, y: where it is in tiles (may be between two), hop: 0..1, facing: 1 | -1 },
- * `target`: the tile it is walking to, or null.
+ * `target`: the tile it is walking to, or null. Before the first resizeScene there is nothing to draw.
  */
 export function drawScene(scene, canvas, state, dragon, target) {
     const { island, tile: T, ratio } = scene;
+    if (!scene.ground) return;
     const ctx = canvas.getContext('2d');
     scene.cameraX = camera((dragon.x + 0.5) * T, island.width * T, scene.width);
     scene.cameraY = camera((dragon.y + 0.5) * T, island.height * T, scene.height);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(scene.ground, -Math.round(scene.cameraX * ratio), -Math.round(scene.cameraY * ratio));
-    ctx.setTransform(ratio, 0, 0, ratio, -Math.round(scene.cameraX * ratio), -Math.round(scene.cameraY * ratio));
+    const left = -Math.round(scene.cameraX * ratio), top = -Math.round(scene.cameraY * ratio);
+    if (island.width * T < scene.width || island.height * T < scene.height) {
+        ctx.setTransform(ratio, 0, 0, ratio, left, top);
+        ctx.fillStyle = scene.beyond;
+        ctx.fillRect(-scene.width, -scene.height, scene.width * 3, scene.height * 3);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    ctx.drawImage(scene.ground, left, top);
+    ctx.setTransform(ratio, 0, 0, ratio, left, top);
 
     if (target) {
         ctx.strokeStyle = 'rgb(255 255 255 / 0.85)';

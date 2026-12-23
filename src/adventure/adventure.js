@@ -28,7 +28,6 @@ const MAX_FRAME = 0.05;
 const TOP_GRADE = 13;
 const LEVEL_IDS = ISLANDS.map((level) => level.id);
 const PLACES = [...ISLANDS, FINALE]; // everything that can be played
-const SKY = { island: '#78c6d8', cave: '#2b2a38', forest: '#2f5d3a', snow: '#5b8fb0' }; // what shows where the level ends
 
 const PICTURE = 128; // CSS px: as large as the dragon ever is on a tile (scene.js)
 
@@ -93,7 +92,6 @@ async function playLevel({ friend, grade, level }) {
     const $ = (selector) => root.querySelector(selector);
     const canvas = $('.adventure-map'), doButton = $('.adventure-do');
     $('h2').textContent = (island.parts ?? island.name).replaceAll('|', '\u00ad');
-    canvas.style.background = SKY[island.theme] ?? SKY.island;
     const scene = createScene(island, pictureOf(friend), daytime(new Date().getHours()));
 
     let route = [], arrived = null, target = null;

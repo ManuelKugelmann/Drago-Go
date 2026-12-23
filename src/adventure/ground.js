@@ -54,6 +54,21 @@ function thicketTop(ctx, x, y, px, py, T) {
     for (let n = 0; n < 3; n++) ellipse(ctx, px + T * (0.2 + 0.6 * speck(x, y, n)), py + T * (0.2 + 0.45 * speck(x, y, n + 3)), T * 0.26, T * 0.2, n === 1 ? '#3f7a47' : '#356b3e');
 }
 
+// a painted ground as a fill for ctx, or null where its picture has not loaded; T: CSS px of a tile
+function textureOf(ctx, island, part, T, art) {
+    const image = art?.get(GROUND_ART[island.theme]?.[part]);
+    if (!image) return null;
+    const pattern = ctx.createPattern(image, 'repeat');
+    pattern.setTransform(new DOMMatrix().scale((GROUND_TILES * T) / image.width));
+    return pattern;
+}
+
+/** What goes on beyond the rim of a level that is smaller than its window: its water, or the rock or wood that closes it in. */
+export function beyondOf(ctx, island, T, art) {
+    const look = lookOf(island);
+    return textureOf(ctx, island, look.closed ? 'wall' : 'wet', T, art) ?? look.border;
+}
+
 /**
  * -> a canvas with the whole level's ground, `T` CSS px per tile at pixel ratio `ratio`.
  * art: the pictures that have loaded (name -> picture); may be empty.
@@ -82,13 +97,7 @@ export function paintGround(island, T, ratio, art) {
         for (let y = -1; y <= island.height; y++) for (let x = -1; x <= island.width; x++) addTile(path, inside, x, y, T, options);
         return path;
     };
-    const texture = (part) => {
-        const image = art?.get(GROUND_ART[island.theme]?.[part]);
-        if (!image) return null;
-        const pattern = ctx.createPattern(image, 'repeat');
-        pattern.setTransform(new DOMMatrix().scale((GROUND_TILES * T) / image.width));
-        return pattern;
-    };
+    const texture = (part) => textureOf(ctx, island, part, T, art);
     const fill = (path, paint, down = 0) => {
         ctx.save();
         ctx.translate(0, down * T);
