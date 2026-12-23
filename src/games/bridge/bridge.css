@@ -129,7 +129,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .bridge-stone.wobble { animation: none; outline: 3px solid var(--accent, #ffb347); }
+    .bridge-stone.wobble { animation: none; outline: 3px solid var(--accent); }
 }
 
 /* a small phone with its writing set large (360x640 becomes 277x492): everything a little smaller, nothing below the

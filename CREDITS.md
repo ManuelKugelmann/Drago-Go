@@ -33,6 +33,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - what a dragon can wear (cap, flower, wreath, pebbles, large horns) in `public/art/dragons/worn/`: `scripts/cut-dressing.py`, cut from the pictures of five of our dragons
 - toys of the mini-games, `public/art/things/toy-*.webp`, the round number stones `public/art/kit/pebble*.webp` and the snow of Schneeball-Doppel `public/art/kit/snow-*.webp`: `scripts/draw-toys.py`
 - things of the dragons' home in `public/art/things/`: `scripts/cut-things.py`; by code, or cut from our own painted backdrops and icons
+- `scripts/ground-colours.py` made the colours of some of our pictures calmer (listed in it); their sources and licences stay as given
 - stones to answer with, `public/art/kit/slab-*.webp`, `public/art/kit/flint-*.webp`: `scripts/paint-stones.py`
 - soil, stones and turf of the home: `scripts/paint-soil.py`, `scripts/paint-heap.py`; tufts and pebbles from the generated grounds of the map
 - a thing out of each land for the ways of the dragon book, `public/art/book/`: `scripts/cut-book-things.py`, cut from the generated things of the map, the meetings and the adventure places

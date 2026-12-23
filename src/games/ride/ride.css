@@ -48,7 +48,7 @@
 }
 
 .ride-how[hidden] { display: none; }
-.ride-how b { color: var(--accent, #ffb347); }
+.ride-how b { color: var(--accent); }
 
 .ride-go { min-height: 56px; font-size: 22px; }
 
@@ -63,7 +63,7 @@
 .ride-badge {
     padding: 6px 10px;
     border-radius: 12px;
-    background: var(--accent, #ffb347);
+    background: var(--accent);
     color: var(--accent-text, #2a1a00);
 }
 
@@ -78,7 +78,7 @@
 .ride-way span {
     display: block;
     height: 100%;
-    background: var(--accent, #ffb347);
+    background: var(--accent);
     transform-origin: left;
     transform: scaleX(0);
 }

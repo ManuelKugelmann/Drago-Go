@@ -8,7 +8,7 @@
  */
 export const LIGHTS = {
     day: { place: [1, 1, 1], dragon: [1, 1, 1], motes: null },
-    dusk: { place: [1, 0.8, 0.72], dragon: [1, 0.93, 0.87], motes: null },
+    dusk: { place: [1, 0.89, 0.75, 0.14], dragon: [1, 0.96, 0.89], motes: null }, // a low golden sun; more red and white snow turns pink
     night: { place: [0.44, 0.54, 0.84, 0.3], dragon: [0.84, 0.88, 1], motes: '#ffe28c' },
 };
 
@@ -18,7 +18,7 @@ export const LIGHTS = {
  * glows: what shines by itself, by the kind of thing.
  */
 export const ADVENTURE_LIGHTS = {
-    dusk: { dark: [1, 0.8, 0.72], pool: { reach: 3, color: [1, 0.95, 0.86] } },
+    dusk: { dark: [1, 0.89, 0.75], pool: { reach: 3, color: [1, 0.95, 0.86] } },
     night: { dark: [0.52, 0.6, 0.82], pool: { reach: 3.4, color: [1, 0.95, 0.82] } },
     cave: { dark: [0.62, 0.62, 0.84], pool: { reach: 3.4, color: [1, 0.96, 0.86] } },
     glows: {

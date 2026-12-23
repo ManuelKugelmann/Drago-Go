@@ -1,0 +1,19 @@
+{
+ "things/berry": "3c0e6d094465b54edfa5929e0e1b1d9d19c15e8f",
+ "kit/heart": "8418017317095b46e15be5d84668b59895caa951",
+ "things/crystal-2": "e30c954590585202ac451791c1ffe7e72cda41e3",
+ "adventure/snow-bush": "dc1d6bfe7cd064873bf07b9036d825d4d7993461",
+ "encounter/berry-bush": "7d948a196532ab389eba50b3a09bf9bd5a10a641",
+ "sprites/tree-blossom": "853aa017de4ae7951fc7117f002c876c16267bc9",
+ "sprites/tree-top-blossom": "1a2808a7cc168944e671b33d42630570b52ba7ac",
+ "garden/things/tree-blossom": "f6c5b994ba78c693ffb6bad4ccc92ec6b18368cd",
+ "kit/main": "19c9ebb71eb1e5e3d84df3ed5aa81aab6c39a34d",
+ "kit/key-pick": "be820636d42216cdb4a0197c39c741bfd3d5d87c",
+ "kit/brick-pick": "4785f3878c7351e8dec4e4b47a57c70c35308f2f",
+ "kit/pebble-pick": "d3babb552e3b1a0121f88930619a1e0983c0c705",
+ "encounter-desert": "7ee4ab70e89ade89aa5f5f2157e0a7b8bb70ab28",
+ "encounter/sand": "3c3f4878a9499459a51afcb272f3c88cb629aaca",
+ "encounter/rock-sand": "898b1afd43c7fd02957a39f6cf45ac8a2a0ad4dd",
+ "kit/brick": "c38830dd8db33c20bb19df9ff84d11e17fb062d0",
+ "kit/brick-dim": "9618053ff3530ee419c3b9664a0c7ef935d6020b"
+}

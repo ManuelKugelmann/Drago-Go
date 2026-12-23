@@ -114,7 +114,7 @@
     border-radius: 50%;
     border: 0 solid transparent;
     border-image: url(/art/kit/main.webp) 110 fill / 36px / 2px;
-    background: var(--accent, #ffb347) padding-box;
+    background: var(--accent) padding-box;
     font-size: 34px;
     line-height: 1;
 }

@@ -65,7 +65,7 @@
     border: 0 solid transparent;
     border-image: url(/art/kit/key-pick.webp) 60 fill / 10px / 2px;
     border-radius: 14px;
-    background: var(--accent, #ffb347);
+    background: var(--accent);
     color: var(--accent-text, #2a1a00);
     font-weight: 800;
     font-size: 17px;
