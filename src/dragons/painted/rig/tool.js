@@ -35,7 +35,8 @@ uniform vec2 u_mouth;
 uniform vec4 u_look;
 uniform highp vec4 u_jaw;
 uniform vec3 u_gape;
-uniform vec4 u_line;${RELIEF_DECLARED}
+uniform vec4 u_line;
+vec3 dressed(vec3 color) { return texture(u_table, min(color, 1.0) * ${((TABLE - 1) / TABLE).toFixed(6)} + ${(0.5 / TABLE).toFixed(6)}).rgb; }${RELIEF_DECLARED}
 in highp vec2 v_uv;
 out vec4 o_color;
 float near(vec2 at, vec2 size) { vec2 d = at / size; return exp(-dot(d, d)); }
@@ -68,7 +69,7 @@ void main() {
         }
     }
     vec4 color = texture(u_picture, from), painted = color;
-    if (u_worn > 0.5 && color.a > 0.0) color.rgb = texture(u_table, min(color.rgb / color.a, 1.0) * ${((TABLE - 1) / TABLE).toFixed(6)} + ${(0.5 / TABLE).toFixed(6)}).rgb * color.a;
+    if (u_worn > 0.5 && color.a > 0.0) color.rgb = dressed(color.rgb / color.a) * color.a;
     if (u_steep > 0.0 && color.a > 0.01) color.rgb = formed(color.rgb / color.a, painted.rgb / painted.a, v_uv, across) * color.a;
     if (u_eye.z > 0.0) color.rgb = mix(color.rgb, vec3(0.98, 0.42, 0.45) * color.a, 0.5 * u_look.w * near(corner - vec2(-48.0, -16.0), vec2(30.0, 20.0)));
     color = mix(color, vec4(throat, 1.0), inside) * (1.0 - gone);

@@ -10,6 +10,7 @@ const PARTS = ['belly', 'horns', 'wing'];
 const MOST_LIGHTER = 0.36, MOST_DARKER = 0.2; // a dark dragon stays the darker one: its outline has to stand out
 const NEAR = { body: 0.055, part: 0.038 }, NEAR_LIGHT = 0.2; // how alike a colour has to be to belong to a main colour
 const KEPT = 0.02; // colours that belong to none stay: the weight of leaving one as it is
+const LINE = [0.08, 0.18]; // the light of painted lines: darker than the first nothing counts as horn, from the second on all of it
 const RESIDUE = 0.8; // how much of the painting's own play of colours stays
 
 const linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
@@ -68,19 +69,19 @@ function remapOf(species, look) {
     const own = COLOURS[species], element = ELEMENTS[look.element], style = STYLES[look.style];
     const moveOf = (part, near) => {
         const from = own[part], wanted = element ? fromHex(element[part]) : from, [light, a, b] = style ? worn(wanted, style) : wanted;
-        return { from, to: [from[0] + Math.min(MOST_LIGHTER, Math.max(-MOST_DARKER, light - from[0])), a, b], near };
+        return { from, to: [from[0] + Math.min(MOST_LIGHTER, Math.max(-MOST_DARKER, light - from[0])), a, b], near, lined: part === 'horns' };
     };
     const body = moveOf('body', NEAR.body), dim = own.shade[0] / own.body[0];
     const shade = { from: own.shade, to: body.to.map((v) => v * dim), near: NEAR.body };
     const moves = [body, shade, ...PARTS.filter((part) => ![own.body, own.shade].some((of) => alike(own[part], of))).map((part) => moveOf(part, NEAR.part))];
     return (light, x, y) => {
         let sum0 = light * KEPT, sum1 = x * KEPT, sum2 = y * KEPT, weights = KEPT;
-        for (const { from, to, near } of moves) {
+        for (const { from, to, near, lined } of moves) {
             const dark = light < from[0], fades = dark ? light / from[0] : (1 - light) / (1 - from[0]); // towards black and white a colour fades
             const a = x - from[1] * fades, b = y - from[2] * fades, off = (light - from[0]) / NEAR_LIGHT;
             const distance = (a * a + b * b) / (near * near) + off * off;
             if (distance > 16) continue; // it has no say here
-            const weight = Math.exp(-distance);
+            const weight = Math.exp(-distance) * (lined ? Math.min(1, Math.max(0, (light - LINE[0]) / (LINE[1] - LINE[0]))) : 1);
             sum0 += weight * (dark ? to[0] * fades : 1 - (1 - to[0]) * fades);
             sum1 += weight * (to[1] * fades + a * RESIDUE);
             sum2 += weight * (to[2] * fades + b * RESIDUE);

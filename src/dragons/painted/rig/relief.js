@@ -42,6 +42,15 @@ vec3 formed(vec3 color, vec3 painted, highp vec2 uv, highp mat2 across) {
     highp float around = 0.0;
     for (int i = 0; i < 8; i++) { float turn = 0.785398 * float(i); around += textureLod(u_heights, uv + (i % 2 == 0 ? 2.6 : 5.2) * (1.0 + 0.5 * level) * vec2(cos(turn), sin(turn)) / size, 1.5 + 0.5 * level).r; }
     highp float raised = here - around / 8.0;
+    // Between a painted line and the skin lie colours that are neither: the table may take them for horn. Where that gives another hue than
+    // the skin uphill has, away from the line, they get the colour of that skin, and stay as dark as they are painted.
+    if (u_worn > 0.5 && here < 0.48) {
+        const vec3 GREY = vec3(0.213, 0.715, 0.072);
+        vec4 uphill = texture(u_picture, uv + normalize(rise + 0.00001) * 3.2 * max(1.0, wide) / size);
+        vec3 bare = uphill.rgb / max(0.01, uphill.a), skinned = dressed(bare);
+        float share = dot(painted, GREY) / max(0.02, dot(bare, GREY)), same = dot(normalize(color - dot(color, GREY) + 0.0001), normalize(skinned - dot(skinned, GREY) + 0.0001));
+        color = mix(color, skinned * share, step(0.9, uphill.a) * (1.0 - smoothstep(0.32, 0.48, here)) * (1.0 - smoothstep(0.8, 0.97, share)) * (1.0 - smoothstep(0.2, 0.8, same)));
+    }
     float bright = dot(color, vec3(0.213, 0.715, 0.072)), skin = smoothstep(0.14, 0.34, bright), fold = clamp(-7.0 * raised, 0.0, 1.0), proud = clamp(9.0 * raised - 0.08, 0.0, 1.0);
     // the painted line is the lowest place: it stays as it is, whatever the table took it for, and what glows begins inside of it
     float inner = smoothstep(0.16, 0.34, here), line = max(1.0 - smoothstep(0.08, 0.24, here), smoothstep(0.55, 0.9, fold)) * (1.0 - smoothstep(0.4, 0.56, dot(painted, vec3(0.213, 0.715, 0.072))));

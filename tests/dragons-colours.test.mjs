@@ -41,6 +41,14 @@ test('the shade stays darker than the body, the outline dark, white white', () =
     }
 });
 
+test('a dark painted line is no horn, though its colour is near: it does not turn yellow', () => {
+    for (const [id, line] of [['schneeflitz', [0.17, 0.005, -0.036]], ['seerosenschweif', [0.12, -0.007, -0.005]], ['echohorn', [0.16, 0.029, 0.021]]]) {
+        const [light, , b] = worn(id, { element: 'lightning' }, line);
+        assert.ok(light < 0.3 && b < 0.045, `${id}: ${light} ${b}`);
+    }
+    assert.ok(worn('schneeflitz', { element: 'lightning' }, COLOURS.schneeflitz.horns)[2] > 0.08); // the horns themselves do
+});
+
 test('a style alone changes the own colours a little', () => {
     const { body } = COLOURS.frostling, soft = worn('frostling', { style: 'soft' }, body);
     assert.ok(Math.hypot(soft[1], soft[2]) < Math.hypot(body[1], body[2]));
