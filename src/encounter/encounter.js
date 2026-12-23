@@ -22,6 +22,7 @@ import { likes } from '../storage/learned.js';
 import { load, update } from '../storage/storage.js';
 import { cameraSwitch } from './cameraSwitch.js';
 import { TALL, frameFor, isLow, isWide } from './frame.js';
+import { EDGE, TAIL, floorOf, hangBubble, standLive } from './lay.js';
 import { lightOf } from './light.js';
 import { NEEDED, applyAnswer, startProgress } from './progress.js';
 import { begin, next } from './roam.js';
@@ -36,9 +37,6 @@ const STARTLE_MS = 500; // the small jump before it runs off
 const PEEK_EVERY_MS = 4600; // a hidden dragon stretches and looks about
 const MOVES = { hello: 'wave', found: 'happy', played: 'play' }; // what it does with its body when it says that
 const FOUND_BY_ITSELF_MS = 14000; // a dragon that nobody finds comes by itself
-const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas, and how much of its height the dragon fills
-const EDGE = 8; // px that stay free around the bubbles
-const TAIL = 12; // px between a bubble and the head below it
 const VEIL = 16; // px of the dark veil under the name on which a bubble may lie
 const FORCED_PLACE = new URLSearchParams(location.search).get('place'); // ?place=meadow: every meeting there, for a look
 
@@ -96,7 +94,6 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
 
         // ---------- where everything is ----------
 
-        const floorShare = () => parseFloat(holder.style.getPropertyValue('--dragon-floor')) / 100 || 0.91;
         /** So far down the row with its name reaches; the veil under it goes on for a bit. */
         const named = () => $('.encounter-top').offsetHeight - VEIL;
         function measure() {
@@ -105,10 +102,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             const box = asking ? { width: width - panel.node.offsetLeft, height: panel.node.offsetHeight } : null;
             speech = asking ? Math.max(speech, bubble.offsetHeight + TAIL) : 0;
             frame = frameFor({ width, height, panel: box, speech, top: named() });
-            const tall = (TALL * frame.unit) / FIGURE;
-            holder.style.width = `${tall * LIVE_ASPECT}px`;
-            holder.style.left = `${frame.x - (tall * LIVE_ASPECT) / 2}px`;
-            holder.style.top = `${frame.y - tall * floorShare()}px`;
+            standLive(holder, frame);
             standOn(place, frame.y);
             stage?.fit(frame);
             lay();
@@ -117,11 +111,8 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         function lay() {
             if (!frame) return;
             const { x, y, height } = stage && !stage.moving() ? stage.where() : { x: frame.x, y: frame.y, height: frame.unit * TALL };
-            const width = sheet.clientWidth, half = bubble.offsetWidth / 2, covered = asking && isWide(width, sheet.clientHeight) ? width - panel.node.offsetLeft : 0;
-            const middle = Math.max(half + EDGE, Math.min(width - covered - half - EDGE, x));
-            bubble.style.left = `${middle}px`;
-            bubble.style.setProperty('--tail', `${Math.max(24, Math.min(2 * half - 36, x - middle + half + height * 0.12))}px`);
-            bubble.style.top = `${Math.max(named(), y - height - 10 - bubble.offsetHeight)}px`;
+            const width = sheet.clientWidth;
+            hangBubble(bubble, { x, y, height, top: named(), right: asking && isWide(width, sheet.clientHeight) ? panel.node.offsetLeft : width });
             fitWords(row);
             const low = isLow(width, sheet.clientHeight);
             row.style.left = low ? `${width * 0.6}px` : '';
@@ -338,7 +329,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             if (stage) {
                 canvas.hidden = false;
                 sheet.classList.add('encounter-deep');
-                stage.show(() => holder.querySelector('canvas'), floorShare());
+                stage.show(() => holder.querySelector('canvas'), floorOf(holder));
                 stage.stand(start.from, start.state.peeps);
             }
             sheet.classList.add('encounter-here');

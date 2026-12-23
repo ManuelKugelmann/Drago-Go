@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TALL, betweenFrames, frameFor, hang } from '../src/encounter/frame.js';
+import { hangBubble } from '../src/encounter/lay.js';
 import { lightOf } from '../src/encounter/light.js';
 import { begin, next } from '../src/encounter/roam.js';
 import { hopAt, secondsOf } from '../src/encounter/way.js';
@@ -89,6 +90,19 @@ test('the dragon has room on every screen, also with a task beside or below it',
     const a = frameFor({ width: 360, height: 780 }), b = frameFor({ width: 360, height: 780, panel: { width: 360, height: 400 } });
     assert.deepEqual(betweenFrames(a, b, 0), a);
     assert.ok(Math.abs(betweenFrames(a, b, 1).y - b.y) < 1e-9);
+});
+
+test('the bubble hangs over the head, stays on the screen and beside the answers', () => {
+    const hung = (at, wide = 300) => {
+        const style = { setProperty(name, value) { this[name] = value; } };
+        hangBubble({ offsetWidth: wide, offsetHeight: 90, style }, { y: 500, height: 200, top: 60, right: 360, ...at });
+        return { middle: parseFloat(style.left), top: parseFloat(style.top), tail: parseFloat(style['--tail']) };
+    };
+    assert.deepEqual(hung({ x: 180 }), { middle: 180, top: 200, tail: 174 });
+    assert.equal(hung({ x: 20 }).middle, 158, 'off the left edge');
+    assert.equal(hung({ x: 350 }).middle, 202, 'under the answers');
+    assert.equal(hung({ x: 180, height: 420 }).top, 60, 'on the name');
+    for (const x of [0, 90, 360]) assert.ok(hung({ x }).tail >= 24 && hung({ x }).tail <= 264, 'the tail left the bubble');
 });
 
 test('the flat painting covers every screen, with its ground under the feet', () => {

@@ -44,7 +44,6 @@ export const PICTURES = {
     'encounter-mountain': { from: 'encounter-mountain', prompt: `${REPAINT}. The picture shows a high mountain meadow among grey rocky peaks, alpine flowers, clear sky.` },
     'encounter-meadow': { prompt: `a wide flowering summer meadow, in the upper part of the picture a field path, a wooden fence, a few fruit trees and rolling green hills under a blue sky, the lower half only soft grass and flowers, ${STYLE}` },
     'encounter-town': { prompt: `a quiet old village square, in the upper part of the picture half-timbered farmhouses with red tiled roofs, garden walls with climbing roses, a round stone fountain and a church tower behind, the lower half only empty cobblestones, nobody there, no people, ${STYLE}` },
-    home: { from: 'home', prompt: `${REPAINT}. The picture shows inside a cosy dragon cave home with straw nests, lanterns, a round window to a starry sky.` },
 
     'start-dusk': { from: 'start', prompt: 'the same painted landscape at sunset: orange and pink sky, long warm shadows, the first lights glowing in the town windows, same hill, same path, same mountains, hand-painted anime background art, no characters, no text, clouds soft without outlines' },
     'start-night': { from: 'start', prompt: 'the same painted landscape at night: deep blue sky full of stars, a crescent moon, warm lit windows in the town, soft moonlight on the hill, friendly and calm, same hill, same path, same mountains, hand-painted anime background art, no characters, no text, clouds soft without outlines' },

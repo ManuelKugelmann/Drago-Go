@@ -63,19 +63,29 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   score. Bots that hold all the time or press blindly win 9–15 % of rides; a child who knows the row wins
   93–100 % with or without gliding. Wings and board are code-drawn in the category's colours (the rig has no
   flying pose).
-- **Funkenfluss** (`ember`; ember = "Funken", void = "das Grau", "Flusen"): a river of sparks in the dragon's element flows
-  from a small magic sun, fluff comes against it from a ball of wool that is fast asleep; they cancel one for one, and the
-  meeting line moves. The finger bends the river: along the line (clouds of fluff come down in three places), or into one of
-  three gates with a task above them. A gate takes two seconds of the whole river, which is missing at the line meanwhile. The
-  right gate gives back three times as much and lets the river grow for the round; a wrong one gives a trickle and the right
-  one is shown. Line at the source = won, the grey wakes up as a star; after 9 sets of gates the round
-  ends kindly. No clock: while gates stand and none is fed, the grey only holds the line; after 90 s the answer is shown and
-  new gates come, and only after two sets without a touch the round ends. Tasks come from the task
-  engine; maths dragons from grade 2 also get "25 Funken. Wo werden es am meisten?" (times against plus). Exactly one gate is
-  right (`src/tasks/oneRight.js`, as in Drachenflug), the test goes through everything the data can ask. Rules move packets, the picture strews sparks along them, so a slow phone
-  paints fewer and plays the same game. Simulated over all grades: doing nothing never wins, blind pulling 0.3 %, guessing
-  the gates 4 %, right in 88 % of the gates 96–98 %, in all of them 100 %; a round takes about 75 s.
-  The picture behind the end (`game-ember.webp`) is the valley as the game paints it (`valley.js`), saved as a file.
+- **Funkenfluss** (`ember`; ember = "Funken", void = "das Grau", "Flusen"): a valley with three lanes. Fluff comes down every
+  lane from a ball of wool that is fast asleep, slowly, and the more the nearer a lane's line is to it; a river of sparks in the
+  dragon's element flows from a small magic sun up the lane the finger points to. They cancel one for one, and each lane has its
+  own meeting line. A line at the sun: fluff lands on the sun, it gets tired and the river thinner, never by more than half; it
+  wakes when the fluff is pushed away for a moment, and at once with a right gate. A line at the source: the sparks get through
+  and tickle the grey; 160 of them wake it as a star = won, and what got through stays. Three gates with a task hang far up the
+  river, one in each lane; a gate is chosen by a tap (not by a finger passing over it, not in its first 0.6 s) and takes two
+  seconds of the whole river, which is missing in the lanes meanwhile. The right gate gives what the valley needs: "Breit!"
+  while a lane's line is near the sun or the sun is tired (for 2.4 s the whole river goes up all three lanes at once), "Stark!"
+  when all lanes are safe (for 1.5 s a narrow beam with 3.3 times what went in, up the lane the child points to); it also lets
+  the river grow for the round; a wrong one gives a trickle and the right one is shown. After 9 sets of gates the round ends
+  kindly. No clock: while gates stand and none is fed the grey only holds, the sun neither tires nor rests and no cloud starts;
+  after 90 s the answer is shown and new gates come, and only after two sets without a touch the round ends. Clouds of fluff
+  come down one lane now and then. Tasks come from the task engine; maths dragons from grade 2 also get "25 Funken. Wo werden es
+  am meisten?" (times against plus). Exactly one gate is right (`src/tasks/oneRight.js`, as in Drachenflug), the test goes
+  through everything the data can ask. Rules move packets, the picture strews sparks along them, so a slow phone paints fewer
+  and plays the same game. Simulated over all grades: doing nothing never wins, blind pulling 1 %, guessing the gates 10 %,
+  right in 60 % of the gates 43 %, in 75 % 79 %, in 88 % 98 %, in all of them 100 %; a round takes 70–80 s for those who know.
+  The right gates carry the round: a child that only taps gates and never leads the river wins as often, only with a tired sun
+  for a third of the time. How much the lanes decide is one number (what a tired sun costs). That the valley picks the kind of
+  power-up, not the child, is our reading of the owner's "powerups for spread or focus of ember beam". Open from the owner's
+  notes: dragon powers. The picture behind the end (`game-ember.webp`) is the valley as the game painted it before the lanes
+  (`valley.js`), saved as a file.
 - **Drachen-Paare** (`pairs`): a memory board where a pair is two cards that belong together – term and
   result (maths, from the grade's own tasks, no result twice), word and article or word kind (German), German
   word and translation (English, Italian from grade 3; before that they play the maths board). Cards match by

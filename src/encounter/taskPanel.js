@@ -1,10 +1,11 @@
-// The task a dragon asks where it is met: the question, which it says itself (encounter.js puts it into its bubble), and a card with answers to tap or a number pad.
+// The task a dragon asks, where it is met, at home and in the adventure: the question, which the dragon says itself (it goes into its bubble), and a card with answers to tap or a number pad.
 import { questionText } from '../tasks/question.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
 import { asked, closed } from '../storage/learned.js';
 import { kitMark } from '../kit/kit.js';
 
 const MAX_DIGITS = 5;
+let recent = []; // the last few tasks, with any dragon, so the same one does not come twice in a row
 
 /**
  * onAnswer(correct): after every answer; what follows is up to the caller. onClose(): the child puts the task away.
@@ -29,7 +30,7 @@ export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
     question.className = 'encounter-question';
     question.setAttribute('role', 'status');
     const $ = (selector) => node.querySelector(selector);
-    let task = null, recent = [], entry = '', locked = false;
+    let task = null, entry = '', locked = false;
 
     function showEntry(right = false) {
         $('.encounter-entry').textContent = entry || ' ';
@@ -61,7 +62,6 @@ export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
         node,
         question,
         ask() {
-            // the last few tasks are remembered, so the same one does not come twice in a row
             task = newTask({ subject: asked(subject), grade, random: Math.random, recent, closed: closed() });
             recent = remembered(recent, task);
             entry = '';
