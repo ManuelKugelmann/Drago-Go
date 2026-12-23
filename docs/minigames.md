@@ -162,11 +162,12 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   harder. A full nest tells at once what it comes to, a number that lies twice is shown, nothing is ever lost, and a tip lays
   the next egg, so nobody gets stuck.
 - **Schneeball-Doppel** (`double`, maths, from grade 1): the "2048" of the owner's pick. Snowballs roll over a 4 × 4 field by a
-  swipe, an arrow button or an arrow key; two equal ones become one of twice the number, and two small ones fall after every
+  swipe, a tap on the side of the field, or an arrow key; two equal ones become one of twice the number, and two small ones fall after every
   move. The first two times a number is made the dragon asks for it, large in its line at the top (a + a = ?), and until it is
-  answered the number stands nowhere on the field. Three answers take the place of the arrows, built from real mistakes: a lost
-  carry, only the front digit doubled, a neighbour's double, a lost minus; they heed taps only after 0.9 s, or a child that taps
-  the arrows on and on would answer unread. The largest ball ends the round; one of four sums may be missed. Sliding cannot be lost: where nothing rolls, the dragon melts the small balls. Rows per grade are data
+  answered the number stands nowhere on the field. Three answers stand in the row below the field, built from real mistakes: a
+  lost carry, only the front digit doubled, a neighbour's double, a lost minus. That row is for answers only: nothing that rolls
+  balls is tapped there, or a child that taps on and on would answer unread. The largest ball ends the round; one of four sums
+  may be missed. Sliding cannot be lost: where nothing rolls, the dragon melts the small balls. Rows per grade are data
   (`starts` in `src/data/double.js`): 1 to 16 in grade 1, up to rows below zero (grade 5) and with a comma (grade 6).
 - **Schatzkarte** (`treasure`): 8 treasures, 6 right digs win. A slip of paper says where the treasure lies, the child puts a
   mark on a crossing of the map (tap, slide, arrow keys) and digs with the button. Then the right way is drawn dotted, and the
