@@ -84,8 +84,8 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: max(8px, env(safe-area-inset-top)) 10px 10px 14px;
-    background: linear-gradient(rgb(13 40 51 / 0.6), rgb(13 40 51 / 0));
+    padding: max(8px, env(safe-area-inset-top)) 10px 22px 14px; /* dark as far as the words reach, also on snow */
+    background: linear-gradient(rgb(13 40 51 / 0.72), rgb(13 40 51 / 0.55) 60%, rgb(13 40 51 / 0));
     pointer-events: none;
 }
 .encounter-top button { pointer-events: auto; flex: none; min-height: 48px; }
