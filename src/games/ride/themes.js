@@ -1,12 +1,20 @@
 // The colours of the hill, by the dragon's category: sky top/bottom, sun, three far ridges,
 // the front and the back route (top/bottom), and the dark colour of trees, rocks and posts.
+// look: the pictures (public/art/) the painted ride is made of: the world far behind, the ground of the front and the back
+// route, cap: the colour of the edge on top of them (front, back), plants, and the rock that lies in the way.
 export const THEMES = {
-    ice: { sky: ['#6fb6e6', '#e6f6fb'], sun: '#ffffff', ridges: ['#b9dcee', '#96c6e2', '#74aed3'], front: ['#ffffff', '#cfe6f3'], back: ['#dcedf7', '#a9cfe6'], ink: '#24506b', inkBack: '#6a9ab6' },
-    desert: { sky: ['#f2a65a', '#fde8b8'], sun: '#fff6d8', ridges: ['#eec489', '#e2a968', '#d18d4f'], front: ['#fdeeb5', '#e9c277'], back: ['#f2d596', '#d9a862'], ink: '#6b3f1d', inkBack: '#a8763f' },
-    forest: { sky: ['#62b8d8', '#e3f5d6'], sun: '#fffbe0', ridges: ['#b4dba6', '#8fc587', '#69ac6b'], front: ['#d9f2b4', '#8fcf7a'], back: ['#b4dd96', '#6fb468'], ink: '#1f4d2c', inkBack: '#4f8a52' },
-    water: { sky: ['#4aa3d8', '#d8f4f6'], sun: '#ffffff', ridges: ['#a8dbe6', '#7fc4d9', '#58a9c9'], front: ['#e5fbf6', '#96d9d2'], back: ['#bfeae6', '#6fc0c2'], ink: '#16506a', inkBack: '#4f93a8' },
-    fire: { sky: ['#e2734a', '#fbd7a0'], sun: '#fff1c8', ridges: ['#e9a57c', '#d98561', '#c0664c'], front: ['#fbe3c2', '#e9a877'], back: ['#efc79c', '#d48a5f'], ink: '#5c2318', inkBack: '#9a5340' },
-    mountain: { sky: ['#7d9cc4', '#eef0ea'], sun: '#fffdf0', ridges: ['#c9cdd3', '#a9b0ba', '#8a93a1'], front: ['#f4f1ea', '#c8beb0'], back: ['#ddd6ca', '#aba090'], ink: '#3b3a3f', inkBack: '#7d7a80' },
+    ice: { sky: ['#6fb6e6', '#e6f6fb'], sun: '#ffffff', ridges: ['#b9dcee', '#96c6e2', '#74aed3'], front: ['#ffffff', '#cfe6f3'], back: ['#dcedf7', '#a9cfe6'], ink: '#24506b', inkBack: '#6a9ab6',
+        look: { far: 'encounter-mountain', ground: 'adventure/ground-snow-floor', back: 'adventure/ground-snow-low', cap: ['#ffffff', '#eef7fc'], plants: ['adventure/snow-fir', 'sprites/tree-spruce', 'adventure/snow-fir', 'sprites/tree-fir'], rock: 'adventure/snow-rock' } },
+    desert: { sky: ['#f2a65a', '#fde8b8'], sun: '#fff6d8', ridges: ['#eec489', '#e2a968', '#d18d4f'], front: ['#fdeeb5', '#e9c277'], back: ['#f2d596', '#d9a862'], ink: '#6b3f1d', inkBack: '#a8763f',
+        look: { far: 'encounter-desert', ground: 'adventure/ground-island-low', back: 'adventure/ground-island-low', cap: ['#fbe6ae', '#f0d39a'], plants: ['sprites/grass-tall', 'sprites/grass-seed', 'sprites/bush-low', 'sprites/grass-seed'], rock: 'sprites/rock' } },
+    forest: { sky: ['#62b8d8', '#e3f5d6'], sun: '#fffbe0', ridges: ['#b4dba6', '#8fc587', '#69ac6b'], front: ['#d9f2b4', '#8fcf7a'], back: ['#b4dd96', '#6fb468'], ink: '#1f4d2c', inkBack: '#4f8a52',
+        look: { far: 'encounter-meadow', ground: 'adventure/ground-island-floor', back: 'adventure/ground-forest-floor', cap: ['#a5dc62', '#8fcb74'], plants: ['sprites/tree-oak', 'sprites/tree-linden', 'sprites/bush', 'sprites/tree-fir'], rock: 'sprites/rock' } },
+    water: { sky: ['#4aa3d8', '#d8f4f6'], sun: '#ffffff', ridges: ['#a8dbe6', '#7fc4d9', '#58a9c9'], front: ['#e5fbf6', '#96d9d2'], back: ['#bfeae6', '#6fc0c2'], ink: '#16506a', inkBack: '#4f93a8',
+        look: { far: 'encounter-water', ground: 'adventure/ground-island-low', back: 'adventure/ground-island-low', cap: ['#b4dd7a', '#9ccf8a'], plants: ['sprites/reeds', 'sprites/tree-linden', 'sprites/bush-flower', 'sprites/reeds'], rock: 'sprites/rock' } },
+    fire: { sky: ['#e2734a', '#fbd7a0'], sun: '#fff1c8', ridges: ['#e9a57c', '#d98561', '#c0664c'], front: ['#fbe3c2', '#e9a877'], back: ['#efc79c', '#d48a5f'], ink: '#5c2318', inkBack: '#9a5340',
+        look: { far: 'encounter-fire', ground: 'adventure/ground-cave-wall', back: 'adventure/ground-cave-floor', cap: ['#e88a5a', '#c47c74'], plants: ['sprites/tree-blossom', 'sprites/grass-tall', 'sprites/grass-seed'], rock: 'sprites/rock' } },
+    mountain: { sky: ['#7d9cc4', '#eef0ea'], sun: '#fffdf0', ridges: ['#c9cdd3', '#a9b0ba', '#8a93a1'], front: ['#f4f1ea', '#c8beb0'], back: ['#ddd6ca', '#aba090'], ink: '#3b3a3f', inkBack: '#7d7a80',
+        look: { far: 'encounter-mountain', ground: 'adventure/ground-forest-floor', back: 'adventure/ground-cave-low', cap: ['#b9dc78', '#a9c68c'], plants: ['sprites/tree-fir', 'sprites/tree-spruce', 'sprites/bush-flower', 'sprites/tree-fir'], rock: 'sprites/rock' } },
 };
 
 export const themeFor = (category) => THEMES[category] ?? THEMES.forest;
