@@ -112,7 +112,8 @@ export function drawerReady() {
     return new Promise((ready) => {
         (function look() {
             const { gl, program } = ordered ?? {}, asks = !shared && gl && !gl.isContextLost() && gl.getExtension('KHR_parallel_shader_compile');
-            if (asks && !gl.getProgramParameter(program, asks.COMPLETION_STATUS_KHR)) setTimeout(look, LOOK_AGAIN_MS);
+            if (!asks) ready(); // nothing to wait for, or no way to know: the first picture waits then
+            else if (!gl.getProgramParameter(program, asks.COMPLETION_STATUS_KHR)) setTimeout(look, LOOK_AGAIN_MS);
             else { drawer(); ready(); } // what is still to be asked of the graphics card is asked here, not in the middle of a picture
         })();
     });
