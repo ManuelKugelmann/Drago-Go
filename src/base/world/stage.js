@@ -159,9 +159,9 @@ export async function createWorldStage(canvas, world, arrival) {
     for (const [index, thing] of world.things.entries()) {
         const image = pictures.get(thing.art);
         if (!image) continue;
-        const width = thing.height * shapeOf(image), at = [thing.x, thing.hang ? thing.hang - thing.height : 0, thing.z];
-        if (!thing.hang) stage.sheet(`shadow${index}`, shadowSheet({ at, width, height: thing.height, sun: FROM_ABOVE }));
-        stage.sheet(`thing${index}`, { at, width, height: thing.height, picture: image, foot: thing.hang ? 0 : thing.height * RUNS_OUT, onTop: !thing.hang, form: deep && fidelity() !== 'light' ? formOfPicture(image) : null, haze: [...AIR, Math.max(0, Math.min(0.55, -thing.z * 0.025))] });
+        const width = thing.height * shapeOf(image), at = [thing.x, 0, thing.z];
+        stage.sheet(`shadow${index}`, shadowSheet({ at, width, height: thing.height, sun: FROM_ABOVE }));
+        stage.sheet(`thing${index}`, { at, width, height: thing.height, picture: image, foot: thing.height * RUNS_OUT, onTop: true, form: deep && fidelity() !== 'light' ? formOfPicture(image) : null, haze: [...AIR, Math.max(0, Math.min(0.55, -thing.z * 0.025))] });
     }
 
     // The sun is a glow of its own, so it can be full or asleep; sparks of its light drift through the valley.

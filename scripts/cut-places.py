@@ -26,7 +26,8 @@ HILL = dict(floor=(0.2, 0.7), below=4)
 PLACES = {
     'forest': dict(floor=(0.42, 0.66)), 'water': dict(floor=(0.4, 0.95), stands=1.8), 'ice': dict(floor=(0.35, 0.65), stands=2.6), 'fire': dict(floor=(0.35, 0.65)),
     'desert': dict(floor=(0.4, 0.9)), 'mountain': dict(floor=(0.2, 0.8), stands=2.6), 'meadow': dict(floor=(0.3, 0.6), stands=2.6), 'town': dict(floor=(0.2, 0.8)),
-    'nests': dict(art='world-nests', floor=(0.44, 0.58), own='light'), 'book': dict(art='book', floor=(0.35, 0.65), covered=True),
+    'nests': dict(art='world-nests', floor=(0.42, 0.6), own='light'), 'book': dict(art='book', floor=(0.35, 0.65), covered=True),
+    **{f'cave-{kind}': dict(art=f'cave-{kind}', floor=(0.42, 0.6), own='light') for kind in ('fire', 'ice', 'water')},
     'start': dict(art='start', **HILL), 'start-dusk': dict(art='start-dusk', **HILL), 'start-night': dict(art='start-night', **HILL),
 }
 # the same places, wide
@@ -38,6 +39,7 @@ NARROW = 0.3   # `upright` where a place does not say it
 GOES_ON = 110  # px: so far the painted ground goes on under what stands on it
 SMOOTH = 14    # px: over this much the near things' own distances are evened out; a blade of grass would else be torn into steps
 STANDS_OUT = 0.05  # so much nearer than what is behind it belongs to the near things, where it is painted differently;
+FARTHER = 0.85     # what near things cover lies behind them: so near at most, as a share of theirs
 CLEARLY = 0.2      # so much nearer even where both have the same colour
 GONE = 34       # so different from the bare picture: something stands or lies there
 SMALL = (90, 0.3) # what stands about on the ground: px it has at least; what is a larger share of the width has its foot column by column
@@ -238,6 +240,8 @@ def cut(model, folder, place):
         gone = cv2.GaussianBlur(cv2.dilate((solid > 0.02).astype(np.uint8), square(9)).astype(np.float32), (0, 0), 3)
         plate = painting * (1 - gone[..., None]) + (toned(plate, painting, gone) if about['own'] == 'light' else going_on(plate, painting, gone, ground)) * gone[..., None]
     if 'below' not in about: behind = flattened(behind, horizon, slope)
+    covered = cv2.GaussianBlur(cv2.dilate((solid > 0.02).astype(np.uint8), square(15)).astype(np.float32), (0, 0), 6)
+    behind -= covered * np.maximum(behind - np.maximum(near * FARTHER, 0.02), 0)  # else the two layers cut each other as soon as the eye moves
     there = knots(cv2.dilate((solid > 0.02).astype(np.uint8), square(2 * round(1.4 * near.shape[0] / ROWS) + 1)))  # farther than a cell of the net, else a corner without a distance pulls a twig into a long line
     front = np.dstack([painting, solid * 255]).astype(np.uint8)
     front[front[..., 3] == 0] = 0  # what is not seen needs no room

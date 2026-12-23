@@ -13,8 +13,8 @@ ART = Path(__file__).resolve().parent.parent / 'public/art'
 OUT = ART / 'base'
 SHAPE = 0.5   # height to width of a view
 MIDDLE = 0.46 # so far down in it lies the horizon; base.css keeps this line in the middle of the opening
-VIEWS = {'nests': ('world-nests', 0.56), 'pantry': ('start-dusk', 0.485), 'play': ('encounter-meadow', 0.45), 'nook': ('book', 0.47),
-         'cave-fire': ('encounter-fire', 0.589), 'cave-ice': ('encounter-ice', 0.579), 'cave-desert': ('encounter-desert', 0.5), 'cave-forest': ('encounter-forest', 0.566), 'cave-mountain': ('encounter-mountain', 0.573)}  # the painting, and its horizon (share of its height)
+VIEWS = {'nests': ('world-nests', 0.52), 'pantry': ('start-dusk', 0.485), 'play': ('encounter-meadow', 0.45), 'nook': ('book', 0.47),
+         'cave-fire': ('cave-fire', 0.5), 'cave-ice': ('cave-ice', 0.53), 'cave-water': ('cave-water', 0.53), 'cave-desert': ('encounter-desert', 0.5), 'cave-forest': ('encounter-forest', 0.566), 'cave-mountain': ('encounter-mountain', 0.573)}  # the painting, and its horizon (share of its height)
 # the boulders of the cavern, shares of the picture; between them the ground ends at EDGE
 EDGE = 0.80
 LEFT = [(0, 0.72), (0.045, 0.70), (0.07, 0.59), (0.115, 0.57), (0.19, 0.60), (0.25, 0.68), (0.285, 0.78), (0.29, EDGE)]

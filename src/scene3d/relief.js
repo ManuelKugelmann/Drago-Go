@@ -19,14 +19,18 @@ export function hangRelief({ horizon }, { eye, top, bottom, aspect, least = 0 })
 // 0 .. count and past it: back and forth, as in a mirror
 const mirrored = (i, count) => { const j = ((i % (2 * count)) + 2 * count) % (2 * count); return j > count ? 2 * count - j : j; };
 
+/** z of a piece: that of its nearest corner; where a thing ends, the others have no distance. */
+const depthOf = (corners) => Math.max(...corners.map(({ at }) => at[2]));
+
 /**
  * One layer as triangles. relief: { horizon, slope, columns, rows }; near: the layer's numbers, 0 (far) .. 255 (near), a row after the other,
  * (columns + 1) x (rows + 1) of them; hung: of hangRelief; eye: [x, y, z] where it rests. holes: a layer that is only somewhere;
  * places without anything near are left out; sides, below: so much of the width and of the
- * height goes on past the edges, as its own mirror image. -> { positions, uvs }
+ * height goes on past the edges, as its own mirror image. A layer with holes has soft edges and is painted without looking at the depth, so its farthest
+ * pieces come first. -> { positions, uvs }
  */
 export function reliefMesh({ horizon, slope, columns, rows }, near, { wide, high, low }, eye, { holes = false, sides = 0, below = 0 } = {}) {
-    const extra = Math.ceil(columns * sides), under = Math.ceil(rows * below), positions = [], uvs = [];
+    const extra = Math.ceil(columns * sides), under = Math.ceil(rows * below), pieces = [], positions = [], uvs = [];
     const nearAt = (c, r) => near[mirrored(r, rows) * (columns + 1) + mirrored(c, columns)] / 255;
     // On the floor nearness grows evenly with the row; that gives the distance for every number.
     const perUnit = (high * low) / (slope * eye[1] * eye[2]);
@@ -40,7 +44,9 @@ export function reliefMesh({ horizon, slope, columns, rows }, near, { wide, high
     for (let r = 0; r < rows + (holes ? 0 : under); r++) for (let c = -extra; c < columns + extra; c++) {
         const corners = [[c, r], [c, r + 1], [c + 1, r], [c + 1, r], [c, r + 1], [c + 1, r + 1]];
         if (holes && corners.every(([x, y]) => !nearAt(x, y))) continue;
-        for (const [x, y] of corners) { positions.push(...point(x, y)); uvs.push(...uv(x, y)); }
+        pieces.push(corners.map(([x, y]) => ({ at: point(x, y), uv: uv(x, y) })));
     }
+    if (holes) pieces.sort((a, b) => depthOf(a) - depthOf(b));
+    for (const { at, uv: spot } of pieces.flat()) { positions.push(...at); uvs.push(...spot); }
     return { positions, uvs };
 }

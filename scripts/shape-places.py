@@ -22,8 +22,8 @@ FARTHEST = 0.02  # nearness of the sky: it has no form
 JUMP = 1.5       # so many times farther within a few pixels: another thing
 WIDE_VIEW = 1.35 # half the height of a painting, seen from as far as this many of it
 
-GLOWS = {'fire': (5, 58)}  # hues of what shines by itself
-SKY = {'fire': 0.46}  # share of the height above which nothing does
+GLOWS = {'fire': (5, 58), 'cave-fire': (5, 58)}  # hues of what shines by itself
+SKY = {'fire': 0.46, 'cave-fire': 0.08}  # share of the height above which nothing does
 
 
 def facing(near, horizon):

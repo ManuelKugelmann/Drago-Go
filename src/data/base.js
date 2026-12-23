@@ -42,7 +42,7 @@ export const DISCOVERIES = [
 /** Dragons of one kind that live here together dig a cavern of their own, a small world for them alone: from how many on, and what it is called. Its world is cave-<kind> in data/worlds.js; a kind without such a world is not in the list. */
 export const KIN = {
     from: 2,
-    names: { fire: 'Gluthöhle', ice: 'Eishöhle', desert: 'Sandhöhle', forest: 'Waldhöhle', mountain: 'Berghöhle' },
+    names: { fire: 'Gluthöhle', ice: 'Eishöhle', water: 'Wassergrotte', desert: 'Sandhöhle', forest: 'Waldhöhle', mountain: 'Berghöhle' },
 };
 /** What the home says when such a cavern is there for the first time. kind: 'Feuerdrachen'. */
 export const kinText = (kind, name) => `Schau, hier wohnen jetzt mehrere ${kind}. Sie haben sich eine ${name} gegraben!`;

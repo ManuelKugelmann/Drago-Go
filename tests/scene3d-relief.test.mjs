@@ -39,6 +39,14 @@ test('a layer with holes has triangles only where there is something', () => {
     assert.equal(positions.length / 9, 4); // the corner's square and its mirror image beside it, two triangles each
 });
 
+test('a layer with holes is painted from far to near, whatever stands where in the painting', () => {
+    const near = floorOnly().map((n, i) => 60 + ((i * 37) % 150)), hung = hangRelief(flat, { eye, top: 5, bottom: -2.2, aspect: 0.5 });
+    const { positions } = reliefMesh(flat, near, hung, eye, { holes: true, sides: 0.3 }), depth = [];
+    for (let i = 0; i < positions.length; i += 18) depth.push(Math.max(...[2, 5, 8, 11, 14, 17].map((z) => positions[i + z])));
+    assert.ok(depth.length > 10 && new Set(depth).size > 5);
+    assert.deepEqual(depth, [...depth].sort((a, b) => a - b));
+});
+
 test('every place in depth has its two pictures and numbers that fit', () => {
     const folder = new URL('../public/art/deep/', import.meta.url), places = readdirSync(folder).filter((name) => name.endsWith('.json')).map((name) => name.slice(0, -5));
     assert.ok(places.length > 0);
