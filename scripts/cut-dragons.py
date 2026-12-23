@@ -21,7 +21,17 @@ ROOM = 0.97           # the most of a cell a wide figure may fill
 CELLS = ['stand', 'blink', 'sit', 'sleep', 'hungry']
 # the model refused the closed-eyes picture for these; the eye is filled and the lid drawn here: centre and half size in the base picture
 EYES_BY_HAND = {'farnfluegel': (716, 275, 46, 40), 'wellenwusel': (714, 288, 46, 45)}
+GAP_NEAR = 8.6  # a gap shows the ground as it is around the figure, evenly; pink stones, wings and dark red skin measure more (all pictures looked at: gaps up to 7.9, the rest from 9.3)
 GROUND_NEAR, HOLE_NEAR = 34, 26  # how far a colour may be from the ground colour (for gaps: measured as if it were unshaded, dark skins come close)
+
+
+def strangeness(plain, piece, out):
+    """How far an enclosed piece is from the ground around it, in its colour and in how even it is. plain: the picture without its shades."""
+    ys, xs = np.nonzero(piece)
+    near = tuple(slice(max(0, v.min() - 120), v.max() + 120) for v in (ys, xs))
+    core = ndi.binary_erosion(piece, iterations=3)
+    inside = plain[core if core.sum() > 20 else piece] - np.median(plain[near][out[near]], axis=0)
+    return np.linalg.norm(np.median(inside, axis=0)) + np.linalg.norm(inside.std(0))
 
 
 def cut(picture):
@@ -44,7 +54,8 @@ def cut(picture):
     label, count = ndi.label((far / shade[..., 0] < HOLE_NEAR) & ~out & ((shade[..., 0] > 0.88) | low))
     if count:
         sizes = ndi.sum_labels(np.ones_like(label), label, np.arange(1, count + 1))
-        out |= np.isin(label, 1 + np.flatnonzero(sizes > 250))
+        plain = rgb / shade
+        out |= np.isin(label, [i for i in 1 + np.flatnonzero(sizes > 250) if strangeness(plain, label == i, out) < GAP_NEAR])
     solid = ndi.binary_erosion(~out, iterations=3)
     clear = ndi.binary_erosion(out, iterations=2)
     band = ~solid & ~clear

@@ -16,7 +16,6 @@ ROOT = Path(__file__).resolve().parent.parent
 dragons = SourceFileLoader('cut_dragons', str(ROOT / 'scripts/cut-dragons.py')).load_module()
 CELL, FLOOR, TALL = 320, 0.88, 0.76
 UPPER_HALF_BACK = {'duenenhuepfer', 'farnfluegel', 'flackerschweif', 'glutnase', 'schneeflitz', 'seerosenschweif', 'wellenwusel'}  # the lower one has two tails or is another view
-FULL_WINGS = {'sonnenschuppe'}  # its red wings come close to the ground colour: no gaps are looked for in it
 OWN_WINGS = {'blattwedel', 'farnfluegel', 'seerosenschweif'}  # painted in the view from the front
 
 def quarter(picture, right, low):
@@ -58,7 +57,6 @@ def placed(figure, tail):
 
 def job(args):
     folder, species = args
-    dragons.HOLE_NEAR = 0 if species in FULL_WINGS else 26
     poses, turns = (Image.open(folder / f'{species}-{kind}.png') for kind in ('poses', 'turns'))
     front = placed(quarter(poses, True, True), False)
     half = placed(quarter(turns, True, species not in UPPER_HALF_BACK), False)
