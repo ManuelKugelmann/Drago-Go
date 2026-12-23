@@ -1,4 +1,5 @@
 // The task a dragon asks where it is met: a question with answers to tap, or with a number pad.
+import { questionText } from '../tasks/question.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
 import { asked, closed } from '../storage/learned.js';
 import { kitMark } from '../kit/kit.js';
@@ -63,8 +64,7 @@ export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
             entry = '';
             locked = false;
             const isChoice = task.input === 'choice';
-            // Choice tasks bring a full question; arithmetic is just the term.
-            $('.encounter-question').textContent = isChoice ? task.question : `${task.question} = ?`;
+            $('.encounter-question').textContent = questionText(task);
             // big type only for a short sum; a sentence to read is set smaller, a long one smaller still
             $('.encounter-question').classList.toggle('long', isChoice || task.question.length > 14);
             node.classList.toggle('wordy', task.question.length > 36);

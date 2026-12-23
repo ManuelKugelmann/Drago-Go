@@ -48,7 +48,7 @@ test('the games offered follow the subject that is asked', () => {
         const own = gamesFor(italian, 8).map((game) => game.id);
         setLearned({ english: true, italian: false });
         assert.equal(asked('italian'), 'german');
-        assert.equal(likes('italian'), 'übt heute Deutsch mit dir');
+        assert.equal(likes('italian'), 'übt heute Deutsch');
         assert.equal(likes('english'), 'mag Englisch');
         assert.deepEqual(gamesFor(italian, 8).map((game) => game.id), gamesFor({ subject: 'german' }, 8).map((game) => game.id));
         assert.ok(own.length > 0);

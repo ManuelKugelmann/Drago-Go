@@ -197,7 +197,10 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     }
 
     /** The dragons' home. berry: the child comes from the basket and already has a berry in its hand. */
+    /** The first friend: what to tap now. */
+    const welcome = (friend) => `${friend.name} wohnt jetzt bei dir. Tippe auf „1\u00a0Drache“!`;
     async function visitHome(options) {
+        if (friends.length === 1) unsay(welcome(friends[0]));
         await openHome(options);
         friends = await load('friends', []);
         showFood(await load('food', START_FOOD));
@@ -234,6 +237,12 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         if (!toastEl.hidden && toastEl.textContent === text) return;
         toastQueue.push({ text, ms });
         if (toastEl.hidden) nextToast();
+    }
+    /** The child has done what this message asks for: it goes, and the next one has its turn. */
+    function unsay(text) {
+        const at = toastQueue.findIndex((one) => one.text === text);
+        if (at >= 0) toastQueue.splice(at, 1);
+        if (!toastEl.hidden && toastEl.textContent === text) nextToast();
     }
     function nextToast() {
         const next = toastQueue.shift();
@@ -536,7 +545,8 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         showFriends();
         refresh();
         // The first friend: say where it went and what to tap now – the camp sign has only changed silently.
-        toast(friends.length === 1 ? `${dragon.name} wohnt jetzt bei dir. Tippe auf „1 Drache“!` : `${dragon.name} kommt mit dir mit!`, friends.length === 1 ? 7000 : undefined);
+        if (friends.length === 1) toast(welcome(friend), 7000);
+        else toast(`${dragon.name} kommt mit dir mit!`);
     }
 
     /** The fix before this one and when it came; only lives in memory. */

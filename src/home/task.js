@@ -6,6 +6,7 @@ import { kitMark } from '../kit/kit.js';
 import { dragonImage } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { asked, closed } from '../storage/learned.js';
+import { questionText } from '../tasks/question.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
 import { pause, READ_MISSED } from '../pause.js';
 
@@ -74,7 +75,7 @@ export function askTask(friend, grade) {
             entry = '';
             misses = 0;
             const isChoice = task.input === 'choice';
-            $('.home-task-question').textContent = isChoice ? task.question : `${task.question} = ?`;
+            $('.home-task-question').textContent = questionText(task);
             // a long question is set smaller, and the dragon makes room so the answers stay on a small phone
             const long = task.question.length > (isChoice ? SHORT_QUESTION : SHORT_TYPED);
             $('.home-task-question').classList.toggle('home-task-words', long);

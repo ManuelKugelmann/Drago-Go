@@ -73,6 +73,13 @@ export function sideways(view, x, y) {
     return ((((bearing - view.bearing) % 360) + 540) % 360) - 180;
 }
 
+/** Where the view looks first: at the nearest dragon, unless one is in sight already. dragons: [{ x, y, seen }]. -> a dragon or null. Pure. */
+export function firstLook(view, dragons) {
+    if (dragons.some((dragon) => dragon.seen)) return null;
+    const away = (dragon) => Math.hypot(dragon.x - view.x, dragon.y - view.y);
+    return dragons.reduce((nearest, dragon) => (nearest && away(nearest) <= away(dragon) ? nearest : dragon), null);
+}
+
 /** The nearest dragon out of sight on either side. dragons: [{ x, y, seen }]. -> { left, right }, each a dragon or null. Pure. */
 export function outOfSight(view, dragons) {
     const nearest = { left: null, right: null };

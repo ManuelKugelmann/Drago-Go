@@ -23,7 +23,7 @@ import { createFrame } from '../tiles/frame.js';
 import { createKnown } from '../tiles/known.js';
 import { thingsNear, thingsUnder } from '../tiles/ask.js';
 import { lightOf } from '../three/daylight.js';
-import { eyeOf, isFromAbove, overLand, pixelsPerMetre, sideways, turnTowards, uprightOf } from '../three/eye.js';
+import { eyeOf, firstLook, isFromAbove, overLand, pixelsPerMetre, sideways, turnTowards, uprightOf } from '../three/eye.js';
 import { createFigures } from './solid/figures.js';
 import { HEIGHTS_BY, creditLine } from './credit.js';
 import { createMarker } from './solid/marker.js';
@@ -46,6 +46,8 @@ const CALM_FPS = 15;
 const WALK_FPS = 30;
 /** The view turns to a dragon in this time. */
 const TURN_MS = 600;
+/** The dragons do not come all at once: so long after the first one the view looks for the nearest. */
+const GREET_MS = 1500;
 /** The child walks to its new place on the map: from one fix of the location to the next, or faster when it is far. */
 const walkMs = (metres) => Math.min(2600, 1000 + metres * 12);
 /** Farther than this at once nobody walked. */
@@ -110,9 +112,22 @@ export function createView(container, { at, metres, on }) {
     const view = { x: 0, y: 0, distance: VIEW.distance, pitch: VIEW.pitch, bearing: 0 };
     let above = false;
     let glide = null, turn = null, before = 0;
-    const look = createLook(VIEW.flattest), byFinger = () => look.finger(performance.now() / 1000);
+    /** When the first dragons were there; Infinity: nobody has to be shown to the child any more. */
+    let greeting = null;
+    const look = createLook(VIEW.flattest), byFinger = () => { greeting = Infinity; look.finger(performance.now() / 1000); };
     watchCompass(look.phone);
-    const pointers = createPointers(container, (dragon) => { byFinger(); turn = { from: view.bearing, to: view.bearing + sideways(view, dragon.x, dragon.y), start: performance.now() }; });
+    const turnTo = (dragon) => { byFinger(); turn = { from: view.bearing, to: view.bearing + sideways(view, dragon.x, dragon.y), start: performance.now() }; };
+    const pointers = createPointers(container, turnTo);
+    /** The map opens, and no dragon is in sight: once the view turns to the nearest one by itself, unless it follows the child's way or the phone. */
+    function greet(now) {
+        const dragons = figures.dragons();
+        if (greeting === Infinity || !dragons.length) return;
+        greeting ??= now + GREET_MS;
+        if (now < greeting) return;
+        const first = look.wants(now / 1000).bearing === null && firstLook(view, dragons);
+        greeting = Infinity;
+        if (first) turnTo(first);
+    }
     /** Everything that stands: { place on earth, figure }. */
     const standing = new Set();
 
@@ -262,6 +277,7 @@ export function createView(container, { at, metres, on }) {
         marker.update(view.x, view.y, floor, deck, camera.position.distanceTo({ x: view.x, y: view.y, z: floor }), still ? null : seconds, Boolean(glide));
         figures.update(seconds, camera, above, width, height, (away) => pixelsPerMetre(away, VIEW.angle, height));
         pointers.update(view, figures.dragons());
+        greet(now);
         renderer.render(scene, camera);
     }
 

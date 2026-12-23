@@ -26,6 +26,6 @@ export const asked = (subject) => (learned ? askedSubject(subject, learned) : su
 /** The line under a dragon's name: what it likes, or what it practises with a child who does not learn that. */
 export function likes(subject) {
     const instead = asked(subject);
-    if (instead !== subject) return `übt heute ${SUBJECTS[instead].name} mit dir`;
+    if (instead !== subject) return `übt heute ${SUBJECTS[instead].name}`;
     return `mag ${SUBJECTS[subject]?.name ?? 'Aufgaben'}`;
 }
