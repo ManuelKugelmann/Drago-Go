@@ -9,7 +9,7 @@
 /* the dragon's line keeps two rows of its largest writing (also where the phone writes 1.3 times as large), so the field
    below never jumps; a sum that is asked or was missed stands there large */
 .game:has(.double) > .game-say { --sum: clamp(18px, 5.6vw, 24px); min-height: calc(3.4 * var(--sum)); line-height: 1.25; text-wrap: balance; }
-.game:has(.double[data-sum]) > .game-say { font-size: var(--sum); font-weight: 800; }
+.game:has(.game-stage:not([hidden]) .double[data-sum]) > .game-say { font-size: var(--sum); font-weight: 800; }
 
 .double {
     width: 100%;
