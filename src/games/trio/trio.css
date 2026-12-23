@@ -1,7 +1,9 @@
-/* the desert at dusk: dark enough for the light words */
+/* the desert at dusk: dark enough for the light words; rock and cactus stand in front, where the sand is bare */
 .game:has(.trio) {
     background:
         linear-gradient(rgb(44 20 52 / 0.8), rgb(52 22 48 / 0.76) 45%, rgb(60 24 40 / 0.6)),
+        url('/art/encounter/rock-sand.webp') left -26px bottom -14px / min(40vw, 190px) auto no-repeat,
+        url('/art/encounter/cactus.webp') right -10px bottom 6px / auto min(15vh, 150px) no-repeat,
         var(--art, none) center / cover no-repeat,
         var(--ground, #0d2833);
 }
