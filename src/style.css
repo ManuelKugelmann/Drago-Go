@@ -388,7 +388,7 @@ body:has(> [role='dialog']) > .update-now { display: none; }
 .camp-marker {
     z-index: 5;
     min-height: 0;
-    width: 64px;
+    min-width: 64px; /* a long sign ("12 Drachen") moves the icons in from the edge instead of leaving the screen */
     padding: 0;
     background: transparent;
     border-radius: 12px;
@@ -406,7 +406,7 @@ body:has(> [role='dialog']) > .update-now { display: none; }
 .camp-need {
     position: absolute;
     top: -14px;
-    left: -8px;
+    left: calc(50% - 40px);
     line-height: 0;
     pointer-events: none;
     animation: need-bob 2.2s ease-in-out infinite;
@@ -425,7 +425,7 @@ body:has(> [role='dialog']) > .update-now { display: none; }
 .camp-keepsake {
     position: absolute;
     top: -8px;
-    right: -6px;
+    right: calc(50% - 38px);
     line-height: 0;
     pointer-events: none;
 }

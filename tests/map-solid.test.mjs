@@ -212,6 +212,18 @@ test('houses: a part above the ground stands where the part under it does, so a 
     assert.deepEqual(of(houses(part(300, 300, 10, 8, 5), part(320, 300, 10, 5, 0)), 5), [305, 305]);
 });
 
+test('houses: what stands inside a larger one and is not higher is drawn only once', () => {
+    const piece = [0, 0, 1000, 1000], part = (x, y, size, height, base = 0) => area('building', undefined, [square(x, y, size)], { render_height: height, render_min_height: base });
+    const sizes = (...things) => blocksOf(things, piece).flatMap((block) => block.houses).map(({ rings: [ring] }) => ring[1][0] - ring[0][0]).sort((a, b) => a - b);
+    assert.deepEqual(sizes(part(100, 100, 60, 11), part(100, 100, 20, 4), part(130, 120, 20, 11)), [60], 'a school and its parts');
+    assert.deepEqual(sizes(part(100, 100, 60, 11), part(110, 110, 20, 25)), [20, 60], 'a higher part looks out');
+    assert.deepEqual(sizes(part(100, 100, 60, 11), part(110, 110, 20, 14, 11)), [20, 60], 'one on the roof');
+    assert.deepEqual(sizes(part(100, 100, 60, 11), part(160, 100, 20, 4), part(80, 100, 20, 4)), [20, 20, 60], 'neighbours, wall to wall');
+    assert.deepEqual(sizes(part(100, 100, 20, 8), part(100, 100, 20, 8)), [20], 'the same house twice');
+    const court = area('building', undefined, [square(100, 100, 60), square(110, 110, 40)], { render_height: 11 });
+    assert.deepEqual(sizes(court, part(120, 120, 20, 4)), [20, 60], 'a shed in the courtyard');
+});
+
 test('houses: a tower top without its tower gets walls down to the ground, an archway stays open', () => {
     const piece = [0, 0, 1000, 1000], part = (x, size, props) => area('building', undefined, [square(x, 100, size)], props), outline = part(90, 60, { hide_3d: true, render_height: 30 });
     const base = (...things) => blocksOf(things, piece).flatMap((block) => block.houses)[0].base;

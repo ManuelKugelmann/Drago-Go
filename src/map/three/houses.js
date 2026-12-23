@@ -14,6 +14,7 @@ import { SLOPED, addHouse, roofChoice } from './house.js';
 import { crownTowers, markChurches } from './churches.js';
 import { inside, middle, signedArea, wound } from './rings.js';
 import { SURFACE, WINDOW_M } from './surfaces.js';
+import { dropInner } from './within.js';
 
 export const BLOCK_M = 160;
 /** The walls of churches. */
@@ -165,6 +166,7 @@ export function blocksOf(things, piece) {
     settle(houses, outlines);
     for (const { hall, tower } of markChurches(houses, things, outlines, HEIGHT_UNKNOWN_M)) all.find((block) => block.houses.includes(hall)).houses.push(tower);
     guessHeights(houses);
+    dropInner(houses, storeyed);
     for (const block of all) block.houses = block.houses.filter((house) => !house.gone);
     return all;
 }
