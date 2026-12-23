@@ -7,7 +7,8 @@ import { begin, next } from '../src/encounter/roam.js';
 import { hopAt, secondsOf } from '../src/encounter/way.js';
 import { facingOn } from '../src/scene3d/facing.js';
 import { existsSync } from 'node:fs';
-import { LIGHTS, MEETING_LINES, PLACES } from '../src/data/meetings.js';
+import { LIGHTS } from '../src/data/light.js';
+import { MEETING_LINES, PLACES } from '../src/data/meetings.js';
 
 const chances = (...values) => () => values.shift() ?? 0.5;
 const SOME = [0, 0.1, 0.29, 0.31, 0.5, 0.59, 0.61, 0.8, 0.99];

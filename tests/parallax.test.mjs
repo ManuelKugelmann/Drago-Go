@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { keyWay, wheelWay } from '../src/parallax/mousePan.js';
 import { cameraShift, hollowShift, layerScale, layerShift, layerWidth } from '../src/parallax/maths.js';
+import { LIGHTS } from '../src/data/light.js';
+import { matrixOf } from '../src/parallax/light.js';
 
 const VIEWS = [[360, 1190], [412, 1500], [1200, 1300], [900, 700]]; // view and scene width in px; the last scene is narrower than the view
 
@@ -70,4 +72,13 @@ test('wheel and arrow keys pan sideways; a sideways turn is left to the browser'
     assert.ok(keyWay('ArrowRight', 1000) > 0);
     assert.equal(keyWay('ArrowLeft', 1000), -keyWay('ArrowRight', 1000));
     assert.equal(keyWay('ArrowUp', 1000), 0);
+});
+
+test('the light of the hour as a colour filter: white takes on its colour, by day nothing changes', () => {
+    const seen = (light, [r, g, b]) => { const m = matrixOf(light); return [0, 1, 2].map((row) => m[row * 5] * r + m[row * 5 + 1] * g + m[row * 5 + 2] * b); };
+    const near = (a, b) => a.forEach((part, i) => assert.ok(Math.abs(part - b[i]) < 1e-9, `${a} | ${b}`));
+    assert.equal(matrixOf(LIGHTS.night.place).length, 20);
+    near(seen(LIGHTS.day.place, [0.2, 0.7, 0.4]), [0.2, 0.7, 0.4]);
+    near(seen(LIGHTS.night.place, [1, 1, 1]), LIGHTS.night.place.slice(0, 3));
+    near(seen([1, 1, 1, 1], [1, 0, 0]), [0.3, 0.3, 0.3]); // all colour gone, only brightness is left
 });

@@ -3,8 +3,11 @@ import './garden.css';
 import { artPath } from '../art.js';
 import { kitMark } from '../kit/kit.js';
 import { SCENE, STEPS } from '../data/garden.js';
+import { LIGHTS } from '../data/light.js';
 import { dragonImage } from '../dragons/canvas.js';
+import { daytime } from '../map/life.js';
 import { followPan, paintedLayer, paintedPiece } from '../parallax/layers.js';
+import { hangLights } from '../parallax/light.js';
 import { layerShift, layerWidth } from '../parallax/maths.js';
 import { load, update } from '../storage/storage.js';
 import { spentOnBase, validBase } from '../base/rules.js';
@@ -13,7 +16,7 @@ import { BEHIND, FRONT_SPEED, PLANTS, PLANT_SUNK, drawnLayers } from './landscap
 import { finish, validGarden } from './rules.js';
 import { GARDEN_ART } from '../data/gardenArt.js';
 import { fetchThings, thingArt } from './painted.js';
-import { WILD_PLANTS, sceneSvg, thingSvg } from './scene.js';
+import { WILD_PLANTS, sceneSvg, shiningSvg, thingSvg } from './scene.js';
 import { gardenView, missingText } from './view.js';
 
 const DRAGON_SPOTS = [[330, 610], [770, 615], [1160, 605], [1480, 500], [70, 470]]; // scene places for up to five friends
@@ -92,19 +95,22 @@ export async function openGarden() {
         const count = element('p', 'garden-stars');
         const back = button('garden-close secondary', 'Zurück');
         header.append(title, count, back);
+        const light = LIGHTS[daytime(new Date().getHours())];
         const stage = element('div', 'garden-stage');
         const viewport = element('div', 'garden-viewport');
         const scene = element('div', 'garden-scene');
         scene.style.aspectRatio = `${SCENE.width} / ${SCENE.height}`;
         const picture = element('div', 'garden-picture');
         const lawn = element('div', 'garden-lawn');
-        scene.append(lawn, picture);
+        const shining = element('div', 'garden-shining');
+        scene.append(lawn, picture, shining);
         viewport.append(scene);
         const landscape = createLandscape(stage, viewport, lawn);
         const say = element('p', 'garden-say');
         say.setAttribute('role', 'status');
         const panel = element('div', 'garden-panel');
         screen.append(header, stage, say, panel);
+        if (light !== LIGHTS.day) hangLights(screen, { place: light.place, dragon: light.dragon });
 
         friends.forEach((friend, index) => {
             const spot = element('div', 'garden-dragon');
@@ -122,7 +128,7 @@ export async function openGarden() {
         const plantArt = (name) => artPath(`sprites/${name}`);
         Promise.all(WILD_PLANTS.map((name) => Object.assign(new Image(), { src: plantArt(name) }).decode()))
             .then(() => { wildArt = plantArt; drawScene(); }, () => {});
-        const drawScene = () => { picture.innerHTML = sceneSvg(garden, wildArt, thingArt); };
+        const drawScene = () => { picture.innerHTML = sceneSvg(garden, wildArt, thingArt); shining.innerHTML = shiningSvg(garden, light !== LIGHTS.day); };
         const speaker = () => (friends.length ? `${friends[Math.floor(Math.random() * friends.length)].name}: ` : '');
 
         // Brings a scene place into the middle of the screen.

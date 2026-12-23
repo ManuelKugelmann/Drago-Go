@@ -4,7 +4,7 @@ import { readdirSync } from 'node:fs';
 import { SCENE, STEPS } from '../src/data/garden.js';
 import { GARDEN_ART } from '../src/data/gardenArt.js';
 import { BEHIND, FRONT_SPEED, PLANTS, drawnLayers } from '../src/garden/landscape.js';
-import { SHAPES, sceneSvg } from '../src/garden/scene.js';
+import { SHAPES, sceneSvg, shiningSvg } from '../src/garden/scene.js';
 
 const all = (look) => ({ done: Object.fromEntries(STEPS.map((step) => [step.id, step.looks[Math.min(look, step.looks.length - 1)].id])) });
 const sound = (svg) => !/NaN|undefined|null/.test(svg) && svg.startsWith('<svg') && svg.endsWith('</svg>');
@@ -30,8 +30,14 @@ test('a finished step changes the picture, and so does another look', () => {
 });
 
 test('a place that can be restored now carries a star; a finished garden has none', () => {
-    assert.ok(sceneSvg({ done: {} }).includes('#ffd75a" stroke'));
-    assert.ok(!sceneSvg(all(0)).includes('#ffd75a" stroke'));
+    assert.ok(shiningSvg({ done: {} }).includes('#ffd75a" stroke'));
+    assert.ok(!shiningSvg(all(0)).includes('#ffd75a" stroke'));
+});
+
+test('the lantern shines in the dark, in its own colour, once it hangs there', () => {
+    const lantern = STEPS.find((step) => step.id === 'lantern');
+    lantern.looks.forEach((look, i) => assert.ok(sound(shiningSvg(all(i), true)) && shiningSvg(all(i), true).includes(look.colors[0])));
+    for (const svg of [shiningSvg(all(0)), shiningSvg({ done: {} }, true)]) assert.ok(sound(svg) && !svg.includes('garden-glow'));
 });
 
 test('wild places take painted plants when their pictures are there, and none are left in a finished garden', () => {
