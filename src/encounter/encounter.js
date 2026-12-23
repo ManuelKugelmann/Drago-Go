@@ -4,7 +4,7 @@ import '../base/world/bubbles.css';
 import './encounter.css';
 import { throwBerry, showHearts, middleOf } from '../base/feeding.js';
 import { loadThings } from '../base/painted.js';
-import { fitWords, wishBubbles } from '../base/world/bubbles.js';
+import { besideTop, fitWords, wishBubbles } from '../base/world/bubbles.js';
 import { START_FOOD, useFood } from '../care/food.js';
 import { ABILITIES } from '../data/abilities.js';
 import { CATEGORIES } from '../data/dragons.js';
@@ -118,7 +118,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             fitWords(row);
             const low = isLow(width, sheet.clientHeight);
             row.style.left = low ? `${width * 0.6}px` : '';
-            row.style.top = `${low ? (sheet.clientHeight - row.offsetHeight) / 2 + 20 : Math.min(frame.y + 16, sheet.clientHeight - row.offsetHeight - EDGE)}px`;
+            row.style.top = `${low ? besideTop(row, frame.y, sheet.clientHeight) : Math.min(frame.y + 16, sheet.clientHeight - row.offsetHeight - EDGE)}px`;
             const wide = Math.max(56, height * 1.1), high = Math.max(56, height);
             tap.style.cssText = `left:${x - wide / 2}px;top:${y - high}px;width:${wide}px;height:${high}px`;
         }
