@@ -1,6 +1,9 @@
 // Which of the things in dragonDressing.js suit which species: not what it was painted with, nor what would lie on that or let it show beside.
 import { DRESSING } from './dragonDressing.js';
 
+/** The horns a dragon can have other than its own (dragon.look.horns) -> their picture in dragonDressing.js. */
+export const HORNS = { big: 'bigHorns' };
+
 const UNFIT = {
     echohorn: ['bigHorns'],
     pilzhuetchen: ['cap', 'flower', 'wreath', 'pebbles', 'bigHorns'],
@@ -10,5 +13,10 @@ const UNFIT = {
     perlenauge: ['bigHorns'], // its own are as large
 };
 
-/** The things a dragon of this species may wear (dragon.look.wears). */
-export const thingsFor = (species) => Object.keys(DRESSING).filter((thing) => !UNFIT[species]?.includes(thing));
+const HIDES_HORNS = ['cap'];
+
+/** The things a dragon of this species may wear (dragon.look.wears). horns: the ones it has instead of its own (dragon.look.horns), if any. */
+export const thingsFor = (species, { horns } = {}) => Object.keys(DRESSING).filter((thing) => !DRESSING[thing].grows && !UNFIT[species]?.includes(thing) && !(horns && HIDES_HORNS.includes(thing)));
+
+/** The horns that suit a dragon of this species (dragon.look.horns). */
+export const hornsFor = (species) => Object.keys(HORNS).filter((name) => !UNFIT[species]?.includes(HORNS[name]));

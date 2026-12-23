@@ -65,15 +65,13 @@ function spotsIn({ box: [left, top, , bottom] }, species) {
 }
 
 /**
- * image: the loaded sheet. parts: { image, rig } of the species, if it has them (rig/). turns: the strip of its other views (views.js), for frames with a view. dressing: { thing, image }, what it wears. dragon: { species, seed }. height: how tall it stands when it is grown, in px of the target canvas; fills: this one is so tall, however young. growth, fed: 0..1, how grown up and how full it is.
+ * image: the loaded sheet. parts: { image, rig } of the species, if it has them (rig/). turns: the strip of its other views (views.js), for frames with a view. dressing: [{ thing, image, grows }], what is laid on its head. dragon: { species, seed }. height: how tall it stands when it is grown, in px of the target canvas; fills: this one is so tall, however young. growth, fed: 0..1, how grown up and how full it is.
  * -> draw(ctx, frame, x, floor, { halo }) paints a frame of motion.js with its feet at x, floor.
  */
-export function createFigure(image, dragon, { height, growth, fed, fills = false, parts = null, turns = null, dressing = null }) {
+export function createFigure(image, dragon, { height, growth, fed, fills = false, parts = null, turns = null, dressing = [] }) {
     const self = { ...individual(dragon, growth), ...(fills && { tall: 1 }) }, spots = spotsOf(dragon.look), own = { body: { ...bodyOf(dragon, { growth, fed }), ahead: placesAhead(spots) }, mouth: MOUTHS[dragon.species], line: MOUTH_LINES[dragon.species], seated: SEATED[dragon.species], spots, ...(parts && spotsIn(parts.rig, dragon.species)) };
-    if (dressing && POINTS[dragon.species]) {
-        own.dressed = { ...dressing, species: dragon.species };
-        if (parts) { const net = netOnPose(dressing.thing, dragon.species, 'stand'); own.worn = { ...dressing, ...net, points: net.points.map(own.placeAt) }; }
-    }
+    own.dressed = POINTS[dragon.species] ? dressing.map((one) => ({ ...one, species: dragon.species })) : [];
+    if (parts) own.worn = own.dressed.map((one) => { const net = netOnPose(one.thing, one.species, 'stand'); return { ...one, ...net, points: net.points.map(own.placeAt) }; });
     const side = sizeOf(image)[0] / SHEET.columns, scale = (height * self.tall) / (STAND * side);
     const colours = coloursOf(dragon), { hue, colour, light } = self.tint, tintIn = (mood) => tintOf({ colours, hue, colour: colour * (1 + mood.colour), light: light * (1 + mood.light), warm: mood.warm }), rigScale = parts && (height * self.tall) / (parts.rig.box[3] - parts.rig.box[1]);
     const morphed = canMorph(dragon.species, parts) ? createMorph(parts, image, BOXES[dragon.species], POINTS[dragon.species], bendAt, own) : null;

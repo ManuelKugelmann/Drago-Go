@@ -3,12 +3,18 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { DRESSING, HEADS } from '../src/data/dragonDressing.js';
 import { POINTS } from '../src/data/dragonPoints.js';
-import { thingsFor } from '../src/data/dragonWears.js';
+import { hornsFor, HORNS, thingsFor } from '../src/data/dragonWears.js';
 import { fitOf, netOfThing, netOnPose, netOnView, wornBy } from '../src/dragons/painted/worn.js';
 
 test('a dragon wears what its look says, but not twice what it was painted with', () => {
-    assert.equal(wornBy({ species: 'frostling', look: { wears: 'cap' } }), 'cap');
-    for (const dragon of [{ species: 'frostling' }, { species: 'frostling', look: {} }, { species: 'frostling', look: { wears: 'toString' } }, { species: 'pilzhuetchen', look: { wears: 'cap' } }]) assert.equal(wornBy(dragon), null);
+    assert.deepEqual(wornBy({ species: 'frostling', look: { wears: 'cap' } }), ['cap']);
+    for (const dragon of [{ species: 'frostling' }, { species: 'frostling', look: {} }, { species: 'frostling', look: { wears: 'toString' } }, { species: 'pilzhuetchen', look: { wears: 'cap' } }]) assert.deepEqual(wornBy(dragon), []);
+});
+
+test('other horns lie under what it wears, however they are written down', () => {
+    assert.deepEqual(wornBy({ species: 'frostling', look: { horns: 'big', wears: 'flower' } }), ['bigHorns', 'flower']);
+    for (const look of [{ horns: 'big' }, { wears: 'bigHorns' }, { horns: 'big', wears: 'bigHorns' }]) assert.deepEqual(wornBy({ species: 'frostling', look }), ['bigHorns']);
+    for (const [species, horns] of [['echohorn', 'big'], ['frostling', 'toString'], ['frostling', undefined]]) assert.deepEqual(wornBy({ species, look: { horns } }), []);
 });
 
 test('a fit finds turn, size and shift again', () => {
@@ -45,5 +51,10 @@ test('what cannot be seen from the front is not drawn there', () => {
 
 test('no species may wear what it has already', () => {
     for (const [thing, { of }] of Object.entries(DRESSING)) assert.ok(!thingsFor(of).includes(thing));
-    assert.deepEqual(thingsFor('frostling'), Object.keys(DRESSING));
+    assert.deepEqual(thingsFor('frostling'), ['cap', 'flower', 'wreath', 'pebbles']);
+    assert.deepEqual(thingsFor('frostling', { horns: 'big' }), ['flower', 'wreath', 'pebbles']);
+    for (const [name, picture] of Object.entries(HORNS)) {
+        assert.ok(DRESSING[picture].grows && !hornsFor(DRESSING[picture].of).includes(name));
+        assert.ok(hornsFor('frostling').includes(name));
+    }
 });
