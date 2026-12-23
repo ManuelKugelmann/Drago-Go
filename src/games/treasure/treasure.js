@@ -77,7 +77,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         const clue = round.clues[current], right = isRight(clue, spot);
         [locked, dig.disabled] = [true, true];
         if (right) found += 1;
-        if (right) teach.done();
+        if (right && !clue.choices) teach.done(); // a lucky answer among three does not end the hints for the mark and the dig
         else teach.point(null);
         dots[current].className = right ? 'right' : 'wrong';
         coins.push(clue.at);

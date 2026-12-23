@@ -7,7 +7,8 @@
 //   lines        – share of the clues that name a line and an x instead of the point (0..1).
 //   reads        – clues of a round that go the other way: the treasure is marked on the map and the child names its point
 //                  (both ways belong to the "Koordinatendarstellung von Punkten"). Never the first clue of a round. Three,
-//                  so that six treasures need both ways: who only sets points, or only reads them, finds five at most.
+//                  so that six treasures need both ways: who sets every point right but always makes the same mistake
+//                  when reading (or the other way round) finds five. Guessing among the three answers can still help.
 //   needs        – a topic the class must have had (src/tasks/topics.js); until then the band before it stays.
 // Grundschule has no coordinates (LehrplanPLUS M1/2, M3/4): there the game asks ways only.
 export const TREASURE_BANDS = [
