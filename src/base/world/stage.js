@@ -6,6 +6,7 @@ import { camera, project, windowCamera } from '../../scene3d/maths.js';
 import { createStage } from '../../scene3d/stage.js';
 import { cameraOn, dragonOn } from './flight.js';
 import { surround } from './surround.js';
+import { letGo, sizeOf, unpacked } from '../../unpacked.js';
 
 const FOV = (50 * Math.PI) / 180;
 const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas and how much of its height the dragon fills
@@ -14,16 +15,12 @@ const STILL = { size: 160, floor: 0.86, figure: 0.8 };
 const ROCK = 'base-rock'; // the home's own, around the opening
 const AIR = [0.13, 0.12, 0.13]; // far things sink into the dark
 
-// Unpacked before it is handed out, so the first drawing does not have to stop for it.
-async function loadPicture(name) {
-    const image = new Image();
-    image.src = artPath(name);
-    return image.decode().then(() => image, () => null);
-}
+const loadPicture = (name) => unpacked(artPath(name)).catch(() => null);
+const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide / tall; };
 
 // Throws the painted picture into the room: its own frame is what the painter's eye sees.
 function projectorOf({ eye, fov, horizon }, picture) {
-    const view = camera({ eye, target: [eye[0], eye[1], eye[2] - 1], fovY: (fov * Math.PI) / 180, aspect: picture.naturalWidth / picture.naturalHeight });
+    const view = camera({ eye, target: [eye[0], eye[1], eye[2] - 1], fovY: (fov * Math.PI) / 180, aspect: shapeOf(picture) });
     return { view, sheet: { width: 2, height: 2, floor: horizon, lineY: 0 } };
 }
 
@@ -31,7 +28,7 @@ function projectorOf({ eye, fov, horizon }, picture) {
 // towards the child as the painting's own lowest part, mirrored, so the colours meet.
 const FADE = 0.8;
 function groundAhead(picture) {
-    const { naturalWidth: wide, naturalHeight: tall } = picture, strip = Math.round(tall * (1 - FADE));
+    const [wide, tall] = sizeOf(picture), strip = Math.round(tall * (1 - FADE));
     const canvas = document.createElement('canvas');
     canvas.width = wide;
     canvas.height = strip * 2;
@@ -57,7 +54,7 @@ function buildValley(stage, world, picture) {
 
     const from = fadesAt(world.picture), to = world.flight.outside.eye[2];
     // as wide as the painter sees at the place where the two meet, so path lies on path
-    const { eye, fov } = world.picture, reach = ((eye[2] - from) * Math.tan((fov * Math.PI) / 360) * picture.naturalWidth) / picture.naturalHeight;
+    const { eye, fov } = world.picture, reach = (eye[2] - from) * Math.tan((fov * Math.PI) / 360) * shapeOf(picture);
     const ahead = groundAhead(picture), more = Math.ceil((half - reach) / (2 * reach)); // a wide valley: mirrored on to both sides
     for (let i = -more; i <= more; i++) {
         const left = (2 * i - 1) * reach, right = left + 2 * reach;
@@ -86,7 +83,7 @@ function laidOut(stones, shade, columns, rows) {
 const STONE = 4.5, COLUMNS = 4, ROWS = 3; // how much floor one picture of stones covers, and how many there are
 function buildRoom(stage, { wall, height, floor }, picture, stones) {
     // thrown from so far off that it hardly spreads
-    const wide = (height * picture.naturalWidth) / picture.naturalHeight, far = 200, grows = far / (far - wall), middle = height / 2;
+    const wide = height * shapeOf(picture), far = 200, grows = far / (far - wall), middle = height / 2;
     const view = windowCamera({ eye: [0, middle, far], window: { left: (-wide / 2) * grows, right: (wide / 2) * grows, top: middle + middle * grows, bottom: middle - middle * grows }, near: 0.1, far: 1000 });
     stage.surface('back', [[-30, 0, wall], [30, 0, wall], [-30, 2 * height, wall], [30, 2 * height, wall]], picture, { view, sheet: { width: 2, height: 2, floor: 0.5, lineY: 0 }, fade: 1 });
     if (!stones) return;
@@ -128,6 +125,8 @@ export async function createWorldStage(canvas, world, arrival) {
     const stage = picture && createStage(canvas);
     if (!stage) return null;
     canvas.style.background = ground.shade;
+    const onScreen = fitted(canvas);
+    onScreen.fit(); // before the pictures: a canvas that changes its size waits until the graphics card has taken them all
 
     if (world.room) buildRoom(stage, world.room, picture, pictures.get(world.room.floor.art));
     else buildValley(stage, world, picture);
@@ -141,7 +140,7 @@ export async function createWorldStage(canvas, world, arrival) {
     for (const [index, thing] of world.things.entries()) {
         const image = pictures.get(thing.art);
         if (!image) continue;
-        stage.sheet(`thing${index}`, { at: [thing.x, thing.hang ? thing.hang - thing.height : 0, thing.z], width: (thing.height * image.naturalWidth) / image.naturalHeight, height: thing.height, picture: image, haze: [...AIR, Math.max(0, Math.min(0.55, -thing.z * 0.025))] });
+        stage.sheet(`thing${index}`, { at: [thing.x, thing.hang ? thing.hang - thing.height : 0, thing.z], width: thing.height * shapeOf(image), height: thing.height, picture: image, haze: [...AIR, Math.max(0, Math.min(0.55, -thing.z * 0.025))] });
     }
 
     // The sun is a glow of its own, so it can be full or asleep; sparks of its light drift through the valley.
@@ -157,7 +156,6 @@ export async function createWorldStage(canvas, world, arrival) {
         }
     };
 
-    const onScreen = fitted(canvas);
     let live = null, liveBelow = 0, view = null, spot = null;
     return {
         follow(dragon, floor) { live = dragon; liveBelow = 1 - floor; },
@@ -188,6 +186,6 @@ export async function createWorldStage(canvas, world, arrival) {
             const y = (value) => ((1 - value) / 2) * canvas.clientHeight;
             return { x: ((foot.x + 1) / 2) * canvas.clientWidth, y: y(foot.y), height: y(foot.y) - y(head.y) };
         },
-        leave() { onScreen.leave(); stage.dispose(); },
+        leave() { onScreen.leave(); stage.dispose(); pictures.forEach(letGo); },
     };
 }

@@ -15,6 +15,7 @@ import { calm } from '../calm.js';
 import { createLean } from './lean.js';
 import { facingOn } from '../scene3d/facing.js';
 import { hopAt, secondsOf } from './way.js';
+import { letGo, sizeOf, unpacked } from '../unpacked.js';
 
 const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas, and how much of its height the dragon fills
 const RESIZE_SECONDS = 0.4;
@@ -22,11 +23,8 @@ const PEEP = { seconds: 3.4, deep: 0.55 }; // how it bobs up and down behind som
 const BEHIND = 0.3, ASIDE = 0.35; // where it hides, seen from the thing
 const HAZE = { from: -4, most: 0.35 }; // far things are paler
 
-async function loadPicture(name) {
-    const image = new Image();
-    image.src = artPath(name);
-    return image.decode().then(() => image, () => null);
-}
+const loadPicture = (name) => unpacked(artPath(name)).catch(() => null);
+const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide / tall; };
 
 // A soft shadow under a card, so it stands on the floor instead of hanging in front of it.
 function shadowPicture() {
@@ -66,7 +64,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
 
     // The painting hangs so that its floor begins where the far wall stands.
     const [, up, back] = STAGE.eye, line = up - (up * back) / (back - STAGE.wall);
-    const high = (STAGE.tallest - line) / scene.floor, wide = (high * painting.naturalWidth) / painting.naturalHeight;
+    const high = (STAGE.tallest - line) / scene.floor, wide = high * shapeOf(painting);
     // It is thrown on from where the eye rests. On the floor it reaches down to STAGE.lowest, however little of it is ground.
     const drawn = (stretch) => ({
         view: windowCamera({ eye: STAGE.eye, window: { left: -wide / 2, right: wide / 2, top: line + scene.floor * high * stretch, bottom: line - (1 - scene.floor) * high * stretch }, near: 0.1, far: 100 }),
@@ -87,7 +85,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
         for (const [index, card] of cards.entries()) {
             const picture = seen(card);
             if (!picture) continue;
-            const width = (card.height * picture.naturalWidth) / picture.naturalHeight, reach = (back - card.z) / back;
+            const width = card.height * shapeOf(picture), reach = (back - card.z) / back;
             const x = card.seam ? card.seam * (wide / 2) * reach : card.side ? (card.side < 0 ? window.left : window.right) * reach - card.side * width * 0.3 : card.x;
             const pale = card.z < HAZE.from ? Math.min(HAZE.most, (HAZE.from - card.z) * 0.08) : 0;
             stage.sheet(`shadow${index}`, { at: [x, 0, card.z - 0.02], width: width * 1.05, height: 0.36, below: 0.5, picture: shadow, onTop: true });
@@ -125,6 +123,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
         size.leave();
         stage.dispose();
         stage = null;
+        pictures.forEach(letGo);
     }
     canvas.addEventListener('webglcontextlost', () => { if (stage) { leave(); lost(); } });
 

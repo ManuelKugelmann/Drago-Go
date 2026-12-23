@@ -2,6 +2,7 @@
 import { createShelf } from '../../../shelf.js';
 import { TABLE } from '../colours.js';
 
+const GROWS = 64; // px, so that two dragons of almost the same size need it only once
 const ROOM = 1.7; // the picture is this many times as large as the dragon: room for raised arms and wings
 export const FOOT = 0.14; // the feet stand this far above the lower edge, share of the side
 // So many pictures and species stay on the graphics card, and besides them all that were drawn a moment ago: in the
@@ -147,10 +148,16 @@ export function textureOf(gl, image) {
     return texture;
 }
 
-/** Empties a square of that side for the next picture; room: px that must fit into it. -> its side */
-export function clean({ gl, canvas }, room) {
+/** The canvas gets large enough for a dragon of so many px. It waits until all that is under way on the graphics card is done, so not in the middle of a movement. -> the side of its square */
+export function makeRoom({ canvas }, room) {
     const side = Math.ceil(room * ROOM);
-    if (canvas.height < side) canvas.width = canvas.height = side; // a new canvas is lower than it is wide
+    if (canvas.height < side) canvas.width = canvas.height = Math.ceil(side / GROWS) * GROWS; // a new canvas is lower than it is wide
+    return side;
+}
+
+/** Empties a square of that side for the next picture; room: px that must fit into it. -> its side */
+export function clean(tool, room) {
+    const { gl, canvas } = tool, side = makeRoom(tool, room);
     gl.viewport(0, canvas.height - side, side, side);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);

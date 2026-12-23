@@ -16,5 +16,8 @@ export async function unpacked(address) {
     return image;
 }
 
+/** Gives the room back at once instead of some time later. */
+export const letGo = (picture) => picture?.close?.();
+
 /** Width and height of either kind. */
 export const sizeOf = (picture) => [picture.naturalWidth ?? picture.width, picture.naturalHeight ?? picture.height];

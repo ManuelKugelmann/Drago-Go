@@ -7,6 +7,7 @@ import { hashText, seeded } from '../random.js';
 import { canMorph, createFigure } from './figure.js';
 import { bodyOf, gaitOf, natureOf, tallOf } from './body.js';
 import { act, createMotion, frameOf, letMorph, letTurn, lookAt, loopFrame, setBody, setLook, setQuiet, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
+import { drawer, makeRoom } from './rig/tool.js';
 import { dressingOf, partsOf, sheetOf, turnsOf } from './sheets.js';
 import { wornBy } from './worn.js';
 
@@ -74,6 +75,12 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, .
         return true;
     };
     return { canvas, frames, seconds: seconds ?? walk?.seconds ?? (action === 'fly' ? WINGBEAT_SECONDS : IDLE_SECONDS), stride: walk ? walk.stride * place.height * (options.compact ? 1 : tallOf(options.growth)) : 0, next };
+}
+
+/** Gets ready for a live dragon in a box so many CSS px wide, before something else keeps the graphics card busy. */
+export function expectLive(width) {
+    const tool = drawer();
+    if (tool) makeRoom(tool, (LIVE.height * width * ratioOf(LIVE_RATIO)) / LIVE_ASPECT);
 }
 
 /**

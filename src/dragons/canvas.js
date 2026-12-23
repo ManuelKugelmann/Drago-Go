@@ -5,6 +5,7 @@ import { isPainted, sheetOf } from './painted/sheets.js';
 import { drawnImage, drawnStripSteps, mountDrawn } from './rig/canvas.js';
 
 export { natureOf, tallOf } from './painted/body.js'; // the mood a dragon has by nature, for good; (growth) -> how tall it is beside a grown one
+export { expectLive } from './painted/canvas.js'; // (width): a live dragon will soon be mounted in a box so wide
 export { walkOf } from './painted/canvas.js'; // (dragon, { mood, growth, fed }) -> { seconds, stride }: one round of its steps, stride as a share of its height
 
 // Puts the finished picture of one canvas onto another of about the same size.

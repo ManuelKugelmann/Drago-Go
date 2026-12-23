@@ -2,7 +2,7 @@
 // something in a bubble and shows what it would like in wish bubbles. What a wish does is up to the caller.
 import { calm } from '../../calm.js';
 import './world.css';
-import { mountDragon } from '../../dragons/canvas.js';
+import { expectLive, mountDragon } from '../../dragons/canvas.js';
 import { speak } from '../../dragons/speech.js';
 import { lighten } from '../../fidelity.js';
 import { watchSpeed } from '../../speed.js';
@@ -50,6 +50,7 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
     holder.style.width = `${LIVE_WIDTH}px`;
     node.append(holder, canvas, stand, bubble, row, out);
     host.append(node);
+    expectLive(LIVE_WIDTH);
     const stage = await createWorldStage(canvas, world, near).catch((error) => { console.warn(error); return null; });
     let live = null;
     try { live = stage && mountDragon(holder, friend, { ...look, ground: true }); } catch (error) { console.warn(error); }
