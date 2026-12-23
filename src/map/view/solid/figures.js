@@ -15,6 +15,8 @@ const TAP_PX = 48;
 /** The feet of a dragon stand this share above the lower edge of its picture (compact still and strip, dragons/canvas.js). */
 const DRAGON_FOOT = 0.07;
 const HOP_SECONDS = 1.1;
+/** A hatchling stands so tall beside one that is half grown; a grown one is taller than that by as much. */
+const YOUNG = 0.85;
 /** The strips a dragon can have: standing, and walking in all its views. */
 const STRIPS = ['idle', 'walking', ...TURNED, 'back'];
 /** To turn round takes this long. */
@@ -78,7 +80,7 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
             picture.value = strip.texture;
             film.value.y = strip.frames;
         }
-        const round = strip !== one.idle ? (one.stroll?.gone ?? 0) / (strip.stride * size.dragon) : seconds / strip.seconds;
+        const round = strip !== one.idle ? (one.stroll?.gone ?? 0) / (strip.stride * one.tall) : seconds / strip.seconds;
         film.value.x = Math.floor((round % 1) * strip.frames);
     }
 
@@ -109,13 +111,14 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
             element.classList.toggle('map-hit', look.kind !== 'dragon' || Boolean(look.canvas));
             if (look.canvas) {
                 one.name = look.dragon.name;
-                one.portrait = () => (one.picture ??= dragonImage(look.dragon, PORTRAIT_PX, { compact: true, growth: 0 }));
+                one.portrait = () => (one.picture ??= dragonImage(look.dragon, PORTRAIT_PX, { compact: true, growth: look.dragon.growth ?? 0 }));
                 one.still = textureOf(look.canvas);
                 one.mesh = new Mesh(upright, figureMaterial(one.still));
                 one.mesh.renderOrder = LAYER.figure;
                 one.mesh.frustumCulled = false;
                 one.mesh.material.uniforms.foot.value = DRAGON_FOOT;
-                one.mesh.scale.setScalar(size.dragon);
+                one.tall = size.dragon * (YOUNG + (1 - YOUNG) * 2 * (look.dragon.growth ?? 0));
+                one.mesh.scale.setScalar(one.tall);
                 scene.add(one.mesh);
                 // the still gets its painting a moment after it was made
                 dragonReady(look.dragon).then(() => requestAnimationFrame(() => {
@@ -194,12 +197,12 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
                     // farther dragons first, so that nearer ones cover them softly
                     one.mesh.renderOrder = LAYER.figure + 1 - Math.min(0.999, away / 10000);
                 }
-                const box = Math.max(TAP_PX, size[one.kind] * pixels(away) * (one.mesh ? 0.72 : 1));
+                const box = Math.max(TAP_PX, (one.tall ?? size[one.kind]) * pixels(away) * (one.mesh ? 0.72 : 1));
                 spot.project(camera);
                 const seen = spot.z < 1 && Math.abs(spot.x) < 1.3 && Math.abs(spot.y) < 1.4 && (one.mesh?.visible ?? true);
                 one.seen = spot.z < 1 && Math.abs(spot.x) < 0.95 && Math.abs(spot.y) < 0.98;
                 one.element.style.display = seen ? '' : 'none';
-                if (seen && one.mesh) shaded.push({ x: one.x, y: one.y, deck, size: size.dragon, hop: one.hop });
+                if (seen && one.mesh) shaded.push({ x: one.x, y: one.y, deck, size: one.tall, hop: one.hop });
                 if (!seen) continue;
                 one.element.style.width = one.element.style.height = `${box.toFixed(1)}px`;
                 one.element.style.transform = `translate(${((spot.x + 1) / 2 * width - box / 2).toFixed(1)}px, ${((1 - spot.y) / 2 * height - (one.view === 'back' ? box / 2 : box)).toFixed(1)}px)`;

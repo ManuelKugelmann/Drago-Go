@@ -18,7 +18,8 @@ import { earnStars } from '../garden/earn.js';
 import { openGarden } from '../garden/garden.js';
 import { openQuests } from '../quests/quests.js';
 import { openAdventure } from '../adventure/adventure.js';
-import { growthOf } from '../care/growth.js';
+import { grow, growthOf } from '../care/growth.js';
+import { wildGrowth, wildXp } from '../care/wild.js';
 import { load, save, update } from '../storage/storage.js';
 import { keepAwake } from './awake.js';
 import { basketSvg } from './basket.js';
@@ -291,7 +292,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         if (!me || !view || inEncounter) return;
         explorerAsked = Date.now();
         const wasOut = explorer?.friend;
-        const [away] = await awayNow(friends, await load('care', {}));
+        const [care, book] = await Promise.all([load('care', {}), load('growth', {})]), [away] = await awayNow(friends, care);
         if (!away) {
             // its time was up while the map was open: it went home by itself
             if (wasOut) toast(exploreLine('home', wasOut.name), 6000);
@@ -313,13 +314,13 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             if (spot.lat !== undefined) at = { lat: spot.lat, lon: spot.lon };
         }
         if (!at) return;
-        const dragon = { ...away.friend, ...at };
+        const dragon = { ...away.friend, ...at, growth: growthOf(book[away.friend.id]).growth };
         const element = document.createElement('button');
         element.type = 'button';
         element.className = 'dragon-marker own';
         element.setAttribute('aria-label', `${dragon.name}, dein Drache. Er ist auf Entdeckungsreise.`);
         try {
-            element.append(dragonImage(dragon, picturePx(), { compact: true, growth: 0, mood: natureOf(dragon) }));
+            element.append(dragonImage(dragon, picturePx(), { compact: true, growth: dragon.growth, mood: natureOf(dragon) }));
         } catch (error) {
             console.warn(error);
             element.innerHTML = dragonSvg(dragon, MARKER_PX);
@@ -358,14 +359,14 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
 
     function addDragon(spawn, species) {
         // The seed drives the look and is kept when the dragon joins: never the spawn's own, see tag.js.
-        const dragon = { ...spawn, seed: mixSeed(spawn.seed, salt), species: species.id, name: species.name, category: species.category, subject: species.subject };
+        const seed = mixSeed(spawn.seed, salt), dragon = { ...spawn, seed, growth: wildGrowth(seed), species: species.id, name: species.name, category: species.category, subject: species.subject };
         const element = document.createElement('button');
         element.type = 'button';
         element.className = 'dragon-marker';
         element.setAttribute('aria-label', dragon.name);
         // The rigged dragon itself stands on the map; the drawn head is the fallback.
         try {
-            element.append(dragonImage(dragon, picturePx(), { compact: true, growth: 0, mood: natureOf(dragon) }));
+            element.append(dragonImage(dragon, picturePx(), { compact: true, growth: dragon.growth, mood: natureOf(dragon) }));
         } catch (error) {
             console.warn(error);
             element.innerHTML = dragonSvg(dragon, MARKER_PX);
@@ -397,7 +398,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         }
         let strip;
         try {
-            strip = dragonStripSteps(dragon, picturePx(), { compact: true, growth: 0, mood: natureOf(dragon), action, view: seen, frames: stripFrames(action) });
+            strip = dragonStripSteps(dragon, picturePx(), { compact: true, growth: dragon.growth, mood: natureOf(dragon), action, view: seen, frames: stripFrames(action) });
         } catch (error) {
             console.warn(error); // the still stays
             return later();
@@ -522,6 +523,8 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             since: Date.now()
         };
         metIds.add(tag(dragon.id));
+        // It is as old at home as it was out here.
+        await update('growth', {}, (all) => grow(all, friend.id, wildXp(dragon.seed)));
         // update() is a serialized read-change-write, so other screens never lose this write.
         [friends] = await Promise.all([
             update('friends', [], (list) => [...list, friend]),
