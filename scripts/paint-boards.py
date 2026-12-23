@@ -1,9 +1,11 @@
-"""Puzzle boards that are places: the floor of an old temple with slabs that can be lifted out (public/art/boards/).
+"""Puzzle boards that are places (public/art/boards/): the floor of an old temple with slabs that can be lifted out, stepping stones in water.
 
-  python scripts/paint-boards.py   -> floor-5, floor-6, slab-1 .. slab-4, slab-pick, slab-good .webp
+  python scripts/paint-boards.py   -> floor-5, floor-6, slab-1 .. slab-4, slab-pick, slab-good, step-1 .. step-5 (also -on, -good, -deep), step-goal .webp
+A stepping stone lies in the middle of a square picture, with the rings it makes in the water; every one keeps its shape in each state.
 The floor is a square of (n + 2) x (n + 2) equal cells. The n x n in the middle are hollows for the slabs (130 of the
 136 px of a cell); the ring around them is what is left of the old paving; it may run out of the screen.
 """
+import math
 from importlib import import_module
 from pathlib import Path
 import numpy as np
@@ -102,6 +104,71 @@ def floor(n, seed):
     return picture
 
 
+STEP, FOOT = 176, 132  # px of the picture of a stepping stone and about of the stone in it
+WET = np.array([38, 66, 76], np.float32)
+DRY = {'': (196, 192, 178), '-on': (226, 190, 116), '-good': stones.MOSS}
+
+
+def ring_of(edge, by):
+    """The shape, larger by so many px on every side."""
+    middle = STEP / 2
+    return [(middle + (x - middle) * (1 + by / (FOOT / 2)), middle + (y - middle) * (1 + by / (FOOT / 2))) for x, y in edge]
+
+
+def stepping_stone(seed):
+    """The four states of one stone: dry, trodden (warm light), right (moss), and under water."""
+    rng, middle = np.random.default_rng(seed), STEP / 2
+    waves = [(n, rng.random() * math.tau, big) for n, big in ((2, 0.045), (3, 0.04), (5, 0.018), (9, 0.007))]
+    edge = []
+    for turn in np.linspace(0, math.tau, 120, endpoint=False):
+        square = (abs(np.cos(turn)) ** 3.4 + abs(np.sin(turn)) ** 3.4) ** (-1 / 3.4)  # between a circle and a square: room for the writing
+        r = FOOT / 2 * 0.93 * square * (1 + sum(big * np.sin(n * turn + phase) for n, phase, big in waves))
+        edge.append((middle + r * np.cos(turn), middle + r * np.sin(turn)))
+    size = (STEP, STEP)
+    below = [(x, y + 7) for x, y in ring_of(edge, 5)]
+    foot = np.asarray(stones.filled(size, below).filter(ImageFilter.GaussianBlur(3)), np.float32) / 255  # the part of the stone below the water
+    rings = np.zeros((STEP, STEP), np.float32)
+    for by, strong in ((7, 0.85), (14, 0.4)):
+        line = Image.new('L', (STEP * 3, STEP * 3), 0)
+        points = [(x * 3, (y + 3) * 3) for x, y in ring_of(edge, by)]
+        ImageDraw.Draw(line).line(points + points[:2], fill=255, width=6 if by < 10 else 5, joint='curve')
+        broken = np.clip(0.5 + 1.9 * stones.patches(rng, size, 7), 0, 1)  # not a drawn circle: it opens here and there
+        rings = np.maximum(rings, np.asarray(line.resize(size, Image.LANCZOS), np.float32) / 255 * broken * strong)
+    water = np.dstack([WET * (1 - rings[..., None]) + np.array([214, 232, 230]) * rings[..., None], np.maximum(foot * 0.72, rings) * 255])
+    water = Image.fromarray(np.clip(water, 0, 255).astype(np.uint8))
+    out = {}
+    for state, colour in DRY.items():
+        dry = stones.stone(seed, size, colour, 0, 9, 0, 3, 0, 0.3, edge)
+        out[state] = Image.alpha_composite(water, dry)
+    under = np.asarray(out[''].filter(ImageFilter.GaussianBlur(1.6)), np.float32)
+    grey = under[..., :3].mean(2, keepdims=True) / 255
+    shape = np.asarray(stones.filled(size, edge).filter(ImageFilter.GaussianBlur(2.5)), np.float32)[..., None]
+    out['-deep'] = Image.fromarray(np.dstack([WET * (1 + 0.85 * grey), shape * 0.8]).astype(np.uint8))
+    return out
+
+
+def wreath(seed):
+    """Small water flowers and leaves around a stone: here the way ends."""
+    rng, middle = np.random.default_rng(seed), STEP / 2
+    big = Image.new('RGBA', (STEP * 4, STEP * 4))
+    pen, ink = ImageDraw.Draw(big), (52, 42, 34, 255)
+    for k in range(15):
+        turn = k / 15 * math.tau + rng.uniform(-0.09, 0.09)
+        square = (abs(np.cos(turn)) ** 3.4 + abs(np.sin(turn)) ** 3.4) ** (-1 / 3.4)
+        x, y = (middle + (FOOT / 2 + 8) * square * way(turn) for way in (np.cos, np.sin))
+        x, y = np.clip([x, y], 13, STEP - 13) * 4
+        if k % 3:  # a round leaf with its notch
+            r, green, cut = rng.uniform(8, 10.5) * 4, tuple(int(c * rng.uniform(0.9, 1.1)) for c in (112, 140, 84)), rng.uniform(0, 360)
+            pen.pieslice([x - r, y - r, x + r, y + r], cut, cut + 322, fill=green, outline=ink, width=6)
+        else:
+            for ray in range(7):
+                a = ray / 7 * math.tau + turn
+                px, py, r = x + np.cos(a) * 22, y + np.sin(a) * 22, 15
+                pen.ellipse([px - r, py - r, px + r, py + r], fill=(240, 226, 214, 255), outline=ink, width=4)
+            pen.ellipse([x - 15, y - 15, x + 15, y + 15], fill=(222, 184, 98, 255), outline=ink, width=4)
+    return big.resize((STEP, STEP), Image.LANCZOS)
+
+
 if __name__ == '__main__':
     OUT.mkdir(exist_ok=True)
     pictures = {
@@ -109,6 +176,7 @@ if __name__ == '__main__':
         'slab-1': slab(61, SAND), 'slab-2': slab(62, GREY, 'frame', 0), 'slab-3': slab(63, WARM, 'corners', 0), 'slab-4': slab(64, CLAY, None, 2, 0.5),
         'slab-pick': slab(65, (222, 188, 116), 'frame', 0, 0), 'slab-good': slab(66, stones.MOSS, 'frame', 0, 0.4),
     }
+    pictures |= {f'step-{n}{state}': picture for n in range(1, 6) for state, picture in stepping_stone(80 + n).items()} | {'step-goal': wreath(90)}
     for name, picture in pictures.items():
         picture.save(OUT / f'{name}.webp', quality=84, method=6)
         print(name, picture.size, round((OUT / f'{name}.webp').stat().st_size / 1024, 1), 'KB')

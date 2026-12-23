@@ -52,10 +52,10 @@ def share(mask, blur=0.0):
     return np.asarray(mask.filter(ImageFilter.GaussianBlur(blur)) if blur else mask, np.float32) / 255
 
 
-def stone(seed, size, colour, corner, thick, rough, line, cracks, lichen=0.35):
-    """thick: px of its side that shows below its top. line: px of ink. cracks: how many. lichen: how much of it grows there."""
+def stone(seed, size, colour, corner, thick, rough, line, cracks, lichen=0.35, edge=None):
+    """thick: px of its side that shows below its top. line: px of ink. cracks: how many. lichen: how much of it grows there. edge: a shape of its own."""
     rng, (wide, high) = np.random.default_rng(seed), size
-    edge = outline(rng, wide, high, line + 1, corner, rough)
+    edge = edge or outline(rng, wide, high, line + 1, corner, rough)
     whole = filled(size, edge)
     middle = (wide / 2, high / 2)
     drawn = lambda points, px: [(x + (middle[0] - x) / middle[0] * px, y + (middle[1] - y) / middle[1] * px) for x, y in points]
