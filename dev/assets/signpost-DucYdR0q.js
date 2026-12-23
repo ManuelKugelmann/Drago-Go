@@ -1,0 +1,1 @@
+import{Nt as e}from"./index-DU5d-ott.js";var t=11,n=.8,r=4,i=e=>Math.min(r,Math.max(n,e.length/t));function a(e,t){t&&e?.action(`talk`,{seconds:i(t)})}function o(t){t.classList.add(`way-sign`);let n=new Image;n.alt=``,n.onload=()=>{t.setAttribute(`aria-label`,t.textContent),t.classList.add(`painted`),t.replaceChildren(n)},n.src=e(`sprites/signpost`)}export{a as n,o as t};
