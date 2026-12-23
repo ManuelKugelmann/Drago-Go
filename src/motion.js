@@ -61,9 +61,9 @@ export function right(element, { delay = 0, sparks = 6 } = {}) {
 }
 
 /** Not this way: the thing shakes its head, gently; a wide thing (a line of words) turns less, so its ends move no further. */
-export function again(element) {
+export function again(element, { delay = 0 } = {}) {
     const turn = Math.min(5, 300 / Math.max(60, element?.offsetWidth ?? 60));
-    return move(element, [1, -1, 0.8, -0.6, 0].map((share, index) => ({ rotate: `${index ? share * turn : 0}deg` })), { duration: 420, easing: 'ease-in-out' });
+    return move(element, [1, -1, 0.8, -0.6, 0].map((share, index) => ({ rotate: `${index ? share * turn : 0}deg` })), { duration: 420, delay, easing: 'ease-in-out' });
 }
 
 /**

@@ -120,16 +120,9 @@
 
 .bridge-stone.laid { visibility: hidden; }
 
-.bridge-stone.wobble { animation: bridge-wobble 0.45s; }
-
-@keyframes bridge-wobble {
-    20% { transform: rotate(-9deg); }
-    50% { transform: rotate(8deg); }
-    80% { transform: rotate(-4deg); }
-}
-
+/* a wrong stone wobbles (motion.js); where nothing moves it gets a rim instead */
 @media (prefers-reduced-motion: reduce) {
-    .bridge-stone.wobble { animation: none; outline: 3px solid var(--accent); }
+    .bridge-stone.wobble { outline: 3px solid var(--accent); }
 }
 
 /* a small phone with its writing set large (360x640 becomes 277x492): everything a little smaller, nothing below the

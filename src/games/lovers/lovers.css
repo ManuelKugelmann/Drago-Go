@@ -52,12 +52,7 @@
     background: url(/art/kit/heart.webp) center / contain no-repeat;
 }
 
-.lovers-heart.beat { animation: lovers-beat 0.9s; }
 
-@keyframes lovers-beat {
-    30% { transform: scale(1.18); }
-    60% { transform: scale(0.96); }
-}
 
 /* how often two stones did not fit, counted where the child sees it; the line keeps its room while it is empty */
 .lovers-misses {
@@ -98,16 +93,9 @@
     opacity: 1;
 }
 
-.lovers-stone.wobble { animation: lovers-wobble 0.4s; }
-
-@keyframes lovers-wobble {
-    25% { transform: rotate(-5deg); }
-    75% { transform: rotate(5deg); }
-}
-
+/* two stones that do not fit shake their heads (motion.js); where nothing moves their frame is dimmed instead */
 @media (prefers-reduced-motion: reduce) {
-    .lovers-stone.wobble { animation: none; border-image: var(--frame-brick-dim); }
-    .lovers-heart.beat { animation: none; }
+    .lovers-stone.wobble { border-image: var(--frame-brick-dim); }
 }
 
 /* a small phone with its writing set large (360x640 becomes 277x492): everything a little smaller, nothing below the

@@ -2,12 +2,13 @@
 // is shown, so a wrong tap still teaches; then the next word comes – after a wrong tap later, or on a tap.
 import './articles.css';
 import { showFitted } from '../fit.js';
+import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
 import { pause, READ_RIGHT, READ_MISSED } from '../../pause.js';
 import { WORDS, NEEDED, newRound, isRight, isWon } from './rules.js';
 
 export const options = { grows: true };
 
-export function start(stage, { friend, grade, random, say, finish }) {
+export function start(stage, { friend, grade, random, say, nod, finish }) {
     const { prompt, items } = newRound({ subject: friend.subject, grade, random });
     let current = 0;
     let right = 0;
@@ -34,6 +35,7 @@ export function start(stage, { friend, grade, random, say, finish }) {
             button.textContent = text;
             return button;
         }));
+        arrive([...bins.children]);
         say(current === 0 ? `${prompt} Schaffst du ${NEEDED} von ${items.length}?` : `${prompt} (${current + 1} von ${items.length})`);
     }
 
@@ -43,7 +45,10 @@ export function start(stage, { friend, grade, random, say, finish }) {
         if (correct) right += 1;
         dots[current].className = correct ? 'right' : 'wrong';
         button.classList.add('picked');
-        [...bins.children].find((each) => each.textContent === item.right).classList.add('right');
+        const home = [...bins.children].find((each) => each.textContent === item.right);
+        home.classList.add('right');
+        // right: the bin hops and sends a star to the row; wrong: it shakes its head and the right one shows itself
+        if (correct) { cheer(button); fly(button, dots[current]); nod(); } else { again(button); hop(home, { delay: 250 }); }
         showFitted(word, item.solved);
         word.classList.add('solved');
         say(correct ? `Richtig!${item.why ? ` ${item.why}` : ''}` : item.why ?? 'Schau, so ist es richtig.');

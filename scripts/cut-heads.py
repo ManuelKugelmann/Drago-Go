@@ -36,8 +36,9 @@ def face_of(figure, eyes, share, dark, apart):
 
 
 
-def without_eyes(done, eyes, reach=1.2):
-    """The head with skin where its eyes are, for the lids: half as large. eyes: [x, y, half width, half height] in the finished picture, shares. reach: how far round an eye the skin goes, times its size."""
+def without_eyes(done, eyes, reach=1.2, corners=0):
+    """The head with skin where its eyes are, for the lids: half as large. eyes: [x, y, half width, half height] in the finished picture, shares. reach: how far round an eye the skin goes, times its size.
+    corners: px of the line round a pointed corner of an eye that lies outside; it goes, too."""
     small = cv2.resize(done, (SIDE // 2, SIDE // 2), interpolation=cv2.INTER_AREA)
     colour = small[..., :3] / np.maximum(small[..., 3:], 1e-3)
     ys, xs = (np.mgrid[0:SIDE // 2, 0:SIDE // 2] + 0.5) / (SIDE // 2)
@@ -45,9 +46,15 @@ def without_eyes(done, eyes, reach=1.2):
         far = np.hypot((xs - x) / wide, (ys - y) / high)
         ring = colour[(far > 1.3) & (far < 1.7) & (small[..., 3] > 0.95)]
         near = (np.abs(colour - np.median(ring, axis=0)).max(2) < 0.13) & (far > 1.18) & (small[..., 3] > 0.95)
+        gone = far < reach
+        if corners:
+            white = (colour.min(2) > max(0.8, np.median(ring, axis=0).min() + 0.08)) & (far < 1.6) & (ys > y - 0.2 * high)
+            label, _ = ndi.label(white | (far < 1))
+            gone |= ndi.binary_dilation((label == label[int(y * SIDE / 2), int(x * SIDE / 2)]) & (far >= 1), iterations=corners)
+            near &= ~ndi.binary_dilation(gone, iterations=2)
         spread = 0.45 * wide * SIDE / 2
         skin = ndi.gaussian_filter(colour * near[..., None], (spread, spread, 0)) / (ndi.gaussian_filter(near.astype(np.float32), spread)[..., None] + 1e-5)
-        cover = ndi.gaussian_filter((far < reach).astype(np.float32), 1.2)[..., None]
+        cover = ndi.gaussian_filter(gone.astype(np.float32), 1.2)[..., None]
         colour = colour * (1 - cover) + skin * cover
     return np.dstack([colour, small[..., 3:]])
 
