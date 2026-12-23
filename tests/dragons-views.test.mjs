@@ -83,3 +83,16 @@ test('eyes from the front: the pupil moves, the edge of the eye stays, and nothi
         }
     }
 });
+
+test('from the front the face turns with a look, the head stays, and nothing folds', () => {
+    for (const growth of [0, 1]) for (const head of [[1, 0], [-1, 0], [0, 1], [0.8, -0.8]]) {
+        const body = bodyOf({ seed: 4 }, { growth, fed: 0.5 }), ahead = { ...loopFrame(0, {}, body), gaze: { eye: [0, 0], head: [0, 0] } }, frame = { ...ahead, gaze: { eye: head, head } };
+        const go = (x, y) => bendView([x, y], 'front', frame, body), by = 0.02, nose = go(0, 0.8), before = bendView([0, 0.8], 'front', ahead, body);
+        if (head[0]) assert.ok((nose[0] - before[0]) * head[0] > 0.01, `${head}`);
+        if (head[1]) assert.ok((before[1] - nose[1]) * head[1] > 0.01, `${head}`);
+        for (let x = -0.3; x <= 0.3; x += 0.03) for (let y = 0.5; y <= 1.05; y += 0.03) {
+            const a = go(x, y), b = go(x + by, y), c = go(x, y + by);
+            assert.ok((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0, `${head} ${x.toFixed(2)} ${y.toFixed(2)}`);
+        }
+    }
+});
