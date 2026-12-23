@@ -11,6 +11,7 @@ import { WATER, advance, causeOf, createCrossing, isOver, report, stepCrossing, 
 import { FALLS, equation, gapText, misfit, roundFor, tripsFor } from '../src/games/builder/rules.js';
 import { LONGEST, dress, lookFor, numberText } from '../src/games/builder/planks.js';
 import { hintFor } from '../src/games/builder/hint.js';
+import { createView, tileAt, tileOf, toX, toY } from '../src/games/builder/view.js';
 import { braced, decked, decksOf, greatestLoad, holding, newSite, strutPairs } from './builder-static.mjs';
 import { seeded } from './seeded.mjs';
 
@@ -350,4 +351,30 @@ test('the hint shows a strut that can be laid, and following hints alone brings 
             assert.ok(testDrive(site).crossed, `${level.id}: ${ids} with ${site.struts.map((strut) => `${strut.a}–${strut.b}`)}`);
         }
     }
+});
+
+// ---------- where things lie on the screen ----------
+
+const viewOf = (width, height, top, low) => createView({ width, height, top, bottom: height - 8, left: 16, right: width - 16, low }, 12);
+
+test('the site has room on a phone held upright and on one held sideways, and the pile is in reach', () => {
+    for (const [width, height, top, low] of [[360, 640, 190, false], [412, 915, 200, false], [568, 320, 82, true], [780, 300, 82, true], [780, 360, 82, true], [915, 412, 82, true]]) {
+        const view = viewOf(width, height, top, low), name = `${width}x${height}`;
+        assert.ok(view.cell >= 15, `${name}: a cell has ${view.cell} px`);
+        assert.ok(toY(view, 3) - 0.9 * view.cell >= top, `${name}: a knot three cells up lies under the words`);
+        assert.ok(toY(view, -3) + 0.6 * view.cell <= view.panel.top, `${name}: a rock three cells down lies over the pile`);
+        assert.ok(toX(view, 0) >= 60 && toX(view, 12) <= width - 40, `${name}: both banks are in the picture`);
+        const tiles = [0, 1, 2, 3, 4, 5].map((index) => tileOf(view, index));
+        for (const [index, tile] of tiles.entries()) {
+            assert.ok(tile.w >= 48 && tile.h >= 48, `${name}: plank ${index} is ${tile.w} x ${tile.h}`);
+            assert.ok(tile.x >= 16 && tile.x + tile.w <= view.panel.side - 9 && tile.y + tile.h <= height - 8, `${name}: plank ${index} lies in the pile`);
+            assert.equal(tileAt(view, 6, tile.x + tile.w / 2, tile.y + tile.h / 2), index);
+        }
+        assert.equal(new Set(tiles.map((tile) => tile.y)).size, low ? 1 : 2, `${name}: rows of the pile`);
+    }
+});
+
+test('a window that is far too small shows a tiny site instead of breaking', () => {
+    const view = viewOf(568, 320, 190, false);
+    assert.ok(view.cell > 0 && Number.isFinite(view.y0));
 });
