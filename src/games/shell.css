@@ -78,7 +78,7 @@
     transform: rotate(45deg);
 }
 .game-say:empty { visibility: hidden; }
-.game-say[data-few] { font-size: 26px; font-weight: 800; } /* a short word of praise stands out (FEW in shell.js) */
+.game-say[data-few] { font-size: 26px; font-weight: 800; } /* a short call like "Super!" stands out (FEW in shell.js) */
 .game-say.game-tip { background: #ffeeb8; } /* the first time in a game: what to do (teach in shell.js) */
 
 .game-close { flex: none; align-self: flex-start; min-height: 48px; padding: 0 18px; font-size: 16px; }
@@ -228,7 +228,8 @@
     .game-head { gap: 9px; }
     .game-dragon { width: 48px; }
     .game-dragon canvas { width: 108px !important; margin: -2px 0 0 -26px; }
-    /* a square board takes so much of the width that the words need all of the rest: the dragon waits until the end */
-    .game:has(> .game-stage:not([hidden]) :is(.trio, .gems, .path)) .game-dragon,
+    /* a square board takes so much of the width that the words need all of the rest: the dragon waits unseen until the
+       end (it keeps its size, so it is whole again when the phone is turned upright) */
+    .game:has(> .game-stage:not([hidden]) :is(.trio, .gems, .path)) .game-dragon { position: absolute; visibility: hidden; }
     .game:has(> .game-stage:not([hidden]) :is(.trio, .gems, .path)) .game-say::before { display: none; }
 }

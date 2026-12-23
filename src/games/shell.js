@@ -21,7 +21,7 @@ import { growWithWindow } from './zoom.js';
 
 const END_WAIT_MS = 900; // the buttons at the end take no tap for so long
 const GAP = { full: 50, light: 120 }; // ms between two pictures of the dragon in the head: it is small, and the game needs the device more
-const FEW = 12; // letters: a word of praise as short as this is written large
+const FEW = 12; // letters: a call as short as this ("Super!") is written large
 
 export function openShell(game, screen, { friend, grade, seen = true, learned }) {
     return new Promise((done) => {
@@ -58,7 +58,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
         const show = (text) => {
             if (text && text !== words.textContent) speak(talker ?? cheering, text);
             words.textContent = text;
-            words.toggleAttribute('data-few', text.length > 0 && text.length <= FEW);
+            words.toggleAttribute('data-few', text.length <= FEW && text.endsWith('!'));
             fitWords(words);
         };
         // The bubble has a fixed height (--head-high in shell.css), so nothing under it ever jumps.

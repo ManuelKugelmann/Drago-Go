@@ -309,18 +309,18 @@ test('a spot can be used: a way through has ground to stand on at both ends, one
         for (const spot of island.things.filter((each) => each.kind === 'power')) {
             // everything else is open, the spot itself is not: where can the dragon get to?
             const state = { ...newState(island), done: Object.fromEntries(island.things.filter((each) => each !== spot).map((each) => [each.id, true])) };
-            const seen = new Set([`,`]), next = [island.start];
+            const seen = new Set([`${island.start.x},${island.start.y}`]), next = [island.start];
             while (next.length) {
                 const { x, y } = next.pop();
                 for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-                    const key = `,`;
+                    const key = `${x + dx},${y + dy}`;
                     if (seen.has(key) || !passable(island, state, x + dx, y + dy)) continue;
                     seen.add(key);
                     next.push({ x: x + dx, y: y + dy });
                 }
             }
-            const ends = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => seen.has(`,`)).length;
-            assert.ok(ends >= (spot.berries ? 1 : 2), `: the spot for  at , has  ends`);
+            const ends = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => seen.has(`${spot.x + dx},${spot.y + dy}`)).length;
+            assert.ok(ends >= (spot.berries ? 1 : 2), `${island.id}: the spot for ${spot.needs} at ${spot.x},${spot.y} has ${ends} ends`);
         }
     }
 });
