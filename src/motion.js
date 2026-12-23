@@ -49,7 +49,7 @@ export const hop = (element, { delay = 0, high = 10 } = {}) => move(element, [
 /** The thing that was right hops, and a few sparks fly out of it. */
 export function right(element, { delay = 0, sparks = 6 } = {}) {
     if (!hop(element, { delay })) return;
-    const from = middle(element), far = Math.max(26, element.offsetWidth * 0.75);
+    const from = middle(element), far = Math.min(70, Math.max(26, element.offsetWidth * 0.75));
     sparkWays(sparks, far, 0.1).forEach((way, index) => {
         const one = star(10 + (index % 2) * 5), at = (share, drop = 0) => `${from.x + way.x * share}px ${from.y + way.y * share + drop}px`;
         gone(one.animate([
@@ -60,10 +60,11 @@ export function right(element, { delay = 0, sparks = 6 } = {}) {
     });
 }
 
-/** Not this way: the thing shakes its head, gently. */
-export const again = (element) => move(element, [
-    { rotate: '0deg' }, { rotate: '-5deg', offset: 0.2 }, { rotate: '4deg', offset: 0.45 }, { rotate: '-3deg', offset: 0.7 }, { rotate: '0deg' },
-], { duration: 420, easing: 'ease-in-out' });
+/** Not this way: the thing shakes its head, gently; a wide thing (a line of words) turns less, so its ends move no further. */
+export function again(element) {
+    const turn = Math.min(5, 300 / Math.max(60, element?.offsetWidth ?? 60));
+    return move(element, [1, -1, 0.8, -0.6, 0].map((share, index) => ({ rotate: `${index ? share * turn : 0}deg` })), { duration: 420, easing: 'ease-in-out' });
+}
 
 /**
  * A star flies in a bow from one thing to another, which takes it with a hop. The game has changed `to` already;

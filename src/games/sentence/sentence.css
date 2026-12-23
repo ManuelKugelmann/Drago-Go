@@ -46,12 +46,7 @@
 
 .sentence-line.right { border-image: var(--frame-key-good); background: #b5dc9a padding-box; }
 .sentence-line.shown { border-image: var(--frame-key-dim); background: #d8cfc0 padding-box; }
-.sentence-line.miss { animation: sentence-no 0.4s; }
 
-@keyframes sentence-no {
-    25% { transform: translateX(-6px); }
-    75% { transform: translateX(6px); }
-}
 
 .sentence-place {
     width: 56px;
@@ -98,9 +93,7 @@
 /* A laid tile leaves its spot in the bank empty, so the others stay where they are. */
 .sentence-bank .sentence-tile.laid { visibility: hidden; }
 
-@media (prefers-reduced-motion: reduce) {
-    .sentence-line.miss { animation: none; }
-}
+
 
 /* a small phone with its writing set large (360x640 becomes 277x492): everything a little smaller, nothing below the
    screen. Narrower than any phone, so 40 px are at least 52 px on the glass; a low screen of full width keeps 48 px. */
