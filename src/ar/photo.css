@@ -164,3 +164,13 @@
     border: 0 solid transparent;
     border-image: var(--frame-main);
 }
+
+/* a phone held sideways: the picture on the left, everything to tap beside it */
+@media (orientation: landscape) and (max-height: 480px) {
+    .photo { display: grid; grid-template: auto auto auto auto 1fr / 1fr minmax(0, 330px); column-gap: 14px; }
+    .photo-stage { grid-area: 1 / 1 / -1 / 2; }
+    .photo-header, .photo-say, .photo-looks, .photo-controls { grid-column: 2; }
+    .photo-say { font-size: 14px; }
+    .photo-controls { align-self: end; gap: 8px; }
+    .photo button { padding: 0 10px; font-size: 14px; }
+}
