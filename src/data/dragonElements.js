@@ -13,6 +13,8 @@ export const ELEMENTS = {
     night: { body: '#3f4a86', belly: '#c9cdf2', horns: '#e8d9a0', wing: '#7a6fc4' },
     rainbow: { body: '#f4eefb', belly: '#ffe3ee', horns: '#b79cf0', wing: '#d6ecff' },
 };
+/** What a wild dragon can come in by chance. The rainbow belongs to a kind of its own and stays something special. */
+export const WILD_ELEMENTS = Object.keys(ELEMENTS).filter((name) => name !== 'rainbow');
 
 // How an element (or the species' own colours) is worn. lighter: added to the lightness, stronger: factor on the colour, turn: degrees round the colour circle (red, yellow, green, blue).
 export const STYLES = {

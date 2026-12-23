@@ -9,6 +9,7 @@ import { bodyOf, gaitOf, natureOf, tallOf, juvenileOf } from './body.js';
 import { act, createMotion, frameOf, letMorph, letTurn, lookAt, loopFrame, setBody, setLook, setQuiet, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
 import { recolours } from './colours.js';
 import { drawer, makeRoom } from './rig/tool.js';
+import { createQueue } from './queue.js';
 import { dressingOf, partsOf, sheetOf, turnsOf } from './sheets.js';
 import { wornBy } from './worn.js';
 
@@ -24,6 +25,7 @@ export const COMPACT = { floor: 0.93, height: 0.86 }; // on the map, with a halo
 export const COMPACT_BACK = { floor: 0.875, height: 0.79 }; // seen from behind the tail hangs lower than the feet and the wings are wide
 export const LIVE = { floor: 0.91, height: 0.85 };
 
+const inTurn = createQueue();
 const ratioOf = (most) => Math.min(window.devicePixelRatio || 1, most);
 
 export function paintedImage(dragon, size, options = {}, onFail) {
@@ -35,7 +37,7 @@ export function paintedImage(dragon, size, options = {}, onFail) {
     let parts = null, dressing = []; // only the parts can grow up, take on another shape, have other wings and wear something, and other colours are put on them by the graphics card
     const paint = () => createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact, parts, dressing })(
         canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { halo: !!options.compact, shadowed: !options.compact });
-    if (juvenileOf(options.growth) || recolours(dragon.look) || dragon.look?.shape || dragon.look?.wings || wornBy(dragon).length) Promise.all([sheet.ready, partsOf(dragon), dressingOf(dragon)]).then(([worked, ...found]) => { [parts, dressing] = found; return worked ? paint() : onFail(canvas); });
+    if (juvenileOf(options.growth) || recolours(dragon.look) || dragon.look?.shape || dragon.look?.wings || wornBy(dragon).length) Promise.all([sheet.ready, partsOf(dragon), dressingOf(dragon)]).then(([worked, ...found]) => { [parts, dressing] = found; return worked ? inTurn(paint) : onFail(canvas); });
     else if (sheet.state === 'ready') paint();
     else sheet.ready.then((worked) => (worked ? paint() : onFail(canvas)));
     return canvas;

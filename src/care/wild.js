@@ -1,6 +1,6 @@
 // How old a wild dragon is, and how it differs from others of its kind: not all of them are children, and not all look the same. Both are told by its
 // own number, so the same dragon is as old on the map, when it is met, and when it joins: then this is the experience it brings along (growth.js). Pure.
-import { ELEMENTS, STYLES } from '../data/dragonElements.js';
+import { STYLES, WILD_ELEMENTS } from '../data/dragonElements.js';
 import { SHAPES } from '../data/dragonShapes.js';
 import { hornsFor, thingsFor, WINGS } from '../data/dragonWears.js';
 import { paintingOf } from '../dragons/kinds.js';
@@ -35,7 +35,7 @@ function pickOf(names, share, seed, what) {
 /** -> how it differs from the painting of its species: { element?, style?, shape?, horns?, wings?, wears? } (data/dragonElements.js, dragonShapes.js, dragonWears.js), or null. It is kept with a dragon that joins, so what is added later never changes one that is at home. */
 export function wildLook(seed, kind) {
     const species = paintingOf(kind); // what suits it depends on the painting
-    const element = pickOf(Object.keys(ELEMENTS), IN_ELEMENT, seed, 'element');
+    const element = pickOf(WILD_ELEMENTS, IN_ELEMENT, seed, 'element');
     const style = element ? undefined : pickOf(Object.keys(STYLES), IN_STYLE, seed, 'style'); // an element is seen best in its own colours
     const horns = pickOf(hornsFor(species), HORNED, seed, 'horns');
     // large horns are not made longer still

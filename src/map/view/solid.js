@@ -28,7 +28,7 @@ import { eyeOf, firstLook, isFromAbove, overLand, pixelsPerMetre, sideways, turn
 import { createFigures } from './solid/figures.js';
 import { HEIGHTS_BY, creditLine } from './credit.js';
 import { createMarker } from './solid/marker.js';
-import { figureMaterial, shared, skyMaterial } from './solid/materials.js';
+import { blobMaterial, figureMaterial, shared, skyMaterial } from './solid/materials.js';
 import { createOpening } from './solid/opening.js';
 import { plantSheet } from './solid/pictures.js';
 import { createPointers } from './solid/pointers.js';
@@ -229,17 +229,20 @@ export function createView(container, { at, metres, on }) {
     };
     new ResizeObserver(measure).observe(container);
     /** The graphics card gets shaders beforehand and works on them by itself: no picture waits for it. One after the other, so the page can answer in between. */
-    async function prepare(materials) {
-        const works = [];
+    async function prepare(materials, normals = false) {
+        const works = [], shape = new PlaneGeometry();
+        if (!normals) shape.deleteAttribute('normal'); // a shape with normals gets another shader: the sample has to be like what is drawn
         for (const material of materials) {
             const sample = new Scene();
-            sample.add(new Mesh(new PlaneGeometry(), material));
+            sample.add(new Mesh(shape, material));
             works.push(renderer.compileAsync(sample, camera));
             await new Promise((go) => { setTimeout(go); });
         }
         return Promise.all(works);
     }
-    const prepared = prepare([...world.materials(), sky.material, figureMaterial(null), ...marker.materials]).catch((error) => console.warn(error));
+    const prepared = Promise.all([prepare([...world.materials(), blobMaterial()]), prepare([sky.material, figureMaterial(null), ...marker.materials], true)])
+        .then(() => new Promise((go) => { renderer.initTexture(skins.texture); setTimeout(go); })) // 22 MB: not in one go with the first picture
+        .catch((error) => console.warn(error));
 
     function draw(now) {
         requestAnimationFrame(draw);

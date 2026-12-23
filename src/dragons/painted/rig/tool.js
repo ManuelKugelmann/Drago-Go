@@ -88,7 +88,7 @@ void main() {
 let shared = null, ordered = null, unable = false; // unable: no WebGL on this phone, the whole picture is shown instead
 
 /** Orders the drawing program ahead: the graphics card makes it ready beside the game. Whoever draws at once has to wait for it. */
-export function orderDrawer() {
+function orderDrawer() {
     if (unable || shared || ordered) return;
     const canvas = document.createElement('canvas');
     const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true });
@@ -103,6 +103,19 @@ export function orderDrawer() {
     }
     gl.linkProgram(program);
     ordered = { canvas, gl, program };
+}
+
+const LOOK_AGAIN_MS = 15;
+/** Orders the drawing program. -> a promise: whoever draws from then on does not have to wait for it */
+export function drawerReady() {
+    orderDrawer();
+    return new Promise((ready) => {
+        (function look() {
+            const { gl, program } = ordered ?? {}, asks = !shared && gl && !gl.isContextLost() && gl.getExtension('KHR_parallel_shader_compile');
+            if (asks && !gl.getProgramParameter(program, asks.COMPLETION_STATUS_KHR)) setTimeout(look, LOOK_AGAIN_MS);
+            else { drawer(); ready(); } // what is still to be asked of the graphics card is asked here, not in the middle of a picture
+        })();
+    });
 }
 
 /** -> what draws the parts of all dragons, null where that cannot be done */

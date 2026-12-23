@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { grow, growthOf } from '../src/care/growth.js';
 import { wildGrowth, wildLook, wildXp } from '../src/care/wild.js';
 import { AGES } from '../src/data/condition.js';
-import { ELEMENTS, STYLES } from '../src/data/dragonElements.js';
+import { STYLES, WILD_ELEMENTS } from '../src/data/dragonElements.js';
 import { SHAPES } from '../src/data/dragonShapes.js';
 import { hornsFor, thingsFor, WINGS } from '../src/data/dragonWears.js';
 import { SPECIES } from '../src/data/dragons.js';
@@ -43,7 +43,8 @@ test('wild dragons of a kind differ in colours and shape, the same dragon always
     for (const seed of seeds.slice(0, 50)) assert.deepEqual(wildLook(seed, 'frostling'), wildLook(seed, 'frostling'));
     const found = seeds.map((seed) => wildLook(seed, 'frostling')?.element).filter(Boolean);
     assert.ok(Math.abs(found.length / seeds.length - 0.125) < 0.02, 'one in eight is a rare find');
-    assert.deepEqual([...new Set(found)].sort(), Object.keys(ELEMENTS).sort());
+    assert.deepEqual([...new Set(found)].sort(), [...WILD_ELEMENTS].sort());
+    assert.ok(!WILD_ELEMENTS.includes('rainbow'), 'it belongs to a kind of its own');
     assert.ok(seeds.every((seed) => wildLook(seed, 'pilzhuetchen')?.shape !== 'longHorned'), 'its cap keeps its form');
     for (const { id } of SPECIES) assert.ok(seeds.every((seed) => { const { wears, horns } = wildLook(seed, id) ?? {}; return (!wears || thingsFor(id, { horns }).includes(wears)) && (!horns || hornsFor(id).includes(horns)); }), id);
     for (const species of ['pilzhuetchen', 'kaktuskralle']) assert.ok(SPECIES.some((one) => one.id === species), species);
