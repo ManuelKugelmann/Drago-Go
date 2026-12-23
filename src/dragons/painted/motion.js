@@ -25,6 +25,8 @@ const TURNS = { wave: 1.7, play: 2, startle: 0.8, peek: 2.2 };
 const TALK_SECONDS = 2, YAWN_SECONDS = 1.9;
 const MOUTH_IN = 0.09; // seconds from shut to wide open
 const CHILD = { side: { x: -0.5, y: -0.12 }, front: { x: 0, y: -0.05 } }; // where the child is, seen from its eyes (x to its front): before the picture
+const AHEAD_SECONDS = 0.34; // from the side to its face out of the picture, in the middle of it a blink
+const TILT = 0.085, TILTS = 0.6; // radians it holds its head askew now and then while it looks at the child, and how often: rounds per breath of its body
 const BEHIND = 0.75; // something so far to the other side makes it turn round
 const AHEAD = { eye: [0, 0], head: [0, 0] };
 
@@ -68,7 +70,7 @@ export const stillFrame = (look) => still(cellFor(look), moodOf(look?.mood));
 /** look: { mood, pose, facing, look: 'child', { x, y } or null }. chance: () => 0..1, decides when it blinks. */
 export function createMotion(look, chance) {
     const cell = cellFor(look);
-    return { look: { ...look }, mood: { ...moodOf(look.mood) }, body: PLAIN, chance, cell, next: cell, swap: 1, line: null, side: facingOf(look)[1], view: 'side', views: false, breath: chance() * TAU, wag: chance() * TAU, sway: chance() * TAU,
+    return { look: { ...look }, mood: { ...moodOf(look.mood) }, body: PLAIN, chance, cell, next: cell, swap: 1, line: null, side: facingOf(look)[1], view: 'side', views: false, heads: false, ahead: 0, breath: chance() * TAU, wag: chance() * TAU, sway: chance() * TAU,
         blinkIn: 1 + chance() * 3, cheer: 0, eat: 0, turn: null, turnLeft: 0, talk: 0, talked: 0, yawn: null, mouth: 0, quiet: false, walking: false, walk: 0, stride: 0, gaze: createGaze(chance), target: null, voice: null, sign: AT_REST };
 }
 
@@ -92,6 +94,18 @@ export function letTurn(motion) {
     motion.views = true;
 }
 
+/** Its head that looks out of the picture is there (ahead.js). */
+export function letLookAhead(motion) {
+    motion.heads = true;
+}
+
+// Standing sideways it turns its face to the child, but not while it walks, eats or yawns, nor while it looks at something else.
+function stepAhead(motion, dt) {
+    const wants = motion.heads && motion.look.look === 'child' && !motion.target && motion.view === 'side' && motion.cell === 'stand' && !morphAt(motion.line ?? 0) && cellFor(motion.look) === 'stand'
+        && !motion.walking && !motion.eat && !(motion.yawn > 0) && !motion.turn;
+    motion.ahead = towards(motion.ahead, wants ? 1 : 0, dt / AHEAD_SECONDS);
+}
+
 // It turns narrow, and where it is narrowest the picture changes. It lies down and eats only when seen from the side.
 function stepSide(motion, dt) {
     const [view, ahead] = facingOf(motion.look), { look } = motion.look, side = view === 'side' && Math.abs(look?.x ?? 0) > BEHIND ? Math.sign(look.x) : ahead, wanted = motion.views && !motion.eat && cellFor(motion.look) === 'stand' && motion.cell === 'stand' && !morphAt(motion.line ?? 0) ? view : 'side';
@@ -108,7 +122,7 @@ export function setLook(motion, changes) {
 // Where it looks now: at the thing the scene names, else where a finger is, else at the child if it is to, else around by itself.
 function stepLook(motion, dt) {
     const { look } = motion.look, thing = look && look !== 'child' ? look : motion.target;
-    stepGaze(motion.gaze, dt, thing && { x: thing.x * motion.side, y: thing.y }, look === 'child' ? CHILD[motion.view] ?? null : null);
+    stepGaze(motion.gaze, dt, thing && { x: thing.x * motion.side, y: thing.y }, look === 'child' ? CHILD[motion.ahead > 0.5 ? 'front' : motion.view] ?? null : null);
 }
 
 /** Its mouth follows a voice: 0 shut .. 1 wide open. null: it moves by itself again. */
@@ -178,6 +192,7 @@ export function step(motion, dt) {
     if (!motion.turnLeft) motion.turn = null;
     motion.walk = towards(motion.walk, motion.walking && motion.cell === 'stand' && !motion.eat && !morphAt(motion.line ?? 0) ? 1 : 0, dt / WALK_IN);
     motion.stride = motion.walk ? motion.stride + dt / gaitOf(mood, motion.body).seconds : 0;
+    stepAhead(motion, dt);
     stepLook(motion, dt);
     motion.blinkIn -= dt;
     if (motion.gaze.leapt && motion.blinkIn > 0.3 && motion.chance() < 0.5) motion.blinkIn = 0; // a wide look often comes with a blink
@@ -204,6 +219,15 @@ export function step(motion, dt) {
     if (motion.swap >= 0.5) motion.cell = motion.next;
 }
 
+// at: 0..1 on the way from the side to the front. The head goes as far as its painting bears, shuts its eyes, and opens them as the other one.
+function lookOut(frame, at, sway) {
+    const { eye, head } = frame.gaze, ahead = at > 0.5, share = smooth(ahead ? 2 - 2 * at : 2 * at); // how far it still is, or already
+    if (at < 1) frame.lid = Math.max(frame.lid, smooth(Math.min(1, 1.5 - 3 * Math.abs(at - 0.5))));
+    frame.ahead = ahead;
+    frame.tilt = ahead ? TILT * (1 - share) * Math.sin(TILTS * sway) ** 3 : 0;
+    frame.gaze = { eye, head: ahead ? [0.5 * head[0] + share, head[1]] : [head[0] - (1 + head[0]) * share, head[1]] };
+}
+
 // at: 0..1 through the turn; every turn begins and ends in the standing dragon.
 function playTurn(frame, turn, at) {
     const share = smooth(Math.min(1, at / 0.18, (1 - at) / 0.18));
@@ -228,6 +252,7 @@ function playTurn(frame, turn, at) {
  * What to draw now: { cell, mood (numbers of dragonMoods.js), gait (body.js), breath, tail and lean (about -1..1), wag and swing (phase and width of the tail's wave),
  * joy (0..1: arms and wings up), walk and stride (0..1 how much it walks, rounds of its steps), wave and waved (one arm up, phase), bow (0..1), lid (1: eyes shut), mouth (0..1 open), gaze (rig/gaze.js), squash (0..1 lower, below 0 stretched),
  * morph (null or on the way between two poses: { from, to, t }, morph.js), hop (share of its height above the ground), flip (1 looks right, -1 left, between: turning), view ('side' or one of views.js),
+ * ahead (whether its face looks out of the picture) and tilt (radians its head is askew then),
  * sign (0..1 round: signs.js, what floats about a dragon of an element), berry: null or { way: 0..1 from the ground in front of it to its mouth, size: 1..0 } }
  */
 export function frameOf(motion) {
@@ -257,6 +282,7 @@ export function frameOf(motion) {
     frame.walk = smooth(motion.walk);
     frame.stride = motion.stride;
     if (motion.turn && motion.cell === 'stand') playTurn(frame, motion.turn, 1 - motion.turnLeft / TURNS[motion.turn]);
+    if (motion.ahead > 0) lookOut(frame, motion.ahead, motion.sway);
     if (motion.eat > 0) {
         const gone = EAT_SECONDS - motion.eat, chewing = (gone - FLY_SECONDS) / (EAT_SECONDS - FLY_SECONDS);
         if (chewing < 0) frame.berry = { way: gone / FLY_SECONDS, size: 1 };

@@ -30,18 +30,18 @@ function legMove([hip, foot], phase, walk, sink, gait) {
 }
 
 /**
- * rig: public/art/dragons/rig/<species>.json. frame: of motion.js, with short: px its legs are shorter, neck: px it is longer, wings: how many times as large as painted.
+ * rig: public/art/dragons/rig/<species>.json. frame: of motion.js (ahead: it shows its other head, which turns by itself), with short: px its legs are shorter, neck: px it is longer, wings: how many times as large as painted.
  * -> { body, arm, farArm: moves per bone (farArm: none where it is painted on the body), wing, farWing: one move each, flex, farFlex: how far their tips bend on (wingPoint), head: the head's move, face: [x, y] shift of its middle }
  */
 export function poseOf(rig, frame) {
-    const { joints } = rig, { breath, lean, gaze, joy = 0, swing = 0, wag = 0, walk = 0, stride = 0, wave = 0, waved = 0, bow = 0, fly = 0, short = 0, neck: longer = 0, wings: size = 1, gait = MOODS.calm, mood = MOODS.calm } = frame;
+    const { joints } = rig, { breath, lean, gaze, joy = 0, swing = 0, wag = 0, walk = 0, stride = 0, wave = 0, waved = 0, bow = 0, fly = 0, ahead = false, tilt = 0, short = 0, neck: longer = 0, wings: size = 1, gait = MOODS.calm, mood = MOODS.calm } = frame;
     const held = 1 - fly; // in the air it holds itself the same in every mood
     const hip = [(joints.tail[0][0] + joints.neck[0][0]) / 2, joints.tail[0][1]];
     const step = Math.sin(TAU * stride) * walk, sink = short + held * mood.low - BOB * gait.bob * walk * Math.abs(Math.sin(TAU * stride)) + fly * (FLY.low + FLY.sink * Math.sin(TAU * stride + 0.6));
     const trunk = around(hip, { to: [hip[0] - FLY.back * fly, hip[1] + sink], wide: 1 + 0.008 * breath, tall: 1 + 0.014 * breath, turn: 0.015 * step + ROCK * gait.rock * step - 0.05 * joy + BOW * bow + FLY.body * fly });
-    const neckBones = joints.neck.length - 1, bend = NECK * gaze.head[0] + 0.02 * lean - 0.05 * joy + FLY.neck * fly + held * mood.neck;
+    const neckBones = joints.neck.length - 1, aside = ahead ? 0 : gaze.head[0], bend = NECK * aside + 0.02 * lean - 0.05 * joy + FLY.neck * fly + held * mood.neck;
     const neck = chain(joints.neck, joints.neck.slice(1).map(() => bend / neckBones), trunk).map((move, i) => after(move, [1, 0, 0, 1, 0, -longer * (i + 1) / neckBones]));
-    const nod = HEAD_TURN * gaze.head[0] * 0.5 + HEAD_NOD * gaze.head[1] + 0.03 * lean - 0.12 * joy - 0.6 * BOW * bow + FLY.head * fly + held * mood.nod;
+    const nod = tilt + HEAD_TURN * aside * 0.5 + HEAD_NOD * gaze.head[1] + 0.03 * lean - 0.12 * joy - 0.6 * BOW * bow + FLY.head * fly + held * mood.nod;
     const head = after(neck.at(-1), around(joints.neck.at(-1), { turn: nod }));
     const count = joints.tail.length - 1;
     const tail = chain(joints.tail, Array.from({ length: count }, (_, i) => TAIL * swing * (0.35 + i / count) * Math.sin(wag - i * TAIL_LAG) + (FLY.tail * fly + held * mood.tailUp) / count), trunk);

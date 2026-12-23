@@ -17,6 +17,7 @@ const ON_HEAD = new Set(['horn', 'eye', 'snout', 'chin']);
 const NO_FACE = [0, 0, 0, 0];
 const EYES = new Set(['ball', 'iris']); // they keep the colours they were painted in
 const FORMED = new Set(['body', 'wing', 'arm']);
+const NECK = { under: 14, slope: 0.32, behind: 265 }; // where the head is taken off for one that looks at the child: px of the painting below the top joint of the neck, rising to the nape, and how far behind it
 const EYE = { x: 0.42, y: 0.26 }; // how far the iris travels (shares of its half size)
 
 // A part that has no net of its own (eyeball, iris, lid) gets a small one.
@@ -62,11 +63,12 @@ function loadNets(tool, sheet) {
  * warp: bends every point once more. show: how solid. over: the side of the square that is in work already (else a new one).
  * body: of body.js. mouth: where its corner lies (src/data/dragonFaces.js), for the looks of the mood; line: along which it opens (src/data/dragonMouths.js).
  * spots: of shape.js, spotAt: (name) -> where that spot is in the painting, cell: px of the painting per cell of the sheet.
+ * ahead: of createHeadAhead (ahead.js), the head it shows while frame.ahead.
  * lids: of lidsOf (eyes.js), the shape of its eyes.
  * worn: [{ image, grows, behind, points, uv, triangles }], what grows and lies on its head (worn.js), points: px of the painting.
  * -> { canvas, side, floor } the picture (its upper left square of that side) and how far down in it the feet stand, in the middle; null without WebGL
  */
-export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over, body = { belly: 0, head: 0, short: 0, wings: 1 }, mouth = null, line = null, spots = [], spotAt, cell, worn = [], lids = lidsOf(null) } = {}) {
+export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over, body = { belly: 0, head: 0, short: 0, wings: 1 }, mouth = null, line = null, spots = [], spotAt, cell, worn = [], lids = lidsOf(null), ahead = null } = {}) {
     const tool = drawer();
     if (!tool) return null;
     const { gl, canvas, uniform } = tool, { rig } = sheet, { texture, parts, speaks } = tool.nets.get(sheet.species, () => loadNets(tool, sheet)), [left, top, right, bottom] = rig.box;
@@ -129,17 +131,27 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
         }
         if (all.length) begin();
     };
-    dressed(true);
-    paint('ball', onHead());
-    paint('iris', onHead(dx, dy));
-    const open = line && frame.mouth > 0.01, torso = open ? speaks(line) : parts.body;
+    const other = frame.ahead ? ahead : null; // another head than the painted one
+    if (!other) {
+        dressed(true);
+        paint('ball', onHead());
+        paint('iris', onHead(dx, dy));
+    }
+    const open = !other && line && frame.mouth > 0.01, torso = open ? speaks(line) : parts.body;
     if (open) openJaw(tool, { eye: torso.eye, gape: gapeOf(line, frame.mouth), line: line.slice(2) });
+    if (other) { const joint = neck.at(-1), [ex0, ey0] = rig.eye.at; gl.uniform4f(uniform.u_off, joint[1] + NECK.under - ey0 + NECK.slope * (ex0 - joint[0]), NECK.slope, joint[0] - NECK.behind - ex0, 1); }
     paint('body', onBody, { part: torso });
+    gl.uniform4f(uniform.u_off, 0, 0, 0, 0);
     openJaw(tool, null);
-    const shut = Math.max(frame.lid, lids.lid);
-    if (shut > 0.02) paint('lid', onHead(), { shut });
-    if (frame.lid > 0.5 && parts.farLid) paint('farLid', onHead());
-    dressed(false);
+    if (other) {
+        other(tool, (point) => { const spot = swell(moved(pose.head, point), places), [px, py] = warp ? warp(spot) : spot; return [px - middleX, py - bottom]; }, frame, { zoom, tint, show });
+        begin();
+    } else {
+        const shut = Math.max(frame.lid, lids.lid);
+        if (shut > 0.02) paint('lid', onHead(), { shut });
+        if (frame.lid > 0.5 && parts.farLid) paint('farLid', onHead());
+        dressed(false);
+    }
     paint('wing', (point) => moved(pose.wing, wingPoint(point, root, reach, pose.flex)));
     paint('arm', (point, i, part) => follows(point, part.follow[i], pose.arm));
     return { canvas, side, floor: side * (1 - FOOT) };
