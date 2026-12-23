@@ -1,6 +1,7 @@
 // Zahlenmauer screen: tap an empty brick, type its number. A wrong number costs nothing:
 // the two stones it hangs on light up and a line says which sum does not come out.
 import './pyramid.css';
+import { again, arrive, hop, right } from '../../motion.js';
 import { createPad } from '../pad.js';
 import { newPyramid, nextBrick, isRight, whyWrong } from './rules.js';
 
@@ -10,7 +11,7 @@ const key = ([row, index]) => `${row}-${index}`;
 
 export const options = { grows: true };
 
-export function start(stage, { grade, random, say, finish, teach }) {
+export function start(stage, { grade, random, say, glad, nod, watch, finish, teach }) {
     const pyramid = newPyramid({ grade, random });
     const known = new Set(pyramid.given.map(key));
     let selected = null;
@@ -69,19 +70,20 @@ export function start(stage, { grade, random, say, finish, teach }) {
             enter('');
             why.textContent = line;
             for (const brick of look) brickAt(brick).classList.add('look');
-            element.classList.remove('wrong');
-            void element.offsetWidth; // restart the animation
-            element.classList.add('wrong');
+            again(element);
             return say(hint);
         }
         teach.done();
         known.add(key(selected));
-        element.classList.remove('selected', 'wrong');
+        element.classList.remove('selected');
         element.classList.add('solved');
         element.disabled = true;
+        right(element);
         const next = nextBrick(pyramid.size, known);
         select(next);
-        if (next) return say('Richtig!');
+        if (next) { nod(); return say('Richtig!'); }
+        glad();
+        [...wall.querySelectorAll('.pyramid-brick')].reverse().forEach((brick, index) => hop(brick, { delay: 250 + index * 45 })); // the whole wall, from the ground up
         say('Richtig! Die Mauer ist fertig.');
         setTimeout(() => { if (screen.isConnected) finish(true); }, LAST_SEEN);
     }
@@ -91,6 +93,7 @@ export function start(stage, { grade, random, say, finish, teach }) {
         if (!element) return;
         clearWhy();
         select(element.dataset.brick.split('-').map(Number));
+        watch(element);
     });
 
     const pad = createPad((pressed) => {
@@ -103,6 +106,7 @@ export function start(stage, { grade, random, say, finish, teach }) {
 
     screen.append(pad);
     stage.append(screen);
+    arrive([...wall.querySelectorAll('.pyramid-brick')].reverse()); // from the ground up
     const ask = 'Tippe die Zahl ein, dann ✓.';
     say(ask);
     select(nextBrick(pyramid.size, known));

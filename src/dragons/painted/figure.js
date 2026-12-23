@@ -82,14 +82,14 @@ function spotsIn({ box: [left, top, , bottom] }, species) {
 }
 
 /**
- * image: the loaded sheet. parts: { image, rig } of the species, if it has them (rig/). turns: the strip of its other views (views.js), for frames with a view. dressing: of dressingOf (sheets.js), what grows and lies on its head. dragon: { species, seed }. ahead: its head that looks at the child (sheets.js). height: how tall it stands when it is grown, in px of the target canvas; fills: this one is so tall, however young. growth, fed: 0..1, how grown up and how full it is.
+ * image: the loaded sheet. parts: { image, rig } of the species, if it has them (rig/). turns: the strip of its other views (views.js), for frames with a view. dressing: of dressingOf (sheets.js), what grows and lies on its head. dragon: { species, seed }. ahead: its head that looks at the child, of aheadOf (sheets.js) (sheets.js). height: how tall it stands when it is grown, in px of the target canvas; fills: this one is so tall, however young. growth, fed: 0..1, how grown up and how full it is.
  * -> draw(ctx, frame, x, floor, { halo }) paints a frame of motion.js with its feet at x, floor.
  */
 export function createFigure(image, dragon, { height, growth, fed, fills = false, parts = null, turns = null, dressing = [], ahead = null }) {
     const one = individual(dragon, growth), body = bodyOf(dragon, { growth, fed }), self = { ...one, tall: (fills ? 1 : one.tall) * drawnOf(dragon.look) * body.drawn }, spots = [...body.spots, ...spotsOf(dragon.look)], own = { body: { ...body, ahead: placesAhead(spots), wings: wingsAt(body.wings, dragon.look), narrowed: narrowedOf(dragon.species), tail: TAILS[dragon.species], hat: HATS[dragon.species] }, mouth: MOUTHS[dragon.species], line: MOUTH_LINES[dragon.species], seated: SEATED[dragon.species], eyes: SEATED_EYES[dragon.species], lids: lidsOf(dragon.look), spots: [HIPS, ...spots], ...(parts && spotsIn(parts.rig, dragon.species)) };
     own.dressed = POINTS[dragon.species] ? dressing : [];
     if (parts) own.worn = wornOn(own.dressed, 'stand').map((one) => ({ ...one, points: one.points.map(own.placeAt) }));
-    if (parts && ahead) own.ahead = createHeadAhead(ahead, dragon.species, parts.rig.joints.neck.at(-1), own.dressed, own.lids);
+    if (parts && ahead) own.ahead = createHeadAhead(ahead, parts.rig.joints.neck.at(-1), own.dressed, own.lids);
     const side = sizeOf(image)[0] / SHEET.columns, scale = (height * self.tall) / (STAND * side);
     const colours = coloursOf(dragon), worn = hasMarks(dragon.look) && colours && markColour(dragon.species, colours), marks = worn ? marksOf(dragon.look, worn.colour, worn.bright) : null, { hue, colour, light } = self.tint, tintIn = (mood) => tintOf({ colours, marks, element: dragon.look?.element, hue, colour: colour * (1 + mood.colour), light: light * (1 + mood.light), warm: mood.warm }), rigScale = parts && (height * self.tall) / (parts.rig.box[3] - parts.rig.box[1]);
     const morphed = canMorph(dragon.species, parts) ? createMorph(parts, image, BOXES[dragon.species], POINTS[dragon.species], bendAt, own) : null;

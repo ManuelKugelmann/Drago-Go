@@ -7,6 +7,8 @@
 //   ring on the thing to tap or drag (null takes it away) and shows one line; teach.done() at the first right
 //   action ends it for good. Later teach.active is false and both do nothing, so a screen calls them freely.
 // A game that shows a live dragon of its own (mountDragon) names it with speaker(live): its mouth moves with the bubble.
+// watch(thing) lets the dragon in the head look at a thing the child touches; glad() makes it happy (call it before say()),
+// nod() is its small yes for a right step.
 // A screen may export `options`: ownDragon – the dragon stands in the scene of the game, so the bubble in the head points down to it;
 //     in every other game the dragon stands in the head beside its bubble, and glad() makes it hop;
 //   confirmLeave – a long game: "Zurück" asks once before the run is given up;
@@ -18,16 +20,20 @@ import { mountDragon } from '../dragons/canvas.js';
 import { speak } from '../dragons/speech.js';
 import { fidelity } from '../fidelity.js';
 import { fitWords } from '../fit-words.js';
+import '../motion.css';
+import { lookAt } from '../motion-steps.js';
 import { growWithWindow } from './zoom.js';
 
 const END_WAIT_MS = 900; // the buttons at the end take no tap for so long
 const GAP = { full: 50, light: 120 }; // ms between two pictures of the dragon in the head: it is small, and the game needs the device more
 const FEW = 12; // letters: a call as short as this ("Super!") is written large
+const LOOK_REACH = 220, LOOK_MS = 1100; // px at which the dragon looks fully at a thing, ms until it looks at the child again
+const LOOK_SIDE = 0.7; // further to its back it would turn round on the spot
 
 export function openShell(game, screen, { friend, grade, seen = true, learned }) {
     return new Promise((done) => {
         const overlay = document.createElement('div');
-        overlay.className = 'game';
+        overlay.className = 'game moves'; // moves: buttons give under the finger (motion.css)
         if (game.art) setArt(overlay, game.art);
         overlay.setAttribute('role', 'dialog');
         overlay.setAttribute('aria-modal', 'true');
@@ -98,7 +104,19 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
             if (!here) return;
             talker = mountDragon($('.game-dragon'), friend, { mood: 'happy', growth: friend.growth, gap: GAP[fidelity()] });
         }
-        const glad = () => talker?.action('happy');
+        const glad = () => (talker ?? inScene)?.action('happy'); // before say(): any other action shuts a talking mouth
+        const nod = () => (talker ?? inScene)?.action('nod'); // a small yes; it runs beside talking and cheering
+        // The dragon in the head looks at the thing the child touches, then at the child again.
+        let looking = 0;
+        function watch(thing) {
+            const canvas = $('.game-dragon canvas')?.getBoundingClientRect(), to = thing?.getBoundingClientRect();
+            if (!talker || !canvas?.width || !to) return;
+            const head = talker.head?.() ?? { x: 0.5, y: 0.35 };
+            clearTimeout(looking);
+            const look = lookAt({ x: canvas.left + head.x * canvas.width, y: canvas.top + head.y * canvas.height }, { x: to.left + to.width / 2, y: to.top + to.height / 2 }, LOOK_REACH);
+            talker.set({ look: { x: Math.max(-LOOK_SIDE, Math.min(LOOK_SIDE, look.x)), y: look.y } });
+            looking = setTimeout(() => talker?.set({ look: 'child' }), LOOK_MS);
+        }
 
 
         // At the end of a round the dragon stands there large: glad, or curious about another try.
@@ -116,6 +134,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
         function close(won) {
             stopGrowing();
             refit.disconnect();
+            clearTimeout(looking);
             company(false);
             calmDown();
             overlay.remove();
@@ -151,7 +170,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
             $('.game-stage').replaceChildren();
             say('');
             inScene = null;
-            screen.start($('.game-stage'), { friend, grade, random: Math.random, say, glad, finish, memory, teach, speaker: (live) => { inScene = live; } });
+            screen.start($('.game-stage'), { friend, grade, random: Math.random, say, glad, nod, watch, finish, memory, teach, speaker: (live) => { inScene = live; } });
         }
 
         // Asking hides the game, so nothing is played meanwhile; "Weiterspielen" shows it again as it was.

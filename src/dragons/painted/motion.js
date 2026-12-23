@@ -23,6 +23,8 @@ export const WINGBEAT_SECONDS = 0.8; // one beat of the wings
 // Short turns, each played once: how long they take
 const TURNS = { wave: 1.7, play: 2, startle: 0.8, peek: 2.2 };
 const TALK_SECONDS = 2, YAWN_SECONDS = 1.9;
+const NOD_SECONDS = 0.95, NOD = 0.75; // two dips of its head, the second one smaller, and how far down: a share of the way it can turn it
+const NOD_DUCK = 0.045; // so much lower the whole dragon gets with it, a share of its height
 const MOUTH_IN = 0.09; // seconds from shut to wide open
 const CHILD = { side: { x: -0.5, y: -0.12 }, front: { x: 0, y: -0.05 } }; // where the child is, seen from its eyes (x to its front): before the picture
 const AHEAD_SECONDS = 0.34; // from the side to its face out of the picture, in the middle of it a blink
@@ -44,7 +46,7 @@ export function cellFor({ pose = 'stand', mood = 'calm' } = {}) {
 const FACINGS = { right: ['side', 1], left: ['side', -1], front: ['front', 1], back: ['back', 1], backRight: ['halfBack', 1], backLeft: ['halfBack', -1] };
 const facingOf = ({ facing }) => FACINGS[facing] ?? FACINGS.right;
 
-const still = (cell, mood = MOODS.calm) => ({ cell, mood, gait: MOODS.calm, breath: 0, wag: 0, swing: 0, joy: 0, walk: 0, stride: 0, wave: 0, bow: 0, fly: 0, level: 0, lid: cell === 'blink' ? 1 : mood.lid, gaze: AHEAD, tail: 0, lean: 0, squash: 0, mouth: 0, hop: 0, flip: 1, view: 'side', berry: null, morph: null, sign: AT_REST });
+const still = (cell, mood = MOODS.calm) => ({ cell, mood, gait: MOODS.calm, breath: 0, wag: 0, swing: 0, joy: 0, walk: 0, stride: 0, wave: 0, bow: 0, nod: 0, fly: 0, level: 0, lid: cell === 'blink' ? 1 : mood.lid, gaze: AHEAD, tail: 0, lean: 0, squash: 0, mouth: 0, hop: 0, flip: 1, view: 'side', berry: null, morph: null, sign: AT_REST });
 
 /**
  * One moment (0..1) of a seamless loop. Idle, about 2.4 seconds: one breath, one swing of the tail, one blink.
@@ -71,7 +73,7 @@ export const stillFrame = (look) => still(cellFor(look), moodOf(look?.mood));
 export function createMotion(look, chance) {
     const cell = cellFor(look);
     return { look: { ...look }, mood: { ...moodOf(look.mood) }, body: PLAIN, chance, cell, next: cell, swap: 1, line: null, side: facingOf(look)[1], view: 'side', views: false, heads: false, ahead: 0, breath: chance() * TAU, wag: chance() * TAU, sway: chance() * TAU,
-        blinkIn: 1 + chance() * 3, cheer: 0, eat: 0, turn: null, turnLeft: 0, talk: 0, talked: 0, yawn: null, mouth: 0, quiet: false, walking: false, walk: 0, stride: 0, gaze: createGaze(chance), target: null, voice: null, sign: AT_REST };
+        blinkIn: 1 + chance() * 3, cheer: 0, eat: 0, turn: null, turnLeft: 0, nod: 0, talk: 0, talked: 0, yawn: null, mouth: 0, quiet: false, walking: false, walk: 0, stride: 0, gaze: createGaze(chance), target: null, voice: null, sign: AT_REST };
 }
 
 /** How it is built (body.js): that changes how it walks. */
@@ -138,9 +140,11 @@ export function lookAt(motion, target) {
 /**
  * 'happy': hops for joy. 'eat': a berry flies to its mouth, it eats, then it is glad. 'walk': walks on the spot until 'stand'.
  * 'wave', 'play' (bows and hops), 'startle' (a small jump, never afraid), 'peek' (stretches, paws up, looks about): once.
+ * 'nod': two dips of its head, standing or sitting, also while it talks.
  * 'talk': its mouth moves for so many seconds, or until it does something else. A hungry one gets up for it: its mouth moves only standing and sitting.
  */
 export function act(motion, name, { seconds = TALK_SECONDS } = {}) {
+    if (name === 'nod') { motion.nod = NOD_SECONDS; return; }
     if (name === 'talk') { motion.talk = seconds; motion.talked = 0; }
     else if (name !== 'stand') motion.talk = 0;
     if (name === 'walk' || name === 'stand') motion.walking = name === 'walk';
@@ -192,6 +196,7 @@ export function step(motion, dt) {
     if (!motion.turnLeft) motion.turn = null;
     motion.walk = towards(motion.walk, motion.walking && motion.cell === 'stand' && !motion.eat && !morphAt(motion.line ?? 0) ? 1 : 0, dt / WALK_IN);
     motion.stride = motion.walk ? motion.stride + dt / gaitOf(mood, motion.body).seconds : 0;
+    motion.nod = Math.max(0, motion.nod - dt);
     stepAhead(motion, dt);
     stepLook(motion, dt);
     motion.blinkIn -= dt;
@@ -228,6 +233,14 @@ function lookOut(frame, at, sway) {
     frame.gaze = { eye, head: ahead ? [0.5 * head[0] + share, head[1]] : [head[0] - (1 + head[0]) * share, head[1]] };
 }
 
+// at: 0..1 through the nod. The eyes stay on what they look at while the head goes down.
+function nodInto(frame, at) {
+    const down = NOD * (at < 0.55 ? Math.sin((Math.PI * at) / 0.55) ** 2 : 0.55 * Math.sin((Math.PI * (at - 0.55)) / 0.45) ** 2), { eye, head } = frame.gaze;
+    frame.gaze = { eye: [eye[0], Math.max(-1, eye[1] - 0.35 * down)], head: [head[0], Math.min(1, head[1] + down)] };
+    frame.nod = down;
+    frame.squash += NOD_DUCK * down;
+}
+
 // at: 0..1 through the turn; every turn begins and ends in the standing dragon.
 function playTurn(frame, turn, at) {
     const share = smooth(Math.min(1, at / 0.18, (1 - at) / 0.18));
@@ -250,7 +263,7 @@ function playTurn(frame, turn, at) {
 
 /**
  * What to draw now: { cell, mood (numbers of dragonMoods.js), gait (body.js), breath, tail and lean (about -1..1), wag and swing (phase and width of the tail's wave),
- * joy (0..1: arms and wings up), walk and stride (0..1 how much it walks, rounds of its steps), wave and waved (one arm up, phase), bow (0..1), lid (1: eyes shut), mouth (0..1 open), gaze (rig/gaze.js), squash (0..1 lower, below 0 stretched),
+ * joy (0..1: arms and wings up), walk and stride (0..1 how much it walks, rounds of its steps), wave and waved (one arm up, phase), bow and nod (0..1), lid (1: eyes shut), mouth (0..1 open), gaze (rig/gaze.js), squash (0..1 lower, below 0 stretched),
  * morph (null or on the way between two poses: { from, to, t }, morph.js), hop (share of its height above the ground), flip (1 looks right, -1 left, between: turning), view ('side' or one of views.js),
  * ahead (whether its face looks out of the picture) and tilt (radians its head is askew then),
  * sign (0..1 round: signs.js, what floats about a dragon of an element), berry: null or { way: 0..1 from the ground in front of it to its mouth, size: 1..0 } }
@@ -283,6 +296,7 @@ export function frameOf(motion) {
     frame.stride = motion.stride;
     if (motion.turn && motion.cell === 'stand') playTurn(frame, motion.turn, 1 - motion.turnLeft / TURNS[motion.turn]);
     if (motion.ahead > 0) lookOut(frame, motion.ahead, motion.sway);
+    if (motion.nod > 0) nodInto(frame, 1 - motion.nod / NOD_SECONDS);
     if (motion.eat > 0) {
         const gone = EAT_SECONDS - motion.eat, chewing = (gone - FLY_SECONDS) / (EAT_SECONDS - FLY_SECONDS);
         if (chewing < 0) frame.berry = { way: gone / FLY_SECONDS, size: 1 };

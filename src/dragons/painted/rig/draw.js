@@ -6,7 +6,6 @@ import { gapeOf, roomForJaw } from '../mouth.js';
 import { tintOn } from '../worn.js';
 import { placesOf } from '../shape.js';
 import { depthAt, poseOf, wingPoint } from './pose.js';
-import { middleOf } from '../ahead.js';
 import { headAt } from './light.js';
 import { follows, moved } from './skin.js';
 import { form } from './relief.js';
@@ -94,7 +93,7 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     };
     begin();
     if (!warp) { // on its way into another pose its head is where the two pictures meet (figure.js)
-        const [hx, hy] = swell(moved(pose.head, frame.ahead && ahead ? middleOf(neck.at(-1)) : rig.face.at), places);
+        const [hx, hy] = swell(moved(pose.head, frame.ahead && ahead ? ahead.middle : rig.face.at), places);
         tool.headSeen = [(hx - middleX) * scale, (bottom - hy) * scale];
         headAt(tool, side, FOOT, ...tool.headSeen);
     }
