@@ -20,6 +20,9 @@ export const TUNES = {
     'kitchen:drop': { steps: [2], gap: 0, volume: 0.26, pluck: true },
     'kitchen:right': { steps: [2, 4, 5], gap: 0.08, volume: 0.42 },
     'kitchen:off': { steps: [2, 1], gap: 0.14, volume: 0.26 },
+    // the nests: one comes to its number, all of them do
+    'nests:right': { steps: [3, 5], gap: 0.08, volume: 0.36 },
+    'nests:solved': { steps: [0, 2, 4, 5], gap: 0.08, volume: 0.42 },
     // the race: a gust that lifts, a soft cloud, sparks on the way
     'race:right': { steps: [2, 4, 7], gap: 0.07, volume: 0.45 },
     'race:wrong': { steps: [1, 0], gap: 0.16, volume: 0.28 },

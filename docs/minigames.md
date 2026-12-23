@@ -153,6 +153,14 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   millilitres from 3; ½, ¼, ¾ from 4; quantities with a comma and multiples from 5; parts, percent and cups of ⅙ ¼ ⅓ ½ l
   from 6; proportion and mixtures from 7. Topics the class has not had yet are left out. Simulated: scoops at random win
   0 % of rounds; who works out 75 / 85 % of the orders wins 85 / 95 %; 15 to 22 scoops a round.
+- **Zahlennester** (`nests`): 2 or 3 boards a round, won with at most 2 tips. The "Sudoku/kenken" of the owner's pick: every
+  number lies once in each row and column, and every nest of two or three cells comes to its number (added, from grade 2 also
+  multiplied and taken away, from 4 divided). Plain Sudoku carries no curriculum, so the numbers do: 3 4 5 and 10 20 30,
+  the rows of 2, 5 and 10, then 3 6 7 8 (the hard corner of the times table), below zero from 5, quarters from 6. The name
+  is ours, KenKen is a brand. A board is only given out when every next cell can be found by one look at a nest or a line
+  (`look()` in `rules.js`): so there is one solution and nobody has to guess; the number of looks makes a board easier or
+  harder. A full nest tells at once what it comes to, a number that lies twice is shown, nothing is ever lost, and a tip lays
+  the next egg, so nobody gets stuck.
 - The base shows one toy per game on the ledge (`src/base/toys.js`, keyed by game id). A game without a
   picture there gets a ball, so adding a game does not require touching the base.
 - Optional `GAMES` field `fromGradeFor: { english: 3, italian: 3 }`: a subject joins a game later than `fromGrade`.
