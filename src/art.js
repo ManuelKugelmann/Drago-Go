@@ -6,6 +6,9 @@ export function artPath(name) {
     return `${import.meta.env.BASE_URL}art/${name}.webp`;
 }
 
+/** Address of the numbers that belong to a picture, e.g. numbersPath('deep/forest'). */
+export const numbersPath = (name) => `${import.meta.env.BASE_URL}art/${name}.json`;
+
 /** CSS value for a picture, e.g. artUrl('encounter-ice'). */
 export function artUrl(name) {
     return `url("${artPath(name)}")`;

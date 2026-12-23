@@ -85,7 +85,7 @@ src/map/three/          the 3D map as numbers: ground, heights, light on the hil
 src/map/look.js         where the view looks by itself: along the child's way, or where the phone points (compass.js reads the sensor)
 src/map/weather.js      the real weather as clouds, fog, rain, snow (watch-weather.js asks for it, downpour.js: drops and flakes)
 src/dragons/            how a dragon looks: canvas.js + painted/ (painted sheets and their motion; painted/rig/: parts on bones, eyes that look), rig/ and sprite.js as fallback
-src/encounter/          meeting a dragon (tasks are asked here)
+src/encounter/          meeting a dragon (tasks are asked here); backdrop.js hangs up the painted place
 src/tasks/              task engine (by subject and grade)
 src/storage/            on-device storage, grade entry
 src/care/               keeping owned dragons healthy, growth, berries, how one is doing (pure rules)

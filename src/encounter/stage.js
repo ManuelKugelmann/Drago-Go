@@ -10,6 +10,7 @@ import { project, windowCamera } from '../scene3d/maths.js';
 import { fitted } from '../scene3d/fitted.js';
 import { createPace, visit } from '../scene3d/pace.js';
 import { createStage } from '../scene3d/stage.js';
+import { loadBackdrop } from './backdrop.js';
 import { TALL, betweenFrames } from './frame.js';
 import { calm } from '../calm.js';
 import { createLean } from './lean.js';
@@ -21,9 +22,11 @@ const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas, and how muc
 const RESIZE_SECONDS = 0.4;
 const PEEP = { seconds: 3.4, deep: 0.55 }; // how it bobs up and down behind something, world units
 const BEHIND = 0.3, ASIDE = 0.35; // where it hides, seen from the thing
+const WIDEST = 5; // a wider window does not make the eye move farther, world units
 const HAZE = { from: -4, most: 0.35 }; // far things are paler
 
 const loadPicture = (name) => unpacked(artPath(name)).catch(() => null);
+const seenBy = ({ window }) => 2 * Math.max(-window.left, window.right); // the painting hangs in the middle, the window may lie to one side
 const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide / tall; };
 
 // A soft shadow under a card, so it stands on the floor instead of hanging in front of it.
@@ -54,30 +57,16 @@ function shadowPicture() {
 export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day, bare, lost }) {
     const scene = SCENES[id], place = PLACES[id];
     if (!scene?.art || visit.tooSlow) return null;
-    const cards = [...place.hides, ...place.cards], names = [...new Set([scene.art, ...cards.map((card) => card.art), light.lamps].filter(Boolean))];
+    const backdrop = await loadBackdrop(id, scene.art, seenBy(frame));
+    // a painting with depth has its own trees; those that stand in front of a flat one would cover them
+    const cards = [...place.hides, ...place.cards, ...(backdrop?.deep ? [] : place.flat)], names = [...new Set([...cards.map((card) => card.art), light.lamps].filter(Boolean))];
     const pictures = new Map(await Promise.all(names.map(async (name) => [name, await loadPicture(name)])));
-    const painting = pictures.get(scene.art);
     let stage = null;
-    try { stage = painting && createStage(canvas); } catch (error) { console.warn(error); }
+    try { stage = backdrop && createStage(canvas); } catch (error) { console.warn(error); }
     if (!stage) return null;
     stage.light(light.place);
-
-    // The painting hangs so that its floor begins where the far wall stands.
-    const [, up, back] = STAGE.eye, line = up - (up * back) / (back - STAGE.wall);
-    const high = (STAGE.tallest - line) / scene.floor, wide = high * shapeOf(painting);
-    // It is thrown on from where the eye rests. On the floor it reaches down to STAGE.lowest, however little of it is ground.
-    const drawn = (stretch) => ({
-        view: windowCamera({ eye: STAGE.eye, window: { left: -wide / 2, right: wide / 2, top: line + scene.floor * high * stretch, bottom: line - (1 - scene.floor) * high * stretch }, near: 0.1, far: 100 }),
-        sheet: { width: 2, height: 2, floor: 0.5, lineY: 0 },
-        fade: 1,
-    });
-    const W = 40, near = back - 0.4;
-    stage.surface('floor', [[-W, 0, near], [W, 0, near], [-W, 0, STAGE.wall], [W, 0, STAGE.wall]], painting, drawn(Math.max(1, (line - STAGE.lowest) / ((1 - scene.floor) * high))));
-    stage.surface('wall', [[-W, 0, STAGE.wall], [W, 0, STAGE.wall], [-W, 30, STAGE.wall], [W, 30, STAGE.wall]], painting, drawn(1));
-
-    // Lamps lie on the far wall as the painting does, and go on mirrored like it.
-    const lamps = pictures.get(light.lamps), deep = (back - STAGE.wall) / back;
-    if (lamps) for (const side of [-1, 0, 1]) stage.sheet(`lamps${side}`, { at: [side * wide * deep, 0, STAGE.wall], width: (side ? -1 : 1) * wide * deep, height: high * deep, below: 1 - scene.floor, picture: lamps, onTop: true, glow: 1 });
+    const [, up, back] = STAGE.eye, wide = backdrop.hang(stage, { floor: scene.floor, lamps: pictures.get(light.lamps) });
+    const leans = backdrop.deep ? STAGE.lean.deep : STAGE.lean.flat;
 
     const air = [1, 3, 5].map((i) => parseInt(scene.sky[1].slice(i, i + 2), 16) / 255), shadow = shadowPicture();
     const seen = (card) => pictures.get(card.art); // a card whose picture is missing is simply not there
@@ -124,6 +113,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
         stage.dispose();
         stage = null;
         pictures.forEach(letGo);
+        backdrop.letGo();
     }
     canvas.addEventListener('webglcontextlost', () => { if (stage) { leave(); lost(); } });
 
@@ -148,7 +138,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
                 } };
             });
         },
-        fit(next) { change = { from: shown, to: next, since: null }; placeCards(next.window); },
+        fit(next) { change = { from: shown, to: next, since: null }; placeCards(next.window); backdrop.widen(seenBy(next)); },
         painted(now = performance.now()) {
             if (!stage || document.hidden) return;
             const gap = now - drawnAt;
@@ -166,7 +156,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
                 if (t === 1) change = null;
             }
             size.fit();
-            const aside = lean.at(Math.min(0.1, gap / 1000)) * STAGE.lean * (shown.window.right - shown.window.left);
+            const aside = lean.at(Math.min(0.1, gap / 1000)) * leans * Math.min(WIDEST, shown.window.right - shown.window.left);
             const view = windowCamera({ eye: [bare() ? 0 : aside, up, back], window: shown.window, near: 0.1, far: 100 });
             const spot = moveDragon(now);
             const live = dragon?.(); // the drawn dragon may have taken the painted one's place
