@@ -1,60 +1,75 @@
-.compare {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
+/* "Was ist mehr?": scales on the market place. Everything has its place in shares of the scene (1cqw is a hundredth of its width), so nothing moves
+   but the beam. The places in the pictures (disc, hooks, rings) are measured in things/scales-*.webp. */
+.compare { width: calc(100% + 2 * var(--game-side) - 8px); margin-inline: calc(4px - var(--game-side)); flex: 1; min-height: 200px; container-type: size; display: grid; place-items: end center; }
+.compare-scene { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; container-type: inline-size; }
+
+.compare-post {
+    position: absolute; left: 32.5cqw; top: 11.2cqw; width: 35cqw; height: 74.3cqw;
+    background: var(--post) center / 100% 100% no-repeat, linear-gradient(#6b4a42, #6b4a42) 50% 0 / 17% 88% no-repeat, radial-gradient(50% 50%, #6b4a42 97%, transparent) 50% 100% / 96% 18% no-repeat;
 }
+/* the shadow of its foot on the paving */
+.compare-post::before { content: ''; position: absolute; z-index: -1; inset: 84% -14% -5% -8%; border-radius: 50%; background: radial-gradient(50% 50%, rgb(14 10 24 / 0.6), transparent); }
 
-.compare-dots { display: flex; gap: 6px; }
-
-.compare-dots span {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: rgb(255 255 255 / 0.15);
+/* The beam turns about its disc; the bowls hang from its hooks and turn back by as much. */
+.compare-beam {
+    --tilt: 0deg;
+    position: absolute; left: 16.5cqw; top: 11cqw; width: 67cqw; height: 10.2cqw;
+    background: var(--beam) center / 100% 100% no-repeat, linear-gradient(#6b4a42, #6b4a42) 50% 49% / 96% 20% no-repeat, radial-gradient(50% 50%, #a68a4a 96%, transparent) 50% 49% / 14.5% 96% no-repeat;
+    transform-origin: 50% 49.3%;
+    rotate: var(--tilt);
 }
+.compare-beam[data-heavy='left'] { --tilt: -9deg; }
+.compare-beam[data-heavy='right'] { --tilt: 9deg; }
+.compare-beam, .game .compare-term { transition: rotate 0.75s cubic-bezier(0.35, 1.5, 0.55, 1); }
 
-.compare-dots span.right { background: #8fae5d; }
-.compare-dots span.wrong { background: var(--muted, #9fbcc2); }
-
-.compare-term {
-    width: 100%;
-    min-height: 112px;
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    border-radius: 24px;
-    background: var(--paper) padding-box;
-    color: var(--ink);
-    border: 3px solid var(--ink);
-    border-image: var(--frame-key);
+.game .compare-term {
+    position: absolute; top: calc(94.5% - 1.4cqw); width: 42cqw; height: 51.25cqw; min-height: 0; margin-left: -21cqw; padding: 0;
+    border: 0; border-radius: 6cqw; box-shadow: none;
+    background: var(--bowl) center / 100% 100% no-repeat, radial-gradient(50% 50%, #a0713c 97%, transparent) 50% 92% / 96% 34% no-repeat;
+    transform-origin: 50% 1.4cqw;
+    rotate: calc(-1 * var(--tilt));
 }
+.compare-term[data-side='left'] { left: 7.81%; }
+.compare-term[data-side='right'] { left: 90.73%; }
 
-.compare-text { font-size: clamp(28px, 9vw, 40px); }
-
-.compare-value {
-    min-height: 1.3em;
-    font-size: clamp(18px, 5vw, 22px);
-    font-weight: 400;
-    color: var(--soft-ink);
+/* the block of stone with the sum: it stands in the bowl, whose front edge lies over its foot */
+.compare-stone {
+    position: absolute; left: 3.5cqw; bottom: 15.6%; width: 35cqw; height: 27.9cqw;
+    background: var(--stone, url(/art/kit/brick.webp)) center / 100% 100% no-repeat, linear-gradient(#e2cfa6, #e2cfa6) 46% 60% / 82% 80% no-repeat;
+    color: var(--ink); line-height: 1;
+    animation: compare-lay 0.35s ease-out both;
 }
-
-.compare-term.picked { border-image: var(--frame-key-dim); background: #d8cfc0 padding-box; }
-.compare-term.larger { border-image: var(--frame-key-good); background: #b5dc9a padding-box; }
-:is(.picked, .larger) > .compare-value { color: var(--ink); }
-
-.compare-or {
-    margin: 0;
-    color: var(--text);
-    text-shadow: var(--rim);
+@keyframes compare-lay { from { opacity: 0; translate: 0 -9cqw; } }
+.compare-rim {
+    position: absolute; inset: 0;
+    background: var(--bowl) center / 100% 100% no-repeat;
+    clip-path: inset(75.7% 0 0 0);
+    mask-image: radial-gradient(45% 9.4% at 50% 75.7%, transparent 97%, #000 100%);
 }
+.compare-stone span { position: absolute; left: 0; right: 0; white-space: nowrap; }
+.compare-text { top: 27%; font-size: 7.6cqw; font-weight: 700; }
+.compare-text.long { top: 31%; font-size: 5.4cqw; }
+.compare-value { top: 60%; font-size: 6cqw; font-weight: 600; }
 
-/* held sideways (shell.css) */
+/* after the tap: the heavier stone turns the green of moss, a wrong pick grows pale */
+.compare-term.larger .compare-stone { --stone: url(/art/kit/brick-good.webp); }
+.compare-term.picked:not(.larger) .compare-stone { --stone: url(/art/kit/brick-dim.webp); }
+.compare-term.picked { filter: drop-shadow(0 0 2.2cqw rgb(255 214 107 / 0.85)); }
+
+/* a brass weight for every pair: put down when it is right, pale when it was not */
+.compare-dots { position: absolute; left: 8cqw; right: 8cqw; bottom: 1cqw; height: 6.4cqw; display: grid; grid-template-columns: repeat(10, 1fr); }
+.compare-dots span { background: var(--weight) center / auto 100% no-repeat, radial-gradient(50% 50%, #b9974c 90%, transparent) center / 7cqw 5cqw no-repeat; filter: brightness(0.35) saturate(0.2); opacity: 0.75; }
+.compare-dots span.right { filter: drop-shadow(0 0.6cqw 0.5cqw rgb(14 10 24 / 0.6)); opacity: 1; }
+.compare-dots span.wrong { filter: saturate(0.15) brightness(0.85); opacity: 0.8; }
+
+/* held sideways (shell.css): the scales have the right side to themselves */
 @media (min-width: 560px) and (max-height: 480px) {
-    .compare { gap: 8px; }
-    .compare-term { min-height: 96px; padding: 8px; }
+    .game .compare { width: 100%; margin-inline: 0; height: var(--game-high); place-items: center; }
+}
+@media (min-width: 700px) and (min-height: 700px) {
+    .game:has(.compare) .game-stage { max-width: 620px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .compare-beam, .game .compare-term { transition: none; }
+    .compare-stone { animation: none; }
 }
