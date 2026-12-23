@@ -74,12 +74,12 @@
 .double-board > i { border-radius: 14px; background: url(/art/kit/snow-hollow.webp) center / 100% 100%, radial-gradient(circle closest-side, rgb(255 255 255 / 0.14) 88%, transparent 90%); }
 .double-balls { position: absolute; inset: var(--gap); pointer-events: none; }
 
-/* small arrowheads at the four sides: a tap there rolls the balls that way */
+/* small arrowheads at the four sides, inside the painted rim: a tap there rolls the balls that way */
 .double-way { position: absolute; width: 9px; height: 9px; border: solid rgb(255 255 255 / 0.6); border-width: 3px 3px 0 0; pointer-events: none; }
-.double-way[data-way="up"] { left: calc(50% - 6px); top: 10px; rotate: -45deg; }
-.double-way[data-way="down"] { left: calc(50% - 6px); bottom: 10px; rotate: 135deg; }
-.double-way[data-way="left"] { top: calc(50% - 6px); left: 10px; rotate: -135deg; }
-.double-way[data-way="right"] { top: calc(50% - 6px); right: 10px; rotate: 45deg; }
+.double-way[data-way="up"] { left: calc(50% - 6px); top: 14px; rotate: -45deg; }
+.double-way[data-way="down"] { left: calc(50% - 6px); bottom: 14px; rotate: 135deg; }
+.double-way[data-way="left"] { top: calc(50% - 6px); left: 14px; rotate: -135deg; }
+.double-way[data-way="right"] { top: calc(50% - 6px); right: 14px; rotate: 45deg; }
 
 .double-ball {
     --snow: #d7ecfa;
