@@ -30,6 +30,7 @@ test('every mini-game has a toy on the ledge: its own picture, or a ball until i
     for (const picture of pictures) clean(picture, 'toy');
     assert.equal(new Set(TOY_GAMES.map((id) => thingSvg('toy', { game: id }))).size, TOY_GAMES.length);
     clean(thingSvg('toy', { game: 'a game without a toy yet' }), 'ball');
+    for (const id of games) assert.ok(existsSync(new URL(`../public/art/things/toy-${id}.webp`, import.meta.url)) || TOY_GAMES.includes(id), `${id} has neither a painted nor a drawn toy`);
 });
 
 test('the basket and the bowl show how much is in them', () => {

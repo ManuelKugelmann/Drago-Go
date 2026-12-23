@@ -4,7 +4,7 @@ Usage: python scripts/cut-things.py
 Lectern and lantern are cut from two backdrops (scripts/things/), basket and garden gate are the map's icons without
 their light rim, signpost, chest and boulders come from the map and the adventure. What nobody has painted yet (pot,
 bowl, berry, slate, map, blanket, plank) is painted here: light from the upper left, soft patches, an inked edge.
-The toys are the drawings of src/base/toys.js, taken as one picture (scripts/things/drawn.webp) and painted over.
+Crystals, tunnel and kite are drawings taken as one picture (scripts/things/drawn.webp) and painted over.
 """
 from pathlib import Path
 import math
@@ -178,12 +178,8 @@ def paint_plank():
     save('plank', canvas.picture, 290)
 
 
-DRAWN = [  # what lies where in drawn.webp; None: painted anew elsewhere (the star lantern in draw-creatures.py)
-    ('toy-pyramid', 'toy-compare', 'toy-articles', 'toy-clock', 'toy-pairs', 'toy-path', 'toy-gems'),
-    ('toy-bridge', 'toy-sentence', 'toy-ride', 'toy-lovers', 'toy-builder', 'toy-race', 'toy-ember'),
-    ('toy-ball', None, 'tunnel', 'kite', 'crystal-1', 'crystal-2', 'crystal-3'),
-    ('crystal-4', 'crystal-5'),
-]
+# row and column in drawn.webp; the toys and the star lantern there are drawn anew by draw-toys.py and draw-creatures.py
+DRAWN = {(2, 2): 'tunnel', (2, 3): 'kite', (2, 4): 'crystal-1', (2, 5): 'crystal-2', (2, 6): 'crystal-3', (3, 0): 'crystal-4', (3, 1): 'crystal-5'}
 
 
 def paint_over(name, flat, seed):
@@ -245,7 +241,5 @@ if __name__ == '__main__':
     paint_plank()
     paint_nest()
     sheet = Image.open(HERE / 'things' / 'drawn.webp').convert('RGBA')
-    for row, names in enumerate(DRAWN):
-        for column, name in enumerate(names):
-            if name:
-                paint_over(name, sheet.crop((column * 280, row * 280, column * 280 + 280, row * 280 + 280)), 100 + row * 10 + column)
+    for (row, column), name in DRAWN.items():
+        paint_over(name, sheet.crop((column * 280, row * 280, column * 280 + 280, row * 280 + 280)), 100 + row * 10 + column)
