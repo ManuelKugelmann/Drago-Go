@@ -3,6 +3,7 @@ import { JUVENILE } from '../../data/dragonAges.js';
 import { STATURES } from '../../data/dragonStatures.js';
 import { NATURES } from '../../data/dragonMoods.js';
 import { hashText, seeded } from '../random.js';
+import { tuckOf } from './level.js';
 
 const FED = 0.65; // so full a dragon looks as painted
 const YOUNG_HEAD = 0.5, GROWN_HEAD = -0.12, YOUNG_LEGS = 46, SHORTEST = 48; // share the head is larger or smaller, px of the painting the legs are shorter, and at most: else the feet are under the belly
@@ -29,7 +30,7 @@ export function juvenileOf(growth = 0.3) {
 /**
  * growth: 0..1, fed: 0 (hungry for days) .. 1 (just eaten).
  * -> { belly: share it is wider (below 0: slimmer), head: share the head is larger, short: px the legs are shorter (below 0: longer), neck: px it is longer,
- *   wings: how many times as large as painted, spots: places that change with age and stature (as in data/dragonShapes.js), drawn: how much smaller it is drawn, so that it is no taller than before, pace: how much time a step takes it }
+ *   wings: how many times as large as painted, spots: places that change with age and stature (as in data/dragonShapes.js), drawn: how much smaller it is drawn, so that it is no taller than before, pace: how much time a step takes it, tuck: how it holds its legs in the air (level.js) }
  */
 export function bodyOf(dragon, { growth = 0.3, fed = FED } = {}) {
     const build = seeded((dragon.seed ^ hashText('build')) >>> 0)() * 2 - 1, young = 1 - limit(growth, 0, 1), older = juvenileOf(growth);
@@ -37,7 +38,7 @@ export function bodyOf(dragon, { growth = 0.3, fed = FED } = {}) {
     const built = statureOf(dragon.look), left = 1 - GROWN_OUT * older, neck = JUVENILE.neck * older + left * built.neck, legs = JUVENILE.legs * older + left * built.legs;
     return {
         belly: full * (full > 0 ? ROUND : SLIM) + built.belly, head: GROWN_HEAD + (YOUNG_HEAD - GROWN_HEAD) * young - JUVENILE.head * older + built.head, short: Math.min(SHORTEST, YOUNG_LEGS * young - legs),
-        neck, wings: 1 + JUVENILE.wings * older, drawn: (built.size * PAINTED) / Math.max(PAINTED, PAINTED + neck + legs), pace: built.pace,
+        neck, wings: 1 + JUVENILE.wings * older, drawn: (built.size * PAINTED) / Math.max(PAINTED, PAINTED + neck + legs), pace: built.pace, tuck: tuckOf(seeded((dragon.seed ^ hashText('tuck')) >>> 0)()),
         spots: (older ? JUVENILE.spots.map(({ grow = 0, move: [right, down], ...spot }) => ({ ...spot, grow: grow * older, move: [right * older, down * older] })) : NONE).concat(built.spots ?? NONE),
     };
 }

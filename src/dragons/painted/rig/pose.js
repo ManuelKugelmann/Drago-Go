@@ -13,7 +13,7 @@ const SWAY = 0.05; // radians the arms swing
 const STEP = 95, LIFT = 42, STANDS = 0.6; // px of the painting a foot goes in one step and rises; share of the step it stands
 const BOB = 9, ARM_SWING = 0.2; // px the body rises twice in a step; radians the arms swing against the legs
 // Flying: radians the body tips forward, head and tail turn back, the legs trail; how far the wings go up and down
-const FLY = { body: 0.62, neck: -0.3, head: -0.26, tail: -0.95, legs: 0.75, farLeg: 0.4, arms: 0.5, lift: 0.28, beat: 0.75, sink: 14, low: 56, back: 12 };
+const FLY = { body: 0.9, neck: -0.5, head: -0.36, tail: -2.25, legs: 0.75, farLeg: 0.85, arms: 0.75, lift: 0.05, beat: 0.65, sink: 14, low: 44, back: 12 };
 const ROCK = 0.045; // radians a rocking dragon sways with each step
 const BEAT_OF = [0, 0.5, 0.45]; // near leg, far leg and, where one is painted, the third: when in the step each one is
 export const FACE = { x: 34, y: 19 }; // px of the painting: how far the middle of the face moves when it looks to the side
