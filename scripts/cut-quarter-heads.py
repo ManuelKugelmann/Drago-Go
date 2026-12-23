@@ -23,6 +23,7 @@ RAW, SIDE, MARGIN, FINE = 1024, heads.SIDE, 10, 2
 OUTLINE = 7  # how wide the painted outline of a face is, px of the raw picture
 LINE, THIN = 6.5, 0.35  # half the width of the line of the jaw, px of the raw picture; from this share of its way on it gets thinner
 INK = np.array([0.055, 0.05, 0.065])
+EVEN, DARK = 10.5, 0.2  # how thick the outline round the head becomes, px of the raw picture; darker than this is outline
 
 
 def smooth(points):
@@ -33,6 +34,20 @@ def smooth(points):
         for t in np.arange(0, 1, 0.04):
             out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2 + (3 * b - a - 3 * c + d) * t ** 3))
     return np.array([*out, points[-1]])
+
+
+def even(head, wide):
+    """The outline round the whole head equally thick, without the steps and lumps it was cut out with. head: colours not multiplied; wide: px."""
+    round_of = lambda share: (lambda reach: np.hypot(*np.mgrid[-reach:reach + 1, -reach:reach + 1]) <= reach)(max(1, round(wide * share)))
+    solid = cv2.morphologyEx(((head[..., 3] > 0.5) & (head[..., :3].max(2) > DARK)).astype(np.uint8), cv2.MORPH_OPEN, round_of(0.25).astype(np.uint8)) > 0  # without a pale rim outside the line
+    label, count = ndi.label(solid)
+    solid = ndi.binary_fill_holes(np.isin(label, 1 + np.flatnonzero(ndi.sum(solid, label, range(1, count + 1)) > 2 * wide ** 2)))
+    whole = ndi.binary_fill_holes(cv2.morphologyEx(np.pad(solid, 40).astype(np.uint8), cv2.MORPH_CLOSE, round_of(2.6).astype(np.uint8))[40:-40, 40:-40] > 0)  # a brow or an eye may touch the edge
+    out, far = (ndi.gaussian_filter((ndi.distance_transform_edt(~one) - ndi.distance_transform_edt(one)).clip(-3 * wide, 3 * wide), wide / 4) for one in (solid, whole))
+    most, least = (far - wide * 1.15).clip(-0.5, 0.5), (out - wide * 0.7).clip(-0.5, 0.5)
+    line = np.where(out > 0, 0.5 - least, 0) * (1 - head[..., 3])
+    alpha = np.minimum(np.maximum(head[..., 3], line), 0.5 - most)
+    return np.dstack([head[..., :3] * (1 - line[..., None]) + INK * line[..., None], alpha])
 
 
 def cut(raw, how):
@@ -56,7 +71,7 @@ def cut(raw, how):
             cv2.circle(ink, (int(px * FINE), int(py * FINE)), max(1, round(wide * FINE)), 1, -1, cv2.LINE_AA)
     ink = cv2.resize(ink, (RAW, RAW), interpolation=cv2.INTER_AREA) * raw[..., 3]
     colour = raw[..., :3] * (1 - ink[..., None]) + INK * ink[..., None]
-    return np.dstack([colour, np.maximum(alpha, ink)])
+    return even(np.dstack([colour, np.maximum(alpha, ink)]), EVEN)
 
 
 def below_line(raw, x, y, wide, high):
@@ -92,7 +107,7 @@ def without_horns(small, how, put, scale, tones):
     zoom = (chin - crown) * scale / IN_CELL
     image = Image.fromarray((sheet_of(small).clip(0, 1) * 255).round().astype(np.uint8), 'RGBA')
     made, _ = bare_heads.bare(image, put(how['crown']), {key: [put(one) for one in how.get(key, [])] for key in ('goes', 'lines')}, zoom, 2 * LINE * scale, tones)
-    done = np.asarray(made).astype(np.float32) / 255
+    done = even(np.asarray(made).astype(np.float32) / 255, EVEN * scale)
     return np.dstack([done[..., :3] * done[..., 3:], done[..., 3]])
 
 
