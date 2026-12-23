@@ -28,7 +28,7 @@ export function wildXp(seed) {
 export const wildGrowth = (seed) => growthOf({ xp: wildXp(seed) }).growth;
 
 /** So many out of a hundred are a rare find in the colours of an element, so many of the others have the colours of their kind in one of the styles, so many another shape, so many large horns, so many of those without them another head (dragonHeads.js), so many of those that are left the head their kind starts from, with small buds instead of its painted horns, so many larger or smaller wings, so many another stature, so many another shape of eyes, so many another end of the tail, so many fins, so many wear something, and so many have a marking on their skin. The rest is as painted. */
-const IN_ELEMENT = 12.5, IN_STYLE = 60, IN_SHAPE = 50, HORNED = 25, HEADED = 35, BUDDED = 75, WINGED = 30, BUILT = 45, EYED = 40, TAILED = 0, FINNED = 0 /* both until all agree on the share */, DRESSED = 0 /* until the parts of a head grow together: what joins keeps its look */, MARKED = 20;
+const IN_ELEMENT = 12.5, IN_STYLE = 60, IN_SHAPE = 50, HORNED = 25, HEADED = 35, BUDDED = 75, WINGED = 30, BUILT = 45, EYED = 40, TAILED = 45, FINNED = 0 /* until all agree on the share */, DRESSED = 0 /* until the parts of a head grow together: what joins keeps its look */, MARKED = 20;
 /** Longer horns would pull at a cap and at a flower. */
 const UNFIT = { pilzhuetchen: ['longHorned'], kaktuskralle: ['longHorned'] };
 
