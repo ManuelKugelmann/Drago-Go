@@ -78,7 +78,7 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
     own.dressed = POINTS[dragon.species] ? dressing.map((one) => ({ ...one, species: dragon.species })) : [];
     if (parts) own.worn = own.dressed.map((one) => { const net = netOnPose(one.thing, one.species, 'stand'); return { ...one, ...net, points: net.points.map(own.placeAt) }; });
     const side = sizeOf(image)[0] / SHEET.columns, scale = (height * self.tall) / (STAND * side);
-    const colours = coloursOf(dragon), { hue, colour, light } = self.tint, tintIn = (mood) => tintOf({ colours, hue, colour: colour * (1 + mood.colour), light: light * (1 + mood.light), warm: mood.warm }), rigScale = parts && (height * self.tall) / (parts.rig.box[3] - parts.rig.box[1]);
+    const colours = coloursOf(dragon), { hue, colour, light } = self.tint, tintIn = (mood) => tintOf({ colours, element: dragon.look?.element, hue, colour: colour * (1 + mood.colour), light: light * (1 + mood.light), warm: mood.warm }), rigScale = parts && (height * self.tall) / (parts.rig.box[3] - parts.rig.box[1]);
     const morphed = canMorph(dragon.species, parts) ? createMorph(parts, image, BOXES[dragon.species], POINTS[dragon.species], bendAt, own) : null;
     const views = new Map(); // view -> how it is drawn
     const viewed = (frame, tint) => {

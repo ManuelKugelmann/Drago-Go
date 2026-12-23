@@ -1,0 +1,79 @@
+// The forms of a painted dragon on the graphics card: one channel of heights (scripts/puff-dragons.py) gives the slope of a
+// spot (from its neighbours), and whether it lies in a fold or stands out (from a blurred copy of itself). What an element
+// makes of that is data (src/data/dragonRelief.js).
+import { RELIEF } from '../../../data/dragonRelief.js';
+import { sizeOf } from '../../../unpacked.js';
+
+const STEEP = 0.039; // how high the forms are, share of the dragon's height
+const PLACE = 2; // the texture unit, beside the painting and the colours
+const reliefs = new WeakMap(); // painting -> { image, tall }
+
+/** Whether this look needs the heights. */
+export const hasRelief = (look) => Object.hasOwn(RELIEF, look?.element ?? '');
+
+/** From now on this painting has forms. heights: its picture of heights, laid out alike; tall: how large the dragon is in it, share of the picture's height. */
+export function giveRelief(painting, heights, tall) {
+    reliefs.set(painting, { image: heights, tall: tall * sizeOf(heights)[1] });
+}
+
+export const RELIEF_UNIFORMS = ['u_heights', 'u_steep', 'u_forms', 'u_fold', 'u_proud', 'u_sheen'];
+
+// u_steep: 0 without forms. u_forms: light, dark, bands, how small the sheen is. u_fold, u_proud, u_sheen: colour and how much.
+export const RELIEF_DECLARED = `
+uniform highp sampler2D u_heights;
+uniform highp float u_steep;
+uniform vec4 u_forms;
+uniform vec4 u_fold;
+uniform vec4 u_proud;
+uniform vec4 u_sheen;
+const highp vec3 LAMP = vec3(-0.452, 0.602, 0.658), SHINE = vec3(-0.24, 0.34, 0.909);
+vec3 formed(vec3 color, highp vec2 uv, highp mat2 across) {
+    highp vec2 size = vec2(textureSize(u_heights, 0));
+    // texels to the right and up on the screen, and how many of them one point covers: a small picture takes a smaller copy
+    highp mat2 texels = mat2(across[0] * size, across[1] * size);
+    highp float many = sqrt(abs(determinant(texels))) + 0.0001, level = max(0.0, log2(many)), wide = 1.25 * exp2(level);
+    highp vec2 off = wide / size;
+    highp float here = textureLod(u_heights, uv, level).r;
+    highp vec2 rise = vec2(textureLod(u_heights, uv + vec2(off.x, 0.0), level).r - textureLod(u_heights, uv - vec2(off.x, 0.0), level).r,
+        textureLod(u_heights, uv + vec2(0.0, off.y), level).r - textureLod(u_heights, uv - vec2(0.0, off.y), level).r) / (2.0 * wide);
+    highp vec3 normal = normalize(vec3(-vec2(dot(rise, texels[0]), dot(rise, texels[1])) / many * u_steep, 1.0));
+    // the blurred copy is coarse: eight looks round about hide its steps
+    highp float around = 0.0;
+    for (int i = 0; i < 8; i++) { float turn = 0.785398 * float(i); around += textureLod(u_heights, uv + (i % 2 == 0 ? 2.6 : 5.2) * (1.0 + 0.5 * level) * vec2(cos(turn), sin(turn)) / size, 1.5 + 0.5 * level).r; }
+    highp float raised = here - around / 8.0;
+    float bright = dot(color, vec3(0.213, 0.715, 0.072)), skin = smoothstep(0.14, 0.34, bright), fold = clamp(-7.0 * raised, 0.0, 1.0), proud = clamp(9.0 * raised - 0.08, 0.0, 1.0);
+    float beside = fold * (1.0 - smoothstep(0.45, 0.85, fold)) * 1.6; // the deepest is the painted line itself, it stays
+
+    color *= 1.0 - u_forms.y * fold;
+    color *= 1.0 + u_forms.x * (dot(normal, LAMP) - LAMP.z);
+    color = mix(color, u_fold.rgb, min(1.0, u_fold.a * beside * skin));
+    color = mix(color, u_proud.rgb, u_proud.a * proud * skin);
+    color += u_sheen.rgb * (u_sheen.a * skin * max(0.0, pow(max(0.0, dot(normal, SHINE)), u_forms.w) - pow(SHINE.z, u_forms.w)));
+    return clamp(color * (1.0 + u_forms.z * sin(3.0 * normal.x - 7.0 * normal.y)), 0.0, 1.0);
+}`;
+
+const none = [0, 0, 0, 0], colourOf = ([hex, much]) => [...[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255), much];
+const numbers = Object.fromEntries(Object.entries(RELIEF).map(([element, { light = 0, dark = 0, bands = 0, fold, proud, sheen }]) => [element, {
+    u_forms: [light, dark, bands, sheen?.[2] ?? 1], u_fold: fold ? colourOf(fold) : none, u_proud: proud ? colourOf(proud) : none, u_sheen: sheen ? colourOf(sheen) : none,
+}]));
+
+function textureOf(gl, image) {
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, image);
+    for (const [name, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, name, value);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    return texture;
+}
+
+/** What is painted from now on, off this painting, has the forms of this element. -> how steep they are, 0: it has none */
+export function form({ gl, uniform, heights }, painting, element) {
+    const relief = element && reliefs.get(painting), steep = relief ? STEEP * relief.tall : 0;
+    gl.uniform1f(uniform.u_steep, steep);
+    if (!steep) return 0;
+    gl.activeTexture(gl.TEXTURE0 + PLACE);
+    gl.bindTexture(gl.TEXTURE_2D, heights.get(relief.image, () => textureOf(gl, relief.image)));
+    gl.activeTexture(gl.TEXTURE0);
+    for (const [name, values] of Object.entries(numbers[element])) gl.uniform4fv(uniform[name], values);
+    return steep;
+}

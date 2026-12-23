@@ -1,6 +1,7 @@
 // The one hidden WebGL canvas on which all painted dragons are drawn, one after the other; the caller copies the picture.
 import { createShelf } from '../../../shelf.js';
 import { TABLE } from '../colours.js';
+import { form, RELIEF_DECLARED, RELIEF_UNIFORMS } from './relief.js';
 
 const GROWS = 64; // px, so that two dragons of almost the same size need it only once
 const ROOM = 1.7; // the picture is this many times as large as the dragon: room for raised arms and wings
@@ -34,11 +35,12 @@ uniform vec2 u_mouth;
 uniform vec4 u_look;
 uniform highp vec4 u_jaw;
 uniform vec3 u_gape;
-uniform vec4 u_line;
+uniform vec4 u_line;${RELIEF_DECLARED}
 in highp vec2 v_uv;
 out vec4 o_color;
 float near(vec2 at, vec2 size) { vec2 d = at / size; return exp(-dot(d, d)); }
 void main() {
+    highp mat2 across = mat2(dFdx(v_uv), dFdy(v_uv));
     highp vec2 from = v_uv;
     vec2 face = (v_uv - u_eye.xy) * u_eye.zw;
     vec2 brow = face - vec2(-28.0, -60.0), corner = face - u_mouth;
@@ -67,6 +69,7 @@ void main() {
     }
     vec4 color = texture(u_picture, from);
     if (u_worn > 0.5 && color.a > 0.0) color.rgb = texture(u_table, min(color.rgb / color.a, 1.0) * ${((TABLE - 1) / TABLE).toFixed(6)} + ${(0.5 / TABLE).toFixed(6)}).rgb * color.a;
+    if (u_steep > 0.0 && color.a > 0.01) color.rgb = formed(color.rgb / color.a, v_uv, across) * color.a;
     if (u_eye.z > 0.0) color.rgb = mix(color.rgb, vec3(0.98, 0.42, 0.45) * color.a, 0.5 * u_look.w * near(corner - vec2(-48.0, -16.0), vec2(30.0, 20.0)));
     color = mix(color, vec4(throat, 1.0), inside) * (1.0 - gone);
     vec2 at = (v_uv - u_lid.xy) / u_lid.zw;
@@ -115,12 +118,14 @@ export function drawer() {
     const at = gl.getAttribLocation(program, 'a_at'), uv = gl.getAttribLocation(program, 'a_uv');
     gl.enableVertexAttribArray(at);
     gl.enableVertexAttribArray(uv);
-    const uniform = Object.fromEntries(['u_view', 'u_table', 'u_worn', 'u_tint', 'u_light', 'u_shut', 'u_lid', 'u_show', 'u_eye', 'u_mouth', 'u_look', 'u_jaw', 'u_gape', 'u_line'].map((name) => [name, gl.getUniformLocation(program, name)]));
+    const uniform = Object.fromEntries(['u_view', 'u_table', 'u_worn', 'u_tint', 'u_light', 'u_shut', 'u_lid', 'u_show', 'u_eye', 'u_mouth', 'u_look', 'u_jaw', 'u_gape', 'u_line', ...RELIEF_UNIFORMS].map((name) => [name, gl.getUniformLocation(program, name)]));
     gl.uniform1i(uniform.u_table, 1); // its own place, beside the painting
+    gl.uniform1i(uniform.u_heights, 2);
     shared = { canvas, gl, at, uv, uniform,
         // what lies on the graphics card is freed at once: left to the browser, it may stay for long
         textures: createShelf(PICTURES, { ...MOMENT, free: (texture) => gl.deleteTexture(texture) }),
         tables: createShelf(SPECIES, { ...MOMENT, free: (table) => gl.deleteTexture(table) }),
+        heights: createShelf(SPECIES, { ...MOMENT, free: (texture) => gl.deleteTexture(texture) }),
         nets: createShelf(SPECIES, { ...MOMENT, free: ({ texture, parts }) => {
             gl.deleteTexture(texture);
             for (const part of Object.values(parts)) for (const buffer of [part.at, part.uv, part.order]) gl.deleteBuffer(buffer);
@@ -192,6 +197,7 @@ export function paintNet(tool, image, { at, uv, triangles, zoom, tint, show = 1,
     gl.bindTexture(gl.TEXTURE_2D, tool.textures.get(image, () => textureOf(gl, image)));
     gl.uniform4f(uniform.u_view, zoom, -zoom, 0, -1 + 2 * FOOT);
     dress(tool, tint);
+    form(tool, image, tint.element);
     gl.uniform3f(uniform.u_light, 1, 1, 1);
     gl.uniform1f(uniform.u_shut, 2);
     gl.uniform4f(uniform.u_lid, 0, 0, 1, 1);
@@ -208,8 +214,8 @@ export function paintNet(tool, image, { at, uv, triangles, zoom, tint, show = 1,
     gl.drawElements(gl.TRIANGLES, triangles.length, gl.UNSIGNED_SHORT, 0);
 }
 
-/** hue in degrees, colour and light as factors, warm: -1..1 more blue or more golden -> { matrix } that does it (as the CSS filters of those names), with colours: of colours.js, put on before */
-export function tintOf({ hue, colour, light, warm = 0, colours = null }) {
+/** hue in degrees, colour and light as factors, warm: -1..1 more blue or more golden -> { matrix } that does it (as the CSS filters of those names), with colours: of colours.js, put on before, and element: whose forms it has (relief.js) */
+export function tintOf({ hue, colour, light, warm = 0, colours = null, element = null }) {
     const cos = Math.cos((hue * Math.PI) / 180), sin = Math.sin((hue * Math.PI) / 180), grey = [0.213, 0.715, 0.072];
     const turned = [
         [0.213 + cos * 0.787 - sin * 0.213, 0.715 - cos * 0.715 - sin * 0.715, 0.072 - cos * 0.072 + sin * 0.928],
@@ -218,5 +224,5 @@ export function tintOf({ hue, colour, light, warm = 0, colours = null }) {
     ];
     const rich = grey.map((_, r) => grey.map((share, c) => share * (1 - colour) + (r === c ? colour : 0)));
     const both = rich.map((row, r) => [0, 1, 2].map((c) => light * (1 + warm * [0.07, 0.01, -0.09][r]) * row.reduce((sum, value, k) => sum + value * turned[k][c], 0)));
-    return { matrix: new Float32Array([0, 1, 2].flatMap((c) => both.map((row) => row[c]))), colours }; // columns first
+    return { matrix: new Float32Array([0, 1, 2].flatMap((c) => both.map((row) => row[c]))), colours, element }; // columns first
 }

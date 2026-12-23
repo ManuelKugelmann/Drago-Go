@@ -6,6 +6,7 @@ import { tintOn } from '../worn.js';
 import { placesOf } from '../shape.js';
 import { depthAt, poseOf, wingPoint } from './pose.js';
 import { follows, moved } from './skin.js';
+import { form } from './relief.js';
 import { clean, drawer, dress, FOOT, openJaw, paintNet, textureOf } from './tool.js';
 
 const FAR = [0.76, 0.79, 0.87], LIT = [1, 1, 1]; // wing and arm on the far side lie in cool shade: darker, and their colours stronger
@@ -13,6 +14,7 @@ const BELLY_REACH = 215; // px of the painting
 const ON_HEAD = new Set(['horn', 'eye', 'snout', 'chin']);
 const NO_FACE = [0, 0, 0, 0];
 const EYES = new Set(['ball', 'iris']); // they keep the colours they were painted in
+const FORMED = new Set(['body', 'wing', 'arm']);
 const EYE = { x: 0.42, y: 0.26 }; // how far the iris travels (shares of its half size)
 
 // A part that has no net of its own (eyeball, iris, lid) gets a small one.
@@ -68,10 +70,12 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     const places = [[...middle, BELLY_REACH, body.belly], [...moved(pose.head, rig.face.at), 1.5 * rig.face.size[0], body.head],
         ...placesOf(spots, (name) => { const at = spotAt(name); return at && moved(ON_HEAD.has(name) ? pose.head : pose.body[0], at); }, cell)];
     const zoom = (2 * scale) / side, middleX = (left + right) / 2;
+    let steep = 0;
     const begin = () => {
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.uniform4f(uniform.u_view, zoom, -zoom, -middleX * zoom, -1 + 2 * FOOT + bottom * zoom);
         dress(tool, tint);
+        steep = form(tool, sheet.image, tint.element);
         gl.uniform1f(uniform.u_show, show);
     };
     begin();
@@ -82,6 +86,7 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
         part.points.forEach((point, i) => { const spot = swell(place(point, i, part), places), [x, y] = warp ? warp(spot) : spot; part.values[i * 2] = x; part.values[i * 2 + 1] = y; });
         gl.uniform3fv(uniform.u_light, light);
         gl.uniform1f(uniform.u_worn, tint.colours && !EYES.has(name) ? 1 : 0);
+        gl.uniform1f(uniform.u_steep, FORMED.has(name) ? steep : 0);
         gl.uniform1f(uniform.u_shut, shut);
         gl.uniform4fv(uniform.u_lid, part.lid);
         gl.uniform4fv(uniform.u_eye, mouth && name === 'body' ? part.eye : NO_FACE);
