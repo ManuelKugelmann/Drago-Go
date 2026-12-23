@@ -1,4 +1,5 @@
-# Draws the hungry creatures of the adventure places, each hungry and fed: public/art/adventure/creature-<name>[-happy].webp.
+# Draws who lives in the adventure places: the hungry creatures, each hungry and fed (public/art/adventure/creature-<name>[-happy].webp),
+# and the stone guardian asleep, stirring and awake (guardian-*.webp).
 # Shapes as SVG, painted by Chrome, then brushed over. A picture is 100 x 100 units, the feet stand at the bottom centre.
 # Run by hand: python scripts/draw-creatures.py
 import math, os, subprocess, tempfile
@@ -81,6 +82,23 @@ def snow(happy):
     scarf = f'<path d="M23 73Q50 86 77 73L78 80Q50 94 22 80Z" fill="#e8743c" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/><path d="M62 82L73 79L76 93L66 95Z" fill="#f08a4c" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>'
     return feet(50, 14, '#7ea6d0') + star + body('snow', lumpy(50, 60, 31, 29, 11, 0.24, 0.1), '#ffffff', '#e4f1fb', '#9dbde0', tufts) + scarf + face(50, 54, '#4a90d0', happy) + arms(20, 80, 68, happy, '#eef7ff')
 
+def guardian(mood):
+    """A boulder with a face, moss on its head, a spiral on its belly that glows once it is awake."""
+    awake = mood == 'awake'
+    stone = 'M50 10C68 9 80 20 83 38C86 54 87 70 84 82C82 91 70 93 50 93C30 93 18 91 16 82C13 70 14 54 17 38C20 20 32 9 50 10Z'
+    cracks = ''.join(f'<path d="{d}" fill="none" stroke="#6d675c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>' for d in ('M80 46l-7 3l-2 6', 'M20 60l6 2l2 6l5 1', 'M66 88l3 -6l6 -2'))
+    chips = ''.join(f'<ellipse cx="{x}" cy="{y}" rx="{r}" ry="{r * 0.7}" fill="#8d8676" opacity="0.5"/>' for x, y, r in ((28, 78, 2.6), (75, 68, 2.2), (71, 33, 1.8), (24, 44, 1.7)))
+    spiral = 'M50 78Q53 78 53 75Q53 71 49 71Q44 71 44 76Q44 83 51 83Q59 83 59 75Q59 67 50 66'
+    sign = (f'<path d="{spiral}" fill="none" stroke="#a8fff0" stroke-width="6" stroke-linecap="round" opacity="0.5"/>' if awake else '') + f'<path d="{spiral}" fill="none" stroke="{"#2fb3a8" if awake else "#7b7466"}" stroke-width="2.6" stroke-linecap="round"/>'
+    moss = 'M22 27C26 13 38 6 50 7C64 6 76 14 79 28C76 34 72 28 68 30C64 36 60 27 55 28C50 35 45 27 40 29C36 36 31 28 28 31C25 33 22 31 22 27Z'
+    lid = lambda x: f'<path d="M{x - 6} 46Q{x} 51 {x + 6} 46" fill="none" stroke="{INK}" stroke-width="2.6" stroke-linecap="round"/>'
+    looks = {'asleep': lid(38) + lid(62), 'stirring': eyes(38, 45, 0, '#c98a2e', False) + lid(62), 'awake': eyes(50, 45, 12, '#c98a2e', False)}[mood]
+    mouth = f'<path d="M43 56Q50 63.5 57 56" fill="none" stroke="{INK}" stroke-width="2.4" stroke-linecap="round"/>' if awake else f'<path d="M46.5 57Q50 60 53.5 57" fill="none" stroke="{INK}" stroke-width="2.4" stroke-linecap="round"/>'
+    cheeks = ''.join(f'<ellipse cx="{x}" cy="54" rx="4.6" ry="2.6" fill="#e08a78" opacity="0.5"/>' for x in (29, 71))
+    z = lambda x, y, s: f'<path d="M{x} {y}h{s}l{-s} {s}h{s}" fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M{x} {y}h{s}l{-s} {s}h{s}" fill="none" stroke="{INK}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'
+    return body('stone', stone, '#e2dccb', '#b3ab9a', '#7c7568', cracks + chips + sign) + body('cap', moss, '#b9dc78', '#7fb450', '#4a8444') + cheeks + looks + mouth \
+        + arms(18, 82, 66, awake, '#c0b8a6', 8) + (z(84, 17, 7) + z(92, 6, 5) if mood == 'asleep' else '')
+
 CREATURES = {'moss': moss, 'glow': glow, 'mushroom': mushroom, 'snow': snow}
 
 def brushed(picture, seed):
@@ -93,7 +111,8 @@ def brushed(picture, seed):
 
 if __name__ == '__main__':
     side, moods = PX * FINE, (('', False), ('-happy', True))
-    cells = [(name + ending, draw(happy).replace('id="', f'id="{name}{ending}-').replace('url(#', f'url(#{name}{ending}-')) for name, draw in CREATURES.items() for ending, happy in moods]
+    drawn = [(f'creature-{name}{ending}', draw(happy)) for name, draw in CREATURES.items() for ending, happy in moods] + [(f'guardian-{mood}', guardian(mood)) for mood in ('asleep', 'stirring', 'awake')]
+    cells = [(name, svg.replace('id="', f'id="{name}-').replace('url(#', f'url(#{name}-')) for name, svg in drawn]
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         page, shot = Path(folder, 'page.html'), Path(folder, 'shot.png')
         page.write_text('<!doctype html><style>*{margin:0}body{display:flex}svg{flex:none}</style>' + ''.join(f'<svg width="{side}" height="{side}" viewBox="0 0 100 100">{svg}</svg>' for _, svg in cells), encoding='utf8')
@@ -101,6 +120,6 @@ if __name__ == '__main__':
                         f'--window-size={side * len(cells)},{side}', '--force-device-scale-factor=1', f'--screenshot={shot}', page.as_uri()], check=True, capture_output=True, timeout=60)
         sheet = Image.open(shot).convert('RGBA')
     for k, (name, _) in enumerate(cells):
-        out = ART / f'creature-{name}.webp'
+        out = ART / f'{name}.webp'
         brushed(sheet.crop((k * side, 0, (k + 1) * side, side)), k).save(out, quality=88, method=6)
         print(out.name, out.stat().st_size)

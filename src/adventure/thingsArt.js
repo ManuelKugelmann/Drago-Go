@@ -2,10 +2,11 @@
 import { THING_ART } from '../data/adventureArt.js';
 
 // width of the picture in tiles
-const SIZE = { chest: 0.9, gate: 1.12, secret: 0.9, shrine: 1.05, bush: 1, exit: 1.12, bridge: 1.08 };
+const SIZE = { chest: 0.9, gate: 1.12, secret: 0.9, shrine: 1.05, bush: 1, exit: 1.12, bridge: 1.08, guardian: 1.08 };
+const ASIDE = { guardian: { size: 0.62, dx: -0.27 } }; // done with, it stands smaller beside the way
 
 /**
- * view: what things.js knows about the thing (done, theme, needs, placed, wanted).
+ * view: what things.js knows about the thing (done, steps, theme, needs, placed, wanted).
  * -> { image, size, dx: shift to the side in tiles } or null when the thing is drawn in code.
  */
 export function thingPicture(kind, view, art) {
@@ -23,6 +24,6 @@ export function thingPicture(kind, view, art) {
     const states = THING_ART.themes[view.theme]?.[kind] ?? THING_ART[kind];
     if (!states) return null;
     const open = kind === 'exit' ? view.placed >= view.wanted : view.done;
-    const image = art.get((open && states.open) || states.closed);
-    return image ? { image, size: SIZE[kind] ?? 1, dx: 0 } : null;
+    const image = art.get((open && states.open) || (view.steps > 0 && states.half) || states.closed);
+    return image ? { image, size: SIZE[kind] ?? 1, dx: 0, ...(open && ASIDE[kind]) } : null;
 }

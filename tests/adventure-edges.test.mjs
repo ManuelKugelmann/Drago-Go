@@ -127,3 +127,13 @@ test('a thing has a picture only when it has loaded; a power spot has one for th
     assert.ok(thingPicture('power', { needs: 'mountain', done: true }, art).size < 1);
     assert.equal(thingPicture('guardian', { done: false }, art), null);
 });
+
+test('the stone guardian sleeps, stirs after the first task, and stands smaller beside the way once awake', () => {
+    const { guardian } = THING_ART, art = new Map(Object.values(guardian).map((name) => [name, name]));
+    const of = (view) => thingPicture('guardian', view, art);
+    assert.equal(of({ done: false, steps: 0 }).image, guardian.closed);
+    assert.equal(of({ done: false, steps: 1 }).image, guardian.half);
+    const asleep = of({ done: false, steps: 0 }), awake = of({ done: true, steps: 2 });
+    assert.equal(awake.image, guardian.open);
+    assert.ok(awake.size < asleep.size && awake.dx !== 0 && asleep.dx === 0);
+});

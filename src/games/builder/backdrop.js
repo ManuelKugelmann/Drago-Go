@@ -1,6 +1,6 @@
 // The still parts of the picture, painted once into canvases of their own: the far land, the two banks with their
 // rocks and pillars, and the shore in front the pile lies on. Far things are soft and have no outline, near ones do.
-import { artPath } from '../../art.js';
+import { farLand, grain, picture } from './art.js';
 import { WATER } from './crossing.js';
 import { INK } from './themes.js';
 import { toX, toY } from './view.js';
@@ -8,20 +8,6 @@ import { toX, toY } from './view.js';
 const TAU = Math.PI * 2;
 export const MARGIN = 48; // px painted beyond both sides, for the camera to move
 const hash = (i) => { const t = Math.sin(i * 127.1 + 311.7) * 43758.5453; return t - Math.floor(t); };
-
-const pictures = new Map();
-/** A picture of public/art/sprites/; `ready` is called when it is there. Without it nothing is drawn in its place. */
-function sprite(name, ready) {
-    let picture = pictures.get(name);
-    if (!picture) {
-        picture = new Image();
-        picture.src = artPath(`sprites/${name}`);
-        pictures.set(name, picture);
-    }
-    if (picture.complete && picture.naturalWidth) return picture;
-    if (ready) picture.addEventListener('load', ready, { once: true });
-    return null;
-}
 
 function sheet(view, ratio) {
     const canvas = document.createElement('canvas');
@@ -83,20 +69,17 @@ function hill(ctx, view, base, height, seed, colours) {
 }
 
 function plant(ctx, name, x, foot, height, ready, look) {
-    const picture = sprite(name, ready);
-    if (!picture) return;
+    const image = picture(`sprites/${name}`, ready);
+    if (!image) return;
     ctx.save();
     if (look) ctx.filter = look;
-    ctx.drawImage(picture, x - height / 2, foot - height * 0.97, height, height);
+    ctx.drawImage(image, x - height / 2, foot - height * 0.97, height, height);
     ctx.restore();
 }
 
-/** Sky, hills, the slope behind the water and the water itself. */
-export function paintFar(view, theme, ratio, ready) {
-    const { canvas, ctx } = sheet(view, ratio);
-    const { width, height, cell } = view, deck = toY(view, 0), shore = toY(view, WATER + 0.55), wide = width + 2 * MARGIN;
-    ctx.fillStyle = shade(ctx, 0, deck + cell, theme.sky);
-    ctx.fillRect(-MARGIN, 0, wide, height);
+// Sun, clouds and hills by code alone, for as long as the painting is not there.
+function drawnLand(ctx, view, theme, deck, ready) {
+    const { width, cell } = view;
     glow(ctx, width * 0.7, deck - cell * 2.4, 170, 150, '255 246 214', 0.85);
     cloud(ctx, width * 0.2, deck - cell * 5.6, 30);
     cloud(ctx, width * 0.82, deck - cell * 7.1, 24);
@@ -106,6 +89,20 @@ export function paintFar(view, theme, ratio, ready) {
     hill(ctx, view, deck - cell * 0.1, cell * 1.9, 2, [theme.hills[1], theme.hills[0]]);
     for (let i = 0; i < 9; i++) plant(ctx, theme.trees[i % 3], width * (0.02 + 0.12 * i + 0.05 * hash(i + 30)), deck + cell * (0.55 + 0.3 * hash(i + 2)), cell * (1.5 + 0.7 * hash(i + 60)), ready, 'saturate(0.7) brightness(1.12) opacity(0.8) blur(0.6px)');
     hill(ctx, view, deck + cell * 1.3, cell * 1.3, 3, [theme.hills[2], theme.hills[1]]);
+}
+
+/** Sky, hills, the slope behind the water and the water itself. */
+export function paintFar(view, theme, ratio, ready) {
+    const { canvas, ctx } = sheet(view, ratio);
+    const { width, height, cell } = view, deck = toY(view, 0), shore = toY(view, WATER + 0.55), wide = width + 2 * MARGIN;
+    ctx.fillStyle = shade(ctx, 0, deck + cell, theme.sky);
+    ctx.fillRect(-MARGIN, 0, wide, height);
+    if (farLand(ctx, theme.land, { left: -MARGIN, wide, y: deck + cell * 0.4 }, ready)) {
+        ctx.fillStyle = shade(ctx, 0, 130, [theme.sky[0], `${theme.sky[0]}00`]); // dark enough for the title
+        ctx.fillRect(-MARGIN, 0, wide, 130);
+        ctx.fillStyle = shade(ctx, deck - cell * 3, deck + cell * 1.5, [`${theme.sky[2]}00`, `${theme.sky[2]}59`]); // haze: the bridge stands out before it
+        ctx.fillRect(-MARGIN, deck - cell * 3, wide, height);
+    } else drawnLand(ctx, view, theme, deck, ready);
 
     // the slope on the far side of the water, with bushes at its foot
     ctx.beginPath();
@@ -114,11 +111,15 @@ export function paintFar(view, theme, ratio, ready) {
     ctx.lineTo(width + MARGIN, height);
     ctx.fillStyle = shade(ctx, toY(view, -1.6), shore, [theme.grass[0], theme.grass[1]]);
     ctx.fill();
+    grain(ctx, theme.ground, 210, ready);
     for (let i = 0; i < 26; i++) glow(ctx, width * hash(i + 100) * 1.1 - 10, toY(view, -2.4 - 1.2 * hash(i + 140)), 22 + 20 * hash(i), 7, i % 2 ? '255 255 224' : theme.shadow, 0.2);
     for (let i = 0; i < 7; i++) plant(ctx, theme.far[i % 3], width * (0.1 + 0.14 * i + 0.04 * hash(i + 7)), shore + 3, cell * (1 + 0.5 * hash(i + 21)), ready, 'saturate(0.8) brightness(1.08) opacity(0.92) blur(0.4px)');
 
     ctx.fillStyle = shade(ctx, shore, Math.max(height, toY(view, WATER - 3)), [theme.water[0], theme.water[1], theme.water[1], theme.water[2]]);
-    ctx.fillRect(-MARGIN, shore, wide, height - shore);
+    ctx.beginPath();
+    ctx.rect(-MARGIN, shore, wide, height - shore);
+    ctx.fill();
+    grain(ctx, theme.sea, 260, ready);
     for (let i = 0; i < 40; i++) { // the slope and the sky mirrored in the water, as short level strokes
         const y = shore + 3 + (i % 10) * cell * 0.3;
         ctx.fillStyle = i % 3 ? 'rgb(255 255 255 / 0.13)' : 'rgb(40 90 80 / 0.12)';
@@ -130,7 +131,7 @@ export function paintFar(view, theme, ratio, ready) {
 }
 
 // Rock with light and dark faces inside an outline; `points` in px, clockwise.
-function rock(ctx, points, theme, seed) {
+function rock(ctx, points, theme, seed, ready) {
     const top = Math.min(...points.map(([, y]) => y)), bottom = Math.max(...points.map(([, y]) => y));
     const left = Math.min(...points.map(([x]) => x)), right = Math.max(...points.map(([x]) => x));
     ctx.save();
@@ -139,6 +140,7 @@ function rock(ctx, points, theme, seed) {
     ctx.closePath();
     ctx.fillStyle = shade(ctx, top, bottom, theme.rock);
     ctx.fill();
+    grain(ctx, 'base-rock', 190, ready, 'overlay');
     ctx.lineWidth = 2.5;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = INK;
@@ -157,7 +159,7 @@ function rock(ctx, points, theme, seed) {
     ctx.restore();
 }
 
-function turf(ctx, from, to, y, theme, seed) {
+function turf(ctx, from, to, y, theme, seed, ready) {
     ctx.beginPath();
     ctx.moveTo(from, y - 3);
     ctx.lineTo(to, y - 3);
@@ -169,6 +171,7 @@ function turf(ctx, from, to, y, theme, seed) {
     ctx.closePath();
     ctx.fillStyle = shade(ctx, y - 4, y + 16, [theme.grass[0], theme.grass[1], theme.grass[2]]);
     ctx.fill();
+    grain(ctx, theme.ground, 210, ready);
     ctx.lineWidth = 2;
     ctx.strokeStyle = INK;
     ctx.stroke();
@@ -180,19 +183,19 @@ function turf(ctx, from, to, y, theme, seed) {
 }
 
 // side: -1 the left bank, 1 the right one. Its edge is where the gap begins; the wall leans a little under the turf.
-function bank(ctx, view, theme, side, ledge) {
+function bank(ctx, view, theme, side, ledge, ready) {
     const { cell } = view, edge = toX(view, side < 0 ? 0 : view.gap), out = side < 0 ? -MARGIN - 4 : view.width + MARGIN + 4;
     const y = (cells) => toY(view, cells), into = (cells) => edge - side * cells * cell;
     const wall = [[out, y(0)], [edge, y(0)], [into(-0.05), y(-0.9)], [into(-0.3), y(-1.6)], [into(-0.12), y(-2.4)]];
     if (ledge) wall.push([into(-0.15), y(-2.72)], [into(0.42), y(-2.78)], [into(0.46), y(-3.2)], [into(-0.1), y(-3.5)]);
     else wall.push([into(-0.36), y(-3.2)]);
     wall.push([into(-0.3), y(-3.9)], [into(0.05), y(WATER - 0.7)], [into(0.1), view.height + 20], [out, view.height + 20]);
-    rock(ctx, wall, theme, side < 0 ? 11 : 47);
-    turf(ctx, Math.min(out, edge), Math.max(out, edge) + (side < 0 ? 2 : -2), y(0), theme, side + 3);
+    rock(ctx, wall, theme, side < 0 ? 11 : 47, ready);
+    turf(ctx, Math.min(out, edge), Math.max(out, edge) + (side < 0 ? 2 : -2), y(0), theme, side + 3, ready);
 }
 
 // A pillar of stone blocks for a firm point above the deck.
-function pillar(ctx, view, theme, x, y) {
+function pillar(ctx, view, theme, x, y, ready) {
     const { cell } = view, half = cell * 0.36, blocks = 5, foot = toY(view, 0) + 2, head = toY(view, y + 0.42), high = (foot - head) / blocks, middle = toX(view, x) + (x > 0 ? 1 : -1) * half * 0.55;
     for (let i = 0; i < blocks; i++) {
         const wide = half + (i === blocks - 1 ? 3 : 1.5 * hash(i + x)), top = foot - (i + 1) * high;
@@ -202,6 +205,7 @@ function pillar(ctx, view, theme, x, y) {
         ctx.beginPath();
         ctx.roundRect(middle - wide, top, wide * 2, high, 5);
         ctx.fill();
+        grain(ctx, 'base-rock', 190, ready, 'overlay');
         ctx.stroke();
         ctx.fillStyle = 'rgb(255 250 230 / 0.25)';
         ctx.fillRect(middle - wide + 4, top + 3, wide * 0.9, 2);
@@ -209,10 +213,10 @@ function pillar(ctx, view, theme, x, y) {
 }
 
 function boulder(ctx, view, theme, x, y, ready) {
-    const { cell } = view, picture = sprite('rock', ready), top = toY(view, y + 0.45), size = cell * 3.1;
-    if (picture) return ctx.drawImage(picture, toX(view, x) - size / 2, top - size * 0.08, size, size);
+    const { cell } = view, image = picture('sprites/rock', ready), top = toY(view, y + 0.45), size = cell * 3.1;
+    if (image) return ctx.drawImage(image, toX(view, x) - size / 2, top - size * 0.08, size, size);
     const at = (dx, dy) => [toX(view, x + dx), toY(view, y + dy)];
-    rock(ctx, [at(-0.5, 0.4), at(0.5, 0.42), at(1.1, -0.4), at(1.4, -1.9), at(-1.4, -1.9), at(-1.1, -0.5)], theme, x * 3);
+    rock(ctx, [at(-0.5, 0.4), at(0.5, 0.42), at(1.1, -0.4), at(1.4, -1.9), at(-1.4, -1.9), at(-1.1, -0.5)], theme, x * 3, ready);
 }
 
 /** The two banks with trees, pillars and rocks; clear everywhere else. */
@@ -223,9 +227,9 @@ export function paintNear(view, theme, level, ratio, ready) {
     plant(ctx, theme.trees[1], toX(view, view.gap + 1.9), toY(view, 0) + 4, cell * 4.2, ready);
     plant(ctx, theme.plants[1], toX(view, view.gap + 0.95), toY(view, 0) + 4, cell * 1.1, ready);
     for (const [x, y] of firm) if (x > 0 && x < view.gap) boulder(ctx, view, theme, x, y, ready);
-    bank(ctx, view, theme, -1, ledge(0));
-    bank(ctx, view, theme, 1, ledge(view.gap));
-    for (const [x, y] of firm) if (y > 0) pillar(ctx, view, theme, x, y);
+    bank(ctx, view, theme, -1, ledge(0), ready);
+    bank(ctx, view, theme, 1, ledge(view.gap), ready);
+    for (const [x, y] of firm) if (y > 0) pillar(ctx, view, theme, x, y, ready);
     plant(ctx, theme.plants[2], width + 6, toY(view, 0) + 5, cell * 0.9, ready);
     return canvas;
 }
@@ -242,6 +246,7 @@ export function paintShore(view, theme, ratio, ready) {
     ctx.lineTo(width + MARGIN, height + 4);
     ctx.fillStyle = shade(ctx, top - 6, height, [theme.grass[0], theme.grass[1], theme.grass[2]]);
     ctx.fill();
+    grain(ctx, theme.ground, 210, ready);
     ctx.lineWidth = 2.5;
     ctx.strokeStyle = INK;
     ctx.stroke();
