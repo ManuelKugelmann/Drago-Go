@@ -6,13 +6,14 @@
 //   a line at the sun – fluff lands on the sun. It gets tired and the river thinner, never by more than TIRED.most,
 //   and it wakes again when the fluff is pushed away for a moment, or at once with a right gate.
 // A gate has to be filled; every spark in it is missing in the lanes meanwhile. The right gate gives back three times
-// what went in – the river swells for a moment, and the child leads it where it wants – and lets the river itself
-// grow for the rest of the round; a wrong one lets the sparks trickle on.
+// what went in – the river swells for a moment: fanned out over all lanes when one of them needs help, as a strong
+// narrow beam the child leads otherwise (GATE_GIFTS) – and lets the river itself grow for the rest of the round; a
+// wrong one lets the sparks trickle on.
 // Without right gates the river holds one lane and never gets through: nothing is ever lost for good, there is no
 // clock to fear, and no way to wake the grey without the gates. While the child reads, the grey only holds.
 import { EMBER, FLUFF, CLOUD, PACKETS, LANES, createFlow, laneLine, laneX, moveFlow, redirect, send } from './flow.js';
 import { GATES, levelFor, newGates } from './rules.js';
-import { GATE_GIFTS, STREAK_BONUS, STREAK_MOST } from '../../data/ember.js';
+import { GATE_GIFTS, SPREAD_WHEN, STREAK_BONUS, STREAK_MOST } from '../../data/ember.js';
 import { integer } from '../../tasks/chance.js';
 
 export const STEP = 1 / 60;
@@ -123,16 +124,23 @@ function closeGates(round, type, picked) {
 function openGate(round, gate) {
     const { right, takes } = round.gates;
     if (gate === right) {
+        const id = giftFor(round), gift = GATE_GIFTS[id];
         wakeSun(round, TIRED.most); // a right gate wakes the sun at once
-        const gift = GATE_GIFTS[round.right % GATE_GIFTS.length];
         const times = gift.times + STREAK_BONUS * Math.min(STREAK_MOST, round.streak);
-        round.gift = { left: gift.seconds, rate: (takes * times) / gift.seconds, width: gift.width, speed: gift.speed, part: 0, id: gift.id };
+        round.gift = { left: gift.seconds, rate: (takes * times) / gift.seconds, width: gift.width, speed: gift.speed, part: 0, id };
         closeGates(round, 'right', gate);
-        round.notes.at(-1).gift = gift;
+        round.notes.at(-1).gift = { id, label: gift.label };
     } else {
         round.gift = { left: TRICKLE.seconds, rate: (takes * TRICKLE.share) / TRICKLE.seconds, width: 0.12, speed: TRICKLE.speed, part: 0, id: 'trickle' };
         closeGates(round, 'wrong', gate);
     }
+}
+
+/** What a right gate would give now: 'spread' while a lane needs help, 'focus' when all of them are safe. */
+export function giftFor(round) {
+    if (round.tired > SPREAD_WHEN.tired) return 'spread';
+    for (let lane = 0; lane < LANES; lane++) if (laneLine(round.flow, lane) < SPREAD_WHEN.line) return 'spread';
+    return 'focus';
 }
 
 function end(round, won, ending) {
@@ -216,6 +224,7 @@ function flowRiver(round, dt) {
         const spread = RIVER.spread * (1 + 0.08 * round.right), place = round.places[round.feeding];
         from(0.5 + sway(round) * 0.012, 0);
         if (place) to(place.x + sway(round) * 0.05, place.y, round.feeding); // through the grey too: a gate is always in reach
+        else if (round.gift?.id === 'spread') to(0.5 + sway(round) * round.gift.width, BEND); // fanned out, the river goes with its gift
         else to(round.aim + sway(round) * spread * 1.4, BEND);
         launch(round, EMBER, riverFlow(round) / RIVER.packets, spread, RIVER.speed * (place ? 0.8 : 1));
     }
@@ -224,7 +233,7 @@ function flowRiver(round, dt) {
     gift.part += Math.min(dt, gift.left) * GIFT_PACKETS;
     for (; gift.part >= 1; gift.part -= 1) {
         from(0.5 + sway(round) * 0.03, 0); // what a gate gives comes out of the sun, with the river
-        to(Math.min(0.97, Math.max(0.03, round.aim + sway(round) * gift.width)), BEND);
+        to(Math.min(0.97, Math.max(0.03, (gift.id === 'spread' ? 0.5 : round.aim) + sway(round) * gift.width)), BEND);
         launch(round, EMBER, gift.rate / GIFT_PACKETS, 0.02 + gift.width * 0.2, RIVER.speed * gift.speed);
     }
     gift.left -= dt;

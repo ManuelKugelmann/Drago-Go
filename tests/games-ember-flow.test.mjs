@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CLOUD, COLUMNS, EMBER, FLUFF, LANE, LANES, LINE_LOW, PACKETS, createFlow, laneLine, laneOf, laneX, lineAt, lineY, meanLine, moveFlow, send } from '../src/games/ember/flow.js';
-import { ASKED, GATE_PLACES, SOURCE, START_LINE, STEP, TIRED, advance, createRound, feed, flying, holding, riverFlow, steer } from '../src/games/ember/sim.js';
+import { ASKED, GATE_PLACES, SOURCE, START_LINE, STEP, TIRED, advance, createRound, feed, flying, giftFor, holding, riverFlow, steer } from '../src/games/ember/sim.js';
 import { GATE_SIZE, gateAt, keptOnScreen, layoutOf, screenY, valleyY } from '../src/games/ember/layout.js';
 import { LAST_LEVEL, createPace } from '../src/games/pace.js';
 import { seeded } from './seeded.mjs';
@@ -277,6 +277,30 @@ test('sparks only get through where a lane stands at the source; they tickle the
     assert.deepEqual(told, [1, 2]);
 });
 
+test('a right gate gives what the valley needs: a river fanned out over all lanes while one needs help, a strong narrow beam otherwise', () => {
+    const after = (prepare) => {
+        const round = createRound({ subject: 'math', grade: 3, random: seeded(7) });
+        while (!round.gates) advance(round, STEP);
+        prepare(round);
+        const wanted = giftFor(round);
+        feed(round, round.gates.right);
+        let given = null;
+        while (round.gates) { advance(round, STEP); given = round.notes.find((note) => note.gift)?.gift ?? given; round.notes.length = 0; }
+        steer(round, laneX(2));
+        const before = lines(round);
+        advance(round, 3.2);
+        return { wanted, given: given.id, label: given.label, rose: lines(round).map((line, lane) => line - before[lane]) };
+    };
+    const safe = after((round) => round.flow.line.fill(0.4));
+    assert.deepEqual([safe.wanted, safe.given, safe.label], ['focus', 'focus', 'Stark!']);
+    assert.ok(safe.rose[2] > 0.3 && safe.rose[0] < 0 && safe.rose[1] < 0, `the beam goes up the lane the child points to: ${safe.rose}`);
+    for (const needs of [(round) => { round.flow.line.fill(0.4); round.flow.line.fill(0.05, 0, LANE); }, (round) => { round.flow.line.fill(0.4); round.tired = TIRED.most; }]) {
+        const helped = after(needs);
+        assert.deepEqual([helped.wanted, helped.given, helped.label], ['spread', 'spread', 'Breit!']);
+        assert.ok(helped.rose.every((rise) => rise > 0.03), `every lane goes up: ${helped.rose}`);
+    }
+});
+
 test('nothing is ever lost for good: from the very bottom and with a tired sun, right gates in a row still win', () => {
     for (const grade of [1, 3, 5, 13]) {
         for (let seed = 1; seed <= 25; seed++) {
@@ -324,10 +348,10 @@ test('who answers most tasks rightly wins nearly always, in one to two minutes, 
     assert.ok(middle(all.map((each) => each.drop)) >= 0.15, `the line falls back by ${middle(all.map((each) => each.drop))}`);
 });
 
-test('a child that only taps the gates and never leads the river wins as well, with a sun that is often tired', () => {
+test('a child that only taps the gates and never leads the river wins as well; its sun gets tired, and the gates help it up again', () => {
     const all = GRADES.flatMap((grade) => many('knows', 10, { grade, skill: 0.88, moves: 'still' }));
     assert.ok(share(all, (each) => each.won) >= 0.85, `${share(all, (each) => each.won)}`);
-    assert.ok(share(all, (each) => each.tired > 0.3) >= 0.5, 'the fluff reaches the sun when nobody looks after the lanes');
+    assert.ok(share(all, (each) => each.tired > 0.05) >= 0.5, `the fluff reaches the sun when nobody looks after the lanes: ${share(all, (each) => each.tired > 0.05)}`);
 });
 
 test('the pool of packets is never used up, and nothing is thrown away', () => {

@@ -190,6 +190,8 @@ test('the data is complete: levels, gifts, a spark for every kind of dragon', ()
     assert.equal(levelFor('4'), EMBER_BY_GRADE[2]);
     for (const grade of [undefined, null, '', 'abc', 0]) assert.equal(levelFor(grade), EMBER_BY_GRADE[0]);
     assert.deepEqual(Object.keys(SPARK_SHAPES).sort(), Object.keys(CATEGORIES).sort());
-    for (const gift of GATE_GIFTS) assert.ok(gift.times > 1 && gift.seconds > 0 && gift.label, gift.id);
-    for (const line of Object.values(EMBER_TEXT).flat()) assert.ok((typeof line === 'function' ? line('Zapfenzahn') : line).length <= 90);
+    assert.deepEqual(Object.keys(GATE_GIFTS), ['spread', 'focus']);
+    for (const [id, gift] of Object.entries(GATE_GIFTS)) assert.ok(gift.times > 1 && gift.seconds > 0 && gift.label && EMBER_TEXT.gift[id], id);
+    const lines = Object.values(EMBER_TEXT).flatMap((each) => (typeof each === 'object' && !Array.isArray(each) ? Object.values(each) : each));
+    for (const line of lines) assert.ok((typeof line === 'function' ? line('Zapfenzahn') : line).length <= 90);
 });

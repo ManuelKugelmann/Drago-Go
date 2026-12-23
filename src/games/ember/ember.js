@@ -52,6 +52,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
     root.style.setProperty('--ember', CATEGORIES[friend.category]?.color ?? '#ffcf66');
     const dragon = placeDragon($('.ember-dragon'), friend);
     let canvas = $('.ember-view'), painter = openPainter(), layout = null, valley = null, ending = 0, cloudCaught = false, clouds = 0, tiredSaid = 0;
+    const gifts = {};
 
     function openPainter() {
         try {
@@ -138,7 +139,8 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
             void gift.offsetWidth; // starts the movement anew
             gift.classList.add('rise');
             dragon.cheer();
-            say(streak > 1 && streak % 2 === 0 ? EMBER_TEXT.streak(streak) : pick(random, EMBER_TEXT.right));
+            gifts[found.id] = (gifts[found.id] ?? 0) + 1; // what the river does now is said the first two times
+            say(gifts[found.id] <= 2 ? EMBER_TEXT.gift[found.id] : streak > 1 && streak % 2 === 0 ? EMBER_TEXT.streak(streak) : pick(random, EMBER_TEXT.right));
             emit('gate:right');
             teach.done();
         },
