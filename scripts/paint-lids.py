@@ -1,6 +1,7 @@
 """Closed eyes for the dragons seen from the front: python scripts/paint-lids.py [species ...]
 Takes the first cell of public/art/dragons/turns/<species>.webp (made by cut-turns.py), covers both eyes with the skin
-around them, draws the shut lids and puts the picture behind the three views as a fourth cell. Can be run again.
+around them, draws the shut lids and puts the picture behind the three views as a fourth cell. Without a species it also
+writes where the eyes lie: src/data/dragonEyes.js. Can be run again.
 """
 import sys
 from multiprocessing import Pool
@@ -11,7 +12,8 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 
-TURNS = Path(__file__).resolve().parent.parent / 'public/art/dragons/turns'
+ROOT = Path(__file__).resolve().parent.parent
+TURNS = ROOT / 'public/art/dragons/turns'
 CELL, FINE = 320, 4
 # a place inside each eye, px of the cell
 EYES = {
@@ -44,13 +46,15 @@ def eye_around(face, solid, x, y):
 
 
 def shut(front, eyes):
-    """front: RGBA 0 to 1. eyes: a place in each of them. -> the same with closed eyes."""
+    """front: RGBA 0 to 1. eyes: a place in each of them. -> the same with closed eyes, and the box of each eye: middle, half its size."""
+    boxes = []
     rgb = front[..., :3].copy()
     solid = ndi.binary_erosion(front[..., 3] > 0.9, iterations=4)
     for x, y in eyes:
         mask, skin = eye_around(front[..., :3], solid, x, y)
         ys, xs = np.nonzero(mask)
         left, right, top, low = xs.min(), xs.max(), ys.min(), ys.max()
+        boxes.append([(left + right + 1) / 2, (top + low + 1) / 2, (right - left + 1) / 2, (low - top + 1) / 2])
         cover = np.clip(cv2.GaussianBlur((ndi.binary_dilation(mask, iterations=2) & solid).astype(np.float32), (0, 0), 0.8) * 1.5, 0, 1)
         down = np.clip((np.arange(CELL) - top) / max(1, low - top), 0, 1)[:, None, None]
         lid = skin * (1.05 - 0.13 * down) # a lid is round: a little darker towards its edge
@@ -63,15 +67,20 @@ def shut(front, eyes):
             cv2.circle(ink, (int((px + 0.5) * FINE), int((py + 0.5) * FINE)), int((0.55 + 0.75 * (1 - along ** 2)) * FINE), 1, -1, cv2.LINE_AA)
         ink = cv2.resize(ink, (CELL, CELL), interpolation=cv2.INTER_AREA)[..., None]
         rgb = rgb * (1 - ink) + np.array([0.09, 0.07, 0.08]) * ink
-    return np.dstack([rgb, front[..., 3]])
+    return np.dstack([rgb, front[..., 3]]), boxes
 
 
 def job(species):
     file = TURNS / f'{species}.webp'
     strip = np.asarray(Image.open(file).convert('RGBA'))[:, :3 * CELL]
-    closed = shut(strip[:, :CELL].astype(np.float64) / 255, EYES[species])
+    closed, boxes = shut(strip[:, :CELL].astype(np.float64) / 255, EYES[species])
     Image.fromarray(np.concatenate([strip, (closed.clip(0, 1) * 255).round().astype(np.uint8)], axis=1)).save(file, quality=90, method=4)
+    return species, [[round(float(v) / CELL, 4) for v in box] for box in boxes]
 
 
 if __name__ == '__main__':
-    with Pool(6) as pool: pool.map(job, sys.argv[1:] or EYES)
+    with Pool(6) as pool: found = pool.map(job, sys.argv[1:] or EYES)
+    if not sys.argv[1:]:
+        rows = ''.join(f'    {species}: {boxes},\n' for species, boxes in found)
+        (ROOT / 'src/data/dragonEyes.js').write_text('// Both eyes in the painting from the front: middle x, y and half its width and height, shares of the cell.\n'
+            '// Written by scripts/paint-lids.py, not by hand.\nexport const FRONT_EYES = {\n' + rows + '};\n', encoding='utf8', newline='\n')

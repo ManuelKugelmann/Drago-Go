@@ -3,6 +3,7 @@
 import { BOXES, SHEET } from '../../data/dragonArt.js';
 import { hashText, seeded } from '../random.js';
 import { POINTS } from '../../data/dragonPoints.js';
+import { FRONT_EYES } from '../../data/dragonEyes.js';
 import { MOUTHS } from '../../data/dragonFaces.js';
 import { bodyOf } from './body.js';
 import { createMorph } from './rig/cells.js';
@@ -62,7 +63,7 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
     const morphed = canMorph(dragon.species, parts) ? createMorph(parts, image, BOXES[dragon.species], POINTS[dragon.species], bendAt, own) : null;
     const views = new Map(); // view -> how it is drawn
     const viewed = (frame, tint) => {
-        if (!views.has(frame.view)) views.set(frame.view, createView(turns, frame.view, own.body));
+        if (!views.has(frame.view)) views.set(frame.view, createView(turns, frame.view, own.body, FRONT_EYES[dragon.species]));
         return views.get(frame.view)(frame, height * self.tall, tint);
     };
     const cut = new Map(); // cell -> its picture at the size and in the colours of this dragon
