@@ -1,7 +1,8 @@
 # Draws the toys on the ledge of the dragons' home, one for every mini-game: public/art/things/toy-<game>.webp, and the ball
 # for a game that has none yet. Shapes as SVG, painted by Chrome, then brushed over (cel.py). A picture is 100 x 100
 # units, the toy stands at the bottom centre; it is shown about 80 px wide, so shapes are large and few.
-# Also the round number stones of the game Rechen-Trio: public/art/kit/pebble[-pick|-good].webp, filling their picture.
+# Also the round number stones of the game Rechen-Trio: public/art/kit/pebble[-pick|-good].webp, filling their picture;
+# and the snow of Schneeball-Doppel: public/art/kit/snow-<step>.webp, snow-hollow.webp, snow-board.webp.
 # Run by hand: python scripts/draw-toys.py
 import math
 from itertools import count
@@ -134,13 +135,42 @@ def treasure():
     return solid('M9 46Q9 10 38 9H62Q91 10 91 46Z', '#a5693a', band.format(6, 50)) + f'<path d="M14 47Q15 20 40 19H60Q85 20 86 47Z" fill="#4a2a1c" stroke="{INK}" stroke-width="2"/>' + coin(24, 47) + coin(76, 47) + coin(41, 42) + coin(60, 42) + gem(50, 34, 0.75, BLUE) + coin(50, 49) \
         + solid(box(8, 53, 84, 42, 6), '#b87a43', band.format(50, 98)) + solid(box(41, 50, 18, 20, 4), YELLOW) + f'<circle cx="50" cy="58" r="3" fill="{INK}"/><path d="M50 58V65" stroke="{INK}" stroke-width="2.8" stroke-linecap="round"/>'
 
+def snowball(cx, cy, r, colour, turn=0.3):
+    """Pressed by hand: matt and lumpy, a soft shade at its lower right; its middle stays plain, a number lies on it."""
+    key, shade = f's{next(keys)}', mix(colour, '#4f74b4', 0.4)
+    at = lambda a, far: f'{cx + math.cos(a) * r * far:.1f} {cy + math.sin(a) * r * far:.1f}'
+    edge = lumpy(cx, cy, r * 0.96, r * 0.96, 13, 0.13, turn)
+    dents = ''.join(f'<path d="M{at(a, far)}Q{at(a + long / 2, far + 0.09)} {at(a + long, far)}" fill="none" stroke="{shade}" stroke-width="{r * 0.06:.1f}" stroke-linecap="round"/>' for a, far, long in ((2.5, 0.8, 0.26), (3.25, 0.76, 0.2), (4.9, 0.8, 0.24), (5.6, 0.78, 0.2)))
+    return f'''<radialGradient id="{key}" cx="0.4" cy="0.34" r="0.72"><stop offset="0.35" stop-color="{mix(colour, '#ffffff', 0.5)}"/><stop offset="1" stop-color="{colour}"/></radialGradient>
+        <clipPath id="{key}-in"><path d="{edge}"/></clipPath><path d="{edge}" fill="url(#{key})"/><g clip-path="url(#{key}-in)">
+        <path d="{oval(cx, cy, r * 1.5)}{lumpy(cx - r * 0.13, cy - r * 0.15, r * 0.95, r * 0.95, 11, 0.12, turn)}" fill="{shade}" fill-rule="evenodd" opacity="0.75"/>{dents}</g>
+        <path d="{edge}" fill="none" stroke="{INK}" stroke-width="2.3" stroke-linejoin="round"/>'''
+
+def double():  # a small snowball rolls towards a large one
+    snow = f'<path d="M3 93Q6 80 22 83Q34 74 50 81Q66 74 78 82Q94 79 97 93Q50 99 3 93Z" fill="#eaf4fc" stroke="{INK}" stroke-width="2.3" stroke-linejoin="round"/>'
+    return snowball(37, 52, 33, '#d3e6f7') + snowball(80, 70, 17, '#d3e6f7', 0.6) + snow
+
+def hollow():
+    """Where a ball can lie: pressed into the snow, dark at its upper edge, light at its lower one."""
+    path = 'M50 4C78 3 92 8 95 24C98 42 98 60 95 77C91 93 76 97 50 96C24 97 9 93 5 77C2 60 2 42 5 24C8 8 22 3 50 4Z'
+    return f'''<linearGradient id="deep" x1="0.2" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#3f669c"/><stop offset="0.4" stop-color="#5580b5"/><stop offset="1" stop-color="#6c98c9"/></linearGradient>
+        <clipPath id="in"><path d="{path}"/></clipPath><path d="{path}" fill="url(#deep)"/><g clip-path="url(#in)">
+        <path d="{path}" fill="none" stroke="#274978" stroke-width="13" opacity="0.6" transform="translate(3 6)"/><path d="{path}" fill="none" stroke="#a9cdea" stroke-width="7" opacity="0.8" transform="translate(-2 -4)"/></g>'''
+
+def board():
+    """A field of ice with a rim of snow, to be cut into nine by border-image."""
+    rim, lake = box(3, 3, 94, 94, 20), box(12.5, 12.5, 75, 75, 12)
+    snow = ''.join(f'<path d="{lumpy(x, y, rx, ry, 7, 0.1)}" fill="#fff" opacity="0.9"/>' for x, y, rx, ry in ((15, 13, 10, 6), (86, 12, 9, 5), (88, 87, 8, 5), (12, 88, 8, 5)))
+    return solid(rim, '#bfdcf2', snow) + f'<path d="{lake}" fill="#3f6aa3" stroke="#274978" stroke-width="2.2"/>'
+
 def pebble(colour):
     """A flat round stone; its middle stays plain, a number lies on it."""
     spots = ''.join(f'<ellipse cx="{x}" cy="{y}" rx="{r}" ry="{r * 0.7}" fill="{mix(colour, "#4a2848", 0.3)}" opacity="0.45"/>' for x, y, r in ((22, 74, 3), (30, 83, 2), (80, 70, 2.4), (74, 80, 3.2), (17, 34, 2)))
     return solid('M50 3C74 2 90 9 95 27C99 42 99 62 94 76C88 93 72 97 50 97C27 97 11 92 6 76C1 61 1 40 6 26C11 9 27 3 50 3Z', colour, spots) + '<path d="M18 22Q27 12 42 11" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity="0.8"/>'
 
 PEBBLES = {'pebble': '#ecd2a4', 'pebble-pick': '#ffc23d', 'pebble-good': '#a9d67c'}
-TOYS = [ball, pyramid, compare, lovers, articles, trio, clock, gems, pairs, path, maze, kitchen, nests, bridge, sentence, builder, ride, race, ember, treasure]
+TOYS = [ball, pyramid, compare, lovers, articles, trio, clock, gems, pairs, path, maze, kitchen, nests, bridge, sentence, builder, ride, race, ember, treasure, double]
+SNOW = ['#dcebf8', '#b9e8d2', '#d3c6f6', '#f7c1d8', '#fbcf9b', '#ffd35c']  # one colour for each doubling
 
 if __name__ == '__main__':
     for name, picture in painted([(f'toy-{toy.__name__}', toy()) for toy in TOYS], PX).items():
@@ -148,4 +178,6 @@ if __name__ == '__main__':
         picture.save(out, quality=86, method=6)
         print(out.name, out.stat().st_size)
     for name, picture in painted([(name, pebble(colour)) for name, colour in PEBBLES.items()], 144).items():
+        picture.save(ART.parent / 'kit' / f'{name}.webp', quality=86, method=6)
+    for name, picture in painted([*((f'snow-{step}', snowball(50, 50, 46, colour)) for step, colour in enumerate(SNOW)), ('snow-hollow', hollow()), ('snow-board', board())], 144).items():
         picture.save(ART.parent / 'kit' / f'{name}.webp', quality=86, method=6)

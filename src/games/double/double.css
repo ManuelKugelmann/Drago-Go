@@ -63,6 +63,7 @@
     grid-template-columns: repeat(var(--size), 1fr);
     gap: var(--gap);
     border: 3px solid #17304d;
+    border-image: url(/art/kit/snow-board.webp) 34 fill / 20px / 4px; /* scripts/draw-toys.py; without it a plain blue field */
     border-radius: 20px;
     background: #35598a;
     box-shadow: 0 5px 12px rgb(0 0 0 / 0.35);
@@ -70,11 +71,12 @@
 
 .double.keys .double-field:focus-visible .double-board { outline: 3px solid #ffd66b; outline-offset: 2px; }
 .game .double-board.game-point { animation-name: double-open; } /* the first-play ring: the field does not grow over the glass */
-.double-board > i { border-radius: 14px; background: rgb(255 255 255 / 0.14); }
+.double-board > i { border-radius: 14px; background: url(/art/kit/snow-hollow.webp) center / 100% 100%, radial-gradient(circle closest-side, rgb(255 255 255 / 0.14) 88%, transparent 90%); }
 .double-balls { position: absolute; inset: var(--gap); pointer-events: none; }
 
 .double-ball {
     --snow: #d7ecfa;
+    --ball: url(/art/kit/snow-0.webp);
     position: absolute;
     left: 0;
     top: 0;
@@ -85,10 +87,8 @@
     transition: translate 0.13s ease-out;
     display: grid;
     place-items: center;
-    border: 2px solid #17304d;
     border-radius: 50%;
-    background: radial-gradient(circle at 34% 28%, #fff 12%, var(--snow) 72%);
-    box-shadow: inset -3px -4px 0 rgb(23 48 77 / 0.12), 0 2px 0 rgb(0 0 0 / 0.25);
+    background: var(--ball) center / 100% 100%, radial-gradient(circle closest-side, var(--snow) 84%, transparent 86%); /* scripts/draw-toys.py; without it a plain disc */
     color: #17304d;
     font-size: 22px;
     font-weight: 800;
@@ -101,11 +101,11 @@
 .double-ball[data-len="3"] { font-size: 19px; }
 .double-ball[data-len="4"] { font-size: 16px; }
 .double-ball[data-len="5"] { font-size: 14px; letter-spacing: -0.6px; }
-.double-ball[data-tone="1"] { --snow: #c6efdc; }
-.double-ball[data-tone="2"] { --snow: #dcd3f7; }
-.double-ball[data-tone="3"] { --snow: #f7d0e2; }
-.double-ball[data-tone="4"] { --snow: #fbdab4; }
-.double-ball[data-tone="5"] { --snow: #ffd66b; }
+.double-ball[data-tone="1"] { --snow: #c6efdc; --ball: url(/art/kit/snow-1.webp); }
+.double-ball[data-tone="2"] { --snow: #dcd3f7; --ball: url(/art/kit/snow-2.webp); }
+.double-ball[data-tone="3"] { --snow: #f7d0e2; --ball: url(/art/kit/snow-3.webp); }
+.double-ball[data-tone="4"] { --snow: #fbdab4; --ball: url(/art/kit/snow-4.webp); }
+.double-ball[data-tone="5"] { --snow: #ffd66b; --ball: url(/art/kit/snow-5.webp); }
 .double-ball.open { outline: 3px solid #ffd66b; animation: double-open 0.9s ease-in-out infinite alternate; }
 .double-ball.new { animation: double-new 0.18s ease-out; }
 .double-ball.grown { animation: double-grown 0.22s ease-out; }

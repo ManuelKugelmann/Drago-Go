@@ -31,7 +31,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - wings, mushroom cap, water lily, pearls, leaf, fern and tail stripes of the sleeping and of some sitting dragons in `public/art/dragons/`: `scripts/paint-asleep.py`, cut from the other pictures of the same dragon
 - flower, water lily, fern, second horn and wing colour of six dragons seen from the front and from behind in `public/art/dragons/turns/`: `scripts/paint-turns.py`, from the other pictures of the same dragon
 - what a dragon can wear (cap, flower, wreath, pebbles, large horns) in `public/art/dragons/worn/`: `scripts/cut-dressing.py`, cut from the pictures of five of our dragons
-- toys of the mini-games, `public/art/things/toy-*.webp`, and the round number stones `public/art/kit/pebble*.webp`: `scripts/draw-toys.py`
+- toys of the mini-games, `public/art/things/toy-*.webp`, the round number stones `public/art/kit/pebble*.webp` and the snow of Schneeball-Doppel `public/art/kit/snow-*.webp`: `scripts/draw-toys.py`
 - things of the dragons' home in `public/art/things/`: `scripts/cut-things.py`; by code, or cut from our own painted backdrops and icons
 - soil, stones and turf of the home: `scripts/paint-soil.py`, `scripts/paint-heap.py`; tufts and pebbles from the generated grounds of the map
 - places behind the dragons of the book in `public/art/book/`: `scripts/cut-book-places.py`, cut from the generated paintings of the meetings
