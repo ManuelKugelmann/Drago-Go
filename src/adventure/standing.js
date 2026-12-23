@@ -1,4 +1,4 @@
-// What stands on a tile and is in the way: trees, firs, stalagmites, rocks, crystals. Drawn every frame in
+// What stands on a tile and is in the way: trees, firs, palms, stalagmites, rocks, crystals. Drawn every frame in
 // the order of the rows, so the dragon walks in front of the ones behind it and behind the ones in front.
 // Painted where a picture has loaded (src/data/adventureArt.js), drawn in code otherwise.
 import { STANDING_ART } from '../data/adventureArt.js';
@@ -35,6 +35,23 @@ function tree(ctx, px, py, T) {
     ellipse(ctx, cx, py + T * 0.36, T * 0.44, T * 0.4, C.hedge);
     ellipse(ctx, cx - T * 0.05, py + T * 0.31, T * 0.34, T * 0.3, C.wood);
     ellipse(ctx, cx - T * 0.13, py + T * 0.22, T * 0.15, T * 0.12, '#a9d98a');
+}
+
+function palm(ctx, px, py, T) {
+    const cx = px + T / 2, top = py + T * 0.32;
+    ctx.fillStyle = TRUNK;
+    ctx.fillRect(cx - T * 0.05, top, T * 0.1, T * 0.56);
+    ctx.lineCap = 'round';
+    ctx.lineWidth = T * 0.1;
+    for (const [color, leaves] of [[C.hedge, [[-0.42, 0.24], [0.42, 0.24]]], [C.wood, [[-0.36, -0.06], [0.36, -0.06], [0, -0.24]]]]) {
+        ctx.strokeStyle = color;
+        for (const [dx, dy] of leaves) {
+            ctx.beginPath();
+            ctx.moveTo(cx, top);
+            ctx.quadraticCurveTo(cx + dx * T * 0.7, top + (dy - 0.22) * T, cx + dx * T, top + dy * T);
+            ctx.stroke();
+        }
+    }
 }
 
 function stalagmite(ctx, px, py, T) {
@@ -98,6 +115,7 @@ export function drawStandingTile(ctx, island, { x, y, kind }, T, art) {
     if (image) return drawStanding(ctx, image, px, py, T, painted.size);
     if (kind === 'crystal') return crystal(ctx, px, py, T, x, y);
     if (kind === 'rock') return rock(ctx, px, py, T, look);
+    if (look.palm) return palm(ctx, px, py, T);
     if (look.closed === 'rock') return stalagmite(ctx, px, py, T);
     return look.fir ? fir(ctx, px, py, T, look) : tree(ctx, px, py, T);
 }

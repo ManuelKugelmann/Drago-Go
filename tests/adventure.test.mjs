@@ -203,7 +203,7 @@ test('a cave is left through its exit, which opens when the shrine is full', () 
     assert.deepEqual({ ...approach(cave, filled.state, exit), text: '' }, { can: true, ask: false, text: '' });
     assert.equal(complete(cave, filled.state, exit).state.finished, true);
     for (const island of islands) assert.equal(island.things.some((each) => each.kind === 'exit'), island.theme === 'cave', island.id);
-    for (const island of islands) assert.ok(['island', 'cave', 'forest', 'snow'].includes(island.theme), island.id + ' has a theme the painter knows');
+    for (const island of islands) assert.ok(['island', 'cave', 'forest', 'snow', 'desert'].includes(island.theme), island.id + ' has a theme the painter knows');
     assert.deepEqual(play(cave).order.slice(-2), ['shrine', 'exit']);
 });
 

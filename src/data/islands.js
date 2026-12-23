@@ -2,7 +2,9 @@
 // Ground:  ~ sea   , sand   . grass   T tree   R rock   = river
 // With theme 'cave' the same signs are: ~ rock wall   , gravel   . cave floor   T stalagmite   = dark water;
 // with 'forest': ~ thicket   , earth path   . forest floor   T fir   = stream; with 'snow': ~ icy sea   , ice   . snow   T snowy fir;
+// with 'desert': ~ sandstone wall   , grass by the water   . sand   T palm   = the oasis;
 // `berry` names what grows on the bushes there (a feminine word whose plural adds -n);
+// `extra: true`: an outing that holds no piece of the star map (src/adventure/story.js);
 // `rocks: 'crystal'` paints the rocks (R) as crystals.
 // openAdventure({ level }) opens a level by its id; without one the levels take turns.
 // Things (they stand on grass, the bridge spot on the river):
@@ -193,6 +195,37 @@ export const ISLANDS = [
             '~~TTTDPT..b..,~~',
             '~~.C...T..C..,~~',
             '~~.....T.....,~~',
+            '~~~~~~~~~~~~~~~~',
+        ],
+    },
+    {
+        id: 'oasis',
+        name: 'Die Palmenoase',
+        theme: 'desert',
+        extra: true,
+        berry: 'Kaktusfeige',
+        gems: 4,
+        wish: 3,
+        creature: 'Sandling',
+        chests: ['gem', 'gem', 'gem', 'key'],
+        powers: [{ needs: 'desert' }, { needs: 'water' }],
+        rows: [
+            '~~~~~~~~~~~~~~~~',
+            '~~..C.~~~~~.C..~',
+            '~X...b~~~..F...~',
+            '~......P..T....~',
+            '~~..T.~~~....b~~',
+            '~~~D~~~~~~~G~~~~',
+            '~T,,,,,,,,,,,,T~',
+            '~.,==========,.~',
+            '~T,==......==,.~',
+            '~.,=..S.C...P,T~',
+            '~.,==T...b.==,.~',
+            '~T,,===B===,,..~',
+            '~..,,,,,,,,T...~',
+            '~.@...R........~',
+            '~..b.....T.b.T.~',
+            '~T.....~~..C..~~',
             '~~~~~~~~~~~~~~~~',
         ],
     },

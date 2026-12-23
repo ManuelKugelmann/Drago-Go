@@ -6,9 +6,10 @@ import { FINALE, ISLANDS } from '../src/data/islands.js';
 import { STORY } from '../src/data/story.js';
 import { pathNextTo } from '../src/adventure/path.js';
 import { SAVE_VERSION, approach, complete, newState, readIsland, restore, savedFinished } from '../src/adventure/rules.js';
-import { finaleChoice, mapPieces, withKeepsake } from '../src/adventure/story.js';
+import { finaleChoice, mapPieces, mapPlaces, withKeepsake } from '../src/adventure/story.js';
 
 const IDS = ISLANDS.map((level) => level.id);
+const MAP = mapPlaces(ISLANDS);
 const summit = readIsland(FINALE);
 const save = (finished, states = {}) => ({ version: SAVE_VERSION, count: Object.keys(finished).length, states, secrets: {}, finished });
 
@@ -43,18 +44,24 @@ test('every place and the finale have two short story lines a first-grader can r
 });
 
 test('a place finished by any dragon gives its piece of the star map; all six open the finale', () => {
-    assert.deepEqual(mapPieces(undefined, IDS), {});
-    const book = { a: save({ [IDS[0]]: true, [IDS[1]]: true }), b: save({ [IDS[1]]: true, [IDS[2]]: true }), c: { version: 1, count: 1 } };
-    assert.deepEqual(Object.keys(mapPieces(book, IDS)).sort(), IDS.slice(0, 3).sort());
-    let choice = finaleChoice(book, 'a', IDS, FINALE);
+    assert.deepEqual(mapPieces(undefined, MAP), {});
+    const book = { a: save({ [MAP[0]]: true, [MAP[1]]: true }), b: save({ [MAP[1]]: true, [MAP[2]]: true }), c: { version: 1, count: 1 } };
+    assert.deepEqual(Object.keys(mapPieces(book, MAP)).sort(), MAP.slice(0, 3).sort());
+    let choice = finaleChoice(book, 'a', MAP, FINALE);
     assert.deepEqual([choice.pieces, choice.total, choice.open, choice.finished, choice.begun], [3, 6, false, false, false]);
-    const full = { ...book, d: save(Object.fromEntries(IDS.slice(3).map((id) => [id, true])), { [FINALE.id]: newState(summit) }) };
-    choice = finaleChoice(full, 'd', IDS, FINALE);
+    const full = { ...book, d: save(Object.fromEntries(MAP.slice(3).map((id) => [id, true])), { [FINALE.id]: newState(summit) }) };
+    choice = finaleChoice(full, 'd', MAP, FINALE);
     assert.deepEqual([choice.pieces, choice.open, choice.finished, choice.begun], [6, true, false, true]);
-    assert.equal(finaleChoice(full, 'a', IDS, FINALE).begun, false);
+    assert.equal(finaleChoice(full, 'a', MAP, FINALE).begun, false);
     // an old save that only counted, however high, is never a finished finale
-    assert.equal(finaleChoice({ old: { version: SAVE_VERSION, count: 9, states: {} } }, 'old', IDS, FINALE).finished, false);
-    assert.equal(finaleChoice({ ...full, e: save({ [FINALE.id]: true }) }, 'a', IDS, FINALE).finished, true);
+    assert.equal(finaleChoice({ old: { version: SAVE_VERSION, count: 9, states: {} } }, 'old', MAP, FINALE).finished, false);
+    assert.equal(finaleChoice({ ...full, e: save({ [FINALE.id]: true }) }, 'a', MAP, FINALE).finished, true);
+    // an outing is no piece: it neither closes an open way to the finale nor stands in for a missing piece
+    const outings = IDS.filter((id) => !MAP.includes(id)), done = (ids) => ({ a: save(Object.fromEntries(ids.map((id) => [id, true]))) });
+    assert.ok(MAP.length === 6 && outings.length > 0);
+    assert.equal(finaleChoice(done(MAP), 'a', MAP, FINALE).open, true);
+    choice = finaleChoice(done([...MAP.slice(1), ...outings]), 'a', MAP, FINALE);
+    assert.deepEqual([choice.pieces, choice.open], [5, false]);
 });
 
 test('the finished finale stays noted when another level is saved, and is no place of the row', () => {

@@ -9,6 +9,7 @@ export const GROUND_ART = {
     cave: { wall: 'adventure/ground-cave-wall', wet: 'adventure/ground-cave-water', low: 'adventure/ground-cave-low', high: 'adventure/ground-cave-floor' },
     island: { wet: 'adventure/ground-island-water', low: 'adventure/ground-island-low', high: 'adventure/ground-island-floor' },
     forest: { wall: 'adventure/ground-forest-wall', wet: 'adventure/ground-forest-water', low: 'adventure/ground-forest-low', high: 'adventure/ground-forest-floor' },
+    desert: { wall: 'adventure/ground-desert-wall', wet: 'adventure/ground-desert-water', low: 'adventure/ground-desert-low', high: 'adventure/ground-desert-floor' },
     snow: { wet: 'adventure/ground-snow-water', low: 'adventure/ground-snow-low', high: 'adventure/ground-snow-floor' },
 };
 
@@ -27,6 +28,10 @@ export const STANDING_ART = {
     forest: {
         tree: { names: ['sprites/tree-fir', 'sprites/tree-spruce'], size: 1.3 },
         rock: { names: ['sprites/rock'], size: 0.95 },
+    },
+    desert: {
+        tree: { names: ['adventure/desert-palm'], size: 1.4 },
+        rock: { names: ['encounter/rock-sand'], size: 0.95 },
     },
     snow: {
         tree: { names: ['adventure/snow-fir'], size: 1.1 }, // lower: in the summit level things stand right behind the firs
@@ -62,6 +67,10 @@ export const THING_ART = {
         },
         forest: {
             creature: { open: 'adventure/creature-mushroom-happy', closed: 'adventure/creature-mushroom' },
+        },
+        desert: {
+            bush: { open: 'adventure/desert-bush-empty', closed: 'adventure/desert-bush' },
+            creature: { open: 'adventure/creature-sand-happy', closed: 'adventure/creature-sand' },
         },
         snow: {
             bush: { open: 'adventure/snow-bush-empty', closed: 'adventure/snow-bush' },

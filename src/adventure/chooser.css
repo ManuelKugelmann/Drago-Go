@@ -89,6 +89,7 @@
 .chooser-place[data-theme='island'] { --spot: url(/art/adventure/berry-bush.webp) 50% 60% / 40px no-repeat, url(/art/adventure/ground-island-floor.webp) center / 90px, #7ccf74; }
 .chooser-place[data-theme='cave'] { --spot: url(/art/adventure/cave-crystal-violet.webp) 50% 50% / 34px no-repeat, url(/art/adventure/ground-cave-floor.webp) center / 90px, #77718a; }
 .chooser-place[data-theme='forest'] { --spot: url(/art/adventure/spot-leaf-tangle.webp) 50% 60% / 44px no-repeat, url(/art/adventure/ground-forest-floor.webp) center / 90px, #3f8650; }
+.chooser-place[data-theme='desert'] { --spot: url(/art/adventure/desert-palm.webp) 50% 40% / 40px no-repeat, url(/art/adventure/ground-desert-floor.webp) center / 90px, #f3c77e; }
 .chooser-place[data-theme='snow'] { --spot: url(/art/adventure/snow-fir.webp) 50% 40% / 32px no-repeat, url(/art/adventure/ground-snow-low.webp) center / 90px, #8fb4cc; }
 .chooser-words {
     flex: 1;
@@ -100,8 +101,8 @@
 .chooser-words small { color: var(--soft-ink); font-size: 14px; }
 :is(.chooser-next, .chooser-map) .chooser-words small { color: var(--ink); }
 .chooser-crystal { flex: none; font-size: 1.4rem; }
-/* a small phone: all six places still fit without scrolling */
-@media (max-height: 660px) {
+/* a small phone: all seven places still fit without scrolling */
+@media (max-height: 760px) {
     .chooser-strip { gap: 8px; }
     .chooser-strip { padding-bottom: 4px; }
     .chooser-place { min-height: 58px; padding-block: 2px; }

@@ -39,6 +39,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - lit windows of the town, `public/art/encounter/lamps-town.webp`: `scripts/paint-lamps.py`, found in the generated painting
 - dragon on the back of the cards, `public/art/kit/card-dragon.webp`: `scripts/paint-cardback.py`, printed from the generated sheet of a dragon
 - hungry creatures and stone guardian of the adventure places, `public/art/adventure/creature-*.webp`, `guardian-*.webp`, with the shrine (`shrine.webp`) and the star lantern (`public/art/things/starlamp.webp`): `scripts/draw-creatures.py`
-- floors of the adventure places: `scripts/paint-floors.py`; tufts and pebbles from the generated grounds of the map
+- floors of the adventure places: `scripts/paint-floors.py`; tufts and pebbles from the generated grounds of the map; sandstone and water of the oasis from the generated grounds of the cave and the island
+- palm and prickly pear of the oasis, `public/art/adventure/desert-*.webp`: `scripts/draw-oasis.py`
 - things of the garden: `scripts/paint-garden.py`; its plants from the painted ones in `public/art/sprites/`
 - rocks, sand, cactus and stepping stone where a dragon is met: `scripts/paint-meeting.py`, from the painted pieces in `public/art/encounter/` and `public/art/adventure/`; the cactus by code alone

@@ -59,6 +59,13 @@ def snow(happy):
     scarf = f'<path d="M23 73Q50 86 77 73L78 80Q50 94 22 80Z" fill="#e8743c" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/><path d="M62 82L73 79L76 93L66 95Z" fill="#f08a4c" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>'
     return feet(50, 14, '#7ea6d0') + star + body('snow', lumpy(50, 60, 31, 29, 11, 0.24, 0.1), '#ffffff', '#e4f1fb', '#9dbde0', tufts) + scarf + face(50, 54, '#4a90d0', happy) + arms(20, 80, 68, happy, '#eef7ff')
 
+def sand(happy):
+    """Round as a small dune, with large ears for hot days and a cactus flower."""
+    ear = lambda way: f'<g transform="translate({50 + way * 17} 40) rotate({way * 26})"><path d="M-9 4Q-12 -20 {way * 3} -31Q12 -18 9 4Z" fill="#e8b765" stroke="{INK}" stroke-width="2.3" stroke-linejoin="round"/><path d="M-4.6 1Q-6 -14 {way * 2} -22Q6 -13 4.6 1Z" fill="#f2a58c"/></g>'
+    dunes = ''.join(f'<path d="{d}" fill="none" stroke="#c98f45" stroke-width="1.8" stroke-linecap="round" opacity="0.75"/>' for d in ('M22 66q5 -3.4 10 0', 'M69 69q5 -3.4 9 0', 'M24 74q4 -2.6 8 0', 'M66 45q4 -2.8 8 0', 'M27 46q4 -2.8 7 0'))
+    petals = ''.join(f'<ellipse cx="50" cy="24" rx="3.4" ry="6.6" fill="#f0609a" stroke="{INK}" stroke-width="1.7" transform="rotate({k * 60} 50 30)"/>' for k in range(6)) + f'<circle cx="50" cy="30" r="3.8" fill="#ffd75a" stroke="{INK}" stroke-width="1.7"/>'
+    return feet(50, 14, '#b9793f') + ear(-1) + ear(1) + body('sand', lumpy(50, 62, 31, 28, 9, 0.12, 0.2), '#ffe6a6', '#f0c26c', '#bd8240', '<ellipse cx="50" cy="85" rx="18" ry="12" fill="#fff3cf" opacity="0.85"/>' + dunes) + petals + face(50, 57, '#c9822a', happy) + arms(21, 79, 72, happy, '#f2c878')
+
 def guardian(mood):
     """A boulder with a face, moss on its head, a spiral on its belly that glows once it is awake."""
     awake = mood == 'awake'
@@ -101,7 +108,7 @@ def shrine():
         + f'<path d="{top}" fill="#efe9da" stroke="{INK}" stroke-width="2.3" stroke-linejoin="round"/>' + cushion \
         + moss('M4 43Q8 36 15 35Q21 37 25 41Q26 46 22 47Q20 52 17 48Q14 56 10 50Q5 51 4 43Z') + moss('M97 84Q92 79 86 82Q80 81 78 86Q82 91 85 88Q88 94 92 90Q97 91 97 84Z')
 
-CREATURES = {'moss': moss, 'glow': glow, 'mushroom': mushroom, 'snow': snow}
+CREATURES = {'moss': moss, 'glow': glow, 'mushroom': mushroom, 'snow': snow, 'sand': sand}
 
 if __name__ == '__main__':
     moods = ('', False), ('-happy', True)

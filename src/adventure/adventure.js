@@ -22,7 +22,7 @@ import { chooseLevel } from './chooser.js';
 import { FAREWELL, GROWING } from './farewell.js';
 import { pathNextTo, pathTo } from './path.js';
 import { SAVE_VERSION, approach, complete, levelChoices, readIsland, restore, savedFinished, savedSecrets, savedStates, thingAt, withSecretTaken } from './rules.js';
-import { finaleChoice, mapPieces, withKeepsake } from './story.js';
+import { finaleChoice, mapPieces, mapPlaces, withKeepsake } from './story.js';
 import { createScene, drawScene, leaveScene, notePace, resizeScene, tileAt, useArt, wakeDragon } from './view.js';
 import { kitMark } from '../kit/kit.js';
 
@@ -30,6 +30,7 @@ const STEP = 0.17; // seconds per tile
 const MAX_FRAME = 0.05;
 const TOP_GRADE = 13;
 const LEVEL_IDS = ISLANDS.map((level) => level.id);
+const MAP_IDS = mapPlaces(ISLANDS);
 const PLACES = [...ISLANDS, FINALE]; // everything that can be played
 
 const PICTURE = 128; // CSS px: as large as the dragon ever is on a tile (scene.js)
@@ -58,7 +59,7 @@ export async function openAdventure({ friend, grade, level }) {
     for (;;) {
         const book = (await load('adventure', {})) ?? {};
         const others = Object.keys(book).filter((id) => id !== friend.id).map((id) => book[id]);
-        const picked = await chooseLevel(levelChoices(ISLANDS, book[friend.id], others), friend, finaleChoice(book, friend.id, LEVEL_IDS, FINALE));
+        const picked = await chooseLevel(levelChoices(ISLANDS, book[friend.id], others), friend, finaleChoice(book, friend.id, MAP_IDS, FINALE));
         if (!picked) return { finished };
         finished = (await playLevel({ friend, grade, level: picked })).finished || finished;
     }
@@ -71,7 +72,7 @@ async function playLevel({ friend, grade, level }) {
     const island = readIsland(PLACES.find((one) => one.id === level) ?? ISLANDS[islandsDone % ISLANDS.length]);
     const finale = island.id === FINALE.id;
     // does the child already have what this place gives (its piece of the star map, or the keepsake)? then the story is not told again
-    const told = finale ? finaleChoice(book, friend.id, LEVEL_IDS, FINALE).finished : Boolean(mapPieces(book, LEVEL_IDS)[island.id]);
+    const told = finale ? finaleChoice(book, friend.id, MAP_IDS, FINALE).finished : Boolean(mapPieces(book, LEVEL_IDS)[island.id]);
     let secrets = savedSecrets(saved);
     let state = restore(island, savedStates(saved)[island.id]);
     const begun = Object.keys(state.done).length > 0 || state.x !== island.start.x || state.y !== island.start.y;

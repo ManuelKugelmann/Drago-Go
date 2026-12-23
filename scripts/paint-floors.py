@@ -1,6 +1,8 @@
 # Paints the calm grounds of the adventure places, public/art/adventure/ground-<place>-<floor|low>.webp: broad brush patches from cool
 # shade to warm light, with a little of the painted grounds of the map (public/art/map/ground/) on top. Seamless, 512 x 512.
-# Run by hand: python scripts/paint-floors.py
+# The rock and the water of the desert are the painted ones of the cave and the island in other colours.
+# Run by hand: python scripts/paint-floors.py [name …]
+import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -33,17 +35,31 @@ def floor(seed, colours, wide=62, stretch=1.7, over=None, share=0):
         canvas *= 1 + (light - 1) * share
     return canvas
 
+def dyed(name, colours):
+    """A painted ground whose dark and light are kept, in other colours from dark to light."""
+    light = np.asarray(Image.open(ART / f'adventure/ground-{name}.webp').convert('L').resize((SIZE, SIZE))).astype(float)
+    low, high = np.percentile(light, (1, 99))
+    steps = np.array([[int(c[i:i + 2], 16) for i in (0, 2, 4)] for c in colours])
+    at = ((light - low) / (high - low)).clip(0, 1)
+    return np.stack([np.interp(at, np.linspace(0, 1, len(steps)), steps[:, k]) for k in range(3)], -1)
+
 FLOORS = {
     'island-floor': lambda: floor(3, ['6aac4b', '78b64c', '86c04f', '94c954'], over='meadow', share=0.8),
     'island-low': lambda: floor(5, ['e2c48c', 'ebd09a', 'f1dcab', 'f7e8c2'], 66, 2.2, 'gravel', 0.25),
     'forest-floor': lambda: floor(7, ['659f65', '74ab68', '83b76d', '93c275'], 58, over='meadow', share=0.8),
     'forest-low': lambda: floor(9, ['a5845f', 'b4926a', 'c3a279', 'd0b28a'], 60, 2.2, 'gravel', 0.6),
     'snow-floor': lambda: floor(11, ['dceaf6', 'e9f2fa', 'f5f9fd', 'fefefe'], 72, 2.4),
+    'desert-floor': lambda: floor(17, ['e3a95c', 'ecb96d', 'f3c77e', 'f9d796'], 74, 2.8, 'gravel', 0.2),
+    'desert-low': lambda: floor(19, ['7fae4c', '92bd56', 'a6ca63', 'bcd676'], 54, over='meadow', share=0.8),
+    'desert-wall': lambda: dyed('cave-wall', ['7a3d2a', 'a65a38', 'c97a49', 'e09a62', 'f0b97e']),
+    'desert-water': lambda: dyed('island-water', ['2596a4', '35aeb6', '52c3c4', 'a5e8de']),
     'cave-floor': lambda: floor(13, ['666a8c', '75769a', '8583a6', '9791b1'], 64, 1.6, 'gravel', 0.6),
 }
 
 if __name__ == '__main__':
     for name, paint in FLOORS.items():
+        if sys.argv[1:] and name not in sys.argv[1:]:
+            continue
         out = ART / f'adventure/ground-{name}.webp'
         Image.fromarray(paint().clip(0, 255).round().astype(np.uint8)).save(out, quality=84, method=6)
         print(out.name, out.stat().st_size)

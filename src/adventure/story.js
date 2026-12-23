@@ -2,6 +2,9 @@
 // Pieces are not stored. A place any of the child's dragons has finished has given its piece (see savedFinished).
 import { savedFinished, savedStates } from './rules.js';
 
+/** The places that hold a piece of the star map, in their order: all but the outings, so a new outing never closes the way to the finale. */
+export const mapPlaces = (levels) => levels.filter((level) => !level.extra).map((level) => level.id);
+
 /** `book`: what is stored under `adventure` ({ [friendId]: save }). -> { [levelId]: true } for every piece found. */
 export function mapPieces(book, levelIds) {
     const pieces = {};

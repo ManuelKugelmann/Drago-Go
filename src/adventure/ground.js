@@ -46,8 +46,8 @@ function caveFloor(ctx, x, y, px, py, T, look) {
     for (let n = 0; n < 3; n++) ellipse(ctx, px + T * (0.2 + 0.6 * speck(x, y, n)), py + T * (0.25 + 0.55 * speck(x, y, n + 2)), T * 0.06, T * 0.035, look.tuft);
 }
 
-function rockTop(ctx, x, y, px, py, T) {
-    for (let n = 0; n < 2; n++) ellipse(ctx, px + T * (0.2 + 0.6 * speck(x, y, n)), py + T * (0.2 + 0.5 * speck(x, y, n + 3)), T * 0.2, T * 0.12, '#343342');
+function rockTop(ctx, x, y, px, py, T, look) {
+    for (let n = 0; n < 2; n++) ellipse(ctx, px + T * (0.2 + 0.6 * speck(x, y, n)), py + T * (0.2 + 0.5 * speck(x, y, n + 3)), T * 0.2, T * 0.12, look.stain);
 }
 
 function thicketTop(ctx, x, y, px, py, T) {
@@ -146,7 +146,7 @@ export function paintGround(island, T, ratio, art) {
     if (!top) {
         ctx.save();
         ctx.clip(walls);
-        tiles((x, y, px, py, how) => how === 'wall' && (look.closed === 'rock' ? rockTop : thicketTop)(ctx, x, y, px, py, T));
+        tiles((x, y, px, py, how) => how === 'wall' && (look.closed === 'rock' ? rockTop : thicketTop)(ctx, x, y, px, py, T, look));
         ctx.restore();
     }
     // the front: the strip of wall that has no wall FACE of a tile below it, with a lit rim along its top
