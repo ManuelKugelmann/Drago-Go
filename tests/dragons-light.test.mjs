@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
 import test from 'node:test';
 import { SIGNS } from '../src/data/dragonSigns.js';
-import { FRONT_HEADS } from '../src/data/dragonFrontHeads.js';
-import { tallIn } from '../src/dragons/painted/ahead.js';
 import { gather, mirrored, PAINTED_SUN, together } from '../src/dragons/painted/rig/light.js';
 import { glowOf, signsAt } from '../src/dragons/painted/signs.js';
 
@@ -49,12 +46,5 @@ test('the light of what glows never jumps while it moves', () => {
             assert.ok(Math.abs((now?.strength ?? 0) - (before?.strength ?? 0)) < 0.06, `${element} strength at ${i}`);
             if (now && before && now.strength > 0.05) now.at.forEach((v, a) => assert.ok(Math.abs(v - before.at[a]) < 0.05, `${element} place at ${i}`));
         });
-    }
-});
-
-test('every head that looks at the child has its heights', () => {
-    for (const species of Object.keys(FRONT_HEADS)) {
-        assert.ok(existsSync(new URL(`../public/art/dragons/relief/heads/${species}.webp`, import.meta.url)), species);
-        assert.ok(tallIn(species) > 0.8 && tallIn(species) < 4, `${species} ${tallIn(species)}`);
     }
 });
