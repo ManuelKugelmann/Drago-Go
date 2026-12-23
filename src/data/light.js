@@ -4,12 +4,12 @@
  * The light of the hour (map/life.js, daytime) on a painted place: red, green and blue the paintings are multiplied
  * with, and as a fourth number how much of their own colour they lose, from 0 to 1.
  * The dragon keeps more of it than its place, so it is always easy to see. motes: what floats glows in this colour instead.
- * A meeting place can have its own `light` for an hour (PLACES in meetings.js).
+ * A meeting place can have its own `light` for an hour (PLACES in meetings.js). sun: where the light comes from, [right, up, towards the child].
  */
 export const LIGHTS = {
-    day: { place: [1, 1, 1], dragon: [1, 1, 1], motes: null },
-    dusk: { place: [1, 0.89, 0.75, 0.14], dragon: [1, 0.96, 0.89], motes: null }, // a low golden sun; more red and white snow turns pink
-    night: { place: [0.44, 0.54, 0.84, 0.3], dragon: [0.84, 0.88, 1], motes: '#ffe28c' },
+    day: { place: [1, 1, 1], dragon: [1, 1, 1], motes: null, sun: [-0.45, 0.6, 0.66] },
+    dusk: { place: [1, 0.89, 0.75, 0.14], dragon: [1, 0.96, 0.89], motes: null, sun: [0.86, 0.22, 0.36] }, // a low golden sun; more red and white snow turns pink
+    night: { place: [0.44, 0.54, 0.84, 0.3], dragon: [0.84, 0.88, 1], motes: '#ffe28c', sun: [0.62, 0.6, 0.3] },
 };
 
 /**

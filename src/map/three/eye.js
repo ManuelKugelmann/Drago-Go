@@ -79,15 +79,3 @@ export function firstLook(view, dragons) {
     const away = (dragon) => Math.hypot(dragon.x - view.x, dragon.y - view.y);
     return dragons.reduce((nearest, dragon) => (nearest && away(nearest) <= away(dragon) ? nearest : dragon), null);
 }
-
-/** The nearest dragon out of sight on either side. dragons: [{ x, y, seen }]. -> { left, right }, each a dragon or null. Pure. */
-export function outOfSight(view, dragons) {
-    const nearest = { left: null, right: null };
-    const away = { left: Infinity, right: Infinity };
-    for (const dragon of dragons) {
-        if (dragon.seen) continue;
-        const side = sideways(view, dragon.x, dragon.y) < 0 ? 'left' : 'right', distance = Math.hypot(dragon.x - view.x, dragon.y - view.y);
-        if (distance < away[side]) { away[side] = distance; nearest[side] = dragon; }
-    }
-    return nearest;
-}

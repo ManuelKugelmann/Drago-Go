@@ -13,11 +13,11 @@ const TALLEST = 6.6; // the painting is at least so high in the plane of the dra
 
 const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide / tall; };
 
-async function loadBody(id, seen) {
+async function loadBody(id, seen, relit) {
     for (const name of PLACES[id]?.wide ? [id, `${id}-wide`] : [id]) { // the painting for a window held upright, and the one for tablets and desktops
         const numbers = await bodyNumbers(name), hung = numbers && hangRelief(numbers, { eye: STAGE.eye, top: STAGE.tallest, bottom: STAGE.lowest, aspect: numbers.aspect, least: TALLEST });
         if (!hung || seen > hung.wide * MIRRORED) continue;
-        const pictures = await bodyPictures(name);
+        const pictures = await bodyPictures(name, relit);
         if (pictures) return { numbers, pictures, hung };
     }
     return null;
@@ -26,8 +26,8 @@ async function loadBody(id, seen) {
 const BELOW = 0.2; // of its height
 const SPARE = 0.25; // of the painting's width, past each edge of the window: the eye moves, and what is far moves with it
 function hangDeep(stage, { numbers, pictures, hung }, lamps, seen) {
-    hangBody(stage, numbers, pictures, { hung, eye: STAGE.eye, sides: Math.max(0, seen / hung.wide - 1) / 2 + SPARE, below: BELOW, lamps, front: true });
-    return hung.wide;
+    const things = hangBody(stage, numbers, pictures, { hung, eye: STAGE.eye, sides: Math.max(0, seen / hung.wide - 1) / 2 + SPARE, below: BELOW, lamps, front: true });
+    return { wide: hung.wide, things };
 }
 
 // The painting hangs so that its floor begins where the far wall stands.
@@ -48,28 +48,31 @@ function hangFlat(stage, painting, floor, lamps) {
 }
 
 /**
- * id: of data/scenes.js; art: its painting; seen: how wide the painting has to be in the plane of the dragon to fill the window. -> null where there is no picture, else {
+ * id: of data/scenes.js; art: its painting; seen: how wide the painting has to be in the plane of the dragon to fill the window;
+ * relit: light may fall on it from elsewhere than in the painting. -> null where there is no picture, else {
  *   deep                                 it has depth of its own
- *   hang(stage, { floor, lamps }) -> how wide the painting is in the plane z = 0. floor: where the ground begins in the flat painting (0 top .. 1 bottom);
+ *   shaped                               it is known which way every spot of it faces
+ *   hang(stage, { floor, lamps }) -> { wide: how wide the painting is in the plane z = 0, things: triangles of what stands near in it (scene3d/apart.js) }. floor: where the ground begins in the flat painting (0 top .. 1 bottom);
  *                                        lamps: picture of what shines on it, or null
- *   widen(seen)                          the window is wider now, because the phone was turned
+ *   widen(seen)                          the window is wider now, because the phone was turned; -> as hang, null where nothing changed
  *   letGo()
  * }
  */
-export async function loadBackdrop(id, art, seen) {
-    const body = await loadBody(id, seen), painting = body ? null : await unpacked(artPath(art)).catch(() => null);
+export async function loadBackdrop(id, art, seen, relit = false) {
+    const body = await loadBody(id, seen, relit), painting = body ? null : await unpacked(artPath(art)).catch(() => null);
     if (!body && !painting) return null;
     let hungFor = seen, again = null;
     return {
         deep: Boolean(body),
+        shaped: Boolean(body?.pictures.nearShape && body.pictures.behindShape),
         hang(stage, { floor, lamps }) {
             again = body && (() => hangDeep(stage, body, lamps, hungFor));
-            return body ? again() : hangFlat(stage, painting, floor, lamps);
+            return body ? again() : { wide: hangFlat(stage, painting, floor, lamps), things: [] };
         },
         widen(now) {
-            if (now <= hungFor) return;
+            if (now <= hungFor) return null;
             hungFor = now;
-            again?.();
+            return again?.();
         },
         letGo() { if (body) letBodyGo(body.pictures); else letGo(painting); },
     };

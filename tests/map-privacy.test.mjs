@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const FILES = ['map.js', 'view/solid.js', 'view/solid/figures.js', 'view/solid/world.js', 'view/solid/land-worker.js', 'tiles/store.js', 'view/solid/pointers.js', 'placeMarkers.js', 'camp.js', 'walk.js', 'awake.js'];
+const FILES = ['map.js', 'view/solid.js', 'view/solid/figures.js', 'view/solid/world.js', 'view/solid/land-worker.js', 'tiles/store.js', 'placeMarkers.js', 'camp.js', 'walk.js', 'awake.js'];
 const FORBIDDEN = [/\blat\b/, /\blon\b/, /place\.key/, /spawn\.id/, /dragon\.id/, /\bme\b/];
 
 test('nothing the map stores is keyed or filled with coordinates', () => {

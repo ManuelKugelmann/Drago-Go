@@ -21,6 +21,9 @@ const seam = (side, art, z, height) => ({ art, seam: side, z, height });
 // It stands nearer to the child than the dragon's toes and covers them a little: the dragon is in the place, not in front of it.
 const byFeet = (x, art = 'encounter/grass', height = 0.3) => ({ art, x, z: 0.22, height });
 const stone = (x, z, height) => ({ art: 'encounter/stone-flat', x, z, height, below: 0.62 }); // to stand on
+// sun: where the painter's light comes from, [right, up, towards the child]; when the hour has another one, the painted things are lit anew by their
+// shape (public/art/deep/<place>-*-shape). forms: how much of that, how strong and how small the shine on what is smooth.
+export const PAINTED_SUN = [-0.45, 0.6, 0.66], FORMS = { deep: 0.8, sheen: 0.04, gloss: 10 };
 export const PLACES = {
     forest: {
         tufts: true,
@@ -35,6 +38,7 @@ export const PLACES = {
         flat: [{ art: 'sprites/tree-apple', x: 2.7, z: -6.5, height: 5.4 }, { art: 'sprites/tree-blossom', x: -4.4, z: -8, height: 5.4 }],
     },
     water: {
+        forms: { deep: 0.8, sheen: 0.4, gloss: 9 },
         tufts: true,
         wide: true,
         hides: [{ art: 'encounter/reeds', x: -1.2, z: -2.2, height: 2.1 }, { art: 'encounter/rock', x: 1.25, z: -2.8, height: 1.75 }],
@@ -42,6 +46,7 @@ export const PLACES = {
         flat: [seam(-1, 'encounter/reeds', 0.8, 1.5), seam(-1, 'encounter/reeds', 2.8, 1.1), { art: 'sprites/tree-poplar', x: -3.2, z: -7, height: 6 }],
     },
     ice: {
+        forms: { deep: 0.8, sheen: 0.4, gloss: 9 },
         wide: true,
         hides: [{ art: 'adventure/snow-bush', x: -1.15, z: -2.4, height: 1.9 }, { art: 'adventure/snow-rock', x: 1.25, z: -3, height: 1.9 }],
         cards: [tuft(1, 'adventure/snow-rock', 0.7), byFeet(-0.46, 'adventure/snow-rock', 0.28), byFeet(0.2, 'adventure/snow-rock', 0.18)],

@@ -31,7 +31,6 @@ import { createMarker } from './solid/marker.js';
 import { blobMaterial, figureMaterial, shared, skyMaterial } from './solid/materials.js';
 import { createOpening } from './solid/opening.js';
 import { plantSheet } from './solid/pictures.js';
-import { createPointers } from './solid/pointers.js';
 import { PIECE_ZOOM } from '../three/land.js';
 import { createRelief, hitLand } from '../three/relief.js';
 import { COMING_UP_M, FETCH_M, HAZE, VIEW } from '../three/scale.js';
@@ -119,7 +118,6 @@ export function createView(container, { at, metres, on }) {
     const look = createLook(VIEW.flattest), byFinger = () => { greeting = Infinity; look.finger(performance.now() / 1000); };
     watchCompass(look.phone);
     const turnTo = (dragon) => { byFinger(); turn = { from: view.bearing, to: view.bearing + sideways(view, dragon.x, dragon.y), start: performance.now() }; };
-    const pointers = createPointers(container, turnTo);
     /** The map opens, and no dragon is in sight: once the view turns to the nearest one by itself, unless it follows the child's way or the phone. */
     function greet(now) {
         const dragons = figures.dragons();
@@ -299,7 +297,6 @@ export function createView(container, { at, metres, on }) {
         }
         marker.update(view.x, view.y, floor, deck, camera.position.distanceTo({ x: view.x, y: view.y, z: floor }), still ? null : seconds, Boolean(glide));
         figures.update(seconds, camera, above, width, height, (away) => pixelsPerMetre(away, VIEW.angle, height));
-        pointers.update(view, figures.dragons());
         greet(now);
         renderer.render(scene, camera);
     }

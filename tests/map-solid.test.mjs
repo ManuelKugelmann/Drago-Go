@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { VIEW, WAY_M, raised, sizesOn } from '../src/map/three/scale.js';
-import { dragonPoints, eyeOf, firstLook, isFromAbove, outOfSight, pixelsPerMetre, sideways, turnTowards, uprightOf } from '../src/map/three/eye.js';
+import { dragonPoints, eyeOf, firstLook, isFromAbove, pixelsPerMetre, sideways, turnTowards, uprightOf } from '../src/map/three/eye.js';
 import { LAND, groundOf } from '../src/map/three/ground.js';
 import { blocksOf, raiseBlock, storeyed, wallOf } from '../src/map/three/houses.js';
 import { signedArea } from '../src/map/three/rings.js';
@@ -42,13 +42,10 @@ test('eye: nearer is larger; a turn takes the short way', () => {
     close(turnTowards(350, 10, 0.5), 360); close(turnTowards(10, 350, 0.5), 0); close(turnTowards(30, 90, 1), 90);
 });
 
-test('signs at the edge: the nearest dragon out of sight on either side', () => {
+test('the first look goes to the nearest dragon, unless one is there to be seen', () => {
     const v = { x: 0, y: 0, bearing: 90 };
     close(sideways(v, 10, 0), 0); close(sideways(v, 0, 10), -90); close(sideways(v, 0, -10), 90);
     const left = { x: 0, y: 50 }, farther = { x: 0, y: 90 }, right = { x: -5, y: -60 }, seen = { x: 3, y: 10, seen: true };
-    assert.deepEqual(outOfSight(v, [farther, left, right, seen]), { left, right });
-    assert.deepEqual(outOfSight(v, [seen]), { left: null, right: null });
-    // the first look goes to the nearest one, unless a dragon is there to be seen
     assert.equal(firstLook(v, [farther, left, seen]), null);
     assert.ok([left, right].includes(firstLook(v, [farther, left, right])));
     assert.equal(firstLook(v, []), null);

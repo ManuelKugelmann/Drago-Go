@@ -1,15 +1,14 @@
 // The things of the game in the scene: dragons, berry bushes, signposts. Each stands on its real place among the
 // trees and houses. A see-through button of the page follows it, so it can be tapped and read out like any button.
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, PlaneGeometry, Vector3 } from 'three';
-import { dragonImage, dragonReady } from '../../../dragons/canvas.js';
+import { dragonReady } from '../../../dragons/canvas.js';
 import { createBlobs } from './blobs.js';
-import { figureMaterial, shared, throughMaterial } from './materials.js';
+import { figureMaterial, shared } from './materials.js';
 import { TURNED, strollAt, viewOf } from '../../stroll.js';
 import { CELLS } from '../../three/sheet-cells.js';
 import { sizesOn } from '../../three/scale.js';
 import { LAYER } from './world.js';
 
-const PORTRAIT_PX = 52;
 /** Buttons are at least this large. */
 const TAP_PX = 48;
 /** The feet of a dragon stand this share above the lower edge of its picture (compact still and strip, dragons/canvas.js). */
@@ -23,8 +22,6 @@ const STRIPS = ['idle', 'walking', ...TURNED, 'back'];
 const TURN_SECONDS = 0.35;
 /** Right before the eye a dragon would fill the screen: nearer than this it fades away, and from the second distance on it comes back. The child is never so near (VIEW.nearest). */
 const GONE_M = 64, BACK_M = 70, FADE_SECONDS = 0.3;
-/** How much of a dragon close to the child is seen through the trees and houses that cover it. */
-const THROUGH = 0.75;
 /** Seen from above it lies this high over the ground, as a share of its height, and turns by so many radians a second. */
 const LIES = 0.2, WHEELS = 2.5;
 
@@ -113,8 +110,6 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
             // the figure stands in the scene; the button itself is only there for the finger
             element.classList.toggle('map-hit', look.kind !== 'dragon' || Boolean(look.canvas));
             if (look.canvas) {
-                one.name = look.dragon.name;
-                one.portrait = () => (one.picture ??= dragonImage(look.dragon, PORTRAIT_PX, { compact: true, growth: look.dragon.growth ?? 0 }));
                 one.still = textureOf(look.canvas);
                 one.mesh = new Mesh(upright, figureMaterial(one.still));
                 one.mesh.renderOrder = LAYER.figure;
@@ -122,9 +117,6 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                 one.mesh.material.uniforms.foot.value = DRAGON_FOOT;
                 one.tall = size.dragon * (YOUNG + (1 - YOUNG) * 2 * (look.dragon.growth ?? 0));
                 one.mesh.scale.setScalar(one.tall);
-                one.behind = new Mesh(upright, throughMaterial(one.mesh.material, THROUGH));
-                one.behind.frustumCulled = false;
-                one.mesh.add(one.behind);
                 scene.add(one.mesh);
                 // the still gets its painting a moment after it was made
                 dragonReady(look.dragon).then(() => requestAnimationFrame(() => {
@@ -173,13 +165,13 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                     if (!one.mesh) return replant();
                     scene.remove(one.mesh);
                     for (const texture of [one.still, ...STRIPS.map((kind) => one[kind]?.texture)]) texture?.dispose();
-                    for (const mesh of [one.mesh, one.behind]) mesh.material.dispose();
+                    one.mesh.material.dispose();
                     onChange();
                 }
             };
         },
-        /** The dragons in the scene: [{ x, y, name, seen: it is on the screen, portrait() }] */
-        dragons: () => [...all].filter((one) => one.portrait),
+        /** The dragons in the scene: [{ x, y, seen: it is on the screen }]. Trees and houses may cover them: they hide there. */
+        dragons: () => [...all].filter((one) => one.mesh),
         /** Before each picture: the dragons breathe, walk and hop, and the buttons follow. pixels(distance) -> CSS px per metre. */
         update(seconds, camera, above, width, height, pixels) {
             const dt = Math.min(0.2, Math.max(0, seconds - last));
@@ -201,8 +193,7 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                     there.value = still ? Number(!one.gone) : Math.min(1, Math.max(0, there.value + (one.gone ? -dt : dt) / FADE_SECONDS));
                     one.mesh.visible = there.value > 0;
                     // farther dragons first, so that nearer ones cover them softly
-                    one.mesh.renderOrder = one.behind.renderOrder = LAYER.figure + 1 - Math.min(0.999, away / 10000);
-                    one.behind.visible = one.near && there.value === 1;
+                    one.mesh.renderOrder = LAYER.figure + 1 - Math.min(0.999, away / 10000);
                 }
                 const box = Math.max(TAP_PX, (one.tall ?? size[one.kind]) * pixels(away) * (one.mesh ? 0.72 : 1));
                 spot.project(camera);
