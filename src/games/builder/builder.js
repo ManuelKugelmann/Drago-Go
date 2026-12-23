@@ -26,6 +26,7 @@ const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many
 const MOVE_ON = 0.8; // seconds from one bridge to the next
 const AT_REST = 30; // ms between two pictures while nothing is built or driven: the water alone needs no more
 const DONE_KEY = 'builder'; // rounds won, on the device: later rounds have harder bridges
+const LOW_WINDOW = '(min-width: 560px) and (max-height: 480px)'; // a phone held sideways: the same words as in builder.css
 
 export function start(stage, context) {
     const root = document.createElement('div');
@@ -52,6 +53,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         <button type="button" class="builder-go">Los!</button>`;
     const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d');
     const sum = root.querySelector('.builder-sum'), head = root.querySelector('.builder-top'), go = root.querySelector('.builder-go'), dots = [...root.querySelectorAll('.builder-dots span')];
+    const bubble = root.closest('.game')?.querySelector('.game-say');
     let scene = null, view = null, moving = null;
     const pacer = createPacer(MAX_FRAME), pace = createDevicePace('builder'); // a phone that cannot keep up gets fewer pixels
     const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', count: false, call: null, mark: null, hint: null, guide: null };
@@ -75,9 +77,11 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     }
 
     // The canvas fills the overlay; what the title, the bubble and the board leave free is the site.
+    // On a low window the bubble stands beside the board, and the lower of the two counts.
     function fit() {
-        const box = canvas.getBoundingClientRect(), free = root.getBoundingClientRect(), top = head.getBoundingClientRect().bottom - box.top + 6;
-        view = createView({ width: box.width, height: box.height, top, bottom: free.bottom - box.top, left: free.left - box.left, right: free.right - box.left }, model.site.level.gap);
+        const box = canvas.getBoundingClientRect(), free = root.getBoundingClientRect(), low = matchMedia(LOW_WINDOW).matches;
+        const top = Math.max(head.getBoundingClientRect().bottom, low && bubble ? bubble.getBoundingClientRect().bottom : 0) - box.top + 6;
+        view = createView({ width: box.width, height: box.height, top, bottom: free.bottom - box.top, left: free.left - box.left, right: free.right - box.left, low }, model.site.level.gap);
         scene ??= createScene(themeFor(friend.category), dragonStripSteps(friend, dragonSize(view.cell), { frames: 8, seconds: 1.3, mood: 'happy', growth: friend.growth }));
         layoutScene(scene, canvas, view, model.site.level, RATIOS[pace.level]);
     }
@@ -229,6 +233,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     // ---------- every frame ----------
     const sizes = new ResizeObserver(() => { if (model.site) fit(); });
     sizes.observe(root);
+    if (bubble) sizes.observe(bubble); // on a low window it stands beside the board: when it grows, the site gives way
 
     function frame(ms) {
         if (!canvas.isConnected) return sizes.disconnect(); // the game was closed

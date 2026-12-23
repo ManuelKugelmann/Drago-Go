@@ -4,7 +4,7 @@
 /** The screens that measure themselves, as an adult reads them. No other name is ever kept. */
 export const SCREENS = {
     map: 'Karte', meet: 'Treffen', visit: 'Besuch',
-    ride: 'Reihen-Rutsch', race: 'Drachenflug', ember: 'Funkenfluss', builder: 'Brückenbauer',
+    ride: 'Reihen-Rutsch', race: 'Drachenflug', ember: 'Funkenfluss', builder: 'Brückenbauer', adventure: 'Abenteuer',
 };
 export const WARM_MS = 1500; // at the start of a screen: it is still being loaded and painted
 export const LATE = 34;      // ms: a picture that comes later than this is seen as a jerk

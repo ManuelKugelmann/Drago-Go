@@ -1,0 +1,46 @@
+// The light in a level: the hour outside, the dimness of a cave, and pools of light around the dragon and all that glows.
+// It is painted small and laid over the finished picture, which it multiplies. How strong it is: src/data/light.js.
+import { ADVENTURE_LIGHTS } from '../data/light.js';
+
+const COARSE = 8; // CSS px to one of its points: light has no edges
+
+/** time: of daytime() in map/life.js. -> { dark, pool }, or null where it is full day. Pure. */
+export const lightOf = (theme, time) => ADVENTURE_LIGHTS[theme === 'cave' ? 'cave' : time] ?? null;
+
+/** What glows in a level, for good: -> [{ x, y: in tiles, reach: how far, in tiles, color }]. Pure. */
+export const glowsOf = (pieces) => pieces.flatMap((piece) => {
+    const glow = ADVENTURE_LIGHTS.glows[piece.kind];
+    return glow ? [{ x: piece.x, y: piece.y, ...glow }] : [];
+});
+
+const css = (color, share = 1) => `rgb(${color.map((part) => Math.round(part * 255)).join(' ')} / ${share})`;
+
+function pool(ctx, x, y, reach, color) {
+    const light = ctx.createRadialGradient(x, y, 0, x, y, reach);
+    for (const [at, share] of [[0, 1], [0.35, 0.86], [0.7, 0.34], [1, 0]]) light.addColorStop(at, css(color, share));
+    ctx.fillStyle = light;
+    ctx.fillRect(x - reach, y - reach, reach * 2, reach * 2);
+}
+
+/** Lays the light over a scene of scene.js that has just been drawn. dragon: { x, y } in tiles. */
+export function drawLight(scene, canvas, dragon) {
+    const { light, glows, tile: T } = scene;
+    if (!light) return;
+    const small = scene.shade ??= document.createElement('canvas');
+    small.width = Math.ceil(scene.width / COARSE);
+    small.height = Math.ceil(scene.height / COARSE);
+    const ctx = small.getContext('2d');
+    ctx.fillStyle = css(light.dark);
+    ctx.fillRect(0, 0, small.width, small.height);
+    ctx.setTransform(1 / COARSE, 0, 0, 1 / COARSE, -scene.cameraX / COARSE, -scene.cameraY / COARSE);
+    // where two pools meet, the brighter one counts
+    ctx.globalCompositeOperation = 'lighten';
+    for (const { x, y, reach, color } of [...glows, { ...dragon, ...light.pool }]) pool(ctx, (x + 0.5) * T, (y + 0.5) * T, reach * T, color);
+    const over = canvas.getContext('2d');
+    over.save();
+    over.setTransform(1, 0, 0, 1, 0, 0);
+    over.globalCompositeOperation = 'multiply';
+    over.imageSmoothingQuality = 'high';
+    over.drawImage(small, 0, 0, small.width * COARSE * scene.ratio, small.height * COARSE * scene.ratio);
+    over.restore();
+}

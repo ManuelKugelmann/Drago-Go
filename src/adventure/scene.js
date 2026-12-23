@@ -1,6 +1,7 @@
 // The island on the canvas: the painted ground, what stands on it, the things, the dragon, and a camera
 // that follows it.
 import { paintGround } from './ground.js';
+import { drawLight, glowsOf, lightOf } from './light.js';
 import { drawStandingTile, standingOf } from './standing.js';
 import { drawThing } from './things.js';
 
@@ -9,13 +10,13 @@ const MAX_TILE = 72;
 const TILES_ACROSS = 7;
 const FLAT = new Set(['bridge']); // lies on the ground: the dragon is always drawn over it
 
-/** art: the painted pictures that have loaded (name -> picture, see art.js); the rest is drawn in code. */
-export function createScene(island, picture, art = new Map()) {
+/** time: of daytime() in map/life.js. art: the painted pictures that have loaded (name -> picture, see art.js); the rest is drawn in code. */
+export function createScene(island, picture, time, art = new Map()) {
     // everything that is drawn over the ground, back to front: what lies flat first, then row by row
     const pieces = [...standingOf(island).map((tile) => ({ ...tile, standing: true })), ...island.things]
         .map((piece) => ({ piece, row: FLAT.has(piece.kind) ? -1 : piece.y }))
         .sort((a, b) => a.row - b.row);
-    return { island, picture, art, pieces, tile: 0, ratio: 1, width: 0, height: 0, ground: null, cameraX: 0, cameraY: 0 };
+    return { island, picture, art, pieces, light: lightOf(island.theme, time), glows: glowsOf(pieces.map(({ piece }) => piece)), tile: 0, ratio: 1, width: 0, height: 0, ground: null, cameraX: 0, cameraY: 0 };
 }
 
 /** Gives the scene its painted pictures; the ground is painted again with them at the next resizeScene. */
@@ -82,6 +83,7 @@ export function drawScene(scene, canvas, state, dragon, target) {
         else drawThing(ctx, island, state, piece, T, scene.art);
     }
     if (!dragonDrawn) drawDragon(ctx, scene.picture, dragon, T);
+    drawLight(scene, canvas, dragon);
 }
 
 function drawDragon(ctx, picture, dragon, T) {
