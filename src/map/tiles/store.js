@@ -7,17 +7,18 @@ const RETRY_MS = 8000, RETRY_MOST_MS = 64000;
 /**
  * template(): resolves to the address of a tile with {z}, {x}, {y}. zoom: which level is fetched. decode(bytes, tile): what is
  * in it, now or soon; bytes is empty where there is no piece. onTile(tile, content): a piece has arrived. onDrop(tile): a piece is far away and forgotten. onTrouble(): one failed.
- * -> { around(lat, lon, metres), stop() }
+ * -> { around(lat, lon, metres), again(), stop() }
  */
 export function createTileStore({ template, zoom, decode, frame, onTile, onDrop = () => {}, onTrouble = () => {} }) {
     const tiles = new Map(); // 'x/y' -> { x, y, z, there: whether it has arrived }
     const failed = new Map(); // 'x/y' -> how often
     const stopper = new AbortController();
 
+    const ask = async (tile) => fetch((await template()).replace('{z}', tile.z).replace('{x}', tile.x).replace('{y}', tile.y), { signal: stopper.signal });
+
     async function fetchTile(key, tile) {
         try {
-            const address = (await template()).replace('{z}', tile.z).replace('{x}', tile.x).replace('{y}', tile.y);
-            const answer = await fetch(address, { signal: stopper.signal });
+            const answer = await ask(tile);
             // no piece there (the sea, abroad): an empty one, not a fault
             if (!answer.ok && answer.status !== 404 && answer.status !== 204) throw new Error(`map piece: ${answer.status}`);
             const content = await decode(answer.ok ? new Uint8Array(await answer.arrayBuffer()) : new Uint8Array(), tile);
@@ -57,6 +58,8 @@ export function createTileStore({ template, zoom, decode, frame, onTile, onDrop 
                 if (tile.there) onDrop(tile);
             }
         },
+        /** Asks once more for every piece that is here, for a service worker that has only now come and keeps what it sees. */
+        again() { for (const tile of tiles.values()) if (tile.there) ask(tile).catch(() => {}); },
         stop: () => stopper.abort()
     };
 }

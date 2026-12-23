@@ -37,7 +37,7 @@ import { createSkins } from './solid/skins.js';
 import { LAYER, createWorld } from './solid/world.js';
 
 const PATIENCE_MS = 12000;
-const ASK_AGAIN_MS = 9000;
+const ASK_AGAIN_MS = 9000, KEEP_AFTER_MS = 3000;
 /** Beyond this the numbers get coarse, and nobody walks there: the world is laid out anew around the new place. */
 const NEW_FRAME_M = 15000;
 /** While nothing but the dragons moves, this many pictures a second are enough. */
@@ -157,6 +157,10 @@ export function createView(container, { at, metres, on }) {
         on.settled();
     };
     land.onerror = (event) => console.warn('land worker', event.message);
+    // On the very first visit the service worker comes when the map has long been fetched, and this place would be missing offline.
+    // It takes over the land's worker a moment after the page.
+    const keeper = navigator.serviceWorker;
+    if (keeper && !keeper.controller) keeper.addEventListener('controllerchange', () => setTimeout(() => land.postMessage({ keep: true }), KEEP_AFTER_MS), { once: true });
     const lookAround = () => land.postMessage({ at: { lat: me.lat, lon: me.lon } });
 
     function layOut() {

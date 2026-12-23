@@ -1,6 +1,7 @@
 // The worker that fetches the map and builds the land, away from the page: the page only has to show what is ready.
 // To it:  { turn, anchor }  a new frame around this place; turn is its number and comes back with every message
 //         { at }            the child is here now
+//         { keep }          a service worker has come: it shall see all that was fetched before it
 // From it: { turn, what: 'things', tile, things } | { what: 'forget', tile } | { what: 'net', net } (relief.js) |
 //         { what: 'ridges', x, y, heights, tops, rims, sea } (horizon.js) | { what: 'far', x, y, spots } (far.js) |
 //         { what: 'trouble', text } | what land.js sends
@@ -112,7 +113,13 @@ function layOut(turn, anchor) {
     stores = [{ store: pieces, reach: FETCH_M }, { store: hills, reach: FETCH_M }, ...(trees ? [{ store: trees, reach: TREES_M }] : [])];
 }
 
-onmessage = ({ data: { turn, anchor, at } }) => {
+function keep() {
+    address = null; // where the pieces are found has to be kept, too
+    for (const { store } of stores) store.again();
+}
+
+onmessage = ({ data: { turn, anchor, at, keep: worker } }) => {
+    if (worker) return keep();
     if (anchor) layOut(turn, anchor);
     place = [at.lat, at.lon];
     land.around(at.lat, at.lon);

@@ -3,6 +3,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { readFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { keptAs } from './src/map/tiles/keep.js';
 
 // base './': all paths relative. The deploy sets --base per branch
 // (main -> /Drago-Go/, dev -> /Drago-Go/dev/), see .github/workflows/deploy.yml.
@@ -43,7 +44,7 @@ export default defineConfig(({ command }) => ({
                 // A new worker takes over at once, so no open page can hold an update back.
                 skipWaiting: true,
                 clientsClaim: true,
-                globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,woff2}', 'art/dragons/rig/*.json'],
+                globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,woff2}', 'art/dragons/rig/*.json', 'art/kit/kit.json'],
                 globIgnores: ['art/puppets/**'], // a dragon on trial (src/dragons/puppet/), not in the game yet
                 // No navigation fallback: the release service worker (/Drago-Go/) would
                 // otherwise answer /Drago-Go/dev/ with the release page.
@@ -65,6 +66,7 @@ export default defineConfig(({ command }) => ({
                         handler: 'CacheFirst',
                         options: {
                             cacheName: 'map-tiles',
+                            plugins: [{ cacheKeyWillBeUsed: keptAs }],
                             expiration: { maxEntries: 1500, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
                             cacheableResponse: { statuses: [200] }
                         }
