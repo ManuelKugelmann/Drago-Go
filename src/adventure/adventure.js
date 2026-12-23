@@ -28,16 +28,12 @@ const LEVEL_IDS = ISLANDS.map((level) => level.id);
 const PLACES = [...ISLANDS, FINALE]; // everything that can be played
 const SKY = { island: '#78c6d8', cave: '#2b2a38', forest: '#2f5d3a', snow: '#5b8fb0' }; // what shows where the level ends
 
-/** The dragon's picture; `shown` is called when it has its painting, which may be after the island was drawn. */
-function pictureOf(friend, shown) {
+function pictureOf(friend) {
     try {
-        const picture = dragonImage(friend, 96, { growth: friend.growth });
-        quietly(dragonReady(friend).then(shown));
-        return picture;
+        return dragonImage(friend, 96, { growth: friend.growth });
     } catch (error) {
         console.warn(error);
         const drawn = new Image();
-        drawn.onload = shown;
         drawn.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(dragonSvg(friend, 96))}`;
         return drawn;
     }
@@ -94,7 +90,7 @@ async function playLevel({ friend, grade, level }) {
     const canvas = $('.adventure-map'), doButton = $('.adventure-do');
     $('h2').textContent = (island.parts ?? island.name).replaceAll('|', '\u00ad');
     canvas.style.background = SKY[island.theme] ?? SKY.island;
-    const scene = createScene(island, pictureOf(friend, () => { if (canvas.isConnected) draw(); }));
+    const scene = createScene(island, pictureOf(friend));
 
     let route = [], arrived = null, target = null;
     let from = { x: state.x, y: state.y }, progress = 1, facing = 1;
