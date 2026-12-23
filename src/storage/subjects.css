@@ -3,7 +3,7 @@
     max-width: 360px;
     margin-top: 12px;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
 }
 
@@ -58,4 +58,10 @@
     min-width: 200px;
     min-height: 56px;
     font-size: 22px;
+}
+
+/* a phone whose writing is set large */
+@media (max-width: 300px) {
+    .subjects-list { grid-template-columns: 1fr; gap: 8px; }
+    .subjects-list > * { min-height: 50px; }
 }

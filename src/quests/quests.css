@@ -39,6 +39,7 @@
 }
 .quests-list {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     margin: 0;
     padding: 0;
@@ -47,7 +48,7 @@
 /* one note: mark, text, count in a row, the bar below */
 .quests-goal {
     display: grid;
-    grid-template-columns: 32px 1fr auto;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
     align-items: center;
     gap: 6px 8px;
     padding: 12px;
@@ -111,4 +112,11 @@
     margin: 0 4px 12px;
     color: #3a2a1a;
     font-weight: 700;
+}
+
+/* a phone whose writing is set large */
+@media (max-width: 300px) {
+    .quests-header h2 { font-size: 1.15rem; }
+    .quests-close { padding: 0 14px; }
+    .quests-count { grid-column: 2; grid-row: 2; }
 }

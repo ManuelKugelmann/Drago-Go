@@ -36,6 +36,7 @@ import { CLOUD_SVG, ISLET_SVG, cloudSpots, cornerPiece, faceSvg, hollowBox, ISLE
 import { meetOnLedge } from './ledge.js';
 import { createHomeStage } from './stage3d.js';
 import { kitMark } from '../kit/kit.js';
+import { placeSigns, shiftInto } from './signs.js';
 import { THINGS, thingSvg } from './things.js';
 import { createHomeView } from './view.js';
 import { isWalking, startWalks, stopWalk } from './walks.js';
@@ -194,9 +195,25 @@ export async function openBase({ berry = false } = {}) {
             if (text) boardTimer = setTimeout(() => board.classList.remove('base-show'), 5000);
         }
 
-        function showSign(button, seconds = SIGN_SECONDS) {
+        const placeInView = (node) => {
+            const box = node.getBoundingClientRect(), view = scroller.getBoundingClientRect();
+            return { x: box.left - view.left, y: box.top - view.top, width: box.width, height: box.height };
+        };
+        /** Where the sign of a thing would hang by itself, in the view (signs.js). */
+        function signBox(button) {
+            const sign = button.querySelector('.base-sign'), { x, y, width } = placeInView(button);
+            return { x: x + sign.offsetLeft - sign.offsetWidth / 2, y: y + sign.offsetTop, width: sign.offsetWidth, height: sign.offsetHeight, middle: x + width / 2 };
+        }
+        function showSign(button, seconds = SIGN_SECONDS, shift = shiftInto(signBox(button), scroller.clientWidth)) {
+            button.style.setProperty('--shift', `${shift}px`);
             button.classList.add('base-named');
             setTimeout(() => button.classList.remove('base-named'), seconds * 1000);
+        }
+
+        /** The names of all things in sight, as far as there is room for them. */
+        function showSigns(seconds) {
+            const buttons = [...things.values()], shifts = placeSigns(buttons.map(signBox), scroller.clientWidth, [placeInView(way), placeInView(purse)]);
+            buttons.forEach((button, i) => { if (shifts[i] !== null) showSign(button, seconds, shifts[i]); });
         }
 
         // ---------- the world ----------
@@ -299,7 +316,7 @@ export async function openBase({ berry = false } = {}) {
             const layers = [[clouds, SPEED.clouds], [islets, SPEED.islets], [near, SPEED.vines], [plants, SPEED.plants]].map(([node, speed]) => ({ node, speed }));
             for (const { node, speed } of layers) node.style.width = `${layerWidth(shown, wide, speed)}px`;
             islets.style.top = `${ISLETS_TOP * unit}px`;
-            near.style.top = `${58 * unit}px`;
+            near.style.top = `${76 * unit}px`; // among the tips of the turf, so they grow out from under it
             const across = (speed) => layerWidth(shown, wide, speed) / unit;
             const image = (node, address) => { const picture = new Image(); picture.alt = ''; picture.src = address; node.append(picture); };
             clouds.replaceChildren(...cloudSpots(across(SPEED.clouds)).map((spot, index) => {
@@ -695,7 +712,7 @@ export async function openBase({ berry = false } = {}) {
             scroller.scrollLeft = first.x * unit - scroller.clientWidth / 2;
         }
         watcher.observe(screen);
-        for (const button of things.values()) showSign(button, WELCOME_SECONDS);
+        showSigns(WELCOME_SECONDS);
         if (berry) tapThing('basket');
         screen.tabIndex = -1;
         screen.focus({ preventScroll: true });

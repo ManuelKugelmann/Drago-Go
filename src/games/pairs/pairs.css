@@ -22,8 +22,18 @@
     line-height: 1.1;
 }
 
-/* from behind: a star on every card */
-.game .pairs-card:not(.open)::after { content: '★'; color: #ffe2a0; font-size: 26px; }
+/* from behind: a dragon asleep under a star, printed in gold; without the picture the star is there alone */
+.game .pairs-card:not(.open)::after {
+    content: '★';
+    display: block;
+    width: min(100%, 84px);
+    margin: 0 auto;
+    padding-bottom: min(39%, 33px);
+    background: url(/art/kit/card-dragon.webp) 50% 100% / 100% auto no-repeat;
+    color: #ffe2a0;
+    font-size: 18px;
+    line-height: 17px;
+}
 .game .pairs-card.open { border-image: var(--frame-key); background: var(--paper) padding-box; }
 .game .pairs-card.open.pairs-answer { border-image: var(--frame-key-blue); background: #d3e8ee padding-box; }
 .game .pairs-card.open.found { border-image: var(--frame-key-good); background: #b5dc9a padding-box; }
