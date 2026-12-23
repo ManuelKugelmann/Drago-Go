@@ -21,12 +21,13 @@ import { loadArt, picture } from './art.js';
 import { chooseLevel } from './chooser.js';
 import { FAREWELL, GROWING } from './farewell.js';
 import { pathNextTo, pathTo } from './path.js';
+import { createCarried } from './carried.js';
 import { keyStep } from './steps.js';
 import { createWalk } from './walk.js';
 import { SAVE_VERSION, approach, complete, levelChoices, readIsland, restore, savedFinished, savedSecrets, savedStates, thingAt, withSecretTaken } from './rules.js';
 import { finaleChoice, mapPieces, mapPlaces, withKeepsake } from './story.js';
 import { createScene, drawScene, leaveScene, notePace, resizeScene, tileAt, useArt, wakeDragon } from './view.js';
-import { kitMark } from '../kit/kit.js';
+
 
 
 const TOP_GRADE = 13;
@@ -88,17 +89,13 @@ async function playLevel({ friend, grade, level }) {
     root.innerHTML = `
         <header class="adventure-header"><h2></h2><button type="button" class="adventure-close secondary">Zurück</button></header>
         <canvas class="adventure-map" tabindex="0" aria-label="Das Abenteuer. Tippe, wohin du laufen willst, oder nimm die Pfeiltasten."></canvas>
-        <ul class="adventure-bag" aria-label="Das hast du dabei">
-            <li>${kitMark('berry', island.theme === 'cave' ? '🫐' : '🍓')}<b data-count="berries"></b><small>Beeren</small></li>
-            <li>${kitMark('key', '🔑')}<b data-count="keys"></b><small>Schlüssel</small></li>
-            <li>${kitMark('gem', '💎')}<b data-count="gems"></b><small>Edel\u00adsteine</small></li>
-            <li>${kitMark('crystal', '✨')}<b data-count="placed"></b><small>im Schrein</small></li>
-        </ul>
+        <ul class="adventure-bag" aria-label="Das hast du dabei" hidden></ul>
+        <ol class="adventure-seats" hidden></ol>
         <div class="adventure-talk"><p role="status"></p><button type="button" class="adventure-do" hidden></button></div>`;
     const $ = (selector) => root.querySelector(selector);
     const canvas = $('.adventure-map'), doButton = $('.adventure-do');
     $('h2').textContent = (island.parts ?? island.name).replaceAll('|', '\u00ad');
-    const fit = () => { resizeScene(scene, canvas); draw(); };
+    const fit = () => { resizeScene(scene, canvas); carried.resized(); draw(); };
     const scene = createScene(fit, island, pictureOf(friend), daytime(new Date().getHours()));
 
     let asking = false, finished = false, story = false, held = null; // story: a piece of the story waits for its button; held: the arrow key that is down
@@ -111,12 +108,11 @@ async function playLevel({ friend, grade, level }) {
         doButton.hidden = !action;
         if (action) doButton.textContent = label;
     }
-    function showBag() {
-        for (const key of ['berries', 'keys', 'gems']) $(`[data-count="${key}"]`).textContent = state[key];
-        $('[data-count="placed"]').textContent = `${state.placed}/${island.gems}`;
-    }
+    const carried = createCarried(root, island);
+    const showBag = () => carried.show(state);
     function draw() {
         drawScene(scene, canvas, state, walking.pose(), walking.target());
+        carried.lay(scene, walking.pose(), finished);
     }
     const keep = () => quietly(update('adventure', {}, (all) => {
         const states = { ...savedStates(all?.[friend.id]) };

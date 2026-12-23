@@ -142,7 +142,9 @@ export function chooseLevel(places, friend, map, { at, picture }) {
                     const centre = Math.max(each.wide / 2 + 4, Math.min(width - each.wide / 2 - 4, (left + right) / 2));
                     const at = (below) => ({ left: centre - each.wide / 2, right: centre + each.wide / 2, top: below ? bottom - 4 : top + 4 - each.tall, bottom: below ? bottom - 4 + each.tall : top + 4 });
                     const free = (lies) => lies.top >= 0 && lies.bottom <= height && !taken.some((other) => overlap(lies, other));
-                    const over = at(false), under = at(true), lies = free(over) ? over : free(under) ? under : null;
+                    // (the summit's sign goes under it first: over it are its stars)
+                    const over = at(false), under = at(true), [first, second] = place.theme === 'summit' ? [under, over] : [over, under];
+                    const lies = free(first) ? first : free(second) ? second : null;
                     shown = Boolean(lies);
                     if (lies) {
                         taken.push(lies);
