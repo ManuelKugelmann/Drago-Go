@@ -3,7 +3,7 @@
 import './race.css';
 import { createGates, isWon, levelFor } from './rules.js';
 import { createRun, advance, board, place } from './sim.js';
-import { createScene, resizeScene, drawScene, react, easeQuality, EASED, QUESTION, questionTall } from './scene.js';
+import { allPainted, createScene, resizeScene, drawScene, react, easeQuality, EASED, QUESTION, questionTall } from './scene.js';
 import { attachInput } from './input.js';
 import { createPacer } from '../pace.js';
 import { closed } from '../../storage/learned.js';
@@ -15,6 +15,7 @@ const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell 
 const MAX_FRAME = 0.05;             // a longer gap (the tab was hidden) counts as this many seconds
 const SLOW_FRAME = 0.0235, WATCH = 45; // when this many frames take longer than that on average, fewer pixels are drawn
 const WARMING_UP = 1.5;             // seconds at the start that say nothing: the dragons are still being painted
+const HOVER = 1500;                 // ms at most that they hover at the start while the dragons are painted
 const LETTERS = [34, 29, 25, 22, 19, 17]; // px: the question is written as large as its box allows
 const SAMPLE = 'Welches Wort? 1234567890 + − · : = äöüß'; // signs the questions are made of
 const PLACES = ['', 'Erster', 'Zweiter', 'Dritter', 'Vierter'];
@@ -39,6 +40,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     const canvas = $('canvas'), ctx = canvas.getContext('2d', { alpha: false }), question = $('.race-question'), dots = [...$('.race-gates').children];
     say('Gleich geht es los!');
 
+    let hovering = 0; // until when, ms
     let scene = null, shown = '', standing = 0, slow = 0, frames = 0, eased = 0, warm = 0;
     const box = { wide: 0, left: -1, top: -1 }; // the question's box as it stands
     const pacer = createPacer(MAX_FRAME), noteGap = watchSpeed('race');
@@ -112,6 +114,13 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         if (!canvas.isConnected) return sizes.disconnect(); // the game was closed
         const dt = pacer.due(ms);
         if (dt === null) return requestAnimationFrame(frame); // the screen offers more pictures than the flight needs
+        hovering ||= ms + HOVER;
+        if (ms < hovering && !allPainted(scene)) { // unpacking their pictures takes a slow phone long moments: not in full flight
+            drawScene(ctx, scene, run, dt);
+            placeQuestion();
+            return requestAnimationFrame(frame);
+        }
+        hovering = 1; // they are off
         advance(run, dt);
         drawScene(ctx, scene, run, dt);
         for (const note of run.notes.splice(0)) hear(note);

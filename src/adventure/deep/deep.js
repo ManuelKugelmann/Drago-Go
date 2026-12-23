@@ -12,7 +12,7 @@ import { lookOf, speck, tileFor } from '../look.js';
 import { passable, thingAt } from '../rules.js';
 import { drawStandingTile } from '../standing.js';
 import { drawThing } from '../things.js';
-import { asideFrom, eyeOn, horizonOf, screenOf, slantOf, tileUnder } from './eye.js';
+import { asideFrom, eyeOn, horizonOf, screenOf, slantOf, tileUnder, uprightTall } from './eye.js';
 import { BEYOND, HEIGHT, crownsOf, groundOf, heightAt, layerOf, sheetOf, sidesOf, topOf } from './land.js';
 import { FLAT, UPRIGHT, flatPicture, foamPicture, groundPicture, plainPicture, ringPicture, shadePicture, shadowPicture, uprightPicture } from './pictures.js';
 import { drawSky, drawStars } from './sky.js';
@@ -21,7 +21,7 @@ import { LIVING } from './walker.js';
 const RATIO = { full: 2, light: 1.25 };
 const PIECE_PX = { full: 192, light: 128 }; // a thing's own picture
 const SHARED_PX = 256; // trees and rocks: one picture for all of a kind, with smaller copies for far away
-const tallerAt = (up) => 1 / Math.cos(slantOf(up)); // seen from above everything upright looks shorter; pictures keep their shape
+
 const FUNKEL = { up: 0.72, at: 0.45 }; // so many tiles it flies up in the flat view; here to this share of the way to the horizon
 const CROWNS = { thicket: 0.55, rock: 0.1 }; // share of the wood or rock around a level on which a tree or a stone stands
 const WALL_SIDE = { tint: [0.72, 0.72, 0.78], rim: [[1.1, 1.1, 1.1], 0.05] }; // its front is the wall's own picture, darker, with a lit edge on top
@@ -50,7 +50,8 @@ export function createDeep(scene, { lost, ready }) {
     const plain = plainPicture(), shown = new Map(), upright = new Map(), standing = scene.pieces.filter(({ piece }) => piece.standing).map(({ piece }) => piece);
     if (look.closed) standing.push(...crownsOf(island, lie, (x, y) => speck(x, y, 11), CROWNS[look.closed]).map((tile) => ({ ...tile, kind: island.rocks === 'crystal' ? 'crystal' : 'tree' })));
     let waits = setTimeout(() => { waits = null; ready(); }, PATIENCE);
-    let waved = false, aside = 0, stepped = 0, taller = tallerAt(0), size = null, view = null, drawn = null, dressed = null; // drawn: the state in the picture; dressed: the pictures the ground was made with
+    let waved = false, aside = 0, stepped = 0, size = null, view = null, drawn = null, dressed = null; // drawn: the state in the picture; dressed: the pictures the ground was made with
+    let stoodFor = ''; // the eye the upright pictures were last given their height for
 
     function dress() {
         dressed = scene.art;
@@ -84,10 +85,11 @@ export function createDeep(scene, { lost, ready }) {
     // between two tiles something stands as far back as on the one with a wall in front
     const footAt = ({ x, y }) => y + Math.min(...[Math.floor, Math.ceil].map((side) => footOf(side(x), side(y)) - side(y)));
 
-    // An upright picture on its tile.
+    // An upright picture on its tile, as tall as its row needs to keep its shape (uprightTall).
     function stand(key, { x, y }, picture, shared = false) {
+        const at = [x + 0.5, heightAt(heightOf, x + 0.5, y + 0.5), footAt({ x, y })];
         upright.set(key, { x, y, picture, shared });
-        stage.sheet(key, { at: [x + 0.5, heightAt(heightOf, x + 0.5, y + 0.5), footAt({ x, y })], width: UPRIGHT.wide, height: UPRIGHT.tall * taller, picture, shared });
+        stage.sheet(key, { at, width: UPRIGHT.wide, height: uprightTall(view, at, UPRIGHT.tall), picture, shared });
     }
 
     // Trees and rocks never change; all of a kind share a picture.
@@ -149,12 +151,12 @@ export function createDeep(scene, { lost, ready }) {
         stage.move('shadow', [x, y + LIFT * 2, dragon.y + 0.72]);
         const living = scene.walker?.picture();
         if (living?.width) {
-            stage.sheet('dragon', { at: [x, y + dragon.hop * HOP.living, z], width: LIVING.wide, height: LIVING.tall * taller, below: 1 - LIVING.floor - 0.04, picture: living });
+            stage.sheet('dragon', { at: [x, y + dragon.hop * HOP.living, z], width: LIVING.wide, height: uprightTall(view, [x, y, z], LIVING.tall), below: 1 - LIVING.floor - 0.04, picture: living });
             stage.repaint('dragon');
             return;
         }
         if (!wide || !high) return; // the fallback picture is still loading
-        stage.sheet('dragon', { at: [x, y + dragon.hop * HOP.still, z], width: DRAGON * dragon.facing, height: DRAGON * high / wide * taller, below: 0.06, picture });
+        stage.sheet('dragon', { at: [x, y + dragon.hop * HOP.still, z], width: DRAGON * dragon.facing, height: uprightTall(view, [x, y, z], DRAGON * high / wide), below: 0.06, picture });
         stage.repaint('dragon'); // it may have painted itself since
     }
 
@@ -175,13 +177,14 @@ export function createDeep(scene, { lost, ready }) {
             if (waits !== null) return drawSky(ctx, size, 0, look.air, 0);
             const up = scene.ending ? gazeAt(scene.ending.seconds) : 0;
             drawn = state;
+            view = eyeOn(island, { x: dragon.x + 0.5, z: dragon.y + 0.5 }, size, up);
             if (dressed !== scene.art) dress();
-            if (taller !== tallerAt(up)) {
-                taller = tallerAt(up);
+            const eye = `${view.eye[1]} ${view.eye[2]} ${view.forward[1]}`; // sideways the eye changes no height
+            if (stoodFor !== eye) {
+                stoodFor = eye;
                 for (const [key, { x, y, picture, shared }] of upright) stand(key, { x, y }, picture, shared);
             }
             dressThings(state);
-            view = eyeOn(island, { x: dragon.x + 0.5, z: dragon.y + 0.5 }, size, up);
             if (scene.ending) dragon = makeRoom(state, dragon);
             dragon = { ...dragon, x: dragon.x + stepAside(state, target) };
             dressDragon(dragon);

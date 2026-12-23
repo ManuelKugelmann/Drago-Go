@@ -7,7 +7,7 @@ import { preparePlants } from './art.js';
 import { prepareGround } from './ground.js';
 import { prepareBackdrop, drawBackdrop } from './backdrop.js';
 import { prepareGate, prepareBoards, ARCH, GATE_WIDE, GATE_TALL } from './gates.js';
-import { prepareFlier, drawFlier, paintOne } from './flier.js';
+import { prepareFlier, drawFlier, paintOne, settled } from './flier.js';
 import { prepareEffects, cheer, soften, catchSpark, drawWind, drawBits } from './effects.js';
 import { createView, follow, layOut, project, farthest, drawGround, drawStanding, BEHIND } from './course.js';
 import { laneX, LANE } from './track.js';
@@ -81,6 +81,9 @@ export function easeQuality(scene, canvas) {
     sharpen(scene, canvas);
     return true;
 }
+
+/** Whether every dragon is painted; until then each drawScene paints one more picture. */
+export const allPainted = (scene) => settled(scene.fliers);
 
 /** What just happened, for the eye. */
 export function react(scene, note, run) {

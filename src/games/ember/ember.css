@@ -1,6 +1,5 @@
 /* "Funkenfluss": the valley fills the whole screen, title and words lie on it. */
-.game:has(.ember) .game-head, .game:has(.ember) .game-say { position: relative; z-index: 1; pointer-events: none; }
-.game:has(.ember) .game-close { pointer-events: auto; }
+.game:has(.ember) .game-head, .game:has(.ember) .game-say { position: relative; z-index: 1; }
 .game:has(.ember) .game-say {
     min-height: 2.7em; /* two lines, so the task under it stays where it is */
     line-height: 1.35;

@@ -21,8 +21,9 @@ const TURNING = 0.14;     // seconds over which one view gives way to the other
 // Orders the painted pictures of the wing beat: from behind, and for a dragon that changes lanes from half behind.
 function orderPainted(flier, dragon, span, aside) {
     if (!isPainted(dragon)) return;
+    flier.awaited = true;
     Promise.all([sheetOf(dragon).ready, turnsOf(dragon)]).then(([worked, views]) => {
-        if (!worked || !views) return;
+        if (!worked || !views) { flier.awaited = false; return; }
         const tall = tallOf(dragon.growth), size = Math.ceil(span / (PAINTED.wide * tall) / Math.min(2, window.devicePixelRatio || 1));
         const strip = (view) => [view, dragonStripSteps(dragon, size, { view, action: 'fly', frames: BEATS, growth: dragon.growth, mood: 'happy' })];
         flier.tall = tall;
@@ -38,8 +39,11 @@ export function paintOne(fliers) {
     if (strip.next()) return;
     flier.coming.shift();
     (flier.painted ??= {})[view] = strip.canvas;
-    if (!flier.coming.length) { flier.coming = null; flier.stock.width = 0; } // the drawn ones are given back
+    if (!flier.coming.length) { flier.coming = null; flier.awaited = false; flier.stock.width = 0; } // the drawn ones are given back
 }
+
+/** Whether all of them look as they will throughout the flight. */
+export const settled = (fliers) => fliers.every((flier) => !flier.awaited);
 
 function drawPainted(ctx, flier, picture, column, span, mirrored) {
     const cell = picture.width / BEATS, side = span / (PAINTED.wide * flier.tall);
@@ -66,7 +70,7 @@ export function prepareFlier(dragon, span, turns) {
     tinted.filter = individual(dragon, dragon.growth).filter;
     tinted.drawImage(plain, 0, 0);
     plain.width = 0;
-    const flier = { stock, width, height, turns, middle: [PAD - BACK_BOX.left * scale, PAD - BACK_BOX.top * scale], span, coming: null, painted: null, tall: 1, aside: false, turned: 0 };
+    const flier = { stock, width, height, turns, middle: [PAD - BACK_BOX.left * scale, PAD - BACK_BOX.top * scale], span, coming: null, awaited: false, painted: null, tall: 1, aside: false, turned: 0 };
     orderPainted(flier, dragon, span, turns.length > 1);
     return flier;
 }

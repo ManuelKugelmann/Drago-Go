@@ -4,6 +4,7 @@ import './ride.css';
 import { ROWS, NEEDED, defaultRow, isWon, advice } from './rules.js';
 import { atFork } from './track.js';
 import { createRun, advance } from './sim.js';
+import { createPainter } from './painted.js';
 import { createScene, resizeScene, drawScene } from './scene.js';
 import { attachInput } from './input.js';
 import { themeFor } from './themes.js';
@@ -20,6 +21,8 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
     const root = document.createElement('div');
     root.className = 'ride';
     stage.append(root);
+    // made ready while the child picks a row: unpacking pictures would stop the first moment of the ride
+    const theme = themeFor(friend.category), painting = createPainter(theme), rider = dragonImage(friend, 96, { growth: friend.growth });
     let row = memory.row ?? defaultRow(grade, random); // "Nochmal" keeps the row the child chose
 
     function menu() {
@@ -65,7 +68,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d');
         const way = root.querySelector('.ride-way span'), count = root.querySelector('.ride-count'), fork = root.querySelector('.ride-fork');
         const run = createRun({ row, grade, random });
-        const scene = createScene(themeFor(friend.category), dragonImage(friend, 96, { growth: friend.growth }));
+        const scene = createScene(theme, rider, painting);
         const poll = attachInput(canvas, run);
         const pacer = createPacer(MAX_FRAME), pace = createDevicePace('ride'); // a phone that cannot keep up gets fewer pixels
         const fit = () => resizeScene(scene, canvas, RATIOS[pace.level]);
