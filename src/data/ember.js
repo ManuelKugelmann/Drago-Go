@@ -25,6 +25,26 @@ export const SPREAD_WHEN = { line: 0.12, tired: 0.05 }; // a lane's line this ne
 export const STREAK_BONUS = 0.2; // so much more for every right gate in a row before this one …
 export const STREAK_MOST = 3; // … counted up to this many
 
+// The power of the dragon (names in powers.js): after POWER_NEEDS right gates it is ready, and the child sets it off
+// when it likes. seconds: how long it lasts in the lanes – it waits and rests while gates stand.
+//   ice      – the grey sends nothing, and its fluff stands still in the air
+//   fire     – every spark of the river counts `times` as much in the lanes
+//   water    – the river flows up all lanes at once, `times` as much in all
+//   forest   – tendrils hold the fluff of the lane the river is in
+//   desert   – a wind blows away all fluff that is in the air, and what comes after it for a moment
+//   mountain – a rock before the sun: no fluff lands on it, and no line stands lower than `least`
+// The strengths are small on purpose and measured against each other (tests/games-ember-flow.test.mjs): a child that
+// guesses and taps the power wins as seldom as before, and a child that knows is asked nearly as many tasks.
+export const POWER_NEEDS = 3;
+export const EMBER_POWERS = {
+    ice: { seconds: 2 },
+    fire: { seconds: 2, times: 2 }, // the line of EMBER_TEXT.power.fire says "doppelt"
+    water: { seconds: 2.5, times: 2.4 },
+    forest: { seconds: 3 },
+    desert: { seconds: 1 },
+    mountain: { seconds: 5, least: 0.25 },
+};
+
 // The shape of a spark by the dragon's category (drawn in src/games/ember/sprites.js).
 export const SPARK_SHAPES = { ice: 'crystal', desert: 'star', forest: 'leaf', water: 'drop', fire: 'flame', mountain: 'gem' };
 
@@ -41,6 +61,15 @@ export const EMBER_TEXT = {
     wrong: (solution) => `Hoppla, das war ein Flusentor. ${solution}`,
     skipped: (solution) => `Das war knifflig. ${solution}`,
     solution: (answer) => `Richtig ist: ${answer}.`,
+    power: {
+        ready: (word) => `Der Knopf leuchtet! Tippe ihn an: ${word}!`,
+        ice: 'Eishauch! Die Flusen stehen kurz still.',
+        fire: 'Feuerkraft! Jeder Funke zählt jetzt doppelt.',
+        water: 'Wasserwelle! Die Funken fließen überall hinauf.',
+        forest: 'Rankengriff! Hier halten Ranken die Flusen fest.',
+        desert: 'Wüstenwind! Er pustet alle Flusen weg.',
+        mountain: 'Felsenschild! Die Sonne bleibt eine Weile munter.',
+    },
     cloud: 'Eine Flusenwolke! Lenk die Funken drauf!',
     caught: 'Puff! Aus Flusen wird Licht!',
     tired: 'Oh, Flusen auf der Sonne! Sie wird müde. Schieb die Flusen weg!',

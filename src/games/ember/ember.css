@@ -158,6 +158,62 @@
 .ember-strip { position: absolute; left: 22px; bottom: -11px; width: 123px; height: 123px; overflow: hidden; }
 @keyframes ember-strip { to { transform: translateX(-100%); } }
 
+/* The dragon's power: a round button in the corner beside the sun (layout.js places it). Its ring fills with right
+   gates; lit, it waits for a tap; while the power works, the ring runs down. */
+.ember-power {
+    position: absolute;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 36%, color-mix(in srgb, var(--ember) 62%, #fff), var(--ember) 62%, color-mix(in srgb, var(--ember) 62%, #1d2348));
+    box-shadow: 0 3px 0 rgb(20 24 50 / 0.5);
+    opacity: 0.62;
+    filter: saturate(0.4);
+    transition: opacity 0.3s, filter 0.3s;
+}
+.ember-power-ring {
+    position: absolute;
+    inset: -5px;
+    border-radius: 50%;
+    background: conic-gradient(#fff1bd calc(var(--fill, 0) * 1turn), rgb(255 248 230 / 0.3) 0);
+    mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+}
+.ember-power-sign { position: absolute; inset: 9%; width: 82%; height: 82%; filter: drop-shadow(0 1px 1px rgb(30 30 70 / 0.45)); }
+.ember-power.ready, .ember-power.waits, .ember-power.runs { opacity: 1; filter: none; }
+.ember-power.ready { animation: ember-lit 0.9s ease-in-out infinite alternate; }
+.ember-power.waits, .ember-power.runs { box-shadow: 0 3px 0 rgb(20 24 50 / 0.5), 0 0 16px 4px var(--ember); }
+@keyframes ember-lit {
+    from { scale: 1; box-shadow: 0 3px 0 rgb(20 24 50 / 0.5), 0 0 10px 2px var(--ember); }
+    to { scale: 1.12; box-shadow: 0 3px 0 rgb(20 24 50 / 0.5), 0 0 22px 9px var(--ember); }
+}
+.ember-word { font-size: 30px; text-shadow: 0 2px 0 rgb(26 32 74 / 0.9), 0 0 14px var(--ember); }
+
+/* What the power does lies over the valley as a veil while it works (data-power on the valley, ember.js). */
+.ember-veil { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+.ember[data-power]:not([data-power=""]) .ember-veil { opacity: 1; }
+.ember[data-power="ice"] .ember-veil { background: linear-gradient(rgb(196 234 255 / 0.5), rgb(196 234 255 / 0.16) 55%, transparent 80%); }
+.ember[data-power="fire"] .ember-veil { background: radial-gradient(ellipse 80% 62% at 50% 100%, rgb(255 150 70 / 0.5), transparent 70%); }
+.ember[data-power="water"] .ember-veil { background: linear-gradient(0deg, rgb(96 176 244 / 0.42), rgb(96 176 244 / 0.14) 60%, transparent 85%); }
+.ember[data-power="forest"] .ember-veil {
+    top: var(--ask-top, 0px); /* from the task down: the name of the game stays clear */
+    left: calc(var(--power-lane, 1) * 100% / 3);
+    right: auto;
+    width: 33.4%;
+    background: repeating-linear-gradient(98deg, rgb(64 150 78 / 0.5) 0 3px, transparent 3px 19px), linear-gradient(rgb(128 208 122 / 0.5), rgb(128 208 122 / 0.12) 70%, transparent);
+}
+.ember[data-power="desert"] .ember-veil {
+    background: linear-gradient(100deg, transparent 32%, rgb(252 222 160 / 0.6) 50%, transparent 68%) 0 0 / 300% 100% no-repeat;
+    animation: ember-wind 1s linear;
+}
+@keyframes ember-wind { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.ember[data-power="mountain"] .ember-veil { /* a low rock before the sun, where the lanes end */
+    inset: calc(var(--low-y, 70%) - 32px) 7% auto;
+    height: 42px;
+    border-radius: 50% 50% 16px 16px / 90% 90% 16px 16px;
+    background: linear-gradient(#cdc0b6, #93857b);
+    box-shadow: inset 0 4px 0 #e6dcd3, 0 4px 10px rgb(0 0 0 / 0.35);
+}
+
 /* The first time: a finger shows how to pull the river. */
 .ember-hand {
     position: absolute;
@@ -182,5 +238,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     .ember-hand { animation-duration: 6s; }
+    .ember-power.ready { animation-duration: 2.4s; }
+    .ember[data-power="desert"] .ember-veil { animation: none; background-position: 50% 0; }
     .ember-ask, .ember-gate { animation: none; }
 }

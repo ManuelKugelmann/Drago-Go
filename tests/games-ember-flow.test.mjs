@@ -2,8 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CLOUD, COLUMNS, EMBER, FLUFF, LANE, LANES, LINE_LOW, PACKETS, createFlow, laneLine, laneOf, laneX, lineAt, lineY, meanLine, moveFlow, send } from '../src/games/ember/flow.js';
-import { ASKED, GATE_PLACES, SOURCE, START_LINE, STEP, TIRED, advance, createRound, feed, flying, giftFor, holding, riverFlow, steer } from '../src/games/ember/sim.js';
-import { GATE_SIZE, gateAt, keptOnScreen, layoutOf, screenY, valleyY } from '../src/games/ember/layout.js';
+import { ASKED, GATE_PLACES, POWER_WAIT, SOURCE, START_LINE, STEP, TIRED, advance, createRound, feed, flying, giftFor, holding, riverFlow, steer, usePower } from '../src/games/ember/sim.js';
+import { EMBER_POWERS, EMBER_TEXT, POWER_NEEDS } from '../src/data/ember.js';
+import { POWERS } from '../src/data/powers.js';
+import { CATEGORIES } from '../src/data/dragons.js';
+import { GATE_SIZE, gateAt, keptOnScreen, layoutOf, powerAt, screenY, valleyY } from '../src/games/ember/layout.js';
 import { LAST_LEVEL, createPace } from '../src/games/pace.js';
 import { seeded } from './seeded.mjs';
 
@@ -19,13 +22,15 @@ const farthest = (round) => lines(round).reduce((best, line, lane, all) => (line
  * picks the right gate in `skill` of the sets (1/3 = guesses). moves: 'sweeps' – a child that looks at the valley every
  * second or two, goes to a lane where the fluff has reached the sun, and otherwise leads the river and what a gate
  * gives up the lane that was farthest; 'still' – one that only ever taps gates.
+ * power: the kind of its dragon; uses: 'at once' – it taps the power the moment it is ready, 'never' – it leaves it.
  */
-function play(kind, { subject = 'math', grade = 3, seed = 1, skill = 0.85, moves = 'sweeps', prepare, watch } = {}) {
-    const chance = seeded(seed * 7919 + 11), round = createRound({ subject, grade, random: seeded(seed) });
+function play(kind, { subject = 'math', grade = 3, seed = 1, skill = 0.85, moves = 'sweeps', prepare, watch, power, uses = 'at once' } = {}) {
+    const chance = seeded(seed * 7919 + 11), round = createRound({ subject, grade, random: seeded(seed), power });
     prepare?.(round);
     let plan = null, wait = 0, look = 0, home = 1, most = 0, low = 1, peak = START_LINE, drop = 0, tired = 0;
     while (!round.done) {
         assert.ok(round.t < 900, 'a round comes to an end');
+        if (uses === 'at once') usePower(round);
         if (kind === 'blind') {
             wait -= STEP;
             if (wait <= 0) {
@@ -61,7 +66,7 @@ function play(kind, { subject = 'math', grade = 3, seed = 1, skill = 0.85, moves
         drop = Math.max(drop, peak - line);
         tired = Math.max(tired, round.tired);
     }
-    return { won: round.won, t: round.t, right: round.right, asked: round.asked, ending: round.ending, most, low, drop, tired, river: riverFlow(round), line: meanLine(round.flow) };
+    return { won: round.won, t: round.t, right: round.right, asked: round.asked, ending: round.ending, most, low, drop, tired, river: riverFlow(round), line: meanLine(round.flow), used: round.power.used };
 }
 // other children in every grade and subject, but always the same ones
 const many = (kind, count, options) => Array.from({ length: count }, (_, i) => play(kind, { ...options, seed: i + 1 + (options.grade ?? 0) * 1000 + (options.subject ?? '').length * 20000 }));
@@ -354,6 +359,223 @@ test('a child that only taps the gates and never leads the river wins as well; i
     assert.ok(share(all, (each) => each.tired > 0.05) >= 0.5, `the fluff reaches the sun when nobody looks after the lanes: ${share(all, (each) => each.tired > 0.05)}`);
 });
 
+// ---- the dragon's power ----
+
+const KINDS = Object.keys(EMBER_POWERS);
+const mean = (list, of) => list.reduce((sum, each) => sum + of(each), 0) / list.length;
+const inAir = (round, kinds) => { let count = 0; for (let i = 0; i < round.flow.top; i++) if (kinds.includes(round.flow.kind[i])) count += 1; return count; };
+const heights = (round, lane) => { const all = []; for (let i = 0; i < round.flow.top; i++) if (round.flow.kind[i] === FLUFF && (lane === undefined || laneOf(round.flow.x[i]) === lane)) all.push(round.flow.y[i]); return all; };
+/** A round that has run for a while with the river in the middle lane, and whose power is ready. */
+function readied(kind, seconds = 12) {
+    const round = createRound({ subject: 'math', grade: 3, random: seeded(5), power: kind });
+    steer(round, laneX(1));
+    round.next = 1e9; // no gates come in between
+    round.untouched = 0;
+    for (let t = 0; t < seconds; t += STEP) { round.untouched = 0; advance(round, STEP); }
+    round.power.ready = true;
+    round.notes.length = 0;
+    return round;
+}
+const run = (round, seconds) => { for (let t = 0; t < seconds - 1e-9; t += STEP) { round.untouched = 0; advance(round, STEP); } };
+
+test('every kind of dragon has a power: a word, what it does in the valley, and a line for the child', () => {
+    assert.deepEqual(Object.keys(POWERS).sort(), Object.keys(CATEGORIES).sort());
+    assert.deepEqual(KINDS.sort(), Object.keys(CATEGORIES).sort());
+    for (const kind of KINDS) {
+        assert.ok(POWERS[kind].word && POWERS[kind].can.length <= 60, kind);
+        assert.ok(EMBER_POWERS[kind].seconds > 0, kind);
+        assert.ok(EMBER_TEXT.power[kind].startsWith(`${POWERS[kind].word}!`) && EMBER_TEXT.power[kind].length <= 61, kind);
+        assert.ok(EMBER_TEXT.power.ready(POWERS[kind].word).length <= 61, kind);
+    }
+    assert.equal(createRound({ subject: 'math', grade: 3, random: seeded(1), power: 'moon' }).power.kind, null, 'an unknown kind has none');
+});
+
+test('the power is ready after right gates, waits for its tap, and is not earned twice', () => {
+    const round = createRound({ subject: 'math', grade: 3, random: seeded(3), power: 'ice' });
+    steer(round, 0.5);
+    assert.equal(usePower(round), false, 'nothing to use at the start');
+    const ready = [];
+    for (let gates = 1; gates <= POWER_NEEDS + 2; gates++) {
+        while (!round.gates) advance(round, STEP);
+        feed(round, round.gates.right);
+        while (round.gates) advance(round, STEP);
+        ready.push(round.power.ready);
+        if (round.done) break;
+    }
+    assert.deepEqual(ready.slice(0, POWER_NEEDS), [...Array(POWER_NEEDS - 1).fill(false), true]);
+    assert.ok(ready.every((each, i) => i < POWER_NEEDS - 1 || each), 'it waits');
+    assert.equal(round.notes.filter((note) => note.type === 'ready').length, 1, 'told once');
+    assert.equal(round.power.earned, POWER_NEEDS, 'more right gates are not saved up while it waits');
+    // a finger that was on its way to the lane when the button lit does not set it off
+    const fresh = createRound({ subject: 'math', grade: 3, random: seeded(3), power: 'ice' });
+    steer(fresh, 0.5);
+    while (!fresh.power.ready) {
+        if (fresh.gates && fresh.feeding < 0) feed(fresh, fresh.gates.right);
+        advance(fresh, STEP);
+    }
+    assert.equal(usePower(fresh), false, 'not in its first moment');
+    assert.equal(fresh.power.ready, true);
+    for (let t = 0; t < POWER_WAIT + 2 * STEP; t += STEP) advance(fresh, STEP);
+    assert.equal(usePower(fresh), true);
+    assert.equal(usePower(round), true);
+    assert.deepEqual([round.power.ready, round.power.earned, round.power.used], [false, 0, 1]);
+    assert.equal(usePower(round), false, 'one tap, one power');
+    if (!round.done) {
+        advance(round, STEP);
+        assert.equal(round.power.now, 'ice');
+    }
+    // wrong gates bring nothing
+    const other = createRound({ subject: 'math', grade: 3, random: seeded(4), power: 'fire' });
+    steer(other, 0.5);
+    while (!other.done) {
+        if (other.gates && other.feeding < 0) feed(other, (other.gates.right + 1) % 3);
+        other.untouched = 0;
+        advance(other, STEP);
+    }
+    assert.deepEqual([other.right, other.power.earned, other.power.ready], [0, 0, false]);
+});
+
+test('a round in which the power is never tapped runs exactly as one without a power', () => {
+    for (const [i, kind] of KINDS.entries()) {
+        const options = { grade: 2 + i * 2, seed: 40 + i, skill: 0.8, moves: i % 2 ? 'still' : 'sweeps' };
+        const { used, ...with_ } = play('knows', { ...options, power: kind, uses: 'never' }), { used: none, ...without } = play('knows', options);
+        assert.deepEqual(with_, without, kind);
+        assert.deepEqual([used, none], [0, 0]);
+    }
+});
+
+test('the power belongs to the lanes: tapped during a task it waits until the gates have gone, and it rests when new ones come', () => {
+    for (const kind of KINDS) {
+        const round = readied(kind), twin = readied(kind); // the twin's child does not tap
+        for (const each of [round, twin]) {
+            each.next = 0;
+            advance(each, STEP);
+        }
+        assert.ok(round.gates && holding(round), kind);
+        assert.equal(usePower(round), true, kind);
+        run(round, 3);
+        run(twin, 3);
+        assert.deepEqual([round.power.wanted, round.power.left, round.power.now], [true, 0, null], `${kind} waits`);
+        assert.deepEqual([lines(round), round.tired, inAir(round, [FLUFF, CLOUD])], [lines(twin), twin.tired, inAir(twin, [FLUFF, CLOUD])], `${kind}: reading is as it was, the tap gives nothing yet`);
+        feed(round, round.gates.right);
+        while (round.gates) { advance(round, STEP); assert.equal(round.power.now, null, `${kind}: not while the gate is filled`); }
+        advance(round, STEP);
+        assert.deepEqual([round.power.now, round.power.wanted], [kind, false], `${kind} starts when the gates have gone`);
+        assert.ok(round.notes.some((note) => note.type === 'power' && note.kind === kind));
+        // new gates: what is left of it rests
+        run(round, 0.5);
+        round.next = 0;
+        advance(round, STEP);
+        const left = round.power.left;
+        assert.ok(round.gates && left > 0, kind);
+        run(round, 2);
+        assert.deepEqual([round.power.left, round.power.now], [left, null], `${kind} rests`);
+    }
+});
+
+test('ice: the grey sends nothing and its fluff stands still, then it goes on', () => {
+    const round = readied('ice'), before = heights(round), lines0 = lines(round);
+    assert.ok(before.length > 10);
+    usePower(round);
+    run(round, EMBER_POWERS.ice.seconds - 0.1);
+    const frozen = heights(round);
+    assert.deepEqual(frozen.slice(0, 5), before.filter((y) => frozen.includes(y)).slice(0, 5), 'fluff in the air has not moved');
+    assert.ok(frozen.length <= before.length, 'none came');
+    assert.ok(lines(round).every((line, lane) => line >= lines0[lane] - 1e-6), 'no line fell');
+    assert.ok(lines(round)[1] > lines0[1] + 0.1, `the river pushes on alone: ${lines0[1]} -> ${lines(round)[1]}`);
+    run(round, 1.5);
+    assert.equal(round.power.now, null);
+    assert.ok(round.notes.some((note) => note.type === 'spent'));
+    assert.ok(heights(round).some((y) => !frozen.includes(y)), 'the fluff moves again');
+});
+
+test('fire: every spark of the river counts for more in the lanes', () => {
+    const plain = readied('fire'), strong = readied('fire');
+    usePower(strong);
+    const through = [plain, strong].map((round) => { const start = round.woken + lines(round)[1] * 1000; run(round, EMBER_POWERS.fire.seconds); return round.woken + lines(round)[1] * 1000 - start; });
+    assert.ok(through[1] > through[0] + 20, `${through}`);
+    run(strong, 0.1);
+    assert.equal(strong.power.now, null, 'and then it is over');
+});
+
+test('water: the river flows up all lanes at once', () => {
+    const plain = readied('water'), wide = readied('water'), before = lines(wide);
+    usePower(wide);
+    run(plain, EMBER_POWERS.water.seconds + 0.8);
+    run(wide, EMBER_POWERS.water.seconds + 0.8);
+    for (const lane of [0, 2]) assert.ok(lines(wide)[lane] > lines(plain)[lane] + 0.05, `lane ${lane}: ${lines(plain)[lane]} without, ${lines(wide)[lane]} with (${before[lane]} before)`);
+});
+
+test('forest: tendrils hold the fluff of the lane the river is in, the other lanes go on', () => {
+    const round = readied('forest'), mine = heights(round, 1), others = heights(round, 0);
+    usePower(round);
+    run(round, 1);
+    assert.equal(round.power.lane, 1);
+    assert.deepEqual(heights(round, 1).slice(0, 4), mine.filter((y) => heights(round, 1).includes(y)).slice(0, 4), 'held');
+    assert.ok(heights(round, 0).some((y) => !others.includes(y)), 'the fluff of the next lane moves');
+});
+
+test('desert: the wind takes all fluff out of the air, and a cloud with it', () => {
+    const round = readied('desert');
+    round.cloud.left = 5;
+    assert.ok(inAir(round, [FLUFF, CLOUD]) > 10);
+    const sparks = inAir(round, [EMBER]);
+    usePower(round);
+    advance(round, STEP);
+    assert.equal(inAir(round, [FLUFF, CLOUD]), 0);
+    assert.ok(inAir(round, [EMBER]) >= sparks - 3, 'the sparks stay');
+    assert.equal(round.cloud.left, 0);
+    run(round, EMBER_POWERS.desert.seconds - 0.1);
+    assert.equal(inAir(round, [FLUFF, CLOUD]), 0, 'and it blows for a moment');
+    run(round, 1.2);
+    assert.ok(inAir(round, [FLUFF]) > 3, 'then the grey sends fluff again');
+});
+
+test('mountain: a rock before the sun – it wakes at once, no fluff lands on it, no line stands low', () => {
+    const round = readied('mountain', 25); // the two lanes without the river have long reached the sun
+    assert.ok(lines(round)[0] < 0.02 && round.tired > 0.2, `${lines(round)}, tired ${round.tired}`);
+    usePower(round);
+    advance(round, STEP);
+    assert.equal(round.tired, 0);
+    for (let t = 0; t < EMBER_POWERS.mountain.seconds - 0.1; t += STEP) {
+        run(round, STEP);
+        assert.ok(round.tired === 0 && Math.min(...round.flow.line) >= EMBER_POWERS.mountain.least - 1e-6, `at ${t} s`);
+    }
+    run(round, 20);
+    assert.ok(round.tired > 0.1, 'when the rock has gone, the lanes want looking after again');
+});
+
+test('right answers go on deciding: who guesses or moves blindly and taps the power at once wins as seldom as before, who does nothing never', () => {
+    const won = (results) => share(results, (each) => each.won);
+    const guessed = {}, blind = [];
+    for (const kind of KINDS) {
+        guessed[kind] = GRADES.flatMap((grade) => many('knows', 5, { grade, skill: 1 / 3, moves: grade % 2 ? 'still' : 'sweeps', power: kind }));
+        blind.push(...GRADES.flatMap((grade) => many('blind', 2, { grade, power: kind })));
+        assert.ok(won(guessed[kind]) <= 0.2, `${kind}: ${won(guessed[kind])}`);
+        for (const result of many('idle', 2, { grade: 4, power: kind })) assert.deepEqual([result.won, result.used], [false, 0], kind);
+    }
+    const all = Object.values(guessed).flat();
+    assert.ok(won(all) <= 0.13, `guessing with a power: ${won(all)}`);
+    assert.ok(mean(all, (each) => each.used) > 0.3, 'they did use it');
+    assert.ok(won(blind) <= 0.06, `blind with a power: ${won(blind)}`);
+});
+
+test('no kind of dragon is clearly stronger than another, and a child that knows is still asked its tasks', () => {
+    const won = (results) => share(results, (each) => each.won);
+    const half = (power) => GRADES.flatMap((grade) => many('knows', 6, { grade, skill: 0.6, moves: grade % 2 ? 'sweeps' : 'still', power }));
+    const good = (power) => GRADES.flatMap((grade) => many('knows', 3, { grade, skill: 0.88, power }));
+    const none = { half: half(), good: good() }, shares = {};
+    for (const kind of KINDS) {
+        const results = half(kind), able = good(kind);
+        shares[kind] = won(results);
+        assert.ok(shares[kind] >= won(none.half) - 0.03 && shares[kind] <= won(none.half) + 0.16, `${kind} helps a little: ${shares[kind]} against ${won(none.half)}`);
+        assert.ok(mean(able, (each) => each.asked) >= mean(none.good, (each) => each.asked) - 0.7, `${kind}: ${mean(able, (each) => each.asked)} tasks against ${mean(none.good, (each) => each.asked)}`);
+        assert.ok(Math.max(...results.map((each) => each.most), ...able.map((each) => each.most)) < PACKETS, `${kind}: the pool of packets holds`);
+    }
+    const spread = Math.max(...Object.values(shares)) - Math.min(...Object.values(shares));
+    assert.ok(spread <= 0.12, `${JSON.stringify(shares)}`);
+});
+
 test('the pool of packets is never used up, and nothing is thrown away', () => {
     for (const kind of ['blind', 'knows']) for (const result of many(kind, 30, { grade: 6, skill: 1 })) assert.ok(result.most < PACKETS * 0.8, `${result.most} packets`);
 });
@@ -379,6 +601,20 @@ test('gates hang far up the river, one in each lane, apart, on the screen and in
         for (const y of [0, 0.05, LINE_LOW, 0.5, 1]) assert.ok(Math.abs(valleyY(layout, screenY(layout, y)) - y) < 1e-9);
     }
     assert.deepEqual(GATE_PLACES.map((place) => laneOf(place.x)), [0, 1, 2]);
+});
+
+test('the button of the dragon\'s power lies in the corner beside the sun: large enough, on the screen, clear of the gates, the sun and the lamps', () => {
+    // the valley is never wider than 480 px; on a wide window its sides fade out (44 px)
+    for (const [width, height, top, faded] of [[246, 437, 150, 0], [277, 492, 160, 0], [320, 568, 180, 0], [360, 640, 190, 0], [412, 915, 190, 0], [480, 320, 82, 44], [480, 300, 82, 44], [480, 900, 190, 44]]) {
+        const layout = layoutOf(width, height, top, faded), { power, boxes } = layout, label = `${width}x${height}`;
+        assert.ok(power.width >= 48 && power.height >= 48, label);
+        assert.ok(power.left + power.width <= width - faded - 6 && power.top + power.height <= height - 20, `${label}: on the screen, over the lamps`);
+        assert.ok(power.left >= layout.sunX + 44, `${label}: ${power.left - layout.sunX} px beside the middle of the sun`);
+        for (const box of boxes) assert.ok(box.top + box.height + 12 <= power.top || box.left + box.width + 12 <= power.left, `${label}: a gate is near`);
+        assert.ok(power.top >= layout.lowY - 12, `${label}: under the lanes, where no line and no gate is`);
+        assert.ok(powerAt(layout, power.left + 30, power.top + 30) && !powerAt(layout, layout.sunX, power.top + 30) && !powerAt(layout, power.left + 30, layout.lowY - 40), label);
+        assert.equal(gateAt(layout, power.left + 30, power.top + 30), -1, label);
+    }
 });
 
 test('a slow phone paints fewer sparks, step by step, and a pause is no slow picture', () => {

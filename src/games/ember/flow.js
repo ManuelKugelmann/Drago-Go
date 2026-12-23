@@ -121,19 +121,37 @@ function meet(flow, slot, light) {
     land(flow, slot);
 }
 
+/** Takes all fluff and every cloud out of the air. -> how many packets went */
+export function blow(flow) {
+    let gone = 0;
+    for (let i = 0; i < flow.top; i++) {
+        if (flow.kind[i] !== FLUFF && flow.kind[i] !== CLOUD) continue;
+        land(flow, i);
+        gone += 1;
+    }
+    return gone;
+}
+
+/** No point of the line stands lower than `least` afterwards. */
+export function lift(flow, least) {
+    for (let i = 0; i < COLUMNS; i++) if (flow.line[i] < least) flow.line[i] = least;
+}
+
 /**
  * Moves everything on by one step. gain: how far one spark moves the whole line. onGate(gate, amount): sparks
- * arrived at a gate. caught: share of a cloud that is left where enough ember meets it.
+ * arrived at a gate. caught: share of a cloud that is left where enough ember meets it. frozen: the lane whose fluff
+ * stands still, LANES for all of them, -1 for none.
  * -> what the clouds met: { caught, dents } of this step; flow.through and flow.landed say what got past the line
  */
 const cloudResult = { caught: 0, dents: 0 };
 const CATCH_HEAT = 0.35; // ember in a column that dissolves a cloud
-export function moveFlow(flow, dt, { gain, caught, onGate }) {
+export function moveFlow(flow, dt, { gain, caught, onGate, frozen = -1 }) {
     cloudResult.caught = cloudResult.dents = 0;
     for (let i = 0; i < flow.top; i++) {
         const kind = flow.kind[i];
         if (kind === FREE) continue;
         const up = kind === EMBER ? 1 : -1;
+        if (frozen >= 0 && kind !== EMBER && (frozen === LANES || laneOf(flow.x[i]) === frozen)) continue;
         flow.y[i] += up * flow.speed[i] * dt;
         const way = clamp((flow.y[i] - flow.fromY[i]) / (flow.toY[i] - flow.fromY[i]), 0, 1);
         flow.x[i] = wayX(flow, i, flow.y[i]);
