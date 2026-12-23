@@ -10,6 +10,7 @@ import { netOnPose, tintOn } from '../worn.js';
 import { drawRig } from './draw.js';
 import { clean, drawer, FOOT, paintNet } from './tool.js';
 
+const NECK_CARRIES = { horn: 1, eye: 1, snout: 1, chin: 1, nape: 0.3 }, HIP = 0.2; // which points go up with a longer neck; where the legs end, share of a cell
 const HERE = [0, 0], CELL = 448; // px of a cell in the sheet, as in data/dragonMouths.js
 const stayInside = ({ move: [, down] = HERE, ...spot }) => ({ ...spot, move: [0, down] }); // a lying dragon fills the picture from side to side
 const jawOf = (index, [[x, y], line], open) => ({ eye: [((index % SHEET.columns) + x) / SHEET.columns, (Math.floor(index / SHEET.columns) + y) / SHEET.rows, SHEET.columns * CELL, SHEET.rows * CELL], gape: gapeOf(line, open), line: line.slice(2) });
@@ -28,13 +29,23 @@ export function createMorph(parts, image, boxes, points, bend, own) {
     const places = Object.fromEntries(Object.entries(points).map(([cell, known]) => {
         const { eye, nape, haunch, chest = haunch } = known;
         const [l, , r, b] = boxes[cell], at = ([x, y], [u, v]) => [(x + u - l - r) / 2, (y + v) / 2 - b];
-        return [cell, [[...at(haunch, chest), 0.21, own.body.belly], [...at(eye, eye), 0.27, own.body.head], ...placesOf(cell === 'sleep' ? own.spots.map(stayInside) : own.spots, (name) => known[name] && at(known[name], known[name])),
+        return [cell, [[...at(haunch, chest), 0.21, own.body.belly], [...at(eye, eye), 0.27, own.body.head, 0, cell === 'sleep' || cell === 'stand' ? 0 : -own.body.neck * share], ...placesOf(cell === 'sleep' ? own.spots.map(stayInside) : own.spots, (name) => known[name] && at(known[name], known[name])),
             ...wingPlaces(cell, known, own.body.wings).map(([x, y, ...how]) => [...at([x, y], [x, y]), ...how])]];
+    }));
+
+    // The same points on this dragon: its build and its age move them, so the two pictures meet halfway. Standing its legs and its neck do that (pose.js).
+    const grown = Object.fromEntries(Object.entries(points).map(([cell, known]) => {
+        const [l, , r, b] = boxes[cell], middle = (l + r) / 2;
+        return [cell, Object.fromEntries(Object.entries(known).map(([name, [x, y]]) => {
+            const [u, v] = swell([x - middle, y - b], places[cell]);
+            const up = cell === 'stand' ? share * (own.body.neck * (NECK_CARRIES[name] ?? 0) - own.body.short * Math.min(1, -v / HIP)) : 0;
+            return [name, [u + middle, v + b - up]];
+        }))];
     }));
 
     function fieldsOf(morph) {
         const key = `${morph.from} ${morph.to}`;
-        if (!fields.has(key)) fields.set(key, fieldsBetween(boxes, points, morph));
+        if (!fields.has(key)) fields.set(key, fieldsBetween(boxes, grown, morph));
         return fields.get(key);
     }
 

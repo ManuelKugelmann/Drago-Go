@@ -7,10 +7,14 @@ import { bodyOf } from '../src/dragons/painted/body.js';
 import { createMotion, frameOf, letTurn, loopFrame, setLook, step } from '../src/dragons/painted/motion.js';
 import { FRONT_EYES } from '../src/data/dragonEyes.js';
 import { lookThrough, netOnEye } from '../src/dragons/painted/eyes.js';
+import { placesAhead } from '../src/dragons/painted/shape.js';
+import { wingsAt } from '../src/dragons/painted/wings.js';
 import { bendView, cellOf, STRIP, VIEWS } from '../src/dragons/painted/views.js';
 
+/** A body as the turned views get it (figure.js). */
+const turnedBody = (options) => { const body = bodyOf({ seed: 4 }, options); return { ...body, ahead: placesAhead(body.spots), wings: wingsAt(body.wings, undefined, true) }; };
 const near = (a, b) => Math.abs(a - b) < 1e-6;
-const plain = bodyOf({ seed: 4 }, { growth: 1 });
+const plain = turnedBody({ growth: 1 });
 
 test('every dragon with parts has its other views', () => {
     for (const species of RIGGED) assert.ok(existsSync(new URL(`../public/art/dragons/turns/${species}.webp`, import.meta.url)), species);
@@ -28,9 +32,10 @@ for (const view of VIEWS) {
         }
     });
     test(`${view}: the picture never folds over itself`, () => {
-        for (const mood of Object.keys(MOODS)) for (const growth of [0, 1]) for (const fed of [0, 1]) for (const action of ['walk', 'fly']) for (let at = 0; at < 1; at += 0.125) {
-            const body = bodyOf({ seed: 4 }, { growth, fed }), frame = loopFrame(at, { action, mood }, body), go = (x, y) => bendView([x, y], view, frame, body), by = 0.02;
+        for (const mood of Object.keys(MOODS)) for (const growth of [0, 0.6, 1]) for (const fed of [0, 1]) for (const action of ['walk', 'fly']) for (let at = 0; at < 1; at += 0.125) {
+            const body = turnedBody({ growth, fed }), frame = loopFrame(at, { action, mood }, body), go = (x, y) => bendView([x, y], view, frame, body), by = 0.02;
             for (let x = -0.6; x <= 0.6; x += 0.08) for (let y = 0; y <= 1.05; y += 0.07) {
+                if (Math.abs(x) > 0.36 && y > 0.94 && !(view === 'halfBack' && x > 0)) continue; // above the wings nothing is painted
                 const a = go(x, y), b = go(x + by, y), c = go(x, y + by);
                 assert.ok((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0, `${mood} ${action} ${at} ${x.toFixed(2)} ${y.toFixed(2)}`);
             }
@@ -95,7 +100,7 @@ test('eyes from the front: the pupil moves, the edge of the eye stays, and nothi
 
 test('from the front the face turns with a look, the head stays, and nothing folds', () => {
     for (const growth of [0, 1]) for (const head of [[1, 0], [-1, 0], [0, 1], [0.8, -0.8]]) {
-        const body = bodyOf({ seed: 4 }, { growth, fed: 0.5 }), ahead = { ...loopFrame(0, {}, body), gaze: { eye: [0, 0], head: [0, 0] } }, frame = { ...ahead, gaze: { eye: head, head } };
+        const body = turnedBody({ growth, fed: 0.5 }), ahead = { ...loopFrame(0, {}, body), gaze: { eye: [0, 0], head: [0, 0] } }, frame = { ...ahead, gaze: { eye: head, head } };
         const go = (x, y) => bendView([x, y], 'front', frame, body), by = 0.02, nose = go(0, 0.8), before = bendView([0, 0.8], 'front', ahead, body);
         if (head[0]) assert.ok((nose[0] - before[0]) * head[0] > 0.01, `${head}`);
         if (head[1]) assert.ok((before[1] - nose[1]) * head[1] > 0.01, `${head}`);

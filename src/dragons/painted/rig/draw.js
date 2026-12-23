@@ -65,7 +65,7 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     const tool = drawer();
     if (!tool) return null;
     const { gl, canvas, uniform } = tool, { rig } = sheet, { texture, parts, speaks } = tool.nets.get(sheet.species, () => loadNets(tool, sheet)), [left, top, right, bottom] = rig.box;
-    const room = Math.max(right - left, bottom - top) * scale, side = over ?? clean(tool, room), pose = poseOf(rig, { ...frame, short: body.short, wings: body.wings }), { mood } = frame;
+    const room = Math.max(right - left, bottom - top) * scale, side = over ?? clean(tool, room), pose = poseOf(rig, { ...frame, short: body.short, neck: body.neck, wings: body.wings }), { mood } = frame;
     const { neck, tail } = rig.joints, middle = moved(pose.body[0], [(tail[0][0] + 3 * neck[0][0]) / 4, (tail[0][1] + neck[0][1]) / 2]);
     const places = [[...middle, BELLY_REACH, body.belly], [...moved(pose.head, rig.face.at), 1.5 * rig.face.size[0], body.head],
         ...placesOf(spots, (name) => { const at = spotAt(name); return at && moved(ON_HEAD.has(name) ? pose.head : pose.body[0], at); }, cell)];

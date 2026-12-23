@@ -4,6 +4,7 @@ import { NARROWED, WINGS } from '../../data/dragonWears.js';
 
 // Where a wing begins, seen from the nape, and the middle of the folded one, seen from there; shares of a cell of the sheet.
 const ROOTS = { sleep: [-0.031, 0.027], sit: [-0.054, 0.031], hungry: [-0.04, 0.022] }, FOLDED = [-0.09, -0.015];
+const MOST = 1.6, MOST_TURNED = 1.4; // times as large as painted
 const REACH = 0.16; // how far round its middle a wing is changed
 const BACK = 0.1, SHOULDER = 0.62; // from the front and from behind: how far beside the middle and how high it begins, shares of the height
 
@@ -11,6 +12,12 @@ const ramp = (value, from, to) => { const t = Math.min(1, Math.max(0, (value - f
 
 /** How many times as large as painted its wings are. */
 export const wingsOf = (look) => (Object.hasOwn(WINGS, look?.wings ?? '') ? WINGS[look.wings] : 1);
+
+/**
+ * The same with what its age adds (grown: of bodyOf). Seen from the front or from behind (turned) there is no wing on its own to
+ * stretch, only the whole picture: there age adds half as much, and more than MOST_TURNED would fold it.
+ */
+export const wingsAt = (grown, look, turned) => Math.min(turned ? MOST_TURNED : MOST, (turned ? (1 + grown) / 2 : grown) * wingsOf(look));
 
 /** How wide they are drawn from half behind, a share of what was painted. */
 export const narrowedOf = (species) => (Object.hasOwn(NARROWED, species) ? NARROWED[species] : 1);

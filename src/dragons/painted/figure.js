@@ -15,7 +15,7 @@ import { drawnOf, placesAhead, spotsOf } from './shape.js';
 import { ON_MAP } from '../../data/dragonSigns.js';
 import { signsAt } from './signs.js';
 import { paintSpecks } from './specks.js';
-import { narrowedOf, wingsOf } from './wings.js';
+import { narrowedOf, wingsAt } from './wings.js';
 import { netOnPose } from './worn.js';
 import { createView } from './rig/views.js';
 import { tintOf } from './rig/tool.js';
@@ -76,7 +76,7 @@ function spotsIn({ box: [left, top, , bottom] }, species) {
  * -> draw(ctx, frame, x, floor, { halo }) paints a frame of motion.js with its feet at x, floor.
  */
 export function createFigure(image, dragon, { height, growth, fed, fills = false, parts = null, turns = null, dressing = [] }) {
-    const one = individual(dragon, growth), self = { ...one, tall: (fills ? 1 : one.tall) * drawnOf(dragon.look) }, spots = spotsOf(dragon.look), own = { body: { ...bodyOf(dragon, { growth, fed }), ahead: placesAhead(spots), wings: wingsOf(dragon.look), narrowed: narrowedOf(dragon.species) }, mouth: MOUTHS[dragon.species], line: MOUTH_LINES[dragon.species], seated: SEATED[dragon.species], spots, ...(parts && spotsIn(parts.rig, dragon.species)) };
+    const one = individual(dragon, growth), body = bodyOf(dragon, { growth, fed }), self = { ...one, tall: (fills ? 1 : one.tall) * drawnOf(dragon.look) * body.drawn }, spots = [...body.spots, ...spotsOf(dragon.look)], own = { body: { ...body, ahead: placesAhead(spots), wings: wingsAt(body.wings, dragon.look), narrowed: narrowedOf(dragon.species) }, mouth: MOUTHS[dragon.species], line: MOUTH_LINES[dragon.species], seated: SEATED[dragon.species], spots, ...(parts && spotsIn(parts.rig, dragon.species)) };
     own.dressed = POINTS[dragon.species] ? dressing.map((one) => ({ ...one, species: dragon.species })) : [];
     if (parts) own.worn = own.dressed.map((one) => { const net = netOnPose(one.thing, one.species, 'stand'); return { ...one, ...net, points: net.points.map(own.placeAt) }; });
     const side = sizeOf(image)[0] / SHEET.columns, scale = (height * self.tall) / (STAND * side);
@@ -84,7 +84,7 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
     const morphed = canMorph(dragon.species, parts) ? createMorph(parts, image, BOXES[dragon.species], POINTS[dragon.species], bendAt, own) : null;
     const views = new Map(); // view -> how it is drawn
     const viewed = (frame, tint) => {
-        if (!views.has(frame.view)) views.set(frame.view, createView(turns, frame.view, own.body, FRONT_EYES[dragon.species], own.dressed));
+        if (!views.has(frame.view)) views.set(frame.view, createView(turns, frame.view, { ...own.body, wings: wingsAt(body.wings, dragon.look, true) }, FRONT_EYES[dragon.species], own.dressed));
         return views.get(frame.view)(frame, height * self.tall, tint);
     };
     const { element } = dragon.look ?? {};

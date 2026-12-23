@@ -14,6 +14,8 @@ const TAU = Math.PI * 2, STANDS = 0.6;
 const LIFT = 0.075, BOB = 0.014, ROCK = 0.035, HIP = 0.3; // a foot rises, the body bobs and rocks, the legs end
 const FLAP = 0.02, WALK_FLAP = 0.05, FLY_FLAP = 0.2, JOY = 0.1; // how far the tip of a wing goes up and down
 const TAIL = 0.05, BREATH = 0.012;
+const NECK = [0.44, 0.6], BESIDE = [0.15, 0.27], OVER_WINGS = [0.72, 0.86]; // a longer neck lifts the head: from here up, but neither the wings nor a raised tail beside it
+const PX = 1 / 800; // one px of the painting, a share of the height
 const FACE = { x: 0, y: 0.8, wide: 0.13, high: 0.11, turn: [0.03, 0.02] }; // from the front: the middle of the face goes along with a look, the edge of the head stays
 
 const ramp = (value, from, to) => { const t = Math.min(1, Math.max(0, (value - from) / (to - from))); return t * t * (3 - 2 * t); };
@@ -32,7 +34,9 @@ export function bendView([x, y], view, frame, body) {
         dy += walk * gait.lift * LIFT * up * leg * ramp(foot * out, -0.04, 0.05);
     }
     const above = 1 - leg;
-    dy += above * walk * gait.bob * BOB * Math.abs(step) - body.short / 800 * ramp(y, 0, HIP) - (mood.low / 800) * above;
+    dy += above * walk * gait.bob * BOB * Math.abs(step) - body.short * PX * ramp(y, 0, HIP) - mood.low * PX * above;
+    const longer = (body.neck ?? 0) * PX, legs = Math.max(0, -body.short * PX);
+    dy += longer * ramp(y, ...NECK) * (1 - ramp(away, ...BESIDE) * (view === 'halfBack' ? 1 : 1 - ramp(y, ...OVER_WINGS)));
     dx += (y * ROCK * walk * (0.5 + gait.rock) * step) - Math.max(0, y - 0.65) * 0.6 * ROCK * walk * step;
     dx += out * BREATH * breath * Math.exp(-(((y - 0.35) / 0.2) ** 2));
     if (view === 'front') {
@@ -47,6 +51,6 @@ export function bendView([x, y], view, frame, body) {
     const beat = Math.sin(fly ? TAU * stride : wag);
     dy += wing * (mood.wings * 0.3 + FLAP * breath + JOY * frame.joy + (walk * WALK_FLAP + FLY_FLAP * fly) * beat);
     dx -= side * wing * fly * 0.05 * (1 - beat);
-    const [longer, higher] = wingShift([x, y], view, body.wings ?? 1, body.narrowed);
-    return swell([x + dx + longer, y + dy + higher], [[middle, 0.33, 0.24, body.belly], [middle, 0.84, 0.24, body.head], ...(body.ahead ?? [])]);
+    const [wider, higher] = wingShift([x, y], view, body.wings ?? 1, body.narrowed);
+    return swell([x + dx + wider, y + dy + higher], [[middle, 0.33 + legs, 0.24, body.belly], [middle, 0.84 + legs + longer, 0.24, body.head], ...(body.ahead ?? [])]);
 }

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { MOODS, NATURES } from '../src/data/dragonMoods.js';
 import { MOUTHS } from '../src/data/dragonFaces.js';
 import { RIGGED } from '../src/data/dragonArt.js';
-import { bodyOf, gaitOf, natureOf, tallOf, swell } from '../src/dragons/painted/body.js';
+import { bodyOf, gaitOf, juvenileOf, natureOf, tallOf, swell } from '../src/dragons/painted/body.js';
 import { createMotion, frameOf, setLook, step } from '../src/dragons/painted/motion.js';
 
 const dragons = Array.from({ length: 200 }, (_, seed) => ({ species: 'frostling', seed }));
@@ -24,9 +24,28 @@ test('fed dragons are rounder, young ones have larger heads and shorter legs', (
     for (const dragon of dragons) {
         assert.ok(bodyOf(dragon, { fed: 1 }).belly > bodyOf(dragon, { fed: 0 }).belly);
         const young = bodyOf(dragon, { growth: 0 }), grown = bodyOf(dragon, { growth: 1 });
-        assert.ok(young.head > grown.head && young.short > grown.short && grown.short === 0);
+        assert.ok(young.head > grown.head && young.short > 0 && grown.short < 0);
         for (const { belly } of [young, grown]) assert.ok(belly >= -0.42 && belly <= 1);
     }
+});
+
+test('a child is as painted, a juvenile has a longer neck, longer legs and larger wings, and is no taller for it', () => {
+    for (const growth of [0, 0.15, 0.3]) {
+        const { neck, wings, drawn, spots, short } = bodyOf(dragons[0], { growth });
+        assert.deepEqual([neck, wings, drawn, spots], [0, 1, 1, []]);
+        assert.ok(short > 0);
+    }
+    let before = bodyOf(dragons[0], { growth: 0.3 });
+    for (let growth = 0.31; growth <= 1; growth += 0.01) {
+        const now = bodyOf(dragons[0], { growth });
+        assert.ok(now.neck >= before.neck && now.wings >= before.wings && now.short < before.short && now.head < before.head);
+        assert.ok(now.neck - before.neck < 3 && before.head - now.head < 0.02, `a jump at ${growth}`);
+        before = now;
+    }
+    assert.equal(juvenileOf(1), 1);
+    assert.equal(juvenileOf(undefined), 0);
+    assert.ok(before.drawn < 0.95 && before.drawn > 0.8);
+    for (const mood of Object.values(MOODS)) assert.ok(gaitOf(mood, before).rock >= 0);
 });
 
 test('swelling tears and folds nothing', () => {

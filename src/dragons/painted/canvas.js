@@ -5,7 +5,7 @@ import { topScreenLately } from '../../back.js';
 import { createPacer } from '../../games/pace.js';
 import { hashText, seeded } from '../random.js';
 import { canMorph, createFigure } from './figure.js';
-import { bodyOf, gaitOf, natureOf, tallOf } from './body.js';
+import { bodyOf, gaitOf, natureOf, tallOf, juvenileOf } from './body.js';
 import { act, createMotion, frameOf, letMorph, letTurn, lookAt, loopFrame, setBody, setLook, setQuiet, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
 import { recolours } from './colours.js';
 import { drawer, makeRoom } from './rig/tool.js';
@@ -32,10 +32,10 @@ export function paintedImage(dragon, size, options = {}, onFail) {
     canvas.width = canvas.height = pixels;
     canvas.style.width = canvas.style.height = `${size}px`;
     const sheet = sheetOf(dragon);
-    let parts = null, dressing = []; // only the parts can take on another shape, have other wings and wear something, and other colours are put on them by the graphics card
+    let parts = null, dressing = []; // only the parts can grow up, take on another shape, have other wings and wear something, and other colours are put on them by the graphics card
     const paint = () => createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact, parts, dressing })(
         canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { halo: !!options.compact, shadowed: !options.compact });
-    if (recolours(dragon.look) || dragon.look?.shape || dragon.look?.wings || wornBy(dragon).length) Promise.all([sheet.ready, partsOf(dragon), dressingOf(dragon)]).then(([worked, ...found]) => { [parts, dressing] = found; return worked ? paint() : onFail(canvas); });
+    if (juvenileOf(options.growth) || recolours(dragon.look) || dragon.look?.shape || dragon.look?.wings || wornBy(dragon).length) Promise.all([sheet.ready, partsOf(dragon), dressingOf(dragon)]).then(([worked, ...found]) => { [parts, dressing] = found; return worked ? paint() : onFail(canvas); });
     else if (sheet.state === 'ready') paint();
     else sheet.ready.then((worked) => (worked ? paint() : onFail(canvas)));
     return canvas;

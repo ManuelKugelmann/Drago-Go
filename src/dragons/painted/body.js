@@ -1,4 +1,5 @@
 // What one dragon is like: slim or round, small and big-headed or grown up, and its nature. Pure.
+import { JUVENILE } from '../../data/dragonAges.js';
 import { NATURES } from '../../data/dragonMoods.js';
 import { hashText, seeded } from '../random.js';
 
@@ -6,6 +7,7 @@ const FED = 0.65; // so full a dragon looks as painted
 const YOUNG_HEAD = 0.5, GROWN_HEAD = -0.12, YOUNG_LEGS = 46; // share the head is larger or smaller, px of the painting the legs are shorter
 const ROUND = 1, SLIM = 0.42; // at most this much wider or slimmer: chubby or slender, never fat or bony
 
+const PAINTED = 780; // px of the painting, about: how tall the dragons are in it
 const YOUNG_TALL = 0.68; // how tall the youngest is beside a grown one
 
 const limit = (value, low, high) => Math.min(high, Math.max(low, value));
@@ -13,14 +15,26 @@ const limit = (value, low, high) => Math.min(high, Math.max(low, value));
 /** Its nature: one of the moods, the same for good. */
 export const natureOf = (dragon) => NATURES[Math.floor(seeded((dragon.seed ^ hashText('nature')) >>> 0)() * NATURES.length)];
 
+/** How far it is on its way from the child to the juvenile, 0..1. */
+export function juvenileOf(growth = 0.3) {
+    const way = limit((growth - JUVENILE.from) / (JUVENILE.to - JUVENILE.from), 0, 1);
+    return way * way * (3 - 2 * way);
+}
+
 /**
  * growth: 0..1, fed: 0 (hungry for days) .. 1 (just eaten).
- * -> { belly: share it is wider (below 0: slimmer), head: share the head is larger, short: px the legs are shorter }
+ * -> { belly: share it is wider (below 0: slimmer), head: share the head is larger, short: px the legs are shorter (below 0: longer), neck: px it is longer,
+ *   wings: how many times as large as painted, spots: places that change with age (as in data/dragonShapes.js), drawn: how much smaller it is drawn, so that it is as tall as before }
  */
 export function bodyOf(dragon, { growth = 0.3, fed = FED } = {}) {
-    const build = seeded((dragon.seed ^ hashText('build')) >>> 0)() * 2 - 1, young = 1 - limit(growth, 0, 1);
-    const full = limit(0.55 * build + (fed > FED ? 0.6 * (fed - FED) / (1 - FED) : 0.8 * (fed - FED) / FED) + 0.2 * young, -1, 1);
-    return { belly: full * (full > 0 ? ROUND : SLIM), head: GROWN_HEAD + (YOUNG_HEAD - GROWN_HEAD) * young, short: YOUNG_LEGS * young };
+    const build = seeded((dragon.seed ^ hashText('build')) >>> 0)() * 2 - 1, young = 1 - limit(growth, 0, 1), older = juvenileOf(growth);
+    const full = limit(0.55 * build + (fed > FED ? 0.6 * (fed - FED) / (1 - FED) : 0.8 * (fed - FED) / FED) + 0.2 * young - JUVENILE.slim * older, -1, 1);
+    const neck = JUVENILE.neck * older, legs = JUVENILE.legs * older;
+    return {
+        belly: full * (full > 0 ? ROUND : SLIM), head: GROWN_HEAD + (YOUNG_HEAD - GROWN_HEAD) * young - JUVENILE.head * older, short: YOUNG_LEGS * young - legs,
+        neck, wings: 1 + JUVENILE.wings * older, drawn: PAINTED / (PAINTED + neck + legs),
+        spots: older ? JUVENILE.spots.map(({ grow = 0, move: [right, down], ...spot }) => ({ ...spot, grow: grow * older, move: [right * older, down * older] })) : [],
+    };
 }
 
 /** How tall it is beside a grown one: it shoots up while it is young and slows down later. growth: 0..1 -> YOUNG_TALL..1 */
@@ -28,7 +42,7 @@ export const tallOf = (growth = 0.3) => YOUNG_TALL + (1 - YOUNG_TALL) * Math.sin
 
 /** How it walks: the way of its mood (dragonMoods.js), with quick short steps while it is young and a rocking one when it is round. -> { seconds, step, lift, bob, rock } */
 export function gaitOf({ seconds, step, lift, bob, rock }, { belly, short }) {
-    const young = short / YOUNG_LEGS, heavy = Math.max(0, belly / ROUND);
+    const young = Math.max(0, short / YOUNG_LEGS), heavy = Math.max(0, belly / ROUND);
     return { seconds: seconds * (1 - 0.16 * young + 0.12 * heavy), step: step * (1 - 0.14 * young), lift: lift * (1 - 0.15 * heavy), bob, rock: rock + 0.4 * young + 0.8 * heavy };
 }
 
