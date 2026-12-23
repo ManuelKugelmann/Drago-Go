@@ -58,7 +58,7 @@ export const LAND = `uniform highp sampler2D net; uniform vec2 netAt; uniform fl
         return risen * (east ? low + (side - low) * f.x + (high - side) * f.y : low + (high - side) * f.x + (side - low) * f.y);
     }
     float grown() { return modelMatrix[2][2]; }`;
-// clear(): what stands right before the eye is seen through (plants: open() in plant-materials.js).
+// clear(): what stands right before the eye is seen through (plants: open() in plant-materials.js, dragons: figures.js).
 // hazed(): the farther, the more of the blue air lies before a thing – its dark and its warm tones go first –, and in the end all is haze.
 // veil(): what far things fade into, by the direction one looks in: the mist over the land, and from the horizon up the haze of the sky.
 export const VEIL = 'uniform vec3 haze, mist; uniform vec4 weather; vec3 veil(float rise) { return mix(mist, haze, smoothstep(-0.075, 0.0, rise)); }';
@@ -370,7 +370,7 @@ export function figureMaterial(picture) {
         fragmentShader: `uniform sampler2D picture; uniform float glow, seen; varying vec2 vUv; ${HAZE}
             void main() {
                 vec4 c = texture2D(picture, vUv);
-                float a = c.a * clear() * seen;
+                float a = c.a * seen;
                 if (a < 0.02) discard;
                 vec3 lit = c.rgb / max(c.a, 0.01);
                 // a dragon stays clear to see, also at night

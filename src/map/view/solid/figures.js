@@ -19,6 +19,8 @@ const HOP_SECONDS = 1.1;
 const STRIPS = ['idle', 'walking', ...TURNED, 'back'];
 /** To turn round takes this long. */
 const TURN_SECONDS = 0.35;
+/** Right before the eye a dragon would fill the screen: nearer than this it fades away, and from the second distance on it comes back. The child is never so near (VIEW.nearest). */
+const GONE_M = 64, BACK_M = 70, FADE_SECONDS = 0.3;
 /** Seen from above it lies this high over the ground, as a share of its height, and turns by so many radians a second. */
 const LIES = 0.2, WHEELS = 2.5;
 
@@ -136,6 +138,12 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
                     one[kind] = { texture: textureOf(canvas, true), frames, seconds, stride };
                     onChange();
                 },
+                /** This strip is not needed any more. */
+                drop(kind) {
+                    one[kind]?.texture.dispose();
+                    one[kind] = null;
+                    if (one.view === kind) one.view = 'side';
+                },
                 /** It is far away and stands still: its strips are let go. */
                 hush: () => hush(one),
                 /** From now on it strolls between its place and these spots (stroll.js). */
@@ -175,17 +183,20 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
                 const away = camera.position.distanceTo(spot);
                 if (one.mesh) {
                     one.mesh.position.copy(spot);
-                    const { bounce, glow } = one.mesh.material.uniforms, t = seconds + one.start;
+                    const { bounce, glow, seen: there } = one.mesh.material.uniforms, t = seconds + one.start;
                     const hop = one.near && !one.stroll?.goes ? Math.max(0, Math.sin((t / HOP_SECONDS) * Math.PI * 2)) : 0;
                     one.hop = 0.1 * hop;
                     bounce.value.set(1 + 0.05 * hop + 0.015 * Math.sin(t * 1.85), 0.1 * hop);
                     glow.value = one.near ? 1 : 0;
+                    if (away < GONE_M || away > BACK_M) one.gone = away < GONE_M;
+                    there.value = Math.min(1, Math.max(0, there.value + (one.gone ? -dt : dt) / FADE_SECONDS));
+                    one.mesh.visible = there.value > 0;
                     // farther dragons first, so that nearer ones cover them softly
                     one.mesh.renderOrder = LAYER.figure + 1 - Math.min(0.999, away / 10000);
                 }
                 const box = Math.max(TAP_PX, size[one.kind] * pixels(away) * (one.mesh ? 0.72 : 1));
                 spot.project(camera);
-                const seen = spot.z < 1 && Math.abs(spot.x) < 1.3 && Math.abs(spot.y) < 1.4;
+                const seen = spot.z < 1 && Math.abs(spot.x) < 1.3 && Math.abs(spot.y) < 1.4 && (one.mesh?.visible ?? true);
                 one.seen = spot.z < 1 && Math.abs(spot.x) < 0.95 && Math.abs(spot.y) < 0.98;
                 one.element.style.display = seen ? '' : 'none';
                 if (seen && one.mesh) shaded.push({ x: one.x, y: one.y, deck, size: size.dragon, hop: one.hop });

@@ -53,6 +53,8 @@ const LIVELY_M = 230;
 const SETTLE_MS = 120;
 /** So close one sees whether a dragon that walks shows its back or its face: only there it gets these views. */
 const TURNED_M = 120;
+/** So long after the last look from high above the pictures for it are kept. */
+const KEEP_BACK_MS = 30000;
 const REFRESH_MS = 15000;
 /** The drawn dragon, where none can be painted. */
 const MARKER_PX = 76;
@@ -280,6 +282,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     /** { friend, until, at, stood } while a dragon is out and shown */
     let explorer = null;
     let explorerAsked = 0;
+    let seenAbove = 0;
     function hideExplorer() {
         explorer?.stood.remove();
         explorer = null;
@@ -439,6 +442,11 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         entry.back = entry.lively;
         order({ entry, wish: entry.lively, action: 'walk', view: 'back' });
     }
+    /** The eye has been low again for a while: the pictures from above make room. */
+    function hideBack(entry) {
+        entry.back = null;
+        entry.stood.drop('back');
+    }
     function order(job) {
         waiting.push(job);
         if (working) return;
@@ -454,6 +462,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         explorer?.stood.set({ near: distanceMeters(me, explorer.stood.place()) <= reach });
         const live = new Set();
         const now = Date.now();
+        if (view.above()) seenAbove = now;
         const spawns = spawnsAround(me, VIEW_RADIUS_M, now);
         for (const lure of lures) {
             for (const spawn of spawnsAtLure(lure, now)) {
@@ -477,6 +486,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             else if (away > LIVELY_M * 1.3 && entry.lively) { entry.lively = null; entry.stood.hush(); }
             else if (view.above()) showBack(entry);
             else if (away < TURNED_M) turnRound(entry);
+            if (entry.back && now - seenAbove > KEEP_BACK_MS) hideBack(entry);
         }
         for (const [id, entry] of shown) {
             if (live.has(id)) continue;

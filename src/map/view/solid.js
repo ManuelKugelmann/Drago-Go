@@ -5,7 +5,7 @@
 //   around(lat, lon, metres) what lies around a place: { ways: lines a child can walk, houses, water: polygons }, points in metres from it
 //   pois()                 points of interest around: [{ lat, lon, class, subclass, rank }]; null while still loading
 //   stand(element, place, look) puts a thing on the map -> { set({ near, resting }), remove() }, and for a dragon
-//                          animate(strip, 'idle' | 'walking'), roam(spots, seed) (stroll.js), hush(): only the still picture is left, place(): where it is now
+//                          animate(strip, 'idle' | 'walking'), roam(spots, seed) (stroll.js), drop(kind): this strip is not needed any more, hush(): only the still picture is left, place(): where it is now
 //                          look: { kind: 'dragon', dragon, canvas } or { kind: 'bush' | 'lure' }; element: the button that follows it
 //   center(place)          the child is here now; the view travels along
 //   reach(metres)          the circle around the child
@@ -293,6 +293,7 @@ export function createView(container, { at, metres, on }) {
                 set: one.figure.set,
                 animate: one.figure.animate,
                 roam: one.figure.roam,
+                drop: one.figure.drop,
                 hush: one.figure.hush,
                 /** Where it is now: a dragon strolls about. */
                 place: () => frame.toPlace(...one.figure.place()),
