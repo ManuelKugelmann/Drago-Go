@@ -1,0 +1,113 @@
+// One land of the dragon book on the screen: its painting, the sign with its name and its four dragons. Those already met stand there and
+// come alive one after the other; of the others only a shadow shows behind a bush or a rock.
+import { artPath, setArt } from '../art.js';
+import { BOOK_LANDS, BOOK_TEXT } from '../data/bookLands.js';
+import { PLACES } from '../data/meetings.js';
+import { SCENES } from '../data/scenes.js';
+import { dragonImage, mountDragon } from '../dragons/canvas.js';
+import { speak } from '../dragons/speech.js';
+import { element } from './element.js';
+
+const RESTS = 1000, AWAKE = 40; // ms between two pictures of a dragon
+const TURN = { awake: 3200, pause: 1300 }; // ms one dragon is alive, and until the next one is
+const WAYS = 62; // px at the lower edge, for the round pictures; as much at the upper one, for the sign and "Zurück"
+const HOLDER = 1.5 / 0.85; // a live dragon's box: so many times as wide as a grown dragon is high
+
+const px = (node, places) => Object.entries(places).forEach(([name, value]) => node.style.setProperty(name, `${value.toFixed(1)}px`));
+
+function image(className, art) {
+    const node = element('img', className);
+    node.src = artPath(art);
+    node.alt = '';
+    node.addEventListener('error', () => node.remove());
+    return node;
+}
+
+/** page: one of bookPages().pages. onDragon(entry, button): a dragon that was met was tapped. -> { root, place(layout), wake(), rest(), destroy() } */
+export function createScene(page, onDragon) {
+    const { category } = page, { hangs, likes, stone } = BOOK_LANDS[category], look = SCENES[category], hides = PLACES[category].hides;
+    const root = element('section', 'book-land'), picture = element('div', 'book-painting');
+    root.setAttribute('aria-label', page.name);
+    root.style.background = `linear-gradient(${look.sky[0]}, ${look.sky[1]} 45%, ${look.ground} 60%)`;
+    setArt(picture, look.art);
+    const sign = element('button', `book-sign${hangs ? ' book-sign-hangs' : ''}`, page.name);
+    root.append(picture, sign);
+
+    let bubble = null, forget = 0, timer = 0, awake = null, resting = true;
+    function say(text, over) {
+        clearTimeout(forget);
+        bubble?.remove();
+        bubble = element('p', 'book-bubble', text);
+        bubble.setAttribute('role', 'status');
+        root.append(bubble);
+        const all = root.getBoundingClientRect(), at = over.getBoundingClientRect(), wide = bubble.offsetWidth, tall = bubble.offsetHeight;
+        const middle = at.left - all.left + at.width / 2, left = Math.min(Math.max(8, middle - wide / 2), all.width - wide - 8);
+        const above = at.top - all.top - tall - 14, under = at.bottom - all.top + 14, below = above < WAYS && under + tall < all.height - WAYS;
+        bubble.classList.toggle('book-bubble-below', below);
+        px(bubble, { left, top: below ? under : Math.max(6, above), '--tip': Math.min(Math.max(18, middle - left), wide - 18) });
+        forget = setTimeout(() => bubble?.remove(), 6000);
+    }
+
+    let hidden = 0;
+    const spots = page.entries.map((entry, i) => {
+        const spot = element('button', `book-spot${entry.known ? '' : ' book-spot-hidden'}`), stand = element('span', 'book-stand');
+        if (stone) spot.append(image('book-stone', stone));
+        spot.append(stand);
+        if (entry.known) {
+            spot.append(element('span', 'book-name', entry.name));
+            spot.addEventListener('click', () => onDragon(entry, spot));
+        } else {
+            spot.setAttribute('aria-label', BOOK_TEXT.unknown);
+            spot.append(image('book-hide', hides[hidden++ % hides.length].art));
+            spot.addEventListener('click', () => {
+                spot.classList.remove('book-ducks');
+                void spot.offsetWidth; // so that it starts anew
+                spot.classList.add('book-ducks');
+                say(`${BOOK_TEXT.hidden[0]} ${likes} ${BOOK_TEXT.hidden[1]}`, spot);
+            });
+        }
+        root.append(spot);
+        return { entry, spot, stand, live: null, facing: i % 2 ? 'left' : 'right' };
+    });
+    sign.addEventListener('click', () => {
+        const speaker = spots.find(({ live }) => live);
+        say(page.can, speaker?.spot ?? sign);
+        if (!speaker) return;
+        stir(speaker);
+        speak(speaker.live, page.can);
+    });
+
+    function stir(next) {
+        clearTimeout(timer);
+        awake?.live?.set({ gap: RESTS });
+        awake = next;
+        awake.live.set({ gap: AWAKE });
+        timer = setTimeout(() => { awake?.live?.set({ gap: RESTS }); timer = setTimeout(turn, TURN.pause); }, TURN.awake);
+    }
+    function turn() {
+        const alive = spots.filter(({ live }) => live);
+        if (resting || !alive.length || !root.isConnected || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        stir(alive[(alive.indexOf(awake) + 1) % alive.length]);
+    }
+
+    return {
+        root,
+        /** layout: from landLayout(). Dragons are painted when they first have a place. */
+        place({ picture: { left, top, width, height }, sign: board, places }) {
+            px(picture, { left, top, width, height });
+            px(sign, { left: board.left, top: board.top, width: board.width, height: board.height, '--post': board.foot - board.top - board.height, '--rope': board.top });
+            spots.forEach((one, i) => {
+                const { x, y, size } = places[i];
+                px(one.spot, { left: x - size / 2, top: y - size, width: size, height: size });
+                one.spot.style.zIndex = Math.round(y);
+                if (one.entry.known) {
+                    one.stand.style.width = `${size * HOLDER}px`;
+                    one.live ??= mountDragon(one.stand, one.entry.dragon, { growth: one.entry.growth, facing: one.facing, ground: true, gap: RESTS });
+                } else if (!one.stand.firstChild) one.stand.append(dragonImage(one.entry.dragon, Math.round(size * 1.1), { growth: 0.6 }));
+            });
+        },
+        wake() { resting = false; clearTimeout(timer); timer = setTimeout(turn, 600); },
+        rest() { resting = true; clearTimeout(timer); awake?.live?.set({ gap: RESTS }); },
+        destroy() { resting = true; clearTimeout(timer); clearTimeout(forget); spots.forEach(({ live }) => live?.destroy()); root.remove(); },
+    };
+}

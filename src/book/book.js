@@ -1,111 +1,105 @@
-// "Drachenbuch": every kind of dragon there is. The ones the child has befriended are shown;
-// the others are dark outlines with "???", so there is something left to find.
+// "Drachenbuch": every kind of dragon there is, each in its own land. One land fills the screen; a swipe, an arrow key
+// or a round picture at the lower edge leads to the others.
 import './book.css';
-import { openPhoto } from '../ar/photo.js';
 import { setArt } from '../art.js';
-import { kitMark } from '../kit/kit.js';
-import { dragonImage } from '../dragons/canvas.js';
-import { discoveries, EXPLORE_TEXT } from '../data/explore.js';
-import { dragonSvg } from '../dragons/sprite.js';
+import { topScreen } from '../back.js';
+import { BOOK_LANDS, BOOK_TEXT } from '../data/bookLands.js';
 import { load } from '../storage/storage.js';
+import { openCard } from './card.js';
+import { element } from './element.js';
+import { landLayout } from './land.js';
 import { bookPages } from './pages.js';
+import { createScene } from './scene.js';
 
-const PICTURE = 116; // CSS px
+const SWIPE = 44; // px to the side that count as turning on
 
-const element = (tag, className, text) => {
-    const node = document.createElement(tag);
-    node.className = className;
-    if (text != null) node.textContent = text;
-    return node;
-};
-
-function picture(entry) {
-    try {
-        return dragonImage(entry.dragon, PICTURE, entry.known ? { growth: entry.growth } : undefined);
-    } catch (error) {
-        console.warn(error);
-        const drawn = element('span', '');
-        drawn.innerHTML = dragonSvg(entry.dragon, PICTURE);
-        return drawn;
-    }
-}
-
-function card(entry, crystals) {
-    const item = element('li', `book-entry${entry.known ? '' : ' book-unknown'}`);
-    const frame = element('div', 'book-picture');
-    frame.setAttribute('aria-hidden', 'true');
-    if (entry.known) setArt(frame, `book/${entry.dragon.category}`); // where such a dragon lives
-    item.append(frame, element('h4', '', entry.known ? entry.name : '???'));
-    if (entry.known) {
-        item.append(
-            element('p', 'book-about', `mag ${entry.subject}`),
-            element('p', 'book-count', `${entry.count === 1 ? '1 Freund' : `${entry.count} Freunde`} · Stufe ${entry.level}`),
-            marked('crystal', '✨', element('p', `book-crystals${entry.crystals > 0 ? ' book-crystals-some' : ''}`, ` ${entry.crystals} von ${crystals} Glitzerkristallen`)),
-        );
-        if (entry.discoveries > 0) item.append(marked('compass', '🧭', element('p', 'book-discoveries', ` ${discoveries(entry.discoveries)}`)));
-        if (entry.away) {
-            item.append(element('p', 'book-away', EXPLORE_TEXT.awayShort)); // no photo of a dragon that is not at home
-            return { item, draw: () => frame.append(picture(entry)) };
-        }
-        const photo = element('button', 'book-photo secondary', 'Foto');
-        photo.type = 'button';
-        photo.setAttribute('aria-label', `Foto mit ${entry.name}`);
-        photo.addEventListener('click', () => openPhoto(entry.dragon, { growth: entry.growth }).then(() => photo.focus()));
-        item.append(photo);
-    } else item.append(element('p', 'book-about', 'Noch nicht getroffen'));
-    return { item, draw: () => frame.append(picture(entry)) };
-}
-
-/** Opens the book over the current screen. Resolves when the child closes it. */
-/** Puts a mark of the interface kit before a line's text. */
-const marked = (name, fallback, line) => { line.insertAdjacentHTML('afterbegin', kitMark(name, fallback)); return line; };
-
+/** Opens the book over the current screen, at the land of the newest friend. Resolves when the child closes it. */
 export async function openBook() {
     const [friends, growth, adventure, explore] = await Promise.all([load('friends', []), load('growth', {}), load('adventure', {}), load('explore', null)]);
-    const book = bookPages(friends, growth, adventure, explore, Date.now());
+    const { pages, crystals } = bookPages(friends, growth, adventure, explore, Date.now());
+    const newest = friends.at(-1)?.category;
+    let at = Math.max(0, pages.findIndex((page) => page.category === newest)), scene = null, layout = null;
 
     return new Promise((done) => {
         const screen = element('div', 'book');
-        setArt(screen, 'book');
         screen.setAttribute('role', 'dialog');
         screen.setAttribute('aria-modal', 'true');
-        screen.setAttribute('aria-labelledby', 'book-title');
-        const header = element('header', 'book-header');
-        const title = element('h2', '', 'Drachenbuch');
-        title.id = 'book-title';
-        const back = element('button', 'book-close secondary', 'Zurück');
-        back.type = 'button';
-        header.append(title, back);
-        screen.append(header, element('p', 'book-found', `${book.known} von ${book.total} Drachenarten gefunden`));
+        screen.setAttribute('aria-label', BOOK_TEXT.title);
+        const back = element('button', 'book-close secondary', 'Zurück'), lands = element('div', 'book-lands'), ways = element('nav', 'book-ways');
+        ways.setAttribute('aria-label', BOOK_TEXT.lands);
+        screen.append(back, lands, ways);
 
-        const drawings = [];
-        for (const page of book.pages) {
-            const section = element('section', 'book-page');
-            section.style.setProperty('--kind', page.color);
-            const list = element('ul', 'book-list');
-            for (const entry of page.entries) {
-                const { item, draw } = card(entry, book.crystals);
-                list.append(item);
-                drawings.push(draw);
-            }
-            section.append(element('h3', '', page.name));
-            if (page.can) section.append(element('p', 'book-can', page.can));
-            section.append(list);
-            screen.append(section);
+        const wrap = (n) => (n + pages.length) % pages.length;
+        function drawWays() {
+            ways.replaceChildren(...layout.ways.map(({ x, y, land, step }) => {
+                const to = land ?? wrap(at + step), way = element('button', 'book-way');
+                setArt(way, `book/${pages[to].category}`);
+                way.style.backgroundColor = pages[to].color;
+                way.setAttribute('aria-label', pages[to].name);
+                if (to === at) way.setAttribute('aria-current', 'page');
+                way.style.left = `${x}px`;
+                way.style.top = `${y}px`;
+                way.addEventListener('click', () => go(to, step ?? Math.sign(to - at)));
+                return way;
+            }));
+        }
+        function place() {
+            layout = landLayout(BOOK_LANDS[pages[at].category], pages.length, screen.clientWidth, screen.clientHeight);
+            scene.place(layout);
+            const focused = [...ways.children].indexOf(document.activeElement);
+            drawWays();
+            ways.children[focused]?.focus();
+        }
+        /** Turns to land `to`, which comes in from the right (side 1) or the left (-1). */
+        function go(to, side = 0) {
+            if (scene && to === at) return;
+            const old = scene;
+            at = to;
+            scene = createScene(pages[at], (entry, spot) => {
+                scene.rest();
+                openCard(screen, entry, crystals, () => { scene.wake(); spot.focus(); });
+            });
+            lands.append(scene.root);
+            place();
+            scene.wake();
+            if (!old) return;
+            old.rest();
+            const move = { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 360, easing: 'ease-out', fill: 'both' };
+            scene.root.animate([{ transform: `translateX(${side * 100}%)` }, { transform: 'none' }], move);
+            const leaves = old.root.animate([{ transform: 'none' }, { transform: `translateX(${side * -100}%)` }], move);
+            leaves.finished.then(() => old.destroy(), () => old.destroy());
         }
 
+        // A swipe turns on; the tap that ends it is not one on a dragon.
+        let from = null, swiped = false;
+        lands.addEventListener('pointerdown', (event) => { from = event.isPrimary ? [event.clientX, event.clientY] : null; swiped = false; });
+        lands.addEventListener('pointerup', (event) => {
+            if (!from) return;
+            const dx = event.clientX - from[0], dy = event.clientY - from[1];
+            from = null;
+            if (Math.abs(dx) < SWIPE || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+            swiped = true;
+            go(wrap(at - Math.sign(dx)), -Math.sign(dx));
+        });
+        lands.addEventListener('pointercancel', () => { from = null; });
+        lands.addEventListener('click', (event) => { if (swiped) { event.stopPropagation(); swiped = false; } }, true);
+        const onKey = ({ key }) => {
+            const side = { ArrowRight: 1, ArrowLeft: -1 }[key];
+            if (side && topScreen() === screen) go(wrap(at + side), side); // not behind a card or the camera
+        };
+        document.addEventListener('keydown', onKey);
+
+        const resizer = new ResizeObserver(() => { if (screen.clientWidth) place(); });
         back.addEventListener('click', () => {
+            resizer.disconnect();
+            document.removeEventListener('keydown', onKey);
+            scene.destroy();
             screen.remove();
             done();
         });
         document.body.append(screen);
+        go(at);
+        resizer.observe(screen);
         back.focus();
-
-        // One picture per frame, so the book opens at once and fills in.
-        (function drawNext() {
-            if (!screen.isConnected || drawings.length === 0) return;
-            drawings.shift()();
-            requestAnimationFrame(drawNext);
-        })();
     });
 }
