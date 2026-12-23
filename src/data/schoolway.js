@@ -11,6 +11,9 @@ export const GRASS = { low: [0.82, 0.98, 0.5], high: [1.12, 1.24, 0.66], shade: 
 export const TRODDEN = [1.72, 1.5, 1.06];
 export const STONE = { dark: [0.62, 0.6, 0.62], bright: [1.66, 1.6, 1.48] };
 
+/** Where the sun stands, how deep the painted forms of grass and stone are, and how much they shine (scene3d/stage.js). */
+export const FORMS = { sun: [-0.45, 0.6, 0.66], deep: 3, sheen: 0.04, gloss: 12 };
+
 /** Far behind the crest hangs the upper part of the painted meadow. */
 export const FAR = { art: 'encounter-meadow', z: -42, part: [0, 0, 1, 0.4], tall: 21, foot: -1.5 };
 

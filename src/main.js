@@ -70,7 +70,7 @@ Promise.all([import('./dragons/canvas.js'), greeter(), import('./map/needs.js')]
         app.querySelector('.start-claim').textContent = needs ? needLine(dragon.name, needs) : sayTo(`${dragon.name} freut sich auf dich{name}!`);
     }
     stage.querySelector('.start-emoji').remove();
-    const live = mountDragon(stage, dragon, { mood, growth, ground: true });
+    const live = mountDragon(stage, dragon, { mood, growth, ground: true, look: 'child' });
     stage.addEventListener('click', () => live.action('happy'));
     setTimeout(() => live.action('happy'), 1200);
 }).catch((error) => console.warn(error));

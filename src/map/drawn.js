@@ -35,7 +35,7 @@ export function canvasOf(width, height, { read = false } = {}) {
 export function treeImage(kind) {
     const [canvas, ctx] = canvasOf(96, 120);
     const rnd = randomFrom(900 + kind * 31);
-    const greens = ['#6fb457', '#58a650', '#3f8f5a', '#e7a0b4'][kind];
+    const greens = ['#6fb457', '#58a650', '#3f8f5a', '#79b658'][kind], blossoms = ['#fbf3ee', '#f3cdd0'];
     // soft shadow on the ground
     ctx.fillStyle = 'rgba(60, 70, 40, 0.28)';
     ctx.beginPath();
@@ -77,9 +77,10 @@ export function treeImage(kind) {
     for (const [x, y, r] of blobs) dab(x, y, r, shade(greens, (rnd() - 0.5) * 0.16));
     for (const [x, y, r] of blobs) dab(x - r * 0.3, y + r * 0.35, r * 0.6, shade(greens, -0.22), 0.5);
     for (const [x, y, r] of blobs) dab(x + r * 0.3, y - r * 0.38, r * 0.5, shade(greens, 0.32), 0.6);
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < (kind === 3 ? 26 : 9); i++) {
         const [x, y, r] = blobs[Math.floor(rnd() * blobs.length)];
-        dab(x + r * 0.25, y - r * 0.45, 2.5 + rnd() * 2, shade(greens, 0.55), 0.8);
+        if (kind === 3) dab(x + (rnd() - 0.5) * 1.6 * r, y + (rnd() - 0.6) * 1.4 * r, 2.4 + rnd(), blossoms[i % 2]);
+        else dab(x + r * 0.25, y - r * 0.45, 2.5 + rnd() * 2, shade(greens, 0.55), 0.8);
     }
     return ctx.getImageData(0, 0, 96, 120);
 }

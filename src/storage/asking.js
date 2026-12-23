@@ -69,7 +69,7 @@ export function openAsking() {
     // the question can be answered without the dragon, too
     Promise.all([greeter(), import('../dragons/canvas.js')]).then(([{ dragon, growth }, { mountDragon }]) => {
         if (!panel.isConnected) return;
-        live = mountDragon(spot, dragon, { mood: 'happy', growth, ground: true, onPaint: painted });
+        live = mountDragon(spot, dragon, { mood: 'happy', growth, ground: true, look: 'child', onPaint: painted });
         live.action('talk', { seconds: 2 });
     }).catch((error) => console.warn(error));
     const turned = () => place?.stand(...home());

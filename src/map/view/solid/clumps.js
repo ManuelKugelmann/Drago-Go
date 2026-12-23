@@ -1,10 +1,12 @@
 // The leaf clumps of the trees with a body (three/crowns.js), for the sheet of plants: the painted bush without its colour, because
-// the shader colours every tree in its own. What is red stays red (apples).
+// the shader colours every tree in its own. What is redder than blue stays as it is (apples, blossoms).
 import { canvasOf } from '../../drawn.js';
 
 /** So much of the picture of the bush is leaves; below it the stems show. */
 const LEAVES = 0.86;
 const APPLE = { x: 0.58, y: 0.6, r: 0.1 };
+/** The blossoms on a clump: x, y, radius as shares of it, and how far each is turned. */
+const BLOSSOMS = [[0.34, 0.27, 0.062, 0], [0.47, 0.22, 0.05, 1], [0.66, 0.33, 0.066, 2], [0.22, 0.47, 0.056, 3], [0.46, 0.46, 0.068, 4], [0.77, 0.52, 0.056, 5], [0.35, 0.64, 0.06, 6], [0.6, 0.66, 0.05, 7]];
 
 /** Where the stems were cut off, the clump ends in a row of leaf tips instead of a straight line. */
 function roundBelow(ctx, size, top, high) {
@@ -29,20 +31,34 @@ export function grey(ctx, size, gain) {
     ctx.putImageData(picture, 0, 0);
 }
 
-/** bush: a picture or canvas -> a square canvas with one clump: grey from the dark rim to the lightest leaf. */
-export function clumpOf(bush, size, { fruit = false } = {}) {
+function disc(ctx, color, x, y, r) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+/** One apple on a clump of leaves. */
+export function apple(ctx, size) {
+    const r = APPLE.r * size;
+    for (const [color, off, part] of [['rgb(60 8 8)', 0, 1.15], ['rgb(214 40 34)', 0, 1], ['rgb(255 150 120)', -0.35, 0.3]]) disc(ctx, color, APPLE.x * size + off * r, APPLE.y * size + off * r, r * part);
+}
+
+/** Single blossoms between the leaves: five petals, each light with a rose rim, around a yellow middle. */
+export function blossoms(ctx, size) {
+    for (const [x, y, share, turn] of BLOSSOMS) {
+        const r = share * size, petals = Array.from({ length: 5 }, (_, i) => [x * size + Math.cos(turn + i * 1.2566) * r * 0.62, y * size + Math.sin(turn + i * 1.2566) * r * 0.56]);
+        for (const [color, part] of [['rgb(96 52 40)', 0.56], ['rgb(238 184 178)', 0.47], ['rgb(255 240 222)', 0.36]]) for (const [px, py] of petals) disc(ctx, color, px, py, r * part);
+        disc(ctx, 'rgb(226 168 56)', x * size, y * size, r * 0.24);
+    }
+}
+
+/** bush: a picture or canvas -> a square canvas with one clump: grey from the dark rim to the lightest leaf. add(ctx, size): what hangs on it, in its own colours. */
+export function clumpOf(bush, size, add = null) {
     const [canvas, ctx] = canvasOf(size, size, { read: true }), high = size * 0.86, top = (size - high) / 2;
     ctx.drawImage(bush, 0, 0, bush.width, bush.height * LEAVES, 0, top, size, high);
     roundBelow(ctx, size, top, high);
     grey(ctx, size, 1);
-    if (fruit) {
-        for (const [color, off, part] of [['rgb(60 8 8)', 0, 1.15], ['rgb(214 40 34)', 0, 1], ['rgb(255 150 120)', -0.35, 0.3]]) {
-            const r = APPLE.r * size;
-            ctx.fillStyle = color;
-            ctx.beginPath();
-            ctx.arc(APPLE.x * size + off * r, APPLE.y * size + off * r, r * part, 0, Math.PI * 2);
-            ctx.fill();
-        }
-    }
+    add?.(ctx, size);
     return canvas;
 }

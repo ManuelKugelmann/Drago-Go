@@ -24,7 +24,7 @@ test('every tree has a crown, none is taller than its painted tree or reaches th
         assert.ok(wide + clump <= 0.52, `${name}: wider than its picture`);
         assert.ok(stem > middle - high, `${name}: the crown hangs in the air`);
         assert.ok(CROWNS.lit[cell].slice(0, 3).reduce((a, b) => a + b) > CROWNS.dim[cell].slice(0, 3).reduce((a, b) => a + b) + 0.5, name);
-        assert.equal(CROWNS.trunk[cell][2], name === 'apple' ? CELLS.fruit : CELLS.leaves);
+        assert.equal(CROWNS.trunk[cell][2], { apple: CELLS.fruit, blossom: CELLS.petals }[name] ?? CELLS.leaves);
     }
 });
 

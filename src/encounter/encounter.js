@@ -313,7 +313,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
 
         document.body.append(sheet);
         showStars();
-        live = mountDragon(holder, dragon, { mood: 'curious', growth: dragon.growth ?? 0, ground: true, onPaint: (now) => { if (!playing) stage?.painted(now); } });
+        live = mountDragon(holder, dragon, { mood: 'curious', growth: dragon.growth ?? 0, ground: true, look: 'child', onPaint: (now) => { if (!playing) stage?.painted(now); } });
         measure();
         for (const each of [sheet, bubble, row, panel.node]) sizes.observe(each);
         camera.start();

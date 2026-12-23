@@ -22,7 +22,7 @@ const NO_TEACH = { active: false, point() {}, done() {} };
 
 export const options = { grows: true, ownDragon: true };
 
-export function start(stage, { friend, grade, random, say, finish, teach = NO_TEACH }) {
+export function start(stage, { friend, grade, random, say, finish, teach = NO_TEACH, speaker }) {
     const { meals, orders } = newRound({ grade, random, closed: closed() });
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const goal = TEXT.goal(NEEDED, ORDERS);
@@ -45,6 +45,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     const scoops = $('.kitchen-scoops'), potView = $('.kitchen-pot'), ticks = [...root.querySelectorAll('.kitchen-meal i')];
 
     const live = mountDragon($('.kitchen-dragon'), friend, { mood: 'curious', growth: friend.growth, ground: true, facing: 'right' });
+    speaker?.(live); // what the bubble says, this dragon says
     // The shell throws the stage away when the game is left or the round ends; the dragon has to be told.
     const watch = new MutationObserver(() => { if (!root.isConnected) { live.destroy(); watch.disconnect(); } });
     const after = (ms, work) => setTimeout(() => { if (root.isConnected) work(); }, ms); // the game may be closed meanwhile

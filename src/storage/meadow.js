@@ -2,7 +2,7 @@
 // world. The eye only moves a little to the sides, so near things pass far ones. What it holds: src/data/schoolway.js.
 import { artPath } from '../art.js';
 import { calm } from '../calm.js';
-import { EYE, FAR, GRASS, HILL, LEAN, PLANTS, STONE, TALL, TRODDEN, TUFTS } from '../data/schoolway.js';
+import { EYE, FAR, FORMS, GRASS, HILL, LEAN, PLANTS, STONE, TALL, TRODDEN, TUFTS } from '../data/schoolway.js';
 import { createLean } from '../encounter/lean.js';
 import { hopAt } from '../encounter/way.js';
 import { fitted } from '../scene3d/fitted.js';
@@ -68,6 +68,7 @@ export async function createMeadow(canvas, { column, lost }) {
     try { stage = missing || !canvas.isConnected ? null : createStage(canvas); } catch (error) { console.warn(error); }
     if (!stage) { pictures.forEach((picture) => picture && letGo(picture)); return null; }
 
+    stage.forms(FORMS);
     const size = fitted(canvas), lean = createLean(), shadow = softSpot(), carvings = new Map();
     let seen = null, unitPx = 1, listed = null, dragon = null, below = 0.09, at = null, tall = 1, walk = null, drawnAt = 0;
 

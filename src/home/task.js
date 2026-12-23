@@ -96,7 +96,7 @@ export function askTask(friend, grade) {
         }
 
         document.body.append(sheet);
-        const live = mountDragon(holder, friend, { mood: 'curious', growth: friend.growth, fed: friend.fed, ground: true });
+        const live = mountDragon(holder, friend, { mood: 'curious', growth: friend.growth, fed: friend.fed, ground: true, look: 'child' });
         next('Lernst du mit mir?');
         for (const each of [sheet, bubble, panel.node]) sizes.observe(each);
         panel.node.focus({ preventScroll: true });

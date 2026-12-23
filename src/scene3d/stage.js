@@ -2,6 +2,8 @@
 // (billboards) that stand on real places in the world. Nearer things cover farther ones.
 // This file is the only one that talks to WebGL; scenes use the stage through what createStage returns, so
 // another renderer can take its place here without a scene noticing.
+import { fidelity } from '../fidelity.js';
+import { sizeOf } from '../unpacked.js';
 import { project } from './maths.js';
 
 const SURFACE_VERTEX = `
@@ -88,7 +90,26 @@ uniform vec3 u_move;
 varying vec2 v_uv;
 varying vec4 v_color;
 varying float v_far;
-void main() { gl_Position = u_matrix * vec4(a_position + u_move, 1.0); v_uv = a_uv; v_color = a_color; v_far = gl_Position.w; }`;
+varying vec3 v_at;
+void main() { v_at = a_position + u_move; gl_Position = u_matrix * vec4(v_at, 1.0); v_uv = a_uv; v_color = a_color; v_far = gl_Position.w; }`;
+
+// What is painted has a form: light spots stand out, dark ones lie deep. Its slope gives the normal of a spot (pictures are painted upright and
+// face the child, so right and up in the picture are right and up in the world); the sides towards the sun are lighter, and what is smooth shines
+// where the eye sees the sun in it, so the shine wanders when the eye moves.
+// u_forms = how deep the forms are, how strong the shine is, how small, 0; u_step = where the neighbours of a spot are in the picture.
+const FORMED = `
+uniform vec4 u_forms;
+uniform vec2 u_step;
+uniform vec3 u_sun;
+uniform vec3 u_eye;
+float high(vec2 uv) { return dot(texture2D(u_picture, uv).rgb, vec3(0.3, 0.59, 0.11)); }
+vec3 formed(vec4 color, vec2 uv, vec3 at) {
+    if (u_forms.x <= 0.0) return color.rgb;
+    vec2 x = vec2(u_step.x, 0.0), y = vec2(0.0, u_step.y);
+    vec3 normal = normalize(vec3((vec2(high(uv - x), high(uv + y)) - vec2(high(uv + x), high(uv - y))) * u_forms.x, 1.0));
+    float shine = pow(max(0.0, dot(normal, normalize(u_sun + normalize(u_eye - at)))), u_forms.z);
+    return color.rgb * (1.0 + clamp(dot(normal, u_sun) - u_sun.z, -0.34, 0.42)) + color.a * u_forms.y * shine * smoothstep(0.3, 0.75, dot(color.rgb, vec3(0.3, 0.59, 0.11)));
+}`;
 
 // u_air = where the air begins to lie over things, and where nothing else is left.
 const MESH_FRAGMENT = `
@@ -99,16 +120,19 @@ uniform vec2 u_air;
 uniform float u_solid; // what is more see-through than this is not there
 uniform float u_glow; // 1: the picture is light and only makes brighter what lies behind it
 ${LIT}
+${FORMED}
 varying vec2 v_uv;
 varying vec4 v_color;
 varying float v_far;
+varying vec3 v_at;
 void main() {
     vec4 color = texture2D(u_picture, v_uv) * v_color;
     if (color.a < u_solid) discard;
-    vec3 seen = lit(color, color.rgb);
+    vec3 seen = lit(color, formed(color, v_uv, v_at));
     gl_FragColor = vec4(mix(seen, u_haze * color.a, smoothstep(u_air.x, u_air.y, v_far)), color.a * (1.0 - u_glow));
 }`;
 
+const NO_FORMS = [0, 0, 0, 0], STEP_PX = 1.5; // how far apart in the picture two spots are that make a slope
 const PLAIN = [1, 1, 1, 0], lightFrom = ([r, g, b, faded = 0]) => [r, g, b, faded];
 
 function program(gl, vertex, fragment) {
@@ -133,6 +157,8 @@ function program(gl, vertex, fragment) {
  *   look(view)                       the camera (maths.js, camera)
  *   light([r, g, b, faded])          the light that lies on everything; [1, 1, 1] shows the pictures as they are painted;
  *                                    faded: 0 (unless given) to 1, how much of their colour is lost in it
+ *   forms({ sun, deep, sheen, gloss })   what is painted on the meshes has a form (data/light.js): sun: where the light comes from, [right, up, towards the child];
+ *                                    deep: how high the painted forms are; sheen, gloss: how strong and how small the shine is
  *   surface(key, corners, picture, projector)   a flat four-cornered piece of the world; projector = { view, sheet, fade }:
  *                                    fade: how far down the picture it begins to run out (0.8 unless given; 1: not at all)
  *   panel(key, corners, picture, [u0, v0, u1, v1])   a flat piece with its own picture (or the given part of it) on it;
@@ -166,7 +192,7 @@ export function createStage(canvas) {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, 0, 0.5, 0, -0.5, 1, 0.5, 1]), gl.STATIC_DRAW);
     const surfaces = new Map(), panels = new Map(), meshes = new Map(), sheets = new Map(), textures = new Map();
     const textureOf = (picture) => textures.get(picture) ?? textures.set(picture, texture(picture)).get(picture); // one per picture, however many panels and surfaces show it
-    let view = null, light = PLAIN, air = { color: [1, 1, 1], reach: [1e6, 1e7] };
+    let view = null, light = PLAIN, air = { color: [1, 1, 1], reach: [1e6, 1e7] }, forms = null;
 
     function texture(picture) {
         const made = gl.createTexture();
@@ -199,6 +225,8 @@ export function createStage(canvas) {
         gl.uniformMatrix4fv(meshProgram.uniform('u_matrix'), false, view.matrix);
         gl.uniform3f(meshProgram.uniform('u_haze'), ...air.color);
         gl.uniform2f(meshProgram.uniform('u_air'), ...air.reach);
+        const formed = forms && fidelity() !== 'light';
+        if (formed) { gl.uniform3f(meshProgram.uniform('u_sun'), ...forms.sun); gl.uniform3f(meshProgram.uniform('u_eye'), ...view.eye); }
         gl.enable(gl.DEPTH_TEST);
         const places = [['a_position', 3, 0], ['a_uv', 2, 12], ['a_color', 4, 20]].map(([name, size, from]) => [meshProgram.attribute(name), size, from]);
         for (const [place] of places) gl.enableVertexAttribArray(place);
@@ -215,6 +243,8 @@ export function createStage(canvas) {
                 gl.uniform4f(meshProgram.uniform('u_light'), ...(one.glow ? PLAIN : light));
                 gl.uniform1f(meshProgram.uniform('u_glow'), one.glow ? 1 : 0);
                 gl.uniform3f(meshProgram.uniform('u_move'), ...one.at);
+                gl.uniform4f(meshProgram.uniform('u_forms'), ...(formed && !one.glow && !depthOnly ? forms.how : NO_FORMS));
+                gl.uniform2f(meshProgram.uniform('u_step'), ...one.step);
                 gl.bindTexture(gl.TEXTURE_2D, one.texture);
                 gl.bindBuffer(gl.ARRAY_BUFFER, one.buffer);
                 for (const [place, size, from] of places) gl.vertexAttribPointer(place, size, gl.FLOAT, false, 36, from);
@@ -296,6 +326,7 @@ export function createStage(canvas) {
     return {
         look(next) { view = next; },
         light(colour) { light = lightFrom(colour); },
+        forms({ sun, deep, sheen = 0, gloss = 20 }) { const long = Math.hypot(...sun); forms = { sun: sun.map((one) => one / long), how: [deep, sheen, gloss, 0] }; },
         surface(key, points, picture, projector) {
             const buffer = gl.createBuffer();
             gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -322,7 +353,8 @@ export function createStage(canvas) {
             const known = meshes.get(key), buffer = known?.buffer ?? gl.createBuffer();
             gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
             gl.bufferData(gl.ARRAY_BUFFER, all, gl.STATIC_DRAW);
-            meshes.set(key, { buffer, count, soft, edges, front, glow, at: known?.at ?? [0, 0, 0], texture: sharedOf(picture) });
+            const [wide, tall] = sizeOf(picture);
+            meshes.set(key, { step: [STEP_PX / wide, STEP_PX / tall], buffer, count, soft, edges, front, glow, at: known?.at ?? [0, 0, 0], texture: sharedOf(picture) });
         },
         move(key, at) { const one = meshes.get(key); if (one) one.at = at; },
         air(color, near, far) { air = { color, reach: [near, far] }; },

@@ -25,7 +25,7 @@ PICTURES = {
     'things/crystal-2': dict(scale=0.78),
     'adventure/snow-bush': dict(only=RED, limit=0.15, press=0.3, light=0.9),
     'encounter/berry-bush': dict(only=RED, limit=0.15, press=0.3, light=0.95),
-    **dict.fromkeys(('sprites/tree-blossom', 'sprites/tree-top-blossom', 'garden/things/tree-blossom'), BLOSSOM),
+    'sprites/tree-top-blossom': BLOSSOM,
     **dict.fromkeys(('kit/main', 'kit/key-pick', 'kit/brick-pick', 'kit/pebble-pick'), GOLD),
     **dict.fromkeys(('kit/main-good', 'kit/key-good'), dict(MOSS, turn=-24)),
     **dict.fromkeys(('kit/brick-good', 'kit/pebble-good', 'kit/sign-good'), dict(MOSS, turn=-9)),
