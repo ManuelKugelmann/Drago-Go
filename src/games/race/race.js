@@ -3,15 +3,17 @@
 import './race.css';
 import { createGates, isWon, levelFor } from './rules.js';
 import { createRun, advance, board, place } from './sim.js';
-import { createScene, resizeScene, drawScene, react, easeQuality } from './scene.js';
+import { createScene, resizeScene, drawScene, react, easeQuality, EASED } from './scene.js';
 import { attachInput } from './input.js';
 import { createPacer } from '../pace.js';
 import { closed } from '../../storage/learned.js';
 import { emit } from '../../events.js';
+import { fidelity, lighten } from '../../fidelity.js';
 
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
 const MAX_FRAME = 0.05;             // a longer gap (the tab was hidden) counts as this many seconds
 const SLOW_FRAME = 0.0235, WATCH = 45; // when this many frames take longer than that on average, fewer pixels are drawn
+const WARMING_UP = 1.5;             // seconds at the start that say nothing: the dragons are still being painted
 const LETTERS = [34, 29, 25, 22, 19, 17]; // px: the question is written as large as its box allows
 const PLACES = ['', 'Erster', 'Zweiter', 'Dritter', 'Vierter'];
 const CHEERS = ['Rückenwind! Huiii!', 'Juhu, genau!', 'Jaaa! Wir sind schnell!', 'Richtig! Festhalten!'];
@@ -35,7 +37,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     const canvas = $('canvas'), ctx = canvas.getContext('2d', { alpha: false }), question = $('.race-question'), dots = [...$('.race-gates').children];
     say('Gleich geht es los!');
 
-    let scene = null, shown = '', standing = 0, slow = 0, frames = 0;
+    let scene = null, shown = '', standing = 0, slow = 0, frames = 0, eased = 0, warm = 0;
     const pacer = createPacer(MAX_FRAME);
     const fit = () => { if (scene) resizeScene(scene, canvas, $('.race-top').offsetTop + $('.race-top').offsetHeight); };
     const sizes = new ResizeObserver(fit);
@@ -71,11 +73,13 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         if (note.kind === 'finish') say('Im Ziel!');
     }
 
-    // A phone that cannot keep up gets a picture with fewer pixels; the flight itself stays the same.
+    // A phone that cannot keep up gets a picture with fewer pixels; the flight itself stays the same. One that had
+    // to give up pixels twice in a flight is remembered as slow (fidelity.js), and begins with fewer the next time.
     function watch(dt) {
+        if ((warm += dt) < WARMING_UP) return;
         slow += dt;
         if (++frames < WATCH) return;
-        if (slow / frames > SLOW_FRAME) easeQuality(scene, canvas);
+        if (slow / frames > SLOW_FRAME && easeQuality(scene, canvas) && ++eased === 2) lighten();
         slow = frames = 0;
     }
 
@@ -96,7 +100,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
             : `${PLACES[place(run)]} im Ziel! ${of}. Mit ${needed} seid ihr Erster. Nochmal?`);
     }
 
-    createScene(friend, random).then((made) => {
+    createScene(friend, random, fidelity() === 'light' ? EASED : 1).then((made) => {
         if (!canvas.isConnected) return;
         scene = made;
         showBoard();

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RATIOS, SHORTEST, LAST_LEVEL, createPace, createPacer } from '../src/games/pace.js';
+import { RATIOS, SHORTEST, LAST_LEVEL, FIRST_WHEN_LIGHT, createPace, createPacer, tellsDevice } from '../src/games/pace.js';
 
 // The pictures a screen of so many a second gets painted in one second.
 function painted(perSecond, shortest) {
@@ -41,4 +41,21 @@ test('there is a sharpness for every level a slow phone can step down to', () =>
     assert.equal(pace.level, 0, 'a paced game on a fast screen is not taken for a slow phone');
     for (let frame = 0; frame < 400; frame++) pace.add(33.4);
     assert.ok(pace.level >= 1);
+});
+
+test('on a device that is known to be slow a game begins one step lower, and steps on from there', () => {
+    const pace = createPace(FIRST_WHEN_LIGHT);
+    assert.equal(pace.level, 1);
+    let steps = 0;
+    for (let i = 0; i < 2000; i++) if (pace.add(30)) steps += 1;
+    assert.equal(pace.level, LAST_LEVEL);
+    assert.equal(steps, LAST_LEVEL - 1);
+    assert.equal(createPace(9).level, LAST_LEVEL);
+});
+
+test('one step down says nothing about the device, two in one round do', () => {
+    assert.equal(tellsDevice(0, 0), false);
+    assert.equal(tellsDevice(0, 1), false);
+    assert.equal(tellsDevice(0, 2), true);
+    assert.equal(tellsDevice(1, 2), false);
 });
