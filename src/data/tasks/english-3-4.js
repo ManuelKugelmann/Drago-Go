@@ -24,7 +24,7 @@ export const KINDS = {
                 book: ['Freizeit', 'Einkaufen'], pen: ['Einkaufen'], pencil: ['Einkaufen'], ruler: ['Einkaufen'], schoolbag: ['Einkaufen'], rubber: ['Einkaufen']
             }),
             ...topic('Freizeit', 'football swimming reading dancing riding painting skating music cinema hobby bike tennis', {
-                football: ['Schule'], swimming: ['Schule'], reading: ['Schule'], dancing: ['Feste', 'Schule'], painting: ['Schule'], music: ['Feste', 'Schule'], hobby: ['Familie'], tennis: ['Schule']
+                football: ['Schule'], swimming: ['Schule'], reading: ['Schule'], dancing: ['Feste', 'Schule'], painting: ['Schule'], music: ['Feste', 'Schule'], hobby: ['Familie'], riding: ['Tiere'], tennis: ['Schule']
             }),
             ...topic('Feste', 'birthday Christmas Easter Halloween present party candle balloon invitation', {
                 birthday: ['Familie', 'Freizeit'], Christmas: ['Familie', 'Freizeit'], Easter: ['Familie', 'Freizeit'], Halloween: ['Freizeit'], present: ['Einkaufen', 'Familie'],
