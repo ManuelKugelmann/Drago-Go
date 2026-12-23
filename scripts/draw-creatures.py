@@ -1,5 +1,6 @@
 # Draws who lives in the adventure places: the hungry creatures, each hungry and fed (public/art/adventure/creature-<name>[-happy].webp),
-# and the stone guardian asleep, stirring and awake (guardian-*.webp).
+# and the stone guardian asleep, stirring and awake (guardian-*.webp). Also the shrine Funkel sits on
+# (shrine.webp) and the lantern it leaves behind (things/starlamp.webp, 114 : 150, also hangs in the home).
 # Shapes as SVG, painted by Chrome, then brushed over. A picture is 100 x 100 units, the feet stand at the bottom centre.
 # Run by hand: python scripts/draw-creatures.py
 import math, os, subprocess, tempfile
@@ -99,6 +100,31 @@ def guardian(mood):
     return body('stone', stone, '#e2dccb', '#b3ab9a', '#7c7568', cracks + chips + sign) + body('cap', moss, '#b9dc78', '#7fb450', '#4a8444') + cheeks + looks + mouth \
         + arms(18, 82, 66, awake, '#c0b8a6', 8) + (z(84, 17, 7) + z(92, 6, 5) if mood == 'asleep' else '')
 
+def lantern():
+    """A star of yellow glass in a bronze frame, on a ring."""
+    star = lambda r, inner: 'M' + 'L'.join(f'{50 + math.sin(math.pi * n / 5) * (inner if n % 2 else r):.1f} {64 - math.cos(math.pi * n / 5) * (inner if n % 2 else r):.1f}' for n in range(10)) + 'Z'
+    ring = ''.join(f'<ellipse cx="50" cy="11" rx="6.4" ry="7" fill="none" stroke="{colour}" stroke-width="{wide}"/>' for colour, wide in ((INK, 6.6), ('#d99a45', 3)))
+    frame = ''.join(f'<path d="{star(29, 16.5)}" fill="{colour}" stroke="{colour}" stroke-width="{wide}" stroke-linejoin="round"/>' for colour, wide in ((INK, 13), ('#c98238', 8.6), ('#f0b95e', 5.6)))
+    glass = f'<radialGradient id="glass" gradientUnits="userSpaceOnUse" cx="50" cy="66" r="28"><stop offset="0" stop-color="#fffef0"/><stop offset="0.35" stop-color="#fff2a6"/><stop offset="0.75" stop-color="#ffd152"/><stop offset="1" stop-color="#f3a431"/></radialGradient><path d="{star(27, 14.8)}" fill="url(#glass)" stroke="{INK}" stroke-width="1.5" stroke-linejoin="round"/>'
+    ribs = ''.join(f'<path d="M50 64L{50 + math.sin(math.pi * n / 5) * 14.4:.1f} {64 - math.cos(math.pi * n / 5) * 14.4:.1f}" stroke="#e59a2e" stroke-width="1.3" opacity="0.55"/>' for n in range(1, 10, 2))
+    glint = '<path d="M42 53Q38.5 57 36 57.4" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" opacity="0.95"/><circle cx="46.4" cy="46.6" r="1.7" fill="#fff"/>'
+    cap = body('cap', 'M43 17H57Q60 17 61 21L64 27Q64 30 60 30H40Q36 30 36 27L39 21Q40 17 43 17Z', '#f6cf85', '#cf8f45', '#8c5528')
+    return ring + frame + glass + ribs + glint + cap
+
+def shrine():
+    """A small altar: Funkel sits on the slab, the gems are laid into the front by the game (`sockets` in things.js)."""
+    block = lambda x0, y0, x1, y1, r: f'M{x0 + r} {y0}H{x1 - r}Q{x1} {y0} {x1} {y0 + r}V{y1 - r}Q{x1} {y1} {x1 - r} {y1}H{x0 + r}Q{x0} {y1} {x0} {y1 - r}V{y0 + r}Q{x0} {y0} {x0 + r} {y0}Z'
+    crack = lambda d: f'<path d="{d}" fill="none" stroke="#6d675c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>'
+    panel = f'<path d="{block(13, 61, 87, 81, 6)}" fill="#8b8475" opacity="0.55"/><path d="M19 81H81" stroke="#efe9d8" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>'
+    top = 'M14 35Q50 30 86 35L95 43Q50 47 5 43Z'
+    cushion = '<ellipse cx="50" cy="38.5" rx="25" ry="4.6" fill="#ffe9a0" opacity="0.75"/>'
+    moss = lambda d: f'<path d="{d}" fill="#7fb450" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/>'
+    return body('base', block(3, 83, 97, 97, 5), '#d8d1bf', '#a59d8c', '#736c5f', crack('M30 84l3 5l-2 6') + crack('M78 97l-3 -6')) \
+        + body('block', block(9, 50, 91, 86, 5), '#e2dccb', '#b8b09f', '#80796b', panel + crack('M88 58l-6 2l-2 -4') + crack('M12 77l4 3')) \
+        + body('slab', 'M5 43Q50 47 95 43V51Q95 55 90 55H10Q5 55 5 51Z', '#ece6d6', '#c2baa9', '#8a8374', crack('M66 46l-3 4l2 5')) \
+        + f'<path d="{top}" fill="#efe9da" stroke="{INK}" stroke-width="2.3" stroke-linejoin="round"/>' + cushion \
+        + moss('M4 43Q8 36 15 35Q21 37 25 41Q26 46 22 47Q20 52 17 48Q14 56 10 50Q5 51 4 43Z') + moss('M97 84Q92 79 86 82Q80 81 78 86Q82 91 85 88Q88 94 92 90Q97 91 97 84Z')
+
 CREATURES = {'moss': moss, 'glow': glow, 'mushroom': mushroom, 'snow': snow}
 
 def brushed(picture, seed):
@@ -111,7 +137,7 @@ def brushed(picture, seed):
 
 if __name__ == '__main__':
     side, moods = PX * FINE, (('', False), ('-happy', True))
-    drawn = [(f'creature-{name}{ending}', draw(happy)) for name, draw in CREATURES.items() for ending, happy in moods] + [(f'guardian-{mood}', guardian(mood)) for mood in ('asleep', 'stirring', 'awake')]
+    drawn = [(f'creature-{name}{ending}', draw(happy)) for name, draw in CREATURES.items() for ending, happy in moods] + [(f'guardian-{mood}', guardian(mood)) for mood in ('asleep', 'stirring', 'awake')] + [('shrine', shrine()), ('../things/starlamp', lantern())]
     cells = [(name, svg.replace('id="', f'id="{name}-').replace('url(#', f'url(#{name}-')) for name, svg in drawn]
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         page, shot = Path(folder, 'page.html'), Path(folder, 'shot.png')
@@ -121,5 +147,8 @@ if __name__ == '__main__':
         sheet = Image.open(shot).convert('RGBA')
     for k, (name, _) in enumerate(cells):
         out = ART / f'{name}.webp'
-        brushed(sheet.crop((k * side, 0, (k + 1) * side, side)), k).save(out, quality=88, method=6)
+        picture = brushed(sheet.crop((k * side, 0, (k + 1) * side, side)), k)
+        if out.stem == 'starlamp':
+            picture = picture.crop((round(PX * 0.12), 0, round(PX * 0.88), PX))
+        picture.save(out, quality=88, method=6)
         print(out.name, out.stat().st_size)

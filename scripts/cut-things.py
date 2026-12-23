@@ -178,10 +178,10 @@ def paint_plank():
     save('plank', canvas.picture, 290)
 
 
-DRAWN = [  # what lies where in drawn.webp
+DRAWN = [  # what lies where in drawn.webp; None: painted anew elsewhere (the star lantern in draw-creatures.py)
     ('toy-pyramid', 'toy-compare', 'toy-articles', 'toy-clock', 'toy-pairs', 'toy-path', 'toy-gems'),
     ('toy-bridge', 'toy-sentence', 'toy-ride', 'toy-lovers', 'toy-builder', 'toy-race', 'toy-ember'),
-    ('toy-ball', 'starlamp', 'tunnel', 'kite', 'crystal-1', 'crystal-2', 'crystal-3'),
+    ('toy-ball', None, 'tunnel', 'kite', 'crystal-1', 'crystal-2', 'crystal-3'),
     ('crystal-4', 'crystal-5'),
 ]
 
@@ -247,4 +247,5 @@ if __name__ == '__main__':
     sheet = Image.open(HERE / 'things' / 'drawn.webp').convert('RGBA')
     for row, names in enumerate(DRAWN):
         for column, name in enumerate(names):
-            paint_over(name, sheet.crop((column * 280, row * 280, column * 280 + 280, row * 280 + 280)), 100 + row * 10 + column)
+            if name:
+                paint_over(name, sheet.crop((column * 280, row * 280, column * 280 + 280, row * 280 + 280)), 100 + row * 10 + column)
