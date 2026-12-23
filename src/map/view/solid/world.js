@@ -126,7 +126,7 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
     heights.needsUpdate = true;
     shared.net.value = heights;
     // and the light on it: as on flat land until the heights are there
-    const lie = new DataTexture(new Uint8Array(SHADE_SIDE ** 2 * 2).map((_, i) => (i % 2 ? 0 : 128)), SHADE_SIDE, SHADE_SIDE, RGFormat, UnsignedByteType);
+    const lie = new DataTexture(new Uint8Array(new Uint16Array(SHADE_SIDE ** 2).fill(128).buffer), SHADE_SIDE, SHADE_SIDE, RGFormat, UnsignedByteType);
     lie.magFilter = lie.minFilter = LinearFilter;
     lie.needsUpdate = true;
     shared.lie.value = lie;

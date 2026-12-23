@@ -228,10 +228,18 @@ export function createView(container, { at, metres, on }) {
         touch();
     };
     new ResizeObserver(measure).observe(container);
-    // the graphics card gets all shaders beforehand and works on them by itself: the first picture does not wait for it
-    const samples = new Scene();
-    for (const material of [...world.materials(), sky.material, figureMaterial(null), ...marker.materials]) samples.add(new Mesh(new PlaneGeometry(), material));
-    const prepared = renderer.compileAsync(samples, camera).catch((error) => console.warn(error));
+    /** The graphics card gets shaders beforehand and works on them by itself: no picture waits for it. One after the other, so the page can answer in between. */
+    async function prepare(materials) {
+        const works = [];
+        for (const material of materials) {
+            const sample = new Scene();
+            sample.add(new Mesh(new PlaneGeometry(), material));
+            works.push(renderer.compileAsync(sample, camera));
+            await new Promise((go) => { setTimeout(go); });
+        }
+        return Promise.all(works);
+    }
+    const prepared = prepare([...world.materials(), sky.material, figureMaterial(null), ...marker.materials]).catch((error) => console.warn(error));
 
     function draw(now) {
         requestAnimationFrame(draw);
@@ -295,13 +303,10 @@ export function createView(container, { at, metres, on }) {
     credit.at(me);
     layOut();
     look.at(0, 0, true);
-    measure();
     prepared.then(() => {
         requestAnimationFrame(draw);
         // what is seldom needed comes after the first picture
-        const later = new Scene();
-        later.add(new Mesh(new PlaneGeometry(), world.later));
-        return renderer.compileAsync(later, camera);
+        return prepare([world.later]);
     }).then(() => { mayOpen = true; }).catch((error) => console.warn(error));
     // the game may ask at once; it learns more with every piece that arrives (on.settled)
     queueMicrotask(on.ready);

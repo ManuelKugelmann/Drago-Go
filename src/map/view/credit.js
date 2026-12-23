@@ -18,11 +18,16 @@ export function creditLine(container, more = []) {
     let bavaria = null, weather = false;
     const write = () => {
         line.innerHTML = [...WORLD, ...more, ...(bavaria ? BAVARIA : []), ...(weather ? WEATHER : [])].join(' ');
-        // one line on every screen: a narrow one gets smaller letters
         line.style.fontSize = '';
-        const wide = line.scrollWidth / line.clientWidth;
-        if (wide > 1) line.style.fontSize = `${(7.8 / wide).toFixed(2)}px`;
+        // looked at again with its new words, once the page has laid them out
+        sizes.unobserve(line);
+        sizes.observe(line);
     };
+    /** One line on every screen: a narrow one gets smaller letters. Asked while the map is being made, the page would have to lay out everything at once. */
+    const sizes = new ResizeObserver(() => {
+        const wide = line.scrollWidth / line.clientWidth;
+        if (wide > 1) line.style.fontSize = `${((parseFloat(line.style.fontSize) || 7.8) / wide).toFixed(2)}px`;
+    });
     return {
         at(place) {
             const is = inBavaria(place.lat, place.lon);
