@@ -26,12 +26,16 @@ const LOOKED_AT = 50; // pictures in one look
 const WARMING_UP = 1500; // ms at the start that say nothing: everything is being loaded and painted
 const TOO_SLOW = 19.5; // ms a picture may take in the middle: a little over sixty a second
 export const LAST_LEVEL = 3;
+export const FIRST_WHEN_LIGHT = 1; // the level a game begins at on a device that is known to be slow (fidelity.js)
 
-/** -> { level, add(ms) }: add returns true when the level went down one step. */
-export function createPace() {
+/** A game that began at `first` and is at `level` now had to step down so far that the device itself counts as slow. */
+export const tellsDevice = (first, level) => level - first >= 2;
+
+/** first: the level it begins at. -> { level, add(ms) }: add returns true when the level went down one step. */
+export function createPace(first = 0) {
     let times = [], warm = 0;
     return {
-        level: 0,
+        level: Math.max(0, Math.min(LAST_LEVEL, first)),
         add(ms) {
             if (this.level === LAST_LEVEL || !(ms > 0) || ms > 400) return false; // longer: the game was out of sight
             warm += ms;

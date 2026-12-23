@@ -17,7 +17,8 @@ import { createSite, isClosed, join, joints, laidPlanks, lay, openings, strutFau
 import { themeFor } from './themes.js';
 import { createView, tileOf, toX, toY } from './view.js';
 import { dragonSize } from './wagon.js';
-import { RATIOS, createPace, createPacer } from '../pace.js';
+import { RATIOS, createPacer } from '../pace.js';
+import { createDevicePace } from '../device-pace.js';
 
 export const options = { ownDragon: true };
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
@@ -52,7 +53,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d');
     const sum = root.querySelector('.builder-sum'), head = root.querySelector('.builder-top'), go = root.querySelector('.builder-go'), dots = [...root.querySelectorAll('.builder-dots span')];
     let scene = null, view = null, moving = null;
-    const pacer = createPacer(MAX_FRAME), pace = createPace(); // a phone that cannot keep up gets fewer pixels
+    const pacer = createPacer(MAX_FRAME), pace = createDevicePace(); // a phone that cannot keep up gets fewer pixels
     const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', count: false, call: null, mark: null, hint: null, guide: null };
 
     function open() {

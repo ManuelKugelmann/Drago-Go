@@ -11,7 +11,8 @@ import { ASKED, GATE_PLACES, advance, createRound, feed } from './sim.js';
 import { keptOnScreen, layoutOf, screenY } from './layout.js';
 import { attachInput } from './input.js';
 import { placeDragon } from './dragon.js';
-import { RATIOS, createPace, createPacer } from '../pace.js';
+import { RATIOS, createPacer } from '../pace.js';
+import { createDevicePace } from '../device-pace.js';
 import { createPainter } from './gl.js';
 import { createPlainPainter } from './flat.js';
 import { MOST_SPARKS, burst, createScene, strew, tintsFor } from './scene.js';
@@ -44,7 +45,8 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
     const ask = $('.ember-ask'), gates = [...root.querySelectorAll('.ember-gate')], lamps = [...root.querySelectorAll('.ember-lamps i')], gift = $('.ember-gift'), hand = $('.ember-hand');
 
     const round = createRound({ subject: friend.subject, grade, random, closed: closed(), hold: teach.active });
-    const scene = createScene(), pace = createPace();
+    const scene = createScene(), pace = createDevicePace();
+    scene.level = pace.level;
     const sheet = drawSprites(SPARK_SHAPES[friend.category] ?? 'star'), tints = tintsFor(CATEGORIES[friend.category]?.color ?? '#ffcf66');
     root.style.setProperty('--ember', CATEGORIES[friend.category]?.color ?? '#ffcf66');
     const dragon = placeDragon($('.ember-dragon'), friend);
