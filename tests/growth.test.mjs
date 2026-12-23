@@ -72,10 +72,11 @@ test('earning adds to one friend only, stops at the day\'s limit and starts agai
 
 const friend = (id, species, extra = {}) => ({ id, species, name: species, category: 'ice', subject: 'math', seed: 7, since: 0, ...extra });
 
+const knownIn = (book) => book.pages.flatMap((page) => page.entries).filter((entry) => entry.known).length;
+
 test('the book lists every species once, by category; an empty book knows none', () => {
     const book = bookPages([]);
-    assert.equal(book.known, 0);
-    assert.equal(book.total, SPECIES.length);
+    assert.equal(knownIn(book), 0);
     assert.deepEqual(book.pages.map((page) => page.category), Object.keys(CATEGORIES));
     assert.ok(book.pages.every((page) => page.can.startsWith(page.name)), 'every page says what its kind of dragon is good at');
     const entries = book.pages.flatMap((page) => page.entries);
@@ -85,13 +86,13 @@ test('the book lists every species once, by category; an empty book knows none',
         assert.equal(entry.known, false);
         assert.ok(!('name' in entry) && Number.isFinite(entry.dragon.seed) && entry.dragon.category in CATEGORIES);
     }
-    assert.equal(bookPages(undefined).known, 0);
+    assert.equal(knownIn(bookPages(undefined)), 0);
 });
 
 test('a befriended species shows its name, subject, how many joined and the furthest grown one', () => {
     const friends = [friend('a', 'frostling'), friend('b', 'frostling'), friend('c', 'glutnase', { category: 'fire' })];
     const book = bookPages(friends, { b: { xp: 300 }, c: { xp: 60 } });
-    assert.equal(book.known, 2);
+    assert.equal(knownIn(book), 2);
     const ice = book.pages.find((page) => page.category === 'ice').entries;
     const frostling = ice.find((entry) => entry.known);
     assert.deepEqual({ name: frostling.name, subject: frostling.subject, count: frostling.count, level: frostling.level }, { name: 'Frostling', subject: 'Mathe', count: 2, level: 4 });
@@ -99,7 +100,7 @@ test('a befriended species shows its name, subject, how many joined and the furt
     assert.equal(ice.filter((entry) => entry.known).length, 1);
     assert.equal(book.pages.find((page) => page.category === 'fire').entries.find((entry) => entry.known).level, 2);
     // a friend of a species that no longer exists is simply not in the book
-    assert.equal(bookPages([friend('x', 'gone')]).known, 0);
+    assert.equal(knownIn(bookPages([friend('x', 'gone')])), 0);
 });
 
 test('the book counts the glitter crystals of the friend who found the most', () => {

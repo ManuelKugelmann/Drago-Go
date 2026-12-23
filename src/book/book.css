@@ -1,161 +1,153 @@
-.book {
-    position: fixed;
-    inset: 0;
-    z-index: 10;
-    overflow-y: auto;
-    padding: 0 16px max(20px, env(safe-area-inset-bottom)); /* the header brings the space at the top */
-    background:
-        linear-gradient(rgb(255 243 214 / 0.84), rgb(255 243 214 / 0.88)),
-        var(--art, none) center / cover no-repeat,
-        #f1e2bd;
-    color: var(--ink);
-}
+.book { position: fixed; inset: 0; z-index: 10; overflow: hidden; background: #dfe9bd; color: var(--ink); touch-action: none; }
+.book-lands, .book-land { position: absolute; inset: 0; overflow: hidden; }
+.book-lands { z-index: 0; } /* the dragons are ordered among themselves only */
+.book-painting { position: absolute; background: var(--art, none) center / 100% 100% no-repeat; }
 
-.book > * {
-    max-width: 30em;
-    margin-left: auto;
-    margin-right: auto;
-}
-
-/* Stays on top while the pages scroll under it, so it needs its own ground. */
-.book > .book-header {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    max-width: none;
-    margin: 0 -16px;
-    padding: max(12px, env(safe-area-inset-top)) 16px 8px;
-    background: #f6e8c6;
-    box-shadow: 0 -12px 0 #f6e8c6, 0 2px 0 rgb(58 36 24 / 0.35); /* nothing peeks out above it */
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.book-header h2 {
-    margin: 0;
-    font-size: clamp(24px, 7vw, 32px);
-}
-
-.book-close {
+.book > .book-close {
+    position: absolute;
+    z-index: 3;
+    top: max(8px, env(safe-area-inset-top));
+    right: 10px;
     min-height: 48px;
     margin: 0;
-    padding: 0 20px;
+    padding: 0 18px;
     font-size: 16px;
 }
 
-.book-found {
-    margin-top: 8px;
-    margin-bottom: 16px;
-    font-size: 18px;
+/* The name of the land: a wooden board that hangs on two ropes or stands on a post. */
+.book-land > .book-sign {
+    position: absolute;
+    z-index: 1;
+    min-height: 48px;
+    padding: 0 8px;
+    border: 3px solid var(--ink);
+    border-image: none;
+    border-radius: 14px 11px 15px 10px;
+    background:
+        repeating-linear-gradient(1.5deg, transparent 0 9px, rgb(122 74 34 / 0.22) 9px 10.5px, transparent 10.5px 17px),
+        linear-gradient(#e6b87e, #c58a4c);
+    box-shadow: inset 0 2px 0 #f7d8a6, inset 0 -4px 0 rgb(110 62 28 / 0.35);
     color: var(--ink);
+    font-size: 19px;
+    font-weight: 800;
 }
-
-.book-page { margin-bottom: 20px; }
-
-.book-page h3 {
-    margin: 0 0 8px;
-    padding-left: 10px;
-    border-left: 6px solid var(--kind, var(--accent, #ffb347));
-    font-size: 20px;
+.book-sign::before, .book-sign::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: 26px;
+    top: calc(100% + 3px);
+    width: 15px;
+    height: max(0px, var(--post, 0px));
+    margin-left: -9px;
+    border: solid var(--ink);
+    border-width: 0 3px;
+    background: linear-gradient(90deg, #d39a5c, #a86c38);
 }
-
-.book-page .book-can {
-    margin: 0 0 8px;
-    padding-left: 16px;
-    font-size: 15px;
-    color: var(--ink);
-}
-
-.book-list {
+.book-sign::after { display: none; }
+.book-sign-hangs::before, .book-sign-hangs::after {
+    display: block;
+    left: 20px;
+    top: auto;
+    bottom: calc(100% + 1px);
+    width: 6px;
+    height: calc(var(--rope, 10px) + 4px);
     margin: 0;
-    padding: 0;
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    border: solid var(--ink);
+    border-width: 0 1.5px;
+    background: repeating-linear-gradient(35deg, #e9cf9a 0 3px, #b98d52 3px 5px);
 }
+.book-sign-hangs::after { left: auto; right: 20px; }
 
-/* on tablets and desktops the four dragons of a kind stand side by side */
-@media (min-width: 760px) {
-    .book > * { max-width: 720px; }
-    .book-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-
-.book-entry {
-    padding: 10px 8px 12px;
-    border-radius: 18px;
+.book-land > .book-spot { position: absolute; min-height: 0; padding: 0; border: 0; background: none; color: var(--ink); }
+.book-stand { position: absolute; left: 50%; bottom: -10.6%; display: block; transform: translateX(-50%); pointer-events: none; }
+.book-name {
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    transform: translateX(-50%);
+    padding: 1px 9px 2px;
     border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: var(--paper);
+    font-size: 14px;
+    line-height: 1.35;
+    white-space: nowrap;
+}
+
+.book-stone { position: absolute; left: 6%; bottom: -15%; width: 88%; height: 30%; object-fit: contain; pointer-events: none; }
+
+/* Not met yet: a soft shadow in the darker colour of the land, half behind something that grows or lies there. */
+.book-spot-hidden .book-stand { bottom: 6%; filter: brightness(0) blur(1.2px); opacity: 0.4; }
+.book-hide { position: absolute; left: 4%; bottom: -5%; width: 100%; height: 72%; object-fit: contain; object-position: 50% 100%; pointer-events: none; }
+.book-ducks .book-stand { animation: book-duck 1.6s ease-in-out; }
+.book-ducks .book-hide { animation: book-rustle 0.5s ease-in-out 2; }
+@keyframes book-duck { 25%, 60% { transform: translate(-38%, 42%); opacity: 0; } }
+@keyframes book-rustle { 30% { transform: rotate(-3deg); } 70% { transform: rotate(3deg); } }
+
+.book-bubble {
+    position: absolute;
+    z-index: 5000; /* above the dragons, whose order is how far down they stand */
+    width: max-content;
+    max-width: min(290px, calc(100% - 16px));
+    margin: 0;
+    padding: 8px 14px 10px;
+    border: 3px solid var(--ink);
+    border-radius: 20px;
+    background: #fffaf0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+    pointer-events: none;
+}
+.book-bubble::after {
+    content: '';
+    position: absolute;
+    left: calc(var(--tip, 50%) - 10px);
+    top: calc(100% - 7px);
+    width: 14px;
+    height: 14px;
+    border: solid var(--ink);
+    border-width: 0 3px 3px 0;
+    background: #fffaf0;
+    rotate: 45deg;
+}
+.book-bubble-below::after { top: -10px; rotate: 225deg; }
+
+/* The ways to the other lands. */
+.book-ways > .book-way {
+    position: absolute;
+    z-index: 2;
+    width: 48px;
+    min-height: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--art, none) center / cover;
+    background-clip: content-box;
+    box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 5px #fff3d6, inset 0 0 0 6px var(--ink);
+    transform: translate(-50%, -50%);
+}
+.book-ways > .book-way[aria-current] { box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 6px #ffc93c, inset 0 0 0 7px var(--ink); scale: 1.08; }
+
+.book-veil { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; padding: 12px; background: rgb(40 28 18 / 0.35); }
+.book-card {
+    width: min(320px, 100%);
+    max-height: 100%;
+    overflow-y: auto;
+    padding: 14px 16px 16px;
+    border: 2px solid var(--ink);
+    border-image: var(--frame-paper);
+    border-radius: 18px;
     background: var(--paper) padding-box;
     text-align: center;
-    border-image: var(--frame-paper);
 }
+.book-card h3 { margin: 0 0 4px; font-size: 22px; }
+.book-card p { margin: 3px 0; font-size: 16px; }
+.book-card .book-crystals-some { color: #9a5200; font-weight: 700; }
+.book-card-keys { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.book-card-keys button { min-height: 48px; margin: 0; padding: 0 18px; font-size: 16px; }
 
-.book-picture {
-    width: min(116px, 100%);
-    aspect-ratio: 1;
-    min-height: 0;
-    margin: 0 auto 4px;
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--kind, #ffb347) 32%, transparent);
-}
-.book-entry:not(.book-unknown) > .book-picture {
-    background: linear-gradient(rgb(255 246 226 / 0.35) 0 0), var(--art, none) center / cover; /* pale: the dragon stands out */
-    background-color: color-mix(in srgb, var(--kind, #ffb347) 32%, transparent);
-    box-shadow: 0 0 0 2px var(--ink);
-}
-
-.book-entry h4 {
-    margin: 0;
-    font-size: 17px;
-    overflow-wrap: anywhere;
-}
-
-.book-entry p {
-    margin: 2px 0 0;
-    font-size: 14px;
-    color: var(--ink);
-}
-
-.book-entry .book-crystals-some { color: #9a5200; font-weight: 700; }
-
-.book-unknown {
-    background: #d8cfc0 padding-box;
-    border-image: var(--frame-key-dim);
-}
-
-/* Not met yet: only the outline of the dragon. */
-.book-unknown .book-picture { background: none; filter: brightness(0) opacity(0.45); }
-.book-unknown h4 { color: var(--ink); }
-
-.book-photo {
-    min-height: 48px;
-    margin: 8px 0 0;
-    padding: 0 18px;
-    font-size: 15px;
-}
-
-.book-discoveries,
-.book-away {
-    margin: 2px 0 0;
-    font-size: 14px;
-    color: var(--ink);
-}
-
-.book-away {
-    min-height: 48px; /* stands where the photo button would be */
-    margin-top: 8px;
-    display: grid;
-    place-items: center;
-    font-style: italic;
-}
-
-/* a phone whose writing is set large */
-@media (max-width: 300px) {
-    .book > .book-header { gap: 8px; }
-    .book-header h2 { font-size: 20px; }
-    .book-close { padding: 0 12px; }
-    .book-entry { padding-left: 2px; padding-right: 2px; }
-    .book-picture > * { width: 100% !important; height: 100% !important; } /* the dragon has its px as a style */
-}
+@media (min-width: 560px) { .book-bubble { max-width: 440px; } }
+@media (prefers-reduced-motion: reduce) { .book-ducks .book-stand, .book-ducks .book-hide { animation: none; } }

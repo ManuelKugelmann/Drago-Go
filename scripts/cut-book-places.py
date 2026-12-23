@@ -1,4 +1,4 @@
-"""Cuts the small places behind the dragons of the book out of the paintings of the meetings.
+"""Cuts the round pictures of the lands in the dragon book out of the paintings of the meetings.
 
   python scripts/cut-book-places.py   -> public/art/book/<category>.webp (232 px: twice the size it is shown at)
 """

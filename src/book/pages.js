@@ -11,7 +11,7 @@ import { hashText } from '../dragons/random.js';
  * `growthByFriend` is the stored growth book ({ [friendId]: entry }, see src/care/growth.js).
  * `adventureByFriend` is the stored adventure book ({ [friendId]: save }, see src/adventure/rules.js).
  * `explore` is the stored book of the exploring dragons (src/care/explore.js), `now` the time it is read for.
- * -> { known, total, crystals (how many glitter crystals one dragon can find), pages: [{ category, name, color, can (what this kind is good at in the adventure), entries }] },
+ * -> { crystals (how many glitter crystals one dragon can find), pages: [{ category, name, color, can (what this kind is good at in the adventure), entries }] },
  *    one page per category.
  * An entry of a species the child has befriended:
  *     { known: true, name, subject (its German name), count, level, dragon (the furthest grown friend), growth,
@@ -40,6 +40,5 @@ export function bookPages(friends, growthByFriend = {}, adventureByFriend = {}, 
     const pages = Object.entries(CATEGORIES).map(([category, { name, color }]) => ({
         category, name, color, can: ABILITIES[category]?.can ?? '', entries: SPECIES.filter((species) => species.category === category).map(entry),
     }));
-    const known = pages.reduce((sum, page) => sum + page.entries.filter((each) => each.known).length, 0);
-    return { known, total: SPECIES.length, crystals: ISLANDS.length, pages };
+    return { crystals: ISLANDS.length, pages };
 }
