@@ -4,8 +4,8 @@
 
 It notes in scripts/ground-colours.json what it wrote, so a picture is never made calmer twice. After another script has made one
 of them anew (cut-kit, cut-things, cut-trees, paint-meeting, draw-toys), run this one again.
-Colours are handled as OKLab. limit: colourfulness above it is pressed together by `press`; scale: all of it; turn: degrees of hue
-towards yellow; light: factor; only: (hue, degrees to each side), the rest of the picture stays as it is.
+Colours are handled as OKLab. limit: colourfulness above it is pressed together by `press`; scale: all of it; turn: degrees of hue, above 0
+from red towards yellow and green; light: factor; only: (hue, degrees to each side), the rest of the picture stays as it is.
 """
 import hashlib, json
 from pathlib import Path
@@ -17,6 +17,7 @@ RED, PINK = (22, 38), (350, 45)
 BLOSSOM = dict(only=PINK, scale=0.62, light=1.07)
 GOLD = dict(limit=0.092, press=0.2, light=1.003)  # writing stands on it: not darker than before
 SAND = dict(limit=0.095, press=0.35)
+MOSS = dict(limit=0.072, press=0.2, light=0.97)  # what is right
 PICTURES = {
     'things/berry': dict(limit=0.145, press=0.3, turn=20, light=0.92),
     'kit/heart': dict(limit=0.145, press=0.25, turn=12, light=0.95),
@@ -25,6 +26,8 @@ PICTURES = {
     'encounter/berry-bush': dict(only=RED, limit=0.15, press=0.3, light=0.95),
     **dict.fromkeys(('sprites/tree-blossom', 'sprites/tree-top-blossom', 'garden/things/tree-blossom'), BLOSSOM),
     **dict.fromkeys(('kit/main', 'kit/key-pick', 'kit/brick-pick', 'kit/pebble-pick'), GOLD),
+    **dict.fromkeys(('kit/main-good', 'kit/key-good'), dict(MOSS, turn=-24)),
+    **dict.fromkeys(('kit/brick-good', 'kit/pebble-good', 'kit/sign-good'), dict(MOSS, turn=-9)),
     **dict.fromkeys(('kit/brick', 'kit/brick-dim'), dict(turn=28, scale=0.8)),  # sandstone, not pink
     **dict.fromkeys(('encounter-desert', 'encounter/sand', 'encounter/rock-sand'), SAND),
 }

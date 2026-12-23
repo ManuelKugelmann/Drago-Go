@@ -15,5 +15,10 @@
  "encounter/sand": "3c3f4878a9499459a51afcb272f3c88cb629aaca",
  "encounter/rock-sand": "898b1afd43c7fd02957a39f6cf45ac8a2a0ad4dd",
  "kit/brick": "c38830dd8db33c20bb19df9ff84d11e17fb062d0",
- "kit/brick-dim": "9618053ff3530ee419c3b9664a0c7ef935d6020b"
+ "kit/brick-dim": "9618053ff3530ee419c3b9664a0c7ef935d6020b",
+ "kit/main-good": "697e2a880dcc811c659323e73ba627105def2175",
+ "kit/key-good": "fa1187c524025a14d2bbad27f0b5bfeff2e5ce58",
+ "kit/brick-good": "132db508d2e63bd6c953c8715c459646b4acdbe5",
+ "kit/pebble-good": "503d87a4a1cf6ed6cf090c28306e39a3f6854f7d",
+ "kit/sign-good": "5dc6a4abd7e795726c4b0703f29db86915c3fcb1"
 }
