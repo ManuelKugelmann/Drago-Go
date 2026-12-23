@@ -16,6 +16,7 @@ from scipy import ndimage as ndi
 ROOT = Path(__file__).resolve().parent.parent
 heads = SourceFileLoader('cut_heads', str(ROOT / 'scripts/cut-heads.py')).load_module()
 RAW, SIDE, MARGIN, FINE = 1024, heads.SIDE, 10, 2
+OUTLINE = 7  # how wide the painted outline of a face is, px of the raw picture
 LINE, THIN = 6.5, 0.35  # half the width of the line of the jaw, px of the raw picture; from this share of its way on it gets thinner
 INK = np.array([0.055, 0.05, 0.065])
 
@@ -49,14 +50,41 @@ def cut(raw, how):
         wide = LINE * min(1, (1 - at) / (1 - THIN))
         if wide > 0.6:
             cv2.circle(ink, (int(px * FINE), int(py * FINE)), max(1, round(wide * FINE)), 1, -1, cv2.LINE_AA)
-    ink = cv2.resize(ink, (RAW, RAW), interpolation=cv2.INTER_AREA)
+    ink = cv2.resize(ink, (RAW, RAW), interpolation=cv2.INTER_AREA) * raw[..., 3]
     colour = raw[..., :3] * (1 - ink[..., None]) + INK * ink[..., None]
     return np.dstack([colour, np.maximum(alpha, ink)])
 
 
+def below_line(raw, x, y, wide, high):
+    """The eye as measured, but beginning exactly at the upper edge of its painted line: the lid takes that line along."""
+    dark, tops = raw[..., :3].max(2) < 0.3, []
+    for column in range(int(x - 0.2 * wide), int(x + 0.2 * wide), 3):
+        rows = np.arange(int(y - 1.35 * high), int(y - 0.55 * high))
+        label, found = ndi.label(dark[rows, column])
+        thick = [rows[label == i] for i in range(1, found + 1) if (label == i).sum() >= 9]
+        if thick:
+            tops.append(thick[0][0])
+    top, low = np.median(tops) - 1 if tops else y - high, y + 1.03 * high
+    return [x, (top + low) / 2, 1.04 * wide, (low - top) / 2]
+
+
+def shut(small, eyes, scale):
+    """The head without eyes; the outline of the face, close to the far eye, stays."""
+    half = heads.without_eyes(small, eyes, 1.06)
+    inside = ndi.distance_transform_edt(small[..., 3] > 0.5) / scale
+    edge = cv2.resize(((OUTLINE + 2 - inside) / 3).clip(0, 1).astype(np.float32), half.shape[1::-1], interpolation=cv2.INTER_AREA)[..., None]
+    before = cv2.resize(sheet_of(small), half.shape[1::-1], interpolation=cv2.INTER_AREA)
+    return half * (1 - edge) + before * edge
+
+
+def sheet_of(flat):
+    """Colours that are not multiplied by how solid they are."""
+    return np.dstack([flat[..., :3] / np.maximum(flat[..., 3:], 1e-3), flat[..., 3:]])
+
+
 def job(species, how, folder):
-    how = {**how, 'eyes': [[x, y, 1.04 * w, 1.03 * h] for x, y, w, h in how['eyes']]}
     raw = np.asarray(Image.open(folder / f"quarter-{how.get('from', species)}-cut.png").convert('RGBA')).astype(np.float32) / 255
+    how = {**how, 'eyes': [below_line(raw, *eye) for eye in how['eyes']]}
     done = cut(raw, how)
     ys, xs = np.where(done[..., 3] > 0.3)
     size = max(np.ptp(xs), np.ptp(ys)) + 2 * MARGIN
@@ -65,8 +93,8 @@ def job(species, how, folder):
     scale = SIDE / size
     small = cv2.warpAffine(cv2.GaussianBlur(flat, (0, 0), 0.4 / scale), np.float32([[scale, 0, -left * scale], [0, scale, -top * scale]]), (SIDE, SIDE), flags=cv2.INTER_LINEAR).clip(0, 1)
     sheet = np.zeros((SIDE + SIDE // 2, SIDE, 4), np.float32)
-    sheet[:SIDE] = np.dstack([small[..., :3] / np.maximum(small[..., 3:], 1e-3), small[..., 3:]])
-    sheet[SIDE:, :SIDE // 2] = heads.without_eyes(small, [[(x - left) / size, (y - top) / size, w / size, h / size] for x, y, w, h in how['eyes']], 1.06)  # the outline of the face runs close to the far eye
+    sheet[:SIDE] = sheet_of(small)
+    sheet[SIDE:, :SIDE // 2] = shut(small, [[(x - left) / size, (y - top) / size, w / size, h / size] for x, y, w, h in how['eyes']], scale)
     out = ROOT / 'public/art/dragons/quarter'
     out.mkdir(exist_ok=True)
     Image.fromarray((sheet.clip(0, 1) * 255).round().astype(np.uint8)).save(out / f'{species}.webp', quality=88, method=6)

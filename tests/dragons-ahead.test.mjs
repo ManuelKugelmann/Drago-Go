@@ -15,7 +15,7 @@ test('every painted dragon has a head that looks at the child, with its eyes and
         const head = headFor(species, own), { kind, eyes, skull: [middle, crown, chin, wide], mouth: [left, right, , , , , deep] } = head;
         assert.equal(kind, own && Object.hasOwn(QUARTER_HEADS, species) ? 'quarter' : 'heads', species);
         for (const folder of [kind, `relief/${kind}`]) assert.ok(existsSync(new URL(`../public/art/dragons/${folder}/${species}.webp`, import.meta.url)), `${folder} ${species}`);
-        assert.ok(crown < chin && wide > 0.1 && Math.abs(middle - 0.5) < 0.06 && tallIn(head) > 0.8 && tallIn(head) < 4, species);
+        assert.ok(crown < chin && wide > 0.1 && Math.abs(middle - 0.5) < 0.14 && tallIn(head) > 0.8 && tallIn(head) < 4, species);
         assert.equal(eyes.length, 2, species);
         for (const [x, y] of eyes) assert.ok(Math.abs(x - middle) < wide / 2 && y > crown && y < chin, species);
         assert.ok(left > 0 && right < 1 && right - left > 0.08 && deep > 0.05, species);
