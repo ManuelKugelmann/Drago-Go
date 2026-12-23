@@ -182,7 +182,15 @@ def miss(c):
     c.line([(26, 25), (42, 41)], 3, (222, 234, 244), 0.8)
 
 
-MARKS = {'star': star, 'star-empty': star_empty, 'tick': tick, 'berry': berries, 'key': key, 'gem': gem, 'crystal': crystal, 'compass': compass, 'camera': camera, 'miss': miss}
+def gem_empty(c):
+    """The hollow in a stone where a gem belongs."""
+    c.solid([(24, 18), (72, 18), (90, 42), (48, 88), (6, 42)], (214, 202, 182), 0.3, 0.07, 5.5)
+    c.glaze([(30, 27), (66, 27), (78, 43), (48, 76), (18, 43)], (88, 74, 70), 0.75, 1.5)
+    c.glaze([(33, 34), (63, 34), (71, 44), (48, 70), (25, 44)], (128, 112, 104), 0.7, 3)
+    c.line([(20, 46), (47, 77), (76, 46)], 2.4, (255, 250, 236), 0.8)
+
+
+MARKS = {'star': star, 'star-empty': star_empty, 'tick': tick, 'berry': berries, 'key': key, 'gem': gem, 'crystal': crystal, 'compass': compass, 'camera': camera, 'miss': miss, 'gem-empty': gem_empty}
 
 
 def paint_marks():
