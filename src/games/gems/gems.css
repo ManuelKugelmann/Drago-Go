@@ -48,14 +48,15 @@
 }
 
 /* The board is the floor of an old temple (boards/floor-5 and -6: the hollows of the stones in the middle, one cell of
-   trodden earth around them). A cell of the picture is a stone and its joint; the picture begins one cell and half a
-   joint before the board, above it and on its left. To the right and below it ends with the 4 px the board always keeps
-   from the edge of the screen (room.js) and runs out softly there, so it never makes the page wider or longer. It lies
-   under everything that is written. Without the picture: dark earth under the stones. */
+   trodden earth around them). A cell of the picture is a stone and its joint. The floor is half a cell larger than the
+   stones on every side and runs out softly over that half cell; it lies under everything that is written. Where it
+   passes the edge of the screen it is cut and must not make the page scroll: the game's root clips while the board is
+   shown (the board is fitted to the screen, room.js, so nothing is lost). Without the picture: dark earth. */
+.game:has(> .game-stage:not([hidden]) .gems) { overflow: clip; }
 .gems-board {
     position: relative;
     --pitch: calc(var(--stone, 48px) + var(--gap, 4px));
-    --ring: calc(var(--pitch) + var(--gap, 4px) / 2);
+    --rim: calc(var(--pitch) / 2);
     --earth: calc(var(--size) * var(--pitch) - var(--gap, 4px) + 8px);
     --gem: url(/art/kit/gem-0.webp); /* what a row turns into: a dragon stone, one colour for each board of a run */
 }
@@ -65,15 +66,15 @@
     content: '';
     position: absolute;
     z-index: -1;
-    left: calc(-1 * var(--ring));
-    top: calc(-1 * var(--ring));
-    right: -4px;
-    bottom: -4px;
-    mask: linear-gradient(to left, transparent, #000 4px), linear-gradient(to top, transparent, #000 4px);
+    inset: calc(-1 * var(--rim));
+    --fade: transparent, #000 var(--rim), #000 calc(100% - var(--rim)), transparent;
+    mask: linear-gradient(to right, var(--fade)), linear-gradient(to bottom, var(--fade));
     mask-composite: intersect;
+    /* the picture's first hollow begins one cell and half a joint before the first stone */
+    --lead: calc(-1 * (var(--rim) + var(--gap, 4px) / 2));
     background:
-        url(/art/boards/floor-6.webp) 0 0 / calc((var(--size) + 2) * var(--pitch)) auto no-repeat,
-        linear-gradient(#54432f, #463829) calc(var(--ring) - 4px) calc(var(--ring) - 4px) / var(--earth) var(--earth) no-repeat;
+        url(/art/boards/floor-6.webp) var(--lead) var(--lead) / calc((var(--size) + 2) * var(--pitch)) auto no-repeat,
+        linear-gradient(#54432f, #463829) calc(var(--rim) - 4px) calc(var(--rim) - 4px) / var(--earth) var(--earth) no-repeat;
     pointer-events: none;
 }
 .gems-board[data-size='5']::before { background-image: url(/art/boards/floor-5.webp), linear-gradient(#54432f, #463829); }
@@ -83,7 +84,7 @@
     width: var(--stone, 48px);
     height: var(--stone, 48px);
     min-height: 0;
-    padding: 0 3px; /* the writing keeps off the rim of the stone */
+    padding: 0 calc(var(--stone, 48px) * 0.06); /* the writing keeps off the rim of the stone (fit.js fits it into what is left) */
     border: 0;
     border-image: none;
     border-radius: 9%;
@@ -100,7 +101,7 @@
     white-space: nowrap;
     transition: transform 0.3s ease, opacity 0.3s ease;
 }
-.gems-board[data-size='5'] .gems-stone { padding: 0 2px; letter-spacing: -0.045em; }
+.gems-board[data-size='5'] .gems-stone { letter-spacing: -0.045em; }
 .gems-board[data-mode='sums'] .gems-stone { font-size: var(--stone-size, clamp(16px, 4.8vw, 21px)); }
 .game .gems-stone[data-slab='2'] { --slab: url(/art/boards/slab-2.webp); }
 .game .gems-stone[data-slab='3'] { --slab: url(/art/boards/slab-3.webp); }

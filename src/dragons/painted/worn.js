@@ -1,9 +1,9 @@
 // What a dragon wears and which horns it has (dragon.look.wears, .horns; data/dragonDressing.js): a small picture that was cut out of the painting of
 // another species, laid on its head by the points that match in all paintings. Pure.
 import { DRESSING, HEADS } from '../../data/dragonDressing.js';
-import { SKULLS } from '../../data/dragonSkulls.js';
 import { POINTS } from '../../data/dragonPoints.js';
 import { HORNS } from '../../data/dragonWears.js';
+import { growsOn } from './heads/place.js';
 
 const NET = 5; // rows and columns of the small net it bends with
 const BROW = 0.24; // of the height of a turned view: there a smaller thing stays where it is
@@ -11,7 +11,7 @@ const HOLDS = ['horn', 'eye', 'snout', 'chin']; // these places of the head say 
 
 /** The names of what is laid on this dragon's head, the lowest first: its horns, then what it wears. What it was painted with it has already; what was drawn for it (drawn: true) it has not. */
 export function wornBy({ species, look }) {
-    const horns = Object.hasOwn(HORNS, look?.horns ?? '') ? HORNS[look.horns] : null, grown = Object.hasOwn(SKULLS, species); // horns that grow (heads/) are not laid on
+    const horns = Object.hasOwn(HORNS, look?.horns ?? '') ? HORNS[look.horns] : null, grown = growsOn(species, 'big'); // horns that grow (heads/) are not laid on
     return [...new Set([horns, look?.wears].flat())].filter((thing) => thing && Object.hasOwn(DRESSING, thing) && !(grown && DRESSING[thing].grows) && (DRESSING[thing].drawn || DRESSING[thing].of !== species));
 }
 

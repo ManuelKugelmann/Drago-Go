@@ -12,7 +12,7 @@ export const GROWN = {
     antlers: { pair: { grain: 'grooved', long: 0.62, wide: 0.15, bend: 44, tines: [{ t: 0.2, turn: -62, long: 0.36, wide: 0.72, bend: -34 }, { t: 0.5, turn: -58, long: 0.42, wide: 0.66, bend: -30 }] } },
 };
 
-/** Heads with a mane, moss, leaves, a sun or a ridge of their own on them, and those whose back has its own colour: these sockets they do not have. What would grow there is left out, the rest of it grows. */
+/** Heads with a mane, moss, leaves, a sun, stones, a flower or a ridge of their own on them, and those whose back has its own colour: for these parts they have no sockets. What would grow there is left out, the rest of it grows. */
 export const MISSING = {
     duenenhuepfer: ['shield', 'fringe'],
     farnfluegel: ['fringe'],
@@ -20,7 +20,10 @@ export const MISSING = {
     flackerschweif: ['shield'],
     frostling: ['fringe'],
     funkenfloh: ['shield', 'cap', 'fringe'],
+    gipfelgucker: ['one', 'shield', 'cap', 'fringe'],
     glutnase: ['shield', 'fringe'],
+    kaktuskralle: ['pair', 'one', 'shield', 'cap', 'fringe'],
+    kieselkopf: ['pair', 'one', 'shield', 'cap', 'fringe'],
     moosruecken: ['shield', 'cap', 'fringe'],
     plitschling: ['fringe'],
     sandschnauz: ['fringe'],
