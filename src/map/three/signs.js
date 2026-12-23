@@ -79,3 +79,19 @@ export function signsAround(all, x, y) {
     for (const { sign } of near) if (signs.length < MOST_SIGNS && roomFor(sign, signs)) signs.push(sign);
     return signs;
 }
+
+/**
+ * Which cell of the picture a name is painted in. One that is still written keeps its cell, so only new names have to be painted.
+ * cells: Map name -> cell, brought in line with the names here. -> the names that are new
+ */
+export function keepCells(names, cells) {
+    const wanted = new Set(names);
+    for (const name of [...cells.keys()]) if (!wanted.has(name)) cells.delete(name);
+    const taken = new Set(cells.values()), fresh = [...wanted].filter((name) => !cells.has(name));
+    let free = 0;
+    for (const name of fresh) {
+        while (taken.has(free)) free++;
+        cells.set(name, free++);
+    }
+    return fresh;
+}

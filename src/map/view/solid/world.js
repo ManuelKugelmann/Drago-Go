@@ -255,7 +255,7 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
                 }
                 if (t === 1) rising.delete(key);
             }
-            return ridges.step(now) | far.step(now) || count > 0 || moving;
+            return ridges.step(now) | far.step(now) | signs.step() || count > 0 || moving;
         },
         plant,
         /** The child is here: the bare land lies around it. eye: where it is seen from; the groves near it have trees with a body, those in the full haze are left out.

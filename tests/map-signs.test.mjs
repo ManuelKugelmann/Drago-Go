@@ -1,7 +1,7 @@
 // The street names of the 3D map: which names, and where. Made-up streets.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MOST_SIGNS, SIGNS_M, signsAround, signsOf } from '../src/map/three/signs.js';
+import { MOST_SIGNS, SIGNS_M, keepCells, signsAround, signsOf } from '../src/map/three/signs.js';
 
 const EDGES = [-800, -800, 800, 800];
 const street = (name, line, kind = 'minor', props = {}) => ({ layer: 'transportation_name', class: kind, kind: 'line', parts: [line], props: { name, ...props } });
@@ -42,4 +42,22 @@ test('signs: around the child only so many, none too far and none on top of anot
     assert.equal(signs.length, MOST_SIGNS);
     assert.ok(signs.every((one) => Math.hypot(one.x, one.y) <= SIGNS_M));
     assert.ok(apart(signs) >= 53);
+});
+
+test('a name keeps its cell of the picture as long as it is written, and only new names are painted', () => {
+    const cells = new Map();
+    assert.deepEqual(keepCells(['Am Anger', 'Hauptstraße', 'Am Anger'], cells), ['Am Anger', 'Hauptstraße'], 'a name written twice is painted once');
+    assert.deepEqual([...cells.values()], [0, 1]);
+    assert.deepEqual(keepCells(['Hauptstraße', 'Lindenweg', 'Brunnenweg'], cells), ['Lindenweg', 'Brunnenweg']);
+    assert.deepEqual([cells.get('Hauptstraße'), cells.get('Lindenweg'), cells.get('Brunnenweg'), cells.has('Am Anger')], [1, 0, 2, false], 'the free cell is used again');
+    // a long walk: never two names in one cell, never a cell outside of the picture
+    const name = (i) => `Weg ${i}`;
+    for (let step = 0; step < 200; step++) {
+        const list = Array.from({ length: MOST_SIGNS }, (_, i) => name(((step * 7) % 40) + i));
+        keepCells(list, cells);
+        assert.equal(new Set(cells.values()).size, MOST_SIGNS);
+        assert.ok(Math.max(...cells.values()) < MOST_SIGNS && list.every((one) => cells.has(one)));
+    }
+    assert.deepEqual(keepCells([], cells), []);
+    assert.equal(cells.size, 0);
 });
