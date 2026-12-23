@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BOARDS, GOAL_LINE, NEEDED, SIZE_OF, TRIES, allWays, drawnOut, isNextTo, isRight, isWay, isWon, lostLine, newRound, step, takenBack, totalOf, triesLine, whyWrong } from '../src/games/path/rules.js';
+import { BOARDS, GOAL_LINE, NEEDED, SIZE_OF, STEP_KINDS, TRIES, stepKind, allWays, drawnOut, isNextTo, isRight, isWay, isWon, lostLine, newRound, step, takenBack, totalOf, triesLine, whyWrong } from '../src/games/path/rules.js';
 import { seeded } from './seeded.mjs';
 
 const rounds = (grade, count = 40) => { const random = seeded(grade * 17); return Array.from({ length: count }, () => newRound({ grade, random })); };
@@ -148,4 +148,15 @@ test('tries, goal and the end of a round in words', () => {
     assert.deepEqual([3, 1, 0].map(triesLine), ['Noch 3 Versuche', 'Noch 1 Versuch', 'Alle Versuche benutzt']);
     assert.equal(GOAL_LINE, 'Schaffst du 4 von 5?');
     assert.equal(lostLine(2, 'Luma'), '2 von 5 Wegen gefunden. Luma hat gern mit dir gespielt. Schaffst du 4?');
+});
+
+test('Zahlenweg: every stone has one of the shapes, and no two neighbours the same one', () => {
+    for (const size of [3, 4]) {
+        for (let cell = 0; cell < size * size; cell++) {
+            const kind = stepKind(cell, size);
+            assert.ok(Number.isInteger(kind) && kind >= 1 && kind <= STEP_KINDS);
+            if (cell % size < size - 1) assert.notEqual(kind, stepKind(cell + 1, size));
+            if (cell + size < size * size) assert.notEqual(kind, stepKind(cell + size, size));
+        }
+    }
 });

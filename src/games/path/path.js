@@ -1,10 +1,12 @@
-// "Zahlenweg" screen: a board of number cells. The child draws a way from the start to the goal by sliding a
-// finger over the cells or tapping them one after the other; a cell already on the way takes the way back.
+// "Zahlenweg" screen: stepping stones with numbers in a pond, seen from above. The child draws a way from the start
+// to the goal by sliding a finger over the stones or tapping them one after the other; a stone already on the way
+// takes the way back.
 // Nothing happens unseen: a wrong way is named, then rolls back cell by cell; after the last try a right way is
 // drawn cell by cell.
 import './path.css';
+import { fitWords } from '../../fit-words.js';
 import { pause } from '../../pause.js';
-import { BOARDS, GOAL_LINE, TRIES, drawnOut, isRight, isWon, lostLine, newRound, step, takenBack, totalOf, triesLine, whyWrong } from './rules.js';
+import { BOARDS, GOAL_LINE, TRIES, drawnOut, isRight, isWon, lostLine, newRound, step, stepKind, takenBack, totalOf, triesLine, whyWrong } from './rules.js';
 
 const PAUSE = 1500; // ms to look at a checked way
 const BACK = 110; // ms a cell when a wrong way rolls back
@@ -38,6 +40,8 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
     const grid = $('.path-board'), line = $('.path-line'), why = $('.path-why');
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     let cells = [];
+    // the line under the stones has a fixed height: what is too long for it is written smaller
+    const tell = (text) => { why.textContent = text; fitWords(why); };
 
     function draw() {
         const board = round[current];
@@ -47,7 +51,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
             cell.classList.toggle('head', way.at(-1) === index);
         });
         line.querySelector('polyline').setAttribute('points', way.map((cell) => `${(cell % board.size) + 0.5},${Math.floor(cell / board.size) + 0.5}`).join(' '));
-        $('.path-now').textContent = board.mode === 'multiples' ? `${way.length} ${way.length === 1 ? 'Feld' : 'Felder'}` : `Jetzt: ${totalOf(board, way)} · Du brauchst: ${board.target}`;
+        $('.path-now').textContent = board.mode === 'multiples' ? `${way.length} ${way.length === 1 ? 'Stein' : 'Steine'}` : `Jetzt: ${totalOf(board, way)} · Du brauchst: ${board.target}`;
     }
 
     function drawTries() {
@@ -69,9 +73,10 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
             button.type = 'button';
             button.className = 'path-cell';
             button.dataset.cell = index;
+            button.dataset.step = stepKind(index, board.size);
             button.textContent = cell.text;
-            if (index === board.start) button.classList.add('start');
-            if (index === board.goal) button.classList.add('goal');
+
+            if (index === board.goal) { button.classList.add('goal'); button.setAttribute('aria-label', `${cell.text}, Ziel`); }
             return button;
         });
         grid.replaceChildren(line, ...cells);
@@ -79,8 +84,8 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         const first = current === 0;
         say(first ? `${count()}. ${GOAL_LINE}` : count());
         // the first time the teaching line covers the other one, so the goal stands here as well
-        why.textContent = first ? `Am grünen Feld wird dein Weg geprüft.${teach.active ? ` ${GOAL_LINE}` : ''}` : '';
-        teach.point(cells[board.start], 'Zieh mit dem Finger von Zahl zu Zahl, vom gelben bis zum grünen Feld.');
+        tell(first ? `Bei den Seerosen wird dein Weg geprüft.${teach.active ? ` ${GOAL_LINE}` : ''}` : '');
+        teach.point(cells[board.start], 'Zieh mit dem Finger von Stein zu Stein, bis zum Stein mit den Seerosen.');
         draw();
         drawTries();
     }
@@ -111,7 +116,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
 
     function showSolution() {
         screen.classList.replace('wrong', 'shown');
-        why.textContent = ''; // the reason was about the child's own way, not about this one
+        tell(''); // the reason was about the child's own way, not about this one
         say('Schau: So geht ein Weg.');
         play(drawnOut(round[current].solution), DRAWN, () => {
             say('Tippe, dann geht es weiter.');
@@ -134,7 +139,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         tries += 1;
         drawTries();
         const { line: reason, cell } = whyWrong(board, way);
-        why.textContent = reason;
+        tell(reason);
         if (cell != null) cells[cell].classList.add('off');
         missed = true;
         screen.classList.add('wrong');
@@ -147,7 +152,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
     // The child goes on: what was said about the last way or the last tap has done its work.
     function clearLines() {
         if (missed) {
-            why.textContent = '';
+            tell('');
             grid.querySelector('.off')?.classList.remove('off');
         }
         if (missed || jumped) say(count());
@@ -160,7 +165,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         const before = way;
         way = step(way, cell, round[current].size);
         if (way === before) {
-            if (tapped) { jumped = true; say('Nur zum Nachbarfeld!'); }
+            if (tapped) { jumped = true; say('Nur zum Nachbarstein!'); }
             return;
         }
         if (way.length !== before.length) clearLines();

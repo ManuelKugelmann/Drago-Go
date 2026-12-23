@@ -85,6 +85,11 @@ export function isRight(board, way) {
  * The way after the finger reached `cell`: a neighbour of the head is added, a cell already on the way
  * takes the way back to it, anything else changes nothing.
  */
+export const STEP_KINDS = 5; // shapes of stepping stones
+
+/** Which shape the stone at cell has, 1 to STEP_KINDS: no two stones side by side or one above the other are alike. */
+export const stepKind = (cell, size) => 1 + (((cell % size) * 2 + Math.floor(cell / size) * 3) % STEP_KINDS);
+
 export function step(way, cell, size) {
     const at = way.indexOf(cell);
     if (at >= 0) return way.slice(0, at + 1);
