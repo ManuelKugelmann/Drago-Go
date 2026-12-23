@@ -5,7 +5,7 @@
 // size: of the largest, as a share of the dragon's height. Slow, soft and few: nothing may flash.
 export const ON_MAP = 1.35;
 export const SIGNS = {
-    fire: { kind: 'ember', way: 'rise', size: 0.2, places: [[-0.24, 0.36], [-0.41, 0.6, 0.75], [-0.1, 0.56, 0.9], [-0.34, 0.24, 0.8]] },
+    fire: { kind: 'ember', way: 'rise', size: 0.24, places: [[-0.24, 0.36], [-0.41, 0.6, 0.75], [-0.1, 0.56, 0.9], [-0.34, 0.24, 0.8]] },
     metal: { kind: 'glint', way: 'stay', size: 0.24, places: [[-0.08, 0.3], [0.17, 0.86, 0.8], [-0.36, 0.42, 0.75], [0.1, 0.45, 0.7]] },
     wood: { kind: 'leaf', way: 'round', size: 0.21, places: [[0.38, 0.45], [0.34, 0.42, 0.85], [0.41, 0.4, 0.9]] },
 };

@@ -42,6 +42,7 @@ export function individual(dragon, growth = 0.3) {
 }
 
 const OPEN_WINGS = 0.98; // no dragon is drawn wider than this from the front or from behind, and none wider than painted where it fills its picture: the wings and the tail end at the edge
+const ASLEEP_FACE = 0.1; // from here on lies the face of a sleeping dragon (shares of its height from the middle): nothing floats in front of it
 const FROM_AHEAD = 0.62; // how wide its shadow is drawn when it is seen from the front or from behind, a share of its height
 
 const blank = (canvas, width, height) => {
@@ -78,7 +79,7 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
     own.dressed = POINTS[dragon.species] ? dressing.map((one) => ({ ...one, species: dragon.species })) : [];
     if (parts) own.worn = own.dressed.map((one) => { const net = netOnPose(one.thing, one.species, 'stand'); return { ...one, ...net, points: net.points.map(own.placeAt) }; });
     const side = sizeOf(image)[0] / SHEET.columns, scale = (height * self.tall) / (STAND * side);
-    const colours = coloursOf(dragon), { hue, colour, light } = self.tint, tintIn = (mood) => tintOf({ colours, hue, colour: colour * (1 + mood.colour), light: light * (1 + mood.light), warm: mood.warm }), rigScale = parts && (height * self.tall) / (parts.rig.box[3] - parts.rig.box[1]);
+    const colours = coloursOf(dragon), { hue, colour, light } = self.tint, tintIn = (mood) => tintOf({ colours, element: dragon.look?.element, hue, colour: colour * (1 + mood.colour), light: light * (1 + mood.light), warm: mood.warm }), rigScale = parts && (height * self.tall) / (parts.rig.box[3] - parts.rig.box[1]);
     const morphed = canMorph(dragon.species, parts) ? createMorph(parts, image, BOXES[dragon.species], POINTS[dragon.species], bendAt, own) : null;
     const views = new Map(); // view -> how it is drawn
     const viewed = (frame, tint) => {
@@ -181,7 +182,7 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
         const up = 1 - frame.squash - DUCK * (1 - Math.abs(frame.flip)) + (standing ? 0 : frame.cell === 'sleep' ? BREATH_ASLEEP : BREATH_UP) * frame.breath;
         const flip = (frame.flip < 0 ? -1 : 1) * (NARROW + (1 - NARROW) * Math.abs(frame.flip));
         if (shadowed && !frame.fly) shadow(ctx, picture, frame, x, floor, ground);
-        const signs = element ? signsAt(element, frame.sign) : null, specks = (behind) => signs && paintSpecks(ctx, signs.filter((one) => one.behind === behind), x, floor - frame.hop * height, height * self.tall, highOf(frame), flip < 0 ? -1 : 1, fills ? ON_MAP : 1);
+        const signs = element ? signsAt(element, frame.sign) : null, specks = (behind) => signs && paintSpecks(ctx, signs.filter((one) => (one.behind || (frame.cell === 'sleep' && one.x > ASLEEP_FACE)) === behind), x, floor - frame.hop * height, height * self.tall, highOf(frame), flip < 0 ? -1 : 1, fills ? ON_MAP : 1);
         specks(true);
         ctx.save();
         ctx.translate(x, floor - frame.hop * height);
