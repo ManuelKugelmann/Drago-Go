@@ -10,7 +10,7 @@ from PIL import Image
 LEAF = [(0, .05, .13, .15), (.14, .08, .27, .25), (.30, .18, .45, .27), (.46, .42, .66, .22), (.62, .67, .83, .27), (.8, .87, .94, .42), (1, .97, .98, .72)]
 SPRUCE = [(0, .05, .12, .18), (.14, .07, .24, .30), (.30, .13, .40, .42), (.46, .27, .58, .52), (.62, .47, .74, .62), (.8, .72, .90, .78), (1, .95, 1, .95)]
 SHARE = 0.85
-PALE = ('fern', 'clover', 'grass-tall', 'grass-seed', 'flowers-', 'vine-')  # drawn by code in light tones only: their shade is deepened
+PALE = ('fern', 'clover', 'grass-tall', 'grass-seed', 'flowers-')  # drawn by code in light tones only: their shade is deepened
 
 def grade(path):
     picture = np.asarray(Image.open(path).convert('RGBA'))

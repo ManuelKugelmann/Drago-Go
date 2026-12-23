@@ -1,6 +1,6 @@
-# Paints the small plants of the map and the vines on its walls into public/art/sprites/: python scripts/paint-plants.py [folder]
+# Paints the small plants of the map into public/art/sprites/: python scripts/paint-plants.py [folder]
 # Run by hand; needs Pillow. Drawn by this code, leaf by leaf from the back to the front, light from the upper left, thin dark
-# outlines like the other sprites. Plants stand on the lower edge; vines repeat from left to right and grow upwards.
+# outlines like the other sprites. They stand on the lower edge.
 import math, random, sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -14,13 +14,12 @@ def mix(a, b, t): return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
 def shade(colour, light): return mix(colour, (255, 246, 190), light) if light > 0 else mix(colour, (28, 52, 74), -light)
 
 class Sheet:
-    def __init__(self, wide, tall, seed, wraps=False):
-        self.size, self.wraps, self.chance = (wide, tall), wraps, random.Random(seed)
+    def __init__(self, wide, tall, seed):
+        self.size, self.chance = (wide, tall), random.Random(seed)
         self.image = Image.new('RGBA', (wide * FINE, tall * FINE))
         self.draw = ImageDraw.Draw(self.image)
     def polygon(self, points, fill):
-        for shift in ((-self.size[0], 0, self.size[0]) if self.wraps else (0,)):
-            self.draw.polygon([((x + shift) * FINE, y * FINE) for x, y in points], fill=fill)
+        self.draw.polygon([(x * FINE, y * FINE) for x, y in points], fill=fill)
     def shape(self, points, colour, line=1.1):
         # the outline is the same shape a little larger, in a dark tone of its own colour
         cx, cy = sum(x for x, _ in points) / len(points), sum(y for _, y in points) / len(points)
@@ -62,7 +61,7 @@ def spot(sheet, x, y, rx, ry, colour, turn=0, line=0.9):
     points = [(x + rx * math.cos(a) * math.cos(turn) - ry * math.sin(a) * math.sin(turn), y + rx * math.cos(a) * math.sin(turn) + ry * math.sin(a) * math.cos(turn)) for a in (i * math.tau / 18 for i in range(18))]
     sheet.shape(points, colour, line) if line else sheet.polygon(points, colour + (255,))
 
-GRASS, LEAF, DEEP = (104, 158, 74), (92, 150, 72), (58, 112, 74)
+GRASS, LEAF = (104, 158, 74), (92, 150, 72)
 
 def spread_out(sheet, count):
     # places from -1 to 1, evenly filled but in no order
@@ -142,38 +141,8 @@ def bushes():
                 flower(s, 128 + side * 104 * math.sqrt(max(0.1, 1 - (0.75 * r * math.sin(a)) ** 2)), 254 - bush.height * 0.52 + 62 * r * math.sin(a), 11, s.chance.choice([(248, 236, 240), (244, 176, 200)]), (246, 214, 110))
         s.save(name)
 
-def ivy_leaf(s, x, y, size, turn, colour):
-    outline = [(0, 1), (0.55, 0.75), (0.95, 0.25), (0.5, 0.02), (0.42, -0.45), (0, -1), (-0.42, -0.45), (-0.5, 0.02), (-0.95, 0.25), (-0.55, 0.75)]
-    at = lambda points, k=1: [(x + size * k * (px * math.cos(turn) - py * math.sin(turn)), y + size * k * (px * math.sin(turn) + py * math.cos(turn))) for px, py in points]
-    s.shape(at(outline), colour, 0.9)
-    s.polygon(at([(0, 0.85), (0, -0.85), (-0.36, -0.4), (-0.42, 0.05), (-0.8, 0.25), (-0.45, 0.65)]), shade(colour, 0.2) + (255,))
-
-def vine(name, seed, roses):
-    s = Sheet(256, 512, seed, wraps=True); runners = []
-    for i in range(9):
-        long = s.chance.uniform(0.45, 0.97) * 500; side = s.chance.uniform(-0.25, 0.25)
-        path = curve((i * 28.4 + s.chance.uniform(-8, 8), 516), side, long, -side * 2, 40); runners.append((path, long)); stem(s, path, 5, (112, 88, 66))
-    leaves = []
-    for path, long in runners:
-        for k in range(0, 41):
-            x, y, _ = path[k]; t = k / 40; width = 30 * (1 - t) ** 0.6 + 6
-            for _ in range(3 if t < 0.75 else 2): leaves.append((s.chance.uniform(-1, 1), x + s.chance.uniform(-1, 1) * width, y + s.chance.uniform(-8, 8), t))
-    leaves.sort()
-    for depth, x, y, t in leaves:
-        colour = shade(mix(DEEP, LEAF, 0.35 + 0.65 * t), 0.16 * depth - 0.12); size = s.chance.uniform(7, 11) * (1.1 - 0.4 * t)
-        if y > 508 - size: continue
-        if roses: blade(s, (x, y + size), s.chance.uniform(-1.2, 1.2), size * 2, size * 1.25, 0.2, colour, 0.45)
-        else: ivy_leaf(s, x, y, size, s.chance.uniform(-0.7, 0.7) + math.pi, colour)
-    if roses:
-        for i in range(34):
-            path, _ = s.chance.choice(runners); x, y, _ = path[s.chance.randrange(4, 41)]; x += s.chance.uniform(-20, 20); size = s.chance.uniform(8, 12); colour = s.chance.choice([(232, 96, 120), (244, 142, 158), (250, 196, 200)])
-            if y > 490: continue
-            for a in range(6): spot(s, x + math.cos(a * 1.05) * size * 0.5, y + math.sin(a * 1.05) * size * 0.5, size * 0.62, size * 0.52, shade(colour, 0.12 if a in (3, 4) else -0.06), a * 1.05)
-            spot(s, x, y, size * 0.5, size * 0.46, shade(colour, -0.12), 0, 0.6); spot(s, x - 0.8, y - 0.8, size * 0.24, size * 0.2, shade(colour, 0.25), 0, 0)
-    s.save(name)
-
 if __name__ == '__main__':
     jobs = [(grass_tall,), (grass_seed,), (fern,), (clover,), (bushes,), (flowers, 'flowers-blue', 11, (98, 130, 226), (250, 222, 110), 15, 6, 12),
-        (flowers, 'flowers-poppy', 13, (232, 84, 62), (58, 44, 52), 23, 4, 8), (vine, 'vine-ivy', 15, False), (vine, 'vine-roses', 17, True)]
+        (flowers, 'flowers-poppy', 13, (232, 84, 62), (58, 44, 52), 23, 4, 8)]
     with ProcessPoolExecutor(4) as pool:
         for job in [pool.submit(*job) for job in jobs]: job.result()

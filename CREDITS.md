@@ -24,7 +24,7 @@ full wording "Bayerische Vermessungsverwaltung – www.geodaten.bayern.de" stand
 Drawn or painted by code in this repository (one line each, so that two changes do not meet in one line):
 
 - dragon pictures (the drawn ones), map decoration, app icons
-- small plants and vines in `public/art/sprites/`: `scripts/paint-plants.py`; its two bushes start from a painted one
+- small plants in `public/art/sprites/`: `scripts/paint-plants.py`; its two bushes start from a painted one
 - the marker and the edge strips in `public/art/map/`: `scripts/paint-edges.py` for houses, `scripts/paint-borders.py` for borders between grounds
 - frames of panels, buttons and game pieces in `public/art/kit/`: `scripts/cut-kit.py` with `scripts/brush.py`; paper and buttons by code, wood and stone cut from the backdrops of two games
 - small marks (star, tick, key ...), the heart, the clock and the stream in `public/art/kit/`: `scripts/cut-kit.py`
