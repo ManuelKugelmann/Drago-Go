@@ -244,8 +244,11 @@ button:disabled { opacity: 0.7; }
 .map-pointer::after { content: ''; position: absolute; top: 50%; width: 14px; height: 14px; border: solid #6b4522; border-width: 0 0 5px 5px; }
 .map-pointer-left { left: 18px; }
 .map-pointer-left::after { left: -14px; transform: translateY(-50%) rotate(45deg); }
-.map-pointer-right { right: 18px; }
+.map-pointer-right { right: 18px; top: min(150px, 50% - 203px); } /* above the icons of the camp, which stand around the middle */
 .map-pointer-right::after { right: -14px; transform: translateY(-50%) rotate(225deg); }
+/* no room above them: below, and in a very low window beside them */
+@media (max-height: 550px) { .map-pointer-right { top: auto; bottom: 14px; } }
+@media (max-height: 420px) { .map-pointer-right { top: 150px; bottom: auto; right: 92px; } }
 /* The map's credits: one small line at the foot of the map (view/credit.js fits it to the width). */
 .map-credit {
     position: absolute; left: 0; right: 0; bottom: env(safe-area-inset-bottom, 0); z-index: 3; margin: 0; padding: 0 4px 2px;
