@@ -4,24 +4,24 @@
 
 /**
  * top, bottom: the cut in metres below the ground (above it: below zero); step: what the marker moves by; edge: where layers
- * and read flags may lie; label: which marks carry a number; apart: steps between two finds at least; far: how far a find
+ * and read flags may lie; tick: the marks of the scale; label: which marks carry a number; apart: steps between two finds at least; far: how far a find
  * lies from its flag; hard: how many of the plain sums carry or borrow (with heights: go through the ground); kinds: the six
  * clues of a round; heights: numbers are heights with a sign, the ground is 0.
  */
 export const DIG_BANDS = [
-    { fromGrade: 1, top: 0, bottom: 20, step: 1, edge: 1, label: 5, apart: 1, far: [2, 8],
+    { fromGrade: 1, top: 0, bottom: 20, step: 1, edge: 1, tick: 1, label: 5, apart: 1, far: [2, 8],
         kinds: ['below', 'below', 'above', 'above', 'readBelow', 'readAbove'],
         source: 'LehrplanPLUS Grundschule M1/2 1.2: im Zahlenraum bis 20 addieren und subtrahieren' },
-    { fromGrade: 2, needs: 'math:range', top: 0, bottom: 100, step: 1, edge: 5, label: 10, apart: 2, far: [6, 38], hard: 2,
+    { fromGrade: 2, needs: 'math:range', top: 0, bottom: 100, step: 1, edge: 5, tick: 5, label: 10, apart: 2, far: [6, 38], hard: 2,
         kinds: ['below', 'below', 'above', 'above', 'readBelow', 'readAbove'],
         source: 'LehrplanPLUS Grundschule M1/2 1.2: im Zahlenraum bis 100 addieren und subtrahieren' },
-    { fromGrade: 3, needs: 'math:range', top: 0, bottom: 1000, step: 5, edge: 10, label: 100, apart: 2, far: [35, 380], hard: 3,
+    { fromGrade: 3, needs: 'math:range', top: 0, bottom: 1000, step: 5, edge: 10, tick: 50, label: 100, apart: 2, far: [35, 380], hard: 3,
         kinds: ['below', 'below', 'below', 'above', 'above', 'above'],
         source: 'LehrplanPLUS Grundschule M3/4 1.2 und 3.2: Grundrechenarten im Zahlenraum bis zur Million; Längen vergleichen und ordnen' },
-    { fromGrade: 4, top: 0, bottom: 1000, step: 5, edge: 10, label: 100, apart: 2, far: [35, 280], hard: 2,
+    { fromGrade: 4, top: 0, bottom: 1000, step: 5, edge: 10, tick: 50, label: 100, apart: 2, far: [35, 280], hard: 2,
         kinds: ['below', 'above', 'above', 'downUp', 'upDown', 'middle'],
         source: 'LehrplanPLUS Grundschule M3/4 1.2 und 3.2: Grundrechenarten im Zahlenraum bis zur Million; Längen vergleichen und ordnen' },
-    { fromGrade: 5, needs: 'math:negativeSums', heights: true, top: -200, bottom: 800, step: 5, edge: 10, label: 100, apart: 2, far: [35, 380], hard: 3,
+    { fromGrade: 5, needs: 'math:negativeSums', heights: true, top: -200, bottom: 800, step: 5, edge: 10, tick: 50, label: 100, apart: 2, far: [35, 380], hard: 3,
         kinds: ['below', 'below', 'below', 'above', 'above', 'downUp'],
         source: 'LehrplanPLUS Gymnasium M5 1.1 und 1.2: Sachsituationen mit negativen ganzen Zahlen; Addition und Subtraktion ganzer Zahlen' },
 ];
@@ -94,10 +94,24 @@ export const DIG_FINDS = [
         sources: ['https://uni-tuebingen.de/de/87354', `${WIKI}Quarz`] },
 ];
 export const DIG_TEXT = {
-    first: 'Stell die Tiefe ein. Dann grabe!',
-    below: (far) => `Der Fund liegt ${far} unter der Fahne.`,
-    above: (far) => `Der Fund liegt ${far} über der Fahne.`,
+    told: (far, down) => `Der Fund liegt ${far} ${down ? 'unter' : 'über'} der Fahne.`,
+    read: (far, down) => `Lies die Fahne ab. Der Fund liegt ${far} ${down ? 'tiefer' : 'höher'}.`,
     downUp: (down, up) => `Von der Fahne ${down} tiefer, dann ${up} höher.`,
     upDown: (up, down) => `Von der Fahne ${up} höher, dann ${down} tiefer.`,
     middle: 'Der Fund liegt genau in der Mitte zwischen den Fahnen.',
+    teach: 'Zieh den Strich!',
+    dig: 'Graben!',
+    right: ['Gefunden!', 'Genau hier!', 'Volltreffer!'],
+    wrong: (depth) => `Hier ist nichts. Der Fund lag bei ${depth}.`,
+    ask: 'Wie heißt dieser Fund?',
+    named: (name) => `Richtig, das ist: ${name}!`,
+    misnamed: (name) => `Das ist: ${name}.`,
+    on: 'Weiter',
+    shelf: (count) => `Funde (${count})`,
+    shelfTitle: (count, all) => `Deine Funde: ${count} von ${all}`,
+    shelfShut: 'Weiter graben',
+    unknown: 'Noch nicht gefunden',
+    lost: (right, all, name) => `${right} von ${all} Funden lagen richtig. ${name} gräbt gern noch einmal mit dir.`,
+    up: 'höher',
+    down: 'tiefer',
 };

@@ -2,7 +2,7 @@
 // says how far from the flag a find lies, the child sets the depth and digs. Depths are metres below the ground (above it:
 // below zero); a band with heights shows them the other way round, with their sign. Only the sums decide a round.
 import { pick, shuffled } from '../../tasks/chance.js';
-import { DIG_BANDS, DIG_FINDS, DIG_PLACES } from '../../data/dig.js';
+import { DIG_BANDS, DIG_FINDS, DIG_PLACES, DIG_TEXT } from '../../data/dig.js';
 
 export const CLUES = 6; // finds a round
 export const NEEDED = 5; // of them dug up at the right depth
@@ -132,3 +132,18 @@ export function quiz(random, known) {
     const others = shuffled(random, mine.filter((each) => each !== find)).concat(shuffled(random, DIG_FINDS.filter((each) => !mine.includes(each))));
     return { find: find.id, choices: shuffled(random, [find, ...others.slice(0, CHOICES - 1)].map((each) => each.id)) };
 }
+
+/** The dragon's line for a clue. */
+export function said(band, clue) {
+    const far = clue.steps.map((step) => shown({ ...band, heights: false }, Math.abs(step)));
+    if (clue.kind === 'middle') return DIG_TEXT.middle;
+    if (twoSteps(clue.kind)) return DIG_TEXT[clue.kind](...far);
+    return DIG_TEXT[reads(clue.kind) ? 'read' : 'told'](far[0], clue.steps[0] > 0);
+}
+
+/** The finds a child has made, from what is kept on the device (`finds`); anything else than { id: true } counts as none. */
+export function knownOf(kept) {
+    return kept && typeof kept === 'object' && !Array.isArray(kept) ? DIG_FINDS.filter((find) => kept[find.id] === true).map((find) => find.id) : [];
+}
+/** What is kept after a find: only ever more. */
+export const keptWith = (kept, id) => ({ ...(kept && typeof kept === 'object' && !Array.isArray(kept) ? kept : {}), [id]: true });

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DIG_BANDS, DIG_FINDS, DIG_PLACES, DIG_TEXT } from '../src/data/dig.js';
-import { CHOICES, CLUES, NEEDED, bandFor, borrows, carries, hard, isRight, isWon, layersOf, mistakes, newRound, quiz, seen, shown, snapped } from '../src/games/dig/rules.js';
+import { CHOICES, CLUES, NEEDED, bandFor, borrows, carries, hard, isRight, isWon, keptWith, knownOf, layersOf, mistakes, newRound, quiz, said, seen, shown, snapped } from '../src/games/dig/rules.js';
 
 const seeded = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 const GRADES = [[1, []], [2, []], [2, ['math:range']], [3, []], [4, []], [5, ['math:negativeSums']], [5, []], [9, []]];
@@ -140,6 +140,25 @@ test('the dragon asks only for a find the child has seen, with three names, the 
 });
 
 test('words: short lines for the dragon, the same round from the same numbers', () => {
-    for (const line of [DIG_TEXT.first, DIG_TEXT.below('380\u00a0m'), DIG_TEXT.above('380\u00a0m'), DIG_TEXT.downUp('560\u00a0m', '280\u00a0m'), DIG_TEXT.upDown('560\u00a0m', '280\u00a0m'), DIG_TEXT.middle]) assert.ok(line.length <= 54, line);
+    rounds(20, ({ band, clues }) => {
+        for (const clue of clues) {
+            const line = said(band, clue);
+            assert.ok(line.length <= 54, line);
+            assert.doesNotMatch(line, /[+\u2212]\d/, 'a distance has no sign');
+            if (clue.flags[0].read) assert.match(line, /^Lies die Fahne ab/);
+            for (const flag of clue.flags) if (flag.read) assert.equal(flag.at % band.tick, 0, 'a flag that is read stands on a mark');
+        }
+    });
+    for (const line of [DIG_TEXT.ask, DIG_TEXT.named('Eisensandstein'), DIG_TEXT.wrong('\u2212425\u00a0m')]) assert.ok(line.length <= 56, line);
+    assert.equal(said(DIG_BANDS[2], { kind: 'below', flags: [{ at: 340 }], steps: [85] }), 'Der Fund liegt 85\u00a0m unter der Fahne.');
+    assert.equal(said(DIG_BANDS[3], { kind: 'upDown', flags: [{ at: 700 }], steps: [-300, 120] }), 'Von der Fahne 300\u00a0m höher, dann 120\u00a0m tiefer.');
     assert.deepEqual(newRound({ grade: 4, random: seeded(5) }), newRound({ grade: 4, random: seeded(5) }));
+});
+
+test('what is kept on the device: only real finds count, a broken value counts as none, a find is only ever added', () => {
+    for (const broken of [undefined, null, 7, 'ammonite', ['ammonite'], { ammonite: 'yes' }, { nothing: true }]) assert.deepEqual(knownOf(broken), []);
+    assert.deepEqual(knownOf({ granite: true, ammonite: true, gone: true }), ['ammonite', 'granite']);
+    assert.deepEqual(keptWith({ ammonite: true, gone: true }, 'granite'), { ammonite: true, gone: true, granite: true });
+    assert.deepEqual(keptWith('broken', 'granite'), { granite: true });
+    assert.deepEqual(keptWith({ granite: true }, 'granite'), { granite: true });
 });
