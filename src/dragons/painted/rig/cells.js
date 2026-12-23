@@ -8,6 +8,7 @@ import { placesOf } from '../shape.js';
 import { wingPlaces } from '../wings.js';
 import { netOnPose, tintOn } from '../worn.js';
 import { drawRig } from './draw.js';
+import { turnOf, unitOf } from './marks.js';
 import { clean, drawer, FOOT, paintNet } from './tool.js';
 
 const NECK_CARRIES = { horn: 1, eye: 1, snout: 1, chin: 1, nape: 0.3 }, HIP = 0.2; // which points go up with a longer neck; where the legs end, share of a cell
@@ -66,6 +67,12 @@ export function createMorph(parts, image, boxes, points, bend, own) {
         return { points: at, shares: spots.map(([x, y]) => [(x - l) / (r - l), (y - t) / (b - t)]), ways: field ? at.map(field) : null, uv, triangles };
     }
 
+    // Where its markings hang in the sheet.
+    function marksIn(cell, index) {
+        const [x, y] = points[cell].haunch, unit = unitOf(points);
+        return { u: ((index % SHEET.columns) + x) / SHEET.columns, v: (Math.floor(index / SHEET.columns) + y) / SHEET.rows, wide: SHEET.columns / unit, tall: SHEET.rows / unit, turn: turnOf(points, cell) };
+    }
+
     function paintCell(tool, cell, frame, { size, side, tint, net, way, show }) {
         const [l, t, r, b] = boxes[cell], index = SHEET.cells.indexOf(cell), zoom = (2 * size) / side;
         const placed = (one) => {
@@ -78,7 +85,7 @@ export function createMorph(parts, image, boxes, points, bend, own) {
             return at;
         };
         net.uv ??= Float32Array.from(net.shares.flatMap(([u, v]) => [((index % SHEET.columns) + l + u * (r - l)) / SHEET.columns, (Math.floor(index / SHEET.columns) + t + v * (b - t)) / SHEET.rows]));
-        paintNet(tool, image, { at: placed(net), uv: net.uv, feet: [((index % SHEET.columns) + (l + r) / 2) / SHEET.columns, (Math.floor(index / SHEET.columns) + b) / SHEET.rows], triangles: net.triangles, zoom, tint, show, jaw: cell === 'sit' && frame.mouth > 0.01 ? jawOf(index, own.seated, frame.mouth) : null });
+        paintNet(tool, image, { at: placed(net), uv: net.uv, feet: [((index % SHEET.columns) + (l + r) / 2) / SHEET.columns, (Math.floor(index / SHEET.columns) + b) / SHEET.rows], triangles: net.triangles, zoom, tint, show, marks: tint.marks ? marksIn(cell, index) : null, jaw: cell === 'sit' && frame.mouth > 0.01 ? jawOf(index, own.seated, frame.mouth) : null });
         for (const one of net.worn) paintNet(tool, one.of.image, { at: placed(one), uv: one.uv, triangles: one.triangles, zoom, tint: tintOn(one.of, tint), show });
     }
 

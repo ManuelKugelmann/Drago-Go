@@ -3,6 +3,7 @@ import { bendView, cellOf, STRIP, VIEW } from '../views.js';
 import { lookThrough, netOnEye } from '../eyes.js';
 import { netOver } from '../morph.js';
 import { netOnView, tintOn } from '../worn.js';
+import { placeInView } from './marks.js';
 import { clean, drawer, FOOT, paintNet } from './tool.js';
 
 const WHOLE = [0, 0, 1, 1];
@@ -15,12 +16,13 @@ export function createView(strip, view, body, eyes = [], dressed = []) {
     const places = placesOf(shares), uvs = STRIP.map((_, cell) => inStrip(shares, cell));
     const looks = eyes.map((box) => { const net = netOnEye(box); return { box, net, places: placesOf(net.shares) }; });
     const worn = dressed.map((one) => ({ of: one, net: netOnView(one.thing, one.species, view) })).filter(({ net }) => net).map((one) => ({ ...one, places: placesOf(one.net.points) }));
+    const hangs = placeInView(view), marks = hangs && { u: (STRIP.indexOf(view) + 0.5 + hangs.x) / STRIP.length, v: VIEW.floor - hangs.y, wide: STRIP.length / hangs.unit, tall: 1 / hangs.unit, turn: 0, seen: 'back' };
     return function draw(frame, height, tint) {
         const tool = drawer();
         if (!tool) return null;
         const side = clean(tool, height), zoom = (2 * height) / side, shown = cellOf(view, frame);
         const bent = (all) => Float32Array.from(all.flatMap((place) => { const [x, y] = bendView(place, view, frame, body); return [x, -y]; }));
-        paintNet(tool, strip, { at: bent(places), uv: uvs[STRIP.indexOf(shown)], feet: inStrip([[0.5, VIEW.floor]], STRIP.indexOf(shown)), triangles, zoom, tint });
+        paintNet(tool, strip, { at: bent(places), uv: uvs[STRIP.indexOf(shown)], feet: inStrip([[0.5, VIEW.floor]], STRIP.indexOf(shown)), triangles, zoom, tint, marks });
         if (shown === 'front') for (const eye of looks) paintNet(tool, strip, { at: bent(eye.places), uv: inStrip(lookThrough(eye.net, eye.box, frame.gaze.eye), 0), feet: inStrip([[0.5, VIEW.floor]], 0), triangles: eye.net.triangles, zoom, tint });
         for (const { of, net, places: at } of worn) paintNet(tool, of.image, { at: bent(at), uv: net.uv, triangles: net.triangles, zoom, tint: tintOn(of, tint) });
         return { canvas: tool.canvas, side, floor: side * (1 - FOOT) };
