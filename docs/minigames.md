@@ -144,6 +144,15 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   is for the first try; after a miss the dragon walks the trail slowly, every step is named and stays on its sign, and the
   child goes on through the right opening, so nobody gets stuck. Simulated: tapping at random wins 2 % of rounds, always
   the smallest, middle or largest number 1–4 %; who gets 75 / 85 / 95 % of the single steps right wins about 45 / 73 / 98 %.
+- **Drachenküche** (`kitchen`): 2 meals of 3 things a round, 4 of 6 right at the first stir win. Kitchen and potion mixing
+  from the owner's pick in one game: the slate says how much of something goes into the pot, in words that have to be
+  worked out ("¾ l", "60 % von 2 kg", "Für 2 Drachen 300 g. Wir sind 7!"), the child puts the amount together from four
+  scoops (at least two, at most five) and stirs. What is in the pot is written as a sum without its result. When it does
+  not fit, the pot tells how much is in it and how much is missing or too much, and the child goes on from there; at the
+  third stir a way is shown. By grade in `src/data/kitchen.js`: numbers to 20; to 100 and the core rows; grams and
+  millilitres from 3; ½, ¼, ¾ from 4; quantities with a comma and multiples from 5; parts, percent and cups of ⅙ ¼ ⅓ ½ l
+  from 6; proportion and mixtures from 7. Topics the class has not had yet are left out. Simulated: scoops at random win
+  0 % of rounds; who works out 75 / 85 % of the orders wins 85 / 95 %; 15 to 22 scoops a round.
 - The base shows one toy per game on the ledge (`src/base/toys.js`, keyed by game id). A game without a
   picture there gets a ball, so adding a game does not require touching the base.
 - Optional `GAMES` field `fromGradeFor: { english: 3, italian: 3 }`: a subject joins a game later than `fromGrade`.

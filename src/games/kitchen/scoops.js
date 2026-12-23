@@ -1,0 +1,17 @@
+// "Drachenküche": the pictures of what lies ready beside the pot, drawn by code: little sacks for things that are counted, weights
+// of brass for grams, cups for what is poured. rank 0..3: from the smallest to the largest of the four.
+const INK = 'stroke="#3a2418" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+const SIZE = [0.66, 0.77, 0.88, 1];
+
+const sack = '<path d="M-9 -34 q9 6 18 0 l4 -9 q-13 -5 -26 0 Z" fill="#e6c79a"/><path d="M-9 -34 q-17 14 -15 26 q2 9 24 9 q22 0 24 -9 q2 -12 -15 -26 q-9 6 -18 0 Z" fill="#d9b27c"/><path d="M-11 -34 q11 7 22 0" fill="none" stroke="#b4473f" stroke-width="4"/><path d="M-13 -20 q-4 6 -3 11" fill="none" stroke="#fff3d6" stroke-width="3" opacity="0.7"/>';
+const weight = '<path d="M-6 -36 q-6 -11 6 -12 q12 1 6 12 v7 h-12 Z" fill="#e2ab45"/><path d="M-17 -30 h34 l7 31 h-48 Z" fill="#f0bf57"/><path d="M-13 -25 l-5 21" fill="none" stroke="#fff0b8" stroke-width="4" opacity="0.8"/>';
+const cup = (level) => {
+    const top = -4 - 32 * level, half = (y) => 15 + (-y / 42) * 5; // the glass is wider at its rim
+    return `<path d="M20 -34 q16 2 13 15 q-3 9 -14 9" fill="none"/><path d="M-20 -42 h40 l-5 42 h-30 Z" fill="#eaf6fb"/><path d="M${-half(top)} ${top} h${2 * half(top)} l${15 - half(top)} ${-top} h-30 Z" fill="#e8737f" stroke-width="0"/><path d="M-20 -42 h40 l-5 42 h-30 Z" fill="none"/><path d="M-19 -30 h8 M-18 -20 h6 M-17 -10 h5" stroke-width="2"/>`;
+};
+
+/** The picture of a scoop as SVG; its foot stands in the middle of the lower edge. */
+export function scoopSvg(unit, rank) {
+    const inside = unit === 'pieces' ? sack : unit === 'g' ? weight : cup([0.3, 0.5, 0.75, 1][rank]);
+    return `<svg viewBox="-36 -50 72 54" aria-hidden="true"><g transform="scale(${SIZE[rank]})" ${INK}>${inside}</g></svg>`;
+}

@@ -1,0 +1,186 @@
+// "Drachenküche" screen: a slate with the recipe, the dragon at its pot, four scoops. The child taps scoops until the amount is in
+// the pot and stirs. When it does not fit, the pot tells how much is in it and how much is missing or too much, and
+// the child goes on from there; at the third time a way to do it is shown.
+import './kitchen.css';
+import { artUrl } from '../../art.js';
+import { emit } from '../../events.js';
+import { mountDragon } from '../../dragons/canvas.js';
+import { KITCHEN_TEXT as TEXT } from '../../data/kitchen.js';
+import { READ_MISSED, READ_RIGHT, pause } from '../../pause.js';
+import { closed } from '../../storage/learned.js';
+import { pick } from '../../tasks/chance.js';
+import { TAPS, amount, inSmall } from './orders.js';
+import { FULL, NEEDED, ORDERS, PER_MEAL, isWon, newRound, stir, worked } from './rules.js';
+import { scoopSvg } from './scoops.js';
+
+const STIR = 700; // ms the spoon goes round
+const FLIGHT = 340; // ms a scoop flies into the pot
+const SHOWN = 520; // ms from scoop to scoop when a way is shown
+const MEAL = 2800; // ms the dragon eats
+const TRIES = 3; // stirs until a way is shown
+const NO_TEACH = { active: false, point() {}, done() {} };
+
+export const options = { grows: true, ownDragon: true };
+
+export function start(stage, { friend, grade, random, say, finish, teach = NO_TEACH }) {
+    const { meals, orders } = newRound({ grade, random, closed: closed() });
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const goal = TEXT.goal(NEEDED, ORDERS);
+    let current = 0, right = 0, stirred = 0, pot = [], busy = false;
+
+    const root = document.createElement('div');
+    root.className = 'kitchen';
+    root.style.setProperty('--pot', artUrl('things/pot'));
+    root.style.setProperty('--bowl', artUrl('things/bowl'));
+    root.innerHTML = `
+        <div class="kitchen-slate"><p class="kitchen-meal"><span></span><i></i><i></i><i></i></p><p class="kitchen-ask"></p></div>
+        <div class="kitchen-hearth"><div class="kitchen-dragon"></div><div class="kitchen-pot"><b></b></div></div>
+        <p class="kitchen-in" aria-live="polite"></p>
+        <div class="kitchen-scoops"></div>
+        <div class="kitchen-foot">
+            <button type="button" class="secondary kitchen-back">Eins heraus</button>
+            <button type="button" class="kitchen-stir">Umrühren</button>
+        </div>`;
+    const $ = (selector) => root.querySelector(selector);
+    const scoops = $('.kitchen-scoops'), potView = $('.kitchen-pot'), ticks = [...root.querySelectorAll('.kitchen-meal i')];
+
+    const live = mountDragon($('.kitchen-dragon'), friend, { mood: 'curious', growth: friend.growth, ground: true, facing: 'right' });
+    // The shell throws the stage away when the game is left or the round ends; the dragon has to be told.
+    const watch = new MutationObserver(() => { if (!root.isConnected) { live.destroy(); watch.disconnect(); } });
+    const after = (ms, work) => setTimeout(() => { if (root.isConnected) work(); }, ms); // the game may be closed meanwhile
+    const order = () => orders[current];
+
+    function showPot() {
+        const { unit } = order();
+        $('.kitchen-in').textContent = pot.length ? pot.map((scoop) => amount(unit, scoop)).join(' + ') : TEXT.empty;
+        $('.kitchen-in').classList.toggle('none', !pot.length);
+        $('.kitchen-back').disabled = $('.kitchen-stir').disabled = busy || !pot.length;
+    }
+
+    function show() {
+        const { unit, ask, food, scoops: ready } = order(), at = current % PER_MEAL;
+        pot = [];
+        stirred = 0;
+        busy = false;
+        potView.classList.remove('good');
+        root.classList.remove('eats');
+        $('.kitchen-meal span').textContent = meals[Math.floor(current / PER_MEAL)];
+        if (at === 0) ticks.forEach((tick) => { tick.className = ''; });
+        ticks[at].className = 'now';
+        const line = $('.kitchen-ask');
+        line.innerHTML = '<span></span> <strong></strong> <em></em>';
+        line.querySelector('span').textContent = `${food}:`;
+        line.querySelector('strong').textContent = ask;
+        line.classList.toggle('long', food.length + ask.length > 19);
+        scoops.replaceChildren(...ready.map((scoop, rank) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'kitchen-scoop';
+            button.dataset.scoop = scoop;
+            button.innerHTML = `${scoopSvg(unit, rank)}<b>${amount(unit, scoop)}</b>`;
+            return button;
+        }));
+        showPot();
+        say(current === 0 ? `${TEXT.start(meals[0])} ${goal}` : TEXT.next(current + 1, ORDERS));
+        if (current === 0) teach.point(scoops, TEXT.teach);
+    }
+
+    /** A picture of the scoop flies from its place into the pot. */
+    function fly(button) {
+        if (still || !button?.animate) return;
+        const from = button.querySelector('svg').getBoundingClientRect(), to = potView.getBoundingClientRect(), own = root.getBoundingClientRect(), grown = root.currentCSSZoom ?? 1;
+        const picture = button.querySelector('svg').cloneNode(true);
+        picture.classList.add('kitchen-flying');
+        picture.style.cssText = `width:${from.width / grown}px;left:${(from.x - own.x) / grown}px;top:${(from.y - own.y) / grown}px`;
+        root.append(picture);
+        const x = (to.x + to.width / 2 - from.x - from.width / 2) / grown, y = (to.y + to.height * 0.2 - from.y - from.height / 2) / grown;
+        picture.animate([{ translate: '0 0', scale: 1 }, { translate: `${x * 0.6}px ${y - 46}px`, scale: 0.95, offset: 0.6 }, { translate: `${x}px ${y}px`, scale: 0.35 }], { duration: FLIGHT, easing: 'ease-in' }).finished
+            .catch(() => {}).then(() => { picture.remove(); potView.animate([{ scale: '1 1' }, { scale: '1.05 0.94' }, { scale: '1 1' }], 220); });
+    }
+
+    function add(scoop) {
+        if (pot.length >= FULL) return say(TEXT.full);
+        pot.push(scoop);
+        fly(scoops.querySelector(`[data-scoop="${scoop}"]`));
+        emit('kitchen:drop');
+        showPot();
+    }
+
+    // What the order comes to stands on the slate once it has been stirred.
+    function tell() {
+        const line = worked(order());
+        if (line) $('.kitchen-ask em').textContent = `= ${inSmall(order().unit, order().target)}`;
+    }
+
+    function next() {
+        current += 1;
+        if (current < orders.length) return show();
+        const won = isWon(right);
+        finish(won, won ? TEXT.won(right, ORDERS, friend.name) : TEXT.lost(right, ORDERS, friend.name, NEEDED));
+    }
+
+    /** An order is done: on to the next one, or the meal is eaten first. */
+    function done(first, wait) {
+        ticks[current % PER_MEAL].className = first ? 'right' : 'done';
+        pause(root, wait, () => {
+            if ((current + 1) % PER_MEAL) return next();
+            root.classList.add('eats');
+            live.action('eat');
+            say(TEXT.ready(meals[Math.floor(current / PER_MEAL)], friend.name));
+            pause(root, MEAL, next);
+        });
+    }
+
+    function showWay() {
+        const { way } = order(), { length } = way;
+        say(TEXT.shown);
+        pot = [];
+        showPot();
+        way.toReversed().forEach((scoop, index) => after((index + 1) * SHOWN, () => add(scoop)));
+        after((length + 1) * SHOWN, () => { potView.classList.add('good'); done(false, READ_MISSED); });
+    }
+
+    function check() {
+        const { right: fits, off } = stir(order(), pot), { unit } = order();
+        tell();
+        if (fits) {
+            const first = stirred === 1;
+            if (first) right += 1;
+            teach.done();
+            potView.classList.add('good');
+            emit('kitchen:right');
+            live.action('happy');
+            say(pick(random, TEXT.right));
+            return done(first, READ_RIGHT);
+        }
+        emit('kitchen:off');
+        const have = inSmall(unit, order().target + off), by = inSmall(unit, Math.abs(off));
+        say(off > 0 ? TEXT.much(have, by) : TEXT.little(have, by));
+        if (stirred >= TRIES) return pause(root, READ_MISSED, showWay);
+        busy = false;
+        showPot();
+    }
+
+    scoops.addEventListener('click', (event) => {
+        const button = event.target.closest('.kitchen-scoop');
+        if (!button || busy) return;
+        add(Number(button.dataset.scoop));
+        // no order is done with a single scoop
+        if (pot.length === TAPS.least && teach.active) teach.point($('.kitchen-stir'), TEXT.stirNow);
+    });
+    $('.kitchen-back').addEventListener('click', () => { if (!busy) { pot.pop(); showPot(); } });
+    $('.kitchen-stir').addEventListener('click', () => {
+        if (busy || !pot.length) return;
+        busy = true;
+        stirred += 1;
+        teach.point(null);
+        showPot();
+        potView.classList.add('stirred');
+        after(still ? 0 : STIR, () => { potView.classList.remove('stirred'); check(); });
+    });
+
+    stage.append(root);
+    watch.observe(stage, { childList: true });
+    watch.observe(document.body, { childList: true });
+    show();
+}

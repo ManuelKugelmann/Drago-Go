@@ -16,6 +16,10 @@ export const TUNES = {
     'maze:sign': { steps: [3], gap: 0, volume: 0.28, pluck: true },
     'maze:crystal': { steps: [4, 5, 7], gap: 0.07, volume: 0.42 },
     'maze:dead': { steps: [1, 0], gap: 0.16, volume: 0.28 },
+    // the kitchen: something falls into the pot, it is right, it is not yet
+    'kitchen:drop': { steps: [2], gap: 0, volume: 0.26, pluck: true },
+    'kitchen:right': { steps: [2, 4, 5], gap: 0.08, volume: 0.42 },
+    'kitchen:off': { steps: [2, 1], gap: 0.14, volume: 0.26 },
     // the race: a gust that lifts, a soft cloud, sparks on the way
     'race:right': { steps: [2, 4, 7], gap: 0.07, volume: 0.45 },
     'race:wrong': { steps: [1, 0], gap: 0.16, volume: 0.28 },

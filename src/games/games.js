@@ -16,6 +16,7 @@ export const GAMES = [
     { id: 'pairs', art: 'game-pairs', name: 'Drachen-Paare', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./pairs/pairs.js') },
     { id: 'path', art: 'game-path', name: 'Zahlenweg', parts: 'Zahlen|weg', subjects: ['math'], fromGrade: 2, load: () => import('./path/path.js') },
     { id: 'maze', art: 'game-gems', name: 'Rechenhöhle', parts: 'Rechen|höhle', subjects: ['math'], fromGrade: 1, load: () => import('./maze/maze.js') },
+    { id: 'kitchen', art: 'base-cavern', name: 'Drachenküche', parts: 'Drachen|küche', subjects: ['math'], fromGrade: 1, load: () => import('./kitchen/kitchen.js') },
     { id: 'bridge', art: 'game-bridge', name: 'Buchstaben-Brücke', parts: 'Buch|staben-Brücke', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./bridge/bridge.js') },
     { id: 'sentence', art: 'game-sentence', name: 'Satz-Baumeister', parts: 'Satz-Bau|meister', subjects: ['german', 'english', 'italian'], fromGrade: 2, fromGradeFor: { english: 5, italian: 6 }, load: () => import('./sentence/sentence.js') },
     { id: 'builder', art: 'game-bridge', name: 'Brückenbauer', parts: 'Brücken|bauer', subjects: ['math', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./builder/builder.js') },
