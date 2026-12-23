@@ -73,7 +73,7 @@ export function dragonStripSteps(dragon, size, options) {
  * --dragon-floor, the height of the floor under its feet as a share of the canvas height (e.g. 91.0%).
  * options.onPaint: called after every picture the dragon has painted of itself (for a scene that shows the canvas elsewhere).
  * options.gap: ms between two pictures at least, for a scene that shows fewer of them while little happens.
- * -> { set(options), action('happy' | 'eat' | 'wave' | 'play' | 'startle' | 'peek', or 'walk' until 'stand'), action('talk', { seconds = 2 }): its mouth moves so long, or until it does something else, glows(), head(): { x, y, size } or null: the middle of its head and how high that is, in shares of the canvas's width, height and height, y from the top, destroy() }
+ * -> { set(options), action('happy' | 'eat' | 'wave' | 'play' | 'startle' | 'peek' | 'nod' (also while it talks), or 'walk' until 'stand'), action('talk', { seconds = 2 }): its mouth moves so long, or until it does something else, glows(), head(): { x, y, size } or null: the middle of its head and how high that is, in shares of the canvas's width, height and height, y from the top, destroy() }
  */
 export function mountDragon(container, dragon, options = {}) {
     if (!hasPainting(dragon)) return mountDrawn(container, dragon, options);

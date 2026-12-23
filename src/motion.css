@@ -1,0 +1,25 @@
+/* Small movements (motion.js). Only translate, scale, rotate and opacity; nothing runs forever. */
+
+/* a button gives under the finger and springs back; a game's own rule for a button wins over this one */
+:where(.moves) :is(button, [role='button']) { transition: scale 0.24s cubic-bezier(0.3, 1.8, 0.5, 1); }
+.moves :is(button, [role='button']):active { scale: 0.93; transition-duration: 0.05s; }
+
+/* stars and sparks fly over everything, cut at the screen's edge, and take no taps */
+.motion-sheet { position: fixed; inset: 0; z-index: 90; overflow: clip; pointer-events: none; }
+.motion-star {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--size, 12px);
+    height: var(--size, 12px);
+    margin: calc(var(--size, 12px) / -2) 0 0 calc(var(--size, 12px) / -2);
+    background: radial-gradient(#fff3c4 20%, #ffd66b 60%, #e9a93a);
+    clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 36%);
+}
+/* a place that waits for its star (fly) */
+.motion-due { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+    :where(.moves) :is(button, [role='button']) { transition: none; }
+    .moves :is(button, [role='button']):active { scale: 0.97; }
+}

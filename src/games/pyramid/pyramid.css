@@ -65,16 +65,7 @@
 /* the two stones a wrong number has to go with */
 .pyramid-brick.look { border-image: var(--frame-brick-pick); background: #ffc95e padding-box; }
 
-.pyramid-brick.wrong { animation: pyramid-shake 0.35s; }
 
-@keyframes pyramid-shake {
-    25% { transform: translateX(-6px); }
-    75% { transform: translateX(6px); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .pyramid-brick.wrong { animation: none; }
-}
 
 /* Short phones: wall and number pad stay on one screen. */
 @media (max-height: 720px) {

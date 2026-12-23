@@ -36,8 +36,8 @@ def face_of(figure, eyes, share, dark, apart):
 
 
 
-def without_eyes(done, eyes):
-    """The head with skin where its eyes are, for the lids: half as large. eyes: [x, y, half width, half height] in the finished picture, shares."""
+def without_eyes(done, eyes, reach=1.2):
+    """The head with skin where its eyes are, for the lids: half as large. eyes: [x, y, half width, half height] in the finished picture, shares. reach: how far round an eye the skin goes, times its size."""
     small = cv2.resize(done, (SIDE // 2, SIDE // 2), interpolation=cv2.INTER_AREA)
     colour = small[..., :3] / np.maximum(small[..., 3:], 1e-3)
     ys, xs = (np.mgrid[0:SIDE // 2, 0:SIDE // 2] + 0.5) / (SIDE // 2)
@@ -47,7 +47,7 @@ def without_eyes(done, eyes):
         near = (np.abs(colour - np.median(ring, axis=0)).max(2) < 0.13) & (far > 1.18) & (small[..., 3] > 0.95)
         spread = 0.45 * wide * SIDE / 2
         skin = ndi.gaussian_filter(colour * near[..., None], (spread, spread, 0)) / (ndi.gaussian_filter(near.astype(np.float32), spread)[..., None] + 1e-5)
-        cover = ndi.gaussian_filter((far < 1.2).astype(np.float32), 1.2)[..., None]
+        cover = ndi.gaussian_filter((far < reach).astype(np.float32), 1.2)[..., None]
         colour = colour * (1 - cover) + skin * cover
     return np.dstack([colour, small[..., 3:]])
 

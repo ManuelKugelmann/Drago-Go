@@ -3,6 +3,7 @@
 // says which word belongs elsewhere, and after the second one the game says so and shows the sentence with its
 // rule, long enough to read. No tile is ever marked right or wrong.
 import './sentence.css';
+import { again, arrive, fly, land, right as cheer } from '../../motion.js';
 import { pause, READ_MISSED } from '../../pause.js';
 import { CHECKS, NEEDED, ROUND, isRight, isWon, mistake, newRound, written } from './rules.js';
 
@@ -14,7 +15,7 @@ const capital = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
 export const options = { grows: true };
 
-export function start(stage, { friend, grade, random, say, finish, teach }) {
+export function start(stage, { friend, grade, random, say, glad, watch, finish, teach }) {
     const { sentences } = newRound({ subject: friend.subject, grade, random });
     let current = 0, right = 0, misses = 0, locked = false;
     let laid = []; // per place: the bank tile lying there, or null
@@ -65,6 +66,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         meaning.hidden = !sentence.meaning;
         line.className = 'sentence-line';
         bank.replaceChildren(...sentence.loose.map((text) => tile('sentence-tile', text)));
+        arrive([...bank.children]);
         drawLine();
         say(goalTold || teach.active ? `Baue den Satz! (${current + 1} von ${sentences.length})` : `Baue den Satz! Schaffst du ${NEEDED} von ${sentences.length}?`);
         goalTold ||= !teach.active;
@@ -93,6 +95,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         whole.textContent = byChild ? written([...sentence.fixed, ...laid.slice(sentence.fixed.length).map((button) => button.textContent)], sentence.end) : sentence.solved;
         line.replaceChildren(whole);
         bank.replaceChildren();
+        if (byChild) { cheer(line); fly(line, dots[current]); glad(); }
         say(byChild ? 'Richtig gebaut!' : `So heißt der Satz. ${sentence.hint}`);
         pause(board, byChild ? READ : READ_MISSED + READ_A_TILE * sentence.places, next);
     }
@@ -110,7 +113,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         locked = true;
         if (isRight(sentence, texts)) return solved(true);
         misses += 1;
-        line.classList.add('miss');
+        again(line);
         if (misses >= CHECKS) {
             say('Das war knifflig. Ich zeige dir den Satz.');
             return setTimeout(() => { if (board.isConnected) solved(false); }, BACK);
@@ -136,6 +139,9 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         laid[place] = button;
         button.classList.add('laid');
         drawLine();
+        const put = line.querySelector(`[data-place="${place}"]`);
+        land(put);
+        watch(put);
         if (!laid.includes(null, sentences[current].fixed.length)) check();
     });
 

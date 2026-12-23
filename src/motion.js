@@ -1,0 +1,110 @@
+// Small movements that answer the child: a thing settles, hops, shakes its head, a star flies to its place, things
+// come in one after the other, a number counts. Only translate, scale, rotate and opacity move (never `transform`:
+// many things are placed with one), nothing runs forever, and nothing waits for a movement: the game changes first,
+// the picture follows, a tap is taken at any time. Where little movement is asked for (calm.js) nothing moves.
+// Pressing is css alone: a frame with the class `moves` lets its buttons give under the finger (motion.css).
+import './motion.css';
+import { calm } from './calm.js';
+import { arriveDelays, countAt, flightAt, sparkWays } from './motion-steps.js';
+
+const BOUNCE = 'cubic-bezier(0.2, 1.3, 0.4, 1)';
+const move = (element, frames, options) => (calm() || !element?.isConnected ? null : element.animate(frames, options));
+const middle = (element) => { const box = element.getBoundingClientRect(); return { x: box.left + box.width / 2, y: box.top + box.height / 2 }; };
+
+// What leaves its own box flies in one sheet over everything: it is cut at the screen's edge (so nothing can be
+// scrolled to) and takes no taps.
+let sheet = null;
+function star(size) {
+    if (!sheet?.isConnected) {
+        sheet = document.body.appendChild(document.createElement('div'));
+        sheet.className = 'motion-sheet';
+        sheet.setAttribute('aria-hidden', 'true');
+    }
+    const one = sheet.appendChild(document.createElement('i'));
+    one.className = 'motion-star';
+    one.style.setProperty('--size', `${size}px`);
+    return one;
+}
+const gone = (animation, one) => animation.finished.catch(() => {}).then(() => {
+    one.remove();
+    if (sheet && !sheet.childElementCount) { sheet.remove(); sheet = null; }
+});
+
+/** A stone or a letter that was put down settles: it comes down a little and gives. */
+export const land = (element, { delay = 0 } = {}) => move(element, [
+    { translate: '0 -9px', scale: '1 1' },
+    { translate: '0 0', scale: '1.07 0.9', offset: 0.55 },
+    { translate: '0 0', scale: '0.98 1.03', offset: 0.8 },
+    { translate: '0 0', scale: '1 1' },
+], { duration: 240, delay, easing: 'ease-out' });
+
+/** A small hop on the spot, `high` px. */
+export const hop = (element, { delay = 0, high = 10 } = {}) => move(element, [
+    { translate: '0 0', scale: '1 1' },
+    { translate: `0 ${-high}px`, scale: '0.96 1.05', offset: 0.4 },
+    { translate: '0 0', scale: '1.06 0.93', offset: 0.75 },
+    { translate: '0 0', scale: '1 1' },
+], { duration: 330, delay, easing: 'ease-out' });
+
+/** The thing that was right hops, and a few sparks fly out of it. */
+export function right(element, { delay = 0, sparks = 6 } = {}) {
+    if (!hop(element, { delay })) return;
+    const from = middle(element), far = Math.min(70, Math.max(26, element.offsetWidth * 0.75));
+    sparkWays(sparks, far, 0.1).forEach((way, index) => {
+        const one = star(10 + (index % 2) * 5), at = (share, drop = 0) => `${from.x + way.x * share}px ${from.y + way.y * share + drop}px`;
+        gone(one.animate([
+            { translate: at(0.2), scale: '0.4', opacity: 1 },
+            { translate: at(1), scale: '1', opacity: 1, offset: 0.65 },
+            { translate: at(1.15, 7), scale: '0.5', opacity: 0 },
+        ], { duration: 520, delay: delay + 110, easing: 'ease-out', fill: 'both' }), one);
+    });
+}
+
+/** Not this way: the thing shakes its head, gently; a wide thing (a line of words) turns less, so its ends move no further. */
+export function again(element) {
+    const turn = Math.min(5, 300 / Math.max(60, element?.offsetWidth ?? 60));
+    return move(element, [1, -1, 0.8, -0.6, 0].map((share, index) => ({ rotate: `${index ? share * turn : 0}deg` })), { duration: 420, easing: 'ease-in-out' });
+}
+
+/**
+ * A star flies in a bow from one thing to another, which takes it with a hop. The game has changed `to` already;
+ * until the star lands it waits unseen.
+ */
+export function fly(from, to, { ms = 560, size = 22, delay = 0 } = {}) {
+    if (calm() || !from?.isConnected || !to?.isConnected) return;
+    const begin = middle(from), end = middle(to), one = star(size);
+    const lift = Math.min(90, 20 + Math.hypot(end.x - begin.x, end.y - begin.y) * 0.3), STEPS = 8;
+    const frames = Array.from({ length: STEPS + 1 }, (_, index) => {
+        const at = flightAt(begin, end, index / STEPS, lift);
+        return { translate: `${at.x}px ${at.y}px`, scale: String(1.2 - 0.5 * (index / STEPS)), rotate: `${index * 40}deg`, opacity: index ? 1 : 0 }; // unseen until it starts
+    });
+    to.classList.add('motion-due');
+    gone(one.animate(frames, { duration: ms, delay, easing: 'ease-in-out', fill: 'both' }), one).then(() => {
+        to.classList.remove('motion-due');
+        hop(to, { high: 6 });
+    });
+}
+
+/** Things come in one after the other, a board (`wide` things in a row) by its diagonals. They take taps from the start. */
+export function arrive(elements, wide = elements.length) {
+    if (calm()) return;
+    arriveDelays(elements.length, wide).forEach((delay, index) => elements[index].animate([
+        { opacity: 0, translate: '0 10px', scale: '0.9' },
+        { opacity: 1, translate: '0 0', scale: '1' },
+    ], { duration: 260, delay, easing: BOUNCE, fill: 'backwards' }));
+}
+
+const counting = new WeakMap();
+/** The number in `element` counts to `to`; where little movement is asked for it stands there at once. */
+export function count(element, to, { ms = 450 } = {}) {
+    const from = Number(element.textContent);
+    cancelAnimationFrame(counting.get(element));
+    if (calm() || !element.textContent || !Number.isFinite(from) || from === to) { element.textContent = to; return; }
+    const begun = performance.now();
+    const tick = (now) => {
+        const share = Math.min(1, (now - begun) / ms);
+        element.textContent = countAt(from, to, share);
+        if (share < 1 && element.isConnected) counting.set(element, requestAnimationFrame(tick));
+    };
+    counting.set(element, requestAnimationFrame(tick));
+}
