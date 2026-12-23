@@ -25,7 +25,8 @@ export const options = { ownDragon: true };
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
 const VALLEY_RATIO = 1.5; // the painted valley is soft anyway
-const ASK_HIGH = 66; // px kept free for the task, see ember.css
+const ASK_HIGH = 66, ASK_LOW = 50; // px kept free for the task, on a low window, see ember.css
+const LOW_WINDOW = '(min-width: 560px) and (max-height: 480px)'; // a phone held sideways: the same words as in ember.css
 const FADED = 44; // px at both sides where the picture fades out on a wide window, see ember.css
 const LONG_QUESTION = 16; // letters; longer ones are written smaller
 const GIFT_GROWS = 1.2; // the word over a gate swells to this (ember-rise in ember.css)
@@ -59,7 +60,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
     const dragon = placeDragon($('.ember-dragon'), friend);
     let canvas = $('.ember-view'), painter = openPainter(), layout = null, valley = null, ending = 0, cloudCaught = false, clouds = 0, tiredSaid = 0;
     const gifts = {};
-    let readySaid = 0, powerSaid = 0, shownPower = null, shownFill = -1;
+    let readySaid = 0, powerSaid = 0, shownPower = null, shownFill = -1, askHigh = ASK_HIGH;
     if (mine) {
         power.hidden = false;
         power.setAttribute('aria-label', `${mine.word}: ${mine.can}`);
@@ -103,7 +104,8 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         const { clientWidth: width, clientHeight: height } = root;
         if (!width || (layout?.width === width && layout.height === height)) return;
         const top = stage.getBoundingClientRect().top - root.getBoundingClientRect().top;
-        layout = layoutOf(width, height, top + ASK_HIGH, getComputedStyle(root).maskImage === 'none' ? 0 : FADED);
+        askHigh = matchMedia(LOW_WINDOW).matches ? ASK_LOW : ASK_HIGH;
+        layout = layoutOf(width, height, top + askHigh, getComputedStyle(root).maskImage === 'none' ? 0 : FADED);
         valley = paintValley(layout, VALLEY_RATIO);
         painter.resize(layout, ratio(), valley);
         root.style.setProperty('--ask-top', `${top}px`);
@@ -148,7 +150,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
             ask.classList.toggle('long', question.length > LONG_QUESTION);
             ask.classList.remove('tight');
             ask.hidden = false;
-            ask.classList.toggle('tight', ask.offsetHeight > ASK_HIGH);
+            ask.classList.toggle('tight', ask.offsetHeight > askHigh);
             gates.forEach((gate, i) => {
                 gate.className = 'ember-gate';
                 gate.style.setProperty('--full', 0);

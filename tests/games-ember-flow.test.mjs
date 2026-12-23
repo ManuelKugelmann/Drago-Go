@@ -603,6 +603,25 @@ test('gates hang far up the river, one in each lane, apart, on the screen and in
     assert.deepEqual(GATE_PLACES.map((place) => laneOf(place.x)), [0, 1, 2]);
 });
 
+test('on a phone held sideways the three gates hang in one row: under the task, over the end of the lanes, each in its lane', () => {
+    // the valley is 480 px wide there, its sides fade out; the task ends at `top`
+    for (const [width, height, top, faded] of [[480, 300, 120, 44], [480, 320, 120, 44], [480, 360, 120, 44], [480, 412, 120, 44], [480, 320, 120, 0]]) {
+        const layout = layoutOf(width, height, top, faded), { boxes } = layout, label = `${width}x${height}`;
+        for (const [i, box] of boxes.entries()) {
+            assert.ok(box.width >= 96 && box.height >= 48, `${label}: gate ${i} is ${box.width} px wide`);
+            assert.ok(box.left >= faded + 6 && box.left + box.width <= width - faded - 6, `${label}: gate ${i} is on the picture`);
+            assert.ok(box.top >= top + 6, `${label}: gate ${i} lies on the task (${box.top}, the task ends at ${top})`);
+            assert.ok(box.top + box.height <= layout.lowY + 8, `${label}: gate ${i} hangs over the sun (${box.top + box.height}, the lanes end at ${layout.lowY})`);
+            assert.equal(gateAt(layout, box.left + box.width / 2, box.top + box.height / 2), i, label);
+            assert.equal(laneOf((box.left + box.width / 2) / width), i, `${label}: gate ${i} hangs in its lane`);
+            for (const other of boxes.slice(i + 1)) assert.ok(box.left + box.width + 8 <= other.left || other.left + other.width + 8 <= box.left || Math.abs(box.top - other.top) >= box.height + 8, `${label}: gates touch`);
+            assert.ok(box.top + box.height + 8 <= layout.power.top || box.left + box.width + 8 <= layout.power.left, `${label}: gate ${i} touches the power's button`);
+        }
+        if (height <= 330) assert.ok(boxes.every((box) => box.top === boxes[0].top), `${label}: one row`);
+        assert.ok(layout.lowY - layout.topY >= 60, label);
+    }
+});
+
 test('the button of the dragon\'s power lies in the corner beside the sun: large enough, on the screen, clear of the gates, the sun and the lamps', () => {
     // the valley is never wider than 480 px; on a wide window its sides fade out (44 px)
     for (const [width, height, top, faded] of [[246, 437, 150, 0], [277, 492, 160, 0], [320, 568, 180, 0], [360, 640, 190, 0], [412, 915, 190, 0], [480, 320, 82, 44], [480, 300, 82, 44], [480, 900, 190, 44]]) {
