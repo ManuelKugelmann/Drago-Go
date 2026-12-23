@@ -19,6 +19,8 @@ const ON_HEAD = new Set(['horn', 'eye', 'snout', 'chin']);
 const NO_FACE = [0, 0, 0, 0];
 const EYES = new Set(['ball', 'iris']); // they keep the colours they were painted in
 const FORMED = new Set(['body', 'wing', 'arm']);
+const CHEST = { at: [112, 185], reach: 95, out: 17 }; // below that head its chest is round: px of the painting from the top joint of the neck, how far round it and how far out
+const NEARER = { head: [11, 190], tail: [7, 210], wing: 8 }; // px of the painting the head goes against the way of the eye, and the tail and the far wing with it; how far round them
 const NECK = { under: 14, slope: 0.32, behind: 265 }; // where the head is taken off for one that looks at the child: px of the painting below the top joint of the neck, rising to the nape, and how far behind it
 const EYE = { x: 0.42, y: 0.26 }; // how far the iris travels (shares of its half size)
 
@@ -78,6 +80,9 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     const { neck, tail } = rig.joints, middle = moved(pose.body[0], [(tail[0][0] + 3 * neck[0][0]) / 4, (tail[0][1] + neck[0][1]) / 2]);
     const places = [[...middle, BELLY_REACH, body.belly], [...moved(pose.head, rig.face.at), 1.5 * rig.face.size[0], body.head],
         ...placesOf(spots, (name) => { const at = spotAt(name); return at && moved(ON_HEAD.has(name) ? pose.head : pose.body[0], at); }, cell)];
+    if (frame.ahead && ahead) places.push([...moved(pose.body[0], [neck.at(-1)[0] + CHEST.at[0], neck.at(-1)[1] + CHEST.at[1]]), CHEST.reach, 0, CHEST.out]);
+    const eyeway = frame.aside ?? 0;
+    if (eyeway) places.push([...moved(pose.head, rig.face.at), NEARER.head[1], 0, -NEARER.head[0] * eyeway], [...moved(pose.body.at(-1), tail.at(-1)), NEARER.tail[1], 0, NEARER.tail[0] * eyeway]);
     const zoom = (2 * scale) / side, middleX = (left + right) / 2;
     let steep = 0;
     const begin = () => {
@@ -125,7 +130,7 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     const [ex, ey] = frame.gaze.eye, [rx, ry] = rig.eye.size, dx = ex * EYE.x * rx, dy = ey * EYE.y * ry;
 
     const root = rig.joints.wing, reach = parts.wing.reach ??= Math.max(...parts.wing.points.map(([x, y]) => Math.hypot(x - root[0], y - root[1])));
-    paint('wing', (point) => moved(pose.farWing, wingPoint(point, root, reach, pose.farFlex)), { light: FAR });
+    paint('wing', (point) => { const [x, y] = moved(pose.farWing, wingPoint(point, root, reach, pose.farFlex)); return [x + NEARER.wing * eyeway, y]; }, { light: FAR });
     if (pose.farArm) paint('arm', (point, i, part) => follows(point, part.follow[i], pose.farArm), { light: FAR });
     const dressed = (behind) => {
         const all = worn.filter((one) => one.behind === behind);

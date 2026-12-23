@@ -17,6 +17,7 @@ const FLAP = 0.02, WALK_FLAP = 0.05, FLY_FLAP = 0.2, JOY = 0.1; // how far the t
 const TAIL = 0.05, BREATH = 0.012;
 const NECK = [0.44, 0.6], BESIDE = [0.15, 0.27], OVER_WINGS = [0.72, 0.86]; // a longer neck lifts the head: from here up, but neither the wings nor a raised tail beside it
 const LONGEST = 70; // px a neck gets longer at most in these views: it is one picture, more would pull at the cheeks and the wings
+const NEARER = 0.014; // the head goes against the way of the eye that sees the scene (rig/draw.js)
 const RUMP = { at: 0.2, reach: 0.17, slim: 0.3, side: [0.2, 0.34] }; // the paintings from behind are broad at the hips: so much narrower they are shown, but not the raised tail and the wings beside them
 const PX = 1 / 800; // one px of the painting, a share of the height
 const FACE = { x: 0, y: 0.8, wide: 0.19, high: 0.15, turn: [0.05, 0.035] }; // from the front: the middle of the face goes along with a look, the edge of the head stays
@@ -47,6 +48,7 @@ export function bendView([x, y], view, frame, body, part) {
         const near = Math.exp(-(((x - FACE.x) / FACE.wide) ** 2) - ((y - FACE.y) / FACE.high) ** 2);
         dx += near * FACE.turn[0] * frame.gaze.head[0];
         dy -= near * FACE.turn[1] * frame.gaze.head[1];
+        dx -= NEARER * (frame.aside ?? 0) * ramp(y, 0.5, 0.8);
     }
     dx += TAIL * Math.sin(wag) * (hanging * (1 - y) + raised * 0.5 * y);
     // half from behind the wing beside the raised tail is short: it beats gently, or the tail would go with it

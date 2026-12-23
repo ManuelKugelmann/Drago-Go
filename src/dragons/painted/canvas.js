@@ -161,7 +161,7 @@ export function mountPainted(container, dragon, options, onFail) {
         if (canvas.width !== wide || canvas.height !== tall) { canvas.width = wide; canvas.height = tall; }
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, wide, tall);
-        const moment = frameOf(motion), lit = shines() ? { sun: current.sun, lights: current.lights } : null;
+        const own = frameOf(motion), moment = { ...own, aside: Math.max(-1, Math.min(1, current.aside ?? 0)) * own.flip }, lit = shines() ? { sun: current.sun, lights: current.lights } : null;
         figure(ctx, moment, wide / 2, LIVE.floor * tall, { ground: !!current.ground, lit });
         glows = mirrored(figure.glows, moment.flip);
         head = { x: figure.head.x / wide, y: figure.head.y / tall, size: figure.head.size / tall };
