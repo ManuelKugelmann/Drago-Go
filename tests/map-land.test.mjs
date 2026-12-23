@@ -120,6 +120,15 @@ test('known: the same answer as asking every thing, and null where the piece is 
         const inside = frame.toPlace(one.box[0] + 5, one.box[1] + 5), near = known.near(inside.lat, inside.lon);
         assert.ok(near.includes(one) && near.includes(things[0]) && near.length < things.length / 4);
     }
+    for (const gap of [1, 30, 200, 900]) {
+        const [x, y] = [things[7].box[0], things[7].box[1]], close = ({ box }) => x >= box[0] - gap && x <= box[2] + gap && y >= box[1] - gap && y <= box[3] + gap;
+        for (const layer of new Set(things.map((one) => one.layer))) {
+            const wanted = things.filter((one) => one.layer === layer && close(one)), found = known.around(layer, x, y, gap);
+            assert.equal(found.length, wanted.length, `${layer} within ${gap} m, each once`);
+            assert.ok(wanted.every((one) => found.includes(one)));
+        }
+    }
+    assert.deepEqual(known.around('building', 1e5, 1e5, 50), [], 'no piece there');
     known.drop(tile);
     assert.equal(known.things().length, 0);
 });

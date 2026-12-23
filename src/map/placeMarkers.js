@@ -8,8 +8,8 @@ import { distanceMeters } from './geo.js';
 import { BUSH_REST_MS, berriesAt, placesAround } from './places.js';
 import { isTag } from './tag.js';
 
-/** So many new places are looked up in one go, the nearest first; the others follow. */
-const AT_ONCE = 5, NEXT_MS = 120;
+/** So long new places are looked up in one go, the nearest first; the others follow a moment later, so nothing on the map stops for them. */
+const AT_ONCE_MS = 6, NEXT_MS = 50;
 /** After so many metres it is looked up anew which places are around. */
 const STEPS_M = 12;
 
@@ -77,9 +77,9 @@ export async function createPlaceMarkers(view, { viewRadius, standAt, reach, wal
 
     function add(point) {
         const spot = standAt(point.lat, point.lon);
-        if (spot === null) return false;
+        if (spot === null) return;
         const place = { ...point, ...spot };
-        if (!spot) { shown.set(place.key, { place, stood: null }); return true; }
+        if (!spot) { shown.set(place.key, { place, stood: null }); return; }
         const element = document.createElement(place.kind === 'bush' ? 'button' : 'div');
         element.className = `place-marker place-${place.kind}`;
         if (place.kind === 'bush') {
@@ -93,7 +93,6 @@ export async function createPlaceMarkers(view, { viewRadius, standAt, reach, wal
             element.setAttribute('aria-label', 'Treffpunkt: hier kommen gern Drachen vorbei');
         }
         shown.set(place.key, { place, stood: view.stand(element, place, { kind: place.kind }) });
-        return true;
     }
 
     /** Updates how each marker looks: in reach, resting. */
@@ -103,6 +102,17 @@ export async function createPlaceMarkers(view, { viewRadius, standAt, reach, wal
     }
 
     let next = 0, from = null;
+    /** Puts up what is missing, as much as there is time for. */
+    function fill() {
+        clearTimeout(next);
+        const until = performance.now() + AT_ONCE_MS;
+        for (const place of places) {
+            if (shown.has(place.key)) continue;
+            if (performance.now() > until) { next = setTimeout(fill, NEXT_MS); break; }
+            add(place);
+        }
+        paint();
+    }
     const lures = () => places.filter((p) => p.kind === 'lure');
     const markers = {
         refresh(position, news = false) {
@@ -118,19 +128,12 @@ export async function createPlaceMarkers(view, { viewRadius, standAt, reach, wal
                 from = me;
             }
             const live = new Set(places.map((p) => p.key));
-            clearTimeout(next);
-            let added = 0;
-            for (const place of places) {
-                if (shown.has(place.key) || !add(place) || ++added < AT_ONCE) continue;
-                next = setTimeout(() => markers.refresh(me, true), NEXT_MS);
-                break;
-            }
             for (const [key, entry] of shown) {
                 if (live.has(key)) continue;
                 entry.stood?.remove();
                 shown.delete(key);
             }
-            paint();
+            fill();
             return lures();
         }
     };

@@ -4,7 +4,7 @@ import { PbfWriter } from 'pbf';
 import { distanceMeters, pointOfTile, tileAt } from '../src/map/geo.js';
 import { createFrame } from '../src/map/tiles/frame.js';
 import { decodeTile } from '../src/map/tiles/decode.js';
-import { distanceToLine, inPolygon, thingsNear, thingsUnder } from '../src/map/tiles/ask.js';
+import { distanceToLine, inPolygon, near, sortIntoSquares, thingsUnder } from '../src/map/tiles/ask.js';
 
 const PLACE = { lat: 48.1517, lon: 11.5923 }; // the English Garden in Munich, a public park
 
@@ -73,6 +73,18 @@ test('a tile becomes things in metres, with open rings, holes and only the wante
     assert.ok(Math.abs(distanceToLine(0, 0, path.parts[0])) < 0.01 && stop.parts.length === 1);
 });
 
+test('what a tile packs into one feature comes apart: every house and every way is a thing with its own box', () => {
+    const at = tileAt(PLACE.lat, PLACE.lon, 14), tile = { x: Math.floor(at.x), y: Math.floor(at.y), z: 14 }, frame = createFrame(pointOfTile(tile.x, tile.y, 14)), step = frame.ofTile(tile.x, tile.y, 14).size / 4096;
+    const things = decodeTile(tileOf({
+        building: [{ type: 3, tags: { render_height: 9 }, geometry: [...move(0, 0), ...line(10, 0, 0, 10, -10, 0), CLOSE, ...move(1000, -10), ...line(10, 0, 0, 10, -10, 0), CLOSE] }],
+        transportation: [{ type: 2, tags: { class: 'path' }, geometry: [...move(0, 0), ...line(50, 0), ...move(0, 500), ...line(50, 0)] }],
+        poi: [{ type: 1, tags: { class: 'bus' }, geometry: [(2 << 3) | 1, ...[5, 5, 9, 9].map(zig)] }]
+    }), tile, frame, { building: ['render_height'], transportation: [], poi: [] });
+    assert.deepEqual(things.map((one) => [one.kind, one.parts.length]), [['area', 1], ['area', 1], ['line', 1], ['line', 1], ['point', 2]]);
+    assert.ok(things.filter((one) => one.kind !== 'point').every(({ box }) => box[2] - box[0] < 51 * step), 'no box from one house to the other');
+    assert.ok(things[1].props === things[0].props && things[1].props.render_height === 9);
+});
+
 const area = (layer, name, x0, y0, x1, y1) => ({ layer, class: name, kind: 'area', parts: [[[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]]], box: [x0, y0, x1, y1], props: {} });
 const way = (name, ...points) => ({ layer: 'transportation', class: name, kind: 'line', parts: [points], box: [Math.min(...points.map((p) => p[0])), Math.min(...points.map((p) => p[1])), Math.max(...points.map((p) => p[0])), Math.max(...points.map((p) => p[1]))], props: {} });
 
@@ -88,6 +100,7 @@ test('what lies under a point: the topmost first, a way also a step beside its m
 
 test('what lies around a place: only what comes near enough', () => {
     const things = [way('path', [0, 0], [0, 100]), way('motorway', [5, 0], [5, 100]), way('minor', [300, 0], [300, 100])];
-    assert.equal(thingsNear(things, 20, 50, 80).length, 2);
-    assert.equal(thingsNear(things, 20, 50, 400).length, 3);
+    const count = (gap) => sortIntoSquares(things, [0, 0, 400, 400])(20, 50, gap).filter((thing) => near(thing.box, 20, 50, gap)).length;
+    assert.equal(count(80), 2);
+    assert.equal(count(400), 3);
 });

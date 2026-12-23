@@ -73,19 +73,21 @@ export function bridgesOf(things, piece) {
     return kept.map(({ line, width, kind, cut }) => ({ line, width, kind, cut }));
 }
 
-/** How a bridge runs and rises. -> { middle: its line, long, half: of its width, high(share of its length): the deck over the land there } */
+/** How a bridge runs and rises. -> { middle: its line, long, half: of its width, box: [x0, y0, x1, y1] around it, high(share of its length): the deck over the land there } */
 export function shapeOf({ line, width, cut = [false, false] }) {
     const middle = curved(line, width), long = lengthOf(middle);
     // where it goes on in the next piece it has its full height, so both parts meet
     const parted = cut[0] || cut[1], rise = parted ? RISE.most : Math.min(RISE.most, long * RISE.share + RISE.more), ramp = parted ? Math.min(long, RAMP_M) : long / 2;
     const climbed = (metres) => 1 - Math.max(0, 1 - metres / ramp) ** 2.4;
     const high = (share) => DECK_M + rise * Math.min(cut[0] ? 1 : climbed(share * long), cut[1] ? 1 : climbed((1 - share) * long));
-    return { middle, long, half: width / 2, high };
+    const half = width / 2, xs = middle.map(([x]) => x), ys = middle.map(([, y]) => y);
+    return { middle, long, half, box: [Math.min(...xs) - half, Math.min(...ys) - half, Math.max(...xs) + half, Math.max(...ys) + half], high };
 }
 
 /** How high over the land one stands at a place: on the deck of one of these bridges (shapeOf), or 0. */
 export function deckAt(shapes, x, y) {
-    for (const { middle, long, half, high } of shapes) {
+    for (const { middle, long, half, box, high } of shapes) {
+        if (x < box[0] || y < box[1] || x > box[2] || y > box[3]) continue;
         for (let i = 1, before = 0; i < middle.length; i++) {
             const [ax, ay] = middle[i - 1], dx = middle[i][0] - ax, dy = middle[i][1] - ay, part = Math.hypot(dx, dy), on = part && ((x - ax) * dx + (y - ay) * dy) / part;
             if (on >= 0 && on <= part && Math.abs((x - ax) * dy - (y - ay) * dx) <= half * part) return high((before + on) / long);

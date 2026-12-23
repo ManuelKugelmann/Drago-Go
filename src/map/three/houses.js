@@ -142,7 +142,6 @@ export function blocksOf(things, piece) {
     for (const thing of things) {
         if (thing.layer !== 'building' || thing.kind !== 'area' || thing.props.hide_3d) continue;
         const height = Number(thing.props.render_height) || HEIGHT_UNKNOWN_M, base = Number(thing.props.render_min_height) || 0;
-        // the pieces pack the houses of a street into a few shapes: every single house counts
         for (const rings of thing.parts) {
             if (!(rings[0]?.length >= 3)) continue;
             const [x, y] = rings[0][0];

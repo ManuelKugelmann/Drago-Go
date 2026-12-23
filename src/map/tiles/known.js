@@ -1,14 +1,15 @@
 // The map pieces that are there, and what lies where on them. Pure.
 import { tileAt } from '../geo.js';
-import { sortIntoSquares } from './ask.js';
+import { near, sortIntoSquares } from './ask.js';
 
 /** frame: createFrame(). zoom: the level of the pieces. A piece is { x, y } with its things (decode.js). */
 export function createKnown(frame, zoom) {
-    const pieces = new Map(); // 'x/y' -> { tile, things, squares: made with the first question }
+    const pieces = new Map(); // 'x/y' -> { tile, things, edges, squares: made with the first question }
     let all = null, byLayer = {};
     const pieceAt = (lat, lon) => { const at = tileAt(lat, lon, zoom); return pieces.get(`${Math.floor(at.x)}/${Math.floor(at.y)}`); };
+    const squaresOf = (piece) => (piece.squares ??= sortIntoSquares(piece.things, piece.edges));
     return {
-        add(tile, things) { pieces.set(`${tile.x}/${tile.y}`, { tile, things, squares: null }); all = null; byLayer = {}; },
+        add(tile, things) { pieces.set(`${tile.x}/${tile.y}`, { tile, things, edges: edgesOf(tile, frame, zoom), squares: null }); all = null; byLayer = {}; },
         drop(tile) { if (pieces.delete(`${tile.x}/${tile.y}`)) { all = null; byLayer = {}; } },
         /** Everything known, from all pieces. */
         things: () => (all ??= [...pieces.values()].flatMap((piece) => piece.things)),
@@ -20,9 +21,11 @@ export function createKnown(frame, zoom) {
         near(lat, lon) {
             const piece = pieceAt(lat, lon);
             if (!piece) return null;
-            piece.squares ??= sortIntoSquares(piece.things, edgesOf(piece.tile, frame, zoom));
-            return piece.squares(...frame.toXY(lat, lon));
-        }
+            return squaresOf(piece)(...frame.toXY(lat, lon));
+        },
+        /** The things of one layer whose box comes within `gap` metres of a point, in metres of the frame. */
+        around: (layer, x, y, gap) => [...pieces.values()].filter(({ edges }) => near(edges, x, y, gap))
+            .flatMap((piece) => squaresOf(piece)(x, y, gap).filter((thing) => thing.layer === layer && near(thing.box, x, y, gap)))
     };
 }
 

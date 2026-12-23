@@ -43,13 +43,14 @@ export function distanceToLine(x, y, line) {
     return best;
 }
 
-const near = (box, x, y, gap) => x >= box[0] - gap && x <= box[2] + gap && y >= box[1] - gap && y <= box[3] + gap;
+/** Whether a box [x0, y0, x1, y1] comes within `gap` metres of the point. */
+export const near = (box, x, y, gap) => x >= box[0] - gap && x <= box[2] + gap && y >= box[1] - gap && y <= box[3] + gap;
 
 const CELLS = 24;
 
 /**
  * Sorts the things of one piece into squares by their box, so a question about a point looks at a few of them only.
- * edges: [x0, y0, x1, y1] of the piece. -> near(x, y): the things that may lie there
+ * edges: [x0, y0, x1, y1] of the piece. -> near(x, y, gap): the things that may lie there, or within so many metres
  */
 export function sortIntoSquares(things, [x0, y0, x1, y1]) {
     const squares = new Map();
@@ -65,7 +66,12 @@ export function sortIntoSquares(things, [x0, y0, x1, y1]) {
             }
         }
     }
-    return (x, y) => squares.get(col(x) * CELLS + row(y)) ?? [];
+    return (x, y, gap = 0) => {
+        if (!gap) return squares.get(col(x) * CELLS + row(y)) ?? [];
+        const found = new Set();
+        for (let c = col(x - gap); c <= col(x + gap); c++) for (let r = row(y - gap); r <= row(y + gap); r++) for (const thing of squares.get(c * CELLS + r) ?? []) found.add(thing);
+        return [...found];
+    };
 }
 
 /** -> [{ layer, class }] of everything under the point, topmost first – the form the game's rules read (terrain.js, publicLand.js, place.js). */
@@ -84,6 +90,3 @@ export function thingsUnder(things, x, y) {
     // of one layer, what comes later in a piece is drawn over what came before
     return hits.reverse().sort((a, b) => a.order - b.order).map(({ thing }) => ({ layer: thing.layer, class: thing.class }));
 }
-
-/** Those of the things whose box comes within `gap` metres of the point. */
-export const thingsNear = (things, x, y, gap) => things.filter((thing) => near(thing.box, x, y, gap));

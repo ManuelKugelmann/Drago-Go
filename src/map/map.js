@@ -59,6 +59,8 @@ const TURNED_M = 120;
 /** So long after the last look from high above the pictures for it are kept. */
 const KEEP_BACK_MS = 30000;
 const REFRESH_MS = 15000;
+/** So long new dragons are put up in one go, and so soon the next ones come. */
+const AT_ONCE_MS = 6, NEXT_MS = 50;
 /** The drawn dragon, where none can be painted. */
 const MARKER_PX = 76;
 let dragonPx = 0; // kept until the window changes: asking for its size makes the browser lay out the page, for every dragon anew
@@ -471,9 +473,13 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         (window.requestIdleCallback ?? ((run) => setTimeout(run, 60)))(nextStrip);
     }
 
-    /** Brings the dragons on the map in line with place and time. */
+    /** Brings the dragons on the map in line with place and time. New ones come the nearest first, as many as there is time for; the others follow a moment later. */
+    let more = 0;
     function refresh() {
         if (!me || !view) return;
+        clearTimeout(more);
+        const until = performance.now() + AT_ONCE_MS;
+        let late = false;
         // the dragon that is out exploring: looked for once a minute, and its glow follows the reach
         if (Date.now() - explorerAsked > 60000) showExplorer();
         explorer?.stood.set({ near: distanceMeters(me, explorer.stood.place()) <= reach });
@@ -491,6 +497,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             if (wasMet(spawn.id)) continue;
             let entry = shown.get(spawn.id);
             if (!entry) {
+                if (performance.now() > until) { late = true; continue; }
                 const home = resolve(spawn);
                 if (!home) continue;
                 entry = addDragon({ ...spawn, lat: home.lat, lon: home.lon }, home.species);
@@ -510,6 +517,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             entry.stood.remove();
             shown.delete(id);
         }
+        if (late) more = setTimeout(refresh, NEXT_MS);
     }
 
     async function meet(dragon, event) {

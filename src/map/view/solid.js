@@ -21,7 +21,7 @@ import { ORBIT_START_PX, orbit } from '../orbit.js';
 import { WALKABLE_WAYS } from '../publicLand.js';
 import { createFrame } from '../tiles/frame.js';
 import { createKnown } from '../tiles/known.js';
-import { thingsNear, thingsUnder } from '../tiles/ask.js';
+import { thingsUnder } from '../tiles/ask.js';
 import { lightOf } from '../three/daylight.js';
 import { eyeOf, firstLook, isFromAbove, overLand, pixelsPerMetre, sideways, turnTowards, uprightOf } from '../three/eye.js';
 import { createFigures } from './solid/figures.js';
@@ -141,7 +141,7 @@ export function createView(container, { at, metres, on }) {
     // the child itself; how far it reaches is drawn with the ground
     const marker = createMarker(scene, touch);
 
-    const opening = createOpening({ housesNear: (x, y, metres) => thingsNear(known.of('building'), x, y, metres), landAt, still });
+    const opening = createOpening({ housesNear: (x, y, metres) => known.around('building', x, y, metres), landAt, still });
 
     // ---- the land: a worker fetches and builds it, here it is only put up ----
     const land = new Worker(new URL('./solid/land-worker.js', import.meta.url), { type: 'module' });
@@ -310,7 +310,7 @@ export function createView(container, { at, metres, on }) {
         under,
         around(lat, lon, gap) {
             const [x, y] = frame.toXY(lat, lon), from = (points) => points.map(([px, py]) => [px - x, py - y]);
-            const parts = (layer, kind) => thingsNear(known.of(layer), x, y, gap).filter((one) => one.kind === kind);
+            const parts = (layer, kind) => known.around(layer, x, y, gap).filter((one) => one.kind === kind);
             const areas = (layer) => parts(layer, 'area').flatMap((one) => one.parts.map((rings) => rings.map(from)));
             return { ways: parts('transportation', 'line').filter((one) => WALKABLE_WAYS.has(one.class)).flatMap((one) => one.parts.map(from)), houses: areas('building'), water: areas('water') };
         },
