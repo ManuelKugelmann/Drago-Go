@@ -21,8 +21,8 @@ import { chooseLevel } from './chooser.js';
 import { FAREWELL, GROWING } from './farewell.js';
 import { pathNextTo, pathTo } from './path.js';
 import { SAVE_VERSION, approach, complete, levelChoices, readIsland, restore, savedFinished, savedSecrets, savedStates, thingAt, withSecretTaken } from './rules.js';
-import { createScene, drawScene, resizeScene, tileAt, useArt } from './scene.js';
 import { finaleChoice, mapPieces, withKeepsake } from './story.js';
+import { createScene, drawScene, leaveScene, notePace, resizeScene, tileAt, useArt } from './view.js';
 import { kitMark } from '../kit/kit.js';
 
 const STEP = 0.17; // seconds per tile
@@ -94,7 +94,8 @@ async function playLevel({ friend, grade, level }) {
     const $ = (selector) => root.querySelector(selector);
     const canvas = $('.adventure-map'), doButton = $('.adventure-do');
     $('h2').textContent = (island.parts ?? island.name).replaceAll('|', '\u00ad');
-    const scene = createScene(island, pictureOf(friend), daytime(new Date().getHours()));
+    const fit = () => { resizeScene(scene, canvas); draw(); };
+    const scene = createScene(fit, island, pictureOf(friend), daytime(new Date().getHours()));
 
     let route = [], arrived = null, target = null;
     let from = { x: state.x, y: state.y }, progress = 1, facing = 1;
@@ -127,7 +128,7 @@ async function playLevel({ friend, grade, level }) {
     function frame(ms) {
         if (!canvas.isConnected) { running = false; return; }
         const dt = Math.min(MAX_FRAME, last ? (ms - last) / 1000 : 0);
-        if (last) noteGap(ms - last);
+        if (last) { noteGap(ms - last); notePace(scene, ms - last); }
         last = ms;
         if (progress >= 1 && route.length) {
             const step = route.shift();
@@ -270,9 +271,10 @@ async function playLevel({ friend, grade, level }) {
 
     let done;
     const closed = new Promise((resolve) => { done = resolve; });
-    const sizes = new ResizeObserver(() => { resizeScene(scene, canvas); draw(); });
+    const sizes = new ResizeObserver(fit);
     function close() {
         sizes.disconnect();
+        leaveScene(scene);
         root.remove();
         Promise.resolve(finished ? null : keep()).then(() => done({ finished })); // stored before the chooser reads it
     }

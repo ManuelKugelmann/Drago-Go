@@ -94,7 +94,8 @@ src/parallax/           painted layers that move at their own speed (home, garde
 src/book/               "Drachenbuch": all species, crystals, abilities
 src/garden/             "Drachengarten" and the star balance
 src/games/              mini-games, one folder each, registered in games.js
-src/adventure/          adventure places, chooser, story and finale
+src/adventure/          adventure places, chooser, story and finale; view.js shows a level at a slant in real depth (deep/), or flat from above
+                        (scene.js) where a device cannot do that
 src/quests/             three goals a day, board at the camp
 public/manifest.json    PWA manifest (relative paths – release and dev share one origin)
 scripts/gen-icons.mjs   generates PWA icons (prebuild)

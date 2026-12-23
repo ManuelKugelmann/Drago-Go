@@ -63,6 +63,15 @@ function textureOf(ctx, island, part, T, art) {
     return pattern;
 }
 
+/** Paints a square of a part's ground in code, `px` wide, that can be repeated. */
+export function drawnGround(ctx, island, part, px) {
+    const look = lookOf(island), T = px / GROUND_TILES;
+    ctx.fillStyle = { wall: look.border, wet: look.water, low: look.low, high: look.floor }[part];
+    ctx.fillRect(0, 0, px, px);
+    const marks = { wall: look.closed === 'rock' ? rockTop : thicketTop, wet: waves, low: specks, high: look.closed === 'rock' ? caveFloor : meadow }[part];
+    for (let y = 0; y < GROUND_TILES; y++) for (let x = 0; x < GROUND_TILES; x++) marks(ctx, x, y, x * T, y * T, T, look);
+}
+
 /** What goes on beyond the rim of a level that is smaller than its window: its water, or the rock or wood that closes it in. */
 export function beyondOf(ctx, island, T, art) {
     const look = lookOf(island);

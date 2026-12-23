@@ -74,6 +74,33 @@ ${LIT}
 varying vec2 v_uv;
 void main() { vec4 color = texture2D(u_picture, v_uv); if (color.a < 0.5) discard; gl_FragColor = vec4(lit(color, color.rgb), color.a); }`;
 
+const MESH_VERTEX = `
+attribute vec3 a_position;
+attribute vec2 a_uv;
+attribute vec4 a_color;
+uniform mat4 u_matrix;
+uniform vec3 u_move;
+varying vec2 v_uv;
+varying vec4 v_color;
+varying float v_far;
+void main() { gl_Position = u_matrix * vec4(a_position + u_move, 1.0); v_uv = a_uv; v_color = a_color; v_far = gl_Position.w; }`;
+
+// u_air = where the air begins to lie over things, and where nothing else is left.
+const MESH_FRAGMENT = `
+precision mediump float;
+uniform sampler2D u_picture;
+uniform vec3 u_haze;
+uniform vec2 u_air;
+${LIT}
+varying vec2 v_uv;
+varying vec4 v_color;
+varying float v_far;
+void main() {
+    vec4 color = texture2D(u_picture, v_uv) * v_color;
+    vec3 seen = lit(color, color.rgb);
+    gl_FragColor = vec4(mix(seen, u_haze * color.a, smoothstep(u_air.x, u_air.y, v_far)), color.a);
+}`;
+
 const PLAIN = [1, 1, 1, 0], lightFrom = ([r, g, b, faded = 0]) => [r, g, b, faded];
 
 function program(gl, vertex, fragment) {
@@ -102,11 +129,17 @@ function program(gl, vertex, fragment) {
  *                                    fade: how far down the picture it begins to run out (0.8 unless given; 1: not at all)
  *   panel(key, corners, picture, [u0, v0, u1, v1])   a flat piece with its own picture (or the given part of it) on it;
  *                                    see-through parts of the picture are holes
+ *   mesh(key, { positions, uvs, colors }, picture, { soft })   triangles of any shape; colors: four numbers a corner, multiplied
+ *                                    with the picture (none: plain white). A picture whose sides are powers of two is repeated.
+ *                                    soft: see-through, laid over everything solid in the order they were made
+ *   move(key, [x, y, z])             puts a mesh somewhere else; null takes it out of the picture
+ *   air([r, g, b], near, far)        what is farther than `near` fades into this colour, and is gone at `far` (meshes only; sheets have `haze`)
  *   sheet(key, { at, width, height, below, picture, onTop, haze })   an upright picture with its feet at `at`;
  *                                    below: share of its height under the feet; onTop: the ground never covers it;
  *                                    haze: [r, g, b, amount] from 0 to 1 – far things fade into the air;
  *                                    glow: 1 for something that shines (a sun, a spark);
- *                                    light: its own light instead of the one that lies on everything
+ *                                    light: its own light instead of the one that lies on everything;
+ *                                    shared: many sheets show this picture and it never changes
  *   repaint(key)                     the picture of a sheet has changed (a live canvas)
  *   dispose()
  *   draw(bare)                       bare: only the sheets marked `always` and nothing else (the place is something else,
@@ -116,12 +149,13 @@ export function createStage(canvas) {
     const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
     if (!gl) return null;
     const surfaceProgram = program(gl, SURFACE_VERTEX, SURFACE_FRAGMENT), panelProgram = program(gl, PANEL_VERTEX, PANEL_FRAGMENT), sheetProgram = program(gl, SHEET_VERTEX, SHEET_FRAGMENT);
+    let meshProgram = null; // made when the first mesh comes
     const corners = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, corners);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, 0, 0.5, 0, -0.5, 1, 0.5, 1]), gl.STATIC_DRAW);
-    const surfaces = new Map(), panels = new Map(), sheets = new Map(), textures = new Map();
+    const surfaces = new Map(), panels = new Map(), meshes = new Map(), sheets = new Map(), textures = new Map();
     const textureOf = (picture) => textures.get(picture) ?? textures.set(picture, texture(picture)).get(picture); // one per picture, however many panels and surfaces show it
-    let view = null, light = PLAIN;
+    let view = null, light = PLAIN, air = { color: [1, 1, 1], reach: [1e6, 1e7] };
 
     function texture(picture) {
         const made = gl.createTexture();
@@ -133,6 +167,44 @@ export function createStage(canvas) {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         return made;
+    }
+
+    // For meshes: smaller copies for what is far away, and the picture goes on beyond its edges.
+    function repeated(picture) {
+        const made = texture(picture), even = (size) => size > 0 && (size & (size - 1)) === 0;
+        if (!even(picture.width) || !even(picture.height)) return made;
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+        return made;
+    }
+
+    const sharedOf = (picture) => { if (!textures.has(picture)) textures.set(picture, repeated(picture)); return textures.get(picture); };
+
+    function drawMeshes() {
+        if (!meshes.size) return;
+        gl.useProgram(meshProgram.made);
+        gl.uniformMatrix4fv(meshProgram.uniform('u_matrix'), false, view.matrix);
+        gl.uniform4f(meshProgram.uniform('u_light'), ...light);
+        gl.uniform3f(meshProgram.uniform('u_haze'), ...air.color);
+        gl.uniform2f(meshProgram.uniform('u_air'), ...air.reach);
+        gl.enable(gl.DEPTH_TEST);
+        const places = [['a_position', 3, 0], ['a_uv', 2, 12], ['a_color', 4, 20]].map(([name, size, from]) => [meshProgram.attribute(name), size, from]);
+        for (const [place] of places) gl.enableVertexAttribArray(place);
+        for (const soft of [false, true]) {
+            gl.depthMask(!soft);
+            for (const one of meshes.values()) {
+                if (one.soft !== soft || !one.at) continue;
+                gl.uniform3f(meshProgram.uniform('u_move'), ...one.at);
+                gl.bindTexture(gl.TEXTURE_2D, one.texture);
+                gl.bindBuffer(gl.ARRAY_BUFFER, one.buffer);
+                for (const [place, size, from] of places) gl.vertexAttribPointer(place, size, gl.FLOAT, false, 36, from);
+                gl.drawArrays(gl.TRIANGLES, 0, one.count);
+            }
+        }
+        gl.depthMask(true);
+        for (const [place] of places) gl.disableVertexAttribArray(place);
     }
 
     function drawSurfaces() {
@@ -217,11 +289,26 @@ export function createStage(canvas) {
             gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points.flatMap((point, i) => [...point, ...uvs[i]])), gl.STATIC_DRAW);
             panels.set(key, { buffer, texture: textureOf(picture) });
         },
-        sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0, light: own = null }) {
+        mesh(key, { positions, uvs, colors }, picture, { soft = false } = {}) {
+            meshProgram ??= program(gl, MESH_VERTEX, MESH_FRAGMENT);
+            const count = positions.length / 3, all = new Float32Array(count * 9);
+            for (let n = 0, to = 0; n < count; n++) {
+                for (let i = 0; i < 3; i++) all[to++] = positions[n * 3 + i];
+                for (let i = 0; i < 2; i++) all[to++] = uvs[n * 2 + i];
+                for (let i = 0; i < 4; i++) all[to++] = colors ? colors[n * 4 + i] : 1;
+            }
+            const known = meshes.get(key), buffer = known?.buffer ?? gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+            gl.bufferData(gl.ARRAY_BUFFER, all, gl.STATIC_DRAW);
+            meshes.set(key, { buffer, count, soft, at: known?.at ?? [0, 0, 0], texture: sharedOf(picture) });
+        },
+        move(key, at) { const one = meshes.get(key); if (one) one.at = at; },
+        air(color, near, far) { air = { color, reach: [near, far] }; },
+        sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0, light: own = null, shared = false }) {
             const known = sheets.get(key);
-            const made = known?.picture === picture ? known.texture : texture(picture);
-            if (known && known.texture !== made) gl.deleteTexture(known.texture);
-            sheets.set(key, { at, width, height, below, picture, onTop, always, haze, glow, light: own && lightFrom(own), texture: made });
+            const made = shared ? sharedOf(picture) : known?.picture === picture ? known.texture : texture(picture);
+            if (known && known.texture !== made && !known.shared) gl.deleteTexture(known.texture);
+            sheets.set(key, { at, width, height, below, picture, onTop, always, haze, glow, light: own && lightFrom(own), shared, texture: made });
         },
         repaint(key) {
             const one = sheets.get(key);
@@ -237,7 +324,7 @@ export function createStage(canvas) {
             gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
             gl.enable(gl.BLEND);
             gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-            if (!bare) { drawPanels(); drawSurfaces(); } // panels are solid; a surface may run out softly over them
+            if (!bare) { drawPanels(); drawSurfaces(); drawMeshes(); } // panels are solid; a surface may run out softly over them
             drawSheets(bare);
         },
         dispose() { gl.getExtension('WEBGL_lose_context')?.loseContext(); },

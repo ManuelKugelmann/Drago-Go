@@ -1,0 +1,93 @@
+// The slanted view of the adventure places: solid ground with soft edges, and taps that find what the child sees.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { eyeOn, screenOf } from '../src/adventure/deep/eye.js';
+import { HEIGHT, crownsOf, groundOf, heightAt, layerOf, sidesOf, topOf } from '../src/adventure/deep/land.js';
+import { lookOf, tileFor } from '../src/adventure/look.js';
+import { newState, passable, readIsland } from '../src/adventure/rules.js';
+import { FINALE, ISLANDS } from '../src/data/islands.js';
+import { tapOn } from './adventure-taps.mjs';
+
+const LEVELS = [...ISLANDS, FINALE].map(readIsland);
+const PICTURES = [[222, 213], [336, 300], [480, 270], [388, 650]]; // the level's window on small, large and turned phones, CSS px
+const groundIn = (island) => groundOf(island, Boolean(lookOf(island).closed));
+const allDone = (island) => ({ ...newState(island), done: Object.fromEntries(island.things.map(({ id }) => [id, true])) });
+const walkable = (island) => {
+    const state = allDone(island);
+    return island.tiles.flatMap((row, y) => row.map((_, x) => ({ x, y }))).filter(({ x, y }) => passable(island, state, x, y));
+};
+const areaOf = (mesh) => { // of its triangles, seen from above
+    let sum = 0;
+    for (let n = 0; n < mesh.positions.length; n += 9) {
+        const [ax, , az, bx, , bz, cx, , cz] = mesh.positions.slice(n, n + 9);
+        sum += Math.abs((bx - ax) * (cz - az) - (cx - ax) * (bz - az)) / 2;
+    }
+    return sum;
+};
+
+test('a layer covers its tiles, with rounded corners only at its rim', () => {
+    const area = { x0: 0, y0: 0, x1: 7, y1: 7 }, block = (x, y) => x > 1 && x < 5 && y > 1 && y < 5;
+    const top = topOf(layerOf(block, area), 0.5);
+    assert.ok(areaOf(top) > 8.4 && areaOf(top) < 9.4, `${areaOf(top)} of 9 tiles`);
+    assert.ok(top.positions.every((value, n) => n % 3 !== 1 || value === 0.5), 'level');
+    assert.equal(top.positions.length / 3, top.uvs.length / 2);
+    assert.equal(top.positions.length / 3, top.colors.length / 4);
+});
+
+test('sides go once around a layer and nowhere through it', () => {
+    const area = { x0: 0, y0: 0, x1: 9, y1: 9 }, ring = (x, y) => x > 0 && x < 8 && y > 0 && y < 8 && !(x === 4 && y === 4);
+    const sides = sidesOf(layerOf(ring, area), 1, 0, [1, 1, 1], [[1, 1, 1], 0.1]);
+    for (let n = 0; n < sides.positions.length; n += 3) {
+        const [x, y, z] = sides.positions.slice(n, n + 3);
+        assert.ok(y >= 0 && y <= 1);
+        const rim = Math.min(Math.abs(x - 1), Math.abs(x - 8), Math.abs(z - 1), Math.abs(z - 8)) < 0.45, hole = Math.max(Math.abs(x - 4.5), Math.abs(z - 4.5)) < 0.65;
+        assert.ok(rim || hole, `a side inside the layer at ${x}, ${z}`);
+    }
+});
+
+test('banks lie above the water, bridges as high as their banks', () => {
+    for (const island of LEVELS) {
+        const { lie, heightOf } = groundIn(island);
+        for (const { x, y } of walkable(island)) assert.ok(heightOf(x, y) > HEIGHT.wet, `${island.id}: ${x}, ${y} is under water`);
+        for (const { x, y } of island.things.filter(({ kind }) => kind === 'bridge')) assert.ok(lie(x, y) === 'wet' && heightOf(x, y) >= HEIGHT.low);
+        const { x, y } = island.start;
+        assert.equal(heightAt(heightOf, x + 0.5, y + 0.5), heightOf(x, y));
+    }
+});
+
+test('no tree of the wood around a level hides ground the dragon walks on', () => {
+    for (const island of LEVELS.filter((level) => lookOf(level).closed)) {
+        const { lie } = groundIn(island), crowns = crownsOf(island, lie, () => 0, 1);
+        assert.ok(crowns.length > 20);
+        for (const { x, y } of crowns) for (const up of [0, 1, 2]) assert.equal(lie(x, y - up), 'wall');
+    }
+});
+
+test('the dragon stays in the picture, wherever it stands', () => {
+    for (const [width, height] of PICTURES) {
+        const size = { width, height, tile: tileFor(width) };
+        for (const island of LEVELS) {
+            const { heightOf } = groundIn(island);
+            for (const { x, y } of walkable(island)) {
+                const foot = screenOf(eyeOn(island, { x: x + 0.5, z: y + 0.5 }, size), [x + 0.5, heightOf(x, y), y + 0.5], size);
+                assert.ok(foot.x > 22 && foot.x < width - 22 && foot.y > 60 && foot.y < height - 8, `${island.id} ${width}x${height}: ${x}, ${y} at ${Math.round(foot.x)}, ${Math.round(foot.y)}`);
+                assert.ok(foot.unit > 40, `${island.id}: a tile has only ${foot.unit} px where the dragon stands`);
+            }
+        }
+    }
+});
+
+test('every step beside the dragon can be tapped, and every thing next to it', () => {
+    for (const [width, height] of PICTURES.slice(0, 3)) {
+        for (const island of LEVELS) {
+            const ways = walkable(island), blocked = [];
+            for (const dragon of ways) {
+                const state = { ...allDone(island), ...dragon };
+                const near = ({ x, y }) => Math.abs(x - dragon.x) + Math.abs(y - dragon.y) === 1;
+                for (const thing of island.things.filter(near)) assert.ok(tapOn(island, state, { width, height }, thing), `${island.id} ${width}x${height}: ${thing.id} from ${dragon.x}, ${dragon.y}`);
+                blocked.push(...ways.filter(near).filter((tile) => !tapOn(island, state, { width, height }, tile)).map((tile) => `${dragon.x},${dragon.y} -> ${tile.x},${tile.y}`));
+            }
+            assert.deepEqual(blocked, [], `${island.id} ${width}x${height}`);
+        }
+    }
+});

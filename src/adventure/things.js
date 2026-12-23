@@ -80,8 +80,15 @@ function ring(ctx, px, py, T, needs) {
     ctx.setLineDash([]);
 }
 
-// The four posts of a bridge; they stand before a board is laid and show where one can be built.
-function posts(ctx, px, py, T) {
+// The four posts of a bridge; before a board is laid a dashed line shows where one can be built.
+function posts(ctx, px, py, T, boards) {
+    if (!boards) {
+        ctx.strokeStyle = 'rgb(255 255 255 / 0.85)';
+        ctx.lineWidth = Math.max(2, T * 0.05);
+        ctx.setLineDash([T * 0.12, T * 0.1]);
+        ctx.strokeRect(px + T * 0.05, py + T * 0.18, T * 0.9, T * 0.68);
+        ctx.setLineDash([]);
+    }
     for (const x of [0, 0.9]) for (const y of [0.12, 0.8]) box(ctx, px + T * x, py + T * y, T * 0.1, T * 0.12, T * 0.03, WOOD_DARK);
 }
 
@@ -127,8 +134,8 @@ const DRAW = {
             ctx.rotate(Math.PI / 2);
             ctx.translate(-px - T / 2, -py - T / 2);
         }
-        posts(ctx, px, py, T);
         const boards = boardsOf({ done, steps });
+        posts(ctx, px, py, T, boards);
         for (let n = 0; n < boards; n++) box(ctx, px - T * 0.04, py + T * (0.2 + n * 0.155), T * 1.08, T * 0.13, T * 0.03, n % 2 ? PLANK : WOOD);
         if (turned) ctx.restore();
     },
@@ -247,8 +254,8 @@ function drawPainted(ctx, kind, px, py, T, view, { image, size, dx }) {
             ctx.rotate(Math.PI / 2);
             ctx.translate(-px - T / 2, -py - T / 2);
         }
-        posts(ctx, px, py, T);
         const boards = boardsOf(view);
+        posts(ctx, px, py, T, boards);
         ctx.beginPath();
         ctx.rect(px - T * 0.04, py + T * 0.08, T * size * (boards / 4), T * 0.84); // it grows along the way across
         ctx.clip();

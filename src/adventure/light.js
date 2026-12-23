@@ -22,9 +22,15 @@ function pool(ctx, x, y, reach, color) {
     ctx.fillRect(x - reach, y - reach, reach * 2, reach * 2);
 }
 
-/** Lays the light over a scene of scene.js that has just been drawn. dragon: { x, y } in tiles. */
-export function drawLight(scene, canvas, dragon) {
-    const { light, glows, tile: T } = scene;
+// Where a pool of light lies when the level is seen from above.
+const fromAbove = ({ cameraX, cameraY, tile: T }) => ({ x, y, reach }) => ({ x: (x + 0.5) * T - cameraX, y: (y + 0.5) * T - cameraY, reach: reach * T, flat: 1 });
+
+/**
+ * Lays the light over a scene of scene.js that has just been drawn. dragon: { x, y } in tiles.
+ * place({ x, y, reach } in tiles) -> { x, y, reach in CSS px of the picture, flat: its height by its width }
+ */
+export function drawLight(scene, canvas, dragon, place = fromAbove(scene)) {
+    const { light, glows } = scene;
     if (!light) return;
     const small = scene.shade ??= document.createElement('canvas');
     small.width = Math.ceil(scene.width / COARSE);
@@ -32,10 +38,13 @@ export function drawLight(scene, canvas, dragon) {
     const ctx = small.getContext('2d');
     ctx.fillStyle = css(light.dark);
     ctx.fillRect(0, 0, small.width, small.height);
-    ctx.setTransform(1 / COARSE, 0, 0, 1 / COARSE, -scene.cameraX / COARSE, -scene.cameraY / COARSE);
     // where two pools meet, the brighter one counts
     ctx.globalCompositeOperation = 'lighten';
-    for (const { x, y, reach, color } of [...glows, { ...dragon, ...light.pool }]) pool(ctx, (x + 0.5) * T, (y + 0.5) * T, reach * T, color);
+    for (const glow of [...glows, { ...dragon, ...light.pool }]) {
+        const { x, y, reach, flat } = place(glow);
+        ctx.setTransform(1 / COARSE, 0, 0, flat / COARSE, x / COARSE, y / COARSE);
+        pool(ctx, 0, 0, reach, glow.color);
+    }
     const over = canvas.getContext('2d');
     over.save();
     over.setTransform(1, 0, 0, 1, 0, 0);

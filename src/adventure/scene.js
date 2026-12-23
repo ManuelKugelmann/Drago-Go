@@ -3,12 +3,10 @@
 import { drawEnding } from './ending.js';
 import { beyondOf, paintGround } from './ground.js';
 import { drawLight, glowsOf, lightOf } from './light.js';
+import { tileFor } from './look.js';
 import { drawStandingTile, standingOf } from './standing.js';
 import { drawThing } from './things.js';
 
-const MIN_TILE = 48; // CSS px: a tile is a touch target
-const MAX_TILE = 72;
-const TILES_ACROSS = 7;
 const FLAT = new Set(['bridge']); // lies on the ground: the dragon is always drawn over it
 
 /** time: of daytime() in map/life.js. art: the painted pictures that have loaded (name -> picture, see art.js); the rest is drawn in code. */
@@ -31,7 +29,7 @@ export function resizeScene(scene, canvas) {
     scene.width = box.width || 328;
     scene.height = box.height || 400;
     const ratio = Math.min(2, window.devicePixelRatio || 1);
-    const tile = Math.max(MIN_TILE, Math.min(MAX_TILE, Math.round(scene.width / TILES_ACROSS)));
+    const tile = tileFor(scene.width);
     canvas.width = Math.round(scene.width * ratio);
     canvas.height = Math.round(scene.height * ratio);
     if (tile === scene.tile && ratio === scene.ratio && scene.ground) return;
