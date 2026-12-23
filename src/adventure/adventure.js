@@ -19,6 +19,7 @@ import { pathNextTo, pathTo } from './path.js';
 import { SAVE_VERSION, approach, complete, levelChoices, readIsland, restore, savedFinished, savedSecrets, savedStates, thingAt, withSecretTaken } from './rules.js';
 import { createScene, drawScene, resizeScene, tileAt, useArt } from './scene.js';
 import { finaleChoice, mapPieces, withKeepsake } from './story.js';
+import { kitMark } from '../kit/kit.js';
 
 const STEP = 0.17; // seconds per tile
 const MAX_FRAME = 0.05;
@@ -79,10 +80,10 @@ async function playLevel({ friend, grade, level }) {
         <header class="adventure-header"><h2></h2><button type="button" class="adventure-close secondary">Zurück</button></header>
         <canvas class="adventure-map" aria-label="Das Abenteuer. Tippe, wohin du laufen willst."></canvas>
         <ul class="adventure-bag" aria-label="Das hast du dabei">
-            <li><span aria-hidden="true">${island.theme === 'cave' ? '🫐' : '🍓'}</span><b data-count="berries"></b><small>Beeren</small></li>
-            <li><span aria-hidden="true">🔑</span><b data-count="keys"></b><small>Schlüssel</small></li>
-            <li><span aria-hidden="true">💎</span><b data-count="gems"></b><small>Edel\u00adsteine</small></li>
-            <li><span aria-hidden="true">✨</span><b data-count="placed"></b><small>im Schrein</small></li>
+            <li>${kitMark('berry', island.theme === 'cave' ? '🫐' : '🍓')}<b data-count="berries"></b><small>Beeren</small></li>
+            <li>${kitMark('key', '🔑')}<b data-count="keys"></b><small>Schlüssel</small></li>
+            <li>${kitMark('gem', '💎')}<b data-count="gems"></b><small>Edel\u00adsteine</small></li>
+            <li>${kitMark('crystal', '✨')}<b data-count="placed"></b><small>im Schrein</small></li>
         </ul>
         <div class="adventure-talk"><p role="status"></p><button type="button" class="adventure-do" hidden></button></div>`;
     const $ = (selector) => root.querySelector(selector);

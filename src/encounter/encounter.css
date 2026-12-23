@@ -45,6 +45,8 @@
 
 .encounter-motes.fall span { animation-name: encounter-fall; }
 
+.light-scenes .encounter-motes { display: none; }
+
 @keyframes encounter-breathe {
     from { transform: scale(1) translate3d(-1%, 0, 0); }
     to { transform: scale(1.05) translate3d(1%, -1%, 0); }
@@ -86,7 +88,7 @@
     background: linear-gradient(rgb(13 40 51 / 0.6), rgb(13 40 51 / 0));
     pointer-events: none;
 }
-.encounter-top button { pointer-events: auto; flex: none; min-height: 48px; background: rgb(13 40 51 / 0.72); }
+.encounter-top button { pointer-events: auto; flex: none; min-height: 48px; }
 .encounter-who { flex: 1; min-width: 0; text-shadow: 0 1px 2px rgb(0 0 0 / 0.9), 0 0 10px rgb(0 0 0 / 0.65); }
 .encounter-who > * { margin: 0; }
 .encounter h2 { font-size: clamp(20px, 6vw, 28px); line-height: 1.15; }
@@ -94,7 +96,7 @@
 .encounter-close { padding: 0 14px; font-size: 16px; }
 /* the camera picture as the place: a small round switch beside the way out */
 .encounter-camera { width: 48px; padding: 0; font-size: 22px; line-height: 1; }
-.encounter-camera[aria-pressed='true'] { background: var(--accent, #ffb347); border-color: transparent; }
+.encounter-camera[aria-pressed='true'] { background: var(--accent) padding-box; border-image: var(--frame-main); }
 
 /* The dragon speaks; until it is there nothing is to be seen of that. */
 .encounter-bubble { color: #3a2418; text-align: center; }
@@ -133,9 +135,10 @@
     align-items: center;
     gap: 8px;
     border-radius: 24px 24px 0 0;
-    background: rgb(13 40 51 / 0.93);
+    background: linear-gradient(#fffaf0, #f7e8c8);
     text-align: center;
     animation: encounter-rise-up 0.25s ease-out;
+    color: var(--ink);
 }
 .encounter-task:focus { outline: none; }
 .encounter-task[hidden] { display: none; }
@@ -149,12 +152,13 @@
     display: block;
     min-width: 5em;
     padding: 2px 16px;
-    border: 2px solid var(--muted, #9fbcc2);
+    border: 2px solid var(--ink);
     border-radius: 16px;
     font-size: 30px;
     font-weight: 700;
     line-height: 40px;
     white-space: pre;
+    background: #fffaf0;
 }
 .encounter-entry[hidden] { display: none; }
 .encounter-pad { width: 100%; max-width: 320px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -162,13 +166,14 @@
 .encounter-pad button {
     min-height: 48px;
     padding: 0;
-    border: 2px solid rgb(255 255 255 / 0.12);
+    border: 2px solid var(--ink);
     border-radius: 16px;
-    background: var(--surface, #123a4a);
-    color: var(--text, #f3f7f4);
+    background: var(--paper) padding-box;
+    color: var(--ink);
     font-size: 26px;
+    border-image: var(--frame-key);
 }
-.encounter-pad button[data-key='ok'] { background: var(--accent, #ffb347); color: var(--accent-text, #2a1a00); border-color: transparent; }
+.encounter-pad button[data-key='ok'] { background: var(--accent) padding-box; border-image: var(--frame-key-pick); }
 .encounter-choices { width: 100%; max-width: 26em; display: grid; gap: 10px; }
 .encounter-choices[hidden] { display: none; }
 .encounter-choices button:disabled { opacity: 0.45; }

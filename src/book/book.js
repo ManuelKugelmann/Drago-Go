@@ -10,7 +10,7 @@ import { dragonSvg } from '../dragons/sprite.js';
 import { load } from '../storage/storage.js';
 import { bookPages } from './pages.js';
 
-const PICTURE = 88; // CSS px
+const PICTURE = 116; // CSS px
 
 const element = (tag, className, text) => {
     const node = document.createElement(tag);

@@ -1,0 +1,224 @@
+"""The painted frames of the interface (public/art/kit/): paper, buttons, a wooden sign and a brick; and its small marks.
+
+Usage: python scripts/cut-kit.py
+Wood and stone (scripts/kit/) come from the first, darker backdrops of two games and are lit here for the day. Paper and buttons are painted here, with an inked edge that swells and thins like one drawn by hand. The style
+sheets cut each picture into nine slices (border-image), so its corners keep their shape at every size.
+The heart is one picture. The marks (star, tick, key ...) lie together on marks.webp; kit.json says where each one is (src/kit/).
+"""
+from pathlib import Path
+import json
+import math
+import numpy as np
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from brush import Canvas, berry, curve, oval
+
+HERE = Path(__file__).resolve().parent
+OUT = HERE.parent / 'public' / 'art' / 'kit'
+SIDE = 240  # px of a painted frame, its corners are 60 px
+FINE = 4  # painted so much larger, then made smaller for soft edges
+INK = (58, 36, 24)
+
+
+def cloudy(rng, cells, strength):
+    """Soft patches as a brush leaves them: about -strength .. strength."""
+    total = np.zeros((SIDE, SIDE), np.float32)
+    for step, share in zip((cells, cells * 2, cells * 5), (0.55, 0.3, 0.15)):
+        small = Image.fromarray(rng.random((step, step)).astype(np.float32))
+        total += (np.asarray(small.resize((SIDE, SIDE), Image.BICUBIC)) - 0.5) * 2 * share
+    return total * strength
+
+
+def rounded(rng, inset, radius, wobble):
+    """The inside of a rounded box whose edge is not quite straight, as a mask."""
+    waves = [(int(rng.integers(2, 9)), rng.random() * math.tau, rng.random()) for _ in range(5)]
+    low, high, middle = inset + radius, SIDE - inset - radius, SIDE / 2
+    corners = [(cx + math.cos(math.radians(start + turn)) * radius, cy + math.sin(math.radians(start + turn)) * radius)
+               for cx, cy, start in ((high, low, -90), (high, high, 0), (low, high, 90), (low, low, 180)) for turn in range(0, 91, 5)]
+    points = []
+    for (x0, y0), (x1, y1) in zip(corners, corners[1:] + corners[:1]):
+        steps = max(1, round(math.hypot(x1 - x0, y1 - y0) / 6))
+        for k in range(steps):
+            x, y = x0 + (x1 - x0) * k / steps, y0 + (y1 - y0) * k / steps
+            angle = math.atan2(y - middle, x - middle)
+            by = wobble * sum(math.sin(n * angle + phase) * size for n, phase, size in waves) / 2.5
+            points.append(((x + math.cos(angle) * by) * FINE, (y + math.sin(angle) * by) * FINE))
+    mask = Image.new('L', (SIDE * FINE, SIDE * FINE), 0)
+    ImageDraw.Draw(mask).polygon(points, fill=255)
+    return mask.resize((SIDE, SIDE), Image.LANCZOS)
+
+
+def share(mask, blur):
+    return np.asarray(mask.filter(ImageFilter.GaussianBlur(blur)), np.float32)[..., None] / 255
+
+
+def painted(name, seed, light, dark, radius, line=7, wobble=1.6, lip=None, patches=0.045):
+    """light, dark: its colour at the upper left and the lower right. lip: (px, colour) of a thick lower edge."""
+    rng = np.random.default_rng(seed)
+    outer, inner = rounded(rng, 3, radius, wobble), rounded(rng, 3 + line, radius - line * 0.8, wobble)
+    y, x = np.mgrid[0:SIDE, 0:SIDE] / SIDE
+    slant = (x * 0.35 + y * 0.65)[..., None]
+    colour = np.array(light, np.float32) * (1 - slant) + np.array(dark, np.float32) * slant
+    colour *= 1 + cloudy(rng, 4, patches)[..., None]
+    if lip:
+        px, tone = lip
+        top = ImageChops.offset(inner, 0, -px)
+        ImageDraw.Draw(top).rectangle((0, SIDE - px, SIDE, SIDE), fill=0)
+        above = share(top, 0.8)
+        colour = colour * above + np.array(tone, np.float32) * (1 - above)
+    rim = share(ImageChops.subtract(inner, ImageChops.offset(inner, 5, 6)), 1.6)  # light inside the ink, upper left
+    colour += (255 - colour) * rim * 0.55
+    picture = Image.new('RGB', (SIDE, SIDE), INK)
+    picture.paste(Image.fromarray(np.clip(colour, 0, 255).astype(np.uint8)), (0, 0), inner)
+    picture.putalpha(outer)
+    save(name, picture)
+
+
+def daylight(picture, bright, warmth, contrast):
+    """Painted at dusk, seen by day. bright: the middle tone it gets, 0..1. warmth: the colour of the light."""
+    data = np.asarray(picture, np.float32) / 255
+    tone = data.mean(axis=2, keepdims=True)
+    ink = np.clip((0.17 - tone) / 0.08, 0, 1)  # the lines stay dark
+    middle = float(np.median(tone[ink < 0.2]))
+    day = np.clip((tone / middle) ** contrast * bright, 0, 1)
+    hue = data / np.maximum(tone, 0.02)
+    colour = day * (hue * 0.5 + 0.5) * np.array(warmth, np.float32)
+    colour = colour * (1 - ink) + np.array(INK, np.float32) / 255 * ink
+    return Image.fromarray(np.clip(colour * 255, 0, 255).astype(np.uint8))
+
+
+def cut(name, source, outline, larger, bright, warmth, contrast, away=()):
+    """outline: the thing's edge px of the source. larger: how much the cut-out is enlarged.
+    away: spots (x, y) painted over with what lies 18 px to the left of them."""
+    piece = Image.open(HERE / 'kit' / f'{source}.webp').convert('RGB')
+    for x, y in away:
+        spot = Image.new('L', piece.size, 0)
+        ImageDraw.Draw(spot).ellipse((x - 7, y - 7, x + 7, y + 7), fill=255)
+        piece.paste(ImageChops.offset(piece, 18, 0), (0, 0), spot.filter(ImageFilter.GaussianBlur(1)))
+    mask = Image.new('L', (piece.width * 8, piece.height * 8), 0)
+    ImageDraw.Draw(mask).polygon([(x * 8, y * 8) for x, y in outline], fill=255)
+    size = (round(piece.width * larger), round(piece.height * larger))
+    picture = daylight(piece.resize(size, Image.LANCZOS), bright, warmth, contrast)
+    picture.putalpha(mask.resize(size, Image.LANCZOS))
+    save(name, picture.crop(picture.getchannel('A').getbbox()))
+
+
+def save(name, picture):
+    OUT.mkdir(exist_ok=True)
+    file = OUT / f'{name}.webp'
+    picture.save(file, quality=88, method=6)
+    print(name, picture.size, round(file.stat().st_size / 1024, 1), 'KB')
+
+
+# ---------- marks: each on a canvas of 96 px ----------
+
+def star_shape(cx, cy, r, inner=0.5, points=5):
+    return [(cx + math.sin(math.pi * k / points) * r * (1 if k % 2 == 0 else inner), cy - math.cos(math.pi * k / points) * r * (1 if k % 2 == 0 else inner)) for k in range(points * 2)]
+
+
+def star(c):
+    c.solid(star_shape(48, 52, 43, 0.54), (255, 200, 62), 0.7, 0.06, 5.5)
+    c.glaze(star_shape(41, 43, 15, 0.6), (255, 250, 214), 0.8, 3)
+
+
+def star_empty(c):
+    c.solid(star_shape(48, 52, 43, 0.54), (246, 232, 204), 0.3, 0.05, 5.5)
+
+
+def tick(c):
+    way = curve((15, 54), (28, 64), (39, 78), (54, 48), (82, 18))
+    c.line(way, 20)
+    c.line(way, 11, (112, 190, 92))
+    c.line([(x - 1.5, y - 2) for x, y in way[3:-4]], 3, (206, 240, 180), 0.8)
+
+
+def berries(c):
+    c.solid(curve((46, 30), (58, 8), (82, 10), (72, 28), (46, 32)), (120, 176, 78), 0.4, 0.08, 4)
+    berry(c, 32, 62, 24)
+    berry(c, 66, 58, 25)
+
+
+def key(c):
+    for width, colour in ((17, None), (8, (246, 190, 66))):
+        for line in ([(42, 54), (82, 16)], [(70, 28), (82, 40)], [(60, 37), (70, 47)]):
+            c.line(line, width, *([colour] if colour else []))
+    c.solid(oval(30, 64, 23, 23), (246, 190, 66), 0.7, 0.06, 5)
+    c.solid(oval(28, 66, 9, 9), (255, 246, 226), 0.1, 0, 4)
+
+
+def gem(c):
+    c.solid([(24, 18), (72, 18), (90, 42), (48, 88), (6, 42)], (96, 186, 232), 0.7, 0.08, 5.5)
+    c.glaze([(24, 20), (48, 20), (36, 42), (10, 42)], (232, 250, 255), 0.75, 1.5)
+    c.glaze([(60, 42), (88, 42), (50, 84)], (36, 92, 160), 0.4, 1.5)
+    for line in ([(8, 42), (88, 42)], [(36, 42), (48, 86)], [(60, 42), (48, 86)], [(48, 20), (36, 42)], [(48, 20), (60, 42)]):
+        c.line(line, 2.2, strength=0.75)
+
+
+def crystal(c):
+    for points, colour in (([(16, 86), (6, 54), (18, 36), (34, 54), (38, 86)], (126, 206, 236)), ([(56, 86), (64, 50), (78, 36), (90, 54), (80, 86)], (242, 160, 200)), ([(30, 88), (28, 34), (47, 6), (66, 34), (64, 88)], (196, 156, 240))):
+        c.solid(points, colour, 0.7, 0.08, 5)
+    c.glaze([(32, 36), (46, 14), (46, 80), (34, 82)], (250, 240, 255), 0.6, 2)
+    c.line([(47, 10), (47, 84)], 2, strength=0.6)
+
+
+def compass(c):
+    c.solid(oval(48, 50, 41, 41), (222, 160, 78), 0.6, 0.07, 5.5)
+    c.solid(oval(48, 50, 30, 30), (255, 248, 230), 0.25, 0.03, 3.5)
+    c.solid([(64, 28), (55, 56), (42, 44)], (222, 74, 70), 0.3, 0, 2.5)
+    c.solid([(32, 72), (55, 56), (42, 44)], (96, 140, 168), 0.3, 0, 2.5)
+
+
+def camera(c):
+    c.solid([(28, 26), (36, 12), (60, 12), (68, 26)], (92, 128, 140), 0.4, 0.05, 5)
+    c.solid(curve((8, 34), (14, 25), (82, 25), (88, 34), (88, 74), (82, 82), (14, 82), (8, 74), (8, 34)), (112, 156, 168), 0.6, 0.07, 5.5)
+    c.solid(oval(48, 53, 22, 22), (255, 246, 226), 0.3, 0.03, 4.5)
+    c.solid(oval(48, 53, 13, 13), (58, 88, 112), 0.7, 0.05, 3.5, 0.8)
+    c.solid(oval(77, 36, 4, 4), (255, 206, 96), 0.2, 0, 2)
+
+
+MARKS = {'star': star, 'star-empty': star_empty, 'tick': tick, 'berry': berries, 'key': key, 'gem': gem, 'crystal': crystal, 'compass': compass, 'camera': camera}
+
+
+def paint_marks():
+    sheet, places = Image.new('RGBA', (len(MARKS) * 96, 96), (0, 0, 0, 0)), {}
+    for number, (name, paint) in enumerate(MARKS.items()):
+        canvas = Canvas(96, 96, 40 + number)
+        paint(canvas)
+        sheet.paste(canvas.picture, (number * 96, 0))
+        places[name] = {'x': number * 96, 'y': 0, 'width': 96, 'height': 96}
+    save('marks', sheet)
+    (OUT / 'kit.json').write_text(json.dumps({'sheet': {'file': 'kit/marks', 'width': sheet.width, 'height': sheet.height}, 'marks': places}, indent=1) + '\n', encoding='utf-8', newline='\n')
+
+
+def paint_heart():
+    """The heart that carries the number of "Verliebte Zahlen"."""
+    canvas = Canvas(240, 220, 61)
+    round_ = [2 * math.pi * k / 90 for k in range(90)]
+    heart = lambda size, x, y: [(x + 16 * math.sin(t) ** 3 * size, y - (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) * size) for t in round_]
+    canvas.solid(heart(6.9, 120, 98), (226, 78, 114), 0.55, 0.07, 7)
+    canvas.glaze(oval(66, 58, 24, 14), (255, 226, 232), 0.7, 5)
+    save('heart', canvas.picture)
+
+
+if __name__ == '__main__':
+    paint_marks()
+    paint_heart()
+    painted('paper', 3, (255, 250, 236), (247, 234, 208), 44, patches=0.03)
+    painted('board', 21, (222, 170, 112), (190, 134, 82), 40, line=8, lip=(12, (132, 86, 48)), patches=0.09)
+    # round buttons, cut at 110 px
+    painted('main', 5, (255, 213, 116), (251, 180, 68), 104, lip=(16, (208, 128, 40)))
+    painted('plain', 8, (255, 248, 230), (243, 226, 190), 104, lip=(16, (206, 178, 132)))
+    # keys, cards and tiles, cut at 60 px: as they are, chosen, right, no longer in play, and a card seen from behind
+    painted('key', 11, (255, 249, 234), (244, 229, 198), 42, lip=(14, (208, 181, 138)))
+    painted('key-pick', 11, (255, 224, 140), (252, 190, 84), 42, lip=(14, (208, 134, 48)))
+    painted('key-good', 11, (206, 238, 176), (150, 208, 132), 42, lip=(14, (92, 152, 88)))
+    painted('key-dim', 11, (226, 220, 208), (204, 194, 178), 42, lip=(14, (164, 150, 132)))
+    painted('key-blue', 11, (226, 242, 246), (190, 220, 232), 42, lip=(14, (140, 178, 198)))
+    painted('back', 13, (104, 180, 186), (62, 128, 148), 42, lip=(14, (40, 90, 108)))
+    for name, bright, warmth in (('sign', 0.74, (1.0, 0.86, 0.66)), ('sign-good', 0.76, (0.78, 1.0, 0.56)), ('sign-dim', 0.68, (0.92, 0.9, 0.88))):
+        cut(name, 'sign',
+            [(15, 24), (27, 15.5), (150, 15.5), (237, 16.5), (240.5, 20), (242.5, 55), (238.5, 59.5), (242.5, 63), (245.5, 102), (241, 107.5), (100, 114.5), (29, 117.5), (25.5, 114)],
+            1.4, bright, warmth, 0.8, away=((131.5, 34), (133.5, 93)))  # the nails: words stand there
+    for name, bright, warmth in (('brick', 0.78, (1.0, 0.93, 0.82)), ('brick-pick', 0.84, (1.0, 0.82, 0.42)), ('brick-good', 0.78, (0.76, 1.0, 0.62)), ('brick-dim', 0.66, (0.94, 0.93, 0.92))):
+        cut(name, 'brick',
+            [(14, 13), (19, 6.5), (60, 4.8), (103, 6.5), (111, 13), (118.5, 38), (121.5, 64), (118, 84), (110, 88.5), (60, 90.2), (25, 88.6), (17.5, 80), (14, 45)],
+            2, bright, warmth, 0.7)

@@ -27,13 +27,16 @@
     align-items: center;
     justify-content: center;
     border-radius: 24px;
-    background: var(--surface, #123a4a);
+    background: var(--paper) padding-box;
     font-size: clamp(26px, 8.5vw, 38px);
     font-weight: 700;
     overflow-wrap: anywhere;
+    border: 0 solid transparent;
+    border-image: var(--frame-key);
+    color: var(--ink);
 }
 
-.sort-word.solved { color: #5fd08f; }
+.sort-word.solved { color: var(--good-ink); }
 
 .sort-bins {
     width: 100%;
@@ -46,10 +49,11 @@
     padding: 0 12px;
     border-radius: 20px;
     font-size: clamp(20px, 6vw, 26px);
-    background: var(--surface, #123a4a);
-    color: var(--text, #f3f7f4);
-    border: 3px solid rgb(255 255 255 / 0.12);
+    background: #d79a5e padding-box;
+    color: var(--ink);
+    border: 3px solid var(--ink);
+    border-image: var(--frame-sign);
 }
 
-.sort-bin.picked { border-color: var(--muted, #9fbcc2); }
-.sort-bin.right { border-color: #5fd08f; }
+.sort-bin.picked { border-image: var(--frame-sign-dim); background: #b9aa9a padding-box; }
+.sort-bin.right { border-image: var(--frame-sign-good); background: #a5d08e padding-box; }

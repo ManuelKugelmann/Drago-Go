@@ -11,7 +11,7 @@
 .gems-top { width: 100%; display: flex; align-items: center; gap: 10px; }
 .gems-dragon { flex: none; width: 64px; height: 64px; }
 .gems-dragon.glad { animation: gems-glad 0.6s ease-out; }
-.gems-goal { flex: 1; text-align: left; }
+.gems-goal { flex: 1; text-align: left; text-shadow: var(--rim); }
 /* what is asked keeps room for two rows: the board is fitted to what stands above it once, and must not be pushed later */
 .gems-ask { min-height: 2.4em; margin: 0; display: flex; align-items: center; font-size: clamp(17px, 5vw, 21px); line-height: 1.2; font-weight: 700; }
 .gems-count { margin: 2px 0 0; color: #ffd66b; font-size: clamp(15px, 4.4vw, 18px); }
@@ -30,10 +30,11 @@
     margin: 0;
     display: grid;
     place-items: center;
-    color: var(--muted, #9fbcc2);
+    color: var(--text);
     font-size: clamp(14px, 3.8vw, 15px);
     line-height: 1.3;
     text-align: center;
+    text-shadow: var(--rim);
 }
 /* what a lit line is takes three rows: for that moment it lies over the dots as well, and nothing below moves */
 .gems-why.named { height: calc(var(--why) + 10px + var(--rows)); margin-top: calc(-10px - var(--rows)); color: #ffd66b; font-size: 15px; line-height: 1.2; font-weight: 700; }
@@ -61,24 +62,25 @@
     padding: 0;
     border-radius: 12px;
     border: 3px solid #8a7a5c;
-    background: linear-gradient(#fbf3dc, #e9dcb8);
-    color: #2a2118;
+    background: linear-gradient(#fbf3dc, #e9dcb8) padding-box;
+    color: var(--ink);
     /* one size for every stone of a board; --stone-size when the usual one is too wide for a word (fit.js) */
     font-size: var(--stone-size, clamp(14px, 4.1vw, 18px));
     font-weight: 700;
     letter-spacing: -0.03em;
     white-space: nowrap;
     transition: transform 0.3s ease, opacity 0.3s ease;
+    border-image: url(/art/kit/key.webp) 60 fill / 13px / 1px;
 }
 .gems-board[data-size='5'] .gems-stone { border-width: 2px; letter-spacing: -0.045em; }
 .gems-board[data-mode='sums'] .gems-stone { font-size: var(--stone-size, clamp(16px, 4.8vw, 21px)); }
-.game .gems-stone.chosen { border-color: #ffb347; background: #ffe3a8; transform: scale(1.06); }
-.game .gems-stone.lit { border-color: #ffb347; background: #fff1c4; box-shadow: 0 0 12px 3px #ffd66b; transform: scale(1.05); }
+.game .gems-stone.chosen { border-image-source: url(/art/kit/key-pick.webp); background: #ffe3a8 padding-box; transform: scale(1.06); }
+.game .gems-stone.lit { border-image-source: url(/art/kit/key-pick.webp); background: #fff1c4 padding-box; box-shadow: 0 0 12px 3px #ffd66b; transform: scale(1.05); }
 .game .gems-stone.moving { position: relative; z-index: 2; }
 .game .gems-stone.gone { transform: scale(0.2); opacity: 0; }
 .game .gems-stone.fresh { animation: gems-fall 0.35s ease-out; }
 .game .gems-stone.no { animation: gems-no 0.35s ease-in-out; }
-.game .gems-stone.hint { border-color: #5fd08f; box-shadow: 0 0 10px 2px #5fd08f; }
+.game .gems-stone.hint { border-image-source: url(/art/kit/key-good.webp); box-shadow: 0 0 10px 2px #5fd08f; }
 
 @keyframes gems-fall { from { transform: translateY(-40%); opacity: 0.2; } }
 @keyframes gems-no { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
