@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- A link that always opens the newest version: takes away the copy of the game kept for offline use (of this address only, the release and
+     the dev version share one origin) and opens the game from the network. What the child has reached and the map pieces stay. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Drago-Go</title>
+<style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f3ead2; color: #3a2418; font: 600 20px/1.4 system-ui, sans-serif; text-align: center; }
+</style>
+</head>
+<body>
+<p id="says">Die neueste Version wird geholt …</p>
+<script>
+    (async () => {
+        const home = new URL('./', location.href).href, game = home + location.search, says = document.querySelector('#says');
+        try {
+            // without a network the kept copy must stay; an address nobody asked for before is answered by no cache
+            const there = await fetch(`${home}?fresh=${Date.now()}`, { cache: 'no-store' });
+            if (!there.ok) throw new Error(there.status);
+        } catch {
+            says.textContent = 'Gerade ist kein Internet da. Das Spiel startet so, wie es ist.';
+            setTimeout(() => location.replace(game), 1500);
+            return;
+        }
+        try {
+            for (const worker of await navigator.serviceWorker?.getRegistrations() ?? []) if (worker.scope === home) await worker.unregister();
+            for (const name of await self.caches?.keys() ?? []) if (name.startsWith('workbox-precache') && name.endsWith(home)) await caches.delete(name);
+            await fetch(game, { cache: 'reload' }); // and the browser's own copy of the page
+        } catch { /* a browser that keeps nothing has nothing to take away */ }
+        location.replace(game);
+    })();
+</script>
+</body>
+</html>
