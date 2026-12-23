@@ -1,6 +1,7 @@
 /* "Was ist mehr?": scales on the market place. Everything has its place in shares of the scene (1cqw is a hundredth of its width), so nothing moves
    but the beam. The places in the pictures (disc, hooks, rings) are measured in things/scales-*.webp. */
-.compare { width: calc(100% + 2 * var(--game-side) - 8px); margin-inline: calc(4px - var(--game-side)); flex: 1; min-height: 200px; container-type: size; display: grid; place-items: end center; }
+.compare { width: calc(100% + 2 * var(--game-side) - 8px); margin-inline: calc(4px - var(--game-side)); flex: 1; min-height: 200px; container-type: size; display: grid; place-items: end center;
+    overflow-x: clip; /* the box a browser reckons for the tilted beam is wider than what is seen of it: the screen could be pushed sideways */ }
 .compare-scene { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; container-type: inline-size; }
 
 .compare-post {
