@@ -1,0 +1,47 @@
+// What a dragon wears (dragon.look.wears; data/dragonDressing.js): a small picture that was cut out of the painting of
+// another species, laid on its head by the points that match in all paintings. Pure.
+import { DRESSING } from '../../data/dragonDressing.js';
+import { POINTS } from '../../data/dragonPoints.js';
+
+const NET = 5; // rows and columns of the small net it bends with
+const HOLDS = ['horn', 'eye', 'snout', 'chin']; // these places of the head say where it goes
+
+/** The name of what this dragon wears, null: nothing. What it was painted with it has already. */
+export function wornBy({ species, look }) {
+    const thing = look?.wears;
+    return thing && Object.hasOwn(DRESSING, thing) && DRESSING[thing].of !== species ? thing : null;
+}
+
+/** The turn, size and shift that take the places `from` best to the places `to`. -> ([x, y]) => [x, y] */
+export function fitOf(from, to) {
+    const mean = (all) => [0, 1].map((k) => all.reduce((sum, at) => sum + at[k], 0) / all.length), [fx, fy] = mean(from), [tx, ty] = mean(to);
+    let along = 0, across = 0, size = 0;
+    from.forEach(([x, y], i) => {
+        const a = x - fx, b = y - fy, c = to[i][0] - tx, d = to[i][1] - ty;
+        along += a * c + b * d;
+        across += a * d - b * c;
+        size += a * a + b * b;
+    });
+    const cos = along / size, sin = across / size;
+    return ([x, y]) => [tx + cos * (x - fx) - sin * (y - fy), ty + sin * (x - fx) + cos * (y - fy)];
+}
+
+/** thing: its name, view: 'side' or one of views.js. -> { points: in the cell it was painted in, uv, triangles }, null where it cannot be seen */
+export function netOfThing(thing, view) {
+    const { size: [wide, tall], pictures } = DRESSING[thing], picture = pictures[view];
+    if (!picture) return null;
+    const { from: [u, v, w, h], at: [left, top, right, bottom] } = picture, points = [], uv = [], triangles = [];
+    for (let r = 0; r <= NET; r++) for (let c = 0; c <= NET; c++) {
+        points.push([left + ((right - left) * c) / NET, top + ((bottom - top) * r) / NET]);
+        uv.push((u + (w * c) / NET) / wide, (v + (h * r) / NET) / tall);
+        if (r < NET && c < NET) { const i = r * (NET + 1) + c, below = i + NET + 1; triangles.push(i, i + 1, below, i + 1, below + 1, below); }
+    }
+    return { points, uv: Float32Array.from(uv), triangles };
+}
+
+/** The same net on a pose of another species, places as shares of its cell. */
+export function netOnPose(thing, species, cell) {
+    const from = POINTS[DRESSING[thing].of].stand, to = POINTS[species][cell], holds = HOLDS.filter((name) => from[name] && to[name]);
+    const net = netOfThing(thing, 'side'), fit = fitOf(holds.map((name) => from[name]), holds.map((name) => to[name]));
+    return { ...net, points: net.points.map(fit) };
+}

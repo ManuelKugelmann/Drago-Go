@@ -7,7 +7,7 @@ import { hashText, seeded } from '../random.js';
 import { canMorph, createFigure } from './figure.js';
 import { bodyOf, gaitOf, natureOf, tallOf } from './body.js';
 import { act, createMotion, frameOf, letMorph, letTurn, lookAt, loopFrame, setBody, setLook, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
-import { partsOf, sheetOf, turnsOf } from './sheets.js';
+import { dressingOf, partsOf, sheetOf, turnsOf } from './sheets.js';
 
 const MAX_FRAME = 0.05; // a longer gap (tab was hidden) counts as this many seconds
 const STILL_RATIO = 3, LIVE_RATIO = 2;
@@ -29,10 +29,10 @@ export function paintedImage(dragon, size, options = {}, onFail) {
     canvas.width = canvas.height = pixels;
     canvas.style.width = canvas.style.height = `${size}px`;
     const sheet = sheetOf(dragon);
-    let parts = null; // only they can take on another shape
-    const paint = () => createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact, parts })(
+    let parts = null, dressing = null; // only the parts can take on another shape and wear something
+    const paint = () => createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact, parts, dressing })(
         canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { halo: !!options.compact, shadowed: !options.compact });
-    if (dragon.look?.shape) Promise.all([sheet.ready, partsOf(dragon)]).then(([worked, found]) => { parts = found; return worked ? paint() : onFail(canvas); });
+    if (dragon.look?.shape || dragon.look?.wears) Promise.all([sheet.ready, partsOf(dragon), dressingOf(dragon)]).then(([worked, ...found]) => { [parts, dressing] = found; return worked ? paint() : onFail(canvas); });
     else if (sheet.state === 'ready') paint();
     else sheet.ready.then((worked) => (worked ? paint() : onFail(canvas)));
     return canvas;
@@ -54,14 +54,14 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, .
     canvas.height = pixels;
     canvas.style.cssText = `display:block;width:${size * frames}px;height:${size}px`;
     const sheet = sheetOf(dragon);
-    let figure = null, at = 0, instead = null, parts = null, turns = null, waits = true;
+    let figure = null, at = 0, instead = null, parts = null, turns = null, dressing = null, waits = true;
     const turned = (options.view ?? 'side') === 'side' ? null : turnsOf(dragon).then((image) => { turns = image; });
-    (turned ?? partsOf(dragon).then((found) => { parts = found; })).then(() => { waits = false; });
+    Promise.all([turned ?? partsOf(dragon).then((found) => { parts = found; }), dressingOf(dragon).then((found) => { dressing = found; })]).then(() => { waits = false; });
     const next = () => {
         if (sheet.state === 'loading' || waits) return true;
         if (sheet.state === 'failed') { instead ??= onFail(canvas); return instead(); }
         if (at >= frames) return false;
-        figure ??= createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact, parts, turns });
+        figure ??= createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact, parts, turns, dressing });
         const ctx = canvas.getContext('2d');
         ctx.save();
         ctx.beginPath();
@@ -85,7 +85,7 @@ export function covered(canvas, top = topScreenLately()) {
 
 export function mountPainted(container, dragon, options, onFail) {
     const pacer = createPacer();
-    let current = { ...options }, figure = null, parts = null, turns = null, touched = 0, width = 0, height = 0, ratio = 1, last = 0, frame = 0, onScreen = true, gone = false;
+    let current = { ...options }, figure = null, parts = null, turns = null, dressing = null, touched = 0, width = 0, height = 0, ratio = 1, last = 0, frame = 0, onScreen = true, gone = false;
     const motion = createMotion(current, seeded((dragon.seed ^ hashText('motion')) >>> 0));
     const canvas = document.createElement('canvas');
     canvas.style.cssText = `display:block;width:100%;aspect-ratio:${LIVE_ASPECT}`;
@@ -96,7 +96,7 @@ export function mountPainted(container, dragon, options, onFail) {
         width = canvas.clientWidth || 200;
         height = width / LIVE_ASPECT;
         ratio = ratioOf(LIVE_RATIO);
-        if (sheet.state === 'ready') figure = createFigure(sheet.image, dragon, { height: LIVE.height * height * ratio, growth: current.growth, fed: current.fed, parts, turns });
+        if (sheet.state === 'ready') figure = createFigure(sheet.image, dragon, { height: LIVE.height * height * ratio, growth: current.growth, fed: current.fed, parts, turns, dressing });
         setBody(motion, bodyOf(dragon, current));
         if (current.ground) container.style.setProperty('--dragon-floor', `${(LIVE.floor * 100).toFixed(1)}%`);
     }
@@ -146,6 +146,7 @@ export function mountPainted(container, dragon, options, onFail) {
     layout();
     run();
     fetchTurns();
+    dressingOf(dragon).then((found) => { if (found && !gone) { dressing = found; layout(); } });
     partsOf(dragon).then((found) => { if (found && !gone) { parts = found; letMorph(motion, canMorph(dragon.species, parts)); layout(); } });
     sheet.ready.then((worked) => {
         if (gone) return;

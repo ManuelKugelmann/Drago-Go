@@ -4,7 +4,7 @@ import { swell } from '../body.js';
 import { placesOf } from '../shape.js';
 import { depthAt, poseOf, wingPoint } from './pose.js';
 import { follows, moved } from './skin.js';
-import { clean, drawer, dress, FOOT, textureOf } from './tool.js';
+import { clean, drawer, dress, FOOT, paintNet, textureOf } from './tool.js';
 
 const FAR = [0.76, 0.79, 0.87], LIT = [1, 1, 1]; // wing and arm on the far side lie in cool shade: darker, and their colours stronger
 const BELLY_REACH = 215; // px of the painting
@@ -52,9 +52,10 @@ function loadNets(tool, sheet) {
  * warp: bends every point once more. show: how solid. over: the side of the square that is in work already (else a new one).
  * body: of body.js. mouth: where its corner lies (src/data/dragonFaces.js), for the looks of the mood.
  * spots: of shape.js, spotAt: (name) -> where that spot is in the painting, cell: px of the painting per cell of the sheet.
+ * worn: { thing, image, points, uv, triangles }, what it wears (worn.js), points: px of the painting.
  * -> { canvas, side, floor } the picture (its upper left square of that side) and how far down in it the feet stand, in the middle; null without WebGL
  */
-export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over, body = { belly: 0, head: 0, short: 0 }, mouth = null, spots = [], spotAt, cell } = {}) {
+export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over, body = { belly: 0, head: 0, short: 0 }, mouth = null, spots = [], spotAt, cell, worn = null } = {}) {
     const tool = drawer();
     if (!tool) return null;
     const { gl, canvas, uniform } = tool, { rig } = sheet, { texture, parts } = tool.nets.get(sheet.species, () => loadNets(tool, sheet)), [left, top, right, bottom] = rig.box;
@@ -62,11 +63,14 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     const { neck, tail } = rig.joints, middle = moved(pose.body[0], [(tail[0][0] + 3 * neck[0][0]) / 4, (tail[0][1] + neck[0][1]) / 2]);
     const places = [[...middle, BELLY_REACH, body.belly], [...moved(pose.head, rig.face.at), 1.5 * rig.face.size[0], body.head],
         ...placesOf(spots, (name) => { const at = spotAt(name); return at && moved(ON_HEAD.has(name) ? pose.head : pose.body[0], at); }, cell)];
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    const zoom = (2 * scale) / side;
-    gl.uniform4f(uniform.u_view, zoom, -zoom, -((left + right) / 2) * zoom, -1 + 2 * FOOT + bottom * zoom);
-    dress(tool, tint);
-    gl.uniform1f(uniform.u_show, show);
+    const zoom = (2 * scale) / side, middleX = (left + right) / 2;
+    const begin = () => {
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.uniform4f(uniform.u_view, zoom, -zoom, -middleX * zoom, -1 + 2 * FOOT + bottom * zoom);
+        dress(tool, tint);
+        gl.uniform1f(uniform.u_show, show);
+    };
+    begin();
     if (mouth) { gl.uniform2fv(uniform.u_mouth, mouth); gl.uniform4f(uniform.u_look, mood.brow, mood.frown, mood.smile, mood.blush); }
 
     const paint = (name, place, { light = LIT, shut = 2 } = {}) => {
@@ -101,6 +105,14 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     paint('body', onBody);
     if (frame.lid > 0.02) paint('lid', onHead(), { shut: frame.lid });
     if (frame.lid > 0.5 && parts.farLid) paint('farLid', onHead());
+    if (worn) {
+        const at = Float32Array.from(worn.points.flatMap(([x, y]) => {
+            const deep = depthAt([x, y], rig.face), spot = swell(moved(pose.head, [x + pose.face[0] * deep, y + pose.face[1] * deep]), places), [px, py] = warp ? warp(spot) : spot;
+            return [px - middleX, py - bottom];
+        }));
+        paintNet(tool, worn.image, { at, uv: worn.uv, triangles: worn.triangles, zoom, tint: { matrix: tint.matrix }, show });
+        begin();
+    }
     paint('wing', (point) => moved(pose.wing, wingPoint(point, root, reach, pose.flex)));
     paint('arm', (point, i, part) => follows(point, part.follow[i], pose.arm));
     return { canvas, side, floor: side * (1 - FOOT) };

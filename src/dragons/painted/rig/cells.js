@@ -4,6 +4,7 @@ import { SHEET } from '../../../data/dragonArt.js';
 import { swell } from '../body.js';
 import { blendOf, fieldsBetween, netOver } from '../morph.js';
 import { placesOf } from '../shape.js';
+import { netOnPose } from '../worn.js';
 import { drawRig } from './draw.js';
 import { clean, drawer, FOOT, paintNet } from './tool.js';
 
@@ -11,7 +12,7 @@ const HERE = [0, 0];
 const stayInside = ({ move: [, down] = HERE, ...spot }) => ({ ...spot, move: [0, down] }); // a lying dragon fills the picture from side to side
 /**
  * parts: { image, rig }, image: the sheet, boxes and points: of the species, bend: (share of width, share of height, frame, cell) -> [dx, dy] as shares of the figure.
- * own: { body, mouth, spots } as for drawRig.
+ * own: { body, mouth, spots, dressed } as for drawRig; dressed: { thing, image, species } of what it wears.
  * -> draw(frame, size, tint) with size: px per cell, for a pose or the way between two; it gives the same as drawRig, null without WebGL
  */
 export function createMorph(parts, image, boxes, points, bend, own) {
@@ -37,23 +38,27 @@ export function createMorph(parts, image, boxes, points, bend, own) {
         const key = morph ? `${cell} ${morph.from} ${morph.to}` : cell;
         if (!nets.has(key)) {
             const net = netOver(boxes[cell]), at = net.points.map((point) => swell(point, places[cell]));
-            nets.set(key, { ...net, points: at, ways: field ? at.map(field) : null });
+            nets.set(key, { ...net, points: at, ways: field ? at.map(field) : null, worn: own.dressed && wornOn(cell, field) });
         }
         return nets.get(key);
     }
 
+    // The net of what it wears, with the same bends as the picture under it.
+    function wornOn(cell, field) {
+        const [l, t, r, b] = boxes[cell], { points: spots, uv, triangles } = netOnPose(own.dressed.thing, own.dressed.species, cell);
+        const at = spots.map(([x, y]) => swell([x - (l + r) / 2, y - b], places[cell]));
+        return { points: at, shares: spots.map(([x, y]) => [(x - l) / (r - l), (y - t) / (b - t)]), ways: field ? at.map(field) : null, uv, triangles };
+    }
+
     function paintCell(tool, cell, frame, { size, side, tint, net, way, show }) {
-        const [l, t, r, b] = boxes[cell], index = SHEET.cells.indexOf(cell);
-        const at = new Float32Array(net.points.length * 2), uv = new Float32Array(net.points.length * 2);
-        net.points.forEach(([x, y], i) => {
-            const [u, v] = net.shares[i], [dx, dy] = bend(u, v, frame, cell);
-            const [wx, wy] = net.ways?.[i] ?? HERE;
-            at[i * 2] = x + dx * (b - t) + way * wx;
-            at[i * 2 + 1] = y + dy * (b - t) + way * wy;
-            uv[i * 2] = ((index % SHEET.columns) + l + u * (r - l)) / SHEET.columns;
-            uv[i * 2 + 1] = (Math.floor(index / SHEET.columns) + t + v * (b - t)) / SHEET.rows;
-        });
-        paintNet(tool, image, { at, uv, triangles: net.triangles, zoom: (2 * size) / side, tint, show });
+        const [l, t, r, b] = boxes[cell], index = SHEET.cells.indexOf(cell), zoom = (2 * size) / side;
+        const placed = ({ points: all, shares, ways }) => Float32Array.from(all.flatMap(([x, y], i) => {
+            const [u, v] = shares[i], [dx, dy] = bend(u, v, frame, cell), [wx, wy] = ways?.[i] ?? HERE;
+            return [x + dx * (b - t) + way * wx, y + dy * (b - t) + way * wy];
+        }));
+        net.uv ??= Float32Array.from(net.shares.flatMap(([u, v]) => [((index % SHEET.columns) + l + u * (r - l)) / SHEET.columns, (Math.floor(index / SHEET.columns) + t + v * (b - t)) / SHEET.rows]));
+        paintNet(tool, image, { at: placed(net), uv: net.uv, triangles: net.triangles, zoom, tint, show });
+        if (net.worn) paintNet(tool, own.dressed.image, { at: placed(net.worn), uv: net.worn.uv, triangles: net.worn.triangles, zoom, tint: { matrix: tint.matrix }, show });
     }
 
     return function draw(frame, size, tint) {

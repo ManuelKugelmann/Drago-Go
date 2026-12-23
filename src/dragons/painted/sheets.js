@@ -3,9 +3,10 @@
 import { BOXES, RIGGED } from '../../data/dragonArt.js';
 import { createShelf } from '../../shelf.js';
 import { unpacked } from '../../unpacked.js';
+import { wornBy } from './worn.js';
 
 const KEPT = 8; // species
-const sheets = createShelf(KEPT), turns = createShelf(KEPT), rigs = createShelf(KEPT);
+const sheets = createShelf(KEPT), turns = createShelf(KEPT), rigs = createShelf(KEPT), dressing = createShelf(KEPT);
 const address = (path) => `${import.meta.env.BASE_URL}art/dragons/${path}`;
 
 /** Whether this dragon has a painting. */
@@ -31,6 +32,13 @@ export function sheetOf({ species }) {
 export function turnsOf({ species }) {
     if (!RIGGED.includes(species)) return Promise.resolve(null);
     return turns.get(species, () => unpacked(address(`turns/${species}.webp`)).catch(() => { turns.drop(species); return null; }));
+}
+
+/** What this dragon wears (worn.js): a promise of { thing, image }, null for nothing. */
+export function dressingOf(dragon) {
+    const thing = wornBy(dragon);
+    if (!thing) return Promise.resolve(null);
+    return dressing.get(thing, () => unpacked(address(`worn/${thing}.webp`)).then((image) => ({ thing, image }), () => { dressing.drop(thing); return null; }));
 }
 
 /** The parts on bones of this dragon's species, for a dragon that moves: a promise of { species, image, rig }, null where there are none. */
