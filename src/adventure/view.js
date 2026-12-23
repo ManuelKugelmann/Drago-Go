@@ -7,7 +7,7 @@ import * as flat from './scene.js';
 /** The same as in scene.js. refit(): called when the level is shown in another way from now on and has to be fitted and drawn again. */
 export function createScene(refit, ...args) {
     const scene = flat.createScene(...args);
-    Object.assign(scene, { refit, pace: createPace(), deep: createDeep(scene, () => { scene.deep = null; refit(); }) });
+    Object.assign(scene, { refit, pace: createPace(), deep: createDeep(scene, { lost() { scene.deep = null; refit(); }, ready: refit }) });
     return scene;
 }
 

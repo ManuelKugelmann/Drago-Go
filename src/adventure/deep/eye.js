@@ -5,8 +5,6 @@ import { passable } from '../rules.js';
 
 /** down: how steeply it looks, in degrees below level. far: tiles from the eye to the dragon. low: where the dragon stands, 0 middle .. 1 lower edge. */
 export const EYE = { down: 40, far: 11, low: 0.16 };
-/** An upright picture is made so much taller, because it is seen from above. */
-export const TALLER = 1.12;
 const MARGIN = { side: 3, back: 3, front: 1.5 }; // tiles from the rim at which the eye stops following
 const FINGER = 48; // CSS px
 

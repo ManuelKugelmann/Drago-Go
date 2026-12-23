@@ -19,6 +19,7 @@ const SHARED_PX = 256; // trees and rocks: one picture for all of a kind, with s
 const TALLER = 1 / Math.cos(EYE.down * Math.PI / 180); // seen from above everything upright looks shorter; pictures keep their shape
 const CROWNS = { thicket: 0.55, rock: 0.1 }; // share of the wood or rock around a level on which a tree or a stone stands
 const WALL_SIDE = { tint: [0.72, 0.72, 0.78], rim: [[1.1, 1.1, 1.1], 0.05] }; // its front is the wall's own picture, darker, with a lit edge on top
+const PATIENCE = 600; // ms the level waits for its painted pictures, so it is not built twice; then it comes drawn in code
 const LIFT = 0.015; // what lies on the ground is a touch above it
 const DRAGON = 1.7;
 const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (thing.needs === 'ice' || thing.needs === 'water'));
@@ -26,8 +27,8 @@ const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (
 const lying = (wide) => sheetOf({ x0: -wide / 2, y0: -wide / 2, x1: wide / 2, y1: wide / 2 }, 0, true); // is moved to where it lies
 const rgb = (hex) => [1, 3, 5].map((from) => parseInt(hex.slice(from, from + 2), 16) / 255);
 
-/** scene: of createScene in scene.js. -> null where there is no 3D, else { resize, draw, tileAt, useArt, leave }; lost(): it cannot be shown any longer */
-export function createDeep(scene, lost) {
+/** scene: of createScene in scene.js. -> null where there is no 3D, else { resize, draw, tileAt, useArt, leave }; lost(): it cannot be shown any longer; ready(): it can be drawn now */
+export function createDeep(scene, { lost, ready }) {
     const { island } = scene, look = lookOf(island), glass = document.createElement('canvas');
     let stage = null;
     try { stage = visit.tooSlow ? null : createStage(glass); } catch (error) { console.warn(error); }
@@ -40,6 +41,7 @@ export function createDeep(scene, lost) {
     const layers = { low: layerOf(dry, area), high: layerOf(raised, area), wall: look.closed ? layerOf(walled, area) : [] };
     const plain = plainPicture(), shown = new Map(), standing = scene.pieces.filter(({ piece }) => piece.standing).map(({ piece }) => piece);
     if (look.closed) standing.push(...crownsOf(island, lie, (x, y) => speck(x, y, 11), CROWNS[look.closed]).map((tile) => ({ ...tile, kind: island.rocks === 'crystal' ? 'crystal' : 'tree' })));
+    let waits = setTimeout(() => { waits = null; ready(); }, PATIENCE);
     let size = null, view = null, drawn = null, dressed = null; // drawn: the state in the picture; dressed: the pictures the ground was made with
 
     function dress() {
@@ -108,7 +110,7 @@ export function createDeep(scene, lost) {
     }
 
     return {
-        useArt() { dressed = null; },
+        useArt() { clearTimeout(waits); waits = null; dressed = null; },
         resize(canvas) {
             const box = canvas.getBoundingClientRect(), ratio = Math.min(RATIO[fidelity()], window.devicePixelRatio || 1);
             size = { width: box.width || 328, height: box.height || 400, ratio };
@@ -118,6 +120,11 @@ export function createDeep(scene, lost) {
         },
         draw(canvas, state, dragon, target) {
             if (!stage || !size) return;
+            const ctx = canvas.getContext('2d'), { ratio, width, height } = size;
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.fillStyle = look.air;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            if (waits !== null) return;
             drawn = state;
             if (dressed !== scene.art) dress();
             dressThings(state);
@@ -126,10 +133,6 @@ export function createDeep(scene, lost) {
             view = eyeOn(island, { x: dragon.x + 0.5, z: dragon.y + 0.5 }, size);
             stage.look(view);
             stage.draw();
-            const ctx = canvas.getContext('2d'), { ratio, width, height } = size;
-            ctx.setTransform(1, 0, 0, 1, 0, 0);
-            ctx.fillStyle = look.air;
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
             ctx.drawImage(glass, 0, 0);
             const flat = Math.sin(EYE.down * Math.PI / 180), at = ({ x, y }) => screenOf(view, [x + 0.5, heightAt(heightOf, x + 0.5, y + 0.5), y + 0.5], size);
             drawLight({ ...size, light: scene.light, glows: scene.glows, shade: scene.shade ??= document.createElement('canvas') }, canvas, dragon, (pool) => {
@@ -146,6 +149,6 @@ export function createDeep(scene, lost) {
         tileAt(x, y) {
             return (view && tileUnder(view, x, y, size, island, drawn, ground)) ?? { x: -1, y: -1 };
         },
-        leave() { const last = stage; stage = null; last?.dispose(); },
+        leave() { clearTimeout(waits); const last = stage; stage = null; last?.dispose(); },
     };
 }
