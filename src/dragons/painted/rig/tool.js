@@ -30,7 +30,9 @@ void main() {
     vec4 color = texture2D(u_picture, from);
     if (u_eye.z > 0.0) color.rgb = mix(color.rgb, vec3(0.98, 0.42, 0.45) * color.a, 0.5 * u_look.w * near(corner - vec2(-48.0, -16.0), vec2(30.0, 20.0)));
     vec2 at = (v_uv - u_lid.xy) / u_lid.zw;
-    float edge = u_shut * 1.15 - 0.55 * (at.x - 0.5) * (at.x - 0.5) + 0.4 * u_look.y * (at.x - 0.5) * step(u_shut, 0.9);
+    // on its way down the lid arches over the eyeball, shut it is a line that hangs down
+    float bend = mix(-1.1, 0.55, smoothstep(0.55, 0.95, u_shut));
+    float edge = u_shut * 1.15 - bend * (at.x - 0.5) * (at.x - 0.5) + 0.4 * u_look.y * (at.x - 0.5) * step(u_shut, 0.9);
     float lid = step(u_shut, 1.5);
     color.rgb *= 1.0 - lid * 0.9 * smoothstep(edge - 0.09, edge - 0.05, at.y) * step(u_shut, 0.97); // the lashes
     color *= 1.0 - lid * smoothstep(edge - 0.02, edge + 0.02, at.y);
