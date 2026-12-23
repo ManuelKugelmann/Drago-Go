@@ -1,5 +1,5 @@
-// "Steinschatz": the finds, code-drawn. Each is SVG markup around (0|0), about 56 units in size. They have to be told apart
-// at 48 px by shape first and colour second: the dragon asks for their names.
+// "Steinschatz": the finds. Painted pictures (scripts/draw-finds.py) where they have loaded, drawn here otherwise: SVG markup around
+// (0|0), about 56 units in size. They have to be told apart at 48 px by shape first and colour second: the dragon asks for their names.
 const INK = 'stroke="#3a2418" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
 const THIN = 'stroke="#3a2418" stroke-width="1.2" stroke-linecap="round" fill="none"';
 const SLAB = `<path d="M-25 -17L20 -22L26 16L-21 21Z" fill="#efe2c2" ${INK}/>`; // a slab of pale limestone
@@ -43,8 +43,23 @@ const DRAWN = {
     crystal: `<g ${INK}><path d="M-18 22L-22 -2L-14 -14L-6 -2L-8 22Z" fill="#cfeaf7"/><path d="M-6 22L-8 -10L2 -26L12 -10L10 22Z" fill="#e6f6fd"/><path d="M10 22L10 2L17 -8L23 2L20 22Z" fill="#cfeaf7"/></g><path d="M2 -26V22M-14 -14V22M17 -8V22" stroke="#8fc4dd" stroke-width="1.2"/><path d="M-3 -8L-2 12" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>`,
 };
 
-/** A find's picture as a whole SVG; one that has no picture gets a plain stone, so the game never shows a hole. */
+const painted = new Map(); // id -> address of its picture, once that can be shown at once
+
+/** Fetches the painted pictures, those of the round (`first`) before the others. */
+export async function loadFinds(first) {
+    for (const ids of [first, DRAWN_FINDS.filter((id) => !first.includes(id))]) {
+        await Promise.allSettled(ids.filter((id) => !painted.has(id)).map(async (id) => {
+            const picture = new Image();
+            picture.src = `${import.meta.env.BASE_URL}art/dig/find-${id}.webp`;
+            await picture.decode();
+            painted.set(id, picture.src);
+        }));
+    }
+}
+
+/** A find's picture as markup; one that has no picture gets a plain stone, so the game never shows a hole. */
 export function findSvg(id) {
+    if (painted.has(id)) return `<img src="${painted.get(id)}" alt="" draggable="false">`;
     const drawn = DRAWN[id] ?? `<path d="M-22 10L-14 -14L8 -20L24 -2L14 18L-10 20Z" fill="#9ea3ad" ${INK}/>`;
     return `<svg viewBox="-32 -32 64 64" aria-hidden="true">${drawn}</svg>`;
 }

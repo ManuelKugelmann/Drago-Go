@@ -1,13 +1,14 @@
 // "Steinschatz": the cut through the ground as a picture. The scale on the left, the layers with their names, flags, the
 // marker with the depth written at it (on the scale, where it hides the number under it), and the shaft that is dug. Depths become places by share of the cut's height.
-import { findSvg } from './finds.js';
+import { findSvg, loadFinds } from './finds.js';
 import { seen, shown } from './rules.js';
 
 // the colour of a layer until its picture (dig.css) is there
 const TINTS = { soil: '#6b4a32', gravel: '#b9b3a6', pudding: '#c9b58a', flinz: '#b9b793', seasand: '#e6d7a8', deeplime: '#cfd3d6', slab: '#efe2c2', lime: '#d8d2bd', sandstone: '#b5723f', clay: '#5d6470', grus: '#d8c6b4', granite: '#c9aaa4' };
 
 /** Builds the cut for a round into `root` and returns what moves in it. */
-export function drawCut(root, { band, layers }) {
+export function drawCut(root, { band, layers, clues }) {
+    loadFinds(clues.map((clue) => clue.find));
     const share = (depth) => `${(100 * (depth - band.top)) / (band.bottom - band.top)}%`;
     const marks = [];
     for (let depth = band.top; depth <= band.bottom; depth += band.tick) {
