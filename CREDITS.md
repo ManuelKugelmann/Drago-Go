@@ -30,6 +30,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - small marks (star, tick, key ...), the heart, the clock and the stream in `public/art/kit/`: `scripts/cut-kit.py`
 - things and toys of the dragons' home in `public/art/things/`: `scripts/cut-things.py`; by code, or cut from our own painted backdrops and icons
 - soil, stones and turf of the home: `scripts/paint-soil.py`, `scripts/paint-heap.py`; tufts and pebbles from the generated grounds of the map
+- places behind the dragons of the book in `public/art/book/`: `scripts/cut-book-places.py`, cut from the generated paintings of the meetings
 - floor on the castles of the map, `public/art/map/ground/terrace.webp`: `scripts/paint-terrace.py`
 - lit windows of the town, `public/art/encounter/lamps-town.webp`: `scripts/paint-lamps.py`, found in the generated painting
 - floors of the adventure places: `scripts/paint-floors.py`; tufts and pebbles from the generated grounds of the map
