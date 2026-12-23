@@ -163,6 +163,7 @@ export function createView(container, { at, metres, on }) {
     land.onerror = (event) => console.warn('land worker', event.message);
     // On the very first visit the service worker comes when the map has long been fetched, and this place would be missing offline.
     // It takes over the land's worker a moment after the page.
+    land.postMessage({ area: new URL(`${import.meta.env.BASE_URL}map/town.bin`, document.baseURI).href });
     const keeper = navigator.serviceWorker;
     if (keeper && !keeper.controller) keeper.addEventListener('controllerchange', () => setTimeout(() => land.postMessage({ keep: true }), KEEP_AFTER_MS), { once: true });
     const lookAround = () => land.postMessage({ at: { lat: me.lat, lon: me.lon } });

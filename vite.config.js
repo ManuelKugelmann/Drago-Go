@@ -44,10 +44,11 @@ export default defineConfig(({ command }) => ({
                 // A new worker takes over at once, so no open page can hold an update back.
                 skipWaiting: true,
                 clientsClaim: true,
-                globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,woff2}', 'art/dragons/rig/*.json', 'art/kit/kit.json', 'art/deep/*.json'],
+                globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,woff2}', 'art/dragons/rig/*.json', 'art/kit/kit.json', 'art/deep/*.json', 'map/town.bin'],
+                // the map of the area is one large file (scripts/area/); everything else stays far below
+                maximumFileSizeToCacheInBytes: 10_000_000,
                 globIgnores: [
-                    'art/puppets/**', // a dragon on trial (src/dragons/puppet/), not in the game yet
-                    'art/deep/*-wide*' // paintings for tablets and desktops; a phone never asks for them
+                    'art/puppets/**' // a dragon on trial (src/dragons/puppet/), not in the game yet
                 ],
                 // No navigation fallback: the release service worker (/Drago-Go/) would
                 // otherwise answer /Drago-Go/dev/ with the release page.
@@ -55,10 +56,9 @@ export default defineConfig(({ command }) => ({
                 // The start page with ?test (desk testing) is the same page: serve it from the precache too,
                 // otherwise it comes from the web cache and can be ten minutes behind.
                 ignoreURLParametersMatching: [/^test$/, /^games$/, /^utm_/, /^fbclid$/],
-                // The map: every piece that was loaded once stays on the phone, so a place that was visited online
-                // is there again without a network. Oldest pieces go first when the store is full.
+                // The map around the town comes with the game (map/town.bin above). Beyond it every piece that was loaded once stays on
+                // the phone, so a place that was visited online is there again without a network. Oldest pieces go first when the store is full.
                 runtimeCaching: [
-                    { urlPattern: ({ url }) => /\/art\/deep\/[a-z-]+-wide/.test(url.pathname), handler: 'StaleWhileRevalidate', options: { cacheName: 'wide-paintings', expiration: { maxEntries: 60 } } },
                     {
                         // where the pieces of the map are found: fresh when online, kept for offline
                         urlPattern: ({ url }) => url.hostname === 'tiles.openfreemap.org' && !/\.pbf$/.test(url.pathname),

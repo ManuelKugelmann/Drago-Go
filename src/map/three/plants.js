@@ -33,19 +33,27 @@ function bankTree(height, pick) {
 const isBank = (things, x, y) => things.some((one) => one.props?.brunnel !== 'tunnel' && ((one.layer === 'waterway' && one.kind === 'line' && one.parts.some((line) => distanceToLine(x, y, line) < (STREAM_M[one.class] ?? 2) / 2 + BANK_M))
     || (one.layer === 'water' && one.kind === 'area' && one.parts.some((rings) => rings.some((ring) => distanceToLine(x, y, ring) < BANK_M)))));
 
-/** The trees of the survey (layer Baeume). The same ones every time: a number made of the place on earth decides. near(x, y): the things that may lie there. */
+/** Which of the survey's trees: a number made of the place on earth decides, so they are the same ones every time. -> { pick, turn: 0 it stands, 1 only by the water }, or null: not at all */
+function pickOf(props, { lat, lon }) {
+    const open = props.nicht_im_wald === 'ja';
+    if (props.im_wasser === 'ja' || (!open && heightOf(props) < WOOD_TREE_FROM_M)) return null;
+    const pick = hash(Math.round(lat * 1e6), Math.round(lon * 1e6), 41), turn = pick % (open ? ONE_IN.open : ONE_IN.wood);
+    return turn > (open ? 1 : 0) ? null : { pick, turn };
+}
+const heightOf = (props) => Math.min(34, Math.max(4, Number(props.hoehe) || 10));
+
+/** Whether this tree of the survey can come to stand in the game at all; the map of the area leaves the others out (scripts/area/). */
+export const mayStand = (props, place) => pickOf(props, place) !== null;
+
+/** The trees of the survey (layer Baeume). near(x, y): the things that may lie there. */
 export function countedTrees(things, frame, near = () => []) {
     const plants = [];
     for (const { parts, props } of things) {
-        if (props.im_wasser === 'ja') continue;
-        const height = Math.min(34, Math.max(4, Number(props.hoehe) || 10));
-        const open = props.nicht_im_wald === 'ja';
-        if (!open && height < WOOD_TREE_FROM_M) continue;
+        const height = heightOf(props), open = props.nicht_im_wald === 'ja';
         for (const [x, y] of parts) {
-            const { lat, lon } = frame.toPlace(x, y);
-            const pick = hash(Math.round(lat * 1e6), Math.round(lon * 1e6), 41);
-            const turn = pick % (open ? ONE_IN.open : ONE_IN.wood);
-            if (turn > (open ? 1 : 0)) continue;
+            const picked = pickOf(props, frame.toPlace(x, y));
+            if (!picked) continue;
+            const { pick, turn } = picked;
             const bank = open && isBank(near(x, y) ?? [], x, y);
             if (turn && !bank) continue;
             const [tall, cell] = bank ? bankTree(height, pick >>> 8) : [height, treeFor(height, pick >>> 8)];

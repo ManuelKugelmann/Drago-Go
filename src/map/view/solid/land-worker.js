@@ -1,5 +1,6 @@
 // The worker that fetches the map and builds the land, away from the page: the page only has to show what is ready.
-// To it:  { turn, anchor }  a new frame around this place; turn is its number and comes back with every message
+// To it:  { area }          where the map of the area lies that comes with the game (tiles/area.js)
+//         { turn, anchor }  a new frame around this place; turn is its number and comes back with every message
 //         { at }            the child is here now
 //         { keep }          a service worker has come: it shall see all that was fetched before it
 //         { near }          a slow phone: the woods and villages far behind the land are not wanted any more
@@ -12,21 +13,32 @@ import { LOOK_AGAIN_M, RIDGE_FETCH_M, RIDGE_ZOOM, ridgesAround } from '../../thr
 import { PIECE_ZOOM, TREE_ZOOM, createLand } from '../../three/land.js';
 import { HEIGHT_PX, HEIGHT_ZOOM, createHeights, heightsOf } from '../../three/relief.js';
 import { FETCH_M, TREES_M } from '../../three/scale.js';
+import { fromBlob } from '../../offline/blob.js';
+import { openArea } from '../../tiles/area.js';
 import { decodeTile } from '../../tiles/decode.js';
 import { createFrame } from '../../tiles/frame.js';
 import { buffersOf, pack } from '../../tiles/pack.js';
+import { HEIGHTS_URL, MAP_URL, TREES_URL } from '../../tiles/sources.js';
 import { createTileStore } from '../../tiles/store.js';
+import { readTrees } from '../../tiles/tree-rows.js';
+import { WANTED, WANTED_FAR, WANTED_NAMES, WANTED_TREES } from '../../tiles/wanted.js';
 
-const MAP_URL = 'https://tiles.openfreemap.org/planet';
-const TREES_URL = 'https://vtod1.bayernwolke.de/tiles/web_vektor_by_baeume/{z}/{x}/{y}.pbf';
-const HEIGHTS_URL = 'https://tiles.mapterhorn.com/{z}/{x}/{y}.webp';
-const WANTED = { landuse: [], park: [], landcover: ['subclass'], water: [], waterway: ['brunnel'], transportation: ['brunnel', 'subclass'], building: ['render_height', 'render_min_height', 'hide_3d', 'colour'], poi: ['subclass', 'rank', 'name'] };
-const WANTED_FAR = { landcover: [], landuse: [], place: [] };
-const WANTED_NAMES = { transportation_name: ['name', 'subclass', 'brunnel', 'indoor'] };
-const WANTED_TREES = { Baeume: ['hoehe', 'nicht_im_wald', 'im_wasser'] };
-
-let onlyNear = false, place = null, address = null, frame = null, land = null, stores = [], tellHeights = null, tellRidges = null;
+let onlyNear = false, place = null, address = null, frame = null, land = null, stores = [], tellHeights = null, tellRidges = null, areaAt = null, area = null;
 const template = () => (address ??= fetch(MAP_URL).then((answer) => answer.json()).then((map) => map.tiles[0]).catch((error) => { address = null; throw error; }));
+
+// The map of the area comes with the game, but only the service worker fetches it: a first visit does not wait for so large a file, and as
+// soon as it is there the pieces are read from it. It is asked for anew until then.
+const areaThere = () => (area ??= (async () => {
+    const answer = areaAt && typeof caches !== 'undefined' ? await caches.match(areaAt, { ignoreSearch: true }) : null;
+    return answer ? openArea(fromBlob(await answer.blob())) : null;
+})().catch((error) => { console.warn(error); return null; }).then((found) => { if (!found) area = null; return found; }));
+/** For createTileStore(): the pieces of one set of that file, read by `read`. */
+const ownPieces = (set, read) => async (tile) => {
+    const file = await areaThere();
+    // the browser may have thrown the file away meanwhile: then it is looked for anew
+    const bytes = await file?.piece(set, tile.x, tile.y).catch((error) => { console.warn(error); area = null; });
+    return bytes && read(bytes, tile);
+};
 
 // one unit of work, then a look at what the page has said meanwhile
 const bell = new MessageChannel();
@@ -57,7 +69,7 @@ function layOut(turn, anchor) {
     const onTrouble = (error) => send({ what: 'trouble', text: String(error) });
     const things = (wanted) => (bytes, tile) => (bytes.length ? decodeTile(bytes, tile, frame, wanted) : []);
     const pieces = createTileStore({
-        template, zoom: PIECE_ZOOM, decode: things({ ...WANTED, ...WANTED_NAMES }), frame, onTrouble,
+        template, zoom: PIECE_ZOOM, decode: things({ ...WANTED, ...WANTED_NAMES }), own: ownPieces('map', things({ ...WANTED, ...WANTED_NAMES })), frame, onTrouble,
         onTile(tile, content) {
             // the names are for the signs only; the page asks for what lies where
             const named = (one) => one.layer in WANTED_NAMES, names = content.filter(named), rest = content.filter((one) => !named(one));
@@ -70,7 +82,7 @@ function layOut(turn, anchor) {
         onDrop(tile) { send({ what: 'forget', tile: { x: tile.x, y: tile.y } }); built.dropPiece(tile); ring(); }
     });
     const trees = counted && createTileStore({
-        template: () => TREES_URL, zoom: TREE_ZOOM, decode: things(WANTED_TREES), frame, onTrouble,
+        template: () => TREES_URL, zoom: TREE_ZOOM, decode: things(WANTED_TREES), own: ownPieces('trees', (bytes, tile) => readTrees(bytes, tile, frame)), frame, onTrouble,
         onTile(tile, things) { built.addTrees(tile, things); ring(); },
         onDrop(tile) { built.dropTrees(tile); ring(); }
     });
@@ -82,7 +94,7 @@ function layOut(turn, anchor) {
         if (net) send({ what: 'net', net });
     };
     const hills = createTileStore({
-        template: () => HEIGHTS_URL, zoom: HEIGHT_ZOOM, decode: readHeights, frame, onTrouble,
+        template: () => HEIGHTS_URL, zoom: HEIGHT_ZOOM, decode: readHeights, own: ownPieces('heights', readHeights), frame, onTrouble,
         onTile(tile, content) { if (content) { heights.add(tile, content); tell(...here); looked = null; tellRidges(...here); } },
         onDrop: heights.drop
     });
@@ -99,7 +111,7 @@ function layOut(turn, anchor) {
     const distance = {
         reach: RIDGE_FETCH_M,
         store: createTileStore({
-            template: () => HEIGHTS_URL, zoom: RIDGE_ZOOM, decode: readHeights, frame, onTrouble,
+            template: () => HEIGHTS_URL, zoom: RIDGE_ZOOM, decode: readHeights, own: ownPieces('ridges', readHeights), frame, onTrouble,
             onTile(tile, content) { if (content) { coarse.add(tile, content); looked = null; tellRidges(...here); } },
             onDrop: coarse.drop
         })
@@ -108,7 +120,7 @@ function layOut(turn, anchor) {
         reach: FAR_M,
         far: true,
         store: createTileStore({
-            template, zoom: FAR_ZOOM, decode: things(WANTED_FAR), frame, onTrouble,
+            template, zoom: FAR_ZOOM, decode: things(WANTED_FAR), own: ownPieces('far', things(WANTED_FAR)), frame, onTrouble,
             onTile(tile, content) { behind.set(`${tile.x}/${tile.y}`, farPiece(content)); looked = null; tellRidges(...here); },
             onDrop(tile) { behind.delete(`${tile.x}/${tile.y}`); }
         })
@@ -127,7 +139,8 @@ function keep() {
     for (const { store } of stores) store.again();
 }
 
-onmessage = ({ data: { turn, anchor, at, keep: worker, near } }) => {
+onmessage = ({ data: { turn, anchor, at, keep: worker, near, area: file } }) => {
+    if (file) { areaAt = file; return; }
     if (worker) return keep();
     if (near) return leaveFar();
     if (anchor) layOut(turn, anchor);

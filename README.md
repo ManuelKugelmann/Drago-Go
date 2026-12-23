@@ -45,8 +45,9 @@ verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richt
 - Drachenbuch mit allen Arten, Drachengarten zum Ausbauen mit Sternen, drei Ziele für jeden Tag.
 - Die Karte zeigt in Bayern echte Bäume, Hausdächer, Gärten und Grundstücksgrenzen; Töne lassen sich abschalten.
 - „Über das Spiel“ auf dem Startbildschirm nennt alle Quellen.
-- Der Standort wird nirgends gespeichert und nicht an uns geschickt. Nur die Kartendaten für die Umgebung
-  werden geladen: von OpenFreeMap (Karte), Mapterhorn (Geländerelief) und der Bayerischen
+- Nach dem ersten Besuch läuft alles ohne Internet. Die Karte rund um Fürstenfeldbruck (22 × 22 km) ist im Spiel enthalten.
+- Der Standort wird nirgends gespeichert und nicht an uns geschickt. Nur außerhalb davon werden Kartendaten für die
+  Umgebung geladen: von OpenFreeMap (Karte), Mapterhorn (Geländerelief) und der Bayerischen
   Vermessungsverwaltung (Bäume, Grundstücksgrenzen). Das echte Wetter kommt von Open-Meteo; dort wird für alle
   Kinder nach denselben Punkten in ganz Bayern gefragt. Es gibt kein Konto, keinen Chat und keine Werbung.
 

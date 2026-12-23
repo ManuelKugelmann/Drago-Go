@@ -30,9 +30,13 @@ are ideas only and lose against the brief. Open decisions are listed in [`docs/b
   appears only in strings the player reads (labels, dragon names, questions).
 - **Nintendo-level gentleness**: nothing scary, nothing dies, no punishment for wrong answers beyond
   "try again". No shop, no paid currency, no ads.
+- **Offline**: after the first visit everything works without a network, with the map around Fürstenfeldbruck built in
+  (`public/map/town.bin`, made by `scripts/area/pack.mjs`). Whatever a screen needs is in the precache (`vite.config.js`). The location
+  comes from GPS, offline too; only a device that has no location lets the child walk by tapping the map.
 - **Privacy**: no accounts, no personal data, no free-text chat. Location is never stored, logged,
   sent to any server of ours, or put in URLs, tests or commits; the only thing that reveals the rough area is
-  the download of map data for the surroundings (OpenFreeMap, Mapterhorn, Bavarian land survey tiles).
+  the download of map data for the surroundings (OpenFreeMap, Mapterhorn, Bavarian land survey tiles), and only outside the area
+  whose map comes with the game.
   Never add a service that is sent the exact position (point lookups, geocoders); the weather is asked for at the same
   points all over Bavaria for everybody (`src/map/weather.js`). Progress lives on the device.
 - **Public repo**: `References/` is local, git-ignored material for implementation tricks (read-only,
@@ -85,7 +89,7 @@ src/data/               game content as data (categories, species, curriculum, w
 src/map/                map, location, dragon spawning, painted look, camp, places, walking reward,
                         tags for storage (tag.js), Bavaria outline (bavaria.js)
 src/map/view/           what draws the map: solid.js + solid/ (three.js, one 3D scene; workers fetch, build and paint it); blank.js where nothing can be drawn
-src/map/tiles/          map pieces: fetch, decode to metres, what lies under a point
+src/map/tiles/          map pieces: out of the map that comes with the game (area.js) or fetched, decode to metres, what lies under a point
 src/map/three/          the 3D map as numbers: ground, heights, light on the hills, houses, plants, the eye (pure, no three.js in here)
 src/map/look.js         where the view looks by itself: along the child's way, or where the phone points (compass.js reads the sensor)
 src/map/weather.js      the real weather as clouds, fog, rain, snow (watch-weather.js asks for it, downpour.js: drops and flakes)
