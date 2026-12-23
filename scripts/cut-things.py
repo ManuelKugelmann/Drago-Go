@@ -66,7 +66,7 @@ def paint_berry():
     save('berry', canvas.picture, 96)
 
 
-def paint_pot():
+def paint_pot(name='pot', soup=True):
     canvas = Canvas(260, 230, 5)
     for x, lean in ((82, -12), (178, 12)):
         canvas.line([(x, 186), (x + lean, 214)], 17)
@@ -79,10 +79,11 @@ def paint_pot():
         canvas.line(curve((x + 4 * turn, 74), (x - 12 * turn, 84), (x - 10 * turn, 104), (x + 2 * turn, 108)), 11)
         canvas.line(curve((x + 4 * turn, 74), (x - 12 * turn, 84), (x - 10 * turn, 104), (x + 2 * turn, 108)), 5, (128, 140, 154))
     canvas.solid(oval(130, 48, 112, 26), (134, 148, 164), 0.6, 0.06, 6)
-    canvas.solid(oval(130, 47, 90, 17), (196, 92, 74), 0.35, 0.1, 4)  # berry soup
-    for x, y, r in ((96, 46, 9), (142, 52, 10), (172, 43, 8)):
+    canvas.solid(oval(130, 47, 90, 17), (196, 92, 74) if soup else (66, 72, 84), 0.35, 0.1, 4)  # berry soup, or the dark inside
+    if not soup: canvas.glaze(curve((52, 52), (90, 62), (130, 63), (170, 62), (208, 52), (170, 57), (130, 58), (90, 57)), (150, 164, 180), 0.6, 3)
+    for x, y, r in ((96, 46, 9), (142, 52, 10), (172, 43, 8)) if soup else ():
         berry(canvas, x, y, r)
-    save('pot', canvas.picture, 230)
+    save(name, canvas.picture, 230)
 
 
 def paint_bowl():
@@ -232,6 +233,7 @@ if __name__ == '__main__':
     without_rim('gate', 'icons/painted/garden', 300, white=170)
     paint_berry()
     paint_pot()
+    paint_pot('pot-empty', soup=False)
     paint_bowl()
     paint_slate()
     for name, colour, seed in (('book-red', (206, 84, 74), 21), ('book-blue', (84, 140, 186), 22), ('book-yellow', (234, 186, 84), 23)):

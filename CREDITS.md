@@ -35,6 +35,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - heads without their painted horns, `public/art/dragons/bare/`: `scripts/bare-heads.py`, from our own dragons; what grows there instead is drawn in code (`src/dragons/painted/heads/`)
 - toys of the mini-games, `public/art/things/toy-*.webp`, the round number stones `public/art/kit/pebble*.webp` and the snow of Schneeball-Doppel `public/art/kit/snow-*.webp`: `scripts/draw-toys.py`
 - things of the dragons' home in `public/art/things/`: `scripts/cut-things.py`; by code, or cut from our own painted backdrops and icons
+- sacks, weights and cups of the dragon kitchen, its wooden spoon and the scales, `public/art/things/scoop-*.webp`, `spoon.webp`, `scales-*.webp`: painted with FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer, cut with `scripts/cut-scoops.py`
 - `scripts/ground-colours.py` made the colours of some of our pictures calmer (listed in it); their sources and licences stay as given
 - stones to answer with, `public/art/kit/slab-*.webp`, `public/art/kit/flint-*.webp`: `scripts/paint-stones.py`
 - soil, stones and turf of the home: `scripts/paint-soil.py`, `scripts/paint-heap.py`; tufts and pebbles from the generated grounds of the map
