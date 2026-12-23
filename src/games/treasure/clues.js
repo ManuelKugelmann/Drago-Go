@@ -1,0 +1,87 @@
+// "Schatzkarte": one clue – a way of steps from a start, a point (x|y), or a line and an x. Pure; chance is handed in.
+// A clue: { kind, start, mark, legs, at, note: { title, lines }, why, way } – `at` is where the treasure lies, `way` the
+// corners of the right way to it (shown after the dig), `note` what stands on the slip of paper. A point and a line also have
+// `why`: the way there in words (the steps of a way stand on the slip already).
+import { integer, pick } from '../../tasks/chance.js';
+import { TREASURE_TEXT as TEXT } from '../../data/treasure.js';
+
+const TRIES = 300;
+const STEP = { right: [1, 0], left: [-1, 0], up: [0, 1], down: [0, -1] };
+const ACROSS = ['right', 'left'], UPWARDS = ['up', 'down'];
+const SLOPES = [-2, -1, 1, 2];
+const MOST_T = 4; // a line crosses the y-axis no farther out than this
+
+export const same = (a, b) => a.x === b.x && a.y === b.y;
+
+/** Draws until `fits`; after TRIES the last draw is taken, so a round always comes about. */
+function drawn(make, fits) {
+    let made = make();
+    for (let tries = 1; tries < TRIES && !fits(made); tries++) made = make();
+    return made;
+}
+
+/** Steps that can be gone from `from` in `direction` without leaving the grid. */
+function room(grid, from, direction) {
+    const [dx, dy] = STEP[direction];
+    if (dx) return dx > 0 ? grid.toX - from.x : from.x - grid.fromX;
+    return dy > 0 ? grid.toY - from.y : from.y - grid.fromY;
+}
+
+function walk(random, grid, start, count, most) {
+    const legs = [], way = [start];
+    let here = start, sideways = random() < 0.5;
+    for (let leg = 0; leg < count; leg++, sideways = !sideways) {
+        const open = (sideways ? ACROSS : UPWARDS).filter((direction) => room(grid, here, direction) > 0);
+        if (open.length === 0) break;
+        const direction = pick(random, open), steps = integer(random, 1, Math.min(most, room(grid, here, direction)));
+        here = { x: here.x + STEP[direction][0] * steps, y: here.y + STEP[direction][1] * steps };
+        legs.push({ direction, steps });
+        way.push(here);
+    }
+    return { legs, way, at: here };
+}
+
+/**
+ * Is this a way as the game wants it? It has `count` legs and ends away from its start both across and upwards and by
+ * different amounts, so that mixing up left and right, or two numbers, digs in another place; and never at a place in `taken`.
+ */
+export function soundWay({ start, legs, at }, count, taken) {
+    const x = at.x - start.x, y = at.y - start.y;
+    const unlike = legs.every((leg, index) => index === 0 || leg.steps !== legs[index - 1].steps);
+    return legs.length === count && unlike && x !== 0 && y !== 0 && Math.abs(x) !== Math.abs(y) && !taken.some((place) => same(place, at));
+}
+
+/** A way of `count` legs from `start`; sound (soundWay) unless the map left no such way – the round then starts anew. */
+export function wayClue(random, { grid, start, mark, count, most, taken }) {
+    const { legs, way, at } = drawn(() => walk(random, grid, start, count, most), (made) => soundWay({ start, ...made }, count, taken));
+    return {
+        kind: 'way', start, mark: mark.id, legs, at, way,
+        note: { title: TEXT.start(mark.at), lines: legs.map((leg) => TEXT.leg(leg.steps, leg.direction)) },
+    };
+}
+
+const cornered = ({ x, y }) => [{ x: 0, y: 0 }, { x, y: 0 }, { x, y }];
+
+/** A point (x|y) for which `fits` holds (the round counts how many easy ones it has had). */
+export function pointClue(random, { grid, fits }) {
+    const at = drawn(() => ({ x: integer(random, grid.fromX, grid.toX), y: integer(random, grid.fromY, grid.toY) }), fits);
+    return {
+        kind: 'point', start: null, mark: null, legs: null, at, way: cornered(at),
+        note: { title: TEXT.pointAsk, lines: [TEXT.point(at.x, at.y)] },
+        why: TEXT.pointWhy(at.x, at.y),
+    };
+}
+
+/** A line y = m · x + t and an x: the treasure lies at the point of the line there. */
+export function lineClue(random, { grid, fits }) {
+    const make = () => { // from the point to the line, so the point always lies on the map
+        const m = pick(random, SLOPES), x = integer(random, grid.fromX, grid.toX), y = integer(random, grid.fromY, grid.toY);
+        return { m, t: y - m * x, x, y };
+    };
+    const { m, t, x, y } = drawn(make, (made) => Math.abs(made.t) <= MOST_T && made.x !== 0 && fits(made));
+    return {
+        kind: 'line', start: null, mark: null, legs: null, line: { m, t }, at: { x, y }, way: cornered({ x, y }),
+        note: { title: TEXT.lineAsk, lines: [TEXT.line(m, t), TEXT.lineAt(x)] },
+        why: TEXT.lineWhy(m, t, x, y),
+    };
+}

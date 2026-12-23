@@ -1,0 +1,97 @@
+// "Schatzkarte" screen: a slip of paper says where the treasure lies, the child puts its mark on the map (a tap, a slide,
+// or the arrow keys) and digs with the button. After the dig the right way is drawn; then the next slip comes.
+import './treasure.css';
+import { pause, READ_MISSED, READ_RIGHT } from '../../pause.js';
+import { pick as oneOf } from '../../tasks/chance.js';
+import { closed } from '../../storage/learned.js';
+import { TREASURE_FLAG, TREASURE_TEXT as TEXT } from '../../data/treasure.js';
+import { CLUES, NEEDED, bandFor, isRight, isWon, newRound, slip } from './rules.js';
+import { createBoard, fitOf } from './board.js';
+import { iconImage } from './icons.js';
+
+const KEYS = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+
+export const options = { grows: true };
+
+export function start(stage, { friend, grade, random, say, finish, teach }) {
+    const screen = document.createElement('div');
+    screen.className = 'treasure';
+    screen.innerHTML = `
+        <div class="treasure-dots" aria-hidden="true"></div>
+        <div class="treasure-note"><p class="treasure-title"></p><ol class="treasure-steps"></ol></div>
+        <div class="treasure-map" tabindex="0"></div>
+        <button type="button" class="treasure-dig" disabled>${TEXT.dig}</button>`;
+    const $ = (selector) => screen.querySelector(selector);
+    const dots = Array.from({ length: CLUES }, () => $('.treasure-dots').appendChild(document.createElement('span')));
+    const [title, steps, map, dig] = [$('.treasure-title'), $('.treasure-steps'), $('.treasure-map'), $('.treasure-dig')];
+    const lined = (lines) => steps.replaceChildren(...lines.map((line) => Object.assign(document.createElement('li'), { textContent: line })));
+
+    // the slip is as high as its longest clue and the dragon's line stands, before the map is measured: so the map keeps its
+    // size through the round
+    const band = bandFor(grade, closed());
+    screen.classList.toggle('treasure-points', band.kind !== 'way');
+    title.innerHTML = `${band.kind === 'way' ? iconImage(TREASURE_FLAG.id) : ''}<span>\u00a0</span>`;
+    lined(Array(band.kind === 'way' ? Math.max(...band.legs) : band.lines > 0 ? 2 : 1).fill('\u00a0'));
+    stage.append(screen);
+    say(TEXT.first(NEEDED, CLUES));
+    $('.treasure-note').style.minHeight = `${$('.treasure-note').offsetHeight}px`;
+    map.focus({ preventScroll: true }); // the arrow keys work at once
+    const round = newRound({ grade, random, closed: closed(), fit: fitOf({ width: map.clientWidth, height: map.clientHeight }) });
+
+
+    let current = 0, found = 0, picked = null, locked = false;
+    const coins = [];
+    const board = createBoard(map, round.grid, round.marks, (spot) => {
+        if (locked) return;
+        picked = spot;
+        board.show({ pick: spot });
+        dig.disabled = false;
+        teach.point(dig, TEXT.teachDig);
+    });
+
+    function show() {
+        const clue = round.clues[current];
+        [picked, locked, dig.disabled] = [null, false, true];
+        title.innerHTML = clue.mark ? `${iconImage(clue.mark)}<span></span>` : '<span></span>';
+        title.lastChild.textContent = clue.note.title;
+        lined(clue.note.lines);
+        board.show({ pick: null, holes: [], trace: null, coins: [...coins], flag: clue.mark === 'flag' ? clue.start : null });
+        say(current === 0 ? TEXT.first(NEEDED, CLUES) : TEXT.next(current + 1, CLUES));
+        teach.point(map, TEXT.teach);
+    }
+
+    function digHere() {
+        if (locked || !picked) return;
+        const clue = round.clues[current], right = isRight(clue, picked);
+        [locked, dig.disabled] = [true, true];
+        if (right) found += 1;
+        if (right) teach.done();
+        else teach.point(null);
+        dots[current].className = right ? 'right' : 'wrong';
+        coins.push(clue.at);
+        board.show({ pick: null, holes: right ? [] : [picked], trace: clue.way, coins: [...coins] });
+        const hint = TEXT[slip(clue, picked)];
+        say(right ? oneOf(random, TEXT.found) : hint ?? clue.why ?? TEXT.missed);
+        pause(screen, right ? READ_RIGHT : READ_MISSED, next);
+    }
+
+    function next() {
+        current += 1;
+        if (current < CLUES) return show();
+        const won = isWon(found);
+        finish(won, won ? undefined : TEXT.lost(found, CLUES, friend.name, NEEDED));
+    }
+
+    dig.addEventListener('click', digHere);
+    map.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') return digHere();
+        const step = KEYS[event.key];
+        if (!step || locked) return;
+        event.preventDefault();
+        picked = board.beside(picked ?? round.clues[current].start ?? { x: 0, y: 0 }, ...step);
+        board.show({ pick: picked });
+        dig.disabled = false;
+    });
+
+    show();
+}

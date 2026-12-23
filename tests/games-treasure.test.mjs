@@ -1,0 +1,212 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CLUES, LEAST, NEEDED, bandFor, gridOf, isRight, isWon, newRound, slip } from '../src/games/treasure/rules.js';
+import { TREASURE_BANDS, TREASURE_MARKS, TREASURE_TEXT } from '../src/data/treasure.js';
+import { topicsOf } from '../src/tasks/topics.js';
+import { seeded } from './seeded.mjs';
+
+const GRADES = [1, 2, 3, 4, 5, 6, 7, 8, 10, 13];
+const NO_MINUS = ['math:negativeSums'];
+const STEP = { right: [1, 0], left: [-1, 0], up: [0, 1], down: [0, -1] };
+const inGrid = (grid, { x, y }) => x >= grid.fromX && x <= grid.toX && y >= grid.fromY && y <= grid.toY;
+const rounds = (grade, count = 150, more = {}) => Array.from({ length: count }, (_, seed) => newRound({ grade, random: seeded(seed * 31 + grade), ...more }));
+
+test('the bands: every one names its place in the curriculum, and Grundschule is asked ways only', () => {
+    for (const band of TREASURE_BANDS) assert.match(band.source, /^LehrplanPLUS (Grundschule|Gymnasium) M\d/, `${band.fromGrade}`);
+    assert.deepEqual(TREASURE_BANDS.map((band) => band.fromGrade), [...TREASURE_BANDS.map((band) => band.fromGrade)].sort((a, b) => a - b));
+    for (const grade of [1, 2, 3, 4]) assert.equal(bandFor(grade).kind, 'way');
+    for (const grade of [5, 6, 9, 13]) assert.equal(bandFor(grade).kind, 'point');
+    assert.equal(bandFor(0).fromGrade, 1);
+});
+
+test('a band that waits for a topic names one of its own grade, so the class can be asked about it', () => {
+    const waiting = TREASURE_BANDS.filter((band) => band.needs);
+    assert.equal(waiting.length, 2);
+    for (const band of waiting) assert.ok(topicsOf('math', band.fromGrade).some((topic) => topic.id === band.needs), band.needs);
+    assert.equal(bandFor(8, ['math:functionValue']).lines, 0, 'no lines before the class has had them');
+    assert.equal(bandFor(8).lines, 0.5);
+    assert.equal(bandFor(9, []).lines, 0.5);
+});
+
+test('on the smallest map too every way is sound: no round keeps a way the generator gave up on', () => {
+    for (const grade of [1, 2, 3, 4]) {
+        for (const round of rounds(grade, 2500, { fit: { across: 5, up: 5 } })) {
+            assert.equal(new Set(round.clues.map((clue) => `${clue.at.x}|${clue.at.y}`)).size, CLUES);
+            for (const clue of round.clues) {
+                const [x, y] = [clue.at.x - clue.start.x, clue.at.y - clue.start.y];
+                assert.ok(x !== 0 && y !== 0 && Math.abs(x) !== Math.abs(y) && bandFor(grade).legs.includes(clue.legs.length));
+                assert.ok(!round.marks.some((mark) => mark.x === clue.at.x && mark.y === clue.at.y));
+            }
+        }
+    }
+});
+
+test('numbers below zero come in grade 5 only when the class has had them, from grade 6 always', () => {
+    assert.equal(bandFor(5, NO_MINUS).from, 0);
+    assert.equal(bandFor(5).from, -3);
+    assert.equal(bandFor(6).from, -3);
+    assert.equal(gridOf(bandFor(5, NO_MINUS)).toX, 6);
+    assert.deepEqual(gridOf(bandFor(6)), { fromX: -3, toX: 3, fromY: -3, toY: 3, axes: true });
+});
+
+test('a round has its clues, every treasure lies on the map and no two in one place', () => {
+    for (const grade of GRADES) {
+        for (const round of rounds(grade)) {
+            assert.equal(round.clues.length, CLUES);
+            for (const clue of round.clues) assert.ok(inGrid(round.grid, clue.at), `grade ${grade}`);
+            assert.equal(new Set(round.clues.map((clue) => `${clue.at.x}|${clue.at.y}`)).size, CLUES, `grade ${grade}`);
+        }
+    }
+});
+
+test('a way: its legs lead from the start to the treasure without leaving the map', () => {
+    for (const grade of [1, 2, 3, 4]) {
+        const band = bandFor(grade);
+        for (const round of rounds(grade)) {
+            for (const clue of round.clues) {
+                assert.ok(band.legs.includes(clue.legs.length));
+                let here = clue.start;
+                clue.legs.forEach((leg, index) => {
+                    assert.ok(leg.steps >= 1 && leg.steps <= band.most);
+                    here = { x: here.x + STEP[leg.direction][0] * leg.steps, y: here.y + STEP[leg.direction][1] * leg.steps };
+                    assert.ok(inGrid(round.grid, here));
+                    assert.deepEqual(clue.way[index + 1], here);
+                    if (index > 0) assert.notEqual(STEP[leg.direction][0] === 0, STEP[clue.legs[index - 1].direction][0] === 0, 'a leg turns a corner');
+                });
+                assert.deepEqual(here, clue.at);
+                assert.equal(clue.note.lines.length, clue.legs.length);
+            }
+        }
+    }
+});
+
+test('a way ends where a mixed-up reading does not: away from the start both ways, and by different amounts', () => {
+    for (const grade of [1, 2, 3, 4]) {
+        for (const round of rounds(grade)) {
+            for (const clue of round.clues) {
+                const [x, y] = [clue.at.x - clue.start.x, clue.at.y - clue.start.y];
+                assert.ok(x !== 0 && y !== 0 && Math.abs(x) !== Math.abs(y), `grade ${grade}: ${JSON.stringify(clue.legs)}`);
+            }
+        }
+    }
+});
+
+test('grades 1 and 2: the flag stands where the last treasure lay; grades 3 and 4: a way starts at a landmark of the plan', () => {
+    for (const round of [...rounds(1), ...rounds(2)]) {
+        assert.equal(round.marks.length, 0);
+        round.clues.forEach((clue, index) => {
+            assert.equal(clue.mark, 'flag');
+            if (index > 0) assert.deepEqual(clue.start, round.clues[index - 1].at);
+        });
+    }
+    for (const round of [...rounds(3), ...rounds(4), ...rounds(3, 300, { fit: { across: 5, up: 5 } })]) {
+        assert.equal(round.marks.length, 3);
+        for (const mark of round.marks) {
+            for (const other of round.marks) assert.ok(mark === other || Math.abs(mark.x - other.x) > 1 || Math.abs(mark.y - other.y) > 1, 'landmarks stand apart');
+        }
+        round.clues.forEach((clue, index) => {
+            const mark = round.marks.find((each) => each.id === clue.mark);
+            assert.deepEqual(clue.start, { x: mark.x, y: mark.y });
+            assert.ok(TREASURE_MARKS.some((each) => each.id === mark.id) && clue.note.title.endsWith(mark.at));
+            assert.ok(!round.marks.some((each) => each.x === clue.at.x && each.y === clue.at.y), 'no treasure under a landmark');
+            if (index > 0) assert.notEqual(clue.mark, round.clues[index - 1].mark, 'the next way starts somewhere else');
+        });
+    }
+});
+
+test('points: never the origin, few easy ones, and where numbers below zero are asked most points have one', () => {
+    for (const [grade, closed] of [[5, NO_MINUS], [5, []], [6, []], [8, []], [12, []]]) {
+        for (const round of rounds(grade, 150, { closed })) {
+            const at = round.clues.map((clue) => clue.at);
+            assert.ok(!at.some(({ x, y }) => x === 0 && y === 0));
+            assert.ok(at.filter(({ x, y }) => x === y).length <= 1);
+            assert.ok(at.filter(({ y }) => y === 0).length <= 1 && at.filter(({ x }) => x === 0).length <= 1);
+            if (round.grid.fromX < 0) assert.ok(at.filter(({ x, y }) => x < 0 || y < 0).length >= CLUES - 2);
+            for (const clue of round.clues) assert.deepEqual(clue.way, [{ x: 0, y: 0 }, { x: clue.at.x, y: 0 }, clue.at]);
+        }
+    }
+});
+
+test('lines come from grade 8: the treasure lies on the line at the x that is named', () => {
+    assert.ok(!rounds(7).some((round) => round.clues.some((clue) => clue.kind === 'line')));
+    const lines = rounds(8).flatMap((round) => round.clues.filter((clue) => clue.kind === 'line'));
+    assert.ok(lines.length > 300);
+    for (const clue of lines) {
+        const { m, t } = clue.line;
+        assert.equal(clue.at.y, m * clue.at.x + t);
+        assert.ok(clue.at.x !== 0 && Math.abs(t) <= 4 && [-2, -1, 1, 2].includes(m));
+        assert.equal(clue.note.lines[0], TREASURE_TEXT.line(m, t));
+        assert.equal(clue.note.lines[1], TREASURE_TEXT.lineAt(clue.at.x));
+    }
+});
+
+test('a small window gets a smaller map, and no clue leaves it', () => {
+    for (const grade of GRADES) {
+        for (const fit of [{ across: 5, up: 5 }, { across: 3, up: 2 }, { across: 5, up: 7 }, { across: 7, up: 5 }]) {
+            for (const round of rounds(grade, 60, { fit })) {
+                const { grid } = round, wide = grid.toX - grid.fromX + 1, high = grid.toY - grid.fromY + 1;
+                assert.ok(wide <= Math.max(LEAST, fit.across) && high <= Math.max(LEAST, fit.up) && wide >= LEAST && high >= LEAST);
+                assert.ok(!grid.axes || inGrid(grid, { x: 0, y: 0 }));
+                for (const clue of round.clues) for (const corner of clue.way) assert.ok(inGrid(grid, corner), `grade ${grade}`);
+                assert.equal(new Set(round.clues.map((clue) => `${clue.at.x}|${clue.at.y}`)).size, CLUES);
+            }
+        }
+    }
+});
+
+test('the words: steps in singular and plural, a real minus sign, lines without a needless 1 or 0', () => {
+    assert.equal(TREASURE_TEXT.leg(1, 'left'), '1 Schritt nach links');
+    assert.equal(TREASURE_TEXT.leg(3, 'up'), '3 Schritte nach oben');
+    assert.equal(TREASURE_TEXT.point(-2, 3), '(−2|3)');
+    assert.equal(TREASURE_TEXT.line(1, 2), 'y = x + 2');
+    assert.equal(TREASURE_TEXT.line(-1, -1), 'y = −x − 1');
+    assert.equal(TREASURE_TEXT.line(2, 0), 'y = 2 · x');
+    assert.equal(TREASURE_TEXT.line(-2, 3), 'y = −2 · x + 3');
+    assert.equal(TREASURE_TEXT.lineWhy(2, -1, -1, -3), 'y = 2 · (−1) − 1 = −3. Der Schatz liegt bei (−1|−3).');
+    assert.equal(TREASURE_TEXT.pointWhy(0, -2), 'Erst gar nicht zur Seite, dann 2 nach unten.');
+    assert.equal(TREASURE_TEXT.pointWhy(-3, 1), 'Erst 3 nach links, dann 1 nach oben.');
+});
+
+test('a dig is right at the treasure only; a wrong one tells what went wrong when it can', () => {
+    const point = rounds(6, 1)[0].clues.find((clue) => clue.at.x !== clue.at.y && Math.abs(clue.at.x) !== Math.abs(clue.at.y));
+    assert.ok(isRight(point, { ...point.at }));
+    assert.ok(!isRight(point, { x: point.at.y, y: point.at.x }));
+    assert.equal(slip(point, { x: point.at.y, y: point.at.x }), 'swapped');
+    assert.equal(slip(point, { x: -point.at.x, y: point.at.y }), point.at.x === 0 ? null : 'sign');
+    assert.equal(slip(point, { x: point.at.x + 1, y: point.at.y }), null);
+    const way = rounds(2, 1)[0].clues[0], [x, y] = [way.at.x - way.start.x, way.at.y - way.start.y];
+    assert.equal(slip(way, { x: way.start.x - x, y: way.start.y + y }), 'mirrored');
+    assert.equal(slip(way, { x: way.start.x + y, y: way.start.y + x }), null);
+});
+
+test('six of eight win', () => {
+    assert.ok(isWon(NEEDED) && isWon(CLUES) && !isWon(NEEDED - 1));
+    assert.equal(NEEDED, 6);
+});
+
+test('the same chance gives the same round', () => {
+    for (const grade of GRADES) assert.deepEqual(newRound({ grade, random: seeded(5) }), newRound({ grade, random: seeded(5) }));
+});
+
+// Children with one fixed mistake, and one that digs anywhere (devlog/tools/small-phones/treasure-table.mjs has the whole table).
+test('nobody wins by one fixed mistake or by digging anywhere', () => {
+    const TURNED = { right: 'left', left: 'right', up: 'up', down: 'down' };
+    const gone = (start, legs) => legs.reduce((here, leg) => ({ x: here.x + STEP[leg.direction][0] * leg.steps, y: here.y + STEP[leg.direction][1] * leg.steps }), start);
+    const children = {
+        swap: (clue) => (clue.legs ? gone(clue.start, clue.legs.map((leg, index) => ({ ...leg, steps: clue.legs[index < 2 ? 1 - index : index].steps }))) : { x: clue.at.y, y: clue.at.x }),
+        mirror: (clue) => (clue.legs ? gone(clue.start, clue.legs.map((leg) => ({ ...leg, direction: TURNED[leg.direction] }))) : { x: -clue.at.x, y: clue.at.y }),
+        one: (clue) => (clue.legs ? gone(clue.start, clue.legs.slice(0, 1)) : { x: clue.at.x, y: 0 }),
+        short: (clue) => (clue.legs ? gone(clue.start, clue.legs.map((leg) => ({ ...leg, steps: leg.steps - 1 }))) : { x: clue.at.x - Math.sign(clue.at.x), y: clue.at.y - Math.sign(clue.at.y) }),
+        anywhere: (clue, grid, random) => ({ x: grid.fromX + Math.floor(random() * (grid.toX - grid.fromX + 1)), y: grid.fromY + Math.floor(random() * (grid.toY - grid.fromY + 1)) }),
+    };
+    for (const grade of GRADES) {
+        rounds(grade, 300).forEach((round, seed) => {
+            const random = seeded(seed + 1000);
+            for (const [name, child] of Object.entries(children)) {
+                const right = round.clues.filter((clue) => isRight(clue, child(clue, round.grid, random))).length;
+                assert.ok(right < NEEDED - 1, `${name} in grade ${grade}: ${right} right`);
+            }
+        });
+    }
+    for (const round of rounds(6, 300)) assert.ok(round.clues.filter((clue) => clue.at.x >= 0 && clue.at.y >= 0).length < NEEDED - 1, 'overlooking every minus');
+});
