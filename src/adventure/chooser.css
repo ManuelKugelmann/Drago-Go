@@ -7,18 +7,19 @@
     gap: 10px;
     width: 100%;
     min-height: 48px;
-    margin: 0;
+    margin: 0 auto;
     padding: 4px 12px;
-    border: 2px dashed rgb(255 255 255 / 0.3);
+    border: 2px dashed rgb(58 36 24 / 0.5);
     border-radius: 14px;
     background: none;
-    color: var(--text, #f4f7f8);
+    color: var(--ink);
     font: inherit;
     text-align: left;
 }
 .chooser-map-open {
-    border: 3px solid var(--accent, #ffb347);
-    background: var(--surface, #123a4a);
+    border: 3px solid var(--ink);
+    background: var(--accent) padding-box;
+    border-image: var(--frame-key-pick);
 }
 .chooser-pieces {
     flex: none;
@@ -26,21 +27,17 @@
     grid-template-columns: repeat(3, 1fr);
     line-height: 1;
 }
-.chooser-pieces i {
-    font-style: normal;
-    color: rgb(255 255 255 / 0.25);
-}
-.chooser-pieces .chooser-piece-found { color: #ffd65c; }
+.chooser-pieces { color: #c97a10; }
 .chooser-map .chooser-words b { font-size: 0.95rem; }
 .chooser-can {
-    margin: 0;
+    margin: 0 auto;
     font-size: 0.95rem;
 }
 .chooser-strip {
     position: relative;
     display: grid;
     gap: 10px;
-    margin: 0;
+    margin: 0 auto;
     padding: 4px 0 12px;
     list-style: none;
 }
@@ -51,7 +48,7 @@
     top: 30px;
     bottom: 40px;
     left: 39px;
-    border-left: 4px dotted rgb(255 255 255 / 0.35);
+    border-left: 4px dotted rgb(58 36 24 / 0.5);
 }
 .chooser-strip li {
     position: relative; /* over the dotted way, which shows in the gaps */
@@ -65,33 +62,34 @@
     min-height: 72px;
     margin: 0;
     padding: 8px 12px;
-    border: 3px solid transparent;
+    border: 3px solid var(--ink);
     border-radius: 18px;
-    background: var(--surface, #123a4a);
-    color: var(--text, #f4f7f8);
+    background: var(--paper) padding-box;
+    color: var(--ink);
     font: inherit;
     text-align: left;
+    border-image: var(--frame-key);
 }
-.chooser-next { border-color: var(--accent, #ffb347); }
-.chooser-place:disabled { opacity: 0.6; }
+.chooser-next { border-image: var(--frame-key-pick); background: var(--accent) padding-box; }
+.chooser-place:disabled { border-image: var(--frame-key-dim); background: #d8cfc0 padding-box; opacity: 1; }
 .chooser-spot {
     flex: none;
     display: grid;
     place-items: center;
     width: 52px;
     height: 52px;
-    border: 3px solid rgb(255 255 255 / 0.85);
+    border: 2px solid var(--ink);
     border-radius: 50%;
-    background: var(--spot, #5f7f8a);
-    color: #10242c;
+    background: var(--spot, #c9bda9);
+    color: var(--ink);
     font-weight: 700;
     font-size: 1.3rem;
 }
-.chooser-place[data-theme='island'] { --spot: linear-gradient(#7ccf74 55%, #ecd9a0 55% 75%, #78c6d8 75%); }
-.chooser-place[data-theme='cave'] { --spot: linear-gradient(#77718a 60%, #2a7f95 60%); }
-.chooser-place[data-theme='forest'] { --spot: linear-gradient(#3f8650 45%, #6fae5c 45%); }
-.chooser-place[data-theme='snow'] { --spot: linear-gradient(#f4f8fb 65%, #5b8fb0 65%); }
-.chooser-place[data-theme='cave'] .chooser-spot { color: #ffffff; }
+.chooser-place:enabled .chooser-spot { color: #ffffff; text-shadow: 0 0 3px var(--ink), 0 0 3px var(--ink), 0 1px 4px var(--ink); }
+.chooser-place[data-theme='island'] { --spot: url(/art/adventure/berry-bush.webp) 50% 60% / 40px no-repeat, url(/art/adventure/ground-island-floor.webp) center / 90px, #7ccf74; }
+.chooser-place[data-theme='cave'] { --spot: url(/art/adventure/cave-crystal-violet.webp) 50% 50% / 34px no-repeat, url(/art/adventure/ground-cave-floor.webp) center / 90px, #77718a; }
+.chooser-place[data-theme='forest'] { --spot: url(/art/adventure/spot-leaf-tangle.webp) 50% 60% / 44px no-repeat, url(/art/adventure/ground-forest-floor.webp) center / 90px, #3f8650; }
+.chooser-place[data-theme='snow'] { --spot: url(/art/adventure/snow-fir.webp) 50% 40% / 32px no-repeat, url(/art/adventure/ground-snow-low.webp) center / 90px, #8fb4cc; }
 .chooser-words {
     flex: 1;
     display: grid;
@@ -99,8 +97,8 @@
     min-width: 0;
 }
 .chooser-words b { font-size: 1.05rem; line-height: 1.2; overflow-wrap: anywhere; hyphens: manual; }
-.chooser-words small { color: var(--muted, #9fbcc2); font-size: 14px; }
-.chooser-next .chooser-words small { color: var(--accent, #ffb347); }
+.chooser-words small { color: var(--soft-ink); font-size: 14px; }
+:is(.chooser-next, .chooser-map) .chooser-words small { color: var(--ink); }
 .chooser-crystal { flex: none; font-size: 1.4rem; }
 /* a small phone: all six places still fit without scrolling */
 @media (max-height: 660px) {

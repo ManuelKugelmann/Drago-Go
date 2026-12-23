@@ -2,6 +2,7 @@
 // crystals it found, and where to go next. Places not reached yet stay hidden.
 import './chooser.css';
 import { ABILITIES } from '../data/abilities.js';
+import { kitMark } from '../kit/kit.js';
 
 const element = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -22,11 +23,13 @@ function starMap(map, crystals, places, leave) {
     const row = element(map?.open ? 'button' : 'div', `chooser-map${map?.open ? ' chooser-map-open' : ''}`);
     const stars = element('span', 'chooser-pieces');
     stars.setAttribute('aria-hidden', 'true');
-    for (let n = 0; n < (map?.total ?? 0); n++) stars.append(element('i', n < map.pieces ? 'chooser-piece-found' : '', '★'));
+    if (map) stars.innerHTML = kitMark('star', '★').repeat(map.pieces) + kitMark('star-empty', '☆').repeat(map.total - map.pieces);
     const words = element('span', 'chooser-words');
     const first = !map ? 'Wohin soll es gehen?' : !map.open ? `Sternenkarte: ${map.pieces} von ${map.total} Stücken`
         : map.begun ? `${map.name}: Weiter geht es!` : map.finished ? `${map.name}: Nochmal spielen?` : `Die Sternenkarte ist fertig! Auf zum Sternen\u00adgipfel!`;
-    words.append(element('b', '', first), element('small', '', `✨ ${crystals} von ${places} Glitzerkristallen`));
+    const found = element('small', '', ` ${crystals} von ${places} Glitzerkristallen`);
+    found.insertAdjacentHTML('afterbegin', kitMark('crystal', '✨'));
+    words.append(element('b', '', first), found);
     row.append(stars, words);
     if (map?.open) {
         row.type = 'button';
@@ -69,7 +72,8 @@ export function chooseLevel(places, friend, map) {
             words.append(element('b', '', place.open ? (place.parts ?? place.name).replaceAll('|', '\u00ad') : '???'), element('small', '', about(place)));
             button.append(spot, words);
             if (place.crystal) {
-                const crystal = element('span', 'chooser-crystal', '✨');
+                const crystal = element('span', 'chooser-crystal');
+                crystal.innerHTML = kitMark('crystal', '✨');
                 crystal.setAttribute('aria-label', 'Glitzerkristall gefunden');
                 button.append(crystal);
             }

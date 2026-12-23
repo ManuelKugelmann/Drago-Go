@@ -3,6 +3,7 @@
 import '../base/world/bubbles.css';
 import './encounter.css';
 import { throwBerry, showHearts, middleOf } from '../base/feeding.js';
+import { loadThings } from '../base/painted.js';
 import { fitWords, wishBubbles } from '../base/world/bubbles.js';
 import { START_FOOD, useFood } from '../care/food.js';
 import { ABILITIES } from '../data/abilities.js';
@@ -48,6 +49,7 @@ const one = (list) => list[Math.floor(Math.random() * list.length)];
  * dragon's own home is shown. flat: the map has found the phone slow – no place in depth.
  */
 export async function startEncounter(dragon, { first = false, scene = dragon.category, returning = false, flat = false } = {}) {
+    loadThings(); // the wishes come a little later: their pictures are there by then
     const [grade, cameraWanted, basket] = await Promise.all([load('grade', 1), load('encounterCamera', false), load('food', START_FOOD)]);
     const id = [FORCED_PLACE, scene].find((each) => SCENES[each]) ?? 'meadow';
     return new Promise((done) => {
@@ -68,7 +70,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                     <h2></h2>
                     <p class="encounter-category"></p>
                 </div>
-                <button type="button" class="encounter-camera secondary" aria-pressed="false" aria-label="Kamera als Hintergrund" hidden>📷</button>
+                <button type="button" class="encounter-camera secondary" aria-pressed="false" aria-label="Kamera als Hintergrund" hidden>${kitMark('camera', '📷')}</button>
                 <button type="button" class="encounter-close secondary">Später</button>
             </div>
             <div class="world-bubble encounter-bubble"><p class="world-says" role="status"></p><p class="encounter-stars"></p></div>

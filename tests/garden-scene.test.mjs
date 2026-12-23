@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
 import { SCENE, STEPS } from '../src/data/garden.js';
+import { GARDEN_ART } from '../src/data/gardenArt.js';
 import { BEHIND, FRONT_SPEED, PLANTS, drawnLayers } from '../src/garden/landscape.js';
 import { SHAPES, sceneSvg } from '../src/garden/scene.js';
 
@@ -37,6 +39,25 @@ test('wild places take painted plants when their pictures are there, and none ar
     assert.ok(!sceneSvg({ done: {} }).includes('<image'));
     assert.ok(sound(sceneSvg({ done: {} }, art)) && sceneSvg({ done: {} }, art).includes('href="art/bush.webp"'));
     assert.ok(!sceneSvg(all(0), art).includes('<image'));
+});
+
+test('every finished step takes its painted picture when it is there, keeps its shadow, and lies where it is drawn', () => {
+    const thing = (step, look) => `things/${step}-${look}.webp`;
+    for (const look of [0, 1, 2]) {
+        const svg = sceneSvg(all(look), undefined, thing);
+        assert.ok(sound(svg));
+        for (const step of STEPS) assert.ok(svg.includes(`href="${thing(step.id, step.looks[look].id)}"`), step.id);
+    }
+    const svg = sceneSvg(all(0), undefined, thing);
+    assert.ok(svg.includes('<ellipse'));
+    for (const id of ['ladder', 'house', 'swing', 'flag']) assert.ok(svg.indexOf(`things/${id}-`) > svg.indexOf('things/tree-'), `${id} is not hidden by the crown`);
+    assert.deepEqual(Object.keys(GARDEN_ART).sort(), STEPS.map((step) => step.id).sort());
+    for (const [id, [x, y, width, height]] of Object.entries(GARDEN_ART)) assert.ok(width > 20 && height > 20 && x < 0 && x + width > 0 && y < 0, id);
+});
+
+test('there is a picture for every look, and no picture without one', () => {
+    const files = readdirSync(new URL('../public/art/garden/things/', import.meta.url)).sort();
+    assert.deepEqual(files, STEPS.flatMap((step) => step.looks.map((look) => `${step.id}-${look.id}.webp`)).sort());
 });
 
 test('every layer of the landscape has a drawing to fall back on, and far ones move less', () => {

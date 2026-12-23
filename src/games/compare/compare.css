@@ -28,9 +28,10 @@
     justify-content: center;
     gap: 4px;
     border-radius: 24px;
-    background: var(--surface, #123a4a);
-    color: var(--text, #f3f7f4);
-    border: 3px solid rgb(255 255 255 / 0.12);
+    background: var(--paper) padding-box;
+    color: var(--ink);
+    border: 3px solid var(--ink);
+    border-image: var(--frame-key);
 }
 
 .compare-text { font-size: clamp(28px, 9vw, 40px); }
@@ -39,13 +40,15 @@
     min-height: 1.3em;
     font-size: clamp(18px, 5vw, 22px);
     font-weight: 400;
-    color: var(--muted, #9fbcc2);
+    color: var(--soft-ink);
 }
 
-.compare-term.picked { border-color: var(--muted, #9fbcc2); }
-.compare-term.larger { border-color: #5fd08f; }
+.compare-term.picked { border-image: var(--frame-key-dim); background: #d8cfc0 padding-box; }
+.compare-term.larger { border-image: var(--frame-key-good); background: #b5dc9a padding-box; }
+:is(.picked, .larger) > .compare-value { color: var(--ink); }
 
 .compare-or {
     margin: 0;
-    color: var(--muted, #9fbcc2);
+    color: var(--text);
+    text-shadow: var(--rim);
 }

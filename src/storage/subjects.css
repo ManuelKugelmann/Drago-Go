@@ -16,28 +16,30 @@
     align-items: center;
     justify-content: center;
     border-radius: 20px;
+    color: var(--ink);
     font-size: 20px;
     font-weight: 700;
 }
 
 /* always learned: shown, not tappable */
 .subjects-fixed {
-    background: var(--surface, #123a4a);
-    color: var(--muted, #9fbcc2);
+    border: 0 solid transparent;
+    border-image: var(--frame-key-good);
+    background: #b5dc9a padding-box;
 }
 
 .subjects-switch {
-    border: 3px solid transparent;
-    background: var(--surface, #123a4a);
-    color: var(--text, #f3f7f4);
+    border: 3px solid var(--ink);
+    border-image: var(--frame-key);
+    background: var(--paper) padding-box;
 }
 
-.subjects-switch::after { content: '–'; margin-left: 0.35em; }
+.subjects-fixed .kit-mark, .subjects-switch::after { margin-left: 0.35em; }
+.subjects-switch::after { content: '–'; }
 
 .subjects-switch[aria-pressed='true'] {
-    border-color: var(--accent, #ffb347);
-    background: var(--accent, #ffb347);
-    color: var(--accent-text, #2a1a00);
+    border-image: var(--frame-key-pick);
+    background: var(--accent) padding-box;
 }
 
 .subjects-switch[aria-pressed='true']::after { content: '✓'; }

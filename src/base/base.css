@@ -92,8 +92,9 @@
 .base-sign, .base-tag {
     padding: 3px 9px;
     border: 2px solid #3a2418;
+    border-image: url(/art/kit/board.webp) 60 fill / 11px / 1px;
     border-radius: 7px;
-    background: #c1894f;
+    background: #c1894f padding-box;
     color: #2a1608;
     font-size: 14px;
     font-weight: 700;
@@ -146,8 +147,9 @@
     margin: 0;
     padding: 4px 12px;
     border: 3px solid #3a2418;
+    border-image: url(/art/kit/board.webp) 60 fill / 17px / 1px;
     border-radius: 12px;
-    background: #d7a468;
+    background: #d7a468 padding-box;
     font-size: 18px;
     font-weight: 700;
 }
@@ -166,8 +168,9 @@
     margin: 0;
     padding: 8px 14px;
     border: 3px solid #3a2418;
+    border-image: url(/art/kit/board.webp) 60 fill / 17px / 1px;
     border-radius: 12px;
-    background: #d7a468;
+    background: #d7a468 padding-box;
     font-size: 17px;
     font-weight: 700;
     line-height: 1.3;
@@ -195,12 +198,23 @@
     gap: 6px;
 }
 .base-front:has(> .base-shelf) { height: 230px; } /* a dragon with its wishes, or the lanterns to choose from */
+/* the painted ground (scripts/paint-soil.py) over the drawn one; its tufts stand up over the edge */
+.base-front { isolation: isolate; }
+.base-front::before {
+    content: '';
+    position: absolute;
+    inset: -28px 0 0;
+    z-index: -1;
+    background: var(--art, none) top center / 512px 256px repeat-x;
+    pointer-events: none;
+}
 .base-hint {
     margin: auto;
     padding: 10px 16px;
     border: 3px solid #3a2418;
+    border-image: url(/art/kit/board.webp) 60 fill / 17px / 1px;
     border-radius: 12px;
-    background: #d7a468;
+    background: #d7a468 padding-box;
     font-size: 18px;
     font-weight: 700;
     text-align: center;
