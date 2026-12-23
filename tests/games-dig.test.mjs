@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DIG_BANDS, DIG_FINDS, DIG_PLACES, DIG_TEXT } from '../src/data/dig.js';
-import { CHOICES, CLUES, NEEDED, bandFor, borrows, carries, hard, isRight, isWon, keptWith, knownOf, layersOf, mistakes, newRound, quiz, said, seen, shown, snapped } from '../src/games/dig/rules.js';
+import { CHOICES, CLUES, NEEDED, bandFor, borrows, carries, hard, isRight, isWon, keptWith, knownOf, layersOf, leafOf, mistakes, newRound, quiz, said, seen, shown, snapped } from '../src/games/dig/rules.js';
 
 const seeded = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 const GRADES = [[1, []], [2, []], [2, ['math:range']], [3, []], [4, []], [5, ['math:negativeSums']], [5, []], [9, []]];
@@ -161,4 +161,14 @@ test('what is kept on the device: only real finds count, a broken value counts a
     assert.deepEqual(keptWith({ ammonite: true, gone: true }, 'granite'), { ammonite: true, gone: true, granite: true });
     assert.deepEqual(keptWith('broken', 'granite'), { granite: true });
     assert.deepEqual(keptWith({ granite: true }, 'granite'), { granite: true });
+});
+
+test('the shelf: every place\'s board is on one page, the newest find\'s page is found, an unknown place opens the first', () => {
+    for (const fit of [1, 2, 3]) {
+        const pages = [];
+        for (let from = 0; from < DIG_PLACES.length; from += fit) pages.push({ items: DIG_PLACES.slice(from, from + fit) });
+        DIG_PLACES.forEach((place, index) => assert.equal(leafOf(pages, place.id), Math.floor(index / fit), `${place.id} with ${fit} boards a page`));
+        assert.equal(leafOf(pages, undefined), 0);
+        assert.equal(leafOf(pages, 'moon'), 0);
+    }
 });

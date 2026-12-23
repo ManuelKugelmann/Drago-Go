@@ -19,6 +19,8 @@ void main() { gl_Position = vec4(a_at * u_view.xy + u_view.zw, 0.0, 1.0); v_uv =
 // u_table: other colours for the whole painting (colours.js), u_worn: 1 if this dragon wears any. u_tint: turns the colours of this one dragon. u_show: how solid it is.
 // u_eye: where the eye lies in the sheet, px of the painting per sheet (0: no face here); u_mouth: the corner of the mouth, px from the eye;
 // u_jaw: as u_eye, for the mouth that opens; u_gape: x of its corner and of the front lip, px it is open there (0: shut); u_line: y of the line between, a + b t + c t^2 + d t^3
+// u_deep: for a mouth seen from the front, that is shut at both ends: how far below it the chin gives way (0: seen from the side)
+// u_off: the head is taken off: all above the line y = u_off.x + u_off.y x that lies right of x = u_off.z, px from the eye (u_off.w 0: it stays on)
 // u_look: brow, frown, smile, blush (src/data/dragonMoods.js), each moves a small soft spot of the painting. u_shut: how far the lid is down (over 1: no lid), u_lid: where it lies in the sheet
 const FRAGMENT = `#version 300 es
 precision mediump float;
@@ -37,6 +39,8 @@ uniform vec4 u_look;
 uniform highp vec4 u_jaw;
 uniform vec3 u_gape;
 uniform vec4 u_line;
+uniform highp float u_deep;
+uniform vec4 u_off;
 vec3 dressed(vec3 color) { return texture(u_table, min(color, 1.0) * ${((TABLE - 1) / TABLE).toFixed(6)} + ${(0.5 / TABLE).toFixed(6)}).rgb; }${RELIEF_DECLARED}${MARKS_DECLARED}
 in highp vec2 v_uv;
 out vec4 o_color;
@@ -54,17 +58,19 @@ void main() {
         highp vec2 at = (from - u_jaw.xy) * u_jaw.zw;
         float way = (at.x - u_gape.x) / (u_gape.y - u_gape.x), t = clamp(way, 0.0, 1.0), wide = u_gape.y - u_gape.x;
         float below = at.y - (u_line.x + t * (u_line.y + t * (u_line.z + t * u_line.w)));
-        float open = u_gape.z * t * (2.0 - t), deep = 1.1 * wide, line = 0.016 * wide;
+        bool ahead = u_deep > 0.0;
+        float open = u_gape.z * (ahead ? pow(4.0 * t * (1.0 - t), 0.75) : t * (2.0 - t)), deep = ahead ? u_deep : 1.1 * wide, line = 0.016 * wide;
         // seen from the side the gap ends in front, a little rounded, with the line of the far lip
         float front = (u_gape.y - at.x) / wide + 0.05 * (1.0 - pow(abs(2.0 * below / (open + 0.001) - 1.0), 2.0)) - 0.035;
-        if (below > 0.0 && below < deep) {
+        if (ahead) front = 1.0;
+        if (below > 0.0 && below < deep && !(ahead && (way < 0.0 || way > 1.0))) {
             if (way > 1.0) gone = smoothstep(0.02 * wide, 0.035 * wide, below) * (1.0 - smoothstep(0.3 * wide, 0.4 * wide, below)); // the snout keeps its lower rim
             if (way < 1.0 || below > 0.04 * wide) at.y -= below - max(0.0, below - open) * deep / (deep - open);
             from = at / u_jaw.zw + u_jaw.xy;
             float soft = 1.0 - smoothstep(open - line, open, below);
             inside = soft * smoothstep(-0.008, 0.008, front);
             if (way < 1.0) gone = soft * (1.0 - smoothstep(-0.008, 0.008, front));
-            vec2 tongue = vec2((way - 0.6) / 0.29, (below - open) / (0.6 * open + 0.001));
+            vec2 tongue = vec2((way - (ahead ? 0.5 : 0.6)) / 0.29, (below - open) / (0.6 * open + 0.001));
             throat = mix(vec3(0.36, 0.09, 0.15), vec3(0.93, 0.47, 0.5), 1.0 - smoothstep(0.8, 1.0, length(tongue)));
             throat = mix(vec3(0.05, 0.03, 0.05), throat, smoothstep(0.02, 0.035, front));
         }
@@ -75,6 +81,7 @@ void main() {
     if (u_steep > 0.0 && color.a > 0.01) color.rgb = formed(color.rgb / color.a, painted.rgb / painted.a, v_uv, across) * color.a;
     if (u_eye.z > 0.0) color.rgb = mix(color.rgb, vec3(0.98, 0.42, 0.45) * color.a, 0.5 * u_look.w * near(corner - vec2(-48.0, -16.0), vec2(30.0, 20.0)));
     color = mix(color, vec4(throat, 1.0), inside) * (1.0 - gone);
+    if (u_off.w > 0.0) color *= max(smoothstep(-3.0, 3.0, face.y - u_off.x - u_off.y * face.x), 1.0 - smoothstep(-3.0, 3.0, face.x - u_off.z));
     vec2 at = (v_uv - u_lid.xy) / u_lid.zw;
     // on its way down the lid arches over the eyeball, shut it is a line that hangs down
     float bend = mix(-1.1, 0.55, smoothstep(0.55, 0.95, u_shut));
@@ -135,7 +142,7 @@ export function drawer() {
     const at = gl.getAttribLocation(program, 'a_at'), uv = gl.getAttribLocation(program, 'a_uv');
     gl.enableVertexAttribArray(at);
     gl.enableVertexAttribArray(uv);
-    const uniform = Object.fromEntries(['u_view', 'u_table', 'u_worn', 'u_tint', 'u_light', 'u_shut', 'u_lid', 'u_show', 'u_eye', 'u_mouth', 'u_look', 'u_jaw', 'u_gape', 'u_line', ...RELIEF_UNIFORMS, ...MARK_UNIFORMS].map((name) => [name, gl.getUniformLocation(program, name)]));
+    const uniform = Object.fromEntries(['u_view', 'u_table', 'u_worn', 'u_tint', 'u_light', 'u_shut', 'u_lid', 'u_show', 'u_eye', 'u_mouth', 'u_look', 'u_jaw', 'u_gape', 'u_line', 'u_deep', 'u_off', ...RELIEF_UNIFORMS, ...MARK_UNIFORMS].map((name) => [name, gl.getUniformLocation(program, name)]));
     gl.uniform1i(uniform.u_table, 1); // its own place, beside the painting
     gl.uniform1i(uniform.u_heights, 2);
     shared = { canvas, gl, at, uv, uniform,
@@ -200,6 +207,7 @@ export function clean(tool, room) {
 /** Tells the shader of an open mouth, null: shut. */
 export function openJaw({ gl, uniform }, jaw) {
     gl.uniform3fv(uniform.u_gape, jaw ? jaw.gape : [0, 1, 0]);
+    gl.uniform1f(uniform.u_deep, jaw?.deep ?? 0);
     if (jaw) { gl.uniform4fv(uniform.u_jaw, jaw.eye); gl.uniform4fv(uniform.u_line, jaw.line); }
 }
 

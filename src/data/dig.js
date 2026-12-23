@@ -110,6 +110,8 @@ export const DIG_TEXT = {
     shelf: (count) => `Funde (${count})`,
     shelfTitle: (count, all) => `Deine Funde: ${count} von ${all}`,
     shelfShut: 'Weiter graben',
+    leafBack: 'Die Bretter davor',
+    leafOn: 'Die nächsten Bretter',
     unknown: 'Dieser Platz ist noch frei. Grab weiter!',
     shelfEmpty: 'Noch steht nichts im Regal. Grab weiter!',
     lost: (right, all, name) => `${right} von ${all} Funden lagen richtig. ${name} gräbt gern noch einmal mit dir.`,

@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { test } from 'node:test';
+import { BOXES } from '../src/data/dragonArt.js';
+import { FRONT_EYES } from '../src/data/dragonEyes.js';
+import { FRONT_HEADS } from '../src/data/dragonFrontHeads.js';
+import { inPicture, looksAhead, mouthAhead, seatOf, turnedFace } from '../src/dragons/painted/ahead.js';
+import { createMotion, frameOf, letLookAhead, letMorph, lookAt, act, setLook, step } from '../src/dragons/painted/motion.js';
+import { seeded } from '../src/dragons/random.js';
+
+const run = (motion, seconds, each = () => {}) => { for (let t = 0; t < seconds; t += 1 / 60) { step(motion, 1 / 60); each(frameOf(motion)); } return frameOf(motion); };
+const stands = (look) => { const motion = createMotion(look, seeded(3)); letMorph(motion, true); letLookAhead(motion); return motion; };
+
+test('every painted dragon has a head that looks at the child, with its eyes and its mouth in it', () => {
+    for (const species of Object.keys(BOXES)) {
+        assert.ok(looksAhead(species) && existsSync(new URL(`../public/art/dragons/heads/${species}.webp`, import.meta.url)), species);
+        const { skull: [middle, crown, chin, wide], mouth: [left, right, , , , , deep] } = FRONT_HEADS[species];
+        assert.ok(crown < chin && wide > 0.1 && Math.abs(middle - 0.5) < 0.04, species);
+        for (const [x, y] of FRONT_EYES[species]) assert.ok(Math.abs(x - middle) < wide / 2 && y > crown && y < chin, species);
+        assert.ok(left > 0 && right < 1 && right - left > 0.08 && deep > 0.05, species);
+        for (const skin of [false, true]) assert.ok(inPicture(species, FRONT_EYES[species].map(([x, y]) => [x, y]), skin).every((at) => at > 0 && at < 1), species);
+    }
+});
+
+test('its chin sits at the top of the neck, the middle of the face turns and its edge stays', () => {
+    const { skull: [middle, crown, chin, wide] } = FRONT_HEADS.echohorn, seat = seatOf('echohorn', [645, 475]), face = turnedFace('echohorn', [1, 0]);
+    assert.ok(Math.hypot(seat([middle, chin])[0] - 645, seat([middle, chin])[1] - 475) < 60);
+    assert.ok(seat([middle, crown])[1] < 300);
+    assert.ok(face([middle, (crown + chin) / 2])[0] > middle + 0.05 * wide);
+    assert.deepEqual(face([middle + wide / 2, (crown + chin) / 2]), [middle + wide / 2, (crown + chin) / 2]);
+});
+
+test('an open mouth leaves room to the chin', () => {
+    for (const species of Object.keys(FRONT_HEADS)) { const { gape, deep } = mouthAhead(species, 1); assert.ok(gape[2] > 0 && gape[2] < 0.7 * deep, species); }
+    assert.equal(mouthAhead('echohorn', 0).gape[2], 0);
+});
+
+test('a standing dragon turns its face to the child behind a blink, and keeps it there', () => {
+    const motion = stands({ look: 'child' }), seen = [];
+    run(motion, 1, (frame) => seen.push(frame));
+    const change = seen.findIndex((frame) => frame.ahead);
+    assert.ok(change > 3 && change < 30);
+    assert.ok(seen[change].lid > 0.9 && seen[change - 1].lid > 0.9, 'nobody sees two heads');
+    let tilted = 0;
+    run(motion, 20, (frame) => { assert.ok(frame.ahead); tilted = Math.max(tilted, Math.abs(frame.tilt)); });
+    assert.ok(tilted > 0.04 && tilted < 0.1);
+});
+
+test('it turns back to walk, to eat, for a thing and for a finger; one that is not told to stays as it was', () => {
+    for (const other of [(motion) => act(motion, 'walk'), (motion) => act(motion, 'eat'), (motion) => setLook(motion, { look: { x: 0.8, y: 0 } }), (motion) => lookAt(motion, { x: 0.5, y: 0 })]) {
+        const motion = stands({ look: 'child' });
+        run(motion, 1);
+        other(motion);
+        assert.ok(!run(motion, 0.6).ahead);
+    }
+    run(stands({}), 3, (frame) => assert.ok(!frame.ahead));
+    run(stands({ look: 'child', pose: 'sit' }), 3, (frame) => assert.ok(!frame.ahead || frame.cell !== 'sit'));
+});

@@ -1,11 +1,12 @@
 // Loads the painted sheets (public/art/dragons/), only when a dragon of that species is to be seen. Unpacked, the
 // pictures of one species take 8 MB, so only those of the species seen last stay ready; the browser keeps the files.
+import { FRONT_HEADS } from '../../data/dragonFrontHeads.js';
 import { DRESSING } from '../../data/dragonDressing.js';
 import { BOXES, RIGGED } from '../../data/dragonArt.js';
 import { createShelf } from '../../shelf.js';
 import { sizeOf, unpacked } from '../../unpacked.js';
 import { recolourHorns } from './colours.js';
-import { withBareHead, withBareHeights } from './heads/bare.js';
+import { withBareAhead, withBareHead, withBareHeights } from './heads/bare.js';
 import { grownOn, layersOn } from './heads/layers.js';
 import { giveRelief, hasRelief } from './rig/relief.js';
 import { drawerReady } from './rig/tool.js';
@@ -13,7 +14,7 @@ import { VIEW, VIEWS } from './views.js';
 import { netOnPose, netOnView, wornBy } from './worn.js';
 
 const KEPT = 8; // species
-const sheets = createShelf(KEPT), turns = createShelf(KEPT), rigs = createShelf(KEPT), dressing = createShelf(KEPT), pieces = createShelf(KEPT);
+const sheets = createShelf(KEPT), turns = createShelf(KEPT), rigs = createShelf(KEPT), dressing = createShelf(KEPT), pieces = createShelf(KEPT), heads = createShelf(KEPT);
 const address = (path) => `${import.meta.env.BASE_URL}art/dragons/${path}`;
 
 // Where other horns grow, the painted ones are taken off: such a dragon has pictures of its own beside those of its species.
@@ -64,6 +65,14 @@ export function turnsOf(dragon) {
     if (!RIGGED.includes(species)) return Promise.resolve(null);
     const drawn = drawerReady(), loading = turns.get(key, () => pictured(dragon, 'turns', `turns/${species}.webp`).catch(() => { turns.drop(key); return null; }));
     return Promise.all([loading, drawn]).then(([strip]) => withForms(dragon, 'turns', strip, VIEW.tall));
+}
+
+/** The head of this dragon's species that looks at the child (ahead.js): a promise of the picture, null where there is none. */
+export function aheadOf(dragon) {
+    const { species } = dragon, key = keyOf(dragon);
+    if (!Object.hasOwn(FRONT_HEADS, species)) return Promise.resolve(null);
+    return heads.get(key, () => Promise.all([unpacked(address(`heads/${species}.webp`)), piecesFor(dragon)])
+        .then(([image, found]) => (found ? withBareAhead(image, found, species, FRONT_HEADS[species].piece) : image)).catch(() => { heads.drop(key); return null; }));
 }
 
 // Horns look as if they were the wearer's own.
