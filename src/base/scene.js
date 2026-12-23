@@ -39,14 +39,15 @@ export function hollowPath(room) {
     return `M${round1(points[0][0])} ${round1(points[0][1])} ${soft(points)} Z`;
 }
 
-/** The outline of the rock as an SVG path, for a scene W units wide. */
-export function rockOutline(W) {
+/** The outline of the rock as an SVG path, for a scene W units wide. open: without its top, where the grass grows. */
+export function rockOutline(W, open = false) {
     // the underside hangs down in soft lumps, like a rock that was pulled out of the ground
     const lumps = Math.max(5, Math.round(W / 62));
     const under = Array.from({ length: lumps - 1 }, (_, i) => [W - 26 - ((i + 1 + (bump(i + 60) - 0.5) * 0.7) / lumps) * (W - 52), H - 62 + (bump(i * 3 + 40) ** 1.6) * 52]);
     const right = [[W - 20, 70], [W - 9, 190], [W - 16, 330], [W - 7, 450], [W - 24, H - 84]];
     const left = [[24, H - 84], [9, 450], [18, 330], [10, 190], [20, 70]];
-    return `M20 70 Q${W / 2} 30 ${W - 20} 70 ${soft([...right, ...under, ...left])} Z`;
+    const round = soft([...right, ...under, ...left]);
+    return open ? `M${W - 20} 70 ${round}` : `M20 70 Q${W / 2} 30 ${W - 20} 70 ${round} Z`;
 }
 
 /** Where the rock is open between caverns: passages on a level and ladder shafts (ladder: true) between the levels, as boxes. */
@@ -117,12 +118,12 @@ export function faceSvg(layout, lights = {}, art = '', turf = []) {
             ${art ? `<path d="${outline}" fill="url(#base-rock-art)"/>` : ''}
             <g clip-path="url(#base-outline)"><path d="${hollows.join(' ')}" fill="none" stroke="#2c1c14" stroke-opacity="0.75" stroke-width="22" filter="url(#base-soft)"/></g>
             <path class="base-shade" d="${outline}" fill="#10183c"/>
-            <path d="${outline}" fill="none" stroke="#3a2418" stroke-width="4" stroke-linejoin="round"/>
+            <path d="${rockOutline(W, lawn !== '')}" fill="none" stroke="#3a2418" stroke-width="4" stroke-linejoin="round"/>
         </g>
         <g clip-path="url(#base-outline)" fill="none" stroke-linecap="round"><path d="${hollows.join(' ')}" stroke="#3a2418" stroke-width="3.5"/>
             <path d="${ledges}" stroke="#3a2418" stroke-width="10"/><path d="${ledges}" stroke="${ROCK_LIGHT}" stroke-width="6"/></g>
-        <path d="M20 70 Q${W / 2} 30 ${W - 20} 70 L${edge[0][0]} ${round1(edge[0][1])} ${soft(edge)} Z" fill="${GRASS}" stroke="#3a2418" stroke-width="3" stroke-linejoin="round"/>
-        ${lawn || `<path d="${tufts}" fill="none" stroke="#5c9a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 12)"/>`}
+        <g class="base-turf"><path d="M20 70 Q${W / 2} 30 ${W - 20} 70 L${edge[0][0]} ${round1(edge[0][1])} ${soft(edge)} Z" fill="${GRASS}"${lawn ? '' : ' stroke="#3a2418" stroke-width="3" stroke-linejoin="round"'}/>
+        ${lawn || `<path d="${tufts}" fill="none" stroke="#5c9a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 12)"/>`}</g>
         ${layout.rooms.filter((room) => !room.closed).map((room) => lantern(room, lights[room.id])).join('')}`);
 }
 
