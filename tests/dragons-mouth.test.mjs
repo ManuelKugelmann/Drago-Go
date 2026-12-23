@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { RIGGED } from '../src/data/dragonArt.js';
 import { MOUTH_LINES, SEATED } from '../src/data/dragonMouths.js';
-import { act, createMotion, frameOf, letMorph, setLook, step } from '../src/dragons/painted/motion.js';
+import { act, createMotion, frameOf, letMorph, setLook, setQuiet, step } from '../src/dragons/painted/motion.js';
 import { gapeOf, lipAt, roomForJaw, talkAt, yawnAt } from '../src/dragons/painted/mouth.js';
 
 const moving = (look = {}) => { const motion = createMotion(look, () => 0.5); letMorph(motion, true); return motion; };
@@ -69,6 +69,15 @@ test('a tired dragon yawns once before it lies down, one that is put to bed awak
     setLook(awake, { pose: 'lie' });
     run(awake, 4, ({ mouth }) => assert.equal(mouth, 0));
     assert.equal(frameOf(awake).cell, 'sleep');
+});
+
+test('for who wants little movement the mouth stays shut and nothing waits for a yawn', () => {
+    const quiet = moving();
+    setQuiet(quiet, true);
+    act(quiet, 'talk');
+    setLook(quiet, { mood: 'sleepy' });
+    run(quiet, 1.8, ({ mouth }) => assert.equal(mouth, 0));
+    assert.equal(frameOf(quiet).cell, 'sleep');
 });
 
 test('the net gets room under the chin and nowhere else', () => {

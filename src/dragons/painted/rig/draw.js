@@ -46,8 +46,8 @@ function loadNets(tool, sheet) {
     };
     for (const [name, part] of Object.entries(rig.parts)) parts[name] = load(name, part, part.points ? part : gridOf(part, name === 'lid' || name === 'farLid' ? 4 : 1));
     const { body } = rig.parts;
-    let speaking = null; // the body with room for its jaw, made when it first opens its mouth
-    return { texture, parts, speaks: (line) => speaking ??= load('body', body, { points: roomForJaw(body.points, body.triangles, rig.eye.at, line), triangles: body.triangles }) };
+    // parts.jaw: the body with room for its jaw, made when it first opens its mouth
+    return { texture, parts, speaks: (line) => parts.jaw ??= load('body', body, { points: roomForJaw(body.points, body.triangles, rig.eye.at, line), triangles: body.triangles }) };
 }
 
 /**

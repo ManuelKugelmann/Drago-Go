@@ -64,7 +64,7 @@ export const stillFrame = (look) => still(cellFor(look), moodOf(look?.mood));
 export function createMotion(look, chance) {
     const cell = cellFor(look);
     return { look: { ...look }, mood: { ...moodOf(look.mood) }, body: PLAIN, chance, cell, next: cell, swap: 1, line: null, side: facingOf(look)[1], view: 'side', views: false, breath: chance() * TAU, wag: chance() * TAU, sway: chance() * TAU,
-        blinkIn: 1 + chance() * 3, cheer: 0, eat: 0, turn: null, turnLeft: 0, talk: 0, talked: 0, yawn: null, mouth: 0, walking: false, walk: 0, stride: 0, gaze: createGaze(chance), target: null };
+        blinkIn: 1 + chance() * 3, cheer: 0, eat: 0, turn: null, turnLeft: 0, talk: 0, talked: 0, yawn: null, mouth: 0, quiet: false, walking: false, walk: 0, stride: 0, gaze: createGaze(chance), target: null };
 }
 
 /** How it is built (body.js): that changes how it walks. */
@@ -75,6 +75,11 @@ export function setBody(motion, body) {
 /** Its poses can turn into each other (it has points and parts for that), or it ducks and changes. */
 export function letMorph(motion, can) {
     if (can !== (motion.line !== null)) motion.line = can ? LINE.indexOf(motion.cell) : null;
+}
+
+/** Its mouth stays shut (for who wants little movement). */
+export function setQuiet(motion, quiet) {
+    motion.quiet = quiet;
 }
 
 /** Its pictures from the front and from behind are there. */
@@ -133,7 +138,7 @@ function mouthOf(motion) {
 // Before a tired dragon lies down it yawns, once.
 function stepYawn(motion, wanted, dt) {
     if (wanted !== 'sleep') motion.yawn = null;
-    else if (motion.yawn === null) motion.yawn = motion.look.mood === 'sleepy' && motion.line !== null && motion.cell !== 'sleep' ? YAWN_SECONDS : 0;
+    else if (motion.yawn === null) motion.yawn = motion.look.mood === 'sleepy' && !motion.quiet && motion.line !== null && ['stand', 'sit'].includes(motion.cell) ? YAWN_SECONDS : 0;
     else motion.yawn = Math.max(0, motion.yawn - dt);
 }
 
@@ -164,7 +169,7 @@ export function step(motion, dt) {
     const wanted = motion.yawn > 0 ? motion.cell : goes;
     motion.talk = Math.max(0, motion.talk - dt);
     motion.talked += dt;
-    motion.mouth = towards(motion.mouth, mouthOf(motion), dt / MOUTH_IN);
+    motion.mouth = motion.quiet ? 0 : towards(motion.mouth, mouthOf(motion), dt / MOUTH_IN);
     if (motion.line !== null) {
         motion.line = towardsPose(motion.line, wanted, dt, busy ? HURRY : 1);
         motion.cell = motion.next = LINE[Math.round(motion.line)];

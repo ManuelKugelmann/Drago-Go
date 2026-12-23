@@ -6,7 +6,7 @@ import { createPacer } from '../../games/pace.js';
 import { hashText, seeded } from '../random.js';
 import { canMorph, createFigure } from './figure.js';
 import { bodyOf, gaitOf, natureOf, tallOf } from './body.js';
-import { act, createMotion, frameOf, letMorph, letTurn, lookAt, loopFrame, setBody, setLook, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
+import { act, createMotion, frameOf, letMorph, letTurn, lookAt, loopFrame, setBody, setLook, setQuiet, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
 import { dressingOf, partsOf, sheetOf, turnsOf } from './sheets.js';
 
 const MAX_FRAME = 0.05; // a longer gap (tab was hidden) counts as this many seconds
@@ -114,15 +114,14 @@ export function mountPainted(container, dragon, options, onFail) {
         if (pacer.due(ms, current.gap ?? (current.onPaint ? SCENE_GAP : ALONE_GAP)) === null) return;
         if (covered(canvas)) { last = ms; return; } // nobody sees it: no step, no painting, and no jump afterwards
         if (motion.target && ms - touched > WATCH_MS) lookAt(motion, null);
+        setQuiet(motion, calm.matches);
         step(motion, Math.min(MAX_FRAME, Math.max(0, (ms - last) / 1000)));
         last = ms;
         const wide = Math.round(width * ratio), tall = Math.round(height * ratio);
         if (canvas.width !== wide || canvas.height !== tall) { canvas.width = wide; canvas.height = tall; }
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, wide, tall);
-        const now = frameOf(motion);
-        if (calm.matches) now.mouth = 0;
-        figure(ctx, now, wide / 2, LIVE.floor * tall, { ground: !!current.ground });
+        figure(ctx, frameOf(motion), wide / 2, LIVE.floor * tall, { ground: !!current.ground });
         current.onPaint?.(ms);
     }
 
