@@ -137,5 +137,7 @@ def bake(thing):
 
 if __name__ == '__main__':
     out = {thing: bake(thing) for thing in sys.argv[1:] or THINGS}
-    lines = ',\n'.join(f'    {thing}: {json.dumps(data)}' for thing, data in out.items())
-    (ROOT / 'src/data/dragonDressing.js').write_text('// What a dragon can wear, written by scripts/cut-dressing.py. of: the species it was painted on; grows: it takes on the colour the horns of its wearer have; pictures: from the side and per view,\n// from: [x, y, width, height] in public/art/dragons/worn/<thing>.webp, at: where it lay in the cell, shares [left, top, right, bottom].\nexport const DRESSING = {\n' + lines + ',\n};\n\n// The heads in the turned views: [middle, share of the cell; size, 1 is usual].\nexport const HEADS = {\n' + ',\n'.join(f'    {name}: {json.dumps(views)}' for name, views in heads().items()) + ',\n};\n', 'utf8')
+    target = ROOT / 'src/data/dragonDressing.js'
+    drawn = [line.rstrip(',') for line in target.read_text('utf8').splitlines() if '"drawn": true' in line]  # by draw-dressing.py
+    lines = ',\n'.join([f'    {thing}: {json.dumps(data)}' for thing, data in out.items()] + drawn)
+    target.write_text('// What a dragon can wear, written by scripts/cut-dressing.py and draw-dressing.py. of: the species it was painted on; drawn: made for that one and worn by no other; grows: it takes on the colour the horns of its wearer have; pictures: from the side and per view,\n// from: [x, y, width, height] in public/art/dragons/worn/<thing>.webp, at: where it lay in the cell, shares [left, top, right, bottom].\nexport const DRESSING = {\n' + lines + ',\n};\n\n// The heads in the turned views: [middle, share of the cell; size, 1 is usual].\nexport const HEADS = {\n' + ',\n'.join(f'    {name}: {json.dumps(views)}' for name, views in heads().items()) + ',\n};\n', 'utf8')

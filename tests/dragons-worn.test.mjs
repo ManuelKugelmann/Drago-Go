@@ -22,13 +22,17 @@ test('a fit finds turn, size and shift again', () => {
     for (const place of [[0.4, 0.4], [-2, 3]]) fit(place).forEach((v, k) => assert.ok(Math.abs(v - go(place)[k]) < 1e-9));
 });
 
+/** Who can wear it: all, or only the painting it was drawn for. */
+const wearersOf = (thing) => (DRESSING[thing].drawn ? [DRESSING[thing].of] : Object.keys(POINTS));
+
 test('every thing has its picture and sits on the head of every species, in every pose', () => {
-    for (const thing of Object.keys(DRESSING)) {
+    for (const [thing, { drawn }] of Object.entries(DRESSING)) {
         assert.ok(existsSync(new URL(`../public/art/dragons/worn/${thing}.webp`, import.meta.url)), thing);
-        for (const [species, poses] of Object.entries(POINTS)) for (const [cell, { eye, horn }] of Object.entries(poses)) {
+        for (const species of wearersOf(thing)) for (const [cell, { eye, horn }] of Object.entries(POINTS[species])) {
             const { points, uv } = netOnPose(thing, species, cell), middle = [0, 1].map((k) => points.reduce((sum, at) => sum + at[k], 0) / points.length);
             if (thing === 'bigHorns') { assert.ok(middle[1] < eye[1], `horns of ${species}, ${cell}`); continue; } // they reach far behind the head
-            assert.ok(Math.hypot(middle[0] - (eye[0] + horn[0]) / 2, middle[1] - (eye[1] + horn[1]) / 2) < 0.12, `${thing} on ${species}, ${cell}`);
+            assert.ok(Math.hypot(middle[0] - (eye[0] + horn[0]) / 2, middle[1] - (eye[1] + horn[1]) / 2) < (drawn ? 0.14 : 0.12), `${thing} on ${species}, ${cell}`);
+            assert.ok(!drawn || Math.max(...points.map(([, y]) => y)) > horn[1] + 0.04, `${thing} stands on the head of ${species}, ${cell}`); // a moon rises higher than a cap
             assert.ok(middle[1] < eye[1], `${thing} above the eye of ${species}, ${cell}`);
             assert.ok(uv.every((v) => v >= 0 && v <= 1));
         }
@@ -36,7 +40,7 @@ test('every thing has its picture and sits on the head of every species, in ever
 });
 
 test('in the turned views it sits over the middle of the head, for every species', () => {
-    for (const thing of Object.keys(DRESSING)) for (const species of Object.keys(POINTS)) for (const [view, [middle, size]] of Object.entries(HEADS[species])) {
+    for (const thing of Object.keys(DRESSING)) for (const species of wearersOf(thing)) for (const [view, [middle, size]] of Object.entries(HEADS[species])) {
         const net = netOnView(thing, species, view);
         if (!net) continue;
         const xs = net.points.map(([x]) => x), at = (Math.min(...xs) + Math.max(...xs)) / 2;
