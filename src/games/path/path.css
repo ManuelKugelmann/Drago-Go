@@ -15,6 +15,15 @@
 .path-ask { min-height: 2.4em; margin: 0; display: grid; place-content: center; text-wrap: balance; font-size: clamp(18px, 5.2vw, 22px); line-height: 1.2; font-weight: 700; text-shadow: var(--rim); }
 .path-now { margin: 0; font-size: clamp(17px, 5vw, 21px); color: #ffd66b; text-shadow: var(--rim); }
 .path-ask, .path-now, .path-why { width: 100%; } /* each line is as wide as the game whatever stands in it */
+/* nothing in the line moves while the number counts: "3 Steine" stands left and right of the middle, and the sum has
+   the room of the number it shall reach (--digits) */
+.path-count { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.3em; }
+.path-count b { justify-self: end; }
+.path-count i { justify-self: start; }
+.path-sum { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 0.3em; }
+.path-now > [hidden] { display: none; }
+.path-now :is(b, i) { font: inherit; }
+.path-now b { display: inline-block; min-width: calc(var(--digits, 2) * 0.62em); font-variant-numeric: tabular-nums; text-align: right; }
 
 .path-board {
     position: relative;
@@ -114,5 +123,6 @@
     .path-board { width: min(100%, calc(var(--size) * 84px), var(--game-high)); }
     .game .path-cell { min-height: 0; } /* as high as wide */
     .path-ask, .path-now { font-size: 17px; line-height: 1.2; }
+
     .path-why { --why-size: 14px; }
 }

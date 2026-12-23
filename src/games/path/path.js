@@ -5,6 +5,7 @@
 // drawn cell by cell.
 import './path.css';
 import { fitWords } from '../../fit-words.js';
+import { again, arrive, count as countTo, fly, land, right } from '../../motion.js';
 import { pause } from '../../pause.js';
 import { BOARDS, GOAL_LINE, TRIES, drawnOut, isRight, isWon, lostLine, newRound, step, stepKind, takenBack, totalOf, triesLine, whyWrong } from './rules.js';
 
@@ -17,7 +18,7 @@ const PAW = '<svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="13
 
 export const options = { grows: true };
 
-export function start(stage, { friend, grade, random, say, finish, teach }) {
+export function start(stage, { friend, grade, random, say, glad, watch, finish, teach }) {
     const round = newRound({ grade, random });
     let current = 0, found = 0, tries = 0, way = [0], locked = false, drawing = false;
     let missed = false; // the line under the board says why the last way was wrong, until the next step
@@ -28,7 +29,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
     screen.innerHTML = `
         <div class="path-dots" aria-hidden="true"></div>
         <p class="path-ask"></p>
-        <p class="path-now"></p>
+        <p class="path-now"><span class="path-count"><b></b><i></i></span><span class="path-sum"><span>Jetzt: <b></b></span><span>·</span><span>Du brauchst: <i></i></span></span></p>
         <div class="path-board"><svg class="path-line" aria-hidden="true"><polyline fill="none"/></svg></div>
         <p class="path-why" aria-live="polite"></p>
         <div class="path-foot">
@@ -51,7 +52,12 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
             cell.classList.toggle('head', way.at(-1) === index);
         });
         line.querySelector('polyline').setAttribute('points', way.map((cell) => `${(cell % board.size) + 0.5},${Math.floor(cell / board.size) + 0.5}`).join(' '));
-        $('.path-now').textContent = board.mode === 'multiples' ? `${way.length} ${way.length === 1 ? 'Stein' : 'Steine'}` : `Jetzt: ${totalOf(board, way)} · Du brauchst: ${board.target}`;
+        // the number counts to its new value; the words around it stand
+        const sums = board.mode !== 'multiples', now = $(sums ? '.path-sum' : '.path-count');
+        $('.path-sum').hidden = !sums;
+        $('.path-count').hidden = sums;
+        now.querySelector('i').textContent = sums ? board.target : way.length === 1 ? 'Stein' : 'Steine';
+        countTo(now.querySelector('b'), sums ? totalOf(board, way) : way.length, { ms: 300 });
     }
 
     function drawTries() {
@@ -67,6 +73,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         missed = jumped = false;
         way = [board.start];
         grid.style.setProperty('--size', board.size);
+        $('.path-now').style.setProperty('--digits', String(board.target ?? board.cells.length).length);
         line.setAttribute('viewBox', `0 0 ${board.size} ${board.size}`);
         cells = board.cells.map((cell, index) => {
             const button = document.createElement('button');
@@ -80,6 +87,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
             return button;
         });
         grid.replaceChildren(line, ...cells);
+        arrive(cells, board.size);
         $('.path-ask').textContent = board.prompt;
         const first = current === 0;
         say(first ? `${count()}. ${GOAL_LINE}` : count());
@@ -133,6 +141,10 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
             dots[current].className = 'right';
             screen.classList.add('right');
             teach.done();
+            // the stones of the way hop one after the other, the last one throws sparks and a star to the row of ways
+            way.forEach((cell, index) => (index < way.length - 1 ? land : right)(cells[cell], { delay: Math.min(index * 60, 420) }));
+            fly(cells[way.at(-1)], dots[current], { delay: Math.min(way.length * 60, 420) + 150 });
+            glad();
             say('Richtig! Der Weg passt.');
             return after(PAUSE, next);
         }
@@ -141,6 +153,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         const { line: reason, cell } = whyWrong(board, way);
         tell(reason);
         if (cell != null) cells[cell].classList.add('off');
+        again(cells[cell ?? way.at(-1)]);
         missed = true;
         screen.classList.add('wrong');
         const last = tries >= TRIES;
@@ -170,6 +183,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
         }
         if (way.length !== before.length) clearLines();
         draw();
+        if (way.length > before.length) { land(cells[cell]); watch(cells[cell]); }
         if (way.at(-1) === round[current].goal) check();
     }
     const cellAt = (event) => document.elementFromPoint(event.clientX, event.clientY)?.closest?.('.path-cell')?.dataset.cell;
