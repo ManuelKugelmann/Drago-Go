@@ -1,4 +1,5 @@
 // What the page of all dragons (dragons.js) can lay side by side, as data. Pure.
+import { ELEMENTS, STYLES } from '../data/dragonElements.js';
 import { MOODS } from '../data/dragonMoods.js';
 
 const share = (value) => `${Math.round(value * 100)} %`;
@@ -9,12 +10,16 @@ export const AGES = [{ name: 'jung', growth: 0 }, { name: 'halb groß', growth: 
 /** The names of the moods for the people who build the game. */
 const MOOD_NAMES = { calm: 'ruhig', happy: 'froh', proud: 'stolz', curious: 'neugierig', shy: 'schüchtern', sleepy: 'müde', grumpy: 'brummig' };
 
+/** And of the elements and the ways to wear them. */
+const ELEMENT_NAMES = { fire: 'Feuer', ice: 'Eis', earth: 'Erde', light: 'Licht', lightning: 'Blitz', poison: 'Gift', metal: 'Metall', wood: 'Holz', plasma: 'Plasma', night: 'Nacht' };
+const STYLE_NAMES = { soft: 'zart', deep: 'kräftig', forward: 'Farbton vor', backward: 'Farbton zurück' };
+
 const SEED = 20261222;
 /** One of the many dragons of a kind, the same one every time. */
 export const seedOf = (i) => (SEED + i * 7919) >>> 0;
 
 /**
- * Each choice of columns: { id, name, columns: [{ name, seed?, options }] }; options are those of dragonStripSteps
+ * Each choice of columns: { id, name, columns: [{ name, seed?, look?, options }] }; look: what it wears (dragonElements.js), options are those of dragonStripSteps
  * (src/dragons/canvas.js), seed tells which dragon of the kind it is.
  */
 export const AXES = [
@@ -23,6 +28,8 @@ export const AXES = [
     { id: 'fed', name: 'Futter', columns: [0, 0.25, 0.65, 0.85, 1].map((fed) => ({ name: share(fed), options: { fed } })) },
     { id: 'mood', name: 'Stimmung', columns: Object.keys(MOODS).map((mood) => ({ name: MOOD_NAMES[mood] ?? mood, options: { mood } })) },
     { id: 'view', name: 'Blick', columns: [['zur Seite', 'side'], ['nach vorn', 'front'], ['schräg weg', 'halfBack'], ['von hinten', 'back']].map(([name, view]) => ({ name, options: { view } })) },
+    { id: 'element', name: 'Element', columns: [{ name: 'gemalt', options: {} }, ...Object.keys(ELEMENTS).map((element) => ({ name: ELEMENT_NAMES[element] ?? element, look: { element }, options: {} }))] },
+    { id: 'style', name: 'Farbstil', columns: [{ name: 'gemalt', options: {} }, ...Object.keys(STYLES).map((style) => ({ name: STYLE_NAMES[style] ?? style, look: { style }, options: {} }))] },
 ];
 
 /** What a live dragon can be asked for: buttons of the page. set: options of mountDragon(); action: its actions. */

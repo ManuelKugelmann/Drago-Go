@@ -3,11 +3,12 @@
 import { swell } from '../body.js';
 import { depthAt, poseOf, wingPoint } from './pose.js';
 import { follows, moved } from './skin.js';
-import { clean, drawer, FOOT, textureOf } from './tool.js';
+import { clean, drawer, dress, FOOT, textureOf } from './tool.js';
 
 const FAR = [0.76, 0.79, 0.87], LIT = [1, 1, 1]; // wing and arm on the far side lie in cool shade: darker, and their colours stronger
 const BELLY_REACH = 215; // px of the painting
 const NO_FACE = [0, 0, 0, 0];
+const EYES = new Set(['ball', 'iris']); // they keep the colours they were painted in
 const EYE = { x: 0.42, y: 0.26 }; // how far the iris travels (shares of its half size)
 
 // A part that has no net of its own (eyeball, iris, lid) gets a small one.
@@ -60,7 +61,7 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     gl.bindTexture(gl.TEXTURE_2D, texture);
     const zoom = (2 * scale) / side;
     gl.uniform4f(uniform.u_view, zoom, -zoom, -((left + right) / 2) * zoom, -1 + 2 * FOOT + bottom * zoom);
-    gl.uniformMatrix3fv(uniform.u_tint, false, tint);
+    dress(tool, tint);
     gl.uniform1f(uniform.u_show, show);
     if (mouth) { gl.uniform2fv(uniform.u_mouth, mouth); gl.uniform4f(uniform.u_look, mood.brow, mood.frown, mood.smile, mood.blush); }
 
@@ -68,6 +69,7 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
         const part = parts[name];
         part.points.forEach((point, i) => { const spot = swell(place(point, i, part), places), [x, y] = warp ? warp(spot) : spot; part.values[i * 2] = x; part.values[i * 2 + 1] = y; });
         gl.uniform3fv(uniform.u_light, light);
+        gl.uniform1f(uniform.u_worn, tint.colours && !EYES.has(name) ? 1 : 0);
         gl.uniform1f(uniform.u_shut, shut);
         gl.uniform4fv(uniform.u_lid, part.lid);
         gl.uniform4fv(uniform.u_eye, mouth && name === 'body' ? part.eye : NO_FACE);
