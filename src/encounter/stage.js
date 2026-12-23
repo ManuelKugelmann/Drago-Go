@@ -5,6 +5,7 @@ import { LIGHTS } from '../data/light.js';
 import { PLACES, STAGE } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
 import { fidelity, lighten } from '../fidelity.js';
+import { watchSpeed } from '../speed.js';
 import { project, windowCamera } from '../scene3d/maths.js';
 import { fitted } from '../scene3d/fitted.js';
 import { createPace, visit } from '../scene3d/pace.js';
@@ -98,7 +99,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
         far: STAGE.far,
         ...Object.fromEntries(place.hides.map((card, i) => [`hide${i}`, [card.x - Math.sign(card.x) * ASIDE, 0, card.z - BEHIND]])),
     };
-    const lean = createLean(), pace = createPace(), size = fitted(canvas);
+    const lean = createLean(), pace = createPace(), noteGap = watchSpeed('meet'), size = fitted(canvas);
     let dragon = null, below = 0.09, facing = 'right';
     let at = spots.front, walk = null, peeps = false, peepsSince = 0;
     let shown = frame, change = null, drawnAt = 0;
@@ -151,6 +152,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
         painted(now = performance.now()) {
             if (!stage || document.hidden) return;
             const gap = now - drawnAt;
+            if (drawnAt) noteGap(gap);
             if (drawnAt && pace.add(gap)) {
                 // first with less in it; flat only where that does not help
                 if (fidelity() === 'light') { visit.tooSlow = true; leave(); lost(); return; }

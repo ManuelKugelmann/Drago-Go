@@ -67,7 +67,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         const run = createRun({ row, grade, random });
         const scene = createScene(themeFor(friend.category), dragonImage(friend, 96, { growth: friend.growth }));
         const poll = attachInput(canvas, run);
-        const pacer = createPacer(MAX_FRAME), pace = createDevicePace(); // a phone that cannot keep up gets fewer pixels
+        const pacer = createPacer(MAX_FRAME), pace = createDevicePace('ride'); // a phone that cannot keep up gets fewer pixels
         const fit = () => resizeScene(scene, canvas, RATIOS[pace.level]);
         const sizes = new ResizeObserver(fit);
         sizes.observe(canvas);
