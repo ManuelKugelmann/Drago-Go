@@ -366,7 +366,7 @@ export function figureMaterial(picture) {
                 // bounce: how high it is stretched, and how far it hops off the ground (share of its height); side: 1 looks to the right, -1 to the left
                 // lies: x, y where its head points when it is laid flat on the ground, z so high above it; 0: it stands
                 float wide = position.x * side / sqrt(bounce.x);
-                vec3 off = lies.z > 0.0 ? vec3((vec2(lies.y, -lies.x) * wide + lies.xy * (position.y - 0.5)) * 1.2, lies.z + bounce.y) : vec3(right * wide, 0.0) + upright * ((position.y - foot) * bounce.x + bounce.y);
+                vec3 off = lies.z > 0.0 ? vec3((vec2(lies.y, -lies.x) * wide + lies.xy * (position.y - 0.5)) * 1.3, lies.z + bounce.y) : vec3(right * wide, 0.0) + upright * ((position.y - foot) * bounce.x + bounce.y);
                 vec3 place = (modelMatrix * vec4(off, 1.0)).xyz;
                 vUv = vec2((film.x + 0.5 + position.x) / film.y, position.y);
                 ${PLACE}
