@@ -7,7 +7,7 @@ import { FINALE, ISLANDS } from '../data/islands.js';
 import { STORY } from '../data/story.js';
 import { newRecord, taskSolved } from '../care/care.js';
 import { earn } from '../care/growth.js';
-import { dragonImage } from '../dragons/canvas.js';
+import { dragonImage, dragonReady } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
@@ -28,12 +28,16 @@ const LEVEL_IDS = ISLANDS.map((level) => level.id);
 const PLACES = [...ISLANDS, FINALE]; // everything that can be played
 const SKY = { island: '#78c6d8', cave: '#2b2a38', forest: '#2f5d3a', snow: '#5b8fb0' }; // what shows where the level ends
 
-function pictureOf(friend) {
+/** The dragon's picture; `shown` is called when it has its painting, which may be after the island was drawn. */
+function pictureOf(friend, shown) {
     try {
-        return dragonImage(friend, 96, { growth: friend.growth });
+        const picture = dragonImage(friend, 96, { growth: friend.growth });
+        quietly(dragonReady(friend).then(shown));
+        return picture;
     } catch (error) {
         console.warn(error);
         const drawn = new Image();
+        drawn.onload = shown;
         drawn.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(dragonSvg(friend, 96))}`;
         return drawn;
     }
@@ -90,7 +94,7 @@ async function playLevel({ friend, grade, level }) {
     const canvas = $('.adventure-map'), doButton = $('.adventure-do');
     $('h2').textContent = (island.parts ?? island.name).replaceAll('|', '\u00ad');
     canvas.style.background = SKY[island.theme] ?? SKY.island;
-    const scene = createScene(island, pictureOf(friend));
+    const scene = createScene(island, pictureOf(friend, () => { if (canvas.isConnected) draw(); }));
 
     let route = [], arrived = null, target = null;
     let from = { x: state.x, y: state.y }, progress = 1, facing = 1;
@@ -260,6 +264,8 @@ async function playLevel({ friend, grade, level }) {
         offer('Los!', () => { say(hello); offer('', null); });
     } else say(hello);
     sizes.observe(canvas);
+    // the level is drawn only when something moves: once more when the dragon has been painted
+    quietly(dragonReady(friend).then(() => requestAnimationFrame(() => { if (canvas.isConnected) draw(); })));
     // the painted pictures come when they have loaded; until then, and without them, the level is drawn in code
     quietly(loadArt(island.theme).then((art) => {
         if (!art.size || !canvas.isConnected) return;
