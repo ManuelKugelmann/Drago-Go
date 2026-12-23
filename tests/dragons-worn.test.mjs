@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { DRESSING } from '../src/data/dragonDressing.js';
+import { DRESSING, HEADS } from '../src/data/dragonDressing.js';
 import { POINTS } from '../src/data/dragonPoints.js';
 import { thingsFor } from '../src/data/dragonWears.js';
-import { fitOf, netOfThing, netOnPose, wornBy } from '../src/dragons/painted/worn.js';
+import { fitOf, netOfThing, netOnPose, netOnView, wornBy } from '../src/dragons/painted/worn.js';
 
 test('a dragon wears what its look says, but not twice what it was painted with', () => {
     assert.equal(wornBy({ species: 'frostling', look: { wears: 'cap' } }), 'cap');
@@ -25,6 +25,15 @@ test('every thing has its picture and sits on the head of every species, in ever
             assert.ok(middle[1] < eye[1], `${thing} above the eye of ${species}, ${cell}`);
             assert.ok(uv.every((v) => v >= 0 && v <= 1));
         }
+    }
+});
+
+test('in the turned views it sits over the middle of the head, for every species', () => {
+    for (const thing of Object.keys(DRESSING)) for (const species of Object.keys(POINTS)) for (const [view, [middle, size]] of Object.entries(HEADS[species])) {
+        const net = netOnView(thing, species, view);
+        if (!net) continue;
+        const xs = net.points.map(([x]) => x), at = (Math.min(...xs) + Math.max(...xs)) / 2;
+        assert.ok(Math.abs(at - middle) < 0.05 && size >= 0.84 && size <= 1.12, `${thing} on ${species}, ${view}: ${at} ${middle}`);
     }
 });
 

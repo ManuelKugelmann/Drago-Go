@@ -52,10 +52,15 @@ export function createMorph(parts, image, boxes, points, bend, own) {
 
     function paintCell(tool, cell, frame, { size, side, tint, net, way, show }) {
         const [l, t, r, b] = boxes[cell], index = SHEET.cells.indexOf(cell), zoom = (2 * size) / side;
-        const placed = ({ points: all, shares, ways }) => Float32Array.from(all.flatMap(([x, y], i) => {
-            const [u, v] = shares[i], [dx, dy] = bend(u, v, frame, cell), [wx, wy] = ways?.[i] ?? HERE;
-            return [x + dx * (b - t) + way * wx, y + dy * (b - t) + way * wy];
-        }));
+        const placed = (one) => {
+            const at = one.at ??= new Float32Array(one.points.length * 2);
+            one.points.forEach(([x, y], i) => {
+                const [u, v] = one.shares[i], [dx, dy] = bend(u, v, frame, cell), [wx, wy] = one.ways?.[i] ?? HERE;
+                at[i * 2] = x + dx * (b - t) + way * wx;
+                at[i * 2 + 1] = y + dy * (b - t) + way * wy;
+            });
+            return at;
+        };
         net.uv ??= Float32Array.from(net.shares.flatMap(([u, v]) => [((index % SHEET.columns) + l + u * (r - l)) / SHEET.columns, (Math.floor(index / SHEET.columns) + t + v * (b - t)) / SHEET.rows]));
         paintNet(tool, image, { at: placed(net), uv: net.uv, triangles: net.triangles, zoom, tint, show });
         if (net.worn) paintNet(tool, own.dressed.image, { at: placed(net.worn), uv: net.worn.uv, triangles: net.worn.triangles, zoom, tint: { matrix: tint.matrix }, show });

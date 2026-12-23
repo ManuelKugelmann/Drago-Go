@@ -79,6 +79,27 @@ def cut(cell, spec, region, by_hand):
     return alpha
 
 
+def heads():
+    """Where the head is in the turned views of every species: {species: {view: [middle, size]}}, middle: share of the cell, size: 1 is usual."""
+    found = {}
+    for path in sorted((ART / 'turns').glob('*.webp')):
+        solid, found[path.stem] = np.asarray(Image.open(path).convert('RGBA'))[..., 3] > 128, {}
+        side = solid.shape[0]
+        for i, view in enumerate(VIEWS):
+            runs = []
+            for row in solid[side // 4:side // 3:2, i * side:(i + 1) * side]:  # between the horns and the wings
+                label, _ = ndi.label(row)
+                xs = np.flatnonzero(label == label[np.flatnonzero(row)[np.argmin(np.abs(np.flatnonzero(row) - side / 2))]])
+                runs.append((xs[0], xs[-1]))
+            found[path.stem][view] = [np.median([(a + b) / 2 for a, b in runs]) / side, np.percentile([b - a for a, b in runs], 25)]
+    found['seerosenschweif']['halfBack'][0] = 0.33  # by eye: its lily is in the way
+    for view in VIEWS:
+        usual = np.median([views[view][1] for views in found.values()])
+        for views in found.values(): views[view] = [round(float(views[view][0]), 3), round(float(np.clip(views[view][1] / usual, 0.84, 1.12)), 2)]
+    found['seerosenschweif']['halfBack'][1] = 1
+    return found
+
+
 def bake(thing):
     spec, found, x = THINGS[thing], {}, 0
     pieces = []
@@ -105,4 +126,4 @@ def bake(thing):
 if __name__ == '__main__':
     out = {thing: bake(thing) for thing in sys.argv[1:] or THINGS}
     lines = ',\n'.join(f'    {thing}: {json.dumps(data)}' for thing, data in out.items())
-    (ROOT / 'src/data/dragonDressing.js').write_text('// What a dragon can wear, written by scripts/cut-dressing.py. of: the species it was painted on; pictures: from the side and per view,\n// from: [x, y, width, height] in public/art/dragons/worn/<thing>.webp, at: where it lay in the cell, shares [left, top, right, bottom].\nexport const DRESSING = {\n' + lines + ',\n};\n', 'utf8')
+    (ROOT / 'src/data/dragonDressing.js').write_text('// What a dragon can wear, written by scripts/cut-dressing.py. of: the species it was painted on; pictures: from the side and per view,\n// from: [x, y, width, height] in public/art/dragons/worn/<thing>.webp, at: where it lay in the cell, shares [left, top, right, bottom].\nexport const DRESSING = {\n' + lines + ',\n};\n\n// The heads in the turned views: [middle, share of the cell; size, 1 is usual].\nexport const HEADS = {\n' + ',\n'.join(f'    {name}: {json.dumps(views)}' for name, views in heads().items()) + ',\n};\n', 'utf8')

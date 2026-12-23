@@ -6,3 +6,31 @@ export const DRESSING = {
     wreath: {"of": "gipfelgucker", "size": [215, 38], "pictures": {"side": {"from": [0, 0, 73, 38], "at": [0.5804, 0.1607, 0.7433, 0.2455]}, "front": {"from": [77, 0, 40, 23], "at": [0.4437, 0.1281, 0.5687, 0.2]}, "halfBack": {"from": [121, 0, 39, 31], "at": [0.4031, 0.1344, 0.525, 0.2313]}, "back": {"from": [164, 0, 51, 33], "at": [0.425, 0.125, 0.5844, 0.2281]}}},
     pebbles: {"of": "kieselkopf", "size": [350, 73], "pictures": {"side": {"from": [0, 0, 126, 52], "at": [0.4888, 0.1339, 0.7701, 0.25]}, "front": {"from": [130, 0, 70, 29], "at": [0.3875, 0.1219, 0.6062, 0.2125]}, "halfBack": {"from": [204, 0, 69, 66], "at": [0.35, 0.1219, 0.5656, 0.3281]}, "back": {"from": [277, 0, 73, 73], "at": [0.3875, 0.1219, 0.6156, 0.35]}}},
 };
+
+// The heads in the turned views: [middle, share of the cell; size, 1 is usual].
+export const HEADS = {
+    blattwedel: {"front": [0.502, 0.9], "halfBack": [0.445, 0.94], "back": [0.505, 1.0]},
+    duenenhuepfer: {"front": [0.502, 0.96], "halfBack": [0.486, 1.01], "back": [0.503, 0.98]},
+    echohorn: {"front": [0.5, 1.06], "halfBack": [0.452, 0.86], "back": [0.498, 1.12]},
+    farnfluegel: {"front": [0.5, 0.84], "halfBack": [0.452, 0.84], "back": [0.502, 0.84]},
+    felsenpurzel: {"front": [0.508, 1.03], "halfBack": [0.445, 0.94], "back": [0.503, 1.0]},
+    flackerschweif: {"front": [0.509, 1.0], "halfBack": [0.492, 0.95], "back": [0.502, 0.96]},
+    frostling: {"front": [0.508, 1.12], "halfBack": [0.452, 1.12], "back": [0.503, 1.07]},
+    funkenfloh: {"front": [0.505, 1.07], "halfBack": [0.442, 1.06], "back": [0.503, 1.04]},
+    gipfelgucker: {"front": [0.503, 0.85], "halfBack": [0.452, 0.84], "back": [0.502, 0.88]},
+    glitzerfirn: {"front": [0.5, 0.89], "halfBack": [0.455, 1.1], "back": [0.503, 0.96]},
+    glutnase: {"front": [0.508, 1.03], "halfBack": [0.484, 0.99], "back": [0.506, 1.0]},
+    kaktuskralle: {"front": [0.508, 1.0], "halfBack": [0.456, 0.9], "back": [0.506, 1.04]},
+    kieselkopf: {"front": [0.511, 1.12], "halfBack": [0.445, 1.12], "back": [0.5, 1.12]},
+    kohlebauch: {"front": [0.506, 0.97], "halfBack": [0.438, 1.12], "back": [0.506, 0.98]},
+    moosruecken: {"front": [0.506, 0.99], "halfBack": [0.441, 0.92], "back": [0.503, 1.04]},
+    perlenauge: {"front": [0.498, 1.12], "halfBack": [0.458, 1.12], "back": [0.502, 1.12]},
+    pilzhuetchen: {"front": [0.5, 1.12], "halfBack": [0.458, 1.12], "back": [0.5, 1.12]},
+    plitschling: {"front": [0.509, 1.12], "halfBack": [0.434, 1.12], "back": [0.503, 1.11]},
+    sandschnauz: {"front": [0.509, 1.01], "halfBack": [0.447, 1.12], "back": [0.505, 1.02]},
+    schneeflitz: {"front": [0.498, 0.92], "halfBack": [0.487, 0.88], "back": [0.503, 0.98]},
+    seerosenschweif: {"front": [0.5, 0.89], "halfBack": [0.33, 1], "back": [0.5, 0.84]},
+    sonnenschuppe: {"front": [0.505, 1.12], "halfBack": [0.459, 1.12], "back": [0.503, 1.12]},
+    wellenwusel: {"front": [0.502, 0.86], "halfBack": [0.491, 0.86], "back": [0.506, 0.93]},
+    zapfenzahn: {"front": [0.503, 0.97], "halfBack": [0.447, 1.12], "back": [0.503, 1.0]},
+};

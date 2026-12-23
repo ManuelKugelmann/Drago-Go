@@ -1,9 +1,10 @@
 // What a dragon wears (dragon.look.wears; data/dragonDressing.js): a small picture that was cut out of the painting of
 // another species, laid on its head by the points that match in all paintings. Pure.
-import { DRESSING } from '../../data/dragonDressing.js';
+import { DRESSING, HEADS } from '../../data/dragonDressing.js';
 import { POINTS } from '../../data/dragonPoints.js';
 
 const NET = 5; // rows and columns of the small net it bends with
+const BROW = 0.24; // of the height of a turned view: there a smaller thing stays where it is
 const HOLDS = ['horn', 'eye', 'snout', 'chin']; // these places of the head say where it goes
 
 /** The name of what this dragon wears, null: nothing. What it was painted with it has already. */
@@ -37,6 +38,14 @@ export function netOfThing(thing, view) {
         if (r < NET && c < NET) { const i = r * (NET + 1) + c, below = i + NET + 1; triangles.push(i, i + 1, below, i + 1, below + 1, below); }
     }
     return { points, uv: Float32Array.from(uv), triangles };
+}
+
+/** The same net on a turned view of another species: moved to its head and as large as that. Null where it cannot be seen. */
+export function netOnView(thing, species, view) {
+    const net = netOfThing(thing, view);
+    if (!net) return null;
+    const [from] = HEADS[DRESSING[thing].of][view], [to, size] = HEADS[species][view];
+    return { ...net, points: net.points.map(([x, y]) => [to + (x - from) * size, BROW + (y - BROW) * size]) };
 }
 
 /** The same net on a pose of another species, places as shares of its cell. */

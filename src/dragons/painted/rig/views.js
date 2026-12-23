@@ -2,19 +2,19 @@
 import { bendView, cellOf, STRIP, VIEW } from '../views.js';
 import { lookThrough, netOnEye } from '../eyes.js';
 import { netOver } from '../morph.js';
-import { netOfThing } from '../worn.js';
+import { netOnView } from '../worn.js';
 import { clean, drawer, FOOT, paintNet } from './tool.js';
 
 const WHOLE = [0, 0, 1, 1];
 
-/** strip: the loaded picture of the species. eyes: of data/dragonEyes.js. dressed: { thing, image } it wears. -> draw(frame, height, tint), height: px of the dragon; gives the same as drawRig, null without WebGL */
+/** strip: the loaded picture of the species. eyes: of data/dragonEyes.js. dressed: { thing, image, species } of what it wears. -> draw(frame, height, tint), height: px of the dragon; gives the same as drawRig, null without WebGL */
 export function createView(strip, view, body, eyes = [], dressed = null) {
     const { shares, triangles } = netOver(WHOLE);
     const placesOf = (all) => all.map(([u, v]) => [(u - 0.5) / VIEW.tall, (VIEW.floor - v) / VIEW.tall]);
     const inStrip = (all, cell) => Float32Array.from(all.flatMap(([u, v]) => [(cell + u) / STRIP.length, v]));
     const places = placesOf(shares), uvs = STRIP.map((_, cell) => inStrip(shares, cell));
     const looks = eyes.map((box) => { const net = netOnEye(box); return { box, net, places: placesOf(net.shares) }; });
-    const worn = dressed && netOfThing(dressed.thing, view), wornPlaces = worn && placesOf(worn.points);
+    const worn = dressed && netOnView(dressed.thing, dressed.species, view), wornPlaces = worn && placesOf(worn.points);
     return function draw(frame, height, tint) {
         const tool = drawer();
         if (!tool) return null;
