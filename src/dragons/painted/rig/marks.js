@@ -3,7 +3,7 @@
 import { MARKS } from '../../../data/dragonMarks.js';
 import { VIEW } from '../views.js';
 
-const MOST = 8, FORMS = ['round', 'heart', 'star', 'stripe'];
+const MOST = 8, FORMS = ['round', 'heart', 'star', 'stripe', 'flake'];
 const BACK = { halfBack: [-0.05, 0.36], back: [0, 0.36] }, BACK_UNIT = 0.3; // the middle of the back in these views and what 1 is there, shares of the dragon's height
 
 export const hasMarks = (look) => Object.hasOwn(MARKS, look?.marks ?? '');
@@ -32,10 +32,16 @@ uniform int u_markForm;
 uniform highp vec4 u_markAt;
 uniform highp vec2 u_markTurn;
 uniform vec4 u_markColour;
+float strokeAt(highp vec2 p, highp vec2 to) { return length(p - to * clamp(dot(p, to) / dot(to, to), 0.0, 1.0)); } // how far from the line between the middle and there
 float formAt(highp vec2 p) { // under 0: inside
     if (u_markForm == 0) return length(p) - 1.0 + 0.05 * sin(3.0 * atan(p.y, p.x) + 1.0);
     if (u_markForm == 3) return length(vec2(p.x / (0.3 - 0.16 * p.y), p.y)) - 1.0;
     if (u_markForm == 1) { p = vec2(abs(p.x) * 1.08, p.y * 1.05 + 0.12); highp float up = p.y - 0.75 * sqrt(p.x) * (1.0 - 0.18 * p.x); return length(vec2(p.x, up)) - 0.85; }
+    if (u_markForm == 4) { // six arms, each with a twig to either side
+        highp float arm = mod(atan(p.x, p.y) + 0.523599, 1.047198) - 0.523599;
+        highp vec2 q = length(p) * vec2(cos(arm), abs(sin(arm)));
+        return min(strokeAt(q, vec2(0.95, 0.0)), strokeAt(q - vec2(0.5, 0.0), vec2(0.2, 0.3))) - 0.1;
+    }
     highp float turn = mod(atan(p.x, p.y) + 0.628319, 1.256637) - 0.628319;
     highp vec2 q = length(p) * vec2(cos(turn), abs(sin(turn)));
     return dot(q - vec2(1.0, 0.0), normalize(vec2(0.3, 0.59)));
