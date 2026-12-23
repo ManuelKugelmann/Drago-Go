@@ -169,6 +169,14 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   balls is tapped there, or a child that taps on and on would answer unread. The largest ball ends the round; one of four sums
   may be missed. Sliding cannot be lost: where nothing rolls, the dragon melts the small balls. Rows per grade are data
   (`starts` in `src/data/double.js`): 1 to 16 in grade 1, up to rows below zero (grade 5) and with a comma (grade 6).
+- **Steinschatz** (`dig`, maths, from grade 1): the ground cut open with a depth scale, the geology variant of the owner's pick. The
+  dragon says how far above or below a flag a find lies; the child sets the depth (drag, tap, two fine buttons, arrow keys) and
+  digs. Five of six right wins. Whatever the depth, the find comes up with its name and one true sentence, each stated on two web
+  pages named in `src/data/dig.js`. Grades 1–2: up to 20 m / 100 m, some flags are read off the scale; 3: up to 1000 m in steps
+  of 5; 4: two steps and the middle between two flags; from 5 (when negative numbers are learned): heights above and below the
+  ground. Twice a round the dragon asks for the name of a find the child has already seen; that costs nothing. 18 finds in three
+  kinds of ground (gravel plain, limestone hills, granite hills), chosen by chance, never by where the child is; kept on the
+  device (`finds`) and shown on a shelf in the game. The order of the layers is true, how thick they are is not.
 - **Schatzkarte** (`treasure`): 8 treasures, 6 right digs win. A slip of paper says where the treasure lies, the child puts a
   mark on a crossing of the map (tap, slide, arrow keys) and digs with the button. Then the right way is drawn dotted, and the
   dragon names the mistake where the dig shows it (numbers exchanged, a direction turned round, a minus overlooked). Grades by

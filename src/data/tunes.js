@@ -27,6 +27,10 @@ export const TUNES = {
     'double:join': { steps: [3], gap: 0, volume: 0.2, pluck: true },
     'double:right': { steps: [2, 5], gap: 0.09, volume: 0.42 },
     'double:off': { steps: [2, 1], gap: 0.14, volume: 0.26 },
+    // the dig: the shovel goes down, the find lay there, it lay elsewhere
+    'dig:dig': { steps: [1, 0, 0], gap: 0.13, volume: 0.24, pluck: true },
+    'dig:right': { steps: [2, 4, 6], gap: 0.09, volume: 0.42 },
+    'dig:off': { steps: [2, 1], gap: 0.14, volume: 0.26 },
     // the race: a gust that lifts, a soft cloud, sparks on the way
     'race:right': { steps: [2, 4, 7], gap: 0.07, volume: 0.45 },
     'race:wrong': { steps: [1, 0], gap: 0.16, volume: 0.28 },
