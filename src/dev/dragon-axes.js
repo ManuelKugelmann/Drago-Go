@@ -23,7 +23,7 @@ const MOOD_NAMES = { calm: 'ruhig', happy: 'froh', proud: 'stolz', curious: 'neu
 const ELEMENT_NAMES = { fire: 'Feuer', ice: 'Eis', earth: 'Erde', light: 'Licht', lightning: 'Blitz', poison: 'Gift', metal: 'Metall', wood: 'Holz', plasma: 'Plasma', night: 'Nacht', rainbow: 'Regenbogen' };
 const STYLE_NAMES = { soft: 'zart', deep: 'kräftig', forward: 'Farbton vor', backward: 'Farbton zurück' };
 const SHAPE_NAMES = { sturdy: 'kräftig', slender: 'schlank', snouty: 'lange Schnauze', bigEyed: 'große Augen', longHorned: 'lange Hörner', roundCheeked: 'Pausbacken' };
-const EYE_NAMES = { bold: 'kühn', dreamy: 'verträumt', gentle: 'sanft' }, STATURE_NAMES = { long: 'lang', stocky: 'stämmig', tall: 'hochbeinig', small: 'klein und flink' };
+const EYE_NAMES = { bold: 'kühn', dreamy: 'verträumt', gentle: 'sanft' }, STATURE_NAMES = { long: 'lang', stocky: 'stämmig', tall: 'hochbeinig', swan: 'langhalsig', small: 'klein und flink' };
 const MARK_NAMES = { dapples: 'Tupfen', stripes: 'Streifen', heart: 'Herz', star: 'Stern', snowflake: 'Schneeflocke' };
 const DRESSING_NAMES = { cap: 'Pilzhut', flower: 'Blüte', wreath: 'Mooskranz', pebbles: 'Kiesel', butterfly: 'Schmetterling', shell: 'Muschel', acorns: 'Eicheln', iceCrystals: 'Eiskristalle', feather: 'Feder' };
 const HORN_NAMES = { big: 'große Hörner', buds: 'Knospen', slate: 'Schieferhörner', comb: 'Stirnhorn und Kamm', crown: 'drei Hörner und Platte', shield: 'Nackenschild', antlers: 'Geweih' }, WING_NAMES = { large: 'große Flügel', small: 'kleine Flügel' };

@@ -5,6 +5,7 @@ import { after, around, chain } from './skin.js';
 
 const TAU = Math.PI * 2;
 const BOW = 0.2; // radians the body leans forward in a bow
+const CURVE = 0.17; // a longer neck swings back in its middle: share of what it is longer
 const HEAD_TURN = 0.21, HEAD_NOD = 0.165, NECK = 0.115; // radians at the widest look
 const TAIL = 0.07, TAIL_LAG = 0.62; // each joint of the tail swings this much, and this much later than the one before
 const FLAP = 0.05, BEAT = 0.55;
@@ -40,7 +41,7 @@ export function poseOf(rig, frame) {
     const step = Math.sin(TAU * stride) * walk, sink = short + held * mood.low - BOB * gait.bob * walk * Math.abs(Math.sin(TAU * stride)) + fly * (FLY.low + FLY.sink * Math.sin(TAU * stride + 0.6));
     const trunk = around(hip, { to: [hip[0] - FLY.back * fly, hip[1] + sink], wide: 1 + 0.008 * breath, tall: 1 + 0.014 * breath, turn: 0.015 * step + ROCK * gait.rock * step - 0.05 * joy + BOW * bow + FLY.body * fly });
     const neckBones = joints.neck.length - 1, aside = ahead ? 0 : gaze.head[0], bend = NECK * aside + 0.02 * lean - 0.05 * joy + FLY.neck * fly + held * mood.neck;
-    const neck = chain(joints.neck, joints.neck.slice(1).map(() => bend / neckBones), trunk).map((move, i) => after(move, [1, 0, 0, 1, 0, -longer * (i + 1) / neckBones]));
+    const neck = chain(joints.neck, joints.neck.slice(1).map(() => bend / neckBones), trunk).map((move, i) => after(move, [1, 0, 0, 1, -CURVE * Math.max(0, longer) * Math.sin(Math.PI * (i + 1) / neckBones), -longer * (i + 1) / neckBones]));
     const nod = tilt + HEAD_TURN * aside * 0.5 + HEAD_NOD * gaze.head[1] + 0.03 * lean - 0.12 * joy - 0.6 * BOW * bow + FLY.head * fly + held * mood.nod;
     const head = after(neck.at(-1), around(joints.neck.at(-1), { turn: nod }));
     const count = joints.tail.length - 1;
