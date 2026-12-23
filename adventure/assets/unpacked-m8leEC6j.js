@@ -1,0 +1,1 @@
+async function e(e){if(typeof createImageBitmap==`function`){let t=await fetch(e);if(!t.ok)throw Error(`no picture: ${t.status}`);let n=await t.blob();try{return await createImageBitmap(n,{premultiplyAlpha:`premultiply`})}catch{}}let t=new Image;return t.src=e,await t.decode(),t}var t=e=>e?.close?.(),n=e=>[e.naturalWidth??e.width,e.naturalHeight??e.height];export{n,e as r,t};
