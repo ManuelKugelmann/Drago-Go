@@ -12,5 +12,6 @@ export const STATURES = {
     },
     stocky: { neck: -30, legs: -36, belly: 0.36, head: 0.04, size: 0.97, pace: 1.1 },
     tall: { neck: 14, legs: 84, belly: 0, head: -0.02, size: 1, pace: 1.1 },
+    swan: { neck: 185, legs: 6, belly: -0.1, head: -0.1, size: 1.04, pace: 1.08 }, // a long neck, in a light curve
     small: { neck: -8, legs: -12, belly: -0.12, head: 0.12, size: 0.84, pace: 0.82 },
 };

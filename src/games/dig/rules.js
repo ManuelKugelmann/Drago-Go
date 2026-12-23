@@ -147,3 +147,5 @@ export function knownOf(kept) {
 }
 /** What is kept after a find: only ever more. */
 export const keptWith = (kept, id) => ({ ...(kept && typeof kept === 'object' && !Array.isArray(kept) ? kept : {}), [id]: true });
+/** Which page of the shelf shows a place's board. pages: as leaves() (src/page-turn.js) makes them out of the places; the first, if none does. */
+export const leafOf = (pages, place) => Math.max(0, pages.findIndex(({ items }) => items.some(({ id }) => id === place)));

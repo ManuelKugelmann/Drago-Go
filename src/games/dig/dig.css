@@ -124,16 +124,15 @@
 .dig-names button.chosen:disabled { border-image: var(--frame-main); background: var(--accent) padding-box; opacity: 1; }
 .dig [hidden] { display: none; }
 
-/* the shelf stands in the game's place: boards of wood with the finds on them, a board for every place; on a small phone
-   the boards scroll. Under it the tag of the find that was tapped. */
+/* the shelf stands in the game's place: boards of wood with the finds on them, a board for every place. As many as fit;
+   the others are a page further (shelf.js). Under it the tag of the find that was tapped. */
 .dig.shelved > :not(.dig-shelf) { display: none; }
 .dig-shelf { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; color: #f6ead6; }
 .dig-shelf h3 { flex: none; margin: 0; font-size: 18px; text-align: center; text-shadow: var(--rim); }
 .dig-rack {
-    flex: 0 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    flex: none;
+    display: grid; /* the page that is turned lies on the one that comes */
+    overflow: clip; /* and stays in the shelf while it turns */
     container-type: inline-size;
     padding: 4px 8px 0;
     border: 4px solid #5a3d25;
@@ -142,6 +141,8 @@
         repeating-linear-gradient(90deg, rgb(24 14 7 / 0.5) 0 1px, transparent 1px 7px, rgb(24 14 7 / 0.14) 8px 9px, transparent 10px 41px, rgb(255 226 180 / 0.05) 42px 52px, transparent 53px 67px),
         linear-gradient(#49331f, #3c2a1a);
 }
+.dig-boards { grid-area: 1 / 1; min-width: 0; }
+.dig-rack .spare { visibility: hidden; }
 .dig-rack h4 { margin: 4px 0 0; font-size: 14px; line-height: 1.2; font-weight: 700; color: #f6ead6; text-align: left; }
 .dig-rack ul { margin: 0 -8px; padding: 0 8px; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); }
 @container (min-width: 300px) { .dig-rack ul { grid-template-columns: repeat(6, 1fr); } }
@@ -153,12 +154,16 @@
 /* the one the tag tells about lies in a ring of light */
 .dig-piece[aria-pressed='true']::before { content: ''; position: absolute; left: 50%; bottom: -5px; width: 54px; height: 15px; box-sizing: border-box; margin: 0; translate: -50% 0; border: 3px solid #ffd98a; border-radius: 50%; background: rgb(255 232 160 / 0.45); box-shadow: 0 0 12px 4px rgb(255 226 140 / 0.45); }
 .dig-piece:focus-visible { outline: 3px solid #ffd66b; outline-offset: -3px; }
-.dig-shelf .dig-tag { min-height: 3.9em; }
-.dig-shelf .dig-tag b { font-size: 16px; }
+/* three lines high whatever it tells: a longer sentence is written smaller (shelf.js) */
+.dig-shelf .dig-tag { box-sizing: border-box; height: 71px; overflow: hidden; }
+.dig-shelf .dig-tag b { font-size: 1.07em; }
 .dig-shelf .dig-tag b::after { content: ': '; }
 .dig-shelf .dig-tag.free { background: rgb(246 234 214 / 0.16); color: #f6ead6; box-shadow: none; }
 .dig-shelf .dig-tag.free::before { display: none; }
-.dig-shelf-shut { flex: none; min-height: 52px; font-size: 18px; font-weight: 800; }
+.dig-shelf-foot { flex: none; height: 52px; display: flex; gap: 8px; }
+.game .dig-shelf-shut { flex: 1 1 0; min-width: 0; min-height: 52px; padding: 0 8px; font-size: 18px; font-weight: 800; white-space: nowrap; }
+.game .dig-leaf { flex: none; width: 48px; min-height: 52px; padding: 0; font-size: 28px; line-height: 1; }
+@media (max-width: 300px) { .game .dig-shelf-shut { padding: 0 2px; font-size: 14px; } }
 
 @media (prefers-reduced-motion: reduce) { .dig-shaft { transition: none; } }
 
@@ -196,5 +201,11 @@
     .game-stage > .dig { display: contents; }
 
     .game .game-stage .dig-foot { grid-area: 7 / 1 / 8 / 2; align-self: end; width: 100%; }
-    .game .game-stage :is(.dig-cut, .dig-card, .dig-shelf) { grid-area: 1 / 2 / -1 / 3; align-self: center; width: 100%; height: calc(100dvh - 16px); min-height: 0; }
+    .game .game-stage :is(.dig-cut, .dig-card) { grid-area: 1 / 2 / -1 / 3; align-self: center; width: 100%; height: calc(100dvh - 16px); min-height: 0; }
+    /* the shelf: the boards on the right over the whole height, title, tag and buttons on the left under the dragon's line */
+    .game .game-stage .dig-shelf { grid-area: 1 / 1 / -1 / -1; display: grid; grid-template: subgrid / subgrid; gap: inherit; min-height: 0; }
+    .dig-shelf h3 { grid-area: 3 / 1; }
+    .dig-shelf .dig-tag { grid-area: 4 / 1; }
+    .dig-shelf-foot { grid-area: 7 / 1; align-self: end; }
+    .dig-rack { grid-area: 1 / 2 / -1 / 3; align-self: center; }
 }

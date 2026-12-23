@@ -6,13 +6,13 @@ import { createPacer } from '../../games/pace.js';
 import { hashText, seeded } from '../random.js';
 import { canMorph, createFigure } from './figure.js';
 import { bodyOf, gaitOf, natureOf, tallOf, juvenileOf } from './body.js';
-import { act, createMotion, frameOf, letMorph, letTurn, lookAt, loopFrame, setBody, setLook, setQuiet, setVoice, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
+import { act, createMotion, frameOf, letLookAhead, letMorph, letTurn, lookAt, loopFrame, setBody, setLook, setQuiet, setVoice, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
 import { coloursOf, recolours } from './colours.js';
 import { hasMarks } from './rig/marks.js';
 import { drawer, makeRoom } from './rig/tool.js';
 import { grownOn } from './heads/layers.js';
 import { createQueue } from './queue.js';
-import { dressingOf, partsOf, sheetOf, turnsOf } from './sheets.js';
+import { aheadOf, dressingOf, partsOf, sheetOf, turnsOf } from './sheets.js';
 import { wornBy } from './worn.js';
 
 const MAX_FRAME = 0.05; // a longer gap (tab was hidden) counts as this many seconds
@@ -106,7 +106,7 @@ export function covered(canvas, top = topScreenLately()) {
 
 export function mountPainted(container, dragon, options, onFail) {
     const pacer = createPacer();
-    let current = { ...options }, figure = null, parts = null, turns = null, dressing = [], touched = 0, width = 0, height = 0, ratio = 1, last = 0, frame = 0, onScreen = true, gone = false;
+    let current = { ...options }, figure = null, parts = null, turns = null, dressing = [], ahead = null, touched = 0, width = 0, height = 0, ratio = 1, last = 0, frame = 0, onScreen = true, gone = false;
     const motion = createMotion(current, seeded((dragon.seed ^ hashText('motion')) >>> 0));
     const canvas = document.createElement('canvas');
     canvas.style.cssText = `display:block;width:100%;aspect-ratio:${LIVE_ASPECT}`;
@@ -117,7 +117,7 @@ export function mountPainted(container, dragon, options, onFail) {
         width = canvas.clientWidth || 200;
         height = width / LIVE_ASPECT;
         ratio = ratioOf(LIVE_RATIO);
-        if (sheet.state === 'ready') figure = createFigure(sheet.image, dragon, { height: LIVE.height * height * ratio, growth: current.growth, fed: current.fed, parts, turns, dressing });
+        if (sheet.state === 'ready') figure = createFigure(sheet.image, dragon, { height: LIVE.height * height * ratio, growth: current.growth, fed: current.fed, parts, turns, dressing, ahead });
         setBody(motion, bodyOf(dragon, current));
         if (current.ground) container.style.setProperty('--dragon-floor', `${(LIVE.floor * 100).toFixed(1)}%`);
     }
@@ -128,6 +128,12 @@ export function mountPainted(container, dragon, options, onFail) {
     function fetchTurns() {
         if (turns || ['left', 'right', undefined].includes(current.facing)) return;
         turnsOf(dragon).then((found) => { if (found && !turns && !gone) { turns = found; letTurn(motion); layout(); } });
+    }
+
+    // So is the head that looks at the child.
+    function fetchAhead() {
+        if (ahead || current.look !== 'child' || !parts) return;
+        aheadOf(dragon).then((found) => { if (found && !ahead && !gone) { ahead = found; letLookAhead(motion); layout(); } });
     }
 
     function tick(ms) {
@@ -171,7 +177,7 @@ export function mountPainted(container, dragon, options, onFail) {
     run();
     fetchTurns();
     dressingOf(dragon, options.growth).then((found) => { if (found.length && !gone) { dressing = found; layout(); } });
-    partsOf(dragon).then((found) => { if (found && !gone) { parts = found; letMorph(motion, canMorph(dragon.species, parts)); layout(); } });
+    partsOf(dragon).then((found) => { if (found && !gone) { parts = found; letMorph(motion, canMorph(dragon.species, parts)); layout(); fetchAhead(); } });
     sheet.ready.then((worked) => {
         if (gone) return;
         if (!worked) return onFail();
@@ -187,6 +193,7 @@ export function mountPainted(container, dragon, options, onFail) {
             if (changes.mouth !== undefined) setVoice(motion, changes.mouth);
             if (grown) layout();
             fetchTurns();
+            fetchAhead();
         },
         action(name, options) { act(motion, name, options); },
         destroy() {

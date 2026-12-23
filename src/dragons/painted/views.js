@@ -16,6 +16,7 @@ const LIFT = 0.075, BOB = 0.014, ROCK = 0.035, HIP = 0.3; // a foot rises, the b
 const FLAP = 0.02, WALK_FLAP = 0.05, FLY_FLAP = 0.2, JOY = 0.1; // how far the tip of a wing goes up and down
 const TAIL = 0.05, BREATH = 0.012;
 const NECK = [0.44, 0.6], BESIDE = [0.15, 0.27], OVER_WINGS = [0.72, 0.86]; // a longer neck lifts the head: from here up, but neither the wings nor a raised tail beside it
+const LONGEST = 70; // px a neck gets longer at most in these views: it is one picture, more would pull at the cheeks and the wings
 const RUMP = { at: 0.2, reach: 0.17, slim: 0.3, side: [0.2, 0.34] }; // the paintings from behind are broad at the hips: so much narrower they are shown, but not the raised tail and the wings beside them
 const PX = 1 / 800; // one px of the painting, a share of the height
 const FACE = { x: 0, y: 0.8, wide: 0.19, high: 0.15, turn: [0.05, 0.035] }; // from the front: the middle of the face goes along with a look, the edge of the head stays
@@ -37,7 +38,7 @@ export function bendView([x, y], view, frame, body, part) {
     }
     const above = 1 - leg;
     dy += above * walk * gait.bob * BOB * Math.abs(step) - body.short * PX * ramp(y, 0, HIP) - mood.low * PX * above;
-    const longer = (body.neck ?? 0) * PX, legs = Math.max(0, -body.short * PX);
+    const longer = Math.min(LONGEST, body.neck ?? 0) * PX, legs = Math.max(0, -body.short * PX);
     dy += longer * ramp(y, ...NECK) * (1 - ramp(away, ...BESIDE) * (view === 'halfBack' ? 1 : 1 - ramp(y, ...OVER_WINGS)));
     dx += (y * ROCK * walk * (0.5 + gait.rock) * step) - Math.max(0, y - 0.65) * 0.6 * ROCK * walk * step;
     dx += out * BREATH * breath * Math.exp(-(((y - 0.35) / 0.2) ** 2));
