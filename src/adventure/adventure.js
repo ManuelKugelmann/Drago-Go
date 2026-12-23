@@ -7,7 +7,7 @@ import { FINALE, ISLANDS } from '../data/islands.js';
 import { STORY } from '../data/story.js';
 import { newRecord, taskSolved } from '../care/care.js';
 import { earn } from '../care/growth.js';
-import { dragonImage } from '../dragons/canvas.js';
+import { dragonImage, dragonReady } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
@@ -260,6 +260,8 @@ async function playLevel({ friend, grade, level }) {
         offer('Los!', () => { say(hello); offer('', null); });
     } else say(hello);
     sizes.observe(canvas);
+    // the level is drawn only when something moves: once more when the dragon has been painted
+    quietly(dragonReady(friend).then(() => requestAnimationFrame(() => { if (canvas.isConnected) draw(); })));
     // the painted pictures come when they have loaded; until then, and without them, the level is drawn in code
     quietly(loadArt(island.theme).then((art) => {
         if (!art.size || !canvas.isConnected) return;
