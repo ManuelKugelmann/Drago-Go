@@ -14,7 +14,7 @@ export const AGES = [{ name: 'jung', growth: 0 }, { name: 'halb groß', growth: 
 const MOOD_NAMES = { calm: 'ruhig', happy: 'froh', proud: 'stolz', curious: 'neugierig', shy: 'schüchtern', sleepy: 'müde', grumpy: 'brummig' };
 
 /** And of the elements and the ways to wear them. */
-const ELEMENT_NAMES = { fire: 'Feuer', ice: 'Eis', earth: 'Erde', light: 'Licht', lightning: 'Blitz', poison: 'Gift', metal: 'Metall', wood: 'Holz', plasma: 'Plasma', night: 'Nacht' };
+const ELEMENT_NAMES = { fire: 'Feuer', ice: 'Eis', earth: 'Erde', light: 'Licht', lightning: 'Blitz', poison: 'Gift', metal: 'Metall', wood: 'Holz', plasma: 'Plasma', night: 'Nacht', rainbow: 'Regenbogen' };
 const STYLE_NAMES = { soft: 'zart', deep: 'kräftig', forward: 'Farbton vor', backward: 'Farbton zurück' };
 const SHAPE_NAMES = { sturdy: 'kräftig', slender: 'schlank', snouty: 'lange Schnauze', bigEyed: 'große Augen', longHorned: 'lange Hörner', roundCheeked: 'Pausbacken' };
 const DRESSING_NAMES = { cap: 'Pilzhut', flower: 'Blüte', wreath: 'Mooskranz', pebbles: 'Kiesel' };

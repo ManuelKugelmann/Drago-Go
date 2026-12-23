@@ -33,6 +33,7 @@ function loadNets(tool, sheet) {
     const texture = textureOf(gl, image);
     const parts = {};
     const load = (name, part, { points, triangles }) => {
+        const { near, arm } = rig.joints, aside = name === 'arm' ? [near[0] - arm[0][0], near[1] - arm[0][1]] : [0, 0]; // it is painted elsewhere than it sits
         const [u, v, wide, tall] = part.from, uvs = new Float32Array(points.length * 2);
         points.forEach(([x, y], i) => {
             uvs[i * 2] = (u + ((x - part.at[0]) / part.size[0]) * wide) / sheetWide;
@@ -40,6 +41,7 @@ function loadNets(tool, sheet) {
         });
         const made = { points, count: triangles.length, follow: part.follow, values: new Float32Array(points.length * 2), at: gl.createBuffer(), uv: gl.createBuffer(), order: gl.createBuffer(),
             depth: name === 'arm' || name === 'wing' ? null : points.map((point) => depthAt(point, rig.face)), lid: [u / sheetWide, v / sheetTall, wide / sheetWide, tall / sheetTall],
+            feet: [(u + (((rig.box[0] + rig.box[2]) / 2 - aside[0] - part.at[0]) / part.size[0]) * wide) / sheetWide, (v + ((rig.box[3] - aside[1] - part.at[1]) / part.size[1]) * tall) / sheetTall],
             eye: [(u + ((rig.eye.at[0] - part.at[0]) / part.size[0]) * wide) / sheetWide, (v + ((rig.eye.at[1] - part.at[1]) / part.size[1]) * tall) / sheetTall, (sheetWide * part.size[0]) / wide, (sheetTall * part.size[1]) / tall] };
         gl.bindBuffer(gl.ARRAY_BUFFER, made.uv);
         gl.bufferData(gl.ARRAY_BUFFER, uvs, gl.STATIC_DRAW);
@@ -87,6 +89,7 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
         gl.uniform3fv(uniform.u_light, light);
         gl.uniform1f(uniform.u_worn, tint.colours && !EYES.has(name) ? 1 : 0);
         gl.uniform1f(uniform.u_steep, FORMED.has(name) ? steep : 0);
+        gl.uniform2fv(uniform.u_feet, part.feet);
         gl.uniform1f(uniform.u_shut, shut);
         gl.uniform4fv(uniform.u_lid, part.lid);
         gl.uniform4fv(uniform.u_eye, mouth && name === 'body' ? part.eye : NO_FACE);

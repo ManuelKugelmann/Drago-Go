@@ -3,6 +3,7 @@
 // What is flat stays as painted, and so do the dark lines and the eyes. All strengths 0..1 and a little more.
 // light: lit from the upper left. dark: folds get darker. fold, proud: [colour, how much] of folds and of what stands out.
 // sheen: [colour, how much, how small the spot is]. bands: light and dark runs over the bends, as on polished things.
+// rainbow: the colours of the rainbow run along the body, as on mother-of-pearl.
 export const RELIEF = {
     fire: { light: 0.5, fold: ['#ffcc40', 0.8], proud: ['#ffb359', 0.15] },
     ice: { light: 0.2, dark: 0.15, proud: ['#f5ffff', 0.65], sheen: ['#bfe6ff', 0.5, 26] },
@@ -14,4 +15,5 @@ export const RELIEF = {
     wood: { light: 0.5, dark: 0.2, fold: ['#6b9e33', 0.6], proud: ['#e6bd7a', 0.4] },
     plasma: { light: 0.3, fold: ['#80ffff', 0.65], sheen: ['#ffccff', 0.45, 14] },
     night: { light: 0.5, fold: ['#8c99ff', 0.5], proud: ['#bfccff', 0.45] },
+    rainbow: { light: 0.4, rainbow: 0.38, proud: ['#ffffff', 0.35], sheen: ['#ffffff', 0.4, 20] },
 };

@@ -11,6 +11,7 @@ export const ELEMENTS = {
     wood: { body: '#94653f', belly: '#ecd2a0', horns: '#5c8a3c', wing: '#a9cc6a' },
     plasma: { body: '#d64fa6', belly: '#ffe0f2', horns: '#4fd8e6', wing: '#8f7bff' },
     night: { body: '#3f4a86', belly: '#c9cdf2', horns: '#e8d9a0', wing: '#7a6fc4' },
+    rainbow: { body: '#f4eefb', belly: '#ffe3ee', horns: '#b79cf0', wing: '#d6ecff' },
 };
 
 // How an element (or the species' own colours) is worn. lighter: added to the lightness, stronger: factor on the colour, turn: degrees round the colour circle (red, yellow, green, blue).

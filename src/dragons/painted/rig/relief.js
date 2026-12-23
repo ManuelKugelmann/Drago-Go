@@ -16,9 +16,9 @@ export function giveRelief(painting, heights, tall) {
     reliefs.set(painting, { image: heights, tall: tall * sizeOf(heights)[1] });
 }
 
-export const RELIEF_UNIFORMS = ['u_heights', 'u_steep', 'u_forms', 'u_fold', 'u_proud', 'u_sheen'];
+export const RELIEF_UNIFORMS = ['u_heights', 'u_steep', 'u_forms', 'u_fold', 'u_proud', 'u_sheen', 'u_rainbow', 'u_feet'];
 
-// u_steep: 0 without forms. u_forms: light, dark, bands, how small the sheen is. u_fold, u_proud, u_sheen: colour and how much.
+// u_steep: 0 without forms. u_rainbow: how strong its colours run along the body, u_feet: where in the picture the dragon's feet are, or would be: from there they are counted, so they go on from part to part. u_forms: light, dark, bands, how small the sheen is. u_fold, u_proud, u_sheen: colour and how much.
 export const RELIEF_DECLARED = `
 uniform highp sampler2D u_heights;
 uniform highp float u_steep;
@@ -26,6 +26,8 @@ uniform vec4 u_forms;
 uniform vec4 u_fold;
 uniform vec4 u_proud;
 uniform vec4 u_sheen;
+uniform float u_rainbow;
+uniform highp vec2 u_feet;
 const highp vec3 LAMP = vec3(-0.452, 0.602, 0.658), SHINE = vec3(-0.24, 0.34, 0.909);
 // painted: the colour of the painting itself, color: what the table made of it
 vec3 formed(vec3 color, vec3 painted, highp vec2 uv, highp mat2 across) {
@@ -56,6 +58,11 @@ vec3 formed(vec3 color, vec3 painted, highp vec2 uv, highp mat2 across) {
     float inner = smoothstep(0.16, 0.34, here), line = max(1.0 - smoothstep(0.08, 0.24, here), smoothstep(0.55, 0.9, fold)) * (1.0 - smoothstep(0.4, 0.56, dot(painted, vec3(0.213, 0.715, 0.072))));
     float beside = fold * (1.0 - smoothstep(0.45, 0.85, fold)) * 1.6 * inner;
 
+    if (u_rainbow > 0.0) {
+        highp vec2 at = (uv - u_feet) * size * ${STEEP} / u_steep; // in heights of the dragon
+        highp float turn = 6.2832 * (0.8 * at.x + 0.62 * at.y) + 0.6 * normal.x;
+        color *= 1.0 - u_rainbow * skin * (0.5 - 0.5 * vec3(cos(turn), cos(turn - 2.094), cos(turn + 2.094)));
+    }
     color *= 1.0 - u_forms.y * fold;
     color *= 1.0 + u_forms.x * (dot(normal, LAMP) - LAMP.z);
     color = mix(color, u_fold.rgb, min(1.0, u_fold.a * beside * skin));
@@ -65,7 +72,8 @@ vec3 formed(vec3 color, vec3 painted, highp vec2 uv, highp mat2 across) {
 }`;
 
 const none = [0, 0, 0, 0], colourOf = ([hex, much]) => [...[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255), much];
-const numbers = Object.fromEntries(Object.entries(RELIEF).map(([element, { light = 0, dark = 0, bands = 0, fold, proud, sheen }]) => [element, {
+const numbers = Object.fromEntries(Object.entries(RELIEF).map(([element, { light = 0, dark = 0, bands = 0, rainbow = 0, fold, proud, sheen }]) => [element, {
+    u_rainbow: [rainbow],
     u_forms: [light, dark, bands, sheen?.[2] ?? 1], u_fold: fold ? colourOf(fold) : none, u_proud: proud ? colourOf(proud) : none, u_sheen: sheen ? colourOf(sheen) : none,
 }]));
 
@@ -86,6 +94,6 @@ export function form({ gl, uniform, heights }, painting, element) {
     gl.activeTexture(gl.TEXTURE0 + PLACE);
     gl.bindTexture(gl.TEXTURE_2D, heights.get(relief.image, () => textureOf(gl, relief.image)));
     gl.activeTexture(gl.TEXTURE0);
-    for (const [name, values] of Object.entries(numbers[element])) gl.uniform4fv(uniform[name], values);
+    for (const [name, values] of Object.entries(numbers[element])) gl[`uniform${values.length}fv`](uniform[name], values);
     return steep;
 }
