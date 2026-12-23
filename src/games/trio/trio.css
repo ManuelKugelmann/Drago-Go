@@ -25,7 +25,7 @@
 .trio-dots { display: flex; justify-content: center; gap: min(5px, 1.2vw); width: 100%; }
 .trio-dots span { width: min(10px, 2.6vw); height: min(10px, 2.6vw); border-radius: 50%; background: rgb(255 255 255 / 0.15); }
 .trio-dots span:nth-child(6n + 1):not(:first-child) { margin-left: min(8px, 2vw); }
-.trio-dots span.right { background: #5fd08f; }
+.trio-dots span.right { background: #8fae5d; }
 
 /* what counts on this board: two rows, more where the writing is set large. The board is fitted to what is left
    when a board starts; the rule of a board never changes after that. */

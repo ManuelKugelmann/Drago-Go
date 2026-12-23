@@ -16,7 +16,7 @@
 .gems-dots { display: flex; gap: 5px; }
 .gems-dots span { width: 10px; height: 10px; border-radius: 50%; background: rgb(255 255 255 / 0.15); }
 .gems-dots span:nth-child(3n + 1):not(:first-child) { margin-left: 8px; }
-.gems-dots span.right { background: #5fd08f; }
+.gems-dots span.right { background: #8fae5d; }
 .gems-dots span.wrong { background: var(--muted, #9fbcc2); }
 
 /* the rule of the board; while a line is lit, what that line is */
@@ -74,7 +74,7 @@
 .game .gems-stone.gone { transform: scale(0.2); opacity: 0; }
 .game .gems-stone.fresh { animation: gems-fall 0.35s ease-out; }
 .game .gems-stone.no { animation: gems-no 0.35s ease-in-out; }
-.game .gems-stone.hint { border-image-source: url(/art/kit/key-good.webp); box-shadow: 0 0 10px 2px #5fd08f; }
+.game .gems-stone.hint { border-image-source: url(/art/kit/key-good.webp); box-shadow: 0 0 10px 2px #8fae5d; }
 
 @keyframes gems-fall { from { transform: translateY(-40%); opacity: 0.2; } }
 @keyframes gems-no { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
