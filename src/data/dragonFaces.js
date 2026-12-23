@@ -14,7 +14,7 @@ export const MOUTHS = {
     glutnase: [9, 82],
     kaktuskralle: [11, 76],
     kieselkopf: [31, 74],
-    kohlebauch: [9, 67],
+    kohlebauch: [2, 78],
     moosruecken: [10, 73],
     perlenauge: [24, 76],
     pilzhuetchen: [13, 83],

@@ -3,16 +3,19 @@
 import { SHEET } from '../../../data/dragonArt.js';
 import { swell } from '../body.js';
 import { blendOf, fieldsBetween, netOver } from '../morph.js';
+import { gapeOf } from '../mouth.js';
 import { placesOf } from '../shape.js';
 import { netOnPose } from '../worn.js';
 import { drawRig } from './draw.js';
 import { clean, drawer, FOOT, paintNet } from './tool.js';
 
-const HERE = [0, 0];
+const HERE = [0, 0], CELL = 448; // px of a cell in the sheet, as in data/dragonMouths.js
 const stayInside = ({ move: [, down] = HERE, ...spot }) => ({ ...spot, move: [0, down] }); // a lying dragon fills the picture from side to side
+const jawOf = (index, [[x, y], line], open) => ({ eye: [((index % SHEET.columns) + x) / SHEET.columns, (Math.floor(index / SHEET.columns) + y) / SHEET.rows, SHEET.columns * CELL, SHEET.rows * CELL], gape: gapeOf(line, open), line: line.slice(2) });
+
 /**
  * parts: { image, rig }, image: the sheet, boxes and points: of the species, bend: (share of width, share of height, frame, cell) -> [dx, dy] as shares of the figure.
- * own: { body, mouth, spots, dressed } as for drawRig; dressed: { thing, image, species } of what it wears.
+ * own: { body, mouth, line, spots, dressed } as for drawRig; seated: [eye, line] of the mouth in the sitting picture; dressed: { thing, image, species } of what it wears.
  * -> draw(frame, size, tint) with size: px per cell, for a pose or the way between two; it gives the same as drawRig, null without WebGL
  */
 export function createMorph(parts, image, boxes, points, bend, own) {
@@ -62,7 +65,7 @@ export function createMorph(parts, image, boxes, points, bend, own) {
             return at;
         };
         net.uv ??= Float32Array.from(net.shares.flatMap(([u, v]) => [((index % SHEET.columns) + l + u * (r - l)) / SHEET.columns, (Math.floor(index / SHEET.columns) + t + v * (b - t)) / SHEET.rows]));
-        paintNet(tool, image, { at: placed(net), uv: net.uv, triangles: net.triangles, zoom, tint, show });
+        paintNet(tool, image, { at: placed(net), uv: net.uv, triangles: net.triangles, zoom, tint, show, jaw: cell === 'sit' && frame.mouth > 0.01 ? jawOf(index, own.seated, frame.mouth) : null });
         if (net.worn) paintNet(tool, own.dressed.image, { at: placed(net.worn), uv: net.worn.uv, triangles: net.worn.triangles, zoom, tint: { matrix: tint.matrix }, show });
     }
 
