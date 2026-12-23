@@ -244,6 +244,7 @@ if __name__ == '__main__':
     painted('board', 21, (222, 170, 112), (190, 134, 82), 40, line=8, lip=(12, (132, 86, 48)), patches=0.09)
     # round buttons, cut at 110 px
     painted('main', 5, (255, 213, 116), (251, 180, 68), 104, lip=(16, (208, 128, 40)))
+    painted('main-good', 5, (206, 238, 176), (150, 208, 132), 104, lip=(16, (92, 152, 88)))
     painted('plain', 8, (255, 248, 230), (243, 226, 190), 104, lip=(16, (206, 178, 132)))
     # keys, cards and tiles, cut at 60 px: as they are, chosen, right, no longer in play, and a card seen from behind
     painted('key', 11, (255, 249, 234), (244, 229, 198), 42, lip=(14, (208, 181, 138)))
