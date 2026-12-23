@@ -1,6 +1,6 @@
 // Paints the end of the story over the finished level: Funkel flies home, its lantern stays (see farewell.js).
 import { SEAT, funkelAt, giftAt, lampAt, sparksAt } from './farewell.js';
-import { drawFunkel } from './things.js';
+import { drawFunkel } from './funkel.js';
 
 const LAMP = 0.62; // tiles high while it stands on the shrine
 const SHAPE = 114 / 150; // width by height of the painted lantern

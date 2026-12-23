@@ -31,6 +31,10 @@ const IN_BOWL = [[-14, 24], [2, 26], [17, 23], [3, 36]];
 
 const HEAP = [[-52, 0, 72], [-8, 0, 91], [44, 0, 72], [-30, 40, 67], [22, 44, 72], [-4, 82, 58]]; // x, foot, width; the last ones roll away first
 
+// the star lantern's cord up to the rock, and its glow
+const STAR_LIGHT = `<path d="M0 -46V-83" fill="none" stroke="#3a2418" stroke-width="2.6" stroke-linecap="round"/><path d="M0 -46V-82" fill="none" stroke="#c98f4e" stroke-width="1" stroke-linecap="round"/>
+    <radialGradient id="base-starlight"><stop offset="0.2" stop-color="#fff0a0" stop-opacity="0.8"/><stop offset="1" stop-color="#ffe27a" stop-opacity="0"/></radialGradient><circle class="base-starglow" cx="0" cy="-17" r="40" fill="url(#base-starlight)" opacity="0.5"/>`;
+
 // needs: the pictures without which the thing stays drawn; svg(state): as in things.js
 const PAINTED = {
     exit: { needs: ['signpost'], svg: () => `<g transform="scale(-1 1)">${put('signpost', 116)}</g>` },
@@ -50,7 +54,7 @@ const PAINTED = {
     nest: { needs: ['nest'], svg: () => put('nest', 112, 0, -4) },
     gate: { needs: ['gate'], svg: () => put('gate', 150) },
     lantern: { needs: ['lantern'], svg: ({ color = '#ffd66b' } = {}) => `<circle cx="0" cy="-34" r="30" fill="${color}" opacity="0.5"/>${put('lantern', 35)}<circle cx="0" cy="-31" r="11" fill="${color}" opacity="0.45"/>` },
-    starlamp: { needs: ['starlamp'], svg: () => `<circle class="base-starglow" cx="0" cy="-26" r="26" fill="#fff3b0" opacity="0.25"/>${put('starlamp', 36)}` },
+    starlamp: { needs: ['starlamp'], svg: () => STAR_LIGHT + put('starlamp', 36) },
     task: { needs: ['slate'], svg: () => put('slate', 24, 0, -1) },
     blanket: { needs: ['blanket'], svg: () => put('blanket', 98, 0, -2) },
     berry: { needs: ['berry'], svg: () => put('berry', 24) },
