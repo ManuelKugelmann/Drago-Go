@@ -5,6 +5,7 @@ import { BOXES, RIGGED } from '../../data/dragonArt.js';
 import { createShelf } from '../../shelf.js';
 import { sizeOf, unpacked } from '../../unpacked.js';
 import { recolourHorns } from './colours.js';
+import { orderDrawer } from './rig/tool.js';
 import { wornBy } from './worn.js';
 
 const KEPT = 8; // species
@@ -33,6 +34,7 @@ export function sheetOf({ species }) {
 /** The strip with the other views of this dragon's species (views.js): a promise of the image, null where there is none. */
 export function turnsOf({ species }) {
     if (!RIGGED.includes(species)) return Promise.resolve(null);
+    orderDrawer();
     return turns.get(species, () => unpacked(address(`turns/${species}.webp`)).catch(() => { turns.drop(species); return null; }));
 }
 
@@ -60,6 +62,7 @@ export const dressingOf = (dragon) => Promise.all(wornBy(dragon).map((thing) => 
 /** The parts on bones of this dragon's species, for a dragon that moves: a promise of { species, image, rig }, null where there are none. */
 export function partsOf({ species }) {
     if (!RIGGED.includes(species)) return Promise.resolve(null);
+    orderDrawer();
     return rigs.get(species, () => Promise.all([unpacked(address(`rig/${species}.webp`)), fetch(address(`rig/${species}.json`)).then((answer) => answer.json())])
         .then(([image, rig]) => ({ species, image, rig }), () => { rigs.drop(species); return null; }));
 }
