@@ -4,6 +4,7 @@
 The page is empty and calm between 11 % and 91 % of the width and from 3 % to 94 % of the height. At the left the fold and a strip of the
 other page, at the right and below the edges of the pages under it and the desk.
 The wide picture shows both pages, with the fold in the middle; the calm part of each is 43 % of the width, from 4 % to 46 % and from 54 % to 96 %.
+school/page.webp, 507 x 652, is one page by itself without lines, a border picture: slices 60 60 60 80 (top, right, bottom, left).
 """
 from importlib import import_module
 import math
@@ -29,8 +30,9 @@ def drawn(paint, how, blur=0.0):
     return paint * (1 - share) + over[..., :3] * share
 
 
-def page(wide, high, fold, seed, things=True):
-    """The right page of the book; fold: px from the left edge to its fold. things: with ribbon and leaf."""
+def page(wide, high, fold, seed, things=True, ruled=True, bow=1.0):
+    """The right page of the book; fold: px from the left edge to its fold. things: with ribbon and leaf; ruled: with lines;
+    bow: how far from the fold the page lies flat."""
     right, low = wide - 56, high - 60  # the edges of the uppermost page
     rng, size = np.random.default_rng(seed), (wide, high)
     y, x = np.mgrid[0:high, 0:wide].astype(np.float32) + 0.5
@@ -54,8 +56,8 @@ def page(wide, high, fold, seed, things=True):
     worn = np.clip(1 - np.minimum(np.minimum(right - x, y - TOP), low - y) / (46 + 26 * patches(rng, size, 11)), 0, 1)[..., None]
     sheet *= 1 - worn * np.array([0.05, 0.085, 0.15], np.float32)
     lines = np.exp(-(((y - 96 + 46) % 46 - 23) / 0.9) ** 2) * (y > 84) * (y < low - 70) * (x > fold + 34) * (x < right - 30)
-    sheet = sheet * (1 - 0.13 * lines[..., None] * np.array([1, 0.8, 0.55], np.float32))
-    far = x - fold
+    if ruled: sheet = sheet * (1 - 0.13 * lines[..., None] * np.array([1, 0.8, 0.55], np.float32))
+    far = (x - fold) / bow
     bend = np.where(far > 0, np.exp(-far / 30) * 0.42 + np.exp(-far / 95) * 0.13, np.exp(far / 16) * 0.3 + 0.03)
     sheet *= (1 - bend)[..., None] * np.array([1, 0.985, 0.95], np.float32) ** (bend * 3)[..., None]
     lift = np.exp(-((far - 118) / 46) ** 2)[..., None]  # where the page bends up it catches the light
@@ -94,7 +96,18 @@ def spread():
     return both
 
 
+def single():
+    """One page by itself, a border picture: its cover and nothing around it, without lines."""
+    whole = page(536, 700, 0, 9, things=False, ruled=False, bow=0.42).crop((0, 14, 507, 666))
+    cover = Image.new('L', (whole.width * 4, whole.height * 4))
+    ImageDraw.Draw(cover).rounded_rectangle([0, 3, whole.width * 4 - 5, whole.height * 4 - 5], 40, fill=255)
+    pen = ImageDraw.Draw(whole)
+    pen.line([(1, 8), (1, whole.height - 9)], fill=tuple(INK.astype(int)), width=3)
+    whole.putalpha(cover.resize(whole.size, Image.LANCZOS))
+    return whole
+
+
 if __name__ == '__main__':
-    for name, picture in (('ground-book', page(768, 1344, 58, 6)), ('ground-book-wide', spread())):
+    for name, picture in (('ground-book', page(768, 1344, 58, 6)), ('ground-book-wide', spread()), ('school/page', single())):
         picture.save(OUT / f'{name}.webp', quality=84, method=6)
         print(name, picture.size, round((OUT / f'{name}.webp').stat().st_size / 1024, 1), 'KB')
