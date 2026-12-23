@@ -8,7 +8,7 @@ import { ABILITIES } from '../data/abilities.js';
 import { WORLD } from '../data/world.js';
 import { dragonReady } from '../dragons/canvas.js';
 import { daytime } from '../map/life.js';
-import { loadArt, picture as loadPicture } from './art.js';
+import { artNames, loadPictures } from './art.js';
 import { pathNextTo, pathTo } from './path.js';
 import { placeArt } from './placeMark.js';
 import { thingAt } from './rules.js';
@@ -228,7 +228,7 @@ export function chooseLevel(places, friend, map, { at, picture }) {
             event.preventDefault();
             held = event.key;
             if (walk.busy()) return; // on the way: the held key goes on at the next tile
-            if (step.walk) { say(null); walk.go([step.walk], null); } else if (step.visit?.kind === 'place') visit(step.visit);
+            if (step.walk) { say(null); walk.go([step.walk], null); } else if (step.visit?.kind === 'place' && !event.repeat) visit(step.visit); // a held key walks, it enters nothing
         };
         const onKeyUp = (event) => { if (event.type === 'blur' || event.key === held) held = null; };
         document.addEventListener('keydown', onKey);
@@ -242,9 +242,8 @@ export function chooseLevel(places, friend, map, { at, picture }) {
         const later = (promise, work) => promise.then((value) => { if (canvas.isConnected) work(value); }).catch((error) => console.warn(error));
         later(dragonReady(friend), () => requestAnimationFrame(() => { if (canvas.isConnected) draw(); })); // once more when the dragon has been painted
         // the painted ground and the places' pictures, when they have loaded; until then, and without them, all is drawn in code
-        const names = placeArt(now.spots.map((spot) => spot.place));
-        later(Promise.all([loadArt(world.theme), ...names.map(loadPicture)]), ([art, ...pictures]) => {
-            pictures.forEach((image, n) => { if (image) art.set(names[n], image); });
+        // (none of them is waited for longer than a level waits for its pictures; then the eye comes down)
+        later(loadPictures([...artNames(world.theme), ...placeArt(now.spots.map((spot) => spot.place))]).catch(() => new Map()), (art) => {
             if (art.size) { useArt(scene, art); fit(); }
             overview();
         });

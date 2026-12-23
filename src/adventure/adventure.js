@@ -253,20 +253,23 @@ async function playLevel({ friend, grade, level }) {
         walk(way, tile, null);
     });
     doButton.addEventListener('click', () => onDo?.());
+    doButton.addEventListener('keydown', (event) => { if (event.repeat) event.preventDefault(); }); // Enter held from the map does not press "Los!"
     // Arrow keys walk one tile, a held one keeps walking; what stands in the way is visited as by a tap. Enter or space
     // presses the button that is offered. Nothing while a task is asked or a piece of the story waits for its button.
     const onKey = (event) => {
         if (asking || (!root.contains(event.target) && event.target !== document.body)) return;
         if ((event.key === 'Enter' || event.key === ' ') && onDo && !event.target.closest('button')) {
             event.preventDefault();
-            return onDo();
+            if (!event.repeat) onDo(); // a key held from before presses nothing
+            return;
         }
         const step = finished || story ? null : keyStep(island, state, event.key);
         if (!step) return;
         event.preventDefault();
         held = event.key;
         if (walking.busy()) return; // on the way: the held key goes on at the next tile
-        if (step.walk) { say(''); walk([step.walk], null, null); } else if (step.visit) visit(step.visit); else say('Dort kannst du nicht laufen.');
+        if (step.walk) { say(''); walk([step.walk], null, null); } else if (event.repeat) return; // a held key walks, it starts nothing
+        else if (step.visit) visit(step.visit); else say('Dort kannst du nicht laufen.');
     };
     const onKeyUp = (event) => { if (event.type === 'blur' || event.key === held) held = null; };
     document.addEventListener('keydown', onKey);
