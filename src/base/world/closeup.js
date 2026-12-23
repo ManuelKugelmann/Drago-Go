@@ -78,11 +78,13 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
             fitWords(row);
             bubble.style.top = under ? `max(${top}px, ${middle(bubble)})` : middle(bubble);
             row.style.top = `${besideTop(row, y, node.clientHeight)}px`;
+            stage.lay(row.children);
             return;
         }
         bubble.style.width = bubble.style.left = row.style.left = '';
         bubble.style.top = `${Math.max(top, y - height - 12 - bubble.offsetHeight)}px`;
         row.style.top = `${Math.min(y + 14, node.clientHeight - row.offsetHeight - EDGE)}px`;
+        stage.lay(row.children);
     };
     const pacer = createPacer(), pace = createPace(), noteGap = watchSpeed('visit');
     const tick = (now) => {

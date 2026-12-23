@@ -123,6 +123,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             row.style.left = low ? `${width * 0.6}px` : '';
             row.style.top = `${low ? besideTop(row, frame.y, sheet.clientHeight) : Math.min(frame.y + 16, sheet.clientHeight - row.offsetHeight - EDGE)}px`;
             const wide = Math.max(56, height * 1.1), high = Math.max(56, height);
+            stage?.lay(row.children);
             tap.style.cssText = `left:${x - wide / 2}px;top:${y - high}px;width:${wide}px;height:${high}px`;
         }
         const sizes = new ResizeObserver(measure);

@@ -57,7 +57,7 @@ function hangFlat(stage, painting, floor, lamps) {
  *   hang(stage, { floor, lamps }) -> { wide: how wide the painting is in the plane z = 0, things: triangles of what stands near in it (scene3d/apart.js) }. floor: where the ground begins in the flat painting (0 top .. 1 bottom);
  *                                        lamps: picture of what shines on it, or null
  *   widen(seen)                          the window is wider now, because the phone was turned; -> as hang, null where nothing changed
- *   around()                             the colours of the place around what stands in it (scene3d/around.js)
+ *   around(glows)                        the colours of the place around what stands in it (scene3d/around.js)
  *   letGo()
  * }
  */
@@ -77,7 +77,7 @@ export async function loadBackdrop(id, art, seen, relit = false) {
             hungFor = now;
             return again?.();
         },
-        around: () => aroundOf(pointsOf(body ? [body.pictures.behind, body.pictures.near] : [painting], ...SMALL), ...SMALL),
+        around: (glows) => aroundOf(pointsOf(body ? [body.pictures.behind, body.pictures.near] : [painting], ...SMALL), ...SMALL, glows),
         letGo() { if (body) letBodyGo(body.pictures); else letGo(painting); },
     };
 }

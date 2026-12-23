@@ -70,6 +70,10 @@
     stroke-linejoin: round;
     text-wrap: balance;
 }
+/* the thing itself stands in the scene (scene3d/props.js): here only its place and its word */
+.world-wish.in-scene svg { animation: none; }
+.world-wishes .world-wish.stands { background: none; }
+.world-wish.stands svg { opacity: 0; }
 @media (max-height: 600px) {
     .world-wishes .world-wish { min-height: 88px; background-position: 50% 50px; font-size: 15px; }
     .world-wish svg { height: 60px; }

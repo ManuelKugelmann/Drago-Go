@@ -3,6 +3,7 @@ import { artPath } from '../../art.js';
 import { dragonImage, dragonReady } from '../../dragons/canvas.js';
 import { fitted } from '../../scene3d/fitted.js';
 import { camera, project, windowCamera } from '../../scene3d/maths.js';
+import { createProps } from '../../scene3d/props.js';
 import { createStage } from '../../scene3d/stage.js';
 import { cameraOn, dragonOn } from './flight.js';
 import { loadDeep } from './deep.js';
@@ -16,6 +17,7 @@ const TALL = 2; // how high a grown dragon is, in world units
 const STILL = { size: 160, floor: 0.86, figure: 0.8 };
 const ROCK = 'base-rock'; // the home's own, around the opening
 const AIR = [0.13, 0.12, 0.13]; // far things sink into the dark
+const FROM_ABOVE = [-0.3, 0.9, 0.3]; // where the light of the cavern's own sun comes from
 
 const loadPicture = (name) => unpacked(artPath(name)).catch(() => null);
 const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide / tall; };
@@ -117,7 +119,7 @@ function glowOf(colour) {
 }
 
 /**
- * -> { draw(at, sway, { sun, seconds }), feet(), others(friends), follow(canvas), leave() } once the pictures are there, or null where the
+ * -> { draw(at, sway, { sun, seconds }), feet(), others(friends), follow(canvas), lay(buttons), leave() } once the pictures are there, or null where the
  * world cannot be drawn. arrival: a promise; the scene is only built after it, as that takes a moment. follow: the live
  * dragon's own canvas. feet: where the dragon is on the screen, px, and its height.
  */
@@ -162,6 +164,7 @@ export async function createWorldStage(canvas, world, arrival) {
         }
     };
 
+    const props = createProps(stage, canvas, () => FROM_ABOVE);
     let live = null, liveBelow = 0, view = null, spot = null;
     return {
         follow(dragon, floor) { live = dragon; liveBelow = 1 - floor; },
@@ -174,7 +177,7 @@ export async function createWorldStage(canvas, world, arrival) {
         },
         /** An upright picture of the caller's own in this world (scene3d/stage.js, sheet), painted anew before every drawing. */
         put(key, sheet) { stage.sheet(key, sheet); stage.repaint(key); },
-        draw(at, sway = 0, { sun: strength = 1, seconds = 0 } = {}) {
+        draw(at, sway = 0, { sun: strength = 1, seconds = 0, now = performance.now() } = {}) {
             shine(strength, seconds);
             onScreen.fit();
             deep?.hang(stage, canvas.width / canvas.height);
@@ -185,9 +188,12 @@ export async function createWorldStage(canvas, world, arrival) {
                 stage.sheet('dragon', { at: spot, width: size * LIVE_ASPECT, height: size, below: liveBelow, picture: live, onTop: true });
                 stage.repaint('dragon');
             }
+            if (at === 1) props.draw(now);
             stage.look(view);
             stage.draw();
         },
+        /** The things before the dragon (scene3d/props.js), once the camera has come to rest. */
+        lay(buttons) { props.lay(buttons, camera({ ...cameraOn(world.flight, 1, 0), fovY: FOV, aspect: canvas.width / canvas.height })); },
         feet() {
             const foot = project(view, spot), head = project(view, [spot[0], spot[1] + TALL, spot[2]]);
             const y = (value) => ((1 - value) / 2) * canvas.clientHeight;

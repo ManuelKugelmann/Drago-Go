@@ -51,9 +51,10 @@ export function rayThrough(view, x, y) {
     return unit([0, 1, 2].map((i) => view.forward[i] + view.right[i] * x * half * view.aspect + view.up[i] * y * half));
 }
 
-/** The point of the ground (y = 0) that is seen at a point of the screen, or null where the sky is. */
+/** The point of the ground (y = 0) that is seen at a point of the screen by either kind of camera, or null where the sky is. */
 export function groundAt(view, x, y) {
-    const ray = rayThrough(view, x, y);
+    const { window: seen, eye } = view, mix = (from, to, share) => from + ((to - from) * (share + 1)) / 2;
+    const ray = seen ? [mix(seen.left, seen.right, x) - eye[0], mix(seen.bottom, seen.top, y) - eye[1], -eye[2]] : rayThrough(view, x, y);
     if (ray[1] >= -1e-6) return null;
     const steps = -view.eye[1] / ray[1];
     return [view.eye[0] + ray[0] * steps, 0, view.eye[2] + ray[2] * steps];

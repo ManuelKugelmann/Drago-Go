@@ -46,3 +46,13 @@ test('a draped picture has its floor line on the given height and covers the top
         }
     }
 });
+
+test('the ground under a point of the screen, seen through a window', async () => {
+    const { windowCamera } = await import('../src/scene3d/maths.js');
+    const view = windowCamera({ eye: [0.3, 1.75, 8], window: { left: -2, right: 1.6, top: 3, bottom: -2 }, near: 0.1, far: 100 });
+    for (const at of [[0.4, 0, 2.5], [-1, 0, -6]]) {
+        const { x, y } = project(view, at), found = groundAt(view, x, y);
+        at.forEach((one, i) => assert.ok(Math.abs(one - found[i]) < 1e-6));
+    }
+    assert.equal(groundAt(view, 0, 1), null);
+});

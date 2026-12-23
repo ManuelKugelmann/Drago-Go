@@ -10,6 +10,8 @@ import { project, windowCamera } from '../scene3d/maths.js';
 import { formOfPicture } from '../scene3d/form.js';
 import { fitted } from '../scene3d/fitted.js';
 import { createPace, visit } from '../scene3d/pace.js';
+import { createProps } from '../scene3d/props.js';
+import { shadowSheet } from '../scene3d/shadow.js';
 import { standApart } from '../scene3d/apart.js';
 import { createStage } from '../scene3d/stage.js';
 import { loadBackdrop } from './backdrop.js';
@@ -32,18 +34,6 @@ const loadPicture = (name) => unpacked(artPath(name)).catch(() => null);
 const seenBy = ({ window }) => 2 * Math.max(-window.left, window.right); // the painting hangs in the middle, the window may lie to one side
 const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide / tall; };
 
-// A soft shadow under a card, so it stands on the floor instead of hanging in front of it.
-function shadowPicture() {
-    const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
-    canvas.width = canvas.height = 64;
-    const tone = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-    tone.addColorStop(0, 'rgb(20 30 30 / 0.5)');
-    tone.addColorStop(1, 'rgb(20 30 30 / 0)');
-    ctx.fillStyle = tone;
-    ctx.fillRect(0, 0, 64, 64);
-    return canvas;
-}
-
 /**
  * canvas: where it is drawn. id: of data/scenes.js. frame: of frame.js. light: of LIGHTS. lost(): the phone cannot show it any longer.
  * -> null where there is no WebGL or no painting, else {
@@ -54,6 +44,7 @@ function shadowPicture() {
  *   painted(now)            to be called whenever the dragon has painted itself: draws the picture
  *   moving()                it is on its way
  *   where()                 the dragon on the screen: { x, y of its feet, height }, px
+ *   lay(buttons)            the things it wishes for stand in the place, each where its button lies
  *   leave()
  * }
  */
@@ -70,13 +61,13 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     stage.light(light.place);
     const lit = fidelity() !== 'light';
     if (lit) stage.forms({ sun: light.sun, painted: place.sun ?? PAINTED_SUN, ...(place.forms ?? FORMS), ...(backdrop.shaped ? {} : { sheen: 0 }) });
-    if (lit) stage.around(backdrop.around());
+    if (lit) stage.around(backdrop.around(Boolean(place.glows)));
     const formOf = new Map(lit ? [...pictures].filter(([, picture]) => picture).map(([name, picture]) => [name, formOfPicture(picture)]) : []);
     const [, up, back] = STAGE.eye;
     let { wide, things } = backdrop.hang(stage, { floor: scene.floor, lamps: pictures.get(light.lamps) });
     const leans = backdrop.deep ? STAGE.lean.deep : STAGE.lean.flat;
 
-    const air = [1, 3, 5].map((i) => parseInt(scene.sky[1].slice(i, i + 2), 16) / 255), shadow = shadowPicture();
+    const air = [1, 3, 5].map((i) => parseInt(scene.sky[1].slice(i, i + 2), 16) / 255);
     const seen = (card) => pictures.get(card.art); // a card whose picture is missing is simply not there
     // no rock of the painting goes through a card; what lies in the ground may be cut by it
     const standing = (card, x, width) => (card.below ? null : standApart(things, { x, z: card.z, width, height: card.height })) ?? { x, z: card.z };
@@ -87,7 +78,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             const width = card.height * shapeOf(picture), reach = (back - card.z) / back;
             const wanted = card.seam ? card.seam * (wide / 2) * reach : card.side ? (card.side < 0 ? window.left : window.right) * reach - card.side * width * 0.3 : card.x;
             const { x, z } = standing(card, wanted, width), pale = z < HAZE.from ? Math.min(HAZE.most, (HAZE.from - z) * 0.08) : 0;
-            stage.sheet(`shadow${index}`, { at: [x, 0, z - 0.02], width: width * 1.05, height: 0.36, below: 0.5, picture: shadow, onTop: true });
+            stage.sheet(`shadow${index}`, shadowSheet({ at: [x, 0, z], width, height: card.height, sun: light.sun }));
             stage.sheet(`card${index}`, { at: [x, 0, z], width, height: card.height, below: card.below ?? 0.03, picture, onTop: true, haze: [...air, pale], foot: card.height * RUNS_OUT, tufts: place.tufts, form: formOf.get(card.art) });
         }
     }
@@ -100,6 +91,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             return [`hide${i}`, [x - Math.sign(card.x) * ASIDE, 0, z - BEHIND]];
         })),
     };
+    const props = createProps(stage, canvas, () => light.sun);
     const lean = createLean(), pace = createPace(), noteGap = watchSpeed('meet'), size = fitted(canvas);
     let dragon = null, below = 0.09, facing = 'right';
     let at = spots.front, walk = null, peeps = false, peepsSince = 0;
@@ -129,6 +121,9 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
         backdrop.letGo();
     }
     canvas.addEventListener('webglcontextlost', () => { if (stage) { leave(); lost(); } });
+
+    // as it will be once the place has moved to its new frame, and with the eye in the middle
+    const atRest = () => windowCamera({ eye: STAGE.eye, window: change?.to.window ?? shown.window, near: 0.1, far: 100 });
 
     return {
         show(canvasNow, floor) { dragon = canvasNow; below = 1 - floor; },
@@ -178,15 +173,17 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
                 stage.sheet('dragon', { at: spot, width: tall * LIVE_ASPECT, height: tall, below, picture: live, onTop: true, always: true, light: (bare() ? LIGHTS.day : light).dragon, form: 'round' });
                 stage.repaint('dragon');
             }
+            props.draw(now);
             const beat = calm() ? 1 : 1 + 0.12 * Math.sin(now / 420) + 0.06 * Math.sin(now / 171); // embers breathe
             stage.lamps((place.glows ?? []).map((lamp) => ({ ...lamp, strength: lamp.strength * beat })), 1.08 * beat);
             stage.look(view);
             stage.draw(bare());
         },
         moving: () => !!walk,
+        /** The things in front of it (scene3d/props.js). */
+        lay(buttons) { props.lay(buttons, atRest()); },
         where() {
-            // as it will be once the place has moved to its new frame, and with the eye in the middle
-            const rest = windowCamera({ eye: STAGE.eye, window: change?.to.window ?? shown.window, near: 0.1, far: 100 });
+            const rest = atRest();
             const feet = project(rest, at), head = project(rest, [at[0], at[1] + TALL, at[2]]);
             const y = (value) => ((1 - value) / 2) * canvas.clientHeight;
             return { x: ((feet.x + 1) / 2) * canvas.clientWidth, y: y(feet.y), height: y(feet.y) - y(head.y) };

@@ -210,6 +210,7 @@ function program(gl, vertex, fragment) {
  *                                    foot: so high up, in the world's units, it runs out unevenly into the ground; tufts: in tufts, as in grass;
  *                                    light: its own light instead of the one that lies on everything;
  *                                    shared: many sheets show this picture and it never changes;
+ *                                    over: nothing painted ever covers it, it is what the child reaches for;
  *                                    form: light falls on it, 'round' or a picture of which way its spots face (blown.js), none: it stays as it is
  *   repaint(key)                     the picture of a sheet has changed (a live canvas)
  *   dispose()
@@ -355,9 +356,9 @@ export function createStage(canvas) {
             for (const [side, color] of Object.entries(around)) gl.uniform3f(sheetProgram.uniform(`u_from_${side}`), ...color);
         }
         const front = !bare && [...meshes.values()].some((one) => one.front && one.at); // then only that is left in the depth
-        const order = [...sheets.values()].filter((one) => !bare || one.always).sort((a, b) => project(view, b.at).depth - project(view, a.at).depth);
+        const order = [...sheets.values()].filter((one) => !bare || one.always).sort((a, b) => a.over - b.over || project(view, b.at).depth - project(view, a.at).depth);
         for (const one of order) {
-            if (one.onTop && !front) gl.disable(gl.DEPTH_TEST); else gl.enable(gl.DEPTH_TEST);
+            if (one.over || (one.onTop && !front)) gl.disable(gl.DEPTH_TEST); else gl.enable(gl.DEPTH_TEST);
             gl.uniform3f(sheetProgram.uniform('u_at'), ...one.at);
             gl.uniform3f(sheetProgram.uniform('u_size'), one.width, one.height, one.below);
             gl.uniform4f(sheetProgram.uniform('u_haze'), ...one.haze);
@@ -411,11 +412,16 @@ export function createStage(canvas) {
         },
         move(key, at) { const one = meshes.get(key); if (one) one.at = at; },
         air(color, near, far) { air = { color, reach: [near, far] }; },
-        sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0, foot = 0, tufts = false, light: own = null, shared = false, form = null }) {
+        sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0, foot = 0, tufts = false, light: own = null, shared = false, form = null, over = false }) {
             const known = sheets.get(key);
             const made = shared ? sharedOf(picture) : known?.picture === picture ? known.texture : texture(picture);
             if (known && known.texture !== made && !known.shared) gl.deleteTexture(known.texture);
-            sheets.set(key, { at, width, height, below, picture, onTop, always, haze, glow, foot, tufts, light: own && lightFrom(own), shared, form, shape: form && form !== 'round' ? textureOf(form) : null, texture: made });
+            sheets.set(key, { at, width, height, below, picture, onTop, always, haze, glow, foot, tufts, light: own && lightFrom(own), shared, over, form, shape: form && form !== 'round' ? textureOf(form) : null, texture: made });
+        },
+        remove(key) {
+            const one = sheets.get(key);
+            if (one && !one.shared) gl.deleteTexture(one.texture);
+            sheets.delete(key);
         },
         repaint(key) {
             const one = sheets.get(key);
