@@ -131,8 +131,7 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
 
     /** Around what a square or a block fills: on hills it lies higher or lower. */
     function bound({ meshes, box: { x, y, side, tall, unit } }) {
-        let low = Infinity, high = -Infinity;
-        for (let i = 0; i <= side + 1; i += NET_M / 2) for (let j = 0; j <= side + 1; j += NET_M / 2) { const at = relief.at(x + i, y + j); low = Math.min(low, at); high = Math.max(high, at); }
+        const [low, high] = relief.range(x, y, side);
         const radius = Math.hypot(side, side, high - low + tall) / 2 + NET_M;
         const sphere = new Sphere(unit ? new Vector3(0.5, 0.5, (low + high) / 2) : new Vector3(x + side / 2, y + side / 2, (low + high + tall) / 2), unit ? radius / side : radius);
         for (const mesh of meshes) mesh.geometry.boundingSphere = sphere;

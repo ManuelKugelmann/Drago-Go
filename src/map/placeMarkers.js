@@ -10,12 +10,14 @@ import { isTag } from './tag.js';
 
 /** So many new places are looked up in one go, the nearest first; the others follow. */
 const AT_ONCE = 5, NEXT_MS = 120;
+/** After so many metres it is looked up anew which places are around. */
+const STEPS_M = 12;
 
 /**
  * view: the drawn map (view/solid.js). reach(): metres, asked every time because it grows with the speed. onFood(count): called with the new number of berries.
  * standAt(lat, lon): where a thing of this place stands, { lat, lon }; null while the map there is not known, false for nowhere.
  * walkTo(place, event): sets off to a place out of reach where the child walks by tapping, else false.
- * tag(key): the tag a place is remembered by (never its coordinates). toast(text): shows a short message. -> { refresh(me): shows the places around me, returns the lures }
+ * tag(key): the tag a place is remembered by (never its coordinates). toast(text): shows a short message. -> { refresh(me, news): shows the places around me, returns the lures; news: there is a new piece of the map }
  */
 export async function createPlaceMarkers(view, { viewRadius, standAt, reach, walkTo, tag, tagBefore = null, onFood, toast }) {
     /** Place key -> { place: with the spot it stands on, stood: null when there is no room for it } */
@@ -100,18 +102,27 @@ export async function createPlaceMarkers(view, { viewRadius, standAt, reach, wal
         for (const { place, stood } of shown.values()) stood?.set({ near: Boolean(me) && distanceMeters(me, place) <= reach(), resting: restsUntil(place.key) > now });
     }
 
-    let next = 0;
+    let next = 0, from = null;
+    const lures = () => places.filter((p) => p.kind === 'lure');
     const markers = {
-        refresh(position) {
+        refresh(position, news = false) {
             me = position;
+            // the phone tells its place every second: only after some steps, or with a new piece of the map, others are around
+            if (!news && from && distanceMeters(from, me) < STEPS_M) {
+                paint();
+                return lures();
+            }
             const pois = view.pois();
-            if (pois) places = placesAround(pois, me, viewRadius);
+            if (pois) {
+                places = placesAround(pois, me, viewRadius);
+                from = me;
+            }
             const live = new Set(places.map((p) => p.key));
             clearTimeout(next);
             let added = 0;
             for (const place of places) {
                 if (shown.has(place.key) || !add(place) || ++added < AT_ONCE) continue;
-                next = setTimeout(() => markers.refresh(me), NEXT_MS);
+                next = setTimeout(() => markers.refresh(me, true), NEXT_MS);
                 break;
             }
             for (const [key, entry] of shown) {
@@ -120,7 +131,7 @@ export async function createPlaceMarkers(view, { viewRadius, standAt, reach, wal
                 shown.delete(key);
             }
             paint();
-            return places.filter((p) => p.kind === 'lure');
+            return lures();
         }
     };
     return markers;

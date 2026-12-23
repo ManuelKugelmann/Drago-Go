@@ -49,6 +49,8 @@ import { isPhone } from './three/scale.js';
 const VIEW_RADIUS_M = 350;
 /** Up to this distance they breathe and stroll; farther away they stand still. */
 const LIVELY_M = 230;
+/** After a piece of the map has come, dragons and places wait this long for the next one. */
+const SETTLE_MS = 120;
 /** So close one sees whether a dragon that walks shows its back or its face: only there it gets these views. */
 const TURNED_M = 120;
 const REFRESH_MS = 15000;
@@ -121,7 +123,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     let inEncounter = false;
     let stopWatching = () => {};
     /** Set on slow phones: dragons stand still and get no new animated loops. */
-    let calm = false;
+    let calm = false, settling = 0;
     /** Berry bushes and meeting points; set once the map has loaded. */
     let placeMarkers = null;
     /** Meeting points around the player: each attracts a few extra dragons. */
@@ -384,6 +386,12 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         const { entry, wish, action, view: seen } = job, { dragon, element, stood } = entry;
         const later = () => (window.requestIdleCallback ?? ((run) => setTimeout(run, 60)))(nextStrip);
         if (!element.isConnected || entry.lively !== wish) return later();
+        if (action && !seen && !job.spots) {
+            // who has nowhere to go needs no second strip; looking for the spots takes a turn of its own
+            job.spots = strollSpots(view, dragon);
+            if (job.spots.length) waiting.unshift(job);
+            return later();
+        }
         let strip;
         try {
             strip = dragonStripSteps(dragon, picturePx(), { compact: true, growth: 0, mood: natureOf(dragon), action, view: seen, frames: stripFrames(action) });
@@ -403,14 +411,11 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             if (more) return requestAnimationFrame(paint);
             if (element.isConnected && entry.lively === wish) {
                 stood.animate(strip, seen ?? (action ? 'walking' : 'idle'));
-                // it sets off when it can walk; who has nowhere to go needs no second strip
+                // it sets off when it can walk
                 if (action && !seen) {
                     stood.roam(job.spots, dragon.seed >>> 0);
                     entry.roams = wish;
-                } else if (!action && !calm) {
-                    const spots = strollSpots(view, dragon);
-                    if (spots.length) waiting.push({ entry, wish, action: 'walk', spots });
-                }
+                } else if (!action && !calm) waiting.push({ entry, wish, action: 'walk' });
             }
             later();
         };
@@ -581,8 +586,12 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             on: {
                 ready: startPlaces,
                 settled() {
-                    if (me && placeMarkers) lures = placeMarkers.refresh(me);
-                    refresh();
+                    // pieces of the map come in bunches, and each of them costs time already
+                    clearTimeout(settling);
+                    settling = setTimeout(() => {
+                        if (me && placeMarkers) lures = placeMarkers.refresh(me, true);
+                        refresh();
+                    }, SETTLE_MS);
                 },
                 missing(is) {
                     mapMissing = is;

@@ -90,9 +90,10 @@ export function createHeights(frame, zoom = HEIGHT_ZOOM) {
     };
 }
 
-/** The land as the page knows it. share: 0 while it is still flat, 1 when it has risen. -> { take(net), clear(), at(x, y), share } */
+/** The land as the page knows it. share: 0 while it is still flat, 1 when it has risen. -> { take(net), clear(), at(x, y), range(x, y, side), share } */
 export function createRelief() {
     let net = null;
+    const along = (n, first) => Math.max(0, Math.min(NET_SIDE - 1, n / NET_M - first));
     return {
         share: 1,
         take(next) { net = next; },
@@ -104,6 +105,14 @@ export function createRelief() {
             const i = Math.floor(px), j = Math.floor(py), fx = px - i, fy = py - j, here = j * NET_SIDE + i, { heights } = net;
             const low = heights[here], high = heights[here + NET_SIDE + 1], side = heights[fx >= fy ? here + 1 : here + NET_SIDE];
             return this.share * (fx >= fy ? low + (side - low) * fx + (high - side) * fy : low + (high - side) * fx + (side - low) * fy);
+        },
+        /** The lowest and the highest place of a square and of the meshes it touches: [low, high]. */
+        range(x, y, side) {
+            if (!net) return [0, 0];
+            let low = Infinity, high = -Infinity;
+            const from = Math.floor(along(x, net.col)), to = Math.ceil(along(x + side, net.col)), last = Math.ceil(along(y + side, net.row));
+            for (let j = Math.floor(along(y, net.row)); j <= last; j++) for (let i = from; i <= to; i++) { const at = net.heights[j * NET_SIDE + i]; if (at < low) low = at; if (at > high) high = at; }
+            return [low * this.share, high * this.share];
         }
     };
 }

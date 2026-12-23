@@ -225,3 +225,17 @@ test('hitLand: a finger finds the slope it points at; the sky is no land', () =>
     assert.equal(hitLand(at, eye, [0, 1, 0.2], 2000), null);
     assert.deepEqual(hitLand(() => 0, [0, 0, 100], [1, 0, -1], 500).map(Math.round), [100, 0]);
 });
+
+test('the lowest and the highest place of a square hold for every point in it', () => {
+    const relief = createRelief();
+    assert.deepEqual(relief.range(0, 0, 300), [0, 0], 'flat while nothing is known');
+    relief.take({ col: -64, row: -64, heights: Float32Array.from({ length: NET_SIDE ** 2 }, (_, i) => 40 * Math.sin(i * 1.7) + (i % NET_SIDE)) });
+    for (const [x, y, side] of [[0, 0, 320], [-731, 412, 160], [13, -7, 20], [2700, 2700, 400], [-9000, 0, 100]]) {
+        const [low, high] = relief.range(x, y, side);
+        assert.ok(Number.isFinite(low) && low <= high);
+        for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12; j++) { const at = relief.at(x + (side * i) / 12, y + (side * j) / 12); assert.ok(at >= low - 1e-3 && at <= high + 1e-3, `${at} in ${low} to ${high}`); }
+    }
+    const [low, high] = relief.range(0, 0, 320);
+    relief.share = 0.5;
+    assert.deepEqual(relief.range(0, 0, 320), [low / 2, high / 2], 'while the land rises');
+});
