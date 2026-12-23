@@ -2,6 +2,7 @@
 // once whether it comes to its number, and a number that lies twice in a row or column is shown. A tip lays the
 // next egg; with few tips the round is won.
 import './nests.css';
+import { again, arrive, hop, land } from '../../motion.js';
 import { emit } from '../../events.js';
 import { NESTS_TEXT as TEXT } from '../../data/nests.js';
 import { closed } from '../../storage/learned.js';
@@ -14,7 +15,7 @@ const NO_TEACH = { active: false, point() {}, done() {} };
 
 export const options = { grows: true };
 
-export function start(stage, { friend, grade, random, say, finish, teach = NO_TEACH }) {
+export function start(stage, { friend, grade, random, say, glad, nod, finish, teach = NO_TEACH }) {
     const round = newRound({ grade, random, closed: closed() });
     let current = 0, filled = [], fixed = new Set(), chosen = null, tips = 0, busy = false;
 
@@ -32,6 +33,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     const board = () => round[current];
     const text = (value) => written(value, board().fractions);
     const nestOf = (cell) => board().nests.findIndex((nest) => nest.cells.includes(cell));
+    const eggIn = (cell) => cells.children[cell].querySelector('b');
 
     const wish = (nest) => (nest.kind === 'open' ? TEXT.fixed : TEXT.wants[nest.kind](text(nest.target)));
     const tipLine = () => { $('.nests-tip').textContent = tips < TIPS ? `Tipp (noch ${TIPS - tips})` : 'Tipp'; };
@@ -61,17 +63,19 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         fixed = new Set(filled.flatMap((value, cell) => (value === null ? [] : [cell])));
         chosen = null;
         busy = false;
-        root.classList.remove('solved');
+
         root.style.setProperty('--size', size);
         ground.innerHTML = nestsSvg(board(), tintsOf(board()));
         const first = new Map(nests.filter(({ kind }) => kind !== 'open').map((nest) => [Math.min(...nest.cells), labelOf(nest, board())]));
-        cells.innerHTML = filled.map((_, cell) => `<button type="button" data-cell="${cell}" style="--n:${cell}">${first.has(cell) ? `<span>${first.get(cell).sign ? `<i>${first.get(cell).sign}</i>` : ''}${first.get(cell).number}</span>` : ''}<b></b></button>`).join('');
+        cells.innerHTML = filled.map((_, cell) => `<button type="button" data-cell="${cell}">${first.has(cell) ? `<span>${first.get(cell).sign ? `<i>${first.get(cell).sign}</i>` : ''}${first.get(cell).number}</span>` : ''}<b></b></button>`).join('');
         eggs.style.setProperty('--count', numbers.length);
         const sorted = numbers.toSorted((a, b) => a - b);
         eggs.innerHTML = `${sorted.map((value) => `<button type="button" data-value="${value}"><b>${written(value, fractions)}</b></button>`).join('')}`;
         why.textContent = '';
         tipLine();
         draw();
+        arrive([...fixed].map(eggIn)); // the eggs that lie there already, then the ones to lay
+        arrive([...eggs.children]);
         say(current === 0 ? `${TEXT.board(1, round.length)}. ${TEXT.goal(TIPS)}` : TEXT.board(current + 1, round.length));
         if (current === 0) teach.point(cells.children[tipFor(board(), filled)], TEXT.teach);
     }
@@ -94,23 +98,28 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     // An egg lies in a cell: is something twice, is the nest full, is the board done?
     function weigh(cell) {
         const { size, fractions } = board(), nest = board().nests[nestOf(cell)], state = stateOf(nest, filled);
+        land(eggIn(cell));
         if (isSolved(board(), filled)) {
             busy = true;
             chosen = null;
             teach.done();
             draw();
-            root.classList.add('solved');
+
+            filled.forEach((_, each) => hop(eggIn(each), { delay: each * 45 })); // all eggs hop, one after the other
+            glad();
             why.textContent = '';
             say(pick(random, TEXT.solved));
             emit('nests:solved');
             return after(SOLVED, next);
         }
-        if (twice(size, filled).has(cell)) why.textContent = TEXT.twice(text(filled[cell]));
+        if (twice(size, filled).has(cell)) { why.textContent = TEXT.twice(text(filled[cell])); again(eggIn(cell)); }
         else if (state === 'wrong') {
+            again(eggIn(cell));
             const values = nest.cells.map((one) => filled[one]);
             why.textContent = TEXT.off(summed(nest.kind, values, resultOf(nest.kind, values), fractions), text(nest.target));
         } else if (state === 'right') {
             why.textContent = pick(random, TEXT.right);
+            nod();
             teach.done();
             emit('nests:right');
         } else why.textContent = wish(nest);

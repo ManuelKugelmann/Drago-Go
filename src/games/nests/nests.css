@@ -26,14 +26,12 @@
 .nests-cells b, .nests-eggs b { display: grid; place-items: center; border: 2.5px solid #3a2418; border-radius: 50% / 58% 58% 42% 42%; background: radial-gradient(circle at 36% 30%, #fffdf3, #f7e6c3 62%, #e2c48f); color: #2d1a0e; font-weight: 800; line-height: 1; }
 .nests-cells b { position: absolute; left: 27%; top: 37%; width: 48%; height: 53%; padding-top: 3%; font-size: calc(var(--cell) * 0.29); }
 .nests-cells b:empty { border: 2.5px dashed rgb(58 36 24 / 0.4); background: rgb(58 36 24 / 0.12); }
-.nests-cells b:not(:empty) { animation: nests-lay 0.28s cubic-bezier(0.3, 1.6, 0.6, 1); }
-@keyframes nests-lay { from { translate: 0 -40%; scale: 0.7; opacity: 0; } }
+
 /* eggs that lie there from the start (or came as a tip) have speckles */
 .nests-cells .fixed b { background: radial-gradient(circle at 26% 66%, #a98a5c 6%, transparent 8%), radial-gradient(circle at 74% 34%, #a98a5c 5%, transparent 7%), radial-gradient(circle at 66% 78%, #a98a5c 6%, transparent 8%), radial-gradient(circle at 36% 30%, #f3e6cb, #dfc594 62%, #c8a66f); }
 .nests-cells .chosen b { border-color: #3a2418; box-shadow: 0 0 0 3px #ffd66b, 0 0 14px 4px rgb(255 214 107 / 0.8); }
 .nests-cells .twice b { border-color: #b4473f; box-shadow: 0 0 0 3px #ffb38a; }
-.nests.solved .nests-cells b { animation: nests-hop 0.5s ease-in-out calc(var(--n) * 45ms) 2 alternate; }
-@keyframes nests-hop { to { translate: 0 -16%; rotate: 6deg; } }
+
 
 /* what the nest wants, or why something does not fit; two lines keep their room */
 .nests-why { display: grid; place-items: center; min-height: 2.5em; margin: 0; color: #ffe08a; font-size: clamp(15px, 4.4vw, 18px); font-weight: 700; line-height: 1.25; text-shadow: var(--rim); text-wrap: balance; }
@@ -53,9 +51,7 @@
     .nests-eggs b { height: 46px; font-size: 19px; }
     .game .nests-foot button { min-height: 40px; padding: 0 12px; font-size: 14px; }
 }
-@media (prefers-reduced-motion: reduce) {
-    .nests-cells b:not(:empty), .nests.solved .nests-cells b { animation: none; }
-}
+
 
 /* A low, wide window (a phone held sideways): the words, the eggs and the tip on the left, the board on the right. */
 @media (min-width: 560px) and (max-height: 480px) {

@@ -4,6 +4,7 @@
 // in the row below the field (or the keys 1, 2, 3). That row is for answers only: no tap that rolls balls ever lands there.
 // Sliding cannot be lost: where nothing rolls any more the dragon melts the small balls. The answers decide the round.
 import './double.css';
+import { again, arrive, hop, right as cheer } from '../../motion.js';
 import { emit } from '../../events.js';
 import { pause, READ_MISSED, READ_RIGHT } from '../../pause.js';
 import { pick as oneOf } from '../../tasks/chance.js';
@@ -22,7 +23,7 @@ const NO_TEACH = { active: false, point() {}, done() {} };
 
 export const options = { grows: true, confirmLeave: true }; // a swipe from the edge is the phone's "back": it asks before the round is gone
 
-export function start(stage, { friend, grade, random, say, finish, teach = NO_TEACH }) {
+export function start(stage, { friend, grade, random, say, nod, finish, teach = NO_TEACH }) {
     const round = newRound({ grade, random, closed: closed() });
     let field = round.field, made = [], missed = 0, busy = false, asking = null, rolled = false;
     const known = new Set([0]); // steps whose number the child has seen
@@ -128,13 +129,14 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
             button.addEventListener('click', () => answer(choice, button));
             return button;
         }));
+        arrive([...answers.children]);
         answers.toggleAttribute('data-long', asked.choices.some((choice) => shown(round, choice.value).length > 5)); // smaller writing
         const a = added(round, asked.a);
         screen.dataset.sum = 'asked'; // the dragon's bubble shows it large
         say(TEXT.ask(a));
         teach.point(answers); // without a line of its own: the sum keeps the dragon's line
 
-        function answer(choice) {
+        function answer(choice, touched) {
             if (asking !== asked || answers.classList.contains('waiting')) return;
             asking = null;
             const right = choice.kind === 'right';
@@ -144,6 +146,8 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
                 button.disabled = true;
                 button.className = asked.choices[index].kind === 'right' ? 'right' : asked.choices[index] === choice ? 'wrong' : '';
             });
+            // right: the answer hops with sparks; wrong: it shakes its head and the right one shows itself
+            if (right) { cheer(touched); nod(); } else { again(touched); hop(answers.children[asked.choices.findIndex(({ kind }) => kind === 'right')], { delay: 250 }); }
             known.add(step);
             hidden = null;
             relabel();
