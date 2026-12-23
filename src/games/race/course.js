@@ -50,6 +50,9 @@ export function layOut(view, track) {
     }
 }
 
+/** How far along the way the eye sees: what lies farther can be shown there, at the end of the way. */
+export const farthest = (view) => view.eyeZ + SEEN - SEGMENT - view.off - 0.5;
+
 /** Where a point of the land lies on the screen: z along the way, x from its middle. -> view.spot, or null when out of sight. */
 export function project(view, z, x) {
     const d = z - view.eyeZ;

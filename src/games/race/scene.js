@@ -9,14 +9,18 @@ import { prepareBackdrop, drawBackdrop } from './backdrop.js';
 import { prepareGate, prepareBoards, ARCH, GATE_WIDE, GATE_TALL } from './gates.js';
 import { prepareFlier, drawFlier, paintOne } from './flier.js';
 import { prepareEffects, cheer, soften, catchSpark, drawWind, drawBits } from './effects.js';
-import { createView, follow, layOut, project, drawGround, drawStanding, BEHIND } from './course.js';
+import { createView, follow, layOut, project, farthest, drawGround, drawStanding, BEHIND } from './course.js';
 import { laneX, LANE } from './track.js';
 import { board } from './sim.js';
 
 const FOCUS = 0.585;         // how wide the eye sees, as a share of the width: at the dragon the three lanes fill the screen
 const HORIZON = 0.385, SPAN = 3.75; // where the horizon lies; metres from wing tip to wing tip
-const BOARD = { tall: 50, above: 12, gap: 5 }; // css px
-const NEAR_GATE = [6.2, 12]; // metres from the eye over which the boards leave the sky and settle on their arches
+// css px; widest: of one board, on a wide screen; far: of their size, how large the boards are over a gate that is still far away; letters: px they keep at least
+const BOARD = { tall: 50, widest: 170, above: 8, gap: 5, far: 0.75, letters: 14 };
+/** The question's box above the boards: css px it is tall at most, and the gap around it. */
+export const QUESTION = { tall: 80, gap: 6 };
+const GROWING = [70, 16];    // metres from the eye over which the boards grow to their full size
+const NEAR_GATE = [6.2, 12]; // metres from the eye over which the boards settle on their arches
 const ROLL = 0.75;           // seconds of a roll of joy
 export const EASED = 0.75;   // of its pixels (a side), what the picture keeps when the phone cannot keep up
 const TAU = Math.PI * 2;
@@ -36,15 +40,17 @@ export async function createScene(friend, random, quality = 1) {
         gate: prepareGate(land, 1024), finish: prepareGate(land, 1024, true),
         backdrop: null, own: null, others: null, fliers: [], quality, top: 0,
         boards: null, time: 0, roll: 0, rollWay: 1, wind: 0, beat: 0,
+        ask: { tall: QUESTION.tall, x: 0, bottom: 0 }, // tall: set by the page, css px of the question as it stands; x, bottom: where it belongs
         actors: [],
     };
 }
 
-/** top: css px at the upper edge that the question covers. */
+/** top: css px at the upper edge that the bar covers. */
 export function resizeScene(scene, canvas, top) {
     const { view } = scene, width = canvas.clientWidth, height = canvas.clientHeight;
     if (!width || !height || (width === view.width && height === view.height && top === scene.top)) return;
-    const horizon = Math.round(Math.max(height * HORIZON, top + BOARD.tall + BOARD.above + 18));
+    // over the horizon there is room for the question, the boards of a far gate and that gate
+    const horizon = Math.round(Math.max(height * HORIZON, top + QUESTION.tall + 2 * QUESTION.gap + BOARD.tall * BOARD.far + BOARD.above + 14));
     Object.assign(view, { width, height, horizon, focus: Math.min(width, height * 0.8) * FOCUS });
     scene.top = top;
     sharpen(scene, canvas);
@@ -183,42 +189,61 @@ function drawAlong(ctx, scene, run, dt) {
 
 const smooth = (t) => { const c = Math.max(0, Math.min(1, t)); return c * c * (3 - 2 * c); };
 
-// The three boards: from the moment the question is asked they hang over their lane, at the end they come down to the arches.
+// The three boards hang over their gate from the moment the question is asked: small while the gate is far, with
+// strings down to their arches, growing as it comes, and at the end they settle on the arches. The question stands
+// right above them (the page shows it where scene.ask says), so the eye finds question, answers and gate in one place.
 function drawBoards(ctx, scene, run) {
-    const { view } = scene, now = board(run);
-    const wide = view.width / 3 - BOARD.gap * 2;
+    const { view, ask } = scene, now = board(run);
+    const wide = Math.min(BOARD.widest, view.width / 3 - BOARD.gap * 2), highest = scene.top + QUESTION.gap + ask.tall + QUESTION.gap;
     if (scene.boards && scene.boards.index !== now?.index) scene.boards = null;
     if (now && !scene.boards) scene.boards = { index: now.index, made: prepareBoards(now.gate, wide, BOARD.tall, view.ratio), since: scene.time };
+    ask.x = view.width / 2;
+    ask.bottom = highest - QUESTION.gap;
     if (!scene.boards) return;
     const { made, since, index } = scene.boards, { right } = run.gates[index], result = now.result;
     const stop = run.track.stops[index], away = stop - view.eyeZ;
-    const spot = result ? null : project(view, stop, 0);
+    const spot = result ? null : project(view, Math.min(stop, farthest(view)), 0); // a gate that is not in sight yet: where the way ends
     const near = spot ? smooth((NEAR_GATE[1] - away) / (NEAR_GATE[1] - NEAR_GATE[0])) : 0;
     const appear = smooth((scene.time - since) / 0.45);
+    // far away they are smaller, but never so small that their letters are hard to read
+    const least = Math.min(1, Math.max(BOARD.far, BOARD.letters / made[0].size));
+    const size = spot ? least + (1 - least) * smooth((GROWING[0] - away) / (GROWING[0] - GROWING[1])) : 1;
+    const spread = (made[0].wide - 8) * size;
+    const aside = Math.min(view.width / 2, 1.5 * spread + 4); // from the edge to the middle of the three
+    const middle = spot ? Math.max(aside, Math.min(view.width - aside, spot.x)) : view.width / 2;
+    const over = spot ? Math.min(spot.y, spot.clip) - GATE_TALL * spot.scale - BOARD.above : 0; // where the gate ends above
+    let top = view.height;
     for (let lane = 0; lane < 3; lane++) {
         const { canvas, wide: w, tall: h } = made[lane];
         const sway = Math.sin(scene.time * 1.5 + lane * 1.9);
-        let x = (view.width / 3) * (lane + 0.5) + sway * 1.6, y = view.horizon - BOARD.above - h / 2 + Math.cos(scene.time * 1.8 + lane) * 1.6 - (1 - appear) * 70, scale = 0.7 + 0.3 * appear, alpha = appear;
-        if (result) { // after the gate: the right board stays and grows a little, the others fly off
-            const gone = (run.t - result.at) / 0.6;
-            if (lane === right) { scale = 1 + 0.13 * smooth(gone * 2); x = Math.max(w * scale / 2 - 2, Math.min(view.width - (w * scale) / 2 + 2, x)); }
-            else { y -= 60 * gone * gone + 10 * gone; x += (lane - 1) * 26 * gone; alpha = Math.max(0, 1 - gone); }
-        } else if (spot) {
+        let scale = size, x = middle + (lane - 1) * spread, y = spot ? over - (h * size) / 2 : highest + h / 2, alpha = appear;
+        if (spot) {
             const archX = spot.x + laneX(lane) * spot.scale, archY = spot.y - ARCH * spot.scale;
-            const open = Math.min(1, (100 - away) / 30);
-            if (open > 0 && archY < spot.clip) { // the strings
-                ctx.globalAlpha = 0.65 * open * appear * (1 - near * 0.6);
-                ctx.strokeStyle = '#6b4a3a';
-                ctx.lineWidth = 1.3;
-                ctx.beginPath();
-                for (const s of [-1, 1]) { ctx.moveTo(x + s * w * 0.3, y + h * 0.36); ctx.quadraticCurveTo((x + archX) / 2 + s * w * 0.12, (y + archY) / 2 + 8, archX + s * spot.scale * 0.7, archY + spot.scale * 0.5); }
-                ctx.stroke();
-            }
             x += (archX - x) * near;
             y += (archY - h * 0.42 - y) * near;
             scale *= 1 + (Math.min(0.9, (LANE * spot.scale) / w) - 1) * near;
             const step = (w - 8) * scale; // on the screen and side by side, never one over the other
             x = Math.max((lane + 0.5) * step, Math.min(view.width - (2.5 - lane) * step, x));
+            y = Math.max(highest + (h * scale) / 2, y); // the bar and the question stay free
+            const open = Math.min(1, (100 - away) / 30);
+            if (open > 0 && archY < spot.clip && archY > y) { // the strings
+                ctx.globalAlpha = 0.65 * open * appear * (1 - near * 0.6);
+                ctx.strokeStyle = '#6b4a3a';
+                ctx.lineWidth = 1.3;
+                ctx.beginPath();
+                for (const s of [-1, 1]) { ctx.moveTo(x + s * w * scale * 0.3, y + h * scale * 0.36); ctx.quadraticCurveTo((x + archX) / 2 + s * w * scale * 0.12, (y + archY) / 2 + 4, archX + s * spot.scale * 0.7, archY + spot.scale * 0.5); }
+                ctx.stroke();
+            }
+        }
+        top = Math.min(top, y - (h * scale) / 2);
+        if (lane === 1) ask.x = x;
+        x += sway * 1.6 * (1 - near);
+        y += Math.cos(scene.time * 1.8 + lane) * 1.6 * (1 - near) + (1 - appear) * 16; // they come up from their gate, not down through the question
+        scale *= 0.7 + 0.3 * appear;
+        if (result) { // after the gate: the right board stays and grows a little, the others fly off
+            const gone = (run.t - result.at) / 0.6;
+            if (lane === right) { scale *= 1 + 0.13 * smooth(gone * 2); x = Math.max((w * scale) / 2 - 2, Math.min(view.width - (w * scale) / 2 + 2, x)); }
+            else { y -= 60 * gone * gone + 10 * gone; x += (lane - 1) * 26 * gone; alpha = Math.max(0, 1 - gone); }
         }
         if (alpha <= 0) continue;
         if (result && lane === right) {
@@ -235,6 +260,7 @@ function drawBoards(ctx, scene, run) {
         ctx.restore();
         ctx.globalAlpha = 1;
     }
+    ask.bottom = top - QUESTION.gap;
 }
 
 export function drawScene(ctx, scene, run, dt) {

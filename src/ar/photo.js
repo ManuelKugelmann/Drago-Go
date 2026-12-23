@@ -6,6 +6,7 @@ import './photo.css';
 import { artPath } from '../art.js';
 import { PHOTO_MOODS, PHOTO_POSES, PHOTO_TEXT, photoBackdrop } from '../data/photo.js';
 import { mountDragon } from '../dragons/canvas.js';
+import { kitMark } from '../kit/kit.js';
 import { cameraBackdrop, FRONT, hasCamera } from './camera.js';
 import { moved, pinched, START_PLACE } from './frame.js';
 import { takePhoto } from './snapshot.js';
@@ -53,6 +54,7 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
         cameraButton.hidden = !hasCamera();
         const shutter = button('photo-shutter', '');
         shutter.setAttribute('aria-label', 'Foto machen');
+        shutter.innerHTML = kitMark('camera', '');
         const turn = button('photo-turn secondary', 'Umdrehen');
         controls.append(cameraButton, shutter, turn);
         screen.append(header, stage, say, controls);

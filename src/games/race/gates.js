@@ -1,5 +1,5 @@
-// The gates over the way, one arch for each lane, and the three boards with the answers. The boards hang in the sky
-// over their arch like kites on strings, so they can be read from the moment the question is asked.
+// The gates over the way, one arch for each lane, and the three boards with the answers. The boards hang over their
+// gate like kites on strings (scene.js), so they can be read from the moment the question is asked.
 import { sheet } from './art.js';
 import { boardLines } from './rules.js';
 import { LANE, HALF } from './track.js';

@@ -3,7 +3,7 @@
 import './race.css';
 import { createGates, isWon, levelFor } from './rules.js';
 import { createRun, advance, board, place } from './sim.js';
-import { createScene, resizeScene, drawScene, react, easeQuality, EASED } from './scene.js';
+import { createScene, resizeScene, drawScene, react, easeQuality, EASED, QUESTION } from './scene.js';
 import { attachInput } from './input.js';
 import { createPacer } from '../pace.js';
 import { closed } from '../../storage/learned.js';
@@ -30,16 +30,28 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         <canvas class="race-view" tabindex="0" aria-label="Flug"></canvas>
         <div class="race-top">
             <div class="race-bar"><ol class="race-gates" aria-hidden="true">${gates.map(() => '<li></li>').join('')}</ol><span class="race-place"></span></div>
-            <p class="race-question" role="status"></p>
-        </div>`;
+        </div>
+        <p class="race-question" role="status"></p>`;
+    root.style.setProperty('--race-question', `${QUESTION.tall}px`);
     stage.append(root);
     const $ = (selector) => root.querySelector(selector);
     const canvas = $('canvas'), ctx = canvas.getContext('2d', { alpha: false }), question = $('.race-question'), dots = [...$('.race-gates').children];
     say('Gleich geht es los!');
 
     let scene = null, shown = '', standing = 0, slow = 0, frames = 0, eased = 0, warm = 0;
+    const box = { wide: 0, left: -1, top: -1 }; // the question's box as it stands
     const pacer = createPacer(MAX_FRAME);
-    const fit = () => { if (scene) resizeScene(scene, canvas, $('.race-top').offsetTop + $('.race-top').offsetHeight); };
+    const measure = () => { box.wide = question.offsetWidth; if (scene) scene.ask.tall = question.offsetHeight; };
+    const fit = () => { if (scene) { measure(); resizeScene(scene, canvas, $('.race-top').offsetTop + $('.race-top').offsetHeight); } };
+
+    // The question stands right over the boards, wherever the picture has them (scene.ask).
+    function placeQuestion() {
+        const { ask, view } = scene;
+        const left = Math.round(Math.max(QUESTION.gap, Math.min(view.width - QUESTION.gap - box.wide, ask.x - box.wide / 2))), top = Math.round(ask.bottom - ask.tall);
+        if (left === box.left && top === box.top) return;
+        Object.assign(box, { left, top });
+        question.style.transform = `translate(${left}px, ${top}px)`;
+    }
     const sizes = new ResizeObserver(fit);
 
     function showBoard() {
@@ -50,6 +62,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
             question.classList.toggle('wrong', now?.result?.right === false);
             question.textContent = !now ? 'Ab ins Ziel!' : !now.result ? now.gate.question : now.result.right ? `Ja! ${now.gate.answer}` : `Richtig ist: ${now.gate.answer}`;
             for (const size of LETTERS) { question.style.fontSize = `${size}px`; if (question.scrollHeight <= question.clientHeight && question.scrollWidth <= question.clientWidth) break; }
+            measure();
             dots.forEach((dot, i) => dot.classList.toggle('next', i === now?.index && !now.result));
         }
         if (place(run) !== standing) { standing = place(run); $('.race-place').textContent = `Platz ${standing}`; }
@@ -91,6 +104,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         drawScene(ctx, scene, run, dt);
         for (const note of run.notes.splice(0)) hear(note);
         showBoard();
+        placeQuestion();
         watch(dt);
         if (!run.done) return requestAnimationFrame(frame);
         sizes.disconnect();

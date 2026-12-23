@@ -6,7 +6,7 @@
 .race {
     position: relative;
     flex: 1 1 0;
-    min-height: 320px;
+    min-height: 300px;
     width: calc(100% + 2 * var(--game-side, 16px));
     margin: 0 calc(-1 * var(--game-side, 16px));
     overflow: hidden;
@@ -69,10 +69,19 @@
     white-space: nowrap;
 }
 
-/* The question: its box keeps one height, so the boards under it never jump. */
+/* The question: as large as its words need, and moved by the game to stand right over the boards (race.js). */
 .race-question {
+    position: absolute;
+    left: 0;
+    top: 0;
     box-sizing: border-box;
-    height: 80px;
+    width: max-content;
+    max-width: calc(100% - 12px);
+    min-height: 52px;
+    max-height: var(--race-question, 80px);
+    overflow: hidden;
+    pointer-events: none;
+    will-change: transform;
     margin: 0;
     padding: 4px 12px;
     display: flex;
