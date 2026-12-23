@@ -11,8 +11,12 @@ const addresses = () => Object.fromEntries(Object.entries(GROUND).map(([name, fi
 /** -> { texture, step(): puts the next painting on that is ready -> whether there was one } */
 export function createSkins() {
     const layers = Object.keys(SURFACE).length, layer = SKIN_PX * SKIN_PX * 4;
-    /** Grey without a painting (alpha 0), a point at a time: 22 MB byte by byte would be felt when the map opens. */
-    const plain = () => new Uint8Array(new Uint32Array((layer * layers) / 4).fill(0x00808080).buffer);
+    const painted = new Map(); // surface -> its painting, until the graphics card has it
+    /** What the renderer reads a layer from: its painting, else grey without a painting (alpha 0), the same for all. All layers in one piece would be 23 MB. */
+    function layered() {
+        const plain = new Uint8Array(new Uint32Array(layer / 4).fill(0x00808080).buffer);
+        return { BYTES_PER_ELEMENT: 1, subarray: (from) => painted.get(from / layer) ?? plain };
+    }
     const texture = new DataArrayTexture(null, SKIN_PX, SKIN_PX, layers);
     texture.wrapS = texture.wrapT = RepeatWrapping;
     texture.magFilter = LinearFilter;
@@ -24,12 +28,13 @@ export function createSkins() {
     /** The graphics card has all of them: the page need not keep them, too. */
     const release = () => { if (!worker && !ready.length && !waits) texture.image.data = null; };
     const upload = (...numbers) => { for (const i of numbers) texture.addLayerUpdate(i); waits = texture.needsUpdate = true; };
-    texture.onUpdate = () => { waits = false; release(); };
+    texture.onUpdate = () => { waits = false; painted.clear(); release(); };
     /** All of them, the plain ones first; later only the layer that was painted. */
     function paint() {
         worker?.terminate();
         ready.length = 0;
-        texture.image.data ??= plain();
+        painted.clear();
+        texture.image.data ??= layered();
         upload(...Array(layers).keys());
         const mine = worker = new Worker(new URL('./skin-worker.js', import.meta.url), { type: 'module' });
         mine.postMessage({ pictures: addresses() });
@@ -47,7 +52,7 @@ export function createSkins() {
         step() {
             const next = ready.shift();
             if (!next) return false;
-            texture.image.data.set(next.pixels, next.surface * layer);
+            painted.set(next.surface, next.pixels);
             upload(next.surface);
             return true;
         },

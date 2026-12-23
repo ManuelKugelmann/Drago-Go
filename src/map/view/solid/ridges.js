@@ -7,23 +7,24 @@ const RISE_MS = 1400;
 
 /** Two points per direction and row, the foot and the edge; the farthest row first, so the nearer ones cover it. */
 function rowsOf() {
-    const points = [], sides = [], indices = [];
+    const corners = ROWS.length * (WAYS + 1) * 2, points = new Float32Array(3 * corners), sides = new Float32Array(3 * corners), indices = new Uint16Array(ROWS.length * WAYS * 6);
+    let corner = 0, index = 0;
     for (let row = ROWS.length - 1; row >= 0; row--) {
-        const { at } = ROWS[row];
+        const { at } = ROWS[row], foot = footOf(ROWS[row]);
         for (let way = 0; way <= WAYS; way++) {
-            const turn = (way / WAYS) * 2 * Math.PI, first = points.length / 3;
+            const turn = (way / WAYS) * 2 * Math.PI, first = corner, east = Math.sin(turn) * at, north = Math.cos(turn) * at;
             for (const edge of [0, 1]) {
-                points.push(Math.sin(turn) * at, Math.cos(turn) * at, footOf(ROWS[row]));
-                sides.push(edge, row, turn * at);
+                points.set([east, north, foot], 3 * corner);
+                sides.set([edge, row, turn * at], 3 * corner++);
             }
-            if (way < WAYS) indices.push(first, first + 2, first + 3, first, first + 3, first + 1);
+            if (way < WAYS) { indices.set([first, first + 2, first + 3, first, first + 3, first + 1], index); index += 6; }
         }
     }
     const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new BufferAttribute(Float32Array.from(points), 3));
-    geometry.setAttribute('side', new BufferAttribute(Float32Array.from(sides), 3));
+    geometry.setAttribute('position', new BufferAttribute(points, 3));
+    geometry.setAttribute('side', new BufferAttribute(sides, 3));
     geometry.setAttribute('ridge', new BufferAttribute(new Float32Array(points.length), 3));
-    geometry.setIndex(new BufferAttribute(Uint16Array.from(indices), 1));
+    geometry.setIndex(new BufferAttribute(indices, 1));
     return geometry;
 }
 
