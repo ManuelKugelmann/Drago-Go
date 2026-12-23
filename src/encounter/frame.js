@@ -4,12 +4,13 @@
 
 export const TALL = 2; // how high the dragon is, world units
 const LONG = 2.9; // how much width it needs
-const TOP = 62; // px of the row with its name, at least
+const TOP = 62; // px of the row with its name, where nobody has measured it
 const SPEECH = 112, SPEECH_SHORT = 70; // px for the bubble over its head
 const WISHES = 150, EDGE = 14; // px under its feet: for the wishes, or just a rim
 const ROOMY = { width: 900, height: 700, speech: 150, short: 84, wishes: 186 }; // from this size on bubbles.css makes them larger
 const LARGEST = 0.46; // of the screen's height
-const SMALLEST = 34; // px per unit
+const SMALLEST = 44; // px per unit; where there is no room for that, it looks over the answers and its feet are behind them
+const HIDDEN = 0.5; // so much of it at most, from the feet up
 
 /** On a screen that is wider than high the task lies beside the dragon, else below it. */
 export const isWide = (width, height) => width > height;
@@ -24,9 +25,10 @@ export function frameFor({ width, height, panel = null, speech = 0, top = TOP })
     const roomy = width >= ROOMY.width && height >= ROOMY.height;
     const over = panel ? Math.max(roomy ? ROOMY.short : SPEECH_SHORT, speech) : roomy ? ROOMY.speech : SPEECH;
     const under = panel || low ? EDGE : roomy ? ROOMY.wishes : WISHES;
-    const room = bottom - Math.max(TOP, top) - over - under;
+    const room = bottom - top - over - under;
     const unit = Math.max(SMALLEST, Math.min(room / TALL, right / LONG, (height * (low ? 1 : LARGEST)) / TALL));
-    const x = right / 2, y = bottom - under - Math.max(0, room - unit * TALL) * 0.4;
+    const spare = room - unit * TALL;
+    const x = right / 2, y = bottom - under - (spare > 0 ? spare * 0.4 : Math.max(spare, -HIDDEN * unit * TALL - under));
     return { unit, x, y, window: { left: -x / unit, right: (width - x) / unit, top: y / unit, bottom: (y - height) / unit } };
 }
 

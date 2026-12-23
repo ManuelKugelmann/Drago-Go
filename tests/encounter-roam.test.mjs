@@ -87,6 +87,13 @@ test('the dragon has room on every screen, also with a task beside or below it',
         const { unit, y } = frameFor({ width: 360, height: 640, panel: { width: 360, height: 230 }, speech });
         assert.ok(y - unit * TALL >= 62 + speech, `the bubble of ${speech} px lies on its head`);
     }
+    // no room for all of it: the face stays free, the feet are behind the answers
+    for (const [height, card, speech] of [[437, 200, 120], [437, 206, 150], [568, 290, 170]]) {
+        const { unit, y } = frameFor({ width: 246, height, panel: { width: 246, height: card }, speech }), head = y - unit * TALL;
+        assert.ok(unit * TALL >= 88, 'it is too small');
+        assert.ok(head >= Math.min(62 + speech, height - card - unit), `${height}, ${speech}: the bubble lies on its head`);
+        assert.ok(height - card - head >= unit, `${height}, ${speech}: less than half of it is to be seen`);
+    }
     const a = frameFor({ width: 360, height: 780 }), b = frameFor({ width: 360, height: 780, panel: { width: 360, height: 400 } });
     assert.deepEqual(betweenFrames(a, b, 0), a);
     assert.ok(Math.abs(betweenFrames(a, b, 1).y - b.y) < 1e-9);

@@ -192,6 +192,12 @@
     .encounter-task { gap: 5px; padding-top: 6px; }
     .encounter-entry { font-size: 26px; line-height: 32px; }
     .encounter-pad { gap: 5px; }
+    .encounter-choices { gap: 8px; }
+    .encounter-choices button { min-height: 48px; }
+}
+/* a small phone with large writing: the dragon needs the height more than its category does */
+@media (max-aspect-ratio: 1/1) and (max-height: 480px) {
+    .encounter-asking .encounter-category { display: none; }
 }
 @media (min-aspect-ratio: 1/1) {
     .encounter-task { inset: 0 0 0 auto; width: min(420px, 46%); overflow-y: auto; justify-content: safe center; border-radius: 24px 0 0 24px; }
