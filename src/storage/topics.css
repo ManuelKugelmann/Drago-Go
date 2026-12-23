@@ -1,65 +1,52 @@
-/* a long list starts at the top and scrolls; a short question still sits in the middle */
-.topics-panel { justify-content: safe center; }
-
-.topics-panel h2 { font-size: clamp(22px, 6.5vw, 32px); }
-
-.topics-panel h3 {
-    margin: 12px 0 0;
-    font-size: 18px;
-    color: var(--ink);
+/* The page of an exercise book with what the class has had (topics.js), one page for every subject. Its rows are fixed; a longer page scrolls in itself. */
+.page {
+    position: absolute;
+    inset: 0 calc(0.03 * var(--wide)) 76px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    border: solid transparent;
+    border-width: 24px 26px 26px 32px;
+    border-image: url(/art/school/page.webp) 60 60 60 80 fill stretch;
+    background: linear-gradient(#e7ddc2 0 0) border-box center / calc(100% - 14px) calc(100% - 14px) no-repeat; /* also closes the thin lines where the pieces of the picture meet */
+    filter: drop-shadow(0 5px 5px rgb(40 34 10 / 0.4));
 }
-
-.topics-list {
-    width: 100%;
-    max-width: 360px;
-    display: grid;
-    gap: 8px;
-}
-
-.topics-list .subjects-switch {
-    min-height: 56px;
-    justify-content: space-between;
-    padding: 8px 16px;
+.page h3 { flex: none; margin: 0; padding: 0 6px 4px; font-size: 20px; line-height: 26px; color: #7a3d2a; text-align: left; }
+.page-lines { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-auto-rows: minmax(48px, 58px); align-content: start; }
+.asking .topic-line {
+    margin: 0;
+    padding: 0 6px;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 0;
+    border-radius: 0;
+    border-bottom: 1px solid rgb(150 140 120 / 0.6); /* the ruled line it is written on */
+    background: none;
+    box-shadow: none;
+    color: #2a1a00;
     font-size: 18px;
+    font-weight: 600;
+    line-height: 1.1;
     text-align: left;
 }
+/* a box drawn by hand, and the tick in it */
+.topic-box { flex: none; position: relative; width: 26px; height: 26px; border: 2.5px solid #5a4a3a; border-radius: 5px 8px 4px 7px; rotate: -2deg; }
+.topic-box .kit-mark { position: absolute; left: -1px; bottom: 0; font-size: 32px; line-height: 1; }
+.topic-line[aria-pressed='false'] .kit-mark { visibility: hidden; }
 
-/* "Fertig" stays in reach under a list that is longer than the screen */
-.topics-foot {
-    position: sticky;
-    bottom: calc(-1 * max(24px, env(safe-area-inset-bottom)));
-    flex: none;
-    align-self: stretch;
-    margin: 0 -20px calc(-1 * max(24px, env(safe-area-inset-bottom)));
-    padding: 12px 20px max(24px, env(safe-area-inset-bottom));
-    background: linear-gradient(rgb(255 246 226 / 0), var(--paper) 30%);
+/* one question at the start of the game: two wooden signs to answer, the exercise book to look at more */
+.answers { position: absolute; left: 5%; right: 5%; top: calc(0.34 * var(--high)); display: grid; grid-template-columns: repeat(2, 1fr); gap: 5%; padding: 4px 8% 0; }
+/* the frame they hang on: two posts in the meadow and a beam */
+.answers::before {
+    content: '';
+    position: absolute;
+    inset: -14px 0 -70px;
+    background:
+        linear-gradient(#a87848, #8a5d35) top / 100% 20px no-repeat,
+        linear-gradient(90deg, #a87848, #8a5d35) 3% 0 / 16px 100% no-repeat,
+        linear-gradient(90deg, #a87848, #8a5d35) 97% 0 / 16px 100% no-repeat;
+    filter: drop-shadow(0 0 1px #3a2418) drop-shadow(0 0 1px #3a2418) drop-shadow(0 4px 3px rgb(40 34 10 / 0.4));
 }
-
-.topics-foot .subjects-done { margin-top: 0; }
-
-.topics-answer {
-    width: 100%;
-    max-width: 360px;
-    margin-top: 12px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-}
-
-.topics-answer button,
-.topics-more {
-    margin: 0;
-    min-height: 64px;
-    font-size: 20px;
-}
-
-.topics-answer button {
-    padding: 0 8px;
-    white-space: nowrap;
-}
-
-.topics-more {
-    margin-top: 16px;
-    min-height: 48px;
-    font-size: 17px;
-}
+.gift { position: absolute; left: 50%; top: 42%; width: 22%; translate: -50% -50%; filter: drop-shadow(0 6px 5px rgb(40 34 10 / 0.45)); }

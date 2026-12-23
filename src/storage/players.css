@@ -1,70 +1,43 @@
-.players-list {
-    width: 100%;
-    max-width: 360px;
-    margin: 12px 0;
-    display: grid;
-    gap: 10px;
-}
-
-.players-entry {
-    min-height: 52px;
-    border: 3px solid var(--ink);
-    border-radius: 20px;
-    background: var(--paper) padding-box;
-    color: var(--ink);
-    font-size: 20px;
-    font-weight: 700;
-    border-image: var(--frame-key);
-}
-
-/* a name of one's own */
-.players-own {
-    width: 100%;
-    max-width: 360px;
-    margin-top: 6px;
+/* The wall with the names (playersPanel.js), and the button with the player on the start screen. */
+.name-wall {
+    position: absolute;
+    inset: 0 calc(0.04 * var(--wide)) 76px;
+    box-sizing: border-box;
+    padding: 12px 5% 14px;
     display: flex;
-    flex-wrap: wrap; /* the button goes below the field on a very narrow phone */
-    justify-content: center;
-    gap: 10px;
+    flex-direction: column;
+    justify-content: space-evenly;
+    gap: 6px;
+    overflow-y: auto;
+    border-radius: 8px;
+    background: url(/art/school/boards.webp) center / 100% 100% no-repeat, #7d5636;
 }
+.name-signs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 5%; }
 
+/* a name of one's own: written on a sheet that is pinned to the wall. High up, so the keyboard of the phone does not cover it */
+.players-own { flex: none; display: flex; gap: 8px; }
 .players-own input {
-    flex: 1 1 190px;
+    flex: 1;
     min-width: 0;
-    min-height: 52px;
-    padding: 0 16px;
-    border: 3px solid var(--ink);
-    border-radius: 16px;
+    height: 52px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    border: 2px solid #5a4a3a;
+    border-radius: 3px 6px 4px 7px;
     background: #fffdf6;
     color: var(--ink);
     font: inherit;
-    font-size: 20px;
+    font-size: 19px;
     font-weight: 700;
 }
+.players-own button { flex: none; min-height: 52px; margin: 0; padding: 0 14px; font-size: 17px; }
+.name-wall p { margin: 0; color: #fff3da; font-size: 18px; font-weight: 600; text-align: center; }
 
-.players-own button {
-    min-height: 52px;
-    margin: 0;
-    padding: 0 18px;
-    font-size: 18px;
-}
-
-/* the one who is playing */
-.players-entry[aria-pressed='true'] {
-    background: var(--accent) padding-box;
-    border-image: var(--frame-key-pick);
-}
-
-.players-panel > .players-keep {
-    min-width: 200px;
-    min-height: 56px;
-    margin-top: 6px;
-}
-
-.players-panel > .secondary {
-    min-width: 200px;
-    min-height: 48px;
-    margin-top: 6px;
+@media (max-width: 300px) {
+    .name-wall { padding: 8px 4%; }
+    .players-own { gap: 5px; }
+    .players-own input { padding: 0 6px; font-size: 16px; }
+    .players-own button { padding: 0 8px; font-size: 14px; }
 }
 
 /* On the start screen: who is playing, top right, out of the way of the big buttons. */

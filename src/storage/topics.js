@@ -1,7 +1,6 @@
 // The topics of the running school year: what the class has had is stored on the device as `topics`.
-// A list to tick them ("Was hattet ihr schon?") and, every few days at the start of the game, one question.
-import './grade.css';
-import './subjects.css';
+// They are ticked on the pages of an exercise book, one for each subject ("Was hattet ihr schon?"); every few days, at the start of the game,
+// there is one question.
 import './topics.css';
 import { load, save, update } from './storage.js';
 import { setClosed } from './learned.js';
@@ -9,6 +8,9 @@ import { SUBJECTS } from '../data/dragons.js';
 import { START_FOOD, addFood } from '../care/food.js';
 import { topicsFor, topicsState, allHad, closedTopics, nextQuestion, answered, withHad } from './topics-value.js';
 import { kitMark } from '../kit/kit.js';
+import { artPath } from '../art.js';
+import { openAsking } from './asking.js';
+import { woodenSign } from './sign.js';
 
 const KEY = 'topics';
 const DAY_MS = 86400000;
@@ -31,48 +33,43 @@ export async function ensureTopics(grade, { known = false } = {}) {
     return keep(stored === null && known ? allHad(grade, today()) : topicsState(stored, grade, today()));
 }
 
-function panelOf(labelId, html) {
-    const panel = document.createElement('div');
-    panel.className = 'grade-panel topics-panel';
-    panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-modal', 'true');
-    panel.setAttribute('aria-labelledby', labelId);
-    panel.innerHTML = html;
-    document.body.append(panel);
-    return panel;
-}
+const upper = (name) => name[0].toUpperCase() + name.slice(1);
 
-/** The list of this grade's topics with a switch each. Resolves when the child is done; no topics, no panel. */
-export async function askTopics(grade, subjects, { known = false } = {}) {
+/** The pages with this grade's topics, a box to tick for each. scene: see asking.js. Resolves when the child is through; no topics, no page. */
+export async function askTopics(grade, subjects, scene, { known = false } = {}) {
     const state = await ensureTopics(grade, { known });
     const topics = topicsFor(grade, subjects);
     if (!topics.length) return;
+    const pages = [...new Set(topics.map(({ subject }) => subject))], had = new Set(state.had);
+    let at = 0;
     await new Promise((resolve) => {
-        const groups = [...new Set(topics.map(({ subject }) => subject))];
-        const panel = panelOf('topics-title', `
-            <h2 id="topics-title">Was hattet ihr schon?</h2>
-            <p>Tippe an, was ihr in der Schule schon gelernt habt. Nur danach fragen dich die Drachen.</p>
-            ${groups.map((subject) => `
-                <h3>${SUBJECTS[subject].name}</h3>
-                <div class="topics-list">
-                    ${topics.filter((topic) => topic.subject === subject).map(({ id, name }) => `<button type="button" class="subjects-switch" data-topic="${id}" aria-pressed="${state.had.includes(id)}">${name[0].toUpperCase()}${name.slice(1)}</button>`).join('')}
-                </div>`).join('')}
-            <div class="topics-foot"><button type="button" class="subjects-done">Fertig</button></div>
-        `);
-        panel.addEventListener('click', async (event) => {
-            const toggle = event.target.closest('[data-topic]');
-            if (toggle) {
-                toggle.setAttribute('aria-pressed', String(toggle.getAttribute('aria-pressed') !== 'true'));
-                return;
-            }
-            if (!event.target.closest('.subjects-done') || panel.dataset.done) return;
-            panel.dataset.done = 'yes';
-            const on = [...panel.querySelectorAll('[data-topic][aria-pressed="true"]')].map((each) => each.dataset.topic);
-            await keep(withHad(state, topics.map(({ id }) => id), on));
-            panel.remove();
-            resolve();
-        });
-        panel.querySelector('.subjects-done').focus({ preventScroll: true }); // a long list stays at its top
+        function open() {
+            const subject = pages[at], last = at === pages.length - 1;
+            const world = scene.ask({
+                title: 'Was hattet ihr schon?',
+                hint: 'Hake ab, was ihr in der Schule gelernt habt. Nur danach fragen dich die Drachen.',
+                world: `<div class="page"><h3>${SUBJECTS[subject].name}</h3><div class="page-lines">
+                        ${topics.filter((topic) => topic.subject === subject).map(({ id, name }) => `<button type="button" class="topic-line" data-topic="${id}" aria-pressed="${had.has(id)}"><span class="topic-box">${kitMark('tick', '✓')}</span>${upper(name)}</button>`).join('')}
+                    </div></div>
+                    <div class="asking-foot">${at > 0 ? '<button type="button" class="secondary page-back">Zurück</button>' : ''}<button type="button" class="subjects-done">${last ? 'Fertig' : 'Umblättern'}</button></div>`,
+            });
+            world.querySelector('.subjects-done').focus({ preventScroll: true });
+            world.addEventListener('click', async (event) => {
+                const line = event.target.closest('[data-topic]');
+                if (line) {
+                    const on = line.getAttribute('aria-pressed') !== 'true';
+                    line.setAttribute('aria-pressed', String(on));
+                    return on ? had.add(line.dataset.topic) : had.delete(line.dataset.topic);
+                }
+                if (event.target.closest('.page-back')) { at--; return open(); }
+                if (!event.target.closest('.subjects-done') || world.dataset.done) return;
+                if (!last) { at++; return open(); }
+                world.dataset.done = 'yes';
+                await keep(withHad(state, topics.map(({ id }) => id), [...had]));
+                resolve();
+            });
+        }
+        open();
     });
 }
 
@@ -81,45 +78,30 @@ export async function askDueTopic(grade, subjects) {
     const state = await ensureTopics(grade, { known: true });
     const topic = nextQuestion(state, subjects, today());
     if (!topic) return;
-    await new Promise((resolve) => {
-        const panel = panelOf('topic-title', `
-            <h2 id="topic-title">Habt ihr in der Schule schon ${topic.name} gehabt?</h2>
-            <p>${SUBJECTS[topic.subject].name}</p>
-            <div class="topics-answer">
-                <button type="button" data-answer="yes">Ja</button>
-                <button type="button" class="secondary" data-answer="no">Noch nicht</button>
-            </div>
-            <button type="button" class="secondary topics-more">Mehr Themen ansehen</button>
-        `);
-        panel.addEventListener('click', async (event) => {
-            if (panel.dataset.done) return;
-            const more = event.target.closest('.topics-more');
-            const answer = event.target.closest('[data-answer]')?.dataset.answer;
-            if (!more && !answer) return;
-            panel.dataset.done = 'yes';
-            if (more) {
-                panel.remove();
-                await askTopics(grade, subjects);
-                return resolve();
-            }
-            const result = answered(state, topic.id, answer === 'yes', today());
-            await keep(result.state);
-            if (result.gift) await update('food', START_FOOD, (have) => addFood(have, 1));
-            if (answer !== 'yes') {
-                panel.remove();
-                return resolve();
-            }
-            panel.innerHTML = `
-                <h2 id="topic-title">Super!</h2>
-                <p>Ab jetzt fragen dich die Drachen auch danach.${result.gift ? ` Dafür bekommst du eine Beere. ${kitMark('berry', '🫐')}` : ''}</p>
-                <button type="button" class="subjects-done">Weiter</button>
-            `;
-            panel.querySelector('button').addEventListener('click', () => {
-                panel.remove();
-                resolve();
-            });
-            panel.querySelector('button').focus();
-        });
-        panel.querySelector('[data-answer]').focus();
+    const scene = openAsking();
+    const world = scene.ask({
+        title: `Habt ihr in der Schule schon ${topic.name} gehabt?`,
+        world: '<div class="answers"></div><div class="asking-foot"><button type="button" class="secondary topics-more">Mehr Themen ansehen</button></div>',
     });
+    world.querySelector('.answers').append(woodenSign('Ja', { answer: 'yes' }), woodenSign('Noch nicht', { answer: 'no' }));
+    const answer = await new Promise((resolve) => world.addEventListener('click', (event) => {
+        if (event.target.closest('.topics-more')) resolve('more');
+        else if (event.target.closest('[data-answer]')) resolve(event.target.closest('[data-answer]').dataset.answer);
+    }));
+    if (answer === 'more') await askTopics(grade, subjects, scene);
+    else {
+        const { state: next, gift } = answered(state, topic.id, answer === 'yes', today());
+        await keep(next);
+        if (gift) await update('food', START_FOOD, (have) => addFood(have, 1));
+        if (answer === 'yes') {
+            const thanks = scene.ask({
+                title: 'Super!',
+                hint: `Ab jetzt fragen dich die Drachen auch danach.${gift ? ' Dafür bekommst du eine Beere.' : ''}`,
+                world: `${gift ? `<img class="gift" src="${artPath('things/berry')}" alt="">` : ''}<div class="asking-foot"><button type="button" class="subjects-done">Weiter</button></div>`,
+            });
+            thanks.querySelector('button').focus({ preventScroll: true });
+            await new Promise((resolve) => thanks.querySelector('button').addEventListener('click', resolve, { once: true }));
+        }
+    }
+    scene.close();
 }

@@ -1,55 +1,59 @@
-// Grade entry: asked once on first start, after the name, stored on the device, changeable later. The subjects and the
-// topics of the running school year follow the grade.
-import './grade.css';
+// Grade entry: asked once on first start, after the name, stored on the device, changeable later: a path of stones up the hill, one for each
+// class. The subjects and the topics of the running school year follow the grade.
+import './path.css';
 import { load, save } from './storage.js';
 import { GRADES, validGrade } from './grade-value.js';
+import { pathLine, stonePath } from './path-value.js';
 import { getPlayers } from './players.js';
 import { hasChosenName } from './players-value.js';
-import { askName } from './playersPanel.js';
+import { askPlayer } from './playersPanel.js';
 import { askSubjects, ensureSubjects } from './subjects.js';
 import { askTopics, askDueTopic } from './topics.js';
+import { openAsking } from './asking.js';
 
 const KEY = 'grade';
 
-// Shows the full-screen panel and resolves with the grade the child taps.
-export function askGrade() {
+function askStone(scene, now) {
+    const stones = stonePath(GRADES.length), line = pathLine(stones);
+    const world = scene.ask({
+        title: 'In welche Klasse gehst du?',
+        hint: 'Tippe auf deinen Stein. Dann passen die Aufgaben zu dir.',
+        world: `<svg class="path-way" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${line}"/><path d="${line}"/></svg>
+            ${GRADES.map((grade, i) => `<button type="button" class="path-stone${grade === now ? ' now' : ''}" data-grade="${grade}" aria-label="${grade}. Klasse" style="left: ${stones[i].x.toFixed(1)}%; top: ${stones[i].y.toFixed(1)}%; --size: ${stones[i].size.toFixed(2)}">${grade}.</button>`).join('')}`,
+    });
+    world.querySelector('button').focus({ preventScroll: true });
     return new Promise((resolve) => {
-        const panel = document.createElement('div');
-        panel.className = 'grade-panel';
-        panel.setAttribute('role', 'dialog');
-        panel.setAttribute('aria-modal', 'true');
-        panel.setAttribute('aria-labelledby', 'grade-title');
-        panel.innerHTML = `
-            <h2 id="grade-title">In welche Klasse gehst du?</h2>
-            <p>Dann bekommst du Aufgaben, die zu dir passen.</p>
-            <div class="grade-grid">
-                ${GRADES.map((grade) => `<button type="button" data-grade="${grade}" aria-label="${grade}. Klasse">${grade}.</button>`).join('')}
-            </div>
-        `;
-        panel.addEventListener('click', async (event) => {
-            const button = event.target.closest('[data-grade]');
-            if (!button || panel.dataset.chosen) return;
-            panel.dataset.chosen = 'yes'; // a second tap while the grade is saved must not ask twice
-            const grade = Number(button.dataset.grade);
-            const before = validGrade(await load(KEY, null));
-            await save(KEY, grade);
-            panel.remove();
-            const subjects = await askSubjects(grade);
-            // the same grade again on a save from before topics existed: it keeps everything it was asked
-            await askTopics(grade, subjects, { known: before === grade });
+        world.addEventListener('click', async (event) => {
+            const stone = event.target.closest('[data-grade]');
+            if (!stone || world.dataset.chosen) return;
+            world.dataset.chosen = 'yes'; // a second tap while the dragon hops must not ask twice
+            world.querySelector('.now')?.classList.remove('now');
+            stone.classList.add('now');
+            const grade = Number(stone.dataset.grade);
+            await Promise.all([save(KEY, grade), scene.hop(stone)]);
             resolve(grade);
         });
-        document.body.append(panel);
-        panel.querySelector('button').focus();
     });
 }
 
-// The stored grade, or the answer to the panel when none is stored yet.
+/** Asks for the class and what follows from it; resolves with the grade the child taps. */
+export async function askGrade(scene = openAsking()) {
+    const before = validGrade(await load(KEY, null));
+    const grade = await askStone(scene, before);
+    const subjects = await askSubjects(grade, scene);
+    // the same grade again on a save from before topics existed: it keeps everything it was asked
+    await askTopics(grade, subjects, scene, { known: before === grade });
+    scene.close();
+    return grade;
+}
+
+// The stored grade, or the child's answer when none is stored yet.
 export async function ensureGrade() {
     const stored = validGrade(await load(KEY, null));
     if (stored === null) {
-        if (!hasChosenName(getPlayers())) await askName();
-        return askGrade();
+        const scene = openAsking();
+        if (!hasChosenName(getPlayers())) await askPlayer({ onlyName: true, scene });
+        return askGrade(scene);
     }
     await askDueTopic(stored, await ensureSubjects(stored));
     return stored;

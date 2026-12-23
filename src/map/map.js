@@ -86,6 +86,8 @@ const NO_LOCATION_TEXT = {
     unavailable: 'Ich finde deinen Standort gerade nicht. Draußen klappt es am besten. Bis dahin: Tippe auf die Karte!',
     timeout: 'Ich finde deinen Standort gerade nicht. Draußen klappt es am besten. Bis dahin: Tippe auf die Karte!'
 };
+/** A click on the map where the device knows its place. */
+const LOCATED_TEXT = 'Ich sehe, wo du bist. Geh los, dann läufst du auch auf der Karte!';
 /** The child asked for the location, but the browser still holds a no from before and does not ask again. */
 const BLOCKED_TEXT = 'Der Standort ist für diese Seite gesperrt. Frag einen Erwachsenen: in den Einstellungen der Seite den Standort erlauben, dann nochmal tippen.';
 
@@ -268,14 +270,11 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     }
 
     /**
-     * A tap on the map or on a thing that is out of reach, while the child walks by tapping. A mouse means a desk:
-     * nobody walks there, so its first click takes over from the location. -> false on a phone that has a location.
+     * A tap on the map or on a thing that is out of reach: only while the device cannot say where the child is, a tap walks there.
+     * -> false when it has a location; to a mouse, which is not out on a walk, it is said why nothing happens.
      */
     function walkTo(place, event, gap = 0) {
-        if (!test && event?.pointerType === 'mouse') {
-            stopWatching();
-            walkByTapping();
-        }
+        if (!test && me && !gap && event?.pointerType === 'mouse') toast(LOCATED_TEXT);
         if (!test || !me) return false;
         setPlace(towards(me, place, gap));
         return true;

@@ -3,6 +3,7 @@ import { guardBack } from './back.js';
 import { markCovered } from './covered.js';
 import { startDiary } from './diary.js';
 import { emit, on } from './events.js';
+import { greeter } from './greeter.js';
 import { makeLasting } from './storage/lasting.js';
 import './storage/players.css';
 import { getPlayers, sayTo } from './storage/players.js';
@@ -44,9 +45,11 @@ app.innerHTML = `
             <div class="start-dragon" aria-hidden="true"><span class="start-emoji">🐉</span></div>
         </div>
         <button type="button" id="go">Los geht’s!</button>
-        <div class="start-more">
+        <div class="start-more" data-waits>
             <button type="button" id="grade" class="secondary" hidden>Meine Klasse ändern</button>
             <button type="button" id="sound" class="secondary" aria-pressed="true">Töne: an</button>
+        </div>
+        <div class="start-more">
             <button type="button" id="install" class="secondary" hidden>App installieren</button>
             <button type="button" id="games" class="secondary" hidden>Alle Spiele (Test)</button>
         </div>
@@ -58,28 +61,16 @@ app.innerHTML = `
 // The picture on the start screen follows the time of day, like the light on the map.
 setArt(app.querySelector('.start'), { day: 'start', dusk: 'start-dusk', night: 'start-night' }[daytime(new Date().getHours())]);
 
-// A live dragon greets the child: one of its own dragons, as big as it has grown, or – before the first
-// friend – a different stranger on every visit. The emoji stays if the rig fails.
-Promise.all([import('./dragons/canvas.js'), import('./storage/storage.js'), import('./care/growth.js'), import('./map/needs.js'), import('./data/dragons.js')]).then(async ([{ mountDragon }, { load }, { growthOf }, { needing, needLine }, { pickSpecies }]) => {
+// A live dragon greets the child (greeter.js). The emoji stays if it cannot be drawn.
+Promise.all([import('./dragons/canvas.js'), greeter(), import('./map/needs.js')]).then(([{ mountDragon }, { dragon, growth, mood, own, needs }, { needLine }]) => {
     const stage = app.querySelector('.start-dragon');
     if (!stage) return;
-    const seed = Math.floor(Math.random() * 0xffffffff), species = pickSpecies(Math.random());
-    let greeter = { seed, species: species.id, category: species.category };
-    let growth = 0.35;
-    const [friends, growthBook, care] = await Promise.all([load('friends', []), load('growth', {}), load('care', {})]);
-    let mood = 'happy';
-    if (friends.length) makeLasting(); // there is something to lose; the browser may have thought better of it since the last time
-    if (friends.length && document.body.contains(stage)) {
-        // the dragon that needs the child most comes to the door; otherwise any of them
-        const [first] = needing(friends, care, Date.now());
-        greeter = first?.friend ?? friends[seed % friends.length];
-        growth = growthOf(growthBook[greeter.id]).growth;
-        mood = first ? (first.mood === 'sick' ? 'sleepy' : 'curious') : 'happy';
-        app.querySelector('.start-claim').textContent = first ? needLine(greeter.name, first.mood) : sayTo(`${greeter.name} freut sich auf dich{name}!`);
+    if (own) {
+        makeLasting(); // there is something to lose; the browser may have thought better of it since the last time
+        app.querySelector('.start-claim').textContent = needs ? needLine(dragon.name, needs) : sayTo(`${dragon.name} freut sich auf dich{name}!`);
     }
-    if (!document.body.contains(stage)) return; // the child was faster and is on the map already
     stage.querySelector('.start-emoji').remove();
-    const live = mountDragon(stage, greeter, { mood, growth, ground: true });
+    const live = mountDragon(stage, dragon, { mood, growth, ground: true });
     stage.addEventListener('click', () => live.action('happy'));
     setTimeout(() => live.action('happy'), 1200);
 }).catch((error) => console.warn(error));
@@ -147,7 +138,7 @@ playerButton.addEventListener('click', async () => {
 
 // Nothing to change before the first start has asked for it.
 const gradeButton = document.getElementById('grade');
-import('./storage/storage.js').then(({ load }) => load('grade', null)).then((grade) => { gradeButton.hidden = !grade; }).catch((error) => console.warn(error));
+import('./storage/storage.js').then(({ load }) => load('grade', null)).then((grade) => { gradeButton.hidden = !grade; }).catch((error) => console.warn(error)).finally(() => gradeButton.parentElement.removeAttribute('data-waits'));
 gradeButton.addEventListener('click', async () => {
     const { askGrade } = await import('./storage/grade.js');
     await askGrade();

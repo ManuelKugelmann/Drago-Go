@@ -1,10 +1,10 @@
-// "Was lernst du?": after the grade the child says which foreign languages it learns. Stored on the device
+// "Was lernst du?": after the grade the child says which foreign languages it learns, by taking the school books. Stored on the device
 // as `subjects`; a save without it gets the defaults of the grade without being asked.
-import './grade.css';
 import './subjects.css';
 import { load, save } from './storage.js';
 import { setLearned } from './learned.js';
-import { SWITCHES, CHOICE_FROM_GRADE, subjectsFor } from './subjects-value.js';
+import { SUBJECTS } from '../data/dragons.js';
+import { ALWAYS, SWITCHES, CHOICE_FROM_GRADE, subjectsFor } from './subjects-value.js';
 import { kitMark } from '../kit/kit.js';
 
 const KEY = 'subjects';
@@ -16,40 +16,32 @@ export async function ensureSubjects(grade) {
     return subjects;
 }
 
-// Shows the panel and resolves with the choice. Grades without a choice are not asked.
-export async function askSubjects(grade) {
+const cover = (name) => `<span class="book-title">${name}</span>${kitMark('tick', '✓')}`;
+
+/** scene: see asking.js. Resolves with the choice. Grades without a choice are not asked. */
+export async function askSubjects(grade, scene) {
     const subjects = await ensureSubjects(grade);
     if (grade < CHOICE_FROM_GRADE) return subjects;
-    return new Promise((resolve) => {
-        const panel = document.createElement('div');
-        panel.className = 'grade-panel';
-        panel.setAttribute('role', 'dialog');
-        panel.setAttribute('aria-modal', 'true');
-        panel.setAttribute('aria-labelledby', 'subjects-title');
-        panel.innerHTML = `
-            <h2 id="subjects-title">Was lernst du?</h2>
-            <p>Tippe an, welche Sprachen du in der Schule hast.</p>
-            <div class="subjects-list">
-                <span class="subjects-fixed">Mathe ${kitMark('tick', '✓')}</span>
-                <span class="subjects-fixed">Deutsch ${kitMark('tick', '✓')}</span>
-                ${SWITCHES.map(({ id, name }) => `<button type="button" class="subjects-switch" data-subject="${id}" aria-pressed="${subjects[id]}">${name}</button>`).join('')}
+    const world = scene.ask({
+        title: 'Was lernst du?',
+        hint: 'Tippe an, welche Sprachen du in der Schule hast.',
+        world: `<div class="books">
+                ${ALWAYS.map((id) => `<div class="book" data-book="${id}">${cover(SUBJECTS[id].name)}</div>`).join('')}
+                ${SWITCHES.map(({ id, name }) => `<button type="button" class="book" data-book="${id}" data-subject="${id}" aria-pressed="${subjects[id]}">${cover(name)}</button>`).join('')}
             </div>
-            <button type="button" class="subjects-done">Fertig</button>
-        `;
-        panel.addEventListener('click', async (event) => {
-            const toggle = event.target.closest('[data-subject]');
-            if (toggle) {
-                toggle.setAttribute('aria-pressed', String(toggle.getAttribute('aria-pressed') !== 'true'));
-                return;
-            }
-            if (!event.target.closest('.subjects-done')) return;
-            const chosen = Object.fromEntries([...panel.querySelectorAll('[data-subject]')].map((each) => [each.dataset.subject, each.getAttribute('aria-pressed') === 'true']));
+            <div class="asking-foot"><button type="button" class="subjects-done">Fertig</button></div>`,
+    });
+    world.querySelector('.subjects-done').focus({ preventScroll: true });
+    return new Promise((resolve) => {
+        world.addEventListener('click', async (event) => {
+            const book = event.target.closest('[data-subject]');
+            if (book) return book.setAttribute('aria-pressed', String(book.getAttribute('aria-pressed') !== 'true'));
+            if (!event.target.closest('.subjects-done') || world.dataset.done) return;
+            world.dataset.done = 'yes';
+            const chosen = Object.fromEntries([...world.querySelectorAll('[data-subject]')].map((each) => [each.dataset.subject, each.getAttribute('aria-pressed') === 'true']));
             await save(KEY, chosen);
             setLearned(chosen);
-            panel.remove();
             resolve(chosen);
         });
-        document.body.append(panel);
-        panel.querySelector('.subjects-done').focus();
     });
 }

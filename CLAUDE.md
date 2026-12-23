@@ -73,6 +73,8 @@ src/about.js            "Über das Spiel": what the game is, privacy, credits (d
 src/back.js             the phone's back button closes what lies on top, instead of leaving the game
 src/signpost.js         the way out of games and places: a button that looks like the wooden sign of the home
 src/update.js           new versions: when the page loads itself anew, when a button offers it
+src/greeter.js          which dragon greets the child on the start screen and asks the first questions
+src/fit-words.js        words in a bubble of a fixed size: too long ones are written smaller
 src/diary.js            fault diary on the device (shown in "Über das Spiel"), without places or names
 src/sound.js            code-made tunes for game events (data in src/data/tunes.js)
 src/dev/                pages for developing: ?games lists every mini-game and adventure place, ?dragons every dragon side by side
@@ -90,7 +92,7 @@ src/map/weather.js      the real weather as clouds, fog, rain, snow (watch-weath
 src/dragons/            how a dragon looks: canvas.js + painted/ (painted sheets and their motion; painted/rig/: parts on bones, eyes that look), rig/ and sprite.js as fallback
 src/encounter/          meeting a dragon (tasks are asked here); backdrop.js hangs up the painted place
 src/tasks/              task engine (by subject and grade)
-src/storage/            on-device storage, grade entry
+src/storage/            on-device storage; the questions before the map opens (asking.js: a dragon asks, things in the meadow are the answers)
 src/care/               keeping owned dragons healthy, growth, berries, how one is doing (pure rules)
 src/home/               entry to the home (openHome), keeper and task sheet
 src/base/               the 2.5D side-view home: caverns, discoveries, walks, ambience; view.js pans it and flies up close

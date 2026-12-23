@@ -1,117 +1,117 @@
-// "Wer spielt?": the players on this device. Tap a player to play with their dragons; a new player types a name or
+// "Wer spielt?": the players on this device, as wooden signs on a wall. Tap a name to play with their dragons; a new player types a name or
 // picks one of a few proposals, and the one who is playing can take another name. Nothing leaves the phone.
-import './grade.css';
 import './players.css';
 import { NAME_LETTERS } from '../data/players.js';
 import { canAdd, canRemove, currentName, isTaken, proposeNames, tidyName } from './players-value.js';
 import { getPlayers, removeOther, renameMe, startNewPlayer, switchTo } from './players.js';
+import { openAsking } from './asking.js';
+import { woodenSign } from './sign.js';
 
-const PROPOSALS = 3; // with the field above and the two buttons below they fit a 640 px high phone without scrolling
+const PROPOSALS = 5; // with the sign for other names they fill three rows
+const FOOT = (...buttons) => `<div class="asking-foot">${buttons.map(([name, text]) => `<button type="button" class="secondary" data-go="${name}">${text}</button>`).join('')}</div>`;
+const WALL = '<div class="name-wall"><div class="name-signs"></div></div>';
 
-/** The very first start: how the child wants to be called. Resolves when it has a name. */
-export const askName = () => askPlayer({ onlyName: true });
-
-/** Opens the panel; resolves when it is closed (another player reloads the game). */
-export function askPlayer({ onlyName = false } = {}) {
+/**
+ * Resolves when the player is settled (another player reloads the game).
+ * onlyName: the very first start, only how the child wants to be called; scene: where it is asked (asking.js), else one of its own.
+ */
+export function askPlayer({ onlyName = false, scene = openAsking() } = {}) {
     return new Promise((resolve) => {
         let players = getPlayers();
-        const panel = document.createElement('div');
-        panel.className = 'grade-panel players-panel';
-        panel.setAttribute('role', 'dialog');
-        panel.setAttribute('aria-modal', 'true');
-        panel.setAttribute('aria-labelledby', 'players-title');
-
-        const button = (className, text, data = {}) => {
-            const element = document.createElement('button');
-            element.type = 'button';
-            element.className = className;
-            element.textContent = text;
-            Object.assign(element.dataset, data);
-            return element;
+        let forNew = false; // whose name is asked for: a new player's, or that of the one who is playing
+        const done = () => { if (!onlyName) scene.close(); resolve(); };
+        const show = (question) => {
+            const world = scene.ask(question);
+            world.addEventListener('click', tap);
+            return { world, signs: world.querySelector('.name-signs') };
         };
 
         function showList() {
-            panel.innerHTML = '<h2 id="players-title">Wer spielt?</h2><p>Jeder hat seine eigenen Drachen.</p><div class="players-list"></div>';
-            const list = panel.querySelector('.players-list');
+            const { signs } = show({
+                title: 'Wer spielt?',
+                hint: 'Jeder hat seine eigenen Drachen.',
+                world: WALL + FOOT(['back', 'Zurück'], ['rename', 'Name ändern'], ...(players.list.length > 1 ? [['remove', 'Entfernen']] : [])),
+            });
             for (const player of players.list) {
-                const entry = button('players-entry', player.name, { player: player.id });
-                entry.setAttribute('aria-pressed', String(player.id === players.current));
-                list.append(entry);
+                const sign = woodenSign(player.name, { player: player.id }, { className: 'players-entry' });
+                sign.setAttribute('aria-pressed', String(player.id === players.current));
+                signs.append(sign);
             }
-            panel.append(button('players-rename secondary', 'Meinen Namen ändern'));
-            if (canAdd(players)) panel.append(button('players-new secondary', 'Neuer Spieler'));
-            if (players.list.length > 1) panel.append(button('players-remove secondary', 'Spieler entfernen'));
-            panel.append(button('players-back secondary', 'Zurück'));
+            if (canAdd(players)) signs.append(woodenSign('Neuer Spieler', { go: 'new' }, { className: 'players-new', quiet: true }));
         }
 
-        let forNew = false; // whose name is asked for: a new player's, or that of the one who is playing
         const take = (name) => {
             if (forNew) return startNewPlayer(name);
             renameMe(name);
-            if (onlyName) { panel.remove(); return resolve(); }
+            if (onlyName) return done();
             players = getPlayers();
             showList();
         };
 
         function showNames(typed = forNew ? '' : currentName(players)) {
-            panel.innerHTML = `<h2 id="players-title">Wie willst du heißen?</h2><p role="status">Schreib einen Namen oder such dir einen aus. Er bleibt auf diesem Gerät.</p>
-                <form class="players-own"><input type="text" aria-label="Dein Name" placeholder="Dein Name" maxlength="${NAME_LETTERS}" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button type="submit">Fertig</button></form>
-                <div class="players-list"></div>`;
-            const list = panel.querySelector('.players-list');
-            const taken = players.list.map((player) => player.name);
-            panel.querySelector('input').value = typed;
-            for (const name of proposeNames(Math.random, PROPOSALS, taken)) list.append(button('players-entry', name, { name }));
-            panel.append(button('players-more secondary', 'Andere Namen'));
-            if (!onlyName) panel.append(button('players-list-back secondary', 'Zurück'));
+            const { world, signs } = show({
+                title: 'Wie willst du heißen?',
+                hint: 'Schreib einen Namen oder nimm dir ein Schild. Er bleibt auf diesem Gerät.',
+                world: WALL + (onlyName ? '' : FOOT(['list', 'Zurück'])),
+            });
+            const form = document.createElement('form');
+            form.className = 'players-own';
+            form.innerHTML = `<input type="text" aria-label="Dein Name" placeholder="Dein Name" maxlength="${NAME_LETTERS}" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button type="submit">Fertig</button>`;
+            signs.before(form);
+            const field = form.querySelector('input'), taken = players.list.map((player) => player.name);
+            field.value = typed;
+            for (const name of proposeNames(Math.random, PROPOSALS, taken)) signs.append(woodenSign(name, { name }, { className: 'players-entry' }));
+            signs.append(woodenSign('Andere Namen', { go: 'more' }, { quiet: true }));
+            form.addEventListener('submit', (event) => {
+                event.preventDefault();
+                const name = tidyName(field.value), mine = forNew ? null : players.current;
+                if (name && !isTaken(players, name, mine)) return take(name);
+                scene.say(name ? 'So heißt hier schon jemand. Schreib einen anderen Namen.' : 'Schreib deinen Namen in das Feld.');
+                field.focus();
+            });
+            if (onlyName) world.querySelector('[type="submit"]').focus({ preventScroll: true });
         }
 
         // Taking a player off the device: pick who, then say yes once more. The one who is playing cannot go.
         function showRemovable() {
-            panel.innerHTML = '<h2 id="players-title">Wer spielt nicht mehr mit?</h2><p>Du selbst bleibst hier.</p><div class="players-list"></div>';
-            const list = panel.querySelector('.players-list');
-            for (const player of players.list) if (canRemove(players, player.id)) list.append(button('players-entry', player.name, { remove: player.id }));
-            panel.append(button('players-list-back secondary', 'Zurück'));
+            const { signs } = show({ title: 'Wer spielt nicht mehr mit?', hint: 'Du selbst bleibst hier.', world: WALL + FOOT(['list', 'Zurück']) });
+            for (const player of players.list) if (canRemove(players, player.id)) signs.append(woodenSign(player.name, { remove: player.id }, { className: 'players-entry' }));
         }
 
         function askRemove(id) {
-            const name = players.list.find((player) => player.id === id)?.name ?? '';
-            panel.innerHTML = '<h2 id="players-title"></h2><p>Alle Drachen und Sterne von diesem Spieler gehen dann weg. Das kann man nicht zurückholen.</p>';
-            panel.querySelector('h2').textContent = `${name} entfernen?`;
-            panel.append(button('players-keep', 'Nein, behalten'), button('players-gone secondary', 'Ja, entfernen', { gone: id }));
+            const { signs } = show({
+                title: `${players.list.find((player) => player.id === id)?.name ?? ''} entfernen?`,
+                hint: 'Alle Drachen und Sterne von diesem Spieler gehen dann weg. Das kann man nicht zurückholen.',
+                world: WALL,
+            });
+            signs.append(woodenSign('Nein, behalten', { go: 'list' }), woodenSign('Ja, entfernen', { gone: id }, { quiet: true }));
         }
 
-        panel.addEventListener('submit', (event) => {
-            event.preventDefault();
-            const field = panel.querySelector('input'), name = tidyName(field.value), mine = forNew ? null : players.current;
-            if (name && !isTaken(players, name, mine)) return take(name);
-            panel.querySelector('[role="status"]').textContent = name ? 'So heißt hier schon jemand. Schreib einen anderen Namen.' : 'Schreib deinen Namen in das Feld.';
-            field.focus();
-        });
-
-        panel.addEventListener('click', (event) => {
-            const target = event.target.closest('button');
+        const GO = {
+            back: done,
+            list: showList,
+            new: () => { forNew = true; showNames(); },
+            rename: () => { forNew = false; showNames(); },
+            remove: showRemovable,
+            more: (world) => showNames(world.querySelector('input').value),
+        };
+        async function tap(event) {
+            const target = event.target.closest('button'), world = event.currentTarget;
             if (!target) return;
-            if (target.dataset.player) {
-                // the one already playing: nothing to change
-                if (target.dataset.player === players.current) { panel.remove(); resolve(); } else switchTo(target.dataset.player);
-            } else if (target.dataset.name) take(target.dataset.name);
-            else if (target.dataset.remove) askRemove(target.dataset.remove);
-            else if (target.dataset.gone) {
+            const { player, name, remove, gone, go } = target.dataset;
+            if (go) GO[go](world);
+            // the one already playing: nothing to change
+            else if (player) { if (player === players.current) done(); else switchTo(player); }
+            else if (name) take(name);
+            else if (remove) askRemove(remove);
+            else if (gone) {
                 target.disabled = true;
-                removeOther(target.dataset.gone).then(() => {
-                    players = getPlayers();
-                    showList();
-                });
-            } else if (target.matches('.players-remove')) showRemovable();
-            else if (target.matches('.players-keep')) showList();
-            else if (target.matches('.players-new, .players-rename')) { forNew = target.matches('.players-new'); showNames(); }
-            else if (target.matches('.players-more')) showNames(panel.querySelector('input').value);
-            else if (target.matches('.players-list-back')) showList();
-            else if (target.matches('.players-back')) { panel.remove(); resolve(); }
-        });
+                await removeOther(gone);
+                players = getPlayers();
+                showList();
+            }
+        }
 
         if (onlyName) showNames(); else showList();
-        document.body.append(panel);
-        if (onlyName) panel.querySelector('[type="submit"]').focus();
     });
 }
