@@ -5,7 +5,7 @@ import { after, around, chain } from './skin.js';
 
 const TAU = Math.PI * 2;
 const BOW = 0.2; // radians the body leans forward in a bow
-const HEAD_TURN = 0.09, HEAD_NOD = 0.07, NECK = 0.05; // radians at the widest look
+const HEAD_TURN = 0.21, HEAD_NOD = 0.165, NECK = 0.115; // radians at the widest look
 const TAIL = 0.07, TAIL_LAG = 0.62; // each joint of the tail swings this much, and this much later than the one before
 const FLAP = 0.05, BEAT = 0.55;
 const FLEX = { joy: 0.3, fly: 0.5 }; // radians the tip of a wing trails behind its root
@@ -16,7 +16,7 @@ const BOB = 9, ARM_SWING = 0.2; // px the body rises twice in a step; radians th
 const FLY = { body: 0.62, neck: -0.3, head: -0.26, tail: -0.95, legs: 0.75, farLeg: 0.4, arms: 0.5, lift: 0.28, beat: 0.75, sink: 14, low: 56, back: 12 };
 const ROCK = 0.045; // radians a rocking dragon sways with each step
 const BEAT_OF = [0, 0.5, 0.45]; // near leg, far leg and, where one is painted, the third: when in the step each one is
-export const FACE = { x: 15, y: 9 }; // px of the painting: how far the middle of the face moves when it looks to the side
+export const FACE = { x: 34, y: 19 }; // px of the painting: how far the middle of the face moves when it looks to the side
 
 /** How far a walking dragon gets in one round of its steps, as a share of its standing height; times gait.step. */
 export const strideOf = ({ box: [, top, , bottom] }) => STEP / STANDS / (bottom - top);

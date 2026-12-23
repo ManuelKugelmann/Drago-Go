@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { RIGGED } from '../src/data/dragonArt.js';
-import { act, createMotion, frameOf, lookAt, loopFrame, step, stillFrame } from '../src/dragons/painted/motion.js';
+import { act, createMotion, frameOf, letMorph, lookAt, loopFrame, setLook, setQuiet, setVoice, step, stillFrame } from '../src/dragons/painted/motion.js';
+import { POINTS } from '../src/data/dragonPoints.js';
+import { SEATED_EYES } from '../src/data/dragonSeatedEyes.js';
+import { eyeNets, lidAt, turnSeated } from '../src/dragons/painted/seated.js';
 import { createGaze, gazeOf, stepGaze } from '../src/dragons/painted/rig/gaze.js';
 import { poseOf, strideOf, wingPoint } from '../src/dragons/painted/rig/pose.js';
 import { after, around, chain, follows, moved } from '../src/dragons/painted/rig/skin.js';
@@ -101,4 +104,64 @@ test('joy lifts the arms and lets them down again', () => {
     for (let i = 0; i < 240; i++) { step(motion, 1 / 60); joys.push(frameOf(motion).joy); }
     assert.ok(Math.max(...joys) > 0.95 && joys.at(-1) === 0);
     assert.ok(joys.every((joy, i) => !i || Math.abs(joy - joys[i - 1]) < 0.15));
+});
+
+const after3 = (look, change = () => {}) => {
+    const motion = createMotion(look, seeded(5)), seen = [];
+    change(motion);
+    for (let i = 0; i < 180; i++) { step(motion, 1 / 60); seen.push(frameOf(motion)); }
+    return { motion, seen, last: seen.at(-1) };
+};
+
+test('it looks at the child most of the time, whichever way it stands, and glances aside in between', () => {
+    for (const facing of ['right', 'left']) {
+        const { seen } = after3({ facing, look: 'child' });
+        assert.ok(seen.slice(30).filter(({ gaze }) => gaze.eye[0] < -0.1 && gaze.eye[0] > -0.6).length > 100, facing);
+    }
+    const motion = createMotion({ look: 'child' }, seeded(2)), eyes = [];
+    for (let i = 0; i < 3600; i++) { step(motion, 1 / 60); eyes.push(frameOf(motion).gaze.eye[0]); }
+    assert.ok(Math.max(...eyes) > 0.2 && eyes.filter((x) => x < -0.1).length > 0.6 * eyes.length);
+});
+
+test('a finger comes before the child, a thing the scene names before both', () => {
+    const finger = (motion) => lookAt(motion, { x: 1, y: 0 });
+    assert.ok(after3({ look: 'child' }, finger).last.gaze.eye[0] > 0.3);
+    assert.ok(after3({ look: { x: 0.2, y: 1 } }, finger).last.gaze.head[1] > 0.9);
+});
+
+test('it turns round for a thing far behind it, and back again', () => {
+    const { motion, last } = after3({ look: { x: -1, y: 0 } });
+    assert.ok(last.flip === -1 && last.gaze.eye[0] > 0.3);
+    setLook(motion, { look: null });
+    for (let i = 0; i < 60; i++) step(motion, 1 / 60);
+    assert.equal(frameOf(motion).flip, 1);
+});
+
+test('its mouth follows a voice until it is let go, and stays shut for who wants little movement', () => {
+    const { motion, last } = after3({}, (one) => setVoice(one, 0.6));
+    assert.ok(Math.abs(last.mouth - 0.6) < 1e-6);
+    setVoice(motion, null);
+    for (let i = 0; i < 30; i++) step(motion, 1 / 60);
+    assert.equal(frameOf(motion).mouth, 0);
+    assert.equal(after3({}, (one) => { setQuiet(one, true); setVoice(one, 1); }).last.mouth, 0);
+});
+
+test('sitting it blinks with its own lid', () => {
+    const motion = createMotion({ pose: 'sit' }, seeded(5)), lids = [];
+    letMorph(motion, true);
+    for (let i = 0; i < 900; i++) { step(motion, 1 / 60); const { cell, lid } = frameOf(motion); if (cell === 'sit') lids.push(lid); }
+    assert.ok(Math.max(...lids) > 0.8 && lids.filter((lid) => lid < 0.1).length > 0.8 * lids.length);
+});
+
+test('the head of a sitting dragon turns as a whole, its body stays; the lid covers the eye from above', () => {
+    for (const [species, { sit }] of Object.entries(POINTS)) {
+        const far = (at, look) => Math.hypot(...turnSeated(at, sit, look));
+        assert.deepEqual(turnSeated(sit.eye, sit, [0, 0]).map(Math.abs), [0, 0]);
+        assert.ok(far(sit.snout, [0, 1]) > 0.02, species);
+        for (const still of ['foot', 'haunch', 'hand']) assert.ok(far(sit[still], [1, 1]) < 0.004, `${species} ${still}`);
+        for (const box of SEATED_EYES[species]) {
+            const lowest = (shut) => Math.max(...lidAt(eyeNets(box), shut).at.map(([, y]) => y));
+            assert.ok(lowest(0) <= box[1] && Math.abs(lowest(1) - box[1] - box[3]) < 1e-6, species);
+        }
+    }
 });

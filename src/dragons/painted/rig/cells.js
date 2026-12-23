@@ -4,6 +4,7 @@ import { SHEET } from '../../../data/dragonArt.js';
 import { swell } from '../body.js';
 import { blendOf, fieldsBetween, netOver } from '../morph.js';
 import { gapeOf } from '../mouth.js';
+import { eyeNets, lidAt, seenThrough, turnSeated } from '../seated.js';
 import { placesOf } from '../shape.js';
 import { wingPlaces } from '../wings.js';
 import { tintOn, wornOn } from '../worn.js';
@@ -18,7 +19,7 @@ const jawOf = (index, [[x, y], line], open) => ({ eye: [((index % SHEET.columns)
 
 /**
  * parts: { image, rig }, image: the sheet, boxes and points: of the species, bend: (share of width, share of height, frame, cell) -> [dx, dy] as shares of the figure.
- * own: { body, mouth, line, spots, dressed } as for drawRig; seated: [eye, line] of the mouth in the sitting picture; dressed: of dressingOf (sheets.js), what grows and lies on its head.
+ * own: { body, mouth, line, spots, dressed } as for drawRig; seated: [eye, line] of the mouth in the sitting picture; eyes: where its eyes are there (data/dragonSeatedEyes.js); dressed: of dressingOf (sheets.js), what grows and lies on its head.
  * -> draw(frame, size, tint) with size: px per cell, for a pose or the way between two; it gives the same as drawRig, null without WebGL
  */
 export function createMorph(parts, image, boxes, points, bend, own) {
@@ -55,7 +56,7 @@ export function createMorph(parts, image, boxes, points, bend, own) {
         const key = morph ? `${cell} ${morph.from} ${morph.to}` : cell;
         if (!nets.has(key)) {
             const net = netOver(boxes[cell]), at = net.points.map((point) => swell(point, places[cell]));
-            nets.set(key, { ...net, points: at, ways: field ? at.map(field) : null, worn: wornOn(own.dressed, cell).map((one) => bentLike(one, cell, field)) });
+            nets.set(key, { ...net, points: at, field, ways: field ? at.map(field) : null, worn: wornOn(own.dressed, cell).map((one) => bentLike(one, cell, field)) });
         }
         return nets.get(key);
     }
@@ -67,20 +68,31 @@ export function createMorph(parts, image, boxes, points, bend, own) {
         return { ...one, points: at, shares: spots.map(([x, y]) => [(x - l) / (r - l), (y - t) / (b - t)]), ways: field ? at.map(field) : null };
     }
 
+    const eyes = own.eyes?.map(eyeNets);
+
     // Where its markings hang in the sheet.
     function marksIn(cell, index) {
         const [x, y] = points[cell].haunch, unit = unitOf(points);
         return { u: ((index % SHEET.columns) + x) / SHEET.columns, v: (Math.floor(index / SHEET.columns) + y) / SHEET.rows, wide: SHEET.columns / unit, tall: SHEET.rows / unit, turn: turnOf(points, cell) };
     }
 
+    // Its iris goes where it looks, its lid comes down.
+    function paintEye(eye, frame, { placed, cell, index, net, zoom, tint, show, tool }) {
+        const inSheet = (all) => Float32Array.from(all.flatMap(([u, v]) => [((index % SHEET.columns) + u) / SHEET.columns, (Math.floor(index / SHEET.columns) + v) / SHEET.rows]));
+        const lay = (shares, from, triangles) => paintNet(tool, image, { at: placed(bentLike({ points: shares }, cell, net.field)), uv: inSheet(from), triangles, zoom, tint, show });
+        lay(eye.look.shares, seenThrough(eye, frame.gaze.eye), eye.look.triangles);
+        if (frame.lid > 0.02) { const { at, from } = lidAt(eye, frame.lid); lay(at, from, eye.lid.triangles); }
+    }
+
     function paintCell(tool, cell, frame, { size, side, tint, net, way, show }) {
-        const [l, t, r, b] = boxes[cell], index = SHEET.cells.indexOf(cell), zoom = (2 * size) / side;
+        const [l, t, r, b] = boxes[cell], index = SHEET.cells.indexOf(cell), zoom = (2 * size) / side, living = eyes && cell === 'sit';
         const placed = (one) => {
             const at = one.at ??= new Float32Array(one.points.length * 2);
             one.points.forEach(([x, y], i) => {
                 const [u, v] = one.shares[i], [dx, dy] = bend(u, v, frame, cell), [wx, wy] = one.ways?.[i] ?? HERE;
-                at[i * 2] = x + dx * (b - t) + way * wx;
-                at[i * 2 + 1] = y + dy * (b - t) + way * wy;
+                const [hx, hy] = living ? turnSeated([l + u * (r - l), t + v * (b - t)], points.sit, frame.gaze.head) : HERE;
+                at[i * 2] = x + dx * (b - t) + way * wx + hx;
+                at[i * 2 + 1] = y + dy * (b - t) + way * wy + hy;
             });
             return at;
         };
@@ -88,6 +100,7 @@ export function createMorph(parts, image, boxes, points, bend, own) {
         const dressed = (behind) => { for (const one of net.worn) if (one.behind === behind) paintNet(tool, one.image, { at: placed(one), uv: one.uv, triangles: one.triangles, zoom, tint: tintOn(one, tint), show }); };
         dressed(true);
         paintNet(tool, image, { at: placed(net), uv: net.uv, feet: [((index % SHEET.columns) + (l + r) / 2) / SHEET.columns, (Math.floor(index / SHEET.columns) + b) / SHEET.rows], triangles: net.triangles, zoom, tint, show, marks: tint.marks ? marksIn(cell, index) : null, jaw: cell === 'sit' && frame.mouth > 0.01 ? jawOf(index, own.seated, frame.mouth) : null });
+        if (living) for (const eye of eyes) paintEye(eye, frame, { placed, cell, index, net, zoom, tint, show, tool });
         dressed(false);
     }
 

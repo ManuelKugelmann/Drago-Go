@@ -7,30 +7,41 @@ const REST = [0.7, 2.6]; // seconds on one spot
 const JUMP = 26, HEAD = 3.2; // how fast eye and head close on their goal, per second
 const HEAD_FROM = 0.3; // smaller looks are done by the eyes alone
 const DRIFT = 0.025;
+const AROUND = 0.5; // when it only looks about, the head goes this much of the way; after a thing or the child it turns fully
+const STAYS = [2.5, 5], GLANCE = [0.4, 0.9], AWAY = 0.35; // seconds it looks at the child, and aside in between; how often it does
 
 export function createGaze(chance) {
-    return { chance, x: 0, y: 0, goal: [0.1, 0], headX: 0, headY: 0, rest: 0.6 + chance(), age: chance() * 9, leapt: false };
+    return { chance, x: 0, y: 0, goal: [0.1, 0], headX: 0, headY: 0, rest: 0.6 + chance(), age: chance() * 9, leapt: false, homely: false, aside: true };
 }
 
 const between = ([from, to], share) => from + (to - from) * share;
 const clip = (value) => Math.max(-1, Math.min(1, value));
 
-/** target: { x, y } to look at (e.g. a finger), or null: it looks around by itself. leapt: this step began a wide jump. */
-export function stepGaze(gaze, dt, target = null) {
+/**
+ * target: { x, y } to look at (e.g. a finger), or null: it looks around by itself. leapt: this step began a wide jump.
+ * home: { x, y } where it looks most of the time while it has no target (the child), with short glances aside.
+ */
+export function stepGaze(gaze, dt, target = null, home = null) {
     gaze.age += dt;
     gaze.rest -= dt;
     gaze.leapt = false;
     let goal = gaze.goal;
+    if (Boolean(home) !== gaze.homely) { gaze.homely = Boolean(home); gaze.rest = 0; gaze.aside = true; }
     if (target) { goal = [clip(target.x), clip(target.y)]; gaze.rest = 0.8; }
-    else if (gaze.rest <= 0) {
+    else if (gaze.rest <= 0 && home && (gaze.aside || gaze.chance() > AWAY)) {
+        goal = [clip(home.x), clip(home.y)];
+        gaze.rest = between(STAYS, gaze.chance());
+        gaze.aside = false;
+    } else if (gaze.rest <= 0) {
         goal = SPOTS[Math.floor(gaze.chance() * SPOTS.length) % SPOTS.length].map((v) => clip(v + (gaze.chance() - 0.5) * 0.3));
-        gaze.rest = between(REST, gaze.chance());
+        gaze.rest = between(home ? GLANCE : REST, gaze.chance());
+        gaze.aside = true;
     }
     gaze.leapt = Math.hypot(goal[0] - gaze.goal[0], goal[1] - gaze.goal[1]) > 0.9;
     gaze.goal = goal;
-    const eye = 1 - Math.exp(-JUMP * dt), head = 1 - Math.exp(-HEAD * dt), far = Math.hypot(...goal) > HEAD_FROM ? 1 : 0.3;
-    gaze.headX += (goal[0] * far - gaze.headX) * head;
-    gaze.headY += (goal[1] * far - gaze.headY) * head;
+    const eye = 1 - Math.exp(-JUMP * dt), head = 1 - Math.exp(-HEAD * dt), far = Math.hypot(...goal) > HEAD_FROM ? 1 : 0.3, wide = far * (target || (home && !gaze.aside) ? 1 : AROUND);
+    gaze.headX += (goal[0] * wide - gaze.headX) * head;
+    gaze.headY += (goal[1] * wide - gaze.headY) * head;
     gaze.x += (goal[0] - gaze.x) * eye;
     gaze.y += (goal[1] - gaze.y) * eye;
 }

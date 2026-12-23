@@ -61,6 +61,10 @@ export function dragonStripSteps(dragon, size, options) {
  * options.pose: 'stand' (default), 'sit' or 'lie'; options.facing: 'right' (default), 'left', 'front' (towards the
  * viewer), 'back', 'backRight' or 'backLeft' (away and aside; from the front and from behind it always stands) – all may be given
  * at the start or with set(); the dragon changes its pose and turns round on its spot.
+ * options.look: where it looks. 'child': out of the picture at the child, with short glances aside; { x, y }: at a thing, seen from its eyes
+ * (x to the right, y down, -1..1; the eyes go first, the head follows, and it turns round for something far behind it); null: around by itself.
+ * A finger on the screen comes before the child, but not before a thing.
+ * options.mouth: 0 (shut) .. 1 (wide open), as often as a voice is measured; null: the mouth moves by itself again ('talk', eating, yawning).
  * options.ground: the dragon stands on a painted ground – a stronger shadow under it, and the container gets
  * --dragon-floor, the height of the floor under its feet as a share of the canvas height (e.g. 91.0%).
  * options.onPaint: called after every picture the dragon has painted of itself (for a scene that shows the canvas elsewhere).

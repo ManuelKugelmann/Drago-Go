@@ -1,0 +1,28 @@
+// The eyes in the painting of the sitting dragon, the near one first, the other only where it is seen well: middle x, y and half its width and height, shares of the cell.
+// Written by scripts/seated-eyes.py, not by hand.
+export const SEATED_EYES = {
+    blattwedel: [[0.6696, 0.4604, 0.0363, 0.0379]],
+    duenenhuepfer: [[0.6794, 0.469, 0.0338, 0.0343]],
+    echohorn: [[0.6752, 0.4933, 0.0329, 0.034]],
+    farnfluegel: [[0.6934, 0.4311, 0.0282, 0.0299]],
+    felsenpurzel: [[0.7001, 0.4662, 0.0349, 0.0366]],
+    flackerschweif: [[0.6895, 0.483, 0.0338, 0.036]],
+    frostling: [[0.6688, 0.4927, 0.0421, 0.0396]],
+    funkenfloh: [[0.6922, 0.4997, 0.036, 0.036]],
+    gipfelgucker: [[0.6456, 0.4824, 0.0335, 0.0315]],
+    glitzerfirn: [[0.6934, 0.4626, 0.0332, 0.0324]],
+    glutnase: [[0.6814, 0.4939, 0.0396, 0.0396]],
+    kaktuskralle: [[0.6518, 0.4713, 0.0374, 0.0388]],
+    kieselkopf: [[0.6222, 0.4774, 0.0374, 0.0432]],
+    kohlebauch: [[0.68, 0.4581, 0.0354, 0.034]],
+    moosruecken: [[0.7001, 0.4548, 0.0349, 0.0368]],
+    perlenauge: [[0.6462, 0.5011, 0.0374, 0.0396], [0.7439, 0.4888, 0.0151, 0.0296]],
+    pilzhuetchen: [[0.6311, 0.5, 0.0385, 0.0379], [0.7338, 0.4855, 0.0134, 0.0279]],
+    plitschling: [[0.6454, 0.5053, 0.0405, 0.0399]],
+    sandschnauz: [[0.6881, 0.471, 0.0357, 0.0385]],
+    schneeflitz: [[0.6579, 0.5128, 0.0329, 0.0318]],
+    seerosenschweif: [[0.6521, 0.4475, 0.0321, 0.0312]],
+    sonnenschuppe: [[0.6911, 0.4855, 0.0343, 0.0346]],
+    wellenwusel: [[0.7003, 0.4662, 0.0301, 0.0326]],
+    zapfenzahn: [[0.6554, 0.4902, 0.0416, 0.036]],
+};

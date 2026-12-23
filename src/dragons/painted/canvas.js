@@ -6,7 +6,7 @@ import { createPacer } from '../../games/pace.js';
 import { hashText, seeded } from '../random.js';
 import { canMorph, createFigure } from './figure.js';
 import { bodyOf, gaitOf, natureOf, tallOf, juvenileOf } from './body.js';
-import { act, createMotion, frameOf, letMorph, letTurn, lookAt, loopFrame, setBody, setLook, setQuiet, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
+import { act, createMotion, frameOf, letMorph, letTurn, lookAt, loopFrame, setBody, setLook, setQuiet, setVoice, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
 import { coloursOf, recolours } from './colours.js';
 import { hasMarks } from './rig/marks.js';
 import { drawer, makeRoom } from './rig/tool.js';
@@ -184,6 +184,7 @@ export function mountPainted(container, dragon, options, onFail) {
             const grown = ['growth', 'fed'].some((key) => changes[key] != null && changes[key] !== current[key]);
             current = { ...current, ...changes };
             setLook(motion, changes);
+            if (changes.mouth !== undefined) setVoice(motion, changes.mouth);
             if (grown) layout();
             fetchTurns();
         },
