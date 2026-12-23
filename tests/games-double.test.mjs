@@ -87,6 +87,7 @@ test('the words: a comma for hundredths, a real minus, brackets after a plus', (
     assert.equal(added(wholes, -3), '(−3)');
     assert.equal(added(hundredths, 75), '0,75');
     assert.equal(DOUBLE_TEXT.ask('(−3)'), '(−3) + (−3) = ?');
+    assert.equal(DOUBLE_TEXT.told('Fast!', '0,75', '1,5'), 'Fast! 0,75 + 0,75 = 1,5');
     for (const line of [DOUBLE_TEXT.first, DOUBLE_TEXT.teach, DOUBLE_TEXT.teachJoin, DOUBLE_TEXT.onward, DOUBLE_TEXT.melt('Flämmchen')]) assert.ok(line.length <= 54, line);
 });
 

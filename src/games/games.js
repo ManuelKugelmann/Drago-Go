@@ -25,6 +25,7 @@ export const GAMES = [
     { id: 'race', art: 'game-ride', name: 'Drachenflug', parts: 'Drachen|flug', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./race/race.js') },
     { id: 'ember', art: 'game-ember', name: 'Funkenfluss', parts: 'Funken|fluss', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./ember/ember.js') },
     { id: 'treasure', art: 'encounter-water', name: 'Schatzkarte', parts: 'Schatz|karte', subjects: ['math'], fromGrade: 1, load: () => import('./treasure/treasure.js') },
+    { id: 'double', art: 'encounter-ice', name: 'Schneeball-Doppel', parts: 'Schnee|ball-Doppel', subjects: ['math'], fromGrade: 1, load: () => import('./double/double.js') },
 ];
 
 // The games that fit the dragon's subject and the grade. Like the tasks, a subject that has no
