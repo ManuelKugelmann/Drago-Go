@@ -6,6 +6,7 @@
 // The first time a child plays a game it gets `teach` that works: teach.point(element, line) puts a pulsing
 //   ring on the thing to tap or drag (null takes it away) and shows one line; teach.done() at the first right
 //   action ends it for good. Later teach.active is false and both do nothing, so a screen calls them freely.
+// A game that shows a live dragon of its own (mountDragon) names it with speaker(live): its mouth moves with the bubble.
 // A screen may export `options`: ownDragon – the dragon stands in the scene of the game, so the bubble in the head points down to it;
 //     in every other game the dragon stands in the head beside its bubble, and glad() makes it hop;
 //   confirmLeave – a long game: "Zurück" asks once before the run is given up;
@@ -56,7 +57,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
         const words = $('.game-say');
         overlay.classList.toggle('game-apart', Boolean(options.ownDragon));
         const show = (text) => {
-            if (text && text !== words.textContent) speak(talker ?? cheering, text);
+            if (text && text !== words.textContent) speak(talker ?? inScene ?? cheering, text);
             words.textContent = text;
             words.toggleAttribute('data-few', text.length <= FEW && text.endsWith('!'));
             fitWords(words);
@@ -89,6 +90,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
 
         // The dragon in the head.
         let talker = null;
+        let inScene = null; // the live dragon of a game that shows its own (speaker): its mouth moves with the bubble
         function company(here) {
             talker?.destroy();
             talker = null;
@@ -121,6 +123,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
         }
 
         function finish(won, text) {
+            inScene = null; // it leaves with the stage
             ask(false); // a round that ends by itself answers the question
             calmDown();
             company(false);
@@ -147,7 +150,8 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
             $('.game-close').hidden = false;
             $('.game-stage').replaceChildren();
             say('');
-            screen.start($('.game-stage'), { friend, grade, random: Math.random, say, glad, finish, memory, teach });
+            inScene = null;
+            screen.start($('.game-stage'), { friend, grade, random: Math.random, say, glad, finish, memory, teach, speaker: (live) => { inScene = live; } });
         }
 
         // Asking hides the game, so nothing is played meanwhile; "Weiterspielen" shows it again as it was.

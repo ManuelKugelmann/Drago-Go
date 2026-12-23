@@ -66,14 +66,19 @@
 .game .path.right .path-cell.on, .game .path.shown .path-cell.on { --now: var(--step-good); --plain: #a9bd86; }
 .game .path.wrong .path-cell.on { --now: var(--step-deep); --plain: #7f9aa6; color: #eef4f2; text-shadow: 0 1px 2px #12323c; } /* light writing on the stone under water */
 
-.path-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.path-line polyline { stroke: #ffd66b; stroke-opacity: 0.75; stroke-width: 0.1; stroke-linecap: round; stroke-linejoin: round; }
+/* the way as light on the water between the stones */
+.path-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: blur(1.5px); }
+.path-line polyline { stroke: #ffd66b; stroke-opacity: 0.7; stroke-width: 0.1; stroke-linecap: round; stroke-linejoin: round; }
 
 /* the rule at the start, later why a way was wrong: always two lines of its usual writing high (--why-size), also
    when a long line is written smaller (path.js) */
 .path-why {
     --why-size: clamp(14px, 4.2vw, 17px);
     height: calc(2.7 * var(--why-size));
+    box-sizing: border-box;
+    padding: 0 max(0px, (100% - 264px) / 2); /* about as wide as the stones: it keeps off the painted flowers at the sides */
+    text-wrap: balance;
+    font-weight: 600;
     margin: 0;
     display: grid;
     place-items: center;
