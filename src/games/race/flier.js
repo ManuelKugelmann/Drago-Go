@@ -5,6 +5,7 @@
 import { sheet } from './art.js';
 import { dragonStripSteps } from '../../dragons/canvas.js';
 import { isPainted, sheetOf, turnsOf } from '../../dragons/painted/sheets.js';
+import { STRETCHED } from '../../dragons/painted/canvas.js';
 import { tallOf } from '../../dragons/painted/body.js';
 import { drawBack, lookOf, BACK_BOX } from './back.js';
 import { individual } from '../../dragons/painted/figure.js';
@@ -14,7 +15,7 @@ const PAD = 6;
 const BEATS = 8; // moments of one wing beat
 // A painted picture is a square. Of its side, a grown dragon's wings take WIDE and its feet stand at FEET from the
 // top, the middle of its body UP above them; a young one is smaller (tallOf) and stands on the same spot.
-const PAINTED = { wide: 0.89, feet: 0.86, up: 0.4 };
+const PAINTED = { wide: 1.11 * STRETCHED.height, feet: STRETCHED.floor, up: 0.5 * STRETCHED.height };
 const LEVEL = 0.9;         // how far it is stretched out (dragons/painted/level.js)
 const INTO = 0.22;        // head first into a curve, the tail swings out: how far the picture is sheared at full lean
 const PITCH = 0.16;       // so much more of its back is seen in a climb, and less in a dive

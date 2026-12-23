@@ -25,6 +25,7 @@ const WATCH_MS = 1600; // so long it keeps looking where a finger was
 export const SQUARE = { floor: 0.86, height: 0.8 };
 export const COMPACT = { floor: 0.93, height: 0.86 }; // on the map, with a halo
 export const COMPACT_BACK = { floor: 0.875, height: 0.79 }; // seen from behind the tail hangs lower than the feet and the wings are wide
+export const STRETCHED = { floor: 0.79, height: 0.73 }; // flying away stretched out (level.js): the tail hangs far down, the wings go high up
 export const LIVE = { floor: 0.91, height: 0.85 };
 
 const inTurn = createQueue();
@@ -39,7 +40,7 @@ export function paintedImage(dragon, size, options = {}, onFail) {
     let parts = null, dressing = []; // only the parts can grow up, take on another shape, have other wings and wear something, and other colours are put on them by the graphics card
     const paint = () => createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact, parts, dressing })(
         canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { halo: !!options.compact, shadowed: !options.compact });
-    if (juvenileOf(options.growth) || recolours(dragon.look) || hasMarks(dragon.look) || dragon.look?.shape || dragon.look?.wings || wornBy(dragon).length || grownOn(dragon)) Promise.all([sheet.ready, partsOf(dragon), dressingOf(dragon, options.growth)]).then(([worked, ...found]) => { [parts, dressing] = found; return worked ? inTurn(paint) : onFail(canvas); });
+    if (juvenileOf(options.growth) || recolours(dragon.look) || hasMarks(dragon.look) || dragon.look?.shape || dragon.look?.stature || dragon.look?.wings || wornBy(dragon).length || grownOn(dragon)) Promise.all([sheet.ready, partsOf(dragon), dressingOf(dragon, options.growth)]).then(([worked, ...found]) => { [parts, dressing] = found; return worked ? inTurn(paint) : onFail(canvas); });
     else if (sheet.state === 'ready') paint();
     else sheet.ready.then((worked) => (worked ? paint() : onFail(canvas)));
     return canvas;
@@ -56,7 +57,7 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, .
     const walk = action === 'walk' ? walkOf(dragon, options) : null, body = bodyOf(dragon, options);
     if (walk) options.mood ??= natureOf(dragon);
     const canvas = document.createElement('canvas'), pixels = Math.round(size * ratioOf(LIVE_RATIO));
-    const place = !options.compact ? SQUARE : options.view === 'back' ? COMPACT_BACK : COMPACT;
+    const place = !options.compact ? (options.level ? STRETCHED : SQUARE) : options.view === 'back' ? COMPACT_BACK : COMPACT;
     canvas.width = pixels * frames;
     canvas.height = pixels;
     canvas.style.cssText = `display:block;width:${size * frames}px;height:${size}px`;

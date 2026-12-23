@@ -42,5 +42,8 @@ export function headOf(species, picture) {
     return { line, wide, spot, turned, sockets };
 }
 
-/** The names of all that can grow whole on this head (GROWN). */
-export const grownFor = (species) => (SKULLS[species] ? Object.keys(GROWN).filter((name) => !MISSING[species]?.some((part) => GROWN[name][part])) : []);
+/** The head this kind starts from, for a dragon that has none of the sets; undefined where the painted horns cannot be taken off. */
+export const baseFor = (species) => (SKULLS[species] ? Object.keys(GROWN).find((name) => GROWN[name].base) : undefined);
+
+/** The names of all sets that can grow whole on this head (GROWN). */
+export const grownFor = (species) => (SKULLS[species] ? Object.keys(GROWN).filter((name) => !GROWN[name].base && !MISSING[species]?.some((part) => GROWN[name][part])) : []);

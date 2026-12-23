@@ -29,5 +29,8 @@ export const SHAPES = {
     ],
 };
 
+/** Seen from the side every dragon is so much slimmer at the hips than its painting; from behind painted/views.js does that. */
+export const HIPS = { at: 'haunch', reach: 0.16, grow: -0.2 };
+
 /** These reach higher than the paintings: how much smaller such a dragon is drawn, so that its horns end inside its picture. */
 export const DRAWN = { longHorned: 0.96, slender: 0.95 };

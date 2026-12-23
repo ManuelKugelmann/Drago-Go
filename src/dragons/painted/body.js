@@ -1,14 +1,19 @@
 // What one dragon is like: slim or round, small and big-headed or grown up, and its nature. Pure.
 import { JUVENILE } from '../../data/dragonAges.js';
+import { STATURES } from '../../data/dragonStatures.js';
 import { NATURES } from '../../data/dragonMoods.js';
 import { hashText, seeded } from '../random.js';
 
 const FED = 0.65; // so full a dragon looks as painted
-const YOUNG_HEAD = 0.5, GROWN_HEAD = -0.12, YOUNG_LEGS = 46; // share the head is larger or smaller, px of the painting the legs are shorter
+const YOUNG_HEAD = 0.5, GROWN_HEAD = -0.12, YOUNG_LEGS = 46, SHORTEST = 48; // share the head is larger or smaller, px of the painting the legs are shorter, and at most: else the feet are under the belly
 const ROUND = 1, SLIM = 0.42; // at most this much wider or slimmer: chubby or slender, never fat or bony
 
+const GROWN_OUT = 0.55; // a grown dragon has long legs and a long neck already: so much less its stature adds to them
 const PAINTED = 780; // px of the painting, about: how tall the dragons are in it
 const YOUNG_TALL = 0.68; // how tall the youngest is beside a grown one
+
+const PLAIN = { neck: 0, legs: 0, belly: 0, head: 0, size: 1, pace: 1 }, NONE = [];
+const statureOf = (look) => (Object.hasOwn(STATURES, look?.stature ?? '') ? STATURES[look.stature] : PLAIN);
 
 const limit = (value, low, high) => Math.min(high, Math.max(low, value));
 
@@ -24,16 +29,16 @@ export function juvenileOf(growth = 0.3) {
 /**
  * growth: 0..1, fed: 0 (hungry for days) .. 1 (just eaten).
  * -> { belly: share it is wider (below 0: slimmer), head: share the head is larger, short: px the legs are shorter (below 0: longer), neck: px it is longer,
- *   wings: how many times as large as painted, spots: places that change with age (as in data/dragonShapes.js), drawn: how much smaller it is drawn, so that it is as tall as before }
+ *   wings: how many times as large as painted, spots: places that change with age and stature (as in data/dragonShapes.js), drawn: how much smaller it is drawn, so that it is no taller than before, pace: how much time a step takes it }
  */
 export function bodyOf(dragon, { growth = 0.3, fed = FED } = {}) {
     const build = seeded((dragon.seed ^ hashText('build')) >>> 0)() * 2 - 1, young = 1 - limit(growth, 0, 1), older = juvenileOf(growth);
     const full = limit(0.55 * build + (fed > FED ? 0.6 * (fed - FED) / (1 - FED) : 0.8 * (fed - FED) / FED) + 0.2 * young - JUVENILE.slim * older, -1, 1);
-    const neck = JUVENILE.neck * older, legs = JUVENILE.legs * older;
+    const built = statureOf(dragon.look), left = 1 - GROWN_OUT * older, neck = JUVENILE.neck * older + left * built.neck, legs = JUVENILE.legs * older + left * built.legs;
     return {
-        belly: full * (full > 0 ? ROUND : SLIM), head: GROWN_HEAD + (YOUNG_HEAD - GROWN_HEAD) * young - JUVENILE.head * older, short: YOUNG_LEGS * young - legs,
-        neck, wings: 1 + JUVENILE.wings * older, drawn: PAINTED / (PAINTED + neck + legs),
-        spots: older ? JUVENILE.spots.map(({ grow = 0, move: [right, down], ...spot }) => ({ ...spot, grow: grow * older, move: [right * older, down * older] })) : [],
+        belly: full * (full > 0 ? ROUND : SLIM) + built.belly, head: GROWN_HEAD + (YOUNG_HEAD - GROWN_HEAD) * young - JUVENILE.head * older + built.head, short: Math.min(SHORTEST, YOUNG_LEGS * young - legs),
+        neck, wings: 1 + JUVENILE.wings * older, drawn: (built.size * PAINTED) / Math.max(PAINTED, PAINTED + neck + legs), pace: built.pace,
+        spots: (older ? JUVENILE.spots.map(({ grow = 0, move: [right, down], ...spot }) => ({ ...spot, grow: grow * older, move: [right * older, down * older] })) : NONE).concat(built.spots ?? NONE),
     };
 }
 
@@ -41,9 +46,9 @@ export function bodyOf(dragon, { growth = 0.3, fed = FED } = {}) {
 export const tallOf = (growth = 0.3) => YOUNG_TALL + (1 - YOUNG_TALL) * Math.sin((Math.PI / 2) * limit(growth, 0, 1));
 
 /** How it walks: the way of its mood (dragonMoods.js), with quick short steps while it is young and a rocking one when it is round. -> { seconds, step, lift, bob, rock } */
-export function gaitOf({ seconds, step, lift, bob, rock }, { belly, short }) {
+export function gaitOf({ seconds, step, lift, bob, rock }, { belly, short, pace = 1 }) {
     const young = Math.max(0, short / YOUNG_LEGS), heavy = Math.max(0, belly / ROUND);
-    return { seconds: seconds * (1 - 0.16 * young + 0.12 * heavy), step: step * (1 - 0.14 * young), lift: lift * (1 - 0.15 * heavy), bob, rock: rock + 0.4 * young + 0.8 * heavy };
+    return { seconds: seconds * pace * (1 - 0.16 * young + 0.12 * heavy), step: step * (1 - 0.14 * young), lift: lift * (1 - 0.15 * heavy), bob, rock: rock + 0.4 * young + 0.8 * heavy };
 }
 
 /** Swells the places [x, y, reach, share] of a picture, or moves them by [.., right, down]; softly, so nothing around them tears. */

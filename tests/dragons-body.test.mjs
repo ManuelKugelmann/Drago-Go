@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import { MOODS, NATURES } from '../src/data/dragonMoods.js';
 import { MOUTHS } from '../src/data/dragonFaces.js';
 import { RIGGED } from '../src/data/dragonArt.js';
+import { STATURES } from '../src/data/dragonStatures.js';
+import { SHAPES } from '../src/data/dragonShapes.js';
 import { bodyOf, gaitOf, juvenileOf, natureOf, tallOf, swell } from '../src/dragons/painted/body.js';
 import { createMotion, frameOf, setLook, step } from '../src/dragons/painted/motion.js';
 
@@ -46,6 +48,23 @@ test('a child is as painted, a juvenile has a longer neck, longer legs and large
     assert.equal(juvenileOf(undefined), 0);
     assert.ok(before.drawn < 0.95 && before.drawn > 0.8);
     for (const mood of Object.values(MOODS)) assert.ok(gaitOf(mood, before).rock >= 0);
+});
+
+test('a stature changes the build at every age, and what is unknown or missing changes nothing', () => {
+    const of = (stature, growth) => bodyOf({ seed: 5, look: { stature } }, { growth });
+    for (const growth of [0, 0.3, 0.6, 1]) {
+        const plain = bodyOf({ seed: 5 }, { growth }), [long, stocky, tall, small] = ['long', 'stocky', 'tall', 'small'].map((name) => of(name, growth));
+        assert.deepEqual(of('nothing', growth), plain);
+        assert.deepEqual(bodyOf({ seed: 5, look: null }, { growth }), plain);
+        assert.ok(long.neck > plain.neck && long.short >= plain.short && long.belly < plain.belly);
+        assert.ok(stocky.belly > plain.belly && stocky.short > plain.short && stocky.neck < plain.neck);
+        assert.ok(tall.short < plain.short && small.drawn < 0.9 * plain.drawn);
+        for (const { short } of [long, stocky, small]) assert.ok(short <= 48, 'its feet are seen');
+        for (const { drawn, neck, short } of [long, stocky, tall, small]) assert.ok(drawn <= 1 && drawn * (780 + neck + Math.max(0, -short)) <= 781, 'it stays inside its picture');
+        assert.ok(gaitOf(MOODS.calm, small).seconds < gaitOf(MOODS.calm, stocky).seconds);
+    }
+    const spots = new Set(Object.values(SHAPES).flat().map(({ at }) => at));
+    for (const stature of Object.values(STATURES)) for (const { at } of stature.spots ?? []) assert.ok(spots.has(at), at);
 });
 
 test('swelling tears and folds nothing', () => {
