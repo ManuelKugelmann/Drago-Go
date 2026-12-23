@@ -6,6 +6,7 @@ import { POINTS } from '../../data/dragonPoints.js';
 import { FRONT_EYES } from '../../data/dragonEyes.js';
 import { MOUTHS } from '../../data/dragonFaces.js';
 import { bodyOf } from './body.js';
+import { coloursOf, recolour } from './colours.js';
 import { createMorph } from './rig/cells.js';
 import { drawRig } from './rig/draw.js';
 import { tallOf } from './body.js';
@@ -60,7 +61,7 @@ const ON_BONES = new Set(['stand', 'blink']); // these are drawn from the parts 
 export function createFigure(image, dragon, { height, growth, fed, fills = false, parts = null, turns = null }) {
     const self = { ...individual(dragon, growth), ...(fills && { tall: 1 }) }, own = { body: bodyOf(dragon, { growth, fed }), mouth: MOUTHS[dragon.species] };
     const side = sizeOf(image)[0] / SHEET.columns, scale = (height * self.tall) / (STAND * side);
-    const { hue, colour, light } = self.tint, tintIn = (mood) => tintOf({ hue, colour: colour * (1 + mood.colour), light: light * (1 + mood.light), warm: mood.warm }), rigScale = parts && (height * self.tall) / (parts.rig.box[3] - parts.rig.box[1]);
+    const colours = coloursOf(dragon), { hue, colour, light } = self.tint, tintIn = (mood) => tintOf({ colours, hue, colour: colour * (1 + mood.colour), light: light * (1 + mood.light), warm: mood.warm }), rigScale = parts && (height * self.tall) / (parts.rig.box[3] - parts.rig.box[1]);
     const morphed = canMorph(dragon.species, parts) ? createMorph(parts, image, BOXES[dragon.species], POINTS[dragon.species], bendAt, own) : null;
     const views = new Map(); // view -> how it is drawn
     const viewed = (frame, tint) => {
@@ -68,6 +69,18 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
         return views.get(frame.view)(frame, height * self.tall, tint);
     };
     const cut = new Map(); // cell -> its picture at the size and in the colours of this dragon
+
+    function inColours(picture) {
+        const { width, height: tall } = picture, ctx = picture.getContext('2d'), pixels = ctx.getImageData(0, 0, width, tall);
+        recolour(pixels.data, colours.table);
+        ctx.putImageData(pixels, 0, 0);
+        const tinted = document.createElement('canvas');
+        Object.assign(tinted, { width, height: tall });
+        const over = tinted.getContext('2d');
+        over.filter = self.filter;
+        over.drawImage(picture, 0, 0);
+        return tinted;
+    }
 
     function pictureOf(cell) {
         let picture = cut.get(cell);
@@ -78,8 +91,9 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
             picture.height = Math.max(1, Math.round((bottom - top) * scale));
             const ctx = picture.getContext('2d');
             ctx.imageSmoothingQuality = 'high';
-            ctx.filter = self.filter;
+            if (!colours) ctx.filter = self.filter;
             ctx.drawImage(image, (index % SHEET.columns) * side + left, Math.floor(index / SHEET.columns) * side + top, right - left, bottom - top, 0, 0, picture.width, picture.height);
+            if (colours) picture = inColours(picture);
             cut.set(cell, picture);
         }
         return picture;

@@ -55,7 +55,7 @@ function createPainter() {
 }
 
 /** One dragon alive, with a button for everything it can do. */
-function showLive(kind, seed, options) {
+function showLive(kind, dragon, options) {
     const page = make('div', 'lineup dragons-live');
     page.setAttribute('role', 'dialog');
     page.setAttribute('aria-modal', 'true');
@@ -80,7 +80,7 @@ function showLive(kind, seed, options) {
         page.append(row);
     }
     document.body.append(page);
-    live = mountDragon(stage, { species: kind.id, category: kind.category, seed }, { ...now, ground: true });
+    live = mountDragon(stage, dragon, { ...now, ground: true });
 }
 
 export function openDragons() {
@@ -113,11 +113,12 @@ export function openDragons() {
             name.append(make('small', '', CATEGORIES[kind.category].name));
             table.append(name);
             for (const column of axis.columns) {
-                const seed = column.seed ?? seedOf(0), options = { growth: age.growth, ...column.options }, cell = key('', () => showLive(kind, seed, options));
+                const dragon = { species: kind.id, category: kind.category, seed: column.seed ?? seedOf(0), look: column.look }, options = { growth: age.growth, ...column.options };
+                const cell = key('', () => showLive(kind, dragon, options));
                 cell.className = 'dragons-cell';
                 cell.setAttribute('aria-label', `${kind.name}, ${column.name}`);
                 table.append(cell);
-                painter.ask(cell, { species: kind.id, category: kind.category, seed }, options);
+                painter.ask(cell, dragon, options);
             }
         }
     }

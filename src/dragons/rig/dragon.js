@@ -1,5 +1,6 @@
 // One rigged dragon: its state, and the proportions and motion profile that follow from category,
 // species, individual seed, growth and mood. All chance comes from the dragon's own seeded generator.
+import { ELEMENTS } from '../../data/dragonElements.js';
 import { hashText, seeded } from '../random.js';
 import { rigColors } from './colors.js';
 import { CATEGORY_RIGS, FALLBACK_CATEGORY } from './kinds.js';
@@ -55,9 +56,10 @@ export function createDragon(dragon, { growth = DEFAULT_GROWTH, mood = 'calm', c
     ind.legL = ind.legU;
     const hue = (kind() - 0.5) * SPECIES_HUE + (R() - 0.5) * INDIVIDUAL_HUE;
     const tone = (kind() - 0.5) * SPECIES_TONE + (R() - 0.5) * INDIVIDUAL_TONE;
-    const baseMood = knownMood(mood);
+    const baseMood = knownMood(mood), element = ELEMENTS[dragon.look?.element]; // in the colours of an element all species are alike
+    const colors = element ? rigColors({ ...rig.c, body: element.body, belly: element.belly, wing: element.wing, accent: element.horns }, 0, tone / 2) : rigColors(rig.c, hue, tone);
     return {
-        t: { ...rig, ...rigColors(rig.c, hue, tone) }, ind, g: clamp(growth, 0, 1), rng: R, rand: (a, b) => a + R() * (b - a),
+        t: { ...rig, ...colors }, ind, g: clamp(growth, 0, 1), rng: R, rand: (a, b) => a + R() * (b - a),
         muscle: clamp(rig.build[0] + (kind() - 0.5) * 0.3, 0, 1), fat: clamp(rig.build[1] + (kind() - 0.5) * 0.3 + (R() - 0.5) * 0.1, 0, 1),
         x: 0, z: 0.5, facing, th: facing, thT: facing, curl: compact ? 1 : 0, state: 'idle', speed: 0, phase: R(), mv: 0,
         look: { x: 0, y: 0 }, lookT: { x: 0, y: 0 }, head: null, tail: null, wing: 0, stretch: 0, jaw: 0, breath: 0,

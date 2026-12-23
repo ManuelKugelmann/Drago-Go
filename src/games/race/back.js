@@ -2,6 +2,7 @@
 // colours, soft light from the upper right. What a species looks like is data (src/data/dragonBacks.js).
 // Meant to be drawn into a few pictures once (flier.js), not every frame.
 import { DRAGON_BACKS, PLAIN_BACK } from '../../data/dragonBacks.js';
+import { ELEMENTS } from '../../data/dragonElements.js';
 import { CATEGORIES } from '../../data/dragons.js';
 
 const TAU = Math.PI * 2;
@@ -14,7 +15,9 @@ const transparent = (hex) => `rgb(${channels(hex).join(' ')} / 0)`;
 const spread = (i) => { const t = Math.sin(i * 127.1 + 311.7) * 43758.5453; return t - Math.floor(t); }; // the same mess every time
 
 export function lookOf(dragon) {
-    const look = DRAGON_BACKS[dragon.species] ?? { ...PLAIN_BACK, body: CATEGORIES[dragon.category]?.color ?? '#84ac5c' };
+    const look = DRAGON_BACKS[dragon.species] ? { ...DRAGON_BACKS[dragon.species] } : { ...PLAIN_BACK, body: CATEGORIES[dragon.category]?.color ?? '#84ac5c' };
+    const element = ELEMENTS[dragon.look?.element];
+    if (element) Object.assign(look, { body: element.body, wing: element.wing, horn: element.horns, bone: element.body });
     const line = mixed(look.body, '#1c0f1a', 0.82);
     return { horn: '#7a6250', ...look, line, bone: look.bone ?? look.body, shade: mixed(look.body, '#3a1f4a', 0.26), light: mixed(look.body, '#fffbe6', 0.42) };
 }
