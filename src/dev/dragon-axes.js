@@ -1,4 +1,5 @@
 // What the page of all dragons (dragons.js) can lay side by side, as data. Pure.
+import { AGES as AGE_WORDS } from '../data/condition.js';
 import { DRESSING } from '../data/dragonDressing.js';
 import { ELEMENTS, STYLES } from '../data/dragonElements.js';
 import { MOODS } from '../data/dragonMoods.js';
@@ -6,6 +7,7 @@ import { SHAPES } from '../data/dragonShapes.js';
 import { HORNS, WINGS } from '../data/dragonWears.js';
 
 const share = (value) => `${Math.round(value * 100)} %`;
+const aged = (growth) => `${AGE_WORDS.find(({ below }) => growth < below).name}, ${share(growth)}`;
 
 /** How old a dragon is where the columns do not tell it. */
 export const AGES = [{ name: 'jung', growth: 0 }, { name: 'halb groß', growth: 0.5 }, { name: 'groß', growth: 1 }];
@@ -30,7 +32,7 @@ export const seedOf = (i) => (SEED + i * 7919) >>> 0;
  */
 export const AXES = [
     { id: 'one', name: 'Einzelne', columns: Array.from({ length: 8 }, (_, i) => ({ name: `Nr. ${i + 1}`, seed: seedOf(i), options: {} })) },
-    { id: 'age', name: 'Alter', columns: [0, 0.2, 0.4, 0.6, 0.8, 1].map((growth) => ({ name: share(growth), options: { growth } })) },
+    { id: 'age', name: 'Alter', columns: [0, 0.3, 0.45, 0.6, 0.78, 1].map((growth) => ({ name: aged(growth), options: { growth } })) },
     { id: 'fed', name: 'Futter', columns: [0, 0.25, 0.65, 0.85, 1].map((fed) => ({ name: share(fed), options: { fed } })) },
     { id: 'mood', name: 'Stimmung', columns: Object.keys(MOODS).map((mood) => ({ name: MOOD_NAMES[mood] ?? mood, options: { mood } })) },
     { id: 'view', name: 'Blick', columns: [['zur Seite', 'side'], ['nach vorn', 'front'], ['schräg weg', 'halfBack'], ['von hinten', 'back']].map(([name, view]) => ({ name, options: { view } })) },

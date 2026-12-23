@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STEPS } from '../src/data/garden.js';
-import { gardenView, missingText } from '../src/garden/view.js';
+import { SCENE, STEPS } from '../src/data/garden.js';
+import { openSteps } from '../src/garden/rules.js';
+import { beyond, gardenView, guideSpot, landHeight, missingText, signSpot } from '../src/garden/view.js';
 
 test('a new garden offers the first step and says how many stars are missing', () => {
     const view = gardenView(1, { done: {} });
@@ -23,4 +24,40 @@ test('a finished garden offers nothing more', () => {
 test('the missing stars are told in proper German', () => {
     assert.match(missingText(1), /^Dir fehlt noch 1 Stern\./);
     assert.match(missingText(4), /^Dir fehlen noch 4 Sterne\./);
+});
+
+/** Every pair of steps that can be open at the same time. */
+function pairs() {
+    const byId = Object.fromEntries(STEPS.map((step) => [step.id, step])), needs = (a, b) => a.after.some((id) => id === b.id || needs(byId[id], b));
+    return STEPS.flatMap((a, i) => STEPS.slice(i + 1).filter((b) => !needs(a, b) && !needs(b, a)).map((b) => [a, b]));
+}
+
+test('signs that stand in the garden at the same time do not lie on each other, also on a phone held sideways', () => {
+    const unit = landHeight(568, 320) / SCENE.height; // the smallest garden
+    for (const [a, b] of pairs()) {
+        const [ax, ay] = signSpot(a), [bx, by] = signSpot(b);
+        assert.ok(Math.abs(ax - bx) * unit >= 48 || Math.abs(ay - by) * unit >= 48, `${a.id} and ${b.id}`);
+    }
+    for (const step of STEPS) { const [x, y] = signSpot(step); assert.ok(x > 40 && x < SCENE.width - 40 && y > 100 && y < SCENE.height - 10, step.id); }
+});
+
+test('the dragon that leads stands beside the place, on the ground, and not in front of a sign where there is another place', () => {
+    for (const step of STEPS) {
+        const [x, y] = guideSpot(step);
+        assert.ok(Math.abs(x - step.at[0]) > 100 && x > 60 && x < SCENE.width - 60 && y >= 480 && y <= 612, step.id);
+    }
+    const nest = STEPS[0], after = openSteps({ done: { nest: 'straw' } }).map(signSpot), [x] = guideSpot(nest, after);
+    assert.ok(after.every(([a, b]) => Math.hypot(a - x, b - 496) > 60));
+});
+
+test('the garden fills a phone held sideways, and upright there is sky above it so that enough of it is in sight', () => {
+    assert.equal(landHeight(640, 360), 360);
+    assert.equal(landHeight(360, 800), 576);
+    assert.equal(landHeight(0, 0), 0);
+});
+
+test('the signs at the edges point to the nearest place beyond them', () => {
+    assert.deepEqual(beyond([100, 300, 900, 1500], 400, 800), { left: 300, right: 900 });
+    assert.deepEqual(beyond([500], 400, 800), { left: null, right: null });
+    assert.deepEqual(beyond([], 400, 800), { left: null, right: null });
 });

@@ -2,7 +2,7 @@
 // A step shows one thing in the scene (`shape`, drawn in src/garden/shapes/) at `at` = [x, y] of the scene
 // (see SCENE), `size` times as large as drawn. Every step offers looks to choose from: `colors` are handed
 // to the shape. `after` lists the steps that must be finished first. `line` is what a dragon says when the
-// step is finished.
+// step is finished. Its wooden sign stands at the foot of the thing, or `sign` = [x, y] away from its place.
 
 export const SCENE = { width: 1800, height: 640, horizon: 250 };
 
@@ -85,7 +85,7 @@ export const STEPS = [
     { id: 'berrybush', area: 'berries', name: 'Beerensträucher pflanzen', cost: 12, after: ['beds'], shape: 'berrybush', at: [1620, 520], size: 1.3,
         looks: [look('raspberry', 'Himbeeren', '#ff5c7a', '#4f9a4a'), look('blueberry', 'Blaubeeren', '#5c7cff', '#4f9a4a'), look('blackberry', 'Brombeeren', '#6a3fa0', '#4f9a4a')],
         line: 'Mmmh! Eine für dich, zwei für mich.' },
-    { id: 'fence', area: 'berries', name: 'Einen Zaun bauen', cost: 10, after: ['beds'], shape: 'fence', at: [1620, 440], size: 1.4,
+    { id: 'fence', area: 'berries', name: 'Einen Zaun bauen', cost: 10, after: ['beds'], shape: 'fence', at: [1620, 440], size: 1.4, sign: [-130, 20],
         looks: [look('wood', 'Holz', '#d9a86a', '#9a6a3a'), look('white', 'Weiß', '#f7f4ec', '#bdb5a4'), look('green', 'Grün', '#7fc47f', '#3f7a44')],
         line: 'Die Schnecken müssen jetzt draußen bleiben.' },
     { id: 'basket', area: 'berries', name: 'Ein Erntekorb', cost: 8, after: ['berrybush', 'fence'], shape: 'basket', at: [1500, 580], size: 1.1,

@@ -2,7 +2,7 @@
 // in the look the child chose. The landscape behind it is drawn in landscape.js.
 import { SCENE, STEPS } from '../data/garden.js';
 import { GARDEN_ART } from '../data/gardenArt.js';
-import { lookOf, openSteps } from './rules.js';
+import { lookOf } from './rules.js';
 import * as nestShapes from './shapes/nest.js';
 import * as pondShapes from './shapes/pond.js';
 import * as meadowShapes from './shapes/meadow.js';
@@ -61,14 +61,13 @@ export function sceneSvg(garden, wildArt, thingArt = () => '') {
         + finished.filter((step) => FLAT.has(step.shape)).map(built).join('') + standing.sort(byDepth).map((item) => item.svg).join('') + '</svg>';
 }
 
-const STAR = circle(0, -74, 20, '#fff3b0', ' opacity="0.55"') + path('M0 -92l5 12l13 1l-10 8l3 13l-11 -7l-11 7l3 -13l-10 -8l13 -1z', '#ffd75a', ' stroke="#c98a1e" stroke-width="2" stroke-linejoin="round"');
 const FLAME = [23, -81], SHINE = 170; // the light of the lantern: its middle, and how far it reaches
 
-/** What shines by itself, whatever the hour: a star over every place that can be restored now, and in the dark the lantern. */
+/** What shines by itself: in the dark the lantern. */
 export function shiningSvg(garden, dark = false) {
-    const open = new Set(openSteps(garden).map((step) => step.id)), lantern = dark && garden.done.lantern && STEPS.find((step) => step.id === 'lantern');
+    const lantern = dark && garden.done.lantern && STEPS.find((step) => step.id === 'lantern');
     const glow = lantern ? `<radialGradient id="garden-glow"><stop stop-color="${lookOf(garden, 'lantern').colors[0]}" stop-opacity="0.9"/><stop offset="0.3" stop-color="#ffd98a" stop-opacity="0.38"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>`
         + place(lantern, circle(...FLAME, SHINE, 'url(#garden-glow)')) : '';
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SCENE.width} ${SCENE.height}" preserveAspectRatio="xMidYMid slice">`
-        + glow + wildSteps(garden).filter((step) => open.has(step.id)).map((step) => place({ ...step, size: 1 }, STAR)).join('') + '</svg>';
+        + glow + '</svg>';
 }

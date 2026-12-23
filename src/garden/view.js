@@ -1,5 +1,5 @@
-// What the garden screen shows for a star count and a garden: pure, so it can be tested and previewed.
-import { STEPS } from '../data/garden.js';
+// What the garden shows for a star count and a garden, and where: pure, so it can be tested and previewed.
+import { SCENE, STEPS } from '../data/garden.js';
 import { balance, finishedCount, isComplete, openSteps } from './rules.js';
 
 /** -> { balance, done, total, complete, steps: [{ step, affordable, missing }] } */
@@ -16,3 +16,27 @@ export function gardenView(stars, garden) {
 
 /** What to tell a child who cannot pay for a step yet. */
 export const missingText = (missing) => `Dir ${missing === 1 ? 'fehlt noch 1 Stern' : `fehlen noch ${missing} Sterne`}. Löse Aufgaben oder spiele mit deinen Drachen!`;
+
+/** At least so many scene units of the garden's width are in sight, and no more height than the screen has. -> how high the garden is, px; above it is sky */
+const SEEN = 400;
+export const landHeight = (width, height) => Math.min(height, (width * SCENE.height) / SEEN);
+
+const LOW_SIGN = 590;
+/** Where the sign of a step stands, in scene units: at the foot of the thing, a few of them a bit aside. */
+export const signSpot = ({ at: [x, y], sign: [dx, dy] = [0, 34] }) => [x + dx, Math.min(LOW_SIGN, y + dy)];
+
+/** The dragon that leads the child stands beside the place of a step: close to it, but not in front of what stands there. taken: [x, y] of the other dragons and signs. */
+const BESIDE = [125, 165, 205], ROOM = 130, BODY = 55, HIGHEST = 480, LOWEST = 612; // BODY: so far its middle is above its feet
+export function guideSpot({ at: [x, y] }, taken = []) {
+    const foot = Math.min(LOWEST, Math.max(HIGHEST, y + 26));
+    const spots = BESIDE.flatMap((far) => [x - far, x + far]).filter((at) => at > 60 && at < SCENE.width - 60);
+    const room = (at) => Math.min(ROOM, ...taken.map(([a, b]) => Math.hypot(a - at, (b - foot + BODY) * 1.5)));
+    const worth = (at) => room(at) - Math.abs(at - x) * 0.4;
+    return [spots.reduce((best, at) => (worth(at) > worth(best) ? at : best)), foot];
+}
+
+/** Which places lie beyond the edges of what is in sight, from … to in scene units. -> { left, right }: the nearest x there, or null */
+export function beyond(places, from, to) {
+    const left = places.filter((x) => x < from), right = places.filter((x) => x > to);
+    return { left: left.length ? Math.max(...left) : null, right: right.length ? Math.min(...right) : null };
+}

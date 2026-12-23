@@ -29,11 +29,6 @@ test('a finished step changes the picture, and so does another look', () => {
     assert.ok(one.includes(first.looks[0].colors[0]) && other.includes(first.looks[1].colors[0]));
 });
 
-test('a place that can be restored now carries a star; a finished garden has none', () => {
-    assert.ok(shiningSvg({ done: {} }).includes('#ffd75a" stroke'));
-    assert.ok(!shiningSvg(all(0)).includes('#ffd75a" stroke'));
-});
-
 test('the lantern shines in the dark, in its own colour, once it hangs there', () => {
     const lantern = STEPS.find((step) => step.id === 'lantern');
     lantern.looks.forEach((look, i) => assert.ok(sound(shiningSvg(all(i), true)) && shiningSvg(all(i), true).includes(look.colors[0])));
