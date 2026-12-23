@@ -2,6 +2,7 @@
 // the picture is bent, there are no bones. Pure. Places: x from the middle, y up from the feet, shares of its height.
 import { pawAt } from '../puppet/gaits.js';
 import { swell } from './body.js';
+import { wingShift } from './wings.js';
 
 /** The cells of a strip, and where in a cell the dragon stands (scripts/cut-turns.py; the shut eyes: scripts/paint-lids.py). */
 export const VIEWS = ['front', 'halfBack', 'back'];
@@ -46,5 +47,6 @@ export function bendView([x, y], view, frame, body) {
     const beat = Math.sin(fly ? TAU * stride : wag);
     dy += wing * (mood.wings * 0.3 + FLAP * breath + JOY * frame.joy + (walk * WALK_FLAP + FLY_FLAP * fly) * beat);
     dx -= side * wing * fly * 0.05 * (1 - beat);
-    return swell([x + dx, y + dy], [[middle, 0.33, 0.24, body.belly], [middle, 0.84, 0.24, body.head], ...(body.ahead ?? [])]);
+    const [longer, higher] = wingShift([x, y], view, body.wings ?? 1);
+    return swell([x + dx + longer, y + dy + higher], [[middle, 0.33, 0.24, body.belly], [middle, 0.84, 0.24, body.head], ...(body.ahead ?? [])]);
 }

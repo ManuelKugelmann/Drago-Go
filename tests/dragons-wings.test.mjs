@@ -1,0 +1,37 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { BOXES } from '../src/data/dragonArt.js';
+import { POINTS } from '../src/data/dragonPoints.js';
+import { WINGS } from '../src/data/dragonWears.js';
+import { swell } from '../src/dragons/painted/body.js';
+import { wingPlaces, wingShift, wingsOf } from '../src/dragons/painted/wings.js';
+
+const VIEWS = ['front', 'halfBack', 'back'], range = (from, to, by) => Array.from({ length: Math.round((to - from) / by) + 1 }, (_, i) => from + i * by);
+
+test('without other wings nothing moves, an unknown name counts as none', () => {
+    for (const look of [undefined, null, {}, { wings: 'toString' }, { wings: 'gone' }]) assert.equal(wingsOf(look), 1);
+    assert.deepEqual(wingPlaces('sit', POINTS.frostling.sit, 1), []);
+    for (const view of VIEWS) assert.deepEqual(wingShift([0.4, 0.6], view, 1), [0, 0]);
+});
+
+test('sitting, hungry and asleep a wing of every species grows or shrinks in its place', () => {
+    for (const species of Object.keys(BOXES)) for (const cell of ['sit', 'hungry']) {
+        const { wingTop, wingTip } = POINTS[species][cell], long = (size) => { const [a, b] = [wingTop, wingTip].map((at) => swell(at, wingPlaces(cell, POINTS[species][cell], size))); return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+        assert.ok(long(WINGS.large) > 1.1 * long(1) && long(WINGS.small) < 0.9 * long(1), `${species} ${cell}`);
+    }
+    for (const species of Object.keys(BOXES)) assert.equal(wingPlaces('sleep', POINTS[species].sleep, WINGS.large).length, 1);
+});
+
+test('from the front and from behind the wings stay inside the picture and the picture does not fold', () => {
+    for (const view of VIEWS) for (const size of Object.values(WINGS)) for (const y of range(0, 1.2, 0.02)) {
+        const slack = y > 0.82 ? 0.02 : 0; // beside the head nothing is painted where it folds a little
+        const row = range(-0.56, 0.56, 0.02).map((x) => x + wingShift([x, y], view, size)[0]);
+        row.forEach((x, i) => assert.ok(Math.abs(x) <= 0.6 && (!i || x > row[i - 1] - slack), `${view} ${size} ${y} ${x}`));
+    }
+});
+
+test('from the front and from behind face, belly, hands and feet stay where they are', () => {
+    for (const view of VIEWS) for (const size of Object.values(WINGS)) for (const [x, y] of [[0, 0.8], [0.08, 0.95], [0.2, 0.9], [0, 0.4], [0.17, 0.42], [-0.17, 0.42], [0.15, 0.05]]) {
+        assert.ok(Math.hypot(...wingShift([x, y], view, size)) < 0.012, `${view} ${size} ${x} ${y}`);
+    }
+});

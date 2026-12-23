@@ -30,11 +30,11 @@ function legMove([hip, foot], phase, walk, sink, gait) {
 }
 
 /**
- * rig: public/art/dragons/rig/<species>.json. frame: of motion.js, with short: px its legs are shorter.
+ * rig: public/art/dragons/rig/<species>.json. frame: of motion.js, with short: px its legs are shorter, wings: how many times as large as painted.
  * -> { body, arm, farArm: moves per bone (farArm: none where it is painted on the body), wing, farWing: one move each, flex, farFlex: how far their tips bend on (wingPoint), head: the head's move, face: [x, y] shift of its middle }
  */
 export function poseOf(rig, frame) {
-    const { joints } = rig, { breath, lean, gaze, joy = 0, swing = 0, wag = 0, walk = 0, stride = 0, wave = 0, waved = 0, bow = 0, fly = 0, short = 0, gait = MOODS.calm, mood = MOODS.calm } = frame;
+    const { joints } = rig, { breath, lean, gaze, joy = 0, swing = 0, wag = 0, walk = 0, stride = 0, wave = 0, waved = 0, bow = 0, fly = 0, short = 0, wings: size = 1, gait = MOODS.calm, mood = MOODS.calm } = frame;
     const held = 1 - fly; // in the air it holds itself the same in every mood
     const hip = [(joints.tail[0][0] + joints.neck[0][0]) / 2, joints.tail[0][1]];
     const step = Math.sin(TAU * stride) * walk, sink = short + held * mood.low - BOB * gait.bob * walk * Math.abs(Math.sin(TAU * stride)) + fly * FLY.sink * Math.sin(TAU * stride + 0.6);
@@ -47,10 +47,10 @@ export function poseOf(rig, frame) {
     const tail = chain(joints.tail, Array.from({ length: count }, (_, i) => TAIL * swing * (0.35 + i / count) * Math.sin(wag - i * TAIL_LAG) + (FLY.tail * fly + held * mood.tailUp) / count), trunk);
 
     const beat = Math.sin(wag), wings = (late) => FLAP * breath + held * mood.wings + BEAT * joy * (0.5 + 0.5 * Math.sin(wag - late)) + fly * (FLY.lift + FLY.beat * Math.sin(TAU * stride - late) - FLY.body);
-    const wing = after(trunk, around(joints.wing, { turn: wings(0), tall: 1 - 0.12 * joy * beat + 0.25 * fly, wide: 1 + 0.25 * fly }));
+    const wing = after(trunk, around(joints.wing, { turn: wings(0), tall: size * (1 - 0.12 * joy * beat + 0.25 * fly), wide: size * (1 + 0.25 * fly) }));
     const flex = (late) => -FLEX.joy * joy * Math.cos(wag - late) - FLEX.fly * fly * Math.cos(TAU * stride - late);
     const farAt = [joints.wing[0] + joints.farWing[0], joints.wing[1] + joints.farWing[1]];
-    const farWing = after(trunk, around(joints.wing, { turn: wings(0.4) + 0.1, wide: 0.94, tall: 0.94, to: farAt }));
+    const farWing = after(trunk, around(joints.wing, { turn: wings(0.4) + 0.1, wide: 0.94 * size, tall: 0.94 * size, to: farAt }));
 
     const reach = (shoulder, late, side, hello) => {
         const up = Math.max(joy, hello), greet = 0.32 * hello * Math.sin(waved);

@@ -31,10 +31,10 @@ export function paintedImage(dragon, size, options = {}, onFail) {
     canvas.width = canvas.height = pixels;
     canvas.style.width = canvas.style.height = `${size}px`;
     const sheet = sheetOf(dragon);
-    let parts = null, dressing = []; // only the parts can take on another shape and wear something
+    let parts = null, dressing = []; // only the parts can take on another shape, have other wings and wear something
     const paint = () => createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact, parts, dressing })(
         canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { halo: !!options.compact, shadowed: !options.compact });
-    if (dragon.look?.shape || wornBy(dragon).length) Promise.all([sheet.ready, partsOf(dragon), dressingOf(dragon)]).then(([worked, ...found]) => { [parts, dressing] = found; return worked ? paint() : onFail(canvas); });
+    if (dragon.look?.shape || dragon.look?.wings || wornBy(dragon).length) Promise.all([sheet.ready, partsOf(dragon), dressingOf(dragon)]).then(([worked, ...found]) => { [parts, dressing] = found; return worked ? paint() : onFail(canvas); });
     else if (sheet.state === 'ready') paint();
     else sheet.ready.then((worked) => (worked ? paint() : onFail(canvas)));
     return canvas;

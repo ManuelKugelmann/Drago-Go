@@ -120,7 +120,7 @@ SCRAPS = {('perlenauge', 'sleep'): [(236, 250), (252.5, 250), (252, 262), (250, 
 # where a wing starts, seen from the nape (dragonPoints.js); then its turn, its size and how much of its height stays
 WINGS = {'sleep': ((-14, 12), -14, 0.92, 0.82), 'sit': ((-24, 14), 0, 0.78, 1), 'hungry': ((-18, 10), 0, 0.78, 1)}
 # these were painted without wings; asleep nobody has any
-WINGLESS = {'sit': ['pilzhuetchen'], 'hungry': ['felsenpurzel', 'flackerschweif', 'funkenfloh', 'glitzerfirn', 'schneeflitz', 'wellenwusel']}
+WINGLESS = {'sit': ['pilzhuetchen', 'schneeflitz'], 'hungry': ['felsenpurzel', 'flackerschweif', 'funkenfloh', 'glitzerfirn', 'schneeflitz', 'wellenwusel']}
 
 def tidy(picture, outline):
     pixels = np.asarray(picture).copy()

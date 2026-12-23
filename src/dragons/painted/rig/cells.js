@@ -5,6 +5,7 @@ import { swell } from '../body.js';
 import { blendOf, fieldsBetween, netOver } from '../morph.js';
 import { gapeOf } from '../mouth.js';
 import { placesOf } from '../shape.js';
+import { wingPlaces } from '../wings.js';
 import { netOnPose, tintOn } from '../worn.js';
 import { drawRig } from './draw.js';
 import { clean, drawer, FOOT, paintNet } from './tool.js';
@@ -27,7 +28,8 @@ export function createMorph(parts, image, boxes, points, bend, own) {
     const places = Object.fromEntries(Object.entries(points).map(([cell, known]) => {
         const { eye, nape, haunch, chest = haunch } = known;
         const [l, , r, b] = boxes[cell], at = ([x, y], [u, v]) => [(x + u - l - r) / 2, (y + v) / 2 - b];
-        return [cell, [[...at(haunch, chest), 0.21, own.body.belly], [...at(eye, eye), 0.27, own.body.head], ...placesOf(cell === 'sleep' ? own.spots.map(stayInside) : own.spots, (name) => known[name] && at(known[name], known[name]))]];
+        return [cell, [[...at(haunch, chest), 0.21, own.body.belly], [...at(eye, eye), 0.27, own.body.head], ...placesOf(cell === 'sleep' ? own.spots.map(stayInside) : own.spots, (name) => known[name] && at(known[name], known[name])),
+            ...wingPlaces(cell, known, own.body.wings).map(([x, y, ...how]) => [...at([x, y], [x, y]), ...how])]];
     }));
 
     function fieldsOf(morph) {

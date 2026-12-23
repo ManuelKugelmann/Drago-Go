@@ -4,6 +4,9 @@ import { DRESSING } from './dragonDressing.js';
 /** The horns a dragon can have other than its own (dragon.look.horns) -> their picture in dragonDressing.js. */
 export const HORNS = { big: 'bigHorns' };
 
+/** The wings a dragon can have other than its own (dragon.look.wings) -> how many times as large as painted. */
+export const WINGS = { large: 1.4, small: 0.7 };
+
 const UNFIT = {
     echohorn: ['bigHorns'],
     pilzhuetchen: ['cap', 'flower', 'wreath', 'pebbles', 'bigHorns'],
