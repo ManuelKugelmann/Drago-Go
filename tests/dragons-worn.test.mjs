@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { DRESSING, HEADS } from '../src/data/dragonDressing.js';
 import { POINTS } from '../src/data/dragonPoints.js';
 import { hornsFor, HORNS, thingsFor } from '../src/data/dragonWears.js';
-import { fitOf, netOfThing, netOnPose, netOnView, wornBy } from '../src/dragons/painted/worn.js';
+import { hornsOf, fitOf, netOfThing, netOnPose, netOnView, wornBy } from '../src/dragons/painted/worn.js';
 
 test('a dragon wears what its look says, but not twice what it was painted with', () => {
     assert.deepEqual(wornBy({ species: 'frostling', look: { wears: 'cap' } }), ['cap']);
@@ -12,9 +12,18 @@ test('a dragon wears what its look says, but not twice what it was painted with'
 });
 
 test('other horns lie under what it wears, however they are written down', () => {
-    assert.deepEqual(wornBy({ species: 'sandschnauz', look: { horns: 'big', wears: 'flower' } }), ['bigHorns', 'flower']);
-    for (const look of [{ horns: 'big' }, { wears: 'bigHorns' }, { horns: 'big', wears: 'bigHorns' }]) assert.deepEqual(wornBy({ species: 'sandschnauz', look }), ['bigHorns']);
+    assert.deepEqual(wornBy({ species: 'perlenauge', look: { horns: 'big', wears: 'flower' } }), ['bigHorns', 'flower']);
+    for (const look of [{ horns: 'big' }, { wears: 'bigHorns' }, { horns: 'big', wears: 'bigHorns' }]) assert.deepEqual(wornBy({ species: 'perlenauge', look }), ['bigHorns']);
     for (const [species, horns] of [['echohorn', 'big'], ['frostling', 'toString'], ['frostling', undefined]]) assert.deepEqual(wornBy({ species, look: { horns } }), []);
+});
+
+test('where horns grow out of the head they are not laid on as well, and an old note of them still counts', () => {
+    for (const look of [{ horns: 'big' }, { wears: 'bigHorns' }, { horns: 'big', wears: 'bigHorns' }]) {
+        assert.deepEqual(wornBy({ species: 'frostling', look }), []);
+        assert.equal(hornsOf(look), 'big');
+    }
+    assert.deepEqual(wornBy({ species: 'frostling', look: { wears: ['bigHorns', 'flower'] } }), ['flower']);
+    for (const look of [undefined, null, {}, { wears: 'flower' }]) assert.equal(hornsOf(look), undefined);
 });
 
 test('a fit finds turn, size and shift again', () => {

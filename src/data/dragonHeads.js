@@ -1,28 +1,28 @@
-// Where something can grow out of a dragon's head. The only thing measured by hand is the line of the skull in each painting: from the brow over the crown to the nape, or from right to left
-// where the dragon is seen from the front or from behind; px of the cell (448 a side; 320 for the turned views). A species without a line here keeps the head it was painted with.
-export const SKULLS = {
-    frostling: {
-        stand: [[344, 115], [327, 102], [307, 97], [285, 97], [266, 102], [250, 112], [238, 125], [232, 142], [230, 160]],
-        sit: [[339, 191], [327, 178], [307, 170], [285, 169], [265, 174], [248, 185], [237, 198], [231, 215], [230, 231]],
-        hungry: [[363, 181], [353, 170], [335, 161], [317, 158], [297, 160], [279, 167], [266, 177], [259, 189], [256, 203]],
-        sleep: [[406, 314], [393, 298], [374, 288], [353, 284], [334, 286], [315, 292], [302, 304], [294, 319], [291, 335]],
-        front: [[201, 86], [197, 72], [189, 63], [177, 58], [161, 57], [147, 59], [136, 64], [127, 73], [123, 82], [121, 90]],
-        halfBack: [[178, 109], [181, 93], [181, 84], [179, 75], [174, 67], [165, 62], [153, 60], [140, 61], [131, 67], [125, 75], [122, 86]],
-        back: [[191, 86], [189, 75], [184, 67], [173, 61], [161, 60], [148, 61], [139, 67], [133, 75], [131, 85]],
-    },
-};
-
 /**
  * What can grow there instead of the horns a dragon was painted with (dragon.look.horns). pair, one: horns in the sockets near and far, and brow: { grain: ringed | faceted | grooved (heads/horn.js),
  * long, wide, bend, blunt, barrel, skinned, tines, ahead: what is different from the front and from behind, out: so much nearer to the line }; shield, cap, fringe: true. full: as large and as strongly coloured as it says, on the young too.
  */
 export const GROWN = {
-    big: { full: true, pair: { grain: 'ringed', long: 0.8, wide: 0.44, bend: 6, turn: 20, blunt: 0.25, barrel: 1, skinned: 0.07, ahead: { long: 0.62, wide: 0.38, turn: 26, bend: -58, out: 0.05 } } },
+    big: { full: true, pair: { grain: 'ringed', long: 0.8, wide: 0.44, bend: 6, turn: 20, blunt: 0.25, barrel: 1, skinned: 0.07, ahead: { long: 0.68, wide: 0.43, turn: 26, bend: -58, out: 0.05 } } },
     slate: { pair: { grain: 'faceted', long: 0.47, wide: 0.27, bend: -10 } },
     comb: { one: { grain: 'grooved', long: 0.36, wide: 0.2, bend: 14 }, fringe: true },
     crown: { pair: { grain: 'ringed', long: 0.42, wide: 0.22, bend: 34 }, one: { grain: 'ringed', long: 0.27, wide: 0.17, bend: 16 }, cap: true },
     shield: { pair: { grain: 'grooved', long: 0.36, wide: 0.2, bend: 24 }, shield: true },
     antlers: { pair: { grain: 'grooved', long: 0.62, wide: 0.15, bend: 44, tines: [{ t: 0.2, turn: -62, long: 0.36, wide: 0.72, bend: -34 }, { t: 0.5, turn: -58, long: 0.42, wide: 0.66, bend: -30 }] } },
+};
+
+/** Heads with a mane, moss, leaves or a sun on them, and those whose back has its own colour: these sockets they do not have. What would grow there is left out, the rest of it grows. */
+export const MISSING = {
+    duenenhuepfer: ['shield', 'fringe'],
+    flackerschweif: ['shield'],
+    frostling: ['fringe'],
+    funkenfloh: ['shield', 'cap', 'fringe'],
+    glutnase: ['shield', 'fringe'],
+    moosruecken: ['shield', 'cap', 'fringe'],
+    schneeflitz: ['fringe'],
+    seerosenschweif: ['cap', 'fringe'],
+    sonnenschuppe: ['shield', 'cap', 'fringe'],
+    wellenwusel: ['fringe'],
 };
 
 // The sockets, in terms of that line, so they fit every head. along: 0..1 on the line, deep: how far inside it, turn: degrees against the way straight out (more leans back, or to the left), size: share,

@@ -29,7 +29,7 @@ export function withBareHeights(heights, species, kind, size) {
         if (into !== kind) continue;
         ctx.save();
         ctx.beginPath();
-        for (const [x, y] of went) ctx.lineTo(x * sx, y * sy);
+        for (const outline of went) outline.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x * sx, y * sy));
         ctx.clip();
         ctx.filter = SMOOTH;
         ctx.drawImage(heights, 0, 0);

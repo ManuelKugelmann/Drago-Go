@@ -2,9 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { BARE } from '../src/data/dragonBare.js';
-import { GROWN, SKULLS, SOCKETS } from '../src/data/dragonHeads.js';
+import { GROWN, MISSING, SOCKETS } from '../src/data/dragonHeads.js';
+import { SKULLS } from '../src/data/dragonSkulls.js';
 import { HORNS } from '../src/data/dragonWears.js';
-import { headOf, lineThrough } from '../src/dragons/painted/heads/place.js';
+import { grownFor, headOf, lineThrough } from '../src/dragons/painted/heads/place.js';
 import { spineOf } from '../src/dragons/painted/heads/horn.js';
 
 const PICTURES = ['stand', 'sit', 'sleep', 'hungry', 'front', 'halfBack', 'back'];
@@ -22,6 +23,14 @@ test('out of the crown is up, and deeper is further inside', () => {
         assert.ok(Math.abs(out - 90) < 45, `${species} ${picture}: ${out}`);
         assert.ok(inside[1] > at[1], `${species} ${picture}`);
     }
+});
+
+test('a head with a mane has fewer sockets, but horns fit everywhere', () => {
+    for (const species of Object.keys(MISSING)) assert.ok(SKULLS[species], species);
+    for (const species of Object.keys(SKULLS)) for (const name of ['big', 'slate', 'antlers']) assert.ok(grownFor(species).includes(name), `${species} ${name}`);
+    assert.equal(headOf('funkenfloh', 'back').sockets.cap, undefined);
+    assert.ok(SOCKETS.back.cap && headOf('blattwedel', 'back').sockets.cap);
+    assert.deepEqual(grownFor('nobody'), []);
 });
 
 test('a head without a line has no sockets', () => {

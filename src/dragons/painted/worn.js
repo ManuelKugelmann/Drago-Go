@@ -1,7 +1,7 @@
 // What a dragon wears and which horns it has (dragon.look.wears, .horns; data/dragonDressing.js): a small picture that was cut out of the painting of
 // another species, laid on its head by the points that match in all paintings. Pure.
 import { DRESSING, HEADS } from '../../data/dragonDressing.js';
-import { SKULLS } from '../../data/dragonHeads.js';
+import { SKULLS } from '../../data/dragonSkulls.js';
 import { POINTS } from '../../data/dragonPoints.js';
 import { HORNS } from '../../data/dragonWears.js';
 
@@ -11,9 +11,12 @@ const HOLDS = ['horn', 'eye', 'snout', 'chin']; // these places of the head say 
 
 /** The names of what is laid on this dragon's head, the lowest first: its horns, then what it wears. What it was painted with it has already; what was drawn for it (drawn: true) it has not. */
 export function wornBy({ species, look }) {
-    const horns = Object.hasOwn(HORNS, look?.horns ?? '') && !Object.hasOwn(SKULLS, species) ? HORNS[look.horns] : null; // else they grow there (heads/)
-    return [...new Set([horns, look?.wears].flat())].filter((thing) => thing && Object.hasOwn(DRESSING, thing) && (DRESSING[thing].drawn || DRESSING[thing].of !== species));
+    const horns = Object.hasOwn(HORNS, look?.horns ?? '') ? HORNS[look.horns] : null, grown = Object.hasOwn(SKULLS, species); // horns that grow (heads/) are not laid on
+    return [...new Set([horns, look?.wears].flat())].filter((thing) => thing && Object.hasOwn(DRESSING, thing) && !(grown && DRESSING[thing].grows) && (DRESSING[thing].drawn || DRESSING[thing].of !== species));
 }
+
+/** The name of the horns a dragon has instead of its own, also where they were written down as something it wears; undefined: its own. */
+export const hornsOf = (look) => look?.horns ?? Object.keys(HORNS).find((name) => [look?.wears].flat().includes(HORNS[name]));
 
 /** The colours for one of these things: horns take on all that the dragon has, the rest only its mood. */
 export const tintOn = ({ grows }, tint) => (grows ? tint : { matrix: tint.matrix });

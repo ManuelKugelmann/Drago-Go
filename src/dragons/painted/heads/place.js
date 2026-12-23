@@ -1,5 +1,6 @@
 // Turns the sockets of a head (data/dragonHeads.js) into places in one painting. Pure. Places in px, directions in degrees: 0 to the right, 90 up.
-import { SKULLS, SOCKETS } from '../../../data/dragonHeads.js';
+import { GROWN, MISSING, SOCKETS } from '../../../data/dragonHeads.js';
+import { SKULLS } from '../../../data/dragonSkulls.js';
 
 const FINE = 10, EVEN = 80; // so many steps from one measured point to the next; so many on the whole line
 export const TURNED = ['front', 'halfBack', 'back'];
@@ -36,5 +37,10 @@ export function headOf(species, picture) {
         const far = Math.hypot(after[0] - before[0], after[1] - before[1]), x = -(after[1] - before[1]) / far, y = (after[0] - before[0]) / far;
         return { at: [a[0] + (b[0] - a[0]) * t - x * deep * wide, a[1] + (b[1] - a[1]) * t - y * deep * wide], out: (Math.atan2(-y, x) * 180) / Math.PI };
     };
-    return { line, wide, spot, turned: TURNED.includes(picture), sockets: SOCKETS[TURNED.includes(picture) ? picture : 'side'] };
+    const turned = TURNED.includes(picture), sockets = { ...SOCKETS[turned ? picture : 'side'] };
+    for (const name of MISSING[species] ?? []) delete sockets[name];
+    return { line, wide, spot, turned, sockets };
 }
+
+/** The names of all that can grow whole on this head (GROWN). */
+export const grownFor = (species) => (SKULLS[species] ? Object.keys(GROWN).filter((name) => !MISSING[species]?.some((part) => GROWN[name][part])) : []);
