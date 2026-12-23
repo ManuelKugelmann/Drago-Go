@@ -6,6 +6,7 @@ import { hashText, seeded } from '../random.js';
 import { tuckOf } from './level.js';
 
 const FED = 0.65; // so full a dragon looks as painted
+const NEARER = 0.05; // the head stands a little nearer to us than the body
 const YOUNG_HEAD = 0.5, GROWN_HEAD = -0.12, YOUNG_LEGS = 46, SHORTEST = 48; // share the head is larger or smaller, px of the painting the legs are shorter, and at most: else the feet are under the belly
 const ROUND = 1, SLIM = 0.42; // at most this much wider or slimmer: chubby or slender, never fat or bony
 
@@ -37,7 +38,7 @@ export function bodyOf(dragon, { growth = 0.3, fed = FED } = {}) {
     const full = limit(0.55 * build + (fed > FED ? 0.6 * (fed - FED) / (1 - FED) : 0.8 * (fed - FED) / FED) + 0.2 * young - JUVENILE.slim * older, -1, 1);
     const built = statureOf(dragon.look), left = 1 - GROWN_OUT * older, neck = JUVENILE.neck * older + left * built.neck, legs = JUVENILE.legs * older + left * built.legs;
     return {
-        belly: full * (full > 0 ? ROUND : SLIM) + built.belly, head: GROWN_HEAD + (YOUNG_HEAD - GROWN_HEAD) * young - JUVENILE.head * older + built.head, short: Math.min(SHORTEST, YOUNG_LEGS * young - legs),
+        belly: full * (full > 0 ? ROUND : SLIM) + built.belly, head: NEARER + GROWN_HEAD + (YOUNG_HEAD - GROWN_HEAD) * young - JUVENILE.head * older + built.head, short: Math.min(SHORTEST, YOUNG_LEGS * young - legs),
         neck, wings: 1 + JUVENILE.wings * older, drawn: (built.size * PAINTED) / Math.max(PAINTED, PAINTED + neck + legs), pace: built.pace, tuck: tuckOf(seeded((dragon.seed ^ hashText('tuck')) >>> 0)()),
         spots: (older ? JUVENILE.spots.map(({ grow = 0, move: [right, down], ...spot }) => ({ ...spot, grow: grow * older, move: [right * older, down * older] })) : NONE).concat(built.spots ?? NONE),
     };

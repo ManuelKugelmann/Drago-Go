@@ -1,13 +1,16 @@
 // The painted dragon on a canvas: a still picture, a strip of an idle loop, and a live animated view.
 // The canvases have their size at once; the painting appears on them as soon as its sheet has loaded.
 import { MOODS } from '../../data/dragonMoods.js';
+import { SIGNS } from '../../data/dragonSigns.js';
 import { topScreenLately } from '../../back.js';
+import { fidelity } from '../../fidelity.js';
 import { createPacer } from '../../games/pace.js';
 import { hashText, seeded } from '../random.js';
 import { canMorph, createFigure } from './figure.js';
 import { bodyOf, gaitOf, natureOf, tallOf, juvenileOf } from './body.js';
 import { act, createMotion, frameOf, letLookAhead, letMorph, letTurn, lookAt, loopFrame, setBody, setLook, setQuiet, setVoice, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
 import { coloursOf, recolours } from './colours.js';
+import { mirrored } from './rig/light.js';
 import { hasMarks } from './rig/marks.js';
 import { drawer, makeRoom } from './rig/tool.js';
 import { grownOn } from './heads/layers.js';
@@ -106,7 +109,7 @@ export function covered(canvas, top = topScreenLately()) {
 
 export function mountPainted(container, dragon, options, onFail) {
     const pacer = createPacer();
-    let current = { ...options }, figure = null, parts = null, turns = null, dressing = [], ahead = null, touched = 0, width = 0, height = 0, ratio = 1, last = 0, frame = 0, onScreen = true, gone = false;
+    let current = { ...options }, figure = null, parts = null, turns = null, dressing = [], ahead = null, formed = false, glows = [], head = null, touched = 0, width = 0, height = 0, ratio = 1, last = 0, frame = 0, onScreen = true, gone = false;
     const motion = createMotion(current, seeded((dragon.seed ^ hashText('motion')) >>> 0));
     const canvas = document.createElement('canvas');
     canvas.style.cssText = `display:block;width:100%;aspect-ratio:${LIVE_ASPECT}`;
@@ -127,13 +130,23 @@ export function mountPainted(container, dragon, options, onFail) {
     // The views from the front and from behind are fetched when they are first asked for.
     function fetchTurns() {
         if (turns || ['left', 'right', undefined].includes(current.facing)) return;
-        turnsOf(dragon).then((found) => { if (found && !turns && !gone) { turns = found; letTurn(motion); layout(); } });
+        turnsOf(dragon, formed).then((found) => { if (found && !turns && !gone) { turns = found; letTurn(motion); layout(); } });
+    }
+
+    // The heights of its skin are fetched when something shines on it, or it shines itself; a device that is slow does without (rig/light.js).
+    const shines = () => Boolean(current.sun || current.lights?.length || SIGNS[dragon.look?.element]?.glow) && fidelity() === 'full';
+    function fetchForms() {
+        if (formed || !shines()) return;
+        formed = true;
+        partsOf(dragon, true);
+        if (turns) turnsOf(dragon, true);
+        if (ahead) aheadOf(dragon, true);
     }
 
     // So is the head that looks at the child.
     function fetchAhead() {
         if (ahead || current.look !== 'child' || !parts) return;
-        aheadOf(dragon).then((found) => { if (found && !ahead && !gone) { ahead = found; letLookAhead(motion); layout(); } });
+        aheadOf(dragon, formed).then((found) => { if (found && !ahead && !gone) { ahead = found; letLookAhead(motion); layout(); } });
     }
 
     function tick(ms) {
@@ -148,7 +161,10 @@ export function mountPainted(container, dragon, options, onFail) {
         if (canvas.width !== wide || canvas.height !== tall) { canvas.width = wide; canvas.height = tall; }
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, wide, tall);
-        figure(ctx, frameOf(motion), wide / 2, LIVE.floor * tall, { ground: !!current.ground });
+        const moment = frameOf(motion), lit = shines() ? { sun: current.sun, lights: current.lights } : null;
+        figure(ctx, moment, wide / 2, LIVE.floor * tall, { ground: !!current.ground, lit });
+        glows = mirrored(figure.glows, moment.flip);
+        head = { x: figure.head.x / wide, y: figure.head.y / tall, size: figure.head.size / tall };
         current.onPaint?.(ms);
     }
 
@@ -177,7 +193,7 @@ export function mountPainted(container, dragon, options, onFail) {
     run();
     fetchTurns();
     dressingOf(dragon, options.growth).then((found) => { if (found.length && !gone) { dressing = found; layout(); } });
-    partsOf(dragon).then((found) => { if (found && !gone) { parts = found; letMorph(motion, canMorph(dragon.species, parts)); layout(); fetchAhead(); } });
+    partsOf(dragon).then((found) => { if (found && !gone) { parts = found; letMorph(motion, canMorph(dragon.species, parts)); layout(); fetchAhead(); fetchForms(); } });
     sheet.ready.then((worked) => {
         if (gone) return;
         if (!worked) return onFail();
@@ -194,7 +210,10 @@ export function mountPainted(container, dragon, options, onFail) {
             if (grown) layout();
             fetchTurns();
             fetchAhead();
+            fetchForms();
         },
+        glows: () => glows,
+        head: () => head,
         action(name, options) { act(motion, name, options); },
         destroy() {
             gone = true;

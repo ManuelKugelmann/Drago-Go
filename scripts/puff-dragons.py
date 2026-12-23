@@ -1,5 +1,5 @@
 """Works out how far each spot of a painted dragon stands out towards us, as one channel per picture, and writes them to
-public/art/dragons/relief/ (cells/, rig/, turns/: each like the picture of that name, half as large, black far, white near).
+public/art/dragons/relief/ (cells/, rig/, turns/, heads/: each like the picture of that name, half as large, black far, white near).
 
 A painting has no heights, but its dark lines tell where one form ends and the next begins: between them the skin is puffed
 like a cushion. A cut without a line (where the wing was taken off the body) is no edge, so no rim is seen there. The eyes
@@ -14,6 +14,7 @@ from scipy import ndimage as ndi
 ART, OUT = 'public/art/dragons/', 'public/art/dragons/relief/'
 CELL, STANDS = 448, 0.8  # px of a pose in the sheet, height of the standing dragon in it
 VIEW, TALL = 320, 0.76   # the same for the views from the front and from behind
+BODY, SKULL = 780, 287   # px of the painting: height of a dragon, of its skull (painted/ahead.js)
 SKIN = ('body', 'wing', 'arm')
 ROUND, BROAD = 0.095, 0.25  # how wide the shoulder of a small and of a large form is, share of the dragon's height
 FLAT = 0.5
@@ -63,6 +64,7 @@ def store(height, path):
 
 def main(names):
     points, front = js_points('src/data/dragonPoints.js'), js_points('src/data/dragonEyes.js')
+    heads = js_points('src/data/dragonFrontHeads.js')
     for name in names:
         rig, atlas = json.load(open(f'{ART}rig/{name}.json')), Image.open(f'{ART}rig/{name}.webp').convert('RGBA')
         left, top, right, bottom = rig['box']
@@ -93,6 +95,15 @@ def main(names):
             eyes = [(x * VIEW, y * VIEW, w * VIEW, h * VIEW) for x, y, w, h in front.get(name, [])] if i in (0, 3) else []
             whole[:, i * VIEW:(i + 1) * VIEW] = height_of(strip.crop((i * VIEW, 0, (i + 1) * VIEW, VIEW)), TALL * VIEW, eyes)
         store(whole, f'{OUT}turns/{name}.webp')
+
+        head = Image.open(f'{ART}heads/{name}.webp').convert('RGBA')  # the head, and below it, half as large, the same without eyes
+        side, (left, top, wide), (_, crown, chin, _) = head.width, heads[name]['piece'], heads[name]['skull']
+        eyes = [((x - left) / wide * side, (y - top) / wide * side, w / wide * side, h / wide * side) for x, y, w, h in front.get(name, [])]
+        upper = height_of(head.crop((0, 0, side, side)), BODY / SKULL * (chin - crown) / wide * side, eyes)
+        whole = np.full(head.size[::-1], FLAT)
+        whole[:side] = upper
+        whole[side:, :side // 2] = upper[::2, ::2]
+        store(whole, f'{OUT}heads/{name}.webp')
         print(name)
 
 

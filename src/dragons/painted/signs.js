@@ -17,8 +17,14 @@ const WAYS = {
     fall: (at, [x, y]) => ({ x: x + 0.03 * Math.sin(TAU * (at + y)), y: y + 0.26 * (1 - at), size: 1, turn: TAU * at / 3, light: Math.min(1, 4 * at, 3 * (1 - at)), behind: false }),
     stay: (at, [x, y]) => ({ x, y, size: 0.55 + 0.45 * Math.sin(Math.PI * at), turn: 0, light: Math.sin(Math.PI * at) ** 0.7, behind: false }),
     // tilted: high behind its neck, low in front of its legs, never across its face
-    round: (at, [wide, y]) => ({ x: wide * Math.cos(TAU * at), y: y + 0.2 * Math.sin(TAU * at) + 0.02 * Math.sin(2 * TAU * at), size: 1 - 0.2 * Math.sin(TAU * at), turn: 0.7 * Math.sin(TAU * at + 1), light: 1, behind: Math.sin(TAU * at) > 0 }),
+    round: (at, [wide, y]) => ({ x: wide * Math.cos(TAU * at), y: y + 0.2 * Math.sin(TAU * at) + 0.02 * Math.sin(2 * TAU * at), size: 1 - 0.2 * Math.sin(TAU * at), turn: 0.7 * Math.sin(TAU * at + 1), light: 1, behind: Math.sin(TAU * at) > 0, deep: -0.22 * Math.sin(TAU * at) }),
 };
+
+/** What of these things gives light: [{ at: [right, up, towards us], color, strength }], shares of the dragon's height, for a dragon that looks right. high: how high it reaches in its pose, a share too */
+export function glowOf(element, things, high = 1) {
+    const { glow } = SIGNS[element] ?? {};
+    return glow ? things.filter(({ light }) => light > 0).map(({ x, y, size, light, deep = 0.22 }) => ({ at: [x, y * high, deep], color: glow, strength: light * Math.min(1, 3 * size) })) : [];
+}
 
 /** -> [{ kind, x, y, size, turn, light: 0..1, behind }] at this moment; size as a share of the dragon's height. */
 export function signsAt(element, at) {

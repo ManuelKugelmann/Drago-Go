@@ -57,18 +57,19 @@ export function withBareAhead(image, pieces, species, [left, top, side]) {
     return canvas;
 }
 
-/** The same for the heights of that painting (rig/relief.js): where the horns were, they are smoothed away. */
-export function withBareHeights(heights, species, kind, size) {
-    const canvas = document.createElement('canvas'), wide = heights.naturalWidth || heights.width, tall = heights.naturalHeight || heights.height, sx = wide / size[0], sy = tall / size[1];
+/** The same for the heights of that painting (rig/relief.js): where the horns were, they are smoothed away. piece: for the head that looks at the child, as in withBareAhead */
+export function withBareHeights(heights, species, kind, size, piece = null) {
+    const canvas = document.createElement('canvas'), wide = heights.naturalWidth || heights.width, tall = heights.naturalHeight || heights.height, of = piece ? 'turns' : kind, unit = piece ? wide / (piece[2] * CELL) : 0;
+    const spot = ([x, y]) => (piece ? [(x - piece[0] * CELL) * unit, (y - piece[1] * CELL) * unit] : [(x * wide) / size[0], (y * tall) / size[1]]);
     canvas.width = wide;
     canvas.height = tall;
     const ctx = canvas.getContext('2d');
     ctx.drawImage(heights, 0, 0);
-    for (const [into, , , , , , went] of BARE[species]) {
-        if (into !== kind) continue;
+    for (const [into, px, , , , , went] of BARE[species]) {
+        if (into !== of || (piece && px >= CELL)) continue;
         ctx.save();
         ctx.beginPath();
-        for (const outline of went) outline.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x * sx, y * sy));
+        for (const outline of went) outline.forEach((at, i) => ctx[i ? 'lineTo' : 'moveTo'](...spot(at)));
         ctx.clip();
         ctx.filter = SMOOTH;
         ctx.drawImage(heights, 0, 0);
