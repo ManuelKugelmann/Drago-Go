@@ -1,7 +1,8 @@
 // Loads the painted sheets (public/art/dragons/), only when a dragon of that species is to be seen. Unpacked, the
 // pictures of one species take 8 MB, so only those of the species seen last stay ready; the browser keeps the files.
 import { BOXES, RIGGED } from '../../data/dragonArt.js';
-import { createShelf, unpacked } from '../../unpacked.js';
+import { createShelf } from '../../shelf.js';
+import { unpacked } from '../../unpacked.js';
 
 const KEPT = 8; // species
 const sheets = createShelf(KEPT), turns = createShelf(KEPT), rigs = createShelf(KEPT);
@@ -32,9 +33,9 @@ export function turnsOf({ species }) {
     return turns.get(species, () => unpacked(address(`turns/${species}.webp`)).catch(() => { turns.drop(species); return null; }));
 }
 
-/** The parts on bones of this dragon's species, for a dragon that moves: a promise of { image, rig }, null where there are none. */
+/** The parts on bones of this dragon's species, for a dragon that moves: a promise of { species, image, rig }, null where there are none. */
 export function partsOf({ species }) {
     if (!RIGGED.includes(species)) return Promise.resolve(null);
     return rigs.get(species, () => Promise.all([unpacked(address(`rig/${species}.webp`)), fetch(address(`rig/${species}.json`)).then((answer) => answer.json())])
-        .then(([image, rig]) => ({ image, rig }), () => { rigs.drop(species); return null; }));
+        .then(([image, rig]) => ({ species, image, rig }), () => { rigs.drop(species); return null; }));
 }

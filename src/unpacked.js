@@ -18,21 +18,3 @@ export async function unpacked(address) {
 
 /** Width and height of either kind. */
 export const sizeOf = (picture) => [picture.naturalWidth ?? picture.width, picture.naturalHeight ?? picture.height];
-
-/**
- * A shelf for things that take much room: it keeps the `most` that were asked for last. What falls off is freed once
- * nobody uses it any more. -> { get(key, make), drop(key) }
- */
-export function createShelf(most) {
-    const things = new Map(); // the one asked for last at the end
-    return {
-        get(key, make) {
-            const thing = things.has(key) ? things.get(key) : make();
-            things.delete(key);
-            things.set(key, thing);
-            if (things.size > most) things.delete(things.keys().next().value);
-            return thing;
-        },
-        drop(key) { things.delete(key); },
-    };
-}

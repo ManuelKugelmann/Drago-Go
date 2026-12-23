@@ -1,6 +1,11 @@
 // The one hidden WebGL canvas on which all painted dragons are drawn, one after the other; the caller copies the picture.
+import { createShelf } from '../../../shelf.js';
+
 const ROOM = 1.7; // the picture is this many times as large as the dragon: room for raised arms and wings
 export const FOOT = 0.14; // the feet stand this far above the lower edge, share of the side
+// So many pictures and species stay on the graphics card, and besides them all that were drawn within the last so many
+// drawings: in the garden more species than that may be in view, and loading them anew for each picture would be slow.
+const PICTURES = 4, SPECIES = 8, REST = 1000;
 
 const VERTEX = `
 attribute vec2 a_at, a_uv;
@@ -65,7 +70,14 @@ export function drawer() {
     gl.enableVertexAttribArray(at);
     gl.enableVertexAttribArray(uv);
     const uniform = Object.fromEntries(['u_view', 'u_tint', 'u_light', 'u_shut', 'u_lid', 'u_show', 'u_eye', 'u_mouth', 'u_look'].map((name) => [name, gl.getUniformLocation(program, name)]));
-    shared = { canvas, gl, at, uv, uniform, nets: new WeakMap() };
+    shared = { canvas, gl, at, uv, uniform,
+        // what lies on the graphics card is freed at once: left to the browser, it may stay for long
+        textures: createShelf(PICTURES, { rest: REST, free: (texture) => gl.deleteTexture(texture) }),
+        nets: createShelf(SPECIES, { rest: REST, free: ({ texture, parts }) => {
+            gl.deleteTexture(texture);
+            for (const part of Object.values(parts)) for (const buffer of [part.at, part.uv, part.order]) gl.deleteBuffer(buffer);
+        } }),
+    };
     return shared;
 }
 
@@ -90,18 +102,6 @@ export function clean({ gl, canvas }, room) {
     return side;
 }
 
-const MOST = 4; // so many pictures stay on the graphics card
-let context = null, textures = new Map(); // of this context: image -> its texture, the one used last at the end
-
-function textureFor(gl, image) {
-    if (context !== gl) { context = gl; textures = new Map(); }
-    const texture = textures.get(image) ?? textureOf(gl, image);
-    textures.delete(image);
-    textures.set(image, texture);
-    if (textures.size > MOST) { const [oldest] = textures.keys(); gl.deleteTexture(textures.get(oldest)); textures.delete(oldest); }
-    return texture;
-}
-
 /**
  * Paints a net with a picture on it; the picture's texture is kept for a while.
  * at: places, x from the middle, y down from the feet; zoom: what one of their units is on the square (2: all of it). uv: places in the picture.
@@ -109,7 +109,7 @@ function textureFor(gl, image) {
 export function paintNet(tool, image, { at, uv, triangles, zoom, tint, show = 1 }) {
     const { gl, uniform } = tool;
     tool.scratch ??= [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()];
-    gl.bindTexture(gl.TEXTURE_2D, textureFor(gl, image));
+    gl.bindTexture(gl.TEXTURE_2D, tool.textures.get(image, () => textureOf(gl, image)));
     gl.uniform4f(uniform.u_view, zoom, -zoom, 0, -1 + 2 * FOOT);
     gl.uniformMatrix3fv(uniform.u_tint, false, tint);
     gl.uniform3f(uniform.u_light, 1, 1, 1);
