@@ -9,6 +9,7 @@ import { createPacer } from '../pace.js';
 import { closed } from '../../storage/learned.js';
 import { emit } from '../../events.js';
 import { fidelity, lighten } from '../../fidelity.js';
+import { watchSpeed } from '../../speed.js';
 
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
 const MAX_FRAME = 0.05;             // a longer gap (the tab was hidden) counts as this many seconds
@@ -40,7 +41,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
 
     let scene = null, shown = '', standing = 0, slow = 0, frames = 0, eased = 0, warm = 0;
     const box = { wide: 0, left: -1, top: -1 }; // the question's box as it stands
-    const pacer = createPacer(MAX_FRAME);
+    const pacer = createPacer(MAX_FRAME), noteGap = watchSpeed('race');
     const measure = () => { box.wide = question.offsetWidth; if (scene) scene.ask.tall = question.offsetHeight; };
     const fit = () => { if (scene) { measure(); resizeScene(scene, canvas, $('.race-top').offsetTop + $('.race-top').offsetHeight); } };
 
@@ -106,6 +107,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         showBoard();
         placeQuestion();
         watch(dt);
+        noteGap(pacer.gap);
         if (!run.done) return requestAnimationFrame(frame);
         sizes.disconnect();
         const won = isWon(run.good, grade), of = `${run.good} von ${gates.length} Toren richtig`;

@@ -1,16 +1,17 @@
 // "Über das Spiel": what the game is, what happens with the location, and whose work it is built on.
 import { ABOUT, CREDITS } from './data/credits.js';
 import { diaryEntries } from './diary.js';
+import { fidelity } from './fidelity.js';
+import { speedNote } from './speed.js';
 
-/** For adults: what went wrong lately, to pass on. Nothing when all went well. */
-function faults() {
-    const entries = diaryEntries();
-    if (!entries.length) return [];
+/** For adults: something this device has noted down, to pass on by hand. Nothing when there is nothing to tell. */
+function toPassOn(name, about, notes) {
+    if (!notes.length) return [];
     const heading = document.createElement('h3');
-    heading.textContent = 'Fehlerbuch (für Erwachsene)';
+    heading.textContent = `${name} (für Erwachsene)`;
     const hello = document.createElement('p');
-    hello.textContent = 'Das ist zuletzt schiefgegangen. Es steht nur auf diesem Gerät, ohne Orte und Namen.';
-    const lines = [`Drago-Go ${__VERSION__} (${__BUILD__})`, ...entries.map((one) => `${one.at}  ${one.what}`)].join('\n');
+    hello.textContent = about;
+    const lines = [`Drago-Go ${__VERSION__} (${__BUILD__})`, ...notes].join('\n');
     const text = document.createElement('pre');
     text.className = 'about-faults';
     text.textContent = lines;
@@ -27,6 +28,15 @@ function faults() {
         }
     });
     return [heading, hello, text, copy];
+}
+
+const faults = () => toPassOn('Fehlerbuch', 'Das ist zuletzt schiefgegangen. Es steht nur auf diesem Gerät, ohne Orte und Namen.',
+    diaryEntries().map((one) => `${one.at}  ${one.what}`));
+
+function speed() {
+    const lines = speedNote();
+    if (lines.length) lines.unshift(`Grafik: ${fidelity() === 'light' ? 'sparsam' : 'voll'}`);
+    return toPassOn('So flüssig läuft das Spiel', 'Gezählt wird nur auf diesem Gerät, seit der letzten neuen Version.', lines);
 }
 
 /** Opens the page over the start screen. Resolves when it is closed. */
@@ -67,7 +77,7 @@ export function openAbout() {
             item.append(what, link, ` (${credit.licence})`);
             list.append(item);
         }
-        sheet.append(heading, list, ...faults());
+        sheet.append(heading, list, ...speed(), ...faults());
         back.addEventListener('click', () => {
             sheet.remove();
             done();

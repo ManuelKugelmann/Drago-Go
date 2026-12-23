@@ -124,3 +124,16 @@
         min-height: 0;
     }
 }
+
+/* narrower than any phone: a phone whose writing is set large. The island gets the room of the big words. */
+@media (max-width: 300px) {
+    .adventure { gap: 6px; padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+    .adventure-header { gap: 8px; }
+    .adventure-header h2 { font-size: 16px; }
+    .adventure-close { padding: 0 12px; font-size: 15px; }
+    .adventure-bag { margin-top: 0; margin-bottom: 0; }
+    .adventure-bag small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* read out, not shown: picture and number say it */
+    .adventure-talk { min-height: 111px; gap: 6px; } /* three lines and the button: the island does not jump */
+    .adventure-talk p { font-size: 15px; line-height: 1.25; }
+    .adventure-do { min-height: 48px; }
+}

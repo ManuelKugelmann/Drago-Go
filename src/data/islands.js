@@ -49,6 +49,7 @@ export const ISLANDS = [
     {
         id: 'sea',
         name: 'Das Höhlenmeer',
+        parts: 'Das Höhlen|meer',
         theme: 'cave',
         berry: 'Glühbeere',
         gems: 3,

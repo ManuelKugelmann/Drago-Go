@@ -11,6 +11,8 @@ export const SPELL_MS = 2500;
 /** A spell with fewer frames than this says nothing (the app was just coming to the front). */
 export const MIN_FRAMES = 8;
 export const MAX_LEVEL = 2;
+/** Spells that are still told to onSpell after the last step down, to see what it has brought: one minute. */
+const SPELLS_AFTER = 24;
 
 /** Pure: is this run of frame times (ms) too slow? Long single gaps (tab was away) are ignored. */
 export function isSlow(frameTimes) {
@@ -22,10 +24,10 @@ export function isSlow(frameTimes) {
 
 /**
  * Starts watching. onStepDown(level) is called with 1, then 2, each time the frames stay slow for two
- * spells in a row; from: the level it has already. -> stop()
+ * spells in a row; from: the level it has already; onSpell(times) hears the frame times of every spell. -> stop()
  */
-export function watchFrameRate(onStepDown, from = 0) {
-    let level = from, last = 0, frame = 0, slowSpells = 0, spellStart = 0;
+export function watchFrameRate(onStepDown, from = 0, onSpell = null) {
+    let level = from, last = 0, frame = 0, slowSpells = 0, spellStart = 0, after = onSpell ? SPELLS_AFTER : 0;
     let times = [];
     const tick = (now) => {
         if (last) times.push(now - last);
@@ -33,6 +35,8 @@ export function watchFrameRate(onStepDown, from = 0) {
         last = now;
         if (now - spellStart >= SPELL_MS) {
             slowSpells = isSlow(times) ? slowSpells + 1 : 0;
+            onSpell?.(times);
+            if (level === MAX_LEVEL) after -= 1;
             times = [];
             spellStart = now;
             if (slowSpells >= 2 && level < MAX_LEVEL) {
@@ -41,7 +45,7 @@ export function watchFrameRate(onStepDown, from = 0) {
                 onStepDown(level);
             }
         }
-        frame = level < MAX_LEVEL ? requestAnimationFrame(tick) : 0;
+        frame = level < MAX_LEVEL || after > 0 ? requestAnimationFrame(tick) : 0;
     };
     const visible = () => {
         // a hidden tab gets no frames; start the count afresh when it comes back

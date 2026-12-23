@@ -13,6 +13,8 @@ import { SCENES } from '../data/scenes.js';
 import { openHome } from '../home/home.js';
 import { emit, on } from '../events.js';
 import { fidelity, lighten } from '../fidelity.js';
+import { topScreen } from '../back.js';
+import { watchSpeed } from '../speed.js';
 import { earnStars } from '../garden/earn.js';
 // Loaded with the map, like the home screen (see there).
 import { openGarden } from '../garden/garden.js';
@@ -660,7 +662,8 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         };
         const slow = fidelity() === 'light';
         if (slow) showLess(1);
-        watchFrameRate(showLess, slow ? 1 : 0);
+        const noteGap = watchSpeed('map');
+        watchFrameRate(showLess, slow ? 1 : 0, (times) => { if (!topScreen()) times.forEach(noteGap); });
         camp = createCamp($('.map-screen'), {
             // The number of dragons may have changed in there (it cannot today, but the sign stays honest).
             home: () => visitHome(),
