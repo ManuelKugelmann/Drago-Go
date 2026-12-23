@@ -1,6 +1,7 @@
 # Draws the toys on the ledge of the dragons' home, one for every mini-game: public/art/things/toy-<game>.webp, and the ball
 # for a game that has none yet. Shapes as SVG, painted by Chrome, then brushed over (cel.py). A picture is 100 x 100
 # units, the toy stands at the bottom centre; it is shown about 80 px wide, so shapes are large and few.
+# Also the round number stones of the game Rechen-Trio: public/art/kit/pebble[-pick|-good].webp, filling their picture.
 # Run by hand: python scripts/draw-toys.py
 import math
 from itertools import count
@@ -133,6 +134,12 @@ def treasure():
     return solid('M9 46Q9 10 38 9H62Q91 10 91 46Z', '#a5693a', band.format(6, 50)) + f'<path d="M14 47Q15 20 40 19H60Q85 20 86 47Z" fill="#4a2a1c" stroke="{INK}" stroke-width="2"/>' + coin(24, 47) + coin(76, 47) + coin(41, 42) + coin(60, 42) + gem(50, 34, 0.75, BLUE) + coin(50, 49) \
         + solid(box(8, 53, 84, 42, 6), '#b87a43', band.format(50, 98)) + solid(box(41, 50, 18, 20, 4), YELLOW) + f'<circle cx="50" cy="58" r="3" fill="{INK}"/><path d="M50 58V65" stroke="{INK}" stroke-width="2.8" stroke-linecap="round"/>'
 
+def pebble(colour):
+    """A flat round stone; its middle stays plain, a number lies on it."""
+    spots = ''.join(f'<ellipse cx="{x}" cy="{y}" rx="{r}" ry="{r * 0.7}" fill="{mix(colour, "#4a2848", 0.3)}" opacity="0.45"/>' for x, y, r in ((22, 74, 3), (30, 83, 2), (80, 70, 2.4), (74, 80, 3.2), (17, 34, 2)))
+    return solid('M50 3C74 2 90 9 95 27C99 42 99 62 94 76C88 93 72 97 50 97C27 97 11 92 6 76C1 61 1 40 6 26C11 9 27 3 50 3Z', colour, spots) + '<path d="M18 22Q27 12 42 11" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity="0.8"/>'
+
+PEBBLES = {'pebble': '#ecd2a4', 'pebble-pick': '#ffc23d', 'pebble-good': '#a9d67c'}
 TOYS = [ball, pyramid, compare, lovers, articles, trio, clock, gems, pairs, path, maze, kitchen, nests, bridge, sentence, builder, ride, race, ember, treasure]
 
 if __name__ == '__main__':
@@ -140,3 +147,5 @@ if __name__ == '__main__':
         out = ART / f'{name}.webp'
         picture.save(out, quality=86, method=6)
         print(out.name, out.stat().st_size)
+    for name, picture in painted([(name, pebble(colour)) for name, colour in PEBBLES.items()], 144).items():
+        picture.save(ART.parent / 'kit' / f'{name}.webp', quality=86, method=6)

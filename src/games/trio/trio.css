@@ -1,3 +1,11 @@
+/* the desert at dusk: dark enough for the light words */
+.game:has(.trio) {
+    background:
+        linear-gradient(rgb(44 20 52 / 0.8), rgb(52 22 48 / 0.76) 45%, rgb(60 24 40 / 0.6)),
+        var(--art, none) center / cover no-repeat,
+        var(--ground, #0d2833);
+}
+
 .trio {
     width: 100%;
     display: flex;
@@ -56,24 +64,23 @@
     height: var(--stone, 48px);
     min-height: 0;
     padding: 0;
-    border-radius: 12px;
-    border: 3px solid #8a7a5c;
-    background: linear-gradient(#fbf3dc, #e9dcb8) padding-box;
+    border-radius: 42%;
+    border: 0;
+    background: url(/art/kit/pebble.webp) center / 100% 100%, linear-gradient(#ecd2a4, #ecd2a4) center / 84% 84% no-repeat; /* scripts/draw-toys.py; without it a plain round stone */
     color: var(--ink);
     font-size: clamp(16px, 4.8vw, 21px);
     font-weight: 700;
     letter-spacing: -0.03em;
     white-space: nowrap;
     transition: transform 0.3s ease, opacity 0.3s ease;
-    border-image: url(/art/kit/key.webp) 60 fill / 13px / 1px;
 }
-.game .trio-stone.chosen { border-image-source: url(/art/kit/key-pick.webp); background: #ffe3a8 padding-box; transform: scale(1.06); }
-.game .trio-stone.lit { border-image-source: url(/art/kit/key-pick.webp); background: #fff1c4 padding-box; box-shadow: 0 0 12px 3px #ffd66b; transform: scale(1.05); }
+.game .trio-stone.chosen { background: url(/art/kit/pebble-pick.webp) center / 100% 100%, linear-gradient(#ffc23d, #ffc23d) center / 84% 84% no-repeat; transform: scale(1.06); }
+.game .trio-stone.lit { background: url(/art/kit/pebble-pick.webp) center / 100% 100%, linear-gradient(#ffc23d, #ffc23d) center / 84% 84% no-repeat; box-shadow: 0 0 12px 3px #ffd66b; transform: scale(1.05); }
 .game .trio-stone.moving { position: relative; z-index: 2; }
 .game .trio-stone.gone { transform: scale(0.2); opacity: 0; }
 .game .trio-stone.fresh { animation: trio-grow 0.35s ease-out; }
 .game .trio-stone.no { animation: trio-no 0.35s ease-in-out; }
-.game .trio-stone.hint { border-image-source: url(/art/kit/key-good.webp); background: #e6f7d9 padding-box; }
+.game .trio-stone.hint { background: url(/art/kit/pebble-good.webp) center / 100% 100%, linear-gradient(#a9d67c, #a9d67c) center / 84% 84% no-repeat; }
 
 /* the sum, written out over its three stones */
 .trio-sum {
