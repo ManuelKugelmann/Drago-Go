@@ -7,7 +7,7 @@ import { FRONT_EYES } from '../../data/dragonEyes.js';
 import { MOUTHS } from '../../data/dragonFaces.js';
 import { MOUTH_LINES, SEATED } from '../../data/dragonMouths.js';
 import { bodyOf } from './body.js';
-import { coloursOf, recolour } from './colours.js';
+import { coloursOf, markColour, recolour } from './colours.js';
 import { createMorph } from './rig/cells.js';
 import { drawRig } from './rig/draw.js';
 import { tallOf } from './body.js';
@@ -18,6 +18,7 @@ import { paintSpecks } from './specks.js';
 import { narrowedOf, wingsAt } from './wings.js';
 import { netOnPose } from './worn.js';
 import { createView } from './rig/views.js';
+import { hasMarks, marksOf } from './rig/marks.js';
 import { tintOf } from './rig/tool.js';
 import { sizeOf } from '../../unpacked.js';
 
@@ -80,7 +81,7 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
     own.dressed = POINTS[dragon.species] ? dressing.map((one) => ({ ...one, species: dragon.species })) : [];
     if (parts) own.worn = own.dressed.map((one) => { const net = netOnPose(one.thing, one.species, 'stand'); return { ...one, ...net, points: net.points.map(own.placeAt) }; });
     const side = sizeOf(image)[0] / SHEET.columns, scale = (height * self.tall) / (STAND * side);
-    const colours = coloursOf(dragon), { hue, colour, light } = self.tint, tintIn = (mood) => tintOf({ colours, element: dragon.look?.element, hue, colour: colour * (1 + mood.colour), light: light * (1 + mood.light), warm: mood.warm }), rigScale = parts && (height * self.tall) / (parts.rig.box[3] - parts.rig.box[1]);
+    const colours = coloursOf(dragon), worn = hasMarks(dragon.look) && colours && markColour(dragon.species, colours), marks = worn ? marksOf(dragon.look, worn.colour, worn.bright) : null, { hue, colour, light } = self.tint, tintIn = (mood) => tintOf({ colours, marks, element: dragon.look?.element, hue, colour: colour * (1 + mood.colour), light: light * (1 + mood.light), warm: mood.warm }), rigScale = parts && (height * self.tall) / (parts.rig.box[3] - parts.rig.box[1]);
     const morphed = canMorph(dragon.species, parts) ? createMorph(parts, image, BOXES[dragon.species], POINTS[dragon.species], bendAt, own) : null;
     const views = new Map(); // view -> how it is drawn
     const viewed = (frame, tint) => {

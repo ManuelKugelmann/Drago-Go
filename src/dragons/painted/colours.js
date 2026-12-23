@@ -3,6 +3,7 @@
 // equal steps look equal. Pure. The result is a table that the graphics card and the still pictures read alike.
 import { COLOURS } from '../../data/dragonColours.js';
 import { ELEMENTS, STYLES } from '../../data/dragonElements.js';
+import { MARKS } from '../../data/dragonMarks.js';
 import { createShelf } from '../../shelf.js';
 
 export const TABLE = 20; // so many steps of red, green and blue; what lies between is mixed (1 of 255 off on average)
@@ -98,14 +99,24 @@ function gridOf() {
     return all;
 }
 
-/** All colours of a look as a table: TABLE x TABLE x TABLE colours of 4 bytes, red runs fastest, then green, then blue. */
+/** How much of a colour is skin of the body, 0..1. */
+function skinOf(species) {
+    const { body, shade, ...others } = COLOURS[species], near = ([light, a, b], [other, x, y], reach) => Math.exp(-(((a - x) ** 2 + (b - y) ** 2) / reach ** 2 + ((light - other) / NEAR_LIGHT) ** 2));
+    return (colour) => {
+        const skin = near(colour, body, NEAR.body) + near(colour, shade, NEAR.body), rest = PARTS.filter((part) => !alike(others[part], body) && !alike(others[part], shade)).reduce((sum, part) => sum + near(colour, others[part], NEAR.part), 0);
+        return skin / (skin + rest + 0.08);
+    };
+}
+
+/** All colours of a look as a table: TABLE x TABLE x TABLE colours of 4 bytes, red runs fastest, then green, then blue. The fourth says how much of it is skin of the body. */
 export function tableOf(species, look) {
     grid ??= gridOf();
-    const remap = remapOf(species, look), table = new Uint8Array(PLACES * 4);
+    const remap = recolours(look) ? remapOf(species, look) : null, skin = skinOf(species), table = new Uint8Array(PLACES * 4);
     for (let i = 0; i < PLACES; i++) {
-        remap(grid[i * 3], grid[i * 3 + 1], grid[i * 3 + 2]);
+        if (remap) remap(grid[i * 3], grid[i * 3 + 1], grid[i * 3 + 2]);
+        else intoRgb(grid[i * 3], grid[i * 3 + 1], grid[i * 3 + 2]);
         for (let k = 0; k < 3; k++) table[i * 4 + k] = Math.round(mixed[k] * 255);
-        table[i * 4 + 3] = 255;
+        table[i * 4 + 3] = Math.round(255 * skin([grid[i * 3], grid[i * 3 + 1], grid[i * 3 + 2]]));
     }
     return table;
 }
@@ -114,9 +125,18 @@ const tables = createShelf(24);
 
 /** What this dragon wears other than the colours it was painted in. dragon.look: { element?, style? } (data/dragonElements.js) -> { key, table }, null: nothing */
 export function coloursOf({ species, look }) {
-    if (!recolours(look) || !COLOURS[species]) return null;
+    if (!(recolours(look) || Object.hasOwn(MARKS, look?.marks ?? '')) || !COLOURS[species]) return null;
     const key = `${species} ${look.element} ${look.style}`;
     return { key, table: tables.get(key, () => tableOf(species, look)) };
+}
+
+const APART = 0.135; // so much lighter or darker than the body a marking is, if the dragon has such a colour
+/** The colour of its markings: that of its belly, or another it has, if that would not be seen on the body. -> { colour: [red, green, blue], bright: how bright the painted body is }, 0..1 */
+export function markColour(species, { table }) {
+    const own = COLOURS[species], shown = (lab) => { const pixel = [...rgbOf(lab).map((v) => v * 255), 255]; recolour(pixel, table); return pixel.slice(0, 3).map((v) => v / 255); };
+    const [body, ...others] = ['body', ...PARTS].map((part) => shown(own[part])), away = (colour) => Math.abs(labOf(colour)[0] - labOf(body)[0]);
+    const [r, g, b] = rgbOf(own.body);
+    return { colour: others.find((one) => away(one) > APART) ?? others.sort((one, other) => away(other) - away(one))[0], bright: 0.213 * r + 0.715 * g + 0.072 * b };
 }
 
 const STEP = 12; // of 255: colours this close are worked out once, the rest of each pixel is added to it

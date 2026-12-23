@@ -4,7 +4,9 @@ import { test } from 'node:test';
 import { grow, growthOf } from '../src/care/growth.js';
 import { wildGrowth, wildLook, wildXp } from '../src/care/wild.js';
 import { AGES } from '../src/data/condition.js';
-import { ELEMENTS, STYLES } from '../src/data/dragonElements.js';
+import { STYLES, WILD_ELEMENTS } from '../src/data/dragonElements.js';
+import { marksFor } from '../src/data/dragonMarks.js';
+import { paintingOf } from '../src/dragons/kinds.js';
 import { SHAPES } from '../src/data/dragonShapes.js';
 import { hornsFor, thingsFor, WINGS } from '../src/data/dragonWears.js';
 import { SPECIES } from '../src/data/dragons.js';
@@ -36,15 +38,47 @@ test('wild dragons of a kind differ in colours and shape, the same dragon always
         for (const name of Object.keys(all)) assert.ok(many[name] / seeds.length > 0.6 * (1 - painted) / Object.keys(all).length, name);
     }
     const plain = seeds.filter((seed) => wildLook(seed, 'frostling') === null).length / seeds.length;
-    assert.ok(plain > 0.05 && plain < 0.1, 'about one in fourteen is as painted');
+    assert.ok(plain > 0.04 && plain < 0.08, 'about one in eighteen is as painted');
     const horned = seeds.map((seed) => wildLook(seed, 'frostling')).filter((look) => look?.horns);
     assert.ok(Math.abs(horned.length / seeds.length - 0.25) < 0.05);
     assert.ok(horned.some((look) => look.wears) && horned.every((look) => look.wears !== 'cap' && look.shape !== 'longHorned'), 'a cap would hide large horns');
     for (const seed of seeds.slice(0, 50)) assert.deepEqual(wildLook(seed, 'frostling'), wildLook(seed, 'frostling'));
     const found = seeds.map((seed) => wildLook(seed, 'frostling')?.element).filter(Boolean);
     assert.ok(Math.abs(found.length / seeds.length - 0.125) < 0.02, 'one in eight is a rare find');
-    assert.deepEqual([...new Set(found)].sort(), Object.keys(ELEMENTS).sort());
+    assert.deepEqual([...new Set(found)].sort(), [...WILD_ELEMENTS].sort());
+    assert.ok(!WILD_ELEMENTS.includes('rainbow'), 'it belongs to a kind of its own');
     assert.ok(seeds.every((seed) => wildLook(seed, 'pilzhuetchen')?.shape !== 'longHorned'), 'its cap keeps its form');
     for (const { id } of SPECIES) assert.ok(seeds.every((seed) => { const { wears, horns } = wildLook(seed, id) ?? {}; return (!wears || thingsFor(id, { horns }).includes(wears)) && (!horns || hornsFor(id).includes(horns)); }), id);
     for (const species of ['pilzhuetchen', 'kaktuskralle']) assert.ok(SPECIES.some((one) => one.id === species), species);
+});
+
+const BEFORE = [
+    [7919, 'frostling', { style: 'forward', horns: 'big' }],
+    [15838, 'frostling', { style: 'backward', shape: 'longHorned', wears: 'pebbles' }],
+    [23757, 'frostling', { wears: 'wreath' }],
+    [112648, 'blattwedel', { style: 'soft', shape: 'bigEyed', wears: 'flower' }],
+    [120567, 'blattwedel', { shape: 'bigEyed' }],
+    [128486, 'blattwedel', { style: 'soft', shape: 'slender' }],
+    [217377, 'kohlebauch', { wears: 'wreath' }],
+    [225296, 'kohlebauch', { style: 'deep', shape: 'bigEyed', wings: 'large' }],
+    [233215, 'kohlebauch', {}],
+    [322106, 'pilzhuetchen', { element: 'earth', shape: 'slender' }],
+    [330025, 'pilzhuetchen', { wings: 'small' }],
+    [337944, 'pilzhuetchen', { shape: 'sturdy' }],
+    [426835, 'sandschnauz', { style: 'soft', shape: 'sturdy' }],
+    [434754, 'sandschnauz', {}],
+    [442673, 'sandschnauz', { style: 'backward', shape: 'snouty', horns: 'big', wings: 'small' }],
+    [531564, 'echohorn', { style: 'soft' }],
+    [539483, 'echohorn', { wings: 'small' }],
+    [547402, 'echohorn', { style: 'forward' }],
+];
+
+test('one wild dragon in five has a marking that suits its kind, by a choice of its own', () => {
+    for (const { id } of SPECIES) {
+        const found = seeds.map((seed) => wildLook(seed, id)?.marks).filter(Boolean);
+        assert.ok(Math.abs(found.length / seeds.length - 0.2) < 0.03, id);
+        assert.deepEqual([...new Set(found)].sort(), marksFor(paintingOf(id)).sort(), id);
+    }
+    // as they were before there were markings
+    assert.deepEqual(BEFORE.map(([seed, id]) => { const { marks, ...rest } = wildLook(seed, id) ?? {}; return rest; }), BEFORE.map(([, , look]) => look));
 });

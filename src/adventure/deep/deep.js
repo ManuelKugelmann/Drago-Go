@@ -8,7 +8,7 @@ import { ADVENTURE_LIGHTS } from '../../data/light.js';
 import { drawEnding } from '../ending.js';
 import { SEAT, WAVES, asideAt, dragonAside, gazeAt, guardianAside, treeAside } from '../farewell.js';
 import { drawLight, lightTowards } from '../light.js';
-import { lookOf, speck, tileFor } from '../look.js';
+import { lookOf, speck, tileOf } from '../look.js';
 import { passable, thingAt } from '../rules.js';
 import { drawStandingTile } from '../standing.js';
 import { drawThing } from '../things.js';
@@ -86,10 +86,11 @@ export function createDeep(scene, { lost, ready }) {
     const footAt = ({ x, y }) => y + Math.min(...[Math.floor, Math.ceil].map((side) => footOf(side(x), side(y)) - side(y)));
 
     // An upright picture on its tile, as tall as its row needs to keep its shape (uprightTall).
-    function stand(key, { x, y }, picture, shared = false) {
+    // size: a spot on the adventure's map is shown larger than a thing.
+    function stand(key, { x, y, size = 1 }, picture, shared = false) {
         const at = [x + 0.5, heightAt(heightOf, x + 0.5, y + 0.5), footAt({ x, y })];
-        upright.set(key, { x, y, picture, shared });
-        stage.sheet(key, { at, width: UPRIGHT.wide, height: uprightTall(view, at, UPRIGHT.tall), picture, shared });
+        upright.set(key, { x, y, size, picture, shared });
+        stage.sheet(key, { at, width: UPRIGHT.wide * size, height: uprightTall(view, at, UPRIGHT.tall * size), picture, shared });
     }
 
     // Trees and rocks never change; all of a kind share a picture.
@@ -165,7 +166,7 @@ export function createDeep(scene, { lost, ready }) {
         resize(canvas) {
             const box = canvas.getBoundingClientRect(), ratio = Math.min(RATIO[fidelity()], window.devicePixelRatio || 1);
             size = { width: box.width || 328, height: box.height || 400, ratio };
-            size.tile = tileFor(size.width);
+            size.tile = tileOf(island, size.width, size.height);
             scene.walker?.fit(size.tile);
             canvas.width = glass.width = Math.round(size.width * ratio);
             canvas.height = glass.height = Math.round(size.height * ratio);
@@ -177,12 +178,12 @@ export function createDeep(scene, { lost, ready }) {
             if (waits !== null) return drawSky(ctx, size, 0, look.air, 0);
             const up = scene.ending ? gazeAt(scene.ending.seconds) : 0;
             drawn = state;
-            view = eyeOn(island, { x: dragon.x + 0.5, z: dragon.y + 0.5 }, size, up);
+            view = eyeOn(island, { x: dragon.x + 0.5, z: (dragon.look ?? dragon.y) + 0.5 }, size, up);
             if (dressed !== scene.art) dress();
             const eye = `${view.eye[1]} ${view.eye[2]} ${view.forward[1]}`; // sideways the eye changes no height
             if (stoodFor !== eye) {
                 stoodFor = eye;
-                for (const [key, { x, y, picture, shared }] of upright) stand(key, { x, y }, picture, shared);
+                for (const [key, { x, y, size, picture, shared }] of upright) stand(key, { x, y, size }, picture, shared);
             }
             dressThings(state);
             if (scene.ending) dragon = makeRoom(state, dragon);
@@ -208,6 +209,10 @@ export function createDeep(scene, { lost, ready }) {
             plane.lift = 1 + up * Math.max(0, ((shrine.y + SEAT) * seat.unit - plane.cameraY - horizon * FUNKEL.at) / (FUNKEL.up * seat.unit) - 1);
             ctx.setTransform(ratio, 0, 0, ratio, -plane.cameraX * ratio, -plane.cameraY * ratio);
             drawEnding(ctx, plane, scene.ending, { ...dragon, x: (at(dragon).x + plane.cameraX) / seat.unit - 0.5 });
+        },
+        /** Where the middle of a tile is in the picture: { x, y, unit }; null before the first picture. */
+        spotOf({ x, y }) {
+            return view && screenOf(view, [x + 0.5, heightAt(heightOf, x + 0.5, y + 0.5), y + 0.5], size);
         },
         tileAt(x, y) {
             return (view && tileUnder(view, x, y, size, island, drawn, ground)) ?? { x: -1, y: -1 };

@@ -34,6 +34,8 @@ export function useArt(scene, art) {
 export const resizeScene = (scene, canvas) => (scene.deep ? scene.deep.resize(canvas) : flat.resizeScene(scene, canvas));
 export const drawScene = (scene, canvas, ...now) => (scene.deep ? scene.deep.draw(canvas, ...now) : flat.drawScene(scene, canvas, ...now));
 export const tileAt = (scene, x, y) => (scene.deep ? scene.deep.tileAt(x, y) : flat.tileAt(scene, x, y));
+/** Where a tile is in the picture that was drawn last: { x, y, unit } in CSS px, or null. */
+export const spotOf = (scene, tile) => (scene.deep ? scene.deep.spotOf(tile) : scene.ground ? flat.spotOf(scene, tile) : null);
 
 export function leaveScene(scene) {
     restWalker(scene);

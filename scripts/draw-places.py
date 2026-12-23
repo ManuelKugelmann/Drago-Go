@@ -1,11 +1,12 @@
 """Paints the places on the map of the adventures: public/art/adventure/place-<kind>.webp (360 x 390, the foot in the middle of the lower edge),
-the flag of a finished place (place-flag.webp) and the cloud over one not reached yet (place-cloud.webp).
+the flag of a finished place (place-flag.webp), the cloud over one not reached yet (place-cloud.webp) and the glitter of its crystal (place-sparkle.webp).
 
 Put together from our own pictures (stones, trees, ice, crystals, grounds) and shapes filled with their paint.
-Run by hand: python scripts/draw-places.py
+Run by hand: python scripts/draw-places.py [name …]
 """
 import math
 import random
+import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -250,6 +251,16 @@ def flag():
     return out
 
 
+def sparkle():
+    """The glitter of a crystal: a bright star of four long tips in its own soft light."""
+    out = new()
+    rays = lambda far, near, turn=0.0: [(180 + (far if k % 2 == 0 else near) * math.cos(turn + k * math.pi / 4), 195 + (far if k % 2 == 0 else near) * math.sin(turn + k * math.pi / 4)) for k in range(8)]
+    shade(out, oval(180, 195, 104, 104), (196, 244, 255), 30, 0.75)
+    for points, colour in ((rays(176, 44), (62, 104, 178)), (rays(98, 34, math.pi / 4), (62, 104, 178)), (rays(82, 24, math.pi / 4), (160, 226, 250)), (rays(156, 32), (190, 240, 255)), (rays(118, 20), (255, 255, 255))):
+        out.paste(colour + (255,), (0, 0), area(points))
+    return out
+
+
 def cloud():
     """Soft banks of cloud: a place under them is not reached yet. No dark outline, soft things have none."""
     out = new()
@@ -263,13 +274,15 @@ def cloud():
     return out
 
 
-PLACES = {'island': island, 'sea': lambda: cave('sea'), 'cavern': lambda: cave('cavern'), 'crystal': lambda: cave('crystal'), 'forest': forest, 'snow': snow, 'desert': desert, 'summit': summit, 'flag': flag, 'cloud': cloud}
+PLACES = {'island': island, 'sea': lambda: cave('sea'), 'cavern': lambda: cave('cavern'), 'crystal': lambda: cave('crystal'), 'forest': forest, 'snow': snow, 'desert': desert, 'summit': summit, 'flag': flag, 'cloud': cloud, 'sparkle': sparkle}
 
 
 def main():
     for name, draw in PLACES.items():
+        if sys.argv[1:] and name not in sys.argv[1:]: continue
         picture = draw().resize((W, H), Image.LANCZOS)
         if name == 'flag': picture = picture.resize((W // 2, H // 2), Image.LANCZOS)
+        if name == 'sparkle': picture = picture.crop((0, 15, 360, 375)).resize((128, 128), Image.LANCZOS)
         file = ART / f'adventure/place-{name}.webp'
         picture.save(file, quality=86, method=6)
         print(file.name, file.stat().st_size)

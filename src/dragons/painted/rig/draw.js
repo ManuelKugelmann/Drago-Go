@@ -7,6 +7,7 @@ import { placesOf } from '../shape.js';
 import { depthAt, poseOf, wingPoint } from './pose.js';
 import { follows, moved } from './skin.js';
 import { form } from './relief.js';
+import { mark } from './marks.js';
 import { clean, drawer, dress, FOOT, openJaw, paintNet, textureOf } from './tool.js';
 
 const FAR = [0.76, 0.79, 0.87], LIT = [1, 1, 1]; // wing and arm on the far side lie in cool shade: darker, and their colours stronger
@@ -84,12 +85,15 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     openJaw(tool, null);
     if (mouth) { gl.uniform2fv(uniform.u_mouth, mouth); gl.uniform4f(uniform.u_look, mood.brow, mood.frown, mood.smile, mood.blush); }
 
+    // the markings hang on the thigh; part.eye knows how the painting lies in the sheet
+    const markAt = ({ eye: [u, v, wide, tall] }) => { const [x, y] = spotAt('haunch'), unit = Math.hypot(...spotAt('nape').map((at, k) => at - spotAt('haunch')[k])); return { u: u + (x - rig.eye.at[0]) / wide, v: v + (y - rig.eye.at[1]) / tall, wide: wide / unit, tall: tall / unit, turn: 0 }; };
     const paint = (name, place, { light = LIT, shut = 2, part = parts[name] } = {}) => {
         part.points.forEach((point, i) => { const spot = swell(place(point, i, part), places), [x, y] = warp ? warp(spot) : spot; part.values[i * 2] = x; part.values[i * 2 + 1] = y; });
         gl.uniform3fv(uniform.u_light, light);
         gl.uniform1f(uniform.u_worn, tint.colours && !EYES.has(name) ? 1 : 0);
         gl.uniform1f(uniform.u_steep, FORMED.has(name) ? steep : 0);
         gl.uniform2fv(uniform.u_feet, part.feet);
+        mark(tool, tint.marks, name === 'body' && tint.marks && markAt(part));
         gl.uniform1f(uniform.u_shut, shut);
         gl.uniform4fv(uniform.u_lid, part.lid);
         gl.uniform4fv(uniform.u_eye, mouth && name === 'body' ? part.eye : NO_FACE);

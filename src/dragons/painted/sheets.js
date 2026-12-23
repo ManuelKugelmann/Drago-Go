@@ -6,7 +6,7 @@ import { createShelf } from '../../shelf.js';
 import { sizeOf, unpacked } from '../../unpacked.js';
 import { recolourHorns } from './colours.js';
 import { giveRelief, hasRelief } from './rig/relief.js';
-import { orderDrawer } from './rig/tool.js';
+import { drawerReady } from './rig/tool.js';
 import { VIEW } from './views.js';
 import { wornBy } from './worn.js';
 
@@ -47,8 +47,8 @@ async function withForms({ species, look }, kind, painting, tall, given = painti
 export function turnsOf(dragon) {
     const { species } = dragon;
     if (!RIGGED.includes(species)) return Promise.resolve(null);
-    orderDrawer();
-    return turns.get(species, () => unpacked(address(`turns/${species}.webp`)).catch(() => { turns.drop(species); return null; })).then((strip) => withForms(dragon, 'turns', strip, VIEW.tall));
+    const drawn = drawerReady(), loading = turns.get(species, () => unpacked(address(`turns/${species}.webp`)).catch(() => { turns.drop(species); return null; }));
+    return Promise.all([loading, drawn]).then(([strip]) => withForms(dragon, 'turns', strip, VIEW.tall));
 }
 
 // Horns look as if they were the wearer's own.
@@ -76,9 +76,10 @@ export const dressingOf = (dragon) => Promise.all(wornBy(dragon).map((thing) => 
 export function partsOf(dragon) {
     const { species } = dragon;
     if (!RIGGED.includes(species)) return Promise.resolve(null);
-    orderDrawer();
+    const drawn = drawerReady();
     return rigs.get(species, () => Promise.all([unpacked(address(`rig/${species}.webp`)), fetch(address(`rig/${species}.json`)).then((answer) => answer.json())])
         .then(([image, rig]) => ({ species, image, rig }), () => { rigs.drop(species); return null; })).then(async (parts) => {
+        await drawn;
         if (!parts || !hasRelief(dragon.look)) return parts;
         const { box, size, parts: { body } } = parts.rig, sheet = sheetOf(dragon);
         await sheet.ready;
