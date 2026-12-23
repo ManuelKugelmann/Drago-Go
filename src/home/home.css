@@ -117,3 +117,13 @@
 
 .home-task-choices button.right,
 .home-task-entry.right { outline: 3px solid #5fd08f; outline-offset: 2px; }
+
+/* A phone on its side: the dragon and its question on the left, the answers on the right. */
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) {
+    .home-task-card { max-width: 48em; display: grid; grid-template-columns: 1fr minmax(240px, 44%); gap: 4px 20px; align-items: center; justify-items: center; }
+    .home-task-card > * { grid-column: 1; }
+    .home-task-close { grid-row: 1; justify-self: start; align-self: start; }
+    .home-task-picture { grid-row: 1; height: 78px; }
+    .home-task-picture > * { transform: scale(0.55); transform-origin: 50% 0; }
+    .home-task-card > :is(.home-task-choices, .home-task-pad) { grid-column: 2; grid-row: 1 / 6; margin: 0; }
+}

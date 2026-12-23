@@ -87,7 +87,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         const holder = $('.encounter-picture'), tap = $('.encounter-tap'), bubble = $('.encounter-bubble'), row = $('.world-wishes');
 
         $('h2').textContent = dragon.name;
-        $('.encounter-category').textContent = `${CATEGORIES[dragon.category]?.name ?? ''} · ${returning ? EXPLORE_TEXT.awayShort : likes(dragon.subject)}`;
+        $('.encounter-category').textContent = `${CATEGORIES[dragon.category]?.name ?? ''}\u00a0· ${returning ? EXPLORE_TEXT.awayShort : likes(dragon.subject)}`;
 
         // ---------- where everything is ----------
 

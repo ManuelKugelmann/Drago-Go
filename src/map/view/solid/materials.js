@@ -10,7 +10,7 @@ import { CURRENT, CURRENT_STEPS, NOWHERE, WAY_STEPS } from '../../three/squares.
 import { TRIMS } from '../../three/facades.js';
 import { GABLE, HEWN, STONES } from '../../three/marks.js';
 import { FACADES, REPEAT_M, SKIN_PX, SURFACE, WALL_LIGHT, WINDOW_M } from '../../three/surfaces.js';
-import { BackSide, CustomBlending, DoubleSide, EqualStencilFunc, IncrementStencilOp, OneFactor, ShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor } from 'three';
+import { BackSide, CustomBlending, DoubleSide, EqualStencilFunc, GreaterDepth, IncrementStencilOp, OneFactor, ShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor } from 'three';
 
 /** A soft edge decides how much of the point is covered; the picture itself stays solid, or the page shines through. */
 export const CUT = { alphaToCoverage: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };
@@ -384,6 +384,14 @@ export function figureMaterial(picture) {
             }`,
         side: DoubleSide, transparent: true, depthWrite: false
     });
+}
+
+/** Where a tree or a house covers a figure: there it shines through, so much of it. All the rest it shares with the material of that figure. */
+export function throughMaterial(figure, seen) {
+    const material = figureMaterial(null);
+    material.uniforms = { ...figure.uniforms, seen: { value: seen } };
+    material.depthFunc = GreaterDepth;
+    return material;
 }
 
 /** Something flat that lies on the ground (or so high over it as its mesh is), under all that stands there: the place of the child. */

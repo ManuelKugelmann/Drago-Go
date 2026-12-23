@@ -122,11 +122,12 @@ export function createView(container, { at, metres, on }) {
     function greet(now) {
         const dragons = figures.dragons();
         if (greeting === Infinity || !dragons.length) return;
-        greeting ??= now + GREET_MS;
+        greeting ??= still ? now : now + GREET_MS;
         if (now < greeting) return;
         const first = look.wants(now / 1000).bearing === null && firstLook(view, dragons);
         greeting = Infinity;
-        if (first) turnTo(first);
+        if (first && still) { view.bearing += sideways(view, first.x, first.y); touch(); }
+        else if (first) turnTo(first);
     }
     /** Everything that stands: { place on earth, figure }. */
     const standing = new Set();

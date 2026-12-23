@@ -1,9 +1,9 @@
 // Where the child is: an upright pin that stands on the ground among trees and houses, with a ring around its foot. Where a
 // house or a tree covers it, it shines through a little, so nobody loses it. Without the picture there is a dot on the ground.
-import { CanvasTexture, CircleGeometry, GreaterDepth, LinearFilter, LinearMipmapLinearFilter, Mesh, PlaneGeometry } from 'three';
+import { CanvasTexture, CircleGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, PlaneGeometry } from 'three';
 import { canvasOf } from '../../drawn.js';
 import { ME_M, sizesOn } from '../../three/scale.js';
-import { figureMaterial, flatMaterial } from './materials.js';
+import { figureMaterial, flatMaterial, throughMaterial } from './materials.js';
 import { LAYER } from './world.js';
 
 const PICTURE = `${import.meta.env.BASE_URL}art/map/player.svg`;
@@ -30,11 +30,10 @@ export function createMarker(scene, onChange) {
     texture.minFilter = LinearMipmapLinearFilter;
     texture.magFilter = LinearFilter;
     const shape = new PlaneGeometry(1, 1).translate(0, 0.5, 0);
-    const pins = [1, THROUGH].map((seen) => {
-        const mesh = new Mesh(shape, figureMaterial(texture));
-        mesh.material.uniforms.foot.value = TIP;
-        mesh.material.uniforms.seen.value = seen;
-        if (seen < 1) mesh.material.depthFunc = GreaterDepth;
+    const plain = figureMaterial(texture);
+    plain.uniforms.foot.value = TIP;
+    const pins = [plain, throughMaterial(plain, THROUGH)].map((material) => {
+        const mesh = new Mesh(shape, material);
         mesh.scale.set((height * WIDE) / HIGH, (height * WIDE) / HIGH, height);
         mesh.frustumCulled = mesh.visible = false;
         scene.add(mesh);
@@ -60,9 +59,9 @@ export function createMarker(scene, onChange) {
             pulse.scale.setScalar(1 + beat * 1.2);
             pulse.material.uniforms.color.value.w = 0.35 * (1 - beat);
             shade.scale.setScalar(1 - 0.25 * hop);
+            plain.uniforms.bounce.value.set(1, 0.1 * hop);
             for (const pin of pins) {
                 pin.position.set(x, y, z);
-                pin.material.uniforms.bounce.value.set(1, 0.1 * hop);
                 // among the dragons it stands as near as it is
                 pin.renderOrder = LAYER.figure + 1 - Math.min(0.999, away / 10000);
             }

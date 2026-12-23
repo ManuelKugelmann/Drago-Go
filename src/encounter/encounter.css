@@ -189,7 +189,16 @@
     .encounter-pad { gap: 5px; }
 }
 @media (min-aspect-ratio: 1/1) {
-    .encounter-task { inset: 0 0 0 auto; width: min(420px, 46%); justify-content: center; border-radius: 24px 0 0 24px; }
+    .encounter-task { inset: 0 0 0 auto; width: min(420px, 46%); overflow-y: auto; justify-content: safe center; border-radius: 24px 0 0 24px; }
+}
+/* a phone on its side: a long question gets more room beside the dragon, and is set smaller */
+@media (min-aspect-ratio: 1/1) and (max-height: 420px) {
+    .encounter-task.wordy { width: min(420px, 56%); }
+    .encounter-question { margin-left: 4px; }
+    .encounter-question.long { font-size: 20px; }
+    .wordy .encounter-question.long { font-size: 18px; line-height: 1.2; }
+    .encounter-choices { gap: 6px; }
+    .encounter-choices button { min-height: 48px; }
 }
 
 .encounter-done { position: absolute; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); min-width: 10em; min-height: 56px; translate: -50% 0; }

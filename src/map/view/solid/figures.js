@@ -3,7 +3,7 @@
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, PlaneGeometry, Vector3 } from 'three';
 import { dragonImage, dragonReady } from '../../../dragons/canvas.js';
 import { createBlobs } from './blobs.js';
-import { figureMaterial, shared } from './materials.js';
+import { figureMaterial, shared, throughMaterial } from './materials.js';
 import { TURNED, strollAt, viewOf } from '../../stroll.js';
 import { CELLS } from '../../three/sheet-cells.js';
 import { sizesOn } from '../../three/scale.js';
@@ -23,6 +23,8 @@ const STRIPS = ['idle', 'walking', ...TURNED, 'back'];
 const TURN_SECONDS = 0.35;
 /** Right before the eye a dragon would fill the screen: nearer than this it fades away, and from the second distance on it comes back. The child is never so near (VIEW.nearest). */
 const GONE_M = 64, BACK_M = 70, FADE_SECONDS = 0.3;
+/** How much of a dragon close to the child is seen through the trees and houses that cover it. */
+const THROUGH = 0.75;
 /** Seen from above it lies this high over the ground, as a share of its height, and turns by so many radians a second. */
 const LIES = 0.2, WHEELS = 2.5;
 
@@ -120,6 +122,9 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                 one.mesh.material.uniforms.foot.value = DRAGON_FOOT;
                 one.tall = size.dragon * (YOUNG + (1 - YOUNG) * 2 * (look.dragon.growth ?? 0));
                 one.mesh.scale.setScalar(one.tall);
+                one.behind = new Mesh(upright, throughMaterial(one.mesh.material, THROUGH));
+                one.behind.frustumCulled = false;
+                one.mesh.add(one.behind);
                 scene.add(one.mesh);
                 // the still gets its painting a moment after it was made
                 dragonReady(look.dragon).then(() => requestAnimationFrame(() => {
@@ -168,7 +173,7 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                     if (!one.mesh) return replant();
                     scene.remove(one.mesh);
                     for (const texture of [one.still, ...STRIPS.map((kind) => one[kind]?.texture)]) texture?.dispose();
-                    one.mesh.material.dispose();
+                    for (const mesh of [one.mesh, one.behind]) mesh.material.dispose();
                     onChange();
                 }
             };
@@ -196,7 +201,8 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                     there.value = still ? Number(!one.gone) : Math.min(1, Math.max(0, there.value + (one.gone ? -dt : dt) / FADE_SECONDS));
                     one.mesh.visible = there.value > 0;
                     // farther dragons first, so that nearer ones cover them softly
-                    one.mesh.renderOrder = LAYER.figure + 1 - Math.min(0.999, away / 10000);
+                    one.mesh.renderOrder = one.behind.renderOrder = LAYER.figure + 1 - Math.min(0.999, away / 10000);
+                    one.behind.visible = one.near && there.value === 1;
                 }
                 const box = Math.max(TAP_PX, (one.tall ?? size[one.kind]) * pixels(away) * (one.mesh ? 0.72 : 1));
                 spot.project(camera);
