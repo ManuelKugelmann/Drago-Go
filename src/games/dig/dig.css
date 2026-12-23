@@ -41,13 +41,42 @@
 .dig-layer.last { border-bottom-right-radius: 10px; }
 .dig-flags { position: relative; grid-area: 1 / 2; pointer-events: none; }
 .dig-sky { position: absolute; inset: 0 0 auto; background: linear-gradient(#bfe3f5, #e8f5fb); overflow: hidden; }
-.dig-tower { position: absolute; inset: 0; background: #8fa37a; clip-path: polygon(38% 100%, 78% 6%, 100% 30%, 100% 100%); } /* a hill: flags above the ground stand on it */
-.dig-layer { position: absolute; left: 0; right: 0; box-shadow: inset 0 2px 0 rgb(58 36 24 / 0.35); }
-.dig-layer span { position: absolute; left: 8px; top: 50%; translate: 0 -50%; font-size: 14px; line-height: 1; font-weight: 700; color: #3a2418; text-size-adjust: none; }
-.dig-layer.dark span { color: #f6ead6; }
+.dig-hill { position: absolute; inset: 0; background: url(/art/dig/hill.webp) 0 0 / 100% 100% no-repeat; } /* flags above the ground stand on it */
+/* A layer reaches a little over the one above it with a wavy edge; its true depth is the middle of that edge. */
+.dig-layer { position: absolute; left: 0; right: 0; --wave: 0px; }
+.dig-layer:nth-child(2n) { --wave: 53px; }
+.dig-layer:nth-child(3n) { --wave: 101px; }
+.dig-layer::before {
+    content: ''; position: absolute; inset: -5px 0 -6px;
+    background: var(--art, none) calc(var(--wave) * -2) 0 / 256px var(--tint, #b9b3a6);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='10' preserveAspectRatio='none' viewBox='0 0 160 10'%3E%3Cpath d='M0 5Q10 1 22 4T46 6T70 3T96 7T120 4T144 6T160 5V10H0Z'/%3E%3C/svg%3E") var(--wave) 0 / 160px 10px repeat-x, linear-gradient(#000 0 0) 0 9.5px / 100% calc(100% - 9.5px) no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='10' preserveAspectRatio='none' viewBox='0 0 160 10'%3E%3Cpath d='M0 5Q10 1 22 4T46 6T70 3T96 7T120 4T144 6T160 5V10H0Z'/%3E%3C/svg%3E") var(--wave) 0 / 160px 10px repeat-x, linear-gradient(#000 0 0) 0 9.5px / 100% calc(100% - 9.5px) no-repeat;
+}
+.dig-layer.last::before { bottom: 0; border-bottom-right-radius: 10px; }
+.dig-layer::after { content: ''; position: absolute; inset: -5px 0 auto; height: 10px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='10' preserveAspectRatio='none' viewBox='0 0 160 10'%3E%3Cpath d='M0 5Q10 1 22 4T46 6T70 3T96 7T120 4T144 6T160 5' fill='none' stroke='%233a2418' stroke-width='2' stroke-opacity='.55'/%3E%3C/svg%3E") var(--wave) 0 / 160px 10px repeat-x; }
+.dig-layer span { position: absolute; z-index: 1; left: 6px; top: 50%; translate: 0 -50%; padding: 3px 7px; border-radius: 9px; background: rgb(255 246 226 / 0.84); font-size: 14px; line-height: 1; font-weight: 700; color: #3a2418; text-size-adjust: none; }
+.dig-layer[data-layer='soil'] { --art: url(/art/dig/soil.webp); }
+.dig-layer[data-layer='gravel'] { --art: url(/art/dig/gravel.webp); }
+.dig-layer[data-layer='pudding'] { --art: url(/art/dig/pudding.webp); }
+.dig-layer[data-layer='flinz'] { --art: url(/art/dig/flinz.webp); }
+.dig-layer[data-layer='seasand'] { --art: url(/art/dig/seasand.webp); }
+.dig-layer[data-layer='deeplime'] { --art: url(/art/dig/deeplime.webp); }
+.dig-layer[data-layer='slab'] { --art: url(/art/dig/slab.webp); }
+.dig-layer[data-layer='lime'] { --art: url(/art/dig/lime.webp); }
+.dig-layer[data-layer='sandstone'] { --art: url(/art/dig/sandstone.webp); }
+.dig-layer[data-layer='clay'] { --art: url(/art/dig/clay.webp); }
+.dig-layer[data-layer='grus'] { --art: url(/art/dig/grus.webp); }
+.dig-layer[data-layer='granite'] { --art: url(/art/dig/granite.webp); }
+.dig-turf { position: absolute; left: 0; right: 0; height: 32px; translate: 0 -19px; background: url(/art/dig/grass.webp) 0 0 / 256px 32px repeat-x; }
 
 /* the hole that was dug, and what lay at its end */
-.dig-shaft { position: absolute; left: 50%; width: 26px; height: 0; translate: -50% 0; background: rgb(36 22 14 / 0.78); border-radius: 0 0 13px 13px; transition: height 0.4s ease-out; }
+.dig-shaft { position: absolute; left: 50%; width: 30px; height: 0; translate: -50% 0; overflow: hidden; border-radius: 0 0 15px 15px; transition: height 0.4s ease-out; }
+.dig-shaft::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(90deg, #1d120b, #3a2517 38%, #4b3120 62%, #2a1a10);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='120' viewBox='0 0 30 120'%3E%3Cpath d='M3 0Q1.6 20 3 40T3.4 84T3 120H27Q28.2 96 27 78T27.6 36T27 0Z'/%3E%3C/svg%3E") top / 30px 120px repeat-y;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='120' viewBox='0 0 30 120'%3E%3Cpath d='M3 0Q1.6 20 3 40T3.4 84T3 120H27Q28.2 96 27 78T27.6 36T27 0Z'/%3E%3C/svg%3E") top / 30px 120px repeat-y;
+}
 .dig-found { position: absolute; left: 50%; width: 46px; height: 46px; translate: -50% -50%; border-radius: 50%; background: radial-gradient(#fff8dc 45%, rgb(255 248 220 / 0) 72%); }
 .dig-found svg, .dig-card svg, .dig-shelf svg { display: block; width: 100%; height: 100%; }
 
@@ -62,7 +91,7 @@
 .dig-flag.read b { font-size: 18px; }
 
 /* the line the child sets, with the depth written where the scale is */
-.dig-marker { position: absolute; left: 0; right: 0; height: 0; border-top: 3px solid #fff; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6)); pointer-events: none; }
+.dig-marker { position: absolute; left: 0; right: 0; height: 0; border-top: 3px solid #fff; box-shadow: 0 -1px 0 rgb(58 36 24 / 0.75), 0 1px 0 rgb(58 36 24 / 0.75); filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)); pointer-events: none; }
 .dig-marker b {
     position: absolute; left: 0; top: 0; translate: 0 -50%;
     width: 59px; padding: 5px 0; border-radius: 8px;
@@ -74,8 +103,8 @@
 .dig-marker::after { content: ''; position: absolute; right: 50%; top: -1.5px; width: 22px; height: 22px; translate: 50% -50%; border-radius: 50%; background: #fff; border: 3px solid #3a2418; box-sizing: border-box; }
 
 /* the find, large, with its name and one sentence */
-.dig-card { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px 12px; border-radius: 14px; background: #f6ead6; color: #3a2418; }
-.dig-card svg { width: min(132px, 100%); height: auto; aspect-ratio: 1; flex: 0 1 auto; min-height: 56px; max-height: 132px; }
+.dig-card { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px 12px; border: 3px solid #3a2418; border-radius: 14px; background: #f6ead6 padding-box; border-image: var(--frame-paper); color: #3a2418; }
+.dig-card svg { width: min(168px, 100%); height: auto; aspect-ratio: 1; flex: 0 1 auto; min-height: 56px; max-height: 168px; background: radial-gradient(closest-side, #ecd3a0 60%, rgb(236 211 160 / 0)); }
 .dig-card b { font-size: 22px; line-height: 1.15; }
 .dig-card p { margin: 0; font-size: 16px; line-height: 1.3; text-wrap: balance; }
 

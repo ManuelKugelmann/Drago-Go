@@ -3,8 +3,8 @@
 import { findSvg } from './finds.js';
 import { seen, shown } from './rules.js';
 
-const TINTS = { soil: '#6b4a32', gravel: '#b9b3a6', pudding: '#c9b58a', flinz: '#d9c98f', seasand: '#e6d7a8', deeplime: '#cfd3d6', slab: '#efe2c2', lime: '#d8d2bd', sandstone: '#b5723f', clay: '#5d6470', grus: '#d8c6b4', granite: '#c9aaa4' };
-const DARK = ['soil', 'clay', 'sandstone']; // layers whose name is written light
+// the colour of a layer until its picture (dig.css) is there
+const TINTS = { soil: '#6b4a32', gravel: '#b9b3a6', pudding: '#c9b58a', flinz: '#b9b793', seasand: '#e6d7a8', deeplime: '#cfd3d6', slab: '#efe2c2', lime: '#d8d2bd', sandstone: '#b5723f', clay: '#5d6470', grus: '#d8c6b4', granite: '#c9aaa4' };
 
 /** Builds the cut for a round into `root` and returns what moves in it. */
 export function drawCut(root, { band, layers }) {
@@ -17,8 +17,9 @@ export function drawCut(root, { band, layers }) {
     root.innerHTML = `<div class="dig-inner">
         <div class="dig-scale">${marks.join('')}</div>
         <div class="dig-ground">
-            ${band.top < 0 ? `<div class="dig-sky" style="height:${share(0)}"><i class="dig-tower"></i></div>` : ''}
-            ${layers.map((layer, index) => `<div class="dig-layer${DARK.includes(layer.id) ? ' dark' : ''}${index === layers.length - 1 ? ' last' : ''}" style="top:${share(layer.from)};height:calc(${share(layer.to)} - ${share(layer.from)});background-color:${TINTS[layer.id] ?? '#b9b3a6'}"><span>${layer.name}</span></div>`).join('')}
+            ${band.top < 0 ? `<div class="dig-sky" style="height:${share(0)}"><i class="dig-hill"></i></div>` : ''}
+            ${layers.map((layer, index) => `<div class="dig-layer${index === layers.length - 1 ? ' last' : ''}" data-layer="${layer.id}" style="top:${share(layer.from)};height:calc(${share(layer.to)} - ${share(layer.from)});--tint:${TINTS[layer.id] ?? '#b9b3a6'}"><span>${layer.name}</span></div>`).join('')}
+            <i class="dig-turf" style="top:${share(0)}"></i>
             <div class="dig-shaft"></div>
             <div class="dig-found" hidden></div>
         </div>
