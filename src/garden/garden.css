@@ -4,8 +4,8 @@
     z-index: 10;
     display: flex;
     flex-direction: column;
-    background: linear-gradient(#9fd8f5, #6fb35a);
-    color: #17324a;
+    background: linear-gradient(rgb(255 246 226 / 0.2), rgb(255 246 226 / 0.6)), var(--page); /* paler at the foot, where the words are */
+    color: var(--ink);
 }
 
 .garden-header {
@@ -13,7 +13,6 @@
     align-items: center;
     gap: 8px;
     padding: max(8px, env(safe-area-inset-top)) 10px 8px;
-    background: rgb(255 255 255 / 0.82);
 }
 
 .garden-header h2 {
@@ -48,6 +47,7 @@
     min-height: 150px;
     overflow: hidden;
     background: linear-gradient(#9fd8f5, #e9f7e4 45%);
+    box-shadow: 0 0 0 2px var(--ink);
 }
 
 .garden-layer {
@@ -106,11 +106,16 @@
     pointer-events: none;
 }
 
+.garden-say,
+.garden-panel {
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+}
+
 .garden-say {
     min-height: 3.2em;
-    margin: 0;
     padding: 8px 14px 0;
-    background: #fffdf4;
     font-size: 17px;
     line-height: 1.35;
 }
@@ -122,13 +127,12 @@
     max-height: 46vh;
     overflow-y: auto;
     padding: 8px 12px max(12px, env(safe-area-inset-bottom));
-    background: #fffdf4;
 }
 
 .garden-progress {
     margin: 0;
     font-size: 14px;
-    color: #4a6072;
+    color: var(--ink);
 }
 
 .garden-step,
