@@ -19,7 +19,7 @@ const jawOf = (index, [[x, y], line], open) => ({ eye: [((index % SHEET.columns)
 
 /**
  * parts: { image, rig }, image: the sheet, boxes and points: of the species, bend: (share of width, share of height, frame, cell) -> [dx, dy] as shares of the figure.
- * own: { body, mouth, line, spots, dressed } as for drawRig; seated: [eye, line] of the mouth in the sitting picture; eyes: where its eyes are there (data/dragonSeatedEyes.js); dressed: of dressingOf (sheets.js), what grows and lies on its head.
+ * own: { body, mouth, line, spots, dressed } as for drawRig; seated: [eye, line] of the mouth in the sitting picture; eyes: where its eyes are there (data/dragonSeatedEyes.js); lids: of lidsOf (eyes.js); dressed: of dressingOf (sheets.js), what grows and lies on its head.
  * -> draw(frame, size, tint) with size: px per cell, for a pose or the way between two; it gives the same as drawRig, null without WebGL
  */
 export function createMorph(parts, image, boxes, points, bend, own) {
@@ -81,7 +81,8 @@ export function createMorph(parts, image, boxes, points, bend, own) {
         const inSheet = (all) => Float32Array.from(all.flatMap(([u, v]) => [((index % SHEET.columns) + u) / SHEET.columns, (Math.floor(index / SHEET.columns) + v) / SHEET.rows]));
         const lay = (shares, from, triangles) => paintNet(tool, image, { at: placed(bentLike({ points: shares }, cell, net.field)), uv: inSheet(from), triangles, zoom, tint, show });
         lay(eye.look.shares, seenThrough(eye, frame.gaze.eye), eye.look.triangles);
-        if (frame.lid > 0.02) { const { at, from } = lidAt(eye, frame.lid); lay(at, from, eye.lid.triangles); }
+        const { lid, slant } = own.lids, shut = Math.max(frame.lid, lid);
+        if (shut > 0.02) { const { at, from } = lidAt(eye, shut, shut < 0.9 ? slant : 0); lay(at, from, eye.lid.triangles); }
     }
 
     function paintCell(tool, cell, frame, { size, side, tint, net, way, show }) {

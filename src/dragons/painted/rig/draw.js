@@ -1,6 +1,7 @@
 // Draws a painted dragon from its parts: nets that follow bones, with living eyes behind the cut-open lids. The caller
 // copies the finished picture from the shared canvas (tool.js).
 import { swell } from '../body.js';
+import { lidsOf } from '../eyes.js';
 import { gapeOf, roomForJaw } from '../mouth.js';
 import { tintOn } from '../worn.js';
 import { placesOf } from '../shape.js';
@@ -61,10 +62,11 @@ function loadNets(tool, sheet) {
  * warp: bends every point once more. show: how solid. over: the side of the square that is in work already (else a new one).
  * body: of body.js. mouth: where its corner lies (src/data/dragonFaces.js), for the looks of the mood; line: along which it opens (src/data/dragonMouths.js).
  * spots: of shape.js, spotAt: (name) -> where that spot is in the painting, cell: px of the painting per cell of the sheet.
+ * lids: of lidsOf (eyes.js), the shape of its eyes.
  * worn: [{ image, grows, behind, points, uv, triangles }], what grows and lies on its head (worn.js), points: px of the painting.
  * -> { canvas, side, floor } the picture (its upper left square of that side) and how far down in it the feet stand, in the middle; null without WebGL
  */
-export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over, body = { belly: 0, head: 0, short: 0, wings: 1 }, mouth = null, line = null, spots = [], spotAt, cell, worn = [] } = {}) {
+export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over, body = { belly: 0, head: 0, short: 0, wings: 1 }, mouth = null, line = null, spots = [], spotAt, cell, worn = [], lids = lidsOf(null) } = {}) {
     const tool = drawer();
     if (!tool) return null;
     const { gl, canvas, uniform } = tool, { rig } = sheet, { texture, parts, speaks } = tool.nets.get(sheet.species, () => loadNets(tool, sheet)), [left, top, right, bottom] = rig.box;
@@ -83,7 +85,7 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     };
     begin();
     openJaw(tool, null);
-    if (mouth) { gl.uniform2fv(uniform.u_mouth, mouth); gl.uniform4f(uniform.u_look, mood.brow, mood.frown, mood.smile, mood.blush); }
+    if (mouth) { gl.uniform2fv(uniform.u_mouth, mouth); gl.uniform4f(uniform.u_look, mood.brow + lids.brow, mood.frown + lids.slant, mood.smile, mood.blush); }
 
     // the markings hang on the thigh; part.eye knows how the painting lies in the sheet
     const markAt = ({ eye: [u, v, wide, tall] }) => { const [x, y] = spotAt('haunch'), unit = Math.hypot(...spotAt('nape').map((at, k) => at - spotAt('haunch')[k])); return { u: u + (x - rig.eye.at[0]) / wide, v: v + (y - rig.eye.at[1]) / tall, wide: wide / unit, tall: tall / unit, turn: 0 }; };
@@ -134,7 +136,8 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     if (open) openJaw(tool, { eye: torso.eye, gape: gapeOf(line, frame.mouth), line: line.slice(2) });
     paint('body', onBody, { part: torso });
     openJaw(tool, null);
-    if (frame.lid > 0.02) paint('lid', onHead(), { shut: frame.lid });
+    const shut = Math.max(frame.lid, lids.lid);
+    if (shut > 0.02) paint('lid', onHead(), { shut });
     if (frame.lid > 0.5 && parts.farLid) paint('farLid', onHead());
     dressed(false);
     paint('wing', (point) => moved(pose.wing, wingPoint(point, root, reach, pose.flex)));
