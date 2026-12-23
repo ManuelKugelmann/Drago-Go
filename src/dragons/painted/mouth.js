@@ -4,8 +4,8 @@ const WIDE = 0.24; // the widest gap at the front lip, as a share of the line's 
 const ROOM = 34, CHIN = 65; // px of the painting: so far the jaw comes down at most, so deep it is below the line
 const wave = (t, perSecond, shift) => 0.5 + 0.5 * Math.sin(TAU * (perSecond * t + shift));
 
-/** Speaking, t seconds after it began: syllables of uneven strength, quieter and louder like words. */
-export const talkAt = (t) => 0.85 * wave(t, 4.3, 0) * (0.3 + 0.7 * wave(t, 1.7, 0.1)) * (0.4 + 0.6 * wave(t, 0.6, 0.2));
+/** Speaking, t seconds after it began: syllables of uneven strength, open far enough to be seen on a phone. */
+export const talkAt = (t) => wave(t, 3.8, 0) ** 0.7 * (0.35 + 0.65 * wave(t, 1.45, 0.1) ** 0.7);
 
 /** A yawn, at: 0..1. Slowly up, held, and shut. */
 export const yawnAt = (at) => Math.sin(Math.PI * Math.min(1, Math.max(0, at)) ** 0.8) ** 0.6;

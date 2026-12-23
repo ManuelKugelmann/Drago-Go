@@ -21,7 +21,12 @@ test('speaking opens and shuts the mouth unevenly and never over the top', () =>
     const open = Array.from({ length: 300 }, (_, i) => talkAt(i / 60));
     assert.ok(Math.min(...open) >= 0 && Math.max(...open) <= 1 && Math.max(...open) > 0.5);
     const tops = open.filter((v, i) => i && v > open[i - 1] && v >= (open[i + 1] ?? 1));
-    assert.ok(tops.length > 12 && Math.max(...tops) > 3 * Math.min(...tops));
+    assert.ok(tops.length > 12 && Math.max(...tops) > 2 * Math.min(...tops));
+    const seen = [], motion = moving();
+    act(motion, 'talk', { seconds: 4 });
+    run(motion, 4, ({ mouth }) => seen.push(mouth));
+    assert.ok(seen.reduce((sum, mouth) => sum + mouth, 0) / seen.length > 0.35, 'open enough to be seen');
+    assert.ok(seen.filter((mouth) => mouth < 0.15).length > seen.length / 10, 'and shut in between');
 });
 
 test('a yawn begins and ends shut', () => {
