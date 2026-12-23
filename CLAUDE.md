@@ -39,6 +39,9 @@ are ideas only and lose against the brief. Open decisions are listed in [`docs/b
   never commit, never copy wholesale). In a worktree it is not present; read it at
   `C:\Projects\Drago-Go\References\`.
 - Only free libraries/assets (open source, CC0/CC-BY). Record source + licence in `CREDITS.md`.
+- **Things, not cards**: what is tapped is the thing itself in the picture; a puzzle board is a place in the world (stepping stones,
+  temple floor, wall, page of a book), not a grid of keys on a panel.
+- **Stable layout**: fixed sizes or percentages; nothing moves because a text or a value changed.
 - Every graphic has a code-drawn fallback; the game runs without image files.
 - Content first as **data** in `src/data/`, not as special cases in code.
 - Pure logic (no DOM, no `Math.random`, no `Date.now` inside) goes in its own module with a test in

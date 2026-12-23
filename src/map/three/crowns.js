@@ -15,7 +15,7 @@ const rgb = (hex) => [16, 8, 0].map((shift) => ((hex >> shift) & 255) / 255);
 const SHAPES = {
     oak: { middle: 0.66, wide: 0.34, high: 0.23, clump: 0.165, trunk: [0.5, 0.2], lit: 0xcedb60, dim: 0x1f5444 },
     linden: { middle: 0.66, wide: 0.33, high: 0.24, clump: 0.165, trunk: [0.5, 0.2], lit: 0xdce068, dim: 0x226048 },
-    blossom: { middle: 0.67, wide: 0.34, high: 0.22, clump: 0.16, trunk: [0.5, 0.2], lit: 0xf6e0e4, dim: 0xb58594 },
+    blossom: { middle: 0.67, wide: 0.34, high: 0.22, clump: 0.16, trunk: [0.5, 0.2], lit: 0xfbecec, dim: 0xb29799 },
     apple: { middle: 0.67, wide: 0.33, high: 0.22, clump: 0.165, trunk: [0.5, 0.2], lit: 0xd7e76d, dim: 0x1f5238 },
     poplar: { middle: 0.62, wide: 0.13, high: 0.31, clump: 0.125, trunk: [0.42, 0.12], lit: 0xc9cb50, dim: 0x2f5c36 }
 };
