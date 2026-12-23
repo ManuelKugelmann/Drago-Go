@@ -34,6 +34,7 @@ function card(entry, crystals) {
     const item = element('li', `book-entry${entry.known ? '' : ' book-unknown'}`);
     const frame = element('div', 'book-picture');
     frame.setAttribute('aria-hidden', 'true');
+    if (entry.known) setArt(frame, `book/${entry.dragon.category}`); // where such a dragon lives
     item.append(frame, element('h4', '', entry.known ? entry.name : '???'));
     if (entry.known) {
         item.append(

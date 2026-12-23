@@ -162,12 +162,13 @@
     min-width: 5em;
     padding: 2px 16px;
     border: 2px solid var(--ink);
+    border-image: url(/art/kit/paper.webp) 60 fill / 16px / 1px;
     border-radius: 16px;
     font-size: 30px;
     font-weight: 700;
     line-height: 40px;
     white-space: pre;
-    background: #fffaf0;
+    background: #fffaf0 padding-box;
 }
 .encounter-entry[hidden] { display: none; }
 .encounter-pad { width: 100%; max-width: 320px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

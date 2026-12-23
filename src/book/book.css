@@ -99,6 +99,11 @@
     border-radius: 50%;
     background: color-mix(in srgb, var(--kind, #ffb347) 32%, transparent);
 }
+.book-entry:not(.book-unknown) > .book-picture {
+    background: linear-gradient(rgb(255 246 226 / 0.35) 0 0), var(--art, none) center / cover; /* pale: the dragon stands out */
+    background-color: color-mix(in srgb, var(--kind, #ffb347) 32%, transparent);
+    box-shadow: 0 0 0 2px var(--ink);
+}
 
 .book-entry h4 {
     margin: 0;
