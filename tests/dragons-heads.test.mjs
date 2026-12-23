@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { BARE } from '../src/data/dragonBare.js';
 import { GROWN, MISSING, SOCKETS } from '../src/data/dragonHeads.js';
+import { QUARTER_HEADS } from '../src/data/dragonQuarterHeads.js';
 import { SKULLS } from '../src/data/dragonSkulls.js';
 import { HORNS } from '../src/data/dragonWears.js';
 import { baseFor, grownFor, headOf, lineThrough } from '../src/dragons/painted/heads/place.js';
@@ -59,4 +60,15 @@ test('a horn gets thinner to its tip and is as long as it says', () => {
     const spine = spineOf({ at: [0, 0], turn: 90, long: 10, wide: 4 });
     assert.ok(Math.abs(spine.at(-1).y + 10) < 0.5 && Math.abs(spine.at(-1).x) < 1e-9);
     assert.ok(spine.at(-1).half < 0.01 && spine[0].half === 2);
+});
+
+test('where horns can grow they also grow on the head that looks at the child half from the side', () => {
+    for (const [species, { line }] of Object.entries(QUARTER_HEADS)) {
+        assert.equal(Boolean(line), Boolean(SKULLS[species]), species);
+        if (!line) continue;
+        const { wide, spot, sockets } = headOf(species, 'quarter');
+        assert.ok(wide > 100 && wide < 330, species);
+        assert.deepEqual(Object.keys(sockets).sort(), Object.keys(headOf(species, 'stand').sockets).sort(), species);
+        for (const { along, deep } of Object.values(sockets).filter((one) => 'along' in one)) assert.ok(spot(along, deep).at.every((at) => at > 0 && at < 448), species);
+    }
 });

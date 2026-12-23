@@ -45,6 +45,14 @@ export const SOCKETS = {
         cap: { from: 0.12, to: 0.74, deep: 0.2 },
         fringe: { from: 0.24, to: 0.98, long: 0.26, lean: 24, behind: true },
     },
+    quarter: { // the head that looks at the child half from the side
+        near: { along: 0.67, deep: 0.085, turn: 4, size: 1, side: 1 },
+        far: { along: 0.17, deep: 0.03, turn: 26, size: 0.88, side: 1, behind: true },
+        brow: { along: 0.36, deep: 0.09, turn: 4, size: 0.8, side: 1 },
+        shield: { from: 0.1, to: 1, deep: 0.04, long: 0.36, lean: 8, behind: true },
+        cap: { from: 0.14, to: 0.8, deep: 0.18 },
+        fringe: { from: 0.4, to: 0.98, long: 0.24, lean: 20, behind: true },
+    },
     front: {
         near: { along: 0.735, deep: 0.09, turn: -14, size: 1, side: 1 },
         far: { along: 0.265, deep: 0.09, turn: 14, size: 1, side: -1 },

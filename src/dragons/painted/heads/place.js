@@ -1,5 +1,6 @@
 // Turns the sockets of a head (data/dragonHeads.js) into places in one painting. Pure. Places in px, directions in degrees: 0 to the right, 90 up.
 import { GROWN, MISSING, SOCKETS } from '../../../data/dragonHeads.js';
+import { QUARTER_HEADS } from '../../../data/dragonQuarterHeads.js';
 import { SKULLS } from '../../../data/dragonSkulls.js';
 
 const SOCKETS_OF = { pair: ['near', 'far'], one: ['brow'], shield: ['shield'], cap: ['cap'], fringe: ['fringe'] };
@@ -28,9 +29,9 @@ export function lineThrough(points) {
     });
 }
 
-/** A head in one painting. -> { line, wide: its chord, turned: seen from the front or from behind, sockets, spot(along, deep): { at, out } with deep in chords and out the direction straight outwards }, null: nothing can grow here */
+/** A head in one painting: a cell, a turned view, or 'quarter', the head that looks at the child half from the side. -> { line, wide: its chord, turned: seen from the front or from behind, sockets, spot(along, deep): { at, out } with deep in chords and out the direction straight outwards }, null: nothing can grow here */
 export function headOf(species, picture) {
-    const points = SKULLS[species]?.[picture];
+    const points = picture === 'quarter' ? QUARTER_HEADS[species]?.line : SKULLS[species]?.[picture];
     if (!points) return null;
     const line = lineThrough(points), last = line.length - 1, wide = Math.hypot(line[last][0] - line[0][0], line[last][1] - line[0][1]);
     const spot = (along, deep = 0) => {
@@ -38,7 +39,7 @@ export function headOf(species, picture) {
         const far = Math.hypot(after[0] - before[0], after[1] - before[1]), x = -(after[1] - before[1]) / far, y = (after[0] - before[0]) / far;
         return { at: [a[0] + (b[0] - a[0]) * t - x * deep * wide, a[1] + (b[1] - a[1]) * t - y * deep * wide], out: (Math.atan2(-y, x) * 180) / Math.PI };
     };
-    const turned = TURNED.includes(picture), sockets = { ...SOCKETS[turned ? picture : 'side'] };
+    const turned = TURNED.includes(picture), sockets = { ...(SOCKETS[picture] ?? SOCKETS.side) };
     for (const part of MISSING[species] ?? []) for (const name of SOCKETS_OF[part]) delete sockets[name];
     return { line, wide, spot, turned, sockets };
 }

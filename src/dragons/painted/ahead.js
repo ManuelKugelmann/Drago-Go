@@ -1,5 +1,5 @@
 // The head that looks out of the picture at the child, on a body that stands sideways: where it sits, how it turns a little and how its mouth opens.
-// Pure. A head is one of data/dragonFrontHeads.js, full from the front, or of data/dragonQuarterHeads.js, half from the side: { piece, skull, mouth, eyes, lean, kind }.
+// Pure. A head is one of data/dragonFrontHeads.js, full from the front, or of data/dragonQuarterHeads.js, half from the side: { piece, skull, mouth, eyes, lean, kind, path }.
 // Places in it are shares of the painting it was cut from.
 import { FRONT_EYES } from '../../data/dragonEyes.js';
 import { FRONT_HEADS } from '../../data/dragonFrontHeads.js';
@@ -14,10 +14,14 @@ const NOD = 0.06;
 const TALL = 1.5; // the picture is so many times as high as wide: under the head it lies once more without eyes, half as large (scripts/cut-heads.py)
 const GAPE = 0.52, JAW = 0.92; // the widest gap, a share of the way to the chin; so much of that way gives room
 
-/** The head with which this species looks at the child, null: none. own: it has the horns it was painted with; others only grow on the one from the front. kind: the folder of its picture */
-export function headFor(species, own = true) {
-    if (own && Object.hasOwn(QUARTER_HEADS, species)) return { ...QUARTER_HEADS[species], kind: 'quarter' };
-    return Object.hasOwn(FRONT_HEADS, species) ? { ...FRONT_HEADS[species], eyes: FRONT_EYES[species], lean: 0, kind: 'heads' } : null;
+/**
+ * The head with which this species looks at the child, null: none. bare: others grow there than the horns it was painted with. worn: horns of another painting are laid on, that goes only from the front.
+ * path: the folder of its picture. kind: 'quarter' (half from the side) or 'heads' (from the front)
+ */
+export function headFor(species, { bare = false, worn = false } = {}) {
+    const quarter = worn || !Object.hasOwn(QUARTER_HEADS, species) ? null : QUARTER_HEADS[species];
+    if (quarter && (!bare || quarter.line)) return { ...quarter, kind: 'quarter', path: bare ? 'quarter/bare' : 'quarter' };
+    return Object.hasOwn(FRONT_HEADS, species) ? { ...FRONT_HEADS[species], eyes: FRONT_EYES[species], lean: 0, kind: 'heads', path: 'heads' } : null;
 }
 
 /** -> (place in the head) => place in the painting of the body. joint: the top one of the neck */

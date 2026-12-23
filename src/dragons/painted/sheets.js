@@ -1,5 +1,6 @@
 // Loads the painted sheets (public/art/dragons/), only when a dragon of that species is to be seen. Unpacked, the
 // pictures of one species take 8 MB, so only those of the species seen last stay ready; the browser keeps the files.
+import { FRONT_HEADS } from '../../data/dragonFrontHeads.js';
 import { DRESSING } from '../../data/dragonDressing.js';
 import { BOXES, RIGGED } from '../../data/dragonArt.js';
 import { createShelf } from '../../shelf.js';
@@ -54,7 +55,7 @@ const STANDS = 0.4; // height of the standing dragon, share of the sheet's
 /** The heights of a painting (rig/relief.js), for a dragon whose element shapes its skin, or that is lit by what is around it (rig/light.js). -> a promise of what was given */
 async function withForms({ species, look }, kind, painting, tall, lit, given = painting) {
     if (!painting || !(lit || hasRelief(look))) return given;
-    if (!formed.has(painting)) formed.set(painting, unpacked(address(`relief/${kind}/${species}.webp`)).then((heights) => giveRelief(painting, bared.has(painting) ? withBareHeights(heights, species, kind, sizeOf(painting), kind === 'heads' ? headFor(species, false).piece : null) : heights, tall), () => { formed.delete(painting); }));
+    if (!formed.has(painting)) formed.set(painting, unpacked(address(`relief/${kind}/${species}.webp`)).then((heights) => giveRelief(painting, bared.has(painting) ? withBareHeights(heights, species, kind, sizeOf(painting), kind === 'heads' ? FRONT_HEADS[species].piece : null) : heights, tall), () => { formed.delete(painting); }));
     await formed.get(painting);
     return given;
 }
@@ -69,12 +70,12 @@ export function turnsOf(dragon, lit = false) {
 
 /** The head with which this dragon looks at the child (ahead.js): a promise of { image, head }, null where there is none. */
 export function aheadOf(dragon, lit = false) {
-    const { species } = dragon, head = headFor(species, !grownOn(dragon) && !wornBy(dragon).length);
+    const { species } = dragon, head = headFor(species, { bare: Boolean(grownOn(dragon)), worn: wornBy(dragon).length > 0 });
     if (!head) return Promise.resolve(null);
-    const key = `${keyOf(dragon)} ${head.kind}`;
-    return heads.get(key, () => Promise.all([unpacked(address(`${head.kind}/${species}.webp`)), piecesFor(dragon)])
+    const key = `${keyOf(dragon)} ${head.path}`, front = head.kind === 'heads';
+    return heads.get(key, () => Promise.all([unpacked(address(`${head.path}/${species}.webp`)), front && piecesFor(dragon)])
         .then(([image, found]) => ({ image: found ? withBareAhead(image, found, species, head.piece) : image, head })).catch(() => { heads.drop(key); return null; }))
-        .then((found) => withForms(dragon, head.kind, found?.image, tallIn(head), lit, found));
+        .then((found) => withForms(dragon, head.path, found?.image, tallIn(head), lit, found));
 }
 
 // Horns look as if they were the wearer's own.
