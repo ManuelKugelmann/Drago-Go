@@ -6,7 +6,6 @@
     overflow: hidden;
     background: var(--ground, #0d2833);
     color: var(--text, #f3f7f4);
-    user-select: none;
     touch-action: none; /* a finger that moves over the place leans the view */
 }
 
