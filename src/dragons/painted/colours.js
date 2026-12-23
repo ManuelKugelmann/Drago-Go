@@ -104,14 +104,33 @@ export function coloursOf({ species, look }) {
     return { key, table: tables.get(key, () => tableOf(species, look)) };
 }
 
-/** Horns painted on one species (`from`) in the colour of the horns of another (`to`); pixels: RGBA, changed in place. */
-export function recolourHorns(pixels, from, to) {
-    const [light, a, b] = COLOURS[from].horns, [newLight, newA, newB] = COLOURS[to].horns;
+const STEP = 12; // of 255: colours this close are worked out once, the rest of each pixel is added to it
+
+/** Painted horns in the colour the horns of this species have, their dark lines stay. pixels: RGBA, changed in place. */
+export function recolourHorns(pixels, species) {
+    const { horns } = COLOURS[species], found = new Map(), mean = [0, 0, 0], stepOf = (v) => Math.floor(v / STEP);
+    const keyOf = (i) => stepOf(pixels[i]) * 1024 + stepOf(pixels[i + 1]) * 32 + stepOf(pixels[i + 2]);
     for (let i = 0; i < pixels.length; i += 4) {
         if (!pixels[i + 3]) continue;
-        const [l, u, v] = labOf([pixels[i] / 255, pixels[i + 1] / 255, pixels[i + 2] / 255]), ink = Math.min(1, Math.max(0, (l - 0.25) / 0.25)); // the dark lines stay
-        const made = rgbOf([l + (newLight - light) * ink, u + (newA + (u - a) / 2 - u) * ink, v + (newB + (v - b) / 2 - v) * ink]);
-        for (let k = 0; k < 3; k++) pixels[i + k] = Math.round(255 * made[k]);
+        const key = keyOf(i), one = found.get(key);
+        if (one) one.times++;
+        else found.set(key, { times: 1, rgb: [pixels[i], pixels[i + 1], pixels[i + 2]].map((v) => (stepOf(v) + 0.5) * STEP) });
+    }
+    let all = 0;
+    for (const one of found.values()) {
+        one.lab = labOf(one.rgb.map((v) => v / 255));
+        one.ink = Math.min(1, Math.max(0, (one.lab[0] - 0.25) / 0.25));
+        all += one.ink * one.times;
+        one.lab.forEach((v, k) => { mean[k] += v * one.ink * one.times; });
+    }
+    for (const one of found.values()) {
+        const made = rgbOf(one.lab.map((v, k) => v + (horns[k] + (v - mean[k] / all) * (k ? 0.5 : 0.85) - v) * one.ink));
+        one.further = made.map((v, k) => 255 * v - one.rgb[k]);
+    }
+    for (let i = 0; i < pixels.length; i += 4) {
+        if (!pixels[i + 3]) continue;
+        const { further } = found.get(keyOf(i));
+        for (let k = 0; k < 3; k++) pixels[i + k] = Math.min(255, Math.max(0, Math.round(pixels[i + k] + further[k])));
     }
 }
 

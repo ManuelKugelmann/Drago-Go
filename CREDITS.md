@@ -29,7 +29,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - frames of panels, buttons and game pieces in `public/art/kit/`: `scripts/cut-kit.py` with `scripts/brush.py`; paper and buttons by code, wood and stone cut from the backdrops of two games
 - small marks (star, tick, key ...), the heart, the clock and the stream in `public/art/kit/`: `scripts/cut-kit.py`
 - wings, mushroom cap, water lily, pearls, leaf, fern and tail stripes of the sleeping and of some sitting dragons in `public/art/dragons/`: `scripts/paint-asleep.py`, cut from the other pictures of the same dragon
-- what a dragon can wear (cap, flower, wreath, pebbles) in `public/art/dragons/worn/`: `scripts/cut-dressing.py`, cut from the pictures of four of our dragons
+- what a dragon can wear (cap, flower, wreath, pebbles, large horns) in `public/art/dragons/worn/`: `scripts/cut-dressing.py`, cut from the pictures of five of our dragons
 - toys of the mini-games, `public/art/things/toy-*.webp`, and the round number stones `public/art/kit/pebble*.webp`: `scripts/draw-toys.py`
 - things of the dragons' home in `public/art/things/`: `scripts/cut-things.py`; by code, or cut from our own painted backdrops and icons
 - soil, stones and turf of the home: `scripts/paint-soil.py`, `scripts/paint-heap.py`; tufts and pebbles from the generated grounds of the map

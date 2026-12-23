@@ -37,13 +37,13 @@ export function turnsOf({ species }) {
 }
 
 // Horns look as if they were the wearer's own.
-function grown(image, from, to) {
+function grown(image, species) {
     const canvas = document.createElement('canvas');
     [canvas.width, canvas.height] = sizeOf(image);
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(image, 0, 0);
     const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    recolourHorns(pixels.data, from, to);
+    recolourHorns(pixels.data, species);
     ctx.putImageData(pixels, 0, 0);
     return canvas;
 }
@@ -52,9 +52,9 @@ function grown(image, from, to) {
 export function dressingOf(dragon) {
     const thing = wornBy(dragon);
     if (!thing) return Promise.resolve(null);
-    const { of, grows = false } = DRESSING[thing], key = grows ? `${thing} ${dragon.species}` : thing;
+    const { grows = false } = DRESSING[thing], key = grows ? `${thing} ${dragon.species}` : thing;
     return dressing.get(key, () => unpacked(address(`worn/${thing}.webp`))
-        .then((image) => ({ thing, image: grows ? grown(image, of, dragon.species) : image, grows }), () => { dressing.drop(key); return null; }));
+        .then((image) => ({ thing, image: grows ? grown(image, dragon.species) : image, grows }), () => { dressing.drop(key); return null; }));
 }
 
 /** The parts on bones of this dragon's species, for a dragon that moves: a promise of { species, image, rig }, null where there are none. */
