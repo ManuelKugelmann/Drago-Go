@@ -42,6 +42,7 @@ export function individual(dragon, growth = 0.3) {
 }
 
 const OPEN_WINGS = 0.98; // no dragon is drawn wider than this from the front or from behind, and none wider than painted where it fills its picture: the wings and the tail end at the edge
+const ASLEEP_FACE = 0.1; // from here on lies the face of a sleeping dragon (shares of its height from the middle): nothing floats in front of it
 const FROM_AHEAD = 0.62; // how wide its shadow is drawn when it is seen from the front or from behind, a share of its height
 
 const blank = (canvas, width, height) => {
@@ -181,7 +182,7 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
         const up = 1 - frame.squash - DUCK * (1 - Math.abs(frame.flip)) + (standing ? 0 : frame.cell === 'sleep' ? BREATH_ASLEEP : BREATH_UP) * frame.breath;
         const flip = (frame.flip < 0 ? -1 : 1) * (NARROW + (1 - NARROW) * Math.abs(frame.flip));
         if (shadowed && !frame.fly) shadow(ctx, picture, frame, x, floor, ground);
-        const signs = element ? signsAt(element, frame.sign) : null, specks = (behind) => signs && paintSpecks(ctx, signs.filter((one) => one.behind === behind), x, floor - frame.hop * height, height * self.tall, highOf(frame), flip < 0 ? -1 : 1, fills ? ON_MAP : 1);
+        const signs = element ? signsAt(element, frame.sign) : null, specks = (behind) => signs && paintSpecks(ctx, signs.filter((one) => (one.behind || (frame.cell === 'sleep' && one.x > ASLEEP_FACE)) === behind), x, floor - frame.hop * height, height * self.tall, highOf(frame), flip < 0 ? -1 : 1, fills ? ON_MAP : 1);
         specks(true);
         ctx.save();
         ctx.translate(x, floor - frame.hop * height);
