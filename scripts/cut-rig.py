@@ -64,6 +64,65 @@ def with_shadow(picture, arm):
     return np.isin(label, np.unique(label[covered & (label > 0)]))
 
 
+def belly_line(picture, mask):
+    """What was under the mask has skin on its left and belly on its right; the line between them goes on from above to below.
+    -> where the belly is, the whole picture over; None where no such line passes"""
+    ys, xs = np.nonzero(mask)
+    y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
+    solid = ndi.binary_erosion(picture[..., 3] > 250, iterations=8) & ~ndi.binary_dilation(mask, iterations=7)
+    lab = cv2.cvtColor(ndi.gaussian_filter(picture[..., :3], (1.5, 1.5, 0)).astype(np.float32) / 255, cv2.COLOR_RGB2LAB)
+    solid &= lab[..., 0] > 18
+    around = np.zeros_like(solid)
+    around[max(0, y0 - 20):y1 + 70, max(0, (x0 + x1) // 2 - 30):x1 + 90] = True  # not the wing, nor what is painted on the flank
+    _, kind, middle = cv2.kmeans(lab[solid & around], 2, None, (3, 40, 0.3), 4, cv2.KMEANS_PP_CENTERS)
+    far = np.linalg.norm(lab[..., None, :] - middle, axis=3)
+    belly = far.argmin(2) == int(middle[1][0] > middle[0][0])  # the belly is the lighter one
+    sure = solid & (np.abs(far[..., 0] - far[..., 1]) > 0.25 * np.linalg.norm(middle[0] - middle[1]))
+    wide = ndi.binary_opening(belly & (picture[..., 3] > 250), iterations=22)  # a spot or a glowing crack is no belly
+    at = []  # where skin on the left meets belly on the right, row by row
+    for y in range(max(0, y0 - 70), min(len(mask), y1 + 70)):
+        for x in range(max(6, x0 - 60), min(mask.shape[1] - 7, x1 + 90)):
+            if sure[y, x - 6] and sure[y, x + 6] and not belly[y, x - 6] and belly[y, x + 6] and wide[y, x + 6]: at.append((y, x))
+    at = np.array(at, float).reshape(-1, 2)
+    middle_y = (y0 + y1) / 2
+    down, across, chance, best = (at[:, 0] - middle_y) / 100, at[:, 1], np.random.default_rng(1), (0, None)
+    if min((down < 0).sum(), (down >= 0).sum()) < 25: return None
+    for _ in range(3000):  # of many lines that bend a little the one with most of these places on it, above and below
+        three = np.concatenate([chance.choice(np.flatnonzero(down < 0), 1), chance.choice(np.flatnonzero(down >= 0), 1), chance.choice(len(at), 1)])
+        if np.ptp(np.unique(down[three])) < 0.4 or len(np.unique(down[three])) < 3: continue
+        line = np.polyfit(down[three], across[three], 2)
+        if not -16 < line[0] < 3: continue  # bellies bulge to the front
+        on = np.abs(np.polyval(line, down) - across) < 5
+        score = min(on[down < 0].sum(), 60) + min(on[down >= 0].sum(), 60)
+        if score > best[0]: best = (score, on)
+    if best[1] is None: return None
+    line = np.polyfit(down[best[1]], across[best[1]], 2)
+    rows, columns = np.mgrid[:mask.shape[0], :mask.shape[1]]
+    return columns - np.polyval(line, (rows - middle_y) / 100)
+
+
+def skin_and_belly(picture, mask):
+    """As skin_over, with a clear line between skin and belly."""
+    right = belly_line(picture, mask)
+    if right is None: return skin_over(picture, mask)
+    sides = []
+    for side in (right < 0, right >= 0):
+        half = picture.copy()
+        half[..., 3] = np.where(ndi.binary_dilation(side, iterations=1) & (np.abs(right) > 5), picture[..., 3], 0)  # its own colours only
+        rgb, alpha = half[..., :3], half[..., 3]
+        light = rgb.max(2)
+        source = (alpha > 250) & ~ndi.binary_dilation(mask, iterations=5)
+        dark = light < 0.6 * np.median(light[source & ndi.binary_dilation(mask, iterations=45)])
+        source &= ~ndi.binary_dilation(dark & source, iterations=3)
+        near = ndi.distance_transform_edt(~source, return_distances=False, return_indices=True)
+        sides.append(ndi.gaussian_filter(rgb[tuple(near)], (9, 9, 0)))
+    share = np.clip(right / 2.2 + 0.5, 0, 1)[..., None]
+    soft = ndi.gaussian_filter(mask.astype(np.float32), 1.2)[..., None]
+    out = picture.copy()
+    out[..., :3] = picture[..., :3] * (1 - soft) + (sides[0] * (1 - share) + sides[1] * share) * soft
+    return out
+
+
 def without_wing(whole, wing, spec):
     """The dragon as if it had no wing: skin and the line of its back where the wing was."""
     gone = ndi.binary_dilation(wing > 0.02, iterations=5)
@@ -327,7 +386,7 @@ def bake(job):
     body = without_wing(whole, wing, spec)
     label, _ = ndi.label(body[..., 3] > 30)
     body[..., 3] *= label == np.argmax(np.bincount(label.ravel())[1:]) + 1  # no crumbs of the wing's outline
-    if own: body = skin_over(body, with_shadow(body, arm[..., 3]))
+    if own: body = skin_and_belly(body, with_shadow(body, arm[..., 3]))
     for spot in spec.get('erase', []): body = skin_over(body, mask_of(spot, wing.shape) > 0.5, lines_too=True)
     hole, iris = eye_outline(base, shut, by_hand, spec.get('eye')), spec['iris']
     changed = np.abs(np.asarray(base.convert('RGB')).astype(np.float32) - np.asarray(shut.convert('RGB')).astype(np.float32)).max(2) > 45
