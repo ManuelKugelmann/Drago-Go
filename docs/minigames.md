@@ -18,6 +18,8 @@ workstream table of [`briefing.md`](briefing.md).
   mean the same carry `also` (`src/data/words.js`, `english.js`). "der, die oder das" is asked only of `ARTICLE_NOUNS`.
 - After a miss the child sees what was right and why, and the next task waits (`pause()` in `src/pause.js`: 3.2 s or a tap).
 - The number to reach is said at the start ("Schaffst du 8 von 10?") and again at the end.
+- Everything works without a network: a file a game fetches by itself (JSON, sound) has to be named in `globPatterns`
+  in `vite.config.js`; scripts, styles, pictures and fonts are in the package anyway.
 
 ## Contract – `src/games/games.js`
 
@@ -189,6 +191,8 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   or to loose knots that hold only as part of a triangle. Then the child's own dragon rolls over it with its cart.
   Planks bend, wood turns yellow and red with its load. If it gives way the dragon splashes, laughs and flies
   back; the bridge is whole again, the weak place is marked and the same bridge is improved.
+  - *Low, wide window* (a phone on its side): one row of planks at the foot, bubble and sum in one row at the top;
+    the name is hidden there.
   - *Two verdicts, never mixed*: the sum decides whether the deck is closed, the physics whether it holds.
   - *Levels* (13) and rounds as data in `src/data/builder.js`. The grade sets what a cell is worth and how it is
     written: plain numbers, tasks of the grade (`mathsTask`), decimals from grade 6. English and Italian dragons
