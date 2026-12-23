@@ -151,6 +151,8 @@
 .encounter-choices[hidden] { display: none; }
 .encounter-choices button:disabled { opacity: 0.45; }
 .encounter-choices button.right, .encounter-entry.right { outline: 3px solid #5fd08f; outline-offset: 2px; }
+.encounter-choices button.right { border-image: var(--frame-main-good); background: #a9d67c padding-box; }
+.encounter-entry.right { border-image: var(--frame-key-good); background: #b5dc9a padding-box; }
 @media (max-height: 600px) {
     .encounter-task { gap: 5px; padding-top: 6px; }
     .encounter-entry { font-size: 26px; line-height: 32px; }
