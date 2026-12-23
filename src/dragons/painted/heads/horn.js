@@ -1,12 +1,12 @@
-// A horn, drawn: matt like real horn, bone or slate, dark where it leaves the skin and worn pale at the tip. The skin rises a little round its root.
+// A horn, drawn: matt like real horn, bone or slate, worn pale at the tip. It has no lower edge: the skin runs up its first fifth and turns into horn there, between small scales.
 import { INK, css, mix, shadow, stroke, trace, way } from './brush.js';
 
 const STEPS = 28;
 
-/** The middle line of a horn and how thick it is. bend: degrees it turns on its way to the tip. -> [{ x, y, across: [x, y], half }] */
-export function spineOf({ at: [x, y], turn, long, wide, bend = 0 }) {
+/** The middle line of a horn and how thick it is. bend: degrees it turns on its way to the tip. blunt: 0 pointed .. 1 round, as on young ones. -> [{ x, y, across: [x, y], half }] */
+export function spineOf({ at: [x, y], turn, long, wide, bend = 0, blunt = 0 }) {
     return Array.from({ length: STEPS + 1 }, (_, i) => {
-        const t = i / STEPS, [dx, dy] = way(turn + bend * t), one = { x, y, across: [dy, -dx], half: (wide / 2) * (1 - t) ** 0.7 * (1 + 0.06 * Math.sin(Math.PI * Math.min(1, t * 2.4))) };
+        const t = i / STEPS, [dx, dy] = way(turn + bend * t), one = { x, y, across: [dy, -dx], half: (wide / 2) * (1 - t) ** (0.7 - 0.24 * blunt) * (1 + 0.06 * Math.sin(Math.PI * Math.min(1, t * 2.4))) };
         x += (dx * long) / STEPS;
         y += (dy * long) / STEPS;
         return one;
@@ -55,19 +55,28 @@ const GRAINS = {
 /** how: { at, turn, long, wide, bend, grain, tines: [{ t, turn, long, wide }], hidden: its root is behind the head }. head: place.js. colours: { skin, shade, root, dark, horn, light }. ink: px of the outline. */
 export function horn(ctx, how, head, colours, ink) {
     const { grain = 'grooved', hidden = false, tines = [], bend = 0 } = how, { skin, shade, root, dark, horn: mid, light } = colours, spine = spineOf(how), foot = spine[0], tip = spine.at(-1), lean = Math.atan2(foot.across[1], foot.across[0]), half = foot.half;
-    if (!hidden) shadow(ctx, head, at(foot, 0.15, -half * 0.3), half * 1.9, half * 1.25, lean, mix(shade, INK, 0.25), 0.55);
+    if (!hidden) shadow(ctx, head, at(foot, 0.15, -half * 0.3), half * 1.9, half * 1.25, lean, mix(shade, INK, 0.2), 0.34);
     for (const { t, turn, long, wide, bend: own = bend * 0.4 } of tines) { // branches first, the stem lies over their roots
         const one = spine[Math.round(t * STEPS)];
         horn(ctx, { at: [one.x, one.y], turn: how.turn + bend * t + turn, long: long * how.long, wide: wide * how.wide, bend: own, grain, hidden: true }, head, colours, ink);
     }
-    const base = hidden ? [] : [at(foot, 0.86, -half * 0.3), at(foot, 0.45, -half * 0.52), at(foot, -0.45, -half * 0.52), at(foot, -0.86, -half * 0.3)], shape = [...along(spine, -1), ...along(spine, 1).toReversed(), ...base];
+    // its foot widens into the head like a tree into the ground
+    const flare = (side) => [at(foot, side * 1.75, -half * 0.62), at(foot, side * 1.3, -half * 0.42), at(foot, side * 1.06, -half * 0.08)], open = hidden ? 0 : 2, left = [...(hidden ? [] : flare(-1)), ...along(spine, -1).slice(open)], right = [...(hidden ? [] : flare(1)), ...along(spine, 1).slice(open)];
+    const shape = [...left, ...right.toReversed(), ...(hidden ? [] : [at(foot, 0, -half * 0.8)])];
     ctx.save();
     trace(ctx, shape, true);
     ctx.clip();
-    const tone = ctx.createLinearGradient(...at(foot, 0, -half * 0.5), tip.x, tip.y);
-    for (const [t, colour] of [[0, root], [0.13, mix(root, dark, 0.7)], [0.34, mid], [0.72, mix(mid, light, 0.55)], [1, light]]) tone.addColorStop(t, css(colour));
+    const up = (share) => at(foot, 0, share * how.long), tone = ctx.createLinearGradient(...(hidden ? up(0) : at(foot, 0, -half * 0.7)), tip.x, tip.y), start = hidden ? 0 : (half * 0.7) / (how.long + half * 0.7);
+    if (!hidden) for (const [t, colour, alpha] of [[0, skin, 0], [start * 0.75, skin, 1], [start + 0.05, mix(skin, shade, 0.25), 1]]) tone.addColorStop(t, css(colour, alpha));
+    for (const [t, colour] of [[hidden ? 0 : 0.17, mix(root, dark, 0.7)], [0.36, mid], [0.72, mix(mid, light, 0.55)], [1, light]]) tone.addColorStop(start + (1 - start) * t, css(colour));
     ctx.fillStyle = tone;
     ctx.fill();
+    ctx.save();
+    if (!hidden) { // what makes it horn begins where the skin ends
+        ctx.beginPath();
+        for (const [side, share] of [[-2.5, 0.15], [-0.6, 0.12], [0, 0.17], [0.6, 0.12], [2.5, 0.15], [2.5, 1.6], [-2.5, 1.6]]) ctx.lineTo(...at(foot, side * (share > 1 ? 4 : 1), share * how.long));
+        ctx.clip();
+    }
     GRAINS[grain](ctx, spine, colours, ink);
     // light from the upper left: one soft shade along the other side, a dull shine along this one
     const lit = -foot.across[0] - foot.across[1] > 0 ? 1 : -1;
@@ -80,20 +89,31 @@ export function horn(ctx, how, head, colours, ink) {
     ctx.fillStyle = css(mix(light, [255, 250, 240], 0.3), 0.38);
     ctx.fill();
     ctx.restore();
-    trace(ctx, [...along(spine, -1), ...along(spine, 1).toReversed()]);
-    stroke(ctx, css(INK), ink);
-    if (hidden) return;
-    // the skin rises round the root: a roll, light above, its own shade below, running out into the head on both sides
-    const roll = [-1.5, -1.12, -0.6, 0, 0.6, 1.12, 1.5].map((side) => [side, 0.18 - 0.62 * Math.sqrt(Math.max(0, 1 - (side / 1.45) ** 2))]), upper = roll.map(([side, up]) => at(foot, side, up * half)), lower = roll.map(([side, up]) => at(foot, side, up * half - half * 0.42 * Math.max(0, 1 - (side / 1.5) ** 2)));
-    trace(ctx, [...upper, ...lower.toReversed()], true);
-    const lift = ctx.createLinearGradient(...at(foot, 0, -half * 0.4), ...at(foot, 0, -half * 0.95));
-    lift.addColorStop(0, css(mix(skin, [255, 252, 240], 0.22)));
-    lift.addColorStop(0.55, css(skin));
-    lift.addColorStop(1, css(mix(skin, shade, 0.55)));
-    ctx.fillStyle = lift;
-    ctx.fill();
-    trace(ctx, upper.slice(1, -1));
-    stroke(ctx, css(mix(INK, root, 0.25)), ink * 0.8);
-    trace(ctx, lower.slice(2, -2));
-    stroke(ctx, css(mix(shade, INK, 0.2), 0.5), ink * 0.55);
+    ctx.restore();
+    const rim = ctx.createLinearGradient(...at(foot, 0, -half * 0.5), ...at(foot, 0, half * 0.35)); // the outline fades into the skin
+    rim.addColorStop(0, css(INK, hidden ? 1 : 0));
+    rim.addColorStop(0.45, css(mix(INK, shade, hidden ? 0 : 0.3), hidden ? 1 : 0.75));
+    rim.addColorStop(1, css(INK));
+    trace(ctx, [...left, ...right.toReversed()]);
+    stroke(ctx, rim, ink);
+    if (!hidden) scales(ctx, foot, half, how.long, colours, ink);
+}
+
+// Small scales where skin turns into horn: the lower ones still skin, the upper ones nearly horn, none in a row.
+const SCALES = [[-0.62, 0.02, 0.3], [0.58, 0.05, 0.32], [-0.02, -0.02, 0.34], [-0.34, 0.24, 0.29], [0.28, 0.27, 0.3], [-0.72, 0.36, 0.22], [0.74, 0.4, 0.22], [0, 0.5, 0.25]]; // across, up, size: shares of half its width
+function scales(ctx, foot, half, long, { skin, shade, dark }, ink) {
+    const high = (long * 0.17) / half / 0.55;
+    for (const [side, up, size] of SCALES.toReversed()) {
+        const at_ = (x, y) => at(foot, side + x * size, (up * high + y * size) * half), colour = mix(skin, dark, 0.12 + up * 0.85), tone = ctx.createLinearGradient(...at_(0, 1), ...at_(0, -1));
+        ctx.beginPath();
+        ctx.moveTo(...at_(-1, 0.45));
+        ctx.quadraticCurveTo(...at_(-0.95, -0.75), ...at_(0, -0.95));
+        ctx.quadraticCurveTo(...at_(0.95, -0.75), ...at_(1, 0.45));
+        tone.addColorStop(0, css(mix(colour, shade, 0.35), 0));
+        tone.addColorStop(0.45, css(colour, 0.85));
+        tone.addColorStop(1, css(mix(colour, [255, 252, 240], 0.22)));
+        ctx.fillStyle = tone;
+        ctx.fill();
+        stroke(ctx, css(mix(shade, INK, 0.3 + 0.3 * up), 0.5 + 0.3 * up), ink * 0.48);
+    }
 }
