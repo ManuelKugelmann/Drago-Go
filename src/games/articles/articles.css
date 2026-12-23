@@ -15,7 +15,7 @@
     background: rgb(255 255 255 / 0.15);
 }
 
-.sort-dots span.right { background: #5fd08f; }
+.sort-dots span.right { background: #8fae5d; }
 .sort-dots span.wrong { background: var(--muted, #9fbcc2); }
 
 .sort-word {

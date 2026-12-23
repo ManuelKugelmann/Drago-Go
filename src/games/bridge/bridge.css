@@ -79,7 +79,7 @@
     font-weight: 700;
 }
 
-.bridge-place.filled { border-color: #5fd08f; }
+.bridge-place.filled { border-color: #8fae5d; }
 
 /* a letter that stands there from the start: no line to write on */
 .bridge-place.given { border-color: transparent; }

@@ -15,7 +15,7 @@
     background: rgb(255 255 255 / 0.15);
 }
 
-.sentence-dots span.right { background: #5fd08f; }
+.sentence-dots span.right { background: #8fae5d; }
 .sentence-dots span.shown { background: var(--muted, #9fbcc2); }
 
 .sentence-meaning {

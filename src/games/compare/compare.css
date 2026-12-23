@@ -15,7 +15,7 @@
     background: rgb(255 255 255 / 0.15);
 }
 
-.compare-dots span.right { background: #5fd08f; }
+.compare-dots span.right { background: #8fae5d; }
 .compare-dots span.wrong { background: var(--muted, #9fbcc2); }
 
 .compare-term {

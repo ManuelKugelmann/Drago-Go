@@ -8,7 +8,7 @@
 
 .path-dots { display: flex; gap: 6px; }
 .path-dots span { width: 12px; height: 12px; border-radius: 50%; background: rgb(255 255 255 / 0.15); }
-.path-dots span.right { background: #5fd08f; }
+.path-dots span.right { background: #8fae5d; }
 .path-dots span.wrong { background: var(--muted, #9fbcc2); }
 
 .path-ask { margin: 0; font-size: clamp(18px, 5.2vw, 22px); font-weight: 700; text-shadow: var(--rim); }
