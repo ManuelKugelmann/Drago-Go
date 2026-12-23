@@ -5,7 +5,8 @@ import { TALL, betweenFrames, frameFor, hang } from '../src/encounter/frame.js';
 import { begin, next } from '../src/encounter/roam.js';
 import { hopAt, secondsOf } from '../src/encounter/way.js';
 import { facingOn } from '../src/scene3d/facing.js';
-import { MEETING_LINES } from '../src/data/meetings.js';
+import { existsSync } from 'node:fs';
+import { MEETING_LINES, PLACES } from '../src/data/meetings.js';
 
 const chances = (...values) => () => values.shift() ?? 0.5;
 const SOME = [0, 0.1, 0.29, 0.31, 0.5, 0.59, 0.61, 0.8, 0.99];
@@ -89,6 +90,16 @@ test('the flat painting covers every screen, with its ground under the feet', ()
             const feet = height * share, at = hang({ width, height, feet, floor });
             assert.ok(at.left <= 0 && at.left + at.width >= width && at.top <= 0 && at.top + at.height >= height, `${width}x${height}: a gap`);
             assert.ok((feet - at.top) / at.height > floor, 'it stands in the air');
+        }
+    }
+});
+
+test('whatever stands in a meeting place has a picture and exactly one way to say where it stands', () => {
+    for (const [place, { hides, cards }] of Object.entries(PLACES)) {
+        for (const card of [...hides, ...cards]) {
+            assert.ok(existsSync(new URL(`../public/art/${card.art}.webp`, import.meta.url)), `${place}: ${card.art}`);
+            assert.equal(['x', 'side', 'seam'].filter((key) => key in card).length, 1, `${place}: ${card.art}`);
+            for (const key of ['side', 'seam']) if (key in card) assert.equal(Math.abs(card[key]), 1, `${place}: ${card.art}`);
         }
     }
 });
