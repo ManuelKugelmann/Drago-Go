@@ -7,7 +7,7 @@ import { preparePlants } from './art.js';
 import { prepareGround } from './ground.js';
 import { prepareBackdrop, drawBackdrop } from './backdrop.js';
 import { prepareGate, prepareBoards, ARCH, GATE_WIDE, GATE_TALL } from './gates.js';
-import { prepareFlier, drawFlier } from './flier.js';
+import { prepareFlier, drawFlier, paintOne } from './flier.js';
 import { prepareEffects, cheer, soften, catchSpark, drawWind, drawBits } from './effects.js';
 import { createView, follow, layOut, project, drawGround, drawStanding, BEHIND } from './course.js';
 import { laneX, LANE } from './track.js';
@@ -33,7 +33,7 @@ export async function createScene(friend, random) {
     return {
         land, levels, plants, friend, company: company(friend, random), view: createView(), effects: prepareEffects(),
         gate: prepareGate(land, 1024), finish: prepareGate(land, 1024, true),
-        backdrop: null, own: null, others: null, quality: 1, top: 0,
+        backdrop: null, own: null, others: null, fliers: [], quality: 1, top: 0,
         boards: null, time: 0, roll: 0, rollWay: 1, wind: 0, beat: 0,
         actors: [],
     };
@@ -50,8 +50,11 @@ export function resizeScene(scene, canvas, top) {
     // painted once for this size; a lower quality later on only copies them smaller
     scene.backdrop = prepareBackdrop(scene.land, width, horizon, Math.min(1.5, view.ratio));
     const span = ((SPAN * view.focus) / BEHIND) * view.ratio;
-    scene.own = prepareFlier(scene.friend, Math.min(360, span), [-1, -0.5, 0, 0.5, 1]);
-    scene.others = scene.company.map((dragon) => prepareFlier(dragon, Math.min(170, span * 0.5), [0]));
+    // the dragons are baked for a span; a size that asks for the same span keeps them (a keyboard that opens, a bar that hides)
+    const own = Math.min(360, span), other = Math.min(170, span * 0.5);
+    if (scene.own?.span !== own) scene.own = prepareFlier(scene.friend, own, [-1, -0.5, 0, 0.5, 1]);
+    if (scene.others?.[0].span !== other) scene.others = scene.company.map((dragon) => prepareFlier(dragon, other, [0]));
+    scene.fliers = [scene.own, ...scene.others];
     scene.boards = null;
 }
 
@@ -105,13 +108,14 @@ function drawOwn(ctx, scene, run, dt) {
         }
         ctx.globalAlpha = 1;
     }
-    // it glides with spread wings and beats them now and then; with the wind behind it, more
-    scene.beat += dt * (0.42 + 1.5 * scene.wind + (run.cloud > 0 ? 0.8 : 0));
+    // it beats its wings all the way, faster with the wind behind it and in a cloud
+    scene.beat += dt * (1 + 1.1 * scene.wind + (run.cloud > 0 ? 0.6 : 0));
     scene.roll = Math.max(0, scene.roll - dt);
     const t = 1 - scene.roll / ROLL, turn = scene.roll > 0 ? scene.rollWay * TAU * t * t * (3 - 2 * t) : 0;
-    const bob = Math.sin(scene.time * 2.1) * 2.4 + (run.cloud > 0 ? Math.sin(scene.time * 17) * 1.4 : 0);
+    // every beat lifts it a little, and it dips into a change of lanes
+    const bob = Math.sin(scene.time * 2.1) * 1.6 - Math.sin(scene.beat * TAU) * 0.016 * span + Math.abs(run.lean) * 0.045 * span + (run.cloud > 0 ? Math.sin(scene.time * 17) * 1.4 : 0);
     drawBits(ctx, effects, dt, true);
-    drawFlier(ctx, scene.own, x, y + bob, span, scene.beat, run.lean * 1.15, run.lean * 0.4 + turn);
+    drawFlier(ctx, scene.own, x, y + bob, span * (1 + 0.05 * Math.abs(run.lean)), scene.beat, run.lean * 1.15, run.lean * 0.4 + turn, dt);
 }
 
 function drawRival(ctx, scene, run, i) {
@@ -124,7 +128,7 @@ function drawRival(ctx, scene, run, i) {
     if (ctx.globalAlpha <= 0) return;
     ctx.drawImage(scene.effects.shadow, spot.x - span * 0.42, spot.y - span * 0.09, span * 0.84, span * 0.18);
     ctx.globalAlpha /= 0.75;
-    drawFlier(ctx, scene.others[i], spot.x, spot.y - up * spot.scale, span, scene.time * 0.55 + i * 0.3, 0, Math.sin(scene.time * 0.8 + i * 2 + 1.5) * 0.14);
+    drawFlier(ctx, scene.others[i], spot.x, spot.y - up * spot.scale, span, scene.time * (0.8 + 0.07 * i) + i * 0.37, 0, Math.sin(scene.time * 0.8 + i * 2 + 1.5) * 0.14);
     ctx.globalAlpha = 1;
 }
 
@@ -237,6 +241,7 @@ export function drawScene(ctx, scene, run, dt) {
     scene.time += dt;
     follow(view, run, dt);
     layOut(view, run.track);
+    paintOne(scene.fliers);
     ctx.setTransform(view.ratio, 0, 0, view.ratio, 0, 0);
     drawBackdrop(ctx, backdrop, view.width, view.turned, Math.max(0, Math.min(38, view.skyline - view.horizon)), scene.time);
     drawGround(ctx, view, scene.levels, land.haze);

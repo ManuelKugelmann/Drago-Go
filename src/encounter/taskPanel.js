@@ -1,6 +1,7 @@
 // The task a dragon asks where it is met: a question with answers to tap, or with a number pad.
 import { check, newTask, remembered } from '../tasks/tasks.js';
 import { asked, closed } from '../storage/learned.js';
+import { kitMark } from '../kit/kit.js';
 
 const MAX_DIGITS = 5;
 
@@ -22,7 +23,7 @@ export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
             ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button" data-key="${n}">${n}</button>`).join('')}
             <button type="button" data-key="back" class="secondary" aria-label="Löschen">⌫</button>
             <button type="button" data-key="0">0</button>
-            <button type="button" data-key="ok" aria-label="Fertig">✓</button>
+            <button type="button" data-key="ok" aria-label="Fertig">${kitMark('tick', '✓')}</button>
         </div>`;
     const $ = (selector) => node.querySelector(selector);
     let task = null, recent = [], entry = '', locked = false;

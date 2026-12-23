@@ -8,19 +8,19 @@
 
 .players-entry {
     min-height: 52px;
-    border: 3px solid transparent;
+    border: 3px solid var(--ink);
     border-radius: 20px;
-    background: var(--surface, #123a4a);
-    color: var(--text, #f3f7f4);
+    background: var(--paper) padding-box;
+    color: var(--ink);
     font-size: 20px;
     font-weight: 700;
+    border-image: var(--frame-key);
 }
 
 /* the one who is playing */
 .players-entry[aria-pressed='true'] {
-    border-color: var(--accent, #ffb347);
-    background: var(--accent, #ffb347);
-    color: var(--accent-text, #2a1a00);
+    background: var(--accent) padding-box;
+    border-image: var(--frame-key-pick);
 }
 
 .players-panel > .players-keep {

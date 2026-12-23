@@ -33,8 +33,9 @@
     margin: 0;
     padding: 5px 16px 6px;
     border: 2.5px solid #3a2418;
+    border-image: url(/art/kit/board.webp) 60 fill / 15px / 1px;
     border-radius: 12px;
-    background: linear-gradient(#e3b278, #c98d50);
+    background: linear-gradient(#e3b278, #c98d50) padding-box;
     color: #3a2418;
     font-size: clamp(19px, 5.8vw, 25px);
     font-weight: 800;
@@ -45,7 +46,7 @@
 /* four planks with three-digit lengths */
 .builder-sum.builder-long { font-size: 17px; }
 
-.builder-sum.builder-done { background: linear-gradient(#ffe08a, #f3b53c); }
+.builder-sum.builder-done { border-image-source: url(/art/kit/key-pick.webp); background: linear-gradient(#ffe08a, #f3b53c) padding-box; }
 
 /* one small arch for every bridge of the round */
 .builder-dots { display: flex; gap: 5px; padding: 3px 8px 3px; border-radius: 9px; background: rgb(18 58 74 / 0.55); }
@@ -67,13 +68,15 @@
     min-height: 54px;
     padding: 0;
     border: 2.5px solid #3a2418;
+    border-image: var(--frame-main);
     border-radius: 18px;
+    background-clip: padding-box;
     font-size: 23px;
     font-weight: 800;
     transition: opacity 0.25s 0.5s; /* comes back when the pile has slid in */
 }
 
-.builder-go.builder-early { background: #d9cdb0; color: #7d6b52; }
+.builder-go.builder-early { border-image: var(--frame-key-dim); background: #d9cdb0 padding-box; color: #6a5a44; }
 .builder-go[hidden] { display: block !important; visibility: hidden; opacity: 0; transition: none; } /* keeps its place, so the site stays where it is */
 
 /* What the dragon says stands in a bubble: the sky behind it is bright. */
@@ -84,12 +87,14 @@
     max-width: 330px;
     padding: 6px 14px;
     border: 2.5px solid #3a2418;
+    border-image: url(/art/kit/paper.webp) 60 fill / 16px / 1px;
     border-radius: 18px;
-    background: #fff7e2;
+    background: #fff7e2 padding-box;
     color: #3a2418;
     font-size: clamp(15px, 4.4vw, 18px);
     font-weight: 600;
     line-height: 1.25;
+    text-shadow: none;
 }
 
 .game:has(.builder) .game-head { text-shadow: 0 1px 4px rgb(10 40 55 / 0.7); }

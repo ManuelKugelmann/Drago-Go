@@ -1,4 +1,5 @@
 // The dial of the "Uhrenturm": its two hands, and a pale second pair that keeps what the child had set.
+import { artPath } from '../../art.js';
 import { handAngles, inDialDigits, shortTurn } from './rules.js';
 
 const HANDS = `
@@ -6,6 +7,7 @@ const HANDS = `
     <line class="clock-minute" y1="14" y2="-82" stroke="#c53a2c" stroke-width="6" stroke-linecap="round"/>`;
 const FACE = `<svg class="clock-face" viewBox="-110 -110 220 220" role="img">
     <circle r="106" fill="#6e4726"/><circle r="98" fill="#fff7e2"/>
+    <image href="${artPath('kit/dial')}" x="-108" y="-108" width="216" height="216"/>
     ${Array.from({ length: 60 }, (_, i) => `<line y1="-96" y2="${i % 5 ? -91 : -86}" stroke="#3a2418" stroke-width="${i % 5 ? 1 : 3}" transform="rotate(${i * 6})"/>`).join('')}
     ${Array.from({ length: 12 }, (_, i) => { const a = ((i + 1) * 30 * Math.PI) / 180; return `<text x="${(Math.sin(a) * 72).toFixed(1)}" y="${(-Math.cos(a) * 72 + 7).toFixed(1)}" text-anchor="middle" font-size="20" font-weight="700" fill="#3a2418">${i + 1}</text>`; }).join('')}
     <g class="clock-ghost">${HANDS}</g>

@@ -37,7 +37,7 @@
 }
 
 .ride-row { font-size: clamp(24px, 7vw, 32px); }
-.ride-example { color: var(--muted, #9fbcc2); font-variant-numeric: tabular-nums; }
+.ride-example { color: var(--text); font-variant-numeric: tabular-nums; }
 
 .ride-how {
     margin: 0;

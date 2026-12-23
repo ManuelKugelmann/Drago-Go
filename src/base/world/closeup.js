@@ -2,8 +2,11 @@
 // something in a bubble and shows what it would like in wish bubbles. What a wish does is up to the caller.
 import './world.css';
 import { mountDragon } from '../../dragons/canvas.js';
+import { lighten } from '../../fidelity.js';
 import { createPacer } from '../../games/pace.js';
+import { createPace } from '../../scene3d/pace.js';
 import { element } from '../dom.js';
+import { isLow } from '../../encounter/frame.js';
 import { conditionRow } from '../condition.js';
 import { growthBar } from '../growthBar.js';
 import { fitWords, wishBubbles } from './bubbles.js';
@@ -59,13 +62,27 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
         // over its head and below its feet, but never under the way out and never off a small screen
         fitWords(row);
         const top = out.offsetTop + out.offsetHeight + EDGE;
+        const low = isLow(node.clientWidth, node.clientHeight);
+        node.classList.toggle('world-low', low);
+        if (low) { // a phone on its side: the bubble before it, the wishes behind it
+            const beside = height * 0.75, middle = (each) => `${Math.max(EDGE, (node.clientHeight - each.offsetHeight) / 2)}px`;
+            bubble.style.width = `${Math.min(300, x - beside - out.offsetLeft - out.offsetWidth - EDGE)}px`;
+            bubble.style.left = `${x - beside - bubble.offsetWidth / 2}px`;
+            row.style.left = `${x + beside}px`;
+            fitWords(row);
+            bubble.style.top = middle(bubble);
+            row.style.top = middle(row);
+            return;
+        }
+        bubble.style.width = bubble.style.left = row.style.left = '';
         bubble.style.top = `${Math.max(top, y - height - 12 - bubble.offsetHeight)}px`;
         row.style.top = `${Math.min(y + 14, node.clientHeight - row.offsetHeight - EDGE)}px`;
     };
-    const pacer = createPacer();
+    const pacer = createPacer(), pace = createPace();
     const tick = (now) => {
         frame = requestAnimationFrame(tick);
         if (pacer.due(now, PICTURE_GAP) === null) return;
+        if (pace.add(now - last)) lighten();
         const seconds = Math.min(0.1, (now - last) / 1000);
         last = now;
         const goal = way > 0 ? 1 : 0;

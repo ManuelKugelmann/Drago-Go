@@ -80,8 +80,10 @@ function program(gl, vertex, fragment) {
     }
     gl.linkProgram(made);
     if (!gl.getProgramParameter(made, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(made));
-    const uniform = (name) => gl.getUniformLocation(made, name);
-    return { made, uniform, attribute: (name) => gl.getAttribLocation(made, name) };
+    // asked for once: the answer makes the graphics card and the page wait for each other
+    const places = new Map();
+    const kept = (name, ask) => { if (!places.has(name)) places.set(name, ask()); return places.get(name); };
+    return { made, uniform: (name) => kept(name, () => gl.getUniformLocation(made, name)), attribute: (name) => kept(name, () => gl.getAttribLocation(made, name)) };
 }
 
 /**
