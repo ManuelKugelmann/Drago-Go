@@ -11,7 +11,7 @@ const key = ([row, index]) => `${row}-${index}`;
 
 export const options = { grows: true };
 
-export function start(stage, { grade, random, say, glad, watch, finish, teach }) {
+export function start(stage, { grade, random, say, glad, nod, watch, finish, teach }) {
     const pyramid = newPyramid({ grade, random });
     const known = new Set(pyramid.given.map(key));
     let selected = null;
@@ -79,10 +79,10 @@ export function start(stage, { grade, random, say, glad, watch, finish, teach })
         element.classList.add('solved');
         element.disabled = true;
         right(element);
-        glad();
         const next = nextBrick(pyramid.size, known);
         select(next);
-        if (next) return say('Richtig!');
+        if (next) { nod(); return say('Richtig!'); }
+        glad();
         [...wall.querySelectorAll('.pyramid-brick')].reverse().forEach((brick, index) => hop(brick, { delay: 250 + index * 45 })); // the whole wall, from the ground up
         say('Richtig! Die Mauer ist fertig.');
         setTimeout(() => { if (screen.isConnected) finish(true); }, LAST_SEEN);
