@@ -23,6 +23,7 @@ const RESIZE_SECONDS = 0.4;
 const PEEP = { seconds: 3.4, deep: 0.55 }; // how it bobs up and down behind something, world units
 const BEHIND = 0.3, ASIDE = 0.35; // where it hides, seen from the thing
 const WIDEST = 5; // a wider window does not make the eye move farther, world units
+const RUNS_OUT = 0.09; // of its height: so far up a bush or a rock runs out into the ground it stands in
 const HAZE = { from: -4, most: 0.35 }; // far things are paler
 
 const loadPicture = (name) => unpacked(artPath(name)).catch(() => null);
@@ -78,7 +79,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             const x = card.seam ? card.seam * (wide / 2) * reach : card.side ? (card.side < 0 ? window.left : window.right) * reach - card.side * width * 0.3 : card.x;
             const pale = card.z < HAZE.from ? Math.min(HAZE.most, (HAZE.from - card.z) * 0.08) : 0;
             stage.sheet(`shadow${index}`, { at: [x, 0, card.z - 0.02], width: width * 1.05, height: 0.36, below: 0.5, picture: shadow, onTop: true });
-            stage.sheet(`card${index}`, { at: [x, 0, card.z], width, height: card.height, below: card.below ?? 0.03, picture, onTop: true, haze: [...air, pale] });
+            stage.sheet(`card${index}`, { at: [x, 0, card.z], width, height: card.height, below: card.below ?? 0.03, picture, onTop: true, haze: [...air, pale], foot: card.height * RUNS_OUT, tufts: place.tufts });
         }
     }
 

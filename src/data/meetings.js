@@ -12,7 +12,7 @@ export const STAGE = {
 };
 
 // hides: two things to hide behind (left, right). cards: what else stands there. flat: what stands there only while the painting has no depth of
-// its own (public/art/deep/).
+// its own (public/art/deep/). tufts: things run out into the ground in tufts, as in grass; else softly.
 // art: picture in public/art/, x and z of its foot, height. below: how much of it, as a share, lies lower than the floor. side: -1 or 1 instead of x – it stands at that edge of the screen.
 const tuft = (side, art = 'encounter/grass', height = 0.8) => ({ art, side, z: 2.2, height });
 // On a wide screen the painting goes on mirrored. seam: -1 or 1 instead of x – it stands on the left or right line where that begins and hides
@@ -23,16 +23,19 @@ const byFeet = (x, art = 'encounter/grass', height = 0.3) => ({ art, x, z: 0.22,
 const stone = (x, z, height) => ({ art: 'encounter/stone-flat', x, z, height, below: 0.62 }); // to stand on
 export const PLACES = {
     forest: {
+        tufts: true,
         hides: [{ art: 'encounter/bush', x: -1.2, z: -2.4, height: 1.55 }, { art: 'encounter/rock', x: 1.25, z: -3, height: 1.75 }],
         cards: [tuft(-1), tuft(1, 'garden/plant-3', 1.2), byFeet(-0.5, 'encounter/grass', 0.36), byFeet(0.16, 'encounter/rock', 0.2)],
         flat: [seam(-1, 'encounter/bush', 0.6, 1.1), seam(-1, 'encounter/rock', 2.6, 0.75), seam(1, 'encounter/bush', 0.2, 1.3), seam(1, 'garden/plant-3', 2.4, 1.2), { art: 'sprites/tree-oak', x: -2.6, z: -6.5, height: 6 }, { art: 'sprites/tree-fir', x: 2.5, z: -5.6, height: 6.4 }, { art: 'sprites/tree-linden', x: 4.6, z: -8, height: 6 }, { art: 'sprites/tree-spruce', x: -5, z: -7.5, height: 6 }],
     },
     meadow: {
+        tufts: true,
         hides: [{ art: 'encounter/haystack', x: -1.2, z: -2.4, height: 1.75 }, { art: 'encounter/berry-bush', x: 1.25, z: -3, height: 1.65 }],
         cards: [tuft(-1, 'garden/plant-2', 1.2), tuft(1, 'encounter/flowers'), byFeet(-0.44, 'encounter/flowers', 0.34), byFeet(0.18, 'encounter/grass', 0.28)],
         flat: [{ art: 'sprites/tree-apple', x: 2.7, z: -6.5, height: 5.4 }, { art: 'sprites/tree-blossom', x: -4.4, z: -8, height: 5.4 }],
     },
     water: {
+        tufts: true,
         hides: [{ art: 'encounter/reeds', x: -1.2, z: -2.2, height: 2.1 }, { art: 'encounter/rock', x: 1.25, z: -2.8, height: 1.75 }],
         cards: [stone(0, -0.1, 0.75), stone(0.7, -7.6, 0.75), tuft(-1, 'encounter/reeds', 1.2), tuft(1, 'encounter/reeds', 1), byFeet(-0.72, 'encounter/reeds', 0.62)],
         flat: [seam(-1, 'encounter/reeds', 0.8, 1.5), seam(-1, 'encounter/reeds', 2.8, 1.1), { art: 'sprites/tree-poplar', x: -3.2, z: -7, height: 6 }],
@@ -45,7 +48,7 @@ export const PLACES = {
     fire: {
         light: { night: [0.8, 0.66, 0.84] }, // the lava glows by itself
         hides: [{ art: 'encounter/rock-fire', x: -1.2, z: -2.4, height: 1.7 }, { art: 'encounter/spikes-fire', x: 1.25, z: -3, height: 2 }],
-        cards: [tuft(1, 'encounter/rock-fire', 0.6), byFeet(-0.46, 'encounter/rock-fire', 0.24), byFeet(0.2, 'encounter/spikes-fire', 0.26)],
+        cards: [tuft(1, 'encounter/rock-fire', 0.6), byFeet(-0.46, 'encounter/rock-fire', 0.24), byFeet(0.2, 'encounter/rock-fire', 0.18)],
         flat: [seam(-1, 'encounter/spikes-fire', -0.4, 1.4), seam(-1, 'encounter/rock-fire', 1.8, 0.9), seam(1, 'encounter/rock-fire', 0.4, 1.1), seam(1, 'encounter/spikes-fire', 2.2, 0.9), { art: 'encounter/spikes-fire', x: -3, z: -6.5, height: 2.8 }],
     },
     desert: {
@@ -55,6 +58,7 @@ export const PLACES = {
         flat: [seam(1, 'encounter/rock-sand', 1.6, 0.8), { art: 'encounter/cactus', x: 1.75, z: -6.5, height: 4 }],
     },
     mountain: {
+        tufts: true,
         hides: [{ art: 'encounter/rock', x: -1.2, z: -2.4, height: 1.75 }, { art: 'encounter/bush', x: 1.25, z: -3, height: 1.6 }],
         cards: [tuft(-1, 'encounter/rock', 0.6), tuft(1), byFeet(-0.46, 'encounter/rock', 0.18), byFeet(0.18, 'encounter/grass', 0.3)],
         flat: [seam(-1, 'encounter/rock', 0.8, 0.9), seam(-1, 'encounter/grass', 2.5, 0.9), seam(1, 'encounter/grass', 0.4, 1), seam(1, 'encounter/bush', 2.3, 0.9), { art: 'sprites/tree-spruce', x: -2.8, z: -6.5, height: 6 }, { art: 'sprites/tree-fir', x: 3, z: -7, height: 6 }],

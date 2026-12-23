@@ -51,10 +51,15 @@ precision mediump float;
 uniform sampler2D u_picture;
 uniform vec4 u_haze; // colour of the air and how much of it lies over the picture
 uniform float u_glow; // 1: the picture is light and only makes brighter what lies behind it
+uniform vec3 u_foot; // share of its height, wobbles across, softness: so high up it runs out into the ground, not in a straight line
 ${LIT}
 varying vec2 v_uv;
 void main() {
     vec4 color = texture2D(u_picture, v_uv);
+    if (u_foot.x > 0.0) {
+        float across = v_uv.x * u_foot.y, tuft = 0.5 + 0.3 * sin(across) + 0.2 * sin(across * 2.7 + 1.3);
+        color *= smoothstep(0.0, u_foot.z, (1.0 - v_uv.y) / u_foot.x - tuft * (1.0 - u_foot.z));
+    }
     if (color.a < 0.02) discard;
     gl_FragColor = vec4(lit(color, mix(color.rgb, u_haze.rgb * color.a, u_haze.a)), color.a * (1.0 - u_glow));
 }`;
@@ -143,6 +148,7 @@ function program(gl, vertex, fragment) {
  *                                    below: share of its height under the feet; onTop: the ground never covers it;
  *                                    haze: [r, g, b, amount] from 0 to 1 – far things fade into the air;
  *                                    glow: 1 for something that shines (a sun, a spark);
+ *                                    foot: so high up, in the world's units, it runs out unevenly into the ground; tufts: in tufts, as in grass;
  *                                    light: its own light instead of the one that lies on everything;
  *                                    shared: many sheets show this picture and it never changes
  *   repaint(key)                     the picture of a sheet has changed (a live canvas)
@@ -199,7 +205,7 @@ export function createStage(canvas) {
         const all = [...meshes.values()].filter((one) => one.at), edged = all.some((one) => one.edges), front = all.some((one) => one.front);
         // what has soft edges comes last, first its colours, then once more only for the depth where it is not see-through
         for (const [soft, edges, depthOnly] of edged ? [[false, false], [true, false], [false, true], [false, true, true]] : [[false, false], [true, false]]) {
-            if (front && edges && !depthOnly) gl.clear(gl.DEPTH_BUFFER_BIT);
+            if (front && edges && !depthOnly) { gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); } // the mask holds for clearing, too
             gl.depthFunc(soft ? gl.LEQUAL : gl.LESS); // light may lie exactly on what it shines on
             gl.depthMask(!soft && (!edges || Boolean(depthOnly)));
             gl.colorMask(!depthOnly, !depthOnly, !depthOnly, !depthOnly);
@@ -279,6 +285,7 @@ export function createStage(canvas) {
             gl.uniform3f(sheetProgram.uniform('u_size'), one.width, one.height, one.below);
             gl.uniform4f(sheetProgram.uniform('u_haze'), ...one.haze);
             gl.uniform1f(sheetProgram.uniform('u_glow'), one.glow);
+            gl.uniform3f(sheetProgram.uniform('u_foot'), one.foot / one.height, one.width * (one.tufts ? 34 : 9), one.tufts ? 0.35 : 0.7);
             gl.uniform4f(sheetProgram.uniform('u_light'), ...(one.glow ? PLAIN : one.light ?? light));
             gl.bindTexture(gl.TEXTURE_2D, one.texture);
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -319,11 +326,11 @@ export function createStage(canvas) {
         },
         move(key, at) { const one = meshes.get(key); if (one) one.at = at; },
         air(color, near, far) { air = { color, reach: [near, far] }; },
-        sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0, light: own = null, shared = false }) {
+        sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0, foot = 0, tufts = false, light: own = null, shared = false }) {
             const known = sheets.get(key);
             const made = shared ? sharedOf(picture) : known?.picture === picture ? known.texture : texture(picture);
             if (known && known.texture !== made && !known.shared) gl.deleteTexture(known.texture);
-            sheets.set(key, { at, width, height, below, picture, onTop, always, haze, glow, light: own && lightFrom(own), shared, texture: made });
+            sheets.set(key, { at, width, height, below, picture, onTop, always, haze, glow, foot, tufts, light: own && lightFrom(own), shared, texture: made });
         },
         repaint(key) {
             const one = sheets.get(key);
