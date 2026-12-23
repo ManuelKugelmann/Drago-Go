@@ -1,6 +1,6 @@
 // How old a wild dragon is, and how it differs from others of its kind: not all of them are children, and not all look the same. Both are told by its
 // own number, so the same dragon is as old on the map, when it is met, and when it joins: then this is the experience it brings along (growth.js). Pure.
-import { STYLES } from '../data/dragonElements.js';
+import { ELEMENTS, STYLES } from '../data/dragonElements.js';
 import { SHAPES } from '../data/dragonShapes.js';
 import { hornsFor, thingsFor, WINGS } from '../data/dragonWears.js';
 import { hashText, seeded } from '../dragons/random.js';
@@ -20,8 +20,8 @@ export function wildXp(seed) {
 /** -> 0 a hatchling … 1 fully grown, for its picture */
 export const wildGrowth = (seed) => growthOf({ xp: wildXp(seed) }).growth;
 
-/** So many out of a hundred have the colours of their kind in one of the styles, so many another shape, so many large horns, so many larger or smaller wings, and so many wear something. The rest is as painted. */
-const IN_STYLE = 60, IN_SHAPE = 50, HORNED = 25, WINGED = 30, DRESSED = 20;
+/** So many out of a hundred are a rare find in the colours of an element, so many of the others have the colours of their kind in one of the styles, so many another shape, so many large horns, so many larger or smaller wings, and so many wear something. The rest is as painted. */
+const IN_ELEMENT = 12.5, IN_STYLE = 60, IN_SHAPE = 50, HORNED = 25, WINGED = 30, DRESSED = 20;
 /** Longer horns would pull at a cap and at a flower. */
 const UNFIT = { pilzhuetchen: ['longHorned'], kaktuskralle: ['longHorned'] };
 
@@ -31,13 +31,14 @@ function pickOf(names, share, seed, what) {
     return names.length && chance() * 100 < share ? names[Math.floor(chance() * names.length)] : undefined;
 }
 
-/** -> how it differs from the painting of its species: { style?, shape?, horns?, wings?, wears? } (data/dragonElements.js, dragonShapes.js, dragonWears.js), or null. It is kept with a dragon that joins, so what is added later never changes one that is at home. */
+/** -> how it differs from the painting of its species: { element?, style?, shape?, horns?, wings?, wears? } (data/dragonElements.js, dragonShapes.js, dragonWears.js), or null. It is kept with a dragon that joins, so what is added later never changes one that is at home. */
 export function wildLook(seed, species) {
-    const style = pickOf(Object.keys(STYLES), IN_STYLE, seed, 'style');
+    const element = pickOf(Object.keys(ELEMENTS), IN_ELEMENT, seed, 'element');
+    const style = element ? undefined : pickOf(Object.keys(STYLES), IN_STYLE, seed, 'style'); // an element is seen best in its own colours
     const horns = pickOf(hornsFor(species), HORNED, seed, 'horns');
     // large horns are not made longer still
     const shape = pickOf(Object.keys(SHAPES).filter((name) => !UNFIT[species]?.includes(name) && !(horns && name === 'longHorned')), IN_SHAPE, seed, 'shape');
     const wings = pickOf(Object.keys(WINGS), WINGED, seed, 'wings');
     const wears = pickOf(thingsFor(species, { horns }), DRESSED, seed, 'wears');
-    return style || shape || horns || wings || wears ? { ...(style && { style }), ...(shape && { shape }), ...(horns && { horns }), ...(wings && { wings }), ...(wears && { wears }) } : null;
+    return element || style || shape || horns || wings || wears ? { ...(element && { element }), ...(style && { style }), ...(shape && { shape }), ...(horns && { horns }), ...(wings && { wings }), ...(wears && { wears }) } : null;
 }
