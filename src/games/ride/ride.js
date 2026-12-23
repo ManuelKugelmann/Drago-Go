@@ -8,7 +8,8 @@ import { createScene, resizeScene, drawScene } from './scene.js';
 import { attachInput } from './input.js';
 import { themeFor } from './themes.js';
 import { dragonImage } from '../../dragons/canvas.js';
-import { RATIOS, createPace, createPacer } from '../pace.js';
+import { RATIOS, createPacer } from '../pace.js';
+import { createDevicePace } from '../device-pace.js';
 
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
@@ -64,7 +65,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         const run = createRun({ row, grade, random });
         const scene = createScene(themeFor(friend.category), dragonImage(friend, 96, { growth: friend.growth }));
         const poll = attachInput(canvas, run);
-        const pacer = createPacer(MAX_FRAME), pace = createPace(); // a phone that cannot keep up gets fewer pixels
+        const pacer = createPacer(MAX_FRAME), pace = createDevicePace(); // a phone that cannot keep up gets fewer pixels
         const fit = () => resizeScene(scene, canvas, RATIOS[pace.level]);
         const sizes = new ResizeObserver(fit);
         sizes.observe(canvas);

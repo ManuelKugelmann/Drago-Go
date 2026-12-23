@@ -18,6 +18,7 @@ const HORIZON = 0.385, SPAN = 3.75; // where the horizon lies; metres from wing 
 const BOARD = { tall: 50, above: 12, gap: 5 }; // css px
 const NEAR_GATE = [6.2, 12]; // metres from the eye over which the boards leave the sky and settle on their arches
 const ROLL = 0.75;           // seconds of a roll of joy
+export const EASED = 0.75;   // of its pixels (a side), what the picture keeps when the phone cannot keep up
 const TAU = Math.PI * 2;
 
 /** The dragons that fly along: of other species, friendly company. */
@@ -26,14 +27,14 @@ function company(friend, random) {
     return others.slice(0, 3).map((species, i) => ({ species: species.id, category: species.category, seed: 1000 + i, growth: 0.3 }));
 }
 
-/** Loads the pictures and paints what is painted once. */
-export async function createScene(friend, random) {
+/** Loads the pictures and paints what is painted once. quality: 1, or less on a device that is known to be slow. */
+export async function createScene(friend, random, quality = 1) {
     const land = RACE_LANDS[friend.category] ?? RACE_LANDS.forest;
     const [levels, plants] = await Promise.all([prepareGround(land), preparePlants(land)]);
     return {
         land, levels, plants, friend, company: company(friend, random), view: createView(), effects: prepareEffects(),
         gate: prepareGate(land, 1024), finish: prepareGate(land, 1024, true),
-        backdrop: null, own: null, others: null, fliers: [], quality: 1, top: 0,
+        backdrop: null, own: null, others: null, fliers: [], quality, top: 0,
         boards: null, time: 0, roll: 0, rollWay: 1, wind: 0, beat: 0,
         actors: [],
     };
@@ -65,11 +66,12 @@ function sharpen(scene, canvas) { // how many pixels the picture has
     Object.assign(view, { ratio, row: quality < 1 ? 3 : 2 });
 }
 
-/** Slower phones get fewer pixels: call after a stretch of slow frames. */
+/** Slower phones get fewer pixels: call after a stretch of slow frames. -> whether there were pixels left to give up */
 export function easeQuality(scene, canvas) {
-    if (scene.quality <= 0.5) return;
-    scene.quality = Math.max(0.5, scene.quality * 0.75);
+    if (scene.quality <= 0.5) return false;
+    scene.quality = Math.max(0.5, scene.quality * EASED);
     sharpen(scene, canvas);
+    return true;
 }
 
 /** What just happened, for the eye. */
