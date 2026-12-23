@@ -5,6 +5,7 @@ import { bodyOf, gaitOf } from './body.js';
 import { talkAt, yawnAt } from './mouth.js';
 import { LINE, morphAt, towardsPose } from './morph.js';
 import { createGaze, gazeOf, stepGaze } from './rig/gaze.js';
+import { AT_REST, swayed } from './signs.js';
 
 const TAU = Math.PI * 2;
 const SWAP_SECONDS = 0.28; // from one picture to the next: the dragon ducks, changes and stretches up again
@@ -13,6 +14,7 @@ const TURN_SECONDS = 0.35;
 const CHEER_SECONDS = 1.5, HOP_SECONDS = 0.5, HOP = 0.08; // HOP: share of the standing height
 const EAT_SECONDS = 2.4, FLY_SECONDS = 0.5, BITES = 4;
 const BLINK_SECONDS = 0.16;
+const SIGN_SECONDS = 6; // one round of what floats about a dragon of an element
 const JOY_WAG = 2; // the tail's waves per second while it cheers
 const JOY_IN = 0.3, JOY_OUT = 0.35; // seconds in which arms and wings go up and come down again
 const WALK_IN = 0.25; // seconds from standing to walking
@@ -38,7 +40,7 @@ export function cellFor({ pose = 'stand', mood = 'calm' } = {}) {
 const FACINGS = { right: ['side', 1], left: ['side', -1], front: ['front', 1], back: ['back', 1], backRight: ['halfBack', 1], backLeft: ['halfBack', -1] };
 const facingOf = ({ facing }) => FACINGS[facing] ?? FACINGS.right;
 
-const still = (cell, mood = MOODS.calm) => ({ cell, mood, gait: MOODS.calm, breath: 0, wag: 0, swing: 0, joy: 0, walk: 0, stride: 0, wave: 0, bow: 0, fly: 0, lid: cell === 'blink' ? 1 : mood.lid, gaze: AHEAD, tail: 0, lean: 0, squash: 0, mouth: 0, hop: 0, flip: 1, view: 'side', berry: null, morph: null });
+const still = (cell, mood = MOODS.calm) => ({ cell, mood, gait: MOODS.calm, breath: 0, wag: 0, swing: 0, joy: 0, walk: 0, stride: 0, wave: 0, bow: 0, fly: 0, lid: cell === 'blink' ? 1 : mood.lid, gaze: AHEAD, tail: 0, lean: 0, squash: 0, mouth: 0, hop: 0, flip: 1, view: 'side', berry: null, morph: null, sign: AT_REST });
 
 /**
  * One moment (0..1) of a seamless loop. Idle, about 2.4 seconds: one breath, one swing of the tail, one blink.
@@ -50,11 +52,11 @@ export function loopFrame(at, look, body = PLAIN) {
 
 function loopOf(at, look, body) {
     const mood = moodOf(look?.mood);
-    if (look?.action === 'fly') return { ...still('stand', mood), fly: 1, stride: at, wag: TAU * at, swing: 1.1, tail: Math.sin(TAU * at), lean: 0.3 * Math.sin(TAU * at) };
-    if (look?.action === 'walk') return { ...still('stand', mood), gait: gaitOf(mood, body), walk: 1, stride: at, wag: TAU * at, swing: 0.6 + 0.8 * mood.tail, tail: 1.4 * Math.sin(TAU * at), lean: 0.3 * Math.sin(TAU * at) };
+    if (look?.action === 'fly') return { ...still('stand', mood), fly: 1, sign: swayed(at), stride: at, wag: TAU * at, swing: 1.1, tail: Math.sin(TAU * at), lean: 0.3 * Math.sin(TAU * at) };
+    if (look?.action === 'walk') return { ...still('stand', mood), gait: gaitOf(mood, body), walk: 1, sign: swayed(at), stride: at, wag: TAU * at, swing: 0.6 + 0.8 * mood.tail, tail: 1.4 * Math.sin(TAU * at), lean: 0.3 * Math.sin(TAU * at) };
     const cell = cellFor(look);
     const blinks = cell === 'stand' && at > 0.7 && at < 0.82;
-    return { ...still(blinks ? 'blink' : cell, mood), breath: Math.sin(TAU * at), wag: TAU * at + 1, swing: mood.tail, tail: mood.tail * Math.sin(TAU * at + 1), lean: mood.lean * Math.sin(TAU * at + 2) };
+    return { ...still(blinks ? 'blink' : cell, mood), sign: at, breath: Math.sin(TAU * at), wag: TAU * at + 1, swing: mood.tail, tail: mood.tail * Math.sin(TAU * at + 1), lean: mood.lean * Math.sin(TAU * at + 2) };
 }
 
 /** The dragon at rest, for a picture that does not move. */
@@ -64,7 +66,7 @@ export const stillFrame = (look) => still(cellFor(look), moodOf(look?.mood));
 export function createMotion(look, chance) {
     const cell = cellFor(look);
     return { look: { ...look }, mood: { ...moodOf(look.mood) }, body: PLAIN, chance, cell, next: cell, swap: 1, line: null, side: facingOf(look)[1], view: 'side', views: false, breath: chance() * TAU, wag: chance() * TAU, sway: chance() * TAU,
-        blinkIn: 1 + chance() * 3, cheer: 0, eat: 0, turn: null, turnLeft: 0, talk: 0, talked: 0, yawn: null, mouth: 0, quiet: false, walking: false, walk: 0, stride: 0, gaze: createGaze(chance), target: null };
+        blinkIn: 1 + chance() * 3, cheer: 0, eat: 0, turn: null, turnLeft: 0, talk: 0, talked: 0, yawn: null, mouth: 0, quiet: false, walking: false, walk: 0, stride: 0, gaze: createGaze(chance), target: null, sign: AT_REST };
 }
 
 /** How it is built (body.js): that changes how it walks. */
@@ -149,6 +151,7 @@ export function step(motion, dt) {
     motion.breath += TAU * mood.breath * dt;
     motion.wag += TAU * (motion.cheer > 0 ? JOY_WAG : mood.wag) * dt;
     motion.sway += TAU * 0.13 * dt;
+    if (!motion.quiet) motion.sign = (motion.sign + dt / SIGN_SECONDS) % 1;
     stepSide(motion, dt);
     if (motion.cell === 'stand') { // what it does begins once it is up
         if (motion.eat > 0) {
@@ -210,11 +213,11 @@ function playTurn(frame, turn, at) {
  * What to draw now: { cell, mood (numbers of dragonMoods.js), gait (body.js), breath, tail and lean (about -1..1), wag and swing (phase and width of the tail's wave),
  * joy (0..1: arms and wings up), walk and stride (0..1 how much it walks, rounds of its steps), wave and waved (one arm up, phase), bow (0..1), lid (1: eyes shut), mouth (0..1 open), gaze (rig/gaze.js), squash (0..1 lower, below 0 stretched),
  * morph (null or on the way between two poses: { from, to, t }, morph.js), hop (share of its height above the ground), flip (1 looks right, -1 left, between: turning), view ('side' or one of views.js),
- * berry: null or { way: 0..1 from the ground in front of it to its mouth, size: 1..0 } }
+ * sign (0..1 round: signs.js, what floats about a dragon of an element), berry: null or { way: 0..1 from the ground in front of it to its mouth, size: 1..0 } }
  */
 export function frameOf(motion) {
     const { mood } = motion;
-    const frame = { ...still(motion.cell, mood), gait: gaitOf(mood, motion.body), breath: Math.sin(motion.breath), wag: motion.wag, swing: mood.tail, tail: mood.tail * Math.sin(motion.wag), lean: mood.lean * Math.sin(motion.sway), flip: motion.side, view: motion.view, gaze: gazeOf(motion.gaze), morph: morphAt(motion.line ?? 0) };
+    const frame = { ...still(motion.cell, mood), gait: gaitOf(mood, motion.body), breath: Math.sin(motion.breath), wag: motion.wag, swing: mood.tail, tail: mood.tail * Math.sin(motion.wag), lean: mood.lean * Math.sin(motion.sway), flip: motion.side, view: motion.view, gaze: gazeOf(motion.gaze), morph: morphAt(motion.line ?? 0), sign: motion.sign };
     if (frame.cell === 'stand' && motion.blinkIn < 0) {
         frame.cell = 'blink';
         frame.lid = Math.max(mood.lid, Math.sin(Math.PI * Math.min(1, -motion.blinkIn / BLINK_SECONDS)));

@@ -12,6 +12,9 @@ import { createMorph } from './rig/cells.js';
 import { drawRig } from './rig/draw.js';
 import { tallOf } from './body.js';
 import { drawnOf, placesAhead, spotsOf } from './shape.js';
+import { ON_MAP } from '../../data/dragonSigns.js';
+import { signsAt } from './signs.js';
+import { paintSpecks } from './specks.js';
 import { narrowedOf, wingsOf } from './wings.js';
 import { netOnPose } from './worn.js';
 import { createView } from './rig/views.js';
@@ -82,6 +85,10 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
         if (!views.has(frame.view)) views.set(frame.view, createView(turns, frame.view, own.body, FRONT_EYES[dragon.species], own.dressed));
         return views.get(frame.view)(frame, height * self.tall, tint);
     };
+    const { element } = dragon.look ?? {};
+    // How high it reaches in this pose, lying or sitting less than standing.
+    const highIn = (cell) => (ON_BONES.has(cell) ? height * self.tall : (BOXES[dragon.species][cell][3] - BOXES[dragon.species][cell][1]) * side * scale);
+    const highOf = ({ cell, morph }) => (morph ? highIn(morph.from) + (highIn(morph.to) - highIn(morph.from)) * morph.t : highIn(cell));
     const cut = new Map(); // cell -> its picture at the size and in the colours of this dragon
 
     function inColours(picture) {
@@ -174,6 +181,8 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
         const up = 1 - frame.squash - DUCK * (1 - Math.abs(frame.flip)) + (standing ? 0 : frame.cell === 'sleep' ? BREATH_ASLEEP : BREATH_UP) * frame.breath;
         const flip = (frame.flip < 0 ? -1 : 1) * (NARROW + (1 - NARROW) * Math.abs(frame.flip));
         if (shadowed && !frame.fly) shadow(ctx, picture, frame, x, floor, ground);
+        const signs = element ? signsAt(element, frame.sign) : null, specks = (behind) => signs && paintSpecks(ctx, signs.filter((one) => one.behind === behind), x, floor - frame.hop * height, height * self.tall, highOf(frame), flip < 0 ? -1 : 1, fills ? ON_MAP : 1);
+        specks(true);
         ctx.save();
         ctx.translate(x, floor - frame.hop * height);
         ctx.scale(flip * (1 + 0.6 * frame.squash), up);
@@ -188,6 +197,7 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
         }
         put();
         ctx.restore();
+        specks(false);
         if (frame.berry) berry(ctx, frame.berry, picture, x, floor, Math.sign(flip));
     };
 }
