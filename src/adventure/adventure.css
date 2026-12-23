@@ -40,6 +40,14 @@
     background: #78c6d8;
     touch-action: manipulation;
 }
+/* the living dragon paints itself here; it is seen in the level (deep/walker.js) */
+.adventure > .adventure-live {
+    position: absolute;
+    left: 40%;
+    top: 35%;
+    opacity: 0;
+    pointer-events: none;
+}
 .adventure-bag {
     display: grid;
     grid-template-columns: repeat(4, 1fr);

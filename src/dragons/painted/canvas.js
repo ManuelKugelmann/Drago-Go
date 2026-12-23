@@ -107,7 +107,7 @@ export function mountPainted(container, dragon, options, onFail) {
 
     function tick(ms) {
         frame = requestAnimationFrame(tick);
-        if (pacer.due(ms, current.onPaint ? SCENE_GAP : ALONE_GAP) === null) return;
+        if (pacer.due(ms, current.gap ?? (current.onPaint ? SCENE_GAP : ALONE_GAP)) === null) return;
         if (covered(canvas)) { last = ms; return; } // nobody sees it: no step, no painting, and no jump afterwards
         if (motion.target && ms - touched > WATCH_MS) lookAt(motion, null);
         step(motion, Math.min(MAX_FRAME, Math.max(0, (ms - last) / 1000)));

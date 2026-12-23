@@ -22,7 +22,7 @@ import { FAREWELL, GROWING } from './farewell.js';
 import { pathNextTo, pathTo } from './path.js';
 import { SAVE_VERSION, approach, complete, levelChoices, readIsland, restore, savedFinished, savedSecrets, savedStates, thingAt, withSecretTaken } from './rules.js';
 import { finaleChoice, mapPieces, withKeepsake } from './story.js';
-import { createScene, drawScene, leaveScene, notePace, resizeScene, tileAt, useArt } from './view.js';
+import { createScene, drawScene, leaveScene, notePace, resizeScene, tileAt, useArt, wakeDragon } from './view.js';
 import { kitMark } from '../kit/kit.js';
 
 const STEP = 0.17; // seconds per tile
@@ -134,6 +134,7 @@ async function playLevel({ friend, grade, level }) {
             const step = route.shift();
             from = { x: state.x, y: state.y };
             if (step.x !== state.x) facing = step.x > state.x ? 1 : -1;
+            scene.walker?.go(state, step);
             state = { ...state, x: step.x, y: step.y };
             progress = 0;
         }
@@ -142,6 +143,7 @@ async function playLevel({ friend, grade, level }) {
         if (progress < 1 || route.length) return requestAnimationFrame(frame);
         running = false;
         target = null;
+        scene.walker?.stay();
         draw();
         keep();
         const then = arrived;
@@ -219,6 +221,7 @@ async function playLevel({ friend, grade, level }) {
     function happen(thing) {
         const result = complete(island, state, thing, friend);
         state = result.state;
+        scene.walker?.cheer();
         say(result.text);
         showBag();
         draw();
@@ -243,6 +246,7 @@ async function playLevel({ friend, grade, level }) {
     }
     function visit(thing) {
         if (thing.x !== state.x) facing = thing.x > state.x ? 1 : -1;
+        scene.walker?.stay(facing > 0 ? 'right' : 'left');
         draw();
         const plan = approach(island, state, thing, friend);
         say(plan.text);
@@ -288,6 +292,7 @@ async function playLevel({ friend, grade, level }) {
         say(opening);
         offer('Los!', () => { say(hello); offer('', null); });
     } else say(hello);
+    wakeDragon(scene, root, friend, () => { if (!running) draw(); }); // on the way the level is drawn anyway
     sizes.observe(canvas);
     // the level is drawn only when something moves: once more when the dragon has been painted
     quietly(dragonReady(friend).then(() => requestAnimationFrame(() => { if (canvas.isConnected) draw(); })));

@@ -12,6 +12,7 @@ import { drawThing } from '../things.js';
 import { EYE, eyeOn, screenOf, tileUnder } from './eye.js';
 import { BEYOND, HEIGHT, crownsOf, groundOf, heightAt, layerOf, sheetOf, sidesOf, topOf } from './land.js';
 import { FLAT, UPRIGHT, flatPicture, foamPicture, groundPicture, plainPicture, ringPicture, shadePicture, shadowPicture, uprightPicture } from './pictures.js';
+import { LIVING } from './walker.js';
 
 const RATIO = { full: 2, light: 1.25 };
 const PIECE_PX = { full: 192, light: 128 }; // a thing's own picture
@@ -21,7 +22,8 @@ const CROWNS = { thicket: 0.55, rock: 0.1 }; // share of the wood or rock around
 const WALL_SIDE = { tint: [0.72, 0.72, 0.78], rim: [[1.1, 1.1, 1.1], 0.05] }; // its front is the wall's own picture, darker, with a lit edge on top
 const PATIENCE = 600; // ms the level waits for its painted pictures, so it is not built twice; then it comes drawn in code
 const LIFT = 0.015; // what lies on the ground is a touch above it
-const DRAGON = 1.7;
+const DRAGON = 1.7; // tiles, the still picture
+const HOP = { still: 0.14, living: 0.05 }; // how high it hops from tile to tile: a dragon that moves its legs needs it less
 const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (thing.needs === 'ice' || thing.needs === 'water'));
 
 const lying = (wide) => sheetOf({ x0: -wide / 2, y0: -wide / 2, x1: wide / 2, y1: wide / 2 }, 0, true); // is moved to where it lies
@@ -104,8 +106,14 @@ export function createDeep(scene, { lost, ready }) {
         const { picture } = scene, wide = picture.width || picture.naturalWidth, high = picture.height || picture.naturalHeight;
         const x = dragon.x + 0.5, z = dragonFoot(dragon) + 0.01, y = heightAt(heightOf, x, dragon.y + 0.5);
         stage.move('shadow', [x, y + LIFT * 2, dragon.y + 0.72]);
+        const living = scene.walker?.picture();
+        if (living?.width) {
+            stage.sheet('dragon', { at: [x, y + dragon.hop * HOP.living, z], width: LIVING.wide, height: LIVING.tall * TALLER, below: 1 - LIVING.floor - 0.04, picture: living });
+            stage.repaint('dragon');
+            return;
+        }
         if (!wide || !high) return; // the fallback picture is still loading
-        stage.sheet('dragon', { at: [x, y + dragon.hop * 0.14, z], width: DRAGON * dragon.facing, height: DRAGON * high / wide * TALLER, below: 0.06, picture });
+        stage.sheet('dragon', { at: [x, y + dragon.hop * HOP.still, z], width: DRAGON * dragon.facing, height: DRAGON * high / wide * TALLER, below: 0.06, picture });
         stage.repaint('dragon'); // it may have painted itself since
     }
 
@@ -115,6 +123,7 @@ export function createDeep(scene, { lost, ready }) {
             const box = canvas.getBoundingClientRect(), ratio = Math.min(RATIO[fidelity()], window.devicePixelRatio || 1);
             size = { width: box.width || 328, height: box.height || 400, ratio };
             size.tile = tileFor(size.width);
+            scene.walker?.fit(size.tile);
             canvas.width = glass.width = Math.round(size.width * ratio);
             canvas.height = glass.height = Math.round(size.height * ratio);
         },
