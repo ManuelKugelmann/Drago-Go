@@ -189,16 +189,17 @@ export function openJaw({ gl, uniform }, jaw) {
 
 /**
  * Paints a net with a picture on it; the picture's texture is kept for a while.
- * at: places, x from the middle, y down from the feet; zoom: what one of their units is on the square (2: all of it). uv: places in the picture.
+ * at: places, x from the middle, y down from the feet; zoom: what one of their units is on the square (2: all of it). uv: places in the picture, feet: the one between its feet.
  * jaw: { eye, gape, line } of an open mouth (mouth.js), for the shader.
  */
-export function paintNet(tool, image, { at, uv, triangles, zoom, tint, show = 1, jaw = null }) {
+export function paintNet(tool, image, { at, uv, feet = [0, 0], triangles, zoom, tint, show = 1, jaw = null }) {
     const { gl, uniform } = tool;
     tool.scratch ??= [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()];
     gl.bindTexture(gl.TEXTURE_2D, tool.textures.get(image, () => textureOf(gl, image)));
     gl.uniform4f(uniform.u_view, zoom, -zoom, 0, -1 + 2 * FOOT);
     dress(tool, tint);
     form(tool, image, tint.element);
+    gl.uniform2fv(uniform.u_feet, feet);
     gl.uniform3f(uniform.u_light, 1, 1, 1);
     gl.uniform1f(uniform.u_shut, 2);
     gl.uniform4f(uniform.u_lid, 0, 0, 1, 1);

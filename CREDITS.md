@@ -42,6 +42,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - floors of the adventure places: `scripts/paint-floors.py`; tufts and pebbles from the generated grounds of the map; sandstone and water of the oasis from the generated grounds of the cave and the island
 - palm and prickly pear of the oasis, `public/art/adventure/desert-*.webp`: `scripts/draw-oasis.py`
 - head pieces of the sky dragons (cloud, moon, stars, rainbow), `public/art/dragons/worn/`: `scripts/draw-dressing.py`
+- places, flag and cloud on the map of the adventures, `public/art/adventure/place-*.webp`: `scripts/draw-places.py`, put together from the painted things above
 - layers of the ground, turf and hill in "Steinschatz", `public/art/dig/`: `scripts/paint-layers.py`; its finds, `find-*.webp`: `scripts/draw-finds.py`
 - things of the garden: `scripts/paint-garden.py`; its plants from the painted ones in `public/art/sprites/`
 - rocks, sand, cactus and stepping stone where a dragon is met: `scripts/paint-meeting.py`, from the painted pieces in `public/art/encounter/` and `public/art/adventure/`; the cactus by code alone

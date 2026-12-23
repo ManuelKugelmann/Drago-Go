@@ -8,9 +8,9 @@ import { hasRelief } from '../src/dragons/painted/rig/relief.js';
 
 test('every element says what it does with the forms of the skin, in numbers the shader can use', () => {
     assert.deepEqual(Object.keys(RELIEF).sort(), Object.keys(ELEMENTS).sort());
-    for (const [element, { light = 0, dark = 0, bands = 0, fold, proud, sheen, ...rest }] of Object.entries(RELIEF)) {
+    for (const [element, { light = 0, dark = 0, bands = 0, rainbow = 0, fold, proud, sheen, ...rest }] of Object.entries(RELIEF)) {
         assert.deepEqual(rest, {}, element);
-        for (const much of [light, dark, bands, fold?.[1] ?? 0, proud?.[1] ?? 0, sheen?.[1] ?? 0]) assert.ok(much >= 0 && much <= 1.2, element);
+        for (const much of [light, dark, bands, rainbow, fold?.[1] ?? 0, proud?.[1] ?? 0, sheen?.[1] ?? 0]) assert.ok(much >= 0 && much <= 1.2, element);
         for (const one of [fold, proud, sheen]) if (one) assert.match(one[0], /^#[0-9a-f]{6}$/, element);
         if (sheen) assert.ok(sheen[2] >= 4 && sheen[2] <= 40, element);
     }

@@ -15,4 +15,5 @@ export const SIGNS = {
     wood: { kind: 'leaf', way: 'round', size: 0.21, places: [[0.38, 0.45], [0.34, 0.42, 0.85], [0.41, 0.4, 0.9]] },
     plasma: { kind: 'orb', way: 'round', size: 0.17, places: [[0.4, 0.42], [0.36, 0.46, 0.8], [0.42, 0.4, 0.65]] },
     night: { kind: 'star', way: 'stay', size: 0.2, places: [[-0.26, 0.7], [-0.4, 0.46, 0.75], [-0.06, 0.32, 0.8], [0.38, 0.36, 0.7]] },
+    rainbow: { kind: 'soap', way: 'rise', size: 0.17, places: [[-0.24, 0.4], [-0.41, 0.58, 0.75], [0.35, 0.18, 0.7], [-0.1, 0.6, 0.85]] },
 };

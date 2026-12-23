@@ -85,6 +85,23 @@ const PAINT = {
         ctx.ellipse(-8, -10, 7, 4.5, -0.7, 0, 7);
         ctx.fill();
     },
+    soap(ctx) {
+        const tone = ctx.createLinearGradient(-20, -20, 20, 20);
+        ['#ffa9c4', '#ffe08a', '#a8ecb4', '#9fd4ff', '#cfb2ff'].forEach((colour, i) => tone.addColorStop(i / 4, colour));
+        ctx.fillStyle = tone;
+        ctx.strokeStyle = tone;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 21, 0, 7);
+        ctx.globalAlpha = 0.45;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        ctx.beginPath();
+        ctx.ellipse(-8, -9, 6.5, 4, -0.7, 0, 7);
+        ctx.fill();
+    },
     orb(ctx) {
         glow(ctx, 31, [[0, 'rgba(120,240,255,0.95)'], [0.4, 'rgba(120,190,255,0.6)'], [1, 'rgba(200,120,255,0)']]);
         glow(ctx, 13, [[0, '#ffffff'], [0.6, '#dffcff'], [1, 'rgba(180,245,255,0)']]);

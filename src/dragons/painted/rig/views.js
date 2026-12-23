@@ -20,8 +20,8 @@ export function createView(strip, view, body, eyes = [], dressed = []) {
         if (!tool) return null;
         const side = clean(tool, height), zoom = (2 * height) / side, shown = cellOf(view, frame);
         const bent = (all) => Float32Array.from(all.flatMap((place) => { const [x, y] = bendView(place, view, frame, body); return [x, -y]; }));
-        paintNet(tool, strip, { at: bent(places), uv: uvs[STRIP.indexOf(shown)], triangles, zoom, tint });
-        if (shown === 'front') for (const eye of looks) paintNet(tool, strip, { at: bent(eye.places), uv: inStrip(lookThrough(eye.net, eye.box, frame.gaze.eye), 0), triangles: eye.net.triangles, zoom, tint });
+        paintNet(tool, strip, { at: bent(places), uv: uvs[STRIP.indexOf(shown)], feet: inStrip([[0.5, VIEW.floor]], STRIP.indexOf(shown)), triangles, zoom, tint });
+        if (shown === 'front') for (const eye of looks) paintNet(tool, strip, { at: bent(eye.places), uv: inStrip(lookThrough(eye.net, eye.box, frame.gaze.eye), 0), feet: inStrip([[0.5, VIEW.floor]], 0), triangles: eye.net.triangles, zoom, tint });
         for (const { of, net, places: at } of worn) paintNet(tool, of.image, { at: bent(at), uv: net.uv, triangles: net.triangles, zoom, tint: tintOn(of, tint) });
         return { canvas: tool.canvas, side, floor: side * (1 - FOOT) };
     };
