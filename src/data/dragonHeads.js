@@ -11,18 +11,23 @@ export const GROWN = {
     antlers: { pair: { grain: 'grooved', long: 0.62, wide: 0.15, bend: 44, tines: [{ t: 0.2, turn: -62, long: 0.36, wide: 0.72, bend: -34 }, { t: 0.5, turn: -58, long: 0.42, wide: 0.66, bend: -30 }] } },
 };
 
-/** Heads with a mane, moss, leaves or a sun on them, and those whose back has its own colour: these sockets they do not have. What would grow there is left out, the rest of it grows. */
+/** Heads with a mane, moss, leaves, a sun or a ridge of their own on them, and those whose back has its own colour: these sockets they do not have. What would grow there is left out, the rest of it grows. */
 export const MISSING = {
     duenenhuepfer: ['shield', 'fringe'],
+    farnfluegel: ['fringe'],
+    felsenpurzel: ['fringe'],
     flackerschweif: ['shield'],
     frostling: ['fringe'],
     funkenfloh: ['shield', 'cap', 'fringe'],
     glutnase: ['shield', 'fringe'],
     moosruecken: ['shield', 'cap', 'fringe'],
+    plitschling: ['fringe'],
+    sandschnauz: ['fringe'],
     schneeflitz: ['fringe'],
     seerosenschweif: ['cap', 'fringe'],
     sonnenschuppe: ['shield', 'cap', 'fringe'],
     wellenwusel: ['fringe'],
+    zapfenzahn: ['fringe'],
 };
 
 // The sockets, in terms of that line, so they fit every head. along: 0..1 on the line, deep: how far inside it, turn: degrees against the way straight out (more leans back, or to the left), size: share,

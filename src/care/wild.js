@@ -4,6 +4,7 @@ import { STYLES, WILD_ELEMENTS } from '../data/dragonElements.js';
 import { marksFor } from '../data/dragonMarks.js';
 import { SHAPES } from '../data/dragonShapes.js';
 import { hornsFor, thingsFor, WINGS } from '../data/dragonWears.js';
+import { grownFor } from '../dragons/painted/heads/place.js';
 import { paintingOf } from '../dragons/kinds.js';
 import { hashText, seeded } from '../dragons/random.js';
 import { growthOf } from './growth.js';
@@ -22,8 +23,8 @@ export function wildXp(seed) {
 /** -> 0 a hatchling … 1 fully grown, for its picture */
 export const wildGrowth = (seed) => growthOf({ xp: wildXp(seed) }).growth;
 
-/** So many out of a hundred are a rare find in the colours of an element, so many of the others have the colours of their kind in one of the styles, so many another shape, so many large horns, so many larger or smaller wings, so many wear something, and so many have a marking on their skin. The rest is as painted. */
-const IN_ELEMENT = 12.5, IN_STYLE = 60, IN_SHAPE = 50, HORNED = 25, WINGED = 30, DRESSED = 0 /* until the parts of a head grow together: what joins keeps its look */, MARKED = 20;
+/** So many out of a hundred are a rare find in the colours of an element, so many of the others have the colours of their kind in one of the styles, so many another shape, so many large horns, so many of those without them another head (dragonHeads.js), so many larger or smaller wings, so many wear something, and so many have a marking on their skin. The rest is as painted. */
+const IN_ELEMENT = 12.5, IN_STYLE = 60, IN_SHAPE = 50, HORNED = 25, HEADED = 35, WINGED = 30, DRESSED = 0 /* until the parts of a head grow together: what joins keeps its look */, MARKED = 20;
 /** Longer horns would pull at a cap and at a flower. */
 const UNFIT = { pilzhuetchen: ['longHorned'], kaktuskralle: ['longHorned'] };
 
@@ -38,9 +39,10 @@ export function wildLook(seed, kind) {
     const species = paintingOf(kind); // what suits it depends on the painting
     const element = pickOf(WILD_ELEMENTS, IN_ELEMENT, seed, 'element');
     const style = element ? undefined : pickOf(Object.keys(STYLES), IN_STYLE, seed, 'style'); // an element is seen best in its own colours
-    const horns = pickOf(hornsFor(species), HORNED, seed, 'horns');
+    const large = pickOf(hornsFor(species), HORNED, seed, 'horns');
     // large horns are not made longer still
-    const shape = pickOf(Object.keys(SHAPES).filter((name) => !UNFIT[species]?.includes(name) && !(horns && name === 'longHorned')), IN_SHAPE, seed, 'shape');
+    const shape = pickOf(Object.keys(SHAPES).filter((name) => !UNFIT[species]?.includes(name) && !(large && name === 'longHorned')), IN_SHAPE, seed, 'shape');
+    const horns = large ?? (shape === 'longHorned' ? undefined : pickOf(grownFor(species).filter((name) => !hornsFor(species).includes(name)), HEADED, seed, 'head'));
     const wings = pickOf(Object.keys(WINGS), WINGED, seed, 'wings');
     const wears = pickOf(thingsFor(species, { horns }), DRESSED, seed, 'wears'), marks = pickOf(marksFor(species), MARKED, seed, 'marks');
     return element || style || shape || horns || wings || wears || marks ? { ...(element && { element }), ...(style && { style }), ...(shape && { shape }), ...(horns && { horns }), ...(wings && { wings }), ...(wears && { wears }), ...(marks && { marks }) } : null;
