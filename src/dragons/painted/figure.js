@@ -103,7 +103,7 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
             picture = document.createElement('canvas');
             picture.width = Math.max(1, Math.round((right - left) * scale * self.wide));
             picture.height = Math.max(1, Math.round((bottom - top) * scale));
-            const ctx = picture.getContext('2d');
+            const ctx = picture.getContext('2d', { willReadFrequently: Boolean(colours) });
             ctx.imageSmoothingQuality = 'high';
             if (!colours) ctx.filter = self.filter;
             ctx.drawImage(image, (index % SHEET.columns) * side + left, Math.floor(index / SHEET.columns) * side + top, right - left, bottom - top, 0, 0, picture.width, picture.height);
