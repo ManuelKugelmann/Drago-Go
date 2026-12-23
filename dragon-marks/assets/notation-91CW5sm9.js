@@ -1,1 +1,0 @@
-function e(e){let t=String(Math.abs(e)).replace(/\B(?=(\d{3})+$)/g,`\xA0`);return e<0?`−`+t:t}function t(e){return(e/100).toFixed(2).replace(/0+$/,``).replace(/\.$/,``).replace(`.`,`,`)}function n(t){return t<0?`(${e(t)})`:e(t)}export{t as n,e as r,n as t};
