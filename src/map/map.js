@@ -433,6 +433,12 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         entry.turns = entry.lively;
         for (const view of TURNED) order({ entry, wish: entry.lively, action: 'walk', view });
     }
+    /** Seen from high above, a dragon lies flat on the ground and shows its back. */
+    function showBack(entry) {
+        if (calm || !entry.lively || entry.back === entry.lively || fidelity() === 'light') return;
+        entry.back = entry.lively;
+        order({ entry, wish: entry.lively, action: 'walk', view: 'back' });
+    }
     function order(job) {
         waiting.push(job);
         if (working) return;
@@ -468,8 +474,9 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             entry.stood.set({ near: away <= reach });
             // the strips of a dragon take more memory than all else about it: only who is near enough to be seen well has them
             if (away < LIVELY_M && !entry.lively) animate(entry);
-            else if (away < TURNED_M) turnRound(entry);
             else if (away > LIVELY_M * 1.3 && entry.lively) { entry.lively = null; entry.stood.hush(); }
+            else if (view.above()) showBack(entry);
+            else if (away < TURNED_M) turnRound(entry);
         }
         for (const [id, entry] of shown) {
             if (live.has(id)) continue;
@@ -585,6 +592,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             metres: reach,
             on: {
                 ready: startPlaces,
+                above: refresh,
                 settled() {
                     // pieces of the map come in bunches, and each of them costs time already
                     clearTimeout(settling);

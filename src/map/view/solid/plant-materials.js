@@ -18,10 +18,10 @@ const COMING = `uniform vec3 reach; uniform vec2 comingUp;
 export function plantMaterial(sheet, side) {
     return new ShaderMaterial({
         uniforms: { ...shared, sheet: { value: sheet } },
-        vertexShader: `attribute vec4 spot; uniform vec2 right; uniform float lift, time; varying vec2 vUv; ${FAR} ${LAND} ${WIND} ${COMING}
+        vertexShader: `attribute vec4 spot; uniform vec2 right; uniform vec3 upright; uniform float time; varying vec2 vUv; ${FAR} ${LAND} ${WIND} ${COMING}
             void main() {
                 float sway = wind(spot.xy) * position.y, tall = spot.z * coming(spot);
-                vec3 place = vec3(spot.xy + right * (position.x + sway) * tall, land(spot.xy) + position.y * tall * lift * grown());
+                vec3 place = vec3(spot.xy + right * (position.x + sway) * tall, land(spot.xy)) + upright * position.y * tall * grown();
                 vec2 cell = vec2(mod(spot.w, ${side}.0), floor(spot.w / ${side}.0));
                 vUv = vec2((cell.x + 0.5 + position.x) / ${side}.0, 1.0 - (cell.y + 1.0 - position.y) / ${side}.0);
                 ${PLACE}
@@ -48,7 +48,7 @@ export function crownMaterial(sheet, side) {
     return new ShaderMaterial({
         uniforms: { ...shared, sheet: { value: sheet }, body: four(CROWNS.body), trunk: four(CROWNS.trunk), lit: four(CROWNS.lit), dim: four(CROWNS.dim),
             tier: four(TIERS.map(({ low, high, foot, head }) => [low, high, foot, head])), cut: four(TIERS.map(cutOf)), card: four(TIERS.map(({ wide, cell }) => [wide, cell, 0, 0])) },
-        vertexShader: `attribute vec4 spot; attribute float part; uniform vec2 right; uniform float lift, time; uniform vec4 body[${TREES}], trunk[${TREES}], lit[${TREES}], dim[${TREES}], tier[${TIERS.length}], cut[${TIERS.length}], card[${TIERS.length}];
+        vertexShader: `attribute vec4 spot; attribute float part; uniform vec2 right; uniform vec3 upright; uniform float time; uniform vec4 body[${TREES}], trunk[${TREES}], lit[${TREES}], dim[${TREES}], tier[${TIERS.length}], cut[${TIERS.length}], card[${TIERS.length}];
             varying vec2 vUv; varying vec3 vLit, vDim; varying float vSun, vThere; ${FAR} ${LAND} ${WIND}
             float chance(float n) { return fract(sin(n * 12.9898 + mod(spot.x, 97.0) * 0.731 + mod(spot.y, 89.0) * 1.377) * 43758.5453); }
             void main() {
@@ -63,7 +63,7 @@ export function crownMaterial(sheet, side) {
                 vec4 seen;
                 if (part < 0.5) {
                     if (part > -0.5) at *= vec2(stem.y * 2.0, stem.x);
-                    seen = viewMatrix * vec4(foot + vec3(right * (at.x + sway * at.y) * spot.z, at.y * tall * (part < -0.5 ? lift : 1.0)), 1.0);
+                    seen = viewMatrix * vec4(foot + vec3(right * (at.x + sway * at.y) * spot.z, 0.0) + (part < -0.5 ? upright : vec3(0.0, 0.0, 1.0)) * at.y * tall, 1.0);
                 } else if (stem.w > 0.5) {
                     // a card of a conifer: it leans against the trunk, every tier is turned against the one below, every other card is mirrored
                     float n = part - 1.0; int row = int(n / ${CARDS}.0); float side = n - float(row) * ${CARDS}.0;

@@ -14,6 +14,22 @@ export function eyeOf({ x, y, distance, pitch, bearing }) {
     };
 }
 
+/** An upright picture is drawn at most this much taller when it is seen from above. */
+const TALLER = 1.5;
+
+/**
+ * Where "up" goes for an upright picture, for one metre of its height: seen from above it is drawn taller, and from high above it
+ * also leans back, away from the eye, so it never looks squashed. pitch as above, right: "to the right" for the eye. -> [x, y, z]
+ */
+export function uprightOf(pitch, [rx, ry]) {
+    const taller = Math.min(TALLER, 1 / Math.sin(rad(Math.max(1, pitch)))), lean = Math.max(0, Math.asin(1 / TALLER) - rad(pitch));
+    return [-ry * taller * Math.sin(lean), rx * taller * Math.sin(lean), taller * Math.cos(lean)];
+}
+
+/** From so high above a dragon is seen from the top; it stays so until the view is a little flatter again. */
+const FROM_ABOVE = 34, FLAT_AGAIN = 39;
+export const isFromAbove = (pitch, already = false) => pitch < (already ? FLAT_AGAIN : FROM_ABOVE);
+
 /** So high the eye stays above a slope, over the trees that grow there. */
 const CLEAR_M = 45;
 

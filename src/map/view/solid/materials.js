@@ -40,8 +40,8 @@ export const shared = {
     child: { value: new Vector3(0, 0, -270) },
     /** The direction "to the right" on the ground, as the eye sees it: upright pictures turn to it. */
     right: { value: new Vector2(1, 0) },
-    /** Upright pictures grow by this when they are seen from above, so they do not look squashed. */
-    lift: { value: 1 },
+    /** Where "up" goes for an upright picture (three/eye.js): seen from above it grows and leans back, so it does not look squashed. */
+    upright: { value: new Vector3(0, 0, 1) },
     /** 1: brush strokes stand out and walls show their age; 0 on a slow phone. */
     worked: { value: 1 }
 };
@@ -360,11 +360,14 @@ export function houseShadowMaterial() {
 /** One upright figure (a dragon). picture: a film strip of `frames` pictures side by side. */
 export function figureMaterial(picture) {
     return new ShaderMaterial({
-        uniforms: { ...shared, picture: { value: picture }, film: { value: new Vector2(0, 1) }, foot: { value: 0 }, bounce: { value: new Vector2(1, 0) }, side: { value: 1 }, glow: { value: 0 }, seen: { value: 1 } },
-        vertexShader: `uniform vec2 right, film, bounce; uniform float lift, foot, side; varying vec2 vUv; ${FAR}
+        uniforms: { ...shared, picture: { value: picture }, film: { value: new Vector2(0, 1) }, foot: { value: 0 }, bounce: { value: new Vector2(1, 0) }, side: { value: 1 }, glow: { value: 0 }, seen: { value: 1 }, lies: { value: new Vector3() } },
+        vertexShader: `uniform vec2 right, film, bounce; uniform vec3 upright, lies; uniform float foot, side; varying vec2 vUv; ${FAR}
             void main() {
                 // bounce: how high it is stretched, and how far it hops off the ground (share of its height); side: 1 looks to the right, -1 to the left
-                vec3 place = (modelMatrix * vec4(right * position.x * side / sqrt(bounce.x), ((position.y - foot) * bounce.x + bounce.y) * lift, 1.0)).xyz;
+                // lies: x, y where its head points when it is laid flat on the ground, z so high above it; 0: it stands
+                float wide = position.x * side / sqrt(bounce.x);
+                vec3 off = lies.z > 0.0 ? vec3((vec2(lies.y, -lies.x) * wide + lies.xy * (position.y - 0.5)) * 1.2, lies.z + bounce.y) : vec3(right * wide, 0.0) + upright * ((position.y - foot) * bounce.x + bounce.y);
+                vec3 place = (modelMatrix * vec4(off, 1.0)).xyz;
                 vUv = vec2((film.x + 0.5 + position.x) / film.y, position.y);
                 ${PLACE}
             }`,

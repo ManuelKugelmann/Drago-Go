@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { VIEW, WAY_M, sizesOn } from '../src/map/three/scale.js';
-import { dragonPoints, eyeOf, outOfSight, pixelsPerMetre, sideways, turnTowards } from '../src/map/three/eye.js';
+import { dragonPoints, eyeOf, isFromAbove, outOfSight, pixelsPerMetre, sideways, turnTowards, uprightOf } from '../src/map/three/eye.js';
 import { LAND, groundOf } from '../src/map/three/ground.js';
 import { blocksOf, raiseBlock, raised, storeyed, wallOf } from '../src/map/three/houses.js';
 import { signedArea } from '../src/map/three/rings.js';
@@ -443,4 +443,23 @@ test('dragons are smaller on a large screen, and painted so large that they stay
         assert.ok(painted >= Math.min(320, onScreen), `${width}x${height}: ${painted} for ${onScreen}`);
     }
     assert.equal(dragonPoints(360, 780, 2), 200);
+});
+
+test('seen from above: an upright picture is never squashed, and it leans back only when the eye is high above', () => {
+    for (let bearing = 0; bearing < 360; bearing += 45) for (let pitch = 20; pitch <= 87; pitch++) {
+        const { up, right } = eyeOf({ x: 0, y: 0, distance: 100, pitch, bearing }), upright = uprightOf(pitch, right);
+        // how tall a metre of it looks to the eye
+        const seen = upright.reduce((sum, n, i) => sum + n * up[i], 0);
+        assert.ok(Math.abs(seen - 1) < 1e-9, `${pitch}: ${seen}`);
+        if (pitch > 42) assert.ok(Math.hypot(upright[0], upright[1]) < 1e-9, `${pitch} stands`);
+        assert.ok(upright[2] > 1 - 1e-9);
+    }
+});
+
+test('seen from above: dragons do not flicker between lying and standing while a finger rests', () => {
+    let above = false, changes = 0;
+    for (let i = 0; i < 200; i++) { const next = isFromAbove(35 + 2 * Math.sin(i), above); if (next !== above) changes++; above = next; }
+    assert.equal(changes, 1);
+    assert.equal(isFromAbove(65, true), false);
+    assert.equal(isFromAbove(20), true);
 });

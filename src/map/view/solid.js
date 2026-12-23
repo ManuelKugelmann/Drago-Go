@@ -23,7 +23,7 @@ import { createFrame } from '../tiles/frame.js';
 import { createKnown } from '../tiles/known.js';
 import { thingsNear, thingsUnder } from '../tiles/ask.js';
 import { lightOf } from '../three/daylight.js';
-import { eyeOf, overLand, pixelsPerMetre, sideways, turnTowards } from '../three/eye.js';
+import { eyeOf, isFromAbove, overLand, pixelsPerMetre, sideways, turnTowards, uprightOf } from '../three/eye.js';
 import { createFigures } from './solid/figures.js';
 import { HEIGHTS_BY, creditLine } from './credit.js';
 import { createMarker } from './solid/marker.js';
@@ -55,7 +55,7 @@ const ratioUpTo = (most) => Math.min(window.devicePixelRatio || 1, most);
 
 /**
  * container: the element the map fills. at: { lat, lon } where the child is. metres: the reach at the start.
- * on: { ready() – the game may ask; renewed() – the strips of the dragons are gone and may be made anew; settled() – new parts are known; missing(is) – it does not load, or does again;
+ * on: { ready() – the game may ask; renewed() – the strips of the dragons are gone and may be made anew; settled() – new parts are known; above() – from now on dragons are seen from the top; missing(is) – it does not load, or does again;
  *       tap(place, event) – a tap on the ground }
  */
 export function createView(container, { at, metres, on }) {
@@ -108,6 +108,7 @@ export function createView(container, { at, metres, on }) {
     let gotTile = false;
     /** Where the eye looks now and where it is going: the child. */
     const view = { x: 0, y: 0, distance: VIEW.distance, pitch: VIEW.pitch, bearing: 0 };
+    let above = false;
     let glide = null, turn = null, before = 0;
     const look = createLook(VIEW.flattest), byFinger = () => look.finger(performance.now() / 1000);
     watchCompass(look.phone);
@@ -253,9 +254,13 @@ export function createView(container, { at, metres, on }) {
         shared.comingUp.value.set(COMING_UP_M[0] * details, COMING_UP_M[1] * details);
         shared.hazeAt.value.set(HAZE.from * sight[0] + higher, HAZE.to * sight[1] + higher);
         shared.right.value.set(...right);
-        shared.lift.value = Math.min(1.5, 1 / Math.sin((Math.max(30, view.pitch) * Math.PI) / 180));
+        shared.upright.value.set(...uprightOf(view.pitch, right));
+        if (isFromAbove(view.pitch, above) !== above) {
+            above = !above;
+            if (above) on.above();
+        }
         marker.update(view.x, view.y, floor, deck, camera.position.distanceTo({ x: view.x, y: view.y, z: floor }), still ? null : seconds, Boolean(glide));
-        figures.update(seconds, camera, width, height, (away) => pixelsPerMetre(away, VIEW.angle, height));
+        figures.update(seconds, camera, above, width, height, (away) => pixelsPerMetre(away, VIEW.angle, height));
         pointers.update(view, figures.dragons());
         renderer.render(scene, camera);
     }
@@ -328,6 +333,8 @@ export function createView(container, { at, metres, on }) {
             Object.assign(view, orbit(view, dx, dy, VIEW.flattest));
             touch();
         },
+        /** The eye is so high that dragons are seen from the top. */
+        above: () => above,
         ease(level) {
             world.thin(level === 1 ? 0.6 : 0.3);
             shared.worked.value = 0;

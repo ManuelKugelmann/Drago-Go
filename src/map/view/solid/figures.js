@@ -16,9 +16,11 @@ const TAP_PX = 48;
 const DRAGON_FOOT = 0.07;
 const HOP_SECONDS = 1.1;
 /** The strips a dragon can have: standing, and walking in all its views. */
-const STRIPS = ['idle', 'walking', ...TURNED];
+const STRIPS = ['idle', 'walking', ...TURNED, 'back'];
 /** To turn round takes this long. */
 const TURN_SECONDS = 0.35;
+/** Seen from above it lies this high over the ground, as a share of its height, and turns by so many radians a second. */
+const LIES = 0.2, WHEELS = 2.5;
 
 const upright = new PlaneGeometry(1, 1).translate(0, 0.5, 0);
 
@@ -44,9 +46,12 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
         onChange();
     }
 
-    /** A dragon walks its round, turned to where it goes. With the child close by, or on a slow phone, it stops at the next spot; then it looks at the child. */
-    function walk(one, seconds, dt) {
-        const { film, side, picture } = one.mesh.material.uniforms, { x: rx, y: ry } = shared.right.value, child = shared.reach.value;
+    /**
+     * A dragon walks its round, turned to where it goes. With the child close by, or on a slow phone, it stops at the next spot; then it looks at the child.
+     * above: the eye is high over it. Then one sees its back: that picture is laid flat on the ground, its head points to where it goes.
+     */
+    function walk(one, seconds, dt, above) {
+        const { film, side, picture, lies } = one.mesh.material.uniforms, { x: rx, y: ry } = shared.right.value, child = shared.reach.value;
         if (one.spots) {
             let stroll = strollAt(one.seed, one.clock, one.spots);
             if (stroll.goes || !(one.near || calm)) stroll = strollAt(one.seed, one.clock += dt, one.spots);
@@ -54,21 +59,24 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
             one.y = one.home[1] + stroll.y;
             one.stroll = stroll;
         }
-        const goes = one.stroll?.goes, view = goes ? viewOf(goes, [rx, ry], one.view) : 'side', wanted = one[view] ? view : 'side';
+        const goes = one.stroll?.goes, view = goes ? viewOf(goes, [rx, ry], one.view) : 'side', wanted = above && one.back ? 'back' : one[view] ? view : 'side';
         // the pictures look to the right
         const sideways = goes ? goes[0] * rx + goes[1] * ry : one.near ? ((child.x - one.x) * rx + (child.y - one.y) * ry) / size.dragon : 0;
         if (Math.abs(sideways) > 0.25) one.facing = Math.sign(sideways);
         // it turns until only its edge is seen, and there one view takes over from the other
-        const to = wanted === one.view ? one.facing : 0;
+        const to = wanted !== one.view ? 0 : wanted === 'back' ? 1 : one.facing;
         side.value += Math.sign(to - side.value) * Math.min(Math.abs(to - side.value), (2 * dt) / TURN_SECONDS);
         if (side.value === 0) one.view = wanted;
+        const [hx, hy] = goes ?? (one.near ? [child.x - one.x, child.y - one.y] : [Math.cos(one.heads), Math.sin(one.heads)]), wheel = Math.atan2(hy, hx) - one.heads;
+        one.heads += Math.max(-WHEELS * dt, Math.min(WHEELS * dt, Math.atan2(Math.sin(wheel), Math.cos(wheel))));
+        lies.value.set(Math.cos(one.heads), Math.sin(one.heads), one.view === 'back' ? LIES : 0);
         const strip = one[one.view] ?? ((goes && one.walking) || one.idle);
         if (!strip) return;
         if (picture.value !== strip.texture) {
             picture.value = strip.texture;
             film.value.y = strip.frames;
         }
-        const round = strip !== one.idle ? one.stroll.gone / (strip.stride * size.dragon) : seconds / strip.seconds;
+        const round = strip !== one.idle ? (one.stroll?.gone ?? 0) / (strip.stride * size.dragon) : seconds / strip.seconds;
         film.value.x = Math.floor((round % 1) * strip.frames);
     }
 
@@ -93,7 +101,7 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
         walking: () => [...all].some((one) => one.seen && one.stroll?.goes),
         /** element: the button. x, y: its place in the frame. look: { kind: 'dragon', dragon, canvas } or { kind: 'bush' | 'lure' }. */
         add(element, x, y, look) {
-            const one = { element, x, y, home: [x, y], kind: look.kind, near: false, resting: false, start: Math.random() * 3, facing: 1, view: 'side' };
+            const one = { element, x, y, home: [x, y], kind: look.kind, near: false, resting: false, start: Math.random() * 3, facing: 1, view: 'side', heads: Math.random() * 6 };
             hits.append(element);
             // the figure stands in the scene; the button itself is only there for the finger
             element.classList.toggle('map-hit', look.kind !== 'dragon' || Boolean(look.canvas));
@@ -122,7 +130,7 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
                     one.resting = resting;
                     if (changed && !one.mesh) replant();
                 },
-                /** strip: { canvas, frames, seconds, stride } (dragons/canvas.js); its canvas is used up. kind: 'idle', 'walking' (seen from the side) or one of TURNED (stroll.js). */
+                /** strip: { canvas, frames, seconds, stride } (dragons/canvas.js); its canvas is used up. kind: 'idle', 'walking' (seen from the side), one of TURNED (stroll.js) or 'back' (for an eye high above). */
                 animate({ canvas, frames, seconds, stride }, kind = 'idle') {
                     one[kind]?.texture.dispose();
                     one[kind] = { texture: textureOf(canvas, true), frames, seconds, stride };
@@ -156,12 +164,12 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
         /** The dragons in the scene: [{ x, y, name, seen: it is on the screen, portrait() }] */
         dragons: () => [...all].filter((one) => one.portrait),
         /** Before each picture: the dragons breathe, walk and hop, and the buttons follow. pixels(distance) -> CSS px per metre. */
-        update(seconds, camera, width, height, pixels) {
+        update(seconds, camera, above, width, height, pixels) {
             const dt = Math.min(0.2, Math.max(0, seconds - last));
             last = seconds;
             const shaded = [];
             for (const one of all) {
-                if (one.mesh) walk(one, seconds + one.start, dt);
+                if (one.mesh) walk(one, seconds + one.start, dt, above);
                 const deck = world.deck(one.x, one.y);
                 spot.set(one.x, one.y, relief.at(one.x, one.y) + deck);
                 const away = camera.position.distanceTo(spot);
@@ -183,7 +191,7 @@ export function createFigures(scene, { hits, world, relief, onChange }) {
                 if (seen && one.mesh) shaded.push({ x: one.x, y: one.y, deck, size: size.dragon, hop: one.hop });
                 if (!seen) continue;
                 one.element.style.width = one.element.style.height = `${box.toFixed(1)}px`;
-                one.element.style.transform = `translate(${((spot.x + 1) / 2 * width - box / 2).toFixed(1)}px, ${((1 - spot.y) / 2 * height - box).toFixed(1)}px)`;
+                one.element.style.transform = `translate(${((spot.x + 1) / 2 * width - box / 2).toFixed(1)}px, ${((1 - spot.y) / 2 * height - (one.view === 'back' ? box / 2 : box)).toFixed(1)}px)`;
                 one.element.style.zIndex = String(9999 - Math.min(9998, Math.round(away)));
             }
             blobs.lay(shaded);

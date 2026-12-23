@@ -168,7 +168,7 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
         const picture = add(groveOf(all, 'picture'), plants, LAYER.plant), shadow = add(groveOf(all, 'picture'), shadows, LAYER.shadow);
         // a grove is all trees or all small plants
         const body = spots[3] < TREES ? add(groveOf(all, 'body'), crowns, LAYER.plant) : null;
-        // from above they are drawn up to half as tall again (shared.lift)
+        // from above they are drawn up to half as tall again (uprightOf in three/eye.js)
         const box = { x: low[0], y: low[1], side: Math.max(high[0] - low[0], high[1] - low[1]), tall: high[2] * 1.5 };
         const grove = { meshes: [picture, shadow, ...(body ? [body] : [])], picture, body, plants: spots.length / 4, box };
         up.set(key, grove);
