@@ -19,6 +19,8 @@ const HORIZON = 0.385, SPAN = 3.75; // where the horizon lies; metres from wing 
 const BOARD = { tall: 50, widest: 170, above: 8, gap: 5, far: 0.75, letters: 14 };
 /** The question's box above the boards: css px it is tall at most, and the gap around it. */
 export const QUESTION = { tall: 80, gap: 6 };
+/** css px the question may be high: less in a low, wide window (a phone held sideways), so there is slope left under it. */
+export const questionTall = (width, height) => (width >= 560 && height <= 480 ? 56 : QUESTION.tall);
 const GROWING = [70, 16];    // metres from the eye over which the boards grow to their full size
 const NEAR_GATE = [6.2, 12]; // metres from the eye over which the boards settle on their arches
 const ROLL = 0.75;           // seconds of a roll of joy
@@ -50,7 +52,7 @@ export function resizeScene(scene, canvas, top) {
     const { view } = scene, width = canvas.clientWidth, height = canvas.clientHeight;
     if (!width || !height || (width === view.width && height === view.height && top === scene.top)) return;
     // over the horizon there is room for the question, the boards of a far gate and that gate
-    const horizon = Math.round(Math.max(height * HORIZON, top + QUESTION.tall + 2 * QUESTION.gap + BOARD.tall * BOARD.far + BOARD.above + 14));
+    const horizon = Math.round(Math.max(height * HORIZON, top + questionTall(width, height) + 2 * QUESTION.gap + BOARD.tall * BOARD.far + BOARD.above + 14));
     Object.assign(view, { width, height, horizon, focus: Math.min(width, height * 0.8) * FOCUS });
     scene.top = top;
     sharpen(scene, canvas);

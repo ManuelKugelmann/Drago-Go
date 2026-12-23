@@ -3,7 +3,7 @@
 import './race.css';
 import { createGates, isWon, levelFor } from './rules.js';
 import { createRun, advance, board, place } from './sim.js';
-import { createScene, resizeScene, drawScene, react, easeQuality, EASED, QUESTION } from './scene.js';
+import { createScene, resizeScene, drawScene, react, easeQuality, EASED, QUESTION, questionTall } from './scene.js';
 import { attachInput } from './input.js';
 import { createPacer } from '../pace.js';
 import { closed } from '../../storage/learned.js';
@@ -33,7 +33,6 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
             <div class="race-bar"><ol class="race-gates" aria-hidden="true">${gates.map(() => '<li></li>').join('')}</ol><span class="race-place"></span></div>
         </div>
         <p class="race-question" role="status"></p>`;
-    root.style.setProperty('--race-question', `${QUESTION.tall}px`);
     stage.append(root);
     const $ = (selector) => root.querySelector(selector);
     const canvas = $('canvas'), ctx = canvas.getContext('2d', { alpha: false }), question = $('.race-question'), dots = [...$('.race-gates').children];
@@ -43,7 +42,13 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     const box = { wide: 0, left: -1, top: -1 }; // the question's box as it stands
     const pacer = createPacer(MAX_FRAME), noteGap = watchSpeed('race');
     const measure = () => { box.wide = question.offsetWidth; if (scene) scene.ask.tall = question.offsetHeight; };
-    const fit = () => { if (scene) { measure(); resizeScene(scene, canvas, $('.race-top').offsetTop + $('.race-top').offsetHeight); } };
+    const fit = () => {
+        root.style.setProperty('--race-question', `${questionTall(root.clientWidth, root.clientHeight)}px`);
+        shown = ''; // the question is written anew, as large as its box allows now
+        if (!scene) return;
+        measure();
+        resizeScene(scene, canvas, $('.race-top').offsetTop + $('.race-top').offsetHeight);
+    };
 
     // The question stands right over the boards, wherever the picture has them (scene.ask).
     function placeQuestion() {
