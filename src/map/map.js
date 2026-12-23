@@ -377,7 +377,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
 
     function addDragon(spawn, species) {
         // The seed drives the look and is kept when the dragon joins: never the spawn's own, see tag.js.
-        const seed = mixSeed(spawn.seed, salt), dragon = { ...spawn, seed, growth: wildGrowth(seed), look: wildLook(seed), species: species.id, name: species.name, category: species.category, subject: species.subject };
+        const seed = mixSeed(spawn.seed, salt), dragon = { ...spawn, seed, growth: wildGrowth(seed), look: wildLook(seed, species.id), species: species.id, name: species.name, category: species.category, subject: species.subject };
         const element = document.createElement('button');
         element.type = 'button';
         element.className = 'dragon-marker';

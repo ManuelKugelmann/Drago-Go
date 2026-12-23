@@ -5,6 +5,8 @@ import { grow, growthOf } from '../src/care/growth.js';
 import { wildGrowth, wildLook, wildXp } from '../src/care/wild.js';
 import { AGES } from '../src/data/condition.js';
 import { STYLES } from '../src/data/dragonElements.js';
+import { SHAPES } from '../src/data/dragonShapes.js';
+import { SPECIES } from '../src/data/dragons.js';
 
 const seeds = Array.from({ length: 4000 }, (_, i) => (i * 2654435761) >>> 0), ageOf = (growth) => AGES.find((one) => growth < one.below).name;
 
@@ -24,12 +26,18 @@ test('a wild dragon keeps its age when it joins, and can still grow', () => {
     }
 });
 
-test('wild dragons of a kind wear its colours in different styles, the same dragon always the same one', () => {
-    const many = {};
-    for (const seed of seeds) { const worn = wildLook(seed)?.style ?? 'painted'; many[worn] = (many[worn] ?? 0) + 1; }
-    assert.deepEqual(Object.keys(many).sort(), ['painted', ...Object.keys(STYLES)].sort());
-    assert.ok(many.painted / seeds.length > 0.35 && many.painted / seeds.length < 0.45);
-    for (const style of Object.keys(STYLES)) assert.ok(many[style] / seeds.length > 0.1, style);
-    for (const seed of seeds.slice(0, 50)) assert.deepEqual(wildLook(seed), wildLook(seed));
-    assert.equal(wildLook(7)?.element, undefined, 'elements are not on the map yet');
+test('wild dragons of a kind differ in colours and shape, the same dragon always looks the same', () => {
+    const styles = {}, shapes = {}, count = (many, name = 'painted') => { many[name] = (many[name] ?? 0) + 1; };
+    for (const seed of seeds) { const look = wildLook(seed, 'frostling'); count(styles, look?.style); count(shapes, look?.shape); }
+    for (const [many, all, painted] of [[styles, STYLES, 0.4], [shapes, SHAPES, 0.5]]) {
+        assert.deepEqual(Object.keys(many).sort(), ['painted', ...Object.keys(all)].sort());
+        assert.ok(Math.abs(many.painted / seeds.length - painted) < 0.05);
+        for (const name of Object.keys(all)) assert.ok(many[name] / seeds.length > 0.6 * (1 - painted) / Object.keys(all).length, name);
+    }
+    const plain = seeds.filter((seed) => wildLook(seed, 'frostling') === null).length / seeds.length;
+    assert.ok(plain > 0.15 && plain < 0.25, 'one in five is as painted');
+    for (const seed of seeds.slice(0, 50)) assert.deepEqual(wildLook(seed, 'frostling'), wildLook(seed, 'frostling'));
+    assert.ok(seeds.every((seed) => !wildLook(seed, 'frostling')?.element), 'elements are not on the map yet');
+    assert.ok(seeds.every((seed) => wildLook(seed, 'pilzhuetchen')?.shape !== 'longHorned'), 'its cap keeps its form');
+    for (const species of ['pilzhuetchen', 'kaktuskralle']) assert.ok(SPECIES.some((one) => one.id === species), species);
 });

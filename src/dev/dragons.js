@@ -5,6 +5,7 @@ import './lineup.css';
 import './dragons.css';
 import { CATEGORIES, SPECIES } from '../data/dragons.js';
 import { dragonStripSteps, mountDragon } from '../dragons/canvas.js';
+import { wildLook } from '../care/wild.js';
 import { AGES, AXES, LIVE, seedOf } from './dragon-axes.js';
 
 const SIDE = 128; // px of a picture
@@ -113,7 +114,7 @@ export function openDragons() {
             name.append(make('small', '', CATEGORIES[kind.category].name));
             table.append(name);
             for (const column of axis.columns) {
-                const dragon = { species: kind.id, category: kind.category, seed: column.seed ?? seedOf(0), look: column.look }, options = { growth: age.growth, ...column.options };
+                const dragon = { species: kind.id, category: kind.category, seed: column.seed ?? seedOf(0), look: column.seed ? wildLook(column.seed, kind.id) : column.look }, options = { growth: age.growth, ...column.options };
                 const cell = key('', () => showLive(kind, dragon, options));
                 cell.className = 'dragons-cell';
                 cell.setAttribute('aria-label', `${kind.name}, ${column.name}`);

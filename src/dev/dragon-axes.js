@@ -21,7 +21,7 @@ const SEED = 20261222;
 export const seedOf = (i) => (SEED + i * 7919) >>> 0;
 
 /**
- * Each choice of columns: { id, name, columns: [{ name, seed?, look?, options }] }; look: what it wears (dragonElements.js), options are those of dragonStripSteps
+ * Each choice of columns: { id, name, columns: [{ name, seed?, look?, options }] }; look: what it wears (dragonElements.js), with a seed of its own it looks as it would on the map (care/wild.js), options are those of dragonStripSteps
  * (src/dragons/canvas.js), seed tells which dragon of the kind it is.
  */
 export const AXES = [
