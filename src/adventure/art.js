@@ -6,7 +6,7 @@ import { GROUND_ART, STANDING_ART, THING_ART } from '../data/adventureArt.js';
 const WAIT_MS = 2500; // a level never waits longer than this for its pictures
 const loaded = new Map(); // name -> Promise<HTMLImageElement | null>, kept for the whole session
 
-function picture(name) {
+export function picture(name) {
     if (!loaded.has(name)) {
         loaded.set(name, new Promise((done) => {
             const image = new Image();

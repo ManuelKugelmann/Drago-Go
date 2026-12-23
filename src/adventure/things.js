@@ -4,6 +4,7 @@
 import { CATEGORIES } from '../data/dragons.js';
 import { WORLD_COLORS as C } from '../data/palette.js';
 import { drawStanding } from './art.js';
+import { SEAT } from './farewell.js';
 import { thingPicture } from './thingsArt.js';
 
 const WOOD = '#a8703f';
@@ -40,8 +41,8 @@ function line(ctx, T, points, color = INK) {
 }
 const shadow = (ctx, px, py, T, wide = 0.36) => ellipse(ctx, px + T / 2, py + T * 0.86, T * wide, T * 0.11, 'rgb(40 60 40 / 0.26)');
 
-// Funkel, the small star of the story (src/data/story.js), sits on every shrine.
-function funkel(ctx, cx, cy, r) {
+/** Funkel, the small star of the story (src/data/story.js); it sits on every shrine until it flies home. */
+export function drawFunkel(ctx, cx, cy, r) {
     ctx.fillStyle = 'rgb(255 236 150 / 0.35)';
     ctx.beginPath();
     ctx.arc(cx, cy, r * 1.5, 0, Math.PI * 2);
@@ -227,13 +228,13 @@ const DRAW = {
             for (let n = 0; n < 3; n++) box(ctx, px + T * 0.24, py + T * (0.62 + n * 0.1), T * 0.52, T * 0.05, T * 0.02, '#d9b86a');
         } else for (const [x, y, r] of [[0.38, 0.74, 0.13], [0.6, 0.78, 0.11], [0.5, 0.56, 0.12]]) ellipse(ctx, px + T * x, py + T * y, T * r, T * r * 0.85, STONE_DARK);
     },
-    shrine(ctx, px, py, T, { placed, wanted }) {
+    shrine(ctx, px, py, T, { placed, wanted, left }) {
         shadow(ctx, px, py, T, 0.46);
         box(ctx, px + T * 0.04, py + T * 0.62, T * 0.92, T * 0.24, T * 0.05, STONE_DARK);
         box(ctx, px + T * 0.1, py + T * 0.2, T * 0.8, T * 0.5, T * 0.1, STONE);
         box(ctx, px + T * 0.16, py + T * 0.24, T * 0.68, T * 0.12, T * 0.05, STONE_LIT);
         sockets(ctx, px, py, T, placed, wanted, 0.5);
-        funkel(ctx, px + T * 0.5, py + T * 0.06, T * 0.2);
+        if (!left) drawFunkel(ctx, px + T * 0.5, py + T * 0.06, T * 0.2);
     },
 };
 
@@ -262,14 +263,15 @@ function drawPainted(ctx, kind, px, py, T, view, { image, size, dx }) {
     drawStanding(ctx, image, px + T * dx, py, T, size);
     if (kind === 'shrine') {
         sockets(ctx, px, py, T, view.placed, view.wanted, 0.66);
-        funkel(ctx, px + T * 0.5, py + T * 0.1, T * 0.2);
+        if (!view.left) drawFunkel(ctx, px + T * 0.5, py + T * SEAT, T * 0.2);
     }
     if (kind === 'power' && !view.done) ring(ctx, px, py, T, view.needs);
 }
 
-/** Draws one thing at its tile. `T` is the tile size in CSS px. art: the pictures that have loaded. */
-export function drawThing(ctx, island, state, thing, T, art) {
+/** Draws one thing at its tile. `T` is the tile size in CSS px. art: the pictures that have loaded. left: Funkel no longer sits on the shrine. */
+export function drawThing(ctx, island, state, thing, T, art, left = false) {
     const view = {
+        left,
         done: Boolean(state.done[thing.id]), steps: state.steps[thing.id] ?? 0, placed: state.placed, wanted: island.gems, cave: island.theme === 'cave', theme: island.theme, needs: thing.needs,
         turned: island.tiles[thing.y][thing.x - 1] === 'river',
     };

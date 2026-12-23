@@ -1,0 +1,58 @@
+// Paints the end of the story over the finished level: Funkel flies home, its lantern stays (see farewell.js).
+import { SEAT, funkelAt, giftAt, lampAt, sparksAt } from './farewell.js';
+import { drawFunkel } from './things.js';
+
+const LAMP = 0.62; // tiles high while it stands on the shrine
+const SHAPE = 114 / 150; // width by height of the painted lantern
+
+function shine(ctx, x, y, reach) {
+    const light = ctx.createRadialGradient(x, y, 0, x, y, reach);
+    light.addColorStop(0, 'rgb(255 240 170 / 0.95)');
+    light.addColorStop(0.45, 'rgb(255 226 130 / 0.5)');
+    light.addColorStop(1, 'rgb(255 226 130 / 0)');
+    ctx.fillStyle = light;
+    ctx.fillRect(x - reach, y - reach, reach * 2, reach * 2);
+}
+
+/** The lantern, its middle at x, y. Without the picture a star on a ring stands in for it. */
+function drawLamp(ctx, image, x, y, high) {
+    if (image) return ctx.drawImage(image, x - high * SHAPE / 2, y - high / 2, high * SHAPE, high);
+    ctx.strokeStyle = '#6e4726';
+    ctx.lineWidth = Math.max(2, high * 0.05);
+    ctx.beginPath();
+    ctx.arc(x, y - high * 0.38, high * 0.1, 0, Math.PI * 2);
+    ctx.stroke();
+    drawFunkel(ctx, x, y + high * 0.08, high * 0.36);
+}
+
+/**
+ * ending: { seconds: since the last gem was laid, lamp: is there a lantern to leave?, image: its picture or null,
+ * gift: seconds since the child has read on, or null }. The context counts in CSS px of the whole level.
+ */
+export function drawEnding(ctx, scene, ending, dragon) {
+    const { tile: T, island } = scene, shrine = island.things.find((thing) => thing.kind === 'shrine');
+    const x = (shrine.x + 0.5) * T, y = (shrine.y + SEAT) * T;
+    // in a low window the sky begins further down
+    const high = (up) => Math.max(scene.cameraY + T * 0.34, y - up * T);
+    for (const spark of sparksAt(ending.seconds)) {
+        ctx.fillStyle = `rgb(255 232 140 / ${spark.light})`;
+        ctx.beginPath();
+        ctx.arc(x + spark.right * T, high(spark.up), T * 0.07 * spark.light, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    const star = funkelAt(ending.seconds);
+    ctx.save();
+    ctx.translate(x + star.right * T, high(star.up));
+    ctx.rotate(star.turn);
+    drawFunkel(ctx, 0, 0, T * 0.2 * star.size);
+    ctx.restore();
+    const there = ending.lamp ? lampAt(ending.seconds) : 0;
+    if (!there) return;
+    // large it hangs in the picture: under the dragon, or beside it where there is no height
+    const low = scene.height < T * 6, grown = ending.gift === null ? 0 : giftAt(ending.gift);
+    const large = Math.min(T * 2.4, scene.height * (low ? 0.6 : 0.4));
+    const goal = low ? { x: (dragon.x + 2.7) * T, y: scene.cameraY + scene.height * 0.52 } : { x: scene.cameraX + scene.width / 2, y: scene.cameraY + scene.height * 0.64 };
+    const size = (T * LAMP + (large - T * LAMP) * grown) * there, atX = x + (goal.x - x) * grown, atY = y - T * 0.1 + (goal.y - y + T * 0.1) * grown;
+    shine(ctx, atX, atY + size * 0.17, size * 1.05); // the star is its lower part
+    drawLamp(ctx, ending.image, atX, atY, size);
+}

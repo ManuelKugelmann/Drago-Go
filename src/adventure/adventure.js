@@ -11,12 +11,14 @@ import { dragonImage, dragonReady } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
+import { calm } from '../encounter/lean.js';
 import { askTask } from '../home/task.js';
 import { watchSpeed } from '../speed.js';
 import { daytime } from '../map/life.js';
 import { load, update } from '../storage/storage.js';
-import { loadArt } from './art.js';
+import { loadArt, picture } from './art.js';
 import { chooseLevel } from './chooser.js';
+import { FAREWELL, GROWING } from './farewell.js';
 import { pathNextTo, pathTo } from './path.js';
 import { SAVE_VERSION, approach, complete, levelChoices, readIsland, restore, savedFinished, savedSecrets, savedStates, thingAt, withSecretTaken } from './rules.js';
 import { createScene, drawScene, resizeScene, tileAt, useArt } from './scene.js';
@@ -165,6 +167,25 @@ async function playLevel({ friend, grade, level }) {
         quietly(earnStars('task'));
         emit('task:solved', { friendId: friend.id });
     }
+    /** Funkel flies home and leaves its lantern. -> { give(): the lantern becomes large } */
+    function farewell(lamp) {
+        const ending = scene.ending = { seconds: 0, lamp, image: null, gift: null }, still = calm();
+        let before = null; // when the last picture was drawn; null while nothing moves
+        const next = (ms) => {
+            if (!canvas.isConnected) return;
+            const dt = before === null ? 0 : still ? FAREWELL : (ms - before) / 1000;
+            before = ms;
+            ending.seconds += dt;
+            if (ending.gift !== null) ending.gift += dt;
+            draw();
+            if (ending.seconds < FAREWELL || (ending.gift !== null && ending.gift < GROWING)) requestAnimationFrame(next);
+            else before = null;
+        };
+        const play = () => { if (before === null) requestAnimationFrame(next); };
+        play();
+        if (lamp) quietly(picture('things/starlamp').then((image) => { ending.image = image; play(); }));
+        return { give() { ending.gift = 0; play(); } };
+    }
     async function finishIsland() {
         finished = true;
         if (!finale) islandsDone += 1;
@@ -184,8 +205,10 @@ async function playLevel({ friend, grade, level }) {
         }
         const stars = await quietly(earnStars('game'));
         if (!root.isConnected) return;
-        const well = lantern ? 'Geschafft! Die Sternenlaterne gehört jetzt dir.' : island.theme === 'cave' ? 'Geschafft! Du bist wieder oben im Licht.' : 'Geschafft! Alle Edelsteine leuchten.';
+        const goodbye = finale ? farewell(lantern) : null;
+        const well = lantern ? 'Die Sternenlaterne gehört dir! Sie hängt jetzt bei deinen Drachen.' : island.theme === 'cave' ? 'Geschafft! Du bist wieder oben im Licht.' : 'Geschafft! Alle Edelsteine leuchten.';
         const last = () => {
+            if (lantern) goodbye.give();
             say(`${well}${stars > 0 ? ` Du bekommst ${stars} Sterne.` : ''}`);
             offer('Fertig', () => close());
         };

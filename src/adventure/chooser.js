@@ -62,7 +62,7 @@ export function chooseLevel(places, friend, map) {
             done(id);
         };
         places.forEach((place, index) => {
-            const button = element('button', `chooser-place${place.next ? ' chooser-next' : ''}`);
+            const button = element('button', `chooser-place${place.next && !place.finished ? ' chooser-next' : ''}`);
             button.type = 'button';
             button.dataset.theme = place.open ? place.theme : 'hidden';
             button.disabled = !place.open;
@@ -88,6 +88,6 @@ export function chooseLevel(places, friend, map) {
         if (ability) root.append(element('p', 'chooser-can', `${friend.name} kommt mit. ${ability.can}`));
         root.append(strip);
         document.body.append(root);
-        (root.querySelector('.chooser-next') ?? back).focus();
+        (root.querySelector('.chooser-next') ?? root.querySelector('.chooser-map-open') ?? back).focus();
     });
 }

@@ -1,5 +1,6 @@
 // The island on the canvas: the painted ground, what stands on it, the things, the dragon, and a camera
 // that follows it.
+import { drawEnding } from './ending.js';
 import { paintGround } from './ground.js';
 import { drawLight, glowsOf, lightOf } from './light.js';
 import { drawStandingTile, standingOf } from './standing.js';
@@ -16,7 +17,7 @@ export function createScene(island, picture, time, art = new Map()) {
     const pieces = [...standingOf(island).map((tile) => ({ ...tile, standing: true })), ...island.things]
         .map((piece) => ({ piece, row: FLAT.has(piece.kind) ? -1 : piece.y }))
         .sort((a, b) => a.row - b.row);
-    return { island, picture, art, pieces, light: lightOf(island.theme, time), glows: glowsOf(pieces.map(({ piece }) => piece)), tile: 0, ratio: 1, width: 0, height: 0, ground: null, cameraX: 0, cameraY: 0 };
+    return { island, picture, art, pieces, light: lightOf(island.theme, time), glows: glowsOf(pieces.map(({ piece }) => piece)), tile: 0, ratio: 1, width: 0, height: 0, ground: null, cameraX: 0, cameraY: 0, ending: null };
 }
 
 /** Gives the scene its painted pictures; the ground is painted again with them at the next resizeScene. */
@@ -51,7 +52,7 @@ export function tileAt(scene, x, y) {
 
 /**
  * Draws one frame. `dragon`: { x, y: where it is in tiles (may be between two), hop: 0..1, facing: 1 | -1 },
- * `target`: the tile it is walking to, or null.
+ * `target`: the tile it is walking to, or null. `scene.ending`: the end of the story, once it has come (ending.js).
  */
 export function drawScene(scene, canvas, state, dragon, target) {
     const { island, tile: T, ratio } = scene;
@@ -80,10 +81,11 @@ export function drawScene(scene, canvas, state, dragon, target) {
         }
         if (!seen(piece)) continue;
         if (piece.standing) drawStandingTile(ctx, island, piece, T, scene.art);
-        else drawThing(ctx, island, state, piece, T, scene.art);
+        else drawThing(ctx, island, state, piece, T, scene.art, Boolean(scene.ending));
     }
     if (!dragonDrawn) drawDragon(ctx, scene.picture, dragon, T);
     drawLight(scene, canvas, dragon);
+    if (scene.ending) drawEnding(ctx, scene, scene.ending, dragon); // it shines by itself
 }
 
 function drawDragon(ctx, picture, dragon, T) {
