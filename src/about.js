@@ -26,7 +26,7 @@ function toPassOn(name, about, notes) {
             copy.textContent = 'Das ging nicht. Bitte markieren.';
         }
     });
-    return [piece('h3', `${name} (für Erwachsene)`), piece('p', about), copy, ...lines.map((line) => piece('p', line, 'about-note'))];
+    return [piece('h3', `${name} (für Erwachsene)`), piece('p', about), copy, ...lines.join('\n').split('\n').map((line) => piece('p', line, 'about-note'))];
 }
 
 const faults = () => toPassOn('Fehlerbuch', 'Das ist zuletzt schiefgegangen. Es steht nur auf diesem Gerät, ohne Orte und Namen.',
@@ -38,6 +38,9 @@ function speed() {
     if (lines.length) lines.unshift(`Grafik: ${fidelity() === 'light' ? 'sparsam' : 'voll'}`);
     return toPassOn('So flüssig läuft das Spiel', 'Gezählt wird nur auf diesem Gerät, seit der letzten neuen Version.', lines);
 }
+
+/** A paragraph that is higher than a page: its sentences, each one a paragraph. */
+const sentences = (node) => node.textContent.split(/(?<=[.!?;]) /).map((text) => piece('p', text, node.className));
 
 function thanks({ what, who, link, licence }) {
     const node = piece('p', '', 'about-thanks'), to = piece('a', who);
@@ -63,22 +66,27 @@ export function openAbout() {
                 <button type="button" class="about-turn secondary" data-turn="on" aria-label="Nächste Seite">›</button>
             </footer>`;
         const $ = (selector) => sheet.querySelector(selector), page = $('.about-page');
-        const pieces = [...ABOUT.map((line) => piece('p', line)), piece('h3', 'Danke an'), ...CREDITS.map(thanks), ...speed(), ...faults()];
-        let pages = [], at = 0;
+        const whole = [...ABOUT.map((line) => piece('p', line)), piece('h3', 'Danke an'), ...CREDITS.map(thanks), ...speed(), ...faults()];
+        let pieces = [], pages = [], at = 0; // pieces: { node, of: which one of `whole` it is or belongs to }
 
         function write() {
-            page.replaceChildren(...pieces.slice(...pages[at]));
+            page.replaceChildren(...pieces.slice(...pages[at]).map(({ node }) => node));
             $('.about-number').textContent = `Seite ${at + 1} von ${pages.length}`;
             $('[data-turn="back"]').style.visibility = at ? '' : 'hidden';
             $('[data-turn="on"]').style.visibility = at < pages.length - 1 ? '' : 'hidden';
         }
+        function heightsOf(nodes) {
+            page.replaceChildren(...nodes);
+            const from = nodes.map((node) => node.offsetTop), end = nodes.at(-1).offsetTop + nodes.at(-1).offsetHeight;
+            return from.map((y, index) => (from[index + 1] ?? end) - y);
+        }
         /** Finds out how much fits on a page; what stood at the top stays on the page that is open. */
         function measure() {
-            const top = pages[at]?.[0] ?? 0;
-            page.replaceChildren(...pieces);
-            const from = pieces.map((one) => one.offsetTop), low = page.scrollHeight;
-            pages = runOn(from.map((y, index) => (from[index + 1] ?? low) - y), page.clientHeight, pieces.map((one) => one.tagName === 'H3'));
-            at = Math.max(0, pages.findIndex(([first, after]) => top >= first && top < after));
+            const top = pieces[pages[at]?.[0]]?.of ?? 0, room = page.clientHeight, high = heightsOf(whole);
+            pieces = whole.flatMap((node, of) => (high[of] > room && !node.children.length ? sentences(node) : [node]).map((one) => ({ node: one, of })));
+            const nodes = pieces.map(({ node }) => node);
+            pages = runOn(heightsOf(nodes), room, nodes.map((node) => node.tagName === 'H3'));
+            at = pages.findIndex(([first, after]) => pieces.slice(first, after).some(({ of }) => of >= top));
             write();
         }
         function turn(forward) {
