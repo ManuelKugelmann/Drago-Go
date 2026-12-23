@@ -54,12 +54,12 @@ test('wild dragons of a kind differ in colours and shape, the same dragon always
 
 const BEFORE = [
     [7919, 'frostling', { style: 'forward', horns: 'big' }],
-    [15838, 'frostling', { style: 'backward', shape: 'longHorned', wears: 'pebbles' }],
-    [23757, 'frostling', { wears: 'wreath' }],
-    [112648, 'blattwedel', { style: 'soft', shape: 'bigEyed', wears: 'flower' }],
+    [15838, 'frostling', { style: 'backward', shape: 'longHorned', wears: 'feather' }],
+    [23757, 'frostling', { wears: 'acorns' }],
+    [112648, 'blattwedel', { style: 'soft', shape: 'bigEyed', wears: 'pebbles' }],
     [120567, 'blattwedel', { shape: 'bigEyed' }],
     [128486, 'blattwedel', { style: 'soft', shape: 'slender' }],
-    [217377, 'kohlebauch', { wears: 'wreath' }],
+    [217377, 'kohlebauch', { wears: 'shell' }],
     [225296, 'kohlebauch', { style: 'deep', shape: 'bigEyed', wings: 'large' }],
     [233215, 'kohlebauch', {}],
     [322106, 'pilzhuetchen', { element: 'earth', shape: 'slender' }],
