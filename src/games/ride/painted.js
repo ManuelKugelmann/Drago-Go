@@ -5,8 +5,9 @@ import { artPath } from '../../art.js';
 
 const TAU = Math.PI * 2;
 export const INK = '#3a2418';
-const ABOVE = 0.14; // so much of a painting lies over the upper edge: its horizon has to stand higher than the slope
-const FAR = 0.04; // how far it moves with the slope
+const HORIZON = 0.5, AT = 0.38; // where a painting's horizon is, and where it comes to stand in the picture (shares of the height)
+const SPARE = 1.25; // so many times wider than the picture is the painting
+const FAR = 0.04; // how far it moves with the slope, at first
 const TILE = 300; // world units one piece of ground covers
 const PLANT = 104, ROCK = 78; // world units they are high and wide at most
 const DISC = 38; // half a number's picture, world units; its disc is 30
@@ -130,22 +131,23 @@ export async function createPainter(theme) {
     if (!painting || !floor || !floorBack || !stone || trees.some((tree) => !tree)) return null;
     let made = null;
 
-    // Puts everything together for this size of the screen. Kept when the picture gets a little larger (the line above it
-    // wraps) or loses pixels (a slow phone): this is no work for the middle of a ride.
-    function fit({ height, ratio, scale }) {
-        const k = scale * ratio, sharp = height * ratio;
-        if (made && k < made.k * 1.2 && sharp < made.sharp * 1.2) return;
-        const tall = height * 1.04, wide = (tall * painting.naturalWidth) / painting.naturalHeight;
-        const behind = sheet(wide, height, ratio);
+    // Puts everything together for this size of the screen. Kept when the picture gets a little lower or higher (the line
+    // above it wraps) or loses pixels (a slow phone): this is no work for the middle of a ride.
+    function fit({ width, height, ratio, scale }) {
+        const k = scale * ratio;
+        if (made && width === made.width && k <= made.k && height <= made.high && height > made.high * 0.6) return;
+        const shape = painting.naturalWidth / painting.naturalHeight, high = height * 1.15;
+        const wide = Math.max(width * SPARE, height * 1.04 * shape), tall = wide / shape;
+        const behind = sheet(wide, high, ratio);
         behind.ctx.fillStyle = theme.ridges[1];
-        behind.ctx.fillRect(0, 0, wide, height);
-        behind.ctx.drawImage(painting, 0, -ABOVE * tall, wide, tall);
+        behind.ctx.fillRect(0, 0, wide, high);
+        behind.ctx.drawImage(painting, 0, AT * height - HORIZON * tall, wide, tall);
         behind.ctx.fillStyle = shade(behind.ctx, 0, height, `${theme.sky[0]}30`, `${theme.sky[1]}80`); // air: the numbers have to stand out
-        behind.ctx.fillRect(0, 0, wide, height);
+        behind.ctx.fillRect(0, 0, wide, high);
         const tile = (image) => { const { canvas, ctx } = sheet(TILE, TILE, k); ctx.drawImage(image, 0, 0, TILE, TILE); return { canvas, grown: TILE / canvas.width, fills: null }; };
         const pale = 'saturate(0.72) brightness(1.12)';
         made = {
-            k, sharp, behind: behind.canvas, shape: wide / height, floors: [tile(floor), tile(floorBack)],
+            k, width, high, wide, behind: behind.canvas, floors: [tile(floor), tile(floorBack)],
             plants: [trees.map((tree) => standing(tree, PLANT, k)), trees.map((tree) => standing(tree, PLANT, k, pale))],
             rocks: [standing(stone, ROCK, k), standing(stone, ROCK, k, pale)],
             discs: { boost: disc('boost', k), star: disc('star', k) }, coin: coin(k), boards: [signboard(k, false), signboard(k, true)],
@@ -156,15 +158,9 @@ export async function createPainter(theme) {
     return {
         fit,
         /** Everything behind the slope, in px of the screen. */
-        sky(ctx, { cam, scale, width, height }) {
-            const { behind, shape } = made, wide = shape * height, along = Math.max(0, cam.x * scale * FAR);
-            for (let i = Math.floor(along / wide); i * wide - along < width; i++) {
-                ctx.save();
-                ctx.translate(i * wide - along + (i % 2 ? wide : 0), 0);
-                if (i % 2) ctx.scale(-1, 1); // every second one mirrored: its rims meet
-                ctx.drawImage(behind, 0, 0, wide + 0.5, height);
-                ctx.restore();
-            }
+        sky(ctx, { cam, scale, width }) {
+            const spare = made.wide - width; // slower and slower: the ride is longer than the painting is wide
+            ctx.drawImage(made.behind, -spare * (1 - Math.exp((-Math.max(0, cam.x) * scale * FAR) / spare)), 0, made.wide, made.high);
         },
         /** The ground of a route. path(ctx): its outline, closed below; rim: its places [x, y] along the top. */
         ground(ctx, lane, path, rim, top, bottom) {
