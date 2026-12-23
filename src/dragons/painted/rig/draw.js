@@ -1,10 +1,11 @@
 // Draws a painted dragon from its parts: nets that follow bones, with living eyes behind the cut-open lids. The caller
 // copies the finished picture from the shared canvas (tool.js).
 import { swell } from '../body.js';
+import { gapeOf, roomForJaw } from '../mouth.js';
 import { placesOf } from '../shape.js';
 import { depthAt, poseOf, wingPoint } from './pose.js';
 import { follows, moved } from './skin.js';
-import { clean, drawer, dress, FOOT, paintNet, textureOf } from './tool.js';
+import { clean, drawer, dress, FOOT, openJaw, paintNet, textureOf } from './tool.js';
 
 const FAR = [0.76, 0.79, 0.87], LIT = [1, 1, 1]; // wing and arm on the far side lie in cool shade: darker, and their colours stronger
 const BELLY_REACH = 215; // px of the painting
@@ -28,8 +29,7 @@ function loadNets(tool, sheet) {
     const { gl } = tool, { image, rig } = sheet, [sheetWide, sheetTall] = rig.size;
     const texture = textureOf(gl, image);
     const parts = {};
-    for (const [name, part] of Object.entries(rig.parts)) {
-        const { points, triangles } = part.points ? part : gridOf(part, name === 'lid' || name === 'farLid' ? 4 : 1);
+    const load = (name, part, { points, triangles }) => {
         const [u, v, wide, tall] = part.from, uvs = new Float32Array(points.length * 2);
         points.forEach(([x, y], i) => {
             uvs[i * 2] = (u + ((x - part.at[0]) / part.size[0]) * wide) / sheetWide;
@@ -42,23 +42,26 @@ function loadNets(tool, sheet) {
         gl.bufferData(gl.ARRAY_BUFFER, uvs, gl.STATIC_DRAW);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, made.order);
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(triangles), gl.STATIC_DRAW);
-        parts[name] = made;
-    }
-    return { texture, parts };
+        return made;
+    };
+    for (const [name, part] of Object.entries(rig.parts)) parts[name] = load(name, part, part.points ? part : gridOf(part, name === 'lid' || name === 'farLid' ? 4 : 1));
+    const { body } = rig.parts;
+    // parts.jaw: the body with room for its jaw, made when it first opens its mouth
+    return { texture, parts, speaks: (line) => parts.jaw ??= load('body', body, { points: roomForJaw(body.points, body.triangles, rig.eye.at, line), triangles: body.triangles }) };
 }
 
 /**
  * sheet: { species, image, rig }. frame: of motion.js. scale: px on the target per px of the painting.
  * warp: bends every point once more. show: how solid. over: the side of the square that is in work already (else a new one).
- * body: of body.js. mouth: where its corner lies (src/data/dragonFaces.js), for the looks of the mood.
+ * body: of body.js. mouth: where its corner lies (src/data/dragonFaces.js), for the looks of the mood; line: along which it opens (src/data/dragonMouths.js).
  * spots: of shape.js, spotAt: (name) -> where that spot is in the painting, cell: px of the painting per cell of the sheet.
  * worn: { thing, image, points, uv, triangles }, what it wears (worn.js), points: px of the painting.
  * -> { canvas, side, floor } the picture (its upper left square of that side) and how far down in it the feet stand, in the middle; null without WebGL
  */
-export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over, body = { belly: 0, head: 0, short: 0 }, mouth = null, spots = [], spotAt, cell, worn = null } = {}) {
+export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over, body = { belly: 0, head: 0, short: 0 }, mouth = null, line = null, spots = [], spotAt, cell, worn = null } = {}) {
     const tool = drawer();
     if (!tool) return null;
-    const { gl, canvas, uniform } = tool, { rig } = sheet, { texture, parts } = tool.nets.get(sheet.species, () => loadNets(tool, sheet)), [left, top, right, bottom] = rig.box;
+    const { gl, canvas, uniform } = tool, { rig } = sheet, { texture, parts, speaks } = tool.nets.get(sheet.species, () => loadNets(tool, sheet)), [left, top, right, bottom] = rig.box;
     const room = Math.max(right - left, bottom - top) * scale, side = over ?? clean(tool, room), pose = poseOf(rig, { ...frame, short: body.short }), { mood } = frame;
     const { neck, tail } = rig.joints, middle = moved(pose.body[0], [(tail[0][0] + 3 * neck[0][0]) / 4, (tail[0][1] + neck[0][1]) / 2]);
     const places = [[...middle, BELLY_REACH, body.belly], [...moved(pose.head, rig.face.at), 1.5 * rig.face.size[0], body.head],
@@ -71,10 +74,10 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
         gl.uniform1f(uniform.u_show, show);
     };
     begin();
+    openJaw(tool, null);
     if (mouth) { gl.uniform2fv(uniform.u_mouth, mouth); gl.uniform4f(uniform.u_look, mood.brow, mood.frown, mood.smile, mood.blush); }
 
-    const paint = (name, place, { light = LIT, shut = 2 } = {}) => {
-        const part = parts[name];
+    const paint = (name, place, { light = LIT, shut = 2, part = parts[name] } = {}) => {
         part.points.forEach((point, i) => { const spot = swell(place(point, i, part), places), [x, y] = warp ? warp(spot) : spot; part.values[i * 2] = x; part.values[i * 2 + 1] = y; });
         gl.uniform3fv(uniform.u_light, light);
         gl.uniform1f(uniform.u_worn, tint.colours && !EYES.has(name) ? 1 : 0);
@@ -102,7 +105,10 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     if (pose.farArm) paint('arm', (point, i, part) => follows(point, part.follow[i], pose.farArm), { light: FAR });
     paint('ball', onHead());
     paint('iris', onHead(dx, dy));
-    paint('body', onBody);
+    const open = line && frame.mouth > 0.01, torso = open ? speaks(line) : parts.body;
+    if (open) openJaw(tool, { eye: torso.eye, gape: gapeOf(line, frame.mouth), line: line.slice(2) });
+    paint('body', onBody, { part: torso });
+    openJaw(tool, null);
     if (frame.lid > 0.02) paint('lid', onHead(), { shut: frame.lid });
     if (frame.lid > 0.5 && parts.farLid) paint('farLid', onHead());
     if (worn) {

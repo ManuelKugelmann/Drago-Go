@@ -5,6 +5,7 @@ import { hashText, seeded } from '../random.js';
 import { POINTS } from '../../data/dragonPoints.js';
 import { FRONT_EYES } from '../../data/dragonEyes.js';
 import { MOUTHS } from '../../data/dragonFaces.js';
+import { MOUTH_LINES, SEATED } from '../../data/dragonMouths.js';
 import { bodyOf } from './body.js';
 import { coloursOf, recolour } from './colours.js';
 import { createMorph } from './rig/cells.js';
@@ -68,7 +69,7 @@ function spotsIn({ box: [left, top, , bottom] }, species) {
  * -> draw(ctx, frame, x, floor, { halo }) paints a frame of motion.js with its feet at x, floor.
  */
 export function createFigure(image, dragon, { height, growth, fed, fills = false, parts = null, turns = null, dressing = null }) {
-    const self = { ...individual(dragon, growth), ...(fills && { tall: 1 }) }, spots = spotsOf(dragon.look), own = { body: { ...bodyOf(dragon, { growth, fed }), ahead: placesAhead(spots) }, mouth: MOUTHS[dragon.species], spots, ...(parts && spotsIn(parts.rig, dragon.species)) };
+    const self = { ...individual(dragon, growth), ...(fills && { tall: 1 }) }, spots = spotsOf(dragon.look), own = { body: { ...bodyOf(dragon, { growth, fed }), ahead: placesAhead(spots) }, mouth: MOUTHS[dragon.species], line: MOUTH_LINES[dragon.species], seated: SEATED[dragon.species], spots, ...(parts && spotsIn(parts.rig, dragon.species)) };
     if (dressing && POINTS[dragon.species]) {
         own.dressed = { ...dressing, species: dragon.species };
         if (parts) { const net = netOnPose(dressing.thing, dragon.species, 'stand'); own.worn = { ...dressing, ...net, points: net.points.map(own.placeAt) }; }

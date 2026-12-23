@@ -6,7 +6,7 @@ import { createPacer } from '../../games/pace.js';
 import { hashText, seeded } from '../random.js';
 import { canMorph, createFigure } from './figure.js';
 import { bodyOf, gaitOf, natureOf, tallOf } from './body.js';
-import { act, createMotion, frameOf, letMorph, letTurn, lookAt, loopFrame, setBody, setLook, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
+import { act, createMotion, frameOf, letMorph, letTurn, lookAt, loopFrame, setBody, setLook, setQuiet, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
 import { dressingOf, partsOf, sheetOf, turnsOf } from './sheets.js';
 
 const MAX_FRAME = 0.05; // a longer gap (tab was hidden) counts as this many seconds
@@ -101,6 +101,8 @@ export function mountPainted(container, dragon, options, onFail) {
         if (current.ground) container.style.setProperty('--dragon-floor', `${(LIVE.floor * 100).toFixed(1)}%`);
     }
 
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)'); // then its mouth stays shut
+
     // The views from the front and from behind are fetched when they are first asked for.
     function fetchTurns() {
         if (turns || ['left', 'right', undefined].includes(current.facing)) return;
@@ -112,6 +114,7 @@ export function mountPainted(container, dragon, options, onFail) {
         if (pacer.due(ms, current.gap ?? (current.onPaint ? SCENE_GAP : ALONE_GAP)) === null) return;
         if (covered(canvas)) { last = ms; return; } // nobody sees it: no step, no painting, and no jump afterwards
         if (motion.target && ms - touched > WATCH_MS) lookAt(motion, null);
+        setQuiet(motion, calm.matches);
         step(motion, Math.min(MAX_FRAME, Math.max(0, (ms - last) / 1000)));
         last = ms;
         const wide = Math.round(width * ratio), tall = Math.round(height * ratio);
@@ -163,7 +166,7 @@ export function mountPainted(container, dragon, options, onFail) {
             if (grown) layout();
             fetchTurns();
         },
-        action(name) { act(motion, name); },
+        action(name, options) { act(motion, name, options); },
         destroy() {
             gone = true;
             run();

@@ -2,6 +2,7 @@
 // Pure: no DOM, no clock of its own – step() is told the seconds that went by.
 import { MOODS } from '../../data/dragonMoods.js';
 import { bodyOf, gaitOf } from './body.js';
+import { talkAt, yawnAt } from './mouth.js';
 import { LINE, morphAt, towardsPose } from './morph.js';
 import { createGaze, gazeOf, stepGaze } from './rig/gaze.js';
 
@@ -19,6 +20,8 @@ const MOOD_SECONDS = 0.25; // so fast one mood glides into the next
 export const WINGBEAT_SECONDS = 0.8; // one beat of the wings
 // Short turns, each played once: how long they take
 const TURNS = { wave: 1.7, play: 2, startle: 0.8, peek: 2.2 };
+const TALK_SECONDS = 2, YAWN_SECONDS = 1.9;
+const MOUTH_IN = 0.09; // seconds from shut to wide open
 const AHEAD = { eye: [0, 0], head: [0, 0] };
 
 const PLAIN = bodyOf({ seed: 0 }); // until it is told
@@ -35,7 +38,7 @@ export function cellFor({ pose = 'stand', mood = 'calm' } = {}) {
 const FACINGS = { right: ['side', 1], left: ['side', -1], front: ['front', 1], back: ['back', 1], backRight: ['halfBack', 1], backLeft: ['halfBack', -1] };
 const facingOf = ({ facing }) => FACINGS[facing] ?? FACINGS.right;
 
-const still = (cell, mood = MOODS.calm) => ({ cell, mood, gait: MOODS.calm, breath: 0, wag: 0, swing: 0, joy: 0, walk: 0, stride: 0, wave: 0, bow: 0, fly: 0, lid: cell === 'blink' ? 1 : mood.lid, gaze: AHEAD, tail: 0, lean: 0, squash: 0, hop: 0, flip: 1, view: 'side', berry: null, morph: null });
+const still = (cell, mood = MOODS.calm) => ({ cell, mood, gait: MOODS.calm, breath: 0, wag: 0, swing: 0, joy: 0, walk: 0, stride: 0, wave: 0, bow: 0, fly: 0, lid: cell === 'blink' ? 1 : mood.lid, gaze: AHEAD, tail: 0, lean: 0, squash: 0, mouth: 0, hop: 0, flip: 1, view: 'side', berry: null, morph: null });
 
 /**
  * One moment (0..1) of a seamless loop. Idle, about 2.4 seconds: one breath, one swing of the tail, one blink.
@@ -61,7 +64,7 @@ export const stillFrame = (look) => still(cellFor(look), moodOf(look?.mood));
 export function createMotion(look, chance) {
     const cell = cellFor(look);
     return { look: { ...look }, mood: { ...moodOf(look.mood) }, body: PLAIN, chance, cell, next: cell, swap: 1, line: null, side: facingOf(look)[1], view: 'side', views: false, breath: chance() * TAU, wag: chance() * TAU, sway: chance() * TAU,
-        blinkIn: 1 + chance() * 3, cheer: 0, eat: 0, turn: null, turnLeft: 0, walking: false, walk: 0, stride: 0, gaze: createGaze(chance), target: null };
+        blinkIn: 1 + chance() * 3, cheer: 0, eat: 0, turn: null, turnLeft: 0, talk: 0, talked: 0, yawn: null, mouth: 0, quiet: false, walking: false, walk: 0, stride: 0, gaze: createGaze(chance), target: null };
 }
 
 /** How it is built (body.js): that changes how it walks. */
@@ -72,6 +75,11 @@ export function setBody(motion, body) {
 /** Its poses can turn into each other (it has points and parts for that), or it ducks and changes. */
 export function letMorph(motion, can) {
     if (can !== (motion.line !== null)) motion.line = can ? LINE.indexOf(motion.cell) : null;
+}
+
+/** Its mouth stays shut (for who wants little movement). */
+export function setQuiet(motion, quiet) {
+    motion.quiet = quiet;
 }
 
 /** Its pictures from the front and from behind are there. */
@@ -100,8 +108,11 @@ export function lookAt(motion, target) {
 /**
  * 'happy': hops for joy. 'eat': a berry flies to its mouth, it eats, then it is glad. 'walk': walks on the spot until 'stand'.
  * 'wave', 'play' (bows and hops), 'startle' (a small jump, never afraid), 'peek' (stretches, paws up, looks about): once.
+ * 'talk': its mouth moves for so many seconds, or until it does something else.
  */
-export function act(motion, name) {
+export function act(motion, name, { seconds = TALK_SECONDS } = {}) {
+    if (name === 'talk') { motion.talk = seconds; motion.talked = 0; }
+    else if (name !== 'stand') motion.talk = 0;
     if (name === 'walk' || name === 'stand') motion.walking = name === 'walk';
     else if (TURNS[name]) { motion.turn = name; motion.turnLeft = TURNS[name]; }
     else if (name === 'happy') motion.cheer = CHEER_SECONDS;
@@ -110,6 +121,26 @@ export function act(motion, name) {
 
 const smooth = (t) => t * t * (3 - 2 * t);
 const towards = (value, goal, by) => (value < goal ? Math.min(goal, value + by) : Math.max(goal, value - by));
+
+// How far its mouth is open now (0..1).
+function mouthOf(motion) {
+    if (motion.yawn > 0) return yawnAt(1 - motion.yawn / YAWN_SECONDS);
+    if (motion.eat > 0 && motion.cell === 'stand') {
+        const gone = EAT_SECONDS - motion.eat;
+        return gone < FLY_SECONDS ? 0.8 * smooth(Math.max(0, gone / FLY_SECONDS - 0.4) / 0.6) : 0.45 * Math.sin((Math.PI * BITES * (gone - FLY_SECONDS)) / (EAT_SECONDS - FLY_SECONDS)) ** 2;
+    }
+    if (motion.talk > 0) return talkAt(motion.talked);
+    if (motion.cell !== 'stand') return 0;
+    if (motion.cheer > 0.3) return 0.5;
+    return motion.turn === 'startle' && motion.turnLeft > 0.15 ? 0.4 : 0;
+}
+
+// Before a tired dragon lies down it yawns, once.
+function stepYawn(motion, wanted, dt) {
+    if (wanted !== 'sleep') motion.yawn = null;
+    else if (motion.yawn === null) motion.yawn = motion.look.mood === 'sleepy' && !motion.quiet && motion.line !== null && ['stand', 'sit'].includes(motion.cell) ? YAWN_SECONDS : 0;
+    else motion.yawn = Math.max(0, motion.yawn - dt);
+}
 
 export function step(motion, dt) {
     const { mood } = motion, goal = moodOf(motion.look.mood), glide = 1 - Math.exp(-dt / MOOD_SECONDS);
@@ -133,7 +164,12 @@ export function step(motion, dt) {
     if (motion.gaze.leapt && motion.blinkIn > 0.3 && motion.chance() < 0.5) motion.blinkIn = 0; // a wide look often comes with a blink
     if (motion.blinkIn < -BLINK_SECONDS) motion.blinkIn = 1.6 + motion.chance() * 3.4;
 
-    const busy = motion.eat > 0 || motion.cheer > 0 || motion.turn || motion.walking, wanted = busy || motion.view !== 'side' ? 'stand' : cellFor(motion.look);
+    const busy = motion.eat > 0 || motion.cheer > 0 || motion.turn || motion.walking, goes = busy || motion.view !== 'side' ? 'stand' : cellFor(motion.look);
+    stepYawn(motion, goes, dt);
+    const wanted = motion.yawn > 0 ? motion.cell : goes;
+    motion.talk = Math.max(0, motion.talk - dt);
+    motion.talked += dt;
+    motion.mouth = motion.quiet ? 0 : towards(motion.mouth, mouthOf(motion), dt / MOUTH_IN);
     if (motion.line !== null) {
         motion.line = towardsPose(motion.line, wanted, dt, busy ? HURRY : 1);
         motion.cell = motion.next = LINE[Math.round(motion.line)];
@@ -169,7 +205,7 @@ function playTurn(frame, turn, at) {
 
 /**
  * What to draw now: { cell, mood (numbers of dragonMoods.js), gait (body.js), breath, tail and lean (about -1..1), wag and swing (phase and width of the tail's wave),
- * joy (0..1: arms and wings up), walk and stride (0..1 how much it walks, rounds of its steps), wave and waved (one arm up, phase), bow (0..1), lid (1: eyes shut), gaze (rig/gaze.js), squash (0..1 lower, below 0 stretched),
+ * joy (0..1: arms and wings up), walk and stride (0..1 how much it walks, rounds of its steps), wave and waved (one arm up, phase), bow (0..1), lid (1: eyes shut), mouth (0..1 open), gaze (rig/gaze.js), squash (0..1 lower, below 0 stretched),
  * morph (null or on the way between two poses: { from, to, t }, morph.js), hop (share of its height above the ground), flip (1 looks right, -1 left, between: turning), view ('side' or one of views.js),
  * berry: null or { way: 0..1 from the ground in front of it to its mouth, size: 1..0 } }
  */
@@ -190,6 +226,12 @@ export function frameOf(motion) {
         frame.joy = smooth(Math.min(1, (CHEER_SECONDS - motion.cheer) / JOY_IN, motion.cheer / JOY_OUT));
         frame.lid = Math.max(frame.lid, frame.joy);
         if (frame.cell === 'stand' && frame.joy > 0.5) frame.cell = 'blink'; // the same picture with closed eyes
+    }
+    frame.mouth = motion.mouth;
+    if (motion.yawn > 0) {
+        const deep = yawnAt(1 - motion.yawn / YAWN_SECONDS);
+        frame.lid = Math.max(frame.lid, deep);
+        frame.squash -= 0.03 * deep;
     }
     frame.walk = smooth(motion.walk);
     frame.stride = motion.stride;
