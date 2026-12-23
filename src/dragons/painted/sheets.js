@@ -12,6 +12,7 @@ import { giveRelief, hasRelief } from './rig/relief.js';
 import { headFor, tallIn } from './ahead.js';
 import { drawerReady } from './rig/tool.js';
 import { VIEW, VIEWS } from './views.js';
+import { finsOn } from './fins/layers.js';
 import { tipOn } from './tails/layers.js';
 import { netOnPose, netOnView, wornBy } from './worn.js';
 
@@ -101,12 +102,12 @@ function pictureOf(thing, species) {
 }
 
 /**
- * What grows on this dragon's head (heads/), what is laid on it (worn.js) and another tip of its tail (tails/): a promise of [{ grows, tail, behind, on(picture) }], the lowest first. grows: it takes on all the colours the dragon has; behind: it is painted
+ * What grows on this dragon's head (heads/), what is laid on it (worn.js) fins (fins/) and another tip of its tail (tails/): a promise of [{ grows, tail, behind, on(picture) }], the lowest first. grows: it takes on all the colours the dragon has; behind: it is painted
  * before the head; on: -> { image, points, uv, triangles } in the picture of this name ('stand', 'sit', 'back' ...), shares of its cell, null where nothing is to be seen.
  */
 export async function dressingOf(dragon, growth) {
     const [bare, ...worn] = await Promise.all([piecesFor(dragon), ...wornBy(dragon).map((thing) => pictureOf(thing, dragon.species))]);
-    return [tipOn(dragon), ...(bare ? layersOn(dragon, growth) : []), ...worn].filter(Boolean);
+    return [tipOn(dragon), ...(bare ? layersOn(dragon, growth) : []), finsOn(dragon), ...worn].filter(Boolean);
 }
 
 /** The parts on bones of this dragon's species, for a dragon that moves: a promise of { species: its name and whether its horns are off, image, rig }, null where there are none. */

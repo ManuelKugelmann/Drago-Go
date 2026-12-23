@@ -17,6 +17,7 @@ import { grownOn } from './heads/layers.js';
 import { createQueue } from './queue.js';
 import { aheadOf, dressingOf, partsOf, sheetOf, turnsOf } from './sheets.js';
 import { wornBy } from './worn.js';
+import { finsOf } from './fins/place.js';
 import { tipOf } from './tails/place.js';
 
 const MAX_FRAME = 0.05; // a longer gap (tab was hidden) counts as this many seconds
@@ -45,7 +46,7 @@ export function paintedImage(dragon, size, options = {}, onFail) {
     let parts = null, dressing = []; // only the parts can grow up, take on another shape, have other wings and wear something, and other colours are put on them by the graphics card
     const paint = () => createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact, parts, dressing })(
         canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { halo: !!options.compact, shadowed: !options.compact });
-    if (juvenileOf(options.growth) || recolours(dragon.look) || hasMarks(dragon.look) || dragon.look?.shape || dragon.look?.stature || dragon.look?.eyes || dragon.look?.wings || wornBy(dragon).length || grownOn(dragon) || tipOf(dragon)) Promise.all([sheet.ready, partsOf(dragon), dressingOf(dragon, options.growth)]).then(([worked, ...found]) => { [parts, dressing] = found;
+    if (juvenileOf(options.growth) || recolours(dragon.look) || hasMarks(dragon.look) || dragon.look?.shape || dragon.look?.stature || dragon.look?.eyes || dragon.look?.wings || wornBy(dragon).length || grownOn(dragon) || finsOf(dragon) || tipOf(dragon)) Promise.all([sheet.ready, partsOf(dragon), dressingOf(dragon, options.growth)]).then(([worked, ...found]) => { [parts, dressing] = found;
         if (!worked) return onFail(canvas);
         // the colours, then each layer of what grows on its head, then the picture: each is work enough for one turn
         inTurn(() => { coloursOf(dragon); });

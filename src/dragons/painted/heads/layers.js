@@ -12,7 +12,7 @@ import { growsOn, headOf, TURNED } from './place.js';
 
 // cell: px of a side of the painting, ink: px of its outline, sharp: px of these pictures per px of it
 const PAINTED = { side: { cell: 448, ink: 2.15, sharp: 1.5 }, view: { cell: 320, ink: 1.8, sharp: 1.5 }, quarter: { cell: 448, ink: 5.2, sharp: 0.8 } };
-const paintedIn = (picture) => (picture === 'quarter' ? PAINTED.quarter : TURNED.includes(picture) ? PAINTED.view : PAINTED.side);
+export const paintedIn = (picture) => (picture === 'quarter' ? PAINTED.quarter : TURNED.includes(picture) ? PAINTED.view : PAINTED.side);
 const ROOM = { left: 0.95, right: 0.75, up: 0.95, down: 0.4, nape: 0.85 }; // round the line of the skull, chords; nape: down, from behind
 const AGES = 4; // so many steps from young to grown
 const YOUNG = 0.3;
@@ -56,14 +56,17 @@ function layerOf(dragon, name, picture, behind, age) {
     });
 }
 
+/** How a head carries a small picture drawn for it. box: where that lies, px of the painting. -> { uv, triangles, points: shares of the picture }. Sitting or lying it is the head it has when it stands, only turned: what was drawn for 'stand' goes along. */
+export function carriedBy(species, picture, box) {
+    const [left, top, right, bottom] = box, { shares, triangles } = netOver(box), own = picture === 'quarter' || TURNED.includes(picture) || !SKULLS[species][picture], fit = own ? (at) => at : fitOf(headOf(species, 'stand').line, headOf(species, picture).line), side = paintedIn(picture).cell;
+    return { uv: Float32Array.from(shares.flat()), triangles, points: shares.map(([u, v]) => fit([left + u * (right - left), top + v * (bottom - top)]).map((at) => at / side)) };
+}
+
 /** growth: 0..1. -> [{ behind, on(picture) }] like dressingOf in sheets.js, picture: a cell of the sheet or a view */
 export function layersOn(dragon, growth = YOUNG) {
     const name = grownOn(dragon), age = Math.round(Math.max(0, (growth - YOUNG) / (1 - YOUNG)) * AGES) / AGES;
     return [true, false].map((behind) => ({ behind, grows: false, on(picture) {
-        const own = picture === 'quarter' || TURNED.includes(picture), from = own ? picture : 'stand', layer = layerOf(dragon, name, from, behind, age);
-        if (!layer) return null;
-        // sitting or lying it is the head it has when it stands, only turned
-        const { box: [left, top, right, bottom] } = layer, { shares, triangles } = netOver(layer.box), fit = own || !SKULLS[dragon.species][picture] ? (at) => at : fitOf(headOf(dragon.species, 'stand').line, headOf(dragon.species, picture).line), side = paintedIn(picture).cell;
-        return { image: layer.image, uv: Float32Array.from(shares.flat()), triangles, points: shares.map(([u, v]) => fit([left + u * (right - left), top + v * (bottom - top)]).map((at) => at / side)) };
+        const layer = layerOf(dragon, name, picture === 'quarter' || TURNED.includes(picture) ? picture : 'stand', behind, age);
+        return layer && { image: layer.image, ...carriedBy(dragon.species, picture, layer.box) };
     } }));
 }
