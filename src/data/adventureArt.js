@@ -45,6 +45,7 @@ export const THING_ART = {
     bridge: { closed: 'adventure/bridge' },
     bush: { open: 'adventure/berry-bush-empty', closed: 'adventure/berry-bush' },
     boulder: { closed: 'adventure/boulder' },
+    guardian: { open: 'adventure/guardian-awake', half: 'adventure/guardian-stirring', closed: 'adventure/guardian-asleep' }, // half: one task solved, one to go
     creature: { open: 'adventure/creature-moss-happy', closed: 'adventure/creature-moss' },
     power: {
         ice: { open: 'adventure/spot-ice-floe' },
