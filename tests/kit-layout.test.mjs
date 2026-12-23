@@ -26,3 +26,17 @@ test('a kit that is empty or has odd entries makes no rule for them', () => {
     const css = kitCss({ sheet, marks: { 'a"]{}': { x: 0, y: 0, width: 10, height: 10 }, flat: { x: 0, y: 0, width: 0, height: 10 } } }, String);
     assert.equal(css, '');
 });
+
+test('every mark the game asks for lies on the sheet, and the painted tick of the subjects is the tick', async () => {
+    const { readFileSync, readdirSync } = await import('node:fs');
+    const kit = JSON.parse(readFileSync(new URL('../public/art/kit/kit.json', import.meta.url), 'utf8'));
+    const root = new URL('../src/', import.meta.url);
+    for (const file of readdirSync(root, { recursive: true }).filter((name) => name.endsWith('.js') && !name.endsWith('kit.js'))) {
+        const text = readFileSync(new URL(file.replaceAll('\\', '/'), root), 'utf8');
+        for (const [, name] of text.matchAll(/kitMark\('([^']+)'/g)) assert.ok(kit.marks[name], `${name} in ${file}`);
+    }
+    const css = readFileSync(new URL('storage/subjects.css', root), 'utf8'), { size, position } = pieceBackground(kit.marks.tick, kit.sheet);
+    const [, at, wide] = css.match(/marks\.webp\) (\S+)% 0 \/ (\S+)% 100%/);
+    assert.equal(Number(at), parseFloat(position));
+    assert.equal(Number(wide), parseFloat(size));
+});

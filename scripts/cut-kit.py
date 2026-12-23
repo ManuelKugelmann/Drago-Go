@@ -175,7 +175,14 @@ def camera(c):
     c.solid(oval(77, 36, 4, 4), (255, 206, 96), 0.2, 0, 2)
 
 
-MARKS = {'star': star, 'star-empty': star_empty, 'tick': tick, 'berry': berries, 'key': key, 'gem': gem, 'crystal': crystal, 'compass': compass, 'camera': camera}
+def miss(c):
+    for width, colour in ((19, None), (10, (150, 172, 196))):
+        for line in (curve((22, 24), (46, 50), (74, 74)), curve((74, 22), (50, 46), (24, 76))):
+            c.line(line, width, *([colour] if colour else []))
+    c.line([(26, 25), (42, 41)], 3, (222, 234, 244), 0.8)
+
+
+MARKS = {'star': star, 'star-empty': star_empty, 'tick': tick, 'berry': berries, 'key': key, 'gem': gem, 'crystal': crystal, 'compass': compass, 'camera': camera, 'miss': miss}
 
 
 def paint_marks():

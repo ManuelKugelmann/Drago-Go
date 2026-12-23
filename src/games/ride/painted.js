@@ -1,0 +1,223 @@
+// The painted look of the ride: the world's painting far behind, painted ground on the slope,
+// and everything that stands there. Each piece is put together once for the size of the screen and only copied
+// while riding. Until the pictures are there (or without them) scene.js draws everything itself.
+import { artPath } from '../../art.js';
+
+const TAU = Math.PI * 2;
+export const INK = '#3a2418';
+const HORIZON = 0.5, AT = 0.38; // where a painting's horizon is, and where it comes to stand in the picture (shares of the height)
+const SPARE = 1.25; // so many times wider than the picture is the painting
+const FAR = 0.04; // how far it moves with the slope, at first
+const TILE = 300; // world units one piece of ground covers
+const PLANT = 104, ROCK = 78; // world units they are high and wide at most
+const DISC = 38; // half a number's picture, world units; its disc is 30
+const KINDS = { boost: '#f2a93b', star: '#a98bf0' };
+const hash = (i) => { const t = Math.sin(i * 127.1 + 311.7) * 43758.5453; return t - Math.floor(t); };
+
+const pictures = new Map();
+function picture(name) {
+    if (!pictures.has(name)) {
+        const image = Object.assign(new Image(), { src: artPath(name) });
+        pictures.set(name, image.decode().then(() => image, () => null));
+    }
+    return pictures.get(name);
+}
+
+function sheet(width, height, scale = 1) {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const ctx = canvas.getContext('2d');
+    ctx.scale(canvas.width / width, canvas.height / height);
+    ctx.imageSmoothingQuality = 'high';
+    return { canvas, ctx };
+}
+
+function shade(ctx, y0, y1, ...colours) {
+    const fill = ctx.createLinearGradient(0, y0, 0, y1);
+    colours.forEach((colour, i) => fill.addColorStop(i / (colours.length - 1), colour));
+    return fill;
+}
+
+/** A picture on a square of that side, its foot on the lower edge. */
+function standing(image, side, scale, look = '') {
+    const { canvas, ctx } = sheet(side, side, scale), grown = side / Math.max(image.naturalWidth, image.naturalHeight);
+    if (look) ctx.filter = look;
+    ctx.drawImage(image, (side - image.naturalWidth * grown) / 2, side - image.naturalHeight * grown, image.naturalWidth * grown, image.naturalHeight * grown);
+    return canvas;
+}
+
+function disc(kind, scale) {
+    const { canvas, ctx } = sheet(DISC * 2 + 8, DISC * 2 + 8, scale), ring = (r, colour) => { ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(DISC, DISC + 4, r, 0, TAU); ctx.fill(); };
+    ctx.translate(0, 3);
+    ring(32, 'rgb(27 43 58 / 0.22)');
+    ctx.translate(0, -3);
+    ring(31.5, INK);
+    ring(29.5, KINDS[kind]);
+    ring(25, INK);
+    const paper = ctx.createRadialGradient(DISC - 8, DISC - 6, 4, DISC, DISC + 4, 26);
+    paper.addColorStop(0, '#ffffff');
+    paper.addColorStop(0.7, '#fff6e2');
+    paper.addColorStop(1, '#ecd9b2');
+    ring(24, paper);
+    const x = DISC + 23, y = DISC - 20, dot = (r, colour) => { ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); };
+    dot(14, INK);
+    dot(12, KINDS[kind]);
+    ctx.fillStyle = '#fff6e2';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.6;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    if (kind === 'boost') for (const [dx, dy] of [[2, -9], [-5.5, 1.4], [-0.5, 1.4], [-2, 9], [5.5, -1.8], [0.5, -1.8]]) ctx.lineTo(x + dx, y + dy);
+    else for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, r = k % 2 ? 4.2 : 8.6; ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    return canvas;
+}
+
+function coin(scale) {
+    const { canvas, ctx } = sheet(20, 20, scale), ring = (r, colour) => { ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(10, 10, r, 0, TAU); ctx.fill(); };
+    ring(9.5, INK);
+    ring(8, shade(ctx, 2, 18, '#ffe590', '#f3b53c', '#d98f25'));
+    ring(5, shade(ctx, 5, 15, '#e8a733', '#ffd766'));
+    return canvas;
+}
+
+/** The two boards of the signpost, as they are and chosen. */
+function signboard(scale, chosen) {
+    const { canvas, ctx } = sheet(88, 40, scale);
+    ctx.beginPath();
+    ctx.roundRect(3, 3, 80, 32, 7);
+    ctx.fillStyle = chosen ? shade(ctx, 3, 35, '#ffe9a8', '#fcc65c', '#e79c35') : shade(ctx, 3, 35, '#fff6e2', '#f3dfb6', '#dcbd86');
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.strokeStyle = 'rgb(120 76 40 / 0.28)';
+    ctx.lineWidth = 1.3;
+    for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(3, 9 + i * 7); ctx.bezierCurveTo(30, 6 + i * 7 + 4 * hash(i), 55, 12 + i * 7 - 4 * hash(i + 9), 84, 9 + i * 7); ctx.stroke(); }
+    ctx.restore();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = chosen ? 4 : 2.6;
+    ctx.stroke();
+    return canvas;
+}
+
+function flag(scale, light, dark) { // a pennant 56 wide, 35 high
+    const { canvas, ctx } = sheet(62, 40, scale);
+    const cloth = () => { ctx.beginPath(); ctx.moveTo(2, 2); ctx.quadraticCurveTo(30, 6, 58, 19); ctx.quadraticCurveTo(28, 26, 2, 37); ctx.closePath(); };
+    cloth();
+    ctx.fillStyle = shade(ctx, 2, 37, light, dark);
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = 'rgb(255 255 255 / 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(12, 12, 9, 26, 0.3, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+    cloth();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.6;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    return canvas;
+}
+
+/** theme: of themes.js, with its `look`. -> resolves to the painter once the pictures are there, or to null. */
+export async function createPainter(theme) {
+    const { far, ground, back, plants, rock } = theme.look;
+    const [painting, floor, floorBack, stone, ...trees] = await Promise.all([far, ground, back, rock, ...plants].map(picture));
+    if (!painting || !floor || !floorBack || !stone || trees.some((tree) => !tree)) return null;
+    let made = null;
+
+    // Puts everything together for this size of the screen. Kept when the picture gets a little lower or higher (the line
+    // above it wraps) or loses pixels (a slow phone): this is no work for the middle of a ride.
+    function fit({ width, height, ratio, scale }) {
+        const k = scale * ratio;
+        if (made && width === made.width && k <= made.k && height <= made.high && height > made.high * 0.6) return;
+        const shape = painting.naturalWidth / painting.naturalHeight, high = height * 1.15;
+        const wide = Math.max(width * SPARE, height * 1.04 * shape), tall = wide / shape;
+        const behind = sheet(wide, high, ratio);
+        behind.ctx.fillStyle = theme.ridges[1];
+        behind.ctx.fillRect(0, 0, wide, high);
+        behind.ctx.drawImage(painting, 0, AT * height - HORIZON * tall, wide, tall);
+        behind.ctx.fillStyle = shade(behind.ctx, 0, height, `${theme.sky[0]}30`, `${theme.sky[1]}80`); // air: the numbers have to stand out
+        behind.ctx.fillRect(0, 0, wide, high);
+        const tile = (image) => { const { canvas, ctx } = sheet(TILE, TILE, k); ctx.drawImage(image, 0, 0, TILE, TILE); return { canvas, grown: TILE / canvas.width, fills: null }; };
+        const pale = 'saturate(0.72) brightness(1.12)';
+        made = {
+            k, width, high, wide, behind: behind.canvas, floors: [tile(floor), tile(floorBack)],
+            plants: [trees.map((tree) => standing(tree, PLANT, k)), trees.map((tree) => standing(tree, PLANT, k, pale))],
+            rocks: [standing(stone, ROCK, k), standing(stone, ROCK, k, pale)],
+            discs: { boost: disc('boost', k), star: disc('star', k) }, coin: coin(k), boards: [signboard(k, false), signboard(k, true)],
+            flags: { warn: flag(k, '#ffd97a', '#e79c35'), open: flag(k, '#ff9a72', '#d9482b'), passed: flag(k, '#a5e6b8', '#3fa985') },
+        };
+    }
+
+    return {
+        fit,
+        /** Everything behind the slope, in px of the screen. */
+        sky(ctx, { cam, scale, width }) {
+            const spare = made.wide - width; // slower and slower: the ride is longer than the painting is wide
+            ctx.drawImage(made.behind, -spare * (1 - Math.exp((-Math.max(0, cam.x) * scale * FAR) / spare)), 0, made.wide, made.high);
+        },
+        /** The ground of a route. path(ctx): its outline, closed below; rim: its places [x, y] along the top. */
+        ground(ctx, lane, path, rim, top, bottom) {
+            const floor = made.floors[lane];
+            // twice at different sizes, so that no eye finds the piece that repeats
+            floor.fills ??= [1, 1.73].map((larger) => {
+                const fill = ctx.createPattern(floor.canvas, 'repeat'), size = floor.grown * larger;
+                fill.setTransform(new DOMMatrix([size, 0, 0.3 * (larger - 1) * size, size, 0, 0]));
+                return fill;
+            });
+            ctx.beginPath();
+            path(ctx);
+            ctx.fillStyle = floor.fills[0];
+            ctx.fill();
+            ctx.globalAlpha = 0.55;
+            ctx.fillStyle = floor.fills[1];
+            ctx.fill();
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = shade(ctx, top, bottom, `${theme.ink}00`, `${theme.ink}${lane ? '66' : '55'}`);
+            ctx.fill();
+            // a thick soft edge that hangs over a little: snow, turf or sand
+            ctx.beginPath();
+            rim.forEach(([x, y]) => ctx.lineTo(x, y));
+            for (let i = rim.length - 1; i >= 0; i--) { const [x, y] = rim[i]; ctx.lineTo(x, y + 13 + 4 * Math.sin(x / 13) + 3 * Math.sin(x / 29)); }
+            ctx.closePath();
+            ctx.fillStyle = theme.look.cap[lane];
+            ctx.fill();
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = 1.4;
+            ctx.strokeStyle = `${theme.ink}55`;
+            ctx.stroke();
+            ctx.beginPath();
+            rim.forEach(([x, y]) => ctx.lineTo(x, y));
+            ctx.strokeStyle = lane ? `${INK}99` : INK;
+            ctx.lineWidth = lane ? 1.6 : 2.6;
+            ctx.stroke();
+        },
+        /** s: size as for the drawn trees; seed: which one. */
+        plant(ctx, x, y, s, lane, seed) {
+            const kinds = made.plants[lane], side = Math.min(PLANT, s * 2.6);
+            ctx.drawImage(kinds[Math.floor(hash(seed) * kinds.length)], x - side / 2, y - side + 3, side, side);
+        },
+        rock(ctx, x, y, lane) { const side = lane ? ROCK * 0.88 : ROCK; ctx.drawImage(made.rocks[lane], x - side / 2, y - side + side * 0.2, side, side); },
+        number(ctx, kind, x, y, size) { const side = (DISC * 2 + 8) * size; ctx.drawImage(made.discs[kind], x - DISC * size, y - (DISC + 4) * size, side, side); },
+        coin(ctx, x, y, size, turn) { ctx.drawImage(made.coin, x - 9 * size * turn, y - 9 * size, 18 * size * turn, 18 * size); },
+        board(ctx, x, y, chosen) { ctx.drawImage(made.boards[chosen ? 1 : 0], x - 3, y - 3, 88, 40); },
+        flag(ctx, kind, x, y, wide, flutter) { ctx.save(); ctx.translate(x, y); ctx.transform(1, flutter / wide, 0, 1, 0, 0); ctx.drawImage(made.flags[kind], -2 * (wide / 56), 0, 62 * (wide / 56), 40 * (wide / 56)); ctx.restore(); },
+        post(ctx, x, y, height, width) {
+            ctx.lineCap = 'round';
+            for (const [colour, broad] of [[INK, width + 2.6], ['#b87b45', width]]) {
+                ctx.strokeStyle = colour;
+                ctx.lineWidth = broad;
+                ctx.beginPath();
+                ctx.moveTo(x, y + 2);
+                ctx.lineTo(x, y - height);
+                ctx.stroke();
+            }
+        },
+    };
+}

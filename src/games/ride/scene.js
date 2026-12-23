@@ -1,4 +1,5 @@
 // Paints the ride: sky, far ridges, the two routes with what stands on them, and the dragon on its board.
+import { createPainter } from './painted.js';
 import { drawRider } from './rider.js';
 import { rimAt, heightAt, splitAt, inChasm, BUBBLE } from './track.js';
 
@@ -24,7 +25,9 @@ function write(ctx, text, x, y, px) {
 const hash = (i) => { const t = Math.sin(i * 127.1 + 311.7) * 43758.5453; return t - Math.floor(t); };
 
 export function createScene(theme, riderImage) {
-    return { theme, riderImage, cam: { x: 0, y: null }, spray: [], wings: 0, width: 0, height: 0, ratio: 1, scale: 1, vw: 0, vh: 0 };
+    const scene = { theme, riderImage, painter: null, cam: { x: 0, y: null }, spray: [], wings: 0, width: 0, height: 0, ratio: 1, scale: 1, vw: 0, vh: 0 };
+    createPainter(theme).then((painter) => { if (scene.width) painter?.fit(scene); scene.painter = painter; }, console.warn); // drawn until then
+    return scene;
 }
 
 /** Fits the canvas' pixels to its size on screen. most: device pixels per px at most (fewer on a slow phone). */
@@ -38,6 +41,7 @@ export function resizeScene(scene, canvas, most = 2) {
     scene.scale = Math.min(scene.width / VIEW_WIDTH, scene.height / VIEW_HEIGHT);
     scene.vw = scene.width / scene.scale;
     scene.vh = scene.height / scene.scale;
+    scene.painter?.fit(scene);
 }
 
 // Far ridge with angular peaks: two octaves of straight-line noise.
@@ -56,6 +60,7 @@ function ridge(ctx, scene, layer, parallax, base, amp, color, span) {
 }
 
 function sky(ctx, scene) {
+    if (scene.painter) return scene.painter.sky(ctx, scene);
     const { theme, width, height } = scene;
     const fill = ctx.createLinearGradient(0, 0, 0, height * 0.85);
     fill.addColorStop(0, theme.sky[0]);
@@ -86,30 +91,36 @@ function tree(ctx, x, y, s) {
 function route(ctx, scene, track, lane) {
     const { cam, theme } = scene;
     const x0 = Math.floor((cam.x - 20) / 8) * 8, x1 = cam.x + scene.vw + 28, bottom = cam.y + scene.vh + 10; // fixed grid keeps chasm walls steady
-    const outline = () => { for (let x = x0; x <= x1; x += 8) ctx.lineTo(x, heightAt(track, lane, x)); };
-    ctx.beginPath();
-    ctx.moveTo(x0, bottom);
-    outline();
-    ctx.lineTo(x1, bottom);
-    ctx.closePath();
-    const colors = lane ? theme.back : theme.front;
-    const fill = ctx.createLinearGradient(0, cam.y + scene.vh * 0.35, 0, bottom);
-    fill.addColorStop(0, colors[0]);
-    fill.addColorStop(1, colors[1]);
-    ctx.fillStyle = fill;
-    ctx.fill();
-    ctx.beginPath();
-    outline();
-    ctx.strokeStyle = lane ? 'rgb(255 255 255 / 0.35)' : 'rgb(255 255 255 / 0.8)';
-    ctx.lineWidth = lane ? 1.5 : 2.5;
-    ctx.stroke();
-    ctx.fillStyle = lane ? theme.inkBack : theme.ink;
+    const rim = [];
+    for (let x = x0; x <= x1; x += 8) rim.push([x, heightAt(track, lane, x)]);
+    const outline = () => { for (const [x, y] of rim) ctx.lineTo(x, y); };
+    const body = () => { ctx.moveTo(x0, bottom); outline(); ctx.lineTo(x1, bottom); ctx.closePath(); };
+    if (scene.painter) scene.painter.ground(ctx, lane, body, rim, cam.y + scene.vh * 0.45, bottom);
+    else {
+        ctx.beginPath();
+        body();
+        const colors = lane ? theme.back : theme.front;
+        const fill = ctx.createLinearGradient(0, cam.y + scene.vh * 0.35, 0, bottom);
+        fill.addColorStop(0, colors[0]);
+        fill.addColorStop(1, colors[1]);
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.beginPath();
+        outline();
+        ctx.strokeStyle = lane ? 'rgb(255 255 255 / 0.35)' : 'rgb(255 255 255 / 0.8)';
+        ctx.lineWidth = lane ? 1.5 : 2.5;
+        ctx.stroke();
+        ctx.fillStyle = lane ? theme.inkBack : theme.ink;
+    }
     for (let i = Math.floor(x0 / 130) - 1; i <= Math.ceil(x1 / 130) + 1; i++) {
         const density = hash(i * 2 + lane * 7919);
         if (density < 0.4) continue;
         for (let k = 0; k < (density > 0.82 ? 3 : density > 0.62 ? 2 : 1); k++) {
             const x = i * 130 + hash(i + lane * 31 + k * 17) * 100;
-            if (!inChasm(track, lane, x)) tree(ctx, x, heightAt(track, lane, x) + 2, (16 + hash(i * 5 + k * 3 + lane) * 24) * (lane ? 0.8 : 1));
+            if (inChasm(track, lane, x)) continue;
+            const y = heightAt(track, lane, x) + 2, size = (16 + hash(i * 5 + k * 3 + lane) * 24) * (lane ? 0.8 : 1);
+            if (scene.painter) scene.painter.plant(ctx, x, y, size, lane, i * 7 + k);
+            else tree(ctx, x, y, size);
         }
     }
 }
@@ -141,17 +152,21 @@ function post(ctx, x, y, height, width) {
 
 // The signpost before a fork: the first number of the back route (arrow up) and of the front route (arrow down).
 function signpost(ctx, scene, e, y, lane) {
+    const { painter } = scene;
     ctx.strokeStyle = scene.theme.ink;
-    post(ctx, e.x, y, 118, 4);
+    (painter?.post ?? post)(ctx, e.x, y, 118, 4);
     for (const side of [1, 0]) {
         const top = y - (side ? 108 : 70), chosen = lane === side;
-        ctx.fillStyle = '#ffffff';
-        ctx.strokeStyle = chosen ? '#e4572e' : scene.theme.ink;
-        ctx.lineWidth = chosen ? 4 : 2;
-        ctx.beginPath();
-        ctx.roundRect(e.x - 4, top - 16, 80, 32, 8);
-        ctx.fill();
-        ctx.stroke();
+        if (painter) painter.board(ctx, e.x - 4, top - 16, chosen);
+        else {
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = chosen ? '#e4572e' : scene.theme.ink;
+            ctx.lineWidth = chosen ? 4 : 2;
+            ctx.beginPath();
+            ctx.roundRect(e.x - 4, top - 16, 80, 32, 8);
+            ctx.fill();
+            ctx.stroke();
+        }
         ctx.fillStyle = INK;
         ctx.beginPath();
         const tip = side ? -7 : 7;
@@ -164,22 +179,24 @@ function signpost(ctx, scene, e, y, lane) {
 }
 
 function things(ctx, scene, run, lane) {
-    const { cam, theme } = scene, { track, rider, t } = run;
+    const { cam, theme, painter } = scene, { track, rider, t } = run;
     const size = lane ? 0.88 : 1, r = BUBBLE * size;
     for (const e of track.ents) {
         if (e.lane !== lane || e.x < cam.x - 90 || e.x > cam.x + scene.vw + 60) continue;
         const y = rimAt(track, lane, e.x);
         ctx.strokeStyle = ctx.fillStyle = lane ? theme.inkBack : theme.ink;
-        if (e.type === 'rock') {
+        if (e.type === 'rock' && painter) painter.rock(ctx, e.x, y, lane);
+        else if (e.type === 'rock') {
             ctx.beginPath();
             for (const [dx, dy] of [[-18, 3], [-11, -13], [-3, -22], [7, -19], [16, -8], [20, 3]]) ctx.lineTo(e.x + dx * 1.5 * size, y + dy * 1.5 * size);
             ctx.fill();
         } else if (e.type === 'sign') signpost(ctx, scene, e, y, rider.lane);
         else if (e.type === 'warn' || e.type === 'gate' || e.type === 'finish') { // flags: chasm ahead, checkpoint, finish
             const tall = e.type === 'warn' ? 40 : e.type === 'gate' ? 80 : 130, flutter = Math.sin(t * 6 + e.x) * 2;
-            post(ctx, e.x, y, tall, e.type === 'warn' ? 2.5 : 4);
+            (painter?.post ?? post)(ctx, e.x, y, tall, e.type === 'warn' ? 2.5 : 4);
             ctx.fillStyle = e.type === 'warn' ? '#f2b84b' : e.type === 'finish' ? '#e4572e' : e.passed ? '#58c9a0' : '#e4572e';
             const wide = e.type === 'warn' ? 17 : e.type === 'gate' ? 28 : 56, high = wide * 0.62;
+            if (painter) { painter.flag(ctx, e.type === 'warn' ? 'warn' : e.passed ? 'passed' : 'open', e.x, y - tall, wide, flutter); continue; }
             ctx.beginPath();
             ctx.moveTo(e.x, y - tall);
             ctx.lineTo(e.x + wide, y - tall + high / 2 + flutter);
@@ -188,6 +205,7 @@ function things(ctx, scene, run, lane) {
         } else if (!e.taken && (e.lane === rider.lane || splitAt(track, e.x) < 0.3)) { // the other route keeps its secrets
             if (e.type === 'coin') {
                 const cy = y - e.h, turn = 0.3 + 0.7 * Math.abs(Math.cos(t * 3 + e.x * 0.05));
+                if (painter) { painter.coin(ctx, e.x, cy, size, turn); continue; }
                 ctx.fillStyle = '#f6c453';
                 ctx.beginPath();
                 ctx.ellipse(e.x, cy, 7 * size * turn, 7 * size, 0, 0, TAU);
@@ -195,6 +213,12 @@ function things(ctx, scene, run, lane) {
                 continue;
             }
             const cy = y - e.h + Math.sin(t * 3 + e.x) * 2.5;
+            if (painter) {
+                painter.number(ctx, e.kind, e.x, cy, size);
+                ctx.fillStyle = INK;
+                write(ctx, e.n, e.x, cy + 1.5, r * (e.n > 99 ? 0.7 : 0.86));
+                continue;
+            }
             ctx.fillStyle = 'rgb(27 43 58 / 0.22)';
             ctx.beginPath();
             ctx.arc(e.x, cy + 3, r + 2, 0, TAU);
