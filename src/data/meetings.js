@@ -24,6 +24,7 @@ const stone = (x, z, height) => ({ art: 'encounter/stone-flat', x, z, height, be
 // sun: where the painter's light comes from, [right, up, towards the child]; when the hour has another one, the painted things are lit anew by their
 // shape (public/art/deep/<place>-*-shape). forms: how much of that, how strong and how small the shine on what is smooth.
 // glows: what shines near by and lights the place and all that stands in it, three at most: { at: [x, y, z], color, strength, reach }.
+export const BLOOMS = ['encounter/flowers', 'garden/plant-1', 'garden/plant-2', 'garden/plant-3', 'garden/plant-4']; // not there while snow lies
 export const PAINTED_SUN = [-0.45, 0.6, 0.66], FORMS = { deep: 0.8, sheen: 0.04, gloss: 10 };
 export const PLACES = {
     forest: {

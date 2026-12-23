@@ -2,7 +2,7 @@
 // dragon among them. The view never turns; the eye only moves a little to the sides, so near things pass far ones.
 import { artPath } from '../art.js';
 import { LIGHTS } from '../data/light.js';
-import { FORMS, PAINTED_SUN, PLACES, STAGE } from '../data/meetings.js';
+import { BLOOMS, FORMS, PAINTED_SUN, PLACES, STAGE } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
 import { fidelity, lighten } from '../fidelity.js';
 import { watchSpeed } from '../speed.js';
@@ -28,6 +28,7 @@ const PEEP = { seconds: 3.4, deep: 0.55 }; // how it bobs up and down behind som
 const BEHIND = 0.3, ASIDE = 0.35; // where it hides, seen from the thing
 const WIDEST = 5; // a wider window does not make the eye move farther, world units
 const RUNS_OUT = 0.09; // of its height: so far up a bush or a rock runs out into the ground it stands in
+const OWN_GLOW = { strength: 0.6, reach: 1.7 }; // the flames and sparks of a dragon light what is near it
 const HAZE = { from: -4, most: 0.35 }; // far things are paler
 
 const loadPicture = (name) => unpacked(artPath(name)).catch(() => null);
@@ -41,7 +42,8 @@ const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide
  *   stand(spot, peeps)      puts the dragon there at once
  *   go(spot, turn)          it hops there; turn(facing) with every way it has to look. Resolves when it is there.
  *   fit(frame)              the place lies differently on the screen, e.g. because a task has come up
- *   painted(now)            to be called whenever the dragon has painted itself: draws the picture
+ *   painted(now, glows)     to be called whenever the dragon has painted itself: draws the picture; glows: what shines on the dragon (dragons/canvas.js)
+ *   lights()                what shines near the dragon right now, as dragons/canvas.js wants it
  *   moving()                it is on its way
  *   where()                 the dragon on the screen: { x, y of its feet, height }, px
  *   lay(buttons)            the things it wishes for stand in the place, each where its button lies
@@ -53,14 +55,16 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     if (!scene?.art || visit.tooSlow) return null;
     const backdrop = await loadBackdrop(id, scene.art, seenBy(frame), Boolean(place.forms) || light !== LIGHTS.day);
     // a painting with depth has its own trees; those that stand in front of a flat one would cover them
-    const cards = [...place.hides, ...place.cards, ...(backdrop?.deep ? [] : place.flat)], names = [...new Set([...cards.map((card) => card.art), light.lamps].filter(Boolean))];
+    const cards = [...place.hides, ...place.cards, ...(backdrop?.deep ? [] : place.flat)].filter((card) => !(light.white > 0.5 && BLOOMS.includes(card.art))), names = [...new Set([...cards.map((card) => card.art), light.lamps].filter(Boolean))];
     const pictures = new Map(await Promise.all(names.map(async (name) => [name, await loadPicture(name)])));
     let stage = null;
     try { stage = backdrop && createStage(canvas); } catch (error) { console.warn(error); }
     if (!stage) return null;
     stage.light(light.place);
-    const lit = fidelity() !== 'light';
-    if (lit) stage.forms({ sun: light.sun, painted: place.sun ?? PAINTED_SUN, ...(place.forms ?? FORMS), ...(backdrop.shaped ? {} : { sheen: 0 }) });
+    const lit = fidelity() !== 'light', { direct = 1, air: sight = null, white = 0 } = light, own = place.forms ?? FORMS, formsNow = { ...own, deep: own.deep * direct };
+    if (lit) stage.forms({ sun: light.sun, painted: place.sun ?? PAINTED_SUN, ...formsNow, ...(backdrop.shaped ? {} : { sheen: 0 }) });
+    if (lit) stage.snow(white);
+    if (sight) stage.air(sight.color, sight.near, sight.far);
     if (lit) stage.around(backdrop.around(Boolean(place.glows)));
     const formOf = new Map(lit ? [...pictures].filter(([, picture]) => picture).map(([name, picture]) => [name, formOfPicture(picture)]) : []);
     const [, up, back] = STAGE.eye;
@@ -77,9 +81,9 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             if (!picture) continue;
             const width = card.height * shapeOf(picture), reach = (back - card.z) / back;
             const wanted = card.seam ? card.seam * (wide / 2) * reach : card.side ? (card.side < 0 ? window.left : window.right) * reach - card.side * width * 0.3 : card.x;
-            const { x, z } = standing(card, wanted, width), pale = z < HAZE.from ? Math.min(HAZE.most, (HAZE.from - z) * 0.08) : 0;
+            const { x, z } = standing(card, wanted, width), pale = Math.max(z < HAZE.from ? Math.min(HAZE.most, (HAZE.from - z) * 0.08) : 0, sight ? Math.max(0, (back - z - sight.near) / (sight.far - sight.near)) : 0);
             stage.sheet(`shadow${index}`, shadowSheet({ at: [x, 0, z], width, height: card.height, sun: light.sun }));
-            stage.sheet(`card${index}`, { at: [x, 0, z], width, height: card.height, below: card.below ?? 0.03, picture, onTop: true, haze: [...air, pale], foot: card.height * RUNS_OUT, tufts: place.tufts, form: formOf.get(card.art) });
+            stage.sheet(`card${index}`, { at: [x, 0, z], width, height: card.height, below: card.below ?? 0.03, picture, onTop: true, haze: [...(sight?.color ?? air), Math.min(1, pale)], foot: card.height * RUNS_OUT, tufts: place.tufts, form: formOf.get(card.art), outside: true });
         }
     }
 
@@ -93,7 +97,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     };
     const props = createProps(stage, canvas, () => light.sun);
     const lean = createLean(), pace = createPace(), noteGap = watchSpeed('meet'), size = fitted(canvas);
-    let dragon = null, below = 0.09, facing = 'right';
+    let lamps = [], dragon = null, below = 0.09, facing = 'right';
     let at = spots.front, walk = null, peeps = false, peepsSince = 0;
     let shown = frame, change = null, drawnAt = 0;
     placeCards(frame.window);
@@ -122,6 +126,14 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     }
     canvas.addEventListener('webglcontextlost', () => { if (stage) { leave(); lost(); } });
 
+    // all of them together as one lamp
+    function ownGlow(glows, [x, y, z]) {
+        const all = glows.reduce((sum, { strength }) => sum + strength, 0);
+        if (!all) return [];
+        const mean = (key) => [0, 1, 2].map((i) => glows.reduce((sum, one) => sum + one[key][i] * one.strength, 0) / all), [right, up, near] = mean('at');
+        return [{ at: [x + right * TALL, y + up * TALL, z + near * TALL], color: mean('color'), strength: Math.min(1, all) * OWN_GLOW.strength, reach: OWN_GLOW.reach }];
+    }
+
     // as it will be once the place has moved to its new frame, and with the eye in the middle
     const atRest = () => windowCamera({ eye: STAGE.eye, window: change?.to.window ?? shown.window, near: 0.1, far: 100 });
 
@@ -147,7 +159,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             });
         },
         fit(next) { change = { from: shown, to: next, since: null }; ({ wide, things } = backdrop.widen(seenBy(next)) ?? { wide, things }); placeCards(next.window); },
-        painted(now = performance.now()) {
+        painted(now = performance.now(), glows = []) {
             if (!stage || document.hidden) return;
             const gap = now - drawnAt;
             if (drawnAt) noteGap(gap);
@@ -170,15 +182,20 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             const live = dragon?.(); // the drawn dragon may have taken the painted one's place
             if (live?.width) {
                 const tall = TALL / FIGURE;
-                stage.sheet('dragon', { at: spot, width: tall * LIVE_ASPECT, height: tall, below, picture: live, onTop: true, always: true, light: (bare() ? LIGHTS.day : light).dragon, form: 'round' });
+                stage.sheet('dragon', { at: spot, width: tall * LIVE_ASPECT, height: tall, below, picture: live, onTop: true, always: true, light: (bare() ? LIGHTS.day : light).dragon, form: 'tint' });
                 stage.repaint('dragon');
             }
             props.draw(now);
             const beat = calm() ? 1 : 1 + 0.12 * Math.sin(now / 420) + 0.06 * Math.sin(now / 171); // embers breathe
-            stage.lamps((place.glows ?? []).map((lamp) => ({ ...lamp, strength: lamp.strength * beat })), 1.08 * beat);
+            lamps = (place.glows ?? []).map((lamp) => ({ ...lamp, strength: lamp.strength * beat }));
+            stage.lamps([...ownGlow(glows, spot), ...lamps], 1.08 * beat);
             stage.look(view);
             stage.draw(bare());
         },
+        lights: () => lamps.map(({ at: [x, y, z], color, strength, reach }) => {
+            const way = [x - at[0], y - at[1], z - at[2]], far = Math.hypot(...way) / reach;
+            return { at: way.map((one) => one / TALL), color, strength: Math.min(1, strength / (1 + 3 * far * far)) };
+        }),
         moving: () => !!walk,
         /** The things in front of it (scene3d/props.js). */
         lay(buttons) { props.lay(buttons, atRest()); },

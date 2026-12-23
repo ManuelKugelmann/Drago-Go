@@ -1,4 +1,4 @@
-// Rain and snow before the map: where every drop and flake is at a moment. Pure.
+// Rain and snow before the map and before a dragon that is met in it: where every drop and flake is at a moment. Pure.
 const dice = (n) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 const part = (x) => x - Math.floor(x);
 
@@ -27,4 +27,24 @@ export function flakesAt(share, wind, now, width, height) {
         flakes.push(x, fall * (height + 12) - 6, size);
     }
     return flakes;
+}
+
+/** sky: how the weather looks (weather.js). ctx: of a canvas `width` by `height` points large. */
+export function drawDownpour(ctx, sky, now, width, height) {
+    if (sky.rain) {
+        const drops = dropsAt(sky.rain, sky.wind, now, width, height);
+        ctx.strokeStyle = 'rgba(232, 243, 255, 0.62)';
+        ctx.lineWidth = 1.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let i = 0; i < drops.length; i += 4) { ctx.moveTo(drops[i], drops[i + 1]); ctx.lineTo(drops[i + 2], drops[i + 3]); }
+        ctx.stroke();
+    }
+    if (sky.snow) {
+        const flakes = flakesAt(sky.snow, sky.wind, now, width, height);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.beginPath();
+        for (let i = 0; i < flakes.length; i += 3) { ctx.moveTo(flakes[i] + flakes[i + 2], flakes[i + 1]); ctx.arc(flakes[i], flakes[i + 1], flakes[i + 2], 0, 2 * Math.PI); }
+        ctx.fill();
+    }
 }

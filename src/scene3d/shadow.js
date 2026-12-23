@@ -3,7 +3,8 @@
 const DARK = '20 24 30', FLAT = 0.3; // how high its picture is, as a share of its width: the ground seen from a child's height
 
 let made = null;
-function picture() {
+/** The same one for all. */
+export function shadowPicture() {
     if (made) return made;
     made = document.createElement('canvas');
     made.width = made.height = 96;
@@ -22,5 +23,5 @@ function picture() {
 /** at: the foot. width: of what stands there. height: how high it is. sun: [right, up, towards the child]. up: how far it is above the ground right now. -> for stage.sheet */
 export function shadowSheet({ at: [x, , z], width, height, sun, up = 0 }) {
     const long = Math.min(0.5, 0.16 * height * (Math.abs(sun[0]) / Math.max(0.35, sun[1]))), away = 1 / (1 + 1.5 * up), wide = (Math.abs(width) * 1.12 + long) * away;
-    return { at: [x - Math.sign(sun[0]) * (long / 2), 0, z - 0.02], width: wide, height: Math.min(0.7, wide * FLAT) * away, below: 0.5, picture: picture(), onTop: true, shared: true };
+    return { at: [x - Math.sign(sun[0]) * (long / 2), 0, z - 0.02], width: wide, height: Math.min(0.7, wide * FLAT) * away, below: 0.5, picture: shadowPicture(), onTop: true, shared: true };
 }

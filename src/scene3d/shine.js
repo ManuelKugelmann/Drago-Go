@@ -8,9 +8,15 @@ uniform vec3 u_sun, u_painted; // where the light comes from now, and where it c
 uniform vec4 u_lamp_at[${LAMPS}]; // place, reach
 uniform vec3 u_lamp[${LAMPS}]; // colour times strength
 uniform float u_lamps; // how many there are
+uniform float u_white; // how much snow lies
 float brightness(vec3 color) { return dot(color, vec3(0.3, 0.59, 0.11)); }
 // A picture of the shape holds right and up; what is left of the length points towards the child.
 vec3 facesOf(vec2 shape) { vec2 side = shape * 2.0 - 1.0; return vec3(side, sqrt(max(0.02, 1.0 - dot(side, side)))); }
+// Snow lies on what faces up; a little of what is under it still shows.
+vec3 snowed(vec3 color, vec3 own, vec3 faces, float alpha, vec3 light) {
+    float lies = u_white * smoothstep(0.3, 0.75, faces.y);
+    return mix(color, vec3(0.9, 0.94, 1.0) * light * (0.72 + 0.4 * brightness(own)) * alpha, lies * 0.88);
+}
 // Only what faces sideways changes with the sun: ground and sky have the colour of the hour already. What is bright does not burn out.
 float turned(vec3 own, vec3 faces, float much) {
     float more = clamp(1.0 + 0.5 * much * faces.x * (u_sun.x - u_painted.x), 0.7, 1.4);

@@ -1,10 +1,32 @@
-// The light of the hour on a meeting place.
+// The light of the hour and of the weather on a meeting place. Pure.
 import { LIGHTS } from '../data/light.js';
 import { PLACES } from '../data/meetings.js';
-import { daytime } from '../map/life.js';
 
-/** id: of data/scenes.js. hour: 0 to 23. -> { place, dragon, motes }, as in LIGHTS, and lamps: the picture of what shines there; by day it is LIGHTS.day itself. Pure. */
-export function lightOf(id, hour) {
-    const time = daytime(hour), light = LIGHTS[time], { light: own, lamps = null } = PLACES[id] ?? {};
+/** id: of data/scenes.js. time: 'day', 'dusk' or 'night'. -> { place, dragon, motes, sun }, as in LIGHTS, and lamps: the picture of what shines there; by day it is LIGHTS.day itself. */
+export function lightOf(id, time) {
+    const light = LIGHTS[time], { light: own, lamps = null } = PLACES[id] ?? {};
     return time === 'day' ? light : { ...light, place: own?.[time] ?? light.place, lamps };
+}
+
+const OVERCAST = { from: 0.45, place: [0.88, 0.92, 0.97], dragon: [0.95, 0.97, 1], faded: 0.16, soft: 0.65 }; // clouds: from which share on, what they do to the light at most
+const WET = 0.08; // so much darker is what rain has made wet
+const FOG = { color: [0.86, 0.89, 0.92], near: 8.6, far: [260, 42] }; // it begins behind the dragon; how far one sees, without and with all of it: the hills stay as a pale edge
+const mix = (from, to, share) => from + (to - from) * share;
+
+/**
+ * weather: as in map/weather.js. -> the same light while the weather is friendly, else also direct: how much of the sun comes through, 0..1;
+ * air: { color, near, far, share } of the fog; white: how much snow lies.
+ */
+export function weathered(light, { clouds, fog, rain, white }) {
+    const grey = Math.max(0, (clouds - OVERCAST.from) / (1 - OVERCAST.from));
+    if (!grey && !fog && !rain && !white) return light;
+    const under = (colour, most, dark = 0) => [0, 1, 2].map((i) => colour[i] * mix(1, most[i], grey) * (1 - dark));
+    return {
+        ...light,
+        place: [...under(light.place, OVERCAST.place, WET * rain), Math.min(1, (light.place[3] ?? 0) + OVERCAST.faded * grey)],
+        dragon: under(light.dragon, OVERCAST.dragon),
+        direct: 1 - OVERCAST.soft * grey,
+        air: fog ? { color: FOG.color.map((one, i) => one * light.place[i]), near: FOG.near, far: mix(...FOG.far, fog), share: fog } : null,
+        white,
+    };
 }

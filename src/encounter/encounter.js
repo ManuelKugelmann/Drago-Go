@@ -11,11 +11,14 @@ import { START_FOOD, useFood } from '../care/food.js';
 import { ABILITIES } from '../data/abilities.js';
 import { CATEGORIES } from '../data/dragons.js';
 import { EXPLORE_TEXT, exploreLine } from '../data/explore.js';
+import { LIGHTS } from '../data/light.js';
 import { MEETING_LINES } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { speak } from '../dragons/speech.js';
 import { emit } from '../events.js';
+import { daytime } from '../map/life.js';
+import { FAIR } from '../map/weather.js';
 import { gamesFor, playGame } from '../games/games.js';
 import { sayGameMissing } from '../games/missing.js';
 import { earnStars } from '../garden/earn.js';
@@ -27,7 +30,8 @@ import { load, update } from '../storage/storage.js';
 import { cameraSwitch } from './cameraSwitch.js';
 import { TALL, frameFor, isLow, isWide } from './frame.js';
 import { EDGE, TAIL, floorOf, hangBubble, standLive } from './lay.js';
-import { lightOf } from './light.js';
+import { letFall } from './falling.js';
+import { lightOf, weathered } from './light.js';
 import { NEEDED, applyAnswer, startProgress } from './progress.js';
 import { begin, next } from './roam.js';
 import { buildScene, standOn } from './scene.js';
@@ -52,9 +56,9 @@ const one = (list) => list[Math.floor(Math.random() * list.length)];
  * first: the first friend of all – it does not hide. returning: one of the child's own dragons, met on its trip – it
  * comes home, it does not join anew. scene: id from src/data/scenes.js – the surroundings on the map; without it the
  * dragon's own home is shown. flat: the map has found the phone slow – no place in depth.
- * treat: the child has thrown it a berry from the map: it comes at once and eats.
+ * treat: the child has thrown it a berry from the map: it comes at once and eats. time, weather: as they are on the map.
  */
-export async function startEncounter(dragon, { first = false, scene = dragon.category, returning = false, flat = false, treat = false } = {}) {
+export async function startEncounter(dragon, { first = false, scene = dragon.category, returning = false, flat = false, treat = false, time = daytime(new Date().getHours()), weather = FAIR } = {}) {
     loadThings(); // the wishes come a little later: their pictures are there by then
     const [grade, cameraWanted, basket] = await Promise.all([load('grade', 1), load('encounterCamera', false), load('food', START_FOOD)]);
     const id = [FORCED_PLACE, scene].find((each) => SCENES[each]) ?? 'meadow';
@@ -84,12 +88,13 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             <div class="world-wishes"></div>
             <button type="button" class="encounter-done" hidden>Juhu!</button>`;
         const $ = (selector) => sheet.querySelector(selector);
-        const light = lightOf(id, new Date().getHours());
+        const light = weathered(lightOf(id, time), weather);
         const place = buildScene(id, light); // the flat picture: until the stage is there, and wherever it cannot be
         sheet.prepend(place);
         const withCamera = () => place.classList.contains('with-camera');
         const panel = createTaskPanel({ subject: dragon.subject, grade, onAnswer: answered, onClose: () => putAway() });
         sheet.append(panel.node);
+        const dry = letFall($('.encounter-picture'), weather, () => playing || document.hidden);
         const holder = $('.encounter-picture'), tap = $('.encounter-tap'), bubble = $('.encounter-bubble'), row = $('.world-wishes');
         bubble.append(panel.question);
         panel.question.hidden = true;
@@ -311,6 +316,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             clearTimeout(waiting);
             clearInterval(peeking);
             sizes.disconnect();
+            dry();
             camera.leave();
             panel.leave();
             live?.destroy();
@@ -323,7 +329,12 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
 
         document.body.append(sheet);
         showStars();
-        live = mountDragon(holder, dragon, { mood: 'curious', growth: dragon.growth ?? 0, ground: true, look: 'child', onPaint: (now) => { if (!playing) stage?.painted(now); } });
+        live = mountDragon(holder, dragon, { mood: 'curious', growth: dragon.growth ?? 0, ground: true, look: 'child', ...(light.sun === LIGHTS.day.sun ? {} : { sun: light.sun }), onPaint: (now) => {
+            if (playing || !stage) return;
+            stage.painted(now, live?.glows());
+            const lights = stage?.lights() ?? [];
+            if (lights.length) live?.set({ lights });
+        } });
         measure();
         for (const each of [sheet, bubble, row, panel.node]) sizes.observe(each);
         camera.start();

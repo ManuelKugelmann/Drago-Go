@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TALL, betweenFrames, frameFor, hang } from '../src/encounter/frame.js';
 import { hangBubble } from '../src/encounter/lay.js';
-import { lightOf } from '../src/encounter/light.js';
+import { lightOf, weathered } from '../src/encounter/light.js';
+import { FAIR, WEATHERS } from '../src/map/weather.js';
 import { begin, next } from '../src/encounter/roam.js';
 import { hopAt, secondsOf } from '../src/encounter/way.js';
 import { facingOn } from '../src/scene3d/facing.js';
@@ -139,10 +140,27 @@ test('whatever stands in a meeting place has a picture and exactly one way to sa
 test('by day a meeting looks as it is painted; later it is darker, and the dragon is always the brightest', () => {
     const sum = ([r, g, b]) => r + g + b;
     for (const id of Object.keys(PLACES)) {
-        assert.equal(lightOf(id, 12), LIGHTS.day);
-        const dusk = lightOf(id, 19), night = lightOf(id, 23);
+        assert.equal(lightOf(id, 'day'), LIGHTS.day);
+        const dusk = lightOf(id, 'dusk'), night = lightOf(id, 'night');
         assert.ok(sum(night.place) < sum(dusk.place) && sum(dusk.place) < 3, id);
         for (const { lamps } of [dusk, night]) if (lamps) assert.ok(existsSync(new URL(`../public/art/${lamps}.webp`, import.meta.url)), lamps);
         for (const { place, dragon } of [dusk, night]) assert.ok(place.slice(0, 3).every((part) => part > 0.3 && part <= 1) && sum(dragon) > sum(place), id);
+    }
+});
+
+test('the weather of the map lies on the meeting place, too', () => {
+    const sum = ([r, g, b]) => r + g + b;
+    for (const time of ['day', 'dusk', 'night']) {
+        const fair = lightOf('meadow', time);
+        assert.equal(weathered(fair, FAIR), fair);
+        for (const name of ['grey', 'fog', 'rain', 'snow']) {
+            const wet = weathered(fair, WEATHERS[name]);
+            assert.ok(sum(wet.place) < sum(fair.place) && sum(wet.dragon) > sum(wet.place) && wet.direct < 0.5, name);
+            assert.deepEqual(wet.sun, fair.sun);
+        }
+        const { air } = weathered(fair, WEATHERS.fog), { air: thin } = weathered(fair, WEATHERS.rain);
+        assert.ok(air.near < air.far && air.far < thin.far && air.near > 8, 'the dragon stands before the fog');
+        assert.equal(weathered(fair, WEATHERS.grey).air, null);
+        assert.equal(weathered(fair, WEATHERS.white).white, 1);
     }
 });

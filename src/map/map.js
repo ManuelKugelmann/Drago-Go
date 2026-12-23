@@ -152,6 +152,8 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     /** Spawn id -> species id, so a dragon keeps its kind for the whole session. */
     const resolved = new Map();
     /** Spawn id -> { dragon, stood, element } for dragons on the map. */
+    let skyNow = FAIR; // the weather over the map
+    const outside = () => ({ time: $('.map-screen').dataset.daytime, weather: skyNow });
     const shown = new Map(), THROWN_NEAR = 26, SMELLS_IT = 2; // px beside a dragon where a berry still reaches it; it comes from so many times as far as the child reaches
     loadThings(); // the berry a child takes out of the basket
 
@@ -210,9 +212,9 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         foodShown = count;
     }
 
-    /** The dragons' home. berry: the child comes from the basket, the way leads straight to the dragon that wants a berry most. */
     /** The first friend: what to tap now. */
     const welcome = (friend) => `${friend.name} wohnt jetzt bei dir. Tippe auf „1\u00a0Drache“!`;
+    /** The dragons' home. berry: the child comes from the basket, the way leads straight to the dragon that wants a berry most. */
     async function visitHome(options) {
         if (friends.length === 1) unsay(welcome(friends[0]));
         await openHome(options);
@@ -375,7 +377,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         }
         inEncounter = true;
         const scene = sceneAt(view, here.lat, here.lon);
-        const { joined } = await startEncounter(dragon, { scene, returning: true, flat: calm });
+        const { joined } = await startEncounter(dragon, { scene, returning: true, flat: calm, ...outside() });
         inEncounter = false;
         // the dragon may have been given a berry
         showFood(await load('food', START_FOOD));
@@ -544,7 +546,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         inEncounter = true;
         // The scene behind the dragon is the place on the map where it stands.
         const scene = sceneAt(view, here.lat, here.lon);
-        const { joined } = await startEncounter(dragon, { first: friends.length === 0, scene, flat: calm, treat });
+        const { joined } = await startEncounter(dragon, { first: friends.length === 0, scene, flat: calm, treat, ...outside() });
         inEncounter = false;
         // the dragon may have been given a berry
         showFood(await load('food', START_FOOD));
@@ -672,7 +674,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         }
         turnWithFinger();
         const life = startLife($('.map-screen'));
-        const under = (sky, real) => { view.weather(sky, real); life.weather(sky); };
+        const under = (sky, real) => { skyNow = sky; view.weather(sky, real); life.weather(sky); };
         if (testStart) under(WEATHERS[weather] ?? FAIR, false);
         else tellWeather = watchWeather(() => me, (sky) => under(sky ?? FAIR, Boolean(sky)));
         refreshHint();

@@ -9,6 +9,7 @@ import { speak } from '../dragons/speech.js';
 import { TALL, frameFor, isWide } from '../encounter/frame.js';
 import { TAIL, hangBubble, standLive } from '../encounter/lay.js';
 import { lightOf } from '../encounter/light.js';
+import { daytime } from '../map/life.js';
 import { buildScene, standOn } from '../encounter/scene.js';
 import { createTaskPanel } from '../encounter/taskPanel.js';
 import { pause, READ_MISSED } from '../pause.js';
@@ -33,7 +34,7 @@ export function askTask(friend, grade) {
             <div class="encounter-top"><div class="encounter-who"><h2></h2><p class="encounter-category"></p></div></div>
             <div class="world-bubble encounter-bubble"><p class="world-says" role="status"></p></div>`;
         const $ = (selector) => sheet.querySelector(selector);
-        const place = buildScene(friend.category, lightOf(friend.category, new Date().getHours()));
+        const place = buildScene(friend.category, lightOf(friend.category, daytime(new Date().getHours())));
         const holder = $('.encounter-picture'), bubble = $('.encounter-bubble');
         const panel = createTaskPanel({ subject: friend.subject, grade, onAnswer: answered, onClose: () => close() });
         sheet.prepend(place);
