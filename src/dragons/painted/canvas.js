@@ -7,7 +7,7 @@ import { hashText, seeded } from '../random.js';
 import { canMorph, createFigure } from './figure.js';
 import { bodyOf, gaitOf, natureOf, tallOf, juvenileOf } from './body.js';
 import { act, createMotion, frameOf, letMorph, letTurn, lookAt, loopFrame, setBody, setLook, setQuiet, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
-import { recolours } from './colours.js';
+import { coloursOf, recolours } from './colours.js';
 import { hasMarks } from './rig/marks.js';
 import { drawer, makeRoom } from './rig/tool.js';
 import { grownOn } from './heads/layers.js';
@@ -40,7 +40,13 @@ export function paintedImage(dragon, size, options = {}, onFail) {
     let parts = null, dressing = []; // only the parts can grow up, take on another shape, have other wings and wear something, and other colours are put on them by the graphics card
     const paint = () => createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact, parts, dressing })(
         canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { halo: !!options.compact, shadowed: !options.compact });
-    if (juvenileOf(options.growth) || recolours(dragon.look) || hasMarks(dragon.look) || dragon.look?.shape || dragon.look?.stature || dragon.look?.wings || wornBy(dragon).length || grownOn(dragon)) Promise.all([sheet.ready, partsOf(dragon), dressingOf(dragon, options.growth)]).then(([worked, ...found]) => { [parts, dressing] = found; return worked ? inTurn(paint) : onFail(canvas); });
+    if (juvenileOf(options.growth) || recolours(dragon.look) || hasMarks(dragon.look) || dragon.look?.shape || dragon.look?.stature || dragon.look?.wings || wornBy(dragon).length || grownOn(dragon)) Promise.all([sheet.ready, partsOf(dragon), dressingOf(dragon, options.growth)]).then(([worked, ...found]) => { [parts, dressing] = found;
+        if (!worked) return onFail(canvas);
+        // the colours, then each layer of what grows on its head, then the picture: each is work enough for one turn
+        inTurn(() => { coloursOf(dragon); });
+        for (const layer of dressing) inTurn(() => { layer.on('stand'); });
+        return inTurn(paint);
+    });
     else if (sheet.state === 'ready') paint();
     else sheet.ready.then((worked) => (worked ? paint() : onFail(canvas)));
     return canvas;
@@ -62,13 +68,14 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, .
     canvas.height = pixels;
     canvas.style.cssText = `display:block;width:${size * frames}px;height:${size}px`;
     const sheet = sheetOf(dragon);
-    let figure = null, at = 0, instead = null, parts = null, turns = null, dressing = [], waits = true;
+    let figure = null, at = 0, instead = null, parts = null, turns = null, dressing = [], dressed = 0, waits = true;
     const turned = (options.view ?? 'side') === 'side' ? null : turnsOf(dragon).then((image) => { turns = image; });
     Promise.all([turned ?? partsOf(dragon).then((found) => { parts = found; }), dressingOf(dragon, options.growth).then((found) => { dressing = found; })]).then(() => { waits = false; });
     const next = () => {
         if (sheet.state === 'loading' || waits) return true;
         if (sheet.state === 'failed') { instead ??= onFail(canvas); return instead(); }
         if (at >= frames) return false;
+        if (dressed < dressing.length) { dressing[dressed++].on(turned ? options.view : 'stand'); return true; } // what grows on its head is drawn once, each layer in a turn of its own
         figure ??= createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact, parts, turns, dressing });
         const ctx = canvas.getContext('2d');
         ctx.save();

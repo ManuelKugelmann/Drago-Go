@@ -141,7 +141,6 @@
         z-index: 1;
         width: max-content;
         max-width: var(--low-wide);
-        min-height: 0;
         padding: 3px 14px;
         font-size: 16px;
     }
