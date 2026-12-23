@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SPELL_MS as RUN_MS } from '../src/map/quality.js';
-import { createPace } from '../src/scene3d/pace.js';
+import { WARM_MS, createPace } from '../src/scene3d/pace.js';
 
 /** Feeds the same gap for `ms` of time. -> after how many ms the pace said "too slow", or null. */
 function feed(pace, gap, ms) {
@@ -14,15 +14,22 @@ test('a phone that keeps up is never called slow', () => {
     assert.equal(feed(createPace(), 30, 60000), null);
 });
 
-test('a slow phone is found out after two runs, however few pictures it manages', () => {
+test('a slow phone is found out after the start and two runs, however few pictures it manages', () => {
     for (const gap of [50, 120, 300]) {
-        const after = feed(createPace(), gap, 60000);
-        assert.ok(after >= 2 * RUN_MS && after < 2 * RUN_MS + 2 * gap + 1, `${gap} ms: ${after}`);
+        const after = feed(createPace(), gap, 60000) - WARM_MS;
+        assert.ok(after >= 2 * RUN_MS && after < 2 * RUN_MS + 3 * gap + 1, `${gap} ms: ${after}`);
     }
+});
+
+test('a slow start says nothing: a scene that then keeps up is never called slow', () => {
+    const pace = createPace();
+    assert.equal(feed(pace, 90, WARM_MS), null);
+    assert.equal(feed(pace, 16.7, 60000), null);
 });
 
 test('one slow run between good ones does not count, and a tab that was away is no slow picture', () => {
     const pace = createPace();
+    feed(pace, 16, WARM_MS);
     assert.equal(feed(pace, 60, RUN_MS + 60), null);
     assert.equal(feed(pace, 16, RUN_MS + 16), null);
     assert.equal(feed(pace, 60, RUN_MS + 60), null);

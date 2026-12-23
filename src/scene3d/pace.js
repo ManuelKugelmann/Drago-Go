@@ -5,12 +5,16 @@ import { SPELL_MS, isSlow } from '../map/quality.js';
 /** What this visit has found out: once a scene was too slow, every scene stays flat. */
 export const visit = { tooSlow: false };
 
+/** ms at the start of a scene that say nothing about the phone: pictures and shaders are still being unpacked. */
+export const WARM_MS = 3000;
+
 /** Takes the gaps between pictures (ms) one by one. -> { add(gap) }; add returns true when two spells in a row were too slow, and counts anew. */
 export function createPace() {
-    let gaps = [], length = 0, slowSpells = 0;
+    let gaps = [], length = 0, slowSpells = 0, warming = WARM_MS;
     return {
         add(gap) {
             if (!(gap > 0)) return false;
+            if (warming > 0) { warming -= gap; return false; }
             gaps.push(gap);
             if (gap < 400) length += gap; // a longer gap means the app was away; isSlow leaves it out too
             if (length < SPELL_MS) return false;
