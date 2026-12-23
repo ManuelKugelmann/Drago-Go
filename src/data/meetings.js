@@ -50,6 +50,7 @@ export const PLACES = {
         cards: [seam(-1, 'encounter/rock', 0.8, 0.9), seam(-1, 'encounter/grass', 2.5, 0.9), seam(1, 'encounter/grass', 0.4, 1), seam(1, 'encounter/bush', 2.3, 0.9), { art: 'sprites/tree-spruce', x: -2.8, z: -6.5, height: 6 }, { art: 'sprites/tree-fir', x: 3, z: -7, height: 6 }, tuft(-1, 'encounter/rock', 0.6), tuft(1)],
     },
     town: {
+        lamps: 'encounter/lamps-town', // light that shines on the painting from dusk on
         hides: [{ art: 'encounter/well', x: -1.25, z: -2.6, height: 2.1 }, { art: 'encounter/berry-bush', x: 1.25, z: -2.8, height: 1.6 }],
         cards: [{ art: 'sprites/tree-linden', x: 3, z: -7, height: 5.4 }, { art: 'sprites/fence', x: -3, z: -5, height: 1.5 }, tuft(1, 'encounter/flowers')],
     },

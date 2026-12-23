@@ -25,6 +25,12 @@ export function buildScene(id, light = LIGHTS.day) {
         veils[0].style.opacity = faded;
         veils[1].style.background = `rgb(${r * 255} ${g * 255} ${b * 255})`;
         backdrop.append(...veils);
+        if (light.lamps) {
+            const lamps = document.createElement('div');
+            lamps.className = 'encounter-lamps';
+            lamps.style.setProperty('--art', artUrl(light.lamps));
+            backdrop.append(lamps);
+        }
     }
     const air = document.createElement('div');
     air.className = `encounter-motes ${scene.motes.move}`;

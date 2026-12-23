@@ -131,6 +131,7 @@ test('by day a meeting looks as it is painted; later it is darker, and the drago
         assert.equal(lightOf(id, 12), LIGHTS.day);
         const dusk = lightOf(id, 19), night = lightOf(id, 23);
         assert.ok(sum(night.place) < sum(dusk.place) && sum(dusk.place) < 3, id);
+        for (const { lamps } of [dusk, night]) if (lamps) assert.ok(existsSync(new URL(`../public/art/${lamps}.webp`, import.meta.url)), lamps);
         for (const { place, dragon } of [dusk, night]) assert.ok(place.slice(0, 3).every((part) => part > 0.3 && part <= 1) && sum(dragon) > sum(place), id);
     }
 });
