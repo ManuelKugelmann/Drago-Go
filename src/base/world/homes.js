@@ -5,7 +5,7 @@ import { element } from '../dom.js';
 import { thingSvg } from '../things.js';
 import { SIGNS } from '../../data/base.js';
 import { INSIDE } from './flight.js';
-import { bowOf, homesIn, restingAt, thingsIn } from './room.js';
+import { bowOf, restingAt, thingsIn } from './room.js';
 import { fitWords } from './bubbles.js';
 
 const SHARP = 280; // px: a still dragon is painted no larger
@@ -14,7 +14,7 @@ const LEAST = 48, EDGE = 10, NEAR = 18; // px: what can be tapped, what stays fr
 
 /** -> { live(list, things), place(), placeOf(id), bowOf(id), buttonOf(id) } */
 export function createHomes({ node, stage, world, onPick, onThing }) {
-    const spots = homesIn(world);
+    const spots = stage.homes;
     const all = element('div', 'world-homes'), row = element('div', 'world-wishes world-things');
     node.append(all, row);
     const homes = new Map(); // friend id -> { button, need, spot, shown, picture }
@@ -67,7 +67,7 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
             await new Promise((next) => { setTimeout(next, 0); });
         }
     }
-    const show = () => stage.live([...homes].filter(([, one]) => one.picture && !one.now.gone).map(([id, one]) => ({ id, at: spots[one.spot], picture: one.picture })));
+    const show = () => stage.live([...homes].filter(([, one]) => one.picture && !one.now.gone).map(([id, one]) => ({ id, home: spots[one.spot], picture: one.picture })));
 
     return {
         /**
@@ -78,10 +78,11 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
             turn += 1;
             for (const [id, one] of homes) if (!list.some(({ friend }) => friend.id === id)) { one.button.remove(); homes.delete(id); }
             for (const [index, one] of list.entries()) {
-                const { friend, look, label, needs, resting, asleep, gone } = one, home = homes.get(friend.id) ?? buttonOf(friend.id);
+                const { friend, label, needs, resting, asleep, gone } = one, home = homes.get(friend.id) ?? buttonOf(friend.id);
+                const look = { ...one.look, pose: spots[index].nest && one.look.pose === 'stand' ? 'sit' : one.look.pose }; // nobody stands in a nest
                 homes.set(friend.id, home);
                 if (home.spot !== index) home.shown = '';
-                Object.assign(home, { spot: index, now: { ...one, key: `${look.mood}/${look.pose}/${friend.growth}/${friend.fed}` } });
+                Object.assign(home, { spot: index, now: { ...one, look, key: `${look.mood}/${look.pose}/${friend.growth}/${friend.fed}` } });
                 home.button.setAttribute('aria-label', label);
                 home.button.classList.toggle('base-asleep', asleep);
                 home.button.classList.toggle('base-resting-dragon', resting);

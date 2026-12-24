@@ -1,27 +1,44 @@
-// The room everything takes in a cavern, as coarse bodies (src/space): so that no dragon stands in another one, in a bush or in a tree. Pure.
+// Where the dragons live in a cavern, and the room everything takes there as coarse bodies (src/space): nobody stands in another one, in a bush or in a tree. Pure.
 import { extentsOf } from '../../dragons/extents.js';
 import { gapBetween } from '../../space/gap.js';
 import { lying, posed, upright } from '../../space/solids.js';
 import { CLOSE, INSIDE, dragonOn, facingAt } from './flight.js';
-import { TALL, spotIn } from './spots.js';
+import { TALL, pointIn, reach } from './spots.js';
 
-const ASPECT = 768 / 1344; // of every painted world
 const TREE = 2.5, TRUNK = 0.12, WIDE = 0.42; // from this height on a thing is a tree, and what stands on the ground is its trunk; how thick a trunk and a bush are, as shares of their height
+const SNUG = 1.28, SINKS = 0.12, INWARD = 0.1; // a grown dragon in a nest: its height, how deep it sits behind the front rim, and how far towards the middle of the cavern, in halves of the nest's opening
+const BEFORE = 0.985; // it stands so much nearer than what is painted there: the painting is behind it
+
+/** The places as they are seen in the painting: x, y of the feet and how tall a grown dragon is there, as shares of its width and height. */
+export const placesIn = ({ picture, homes }) => homes.map(({ x, tall, lip, half }) => (half
+    ? { x: x + (x > 0.5 ? -INWARD : INWARD) * half, y: lip + SINKS * half, tall: SNUG * half, nest: { x, lip, half } }
+    : { x, y: picture.horizon + (picture.eye[1] / TALL) * tall, tall, nest: null })); // on the flat floor: a grown one is TALL high, the horizon is at the height of the eye
+
+/**
+ * Where the dragons live, as points of the world: [{ at: [x, y, z] of the feet, tall: how high a grown one is there, nest: { x, lip, half } or null }].
+ * depth: of the painting (depthIn in spots.js); without it everybody is as far away as a grown dragon is seen that tall.
+ */
+export function homesIn(world, depth = null) {
+    const { picture } = world;
+    return placesIn(world).map(({ x, y, tall, nest }) => {
+        const flat = TALL / (tall * reach(picture)), painted = depth ? depth(nest?.x ?? x, nest?.lip ?? y) * BEFORE : flat, away = nest ? painted : Math.min(flat, painted);
+        return { at: pointIn(picture, x, y, away), tall: tall * reach(picture) * away, nest };
+    });
+}
 
 // A dragon is longer than it is wide: seen from the front or from behind it passes where it would not fit sideways.
 const TURNS = { right: 0, front: Math.PI / 2, left: Math.PI, backLeft: -(3 * Math.PI) / 4, back: -Math.PI / 2, backRight: -Math.PI / 4 };
 
-/** Where the dragons live, [x, y, z] of their feet. At its home each looks towards the middle. */
-export const homesIn = (world) => world.homes.map(([x, y, tall]) => spotIn(world.picture, ASPECT, { x, y, tall }));
-export const looksFrom = ([x]) => (x > 0 ? 'left' : 'right');
+/** At its home each looks towards the middle. */
+export const looksFrom = ({ at }) => (at[0] > 0 ? 'left' : 'right');
 
-/** A grown dragon round its feet, longer than it is wide: its snout towards +x. */
-export function dragonBody(pose = 'stand') {
-    const { ahead, long, rump } = extentsOf(1, pose), middle = (ahead - long / 2) * TALL;
-    return [lying([middle, 0, 0], long * TALL, (rump * TALL) / 2)];
+/** A dragon round its feet, its snout towards +x. */
+export function dragonBody(pose = 'stand', tall = TALL) {
+    const { ahead, long, rump } = extentsOf(1, pose), middle = (ahead - long / 2) * tall;
+    return [lying([middle, 0, 0], long * tall, (rump * tall) / 2)];
 }
-/** The body of one that is at home there. pose: the longest one is that of a sleeper. */
-export const restingAt = (spot, pose = 'lie') => posed(dragonBody(pose), spot, TURNS[looksFrom(spot)]);
+/** The body of one that is at home there. pose: the longest one is that of a sleeper; in a nest it is rolled up as short as one that sits. */
+export const restingAt = (home, pose = 'lie') => posed(dragonBody(home.nest ? 'sit' : pose, home.tall), home.at, TURNS[looksFrom(home)]);
 
 /** What stands in the cavern on the ground and is not only seen close up. */
 export const thingsIn = (world) => world.things.filter((thing) => !thing.close).map(({ x, z, height }) => upright([x, 0, z], height * (height >= TREE ? TRUNK : WIDE), height));
@@ -29,17 +46,22 @@ export const thingsIn = (world) => world.things.filter((thing) => !thing.close).
 // so often on its way it is asked for its room; how far aside it may go, in world units, the least first
 const LOOKS = 24, BOWS = [0, ...Array.from({ length: 40 }, (_, i) => (i % 2 ? -0.1 : 0.1) * (1 + (i >> 1)))];
 
-/** How much room a dragon has at the narrowest point of its way from its home to the front, turned as it is seen there (flight.js). others: the solids of those who stay. */
+/** How much room a dragon has on its way from its home to the front, turned as it is seen there (flight.js); less than none: the first time it touches somebody. others: the solids of those who stay. */
 export function roomOnWay(home, front, others, bow) {
     let least = Infinity;
-    for (let i = 0; i <= LOOKS; i++) {
-        const at = INSIDE + ((CLOSE - INSIDE) * i) / LOOKS;
-        least = Math.min(least, gapBetween(posed(dragonBody(), dragonOn(home, front, at, bow).at, TURNS[facingAt(home, front, at, true)]), others));
+    for (let i = 0; i <= LOOKS && least > 0; i++) {
+        const on = INSIDE + ((CLOSE - INSIDE) * i) / LOOKS, { at, tall } = dragonOn(home, front, on, bow);
+        least = Math.min(least, gapBetween(posed(dragonBody('stand', tall), at, TURNS[facingAt(home, front, on, true)]), others));
     }
     return least;
 }
 /** How far aside it has to go so that it touches nobody: as little as possible. */
 export function bowOf(home, front, others) {
-    const ways = BOWS.map((bow) => ({ bow, room: roomOnWay(home, front, others, bow) }));
-    return (ways.find(({ room }) => room > 0) ?? ways.reduce((best, way) => (way.room > best.room ? way : best))).bow;
+    const ways = [];
+    for (const bow of BOWS) {
+        const room = roomOnWay(home, front, others, bow);
+        if (room > 0) return bow;
+        ways.push({ bow, room });
+    }
+    return ways.reduce((best, way) => (way.room > best.room ? way : best)).bow;
 }

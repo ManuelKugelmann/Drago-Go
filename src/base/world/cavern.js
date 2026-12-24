@@ -13,6 +13,7 @@ import { element } from '../dom.js';
 import { CLOSE, INSIDE, WAY_SECONDS, facingAt } from './flight.js';
 import { createHomes } from './homes.js';
 import { createPartner } from './partner.js';
+import { TALL } from './spots.js';
 import { createWorldStage } from './stage.js';
 
 const LIVE_WIDTH = 450; // CSS px of the live dragon that will come
@@ -127,11 +128,12 @@ export async function openCavern({ host, world, name, time = 'day', near = null,
         },
         async come({ friend, kind, look, onWish }) {
             sendAway();
-            const home = homes.placeOf(friend.id) ?? world.flight.front, bow = homes.bowOf(friend.id);
+            const home = homes.placeOf(friend.id) ?? { at: world.flight.front, tall: TALL, nest: null }, bow = homes.bowOf(friend.id);
             partner = createPartner({ node, stage, out, friend, kind, look, home, bow, onWish });
             if (!partner) return null;
             guest = { home };
-            facing = 'right';
+            facing = facingAt(home, world.flight.front, INSIDE, true);
+            partner.set({ facing });
             stage.hide(friend.id);
             await go(CLOSE);
             return partner;

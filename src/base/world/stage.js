@@ -10,8 +10,9 @@ import { FORMS, PAINTED_SUN } from '../../data/meetings.js';
 import { fidelity } from '../../fidelity.js';
 import { calm } from '../../calm.js';
 import { createStage } from '../../scene3d/stage.js';
-import { CLOSE, INSIDE, cameraOn, dragonOn, flightIn } from './flight.js';
-import { looksFrom } from './room.js';
+import { CLOSE, INSIDE, cameraOn, dragonOn } from './flight.js';
+import { flightIn } from './framing.js';
+import { homesIn, looksFrom } from './room.js';
 import { TALL } from './spots.js';
 import { loadDeep } from './deep.js';
 import { surround } from './surround.js';
@@ -97,13 +98,14 @@ function glowOf(colour) {
 /**
  * -> the stage once the pictures are there, or null where the world cannot be drawn. arrival: a promise; the scene is only built after it, in pieces, and
  * given out when the graphics card has all of it.
- *   live(list)          who lives there: [{ id, at: [x, y, z], picture: a finished dragonImage() }]; who is not in the next list is gone
+ *   homes               where dragons live in it (homesIn in room.js)
+ *   live(list)          who lives there: [{ id, home: one of these, picture: a finished dragonImage() }]; who is not in the next list is gone
  *   hide(id)            that one is not at its place: it comes to the child (null: all are there)
- *   follow(canvas, floor, at, bow)   the live dragon's own canvas, where its place is and how it comes from there (flight.js); null: there is none
+ *   follow(canvas, floor, home, bow)   the live dragon's own canvas, where it lives and how it comes from there (flight.js); null: there is none
  *   draw(at, sway, { sun, seconds, glows (what shines on the live dragon) })   at: as in flight.js
  *   sun, lights()       where the light comes from, and what shines near the live dragon right now, as dragons/canvas.js wants it
  *   lay(buttons, at)    the page's things that stand in the scene (scene3d/props.js), once the camera has come to rest at `at`
- *   seen(spot, at)      where a dragon standing there is on the screen, and how high, px
+ *   seen(home, at)      where the dragon that lives there is on the screen, and how high, px
  *   feet(at)            the same for the live dragon; without `at` in the last picture
  *   put(key, sheet), leave()
  */
@@ -172,21 +174,24 @@ export async function createWorldStage(canvas, world, arrival) {
     };
 
     const props = createProps(stage, canvas, () => FROM_ABOVE);
+    const flights = new Map(); // by the shape of the window
     const cameraAt = (at, sway = 0) => {
-        const aspect = canvas.width / canvas.height, { eye, target, fov } = cameraOn(flightIn(world, aspect), at, sway);
+        const aspect = canvas.width / canvas.height, { eye, target, fov } = cameraOn(flights.get(aspect) ?? flights.set(aspect, flightIn(world, aspect)).get(aspect), at, sway);
         return camera({ eye, target, fovY: (fov * Math.PI) / 180, aspect });
     };
-    let live = null, view = null, spot = null, lamps = [], homes = [], away = null;
-    const spotAt = (at) => dragonOn(live?.home ?? world.flight.front, world.flight.front, at, live?.bow).at;
-    const seen = (eye, [x, up, z]) => {
-        const foot = project(eye, [x, up, z]), head = project(eye, [x, up + TALL, z]), y = (value) => ((1 - value) / 2) * canvas.clientHeight;
+    let live = null, view = null, spot = null, lamps = [], living = [], away = null;
+    const { front } = world.flight, homes = homesIn(world, deep?.depth), before = { at: front, tall: TALL, nest: null };
+    const spotAt = (at) => dragonOn(live?.home ?? before, front, at, live?.bow);
+    const seen = (eye, { at: [x, up, z], tall }) => {
+        const foot = project(eye, [x, up, z]), head = project(eye, [x, up + tall, z]), y = (value) => ((1 - value) / 2) * canvas.clientHeight;
         return { x: ((foot.x + 1) / 2) * canvas.clientWidth, y: y(foot.y), height: y(foot.y) - y(head.y) };
     };
+    if (deep) deep.rims(stage, homes.flatMap((home) => home.nest ?? []));
     if (!await stage.ready()) { leave(); return null; } // the first picture makes nobody wait
     return {
         live(list) {
-            for (const { id } of homes) if (!list.some((one) => one.id === id)) stage.remove(`home-${id}`);
-            homes = list;
+            for (const { id } of living) if (!list.some((one) => one.id === id)) stage.remove(`home-${id}`);
+            living = list;
         },
         hide(id) { away = id; if (id !== null) stage.remove(`home-${id}`); },
         follow(canvasOfIt, floor, home, bow) {
@@ -200,28 +205,29 @@ export async function createWorldStage(canvas, world, arrival) {
             onScreen.fit();
             deep?.hang(stage, canvas.width / canvas.height);
             view = cameraAt(at, sway);
-            const size = TALL / STILL.figure;
-            for (const [index, { id, at: home, picture: still }] of homes.entries()) {
+            for (const [index, { id, home, picture: still }] of living.entries()) {
                 if (id === away) continue;
+                const size = home.tall / STILL.figure;
                 const breath = 1 + Math.sin((seconds / BREATH.seconds + index * 0.37) * Math.PI * 2) * BREATH.share;
-                stage.sheet(`home-${id}`, { at: home, width: looksFrom(home) === 'left' ? -size : size, height: size * breath, below: 1 - STILL.floor, onTop: true, picture: still, haze: [...AIR, Math.min(0.25, Math.max(0, -home[2] / 60))], form: deep ? 'tint' : null });
+                stage.sheet(`home-${id}`, { at: home.at, width: looksFrom(home) === 'left' ? -size : size, height: size * breath, below: 1 - STILL.floor, onTop: !deep, lies: !home.nest, picture: still, haze: [...AIR, Math.min(0.25, Math.max(0, -home.at[2] / 60))], form: deep ? 'tint' : null });
             }
             spot = spotAt(at);
             growClose(at);
             if (live?.picture.width) {
-                const tall = TALL / FIGURE;
-                stage.sheet('dragon', { at: spot, width: tall * LIVE_ASPECT, height: tall, below: live.below, picture: live.picture, onTop: true, form: deep ? 'tint' : null });
+                const tall = spot.tall / FIGURE;
+                stage.sheet('dragon', { at: spot.at, width: tall * LIVE_ASPECT, height: tall, below: live.below, picture: live.picture, onTop: !(deep && spot.within), form: deep ? 'tint' : null });
                 stage.repaint('dragon');
             }
             if (at === INSIDE || at === CLOSE) props.draw(now);
             const embers = breathing(world.glows, now, calm());
             lamps = embers.lamps;
-            stage.lamps([...ownGlow(glows, spot, TALL), ...lamps], 1.08 * embers.beat);
+            stage.lamps([...ownGlow(glows, spot.at, spot.tall), ...lamps], 1.08 * embers.beat);
             stage.look(view);
             stage.draw();
         },
+        homes,
         sun: FROM_ABOVE,
-        lights: () => seenFrom(lamps, spot, TALL),
+        lights: () => seenFrom(lamps, spot.at, spot.tall),
         lay(buttons, at) { props.lay(buttons, cameraAt(at)); },
         seen: (home, at) => seen(cameraAt(at), home),
         feet: (at = null) => (at === null ? seen(view, spot) : seen(cameraAt(at), spotAt(at))),

@@ -18,7 +18,7 @@ const WIDE = 0.9; // how far it opens its mouth for a berry
 
 /**
  * node: the cavern's element, stage: its stage, out: its way out. friend, kind: who it is, and what sort of dragon in words. look: { mood, growth, fed }.
- * home: [x, y, z] of its place in the cavern, bow: how it comes from there (flight.js). onWish(wish, button, from) (from: bubbles.js).
+ * home: its place in the cavern (room.js), bow: how it comes from there (flight.js). onWish(wish, button, from) (from: bubbles.js).
  * -> null where it cannot be shown, else { stand (an element over the dragon on the screen, for berries and hearts), place() (once the camera is there),
  *    paint() (the stage gets its newest picture), set(look), glows(), say(text) (with its mouth full; it speaks with the next show()), show({ resident, line, look, wishes }),
  *    action(name), pause(on), drop() }
