@@ -6,7 +6,7 @@ import { chips, createEffects, drawEffects, drip, petals, splash } from './effec
 import { drawFloats } from './floats.js';
 import { drawPile, drawStock } from './pile.js';
 import { drawJoint, drawPlank, drawShade, drawStrut, drawTag } from './timber.js';
-import { GOLD, INK } from './themes.js';
+import { GOLD, INK, TIMBER } from './themes.js';
 import { sharpnessOf } from '../zoom.js';
 import { cellX, toX, toY } from './view.js';
 import { drawWagon } from './wagon.js';
@@ -234,8 +234,8 @@ function guide(ctx, scene, from, to) {
     ctx.arc(x, y, 13, 0, Math.PI * 2);
     ctx.fillStyle = '#fff7e2';
     ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = TIMBER.line;
     ctx.stroke();
     ctx.globalAlpha = 1;
 }

@@ -1,5 +1,5 @@
 // The eye that looks down on a level at a slant, and the way from the screen back to a tile. Pure.
-// It never turns: it goes along with the dragon, so near things pass far ones.
+// It goes along with the dragon, so near things pass far ones, and a little to the side and up with the phone's tilt.
 import { camera, project, rayThrough } from '../../scene3d/maths.js';
 import { passable, thingAt } from '../rules.js';
 
@@ -15,17 +15,21 @@ const between = (value, low, high) => (low > high ? (low + high) / 2 : Math.max(
 /** How steeply it looks at the dragon, in radians. up: 0..1, how far it has looked up to the sky. */
 export const slantOf = (up = 0) => (EYE.down + (SKY.down - EYE.down) * up) * Math.PI / 180;
 
-/** dragon: { x, z } of the middle of its tile. width, height: of the picture, tile: size of a tile where the dragon stands, all CSS px. */
-export function eyeOn(island, dragon, { width, height, tile }, up = 0) {
+/**
+ * dragon: { x, z } of the middle of its tile. width, height: of the picture, tile: size of a tile where the dragon stands, all CSS px.
+ * sway: [to the side, up], tiles the eye went from its place because the child tilts the phone: it goes on looking at the same spot
+ * by the dragon, so that stays where it is and near things pass far ones.
+ */
+export function eyeOn(island, dragon, { width, height, tile }, up = 0, sway = [0, 0]) {
     const slant = slantOf(up), half = height / 2 / tile / EYE.far; // tangent of half the opening
     // the adventure's map (island.fit) is narrow: the eye stays over its middle, and stops early before both ends
     const rows = height / tile, back = island.fit ? island.fit.back * rows : MARGIN.back, front = island.fit ? island.fit.front * rows : MARGIN.front;
     const x = island.fit ? island.width / 2 : between(dragon.x, MARGIN.side, island.width - MARGIN.side), z = between(dragon.z, back, island.height - front);
     // the dragon stands a little below the middle: the way ahead is worth more than the way back
     const ahead = z - EYE.low * (1 - up) * half * EYE.far / Math.sin(slant), gaze = slant + (Math.atan(SKY.horizon * half) - slant) * up;
-    const eye = [x, Math.sin(slant) * EYE.far, ahead + Math.cos(slant) * EYE.far];
+    const rests = [x, Math.sin(slant) * EYE.far, ahead + Math.cos(slant) * EYE.far], eye = [rests[0] + sway[0], rests[1] + sway[1], rests[2]];
     return camera({
-        eye, target: [x, eye[1] - Math.sin(gaze), eye[2] - Math.cos(gaze)],
+        eye, target: [x, rests[1] - Math.sin(gaze) * EYE.far, rests[2] - Math.cos(gaze) * EYE.far],
         fovY: 2 * Math.atan(half), aspect: width / height, near: 0.5, far: 120,
     });
 }
