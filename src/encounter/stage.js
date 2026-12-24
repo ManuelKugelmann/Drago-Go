@@ -57,7 +57,7 @@ const loadPicture = (name) => unpacked(artPath(name)).catch(() => null);
 const seesIn = ({ unit, window }) => {
     const most = mostSeen({ width: (window.right - window.left) * unit, height: (window.top - window.bottom) * unit });
     // an eye that went down sees the floor in front a little higher in the window: so much deeper the window counts
-    return { wide: Math.max(seenBy({ window }), most.wide), across: Math.min(WIDEST, Math.max(window.right - window.left, most.across)), bottom: Math.min(window.bottom, most.bottom) - RISES.down * 1.5 };
+    return { wide: Math.max(seenBy({ window }), most.wide), across: Math.min(WIDEST, Math.max(window.right - window.left, most.across)), top: Math.max(window.top, most.top) + RISES.down, bottom: Math.min(window.bottom, most.bottom) - RISES.down * 1.5 };
 };
 const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide / tall; };
 
