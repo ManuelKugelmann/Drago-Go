@@ -254,7 +254,12 @@ const DRAW = {
 };
 
 // The same things with their painted pictures.
-function drawPainted(ctx, kind, px, py, T, view, { image, size, dx }) {
+function drawPainted(ctx, kind, px, py, T, view, { image, size, dx, lies }) {
+    if (lies) { // part of the ground: no shadow, and the dragon walks over its middle
+        ctx.drawImage(image, px + T * (1 - lies) / 2, py + T * (0.55 - lies / 2), T * lies, T * lies);
+        if (!view.done) ring(ctx, px, py, T, view.needs);
+        return;
+    }
     if (kind === 'bridge') { // cut to as many boards as are laid, turned with the river; the planks lie across the way
         ctx.save();
         if (view.turned) {
