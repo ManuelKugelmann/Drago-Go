@@ -4,6 +4,7 @@
 import { WORLD_COLORS } from '../../data/palette.js';
 
 const TAU = Math.PI * 2;
+const USUAL = 480; // px: the widest valley that is played in; a wider painting has more of everything
 const DUSK = '#5b4a86', NIGHT = '#1f2a4d', PEACH = '#ffc79a', INK = 'rgb(38 48 58 / 0.4)';
 
 const channels = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
@@ -111,13 +112,14 @@ function floor(ctx, { width, height }, horizon) {
         ctx.fill();
     }
     const tones = [WORLD_COLORS.grass, mixed(WORLD_COLORS.wood, '#2c5f4c', 0.45), WORLD_COLORS.garden, '#e6e39a', mixed(WORLD_COLORS.hedge, '#29566a', 0.4)];
-    for (let i = 0; i < 260; i++) { // broad, flat strokes that grow towards the front
+    const more = Math.max(1, width / USUAL);
+    for (let i = 0; i < 260 * more; i++) { // broad, flat strokes that grow towards the front
         const near = chance() ** 1.4, y = horizon + near * deep, size = 5 + 44 * near;
         ctx.fillStyle = see(tones[Math.floor(chance() * tones.length)], 0.1 + 0.14 * chance());
         dab(ctx, chance() * width, y, size * (1 + chance()), size * (0.16 + 0.12 * chance()), (chance() - 0.5) * 0.12);
     }
     ctx.lineCap = 'round';
-    for (let i = 0; i < 700; i++) { // blades of grass
+    for (let i = 0; i < 700 * more; i++) { // blades of grass
         const near = 0.08 + 0.92 * chance() ** 0.8, x = chance() * width, y = horizon + near * deep, tall = 2 + 9 * near;
         ctx.strokeStyle = see(tones[Math.floor(chance() * tones.length)], 0.22 + 0.3 * chance());
         ctx.lineWidth = 0.6 + near * 1.1;
@@ -241,7 +243,7 @@ function foreground(ctx, layout) {
     const chance = scatter(41), { width, height, sunX, sunY } = layout;
     rock(ctx, sunX - 30, height - 4, 17, chance);
     rock(ctx, sunX + 28, height - 2, 20, chance);
-    for (let i = 0; i < 46; i++) { // flowers that glow a little in the evening
+    for (let i = 0; i < 46 * Math.max(1, width / USUAL); i++) { // flowers that glow a little in the evening
         const x = chance() * width, y = sunY - 30 + chance() * (height - sunY + 20);
         if (Math.abs(x - sunX) < 62) continue;
         const size = 1.6 + 2.2 * chance(), color = ['#ffe27a', '#ff9fb0', '#fff3e0', '#9fd8ff'][Math.floor(chance() * 4)];
@@ -288,11 +290,11 @@ export function paintValley(layout, ratio) {
     floor(ctx, layout, horizon);
     river(ctx, layout, horizon);
     // woods at both sides, from far to near; the middle and the place of the gates stay open
-    const trees = Array.from({ length: 34 }, () => ({ near: chance() ** 1.2 * 0.62, side: chance() < 0.5 ? -1 : 1, out: chance() })).sort((a, b) => a.near - b.near);
+    const trees = Array.from({ length: Math.round(34 * Math.max(1, width / USUAL)) }, () => ({ near: chance() ** 1.2 * 0.62, side: chance() < 0.5 ? -1 : 1, out: chance() })).sort((a, b) => a.near - b.near);
     for (const { near, side, out } of trees) {
         const y = horizon + 5 + near * (height - horizon), size = 11 + 86 * near;
         if (y > lowY + 26) continue;
-        tree(ctx, width / 2 + side * width * (0.17 + 0.22 * near + 0.3 * out), y, size, chance, width / 2);
+        tree(ctx, width / 2 + side * (0.17 * Math.min(width, USUAL) + width * (0.22 * near + 0.3 * out)), y, size, chance, width / 2);
     }
     cliffs(ctx, layout, 0, lowY + 30);
     for (const [x, y, size] of [[0.06, 0.2, 15], [0.95, 0.12, 13], [0.36, 0.42, 9], [0.66, 0.62, 10]]) rock(ctx, x * width, lowY + y * (height - lowY), size, chance);

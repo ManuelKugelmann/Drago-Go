@@ -51,8 +51,10 @@
 .sentence-place {
     width: 56px;
     height: 48px;
+    border: 2px solid transparent;
+    border-image: var(--frame-dent); /* pressed into the paper: here a word is to lie (scripts/paint-gaps.py) */
     border-radius: 14px;
-    border: 2px dashed rgb(58 36 24 / 0.45);
+    background: rgb(150 116 70 / 0.22) content-box;
 }
 
 .sentence-end { font-size: 26px; font-weight: 700; }
