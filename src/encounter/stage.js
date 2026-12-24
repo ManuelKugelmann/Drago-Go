@@ -30,6 +30,8 @@ const BEHIND = 0.3, ASIDE = 0.35; // where it hides, seen from the thing
 const WIDEST = 5; // a wider window does not make the eye move farther, world units
 const RUNS_OUT = 0.09; // of its height: so far up a bush or a rock runs out into the ground it stands in
 const HAZE = { from: -4, most: 0.35 }; // far things are paler
+const REST_MS = 30; // while nothing of the place moves: as long as a dragon that only breathes waits for its next picture, so both wake the screen together
+const STILL_LEAN = 0.002; // of the whole way to one side: less than that cannot be seen
 
 const loadPicture = (name) => unpacked(artPath(name)).catch(() => null);
 const seenBy = ({ window }) => 2 * Math.max(-window.left, window.right); // the painting hangs in the middle, the window may lie to one side
@@ -99,7 +101,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     const lean = createLean(), pace = createPace(), noteGap = watchSpeed('meet'), size = fitted(canvas);
     let leant = 0, lamps = [], dragon = null, below = 0.09, facing = 'right';
     let at = spots.front, walk = null, peeps = false, peepsSince = 0;
-    let shown = frame, change = null, drawnAt = 0;
+    let shown = frame, change = null, drawnAt = 0, rested = false, drawn = null; // drawn: how it stood in the last picture of the scene
     placeCards(frame.window);
 
     const settled = () => { const done = walk?.done; walk = null; done?.(); };
@@ -151,15 +153,21 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             });
         },
         fit(next) { change = { from: shown, to: next, since: null }; ({ wide, things } = backdrop.widen(seenBy(next)) ?? { wide, things }); placeCards(next.window); },
-        painted(now = performance.now(), glows = []) {
-            if (!stage || document.hidden) return;
+        /**
+         * fresh: the dragon has painted itself anew. -> for how many ms nothing new is wanted: while nothing of the place moves, the screen
+         * need not be asked more often than the dragon is painted (asking alone costs a pass over the whole page).
+         */
+        painted(now = performance.now(), glows = [], fresh = true) {
+            if (!stage || document.hidden) return 0;
             const gap = now - drawnAt;
-            if (drawnAt) noteGap(gap);
-            if (drawnAt && pace.add(gap, stepsSoon())) {
+            // how fast the device is shows only between two pictures that were both wanted at once: after a rest the time says nothing
+            if (drawnAt && !rested) {
+                noteGap(gap);
                 // step by step with fewer pixels; flat only where the last step did not help
-                if (!stepDown()) { visit.tooSlow = true; leave(); lost(); return; }
+                if (pace.add(gap, stepsSoon()) && !stepDown()) { visit.tooSlow = true; leave(); lost(); return 0; }
             }
             drawnAt = now;
+            let moves = Boolean(change) || Boolean(walk);
             if (change) {
                 change.since ??= now;
                 const t = Math.min(1, (now - change.since) / 1000 / RESIZE_SECONDS);
@@ -168,21 +176,26 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             }
             size.fit();
             leant = lean.at(Math.min(0.1, gap / 1000));
-            const aside = leant * leans * Math.min(WIDEST, shown.window.right - shown.window.left);
-            const view = windowCamera({ eye: [bare() ? 0 : aside, up, back], window: shown.window, near: 0.1, far: 100 });
-            const spot = moveDragon(now);
-            const live = dragon?.(); // the drawn dragon may have taken the painted one's place
+            const spot = moveDragon(now), live = dragon?.(), plain = bare(); // the drawn dragon may have taken the painted one's place
+            const was = drawn, stands = { leant, wide: canvas.width, tall: canvas.height, plain, live, below, x: spot[0], y: spot[1], z: spot[2] };
+            if (!was || Math.abs(was.leant - leant) > STILL_LEAN || ['wide', 'tall', 'plain', 'live', 'below', 'x', 'y', 'z'].some((key) => was[key] !== stands[key])) moves = true;
+            if (props.draw(now)) moves = true;
+            rested = !moves;
+            if (!moves && !fresh) return REST_MS; // the picture on the screen is still right
+            drawn = moves ? stands : { ...stands, leant: was.leant }; // a lean too small to be seen adds up until it is
+            const aside = drawn.leant * leans * Math.min(WIDEST, shown.window.right - shown.window.left);
+            const view = windowCamera({ eye: [plain ? 0 : aside, up, back], window: shown.window, near: 0.1, far: 100 });
             if (live?.width) {
                 const tall = TALL / FIGURE;
-                stage.sheet('dragon', { at: spot, width: tall * LIVE_ASPECT, height: tall, below, picture: live, onTop: true, always: true, light: (bare() ? LIGHTS.day : light).dragon, form: 'tint' });
-                stage.repaint('dragon');
+                stage.sheet('dragon', { at: spot, width: tall * LIVE_ASPECT, height: tall, below, picture: live, onTop: true, always: true, light: (plain ? LIGHTS.day : light).dragon, form: 'tint' });
+                if (fresh || was?.live !== live) stage.repaint('dragon'); // the picture goes to the graphics card only when it is a new one
             }
-            props.draw(now);
             const embers = breathing(place.glows, now, calm());
             lamps = embers.lamps;
             stage.lamps([...ownGlow(glows, spot, TALL), ...lamps], 1.08 * embers.beat);
             stage.look(view);
-            stage.draw(bare());
+            stage.draw(plain);
+            return moves ? 0 : REST_MS;
         },
         lights: () => seenFrom(lamps, at, TALL),
         /** How far the eye is aside, -1 .. 1. */

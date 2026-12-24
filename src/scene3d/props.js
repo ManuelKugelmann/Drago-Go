@@ -18,7 +18,7 @@ const springsUp = (t) => (t >= 1 ? 1 : 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) **
 /** stage: of stage.js. canvas: where it draws. sun(): where the light comes from, as in shine.js. */
 export function createProps(stage, canvas, sun) {
     const pictures = new Map(); // drawing -> what became of it, { picture, below, form }
-    let things = [];
+    let things = [], taken = false; // taken: one of them was taken away since the last picture
 
     function pictureOf(svg) {
         const drawing = svg.outerHTML;
@@ -44,9 +44,12 @@ export function createProps(stage, canvas, sun) {
                 const word = button.textContent; // the page makes its buttons anew after every tap; what stood there before does not come again
                 return { button, index, word, foot, height: box.height / unit, width: box.width / unit, since: before.find((one) => one?.index === index && one.word === word)?.since ?? null };
             });
-            for (const one of before) if (one && !things.some((each) => each?.index === one.index)) for (const key of ['prop', 'shadow']) stage.remove(`${key}-${one.index}`);
+            for (const one of before) if (one && !things.some((each) => each?.index === one.index)) { taken = true; for (const key of ['prop', 'shadow']) stage.remove(`${key}-${one.index}`); }
         },
+        /** -> whether one of them looks different from the last time (it comes, hops, is pressed, has its picture now): then the scene is to be painted */
         draw(now) {
+            let moved = taken;
+            taken = false;
             for (const one of things) {
                 if (!one?.button.isConnected) continue;
                 const made = pictureOf(one.button.querySelector('svg')); // the basket changes with every berry
@@ -55,9 +58,14 @@ export function createProps(stage, canvas, sun) {
                 one.since ??= now;
                 const seconds = (now - one.since) / 1000, turn = (seconds - one.index * HOP.apart) % HOP.every, hop = !calm() && seconds > one.index * HOP.apart && turn < HOP.seconds ? spring(turn / HOP.seconds) : 0;
                 const come = calm() ? 1 : springsUp(Math.max(0.02, (seconds - one.index * COMES.apart) / COMES.seconds)), flat = one.button.matches(':active') ? DOWN : 0, up = hop * HOP.high * one.height, size = { width: one.width * made.grows[0] * (1 + flat * 0.6 - hop * 0.04) * come, height: one.height * made.grows[1] * (1 - flat + hop * 0.05) * come };
+                const seen = one.seen;
+                if (seen && seen.picture === made.picture && seen.hop === hop && seen.come === come && seen.flat === flat) continue; // it stands as it stood
+                one.seen = { picture: made.picture, hop, come, flat };
+                moved = true;
                 stage.sheet(`shadow-${one.index}`, { ...shadowSheet({ at: one.foot, width: one.width * 0.86 * come, height: one.height, sun: sun(), up }), over: true, always: true });
                 stage.sheet(`prop-${one.index}`, { at: [one.foot[0], up, one.foot[2]], ...size, below: made.below, picture: made.picture, form: made.form, onTop: true, over: true, always: true });
             }
+            return moved;
         },
     };
 }

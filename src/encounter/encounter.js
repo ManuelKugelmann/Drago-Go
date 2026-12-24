@@ -329,12 +329,13 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
 
         document.body.append(sheet);
         showStars();
-        live = mountDragon(holder, dragon, { mood: 'curious', growth: dragon.growth ?? 0, ground: true, look: 'child', ...(light.sun === LIGHTS.day.sun ? {} : { sun: light.sun }), onPaint: (now) => {
-            if (playing || !stage) return;
-            stage.painted(now, live?.glows());
-            if (!stage) return;
+        live = mountDragon(holder, dragon, { mood: 'curious', growth: dragon.growth ?? 0, ground: true, look: 'child', ...(light.sun === LIGHTS.day.sun ? {} : { sun: light.sun }), onPaint: (now, fresh) => {
+            if (playing || !stage) return 0;
+            const rest = stage.painted(now, live?.glows(), fresh);
+            if (!stage) return 0;
             const lights = stage.lights();
             live?.set({ aside: stage.aside(), ...(lights.length ? { lights } : {}) });
+            return rest; // for so many ms the place wants no new picture
         } });
         measure();
         for (const each of [sheet, bubble, row, panel.node]) sizes.observe(each);

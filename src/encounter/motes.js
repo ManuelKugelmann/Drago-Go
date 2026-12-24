@@ -2,6 +2,7 @@
 // moving elements of the page they had the whole page styled anew for every picture the dragon paints beside them.
 import { fidelity } from '../fidelity.js';
 import { calm } from '../calm.js';
+import { createLoop } from '../loop.js';
 
 // how each kind moves in its time: px at the start, in the middle and at the end; full: from when to when it is seen best, and how well
 const WAYS = {
@@ -25,7 +26,7 @@ export function floatingMotes({ move, count, size }, color) {
     const all = Array.from({ length: count }, () => ({
         left: Math.random(), top: Math.random() * 0.6, radius: (size * (0.6 + Math.random() * 0.8)) / 2, seconds: 9 + Math.random() * 9, start: Math.random(),
     }));
-    let last = 0, wasThere = false;
+    let wasThere = false;
     function paint(seconds) {
         const { clientWidth: width, clientHeight: height } = canvas;
         if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height }); // one pixel per px: they are soft dots
@@ -39,17 +40,16 @@ export function floatingMotes({ move, count, size }, color) {
             ctx.fill();
         }
     }
-    function tick(now) {
+    // between two of its pictures it lets the screen be: asking for a picture that is not painted costs a pass over the whole page
+    const loop = createLoop((now) => {
         if (canvas.isConnected) wasThere = true;
-        else if (wasThere) return; // the place was left
-        if (fidelity() === 'light') { canvas.remove(); return; }
-        if (canvas.clientWidth && now - last >= PICTURE_GAP) {
-            last = now;
-            paint(now / 1000);
-            if (calm()) return;
-        }
-        requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
+        else if (wasThere) { loop.stop(); return 0; } // the place was left
+        if (fidelity() === 'light') { canvas.remove(); loop.stop(); return 0; }
+        if (!canvas.clientWidth) return PICTURE_GAP;
+        paint(now / 1000);
+        if (calm()) loop.stop();
+        return PICTURE_GAP;
+    }, () => document.hidden);
+    loop.start();
     return canvas;
 }
