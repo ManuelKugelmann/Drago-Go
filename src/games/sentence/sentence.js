@@ -13,7 +13,7 @@ const BACK = 1600; // ms a wrong order stays before the tiles go back
 
 const capital = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
-export const options = { grows: true };
+export const options = { grows: true, strips: true };
 
 export function start(stage, { friend, grade, random, say, glad, watch, finish, teach }) {
     const { sentences } = newRound({ subject: friend.subject, grade, random });
