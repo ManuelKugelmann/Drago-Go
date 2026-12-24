@@ -37,7 +37,7 @@ export const DRAGON_BACKS = {
 
     skystorm: { body: '#b2d2fa', wing: '#f1f3dc', horn: '#f0c43c', spike: '#e6bb3a', horns: 'spiky', tail: ['fluff', '#ffffff'], collar: ['fluff', '#ffffff'] },
     skymoon: { body: '#3f4a86', wing: '#8f84d6', horn: '#e8d9a0', spike: '#9a90dc', mark: ['swirls', '#b9b4ee'] },
-    skystars: { body: '#e65fae', wing: '#a99bf0', bone: '#3fc4cf', horn: '#3fc4cf', spike: '#c43f8e', mark: ['sparks', '#fff8dc'], hat: ['mane', '#d24a9a'] },
+    skystars: { body: '#9a9da3', wing: '#c3c8d2', bone: '#b98a55', horn: '#c39a68', spike: '#83868d', mark: ['sparks', '#fff8dc'], hat: ['mane', '#8b8e95'] },
     skyrainbow: { body: '#f3dcf0', wing: '#a9d0ee', horn: '#b9a4e4', spike: '#c79be0', horns: 'spiky', mark: ['gems', '#f6b6cf'], tail: ['dip', '#b5e6c0'] },
 };
 

@@ -4,6 +4,7 @@
 // only the stock of pictures and how one is put on the screen.
 import { sheet } from './art.js';
 import { dragonStripSteps } from '../../dragons/canvas.js';
+import { asPainted } from '../../dragons/kinds.js';
 import { isPainted, sheetOf, turnsOf } from '../../dragons/painted/sheets.js';
 import { STRETCHED } from '../../dragons/painted/canvas.js';
 import { tallOf } from '../../dragons/painted/body.js';
@@ -22,11 +23,13 @@ const PITCH = 0.16;       // so much more of its back is seen in a climb, and le
 
 /** Has the paintings of this dragon fetched, before its flier is made. */
 export function expectFlier(dragon) {
-    if (isPainted(dragon)) turnsOf(dragon);
+    const shown = asPainted(dragon);
+    if (isPainted(shown)) turnsOf(shown);
 }
 
 // Orders the painted pictures of the wing beat.
-function orderPainted(flier, dragon, span) {
+function orderPainted(flier, kind, span) {
+    const dragon = asPainted(kind);
     if (!isPainted(dragon)) return;
     flier.awaited = true;
     Promise.all([sheetOf(dragon).ready, turnsOf(dragon)]).then(([worked, views]) => {
