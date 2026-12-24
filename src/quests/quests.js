@@ -9,6 +9,7 @@ import { growthOf } from '../care/growth.js';
 import { SPECIES } from '../data/dragons.js';
 import { FIRST_DAY, QUEST_BERRIES, QUEST_TEXT as TEXT } from '../data/quests.js';
 import { dragonImage, mountDragon } from '../dragons/canvas.js';
+import { playTogether } from '../dragons/together/play.js';
 import { on } from '../events.js';
 import { starsFor } from '../garden/stars.js';
 import { homeCards } from '../home/view.js';
@@ -64,7 +65,8 @@ function lantern(goal, which, friends) {
 
 /** The dragons that are at home, a few of them; without any there is Funkel, the little star. -> { node, stop(), cheer(), any: is there one? } */
 async function company() {
-    const node = element('div', 'quests-company'), lives = [];
+    const node = element('div', 'quests-company'), lives = [], mates = [];
+    let rest = () => {};
     const [friends, records, book, gone] = await Promise.all([load('friends', []), load('care', {}), load('growth', {}), awayId().catch(() => null)]);
     const here = homeCards(friends, records, Date.now()).filter(({ friend }) => friend.id !== gone).slice(0, COMPANY);
     return {
@@ -76,16 +78,19 @@ async function company() {
                 const stand = element('div', 'quests-dragon');
                 node.append(stand);
                 try {
-                    lives.push(mountDragon(stand, friend, { growth: growthOf(book[friend.id]).growth, mood: mood === 'sick' ? 'sleepy' : 'happy', pose: index === 1 ? 'sit' : 'stand', facing: index === here.length - 1 && index > 0 ? 'left' : 'right', ground: true }));
+                    const { growth } = growthOf(book[friend.id]), sick = mood === 'sick', pose = index === 1 ? 'sit' : 'stand', facing = index === here.length - 1 && index > 0 ? 'left' : 'right';
+                    const live = mountDragon(stand, friend, { growth, mood: sick ? 'sleepy' : 'happy', pose, facing, ground: true });
+                    lives.push(live);
+                    if (!sick) mates.push({ live, node: stand, friend, growth, facing, pose });
                 } catch (error) { console.warn(error); }
             }
-            if (here.length) return;
+            if (here.length) { rest = playTogether(mates); return; }
             const funkel = Object.assign(element('canvas', 'quests-funkel'), { width: FUNKEL * 2, height: FUNKEL * 2 });
             drawFunkel(funkel.getContext('2d'), FUNKEL, FUNKEL, FUNKEL * 0.48);
             node.append(funkel);
         },
         cheer: () => lives.forEach((live) => live.action('happy')),
-        stop: () => lives.splice(0).forEach((live) => live.destroy()),
+        stop: () => { rest(); lives.splice(0).forEach((live) => live.destroy()); },
     };
 }
 
