@@ -4,11 +4,14 @@
 import { isLow } from './frame.js';
 
 // How base/world/bubbles.css lays the row and its things, px (tests/encounter-wished.test.mjs reads that file and tells when they part).
-// lines: of words that have room under a thing, what the longest word takes where the things are narrowest.
-const PLAIN = { picture: 84, basis: 112, other: 72, gap: 8, letters: 16, lines: 3 };
-const SHORT = { ...PLAIN, picture: 60, letters: 15, below: 600 };
-const ROOMY = { picture: 116, basis: 156, other: 156, gap: 14, letters: 21, lines: 2, width: 900, height: 700 };
+// least: how high a thing with its word is at least; lines: of words under a thing at most.
+const PLAIN = { picture: 84, least: 112, basis: 112, other: 72, gap: 8, letters: 16, lines: 3 };
+const SHORT = { ...PLAIN, picture: 60, least: 88, letters: 15, below: 600 };
+const ROOMY = { picture: 116, least: 156, basis: 156, other: 156, gap: 14, letters: 21, lines: 2, width: 900, height: 700 };
 const INSET = 10, SECOND = 10, LINE = 1.1; // px the row keeps to the sides; px the second thing stands lower; a line of words, in letters
+// A word wider than its thing is written smaller (fitWords in bubbles.js, which leaves WORD_EDGE px at each side). How wide the longest
+// word of a label of three lines is, in letters: under any thing ("Beere,"), and under the second, which is the task ("Aufgabe,").
+const WORD_EDGE = 3, WORD = { any: 2.9, second: 4.3 };
 const BESIDE = 0.6; // in a low window the row begins here, share of the width (frameFor leaves that side to it)
 const UNDER = 16, EDGE = 8; // px between the dragon's feet and the row; px that stay free under the words
 const FOOT = [0.919, 0.949]; // where in its drawing a thing's foot is, from the top, share of its height: the highest and the lowest of them
@@ -21,8 +24,12 @@ const sizesFor = (width, height) => (width >= ROOMY.width && height >= ROOMY.hei
  * -> { left, right, top: of the row; picture: how high a thing is drawn; span: how wide the things are together at most }
  */
 export function wishedRow({ width, height, feet }) {
-    const { picture, basis, other, gap, letters, lines } = sizesFor(width, height), low = isLow(width, height);
-    const lowest = height - (picture + SECOND + lines * letters * LINE) - EDGE, left = low ? width * BESIDE : INSET, right = width - INSET;
+    const { picture, least, basis, other, gap, letters, lines } = sizesFor(width, height), low = isLow(width, height);
+    const left = low ? width * BESIDE : INSET, right = width - INSET;
+    // how high the row can become, whatever stands in it: three things share what the chest leaves of its width
+    const room = Math.min(basis, (right - left - other - 3 * gap) / 3) - 2 * WORD_EDGE;
+    const tall = (word) => Math.max(least, picture + lines * Math.min((letters * room) / (room + 2 * WORD_EDGE), room / word) * LINE);
+    const lowest = height - Math.max(tall(WORD.any), SECOND + tall(WORD.second)) - EDGE;
     // beside the dragon the things stand on its ground, as far as their words have room below; else under its feet
     const top = low ? Math.max(EDGE, Math.min(feet - picture, lowest)) : Math.min(feet + UNDER, lowest);
     return { left, right, top, picture, span: Math.min(right - left, 3 * basis + other + 3 * gap) };
