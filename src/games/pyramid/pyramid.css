@@ -34,33 +34,33 @@
     width: 100%;
 }
 
-/* an empty place in the wall is paper with a dashed edge; what stands in it is stone */
+/* where a stone is missing one looks into the dark behind the wall (scripts/paint-gaps.py); the number typed there is written in light */
 .pyramid-brick {
     flex: 0 1 84px;
     min-width: 0;
     min-height: 56px;
     padding: 0;
-    border: 2px dashed var(--ink);
+    border: 2px solid transparent;
+    border-image: var(--frame-gap);
     border-radius: 12px;
-    background: var(--paper);
-    color: var(--ink);
+    background: #4a3834 padding-box;
+    color: #fff3d6;
     font-size: clamp(18px, 5.5vw, 24px);
 }
 
 .pyramid-brick:disabled {
     opacity: 1;
-    border-style: solid;
     border-image: var(--frame-brick);
     background: #d9b99c padding-box;
+    color: var(--ink);
 }
 
 .pyramid-brick.selected {
-    border-style: solid;
-    border-image: var(--frame-key-pick);
-    background: #ffd67a padding-box;
+    border-image: var(--frame-gap-pick);
+    background: #704a28 padding-box;
 }
 
-.pyramid-brick.solved { border-image: var(--frame-brick-good); background: #a5d08e padding-box; }
+.pyramid-brick.solved { border-image: var(--frame-brick-good); background: #a5d08e padding-box; color: var(--ink); }
 
 /* the two stones a wrong number has to go with */
 .pyramid-brick.look { border-image: var(--frame-brick-pick); background: #ffc95e padding-box; }
