@@ -41,14 +41,16 @@ verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richt
   Höhlenabenteuer – ein Höhleneingang.
 - Drachenhöhle in der Seitenansicht: Futter und Lernen nehmen über Tage ab; füttern und Aufgaben lösen hält die
   Drachen gesund. Mit Sternen gräbt man neue Höhlen frei. Drachen wachsen mit der Zeit (Stufe 1–10).
-- Neun Spiele mit den eigenen Drachen: Zahlenmauer, „Was ist mehr?“, „Wörter sortieren“, Reihen-Rutsch,
-  Uhrenturm, Drachen-Paare, Zahlenweg, Buchstaben-Brücke und das längere Drei-gewinnt-Spiel Drachensteine.
+- 21 Spiele mit den eigenen Drachen. Rechnen: Zahlenmauer, „Was ist mehr?“, Verliebte Zahlen, Rechen-Trio, Uhrenturm, Zahlenweg,
+  Rechenhöhle, Drachenküche, Zahlennester, Reihen-Rutsch, Brückenbauer. Sprache: „Wörter sortieren“, Buchstaben-Brücke, Satz-Baumeister.
+  Und die längeren: Drachensteine, Drachen-Paare, Drachenflug, Funkenfluss, Schatzkarte, Schneeball-Doppel, Steinschatz.
 - Abenteuer: zwei Inseln, ein Wald und drei Höhlen zum Erkunden, überall ein versteckter Glitzerkristall. Der
   kleine Stern Funkel sucht dort die Stücke seiner Sternenkarte; mit allen sechs geht es auf den Sternengipfel.
 - Jede Drachenart kann im Abenteuer etwas: Eisdrachen lassen Wasser gefrieren, Feuerdrachen schmelzen Eis …
 - Drachenbuch mit allen Arten, Drachengarten zum Ausbauen mit Sternen, drei Ziele für jeden Tag.
 - Die Karte zeigt in Bayern echte Bäume, Hausdächer, Gärten und Grundstücksgrenzen; Töne lassen sich abschalten.
-- „Über das Spiel“ auf dem Startbildschirm nennt alle Quellen.
+- „Über das Spiel“ auf dem Startbildschirm nennt alle Quellen und zeigt, wie flüssig das Spiel auf diesem Gerät läuft.
+- Das Spiel passt sich dem Gerät an: Kommt ein Handy nicht mit, malt es in vier Stufen weniger fein. Regen, Schnee und Drachen bleiben.
 - Nach dem ersten Besuch läuft alles ohne Internet. Die Karte rund um Fürstenfeldbruck (22 × 22 km) ist im Spiel enthalten.
 - Der Standort wird nirgends gespeichert und nicht an uns geschickt. Nur außerhalb davon werden Kartendaten für die
   Umgebung geladen: von OpenFreeMap (Karte), Mapterhorn (Geländerelief) und der Bayerischen
