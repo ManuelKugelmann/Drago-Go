@@ -1,0 +1,161 @@
+import{Nt as e}from"./index-NNsQcEH6.js";import{r as t}from"./unpacked-h4nSyrj8.js";function n(e,t){let n=Array(16);for(let r=0;r<4;r++)for(let i=0;i<4;i++){let a=0;for(let n=0;n<4;n++)a+=e[n*4+i]*t[r*4+n];n[r*4+i]=a}return n}var r=(e,t)=>[e[0]-t[0],e[1]-t[1],e[2]-t[2]],i=(e,t)=>[e[1]*t[2]-e[2]*t[1],e[2]*t[0]-e[0]*t[2],e[0]*t[1]-e[1]*t[0]],a=(e,t)=>e[0]*t[0]+e[1]*t[1]+e[2]*t[2],o=e=>{let t=Math.hypot(e[0],e[1],e[2]);return[e[0]/t,e[1]/t,e[2]/t]};function s(e,t){let n=o(r(e,t)),s=o(i([0,1,0],n)),c=i(n,s);return[s[0],c[0],n[0],0,s[1],c[1],n[1],0,s[2],c[2],n[2],0,-a(s,e),-a(c,e),-a(n,e),1]}function c({eye:e,target:t,fovY:a,aspect:c,near:l=.1,far:u=200}){let d=o(r(t,e)),f=o(i(d,[0,1,0]));return{eye:e,target:t,fovY:a,aspect:c,forward:d,right:f,up:i(f,d),matrix:n(function(e,t,n,r){let i=1/Math.tan(e/2),a=n-r;return[i/t,0,0,0,0,i,0,0,0,0,(r+n)/a,-1,0,0,2*r*n/a,0]}(a,c,l,u),s(e,t))}}function l(e,[t,n,r]){let i=e.matrix,a=i[3]*t+i[7]*n+i[11]*r+i[15];return{x:(i[0]*t+i[4]*n+i[8]*r+i[12])/a,y:(i[1]*t+i[5]*n+i[9]*r+i[13])/a,depth:a}}function u(e,t,n){let r=Math.tan(e.fovY/2);return o([0,1,2].map(i=>e.forward[i]+e.right[i]*t*r*e.aspect+e.up[i]*n*r))}function d(e,t,n){let{window:r,eye:i}=e,a=(e,t,n)=>e+(t-e)*(n+1)/2,o=r?[a(r.left,r.right,t)-i[0],a(r.bottom,r.top,n)-i[1],-i[2]]:u(e,t,n);if(o[1]>=-1e-6)return null;let s=-e.eye[1]/o[1];return[e.eye[0]+o[0]*s,0,e.eye[2]+o[2]*s]}function f({eye:e,window:t,near:r=1,far:i=2e4}){let[a,o,s]=e,c=r/s,l=(t.left-a)*c,u=(t.right-a)*c,d=(t.bottom-o)*c,f=(t.top-o)*c;return{eye:e,window:t,right:[1,0,0],up:[0,1,0],forward:[0,0,-1],matrix:n([2*r/(u-l),0,0,0,0,2*r/(f-d),0,0,(u+l)/(u-l),(f+d)/(f-d),(i+r)/(r-i),-1,0,0,2*i*r/(r-i),0],[1,0,0,0,0,1,0,0,0,0,1,0,-a,-o,-s,1])}}var p=`
+uniform vec3 u_sun, u_painted; // where the light comes from now, and where it came from in the painting
+uniform vec4 u_lamp_at[3]; // place, reach
+uniform vec3 u_lamp[3]; // colour times strength
+uniform float u_lamps; // how many there are
+uniform float u_white; // how much snow lies
+float brightness(vec3 color) { return dot(color, vec3(0.3, 0.59, 0.11)); }
+// A picture of the shape holds right and up; what is left of the length points towards the child.
+vec3 facesOf(vec2 shape) { vec2 side = shape * 2.0 - 1.0; return vec3(side, sqrt(max(0.02, 1.0 - dot(side, side)))); }
+// Snow lies on what faces up; a little of what is under it still shows.
+vec3 snowed(vec3 color, vec3 own, vec3 faces, float alpha, vec3 light) {
+    float lies = u_white * smoothstep(0.3, 0.75, faces.y);
+    return mix(color, vec3(0.9, 0.94, 1.0) * light * (0.72 + 0.4 * brightness(own)) * alpha, lies * 0.88);
+}
+// Only what faces sideways changes with the sun: ground and sky have the colour of the hour already. What is bright does not burn out.
+float turned(vec3 own, vec3 faces, float much) {
+    float more = clamp(1.0 + 0.5 * much * faces.x * (u_sun.x - u_painted.x), 0.7, 1.4);
+    return more > 1.0 ? 1.0 + (more - 1.0) * (1.0 - smoothstep(0.35, 0.95, brightness(own))) : more;
+}
+vec3 lamplight(vec3 own, vec3 faces, vec3 at) {
+    vec3 sum = vec3(0.0);
+    if (u_lamps < 0.5) return sum;
+    for (int i = 0; i < 3; i++) {
+        vec3 way = u_lamp_at[i].xyz - at;
+        float far = length(way), share = far / u_lamp_at[i].w;
+        sum += u_lamp[i] * max(0.0, 0.25 + 0.75 * dot(faces, way / max(far, 0.01))) / (1.0 + 3.0 * share * share);
+    }
+    return (own * 0.85 + 0.08) * sum * (1.0 - 0.6 * brightness(own));
+}`,m=e=>{let t=Math.hypot(...e);return e.map(e=>e/t)},h=(e,t=e)=>({sun:m(e),painted:m(t)});function g(e,t,{sun:n,painted:r},i){let a=i.slice(0,3),o=Array.from({length:3},(e,t)=>a[t]??{at:[0,0,0],color:[0,0,0],strength:0,reach:1});e.uniform3f(t(`u_sun`),...n),e.uniform3f(t(`u_painted`),...r),e.uniform4fv(t(`u_lamp_at`),o.flatMap(({at:e,reach:t})=>[...e,t])),e.uniform3fv(t(`u_lamp`),o.flatMap(({color:e,strength:t})=>e.map(e=>e*t))),e.uniform1f(t(`u_lamps`),a.length)}var _=`
+attribute vec3 a_position;
+uniform mat4 u_matrix, u_projector;
+varying vec4 v_seen;
+void main() { gl_Position = u_matrix * vec4(a_position, 1.0); v_seen = u_projector * vec4(a_position, 1.0); }`,v=`
+uniform vec4 u_light;
+vec3 lit(vec4 color, vec3 seen) { return min(mix(seen, vec3(dot(seen, vec3(0.3, 0.59, 0.11))), u_light.a) * u_light.rgb, color.a); }`,y=`
+precision mediump float;
+uniform sampler2D u_picture;
+uniform vec4 u_sheet;
+uniform float u_fade;
+${v}
+varying vec4 v_seen;
+void main() {
+    vec2 at = v_seen.xy / v_seen.w;
+    // beside and above the picture it goes on as its own mirror image: a wide screen sees farther than the picture reaches
+    float down = abs(u_sheet.z - (at.y - u_sheet.w) / u_sheet.y);
+    float across = 1.0 - abs(mod(0.5 + at.x / u_sheet.x, 2.0) - 1.0);
+    // the picture runs out softly at its lower edge, from u_fade on
+    vec4 color = texture2D(u_picture, vec2(across, down)) * (1.0 - smoothstep(u_fade, u_fade + 0.2, down));
+    gl_FragColor = vec4(lit(color, color.rgb), color.a);
+}`,b=`
+attribute vec2 a_corner; // x: from the left edge to the right one; y: 0 its lower edge, 0.5 the line of its feet, 1 its upper edge
+uniform mat4 u_matrix;
+uniform vec3 u_at, u_right;
+uniform vec3 u_size; // width, height, share of the height that hangs below the feet
+uniform vec4 u_lies; // where the eye is; and 1: the part under its feet lies level before them
+varying vec2 v_uv;
+varying vec3 v_at;
+void main() {
+    float up = a_corner.y < 0.25 ? 0.0 : a_corner.y < 0.75 ? u_size.z : 1.0;
+    vec3 place = u_at + u_right * a_corner.x * u_size.x + vec3(0.0, 1.0, 0.0) * (up - u_size.z) * u_size.y;
+    // Seen in the same spot, but a little over what the thing stands on instead of in it: that does not cover its shadow and its toes.
+    if (u_lies.w > 0.5 && a_corner.y < 0.25 && u_size.z > 0.0) place = u_lies.xyz + (place - u_lies.xyz) * (u_lies.y - u_at.y - 0.03) / (u_lies.y - place.y);
+    gl_Position = u_matrix * vec4(place, 1.0);
+    v_uv = vec2(a_corner.x + 0.5, 1.0 - up);
+    v_at = place;
+}`,x=`
+precision mediump float;
+uniform sampler2D u_picture, u_shape;
+uniform float u_shaped, u_much, u_side, u_tinted; // it has a form; how much light falls anew; -1: the picture is mirrored; 1: it is lit already and only takes on the colours of the place
+uniform vec3 u_from_up, u_from_down, u_from_left, u_from_right;
+uniform vec4 u_haze; // colour of the air and how much of it lies over the picture
+uniform float u_glow; // 1: the picture is light and only makes brighter what lies behind it
+uniform vec3 u_foot; // share of its height, wobbles across, softness: so high up it runs out into the ground, not in a straight line
+${v}
+${p}
+varying vec2 v_uv;
+varying vec3 v_at;
+void main() {
+    vec4 color = texture2D(u_picture, v_uv);
+    if (u_foot.x > 0.0) {
+        float across = v_uv.x * u_foot.y, tuft = 0.5 + 0.3 * sin(across) + 0.2 * sin(across * 2.7 + 1.3);
+        color *= smoothstep(0.0, u_foot.z, (1.0 - v_uv.y) / u_foot.x - tuft * (1.0 - u_foot.z));
+    }
+    if (color.a < 0.02) discard;
+    vec3 seen = color.rgb, lamps = vec3(0.0);
+    if (u_much > 0.0) {
+        vec3 faces = u_shaped > 0.5 ? facesOf(texture2D(u_shape, v_uv).rg) : normalize(vec3((v_uv.x - 0.5) * 1.5, (0.5 - v_uv.y) * 0.8, 0.8));
+        faces.x *= u_side;
+        vec2 to = u_shaped > 0.5 ? clamp(vec2(0.5) + faces.xy * 0.5 + (v_uv * vec2(1.0, -1.0) + vec2(-0.5, 0.5)) * 0.6, 0.0, 1.0) : vec2(v_uv.x, 1.0 - v_uv.y);
+        seen *= (u_tinted > 0.5 ? 1.0 : turned(color.rgb, faces, u_much)) * mix(u_from_down, u_from_up, to.y) * mix(u_from_left, u_from_right, to.x);
+        if (u_tinted < 0.5) lamps = lamplight(color.rgb, faces, v_at) * color.a;
+    }
+    vec3 shown = lit(color, mix(seen, u_haze.rgb * color.a, u_haze.a));
+    if (u_white > 0.0) shown = snowed(shown, color.rgb, facesOf(texture2D(u_shape, v_uv).rg), color.a, u_light.rgb);
+    gl_FragColor = vec4(min(shown + lamps, color.a), color.a * (1.0 - u_glow));
+}`,S=`
+attribute vec3 a_position;
+attribute vec2 a_uv;
+uniform mat4 u_matrix;
+varying vec2 v_uv;
+void main() { gl_Position = u_matrix * vec4(a_position, 1.0); v_uv = a_uv; }`,C=`
+precision mediump float;
+uniform sampler2D u_picture;
+${v}
+varying vec2 v_uv;
+void main() { vec4 color = texture2D(u_picture, v_uv); if (color.a < 0.5) discard; gl_FragColor = vec4(lit(color, color.rgb), color.a); }`,ee=`
+attribute vec3 a_position;
+attribute vec2 a_uv;
+attribute vec4 a_color;
+uniform mat4 u_matrix;
+uniform vec3 u_move;
+varying vec2 v_uv;
+varying vec4 v_color;
+varying float v_far;
+varying vec3 v_at;
+void main() { v_at = a_position + u_move; gl_Position = u_matrix * vec4(v_at, 1.0); v_uv = a_uv; v_color = a_color; v_far = gl_Position.w; }`,te=`
+precision mediump float;
+uniform sampler2D u_picture;
+uniform vec3 u_haze;
+uniform vec2 u_air;
+uniform float u_solid; // what is more see-through than this is not there
+uniform float u_glow; // 1: the picture is light and only makes brighter what lies behind it
+${v}
+
+uniform vec4 u_forms;
+uniform vec2 u_step;
+uniform vec3 u_eye;
+uniform sampler2D u_shape; // which way every spot faces, and in blue how much it shines by itself, where the painting has such a picture (scripts/shape-places.py)
+uniform float u_shaped; // 1: it has one. Then the painting is as it was painted while the sun stands where the painter had it, and is lit anew when it does not
+uniform float u_pulse; // how strongly what shines by itself does so right now, around 1
+${p}
+float high(vec2 uv) { return brightness(texture2D(u_picture, uv).rgb); }
+vec3 formed(vec4 color, vec2 uv, vec3 at) {
+    if (u_forms.x <= 0.0) return color.rgb;
+    if (u_shaped > 0.5) {
+        vec3 faces = facesOf(texture2D(u_shape, uv).rg);
+        float spark = pow(max(0.0, dot(faces, normalize(u_sun + normalize(u_eye - at)))), u_forms.z), bright = brightness(color.rgb) / max(color.a, 0.01);
+        return color.rgb * turned(color.rgb, faces, u_forms.x) + color.a * u_forms.y * spark * smoothstep(0.1, 0.5, bright) * (1.0 - bright);
+    }
+    vec2 x = vec2(u_step.x, 0.0), y = vec2(0.0, u_step.y);
+    vec3 normal = normalize(vec3((vec2(high(uv - x), high(uv + y)) - vec2(high(uv + x), high(uv - y))) * u_forms.x, 1.0));
+    float shine = pow(max(0.0, dot(normal, normalize(u_sun + normalize(u_eye - at)))), u_forms.z);
+    return color.rgb * (1.0 + clamp(dot(normal, u_sun) - u_sun.z, -0.34, 0.42)) + color.a * u_forms.y * shine * smoothstep(0.3, 0.75, dot(color.rgb, vec3(0.3, 0.59, 0.11)));
+}
+varying vec2 v_uv;
+varying vec4 v_color;
+varying float v_far;
+varying vec3 v_at;
+void main() {
+    vec4 color = texture2D(u_picture, v_uv) * v_color;
+    if (color.a < u_solid) discard;
+    vec3 seen = lit(color, formed(color, v_uv, v_at));
+    if (u_shaped > 0.5 && u_forms.x > 0.0) {
+        vec3 shape = texture2D(u_shape, v_uv).rgb;
+        vec3 faces = facesOf(shape.rg);
+        if (u_white > 0.0) seen = snowed(seen, color.rgb, faces, color.a, u_light.rgb);
+        seen = mix(seen + lamplight(color.rgb, faces, v_at) * color.a, color.rgb * u_pulse, shape.b);
+    }
+    gl_FragColor = vec4(mix(seen, u_haze * color.a, smoothstep(u_air.x, u_air.y, v_far)), color.a * (1.0 - u_glow));
+}`,ne=[`round`,`tint`],w=[0,0,0,0],T=1.5,E=Object.fromEntries([`up`,`down`,`left`,`right`].map(e=>[e,[1,1,1]])),D=[1,1,1,0],O=([e,t,n,r=0])=>[e,t,n,r];function k(e,t,n){let r=e.createProgram(),i=[[e.VERTEX_SHADER,t],[e.FRAGMENT_SHADER,n]].map(([t,n])=>{let i=e.createShader(t);return e.shaderSource(i,n),e.compileShader(i),e.attachShader(r,i),i});e.linkProgram(r);let a=new Map,o=(e,t)=>(a.has(e)||a.set(e,t()),a.get(e));return{made:r,shaders:i,uniform:t=>o(t,()=>e.getUniformLocation(r,t)),attribute:t=>o(t,()=>e.getAttribLocation(r,t))}}function A(e,{made:t,shaders:n}){if(!(e.isContextLost()||e.getProgramParameter(t,e.LINK_STATUS)))throw Error([...n.map(t=>e.getShaderInfoLog(t)),e.getProgramInfoLog(t)].filter(Boolean).join(`
+`))}var j=4,re=15,ie=4e3;function M(n,{patient:r=!1}={}){let i=n.getContext(`webgl`,{alpha:!0,premultipliedAlpha:!0,antialias:!0});if(!i)return null;let a=r&&i.getExtension(`KHR_parallel_shader_compile`),o=k(i,_,y),s=k(i,S,C),c=k(i,b,x),u=k(i,ee,te),d=[o,s,c,u];if(!r)for(let e of d.slice(0,3))A(i,e);let f=!1,p=r,m=null,v=!1,M=[],N=i.createBuffer();i.bindBuffer(i.ARRAY_BUFFER,N),i.bufferData(i.ARRAY_BUFFER,new Float32Array([-.5,0,.5,0,-.5,.5,.5,.5,-.5,1,.5,1]),i.STATIC_DRAW);let P=new Map,F=new Map,I=new Map,L=new Map,R=new Map,z=e=>R.get(e)??R.set(e,X(e)).get(e),B=null,V=D,H={color:[1,1,1],reach:[1e6,1e7]},U=null,W=E,G=[],K=1,q=0;function J({made:e,picture:t,small:n}){i.bindTexture(i.TEXTURE_2D,e),i.pixelStorei(i.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!0),i.texImage2D(i.TEXTURE_2D,0,i.RGBA,i.RGBA,i.UNSIGNED_BYTE,t),n&&i.generateMipmap(i.TEXTURE_2D)}let Y=e=>{let t=M.findIndex(t=>t.made===e);t>=0&&M.splice(t,1)};function X(e,t=!1){let n=i.createTexture(),r={made:n,picture:e,small:t};return i.bindTexture(i.TEXTURE_2D,n),i.texParameteri(i.TEXTURE_2D,i.TEXTURE_MIN_FILTER,t?i.LINEAR_MIPMAP_LINEAR:i.LINEAR),i.texParameteri(i.TEXTURE_2D,i.TEXTURE_WRAP_S,t?i.REPEAT:i.CLAMP_TO_EDGE),i.texParameteri(i.TEXTURE_2D,i.TEXTURE_WRAP_T,t?i.REPEAT:i.CLAMP_TO_EDGE),p?M.push(r):J(r),n}let Z=e=>e>0&&!(e&e-1),ae=e=>X(e,Z(e.width)&&Z(e.height));function Q(){for(let e of d)A(i,e);for(f=!0;M.length;)J(M.shift());p=!1}let $=e=>(R.has(e)||R.set(e,ae(e)),R.get(e));function oe(){if(!I.size)return;i.useProgram(u.made),i.uniformMatrix4fv(u.uniform(`u_matrix`),!1,B.matrix),i.uniform3f(u.uniform(`u_haze`),...H.color),i.uniform2f(u.uniform(`u_air`),...H.reach);let t=U&&e()!==`light`;t&&(g(i,u.uniform,U,G),i.uniform3f(u.uniform(`u_eye`),...B.eye),i.uniform1i(u.uniform(`u_shape`),1),i.uniform1f(u.uniform(`u_pulse`),K),i.uniform1f(u.uniform(`u_white`),q)),i.enable(i.DEPTH_TEST);let n=[[`a_position`,3,0],[`a_uv`,2,12],[`a_color`,4,20]].map(([e,t,n])=>[u.attribute(e),t,n]);for(let[e]of n)i.enableVertexAttribArray(e);let r=[...I.values()].filter(e=>e.at),a=r.some(e=>e.edges),o=r.some(e=>e.front);for(let[e,s,c]of a?[[!1,!1],[!0,!1],[!1,!0],[!1,!0,!0]]:[[!1,!1],[!0,!1]]){o&&s&&!c&&(i.depthMask(!0),i.clear(i.DEPTH_BUFFER_BIT)),i.depthFunc(e?i.LEQUAL:i.LESS),i.depthMask(!e&&(!s||!!c)),i.colorMask(!c,!c,!c,!c),i.uniform1f(u.uniform(`u_solid`),c?.5:0);for(let a of r)if(a.soft===e&&a.edges===s){i.uniform4f(u.uniform(`u_light`),...a.glow?D:V),i.uniform1f(u.uniform(`u_glow`),+!!a.glow),i.uniform3f(u.uniform(`u_move`),...a.at),i.uniform4f(u.uniform(`u_forms`),...t&&!a.glow&&!c?U.how:w),i.uniform2f(u.uniform(`u_step`),...a.step),i.uniform1f(u.uniform(`u_shaped`),+!!a.shape),a.shape&&t&&(i.activeTexture(i.TEXTURE1),i.bindTexture(i.TEXTURE_2D,a.shape),i.activeTexture(i.TEXTURE0)),i.bindTexture(i.TEXTURE_2D,a.texture),i.bindBuffer(i.ARRAY_BUFFER,a.buffer);for(let[e,t,r]of n)i.vertexAttribPointer(e,t,i.FLOAT,!1,36,r);i.drawArrays(i.TRIANGLES,0,a.count)}}i.depthFunc(i.LESS),i.depthMask(!0),i.colorMask(!0,!0,!0,!0);for(let[e]of n)i.disableVertexAttribArray(e)}function se(){i.useProgram(o.made),i.uniformMatrix4fv(o.uniform(`u_matrix`),!1,B.matrix),i.uniform4f(o.uniform(`u_light`),...V),i.depthMask(!0),i.enable(i.DEPTH_TEST);let e=o.attribute(`a_position`);for(let t of P.values()){let{sheet:n}=t.projector;i.uniformMatrix4fv(o.uniform(`u_projector`),!1,t.projector.view.matrix),i.uniform4f(o.uniform(`u_sheet`),n.width,n.height,n.floor,n.lineY),i.uniform1f(o.uniform(`u_fade`),t.projector.fade??.8),i.bindTexture(i.TEXTURE_2D,t.texture),i.bindBuffer(i.ARRAY_BUFFER,t.buffer),i.enableVertexAttribArray(e),i.vertexAttribPointer(e,3,i.FLOAT,!1,0,0),i.drawArrays(i.TRIANGLE_STRIP,0,4)}}function ce(){i.useProgram(s.made),i.uniformMatrix4fv(s.uniform(`u_matrix`),!1,B.matrix),i.uniform4f(s.uniform(`u_light`),...V),i.depthMask(!0),i.enable(i.DEPTH_TEST);let e=s.attribute(`a_position`),t=s.attribute(`a_uv`);for(let n of F.values())i.bindTexture(i.TEXTURE_2D,n.texture),i.bindBuffer(i.ARRAY_BUFFER,n.buffer),i.enableVertexAttribArray(e),i.enableVertexAttribArray(t),i.vertexAttribPointer(e,3,i.FLOAT,!1,20,0),i.vertexAttribPointer(t,2,i.FLOAT,!1,20,12),i.drawArrays(i.TRIANGLE_STRIP,0,4);i.disableVertexAttribArray(t)}function le(t){i.useProgram(c.made),i.uniformMatrix4fv(c.uniform(`u_matrix`),!1,B.matrix);let n=Math.hypot(B.right[0],B.right[2]);i.uniform3f(c.uniform(`u_right`),B.right[0]/n,0,B.right[2]/n),i.bindBuffer(i.ARRAY_BUFFER,N);let r=c.attribute(`a_corner`);i.enableVertexAttribArray(r),i.vertexAttribPointer(r,2,i.FLOAT,!1,0,0),i.depthMask(!1);let a=!t&&U&&e()!==`light`;if(a){g(i,c.uniform,U,G),i.uniform1i(c.uniform(`u_shape`),1);for(let[e,t]of Object.entries(W))i.uniform3f(c.uniform(`u_from_${e}`),...t)}let o=!t&&[...I.values()].some(e=>e.front&&e.at),s=[...L.values()].filter(e=>!t||e.always).sort((e,t)=>e.over-t.over||l(B,t.at).depth-l(B,e.at).depth);for(let e of s)e.over||e.onTop&&!o?i.disable(i.DEPTH_TEST):i.enable(i.DEPTH_TEST),i.uniform3f(c.uniform(`u_at`),...e.at),i.uniform3f(c.uniform(`u_size`),e.width,e.height,e.below),i.uniform4f(c.uniform(`u_lies`),...B.eye,+!!e.lies),i.uniform4f(c.uniform(`u_haze`),...e.haze),i.uniform1f(c.uniform(`u_glow`),e.glow),i.uniform3f(c.uniform(`u_foot`),e.foot/e.height,e.width*(e.tufts?34:9),e.tufts?.35:.7),i.uniform4f(c.uniform(`u_light`),...e.glow?D:e.light??V),i.uniform1f(c.uniform(`u_much`),a&&e.form?U.how[0]:0),i.uniform1f(c.uniform(`u_shaped`),+!!e.shape),i.uniform1f(c.uniform(`u_tinted`),+(e.form===`tint`)),i.uniform1f(c.uniform(`u_white`),a&&e.outside&&e.shape?q:0),i.uniform1f(c.uniform(`u_side`),Math.sign(e.width)),e.shape&&a&&(i.activeTexture(i.TEXTURE1),i.bindTexture(i.TEXTURE_2D,e.shape),i.activeTexture(i.TEXTURE0)),i.bindTexture(i.TEXTURE_2D,e.texture),i.drawArrays(i.TRIANGLE_STRIP,0,6);i.depthMask(!0)}return{look(e){B=e},light(e){V=O(e)},forms({sun:e,painted:t=e,deep:n,sheen:r=0,gloss:i=20}){U={...h(e,t),how:[n,r,i,0]}},around(e){W=e},snow(e){q=e},lamps(e,t=1){G=e,K=t},surface(e,t,n,r){let a=i.createBuffer();i.bindBuffer(i.ARRAY_BUFFER,a),i.bufferData(i.ARRAY_BUFFER,new Float32Array(t.flat()),i.STATIC_DRAW),P.set(e,{buffer:a,texture:z(n),projector:r})},panel(e,t,n,[r,a,o,s]=[0,0,1,1]){let c=[[r,s],[o,s],[r,a],[o,a]],l=F.get(e)?.buffer??i.createBuffer();i.bindBuffer(i.ARRAY_BUFFER,l),i.bufferData(i.ARRAY_BUFFER,new Float32Array(t.flatMap((e,t)=>[...e,...c[t]])),i.STATIC_DRAW),F.set(e,{buffer:l,texture:z(n)})},mesh(e,{positions:n,uvs:r,colors:a},o,{soft:s=!1,edges:c=!1,front:l=!1,glow:d=!1,shape:m=null}={}){!p&&!f&&(A(i,u),f=!0);let h=n.length/3,g=new Float32Array(h*9);for(let e=0,t=0;e<h;e++){for(let r=0;r<3;r++)g[t++]=n[e*3+r];for(let n=0;n<2;n++)g[t++]=r[e*2+n];for(let n=0;n<4;n++)g[t++]=a?a[e*4+n]:1}let _=I.get(e),v=_?.buffer??i.createBuffer();i.bindBuffer(i.ARRAY_BUFFER,v),i.bufferData(i.ARRAY_BUFFER,g,i.STATIC_DRAW);let[y,b]=t(o);I.set(e,{step:[T/y,T/b],shape:m&&$(m),buffer:v,count:h,soft:s,edges:c,front:l,glow:d,at:_?.at??[0,0,0],texture:$(o)})},move(e,t){let n=I.get(e);n&&(n.at=t)},air(e,t,n){H={color:e,reach:[t,n]}},sheet(e,{at:t,width:n,height:r,below:a=0,picture:o,onTop:s=!1,always:c=!1,haze:l=[0,0,0,0],glow:u=0,foot:d=0,tufts:f=!1,light:p=null,shared:m=!1,form:h=null,over:g=!1,outside:_=!1,lies:v=!1}){let y=L.get(e),b=m?$(o):y?.picture===o?y.texture:X(o);y&&y.texture!==b&&!y.shared&&(Y(y.texture),i.deleteTexture(y.texture)),L.set(e,{at:t,width:n,height:r,below:a,picture:o,onTop:s,always:c,haze:l,glow:u,foot:d,tufts:f,light:p&&O(p),shared:m,over:g,outside:_,lies:v,form:h,shape:h&&!ne.includes(h)?z(h):null,texture:b})},remove(e){let t=L.get(e);t&&!t.shared&&(Y(t.texture),i.deleteTexture(t.texture)),L.delete(e)},repaint(e){let t=L.get(e);t&&(Y(t.texture),i.bindTexture(i.TEXTURE_2D,t.texture),i.pixelStorei(i.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!0),i.texImage2D(i.TEXTURE_2D,0,i.RGBA,i.RGBA,i.UNSIGNED_BYTE,t.picture))},ready(){return m??=new Promise(e=>{let t=performance.now(),n=t=>{p=!1,e(t)};setTimeout(function e(){if(v||i.isContextLost())return n(!1);let r=performance.now();for(;M.length&&(J(M.shift()),!(performance.now()-r>=j)););if(!(!a||r-t>ie||d.every(e=>i.getProgramParameter(e.made,a.COMPLETION_STATUS_KHR)))||M.length)return void setTimeout(e,M.length?0:re);try{Q()}catch(e){return console.warn(e),n(!1)}return n(!0)},0)})},draw(e=!1){B&&(p&&Q(),i.viewport(0,0,n.width,n.height),i.clearColor(0,0,0,0),i.clear(i.COLOR_BUFFER_BIT|i.DEPTH_BUFFER_BIT),i.enable(i.BLEND),i.blendFunc(i.ONE,i.ONE_MINUS_SRC_ALPHA),e||(ce(),se(),oe()),le(e))},dispose(){v=!0,i.getExtension(`WEBGL_lose_context`)?.loseContext()}}}export{u as a,l as i,c as n,f as o,d as r,M as t};
