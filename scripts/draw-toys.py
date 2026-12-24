@@ -64,9 +64,10 @@ def compare():
 def lovers():  # 3 and 7 are in love: they make ten
     return turned(-9, 34, 62, solid(heart(34, 66, 1.45), RED) + word(34, 62, '3', 29, '#fff')) + turned(10, 68, 40, solid(heart(68, 42, 1.3), PINK) + word(68, 38, '7', 26, '#fff'))
 
-def articles():  # a card falls into one of three bins
-    bin_ = lambda x, colour: f'<ellipse cx="{x}" cy="59" rx="13" ry="4.5" fill="{mix(colour, "#2a1a20", 0.6)}" stroke="{INK}" stroke-width="2.3"/>' + solid(f'M{x - 14} 60Q{x} 67 {x + 14} 60L{x + 11} 93Q{x} 97 {x - 11} 93Z', colour)
-    return bin_(18, BLUE) + bin_(82, GREEN) + bin_(50, PINK) + turned(-8, 50, 30, solid(box(31, 15, 38, 27, 5), PAPER) + word(50, 28.5, 'Aa', 19))
+def articles():  # three bins, a card already leans in one of them
+    bin_ = lambda x, colour: (f'<ellipse cx="{x}" cy="59" rx="13" ry="4.5" fill="{mix(colour, "#2a1a20", 0.6)}" stroke="{INK}" stroke-width="2.3"/>', solid(f'M{x - 14} 60Q{x} 67 {x + 14} 60L{x + 11} 93Q{x} 97 {x - 11} 93Z', colour))
+    back, front = bin_(50, PINK)
+    return ''.join(bin_(18, BLUE) + bin_(82, GREEN)) + back + turned(9, 50, 50, solid(box(37, 24, 27, 42, 4), PAPER) + word(50.5, 40, 'Aa', 17)) + front
 
 def trio():  # three stones that make a sum
     stone = lambda x, y, colour, text: solid(oval(x, y, 21.5, 20.5), colour) + word(x, y, text, 27, '#fff')
@@ -112,9 +113,10 @@ def sentence():
     plank = lambda x, y, w, text, colour, tilt: turned(tilt, x + w / 2, y + 13, solid(box(x, y, w, 26, 6), colour) + word(x + w / 2, y + 12.5, text, 20))
     return plank(5, 68, 90, 'Drache.', YELLOW, 0) + plank(18, 41, 64, 'ein', BLUE, -2) + plank(7, 13, 86, 'Ich bin', PAPER, 3)
 
-def builder():
+def builder():  # planks of different lengths over the gap, one more on top
     bank = lambda x: solid(f'M{x} 95V68Q{x + 14} 62 {x + 28} 68V95Z', '#a9764a') + solid(f'M{x - 1} 74Q{x} 60 {x + 14} 61Q{x + 28} 60 {x + 29} 74Q{x + 24} 79 {x + 20} 74Q{x + 14} 80 {x + 9} 74Q{x + 3} 79 {x - 1} 74Z', GREEN)
-    return '<path d="M30 88Q50 81 70 88V95H30Z" fill="#6fc0e6"/>' + line('M30 88Q50 81 70 88', 2) + bank(2) + bank(70) + turned(-7, 50, 32, solid(box(22, 24, 56, 15, 4), WOOD, '<path d="M28 29H50M56 34H73" stroke="#8a5b32" stroke-width="1.8" stroke-linecap="round"/>')) + line('M50 47V61M43 55L50 62L57 55', 4.4, '#fff3cf')
+    plank = lambda x, y, w, colour=WOOD: solid(box(x, y, w, 13, 3), colour, f'<path d="M{x + 6} {y + 4.5}H{x + w * 0.45}M{x + w * 0.55} {y + 8}H{x + w - 6}" stroke="#8a5b32" stroke-width="1.8" stroke-linecap="round"/>')
+    return '<path d="M30 88Q50 81 70 88V95H30Z" fill="#6fc0e6"/>' + line('M30 88Q50 81 70 88', 2) + bank(2) + bank(70) + solid(box(52, 62, 8, 32, 2), '#8a5b32') + plank(14, 53, 41) + plank(56, 53, 31, '#d6a566') + turned(-5, 40, 39, plank(20, 39, 47, '#a8703c'))
 
 def ride():
     rungs = ''.join(line(f'M15 {y}H33', 3.4, WOOD) for y in (38, 54, 70))
@@ -125,9 +127,12 @@ def race():  # a dragon's wings and a cloud below
     bones = lambda way: f'<path d="M{50 + way * 3} 56Q{50 + way * 18} 24 {50 + way * 44} 12M{50 + way * 12} 38Q{50 + way * 30} 34 {50 + way * 44} 33M{50 + way * 8} 46Q{50 + way * 20} 42 {50 + way * 33} 45" fill="none" stroke="#2f6f9e" stroke-width="2.2" stroke-linecap="round" opacity="0.8"/>'
     return solid(wing(-1), BLUE, bones(-1)) + solid(wing(1), BLUE, bones(1)) + solid(lumpy(50, 80, 33, 13, 9, 0.3, 0.3), '#dfeefa')
 
-def ember():
-    flame = 'M50 6C52 22 74 32 74 55C74 72 63 80 50 80C37 80 26 72 26 56C26 45 33 40 36 28C40 32 42 36 43 41C50 32 52 20 50 6Z'
-    return '<path d="M4 84Q19 72 34 84T64 84T96 82V95H4Z" fill="#f2873a"/>' + line('M4 84Q19 72 34 84T64 84T96 82', 2.4) + solid(flame, '#f59a35') + '<path d="M50 40C52 50 63 54 62 64C61 73 56 76 50 76C44 76 38 72 38 64C38 57 43 56 45 51C48 53 50 47 50 40Z" fill="#ffe98f"/>' + '<path d="M10 91Q24 84 38 91T68 91T92 89" fill="none" stroke="#ffd27a" stroke-width="3" stroke-linecap="round"/>'
+def ember():  # a fire in a ring of stones
+    flame = 'M50 5C52 21 75 31 75 54C75 72 64 82 50 82C36 82 25 72 25 55C25 44 33 39 36 27C40 31 42 35 43 40C50 31 52 19 50 5Z'
+    stone = lambda x, y, rx, ry, turn: solid(lumpy(x, y, rx, ry, 7, 0.1, turn), '#8d8580')
+    glow = '<radialGradient id="glow"><stop offset="0" stop-color="#ffb04a" stop-opacity="0.75"/><stop offset="1" stop-color="#ffb04a" stop-opacity="0"/></radialGradient><ellipse cx="50" cy="80" rx="44" ry="13" fill="url(#glow)"/>'
+    return stone(26, 73, 9, 7, 0.4) + stone(74, 73, 9, 7, 1.1) + glow + solid(flame, '#f59a35') + '<path d="M50 40C52 50 63 54 62 64C61 73 56 77 50 77C44 77 38 73 38 64C38 57 43 56 45 51C48 53 50 47 50 40Z" fill="#ffe98f"/>' \
+        + stone(14, 81, 11, 9, 0.2) + stone(86, 81, 11, 9, 0.9) + stone(31, 87, 12, 9, 1.3) + stone(69, 87, 12, 9, 0.5) + stone(50, 89, 11, 8.5, 0)
 
 def treasure():
     coin = lambda x, y: solid(oval(x, y, 9.5, 9), '#f6c443')
