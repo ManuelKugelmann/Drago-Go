@@ -6,7 +6,6 @@ import { GROWN } from '../data/dragonHeads.js';
 import { SPECIES } from '../data/dragons.js';
 import { marksFor } from '../data/dragonMarks.js';
 import { SHAPES } from '../data/dragonShapes.js';
-import { SNOUTS } from '../data/dragonSnouts.js';
 import { BUILDS, STATURES } from '../data/dragonStatures.js';
 import { HORNS, hornsFor, thingsFor, WING_SHAPES, WINGS } from '../data/dragonWears.js';
 import { baseFor, grownFor } from '../dragons/painted/heads/place.js';
@@ -14,6 +13,7 @@ import { backFinsFor } from '../dragons/painted/backs/place.js';
 import { clawsFor } from '../dragons/painted/claws/place.js';
 import { finsFor } from '../dragons/painted/fins/place.js';
 import { irisesFor } from '../dragons/painted/irises/place.js';
+import { snoutsFor } from '../dragons/painted/snout.js';
 import { tipsFor } from '../dragons/painted/tails/place.js';
 import { paintingOf } from '../dragons/kinds.js';
 import { hashText, seeded } from '../dragons/random.js';
@@ -66,7 +66,7 @@ export function wildLook(seed, kind) {
     const swims = categoryOf(kind) === 'water', back = pickOf(backFinsFor(species).flatMap((name) => (swims && name === 'sail' ? [name, name, name] : [name])), swims ? BACKED.water : BACKED.others, seed, 'back');
     const kinds = clawsFor(species), claws = pickOf(!kinds.length ? [] : swims ? ['webbed', 'webbed', 'webbed', 'long'] : kinds.filter((name) => name !== 'webbed'), swims ? CLAWED.water : CLAWED.others, seed, 'claws');
     const iris = pickOf(irisesFor(species), IRISED, seed, 'iris');
-    const snout = shape === 'snouty' ? undefined : pickOf(Object.keys(SNOUTS), SNOUTED, seed, 'snout');
+    const snout = shape === 'snouty' ? undefined : pickOf(snoutsFor(species), SNOUTED, seed, 'snout');
     const wears = pickOf(thingsFor(species, { horns }), DRESSED, seed, 'wears'), marks = pickOf(marksFor(species), MARKED, seed, 'marks');
     return element || style || shape || horns || wings || wingShape || stature || eyes || tail || fins || back || claws || iris || snout || wears || marks ? { ...(element && { element }), ...(style && { style }), ...(shape && { shape }), ...(horns && { horns }), ...(wings && { wings }), ...(wingShape && { wingShape }), ...(stature && { stature }), ...(eyes && { eyes }), ...(tail && { tail }), ...(fins && { fins }), ...(back && { back }), ...(claws && { claws }), ...(iris && { iris }), ...(snout && { snout }), ...(wears && { wears }), ...(marks && { marks }) } : null;
 }
