@@ -39,7 +39,6 @@ const LIVE_ASPECT = 1.5;
 const STEP_MS = 6; // getting a figure ready takes so much of one picture, or one piece of the work if that is longer
 const desk = { at: 0, spent: 0 }; // all dragons share that time: several that come at once are got ready one after the other
 const PATIENCE_MS = 1500; // so long the painting waits for its parts before it is shown without them
-const TURNS_MS = 1200; // so long after its first picture a dragon in a scene gets its other views, before it is asked to turn
 const SCENE_GAP = 14, ALONE_GAP = 30; // ms between two pictures at least: in a scene that moves with it, and standing on its own
 const WATCH_MS = 1600; // so long it keeps looking where a finger was
 // Where the feet stand and how tall the dragon is, as shares of the picture's height.
@@ -194,9 +193,9 @@ export function mountPainted(container, dragon, options, onFail) {
 
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)'); // then its mouth stays shut
 
-    // The views from the front and from behind are fetched when they are first asked for, for a dragon that plays (it goes round and round), and soon in a scene: there it walks about.
-    function fetchTurns(soon = false) {
-        if (gone || turns || (!soon && !plays && !current.lively && ['left', 'right', undefined].includes(current.facing))) return;
+    // The views from the front and from behind are fetched when they are first asked for, and for a dragon that plays: it goes round and round. In a scene it walks about: there they come with its parts (below).
+    function fetchTurns() {
+        if (turns || (!plays && !current.lively && ['left', 'right', undefined].includes(current.facing))) return;
         turnsOf(dragon, formed).then((found) => { if (found && !turns && !gone) { turns = found; renew(); if (formed) turnsOf(dragon, true); } });
     }
 
@@ -286,7 +285,8 @@ export function mountPainted(container, dragon, options, onFail) {
         partsOf(dragon).then((found) => { parts = found; }),
         dressingOf(dragon, options.growth).then((found) => { dressing = found; }),
         fetchAhead(),
-    ]).then(() => { if (gone) return; waits = false; fetchForms(); show(); if (current.onPaint) setTimeout(fetchTurns, TURNS_MS, true); });
+        options.onPaint && turnsOf(dragon).then((found) => { turns ??= found; }),
+    ]).then(() => { if (gone) return; waits = false; fetchForms(); show(); });
     sheet.ready.then((worked) => {
         if (gone) return;
         if (!worked) return onFail();
