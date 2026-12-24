@@ -17,11 +17,6 @@ export const THEMES = {
 const TILE = { min: 48, max: 72, across: 7 }; // a tile is a touch target
 /** How large a tile is, CSS px, in a picture of this width (where the dragon stands, if it is seen at a slant). */
 export const tileFor = (width) => Math.max(TILE.min, Math.min(TILE.max, Math.round(width / TILE.across)));
-/**
- * The same for a level in a picture of this size. The adventure's map (island.fit) is fitted instead: so many tiles across
- * the picture, and at least so many down it; there the places are the touch targets, not the tiles.
- */
-export const tileOf = (island, width, height) => (island.fit ? Math.min(width / island.fit.across, height / island.fit.down, island.fit.most) : tileFor(width));
 
 export const lookOf = (island) => THEMES[island.theme] ?? THEMES.island;
 

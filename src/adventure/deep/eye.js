@@ -22,9 +22,7 @@ export const slantOf = (up = 0) => (EYE.down + (SKY.down - EYE.down) * up) * Mat
  */
 export function eyeOn(island, dragon, { width, height, tile }, up = 0, sway = [0, 0]) {
     const slant = slantOf(up), half = height / 2 / tile / EYE.far; // tangent of half the opening
-    // the adventure's map (island.fit) is narrow: the eye stays over its middle, and stops early before both ends
-    const rows = height / tile, back = island.fit ? island.fit.back * rows : MARGIN.back, front = island.fit ? island.fit.front * rows : MARGIN.front;
-    const x = island.fit ? island.width / 2 : between(dragon.x, MARGIN.side, island.width - MARGIN.side), z = between(dragon.z, back, island.height - front);
+    const x = between(dragon.x, MARGIN.side, island.width - MARGIN.side), z = between(dragon.z, MARGIN.back, island.height - MARGIN.front);
     // the dragon stands a little below the middle: the way ahead is worth more than the way back
     const ahead = z - EYE.low * (1 - up) * half * EYE.far / Math.sin(slant), gaze = slant + (Math.atan(SKY.horizon * half) - slant) * up;
     const rests = [x, Math.sin(slant) * EYE.far, ahead + Math.cos(slant) * EYE.far], eye = [rests[0] + sway[0], rests[1] + sway[1], rests[2]];

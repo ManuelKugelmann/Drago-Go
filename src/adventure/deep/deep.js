@@ -12,7 +12,7 @@ import { ADVENTURE_LIGHTS } from '../../data/light.js';
 import { drawEnding } from '../ending.js';
 import { SEAT, WAVES, asideAt, dragonAside, gazeAt, guardianAside, treeAside } from '../farewell.js';
 import { drawLight, lightTowards } from '../light.js';
-import { lookOf, speck, tileOf } from '../look.js';
+import { lookOf, speck, tileFor } from '../look.js';
 import { passable, thingAt } from '../rules.js';
 import { drawStandingTile } from '../standing.js';
 import { drawThing } from '../things.js';
@@ -59,8 +59,8 @@ export function createDeep(scene, { lost, ready }) {
     const layers = { low: layerOf(dry, area), high: layerOf(raised, area), wall: look.closed ? layerOf(walled, area) : [] };
     const plain = plainPicture(), shown = new Map(), upright = new Map(), standing = scene.pieces.filter(({ piece }) => piece.standing).map(({ piece }) => piece);
     if (look.closed) standing.push(...crownsOf(island, lie, (x, y) => speck(x, y, 11), CROWNS[look.closed]).map((tile) => ({ ...tile, kind: island.rocks === 'crystal' ? 'crystal' : 'tree' })));
-    // small things on the ground: where they stand and which they are never changes (not on the adventure's map, where a tile is a whole land)
-    const smallKinds = island.fit ? [] : ['high', 'low'].flatMap((how) => (SMALL_ART[island.theme]?.[how] ?? []).map((kind) => ({ ...kind, lie: how, ground: how === 'high' ? look.floor : look.low })));
+    // small things on the ground: where they stand and which they are never changes
+    const smallKinds = ['high', 'low'].flatMap((how) => (SMALL_ART[island.theme]?.[how] ?? []).map((kind) => ({ ...kind, lie: how, ground: how === 'high' ? look.floor : look.low })));
     const small = smallKinds.length ? smallOf(island, ground, standing, speck, SMALL[fidelity()]).map((thing) => ({ ...thing, kind: smallKinds.indexOf(kindFor(smallKinds.filter(({ lie: how }) => how === thing.lie), thing)) })).filter(({ kind }) => kind >= 0) : [];
     let waits = setTimeout(() => { waits = null; ready(); }, PATIENCE);
     let waved = false, aside = 0, stepped = 0, size = null, view = null, drawn = null, dressed = null; // drawn: the state in the picture; dressed: the pictures the ground was made with
@@ -69,9 +69,9 @@ export function createDeep(scene, { lost, ready }) {
     const lean = createLean();
     let leantAt = 0, stoodAt = { x: 0, z: 0 }; // stoodAt: where the dragon stands, the middle of what is seen
     let smallLook = null; // the picture of the small things, and where each kind is in it
-    // what moves by itself: leaves, flakes, glints on the water (not on the adventure's map, where a tile is a whole land)
+    // what moves by itself: leaves, flakes, glints on the water
     const inPicture = ([x, z]) => { const at = screenOf(view, [x, heightAt(heightOf, x, z), z], size); return at.x > 0 && at.x < size.width && at.y > 0 && at.y < size.height; };
-    const beat = BEAT_MS.full, drift = island.fit ? () => {} : hangDrift(stage, island, {
+    const beat = BEAT_MS.full, drift = hangDrift(stage, island, {
         wet: (x, y) => lie(x, y) === 'wet', groundAt: (x, z) => heightAt(heightOf, x, z), tallAt: (foot, tall) => uprightTall(view, foot, tall), sees: inPicture, middle: () => [stoodAt.x, stoodAt.z],
     });
 
@@ -118,11 +118,10 @@ export function createDeep(scene, { lost, ready }) {
     const footAt = ({ x, y }) => y + Math.min(...[Math.floor, Math.ceil].map((side) => footOf(side(x), side(y)) - side(y)));
 
     // An upright picture on its tile, as tall as its row needs to keep its shape (uprightTall).
-    // size: a spot on the adventure's map is shown larger than a thing.
-    function stand(key, { x, y, size = 1 }, picture, shared = false) {
+    function stand(key, { x, y }, picture, shared = false) {
         const at = [x + 0.5, heightAt(heightOf, x + 0.5, y + 0.5), footAt({ x, y })];
-        upright.set(key, { x, y, size, picture, shared });
-        stage.sheet(key, { at, width: UPRIGHT.wide * size, height: uprightTall(view, at, UPRIGHT.tall * size), picture, shared });
+        upright.set(key, { x, y, picture, shared });
+        stage.sheet(key, { at, width: UPRIGHT.wide, height: uprightTall(view, at, UPRIGHT.tall), picture, shared });
     }
 
     // Trees and rocks never change; all of a kind share a picture.
@@ -198,7 +197,7 @@ export function createDeep(scene, { lost, ready }) {
         resize(canvas) {
             const box = canvas.getBoundingClientRect(), ratio = sceneRatio();
             size = { width: box.width || 328, height: box.height || 400, ratio };
-            size.tile = tileOf(island, size.width, size.height);
+            size.tile = tileFor(size.width);
             scene.walker?.fit(size.tile);
             canvas.width = glass.width = Math.round(size.width * ratio);
             canvas.height = glass.height = Math.round(size.height * ratio);
@@ -220,7 +219,7 @@ export function createDeep(scene, { lost, ready }) {
             const eye = `${rests.eye[1]} ${rests.eye[2]} ${rests.forward[1]}`; // sideways the eye changes no height, and the tilt too little
             if (stoodFor !== eye) {
                 stoodFor = eye;
-                for (const [key, { x, y, size, picture, shared }] of upright) stand(key, { x, y, size }, picture, shared);
+                for (const [key, { x, y, picture, shared }] of upright) stand(key, { x, y }, picture, shared);
                 standSmall();
             }
             dressThings(state);
