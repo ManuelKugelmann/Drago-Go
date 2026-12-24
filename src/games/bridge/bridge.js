@@ -8,6 +8,7 @@ import { WOBBLES_ALLOWED, isWon, newGame, newRound, stoneFor, tap } from './rule
 const PAUSE = 1300; // ms to read the finished word before the next one
 const COUNTED = 12; // wobbles up to which the end names the number; more than that is not counted out to the child
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
+const ONE_ROW = 8; // stones that lie in one row when the phone is held sideways
 const LONG_CLUE = 13; // letters from which a clue is a sentence or a long word and is set smaller
 
 const element = (tag, className, text) => {
@@ -52,6 +53,8 @@ export function start(stage, { friend, grade, random, say, glad, nod, watch, fin
             stone.dataset.index = index;
             return stone;
         }));
+        // held sideways more than eight stones lie in two rows of the same length (bridge.css)
+        stones.style.setProperty('--per-row', word.stones.length > ONE_ROW ? Math.ceil(word.stones.length / 2) : word.stones.length);
         arrive([...stones.children]);
         // the number to keep to is said once, with the first word whose line is not the one of a first play
         say(goalTold || teach.active ? `${word.prompt} (${game.current + 1} von ${total})` : `${word.prompt} Schaffst du die Brücke mit höchstens ${WOBBLES_ALLOWED} Wacklern?`);
