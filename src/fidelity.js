@@ -54,8 +54,3 @@ export function lower(part) {
 
 /** Whether the scenes light their paintings anew ('full') or show them as they are ('light'). */
 export const fidelity = () => (detail('scene') < PLAIN_FROM ? 'full' : 'light');
-
-/** The scenes go to the step without new light at once: for screens that know only two ways of drawing. */
-export function lighten() {
-    while (asked === null && detail('scene') < PLAIN_FROM) lower('scene');
-}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LAST_DETAIL, PLAIN_FROM, WEEK_MS, detail, fidelity, holdDetail, lighten, lower, readDetail, stepOf } from '../src/fidelity.js';
+import { LAST_DETAIL, PLAIN_FROM, WEEK_MS, detail, fidelity, holdDetail, lower, readDetail, stepOf } from '../src/fidelity.js';
 
 const now = 1_800_000_000_000, stored = (rows) => JSON.stringify(rows);
 
@@ -35,8 +35,6 @@ test('detail: without storage it still works, step by step, and below the last t
     assert.equal(fidelity(), 'full');
     assert.equal(lower('scene'), 2);
     assert.equal(fidelity(), 'light');
-    lighten();
-    assert.equal(detail('scene'), PLAIN_FROM, 'no further than to there');
     lower('scene');
     assert.equal(lower('scene'), LAST_DETAIL);
     holdDetail(1);

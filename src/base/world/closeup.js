@@ -4,9 +4,9 @@ import { calm } from '../../calm.js';
 import './world.css';
 import { expectLive, mountDragon } from '../../dragons/canvas.js';
 import { speak } from '../../dragons/speech.js';
-import { lighten } from '../../fidelity.js';
 import { watchSpeed } from '../../speed.js';
 import { createPacer } from '../../games/pace.js';
+import { stepDown } from '../../scene3d/fitted.js';
 import { createPace } from '../../scene3d/pace.js';
 import { element } from '../dom.js';
 import { isLow } from '../../encounter/frame.js';
@@ -90,7 +90,7 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
     const tick = (now) => {
         frame = requestAnimationFrame(tick);
         if (pacer.due(now, PICTURE_GAP) === null) return;
-        if (pace.add(now - last)) lighten();
+        if (pace.add(now - last)) stepDown();
         noteGap(now - last);
         const seconds = Math.min(0.1, (now - last) / 1000);
         last = now;
