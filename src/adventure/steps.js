@@ -1,4 +1,4 @@
-// Walking by keys, pure: what an arrow key leads to from where the dragon stands. Used in a place and on the adventure's map.
+// Walking by keys, pure: what an arrow key leads to from where the dragon stands. Used in a place.
 import { passable, thingAt } from './rules.js';
 
 const STEPS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }; // up is away from the child: a row further back

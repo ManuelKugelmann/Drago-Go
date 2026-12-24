@@ -3,7 +3,7 @@
 import { drawEnding } from './ending.js';
 import { beyondOf, paintGround } from './ground.js';
 import { drawLight, glowsOf, lightOf } from './light.js';
-import { tileOf } from './look.js';
+import { tileFor } from './look.js';
 import { drawStandingTile, standingOf } from './standing.js';
 import { drawThing } from './things.js';
 
@@ -29,7 +29,7 @@ export function resizeScene(scene, canvas) {
     scene.width = box.width || 328;
     scene.height = box.height || 400;
     const ratio = Math.min(2, window.devicePixelRatio || 1);
-    const tile = tileOf(scene.island, scene.width, scene.height);
+    const tile = tileFor(scene.width);
     canvas.width = Math.round(scene.width * ratio);
     canvas.height = Math.round(scene.height * ratio);
     if (tile === scene.tile && ratio === scene.ratio && scene.ground) return;
@@ -91,15 +91,7 @@ export function drawScene(scene, canvas, state, dragon, target) {
         }
         if (!seen(piece)) continue;
         if (piece.standing) drawStandingTile(ctx, island, piece, T, scene.art);
-        else if (piece.size) { // a spot on the adventure's map: larger, from its foot
-            const x = (piece.x + 0.5) * T, y = (piece.y + 0.92) * T;
-            ctx.save();
-            ctx.translate(x, y);
-            ctx.scale(piece.size, piece.size);
-            ctx.translate(-x, -y);
-            drawThing(ctx, island, state, piece, T, scene.art);
-            ctx.restore();
-        } else drawThing(ctx, island, state, piece, T, scene.art, Boolean(scene.ending));
+        else drawThing(ctx, island, state, piece, T, scene.art, Boolean(scene.ending));
     }
     if (!dragonDrawn) drawDragon(ctx, scene.picture, dragon, T);
     drawLight(scene, canvas, dragon);
