@@ -10,6 +10,7 @@ export const MATHS = 'math';
 const rowsOf = (subject) => (subject === MATHS ? MATHS_BY_GRADE : LANGUAGE_BY_GRADE[subject]) ?? [];
 const rowFor = (rows, grade) => rows.findLast((row) => row.from <= grade);
 const startOf = (rows, kind) => rows.find((row) => kind in row.kinds).from;
+const known = new Map(); // subject -> grade -> its topics: every single task asks for them
 const itemsOf = (kind) => LANGUAGE_KINDS[kind]?.items ?? LANGUAGE_KINDS[kind]?.lists?.flat() ?? [];
 
 /**
@@ -21,6 +22,13 @@ const itemsOf = (kind) => LANGUAGE_KINDS[kind]?.items ?? LANGUAGE_KINDS[kind]?.l
  * None in the first grade of a subject: there is nothing below to ask instead. Word lists are never a topic.
  */
 export function topicsOf(subject, grade) {
+    if (!known.has(subject)) known.set(subject, new Map());
+    const grades = known.get(subject);
+    if (!grades.has(grade)) grades.set(grade, topicsIn(subject, grade));
+    return grades.get(grade);
+}
+
+function topicsIn(subject, grade) {
     const rows = rowsOf(subject);
     if (!rows.length || grade <= rows[0].from || grade < (TOPICS_FROM[subject] ?? 0)) return [];
     const topics = [];
