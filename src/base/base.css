@@ -29,13 +29,6 @@
     translate: -50% -50%;
 }
 
-/* Trial (?scene3d): the rock and its caverns drawn as a 3D scene inside the scrolling world; the drawn rock steps aside. */
-.base-stage { position: absolute; left: 0; top: 0; height: 100%; pointer-events: none; }
-.base-stage[hidden] { display: none; }
-.base-stage:not([hidden]) ~ .base-rock { visibility: hidden; }
-.base-daylight { position: absolute; display: none; pointer-events: none; background: linear-gradient(to right, var(--base-day, #bfe6f7), color-mix(in srgb, var(--base-day, #bfe6f7) 90%, transparent) 60%, transparent); }
-.base-stage:not([hidden]) ~ .base-daylight { display: block; }
-
 .base-scroll {
     position: absolute;
     inset: 0 0 var(--front) 0;
@@ -335,12 +328,10 @@
 }
 
 /* evening and night: the sky darkens, the lanterns carry the light, sleepers breathe out little z's */
-.base-dusk { --base-day: #f3b592; background: linear-gradient(#5f6fae, #f0a987 60%, #ffd9a8); }
-.base-night { --base-day: #2c4278; background: linear-gradient(#0f1a3c, #263a6b 60%, #40548a); }
+.base-dusk { background: linear-gradient(#5f6fae, #f0a987 60%, #ffd9a8); }
+.base-night { background: linear-gradient(#0f1a3c, #263a6b 60%, #40548a); }
 .base-dusk .base-far { opacity: 0.6; }
 .base-night .base-far { opacity: 0.25; }
-.base-dusk .base-stage { filter: brightness(0.9); }
-.base-night .base-stage { filter: brightness(0.72) saturate(0.85); }
 /* a veil on the rock instead of a filter: its caverns move while the child pans */
 .base-dusk .base-shade { opacity: 0.1; }
 .base-night .base-shade { opacity: 0.32; }

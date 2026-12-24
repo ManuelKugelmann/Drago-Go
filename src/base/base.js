@@ -37,7 +37,6 @@ import { paintedLayer, paintedPiece } from '../parallax/layers.js';
 import { layerWidth } from '../parallax/maths.js';
 import { CLOUD_SVG, ISLET_SVG, cloudSpots, cornerPiece, faceSvg, hollowBox, ISLETS_TOP, isletSpots, laddersSvg, ledgePlants, MOUTH_PLANTS, topPlants, vineSpots, vineSvg, wallSvg } from './scene.js';
 import { meetOnLedge } from './ledge.js';
-import { createHomeStage } from './stage3d.js';
 import { kitMark } from '../kit/kit.js';
 import { placeSigns, shiftInto } from './signs.js';
 import { THINGS, thingSvg } from './things.js';
@@ -48,7 +47,6 @@ import { wishes } from './wishes.js';
 import { visitDragon } from './world/visit.js';
 
 const TURF = [1, 2, 3].map((i) => artPath(`base/turf-${i}`)); // painted grass along the top of the rock
-const HOME_3D = new URLSearchParams(location.search).has('scene3d'); // trial: the rock and its caverns as a 3D scene (stage3d.js)
 const SPEED = { clouds: 0.12, islets: 0.35, vines: 1.2, plants: 1.42 }; // how much the layers behind and in front move with the rooms
 const WALL_DEPTH = 0.17, VIEW_DEPTH = 0.2; // how far behind the rock's face a cavern's back wall lies, and the world one sees through its opening
 const EAT_SECONDS = 3.4; // the live dragon takes about this long for a berry; a change of its size would interrupt it
@@ -134,9 +132,6 @@ export async function openBase({ berry = false } = {}) {
         const rock = element('div', 'base-rock');
         const near = element('div', 'base-near base-vines');
         const plants = element('div', 'base-near base-plants');
-        const stageCanvas = element('canvas', 'base-stage');
-        stageCanvas.hidden = true;
-        const stage3d = HOME_3D ? createHomeStage(stageCanvas) : null;
         const purse = element('p', 'base-stars');
         const board = element('p', 'base-board');
         board.setAttribute('role', 'status');
@@ -144,7 +139,7 @@ export async function openBase({ berry = false } = {}) {
         setArt(front, 'base/soil');
         const way = thingButton('exit', SIGNS.exit); // the way out stays in reach wherever the child has panned
         way.classList.add('base-way');
-        world.append(stageCanvas, rock);
+        world.append(rock);
         scroller.append(world);
         screen.append(clouds, islets, scroller, near, plants, way, purse, board, front);
         const view = createHomeView({ scroller, world }); // pans, and can fly up to a cavern: view.setCamera()
@@ -363,14 +358,6 @@ export async function openBase({ berry = false } = {}) {
             }
             placeThings();
             for (const entry of dragons.values()) world.append(entry.button); // dragons stand in front of the things
-            if (stage3d) {
-                // the daylight that falls in through the cave mouth lies over the 3D scene as the drawn rock has it
-                world.querySelector('.base-daylight')?.remove();
-                const day = element('span', 'base-daylight');
-                day.style.cssText = `left:${-60 * unit}px;top:${(SCENE.upperFloor - SCENE.roomHeight) * unit}px;width:${170 * unit}px;height:${SCENE.roomHeight * unit}px`;
-                stageCanvas.after(day);
-            }
-            stage3d?.show(layout, { unit, viewWidth: scroller.clientWidth, viewHeight: scroller.clientHeight, lights: roomLights(home) });
         }
 
         // Reads who lives here and how they feel, and puts everybody where they belong.
@@ -670,7 +657,6 @@ export async function openBase({ berry = false } = {}) {
             clearTimeout(boardTimer);
             watcher.disconnect();
             view.stop();
-            stage3d?.leave();
             screen.remove();
             done();
         }
@@ -718,7 +704,6 @@ export async function openBase({ berry = false } = {}) {
             part();
         });
         way.addEventListener('click', leave);
-        if (stage3d) scroller.addEventListener('scroll', () => stage3d.look(scroller.scrollLeft), { passive: true });
         const watcher = new ResizeObserver(measure);
 
         showPurse();
