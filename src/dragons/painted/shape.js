@@ -10,9 +10,9 @@ export const spotsOf = (look) => (look && Object.hasOwn(SHAPES, look.shape ?? ''
 export const drawnOf = (look) => (Object.hasOwn(DRAWN, look?.shape ?? '') ? DRAWN[look.shape] : 1);
 
 /** -> places for swell() (body.js). whereIs: (name of a spot) -> [x, y], none if this picture does not show it; size: how long a cell of the sheet is there */
-export const placesOf = (spots, whereIs, size = 1) => spots.flatMap(({ at, reach, grow = 0, move = [0, 0] }) => {
+export const placesOf = (spots, whereIs, size = 1) => spots.flatMap(({ at, off = [0, 0], reach, grow = 0, move = [0, 0] }) => {
     const spot = whereIs(at);
-    return spot ? [[...spot, reach * size, grow, move[0] * size, move[1] * size]] : [];
+    return spot ? [[spot[0] + off[0] * size, spot[1] + off[1] * size, reach * size, grow, move[0] * size, move[1] * size]] : [];
 });
 
 // From the front and from behind: where the spots are (x from the middle, y up from the feet, shares of the height), on both sides.

@@ -23,7 +23,7 @@ const NEARER = { head: 0.014, reach: 0.22 }; // the head goes against the way of
 
 /**
  * parts: { image, rig }, image: the sheet, boxes and points: of the species, bend: (share of width, share of height, frame, cell) -> [dx, dy] as shares of the figure.
- * own: { body, mouth, line, spots, dressed } as for drawRig; seated: [eye, line] of the mouth in the sitting picture; eyes: where its eyes are there (data/dragonSeatedEyes.js); lids: of lidsOf (eyes.js); iris: of irisOf (irises/); dressed: of dressingOf (sheets.js), what grows and lies on its head.
+ * own: { body, mouth, line, spots, snout, dressed } as for drawRig; seated: [eye, line] of the mouth in the sitting picture; eyes: where its eyes are there (data/dragonSeatedEyes.js); lids: of lidsOf (eyes.js); iris: of irisOf (irises/); dressed: of dressingOf (sheets.js), what grows and lies on its head.
  * -> draw(frame, size, tint) with size: px per cell, for a pose or the way between two; it gives the same as drawRig, null without WebGL
  */
 export function createMorph(parts, image, boxes, points, bend, own) {
@@ -35,7 +35,7 @@ export function createMorph(parts, image, boxes, points, bend, own) {
     const places = Object.fromEntries(Object.entries(points).map(([cell, known]) => {
         const { eye, nape, haunch, chest = haunch } = known;
         const [l, , r, b] = boxes[cell], at = ([x, y], [u, v]) => [(x + u - l - r) / 2, (y + v) / 2 - b];
-        return [cell, [[...at(haunch, chest), 0.21, own.body.belly], [...at(eye, eye), 0.27, own.body.head, 0, cell === 'sleep' || cell === 'stand' ? 0 : -own.body.neck * share], ...placesOf(cell === 'sleep' ? own.spots.map(stayInside) : own.spots, (name) => known[name] && at(known[name], known[name])),
+        return [cell, [[...at(haunch, chest), 0.21, own.body.belly], [...at(eye, eye), 0.27, own.body.head, 0, cell === 'sleep' || cell === 'stand' ? 0 : -own.body.neck * share], ...placesOf(cell === 'sleep' ? [...own.spots, ...own.snout].map(stayInside) : [...own.spots, ...own.snout], (name) => known[name] && at(known[name], known[name])),
             ...wingPlaces(cell, known, own.body.wings * foldedOf(own.body.wingShape)).map(([x, y, ...how]) => [...at([x, y], [x, y]), ...how])]];
     }));
 
