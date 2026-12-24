@@ -33,9 +33,11 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
     const screen = document.createElement('div');
     screen.className = 'trio';
     screen.innerHTML = `
-        <div class="trio-goal"><p class="trio-ask"></p><p class="trio-count"></p></div>
-        <div class="trio-dots" aria-hidden="true"></div>
-        <p class="trio-rule"></p>
+        <div class="trio-words game-slip">
+            <div class="trio-goal"><p class="trio-ask"></p><p class="trio-count"></p></div>
+            <div class="trio-dots" aria-hidden="true"></div>
+            <p class="trio-rule"></p>
+        </div>
         <div class="trio-field"><div class="trio-board"></div><p class="trio-sum" aria-live="polite" hidden></p></div>`;
     const $ = (selector) => screen.querySelector(selector);
     const grid = $('.trio-board'), sum = $('.trio-sum');

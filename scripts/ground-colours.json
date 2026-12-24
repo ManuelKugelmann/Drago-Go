@@ -18,5 +18,7 @@
  "kit/brick-good": "132db508d2e63bd6c953c8715c459646b4acdbe5",
  "kit/pebble-good": "0842b74621957d1a3d9a2d6d1cc758dabdbfd8b8",
  "kit/sign-good": "5dc6a4abd7e795726c4b0703f29db86915c3fcb1",
- "things/pot": "2dbfb1119c7f7222f751e666426e219184601a1a"
+ "things/pot": "2dbfb1119c7f7222f751e666426e219184601a1a",
+ "encounter/bush": "c3384172fb06d633a0ff8f52bc6624378cb41964",
+ "encounter/grass": "b1e94d47c165bb40f0d05acc447bd43fff8e2a7b"
 }

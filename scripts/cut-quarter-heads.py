@@ -1,5 +1,5 @@
 """Cuts the heads that look at the child half from the side:
-python scripts/cut-quarter-heads.py <folder of the raw pictures, quarter-<species>-cut.png>   -> public/art/dragons/quarter/<species>.webp, the same without its horns in quarter/bare/, src/data/dragonQuarterHeads.js
+python scripts/cut-quarter-heads.py <folder of the raw pictures, quarter-<species>-cut.png> [species ...]   -> public/art/dragons/quarter/<species>.webp, the same without its horns in quarter/bare/, src/data/dragonQuarterHeads.js
 Run by hand. Measured by hand in scripts/quarter-heads.json, px of the raw picture (1024 x 1024):
 eyes: middle and half the size, with the painted line; skull: its middle, crown, chin, and how wide it is; jaw: the line from the throat below the chin and up to the nape, all below it is taken away and
 the line is drawn anew, thinner towards the nape; mouth: just under the painted one, from left to right; crown: the line of the skull from the far brow to the nape, and goes: the outlines of its horns, as in bare-heads.py (none: it keeps its horns); lean: radians the head is turned forward; away: scraps that do not belong to it; from: the name of the raw picture, if it is another.
@@ -143,15 +143,16 @@ if __name__ == '__main__':
     folder = Path(sys.argv[1]).resolve()
     written = lambda value: '[' + ', '.join(map(written, value)) + ']' if isinstance(value, list) else f'{value:.4f}'
     os.chdir(ROOT)
-    colours, lines = bare_heads.from_js('dragonColours.js', 'COLOURS'), []
-    measured = sorted(json.loads((ROOT / 'scripts/quarter-heads.json').read_text()).items())
+    colours, table = bare_heads.from_js('dragonColours.js', 'COLOURS'), ROOT / 'src/data/dragonQuarterHeads.js'
+    lines = {line.split(':')[0].strip(): line for line in table.read_text(encoding='utf-8').splitlines() if line.startswith('    ')}
+    measured = [(species, how) for species, how in json.loads((ROOT / 'scripts/quarter-heads.json').read_text()).items() if species in sys.argv[2:] or not sys.argv[2:]]
     with Pool(3) as pool:
         made = pool.starmap(job, [(species, how, folder, [colours[species][tone] for tone in ('body', 'shade')]) for species, how in measured])
     for (species, _), one in zip(measured, made):
-        lines.append(f"    {species}: {{ {', '.join(f'{key}: {written(value)}' for key, value in one.items())} }},")
+        lines[species] = f"    {species}: {{ {', '.join(f'{key}: {written(value)}' for key, value in one.items())} }},"
         print(species)
-    (ROOT / 'src/data/dragonQuarterHeads.js').write_text('\n'.join([
+    table.write_text('\n'.join([
         '// The heads that look at the child half from the side (public/art/dragons/quarter/). Written by scripts/cut-quarter-heads.py, not by hand. Shares of the painting.',
         '// piece, skull and mouth: as in dragonFrontHeads.js. eyes: as in dragonEyes.js. lean: radians it is turned forward, it was painted looking up.',
         '// line: of the skull, px of the picture (448), as in dragonSkulls.js; without one it keeps the horns it was painted with.',
-        'export const QUARTER_HEADS = {', *lines, '};', '']), encoding='utf-8', newline='\n')
+        'export const QUARTER_HEADS = {', *(lines[species] for species in sorted(lines)), '};', '']), encoding='utf-8', newline='\n')

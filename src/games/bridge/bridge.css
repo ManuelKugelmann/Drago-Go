@@ -25,7 +25,7 @@
 }
 
 .bridge-plank.laid {
-    border: 2px solid var(--ink);
+    border: 2px solid var(--edge);
     border-image: url(/art/kit/board.webp) 60 fill / 9px / 1px;
     background: linear-gradient(#e0a869, #c98d50) padding-box;
 }

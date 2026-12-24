@@ -6,6 +6,7 @@ import { atFork } from './track.js';
 import { createRun, advance } from './sim.js';
 import { createPainter } from './painted.js';
 import { createScene, resizeScene, drawScene } from './scene.js';
+import { boxOf } from '../zoom.js';
 import { attachInput } from './input.js';
 import { themeFor } from './themes.js';
 import { dragonImage } from '../../dragons/canvas.js';
@@ -56,7 +57,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
     function ride() {
         memory.row = row;
         root.innerHTML = `
-            <div class="ride-hud">
+            <div class="ride-hud game-slip">
                 <span class="ride-badge">${row}er</span>
                 <span class="ride-way" aria-hidden="true"><span></span></span>
                 <span class="ride-count"></span>
@@ -71,7 +72,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         const scene = createScene(theme, rider, painting);
         const poll = attachInput(canvas, run);
         const pacer = createPacer(MAX_FRAME), pace = createDevicePace('ride'); // a phone that cannot keep up gets fewer pixels
-        const fit = () => resizeScene(scene, canvas, RATIOS[pace.level]);
+        const fit = () => resizeScene(scene, canvas, RATIOS[pace.level], boxOf(root.querySelector('.ride-frame')).top - boxOf(canvas).top);
         const sizes = new ResizeObserver(fit);
         sizes.observe(canvas);
         fit();

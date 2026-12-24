@@ -7,7 +7,7 @@ and out/<place>-behind.png: the same painting without the near things, painted b
 out/<place>-bare.png for places with `stands`: that picture without what stands about on its ground (tufts, flowers, shards), so each of them
 stands up from the ground where its foot is, and covers the feet of who stands behind it.
 <place>-wide is the same place for tablets and desktops: out/<place>-wide.png goes on to both sides of the painting (painted by the same model), as
-high as it and with it in the middle, and out/<place>-wide-behind.png is that without the near things.
+high as it and with it in the middle, and out/<place>-wide-behind.png is that without the near things (not needed where WIDE says OPEN: one body, nothing cut out).
 Writes public/art/deep/<place>-near.webp, <place>-behind.webp and <place>.json { horizon, slope, columns, rows, near, behind }:
 nearness (1 / distance) for every knot of a net over the painting, a byte each in base64; 0 in `near`: nothing there.
 """
@@ -33,7 +33,11 @@ PLACES = {
     'start': dict(art='start', **HILL), 'start-dusk': dict(art='start-dusk', **HILL), 'start-night': dict(art='start-night', **HILL),
 }
 # the same places, wide
-WIDE = {'water-wide': dict(stands=None, upright=1), 'ice-wide': dict(stands=None, own=True)}
+OPEN = dict(stands=None, bare=True, matched=True)  # matched: the model had made it lighter, it takes on the colours of the upright one
+WIDE = {
+    'water-wide': dict(stands=None, upright=1), 'ice-wide': dict(stands=None, own=True), 'forest-wide': OPEN,
+    'meadow-wide': OPEN, 'mountain-wide': OPEN, 'desert-wide': OPEN, 'fire-wide': OPEN, 'town-wide': OPEN,
+}
 COLUMNS, ROWS = 48, 84  # knots of the net over an upright painting; a wide one has more columns
 UPRIGHT = COLUMNS / ROWS
 TONED = 40     # px: so far the painting's light reaches into the part painted anew
@@ -209,13 +213,24 @@ def calmed(place, picture):
     return ground.calmer(picture, **how).convert('RGB') if how else picture
 
 
+def matched(wide, upright):
+    """The wide painting in the colours of the upright one, which is its middle: each colour as much lighter or darker as it is there."""
+    small = (upright.width // 8, upright.height // 8)  # the model shifts things a little: compared coarsely
+    left = (wide.width - upright.width) // 2
+    have, want = [np.asarray(one.convert('RGB').resize(small, Image.BOX), np.float32) for one in (wide.crop((left, 0, left + upright.width, upright.height)), upright)]
+    values = np.asarray(wide, np.float32)
+    return Image.fromarray(np.dstack([np.polyval(np.polyfit(have[..., i].ravel(), want[..., i].ravel(), 1), values[..., i]) for i in range(3)]).clip(0, 255).astype(np.uint8))
+
+
 def cut(model, folder, place):
     about = of(place)
     picture = Image.open(folder / 'out' / f'{place}.png' if place in WIDE or about.get('bare') else ART / f'{art_of(place)}.webp').convert('RGB')
+    if about.get('matched'): picture = matched(picture, Image.open(ART / f"{art_of(place.removesuffix('-wide'))}.webp"))
     plate = picture if about.get('bare') else calmed(place, Image.open(folder / 'out' / f'{place}-behind.png').convert('RGB').resize(picture.size))
     painting = np.asarray(picture, np.float32)
-    plate = laid_over(painting, np.asarray(plate, np.float32))
-    near, behind = nearness(model, picture), nearness(model, Image.fromarray(plate.astype(np.uint8)))
+    plate = painting if about.get('bare') else laid_over(painting, np.asarray(plate, np.float32))
+    near = nearness(model, picture)
+    behind = near if about.get('bare') else nearness(model, Image.fromarray(plate.astype(np.uint8)))
     top = np.percentile(near, 99.8)
     near, behind = near / top, behind / top
     differs = cv2.GaussianBlur(np.abs(painting - plate).mean(2), (0, 0), 3)

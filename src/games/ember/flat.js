@@ -33,7 +33,7 @@ export function createPlainPainter(canvas, sheet, tints) {
     return {
         resize(next, nextRatio, valley) {
             [layout, ratio, light] = [next, nextRatio, valley];
-            canvas.width = Math.round(layout.width * ratio);
+            canvas.width = Math.round(layout.across * ratio);
             canvas.height = Math.round(layout.height * ratio);
             dull = document.createElement('canvas');
             dull.width = valley.width;
@@ -44,19 +44,19 @@ export function createPlainPainter(canvas, sheet, tints) {
             paint.fillRect(0, 0, dull.width, dull.height);
         },
         draw({ sparks, count, bright }, flow) {
-            const { width, height, sunX, sunY, lowY, topY } = layout;
-            ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+            const { width, across, left, height, sunX, sunY, lowY, topY } = layout, by = canvas.width / across;
+            ctx.setTransform(by, 0, 0, canvas.height / height, left * by, 0); // 0 is where the lanes begin
             ctx.globalAlpha = 1;
             ctx.globalCompositeOperation = 'source-over';
-            ctx.drawImage(light, 0, 0, width, height);
+            ctx.drawImage(light, -left, 0, across, height);
             const edge = (i) => lowY + (topY - lowY) * flow.line[i] - bright * (height + 80);
             ctx.save();
             ctx.beginPath();
-            ctx.moveTo(-SOFT, -SOFT);
-            ctx.lineTo(-SOFT, edge(0));
+            ctx.moveTo(-left - SOFT, -SOFT);
+            ctx.lineTo(-left - SOFT, edge(0));
             for (let i = 0; i < COLUMNS; i++) ctx.lineTo((width * (i + 0.5)) / COLUMNS, edge(i));
-            ctx.lineTo(width + SOFT, edge(COLUMNS - 1));
-            ctx.lineTo(width + SOFT, -SOFT);
+            ctx.lineTo(width + left + SOFT, edge(COLUMNS - 1));
+            ctx.lineTo(width + left + SOFT, -SOFT);
             // the grey ends in two faint bands on the light's side instead of at a ruler's edge; the copy covers their other half
             ctx.lineJoin = 'round';
             ctx.strokeStyle = SHADE;
@@ -65,7 +65,7 @@ export function createPlainPainter(canvas, sheet, tints) {
                 ctx.stroke();
             }
             ctx.clip();
-            ctx.drawImage(dull, 0, 0, width, height);
+            ctx.drawImage(dull, -left, 0, across, height);
             ctx.restore();
             ctx.fillStyle = '#ffe9ae';
             ctx.beginPath();

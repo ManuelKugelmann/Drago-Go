@@ -7,8 +7,6 @@
     position: absolute;
     inset: 0;
     background:
-        radial-gradient(120% 60% at 50% 42%, transparent 20%, rgb(12 14 30 / 0.72) 100%),
-        linear-gradient(rgb(12 14 30 / 0.55), transparent 34%),
         var(--wall) 50% 0 / 300px, #2f3450;
 }
 /* below the words */
@@ -19,9 +17,7 @@
     position: absolute;
     inset: calc(var(--rock) * var(--y)) -20% -2px;
     background:
-        linear-gradient(rgb(12 14 30 / 0.75), transparent 16%),
-        radial-gradient(70% 90% at 50% 40%, color-mix(in srgb, var(--glow) 40%, transparent), transparent 75%),
-        linear-gradient(transparent 60%, rgb(12 14 30 / 0.5)),
+        linear-gradient(rgb(12 14 30 / 0.45), transparent 9%),
         var(--floor) 50% 0 / calc(330 * var(--u)) calc(190 * var(--u)), #6f6c93;
     border-radius: 50% 50% 0 0 / calc(16 * var(--u));
 }
@@ -67,7 +63,7 @@
     min-width: calc(66 * var(--u));
     height: calc(44 * var(--u));
     padding: 0 calc(8 * var(--u));
-    border: 2px solid var(--ink);
+    border: 2px solid var(--edge);
     border-image: var(--frame-key);
     border-radius: 14px;
     background: var(--paper) padding-box;
@@ -96,7 +92,7 @@
     min-width: calc(88 * var(--u) * var(--size));
     height: calc(50 * var(--u) * var(--size));
     padding: 0 calc(10 * var(--u));
-    border: 2px solid var(--ink);
+    border: 2px solid var(--edge);
     border-image: url(/art/kit/board.webp) 60 fill / calc(12 * var(--u)) / 1px; /* as the signs at home: no gap between boards runs through the number */
     border-radius: 8px;
     background: #d19a62 padding-box;
@@ -106,7 +102,7 @@
     white-space: nowrap;
 }
 /* its post */
-.maze-signs li::before { content: ''; top: calc(18 * var(--u)); width: calc(9 * var(--u)); height: calc(30 * var(--u)); border-radius: 3px; background: linear-gradient(90deg, #8a5a33, #5f3b20); border: 1.5px solid #3a2418; z-index: -1; }
+.maze-signs li::before { content: ''; top: calc(18 * var(--u)); width: calc(9 * var(--u)); height: calc(30 * var(--u)); border-radius: 3px; background: linear-gradient(90deg, #8a5a33, #5f3b20); border: var(--line) solid var(--edge); z-index: -1; }
 /* the dot of "mal" and the two of "geteilt" are small in print; here they have to be seen */
 .maze-signs em { font-style: normal; font-size: 1.35em; }
 .maze-signs span:not(:empty) {
@@ -114,7 +110,7 @@
     padding: calc(2 * var(--u)) calc(10 * var(--u));
     border-radius: 99px;
     background: #fff5d9;
-    border: 2px solid #3a2418;
+    border: var(--line) solid var(--edge);
     color: #2d1a0e;
     font-size: max(14px, calc(20 * var(--u))); /* in a low window still to be read */
     font-weight: 800;

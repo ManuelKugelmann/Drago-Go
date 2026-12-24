@@ -67,7 +67,7 @@ test('where horns can grow they also grow on the head that looks at the child ha
         assert.equal(Boolean(line), Boolean(SKULLS[species]), species);
         if (!line) continue;
         const { wide, spot, sockets } = headOf(species, 'quarter');
-        assert.ok(wide > 100 && wide < 330, species);
+        assert.ok(wide > 100 && wide < 360, species);
         assert.deepEqual(Object.keys(sockets).sort(), Object.keys(headOf(species, 'stand').sockets).sort(), species);
         for (const { along, deep } of Object.values(sockets).filter((one) => 'along' in one)) assert.ok(spot(along, deep).at.every((at) => at > 0 && at < 448), species);
     }

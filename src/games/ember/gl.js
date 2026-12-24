@@ -17,13 +17,13 @@ precision highp float;
 precision mediump float;
 #endif
 varying vec2 at;
-uniform sampler2D valley, line; uniform vec2 size, sun; uniform vec3 tint; uniform float time, lowY, topY, bright, power;
+uniform sampler2D valley, line; uniform vec2 size, sun, lanes; uniform vec3 tint; uniform float time, lowY, topY, bright, power;
 void main() {
     vec3 color = texture2D(valley, at / size).rgb;
     // the line jumps between two lanes: there the light creeps along the grass instead of ending at a ruler's edge
     float sway = sin(at.y * 0.055) * 5.0 + sin(at.y * 0.021 + 1.0) * 7.0 + (color.g - 0.5) * 40.0;
     vec2 here = vec2(0.0); // how far the line is, how much ember meets there
-    for (int i = -1; i <= 1; i++) here += texture2D(line, vec2((at.x + sway + float(i) * 7.0) / size.x, 0.5)).ra / 3.0;
+    for (int i = -1; i <= 1; i++) here += texture2D(line, vec2((at.x - lanes.x + sway + float(i) * 7.0) / lanes.y, 0.5)).ra / 3.0;
     float edge = mix(lowY, topY, here.x) - bright * (size.y + 80.0)
         + sin(at.x * 0.045 + time * 0.9) * 4.0 + sin(at.x * 0.13 - time * 1.4) * 2.5 + (color.g - 0.5) * 26.0;
     float lit = smoothstep(-20.0, 22.0, at.y - edge);
@@ -49,10 +49,10 @@ void main() {
     gl_FragColor = vec4(mixed, 1.0);
 }`;
 const SPARK_VERTEX = `
-attribute vec4 place, look; uniform vec2 size; uniform float ratio, largest; uniform vec3 tints[${TINTS}];
+attribute vec4 place, look; uniform vec2 size; uniform float ratio, largest, left; uniform vec3 tints[${TINTS}];
 varying vec4 color; varying vec2 cell; varying vec2 turn;
 void main() {
-    gl_Position = vec4(place.x / size.x * 2.0 - 1.0, 1.0 - place.y / size.y * 2.0, 0.0, 1.0);
+    gl_Position = vec4((place.x + left) / size.x * 2.0 - 1.0, 1.0 - place.y / size.y * 2.0, 0.0, 1.0);
     gl_PointSize = min(largest, place.z * ratio);
     color = vec4(tints[int(look.w + 0.5)] * look.x, look.x * (1.0 - look.y));
     cell = vec2(mod(look.z, ${ACROSS}.0), floor(look.z / ${ACROSS}.0 + 0.01));
@@ -118,8 +118,8 @@ export function createPainter(canvas, sheet, tints, most) {
 
     return {
         resize(layout, ratio, valley) {
-            const { width, height, sunX, sunY, lowY, topY } = layout;
-            canvas.width = Math.round(width * ratio);
+            const { width, across, left, height, sunX, sunY, lowY, topY } = layout;
+            canvas.width = Math.round(across * ratio);
             canvas.height = Math.round(height * ratio);
             gl.viewport(0, 0, canvas.width, canvas.height);
             gl.activeTexture(gl.TEXTURE0);
@@ -127,14 +127,16 @@ export function createPainter(canvas, sheet, tints, most) {
             gl.useProgram(ground.made);
             gl.uniform1i(ground.places.valley, 0);
             gl.uniform1i(ground.places.line, 1);
-            gl.uniform2f(ground.places.size, width, height);
-            gl.uniform2f(ground.places.sun, sunX, sunY);
+            gl.uniform2f(ground.places.size, across, height);
+            gl.uniform2f(ground.places.lanes, left, width);
+            gl.uniform2f(ground.places.sun, left + sunX, sunY);
             gl.uniform1f(ground.places.lowY, lowY);
             gl.uniform1f(ground.places.topY, topY);
             gl.uniform3f(ground.places.tint, tints[0], tints[1], tints[2]);
             gl.useProgram(spark.made);
             gl.uniform1i(spark.places.sheet, 2);
-            gl.uniform2f(spark.places.size, width, height);
+            gl.uniform2f(spark.places.size, across, height);
+            gl.uniform1f(spark.places.left, left);
             gl.uniform1f(spark.places.ratio, ratio);
             gl.uniform1f(spark.places.largest, largest);
             gl.uniform3fv(spark.places.tints, tints);

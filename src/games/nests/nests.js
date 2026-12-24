@@ -21,9 +21,9 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
     const root = document.createElement('div');
     root.className = 'nests';
     root.innerHTML = `
-        <p class="nests-rule"></p>
+        <p class="nests-rule game-slip"></p>
         <div class="nests-place"><div class="nests-board"><div class="nests-ground"></div><div class="nests-cells"></div></div></div>
-        <p class="nests-why" aria-live="polite"></p>
+        <p class="nests-why game-slip" aria-live="polite"></p>
         <div class="nests-eggs"></div>
         <div class="nests-foot"><button type="button" class="secondary nests-out">Ei heraus</button><button type="button" class="secondary nests-tip"></button></div>`;
     const $ = (selector) => root.querySelector(selector);

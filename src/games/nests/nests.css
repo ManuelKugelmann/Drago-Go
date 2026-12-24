@@ -1,8 +1,8 @@
 /* "Zahlennester": the board of nests, the eggs to choose from, the tip. */
-.game.nests-room { --ground: #1d3a35; background: linear-gradient(rgb(12 30 30 / 0.55), rgb(12 30 30 / 0.35) 50%, rgb(12 30 30 / 0.6)), var(--art, none) center / cover no-repeat, var(--ground); }
+.game.nests-room { --ground: #1d3a35; }
 
 .nests { width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.nests-rule { margin: 0; font-size: clamp(12.5px, 4.6 * var(--vw), 18px); font-weight: 700; line-height: 1.25; text-shadow: var(--rim); text-wrap: balance; }
+.nests-rule { margin: 0; font-size: clamp(12.5px, 4.6 * var(--vw), 18px); font-weight: 700; line-height: 1.25; text-wrap: balance; }
 
 /* the board takes the room that is left between the words and the eggs */
 .nests-place { flex: 1 1 0; width: 100%; min-height: 176px; max-height: 440px; container-type: size; display: grid; place-items: center; }
@@ -27,18 +27,20 @@
 .nests-cells i { display: grid; place-items: center; box-sizing: border-box; width: 1.15em; height: 1.15em; border-radius: 50%; background: #5d4027; color: #fff3d6; font-style: normal; font-size: 0.86em; line-height: 1; text-shadow: none; } /* a mark of its own: "+ −1" is no sum */
 
 /* an egg */
-.nests-cells b, .nests-eggs b { display: grid; place-items: center; border: 2.5px solid #3a2418; border-radius: 50% / 58% 58% 42% 42%; background: radial-gradient(circle at 36% 30%, #fffdf3, #f7e6c3 62%, #e2c48f); color: #2d1a0e; font-weight: 800; line-height: 1; }
+.nests-cells b, .nests-eggs b { display: grid; place-items: center; border: var(--line) solid var(--edge); border-radius: 50% / 58% 58% 42% 42%; background: radial-gradient(circle at 36% 30%, #fffdf3, #f7e6c3 62%, #e2c48f); color: #2d1a0e; font-weight: 800; line-height: 1; }
 .nests-cells b { position: absolute; left: 27%; top: 37%; width: 48%; height: 53%; padding-top: 3%; font-size: calc(var(--cell) * 0.29); }
 .nests-cells b:empty { border-color: transparent; background: none; } /* the hollow in the moss shows where an egg is missing */
 
 /* eggs that lie there from the start (or came as a tip) have speckles */
 .nests-cells .fixed b { background: radial-gradient(circle at 26% 66%, #a98a5c 6%, transparent 8%), radial-gradient(circle at 74% 34%, #a98a5c 5%, transparent 7%), radial-gradient(circle at 66% 78%, #a98a5c 6%, transparent 8%), radial-gradient(circle at 36% 30%, #f3e6cb, #dfc594 62%, #c8a66f); }
-.nests-cells .chosen b { border-color: #3a2418; box-shadow: 0 0 0 3px #ffd66b, 0 0 14px 4px rgb(255 214 107 / 0.8); }
+.nests-cells .chosen b { border-color: var(--edge); box-shadow: 0 0 0 3px #ffd66b, 0 0 14px 4px rgb(255 214 107 / 0.8); }
 .nests-cells .twice b { border-color: #b4473f; box-shadow: 0 0 0 3px #ffb38a; }
 
 
 /* what the nest wants, or why something does not fit; two lines keep their room */
-.nests-why { display: grid; place-items: center; min-height: 2.5em; margin: 0; color: #ffe08a; font-size: clamp(15px, 4.4 * var(--vw), 18px); font-weight: 700; line-height: 1.25; text-shadow: var(--rim); text-wrap: balance; }
+.nests-why { display: grid; place-items: center; min-height: 2.5em; margin: 0; font-size: clamp(15px, 4.4 * var(--vw), 18px); font-weight: 700; line-height: 1.25; text-wrap: balance; }
+.nests-rule, .nests-why { width: fit-content; }
+.nests-why:empty { visibility: hidden; }
 
 .nests-eggs { display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); gap: 8px; width: min(100%, calc(var(--count) * 76px)); border-radius: 20px; }
 .game .nests-eggs button { min-height: 62px; padding: 0; border: 0; background: none; display: grid; place-items: center; }
@@ -48,6 +50,7 @@
 
 @container game (max-height: 520px) {
     .nests { gap: 4px; }
+    .nests .nests-rule, .nests .nests-why { padding: 1px 4px; }
     .nests-why { font-size: 13px; }
     .nests-why { min-height: 1.3em; }
     .nests-eggs { gap: 5px; }
