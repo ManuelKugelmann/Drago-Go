@@ -30,7 +30,7 @@ export async function createIslandScene(canvas, time) {
     try { stage = createStage(canvas); } catch (error) { console.warn(error); }
     if (!stage) return null;
     const onScreen = fitted(canvas), shade = shadow();
-    const hour = HOURS[time] ?? HOURS.day, onDragon = hour.map((part, i) => part + (SHINING[i] - part) * LIT);
+    const hour = HOURS[time] ?? HOURS.day, lit = (share) => hour.map((part, i) => part + (SHINING[i] - part) * share), onDragon = lit(LIT);
     stage.light(hour);
     let numbers = null, net = null, hung = null, ambient = null, there = new Set();
 
@@ -59,7 +59,7 @@ export async function createIslandScene(canvas, time) {
             const now = new Set(marks.map(({ key }) => key));
             for (const key of there) if (!now.has(key)) stage.remove(key);
             there = now;
-            for (const { key, shines, glow, ...sheet } of marks) stage.sheet(key, { ...sheet, shared: true, light: shines ? SHINING : null, glow: glow ? 1 : 0, haze: [0, 0, 0, glow ? 1 - glow : 0] });
+            for (const { key, shines, glow, ...sheet } of marks) stage.sheet(key, { ...sheet, shared: true, light: shines ? lit(shines) : null, glow: glow ? 1 : 0, onTop: Boolean(glow), haze: [0, 0, 0, glow ? 1 - glow : 0] });
             if (dragon) {
                 const { at: [x, y, z], fresh, ...sheet } = dragon;
                 stage.sheet('dragon', { ...sheet, at: [x, y, z + NEARER], light: onDragon });

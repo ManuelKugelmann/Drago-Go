@@ -22,7 +22,7 @@ import { askTask } from '../home/task.js';
 import { load, update } from '../storage/storage.js';
 import { homeLayout, roomsIn } from './layout.js';
 import { isCured, needSigns, wantsBerry } from './needs.js';
-import { baseBalance, closedRooms, dig, discover, isOpen, keepsakes, roomLights, tasksLeft, validBase } from './rules.js';
+import { baseBalance, closedRooms, dig, discover, farthest, isOpen, keepsakes, roomLights, tasksLeft, validBase } from './rules.js';
 import { restWhenHidden, showTime, timeOfDay } from './ambience.js';
 import { carryBerries } from './carry.js';
 import { element } from './dom.js';
@@ -244,12 +244,17 @@ export async function openBase({ berry = false } = {}) {
             return able.find((one) => inside && roomOf(inside).friends.includes(one.friend.id)) ?? able[0] ?? null;
         }
 
+        async function toIsland() {
+            const book = await load('adventure', null), able = residents.map((one) => one.friend.id).filter((id) => id !== gone), id = farthest(book, able, LEVELS) ?? helper()?.friend.id;
+            if (id) adventureWith(id); else tell(NO_FRIENDS_TEXT);
+        }
+
         function openRoom(room) {
             tell('');
             if (room.state === 'rock') tell(undugText(room, CATEGORIES[room.kind]?.name));
             else if (room.state === 'work') explore(workOf(room));
             else if (room.id === 'gate') once(() => away(async () => { await openGarden(); await readPurse(); }));
-            else if (room.id === 'sea') { const friend = helper(); if (friend) adventureWith(friend.friend.id, workOf(room).level); else tell(NO_FRIENDS_TEXT); }
+            else if (room.id === 'sea') toIsland();
             else once(async () => {
                 // who lives alone where nothing else is to be done comes at once
                 const only = room.friends.length === 1 && !room.things.length && room.friends[0] !== gone ? room.friends[0] : null;
@@ -440,11 +445,10 @@ export async function openBase({ berry = false } = {}) {
         });
 
         // The long game: an island to explore together. It pays its own stars and growth.
-        // level: where a passage leads; without one the adventure takes the level that is next for this dragon.
-        const adventureWith = (id, level) => once(async () => {
+        const adventureWith = (id) => once(async () => {
             const resident = residentOf(id);
             const says = await away(async () => {
-                const { finished } = await openAdventure({ friend: resident.friend, grade: keeper.grade, level });
+                const { finished } = await openAdventure({ friend: resident.friend, grade: keeper.grade });
                 crystals = keepsakes(await load('adventure', null), LEVELS);
                 await readPurse();
                 return keeper.returned(id, resident.level, finished);

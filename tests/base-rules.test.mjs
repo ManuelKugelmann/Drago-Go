@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { DISCOVERIES, ROOMS, ROOM_FOR_MOOD } from '../src/data/base.js';
 import { STEPS } from '../src/data/garden.js';
 import { STARS_FOR } from '../src/garden/stars.js';
-import { keepsakes } from '../src/base/rules.js';
+import { farthest, keepsakes } from '../src/base/rules.js';
 import { ISLANDS } from '../src/data/islands.js';
 import { SAVE_VERSION } from '../src/adventure/rules.js';
 import { baseBalance, canDiscover, closedRooms, dig, discover, isOpen, roomLights, spentOnBase, tasksLeft, validBase } from '../src/base/rules.js';
@@ -94,4 +94,13 @@ test('the shelf shows the crystals any dragon found, one place per adventure', (
         c: { version: -1, secrets: { [levels[2]]: true } },
     };
     assert.deepEqual(keepsakes(adventure, levels), levels.map((_, index) => index === 1 || index === 3));
+});
+
+test('through the passage goes the dragon that has got farthest on the island', () => {
+    const levels = ISLANDS.map((level) => level.id), save = (...ids) => ({ version: SAVE_VERSION, count: ids.length, finished: Object.fromEntries(ids.map((id) => [id, true])) });
+    const book = { a: save(levels[0]), b: save(levels[0], levels[1]), c: save(...levels) };
+    assert.equal(farthest(book, ['a', 'b'], levels), 'b');
+    assert.equal(farthest(book, ['a', 'b', 'c'], levels), 'c');
+    assert.equal(farthest(book, ['a', 'x'], levels), 'a');
+    for (const [none, ids] of [[null, ['a']], [{}, ['a', 'b']], [book, []], [book, ['x']], ['nonsense', ['a']]]) assert.equal(farthest(none, ids, levels), null);
 });

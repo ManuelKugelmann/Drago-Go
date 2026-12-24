@@ -1,7 +1,7 @@
 // Discovering the dragons' home. Pure. The stored home is { done: { [discoveryId]: lookId | true }, dug: { [discoveryId]: tasks solved } }.
 // Stars are shared with the garden: `stars` here is always what is left after the garden's steps.
 import { DISCOVERIES } from '../data/base.js';
-import { savedSecrets } from '../adventure/rules.js';
+import { savedFinished, savedSecrets } from '../adventure/rules.js';
 
 const discoveryOf = (id) => DISCOVERIES.find((one) => one.id === id);
 
@@ -50,13 +50,20 @@ export function discover(base, stars, id, look) {
     return { done: { ...base.done, [id]: look }, dug };
 }
 
-/** The caverns (ids of ROOMS) that are still closed. */
 /** Which glitter crystals lie on the shelf: one true/false per adventure level, found by any dragon. */
 export function keepsakes(adventure, levels) {
     const saves = adventure && typeof adventure === 'object' ? Object.values(adventure) : [];
     return levels.map((level) => saves.some((save) => savedSecrets(save)[level] === true));
 }
 
+/** Who goes along where the child chose no dragon: of `ids` the one that has finished most adventures, so the island looks as the child left it. -> id, or null while none has finished any */
+export function farthest(adventure, ids, levels) {
+    const done = (id) => Object.keys(savedFinished(adventure?.[id], levels)).length;
+    const best = ids.reduce((most, id) => (done(id) > done(most) ? id : most), ids[0]);
+    return ids.length && done(best) ? best : null;
+}
+
+/** The caverns (ids of ROOMS) that are still closed. */
 export const closedRooms = (base) => new Set(DISCOVERIES.filter((one) => !base.done[one.id]).map((one) => one.room));
 
 /** The chosen light of each discovered room: { [roomId]: colour }. */

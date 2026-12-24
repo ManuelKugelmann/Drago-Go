@@ -33,6 +33,7 @@ const STILL = { floor: 0.86, high: 1.55 }; // its still picture: where it stands
 const SUMMIT_OUT = 4.6; // the summit lies in the middle: its sign hangs so much farther to the side, away from the place before it
 const TURNS = 6; // metres of the path from one look ahead to the next
 const GAP = 83; // ms from picture to picture while it stands: it moves on twos, as a drawn film does
+const UNCHANGED = 400; // ms: where nothing moves by itself it looks so often whether the window has changed; everything else wakes it
 const ASIDE = 9, ABOVE = 5; // metres the eye moves when the phone is tilted: near things pass far ones
 
 const element = (tag, className, text) => {
@@ -109,11 +110,11 @@ export function chooseLevel(places, friend, map, { at, picture }) {
         }
         const loop = createLoop((now, anew) => {
             if (!seen || !scene) return GAP;
-            const moves = Boolean(way || flight || now - held < 200 || (parted > 0 && parted < 1)), seconds = pacer.due(now, moves ? 0 : GAP);
+            const moves = Boolean(way || flight || now - held < 200 || (parted > 0 && parted < 1)), still = few(), seconds = pacer.due(now, moves || still ? 0 : GAP);
             if (seconds === null) return undefined;
             step(seconds);
-            const still = few(), state = `${size()}/${look.x}/${look.y}/${look.zoom}/${stands}/${parted}`;
-            if (still && !anew && !fresh && state === shown) return moves ? 0 : GAP * 2; // nothing has changed
+            const state = `${size()}/${look.x}/${look.y}/${look.zoom}/${stands}/${parted}`;
+            if (still && !anew && !fresh && state === shown) return moves ? 0 : UNCHANGED;
             shown = state;
             const beat = still ? null : now / 1000, wide = (id) => { const { box, at: [, , z] } = ISLAND.places[id]; return ((box[2] - box[0]) * ISLAND.unit[0] * (ISLAND.away - z)) / ISLAND.away; };
             scene.draw({
@@ -286,7 +287,7 @@ export function chooseLevel(places, friend, map, { at, picture }) {
 
         document.body.append(root);
         if (detail('scene') < LAST_DETAIL) { // on the slowest devices it stays a still picture
-            try { walker = createWalker(root, friend, () => { fresh = true; }, true); } catch (error) { console.warn(error); }
+            try { walker = createWalker(root, friend, () => { fresh = true; if (few()) loop.wake(); }, true); } catch (error) { console.warn(error); }
         }
         stillPainted(picture).then(() => { fresh = true; }, (error) => console.warn(error));
         sizes.observe(world);

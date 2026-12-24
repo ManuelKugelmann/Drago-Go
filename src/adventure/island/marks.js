@@ -124,9 +124,9 @@ const drawn = (wide, tall, draw) => {
     draw(ctx);
     return canvas;
 };
-const light = () => drawn(128, 128, (ctx) => {
+const light = () => drawn(128, 128, (ctx) => { // around the place, hardly on it: a white wall would lose its form
     const tone = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-    for (const [at, strength] of [[0, 0.42], [0.5, 0.36], [0.78, 0.13], [1, 0]]) tone.addColorStop(at, `rgb(255 206 112 / ${strength})`);
+    for (const [at, strength] of [[0, 0.1], [0.34, 0.16], [0.6, 0.36], [0.8, 0.14], [1, 0]]) tone.addColorStop(at, `rgb(255 206 112 / ${strength})`);
     ctx.fillStyle = tone;
     ctx.fillRect(0, 0, 128, 128);
 });
@@ -152,11 +152,11 @@ const CLOUDS = [['mist', 0.14, 12, 20, 1.02], ['cloud', -0.14, 2, 26, 1.16], ['m
 const DRIFT = 1.6, BEFORE = 16; // metres
 /**
  * What stands at one place now, as sheets of a scene. spot: of islandNow() (way.js); at: its foot (data/island.js); wide: metres it takes; pictures: of markPictures();
- * seconds: null when nothing moves. parted: 0 .. 1, how far the clouds have drawn aside from an open place. -> [{ key, at, width, height, below, picture, shines: no evening makes it darker, glow: 0 .. 1, it is light and only makes brighter }]
+ * seconds: null when nothing moves. parted: 0 .. 1, how far the clouds have drawn aside from an open place. -> [{ key, at, width, height, below, picture, shines: 0 .. 1, so much of the evening does not darken it, glow: 0 .. 1, it is light and only makes brighter }]
  */
 export function marksAt(spot, [x, y, z], wide, pictures, seconds, parted = 1) {
     const inward = x > 0 ? -1 : 1, still = seconds === null, wave = (speed, phase = 0) => (still ? 0 : Math.sin(seconds * speed + phase)), marks = [];
-    const put = (key, [dx, dy, dz], width, picture, shines = false, glow = 0) => {
+    const put = (key, [dx, dy, dz], width, picture, shines = 0, glow = 0) => {
         const [w, h] = sizeOf(picture);
         marks.push({ key: `${spot.id}-${key}`, at: [x + dx, y + dy, z + dz], width, height: (width * h) / w, below: 0.02, picture, shines, glow });
     };
@@ -167,18 +167,18 @@ export function marksAt(spot, [x, y, z], wide, pictures, seconds, parted = 1) {
     }
     for (let n = 0; n < (spot.total ?? 0); n++) {
         const turn = Math.PI * (1.1 + (0.8 * (n + 0.5)) / spot.total), lit = n < (spot.pieces ?? 0), size = lit ? 9 + wave(1.7, n) * 0.7 : 7.5;
-        put(`star${n}`, [Math.cos(turn) * 31, 19 - Math.sin(turn) * 22 - size / 2, 30], size, lit ? pictures.starLit : pictures.starDark, lit);
+        put(`star${n}`, [Math.cos(turn) * 31, 19 - Math.sin(turn) * 22 - size / 2, 30], size, lit ? pictures.starLit : pictures.starDark, lit ? 1 : 0);
     }
     if (!spot.open) return marks;
     if (spot.next && !spot.finished) { // here it goes on
         const size = wide * (1.75 + 0.05 * wave(2.6));
-        put('light', [0, 11 - size / 2, BEFORE - 4], size, pictures.light, true, gone * (0.8 + 0.2 * wave(2.6)));
+        put('light', [0, 11 - size / 2, -12], size, pictures.light, 1, gone * (0.8 + 0.2 * wave(2.6)));
     }
-    if (spot.finished) put('flag', [-inward * wide * 0.4, -3, BEFORE], 15, pictures.flag); // the dragon stands at the inner side
-    else if (spot.begun) put('lantern', [-inward * wide * 0.4, -3, BEFORE], 6, pictures.lantern, true);
+    if (spot.finished) put('flag', [-inward * wide * 0.4, -3, BEFORE], 15, pictures.flag, 0.5); // the dragon stands at the inner side
+    else if (spot.begun) put('lantern', [-inward * wide * 0.4, -3, BEFORE], 6, pictures.lantern, 1);
     if (spot.crystal || (spot.finished && spot.theme !== 'summit')) { // a small glitter: something still waits here
         const size = (spot.crystal ? 13 : 7) * (0.95 + 0.05 * wave(2.3, x));
-        put('glitter', [inward * wide * 0.2, 19 - size / 2, BEFORE], size, pictures.glitter, true);
+        put('glitter', [inward * wide * 0.2, 19 - size / 2, BEFORE], size, pictures.glitter, 1);
     }
     return marks;
 }
