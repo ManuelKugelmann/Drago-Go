@@ -83,7 +83,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
         const picture = pictures.get(stone.art);
         if (!picture) return [];
         const { mesh, ...slab } = slabMesh({ eye: STAGE.eye, at: [stone.x, stone.z], wide: stone.wide, shape: shapeOf(picture), top: stone.top });
-        stage.mesh(`stone${i}`, mesh, picture, { edges: true, front: true });
+        stage.mesh(`stone${i}`, mesh, picture, { edges: true, front: true, shape: formOf.get(stone.art) }); // with its form it stays as it is painted, as a card does
         stage.sheet(`under${i}`, shadowSheet({ at: [stone.x, 0, slab.front], width: stone.wide, height: slab.high, sun: light.sun }));
         return [slab];
     });
@@ -103,8 +103,8 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             const width = card.height * shapeOf(picture), reach = (back - card.z) / back;
             const wanted = card.seam ? card.seam * (wide / 2) * reach : card.side ? (card.side < 0 ? window.left : window.right) * reach - card.side * width * 0.3 : card.x;
             const { x, z } = standing(card, wanted, width), pale = Math.max(z < HAZE.from ? Math.min(HAZE.most, (HAZE.from - z) * 0.08) : 0, sight ? Math.max(0, (back - z - sight.near) / (sight.far - sight.near)) : 0);
-            const at = stood([x, 0, z]);
-            stage.sheet(`shadow${index}`, { ...shadowSheet({ at, width, height: card.height, sun: light.sun }), at: stood([x, 0, z - 0.02]) });
+            const at = stood([x, 0, z]), shadow = shadowSheet({ at, width, height: card.height, sun: light.sun });
+            stage.sheet(`shadow${index}`, { ...shadow, at: [shadow.at[0], at[1], shadow.at[2]] });
             stage.sheet(`card${index}`, { at, width, height: card.height, below: card.below ?? 0.03, picture, onTop: true, haze: [...(sight?.color ?? air), Math.min(1, pale)], foot: card.height * RUNS_OUT, tufts: place.tufts, form: formOf.get(card.art), outside: true });
         }
     }
@@ -132,7 +132,8 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             at = hopAt(walk.from, walk.to, t);
             if (t === 1) settled();
         }
-        const bob = peeps && !walk && !calm() ? ((Math.cos(((now - peepsSince) / 1000 / PEEP.seconds) * Math.PI * 2) + 1) / 2) * PEEP.deep : 0;
+        // (on a stone it stands and looks: there is nothing to duck behind, and it cannot sink into what it stands on)
+        const bob = peeps && !walk && !calm() && !standsAt(slabs, at[0], at[2]) ? ((Math.cos(((now - peepsSince) / 1000 / PEEP.seconds) * Math.PI * 2) + 1) / 2) * PEEP.deep : 0;
         return stood([at[0], at[1] - bob, at[2]]);
     }
 
