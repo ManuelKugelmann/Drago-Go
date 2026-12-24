@@ -67,6 +67,15 @@ export function countedTrees(things, frame, near = () => []) {
 const KERB_M = 1.6;
 const inAny = (things, layer, x, y) => things.some((one) => one.layer === layer && one.kind === 'area' && one.parts.some((rings) => inPolygon(x, y, rings)));
 
+const kerb = (road) => WAY_M[road.class] / 2 + KERB_M;
+const isTunnel = (one) => one.props?.brunnel === 'tunnel';
+const linesOf = (things, layer) => things.filter((one) => one.layer === layer && one.kind === 'line' && !isTunnel(one));
+/** The way whose drawn width covers this point. */
+const wayAt = (things, x, y) => linesOf(things, 'transportation').find((one) => WAY_M[one.class] && one.parts.some((line) => distanceToLine(x, y, line) < kerb(one) - 0.01));
+/** Whether a trunk may stand there: not on a way, in the water or in a house. things: what may lie there. */
+export const isFree = (things, x, y) => !wayAt(things, x, y) && !inAny(things, 'water', x, y) && !inAny(things, 'building', x, y)
+    && !linesOf(things, 'waterway').some((one) => one.parts.some((line) => distanceToLine(x, y, line) < (STREAM_M[one.class] ?? 2) / 2 + 0.8));
+
 /**
  * Ways are drawn wider than they are, so a counted tree may stand on one: it moves to its edge. Trees in the water, in a house, or
  * with no room beside the way are left out. near(x, y): the things that may lie there.
@@ -75,11 +84,9 @@ export function besideWays(plants, near) {
     const free = [];
     for (const [px, py, height, cell] of plants) {
         const things = near(px, py) ?? [];
-        const roads = things.filter((one) => one.layer === 'transportation' && one.kind === 'line' && WAY_M[one.class] && one.props?.brunnel !== 'tunnel');
-        const kerb = (one) => WAY_M[one.class] / 2 + KERB_M, onRoad = (x, y) => roads.find((one) => one.parts.some((line) => distanceToLine(x, y, line) < kerb(one) - 0.01));
         let x = px, y = py;
         for (let turn = 0; turn < 2; turn++) {
-            const road = onRoad(x, y);
+            const road = wayAt(things, x, y);
             if (!road) break;
             const line = road.parts.reduce((best, one) => (distanceToLine(x, y, one) < distanceToLine(x, y, best) ? one : best));
             const [nx, ny, dx, dy] = nearestOn(x, y, line), away = Math.hypot(x - nx, y - ny), long = Math.hypot(dx, dy) || 1;
@@ -88,9 +95,7 @@ export function besideWays(plants, near) {
             x = nx + ox * kerb(road);
             y = ny + oy * kerb(road);
         }
-        const wet = things.some((one) => one.layer === 'waterway' && one.kind === 'line' && one.props?.brunnel !== 'tunnel' && one.parts.some((line) => distanceToLine(x, y, line) < (STREAM_M[one.class] ?? 2) / 2 + 0.8));
-        if (wet || onRoad(x, y) || inAny(things, 'water', x, y) || inAny(things, 'building', x, y)) continue;
-        free.push([x, y, height, cell]);
+        if (isFree(things, x, y)) free.push([x, y, height, cell]);
     }
     return free;
 }

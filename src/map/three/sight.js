@@ -2,7 +2,7 @@
 import { raised } from './scale.js';
 
 /** What the roof adds to a house, and the height of a house nobody told, in metres. */
-const ROOF_M = 2.5, UNTOLD_M = 5;
+export const ROOF_M = 2.5, UNTOLD_M = 5;
 
 /** Where along the way from a to b (0 to 1) it crosses the line from p to q; null if it does not. */
 function crossing([ax, ay], [bx, by], [px, py], [qx, qy]) {

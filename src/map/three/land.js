@@ -5,7 +5,8 @@ import { createKnown, edgesOf } from '../tiles/known.js';
 import { groundOf } from './ground.js';
 import { bridgesOf } from './bridges.js';
 import { blocksOf, raiseBlock } from './houses.js';
-import { besideWays, countedTrees, grovesOf, strewnTrees } from './plants.js';
+import { besideWalls } from './beside-walls.js';
+import { besideWays, countedTrees, grovesOf, isFree, strewnTrees } from './plants.js';
 import { smallPlants } from './small-plants.js';
 import { COMING_UP_M, FETCH_M, HOUSES_M, SMALL_PLANTS_M, TREES_M } from './scale.js';
 import { signsAround, signsOf } from './signs.js';
@@ -39,8 +40,10 @@ export function createLand(frame, { counted }, send) {
     const pieces = new Map(); // key -> { edges, things: until it is prepared, ground: all of it, squares, blocks: [{ …, key, up }], signs }
     const woods = new Map(); // key -> { edges, things: until they are planted }
     const known = createKnown(frame, PIECE_ZOOM);
+    const near = (x, y) => { const at = frame.toPlace(x, y); return known.near(at.lat, at.lon) ?? []; };
+    const clearOfWalls = (plants) => besideWalls(plants, (x, y, gap) => known.around('building', x, y, gap), (x, y) => isFree(near(x, y), x, y));
     const under = (lat, lon) => { const things = known.near(lat, lon); return things && thingsUnder(things, ...frame.toXY(lat, lon)); };
-    const strewn = { small: { reach: SMALL_PLANTS_M, plants: smallPlants, at: null }, ...(counted ? {} : { strewn: { reach: TREES_M, plants: strewnTrees, at: null } }) };
+    const strewn = { small: { reach: SMALL_PLANTS_M, plants: smallPlants, at: null }, ...(counted ? {} : { strewn: { reach: TREES_M, plants: (...where) => clearOfWalls(strewnTrees(...where)), at: null } }) };
     let here = [0, 0], jobs = [], stale = false, signsAt = null, shown = '[]';
 
     /** Whether a square or a block is to be built now; what is far behind is taken down. */
@@ -89,9 +92,8 @@ export function createLand(frame, { counted }, send) {
             jobs.push([away(wood.edges, here) + LATER.trees, () => {
                 const [x0, y0, x1, y1] = wood.edges;
                 // the overlap with the neighbour belongs to the neighbour
-                const near = (x, y) => { const at = frame.toPlace(x, y); return known.near(at.lat, at.lon); };
                 const own = countedTrees(wood.things, frame, near).filter(([x, y]) => x >= x0 && x < x1 && y >= y0 && y < y1);
-                for (const [name, plants] of grovesOf(besideWays(own, near))) send({ what: 'grove', key: `${key} ${name}`, spots: Float32Array.from(plants.flat()) });
+                for (const [name, plants] of grovesOf(clearOfWalls(besideWays(own, near)))) send({ what: 'grove', key: `${key} ${name}`, spots: Float32Array.from(plants.flat()) });
                 wood.things = null;
             }]);
         }
