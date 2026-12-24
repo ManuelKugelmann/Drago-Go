@@ -1,16 +1,22 @@
 // Lets live dragons that stand side by side play with each other now and then (games.js): the moving part.
 import { walkOf } from '../canvas.js';
-import { beatsOf, longOf, nextGame, pauseOf } from './games.js';
+import { extentsOf } from '../extents.js';
+import { LIVE } from '../painted/canvas.js';
+import { beatsOf, longOf, nearOf, nextGame, pauseOf } from './games.js';
 
-const SEEN = 0.8; // the painted dragon stands so high in its box, share of it (LIVE in painted/canvas.js)
 const TURNING = 250; // ms it takes to face the other way before it walks
 const AT_EACH_OTHER = 0.6; // how far to the side the other one is, for its eyes
 
 /** px a second it walks, as its feet go. */
-const paceOf = ({ friend, growth, node }) => { const { seconds, stride } = walkOf(friend, { mood: 'happy', growth }); return (stride * SEEN * node.clientHeight) / seconds; };
+const paceOf = ({ friend, growth, node }) => { const { seconds, stride } = walkOf(friend, { mood: 'happy', growth }); return (stride * LIVE.height * node.clientHeight) / seconds; };
+/** px from its middle to its snout or to the tip of its tail, whichever is farther: it turns round right beside the other one. */
+const reachOf = ({ reach, growth, node }) => { const { ahead, behind } = extentsOf(growth ?? 1); return reach ?? Math.max(ahead, behind) * LIVE.height * node.clientHeight; };
+/** A box may be shown larger or smaller than it is laid out: what is measured on the screen, in its own px. */
+const laidOut = ({ node }, seen) => seen * (node.offsetWidth / node.getBoundingClientRect().width || 1);
 
 /**
  * row() -> those who could play now: [{ live: of mountDragon or like it, node: its box, facing, pose, and friend, growth or pace: px a second }] from left to right, those that are well.
+ * growth (else a grown one) or reach: px from its middle to its snout: they come no nearer to each other than that, and run only where there is room for it.
  * They stand up for a game and are as before when it is over. Nothing happens with "reduce motion" or while the page is hidden.
  * -> { breakOff(): they stop at once and play again later, stop() }
  */
@@ -49,13 +55,15 @@ export function playTogether(row, chance = Math.random) {
 
     function begin() {
         timers = [];
-        const mates = calm.matches || document.hidden ? [] : row(), next = nextGame(mates.length, before, chance);
+        const mates = calm.matches || document.hidden ? [] : row();
+        const between = (a, b) => laidOut(a, middleOf(b) - middleOf(a)), free = (a, b) => nearOf([reachOf(a), reachOf(b)], between(a, b));
+        const next = nextGame(mates.length, before, chance, (left) => free(mates[left], mates[left + 1]));
         if (!next) return later(pauseOf(chance), begin);
         before = next;
         pair = next.pair.map((i) => mates[i]);
-        const far = middleOf(pair[1]) - middleOf(pair[0]);
+        const far = between(pair[0], pair[1]);
         pair.forEach((mate, who) => { mate.other = Math.sign(who ? -far : far); mate.at = 0; face(mate); });
-        const beats = beatsOf(next.game, Math.abs(far) / Math.min(...pair.map((mate) => mate.pace ?? paceOf(mate))));
+        const beats = beatsOf(next.game, Math.abs(far) / Math.min(...pair.map((mate) => mate.pace ?? paceOf(mate))), free(...pair));
         for (const { at, who, does } of beats) later(at, () => {
             const mate = pair[who];
             if (!mate) return;
