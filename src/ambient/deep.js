@@ -7,7 +7,7 @@ import { drawKind } from './kinds.js';
 
 const SHARP = 96; // px of a little picture: these things are soft
 const BEFORE = 0.95; // of the way to what is painted there: so it is before it, not in it
-const SHINES = ['lamp', 'star', 'firefly', 'dust', 'glint', 'flake']; // these only make brighter; the others are bodies that come and go by their size
+const SHINES = ['lamp', 'star', 'firefly', 'dust', 'glint', 'flake', 'spark', 'drop']; // these only make brighter; the others are bodies that come and go by their size
 
 const drawn = (kind, cell, tint) => {
     const canvas = document.createElement('canvas');

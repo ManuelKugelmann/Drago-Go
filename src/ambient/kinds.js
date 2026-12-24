@@ -1,7 +1,7 @@
 // The small things of the background, drawn by code: light without an edge, leaf, flake and bird with a lighter and a darker side.
 import { CELLS } from './timing.js';
 
-const LEAF = '#8a9c4e', DUST = '#fff2cf', BIRD = '#5d5560';
+const LEAF = '#8a9c4e', SPARK = '#ffb45e', DUST = '#fff2cf', BIRD = '#5d5560';
 
 /** A round light that runs out. stops: [share of the radius, how much of it] */
 function light(ctx, half, rgb, stops) {
@@ -58,6 +58,34 @@ const DRAW = {
         ray(ctx, half, half * 0.5, half * 0.05, 0);
     },
     flake: (ctx, half) => light(ctx, half, '248 252 255', [[0, 1], [0.45, 0.9], [0.75, 0.3], [1, 0]]),
+    spark(ctx, half, cell, tint = SPARK) {
+        const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(tint.slice(at, at + 2), 16));
+        light(ctx, half, `${r} ${g} ${b}`, [[0, 0.8], [0.25, 0.32], [0.6, 0.08], [1, 0]]);
+        ctx.fillStyle = '#fff0cf';
+        ctx.beginPath();
+        ctx.arc(half, half, half * 0.14, 0, 7);
+        ctx.fill();
+    },
+    // the drop, then the ring it leaves, seen at a slant
+    drop(ctx, half, cell) {
+        ctx.fillStyle = ctx.strokeStyle = '#e6f6ff';
+        ctx.beginPath();
+        if (cell === 0) {
+            ctx.moveTo(half, half * 0.62);
+            ctx.quadraticCurveTo(half * 1.16, half * 1.05, half, half * 1.14);
+            ctx.quadraticCurveTo(half * 0.84, half * 1.05, half, half * 0.62);
+            ctx.fill();
+            return;
+        }
+        for (const [far, much] of [[0.92, 0.9], [0.55, 0.45]]) {
+            ctx.globalAlpha = much;
+            ctx.lineWidth = half * 0.05;
+            ctx.beginPath();
+            ctx.ellipse(half, half, half * far, half * far * 0.3, 0, 0, 7);
+            ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+    },
     // it turns round its long axis: broad, narrow, its other side
     leaf(ctx, half, cell, tint = LEAF) {
         const broad = Math.cos((cell / CELLS.leaf) * Math.PI * 2), wide = half * (0.12 + 0.34 * Math.abs(broad));
