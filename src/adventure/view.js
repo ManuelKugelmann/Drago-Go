@@ -1,6 +1,6 @@
 // How a level is shown: at a slant in real depth (deep/deep.js), or flat from above (scene.js) where the device cannot do that.
 import { fidelity } from '../fidelity.js';
-import { stepDown } from '../scene3d/fitted.js';
+import { stepDown, stepsSoon } from '../scene3d/fitted.js';
 import { createPace, visit } from '../scene3d/pace.js';
 import { createDeep } from './deep/deep.js';
 import { createWalker } from './deep/walker.js';
@@ -50,7 +50,7 @@ export function leaveScene(scene) {
  * the last step did not help.
  */
 export function notePace(scene, gap) {
-    if (!scene.deep || !scene.pace.add(gap)) return;
+    if (!scene.deep || !scene.pace.add(gap, stepsSoon())) return;
     if (!stepDown()) { visit.tooSlow = true; leaveScene(scene); } else if (fidelity() === 'light') restWalker(scene);
     scene.refit();
 }

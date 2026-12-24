@@ -1,10 +1,13 @@
 // The size of a scene's canvas on the screen, remembered. Asking the page for it with every picture makes the browser
 // lay the whole page out each time. And the step of detail the scenes are at (fidelity.js): how many pixels they paint.
 import { LAST_DETAIL, detail, lower } from '../fidelity.js';
-import { nextStep, ratioAt } from './steps.js';
+import { hardlySeen, nextStep, ratioAt } from './steps.js';
 
 /** Pixels per CSS px a scene paints now. */
 export const sceneRatio = () => ratioAt(detail('scene'), window.devicePixelRatio);
+
+/** Is the next step down one that is hardly seen? Then a scene takes it sooner (pace.js). */
+export const stepsSoon = () => hardlySeen(detail('scene'), window.devicePixelRatio);
 
 /** The scenes cannot keep up: down to the next step that shows on this screen. -> false: there is none, the scene has to be shown flat */
 export function stepDown() {

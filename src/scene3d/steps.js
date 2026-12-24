@@ -17,3 +17,10 @@ export function nextStep(step, screen) {
     }
     return null;
 }
+const STILL_FINE = 1.5; // pixels per CSS px from which a picture still looks sharp at arm's length
+
+/** Is the next step down hardly seen on this screen: only fewer pixels, and still enough of them? Such a step is taken sooner (pace.js). */
+export function hardlySeen(step, screen) {
+    const next = nextStep(step, screen);
+    return next !== null && next < PLAIN_FROM && ratioAt(next, screen) >= STILL_FINE;
+}

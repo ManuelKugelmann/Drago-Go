@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SPELL_MS as RUN_MS } from '../src/map/quality.js';
-import { WARM_MS, createPace } from '../src/scene3d/pace.js';
+import { SOON_MS, WARM_MS, createPace } from '../src/scene3d/pace.js';
 
 /** Feeds the same gap for `ms` of time. -> after how many ms the pace said "too slow", or null. */
 function feed(pace, gap, ms) {
@@ -39,4 +39,12 @@ test('one slow run between good ones does not count, and a tab that was away is 
 test('a scene that stays slow is told so again, so that it can step down more than once', () => {
     const pace = createPace();
     assert.ok(Array.from({ length: 1500 }, () => pace.add(90)).filter(Boolean).length >= 2);
+});
+
+test('a step that is hardly seen is taken sooner: under about 40 pictures a second', () => {
+    const feedSoon = (gap) => { const pace = createPace(); for (let at = gap; at <= 60000; at += gap) if (pace.add(gap, true)) return at; return null; };
+    assert.equal(feedSoon(16.7), null);
+    assert.equal(feedSoon(24), null);
+    assert.ok(feedSoon(SOON_MS + 3) - WARM_MS < 2 * RUN_MS + 100);
+    assert.equal(feed(createPace(), SOON_MS + 3, 60000), null, 'a step that shows waits for a really slow phone');
 });

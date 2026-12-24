@@ -8,7 +8,7 @@ import { fidelity } from '../fidelity.js';
 import { watchSpeed } from '../speed.js';
 import { project, windowCamera } from '../scene3d/maths.js';
 import { formOfPicture } from '../scene3d/form.js';
-import { fitted, stepDown } from '../scene3d/fitted.js';
+import { fitted, stepDown, stepsSoon } from '../scene3d/fitted.js';
 import { createPace, visit } from '../scene3d/pace.js';
 import { createProps } from '../scene3d/props.js';
 import { breathing, ownGlow, seenFrom } from '../scene3d/glows.js';
@@ -155,7 +155,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             if (!stage || document.hidden) return;
             const gap = now - drawnAt;
             if (drawnAt) noteGap(gap);
-            if (drawnAt && pace.add(gap)) {
+            if (drawnAt && pace.add(gap, stepsSoon())) {
                 // step by step with fewer pixels; flat only where the last step did not help
                 if (!stepDown()) { visit.tooSlow = true; leave(); lost(); return; }
             }
