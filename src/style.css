@@ -32,6 +32,8 @@
     --frame-brick-pick: url(/art/kit/brick-pick.webp) 60 70 fill / 18px 21px / 2px;
     --frame-brick-good: url(/art/kit/brick-good.webp) 60 70 fill / 18px 21px / 2px;
     --frame-brick-dim: url(/art/kit/brick-dim.webp) 60 70 fill / 18px 21px / 2px;
+    --frame-gap: url(/art/kit/gap.webp) 60 70 fill / 18px 21px / 2px;
+    --frame-gap-pick: url(/art/kit/gap-pick.webp) 60 70 fill / 18px 21px / 2px;
     /* words on a painting that may be dark or bright: light with a dark rim */
     --rim: 0 1px 2px rgb(13 40 51 / 0.9), 0 0 8px rgb(13 40 51 / 0.7);
     /* the ground of a page: a painted meadow by day, paler so that dark words can stand on it */
