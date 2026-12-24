@@ -122,7 +122,7 @@ export function mountDrawn(container, dragon, options = {}) {
         }
         const ratio = screenRatio(quality > 0 ? LIVE_RATIO : 1);
         paint(prepare(canvas, width, height, ratio), d, view, width, height, ratio, { ground: !!current.ground });
-        current.onPaint?.(ms);
+        current.onPaint?.(ms, true);
         frame = requestAnimationFrame(tick);
     }
 

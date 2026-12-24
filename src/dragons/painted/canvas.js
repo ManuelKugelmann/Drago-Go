@@ -58,7 +58,7 @@ export function paintedImage(dragon, size, options = {}, onFail) {
     const tall = () => !options.compact && parts && (dragon.look?.stature || grownOn(dragon)); // may reach over the edge
     const paint = () => (tall() ? fitted(make, place.height * pixels, place.floor * pixels).figure : make(place.height * pixels))(
         canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { halo: !!options.compact, shadowed: !options.compact });
-    if (juvenileOf(options.growth) || recolours(dragon.look) || hasMarks(dragon.look) || dragon.look?.shape || dragon.look?.stature || dragon.look?.eyes || irisOf(dragon) || dragon.look?.wings || dragon.look?.wingShape || wornBy(dragon).length || grownOn(dragon) || finsOf(dragon) || backFinOf(dragon) || clawsOf(dragon) || tipOf(dragon)) stills.set(canvas, Promise.all([sheet.ready, partsOf(dragon), dressingOf(dragon, options.growth)]).then(([worked, ...found]) => { [parts, dressing] = found;
+    if (juvenileOf(options.growth) || recolours(dragon.look) || hasMarks(dragon.look) || dragon.look?.shape || dragon.look?.snout || dragon.look?.stature || dragon.look?.eyes || irisOf(dragon) || dragon.look?.wings || dragon.look?.wingShape || wornBy(dragon).length || grownOn(dragon) || finsOf(dragon) || backFinOf(dragon) || clawsOf(dragon) || tipOf(dragon)) stills.set(canvas, Promise.all([sheet.ready, partsOf(dragon), dressingOf(dragon, options.growth)]).then(([worked, ...found]) => { [parts, dressing] = found;
         if (!worked) return onFail(canvas);
         // the colours in two halves, then each layer of what grows on its head, then the picture: each is work enough for one turn
         inTurn(() => { prepareColours(dragon); });
@@ -179,7 +179,7 @@ export function mountPainted(container, dragon, options, onFail) {
         if (ratio !== sceneRatio()) layout(); // a step down in the middle of the scene
         const own = frameOf(motion), aside = Math.max(-1, Math.min(1, current.aside ?? 0)) * own.flip;
         // in a scene the place moves at every picture, a dragon that only breathes at every second one
-        if (current.onPaint && !anew && shown?.figure === figure && ms - shown.at < ALONE_GAP && !stirs(shown.frame, { ...own, aside })) { current.onPaint(ms); return 0; }
+        if (current.onPaint && !anew && shown?.figure === figure && ms - shown.at < ALONE_GAP && !stirs(shown.frame, { ...own, aside })) { current.onPaint(ms, false); return 0; }
         shown = { figure, at: ms, frame: { ...own, aside } };
         const wide = Math.round(width * ratio), tall = Math.round(height * ratio);
         if (canvas.width !== wide || canvas.height !== tall) { canvas.width = wide; canvas.height = tall; }
@@ -190,7 +190,7 @@ export function mountPainted(container, dragon, options, onFail) {
         figure(ctx, moment, wide / 2, LIVE.floor * tall, { ground: !!current.ground, lit });
         glows = mirrored(figure.glows, moment.flip);
         head = { x: figure.head.x / wide, y: figure.head.y / tall, size: figure.head.size / tall };
-        current.onPaint?.(ms);
+        current.onPaint?.(ms, true);
         return current.onPaint ? 0 : gap; // a scene moves with it, and asks for every picture of the screen itself
     }
     const loop = createLoop(tick, () => covered(canvas));
