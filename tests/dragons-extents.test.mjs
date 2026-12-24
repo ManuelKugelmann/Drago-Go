@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { extentsOf } from '../src/dragons/extents.js';
+import { readFileSync } from 'node:fs';
+import { RIGGED } from '../src/data/dragonArt.js';
+import { extentsOf, feetOf } from '../src/dragons/extents.js';
+import { stillFrame } from '../src/dragons/painted/motion.js';
+import { poseOf } from '../src/dragons/painted/rig/pose.js';
+import { moved } from '../src/dragons/painted/rig/skin.js';
 import { tallOf } from '../src/dragons/painted/body.js';
 
 test('the room a standing dragon takes grows with it and is about as high as it is drawn', () => {
@@ -18,4 +23,18 @@ test('lying it is longer and lower than standing, in the air it is widest', () =
         assert.ok(lie.long > 1.1 * stand.long && lie.tall < 0.7 * stand.tall && fly.wide > stand.wide && fly.long > stand.long);
     }
     assert.deepEqual(extentsOf(7), extentsOf(1));
+});
+
+test('a scene can ask where the feet stand: one on the floor line, the other beside it and hardly higher', () => {
+    for (const view of ['side', 'front', 'halfBack', 'back']) for (const growth of [0, 0.2, 0.5, 0.8, 1, 9]) {
+        const [near, far] = feetOf(growth, view);
+        assert.ok(near[1] === 0 && far[1] >= 0 && far[1] < 0.06 && near[0] < 0 && far[0] > 0 && far[0] - near[0] < 0.35, `${view} ${growth}`);
+    }
+});
+
+test('whatever its build, the sole of the near foot of a standing dragon stays where the painting stands', () => {
+    for (const species of RIGGED) for (const short of [48, 0, -60, -120]) {
+        const rig = JSON.parse(readFileSync(new URL(`../public/art/dragons/rig/${species}.json`, import.meta.url))), { body } = poseOf(rig, { ...stillFrame({}), short }), at = rig.joints.legs[0][1][0];
+        assert.ok(Math.abs(moved(body[1], [at, rig.box[3]])[1] - rig.box[3]) < 0.01, `${species} ${short}`);
+    }
 });

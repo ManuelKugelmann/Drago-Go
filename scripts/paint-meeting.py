@@ -1,14 +1,17 @@
 """Cards for the lands where a dragon is met, made from our own painted pieces: sandstone, sand and a cactus for the
-desert, dark rock with glowing cracks for the land of fire, a flat stone to stand on in the water.
-Writes public/art/encounter/{rock-sand,sand,cactus,rock-fire,spikes-fire,spikes-fire-slim,stone-flat}.webp.
+desert, dark rock with glowing cracks for the land of fire, a flat stone to stand on in the water, a berry bush in a wooden tub for the paving of the town.
+Writes public/art/encounter/{rock-sand,sand,cactus,rock-fire,spikes-fire,spikes-fire-slim,stone-flat,berry-tub}.webp.
 
 python scripts/paint-meeting.py
 """
+import math
 from pathlib import Path
 
 import cv2
 import numpy as np
 from PIL import Image
+
+from brush import Canvas, oval
 
 ART = Path(__file__).parent.parent / 'public/art'
 OUT = ART / 'encounter'
@@ -140,6 +143,30 @@ def flat_stone():
     return ramp(light.clip(0, 1), WET), alpha
 
 
+def berry_tub():
+    """The berry bush in a tub of staves with two hoops: on paving a bush needs its own earth."""
+    bush = Image.open(OUT / 'berry-bush.webp').convert('RGBA')
+    wide, foot, middle = bush.width, 350, bush.width / 2
+    canvas = Canvas(wide, foot + 4, 5)
+    top, half, low = 226, 104, 84  # the rim, half its width, and that of the foot
+    at = lambda angle, down: (middle + math.cos(angle) * (half + (low - half) * down), top + (foot - 14 - top) * down + math.sin(angle) * 17)
+    canvas.solid(oval(middle, top, half, 17), (74, 54, 40), 0.3, 0.1, 3)
+    edges = np.linspace(0, math.pi, 10)
+    for i, (a, b) in enumerate(zip(edges, edges[1:])):  # staves from the right to the left
+        light = 0.62 + 0.42 * (a + b) / 2 / math.pi
+        colour = tuple(round(c * light * canvas.rng.uniform(0.94, 1.05)) for c in (166, 122, 80))
+        canvas.solid([at(a, 0), at(b, 0), at(b, 1), at(a, 1)], colour, 0.25, 0.12, 2.6)
+        for share in canvas.rng.uniform(0.25, 0.75, 2):
+            canvas.line([at(a + (b - a) * share, 0.06), at(a + (b - a) * share, canvas.rng.uniform(0.5, 0.95))], 1.1, tuple(round(c * 0.72) for c in colour), 0.6)
+    for down in (0.24, 0.8):
+        canvas.bar([at(a, down) for a in np.linspace(0.12, math.pi - 0.12, 30)], 8, (92, 90, 92))
+    leaves = Image.new('RGBA', canvas.picture.size)
+    leaves.alpha_composite(bush)
+    canvas.picture.alpha_composite(leaves)
+    art = np.asarray(canvas.picture).astype(np.float32) / 255
+    save('berry-tub', art[..., :3], art[..., 3])
+
+
 if __name__ == '__main__':
     rock = read('encounter/rock')
     save('rock-sand', ramp(stretched(light_of(rock), rock[..., 3]), SANDSTONE), rock[..., 3])
@@ -151,3 +178,4 @@ if __name__ == '__main__':
     save('spikes-fire', *spikes)
     save('spikes-fire-slim', *middle_spikes(*spikes))
     save('stone-flat', *flat_stone())
+    berry_tub()

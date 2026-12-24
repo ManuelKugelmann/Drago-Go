@@ -11,7 +11,6 @@
 #   base-arch 3:2: a natural rock arch with stalactites and columns, its whole middle magenta
 #   base-rock 1:1: rounded brown boulders fitted together, a little moss
 #   base-hang 3:2 2 MP: hanging vines, moss and roots side by side on magenta
-#   base-far 3:2 2 MP: small floating islands and soft clouds without outlines on magenta
 # <old garden.webp>: the picture the garden had before; its colours are the measure for the new lawn (last in the repo at e57baa8, public/art/garden.webp)
 import sys
 from pathlib import Path
@@ -176,12 +175,6 @@ def home():
     save(ImageEnhance.Brightness(calm).enhance(0.92), 'base-rock', 80)
     for index, plant in enumerate(pieces(keyed(plate('base-hang')), gap=4, least=80), 1):
         save(fit(plant, height=min(420, plant.height)), f'base/hang-{index}')
-    far = keyed(plate('base-far'))
-    half = round(far.height * 0.5)
-    for index, islet in enumerate(pieces(far, (0, 0, far.width, half))[:2], 1):
-        hazy = Image.blend(islet.convert('RGB'), Image.new('RGB', islet.size, (178, 214, 232)), 0.42)
-        hazy.putalpha(islet.getchannel('A'))
-        save(fit(hazy, width=260), f'base/islet-{index}')
 
 
 for part in sys.argv[4:] or ['garden', 'home']:

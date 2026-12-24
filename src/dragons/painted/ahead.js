@@ -10,7 +10,7 @@ import { netOver } from './morph.js';
 const SKULL = 287; // px of the painting from crown to chin: as high as the painted heads from the side
 const BODY = 780; // px of the painting: a dragon from the feet to the horns
 const SEAT = { heads: [8, 46], quarter: [22, 46] }; // px of the painting from the top joint of the neck to the chin
-const SLIDE = 0.13; // so far the middle of the face goes for a full turn, share of the width of the skull; its edge stays
+const SLIDE = 0.1; // so far the middle of the face goes for a full turn, share of the width of the skull; its edge stays
 const NOD = 0.06;
 const TALL = 1.5; // the picture is so many times as high as wide: under the head it lies once more without eyes, half as large (scripts/cut-heads.py)
 const GAPE = 0.52, JAW = 0.92; // the widest gap, a share of the way to the chin; so much of that way gives room
@@ -38,7 +38,7 @@ export const tallIn = ({ skull: [, crown, chin], piece }) => ((BODY / SKULL) * (
 export const middleOf = (head, joint) => seatOf(head, joint)([head.skull[0], (head.skull[1] + head.skull[2]) / 2]);
 
 /** The face turns a little: its middle goes along, its edge stays. -> how much a place of the head goes along */
-export const goesAlong = ({ skull: [middle, crown, chin, wide] }, [u, v]) => Math.max(0, 1 - ((u - middle) / (0.5 * wide)) ** 2 - ((v - (crown + chin) / 2) / (0.5 * (chin - crown))) ** 2);
+export const goesAlong = ({ skull: [middle, crown, chin, wide] }, [u, v]) => Math.max(0, 1 - ((u - middle) / (0.5 * wide)) ** 2 - ((v - (crown + chin) / 2) / (0.5 * (chin - crown))) ** 2) ** 2;
 /** How far the middle goes. turn: [x, y], -1..1 */
 export const wayOfFace = ({ skull: [, crown, chin, wide] }, [x, y]) => [x * SLIDE * wide, y * NOD * (chin - crown)];
 export function turnedFace(head, turn) {

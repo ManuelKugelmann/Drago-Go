@@ -4,27 +4,12 @@ import assert from 'node:assert/strict';
 import { PLACES, STAGE } from '../src/data/meetings.js';
 import { EXTENTS } from '../src/data/extents.js';
 import { extentsOf } from '../src/dragons/extents.js';
-import { bodyOf, dragonBody, feetOf, roleOf, roomFor, wayRound, wishedOf } from '../src/encounter/room.js';
+import { bodyOf, dragonBody, feetOf, roleOf, wayRound } from '../src/encounter/room.js';
 import { hopAlong, hopAt, pieceOf, secondsAlong } from '../src/encounter/way.js';
 import { facingOn } from '../src/scene3d/facing.js';
 import { gap, gapBetween } from '../src/space/gap.js';
 import { box, posed } from '../src/space/solids.js';
-
-// width by height of the pictures in public/art/ (a test loads no pictures)
-const SHAPE = { 'adventure/snow-bush': 1, 'adventure/snow-fir': 1, 'adventure/snow-rock': 1, 'encounter/berry-bush': 350 / 261, 'encounter/bush': 344 / 241, 'encounter/cactus': 231 / 460, 'encounter/cloud-high': 330 / 300, 'encounter/cloud-wide': 384 / 226, 'encounter/flowers': 348 / 259, 'encounter/grass': 363 / 340, 'encounter/haystack': 401 / 320, 'encounter/reeds': 306 / 399, 'encounter/rock': 329 / 285, 'encounter/rock-fire': 329 / 285, 'encounter/rock-sand': 329 / 285, 'encounter/sand': 384 / 225, 'encounter/spikes-fire': 384 / 286, 'encounter/spikes-fire-slim': 245 / 286, 'encounter/well': 320 / 330, 'garden/plant-1': 283 / 420, 'garden/plant-2': 257 / 420, 'garden/plant-3': 327 / 420, 'garden/plant-4': 388 / 420, 'sprites/fence': 1, 'sprites/tree-apple': 1, 'sprites/tree-blossom': 1, 'sprites/tree-fir': 1, 'sprites/tree-linden': 1, 'sprites/tree-oak': 1, 'sprites/tree-poplar': 1, 'sprites/tree-spruce': 1 };
-const TALL = 2, GROWN = dragonBody(extentsOf(1), TALL), WINDOWS = { phone: { left: -1.8, right: 1.8 }, wide: { left: -5.5, right: 5.5 } }, PAINTED = 7;
-
-function stand(id, window, deep) {
-    const place = PLACES[id], lists = { hides: place.hides, cards: place.cards, flat: deep ? [] : place.flat };
-    const things = Object.entries(lists).flatMap(([list, cards]) => cards.map((card) => {
-        const wide = card.height * SHAPE[card.art];
-        return { art: card.art, role: roleOf(card, list), x: wishedOf(card, wide, window, PAINTED, STAGE.eye[2]), z: card.z, wide, tall: card.height };
-    }));
-    const stones = (place.stones ?? []).map((stone) => box([stone.x, 0, stone.z], [stone.wide, 0.3, 0.9]));
-    const feet = [[0, 0, 0], STAGE.far].flatMap((at) => posed(feetOf(TALL), [at[0], stones.length ? 0.3 : 0, at[2]]));
-    const room = roomFor(things, [...stones, ...feet], GROWN);
-    return { things, fixed: [...stones, ...feet], ...room, solids: [...stones, ...feet, ...room.bodies] };
-}
+import { GROWN, SHAPE, WINDOWS, stand } from './meeting-rooms.mjs';
 
 test('every picture of a meeting place has its extent, and every card its role', async () => {
     const { BLOOMS } = await import('../src/data/meetings.js');
@@ -65,6 +50,19 @@ test('a hide moves little, and behind each the whole dragon finds room, sideways
             assert.ok(gapBetween(posed(GROWN, hiding[n], thing.x < 0 ? 0 : Math.PI), solids) >= -1e-9, `${id}: the dragon stands in something behind ${thing.art}`);
             assert.ok(hiding[n][2] < spot.z && hiding[n][2] > spot.z - 1.6 && Math.abs(hiding[n][0] - spot.x) < 1.2, `${id}: it hides behind ${thing.art}, not somewhere else`);
             assert.ok(Math.abs(hiding[n][0]) < Math.abs(spot.x), `${id}: it peeps out towards the middle`);
+        });
+    }
+});
+
+test('a dragon too small to peep over its hide looks out at the hide\'s side, and still stands in nothing', () => {
+    for (const growth of [0, 0.5, 1]) for (const id of Object.keys(PLACES)) {
+        const body = dragonBody(extentsOf(growth), 2), [whole] = body, snout = whole.at[0] + whole.half[0], high = whole.half[1] * 2;
+        const { things, spots, solids, hiding } = stand(id, WINDOWS.phone, true, body), hides = things.map((thing, n) => [thing, spots[n]]).filter(([thing]) => thing.role === 'hide');
+        hides.forEach(([thing, spot], n) => {
+            const shows = Math.abs(spot.x) - Math.abs(hiding[n][0]) + snout - thing.wide / 2;
+            if (high < thing.tall + 0.1) assert.ok(shows > 0.3 && shows < 0.5, `${id}, growth ${growth}: behind ${thing.art} its snout shows by ${shows.toFixed(2)}`);
+            assert.ok(gapBetween(posed(body, hiding[n], thing.x < 0 ? 0 : Math.PI), solids) >= -1e-9, `${id}, growth ${growth}: it stands in something behind ${thing.art}`);
+            assert.ok(hiding[n][2] < spot.z && hiding[n][2] > spot.z - 1.6, `${id}, growth ${growth}: it hides behind ${thing.art}, not somewhere else`);
         });
     }
 });
@@ -123,7 +121,7 @@ test('on paving nothing large grows: a tuft in a joint stays, and the hide the h
     const town = PLACES.town, left = (ground) => ['hides', 'cards', 'flat'].flatMap((list) => town[list].filter((card) => growsThere(card, list, ground)).map((card) => card.art));
     assert.equal(town.ground, 'paved');
     for (const [id, place] of Object.entries(PLACES)) { const feet = place.cards.filter((card) => roleOf(card, 'cards') === 'feet'); assert.ok(!feet.length || feet.some((card) => growsThere(card, 'cards', 'paved')), `${id}: one thing by the feet stays, also on paving`); }
-    assert.deepEqual(left('paved'), ['encounter/well', 'encounter/berry-bush', 'encounter/grass', 'sprites/fence']);
+    assert.deepEqual(left('paved'), ['encounter/well', 'encounter/berry-tub', 'encounter/grass', 'sprites/fence']);
     assert.deepEqual(left('path'), left('paved'));
     assert.equal(left('grass').length, 6, 'on grass all of it stands');
     assert.equal(left(undefined).length, 6);

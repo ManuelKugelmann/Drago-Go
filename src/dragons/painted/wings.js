@@ -53,7 +53,7 @@ export function wingShift([x, y], view, size, narrowed = 1, flat = 1) {
     const width = Math.min(1, size) * (view === 'halfBack' ? narrowed : 1);
     if (size * flat === 1 && width === 1) return [0, 0];
     const middle = view === 'halfBack' ? -0.04 : 0, out = x - middle, away = Math.abs(out), side = out < 0 ? -1 : 1;
-    const open = ramp(away, 0.15, 0.4), high = 0.71 + 0.25 * ramp(away, 0.24, 0.5); // beside the body only between arm and ear, further out all there is
+    const open = ramp(away, 0.15, 0.4), high = view === 'halfBack' ? 0.71 + 0.25 * ramp(away, 0.24, 0.5) : 0.66 + 0.3 * ramp(away, 0.2, 0.55); // the cheeks are no wings: beside the body only between arm and ear, further out all there is
     const here = ramp(away, BACK, BACK + 0.09) * ramp(y, 0.55 - 0.45 * open, 0.63 - 0.2 * open) * (1 - ramp(y, high, high + 0.15));
     // half from behind the tail is raised beside the right wing, which has room only upwards
     const crowded = view === 'halfBack' && side > 0 ? 1 - ramp(out, 0.24, 0.38) : 1, wide = view === 'halfBack' && side > 0 ? 0.3 : 1;

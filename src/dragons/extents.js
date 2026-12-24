@@ -24,3 +24,21 @@ export function extentsOf(growth = 1, pose = 'stand') {
     const age = Math.min(1, Math.max(0, growth)), all = POSES[pose], ahead = at(all.ahead, age), behind = at(all.behind, age);
     return { ahead, behind, long: ahead + behind, wide: at(all.wide, age), rump: at(RUMP, age), tall: at(all.tall, age) };
 }
+
+// Where the feet of a standing dragon touch the ground, in heights of a grown one: [right of the middle of its picture, up]; the far foot is painted a little higher,
+// as one sees it from slightly above. The lowest of them is on the floor line of every picture (SQUARE.floor, COMPACT.floor, COMPACT_BACK.floor and LIVE.floor in painted/canvas.js), whatever its kind, build and age.
+const FEET = {
+    side: { near: [-0.06, -0.08, -0.08], far: [0.125, 0.17, 0.17], up: 0.035 },
+    front: { near: [-0.1, -0.12, -0.13], far: [0.11, 0.13, 0.13], up: 0 },
+    halfBack: { near: [-0.11, -0.15, -0.15], far: [0.08, 0.07, 0.06], up: 0 },
+    back: { near: [-0.11, -0.13, -0.13], far: [0.07, 0.095, 0.08], up: 0 },
+};
+const GROWN = [0, 0.5, 1];
+/** From behind the tip of the tail hangs so far below the feet, at the most. */
+export const TAIL_BELOW = 0.115;
+
+/** growth: 0..1, view: 'side', 'front', 'halfBack' or 'back' -> [[x, up], [x, up]], the lowest one first */
+export function feetOf(growth = 1, view = 'side') {
+    const age = Math.min(1, Math.max(0, growth)), i = age < 0.5 ? 0 : 1, share = (age - GROWN[i]) / 0.5, { near, far, up } = FEET[view], between = (all) => all[i] + share * (all[i + 1] - all[i]);
+    return [[between(near), 0], [between(far), up]];
+}

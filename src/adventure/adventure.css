@@ -95,8 +95,8 @@
 .adventure-talk p {
     position: relative;
     margin: 0;
-    padding: 8px 14px 10px;
-    border: 3px solid #3a2418;
+    padding: calc(11px - var(--line)) calc(17px - var(--line)) calc(13px - var(--line)); /* as large as with the thick line it had */
+    border: var(--line) solid var(--edge);
     border-radius: 20px;
     background: #fffaf0;
     color: #3a2418;
@@ -107,12 +107,12 @@
 .adventure-talk p::after {
     content: '';
     position: absolute;
-    left: calc(var(--tip, 50%) - 10px);
-    top: -10px;
+    left: calc(var(--tip, 50%) - 7.75px - var(--line));
+    top: calc(-7px - var(--line));
     width: 14px;
     height: 14px;
-    border: solid #3a2418;
-    border-width: 3px 0 0 3px;
+    border: solid var(--edge);
+    border-width: var(--line) 0 0 var(--line);
     background: #fffaf0;
     rotate: 45deg;
 }
