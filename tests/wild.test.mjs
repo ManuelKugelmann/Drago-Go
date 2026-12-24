@@ -12,6 +12,7 @@ import { baseFor, grownFor } from '../src/dragons/painted/heads/place.js';
 import { GROWN } from '../src/data/dragonHeads.js';
 import { backFinsFor } from '../src/dragons/painted/backs/place.js';
 import { clawsFor } from '../src/dragons/painted/claws/place.js';
+import { irisesFor } from '../src/dragons/painted/irises/place.js';
 import { finsFor } from '../src/dragons/painted/fins/place.js';
 import { tipsFor } from '../src/dragons/painted/tails/place.js';
 import { EYE_SHAPES } from '../src/data/dragonEyeShapes.js';
@@ -87,8 +88,8 @@ test('one wild dragon in five has a marking that suits its kind, by a choice of 
         assert.ok(Math.abs(found.length / seeds.length - 0.2) < 0.03, id);
         assert.deepEqual([...new Set(found)].sort(), marksFor(paintingOf(id)).sort(), id);
     }
-    // as they were before there were markings, other heads, statures, eyes, tails and fins, on the cheeks and on the back, and claws
-    assert.deepEqual(BEFORE.map(([seed, id]) => { const { marks, wingShape, horns, stature, eyes, tail, fins, back, claws, ...rest } = wildLook(seed, id) ?? {}; return horns === 'big' ? { ...rest, horns } : rest; }), BEFORE.map(([, , look]) => look));
+    // as they were before there were markings, other heads, statures, eyes, tails and fins, on the cheeks and on the back, claws and light eyes
+    assert.deepEqual(BEFORE.map(([seed, id]) => { const { marks, wingShape, horns, stature, eyes, tail, fins, back, claws, iris, ...rest } = wildLook(seed, id) ?? {}; return horns === 'big' ? { ...rest, horns } : rest; }), BEFORE.map(([, , look]) => look));
 });
 
 test('most of those without a set of horns have the head their kind starts from, but long painted horns stay', () => {
@@ -125,6 +126,14 @@ test('three in ten have other claws, of the water dragons half and mostly webbed
         assert.ok(Math.abs(all.length / seeds.length - wanted) < 0.05, id);
         if (wanted) assert.ok(Math.abs(all.filter((name) => name === 'webbed').length / all.length - (swims ? 0.75 : 0)) < 0.1, id);
         assert.ok(!(swims && all.includes('hooves')), id);
+    }
+});
+
+test('two in ten have light eyes, all colours as often', () => {
+    for (const { id } of SPECIES) {
+        const all = seeds.map((seed) => wildLook(seed, id)?.iris).filter(Boolean), names = irisesFor(paintingOf(id));
+        assert.ok(Math.abs(all.length / seeds.length - 0.2) < 0.03, id);
+        for (const name of names) assert.ok(Math.abs(all.filter((one) => one === name).length / all.length - 1 / names.length) < 0.1, `${id} ${name}`);
     }
 });
 

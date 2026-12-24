@@ -2,6 +2,8 @@
 // copies the finished picture from the shared canvas (tool.js).
 import { swell } from '../body.js';
 import { lidsOf } from '../eyes.js';
+import { paintIris } from '../irises/draw.js';
+import { netOnIris } from '../irises/place.js';
 import { gapeOf, roomForJaw } from '../mouth.js';
 import { tintOn } from '../worn.js';
 import { placesOf } from '../shape.js';
@@ -68,11 +70,11 @@ function loadNets(tool, sheet) {
  * body: of body.js. mouth: where its corner lies (src/data/dragonFaces.js), for the looks of the mood; line: along which it opens (src/data/dragonMouths.js).
  * spots: of shape.js, spotAt: (name) -> where that spot is in the painting, cell: px of the painting per cell of the sheet.
  * ahead: of createHeadAhead (ahead.js), the head it shows while frame.ahead.
- * lids: of lidsOf (eyes.js), the shape of its eyes.
+ * lids: of lidsOf (eyes.js), the shape of its eyes. iris: of irisOf (irises/), far: where the iris of its far eye lies, px of the painting; null: as painted.
  * worn: [{ image, grows, tail, behind, points, uv, triangles }], what grows and lies on its head or at its tail (worn.js), points: px of the painting.
  * -> { canvas, side, floor, high } the picture (its upper left square of that side), how far down in it the feet stand, in the middle, and how far up from there it reaches; null without WebGL
  */
-export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over, body = { belly: 0, head: 0, short: 0, wings: 1 }, mouth = null, line = null, spots = [], spotAt, cell, worn = [], lids = lidsOf(null), ahead = null } = {}) {
+export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over, body = { belly: 0, head: 0, short: 0, wings: 1 }, mouth = null, line = null, spots = [], spotAt, cell, worn = [], lids = lidsOf(null), iris = null, ahead = null } = {}) {
     const tool = drawer();
     if (!tool) return null;
     const { gl, canvas, uniform } = tool, { rig } = sheet, { texture, parts, speaks } = tool.nets.get(sheet.species, () => loadNets(tool, sheet)), [left, top, right, bottom] = rig.box;
@@ -148,11 +150,19 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
         if (all.length) begin();
     };
     dressed(true, true);
+    // the light iris at one place of the painting; right, down: how far the eye has moved
+    const light = (at, right, down) => {
+        const { shares, triangles } = netOnIris(at);
+        const placed = inRow(shares, ([x, y]) => { const deep = depthAt([x, y], rig.face), spot = swell(moved(pose.head, [x + right + pose.face[0] * deep, y + down + pose.face[1] * deep]), places), [px, py] = warp ? warp(spot) : spot; return [px - middleX, py - bottom]; });
+        paintIris(tool, iris, at, mood, { at: placed, seen: shares, triangles, zoom, tint, show });
+        begin();
+    };
     const other = frame.ahead ? ahead : null; // another head than the painted one
     if (!other) {
         dressed(true);
         paint('ball', onHead());
         paint('iris', onHead(dx, dy));
+        if (iris) light([...rig.eye.at, ...rig.eye.size], dx, dy); // over it, behind the lids as well
     }
     const open = !other && line && frame.mouth > 0.01, torso = open ? speaks(line) : parts.body;
     if (open) openJaw(tool, { eye: torso.eye, gape: gapeOf(line, frame.mouth), line: line.slice(2) });
@@ -167,6 +177,7 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
         other(tool, (point) => { const spot = swell(moved(pose.head, point), places), [px, py] = warp ? warp(spot) : spot; reached(py); return [px - middleX, py - bottom]; }, frame, { zoom, tint, show });
         begin();
     } else {
+        for (const at of iris?.far ?? []) light(at, 0, 0);
         const shut = Math.max(frame.lid, lids.lid);
         if (shut > 0.02) paint('lid', onHead(), { shut });
         if (frame.lid > 0.5 && parts.farLid) paint('farLid', onHead());

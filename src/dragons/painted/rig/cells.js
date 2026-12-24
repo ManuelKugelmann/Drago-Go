@@ -4,6 +4,8 @@ import { SHEET } from '../../../data/dragonArt.js';
 import { swell } from '../body.js';
 import { blendOf, fieldsBetween, netOver } from '../morph.js';
 import { gapeOf } from '../mouth.js';
+import { paintIris } from '../irises/draw.js';
+import { netOnIris } from '../irises/place.js';
 import { eyeNets, lidAt, seenThrough, turnSeated } from '../seated.js';
 import { placesOf } from '../shape.js';
 import { foldedOf, wingPlaces } from '../wings.js';
@@ -21,7 +23,7 @@ const NEARER = { head: 0.014, reach: 0.22 }; // the head goes against the way of
 
 /**
  * parts: { image, rig }, image: the sheet, boxes and points: of the species, bend: (share of width, share of height, frame, cell) -> [dx, dy] as shares of the figure.
- * own: { body, mouth, line, spots, dressed } as for drawRig; seated: [eye, line] of the mouth in the sitting picture; eyes: where its eyes are there (data/dragonSeatedEyes.js); lids: of lidsOf (eyes.js); dressed: of dressingOf (sheets.js), what grows and lies on its head.
+ * own: { body, mouth, line, spots, dressed } as for drawRig; seated: [eye, line] of the mouth in the sitting picture; eyes: where its eyes are there (data/dragonSeatedEyes.js); lids: of lidsOf (eyes.js); iris: of irisOf (irises/); dressed: of dressingOf (sheets.js), what grows and lies on its head.
  * -> draw(frame, size, tint) with size: px per cell, for a pose or the way between two; it gives the same as drawRig, null without WebGL
  */
 export function createMorph(parts, image, boxes, points, bend, own) {
@@ -70,7 +72,8 @@ export function createMorph(parts, image, boxes, points, bend, own) {
         return { ...one, points: at, shares: spots.map(([x, y]) => [(x - l) / (r - l), (y - t) / (b - t)]), ways: field ? at.map(field) : null };
     }
 
-    const eyes = own.eyes?.map(eyeNets);
+    const eyes = own.eyes?.map((box, i) => ({ ...eyeNets(box), iris: own.iris?.eyes.sit[i] }));
+    const stay = (irises = []) => irises.map((iris) => ({ iris, look: netOnIris(iris) })), still = own.iris ? { hungry: stay(own.iris.eyes.hungry), sit: stay(own.iris.eyes.sitFar) } : {}; // the eyes that do not move
 
     // Where its markings hang in the sheet.
     function marksIn(cell, index) {
@@ -78,11 +81,18 @@ export function createMorph(parts, image, boxes, points, bend, own) {
         return { u: ((index % SHEET.columns) + x) / SHEET.columns, v: (Math.floor(index / SHEET.columns) + y) / SHEET.rows, wide: SHEET.columns / unit, tall: SHEET.rows / unit, turn: turnOf(points, cell) };
     }
 
+    // The light iris over the painted one (irises/).
+    function light({ iris, look: { shares, triangles } }, seen, { mood }, { placed, cell, net, zoom, tint, show, tool }) {
+        if (iris) paintIris(tool, own.iris, iris, mood, { at: placed(bentLike({ points: shares }, cell, net.field)), seen, triangles, zoom, tint, show });
+    }
+
     // Its iris goes where it looks, its lid comes down.
     function paintEye(eye, frame, { placed, cell, index, net, zoom, tint, show, tool }) {
         const inSheet = (all) => Float32Array.from(all.flatMap(([u, v]) => [((index % SHEET.columns) + u) / SHEET.columns, (Math.floor(index / SHEET.columns) + v) / SHEET.rows]));
         const lay = (shares, from, triangles) => paintNet(tool, image, { at: placed(bentLike({ points: shares }, cell, net.field)), uv: inSheet(from), triangles, zoom, tint, show });
-        lay(eye.look.shares, seenThrough(eye, frame.gaze.eye), eye.look.triangles);
+        const seen = seenThrough(eye, frame.gaze.eye);
+        lay(eye.look.shares, seen, eye.look.triangles);
+        light(eye, seen, frame, { placed, cell, net, zoom, tint, show, tool });
         const { lid, slant } = own.lids, shut = Math.max(frame.lid, lid);
         if (shut > 0.02) { const { at, from } = lidAt(eye, shut, shut < 0.9 ? slant : 0); lay(at, from, eye.lid.triangles); }
     }
@@ -105,6 +115,7 @@ export function createMorph(parts, image, boxes, points, bend, own) {
         dressed(true);
         paintNet(tool, image, { at: placed(net), uv: net.uv, feet: [((index % SHEET.columns) + (l + r) / 2) / SHEET.columns, (Math.floor(index / SHEET.columns) + b) / SHEET.rows], triangles: net.triangles, zoom, tint, show, marks: tint.marks ? marksIn(cell, index) : null, jaw: cell === 'sit' && frame.mouth > 0.01 ? jawOf(index, own.seated, frame.mouth) : null });
         if (living) for (const eye of eyes) paintEye(eye, frame, { placed, cell, index, net, zoom, tint, show, tool });
+        for (const eye of still[cell] ?? []) light(eye, eye.look.shares, frame, { placed, cell, net, zoom, tint, show, tool });
         dressed(false);
     }
 
