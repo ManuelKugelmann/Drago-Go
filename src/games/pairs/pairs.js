@@ -9,7 +9,7 @@ import { columnsFor, isPair, newBoard, rating } from './rules.js';
 const LOOK = 1300; // ms to read two cards that do not belong together
 const TURNED = 200; // ms a stone takes to turn over (pairs.css)
 
-export const options = { grows: true };
+export const options = { grows: true, strips: true };
 
 export function start(stage, { friend, grade, random, say, nod, watch, finish, teach }) {
     let first = null; // the card turned first in this turn

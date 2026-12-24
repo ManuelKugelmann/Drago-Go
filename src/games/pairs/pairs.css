@@ -76,7 +76,20 @@
     .game .pairs-card { min-height: 45px; }
 }
 
-/* held sideways (shell.css) */
+/* held sideways (strips in shell.css): the rule beside the dragon's bubble, the stones in two long rows over the whole
+   width, the count as a line below them */
 @media (min-width: 560px) and (max-height: 480px) {
-    .game .pairs-card { min-height: min(84px, calc((var(--game-high) - 24px) / 4)); }
+    .game-strips > .game-stage > .pairs-rule { grid-area: 1 / 2; align-self: center; display: block; }
+    .game-strips > .game-stage > .pairs-count { grid-area: 6 / 1 / 7 / -1; display: block; height: 22px; line-height: 22px; white-space: nowrap; }
+    .game-strips > .game-stage > .pairs {
+        grid-area: 2 / 1 / 6 / -1;
+        align-self: stretch;
+        display: grid;
+        box-sizing: border-box;
+        padding: 0 8px; /* the page reaches 8 px beyond the stones */
+        grid-template-columns: repeat(calc(var(--columns) * 2), 1fr);
+        grid-template-rows: repeat(2, minmax(48px, 84px));
+        align-content: center;
+    }
+    .game .pairs-card { min-height: 0; }
 }

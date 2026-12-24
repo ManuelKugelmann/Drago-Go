@@ -105,3 +105,13 @@
     .lovers-stones { gap: 8px; }
     .lovers-stone { min-height: 56px; }
 }
+
+/* held sideways (strips in shell.css): the heart with the target beside the dragon's bubble, a little smaller; the stones
+   in two long rows over the whole width; what did not fit is counted in a line below them */
+@media (min-width: 560px) and (max-height: 480px) {
+    .game-strips:has(.lovers) { --head-high: 72px; }
+    .lovers-heart { grid-area: 1 / 2; align-self: center; zoom: 0.7; }
+    .lovers-stones { grid-area: 2 / 1 / 6 / -1; align-self: center; max-width: 640px; grid-template-columns: repeat(6, 1fr); }
+    .lovers-stone { min-height: 64px; }
+    .lovers-misses { grid-area: 6 / 1 / 7 / -1; height: 22px; min-height: 0; margin: 0; line-height: 22px; white-space: nowrap; }
+}
