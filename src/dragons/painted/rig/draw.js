@@ -3,17 +3,18 @@
 import { swell } from '../body.js';
 import { lidsOf } from '../eyes.js';
 import { paintIris } from '../irises/draw.js';
-import { netOnIris } from '../irises/place.js';
+import { inIris, netOnIris } from '../irises/place.js';
 import { gapeOf, roomForJaw } from '../mouth.js';
 import { tintOn } from '../worn.js';
 import { placesOf } from '../shape.js';
 import { axisOf, shaped } from '../wings.js';
-import { depthAt, poseOf, wingPoint } from './pose.js';
+import { bendOf, depthAt, poseOf } from './pose.js';
 import { headAt } from './light.js';
-import { followOf, follows, inRow, moved } from './skin.js';
+import { followRow, layOf, moveRow, swellRow, wingRow } from './rows.js';
+import { followOf, moved } from './skin.js';
 import { form } from './relief.js';
 import { mark } from './marks.js';
-import { clean, drawer, dress, FOOT, openJaw, paintNet, textureOf } from './tool.js';
+import { clean, drawer, dress, FOOT, openJaw, paintNet, SWELLS, tellSwells, textureOf } from './tool.js';
 
 const FAR = [0.76, 0.79, 0.87], LIT = [1, 1, 1]; // wing and arm on the far side lie in cool shade: darker, and their colours stronger
 const BELLY_REACH = 215; // px of the painting
@@ -40,7 +41,7 @@ function gridOf({ at: [left, top], size: [wide, tall] }, cells) {
 function loadNets(tool, sheet) {
     const { gl } = tool, { image, rig } = sheet, [sheetWide, sheetTall] = rig.size;
     const texture = textureOf(gl, image);
-    const parts = {};
+    const parts = {}, headBone = 1 + rig.legs + rig.joints.neck.length - 1;
     const load = (name, part, { points, triangles }) => {
         const { near, arm } = rig.joints, aside = name === 'arm' ? [near[0] - arm[0][0], near[1] - arm[0][1]] : [0, 0]; // it is painted elsewhere than it sits
         const [u, v, wide, tall] = part.from, uvs = new Float32Array(points.length * 2);
@@ -48,8 +49,10 @@ function loadNets(tool, sheet) {
             uvs[i * 2] = (u + ((x - part.at[0]) / part.size[0]) * wide) / sheetWide;
             uvs[i * 2 + 1] = (v + ((y - part.at[1]) / part.size[1]) * tall) / sheetTall;
         });
-        const made = { points, count: triangles.length, follow: part.follow, values: new Float32Array(points.length * 2), at: gl.createBuffer(), uv: gl.createBuffer(), order: gl.createBuffer(),
-            depth: name === 'arm' || name === 'wing' ? null : points.map((point) => depthAt(point, rig.face)), lid: [u / sheetWide, v / sheetTall, wide / sheetWide, tall / sheetTall],
+        const depth = name === 'arm' || name === 'wing' ? null : points.map((point) => depthAt(point, rig.face)); // of the body only as much as follows its head
+        const deep = name === 'body' ? depth.map((much, i) => much * (part.follow[i].find((_, at, all) => at % 2 && all[at - 1] === headBone) ?? 0)) : depth;
+        const made = { points, count: triangles.length, lay: layOf(points, { deep, follow: part.follow }), at: gl.createBuffer(), uv: gl.createBuffer(), order: gl.createBuffer(),
+            lid: [u / sheetWide, v / sheetTall, wide / sheetWide, tall / sheetTall],
             feet: [(u + (((rig.box[0] + rig.box[2]) / 2 - aside[0] - part.at[0]) / part.size[0]) * wide) / sheetWide, (v + ((rig.box[3] - aside[1] - part.at[1]) / part.size[1]) * tall) / sheetTall],
             eye: [(u + ((rig.eye.at[0] - part.at[0]) / part.size[0]) * wide) / sheetWide, (v + ((rig.eye.at[1] - part.at[1]) / part.size[1]) * tall) / sheetTall, (sheetWide * part.size[0]) / wide, (sheetTall * part.size[1]) / tall] };
         gl.bindBuffer(gl.ARRAY_BUFFER, made.uv);
@@ -62,6 +65,26 @@ function loadNets(tool, sheet) {
     const { body } = rig.parts;
     // parts.jaw: the body with room for its jaw, made when it first opens its mouth
     return { texture, parts, speaks: (line) => parts.jaw ??= load('body', body, { points: roomForJaw(body.points, body.triangles, rig.eye.at, line), triangles: body.triangles }) };
+}
+
+const PAINTED = {}; // the wing as it was painted
+/** A wing of this shape, ready for wingRow; each shape once. */
+function wingLay(part, root, shape) {
+    const lays = part.lays ??= new Map(), key = shape ?? PAINTED;
+    if (!lays.has(key)) {
+        const reach = Math.max(...part.points.map(([x, y]) => Math.hypot(x - root[0], y - root[1]))), points = shape ? part.points.map((point) => shaped(point, root, axisOf(part.points, root), shape)) : part.points;
+        lays.set(key, layOf(points, { deep: points.map((point) => bendOf(point, root, reach)) }));
+    }
+    return lays.get(key);
+}
+
+const irises = new WeakMap(); // where an iris lies -> its net
+function irisLay(at, face) {
+    if (!irises.has(at)) {
+        const { shares, triangles } = netOnIris(at);
+        irises.set(at, { lay: layOf(shares, { deep: shares.map((point) => depthAt(point, face)) }), uv: inIris(shares, at), triangles });
+    }
+    return irises.get(at);
 }
 
 const netsOf = (tool, sheet) => tool.nets.get(sheet.species, () => loadNets(tool, sheet));
@@ -79,9 +102,9 @@ export function rigReady(sheet) {
  * ahead: of createHeadAhead (ahead.js), the head it shows while frame.ahead.
  * lids: of lidsOf (eyes.js), the shape of its eyes. iris: of irisOf (irises/), far: where the iris of its far eye lies, px of the painting; null: as painted.
  * worn: [{ image, grows, tail, behind, points, uv, triangles }], what grows and lies on its head or at its tail (worn.js), points: px of the painting.
- * -> { canvas, side, floor, high } the picture (its upper left square of that side), how far down in it the feet stand, in the middle, and how far up from there it reaches; null without WebGL
+ * -> { canvas, side, floor, high } the picture (its upper left square of that side), how far down in it the feet stand, in the middle, and, if measured, how far up from there it reaches; null without WebGL
  */
-export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over, body = { belly: 0, head: 0, short: 0, wings: 1 }, mouth = null, line = null, spots = [], snout = [], spotAt, cell, worn = [], lids = lidsOf(null), iris = null, ahead = null } = {}) {
+export function drawRig(sheet, frame, scale, tint, { warp = null, measured = false, show = 1, over, body = { belly: 0, head: 0, short: 0, wings: 1 }, mouth = null, line = null, spots = [], snout = [], spotAt, cell, worn = [], lids = lidsOf(null), iris = null, ahead = null } = {}) {
     const tool = drawer();
     if (!tool) return null;
     const { gl, canvas, uniform } = tool, { rig } = sheet, { texture, parts, speaks } = netsOf(tool, sheet), [left, top, right, bottom] = rig.box;
@@ -93,15 +116,18 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     const eyeway = frame.aside ?? 0;
     if (eyeway) places.push([...moved(pose.head, rig.face.at), NEARER.head[1], 0, -NEARER.head[0] * eyeway], [...moved(pose.body.at(-1), tail.at(-1)), NEARER.tail[1], 0, NEARER.tail[0] * eyeway]);
     const zoom = (2 * scale) / side, middleX = (left + right) / 2;
+    // the body swells on the graphics card, unless the points are wanted here
+    const swells = warp || measured || places.length > SWELLS ? 0 : places.length, whole = { zoom, tint, show, from: [middleX, bottom], swells };
     let steep = 0, highest = bottom; // the uppermost point of all that is painted
-    const reached = (y) => { if (y < highest) highest = y; };
     const begin = () => {
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.uniform4f(uniform.u_view, zoom, -zoom, -middleX * zoom, -1 + 2 * FOOT + bottom * zoom);
         dress(tool, tint);
         steep = form(tool, sheet.image, tint.element);
         gl.uniform1f(uniform.u_show, show);
+        gl.uniform1i(uniform.u_swells, swells);
     };
+    if (swells) tellSwells(tool, places);
     begin();
     if (!warp) { // on its way into another pose its head is where the two pictures meet (figure.js)
         const [hx, hy] = swell(moved(pose.head, frame.ahead && ahead ? ahead.middle : rig.face.at), places);
@@ -113,8 +139,19 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
 
     // the markings hang on the thigh; part.eye knows how the painting lies in the sheet
     const markAt = ({ eye: [u, v, wide, tall] }) => { const [x, y] = spotAt('haunch'), unit = Math.hypot(...spotAt('nape').map((at, k) => at - spotAt('haunch')[k])); return { u: u + (x - rig.eye.at[0]) / wide, v: v + (y - rig.eye.at[1]) / tall, wide: wide / unit, tall: tall / unit, turn: 0 }; };
-    const paint = (name, place, { light = LIT, shut = 2, part = parts[name] } = {}) => {
-        part.points.forEach((point, i) => { const spot = swell(place(point, i, part), places), [x, y] = warp ? warp(spot) : spot; part.values[i * 2] = x; part.values[i * 2 + 1] = y; reached(y); });
+    // The points of a row, moved by the bones, get what the body and another pose do to them.
+    const settle = (row) => {
+        if (swells) return row;
+        swellRow(row, places);
+        for (let i = 0; i < row.length; i += 2) {
+            if (warp) [row[i], row[i + 1]] = warp([row[i], row[i + 1]]);
+            if (row[i + 1] < highest) highest = row[i + 1];
+        }
+        return row;
+    };
+    // row: where the bones have moved its points to
+    const paint = (name, row, { light = LIT, shut = 2, part = parts[name] } = {}) => {
+        settle(row);
         gl.uniform3fv(uniform.u_light, light);
         gl.uniform1f(uniform.u_worn, tint.colours && !EYES.has(name) ? 1 : 0);
         gl.uniform1f(uniform.u_steep, FORMED.has(name) ? steep : 0);
@@ -126,71 +163,61 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
         gl.bindBuffer(gl.ARRAY_BUFFER, part.uv);
         gl.vertexAttribPointer(tool.uv, 2, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, part.at);
-        gl.bufferData(gl.ARRAY_BUFFER, part.values, gl.DYNAMIC_DRAW);
+        gl.bufferData(gl.ARRAY_BUFFER, row, gl.DYNAMIC_DRAW);
         gl.vertexAttribPointer(tool.at, 2, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, part.order);
         gl.drawElements(gl.TRIANGLES, part.count, gl.UNSIGNED_SHORT, 0);
     };
-    const onHead = (dx = 0, dy = 0) => ([x, y], i, part) => moved(pose.head, [x + dx + pose.face[0] * part.depth[i], y + dy + pose.face[1] * part.depth[i]]);
-    const headBone = 1 + rig.legs + rig.joints.neck.length - 1;
-    const onBody = ([x, y], i, part) => {
-        const follow = part.follow[i], k = part.depth[i] ? follow.findIndex((bone, at) => at % 2 === 0 && bone === headBone) : -1, deep = k < 0 ? 0 : part.depth[i] * follow[k + 1];
-        return follows([x + pose.face[0] * deep, y + pose.face[1] * deep], follow, pose.body);
-    };
+    const paintOnHead = (name, more, dx = 0, dy = 0) => paint(name, moveRow(parts[name].lay, pose.head, pose.face, dx, dy), more);
     const [ex, ey] = frame.gaze.eye, [rx, ry] = rig.eye.size, dx = ex * EYE.x * rx, dy = ey * EYE.y * ry;
 
-    const root = rig.joints.wing, reach = parts.wing.reach ??= Math.max(...parts.wing.points.map(([x, y]) => Math.hypot(x - root[0], y - root[1])));
-    const axis = parts.wing.axis ??= axisOf(parts.wing.points, root), wingAt = (point, move, flex) => moved(move, wingPoint(body.wingShape ? shaped(point, root, axis, body.wingShape) : point, root, reach, flex));
-    paint('wing', (point) => { const [x, y] = wingAt(point, pose.farWing, pose.farFlex); return [x + NEARER.wing * eyeway, y]; }, { light: FAR });
-    if (pose.farArm) paint('arm', (point, i, part) => follows(point, part.follow[i], pose.farArm), { light: FAR });
+    const root = rig.joints.wing, wing = wingLay(parts.wing, root, body.wingShape);
+    paint('wing', wingRow(wing, root, pose.farWing, pose.farFlex, NEARER.wing * eyeway), { light: FAR });
+    if (pose.farArm) paint('arm', followRow(parts.arm.lay, pose.farArm), { light: FAR });
     const dressed = (behind, atTail = false) => {
         const all = worn.filter((one) => one.tail === atTail && one.behind === behind);
         for (const one of all) {
-            if (one.roots) one.follow ??= followOf(one.roots, rig.parts.body); // it grows along the back and bends with it
-            const at = inRow(one.points, ([x, y], i) => {
-                const deep = atTail ? 0 : depthAt([x, y], rig.face), spot = swell(one.follow ? follows([x, y], one.follow[i], pose.body) : moved(atTail ? pose.body.at(-1) : pose.head, [x + pose.face[0] * deep, y + pose.face[1] * deep]), places), [px, py] = warp ? warp(spot) : spot;
-                reached(py);
-                return [px - middleX, py - bottom];
-            });
-            paintNet(tool, one.image, { at, uv: one.uv, triangles: one.triangles, zoom, tint: tintOn(one, tint), show });
+            // it grows along the back and bends with it, or sits on the head or at the tail
+            one.lay ??= layOf(one.points, one.roots ? { follow: followOf(one.roots, rig.parts.body) } : atTail ? {} : { deep: one.points.map((point) => depthAt(point, rig.face)) });
+            const row = one.roots ? followRow(one.lay, pose.body) : moveRow(one.lay, atTail ? pose.body.at(-1) : pose.head, pose.face);
+            paintNet(tool, one.image, { ...whole, at: settle(row), uv: one.uv, stays: true, triangles: one.triangles, tint: tintOn(one, tint) });
         }
         if (all.length) begin();
     };
     dressed(true, true);
     // the light iris at one place of the painting; right, down: how far the eye has moved
     const light = (at, right, down) => {
-        const { shares, triangles } = netOnIris(at);
-        const placed = inRow(shares, ([x, y]) => { const deep = depthAt([x, y], rig.face), spot = swell(moved(pose.head, [x + right + pose.face[0] * deep, y + down + pose.face[1] * deep]), places), [px, py] = warp ? warp(spot) : spot; return [px - middleX, py - bottom]; });
-        paintIris(tool, iris, at, mood, { at: placed, seen: shares, triangles, zoom, tint, show });
+        const { lay, uv, triangles } = irisLay(at, rig.face);
+        paintIris(tool, iris, at, mood, { ...whole, at: settle(moveRow(lay, pose.head, pose.face, right, down)), uv, stays: true, triangles });
         begin();
     };
     const other = frame.ahead ? ahead : null; // another head than the painted one
     if (!other) {
         dressed(true);
-        paint('ball', onHead());
-        paint('iris', onHead(dx, dy));
-        if (iris) light([...rig.eye.at, ...rig.eye.size], dx, dy); // over it, behind the lids as well
+        paintOnHead('ball');
+        paintOnHead('iris', {}, dx, dy);
+        if (iris) light(rig.eye.lies ??= [...rig.eye.at, ...rig.eye.size], dx, dy); // over it, behind the lids as well
     }
     const open = !other && line && frame.mouth > 0.01, torso = open ? speaks(line) : parts.body;
     if (open) openJaw(tool, { eye: torso.eye, gape: gapeOf(line, frame.mouth), line: line.slice(2) });
     if (other) { const joint = neck.at(-1), [ex0, ey0] = rig.eye.at; gl.uniform4f(uniform.u_off, joint[1] + NECK.under - ey0 + NECK.slope * (ex0 - joint[0]), NECK.slope, joint[0] - NECK.behind - ex0, 1); }
-    paint('body', onBody, { part: torso });
+    paint('body', followRow(torso.lay, pose.body, pose.face), { part: torso });
     gl.uniform4f(uniform.u_off, 0, 0, 0, 0);
     openJaw(tool, null);
     dressed(false, true);
-    const nearWing = () => paint('wing', (point) => wingAt(point, pose.wing, pose.flex));
+    const nearWing = () => paint('wing', wingRow(wing, root, pose.wing, pose.flex));
     if (other) { // it leans out towards the child, before the wing
         nearWing();
-        other(tool, (point) => { const spot = swell(moved(pose.head, point), places), [px, py] = warp ? warp(spot) : spot; reached(py); return [px - middleX, py - bottom]; }, frame, { zoom, tint, show });
+        other(tool, (lay, way) => settle(moveRow(lay, pose.head, way)), frame, whole);
         begin();
     } else {
         for (const at of iris?.far ?? []) light(at, 0, 0);
         const shut = Math.max(frame.lid, lids.lid);
-        if (shut > 0.02) paint('lid', onHead(), { shut });
-        if (frame.lid > 0.5 && parts.farLid) paint('farLid', onHead());
+        if (shut > 0.02) paintOnHead('lid', { shut });
+        if (frame.lid > 0.5 && parts.farLid) paintOnHead('farLid');
         dressed(false);
         nearWing();
     }
-    paint('arm', (point, i, part) => follows(point, part.follow[i], pose.arm));
+    paint('arm', followRow(parts.arm.lay, pose.arm));
     return { canvas, side, floor: side * (1 - FOOT), high: (bottom - highest) * scale };
 }

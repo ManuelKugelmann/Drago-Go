@@ -33,14 +33,3 @@ export function inRow(points, place) {
 
 /** Places beside a net -> the bones they follow: as the nearest point of the net does. */
 export const followOf = (places, { points, follow }) => places.map(([x, y]) => follow[points.reduce((best, at, i) => { const far = (at[0] - x) ** 2 + (at[1] - y) ** 2; return far < best[1] ? [i, far] : best; }, [0, Infinity])[0]]);
-
-/** Where a point goes; follow: [bone, share, bone, share, ...], the shares together 1. */
-export function follows(point, follow, moves) {
-    let x = 0, y = 0;
-    for (let i = 0; i < follow.length; i += 2) {
-        const move = moves[follow[i]], share = follow[i + 1];
-        x += (move[0] * point[0] + move[2] * point[1] + move[4]) * share;
-        y += (move[1] * point[0] + move[3] * point[1] + move[5]) * share;
-    }
-    return [x, y];
-}

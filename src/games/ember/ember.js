@@ -88,8 +88,9 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         return createPlainPainter(canvas, sheet, tints);
     }
     function renewCanvas() {
-        const next = canvas.cloneNode();
+        const next = canvas.cloneNode(), steers = document.activeElement === canvas;
         canvas.replaceWith(next);
+        if (steers) next.focus({ preventScroll: true });
         canvas = next;
     }
     function plain() { // the phone took the graphics away: go on with the simple picture

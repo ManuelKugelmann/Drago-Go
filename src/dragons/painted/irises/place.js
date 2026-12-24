@@ -22,6 +22,9 @@ export const pupilIn = ({ pupil }) => Math.round((PUPIL + pupil) * STEPS) / STEP
 /** Places in the cell -> places in the picture of the iris. */
 export const inIris = (places, [cx, cy, rx, ry, , lean = 0]) => Float32Array.from(places.flatMap(([x, y]) => [0.5 + (x - cx - lean * (y - cy)) / (2 * rx * OVER * EDGE), 0.5 + (y - cy) / (2 * ry * OVER * EDGE)]));
 
+/** A step in the cell -> that step in the picture of the iris. */
+export const stepInIris = ([right, down], [, , rx, ry, , lean = 0]) => [(right - lean * down) / (2 * rx * OVER * EDGE), down / (2 * ry * OVER * EDGE)];
+
 /** A net over the picture of the iris alone, for an eye that does not move. -> { shares, triangles } */
 export function netOnIris([cx, cy, rx, ry, , lean = 0]) {
     const { shares, triangles } = netOnEye([cx, cy, rx * OVER * EDGE, ry * OVER * EDGE]);

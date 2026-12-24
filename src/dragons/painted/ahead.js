@@ -37,13 +37,13 @@ export const tallIn = ({ skull: [, crown, chin], piece }) => ((BODY / SKULL) * (
 /** The middle of that skull in px of the painting. */
 export const middleOf = (head, joint) => seatOf(head, joint)([head.skull[0], (head.skull[1] + head.skull[2]) / 2]);
 
-/** The face turns a little: its middle goes along, its edge stays. turn: [x, y], -1..1 */
-export function turnedFace({ skull: [middle, crown, chin, wide] }, [x, y]) {
-    const high = chin - crown;
-    return ([u, v]) => {
-        const near = Math.max(0, 1 - ((u - middle) / (0.5 * wide)) ** 2 - ((v - (crown + chin) / 2) / (0.5 * high)) ** 2);
-        return [u + x * SLIDE * wide * near, v + y * NOD * high * near];
-    };
+/** The face turns a little: its middle goes along, its edge stays. -> how much a place of the head goes along */
+export const goesAlong = ({ skull: [middle, crown, chin, wide] }, [u, v]) => Math.max(0, 1 - ((u - middle) / (0.5 * wide)) ** 2 - ((v - (crown + chin) / 2) / (0.5 * (chin - crown))) ** 2);
+/** How far the middle goes. turn: [x, y], -1..1 */
+export const wayOfFace = ({ skull: [, crown, chin, wide] }, [x, y]) => [x * SLIDE * wide, y * NOD * (chin - crown)];
+export function turnedFace(head, turn) {
+    const [right, down] = wayOfFace(head, turn);
+    return ([u, v]) => { const near = goesAlong(head, [u, v]); return [u + right * near, v + down * near]; };
 }
 
 /** The net of the whole picture: { shares: places in the head, uv, triangles } */
@@ -51,6 +51,9 @@ export function netOfHead({ piece: [left, top, side] }) {
     const { shares, triangles } = netOver([0, 0, 1, 1]);
     return { shares: shares.map(([u, v]) => [left + u * side, top + v * side]), uv: Float32Array.from(shares.flatMap(([u, v]) => [u, v / TALL])), triangles };
 }
+
+/** A step in the head -> that step in the picture. */
+export const stepInPicture = ({ piece: [, , side] }, [right, down]) => [right / side, down / side / TALL];
 
 /** Places in the head -> places in the picture. skin: in the one without eyes */
 export function inPicture({ piece: [left, top, side] }, places, skin = false) {

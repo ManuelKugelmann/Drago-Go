@@ -27,17 +27,17 @@ export function createView(strip, view, body, eyes = [], dressed = [], lids = nu
         if (!tool) return null;
         const side = clean(tool, height), zoom = (2 * height) / side, shown = cellOf(view, frame);
         const bent = (all, part) => Float32Array.from(all.flatMap((place) => { const [x, y] = bendView(place, view, frame, body, part); return [x, -y]; }));
-        const wear = (behind) => { for (const one of worn) if (one.behind === behind) paintNet(tool, one.image, { at: bent(one.places, one.tail ? frame.level && 'tail' : 'head'), uv: one.uv, triangles: one.triangles, zoom, tint: tintOn(one, tint) }); };
+        const wear = (behind) => { for (const one of worn) if (one.behind === behind) paintNet(tool, one.image, { at: bent(one.places, one.tail ? frame.level && 'tail' : 'head'), uv: one.uv, stays: true, triangles: one.triangles, zoom, tint: tintOn(one, tint) }); };
         wear(true);
         const whole = { feet: inStrip([[0.5, VIEW.floor]], STRIP.indexOf(shown)), zoom, tint, marks };
-        if (frame.level && parts.length) for (const part of parts) paintNet(tool, strip, { ...whole, at: bent(part.places, part.part), uv: part.uv, triangles: part.triangles });
-        else paintNet(tool, strip, { ...whole, at: bent(places), uv: uvs[STRIP.indexOf(shown)], triangles });
+        if (frame.level && parts.length) for (const part of parts) paintNet(tool, strip, { ...whole, at: bent(part.places, part.part), uv: part.uv, stays: true, triangles: part.triangles });
+        else paintNet(tool, strip, { ...whole, at: bent(places), uv: uvs[STRIP.indexOf(shown)], stays: true, triangles });
         if (shown === 'front') for (const eye of looks) {
             const seen = lookThrough(eye.net, eye.box, frame.gaze.eye), over = { at: bent(eye.places), triangles: eye.net.triangles, zoom, tint };
             paintNet(tool, strip, { ...over, uv: inStrip(seen, 0), feet: inStrip([[0.5, VIEW.floor]], 0) });
             if (eye.iris) paintIris(tool, iris, eye.iris, frame.mood, { ...over, seen });
         }
-        if (shown === 'front') for (const lid of half) paintNet(tool, strip, { at: bent(lid.places), uv: lid.uv, feet: inStrip([[0.5, VIEW.floor]], 0), triangles: lid.triangles, zoom, tint });
+        if (shown === 'front') for (const lid of half) paintNet(tool, strip, { at: bent(lid.places), uv: lid.uv, stays: true, feet: inStrip([[0.5, VIEW.floor]], 0), triangles: lid.triangles, zoom, tint });
         wear(false);
         return { canvas: tool.canvas, side, floor: side * (1 - FOOT) };
     };

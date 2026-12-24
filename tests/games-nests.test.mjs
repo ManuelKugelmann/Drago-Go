@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { NESTS_BY_GRADE, NESTS_TEXT } from '../src/data/nests.js';
-import { labelOf, nestsSvg, summed, written } from '../src/games/nests/draw.js';
+import { labelOf, nestsSvg, outlineOf, piecesOf, summed, written } from '../src/games/nests/draw.js';
 import { TIPS, boardsFor, isSolved, isWon, laid, look, newRound, resultOf, stateOf, tintsOf, tipFor, twice } from '../src/games/nests/rules.js';
 import { seeded } from './seeded.mjs';
 
@@ -129,6 +130,21 @@ test('nests side by side have different colours, and each is drawn', () => {
             assert.equal(nestsSvg(board, tints).match(/<g data-nest/g).length, board.nests.length);
         }
     }
+});
+
+test('a nest is put together from painted pieces, with a corner where it bends', () => {
+    // 3 x 3 board, a nest round a corner: 0 1 above, 3 below 0
+    assert.deepEqual(piecesOf([0, 1, 3], 3), [{ cell: 0, piece: 'nest-6' }, { cell: 1, piece: 'nest-8' }, { cell: 3, piece: 'nest-1' }, { cell: 0, piece: 'nest-in-2' }]);
+    assert.deepEqual(piecesOf([2, 3], 3).map(({ piece }) => piece), ['nest-0', 'nest-0'], 'the end of a row is no neighbour of the next one');
+    for (const board of GRADES.flatMap((grade) => boards(grade))) for (const { cells } of board.nests) for (const { piece } of piecesOf(cells, board.size)) assert.ok(existsSync(`public/art/boards/${piece}.webp`), piece);
+});
+
+test('the line round a nest has a stroke for every outer side and one for every bend, none inside', () => {
+    const strokes = (cells) => outlineOf(cells, 3).match(/M/g).length;
+    assert.equal(strokes([4]), 4);
+    assert.equal(strokes([3, 4]), 6);
+    assert.equal(strokes([0, 1, 3]), 9); // eight sides and the bend
+    assert.doesNotMatch(outlineOf([0, 1, 3], 3), /NaN|undefined/);
 });
 
 test('the words fit a phone', () => {

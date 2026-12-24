@@ -3,6 +3,7 @@
 // next egg; with few tips the round is won.
 import './nests.css';
 import { again, arrive, hop, land } from '../../motion.js';
+import { artPath } from '../../art.js';
 import { emit } from '../../events.js';
 import { NESTS_TEXT as TEXT } from '../../data/nests.js';
 import { closed } from '../../storage/learned.js';
@@ -65,7 +66,7 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
         busy = false;
 
         root.style.setProperty('--size', size);
-        ground.innerHTML = nestsSvg(board(), tintsOf(board()));
+        ground.innerHTML = nestsSvg(board(), tintsOf(board()), (piece) => artPath(`boards/${piece}`));
         const first = new Map(nests.filter(({ kind }) => kind !== 'open').map((nest) => [Math.min(...nest.cells), labelOf(nest, board())]));
         cells.innerHTML = filled.map((_, cell) => `<button type="button" data-cell="${cell}">${first.has(cell) ? `<span>${first.get(cell).sign ? `<i>${first.get(cell).sign}</i>` : ''}${first.get(cell).number}</span>` : ''}<b></b></button>`).join('');
         eggs.style.setProperty('--count', numbers.length);

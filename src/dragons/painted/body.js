@@ -53,7 +53,7 @@ export function gaitOf({ seconds, step, lift, bob, rock }, { belly, short, pace 
     return { seconds: seconds * pace * (1 - 0.16 * young + 0.12 * heavy), step: step * (1 - 0.14 * young), lift: lift * (1 - 0.15 * heavy), bob, rock: rock + 0.4 * young + 0.8 * heavy };
 }
 
-const NO_MORE = 14; // a place moves nothing that lies further away: less than a millionth of its strength is left there
+export const NO_MORE = 14; // a place moves nothing that lies further away: less than a millionth of its strength is left there
 
 /** Swells the places [x, y, reach, share] of a picture, or moves them by [.., right, down]; softly, so nothing around them tears. */
 export function swell(point, places) {
