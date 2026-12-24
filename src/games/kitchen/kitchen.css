@@ -69,15 +69,14 @@
     content: '';
     position: absolute;
     inset: 11% calc(-1 * var(--game-side) - 14px) -40px;
-    border: 16px solid #8a5f3a;
-    border-image: url(/art/kit/board.webp) 40 fill / 18px;
-    background: #8a5f3a content-box;
-    filter: brightness(0.62) saturate(0.85);
+    border-top: 5px solid #b98a57;
+    background: linear-gradient(rgb(38 20 10 / 0.12), rgb(38 20 10 / 0.5)), url(/art/school/boards.webp) center / 114% auto, #6a4a30;
+    box-shadow: 0 -1px 0 rgb(38 20 10 / 0.6);
 }
 .game .kitchen-table button { min-width: 0; min-height: 48px; padding: 0; border: 0; border-radius: 12px; background: none; box-shadow: none; color: #fffaf0; font-weight: 700; line-height: 1.1; }
-/* light letters with an inked rim, as at the wishes of the dragon at home */
+/* light letters with a soft shadow on the wood */
 .kitchen-table :is(b, span) { white-space: nowrap; }
-.kitchen-scoop b, .kitchen-foot span { font-size: max(14px, calc(5 * var(--u))); -webkit-text-stroke: 4px #3a2418; paint-order: stroke fill; stroke-linejoin: round; }
+.kitchen-scoop b, .kitchen-foot span { font-size: max(14px, calc(5 * var(--u))); text-shadow: 0 1px 2px rgb(30 16 8 / 0.95), 0 0 6px rgb(30 16 8 / 0.8); }
 
 .kitchen-scoops { position: absolute; top: 0; left: 0; right: 0; height: 61%; max-width: 420px; margin-inline: auto; display: grid; grid-template-columns: 1fr 1fr 1fr 1.35fr; }
 .game .kitchen-scoop { position: relative; height: 100%; }
@@ -116,7 +115,7 @@
     .kitchen-slate p { left: 9px; right: 9px; }
     .kitchen-hearth { right: 51cqw; top: 56cqh; height: 44cqh; }
     .kitchen-table { left: 51cqw; top: 0; }
-    .kitchen-table::before { right: calc(-1 * var(--game-side) - 14px); left: -10px; }
+    .kitchen-table::before { right: calc(-1 * var(--game-side) - 30vw); left: -10px; border-left: 4px solid #4d3220; border-radius: 6px 0 0; }
     .kitchen-thing { --px: min(0.076cqw, 0.19cqh); }
 }
 /* a very small window: the recipe needs more of the height */

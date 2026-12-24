@@ -67,10 +67,13 @@ export function createDeep(scene, { lost, ready }) {
     let taken = null; // null: nothing was hung yet; false: the graphics card is still taking what was hung first; true: it can be drawn
     let stoodFor = ''; // the eye the upright pictures were last given their height for
     const lean = createLean();
-    let leantAt = 0;
+    let leantAt = 0, stoodAt = { x: 0, z: 0 }; // stoodAt: where the dragon stands, the middle of what is seen
     let smallLook = null; // the picture of the small things, and where each kind is in it
     // what moves by itself: leaves, flakes, glints on the water (not on the adventure's map, where a tile is a whole land)
-    const beat = BEAT_MS.full, drift = island.fit ? () => {} : hangDrift(stage, island, { wet: (x, y) => lie(x, y) === 'wet', groundAt: (x, z) => heightAt(heightOf, x, z), tallAt: (foot, tall) => uprightTall(view, foot, tall) });
+    const inPicture = ([x, z]) => { const at = screenOf(view, [x, heightAt(heightOf, x, z), z], size); return at.x > 0 && at.x < size.width && at.y > 0 && at.y < size.height; };
+    const beat = BEAT_MS.full, drift = island.fit ? () => {} : hangDrift(stage, island, {
+        wet: (x, y) => lie(x, y) === 'wet', groundAt: (x, z) => heightAt(heightOf, x, z), tallAt: (foot, tall) => uprightTall(view, foot, tall), sees: inPicture, middle: () => [stoodAt.x, stoodAt.z],
+    });
 
     // All small things are one net: solid with soft edges, so each covers what stands behind it and is covered by what stands before it.
     // Like every upright picture each is as tall as its place needs to keep its shape.
@@ -211,6 +214,7 @@ export function createDeep(scene, { lost, ready }) {
             // The eye goes with the phone's tilt only where the level is drawn again and again anyway: for a dragon that lives.
             const leant = lean.at(Math.min(0.25, (now - leantAt) / 1000)), sways = scene.walker ? 1 - up : 0;
             leantAt = now;
+            stoodAt = stands;
             view = sways ? eyeOn(island, stands, size, up, [leant * SWAY.aside * sways, lean.up() * SWAY.up * sways]) : rests;
             if (dressed !== scene.art) dress();
             const eye = `${rests.eye[1]} ${rests.eye[2]} ${rests.forward[1]}`; // sideways the eye changes no height, and the tilt too little
