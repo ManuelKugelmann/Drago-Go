@@ -1,7 +1,7 @@
 // Two dragons that play with each other.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { beatsOf, GAME_NAMES, longOf, nextGame, pauseOf } from '../src/dragons/together/games.js';
+import { beatsOf, GAME_NAMES, longOf, nextGame, pauseOf, rowOf } from '../src/dragons/together/games.js';
 
 const seeded = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
@@ -36,4 +36,13 @@ test('neighbours play, each may begin, and no game comes twice running', () => {
     }
     assert.deepEqual([...pairs].sort(), ['0,1', '1,0', '1,2', '2,1']);
     assert.ok(pauseOf(() => 0) >= 5 && pauseOf(() => 1) <= 20);
+});
+
+const at = [{ id: 'a', room: 'play', x: 660 }, { id: 'b', room: 'nest', x: 100 }, { id: 'c', room: 'play', x: 520 }, { id: 'd', room: 'nook', x: 900 }, { id: 'e', room: 'nook', x: 960 }];
+
+test('those in one cavern play, from left to right, and only who has nothing else to do', () => {
+    assert.deepEqual(rowOf(at, () => true, () => 0).map(({ id }) => id), ['c', 'a']);
+    assert.deepEqual(rowOf(at, () => true, () => 0.99).map(({ id }) => id), ['d', 'e']);
+    assert.deepEqual(rowOf(at, (id) => id !== 'a', () => 0).map(({ id }) => id), ['d', 'e']);
+    assert.deepEqual(rowOf(at, (id) => id === 'b', () => 0), []);
 });

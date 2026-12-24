@@ -66,7 +66,7 @@ function lantern(goal, which, friends) {
 /** The dragons that are at home, a few of them; without any there is Funkel, the little star. -> { node, stop(), cheer(), any: is there one? } */
 async function company() {
     const node = element('div', 'quests-company'), lives = [], mates = [];
-    let rest = () => {};
+    let game = null;
     const [friends, records, book, gone] = await Promise.all([load('friends', []), load('care', {}), load('growth', {}), awayId().catch(() => null)]);
     const here = homeCards(friends, records, Date.now()).filter(({ friend }) => friend.id !== gone).slice(0, COMPANY);
     return {
@@ -84,13 +84,13 @@ async function company() {
                     if (!sick) mates.push({ live, node: stand, friend, growth, facing, pose });
                 } catch (error) { console.warn(error); }
             }
-            if (here.length) { rest = playTogether(mates); return; }
+            if (here.length) { game = playTogether(() => mates); return; }
             const funkel = Object.assign(element('canvas', 'quests-funkel'), { width: FUNKEL * 2, height: FUNKEL * 2 });
             drawFunkel(funkel.getContext('2d'), FUNKEL, FUNKEL, FUNKEL * 0.48);
             node.append(funkel);
         },
         cheer: () => lives.forEach((live) => live.action('happy')),
-        stop: () => { rest(); lives.splice(0).forEach((live) => live.destroy()); },
+        stop: () => { game?.stop(); lives.splice(0).forEach((live) => live.destroy()); },
     };
 }
 

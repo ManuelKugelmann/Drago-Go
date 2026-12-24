@@ -49,3 +49,11 @@ export function nextGame(many, before, chance) {
 }
 
 export const pauseOf = (chance) => PAUSE[0] + PAUSE[1] * chance();
+
+/** Those who could play now: the ones in one room from left to right, of all rooms with at least two. at: [{ id, room, x }]; ready(id): it is well, awake and has nothing else to do. */
+export function rowOf(at, ready, chance) {
+    const rooms = new Map();
+    for (const spot of at) if (ready(spot.id)) rooms.set(spot.room, [...(rooms.get(spot.room) ?? []), spot]);
+    const full = [...rooms.values()].filter((row) => row.length > 1);
+    return full.length ? full[Math.floor(chance() * full.length)].sort((a, b) => a.x - b.x) : [];
+}
