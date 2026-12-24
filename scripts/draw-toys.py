@@ -1,18 +1,20 @@
-# Draws those toys of the mini-games nobody has painted parts for (the others: join-toys.py): public/art/things/toy-<game>.webp, and the
+# Draws those toys of the mini-games that need shapes of their own (the others: join-toys.py): public/art/things/toy-<game>.webp, and the
 # ball for a game that has none yet. Shapes as SVG, painted by Chrome, then brushed over (cel.py). A picture is 100 x 100
 # units, the toy stands at the bottom centre; it is shown about 80 px wide, so shapes are large and few.
 # Also the round number stones of the game Rechen-Trio: public/art/kit/pebble[-pick|-good].webp, filling their picture;
 # and the snow of Schneeball-Doppel: public/art/kit/snow-<step>.webp.
 # Run by hand: python scripts/draw-toys.py
+import json
 import math
 from itertools import count
 from pathlib import Path
 from PIL import Image
-from cel import EDGE, body, edge, lumpy, mix, painted
+from cel import EDGE, body, edge, lumpy, mix, painted, painting, surface
 
 ART = Path(__file__).resolve().parent.parent / 'public/art/things'
+RIGS = ART.parent / 'dragons/rig'
 PX = 200
-RED, YELLOW, BLUE, WOOD, PAPER = '#c4513f', '#d6a340', '#4b8db4', '#ad7b48', '#eee0c2'
+RED, WOOD, PAPER = '#bf5340', '#b98648', '#ecdcb8'
 keys = count()
 
 def solid(path, colour, extra=''):
@@ -25,30 +27,42 @@ def oval(cx, cy, rx, ry=None):
     ry = ry or rx
     return f'M{cx - rx} {cy}A{rx} {ry} 0 1 1 {cx + rx} {cy}A{rx} {ry} 0 1 1 {cx - rx} {cy}Z'
 
-def line(path, wide, colour):
-    """A round bar: its edge, the bar, and the light along its upper side."""
-    stroke = lambda tone, width, move='': f'<path d="{path}" fill="none" stroke="{tone}" stroke-width="{width}" stroke-linecap="round" stroke-linejoin="round"{move}/>'
-    return stroke(edge(colour), wide + 2 * EDGE + 1.6) + stroke(mix(colour, '#4a2848', 0.3), wide + 1.6) + stroke(colour, wide * 0.7, f' transform="translate({-wide * 0.1:.2f} {-wide * 0.12:.2f})"') + stroke(mix(colour, '#fff8dc', 0.5), wide * 0.24, f' transform="translate({-wide * 0.2:.2f} {-wide * 0.24:.2f})"')
+def grain(across, down, strength=0.45, seed=1, colour='#5a2c10'):
+    return surface(f'g{next(keys)}', across, down, colour, strength, seed)
 
 def ball():
-    stripes = f'<path d="M4 38Q50 12 96 38M4 72Q50 98 96 72" fill="none" stroke="{edge(RED)}" stroke-width="12.4"/><path d="M4 38Q50 12 96 38M4 72Q50 98 96 72" fill="none" stroke="{PAPER}" stroke-width="10.5"/>'
-    return solid(oval(50, 55, 41), RED, stripes) + '<ellipse cx="33" cy="33" rx="8" ry="5" fill="#fff" opacity="0.7" transform="rotate(-35 33 33)"/>'
+    """Of leather: three bands sewn together."""
+    seam = 'M4 38Q50 12 96 38M4 72Q50 98 96 72'
+    band = lambda tone, wide, more='': f'<path d="{seam}" fill="none" stroke="{tone}" stroke-width="{wide}"{more}/>'
+    stitches = lambda move: f'<path d="{seam}" fill="none" stroke="{edge(PAPER)}" stroke-width="1.1" stroke-dasharray="3 2.6" opacity="0.7" transform="translate(0 {move})"/>'
+    return solid(oval(50, 55, 41), RED, band(edge(RED), 15) + band(PAPER, 13) + stitches(-4.6) + stitches(4.6) + grain(0.5, 0.5, 0.22, 4)) + '<ellipse cx="33" cy="32" rx="9" ry="5" fill="#fff4dc" opacity="0.35" transform="rotate(-35 33 32)"/>'
 
 def ride():
-    rungs = ''.join(line(f'M15 {y}H33', 3.4, WOOD) for y in (38, 54, 70))
-    return rungs + line('M14 94V18M34 94V18', 5, WOOD) + solid('M28 20Q34 13 44 20Q62 34 68 62Q72 80 95 82Q99 94 88 95Q62 95 55 70Q48 42 29 34Z', RED, '<path d="M36 24Q56 38 62 66Q68 86 92 88" fill="none" stroke="#ffc9b8" stroke-width="4" stroke-linecap="round"/>') + solid(box(8, 12, 32, 9, 4), YELLOW)
+    """A slide of painted boards."""
+    post = lambda x: solid(box(x, 12, 6.5, 84, 2.5), WOOD, grain(0.5, 0.03, 0.4, x))
+    rungs = ''.join(solid(box(12, y, 25, 5.5, 2), WOOD, grain(0.03, 0.5, 0.4, y)) for y in (35, 52, 69))
+    far = 'M34 11Q44 10 52 20Q66 38 71 58Q76 74 96 75L96 82Q72 83 64 62Q57 42 47 28Q41 22 34 22Z'
+    near = 'M34 21Q41 20 47 28Q60 46 65 68Q71 87 96 87Q99 91 96 95Q64 97 56 71Q50 48 40 37Q37 33 34 33Z'
+    track = 'M34 15Q42 14 50 24Q63 42 68 62Q74 81 96 80L96 90Q70 90 62 67Q55 46 45 32Q39 25 34 27Z'
+    return post(12) + rungs + solid(far, RED, grain(0.4, 0.4, 0.2, 2)) + solid(track, '#d9bd8c', grain(0.3, 0.3, 0.2, 6)) + solid(near, RED, grain(0.4, 0.4, 0.2, 3)) + post(31) + solid(box(8, 8, 35, 8, 2.5), WOOD, grain(0.03, 0.5, 0.4, 8))
 
-def race():  # a dragon's wings and a cloud below
-    wing = lambda way: f'M50 60C{50 + way * 8} 28 {50 + way * 26} 12 {50 + way * 46} 10C{50 + way * 43} 20 {50 + way * 44} 26 {50 + way * 47} 33C{50 + way * 38} 32 {50 + way * 34} 38 {50 + way * 35} 46C{50 + way * 27} 44 {50 + way * 22} 49 {50 + way * 22} 57C{50 + way * 14} 55 {50 + way * 8} 58 50 66Z'
-    bones = lambda way: f'<path d="M{50 + way * 3} 56Q{50 + way * 18} 24 {50 + way * 44} 12M{50 + way * 12} 38Q{50 + way * 30} 34 {50 + way * 44} 33M{50 + way * 8} 46Q{50 + way * 20} 42 {50 + way * 33} 45" fill="none" stroke="#2f6f9e" stroke-width="2.2" stroke-linecap="round" opacity="0.8"/>'
-    return solid(wing(-1), BLUE, bones(-1)) + solid(wing(1), BLUE, bones(1)) + solid(lumpy(50, 80, 33, 13, 9, 0.3, 0.3), '#dfeefa')
+def race():
+    """The wings of a painted dragon over a painted cloud."""
+    place, sheet = json.loads((RIGS / 'frostling.json').read_text(encoding='utf8')), Image.open(RIGS / 'frostling.webp').size
+    x, y, wide, high = place['parts']['wing']['from']
+    soft = '<filter id="soft" color-interpolation-filters="sRGB"><feColorMatrix values="0.76 0 0 0 0.13  0 0.72 0 0 0.19  0 0 0.7 0 0.27  0 0 0 1 0"/></filter>'  # its lines are black, here they are deep blue
+    wing = f'<svg x="0" y="10" width="54" height="{54 * high / wide:.1f}" viewBox="{x} {y} {wide} {high}">{painting("dragons/rig/frostling", 0, 0, *sheet, 'filter="url(#soft)"')}</svg>'
+    return soft + wing + f'<g transform="translate(100 0) scale(-1 1)">{wing}</g>' + painting('encounter/cloud-wide', 12, 48, 76, 44)
 
-def ember():  # a fire in a ring of stones
+def ember():
+    """A fire on logs in a ring of painted stones."""
     flame = 'M50 5C52 21 75 31 75 54C75 72 64 82 50 82C36 82 25 72 25 55C25 44 33 39 36 27C40 31 42 35 43 40C50 31 52 19 50 5Z'
-    stone = lambda x, y, rx, ry, turn: solid(lumpy(x, y, rx, ry, 7, 0.1, turn), '#8d8580')
-    glow = '<radialGradient id="glow"><stop offset="0" stop-color="#ffb04a" stop-opacity="0.75"/><stop offset="1" stop-color="#ffb04a" stop-opacity="0"/></radialGradient><ellipse cx="50" cy="80" rx="44" ry="13" fill="url(#glow)"/>'
-    return stone(26, 73, 9, 7, 0.4) + stone(74, 73, 9, 7, 1.1) + glow + solid(flame, '#e2862e') + '<path d="M50 40C52 50 63 54 62 64C61 73 56 77 50 77C44 77 38 73 38 64C38 57 43 56 45 51C48 53 50 47 50 40Z" fill="#ffe98f"/>' \
-        + stone(14, 81, 11, 9, 0.2) + stone(86, 81, 11, 9, 0.9) + stone(31, 87, 12, 9, 1.3) + stone(69, 87, 12, 9, 0.5) + stone(50, 89, 11, 8.5, 0)
+    inner = lambda size, tone, strength: f'<path d="{flame}" fill="{tone}" opacity="{strength}" transform="translate({50 - 50 * size} {82 - 82 * size}) scale({size})" filter="url(#blur)"/>'
+    glow = '<filter id="blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.4"/></filter><radialGradient id="glow"><stop offset="0" stop-color="#ffb04a" stop-opacity="0.75"/><stop offset="1" stop-color="#ffb04a" stop-opacity="0"/></radialGradient><ellipse cx="50" cy="70" rx="48" ry="26" fill="url(#glow)"/>'
+    log = lambda turn: f'<g transform="rotate({turn} 50 78)">{solid(box(25, 74, 50, 9, 4), "#7a5236", grain(0.04, 0.5, 0.7, 5))}</g>'
+    stone = lambda k, x, foot, wide, high: painting(f'things/stone-{k}', x - wide / 2, foot - high, wide, high)
+    fire = f'<path d="{flame}" fill="#d9702a"/>' + inner(0.84, '#ee9a3c', 0.95) + inner(0.6, '#f8cf6e', 0.95) + inner(0.36, '#fff3c4', 0.95) + f'<path d="{flame}" fill="none" stroke="{edge("#d9702a")}" stroke-width="{EDGE}" stroke-linejoin="round" opacity="0.7"/>'
+    return glow + stone(2, 22, 78, 20, 14) + stone(3, 78, 78, 20, 14) + log(-14) + log(14) + fire + stone(5, 13, 90, 25, 18) + stone(1, 87, 90, 25, 18) + stone(4, 33, 96, 25, 17) + stone(6, 68, 96, 25, 17) + stone(2, 50, 98, 22, 15)
 
 def snowball(cx, cy, r, colour, turn=0.3):
     """Pressed by hand: matt and lumpy, a soft shade at its lower right; its middle stays plain, a number lies on it."""
