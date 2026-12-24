@@ -17,6 +17,7 @@ import { createSite, isClosed, join, joints, laidPlanks, lay, openings, strutFau
 import { themeFor } from './themes.js';
 import { createView, tileOf, toX, toY } from './view.js';
 import { dragonSize } from './wagon.js';
+import { createLoop } from '../../loop.js';
 import { RATIOS, createPacer } from '../pace.js';
 import { createDevicePace } from '../device-pace.js';
 
@@ -241,11 +242,17 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     sizes.observe(root);
     if (bubble) sizes.observe(bubble); // on a low window it stands beside the board: when it grows, the site gives way
 
+    const loop = createLoop(frame, () => false);
+    /** -> for how long nothing new is wanted, ms */
     function frame(ms) {
-        if (!canvas.isConnected) return sizes.disconnect(); // the game was closed
+        if (!canvas.isConnected) { // the game was closed
+            loop.stop();
+            sizes.disconnect();
+            return 0;
+        }
         const busy = model.run || moving || input.drag;
-        const dt = pacer.due(ms, busy || !isPainted(scene) ? undefined : AT_REST);
-        if (dt === null) return requestAnimationFrame(frame); // the screen offers more pictures than the site needs
+        const dt = pacer.due(ms);
+        if (dt === null) return 0; // the screen offers more pictures than the site needs
         if (busy && !moving && pace.add(pacer.gap)) fit(); // judged while something is built or driven: at rest it paints seldom on purpose
         model.drag = input.drag;
         if (model.run) {
@@ -261,9 +268,9 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
             if (way >= 1) moving = null;
         } else drawScene(ctx, scene, model, dt);
         if (model.run && isOver(model.run)) driven();
-        requestAnimationFrame(frame);
+        return model.run || moving || input.drag || !isPainted(scene) ? 0 : AT_REST;
     }
 
     open();
-    requestAnimationFrame(frame);
+    loop.start();
 }
