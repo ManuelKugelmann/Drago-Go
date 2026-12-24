@@ -96,7 +96,7 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
     own.dressed = POINTS[dragon.species] ? dressing : [];
     if (parts) own.worn = wornOn(own.dressed, 'stand').map((one) => ({ ...one, points: one.points.map(own.placeAt), roots: one.roots?.map(own.placeAt) }));
     if (parts && own.iris?.eyes.stand) own.iris = { ...own.iris, far: own.iris.eyes.stand.map(([x, y, w, h, ...how]) => [...own.placeAt([x, y]), w * own.cell, h * own.cell, ...how]) };
-    if (parts && ahead) own.ahead = createHeadAhead(ahead, parts.rig.joints.neck.at(-1), own.dressed, own.lids, own.iris, placesOnMuzzle(dragon.look, ahead.head));
+    if (parts && ahead) own.ahead = createHeadAhead(ahead, { joint: parts.rig.joints.neck.at(-1), foot: [(parts.rig.box[0] + parts.rig.box[2]) / 2, parts.rig.box[3]] }, own.dressed, own.lids, own.iris, placesOnMuzzle(dragon.look, ahead.head));
     const side = sizeOf(image)[0] / SHEET.columns, scale = (height * self.tall) / (STAND * side);
     const colours = coloursOf(dragon), worn = hasMarks(dragon.look) && colours && markColour(dragon.species, colours), marks = worn ? marksOf(dragon.look, worn.colour, worn.bright) : null, { hue, colour, light } = self.tint, tintIn = (mood) => tintOf({ colours, marks, element: dragon.look?.element, hue, colour: colour * (1 + mood.colour), light: light * (1 + mood.light), warm: mood.warm }), rigScale = parts && (height * self.tall) / (parts.rig.box[3] - parts.rig.box[1]);
     let morph = null; // made when it first goes from one pose into another

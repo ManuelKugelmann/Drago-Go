@@ -61,6 +61,15 @@ export function inPicture({ piece: [left, top, side] }, places, skin = false) {
     return inRow(places, ([u, v]) => [((u - left) / side) * small, (((v - top) / side) * small + (skin ? 1 : 0)) / TALL]);
 }
 
+/**
+ * Where the dragon's feet would be in that picture (rig/relief.js counts the rainbow from there), so that the head has the colours it has sideways: exactly so at `at`, a place in the head.
+ * joint: the top one of the neck, foot: between the feet, px of the painting. skin: in the one without eyes, which is half as large
+ */
+export function feetIn(head, joint, foot, at, skin = false) {
+    const { skull: [, crown, chin], piece: [, , side] } = head, unit = SKULL / (chin - crown), here = seatOf(head, joint)(at), [u, v] = inPicture(head, [at], skin);
+    return [u - (here[0] - foot[0]) / unit / side, v - (here[1] - foot[1]) / unit / side / TALL];
+}
+
 /** An open mouth (0..1) for the shader (rig/tool.js): it gapes in the middle and is shut at both ends. */
 export function mouthAhead({ mouth: [left, right, a, b, c, d, deep] }, open) {
     return { eye: [0, 0, 1, TALL], gape: [left, right, open * GAPE * JAW * deep], line: [a, b, c, d], deep: JAW * deep };
