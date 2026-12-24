@@ -152,6 +152,7 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, measured = fal
     // row: where the bones have moved its points to
     const paint = (name, row, { light = LIT, shut = 2, part = parts[name] } = {}) => {
         settle(row);
+        if (measured) return;
         gl.uniform3fv(uniform.u_light, light);
         gl.uniform1f(uniform.u_worn, tint.colours && !EYES.has(name) ? 1 : 0);
         gl.uniform1f(uniform.u_steep, FORMED.has(name) ? steep : 0);
@@ -180,13 +181,15 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, measured = fal
             // it grows along the back and bends with it, or sits on the head or at the tail
             one.lay ??= layOf(one.points, one.roots ? { follow: followOf(one.roots, rig.parts.body) } : atTail ? {} : { deep: one.points.map((point) => depthAt(point, rig.face)) });
             const row = one.roots ? followRow(one.lay, pose.body) : moveRow(one.lay, atTail ? pose.body.at(-1) : pose.head, pose.face);
-            paintNet(tool, one.image, { ...whole, at: settle(row), uv: one.uv, stays: true, triangles: one.triangles, tint: tintOn(one, tint) });
+            settle(row);
+            if (!measured) paintNet(tool, one.image, { ...whole, at: row, uv: one.uv, stays: true, triangles: one.triangles, tint: tintOn(one, tint) });
         }
-        if (all.length) begin();
+        if (all.length && !measured) begin();
     };
     dressed(true, true);
     // the light iris at one place of the painting; right, down: how far the eye has moved
     const light = (at, right, down) => {
+        if (measured) return; // it lies within the head
         const { lay, uv, triangles } = irisLay(at, rig.face);
         paintIris(tool, iris, at, mood, { ...whole, at: settle(moveRow(lay, pose.head, pose.face, right, down)), uv, stays: true, triangles });
         begin();
@@ -208,8 +211,9 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, measured = fal
     const nearWing = () => paint('wing', wingRow(wing, root, pose.wing, pose.flex));
     if (other) { // it leans out towards the child, before the wing
         nearWing();
-        other(tool, (lay, way) => settle(moveRow(lay, pose.head, way)), frame, whole);
-        begin();
+        const place = (lay, way) => settle(moveRow(lay, pose.head, way));
+        if (measured) other.measure(place, frame);
+        else { other(tool, place, frame, whole); begin(); }
     } else {
         for (const at of iris?.far ?? []) light(at, 0, 0);
         const shut = Math.max(frame.lid, lids.lid);

@@ -99,7 +99,8 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
     if (parts && ahead) own.ahead = createHeadAhead(ahead, parts.rig.joints.neck.at(-1), own.dressed, own.lids, own.iris, placesOnMuzzle(dragon.look, ahead.head));
     const side = sizeOf(image)[0] / SHEET.columns, scale = (height * self.tall) / (STAND * side);
     const colours = coloursOf(dragon), worn = hasMarks(dragon.look) && colours && markColour(dragon.species, colours), marks = worn ? marksOf(dragon.look, worn.colour, worn.bright) : null, { hue, colour, light } = self.tint, tintIn = (mood) => tintOf({ colours, marks, element: dragon.look?.element, hue, colour: colour * (1 + mood.colour), light: light * (1 + mood.light), warm: mood.warm }), rigScale = parts && (height * self.tall) / (parts.rig.box[3] - parts.rig.box[1]);
-    const morphed = canMorph(dragon.species, parts) ? createMorph(parts, image, BOXES[dragon.species], POINTS[dragon.species], bendAt, own) : null;
+    let morph = null; // made when it first goes from one pose into another
+    const morphed = canMorph(dragon.species, parts) ? (...all) => (morph ??= createMorph(parts, image, BOXES[dragon.species], POINTS[dragon.species], bendAt, own))(...all) : null;
     const views = new Map(); // view -> how it is drawn
     const viewed = (frame, tint) => {
         if (!views.has(frame.view)) views.set(frame.view, createView(turns, frame.view, { ...own.body, ahead: frame.view === 'front' ? [...own.body.ahead, ...muzzleInView(dragon)] : own.body.ahead, wings: wingsAt(body.wings, dragon.look, true) }, FRONT_EYES[dragon.species], own.dressed, own.lids, own.iris));

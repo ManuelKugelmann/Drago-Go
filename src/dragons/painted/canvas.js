@@ -18,7 +18,7 @@ import { coloursOf, prepareColours, recolours } from './colours.js';
 import { mirrored } from './rig/light.js';
 import { hasMarks } from './rig/marks.js';
 import { rigReady } from './rig/draw.js';
-import { drawer, makeRoom } from './rig/tool.js';
+import { drawer, makeRoom, pictureReady } from './rig/tool.js';
 import { grownOn } from './heads/layers.js';
 import { createQueue } from './queue.js';
 import { aheadOf, dressingOf, partsOf, sheetOf, turnsOf } from './sheets.js';
@@ -156,7 +156,12 @@ export function mountPainted(container, dragon, options, onFail) {
     // What grows on it is drawn once for each picture it is seen in, a layer at a time; after that createFigure only takes it.
     function* pieces(made, tall) {
         const seen = new Set(['stand', cellFor(current), ...(made.ahead ? [made.ahead.head.kind === 'quarter' ? 'quarter' : 'front'] : []), ...(made.turns ? VIEWS : [])]);
-        for (const picture of seen) for (const layer of made.dressing) { layer.on(picture); yield; }
+        for (const picture of seen) for (const layer of made.dressing) {
+            const net = layer.on(picture);
+            yield;
+            if (made.parts) { pictureReady(net?.image); yield; }
+        }
+        if (made.parts && made.ahead) { pictureReady(made.ahead.image); yield; }
         if (dragon.look?.element) { specksReady(); yield; }
         if (made.parts) { rigReady(made.parts); yield; }
         return yield* fitting((high) => make(made, high), LIVE.height * tall, LIVE.floor * tall);

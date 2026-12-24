@@ -218,6 +218,12 @@ export function textureOf(gl, image) {
     return texture;
 }
 
+/** Puts a picture on the graphics card before it is painted for the first time. */
+export function pictureReady(image) {
+    const tool = drawer();
+    if (tool && image) tool.textures.get(image, () => textureOf(tool.gl, image));
+}
+
 /** The canvas gets large enough for a dragon of so many px. It waits until all that is under way on the graphics card is done, so not in the middle of a movement. -> the side of its square */
 export function makeRoom({ canvas }, room) {
     const side = Math.ceil(room * ROOM);
