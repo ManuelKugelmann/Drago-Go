@@ -76,7 +76,7 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
             await new Promise((next) => { setTimeout(next, 0); });
         }
     }
-    const show = () => stage.live([...homes].filter(([, one]) => one.picture && !one.now.gone).map(([id, one]) => ({ id, home: spots[one.spot], picture: one.picture, lies: one.now.look.pose === 'lie', covered: one.now.resting })));
+    const show = () => stage.live([...homes].filter(([, one]) => one.picture && !one.now.gone).map(([id, one]) => ({ id, home: spots[one.spot], picture: one.picture, lies: one.now.look.pose === 'lie' })));
 
     return {
         /**

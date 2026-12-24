@@ -27,7 +27,7 @@ test('every dragon that is not well shows at least one sign, a well one never', 
     }
 });
 
-test('one berry and one task take both signs and the blanket away', () => {
+test('one berry and one task take both signs away, and it rests no longer', () => {
     let record = { ...newRecord(friend) };
     const cardNow = () => homeCards([friend], { a: record }, NOW)[0];
     const before = cardNow();

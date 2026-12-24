@@ -273,10 +273,6 @@
     translate: -50% 0;
 }
 @keyframes base-need { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
-/* A dragon that rests lies under its blanket until it got its berry and its task. */
-.base-blanket { position: absolute; left: 48%; bottom: 21%; width: 40%; translate: -50% 0; pointer-events: none; display: none; }
-.base-blanket svg { display: block; width: 100%; height: auto; overflow: visible; }
-.base-resting-dragon > .base-blanket { display: block; }
 /* Well again: a little jump and stars. */
 .base-cured::before {
     content: '★ ★ ★';

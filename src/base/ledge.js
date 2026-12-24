@@ -6,7 +6,7 @@ import { dragonSvg } from '../dragons/sprite.js';
 import { element } from './dom.js';
 import { conditionRow } from './condition.js';
 import { growthBar } from './growthBar.js';
-import { thingSvg, wishSvg } from './things.js';
+import { wishSvg } from './things.js';
 import { wishLine } from '../data/wishes.js';
 
 /** front: the ledge. -> as openCloseup() (world/closeup.js) */
@@ -28,9 +28,6 @@ export function meetOnLedge({ front, friend, kind, look, onWish }) {
             console.warn(error);
             stand.innerHTML = dragonSvg(friend, 96);
         }
-        const cover = element('span', 'base-blanket');
-        cover.innerHTML = thingSvg('blanket');
-        stand.append(cover);
     };
     const drop = () => { live?.destroy(); live = null; stand.replaceChildren(); };
     mount();
@@ -38,13 +35,12 @@ export function meetOnLedge({ front, friend, kind, look, onWish }) {
         node: front,
         stand,
         say(text) { says.textContent = text; spoken = null; },
-        show({ resident, line, look: next, wishes, resting }) {
+        show({ resident, line, look: next, wishes }) {
             options = next;
             live?.set(next);
             growth.show(resident, condition.show(resident, Date.now()));
             says.textContent = line;
             if (line !== spoken) speak(live, spoken = line);
-            stand.classList.toggle('base-resting-dragon', resting);
             shelf.replaceChildren(...wishes.map((wish) => {
                 const button = element('button', 'base-thing');
                 button.type = 'button';

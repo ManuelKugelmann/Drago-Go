@@ -3,7 +3,7 @@
 Usage: python scripts/cut-things.py
 Lectern and lantern are cut from two backdrops (scripts/things/), basket, garden gate, caves and goals board are icons
 (scripts/icons/) without their light rim, signpost, chest and boulders come from the map and the adventure. What nobody has painted yet (pot,
-bowl, berry, slate, map, blanket, plank) is painted here: light from the upper left, soft patches, a thin edge of its own tone.
+bowl, berry, slate, map, plank) is painted here: light from the upper left, soft patches, a thin edge of its own tone.
 The tunnel is the way out of the adventure's cave in other colours. The crystals: draw-crystals.py.
 """
 from pathlib import Path
@@ -191,34 +191,6 @@ def paint_map():
     save('map', canvas.picture, 170)
 
 
-def paint_blanket():
-    """Wool, thrown over somebody: folds from the top to the hem, two broad stripes and a sewn-on star."""
-    canvas = Canvas(270, 160, 17)
-    for k in range(46):  # the fringe, behind the hem
-        x = 14 + k * 5.35
-        foot = 134 + 7 * math.sin(k * 0.62)
-        canvas.line(curve((x, foot - 6), (x + 1, foot + 4), (x + canvas.rng.uniform(-3, 3), foot + 12)), 2.6, (196, 172, 138) if k % 2 else (168, 142, 110))
-    hem = [(260 - k * 10, 134 + 7 * math.sin((46 - k * 1.87) * 0.62)) for k in range(26)]
-    cloth = [*curve((10, 130), (16, 64), (76, 28), (150, 14), (222, 36), (254, 72), hem[0]), *curve(*hem)]
-    canvas.solid(cloth, (150, 84, 76), 0.75, 0.14, 0)
-    inside = canvas.mask(cloth)
-    over = Canvas(270, 160, 18)
-    for low, wide, colour in ((26, 15, (206, 184, 150)), (47, 5, (206, 184, 150))):  # stripes that run along the hem
-        over.line(curve(*((x, y - low - 8 * math.sin(math.pi * (260 - x) / 250)) for x, y in hem)), wide, colour, 0.9)
-    over.picture.putalpha(ImageChops.multiply(over.picture.getchannel('A'), inside))
-    canvas.picture.alpha_composite(over.picture)
-    for top, foot, wide in (((58, 44), (36, 136), 9), ((104, 30), (86, 138), 11), ((150, 28), (140, 136), 10), ((192, 34), (196, 138), 11), ((226, 52), (236, 134), 8)):
-        middle = ((top[0] + foot[0]) / 2 + (foot[0] - top[0]) * 0.2, (top[1] + foot[1]) / 2)
-        fold = curve(top, middle, foot)
-        canvas.glaze([*fold, *[(x + wide * k / len(fold), y) for k, (x, y) in reversed(list(enumerate(fold)))]], (58, 28, 40), 0.62, 3)
-        canvas.glaze([*[(x - 2, y) for x, y in fold], *[(x - 2 - wide * k / len(fold), y) for k, (x, y) in reversed(list(enumerate(fold)))]], (255, 226, 190), 0.3, 3)
-    star = lambda large: [(168 + math.sin(math.radians(k * 36)) * large * (1 if k % 2 == 0 else 0.48), 62 - math.cos(math.radians(k * 36)) * large * (1 if k % 2 == 0 else 0.48)) for k in range(10)]
-    canvas.solid(star(19), (196, 154, 84), 0.5, 0.1, 2.6)
-    grainy(canvas, 0.05, 1, 3)
-    canvas.line([*cloth, cloth[0]], 1.8, edge((150, 84, 76)))
-    save('blanket', canvas.picture, 230)
-
-
 def paint_nest():
     canvas = Canvas(260, 100, 27)
     canvas.solid(oval(130, 52, 118, 40), (226, 182, 92), 0.6, 0.1, 5)
@@ -291,7 +263,6 @@ if __name__ == '__main__':
     for name, colour, seed in (('book-red', (172, 72, 62), 21), ('book-blue', (76, 116, 150), 22), ('book-yellow', (204, 158, 74), 23)):
         paint_book(name, colour, seed)
     paint_map()
-    paint_blanket()
     paint_plank()
     paint_nest()
     paint_kite()

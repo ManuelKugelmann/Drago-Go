@@ -27,7 +27,7 @@ export const STEPS = [
     { id: 'lantern', area: 'nest', name: 'Eine Laterne aufhängen', cost: 6, after: ['nest'], shape: 'lantern', at: [330, 420], size: 1.1,
         looks: [look('yellow', 'Gelb', '#ffd75a', '#c98a1e'), look('blue', 'Blau', '#8fd3ff', '#3a7fb8'), look('pink', 'Rosa', '#ffb3d1', '#c7588c')],
         line: 'Abends leuchtet es so schön warm.' },
-    { id: 'blanket', area: 'nest', name: 'Eine Kuscheldecke', cost: 8, after: ['stones', 'lantern'], shape: 'blanket', at: [100, 540], size: 1.1,
+    { id: 'blanket', area: 'nest', name: 'Eine Picknickdecke', cost: 8, after: ['stones', 'lantern'], shape: 'blanket', at: [100, 540], size: 1.1,
         looks: [look('red', 'Rot gestreift', '#e8604c', '#fff1d6'), look('blue', 'Blau gestreift', '#4c8fe8', '#eaf4ff'), look('green', 'Grün gestreift', '#5fb760', '#f1ffd6')],
         line: 'Zum Picknick ist alles bereit!' },
     // ---- the pond

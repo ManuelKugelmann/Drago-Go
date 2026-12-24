@@ -2,7 +2,7 @@
 // Pure: a resident card (food and learning in percent, mood) in, what to show out.
 import { LOW } from '../care/care.js';
 
-/** -> { berry, slate, resting }: wants a berry, wants a task, rests under its blanket until it got both. */
+/** -> { berry, slate, resting }: wants a berry, wants a task, rests until it got both. */
 export function needSigns({ food, learning, mood }) {
     return {
         berry: mood === 'hungry' || food < LOW * 100,

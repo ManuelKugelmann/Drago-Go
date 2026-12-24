@@ -21,8 +21,8 @@ export const ROOMS = [
     { id: 'nook', view: 'nook', name: 'Bücherei', things: ['lectern', 'slate'] },
     { id: 'gate', view: 'play', name: 'Garten', passage: true, things: [] },
     { id: 'sea', view: 'cave-water', name: 'Abenteuer', passage: true, things: [] },
-    { id: 'nest2', view: 'nests', name: 'Nester', from: 10, things: [] },
-    { id: 'nest3', view: 'nests', name: 'Nester', from: 16, things: [] },
+    { id: 'nest2', view: 'nests', name: 'Farnnester', from: 10, things: [] },
+    { id: 'nest3', view: 'nests', name: 'Moosnester', from: 16, things: [] },
     ...Object.entries(KIN.names).map(([kind, name]) => ({ id: `cave-${kind}`, view: `cave-${kind}`, name, kind, things: [] })),
 ];
 
