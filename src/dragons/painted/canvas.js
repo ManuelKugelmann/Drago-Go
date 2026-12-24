@@ -5,6 +5,7 @@ import { SIGNS } from '../../data/dragonSigns.js';
 import { topScreenLately } from '../../back.js';
 import { detail, fidelity, PLAIN_FROM } from '../../fidelity.js';
 import { createPacer } from '../../games/pace.js';
+import { createLoop } from '../../loop.js';
 import { sceneRatio } from '../../scene3d/fitted.js';
 import { hashText, seeded } from '../random.js';
 import { canMorph, createFigure } from './figure.js';
@@ -122,7 +123,7 @@ export function covered(canvas, top = topScreenLately()) {
 
 export function mountPainted(container, dragon, options, onFail) {
     const pacer = createPacer();
-    let current = { ...options }, figure = null, parts = null, turns = null, dressing = [], ahead = null, formed = false, glows = [], head = null, touched = 0, width = 0, height = 0, ratio = 1, last = 0, frame = 0, onScreen = true, gone = false, plays = false, spare = null; // spare: room for a leap, null: not looked up yet
+    let current = { ...options }, figure = null, parts = null, turns = null, dressing = [], ahead = null, formed = false, glows = [], head = null, touched = 0, width = 0, height = 0, ratio = 1, last = 0, running = false, onScreen = true, gone = false, plays = false, spare = null; // spare: room for a leap, null: not looked up yet
     const motion = createMotion(current, seeded((dragon.seed ^ hashText('motion')) >>> 0));
     const canvas = document.createElement('canvas');
     canvas.style.cssText = `display:block;width:100%;aspect-ratio:${LIVE_ASPECT}`;
@@ -164,10 +165,11 @@ export function mountPainted(container, dragon, options, onFail) {
         aheadOf(dragon, formed).then((found) => { if (found && !ahead && !gone) { ahead = found; letLookAhead(motion); layout(); } });
     }
 
-    function tick(ms) {
-        frame = requestAnimationFrame(tick);
-        if (pacer.due(ms, current.gap ?? (current.onPaint ? sceneGap() : ALONE_GAP)) === null) return;
-        if (covered(canvas)) { last = ms; return; } // nobody sees it: no step, no painting, and no jump afterwards
+    // One picture. anew: nobody saw it until now, so there is no jump. -> how long nothing new is wanted, ms
+    function tick(ms, anew) {
+        const gap = current.gap ?? (current.onPaint ? sceneGap() : ALONE_GAP);
+        if (pacer.due(ms, gap) === null) return 0;
+        if (anew) last = ms;
         if (motion.target && ms - touched > WATCH_MS) lookAt(motion, null);
         setQuiet(motion, calm.matches);
         step(motion, Math.min(MAX_FRAME, Math.max(0, (ms - last) / 1000)));
@@ -183,7 +185,9 @@ export function mountPainted(container, dragon, options, onFail) {
         glows = mirrored(figure.glows, moment.flip);
         head = { x: figure.head.x / wide, y: figure.head.y / tall, size: figure.head.size / tall };
         current.onPaint?.(ms);
+        return current.onPaint ? 0 : gap; // a scene moves with it, and asks for every picture of the screen itself
     }
+    const loop = createLoop(tick, () => covered(canvas));
 
     // It looks where the finger is.
     function watch({ clientX, clientY }) {
@@ -197,9 +201,10 @@ export function mountPainted(container, dragon, options, onFail) {
 
     // The loop only runs while the dragon can be seen.
     function run() {
-        const wanted = figure && onScreen && !document.hidden && !gone;
-        if (wanted && !frame) { last = performance.now(); frame = requestAnimationFrame(tick); }
-        if (!wanted && frame) { cancelAnimationFrame(frame); frame = 0; }
+        const wanted = Boolean(figure && onScreen && !document.hidden && !gone);
+        if (wanted === running) return;
+        running = wanted;
+        if (wanted) loop.start(); else loop.stop();
     }
     const watcher = new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; run(); });
     const resizer = new ResizeObserver(layout);
@@ -220,11 +225,12 @@ export function mountPainted(container, dragon, options, onFail) {
 
     return {
         set(changes) {
-            const grown = ['growth', 'fed'].some((key) => changes[key] != null && changes[key] !== current[key]);
+            const sooner = changes.gap < (current.gap ?? ALONE_GAP), grown = ['growth', 'fed'].some((key) => changes[key] != null && changes[key] !== current[key]);
             current = { ...current, ...changes };
             setLook(motion, changes);
             if (changes.mouth !== undefined) setVoice(motion, changes.mouth);
             if (grown) layout();
+            if (sooner && running) { loop.stop(); loop.start(); } // it may sleep for as long as the old gap
             fetchTurns();
             fetchAhead();
             fetchForms();
