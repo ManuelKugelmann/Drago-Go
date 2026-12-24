@@ -34,6 +34,9 @@ export const STRETCHED = { floor: 0.79, height: 0.73 }; // flying away stretched
 export const LIVE = { floor: 0.91, height: 0.85 };
 
 const inTurn = createQueue();
+const stills = new WeakMap(); // canvas of a still picture -> the promise that it is painted
+/** Resolves when this still picture is on its canvas: what a dragon wears or has grown is painted some turns after its sheet is there. */
+export const stillPainted = (canvas) => stills.get(canvas) ?? Promise.resolve();
 const ratioOf = (most) => Math.min(window.devicePixelRatio || 1, most);
 
 export function paintedImage(dragon, size, options = {}, onFail) {
@@ -45,15 +48,15 @@ export function paintedImage(dragon, size, options = {}, onFail) {
     let parts = null, dressing = []; // only the parts can grow up, take on another shape, have other wings and wear something, and other colours are put on them by the graphics card
     const paint = () => createFigure(sheet.image, dragon, { height: place.height * pixels, growth: options.growth, fed: options.fed, fills: !!options.compact, parts, dressing })(
         canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { halo: !!options.compact, shadowed: !options.compact });
-    if (juvenileOf(options.growth) || recolours(dragon.look) || hasMarks(dragon.look) || dragon.look?.shape || dragon.look?.stature || dragon.look?.eyes || dragon.look?.wings || wornBy(dragon).length || grownOn(dragon) || finsOf(dragon) || tipOf(dragon)) Promise.all([sheet.ready, partsOf(dragon), dressingOf(dragon, options.growth)]).then(([worked, ...found]) => { [parts, dressing] = found;
+    if (juvenileOf(options.growth) || recolours(dragon.look) || hasMarks(dragon.look) || dragon.look?.shape || dragon.look?.stature || dragon.look?.eyes || dragon.look?.wings || wornBy(dragon).length || grownOn(dragon) || finsOf(dragon) || tipOf(dragon)) stills.set(canvas, Promise.all([sheet.ready, partsOf(dragon), dressingOf(dragon, options.growth)]).then(([worked, ...found]) => { [parts, dressing] = found;
         if (!worked) return onFail(canvas);
         // the colours, then each layer of what grows on its head, then the picture: each is work enough for one turn
         inTurn(() => { coloursOf(dragon); });
         for (const layer of dressing) inTurn(() => { layer.on('stand'); });
         return inTurn(paint);
-    });
+    }));
     else if (sheet.state === 'ready') paint();
-    else sheet.ready.then((worked) => (worked ? paint() : onFail(canvas)));
+    else stills.set(canvas, sheet.ready.then((worked) => (worked ? paint() : onFail(canvas))));
     return canvas;
 }
 

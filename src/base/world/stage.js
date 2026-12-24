@@ -1,6 +1,6 @@
 // The picture of a cavern's world: planes, plants and dragons at real depths, seen by one camera.
 import { artPath } from '../../art.js';
-import { dragonImage, dragonReady } from '../../dragons/canvas.js';
+import { dragonImage, stillPainted } from '../../dragons/canvas.js';
 import { fitted } from '../../scene3d/fitted.js';
 import { camera, project, windowCamera } from '../../scene3d/maths.js';
 import { createProps } from '../../scene3d/props.js';
@@ -183,9 +183,10 @@ export async function createWorldStage(canvas, world, arrival) {
         follow(dragon, floor) { live = dragon; liveBelow = 1 - floor; },
         async others(friends) {
             await Promise.all(friends.slice(0, world.others.length).map(async (friend, index) => {
-                await dragonReady(friend);
+                const picture = dragonImage(friend, STILL.size, { growth: friend.growth, fed: friend.fed, pose: 'lie' });
+                await stillPainted(picture);
                 const at = world.others[index], size = (TALL * 0.8) / STILL.figure;
-                stage.sheet(`other${index}`, { at, width: size, height: size, below: 1 - STILL.floor, onTop: true, picture: dragonImage(friend, STILL.size, { growth: friend.growth, fed: friend.fed, pose: 'lie' }), haze: [...AIR, 0.25] });
+                stage.sheet(`other${index}`, { at, width: size, height: size, below: 1 - STILL.floor, onTop: true, picture, haze: [...AIR, 0.25] });
             }));
         },
         /** An upright picture of the caller's own in this world (scene3d/stage.js, sheet), painted anew before every drawing. */
