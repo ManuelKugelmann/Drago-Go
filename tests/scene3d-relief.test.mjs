@@ -3,7 +3,7 @@ import { HOLLOW } from '../src/data/hollow.js';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { test } from 'node:test';
 import { STAGE } from '../src/data/meetings.js';
-import { hangRelief, reliefMesh, unpackLayer } from '../src/scene3d/relief.js';
+import { hangRelief, reliefMesh, reliefSpots, unpackLayer } from '../src/scene3d/relief.js';
 
 const eye = STAGE.eye, close = (a, b, by = 1e-6) => assert.ok(Math.abs(a - b) < by, `${a} is not ${b}`);
 const COLUMNS = 4, ROWS = 10, flat = { horizon: 0.5, slope: 2, columns: COLUMNS, rows: ROWS };
@@ -100,4 +100,22 @@ test('every place in depth has its pictures and numbers that fit', () => {
         }
         assert.ok(unpackLayer(relief.behind).every((n) => n > 0), `${place}: the layer behind has no holes`);
     }
+});
+
+test('a spot of a hung painting is where its net is, and as far as what is painted there', () => {
+    const eye = [0, 1.75, 8], flat = { horizon: 0.5, slope: 2, columns: 4, rows: 8 }, hung = hangRelief(flat, { eye, top: 5, bottom: -2.2, aspect: 0.5 });
+    const near = new Uint8Array(5 * 9).map((_, i) => 40 + ((i * 53) % 180)), mesh = reliefMesh(flat, near, hung, eye), spots = reliefSpots(flat, [near], hung, eye);
+    for (let n = 0; n < mesh.uvs.length / 2; n += 7) {
+        const u = mesh.uvs[n * 2], v = mesh.uvs[n * 2 + 1], knot = [mesh.positions[n * 3], mesh.positions[n * 3 + 1], mesh.positions[n * 3 + 2]];
+        const far = spots.depth(u, v), point = spots.pointAt(u, v, far);
+        assert.ok(Math.abs(far - (eye[2] - knot[2])) < 1e-4, `depth ${far} against ${eye[2] - knot[2]}`);
+        for (const i of [0, 1, 2]) assert.ok(Math.abs(point[i] - knot[i]) < 1e-3, `at ${u}, ${v}: ${point} against ${knot}`);
+    }
+    // nearer along the same line of sight: seen at the same place of the window
+    const a = spots.pointAt(0.3, 0.7, 4), b = spots.pointAt(0.3, 0.7, 12), inWindow = ([x, y, z]) => [x * 8 / (8 - z), 1.75 + (y - 1.75) * 8 / (8 - z)];
+    assert.ok(Math.abs(inWindow(a)[0] - inWindow(b)[0]) < 1e-9 && Math.abs(inWindow(a)[1] - inWindow(b)[1]) < 1e-9);
+    // of two layers the nearer counts; where a layer has nothing, the other
+    const hole = new Uint8Array(5 * 9);
+    assert.equal(reliefSpots(flat, [near, hole], hung, eye).depth(0.5, 0.5), spots.depth(0.5, 0.5));
+    assert.ok(reliefSpots(flat, [near, near.map((n) => n + 20)], hung, eye).depth(0.5, 0.5) < spots.depth(0.5, 0.5));
 });

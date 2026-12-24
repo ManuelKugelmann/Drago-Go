@@ -42,6 +42,21 @@ export function edgeShifts({ horizon, slope, columns, rows }, near, { high, low 
     return edges;
 }
 
+/**
+ * Spots of a painting in the world, hung as reliefMesh hangs it. u, v: shares of its width and height. layers: the numbers of its layers.
+ * -> { pointAt(u, v, away): the point that is seen there, so far from the eye along its way; depth(u, v): how far what is painted there is }
+ */
+export function reliefSpots({ horizon, slope, columns, rows }, layers, { wide, high, low }, eye) {
+    const perUnit = (high * low) / (slope * eye[1] * eye[2]), knot = (share, count) => Math.round(Math.max(0, Math.min(1, share)) * count);
+    return {
+        pointAt(u, v, away) {
+            const share = away / eye[2];
+            return [eye[0] + ((u - 0.5) * wide - eye[0]) * share, eye[1] + (horizon - v) * high * (v > horizon ? low : 1) * share, eye[2] - away];
+        },
+        depth: (u, v) => Math.min(FAR, ...layers.map((near) => 1 / Math.max(1e-4, (near[knot(v, rows) * (columns + 1) + knot(u, columns)] / 255) * perUnit))),
+    };
+}
+
 export function reliefMesh({ horizon, slope, columns, rows }, near, { wide, high, low }, eye, { holes = false, sides = 0, below = 0 } = {}) {
     const extra = Math.ceil(columns * sides), last = rows + (holes ? 0 : Math.ceil(rows * below)), across = columns + 2 * extra + 1;
     // On the floor nearness grows evenly with the row; that gives the distance for every number.
