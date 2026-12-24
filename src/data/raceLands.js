@@ -1,4 +1,6 @@
 // The land under the "Drachenflug", by the category of the dragon that flies: its home, painted in calm colours.
+// painting: what hangs behind it (public/art/<name>.webp) and where its horizon is (share of its height); from: so much of its width at the left is left out;
+// veil: so much of the haze lies over all of it; wide: another one for windows that are wider than tall. Until it is there, or without it, drawn by code:
 // sky: top, middle, at the horizon. sun: its colour. ridges: far to near, with `shape` of the skyline
 // (peaks, hills, dunes, woods, volcano). haze: what far things fade into.
 // ground, way: painted textures (public/art/<name>.webp) with the colour drawn when a picture is missing, and
@@ -10,6 +12,7 @@ const flowers = [`${SPRITES}flowers`, 1.9, 3], bush = [`${SPRITES}bush`, 2.4, 2]
 
 export const RACE_LANDS = {
     forest: {
+        painting: { art: 'deep/meadow-wide-behind', horizon: 0.475 },
         sky: ['#5fb4e6', '#a9dcf0', '#f3f6dc'], sun: '#fffbe0', haze: '#dcefd9',
         ridges: [['hills', '#a9cfc9'], ['hills', '#8dc49a'], ['woods', '#69a968']],
         ground: { art: `${ADVENTURE}ground-forest-floor`, color: '#9ccb7a', wash: 'rgb(176 214 118 / 0.45)' }, way: { art: `${ADVENTURE}ground-forest-low`, color: '#cda878', wash: 'rgb(238 205 150 / 0.42)' },
@@ -17,6 +20,7 @@ export const RACE_LANDS = {
         plants: [flowers, bush, berries, grass, [`${SPRITES}tree-linden`, 7, 2], [`${SPRITES}tree-apple`, 5.6, 1]], far: [[`${SPRITES}tree-oak`, 8.5, 3], [`${SPRITES}tree-linden`, 8, 2], [`${SPRITES}tree-fir`, 6.5, 2], [`${SPRITES}tree-blossom`, 7, 1], bush], row: [fence, 3.4],
     },
     mountain: {
+        painting: { art: 'deep/mountain-wide-behind', horizon: 0.6 },
         sky: ['#4f9fe0', '#9fd2f2', '#eef6f4'], sun: '#ffffff', haze: '#dbe8ee',
         ridges: [['peaks', '#a8c2da'], ['peaks', '#86a5be'], ['hills', '#93bb7c']],
         ground: { art: `${ADVENTURE}ground-island-floor`, color: '#a3cc6a', wash: 'rgb(214 219 130 / 0.38)' }, way: { art: `${ADVENTURE}ground-cave-low`, color: '#d2bd97', wash: 'rgb(232 204 156 / 0.62)' },
@@ -24,6 +28,7 @@ export const RACE_LANDS = {
         plants: [flowers, flowers, rock, [`${ADVENTURE}boulder`, 2.6, 2], grass, [`${SPRITES}tree-spruce`, 5, 2]], far: [[`${SPRITES}tree-spruce`, 6.5, 4], [`${SPRITES}tree-fir`, 6.5, 3], [`${ADVENTURE}boulder`, 5, 2], rock], row: [fence, 3.4],
     },
     ice: {
+        painting: { art: 'deep/ice-behind', horizon: 0.64, from: 0.13, wide: { art: 'deep/mountain-wide-behind', horizon: 0.53, veil: 0.5 } },
         sky: ['#5aa6e2', '#b3def5', '#fdf3ee'], sun: '#ffffff', haze: '#e4f1fa',
         ridges: [['peaks', '#bcd8ee'], ['peaks', '#9cc3e2'], ['woods', '#a5c8d6']],
         ground: { art: `${ADVENTURE}ground-snow-floor`, color: '#f1f8fd', wash: 'rgb(226 240 252 / 0.4)' }, way: { art: `${ADVENTURE}ground-snow-low`, color: '#b6dcf3', wash: 'rgb(140 200 236 / 0.42)' },
@@ -31,13 +36,15 @@ export const RACE_LANDS = {
         plants: [[`${ADVENTURE}snow-bush`, 2.4, 2], [`${ADVENTURE}snow-bush-empty`, 2.4, 2], [`${ADVENTURE}snow-rock`, 2.3, 2], [`${ADVENTURE}snow-fir`, 5, 2]], far: [[`${ADVENTURE}snow-fir`, 7, 6], [`${ADVENTURE}snow-rock`, 4, 1], [`${ADVENTURE}cave-crystal-blue`, 4, 1]], row: [`${ADVENTURE}snow-bush`, 2],
     },
     desert: {
-        sky: ['#5db3e0', '#f9e2b4', '#ffd9a0'], sun: '#fff7da', haze: '#fbe6bf',
+        painting: { art: 'deep/desert-wide-behind', horizon: 0.475 },
+        sky: ['#5db3e0', '#f9e2b4', '#ffd9a0'], sun: '#fff7da', haze: '#f2c583',
         ridges: [['mesa', '#e5b98f'], ['dunes', '#efc283'], ['dunes', '#eab56a']],
-        ground: { art: `${ADVENTURE}ground-island-low`, color: '#f0d092', wash: 'rgb(246 196 112 / 0.4)' }, way: { art: `${ADVENTURE}ground-forest-low`, color: '#d9a868', wash: 'rgb(222 160 92 / 0.45)' },
+        ground: { art: `${ADVENTURE}ground-island-low`, color: '#f0d092', wash: 'rgb(226 158 88 / 0.5)' }, way: { art: `${ADVENTURE}ground-forest-low`, color: '#d9a868', wash: 'rgb(222 160 92 / 0.45)' },
         edge: ['#a9713c', '#fbe7b4'], blade: ['#b8a04e', '#dfcf7c'], dots: ['#fff1cf', '#d9a15c', '#c98c4c'], bands: 0.06,
         plants: [['cactus', 2.4, 3], [`${ADVENTURE}boulder`, 2.4, 2], [`${ADVENTURE}spot-sand-heap`, 2.6, 2], rock, grass], far: [['cactus', 4.4, 3], ['palm', 7, 3], [`${ADVENTURE}spot-sand-heap`, 6, 2], [`${ADVENTURE}boulder`, 4, 1]], row: ['cactus', 1.8],
     },
     water: {
+        painting: { art: 'deep/meadow-behind', horizon: 0.49, wide: { art: 'deep/meadow-wide-behind', horizon: 0.475 } },
         sky: ['#4fa9e2', '#a7def0', '#f2f8e4'], sun: '#ffffff', haze: '#d9f0ee', flow: true,
         ridges: [['hills', '#a5d2da'], ['hills', '#86c4b0'], ['woods', '#6fb58a']],
         ground: { art: `${ADVENTURE}ground-forest-floor`, color: '#a5d488', wash: 'rgb(160 222 150 / 0.4)' }, way: { art: `${ADVENTURE}ground-island-water`, color: '#5bb3dc', wash: 'rgb(110 205 232 / 0.32)' },
@@ -45,13 +52,15 @@ export const RACE_LANDS = {
         plants: [[`${SPRITES}reeds`, 2.4, 4], flowers, bush, rock, grass], far: [[`${SPRITES}tree-poplar`, 7.5, 3], [`${SPRITES}tree-linden`, 7.5, 2], bush, [`${SPRITES}tree-blossom`, 6.5, 1]], row: [`${SPRITES}reeds`, 2],
     },
     fire: {
-        sky: ['#5a6cb4', '#f3a679', '#ffdf9e'], sun: '#fff0be', haze: '#f7c9a0',
+        painting: { art: 'deep/fire-wide-behind', horizon: 0.5 },
+        sky: ['#5a6cb4', '#f3a679', '#ffdf9e'], sun: '#fff0be', haze: '#d08a58',
         ridges: [['volcano', '#a3718c'], ['hills', '#b9777a'], ['woods', '#a8705f']],
-        ground: { art: `${ADVENTURE}ground-forest-low`, color: '#dba268', wash: 'rgb(240 170 92 / 0.5)' }, way: { art: `${ADVENTURE}ground-forest-low`, color: '#a9654c', wash: 'rgb(158 74 58 / 0.55)' },
+        ground: { art: `${ADVENTURE}ground-forest-low`, color: '#dba268', wash: 'rgb(160 92 62 / 0.62)' }, way: { art: `${ADVENTURE}ground-forest-low`, color: '#a9654c', wash: 'rgb(104 50 50 / 0.62)' },
         edge: ['#5c3a3c', '#f0b272'], blade: ['#a5552f', '#f0a04c'], dots: ['#ffd27a', '#ff9d4d', '#8a5a4c'], bands: 0.07,
         plants: [[`${ADVENTURE}boulder`, 2.6, 3], [`${SPRITES}bush`, 2.3, 2, 'autumn'], grass, rock, [`${SPRITES}tree-linden`, 5.6, 2, 'autumn']], far: [[`${SPRITES}tree-oak`, 7.5, 3, 'autumn'], [`${SPRITES}tree-linden`, 7, 2, 'autumn'], [`${ADVENTURE}boulder`, 4.6, 2]], row: [`${ADVENTURE}boulder`, 1.7],
     },
     sky: {
+        painting: { art: 'encounter-sky', horizon: 0.64 },
         sky: ['#4f86d6', '#a9cdf2', '#fbdfd4'], sun: '#fffbe6', haze: '#f3e6f2',
         ridges: [['woods', '#efd9ea'], ['woods', '#dcd9f3'], ['woods', '#c9d5f4']],
         ground: { art: `${ADVENTURE}ground-snow-floor`, color: '#f3f4ff', wash: 'rgb(232 228 252 / 0.5)' }, way: { art: `${ADVENTURE}ground-snow-low`, color: '#f6d3e2', wash: 'rgb(250 196 222 / 0.55)' },

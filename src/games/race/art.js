@@ -1,11 +1,11 @@
 // The pictures of the course, made ready once: every painted sprite in three sizes, the far ones paler and softer,
 // so a frame only copies. A picture that does not load is drawn by code instead.
 import { artPath } from '../../art.js';
+import { turnLeaves } from './autumn.js';
 
 const WAIT_MS = 2500; // a race never waits longer than this for its pictures
 const SIZES = [192, 88, 36]; // px, for near, middle and far
 const VEIL = [0, 0.2, 0.46]; // how much haze lies over each of them
-const AUTUMN = 'hue-rotate(-58deg) saturate(1.25) brightness(1.02)';
 
 /** Lets the page paint and hear a finger between two long pieces of work. */
 export const breather = () => new Promise((done) => setTimeout(done));
@@ -70,9 +70,9 @@ async function prepare(name, look, haze) {
     ctx.beginPath();
     ctx.ellipse(100, 181, 74, 10, 0, 0, TAU);
     ctx.fill();
-    if (look === 'autumn') ctx.filter = AUTUMN;
     if (image) ctx.drawImage(image, 0, 0, 192, 192);
     else DRAWN[standIn(name)](ctx);
+    if (look === 'autumn') { const all = ctx.getImageData(0, 0, 192, 192); turnLeaves(all.data); ctx.putImageData(all, 0, 0); }
     let from = whole;
     return SIZES.map((side, i) => {
         const canvas = sheet(side, side), into = canvas.getContext('2d');

@@ -4,10 +4,11 @@ import { RACE_LANDS } from '../../data/raceLands.js';
 import { SPECIES } from '../../data/dragons.js';
 import { shuffled } from '../../tasks/chance.js';
 import { sharpnessOf } from '../zoom.js';
-import { breather, preparePlants } from './art.js';
+import { breather, picture, preparePlants } from './art.js';
 import { prepareGround } from './ground.js';
 import { createSurface } from './surface.js';
 import { prepareBackdrop, drawBackdrop } from './backdrop.js';
+import { prepareFar, drawFar } from './far.js';
 import { prepareGate, prepareBoards, ARCH, GATE_WIDE, GATE_TALL } from './gates.js';
 import { expectFlier, prepareFlier, drawFlier, paintOne, settled } from './flier.js';
 import { prepareEffects, cheer, soften, catchSpark, drawWind, drawBits } from './effects.js';
@@ -40,17 +41,18 @@ function company(friend, random) {
 /** Loads the pictures and paints what is painted once. quality: 1, or less where the flight was too slow before (EASED for every step it went down, LEAST at the least). */
 export async function createScene(friend, random, quality = 1) {
     const land = RACE_LANDS[friend.category] ?? RACE_LANDS.forest, others = company(friend, random);
-    const coming = Promise.all([prepareGround(land), preparePlants(land)]);
+    const behind = (window.innerWidth > window.innerHeight && land.painting.wide) || land.painting;
+    const coming = Promise.all([prepareGround(land), preparePlants(land), picture(behind.art)]);
     await breather();
     for (const dragon of [friend, ...others]) expectFlier(dragon);
-    const [levels, plants] = await coming;
+    const [levels, plants, painting] = await coming;
     await breather();
     const surface = createSurface(levels, land.haze);
     await breather();
     return {
-        land, levels, surface, plants, friend, company: others, view: createView(), effects: prepareEffects(),
+        land, behind, painting, levels, surface, plants, friend, company: others, view: createView(), effects: prepareEffects(),
         gate: prepareGate(land, 1024), finish: prepareGate(land, 1024, true),
-        backdrop: null, own: null, others: null, fliers: [], quality, top: 0,
+        backdrop: null, far: null, own: null, others: null, fliers: [], quality, top: 0,
         boards: null, time: 0, roll: 0, rollWay: 1, wind: 0, beat: 0, height: null, climb: 0,
         ask: { tall: QUESTION.tall, x: 0, bottom: 0 }, // tall: set by the page, css px of the question as it stands; x, bottom: where it belongs
         actors: [],
@@ -67,7 +69,9 @@ export function resizeScene(scene, canvas, top) {
     scene.top = top;
     sharpen(scene, canvas);
     // painted once for this size; a lower quality later on only copies them smaller
-    scene.backdrop = prepareBackdrop(scene.land, width, horizon, Math.min(1.5, view.ratio));
+    const { land, painting } = scene, ratio = Math.min(1.5, view.ratio);
+    if (painting) scene.far = prepareFar(painting, scene.behind, land.haze, width, horizon, ratio);
+    else scene.backdrop = prepareBackdrop(land, width, horizon, ratio);
     const span = ((SPAN * view.focus) / BEHIND) * view.ratio;
     // the dragons are baked for a span; a size that asks for the same span keeps them (a keyboard that opens, a bar that hides)
     const own = Math.min(360, span), other = Math.min(170, span * 0.5);
@@ -291,14 +295,16 @@ function drawBoards(ctx, scene, run) {
 }
 
 export function drawScene(ctx, scene, run, dt) {
-    const { view, backdrop, land } = scene;
-    if (!backdrop) return;
+    const { view, backdrop, far, land } = scene;
+    if (!backdrop && !far) return;
     scene.time += dt;
     follow(view, run, dt);
     layOut(view, run.track);
     paintOne(scene.fliers);
     ctx.setTransform(view.ratio, 0, 0, view.ratio, 0, 0);
-    drawBackdrop(ctx, backdrop, view.width, view.turned, Math.max(0, Math.min(38, view.skyline - view.horizon)), scene.time);
+    const drop = Math.max(0, Math.min(38, view.skyline - view.horizon));
+    if (far) drawFar(ctx, far, view.turned, drop, scene.time);
+    else drawBackdrop(ctx, backdrop, view.width, view.turned, drop, scene.time);
     if (!scene.surface?.draw(ctx, view)) drawGround(ctx, view, scene.levels, land.haze);
     drawAlong(ctx, scene, run, dt);
     drawBits(ctx, scene.effects, dt, false);
