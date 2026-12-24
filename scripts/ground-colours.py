@@ -24,6 +24,7 @@ PICTURES = {
     'kit/heart': dict(limit=0.145, press=0.25, turn=12, light=0.95),
     'adventure/snow-bush': dict(only=RED, limit=0.15, press=0.3, light=0.9),
     'encounter/berry-bush': dict(only=RED, limit=0.15, press=0.3, light=0.95),
+    **dict.fromkeys(('encounter/bush', 'encounter/grass'), dict(limit=0.075, press=0.3, light=0.87)),  # they stand in dark woods, too
     'sprites/tree-top-blossom': BLOSSOM,
     **dict.fromkeys(('kit/main', 'kit/key-pick', 'kit/brick-pick', 'kit/pebble-pick'), GOLD),
     **dict.fromkeys(('kit/main-good', 'kit/key-good'), dict(MOSS, turn=-24)),

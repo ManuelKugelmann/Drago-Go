@@ -30,12 +30,14 @@ export const BLOOMS = ['encounter/flowers', 'garden/plant-1', 'garden/plant-2', 
 export const PAINTED_SUN = [-0.45, 0.6, 0.66], FORMS = { deep: 0.8, sheen: 0.04, gloss: 10 };
 export const PLACES = {
     forest: {
+        wide: true,
         tufts: true,
         hides: [{ art: 'encounter/bush', x: -1.2, z: -2.4, height: 1.55 }, { art: 'encounter/rock', x: 1.25, z: -3, height: 1.75 }],
         cards: [tuft(-1), tuft(1, 'garden/plant-3', 1.2), byFeet(-0.5, 'encounter/grass', 0.36), byFeet(0.16, 'encounter/rock', 0.2)],
         flat: [seam(-1, 'encounter/bush', 0.6, 1.1), seam(-1, 'encounter/rock', 2.6, 0.75), seam(1, 'encounter/bush', 0.2, 1.3), seam(1, 'garden/plant-3', 2.4, 1.2), { art: 'sprites/tree-oak', x: -2.6, z: -6.5, height: 6 }, { art: 'sprites/tree-fir', x: 2.5, z: -5.6, height: 6.4 }, { art: 'sprites/tree-linden', x: 4.6, z: -8, height: 6 }, { art: 'sprites/tree-spruce', x: -5, z: -7.5, height: 6 }],
     },
     meadow: {
+        wide: true,
         tufts: true,
         hides: [{ art: 'encounter/haystack', x: -1.2, z: -2.4, height: 1.75 }, { art: 'encounter/berry-bush', x: 1.25, z: -3, height: 1.65 }],
         cards: [tuft(-1, 'garden/plant-2', 1.2), tuft(1, 'encounter/flowers'), byFeet(-0.44, 'encounter/flowers', 0.34), byFeet(0.18, 'encounter/grass', 0.28)],
@@ -58,6 +60,7 @@ export const PLACES = {
         flat: [seam(-1, 'adventure/snow-rock', 0.6, 1.2), seam(1, 'adventure/snow-bush', 0.4, 1.3), seam(1, 'adventure/snow-rock', 2.5, 0.8), { art: 'adventure/snow-fir', x: 2.7, z: -6, height: 5.6 }, { art: 'adventure/snow-fir', x: -3.4, z: -8, height: 5.6 }],
     },
     fire: {
+        wide: true,
         light: { night: [0.8, 0.66, 0.84] }, // the lava glows by itself
         // the lake of lava behind, and glowing cracks to both sides
         glows: [{ at: [0.4, 0.9, -4.5], color: [1, 0.4, 0.1], strength: 1.1, reach: 4.5 }, { at: [-2.4, 0.1, 0.6], color: [1, 0.32, 0.08], strength: 0.7, reach: 2.2 }, { at: [2.6, 0.1, 0.8], color: [1, 0.32, 0.08], strength: 0.7, reach: 2.2 }],
@@ -66,12 +69,14 @@ export const PLACES = {
         flat: [seam(-1, 'encounter/spikes-fire', -0.4, 1.4), seam(-1, 'encounter/rock-fire', 1.8, 0.9), seam(1, 'encounter/rock-fire', 0.4, 1.1), seam(1, 'encounter/spikes-fire', 2.2, 0.9), { art: 'encounter/spikes-fire', x: -3, z: -6.5, height: 2.8 }],
     },
     desert: {
+        wide: true,
         light: { night: [0.42, 0.54, 0.96, 0.7] }, // sand has no blue of its own
         hides: [{ art: 'encounter/sand', x: -1.2, z: -2.4, height: 1.6 }, { art: 'encounter/rock-sand', x: 1.25, z: -3, height: 1.75 }],
         cards: [tuft(-1, 'encounter/rock-sand', 0.6), byFeet(-0.46, 'encounter/rock-sand', 0.18), byFeet(0.16, 'encounter/rock-sand', 0.24)],
         flat: [seam(1, 'encounter/rock-sand', 1.6, 0.8), { art: 'encounter/cactus', x: 1.75, z: -6.5, height: 4 }],
     },
     mountain: {
+        wide: true,
         tufts: true,
         hides: [{ art: 'encounter/rock', x: -1.2, z: -2.4, height: 1.75 }, { art: 'encounter/bush', x: 1.25, z: -3, height: 1.6 }],
         cards: [tuft(-1, 'encounter/rock', 0.6), tuft(1), byFeet(-0.46, 'encounter/rock', 0.18), byFeet(0.18, 'encounter/grass', 0.3)],
@@ -83,6 +88,7 @@ export const PLACES = {
         flat: [{ art: 'encounter/cloud-high', x: -3.2, z: -6.5, height: 3.4 }, { art: 'encounter/cloud-wide', x: 3.2, z: -7.5, height: 3 }],
     },
     town: {
+        wide: true,
         ground: 'paved', // what the painting's floor is: on paving no bush, tree or tall plant stands (encounter/room.js)
         lamps: 'encounter/lamps-town', // light that shines on the painting from dusk on
         hides: [{ art: 'encounter/well', x: -1.25, z: -2.6, height: 2.1 }, { art: 'encounter/berry-bush', x: 1.25, z: -2.8, height: 1.6 }],
