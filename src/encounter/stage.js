@@ -24,6 +24,7 @@ import { box, posed } from '../space/solids.js';
 import { loadBackdrop } from './backdrop.js';
 import { TALL, betweenFrames, mostSeen, seenBy } from './frame.js';
 import { calm } from '../calm.js';
+import { BEAT_MS } from '../ambient/timing.js';
 import { createLean } from './lean.js';
 import { facingOn } from '../scene3d/facing.js';
 import { dragonBody, feetOf, growsThere, roleOf, roomFor, wayRound, wishedOf } from './room.js';
@@ -110,7 +111,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     // dragon meets the child, in the plane the page is laid out on, is taken as level.
     const groundOf = (triangles) => { const ground = triangles && groundUnder(triangles, GROUND); return ground && Math.abs(ground.heightAt(0, 0) ?? 1) <= LEVEL ? ground : null; };
     let ground = groundOf(floor);
-    const leans = backdrop.deep ? STAGE.lean.deep : STAGE.lean.flat;
+    const leans = backdrop.deep ? STAGE.lean.deep : STAGE.lean.flat, beat = BEAT_MS[fidelity()] ?? BEAT_MS.light;
     await turn();
 
     const air = [1, 3, 5].map((i) => parseInt(scene.sky[1].slice(i, i + 2), 16) / 255);
@@ -265,6 +266,8 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             const embers = breathing(place.glows, now, calm());
             lamps = embers.lamps;
             stage.lamps([...ownGlow(glows, spot, TALL), ...lamps], 1.08 * embers.beat);
+            // the small things that move in the painting: in their own slow beat, and only in the pictures that are drawn anyway
+            backdrop.ambient(calm() ? null : (Math.floor(now / beat) * beat) / 1000);
             stage.look(view);
             stage.draw(plain);
             props.follow(view); // the words and tap areas of the things in front go along with the eye

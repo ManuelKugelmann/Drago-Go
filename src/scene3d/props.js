@@ -9,6 +9,7 @@ import { shadowSheet } from './shadow.js';
 const HIGH = 288; // px of a thing's picture
 const HOP = { every: 5.2, apart: 1.1, seconds: 0.5, high: 0.14 }; // now and then each of them hops, one after the other; its own heights
 const DOWN = 0.12; // so much flatter while a finger is on it
+const ROOM = 4; // px a thing and its word keep to the edge of the screen while the eye leans
 const COMES = { apart: 0.09, seconds: 0.34 }; // they come in one after the other, growing out of the ground
 
 const spring = (t) => Math.sin(Math.PI * t);
@@ -50,15 +51,22 @@ export function createProps(stage, canvas, sun) {
                 if (!foot) return null;
                 const here = project(view, foot), above = project(view, [foot[0], 1, foot[2]]), unit = ((above.y - here.y) / 2) * screen.height; // px of one unit there
                 const word = button.textContent; // the page makes its buttons anew after every tap; what stood there before does not come again
-                return { button, index, word, foot, rest: here, screen, off: '', height: box.height / unit, width: box.width / unit, since: before.find((one) => one?.index === index && one.word === word)?.since ?? null };
+                // room: how far it may go to the left and to the right with a leaning eye before its word would leave the screen, px
+                const whole = button.getBoundingClientRect(), room = [Math.min(0, ROOM - (whole.left - screen.left)), Math.max(0, screen.right - ROOM - whole.right)];
+                return { button, index, word, foot, rest: here, screen, room, unit, slip: 0, off: '', height: box.height / unit, width: box.width / unit, since: before.find((one) => one?.index === index && one.word === word)?.since ?? null };
             });
             for (const one of before) if (one && !things.some((each) => each?.index === one.index)) { taken = true; for (const key of ['prop', 'shadow']) stage.remove(`${key}-${one.index}`); }
         },
-        /** The camera has moved a little since it stood as lay() had it (somebody leans): the buttons and their words go along with their things. */
+        /**
+         * The camera has moved a little since it stood as lay() had it (somebody leans): the buttons and their words go along with their things.
+         * A thing at the edge of the screen stays inside it with its word: from there on the thing slips over the ground instead (in the next picture).
+         */
         follow(view) {
             for (const one of things) {
                 if (!one?.button.isConnected) continue;
-                const { x, y } = project(view, one.foot), off = `${Math.round((x - one.rest.x) * one.screen.width) / 2}px ${Math.round((one.rest.y - y) * one.screen.height) / 2}px`;
+                const { x, y } = project(view, one.foot), goes = ((x - one.rest.x) * one.screen.width) / 2, held = Math.max(one.room[0], Math.min(one.room[1], goes));
+                const off = `${Math.round(held * 2) / 2}px ${Math.round((one.rest.y - y) * one.screen.height) / 2}px`;
+                one.slip = Math.round(((held - goes) / one.unit) * 1000) / 1000;
                 if (off !== one.off) one.button.style.translate = one.off = off;
             }
         },
@@ -75,11 +83,12 @@ export function createProps(stage, canvas, sun) {
                 const seconds = (now - one.since) / 1000, turn = (seconds - one.index * HOP.apart) % HOP.every, hop = !calm() && seconds > one.index * HOP.apart && turn < HOP.seconds ? spring(turn / HOP.seconds) : 0;
                 const come = calm() ? 1 : springsUp(Math.max(0.02, (seconds - one.index * COMES.apart) / COMES.seconds)), flat = one.button.matches(':active') ? DOWN : 0, up = hop * HOP.high * one.height, size = { width: one.width * made.grows[0] * (1 + flat * 0.6 - hop * 0.04) * come, height: one.height * made.grows[1] * (1 - flat + hop * 0.05) * come };
                 const seen = one.seen;
-                if (seen && seen.picture === made.picture && seen.hop === hop && seen.come === come && seen.flat === flat) continue; // it stands as it stood
-                one.seen = { picture: made.picture, hop, come, flat };
+                if (seen && seen.picture === made.picture && seen.hop === hop && seen.come === come && seen.flat === flat && seen.slip === one.slip) continue; // it stands as it stood
+                one.seen = { picture: made.picture, hop, come, flat, slip: one.slip };
                 moved = true;
-                stage.sheet(`shadow-${one.index}`, { ...shadowSheet({ at: one.foot, width: one.width * 0.86 * come, height: one.height, sun: sun(), up }), over: true, always: true });
-                stage.sheet(`prop-${one.index}`, { at: [one.foot[0], up, one.foot[2]], ...size, below: made.below, picture: made.picture, form: made.form, onTop: true, over: true, always: true });
+                const x = one.foot[0] + one.slip;
+                stage.sheet(`shadow-${one.index}`, { ...shadowSheet({ at: [x, one.foot[1], one.foot[2]], width: one.width * 0.86 * come, height: one.height, sun: sun(), up }), over: true, always: true });
+                stage.sheet(`prop-${one.index}`, { at: [x, up, one.foot[2]], ...size, below: made.below, picture: made.picture, form: made.form, onTop: true, over: true, always: true });
             }
             return moved;
         },
