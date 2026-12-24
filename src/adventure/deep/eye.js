@@ -1,6 +1,7 @@
 // The eye that looks down on a level at a slant, and the way from the screen back to a tile. Pure.
 // It goes along with the dragon, so near things pass far ones, and a little to the side and up with the phone's tilt.
 import { camera, project, rayThrough } from '../../scene3d/maths.js';
+import { lookOf } from '../look.js';
 import { passable, thingAt } from '../rules.js';
 
 /** down: how steeply it looks, in degrees below level. far: tiles from the eye to the dragon. low: where the dragon stands, 0 middle .. 1 lower edge. */
@@ -54,13 +55,18 @@ export function uprightTall(view, foot, tall) {
 /** How far down in the picture the horizon lies, CSS px; above it (less than 0) while the eye looks down. */
 export const horizonOf = (view, size) => screenOf(view, [view.eye[0], view.eye[1], view.eye[2] - 1e4], size).y;
 
-const ASIDE = { free: 0.7, tight: 0.42 }; // tiles, by whether there is room beside it
+const ASIDE = { free: 0.7, tight: 0.25 }; // tiles: onto the free tile beside it; towards water, as far as its feet stay on its own tile
 
-/** How far to the side (in tiles, left is less than 0) the dragon stands on a tile, so that what it stops in front of is not hidden behind it. */
+/**
+ * How far to the side (in tiles, left is less than 0) the dragon stands on a tile, so that what it stops in front of is not hidden behind it.
+ * It goes only where there is room for all of it: its tail would lie on what stands beside it, and a wall would cut it off.
+ */
 export function asideFrom(island, state, { x, y }) {
     if (!thingAt(island, x, y - 1) || passable(island, state, x, y - 1)) return 0;
-    if (passable(island, state, x - 1, y)) return -ASIDE.free;
-    return passable(island, state, x + 1, y) ? ASIDE.free : -ASIDE.tight;
+    const sides = [-1, 1], water = lookOf(island).closed ? ['river'] : ['river', 'sea'];
+    const wet = (side) => !thingAt(island, x + side, y) && water.includes(island.tiles[y]?.[x + side] ?? 'sea');
+    const free = sides.find((side) => passable(island, state, x + side, y)), tight = sides.find(wet);
+    return free ? free * ASIDE.free : tight ? tight * ASIDE.tight : 0;
 }
 
 // The tile whose ground is seen at a point of the picture; null above the horizon.

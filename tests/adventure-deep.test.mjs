@@ -1,10 +1,12 @@
 // The slanted view of the adventure places: solid ground with soft edges, and taps that find what the child sees.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { asideFrom, eyeOn, horizonOf, screenOf, uprightTall } from '../src/adventure/deep/eye.js';
 import { HEIGHT, crownsOf, groundOf, heightAt, layerOf, sidesOf, topOf } from '../src/adventure/deep/land.js';
 import { lookOf, tileFor } from '../src/adventure/look.js';
-import { newState, passable, readIsland } from '../src/adventure/rules.js';
+import { newState, passable, readIsland, thingAt } from '../src/adventure/rules.js';
+import { extentsOf, feetOf } from '../src/dragons/extents.js';
 import { FINALE, ISLANDS } from '../src/data/islands.js';
 import { tapOn } from './adventure-taps.mjs';
 
@@ -82,6 +84,32 @@ test('the dragon stands beside what it stops in front of, on the side where ther
     const at = (x, y) => Math.sign(asideFrom(island, state, { x, y }));
     assert.deepEqual([at(1, 2), at(2, 2), at(3, 2), at(5, 2)], [1, 0, -1, -1]);
     assert.equal(Math.sign(asideFrom(island, { ...state, done: { ...state.done, [guardian.id]: true } }, { x: 3, y: 2 })), 0, 'an opened guardian is walked through');
+});
+
+test('stepping aside the dragon keeps its feet on the ground and its tail off what stands beside it, in every level', () => {
+    const read = (file, sign) => Number(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8').match(sign)[1]);
+    // tiles a grown dragon is high: its picture's height, and how much of that it fills
+    const high = read('adventure/deep/walker.js', /LIVING = \{[^}]*tall: ([\d.]+)/) * read('dragons/painted/canvas.js', /LIVE = \{[^}]*height: ([\d.]+)/);
+    const ages = [0, 0.35, 0.5, 0.65, 1], most = (all) => Math.max(...all) * high;
+    const reach = most(ages.flatMap((age) => [extentsOf(age).ahead, extentsOf(age).behind])), feet = most(ages.flatMap((age) => feetOf(age, 'side').map(([x]) => Math.abs(x))));
+    let tight = 0;
+    for (const island of LEVELS) {
+        for (const state of [newState(island), allDone(island)]) for (let y = 0; y < island.height; y++) for (let x = 0; x < island.width; x++) {
+            if (!passable(island, state, x, y)) continue;
+            const aside = asideFrom(island, state, { x, y }), side = Math.sign(aside), at = `${island.id} ${x}, ${y}`;
+            if (!aside) continue;
+            if (passable(island, state, x + side, y)) { assert.ok(Math.abs(aside) + reach <= 1.5, `${at}: it reaches beyond the free tile`); continue; }
+            tight += 1;
+            assert.ok(!thingAt(island, x + side, y) && groundIn(island).lie(x + side, y) === 'wet', `${at}: it steps towards what stands there, or into a wall`);
+            assert.ok(Math.abs(aside) + feet <= 0.5, `${at}: its feet leave the tile`);
+        }
+    }
+    assert.ok(tight > 0, 'no level has a tight spot any more: this test checks nothing there');
+    const island = readIsland({ ...ISLANDS[0], rows: ['~~~~~~~~~', '~G~G~G~G~', '~@TCT.~.C', '~~~~~~~~~'] }), state = newState(island);
+    assert.deepEqual([1, 3, 5, 7].map((x) => Math.sign(asideFrom(island, state, { x, y: 2 }))), [-1, 0, 1, -1], 'towards the water, not towards a tree or a chest');
+    const cave = readIsland({ ...ISLANDS[0], theme: 'cave', rows: ['~~~~~~~', '~G~G~G~', '~@~.=.T', '~~~~~~~'] });
+    assert.ok(lookOf(cave).closed);
+    assert.deepEqual([1, 3, 5].map((x) => Math.sign(asideFrom(cave, newState(cave), { x, y: 2 }))), [0, 1, -1], 'in a cave the rim is a wall, a river is not');
 });
 
 test('an upright picture keeps its shape in every row: as high in the picture as a tile there is wide, times its height', () => {
