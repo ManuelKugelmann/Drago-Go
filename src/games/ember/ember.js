@@ -58,7 +58,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
     const sheet = drawSprites(SPARK_SHAPES[friend.category] ?? 'star'), tints = tintsFor(CATEGORIES[friend.category]?.color ?? '#ffcf66');
     root.style.setProperty('--ember', CATEGORIES[friend.category]?.color ?? '#ffcf66');
     const dragon = placeDragon($('.ember-dragon'), friend);
-    let canvas = $('.ember-view'), painter = openPainter(), layout = null, valley = null, ending = 0, cloudCaught = false, clouds = 0, tiredSaid = 0;
+    let canvas = $('.ember-view'), painter = null, layout = null, valley = null, ending = 0, cloudCaught = false, clouds = 0, tiredSaid = 0;
     const gifts = {};
     let readySaid = 0, powerSaid = 0, shownPower = null, shownFill = -1, askHigh = ASK_HIGH;
     if (mine) {
@@ -100,14 +100,17 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
     }
 
     const ratio = () => Math.min(window.devicePixelRatio || 1, RATIOS[pace.level]);
+    function hangValley() {
+        valley = paintValley(layout, VALLEY_RATIO);
+        painter.resize(layout, ratio(), valley);
+    }
     function resize() {
         const { clientWidth: width, clientHeight: height } = root;
         if (!width || (layout?.width === width && layout.height === height)) return;
         const top = stage.getBoundingClientRect().top - root.getBoundingClientRect().top;
         askHigh = matchMedia(LOW_WINDOW).matches ? ASK_LOW : ASK_HIGH;
         layout = layoutOf(width, height, top + askHigh, getComputedStyle(root).maskImage === 'none' ? 0 : FADED);
-        valley = paintValley(layout, VALLEY_RATIO);
-        painter.resize(layout, ratio(), valley);
+        if (painter) hangValley();
         root.style.setProperty('--ask-top', `${top}px`);
         layout.boxes.forEach((box, i) => {
             for (const side of ['left', 'top', 'width', 'height']) gates[i].style[side] = `${box[side]}px`;
@@ -258,13 +261,19 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         power.style.setProperty('--fill', fill);
     }
 
+    // What takes long is made one after the other, so that the page never stands still for all of it.
+    const making = [() => { painter = openPainter(); }, () => { if (layout) hangValley(); }];
     const pacer = createPacer(MAX_FRAME);
     let fed = -1;
     function frame(ms) {
         if (!root.isConnected) { // the game was closed
             sizes.disconnect();
             dragon.destroy();
-            return painter.free();
+            return painter?.free();
+        }
+        if (making.length) {
+            making.shift()();
+            return requestAnimationFrame(frame);
         }
         const dt = pacer.due(ms);
         if (dt === null) return requestAnimationFrame(frame); // the screen offers more pictures than the game needs
