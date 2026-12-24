@@ -93,6 +93,7 @@
     box-sizing: content-box;
     width: var(--sheet-wide, 0);
     height: var(--sheet-high, 0);
+    margin: -8px; /* it takes the sheet's room and no more: the map does not move when the ring comes or goes */
     padding: 4px;
     border: 4px solid #ffd66b;
     border-radius: 27px;

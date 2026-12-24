@@ -59,7 +59,9 @@
 .kitchen-pot.good::after { content: ''; position: absolute; inset: -14% 0 50%; background: radial-gradient(circle at 20% 70%, #fff3b8 5%, transparent 7%), radial-gradient(circle at 42% 25%, #ffd66b 6%, transparent 8%), radial-gradient(circle at 64% 55%, #fff3b8 4%, transparent 6%), radial-gradient(circle at 82% 30%, #ffd66b 5%, transparent 7%); animation: kitchen-steam 0.9s ease-out both; }
 @keyframes kitchen-steam { from { translate: 0 30%; opacity: 0; } 40% { opacity: 1; } to { translate: 0 -34%; opacity: 0.2; } }
 
-/* the table: its wood goes on to the edges of the screen */
+/* the table: its wood goes on to the edges of the screen, and past them; what is past the glass is cut and never makes the game scroll
+   (every part of the kitchen is a share of the room it has, so nothing else can be out of reach) */
+.game:has(.kitchen) { overflow: clip; }
 .kitchen-table { top: 63cqh; bottom: 0; }
 .kitchen-table::before {
     content: '';

@@ -1,4 +1,4 @@
-// The dragons' home: a floating rock with caverns, seen cut open from the side. Lengths are scene units;
+// The dragons' home: a rock with caverns, seen cut open from the side. Lengths are scene units;
 // the scene is SCENE.height units high and as wide as the rooms need.
 
 export const SCENE = { height: 640, upperFloor: 300, lowerFloor: 560, roomHeight: 204, edge: 40 };
