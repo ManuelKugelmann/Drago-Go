@@ -2,7 +2,7 @@
 import { LIGHTS } from '../data/light.js';
 import { PLACES } from '../data/meetings.js';
 
-/** id: of data/scenes.js. time: 'day', 'dusk' or 'night'. -> { place, dragon, motes, sun }, as in LIGHTS, and lamps: the picture of what shines there; by day it is LIGHTS.day itself. */
+/** id: of data/scenes.js. time: 'day', 'dusk' or 'night'. -> { place, dragon, things, motes, sun }, as in LIGHTS, and lamps: the picture of what shines there; by day it is LIGHTS.day itself. */
 export function lightOf(id, time) {
     const light = LIGHTS[time], { light: own, lamps = null } = PLACES[id] ?? {};
     return time === 'day' ? light : { ...light, place: own?.[time] ?? light.place, lamps };
@@ -25,6 +25,7 @@ export function weathered(light, { clouds, fog, rain, white }) {
         ...light,
         place: [...under(light.place, OVERCAST.place, WET * rain), Math.min(1, (light.place[3] ?? 0) + OVERCAST.faded * grey)],
         dragon: under(light.dragon, OVERCAST.dragon),
+        things: [...under(light.things, OVERCAST.dragon), light.things[3] ?? 0],
         direct: 1 - OVERCAST.soft * grey,
         air: fog ? { color: FOG.color.map((one, i) => one * light.place[i]), near: FOG.near, far: mix(...FOG.far, fog), share: fog } : null,
         white,

@@ -155,7 +155,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     // and hide0, hide1: behind the hides, where its feet have room (placeCards). It runs off only as far as there is ground to stand on.
     const farSpot = () => (ground ? reachOn(ground, [0, 0, 0], STAGE.far) : STAGE.far);
     const spots = { front: [0, 0, 0], far: farSpot() };
-    const props = createProps(stage, canvas, () => light.sun);
+    const props = createProps(stage, canvas, () => light.sun, () => light.things); // what is to be tapped is recognised by night, too
     const lean = createLean(), pace = createPace(), noteGap = watchSpeed('meet'), size = fitted(canvas);
     let leant = 0, lamps = [], dragon = null, below = 0.09, facing = 'right';
     let at = spots.front, walk = null, peeps = false, peepsSince = 0, ducks = 0; // ducks: how much lower it is right now, as a share of its height

@@ -34,8 +34,8 @@ function pictureOf(svg) {
     return pictures.get(drawing);
 }
 
-/** stage: of stage.js. canvas: where it draws. sun(): where the light comes from, as in shine.js. */
-export function createProps(stage, canvas, sun) {
+/** stage: of stage.js. canvas: where it draws. sun(): where the light comes from, as in shine.js. light(): the light on the things themselves, as stage.light() takes it; without it the light of the place. */
+export function createProps(stage, canvas, sun, light = () => null) {
     let things = [], taken = false; // taken: one of them was taken away since the last picture
 
     return {
@@ -88,7 +88,7 @@ export function createProps(stage, canvas, sun) {
                 moved = true;
                 const x = one.foot[0] + one.slip;
                 stage.sheet(`shadow-${one.index}`, { ...shadowSheet({ at: [x, one.foot[1], one.foot[2]], width: one.width * 0.86 * come, height: one.height, sun: sun(), up }), over: true, always: true });
-                stage.sheet(`prop-${one.index}`, { at: [x, up, one.foot[2]], ...size, below: made.below, picture: made.picture, form: made.form, onTop: true, over: true, always: true });
+                stage.sheet(`prop-${one.index}`, { at: [x, up, one.foot[2]], ...size, below: made.below, picture: made.picture, form: made.form, light: light(), onTop: true, over: true, always: true });
             }
             return moved;
         },
