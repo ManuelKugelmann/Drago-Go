@@ -1,0 +1,1 @@
+import{Pt as e,jt as t}from"./index-B_Nu19MH.js";import{n}from"./speed-CcycGOEr.js";import{L as r}from"./canvas-CoxA24Ak.js";function i(i){let a=r(t(i)),o=a.add.bind(a),s=n(i);return a.add=t=>{s(t);let n=o(t);return n&&e(i),n},a}export{i as t};
