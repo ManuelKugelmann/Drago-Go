@@ -19,9 +19,14 @@ export function createHeadAhead({ image, head }, joint, dressed, lids, iris, muz
     // What never changes is worked out once: where each place of a net sits, and how much of a turn of the face it goes along with.
     const onMuzzle = (share) => (muzzle.length ? swell(share, muzzle) : share);
     const layIn = (shares) => { const all = shares.map(onMuzzle); return layOf(all.map(seat), { deep: all.map((share) => goesAlong(head, share)) }); };
-    const whole = layIn(net.shares);
-    for (const one of worn) one.lay = layIn(one.points);
-    for (const eye of eyes) {
+    let whole = null; // of the whole head; made when it first looks out
+    function layAll() {
+        if (whole) return;
+        whole = layIn(net.shares);
+        for (const one of worn) one.lay = layIn(one.points);
+        for (const eye of eyes) layEye(eye);
+    }
+    function layEye(eye) {
         const { shares, parts } = eye.net, onPicture = inPicture(head, shares);
         const over = eye.iris && inIris(shares, eye.iris);
         Object.assign(eye, { lay: layIn(shares), shutLay: layIn(eye.corners), skin: inPicture(head, eye.corners, true) });
@@ -31,9 +36,13 @@ export function createHeadAhead({ image, head }, joint, dressed, lids, iris, muz
     const [seatX, seatY] = seat([0, 0]);
 
     // place: (what layOf gave, how far the middle of the face goes) -> where all of it is in the picture, in a row
+    function putting(place, { gaze }) {
+        layAll();
+        const [turnX, turnY] = seat(wayOfFace(head, gaze.head)), way = [turnX - seatX, turnY - seatY];
+        return (lay) => place(lay, way);
+    }
     function draw(tool, place, frame, all) {
-        const { tint, show } = all;
-        const [turnX, turnY] = seat(wayOfFace(head, frame.gaze.head)), way = [turnX - seatX, turnY - seatY], put = (lay) => place(lay, way);
+        const { tint, show } = all, put = putting(place, frame);
         const face = turnedFace(head, frame.gaze.head), putNew = (shares) => place(layOf(shares.map((share) => seat(face(onMuzzle(share))))), [0, 0]); // a lid on its way
         const wear = (behind) => { for (const one of worn) if (one.behind === behind) paintNet(tool, one.image, { ...all, at: put(one.lay), uv: one.uv, stays: true, triangles: one.triangles, tint: tintOn(one, tint) }); };
         wear(true);
@@ -56,5 +65,6 @@ export function createHeadAhead({ image, head }, joint, dressed, lids, iris, muz
         wear(false);
     }
     draw.middle = middleOf(head, joint);
+    draw.measure = (place, frame) => { const put = putting(place, frame); put(whole); for (const one of worn) put(one.lay); }; // only where it lies
     return draw;
 }
