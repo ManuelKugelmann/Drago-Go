@@ -61,10 +61,9 @@
 .encounter-who > * { margin: 0; }
 .encounter h2 { font-size: clamp(20px, 6vw, 28px); line-height: 1.15; }
 .encounter-category { color: #e3eef0; font-size: 14px; font-weight: 600; }
-.encounter-close { padding: 0 14px; font-size: 16px; }
-/* the camera picture as the place: a small round switch beside the way out */
-.encounter-camera { width: 48px; padding: 0; font-size: 22px; line-height: 1; }
-.encounter-camera[aria-pressed='true'] { background: var(--accent) padding-box; border-image: var(--frame-main); }
+/* the camera picture as the place: the camera itself is the switch, beside the way out; a warm light lies round it while it is on */
+button.encounter-camera { width: 48px; padding: 0; border: 0; border-image: none; border-radius: 0; background: none; box-shadow: none; font-size: 36px; line-height: 1; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.45)); }
+button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe08a) drop-shadow(0 0 7px #ffc94d); }
 
 /* The dragon speaks; until it is there nothing is to be seen of that. */
 .encounter-bubble { color: #3a2418; text-align: center; }
@@ -95,7 +94,7 @@
     .encounter-question.long { font-size: 30px; }
     .encounter-question.wordy { font-size: 26px; }
     .encounter-stars { font-size: 30px; }
-    .encounter-category, .encounter-close { font-size: 18px; }
+    .encounter-category { font-size: 18px; }
 }
 
 /* a small phone with large writing: the dragon needs the height more than its category does */
