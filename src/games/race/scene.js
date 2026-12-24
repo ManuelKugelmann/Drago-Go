@@ -3,12 +3,12 @@
 import { RACE_LANDS } from '../../data/raceLands.js';
 import { SPECIES } from '../../data/dragons.js';
 import { shuffled } from '../../tasks/chance.js';
-import { preparePlants } from './art.js';
+import { breather, preparePlants } from './art.js';
 import { prepareGround } from './ground.js';
 import { createSurface } from './surface.js';
 import { prepareBackdrop, drawBackdrop } from './backdrop.js';
 import { prepareGate, prepareBoards, ARCH, GATE_WIDE, GATE_TALL } from './gates.js';
-import { prepareFlier, drawFlier, paintOne, settled } from './flier.js';
+import { expectFlier, prepareFlier, drawFlier, paintOne, settled } from './flier.js';
 import { prepareEffects, cheer, soften, catchSpark, drawWind, drawBits } from './effects.js';
 import { createView, follow, layOut, project, farthest, drawGround, drawStanding, BEHIND } from './course.js';
 import { laneX, LANE } from './track.js';
@@ -38,10 +38,16 @@ function company(friend, random) {
 
 /** Loads the pictures and paints what is painted once. quality: 1, or less where the flight was too slow before (EASED for every step it went down, LEAST at the least). */
 export async function createScene(friend, random, quality = 1) {
-    const land = RACE_LANDS[friend.category] ?? RACE_LANDS.forest;
-    const [levels, plants] = await Promise.all([prepareGround(land), preparePlants(land)]);
+    const land = RACE_LANDS[friend.category] ?? RACE_LANDS.forest, others = company(friend, random);
+    const coming = Promise.all([prepareGround(land), preparePlants(land)]);
+    await breather();
+    for (const dragon of [friend, ...others]) expectFlier(dragon);
+    const [levels, plants] = await coming;
+    await breather();
+    const surface = createSurface(levels, land.haze);
+    await breather();
     return {
-        land, levels, surface: createSurface(levels, land.haze), plants, friend, company: company(friend, random), view: createView(), effects: prepareEffects(),
+        land, levels, surface, plants, friend, company: others, view: createView(), effects: prepareEffects(),
         gate: prepareGate(land, 1024), finish: prepareGate(land, 1024, true),
         backdrop: null, own: null, others: null, fliers: [], quality, top: 0,
         boards: null, time: 0, roll: 0, rollWay: 1, wind: 0, beat: 0, height: null, climb: 0,

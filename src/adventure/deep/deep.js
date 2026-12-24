@@ -40,7 +40,7 @@ const rgb = (hex) => [1, 3, 5].map((from) => parseInt(hex.slice(from, from + 2),
 export function createDeep(scene, { lost, ready }) {
     const { island } = scene, look = lookOf(island), glass = document.createElement('canvas');
     let stage = null;
-    try { stage = visit.tooSlow ? null : createStage(glass); } catch (error) { console.warn(error); }
+    try { stage = visit.tooSlow ? null : createStage(glass, { patient: true }); } catch (error) { console.warn(error); }
     if (!stage) return null;
     glass.addEventListener('webglcontextlost', () => { if (stage) { stage = null; lost(); } });
 
@@ -52,6 +52,7 @@ export function createDeep(scene, { lost, ready }) {
     if (look.closed) standing.push(...crownsOf(island, lie, (x, y) => speck(x, y, 11), CROWNS[look.closed]).map((tile) => ({ ...tile, kind: island.rocks === 'crystal' ? 'crystal' : 'tree' })));
     let waits = setTimeout(() => { waits = null; ready(); }, PATIENCE);
     let waved = false, aside = 0, stepped = 0, size = null, view = null, drawn = null, dressed = null; // drawn: the state in the picture; dressed: the pictures the ground was made with
+    let taken = null; // null: nothing was hung yet; false: the graphics card is still taking what was hung first; true: it can be drawn
     let stoodFor = ''; // the eye the upright pictures were last given their height for
 
     function dress() {
@@ -192,6 +193,19 @@ export function createDeep(scene, { lost, ready }) {
             dressDragon(dragon);
             stage.move('ring', target && [target.x + 0.5, heightOf(target.x, target.y) + LIFT, target.y + 0.55]);
             stage.look(view);
+            if (taken === null) {
+                taken = false;
+                stage.ready().then((fine) => {
+                    taken = true;
+                    if (!stage) return; // left, or lost meanwhile
+                    if (fine) return ready(); // a level in which nothing moves is not drawn again by itself
+                    const last = stage;
+                    stage = null;
+                    last.dispose();
+                    lost();
+                });
+            }
+            if (!taken) return drawSky(ctx, size, 0, look.air, 0); // the page does not stand still for it; the sky is there meanwhile
             stage.draw();
             const horizon = horizonOf(view, size);
             drawSky(ctx, size, horizon, look.air, up);

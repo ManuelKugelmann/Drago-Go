@@ -1,7 +1,7 @@
 // The flying dragons as ready pictures: a few moments of the wing beat, each looking left, ahead or right.
 // A painted dragon is shown from behind as it is painted (dragons/canvas.js: its own colours, age and build); until
-// those pictures are there, and where there are none, back.js draws one. Here is only the stock of pictures and how
-// one is put on the screen.
+// those pictures are there, and where there are none, back.js draws one, each moment when it is first to be seen. Here is
+// only the stock of pictures and how one is put on the screen.
 import { sheet } from './art.js';
 import { dragonStripSteps } from '../../dragons/canvas.js';
 import { isPainted, sheetOf, turnsOf } from '../../dragons/painted/sheets.js';
@@ -19,6 +19,11 @@ const PAINTED = { wide: 1.11 * STRETCHED.height, feet: STRETCHED.floor, up: 0.5 
 const LEVEL = 0.9;         // how far it is stretched out (dragons/painted/level.js)
 const INTO = 0.22;        // head first into a curve, the tail swings out: how far the picture is sheared at full lean
 const PITCH = 0.16;       // so much more of its back is seen in a climb, and less in a dive
+
+/** Has the paintings of this dragon fetched, before its flier is made. */
+export function expectFlier(dragon) {
+    if (isPainted(dragon)) turnsOf(dragon);
+}
 
 // Orders the painted pictures of the wing beat.
 function orderPainted(flier, dragon, span) {
@@ -55,21 +60,21 @@ function drawPainted(ctx, { painted, tall }, column, span, turn, climb) {
 export function prepareFlier(dragon, span, turns) {
     const look = lookOf(dragon), scale = span / WIDE;
     const width = Math.ceil(span + 2 * PAD), height = Math.ceil(TALL * scale + 2 * PAD);
-    const plain = sheet(width * BEATS, height * turns.length), ctx = plain.getContext('2d');
-    turns.forEach((turn, row) => {
-        for (let beat = 0; beat < BEATS; beat++) {
-            const phase = (beat / BEATS) * Math.PI * 2;
-            ctx.setTransform(scale, 0, 0, scale, beat * width + PAD - BACK_BOX.left * scale, row * height + PAD - BACK_BOX.top * scale);
-            drawBack(ctx, look, { flap: Math.sin(phase), turn, sway: -0.55 * turn + 0.4 * Math.sin(phase + 1.2) });
-        }
-    });
-    // No two of a species have quite the same colour. Laid over the finished sheet in one go: with the filter set
-    // while drawing, every single stroke would cost a layer as large as the sheet.
-    const stock = sheet(plain.width, plain.height), tinted = stock.getContext('2d');
+    const plain = sheet(width, height), ctx = plain.getContext('2d'), stock = sheet(width * BEATS, height * turns.length), tinted = stock.getContext('2d'), there = new Set();
+    // No two of a species have quite the same colour. Laid over the finished picture in one go: with the filter set
+    // while drawing, every single stroke would cost a layer of its own.
     tinted.filter = individual(dragon, dragon.growth).filter;
-    tinted.drawImage(plain, 0, 0);
-    plain.width = 0;
-    const flier = { stock, width, height, turns, middle: [PAD - BACK_BOX.left * scale, PAD - BACK_BOX.top * scale], span, coming: null, awaited: false, painted: null, tall: 1 };
+    function draw(beat, row) {
+        const key = row * BEATS + beat, phase = (beat / BEATS) * Math.PI * 2, turn = turns[row];
+        if (there.has(key)) return;
+        there.add(key);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+        ctx.setTransform(scale, 0, 0, scale, PAD - BACK_BOX.left * scale, PAD - BACK_BOX.top * scale);
+        drawBack(ctx, look, { flap: Math.sin(phase), turn, sway: -0.55 * turn + 0.4 * Math.sin(phase + 1.2) });
+        tinted.drawImage(plain, beat * width, row * height);
+    }
+    const flier = { stock, draw, width, height, turns, middle: [PAD - BACK_BOX.left * scale, PAD - BACK_BOX.top * scale], span, coming: null, awaited: false, painted: null, tall: 1 };
     orderPainted(flier, dragon, span);
     return flier;
 }
@@ -88,6 +93,7 @@ export function drawFlier(ctx, flier, x, y, span, beat, turn, roll, climb = 0) {
     }
     let row = 0;
     for (let i = 1; i < turns.length; i++) if (Math.abs(turns[i] - turn) < Math.abs(turns[row] - turn)) row = i;
+    flier.draw(column, row);
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(roll);

@@ -1,6 +1,6 @@
 // The ground with the way in it, painted once as a few flat pictures seen from above: the nearer, the finer.
 // The course is then laid down row by row (scene.js), each row a strip from the picture that is wide enough for it.
-import { sheet, picture } from './art.js';
+import { breather, sheet, picture } from './art.js';
 import { seeded } from '../../dragons/random.js';
 import { HALF, LANE } from './track.js';
 
@@ -150,5 +150,10 @@ function paintLevel(level, land, art, veil) {
 /** -> the pictures of the ground, finest first. */
 export async function prepareGround(land) {
     const [ground, way] = await Promise.all([picture(land.ground.art), picture(land.way.art)]);
-    return LEVELS.map((level, i) => paintLevel(level, land, { ground, way }, i > 1 ? { haze: land.haze, share: i === 2 ? 0.12 : 0.3 } : null));
+    const levels = [];
+    for (const [i, level] of LEVELS.entries()) {
+        await breather();
+        levels.push(paintLevel(level, land, { ground, way }, i > 1 ? { haze: land.haze, share: i === 2 ? 0.12 : 0.3 } : null));
+    }
+    return levels;
 }

@@ -47,6 +47,45 @@ test('a layer with holes is painted from far to near, whatever stands where in t
     assert.deepEqual(depth, [...depth].sort((a, b) => a - b));
 });
 
+test('the net is the same as when every corner of every piece is worked out by itself', () => {
+    const mirrored = (i, count) => { const j = ((i % (2 * count)) + 2 * count) % (2 * count); return j > count ? 2 * count - j : j; };
+    // the plain way: slow, and easy to read
+    function plain({ horizon, slope, columns, rows }, near, { wide, high, low }, { holes = false, sides = 0, below = 0 }) {
+        const extra = Math.ceil(columns * sides), under = Math.ceil(rows * below), pieces = [], perUnit = (high * low) / (slope * eye[1] * eye[2]);
+        const nearAt = (c, r) => near[mirrored(r, rows) * (columns + 1) + mirrored(c, columns)] / 255;
+        function point(c, r) {
+            const v = r / rows, n = r > rows ? slope * (v - horizon) : nearAt(c, r), distance = Math.min(70, 1 / Math.max(1e-4, n * perUnit)), share = distance / eye[2];
+            return [eye[0] + (((c / columns - 0.5) * wide) - eye[0]) * share, eye[1] + (horizon - v) * high * (v > horizon ? low : 1) * share, eye[2] - distance];
+        }
+        for (let r = 0; r < rows + (holes ? 0 : under); r++) for (let c = -extra; c < columns + extra; c++) {
+            const corners = [[c, r], [c, r + 1], [c + 1, r], [c + 1, r], [c, r + 1], [c + 1, r + 1]];
+            if (holes && corners.every(([x, y]) => !nearAt(x, y))) continue;
+            pieces.push(corners.map(([x, y]) => ({ at: point(x, y), uv: [mirrored(x, columns) / columns, mirrored(y, rows) / rows] })));
+        }
+        const depthOf = (corners) => Math.max(...corners.map(({ at }) => at[2]));
+        if (holes) pieces.sort((a, b) => depthOf(a) - depthOf(b));
+        return { positions: pieces.flat().flatMap(({ at }) => at), uvs: pieces.flat().flatMap(({ uv }) => uv) };
+    }
+    // number for number, as exactly as the graphics card takes them
+    const same = (made, wanted) => { assert.equal(made.length, wanted.length); for (let i = 0; i < wanted.length; i++) if (made[i] !== Math.fround(wanted[i])) assert.fail(`number ${i}: ${made[i]} is not ${wanted[i]}`); };
+    const hung = hangRelief(flat, { eye, top: 5, bottom: -2.2, aspect: 0.5 });
+    const layers = [floorOnly(), floorOnly().map((n, i) => (i % 7 < 3 ? 0 : 40 + ((i * 53) % 200)))];
+    for (const near of layers) for (const how of [{}, { sides: 0.3, below: 0.2 }, { holes: true, sides: 0.6 }]) {
+        const made = reliefMesh(flat, near, hung, eye, how), wanted = plain(flat, near, hung, how);
+        same(made.positions, wanted.positions);
+        same(made.uvs, wanted.uvs);
+    }
+    // and a real place, both of its layers, hung as a meeting hangs it
+    const numbers = JSON.parse(readFileSync(new URL('../public/art/deep/meadow.json', import.meta.url), 'utf8'));
+    const real = hangRelief(numbers, { eye, top: STAGE.tallest, bottom: STAGE.lowest, aspect: numbers.columns / numbers.rows, least: 6.6 });
+    for (const [layer, how] of [['behind', { sides: 0.4, below: 0.2 }], ['near', { sides: 0.4, holes: true }]]) {
+        const near = unpackLayer(numbers[layer]), made = reliefMesh(numbers, near, real, eye, how), wanted = plain(numbers, near, real, how);
+        assert.ok(made.positions.length > 9000);
+        same(made.positions, wanted.positions);
+        same(made.uvs, wanted.uvs);
+    }
+});
+
 test('every place in depth has its two pictures and numbers that fit', () => {
     const folder = new URL('../public/art/deep/', import.meta.url), places = readdirSync(folder).filter((name) => name.endsWith('.json')).map((name) => name.slice(0, -5));
     assert.ok(places.length > 0);

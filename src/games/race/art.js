@@ -7,6 +7,9 @@ const SIZES = [192, 88, 36]; // px, for near, middle and far
 const VEIL = [0, 0.2, 0.46]; // how much haze lies over each of them
 const AUTUMN = 'hue-rotate(-58deg) saturate(1.25) brightness(1.02)';
 
+/** Lets the page paint and hear a finger between two long pieces of work. */
+export const breather = () => new Promise((done) => setTimeout(done));
+
 const loaded = new Map();
 export function picture(name) {
     if (!loaded.has(name)) {

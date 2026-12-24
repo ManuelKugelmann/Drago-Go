@@ -169,25 +169,36 @@ const NO_FORMS = [0, 0, 0, 0], STEP_PX = 1.5; // how far apart in the picture tw
 const EVEN = Object.fromEntries(['up', 'down', 'left', 'right'].map((side) => [side, [1, 1, 1]]));
 const PLAIN = [1, 1, 1, 0], lightFrom = ([r, g, b, faded = 0]) => [r, g, b, faded];
 
-function program(gl, vertex, fragment) {
-    const made = gl.createProgram();
-    for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+// Orders a program and asks nothing about it: the graphics card builds it beside the game, and all that are ordered together are built
+// side by side. Whoever asks how it went (proved) or where its parts are waits until it is built.
+function order(gl, vertex, fragment) {
+    const made = gl.createProgram(), shaders = [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]].map(([type, source]) => {
         const shader = gl.createShader(type);
         gl.shaderSource(shader, source);
         gl.compileShader(shader);
-        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
         gl.attachShader(made, shader);
-    }
+        return shader;
+    });
     gl.linkProgram(made);
-    if (!gl.getProgramParameter(made, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(made));
     // asked for once: the answer makes the graphics card and the page wait for each other
     const places = new Map();
     const kept = (name, ask) => { if (!places.has(name)) places.set(name, ask()); return places.get(name); };
-    return { made, uniform: (name) => kept(name, () => gl.getUniformLocation(made, name)), attribute: (name) => kept(name, () => gl.getAttribLocation(made, name)) };
+    return { made, shaders, uniform: (name) => kept(name, () => gl.getUniformLocation(made, name)), attribute: (name) => kept(name, () => gl.getAttribLocation(made, name)) };
 }
 
+/** Waits until the program is built. Throws what the graphics card says where it could not be. */
+function proved(gl, { made, shaders }) {
+    if (gl.isContextLost() || gl.getProgramParameter(made, gl.LINK_STATUS)) return;
+    throw new Error([...shaders.map((shader) => gl.getShaderInfoLog(shader)), gl.getProgramInfoLog(made)].filter(Boolean).join('\n'));
+}
+
+const STEP_MS = 4; // so long pictures are handed to the graphics card in one go while a patient stage gathers, then the page gets its turn
+const LOOK_AGAIN_MS = 15; // how often it looks whether its programs are built
+const LONGEST_MS = 4000; // a patient stage waits no longer for its programs without asking outright
+
 /**
- * -> the stage, or null where WebGL is missing.
+ * -> the stage, or null where WebGL is missing. patient: nothing is asked of the graphics card that the page would have to wait for, until ready()
+ * has been waited for or the first picture is drawn; without it the stage is checked at once and throws where it cannot be built.
  *   look(view)                       the camera (maths.js, camera)
  *   light([r, g, b, faded])          the light that lies on everything; [1, 1, 1] shows the pictures as they are painted;
  *                                    faded: 0 (unless given) to 1, how much of their colour is lost in it
@@ -220,15 +231,21 @@ function program(gl, vertex, fragment) {
  *                                    form: light falls on it, 'round' or a picture of which way its spots face (blown.js), 'tint': only the colours of the
  *                                    place come over it, none: it stays as it is; outside: snow may lie on it
  *   repaint(key)                     the picture of a sheet has changed (a live canvas)
+ *   ready()                          see there: for a patient stage
  *   dispose()
  *   draw(bare)                       bare: only the sheets marked `always` and nothing else (the place is something else,
  *                                    e.g. a camera picture behind the canvas)
  */
-export function createStage(canvas) {
+export function createStage(canvas, { patient = false } = {}) {
     const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true });
     if (!gl) return null;
-    const surfaceProgram = program(gl, SURFACE_VERTEX, SURFACE_FRAGMENT), panelProgram = program(gl, PANEL_VERTEX, PANEL_FRAGMENT), sheetProgram = program(gl, SHEET_VERTEX, SHEET_FRAGMENT);
-    let meshProgram = null; // made when the first mesh comes
+    const asks = patient && gl.getExtension('KHR_parallel_shader_compile'); // it can say whether a program is built without waiting for it
+    const surfaceProgram = order(gl, SURFACE_VERTEX, SURFACE_FRAGMENT), panelProgram = order(gl, PANEL_VERTEX, PANEL_FRAGMENT), sheetProgram = order(gl, SHEET_VERTEX, SHEET_FRAGMENT);
+    const meshProgram = order(gl, MESH_VERTEX, MESH_FRAGMENT), programs = [surfaceProgram, panelProgram, sheetProgram, meshProgram];
+    if (!patient) for (const one of programs.slice(0, 3)) proved(gl, one); // the meshes' one, the largest, has until the first mesh comes
+    let meshProved = false;
+    let gathers = patient, settled = null, gone = false; // gathers: pictures wait to be handed over bit by bit (ready())
+    const waiting = []; // { made, picture, small }
     const corners = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, corners);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, 0, 0.5, 0, -0.5, 1, 0.5, 1]), gl.STATIC_DRAW);
@@ -236,27 +253,36 @@ export function createStage(canvas) {
     const textureOf = (picture) => textures.get(picture) ?? textures.set(picture, texture(picture)).get(picture); // one per picture, however many panels and surfaces show it
     let view = null, light = PLAIN, air = { color: [1, 1, 1], reach: [1e6, 1e7] }, forms = null, around = EVEN, lamps = [], pulse = 1, white = 0;
 
-    function texture(picture) {
-        const made = gl.createTexture();
+    function handOver({ made, picture, small }) {
         gl.bindTexture(gl.TEXTURE_2D, made);
         gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
-        // pictures of any size: no smaller copies, edges held
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        if (small) gl.generateMipmap(gl.TEXTURE_2D);
+    }
+    const notWaiting = (made) => { const at = waiting.findIndex((one) => one.made === made); if (at >= 0) waiting.splice(at, 1); };
+
+    // small: with smaller copies for what is far away, and the picture goes on beyond its edges (for meshes; only pictures whose sides are powers of two)
+    function texture(picture, small = false) {
+        const made = gl.createTexture(), task = { made, picture, small };
+        gl.bindTexture(gl.TEXTURE_2D, made);
+        // else pictures of any size: no smaller copies, edges held
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, small ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, small ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, small ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+        if (gathers) waiting.push(task);
+        else handOver(task);
         return made;
     }
 
-    // For meshes: smaller copies for what is far away, and the picture goes on beyond its edges.
-    function repeated(picture) {
-        const made = texture(picture), even = (size) => size > 0 && (size & (size - 1)) === 0;
-        if (!even(picture.width) || !even(picture.height)) return made;
-        gl.generateMipmap(gl.TEXTURE_2D);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
-        return made;
+    const even = (size) => size > 0 && (size & (size - 1)) === 0;
+    const repeated = (picture) => texture(picture, even(picture.width) && even(picture.height));
+
+    // All that still waits, at once: the page stands still for it.
+    function finish() {
+        for (const one of programs) proved(gl, one);
+        meshProved = true;
+        while (waiting.length) handOver(waiting.shift());
+        gathers = false;
     }
 
     const sharedOf = (picture) => { if (!textures.has(picture)) textures.set(picture, repeated(picture)); return textures.get(picture); };
@@ -408,7 +434,7 @@ export function createStage(canvas) {
             panels.set(key, { buffer, texture: textureOf(picture) });
         },
         mesh(key, { positions, uvs, colors }, picture, { soft = false, edges = false, front = false, glow = false, shape = null } = {}) {
-            meshProgram ??= program(gl, MESH_VERTEX, MESH_FRAGMENT);
+            if (!gathers && !meshProved) { proved(gl, meshProgram); meshProved = true; }
             const count = positions.length / 3, all = new Float32Array(count * 9);
             for (let n = 0, to = 0; n < count; n++) {
                 for (let i = 0; i < 3; i++) all[to++] = positions[n * 3 + i];
@@ -426,23 +452,45 @@ export function createStage(canvas) {
         sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0, foot = 0, tufts = false, light: own = null, shared = false, form = null, over = false, outside = false }) {
             const known = sheets.get(key);
             const made = shared ? sharedOf(picture) : known?.picture === picture ? known.texture : texture(picture);
-            if (known && known.texture !== made && !known.shared) gl.deleteTexture(known.texture);
+            if (known && known.texture !== made && !known.shared) { notWaiting(known.texture); gl.deleteTexture(known.texture); }
             sheets.set(key, { at, width, height, below, picture, onTop, always, haze, glow, foot, tufts, light: own && lightFrom(own), shared, over, outside, form, shape: form && !NO_PICTURE.includes(form) ? textureOf(form) : null, texture: made });
         },
         remove(key) {
             const one = sheets.get(key);
-            if (one && !one.shared) gl.deleteTexture(one.texture);
+            if (one && !one.shared) { notWaiting(one.texture); gl.deleteTexture(one.texture); }
             sheets.delete(key);
         },
         repaint(key) {
             const one = sheets.get(key);
             if (!one) return;
+            notWaiting(one.texture);
             gl.bindTexture(gl.TEXTURE_2D, one.texture);
             gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, one.picture);
         },
+        /**
+         * For a patient stage, after everything was hung: -> a promise of whether it can be drawn. Until then its programs are built beside the
+         * game and its pictures are handed to the graphics card a few at a time, so the page never stands still for them.
+         * Whoever draws before that gets everything at once, as on a stage that is not patient. What is hung later is taken at once.
+         */
+        ready() {
+            settled ??= new Promise((done) => {
+                const since = performance.now(), end = (fine) => { gathers = false; done(fine); };
+                setTimeout(function step() {
+                    if (gone || gl.isContextLost()) return end(false);
+                    const began = performance.now();
+                    while (waiting.length) { handOver(waiting.shift()); if (performance.now() - began >= STEP_MS) break; }
+                    const built = !asks || began - since > LONGEST_MS || programs.every((one) => gl.getProgramParameter(one.made, asks.COMPLETION_STATUS_KHR));
+                    if (!built || waiting.length) return void setTimeout(step, waiting.length ? 0 : LOOK_AGAIN_MS); // between the pictures of the screen
+                    try { finish(); } catch (error) { console.warn(error); return end(false); }
+                    return end(true);
+                }, 0);
+            });
+            return settled;
+        },
         draw(bare = false) {
             if (!view) return;
+            if (gathers) finish();
             gl.viewport(0, 0, canvas.width, canvas.height);
             gl.clearColor(0, 0, 0, 0);
             gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -451,6 +499,6 @@ export function createStage(canvas) {
             if (!bare) { drawPanels(); drawSurfaces(); drawMeshes(); } // panels are solid; a surface may run out softly over them
             drawSheets(bare);
         },
-        dispose() { gl.getExtension('WEBGL_lose_context')?.loseContext(); },
+        dispose() { gone = true; gl.getExtension('WEBGL_lose_context')?.loseContext(); },
     };
 }

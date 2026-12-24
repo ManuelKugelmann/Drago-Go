@@ -7,6 +7,7 @@ import { fitting } from './art.js';
 export const BEHIND = 5.4;     // metres from the eye to the dragon
 const EYE = 5.1;      // metres from the ground to the eye
 const FOLLOW = 0.42;         // share of the dragon's way to the side that the eye goes along
+const WINGS = 2.4;           // metres from the middle of the dragon to the tip of a wing, and a little air: so much of it always stays in the picture
 export const PIECES = 70;
 const NEAREST = 2.1;
 const SEEN = PIECES * SEGMENT;
@@ -28,7 +29,8 @@ export function createView() {
 export function follow(view, run, dt) {
     const { track } = run;
     view.eyeZ = run.z - BEHIND;
-    view.eyeX = run.x * FOLLOW;
+    const room = Math.max(0, (view.width / 2 / view.focus) * BEHIND - WINGS); // so far beside the eye it may be
+    view.eyeX = Math.max(run.x - room, Math.min(run.x + room, run.x * FOLLOW));
     const goal = heightAt(track, run.z - BEHIND * 0.4) + EYE;
     view.eyeY = dt ? view.eyeY + (goal - view.eyeY) * Math.min(1, 9 * dt) : goal;
     view.turned += curveAt(track, run.z) * run.speed * dt * view.focus;

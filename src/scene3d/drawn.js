@@ -8,6 +8,16 @@ const asText = (address) => addresses.get(address) ?? addresses.set(address, (as
 
 const SPARE = 0.14; // a handle or a flame reaches a little out of its box
 
+// The browser makes the picture beside the page where it can; drawn on a canvas, the page stands still for every painted picture in the drawing.
+async function pictureOf(drawn, wide, high) {
+    try { return await createImageBitmap(drawn); } catch { /* the slower way */ }
+    const picture = document.createElement('canvas');
+    picture.width = wide;
+    picture.height = high;
+    picture.getContext('2d').drawImage(drawn, 0, 0, wide, high);
+    return picture;
+}
+
 /** svg: an element with a viewBox in which the ground is y = 0. high: px of the picture. -> { picture, below: so much of its height lies lower than the ground, grows: how much larger it is than the box, [wide, high] } */
 export async function drawnPicture(svg, high) {
     const box = svg.viewBox.baseVal, copy = svg.cloneNode(true), more = SPARE * box.height;
@@ -18,9 +28,5 @@ export async function drawnPicture(svg, high) {
     copy.setAttribute('height', high);
     const drawn = Object.assign(new Image(), { src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}` });
     await drawn.decode();
-    const picture = document.createElement('canvas');
-    picture.width = wide;
-    picture.height = high;
-    picture.getContext('2d').drawImage(drawn, 0, 0, wide, high);
-    return { picture, below: (box.y + box.height) / height, grows: [width / box.width, height / box.height] };
+    return { picture: await pictureOf(drawn, wide, high), below: (box.y + box.height) / height, grows: [width / box.width, height / box.height] };
 }
