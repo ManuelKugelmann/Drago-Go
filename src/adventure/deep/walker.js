@@ -5,32 +5,36 @@ import { facingOn } from '../../scene3d/facing.js';
 
 /** Its picture in tiles, and how far down in it the feet stand. The dragon in it is as tall as the still one. */
 export const LIVING = { wide: 2.4, tall: 1.6, floor: 0.91 };
-const GAP = { stands: 50, moves: 14 }; // ms between two pictures at least: standing still it costs little
+// ms between two pictures at least: standing still it costs little. calm: for a device that shows less (src/fidelity.js). Its steps go by
+// the clock, so fewer pictures do not slow its legs: six or seven of a foot in the air are left. Under 100 ms, or its breath would slow down.
+const GAPS = { full: { stands: 50, moves: 14 }, calm: { stands: 90, moves: 50 } };
 const BUSY = { turn: 500, cheer: 1600, wave: 1800 }; // ms it moves quickly for that
 const LEVEL_RESTS = 1000; // ms
 
 /**
- * root: the level's screen. paint(): the dragon looks different, the level has to be drawn again. -> {
+ * root: the level's screen. paint(): the dragon looks different, the level has to be drawn again. calm: fewer pictures of it a second. -> {
  *   fit(tile)       CSS px of a tile where it stands
  *   go(from, to)    it walks from tile to tile, looking that way
  *   stay(side)      it stands and looks to a side ('left', 'right'), so the child sees its face; without one: as it looked before
  *   cheer(), wave()
+ *   slow()          from now on fewer pictures of it a second (calm)
  *   picture()       its canvas, or null while there is none
  *   leave()
  * }
  */
-export function createWalker(root, friend, paint) {
+export function createWalker(root, friend, paint, calm = false) {
     const holder = document.createElement('div');
+    let gaps = calm ? GAPS.calm : GAPS.full;
     holder.className = 'adventure-live';
     root.append(holder);
     let side = 'right', facing = side, walks = false, calms = 0;
     // The level is drawn again only for a new picture of the dragon. Nothing else in it moves by itself (a walk draws for itself), so the
     // dragon's loop may rest as long as the dragon likes: the answer is how long the level wants no picture.
-    const live = mountDragon(holder, friend, { growth: friend.growth, gap: GAP.stands, onPaint: (ms, fresh) => { if (fresh) paint(); return LEVEL_RESTS; } });
+    const live = mountDragon(holder, friend, { growth: friend.growth, gap: gaps.stands, onPaint: (ms, fresh) => { if (fresh) paint(); return LEVEL_RESTS; } });
     const stir = (ms) => { // quick pictures while it moves
         clearTimeout(calms);
-        live.set({ gap: GAP.moves });
-        if (ms) calms = setTimeout(() => live.set({ gap: GAP.stands }), ms);
+        live.set({ gap: gaps.moves });
+        if (ms) calms = setTimeout(() => live.set({ gap: gaps.stands }), ms);
     };
     const turn = (next) => { if (next !== facing) live.set({ facing: facing = next }); };
     return {
@@ -49,6 +53,7 @@ export function createWalker(root, friend, paint) {
         },
         cheer() { stir(BUSY.cheer); live.action('happy'); },
         wave() { stir(BUSY.wave); live.action('wave'); },
+        slow() { gaps = GAPS.calm; live.set({ gap: walks ? gaps.moves : gaps.stands }); },
         picture: () => holder.querySelector('canvas'),
         leave() { clearTimeout(calms); live.destroy(); holder.remove(); },
     };
