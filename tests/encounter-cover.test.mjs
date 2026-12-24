@@ -52,6 +52,10 @@ test('the eye goes only as far as what is painted at the edges allows', () => {
 // as answers.css lays the answers beside the dragon: 46 % or 420 px in a low window, 40 % or 400 px and 24 px to the edge in a roomy one
 const beside = (width, height) => ({ width: height >= 560 ? Math.min(400, width * 0.4) + 24 : Math.min(420, width * 0.46), height });
 
+// and below it in an upright one: the stones with the numbers are 260 px high, less in a small window (measured)
+const under = (width, height) => ({ width, height: Math.min(260, height * 0.4) });
+const UPRIGHT = [[246, 437], [320, 568], [360, 780], [412, 915], [768, 1024]];
+
 test('the most a window sees is known before the answers lie beside the dragon', () => {
     for (const [width, height] of [[568, 320], [844, 390], [1100, 600], [1920, 1080]]) {
         const most = mostSeen({ width, height });
@@ -62,17 +66,21 @@ test('the most a window sees is known before the answers lie beside the dragon',
         assert.ok(most.wide >= seenBy(frameFor({ width, height, panel: beside(width, height), speech: 110 })) - 0.6);
     }
     // held upright the answers lie below, the dragon sinks behind them
-    assert.deepEqual(mostSeen({ width: 360, height: 780 }), { wide: seenBy(frameFor({ width: 360, height: 780 })), across: 360 / frameFor({ width: 360, height: 780 }).unit, bottom: -Infinity });
+    for (const [width, height] of UPRIGHT) {
+        const most = mostSeen({ width, height }), plain = frameFor({ width, height }), asked = frameFor({ width, height, panel: under(width, height), speech: 94 });
+        assert.equal(most.wide, seenBy(plain));
+        for (const { window } of [plain, asked]) assert.ok(most.top >= window.top && most.bottom <= window.bottom, `${width}x${height}`);
+    }
 });
 
-// the paintings as backdrop.js hangs them (TALLEST, BELOW there; WIDEST of stage.js)
-const TALLEST = 6.6, BELOW = 0.2, WIDEST = 5, SUNK = 1;
-const painting = (name) => {
+// the paintings as backdrop.js hangs them (TALLEST there; WIDEST and RISES.down of stage.js)
+const TALLEST = 6.6, WIDEST = 5, DOWN = 0.2;
+const painting = (name, sees) => {
     const raw = JSON.parse(readFileSync(new URL(`../public/art/deep/${name}.json`, import.meta.url), 'utf8')), numbers = { ...raw, aspect: raw.columns / raw.rows };
-    const hang = (least) => hangRelief(numbers, { eye: STAGE.eye, top: STAGE.tallest, bottom: STAGE.lowest, aspect: numbers.aspect, least }), least = hang(TALLEST);
+    const hang = (least) => hangRelief(numbers, { eye: STAGE.eye, top: Math.max(STAGE.tallest, sees.top), bottom: STAGE.lowest, reach: Math.min(STAGE.lowest, sees.bottom), aspect: numbers.aspect, least }), least = hang(TALLEST);
     const far = unpackLayer(numbers.behind), meshes = new Map();
     // its far layer as it hangs when it is so much larger, ended at the painting's edges
-    const hungBy = (grows) => { if (!meshes.has(grows)) meshes.set(grows, reliefMesh(numbers, far, grows > 1 ? hang(least.high * grows) : least, STAGE.eye, { sides: 0, below: BELOW })); return meshes.get(grows); };
+    const hungBy = (grows) => { if (!meshes.has(grows)) meshes.set(grows, reliefMesh(numbers, far, grows > 1 ? hang(least.high * grows) : least, STAGE.eye, { sides: 0 })); return meshes.get(grows); };
     return { name, ...least, edges: edgeShifts(numbers, far, least, STAGE.eye), hungBy };
 };
 
@@ -80,15 +88,14 @@ const painting = (name) => {
 const seenAt = ([x, y, z], aside) => { const [, up, back] = STAGE.eye, t = back / (back - z); return [aside + (x - aside) * t, up + (y - up) * t]; };
 
 test('no window of a phone, tablet or desktop sees past a painting, wherever the eye leans; a phone held sideways still does in some places', () => {
-    const windows = [[320, 568], [360, 780], [412, 915], [768, 1024], [1024, 768], [1100, 600], [1366, 768], [1920, 1080]], open = [];
+    const windows = [[246, 437], [320, 568], [360, 780], [412, 915], [768, 1024], [1024, 768], [1100, 600], [1366, 768], [1920, 1080]], open = [];
     let looked = 0;
     for (const [id, place] of Object.entries(PLACES)) {
         const names = (place.wide ? [id, `${id}-wide`] : [id]).filter((name) => existsSync(new URL(`../public/art/deep/${name}.json`, import.meta.url)));
         if (!names.length) continue;
-        const paintings = names.map(painting);
         for (const [width, height] of [...windows, [568, 320], [844, 390], [2560, 1080]]) {
-            const plain = frameFor({ width, height }), most = mostSeen({ width, height }), sees = { ...most, across: Math.min(WIDEST, most.across) };
-            const hung = coverWith(paintings.map((one) => ({ ...one, shift: shiftAtEdge(one.edges, STAGE.eye, sees.bottom, STAGE.lowest) })), sees.wide, STAGE.lean.deep * sees.across);
+            const plain = frameFor({ width, height }), most = mostSeen({ width, height }), sees = { ...most, across: Math.min(WIDEST, most.across), top: most.top + DOWN, bottom: most.bottom - DOWN * 1.5 }, paintings = names.map((name) => painting(name, sees));
+            const hung = coverWith(paintings.map((one) => ({ ...one, shift: shiftAtEdge(one.edges, STAGE.eye, sees.bottom, Math.min(STAGE.lowest, sees.bottom)) })), sees.wide, STAGE.lean.deep * sees.across);
             const one = paintings[hung.index], at = `${id} at ${width}x${height}`;
             assert.ok(hung.grows <= Math.max(1, one.low) + 1e-9, `${at}: its painted floor would come nearer`);
             if (!hung.covers) { open.push(`${id} ${width}x${height}`); assert.ok(!windows.some((w) => w[0] === width && w[1] === height), `${at} is not covered`); continue; }
@@ -102,12 +109,13 @@ test('no window of a phone, tablet or desktop sees past a painting, wherever the
                 looked++;
                 assert.ok(u ? x >= window.right - 1e-6 : x <= window.left + 1e-6, `${at}, eye ${aside.toFixed(2)} aside: the painting ends at ${x.toFixed(2)}, ${y.toFixed(2)} inside the window ${window.left.toFixed(2)} .. ${window.right.toFixed(2)}`);
             }
-            // and its lower edge lies below the window
-            for (const { window } of frames) assert.ok(window.bottom >= STAGE.lowest, `${at}: the window reaches down to ${window.bottom.toFixed(2)}`);
-            // Open: held upright with the answers below, the dragon's feet sink behind them and the window reaches below the painted
-            // floor. Under the lowest stones the floor still goes on as its mirror image, until the paintings have that much more floor.
-            // (The stones with the numbers are 260 px high, less in a small window: measured.)
-            if (width < height) assert.ok(STAGE.lowest - frameFor({ width, height, panel: { width, height: Math.min(260, height * 0.4) }, speech: 94 }).window.bottom < SUNK, `${at}: more than ${SUNK} below the painted floor`);
+            // and its upper and lower edge lie outside it, with the answers below the dragon, too
+            const rows = Array.from({ length: uvs.length / 2 }, (_, n) => ({ v: uvs[n * 2 + 1], y: seenAt([positions[n * 3], positions[n * 3 + 1], positions[n * 3 + 2]], 0)[1] }));
+            const [upper, lower] = [0, 1].map((edge) => rows.filter(({ v }) => v === edge).map(({ y }) => y));
+            for (const { window } of width < height ? [plain, frameFor({ width, height, panel: under(width, height), speech: 94 })] : frames) {
+                assert.ok(Math.min(...upper) >= window.top, `${at}: the painting ends at ${Math.min(...upper).toFixed(2)}, the window at ${window.top.toFixed(2)}`);
+                assert.ok(Math.max(...lower) <= window.bottom, `${at}: the painting ends at ${Math.max(...lower).toFixed(2)}, the window at ${window.bottom.toFixed(2)}`);
+            }
         }
     }
     assert.ok(looked > 5000, `only ${looked} points of an edge were looked at`);

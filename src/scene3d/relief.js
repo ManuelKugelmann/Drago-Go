@@ -9,12 +9,17 @@ export const unpackLayer = (text) => Uint8Array.from(atob(text), (letter) => let
 
 /**
  * How large the painting hangs in the plane z = 0: its horizon at the height of the eye, high enough to reach up to `top`, its floor
- * drawn longer where it would not reach down to `bottom`. -> { wide, high, low: how much longer }
+ * drawn longer where it would not reach down to `bottom`. reach: where the window sees farther down than that, its lower edge: only the ground in
+ * front is drawn out to there. -> { wide, high, low: how much longer, ends: where its lower edge is seen then, 1 or more shares of its height }
  */
-export function hangRelief({ horizon }, { eye, top, bottom, aspect, least = 0 }) {
-    const high = Math.max((top - eye[1]) / horizon, least);
-    return { high, wide: high * aspect, low: Math.max(1, (eye[1] - bottom) / ((1 - horizon) * high)) };
+export function hangRelief({ horizon }, { eye, top, bottom, aspect, least = 0, reach = bottom }) {
+    const high = Math.max((top - eye[1]) / horizon, least), low = Math.max(1, (eye[1] - bottom) / ((1 - horizon) * high));
+    return { high, wide: high * aspect, low, ends: Math.max(1, horizon + (eye[1] - reach) / (high * low)) };
 }
+
+const FRONT = 0.6; // from here down, share of the painting's height, its ground is drawn out: little at first, most at the lower edge
+/** Where a row of the painting is seen, v and the answer as shares of its height. ends: of hangRelief. */
+export const seenRow = (v, ends = 1) => (v > FRONT ? v + (ends - 1) * ((v - FRONT) / (1 - FRONT)) ** 2 : v);
 
 // 0 .. count and past it: back and forth, as in a mirror
 const mirrored = (i, count) => { const j = ((i % (2 * count)) + 2 * count) % (2 * count); return j > count ? 2 * count - j : j; };
@@ -24,8 +29,7 @@ const CORNERS = [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]]; // of a piece 
 /**
  * One layer as triangles. relief: { horizon, slope, columns, rows }; near: the layer's numbers, 0 (far) .. 255 (near), a row after the other,
  * (columns + 1) x (rows + 1) of them; hung: of hangRelief; eye: [x, y, z] where it rests. holes: a layer that is only somewhere;
- * places without anything near are left out; sides, below: so much of the width and of the
- * height goes on past the edges, as its own mirror image. A layer with holes has soft edges and is painted without looking at the depth, so its farthest
+ * places without anything near are left out; sides: so much of the width goes on past the edges, as its own mirror image. A layer with holes has soft edges and is painted without looking at the depth, so its farthest
  * pieces come first. -> { positions, uvs }, rows of numbers (Float32Array): this runs while a place opens, so every knot is worked out once
  */
 /**
@@ -33,10 +37,10 @@ const CORNERS = [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]]; // of a piece 
  * the plane z = 0 from where the eye rests, shift: how far it moves there when the eye goes one unit to the side }]. What is far
  * goes along with the eye, what is nearer than that plane (a trunk at the edge, the floor in front) goes against it.
  */
-export function edgeShifts({ horizon, slope, columns, rows }, near, { high, low }, eye) {
+export function edgeShifts({ horizon, slope, columns, rows }, near, { high, low, ends }, eye) {
     const perUnit = (high * low) / (slope * eye[1] * eye[2]), edges = [];
     for (let r = 0; r <= rows; r++) for (const column of [0, columns]) {
-        const v = r / rows, distance = Math.min(FAR, 1 / Math.max(1e-4, (near[r * (columns + 1) + column] / 255) * perUnit));
+        const painted = r / rows, v = seenRow(painted, ends), distance = Math.min(FAR, 1 / Math.max(1e-4, (near[r * (columns + 1) + column] / 255 + slope * (v - painted)) * perUnit));
         edges.push({ y: eye[1] + (horizon - v) * high * (v > horizon ? low : 1), shift: Math.abs(1 - eye[2] / distance) });
     }
     return edges;
@@ -46,38 +50,38 @@ export function edgeShifts({ horizon, slope, columns, rows }, near, { high, low 
  * Spots of a painting in the world, hung as reliefMesh hangs it. u, v: shares of its width and height. layers: the numbers of its layers.
  * -> { pointAt(u, v, away): the point that is seen there, so far from the eye along its way; depth(u, v): how far what is painted there is }
  */
-export function reliefSpots({ horizon, slope, columns, rows }, layers, { wide, high, low }, eye) {
+export function reliefSpots({ horizon, slope, columns, rows }, layers, { wide, high, low, ends }, eye) {
     const perUnit = (high * low) / (slope * eye[1] * eye[2]), knot = (share, count) => Math.round(Math.max(0, Math.min(1, share)) * count);
     return {
-        pointAt(u, v, away) {
-            const share = away / eye[2];
+        pointAt(u, painted, away) {
+            const share = away / eye[2], v = seenRow(painted, ends);
             return [eye[0] + ((u - 0.5) * wide - eye[0]) * share, eye[1] + (horizon - v) * high * (v > horizon ? low : 1) * share, eye[2] - away];
         },
-        depth: (u, v) => Math.min(FAR, ...layers.map((near) => 1 / Math.max(1e-4, (near[knot(v, rows) * (columns + 1) + knot(u, columns)] / 255) * perUnit))),
+        depth: (u, v) => Math.min(FAR, ...layers.map((near) => 1 / Math.max(1e-4, (near[knot(v, rows) * (columns + 1) + knot(u, columns)] / 255 + slope * (seenRow(v, ends) - v)) * perUnit))),
     };
 }
 
-export function reliefMesh({ horizon, slope, columns, rows }, near, { wide, high, low }, eye, { holes = false, sides = 0, below = 0 } = {}) {
-    const extra = Math.ceil(columns * sides), last = rows + (holes ? 0 : Math.ceil(rows * below)), across = columns + 2 * extra + 1;
+export function reliefMesh({ horizon, slope, columns, rows }, near, { wide, high, low, ends }, eye, { holes = false, sides = 0 } = {}) {
+    const extra = Math.ceil(columns * sides), across = columns + 2 * extra + 1;
     // On the floor nearness grows evenly with the row; that gives the distance for every number.
     const perUnit = (high * low) / (slope * eye[1] * eye[2]);
     // the knots: where each is in the world, where in the picture, and whether anything is near there
-    const at = new Float64Array(across * (last + 1) * 3), spot = new Float64Array(across * (last + 1) * 2), filled = new Uint8Array(across * (last + 1));
-    for (let r = 0; r <= last; r++) for (let c = -extra; c <= columns + extra; c++) {
-        const knot = r * across + c + extra, v = r / rows, column = mirrored(c, columns), row = mirrored(r, rows);
-        // below its lower edge the painting's floor goes on as it would have been painted
-        const number = near[row * (columns + 1) + column], n = r > rows ? slope * (v - horizon) : number / 255;
+    const at = new Float64Array(across * (rows + 1) * 3), spot = new Float64Array(across * (rows + 1) * 2), filled = new Uint8Array(across * (rows + 1));
+    for (let r = 0; r <= rows; r++) for (let c = -extra; c <= columns + extra; c++) {
+        const knot = r * across + c + extra, painted = r / rows, v = seenRow(painted, ends), column = mirrored(c, columns);
+        // ground that is drawn out towards the child is so much nearer: it stays in its plane
+        const number = near[r * (columns + 1) + column], n = number / 255 + slope * (v - painted);
         const distance = Math.min(FAR, 1 / Math.max(1e-4, n * perUnit)), share = distance / eye[2];
         at[knot * 3] = eye[0] + (((c / columns - 0.5) * wide) - eye[0]) * share;
         at[knot * 3 + 1] = eye[1] + (horizon - v) * high * (v > horizon ? low : 1) * share;
         at[knot * 3 + 2] = eye[2] - distance;
         spot[knot * 2] = column / columns;
-        spot[knot * 2 + 1] = row / rows;
+        spot[knot * 2 + 1] = painted;
         filled[knot] = number ? 1 : 0;
     }
     // the pieces, each by its upper left knot; z of a piece: that of its nearest corner (where a thing ends, the others have no distance)
-    const pieces = [], depth = new Float64Array(across * last);
-    for (let r = 0; r < last; r++) for (let c = 0; c < across - 1; c++) {
+    const pieces = [], depth = new Float64Array(across * rows);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < across - 1; c++) {
         const knot = r * across + c, under = knot + across;
         if (holes && !filled[knot] && !filled[knot + 1] && !filled[under] && !filled[under + 1]) continue;
         depth[knot] = Math.max(at[knot * 3 + 2], at[knot * 3 + 5], at[under * 3 + 2], at[under * 3 + 5]);

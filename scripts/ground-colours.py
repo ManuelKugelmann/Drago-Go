@@ -13,7 +13,7 @@ from multiprocessing import Pool
 from pathlib import Path
 import numpy as np
 from PIL import Image
-from scipy import ndimage as ndi
+from tone import own_lines, to_lab, to_rgb
 
 ART, NOTES = Path(__file__).parent.parent / 'public' / 'art', Path(__file__).with_suffix('.json')
 RED, PINK, GREEN = (22, 38), (350, 45), (128, 42)
@@ -30,7 +30,6 @@ PICTURES = {
     'things/berry': dict(limit=0.145, press=0.3, turn=20, light=0.92),
     'things/pot': dict(only=(5, 24), limit=0.13, press=0.3, turn=18, light=0.93),
     'kit/heart': dict(limit=0.145, press=0.25, turn=12, light=0.95),
-    'adventure/berry-bush': [dict(only=RED, limit=0.15, press=0.3, light=0.95), LEAVES],
     'adventure/snow-bush': dict(only=RED, limit=0.15, press=0.3, light=0.9, lines=THIN),
     'encounter/berry-bush': [dict(only=RED, limit=0.15, press=0.3, light=0.95), LEAVES],
     **dict.fromkeys(('encounter/bush', 'encounter/grass'), dict(limit=0.075, press=0.3, light=0.87)),  # they stand in dark woods, too
@@ -40,7 +39,7 @@ PICTURES = {
     **dict.fromkeys(('adventure/cave-crystal-blue', 'adventure/cave-crystal-violet', 'adventure/secret-crystal', 'things/crystal-cave', *[f'things/crystal-{n}' for n in (1, 2, 3, 4, 5)]), CRYSTAL),
     'things/plank': dict(limit=0.062, press=0.2, light=0.82, lines=THIN),
     'things/gate': dict(limit=0.095, press=0.3, light=0.94, lines=THIN),
-    **dict.fromkeys([f'adventure/{name}' for name in ('berry-bush-empty', 'desert-palm', 'desert-bush', 'desert-bush-empty', 'cave-bush', 'cave-bush-empty',
+    **dict.fromkeys([f'adventure/{name}' for name in ('desert-palm', 'desert-bush', 'desert-bush-empty', 'cave-bush', 'cave-bush-empty',
                                                       'secret-bed', 'spot-leaf-tangle')], LEAVES),
     **dict.fromkeys([f'adventure/{name}' for name in ('boulder', 'cave-exit-closed', 'cave-exit-open', 'cave-stalagmite', 'chest-closed', 'chest-open', 'gate-closed', 'gate-open',
                                                       'snow-bush-empty', 'snow-fir', 'snow-rock', 'spot-gap', 'spot-stepping-stones')], dict(lines=THIN)),
@@ -63,28 +62,9 @@ PICTURES = {
     **dict.fromkeys(('encounter-desert', 'encounter/sand', 'encounter/rock-sand'), SAND),
 }
 
-TO_LMS = np.array([[0.4122214708, 0.5363325363, 0.0514459929], [0.2119034982, 0.6806995451, 0.1073969566], [0.0883024619, 0.2817188376, 0.6299787005]])
-TO_LAB = np.array([[0.2104542553, 0.7936177850, -0.0040720468], [1.9779984951, -2.4285922050, 0.4505937099], [0.0259040371, 0.7827717662, -0.8086757660]])
-linear = lambda c: np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
-encoded = lambda c: np.where(c <= 0.0031308, c * 12.92, 1.055 * np.clip(c, 0, None) ** (1 / 2.4) - 0.055)
-
-
-def own_lines(lab, seen, wide):
-    """Thin black lines take on the colour of what lies beside them, only deeper."""
-    size = max(3, round(wide * max(lab.shape[:2])))
-    bright = np.where(seen > 0.5, lab[..., 0], 0)
-    line = np.clip((ndi.grey_closing(bright, footprint=np.hypot(*np.mgrid[-size:size + 1, -size:size + 1]) <= size) - bright - 0.06) / 0.1, 0, 1)
-    line = np.maximum(line, np.clip((size * 0.7 - ndi.distance_transform_edt(seen > 0.5)) / 1.5, 0, 1)) * np.clip((0.42 - lab[..., 0]) / 0.1, 0, 1)
-    held = (seen * (1 - line))[..., None] + 1e-4
-    beside = ndi.gaussian_filter(lab * held, (size, size, 0)) / ndi.gaussian_filter(held, (size, size, 0))
-    deep = beside * [0.6, 0.85, 0.85]
-    deep[..., 0] = np.maximum(deep[..., 0], lab[..., 0])
-    return lab + (deep - lab) * line[..., None]
-
-
 def calmer(picture, limit=1.0, press=1.0, scale=1.0, turn=0, light=1.0, only=None, lines=0):
     values = np.asarray(picture.convert('RGBA'), np.float64) / 255
-    lab = np.cbrt(linear(values[..., :3]) @ TO_LMS.T) @ TO_LAB.T
+    lab = to_lab(values[..., :3])
     if lines: lab = own_lines(lab, values[..., 3], lines)
     much, hue = np.hypot(lab[..., 1], lab[..., 2]), np.degrees(np.arctan2(lab[..., 2], lab[..., 1])) % 360
     share = np.ones_like(much)
@@ -94,7 +74,7 @@ def calmer(picture, limit=1.0, press=1.0, scale=1.0, turn=0, light=1.0, only=Non
     less = much + (less - much) * share
     hue = np.radians(hue + turn * share)
     bright = lab[..., 0] * (1 + (light - 1) * share * np.clip(much / 0.06, 0, 1))
-    rgb = encoded((np.stack([bright, less * np.cos(hue), less * np.sin(hue)], -1) @ np.linalg.inv(TO_LAB).T) ** 3 @ np.linalg.inv(TO_LMS).T)
+    rgb = to_rgb(np.stack([bright, less * np.cos(hue), less * np.sin(hue)], -1))
     return Image.fromarray((np.clip(np.dstack([rgb, values[..., 3]]), 0, 1) * 255 + 0.5).astype(np.uint8))
 
 
