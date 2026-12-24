@@ -16,9 +16,16 @@ const CLOSER = 0.09; // how much nearer the camera comes during the drive; the f
 const LOWER = 0.42; // share of the room of the pile the picture sinks into while the pile is away
 const NEAR_BEND = 0.24; // cells the middle of a bar bends out at full load
 
+// The still layers, each on a canvas of its own. again: called when a picture has arrived that belongs on it.
+const LAYERS = {
+    far: ({ view, theme, ratio }, again) => paintFar(view, theme, ratio, again),
+    near: ({ view, theme, level, ratio }, again) => paintNear(view, theme, level, ratio, again),
+    shore: ({ view, theme, ratio }, again) => paintShore(view, theme, ratio, again),
+};
+
 /** friend's moving picture comes as `strip` (dragonStripSteps). */
 export function createScene(theme, strip) {
-    return { theme, strip, view: null, ratio: 1, layers: null, effects: createEffects(), time: 0, close: 0, shake: 0, stale: false, painting: false };
+    return { theme, strip, view: null, ratio: 1, layers: {}, late: new Set(), effects: createEffects(), time: 0, close: 0, shake: 0, stale: false };
 }
 
 /** most: device pixels per px at most (fewer on a slow phone). */
@@ -29,15 +36,33 @@ export function layoutScene(scene, canvas, view, level, most = 2) {
     Object.assign(scene, { view, ratio, level, stale: true });
 }
 
-// Paints the still layers anew when the size, the level or a picture that has arrived asks for it.
+/** Whether all still layers are there; until then nothing is drawn. */
+export const isPainted = ({ layers }) => Object.keys(LAYERS).every((name) => layers[name]);
+
+// Paints the still layers. One in every picture while the game opens and when a picture has arrived for one of them, since each takes long; all at once for a new size or level.
 function refresh(scene, ctx) {
-    if (!scene.stale) return;
-    const { view, theme, ratio, level } = scene, again = () => { scene.stale = true; };
-    scene.layers = { far: paintFar(view, theme, ratio, again), near: paintNear(view, theme, level, ratio, again), shore: paintShore(view, theme, ratio, again) };
+    const atOnce = scene.stale && isPainted(scene);
+    if (scene.stale) {
+        if (!atOnce) scene.layers = {}; // none of another size stays
+        scene.late = new Set(Object.keys(LAYERS));
+        shadeWater(scene, ctx);
+        scene.stale = false;
+    }
+    for (const name of scene.late) {
+        scene.late.delete(name);
+        const layer = LAYERS[name](scene, () => scene.late.add(name));
+        scene.layers[name] = layer;
+        if (atOnce) continue;
+        ctx.drawImage(layer, 0, 0, 1, 1); // the browser paints a canvas only when it is used: now, and not all of them together later
+        return;
+    }
+}
+
+function shadeWater(scene, ctx) {
+    const { view, theme } = scene;
     const veil = ctx.createLinearGradient(0, toY(view, WATER), 0, toY(view, WATER - 2.2));
     for (const [at, alpha] of [[0, 0.42], [0.35, 0.72], [1, 1]]) veil.addColorStop(at, `${theme.water[at === 1 ? 2 : 1]}${Math.round(alpha * 255).toString(16).padStart(2, '0')}`);
     scene.veil = veil;
-    scene.stale = false;
 }
 
 /** Things to be seen when something happens; x, y in cells. */
@@ -236,6 +261,7 @@ function lay(ctx, scene, layer) {
 /** model: { site, joints, run, drag, picked, tint, tags, gap, count, call, mark, hint, guide, cart } – what the screen knows. shift: px the picture is moved aside. */
 export function drawScene(ctx, scene, model, dt, shift = 0) {
     refresh(scene, ctx);
+    if (!isPainted(scene)) return ctx.clearRect(0, 0, 1, 1);
     scene.time += dt;
     scene.shake = Math.max(0, scene.shake - dt);
     scene.close += ((model.run ? 1 : 0) - scene.close) * Math.min(1, dt * 3.2);

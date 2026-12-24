@@ -12,7 +12,7 @@ import { hintFor } from './hint.js';
 import { attachInput } from './input.js';
 import { dress, lookFor, numberText } from './planks.js';
 import { FALLS, HINT_AFTER, equation, gapText, misfit, roundFor } from './rules.js';
-import { burst, createScene, drawScene, layoutScene } from './scene.js';
+import { burst, createScene, drawScene, isPainted, layoutScene } from './scene.js';
 import { createSite, isClosed, join, joints, laidPlanks, lay, openings, strutFault, takePlank, takeStrut } from './site.js';
 import { themeFor } from './themes.js';
 import { createView, tileOf, toX, toY } from './view.js';
@@ -229,7 +229,10 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         before.height = canvas.height;
         before.getContext('2d').drawImage(canvas, 0, 0);
         scene.close = 0;
+        scene.layers = {}; // the next land is painted layer by layer, meanwhile the bridge that held stays in the picture
         open();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(before, 0, 0); // a canvas that gets its size is empty, and this moment is seen
         moving = { before, since: 0 };
     }
 
@@ -241,7 +244,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     function frame(ms) {
         if (!canvas.isConnected) return sizes.disconnect(); // the game was closed
         const busy = model.run || moving || input.drag;
-        const dt = pacer.due(ms, busy ? undefined : AT_REST);
+        const dt = pacer.due(ms, busy || !isPainted(scene) ? undefined : AT_REST);
         if (dt === null) return requestAnimationFrame(frame); // the screen offers more pictures than the site needs
         if (busy && !moving && pace.add(pacer.gap)) fit(); // judged while something is built or driven: at rest it paints seldom on purpose
         model.drag = input.drag;
@@ -250,7 +253,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
             for (const event of model.run.events.splice(0)) heard(event);
         }
         if (moving) {
-            moving.since += dt;
+            if (isPainted(scene)) moving.since += dt;
             const way = Math.min(1, moving.since / MOVE_ON), eased = way * way * (3 - 2 * way), wide = view.width;
             drawScene(ctx, scene, model, dt, wide * (1 - eased));
             ctx.setTransform(1, 0, 0, 1, 0, 0);

@@ -2,7 +2,7 @@
 # for a game that has none yet. Shapes as SVG, painted by Chrome, then brushed over (cel.py). A picture is 100 x 100
 # units, the toy stands at the bottom centre; it is shown about 80 px wide, so shapes are large and few.
 # Also the round number stones of the game Rechen-Trio: public/art/kit/pebble[-pick|-good].webp, filling their picture;
-# and the snow of Schneeball-Doppel: public/art/kit/snow-<step>.webp, snow-hollow.webp, snow-board.webp.
+# and the snow of Schneeball-Doppel: public/art/kit/snow-<step>.webp.
 # Run by hand: python scripts/draw-toys.py
 import math
 from itertools import count
@@ -155,19 +155,6 @@ def double():  # a small snowball rolls towards a large one
     snow = f'<path d="M3 93Q6 80 22 83Q34 74 50 81Q66 74 78 82Q94 79 97 93Q50 99 3 93Z" fill="#eaf4fc" stroke="{INK}" stroke-width="2.3" stroke-linejoin="round"/>'
     return snowball(37, 52, 33, '#d3e6f7') + snowball(80, 70, 17, '#d3e6f7', 0.6) + snow
 
-def hollow():
-    """Where a ball can lie: pressed into the snow, dark at its upper edge, light at its lower one."""
-    path = 'M50 4C78 3 92 8 95 24C98 42 98 60 95 77C91 93 76 97 50 96C24 97 9 93 5 77C2 60 2 42 5 24C8 8 22 3 50 4Z'
-    return f'''<linearGradient id="deep" x1="0.2" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#3f669c"/><stop offset="0.4" stop-color="#5580b5"/><stop offset="1" stop-color="#6c98c9"/></linearGradient>
-        <clipPath id="in"><path d="{path}"/></clipPath><path d="{path}" fill="url(#deep)"/><g clip-path="url(#in)">
-        <path d="{path}" fill="none" stroke="#274978" stroke-width="13" opacity="0.6" transform="translate(3 6)"/><path d="{path}" fill="none" stroke="#a9cdea" stroke-width="7" opacity="0.8" transform="translate(-2 -4)"/></g>'''
-
-def board():
-    """A field of ice with a rim of snow, to be cut into nine by border-image."""
-    rim, lake = box(3, 3, 94, 94, 20), box(12.5, 12.5, 75, 75, 12)
-    snow = ''.join(f'<path d="{lumpy(x, y, rx, ry, 7, 0.1)}" fill="#fff" opacity="0.9"/>' for x, y, rx, ry in ((15, 13, 10, 6), (86, 12, 9, 5), (88, 87, 8, 5), (12, 88, 8, 5)))
-    return solid(rim, '#bfdcf2', snow) + f'<path d="{lake}" fill="#3f6aa3" stroke="#274978" stroke-width="2.2"/>'
-
 def pebble(colour):
     """A flat round stone; its middle stays plain, a number lies on it."""
     spots = ''.join(f'<ellipse cx="{x}" cy="{y}" rx="{r}" ry="{r * 0.7}" fill="{mix(colour, "#4a2848", 0.3)}" opacity="0.45"/>' for x, y, r in ((22, 74, 3), (30, 83, 2), (80, 70, 2.4), (74, 80, 3.2), (17, 34, 2)))
@@ -184,5 +171,5 @@ if __name__ == '__main__':
         print(out.name, out.stat().st_size)
     for name, picture in painted([(name, pebble(colour)) for name, colour in PEBBLES.items()], 144).items():
         picture.save(ART.parent / 'kit' / f'{name}.webp', quality=86, method=6)
-    for name, picture in painted([*((f'snow-{step}', snowball(50, 50, 46, colour)) for step, colour in enumerate(SNOW)), ('snow-hollow', hollow()), ('snow-board', board())], 144).items():
+    for name, picture in painted([(f'snow-{step}', snowball(50, 50, 46, colour)) for step, colour in enumerate(SNOW)], 144).items():
         picture.save(ART.parent / 'kit' / f'{name}.webp', quality=86, method=6)

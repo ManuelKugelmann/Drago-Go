@@ -32,7 +32,7 @@ export function start(stage, { friend, grade, random, say, nod, finish, teach = 
     const screen = document.createElement('div');
     screen.className = 'double';
     screen.innerHTML = `
-        <div class="double-field" tabindex="0"><div class="double-board">${'<i></i>'.repeat(SIZE * SIZE)}${Object.keys(DIRECTIONS).map((way) => `<span class="double-way" data-way="${way}"></span>`).join('')}<div class="double-balls"></div></div></div>
+        <div class="double-field" tabindex="0"><div class="double-board">${Object.keys(DIRECTIONS).map((way) => `<span class="double-way" data-way="${way}"></span>`).join('')}<div class="double-balls"></div></div></div>
         <div class="double-foot"><ol class="double-row" aria-hidden="true">${round.values.map(() => '<li></li>').join('')}</ol><div class="double-answers" hidden></div></div>`;
     const $ = (selector) => screen.querySelector(selector);
     const [row, area, board, balls, answers] = [$('.double-row'), $('.double-field'), $('.double-board'), $('.double-balls'), $('.double-answers')];
