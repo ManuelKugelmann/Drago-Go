@@ -195,13 +195,20 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
         return from.map((at, i) => at + (to[i] - at) * morph.t);
     };
 
-    draw.reach = () => (parts && Math.max(...[{}, { joy: 1 }, ...(own.ahead ? [{ ahead: true }] : [])].map((moment) => drawRig(parts, { ...stillFrame(), ...moment }, rigScale, tintIn(MOODS.calm), own)?.high ?? 0))) || height * self.tall;
+    // The one canvas is shared by all dragons: before anything is drawn on it, it is told how large this one is, where its head is and what light falls on it.
+    const takeTool = (frame, lit = null) => {
+        const tool = drawer();
+        return tool && Object.assign(tool, { tall: height * self.tall, head: headOf(frame), headSeen: null, lit });
+    };
+
+    const reachIn = (moment) => { const frame = { ...stillFrame(), ...moment }; takeTool(frame); return drawRig(parts, frame, rigScale, tintIn(MOODS.calm), own)?.high ?? 0; };
+    draw.reach = () => (parts && Math.max(...[{}, { joy: 1 }, ...(own.ahead ? [{ ahead: true }] : [])].map(reachIn))) || height * self.tall;
     return draw;
 
     function draw(ctx, frame, x, floor, { halo = false, ground = false, shadowed = true, lit = null } = {}) {
-        const around = element ? signsAt(element, frame.sign) : null, tool = drawer(), tall = height * self.tall;
+        const around = element ? signsAt(element, frame.sign) : null, tall = height * self.tall;
         draw.glows = lit && element ? glowOf(element, around, highOf(frame) / tall) : [];
-        if (tool) Object.assign(tool, { tall, head: headOf(frame), headSeen: null, lit: lit && gather({ sun: lit.sun, lights: [...together(draw.glows), ...mirrored(lit.lights, frame.flip)], flip: frame.flip }) });
+        const tool = takeTool(frame, lit && gather({ sun: lit.sun, lights: [...together(draw.glows), ...mirrored(lit.lights, frame.flip)], flip: frame.flip }));
         const standing = ON_BONES.has(frame.cell), tint = (parts || turns) && tintIn(frame.mood), turned = turns && frame.view !== 'side' ? viewed(frame, tint) : null;
         const inPose = !turned && morphed && (frame.morph || !standing) ? morphed(frame, scale * side, tint) : null;
         const rigged = turned ?? inPose ?? (parts && standing ? drawRig(parts, frame, rigScale, tint, own) : null);
