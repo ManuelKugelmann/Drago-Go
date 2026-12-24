@@ -12,6 +12,7 @@ import { canMorph, createFigure } from './figure.js';
 import { fitted, leapIn } from './headroom.js';
 import { bodyOf, gaitOf, natureOf, tallOf, juvenileOf } from './body.js';
 import { act, createMotion, frameOf, letLookAhead, letMorph, letTurn, lookAt, loopFrame, setBody, setLook, setQuiet, setVoice, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
+import { stirs } from './stir.js';
 import { coloursOf, prepareColours, recolours } from './colours.js';
 import { mirrored } from './rig/light.js';
 import { hasMarks } from './rig/marks.js';
@@ -124,7 +125,7 @@ export function covered(canvas, top = topScreenLately()) {
 
 export function mountPainted(container, dragon, options, onFail) {
     const pacer = createPacer();
-    let current = { ...options }, figure = null, parts = null, turns = null, dressing = [], ahead = null, formed = false, glows = [], head = null, touched = 0, width = 0, height = 0, ratio = 1, last = 0, running = false, onScreen = true, gone = false, plays = false, spare = null; // spare: room for a leap, null: not looked up yet
+    let current = { ...options }, figure = null, parts = null, turns = null, dressing = [], ahead = null, formed = false, glows = [], head = null, touched = 0, width = 0, height = 0, ratio = 1, last = 0, running = false, onScreen = true, gone = false, plays = false, spare = null, shown = null; // spare: room for a leap, null: not looked up yet; shown: what was painted last
     const motion = createMotion(current, seeded((dragon.seed ^ hashText('motion')) >>> 0));
     const canvas = document.createElement('canvas');
     canvas.style.cssText = `display:block;width:100%;aspect-ratio:${LIVE_ASPECT}`;
@@ -176,12 +177,16 @@ export function mountPainted(container, dragon, options, onFail) {
         step(motion, Math.min(MAX_FRAME, Math.max(0, (ms - last) / 1000)));
         last = ms;
         if (ratio !== sceneRatio()) layout(); // a step down in the middle of the scene
+        const own = frameOf(motion), aside = Math.max(-1, Math.min(1, current.aside ?? 0)) * own.flip;
+        // in a scene the place moves at every picture, a dragon that only breathes at every second one
+        if (current.onPaint && !anew && shown?.figure === figure && ms - shown.at < ALONE_GAP && !stirs(shown.frame, { ...own, aside })) { current.onPaint(ms); return 0; }
+        shown = { figure, at: ms, frame: { ...own, aside } };
         const wide = Math.round(width * ratio), tall = Math.round(height * ratio);
         if (canvas.width !== wide || canvas.height !== tall) { canvas.width = wide; canvas.height = tall; }
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, wide, tall);
         if (spare === null) ({ figure, spare } = fitted(make, LIVE.height * tall, LIVE.floor * tall)); // here, not in layout: it draws, and the graphics card may not be ready then
-        const own = frameOf(motion), moment = { ...own, hop: leapIn(own.hop, spare), aside: Math.max(-1, Math.min(1, current.aside ?? 0)) * own.flip }, lit = shines() ? { sun: current.sun, lights: current.lights } : null;
+        const moment = { ...own, hop: leapIn(own.hop, spare), aside }, lit = shines() ? { sun: current.sun, lights: current.lights } : null;
         figure(ctx, moment, wide / 2, LIVE.floor * tall, { ground: !!current.ground, lit });
         glows = mirrored(figure.glows, moment.flip);
         head = { x: figure.head.x / wide, y: figure.head.y / tall, size: figure.head.size / tall };
