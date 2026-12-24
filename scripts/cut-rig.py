@@ -26,6 +26,8 @@ STEP = 34         # px of the raw picture between two points of a net
 CELL = 4          # px of the raw picture per cell of the grid the way along the body is measured on
 LID = 15         # px of the raw picture the closed lid reaches beyond the open eye
 SOFT = 1.2        # px: softness of a cut
+BITE = 16         # px: how large a bite the tip of a wing can take out of the tail
+INK, LINE, ROOT_FREE = 95, 6, 42  # the line round a wing: its brightest channel is below that; px it is wide; px round the root of the wing without one
 
 
 def mask_of(points, shape, soft=SOFT):
@@ -123,6 +125,20 @@ def skin_and_belly(picture, mask):
     return out
 
 
+def with_line(feather, root):
+    """The wing with a line all along its edge: where the cut runs inside the painted one it is drawn anew. Not at its root, where the body begins."""
+    solid, y, x = feather[..., 3] > 128, *np.indices(feather.shape[:2])
+    inked = ndi.binary_dilation(solid & (feather[..., :3].max(2) < INK), iterations=4)
+    bare = solid & ~inked & (ndi.distance_transform_edt(solid) < LINE) & (np.hypot(x - root[0], y - root[1]) > ROOT_FREE)
+    label, count = ndi.label(bare)
+    if count: bare &= np.isin(label, 1 + np.flatnonzero(ndi.sum_labels(bare, label, np.arange(1, count + 1)) > 70))
+    bare = ndi.binary_dilation(bare, iterations=3) & (ndi.distance_transform_edt(solid) < LINE)  # it joins the painted line on both sides
+    soft = ndi.gaussian_filter((bare | (ndi.binary_dilation(bare, iterations=4) & ~solid)).astype(np.float32), 1)[..., None]
+    out = feather.copy()
+    out[..., :3] = feather[..., :3] * (1 - soft) + np.array([26, 20, 24]) * soft
+    return out
+
+
 def without_wing(whole, wing, spec):
     """The dragon as if it had no wing: skin and the line of its back where the wing was."""
     gone = ndi.binary_dilation(wing > 0.02, iterations=5)
@@ -141,6 +157,26 @@ def without_wing(whole, wing, spec):
     ink = np.asarray(line.resize((wing.shape[1], wing.shape[0]), Image.LANCZOS)).astype(np.float32)[..., None] / 255 * gone[..., None]
     out[..., :3] = out[..., :3] * (1 - ink) + np.array([14, 14, 18]) * ink
     out[..., 3] = np.maximum(out[..., 3], ink[..., 0] * 255)
+    return out
+
+
+def tail_whole(body, wing):
+    """Where the far tip of the wing touches the tail a bite went with it: closed again, with the line of the tail."""
+    ys, xs = np.nonzero(wing > 0.5)
+    tip, (y, x) = (xs.min(), ys[xs.argmin()]), np.indices(wing.shape)
+    disc = np.hypot(*np.mgrid[-BITE:BITE + 1, -BITE:BITE + 1]) <= BITE
+    solid = body[..., 3] > 128
+    closed = solid | (ndi.binary_closing(solid, disc) & (np.hypot(x - tip[0], y - tip[1]) < 2 * BITE))
+    bite = closed & ~solid
+    if not bite.any(): return body
+    near = ndi.binary_dilation(bite, iterations=5) & closed
+    inside = ndi.distance_transform_edt(closed)
+    skin = solid & ~near & (inside > 2 * LINE)
+    where = ndi.distance_transform_edt(~skin, return_distances=False, return_indices=True)
+    ink = np.clip((LINE + 1 - inside) / 2, 0, 1)[..., None]
+    out = body.copy()
+    out[near, :3] = (ndi.gaussian_filter(body[..., :3][tuple(where)], (3, 3, 0)) * (1 - ink) + np.array([14, 14, 18]) * ink)[near]
+    out[near, 3] = 255
     return out
 
 
@@ -381,10 +417,12 @@ def bake(job):
     feather[..., 3] *= wing * (1 - ndi.gaussian_filter(ndi.binary_dilation(gap, iterations=2).astype(np.float32), 0.8))
     label, _ = ndi.label(feather[..., 3] > 30)
     feather[..., 3] *= label == np.argmax(np.bincount(label.ravel())[1:]) + 1
+    feather = with_line(feather, spec['wingRoot'])
 
     arm, arm_joints = arm_of(folder, species, spec, whole)
     own = bool(spec['arm'].get('own'))
     body = without_wing(whole, wing, spec)
+    if spec.get('tailBitten'): body = tail_whole(body, wing)
     label, _ = ndi.label(body[..., 3] > 30)
     body[..., 3] *= label == np.argmax(np.bincount(label.ravel())[1:]) + 1  # no crumbs of the wing's outline
     if own: body = skin_and_belly(body, with_shadow(body, arm[..., 3]))
