@@ -14,6 +14,7 @@ import { MOUTH_LINES, SEATED } from '../../data/dragonMouths.js';
 import { SEATED_EYES } from '../../data/dragonSeatedEyes.js';
 import { HIPS } from '../../data/dragonShapes.js';
 import { HATS, TAILS } from '../../data/dragonTails.js';
+import { drawBerry } from './berry.js';
 import { bodyOf } from './body.js';
 import { coloursOf, markColour, recolour } from './colours.js';
 import { createMorph } from './rig/cells.js';
@@ -36,6 +37,7 @@ import { sizeOf } from '../../unpacked.js';
 
 const STAND = 0.8; // height of the standing dragon in its cell of the sheet
 const SKULL = 0.37; // height of its head, share of its height
+const MUZZLE = [0.5, 0.24]; // where a berry is held, from the middle of the head, shares of its height
 const COLUMN = 3, ROW = 3; // px: the picture is bent in strips this wide
 const TAIL_ENDS = 0.42; // the tail lies in this left share of the picture
 const TAIL_SWING = 0.035, BULGE = 0.018, LEAN = 0.022, BREATH_UP = 0.012, BREATH_ASLEEP = 0.035; // shares of the figure's size
@@ -176,19 +178,6 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
         ctx.restore();
     }
 
-    function berry(ctx, { way, size }, picture, x, floor, side) {
-        const r = height * 0.055 * Math.sqrt(size), out = 1 - way, mouthX = picture.width * 0.4, mouthY = picture.height * 0.66;
-        const bx = x + side * (mouthX + height * 0.35 * out), by = floor - mouthY * way - height * 0.3 * Math.sin(Math.PI * way) - r * out;
-        const dot = (dx, dy, radius, colour) => { ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(bx + dx * r, by + dy * r, radius * r, 0, Math.PI * 2); ctx.fill(); };
-        dot(0, 0, 1.18, '#3b1030');
-        dot(0, 0, 1, '#ff5d8f');
-        dot(-0.3, -0.3, 0.28, '#ffc2d6');
-        ctx.fillStyle = '#7be08a';
-        ctx.beginPath();
-        ctx.ellipse(bx + 0.4 * r, by - r, 0.6 * r, 0.28 * r, -0.6, 0, Math.PI * 2);
-        ctx.fill();
-    }
-
     // Where its head is, x to its front, y up from its feet, in its heights. Standing the bones say it better (rig/draw.js).
     const headIn = (cell) => { const [l, , r, b] = BOXES[dragon.species][cell], [x, y] = POINTS[dragon.species]?.[cell]?.eye ?? [r - 0.15, b - 0.6]; return [(x - (l + r) / 2) / STAND, (b - y) / STAND]; };
     const headOf = ({ cell, morph, view }) => {
@@ -240,6 +229,6 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
         put();
         ctx.restore();
         specks(false);
-        if (frame.berry) berry(ctx, frame.berry, picture, x, floor, Math.sign(flip));
+        if (frame.berry) drawBerry(ctx, frame.berry, { feet: [x, floor], mouth: [draw.head.x + Math.sign(flip) * MUZZLE[0] * draw.head.size, draw.head.y + MUZZLE[1] * draw.head.size], side: Math.sign(flip), height, lit });
     }
 }

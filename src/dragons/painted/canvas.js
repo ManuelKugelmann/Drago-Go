@@ -8,11 +8,12 @@ import { createPacer } from '../../games/pace.js';
 import { createLoop } from '../../loop.js';
 import { sceneRatio } from '../../scene3d/fitted.js';
 import { hashText, seeded } from '../random.js';
+import { berryReady } from './berry.js';
 import { canMorph, createFigure } from './figure.js';
 import { fitted, leapIn } from './headroom.js';
 import { bodyOf, gaitOf, natureOf, tallOf, juvenileOf } from './body.js';
 import { act, createMotion, frameOf, letLookAhead, letMorph, letTurn, lookAt, loopFrame, setBody, setLook, setQuiet, setVoice, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
-import { stirs } from './stir.js';
+import { calmGap, stirs } from './stir.js';
 import { coloursOf, prepareColours, recolours } from './colours.js';
 import { mirrored } from './rig/light.js';
 import { hasMarks } from './rig/marks.js';
@@ -27,7 +28,7 @@ import { irisOf } from './irises/place.js';
 import { finsOf } from './fins/place.js';
 import { tipOf } from './tails/place.js';
 
-const MAX_FRAME = 0.05; // a longer gap (tab was hidden) counts as this many seconds
+const MAX_FRAME = 0.1; // a longer gap (tab was hidden) counts as this many seconds
 const STILL_RATIO = 3, STRIP_RATIO = 2;
 const IDLE_SECONDS = 2.4, STRIDE = 0.196; // STRIDE: of its height, one round of plain steps (strideOf in rig/pose.js, about the same for all)
 const LIVE_ASPECT = 1.5;
@@ -124,8 +125,9 @@ export function covered(canvas, top = topScreenLately()) {
 }
 
 export function mountPainted(container, dragon, options, onFail) {
+    berryReady();
     const pacer = createPacer();
-    let current = { ...options }, figure = null, parts = null, turns = null, dressing = [], ahead = null, formed = false, glows = [], head = null, touched = 0, width = 0, height = 0, ratio = 1, last = 0, running = false, onScreen = true, gone = false, plays = false, spare = null, shown = null; // spare: room for a leap, null: not looked up yet; shown: what was painted last
+    let current = { ...options }, figure = null, parts = null, turns = null, dressing = [], ahead = null, formed = false, glows = [], head = null, rests = false, touched = 0, width = 0, height = 0, ratio = 1, last = 0, running = false, onScreen = true, gone = false, plays = false, spare = null, shown = null; // spare: room for a leap, null: not looked up yet; shown: what was painted last
     const motion = createMotion(current, seeded((dragon.seed ^ hashText('motion')) >>> 0));
     const canvas = document.createElement('canvas');
     canvas.style.cssText = `display:block;width:100%;aspect-ratio:${LIVE_ASPECT}`;
@@ -169,8 +171,8 @@ export function mountPainted(container, dragon, options, onFail) {
 
     // One picture. anew: nobody saw it until now, so there is no jump. -> how long nothing new is wanted, ms
     function tick(ms, anew) {
-        const gap = current.gap ?? (current.onPaint ? sceneGap() : ALONE_GAP);
-        if (pacer.due(ms, gap) === null) return 0;
+        const usual = current.gap ?? (current.onPaint ? sceneGap() : ALONE_GAP);
+        if (pacer.due(ms, rests ? calmGap(usual) : usual) === null) return 0;
         if (anew) last = ms;
         if (motion.target && ms - touched > WATCH_MS) lookAt(motion, null);
         setQuiet(motion, calm.matches);
@@ -180,6 +182,7 @@ export function mountPainted(container, dragon, options, onFail) {
         const own = frameOf(motion), aside = Math.max(-1, Math.min(1, current.aside ?? 0)) * own.flip;
         // in a scene the place moves at every picture, a dragon that only breathes at every second one
         if (current.onPaint && !anew && shown?.figure === figure && ms - shown.at < ALONE_GAP && !stirs(shown.frame, { ...own, aside })) { current.onPaint(ms, false); return 0; }
+        rests = !current.onPaint && !anew && usual > SCENE_GAP && detail('scene') >= PLAIN_FROM && shown?.figure === figure && !stirs(shown.frame, { ...own, aside });
         shown = { figure, at: ms, frame: { ...own, aside } };
         const wide = Math.round(width * ratio), tall = Math.round(height * ratio);
         if (canvas.width !== wide || canvas.height !== tall) { canvas.width = wide; canvas.height = tall; }
@@ -191,7 +194,7 @@ export function mountPainted(container, dragon, options, onFail) {
         glows = mirrored(figure.glows, moment.flip);
         head = { x: figure.head.x / wide, y: figure.head.y / tall, size: figure.head.size / tall };
         current.onPaint?.(ms, true);
-        return current.onPaint ? 0 : gap; // a scene moves with it, and asks for every picture of the screen itself
+        return current.onPaint ? 0 : rests ? calmGap(usual) : usual; // a scene moves with it, and asks for every picture of the screen itself
     }
     const loop = createLoop(tick, () => covered(canvas));
 
