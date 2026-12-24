@@ -10,6 +10,7 @@ import { MARKS } from '../data/dragonMarks.js';
 import { MOODS } from '../data/dragonMoods.js';
 import { SHAPES } from '../data/dragonShapes.js';
 import { EYE_SHAPES } from '../data/dragonEyeShapes.js';
+import { IRIS_COLOURS } from '../data/dragonIrisColours.js';
 import { TAIL_TIPS } from '../data/dragonTailTips.js';
 import { STATURES } from '../data/dragonStatures.js';
 import { HORNS, WINGS, WING_SHAPES } from '../data/dragonWears.js';
@@ -27,6 +28,7 @@ const MOOD_NAMES = { calm: 'ruhig', happy: 'froh', proud: 'stolz', curious: 'neu
 const ELEMENT_NAMES = { fire: 'Feuer', ice: 'Eis', earth: 'Erde', light: 'Licht', lightning: 'Blitz', poison: 'Gift', metal: 'Metall', wood: 'Holz', plasma: 'Plasma', night: 'Nacht', rainbow: 'Regenbogen' };
 const STYLE_NAMES = { soft: 'zart', deep: 'kräftig', forward: 'Farbton vor', backward: 'Farbton zurück' };
 const SHAPE_NAMES = { sturdy: 'kräftig', slender: 'schlank', snouty: 'lange Schnauze', bigEyed: 'große Augen', longHorned: 'lange Hörner', roundCheeked: 'Pausbacken' };
+const IRIS_NAMES = { amber: 'Bernstein', green: 'grün', ice: 'eisblau' };
 const EYE_NAMES = { bold: 'kühn', dreamy: 'verträumt', gentle: 'sanft' }, STATURE_NAMES = { long: 'lang', stocky: 'stämmig', tall: 'hochbeinig', swan: 'langhalsig', small: 'klein und flink' };
 const MARK_NAMES = { dapples: 'Tupfen', stripes: 'Streifen', rosettes: 'Rosetten', heart: 'Herz', star: 'Stern', snowflake: 'Schneeflocke' };
 const DRESSING_NAMES = { cap: 'Pilzhut', flower: 'Blüte', wreath: 'Mooskranz', pebbles: 'Kiesel', butterfly: 'Schmetterling', shell: 'Muschel', acorns: 'Eicheln', iceCrystals: 'Eiskristalle', feather: 'Feder' };
@@ -54,6 +56,7 @@ export const AXES = [
     { id: 'shape', name: 'Form', columns: [{ name: 'gemalt', options: {} }, ...Object.keys(SHAPES).map((shape) => ({ name: SHAPE_NAMES[shape] ?? shape, look: { shape }, options: {} }))] },
     { id: 'stature', name: 'Statur', columns: [{ name: 'gemalt', options: {} }, ...['side', 'front', 'back'].flatMap((view) => Object.keys(STATURES).map((stature) => ({ name: `${STATURE_NAMES[stature] ?? stature}${{ side: '', front: ', von vorn', back: ', von hinten' }[view]}`, look: { stature }, options: { view } })))] },
     { id: 'eyes', name: 'Augen', columns: [{ name: 'gemalt', options: {} }, ...[['', {}], [', sitzend', { pose: 'sit' }], [', von vorn', { view: 'front' }]].flatMap(([seen, options]) => Object.keys(EYE_SHAPES).map((eyes) => ({ name: `${EYE_NAMES[eyes] ?? eyes}${seen}`, look: { eyes }, options })))] },
+    { id: 'iris', name: 'Augenfarbe', columns: [{ name: 'gemalt', options: {} }, ...[['', {}], [', sitzend', { pose: 'sit' }], [', von vorn', { view: 'front' }]].flatMap(([seen, options]) => Object.keys(IRIS_COLOURS).map((iris) => ({ name: `${IRIS_NAMES[iris] ?? iris}${seen}`, look: { iris }, options })))] },
     { id: 'marks', name: 'Muster', columns: [{ name: 'gemalt', options: {} }, ...['side', 'back'].flatMap((view) => Object.keys(MARKS).map((marks) => ({ name: `${MARK_NAMES[marks] ?? marks}${view === 'back' ? ', von hinten' : ''}`, look: { marks }, options: { view } })))] },
     { id: 'wings', name: 'Flügel', columns: [{ name: 'gemalt', options: {} }, ...['side', 'back'].flatMap((view) => Object.keys(WINGS).map((wings) => ({ name: `${WING_NAMES[wings] ?? wings}${view === 'back' ? ', von hinten' : ''}`, look: { wings }, options: { view } }))), ...['side', 'front', 'back'].flatMap((view) => Object.keys(WING_SHAPES).map((wingShape) => ({ name: `${WING_SHAPE_NAMES[wingShape] ?? wingShape}${{ side: '', front: ', von vorn', back: ', von hinten' }[view]}`, look: { wingShape }, options: { view } })))] },
     { id: 'tail', name: 'Schwanz', columns: [{ name: 'gemalt', options: {} }, ...[['', {}], [', sitzend', { pose: 'sit' }], [', von hinten', { view: 'back' }]].flatMap(([seen, options]) => Object.keys(TAIL_TIPS).map((tail) => ({ name: `${TAIL_NAMES[tail] ?? tail}${seen}`, look: { tail }, options })))] },
