@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LOOK_MS, createLoop } from '../src/loop.js';
+import { EARLY_MS, LOOK_MS, createLoop } from '../src/loop.js';
 
 /** A screen and a clock by hand: the browser's functions stand on globalThis while run() works. */
 function byHand(run) {
@@ -9,7 +9,7 @@ function byHand(run) {
     const frames = new Map(), timers = new Map(), letGo = (map) => { const all = [...map.values()]; map.clear(); return all; };
     globalThis.requestAnimationFrame = (call) => { frames.set(++id, call); return id; };
     globalThis.cancelAnimationFrame = (one) => frames.delete(one);
-    globalThis.setTimeout = (call, ms) => { assert.equal(ms, LOOK_MS); timers.set(++id, call); return id; };
+    globalThis.setTimeout = (call, ms) => { timers.set(++id, Object.assign(call.bind(null), { ms })); return id; };
     globalThis.clearTimeout = (one) => timers.delete(one);
     try {
         run({ frames, timers, picture: (now) => letGo(frames).forEach((call) => call(now)), wait: () => letGo(timers).forEach((call) => call()) });
@@ -32,7 +32,7 @@ test('loop: covered it asks the screen for nothing, and goes on by itself when i
     covered = true;
     screen.picture(2);
     assert.equal(screen.frames.size, 0);
-    for (let i = 0; i < 5; i++) { screen.wait(); assert.equal(screen.frames.size, 0); assert.equal(screen.timers.size, 1); }
+    for (let i = 0; i < 5; i++) { screen.wait(); assert.equal(screen.frames.size, 0); assert.deepEqual([...screen.timers.values()].map((one) => one.ms), [LOOK_MS]); }
     covered = false;
     screen.wait();
     assert.equal(screen.timers.size, 0);
@@ -54,4 +54,28 @@ test('loop: stopped it stays stopped, asleep or awake, also from within a pictur
     loop.stop();
     assert.equal(screen.frames.size + screen.timers.size, 0);
     assert.equal(calls, 2);
+}));
+
+test('loop: a picture that wants nothing new for a while lets it sleep until shortly before; a short while is not worth it', () => byHand((screen) => {
+    let rest = 40;
+    const seen = [], loop = createLoop((now, anew) => { seen.push(anew); return rest; }, () => false);
+    loop.start();
+    screen.picture(performance.now());
+    assert.equal(screen.frames.size, 0);
+    const [{ ms }] = [...screen.timers.values()];
+    assert.ok(ms > 40 - EARLY_MS - 15 && ms <= 40 - EARLY_MS, String(ms));
+    screen.wait();
+    assert.equal(screen.frames.size, 1);
+    rest = EARLY_MS;
+    screen.picture(performance.now());
+    assert.equal(screen.frames.size, 1);
+    assert.equal(screen.timers.size, 0);
+    assert.deepEqual(seen, [true, false]); // a rest is no sleep: the time between two pictures counts
+}));
+
+test('loop: stopped in a picture that asks for a rest it stays stopped', () => byHand((screen) => {
+    const loop = createLoop(() => { loop.stop(); return 40; }, () => false);
+    loop.start();
+    screen.picture(performance.now());
+    assert.equal(screen.frames.size + screen.timers.size, 0);
 }));

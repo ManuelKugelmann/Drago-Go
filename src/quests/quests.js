@@ -22,6 +22,7 @@ import { questKeeper } from './watch.js';
 
 const LIGHT_UP = [500, 450]; // ms until the first lantern takes its light, and from one to the next
 const COMPANY = 3; // so many dragons come along
+const COMPANY_GAP = 45; // ms from picture to picture: three live dragons at once, and small ones
 const FUNKEL = 96, SHADOW = 96; // px of Funkel's picture, and of the dragon in a lantern
 
 const element = (tag, className, text) => {
@@ -79,7 +80,7 @@ async function company() {
                 node.append(stand);
                 try {
                     const { growth } = growthOf(book[friend.id]), sick = mood === 'sick', pose = index === 1 ? 'sit' : 'stand', facing = index === here.length - 1 && index > 0 ? 'left' : 'right';
-                    const live = mountDragon(stand, friend, { growth, mood: sick ? 'sleepy' : 'happy', pose, facing, ground: true });
+                    const live = mountDragon(stand, friend, { growth, mood: sick ? 'sleepy' : 'happy', pose, facing, ground: true, gap: COMPANY_GAP });
                     lives.push(live);
                     if (!sick) mates.push({ live, node: stand, friend, growth, facing, pose });
                 } catch (error) { console.warn(error); }

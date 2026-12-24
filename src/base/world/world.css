@@ -14,18 +14,7 @@
 .world .world-out {
     position: absolute;
     left: 8px;
-    top: max(8px, env(safe-area-inset-top));
-    width: 52px;
-    height: 52px;
-    min-height: 52px;
-    padding: 0 0 5px;
-    border: 3px solid #3a2418;
-    border-radius: 50%;
-    background: #ffd66b;
-    color: #3a2418;
-    font-size: 34px;
-    font-weight: 800;
-    line-height: 1;
+    top: max(6px, env(safe-area-inset-top));
 }
 /* a phone on its side: the bubble stands beside the dragon and points at it */
 .world-low > .world-bubble::after { left: calc(100% - 8px); top: calc(50% - 7px); rotate: -45deg; }

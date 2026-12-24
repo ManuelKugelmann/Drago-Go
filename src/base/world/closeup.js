@@ -4,6 +4,7 @@ import { calm } from '../../calm.js';
 import './world.css';
 import { expectLive, mountDragon } from '../../dragons/canvas.js';
 import { speak } from '../../dragons/speech.js';
+import { asSignpost } from '../../signpost.js';
 import { watchSpeed } from '../../speed.js';
 import { createPacer } from '../../games/pace.js';
 import { sceneRatio, stepDown } from '../../scene3d/fitted.js';
@@ -41,9 +42,10 @@ const button = (className, label) => Object.assign(element('button', className),
 export async function openCloseup({ host, world, friend, kind, others, look, time = 'day', near = null, onWish, onLeave }) {
     const node = element('div', 'world'), canvas = element('canvas', 'world-stage'), holder = element('div', 'world-live');
     const stand = element('div', 'world-stand'), bubble = element('div', 'world-bubble'), says = element('p', 'world-says'), row = element('div', 'world-wishes');
-    const out = button('world-out', 'Zurück zur Höhle');
+    const out = button('world-out', 'Zurück');
     out.dataset.wayOut = '';
-    out.textContent = '‹';
+    out.textContent = 'Zurück';
+    asSignpost(out);
     says.setAttribute('role', 'status');
     const name = element('h3', '', friend.name), growth = growthBar((text) => { says.textContent = text; speak(live, text); }), condition = conditionRow();
     name.append(' ', element('small', '', kind));

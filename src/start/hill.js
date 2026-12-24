@@ -66,11 +66,11 @@ export async function createHill(screen, { art, top, dragon, things }) {
         if (!canvas.isConnected) return leave();
         if (anew) before = null;
         const seconds = pacer.due(now, GAP);
-        if (seconds === null) return;
+        if (seconds === null) return undefined;
         begun ||= now;
         const { window, unit } = hung, wide = Math.min(WIDEST, window.right - window.left);
         const aside = wide * (LEAN * lean.at(seconds) + SWAY * Math.sin(((now - begun) / 1000 / SWAY_SECONDS) * Math.PI * 2));
-        if (drawnFor !== null && Math.abs(aside - drawnFor) < unit * 0.2) { before = null; return; } // less than anybody sees
+        if (drawnFor !== null && Math.abs(aside - drawnFor) < unit * 0.2) { before = null; return GAP; } // less than anybody sees
         // only from picture to picture; what is found out here says nothing about the scenes, so their step of detail stays
         if (before !== null && pace.add(now - before)) return leave();
         before = now;
@@ -79,6 +79,7 @@ export async function createHill(screen, { art, top, dragon, things }) {
         stage.look(windowCamera({ eye: [aside, EYE[1], EYE[2]], window, near: 0.1, far: 100 }));
         stage.draw();
         for (const { one, distance } of stands) one.style.translate = `${(shiftOf(aside, distance) / unit).toFixed(2)}px 0`; // with the ground under its feet
+        return GAP;
     }, () => canvas.isConnected && (!hung || resting || document.hidden || topScreenLately()));
 
     canvas.addEventListener('webglcontextlost', leave);
