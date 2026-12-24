@@ -40,6 +40,7 @@ export function createProps(stage, canvas, sun) {
     return {
         /** buttons: of the page, each with one svg in it; view: the camera as it stands when nothing moves. To be called whenever the page has moved them. */
         lay(buttons, view) {
+            for (const one of things) if (one?.off) one.button.style.translate = '';
             const screen = canvas.getBoundingClientRect(), before = things;
             const at = (x, y) => [((x - screen.left) / screen.width) * 2 - 1, 1 - ((y - screen.top) / screen.height) * 2];
             things = [...buttons].map((button, index) => {
@@ -49,9 +50,17 @@ export function createProps(stage, canvas, sun) {
                 if (!foot) return null;
                 const here = project(view, foot), above = project(view, [foot[0], 1, foot[2]]), unit = ((above.y - here.y) / 2) * screen.height; // px of one unit there
                 const word = button.textContent; // the page makes its buttons anew after every tap; what stood there before does not come again
-                return { button, index, word, foot, height: box.height / unit, width: box.width / unit, since: before.find((one) => one?.index === index && one.word === word)?.since ?? null };
+                return { button, index, word, foot, rest: here, screen, off: '', height: box.height / unit, width: box.width / unit, since: before.find((one) => one?.index === index && one.word === word)?.since ?? null };
             });
             for (const one of before) if (one && !things.some((each) => each?.index === one.index)) { taken = true; for (const key of ['prop', 'shadow']) stage.remove(`${key}-${one.index}`); }
+        },
+        /** The camera has moved a little since it stood as lay() had it (somebody leans): the buttons and their words go along with their things. */
+        follow(view) {
+            for (const one of things) {
+                if (!one?.button.isConnected) continue;
+                const { x, y } = project(view, one.foot), off = `${Math.round((x - one.rest.x) * one.screen.width) / 2}px ${Math.round((one.rest.y - y) * one.screen.height) / 2}px`;
+                if (off !== one.off) one.button.style.translate = one.off = off;
+            }
         },
         /** -> whether one of them looks different from the last time (it comes, hops, is pressed, has its picture now): then the scene is to be painted */
         draw(now) {

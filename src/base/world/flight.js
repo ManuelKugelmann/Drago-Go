@@ -11,13 +11,13 @@ export const INSIDE = 1, CLOSE = 2;
 export const WAY_SECONDS = 1.3; // for each piece
 const SETS_OFF = 0.1; // the dragon gets up when the camera has come this share of its way to it
 const HOPS = 5, HOP = 0.22;
-const SWAYS = { aside: 0.6, up: 0.35, down: 0.2, near: 1.8 }; // world units: a small step of the camera; for every unit down it comes nearer, or the painted ground would end inside the window
+const SWAYS = { aside: 0.42, up: 0.3, down: 0.12, near: 3.6, close: 0.4 }; // world units: a small step of the camera; for every unit down it comes nearer, or the painted ground would end inside the window; before a dragon only this share of it all
 
 /** flight: { outside, inside, close }, each { eye, target, fov (degrees) }. sway: [aside, up], about -1..1 -> { eye, target, fov } */
 export function cameraOn({ outside, inside, close }, at, sway = [0, 0]) {
     const [from, to, t] = at <= INSIDE ? [outside, inside, smooth(at)] : [inside, close, smooth(at - INSIDE)];
     const eye = between(from.eye, to.eye, t), target = between(from.target, to.target, t);
-    const [aside, up] = sway.map((share) => share * clamp(at)), down = Math.max(0, -up) * SWAYS.down;
+    const goes = clamp(at) * (1 - (1 - SWAYS.close) * clamp(at - INSIDE)), [aside, up] = sway.map((share) => share * goes), down = Math.max(0, -up) * SWAYS.down;
     eye[0] += aside * SWAYS.aside;
     eye[1] += Math.max(0, up) * SWAYS.up - down;
     eye[2] -= down * SWAYS.near;

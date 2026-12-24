@@ -5,6 +5,8 @@ no paid service), lit by its lanterns and by what shines out of the openings, an
   <python with torch> -u -X utf8 scripts/build-hollow.py [part] [--rough] [--grey] [--kept] [--out]
 part: 0.4 for a small one to look at; --rough: the rock in larger steps; --grey: only its form; --kept: the rock as it was worked out last time;
 --out: write public/art/deep/home.webp, home.json and src/data/hollow.js; --places: only where things grow beside the openings, from what is there
+--guide: only the picture that an image model paints over (devlog/review/caverns/guide.png), and keep the form;
+<painting.png> --painted --out: write the files from that painting, with the depth of the form that was kept
 """
 import base64, json, math, sys, tempfile, time
 from pathlib import Path

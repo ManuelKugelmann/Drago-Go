@@ -2,7 +2,7 @@
 // live there or the stones that shut it, what grows beside it, and small lights at the walkways. Every thing has its place in space; which covers which follows from that.
 import { artPath, numbersPath } from '../../art.js';
 import { HOLLOW } from '../../data/hollow.js';
-import { GROWS, PLANTS } from '../../data/ledges.js';
+import { GROWS, HEAPS, PLANTS } from '../../data/ledges.js';
 import { fitted } from '../../scene3d/fitted.js';
 import { windowCamera } from '../../scene3d/maths.js';
 import { createStage } from '../../scene3d/stage.js';
@@ -99,15 +99,15 @@ export async function createHollowScene(canvas) {
     // what lies behind the openings and before them
     async function furnish() {
         if (!world) return;
-        const stones = openings.some(({ state }) => state !== 'open') ? await picture('base/heap') : null;
         for (const { id, view, state, left, light } of openings) {
             const door = world.doors[id], vista = state === 'rock' ? null : await picture(`base/view-${view}`);
+            const stones = state === 'open' ? null : (HEAPS[id] && await picture(`base/heap-${HEAPS[id]}`)) || await picture('base/heap');
             if (!stage) return;
-            const { corners, uv } = vistaBehind(world, door, vista ? sizeOf(vista)[0] / sizeOf(vista)[1] : 2);
+            const { corners, uv } = vistaBehind(world, id, vista ? sizeOf(vista)[0] / sizeOf(vista)[1] : 2);
             stage.panel(`vista-${id}`, corners, vista ?? dark, vista ? uv : [0, 0, 1, 1]);
             const [x, y, z] = door.at;
-            if (state === 'open' || !stones) stage.remove(`heap-${id}`);
-            else stage.panel(`heap-${id}`, heapInside(world, relief, door, left, sizeOf(stones)[0] / sizeOf(stones)[1]), stones);
+            if (!stones) stage.remove(`heap-${id}`);
+            else { const heap = heapInside(world, relief, id, left, sizeOf(stones)[0] / sizeOf(stones)[1]); stage.panel(`heap-${id}`, heap.corners, stones, heap.uv); }
             if (!light) { stage.remove(`lamp-${id}`); continue; }
             if (!shines.has(light)) shines.set(light, shineOf(light));
             const size = door.high * 1.5;

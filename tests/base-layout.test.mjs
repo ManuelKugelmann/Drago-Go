@@ -79,9 +79,10 @@ test('seen from where the eye rests the painting lies on its body exactly as it 
 
 test('behind an opening there is more of the cavern than is seen of it', () => {
     for (const [id, door] of Object.entries(HOLLOW.doors)) {
-        const { corners, uv } = vistaBehind(HOLLOW, door, 2), flat = corners.map(([x, y, z]) => [(x * HOLLOW.away) / (HOLLOW.away - z) / HOLLOW.unit[0] + 0.5, 0.5 - (y * HOLLOW.away) / (HOLLOW.away - z) / HOLLOW.unit[1]]);
-        assert.ok(flat[0][0] < door.box[0] && flat[1][0] > door.box[2] && flat[2][1] < door.box[1] && flat[0][1] > door.box[3], id);
-        assert.ok(corners[0][2] < door.at[2] && uv.every((value) => value >= 0 && value <= 1), id);
+        const { corners, uv } = vistaBehind(HOLLOW, id, 2), flat = corners.map(([x, y, z]) => [(x * HOLLOW.away) / (HOLLOW.away - z) / HOLLOW.unit[0] + 0.5, 0.5 - (y * HOLLOW.away) / (HOLLOW.away - z) / HOLLOW.unit[1]]);
+        assert.ok(flat[0][0] < door.box[0] + 0.01 && flat[1][0] > door.box[2] - 0.01 && flat[2][1] < door.box[1] && flat[0][1] > door.box[3], id);
+        assert.ok(corners[0][2] < door.at[2] && uv.every((value) => value > -1e-9 && value < 1 + 1e-9), id);
+        for (const [other, { box }] of Object.entries(HOLLOW.doors)) if (other !== id && box[1] < flat[0][1] && box[3] > flat[2][1]) assert.ok(Math.min(flat[1][0], box[2]) - Math.max(flat[0][0], box[0]) < 0.012 || box[1] > door.box[3] || box[3] < door.box[1], `${id} is seen through ${other}`);
     }
 });
 
@@ -144,11 +145,14 @@ test('who is visited stays where it is, however it feels meanwhile, and keeps it
 test('the stones that shut a cavern lie behind the rock round about, fill its opening, and sink the more is cleared away', () => {
     const net = JSON.parse(readFileSync(new URL('../public/art/deep/home.json', import.meta.url))), far = unpackFar(net), relief = { ...net, far };
     const seen = ([x, y, z]) => { const share = HOLLOW.away / (HOLLOW.away - z); return [(x * share) / HOLLOW.unit[0] + 0.5, 0.5 - (y * share) / HOLLOW.unit[1], HOLLOW.away - z]; };
-    for (const [id, door] of Object.entries(HOLLOW.doors)) {
-        const [left, top, right, bottom] = door.box, [[x0, foot, deep], , , [x1, head]] = heapInside(HOLLOW, relief, door, 1, 2).map(seen);
-        assert.ok(x0 < left && x1 > right && foot > bottom && head < top, id);
+    const boxOf = (id, left = 1) => { const [[x0, foot, deep], , , [x1, head]] = heapInside(HOLLOW, relief, id, left, 2).corners.map(seen); return { x0, x1, foot, head, deep }; };
+    for (const [id, { box: [left, top, right, bottom] }] of Object.entries(HOLLOW.doors)) {
+        const { x0, x1, foot, head, deep } = boxOf(id), { uv } = heapInside(HOLLOW, relief, id, 1, 2), high = foot - head;
+        assert.ok(x0 < left + 0.01 && x1 > right - 0.01 && foot > bottom && head < top, id);
         for (const [u, v] of [[left, top], [right, top], [left, bottom], [right, bottom]]) assert.ok(deep > far[Math.round(v * net.rows) * (net.columns + 1) + Math.round(u * net.columns)], id);
-        const half = seen(heapInside(HOLLOW, relief, door, 0.5, 2)[3]);
-        assert.ok(half[1] > head + 0.2 * (bottom - top) && half[1] < bottom, id);
+        assert.ok(uv[0] >= -1e-9 && uv[2] <= 1 + 1e-9 && Math.abs(((x1 - x0) * HOLLOW.unit[0]) / (high * HOLLOW.unit[1]) / (uv[2] - uv[0]) - 2) < 0.01, `${id}: its picture is cut, not squeezed`);
+        for (const [other, { box }] of Object.entries(HOLLOW.doors)) if (other !== id && box[1] < foot && box[3] > head) assert.ok(Math.min(x1, box[2]) - Math.max(x0, box[0]) < 0.012, `${id} is seen through ${other}`);
+        const half = boxOf(id, 0.5).head;
+        assert.ok(half > head + 0.2 * (bottom - top) && half < bottom, id);
     }
 });

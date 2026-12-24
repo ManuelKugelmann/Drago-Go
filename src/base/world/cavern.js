@@ -79,6 +79,7 @@ export async function openCavern({ host, world, name, time = 'day', near = null,
             partner.paint();
         }
         stage.draw(at, calm() ? [0, 0] : [lean.at(seconds) + 0.3 * Math.sin((now / 1000 / SWAY_SECONDS) * Math.PI * 2), lean.up()], { sun, seconds: calm() ? 0 : now / 1000, glows: partner?.glows() ?? [] });
+        if (at === INSIDE && !flies) homes.follow();
         const lights = partner ? stage.lights() : [];
         if (lights.length) partner.set({ lights });
         if (flies && at === goal) { settle(); arrived?.(); arrived = null; }

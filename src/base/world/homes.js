@@ -10,9 +10,9 @@ import { fitWords } from './bubbles.js';
 
 const SHARP = 280; // px: a still dragon is painted no larger
 const FIGURE = 0.8; // how much of its picture a dragon fills
-const LEAST = 48, EDGE = 10, NEAR = 18; // px: what can be tapped, what stays free under the things, and how near to a dragon a berry still means it
+const LEAST = 48, EDGE = 18, NEAR = 18; // px: what can be tapped, what stays free under the things, and how near to a dragon a berry still means it
 
-/** -> { live(list, things), place(), placeOf(id), bowOf(id), buttonOf(id) } */
+/** -> { live(list, things), place(), follow(), placeOf(id), bowOf(id), buttonOf(id) } */
 export function createHomes({ node, stage, world, onPick, onThing }) {
     const spots = stage.homes;
     const all = element('div', 'world-homes'), row = element('div', 'world-wishes world-things');
@@ -44,13 +44,23 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
     }
 
     function place() {
-        for (const { button, spot } of homes.values()) {
+        for (const [id, { button, spot }] of homes) {
             const { x, y, height } = stage.seen(spots[spot], INSIDE), size = Math.max(LEAST, height * 0.95);
             button.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px`;
+            Object.assign(homes.get(id), { rest: { x, y }, off: '' });
         }
         fitWords(row);
         row.style.top = `${node.clientHeight - row.offsetHeight - EDGE}px`;
         stage.lay(row.children, INSIDE);
+    }
+
+    /** What lies over the dragons goes along when somebody leans. */
+    function follow() {
+        for (const one of homes.values()) {
+            if (!one.rest) continue;
+            const { x, y } = stage.seen(spots[one.spot], null), off = `calc(-50% + ${Math.round((x - one.rest.x) * 2) / 2}px) calc(-94% + ${Math.round((y - one.rest.y) * 2) / 2}px)`; // from the middle of its feet, as in world.css
+            if (off !== one.off) one.button.style.translate = one.off = off;
+        }
     }
 
     // Their pictures one after the other: all at once would hold the page up.
@@ -96,6 +106,7 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
             paint(turn).catch((error) => console.warn(error));
         },
         place,
+        follow,
         placeOf: (id) => (homes.has(id) ? spots[homes.get(id).spot] : null),
         /** How far aside it goes on its way to the front, round those who are there. */
         bowOf(id) {

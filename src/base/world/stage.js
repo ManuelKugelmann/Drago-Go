@@ -105,7 +105,7 @@ function glowOf(colour) {
  *   draw(at, sway, { sun, seconds, glows (what shines on the live dragon) })   at: as in flight.js
  *   sun, lights()       where the light comes from, and what shines near the live dragon right now, as dragons/canvas.js wants it
  *   lay(buttons, at)    the page's things that stand in the scene (scene3d/props.js), once the camera has come to rest at `at`
- *   seen(home, at)      where the dragon that lives there is on the screen, and how high, px
+ *   seen(home, at)      where the dragon that lives there is on the screen, and how high, px; at null: in the last picture
  *   feet(at)            the same for the live dragon; without `at` in the last picture
  *   put(key, sheet), leave()
  */
@@ -218,7 +218,7 @@ export async function createWorldStage(canvas, world, arrival) {
                 stage.sheet('dragon', { at: spot.at, width: tall * LIVE_ASPECT, height: tall, below: live.below, picture: live.picture, onTop: !(deep && spot.within), form: deep ? 'tint' : null });
                 stage.repaint('dragon');
             }
-            if (at === INSIDE || at === CLOSE) props.draw(now);
+            if (at === INSIDE || at === CLOSE) { props.draw(now); props.follow(view); }
             const embers = breathing(world.glows, now, calm());
             lamps = embers.lamps;
             stage.lamps([...ownGlow(glows, spot.at, spot.tall), ...lamps], 1.08 * embers.beat);
@@ -229,7 +229,7 @@ export async function createWorldStage(canvas, world, arrival) {
         sun: FROM_ABOVE,
         lights: () => seenFrom(lamps, spot.at, spot.tall),
         lay(buttons, at) { props.lay(buttons, cameraAt(at)); },
-        seen: (home, at) => seen(cameraAt(at), home),
+        seen: (home, at) => seen(at === null ? view : cameraAt(at), home),
         feet: (at = null) => (at === null ? seen(view, spot) : seen(cameraAt(at), spotAt(at))),
         leave() { leave(); pictures.forEach(letGo); deep?.letGo(); },
     };
