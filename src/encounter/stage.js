@@ -31,6 +31,8 @@ const WIDEST = 5; // a wider window does not make the eye move farther, world un
 const RUNS_OUT = 0.09; // of its height: so far up a bush or a rock runs out into the ground it stands in
 const HAZE = { from: -4, most: 0.35 }; // far things are paler
 const REST_MS = 30; // while nothing of the place moves: as long as a dragon that only breathes waits for its next picture, so both wake the screen together
+const turn = () => new Promise((next) => { setTimeout(next, 0); }); // the page gets its turn: the place is built in pieces, none of them long
+const SOONER_MS = 4; // a picture of the screen that comes so little before its time is taken
 const STILL_LEAN = 0.002; // of the whole way to one side: less than that cannot be seen
 
 const loadPicture = (name) => unpacked(artPath(name)).catch(() => null);
@@ -55,23 +57,26 @@ const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide
 export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day, bare, lost }) {
     const scene = SCENES[id], place = PLACES[id];
     if (!scene?.art || visit.tooSlow) return null;
+    let stage = null;
+    try { stage = createStage(canvas, { patient: true }); } catch (error) { console.warn(error); } // its programs are built while the pictures come
+    if (!stage) return null;
     const backdrop = await loadBackdrop(id, scene.art, seenBy(frame), Boolean(place.forms) || light !== LIGHTS.day);
+    if (!backdrop) { stage.dispose(); return null; }
     // a painting with depth has its own trees; those that stand in front of a flat one would cover them
     const cards = [...place.hides, ...place.cards, ...(backdrop?.deep ? [] : place.flat)].filter((card) => !(light.white > 0.5 && BLOOMS.includes(card.art))), names = [...new Set([...cards.map((card) => card.art), light.lamps].filter(Boolean))];
     const pictures = new Map(await Promise.all(names.map(async (name) => [name, await loadPicture(name)])));
-    let stage = null;
-    try { stage = backdrop && createStage(canvas); } catch (error) { console.warn(error); }
-    if (!stage) return null;
     stage.light(light.place);
     const lit = fidelity() !== 'light', { direct = 1, air: sight = null, white = 0 } = light, own = place.forms ?? FORMS, formsNow = { ...own, deep: own.deep * direct };
     if (lit) stage.forms({ sun: light.sun, painted: place.sun ?? PAINTED_SUN, ...formsNow, ...(backdrop.shaped ? {} : { sheen: 0 }) });
     if (lit) stage.snow(white);
     if (sight) stage.air(sight.color, sight.near, sight.far);
     if (lit) stage.around(backdrop.around(Boolean(place.glows)));
-    const formOf = new Map(lit ? [...pictures].filter(([, picture]) => picture).map(([name, picture]) => [name, formOfPicture(picture)]) : []);
+    const formOf = new Map(lit ? [...pictures].filter(([, picture]) => picture).map(([name, picture]) => [name, formOfPicture(picture, name)]) : []);
+    await turn();
     const [, up, back] = STAGE.eye;
     let { wide, things } = backdrop.hang(stage, { floor: scene.floor, lamps: pictures.get(light.lamps) });
     const leans = backdrop.deep ? STAGE.lean.deep : STAGE.lean.flat;
+    await turn();
 
     const air = [1, 3, 5].map((i) => parseInt(scene.sky[1].slice(i, i + 2), 16) / 255);
     const seen = (card) => pictures.get(card.art); // a card whose picture is missing is simply not there
@@ -129,6 +134,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     canvas.addEventListener('webglcontextlost', () => { if (stage) { leave(); lost(); } });
 
     // as it will be once the place has moved to its new frame, and with the eye in the middle
+    if (!await stage.ready()) { leave(); return null; } // the graphics card has taken everything: the first picture makes nobody wait
     const atRest = () => windowCamera({ eye: STAGE.eye, window: change?.to.window ?? shown.window, near: 0.1, far: 100 });
 
     return {
@@ -159,6 +165,8 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
          */
         painted(now = performance.now(), glows = [], fresh = true) {
             if (!stage || document.hidden) return 0;
+            // the things in front hop no more often than the dragon is painted: asked in between, nothing is new
+            if (rested && !fresh && !change && !walk && now - drawnAt < REST_MS - SOONER_MS) return REST_MS - (now - drawnAt);
             const gap = now - drawnAt;
             // how fast the device is shows only between two pictures that were both wanted at once: after a rest the time says nothing
             if (drawnAt && !rested) {
@@ -179,9 +187,9 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             const spot = moveDragon(now), live = dragon?.(), plain = bare(); // the drawn dragon may have taken the painted one's place
             const was = drawn, stands = { leant, wide: canvas.width, tall: canvas.height, plain, live, below, x: spot[0], y: spot[1], z: spot[2] };
             if (!was || Math.abs(was.leant - leant) > STILL_LEAN || ['wide', 'tall', 'plain', 'live', 'below', 'x', 'y', 'z'].some((key) => was[key] !== stands[key])) moves = true;
-            if (props.draw(now)) moves = true;
-            rested = !moves;
-            if (!moves && !fresh) return REST_MS; // the picture on the screen is still right
+            const hops = props.draw(now);
+            rested = !moves; // a picture that was waited for on purpose says nothing about how fast the device is
+            if (!moves && !hops && !fresh) return REST_MS; // the picture on the screen is still right
             drawn = moves ? stands : { ...stands, leant: was.leant }; // a lean too small to be seen adds up until it is
             const aside = drawn.leant * leans * Math.min(WIDEST, shown.window.right - shown.window.left);
             const view = windowCamera({ eye: [plain ? 0 : aside, up, back], window: shown.window, near: 0.1, far: 100 });

@@ -19,34 +19,48 @@ export function hangRelief({ horizon }, { eye, top, bottom, aspect, least = 0 })
 // 0 .. count and past it: back and forth, as in a mirror
 const mirrored = (i, count) => { const j = ((i % (2 * count)) + 2 * count) % (2 * count); return j > count ? 2 * count - j : j; };
 
-/** z of a piece: that of its nearest corner; where a thing ends, the others have no distance. */
-const depthOf = (corners) => Math.max(...corners.map(({ at }) => at[2]));
+const CORNERS = [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]]; // of a piece of the net, two triangles: columns and rows from its upper left knot
 
 /**
  * One layer as triangles. relief: { horizon, slope, columns, rows }; near: the layer's numbers, 0 (far) .. 255 (near), a row after the other,
  * (columns + 1) x (rows + 1) of them; hung: of hangRelief; eye: [x, y, z] where it rests. holes: a layer that is only somewhere;
  * places without anything near are left out; sides, below: so much of the width and of the
  * height goes on past the edges, as its own mirror image. A layer with holes has soft edges and is painted without looking at the depth, so its farthest
- * pieces come first. -> { positions, uvs }
+ * pieces come first. -> { positions, uvs }, rows of numbers (Float32Array): this runs while a place opens, so every knot is worked out once
  */
 export function reliefMesh({ horizon, slope, columns, rows }, near, { wide, high, low }, eye, { holes = false, sides = 0, below = 0 } = {}) {
-    const extra = Math.ceil(columns * sides), under = Math.ceil(rows * below), pieces = [], positions = [], uvs = [];
-    const nearAt = (c, r) => near[mirrored(r, rows) * (columns + 1) + mirrored(c, columns)] / 255;
+    const extra = Math.ceil(columns * sides), last = rows + (holes ? 0 : Math.ceil(rows * below)), across = columns + 2 * extra + 1;
     // On the floor nearness grows evenly with the row; that gives the distance for every number.
     const perUnit = (high * low) / (slope * eye[1] * eye[2]);
-    function point(c, r) {
-        const v = r / rows, floor = slope * (v - horizon);
+    // the knots: where each is in the world, where in the picture, and whether anything is near there
+    const at = new Float64Array(across * (last + 1) * 3), spot = new Float64Array(across * (last + 1) * 2), filled = new Uint8Array(across * (last + 1));
+    for (let r = 0; r <= last; r++) for (let c = -extra; c <= columns + extra; c++) {
+        const knot = r * across + c + extra, v = r / rows, column = mirrored(c, columns), row = mirrored(r, rows);
         // below its lower edge the painting's floor goes on as it would have been painted
-        const n = r > rows ? floor : nearAt(c, r), distance = Math.min(FAR, 1 / Math.max(1e-4, n * perUnit)), share = distance / eye[2];
-        return [eye[0] + (((c / columns - 0.5) * wide) - eye[0]) * share, eye[1] + (horizon - v) * high * (v > horizon ? low : 1) * share, eye[2] - distance];
+        const number = near[row * (columns + 1) + column], n = r > rows ? slope * (v - horizon) : number / 255;
+        const distance = Math.min(FAR, 1 / Math.max(1e-4, n * perUnit)), share = distance / eye[2];
+        at[knot * 3] = eye[0] + (((c / columns - 0.5) * wide) - eye[0]) * share;
+        at[knot * 3 + 1] = eye[1] + (horizon - v) * high * (v > horizon ? low : 1) * share;
+        at[knot * 3 + 2] = eye[2] - distance;
+        spot[knot * 2] = column / columns;
+        spot[knot * 2 + 1] = row / rows;
+        filled[knot] = number ? 1 : 0;
     }
-    const uv = (c, r) => [mirrored(c, columns) / columns, mirrored(r, rows) / rows];
-    for (let r = 0; r < rows + (holes ? 0 : under); r++) for (let c = -extra; c < columns + extra; c++) {
-        const corners = [[c, r], [c, r + 1], [c + 1, r], [c + 1, r], [c, r + 1], [c + 1, r + 1]];
-        if (holes && corners.every(([x, y]) => !nearAt(x, y))) continue;
-        pieces.push(corners.map(([x, y]) => ({ at: point(x, y), uv: uv(x, y) })));
+    // the pieces, each by its upper left knot; z of a piece: that of its nearest corner (where a thing ends, the others have no distance)
+    const pieces = [], depth = new Float64Array(across * last);
+    for (let r = 0; r < last; r++) for (let c = 0; c < across - 1; c++) {
+        const knot = r * across + c, under = knot + across;
+        if (holes && !filled[knot] && !filled[knot + 1] && !filled[under] && !filled[under + 1]) continue;
+        depth[knot] = Math.max(at[knot * 3 + 2], at[knot * 3 + 5], at[under * 3 + 2], at[under * 3 + 5]);
+        pieces.push(knot);
     }
-    if (holes) pieces.sort((a, b) => depthOf(a) - depthOf(b));
-    for (const { at, uv: spot } of pieces.flat()) { positions.push(...at); uvs.push(...spot); }
+    if (holes) pieces.sort((a, b) => depth[a] - depth[b] || a - b);
+    const positions = new Float32Array(pieces.length * 18), uvs = new Float32Array(pieces.length * 12);
+    let p = 0, u = 0;
+    for (const piece of pieces) for (const [right, down] of CORNERS) {
+        const knot = piece + down * across + right;
+        positions[p++] = at[knot * 3]; positions[p++] = at[knot * 3 + 1]; positions[p++] = at[knot * 3 + 2];
+        uvs[u++] = spot[knot * 2]; uvs[u++] = spot[knot * 2 + 1];
+    }
     return { positions, uvs };
 }

@@ -15,20 +15,26 @@ const spring = (t) => Math.sin(Math.PI * t);
 /** From 0 to 1 and a little over it before. */
 const springsUp = (t) => (t >= 1 ? 1 : 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2);
 
+const KEPT = 24; // drawings whose pictures are kept for the next place: a basket with every number of berries, the things of the home
+const pictures = new Map(); // drawing -> what became of it, { picture, below, grows, form }
+let line = Promise.resolve();
+/** work() in a turn of the page of its own, after those asked for before: three drawings made into pictures at once make the page stand still */
+const inTurn = (work) => { const mine = line.then(() => new Promise((next) => { setTimeout(next, 0); })).then(work); line = mine.catch(() => {}); return mine; };
+
+function pictureOf(svg) {
+    const drawing = svg.outerHTML;
+    if (!pictures.has(drawing)) {
+        const made = {};
+        pictures.set(drawing, made);
+        if (pictures.size > KEPT) pictures.delete(pictures.keys().next().value);
+        drawnPicture(svg, HIGH).then((drawn) => inTurn(() => Object.assign(made, drawn, { form: formOfPicture(drawn.picture) }))).catch((error) => { pictures.delete(drawing); console.warn(error); }); // then the page's own drawing stays
+    }
+    return pictures.get(drawing);
+}
+
 /** stage: of stage.js. canvas: where it draws. sun(): where the light comes from, as in shine.js. */
 export function createProps(stage, canvas, sun) {
-    const pictures = new Map(); // drawing -> what became of it, { picture, below, form }
     let things = [], taken = false; // taken: one of them was taken away since the last picture
-
-    function pictureOf(svg) {
-        const drawing = svg.outerHTML;
-        if (!pictures.has(drawing)) {
-            const made = {};
-            pictures.set(drawing, made);
-            drawnPicture(svg, HIGH).then((drawn) => Object.assign(made, drawn, { form: formOfPicture(drawn.picture) })).catch((error) => console.warn(error)); // then the page's own drawing stays
-        }
-        return pictures.get(drawing);
-    }
 
     return {
         /** buttons: of the page, each with one svg in it; view: the camera as it stands when nothing moves. To be called whenever the page has moved them. */
