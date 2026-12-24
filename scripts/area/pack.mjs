@@ -8,7 +8,7 @@ import { PbfReader } from 'pbf';
 import { VectorTile } from '@mapbox/vector-tile';
 import { pointOfTile, tileAt } from '../../src/map/geo.js';
 import { TEST_START as TOWN } from '../../src/map/location.js';
-import { FAR_M, FAR_ZOOM } from '../../src/map/three/far.js';
+import { FAR_M, FAR_ZOOM } from '../../src/map/three/cover.js';
 import { RIDGE_FETCH_M, RIDGE_ZOOM } from '../../src/map/three/horizon.js';
 import { PIECE_ZOOM, TREE_ZOOM } from '../../src/map/three/land.js';
 import { mayStand } from '../../src/map/three/plants.js';

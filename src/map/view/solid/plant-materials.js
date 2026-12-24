@@ -1,7 +1,7 @@
 // What the plants of the 3D map are drawn with: pictures that turn to the eye, trees with a body, and the shadows of both.
 import { DoubleSide, ShaderMaterial, Vector4 } from 'three';
 import { CARDS, TIERS, cutOf } from '../../three/conifers.js';
-import { CLUMPS, CROWNS, FADE_M, TREES } from '../../three/crowns.js';
+import { CROWNS, FADE_M, MASSES, TREES } from '../../three/crowns.js';
 import { SOFT, SOFTLY } from '../../three/foliage.js';
 import { LIGHT } from '../../three/light.js';
 import { shadowWay } from '../../three/shadows.js';
@@ -58,7 +58,7 @@ export function plantMaterial(sheet, side) {
                 vThrough = against(foot.xy) * position.y; // through the upper leaves
                 int kind = int(spot.w + 0.5), which = int(chance(3.0) * ${PETALS.roses.length}.0);
                 vPetals = kind == ${CELLS.roses} ? vec4(roses[which], 1.0) : kind == ${CELLS.bells} ? vec4(bells[which], 1.0) : vec4(0.0);
-                vec3 place = foot + vec3(right * (position.x + sway) * tall, 0.0) + upright * position.y * tall * grown();
+                vec3 place = foot + vec3(right * (position.x + sway) * tall, 0.0) + upright * position.y * tall * grown() * stands(foot.xy);
                 vec2 cell = vec2(mod(spot.w, ${side}.0), floor(spot.w / ${side}.0));
                 vUv = vec2((cell.x + 0.5 + position.x) / ${side}.0, 1.0 - (cell.y + 1.0 - position.y) / ${side}.0);
                 ${PLACE}
@@ -68,7 +68,7 @@ export function plantMaterial(sheet, side) {
                 vec4 c = texture2D(sheet, vUv);
                 float a = clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0) * vThere;
                 // in the full haze nothing is left to be seen of it
-                if (a < 0.05 || length(vSeen) > hazeAt.y) discard;
+                if (a < 0.05 || length(vSeen) > ends.y) discard;
                 vec3 paint = c.rgb / max(c.a, 0.01); float leaf = leafy(paint);
                 // petals of another colour keep the painted light and the dark line around them
                 float petal = vPetals.a * (1.0 - leaf) * smoothstep(0.4, 0.6, max(paint.r, max(paint.g, paint.b)));
@@ -100,7 +100,7 @@ export function crownMaterial(sheet, side) {
                 if (vThere <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
                 vec4 form = body[kind], stem = trunk[kind];
                 vec2 at = position.xy;
-                float sway = wind(spot.xy), tall = spot.z * grown();
+                float sway = wind(spot.xy), tall = spot.z * grown() * stands(spot.xy);
                 vec4 seen; float sunward = against(foot.xy);
                 if (part < 0.5) {
                     if (part < -0.5) vSoft.z = sunward * at.y;
@@ -123,11 +123,12 @@ export function crownMaterial(sheet, side) {
                     if (mod(side, 2.0) > 0.5) at.x = -at.x;
                     at = vec2(piece.x + (at.x + 0.5) * piece.z - 0.5, piece.y + at.y * piece.w);
                 } else {
+                    if (part > ${MASSES}.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
                     float airy = chance(51.0); // one tree is dense, through the next one sees the sky here and there
-                    float n = part - 1.0, high = 1.0 - (n + 0.5) / ${CLUMPS - 1}.0 * 1.55, around = 2.39996 * n + 6.2832 * chance(2.0), size = form.w * (0.94 - 0.14 * airy + 0.3 * chance(part + 3.0));
+                    float n = part - 1.0, high = 1.0 - (n + 0.5) / ${MASSES - 1}.0 * 1.55, around = 2.39996 * n + 6.2832 * chance(2.0), size = form.w * (0.94 - 0.14 * airy + 0.3 * chance(part + 3.0));
                     vec3 way = vec3(vec2(cos(around), sin(around)) * sqrt(max(0.0, 1.0 - high * high)), high);
                     // the last one is the dark heart of the crown, so nobody looks through between the others
-                    bool heart = part > float(${CLUMPS}) - 0.5;
+                    bool heart = part > ${MASSES}.0 - 0.5;
                     if (heart) { way = vec3(0.0); size = form.w * mix(1.5, 1.1, airy); }
                     // every clump moves a little on its own
                     float stir = heart ? 0.0 : 0.010 * sin(time * (1.6 + chance(part + 7.0)) + 6.2832 * chance(part + 11.0));
@@ -136,7 +137,7 @@ export function crownMaterial(sheet, side) {
                     float turn = dot(way.xy, right) * -0.5 + (chance(part + 20.0) - 0.5) * 0.4; // the clumps at the sides lean outwards
                     vec2 turned = vec2(off.x * cos(turn) - off.y * sin(turn), off.x * sin(turn) + off.y * cos(turn));
                     seen = viewMatrix * vec4(middle, 1.0);
-                    seen.xy += turned * size * spot.z * min(1.0, grown());
+                    seen.xy += turned * size * spot.z * min(1.0, grown()) * stands(spot.xy);
                     vec3 outward = normalize(vec3(way.xy, way.z * 0.9 + 0.1) + (vec4(turned, 0.0, 0.0) * viewMatrix).xyz * 0.55);
                     vSun = 0.5 + 0.5 * dot(outward, vec3(${LIGHT.map((part) => part.toFixed(3)).join(', ')}));
                     // underneath and in the heart little light comes in; at the rim of the crown it shines through the leaves
@@ -155,7 +156,7 @@ export function crownMaterial(sheet, side) {
             void main() {
                 vec4 c = texture2D(sheet, vUv);
                 float a = clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0) * vThere;
-                if (a < 0.05 || length(vSeen) > hazeAt.y) discard;
+                if (a < 0.05 || length(vSeen) > ends.y) discard;
                 vec3 paint = c.rgb / max(c.a, 0.01);
                 if (vSun >= 0.0) {
                     float tone = paint.g;

@@ -2,33 +2,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { tileAt } from '../src/map/geo.js';
-import { LOOKS, RIDGE_ZOOM, RIM_M, ROWS, WAYS, footOf, ridgesAround, skyline, taller } from '../src/map/three/horizon.js';
+import { CROWN_STEP, RINGS, WAYS, countryAround, countryCorners, paintedAt } from '../src/map/three/country.js';
+import { RIDGE_ZOOM, RIM_M, taller } from '../src/map/three/horizon.js';
+import { FAR_STEP, HIGH_STEP, drawPanorama, snowFrom } from '../src/map/three/panorama.js';
 import { HEIGHT_PX, createHeights } from '../src/map/three/relief.js';
 import { createFrame } from '../src/map/tiles/frame.js';
 
-const DEGREE = Math.PI / 180, SOUTH = LOOKS / 2, FAR = ROWS.length - 1;
+const DEGREE = Math.PI / 180;
 const flat = () => 500;
 /** A wall of mountains 60 km to the south. */
 const alps = (x, y) => (y < -58_000 && y > -62_000 ? 2700 : 500);
-
-test('horizon: over flat land every row lies a little below the eye, the nearer the lower', () => {
-    const { angles } = skyline(flat, 0, 0);
-    for (let row = 0; row < ROWS.length; row++) {
-        assert.ok(angles[row * LOOKS] < 0 && angles[row * LOOKS] > -3 * DEGREE, `row ${row}: ${angles[row * LOOKS]}`);
-        for (let look = 1; look < LOOKS; look++) assert.equal(angles[row * LOOKS + look], angles[row * LOOKS]);
-    }
-    for (let row = 1; row < 4; row++) assert.ok(angles[row * LOOKS] > angles[(row - 1) * LOOKS]);
-});
-
-test('horizon: mountains stand where they are, in the row of their distance, and sink behind the curve of the earth', () => {
-    const { angles, tops } = skyline(alps, 0, 0), seen = angles[FAR * LOOKS + SOUTH];
-    assert.ok(seen > 1.4 * DEGREE && seen < Math.atan((2700 - 615) / 58_000), `${seen / DEGREE} degrees`);
-    assert.equal(tops[FAR * LOOKS + SOUTH], 2700);
-    assert.ok(angles[FAR * LOOKS] < 0, 'nothing in the north');
-    assert.ok(angles[2 * LOOKS + SOUTH] < 0, 'nothing in the nearer rows');
-    // from half way there they are taller, and in the row before
-    assert.ok(skyline(alps, 0, -30_000).angles[3 * LOOKS + SOUTH] > seen * 1.8);
-});
 
 test('horizon: low mountains are painted taller, tall ones do not fill the sky, none changes places with another', () => {
     assert.equal(taller(-0.02), -0.02);
@@ -37,28 +20,84 @@ test('horizon: low mountains are painted taller, tall ones do not fill the sky, 
     for (let a = -2; a < 30; a += 0.25) assert.ok(taller((a + 0.25) * DEGREE) > taller(a * DEGREE));
 });
 
-test('horizon: the edge of a row closes around the child, stands over its foot, and has crowns only where woods can be told', () => {
-    const { heights, tops, rims, sea } = ridgesAround(flat, 0, 0);
-    assert.equal(sea, 500);
-    assert.ok(rims.length === WAYS && rims.every((rim) => rim === 0));
-    // a slope that climbs to the east: there the mist lies higher
-    const slope = ridgesAround((x) => 500 + x * 0.1, 0, 0).rims;
-    assert.ok(Math.abs(slope[WAYS / 4] - RIM_M * 0.1) < 0.01 && Math.abs(slope[(WAYS / 4) * 3] + RIM_M * 0.1) < 0.01);
-    // a hill in the middle of the built land hides more than its rim does
-    const hill = ridgesAround(flat, 0, 0, (x, y) => (Math.hypot(x - 600, y) < 60 ? 80 : 0)).rims;
-    assert.ok(hill[WAYS / 4] > 40 && hill[WAYS / 4] < 80 && Math.abs(hill[(WAYS / 4) * 3]) < 0.01, String(hill[WAYS / 4]));
-    assert.equal(heights.length, ROWS.length * WAYS);
-    assert.equal(tops.length, heights.length);
-    ROWS.forEach((row, i) => {
-        const own = heights.subarray(i * WAYS, (i + 1) * WAYS), low = Math.min(...own), high = Math.max(...own);
-        assert.ok(own.every(Number.isFinite) && low > footOf(row));
-        if (i < 3) assert.ok(high > low, `row ${i} is a ruler`);
-        else assert.equal(high, low);
-        // no step where the circle closes: no larger than those between its neighbours
-        let most = 0;
-        for (let way = 1; way < WAYS; way++) most = Math.max(most, Math.abs(own[way] - own[way - 1]));
-        assert.ok(Math.abs(own[0] - own[WAYS - 1]) <= most);
-    });
+/** The points of countryAround() of the ring nearest to this distance. */
+const ringOf = ({ points, on }, away) => {
+    const ring = RINGS.length - 1 - RINGS.reduce((best, at, i) => (Math.abs(at - away) < Math.abs(RINGS[best] - away) ? i : best), 0);
+    return Array.from({ length: WAYS }, (_, way) => { const i = ring * WAYS + way; return { x: points[i * 3], y: points[i * 3 + 1], z: points[i * 3 + 2], light: on[i * 2], crown: on[i * 2 + 1] * CROWN_STEP }; });
+};
+
+test('country: it lies as high as the built land up to its rim, and behind it goes on without a step', () => {
+    const built = (x) => x * 0.03, own = countryAround((x) => 500 + x * 0.03, 0, 0, built);
+    for (const { x, z } of ringOf(own, 400)) assert.ok(Math.abs(z - built(x)) < 0.01);
+    for (let away = RIM_M; away < 6000; away += 20) assert.ok(Math.abs(paintedAt(flat, () => 0, 500, 0, away + 20, away + 20) - paintedAt(flat, () => 0, 500, 0, away, away)) < 0.5);
+    assert.ok(ringOf(countryAround(flat, 0, 0, () => 0), 18_000).every(({ z }) => z < -5 && z > -60), 'far land sinks behind the curve of the earth');
+});
+
+test('country: a hill far away stands where it is, painted taller, and its side towards the light is the brighter one', () => {
+    const hill = (x, y) => 500 + 300 * Math.max(0, 1 - Math.hypot(x, y - 6000) / 1500), all = countryAround(hill, 0, 0, () => 0);
+    const north = ringOf(all, 6000)[0], south = ringOf(all, 6000)[WAYS / 2];
+    assert.ok(north.z > 400 && south.z < 0, `${north.z}`);
+    const lights = ringOf(all, 6000).slice(0, 40).map((one) => one.light);
+    assert.ok(Math.max(...lights) - Math.min(...lights) > 40);
+});
+
+test('country: what grows on it is told apart from the land, and is painted taller the farther it is', () => {
+    const all = countryAround(flat, 0, 0, () => 0, (east) => (east > 0 ? 20 : 0)), at = (away) => ringOf(all, away);
+    assert.ok(Math.abs(at(800)[WAYS / 4].crown - 20 * (1 + 800 / 6000)) < 1 && at(800)[(WAYS / 4) * 3].crown === 0);
+    assert.ok(at(9000)[WAYS / 4].crown > at(800)[WAYS / 4].crown * 1.5);
+    assert.ok(Math.abs(at(800)[WAYS / 4].z) < 1, 'the land itself is as before');
+});
+
+test('country: every triangle is seen from above, the farthest is drawn first', () => {
+    const { points } = countryAround(flat, 0, 0, () => 0), corners = countryCorners(), of = (i) => [points[corners[i] * 3], points[corners[i] * 3 + 1]];
+    assert.ok(Math.max(...corners.slice(0, 60)) < RINGS.length * WAYS && RINGS.length * WAYS < 65_536);
+    let last = Infinity;
+    for (let i = 0; i < corners.length; i += 3 * 7) {
+        const [a, b, c] = [of(i), of(i + 1), of(i + 2)], away = Math.hypot(...a);
+        assert.ok((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0, `corner ${i}`);
+        assert.ok(away <= last * 1.06);
+        last = away;
+    }
+});
+
+const drawn = (height, x = 0, y = 0, most = 512) => { const work = drawPanorama(height, x, y, most); let one = work.next(); while (!one.done) one = work.next(); return one.value; };
+/** What a point of the drawing holds, by direction (degrees) and row. */
+const pointOf = ({ from, wide, columns, data }, degrees, row) => { const column = Math.floor((((degrees * DEGREE - from + 4 * Math.PI) % (2 * Math.PI)) / wide) * columns); return [...data.subarray((row * columns + column) * 4, (row * columns + column) * 4 + 4)]; };
+
+test('mountains: over flat land nothing is drawn', () => assert.equal(drawn(flat), null));
+
+test('mountains: they stand in the south, as far off and as high as they are, and nothing but air is over them', () => {
+    const picture = drawn(alps), middle = ((picture.from + picture.wide / 2) / DEGREE) % 360;
+    assert.ok(Math.abs(middle - 180) < 3, `${middle}`);
+    assert.ok(picture.wide < Math.PI && picture.data.length === picture.columns * picture.rows * 4 && picture.columns <= 512);
+    const at = Array.from({ length: picture.rows }, (_, row) => pointOf(picture, 180, row)), top = at.findLastIndex(([, , , there]) => there > 0);
+    assert.ok(top > 5 && top < picture.rows - 1, 'air over the highest');
+    assert.ok(Math.abs(at[top][2] * FAR_STEP - 58_000) < 1500 && Math.abs(at[top][1] * HIGH_STEP - 2700) < 20, String(at[top]));
+    at.forEach(([, , , there], row) => assert.ok(row < top ? there === 255 : row === top || there === 0));
+    // where they end, the colour goes on over them: a smooth edge has no rim
+    assert.deepEqual(at[top].slice(0, 3), at.at(-1).slice(0, 3));
+});
+
+test('mountains: a higher one is seen behind a lower one, the farther above the nearer', () => {
+    const picture = drawn((x, y) => (y < -40_000 && y > -43_000 ? 1500 : y < -80_000 && y > -84_000 ? 3600 : 500)), far = Array.from({ length: picture.rows }, (_, row) => pointOf(picture, 180, row)).filter(([, , , there]) => there > 200).map(([, , away]) => away * FAR_STEP);
+    assert.ok(far[0] < 45_000 && far.at(-1) > 78_000, `${far[0]} ${far.at(-1)}`);
+    for (let i = 1; i < far.length; i++) assert.ok(far[i] >= far[i - 1]);
+});
+
+test('mountains: the side to the left lies in the light', () => {
+    // one round mountain in the south: from the north its left side is the eastern one
+    const picture = drawn((x, y) => 500 + 2600 * Math.exp(-((x / 6000) ** 2) - ((y + 50_000) / 6000) ** 2)), row = Math.floor(picture.rows * 0.35);
+    assert.ok(pointOf(picture, 176, row)[0] > pointOf(picture, 184, row)[0] + 40, `${pointOf(picture, 176, row)} ${pointOf(picture, 184, row)}`);
+});
+
+test('mountains: every month has its snow, least of it in summer', () => {
+    const line = Array.from({ length: 12 }, (_, month) => snowFrom(month));
+    assert.ok(line.every((metres) => metres >= 1000 && metres < 2900) && line[0] < line[4] && line[7] === Math.max(...line));
+});
+
+test('mountains: all around the child the drawing closes', () => {
+    const picture = drawn((x, y) => (Math.hypot(x, y) > 30_000 ? 2800 : 600));
+    assert.ok(Math.abs(picture.wide - 2 * Math.PI) < 1e-6);
 });
 
 test('heights: coarse tiles say how high a place is, and nothing before the tile with the anchor is there', () => {

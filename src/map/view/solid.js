@@ -41,7 +41,7 @@ import { createOpening } from './solid/opening.js';
 import { plantSheet } from './solid/pictures.js';
 import { PIECE_ZOOM } from '../three/land.js';
 import { createRelief, hitLand } from '../three/relief.js';
-import { COMING_UP_M, FETCH_M, HAZE, VIEW } from '../three/scale.js';
+import { BUILT, COMING_UP_M, FETCH_M, VIEW } from '../three/scale.js';
 import { createSkins } from './solid/skins.js';
 import { LAYER, createWorld } from './solid/world.js';
 
@@ -104,19 +104,19 @@ export function createView(container, { at, metres, on }) {
 
     /** The light of the time of day, the map screen carries it (life.js), in the weather there is; that turns slowly to the one it shall be. */
     const screen = container.closest('.map-screen');
-    let daytime = null, weather = FAIR, coming = FAIR, lit = null, sight = [1, 1];
+    let daytime = null, weather = FAIR, coming = FAIR, lit = null;
     function lightUp() {
         if (daytime === screen.dataset.daytime && lit === weather) return;
         daytime = screen.dataset.daytime;
         lit = weather;
-        const { light, haze, mist, sky: blue, lamps, reach: far, weather: told } = lightOf(daytime, weather);
+        const { light, haze, mist, sky: blue, glow, lamps, weather: told } = lightOf(daytime, weather);
         shared.light.value.set(...light);
         shared.haze.value.set(...haze);
         shared.mist.value.set(...mist);
         shared.blue.value.set(...blue);
+        shared.glow.value.set(...glow);
         shared.lamps.value = lamps;
         shared.weather.value.set(...told);
-        sight = far;
     }
 
     let me = at, reach = metres;
@@ -228,7 +228,7 @@ export function createView(container, { at, metres, on }) {
         if (moved) return;
         const box = canvas.getBoundingClientRect();
         const to = new Vector3(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2, 0.5).unproject(camera).sub(camera.position);
-        const spot = hitLand(landAt, camera.position.toArray(), to.toArray(), HAZE.to + view.distance);
+        const spot = hitLand(landAt, camera.position.toArray(), to.toArray(), BUILT.to + view.distance);
         if (spot) on.tap(frame.toPlace(...spot), event);
     });
 
@@ -314,7 +314,7 @@ export function createView(container, { at, metres, on }) {
         // from farther up one sees farther
         const higher = Math.max(0, view.distance - VIEW.distance), details = Math.min(1.3, Math.max(0.75, VIEW.distance / view.distance));
         shared.comingUp.value.set(COMING_UP_M[0] * details, COMING_UP_M[1] * details);
-        shared.hazeAt.value.set(HAZE.from * sight[0] + higher, HAZE.to * sight[1] + higher);
+        shared.ends.value.set(BUILT.from + higher, BUILT.to + higher);
         shared.right.value.set(...right);
         shared.upright.value.set(...uprightOf(view.pitch, right));
         if (isFromAbove(view.pitch, above) !== above) {
@@ -330,14 +330,13 @@ export function createView(container, { at, metres, on }) {
         return dirty ? 0 : rest;
     }, () => document.hidden || !width || topScreenLately());
 
-    function showStep({ ratio, bodies, plants, relief: worked, far, strolls, walk, life }) {
+    function showStep({ ratio, bodies, plants, relief: worked, strolls, walk, life }) {
         walkGap = 1000 / walk;
         shared.bodies.value = bodies;
         shared.worked.value = worked ? 1 : 0;
         world.thin(plants);
         fliers?.show(life);
         if (!strolls) figures.rest();
-        if (!far) { world.leaveFar(); land.postMessage({ near: true }); }
         renderer.setPixelRatio(ratioUpTo(ratio));
         measure();
     }

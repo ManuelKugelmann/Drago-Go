@@ -3,14 +3,15 @@
 //         { turn, anchor }  a new frame around this place; turn is its number and comes back with every message
 //         { at }            the child is here now
 //         { keep }          a service worker has come: it shall see all that was fetched before it
-//         { near }          a slow phone: the woods and villages far behind the land are not wanted any more
 // From it: { turn, what: 'things', tile, packed } (pack.js) | { what: 'forget', tile } | { what: 'net', net } (relief.js) |
-//         { what: 'ridges', x, y, heights, tops, rims, sea } (horizon.js) | { what: 'far', x, y, spots } (far.js) |
+//         { what: 'country', x, y, points, on } (country.js) | { what: 'cover', x, y, cover } (cover.js) | { what: 'panorama', x, y, panorama } (panorama.js) |
 //         { what: 'trouble', text } | what land.js sends
 import { inBavaria } from '../../bavaria.js';
-import { FAR_M, FAR_ZOOM, farAround, farPiece } from '../../three/far.js';
-import { LOOK_AGAIN_M, RIDGE_FETCH_M, RIDGE_ZOOM, ridgesAround } from '../../three/horizon.js';
+import { countryAround } from '../../three/country.js';
+import { FAR_M, FAR_ZOOM, coverAround, coverPiece, crownAt } from '../../three/cover.js';
+import { LOOK_AGAIN_M, RIDGE_FETCH_M, RIDGE_ZOOM } from '../../three/horizon.js';
 import { PIECE_ZOOM, TREE_ZOOM, createLand } from '../../three/land.js';
+import { DRAW_AGAIN_M, drawPanorama } from '../../three/panorama.js';
 import { HEIGHT_PX, HEIGHT_ZOOM, createHeights, heightsOf } from '../../three/relief.js';
 import { FETCH_M, TREES_M } from '../../three/scale.js';
 import { fromBlob } from '../../offline/blob.js';
@@ -24,7 +25,7 @@ import { createTileStore } from '../../tiles/store.js';
 import { readTrees } from '../../tiles/tree-rows.js';
 import { WANTED, WANTED_FAR, WANTED_NAMES, WANTED_TREES } from '../../tiles/wanted.js';
 
-let onlyNear = false, place = null, address = null, frame = null, land = null, stores = [], tellHeights = null, tellRidges = null, areaAt = null, area = null;
+let place = null, address = null, frame = null, land = null, stores = [], tellHeights = null, tellCountry = null, areaAt = null, area = null;
 const template = () => (address ??= fetch(MAP_URL).then((answer) => answer.json()).then((map) => map.tiles[0]).catch((error) => { address = null; throw error; }));
 
 // The map of the area comes with the game, but only the service worker fetches it: a first visit does not wait for so large a file, and as
@@ -63,7 +64,7 @@ function layOut(turn, anchor) {
     frame = createFrame(anchor);
     const counted = inBavaria(anchor.lat, anchor.lon);
     const send = (message) => {
-        const arrays = message.mesh ? [message.mesh, message.shadow ?? {}].flatMap(Object.values) : message.spots ? [message.spots] : message.net ? [message.net.heights, message.net.shade] : message.tops ? [message.heights, message.tops, message.rims] : [];
+        const arrays = message.mesh ? [message.mesh, message.shadow ?? {}].flatMap(Object.values) : message.spots ? [message.spots] : message.net ? [message.net.heights, message.net.shade] : message.points ? [message.points, message.on] : message.cover ? [message.cover] : message.panorama ? [message.panorama.data] : [];
         postMessage({ turn, ...message }, message.packed ? buffersOf(message.packed) : arrays.map((array) => array.buffer));
     };
     const built = land = createLand(frame, { counted }, send);
@@ -78,7 +79,7 @@ function layOut(turn, anchor) {
             built.addPiece(tile, rest, names);
             ring();
             // what is far away comes last
-            if (!stores.includes(distance)) for (const one of onlyNear ? [distance] : [distance, wide]) { stores.push(one); one.store.around(...place, one.reach); }
+            if (!stores.includes(distance)) for (const one of [distance, wide]) { stores.push(one); one.store.around(...place, one.reach); }
         },
         onDrop(tile) { send({ what: 'forget', tile: { x: tile.x, y: tile.y } }); built.dropPiece(tile); ring(); }
     });
@@ -96,43 +97,50 @@ function layOut(turn, anchor) {
     };
     const hills = createTileStore({
         template: () => HEIGHTS_URL, zoom: HEIGHT_ZOOM, decode: readHeights, own: ownPieces('heights', readHeights), frame, onTrouble,
-        onTile(tile, content) { if (content) { heights.add(tile, content); tell(...here); looked = null; tellRidges(...here); } },
+        onTile(tile, content) { if (content) { heights.add(tile, content); tell(...here); looked = null; tellCountry(...here); } },
         onDrop: heights.drop
     });
     const coarse = createHeights(frame, RIDGE_ZOOM);
     const behind = new Map(); // 'x/y' -> the woods and villages of a coarse piece of the map
-    let looked = null;
-    tellRidges = (x, y) => {
+    let looked = null, drawn = null, drawing = 0;
+    /** The mountains take a while: they are drawn in small parts, and what the page has said meanwhile comes in between. */
+    const drawMountains = (x, y) => {
+        const own = ++drawing, work = drawPanorama(coarse.over, x, y);
+        drawn = [x, y];
+        const next = () => {
+            if (own !== drawing || built !== land) return;
+            const { done, value } = work.next();
+            if (done) send({ what: 'panorama', x, y, panorama: value }); else setTimeout(next);
+        };
+        setTimeout(next, 300); // another piece of the heights may come right after this one
+    };
+    tellCountry = (x, y) => {
+        if (coarse.over(x, y) !== null && !(drawn && Math.hypot(x - drawn[0], y - drawn[1]) < DRAW_AGAIN_M)) drawMountains(x, y);
         if (coarse.over(x, y) === null || (looked && Math.hypot(x - looked[0], y - looked[1]) < LOOK_AGAIN_M)) return;
         looked = [x, y];
         const own = heights.over(x, y);
-        send({ what: 'ridges', x, y, ...ridgesAround(coarse.over, x, y, own === null ? undefined : (ex, ey) => (heights.over(ex, ey) - own) * heights.gain()) });
-        if (behind.size && !onlyNear) send({ what: 'far', x, y, spots: farAround([...behind.values()], (ex, ey) => coarse.over(ex, ey) ?? 0, x, y) });
+        const built = (ex, ey) => (own === null ? coarse.over(ex, ey) - coarse.over(x, y) : (heights.over(ex, ey) - own) * heights.gain());
+        const cover = behind.size ? coverAround([...behind.values()], x, y) : null;
+        send({ what: 'country', x, y, ...countryAround(coarse.over, x, y, built, cover ? (east, north, wide) => crownAt(cover, x, y, east, north, wide) : undefined) });
+        if (cover) send({ what: 'cover', x, y, cover });
     };
     const distance = {
         reach: RIDGE_FETCH_M,
         store: createTileStore({
             template: () => HEIGHTS_URL, zoom: RIDGE_ZOOM, decode: readHeights, own: ownPieces('ridges', readHeights), frame, onTrouble,
-            onTile(tile, content) { if (content) { coarse.add(tile, content); looked = null; tellRidges(...here); } },
+            onTile(tile, content) { if (content) { coarse.add(tile, content); looked = drawn = null; tellCountry(...here); } },
             onDrop: coarse.drop
         })
     };
     const wide = {
         reach: FAR_M,
-        far: true,
         store: createTileStore({
             template, zoom: FAR_ZOOM, decode: things(WANTED_FAR), own: ownPieces('far', things(WANTED_FAR)), frame, onTrouble,
-            onTile(tile, content) { behind.set(`${tile.x}/${tile.y}`, farPiece(content)); looked = null; tellRidges(...here); },
+            onTile(tile, content) { behind.set(`${tile.x}/${tile.y}`, coverPiece(content)); looked = null; tellCountry(...here); },
             onDrop(tile) { behind.delete(`${tile.x}/${tile.y}`); }
         })
     };
     stores = [{ store: pieces, reach: FETCH_M }, { store: hills, reach: FETCH_M }, ...(trees ? [{ store: trees, reach: TREES_M }] : [])];
-}
-
-function leaveFar() {
-    onlyNear = true;
-    for (const one of stores) if (one.far) one.store.stop();
-    stores = stores.filter((one) => !one.far);
 }
 
 function keep() {
@@ -140,15 +148,14 @@ function keep() {
     for (const { store } of stores) store.again();
 }
 
-onmessage = ({ data: { turn, anchor, at, keep: worker, near, area: file, light } }) => {
+onmessage = ({ data: { turn, anchor, at, keep: worker, area: file, light } }) => {
     if (file) { areaAt = file; aimLight(light); return; }
     if (worker) return keep();
-    if (near) return leaveFar();
     if (anchor) layOut(turn, anchor);
     place = [at.lat, at.lon];
     land.around(at.lat, at.lon);
     for (const { store, reach } of stores) store.around(at.lat, at.lon, reach);
     tellHeights(...frame.toXY(at.lat, at.lon));
-    tellRidges(...frame.toXY(at.lat, at.lon));
+    tellCountry(...frame.toXY(at.lat, at.lon));
     ring();
 };

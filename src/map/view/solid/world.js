@@ -11,8 +11,8 @@ import { passes } from '../../three/sight.js';
 import { SHEET_SIDE } from '../../three/sheet-cells.js';
 import { SQUARE_M } from '../../three/squares.js';
 import { SURFACE } from '../../three/surfaces.js';
-import { createFar } from './far.js';
-import { createRidges } from './ridges.js';
+import { createPanorama } from './panorama.js';
+import { createCountry } from './country.js';
 import { createSigns } from './signs.js';
 import { OPENING_M, edgingMaterial, groundMaterial, houseMaterial, houseShadowMaterial, landDepthMaterial, shared } from './materials.js';
 import { crownMaterial, plantMaterial, shadowMaterial } from './plant-materials.js';
@@ -23,7 +23,7 @@ const RISE_MS = 650, HILLS_MS = 900;
 /** The bare land reaches this many meshes of its net to every side of the child. */
 const BARE = Math.ceil((FETCH_M * 1.1) / NET_M);
 /** The order things are drawn in: what stands on the land comes first, so nothing is painted that it hides; then the ground from the top down to the bare land, and what is left is hills and sky. */
-export const LAYER = { depth: 0, house: 1, plant: 2, ground: 3, land: 4, sky: 5, ridges: 6, shadow: 7, figure: 8 };
+export const LAYER = { depth: 0, house: 1, plant: 2, ground: 3, land: 4, sky: 5, country: 6, shadow: 7, figure: 8 };
 
 function edgingOf({ positions, colors, uvs, stands, indices }) {
     const geometry = new BufferGeometry();
@@ -83,7 +83,7 @@ const popped = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
  */
 export function createWorld(scene, { skins, sheet, relief, still }) {
     const ground = groundMaterial(skins), bare = groundMaterial(skins, true), depth = landDepthMaterial(), houses = houseMaterial(skins), opened = houseMaterial(skins, true), edgings = edgingMaterial(skins), plants = plantMaterial(sheet, SHEET_SIDE), shadows = shadowMaterial(sheet, SHEET_SIDE), thrown = houseShadowMaterial(), crowns = crownMaterial(sheet, SHEET_SIDE);
-    const signs = createSigns(scene), ridges = createRidges(scene, { skins, relief, order: LAYER.ridges, still }), far = createFar(scene, { relief, order: LAYER.ridges + 0.5, still });
+    const signs = createSigns(scene), country = createCountry(scene, { relief, order: LAYER.country, still }), panorama = createPanorama(scene, { skins, relief, order: LAYER.country - 0.5, still });
     // key -> { meshes, box: { x, y, side, tall, unit } for what is left out when it is out of sight }; a block also { edging: one of its meshes, for near by }, a grove also { plants: how many, picture, body }
     const up = new Map();
     const rising = new Map(); // key -> { meshes, start }
@@ -213,14 +213,15 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
         },
         grove: ({ key, spots }) => plant(key, spots),
         signs: ({ list }) => signs.show(list),
-        ridges: ridges.take,
-        far: far.take,
+        country: country.take,
+        cover: country.cover,
+        panorama: panorama.take,
         drop({ key }) { for (const one of [...up.keys()]) if (one === key || one.startsWith(`${key} `)) drop(one); }
     };
 
     return {
         /** One of every material, so the graphics card can get ready for them (solid.js). */
-        materials: () => [ground, bare, depth, houses, edgings, plants, shadows, thrown, signs.material, ridges.material, far.material, crowns],
+        materials: () => [ground, bare, depth, houses, edgings, plants, shadows, thrown, signs.material, country.material, panorama.material, crowns],
         /** The material that is needed only when a house hides the child. */
         later: opened,
         /** The worker has something ready. */
@@ -255,10 +256,10 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
                 }
                 if (t === 1) rising.delete(key);
             }
-            return ridges.step(now) | far.step(now) | signs.step() || count > 0 || moving;
+            return country.step(now) | panorama.step(now) | signs.step() || count > 0 || moving;
         },
         plant,
-        /** The child is here: the bare land lies around it. eye: where it is seen from; the groves near it have trees with a body, those in the full haze are left out.
+        /** The child is here: the bare land lies around it. eye: where it is seen from; the groves near it have trees with a body, those beyond the built land are left out.
          *  open: a house hides the child, so those between it and the eye get the material with the opening. */
         around(x, y, eye, open) {
             for (const mesh of [land, landDepth]) lay(mesh, Math.round(x / NET_M) * NET_M, Math.round(y / NET_M) * NET_M, NET_M);
@@ -267,7 +268,7 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
                 if (edging) edging.visible = shared.worked.value > 0 && edging.geometry.boundingSphere.center.distanceTo(eye) < EDGING_M[1] + BLOCK_M * 0.8;
                 if (!picture) continue;
                 const { center, radius } = picture.geometry.boundingSphere, away = center.distanceTo(eye) - radius;
-                for (const mesh of meshes) mesh.visible = away < shared.hazeAt.value.y;
+                for (const mesh of meshes) mesh.visible = away < shared.ends.value.y;
                 // a slow phone has pictures only
                 if (body) { body.visible = shared.bodies.value > 0 && away < shared.bodies.value + FADE_M; picture.visible &&= !body.visible; }
             }
@@ -277,13 +278,11 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
             share = part;
             for (const one of up.values()) if (one.plants) thin(one);
         },
-        /** Without the woods and villages behind the land: only the hills are left there (a very slow phone). */
-        leaveFar: far.leave,
         clear() {
             ready = [];
             signs.show([]);
-            ridges.clear();
-            far.clear();
+            country.clear();
+            panorama.clear();
             hills = null;
             relief.clear();
             shared.risen.value = relief.share = 0;

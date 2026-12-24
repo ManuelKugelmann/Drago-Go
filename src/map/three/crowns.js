@@ -3,8 +3,10 @@
 import { CARDS, TIERS } from './conifers.js';
 import { CELLS } from './sheet-cells.js';
 
-/** So many clumps make a crown, as many as a conifer has cards; the last one is its dark heart. */
+/** So many squares make a crown: the cards of a conifer. */
 export const CLUMPS = CARDS * TIERS.length;
+/** Only so many of them are clumps of leaves in a leaf tree, few and large ones: calmer to look at, and less lies on top of each other; the last one is its dark heart. */
+export const MASSES = 12;
 /** Up to some distance from the eye a tree has a body (bodies in map/quality.js), beyond it is a picture; over so many metres the one becomes the other. */
 export const FADE_M = 40;
 
@@ -13,11 +15,11 @@ const rgb = (hex) => [16, 8, 0].map((shift) => ((hex >> shift) & 255) / 255);
 // trunk: how much of the painted tree is its trunk (up to this height, so wide to
 // either side); lit, dim: the leaves in the sun and in the shade, taken from the paintings.
 const SHAPES = {
-    oak: { middle: 0.66, wide: 0.34, high: 0.23, clump: 0.165, trunk: [0.5, 0.2], lit: 0xb9c761, dim: 0x1f5040 },
-    linden: { middle: 0.66, wide: 0.33, high: 0.24, clump: 0.165, trunk: [0.5, 0.2], lit: 0xc6d06a, dim: 0x225a44 },
-    blossom: { middle: 0.67, wide: 0.34, high: 0.22, clump: 0.16, trunk: [0.5, 0.2], lit: 0xd3e276, dim: 0x2a5f40 },
-    apple: { middle: 0.67, wide: 0.33, high: 0.22, clump: 0.165, trunk: [0.5, 0.2], lit: 0xd7e76d, dim: 0x1f5238 },
-    poplar: { middle: 0.62, wide: 0.13, high: 0.31, clump: 0.125, trunk: [0.42, 0.12], lit: 0xc9cb50, dim: 0x2f5c36 }
+    oak: { middle: 0.66, wide: 0.30, high: 0.19, clump: 0.21, trunk: [0.5, 0.2], lit: 0xb9c761, dim: 0x1f5040 },
+    linden: { middle: 0.66, wide: 0.29, high: 0.20, clump: 0.21, trunk: [0.5, 0.2], lit: 0xc6d06a, dim: 0x225a44 },
+    blossom: { middle: 0.67, wide: 0.30, high: 0.18, clump: 0.205, trunk: [0.5, 0.2], lit: 0xd3e276, dim: 0x2a5f40 },
+    apple: { middle: 0.67, wide: 0.29, high: 0.18, clump: 0.21, trunk: [0.5, 0.2], lit: 0xd7e76d, dim: 0x1f5238 },
+    poplar: { middle: 0.62, wide: 0.11, high: 0.29, clump: 0.15, trunk: [0.42, 0.12], lit: 0xc9cb50, dim: 0x2f5c36 }
 };
 /** The colours of the conifers, and how much of the painted tree is trunk. */
 const CONIFERS = { fir: { trunk: [0.27, 0.2], lit: 0x9aac4c, dim: 0x1f4433 }, spruce: { trunk: [0.27, 0.2], lit: 0x86b492, dim: 0x1f464e } };

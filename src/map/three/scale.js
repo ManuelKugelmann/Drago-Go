@@ -20,16 +20,16 @@ export const ME_M = 5;
 /** The view: how far the eye is from the child, how steep it looks (0 = straight down, 90 = level with the ground), how wide it sees (degrees, upright). */
 export const VIEW = { distance: 270, nearest: 90, farthest: 320, pitch: 65, flattest: 87, angle: 48 };
 
-/** From here on things fade into the haze, and beyond the second number nothing is built. */
-export const HAZE = { from: 560, to: 960 };
+/** Single houses and trees stand only near by. From here on, metres from the eye, they are lower and lower, and beyond the second number nothing is built: woods and towns are heights of the country there (country.js). */
+export const BUILT = { from: 610, to: 720 };
 /** So far from the eye the strips on the edges of the houses begin to go, and here they are gone. */
 export const EDGING_M = [330, 420];
 /** Houses are built up to this distance from the child. */
-export const HOUSES_M = 620;
+export const HOUSES_M = 470;
 /** The map is fetched up to this distance. */
-export const FETCH_M = 900;
+export const FETCH_M = 680;
 /** Survey trees and scattered trees stand up to this distance. */
-export const TREES_M = 620;
+export const TREES_M = 470;
 /** Tufts, flowers and small bushes stand up to this distance; they come up as the child walks: small at the second number, whole at the first – from the usual distance of the eye; nearer there are more. */
 export const SMALL_PLANTS_M = 220, COMING_UP_M = [115, 165];
 

@@ -3,7 +3,6 @@ import { test } from 'node:test';
 import { inBavaria } from '../src/map/bavaria.js';
 import { dropsAt, flakesAt } from '../src/map/downpour.js';
 import { DAYLIGHT, lightOf } from '../src/map/three/daylight.js';
-import { HAZE, VIEW } from '../src/map/three/scale.js';
 import { FAIR, WEATHERS, WEATHER_ADDRESS, WEATHER_POINTS, readWeather, turning, weatherAt } from '../src/map/weather.js';
 
 const answer = (of) => WEATHER_POINTS.map((point, i) => ({ latitude: point.lat, longitude: point.lon, current: { weather_code: 1, cloud_cover: 20, wind_speed_10m: 6, snow_depth: 0, ...of?.(point, i) } }));
@@ -43,16 +42,15 @@ test('weather: it turns slowly and arrives', () => {
     assert.ok(steps > 20 && steps < 120);
 });
 
-test('light: friendly weather leaves the day as it is; fog never hides the dragons around the child, and no weather is dark', () => {
+test('light: friendly weather leaves the day as it is, and no weather is dark', () => {
     for (const time of Object.keys(DAYLIGHT)) {
         const fair = lightOf(time, FAIR);
-        for (const key of ['light', 'haze', 'mist', 'sky']) assert.deepEqual(fair[key], DAYLIGHT[time][key]);
-        assert.deepEqual([fair.reach, fair.weather], [[1, 1], [1, 0.25, 0, 0]]);
+        for (const key of ['light', 'haze', 'mist', 'sky', 'glow']) assert.deepEqual(fair[key], DAYLIGHT[time][key]);
+        assert.deepEqual(fair.weather, [1, 0.25, 0, 0]);
         for (const weather of Object.values(WEATHERS)) {
-            const { light, haze, reach } = lightOf(time, weather);
+            const { light, haze } = lightOf(time, weather);
             const bright = (color) => color[0] + color[1] + color[2];
             assert.ok(bright(light) > 0.85 * bright(DAYLIGHT[time].light) && bright(haze) > 0.85 * bright(DAYLIGHT[time].haze));
-            assert.ok(HAZE.from * reach[0] > VIEW.distance + 80 && HAZE.to * reach[1] > VIEW.distance + 350);
         }
     }
 });
