@@ -207,9 +207,10 @@ export function mountPainted(container, dragon, options, onFail) {
     function tick(ms, anew) {
         const usual = current.gap ?? (current.onPaint ? sceneGap() : ALONE_GAP);
         if (work) {
+            const before = figure;
             if (desk.at !== ms) Object.assign(desk, { at: ms, spent: 0 });
             while (work && desk.spent < STEP_MS) { const began = performance.now(); work(); desk.spent += performance.now() - began; }
-            if (!shown && desk.spent >= STEP_MS) return 0; // its first picture is a piece of its own
+            if (!before && desk.spent >= STEP_MS) return 0; // its first picture is a piece of its own
         }
         if (!figure) return 0;
         if (pacer.due(ms, rests ? calmGap(usual) : usual) === null) return 0;
@@ -220,9 +221,10 @@ export function mountPainted(container, dragon, options, onFail) {
         last = ms;
         if (ratio !== sceneRatio()) layout(); // a step down in the middle of the scene
         const own = frameOf(motion), aside = Math.max(-1, Math.min(1, current.aside ?? 0)) * own.flip;
-        // in a scene the place moves at every picture, a dragon that only breathes at every second one
-        if (current.onPaint && !anew && shown?.figure === figure && ms - shown.at < ALONE_GAP && !stirs(shown.frame, { ...own, aside })) { current.onPaint(ms, false); return 0; }
-        rests = !current.onPaint && !anew && usual > SCENE_GAP && detail('scene') >= PLAIN_FROM && shown?.figure === figure && !stirs(shown.frame, { ...own, aside });
+        const still = !anew && shown?.figure === figure && !stirs(shown.frame, { ...own, aside }); // it only breathes
+        // in a scene the place may move at every picture, a dragon that only breathes does at every second one
+        if (current.onPaint && still && ms - shown.at < ALONE_GAP) return Math.min(current.onPaint(ms, false) || 0, shown.at + ALONE_GAP - ms);
+        rests = !current.onPaint && still && usual > SCENE_GAP && detail('scene') >= PLAIN_FROM;
         shown = { figure, at: ms, frame: { ...own, aside } };
         const { wide, tall } = is;
         if (canvas.width !== wide || canvas.height !== tall) { canvas.width = wide; canvas.height = tall; }
@@ -232,8 +234,10 @@ export function mountPainted(container, dragon, options, onFail) {
         figure(ctx, moment, wide / 2, LIVE.floor * tall, { ground: !!current.ground, lit });
         glows = mirrored(figure.glows, moment.flip);
         head = { x: figure.head.x / wide, y: figure.head.y / tall, size: figure.head.size / tall };
-        current.onPaint?.(ms, true);
-        return current.onPaint || work ? 0 : rests ? calmGap(usual) : usual; // a scene moves with it, and asks for every picture of the screen itself
+        const placeRests = current.onPaint?.(ms, true) || 0;
+        if (work) return 0;
+        if (current.onPaint) return still ? Math.min(placeRests, ALONE_GAP) : 0; // only when both of them are quiet
+        return rests ? calmGap(usual) : usual;
     }
     const loop = createLoop(tick, () => covered(canvas));
 
@@ -293,6 +297,7 @@ export function mountPainted(container, dragon, options, onFail) {
         action(name, options) {
             if (name === 'play' || name === 'spin') { plays = true; fetchTurns(); }
             act(motion, name, options);
+            loop.wake();
         },
         destroy() {
             gone = true;
