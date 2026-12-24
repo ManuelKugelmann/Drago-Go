@@ -106,7 +106,7 @@ def main():
         lines.append(f"    {species}: {{ {', '.join(out)} }},")
     with open('src/data/dragonBackLines.js', 'w', encoding='utf-8', newline='\n') as file:
         file.write('\n'.join(['// The line of the back in every painting, from the end of the tail along its upper side to where the wing covers it: places [x, y, x, y, ...] at even distances, shares of the picture.',
-                              '// For fins that grow there. Written by scripts/find-backs.py, not by hand.', 'export const BACKS = {', *lines, '};', '']))
+                              '// For fins that grow there. Written by scripts/find-backs.py, not by hand.', 'export const LINES = {', *lines, '};', '']))
     if len(sys.argv) > 1:
         check.save(sys.argv[1])
 

@@ -30,8 +30,8 @@ export function wildXp(seed) {
 /** -> 0 a hatchling … 1 fully grown, for its picture */
 export const wildGrowth = (seed) => growthOf({ xp: wildXp(seed) }).growth;
 
-/** So many out of a hundred are a rare find in the colours of an element, so many of the others have the colours of their kind in one of the styles, so many another shape, so many large horns, so many of those without them another head (dragonHeads.js), so many of those that are left horns like an animal's, so many of the rest the head their kind starts from, with small buds instead of its painted horns, so many larger or smaller wings, so many another shape of wings, so many another stature, so many another shape of eyes, so many another end of the tail, so many fins (of the water dragons more), so many a fin along the back, so many wear something, and so many have a marking on their skin. The rest is as painted. */
-const IN_ELEMENT = 12.5, IN_STYLE = 60, IN_SHAPE = 50, HORNED = 25, HEADED = 35, ANIMAL = 40, BUDDED = 75, WINGED = 30, WING_SHAPED = 25, BUILT = 45, EYED = 40, TAILED = 45, FINNED = { water: 50, others: 25 }, BACKED = 0, DRESSED = 0 /* until the parts of a head grow together: what joins keeps its look */, MARKED = 20;
+/** So many out of a hundred are a rare find in the colours of an element, so many of the others have the colours of their kind in one of the styles, so many another shape, so many large horns, so many of those without them another head (dragonHeads.js), so many of those that are left horns like an animal's, so many of the rest the head their kind starts from, with small buds instead of its painted horns, so many larger or smaller wings, so many another shape of wings, so many another stature, so many another shape of eyes, so many another end of the tail, so many fins (of the water dragons more), so many a fin along the back (of the water dragons more, and mostly a sail), so many wear something, and so many have a marking on their skin. The rest is as painted. */
+const IN_ELEMENT = 12.5, IN_STYLE = 60, IN_SHAPE = 50, HORNED = 25, HEADED = 35, ANIMAL = 40, BUDDED = 75, WINGED = 30, WING_SHAPED = 25, BUILT = 45, EYED = 40, TAILED = 45, FINNED = { water: 50, others: 25 }, BACKED = { water: 45, others: 30 }, DRESSED = 0 /* until the parts of a head grow together: what joins keeps its look */, MARKED = 20;
 /** Longer horns would pull at a cap and at a flower. */
 const UNFIT = { pilzhuetchen: ['longHorned'], kaktuskralle: ['longHorned'] };
 
@@ -59,7 +59,7 @@ export function wildLook(seed, kind) {
     const eyes = pickOf(Object.keys(EYE_SHAPES), EYED, seed, 'eyes');
     const tail = pickOf(tipsFor(species), TAILED, seed, 'tail');
     const fins = pickOf(finsFor(species), FINNED[categoryOf(kind)] ?? FINNED.others, seed, 'fins');
-    const back = pickOf(backFinsFor(species), BACKED, seed, 'back');
+    const swims = categoryOf(kind) === 'water', back = pickOf(backFinsFor(species).flatMap((name) => (swims && name === 'sail' ? [name, name, name] : [name])), swims ? BACKED.water : BACKED.others, seed, 'back');
     const wears = pickOf(thingsFor(species, { horns }), DRESSED, seed, 'wears'), marks = pickOf(marksFor(species), MARKED, seed, 'marks');
     return element || style || shape || horns || wings || wingShape || stature || eyes || tail || fins || back || wears || marks ? { ...(element && { element }), ...(style && { style }), ...(shape && { shape }), ...(horns && { horns }), ...(wings && { wings }), ...(wingShape && { wingShape }), ...(stature && { stature }), ...(eyes && { eyes }), ...(tail && { tail }), ...(fins && { fins }), ...(back && { back }), ...(wears && { wears }), ...(marks && { marks }) } : null;
 }

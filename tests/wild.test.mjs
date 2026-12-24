@@ -10,6 +10,7 @@ import { paintingOf } from '../src/dragons/kinds.js';
 import { SHAPES } from '../src/data/dragonShapes.js';
 import { baseFor, grownFor } from '../src/dragons/painted/heads/place.js';
 import { GROWN } from '../src/data/dragonHeads.js';
+import { backFinsFor } from '../src/dragons/painted/backs/place.js';
 import { finsFor } from '../src/dragons/painted/fins/place.js';
 import { tipsFor } from '../src/dragons/painted/tails/place.js';
 import { EYE_SHAPES } from '../src/data/dragonEyeShapes.js';
@@ -114,6 +115,14 @@ test('nearly every second one has another end of its tail, each as often, but no
         const names = tipsFor(paintingOf(id)), looks = seeds.map((seed) => wildLook(seed, id)?.tail).filter(Boolean);
         assert.ok(Math.abs(looks.length / seeds.length - (names.length ? 0.45 : 0)) < 0.04, id);
         for (const name of names) assert.ok(Math.abs(looks.filter((tail) => tail === name).length / seeds.length - 0.1125) < 0.03, `${id} ${name}`);
+    }
+});
+
+test('three in ten have a fin along the back, of the water dragons more and mostly a sail', () => {
+    for (const { id, category } of SPECIES) {
+        const backs = seeds.map((seed) => wildLook(seed, id)?.back).filter(Boolean), swims = category === 'water', wanted = !backFinsFor(paintingOf(id)).length ? 0 : swims ? 0.45 : 0.3;
+        assert.ok(Math.abs(backs.length / seeds.length - wanted) < 0.05, id);
+        if (wanted) assert.ok(Math.abs(backs.filter((name) => name === 'sail').length / backs.length - (swims ? 0.75 : 0.5)) < 0.1, id);
     }
 });
 
