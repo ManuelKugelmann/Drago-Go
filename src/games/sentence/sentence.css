@@ -76,21 +76,27 @@
     gap: 8px;
 }
 
+/* A word is a strip torn off a sheet (boards/strip-*, their ends 40 of 320 px wide). Without the picture: plain paper. */
 .sentence .sentence-tile {
+    --strip: url(/art/boards/strip-1.webp);
+    --plain: #f3e8cd;
     min-height: 48px;
     min-width: 48px;
     margin: 0;
-    padding: 0 12px;
-    border-radius: 14px;
+    padding: 0 14px;
+    border-radius: 10px; /* for the ring round it */
     font-size: 19px;
     font-weight: 700;
     border: 0 solid transparent;
-    border-image: var(--frame-key);
-    background: var(--paper) padding-box;
+    border-image: var(--strip) 0 40 fill / 0 17px;
+    background: linear-gradient(var(--plain), var(--plain)) center / calc(100% - 12px) calc(100% - 4px) no-repeat;
+    box-shadow: 0 9px 5px -8px rgb(40 24 12 / 0.7);
     color: var(--ink);
 }
+.sentence .sentence-tile:nth-child(3n + 2) { --strip: url(/art/boards/strip-2.webp); rotate: -1deg; }
+.sentence .sentence-tile:nth-child(3n) { --strip: url(/art/boards/strip-3.webp); rotate: 0.8deg; }
 
-.sentence .sentence-tile.pinned { border-image: var(--frame-key-good); background: #b5dc9a padding-box; opacity: 1; }
+.sentence .sentence-tile.pinned { --strip: url(/art/boards/strip-good.webp); --plain: #c4d09f; opacity: 1; }
 
 /* A laid tile leaves its spot in the bank empty, so the others stay where they are. */
 .sentence-bank .sentence-tile.laid { visibility: hidden; }

@@ -1,6 +1,7 @@
-// "Schatzkarte": the land the map shows, a sandy island in the sea, as SVG markup. The outline of the shore is pure.
+// "Schatzkarte": an old sheet of paper with a sandy island drawn on it, as SVG markup. The outline of the shore is pure.
 import { artPath } from '../../art.js';
 
+const OVER = 9; // px the ragged edge of the sheet reaches over the picture
 const SEA = 13; // px of water around the island at the least
 const WAVE = 4; // px the shore goes in and out
 const STEP = 34; // px from one bay to the next
@@ -26,12 +27,12 @@ export function shore(width, height) {
     return `M${middle(last, points[0])}${points.map((point, i) => `Q${point.map((value) => value.toFixed(1)).join(' ')} ${middle(point, points[(i + 1) % points.length])}`).join('')}Z`;
 }
 
-/** Sea, shallow water, foam and sand. The colours below the paintings show where these do not load (treasure.css). */
+/** The sheet, the sea as washes of blue along the shore, the sand, the shore in ink. The colours below the paintings show where these do not load (treasure.css). */
 export function island(width, height) {
     const outline = shore(width, height);
     const tile = (id, art, size) => `<pattern id="${id}" width="${size}" height="${size}" patternUnits="userSpaceOnUse"><image href="${artPath(art)}" width="${size}" height="${size}"/></pattern>`;
-    return `<defs>${tile('treasure-sand', 'adventure/ground-island-low', 300)}${tile('treasure-sea', 'adventure/ground-island-water', 170)}</defs>`
-        + `<rect class="treasure-sea" width="${width}" height="${height}"/><rect fill="url(#treasure-sea)" width="${width}" height="${height}"/>`
-        + `<path class="treasure-shallow" d="${outline}"/><path class="treasure-foam" d="${outline}"/>`
-        + `<path class="treasure-ground" d="${outline}"/><path fill="url(#treasure-sand)" d="${outline}"/><path class="treasure-shore" d="${outline}"/>`;
+    return `<defs>${tile('treasure-sand', 'adventure/ground-island-low', 300)}</defs>`
+        + `<rect class="treasure-paper" width="${width}" height="${height}" rx="6"/><image href="${artPath('boards/sheet')}" x="${-OVER}" y="${-OVER}" width="${width + 2 * OVER}" height="${height + 2 * OVER}" preserveAspectRatio="none"/>`
+        + [24, 15, 7].map((wide) => `<path class="treasure-sea" stroke-width="${wide}" d="${outline}"/>`).join('')
+        + `<path class="treasure-ground" d="${outline}"/><path class="treasure-sand" fill="url(#treasure-sand)" d="${outline}"/><path class="treasure-shore" d="${outline}"/>`;
 }
