@@ -63,4 +63,5 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - bell, book and parcel of the start screen, `public/art/things/bell*.webp`, `tale.webp`, `parcel.webp`: `scripts/draw-start.py`
 - layers of the ground, turf and hill in "Steinschatz", `public/art/dig/`: `scripts/paint-layers.py`; its finds, `find-*.webp`: `scripts/draw-finds.py`
 - things of the garden: `scripts/paint-garden.py`; its plants from the painted ones in `public/art/sprites/`
+- the map's berry bush after it has been picked (`public/art/sprites/berry-bush-empty.webp`): `scripts/pick-berries.py`, out of the painted bush itself
 - rocks, sand, cactus, stepping stone and the wooden tub of the berry bush where a dragon is met: `scripts/paint-meeting.py`, from the painted pieces in `public/art/encounter/` and `public/art/adventure/`; the cactus by code alone
