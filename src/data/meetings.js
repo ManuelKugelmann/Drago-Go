@@ -91,7 +91,7 @@ export const PLACES = {
         wide: true,
         ground: 'paved', // what the painting's floor is: on paving no bush, tree or tall plant stands (encounter/room.js)
         lamps: 'encounter/lamps-town', // light that shines on the painting from dusk on
-        hides: [{ art: 'encounter/well', x: -1.25, z: -2.6, height: 2.1 }, { art: 'encounter/berry-bush', x: 1.25, z: -2.8, height: 1.6 }],
+        hides: [{ art: 'encounter/well', x: -1.25, z: -2.6, height: 2.1 }, { art: 'encounter/berry-tub', x: 1.25, z: -2.8, height: 2.1 }],
         cards: [tuft(1, 'encounter/flowers'), byFeet(-0.46, 'encounter/grass', 0.2)],
         flat: [{ art: 'sprites/tree-linden', x: 3, z: -7, height: 5.4 }, { art: 'sprites/fence', x: -3, z: -5, height: 1.5 }],
     },

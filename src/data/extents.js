@@ -15,6 +15,7 @@ export const EXTENTS = {
     'encounter/cactus': plant({ foot: 0.33, deep: 1, tall: 0.9 }),
     'encounter/bush': plant(round(0.82)),
     'encounter/berry-bush': plant(round(0.8)),
+    'encounter/berry-tub': { foot: 0.56, deep: 1, tall: 0.9 }, // on paving: it brings its own earth
     'adventure/snow-bush': plant(round(0.81)),
     'encounter/rock': round(0.59),
     'encounter/rock-sand': round(0.59),

@@ -11,7 +11,7 @@ import { gap, gapBetween } from '../src/space/gap.js';
 import { box, posed } from '../src/space/solids.js';
 
 // width by height of the pictures in public/art/ (a test loads no pictures)
-const SHAPE = { 'adventure/snow-bush': 1, 'adventure/snow-fir': 1, 'adventure/snow-rock': 1, 'encounter/berry-bush': 350 / 261, 'encounter/bush': 344 / 241, 'encounter/cactus': 231 / 460, 'encounter/cloud-high': 330 / 300, 'encounter/cloud-wide': 384 / 226, 'encounter/flowers': 348 / 259, 'encounter/grass': 363 / 340, 'encounter/haystack': 401 / 320, 'encounter/reeds': 306 / 399, 'encounter/rock': 329 / 285, 'encounter/rock-fire': 329 / 285, 'encounter/rock-sand': 329 / 285, 'encounter/sand': 384 / 225, 'encounter/spikes-fire': 384 / 286, 'encounter/spikes-fire-slim': 245 / 286, 'encounter/well': 320 / 330, 'garden/plant-1': 283 / 420, 'garden/plant-2': 257 / 420, 'garden/plant-3': 327 / 420, 'garden/plant-4': 388 / 420, 'sprites/fence': 1, 'sprites/tree-apple': 1, 'sprites/tree-blossom': 1, 'sprites/tree-fir': 1, 'sprites/tree-linden': 1, 'sprites/tree-oak': 1, 'sprites/tree-poplar': 1, 'sprites/tree-spruce': 1 };
+const SHAPE = { 'adventure/snow-bush': 1, 'adventure/snow-fir': 1, 'adventure/snow-rock': 1, 'encounter/berry-bush': 350 / 261, 'encounter/berry-tub': 350 / 354, 'encounter/bush': 344 / 241, 'encounter/cactus': 231 / 460, 'encounter/cloud-high': 330 / 300, 'encounter/cloud-wide': 384 / 226, 'encounter/flowers': 348 / 259, 'encounter/grass': 363 / 340, 'encounter/haystack': 401 / 320, 'encounter/reeds': 306 / 399, 'encounter/rock': 329 / 285, 'encounter/rock-fire': 329 / 285, 'encounter/rock-sand': 329 / 285, 'encounter/sand': 384 / 225, 'encounter/spikes-fire': 384 / 286, 'encounter/spikes-fire-slim': 245 / 286, 'encounter/well': 320 / 330, 'garden/plant-1': 283 / 420, 'garden/plant-2': 257 / 420, 'garden/plant-3': 327 / 420, 'garden/plant-4': 388 / 420, 'sprites/fence': 1, 'sprites/tree-apple': 1, 'sprites/tree-blossom': 1, 'sprites/tree-fir': 1, 'sprites/tree-linden': 1, 'sprites/tree-oak': 1, 'sprites/tree-poplar': 1, 'sprites/tree-spruce': 1 };
 const TALL = 2, GROWN = dragonBody(extentsOf(1), TALL), WINDOWS = { phone: { left: -1.8, right: 1.8 }, wide: { left: -5.5, right: 5.5 } }, PAINTED = 7;
 
 function stand(id, window, deep) {
@@ -123,7 +123,7 @@ test('on paving nothing large grows: a tuft in a joint stays, and the hide the h
     const town = PLACES.town, left = (ground) => ['hides', 'cards', 'flat'].flatMap((list) => town[list].filter((card) => growsThere(card, list, ground)).map((card) => card.art));
     assert.equal(town.ground, 'paved');
     for (const [id, place] of Object.entries(PLACES)) { const feet = place.cards.filter((card) => roleOf(card, 'cards') === 'feet'); assert.ok(!feet.length || feet.some((card) => growsThere(card, 'cards', 'paved')), `${id}: one thing by the feet stays, also on paving`); }
-    assert.deepEqual(left('paved'), ['encounter/well', 'encounter/berry-bush', 'encounter/grass', 'sprites/fence']);
+    assert.deepEqual(left('paved'), ['encounter/well', 'encounter/berry-tub', 'encounter/grass', 'sprites/fence']);
     assert.deepEqual(left('path'), left('paved'));
     assert.equal(left('grass').length, 6, 'on grass all of it stands');
     assert.equal(left(undefined).length, 6);
