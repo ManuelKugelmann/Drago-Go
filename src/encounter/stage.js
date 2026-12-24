@@ -44,13 +44,15 @@ const REST_MS = 30; // while nothing of the place moves: as long as a dragon tha
 const turn = () => new Promise((next) => { setTimeout(next, 0); }); // the page gets its turn: the place is built in pieces, none of them long
 const SOONER_MS = 4; // a picture of the screen that comes so little before its time is taken
 const STILL_LEAN = 0.002; // of the whole way to one side: less than that cannot be seen
+const RISES = { up: 0.35, down: 0.2 }; // how far the eye goes up and down with the phone's tilt or the mouse, world units, before a painting with depth
 
 const loadPicture = (name) => unpacked(artPath(name)).catch(() => null);
 // What the painting has to cover (backdrop.js): the most this window will see, with the answers too, so that the painting is hung
 // once. across: the width of the window that the eye's lean goes by.
 const seesIn = ({ unit, window }) => {
     const most = mostSeen({ width: (window.right - window.left) * unit, height: (window.top - window.bottom) * unit });
-    return { wide: Math.max(seenBy({ window }), most.wide), across: Math.min(WIDEST, Math.max(window.right - window.left, most.across)), bottom: Math.min(window.bottom, most.bottom) };
+    // an eye that went down sees the floor in front a little higher in the window: so much deeper the window counts
+    return { wide: Math.max(seenBy({ window }), most.wide), across: Math.min(WIDEST, Math.max(window.right - window.left, most.across)), bottom: Math.min(window.bottom, most.bottom) - RISES.down * 1.5 };
 };
 const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide / tall; };
 
@@ -243,14 +245,15 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             size.fit();
             leant = lean.at(Math.min(0.1, gap / 1000));
             const spot = moveDragon(now), live = dragon?.(), plain = bare(); // the drawn dragon may have taken the painted one's place
-            const was = drawn, stands = { leant, wide: canvas.width, tall: canvas.height, plain, live, below, x: spot[0], y: spot[1], z: spot[2], ducks };
-            if (!was || Math.abs(was.leant - leant) > STILL_LEAN || ['wide', 'tall', 'plain', 'live', 'below', 'x', 'y', 'z', 'ducks'].some((key) => was[key] !== stands[key])) moves = true;
+            const was = drawn, stands = { leant, raised: lean.up(), wide: canvas.width, tall: canvas.height, plain, live, below, x: spot[0], y: spot[1], z: spot[2], ducks };
+            if (!was || Math.abs(was.leant - leant) > STILL_LEAN || Math.abs(was.raised - stands.raised) > STILL_LEAN || ['wide', 'tall', 'plain', 'live', 'below', 'x', 'y', 'z', 'ducks'].some((key) => was[key] !== stands[key])) moves = true;
             const hops = props.draw(now);
             rested = !moves; // a picture that was waited for on purpose says nothing about how fast the device is
             if (!moves && !hops && !fresh) return REST_MS; // the picture on the screen is still right
-            drawn = moves ? stands : { ...stands, leant: was.leant }; // a lean too small to be seen adds up until it is
+            drawn = moves ? stands : { ...stands, leant: was.leant, raised: was.raised }; // a lean too small to be seen adds up until it is
             const aside = drawn.leant * Math.min(leanMost, leans * Math.min(WIDEST, shown.window.right - shown.window.left));
-            const view = windowCamera({ eye: [plain ? 0 : aside, up, back], window: shown.window, near: 0.1, far: 100 });
+            const lifted = drawn.raised * (drawn.raised > 0 ? RISES.up : RISES.down) * (leans / STAGE.lean.deep);
+            const view = windowCamera({ eye: plain ? [0, up, back] : [aside, up + lifted, back], window: shown.window, near: 0.1, far: 100 });
             if (live?.width) {
                 const tall = TALL / FIGURE;
                 stage.sheet('dragon', { at: spot, width: tall * LIVE_ASPECT * (1 + ducks * PEEP.wider), height: tall * (1 - ducks), below, picture: live, onTop: true, always: true, lies: standsAt(slabs, spot[0], spot[2]) > 0, light: (plain ? LIGHTS.day : light).dragon, form: 'tint' });
