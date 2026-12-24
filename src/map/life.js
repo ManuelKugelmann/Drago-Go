@@ -5,6 +5,10 @@ import { drawDownpour } from './downpour.js';
 import { FAIR } from './weather.js';
 
 const TAU = Math.PI * 2;
+/** Birds, butterflies, fireflies and snow are drawn about 30 times a second: the browser puts the whole page together anew for every picture of this layer. Rain falls too fast for that. */
+const GAP = 30;
+/** A firefly reaches so far, px. */
+const GLOW = 9;
 const between = (a, b) => a + Math.random() * (b - a);
 
 /** 'day' | 'dusk' | 'night' for an hour of the day (0–23). Pure. */
@@ -31,6 +35,7 @@ export function startLife(container) {
     container.append(canvas);
     const ctx = canvas.getContext('2d');
     let width = 0, height = 0, frame = 0, last = 0, sky = FAIR, resting = false;
+    const glow = document.createElement('canvas'); // the light of a firefly, painted once
 
     const flutter = Array.from({ length: time === 'day' ? 7 : 12 }, () => ({
         x: Math.random(), y: Math.random(), phase: Math.random() * TAU, speed: between(0.5, 1.1), hue: Math.floor(between(0, 4))
@@ -45,6 +50,12 @@ export function startLife(container) {
         canvas.width = Math.round(width * ratio);
         canvas.height = Math.round(height * ratio);
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        glow.width = glow.height = Math.ceil(GLOW * 2 * ratio);
+        const pen = glow.getContext('2d'), middle = glow.width / 2, light = pen.createRadialGradient(middle, middle, 0, middle, middle, middle);
+        light.addColorStop(0, 'rgba(255, 240, 150, 0.9)');
+        light.addColorStop(1, 'rgba(255, 240, 150, 0)');
+        pen.fillStyle = light;
+        pen.fillRect(0, 0, glow.width, glow.height);
     }
 
     function drawFlock(dt, now) {
@@ -93,16 +104,12 @@ export function startLife(container) {
                 ctx.ellipse(x - open / 2, y, open / 2 + 1, 3.2, -0.4, 0, TAU);
                 ctx.ellipse(x + open / 2, y, open / 2 + 1, 3.2, 0.4, 0, TAU);
                 ctx.fill();
-                ctx.globalAlpha = 1;
             } else {
-                const glow = 0.35 + 0.65 * Math.max(0, Math.sin(now * 1.6 + f.phase * 3));
-                const light = ctx.createRadialGradient(x, y, 0, x, y, 9);
-                light.addColorStop(0, `rgba(255, 240, 150, ${0.9 * glow})`);
-                light.addColorStop(1, 'rgba(255, 240, 150, 0)');
-                ctx.fillStyle = light;
-                ctx.fillRect(x - 9, y - 9, 18, 18);
+                ctx.globalAlpha = 0.35 + 0.65 * Math.max(0, Math.sin(now * 1.6 + f.phase * 3));
+                ctx.drawImage(glow, x - GLOW, y - GLOW, GLOW * 2, GLOW * 2);
             }
         }
+        ctx.globalAlpha = 1;
     }
 
     const empty = () => resting && !sky.rain && !sky.snow;
@@ -112,6 +119,7 @@ export function startLife(container) {
         frame = requestAnimationFrame(tick);
         if (topScreenLately()) return; // a screen lies over the map: nobody sees the sky
         const now = ms / 1000;
+        if (!sky.rain && ms - last * 1000 < GAP) return;
         const dt = Math.min(0.1, now - last || 0.016);
         last = now;
         ctx.clearRect(0, 0, width, height);

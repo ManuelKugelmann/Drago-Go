@@ -157,6 +157,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     let skyNow = FAIR; // the weather over the map
     const outside = () => ({ time: $('.map-screen').dataset.daytime, weather: skyNow });
     const shown = new Map(), THROWN_NEAR = 26, SMELLS_IT = 2; // px beside a dragon where a berry still reaches it; it comes from so many times as far as the child reaches
+    let foodShown = null;
     loadThings().then(() => { if (foodShown !== null) showFood(foodShown); }); // the basket, and the berry a child takes out of it
 
     /** The cave and the garden gate next to the player; set once the map exists. */
@@ -200,7 +201,6 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     });
 
     /** The berry basket in the corner: fuller the more berries there are, with the number on a wooden tag. */
-    let foodShown = null;
     function showFood(count) {
         const el = $('.map-food');
         el.querySelector('.camp-icon').innerHTML = basketPicture(count);
