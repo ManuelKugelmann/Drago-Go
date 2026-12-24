@@ -162,7 +162,7 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
         layStones();
         // the writing of this board in one size that fits every stone; what fits at no size stays away
         grid.style.removeProperty('--stone-size');
-        const measure = measureStones(buttons[0]);
+        const measure = measureStones(buttons[0], board);
         board = fitted(board, measure.fits);
         const size = measure.size(board);
         if (size) grid.style.setProperty('--stone-size', `${size}px`);

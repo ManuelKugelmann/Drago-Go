@@ -123,6 +123,8 @@
 
 .photo-controls .photo-shutter {
     grid-column: 2;
+    display: grid;
+    place-content: center;
     width: 72px;
     height: 72px;
     min-height: 72px;
