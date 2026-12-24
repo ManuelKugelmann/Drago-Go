@@ -15,8 +15,8 @@ export const snoutSpots = (look) => snoutOf(look).side.map((spot) => ({ at: 'sno
 
 /** Between nose and mouth of a face that looks at the child, a head as of ahead.js. -> [x, y, how far it is from eye to eye] */
 export function muzzleOf({ piece: [left, top, side], mouth: [from, to, a, b, c, d], eyes: [[x1, y1], [x2, y2]] }) {
-    const t = (from + to) / 2, lips = top + side * (a + b * t + c * t * t + d * t ** 3);
-    return [left + side * t, ((y1 + y2) / 2 + 2 * lips) / 3, Math.hypot(x2 - x1, y2 - y1)];
+    const t = 0.5, lips = top + side * (a + b * t + c * t * t + d * t ** 3); // t: 0 at the left end of the mouth, 1 at the right one
+    return [left + side * (from + to) / 2, ((y1 + y2) / 2 + 2 * lips) / 3, Math.hypot(x2 - x1, y2 - y1)];
 }
 
 /** -> places for swell() (body.js) in that head */

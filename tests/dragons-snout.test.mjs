@@ -20,6 +20,14 @@ test('the muzzle lies between the eyes and the chin', () => {
     }
 });
 
+test('the height of the lips is read in the middle of the mouth, wherever the mouth lies in its piece', () => {
+    const eyes = [[0.4, 0], [0.6, 0]], line = [0.5, 0.2, 0, 0, 0.1]; // y = 0.5 + 0.2 t
+    for (const ends of [[0.1, 0.3], [0.4, 0.6], [0.6, 1]]) {
+        const [x, y] = muzzleOf({ piece: [0, 0, 1], mouth: [...ends, ...line], eyes });
+        assert.ok(Math.abs(x - (ends[0] + ends[1]) / 2) < 1e-9 && Math.abs(y - 0.4) < 1e-9, `${ends}: ${[x, y]}`);
+    }
+});
+
 test('a face that looks at the child changes at the muzzle and keeps its eyes', () => {
     for (const snout of names) for (const head of heads) {
         const places = placesOnMuzzle({ snout }, head), [x, y, unit] = muzzleOf(head);
