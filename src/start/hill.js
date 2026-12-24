@@ -18,7 +18,6 @@ const GAP = 30; // ms from picture to picture at least: it moves slowly
 const ON_PURPOSE = 0.8; // a screen with 72 or 75 pictures a second shows every third one then, 42 ms apart: the judge of slow devices is told less
 const LEAN = 0.08, RISE = 0.05, SWAY = 0.02, SWAY_SECONDS = 14; // how far the eye moves to a side (and up), as a share of what the screen shows
 const WIDEST = 2.6; // a wider window does not make the eye move farther, world units
-const SIDES = 0.25; // so much of the painting goes on past its edges
 
 /** screen: the start screen. art, top: of data/hills.js. dragon: the element the dragon stands in; things: what else stands on the hill. -> { rest(on) }: nothing moves while something else needs the phone; null where it cannot be shown. It goes with its screen */
 export async function createHill(screen, { art, top, dragon, things }) {
@@ -39,7 +38,7 @@ export async function createHill(screen, { art, top, dragon, things }) {
         if (!stage || !width || !height) return;
         const first = !hung;
         hung = windowOn(numbers, top / 100, width, height);
-        if (first) hangBody(stage, numbers, pictures, { hung: hung.hung, eye: EYE, sides: SIDES, below: 0.1 });
+        if (first) hangBody(stage, numbers, pictures, { hung: hung.hung, eye: EYE });
         for (const one of standing) one.style.translate = '';
         const { left, top: above } = canvas.getBoundingClientRect(), floor = parseFloat(dragon.style.getPropertyValue('--dragon-floor')) / 100 || 0.91;
         stands = standing.map((one) => {
@@ -69,8 +68,8 @@ export async function createHill(screen, { art, top, dragon, things }) {
         const seconds = pacer.due(now, GAP);
         if (seconds === null) return undefined;
         begun ||= now;
-        const { window, unit } = hung, wide = Math.min(WIDEST, window.right - window.left);
-        const aside = wide * (LEAN * lean.at(seconds) + SWAY * Math.sin(((now - begun) / 1000 / SWAY_SECONDS) * Math.PI * 2)), above = wide * RISE * lean.up();
+        const { window, unit, room } = hung, wide = Math.min(WIDEST, window.right - window.left), most = Math.min(1, room.aside / (wide * (LEAN + SWAY)));
+        const aside = most * wide * (LEAN * lean.at(seconds) + SWAY * Math.sin(((now - begun) / 1000 / SWAY_SECONDS) * Math.PI * 2)), above = Math.max(-room.down, Math.min(room.up, wide * RISE * lean.up()));
         if (drawnFor !== null && Math.hypot(aside - drawnFor[0], above - drawnFor[1]) < unit * 0.2) { before = null; return GAP; } // less than anybody sees
         // only from picture to picture; what is found out here says nothing about the scenes, so their step of detail stays
         if (before !== null && pace.add((now - before) * ON_PURPOSE)) return leave();

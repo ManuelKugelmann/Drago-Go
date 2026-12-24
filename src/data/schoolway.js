@@ -14,8 +14,17 @@ export const STONE = { dark: [0.62, 0.6, 0.62], bright: [1.66, 1.6, 1.48] };
 /** Where the sun stands, how deep the painted forms of grass and stone are, and how much they shine (scene3d/stage.js). */
 export const FORMS = { sun: [-0.45, 0.6, 0.66], deep: 3, sheen: 0.04, gloss: 12 };
 
-/** Far behind the crest hangs the upper part of the painted meadow. */
-export const FAR = { art: 'encounter-meadow', z: -42, part: [0, 0, 1, 0.4], tall: 21, foot: -1.5 };
+/** Far behind the crest hangs the upper part (down to this share) of the painted meadow: the first of these paintings that is wide enough for the window. wide: against its height. */
+export const FAR = { paintings: [{ art: 'encounter-meadow', wide: 768 / 1344 }, { art: 'deep/meadow-wide-behind', wide: 2048 / 1344 }], z: -42, part: 0.4, tall: 21, foot: -1.5 };
+
+/** How far the eye moves to a side where the window shows `wide` units. */
+export const leanOn = (wide) => LEAN * Math.min(5, wide);
+/** wide: units that the window shows. -> { art, wide, tall }: which painting, and how large it hangs, so that its edge is never seen; where none is wide enough the last one is hung larger. */
+export function farFor(wide) {
+    const { paintings, part, tall, z } = FAR, away = (EYE[2] - z) / EYE[2], covers = 1.01 * (wide * away + 2 * leanOn(wide) * (away - 1)), long = (one) => (tall / part) * one.wide;
+    const one = paintings.find((each) => long(each) >= covers) ?? paintings.at(-1), more = Math.max(1, covers / long(one));
+    return { art: one.art, wide: long(one) * more, tall: tall * more };
+}
 
 /** What grows there. x of its foot; z of it, or on: a share of the way from the child's feet to the crest; height. */
 export const PLANTS = [

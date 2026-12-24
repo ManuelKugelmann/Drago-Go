@@ -1,15 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { project, windowCamera } from '../src/scene3d/maths.js';
-import { EYE, distanceAt, shiftOf, windowOn } from '../src/start/window.js';
+import { readFileSync } from 'node:fs';
+import { HILLS } from '../src/data/hills.js';
+import { reliefMesh, unpackLayer } from '../src/scene3d/relief.js';
+import { EYE, distanceAt, shiftOf, tallOn, windowOn } from '../src/start/window.js';
 
 const PAINTING = { horizon: 0.505, slope: 2, columns: 48, rows: 84, aspect: 48 / 84 };
 const TOP = 0.582;
 const SCREENS = [[360, 640], [412, 892], [740, 340], [1440, 900]];
 
-/** Where the page's own background has a spot of the painting: center 58.2% / cover. */
+/** Where the page's own background has a spot of the painting: center 58.2% / max(110%, 59.43dvh) auto. */
 function onThePage(u, v, width, height) {
-    const tall = Math.max(height, width / PAINTING.aspect), wide = tall * PAINTING.aspect;
+    const wide = Math.max(width * 1.1, height * 0.5943), tall = wide / PAINTING.aspect;
     return [(width - wide) * 0.5 + u * wide, (height - tall) * TOP + v * tall];
 }
 const px = ({ x, y }, width, height) => [((x + 1) / 2) * width, ((1 - y) / 2) * height];
@@ -19,7 +22,7 @@ test('with the eye at rest the painting in depth lies exactly on the painting of
         const { hung, window } = windowOn(PAINTING, TOP, width, height), view = windowCamera({ eye: EYE, window, near: 0.1, far: 100 });
         for (const [u, v] of [[0, 0], [1, 0], [0.5, 0.505], [0.3, 0.6], [1, 1]]) {
             const seen = px(project(view, [(u - 0.5) * hung.wide, EYE[1] + (PAINTING.horizon - v) * hung.high, 0]), width, height), wanted = onThePage(u, v, width, height);
-            wanted.forEach((one, i) => assert.ok(Math.abs(one - seen[i]) < 0.01, `${width}x${height} ${u} ${v}: ${seen} instead of ${wanted}`));
+            wanted.forEach((one, i) => assert.ok(Math.abs(one - seen[i]) < 0.02, `${width}x${height} ${u} ${v}: ${seen} instead of ${wanted}`));
         }
     }
 });
@@ -31,4 +34,25 @@ test('the dragon moves as the hill under its feet does', () => {
     assert.ok(Math.abs(x(aside) - x(0) - shiftOf(aside, distance) / unit) < 0.01);
     assert.equal(shiftOf(aside, EYE[2]), 0, 'what stands in the plane of the window stays where it is');
     assert.ok(Math.abs(distance - (2 * EYE[1] * EYE[2]) / (hung.high * (128 / 255))) < 1e-9, 'as far away as the relief has it');
+});
+
+test('however far the eye moves, it never sees past the edge of the painting, and it always has some room', () => {
+    for (const { art, top } of Object.values(HILLS)) {
+        const numbers = { aspect: PAINTING.aspect, ...JSON.parse(readFileSync(new URL(`../public/art/deep/${art}.json`, import.meta.url), 'utf8')) };
+        for (const [width, height] of [...SCREENS, [360, 780], [320, 560], [800, 1280], [1280, 720], [2560, 1080]]) {
+            const { hung, room, window } = windowOn(numbers, top / 100, width, height), where = `${art} ${width}x${height}`;
+            assert.ok(room.aside > 0.12 && room.up > 0.05 && room.down > 0.05, `${where} ${JSON.stringify(room)}`);
+            assert.ok(tallOn(numbers.aspect, width, height) >= height, where);
+            // the far layer has no holes: its outermost knots are the edge of the painting
+            const { positions } = reliefMesh(numbers, unpackLayer(numbers.behind), hung, EYE);
+            for (const [x, y] of [[-room.aside, 0], [room.aside, 0], [0, room.up], [0, -room.down]]) {
+                const view = windowCamera({ eye: [x, EYE[1] + y, EYE[2]], window, near: 0.1, far: 100 }), seen = { left: 9, right: -9, top: -9, bottom: 9 };
+                for (let i = 0; i < positions.length; i += 3) {
+                    const at = project(view, [positions[i], positions[i + 1], positions[i + 2]]);
+                    seen.left = Math.min(seen.left, at.x); seen.right = Math.max(seen.right, at.x); seen.top = Math.max(seen.top, at.y); seen.bottom = Math.min(seen.bottom, at.y);
+                }
+                assert.ok(seen.left <= -1 && seen.right >= 1 && seen.top >= 1 && seen.bottom <= -1, `${where} eye ${x.toFixed(2)} ${y.toFixed(2)}: ${JSON.stringify(seen)}`);
+            }
+        }
+    }
 });

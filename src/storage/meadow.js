@@ -2,7 +2,7 @@
 // world. The eye only moves a little to the sides, so near things pass far ones. What it holds: src/data/schoolway.js.
 import { artPath } from '../art.js';
 import { calm } from '../calm.js';
-import { EYE, FAR, FORMS, GRASS, HILL, LEAN, PLANTS, STONE, TALL, TRODDEN, TUFTS } from '../data/schoolway.js';
+import { EYE, FAR, FORMS, GRASS, HILL, PLANTS, STONE, TALL, TRODDEN, TUFTS, farFor, leanOn } from '../data/schoolway.js';
 import { createLean } from '../encounter/lean.js';
 import { hopAt } from '../encounter/way.js';
 import { fitted } from '../scene3d/fitted.js';
@@ -61,7 +61,8 @@ function softSpot() {
  * }
  */
 export async function createMeadow(canvas, { column, lost }) {
-    const names = [...new Set([FAR.art, ...PLANTS.map((plant) => plant.art), 'map/ground/meadow', 'map/ground/gravel', 'encounter/grass', 'encounter/flowers'])];
+    const farHere = farFor((TALL.high.top - TALL.high.bottom) * (canvas.clientWidth / Math.max(1, canvas.clientHeight))).art;
+    const names = [...new Set([farHere, ...PLANTS.map((plant) => plant.art), 'map/ground/meadow', 'map/ground/gravel', 'encounter/grass', 'encounter/flowers'])];
     const pictures = new Map(await Promise.all(names.map(async (name) => [name, await unpacked(artPath(name)).catch(() => null)])));
     const missing = [...pictures.values()].some((picture) => !picture);
     let stage = null;
@@ -88,18 +89,25 @@ export async function createMeadow(canvas, { column, lost }) {
         seen = { left: -middle, right: wide / unitPx - middle, top, bottom };
         const reach = Math.max(-seen.left, seen.right) * 2.2 + 2;
         stage.mesh('ground', groundMesh(height, { left: -reach, right: reach, near: 4.5, far: HILL.crest - 6, paint: grass }), pictures.get('map/ground/meadow'));
-        // the sky and the hills far away go on to the sides as their own mirror image
-        const { z, tall: farTall, foot, part: [u0, v0, u1, v1] } = FAR, [w, h] = sizeOf(pictures.get(FAR.art)), farWide = farTall * ((w * (u1 - u0)) / (h * (v1 - v0))), sides = Math.ceil((reach * 4) / farWide);
-        for (let i = -sides; i <= sides; i++) {
-            const left = (i - 0.5) * farWide, right = left + farWide, flip = Math.abs(i) % 2;
-            stage.panel(`far${i}`, [[left, foot, z], [right, foot, z], [left, foot + farTall, z], [right, foot + farTall, z]], pictures.get(FAR.art), flip ? [u1, v0, u0, v1] : [u0, v0, u1, v1]);
-        }
+        layFar();
         PLANTS.forEach((plant, i) => sheet(`plant${i}`, plant));
         TUFTS.forEach(([across, down], i) => {
             const place = placeAt(part.left + across * part.width, part.top + (down - 0.23) / 0.77 * part.height);
             if (place) sheet(`tuft${i}`, { art: i % 3 ? 'encounter/grass' : 'encounter/flowers', x: place[0], z: place[2], height: i % 3 ? 0.42 : 0.5 });
         });
         if (listed) layStones();
+    }
+
+    // the sky and the hills far away: in the middle of the window, a wide window gets a wide painting
+    async function layFar() {
+        const { z, foot, part } = FAR, middle = (seen.left + seen.right) / 2 / enlarge(z), { art, wide, tall: high } = farFor(seen.right - seen.left), left = middle - wide / 2, right = middle + wide / 2;
+        if (!pictures.has(art)) { // the window has become wide
+            const picture = await unpacked(artPath(art)).catch(() => null);
+            if (!stage || !picture || pictures.has(art)) return letGo(picture);
+            pictures.set(art, picture);
+            return layFar();
+        }
+        stage.panel('far', [[left, foot, z], [right, foot, z], [left, foot + high, z], [right, foot + high, z]], pictures.get(art), [0, 0, 1, part]);
     }
 
     function layStones() {
@@ -163,7 +171,7 @@ export async function createMeadow(canvas, { column, lost }) {
                 tall = walk.tall[0] + (walk.tall[1] - walk.tall[0]) * t;
                 if (t === 1) { walk.done(); walk = null; }
             }
-            const aside = lean.at(gap) * LEAN * Math.min(5, seen.right - seen.left), live = dragon?.();
+            const aside = lean.at(gap) * leanOn(seen.right - seen.left), live = dragon?.();
             if (live?.width && at) {
                 const high = tall / FIGURE;
                 stage.sheet('dragon', { at, width: high * LIVE_ASPECT, height: high, below, picture: live, onTop: true });
