@@ -3,7 +3,7 @@
 const vertex = (outline) => `
 #include <common>
 #include <skinning_pars_vertex>
-attribute float rough;
+attribute float rough; // how much of its skin shows, -1: a painted card, cut out by the alpha of its painting
 uniform vec2 size;
 uniform float line;
 varying vec2 vUv;
@@ -11,6 +11,7 @@ varying vec3 vN, vAt, vP;
 varying float vRough;
 void main() {
     vUv = uv; vAt = position; vRough = rough;
+    ${outline ? 'if (rough < 0.) { gl_Position = vec4(2., 2., 2., 1.); return; } // a card has its line painted on' : ''}
     vec3 objectNormal = normal, transformed = position;
     #include <skinbase_vertex>
     #include <skinnormal_vertex>
@@ -50,9 +51,9 @@ vec4 eyeAt(vec3 skin) {
     c = mix(c, iris, soft(h - 1.));
     c = mix(c, vec3(1.), soft(length((p - look - vec2(-.24, .40)) / vec2(.24, .27)) - 1.));
     c = mix(c, vec3(1.), .75 * soft(length((p - look - vec2(.26, -.42)) / vec2(.11, .12)) - 1.));
-    float thick = mix(.10, .21, smoothstep(-.9, .8, p.x));
+    float thick = mix(.10, .21, smoothstep(-.9, .7, p.x)) * (1. - .75 * smoothstep(.75, 1.08, p.x));
     float lash = soft(max(abs(p.y - lid - .04) - thick * (1. - .35 * shut), abs(p.x) - 1. - .10 * smoothstep(0., 1., p.x)));
-    float flick = soft(length((p - vec2(1.02, mix(.24, -.30, shut))) * mat2(.86, .5, -.5, .86) / vec2(.26, .085)) - 1.);
+    float flick = soft(length((p - vec2(1.0, mix(.16, -.30, shut))) * mat2(.86, .5, -.5, .86) / vec2(.26, .085)) - 1.);
     float under = soft(max(abs(p.y - low) - .035, abs(p.x) - .86)), fold = soft(max(abs(p.y - top - .40 + .10 * p.x * p.x) - .025, abs(p.x) - .62));
     vec3 ink = vec3(.11, .09, .13);
     c = mix(c, mix(skin * .55, ink, .35), under * (1. - open) * .8);
@@ -107,26 +108,30 @@ varying vec3 vN, vAt, vP;
 varying float vRough;
 ${EYE}${MOUTH}${SKIN}
 void main() {
-    vec3 c = texture2D(map, vUv).rgb, n = normalize(vN);
-    vec4 eye = eyeAt(c), mouth = mouthAt();
-    if (skinDeep > 0.) {
+    vec4 paint = texture2D(map, vUv);
+    vec3 c = paint.rgb, n = normalize(vN);
+    bool card = vRough < -.5;
+    vec4 eye = card ? vec4(0.) : eyeAt(c), mouth = card ? vec4(0.) : mouthAt();
+    float there = card ? clamp((paint.a - .5) / max(fwidth(paint.a), 1e-3) + .5, 0., 1.) : 1.;
+    if (there < .02) discard;
+    if (skinDeep > 0. && !card) {
         float h = skinAt(normalize(cross(dFdx(vAt), dFdy(vAt)))), k = vRough * skinDeep * mix(1., .30, smoothstep(-.06, .06, c.r - c.b)); // weak on the warm belly
         n = bent(n, h * k * .016);
         c = mix(c, c * c * (1.7 - .7 * c), clamp((.5 - h) * 2.2 * k, 0., .75)) * (1. + max(h - .55, 0.) * .22 * k);
     }
     float lit = smoothstep(.18, .72, dot(n, sun) * .5 + .5), low = mix(.88, 1., smoothstep(0., .45, vP.y));
     c = mix(c, mouth.rgb, mouth.a) * mix(cool, warm, lit) * low;
-    gl_FragColor = vec4(mix(c, eye.rgb, eye.a), 1.);
+    gl_FragColor = vec4(mix(c, eye.rgb, eye.a), 1.) * there;
 }`,
 };
 
-/** Its contour, in a deep tone of what is painted there. */
+/** Its contour, in a deep tone of what is painted there, near to ink. */
 export const OUTLINE = {
     vertexShader: vertex(true),
     fragmentShader: `
 uniform sampler2D map;
 varying vec2 vUv;
-void main() { vec3 c = texture2D(map, vUv).rgb; gl_FragColor = vec4(c * c * .42, 1.); }`,
+void main() { vec3 c = texture2D(map, vUv).rgb; gl_FragColor = vec4(mix(c * c * .42, vec3(.06, .06, .13), .5), 1.); }`,
 };
 
 export const SHADOW = {

@@ -1,5 +1,5 @@
 // A dragon as a 3D form with its painting laid on, in a three.js scene. On trial: only the page src/dev/form.js shows it.
-import { BackSide, Bone, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Matrix4, Mesh, NoColorSpace, PlaneGeometry, RepeatWrapping, ShaderMaterial, Skeleton, SkinnedMesh, TextureLoader, Vector2, Vector3, Vector4 } from 'three';
+import { BackSide, Bone, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Matrix4, Mesh, NoColorSpace, PlaneGeometry, RepeatWrapping, ShaderMaterial, Skeleton, SkinnedMesh, Texture, Vector2, Vector3, Vector4 } from 'three';
 import { poseOf } from './poses.js';
 import { bonesOf, surfaceOf } from './rig.js';
 import { BODY, OUTLINE, SHADOW } from './shade.js';
@@ -9,18 +9,25 @@ const EYE_SIZE = 0.042, SCALES = { kind: [1, 0, 0, 0], size: 3.4 };
 const JAW = -0.23, HEAD_BACK = 0.07; // turns when the mouth is wide open
 const LONG_TAIL = -0.8; // a tail tip farther back than this throws a longer shadow
 
-async function painting(file) {
-    const texture = await new TextureLoader().loadAsync(address(file));
-    texture.colorSpace = NoColorSpace;
-    texture.anisotropy = 4;
+async function fetched(file) {
+    const answer = await fetch(address(file));
+    if (!answer.ok) throw new Error(`${file}: ${answer.status}`);
+    return answer;
+}
+/** most: px of its side at the most, a weak device gets it smaller. */
+async function painting(file, most = Infinity) {
+    const plain = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, blob = await fetched(file).then((answer) => answer.blob());
+    let image = await createImageBitmap(blob, plain);
+    if (image.width > most) { image.close(); image = await createImageBitmap(blob, { ...plain, resizeWidth: most, resizeQuality: 'high' }); }
+    const texture = new Texture(image);
+    Object.assign(texture, { colorSpace: NoColorSpace, anisotropy: 4, flipY: false, needsUpdate: true });
+    texture.addEventListener('dispose', () => image.close());
     return texture;
 }
 
-/** name: of its files. What all dragons of this form share -> { rig, geometry, map, skins, dispose() } */
-export async function loadForm(name) {
-    const fetched = async (kind) => { const answer = await fetch(address(`${name}.${kind}`)); if (!answer.ok) throw new Error(`${name}.${kind}: ${answer.status}`); return answer; };
-    const [rig, raw, map, skins] = await Promise.all([fetched('json').then((answer) => answer.json()), fetched('bin').then((answer) => answer.arrayBuffer()), painting(`${name}.webp`), painting('skins.png')]);
-    map.flipY = false;
+/** name: of its files, most: px of its painting. What all dragons of this form share -> { rig, geometry, map, skins, dispose() } */
+export async function loadForm(name, most) {
+    const [rig, raw, map, skins] = await Promise.all([fetched(`${name}.json`).then((answer) => answer.json()), fetched(`${name}.bin`).then((answer) => answer.arrayBuffer()), painting(`${name}.webp`, most), painting('skins.png')]);
     skins.wrapS = skins.wrapT = RepeatWrapping;
     const surface = surfaceOf(rig, raw), geometry = new BufferGeometry();
     for (const [key, values, size] of [['position', surface.positions, 3], ['normal', surface.normals, 3], ['uv', surface.uvs, 2], ['skinIndex', surface.bones, 4], ['skinWeight', surface.weights, 4], ['rough', surface.rough, 1]]) geometry.setAttribute(key, new BufferAttribute(values, size));
@@ -43,7 +50,7 @@ export function createForm({ rig, geometry, map, skins }) {
         open: { value: 0 }, headAt: { value: new Vector2(...rig.head) }, lips: { value: rig.lips },
         skins: { value: skins }, skinKind: { value: new Vector4(...SCALES.kind) }, skinSize: { value: SCALES.size }, skinDeep: { value: 1 },
     };
-    const materials = [new ShaderMaterial({ ...OUTLINE, uniforms, side: BackSide }), new ShaderMaterial({ ...BODY, uniforms, side: DoubleSide }), new ShaderMaterial({ ...SHADOW, transparent: true, depthWrite: false })];
+    const materials = [new ShaderMaterial({ ...OUTLINE, uniforms, side: BackSide }), new ShaderMaterial({ ...BODY, uniforms, side: DoubleSide, alphaToCoverage: true }), new ShaderMaterial({ ...SHADOW, transparent: true, depthWrite: false })];
     body.updateMatrixWorld(true);
     const skeleton = new Skeleton(list.map(({ key }) => bones[key]));
     group.add(body, ...materials.slice(0, 2).map((material) => {
