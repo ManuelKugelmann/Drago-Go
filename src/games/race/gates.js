@@ -115,7 +115,10 @@ export function prepareBoards(gate, wide, tall, ratio) {
         ctx.fill();
         ctx.restore();
         shape();
-        ctx.fillStyle = '#fffaf0';
+        const paper = ctx.createLinearGradient(0, 0, 0, tall); // lit from above
+        paper.addColorStop(0, '#fffaf0');
+        paper.addColorStop(1, '#efe0c4');
+        ctx.fillStyle = paper;
         ctx.fill();
         ctx.save();
         ctx.clip();
@@ -127,7 +130,7 @@ export function prepareBoards(gate, wide, tall, ratio) {
         ctx.restore();
         shape();
         ctx.strokeStyle = dark;
-        ctx.lineWidth = 2.6;
+        ctx.lineWidth = 1.7;
         ctx.stroke();
         ctx.fillStyle = '#33211f';
         ctx.font = fontOf(size);
