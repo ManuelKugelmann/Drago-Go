@@ -3,13 +3,13 @@
 
 /**
  * ratio: pixels per CSS px at most; bodies: so far from the eye the trees have a body, metres (0: they are pictures); plants: how many of them are drawn;
- * relief: brush strokes stand out, walls show their age and houses have grass at their feet; life: birds and butterflies (rain and snow fall at every step); far: woods and villages behind the land;
+ * relief: brush strokes stand out, walls show their age and houses have grass at their feet; life: butterflies, fireflies and birds (rain and snow fall at every step); far: woods and villages behind the land;
  * strolls: dragons walk about and get new pictures while one looks; walk: pictures a second at most while the child walks (a finger on the view gets every one); never so few that the waiting itself counts as stutter (SLOW_FRAME_MS).
  */
 export const STEPS = [
     { ratio: 2, bodies: 400, plants: 1, relief: true, life: true, far: true, strolls: true, walk: Infinity },
     { ratio: 1.5, bodies: 300, plants: 1, relief: true, life: true, far: true, strolls: true, walk: Infinity },
-    { ratio: 1.25, bodies: 0, plants: 0.6, relief: false, life: false, far: true, strolls: true, walk: 30 },
+    { ratio: 1.25, bodies: 0, plants: 0.6, relief: false, life: true, far: true, strolls: true, walk: 30 },
     { ratio: 1, bodies: 0, plants: 0.3, relief: false, life: false, far: false, strolls: false, walk: 30 },
 ];
 

@@ -32,6 +32,7 @@ import { lightAt } from '../three/sun.js';
 import { eyeOf, firstLook, isFromAbove, overLand, pixelsPerMetre, sideways, turnTowards, uprightOf } from '../three/eye.js';
 import { createShelf } from './solid/shelf.js';
 import { createFigures } from './solid/figures.js';
+import { createFliers } from './solid/fliers.js';
 import { HEIGHTS_BY, creditLine } from './credit.js';
 import { createMarker } from './solid/marker.js';
 import { blobMaterial, figureMaterial, shared, skyMaterial } from './solid/materials.js';
@@ -48,7 +49,7 @@ const PATIENCE_MS = 12000;
 const ASK_AGAIN_MS = 9000, KEEP_AFTER_MS = 3000;
 /** Beyond this the numbers get coarse, and nobody walks there: the world is laid out anew around the new place. */
 const NEW_FRAME_M = 15000;
-/** While nothing but the dragons moves, a picture every so many ms is enough: twice the gap of the birds (life.js), so that both wake together. */
+/** While nothing but the dragons, the butterflies and the water moves, a picture every so many ms is enough. */
 const CALM_MS = 60;
 /** While a dragon walks in sight. */
 const WALK_MS = 30;
@@ -150,6 +151,8 @@ export function createView(container, { at, metres, on }) {
         return things && thingsUnder(things, ...frame.toXY(lat, lon));
     };
 
+    // where less movement is wanted nobody flutters about
+    const fliers = still ? null : createFliers(scene);
     // the child itself; how far it reaches is drawn with the ground
     const marker = createMarker(scene, touch);
 
@@ -253,7 +256,7 @@ export function createView(container, { at, metres, on }) {
         }
         return Promise.all(works);
     }
-    const prepared = Promise.all([prepare([...world.materials(), blobMaterial()]), prepare([sky.material, figureMaterial(null), ...marker.materials], true)])
+    const prepared = Promise.all([prepare([...world.materials(), blobMaterial(), ...fliers?.materials ?? []]), prepare([sky.material, figureMaterial(null), ...marker.materials], true)])
         .then(() => new Promise((go) => { renderer.initTexture(skins.texture); setTimeout(go); })) // 22 MB: not in one go with the first picture
         .catch((error) => console.warn(error));
 
@@ -320,17 +323,19 @@ export function createView(container, { at, metres, on }) {
         }
         marker.update(view.x, view.y, floor, deck, camera.position.distanceTo({ x: view.x, y: view.y, z: floor }), still ? null : seconds, Boolean(glide));
         figures.update(seconds, camera, above, width, height, (away) => pixelsPerMetre(away, VIEW.angle, height));
+        fliers?.update({ seconds, x: view.x, y: view.y, floor, daytime, weather, high: canvas.height });
         greet(now);
         renderer.render(scene, camera);
         shelf?.draw(renderer, { ...view, right }, now);
         return dirty ? 0 : rest;
     }, () => document.hidden || !width || topScreenLately());
 
-    function showStep({ ratio, bodies, plants, relief: worked, far, strolls, walk }) {
+    function showStep({ ratio, bodies, plants, relief: worked, far, strolls, walk, life }) {
         walkGap = 1000 / walk;
         shared.bodies.value = bodies;
         shared.worked.value = worked ? 1 : 0;
         world.thin(plants);
+        fliers?.show(life);
         if (!strolls) figures.rest();
         if (!far) { world.leaveFar(); land.postMessage({ near: true }); }
         renderer.setPixelRatio(ratioUpTo(ratio));

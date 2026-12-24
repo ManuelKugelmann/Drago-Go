@@ -1,16 +1,12 @@
-// Life on the map: birds cross the sky, butterflies flutter by day and fireflies glow in the evening (the shadows of
-// the clouds lie on the ground of the 3D scene), and rain and snow fall. Drawn on a canvas above the map; it never takes taps.
+// The time of day on the map screen, and the rain and the snow before the map: drawn on a canvas above it that takes no taps. In fair weather
+// the canvas is away and wakes nobody. Who flies over the land belongs to the 3D scene (view/solid/fliers.js).
 import { topScreenLately } from '../back.js';
 import { createLoop } from '../loop.js';
 import { drawDownpour } from './downpour.js';
 import { FAIR } from './weather.js';
 
-const TAU = Math.PI * 2;
-/** Birds, butterflies, fireflies and snow are drawn about 30 times a second: the browser puts the whole page together anew for every picture of this layer. Rain falls too fast for that. */
+/** Snow is drawn about 30 times a second: the browser puts the whole page together anew for every picture of this layer. Rain falls too fast for that. */
 const GAP = 30;
-/** A firefly reaches so far, px. */
-const GLOW = 9;
-const between = (a, b) => a + Math.random() * (b - a);
 
 /** 'day' | 'dusk' | 'night' for an hour of the day (0–23). Pure. */
 export function daytime(hour) {
@@ -19,127 +15,47 @@ export function daytime(hour) {
     return 'night';
 }
 
-/**
- * Starts the life layer inside container (the map screen). -> { weather(how it looks, weather.js), rest() }
- * rest(): a slow phone, no birds and butterflies any more; rain and snow still fall. With "reduce motion" set, nothing moves; the light of the time of
- * day is told in any case.
- */
+/** container: the map screen. -> { weather(how it looks, weather.js) }. With "reduce motion" set nothing falls; the time of day is told in any case. */
 export function startLife(container) {
-    let time = null;
-    const tellTime = () => { container.dataset.daytime = time = daytime(new Date().getHours()); }; // it gets dark while the child is out
+    const tellTime = () => { container.dataset.daytime = daytime(new Date().getHours()); }; // it gets dark while the child is out
     tellTime();
     setInterval(tellTime, 60_000);
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return { weather() {}, rest() {} };
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return { weather() {} };
 
     const canvas = document.createElement('canvas');
-    canvas.className = 'map-life';
+    canvas.className = 'map-downpour';
     container.append(canvas);
     const ctx = canvas.getContext('2d');
-    let width = 0, height = 0, last = 0, sky = FAIR, resting = false;
-    const glow = document.createElement('canvas'); // the light of a firefly, painted once
-
-    const flutter = Array.from({ length: time === 'day' ? 7 : 12 }, () => ({
-        x: Math.random(), y: Math.random(), phase: Math.random() * TAU, speed: between(0.5, 1.1), hue: Math.floor(between(0, 4))
-    }));
-    let flock = null;
-    let nextFlock = between(4, 12);
+    let width = 0, height = 0, last = 0, sky = FAIR;
 
     function resize() {
         const ratio = Math.min(window.devicePixelRatio || 1, 1.25); // small soft things: a sharper sheet over the whole screen only costs memory
         width = container.clientWidth;
         height = container.clientHeight;
-        canvas.width = Math.round(width * ratio);
-        canvas.height = Math.round(height * ratio);
+        const falls = !canvas.hidden;
+        canvas.width = falls ? Math.round(width * ratio) : 1;
+        canvas.height = falls ? Math.round(height * ratio) : 1;
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-        glow.width = glow.height = Math.ceil(GLOW * 2 * ratio);
-        const pen = glow.getContext('2d'), middle = glow.width / 2, light = pen.createRadialGradient(middle, middle, 0, middle, middle, middle);
-        light.addColorStop(0, 'rgba(255, 240, 150, 0.9)');
-        light.addColorStop(1, 'rgba(255, 240, 150, 0)');
-        pen.fillStyle = light;
-        pen.fillRect(0, 0, glow.width, glow.height);
     }
 
-    function drawFlock(dt, now) {
-        if (!flock) {
-            nextFlock -= dt;
-            if (nextFlock > 0) return;
-            const fromLeft = Math.random() < 0.5;
-            flock = { x: fromLeft ? -40 : width + 40, y: between(0.1, 0.6) * height, vx: (fromLeft ? 1 : -1) * between(45, 70), vy: between(-8, 8), birds: Math.floor(between(3, 7)) };
-        }
-        flock.x += flock.vx * dt;
-        flock.y += flock.vy * dt;
-        ctx.strokeStyle = time === 'night' ? 'rgba(230, 235, 255, 0.5)' : 'rgba(50, 45, 60, 0.7)';
-        ctx.lineWidth = 1.8;
-        ctx.lineCap = 'round';
-        const facing = Math.sign(flock.vx);
-        for (let i = 0; i < flock.birds; i++) {
-            // a loose V behind the leader
-            const row = Math.ceil(i / 2), side = i % 2 ? 1 : -1;
-            const x = flock.x - facing * row * 16, y = flock.y + side * row * 10;
-            const flap = Math.sin(now * 9 + i) * 4;
-            ctx.beginPath();
-            ctx.moveTo(x - 6, y - flap);
-            ctx.lineTo(x, y);
-            ctx.lineTo(x + 6, y - flap);
-            ctx.stroke();
-        }
-        if (flock.x < -140 || flock.x > width + 140) {
-            flock = null;
-            nextFlock = between(14, 34);
-        }
-    }
-
-    const WING = ['#ffffff', '#ffd76a', '#ff9ec0', '#a8d8ff'];
-
-    function drawFlutter(dt, now) {
-        for (const f of flutter) {
-            f.phase += dt * f.speed;
-            // a slow wandering loop around the home spot
-            const x = (f.x + Math.sin(f.phase * 0.7) * 0.05 + Math.sin(f.phase * 1.9) * 0.015) * width;
-            const y = (f.y + Math.cos(f.phase * 0.9) * 0.04 + Math.sin(f.phase * 2.3) * 0.012) * height;
-            if (time === 'day') {
-                const open = Math.abs(Math.sin(now * 14 + f.phase * 5)) * 4 + 1;
-                ctx.fillStyle = WING[f.hue];
-                ctx.globalAlpha = 0.9;
-                ctx.beginPath();
-                ctx.ellipse(x - open / 2, y, open / 2 + 1, 3.2, -0.4, 0, TAU);
-                ctx.ellipse(x + open / 2, y, open / 2 + 1, 3.2, 0.4, 0, TAU);
-                ctx.fill();
-            } else {
-                ctx.globalAlpha = 0.35 + 0.65 * Math.max(0, Math.sin(now * 1.6 + f.phase * 3));
-                ctx.drawImage(glow, x - GLOW, y - GLOW, GLOW * 2, GLOW * 2);
-            }
-        }
-        ctx.globalAlpha = 1;
-    }
-
-    const empty = () => resting && !sky.rain && !sky.snow;
-
-    const loop = createLoop((ms) => {
-        const now = ms / 1000;
-        if (!sky.rain && ms - last * 1000 < GAP) return 0;
-        const dt = Math.min(0.1, now - last || 0.016);
+    const loop = createLoop((now) => {
+        if (!sky.rain && now - last < GAP) return 0;
         last = now;
         ctx.clearRect(0, 0, width, height);
-        // in the wet and the cold they sit in the bushes
-        if (!resting && !sky.rain && !sky.snow && sky.white < 0.5 && sky.fog < 0.5) drawFlutter(dt, now);
-        if (!resting) drawFlock(dt, now);
-        drawDownpour(ctx, sky, now, width, height);
+        drawDownpour(ctx, sky, now / 1000, width, height);
         return sky.rain ? 0 : GAP;
     }, topScreenLately); // a screen lies over the map: nobody sees the sky
 
     function run() {
-        canvas.hidden = empty();
-        if (document.hidden || empty()) loop.stop(); else loop.start();
+        const falls = Boolean(sky.rain || sky.snow);
+        if (canvas.hidden === falls) { canvas.hidden = !falls; resize(); }
+        if (document.hidden || !falls) loop.stop(); else loop.start();
     }
 
+    canvas.hidden = true;
     new ResizeObserver(resize).observe(container);
     document.addEventListener('visibilitychange', run);
     resize();
     run();
-
-    return {
-        weather(next) { sky = next; run(); },
-        rest() { resting = true; run(); }
-    };
+    return { weather(next) { sky = next; run(); } };
 }

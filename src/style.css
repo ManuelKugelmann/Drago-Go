@@ -190,8 +190,8 @@ body:has(> [role='dialog']) > .update-now { display: none; }
 /* a new version is there while the child plays (update.js) */
 .update-now { position: fixed; z-index: 5; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); transform: translateX(-50%); min-height: 48px; padding: 8px 18px; font-size: 15px; white-space: nowrap; }
 
-/* Birds, butterflies, fireflies: above the map, below the markers' taps. */
-.map-life {
+/* Rain and snow: above the map, below the markers' taps. */
+.map-downpour {
     position: absolute;
     inset: 0;
     width: 100%;
