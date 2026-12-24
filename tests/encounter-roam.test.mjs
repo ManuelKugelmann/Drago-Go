@@ -128,8 +128,8 @@ test('the flat painting covers every screen, with its ground under the feet', ()
 });
 
 test('whatever stands in a meeting place has a picture and exactly one way to say where it stands', () => {
-    for (const [place, { hides, cards, flat }] of Object.entries(PLACES)) {
-        for (const card of [...hides, ...cards, ...flat]) {
+    for (const [place, { hides, cards, flat, stones = [] }] of Object.entries(PLACES)) {
+        for (const card of [...hides, ...cards, ...flat, ...stones]) {
             assert.ok(existsSync(new URL(`../public/art/${card.art}.webp`, import.meta.url)), `${place}: ${card.art}`);
             assert.equal(['x', 'side', 'seam'].filter((key) => key in card).length, 1, `${place}: ${card.art}`);
             for (const key of ['side', 'seam']) if (key in card) assert.equal(Math.abs(card[key]), 1, `${place}: ${card.art}`);
