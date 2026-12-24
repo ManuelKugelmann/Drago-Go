@@ -13,19 +13,23 @@
 .nests-ground .rim { fill: #3a2418; stroke: #3a2418; stroke-width: 11; }
 .nests-ground .twigs { fill: none; stroke: #b5854f; stroke-width: 6; stroke-dasharray: 26 5 15 4; }
 .nests-ground .moss { stroke: none; }
-.nests-ground .chosen .twigs { stroke: #ffd66b; stroke-dasharray: none; stroke-width: 8; }
-.nests-ground .right .twigs { stroke: #8ee08f; stroke-dasharray: none; }
-.nests-ground .wrong .twigs { stroke: #ff9d5c; stroke-dasharray: 12 8; stroke-width: 8; }
+.nests-ground .hollow { fill: rgb(58 36 24 / 0.2); }
+.nests-ground g { isolation: isolate; }
+.nests-ground .tint { mix-blend-mode: color; opacity: 0.6; } /* moss, straw, feathers: neighbours differ in colour */
+.nests-ground .mark { fill: none; stroke: none; stroke-width: 6; }
+.nests-ground .chosen .mark { stroke: #ffd66b; }
+.nests-ground .right .mark { stroke: #8ee08f; }
+.nests-ground .wrong .mark { stroke: #ff9d5c; stroke-dasharray: 12 8; }
 
 .nests-cells { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--size), 1fr); --cell: calc(100cqw / var(--size)); }
 .game .nests-cells button { position: relative; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: calc(var(--cell) * 0.24); background: none; color: var(--ink); }
-.nests-cells span { position: absolute; z-index: 1; left: 14%; top: 11%; display: flex; align-items: center; gap: 0.2em; font-size: max(calc(var(--cell) * 0.235), min(10.5px, calc(var(--cell) * 0.28))); font-weight: 800; line-height: 1; }
+.nests-cells span { position: absolute; z-index: 1; left: 17%; top: 13%; text-shadow: 0 0 2px #fff3d6, 0 0 5px rgb(255 243 214 / 0.9), 0 1px 0 rgb(255 243 214 / 0.8); display: flex; align-items: center; gap: 0.2em; font-size: max(calc(var(--cell) * 0.235), min(10.5px, calc(var(--cell) * 0.28))); font-weight: 800; line-height: 1; }
 .nests-cells i { height: 0.8em; font-style: normal; font-size: 1.35em; line-height: 0.75; }
 
 /* an egg */
 .nests-cells b, .nests-eggs b { display: grid; place-items: center; border: 2.5px solid #3a2418; border-radius: 50% / 58% 58% 42% 42%; background: radial-gradient(circle at 36% 30%, #fffdf3, #f7e6c3 62%, #e2c48f); color: #2d1a0e; font-weight: 800; line-height: 1; }
 .nests-cells b { position: absolute; left: 27%; top: 37%; width: 48%; height: 53%; padding-top: 3%; font-size: calc(var(--cell) * 0.29); }
-.nests-cells b:empty { border: 2.5px dashed rgb(58 36 24 / 0.4); background: rgb(58 36 24 / 0.12); }
+.nests-cells b:empty { border-color: transparent; background: none; } /* the hollow in the moss shows where an egg is missing */
 
 /* eggs that lie there from the start (or came as a tip) have speckles */
 .nests-cells .fixed b { background: radial-gradient(circle at 26% 66%, #a98a5c 6%, transparent 8%), radial-gradient(circle at 74% 34%, #a98a5c 5%, transparent 7%), radial-gradient(circle at 66% 78%, #a98a5c 6%, transparent 8%), radial-gradient(circle at 36% 30%, #f3e6cb, #dfc594 62%, #c8a66f); }
@@ -62,4 +66,9 @@
     .nests-rule, .nests-why { font-size: 15px; }
     .nests-why { min-height: 2.5em; }
     .game .nests-foot button { min-height: 48px; }
+}
+
+/* beside the board a small phone leaves the bubble little more than 100 px: four lines have to do */
+@media (min-width: 560px) and (max-width: 680px) and (max-height: 480px) {
+    .game:has(.game-stage:not([hidden]) .nests) .game-say { padding: 3px 4px; font-size: 14px; line-height: 1.2; text-wrap: pretty; }
 }
