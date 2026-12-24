@@ -1,5 +1,6 @@
 // The hollow world the dragons live in as a scene in real depth: the painted rock on its own relief, behind each opening a piece of the cavern, before it the dragons that
 // live there or the stones that shut it, what grows beside it, and small lights at the walkways. Every thing has its place in space; which covers which follows from that.
+import { hangInDepth } from '../../ambient/deep.js';
 import { artPath, numbersPath } from '../../art.js';
 import { HOLLOW } from '../../data/hollow.js';
 import { GROWS, HEAPS, PLANTS } from '../../data/ledges.js';
@@ -60,7 +61,7 @@ export async function createHollowScene(canvas) {
     if (!stage) { onScreen.leave(); return null; }
     const pictures = new Map(), shines = new Map(), dark = plain(DARK), shade = shadow();
     const picture = async (name) => { if (!pictures.has(name)) pictures.set(name, await loadPicture(name)); return pictures.get(name); };
-    let numbers = null, world = null, hung = null, coming = null, relief = null, openings = [], living = [], lights = [];
+    let ambient = null, numbers = null, world = null, hung = null, coming = null, relief = null, openings = [], living = [], lights = [];
 
     function hang(next) {
         numbers = next;
@@ -75,6 +76,8 @@ export async function createHollowScene(canvas) {
         hung = rock;
         world = one;
         relief = { ...net, far };
+        const [wide, tall] = one.unit, { away: eye } = one;
+        ambient = hangInDepth(stage, `deep/${one.picture}`, { pointAt: (x, y, away) => [((x - 0.5) * wide * away) / eye, ((0.5 - y) * tall * away) / eye, eye - away], across: wide / eye });
         const every = Math.max(1, one.lanterns.length / LIGHT.most);
         lights = Array.from({ length: Math.min(LIGHT.most, one.lanterns.length) }, (_, i) => one.lanterns[Math.floor(i * every)]);
         await Promise.all([furnish(), plant()]);
@@ -143,6 +146,7 @@ export async function createHollowScene(canvas) {
             onScreen.fit();
             const { eye, window } = eyeOn(numbers, camera, aside, canvas.clientWidth, canvas.clientHeight);
             stand(seconds, still);
+            ambient(still ? null : seconds);
             stage.look(windowCamera({ eye, window, near: 200, far: 5000 }));
             stage.draw();
         },

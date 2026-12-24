@@ -72,6 +72,12 @@ export const AMBIENT = {
         { ...LAMP, at: [[0.3, 0.583]], size: 0.24 },
         { ...FLY, at: [[0.16, 0.74], [0.84, 0.72], [0.3, 0.86], [0.12, 0.68]], away: 6 },
     ],
+    // the main cavern of the home: before the caverns of fire, ice and forest
+    'deep/home': [
+        { kind: 'spark', at: [[0.17, 0.85], [0.25, 0.86], [0.3, 0.85], [0.13, 0.84]], way: [0.015, -0.1], every: 3, takes: 2.7, size: 0.014, away: 1110 },
+        { kind: 'flake', at: [[0.2, 0.1], [0.3, 0.09], [0.36, 0.11], [0.25, 0.1]], way: [0.012, 0.115], every: 4.2, takes: 3.9, size: 0.006, away: 1260 },
+        { ...FLY, at: [[0.12, 0.63], [0.22, 0.62], [0.28, 0.6], [0.7, 0.62]], way: [0.03, -0.03], size: 0.02, away: 1120 },
+    ],
     // the caverns of the home, from inside
     'cave-fire': [
         { ...LAMP, at: [[0.5, 0.42]], size: 0.5 },

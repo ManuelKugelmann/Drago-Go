@@ -17,7 +17,7 @@ const drawn = (kind, cell, tint) => {
 };
 
 /** stage: scene3d/stage.js. name: of the painting. pointAt(x, y, away) -> the point of the world that is seen there in the painting, so far from its painter's eye.
- *  depth(x, y) -> how far what is painted there is. across: units that the painting is wide, one unit away. -> draw(seconds); null: none of them is seen */
+ *  depth(x, y) -> how far what is painted there is; not needed where every line has its `away`. across: units that the painting is wide, one unit away. -> draw(seconds); null: none of them is seen */
 export function hangInDepth(stage, name, { pointAt, depth, across }) {
     if (detail('scene') >= LAST_DETAIL) return () => {};
     const things = (AMBIENT[name] ?? []).map((thing, i) => ({
