@@ -88,7 +88,7 @@ test('the net is the same as when every corner of every piece is worked out by i
 });
 
 test('every place in depth has its pictures and numbers that fit', () => {
-    const folder = new URL('../public/art/deep/', import.meta.url), places = readdirSync(folder).filter((name) => name.endsWith('.json') && name !== `${HOLLOW.picture}.json`).map((name) => name.slice(0, -5));
+    const folder = new URL('../public/art/deep/', import.meta.url), places = readdirSync(folder).filter((name) => name.endsWith('.json') && name !== `${HOLLOW.picture}.json` && name !== 'island.json').map((name) => name.slice(0, -5));
     assert.ok(places.length > 0);
     for (const place of places) {
         const relief = JSON.parse(readFileSync(new URL(`${place}.json`, folder), 'utf8'));

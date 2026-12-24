@@ -1,29 +1,5 @@
-// The painted rock of the overview as a body: how far away every knot of a net over the picture is (public/art/deep/home.json) puts the picture back into the
-// room it was worked out in. Pure.
-
-/** The numbers of the file: { columns, rows, far (base64, two bytes each) } -> the distances along the way the eye looks, a row after the other. */
-export function unpackFar({ far }) {
-    const bytes = Uint8Array.from(atob(far), (letter) => letter.charCodeAt(0));
-    return Uint16Array.from({ length: bytes.length / 2 }, (_, i) => bytes[2 * i] + 256 * bytes[2 * i + 1]);
-}
-
-/** Where a spot of the picture (u, v: shares from its upper left corner) lies, so far away. unit, away: of data/hollow.js */
-export const placeOf = ({ unit: [wide, high], away }, u, v, far) => [((u - 0.5) * wide * far) / away, ((0.5 - v) * high * far) / away, away - far];
-
-/** -> { positions, uvs } for stage.mesh: two triangles for every cell of the net */
-export function rockMesh(world, { columns, rows }, far) {
-    const positions = new Float32Array(columns * rows * 18), uvs = new Float32Array(columns * rows * 12), CORNERS = [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]];
-    let p = 0, t = 0;
-    for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++) for (const [right, down] of CORNERS) {
-        const u = (column + right) / columns, v = (row + down) / rows;
-        positions.set(placeOf(world, u, v, far[(row + down) * (columns + 1) + column + right]), p);
-        uvs[t] = u;
-        uvs[t + 1] = v;
-        p += 3;
-        t += 2;
-    }
-    return { positions, uvs };
-}
+// What is seen through the openings of the main cavern and what shuts them, as pieces of its painting (kit/net.js) in the room it was worked out in. Pure.
+import { placeOf } from '../../kit/net.js';
 
 /** Where what lies behind an opening may reach to the left and right: so far past its box (a share of its width), but not into the opening next door. -> [left, right], shares of the picture */
 function roomOf(world, id, past) {
@@ -47,7 +23,7 @@ export function vistaBehind(world, id, aspect) {
 const WIDER = 1.24, HIGHER = 1.16, SUNK = 0.04, CLEARED = 0.75; // the heap that shuts an opening: larger than it, its foot a little below its lower edge; and how far it sinks when nearly all is cleared away
 /**
  * What shuts an opening: it lies just behind all the rock round about, so it is seen through the opening only, and what has been cleared away sinks below its edge.
- * relief: { columns, rows, far: of unpackFar() }; id: of the door; left: 0 .. 1, how much still lies there; aspect: of the picture, which is cut to the opening, never squeezed.
+ * relief: { columns, rows, far: of unpackFar() of kit/net.js }; id: of the door; left: 0 .. 1, how much still lies there; aspect: of the picture, which is cut to the opening, never squeezed.
  * -> { corners, uv } for stage.panel
  */
 export function heapInside(world, { columns, rows, far }, id, left, aspect) {

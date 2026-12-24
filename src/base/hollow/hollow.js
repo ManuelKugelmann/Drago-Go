@@ -8,13 +8,14 @@ import { dragonImage, stillPainted } from '../../dragons/canvas.js';
 import { createLean } from '../../encounter/lean.js';
 import { detail, fidelity, PLAIN_FROM } from '../../fidelity.js';
 import { createPacer } from '../../games/pace.js';
+import { gripPicture } from '../../kit/grip.js';
 import { kitMark } from '../../kit/kit.js';
+import { asideOf, gripped, pointAt, within } from '../../kit/pan.js';
 import { createLoop } from '../../loop.js';
 import { element } from '../dom.js';
 import { thingSvg } from '../things.js';
-import { gripHollow } from './grip.js';
 import { createHollowScene } from './scene.js';
-import { asideOf, doorAt, firstLook, gripped, hollowOn, pointAt, within } from './window.js';
+import { doorAt, firstLook, hollowOn } from './window.js';
 
 const SEEN = 3; // so many dragons are seen before an opening
 const NEEDS = { at: 0.06, under: 80 }; // what they need is shown at this share of the opening's height, but so many px below the upper edge: the signpost is there
@@ -25,7 +26,7 @@ const SWAY = 3, SWAY_SECONDS = 16;
 
 /**
  * host: the screen. optionsOf(resident) -> how a dragon looks. onOpen(room): an opening was tapped.
- * -> { node, measure(width, height) -> hollowOn() of it, show({ rooms, facts }), hour(time), fly(camera): the camera is there now (window.js); null: at rest again,
+ * -> { node, measure(width, height) -> hollowOn() of it, show({ rooms, facts }), hour(time), fly(camera): the camera is there now (kit/pan.js); null: at rest again,
  *      camera(): where it is now by the child's hand, doorAt(x, y, reach): the cavern at a point of the window,
  *      rest(on): nothing moves while something else covers it, standOf(friend id), buttonOf(room id), leave() }
  *    facts: { friendOf(id) -> { friend, resident, needs, asleep, resting, gone, look }, left(room id) -> how much work is left there 0..1, ready(room id) -> it can be done now,
@@ -73,7 +74,7 @@ export function createHollow({ host, optionsOf, onOpen }) {
         held = performance.now();
         loop.wake();
     }
-    const letGrip = gripHollow(node, {
+    const letGrip = gripPicture(node, {
         may: () => Boolean(now) && !camera && !resting,
         move(from, to, times) { look = gripped(now, look, from, to, times, ...size()); follow(); },
     });

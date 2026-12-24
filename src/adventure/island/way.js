@@ -1,0 +1,66 @@
+// The adventure's island as numbers: how large it hangs in a window, where its places lie there, and the path the dragon walks. Pure.
+// The island itself: data/island.js; the camera that is moved over it: kit/pan.js.
+import { ISLAND } from '../../data/island.js';
+
+const SIDES = 10, ABOVE = 5, UNDER = 2.5; // metres at the edges that are never seen: the eye moves a little, and what lies far back moves with it
+const LEAST = 1.9; // px a metre at least, or two places would lie under one finger: then the island is larger than the window and is panned
+const FINGER = 48; // px
+const NEAR_WIDE = ISLAND.unit[0] * ISLAND.near;
+
+/** How long the path is, metres. */
+export const LONG = (ISLAND.path.length - 1) * ISLAND.step;
+/** Where the path is after so many metres. -> [x, y, z] */
+export function onPath(s) {
+    const at = Math.min(1, Math.max(0, s / LONG)) * (ISLAND.path.length - 1), first = Math.min(ISLAND.path.length - 2, Math.floor(at)), a = ISLAND.path[first], b = ISLAND.path[first + 1];
+    return a.map((from, i) => from + (b[i] - from) * (at - first));
+}
+
+/**
+ * width, height: of the window, px. -> how the island hangs there (kit/pan.js), and
+ *   { near: the painting of its middle is enough, places: { [id]: { x, y, width, height, foot: { x, y } } } }: every place in px of the picture at rest, at least as large as a finger
+ */
+export function islandOn(width, height) {
+    const near = width / height <= (NEAR_WIDE - 2 * SIDES) / (ISLAND.unit[1] - ABOVE - UNDER), size = [near ? NEAR_WIDE : ISLAND.unit[0], ISLAND.unit[1]];
+    const unit = Math.max(LEAST, height / (size[1] - ABOVE - UNDER), width / (size[0] - 2 * SIDES)), seen = { unit, middle: [width / 2, height / 2], size, away: ISLAND.away, sides: SIDES, above: ABOVE, under: UNDER * unit, near };
+    seen.places = Object.fromEntries(Object.entries(ISLAND.places).map(([id, { at, box: [left, top, right, bottom] }]) => {
+        const px = (u, v) => [seen.middle[0] + (u - 0.5) * ISLAND.unit[0] * unit, seen.middle[1] + (v - 0.5) * ISLAND.unit[1] * unit], [x0, y0] = px(left, top), [x1, y1] = px(right, bottom);
+        const broad = Math.max(FINGER, x1 - x0), tall = Math.max(FINGER, y1 - y0), [x, y] = seenOn(seen, at);
+        return [id, { x: (x0 + x1 - broad) / 2, y: (y0 + y1 - tall) / 2, width: broad, height: tall, foot: { x, y } }];
+    }));
+    return seen;
+}
+
+/** Where a point of the island is seen by the eye at rest, px of the picture at rest, and how many px a metre has there. */
+export function seenOn({ unit, middle, away }, [x, y, z]) {
+    const share = (unit * away) / (away - z);
+    return [middle[0] + x * share, middle[1] - y * share, share];
+}
+
+/** The place on the path that is nearest to a point of the picture. -> { s: metres along the path, apart: px } */
+export function nearestOn(seen, [x, y]) {
+    let best = { s: 0, apart: Infinity };
+    for (const [i, point] of ISLAND.path.entries()) {
+        const [px, py] = seenOn(seen, point), apart = Math.hypot(px - x, py - y);
+        if (apart < best.apart) best = { s: i * ISLAND.step, apart };
+    }
+    return best;
+}
+
+/** The next place along the path from where the dragon stands, way: 1 up, -1 down; null: there is none. */
+export function nextAlong(s, way) {
+    const ahead = Object.entries(ISLAND.places).filter(([, { stand }]) => (stand - s) * way > 1);
+    return ahead.sort(([, a], [, b]) => (a.stand - b.stand) * way)[0]?.[0] ?? null;
+}
+
+const PACE = 62, SOONEST = 0.35, LATEST = 2.6; // metres a second; seconds: nobody waits for a long way
+/** How many seconds the dragon takes for so many metres. */
+export const walkSeconds = (metres) => Math.min(LATEST, Math.max(SOONEST, Math.abs(metres) / PACE));
+
+const LANDS = 18; // metres along the path: where a dragon stands that has not been anywhere yet
+/** What a spot shows and where the dragon stands. places: of levelChoices (rules.js); map: of finaleChoice (story.js); at: the id of the place the dragon was at last.
+ *  -> { spots: [{ id, name, parts, theme, open, finished, begun, crystal, next, pieces?, total? }] in the order of the path, s: metres along the path } */
+export function islandNow(places, map, at) {
+    const finale = map && { id: map.id, name: map.name, parts: map.parts, theme: 'summit', open: map.open, finished: map.finished, begun: map.begun, crystal: false, next: map.open && !map.finished, pieces: map.pieces, total: map.total };
+    const spots = [...places, ...(finale ? [finale] : [])].filter((place) => ISLAND.places[place.id]), last = spots.find((place) => place.id === at && place.open);
+    return { spots, s: last ? ISLAND.places[last.id].stand : LANDS };
+}

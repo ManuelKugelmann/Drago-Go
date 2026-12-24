@@ -4,12 +4,15 @@ import { hangInDepth } from '../../ambient/deep.js';
 import { artPath, numbersPath } from '../../art.js';
 import { HOLLOW } from '../../data/hollow.js';
 import { GROWS, HEAPS, PLANTS } from '../../data/ledges.js';
+import { netMesh, unpackFar } from '../../kit/net.js';
+import { eyeOn } from '../../kit/pan.js';
+import { shadow, shineOf } from '../../kit/soft.js';
 import { fitted } from '../../scene3d/fitted.js';
 import { windowCamera } from '../../scene3d/maths.js';
 import { createStage } from '../../scene3d/stage.js';
 import { letGo, sizeOf, unpacked } from '../../unpacked.js';
-import { heapInside, rockMesh, unpackFar, vistaBehind } from './relief.js';
-import { dragonHigh, eyeOn, plantWide } from './window.js';
+import { heapInside, vistaBehind } from './relief.js';
+import { dragonHigh, plantWide } from './window.js';
 
 const HOURS = { day: [1, 1, 1, 0], dusk: [0.98, 0.82, 0.8, 0.05], night: [0.5, 0.58, 0.84, 0.18] }; // the light on everything
 const STILL = { floor: 0.86, figure: 0.8 }; // where a dragon stands in its still picture, and how much of the picture it fills
@@ -19,24 +22,6 @@ const AIR = { color: [0.74, 0.74, 0.7], from: 60, over: 1500, most: 0.42 }; // w
 const airAt = (z) => [...AIR.color, Math.min(AIR.most, Math.max(0, -z - AIR.from) / AIR.over)];
 const loadPicture = (name) => unpacked(artPath(name)).catch(() => null);
 
-// a round soft light in a colour
-function shineOf(colour) {
-    const canvas = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), ctx = canvas.getContext('2d'), tone = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-    for (const [at, value] of [[0, '#fffbe8'], [0.13, `${colour}e0`], [0.32, `${colour}5a`], [1, `${colour}00`]]) tone.addColorStop(at, value);
-    ctx.fillStyle = tone;
-    ctx.fillRect(0, 0, 64, 64);
-    return canvas;
-}
-// the shadow under whatever stands on a ledge
-function shadow() {
-    const canvas = Object.assign(document.createElement('canvas'), { width: 64, height: 16 }), ctx = canvas.getContext('2d');
-    ctx.scale(1, 0.25);
-    const tone = ctx.createRadialGradient(32, 32, 4, 32, 32, 32);
-    for (const [at, value] of [[0, 0.62], [0.55, 0.4], [1, 0]]) tone.addColorStop(at, `rgba(22,15,18,${value})`);
-    ctx.fillStyle = tone;
-    ctx.fillRect(0, 0, 64, 64);
-    return canvas;
-}
 function plain(colour) {
     const canvas = Object.assign(document.createElement('canvas'), { width: 2, height: 2 }), ctx = canvas.getContext('2d');
     ctx.fillStyle = colour;
@@ -50,7 +35,7 @@ function plain(colour) {
  *   doors(list)        [{ id, view, state: 'open' | 'work' | 'rock', left: share of the stones that still lie there, light: colour or null }]
  *   live(list)         [{ id, room, place: 0.., picture: canvas of dragonImage, asleep }]
  *   hour(time)         'day' | 'dusk' | 'night'
- *   draw({ camera (window.js), aside: [x, y] units, seconds, still })
+ *   draw({ camera (kit/pan.js), aside: [x, y] units, seconds, still })
  *   leave() }
  */
 export async function createHollowScene(canvas) {
@@ -72,7 +57,7 @@ export async function createHollowScene(canvas) {
         if (!stage) { letGo(rock); return; }
         if (!rock || !net) throw new Error('the picture of the home is missing');
         const far = unpackFar(net);
-        stage.mesh('rock', rockMesh(one, net, far), rock, { edges: true });
+        stage.mesh('rock', netMesh(one, net, far), rock, { edges: true });
         hung = rock;
         world = one;
         relief = { ...net, far };

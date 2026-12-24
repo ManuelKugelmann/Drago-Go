@@ -34,7 +34,7 @@ import { awayId } from '../care/exploring.js';
 import { exploreLine } from '../data/explore.js';
 import { meetOnLedge } from './ledge.js';
 import { kitMark } from '../kit/kit.js';
-import { nearShot } from './hollow/window.js';
+import { nearShot } from '../kit/pan.js';
 import { thingSvg } from './things.js';
 import { wishes } from './wishes.js';
 import { visitCavern } from './world/visit.js';

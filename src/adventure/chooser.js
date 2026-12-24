@@ -1,26 +1,39 @@
-// The adventure's map: a small level the dragon walks (data/world.js), over the whole screen. Every place has its spot there;
-// the picture shows how far the child has come: a flag on a finished place, a lantern on a begun one, its glitter crystal
-// beside it, clouds over what is not reached yet, the pieces of the star map as stars over the summit. A tap on a place, or
-// the arrow keys, lets the dragon walk there; then the place opens. Each spot is a real button with its name on a wooden sign.
+// The adventure's map: one island in real depth (island/scene.js), over the whole screen. A path climbs from the beach to the summit, in every bend of it lies a
+// place, and the picture shows how far the child has come (island/marks.js). A tap on a place, or the arrow keys, lets the dragon walk there; then the place opens.
+// Each spot is a real button with its name on a wooden sign. Where nothing can be drawn in depth the same painting lies there flat (island/flat.js).
 import './chooser.css';
+import { asSignpost } from '../signpost.js';
 import { calm } from '../calm.js';
 import { ABILITIES } from '../data/abilities.js';
-import { WORLD } from '../data/world.js';
+import { ISLAND } from '../data/island.js';
 import { stillPainted } from '../dragons/canvas.js';
+import { createLean } from '../encounter/lean.js';
+import { LAST_DETAIL, PLAIN_FROM, detail } from '../fidelity.js';
+import { createPacer } from '../games/pace.js';
+import { gripPicture } from '../kit/grip.js';
+import { cameraBetween, gripped, pointAt, within } from '../kit/pan.js';
+import { createLoop } from '../loop.js';
 import { daytime } from '../map/life.js';
-import { artNames, loadPictures } from './art.js';
-import { asSignpost } from '../signpost.js';
-import { pathNextTo, pathTo } from './path.js';
-import { placeArt } from './placeMark.js';
-import { thingAt } from './rules.js';
-import { keyStep } from './steps.js';
-import { createScene, drawScene, leaveScene, notePace, resizeScene, spotOf, tileAt, useArt, wakeDragon } from './view.js';
-import { createWalk } from './walk.js';
-import { readWorld, standBy, worldNow } from './world.js';
+import { loadPictures } from './art.js';
+import { LIVING, createWalker } from './deep/walker.js';
+import { createFlatIsland } from './island/flat.js';
+import { MARKS, markPictures, marksAt } from './island/marks.js';
+import { createIslandScene } from './island/scene.js';
+import { islandNow, islandOn, nearestOn, nextAlong, onPath, seenOn, walkSeconds } from './island/way.js';
 
-const OVERVIEW = 1500; // ms: on opening the eye comes down the island from the summit to the dragon
+const OPENING = { seconds: 1.7, zoom: 1.7 }; // on opening the eye comes from the summit back over the whole island, or down to the dragon
+const ENTERING = { seconds: 0.5, zoom: 2.2 }; // and goes near to the place that is entered
+const PARTING = 1.4; // seconds in which the clouds draw aside from a place that is new
 const SAID = 6000; // ms: what the dragon says goes by itself
-const FINGER = 48; // CSS px
+const BROAD = 150; // metres: so wide is what has to be seen of the island
+const SHORT = 22; // metres before a place in the clouds the dragon stops, or it would stand in them
+const REACH = 44; // px: so near the path a tap sends the dragon there
+const TALL = 16; // metres of the island for a tile of a level: the dragon is a figure on a map, larger than life
+const STILL = { floor: 0.86, high: 1.55 }; // its still picture: where it stands in it, and how high it is, in such tiles
+const SUMMIT_OUT = 4.6; // the summit lies in the middle: its sign hangs so much farther to the side, away from the place before it
+const TURNS = 6; // metres of the path from one look ahead to the next
+const GAP = 83; // ms from picture to picture while it stands: it moves on twos, as a drawn film does
+const ASIDE = 9, ABOVE = 5; // metres the eye moves when the phone is tilted: near things pass far ones
 
 const element = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -38,221 +51,248 @@ function about(place) {
     return place.crystal || place.theme === 'summit' ? 'Geschafft! Nochmal spielen?' : 'Geschafft! Hier glitzert noch etwas …';
 }
 
-const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-
 /**
  * places: see levelChoices in rules.js; map: see finaleChoice in story.js; at: the id of the place this dragon was at last;
- * picture: the dragon's picture. Resolves with the id of the place that was entered, or null for "Zurück".
+ * picture: the dragon's still picture. Resolves with the id of the place that was entered, or null for "Zurück".
  */
 export function chooseLevel(places, friend, map, { at, picture }) {
     return new Promise((done) => {
-        const world = readWorld(WORLD, map?.id);
-        const now = worldNow(world, places, map, at);
-        let state = now.state;
-        for (const spot of now.spots) spot.thing.place = spot.place;
-
+        const { spots, s } = islandNow(places, map, at), time = daytime(new Date().getHours());
         const root = element('div', 'adventure chooser');
         root.setAttribute('role', 'dialog');
         root.setAttribute('aria-modal', 'true');
         root.setAttribute('aria-labelledby', 'chooser-title');
         root.innerHTML = `
-            <div class="chooser-world">
-                <canvas class="adventure-map" aria-hidden="true"></canvas>
-                <ol class="chooser-places"></ol>
-            </div>
+            <div class="chooser-world"><canvas aria-hidden="true"></canvas><ol class="chooser-places"></ol></div>
             <header class="adventure-header"><h2 id="chooser-title">Abenteuer</h2><button type="button" class="adventure-close secondary">Zurück</button></header>
             <p class="chooser-bubble" role="status" hidden></p>`;
-        const canvas = root.querySelector('canvas'), list = root.querySelector('ol'), bubble = root.querySelector('.chooser-bubble');
+        const world = root.querySelector('.chooser-world'), list = root.querySelector('ol'), bubble = root.querySelector('.chooser-bubble'), pacer = createPacer(), lean = createLean();
+        let canvas = root.querySelector('canvas'), scene = null, seen = null, look = null, gone = false, marks = markPictures(), walker = null, fresh = true, held = 0, shown = '';
+        let stands = s, way = null, flight = null, parted = spots.some((spot) => spot.next && !spot.begun && !spot.finished) && !calm() ? 0 : 1; // stands: metres along the path
+        const size = () => [world.clientWidth, world.clientHeight], few = () => calm() || detail('scene') >= PLAIN_FROM;
 
-        const fit = () => { resizeScene(scene, canvas); room = null; draw(); };
-        const scene = createScene(fit, world, picture, daytime(new Date().getHours()));
-        let held = null; // the arrow key that is down
-        let look = null; // the row the eye is on while it comes down the island; null: with the dragon
-        const walk = createWalk(canvas, scene, {
-            at: () => state,
-            step: (tile) => { state = { ...state, x: tile.x, y: tile.y }; },
-            draw: () => draw(),
-            gap: (ms) => notePace(scene, ms),
-            onward: () => (held ? keyStep(world, state, held)?.walk ?? null : null),
-        });
-        const pose = () => (look === null ? walk.pose() : { ...walk.pose(), look });
+        // ---------- the eye ----------
+        /** The whole island, or as much of it as fits, with the dragon in its middle: to the side only where the island is wider than the window. */
+        function atDragon(zoom = 1) {
+            const [x, y] = seenOn(seen, onPath(stands)), aside = size()[0] < BROAD * seen.unit * zoom;
+            return within(seen, { x: aside ? x : seen.middle[0], y: y - 20 * seen.unit, zoom }, ...size());
+        }
+        const atPlace = (id, zoom) => { const box = seen.places[id]; return within(seen, { x: box.x + box.width / 2, y: box.y + box.height / 2, zoom }, ...size()); };
+        function follow() {
+            const { x, y, zoom } = look, [width, height] = size();
+            list.style.transform = `translate(${width / 2 - x * zoom}px, ${height / 2 - y * zoom}px) scale(${zoom})`;
+            list.style.setProperty('--near', zoom);
+            held = performance.now();
+            loop.wake();
+        }
+        /** It flies there; the signs are gone meanwhile. then(): it has arrived. */
+        function fly(to, seconds, then) {
+            flight = { from: look, to, seconds, at: 0, then };
+            root.classList.add('chooser-flying');
+            loop.wake();
+        }
+        function land() {
+            const { to, then } = flight;
+            flight = null;
+            look = to;
+            root.classList.remove('chooser-flying');
+            follow();
+            then?.();
+        }
 
+        // ---------- the pictures ----------
+        function dragonNow() {
+            const living = walker?.picture(), drawn = living ?? picture, wide = (living ? LIVING.wide : STILL.high) * TALL, was = fresh;
+            fresh = false;
+            const breath = living || few() ? 1 : 1 + Math.sin(performance.now() / 480) * 0.016;
+            return { at: onPath(stands), width: wide, height: (living ? LIVING.tall : STILL.high) * TALL * breath, below: 1 - (living ? LIVING.floor : STILL.floor), picture: drawn, fresh: was };
+        }
+        const loop = createLoop((now, anew) => {
+            if (!seen || !scene) return GAP;
+            const moves = Boolean(way || flight || now - held < 200 || (parted > 0 && parted < 1)), seconds = pacer.due(now, moves ? 0 : GAP);
+            if (seconds === null) return undefined;
+            step(seconds);
+            const still = few(), state = `${size()}/${look.x}/${look.y}/${look.zoom}/${stands}/${parted}`;
+            if (still && !anew && !fresh && state === shown) return moves ? 0 : GAP * 2; // nothing has changed
+            shown = state;
+            const beat = still ? null : now / 1000, wide = (id) => { const { box, at: [, , z] } = ISLAND.places[id]; return ((box[2] - box[0]) * ISLAND.unit[0] * (ISLAND.away - z)) / ISLAND.away; };
+            scene.draw({
+                camera: look, aside: still ? [0, 0] : [lean.at(seconds) * ASIDE, lean.up() * ABOVE], seconds: beat, dragon: dragonNow(),
+                marks: spots.flatMap((spot) => marksAt(spot, ISLAND.places[spot.id].at, wide(spot.id), marks, beat, spot.next && !spot.begun && !spot.finished ? parted : 1)),
+            });
+            return moves ? 0 : GAP;
+        }, () => document.hidden);
+
+        function step(seconds) {
+            if (parted > 0 && parted < 1) parted = Math.min(1, parted + seconds / PARTING);
+            if (flight) {
+                flight.at = Math.min(1, flight.at + seconds / flight.seconds);
+                look = cameraBetween(flight.from, flight.to, flight.at);
+                if (flight.at >= 1) land();
+            }
+            if (!way) return;
+            way.at = Math.min(1, way.at + seconds / way.seconds);
+            const before = stands, share = way.at * way.at * (3 - 2 * way.at);
+            stands = way.from + (way.to - way.from) * share;
+            if (Math.abs(stands - way.turned) > TURNS) turnAhead();
+            if (!flight) { // where the island is larger than the window the eye goes along
+                const to = atDragon(look.zoom), near = Math.min(1, seconds * 5);
+                look = { ...to, x: look.x + (to.x - look.x) * near, y: look.y + (to.y - look.y) * near };
+                if (before !== stands) follow();
+            }
+            if (way.at < 1) return;
+            const { then } = way;
+            way = null;
+            walker?.stay();
+            then?.();
+        }
+        /** The dragon looks where the path goes on. */
+        function turnAhead() {
+            const [x, , z] = onPath(stands), ahead = onPath(stands + Math.sign(way.to - way.from) * TURNS);
+            way.turned = stands;
+            walker?.go({ x, y: z }, { x: ahead[0], y: ahead[2] });
+        }
+        function walk(to, then) {
+            if (Math.abs(to - stands) < 1) { way = null; then?.(); return; }
+            way = { from: stands, to, at: 0, seconds: calm() ? 0.01 : walkSeconds(to - stands), turned: stands, then };
+            turnAhead();
+            loop.wake();
+        }
+
+        // ---------- what is said and tapped ----------
         let said = 0;
         function say(text) {
             clearTimeout(said);
             bubble.hidden = !text;
             bubble.textContent = text ?? '';
-            room = null; // the line takes or frees room on the picture
             if (text) said = setTimeout(say, SAID, null);
-            lay();
         }
-
-        const buttons = now.spots.map(({ thing, place }) => {
-            const button = element('button', `chooser-place${place.next && !place.finished ? ' chooser-next' : ''}`);
+        /** The dragon goes to a place and enters it; one that is not open yet gets an answer instead. */
+        function visit(spot) {
+            if (flight) land();
+            say(null);
+            const { stand, at: [x] } = ISLAND.places[spot.id];
+            walk(spot.open ? stand : stand - SHORT, () => {
+                walker?.stay(x > onPath(stands)[0] ? 'right' : 'left'); // it looks at the place
+                if (!spot.open) say(about(spot));
+                else if (calm()) leave(spot.id);
+                else fly(atPlace(spot.id, ENTERING.zoom), ENTERING.seconds, () => leave(spot.id));
+            });
+        }
+        const buttons = new Map(spots.map((spot) => {
+            const button = element('button', `chooser-place${spot.next && !spot.finished ? ' chooser-next' : ''}`), item = element('li', '');
             button.type = 'button';
-            button.dataset.theme = place.open ? place.theme : 'hidden';
-            button.dataset.level = place.id;
-            button.setAttribute('aria-label', `${place.open || place.theme === 'summit' ? place.name : 'Ein Ort im Nebel'}. ${about(place)}`);
-            if (place.open) button.append(element('b', 'chooser-sign', (place.parts ?? place.name).replaceAll('|', '\u00ad')));
-            button.addEventListener('click', () => visit(thing));
-            const item = element('li', '');
+            button.dataset.level = spot.id;
+            button.setAttribute('aria-label', `${spot.open || spot.theme === 'summit' ? spot.name : 'Ein Ort im Nebel'}. ${about(spot)}`);
+            if (spot.open) button.append(element('b', 'chooser-sign', (spot.parts ?? spot.name).replaceAll('|', '\u00ad')));
+            button.addEventListener('click', (event) => { event.stopPropagation(); visit(spot); });
+            // with the keys one comes to places that are out of the window
+            button.addEventListener('focus', () => {
+                if (!seen || !button.matches(':focus-visible')) return;
+                world.scrollTo(0, 0);
+                look = atPlace(spot.id, look.zoom);
+                follow();
+            });
             item.append(button);
             list.append(item);
-            return { button, sign: button.firstElementChild, thing, place };
-        });
-
-        // What lies on the picture and how large the signs are, measured once per size of the screen and per line of the
-        // dragon: the places are then laid out by numbers alone, picture after picture, without asking the page again.
-        let room = null;
-        function measure() {
-            const box = canvas.getBoundingClientRect();
-            const fixed = [...root.querySelectorAll('.adventure-header > *, .chooser-bubble:not([hidden])')].map((each) => each.getBoundingClientRect())
-                .map((lies) => ({ left: lies.left - box.left, right: lies.right - box.left, top: lies.top - box.top, bottom: lies.bottom - box.top }));
-            for (const each of buttons) if (each.sign) Object.assign(each, { wide: each.sign.offsetWidth, tall: each.sign.offsetHeight });
-            room = { width: box.width, height: box.height, fixed };
-        }
-
-        // Every spot's button lies where its picture is, as large as the picture and only what of it lies in the screen. A
-        // place out of sight keeps a button at the edge it lies behind, so keys and screen readers still reach it. A sign
-        // stands over its place and is pushed in from the side edges; one that would lie on another sign, on the title, on
-        // the dragon or outside the picture goes under its place, and gives way only if it has no room there either. Far
-        // away a sign would be larger than its place: the name shows when the dragon comes near. The next place is asked
-        // first, then the nearer ones.
-        function lay() {
-            if (!room) measure();
-            const { width, height } = room, taken = [...room.fixed];
-            const dragon = spotOf(scene, walk.pose());
-            if (dragon) taken.push({ left: dragon.x - dragon.unit * 0.45, right: dragon.x + dragon.unit * 0.45, top: dragon.y - dragon.unit, bottom: dragon.y });
-            const near = (each) => Math.abs(each.thing.x - state.x) + Math.abs(each.thing.y - state.y) - (each.place.next ? 100 : 0);
-            for (const each of [...buttons].sort((a, b) => near(a) - near(b))) {
-                const { button, sign, thing, place } = each;
-                const here = spotOf(scene, thing);
-                if (!here) continue;
-                const half = Math.max(FINGER, here.unit * 1.25 * thing.size) / 2, middle = here.y - here.unit * 0.35 * thing.size;
-                let left = Math.max(0, here.x - half), right = Math.min(width, here.x + half), top = Math.max(0, middle - half), bottom = Math.min(height, middle + half);
-                const seen = right - left >= FINGER && bottom - top >= FINGER;
-                if (!seen) { // a finger's square at the edge it lies behind
-                    left = Math.max(0, Math.min(width - FINGER, here.x - FINGER / 2)); right = left + FINGER;
-                    top = Math.max(0, Math.min(height - FINGER, middle - FINGER / 2)); bottom = top + FINGER;
-                }
-                button.classList.toggle('out', !seen);
-                Object.assign(button.style, { left: `${(left + right) / 2}px`, top: `${(top + bottom) / 2}px`, width: `${right - left}px`, height: `${bottom - top}px` });
-                if (!sign) continue;
-                let shown = seen && (place.next || here.unit * 1.25 * thing.size >= FINGER);
-                if (shown) {
-                    const centre = Math.max(each.wide / 2 + 4, Math.min(width - each.wide / 2 - 4, (left + right) / 2));
-                    const at = (below) => ({ left: centre - each.wide / 2, right: centre + each.wide / 2, top: below ? bottom - 4 : top + 4 - each.tall, bottom: below ? bottom - 4 + each.tall : top + 4 });
-                    const free = (lies) => lies.top >= 0 && lies.bottom <= height && !taken.some((other) => overlap(lies, other));
-                    // (the summit's sign goes under it first: over it are its stars)
-                    const over = at(false), under = at(true), [first, second] = place.theme === 'summit' ? [under, over] : [over, under];
-                    const lies = free(first) ? first : free(second) ? second : null;
-                    shown = Boolean(lies);
-                    if (lies) {
-                        taken.push(lies);
-                        sign.classList.toggle('below', lies === under);
-                        sign.style.left = `calc(50% + ${centre - (left + right) / 2}px)`;
-                    }
-                }
-                sign.style.visibility = shown ? '' : 'hidden';
+            return [spot.id, button];
+        }));
+        function place() {
+            for (const [id, button] of buttons) {
+                const { x, y, width, height, foot } = seen.places[id];
+                button.style.cssText = `left:${x}px;top:${y}px;width:${width}px;height:${height}px;--foot:${foot.y - y}px;--out:${Math.sign(ISLAND.places[id].at[0]) || SUMMIT_OUT}`;
             }
         }
-        function draw() {
-            drawScene(scene, canvas, state, pose(), walk.target());
-            lay();
-        }
 
-        // On opening the eye comes down the island once, from the summit to the dragon: the child sees how far it still is,
-        // also where the map is longer than the screen. It waits at the summit until the painted pictures are there. Not for
-        // who wants little movement; any tap or key ends it.
-        const top = Math.min(...now.spots.map((spot) => spot.thing.y));
-        if (!calm() && state.y - top >= 2) look = top;
-        function overview() {
-            if (look === null) return;
-            let from = null;
-            const next = (ms) => {
-                if (look === null || !canvas.isConnected) return;
-                from ??= ms;
-                const share = Math.min(1, (ms - from) / OVERVIEW), eased = share * share * (3 - 2 * share);
-                look = share < 1 ? top + (state.y - top) * eased : null;
-                draw();
-                if (look !== null) requestAnimationFrame(next);
-            };
-            requestAnimationFrame(next);
-        }
-        const settle = () => { if (look !== null) { look = null; draw(); } };
+        const letGrip = gripPicture(world, {
+            may: () => Boolean(seen) && !flight,
+            move(from, to, times) { look = gripped(seen, look, from, to, times, ...size()); follow(); },
+        });
+        const settle = () => { if (flight && !flight.then) land(); }; // whoever is in a hurry does not wait for the eye
+        root.addEventListener('pointerdown', settle, true);
+        world.addEventListener('click', (event) => {
+            const box = world.getBoundingClientRect(), { s: to, apart } = nearestOn(seen, pointAt(look, [event.clientX - box.left, event.clientY - box.top], ...size()));
+            if (apart * look.zoom > REACH) return;
+            say(null);
+            walk(to);
+        });
+        // Up and down go along the path from place to place; the place the dragon has come to is then the one that Enter opens.
+        const onKey = (event) => {
+            const up = { ArrowUp: 1, ArrowDown: -1 }[event.key];
+            if (!up || event.altKey || event.ctrlKey || event.metaKey || (!root.contains(event.target) && event.target !== document.body)) return;
+            settle();
+            event.preventDefault();
+            const id = !way && nextAlong(stands, up);
+            if (id) { say(null); walk(ISLAND.places[id].stand, () => buttons.get(id)?.focus({ preventScroll: true })); }
+        };
+        document.addEventListener('keydown', onKey);
 
+        // ---------- coming and going ----------
+        function fit() {
+            const [width, height] = size();
+            if (!width || !height) return;
+            const before = seen && look ? [(look.x - seen.middle[0]) / seen.unit, (look.y - seen.middle[1]) / seen.unit] : null;
+            seen = islandOn(width, height);
+            if (flight) { flight.to = atDragon(); flight.from = look = within(seen, { ...flight.from }, width, height); }
+            else look = before ? within(seen, { x: seen.middle[0] + before[0] * seen.unit, y: seen.middle[1] + before[1] * seen.unit, zoom: look.zoom }, width, height) : atDragon();
+            walker?.fit(TALL * seen.unit);
+            place();
+            follow();
+            scene?.seen(seen).then(() => { fresh = true; loop.wake(); }, flatten);
+        }
         const sizes = new ResizeObserver(fit);
+        /** Nothing can be drawn in depth, or its painting does not come. */
+        function flatten(error) {
+            if (error) console.warn(error);
+            if (gone) return;
+            scene?.leave();
+            const next = document.createElement('canvas'); // the old one belongs to the graphics card
+            next.setAttribute('aria-hidden', 'true');
+            canvas.replaceWith(next);
+            canvas = next;
+            scene = createFlatIsland(canvas, time, () => spots);
+            if (seen) scene.seen(seen).then(() => { shown = ''; loop.wake(); });
+        }
+        async function begin() {
+            const made = await createIslandScene(canvas, time);
+            if (gone) { made?.leave(); return; }
+            if (made) scene = made; else flatten();
+            const pictures = loadPictures(Object.values(MARKS)).catch(() => new Map());
+            if (made && seen) await made.seen(seen).catch(flatten);
+            const loaded = await pictures;
+            if (gone) return;
+            marks = markPictures(Object.fromEntries(Object.entries(MARKS).map(([name, file]) => [name, loaded.get(file)]).filter(([, image]) => image)));
+            shown = '';
+            const open = () => { if (parted === 0) parted = 0.001; };
+            if (!calm() && seen) { look = atPlace('summit', OPENING.zoom); follow(); fly(atDragon(), OPENING.seconds, null); setTimeout(open, OPENING.seconds * 700); } else open();
+            loop.start();
+        }
         function leave(id) {
+            if (gone) return;
+            gone = true;
             document.removeEventListener('keydown', onKey);
-            document.removeEventListener('keyup', onKeyUp);
-            window.removeEventListener('blur', onKeyUp);
             clearTimeout(said);
             sizes.disconnect();
-            leaveScene(scene);
+            loop.stop();
+            letGrip();
+            lean.stop();
+            walker?.leave();
+            scene?.leave();
             root.remove();
             done(id);
         }
-
-        /** The dragon goes to a spot and enters it; a place that is not open yet gets an answer instead. */
-        function visit(thing) {
-            say(null);
-            // by keys it may stand right next to the spot already; else it goes to the spot's place on the path
-            const stand = Math.abs(thing.x - state.x) + Math.abs(thing.y - state.y) === 1 ? null : standBy(world, state, thing);
-            const way = stand ? pathTo(world, state, stand.x, stand.y) : pathNextTo(world, state, thing);
-            const arrive = () => {
-                const side = Math.sign(thing.x - state.x) || 1; // it looks at the place
-                walk.face(side);
-                scene.walker?.stay(side > 0 ? 'right' : 'left');
-                draw();
-                if (thing.place.open) leave(thing.place.id);
-                else say(about(thing.place));
-            };
-            if (!way?.length) return arrive();
-            walk.go(way, thing, arrive);
-        }
-
-        root.addEventListener('pointerdown', settle, true);
-        canvas.addEventListener('click', (event) => {
-            const box = canvas.getBoundingClientRect(), tile = tileAt(scene, event.clientX - box.left, event.clientY - box.top);
-            const thing = thingAt(world, tile.x, tile.y);
-            if (thing?.kind === 'place') return visit(thing);
-            const way = pathTo(world, state, tile.x, tile.y);
-            say(null);
-            if (way) walk.go(way, tile);
-        });
-
-        // Arrow keys: one tile a press, a held key keeps walking; into a spot: as a tap on it. Heard on the whole page, for the
-        // focus may lie on nothing (a tap on the picture); a key that is let go elsewhere, or a window that is left, ends it.
-        const onKey = (event) => {
-            if (!root.contains(event.target) && event.target !== document.body) return;
-            settle();
-            const step = keyStep(world, state, event.key);
-            if (!step) return;
-            event.preventDefault();
-            held = event.key;
-            if (walk.busy()) return; // on the way: the held key goes on at the next tile
-            if (step.walk) { say(null); walk.go([step.walk], null); } else if (step.visit?.kind === 'place' && !event.repeat) visit(step.visit); // a held key walks, it enters nothing
-        };
-        const onKeyUp = (event) => { if (event.type === 'blur' || event.key === held) held = null; };
-        document.addEventListener('keydown', onKey);
-        document.addEventListener('keyup', onKeyUp);
-        window.addEventListener('blur', onKeyUp);
         asSignpost(root.querySelector('.adventure-close'));
-    root.querySelector('.adventure-close').addEventListener('click', () => leave(null));
+        root.querySelector('.adventure-close').addEventListener('click', () => leave(null));
 
         document.body.append(root);
-        wakeDragon(scene, root, friend, () => { if (!walk.busy()) draw(); });
-        sizes.observe(canvas);
-        const later = (promise, work) => promise.then((value) => { if (canvas.isConnected) work(value); }).catch((error) => console.warn(error));
-        later(stillPainted(scene.picture), () => draw()); // once more when the dragon has been painted
-        // the painted ground and the places' pictures, when they have loaded; until then, and without them, all is drawn in code
-        // (none of them is waited for longer than a level waits for its pictures; then the eye comes down)
-        later(loadPictures([...artNames(world.theme), ...placeArt(now.spots.map((spot) => spot.place))]).catch(() => new Map()), (art) => {
-            if (art.size) { useArt(scene, art); fit(); }
-            overview();
-        });
+        if (detail('scene') < LAST_DETAIL) { // on the slowest devices it stays a still picture
+            try { walker = createWalker(root, friend, () => { fresh = true; }, true); } catch (error) { console.warn(error); }
+        }
+        stillPainted(picture).then(() => { fresh = true; }, (error) => console.warn(error));
+        sizes.observe(world);
+        begin().catch((error) => console.warn(error));
         const ability = ABILITIES[friend?.category];
-        if (ability) say(`${friend.name} kommt mit. ${ability.can}`);
+        if (ability && !at) say(`${friend.name} kommt mit. ${ability.can}`);
         (root.querySelector('.chooser-next') ?? root.querySelector('.adventure-close')).focus({ preventScroll: true });
     });
 }

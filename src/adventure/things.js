@@ -7,7 +7,6 @@ import { drawStanding } from './art.js';
 import { SEAT } from './farewell.js';
 import { drawFunkel } from './funkel.js';
 import { thingPicture } from './thingsArt.js';
-import { drawPlace } from './placeMark.js';
 
 const WOOD = '#a8703f';
 const WOOD_DARK = '#8a5830';
@@ -294,7 +293,6 @@ function drawPainted(ctx, kind, px, py, T, view, { image, size, dx, lies, under 
 
 /** Draws one thing at its tile. `T` is the tile size in CSS px. art: the pictures that have loaded. left: Funkel no longer sits on the shrine. */
 export function drawThing(ctx, island, state, thing, T, art, left = false) {
-    if (thing.kind === 'place') return drawPlace(ctx, thing.x * T, thing.y * T, T, thing.place, art); // a spot on the adventure's map
     const view = {
         left,
         done: Boolean(state.done[thing.id]), steps: state.steps[thing.id] ?? 0, placed: state.placed, wanted: island.gems, cave: island.theme === 'cave', theme: island.theme, needs: thing.needs,

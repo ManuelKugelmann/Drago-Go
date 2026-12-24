@@ -1,13 +1,13 @@
-// The main cavern is moved and brought nearer by hand: one finger or the mouse drags it, two fingers or the wheel bring it nearer, the arrow keys pan it.
-// A drag that began on an opening is no tap on it.
-import { topScreen } from '../../back.js';
+// A painting that is larger than the window is moved and brought nearer by hand: one finger or the mouse drags it, two fingers or the wheel bring it nearer, the arrow keys pan it.
+// A drag that began on something is no tap on it.
+import { topScreen } from '../back.js';
 
 const DRAG_START = 8; // px a finger moves before a tap becomes a drag
 const WHEEL = 0.0016, KEY_SHARE = 0.4, KEYS = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], '+': 1.25, '-': 0.8 };
 const GLIDE = 0.94, STOPS = 0.02; // it glides on when it is let go: what is left of the speed after a 60th of a second; px a millisecond
 
-/** node: what is gripped. move(from, to, times): points of the window (px), see gripped() of window.js. may(): false while the camera flies. -> leave() */
-export function gripHollow(node, { move, may }) {
+/** node: what is gripped. move(from, to, times): points of the window (px), see gripped() of pan.js. may(): false while the camera flies. -> leave() */
+export function gripPicture(node, { move, may }) {
     const down = new Map(); // pointer id -> [x, y]
     let dragging = false, speed = [0, 0], last = 0, gliding = 0;
     const middle = () => { const all = [...down.values()]; return [0, 1].map((i) => all.reduce((sum, at) => sum + at[i], 0) / all.length); };

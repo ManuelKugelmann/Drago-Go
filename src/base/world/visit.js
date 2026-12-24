@@ -1,12 +1,12 @@
 // Into a cavern and out again: the camera flies through the hollow world until the opening fills the window, then the cavern's own world opens (cavern.js).
 import { calm } from '../../calm.js';
-import { cameraBetween } from '../hollow/window.js';
+import { cameraBetween } from '../../kit/pan.js';
 import { openCavern } from './cavern.js';
 
 const APPROACH_SECONDS = 0.8;
 
 /**
- * overview: createHollow() of hollow/hollow.js. from, to: cameras of hollow/window.js, functions: the window may have changed its shape meanwhile. The rest goes to openCavern().
+ * overview: createHollow() of hollow/hollow.js. from, to: cameras of kit/pan.js, functions: the window may have changed its shape meanwhile. The rest goes to openCavern().
  * -> what openCavern() gives, or null where the world cannot be drawn (the overview is back then).
  */
 export async function visitCavern({ host, overview, from, to, ...cavern }) {

@@ -4,8 +4,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { DISCOVERIES, ROOMS, ROOM_FOR_MOOD, SIGNS } from '../src/data/base.js';
 import { HOLLOW } from '../src/data/hollow.js';
 import { homeLayout, kinOf, roomsIn } from '../src/base/layout.js';
-import { heapInside, placeOf, rockMesh, unpackFar, vistaBehind } from '../src/base/hollow/relief.js';
-import { cameraBetween, doorAt, eyeOn, firstLook, gripped, hollowOn, nearShot, pointAt, within } from '../src/base/hollow/window.js';
+import { heapInside, vistaBehind } from '../src/base/hollow/relief.js';
+import { doorAt, firstLook, hollowOn } from '../src/base/hollow/window.js';
+import { netMesh, placeOf, unpackFar } from '../src/kit/net.js';
+import { cameraBetween, eyeOn, gripped, nearShot, pointAt, within } from '../src/kit/pan.js';
 import { project, windowCamera } from '../src/scene3d/maths.js';
 
 const MOODS = ['hungry', 'happy', 'curious', 'sick'], KINDS = ['fire', 'ice', 'water', 'forest', 'desert', 'mountain', 'sky'];
@@ -71,7 +73,7 @@ test('seen from where the eye rests the painting lies on its body exactly as it 
         const { x, y } = project(view, placeOf(HOLLOW, u, v, far)), px = pointAt(camera, [((x + 1) / 2) * width, ((1 - y) / 2) * height], width, height);
         assert.ok(Math.abs(px[0] - (seen.middle[0] + (u - 0.5) * HOLLOW.unit[0] * seen.unit)) < 0.01 && Math.abs(px[1] - (seen.middle[1] + (v - 0.5) * HOLLOW.unit[1] * seen.unit)) < 0.01, `${px}`);
     }
-    const { positions, uvs } = rockMesh(HOLLOW, { columns: 2, rows: 1 }, Uint16Array.from([800, 900, 1000, 800, 900, 1000]));
+    const { positions, uvs } = netMesh(HOLLOW, { columns: 2, rows: 1 }, Uint16Array.from([800, 900, 1000, 800, 900, 1000]));
     assert.equal(positions.length, 36);
     assert.equal(uvs.length, 24);
     assert.equal(positions[2], HOLLOW.away - 800);
