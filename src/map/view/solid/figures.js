@@ -4,6 +4,7 @@ import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, PlaneGeome
 import { stillPainted } from '../../../dragons/canvas.js';
 import { createBlobs } from './blobs.js';
 import { figureMaterial, shared } from './materials.js';
+import { comesAt } from '../../curious.js';
 import { TURNED, strollAt, viewOf } from '../../stroll.js';
 import { CELLS } from '../../three/sheet-cells.js';
 import { sizesOn } from '../../three/scale.js';
@@ -59,11 +60,20 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
 
     /**
      * A dragon walks its round, turned to where it goes. With the child close by, or on a slow phone, it stops at the next spot; then it looks at the child.
+     * On its way to the child (one.comes) it goes on until it is there; that is its new place then.
      * above: the eye is high over it. Then one sees its back: that picture is laid flat on the ground, its head points to where it goes.
      */
     function walk(one, seconds, dt, above) {
         const { film, side, picture, lies } = one.mesh.material.uniforms, { x: rx, y: ry } = shared.right.value, child = shared.reach.value;
-        if (one.spots) {
+        if (one.comes) {
+            const { spot: to, nth, then } = one.comes, comes = comesAt(one.seed, nth, one.comes.clock += dt, to);
+            // who cannot walk, on a slow phone, is there when nobody looks
+            const way = one.walking || !comes.goes && !comes.there ? comes : one.seen ? { x: 0, y: 0, goes: null, gone: 0 } : { ...comes, x: to[0], y: to[1], goes: null, there: true };
+            one.x = one.home[0] + way.x;
+            one.y = one.home[1] + way.y;
+            one.stroll = way;
+            if (way.there) { one.home = [one.x, one.y]; one.comes = null; then(); }
+        } else if (one.spots) {
             let stroll = strollAt(one.seed, one.clock, one.spots);
             if (stroll.goes || !(one.near || calm)) stroll = strollAt(one.seed, one.clock += dt, one.spots);
             one.x = one.home[0] + stroll.x;
@@ -99,7 +109,8 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
         const { picture, film } = one.mesh.material.uniforms;
         picture.value = one.still;
         film.value.set(0, 1);
-        one.spots = one.stroll = null;
+        one.spots = one.stroll = one.comes = null;
+        [one.x, one.y] = one.home;
         onChange();
     }
 
@@ -160,6 +171,15 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                     one.spots = spots;
                     one.seed = seed;
                     one.clock = 0;
+                },
+                /** Whether it stands somewhere and is not on its way. */
+                settled: () => !one.comes && !one.stroll?.goes,
+                /** From where it stands it goes to this spot (metres from there), and that is its place then (curious.js). nth: its how manieth step that is; then(): it has arrived. */
+                come(spot, seed, nth, then) {
+                    one.home = [one.x, one.y];
+                    one.spots = null;
+                    one.seed = seed;
+                    one.comes = { spot, nth, then, clock: 0 };
                 },
                 move(nx, ny) {
                     one.x += nx - one.home[0];

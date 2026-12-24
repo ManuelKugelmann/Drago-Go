@@ -6,7 +6,7 @@
 //   rise(lat, lon)         so many metres the place lies above the land around it; 0 while that is not known
 //   pois()                 points of interest around: [{ lat, lon, class, subclass, rank }]; null while still loading
 //   stand(element, place, look) puts a thing on the map -> { set({ near, resting }), remove() }, and for a dragon
-//                          animate(strip, 'idle' | 'walking'), roam(spots, seed) (stroll.js), drop(kind): this strip is not needed any more, hush(): only the still picture is left, place(): where it is now
+//                          animate(strip, 'idle' | 'walking'), roam(spots, seed) (stroll.js), settled(), come(spot, seed, nth, then) (curious.js), drop(kind): this strip is not needed any more, hush(): only the still picture is left, place(): where it is now
 //                          look: { kind: 'dragon', dragon, canvas } or { kind: 'bush' | 'lure' }; element: the button that follows it
 //   center(place)          the child is here now; the view travels along
 //   reach(metres)          the circle around the child
@@ -26,6 +26,8 @@ import { createKnown } from '../tiles/known.js';
 import { unpack } from '../tiles/pack.js';
 import { thingsUnder } from '../tiles/ask.js';
 import { lightOf } from '../three/daylight.js';
+import { LIGHT, aimLight } from '../three/light.js';
+import { lightAt } from '../three/sun.js';
 import { eyeOf, firstLook, isFromAbove, overLand, pixelsPerMetre, sideways, turnTowards, uprightOf } from '../three/eye.js';
 import { createShelf } from './solid/shelf.js';
 import { createFigures } from './solid/figures.js';
@@ -75,6 +77,7 @@ export function createView(container, { at, metres, on }) {
     container.append(canvas, hits);
     const credit = creditLine(container, [HEIGHTS_BY]);
 
+    aimLight(lightAt(Date.now(), at.lat, at.lon)); // before any material is made
     const renderer = new WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'low-power' });
     // asking for the errors of a shader makes the page wait for the graphics card
     renderer.debug.checkShaderErrors = import.meta.env.DEV;
@@ -168,7 +171,7 @@ export function createView(container, { at, metres, on }) {
     land.onerror = (event) => console.warn('land worker', event.message);
     // On the very first visit the service worker comes when the map has long been fetched, and this place would be missing offline.
     // It takes over the land's worker a moment after the page.
-    land.postMessage({ area: new URL(`${import.meta.env.BASE_URL}map/town.bin`, document.baseURI).href });
+    land.postMessage({ area: new URL(`${import.meta.env.BASE_URL}map/town.bin`, document.baseURI).href, light: [...LIGHT] });
     const keeper = navigator.serviceWorker;
     if (keeper && !keeper.controller) keeper.addEventListener('controllerchange', () => setTimeout(() => land.postMessage({ keep: true }), KEEP_AFTER_MS), { once: true });
     const lookAround = () => land.postMessage({ at: { lat: me.lat, lon: me.lon } });
@@ -361,6 +364,12 @@ export function createView(container, { at, metres, on }) {
                 set: one.figure.set,
                 animate: one.figure.animate,
                 roam: one.figure.roam,
+                settled: one.figure.settled,
+                come(spot, seed, nth, then) {
+                    const settles = () => { one.place = frame.toPlace(...one.figure.place()); };
+                    settles();
+                    one.figure.come(spot, seed, nth, () => { settles(); then(); });
+                },
                 drop: one.figure.drop,
                 hush: one.figure.hush,
                 /** Where it is now: a dragon strolls about. */

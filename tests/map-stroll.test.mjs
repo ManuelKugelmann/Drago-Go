@@ -1,6 +1,7 @@
 // Dragons strolling on the map: where they may go, and where they are when. A made-up street in a public park in Munich.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { comesAt, nearestOf, stepNearer } from '../src/map/curious.js';
 import { strollAt, strollSpots, viewOf } from '../src/map/stroll.js';
 import { createFrame } from '../src/map/tiles/frame.js';
 
@@ -59,4 +60,53 @@ test('strolling: who goes away shows its back, who comes shows its face, and not
     let now = 'side', changes = 0;
     for (let i = 0; i < 400; i++) { const next = viewOf(turn(Math.PI / 6 + 0.05 * Math.sin(i)), north, now); if (next !== now) changes++; now = next; }
     assert.ok(changes <= 1, String(changes));
+});
+
+// ---------- curious about the child ----------
+const PATH = [[[0, -400], [0, 400]]], at = (x, y) => frame.toPlace(x, y);
+/** around() gives the ways as seen from the place that is asked about, as view/solid.js does */
+const along = (of, ways, houses = []) => ({ under: (lat, lon) => of(...frame.toXY(lat, lon)), around: (lat, lon) => { const [x, y] = frame.toXY(lat, lon), from = ([a, b]) => [a - x, b - y]; return { ways: ways.map((way) => way.map(from)), houses: houses.map((rings) => rings.map((ring) => ring.map(from))), water: [] }; } });
+/** Lets it come until it stops. -> where it was after every step */
+function comes(ground, start, child, seed, others) {
+    const stops = [start];
+    for (let i = 0; i < 60; i++) {
+        const here = stops.at(-1), step = stepNearer(ground, at(...here), at(...child), seed, others);
+        if (!step) return stops;
+        stops.push([here[0] + step[0], here[1] + step[1]]);
+    }
+    assert.fail('it never stops');
+}
+
+test('curious: a dragon comes nearer step by step on public ground, and stops as far off as it is shy', () => {
+    for (const seed of [1, 77, 123456789, 4000000000]) {
+        const stops = comes(along((x) => (Math.abs(x) < 4 ? STREET : GARDEN), PATH), [0, 200], [0, 0], seed), away = stops.map(([x, y]) => Math.hypot(x, y));
+        assert.ok(away.every((now, i) => !i || now < away[i - 1]), String(away));
+        assert.ok(away.at(-1) >= nearestOf(seed) - 1 && away.at(-1) < nearestOf(seed) + 5, `${away.at(-1)} of ${nearestOf(seed)}`);
+        assert.ok(stops.length > 5 && stops.every(([x]) => Math.abs(x) < 4), 'on the street, not all at once');
+        assert.ok(nearestOf(seed) >= 14 && nearestOf(seed) <= 38);
+    }
+});
+
+test('curious: not from far away, not through gardens, not onto another dragon, and four are company enough', () => {
+    const meadow = along(() => MEADOW, []);
+    assert.equal(stepNearer(meadow, at(0, 300), at(0, 0), 5), null, 'too far away to notice the child');
+    assert.ok(stepNearer(meadow, at(0, 200), at(0, 0), 5));
+    assert.equal(stepNearer(along((x, y) => (y > 90 ? MEADOW : GARDEN), []), at(0, 95), at(0, 0), 5), null, 'gardens lie between');
+    const [x, y] = stepNearer(meadow, at(0, 100), at(0, 0), 5, [at(0, 80)]);
+    assert.ok(Math.hypot(x, 100 + y - 80) >= 14, 'it leaves room');
+    const four = [[20, 0], [-20, 0], [0, -20], [0, 30]].map((one) => at(...one));
+    assert.equal(stepNearer(meadow, at(0, 120), at(0, 0), 5, four), null);
+    assert.ok(stepNearer(meadow, at(0, 120), at(0, 0), 5, four.slice(1)));
+});
+
+test('curious: it looks around first, then walks there without a jump and stays', () => {
+    let last = comesAt(99, 3, 0, [12, -16]);
+    assert.deepEqual([last.x, last.goes, last.there], [0, null, false]);
+    for (let i = 1; i < 400; i++) {
+        const now = comesAt(99, 3, i / 10, [12, -16]);
+        assert.ok(Math.hypot(now.x - last.x, now.y - last.y) < 0.7);
+        if (now.goes) assert.ok(now.goes[0] > 0 && now.goes[1] < 0);
+        last = now;
+    }
+    assert.deepEqual([last.x, last.y, last.there], [12, -16, true]);
 });

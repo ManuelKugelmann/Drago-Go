@@ -32,27 +32,43 @@ function placesAround(ways) {
 }
 
 /**
- * Where the dragon that stands at this place may go: [[x, y]] in metres from there. The whole way is public ground away from walls, there is room
- * for it where it stops, and who stands on dry land stays there. Empty when there is no such place.
+ * What a dragon that stands at this place can walk to: { frame, places: [[x, y]] in metres from there, reaches(spot): the whole way is public ground away
+ * from walls, there is room for it where it stops, and who stands on dry land stays there }. null while the map there is not known.
  */
-export function strollSpots(view, { lat, lon }) {
+export function groundAround(view, { lat, lon }) {
     const start = view.under(lat, lon);
-    if (!start) return [];
-    const frame = createFrame({ lat, lon }), wet = isWet(start), spots = [];
+    if (!start) return null;
+    const frame = createFrame({ lat, lon }), wet = isWet(start), { ways, houses } = view.around(lat, lon, FAR_M + ENOUGH_M), walls = boxed(houses);
     const free = (x, y) => { const place = frame.toPlace(x, y), under = view.under(place.lat, place.lon); return Boolean(under) && !isPrivateGround(under) && isWet(under) === wet; };
-    const { ways, houses } = view.around(lat, lon, FAR_M + ENOUGH_M), walls = boxed(houses);
-    for (const [x, y] of placesAround(ways)) {
+    const reaches = ([x, y]) => {
+        const steps = Math.ceil(Math.hypot(x, y) / LOOK_M);
+        return wallAway(walls, x, y, ENOUGH_M) >= ENOUGH_M && Array.from({ length: steps }, (_, i) => (i + 1) / steps).every((share) => wallAway(walls, x * share, y * share, PASSING_M) === PASSING_M && free(x * share, y * share));
+    };
+    return { frame, places: placesAround(ways), reaches };
+}
+
+/** Where the dragon that stands at this place may stroll to and back: [[x, y]] in metres from there, in different directions. Empty when there is no such place. */
+export function strollSpots(view, place) {
+    const ground = groundAround(view, place), spots = [];
+    for (const [x, y] of ground?.places ?? []) {
         if (spots.length === MOST) break;
-        const long = Math.hypot(x, y), steps = Math.ceil(long / LOOK_M);
+        const long = Math.hypot(x, y);
         if (spots.some(([a, b]) => (a * x + b * y) / (Math.hypot(a, b) * long) > Math.cos(APART))) continue;
-        if (wallAway(walls, x, y, ENOUGH_M) < ENOUGH_M) continue;
-        if (Array.from({ length: steps }, (_, i) => (i + 1) / steps).every((share) => wallAway(walls, x * share, y * share, PASSING_M) === PASSING_M && free(x * share, y * share))) spots.push([x, y]);
+        if (ground.reaches([x, y])) spots.push([x, y]);
     }
     return spots;
 }
 
 /** It sets off and stops gently. */
 const soft = (share) => share - (0.5 * Math.sin(2 * Math.PI * share)) / (2 * Math.PI);
+
+/** On its way to a spot and no way back: where it is so many seconds after it set off (less than 0: it still stands), and `there`: it has arrived. */
+export function onTheWay(seconds, [x, y], speed = SPEED) {
+    const long = Math.hypot(x, y), share = seconds * speed / long;
+    if (share <= 0) return { x: 0, y: 0, goes: null, gone: 0, there: false };
+    if (share >= 1) return { x, y, goes: null, gone: 0, there: true };
+    return { x: x * soft(share), y: y * soft(share), goes: [x / long, y / long], gone: soft(share) * long, there: false };
+}
 
 /**
  * Where it is after so many seconds: { x, y in metres from its place, goes: the direction it walks in or null, gone: metres

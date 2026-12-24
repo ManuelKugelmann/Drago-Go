@@ -2,8 +2,6 @@
 // on flat land shows its banks and terraces. The ground takes it as a picture (view/solid/materials.js). Pure.
 import { LIGHT } from './light.js';
 
-/** A slope that rises along this direction, away from the sun of the map, faces it. */
-const RISES = [-LIGHT[0], -LIGHT[1]].map((part) => part / Math.hypot(LIGHT[0], LIGHT[1]));
 /** Banks and ditches, and the great forms of the land: what is left when the heights are blurred over so many points. */
 const FINE = 0.45, WIDE = 0.55, BLUR = 6;
 /** How much brighter a ridge is than a slope, and how much darker a hollow. */
@@ -34,13 +32,14 @@ export function blurred(values, side, by) {
  * half way between the real land and the one that is built: grass turns to earth and rock by it, and a meadow on a hill is no cliff
  */
 export function hillshade(heights, side, step, typical, gain) {
+    const rises = [-LIGHT[0], -LIGHT[1]].map((part) => part / Math.hypot(LIGHT[0], LIGHT[1])); // a slope that rises this way, away from the sun, faces it
     const calm = blurred(heights, side, BLUR), out = new Uint8Array(side * side * 2), line = (n) => Math.max(0, Math.min(side - 1, n)) * side;
     for (let j = 0; j < side; j++) {
         for (let i = 0; i < side; i++) {
             const here = j * side + i, west = Math.max(0, i - 1), east = Math.min(side - 1, i + 1), wide = [Math.max(0, i - 3), Math.min(side - 1, i + 3)];
             const dx = (heights[j * side + east] - heights[j * side + west]) / ((east - west) * step), dy = (heights[line(j + 1) + i] - heights[line(j - 1) + i]) / (2 * step);
             const cx = (calm[j * side + wide[1]] - calm[j * side + wide[0]]) / ((wide[1] - wide[0]) * step), cy = (calm[line(j + 3) + i] - calm[line(j - 3) + i]) / (6 * step);
-            const sun = FINE * softly((dx * RISES[0] + dy * RISES[1]) / typical) + WIDE * softly((1.6 * (cx * RISES[0] + cy * RISES[1])) / typical);
+            const sun = FINE * softly((dx * rises[0] + dy * rises[1]) / typical) + WIDE * softly((1.6 * (cx * rises[0] + cy * rises[1])) / typical);
             const over = Math.max(-1, Math.min(1, (heights[here] - calm[here]) / (typical * step * BLUR * 0.5)));
             out[here * 2] = Math.round(128 + 127 * Math.max(-1, Math.min(1, sun + RIDGE * over)));
             out[here * 2 + 1] = Math.round(255 * Math.min(1, (Math.hypot(dx, dy) * Math.sqrt(gain)) / STEEPEST));

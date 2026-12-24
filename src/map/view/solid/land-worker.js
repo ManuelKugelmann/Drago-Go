@@ -1,5 +1,5 @@
 // The worker that fetches the map and builds the land, away from the page: the page only has to show what is ready.
-// To it:  { area }          where the map of the area lies that comes with the game (tiles/area.js)
+// To it:  { area, light }   where the map of the area lies that comes with the game (tiles/area.js), and where the sun is (three/light.js)
 //         { turn, anchor }  a new frame around this place; turn is its number and comes back with every message
 //         { at }            the child is here now
 //         { keep }          a service worker has come: it shall see all that was fetched before it
@@ -15,6 +15,7 @@ import { HEIGHT_PX, HEIGHT_ZOOM, createHeights, heightsOf } from '../../three/re
 import { FETCH_M, TREES_M } from '../../three/scale.js';
 import { fromBlob } from '../../offline/blob.js';
 import { openArea } from '../../tiles/area.js';
+import { aimLight } from '../../three/light.js';
 import { decodeTile } from '../../tiles/decode.js';
 import { createFrame } from '../../tiles/frame.js';
 import { buffersOf, pack } from '../../tiles/pack.js';
@@ -139,8 +140,8 @@ function keep() {
     for (const { store } of stores) store.again();
 }
 
-onmessage = ({ data: { turn, anchor, at, keep: worker, near, area: file } }) => {
-    if (file) { areaAt = file; return; }
+onmessage = ({ data: { turn, anchor, at, keep: worker, near, area: file, light } }) => {
+    if (file) { areaAt = file; aimLight(light); return; }
     if (worker) return keep();
     if (near) return leaveFar();
     if (anchor) layOut(turn, anchor);

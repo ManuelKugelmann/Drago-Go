@@ -1,5 +1,5 @@
-// The one light of the 3D map: from the south-west, fairly high. The child mostly looks north, so it sees the lit
-// sides of the houses. Baked into vertex colours, so a mesh needs no lit material. Pure.
+// The one light of the 3D map: from where the sun stands (sun.js) when the map opens, until then from the south-west.
+// Baked into vertex colours, so a mesh needs no lit material. Pure.
 
 /** Where it comes from, as a direction of length 1. */
 export const LIGHT = (() => {
@@ -7,6 +7,9 @@ export const LIGHT = (() => {
     const length = Math.hypot(...v);
     return v.map((n) => n / length);
 })();
+
+/** Before anything is built, on the page and in the worker that builds the land: everything that is lit or throws a shadow asks LIGHT. */
+export function aimLight(direction) { for (const i of [0, 1, 2]) LIGHT[i] = direction[i]; }
 
 /** Brightness 0.68–1.12 of a face whose unit normal is (nx, ny, nz): x east, y north, z up. */
 export function shade(nx, ny, nz) {

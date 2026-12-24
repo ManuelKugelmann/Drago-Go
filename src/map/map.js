@@ -5,6 +5,7 @@ import { dragonImage, dragonStripSteps, natureOf } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { createCamp } from './camp.js';
 import { besideWay, standingPlace } from './standing.js';
+import { NOTICES_M, stepNearer } from './curious.js';
 import { TURNED, strollSpots } from './stroll.js';
 import { startEncounter } from '../encounter/encounter.js';
 import { sceneAt } from '../encounter/place.js';
@@ -61,6 +62,8 @@ const BERRY_APART_MS = 130; // between two berries that fly from a bush into the
 const SETTLE_MS = 120;
 /** So close one sees whether a dragon that walks shows its back or its face: only there it gets these views. */
 const TURNED_M = 120;
+/** A dragon that stood as near to the child as it liked comes after it when the child is so far away from where it was. */
+const MOVED_ON_M = 12;
 /** So long after the last look from high above the pictures for it are kept. */
 const KEEP_BACK_MS = 30000;
 const REFRESH_MS = 15000;
@@ -437,9 +440,10 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         const { entry, wish, action, view: seen } = job, { dragon, element, stood } = entry;
         const later = () => (window.requestIdleCallback ?? ((run) => setTimeout(run, 60)))(nextStrip);
         if (!element.isConnected || entry.lively !== wish) return later();
+        if (job.comes) { comeNearer(entry); return later(); }
         if (action && !seen && !job.spots) {
             // who has nowhere to go needs no second strip; looking for the spots takes a turn of its own
-            job.spots = strollSpots(view, dragon);
+            job.spots = strollSpots(view, stood.place());
             if (job.spots.length) waiting.unshift(job);
             return later();
         }
@@ -462,10 +466,10 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             if (more) return requestAnimationFrame(paint);
             if (element.isConnected && entry.lively === wish) {
                 stood.animate(strip, seen ?? (action ? 'walking' : 'idle'));
-                // it sets off when it can walk
+                // it sets off when it can walk: towards the child, or else it strolls
                 if (action && !seen) {
-                    stood.roam(job.spots, dragon.seed >>> 0);
                     entry.roams = wish;
+                    comeNearer(entry);
                 } else if (!action && !calm) waiting.push({ entry, wish, action: 'walk' });
             }
             later();
@@ -495,8 +499,24 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         entry.back = null;
         entry.stood.drop('back');
     }
-    function order(job) {
-        waiting.push(job);
+    /** It is curious about the child: when it has looked around it goes a little nearer, and then again. */
+    function comeNearer(entry) {
+        entry.asked = false;
+        if (!me || !entry.stood.settled()) return;
+        const { stood, dragon } = entry, seed = dragon.seed >>> 0, place = stood.place();
+        const spot = stepNearer(view, place, me, seed, [...shown.values()].filter((one) => one !== entry).map((one) => one.stood.place()));
+        entry.here = spot ? null : me; // it is as near as it likes, or nothing leads nearer: asked again when the child has moved on
+        if (spot) stood.come(spot, seed, entry.steps = (entry.steps ?? 0) + 1, () => { if (shown.get(dragon.id) === entry) curious(entry); });
+        else if (entry.roams && entry.roams === entry.lively) stood.roam(strollSpots(view, place), seed);
+    }
+    function curious(entry) {
+        if (entry.asked || !entry.stood.settled() || (entry.here && distanceMeters(entry.here, me) < MOVED_ON_M)) return;
+        entry.asked = true;
+        order({ entry, wish: entry.lively, comes: true }, true);
+    }
+    /** first: a small thing that need not wait until the strips are painted */
+    function order(job, first = false) {
+        if (first) waiting.unshift(job); else waiting.push(job);
         if (working) return;
         working = true;
         (window.requestIdleCallback ?? ((run) => setTimeout(run, 60)))(nextStrip);
@@ -522,6 +542,8 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
                 if (distance <= VIEW_RADIUS_M) spawns.push({ ...spawn, distance });
             }
         }
+        // who has come after the child is still there, wherever it was at first
+        for (const { dragon, stood } of shown.values()) if (dragon.until > now && !spawns.some(({ id }) => id === dragon.id) && distanceMeters(me, stood.place()) <= VIEW_RADIUS_M) spawns.push(dragon);
         for (const spawn of spawns) {
             if (wasMet(spawn.id)) continue;
             let entry = shown.get(spawn.id);
@@ -540,6 +562,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             else if (view.above()) showBack(entry);
             else if (away < TURNED_M) turnRound(entry);
             if (entry.back && now - seenAbove > KEEP_BACK_MS) hideBack(entry);
+            if (away < NOTICES_M && (calm || entry.roams === entry.lively)) curious(entry);
         }
         for (const [id, entry] of shown) {
             if (live.has(id)) continue;
@@ -556,7 +579,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         // for a berry it comes a part of the way
         if (distance > reach * (treat ? SMELLS_IT : 1)) {
             if (walkTo(here, event, reach * WALK_UP_TO)) return;
-            toast(`${dragon.name} ist noch ${Math.round(distance - reach)} m zu weit weg. Geh näher ran!`);
+            toast(`${dragon.name} ist noch ${Math.round(distance - reach)} m zu weit weg. ${distance < NOTICES_M ? 'Geh hin, oder warte ein bisschen: Neugierige Drachen kommen näher.' : 'Geh näher ran!'}`);
             return;
         }
         inEncounter = true;

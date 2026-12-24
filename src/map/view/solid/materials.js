@@ -5,7 +5,8 @@ import { STEEPEST } from '../../three/hillshade.js';
 import { EYE_M, RIM_M } from '../../three/horizon.js';
 import { NET_M, NET_SIDE } from '../../three/relief.js';
 import { COMING_UP_M, EDGING_M, VIEW, WAY_M } from '../../three/scale.js';
-import { WAY } from '../../three/shadows.js';
+import { LIGHT } from '../../three/light.js';
+import { shadowWay } from '../../three/shadows.js';
 import { CURRENT, CURRENT_STEPS, NOWHERE, WAY_STEPS } from '../../three/squares.js';
 import { TRIMS } from '../../three/facades.js';
 import { GABLE, HEWN, STONES } from '../../three/marks.js';
@@ -198,7 +199,7 @@ export function groundMaterial(skins, bare = false) {
                     c = mix(c, vec3(0.55, 0.70, 0.30) * wild, near * (1.0 - smoothstep(0.18, 0.42, side + 0.3 * (1.0 - wild))));
                 }
                 // the rows of stones lie across the street
-                else c = vColor * skin(surface, vOn.z > 0.5 ? vOn.yx : vAt, vec2(-0.08), surface == ${SURFACE.border}.0 ? 0.0 : 1.0 - smoothstep(110.0, 170.0, length(vSeen)));
+                else c = vColor * skin(surface, vOn.z > 0.5 ? vOn.yx : vAt, vec2(${LIGHT.slice(0, 2).map((part) => ((part / Math.hypot(LIGHT[0], LIGHT[1])) * 0.113).toFixed(3)).join(', ')}), surface == ${SURFACE.border}.0 ? 0.0 : 1.0 - smoothstep(110.0, 170.0, length(vSeen)));
                 // far away the brush strokes grow calm, or a wide meadow looks woven
                 c = mix(c, vColor, 0.6 * smoothstep(170.0, 480.0, length(vSeen)));
                 if (surface == ${SURFACE.grass}.0 || surface == ${SURFACE.wood}.0 || (surface == ${SURFACE.gravel}.0 && vOn.z < 0.5)) c = slopes(c, vAt, hill.y, vDown);
@@ -224,7 +225,9 @@ export function landDepthMaterial() {
     });
 }
 
-// Houses between the eye and the child open around it, with a brushed rim: as wide as OPEN says, in metres and in shares of the way from the eye.
+/** So much is always left of what stands in the way of the eye. */
+export const GHOST = 0.28;
+// Houses between the eye and the child are a ghost around it, with a brushed rim: as wide as OPEN says, in metres and in shares of the way from the eye.
 const OPEN = { metres: 8, share: 0.06, rim: 7 };
 /** No opening is wider. */
 export const OPENING_M = OPEN.metres + OPEN.share * VIEW.farthest * 1.5;
@@ -234,7 +237,7 @@ const OPENING = `uniform vec3 child; uniform float opened;
         float way = length(child), along = dot(vSeen, child) / way;
         vec2 beside = (vSeen.xy - child.xy * along / way) * way / max(along, 1.0);
         float wide = opened * (${OPEN.metres.toFixed(1)} + ${OPEN.share.toFixed(2)} * way), brush = texture(skins, vec3(beside / 26.0, ${SURFACE.earth}.0)).g - 0.5;
-        return max(smoothstep(wide - ${OPEN.rim}.0, wide, length(beside) + 9.0 * brush), smoothstep(way - 6.0, way - 1.0, along));
+        return max(${GHOST.toFixed(2)}, max(smoothstep(wide - ${OPEN.rim}.0, wide, length(beside) + 9.0 * brush), smoothstep(way - 6.0, way - 1.0, along)));
     }`;
 
 /** Walls reach this far into the ground. */
@@ -268,7 +271,6 @@ export function houseMaterial(skins, opens = false) {
             }
             void main() {
                 float there = ${opens ? 'whole()' : '1.0'};
-                ${opens ? 'if (there < 0.05) discard;' : ''}
                 float surface = floor(vSurface + 0.5);
                 bool church = surface == ${SURFACE.church}.0;
                 // what is small on a house is seen from near by only
@@ -379,7 +381,7 @@ export function blobMaterial() {
         vertexShader: `attribute vec4 blob; attribute float deck; uniform vec2 right; varying vec3 vBlob; ${FAR} ${LAND}
             void main() {
                 vBlob = vec3(position.xy * 2.0, blob.w);
-                vec2 at = blob.xy + vec2(${WAY.map((part) => (part * 0.12).toFixed(3)).join(', ')}) * blob.z + (right * position.x + vec2(-right.y, right.x) * position.y * 0.42) * blob.z; vec3 place = vec3(at, land(at) + deck); ${PLACE}
+                vec2 at = blob.xy + vec2(${shadowWay().map((part) => (part * 0.12).toFixed(3)).join(', ')}) * blob.z + (right * position.x + vec2(-right.y, right.x) * position.y * 0.42) * blob.z; vec3 place = vec3(at, land(at) + deck); ${PLACE}
                 gl_Position = projectionMatrix * vec4(seen.xyz * 0.995, 1.0);
             }`,
         fragmentShader: `varying vec3 vBlob; ${HAZE}

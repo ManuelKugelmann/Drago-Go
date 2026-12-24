@@ -10,7 +10,7 @@ test('every cell of the sheet has a picture and lies on the sheet, trees come fi
     assert.deepEqual(Object.keys(FILES).sort(), Object.keys(CELLS).sort());
     assert.equal(new Set(Object.values(CELLS)).size, Object.keys(CELLS).length);
     for (const cell of Object.values(CELLS)) assert.ok(cell >= 0 && cell < SHEET_SIDE ** 2);
-    for (const [name, cell] of Object.entries(CELLS)) assert.equal(cell < TREES, [FILES[name]].flat()[0].startsWith('tree-'), name);
+    for (const [name, cell] of Object.entries(CELLS)) assert.equal(cell < TREES, ([FILES[name]].flat()[0] ?? '').startsWith('tree-'), name);
 });
 
 test('every tree has a crown, none is taller than its painted tree or reaches the ground', () => {

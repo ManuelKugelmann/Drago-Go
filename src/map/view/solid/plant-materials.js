@@ -2,10 +2,11 @@
 import { DoubleSide, ShaderMaterial, Vector4 } from 'three';
 import { CARDS, TIERS, cutOf } from '../../three/conifers.js';
 import { CLUMPS, CROWNS, FADE_M, TREES } from '../../three/crowns.js';
-import { WAY } from '../../three/shadows.js';
+import { LIGHT } from '../../three/light.js';
+import { shadowWay } from '../../three/shadows.js';
 import { CELLS } from '../../three/sheet-cells.js';
 import { COPPER, GREENS, LIGHTER, PETALS, TOGETHER } from '../../three/tones.js';
-import { CUT, FAR, HAZE, LAND, ONCE, PLACE, shared } from './materials.js';
+import { CUT, FAR, GHOST, HAZE, LAND, ONCE, PLACE, shared } from './materials.js';
 
 // The wind: it swings what stands, and comes in gusts that run over the land.
 const WIND = 'float wind(vec2 at) { float gust = 0.55 + 0.45 * sin(time * 0.33 - dot(at, vec2(0.016, 0.009))); return (0.004 + 0.012 * gust) * sin(time * 1.1 + at.x * 0.21 + at.y * 0.17) + 0.007 * gust; }';
@@ -22,16 +23,16 @@ const TONE = `const vec3 greens[${GREENS.length}] = ${list(GREENS)};
 // What of a painting is leaves: wood, fruit and petals are not.
 const LEAFY = 'float leafy(vec3 c) { return smoothstep(0.0, 0.1, c.g - max(c.b, c.r * 0.92)); }';
 const CHANCE = 'float chance(float n) { return fract(sin(n * 12.9898 + mod(spot.x, 97.0) * 0.731 + mod(spot.y, 89.0) * 1.377) * 43758.5453); }';
-// How much of a plant is to be seen, always the whole plant alike: nothing of one that stands right before the eye, and a ghost of
-// one between the eye and the child. In parts it would show all the cards it is made of. apart(): the first of the two only.
+// How much of a plant is to be seen, always the whole plant alike: a ghost of one that stands right before the eye or between the eye and the child;
+// nothing vanishes, but for the crown the eye itself is in. In parts it would show all the cards it is made of. apart(): the first of the two only.
 const OPEN = `uniform vec3 child;
     vec3 middleOf(vec3 foot, float tall) { return (viewMatrix * vec4(foot + vec3(0.0, 0.0, tall * 0.55), 1.0)).xyz; }
     float apart(vec3 foot, float tall) { return smoothstep(32.0 + 1.25 * tall, 37.0 + 1.35 * tall, length(middleOf(foot, tall))); }
     float open(vec3 foot, float tall) {
         vec3 middle = middleOf(foot, tall);
         float way = length(child), along = dot(middle, child) / way, beside = length(middle - child / way * along);
-        float ghost = 1.0 - 0.75 * (1.0 - smoothstep(0.35 * tall + 1.0, 0.35 * tall + 8.0, beside)) * (1.0 - smoothstep(way - 14.0, way - 4.0, along));
-        return ghost * apart(foot, tall);
+        float ghost = 1.0 - ${(1 - GHOST).toFixed(2)} * (1.0 - smoothstep(0.35 * tall + 1.0, 0.35 * tall + 8.0, beside)) * (1.0 - smoothstep(way - 14.0, way - 4.0, along));
+        return max(ghost * apart(foot, tall), ${GHOST.toFixed(2)} * smoothstep(0.5 * tall, 0.8 * tall, length(middle)));
     }`;
 // Small plants come up out of the ground as the child walks towards them.
 const COMING = `uniform vec3 reach; uniform vec2 comingUp;
@@ -109,7 +110,7 @@ export function crownMaterial(sheet, side) {
                     vec2 off = way * mix(lie.z, lie.w, at.y) + across * at.x * card[row].x + right * sway * high * 1.4;
                     seen = viewMatrix * vec4(foot + vec3(off * spot.z, high * tall), 1.0);
                     vec3 outward = normalize(vec3(way + across * at.x * 1.2, 0.5));
-                    vSun = (0.5 + 0.5 * dot(outward, normalize(vec3(right * -0.62 + vec2(right.y, -right.x) * 0.18, 0.76)))) * mix(0.62, 1.08, at.y) * mix(0.86, 1.03, high);
+                    vSun = (0.5 + 0.5 * dot(outward, vec3(${LIGHT.map((part) => part.toFixed(3)).join(', ')}))) * mix(0.62, 1.08, at.y) * mix(0.86, 1.03, high);
                     vLit = lit[kind].rgb; vDim = dim[kind].rgb; cell = card[row].y;
                     if (mod(side, 2.0) > 0.5) at.x = -at.x;
                     at = vec2(piece.x + (at.x + 0.5) * piece.z - 0.5, piece.y + at.y * piece.w);
@@ -128,7 +129,7 @@ export function crownMaterial(sheet, side) {
                     seen = viewMatrix * vec4(middle, 1.0);
                     seen.xy += turned * size * spot.z * min(1.0, grown());
                     vec3 outward = normalize(vec3(way.xy, way.z * 0.9 + 0.1) + (vec4(turned, 0.0, 0.0) * viewMatrix).xyz * 0.55);
-                    vSun = 0.5 + 0.5 * dot(outward, normalize(vec3(right * -0.62 + vec2(right.y, -right.x) * 0.18, 0.76)));
+                    vSun = 0.5 + 0.5 * dot(outward, vec3(${LIGHT.map((part) => part.toFixed(3)).join(', ')}));
                     // underneath, little light comes in
                     vSun = heart ? 0.06 : vSun * mix(0.42, 1.04, smoothstep(-1.0, 0.45, (way.z * form.z + turned.y * size) / (form.z + size * 0.6)));
                     vLit = lit[kind].rgb; vDim = dim[kind].rgb; cell = stem.z;
@@ -137,7 +138,7 @@ export function crownMaterial(sheet, side) {
                 vUv = vec2((place.x + 0.5 + at.x) / ${side}.0, 1.0 - (place.y + 1.0 - at.y) / ${side}.0);
                 vSeen = seen.xyz; gl_Position = projectionMatrix * seen;
             }`,
-        fragmentShader: `uniform sampler2D sheet; uniform float worked; varying vec2 vUv; varying vec3 vLit, vDim, vTone; varying float vSun, vThere; ${HAZE} ${SNOWY} ${LEAFY}
+        fragmentShader: `uniform sampler2D sheet; uniform float worked; uniform vec2 right; varying vec2 vUv; varying vec3 vLit, vDim, vTone; varying float vSun, vThere; ${HAZE} ${SNOWY} ${LEAFY}
             void main() {
                 vec4 c = texture2D(sheet, vUv);
                 float a = clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0) * vThere;
@@ -145,9 +146,9 @@ export function crownMaterial(sheet, side) {
                 vec3 paint = c.rgb / max(c.a, 0.01);
                 if (vSun >= 0.0) {
                     float tone = paint.g;
-                    // the leaves have a form: painted light is high, and where the ground falls away towards the sun, at the upper left, it catches the light
+                    // the leaves have a form: painted light is high, and where the ground falls away towards the sun it catches the light
                     float slope = 0.0;
-                    if (worked > 0.0) { vec4 next = texture2D(sheet, vUv + vec2(-0.032, 0.036) / ${side}.0); slope = clamp(tone - next.g, -0.22, 0.3); }
+                    if (worked > 0.0) { vec4 next = texture2D(sheet, vUv + vec2(0.045 * dot(right, vec2(${LIGHT.slice(0, 2).map((part) => part.toFixed(3)).join(', ')})), 0.036) / ${side}.0); slope = clamp(tone - next.g, -0.22, 0.3); }
                     vec3 leaves = mix(vDim, vLit, smoothstep(0.34, 1.22, vSun * 0.95 + (tone - 0.55) * 1.05 + slope * 0.9)) * vTone;
                     // snow lies where the light falls on it
                     leaves = mix(leaves, vec3(0.92, 0.96, 1.0), 0.85 * weather.w * smoothstep(0.5, 0.85, vSun * 0.9 + (tone - 0.55) * 0.8));
@@ -162,14 +163,14 @@ export function crownMaterial(sheet, side) {
 
 /** The soft shadow at the foot of every plant; same attribute spot. */
 export function shadowMaterial(sheet, side) {
-    const [x, y] = WAY.map((part) => part.toFixed(3)), long = Math.hypot(...WAY), [ax, ay] = [-WAY[1] / long, WAY[0] / long].map((part) => part.toFixed(3));
+    const way = shadowWay(), [x, y] = way.map((part) => part.toFixed(3)), long = Math.hypot(...way), [ax, ay] = [-way[1] / long, way[0] / long].map((part) => part.toFixed(3));
     return new ShaderMaterial({
         uniforms: { ...shared, sheet: { value: sheet } },
         vertexShader: `attribute vec4 spot; varying vec2 vUv, vShade; ${FAR} ${LAND} ${COMING} ${OPEN}
             void main() {
                 float tall = spot.z * coming(spot) * min(1.0, grown());
-                // no plant, no shadow; and the foot of the painting is cut off straight
-                vShade = vec2(apart(vec3(spot.xy, land(spot.xy)), tall), position.y);
+                // a ghost has a faint one; and the foot of the painting is cut off straight
+                vShade = vec2(max(apart(vec3(spot.xy, land(spot.xy)), tall), ${GHOST.toFixed(2)}), position.y);
                 vec2 at = spot.xy + (vec2(${ax}, ${ay}) * position.x + vec2(${x}, ${y}) * position.y) * tall; vec3 place = vec3(at, land(at)); ${PLACE}
                 vec2 cell = vec2(mod(spot.w, ${side}.0), floor(spot.w / ${side}.0));
                 vUv = vec2((cell.x + 0.5 + position.x) / ${side}.0, 1.0 - (cell.y + 1.0 - position.y) / ${side}.0);

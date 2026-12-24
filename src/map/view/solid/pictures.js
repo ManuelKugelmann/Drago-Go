@@ -3,7 +3,7 @@ import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter } from 'three';
 import { artPath } from '../../../art.js';
 import { canvasOf, decorImage, treeImage } from '../../drawn.js';
 import { AIR, CELLS, CELL_PX, FILES, SHEET_SIDE } from '../../three/sheet-cells.js';
-import { apple, blossoms, clumpOf } from './clumps.js';
+import { apple, blossoms, clumpOf, thicketOf } from './clumps.js';
 import { boughsOf, drawnTier } from './tiers.js';
 
 const TREE = { oak: 0, linden: 1, fir: 2, blossom: 3, spruce: 2, poplar: 1, apple: 0 };
@@ -17,7 +17,8 @@ function drawn(name) {
 }
 /** What a cell shows is made from its pictures. */
 const MADE = {
-    leaves: ([bush]) => clumpOf(bush, CELL_PX), fruit: ([bush]) => clumpOf(bush, CELL_PX, apple), petals: ([bush]) => clumpOf(bush, CELL_PX, blossoms),
+    leaves: () => clumpOf(CELL_PX), fruit: () => clumpOf(CELL_PX, apple), petals: () => clumpOf(CELL_PX, blossoms),
+    ...Object.fromEntries(['bush', 'shrub', 'roses', 'berries'].map((name) => [name, ([bush]) => thicketOf(bush, CELL_PX)])),
     boughs: (tiers) => boughsOf(tiers, CELLS.boughs, CELL_PX), tip: (tiers) => boughsOf(tiers, CELLS.tip, CELL_PX)
 };
 /** -> the painted picture, or the one drawn by code */
