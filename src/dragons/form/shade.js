@@ -119,7 +119,7 @@ void main() {
         n = bent(n, h * k * .016);
         c = mix(c, c * c * (1.7 - .7 * c), clamp((.5 - h) * 2.2 * k, 0., .75)) * (1. + max(h - .55, 0.) * .22 * k);
     }
-    float lit = smoothstep(.18, .72, dot(n, sun) * .5 + .5), low = mix(.88, 1., smoothstep(0., .45, vP.y));
+    float lit = smoothstep(.34, .58, dot(n, sun) * .5 + .5), low = mix(.88, 1., smoothstep(0., .45, vP.y));
     c = mix(c, mouth.rgb, mouth.a) * mix(cool, warm, lit) * low;
     gl_FragColor = vec4(mix(c, eye.rgb, eye.a), 1.) * there;
 }`,

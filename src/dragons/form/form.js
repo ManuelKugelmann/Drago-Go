@@ -53,6 +53,7 @@ export function createForm({ rig, geometry, map, skins }) {
     const materials = [new ShaderMaterial({ ...OUTLINE, uniforms, side: BackSide }), new ShaderMaterial({ ...BODY, uniforms, side: DoubleSide, alphaToCoverage: true }), new ShaderMaterial({ ...SHADOW, transparent: true, depthWrite: false })];
     body.updateMatrixWorld(true);
     const skeleton = new Skeleton(list.map(({ key }) => bones[key]));
+    bones.head.scale.setScalar(rig.big); // young ones have large heads; the form at rest is the painted one
     group.add(body, ...materials.slice(0, 2).map((material) => {
         const mesh = new SkinnedMesh(geometry, material);
         mesh.frustumCulled = false; // its box is the one at rest
