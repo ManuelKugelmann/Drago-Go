@@ -51,4 +51,4 @@ export const baseFor = (species) => (SKULLS[species] ? Object.keys(GROWN).find((
 export const growsOn = (species, name) => Boolean(SKULLS[species]) && Object.hasOwn(GROWN, name ?? '') && (Boolean(GROWN[name].base) || Object.keys(SOCKETS_OF).some((part) => GROWN[name][part] && !MISSING[species]?.includes(part)));
 
 /** The names of all sets that can grow whole on this head (GROWN). */
-export const grownFor = (species) => (SKULLS[species] ? Object.keys(GROWN).filter((name) => !GROWN[name].base && !MISSING[species]?.some((part) => GROWN[name][part])) : []);
+export const grownFor = (species) => (SKULLS[species] ? Object.keys(GROWN).filter((name) => !GROWN[name].base && !GROWN[name].own && !MISSING[species]?.some((part) => GROWN[name][part])) : []);

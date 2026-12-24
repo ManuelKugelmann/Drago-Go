@@ -197,6 +197,28 @@
     mask: linear-gradient(transparent, #000 9% 70%, transparent 92%);
     animation: ember-grow 0.7s ease-out;
 }
+/* sky: stars fall down the lane out of a soft light of the night, near ones and, slower, far ones; their sparks at the line are the game's */
+.ember[data-power="sky"] .ember-veil {
+    top: var(--ask-top, 0px);
+    left: calc(var(--power-lane, 1) * 100% / 3);
+    right: auto;
+    width: 33.4%;
+    overflow: hidden;
+    background: linear-gradient(rgb(206 214 244 / 0.36), rgb(206 214 244 / 0.12) 60%, transparent 88%);
+    mask: linear-gradient(90deg, transparent, #000 22% 78%, transparent), linear-gradient(transparent, #000 8% 62%, transparent 88%);
+    mask-composite: intersect;
+}
+.ember[data-power="sky"] .ember-veil::before,
+.ember[data-power="sky"] .ember-veil::after {
+    --tile: 320px;
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--tile)) 0 0;
+    background: url(/art/things/star-rain.webp) 50% 0 / auto var(--tile);
+    animation: ember-rain 0.75s linear infinite;
+}
+.ember[data-power="sky"] .ember-veil::after { --tile: 190px; opacity: 0.5; background-position-x: 30%; animation-duration: 0.85s; }
+@keyframes ember-rain { to { translate: 0 var(--tile); } }
 .ember[data-power="desert"] .ember-veil {
     background: linear-gradient(100deg, transparent 32%, rgb(252 222 160 / 0.6) 50%, transparent 68%) 0 0 / 300% 100% no-repeat;
     animation: ember-wind 1s linear;
@@ -244,6 +266,7 @@
     .ember-hand { animation-duration: 6s; }
     .ember-power.ready, .ember-power.ready::after { animation-duration: 2.4s; }
     .ember[data-power="forest"] .ember-veil, .ember[data-power="mountain"] .ember-veil { animation: none; }
+    .ember[data-power="sky"] .ember-veil::before, .ember[data-power="sky"] .ember-veil::after { animation: none; }
     .ember[data-power="desert"] .ember-veil { animation: none; background-position: 50% 0; }
     .ember-ask, .ember-gate { animation: none; }
 }

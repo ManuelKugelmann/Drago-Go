@@ -19,6 +19,7 @@ export const CATEGORIES = {
   water: { name: 'Wasserdrachen', color: '#5aa9e6' },
   fire: { name: 'Feuerdrachen', color: '#ff8a5c' },
   mountain: { name: 'Bergdrachen', color: '#b3a59b' },
+  sky: { name: 'Himmelsdrachen', color: '#a99be8', apart: true }, // comes by rules of its own (map/sky.js)
 };
 
 export const SPECIES = [
@@ -51,13 +52,19 @@ export const SPECIES = [
   { id: 'gipfelgucker', name: 'Gipfelgucker', category: 'mountain', subject: 'german' },
   { id: 'felsenpurzel', name: 'Felsenpurzel', category: 'mountain', subject: 'english' },
   { id: 'echohorn', name: 'Echohorn', category: 'mountain', subject: 'italian' },
+
+  // painted: whose painting they use; look: what makes them another kind (src/dragons/kinds.js)
+  { id: 'skystorm', name: 'Wolkenwuschel', category: 'sky', subject: 'math', painted: 'schneeflitz', look: { element: 'lightning', horns: 'storm' } },
+  { id: 'skymoon', name: 'Mondhörnchen', category: 'sky', subject: 'german', painted: 'wellenwusel', look: { element: 'night', horns: 'moon' } },
+  { id: 'skystars', name: 'Sternschnupper', category: 'sky', subject: 'english', painted: 'funkenfloh', look: { element: 'metal', horns: 'stars', marks: 'star' } },
+  { id: 'skyrainbow', name: 'Regenbogling', category: 'sky', subject: 'italian', painted: 'glitzerfirn', look: { element: 'rainbow', horns: 'rainbow' } },
 ];
 
 // roll: 0..1 from the spawn. category: from the terrain under the dragon; without one
-// (or with one this file does not know) every species can appear.
+// (or with one this file does not know) every species can appear that has no rules of its own.
 export function pickSpecies(roll, category) {
   const matching = SPECIES.filter((species) => species.category === category);
-  const pool = matching.length > 0 ? matching : SPECIES;
+  const pool = matching.length > 0 ? matching : SPECIES.filter((species) => !CATEGORIES[species.category].apart);
   const share = Math.min(Math.max(Number(roll) || 0, 0), 1);
   return pool[Math.min(Math.floor(share * pool.length), pool.length - 1)];
 }

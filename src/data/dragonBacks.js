@@ -34,6 +34,11 @@ export const DRAGON_BACKS = {
     gipfelgucker: { body: '#757e97', wing: '#ddb8a0', horn: '#d5d9e4', spike: '#c9cddb', horns: 'spiky', hat: ['wreath', '#6fae4b'] },
     felsenpurzel: { body: '#a54e36', wing: '#d58f6c', horn: '#54555e', spike: '#54555e', mark: ['stones', '#7d8290'] },
     echohorn: { body: '#c08c50', wing: '#d49a90', bone: '#6d4634', horn: '#cda571', horns: 'big', mark: ['rings', '#ecc889'], ears: '#d79a7a' },
+
+    skystorm: { body: '#b2d2fa', wing: '#f1f3dc', horn: '#f0c43c', spike: '#e6bb3a', horns: 'spiky', tail: ['fluff', '#ffffff'], collar: ['fluff', '#ffffff'] },
+    skymoon: { body: '#3f4a86', wing: '#8f84d6', horn: '#e8d9a0', spike: '#9a90dc', mark: ['swirls', '#b9b4ee'] },
+    skystars: { body: '#e65fae', wing: '#a99bf0', bone: '#3fc4cf', horn: '#3fc4cf', spike: '#c43f8e', mark: ['sparks', '#fff8dc'], hat: ['mane', '#d24a9a'] },
+    skyrainbow: { body: '#f3dcf0', wing: '#a9d0ee', horn: '#b9a4e4', spike: '#c79be0', horns: 'spiky', mark: ['gems', '#f6b6cf'], tail: ['dip', '#b5e6c0'] },
 };
 
 /** For a species that is not listed: plain colours of its kind (CATEGORIES in dragons.js). */

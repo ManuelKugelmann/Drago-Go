@@ -9,5 +9,6 @@ export const POWERS = {
     water: { word: 'Wasserwelle', can: 'Wasserdrachen schicken eine Welle überallhin.' },
     forest: { word: 'Rankengriff', can: 'Walddrachen halten mit Ranken etwas fest.' },
     desert: { word: 'Wüstenwind', can: 'Wüstendrachen pusten alles Leichte weg.' },
+    sky: { word: 'Sternenregen', can: 'Himmelsdrachen lassen Sterne regnen, wo Hilfe fehlt.' },
     mountain: { word: 'Felsenschild', can: 'Bergdrachen stellen einen Felsen als Schutz hin.' },
 };

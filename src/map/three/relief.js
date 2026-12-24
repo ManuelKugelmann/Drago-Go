@@ -14,6 +14,8 @@ export const SHADE_SIDE = 448;
  * land (only one place in twenty is steeper) rise as much as SEEN. At most MOST times as high, and mountains as they are. The same everywhere in a frame.
  */
 const SEEN = 0.55, MOST = 3.6, LOOK_M = 1500, STEEP_SHARE = 0.95, FLATTEST = 0.06;
+/** A hill is what lies above a ring this wide around it. */
+const RING_M = 300;
 /** When the child is this far from the middle of the net, a new one is made around it. */
 const MOVE_ON_M = 1200;
 
@@ -94,17 +96,25 @@ export function createHeights(frame, zoom = HEIGHT_ZOOM) {
 export function createRelief() {
     let net = null;
     const along = (n, first) => Math.max(0, Math.min(NET_SIDE - 1, n / NET_M - first));
+    /** Every mesh of the net is two triangles, parted from its lower left to its upper right. */
+    function height(x, y) {
+        if (!net) return 0;
+        const px = Math.max(0, Math.min(NET_SIDE - 1.001, x / NET_M - net.col)), py = Math.max(0, Math.min(NET_SIDE - 1.001, y / NET_M - net.row));
+        const i = Math.floor(px), j = Math.floor(py), fx = px - i, fy = py - j, here = j * NET_SIDE + i, { heights } = net;
+        const low = heights[here], high = heights[here + NET_SIDE + 1], side = heights[fx >= fy ? here + 1 : here + NET_SIDE];
+        return fx >= fy ? low + (side - low) * fx + (high - side) * fy : low + (high - side) * fx + (side - low) * fy;
+    }
     return {
         share: 1,
         take(next) { net = next; },
         clear() { net = null; },
-        /** The height of the land at a place. Every mesh of the net is two triangles, parted from its lower left to its upper right. */
-        at(x, y) {
-            if (!net) return 0;
-            const px = Math.max(0, Math.min(NET_SIDE - 1.001, x / NET_M - net.col)), py = Math.max(0, Math.min(NET_SIDE - 1.001, y / NET_M - net.row));
-            const i = Math.floor(px), j = Math.floor(py), fx = px - i, fy = py - j, here = j * NET_SIDE + i, { heights } = net;
-            const low = heights[here], high = heights[here + NET_SIDE + 1], side = heights[fx >= fy ? here + 1 : here + NET_SIDE];
-            return this.share * (fx >= fy ? low + (side - low) * fx + (high - side) * fy : low + (high - side) * fx + (side - low) * fy);
+        /** The height of the land at a place. */
+        at(x, y) { return this.share * height(x, y); },
+        /** So many metres a place lies above the land around it, also while the land is still rising; 0 until it is known. */
+        rise(x, y) {
+            let around = 0;
+            for (let i = 0; i < 8; i++) around += height(x + RING_M * Math.cos((i * Math.PI) / 4), y + RING_M * Math.sin((i * Math.PI) / 4)) / 8;
+            return height(x, y) - around;
         },
         /** The lowest and the highest place of a square and of the meshes it touches: [low, high]. */
         range(x, y, side) {

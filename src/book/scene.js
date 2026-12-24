@@ -25,10 +25,11 @@ function image(className, art) {
 
 /** page: one of bookPages().pages. onDragon(entry, button): a dragon that was met was tapped. -> { root, place(layout), wake(), rest(), destroy() } */
 export function createScene(page, onDragon) {
-    const { category } = page, { hangs, likes, stone } = BOOK_LANDS[category], look = SCENES[category], hides = PLACES[category].hides;
+    const { category } = page, { hangs, likes, shade, stone } = BOOK_LANDS[category], look = SCENES[category], hides = PLACES[category].hides;
     const root = element('section', 'book-land'), picture = element('div', 'book-painting');
     root.setAttribute('aria-label', page.name);
     root.style.background = `linear-gradient(${look.sky[0]}, ${look.sky[1]} 45%, ${look.ground} 60%)`;
+    if (shade) root.style.setProperty('--shade', shade);
     setArt(picture, look.art);
     const sign = element('button', `book-sign${hangs ? ' book-sign-hangs' : ''}`, page.name);
     root.append(picture, sign);

@@ -112,13 +112,24 @@ function land(flow, slot) {
     flow.left += 1;
 }
 
-function meet(flow, slot, light) {
+// Remembers a meeting at the line for the picture.
+function mark(flow, x, kind, light) {
     const at = flow.hits % HITS;
-    flow.hitX[at] = flow.x[slot];
-    flow.hitKind[at] = flow.kind[slot];
+    flow.hitX[at] = x;
+    flow.hitKind[at] = kind;
     flow.hitLight[at] = light ? 1 : 0;
     flow.hits += 1;
+}
+
+function meet(flow, slot, light) {
+    mark(flow, flow.x[slot], flow.kind[slot], light);
     land(flow, slot);
+}
+
+/** Sparks that fall on the line from above, at x: they push it as if they had come up the river. gain: as in moveFlow */
+export function rain(flow, x, amount, gain) {
+    push(flow, x, amount * gain);
+    mark(flow, x, EMBER, true);
 }
 
 /** Takes all fluff and every cloud out of the air. -> how many packets went */

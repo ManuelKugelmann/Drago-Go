@@ -31,7 +31,7 @@ const LIFT = 0.015; // what lies on the ground is a touch above it
 const DRAGON = 1.7; // tiles, the still picture
 const SIDESTEP = { speed: 4.5, gap: 0.05 }; // when it makes room for what is behind it: tiles a second; a longer gap between two pictures counts as this many seconds
 const HOP = { still: 0.14, living: 0.05 }; // how high it hops from tile to tile: a dragon that moves its legs needs it less
-const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (thing.needs === 'ice' || thing.needs === 'water'));
+const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (thing.needs === 'ice' || thing.needs === 'water' || thing.needs === 'sky')); // on the water, or a gap in the ground
 
 const lying = (wide) => sheetOf({ x0: -wide / 2, y0: -wide / 2, x1: wide / 2, y1: wide / 2 }, 0, true); // is moved to where it lies
 const rgb = (hex) => [1, 3, 5].map((from) => parseInt(hex.slice(from, from + 2), 16) / 255);

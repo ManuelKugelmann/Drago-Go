@@ -77,6 +77,11 @@ export const PLACES = {
         cards: [tuft(-1, 'encounter/rock', 0.6), tuft(1), byFeet(-0.46, 'encounter/rock', 0.18), byFeet(0.18, 'encounter/grass', 0.3)],
         flat: [seam(-1, 'encounter/rock', 0.8, 0.9), seam(-1, 'encounter/grass', 2.5, 0.9), seam(1, 'encounter/grass', 0.4, 1), seam(1, 'encounter/bush', 2.3, 0.9), { art: 'sprites/tree-spruce', x: -2.8, z: -6.5, height: 6 }, { art: 'sprites/tree-fir', x: 3, z: -7, height: 6 }],
     },
+    sky: {
+        hides: [{ art: 'encounter/cloud-high', x: -1.2, z: -2.4, height: 1.8 }, { art: 'encounter/cloud-wide', x: 1.25, z: -3, height: 1.55 }],
+        cards: [seam(-1, 'encounter/cloud-high', 0.6, 1.2), seam(1, 'encounter/cloud-wide', 0.4, 1.1), seam(1, 'encounter/cloud-high', 2.4, 0.9), tuft(1, 'encounter/cloud-wide', 0.7)],
+        flat: [{ art: 'encounter/cloud-high', x: -3.2, z: -6.5, height: 3.4 }, { art: 'encounter/cloud-wide', x: 3.2, z: -7.5, height: 3 }],
+    },
     town: {
         lamps: 'encounter/lamps-town', // light that shines on the painting from dusk on
         hides: [{ art: 'encounter/well', x: -1.25, z: -2.6, height: 2.1 }, { art: 'encounter/berry-bush', x: 1.25, z: -2.8, height: 1.6 }],

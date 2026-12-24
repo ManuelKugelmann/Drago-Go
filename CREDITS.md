@@ -38,6 +38,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - heads that look at the child half from the side, `public/art/dragons/quarter/`: painted over the laughing heads of our own dragons with FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer, cut with `scripts/cut-quarter-heads.py`
 - heads without their painted horns, `public/art/dragons/bare/`: `scripts/bare-heads.py`, from our own dragons; what grows there instead is drawn in code (`src/dragons/painted/heads/`)
 - toys of the mini-games, `public/art/things/toy-*.webp`, the round number stones `public/art/kit/pebble*.webp` and the snow of Schneeball-Doppel `public/art/kit/snow-*.webp`: `scripts/draw-toys.py`
+- falling stars of Funkenfluss, `public/art/things/star-rain.webp`: `scripts/paint-star-rain.py`
 - things of the dragons' home in `public/art/things/`: `scripts/cut-things.py`; by code, or cut from our own painted backdrops and icons
 - sacks, weights and cups of the dragon kitchen, its wooden spoon and the scales, `public/art/things/scoop-*.webp`, `spoon.webp`, `scales-*.webp`: painted with FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer, cut with `scripts/cut-scoops.py`
 - the tree in blossom, `public/art/sprites/tree-blossom.webp` and `public/art/garden/things/tree-blossom.webp`: painted over our own linden with FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer, cut with `scripts/cut-blossom-tree.py`
@@ -54,6 +55,9 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - floors of the adventure places: `scripts/paint-floors.py`; tufts and pebbles from the generated grounds of the map; sandstone and water of the oasis from the generated grounds of the cave and the island
 - palm and prickly pear of the oasis, `public/art/adventure/desert-*.webp`: `scripts/draw-oasis.py`
 - small head pieces for any dragon (butterfly, shell, acorns, ice crystals, feather), `public/art/dragons/worn/`: `scripts/draw-dressing.py`
+- land above the clouds, `public/art/encounter-sky.webp`: painted over a drawing of our own with FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer
+- two banks of cloud, `public/art/encounter/cloud-*.webp`, with the bridge of cloud, `public/art/adventure/spot-gap-done.webp`: `scripts/draw-clouds.py`; the gap under it, `spot-gap.webp`: `scripts/draw-gap.py`
+- tree of cloud, star bush and little star of the place above the clouds, `public/art/adventure/sky-*.webp`, `creature-star*.webp`: `scripts/draw-cloudplace.py`
 - places, flag, cloud and glitter on the map of the adventures, `public/art/adventure/place-*.webp`: `scripts/draw-places.py`, put together from the painted things above
 - bell, book and parcel of the start screen, `public/art/things/bell*.webp`, `tale.webp`, `parcel.webp`: `scripts/draw-start.py`
 - layers of the ground, turf and hill in "Steinschatz", `public/art/dig/`: `scripts/paint-layers.py`; its finds, `find-*.webp`: `scripts/draw-finds.py`

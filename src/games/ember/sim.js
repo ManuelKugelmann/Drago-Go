@@ -13,7 +13,7 @@
 // A round in which it is never used runs exactly as one without it.
 // Without right gates the river holds one lane and never gets through: nothing is ever lost for good, there is no
 // clock to fear, and no way to wake the grey without the gates. While the child reads, the grey only holds.
-import { EMBER, FLUFF, CLOUD, PACKETS, LANES, blow, createFlow, laneLine, laneOf, laneX, lift, moveFlow, redirect, send } from './flow.js';
+import { EMBER, FLUFF, CLOUD, PACKETS, LANES, blow, createFlow, laneLine, laneOf, laneX, lift, moveFlow, rain, redirect, send } from './flow.js';
 import { GATES, levelFor, newGates } from './rules.js';
 import { EMBER_POWERS, GATE_GIFTS, POWER_NEEDS, SPREAD_WHEN, STREAK_BONUS, STREAK_MOST } from '../../data/ember.js';
 import { integer } from '../../tasks/chance.js';
@@ -65,7 +65,7 @@ export function createRound({ subject, grade, random, closed, hold = false, plac
         // the dragon's power: right gates since the last one, whether it waits for a tap and since when, whether it was tapped and
         // waits for the gates to go, seconds it still lasts, the lane it holds, how often it was used, which one works
         // in this step, the river's packets it has led
-        power: { kind: EMBER_POWERS[power] ? power : null, earned: 0, ready: false, lit: -Infinity, wanted: false, left: 0, lane: -1, used: 0, now: null, sent: 0 },
+        power: { kind: EMBER_POWERS[power] ? power : null, earned: 0, ready: false, lit: -Infinity, wanted: false, left: 0, lane: -1, used: 0, now: null, sent: 0, part: 0 },
         cloud: { in: random() * 3 + 5, left: 0, x: 0.5, gap: 0 },
         ember: 0, fluff: 0, fluffs: 0, // parts of the next packet; packets of fluff so far
         done: false, won: false, ending: null,
@@ -118,13 +118,27 @@ export function usePower(round) {
 
 function startPower(round) {
     const { power } = round;
-    Object.assign(power, { wanted: false, left: EMBER_POWERS[power.kind].seconds, lane: laneOf(round.aim) });
+    Object.assign(power, { wanted: false, left: EMBER_POWERS[power.kind].seconds, lane: power.kind === 'sky' ? lowest(round.flow) : laneOf(round.aim), part: 0 });
     if (power.kind === 'desert') {
         blow(round.flow);
         round.cloud.left = 0;
     }
     if (power.kind === 'mountain') wakeSun(round, TIRED.most);
     note(round, 'power', { kind: power.kind, lane: power.lane });
+}
+
+// The lane whose line stands nearest to the sun.
+function lowest(flow) {
+    let lane = 0;
+    for (let other = 1; other < LANES; other++) if (laneLine(flow, other) < laneLine(flow, lane)) lane = other;
+    return lane;
+}
+
+// sky: stars fall on the line of the power's lane, beside the river that goes on where the child leads it.
+function starRain(round, dt) {
+    const { power } = round, { rate, drops } = EMBER_POWERS.sky;
+    power.part += drops * dt;
+    for (; power.part >= 1; power.part -= 1) rain(round.flow, laneX(power.lane) + sway(round) * 0.11, (riverFlow(round) * rate) / drops, GAIN);
 }
 
 // A right gate brings the power nearer; one that waits for its tap is not earned twice.
@@ -349,6 +363,7 @@ function step(round, dt) {
     round.rules.frozen = round.power.now === 'ice' ? LANES : round.power.now === 'forest' ? round.power.lane : -1;
     const { caught, dents } = moveFlow(round.flow, dt, round.rules);
     if (round.power.now === 'mountain') lift(round.flow, EMBER_POWERS.mountain.least);
+    if (round.power.now === 'sky') starRain(round, dt);
     if (caught) note(round, 'caught');
     if (dents) note(round, 'dent');
     ends(round, dt);

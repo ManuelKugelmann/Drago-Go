@@ -3,6 +3,7 @@
 //   pad                    the element where fingers and the mouse turn the view
 //   under(lat, lon)        what lies there, topmost first: [{ layer, class }]; null while that part is not known yet
 //   around(lat, lon, metres) what lies around a place: { ways: lines a child can walk, houses, water: polygons }, points in metres from it
+//   rise(lat, lon)         so many metres the place lies above the land around it; 0 while that is not known
 //   pois()                 points of interest around: [{ lat, lon, class, subclass, rank }]; null while still loading
 //   stand(element, place, look) puts a thing on the map -> { set({ near, resting }), remove() }, and for a dragon
 //                          animate(strip, 'idle' | 'walking'), roam(spots, seed) (stroll.js), drop(kind): this strip is not needed any more, hush(): only the still picture is left, place(): where it is now
@@ -348,6 +349,7 @@ export function createView(container, { at, metres, on }) {
             const areas = (layer) => parts(layer, 'area').flatMap((one) => one.parts.map((rings) => rings.map(from)));
             return { ways: parts('transportation', 'line').filter((one) => WALKABLE_WAYS.has(one.class)).flatMap((one) => one.parts.map(from)), houses: areas('building'), water: areas('water') };
         },
+        rise: (lat, lon) => relief.rise(...frame.toXY(lat, lon)),
         pois() {
             if (!known.has(me.lat, me.lon)) return null;
             return known.things().filter((one) => one.layer === 'poi').flatMap((one) => one.parts.map(([x, y]) => ({ ...frame.toPlace(x, y), class: one.class, subclass: one.props.subclass, rank: one.props.rank })));

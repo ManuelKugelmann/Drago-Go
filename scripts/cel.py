@@ -32,16 +32,16 @@ def body(key, path, light, mid, dark, extra=''):
 def leaf(x, y, long, wide, turn, colour):
     return f'<g transform="translate({x} {y}) rotate({turn})"><path d="M0 0Q{-wide} {-long * 0.5} 0 {-long}Q{wide} {-long * 0.5} 0 0Z" fill="{colour}" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/><path d="M0 -2L0 {-long * 0.7}" stroke="{INK}" stroke-width="1" opacity="0.55"/></g>'
 
-def brushed(picture, seed, px):
+def brushed(picture, seed, px, rough=0.1):
     """Soft strokes over the clean shapes, and down to size."""
     rnd, (w, h) = np.random.default_rng(seed), picture.size
     noise = sum(np.asarray(Image.fromarray(rnd.random((a, b)).astype(np.float32)).resize((w, h), Image.BICUBIC)) - 0.5 for a, b in ((9, 14), (22, 40)))
     pixels = np.asarray(picture).astype(float)
-    pixels[..., :3] = (pixels[..., :3] * (1 + 0.1 * noise[..., None])).clip(0, 255)
+    pixels[..., :3] = (pixels[..., :3] * (1 + rough * noise[..., None])).clip(0, 255)
     return Image.fromarray(pixels.round().astype(np.uint8), 'RGBA').resize((px, px), Image.LANCZOS)
 
-def painted(drawings, px):
-    """drawings: [(name, svg markup)]. -> { name: picture of px x px }"""
+def painted(drawings, px, rough=0.1):
+    """drawings: [(name, svg markup)]. rough: how strong the brush strokes are, less for white things. -> { name: picture of px x px }"""
     side = px * FINE
     cells = [(name, svg.replace('id="', f'id="{name}-').replace('url(#', f'url(#{name}-')) for name, svg in drawings]
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
@@ -50,4 +50,4 @@ def painted(drawings, px):
         subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', f'--user-data-dir={folder}/profile', '--default-background-color=00000000',
                         f'--window-size={side * len(cells)},{side}', '--force-device-scale-factor=1', f'--screenshot={shot}', page.as_uri()], check=True, capture_output=True, timeout=60)
         sheet = Image.open(shot).convert('RGBA')
-    return {name: brushed(sheet.crop((k * side, 0, (k + 1) * side, side)), k, px) for k, (name, _) in enumerate(cells)}
+    return {name: brushed(sheet.crop((k * side, 0, (k + 1) * side, side)), k, px, rough) for k, (name, _) in enumerate(cells)}
