@@ -27,9 +27,15 @@ export function createCarried(root, island) {
         const seen = shown && at && at.x > 0 && at.x < size.width && at.y > HEAD && at.y < size.height;
         return seen ? { x: Math.max(HALF, Math.min(size.width - HALF, at.x)), y: Math.max(HEAD + ROW, at.y - at.unit * tiles) } : null;
     }
+    // Written only when it has changed: this is asked for with every picture of a walk, and every write makes the page look at its styles again.
+    const lain = new Map();
+    let tip = null;
     function put(element, lies) {
+        const now = lies ? `translate(${Math.round(lies.x)}px, ${Math.round(lies.y)}px) translate(-50%, -100%)` : null;
+        if (lain.get(element) === now) return;
+        lain.set(element, now);
         element.hidden = !lies;
-        if (lies) element.style.transform = `translate(${Math.round(lies.x)}px, ${Math.round(lies.y)}px) translate(-50%, -100%)`;
+        if (lies) element.style.transform = now;
     }
 
     return {
@@ -51,7 +57,8 @@ export function createCarried(root, island) {
             words ??= talk.getBoundingClientRect();
             const here = spotOf(scene, pose);
             // the bubble's tip points at the dragon, as far as the bubble reaches
-            if (here) talk.style.setProperty('--tip', `${Math.round(Math.max(TIP, Math.min(words.width - TIP, here.x - words.left)))}px`);
+            const points = here ? Math.round(Math.max(TIP, Math.min(words.width - TIP, here.x - words.left))) : tip;
+            if (points !== tip) talk.style.setProperty('--tip', `${tip = points}px`);
             const near = shrine && Math.max(Math.abs(pose.x - shrine.x), Math.abs(pose.y - shrine.y)) <= NEAR;
             const mine = over(here, OVER.dragon, !ended && !empty), its = over(shrine && spotOf(scene, shrine), OVER.shrine, !ended && near);
             // the dragon beside the shrine: the seats go up a row, so neither lies on the other
