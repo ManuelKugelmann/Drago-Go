@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BOXES } from '../src/data/dragonArt.js';
 import { POINTS } from '../src/data/dragonPoints.js';
-import { WINGS } from '../src/data/dragonWears.js';
+import { WING_SHAPES, WINGS } from '../src/data/dragonWears.js';
 import { swell } from '../src/dragons/painted/body.js';
-import { wingPlaces, wingShift, wingsOf } from '../src/dragons/painted/wings.js';
+import { axisOf, foldedOf, shaped, wingPlaces, wingShapeOf, wingShift, wingsOf } from '../src/dragons/painted/wings.js';
 
 const VIEWS = ['front', 'halfBack', 'back'], range = (from, to, by) => Array.from({ length: Math.round((to - from) / by) + 1 }, (_, i) => from + i * by);
 
@@ -12,6 +12,24 @@ test('without other wings nothing moves, an unknown name counts as none', () => 
     for (const look of [undefined, null, {}, { wings: 'toString' }, { wings: 'gone' }]) assert.equal(wingsOf(look), 1);
     assert.deepEqual(wingPlaces('sit', POINTS.frostling.sit, 1), []);
     for (const view of VIEWS) assert.deepEqual(wingShift([0.4, 0.6], view, 1), [0, 0]);
+});
+
+test('a wing of another shape grows from the same root, is longer or shorter along its way to the tip and wider or narrower across it', () => {
+    for (const look of [undefined, null, {}, { wingShape: 'toString' }]) assert.equal(wingShapeOf(look), null);
+    const root = [300, 200], points = [root, [180, 40], [250, 230], [200, 180]], axis = axisOf(points, root), from = ([x, y]) => [x - root[0], y - root[1]], along = (p) => from(p)[0] * axis[0] + from(p)[1] * axis[1], across = (p) => from(p)[1] * axis[0] - from(p)[0] * axis[1];
+    assert.ok(Math.abs(Math.hypot(...axis) - 1) < 1e-9 && Math.abs(along([180, 40]) - 200) < 1e-9);
+    for (const shape of Object.values(WING_SHAPES)) for (const point of points) {
+        const there = shaped(point, root, axis, shape);
+        assert.ok(Math.abs(along(there) - along(point) * shape.long) < 1e-9 && Math.abs(across(there) - across(point) * shape.wide) < 1e-9);
+    }
+});
+
+test('narrow wings are flatter from the front and from behind, as wide as painted, and folded a little smaller', () => {
+    const { wide } = WING_SHAPES.narrow, tall = (flat) => { const [top, bottom] = [0.8, 0.5].map((y) => y + wingShift([0.45, y], 'front', 1, 1, flat)[1]); return top - bottom; };
+    assert.ok(tall(wide) < 0.75 * tall(1) && tall(wide) > 0.5 * tall(1));
+    for (const view of VIEWS) assert.equal(Math.abs(wingShift([0.45, 0.6], view, 1, 1, wide)[0]), 0);
+    assert.equal(foldedOf(null), 1);
+    assert.ok(foldedOf(WING_SHAPES.narrow) < 1 && foldedOf(WING_SHAPES.narrow) > 0.8);
 });
 
 test('sitting, hungry and asleep a wing of every species grows or shrinks in its place', () => {

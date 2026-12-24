@@ -7,10 +7,13 @@ import { fitting } from './art.js';
 export const BEHIND = 5.4;     // metres from the eye to the dragon
 const EYE = 5.1;      // metres from the ground to the eye
 const FOLLOW = 0.42;         // share of the dragon's way to the side that the eye goes along
-const PIECES = 70, NEAREST = 2.1;
+export const PIECES = 70;
+const NEAREST = 2.1;
 const SEEN = PIECES * SEGMENT;
-const MELT = 0.72; // from this share of its width on, a picture of the ground melts into the next coarser one
-const HAZE_FROM = 42, HAZE_OVER = 190, HAZE_MOST = 0.8;
+const REPEATS = 96; // metres: after so many every picture of the ground (ground.js) begins anew
+export const MELT = 0.72; // from this share of its width on, a picture of the ground melts into the next coarser one
+export const HAZE = { from: 42, over: 190, most: 0.8 }; // metres from the eye, metres until it would be all haze, and its largest share
+export const FLOATS = 5; // numbers per corner in bandOf()
 
 export function createView() {
     return {
@@ -67,6 +70,30 @@ export function project(view, z, x) {
     return spot;
 }
 
+/**
+ * The ground as one band of pieces for the graphics card, from far to near: what is nearer is painted over what it hides.
+ * Fills band with two corners per piece, at the left and the right edge of the picture: x, y (css px), metres from the middle of the way, metres along it (counted from a place all pictures of the ground agree on), metres from the eye. -> how many corners
+ */
+export function bandOf(view, band) {
+    const { width, horizon, focus, eyeX, eyeY, eyeZ, depth, across, ground } = view, start = eyeZ - Math.floor(eyeZ / REPEATS) * REPEATS;
+    let at = 0;
+    const corners = (d, middle, height) => {
+        const y = horizon + (focus * (eyeY - height)) / d, reach = ((width / 2) * d) / focus;
+        for (const side of [-1, 1]) { band[at++] = side < 0 ? 0 : width; band[at++] = y; band[at++] = eyeX - middle + side * reach; band[at++] = start + d; band[at++] = d; }
+    };
+    let i = PIECES;
+    for (; i >= 0 && depth[i] > NEAREST; i--) corners(depth[i], across[i], ground[i]);
+    if (i >= 0) { const t = (NEAREST - depth[i]) / (depth[i + 1] - depth[i]), on = (list) => list[i] + (list[i + 1] - list[i]) * t; corners(NEAREST, on(across), on(ground)); }
+    return at / FLOATS;
+}
+
+/** Where a hill hides what stands behind it, for every piece: drawGround() finds it by itself. */
+export function hide({ height, y, clip }) {
+    let top = height;
+    for (let i = 0; i < PIECES; i++) { clip[i] = top; top = Math.min(top, y[i + 1]); }
+    clip[PIECES] = top;
+}
+
 function strip(ctx, level, left, wide, z, long, top, width, row) {
     const deep = Math.min(6, Math.max(0.6, long * level.pz)), along = z / level.deep;
     const sy = Math.min(level.height - deep, Math.max(0, (1 - (along - Math.floor(along))) * level.height - deep / 2));
@@ -101,7 +128,7 @@ export function drawGround(ctx, view, levels, haze) {
             strip(ctx, levels[k], left, 2 * reach, eyeZ + d, long, top - row, width, row);
             const over = (most / levels[k].half - MELT) / (1 - MELT);
             if (over > 0 && k < levels.length - 1) { ctx.globalAlpha = over; strip(ctx, levels[k + 1], left, 2 * reach, eyeZ + d, long, top - row, width, row); ctx.globalAlpha = 1; }
-            if (d > HAZE_FROM) { ctx.globalAlpha = Math.min(HAZE_MOST, (d - HAZE_FROM) / HAZE_OVER); ctx.fillRect(0, top - row, width, row); ctx.globalAlpha = 1; }
+            if (d > HAZE.from) { ctx.globalAlpha = Math.min(HAZE.most, (d - HAZE.from) / HAZE.over); ctx.fillRect(0, top - row, width, row); ctx.globalAlpha = 1; }
             top -= row;
         }
     }

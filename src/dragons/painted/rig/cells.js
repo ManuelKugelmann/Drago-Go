@@ -6,7 +6,7 @@ import { blendOf, fieldsBetween, netOver } from '../morph.js';
 import { gapeOf } from '../mouth.js';
 import { eyeNets, lidAt, seenThrough, turnSeated } from '../seated.js';
 import { placesOf } from '../shape.js';
-import { wingPlaces } from '../wings.js';
+import { foldedOf, wingPlaces } from '../wings.js';
 import { tintOn, wornOn } from '../worn.js';
 import { drawRig } from './draw.js';
 import { turnOf, unitOf } from './marks.js';
@@ -34,7 +34,7 @@ export function createMorph(parts, image, boxes, points, bend, own) {
         const { eye, nape, haunch, chest = haunch } = known;
         const [l, , r, b] = boxes[cell], at = ([x, y], [u, v]) => [(x + u - l - r) / 2, (y + v) / 2 - b];
         return [cell, [[...at(haunch, chest), 0.21, own.body.belly], [...at(eye, eye), 0.27, own.body.head, 0, cell === 'sleep' || cell === 'stand' ? 0 : -own.body.neck * share], ...placesOf(cell === 'sleep' ? own.spots.map(stayInside) : own.spots, (name) => known[name] && at(known[name], known[name])),
-            ...wingPlaces(cell, known, own.body.wings).map(([x, y, ...how]) => [...at([x, y], [x, y]), ...how])]];
+            ...wingPlaces(cell, known, own.body.wings * foldedOf(own.body.wingShape)).map(([x, y, ...how]) => [...at([x, y], [x, y]), ...how])]];
     }));
 
     // The same points on this dragon: its build and its age move them, so the two pictures meet halfway. Standing its legs and its neck do that (pose.js).

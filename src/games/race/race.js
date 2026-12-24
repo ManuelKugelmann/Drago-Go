@@ -111,7 +111,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     }
 
     function frame(ms) {
-        if (!canvas.isConnected) return sizes.disconnect(); // the game was closed
+        if (!canvas.isConnected) { sizes.disconnect(); return scene.surface?.drop(); } // the game was closed
         const dt = pacer.due(ms);
         if (dt === null) return requestAnimationFrame(frame); // the screen offers more pictures than the flight needs
         hovering ||= ms + HOVER;
@@ -130,6 +130,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         noteGap(pacer.gap);
         if (!run.done) return requestAnimationFrame(frame);
         sizes.disconnect();
+        scene.surface?.drop();
         const won = isWon(run.good, grade), of = `${run.good} von ${gates.length} Toren richtig`;
         finish(won, won
             ? `Erster! ${of}. ${friend.name} freut sich.`
@@ -137,7 +138,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     }
 
     createScene(friend, random, fidelity() === 'light' ? EASED : 1).then((made) => {
-        if (!canvas.isConnected) return;
+        if (!canvas.isConnected) return made.surface?.drop();
         scene = made;
         warmLetters();
         showBoard();

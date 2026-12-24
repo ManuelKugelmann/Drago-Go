@@ -3,6 +3,7 @@
 // Whatever the depth, the find comes up with its name and one true sentence (read at the child's own pace, then "Weiter"),
 // so every find is seen; only a find dug at its own depth counts for the round. Now and then the dragon asks for the name of a find the child has seen: that costs nothing.
 import './dig.css';
+import { again, arrive, hop, land, right as cheer } from '../../motion.js';
 import { emit } from '../../events.js';
 import { pause, READ_MISSED, READ_RIGHT } from '../../pause.js';
 import { pick as oneOf } from '../../tasks/chance.js';
@@ -27,7 +28,7 @@ const NO_TEACH = { active: false, point() {}, done() {} };
 
 export const options = { grows: true, confirmLeave: true };
 
-export function start(stage, { friend, grade, random, say, finish, teach = NO_TEACH }) {
+export function start(stage, { friend, grade, random, say, nod, finish, teach = NO_TEACH }) {
     const round = newRound({ grade, random, closed: closed() }), { band } = round;
     const nameOf = (id) => DIG_FINDS.find((find) => find.id === id);
     let index = 0, right = 0, depth = 0, moved = false, busy = false, known = [];
@@ -94,6 +95,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         after(DIG, () => {
             if (hit) { right += 1; teach.done(); } else teach.point(null);
             emit(hit ? 'dig:right' : 'dig:off');
+            if (hit) nod(); else again(go);
             say(hit ? oneOf(random, TEXT.right) : TEXT.wrong(shown(band, now.at)));
             if (!hit) { cut.mark(now.at); cut.dig(now.at, find.id); } // the dragon fetches it from where it lay
             after(hit ? FETCH : FETCH + READ_RIGHT, () => show(find));
@@ -108,6 +110,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         [area.hidden, card.hidden, tools.hidden, afterwards.hidden] = [true, false, true, false];
         card.dataset.find = find.id;
         card.innerHTML = `${findSvg(find.id)}<div class="dig-tag"><b>${find.name}</b><p>${find.fact}</p></div>`;
+        land(card.firstElementChild); // the find is laid down
         say('');
         armed(afterwards);
         $('.dig-on').focus({ preventScroll: true });
@@ -129,13 +132,16 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
             button.addEventListener('click', () => {
                 if (names.classList.contains('waiting') || button.disabled) return;
                 for (const each of names.children) { each.disabled = true; each.className = each === button ? 'chosen' : ''; }
-                [...names.children][asked.choices.indexOf(find.id)].className = 'right';
+                const named = names.children[asked.choices.indexOf(find.id)];
+                named.className = 'right';
+                if (id === find.id) { cheer(button); nod(); } else { again(button); hop(named, { delay: 250 }); }
                 emit(id === find.id ? 'dig:right' : 'dig:off');
                 say(id === find.id ? TEXT.named(find.name) : TEXT.misnamed(find.name));
                 pause(screen, id === find.id ? READ_RIGHT : READ_MISSED, onward);
             });
             return button;
         }));
+        arrive([...names.children]);
     }
 
     function onward() {

@@ -11,7 +11,7 @@ export const RELIEF = {
     light: { light: 0.25, fold: ['#fff7bf', 0.5], proud: ['#fffff2', 0.7] },
     lightning: { light: 0.4, fold: ['#99edff', 0.7], proud: ['#fff299', 0.3] },
     poison: { light: 0.3, fold: ['#b3ff59', 0.6], sheen: ['#e6ffcc', 0.4, 20] },
-    metal: { light: 1, dark: 0.45, proud: ['#f2f7ff', 0.3], sheen: ['#ffffff', 0.7, 18], bands: 0.13 },
+    metal: { light: 0.6, dark: 0.4, proud: ['#cdd5de', 0.16], sheen: ['#dde4ec', 0.3, 5], bands: 0.04 },
     wood: { light: 0.5, dark: 0.2, fold: ['#6b9e33', 0.6], proud: ['#e6bd7a', 0.4] },
     plasma: { light: 0.3, fold: ['#80ffff', 0.65], sheen: ['#ffccff', 0.45, 14] },
     night: { light: 0.5, fold: ['#8c99ff', 0.5], proud: ['#bfccff', 0.45] },

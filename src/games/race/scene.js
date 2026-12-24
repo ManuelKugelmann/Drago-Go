@@ -5,6 +5,7 @@ import { SPECIES } from '../../data/dragons.js';
 import { shuffled } from '../../tasks/chance.js';
 import { preparePlants } from './art.js';
 import { prepareGround } from './ground.js';
+import { createSurface } from './surface.js';
 import { prepareBackdrop, drawBackdrop } from './backdrop.js';
 import { prepareGate, prepareBoards, ARCH, GATE_WIDE, GATE_TALL } from './gates.js';
 import { prepareFlier, drawFlier, paintOne, settled } from './flier.js';
@@ -39,7 +40,7 @@ export async function createScene(friend, random, quality = 1) {
     const land = RACE_LANDS[friend.category] ?? RACE_LANDS.forest;
     const [levels, plants] = await Promise.all([prepareGround(land), preparePlants(land)]);
     return {
-        land, levels, plants, friend, company: company(friend, random), view: createView(), effects: prepareEffects(),
+        land, levels, surface: createSurface(levels, land.haze), plants, friend, company: company(friend, random), view: createView(), effects: prepareEffects(),
         gate: prepareGate(land, 1024), finish: prepareGate(land, 1024, true),
         backdrop: null, own: null, others: null, fliers: [], quality, top: 0,
         boards: null, time: 0, roll: 0, rollWay: 1, wind: 0, beat: 0, height: null, climb: 0,
@@ -75,9 +76,14 @@ function sharpen(scene, canvas) { // how many pixels the picture has
     Object.assign(view, { ratio, row: quality < 1 ? 3 : 2 });
 }
 
-/** Slower phones get fewer pixels: call after a stretch of slow frames. -> whether there were pixels left to give up */
+/** Slower phones get fewer pixels: call after a stretch of slow frames. With the fewest it tries the ground in rows, in case the graphics chip is what is slow. -> whether there was something left to give up */
 export function easeQuality(scene, canvas) {
-    if (scene.quality <= 0.5) return false;
+    if (scene.quality <= 0.5) {
+        if (!scene.surface) return false;
+        scene.surface.drop();
+        scene.surface = null;
+        return true;
+    }
     scene.quality = Math.max(0.5, scene.quality * EASED);
     sharpen(scene, canvas);
     return true;
@@ -285,7 +291,7 @@ export function drawScene(ctx, scene, run, dt) {
     paintOne(scene.fliers);
     ctx.setTransform(view.ratio, 0, 0, view.ratio, 0, 0);
     drawBackdrop(ctx, backdrop, view.width, view.turned, Math.max(0, Math.min(38, view.skyline - view.horizon)), scene.time);
-    drawGround(ctx, view, scene.levels, land.haze);
+    if (!scene.surface?.draw(ctx, view)) drawGround(ctx, view, scene.levels, land.haze);
     drawAlong(ctx, scene, run, dt);
     drawBits(ctx, scene.effects, dt, false);
     drawBoards(ctx, scene, run);

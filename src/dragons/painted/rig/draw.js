@@ -5,6 +5,7 @@ import { lidsOf } from '../eyes.js';
 import { gapeOf, roomForJaw } from '../mouth.js';
 import { tintOn } from '../worn.js';
 import { placesOf } from '../shape.js';
+import { axisOf, shaped } from '../wings.js';
 import { depthAt, poseOf, wingPoint } from './pose.js';
 import { headAt } from './light.js';
 import { follows, moved } from './skin.js';
@@ -129,7 +130,8 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     const [ex, ey] = frame.gaze.eye, [rx, ry] = rig.eye.size, dx = ex * EYE.x * rx, dy = ey * EYE.y * ry;
 
     const root = rig.joints.wing, reach = parts.wing.reach ??= Math.max(...parts.wing.points.map(([x, y]) => Math.hypot(x - root[0], y - root[1])));
-    paint('wing', (point) => { const [x, y] = moved(pose.farWing, wingPoint(point, root, reach, pose.farFlex)); return [x + NEARER.wing * eyeway, y]; }, { light: FAR });
+    const axis = parts.wing.axis ??= axisOf(parts.wing.points, root), wingAt = (point, move, flex) => moved(move, wingPoint(body.wingShape ? shaped(point, root, axis, body.wingShape) : point, root, reach, flex));
+    paint('wing', (point) => { const [x, y] = wingAt(point, pose.farWing, pose.farFlex); return [x + NEARER.wing * eyeway, y]; }, { light: FAR });
     if (pose.farArm) paint('arm', (point, i, part) => follows(point, part.follow[i], pose.farArm), { light: FAR });
     const dressed = (behind, atTail = false) => {
         const all = worn.filter((one) => one.tail === atTail && one.behind === behind);
@@ -155,7 +157,7 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     gl.uniform4f(uniform.u_off, 0, 0, 0, 0);
     openJaw(tool, null);
     dressed(false, true);
-    const nearWing = () => paint('wing', (point) => moved(pose.wing, wingPoint(point, root, reach, pose.flex)));
+    const nearWing = () => paint('wing', (point) => wingAt(point, pose.wing, pose.flex));
     if (other) { // it leans out towards the child, before the wing
         nearWing();
         other(tool, (point) => { const spot = swell(moved(pose.head, point), places), [px, py] = warp ? warp(spot) : spot; return [px - middleX, py - bottom]; }, frame, { zoom, tint, show });

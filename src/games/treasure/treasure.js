@@ -3,6 +3,7 @@
 // Some clues go the other way: the map shows the treasure and the child names its point with one of the buttons that then
 // stand in the dig button's place (or with the keys 1, 2, 3).
 import './treasure.css';
+import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
 import { pause, READ_MISSED, READ_RIGHT } from '../../pause.js';
 import { pick as oneOf } from '../../tasks/chance.js';
 import { closed } from '../../storage/learned.js';
@@ -15,7 +16,7 @@ const KEYS = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDow
 
 export const options = { grows: true };
 
-export function start(stage, { friend, grade, random, say, finish, teach }) {
+export function start(stage, { friend, grade, random, say, nod, finish, teach }) {
     const screen = document.createElement('div');
     screen.className = 'treasure';
     screen.innerHTML = `
@@ -63,6 +64,7 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
             button.addEventListener('click', () => settle(place));
             return button;
         }));
+        arrive([...choices.children]);
         title.innerHTML = clue.mark ? `${iconImage(clue.mark)}<span></span>` : '<span></span>';
         title.lastChild.textContent = clue.note.title;
         lined(clue.note.lines);
@@ -85,6 +87,12 @@ export function start(stage, { friend, grade, random, say, finish, teach }) {
             button.disabled = true;
             button.className = isRight(clue, clue.choices[index]) ? 'right' : clue.choices[index] === spot ? 'wrong' : '';
         });
+        // what the child answered with (a point to tap, or the spade) hops and sends a star to the row, or shakes its head
+        const touched = clue.choices ? choices.children[clue.choices.indexOf(spot)] : dig;
+        if (right) { cheer(touched); fly(touched, dots[current]); nod(); } else {
+            again(touched);
+            if (clue.choices) hop(choices.querySelector('.right'), { delay: 250 });
+        }
         if (clue.choices) lined([TEXT.point(clue.at.x, clue.at.y)]);
         board.show({ pick: null, cross: null, holes: right ? [] : [spot], trace: clue.way, coins: [...coins] });
         const hint = TEXT[slip(clue, spot)];

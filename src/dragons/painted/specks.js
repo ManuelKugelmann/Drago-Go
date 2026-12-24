@@ -18,9 +18,11 @@ const PAINT = {
         ctx.fillStyle = '#fff3b0';
         flame(7, 10, 16);
     },
-    glint(ctx) {
-        glow(ctx, 22, [[0, 'rgba(255,255,255,0.8)'], [0.35, 'rgba(232,244,255,0.4)'], [1, 'rgba(220,238,255,0)']]);
-        ctx.fillStyle = '#ffffff';
+    glint(ctx) { // on pewter light only glimmers: its rays fade out, nothing is cut out white
+        glow(ctx, 24, [[0, 'rgba(255,250,238,0.5)'], [0.4, 'rgba(238,238,236,0.2)'], [1, 'rgba(226,230,236,0)']]);
+        const rays = ctx.createRadialGradient(0, 0, 0, 0, 0, 27);
+        for (const [at, much] of [[0, 0.85], [0.25, 0.5], [0.6, 0.18], [1, 0]]) rays.addColorStop(at, `rgba(255,252,244,${much})`);
+        ctx.fillStyle = rays;
         ctx.beginPath();
         for (let i = 0; i < 4; i++) {
             const a = (i * Math.PI) / 2, b = a + Math.PI / 4, r = i % 2 ? 29 : 22;

@@ -10,6 +10,11 @@ export const GROWN = {
     crown: { pair: { grain: 'ringed', long: 0.42, wide: 0.22, bend: 34 }, one: { grain: 'ringed', long: 0.27, wide: 0.17, bend: 16 }, cap: true },
     shield: { pair: { grain: 'grooved', long: 0.36, wide: 0.2, bend: 24 }, shield: true },
     antlers: { pair: { grain: 'grooved', long: 0.62, wide: 0.15, bend: 44, tines: [{ t: 0.2, turn: -62, long: 0.36, wide: 0.72, bend: -34 }, { t: 0.5, turn: -58, long: 0.42, wide: 0.66, bend: -30 }] } },
+    // animal: like those of an animal; wild dragons get them by a chance of their own (care/wild.js), so that the others stay with the dragons that have them
+    ram: { animal: true, pair: { grain: 'ringed', long: 1, wide: 0.36, bend: 215, turn: 22, blunt: 0.2, skinned: 0.07, ahead: { long: 0.86, wide: 0.32, bend: 205, turn: 40, out: 0.07 } } },
+    ibex: { animal: true, pair: { grain: 'ringed', long: 1.05, wide: 0.3, bend: 82, turn: -6, skinned: 0.07, ahead: { long: 0.85, wide: 0.28, bend: 60, turn: 4 } } },
+    antelope: { animal: true, pair: { grain: 'ringed', long: 1.05, wide: 0.17, bend: 22, turn: 8, skinned: 0.09, ahead: { long: 0.95, wide: 0.17, bend: -18, turn: 14 } } },
+    bull: { animal: true, pair: { grain: 'grooved', long: 0.72, wide: 0.24, bend: -95, turn: 46, skinned: 0.1, ahead: { long: 0.72, wide: 0.24, bend: -100, turn: 52 } } },
 };
 
 /** Heads with a mane, moss, leaves, a sun, stones, a flower or a ridge of their own on them, and those whose back has its own colour: for these parts they have no sockets. What would grow there is left out, the rest of it grows. */
