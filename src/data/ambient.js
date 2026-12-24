@@ -2,6 +2,7 @@
 // kind: what it is and how it moves (ambient/kinds.js draws it, ambient/timing.js says where it is).
 // at: places in shares of the painting's width and height, the real ones in it (a painted lantern, a painted star); one of them is taken each time.
 // way: how far it goes from there. every: seconds from one time to the next. takes: how long one is to be seen. size: share of the painting's width.
+// away: only for scenes in depth (ambient/deep.js): how far from the painter's eye, in units of that world; without it close before what is painted there.
 const LAMP = { kind: 'lamp', size: 0.3 };
 const STAR = { kind: 'star', every: 4.2, takes: 1.8, size: 0.065 };
 const FLY = { kind: 'firefly', every: 7.2, takes: 6, size: 0.075, way: [0.09, -0.05] };
@@ -54,6 +55,50 @@ export const AMBIENT = {
     'world-nests': [
         { ...DUST, at: [[0.4, 0.3], [0.3, 0.2], [0.5, 0.42]], tint: '#fff6cf' },
         { ...LEAF, at: [[0.35, 0.1], [0.62, 0.16]], way: [0.12, 0.62], tint: '#8a9c4e' },
+    ],
+    // the caverns of the home, from inside
+    'cave-fire': [
+        { ...LAMP, at: [[0.5, 0.42]], size: 0.5 },
+        { kind: 'dust', at: [[0.47, 0.5], [0.4, 0.52], [0.52, 0.46]], way: [-0.05, -0.3], every: 5.4, takes: 4.8, size: 0.2, tint: '#ff9d3f' },
+        { kind: 'dust', at: [[0.76, 0.8], [0.18, 0.78]], way: [0.03, -0.2], every: 7.8, takes: 5.4, size: 0.16, tint: '#ff8a34', seed: 4 },
+    ],
+    'cave-ice': [
+        { ...STAR, at: [[0.21, 0.78], [0.86, 0.8], [0.29, 0.47], [0.75, 0.48], [0.88, 0.2]] },
+        { kind: 'flake', at: [[0.3, 0.12], [0.46, 0.16], [0.62, 0.14]], way: [0.06, 0.62], every: 8.4, takes: 8.1, size: 0.022, away: 6 },
+        { kind: 'flake', at: [[0.4, 0.2], [0.54, 0.18], [0.24, 0.22]], way: [-0.05, 0.42], every: 9.6, takes: 9, size: 0.013, away: 12, seed: 3 },
+    ],
+    'cave-water': [
+        { ...GLINT, at: [[0.47, 0.525], [0.42, 0.545], [0.55, 0.55], [0.5, 0.57]], size: 0.09 },
+        { ...DUST, at: [[0.6, 0.47], [0.58, 0.5]], way: [-0.03, -0.06], size: 0.2, tint: '#eafcff' },
+        { ...LEAF, at: [[0.3, 0.12], [0.2, 0.18]], way: [0.18, 0.6], tint: '#8a9c4e', away: 7 },
+    ],
+    'cave-desert': [
+        { ...DUST, at: [[0.38, 0.3], [0.52, 0.34], [0.45, 0.44]], way: [0.05, 0.07], tint: '#ffe9bf', away: 9 },
+        { ...GLINT, at: [[0.48, 0.555], [0.54, 0.55], [0.44, 0.562]], size: 0.07 },
+        { ...DUST, at: [[0.3, 0.88], [0.6, 0.92]], way: [0.16, -0.02], every: 8.4, takes: 6.6, tint: '#ffe2b0', seed: 6 },
+    ],
+    'cave-forest': [
+        { ...FLY, at: [[0.4, 0.62], [0.55, 0.5], [0.3, 0.52]] },
+        { ...FLY, at: [[0.62, 0.76], [0.44, 0.84], [0.7, 0.62]], every: 8.4, seed: 3 },
+        { ...LEAF, at: [[0.4, 0.1], [0.62, 0.14]], way: [0.1, 0.66], tint: '#9aa653', away: 7 },
+    ],
+    'cave-mountain': [
+        { ...STAR, at: [[0.92, 0.4], [0.06, 0.44], [0.16, 0.56], [0.84, 0.18], [0.95, 0.56], [0.68, 0.48]] },
+        { ...DUST, at: [[0.36, 0.22], [0.42, 0.34], [0.5, 0.44]], way: [0.05, 0.06], tint: '#efe4ff', away: 10 },
+    ],
+    'cave-pantry': [
+        { ...LAMP, at: [[0.505, 0.545]], size: 0.42 },
+        { ...DUST, at: [[0.5, 0.53], [0.47, 0.54]], way: [0.01, -0.12], every: 4.8, takes: 3.6, size: 0.1, tint: '#ffa648' },
+        { ...STAR, at: [[0.1, 0.46]], every: 5.4 },
+    ],
+    'cave-play': [
+        { ...STAR, at: [[0.52, 0.15], [0.47, 0.24], [0.55, 0.28], [0.5, 0.34]], size: 0.1 },
+        { ...LAMP, at: [[0.17, 0.225]], size: 0.24 },
+        { ...DUST, at: [[0.5, 0.5], [0.42, 0.58], [0.6, 0.62]], way: [0.03, -0.1], tint: '#ffeeb0', away: 9 },
+    ],
+    'deep/library-behind': [
+        { ...LAMP, at: [[0.115, 0.575]], size: 0.42 },
+        { ...DUST, at: [[0.26, 0.6], [0.34, 0.52], [0.2, 0.66]], tint: '#ffdf9e', away: 7 },
     ],
     'encounter-ice': [
         { ...STAR, at: [[0.53, 0.36], [0.76, 0.16], [0.88, 0.27], [0.2, 0.83]] },

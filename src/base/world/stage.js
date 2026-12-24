@@ -9,11 +9,12 @@ import { shadowSheet } from '../../scene3d/shadow.js';
 import { FORMS, PAINTED_SUN } from '../../data/meetings.js';
 import { fidelity } from '../../fidelity.js';
 import { calm } from '../../calm.js';
+import { hangInDepth } from '../../ambient/deep.js';
 import { createStage } from '../../scene3d/stage.js';
 import { CLOSE, INSIDE, cameraOn, dragonOn } from './flight.js';
 import { flightIn } from './framing.js';
 import { homesIn, looksFrom } from './room.js';
-import { TALL } from './spots.js';
+import { PAINTED, TALL, pointIn, reach } from './spots.js';
 import { loadDeep } from './deep.js';
 import { surround } from './surround.js';
 import { threshold } from './threshold.js';
@@ -188,6 +189,7 @@ export async function createWorldStage(canvas, world, arrival) {
         return { x: ((foot.x + 1) / 2) * canvas.clientWidth, y: y(foot.y), height: y(foot.y) - y(head.y) };
     };
     if (deep) deep.rims(stage, homes.flatMap((home) => home.nest ?? []));
+    const ambient = deep && hangInDepth(stage, ground.art, { pointAt: (x, y, away) => pointIn(ground, x, y, away), depth: deep.depth, across: PAINTED * reach(ground) });
     if (!await stage.ready()) { leave(); return null; } // the first picture makes nobody wait
     return {
         live(list) {
@@ -220,6 +222,7 @@ export async function createWorldStage(canvas, world, arrival) {
                 stage.repaint('dragon');
             }
             if (at === INSIDE || at === CLOSE) { props.draw(now); props.follow(view); }
+            ambient?.(calm() ? null : now / 1000);
             const embers = breathing(world.glows, now, calm());
             lamps = embers.lamps;
             stage.lamps([...ownGlow(glows, spot.at, spot.tall), ...lamps], 1.08 * embers.beat);
