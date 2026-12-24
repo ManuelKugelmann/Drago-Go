@@ -26,7 +26,7 @@ const ASK_AFTER = [2, 4]; // after these clues the dragon asks for a name
 const KEYS = { ArrowUp: -1, ArrowDown: 1, PageUp: -10, PageDown: 10 };
 const NO_TEACH = { active: false, point() {}, done() {} };
 
-export const options = { grows: true, confirmLeave: true };
+export const options = { confirmLeave: true };
 
 export function start(stage, { friend, grade, random, say, nod, finish, teach = NO_TEACH }) {
     const round = newRound({ grade, random, closed: closed() }), { band } = round;

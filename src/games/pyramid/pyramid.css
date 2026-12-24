@@ -6,14 +6,14 @@
     gap: 10px;
 }
 
-.pyramid-rule { margin: 0; font-size: clamp(14px, 4.2vw, 17px); line-height: 1.3; text-shadow: var(--rim); }
+.pyramid-rule { margin: 0; font-size: clamp(14px, 4.2 * var(--vw), 17px); line-height: 1.3; text-shadow: var(--rim); }
 
 /* why a number did not fit; the line keeps its room while it is empty */
 .pyramid-why {
     min-height: 1.3em;
     margin: 0;
     color: #ffd66b;
-    font-size: clamp(16px, 4.6vw, 19px);
+    font-size: clamp(16px, 4.6 * var(--vw), 19px);
     font-weight: 700;
     line-height: 1.3;
     text-shadow: var(--rim);
@@ -45,7 +45,7 @@
     border-radius: 12px;
     background: #4a3834 padding-box;
     color: #fff3d6;
-    font-size: clamp(18px, 5.5vw, 24px);
+    font-size: clamp(18px, 5.5 * var(--vw), 24px);
 }
 
 .pyramid-brick:disabled {
@@ -68,12 +68,12 @@
 
 
 /* Short phones: wall and number pad stay on one screen. */
-@media (max-height: 720px) {
+@container game (max-height: 720px) {
     .pyramid-game { gap: 6px; }
     .pyramid { gap: 4px; }
     .pyramid-brick, .pyramid-game .game-pad button { min-height: 48px; }
 }
-@media (max-height: 620px) {
+@container game (max-height: 620px) {
     .pyramid-rule { font-size: 14px; }
     .pyramid-why { font-size: 14px; }
     .pyramid-game .game-pad { grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -81,18 +81,24 @@
 
 /* a small phone with its writing set large (360x640 becomes 277x492): everything a little smaller, nothing below the
    screen. Narrower than any phone, so 40 px are at least 52 px on the glass; a low screen of full width keeps 48 px. */
-@media (max-height: 520px) and (max-width: 300px) {
+@container game (max-height: 520px) and (max-width: 300px) {
     .pyramid-brick, .pyramid-game .game-pad button { min-height: 40px; }
     .pyramid-game .game-pad button { font-size: 22px; }
     .pyramid-game .game-pad { grid-template-columns: repeat(6, 1fr); gap: 4px; }
 }
 
 /* held sideways (shell.css): six keys in a row where there is width for them */
-@media (min-width: 700px) and (max-height: 480px) {
+@container game (min-width: 700px) and (max-height: 480px) {
     .pyramid-game .game-pad { max-width: 360px; grid-template-columns: repeat(6, 1fr); }
 }
 
 /* a small phone held sideways: the three rows of the pad need the height, so the bubble over them is lower */
-@media (min-width: 560px) and (max-height: 340px) {
+@container game (min-width: 560px) and (max-height: 340px) {
     .game:has(.pyramid-game) { --head-high: 60px; }
+}
+/* a wide window, higher than any phone held sideways: larger bricks and keys */
+@container game (min-width: 560px) and (min-height: 440px) and (max-height: 480px) {
+    .pyramid { gap: 6px; }
+    .pyramid-brick { min-height: 72px; font-size: 32px; }
+    .pyramid-game .game-pad button { min-height: 60px; font-size: 28px; }
 }

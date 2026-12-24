@@ -116,7 +116,7 @@
 .dig-fine svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
 .dig-go, .dig-on { flex: 1; min-width: 0; min-height: 52px; padding: 0 6px; font-size: 19px; font-weight: 800; }
 .dig-open { flex: none; min-height: 52px; padding: 0 12px; font-size: 16px; }
-@media (max-width: 300px) { .dig-tools, .dig-after { gap: 6px; } .dig-fine { width: 50px; } .dig-open { padding: 0 8px; } }
+@container game (max-width: 300px) { .dig-tools, .dig-after { gap: 6px; } .dig-fine { width: 50px; } .dig-open { padding: 0 8px; } }
 .dig-names { display: flex; flex-direction: column; gap: 6px; outline: none; }
 .dig-names button { min-height: 48px; font-size: 17px; font-weight: 700; }
 /* the painted frame covers the background, so it is the frame that changes */
@@ -164,12 +164,12 @@
 .dig-shelf-foot { flex: none; height: 52px; display: flex; gap: 8px; }
 .game .dig-shelf-shut { flex: 1 1 0; min-width: 0; min-height: 52px; padding: 0 8px; font-size: 18px; font-weight: 800; white-space: nowrap; }
 .game .dig-leaf { flex: none; width: 48px; min-height: 52px; padding: 0; font-size: 28px; line-height: 1; }
-@media (max-width: 300px) { .game .dig-shelf-shut { padding: 0 2px; font-size: 14px; } }
+@container game (max-width: 300px) { .game .dig-shelf-shut { padding: 0 2px; font-size: 14px; } }
 
 @media (prefers-reduced-motion: reduce) { .dig-shaft { transition: none; } }
 
 /* a small phone with its writing set large: less air */
-@media (max-height: 500px) {
+@container game (max-height: 500px) {
     .dig { gap: 5px; }
     .dig-cut { padding: 8px 0; }
     .dig-card { padding: 6px 10px; gap: 2px; }
@@ -179,14 +179,14 @@
 }
 
 /* a phone held sideways: the tools on the left under the dragon's line, the cut on the right over the whole height */
-@media (min-width: 560px) and (max-height: 480px) {
+@container game (min-width: 560px) and (max-height: 480px) {
     .game:not(.game-strips):has(.dig) {
         display: grid;
         grid-template-columns: minmax(0, 300px) minmax(0, 420px);
         grid-template-rows: repeat(6, max-content) minmax(max-content, 1fr);
         justify-content: center;
         justify-items: center;
-        gap: 5px clamp(12px, 2.6vw, 20px);
+        gap: 5px clamp(12px, 2.6 * var(--vw), 20px);
         padding-left: max(var(--game-side), env(safe-area-inset-left));
         padding-right: max(var(--game-side), env(safe-area-inset-right));
     }
@@ -202,7 +202,7 @@
     .game-stage > .dig { display: contents; }
 
     .game .game-stage .dig-foot { grid-area: 7 / 1 / 8 / 2; align-self: end; width: 100%; }
-    .game .game-stage :is(.dig-cut, .dig-card) { grid-area: 1 / 2 / -1 / 3; align-self: center; width: 100%; height: calc(100dvh - 16px); min-height: 0; }
+    .game .game-stage :is(.dig-cut, .dig-card) { grid-area: 1 / 2 / -1 / 3; align-self: center; width: 100%; height: calc(100 * var(--vh) - 16px); min-height: 0; }
     /* the shelf has strips (shell.css; shelf.js asks for them while it stands): the tag of a find beside the dragon's bubble, the
        boards of all places side by side over the whole width, each two rows of three, the buttons and the count below */
     /* columns and head as while digging: dragon and sign stay where they are. Three rows: the rack's is as high as the rack at
@@ -220,12 +220,12 @@
     .game-strips .dig-shelf h3 { grid-area: 3 / 1 / 4 / -1; justify-self: end; align-self: center; width: 170px; font-size: 16px; line-height: 1.15; }
 }
 /* lower than any phone held sideways: one with its writing set large (780x360 becomes 600x277). 40 px are 52 px on its glass. */
-@media (min-width: 560px) and (max-height: 300px) {
+@container game (min-width: 560px) and (max-height: 300px) {
     .dig-names { gap: 4px; }
     .dig-names button { min-height: 40px; }
 }
 /* too low for the boards side by side (a phone with its writing set large): one board of six, the others a page further */
-@media (min-width: 560px) and (max-height: 318px) {
+@container game (min-width: 560px) and (max-height: 318px) {
     .game-strips .dig-boards { display: block; }
     .game-strips .dig-rack ul { grid-template-columns: repeat(6, 1fr); }
 }

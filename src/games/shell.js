@@ -12,7 +12,7 @@
 // A screen may export `options`: ownDragon – the dragon stands in the scene of the game, so the bubble in the head points down to it;
 //     in every other game the dragon stands in the head beside its bubble, and glad() makes it hop;
 //   confirmLeave – a long game: "Zurück" asks once before the run is given up;
-//   grows – on a wide and high window (tablet, desktop) the whole game is shown larger (zoom.js).
+// Every game is shown larger as a whole on a larger window (zoom.js): it asks for sizes with `@container game (…)`, --vw and --vh (shell.css).
 import { setArt } from '../art.js';
 import { asSignpost } from '../signpost.js';
 import './shell.css';
@@ -32,12 +32,13 @@ const LOOK_SIDE = 0.7; // further to its back it would turn round on the spot
 
 export function openShell(game, screen, { friend, grade, seen = true, learned }) {
     return new Promise((done) => {
-        const overlay = document.createElement('div');
+        const frame = document.createElement('div'), overlay = frame.appendChild(document.createElement('div'));
+        frame.className = 'game-window';
         overlay.className = 'game moves'; // moves: buttons give under the finger (motion.css)
         if (game.art) setArt(overlay, game.art);
-        overlay.setAttribute('role', 'dialog');
-        overlay.setAttribute('aria-modal', 'true');
-        overlay.setAttribute('aria-labelledby', 'game-title');
+        frame.setAttribute('role', 'dialog');
+        frame.setAttribute('aria-modal', 'true');
+        frame.setAttribute('aria-labelledby', 'game-title');
         overlay.innerHTML = `
             <header class="game-head">
                 <div class="game-dragon" aria-hidden="true"></div>
@@ -58,7 +59,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
         const $ = (selector) => overlay.querySelector(selector);
         const memory = {};
         const options = screen.options ?? {};
-        const stopGrowing = options.grows ? growWithWindow(overlay) : () => {};
+        const stopGrowing = growWithWindow(frame);
         let asking = false, said = ''; // while the child is asked about leaving, what the game says waits in `said`
         const words = $('.game-say');
         overlay.classList.toggle('game-apart', Boolean(options.ownDragon));
@@ -138,7 +139,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
             clearTimeout(looking);
             company(false);
             calmDown();
-            overlay.remove();
+            frame.remove();
             done({ won });
         }
 
@@ -196,7 +197,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
         $('.game-stay').addEventListener('click', () => { ask(false); if (held?.isConnected) held.focus({ preventScroll: true }); });
         $('.game-go').addEventListener('click', () => close(false));
         $('.game-again').addEventListener('click', round);
-        document.body.append(overlay);
+        document.body.append(frame);
         round();
     });
 }

@@ -7,6 +7,7 @@ import { drawFloats } from './floats.js';
 import { drawPile, drawStock } from './pile.js';
 import { drawJoint, drawPlank, drawShade, drawStrut, drawTag } from './timber.js';
 import { GOLD, INK } from './themes.js';
+import { sharpnessOf } from '../zoom.js';
 import { cellX, toX, toY } from './view.js';
 import { drawWagon } from './wagon.js';
 import { REACH, laidPlanks, openings, slotFor, strutFault, strutsLeft } from './site.js';
@@ -30,7 +31,7 @@ export function createScene(theme, strip) {
 
 /** most: device pixels per px at most (fewer on a slow phone). */
 export function layoutScene(scene, canvas, view, level, most = 2) {
-    const ratio = Math.min(most, window.devicePixelRatio || 1);
+    const ratio = sharpnessOf(canvas, most);
     canvas.width = Math.round(view.width * ratio);
     canvas.height = Math.round(view.height * ratio);
     Object.assign(scene, { view, ratio, level, stale: true });

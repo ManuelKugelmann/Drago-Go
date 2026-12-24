@@ -14,6 +14,7 @@ import { attachInput } from './input.js';
 import { placeDragon } from './dragon.js';
 import { RATIOS, createPacer } from '../pace.js';
 import { createDevicePace } from '../device-pace.js';
+import { boxOf, liesSideways, sharpnessOf } from '../zoom.js';
 import { createPainter } from './gl.js';
 import { createPlainPainter } from './flat.js';
 import { MOST_SPARKS, burst, createScene, strew, tintsFor } from './scene.js';
@@ -26,7 +27,6 @@ const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell 
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
 const VALLEY_RATIO = 1.5, WIDE = 960; // the painted valley is soft anyway; a window wider than so many px gets its land at 1
 const ASK_HIGH = 66, ASK_LOW = 50; // px kept free for the task, on a low window, see ember.css
-const LOW_WINDOW = '(min-width: 560px) and (max-height: 480px)'; // a phone held sideways: the same words as in ember.css
 const FADED = 44; // px at both sides where the picture fades out on a wide window, see ember.css
 const LONG_QUESTION = 16; // letters; longer ones are written smaller
 const GIFT_GROWS = 1.2; // the word over a gate swells to this (ember-rise in ember.css)
@@ -101,7 +101,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         painter.resize(layout, ratio(), valley);
     }
 
-    const ratio = () => Math.min(window.devicePixelRatio || 1, RATIOS[pace.level]);
+    const ratio = () => sharpnessOf(root, RATIOS[pace.level]);
     function hangValley() {
         const land = paintLand(layout, across > WIDE ? 1 : VALLEY_RATIO, across);
         valley = land.valley;
@@ -118,8 +118,8 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         const wide = game.clientWidth;
         if (!width || (layout?.width === width && layout.height === height && across === wide)) return;
         across = wide;
-        const top = stage.getBoundingClientRect().top - root.getBoundingClientRect().top;
-        askHigh = matchMedia(LOW_WINDOW).matches ? ASK_LOW : ASK_HIGH;
+        const top = boxOf(stage).top - boxOf(root).top;
+        askHigh = liesSideways(root) ? ASK_LOW : ASK_HIGH;
         layout = layoutOf(width, height, top + askHigh, getComputedStyle(root).maskImage === 'none' ? 0 : FADED);
         if (painter) hangValley();
         root.style.setProperty('--ask-top', `${top}px`);
@@ -314,7 +314,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         requestAnimationFrame(frame);
     }
 
-    attachInput(root, round, () => { const { left, top } = root.getBoundingClientRect(); return { layout, left, top }; }, () => { hand.hidden = true; }, tapPower);
+    attachInput(root, round, () => layout, () => { hand.hidden = true; }, tapPower);
     gates.forEach((gate, i) => gate.addEventListener('click', () => feed(round, i))); // a screen reader presses the button itself
     power.addEventListener('click', tapPower); // the same; after a finger's tap there is nothing left to set off
     const sizes = new ResizeObserver(resize);

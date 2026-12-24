@@ -16,8 +16,6 @@ const SHOWN = 5000; // ms to look at the way shown; a tap goes on earlier
 
 const PAW = '<svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="13.5" rx="5.2" ry="4.5"/><circle cx="3.6" cy="8.4" r="2"/><circle cx="7.8" cy="4.6" r="2.1"/><circle cx="12.2" cy="4.6" r="2.1"/><circle cx="16.4" cy="8.4" r="2"/></svg>';
 
-export const options = { grows: true };
-
 export function start(stage, { friend, grade, random, say, glad, watch, finish, teach }) {
     const round = newRound({ grade, random });
     let current = 0, found = 0, tries = 0, way = [0], locked = false, drawing = false;

@@ -16,6 +16,7 @@ import { burst, createScene, drawScene, isPainted, layoutScene } from './scene.j
 import { createSite, isClosed, join, joints, laidPlanks, lay, openings, strutFault, takePlank, takeStrut } from './site.js';
 import { themeFor } from './themes.js';
 import { createView, tileOf, toX, toY } from './view.js';
+import { boxOf, liesSideways, zoomOf } from '../zoom.js';
 import { dragonSize } from './wagon.js';
 import { createLoop } from '../../loop.js';
 import { RATIOS, createPacer } from '../pace.js';
@@ -27,8 +28,7 @@ const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many
 const MOVE_ON = 0.8; // seconds from one bridge to the next
 const AT_REST = 30; // ms between two pictures while nothing is built or driven: the water alone needs no more
 const DONE_KEY = 'builder'; // rounds won, on the device: later rounds have harder bridges
-const LOW_WINDOW = '(min-width: 560px) and (max-height: 480px)'; // a phone held sideways: the same words as in builder.css
-const SHORT_WINDOW = '(max-height: 480px)'; // also a small phone with its writing set large
+const SHORT = 480; // px of height: a phone held sideways, or a small one with its writing set large
 
 export function start(stage, context) {
     const root = document.createElement('div');
@@ -81,12 +81,12 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     // The canvas fills the overlay; what the bubble and the board leave free is the site.
     // On a low window the bubble stands beside the board, and the lower of the two counts.
     function fit() {
-        const box = canvas.getBoundingClientRect(), free = root.getBoundingClientRect(), low = matchMedia(LOW_WINDOW).matches;
-        const top = Math.max(head.getBoundingClientRect().bottom, low && bubble ? bubble.getBoundingClientRect().bottom : 0) - box.top + 6;
-        view = createView({ width: box.width, height: box.height, top, bottom: free.bottom - box.top, left: free.left - box.left, right: free.right - box.left, low, short: matchMedia(SHORT_WINDOW).matches }, model.site.level.gap);
+        const box = boxOf(canvas), free = boxOf(root), low = liesSideways(root);
+        const top = Math.max(boxOf(head).bottom, low && bubble ? boxOf(bubble).bottom : 0) - box.top + 6;
+        view = createView({ width: box.width, height: box.height, top, bottom: free.bottom - box.top, left: free.left - box.left, right: free.right - box.left, low, short: root.closest('.game').clientHeight <= SHORT }, model.site.level.gap);
         go.style.width = `${view.panel.button}px`;
         go.classList.toggle('builder-slim', view.panel.small < 0.85);
-        scene ??= createScene(themeFor(friend.category), dragonStripSteps(friend, dragonSize(view.cell), { frames: 8, seconds: 1.3, mood: 'happy', growth: friend.growth }));
+        scene ??= createScene(themeFor(friend.category), dragonStripSteps(friend, dragonSize(view.cell), { frames: 8, seconds: 1.3, mood: 'happy', growth: friend.growth, larger: zoomOf(canvas) }));
         layoutScene(scene, canvas, view, model.site.level, RATIOS[pace.level]);
     }
 

@@ -3,6 +3,7 @@
 import { RACE_LANDS } from '../../data/raceLands.js';
 import { SPECIES } from '../../data/dragons.js';
 import { shuffled } from '../../tasks/chance.js';
+import { sharpnessOf } from '../zoom.js';
 import { breather, preparePlants } from './art.js';
 import { prepareGround } from './ground.js';
 import { createSurface } from './surface.js';
@@ -77,7 +78,7 @@ export function resizeScene(scene, canvas, top) {
 }
 
 function sharpen(scene, canvas) { // how many pixels the picture has
-    const { view, quality } = scene, ratio = Math.min(2, window.devicePixelRatio || 1) * quality;
+    const { view, quality } = scene, ratio = sharpnessOf(canvas, 2) * quality;
     canvas.width = Math.round(view.width * ratio);
     canvas.height = Math.round(view.height * ratio);
     Object.assign(view, { ratio, row: quality < 1 ? 3 : 2 });

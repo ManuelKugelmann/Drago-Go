@@ -1,7 +1,15 @@
+/* The frame round a game: as large as the window, enlarged as a whole where there is room (zoom.js), and the container that every rule
+   about size asks: `@container game (…)`, never @media. --vw, --vh: a hundredth of its width and height, for all that is in it
+   (cqw would count the next container, and some games have their own). */
+@property --vw { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --vh { syntax: '<length>'; inherits: true; initial-value: 0px; }
+.game-window { position: fixed; inset: 0; z-index: 20; container: game / size; }
 .game {
-    position: fixed;
+    --vw: 1cqw;
+    --vh: 1cqh;
+    position: absolute;
     inset: 0;
-    z-index: 20;
+    isolation: isolate; /* some games lay their picture behind everything else in here */
     overflow-y: auto;
     --game-side: 16px; /* the free edge left and right; a game that reaches to the glass takes it back by this */
     padding: max(12px, env(safe-area-inset-top)) var(--game-side) max(16px, env(safe-area-inset-bottom));
@@ -21,6 +29,8 @@
 /* The head: the dragon, its words in a bubble, the way out. Head and bubble have one fixed height (--head-high), whatever
    is said: shell.js writes long words smaller, so nothing below ever moves. The name of the game is only read out. */
 .game { --head-high: 84px; }
+/* a square board beside its words, held sideways: as high as the window, but the words keep about 220 px on a small phone and 320 where there is room */
+.game { --square: min(100 * var(--vh) - 16px, max(344px, 100 * var(--vw) - 320px)); }
 .game-head {
     position: relative;
     z-index: 1; /* some games fill the whole screen under it */
@@ -59,7 +69,7 @@
     border-radius: 16px;
     background: #fffaf0;
     color: #3a2418;
-    font-size: clamp(15px, 4.3vw, 19px);
+    font-size: clamp(15px, 4.3 * var(--vw), 19px);
     font-weight: 600;
     line-height: 1.22;
     text-wrap: balance;
@@ -88,7 +98,7 @@
 .game-apart .game-say::before, .game-over .game-say::before { left: var(--tail, 18%); bottom: -9px; transform: rotate(-45deg); }
 
 /* a phone whose writing is set large counts fewer px */
-@media (max-width: 300px) {
+@container game (max-width: 300px) {
     .game { --game-side: 10px; }
     .game-head { gap: 9px; }
     .game-dragon { width: 42px; height: 54px; }
@@ -98,7 +108,7 @@
 }
 
 /* a very low screen (a small phone with its writing set large): less air around the game */
-@media (max-height: 500px) {
+@container game (max-height: 500px) {
     .game { gap: 6px; padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
 }
 
@@ -131,9 +141,9 @@
 }
 
 /* the end of a round: the dragon stands large over the buttons, the two together in the middle */
-.game-cheer { flex: none; width: min(100%, 340px, 60vh); margin-top: auto; line-height: 0; }
+.game-cheer { flex: none; width: min(100%, 340px, 60 * var(--vh)); margin-top: auto; line-height: 0; }
 .game-cheer[hidden] { display: none; }
-@media (min-width: 700px) and (min-height: 700px) { .game-cheer { width: 560px; } }
+@container game (min-width: 600px) and (min-height: 700px) { .game-cheer { width: 560px; } }
 .game-end { flex: none; margin-bottom: auto; transition: opacity 0.25s; }
 .game-end[inert] { opacity: 0.45; }
 .game-end[hidden], .game-leave[hidden], .game-stage[hidden] { display: none; }
@@ -171,18 +181,18 @@
     background: var(--accent) padding-box;
 }
 
-/* A phone held sideways: beside each other instead of below each other. What is asked stands on the left, what is
+/* A phone held sideways, and every wide window (zoom.js): beside each other instead of below each other. What is asked stands on the left, what is
    touched on the right over the whole height. */
-@media (min-width: 560px) and (max-height: 480px) {
+@container game (min-width: 560px) and (max-height: 480px) {
     .game:not(.game-strips):has(.trio, .gems, .path, .sentence, .sort, .bridge, .compare, .clock, .pyramid-game, .lovers, .pairs) {
-        --game-high: calc(100dvh - 16px); /* px between the upper and the lower edge of .game */
-        --beside: min(400px, 50vw - 26px); /* px of width on the right */
+        --game-high: calc(100 * var(--vh) - 16px); /* px between the upper and the lower edge of .game */
+        --beside: min(400px, 50 * var(--vw) - 26px); /* px of width on the right */
         display: grid;
         grid-template-columns: minmax(0, 400px) var(--beside);
         grid-template-rows: repeat(6, max-content) minmax(max-content, 1fr);
         justify-content: center;
         justify-items: center;
-        gap: 5px clamp(12px, 2.6vw, 20px);
+        gap: 5px clamp(12px, 2.6 * var(--vw), 20px);
         padding-left: max(var(--game-side), env(safe-area-inset-left));
         padding-right: max(var(--game-side), env(safe-area-inset-right));
     }
@@ -194,7 +204,7 @@
         gap: inherit; /* with a gap of its own every row would grow by the difference */
         justify-items: center;
     }
-    .game:not(.game-strips):has(.trio, .gems, .path) { --beside: min(400px, var(--game-high)); } /* square boards take what is high enough */
+    .game:not(.game-strips):has(.trio, .gems, .path) { --beside: min(450px, var(--square)); } /* square boards take what is high enough */
     .game > .game-head { grid-area: 1 / 1; }
     .game > .game-leave { grid-area: 1 / 2 / -1 / 3; }
     .game-apart { --head-high: 56px; }
@@ -211,18 +221,22 @@
         bottom: 8px;
     }
 }
+/* a wide window, higher than any phone held sideways: the words beside the board have the height for five lines */
+@container game (min-width: 560px) and (min-height: 440px) and (max-height: 480px) {
+    .game:not(.game-strips, .game-apart) { --head-high: 104px; }
+}
 /* A game with `strips` in its options, held sideways: strips at top and bottom instead of a column at the side. The dragon
    with its bubble takes the larger left part of the top strip, the game's own line or card the right part; what is touched lies
    in the middle over the whole width, what is tapped as an answer in the bottom strip. The rows: 1 top strip, 2 and 5
    room that is left, 3 and 4 the middle, 6 the bottom strip; a game's css puts its parts into them. */
-@media (min-width: 560px) and (max-height: 480px) {
+@container game (min-width: 560px) and (max-height: 480px) {
     .game-strips {
         --head-high: 64px;
         display: grid;
         grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); /* the bubble needs the room: its longest line has eighty letters */
         grid-template-rows: var(--head-high) minmax(0, 1fr) repeat(2, max-content) minmax(0, 1fr) max-content;
         justify-items: center;
-        gap: 5px clamp(12px, 2.6vw, 20px);
+        gap: 5px clamp(12px, 2.6 * var(--vw), 20px);
         padding-left: max(var(--game-side), env(safe-area-inset-left));
         padding-right: max(var(--game-side), env(safe-area-inset-right));
     }
@@ -238,19 +252,19 @@
     .game-strips > .game-stage > * { display: contents; }
 }
 /* the end of a round, held sideways: the dragon on the right, words and buttons on the left */
-@media (min-width: 560px) and (max-height: 480px) {
+@container game (min-width: 560px) and (max-height: 480px) {
     .game:has(.game-cheer:not([hidden])) {
         display: grid;
         grid-template: repeat(2, max-content) minmax(0, 1fr) / repeat(2, minmax(0, 400px));
         justify-content: center;
         justify-items: center;
     }
-    .game > .game-cheer { grid-area: 1 / 2 / -1 / 3; align-self: center; width: min(100%, 120vh); margin: 0; }
+    .game > .game-cheer { grid-area: 1 / 2 / -1 / 3; align-self: center; width: min(100%, 120 * var(--vh)); margin: 0; }
     .game > .game-end { grid-area: 3 / 1; align-self: center; margin: 0; }
     .game-over .game-say::before { left: auto; right: -10px; bottom: 20px; transform: rotate(-135deg); } /* the dragon stands on the right */
 }
 /* a small phone held sideways: the words need the dragon's room */
-@media (min-width: 560px) and (max-width: 700px) and (max-height: 480px) {
+@container game (min-width: 560px) and (max-width: 700px) and (max-height: 480px) {
     .game-head { gap: 9px; }
     .game-dragon { width: 48px; }
     .game-dragon canvas { width: 108px !important; margin: -2px 0 0 -26px; }
@@ -258,4 +272,11 @@
        end (it keeps its size, so it is whole again when the phone is turned upright) */
     .game:has(> .game-stage:not([hidden]) :is(.trio, .gems, .path)) .game-dragon { position: absolute; visibility: hidden; }
     .game:has(> .game-stage:not([hidden]) :is(.trio, .gems, .path)) .game-say::before { display: none; }
+}
+/* a window nearly as high as wide: beside such a board the words need the dragon's room, too */
+@container game (min-width: 560px) and (max-width: 605px) and (min-height: 440px) and (max-height: 480px) {
+    .game { --square: 330px; }
+    .game:not(.game-strips, .game-apart), .game-strips:has(.clock) { --head-high: 118px; }
+    .game:has(.trio, .gems, .path, .compare, .clock, .nests, .treasure, .double) .game-dragon { position: absolute; visibility: hidden; }
+    .game:has(.trio, .gems, .path, .compare, .clock, .nests, .treasure, .double) .game-say::before { display: none; }
 }

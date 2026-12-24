@@ -9,8 +9,6 @@ const READ = 1600; // ms to read the worked-out values of a right answer before 
 
 const LONG = 6; // characters of a sum that still fit on a stone in large writing
 
-export const options = { grows: true };
-
 export function start(stage, { friend, grade, random, say, finish }) {
     const pairs = newRound({ grade, random });
     let current = 0;

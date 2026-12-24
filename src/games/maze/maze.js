@@ -8,6 +8,7 @@ import { mountDragon } from '../../dragons/canvas.js';
 import { CAVES, MAZE_TEXT as TEXT } from '../../data/maze.js';
 import { closed } from '../../storage/learned.js';
 import { pick } from '../../tasks/chance.js';
+import { boxOf } from '../zoom.js';
 import { whole } from '../../tasks/notation.js';
 import { DOORS, ROCK, SHEET, START, signsAt, sizeAt, stopsAt, trail } from './layout.js';
 import { NEEDED, TUNNELS, isWon, newRound, reckoned, signText } from './rules.js';
@@ -60,8 +61,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     // The words above the cave take one line or two, on every screen another height: the cave begins below them.
     const words = stage.parentElement.querySelector('.game-say');
     const fit = new ResizeObserver(() => {
-        const box = words?.getBoundingClientRect(), own = root.getBoundingClientRect();
-        if (box && own.height) root.style.setProperty('--top', `${Math.round(box.bottom - own.top)}px`);
+        if (words && root.clientHeight) root.style.setProperty('--top', `${Math.round(boxOf(words).bottom - boxOf(root).top)}px`);
     });
 
     const after = (ms, work) => setTimeout(() => { if (root.isConnected) work(); }, ms); // the game may be closed meanwhile

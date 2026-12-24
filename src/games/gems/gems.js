@@ -19,7 +19,7 @@ const COUNT = ['', '', '', 'Drei', 'Vier', 'Fünf', 'Sechs'];
 const HINT_AFTER = 14000; // ms without a swap before a stone worth a look lights up
 const PUSH = 16; // px a finger moves before a touch is a push towards the neighbour
 
-export const options = { confirmLeave: true, grows: true };
+export const options = { confirmLeave: true };
 
 export function start(stage, { friend, grade, random, say, glad, finish, teach }) {
     let index = 0, turn = 0; // which board of the run, which goal on it
@@ -49,7 +49,7 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
         grid.hidden = true;
         const free = stage.clientHeight - screen.offsetHeight - parseFloat(getComputedStyle(screen).rowGap || 0);
         grid.hidden = false;
-        const { stone, gap } = boardRoom(board.size, document.documentElement.clientWidth / zoomOf(grid), free);
+        const { stone, gap } = boardRoom(board.size, stage.closest('.game').clientWidth, free);
         grid.style.setProperty('--stone', `${stone}px`);
         grid.style.setProperty('--gap', `${gap}px`);
     }
