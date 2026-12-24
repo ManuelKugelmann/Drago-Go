@@ -53,19 +53,18 @@
 /* The bag with what the child takes along: books stand between its open lid and its front. */
 .asking-foot .subjects-done.school-bag {
     --bag: min(var(--high) * 0.215, var(--high) * 0.5 - var(--book) * 1.333 + 25px); /* its height: as much as is free under the books */
-    position: relative;
     flex: none;
     width: calc(var(--bag) * 300 / 380);
     min-width: 0;
     height: var(--bag);
+    margin: 0;
     padding: 0;
-    border: 0;
     border-image: none;
     background: url(/art/school/bag.webp) center / 100% 100% no-repeat;
-    box-shadow: none;
     filter: drop-shadow(0 5px 4px rgb(40 34 10 / 0.45));
 }
-.school-bag::after { content: ''; position: absolute; inset: 0; background: url(/art/school/bag-front.webp) center / 100% 100% no-repeat; }
+.asking-foot .school-bag::before { content: none; }
+.asking-foot .school-bag::after { inset: 0; height: auto; background: url(/art/school/bag-front.webp) center / 100% 100% no-repeat; }
 .school-bag i { position: absolute; top: 11%; width: 23%; aspect-ratio: 3 / 4; background: center / 100% 100% no-repeat; transition: translate 0.22s ease-in; }
 .school-bag i.out { translate: 0 105%; visibility: hidden; transition: translate 0.22s ease-in, visibility 0s 0.22s; }
 .school-bag i[data-book='math'] { left: 9%; rotate: -5deg; background-image: url(/art/school/book-math.webp); }
