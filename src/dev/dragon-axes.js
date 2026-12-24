@@ -66,5 +66,5 @@ export const LIVE = [
     { name: 'Blick', set: [['rechts', 'right'], ['links', 'left'], ['vorn', 'front'], ['hinten', 'back'], ['schräg rechts', 'backRight'], ['schräg links', 'backLeft']].map(([name, facing]) => [name, { facing }]) },
     { name: 'Haltung', set: [['steht', 'stand'], ['sitzt', 'sit'], ['liegt', 'lie']].map(([name, pose]) => [name, { pose }]) },
     { name: 'Augen', set: [['zum Kind', 'child'], ['vor die Füße', { x: 0.5, y: 1 }], ['nach oben', { x: 0.2, y: -1 }], ['hinter sich', { x: -1, y: 0 }], ['umher', null]].map(([name, look]) => [name, { look }]) },
-    { name: 'Bewegung', action: [['freut sich', 'happy'], ['spricht', 'talk'], ['frisst', 'eat'], ['winkt', 'wave'], ['spielt', 'play'], ['staunt', 'startle'], ['schaut sich um', 'peek'], ['geht', 'walk'], ['bleibt stehen', 'stand']] },
+    { name: 'Bewegung', action: [['freut sich', 'happy'], ['spricht', 'talk'], ['frisst', 'eat'], ['winkt', 'wave'], ['spielt', 'play'], ['jagt den Schwanz', 'spin'], ['duckt sich und springt', 'pounce'], ['staunt', 'startle'], ['schaut sich um', 'peek'], ['geht', 'walk'], ['bleibt stehen', 'stand']] },
 ];

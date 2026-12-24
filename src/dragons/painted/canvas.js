@@ -114,7 +114,7 @@ export function covered(canvas, top = topScreenLately()) {
 
 export function mountPainted(container, dragon, options, onFail) {
     const pacer = createPacer();
-    let current = { ...options }, figure = null, parts = null, turns = null, dressing = [], ahead = null, formed = false, glows = [], head = null, touched = 0, width = 0, height = 0, ratio = 1, last = 0, frame = 0, onScreen = true, gone = false;
+    let current = { ...options }, figure = null, parts = null, turns = null, dressing = [], ahead = null, formed = false, glows = [], head = null, touched = 0, width = 0, height = 0, ratio = 1, last = 0, frame = 0, onScreen = true, gone = false, plays = false;
     const motion = createMotion(current, seeded((dragon.seed ^ hashText('motion')) >>> 0));
     const canvas = document.createElement('canvas');
     canvas.style.cssText = `display:block;width:100%;aspect-ratio:${LIVE_ASPECT}`;
@@ -132,9 +132,9 @@ export function mountPainted(container, dragon, options, onFail) {
 
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)'); // then its mouth stays shut
 
-    // The views from the front and from behind are fetched when they are first asked for.
+    // The views from the front and from behind are fetched when they are first asked for, and for a dragon that plays: it goes round and round.
     function fetchTurns() {
-        if (turns || ['left', 'right', undefined].includes(current.facing)) return;
+        if (turns || (!plays && !current.lively && ['left', 'right', undefined].includes(current.facing))) return;
         turnsOf(dragon, formed).then((found) => { if (found && !turns && !gone) { turns = found; letTurn(motion); layout(); } });
     }
 
@@ -219,7 +219,10 @@ export function mountPainted(container, dragon, options, onFail) {
         },
         glows: () => glows,
         head: () => head,
-        action(name, options) { act(motion, name, options); },
+        action(name, options) {
+            if (name === 'play' || name === 'spin') { plays = true; fetchTurns(); }
+            act(motion, name, options);
+        },
         destroy() {
             gone = true;
             run();

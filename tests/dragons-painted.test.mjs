@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { BOXES, SHEET } from '../src/data/dragonArt.js';
 import { SPECIES } from '../src/data/dragons.js';
-import { act, cellFor, createMotion, frameOf, letLookAhead, loopFrame, setLook, step, stillFrame } from '../src/dragons/painted/motion.js';
+import { seeded } from '../src/dragons/random.js';
+import { act, cellFor, createMotion, frameOf, letLookAhead, letTurn, loopFrame, setLook, step, stillFrame } from '../src/dragons/painted/motion.js';
 
 const STEP = 1 / 60;
 const run = (motion, seconds, see = () => {}) => { for (let t = 0; t < seconds; t += STEP) { step(motion, STEP); see(frameOf(motion)); } };
@@ -63,19 +64,52 @@ test('a standing dragon begins to cheer without ducking: nothing jumps between t
 });
 
 test('a turn is played once, begins and ends in the standing dragon, and nothing jumps', () => {
-    for (const name of ['wave', 'play', 'startle', 'peek']) {
+    for (const name of ['wave', 'startle', 'peek', 'bow', 'spin', 'pounce']) {
         const motion = motionOf();
         run(motion, 0.5);
         act(motion, name);
         let before = frameOf(motion), most = 0;
-        run(motion, 2.5, (frame) => {
-            for (const key of ['squash', 'hop', 'joy', 'wave', 'bow']) assert.ok(Math.abs(frame[key] - before[key]) < 0.2, `${name} ${key} ${before[key]} ${frame[key]}`);
-            most = Math.max(most, frame.hop, frame.joy, frame.wave, frame.bow);
+        run(motion, 3.2, (frame) => {
+            for (const key of ['squash', 'hop', 'joy', 'wave', 'bow', 'walk']) assert.ok(Math.abs(frame[key] - before[key]) < 0.2, `${name} ${key} ${before[key]} ${frame[key]}`);
+            most = Math.max(most, frame.hop, frame.joy, frame.wave, frame.bow, frame.walk);
             before = frame;
         });
         assert.ok(most > 0.05, name);
-        for (const key of ['hop', 'joy', 'wave', 'bow']) assert.equal(frameOf(motion)[key], 0, `${name} ${key}`);
+        for (const key of ['hop', 'joy', 'wave', 'bow', 'walk']) assert.equal(frameOf(motion)[key], 0, `${name} ${key}`);
     }
+});
+
+test('told to play it plays one of three games, never the same twice', () => {
+    const motion = createMotion({}, seeded(4)), seen = new Set();
+    let last = null;
+    for (let i = 0; i < 30; i++) {
+        act(motion, 'play');
+        assert.notEqual(motion.turn, last);
+        seen.add((last = motion.turn));
+        run(motion, 3.5);
+    }
+    assert.deepEqual([...seen].sort(), ['bow', 'pounce', 'spin']);
+});
+
+test('after its tail it goes twice round, seen from every side, and ends as it stood', () => {
+    for (const facing of ['right', 'left']) {
+        const motion = motionOf({ facing }), views = [];
+        letTurn(motion);
+        run(motion, 1);
+        const stood = frameOf(motion).flip;
+        act(motion, 'spin');
+        run(motion, 3.6, ({ view, flip }) => { const now = view === 'side' ? (flip > 0 ? 'right' : 'left') : view; if (Math.abs(flip) > 0.3 && now !== views.at(-1)) views.push(now); });
+        const other = facing === 'right' ? 'left' : 'right', round = ['front', other, 'back', facing];
+        assert.deepEqual(views, [facing, ...round, ...round]);
+        assert.equal(frameOf(motion).flip, stood);
+    }
+});
+
+test('a lively dragon plays by itself now and then, but not while it is tired, talks or walks, and no other does', () => {
+    const plays = (look, name) => { const motion = motionOf(look); if (name) act(motion, name, { seconds: 60 }); let many = 0, before = null; run(motion, 60, () => { if (motion.turn && !before) many++; before = motion.turn; }); return many; };
+    const often = plays({ lively: true, mood: 'happy' });
+    assert.ok(often >= 2 && often <= 6, String(often));
+    for (const [look, name] of [[{ mood: 'happy' }], [{ lively: true, mood: 'sleepy' }], [{ lively: true, mood: 'grumpy' }], [{ lively: true, pose: 'sit' }], [{ lively: true }, 'talk'], [{ lively: true }, 'walk']]) assert.equal(plays(look, name), 0, JSON.stringify([look, name]));
 });
 
 test('it nods twice while it talks, its face to the child or sitting, and nothing jumps', () => {
