@@ -277,7 +277,8 @@ test('sounds: every tune stays inside the scale and is shorter than a second', (
     }
 });
 
-import { SLOW_FRAME_MS, WINDOW, isSlow } from '../src/map/quality.js';
+import { LAST_DETAIL } from '../src/fidelity.js';
+import { SLOW_FRAME_MS, STEPS, WINDOW, isSlow } from '../src/map/quality.js';
 
 test('quality: steady slow frames count as stutter, smooth frames and single long gaps do not', () => {
     assert.equal(isSlow(Array(WINDOW).fill(16.7)), false);
@@ -289,6 +290,16 @@ test('quality: steady slow frames count as stutter, smooth frames and single lon
     // a really slow phone shows only about twenty pictures in a spell of two and a half seconds: that must count
     assert.equal(isSlow(Array(20).fill(125)), true, 'eight pictures a second');
     assert.equal(isSlow(Array(5).fill(125)), false, 'too few to judge');
+});
+
+test('quality: there is a step for every level of detail, and none shows more than the one before', () => {
+    assert.equal(STEPS.length, LAST_DETAIL + 1);
+    for (const [i, step] of STEPS.slice(1).entries()) {
+        const before = STEPS[i];
+        assert.deepEqual(Object.keys(step), Object.keys(before));
+        for (const key of Object.keys(step)) assert.ok(Number(step[key]) <= Number(before[key]), `${key} at step ${i + 1}`);
+        assert.ok(step.ratio >= 1 && step.ratio < before.ratio && step.plants > 0);
+    }
 });
 
 test('walking: every full stretch pays once; standing, jitter and driving pay nothing', async () => {

@@ -11,7 +11,7 @@ import { sceneAt } from '../encounter/place.js';
 // Loaded with the map, not on demand: after an app update mid-game an on-demand chunk would be gone.
 import { openHome } from '../home/home.js';
 import { emit, on } from '../events.js';
-import { fidelity, lighten } from '../fidelity.js';
+import { PLAIN_FROM, detail, lower } from '../fidelity.js';
 import { topScreen } from '../back.js';
 import { watchSpeed } from '../speed.js';
 import { earnStars } from '../garden/earn.js';
@@ -35,7 +35,7 @@ import { exploreLine } from '../data/explore.js';
 import { startLife } from './life.js';
 import { TEST_START, watchLocation } from './location.js';
 import { createPlaceMarkers } from './placeMarkers.js';
-import { watchFrameRate } from './quality.js';
+import { STEPS, watchFrameRate } from './quality.js';
 import { spawnsAtLure } from './places.js';
 import { spawnsAround } from './spawn.js';
 import { needLine, needing } from './needs.js';
@@ -392,7 +392,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         }
         inEncounter = true;
         const scene = sceneAt(view, here.lat, here.lon);
-        const { joined } = await startEncounter(dragon, { scene, returning: true, flat: calm, ...outside() });
+        const { joined } = await startEncounter(dragon, { scene, returning: true, ...outside() });
         inEncounter = false;
         // the dragon may have been given a berry
         showFood(await load('food', START_FOOD));
@@ -479,13 +479,13 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     }
     /** It walks close by: from now on it shows its back when it goes away and its face when it comes. */
     function turnRound(entry) {
-        if (calm || !entry.lively || entry.roams !== entry.lively || entry.turns === entry.lively || fidelity() === 'light') return;
+        if (calm || !entry.lively || entry.roams !== entry.lively || entry.turns === entry.lively || detail('map') >= PLAIN_FROM) return;
         entry.turns = entry.lively;
         for (const view of TURNED) order({ entry, wish: entry.lively, action: 'walk', view });
     }
     /** Seen from high above, a dragon lies flat on the ground and shows its back. */
     function showBack(entry) {
-        if (calm || !entry.lively || entry.back === entry.lively || fidelity() === 'light') return;
+        if (calm || !entry.lively || entry.back === entry.lively || detail('map') >= PLAIN_FROM) return;
         entry.back = entry.lively;
         order({ entry, wish: entry.lively, action: 'walk', view: 'back' });
     }
@@ -561,7 +561,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         inEncounter = true;
         // The scene behind the dragon is the place on the map where it stands.
         const scene = sceneAt(view, here.lat, here.lon);
-        const { joined } = await startEncounter(dragon, { first: friends.length === 0, scene, flat: calm, treat, ...outside() });
+        const { joined } = await startEncounter(dragon, { first: friends.length === 0, scene, treat, ...outside() });
         inEncounter = false;
         // the dragon may have been given a berry
         showFood(await load('food', START_FOOD));
@@ -696,17 +696,15 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         keepAwake();
         // On a phone that cannot keep up, show a little less rather than stutter; one that was slow last time begins with less.
         const showLess = (level) => {
-            if (level === 1) life.stop();
-            else {
-                calm = true; // no strolling, no new animated loops
-                lighten();
-            }
-            view.ease(level);
+            const step = STEPS[level];
+            if (!step.life) life.stop();
+            calm = !step.strolls; // no new animated loops
+            view.ease(step);
+            return level;
         };
-        const slow = fidelity() === 'light';
-        if (slow) showLess(1);
+        const first = showLess(detail('map'));
         const noteGap = watchSpeed('map');
-        watchFrameRate(showLess, slow ? 1 : 0, (times) => { if (!topScreen()) times.forEach(noteGap); });
+        watchFrameRate(() => showLess(lower('map')), first, (times) => { if (!topScreen()) times.forEach(noteGap); });
         camp = createCamp($('.camp-bar'), {
             // The number of dragons may have changed in there (it cannot today, but the sign stays honest).
             home: () => visitHome(),

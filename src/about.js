@@ -1,7 +1,7 @@
 // "Über das Spiel": what the game is, what happens with the location, and whose work it is built on. Pages that are turned, nothing scrolls.
 import { ABOUT, CREDITS } from './data/credits.js';
 import { diaryEntries } from './diary.js';
-import { fidelity } from './fidelity.js';
+import { deviceNote } from './device.js';
 import { runOn, turnPage, wipeToTurn } from './page-turn.js';
 import { speedNote } from './speed.js';
 import { isLasting } from './storage/lasting.js';
@@ -35,7 +35,7 @@ const faults = () => toPassOn('Fehlerbuch', 'Das ist zuletzt schiefgegangen. Es 
 function speed() {
     const lines = speedNote();
     if (lines.length && isLasting() !== null) lines.unshift(`Spielstand: ${isLasting() ? 'bleibt immer auf dem Gerät' : 'der Browser kann ihn löschen, wenn der Speicher voll ist'}`);
-    if (lines.length) lines.unshift(`Grafik: ${fidelity() === 'light' ? 'sparsam' : 'voll'}`);
+    if (lines.length) lines.unshift(...deviceNote());
     return toPassOn('So flüssig läuft das Spiel', 'Gezählt wird nur auf diesem Gerät, seit der letzten neuen Version.', lines);
 }
 

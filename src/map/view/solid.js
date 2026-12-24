@@ -10,7 +10,7 @@
 //   center(place)          the child is here now; the view travels along
 //   reach(metres)          the circle around the child
 //   turn(dx, dy)           a finger went this far: the view turns around the child and tilts
-//   ease(level)            a slow phone: 1 = show a little less, 2 = as little as looks right
+//   ease(step)             show as much as this step of detail says (map/quality.js)
 import { Mesh, PerspectiveCamera, PlaneGeometry, Scene, SphereGeometry, Vector3, WebGLRenderer } from 'three';
 import { topScreenLately } from '../../back.js';
 import { watchCompass } from '../compass.js';
@@ -30,6 +30,7 @@ import { createFigures } from './solid/figures.js';
 import { HEIGHTS_BY, creditLine } from './credit.js';
 import { createMarker } from './solid/marker.js';
 import { blobMaterial, figureMaterial, shared, skyMaterial } from './solid/materials.js';
+import { STEPS } from '../quality.js';
 import { createOpening } from './solid/opening.js';
 import { plantSheet } from './solid/pictures.js';
 import { PIECE_ZOOM } from '../three/land.js';
@@ -71,7 +72,6 @@ export function createView(container, { at, metres, on }) {
     const credit = creditLine(container, [HEIGHTS_BY]);
 
     const renderer = new WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'low-power' });
-    renderer.setPixelRatio(ratioUpTo(2));
     // asking for the errors of a shader makes the page wait for the graphics card
     renderer.debug.checkShaderErrors = import.meta.env.DEV;
     const scene = new Scene(), camera = new PerspectiveCamera(VIEW.angle, 1, 4, FETCH_M * 5);
@@ -304,6 +304,17 @@ export function createView(container, { at, metres, on }) {
         shelf?.draw(renderer, { ...view, right }, now);
     }
 
+    function showStep({ ratio, bodies, plants, relief: worked, far, strolls }) {
+        shared.bodies.value = bodies;
+        shared.worked.value = worked ? 1 : 0;
+        world.thin(plants);
+        if (!strolls) figures.rest();
+        if (!far) { world.leaveFar(); land.postMessage({ near: true }); }
+        renderer.setPixelRatio(ratioUpTo(ratio));
+        measure();
+    }
+
+    showStep(STEPS[0]);
     credit.at(me);
     layOut();
     look.at(0, 0, true);
@@ -380,13 +391,7 @@ export function createView(container, { at, metres, on }) {
         },
         /** The eye is so high that dragons are seen from the top. */
         above: () => above,
-        ease(level) {
-            world.thin(level === 1 ? 0.6 : 0.3);
-            shared.worked.value = 0;
-            if (level > 1) { figures.rest(); world.leaveFar(); land.postMessage({ near: true }); }
-            renderer.setPixelRatio(ratioUpTo(level === 1 ? 1.5 : 1));
-            measure();
-        },
+        ease: showStep,
         /** For measuring: what the last picture cost. */
         cost: () => ({ ...renderer.info.render, ...renderer.info.memory })
     };

@@ -6,6 +6,8 @@ export const SCREENS = {
     map: 'Karte', meet: 'Treffen', visit: 'Besuch',
     ride: 'Reihen-Rutsch', race: 'Drachenflug', ember: 'Funkenfluss', builder: 'Brückenbauer', adventure: 'Abenteuer',
 };
+/** The places in depth find their step of detail (fidelity.js) together, every other screen its own. */
+export const partOf = (screen) => (['meet', 'visit', 'adventure'].includes(screen) ? 'scene' : screen);
 export const WARM_MS = 1500; // at the start of a screen: it is still being loaded and painted
 export const LATE = 34;      // ms: a picture that comes later than this is seen as a jerk
 const AWAY = 400;            // ms: a longer gap is no picture, the game was out of sight
@@ -44,10 +46,10 @@ export function kept(stored, build) {
     return Object.fromEntries(Object.keys(SCREENS).filter((name) => sound(stored.rows?.[name])).map((name) => [name, stored.rows[name]]));
 }
 
-/** The rows as lines of text, e.g. "Karte: 60 Bilder in der Sekunde, 1,2 % ruckeln, längste Pause 48 ms (90 s)". */
-export function speedLines(rows) {
+/** The rows as lines of text, e.g. "Karte: 60 Bilder in der Sekunde, 1,2 % ruckeln, längste Pause 48 ms (90 s), Sparstufe 1". stepOf(part) -> its step of detail now */
+export function speedLines(rows, stepOf = () => 0) {
     return Object.entries(SCREENS).filter(([name]) => rows[name]?.pictures >= ENOUGH).map(([name, words]) => {
         const row = rows[name], late = ((100 * row.late) / row.pictures).toFixed(1).replace('.', ',');
-        return `${words}: ${Math.round(1000 / Math.max(1, middle(row)))} Bilder in der Sekunde, ${late} % ruckeln, längste Pause ${row.longest} ms (${Math.round(row.ms / 1000)} s)`;
+        return `${words}: ${Math.round(1000 / Math.max(1, middle(row)))} Bilder in der Sekunde, ${late} % ruckeln, längste Pause ${row.longest} ms (${Math.round(row.ms / 1000)} s)${stepOf(partOf(name)) ? `, Sparstufe ${stepOf(partOf(name))}` : ''}`;
     });
 }

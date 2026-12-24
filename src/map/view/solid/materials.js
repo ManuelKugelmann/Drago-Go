@@ -50,7 +50,9 @@ export const shared = {
     /** Where "up" goes for an upright picture (three/eye.js): seen from above it grows and leans back, so it does not look squashed. */
     upright: { value: new Vector3(0, 0, 1) },
     /** 1: brush strokes stand out and walls show their age; 0 on a slow phone. */
-    worked: { value: 1 }
+    worked: { value: 1 },
+    /** So far from the eye a tree has a body (map/quality.js). */
+    bodies: { value: 0 }
 };
 
 // The way to the eye is measured for every point: across a large triangle it cannot be told from its corners.

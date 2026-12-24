@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SCREENS, count, kept, middle, newRow, speedLines } from '../src/speed-value.js';
+import { SCREENS, count, kept, middle, newRow, partOf, speedLines } from '../src/speed-value.js';
 
 const row = (...gaps) => { const one = newRow(); for (const gap of gaps) count(one, gap); return one; };
 const many = (length, gap) => Array.from({ length }, () => gap);
@@ -32,4 +32,10 @@ test('a line per screen that was seen long enough, in the order of the list', ()
     assert.equal(lines.length, 2);
     assert.match(lines[0], new RegExp(`^${SCREENS.map}: 30 Bilder in der Sekunde, 0,0 % ruckeln`));
     assert.match(lines[1], /59 Bilder in der Sekunde, 1,0 % ruckeln, längste Pause 80 ms \(2 s\)/);
+});
+
+test('a line tells the step of detail its screen is at; the places in depth share theirs', () => {
+    const lines = speedLines({ map: row(...many(100, 33.3)), meet: row(...many(100, 16.7)), ride: row(...many(100, 16.7)) }, (part) => ({ map: 1, scene: 3 })[part] ?? 0);
+    assert.deepEqual(lines.map((line) => line.match(/Sparstufe \d$/)?.[0]), ['Sparstufe 1', 'Sparstufe 3', undefined]);
+    assert.deepEqual(Object.keys(SCREENS).map(partOf), ['map', 'scene', 'scene', 'ride', 'race', 'ember', 'builder', 'scene']);
 });

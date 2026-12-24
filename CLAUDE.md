@@ -88,7 +88,8 @@ src/sound.js            code-made tunes for game events (data in src/data/tunes.
 src/dev/                pages for developing: ?games lists every mini-game and adventure place, ?dragons every dragon side by side
 src/style.css           global style + colour tokens
 src/events.js           tiny event bus between modules
-src/fidelity.js         'full' or 'light': how much this device can show, found out by the map
+src/fidelity.js         how much this device can show, in four steps; map, scenes and every game find their own
+src/device.js           screen and graphics chip in two lines, for an adult who passes on how smoothly the game runs
 src/data/               game content as data (categories, species, curriculum, words, levels, story, goals)
 src/map/                map, location, dragon spawning, painted look, camp, places, walking reward,
                         tags for storage (tag.js), Bavaria outline (bavaria.js)
@@ -122,7 +123,7 @@ tests/                  node --test
 
 ```bash
 npm ci
-npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map, &weather=rain|fog|snow|white|grey for another weather, ?games for all games on one page, ?dragons for all dragons)
+npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map, &weather=rain|fog|snow|white|grey for another weather, &detail=0..3 for a step of detail, ?games for all games on one page, ?dragons for all dragons)
 npm test
 npm run build      # -> dist/
 npm run preview    # serves dist/ on :8080 (real service worker)

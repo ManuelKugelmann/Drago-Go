@@ -18,6 +18,8 @@ workstream table of [`briefing.md`](briefing.md).
   mean the same carry `also` (`src/data/words.js`, `english.js`). "der, die oder das" is asked only of `ARTICLE_NOUNS`.
 - After a miss the child sees what was right and why, and the next task waits (`pause()` in `src/pause.js`: 3.2 s or a tap).
 - The number to reach is said at the start ("Schaffst du 8 von 10?") and again at the end.
+- Every game moves with the shared kit (`src/motion.js`): things come in, a right answer hops with sparks and sends a star to
+  the row, a wrong one shakes its head; a won round ends with stars that fly to the dragon.
 - Everything works without a network: a file a game fetches by itself (JSON, sound) has to be named in `globPatterns`
   in `vite.config.js`; scripts, styles, pictures and fonts are in the package anyway.
 
@@ -123,7 +125,8 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   meaning for English and Italian); tiles are written as in the middle of a sentence and the game writes the
   first with a capital. German from grade 2, English from 5, Italian from 6. At least four loose tiles a
   row: laying blindly wins under 5 % of rounds. Research note: `devlog/research/sentence-builder.md` (local).
-- **Zahlenweg** (`path`): 5 boards a round, 4 found win. The child draws a way from the top left to the bottom
+- **Zahlenweg** (`path`): stepping stones with numbers in a pond; trodden stones turn ochre, a wrong way sinks until it is
+  taken back, the goal lies in a wreath of water lilies. 5 boards a round, 4 found win. The child draws a way from the top left to the bottom
   right by sliding over the cells or tapping them; a cell already on the way takes the way back to it, "Von
   vorn" clears it. The way is checked when it reaches the goal. Three kinds, by grade in `PATH_BY_GRADE`: add
   up to a target (grade 2, numbers to 9), step only on numbers of one times-table row (from grade 3), cells

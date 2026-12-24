@@ -2,7 +2,7 @@
 // per picture, so none has to wait, and houses and trees rise out of the ground.
 import { BufferAttribute, BufferGeometry, DataTexture, FloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, Mesh, RGFormat, RedFormat, Sphere, UnsignedByteType, Vector3 } from 'three';
 import { deckAt, shapeOf } from '../../three/bridges.js';
-import { BODY_M, FADE_M, TREES, treeSquares } from '../../three/crowns.js';
+import { FADE_M, TREES, treeSquares } from '../../three/crowns.js';
 import { LAND } from '../../three/ground.js';
 import { NET_M, NET_SIDE, SHADE_SIDE } from '../../three/relief.js';
 import { BLOCK_M } from '../../three/houses.js';
@@ -264,12 +264,12 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
             for (const mesh of [land, landDepth]) lay(mesh, Math.round(x / NET_M) * NET_M, Math.round(y / NET_M) * NET_M, NET_M);
             for (const { picture, body, meshes, edging, house } of up.values()) {
                 if (house) house.material = open && passes(house.geometry.boundingBox, [x, y], [eye.x, eye.y], OPENING_M) ? opened : houses;
-                if (edging) edging.visible = share === 1 && edging.geometry.boundingSphere.center.distanceTo(eye) < EDGING_M[1] + BLOCK_M * 0.8;
+                if (edging) edging.visible = shared.worked.value > 0 && edging.geometry.boundingSphere.center.distanceTo(eye) < EDGING_M[1] + BLOCK_M * 0.8;
                 if (!picture) continue;
                 const { center, radius } = picture.geometry.boundingSphere, away = center.distanceTo(eye) - radius;
                 for (const mesh of meshes) mesh.visible = away < shared.hazeAt.value.y;
                 // a slow phone has pictures only
-                if (body) { body.visible = share === 1 && away < BODY_M + FADE_M; picture.visible &&= !body.visible; }
+                if (body) { body.visible = shared.bodies.value > 0 && away < shared.bodies.value + FADE_M; picture.visible &&= !body.visible; }
             }
         },
         /** part: how many of the plants are drawn (a slow phone). */

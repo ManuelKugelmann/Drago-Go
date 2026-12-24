@@ -1,7 +1,7 @@
 // What the plants of the 3D map are drawn with: pictures that turn to the eye, trees with a body, and the shadows of both.
 import { DoubleSide, ShaderMaterial, Vector4 } from 'three';
 import { CARDS, TIERS, cutOf } from '../../three/conifers.js';
-import { BODY_M, CLUMPS, CROWNS, FADE_M, TREES } from '../../three/crowns.js';
+import { CLUMPS, CROWNS, FADE_M, TREES } from '../../three/crowns.js';
 import { WAY } from '../../three/shadows.js';
 import { CELLS } from '../../three/sheet-cells.js';
 import { COPPER, GREENS, LIGHTER, PETALS, TOGETHER } from '../../three/tones.js';
@@ -82,12 +82,12 @@ export function crownMaterial(sheet, side) {
     return new ShaderMaterial({
         uniforms: { ...shared, sheet: { value: sheet }, body: four(CROWNS.body), trunk: four(CROWNS.trunk), lit: four(CROWNS.lit), dim: four(CROWNS.dim),
             tier: four(TIERS.map(({ low, high, foot, head }) => [low, high, foot, head])), cut: four(TIERS.map(cutOf)), card: four(TIERS.map(({ wide, cell }) => [wide, cell, 0, 0])) },
-        vertexShader: `attribute vec4 spot; attribute float part; uniform vec2 right; uniform vec3 upright; uniform float time; uniform vec4 body[${TREES}], trunk[${TREES}], lit[${TREES}], dim[${TREES}], tier[${TIERS.length}], cut[${TIERS.length}], card[${TIERS.length}];
+        vertexShader: `attribute vec4 spot; attribute float part; uniform vec2 right; uniform vec3 upright; uniform float time, bodies; uniform vec4 body[${TREES}], trunk[${TREES}], lit[${TREES}], dim[${TREES}], tier[${TIERS.length}], cut[${TIERS.length}], card[${TIERS.length}];
             varying vec2 vUv; varying vec3 vLit, vDim, vTone; varying float vSun, vThere; ${FAR} ${LAND} ${WIND} ${OPEN} ${CHANCE} ${TONE}
             void main() {
                 vec3 foot = vec3(spot.xy, land(spot.xy));
                 int kind = int(spot.w + 0.5);
-                float afar = smoothstep(${BODY_M}.0, ${BODY_M + FADE_M}.0, length((viewMatrix * vec4(foot, 1.0)).xyz) + 30.0 * chance(1.0)), cell = spot.w;
+                float afar = smoothstep(bodies, bodies + ${FADE_M}.0, length((viewMatrix * vec4(foot, 1.0)).xyz) + 30.0 * chance(1.0)), cell = spot.w;
                 vThere = (part < -0.5 ? afar : 1.0 - afar) * open(foot, spot.z); vSun = -1.0; vLit = vDim = vec3(0.0);
                 vTone = kind <= ${CELLS.linden} && chance(41.0) * ${COPPER.oneIn}.0 < 1.0 ? ${vec3(COPPER.tone)} : toneOf(spot.xy, chance(31.0), chance(37.0));
                 if (vThere <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }

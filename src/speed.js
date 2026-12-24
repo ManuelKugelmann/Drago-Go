@@ -1,5 +1,6 @@
 // Keeps, on this device only, how smoothly each screen runs, so that somebody who tries the game on a phone can read
 // it under "Über das Spiel". The screens hand in the gaps they measure anyway; nothing is drawn or asked for here.
+import { detail } from './fidelity.js';
 import { WARM_MS, count, kept, newRow, speedLines } from './speed-value.js';
 
 const KEY = `drago-go:${import.meta.env.BASE_URL}:speed`;
@@ -25,4 +26,4 @@ export function watchSpeed(name) {
 }
 
 /** -> lines of text, one per screen that was played long enough */
-export const speedNote = () => speedLines(known());
+export const speedNote = () => speedLines(known(), detail);

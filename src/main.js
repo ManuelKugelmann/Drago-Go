@@ -3,6 +3,7 @@ import { guardBack } from './back.js';
 import { markCovered } from './covered.js';
 import { startDiary } from './diary.js';
 import { emit, on } from './events.js';
+import { holdDetail } from './fidelity.js';
 import { greeter } from './greeter.js';
 import { makeLasting } from './storage/lasting.js';
 import './storage/players.css';
@@ -32,6 +33,10 @@ const [testLat, testLon] = (testParam ?? '').split(',').map(Number);
 // &weather=rain (fair, grey, fog, rain, snow, white): that weather, else it is friendly there.
 const weather = new URLSearchParams(location.search).get('weather') ?? undefined;
 const test = testParam === null ? false : Number.isFinite(testLat) && Number.isFinite(testLon) ? { lat: testLat, lon: testLon } : true;
+
+// &detail=0 (all) to 3 (the least): so much is shown, whatever the device can do.
+const step = new URLSearchParams(location.search).get('detail');
+if (['0', '1', '2', '3'].includes(step)) holdDetail(Number(step));
 
 // ?games: all mini-games and adventure places on one page, ?dragons: all dragons (for developing), without a map.
 const page = ['games', 'dragons'].find((name) => new URLSearchParams(location.search).has(name));

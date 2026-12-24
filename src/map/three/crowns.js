@@ -5,8 +5,8 @@ import { CELLS } from './sheet-cells.js';
 
 /** So many clumps make a crown, as many as a conifer has cards; the last one is its dark heart. */
 export const CLUMPS = CARDS * TIERS.length;
-/** Up to this distance from the eye a tree has a body, beyond it is a picture; over so many metres the one becomes the other. */
-export const BODY_M = 400, FADE_M = 40;
+/** Up to some distance from the eye a tree has a body (bodies in map/quality.js), beyond it is a picture; over so many metres the one becomes the other. */
+export const FADE_M = 40;
 
 const rgb = (hex) => [16, 8, 0].map((shift) => ((hex >> shift) & 255) / 255);
 // middle: height of the middle of the crown; wide, high: from there to its rim; clump: how large a clump is, half its side;
