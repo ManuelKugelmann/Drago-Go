@@ -1,0 +1,1 @@
+var e=[43,34,48];function t(t,n=.5){return`#${[1,3,5].map(e=>Number.parseInt(t.slice(e,e+2),16)).map((t,r)=>Math.round(t+(e[r]-t)*n).toString(16).padStart(2,`0`)).join(``)}`}export{t};
