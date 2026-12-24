@@ -11,6 +11,7 @@ test('the light is the bright sky over the horizon, not the hills that stand bef
     const glow = [250, 229, 165], hill = [60, 90, 70];
     assert.equal(lightOf(band([...Array(70).fill(hill), ...Array(30).fill(glow)])), '#fae5a5');
     assert.equal(lightOf(band(Array(40).fill(hill))), '#3c5a46', 'only hills: their colour');
+    assert.equal(lightOf(band([[255, 0, 0], [0, 0, 255], ...Array(8).fill([10, 10, 10])])), '#ff0000', 'a colour that is in the painting, not one mixed from the strongest of each channel');
     assert.equal(lightOf(band([])), null);
     assert.equal(lightOf(null), null);
 });

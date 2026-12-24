@@ -15,7 +15,7 @@ const REPEATS = 96; // metres: after so many every picture of the ground (ground
 export const MELT = 0.72; // from this share of its width on, a picture of the ground melts into the next coarser one
 export const HAZE = { from: 42, over: 190, most: 0.8 }; // metres from the eye, metres until it would be all haze, and its largest share
 /** Towards the child the ground grows deeper and cooler, as the hill of the title picture does: within so many metres of the eye, and what its colour is multiplied by at the nearest. */
-export const SHADE = { within: 34, tone: [0.72, 0.77, 0.88] };
+export const SHADE = { within: 26, tone: [0.84, 0.88, 0.95] };
 /** How much of that shade lies on the ground so far from the eye, 0..1. */
 export const shadeAt = (d) => Math.min(1, Math.max(0, (SHADE.within - d) / (SHADE.within - NEAREST)));
 export const FLOATS = 5; // numbers per corner in bandOf()
