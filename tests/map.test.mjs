@@ -311,7 +311,7 @@ test('quality: two slow spells in a row are one step down, and at the last step 
 
 test('quality: there is a step for every level of detail, and none shows more than the one before', () => {
     assert.equal(STEPS.length, LAST_DETAIL + 1);
-    for (const { walk } of STEPS) assert.ok(walk < SLOW_FRAME_MS, 'to wait for the next picture is no stutter');
+    for (const { walk } of STEPS) assert.ok(1000 / walk < SLOW_FRAME_MS, 'to wait for the next picture is no stutter');
     for (const [i, step] of STEPS.slice(1).entries()) {
         const before = STEPS[i];
         assert.deepEqual(Object.keys(step), Object.keys(before));

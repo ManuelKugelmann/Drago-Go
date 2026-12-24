@@ -261,7 +261,7 @@ export function createView(container, { at, metres, on }) {
     drawing = createLoop((now, anew) => {
         if (anew) moving = false;
         // one painting and a few houses at a time
-        const gap = now - before, building = skins.step() | world.build(now), least = walkGap && glide && now - held > AWAKE_MS ? walkGap - SOONER_MS : SHORTEST;
+        const gap = now - before, building = skins.step() | world.build(now), least = glide && now - held > AWAKE_MS ? Math.max(SHORTEST, walkGap - SOONER_MS) : SHORTEST;
         if (building) dirty = true;
         if (!anew && gap < least) return 0; // no rest: a sleeper wakes now sooner, now later, and one sees that in a view that moves
         if (glide) {
@@ -327,7 +327,7 @@ export function createView(container, { at, metres, on }) {
     }, () => document.hidden || !width || topScreenLately());
 
     function showStep({ ratio, bodies, plants, relief: worked, far, strolls, walk }) {
-        walkGap = walk;
+        walkGap = 1000 / walk;
         shared.bodies.value = bodies;
         shared.worked.value = worked ? 1 : 0;
         world.thin(plants);
