@@ -3,6 +3,7 @@
 // hills: far to near. grass, rock, water: light, middle, dark. trees, plants and far (the slope behind the water):
 // pictures in public/art/sprites/. floats: what swims on the water, 'lily' or 'floe'. shadow: soft dark spots on the ground.
 import { WORLD_COLORS } from '../../data/palette.js';
+import { lineTone } from '../line-tone.js';
 
 const { grass, wood, hedge, water, sand, ice } = WORLD_COLORS;
 
@@ -18,7 +19,7 @@ const THEMES = {
 
 export const themeFor = (category) => THEMES[category] ?? THEMES.forest;
 
-export const INK = '#3a2418'; // outlines of near and important things
-export const TIMBER = { light: '#e3b278', main: '#c98d50', dark: '#8f5c30', tag: '#fff3d6' };
+export const INK = '#3a2418'; // what is written, and marks
+export const TIMBER = { light: '#e3b278', main: '#c98d50', dark: '#8f5c30', tag: '#fff3d6', line: lineTone('#8f5c30', 0.25) }; // line: contours of all that is made of wood
 export const STRAIN = [[227, 161, 88], [246, 178, 52], [226, 66, 48]]; // a strut at rest, at half its strength, about to break
 export const GOLD = '#ffcf4a';

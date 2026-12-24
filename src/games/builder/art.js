@@ -29,6 +29,13 @@ export function grain(ctx, name, size, ready, light = 'soft-light') {
     ctx.restore();
 }
 
+/** A painted board (public/art/kit/) stretched over a box: its corners keep their shape. rim: px of the picture, wide: px it takes here. */
+export function boardOver(ctx, image, rim, wide, [x, y, w, h]) {
+    const full = image.naturalWidth, tall = image.naturalHeight, across = [[0, rim, x, wide], [rim, full - 2 * rim, x + wide, w - 2 * wide], [full - rim, rim, x + w - wide, wide]];
+    const down = [[0, rim, y, wide], [rim, tall - 2 * rim, y + wide, h - 2 * wide], [tall - rim, rim, y + h - wide, wide]];
+    for (const [sx, sw, dx, dw] of across) for (const [sy, sh, dy, dh] of down) ctx.drawImage(image, sx, sy, sw, sh, dx, dy, dw, dh);
+}
+
 /** The painting of the far land over the whole width; its horizon (share of its height) comes to lie at y. -> whether it is there */
 export function farLand(ctx, { art, horizon }, { left, wide, y }, ready) {
     const image = picture(art, ready);

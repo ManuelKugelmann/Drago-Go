@@ -2,7 +2,7 @@
 // rocks and pillars, and the shore in front the pile lies on. Far things are soft and have no outline, near ones do.
 import { farLand, grain, picture } from './art.js';
 import { WATER } from './crossing.js';
-import { INK } from './themes.js';
+import { lineTone } from '../line-tone.js';
 import { toX, toY } from './view.js';
 
 const TAU = Math.PI * 2;
@@ -141,9 +141,9 @@ function rock(ctx, points, theme, seed, ready) {
     ctx.fillStyle = shade(ctx, top, bottom, theme.rock);
     ctx.fill();
     grain(ctx, 'base-rock', 190, ready, 'overlay');
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 1.8;
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = INK;
+    ctx.strokeStyle = lineTone(theme.rock[2], 0.35);
     ctx.stroke();
     ctx.clip();
     for (let i = 0; i < 26; i++) { // brush marks: tilted faces of light and shadow
@@ -172,8 +172,8 @@ function turf(ctx, from, to, y, theme, seed, ready) {
     ctx.fillStyle = shade(ctx, y - 4, y + 16, [theme.grass[0], theme.grass[1], theme.grass[2]]);
     ctx.fill();
     grain(ctx, theme.ground, 210, ready);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = lineTone(theme.grass[2]);
     ctx.stroke();
     ctx.strokeStyle = theme.grass[2];
     ctx.lineWidth = 1.6;
@@ -200,8 +200,8 @@ function pillar(ctx, view, theme, x, y, ready) {
     for (let i = 0; i < blocks; i++) {
         const wide = half + (i === blocks - 1 ? 3 : 1.5 * hash(i + x)), top = foot - (i + 1) * high;
         ctx.fillStyle = shade(ctx, top, top + high, [theme.rock[0], theme.rock[1]]);
-        ctx.strokeStyle = INK;
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = lineTone(theme.rock[2], 0.35);
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.roundRect(middle - wide, top, wide * 2, high, 5);
         ctx.fill();
@@ -247,8 +247,8 @@ export function paintShore(view, theme, ratio, ready) {
     ctx.fillStyle = shade(ctx, top - 6, height, [theme.grass[0], theme.grass[1], theme.grass[2]]);
     ctx.fill();
     grain(ctx, theme.ground, 210, ready);
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = lineTone(theme.grass[2]);
     ctx.stroke();
     for (let i = 0; i < 34; i++) glow(ctx, width * hash(i + 300), top + 14 + (height - top) * hash(i + 340), 16 + 22 * hash(i), 6, i % 2 ? '255 255 220' : theme.shadow, 0.2);
     plant(ctx, 'flowers', width - 12, height + 2, 44, ready);

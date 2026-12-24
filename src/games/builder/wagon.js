@@ -1,6 +1,7 @@
 // The wagon with the dragon in it. (x, y) is the middle of its wheels on the ground, in CSS px.
 import { AXLE } from './crossing.js';
-import { INK, TIMBER } from './themes.js';
+import { lineTone } from '../line-tone.js';
+import { TIMBER } from './themes.js';
 
 const TAU = Math.PI * 2;
 const FEET = 0.86; // where the feet stand in the dragon's square picture (SQUARE in src/dragons/painted/canvas.js)
@@ -12,8 +13,8 @@ function wheel(ctx, x, y, radius, turn) {
     ctx.arc(x, y, radius, 0, TAU);
     ctx.fillStyle = TIMBER.dark;
     ctx.fill();
-    ctx.lineWidth = 2.4;
-    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = TIMBER.line;
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(x, y, radius * 0.7, 0, TAU);
@@ -31,8 +32,8 @@ function wheel(ctx, x, y, radius, turn) {
 
 function pumpkin(ctx, x, y, size) {
     ctx.fillStyle = '#ef8f35';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = lineTone('#b8611c', 0.3);
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.ellipse(x, y, size, size * 0.8, 0, 0, TAU);
     ctx.fill();
@@ -47,8 +48,8 @@ function pumpkin(ctx, x, y, size) {
 }
 
 function berries(ctx, x, y, size) {
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = lineTone('#b32a40');
+    ctx.lineWidth = 1.2;
     for (let i = 0; i < 6; i++) {
         ctx.fillStyle = i % 2 ? '#d8434e' : '#b32a40';
         ctx.beginPath();
@@ -81,8 +82,8 @@ export function drawWagon(ctx, { x, y, tilt, turn, cell, cart, strip, seconds, h
     ctx.fillStyle = TIMBER.main;
     ctx.fill();
     ctx.lineJoin = 'round';
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = TIMBER.line;
     ctx.stroke();
     ctx.fillStyle = TIMBER.light;
     ctx.fillRect(-half * 0.95, floor - tall + 2.5, half * 1.9, tall * 0.24);
