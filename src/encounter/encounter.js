@@ -350,7 +350,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             sheet.classList.remove('encounter-deep');
             if (!closed) still();
         };
-        const deep = createMeetingStage(canvas, { id, frame, light, bare: () => withCamera(), lost: flatNow });
+        const deep = createMeetingStage(canvas, { id, frame, light, bare: () => withCamera(), lost: flatNow, growth: dragon.growth ?? 0 });
         deep.catch((error) => { console.warn(error); return null; }).then((made) => {
             if (closed) { made?.leave(); return; }
             stage = made;

@@ -1,10 +1,11 @@
 // Where the things of a meeting place stand so that none stands in another: each has a coarse body (src/space/, src/data/extents.js),
 // the most important find their room first, and what finds none is left out. Pure.
 import { DRAGON_FEET, EXTENT, EXTENTS } from '../data/extents.js';
+import { facingOn } from '../scene3d/facing.js';
 import { arrange } from '../space/arrange.js';
-import { gapBetween } from '../space/gap.js';
+import { gap, gapBetween } from '../space/gap.js';
 import { place } from '../space/place.js';
-import { box, posed, upright } from '../space/solids.js';
+import { box, posed, turned, upright } from '../space/solids.js';
 
 const ROUND_FROM = 0.8; // as deep as that, of its width, a thing is taken as round
 /** The body of a painted thing that stands `wide` and `tall`, round its foot point. */
@@ -17,6 +18,15 @@ export function feetOf(tall) {
     const { side, back, front, tall: high } = DRAGON_FEET;
     return [box([0, 0, ((front - back) * tall) / 2], [2 * side * tall, high * tall, (front + back) * tall])];
 }
+/**
+ * A whole dragon without its wings, long and narrow, its snout towards +x (src/space/): what must fit where it hides and goes.
+ * extents: of dragons/extents.js, in heights of a grown dragon; tall: how high a grown one is in the place.
+ */
+export function dragonBody({ ahead, behind, rump, tall: high }, tall) {
+    return [box([((ahead - behind) / 2) * tall, 0, 0], [(ahead + behind) * tall, high * tall, rump * tall])];
+}
+// Which way its snout points for each way it can be shown (scene3d/facing.js): round the upright axis, towards the child is a quarter turn.
+const HEADINGS = { right: 0, front: Math.PI / 2, back: -Math.PI / 2, left: Math.PI, backRight: -Math.PI / 4, backLeft: (-3 * Math.PI) / 4 };
 
 // What each kind of thing may do to find room (place.js): steps and reach in the place's units; what a step costs.
 const aside = (dx, dz) => Math.hypot(dx, dz) + (dz > 0 ? 1 : 0); // a hide moves to a side or back, not towards the child
@@ -62,8 +72,10 @@ const hides = (side) => (dx, dz) => Math.hypot(dx * side < 0 ? dx : dx * 4, dz <
 
 /**
  * things: [{ art, role, x, z, wide, tall }] as they are wished; role: one of ORDER. fixed: the solids that stand before all others
- * (stones, the dragon's feet where it stands, the things it wishes for). dragon: how tall the dragon is.
- * -> { spots: for each thing { x, z } or null (left out), bodies: the solids of the things that stand, hiding: for each hide [x, 0, z] where the dragon stands behind it }
+ * (stones, the dragon's feet where it stands). dragon: its body (dragonBody).
+ * -> { spots: for each thing { x, z } or null (left out), bodies: the solids of the things that stand, around: those of them the dragon
+ *      goes round (not the small ones by its feet, which it stands over), hiding: for each hide [x, 0, z] where the dragon stands
+ *      behind it, sideways and looking to the middle of the place }
  * Never left out: the hides, and the first thing before the feet.
  */
 export function roomFor(things, fixed, dragon) {
@@ -76,35 +88,57 @@ export function roomFor(things, fixed, dragon) {
     const spots = things.map(() => null);
     order.forEach((index, n) => { spots[index] = stood[n] && { x: stood[n].at[0], z: stood[n].at[2] }; });
     const bodies = stood.flatMap((one) => one?.solids ?? []), solids = [...fixed, ...bodies];
+    const around = stood.flatMap((one, n) => (one && things[order[n]].role !== 'feet' ? one.solids : []));
     const hiding = things.flatMap((thing, index) => {
         if (thing.role !== 'hide') return [];
         const { x, z } = spots[index], side = Math.sign(thing.x) || 1, wished = [x - side * ASIDE, 0, z - BEHIND];
-        return [place(feetOf(dragon), { at: wished }, solids, { step: 0.05, reach: 1.6, cost: hides(side) })?.at ?? wished];
+        return [place(dragon, { at: wished, heading: side < 0 ? HEADINGS.right : HEADINGS.left }, solids, { step: 0.05, reach: 2, cost: hides(side) })?.at ?? wished];
     });
-    return { spots, bodies, hiding };
+    return { spots, bodies, around, hiding };
 }
 
-const LOOKED = 0.2; // a way is looked at every so far
-const ROUND = { far: [0.2, 0.4, 0.6, 0.9, 1.2, 1.8], along: [0.5, 0.3, 0.7] }; // where it goes by instead: so far beside the straight way, at such a share of it
+// How far a part of the dragon (a box) is from a solid, for the many spots of a way, seen from above: that is quickly told and never
+// says more room than there is. A thing that stands round is a disc, a box a rectangle (how far two of them are apart along the
+// best of their four directions; in each other: how far one must move to be out). All else is asked in full (space/gap.js).
+const sidesOf = ({ turn }) => { const c = Math.cos(turn), s = Math.sin(turn); return [[c, s], [-s, c]]; };
+const reachAlong = (box, sides, [x, z]) => box.half[0] * Math.abs(sides[0][0] * x + sides[0][1] * z) + box.half[2] * Math.abs(sides[1][0] * x + sides[1][1] * z);
+function airTo(part, solid) {
+    if (solid.kind === 'box') {
+        const ours = sidesOf(part), theirs = sidesOf(solid), x = solid.at[0] - part.at[0], z = solid.at[2] - part.at[2];
+        return Math.max(...[...ours, ...theirs].map((along) => Math.abs(x * along[0] + z * along[1]) - reachAlong(part, ours, along) - reachAlong(solid, theirs, along)));
+    }
+    if (solid.kind !== 'rod' || solid.from[0] !== solid.to[0] || solid.from[2] !== solid.to[2]) return gap(part, solid);
+    const [x, , z] = turned([solid.from[0] - part.at[0], 0, solid.from[2] - part.at[2]], -part.turn);
+    return Math.hypot(Math.max(Math.abs(x) - part.half[0], 0), Math.max(Math.abs(z) - part.half[2], 0)) - solid.radius;
+}
+const LOOKED = 0.1, BRUSH = 0.1; // a way is looked at every so far; going by, it may brush a thing by so much: the bodies are no finer than that
+const ROUND = { step: 0.2, aside: 0.8, back: 1.6, tried: 300 }; // where it turns instead: one of the spots every so far, up to so far beside and behind the two it goes between; so many of them are tried, then it gives up
 
 /**
- * The way of a dragon's feet from one spot to another: straight where nothing stands between; else by one spot beside the
- * straight way or round a corner, the shortest of those that are free. Where none is found it goes straight as before.
- * solids: what it must not go through (not what it stands on); dragon: how tall it is.
+ * The way of a dragon from one spot to another: straight where nothing stands between; else by one spot where it turns, the
+ * shortest of those ways that are free. Where none is found it goes straight as before. It is longer
+ * than wide and looks where it goes (scene3d/facing.js): between two things it fits with its snout ahead where it would not
+ * sideways. solids: what it must not go through (not what it stands on); dragon: its body (dragonBody).
  * -> the spots it goes by, the first and the last as given.
  */
 export function wayRound(from, to, solids, dragon) {
-    const feet = feetOf(dragon), free = (at) => gapBetween(posed(feet, [at[0], 0, at[2]]), solids) >= 0;
+    const far = (a, b) => Math.hypot(b[0] - a[0], b[2] - a[2]);
+    const turns = Math.max(...dragon.map((part) => Math.hypot(part.at[0], part.at[2]) + Math.hypot(part.half[0], part.half[2]))); // how far it reaches from its feet, seen from above
+    // not where it sets out and arrives: there it turns on the spot, from how it stood and to how it will stand
+    const free = (at, heading) => far(at, from) < turns || far(at, to) < turns || posed(dragon, [at[0], 0, at[2]], heading).every((part) => solids.every((solid) => airTo(part, solid) >= -BRUSH));
     const between = (a, b) => {
-        const pieces = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / LOOKED));
-        for (let n = 1; n < pieces; n++) if (!free(a.map((value, i) => value + ((b[i] - value) * n) / pieces))) return false;
+        const pieces = Math.max(1, Math.ceil(far(a, b) / LOOKED)), heading = HEADINGS[facingOn(a, b)];
+        // every eighth spot first: a way that is blocked is mostly found out by those
+        for (const stride of [8, 1]) for (let n = stride; n < pieces; n += stride) if (!free(a.map((value, i) => value + ((b[i] - value) * n) / pieces), heading)) return false;
         return true;
     };
     if (between(from, to)) return [from, to];
-    const [dx, dz] = [to[0] - from[0], to[2] - from[2]], long = Math.hypot(dx, dz), far = (a, b) => Math.hypot(b[0] - a[0], b[2] - a[2]);
-    const aside = (off) => ROUND.along.flatMap((share) => [1, -1].map((side) => [from[0] + dx * share - (dz / long) * off * side, 0, from[2] + dz * share + (dx / long) * off * side]));
-    const by = [[from[0], 0, to[2]], [to[0], 0, from[2]], ...ROUND.far.flatMap(aside)]
-        .map((spot) => [far(from, spot) + far(spot, to), spot]).sort((a, b) => a[0] - b[0]) // the shortest first; of two as long the one tried first
-        .find(([, spot]) => free(spot) && between(from, spot) && between(spot, to));
+    // the spots it could turn at: every so far, a little beside and behind the two it goes between
+    const count = (low, high) => Math.round((high - low) / ROUND.step), row = (low, high) => Array.from({ length: count(low, high) + 1 }, (_, n) => low + n * ROUND.step);
+    const xs = row(Math.min(from[0], to[0]) - ROUND.aside, Math.max(from[0], to[0]) + ROUND.aside), zs = row(Math.min(from[2], to[2]) - ROUND.back, Math.max(from[2], to[2]));
+    const by = xs.flatMap((x) => zs.map((z) => [x, 0, z])).filter((spot) => far(from, spot) > ROUND.step && far(spot, to) > ROUND.step) // a piece of the way has a direction
+        .filter((spot) => free(spot, HEADINGS[facingOn(from, spot)]) && free(spot, HEADINGS[facingOn(spot, to)])) // it can turn there
+        .map((spot) => [far(from, spot) + far(spot, to), spot]).sort((a, b) => a[0] - b[0]).slice(0, ROUND.tried) // the shortest first
+        .find(([, spot]) => between(from, spot) && between(spot, to));
     return by ? [from, by[1], to] : [from, to];
 }

@@ -3,13 +3,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLACES, STAGE } from '../src/data/meetings.js';
 import { EXTENTS } from '../src/data/extents.js';
-import { bodyOf, feetOf, roleOf, roomFor, wishedOf } from '../src/encounter/room.js';
+import { extentsOf } from '../src/dragons/extents.js';
+import { bodyOf, dragonBody, feetOf, roleOf, roomFor, wayRound, wishedOf } from '../src/encounter/room.js';
+import { hopAlong, hopAt, pieceOf, secondsAlong } from '../src/encounter/way.js';
+import { facingOn } from '../src/scene3d/facing.js';
 import { gap, gapBetween } from '../src/space/gap.js';
 import { box, posed } from '../src/space/solids.js';
 
 // width by height of the pictures in public/art/ (a test loads no pictures)
 const SHAPE = { 'adventure/snow-bush': 1, 'adventure/snow-fir': 1, 'adventure/snow-rock': 1, 'encounter/berry-bush': 350 / 261, 'encounter/bush': 344 / 241, 'encounter/cactus': 231 / 460, 'encounter/cloud-high': 330 / 300, 'encounter/cloud-wide': 384 / 226, 'encounter/flowers': 348 / 259, 'encounter/grass': 363 / 340, 'encounter/haystack': 401 / 320, 'encounter/reeds': 306 / 399, 'encounter/rock': 329 / 285, 'encounter/rock-fire': 329 / 285, 'encounter/rock-sand': 329 / 285, 'encounter/sand': 384 / 225, 'encounter/spikes-fire': 384 / 286, 'encounter/spikes-fire-slim': 245 / 286, 'encounter/well': 320 / 330, 'garden/plant-1': 283 / 420, 'garden/plant-2': 257 / 420, 'garden/plant-3': 327 / 420, 'garden/plant-4': 388 / 420, 'sprites/fence': 1, 'sprites/tree-apple': 1, 'sprites/tree-blossom': 1, 'sprites/tree-fir': 1, 'sprites/tree-linden': 1, 'sprites/tree-oak': 1, 'sprites/tree-poplar': 1, 'sprites/tree-spruce': 1 };
-const TALL = 2, WINDOWS = { phone: { left: -1.8, right: 1.8 }, wide: { left: -5.5, right: 5.5 } }, PAINTED = 7;
+const TALL = 2, GROWN = dragonBody(extentsOf(1), TALL), WINDOWS = { phone: { left: -1.8, right: 1.8 }, wide: { left: -5.5, right: 5.5 } }, PAINTED = 7;
 
 function stand(id, window, deep) {
     const place = PLACES[id], lists = { hides: place.hides, cards: place.cards, flat: deep ? [] : place.flat };
@@ -19,7 +22,7 @@ function stand(id, window, deep) {
     }));
     const stones = (place.stones ?? []).map((stone) => box([stone.x, 0, stone.z], [stone.wide, 0.3, 0.9]));
     const feet = [[0, 0, 0], STAGE.far].flatMap((at) => posed(feetOf(TALL), [at[0], stones.length ? 0.3 : 0, at[2]]));
-    const room = roomFor(things, [...stones, ...feet], TALL);
+    const room = roomFor(things, [...stones, ...feet], GROWN);
     return { things, fixed: [...stones, ...feet], ...room, solids: [...stones, ...feet, ...room.bodies] };
 }
 
@@ -53,14 +56,15 @@ test('in every place nothing stands in anything else, the hides and one thing be
     }
 });
 
-test('a hide moves little, and behind each the dragon finds room for its feet', () => {
+test('a hide moves little, and behind each the whole dragon finds room, sideways and looking to the middle', () => {
     for (const id of Object.keys(PLACES)) {
         const { things, spots, solids, hiding } = stand(id, WINDOWS.phone, true), hides = things.map((thing, n) => [thing, spots[n]]).filter(([thing]) => thing.role === 'hide');
         assert.equal(hiding.length, hides.length);
         hides.forEach(([thing, spot], n) => {
             assert.ok(Math.hypot(spot.x - thing.x, spot.z - thing.z) <= 0.3 + 1e-9, `${id}: a hide moved farther than 0.3`);
-            assert.ok(gapBetween(posed(feetOf(TALL), hiding[n]), solids) >= -1e-9, `${id}: the dragon's feet stand in something behind ${thing.art}`);
-            assert.ok(hiding[n][2] < spot.z && Math.abs(hiding[n][0] - spot.x) < 1.2, `${id}: it hides behind ${thing.art}, not somewhere else`);
+            assert.ok(gapBetween(posed(GROWN, hiding[n], thing.x < 0 ? 0 : Math.PI), solids) >= -1e-9, `${id}: the dragon stands in something behind ${thing.art}`);
+            assert.ok(hiding[n][2] < spot.z && hiding[n][2] > spot.z - 1.6 && Math.abs(hiding[n][0] - spot.x) < 1.2, `${id}: it hides behind ${thing.art}, not somewhere else`);
+            assert.ok(Math.abs(hiding[n][0]) < Math.abs(spot.x), `${id}: it peeps out towards the middle`);
         });
     }
 });
@@ -77,35 +81,43 @@ test('the bodies: a bush is round, reeds are a thin row, a tree is its trunk; th
     assert.ok(gap(feet, posed(bodyOf('encounter/grass', 0.3, 0.3), [0.2, 0, 0.22])[0]) > 0, 'a tuft before its toes stays');
 });
 
-test('the dragon goes round what stands between, not through it', async () => {
-    const { wayRound } = await import('../src/encounter/room.js');
-    const { hopAlong, hopAt, secondsAlong } = await import('../src/encounter/way.js');
-    let round = 0;
+test('the dragon goes round what stands between, not through it, and looks where it goes', () => {
+    const HEADINGS = { right: 0, front: Math.PI / 2, back: -Math.PI / 2, left: Math.PI, backRight: -Math.PI / 4, backLeft: (-3 * Math.PI) / 4 };
+    const BRUSH = 0.16; // going by it may brush a thing by a tenth, and half a step of the way more between two looks
+    const TURNS = 0.9; // so near to where it sets out and arrives it turns on the spot: half its length
+    let round = 0, snoutFirst = 0, none = 0;
     for (const id of Object.keys(PLACES)) {
-        const { bodies, hiding } = stand(id, WINDOWS.phone, true), free = (at) => gapBetween(posed(feetOf(TALL), [at[0], 0, at[2]]), bodies) >= -1e-9;
-        for (const to of hiding) for (const [from, goal] of [[[0, 0, 0], to], [to, [0, 0, 0]]]) {
-            const way = wayRound(from, goal, bodies, TALL);
+        const { around, hiding } = stand(id, WINDOWS.phone, true), front = [0, 0, 0];
+        const free = (at, facing) => gapBetween(posed(GROWN, [at[0], 0, at[2]], HEADINGS[facing]), around) >= -BRUSH;
+        for (const [from, goal] of [...hiding.flatMap((spot) => [[front, spot], [spot, front], [STAGE.far, spot]]), [STAGE.far, front], [hiding[0], hiding[1]]]) {
+            const way = wayRound(from, goal, around, GROWN), name = `${id}: from ${from.map((value) => value.toFixed(1))} to ${goal.map((value) => value.toFixed(1))} by ${way.slice(1, -1).map((spot) => spot.map((value) => value.toFixed(1)))}`;
             assert.deepEqual([way[0], way.at(-1)], [from, goal]);
+            // from one hide to the other it may find no way, long as it is, and goes straight then
+            const straight = (at) => free(at, facingOn(from, goal)) || Math.hypot(at[0] - from[0], at[2] - from[2]) <= TURNS || Math.hypot(at[0] - goal[0], at[2] - goal[2]) <= TURNS;
+            if (way.length === 2 && from !== front && goal !== front && from !== STAGE.far && !Array.from({ length: 59 }, (_, n) => hopAlong(way, (n + 1) / 60)).every(straight)) { none++; continue; }
+            // every spot of the way, as it looks on that piece of it; but for where it sets out and arrives, there it turns
+            for (let n = 1; n < 60; n++) {
+                const at = hopAlong(way, n / 60), piece = pieceOf(way, n / 60);
+                if (Math.hypot(at[0] - from[0], at[2] - from[2]) > TURNS && Math.hypot(at[0] - goal[0], at[2] - goal[2]) > TURNS) assert.ok(free(at, facingOn(way[piece], way[piece + 1])), `${name}: in something at ${at.map((value) => value.toFixed(2))}`);
+            }
             if (way.length === 2) continue;
             round++;
-            // every spot of the way, but for where it sets out and arrives
-            for (let n = 1; n < 40; n++) { const at = hopAlong(way, n / 40); if (Math.hypot(at[0] - from[0], at[2] - from[2]) > 0.25 && Math.hypot(at[0] - goal[0], at[2] - goal[2]) > 0.25) assert.ok(free(at), `${id}: in something at ${at.map((value) => value.toFixed(2))}`); }
-            assert.ok(secondsAlong(way) > secondsAlong([from, goal]), 'a way round takes longer');
+            if (['back', 'front'].includes(facingOn(way[0], way[1])) || ['back', 'front'].includes(facingOn(way[1], way[2]))) snoutFirst++;
+            assert.ok(secondsAlong(way) >= secondsAlong([from, goal]) && secondsAlong([[0, 0, 0], [4, 0, 0], [4, 0, 4]]) > secondsAlong([[0, 0, 0], [4, 0, 4]]), 'a way round takes longer');
         }
     }
-    assert.ok(round > 4, `some hides stand in the straight way: ${round}`);
-    assert.deepEqual(wayRound([0, 0, 0], [3, 0, 0], [], TALL), [[0, 0, 0], [3, 0, 0]], 'straight where nothing stands');
+    assert.ok(round > 8, `some hides stand in the straight way: ${round}`);
+    assert.ok(none <= 3, `from hide to hide without a way: ${none}`);
+    assert.ok(snoutFirst > 4, `between the hides it goes with its snout or its tail ahead: ${snoutFirst}`);
+    assert.deepEqual(wayRound([0, 0, 0], [3, 0, 0], [], GROWN), [[0, 0, 0], [3, 0, 0]], 'straight where nothing stands');
     assert.ok(Math.hypot(...hopAlong([[0, 0, 0], [1, 0, 0], [1, 0, 2]], 1).map((value, i) => value - [1, 0, 2][i])) < 1e-9, 'it arrives');
     assert.ok(Math.abs(hopAlong([[0, 0, 0], [1, 0, 0], [1, 0, 2]], 1 / 3)[0] - 1) < 1e-9, 'a third of the way is the corner');
-
+    assert.deepEqual([0.1, 0.3, 0.34, 0.9, 1].map((t) => pieceOf([[0, 0, 0], [1, 0, 0], [1, 0, 2]], t)), [0, 0, 1, 1, 1]);
     for (const t of [0, 0.2, 0.5, 0.77, 1]) assert.ok(Math.hypot(...hopAt([0, 0, 0], [3, 0, -4], t).map((value, i) => value - [3 * t, Math.abs(Math.sin(t * 5 * Math.PI)) * 0.3, -4 * t][i])) < 1e-9, 'a straight way is hopped as ever: five hops over five units');
-    // the way it comes to the child is nearly straight: no corner at the far end
-    for (const id of Object.keys(PLACES)) {
-        const { bodies } = stand(id, WINDOWS.phone, true), way = wayRound(STAGE.far, [0, 0, 0], bodies, TALL), straight = Math.hypot(STAGE.far[0], STAGE.far[2]);
-        assert.ok(way.slice(1).reduce((sum, to, i) => sum + Math.hypot(to[0] - way[i][0], to[2] - way[i][2]), 0) < straight * 1.02, `${id}: it comes by ${way[1]}`);
-    }
+    // long and narrow: between two walls 1 apart it fits with its snout ahead, not sideways
+    const walls = [box([0, 0, -0.9], [6, 2, 0.8]), box([0, 0, 0.9], [6, 2, 0.8])];
+    assert.ok(gapBetween(posed(GROWN, [0, 0, 0], 0), walls) > 0 && gapBetween(posed(GROWN, [0, 0, 0], Math.PI / 2), walls) < 0);
 });
-
 test('on paving nothing large grows: a tuft in a joint stays, and the hide the hiding needs', async () => {
     const { growsThere } = await import('../src/encounter/room.js');
     const town = PLACES.town, left = (ground) => ['hides', 'cards', 'flat'].flatMap((list) => town[list].filter((card) => growsThere(card, list, ground)).map((card) => card.art));

@@ -15,6 +15,7 @@ import { breathing, ownGlow, seenFrom } from '../scene3d/glows.js';
 import { shadowSheet } from '../scene3d/shadow.js';
 import { slabMesh, standsAt } from '../scene3d/slab.js';
 import { standApart } from '../scene3d/apart.js';
+import { extentsOf } from '../dragons/extents.js';
 import { createStage } from '../scene3d/stage.js';
 
 import { shownMesh } from '../space/shown.js';
@@ -24,8 +25,8 @@ import { TALL, betweenFrames } from './frame.js';
 import { calm } from '../calm.js';
 import { createLean } from './lean.js';
 import { facingOn } from '../scene3d/facing.js';
-import { feetOf, growsThere, roleOf, roomFor, wayRound, wishedOf } from './room.js';
-import { hopAlong, secondsAlong } from './way.js';
+import { dragonBody, feetOf, growsThere, roleOf, roomFor, wayRound, wishedOf } from './room.js';
+import { hopAlong, pieceOf, secondsAlong } from './way.js';
 import { letGo, sizeOf, unpacked } from '../unpacked.js';
 
 const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas, and how much of its height the dragon fills
@@ -47,6 +48,7 @@ const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide
 
 /**
  * canvas: where it is drawn. id: of data/scenes.js. frame: of frame.js. light: of LIGHTS. lost(): the phone cannot show it any longer.
+ * growth: of the dragon, 0 .. 1: a small one takes less room.
  * -> null where there is no WebGL or no painting, else {
  *   show(dragon, floor)     dragon(): the live dragon's canvas now; floor: the floor in it (0 top .. 1 bottom)
  *   stand(spot, peeps)      puts the dragon there at once
@@ -60,7 +62,7 @@ const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide
  *   leave()
  * }
  */
-export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day, bare, lost }) {
+export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day, bare, lost, growth = 1 }) {
     const scene = SCENES[id], place = PLACES[id];
     if (!scene?.art || visit.tooSlow) return null;
     let stage = null;
@@ -108,6 +110,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     const stoneBodies = slabs.map((slab) => box([slab.at[0], 0, slab.at[1]], [slab.across, slab.high, slab.deep]));
     const blank = SHOWS_BODIES && Object.assign(document.createElement('canvas'), { width: 2, height: 2 });
     if (blank) { const ctx = blank.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 2, 2); }
+    const body = dragonBody(extentsOf(growth), TALL);
     let inWay = [];
     function placeCards(window) {
         // a hide whose picture is missing is still where the dragon hides
@@ -118,10 +121,10 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             return { art: card.art, role: card.role, x, z, wide: width, tall: card.height };
         });
         const feet = [spots.front, spots.far].flatMap((spot) => posed(feetOf(TALL), stood(spot))), fixed = stoneBodies;
-        const room = roomFor(wishes.filter(Boolean), [...fixed, ...feet], TALL);
+        const room = roomFor(wishes.filter(Boolean), [...fixed, ...feet], body);
         room.hiding.forEach((spot, i) => { spots[`hide${i}`] = spot; });
-        inWay = room.bodies; // not the stones: it stands on them
-        if (blank) stage.mesh('bodies', shownMesh([...fixed, ...feet, ...room.bodies, ...room.hiding.flatMap((spot) => posed(feetOf(TALL), spot))]), blank, { soft: true });
+        inWay = room.around; // not the stones: it stands on them
+        if (blank) stage.mesh('bodies', shownMesh([...fixed, ...feet, ...room.bodies, ...room.hiding.flatMap((spot) => posed(body, spot, spot[0] < 0 ? 0 : Math.PI))]), blank, { soft: true });
         let stands = 0;
         for (const [index, card] of cards.entries()) {
             const picture = seen(card), wish = wishes[index], spot = wish && room.spots[stands++];
@@ -147,6 +150,9 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             walk.since ??= now;
             const t = Math.min(1, (now - walk.since) / 1000 / walk.seconds);
             at = hopAlong(walk.way, t);
+            // it looks where it goes, on every piece of its way anew
+            const piece = pieceOf(walk.way, t);
+            if (piece !== walk.piece) { walk.piece = piece; facing = facingOn(walk.way[piece], walk.way[piece + 1], facing); walk.turn(facing); }
             if (t === 1) settled();
         }
         // It ducks on its feet: its picture gets lower and a little wider. (Sunk into the ground, its feet showed under what it hides behind.)
@@ -175,14 +181,11 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
         stand(spot, waits = false) { settled(); at = spots[spot]; peeps = waits; peepsSince = performance.now(); },
         go(spot, { turn, peeps: waits = false }) {
             settled();
-            const to = spots[spot], from = [at[0], 0, at[2]];
-            facing = facingOn(from, to, facing);
-            turn(facing);
+            const to = spots[spot], from = [at[0], 0, at[2]], way = wayRound(from, to, inWay, body); // round what stands between, not through it
             peeps = false;
             return new Promise((done) => {
                 // where little movement is wanted it is simply there
-                const way = wayRound(from, to, inWay, TALL); // round what stands between, not through it
-                walk = { way, seconds: calm() ? 0.01 : secondsAlong(way), done: () => {
+                walk = { way, turn, piece: -1, seconds: calm() ? 0.01 : secondsAlong(way), done: () => {
                     // where it waits or talks it looks to the middle of the place
                     facing = to[0] > 0.1 ? 'left' : 'right';
                     turn(facing);
