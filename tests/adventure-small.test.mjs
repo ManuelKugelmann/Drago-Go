@@ -42,6 +42,8 @@ test('they come in groups of two or three with open ground between, some before 
             const [x, y] = key.split(',').map(Number);
             for (const [dx, dy] of [[1, 0], [-1, 1], [0, 1], [1, 1]]) assert.ok(!groups.has(`${x + dx},${y + dy}`), `${island.id} ${key}: a group right beside it`);
             assert.ok(group.some((one) => one.turned) && group.some((one) => !one.turned));
+            const sizes = group.map((one) => one.size).sort((a, b) => a - b);
+            assert.ok(sizes[0] >= 0 && sizes.at(-1) <= 1 && sizes.at(-1) - sizes[0] >= 0.6, `${island.id} ${key}: sizes ${sizes} are too much alike`);
         }
         for (const { z } of things) if (z > Math.round(z)) before++; else behind++;
         assert.ok(things.length <= 0.5 * island.width * island.height / 3, `${island.id}: ${things.length} small things are too many`);

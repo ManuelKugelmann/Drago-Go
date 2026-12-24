@@ -51,8 +51,8 @@ export const SMALL_ART = {
     island: { high: [grass, flowers], low: [pebble('encounter/rock-sand')] },
     forest: { high: [grass, pebble('encounter/rock')], low: [pebble('encounter/rock')] },
     snow: { high: [pebble('adventure/snow-rock')], low: [pebble('adventure/snow-rock')] },
-    desert: { high: [pebble('encounter/rock-sand')], low: [grass] }, // grass only by the water of the oasis
-    cave: { high: [pebble('encounter/rock', 0.6)], low: [pebble('encounter/rock', 0.6)] }, // its moss is too green for a cave
+    desert: { high: [pebble('encounter/rock-sand')], low: [{ ...grass, dark: 0.1 }] }, // grass only by the water of the oasis; on that light green darker tufts are little blocks
+    cave: { high: [pebble('encounter/rock', 0.35)], low: [pebble('encounter/rock', 0.35)] }, // its moss is too green for a cave, but taken further to the floor's colour it is not seen
 };
 
 // The things of a level, by kind and state. `themes` holds what looks different in one theme.

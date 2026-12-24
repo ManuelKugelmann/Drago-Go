@@ -6,6 +6,7 @@ const SIDE = { from: 0.3, wide: 0.4 }; // where on its tile the middle of a grou
 const SPREAD = { side: 0.4, back: 0.2, front: 0.12 }; // how far its things lie apart, tiles: back and front from the seam between the two tiles
 const EDGE = [0.2, 0.8]; // nothing stands nearer to the side of its tile: a bank may swing in there
 const FREE = ['high', 'low'];
+const SIZES = [[0.8, 0.2], [0, 0.2], [0.4, 0.2]]; // of the things of a group, from and how much more by chance: clearly unequal, a tall one beside a low one
 
 /**
  * Where they stand: in uneven groups of two or three, then open ground. A group lies on the seam between two tiles, one behind the
@@ -31,7 +32,7 @@ export function smallOf(island, { lie, heightOf }, standing, some, share) {
             const middle = x + SIDE.from + SIDE.wide * some(x, y, 22), count = some(x, y, 23) < 0.45 ? 3 : 2, alone = !near(x, y, 1) && !near(x, y + 1, 1);
             for (let n = 0; n < count; n++) {
                 const aside = (some(x, y, 30 + n) - 0.5) * SPREAD.side, deep = -SPREAD.back + (SPREAD.back + SPREAD.front) * some(x, y, 40 + n);
-                things.push({ x: Math.max(x + EDGE[0], Math.min(x + EDGE[1], middle + aside)), z: y + 1 + deep, lie: how, size: some(x, y, 50 + n), pick: some(x, y, 60 + n), turned: n % 2 === 1, alone });
+                things.push({ x: Math.max(x + EDGE[0], Math.min(x + EDGE[1], middle + aside)), z: y + 1 + deep, lie: how, size: SIZES[n][0] + SIZES[n][1] * some(x, y, 50 + n), pick: some(x, y, 60 + n), turned: n % 2 === 1, alone });
             }
         }
     }
