@@ -127,6 +127,7 @@ test('a thing has a picture only when it has loaded; a power spot has one for th
     assert.ok(thingPicture('power', { needs: 'mountain', done: true }, art).size < 1);
     for (const name of [THING_ART.power.sky.closed, THING_ART.power.sky.open]) art.set(name, name);
     for (const done of [false, true]) assert.ok(thingPicture('power', { needs: 'sky', done }, art).lies > 1); // the gap and its cloud are part of the ground
+    assert.equal(thingPicture('power', { needs: 'sky', done: true }, art).under, THING_ART.power.sky.closed);
     assert.equal(thingPicture('guardian', { done: false }, art), null);
 });
 

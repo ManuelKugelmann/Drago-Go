@@ -254,9 +254,11 @@ const DRAW = {
 };
 
 // The same things with their painted pictures.
-function drawPainted(ctx, kind, px, py, T, view, { image, size, dx, lies }) {
+function drawPainted(ctx, kind, px, py, T, view, { image, size, dx, lies, under }) {
     if (lies) { // part of the ground: no shadow, and the dragon walks over its middle
-        ctx.drawImage(image, px + T * (1 - lies) / 2, py + T * (0.55 - lies / 2), T * lies, T * lies);
+        const lay = (picture, wide) => ctx.drawImage(picture, px + T * (1 - wide) / 2, py + T * (0.55 - wide / 2), T * wide, T * wide);
+        if (under) lay(under, 1.2); // the rim of the gap: a white cloud alone is lost on snow
+        lay(image, lies);
         if (!view.done) ring(ctx, px, py, T, view.needs);
         return;
     }
