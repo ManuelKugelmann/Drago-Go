@@ -17,39 +17,40 @@ const TALLEST = 6.6; // the painting is at least so high in the plane of the dra
 
 const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide / tall; };
 
-const hungAt = (numbers, least) => hangRelief(numbers, { eye: STAGE.eye, top: STAGE.tallest, bottom: STAGE.lowest, aspect: numbers.aspect, least });
+const topOf = (sees) => Math.max(STAGE.tallest, sees.top), reachOf = (sees) => Math.min(STAGE.lowest, sees.bottom); // how far up and down the painting goes
+const hungAt = (numbers, sees, least) => hangRelief(numbers, { eye: STAGE.eye, top: topOf(sees), bottom: STAGE.lowest, reach: reachOf(sees), aspect: numbers.aspect, least });
+// a painting at its least size for this window, and how its edges move there
+const leastOf = (numbers, sees) => { const least = hungAt(numbers, sees, TALLEST); return { least, edges: edgeShifts(numbers, unpackLayer(numbers.behind), least, STAGE.eye) }; };
 const leanOf = (sees, deep) => (deep ? STAGE.lean.deep : STAGE.lean.flat) * sees.across; // how far the eye would like to go to a side
-const covered = (known, sees) => coverWith(known.map(({ least, edges }) => ({ ...least, shift: shiftAtEdge(edges, STAGE.eye, sees.bottom, STAGE.lowest) })), sees.wide, leanOf(sees, true));
+const covered = (known, sees) => coverWith(known.map(({ least, edges }) => ({ ...least, shift: shiftAtEdge(edges, STAGE.eye, sees.bottom, reachOf(sees)) })), sees.wide, leanOf(sees, true));
 
 // The painting for a window held upright and the one for tablets and desktops: the one that covers what the window sees (cover.js).
 async function loadBody(id, sees, relit) {
     const names = PLACES[id]?.wide ? [id, `${id}-wide`] : [id];
     const known = (await Promise.all(names.map(async (name) => {
-        const numbers = await bodyNumbers(name), least = numbers && hungAt(numbers, TALLEST);
-        return numbers && { name, numbers, least, edges: edgeShifts(numbers, unpackLayer(numbers.behind), least, STAGE.eye) };
+        const numbers = await bodyNumbers(name);
+        return numbers && { name, numbers, ...leastOf(numbers, sees) };
     }))).filter(Boolean);
     if (!known.length) return null;
     const best = known[covered(known, sees).index];
     for (const one of [best, ...known.filter((other) => other !== best)]) {
         const pictures = await bodyPictures(one.name, relit);
-        if (pictures) return { ...one, pictures };
+        if (pictures) return { name: one.name, numbers: one.numbers, pictures };
     }
     return null;
 }
 
-const BELOW = 0.2; // of its height
 const SPARE = 0.25; // of the painting's width, past each edge of a window that is wider than the largest hang of the painting
 // It hangs as large as the window needs. Only a window that even that does not cover sees the painting go on mirrored beside its edge.
-// -> { grows, sides: net past each edge, of its width, lean: how far the eye may go }
-function deepFit({ least, edges }, sees) {
-    const { grows, covers, lean } = covered([{ least, edges }], sees);
-    return { grows, sides: covers ? 0 : (sees.wide / (least.wide * grows) - 1) / 2 + SPARE, lean: covers ? lean : leanOf(sees, true) };
+// -> { hung: of hangRelief, sides: net past each edge, of its width, lean: how far the eye may go }
+function deepFit({ numbers }, sees) {
+    const { least, edges } = leastOf(numbers, sees), { grows, covers, lean } = covered([{ least, edges }], sees);
+    return { hung: grows > 1 ? hungAt(numbers, sees, least.high * grows) : least, sides: covers ? 0 : (sees.wide / (least.wide * grows) - 1) / 2 + SPARE, lean: covers ? lean : leanOf(sees, true) };
 }
 // moving: the small things that move in it (data/ambient.js, by the name of the painting), each at its own depth
-function hangDeep(stage, { name, numbers, pictures, least }, lamps, { grows, sides, lean }) {
-    const hung = grows > 1 ? hungAt(numbers, least.high * grows) : least;
+function hangDeep(stage, { name, numbers, pictures }, lamps, { hung, sides, lean }) {
     let floor = null;
-    const things = hangBody(stage, numbers, pictures, { hung, eye: STAGE.eye, sides, below: BELOW, lamps, front: true, under: (positions) => { floor = positions; } });
+    const things = hangBody(stage, numbers, pictures, { hung, eye: STAGE.eye, sides, lamps, front: true, under: (positions) => { floor = positions; } });
     const spots = reliefSpots(numbers, [numbers.behind, numbers.near].filter(Boolean).map(unpackLayer), hung, STAGE.eye);
     return { wide: hung.wide, things, floor, lean, moving: hangInDepth(stage, `encounter-${name}`, { ...spots, across: hung.wide / STAGE.eye[2] }) };
 }
@@ -57,21 +58,21 @@ function hangDeep(stage, { name, numbers, pictures, least }, lamps, { grows, sid
 // The painting hangs so that its floor begins where the far wall stands, and so large that the window does not see past it: it grows
 // about the line where its floor begins.
 const FLOOR_LINE = STAGE.eye[1] - (STAGE.eye[1] * STAGE.eye[2]) / (STAGE.eye[2] - STAGE.wall);
-const leastFlat = (floor) => (STAGE.tallest - FLOOR_LINE) / floor; // how high it hangs at least
+const leastFlat = (floor, sees) => (topOf(sees) - FLOOR_LINE) / floor; // how high it hangs at least
 function flatFit(painting, floor, sees) {
-    const { grows, lean } = coverWith([{ wide: leastFlat(floor) * shapeOf(painting), low: Infinity, shift: shiftAtEdge([], STAGE.eye, sees.bottom, STAGE.lowest) }], sees.wide, leanOf(sees, false));
-    return { grows, lean };
+    const { grows, lean } = coverWith([{ wide: leastFlat(floor, sees) * shapeOf(painting), low: Infinity, shift: shiftAtEdge([], STAGE.eye, sees.bottom, reachOf(sees)) }], sees.wide, leanOf(sees, false));
+    return { hung: { high: leastFlat(floor, sees) * grows, lowest: reachOf(sees) }, sides: 0, lean };
 }
-function hangFlat(stage, painting, floor, lamps, { grows, lean }) {
-    const [, , back] = STAGE.eye, line = FLOOR_LINE, high = leastFlat(floor) * grows, wide = high * shapeOf(painting);
-    // It is thrown on from where the eye rests. On the floor it reaches down to STAGE.lowest, however little of it is ground.
+function hangFlat(stage, painting, floor, lamps, { hung: { high, lowest }, lean }) {
+    const [, , back] = STAGE.eye, line = FLOOR_LINE, wide = high * shapeOf(painting);
+    // It is thrown on from where the eye rests. On the floor it reaches down to `lowest`, however little of it is ground.
     const drawn = (stretch) => ({
         view: windowCamera({ eye: STAGE.eye, window: { left: -wide / 2, right: wide / 2, top: line + floor * high * stretch, bottom: line - (1 - floor) * high * stretch }, near: 0.1, far: 100 }),
         sheet: { width: 2, height: 2, floor: 0.5, lineY: 0 },
         fade: 1,
     });
     const W = FLOOR_WIDE, front = back - 0.4, deep = (back - STAGE.wall) / back;
-    stage.surface('floor', [[-W, 0, front], [W, 0, front], [-W, 0, STAGE.wall], [W, 0, STAGE.wall]], painting, drawn(Math.max(1, (line - STAGE.lowest) / ((1 - floor) * high))));
+    stage.surface('floor', [[-W, 0, front], [W, 0, front], [-W, 0, STAGE.wall], [W, 0, STAGE.wall]], painting, drawn(Math.max(1, (line - lowest) / ((1 - floor) * high))));
     stage.surface('wall', [[-W, 0, STAGE.wall], [W, 0, STAGE.wall], [-W, 30, STAGE.wall], [W, 30, STAGE.wall]], painting, drawn(1));
     // Lamps lie on the far wall as the painting does.
     if (lamps) stage.sheet('lamps', { at: [0, 0, STAGE.wall], width: wide * deep, height: high * deep, below: 1 - floor, picture: lamps, onTop: true, glow: 1 });
@@ -80,7 +81,7 @@ function hangFlat(stage, painting, floor, lamps, { grows, lean }) {
 
 /**
  * id: of data/scenes.js; art: its painting; sees: { wide: how wide the window sees in the plane of the dragon, across: how wide the
- * window is that the eye's lean goes by, bottom: the window's lower edge }, all in world units;
+ * window is that the eye's lean goes by, top, bottom: the window's upper and lower edge }, all in world units;
  * relit: light may fall on it from elsewhere than in the painting. -> null where there is no picture, else {
  *   deep                                 it has depth of its own
  *   shaped                               it is known which way every spot of it faces
@@ -107,11 +108,11 @@ export async function loadBackdrop(id, art, sees, relit = false) {
             return hung(again());
         },
         widen(now) {
-            if (!fit || (now.wide <= hungFor.wide && now.across <= hungFor.across && now.bottom >= hungFor.bottom)) return null;
-            hungFor = { wide: Math.max(now.wide, hungFor.wide), across: Math.max(now.across, hungFor.across), bottom: Math.min(now.bottom, hungFor.bottom) };
+            if (!fit || (now.wide <= hungFor.wide && now.across <= hungFor.across && now.top <= hungFor.top && now.bottom >= hungFor.bottom)) return null;
+            hungFor = { wide: Math.max(now.wide, hungFor.wide), across: Math.max(now.across, hungFor.across), top: Math.max(now.top, hungFor.top), bottom: Math.min(now.bottom, hungFor.bottom) };
             const was = fit;
             fit = fitFor(hungFor);
-            return fit.grows === was.grows && fit.sides === was.sides ? { lean: fit.lean } : hung(again()); // hung anew only where it has to be larger
+            return fit.sides === was.sides && Object.keys(fit.hung).every((key) => fit.hung[key] === was.hung[key]) ? { lean: fit.lean } : hung(again()); // hung anew only where it has to be larger
         },
         ambient(seconds) { moving?.(seconds); },
         around: (glows) => aroundOf(pointsOf(body ? [body.pictures.behind, body.pictures.near].filter(Boolean) : [painting], ...SMALL), ...SMALL, glows),

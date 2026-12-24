@@ -32,12 +32,12 @@ export async function bodyPictures(place, shaped = false) {
 
 /**
  * Puts both layers on a stage; called again it hangs them anew. hung: of hangRelief; eye: where the painter stood; sides: so much of the width
- * goes on past each edge, mirrored, and below: so much of the height past the lower one; lamps: a picture of what shines on it; front: as in stage.mesh.
+ * goes on past each edge, mirrored; lamps: a picture of what shines on it; front: as in stage.mesh.
  * under(positions): is told the triangles of the far layer, the painted ground among them (under.js), for whoever stands something on it.
  * -> the near things as triangles, only where they are solid (apart.js)
  */
-export function hangBody(stage, numbers, { near, behind, nearShape, behindShape }, { hung, eye, sides, below, lamps, front, under }) {
-    const far = reliefMesh(numbers, unpackLayer(numbers.behind), hung, eye, { sides, below });
+export function hangBody(stage, numbers, { near, behind, nearShape, behindShape }, { hung, eye, sides, lamps, front, under }) {
+    const far = reliefMesh(numbers, unpackLayer(numbers.behind), hung, eye, { sides });
     under?.(far.positions);
     stage.mesh('behind', far, behind, { shape: behindShape });
     if (lamps) stage.mesh('lamps', far, lamps, { soft: true, glow: true });
