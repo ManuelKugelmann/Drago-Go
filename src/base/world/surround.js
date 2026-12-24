@@ -37,7 +37,7 @@ export function fade(ctx, [x0, y0, x1, y1], stops) {
 const SINK = [[0, `${DARK}00`], [1, DARK]];
 
 /** Rounded stones end on the ground, with an ink line, as the arch does. y: world units from the top of the canvas; out: how wide it is. */
-export function foot(ctx, y, out = OUT) {
+function foot(ctx, y, out = OUT) {
     const line = new Path2D(), below = new Path2D();
     line.moveTo(0, y * FINE);
     for (let x = 0, i = 0; x < out; i++) {
