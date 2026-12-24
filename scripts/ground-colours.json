@@ -137,5 +137,11 @@
  "garden/things/bush-white": "e10d74b7f69c9d24307068d7c3203ccbbb697a55",
  "garden/things/tree-autumn": "1dd92cd50467e0318744dfb6c1c40eb1725c93b9",
  "garden/things/reeds-gold": "dda55e6fcdc502be7600fe5aab4d24732ac73dc3",
- "garden/things/tree-green": "c944193f2a8c5e6e4c491ee0033fa8ce3442beaf"
+ "garden/things/tree-green": "c944193f2a8c5e6e4c491ee0033fa8ce3442beaf",
+ "things/crystal-1": "b95137b23c879796278850146918dc084666b908",
+ "things/crystal-2": "277745039bb39cb541a5550ac44e6508575b8304",
+ "things/crystal-3": "4759ee213d64d079160d7f3a17d43083c63472b7",
+ "things/crystal-4": "a066e415ca2d578555ca655b6477e86b1b1408cc",
+ "things/crystal-5": "c645b3e585d4b0546e4849a36ac44045b9558c67",
+ "things/gate": "280cbd1ddc3517a0e246d3e91bf0489ec95a1007"
 }

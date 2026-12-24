@@ -35,7 +35,8 @@ PICTURES = {
     'encounter/berry-bush': [dict(only=RED, limit=0.15, press=0.3, light=0.95), LEAVES],
     **dict.fromkeys(('encounter/bush', 'encounter/grass'), dict(limit=0.075, press=0.3, light=0.87)),  # they stand in dark woods, too
     'sprites/tree-top-blossom': BLOSSOM,
-    **dict.fromkeys(('adventure/cave-crystal-blue', 'adventure/cave-crystal-violet', 'adventure/secret-crystal', 'adventure/place-crystal', 'things/crystal-cave'), CRYSTAL),
+    **dict.fromkeys(('adventure/cave-crystal-blue', 'adventure/cave-crystal-violet', 'adventure/secret-crystal', 'adventure/place-crystal', 'things/crystal-cave', *[f'things/crystal-{n}' for n in (1, 2, 3, 4, 5)]), CRYSTAL),
+    'things/gate': dict(limit=0.095, press=0.3, light=0.94, lines=THIN),
     **dict.fromkeys([f'adventure/{name}' for name in ('berry-bush-empty', 'desert-palm', 'desert-bush', 'desert-bush-empty', 'cave-bush', 'cave-bush-empty',
                                                       'place-desert', 'place-forest', 'place-island', 'place-summit', 'secret-bed', 'spot-leaf-tangle')], LEAVES),
     **dict.fromkeys([f'adventure/{name}' for name in ('boulder', 'cave-exit-closed', 'cave-exit-open', 'cave-stalagmite', 'chest-closed', 'chest-open', 'gate-closed', 'gate-open',

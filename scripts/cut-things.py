@@ -4,7 +4,7 @@ Usage: python scripts/cut-things.py
 Lectern and lantern are cut from two backdrops (scripts/things/), basket, garden gate, caves and goals board are icons
 (scripts/icons/) without their light rim, signpost, chest and boulders come from the map and the adventure. What nobody has painted yet (pot,
 bowl, berry, slate, map, blanket, plank) is painted here: light from the upper left, soft patches, a thin edge of its own tone.
-The tunnel is a drawing (scripts/things/drawn.webp), painted over. The crystals: draw-crystals.py.
+The tunnel is the way out of the adventure's cave in other colours. The crystals: draw-crystals.py.
 """
 from pathlib import Path
 import math
@@ -193,44 +193,19 @@ def paint_kite():
     save('kite', canvas.picture, 150)
 
 
-# row and column in drawn.webp; what else is on it is drawn anew by other scripts
-DRAWN = {(2, 2): 'tunnel'}
-
-
-def paint_over(name, flat, seed):
-    """A drawing in flat colours with ink lines, painted: every area gets its own light and shade, the line trembles."""
-    rng = np.random.default_rng(seed)
-    side = flat.width
-    # the whole drawing a little unsteady
-    grid = [np.asarray(Image.fromarray(rng.normal(0, 1, (6, 6)).astype(np.float32)).resize((side, side), Image.BICUBIC)) * 2.2 for _ in range(2)]
-    y, x = np.mgrid[0:side, 0:side]
-    pixels = np.asarray(flat)[np.clip(np.rint(y + grid[0]), 0, side - 1).astype(int), np.clip(np.rint(x + grid[1]), 0, side - 1).astype(int)].astype(np.float32)
-    colour, alpha = pixels[..., :3], pixels[..., 3:] / 255
-    ink = np.clip(1.6 - np.linalg.norm(colour - np.array(INK), axis=2, keepdims=True) / 60, 0, 1) * (alpha > 0.5)
-    # areas: what has the same flat colour
-    keys = (colour // 12).astype(int) @ np.array([1, 64, 4096])
-    keys[(ink[..., 0] > 0.3) | (alpha[..., 0] < 0.9)] = -1
-    painted_ = colour.copy()
-    for key in np.unique(keys):
-        area = keys == key
-        if key < 0 or area.sum() < 120:
-            continue
-        mask = Image.fromarray((area * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))
-        soft = float(np.clip(math.sqrt(area.sum()) * 0.09, 3, 14))
-        push = max(2, round(soft * 0.8))
-        lit, dark = (np.asarray(ImageChops.offset(mask, d, d).filter(ImageFilter.GaussianBlur(soft)), np.float32) / 255 for d in (push, -push))
-        light = (dark - lit)[..., None]
-        clouds = np.asarray(Image.fromarray(rng.random((7, 7)).astype(np.float32)).resize((side, side), Image.BICUBIC))[..., None] - 0.5
-        tint = np.where(light > 0, [1.03, 1.0, 0.93], [0.96, 0.95, 1.05])
-        shaded = np.clip(colour * (0.97 + light * 0.62 + clouds * 0.16) * tint, 0, 255)
-        share = np.asarray(mask.filter(ImageFilter.GaussianBlur(0.8)), np.float32)[..., None] / 255
-        painted_ = painted_ * (1 - share) + shaded * share
-    # the pure cartoon colours a little earthier, as the rest of the home
-    grey = painted_.mean(axis=2, keepdims=True)
-    painted_ = grey + (painted_ - grey) * 0.86
-    result = painted_ * (1 - ink) + np.array(INK) * ink
-    picture = Image.fromarray(np.clip(np.concatenate([result, alpha * 255], axis=2), 0, 255).astype(np.uint8), 'RGBA')
-    save(name, picture, 150)
+def paint_tunnel():
+    """The way deeper into a cavern: the stone gate of the adventure in the brown of the home, and a quiet light far inside."""
+    data = np.asarray(Image.open(ART / 'adventure/cave-exit-open.webp').convert('RGBA'), np.float32) / 255
+    colour, seen = data[..., :3], data[..., 3:]
+    grey = colour @ np.array([0.3, 0.59, 0.11], np.float32)
+    y, x = np.mgrid[0:data.shape[0], 0:data.shape[1]] / np.array(data.shape[:2]).reshape(2, 1, 1)
+    warm = np.clip((colour[..., 0] - colour[..., 2] - 0.1) / 0.12, 0, 1) * (np.abs(x - 0.51) < 0.225) * (y < 0.8)  # the light in the opening, not that on the stones
+    warm = np.asarray(Image.fromarray((warm * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.GaussianBlur(1)), np.float32)[..., None] / 255
+    stones = np.array([0.63, 0.53, 0.44], np.float32) * (0.12 + 1.75 * grey[..., None])
+    far = np.exp(-((x - 0.52) / 0.16) ** 2 - ((y - 0.62) / 0.2) ** 2)[..., None]
+    inside = np.array([0.2, 0.14, 0.11], np.float32) + (np.array([0.93, 0.74, 0.46], np.float32) * (0.4 + 0.6 * grey[..., None]) - np.array([0.2, 0.14, 0.11], np.float32)) * far
+    picture = np.dstack([np.clip(stones * (1 - warm) + inside * warm, 0, 1), seen])
+    save('tunnel', Image.fromarray((picture * 255).round().astype(np.uint8)), 190)
 
 
 if __name__ == '__main__':
@@ -259,6 +234,4 @@ if __name__ == '__main__':
     paint_plank()
     paint_nest()
     paint_kite()
-    sheet = Image.open(HERE / 'things' / 'drawn.webp').convert('RGBA')
-    for (row, column), name in DRAWN.items():
-        paint_over(name, sheet.crop((column * 280, row * 280, column * 280 + 280, row * 280 + 280)), 100 + row * 10 + column)
+    paint_tunnel()
