@@ -22,6 +22,9 @@ ART, HERE = Path(__file__).parent.parent / 'public' / 'art', Path(__file__).pare
 # own: what the near things leave open stays the painting's own ('light': and what is behind them takes on its light); below: what lies behind is a valley far below, so much nearer it looks than it is;
 # upright: what is narrower than this share of the width of an upright painting stands upright, all of it at one distance;
 # bare: nothing near is in it, the painting is out/<place>.png; horizon: where the lines of the painting say it is (the model only knows distances up to a constant)
+# gentle: heaps of stones on its ground are slopes to walk over, not steps;
+# drawn: so much of the way the trunks and what is between them come together (one body, nothing cut out);
+# way: between these columns (shares as for floor) the dragon comes and goes, what is painted there (a fountain) stands at the far end of it;
 # clear: nothing near stands on its ground, it came out in shards (heads of flowers without stems);
 # stands: small things stand about on the ground; what is so many times wider than high lies on it, and feet stand on that
 HILL = dict(floor=(0.2, 0.7), below=4)
@@ -35,8 +38,8 @@ PLACES = {
 # the same places, wide
 OPEN = dict(stands=None, bare=True, matched=True)  # matched: the model had made it lighter, it takes on the colours of the upright one
 WIDE = {
-    'water-wide': dict(stands=None, upright=1), 'ice-wide': dict(stands=None, own=True), 'forest-wide': OPEN,
-    'meadow-wide': OPEN, 'mountain-wide': OPEN, 'desert-wide': OPEN, 'fire-wide': OPEN, 'town-wide': OPEN,
+    'water-wide': dict(stands=None, upright=1), 'ice-wide': dict(stands=None, own=True), 'forest-wide': dict(OPEN, gentle=30, drawn=0.75),
+    'meadow-wide': OPEN, 'mountain-wide': OPEN, 'desert-wide': OPEN, 'fire-wide': OPEN, 'town-wide': dict(OPEN, way=(0.32, 0.82)),
 }
 COLUMNS, ROWS = 48, 84  # knots of the net over an upright painting; a wide one has more columns
 UPRIGHT = COLUMNS / ROWS
@@ -45,6 +48,9 @@ NARROW = 0.3   # `upright` where a place does not say it
 GOES_ON = 110  # px: so far the painted ground goes on under what stands on it
 SMOOTH = 14    # px: over this much the near things' own distances are evened out; a blade of grass would else be torn into steps
 STANDS_OUT = 0.05  # so much nearer than what is behind it belongs to the near things, where it is painted differently;
+HEAP = 0.18     # what stands out of the ground less than this is a low heap (`gentle`)
+END = 0.085      # nearness where a cleared way ends, farther than a dragon runs off
+AROUND = 60      # px: `drawn` looks so far around
 CLEARLY = 0.2      # so much nearer even where both have the same colour
 GONE = 34       # so different from the bare picture: something stands or lies there
 SMALL = (90, 0.3) # what stands about on the ground: px it has at least; what is a larger share of the width has its foot column by column
@@ -130,17 +136,38 @@ def near_things(painting, near, behind, differs, floor, narrow):
     return np.clip((edge - 0.35) / 0.4, 0, 1) * cv2.dilate(keep.astype(np.uint8), square(5)), near
 
 
-def flattened(near, horizon, slope):
-    """What lies almost in the floor lies in it: feet stand on it, and other pieces of floor meet it."""
+def flattened(near, horizon, slope, gentle=0):
+    """What lies almost in the floor lies in it: feet stand on it, and other pieces of floor meet it. gentle: low heaps on it become slopes, over so many px"""
     floor = slope * (np.arange(near.shape[0])[:, None] / near.shape[0] - horizon)
     off = near - floor
+    if gentle:
+        low = np.clip((HEAP - np.abs(off)) / (HEAP / 3), 0, 1) * (floor > 0.05)
+        off = off + (evened(off, low > 0, gentle) - off) * low
+        near = floor + off
     return np.where(floor > 0.05, floor + off * np.clip((np.abs(off) - 0.03) / 0.04, 0, 1), near)
 
 
-def evened(values, known):
+def cleared(near, horizon, slope, columns):
+    """The floor goes on between these columns as far as END, and what is painted there stands behind it."""
+    h, w = near.shape
+    from_, to = [(share - 0.5) * UPRIGHT * h + w / 2 for share in columns]
+    much = np.clip(np.minimum(np.arange(w) - from_, to - np.arange(w)) / GOES_ON + 1, 0, 1)
+    floor = slope * (np.arange(h)[:, None] / h - horizon)
+    return near + (np.where(floor > END, floor, np.minimum(near, END)) - near) * much
+
+
+def drawn_in(near, horizon, slope, much):
+    """What stands and what is seen between it lie nearer to each other: no long pull at the edge of a trunk that is one body with the wood behind it."""
+    floor = slope * (np.arange(near.shape[0])[:, None] / near.shape[0] - horizon)
+    stands = np.where(floor > END, np.clip((np.abs(near - floor) - 0.03) / 0.1, 0, 1), 1)
+    near = np.maximum(near, END).astype(np.float32)
+    return near + (cv2.GaussianBlur(near, (0, 0), AROUND) - near) * much * cv2.GaussianBlur(stands.astype(np.float32), (0, 0), SMOOTH) * (stands > 0)
+
+
+def evened(values, known, over=SMOOTH):
     """Blurred inside its own edge only."""
-    share = cv2.GaussianBlur(known.astype(np.float32), (0, 0), SMOOTH)
-    return np.where(share > 0.01, cv2.GaussianBlur(np.where(known, values, 0).astype(np.float32), (0, 0), SMOOTH) / np.maximum(share, 0.01), values)
+    share = cv2.GaussianBlur(known.astype(np.float32), (0, 0), over)
+    return np.where(share > 0.01, cv2.GaussianBlur(np.where(known, values, 0).astype(np.float32), (0, 0), over) / np.maximum(share, 0.01), values)
 
 
 def toned(plate, painting, gone):
@@ -234,7 +261,7 @@ def cut(model, folder, place):
     top = np.percentile(near, 99.8)
     near, behind = near / top, behind / top
     differs = cv2.GaussianBlur(np.abs(painting - plate).mean(2), (0, 0), 3)
-    behind = np.polyval(np.polyfit(behind[differs < 9], near[differs < 9], 1), behind)  # both by the same measure
+    if plate is not painting: behind = np.polyval(np.polyfit(*(one[differs < 9].astype(np.float64) for one in (behind, near)), 1), behind)  # both by the same measure; in 32 bits the fit of so many goes wrong
     horizon, slope = floor_of(near, about['floor'])
     if 'horizon' in about:
         more = slope * (horizon - about['horizon'])
@@ -260,7 +287,9 @@ def cut(model, folder, place):
     if about.get('own'):
         gone = cv2.GaussianBlur(cv2.dilate((solid > 0.02).astype(np.uint8), square(9)).astype(np.float32), (0, 0), 3)
         plate = painting * (1 - gone[..., None]) + (toned(plate, painting, gone) if about['own'] == 'light' else going_on(plate, painting, gone, ground)) * gone[..., None]
-    if 'below' not in about: behind = flattened(behind, horizon, slope)
+    if 'below' not in about: behind = flattened(behind, horizon, slope, about.get('gentle', 0))
+    if 'drawn' in about: behind = drawn_in(behind, horizon, slope, about['drawn'])
+    if 'way' in about: behind = cleared(behind, horizon, slope, about['way'])
     there = knots(cv2.dilate((solid > 0.02).astype(np.uint8), square(2 * round(1.4 * near.shape[0] / ROWS) + 1)))  # farther than a cell of the net, else a corner without a distance pulls a twig into a long line
     front = np.dstack([painting, solid * 255]).astype(np.uint8)
     front[front[..., 3] == 0] = 0  # what is not seen needs no room

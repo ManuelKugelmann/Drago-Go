@@ -39,7 +39,7 @@ function groundOf(name) {
 
 // These are hung level: their painted ground does not lie in the plane where the dragon meets the child, so there it still floats.
 // A painting that is cut anew (scripts/cut-places.py) may leave this list; none may join it.
-const TILTED = ['forest-wide', 'town-wide'];
+const TILTED = [];
 const STEP = 0.1, RISE = 0.2; // how fine a way is walked, and how much the ground may rise or fall in one such step: more is a ledge
 
 test('in every meeting place the dragon has ground under its feet on all its ways, and no ledge in them', () => {

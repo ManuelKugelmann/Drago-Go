@@ -40,7 +40,7 @@ const screenRatio = (most) => Math.min(window.devicePixelRatio || 1, most);
 
 // Shadow first, then the dragon; at full detail the dragon gets its painterly finish.
 function paint(ctx, d, view, width, height, ratio, options) {
-    drawShadow(ctx, d, view, !!options?.ground);
+    if (options?.shadow !== false) drawShadow(ctx, d, view, !!options?.ground);
     const foodBehind = d.food && d.food.z > d.z;
     if (foodBehind) drawFood(ctx, d, view);
     if (view.quality > 1) paintFinished(ctx, width, height, ratio, (layer) => drawDragon(layer, d, view), options);
@@ -121,7 +121,7 @@ export function mountDrawn(container, dragon, options = {}) {
             view.s += (Math.min(full, fit.s) - view.s) * k;
         }
         const ratio = screenRatio(quality > 0 ? LIVE_RATIO : 1);
-        paint(prepare(canvas, width, height, ratio), d, view, width, height, ratio, { ground: !!current.ground });
+        paint(prepare(canvas, width, height, ratio), d, view, width, height, ratio, { ground: !!current.ground, shadow: current.shadow });
         current.onPaint?.(ms, true);
         frame = requestAnimationFrame(tick);
     }

@@ -35,6 +35,7 @@ const RESIZE_SECONDS = 0.4;
 const PEEP = { seconds: 3.4, deep: 0.55, wider: 0.35 }; // how it ducks behind something and comes up again: so far its head goes down (world units), and so much of what it loses in height it gains in width
 
 const GROUND = { left: -8, right: 8, near: 4, far: -13 }, LEVEL = 0.15; // where the painted ground is asked about (world units), and how far from level it may lie where the dragon meets the child
+const STANCE = 2; // how wide its shadow is, in widths of its rump: under its feet and a little round them
 const SHOWS_BODIES = typeof location !== 'undefined' && new URLSearchParams(location.search).has('solids'); // for developing: the room every thing takes, over the picture
 const WIDEST = 5; // a wider window does not make the eye move farther, world units
 const RUNS_OUT = 0.09; // of its height: so far up a bush or a rock runs out into the ground it stands in
@@ -116,7 +117,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     const stoneBodies = slabs.map((slab) => box([slab.at[0], 0, slab.at[1]], [slab.across, slab.high, slab.deep]));
     const blank = SHOWS_BODIES && Object.assign(document.createElement('canvas'), { width: 2, height: 2 });
     if (blank) { const ctx = blank.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 2, 2); }
-    const body = dragonBody(extentsOf(growth), TALL);
+    const body = dragonBody(extentsOf(growth), TALL), stance = extentsOf(growth).rump * TALL * STANCE;
     let inWay = [];
     function placeCards(window) {
         // a hide whose picture is missing is still where the dragon hides
@@ -248,6 +249,9 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
                 const tall = TALL / FIGURE;
                 stage.sheet('dragon', { at: spot, width: tall * LIVE_ASPECT * (1 + ducks * PEEP.wider), height: tall * (1 - ducks), below, picture: live, onTop: true, always: true, lies: standsAt(slabs, spot[0], spot[2]) > 0, light: (plain ? LIGHTS.day : light).dragon, form: 'tint' });
                 if (fresh || was?.live !== live) stage.repaint('dragon'); // the picture goes to the graphics card only when it is a new one
+                // Its shadow stays on the ground while it hops, smaller and paler the higher it is (its own picture has none: encounter.js).
+                const on = spot[1] - at[1], shadow = shadowSheet({ at: [spot[0], on, spot[2]], width: stance, height: TALL, sun: (plain ? LIGHTS.day : light).sun, up: at[1] });
+                stage.sheet('dragon-shadow', { ...shadow, at: [shadow.at[0], on, shadow.at[2]], always: true });
             }
             const embers = breathing(place.glows, now, calm());
             lamps = embers.lamps;
