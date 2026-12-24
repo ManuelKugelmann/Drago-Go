@@ -19,14 +19,15 @@ from transformers import AutoModelForDepthEstimation
 
 ART, HERE = Path(__file__).parent.parent / 'public' / 'art', Path(__file__).parent
 # floor: between which columns (shares of the width) the floor lies open; art: the painting, where it is not encounter-<place>;
-# covered: the floor can only be seen once the near things are gone; own: what the near things leave open stays the painting's own ('light': and what is behind them takes on its light); below: what lies behind is a valley far below, so much nearer it looks than it is;
+# own: what the near things leave open stays the painting's own ('light': and what is behind them takes on its light); below: what lies behind is a valley far below, so much nearer it looks than it is;
 # upright: what is narrower than this share of the width of an upright painting stands upright, all of it at one distance;
+# bare: nothing near is in it, the painting is out/<place>.png; horizon: where the lines of the painting say it is (the model only knows distances up to a constant)
 # stands: small things stand about on the ground; what is so many times wider than high lies on it, and feet stand on that
 HILL = dict(floor=(0.2, 0.7), below=4)
 PLACES = {
     'forest': dict(floor=(0.42, 0.66)), 'water': dict(floor=(0.4, 0.95), stands=1.8), 'ice': dict(floor=(0.35, 0.65), stands=2.6), 'fire': dict(floor=(0.35, 0.65)),
     'desert': dict(floor=(0.4, 0.9)), 'mountain': dict(floor=(0.2, 0.8), stands=2.6), 'meadow': dict(floor=(0.3, 0.6), stands=2.6), 'town': dict(floor=(0.2, 0.8)),
-    'nests': dict(art='world-nests', floor=(0.42, 0.6), own='light'), 'book': dict(art='book', floor=(0.35, 0.65), covered=True),
+    'nests': dict(art='world-nests', floor=(0.42, 0.6), own='light'), 'library': dict(bare=True, floor=(0.35, 0.65), horizon=0.6),
     **{f'cave-{kind}': dict(art=f'cave-{kind}', floor=(0.42, 0.6), own='light') for kind in ('fire', 'ice', 'water')},
     'start': dict(art='start', **HILL), 'start-dusk': dict(art='start-dusk', **HILL), 'start-night': dict(art='start-night', **HILL),
 }
@@ -209,8 +210,8 @@ def calmed(place, picture):
 
 def cut(model, folder, place):
     about = of(place)
-    picture = Image.open(folder / 'out' / f'{place}.png' if place in WIDE else ART / f'{art_of(place)}.webp').convert('RGB')
-    plate = calmed(place, Image.open(folder / 'out' / f'{place}-behind.png').convert('RGB').resize(picture.size))
+    picture = Image.open(folder / 'out' / f'{place}.png' if place in WIDE or about.get('bare') else ART / f'{art_of(place)}.webp').convert('RGB')
+    plate = picture if about.get('bare') else calmed(place, Image.open(folder / 'out' / f'{place}-behind.png').convert('RGB').resize(picture.size))
     painting = np.asarray(picture, np.float32)
     plate = laid_over(painting, np.asarray(plate, np.float32))
     near, behind = nearness(model, picture), nearness(model, Image.fromarray(plate.astype(np.uint8)))
@@ -218,7 +219,10 @@ def cut(model, folder, place):
     near, behind = near / top, behind / top
     differs = cv2.GaussianBlur(np.abs(painting - plate).mean(2), (0, 0), 3)
     behind = np.polyval(np.polyfit(behind[differs < 9], near[differs < 9], 1), behind)  # both by the same measure
-    horizon, slope = floor_of(behind if about.get('covered') else near, about['floor'])
+    horizon, slope = floor_of(near, about['floor'])
+    if 'horizon' in about:
+        more = slope * (horizon - about['horizon'])
+        near, behind, slope, horizon = (near + more) / (1 + more), (behind + more) / (1 + more), slope / (1 + more), about['horizon']
     behind = behind / about.get('below', 1)
     ground = slope * (np.repeat(np.arange(plate.shape[0])[:, None], plate.shape[1], 1) / plate.shape[0] - horizon)
     solid, near = near_things(painting, near, behind, differs, ground, about.get('upright', NARROW))

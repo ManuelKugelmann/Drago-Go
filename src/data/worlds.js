@@ -7,9 +7,6 @@
 //   to the right (and mirrored to the left), as points [out, up] from the edge of the flat path; wall: where the far end stands,
 //   shade: the colour of what the painting leaves open.
 //   deep: its name in public/art/deep/, where the painting has depth of its own; `sides` and `wall` are only used without it.
-// room: instead of `picture`, a painting without a way into the depth: it stands upright as the back wall (wall: its z,
-//   height: how high it is there) and goes on as its own mirror image at both sides. floor: { art, shade }, a picture
-//   laid out on the floor, darkened to that colour.
 // frame: the opening the camera flies through. things: upright pictures that stand on the floor.
 // light: { full, asleep } by day and by night, for a world without such a sun. glows, forms: as in data/meetings.js: what shines near by, and how the light falls on the painted things.
 // others: where the dragons lie that live here, too. flight: the camera outside and close up, and where the dragon
@@ -37,7 +34,7 @@ const cave = ({ art, deep, horizon, shade, eye = [0, 2.4, 6], ...own }) => ({
 
 export const WORLDS = {
     'cave-fire': cave({
-        art: 'cave-fire', deep: 'cave-fire', horizon: 0.461, shade: '#2c2322', eye: HOLLOWS, others: [[-1.82, 0.78, -10], [1.73, 1.02, -9]], light: { full: [1.06, 1.03, 1], asleep: [0.84, 0.7, 0.84] }, // the lava glows by itself
+        art: 'cave-fire', deep: 'cave-fire', horizon: 0.461, shade: '#2c2322', eye: HOLLOWS, others: [[-1.82, 0.78, -10], [1.73, 1.02, -9]], light: { full: [1.1, 1.05, 1], asleep: [0.84, 0.7, 0.84] }, // the lava glows by itself
         glows: [{ at: [0, 1.6, -12], color: [1, 0.42, 0.1], strength: 1.2, reach: 7 }, { at: [-2.2, 0.6, -4.4], color: [1, 0.32, 0.08], strength: 0.6, reach: 2.4 }, { at: [2.3, 0.6, -4.4], color: [1, 0.32, 0.08], strength: 0.6, reach: 2.4 }],
         things: [byFeet(-0.52, 'encounter/rock-fire', 0.22), byFeet(0.12, 'encounter/rock-fire', 0.16)],
     }),
@@ -115,15 +112,15 @@ export const WORLDS = {
     },
     // the library in the rock
     nook: {
-        room: { art: 'book', wall: -10, height: 11.5, floor: { art: 'base-rock', shade: '#c79a76' }, shade: '#2a1c18' },
-        sun: { at: [-2.55, 4.9, -9.8], size: 2.1, colour: '#ffc46b', full: [1.12, 1.06, 1], asleep: [0.8, 0.76, 0.86], sparks: 8 },
-        frame: { art: 'base/arch', z: 2, width: 9.5, height: 7.6, y: -0.5 },
-        things: [],
-        others: [[-2.4, 0, -7.8], [2.6, 0, -8]],
+        picture: { art: 'deep/library-behind', deep: 'library', eye: HOLLOWS, fov: 58, horizon: 0.6, sides: [[12, 0], [18, 1], [24, 40]], wall: -34, shade: '#2a1c18' },
+        light: { full: [1.1, 1.05, 1], asleep: [0.8, 0.76, 0.86] },
+        frame: { art: 'base/arch', z: 1.6, width: 8, height: 6.2, y: -0.5 },
+        things: [{ art: 'encounter/lectern', x: 1.3, z: -6.6, height: 1.4 }],
+        others: [[-1.3, 0, -6.4], [0.3, 0, -8.4]],
         flight: {
-            outside: { eye: [0, 3.2, 8], target: [0, 3.1, -5] },
-            close: { eye: [0, 2.1, 1.2], target: [0, 1.5, -4] },
-            nest: [1.3, 0, -8.6],
+            outside: { eye: [0, 2.7, 7], target: [0, 2.6, -5] },
+            close: { eye: [0, 2.1, 1.2], target: [0, 1.35, -4] },
+            nest: [0.3, 0, -9],
             front: [-0.06, 0, -3.9],
         },
     },

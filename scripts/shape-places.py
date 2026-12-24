@@ -57,7 +57,7 @@ def glowing(place, picture):
 def save(name, normal, glow):
     h, w = normal.shape[:2]
     small = cv2.resize(np.dstack([normal[..., :2] * 127 + 128, glow * 255]).astype(np.float32), (w // SMALLER, h // SMALLER), interpolation=cv2.INTER_AREA)
-    Image.fromarray(np.round(small).clip(0, 255).astype(np.uint8)).save(DEEP / f'{name}-shape.webp', quality=82, method=6)
+    Image.fromarray(np.round(np.nan_to_num(small, nan=128)).clip(0, 255).astype(np.uint8)).save(DEEP / f'{name}-shape.webp', quality=82, method=6)
 
 
 def shape(model, place):

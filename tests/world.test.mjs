@@ -34,8 +34,8 @@ test('every kind with a cavern of its own has a world, and every cavern a pictur
 
 test('every world names what it is made of, and nothing stands in the way of the dragon', () => {
     for (const [id, world] of Object.entries(WORLDS)) {
-        assert.ok(Boolean(world.picture) !== Boolean(world.room), `${id}: a painted valley or a room`);
-        const { flight, things, others } = world, wall = (world.picture ?? world.room).wall;
+        const { flight, things, others, picture } = world, wall = picture.wall;
+        for (const file of [`${picture.art}.webp`, `deep/${picture.deep}.json`, ...things.map((thing) => `${thing.art}.webp`)]) assert.ok(existsSync(new URL(`../public/art/${file}`, import.meta.url)), `${id}: ${file}`);
         assert.ok(flight.nest[2] > wall && flight.front[2] > flight.nest[2], id);
         // only something small may stand on its way: before its toes, where it comes to a halt
         const byFeet = ({ z, height }) => height < 0.4 && z > flight.front[2] && z < flight.front[2] + 0.4;

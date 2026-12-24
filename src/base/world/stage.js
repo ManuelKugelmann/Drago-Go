@@ -2,7 +2,7 @@
 import { artPath } from '../../art.js';
 import { dragonImage, stillPainted } from '../../dragons/canvas.js';
 import { fitted } from '../../scene3d/fitted.js';
-import { camera, project, windowCamera } from '../../scene3d/maths.js';
+import { camera, project } from '../../scene3d/maths.js';
 import { createProps } from '../../scene3d/props.js';
 import { formOfPicture } from '../../scene3d/form.js';
 import { breathing, ownGlow, seenFrom } from '../../scene3d/glows.js';
@@ -76,38 +76,6 @@ function buildAhead(stage, world, picture) {
     }
 }
 
-// Stones as a floor: one picture laid side by side, every other one mirrored so the edges meet, and darkened.
-function laidOut(stones, shade, columns, rows) {
-    const size = 480, canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
-    canvas.width = columns * size;
-    canvas.height = rows * size;
-    for (let x = 0; x < columns; x++) for (let y = 0; y < rows; y++) {
-        const [turnX, turnY] = [x % 2, y % 2];
-        ctx.setTransform(turnX ? -1 : 1, 0, 0, turnY ? -1 : 1, (x + turnX) * size, (y + turnY) * size);
-        ctx.drawImage(stones, 0, 0, size, size);
-    }
-    ctx.resetTransform();
-    ctx.globalCompositeOperation = 'multiply';
-    ctx.fillStyle = shade;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    return canvas;
-}
-
-// A painting as the back wall, and stones on the floor in front of it.
-const STONE = 4.5, COLUMNS = 4, ROWS = 3; // how much floor one picture of stones covers, and how many there are
-function buildRoom(stage, { wall, height, floor }, picture, stones) {
-    // thrown from so far off that it hardly spreads
-    const wide = height * shapeOf(picture), far = 200, grows = far / (far - wall), middle = height / 2;
-    const view = windowCamera({ eye: [0, middle, far], window: { left: (-wide / 2) * grows, right: (wide / 2) * grows, top: middle + middle * grows, bottom: middle - middle * grows }, near: 0.1, far: 1000 });
-    stage.surface('back', [[-30, 0, wall], [30, 0, wall], [-30, 2 * height, wall], [30, 2 * height, wall]], picture, { view, sheet: { width: 2, height: 2, floor: 0.5, lineY: 0 }, fade: 1 });
-    if (!stones) return;
-    const laid = laidOut(stones, floor.shade, COLUMNS, ROWS), half = (STONE * COLUMNS) / 2, deep = STONE * ROWS;
-    for (const part of [0, 1]) {
-        const back = wall + deep * part, front = back + deep;
-        stage.panel(`floor${part}`, [[-half, 0, front], [half, 0, front], [-half, 0, back], [half, 0, back]], laid, part ? [0, 1, 1, 0] : [0, 0, 1, 1]);
-    }
-}
-
 // Two round lights: a soft-edged disc and a wide faint halo.
 function glowOf(colour) {
     const round = (stops) => {
@@ -131,9 +99,9 @@ function glowOf(colour) {
  * dragon's own canvas. feet(at): where the dragon is on the screen, px, and its height; in the last picture, or at that place of the flight.
  */
 export async function createWorldStage(canvas, world, arrival) {
-    const ground = world.room ?? world.picture;
-    const names = [ground.art, ...(world.room ? [world.room.floor.art] : []), world.frame.art, ROCK, ...world.things.map((thing) => thing.art)];
-    const [deep, ...loaded] = await Promise.all([world.picture && loadDeep(world.picture), ...names.map(async (name) => [name, await loadPicture(name)])]), pictures = new Map(loaded);
+    const ground = world.picture;
+    const names = [ground.art, world.frame.art, ROCK, ...world.things.map((thing) => thing.art)];
+    const [deep, ...loaded] = await Promise.all([loadDeep(ground), ...names.map(async (name) => [name, await loadPicture(name)])]), pictures = new Map(loaded);
     await arrival;
     const picture = pictures.get(ground.art);
     const stage = picture && createStage(canvas);
@@ -146,8 +114,7 @@ export async function createWorldStage(canvas, world, arrival) {
         stage.forms({ sun: FROM_ABOVE, painted: PAINTED_SUN, ...(world.forms ?? FORMS), ...(deep.shaped ? {} : { sheen: 0 }) });
         stage.around(deep.around(Boolean(world.glows)));
     }
-    if (world.room) buildRoom(stage, world.room, picture, pictures.get(world.room.floor.art));
-    else if (deep) threshold(stage, pictures.get(ROCK), deep.ends, world.flight.outside.eye[2]);
+    if (deep) threshold(stage, pictures.get(ROCK), deep.ends, world.flight.outside.eye[2]);
     else { buildSides(stage, world, picture); buildAhead(stage, world, picture); }
 
     const frame = pictures.get(world.frame.art);
