@@ -40,6 +40,12 @@ def body(key, path, light, mid, dark, extra=''):
         <g filter="url(#{key}-fine)"><path d="{path}" fill="none" stroke="{mix(light, '#fff4d8', 0.6)}" stroke-width="3" opacity="0.55" transform="translate(1.2 1.5)"/><path d="{path}" fill="none" stroke="{light}" stroke-width="2" opacity="0.35" transform="translate(-1 -1.2)"/></g></g>
         <path d="{path}" fill="none" stroke="{edge(mid)}" stroke-width="{EDGE}" stroke-linejoin="round"/>'''
 
+def surface(key, across, down, colour='#2b1a12', strength=0.5, seed=1):
+    """What a thing is made of, for the extra of body(): dark streaks and spots. across, down: how many of them in one unit; wood that stands: 0.3, 0.02."""
+    r, g, b = (int(colour[k:k + 2], 16) / 255 for k in (1, 3, 5))
+    return f'''<filter id="{key}-surface" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency="{across} {down}" numOctaves="3" seed="{seed}"/>
+        <feColorMatrix values="0 0 0 0 {r:.3f} 0 0 0 0 {g:.3f} 0 0 0 0 {b:.3f} 4 0 0 0 -1.8"/></filter><rect width="100" height="100" filter="url(#{key}-surface)" opacity="{strength}"/>'''
+
 FILLED = re.compile(rf'fill="(#[0-9a-f]{{6}})" stroke="{INK}" stroke-width="([\d.]+)"')
 BAR = re.compile(rf'(<path d="([^"]+)" fill="none" stroke="){INK}(" stroke-width=")[\d.]+("[^>]*/><path d="\2" fill="none" stroke="(#[0-9a-f]{{6}})" stroke-width="([\d.]+)")')
 

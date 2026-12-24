@@ -49,7 +49,7 @@
     padding: 0 12px;
     border-radius: 20px;
     font-size: clamp(20px, 6 * var(--vw), 26px);
-    background: #d79a5e padding-box;
+    background: #c49e6e padding-box;
     color: var(--ink);
     border: 3px solid var(--edge);
     border-image: var(--frame-sign);

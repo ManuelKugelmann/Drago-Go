@@ -144,5 +144,7 @@
  "things/crystal-4": "a066e415ca2d578555ca655b6477e86b1b1408cc",
  "things/crystal-5": "c645b3e585d4b0546e4849a36ac44045b9558c67",
  "things/gate": "280cbd1ddc3517a0e246d3e91bf0489ec95a1007",
- "things/plank": "f1db4234d6d26abba540a5514849945ae55f379c"
+ "things/plank": "f1db4234d6d26abba540a5514849945ae55f379c",
+ "encounter/flowers": "cec475eaf36f2b5987006117d5b724c463f44b49",
+ "encounter/reeds": "1b5d149daacabb8ce8d3940a5cdf9e7749194244"
 }
