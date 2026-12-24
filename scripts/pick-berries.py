@@ -1,6 +1,7 @@
-"""The map's berry bush after a child has picked it: every berry is covered with leaves of the same painting, those that fit best to what is round it.
+"""The berry bush after a child has picked it: every berry is covered with leaves of the same painting, those that fit best to what is round it.
 
-  python scripts/pick-berries.py      writes public/art/sprites/berry-bush-empty.webp out of sprites/berry-bush.webp: same size, same outline
+  python scripts/pick-berries.py      writes public/art/sprites/berry-bush-empty.webp for the map's bush, and out of the quieter painting of the
+                                      meeting place (encounter/berry-bush.webp) the pair for the levels, adventure/berry-bush.webp and -empty
 """
 from pathlib import Path
 
@@ -8,7 +9,8 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 
-ART = Path(__file__).resolve().parent.parent / 'public' / 'art' / 'sprites'
+ART = Path(__file__).resolve().parent.parent / 'public' / 'art'
+LEVEL = 256  # px
 ROUND = 5  # px round a berry that the leaves have to fit to
 PIECE = 13  # px: as large as a berry
 FAR = 60  # px: leaves are taken from no farther away, so they have the light of the place
@@ -62,6 +64,15 @@ def picked(values):
     return out
 
 
+def read(name): return np.asarray(Image.open(ART / f'{name}.webp').convert('RGBA'), float) / 255
+def picture_of(values): return Image.fromarray((values * 255 + 0.5).astype(np.uint8))
+
+
 if __name__ == '__main__':
-    values = np.asarray(Image.open(ART / 'berry-bush.webp').convert('RGBA'), float) / 255
-    Image.fromarray((picked(values) * 255 + 0.5).astype(np.uint8)).save(ART / 'berry-bush-empty.webp', quality=90, method=6)
+    picture_of(picked(read('sprites/berry-bush'))).save(ART / 'sprites' / 'berry-bush-empty.webp', quality=90, method=6)
+    bush = read('encounter/berry-bush')
+    for name, values in (('berry-bush', bush), ('berry-bush-empty', picked(bush))):  # for the levels: in a square, standing at its lower edge
+        picture, sheet = picture_of(values), Image.new('RGBA', (LEVEL, LEVEL))
+        picture = picture.resize((LEVEL, round(LEVEL * picture.height / picture.width)), Image.LANCZOS)
+        sheet.paste(picture, (0, LEVEL - picture.height))
+        sheet.save(ART / 'adventure' / f'{name}.webp', quality=90, method=6)

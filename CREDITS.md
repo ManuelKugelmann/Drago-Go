@@ -65,5 +65,5 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - layers of the ground, turf and hill in "Steinschatz", `public/art/dig/`: `scripts/paint-layers.py`; its finds, `find-*.webp`: `scripts/draw-finds.py`
 - things of the garden: `scripts/paint-garden.py`; its plants from the painted ones in `public/art/sprites/`
 - the berry bush in the snow (`public/art/adventure/snow-bush.webp`, `snow-bush-empty.webp`): `scripts/snow-bush.py`, snow laid on the painted bush of the meeting place
-- the map's berry bush after it has been picked (`public/art/sprites/berry-bush-empty.webp`): `scripts/pick-berries.py`, out of the painted bush itself
+- the berry bush after it has been picked (`public/art/sprites/berry-bush-empty.webp`) and the pair for the levels (`public/art/adventure/berry-bush.webp`, `-empty`): `scripts/pick-berries.py`, out of the painted bushes themselves
 - rocks, sand, cactus, stepping stone and the wooden tub of the berry bush where a dragon is met: `scripts/paint-meeting.py`, from the painted pieces in `public/art/encounter/` and `public/art/adventure/`; the cactus by code alone

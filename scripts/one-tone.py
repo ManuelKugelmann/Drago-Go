@@ -6,7 +6,7 @@ foreground, thin ink lines in their own tone, colours no stronger than there.
 
 The pieces of a place (deep/<place>-near, -behind, -wide-behind) get what its painting gets, spot by spot, so none shows against its neighbour.
 It notes in one-tone.json what it wrote, so nothing is done twice, and in ground-colours.json, so that script leaves it alone, too.
-Not here: the title image itself, dragons, the map (sprites/, map/), the island, the home, what is made of light.
+Not here: the title image itself, the berry bush of the levels (made out of a toned one), dragons, the map (sprites/, map/), the island, the home, what is made of light.
 Order after a picture has been made anew: ground-colours.py, then this.
 """
 import fnmatch, hashlib, io, json, subprocess, sys
@@ -36,6 +36,7 @@ LOOKS = {  # by the name of the place, all its pieces included
     'meadow': dict(PLACE, calm=0.45, horizon=0.35),
     'sky': dict(PLACE, more=1.1, calm=0, front=0.3, horizon=0.6),
     'fire': dict(PLACE, most=0.15, calm=0.2, glow=0, front=0),
+    'cave-desert': dict(PLACE, more=1.05, form=0.25, glow=0.45, front=0.7, horizon=0.4),
     'cave-': dict(PLACE, more=1.35, calm=0.65, form=0.3, glow=0.9, front=0.8, horizon=0.4),
     'nests': dict(PLACE, more=1.35, calm=0.65, form=0.3, glow=0.9, front=0.8, horizon=0.4),
     'library': dict(PLACE, calm=0.5, horizon=0.42),
@@ -43,7 +44,7 @@ LOOKS = {  # by the name of the place, all its pieces included
     'game-': dict(PLACE, calm=0.2, glow=0, front=0.2),
 }
 WHERE = ('encounter-*.webp', 'game-*.webp', 'cave-*.webp', 'world-*.webp', 'base-*.webp', 'deep/*.webp', 'book/*.webp', 'base/*.webp', 'encounter/*.webp', 'garden/*.webp', 'garden/things/*.webp', 'adventure/*.webp')
-NOT = ('*-shape', 'deep/start*', 'deep/home*', 'deep/island*', 'encounter/lamps-*', 'adventure/island-*', 'adventure/place-*', 'adventure/creature-*', 'adventure/guardian-*')
+NOT = ('*-shape', 'adventure/berry-bush*', 'deep/start*', 'deep/home*', 'deep/island*', 'encounter/lamps-*', 'adventure/island-*', 'adventure/place-*', 'adventure/creature-*', 'adventure/guardian-*')
 WARM, COOL = np.array([0.012, 0.045]), np.array([-0.006, -0.02])  # a and b of the light and of the shade
 
 
@@ -99,12 +100,23 @@ def toned(picture, most, more, calm, lines, ink, form, glow, front, horizon, cut
     return Image.fromarray((np.dstack([to_rgb(lab), seen]) * 255 + 0.5).astype(np.uint8))
 
 
+def source(name, commit):
+    if not commit: return (ART / f'{name}.webp').read_bytes()
+    return subprocess.run(['git', 'show', f'{commit}:public/art/{name}.webp'], cwd=HERE, capture_output=True, check=True).stdout
+
+
 def job(task):
-    name, commit = task
-    file = ART / f'{name}.webp'
-    data = subprocess.run(['git', 'show', f'{commit}:public/art/{name}.webp'], cwd=HERE, capture_output=True, check=True).stdout if commit else file.read_bytes()
-    picture = Image.open(io.BytesIO(data))
-    done = toned(picture, **look_of(name), cut=name.startswith('deep/'))
+    """name, its picture and, for a piece in front, what lies behind it: they are worked out as one painting, so that no edge shows."""
+    name, data, behind = task
+    file, picture = ART / f'{name}.webp', Image.open(io.BytesIO(data))
+    alone = picture
+    if behind:
+        near = np.array(picture.convert('RGBA'))
+        far = np.asarray(Image.open(io.BytesIO(behind)).convert('RGB').resize(picture.size, Image.BICUBIC))
+        near[..., :3] = np.where(near[..., 3:] > 0, near[..., :3], far)
+        alone = Image.fromarray(near[..., :3])
+    done = toned(alone, **look_of(name), cut=name.startswith('deep/'))
+    if behind: done.putalpha(picture.convert('RGBA').getchannel('A'))
     (done if 'A' in picture.getbands() else done.convert('RGB')).save(file, quality=88, method=6)
     return name, hashlib.sha1(file.read_bytes()).hexdigest()
 
@@ -119,7 +131,9 @@ if __name__ == '__main__':
     only = sys.argv[3:] if commit else []  # for trying: name patterns
     notes = json.loads(NOTES.read_text()) if NOTES.exists() else {}
     todo = [name for name in names() if (any(fnmatch.fnmatch(name, one) for one in only) if only else commit or notes.get(name) != hashlib.sha1((ART / f'{name}.webp').read_bytes()).hexdigest())]
-    with Pool(6) as pool: made = pool.map(job, [(name, commit) for name in todo], chunksize=1)
+    # what lies behind is read before anything is written
+    tasks = [(name, source(name, commit), source(name[:-4] + 'behind', commit) if name.startswith('deep/') and name.endswith('-near') else None) for name in todo]
+    with Pool(6) as pool: made = pool.map(job, tasks, chunksize=1)
     ground = json.loads(GROUND.read_text())
     for name, noted in made:
         notes[name] = noted
