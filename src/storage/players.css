@@ -29,12 +29,27 @@
     font-size: 19px;
     font-weight: 700;
 }
-.players-own button { flex: none; min-height: 52px; margin: 0; padding: 0 14px; font-size: 17px; }
+.players-own button { /* the same wood as the names, nailed to the wall beside the sheet */
+    flex: none;
+    min-width: 88px;
+    min-height: 52px;
+    margin: 0;
+    padding: 0 12px;
+    border: 0 solid transparent;
+    border-image: none;
+    border-radius: 6px;
+    background: url(/art/school/name-sign.webp) center / 100% 100% no-repeat, linear-gradient(#c79a62, #b58449) center / 96% 84% no-repeat;
+    box-shadow: none;
+    filter: drop-shadow(0 4px 2px rgb(30 16 4 / 0.45));
+    color: #2b190f;
+    font-size: 18px;
+    text-shadow: 0 1px 0 rgb(255 232 200 / 0.6);
+}
 .name-wall p { margin: 0; color: #fff3da; font-size: 18px; font-weight: 600; text-align: center; }
 
 @media (max-width: 300px) {
     .name-wall { padding: 8px 4%; }
     .players-own { gap: 5px; }
     .players-own input { padding: 0 6px; font-size: 16px; }
-    .players-own button { padding: 0 8px; font-size: 14px; }
+    .players-own button { min-width: 62px; padding: 0 6px; font-size: 14px; }
 }
