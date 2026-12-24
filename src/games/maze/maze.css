@@ -116,7 +116,7 @@
     background: #fff5d9;
     border: 2px solid #3a2418;
     color: #2d1a0e;
-    font-size: calc(20 * var(--u));
+    font-size: max(14px, calc(20 * var(--u))); /* in a low window still to be read */
     font-weight: 800;
     line-height: 1.1;
     white-space: nowrap;
