@@ -24,12 +24,15 @@ export function chain(joints, turns, base = STILL) {
 export function inRow(points, place) {
     const row = new Float32Array(points.length * 2);
     for (let i = 0; i < points.length; i++) {
-        const at = place(points[i]);
+        const at = place(points[i], i);
         row[i * 2] = at[0];
         row[i * 2 + 1] = at[1];
     }
     return row;
 }
+
+/** Places beside a net -> the bones they follow: as the nearest point of the net does. */
+export const followOf = (places, { points, follow }) => places.map(([x, y]) => follow[points.reduce((best, at, i) => { const far = (at[0] - x) ** 2 + (at[1] - y) ** 2; return far < best[1] ? [i, far] : best; }, [0, Infinity])[0]]);
 
 /** Where a point goes; follow: [bone, share, bone, share, ...], the shares together 1. */
 export function follows(point, follow, moves) {
