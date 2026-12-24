@@ -7,6 +7,7 @@ import { facingOn } from '../../scene3d/facing.js';
 export const LIVING = { wide: 2.4, tall: 1.6, floor: 0.91 };
 const GAP = { stands: 50, moves: 14 }; // ms between two pictures at least: standing still it costs little
 const BUSY = { turn: 500, cheer: 1600, wave: 1800 }; // ms it moves quickly for that
+const LEVEL_RESTS = 1000; // ms
 
 /**
  * root: the level's screen. paint(): the dragon looks different, the level has to be drawn again. -> {
@@ -23,7 +24,9 @@ export function createWalker(root, friend, paint) {
     holder.className = 'adventure-live';
     root.append(holder);
     let side = 'right', facing = side, walks = false, calms = 0;
-    const live = mountDragon(holder, friend, { growth: friend.growth, gap: GAP.stands, onPaint: paint });
+    // The level is drawn again only for a new picture of the dragon. Nothing else in it moves by itself (a walk draws for itself), so the
+    // dragon's loop may rest as long as the dragon likes: the answer is how long the level wants no picture.
+    const live = mountDragon(holder, friend, { growth: friend.growth, gap: GAP.stands, onPaint: (ms, fresh) => { if (fresh) paint(); return LEVEL_RESTS; } });
     const stir = (ms) => { // quick pictures while it moves
         clearTimeout(calms);
         live.set({ gap: GAP.moves });
