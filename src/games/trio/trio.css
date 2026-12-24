@@ -43,7 +43,26 @@
     text-shadow: var(--rim);
 }
 
-.trio-field { position: relative; flex: none; }
+/* The board is the wall of an old temple in the desert, a niche for every stone (boards/wall-6, scripts/paint-wall.py: 6.6 cells wide, 7.2
+   high, the first niche 0.3 cells from the left and 0.8 from the top; a cell is a stone and its gap). It lies under everything that is
+   written; what passes the edge of the screen is cut and must not make the page scroll. Without the picture: a plain dark wall. */
+.game:has(> .game-stage:not([hidden]) .trio) { overflow: clip; }
+.trio-field { position: relative; flex: none; margin-top: 44px; } /* room for the frieze on top of the wall */
+.trio-board::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    --cell: calc(var(--stone, 48px) + var(--gap, 4px));
+    --joint: calc(var(--gap, 4px) / 2);
+    --over: 0.8; /* cells of the wall above the first row */
+    top: calc(-1 * var(--over) * var(--cell) - var(--joint));
+    bottom: calc(-0.4 * var(--cell) - var(--joint));
+    left: calc(-0.3 * var(--cell) - var(--joint));
+    width: calc(6.6 * var(--cell));
+    background: url(/art/boards/wall-6.webp) bottom / 100% auto no-repeat, linear-gradient(#6b4d3e, #593f33) bottom / 100% calc(6.4 * var(--cell)) no-repeat;
+    box-shadow: 0 14px 10px -9px rgb(30 8 20 / 0.6);
+    pointer-events: none;
+}
 
 /* --stone and --gap come from gems/room.js: as large as the screen allows; the board may reach into the game's edge */
 .trio-board {
@@ -103,8 +122,10 @@
 @keyframes trio-up { from { transform: translate(-50%, -20%); opacity: 0; } 18% { opacity: 1; } to { transform: translate(-50%, -100%); } }
 
 /* a low screen: the gaps give their room to the board */
-@media (max-height: 600px) {
+@media (max-height: 640px) {
     .trio { --rows: 6px; }
+    .trio-field { margin-top: 0; }
+    .trio-board::before { --over: 0.04; } /* the wall begins with its first row of niches */
 }
 @media (max-height: 500px) {
     .game .trio { --rows: 4px; }
@@ -128,4 +149,5 @@
     }
     .trio-ask { font-size: 17px; }
     .trio-rule { min-height: 0; }
+    .trio-dots { box-sizing: border-box; padding-right: 14px; } /* the wall reaches over the edge of its half */
 }

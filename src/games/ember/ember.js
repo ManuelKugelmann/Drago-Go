@@ -18,13 +18,13 @@ import { createPainter } from './gl.js';
 import { createPlainPainter } from './flat.js';
 import { MOST_SPARKS, burst, createScene, strew, tintsFor } from './scene.js';
 import { ACROSS, CELL, SHAPE, drawSprites } from './sprites.js';
-import { paintValley } from './valley.js';
+import { paintLand } from './around.js';
 
 export const options = { ownDragon: true };
 
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
-const VALLEY_RATIO = 1.5; // the painted valley is soft anyway
+const VALLEY_RATIO = 1.5, WIDE = 960; // the painted valley is soft anyway; a window wider than so many px gets its land at 1
 const ASK_HIGH = 66, ASK_LOW = 50; // px kept free for the task, on a low window, see ember.css
 const LOW_WINDOW = '(min-width: 560px) and (max-height: 480px)'; // a phone held sideways: the same words as in ember.css
 const FADED = 44; // px at both sides where the picture fades out on a wide window, see ember.css
@@ -47,6 +47,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         <span class="ember-hand" aria-hidden="true" hidden></span>
         <p class="ember-lamps" aria-hidden="true">${'<i></i>'.repeat(ASKED)}</p>`;
     stage.append(root);
+    const game = root.closest('.game');
     const $ = (selector) => root.querySelector(selector);
     const ask = $('.ember-ask'), gates = [...root.querySelectorAll('.ember-gate')], lamps = [...root.querySelectorAll('.ember-lamps i')], gift = $('.ember-gift'), hand = $('.ember-hand');
     const power = $('.ember-power'), word = $('.ember-word');
@@ -58,7 +59,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
     const sheet = drawSprites(SPARK_SHAPES[friend.category] ?? 'star'), tints = tintsFor(CATEGORIES[friend.category]?.color ?? '#ffcf66');
     root.style.setProperty('--ember', CATEGORIES[friend.category]?.color ?? '#ffcf66');
     const dragon = placeDragon($('.ember-dragon'), friend);
-    let canvas = $('.ember-view'), painter = null, layout = null, valley = null, ending = 0, cloudCaught = false, clouds = 0, tiredSaid = 0;
+    let canvas = $('.ember-view'), painter = null, layout = null, valley = null, around = null, across = 0, ending = 0, cloudCaught = false, clouds = 0, tiredSaid = 0;
     const gifts = {};
     let readySaid = 0, powerSaid = 0, shownPower = null, shownFill = -1, askHigh = ASK_HIGH;
     if (mine) {
@@ -102,12 +103,21 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
 
     const ratio = () => Math.min(window.devicePixelRatio || 1, RATIOS[pace.level]);
     function hangValley() {
-        valley = paintValley(layout, VALLEY_RATIO);
+        const land = paintLand(layout, across > WIDE ? 1 : VALLEY_RATIO, across);
+        valley = land.valley;
+        around?.remove();
+        around = land.around;
+        if (around) {
+            around.className = 'ember-around';
+            root.before(around); // under the valley, which fades into it
+        }
         painter.resize(layout, ratio(), valley);
     }
     function resize() {
         const { clientWidth: width, clientHeight: height } = root;
-        if (!width || (layout?.width === width && layout.height === height)) return;
+        const wide = game.clientWidth;
+        if (!width || (layout?.width === width && layout.height === height && across === wide)) return;
+        across = wide;
         const top = stage.getBoundingClientRect().top - root.getBoundingClientRect().top;
         askHigh = matchMedia(LOW_WINDOW).matches ? ASK_LOW : ASK_HIGH;
         layout = layoutOf(width, height, top + askHigh, getComputedStyle(root).maskImage === 'none' ? 0 : FADED);
@@ -309,6 +319,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
     power.addEventListener('click', tapPower); // the same; after a finger's tap there is nothing left to set off
     const sizes = new ResizeObserver(resize);
     sizes.observe(root);
+    sizes.observe(game); // the valley keeps its width while a wide window changes
     resize();
     canvas.focus({ preventScroll: true });
     say(memory.played ? EMBER_TEXT.goal : EMBER_TEXT.start);

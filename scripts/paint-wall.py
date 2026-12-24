@@ -14,6 +14,7 @@ from scipy import ndimage
 OUT = Path(__file__).resolve().parent.parent / 'public' / 'art' / 'boards'
 patches = import_module('paint-stones').patches
 CELL, N, LEFT, TOP, WIDE, HIGH = 136, 6, 0.3, 0.8, 6.6, 7.2
+DUSK = np.array([[0.699, 0.351, -0.065], [0.087, 0.738, 0.089], [0.195, 0.083, 0.575]], np.float32)  # the light of the evening it stands in
 SAND, INK = np.array([198, 172, 132], np.float32), np.array([66, 44, 30], np.float32)
 
 
@@ -66,6 +67,7 @@ def wall():
     alpha = np.clip(np.maximum(inside, box(x, y, 0.04, TOP - 0.1, WIDE - 0.04, HIGH - 0.06, 0.03)) * CELL * 0.7 + 0.8, 0, 1)
     rim = np.asarray(Image.fromarray(np.uint8(alpha * 255)).filter(ImageFilter.MinFilter(7)).filter(ImageFilter.GaussianBlur(0.8)), np.float32)[..., None] / 255
     paint = INK * (1 - rim) + paint * rim
+    paint = np.clip(paint, 0, 255) @ DUSK.T
     return Image.fromarray(np.dstack([np.clip(paint, 0, 255), alpha * 255]).astype(np.uint8))
 
 

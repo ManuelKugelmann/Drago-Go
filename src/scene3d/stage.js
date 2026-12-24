@@ -38,16 +38,20 @@ void main() {
 }`;
 
 const SHEET_VERTEX = `
-attribute vec2 a_corner;
+attribute vec2 a_corner; // x: from the left edge to the right one; y: 0 its lower edge, 0.5 the line of its feet, 1 its upper edge
 uniform mat4 u_matrix;
 uniform vec3 u_at, u_right;
 uniform vec3 u_size; // width, height, share of the height that hangs below the feet
+uniform vec4 u_lies; // where the eye is; and 1: the part under its feet lies level before them
 varying vec2 v_uv;
 varying vec3 v_at;
 void main() {
-    vec3 place = u_at + u_right * a_corner.x * u_size.x + vec3(0.0, 1.0, 0.0) * (a_corner.y - u_size.z) * u_size.y;
+    float up = a_corner.y < 0.25 ? 0.0 : a_corner.y < 0.75 ? u_size.z : 1.0;
+    vec3 place = u_at + u_right * a_corner.x * u_size.x + vec3(0.0, 1.0, 0.0) * (up - u_size.z) * u_size.y;
+    // Seen in the same spot, but a little over what the thing stands on instead of in it: that does not cover its shadow and its toes.
+    if (u_lies.w > 0.5 && a_corner.y < 0.25 && u_size.z > 0.0) place = u_lies.xyz + (place - u_lies.xyz) * (u_lies.y - u_at.y - 0.03) / (u_lies.y - place.y);
     gl_Position = u_matrix * vec4(place, 1.0);
-    v_uv = vec2(a_corner.x + 0.5, 1.0 - a_corner.y);
+    v_uv = vec2(a_corner.x + 0.5, 1.0 - up);
     v_at = place;
 }`;
 
@@ -228,6 +232,7 @@ const LONGEST_MS = 4000; // a patient stage waits no longer for its programs wit
  *                                    light: its own light instead of the one that lies on everything;
  *                                    shared: many sheets show this picture and it never changes;
  *                                    over: nothing painted ever covers it, it is what the child reaches for;
+ *                                    lies: it stands on a mesh that covers sheets (`front`): the part under its feet lies level on that, not in it;
  *                                    form: light falls on it, 'round' or a picture of which way its spots face (blown.js), 'tint': only the colours of the
  *                                    place come over it, none: it stays as it is; outside: snow may lie on it
  *   repaint(key)                     the picture of a sheet has changed (a live canvas)
@@ -248,7 +253,7 @@ export function createStage(canvas, { patient = false } = {}) {
     const waiting = []; // { made, picture, small }
     const corners = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, corners);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, 0, 0.5, 0, -0.5, 1, 0.5, 1]), gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, 0, 0.5, 0, -0.5, 0.5, 0.5, 0.5, -0.5, 1, 0.5, 1]), gl.STATIC_DRAW);
     const surfaces = new Map(), panels = new Map(), meshes = new Map(), sheets = new Map(), textures = new Map();
     const textureOf = (picture) => textures.get(picture) ?? textures.set(picture, texture(picture)).get(picture); // one per picture, however many panels and surfaces show it
     let view = null, light = PLAIN, air = { color: [1, 1, 1], reach: [1e6, 1e7] }, forms = null, around = EVEN, lamps = [], pulse = 1, white = 0;
@@ -395,6 +400,7 @@ export function createStage(canvas, { patient = false } = {}) {
             if (one.over || (one.onTop && !front)) gl.disable(gl.DEPTH_TEST); else gl.enable(gl.DEPTH_TEST);
             gl.uniform3f(sheetProgram.uniform('u_at'), ...one.at);
             gl.uniform3f(sheetProgram.uniform('u_size'), one.width, one.height, one.below);
+            gl.uniform4f(sheetProgram.uniform('u_lies'), ...view.eye, one.lies ? 1 : 0);
             gl.uniform4f(sheetProgram.uniform('u_haze'), ...one.haze);
             gl.uniform1f(sheetProgram.uniform('u_glow'), one.glow);
             gl.uniform3f(sheetProgram.uniform('u_foot'), one.foot / one.height, one.width * (one.tufts ? 34 : 9), one.tufts ? 0.35 : 0.7);
@@ -406,7 +412,7 @@ export function createStage(canvas, { patient = false } = {}) {
             gl.uniform1f(sheetProgram.uniform('u_side'), Math.sign(one.width));
             if (one.shape && formed) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, one.shape); gl.activeTexture(gl.TEXTURE0); }
             gl.bindTexture(gl.TEXTURE_2D, one.texture);
-            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 6);
         }
         gl.depthMask(true);
     }
@@ -449,11 +455,11 @@ export function createStage(canvas, { patient = false } = {}) {
         },
         move(key, at) { const one = meshes.get(key); if (one) one.at = at; },
         air(color, near, far) { air = { color, reach: [near, far] }; },
-        sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0, foot = 0, tufts = false, light: own = null, shared = false, form = null, over = false, outside = false }) {
+        sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0, foot = 0, tufts = false, light: own = null, shared = false, form = null, over = false, outside = false, lies = false }) {
             const known = sheets.get(key);
             const made = shared ? sharedOf(picture) : known?.picture === picture ? known.texture : texture(picture);
             if (known && known.texture !== made && !known.shared) { notWaiting(known.texture); gl.deleteTexture(known.texture); }
-            sheets.set(key, { at, width, height, below, picture, onTop, always, haze, glow, foot, tufts, light: own && lightFrom(own), shared, over, outside, form, shape: form && !NO_PICTURE.includes(form) ? textureOf(form) : null, texture: made });
+            sheets.set(key, { at, width, height, below, picture, onTop, always, haze, glow, foot, tufts, light: own && lightFrom(own), shared, over, outside, lies, form, shape: form && !NO_PICTURE.includes(form) ? textureOf(form) : null, texture: made });
         },
         remove(key) {
             const one = sheets.get(key);
