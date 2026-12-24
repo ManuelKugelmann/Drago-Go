@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { CLOSE, INSIDE, cameraOn, dragonOn, facingAt } from '../src/base/world/flight.js';
 import { flightIn } from '../src/base/world/framing.js';
 import { bowOf, dragonBody, homesIn, restingAt, roomOnWay, thingsIn } from '../src/base/world/room.js';
-import { TALL, depthIn } from '../src/base/world/spots.js';
+import { TALL, depthIn, reach } from '../src/base/world/spots.js';
 import { ROOMS } from '../src/data/base.js';
 import { WORLDS } from '../src/data/worlds.js';
 import { extentsOf } from '../src/dragons/extents.js';
@@ -27,6 +27,14 @@ test('the camera flies through the opening, stops where all of the cavern is in 
         assert.ok(flight.outside.eye[2] > frame.z && flight.close.eye[2] < frame.z);
         let last = Infinity;
         for (const at of steps(0, CLOSE)) { const z = cameraOn(flight, at).eye[2]; assert.ok(z <= last); last = z; }
+    }
+});
+
+test('a phone tilted all the way never shows where the painted ground ends', () => {
+    for (const { id, world } of ALL) for (const aspect of WINDOWS) {
+        const { eye, horizon } = world.picture, flight = flightIn(world, aspect), edge = [0, 0, eye[2] - eye[1] / ((1 - horizon) * reach(world.picture))];
+        const seen = (sway) => { const { fov, ...one } = cameraOn(flight, INSIDE, sway); return project(camera({ ...one, fovY: (fov * Math.PI) / 180, aspect }), edge).y; };
+        for (const sway of [[0, -1], [1, -1], [-1, -0.5], [0, 1]]) assert.ok(seen(sway) <= seen([0, 0]) + 0.004, `${id} ${aspect.toFixed(2)} ${sway}: ${seen(sway).toFixed(3)}, at rest ${seen([0, 0]).toFixed(3)}`);
     }
 });
 

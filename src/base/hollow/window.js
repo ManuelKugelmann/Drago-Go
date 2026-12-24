@@ -5,7 +5,7 @@ import { HOLLOW } from '../../data/hollow.js';
 const LOW = 480; // px: a window lower than this has little room for the ledge
 const LEDGE = { low: 66, high: 104 }, UNDER = 22; // px that the ledge in front takes, and how far the picture goes on behind it
 const LEAST = 48; // px: what can be tapped
-const SIDES = 26; // units at either side that are never seen: the eye moves a little, and what lies far back moves with it
+const SIDES = 28, ABOVE = 9; // units at either side and at the upper edge that are never seen: the eye moves a little, and what lies far back moves with it
 const MOST = 5, BY_HAND = 2.2; // nearer than this the painted rock is only a blur; so near one comes by hand
 const DRAGON = 140, PLANT = 85; // units: before a large opening a dragon is no higher than this; what grows there is measured by half an opening, but no wider one
 const START = [0.47, 1]; // shares of the picture: where one comes in
@@ -24,7 +24,7 @@ const flat = ([x, y, z]) => { const share = HOLLOW.away / (HOLLOW.away - z); ret
  */
 export function hollowOn(width, height) {
     const front = height < LOW ? LEDGE.low : LEDGE.high, high = height - front + UNDER, [wide, whole] = HOLLOW.unit;
-    const unit = Math.max(width / (wide - 2 * SIDES), high / whole), middle = [width / 2, high / 2];
+    const unit = Math.max(width / (wide - 2 * SIDES), high / (whole - ABOVE)), middle = [width / 2, high / 2];
     const doors = Object.fromEntries(Object.entries(HOLLOW.doors).map(([id, door]) => {
         const { box: [left, top, right, bottom], at } = door;
         const px = (u, v) => [middle[0] + (u - 0.5) * wide * unit, middle[1] + (v - 0.5) * whole * unit];
@@ -49,9 +49,9 @@ export function doorAt(doors, x, y, reach = 0) {
 
 /** The camera as near to the one asked for as the picture allows: it never ends inside the window. seen: of hollowOn(). */
 export function within({ unit, middle, front }, { x, y, zoom }, width, height) {
-    const near = Math.min(BY_HAND, Math.max(1, zoom)), [w, h] = [(HOLLOW.unit[0] / 2 - SIDES) * unit, (HOLLOW.unit[1] / 2) * unit], half = width / 2 / near;
+    const near = Math.min(BY_HAND, Math.max(1, zoom)), [w, h, spare] = [(HOLLOW.unit[0] / 2 - SIDES) * unit, (HOLLOW.unit[1] / 2) * unit, ABOVE * unit], half = width / 2 / near;
     const above = height / 2 / near, below = (height / 2 - front + UNDER) / near; // the ledge covers the lowest part of the window
-    return { x: Math.min(middle[0] + w - half, Math.max(middle[0] - w + half, x)), y: Math.min(middle[1] + h - below, Math.max(middle[1] - h + above, y)), zoom: near };
+    return { x: Math.min(middle[0] + w - half, Math.max(middle[0] - w + half, x)), y: Math.min(middle[1] + h - below, Math.max(middle[1] - h + spare + above, y)), zoom: near };
 }
 /** Where one comes in: the whole height or width of the cavern, seen from its foot. */
 export const firstLook = (seen, width, height) => within(seen, { x: seen.middle[0] + (START[0] - 0.5) * HOLLOW.unit[0] * seen.unit, y: seen.middle[1] + (START[1] - 0.5) * HOLLOW.unit[1] * seen.unit, zoom: 1 }, width, height);

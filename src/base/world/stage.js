@@ -175,7 +175,7 @@ export async function createWorldStage(canvas, world, arrival) {
 
     const props = createProps(stage, canvas, () => FROM_ABOVE);
     const flights = new Map(); // by the shape of the window
-    const cameraAt = (at, sway = 0) => {
+    const cameraAt = (at, sway) => {
         const aspect = canvas.width / canvas.height, { eye, target, fov } = cameraOn(flights.get(aspect) ?? flights.set(aspect, flightIn(world, aspect)).get(aspect), at, sway);
         return camera({ eye, target, fovY: (fov * Math.PI) / 180, aspect });
     };
@@ -200,7 +200,7 @@ export async function createWorldStage(canvas, world, arrival) {
         },
         /** An upright picture of the caller's own in this world (scene3d/stage.js, sheet), painted anew before every drawing. */
         put(key, sheet) { stage.sheet(key, sheet); stage.repaint(key); },
-        draw(at, sway = 0, { sun: strength = 1, seconds = 0, now = performance.now(), glows = [] } = {}) {
+        draw(at, sway, { sun: strength = 1, seconds = 0, now = performance.now(), glows = [] } = {}) {
             shine(strength, seconds);
             onScreen.fit();
             deep?.hang(stage, canvas.width / canvas.height);

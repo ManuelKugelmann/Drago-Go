@@ -142,7 +142,8 @@
     border-image: url(/art/kit/board.webp) 60 fill / 17px / 1px;
     border-radius: 12px;
     background: #d7a468 padding-box;
-    font-size: 18px;
+    font-size: clamp(14px, 4.9vw, 18px);
+    line-height: 1.25;
     font-weight: 700;
     text-align: center;
 }

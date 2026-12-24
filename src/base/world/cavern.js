@@ -4,6 +4,7 @@ import './world.css';
 import { calm } from '../../calm.js';
 import { expectLive } from '../../dragons/canvas.js';
 import { createPacer } from '../../games/pace.js';
+import { createLean } from '../../encounter/lean.js';
 import { createLoop } from '../../loop.js';
 import { stepDown, stepsSoon } from '../../scene3d/fitted.js';
 import { createPace } from '../../scene3d/pace.js';
@@ -53,7 +54,7 @@ export async function openCavern({ host, world, name, time = 'day', near = null,
 
     const homes = createHomes({ node, stage, world, onPick, onThing });
     let sun = SUN[time], at = 0, goal = INSIDE, last = performance.now(), paused = false, arrived = null, partner = null, guest = null, facing = 'right';
-    const pacer = createPacer(), pace = createPace(), noteGap = watchSpeed('visit');
+    const pacer = createPacer(), pace = createPace(), lean = createLean(), noteGap = watchSpeed('visit');
     // the page's own things show only where the camera rests
     const settle = () => {
         node.classList.toggle('world-inside', at === INSIDE);
@@ -77,7 +78,7 @@ export async function openCavern({ host, world, name, time = 'day', near = null,
             if (looks !== facing) { facing = looks; partner.set({ facing }); }
             partner.paint();
         }
-        stage.draw(at, calm() ? 0 : Math.sin((now / 1000 / SWAY_SECONDS) * Math.PI * 2), { sun, seconds: calm() ? 0 : now / 1000, glows: partner?.glows() ?? [] });
+        stage.draw(at, calm() ? [0, 0] : [lean.at(seconds) + 0.3 * Math.sin((now / 1000 / SWAY_SECONDS) * Math.PI * 2), lean.up()], { sun, seconds: calm() ? 0 : now / 1000, glows: partner?.glows() ?? [] });
         const lights = partner ? stage.lights() : [];
         if (lights.length) partner.set({ lights });
         if (flies && at === goal) { settle(); arrived?.(); arrived = null; }
@@ -94,7 +95,7 @@ export async function openCavern({ host, world, name, time = 'day', near = null,
         loop.wake();
         return arrival();
     };
-    const resized = new ResizeObserver(() => { if (at === goal) { stage.draw(at, 0, { sun }); settle(); } });
+    const resized = new ResizeObserver(() => { if (at === goal) { stage.draw(at, [0, 0], { sun }); settle(); } });
     resized.observe(node);
     out.addEventListener('click', onLeave);
     canvas.addEventListener('click', () => { if (partner) onLeave(); });
@@ -105,6 +106,7 @@ export async function openCavern({ host, world, name, time = 'day', near = null,
         if (dropped) return;
         dropped = true;
         loop.stop();
+        lean.stop();
         resized.disconnect();
         partner?.drop();
         stage.leave();

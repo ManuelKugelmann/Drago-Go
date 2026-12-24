@@ -19,7 +19,7 @@ import { asideOf, doorAt, firstLook, gripped, hollowOn, pointAt, within } from '
 const SEEN = 3; // so many dragons are seen before an opening
 const SHARP = 160; // px: a small dragon is painted no larger
 const GAP = 83; // ms from picture to picture: it moves on twos, as a drawn film does
-const ASIDE = 12, PANNED = 24; // units the eye moves to a side when the phone is tilted, and at the edge of the picture: near rock passes what lies behind it
+const ASIDE = 24, ABOVE = 14, PANNED = 22; // units the eye moves to a side and up when the phone is tilted, and to a side at the edge of the picture: near rock passes what lies behind it
 const SWAY = 3, SWAY_SECONDS = 16;
 
 /**
@@ -59,7 +59,7 @@ export function createHollow({ host, optionsOf, onOpen }) {
         const from = camera ?? look, state = `${size()}/${from.x}/${from.y}/${from.zoom}/${turn}`;
         if (still && !anew && state === drawn) return moves ? 0 : 400; // nothing has changed
         drawn = state;
-        scene.draw({ camera: from, aside: [asideOf(now, from) * PANNED + moved * ASIDE + sway, 0], seconds: at / 1000, still });
+        scene.draw({ camera: from, aside: [asideOf(now, from) * PANNED + moved * ASIDE + sway, still ? 0 : lean.up() * ABOVE], seconds: at / 1000, still });
         return moves ? 0 : GAP;
     }, () => resting || document.hidden);
 

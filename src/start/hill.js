@@ -16,7 +16,7 @@ import { EYE, distanceAt, shiftOf, windowOn } from './window.js';
 
 const GAP = 30; // ms from picture to picture at least: it moves slowly
 const ON_PURPOSE = 0.8; // a screen with 72 or 75 pictures a second shows every third one then, 42 ms apart: the judge of slow devices is told less
-const LEAN = 0.06, SWAY = 0.02, SWAY_SECONDS = 14; // how far the eye moves to a side, as a share of what the screen shows
+const LEAN = 0.08, RISE = 0.05, SWAY = 0.02, SWAY_SECONDS = 14; // how far the eye moves to a side (and up), as a share of what the screen shows
 const WIDEST = 2.6; // a wider window does not make the eye move farther, world units
 const SIDES = 0.25; // so much of the painting goes on past its edges
 
@@ -70,16 +70,16 @@ export async function createHill(screen, { art, top, dragon, things }) {
         if (seconds === null) return undefined;
         begun ||= now;
         const { window, unit } = hung, wide = Math.min(WIDEST, window.right - window.left);
-        const aside = wide * (LEAN * lean.at(seconds) + SWAY * Math.sin(((now - begun) / 1000 / SWAY_SECONDS) * Math.PI * 2));
-        if (drawnFor !== null && Math.abs(aside - drawnFor) < unit * 0.2) { before = null; return GAP; } // less than anybody sees
+        const aside = wide * (LEAN * lean.at(seconds) + SWAY * Math.sin(((now - begun) / 1000 / SWAY_SECONDS) * Math.PI * 2)), above = wide * RISE * lean.up();
+        if (drawnFor !== null && Math.hypot(aside - drawnFor[0], above - drawnFor[1]) < unit * 0.2) { before = null; return GAP; } // less than anybody sees
         // only from picture to picture; what is found out here says nothing about the scenes, so their step of detail stays
         if (before !== null && pace.add((now - before) * ON_PURPOSE)) return leave();
         before = now;
-        drawnFor = aside;
+        drawnFor = [aside, above];
         size.fit();
-        stage.look(windowCamera({ eye: [aside, EYE[1], EYE[2]], window, near: 0.1, far: 100 }));
+        stage.look(windowCamera({ eye: [aside, EYE[1] + above, EYE[2]], window, near: 0.1, far: 100 }));
         stage.draw();
-        for (const { one, distance } of stands) one.style.translate = `${(shiftOf(aside, distance) / unit).toFixed(2)}px 0`; // with the ground under its feet
+        for (const { one, distance } of stands) one.style.translate = `${(shiftOf(aside, distance) / unit).toFixed(2)}px ${(-shiftOf(above, distance) / unit).toFixed(2)}px`; // with the ground under its feet
         return GAP;
     }, () => canvas.isConnected && (!hung || resting || document.hidden || topScreenLately()));
 
