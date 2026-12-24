@@ -210,7 +210,7 @@
     .game-strips:has(.dig) { --head-high: 84px; grid-template-columns: minmax(0, 300px) minmax(0, 420px); grid-template-rows: var(--head-high) minmax(max-content, 1fr) max-content; justify-content: center; }
     .game-strips .dig-rack h4 { margin-top: 0; } /* so the boards of all three places fit a small phone */
     .game-strips .dig-shelf { display: contents; }
-    .game-strips .dig-shelf .dig-tag { grid-area: 1 / 2; height: var(--head-high); margin: 0; }
+    .game-strips .dig-shelf .dig-tag { grid-area: 1 / 2; height: var(--head-high); margin: 0; align-content: center; } /* the words beside the hole for the thread */
     .game-strips .dig-rack { grid-area: 2 / 1 / 3 / -1; align-self: center; justify-self: stretch; }
     .game-strips .dig-boards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 14px; }
     .game-strips .dig-rack ul { grid-template-columns: repeat(3, 1fr); }
