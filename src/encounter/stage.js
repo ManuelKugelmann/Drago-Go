@@ -26,7 +26,7 @@ import { letGo, sizeOf, unpacked } from '../unpacked.js';
 
 const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas, and how much of its height the dragon fills
 const RESIZE_SECONDS = 0.4;
-const PEEP = { seconds: 3.4, deep: 0.55 }; // how it bobs up and down behind something, world units
+const PEEP = { seconds: 3.4, deep: 0.55, wider: 0.35 }; // how it ducks behind something and comes up again: so far its head goes down (world units), and so much of what it loses in height it gains in width
 const BEHIND = 0.3, ASIDE = 0.35; // where it hides, seen from the thing
 const WIDEST = 5; // a wider window does not make the eye move farther, world units
 const RUNS_OUT = 0.09; // of its height: so far up a bush or a rock runs out into the ground it stands in
@@ -120,7 +120,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     const props = createProps(stage, canvas, () => light.sun);
     const lean = createLean(), pace = createPace(), noteGap = watchSpeed('meet'), size = fitted(canvas);
     let leant = 0, lamps = [], dragon = null, below = 0.09, facing = 'right';
-    let at = spots.front, walk = null, peeps = false, peepsSince = 0;
+    let at = spots.front, walk = null, peeps = false, peepsSince = 0, ducks = 0; // ducks: how much lower it is right now, as a share of its height
     let shown = frame, change = null, drawnAt = 0, rested = false, drawn = null; // drawn: how it stood in the last picture of the scene
     placeCards(frame.window);
 
@@ -132,9 +132,9 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             at = hopAt(walk.from, walk.to, t);
             if (t === 1) settled();
         }
-        // (on a stone it stands and looks: there is nothing to duck behind, and it cannot sink into what it stands on)
-        const bob = peeps && !walk && !calm() && !standsAt(slabs, at[0], at[2]) ? ((Math.cos(((now - peepsSince) / 1000 / PEEP.seconds) * Math.PI * 2) + 1) / 2) * PEEP.deep : 0;
-        return stood([at[0], at[1] - bob, at[2]]);
+        // It ducks on its feet: its picture gets lower and a little wider. (Sunk into the ground, its feet showed under what it hides behind.)
+        ducks = peeps && !walk && !calm() ? ((Math.cos(((now - peepsSince) / 1000 / PEEP.seconds) * Math.PI * 2) + 1) / 2) * (PEEP.deep / TALL) : 0;
+        return stood(at);
     }
 
     function leave() {
@@ -201,8 +201,8 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             size.fit();
             leant = lean.at(Math.min(0.1, gap / 1000));
             const spot = moveDragon(now), live = dragon?.(), plain = bare(); // the drawn dragon may have taken the painted one's place
-            const was = drawn, stands = { leant, wide: canvas.width, tall: canvas.height, plain, live, below, x: spot[0], y: spot[1], z: spot[2] };
-            if (!was || Math.abs(was.leant - leant) > STILL_LEAN || ['wide', 'tall', 'plain', 'live', 'below', 'x', 'y', 'z'].some((key) => was[key] !== stands[key])) moves = true;
+            const was = drawn, stands = { leant, wide: canvas.width, tall: canvas.height, plain, live, below, x: spot[0], y: spot[1], z: spot[2], ducks };
+            if (!was || Math.abs(was.leant - leant) > STILL_LEAN || ['wide', 'tall', 'plain', 'live', 'below', 'x', 'y', 'z', 'ducks'].some((key) => was[key] !== stands[key])) moves = true;
             const hops = props.draw(now);
             rested = !moves; // a picture that was waited for on purpose says nothing about how fast the device is
             if (!moves && !hops && !fresh) return REST_MS; // the picture on the screen is still right
@@ -211,7 +211,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             const view = windowCamera({ eye: [plain ? 0 : aside, up, back], window: shown.window, near: 0.1, far: 100 });
             if (live?.width) {
                 const tall = TALL / FIGURE;
-                stage.sheet('dragon', { at: spot, width: tall * LIVE_ASPECT, height: tall, below, picture: live, onTop: true, always: true, lies: standsAt(slabs, spot[0], spot[2]) > 0, light: (plain ? LIGHTS.day : light).dragon, form: 'tint' });
+                stage.sheet('dragon', { at: spot, width: tall * LIVE_ASPECT * (1 + ducks * PEEP.wider), height: tall * (1 - ducks), below, picture: live, onTop: true, always: true, lies: standsAt(slabs, spot[0], spot[2]) > 0, light: (plain ? LIGHTS.day : light).dragon, form: 'tint' });
                 if (fresh || was?.live !== live) stage.repaint('dragon'); // the picture goes to the graphics card only when it is a new one
             }
             const embers = breathing(place.glows, now, calm());
