@@ -8,7 +8,7 @@ import { placesOf } from '../shape.js';
 import { axisOf, shaped } from '../wings.js';
 import { depthAt, poseOf, wingPoint } from './pose.js';
 import { headAt } from './light.js';
-import { follows, inRow, moved } from './skin.js';
+import { followOf, follows, inRow, moved } from './skin.js';
 import { form } from './relief.js';
 import { mark } from './marks.js';
 import { clean, drawer, dress, FOOT, openJaw, paintNet, textureOf } from './tool.js';
@@ -137,8 +137,9 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     const dressed = (behind, atTail = false) => {
         const all = worn.filter((one) => one.tail === atTail && one.behind === behind);
         for (const one of all) {
-            const at = inRow(one.points, ([x, y]) => {
-                const deep = atTail ? 0 : depthAt([x, y], rig.face), spot = swell(moved(atTail ? pose.body.at(-1) : pose.head, [x + pose.face[0] * deep, y + pose.face[1] * deep]), places), [px, py] = warp ? warp(spot) : spot;
+            if (one.roots) one.follow ??= followOf(one.roots, rig.parts.body); // it grows along the back and bends with it
+            const at = inRow(one.points, ([x, y], i) => {
+                const deep = atTail ? 0 : depthAt([x, y], rig.face), spot = swell(one.follow ? follows([x, y], one.follow[i], pose.body) : moved(atTail ? pose.body.at(-1) : pose.head, [x + pose.face[0] * deep, y + pose.face[1] * deep]), places), [px, py] = warp ? warp(spot) : spot;
                 reached(py);
                 return [px - middleX, py - bottom];
             });
@@ -146,6 +147,7 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
         }
         if (all.length) begin();
     };
+    dressed(true, true);
     const other = frame.ahead ? ahead : null; // another head than the painted one
     if (!other) {
         dressed(true);
