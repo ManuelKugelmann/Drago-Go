@@ -1,0 +1,26 @@
+// How much room a dragon takes, for whoever places it in a world. Pure. Measured on the painted dragons of all kinds (the larger
+// ones of each pose), good to a tenth. Everything in heights of a grown dragon of its kind; the origin is the point on the ground between its feet.
+
+const AGES = [0, 0.35, 0.65, 1];
+// ahead: from there to the snout, behind: to the tail tip, tall: to the top of the head; one number for each of these ages.
+// wide: over its wings as it stands (they are never quite folded). In the air ahead and behind are along the flight.
+const POSES = {
+    stand: { ahead: [0.36, 0.43, 0.41, 0.39], behind: [0.33, 0.4, 0.41, 0.41], tall: [0.69, 0.86, 0.97, 1.04], wide: [0.73, 0.92, 0.92, 0.93] },
+    sit: { ahead: [0.34, 0.4, 0.39, 0.38], behind: [0.31, 0.39, 0.39, 0.39], tall: [0.62, 0.75, 0.77, 0.76], wide: [0.73, 0.92, 0.92, 0.93] },
+    lie: { ahead: [0.47, 0.56, 0.54, 0.51], behind: [0.42, 0.53, 0.53, 0.53], tall: [0.4, 0.47, 0.48, 0.47], wide: [0.73, 0.92, 0.92, 0.93] },
+    fly: { ahead: [0.49, 0.59, 0.59, 0.58], behind: [0.59, 0.74, 0.74, 0.75], tall: [0.63, 0.81, 0.88, 0.91], wide: [0.85, 1.07, 1.08, 1.09] },
+};
+const RUMP = [0.4, 0.38, 0.36, 0.35]; // its body without the wings, seen from the front
+/** How far a leap takes it off the ground: when it cheers, and at the most (it pounces). */
+export const LEAPS = { cheer: 0.08, most: 0.15 };
+
+const at = (values, growth) => {
+    const next = Math.max(1, AGES.findIndex((age) => age >= growth)), share = (growth - AGES[next - 1]) / (AGES[next] - AGES[next - 1]);
+    return values[next - 1] + share * (values[next] - values[next - 1]);
+};
+
+/** growth: 0..1, pose: 'stand', 'sit', 'lie' or 'fly' -> { ahead, behind, long, wide, rump, tall } */
+export function extentsOf(growth = 1, pose = 'stand') {
+    const age = Math.min(1, Math.max(0, growth)), all = POSES[pose], ahead = at(all.ahead, age), behind = at(all.behind, age);
+    return { ahead, behind, long: ahead + behind, wide: at(all.wide, age), rump: at(RUMP, age), tall: at(all.tall, age) };
+}

@@ -7,7 +7,7 @@ const ASIDE = { guardian: { size: 0.62, dx: -0.27 } }; // done with, it stands s
 
 /**
  * view: what things.js knows about the thing (done, steps, theme, needs, placed, wanted).
- * -> { image, size, dx: shift to the side in tiles, lies: it lies flat round the middle of its tile, so many tiles wide } or null when the thing is drawn in code.
+ * -> { image, size, dx: shift to the side in tiles, lies: it lies flat round the middle of its tile, so many tiles wide, under: the picture that still shows round it } or null when the thing is drawn in code.
  */
 export function thingPicture(kind, view, art) {
     if (!art?.size) return null;
@@ -15,7 +15,7 @@ export function thingPicture(kind, view, art) {
         const own = THING_ART.power[view.needs];
         if (own) {
             const image = art.get(view.done ? own.open : own.closed);
-            return image ? { image, size: 1, dx: 0, ...(view.needs === 'sky' && { lies: view.done ? 1.25 : 1.1 }) } : null;
+            return image ? { image, size: 1, dx: 0, ...(view.needs === 'sky' && { lies: view.done ? 1.02 : 1.2, under: view.done ? art.get(own.closed) : null }) } : null;
         }
         // every other spot is a rock in the way; moved aside it lies smaller
         const image = art.get(THING_ART.boulder.closed);
