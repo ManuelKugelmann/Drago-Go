@@ -1,4 +1,5 @@
 // Draws what a bridge is made of: planks, struts that turn from wood to red under load, and the joints. In CSS px.
+import { lineTone } from '../line-tone.js';
 import { GOLD, INK, STRAIN, TIMBER } from './themes.js';
 
 const TAU = Math.PI * 2;
@@ -24,8 +25,8 @@ export function drawStrut(ctx, ax, ay, bx, by, thick, bow, load) {
     ctx.lineCap = 'round';
     curve(ctx, ax, ay, bx, by, bow);
     if (load > 0.72) { ctx.strokeStyle = `rgb(255 120 70 / ${(load - 0.72) * 1.6})`; ctx.lineWidth = thick + 13; ctx.stroke(); }
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = thick + 4;
+    ctx.strokeStyle = TIMBER.line;
+    ctx.lineWidth = thick + 2.8;
     ctx.stroke();
     ctx.strokeStyle = colours.main;
     ctx.lineWidth = thick;
@@ -56,8 +57,8 @@ export function drawPlank(ctx, ax, ay, bx, by, thick, sag, load, boards) {
     ctx.lineCap = 'butt';
     ctx.lineJoin = 'round';
     curve(ctx, ax, ay, bx, by, sag, thick / 2);
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = thick + 4;
+    ctx.strokeStyle = TIMBER.line;
+    ctx.lineWidth = thick + 2.8;
     ctx.stroke();
     ctx.strokeStyle = colours.main;
     ctx.lineWidth = thick;
@@ -93,8 +94,8 @@ export function drawTag(ctx, text, x, y, size = 15) {
     ctx.textBaseline = 'middle';
     const half = ctx.measureText(text).width / 2 + 7;
     ctx.fillStyle = TIMBER.tag;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = TIMBER.line;
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.roundRect(x - half, y - size * 0.72, half * 2, size * 1.44, 7);
     ctx.fill();
@@ -103,13 +104,13 @@ export function drawTag(ctx, text, x, y, size = 15) {
     ctx.fillText(text, x, y + 0.5);
 }
 
-function disc(ctx, x, y, radius, fill, line = 2.2) {
+function disc(ctx, x, y, radius, fill, line = 1.6) {
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, TAU);
     ctx.fillStyle = fill;
     ctx.fill();
     ctx.lineWidth = line;
-    ctx.strokeStyle = INK;
+    ctx.strokeStyle = lineTone(fill);
     ctx.stroke();
 }
 
@@ -151,7 +152,7 @@ export function drawJoint(ctx, kind, x, y, { bare = false, time = 0 } = {}) {
         return;
     }
     disc(ctx, x, y, 10, '#8d97a0');
-    disc(ctx, x, y, 5.2, '#4b535c', 1.6);
+    disc(ctx, x, y, 5.2, '#4b535c', 1.2);
     ctx.beginPath();
     ctx.arc(x, y, 7.6, Math.PI * 1.1, Math.PI * 1.6);
     ctx.lineWidth = 1.8;

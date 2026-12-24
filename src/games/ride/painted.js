@@ -2,9 +2,11 @@
 // and everything that stands there. Each piece is put together once for the size of the screen and only copied
 // while riding. Until the pictures are there (or without them) scene.js draws everything itself.
 import { artPath } from '../../art.js';
+import { lineTone } from '../line-tone.js';
 
 const TAU = Math.PI * 2;
-export const INK = '#3a2418';
+export const INK = '#3a2418'; // what is written
+const WOOD = lineTone('#8f5c30', 0.25);
 const HORIZON = 0.5, AT = 0.38; // where a painting's horizon is, and where it comes to stand in the picture (shares of the height)
 const SPARE = 1.25; // so many times wider than the picture is the painting
 const FAR = 0.04; // how far it moves with the slope, at first
@@ -52,20 +54,21 @@ function disc(kind, scale) {
     ctx.translate(0, 3);
     ring(32, 'rgb(27 43 58 / 0.22)');
     ctx.translate(0, -3);
-    ring(31.5, INK);
+    const line = lineTone(KINDS[kind]);
+    ring(31, line);
     ring(29.5, KINDS[kind]);
-    ring(25, INK);
+    ring(24.8, line);
     const paper = ctx.createRadialGradient(DISC - 8, DISC - 6, 4, DISC, DISC + 4, 26);
     paper.addColorStop(0, '#ffffff');
     paper.addColorStop(0.7, '#fff6e2');
     paper.addColorStop(1, '#ecd9b2');
     ring(24, paper);
     const x = DISC + 23, y = DISC - 20, dot = (r, colour) => { ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); };
-    dot(14, INK);
+    dot(13.4, line);
     dot(12, KINDS[kind]);
     ctx.fillStyle = '#fff6e2';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = line;
+    ctx.lineWidth = 1.4;
     ctx.lineJoin = 'round';
     ctx.beginPath();
     if (kind === 'boost') for (const [dx, dy] of [[2, -9], [-5.5, 1.4], [-0.5, 1.4], [-2, 9], [5.5, -1.8], [0.5, -1.8]]) ctx.lineTo(x + dx, y + dy);
@@ -78,7 +81,7 @@ function disc(kind, scale) {
 
 function coin(scale) {
     const { canvas, ctx } = sheet(20, 20, scale), ring = (r, colour) => { ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(10, 10, r, 0, TAU); ctx.fill(); };
-    ring(9.5, INK);
+    ring(9.2, lineTone('#d98f25'));
     ring(8, shade(ctx, 2, 18, '#ffe590', '#f3b53c', '#d98f25'));
     ring(5, shade(ctx, 5, 15, '#e8a733', '#ffd766'));
     return canvas;
@@ -97,8 +100,8 @@ function signboard(scale, chosen) {
     ctx.lineWidth = 1.3;
     for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(3, 9 + i * 7); ctx.bezierCurveTo(30, 6 + i * 7 + 4 * hash(i), 55, 12 + i * 7 - 4 * hash(i + 9), 84, 9 + i * 7); ctx.stroke(); }
     ctx.restore();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = chosen ? 4 : 2.6;
+    ctx.strokeStyle = WOOD;
+    ctx.lineWidth = chosen ? 3.4 : 1.8;
     ctx.stroke();
     return canvas;
 }
@@ -117,8 +120,8 @@ function flag(scale, light, dark) { // a pennant 56 wide, 35 high
     ctx.fill();
     ctx.restore();
     cloth();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = lineTone(dark);
+    ctx.lineWidth = 1.8;
     ctx.lineJoin = 'round';
     ctx.stroke();
     return canvas;
@@ -194,8 +197,8 @@ export async function createPainter(theme) {
             ctx.stroke();
             ctx.beginPath();
             rim.forEach(([x, y]) => ctx.lineTo(x, y));
-            ctx.strokeStyle = lane ? `${INK}99` : INK;
-            ctx.lineWidth = lane ? 1.6 : 2.6;
+            ctx.strokeStyle = `${theme.ink}${lane ? '70' : 'c0'}`;
+            ctx.lineWidth = lane ? 1.2 : 1.8;
             ctx.stroke();
         },
         /** s: size as for the drawn trees; seed: which one. */
@@ -210,7 +213,7 @@ export async function createPainter(theme) {
         flag(ctx, kind, x, y, wide, flutter) { ctx.save(); ctx.translate(x, y); ctx.transform(1, flutter / wide, 0, 1, 0, 0); ctx.drawImage(made.flags[kind], -2 * (wide / 56), 0, 62 * (wide / 56), 40 * (wide / 56)); ctx.restore(); },
         post(ctx, x, y, height, width) {
             ctx.lineCap = 'round';
-            for (const [colour, broad] of [[INK, width + 2.6], ['#b87b45', width]]) {
+            for (const [colour, broad] of [[WOOD, width + 2], ['#b87b45', width]]) {
                 ctx.strokeStyle = colour;
                 ctx.lineWidth = broad;
                 ctx.beginPath();

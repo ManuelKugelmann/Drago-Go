@@ -1,5 +1,6 @@
 // The planks that lie ready on the shore, each with what is written on it, and the stock of struts.
 import { fittingSize } from '../../letters.js';
+import { boardOver, picture } from './art.js';
 import { FONT } from './timber.js';
 import { GOLD, INK, TIMBER } from './themes.js';
 import { PANEL, tileOf } from './view.js';
@@ -15,12 +16,14 @@ function sizeOf(ctx, plank, room) {
 }
 
 function board(ctx, x, y, w, h) {
+    const painted = picture('kit/board');
+    if (painted) return boardOver(ctx, painted, 60, 15, [x, y, w, h]);
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, 7);
     ctx.fillStyle = TIMBER.dark;
     ctx.fill();
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = TIMBER.line;
     ctx.stroke();
     ctx.beginPath();
     ctx.roundRect(x + 1.5, y + 1.5, w - 3, h - 11, 6);
@@ -48,7 +51,7 @@ export function drawPile(ctx, view, planks, held, time, call) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = INK;
-        ctx.fillText(plank.text, x + w / 2, y + h / 2 - 3.5);
+        ctx.fillText(plank.text, x + w / 2, y + h / 2);
         if (!call) return;
         ctx.beginPath();
         ctx.roundRect(x - 3, y - 3, w + 6, h + 6, 10);
@@ -72,8 +75,8 @@ export function drawStock(ctx, view, left) {
         ctx.roundRect(-23 * k, -4.5 * k, 46 * k, 9 * k, 4.5 * k);
         ctx.fillStyle = i % 2 ? TIMBER.main : TIMBER.light;
         ctx.fill();
-        ctx.lineWidth = 2.2;
-        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = TIMBER.line;
         ctx.stroke();
         ctx.restore();
     }
