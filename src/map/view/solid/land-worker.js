@@ -4,10 +4,11 @@
 //         { at }            the child is here now
 //         { keep }          a service worker has come: it shall see all that was fetched before it
 // From it: { turn, what: 'things', tile, packed } (pack.js) | { what: 'forget', tile } | { what: 'net', net } (relief.js) |
-//         { what: 'country', x, y, points, on } (country.js) | { what: 'cover', x, y, cover } (cover.js) | { what: 'panorama', x, y, panorama } (panorama.js) |
+//         { what: 'country', x, y, points, on } (country.js) | { what: 'afar', x, y, houses, clumps } (afar.js) | { what: 'cover', x, y, cover } (cover.js) | { what: 'panorama', x, y, panorama } (panorama.js) |
 //         { what: 'trouble', text } | what land.js sends
 import { inBavaria } from '../../bavaria.js';
-import { countryAround } from '../../three/country.js';
+import { AFAR_AGAIN_M, clumpsAfar, housesAfar } from '../../three/afar.js';
+import { countryAround, paintedAt } from '../../three/country.js';
 import { FAR_M, FAR_ZOOM, coverAround, coverPiece, crownAt } from '../../three/cover.js';
 import { LOOK_AGAIN_M, RIDGE_FETCH_M, RIDGE_ZOOM } from '../../three/horizon.js';
 import { PIECE_ZOOM, TREE_ZOOM, createLand } from '../../three/land.js';
@@ -25,7 +26,7 @@ import { createTileStore } from '../../tiles/store.js';
 import { readTrees } from '../../tiles/tree-rows.js';
 import { WANTED, WANTED_FAR, WANTED_NAMES, WANTED_TREES } from '../../tiles/wanted.js';
 
-let place = null, address = null, frame = null, land = null, stores = [], tellHeights = null, tellCountry = null, areaAt = null, area = null;
+let place = null, address = null, frame = null, land = null, stores = [], tellHeights = null, tellCountry = null, tellAfar = null, areaAt = null, area = null;
 const template = () => (address ??= fetch(MAP_URL).then((answer) => answer.json()).then((map) => map.tiles[0]).catch((error) => { address = null; throw error; }));
 
 // The map of the area comes with the game, but only the service worker fetches it: a first visit does not wait for so large a file, and as
@@ -46,7 +47,7 @@ const ownPieces = (set, read) => async (tile) => {
 const bell = new MessageChannel();
 let rung = false;
 const ring = () => { if (!rung) { rung = true; bell.port2.postMessage(0); } };
-bell.port1.onmessage = () => { rung = false; if (land.step()) ring(); };
+bell.port1.onmessage = () => { rung = false; if (land.step()) ring(); else tellAfar(); };
 
 /** A picture whose colours are heights, point by point as they were stored: nothing may be blended or corrected. */
 async function readHeights(bytes) {
@@ -64,7 +65,7 @@ function layOut(turn, anchor) {
     frame = createFrame(anchor);
     const counted = inBavaria(anchor.lat, anchor.lon);
     const send = (message) => {
-        const arrays = message.mesh ? [message.mesh, message.shadow ?? {}].flatMap(Object.values) : message.spots ? [message.spots] : message.net ? [message.net.heights, message.net.shade] : message.points ? [message.points, message.on] : message.cover ? [message.cover] : message.panorama ? [message.panorama.data] : [];
+        const arrays = message.mesh ? [message.mesh, message.shadow ?? {}].flatMap(Object.values) : message.spots ? [message.spots] : message.tufts ? [message.tufts, message.leaves] : message.net ? [message.net.heights, message.net.shade] : message.points ? [message.points, message.on] : message.cover ? [message.cover] : message.panorama ? [message.panorama.data] : message.houses ? [message.houses, message.clumps].flatMap(Object.values) : [];
         postMessage({ turn, ...message }, message.packed ? buffersOf(message.packed) : arrays.map((array) => array.buffer));
     };
     const built = land = createLand(frame, { counted }, send);
@@ -102,7 +103,7 @@ function layOut(turn, anchor) {
     });
     const coarse = createHeights(frame, RIDGE_ZOOM);
     const behind = new Map(); // 'x/y' -> the woods and villages of a coarse piece of the map
-    let looked = null, drawn = null, drawing = 0;
+    let looked = null, drawn = null, drawing = 0, afar = null;
     /** The mountains take a while: they are drawn in small parts, and what the page has said meanwhile comes in between. */
     const drawMountains = (x, y) => {
         const own = ++drawing, work = drawPanorama(coarse.over, x, y);
@@ -114,15 +115,25 @@ function layOut(turn, anchor) {
         };
         setTimeout(next, 300); // another piece of the heights may come right after this one
     };
+    /** How high the built land lies over the child's ground. */
+    const landFrom = (x, y) => { const own = heights.over(x, y); return (ex, ey) => (own === null ? coarse.over(ex, ey) - coarse.over(x, y) : (heights.over(ex, ey) - own) * heights.gain()); };
     tellCountry = (x, y) => {
         if (coarse.over(x, y) !== null && !(drawn && Math.hypot(x - drawn[0], y - drawn[1]) < DRAW_AGAIN_M)) drawMountains(x, y);
         if (coarse.over(x, y) === null || (looked && Math.hypot(x - looked[0], y - looked[1]) < LOOK_AGAIN_M)) return;
         looked = [x, y];
-        const own = heights.over(x, y);
-        const built = (ex, ey) => (own === null ? coarse.over(ex, ey) - coarse.over(x, y) : (heights.over(ex, ey) - own) * heights.gain());
-        const cover = behind.size ? coverAround([...behind.values()], x, y) : null;
-        send({ what: 'country', x, y, ...countryAround(coarse.over, x, y, built, cover ? (east, north, wide) => crownAt(cover, x, y, east, north, wide) : undefined) });
+        const near = landFrom(x, y), cover = behind.size ? coverAround([...behind.values()], x, y) : null;
+        send({ what: 'country', x, y, ...countryAround(coarse.over, x, y, near, cover ? (east, north, wide) => crownAt(cover, x, y, east, north, wide) : undefined) });
         if (cover) send({ what: 'cover', x, y, cover });
+        afar = null;
+        ring();
+    };
+    /** What stands in the middle distance is asked for when everything near by is built. */
+    tellAfar = () => {
+        const [x, y] = here, version = built.version();
+        if (coarse.over(x, y) === null || (afar && afar.version === version && Math.hypot(x - afar.at[0], y - afar.at[1]) < AFAR_AGAIN_M)) return;
+        afar = { at: [x, y], version };
+        const own = coarse.over(x, y), near = landFrom(x, y), height = (ex, ey) => paintedAt(coarse.over, near, own, ex, ey, Math.hypot(ex - x, ey - y)), cover = behind.size ? coverAround([...behind.values()], x, y) : null;
+        send({ what: 'afar', x, y, houses: housesAfar({ ...built.afar(), cover, places: [...behind.values()].flatMap((one) => one.places) }, x, y, height), clumps: clumpsAfar(cover, x, y, height) });
     };
     const distance = {
         reach: RIDGE_FETCH_M,

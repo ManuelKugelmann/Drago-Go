@@ -43,7 +43,7 @@ const SCENE_GAP = 14, ALONE_GAP = 30; // ms between two pictures at least: in a 
 const WATCH_MS = 1600; // so long it keeps looking where a finger was
 // Where the feet stand and how tall the dragon is, as shares of the picture's height.
 export const SQUARE = { floor: 0.86, height: 0.8 };
-export const COMPACT = { floor: 0.93, height: 0.86 }; // on the map, with a halo
+export const COMPACT = { floor: 0.93, height: 0.86 }; // on the map
 export const COMPACT_BACK = { floor: 0.875, height: 0.79 }; // seen from behind the tail hangs lower than the feet and the wings are wide
 export const STRETCHED = { floor: 0.79, height: 0.73 }; // flying away stretched out (level.js): the tail hangs far down, the wings go high up
 export const LIVE = { floor: 0.91, height: 0.85 };
@@ -65,7 +65,7 @@ export function paintedImage(dragon, size, options = {}, onFail) {
     const make = (height) => createFigure(sheet.image, dragon, { height, growth: options.growth, fed: options.fed, fills: !!options.compact, parts, dressing });
     const tall = () => !options.compact && parts && (dragon.look?.stature || grownOn(dragon)); // may reach over the edge
     const paint = () => (tall() ? fitted(make, place.height * pixels, place.floor * pixels).figure : make(place.height * pixels))(
-        canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { halo: !!options.compact, shadowed: !options.compact && options.shadow !== false });
+        canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false });
     if (juvenileOf(options.growth) || recolours(dragon.look) || hasMarks(dragon.look) || dragon.look?.shape || dragon.look?.snout || dragon.look?.stature || dragon.look?.eyes || irisOf(dragon) || dragon.look?.wings || dragon.look?.wingShape || wornBy(dragon).length || grownOn(dragon) || finsOf(dragon) || backFinOf(dragon) || clawsOf(dragon) || tipOf(dragon)) stills.set(canvas, Promise.all([sheet.ready, partsOf(dragon), dressingOf(dragon, options.growth)]).then(([worked, ...found]) => { [parts, dressing] = found;
         if (!worked) return onFail(canvas);
         // the colours in two halves, then each layer of what grows on its head, then the picture: each is work enough for one turn
@@ -109,7 +109,7 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, l
         ctx.beginPath();
         ctx.rect(at * pixels, 0, pixels, pixels);
         ctx.clip();
-        figure(ctx, loopFrame(at / frames, { ...options, action }, body), (at + 0.5) * pixels, place.floor * pixels, { halo: !!options.compact, shadowed: !options.compact });
+        figure(ctx, loopFrame(at / frames, { ...options, action }, body), (at + 0.5) * pixels, place.floor * pixels, { shadowed: !options.compact });
         ctx.restore();
         at += 1;
         return true;

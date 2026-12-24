@@ -11,6 +11,8 @@ import { passes } from '../../three/sight.js';
 import { SHEET_SIDE } from '../../three/sheet-cells.js';
 import { SQUARE_M } from '../../three/squares.js';
 import { SURFACE } from '../../three/surfaces.js';
+import { createAfar } from './afar.js';
+import { createBlades } from './blades.js';
 import { createPanorama } from './panorama.js';
 import { createCountry } from './country.js';
 import { createSigns } from './signs.js';
@@ -83,7 +85,8 @@ const popped = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
  */
 export function createWorld(scene, { skins, sheet, relief, still }) {
     const ground = groundMaterial(skins), bare = groundMaterial(skins, true), depth = landDepthMaterial(), houses = houseMaterial(skins), opened = houseMaterial(skins, true), edgings = edgingMaterial(skins), plants = plantMaterial(sheet, SHEET_SIDE), shadows = shadowMaterial(sheet, SHEET_SIDE), thrown = houseShadowMaterial(), crowns = crownMaterial(sheet, SHEET_SIDE);
-    const signs = createSigns(scene), country = createCountry(scene, { skins, relief, order: LAYER.country, still }), panorama = createPanorama(scene, { skins, relief, order: LAYER.country - 0.5, still });
+    const blades = createBlades(scene, LAYER.plant);
+    const signs = createSigns(scene), country = createCountry(scene, { skins, relief, order: LAYER.country, still }), panorama = createPanorama(scene, { skins, relief, order: LAYER.country - 0.5, still }), afar = createAfar(scene, { skins, relief, order: LAYER.house, up: country.up });
     // key -> { meshes, box: { x, y, side, tall, unit } for what is left out when it is out of sight }; a block also { edging: one of its meshes, for near by }, a grove also { plants: how many, picture, body }
     const up = new Map();
     const rising = new Map(); // key -> { meshes, start }
@@ -215,13 +218,15 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
         signs: ({ list }) => signs.show(list),
         country: country.take,
         cover: country.cover,
+        afar: afar.take,
+        blades: blades.take,
         panorama: panorama.take,
         drop({ key }) { for (const one of [...up.keys()]) if (one === key || one.startsWith(`${key} `)) drop(one); }
     };
 
     return {
         /** One of every material, so the graphics card can get ready for them (solid.js). */
-        materials: () => [ground, bare, depth, houses, edgings, plants, shadows, thrown, signs.material, country.material, panorama.material, crowns],
+        materials: () => [ground, bare, depth, houses, edgings, plants, shadows, thrown, signs.material, country.material, panorama.material, crowns, ...afar.materials, ...blades.materials],
         /** The material that is needed only when a house hides the child. */
         later: opened,
         /** The worker has something ready. */
@@ -256,6 +261,7 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
                 }
                 if (t === 1) rising.delete(key);
             }
+            afar.follow();
             return country.step(now) | panorama.step(now) | signs.step() || count > 0 || moving;
         },
         plant,
@@ -273,9 +279,11 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
                 if (body) { body.visible = shared.bodies.value > 0 && away < shared.bodies.value + FADE_M; picture.visible &&= !body.visible; }
             }
         },
-        /** part: how many of the plants are drawn (a slow phone). */
-        thin(part) {
+        /** part: how many of the plants are drawn (a slow phone); life: leaves fall. */
+        thin(part, life) {
             share = part;
+            blades.show(life, part);
+            afar.thin(part);
             for (const one of up.values()) if (one.plants) thin(one);
         },
         clear() {
@@ -283,6 +291,8 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
             signs.show([]);
             country.clear();
             panorama.clear();
+            afar.clear();
+            blades.clear();
             hills = null;
             relief.clear();
             shared.risen.value = relief.share = 0;

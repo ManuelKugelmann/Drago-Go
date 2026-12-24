@@ -1,6 +1,12 @@
 // Whether a house stands between the eye and the child, so the view can open it (materials.js, houseMaterial). Pure.
 import { raised } from './scale.js';
 
+/**
+ * Whether houses open around the child they hide and trees before it turn to ghosts. Tried without since 25 December 2026, at the owner's wish: houses and trees are solid,
+ * only the pin of the child shines through.
+ */
+export const SEE_THROUGH = false;
+
 /** What the roof adds to a house, and the height of a house nobody told, in metres. */
 export const ROOF_M = 2.5, UNTOLD_M = 5;
 

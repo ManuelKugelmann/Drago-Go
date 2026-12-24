@@ -6,10 +6,12 @@ import { createBuilder } from './builder.js';
 import { fortify } from './castle.js';
 import { leanRoof } from './leanto.js';
 import { shade } from './light.js';
-import { GABLE, STONES } from './marks.js';
+import { GABLE } from './marks.js';
 import { inside, signedArea, wound } from './rings.js';
 import { TOWER_ROOFS, roofRise, slope, towerRoof } from './roof.js';
-import { CHURCH, SURFACE, WINDOW_M } from './surfaces.js';
+import { CHURCH, SURFACE } from './surfaces.js';
+import { templeTower } from './temple.js';
+import { walls, windows } from './walls.js';
 
 /** What counts as a house that gets a sloped roof: not a tower block, not a shed. A larger one gets none where the look says it is modern. */
 export const SLOPED = { maxHeight: 14, minArea: 30, large: 700, pitch: 38, maxCorners: 90 };
@@ -17,9 +19,6 @@ export const SLOPED = { maxHeight: 14, minArea: 30, large: 700, pitch: 38, maxCo
 const WIDE = { from: 22, minHeight: 7.5, rim: 6 };
 /** The hall of a church: how steep, and how much of its height at most is roof – of a part that stands on another nearly all. */
 const NAVE = { pitch: 50, share: 0.55, shareAbove: 0.8 };
-/** A wall is this much darker where it meets the ground. */
-const FOOT = 0.8;
-
 /**
  * The roof a house gets from a number of its own (a hash of its place): seven in ten are gabled.
  * tones: the roof colours to pick from. -> { kind, tone }
@@ -28,42 +27,8 @@ export function roofChoice(pick, tones) {
     return { kind: pick % 100 < 70 ? 'gabled' : 'hipped', tone: tones[(pick >>> 8) % tones.length] };
 }
 
-/** Whole windows only: how many fit. A wall too narrow or too low for one has none. */
-const windows = (metres, each = WINDOW_M) => (metres < each * 0.6 ? 0 : Math.max(1, Math.round(metres / each)));
-
 /** A gable from this height on has such room; its painting is counted in metres from the middle and from the eaves. */
 const GABLE_WINDOW_M = 3.1;
-
-/**
- * Upright walls along an outline; the outside is on the right of the way round. uv counts windows, WINDOW_M each: u goes
- * along the walls, v up from the ground floor, or from the first floor for a part that stands on another. The windows of a
- * church are as high as a storey: a hall has one, a tower several.
- */
-function walls(builder, points, base, top, { wall, church, facade, trim, stones, shift }, storeys) {
-    const foot = base === 0 ? FOOT : 1;
-    const from = base === 0 || church ? 0 : WINDOW_M, to = from + (church ? storeys * 4 : windows(top - base)) * WINDOW_M;
-    builder.paint(church ? SURFACE.church : facade);
-    const high = Math.min(STONES - 1, Math.round(to / WINDOW_M)) + (stones ? STONES : 0);
-    let run = shift * WINDOW_M;
-    for (let i = 0; i < points.length; i++) {
-        const a = points[i], b = points[(i + 1) % points.length];
-        const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy);
-        if (!(length > 0)) continue;
-        const light = shade(dy / length, -dx / length, 0);
-        const red = wall[0] * light, green = wall[1] * light, blue = wall[2] * light;
-        const wide = Math.min(GABLE - 1, windows(length, church ? CHURCH.bay : WINDOW_M)), end = run + wide * WINDOW_M;
-        builder.mark(trim, 0, wide, high);
-        const low = builder.vertex(a[0], a[1], base, run, from, red * foot, green * foot, blue * foot);
-        builder.mark(trim, wide, wide, high);
-        builder.vertex(b[0], b[1], base, end, from, red * foot, green * foot, blue * foot);
-        builder.vertex(b[0], b[1], top, end, to, red, green, blue);
-        builder.mark(trim, 0, wide, high);
-        builder.vertex(a[0], a[1], top, run, to, red, green, blue);
-        builder.triangle(low, low + 1, low + 2);
-        builder.triangle(low, low + 2, low + 3);
-        run = end;
-    }
-}
 
 /** A flat piece of a roof. */
 function flat(builder, [a, b, c], height, top) {
@@ -112,7 +77,7 @@ function gable(builder, [a, b, c], outline, height, { wall, facade, church, trim
  * of a wide sloped roof; church: whether it has the windows of one; modern: whether it is flat when it is large; facade, trim, stones, shift: what its
  * walls are made of (facades.js); tiles: the surface of its roof; castle: the colour of its pointed roofs, if a flat one gets battlements and turrets (castle.js).
  * lean: the wall it leans on (leanto.js) if its kind is 'lean'; eaves: the roof of a church hall begins no lower than here.
- * kind: 'gabled', 'hipped' or 'flat' (see roofChoice), 'spire' and 'dome' for a tower, 'nave' for the hall of a church or 'lean' for its aisle: the tip
+ * kind: 'gabled', 'hipped' or 'flat' (see roofChoice), 'spire', 'dome' and 'temple' for a tower, 'nave' for the hall of a church or 'lean' for its aisle: the tip
  * is at the height, the walls end below it. Any other sloped roof stands on top of the walls and comes only where the rules of
  * SLOPED and WIDE hold and a sound roof can be worked out; every other house gets a flat lid.
  * -> the sloped roof on its walls, { triangles, lid: how high these are }, for what hangs over them (edging.js), or null
@@ -131,9 +96,13 @@ export function addHouse(builder, ring, holes, height, base, { wall, roof, top =
     const nave = leaning ? leanRoof(outline, lean, height - base) : kind === 'nave' && !yards.length ? roofMesh(outline, { kind: 'gabled', pitch: NAVE.pitch, maxRise: Math.min((height - base) * (base > 0 ? NAVE.shareAbove : NAVE.share), height - eaves) }) : null;
     const rise = tower ? roofRise(area, height - base, base > 0) : nave?.rise ?? 0;
     const lid = Math.max(height - rise, base);
-    if (lid > base) {
+    if (lid > base && kind !== 'temple') {
         const storeys = kind === 'nave' || leaning ? 1 : windows(lid - base, CHURCH.storey);
         for (const line of [outline, ...yards]) walls(builder, line, base, lid, face, storeys);
+    }
+    if (kind === 'temple') {
+        templeTower(builder, outline, base, height, { ...face, roof, tiles });
+        return null;
     }
     if (tower && rise > 0) {
         towerRoof(builder, outline, tower, lid, rise, roof, tiles);

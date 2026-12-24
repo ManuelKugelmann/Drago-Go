@@ -31,6 +31,7 @@ import { LIGHT, aimLight } from '../three/light.js';
 import { lightAt } from '../three/sun.js';
 import { eyeOf, firstLook, isFromAbove, overLand, pixelsPerMetre, sideways, turnTowards, uprightOf } from '../three/eye.js';
 import { createCampThings } from './solid/camp.js';
+import { createClouds } from './solid/clouds.js';
 import { createFigures } from './solid/figures.js';
 import { createFliers } from './solid/fliers.js';
 import { HEIGHTS_BY, creditLine } from './credit.js';
@@ -41,10 +42,13 @@ import { createOpening } from './solid/opening.js';
 import { plantSheet } from './solid/pictures.js';
 import { PIECE_ZOOM } from '../three/land.js';
 import { createRelief, hitLand } from '../three/relief.js';
-import { BUILT, COMING_UP_M, FETCH_M, VIEW } from '../three/scale.js';
+import { BUILT, COMING_UP_M, VIEW } from '../three/scale.js';
+import { SEE_THROUGH } from '../three/sight.js';
 import { createSkins } from './solid/skins.js';
 import { LAYER, createWorld } from './solid/world.js';
 
+/** So far one sees: a little farther than the country reaches (three/country.js); the mountains and the sky lie behind everything. */
+const SEEN_M = 20_000;
 const PATIENCE_MS = 12000;
 const ASK_AGAIN_MS = 9000, KEEP_AFTER_MS = 3000;
 /** Beyond this the numbers get coarse, and nobody walks there: the world is laid out anew around the new place. */
@@ -85,7 +89,7 @@ export function createView(container, { at, metres, on }) {
     const renderer = new WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'low-power' });
     // asking for the errors of a shader makes the page wait for the graphics card
     renderer.debug.checkShaderErrors = import.meta.env.DEV;
-    const scene = new Scene(), camera = new PerspectiveCamera(VIEW.angle, 1, 4, FETCH_M * 5);
+    const scene = new Scene(), camera = new PerspectiveCamera(VIEW.angle, 1, 4, SEEN_M);
     const skins = createSkins();
     let dirty = true;
     let drawing = null, stirred = 0, held = 0, walkGap = 0; // stirred: when something moved last, held: when a finger did it; walkGap: ms from picture to picture while the child walks, by step of detail
@@ -97,6 +101,7 @@ export function createView(container, { at, metres, on }) {
     sky.renderOrder = LAYER.sky;
     sky.frustumCulled = false;
     scene.add(sky);
+    createClouds(scene, { order: LAYER.sky + 0.2, heaped: sky.material.uniforms.heaped, onChange: touch });
     const figures = createFigures(scene, { hits, world, relief, still, onChange: touch });
 
     // Android takes the graphics away from a page that was out of sight for long: what the page did not keep is made anew
@@ -304,7 +309,7 @@ export function createView(container, { at, metres, on }) {
         camera.position.set(eye[0], eye[1], overLand(view, landAt));
         camera.up.set(...up);
         camera.lookAt(view.x, view.y, floor);
-        const open = mayOpen ? opening(now, [view.x, view.y, floor + 1], camera.position.toArray()) : 0;
+        const open = SEE_THROUGH && mayOpen ? opening(now, [view.x, view.y, floor + 1], camera.position.toArray()) : 0;
         if (open !== shared.opened.value) { shared.opened.value = open; dirty = true; }
         world.around(view.x, view.y, camera.position, open > 0);
         shared.reach.value.set(view.x, view.y, reach);
@@ -334,7 +339,7 @@ export function createView(container, { at, metres, on }) {
         walkGap = 1000 / walk;
         shared.bodies.value = bodies;
         shared.worked.value = worked ? 1 : 0;
-        world.thin(plants);
+        world.thin(plants, life && !still);
         fliers?.show(life);
         if (!strolls) figures.rest();
         renderer.setPixelRatio(ratioUpTo(ratio));
@@ -348,7 +353,7 @@ export function createView(container, { at, metres, on }) {
     prepared.then(() => {
         drawing.start();
         // what is seldom needed comes after the first picture
-        return prepare([world.later]);
+        return SEE_THROUGH ? prepare([world.later]) : null;
     }).then(() => { mayOpen = true; }).catch((error) => console.warn(error));
     // the game may ask at once; it learns more with every piece that arrives (on.settled)
     queueMicrotask(on.ready);

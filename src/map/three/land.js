@@ -4,7 +4,9 @@ import { thingsUnder } from '../tiles/ask.js';
 import { createKnown, edgesOf } from '../tiles/known.js';
 import { groundOf } from './ground.js';
 import { bridgesOf } from './bridges.js';
+import { BLADES_AGAIN_M, BLADES_M, bladesAround } from './blades.js';
 import { blocksOf, raiseBlock } from './houses.js';
+import { simpleHouse } from './simple-house.js';
 import { besideWalls } from './beside-walls.js';
 import { besideWays, countedTrees, grovesOf, isFree, strewnTrees } from './plants.js';
 import { smallPlants } from './small-plants.js';
@@ -34,7 +36,7 @@ export function packed({ positions, colors, uvs, stands, indices, ...more }) {
  * counted: whether there is a survey of the trees (else they are strewn).
  * send(message): something is ready –
  *   { what: 'ground', key, x, y: the lower left corner of the square, mesh }, { what: 'block', key, x, y: its middle, mesh, edging: another one for near by (edging.js), shadow: shadows.js }, { what: 'grove', key, spots: Float32Array of
- *   x, y, height, cell }, { what: 'signs', list: all street names that are written now (signs.js) }, { what: 'drop', key }: take down what is called so or begins with it and a space.
+ *   x, y, height, cell }, { what: 'blades', tufts, leaves: blades.js }, { what: 'signs', list: all street names that are written now (signs.js) }, { what: 'drop', key }: take down what is called so or begins with it and a space.
  */
 export function createLand(frame, { counted }, send) {
     const pieces = new Map(); // key -> { edges, things: until it is prepared, ground: all of it, squares, blocks: [{ …, key, up }], signs }
@@ -44,7 +46,7 @@ export function createLand(frame, { counted }, send) {
     const clearOfWalls = (plants) => besideWalls(plants, (x, y, gap) => known.around('building', x, y, gap), (x, y) => isFree(near(x, y), x, y));
     const under = (lat, lon) => { const things = known.near(lat, lon); return things && thingsUnder(things, ...frame.toXY(lat, lon)); };
     const strewn = { small: { reach: SMALL_PLANTS_M, plants: smallPlants, at: null }, ...(counted ? {} : { strewn: { reach: TREES_M, plants: (...where) => clearOfWalls(strewnTrees(...where)), at: null } }) };
-    let here = [0, 0], jobs = [], stale = false, signsAt = null, shown = '[]';
+    let here = [0, 0], jobs = [], stale = false, signsAt = null, bladesAt = null, shown = '[]', prepared = 0;
 
     /** Whether a square or a block is to be built now; what is far behind is taken down. */
     function wanted(one, far, reach) {
@@ -63,6 +65,7 @@ export function createLand(frame, { counted }, send) {
                     piece.squares = squaresOf(piece.ground, piece.edges).map((square) => ({ ...square, key: `${key} ${square.col}:${square.row}`, up: false }));
                     piece.blocks = blocksOf(piece.things, piece.edges).map((block, i) => ({ ...block, key: `${key} ${i}`, up: false }));
                     piece.things = null;
+                    prepared++;
                     stale = true;
                 }]);
             }
@@ -93,7 +96,10 @@ export function createLand(frame, { counted }, send) {
                 const [x0, y0, x1, y1] = wood.edges;
                 // the overlap with the neighbour belongs to the neighbour
                 const own = countedTrees(wood.things, frame, near).filter(([x, y]) => x >= x0 && x < x1 && y >= y0 && y < y1);
-                for (const [name, plants] of grovesOf(clearOfWalls(besideWays(own, near)))) send({ what: 'grove', key: `${key} ${name}`, spots: Float32Array.from(plants.flat()) });
+                wood.planted = clearOfWalls(besideWays(own, near));
+                bladesAt = null;
+                stale = true;
+                for (const [name, plants] of grovesOf(wood.planted)) send({ what: 'grove', key: `${key} ${name}`, spots: Float32Array.from(plants.flat()) });
                 wood.things = null;
             }]);
         }
@@ -101,7 +107,15 @@ export function createLand(frame, { counted }, send) {
             if (one.at) continue;
             jobs.push([key === 'small' ? LATER.small : LATER.trees, () => {
                 one.at = here;
-                send({ what: 'grove', key, spots: Float32Array.from(one.plants(frame.toPlace(...here), one.reach, frame, under, (layer) => known.of(layer)).flat()) });
+                one.planted = one.plants(frame.toPlace(...here), one.reach, frame, under, (layer) => known.of(layer));
+                send({ what: 'grove', key, spots: Float32Array.from(one.planted.flat()) });
+            }]);
+        }
+        if (!bladesAt) {
+            jobs.push([LATER.trees + BLADES_M[1], () => {
+                bladesAt = here;
+                const trees = [...woods.values(), ...(strewn.strewn ? [strewn.strewn] : [])].flatMap((one) => one.planted ?? []);
+                send({ what: 'blades', ...bladesAround(frame.toPlace(...here), frame, under, trees) });
             }]);
         }
         if (!signsAt) {
@@ -123,12 +137,13 @@ export function createLand(frame, { counted }, send) {
             pieces.set(key, { edges, things, squares: [], blocks: [], signs: signsOf(names, edges, bridgesOf(things, edges)) });
             signsAt = null;
             for (const one of Object.values(strewn)) if (away(edges, here) < one.reach) one.at = null;
+            if (away(edges, here) < BLADES_M[1]) bladesAt = null;
             stale = true;
         },
         dropPiece(tile) {
             const key = `piece ${tile.x}/${tile.y}`;
             known.drop(tile);
-            if (pieces.delete(key)) send({ what: 'drop', key });
+            if (pieces.delete(key)) { prepared++; send({ what: 'drop', key }); }
             signsAt = null;
             stale = true;
         },
@@ -144,10 +159,17 @@ export function createLand(frame, { counted }, send) {
         /** The child is at this place now. */
         around(lat, lon) {
             here = frame.toXY(lat, lon);
+            if (bladesAt && Math.hypot(bladesAt[0] - here[0], bladesAt[1] - here[1]) > BLADES_AGAIN_M) bladesAt = null;
             if (signsAt && Math.hypot(signsAt[0] - here[0], signsAt[1] - here[1]) > SIGNS_AGAIN_M) signsAt = null;
             for (const [key, one] of Object.entries(strewn)) if (one.at && Math.hypot(one.at[0] - here[0], one.at[1] - here[1]) > REPLANT_M[key]) one.at = null;
             stale = true;
         },
+        /** All houses of the pieces that are there as they are seen from far away (simple-house.js), and whether a place lies in one of these pieces. version: another number when there are others. */
+        afar() {
+            const there = [...pieces.values()].filter((piece) => !piece.things);
+            return { real: there.flatMap((piece) => piece.simple ??= piece.blocks.flatMap((block) => block.houses.flatMap((house) => simpleHouse(house, frame)))), known: (x, y) => there.some(({ edges }) => away(edges, [x, y]) === 0) };
+        },
+        version: () => prepared,
         /** Does the most urgent unit of work. -> false when everything is built */
         step() {
             if (stale) plan();

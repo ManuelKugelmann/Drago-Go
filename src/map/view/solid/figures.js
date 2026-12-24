@@ -213,11 +213,10 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                 const away = camera.position.distanceTo(spot);
                 if (one.mesh) {
                     one.mesh.position.copy(spot);
-                    const { bounce, glow, seen: there } = one.mesh.material.uniforms, t = seconds + one.start;
+                    const { bounce, seen: there } = one.mesh.material.uniforms, t = seconds + one.start;
                     const hop = one.near && !one.stroll?.goes ? Math.max(0, Math.sin((t / HOP_SECONDS) * Math.PI * 2)) : 0;
                     one.hop = 0.1 * hop;
                     bounce.value.set(1 + 0.05 * hop + 0.015 * Math.sin(t * 1.85), 0.1 * hop);
-                    glow.value = one.near ? 1 : 0;
                     if (away < GONE_M || away > BACK_M) one.gone = away < GONE_M;
                     there.value = still ? Number(!one.gone) : Math.min(1, Math.max(0, there.value + (one.gone ? -dt : dt) / FADE_SECONDS));
                     one.mesh.visible = there.value > 0;

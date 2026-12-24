@@ -15,12 +15,13 @@ import { addEdging, roofLines } from '../src/map/three/edging.js';
 import { addHouse } from '../src/map/three/house.js';
 import { inside } from '../src/map/three/rings.js';
 import { TRIMS, facadeOf } from '../src/map/three/facades.js';
-import { GABLE, STONES } from '../src/map/three/marks.js';
+import { GABLE, HEWN, STONES } from '../src/map/three/marks.js';
 import { besideWays, countedTrees, strewnTrees } from '../src/map/three/plants.js';
 import { smallPlants } from '../src/map/three/small-plants.js';
 import { hash } from '../src/map/spawn.js';
 import { REPEAT_M, SURFACE } from '../src/map/three/surfaces.js';
 import { CELLS, FILES, SHEET_SIDE } from '../src/map/three/sheet-cells.js';
+import { TALLER } from '../src/map/three/temple.js';
 import { createFrame } from '../src/map/tiles/frame.js';
 
 const HERE = { lat: 48, lon: 11 };
@@ -263,10 +264,13 @@ test('churches: the hall under the symbol gets a steep roof up to its height; ot
     assert.deepEqual(tops(part(rect(100, 100, 6, 6), 60), hall, symbol(120, 105)), ['spire', 'nave']);
     assert.ok(built(part(rect(94, 104, 6, 6), 60), hall, symbol(120, 105)).every((house) => house.church), 'the tower beside it belongs to it');
     assert.ok(built(part(rect(100, 100, 30, 12), undefined), symbol(110, 105))[0].height > 8, 'nobody told its height');
-    const [block] = blocksOf([hall, symbol(110, 105)], piece), { positions, surfaces, stands } = raiseBlock(block, frame);
+    const [block] = blocksOf([hall, symbol(110, 105)], piece), { positions, surfaces, stands, marks } = raiseBlock(block, frame);
     const heights = [...positions].filter((_, i) => i % 3 === 2);
-    assert.ok(Math.abs(Math.max(...heights) - raised(30) - 5) < 1e-3, 'the ridge is at the height, the turret above it');
-    assert.ok(positions.every(Number.isFinite) && stands.length / 2 === surfaces.length && surfaces.includes(SURFACE.church) && !surfaces.includes(SURFACE.wall));
+    // a turret with the look of a temple begins as deep in the roof and ends higher
+    const { base, height } = block.houses.find((house) => house.top === 'spire');
+    assert.ok(Math.abs(height - raised(30) - 5) < 1e-3 && [1, TALLER].some((part) => Math.abs(Math.max(...heights) - base - (height - base) * part) < 1e-3), 'the ridge is at the height, the turret above it');
+    assert.ok(positions.every(Number.isFinite) && stands.length / 2 === surfaces.length && surfaces.includes(SURFACE.church));
+    assert.ok(surfaces.every((surface, i) => surface !== SURFACE.wall || (marks[i * 4 + 1] === HEWN && marks[i * 4 + 2] === GABLE)), 'no windows of a dwelling, only cornices of hewn stone');
     // a church drawn in parts, its choir in slices
     const outline = part(rect(100, 100, 60, 16), 30, 0, { hide_3d: true });
     const slices = [[[140, 100], [160, 100], [150, 108]], [[160, 100], [160, 116], [150, 108]], [[160, 116], [140, 116], [150, 108]], [[140, 116], [140, 100], [150, 108]]].map((ring, i) => part(ring, 28 + i * 0.1, i * 6));
@@ -323,7 +327,7 @@ test('church towers: a small square house at the wall of a church, of a height n
     for (const [why, ...things] of [['no church', hall, square(130, 114)], ['a height is told', hall, square(130, 114, 6, 8), symbol], ['away from the wall', hall, square(130, 122), symbol], ['a long shed', hall, part(rect(120, 114, 12, 4), undefined), symbol],
         ['a hall of its own', hall, square(130, 114, 9), symbol], ['there is a tower', hall, square(94, 104, 6, 60), square(130, 114), symbol]]) assert.equal(built(...things).filter((house) => house.guessed && things.some((thing) => thing.parts[0].includes(house.rings[0]))).length, 0, why);
     const { positions, stands, surfaces } = raiseBlock(blocksOf([hall, square(130, 114), symbol], piece)[0], frame);
-    assert.ok(positions.every(Number.isFinite) && stands.length / 2 === surfaces.length && Math.abs(Math.max(...positions.filter((_, i) => i % 3 === 2)) - tower.height) < 1e-3);
+    assert.ok(positions.every(Number.isFinite) && stands.length / 2 === surfaces.length && [1, TALLER].some((part) => Math.abs(Math.max(...positions.filter((_, i) => i % 3 === 2)) - tower.height * part) < 1e-3));
 });
 
 test('churches drawn as one outline: a tower at the west end inside it, a turret for a chapel, none where one stands', () => {

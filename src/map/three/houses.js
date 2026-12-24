@@ -20,7 +20,7 @@ import { dropInner } from './within.js';
 export const BLOCK_M = 160;
 /** The walls of churches. */
 const WALLS = [WORLD_COLORS.wall, '#f7ecd6', '#eed3ae', '#e9d9c6'].map(rgbOf);
-const ROOFS = ['#e87b45', '#d9683c', '#c25237', '#a85a3f', '#547695'].map(rgbOf); // tiles, and a little slate
+export const ROOFS = ['#e87b45', '#d9683c', '#c25237', '#a85a3f', '#547695'].map(rgbOf); // tiles, and a little slate
 const TILES = 4;
 /** Pointed roofs of towers: mostly slate, some old copper, some tiles. A dome is of old copper. */
 const COPPER = rgbOf('#7da394'), SPIRES = [...['#77808c', '#77808c', '#b5573c'].map(rgbOf), COPPER];
@@ -31,7 +31,8 @@ const LIDS = ['#cdbd97', '#c2b18c', '#cdac84', '#b9b6a2'].map(rgbOf);
 const EDGED_FROM_M2 = 20;
 const LID_FROM_M2 = 2500;
 /** A house with a flat roof is a small castle from this area on, with pointed roofs in one of these colours. */
-const CASTLE_FROM_M2 = 160, POINTED = ['#3f7fae', '#d4562f', '#3b8f86', '#7a5a9c', '#cf7a35'].map(rgbOf), TERRACE = rgbOf('#cdbf9f');
+const CASTLE_FROM_M2 = 160, POINTED = ['#3f7fae', '#d4562f', '#3b8f86', '#7a5a9c', '#cf7a35'].map(rgbOf);
+export const TERRACE = rgbOf('#cdbf9f');
 
 /** The colours mappers write as words. */
 const NAMED = { white: '#ffffff', grey: '#a9a9a6', gray: '#a9a9a6', silver: '#c4c6c8', black: '#4a4745', beige: '#ead9b8', cream: '#fff3d0', yellow: '#f2d472', ochre: '#d9a441', orange: '#e59a52', red: '#c25b45', maroon: '#8d4038', brown: '#9b6b4a', tan: '#d3b48c', pink: '#eebdb8', green: '#8fb28a', blue: '#86a9c6' };
@@ -165,28 +166,41 @@ export function blocksOf(things, piece) {
     return all;
 }
 
+/** What a tower ends in, by its `top`. */
+export const isTower = (top) => top === 'spire' || top === 'dome' || top === 'temple';
+
+/**
+ * How a house of a block is dressed: drawn from a number made of its place on earth, so it looks the same every time and from every distance.
+ * -> { pick: that number, area, kind and tone: its roof, top: what its tower ends in, spire, castle: the colour of its pointed roofs or null, face: its walls (facades.js), lid: the colour of a flat roof, deck }
+ */
+export function dressOf({ rings: [ring], base, colour, top: told, church, guessed }, frame) {
+    // the parts of a church look alike
+    const { lat, lon } = frame.toPlace(...(church ?? ring[0])), pick = hash(Math.round(lon * 1e5), Math.round(lat * 1e5), 31), { kind, tone } = roofChoice(pick, ROOFS);
+    // more than half of the churches have a tower as of an old temple
+    const top = church && (told === 'spire' || told === 'dome') && (pick >>> 4) % 5 < 3 ? 'temple' : guessed && pick % 2 ? 'dome' : told, area = Math.abs(signedArea(ring));
+    const face = church ? { wall: WALLS[(pick >>> 16) % WALLS.length] } : facadeOf(pick, { lat, area, colour }), deck = LIDS[(pick >>> 20) % LIDS.length];
+    return {
+        pick, area, kind, tone, top, deck,
+        // two towers side by side have the same roof
+        spire: top === 'dome' ? COPPER : SPIRES[(church ? pick >>> 12 : hash(Math.round(lon * 700), Math.round(lat * 1000), 37)) % SPIRES.length],
+        castle: !church && !top && !base && area >= CASTLE_FROM_M2 ? POINTED[(pick >>> 9) % POINTED.length] : null,
+        face: { ...face, wall: wallOf(colour, face.wall) },
+        // a flat roof is tiled like the sloped ones, only a hall gets a light lid
+        lid: church ? tone : area > LID_FROM_M2 ? deck : ROOFS[(pick >>> 20) % TILES]
+    };
+}
+
 /**
  * One block as a mesh, with one thing more: stands, the place x, y for every corner where its house stands. The land there is
  * its floor (view/solid/materials.js). edging: what hangs over its edges and grows at its foot (edging.js), a mesh of the same kind. The same house looks the same every time: a number made of its place on earth decides.
  */
 export function raiseBlock(block, frame) {
     const builder = createBuilder({ colors: true, surfaces: true, marks: true }), stands = [], edging = createBuilder({ colors: true }), edges = [];
-    for (const { rings: [ring, ...holes], height, base, colour, stand, modern, top: told, church, guessed, lean, eaves } of block.houses) {
-        // the parts of a church look alike
-        const { lat, lon } = frame.toPlace(...(church ?? ring[0]));
-        const pick = hash(Math.round(lon * 1e5), Math.round(lat * 1e5), 31);
-        const { kind, tone } = roofChoice(pick, ROOFS);
-        const top = guessed && pick % 2 ? 'dome' : told;
-        // two towers side by side have the same roof
-        const spire = SPIRES[(church ? pick >>> 12 : hash(Math.round(lon * 700), Math.round(lat * 1000), 37)) % SPIRES.length];
-        const area = Math.abs(signedArea(ring)), castle = !church && !top && !base && area >= CASTLE_FROM_M2 ? POINTED[(pick >>> 9) % POINTED.length] : null;
-        const face = church ? { wall: WALLS[(pick >>> 16) % WALLS.length] } : facadeOf(pick, { lat, area, colour });
-        // a flat roof is tiled like the sloped ones, only a hall gets a light lid
-        const hall = area > LID_FROM_M2;
-        const deck = LIDS[(pick >>> 20) % LIDS.length], lid = church ? tone : hall ? deck : ROOFS[(pick >>> 20) % TILES];
+    for (const house of block.houses) {
+        const { rings: [ring, ...holes], height, base, stand, modern, church, lean, eaves } = house, { pick, area, kind, tone, top, spire, castle, face, lid, deck } = dressOf(house, frame);
         // the tip of a tower is as high as it is told; what stands on something begins where that ends
         const wall = church || top ? height : storeyed(height), foot = church ? base : storeyed(base);
-        const roof = addHouse(builder, ring, holes, wall, foot, { ...face, castle, wall: wallOf(colour, face.wall), roof: top === 'dome' ? COPPER : top === 'spire' ? spire : tone, top: castle ? TERRACE : lid, deck, church: Boolean(church), modern, lean, eaves, tiles: top !== 'dome' && (pick >>> 5) % 3 === 0 ? SURFACE.shingles : SURFACE.tiles }, top ?? kind);
+        const roof = addHouse(builder, ring, holes, wall, foot, { ...face, castle, roof: isTower(top) ? spire : tone, top: castle ? TERRACE : lid, deck, church: Boolean(church), modern, lean, eaves, tiles: top !== 'dome' && (pick >>> 5) % 3 === 0 ? SURFACE.shingles : SURFACE.tiles }, top ?? kind);
         if (roof && !church) addChimneys(builder, roof, pick);
         while (stands.length < builder.count * 2) stands.push(...stand);
         const outline = wound(cleanRing(ring), true);

@@ -10,7 +10,7 @@ const STEP = 1 / 60;
 const SETTLE_SECONDS = 1.5; // lets the springs of head and tail come to rest before the first picture
 const MAX_FRAME = 0.05; // a longer gap (tab was hidden) counts as this many seconds
 const STILL_FILL = 0.92;
-const COMPACT_FILL = 0.86; // leaves room for the halo
+const COMPACT_FILL = 0.86; // on the map
 const LIVE_FILL = 0.78; // room for a hop, a stretch of the wings, the reach for the berry
 const LIVE_ASPECT = 1.5; // a dragon with its tail is wider than tall, so the live view is too
 const SLOW_FRAME_MS = 30;
@@ -43,7 +43,7 @@ function paint(ctx, d, view, width, height, ratio, options) {
     if (options?.shadow !== false) drawShadow(ctx, d, view, !!options?.ground);
     const foodBehind = d.food && d.food.z > d.z;
     if (foodBehind) drawFood(ctx, d, view);
-    if (view.quality > 1) paintFinished(ctx, width, height, ratio, (layer) => drawDragon(layer, d, view), options);
+    if (view.quality > 1) paintFinished(ctx, width, height, ratio, (layer) => drawDragon(layer, d, view));
     else drawDragon(ctx, d, view);
     if (d.food && !foodBehind) drawFood(ctx, d, view);
 }
@@ -55,7 +55,7 @@ export function drawnImage(dragon, size, options) {
     canvas.style.width = canvas.style.height = `${size}px`;
     const ratio = screenRatio(STILL_RATIO);
     const ctx = prepare(canvas, size, size, ratio);
-    paint(ctx, d, fitView(d, size, size, options?.compact ? COMPACT_FILL : STILL_FILL, 2), size, size, ratio, { halo: !!options?.compact });
+    paint(ctx, d, fitView(d, size, size, options?.compact ? COMPACT_FILL : STILL_FILL, 2), size, size, ratio);
     return canvas;
 }
 
@@ -74,7 +74,7 @@ export function drawnStripSteps(dragon, size, { frames = 8, seconds = 2.4, ...op
     const next = () => {
         const pose = poses.next();
         if (pose.done) return false;
-        paint(prepare(frame, size, size, ratio), d, view, size, size, ratio, { halo: !!options.compact });
+        paint(prepare(frame, size, size, ratio), d, view, size, size, ratio);
         strip.drawImage(frame, pose.value * frame.width, 0);
         return true;
     };

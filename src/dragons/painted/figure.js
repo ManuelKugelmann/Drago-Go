@@ -43,7 +43,6 @@ const TAIL_ENDS = 0.42; // the tail lies in this left share of the picture
 const TAIL_SWING = 0.035, BULGE = 0.018, LEAN = 0.022, BREATH_UP = 0.012, BREATH_ASLEEP = 0.035; // shares of the figure's size
 const NARROW = 0.5; // a dragon that turns round gets no narrower than this and ducks a little, so it never looks like paper
 const DUCK = 0.1;
-const HALO = 'rgba(255,252,240,0.9)';
 
 /** What sets this one dragon apart from others of its species, and what its growth does. -> { filter, tint, tall, wide } */
 export function individual(dragon, growth = 0.3) {
@@ -89,7 +88,7 @@ export function spotsIn({ box: [left, top, , bottom] }, species) {
 
 /**
  * image: the loaded sheet. parts: { image, rig } of the species, if it has them (rig/). turns: the strip of its other views (views.js), for frames with a view. dressing: of dressingOf (sheets.js), what grows and lies on its head. dragon: { species, seed }. ahead: its head that looks at the child, of aheadOf (sheets.js) (sheets.js). height: how tall it stands when it is grown, in px of the target canvas; fills: this one is so tall, however young. growth, fed: 0..1, how grown up and how full it is.
- * -> draw(ctx, frame, x, floor, { halo }) paints a frame of motion.js with its feet at x, floor. draw.reaches: one after the other they tell the px from its feet to its uppermost point, standing, full of joy and looking at the child, horns and wings and all.
+ * -> draw(ctx, frame, x, floor, { ground, shadowed, lit }) paints a frame of motion.js with its feet at x, floor. draw.reaches: one after the other they tell the px from its feet to its uppermost point, standing, full of joy and looking at the child, horns and wings and all.
  */
 export function createFigure(image, dragon, { height, growth, fed, fills = false, parts = null, turns = null, dressing = [], ahead = null }) {
     const one = individual(dragon, growth), body = bodyOf(dragon, { growth, fed }), self = { ...one, tall: (fills ? 1 : one.tall) * drawnOf(dragon.look) * body.drawn }, spots = [...body.spots, ...spotsOf(dragon.look)], own = { body: { ...body, ahead: placesAhead(spots), wings: wingsAt(body.wings, dragon.look), wingShape: wingShapeOf(dragon.look), narrowed: narrowedOf(dragon.species), tail: TAILS[dragon.species], hat: HATS[dragon.species] }, mouth: MOUTHS[dragon.species], line: MOUTH_LINES[dragon.species], seated: SEATED[dragon.species], eyes: SEATED_EYES[dragon.species], lids: lidsOf(dragon.look, Boolean(irisOf(dragon))), iris: irisOf(dragon), spots: [HIPS, ...spots], snout: snoutSpots(dragon.look), ...(parts && spotsIn(parts.rig, dragon.species)) };
@@ -198,7 +197,7 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
     draw.reaches = parts ? [{}, { joy: 1 }, ...(own.ahead ? [{ ahead: true }] : [])].map(reachIn) : [() => height * self.tall];
     return draw;
 
-    function draw(ctx, frame, x, floor, { halo = false, ground = false, shadowed = true, lit = null } = {}) {
+    function draw(ctx, frame, x, floor, { ground = false, shadowed = true, lit = null } = {}) {
         const around = element ? signsAt(element, frame.sign) : null, tall = height * self.tall;
         draw.glows = lit && element ? glowOf(element, around, highOf(frame) / tall) : [];
         const tool = takeTool(frame, lit && gather({ sun: lit.sun, lights: [...together(draw.glows), ...mirrored(lit.lights, frame.flip)], flip: frame.flip }));
@@ -219,15 +218,7 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
         ctx.translate(x, floor - frame.hop * height);
         ctx.scale(flip * (1 + 0.6 * frame.squash), up);
         const wide = Math.min(turned ? OPEN_WINGS : fills ? 1 : self.wide, self.wide);
-        const put = () => (rigged ? ctx.drawImage(rigged.canvas, 0, 0, rigged.side, rigged.side, (-rigged.side / 2) * wide, -rigged.floor, rigged.side * wide, rigged.side) : ctx.drawImage(shape.canvas, 0, 0, shape.width, shape.height, -shape.width / 2, -(shape.height - shape.margin), shape.width, shape.height));
-        if (halo) {
-            ctx.shadowColor = HALO;
-            ctx.shadowBlur = height * 0.05;
-            put();
-            put();
-            ctx.shadowColor = 'transparent';
-        }
-        put();
+        if (rigged) ctx.drawImage(rigged.canvas, 0, 0, rigged.side, rigged.side, (-rigged.side / 2) * wide, -rigged.floor, rigged.side * wide, rigged.side); else ctx.drawImage(shape.canvas, 0, 0, shape.width, shape.height, -shape.width / 2, -(shape.height - shape.margin), shape.width, shape.height);
         ctx.restore();
         specks(false);
         if (frame.berry) drawBerry(ctx, frame.berry, { feet: [x, floor], mouth: [draw.head.x + Math.sign(flip) * MUZZLE[0] * draw.head.size, draw.head.y + MUZZLE[1] * draw.head.size], side: Math.sign(flip), height, lit });

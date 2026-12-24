@@ -8,7 +8,6 @@ const GRAIN_STROKES = 520;
 const GRAIN_SEED = 20261220;
 const RIM = 'rgb(255,244,214)';
 const SHADE = 'rgb(34,20,84)';
-const HALO = 'rgba(255,252,240,0.95)';
 
 let layer = null, edge = null, grain = null;
 
@@ -62,10 +61,9 @@ function edgeBand(ctx, pixels, direction, color, alpha) {
 
 /**
  * Paints with `paint(ctx)` (a context scaled to CSS px) and puts the finished picture on `target`,
- * a canvas context of width x height CSS px at `ratio` device pixels each. halo: a light glow around
- * the figure, so it stands out on a busy background.
+ * a canvas context of width x height CSS px at `ratio` device pixels each.
  */
-export function paintFinished(target, width, height, ratio, paint, { halo = false } = {}) {
+export function paintFinished(target, width, height, ratio, paint) {
     layer ??= document.createElement('canvas');
     edge ??= document.createElement('canvas');
     grain ??= grainTile();
@@ -94,14 +92,6 @@ export function paintFinished(target, width, height, ratio, paint, { halo = fals
 
     target.save();
     target.setTransform(1, 0, 0, 1, 0, 0);
-    if (halo) {
-        target.shadowColor = HALO;
-        target.shadowBlur = unit * 3.2;
-        target.drawImage(layer, 0, 0);
-        target.drawImage(layer, 0, 0);
-        target.shadowColor = 'transparent';
-        target.shadowBlur = 0;
-    }
     target.drawImage(layer, 0, 0);
     target.restore();
 }
