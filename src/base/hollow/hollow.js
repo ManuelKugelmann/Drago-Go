@@ -1,0 +1,191 @@
+// The overview of the home: the hollow world with an opening for every cavern (scene.js draws it), and over it on the page what is tapped, what a cavern is called
+// and what its dragons need. Where nothing can be drawn in space, the same painting hangs there flat.
+import { artPath } from '../../art.js';
+import { calm } from '../../calm.js';
+import { DISCOVERIES } from '../../data/base.js';
+import { HOLLOW } from '../../data/hollow.js';
+import { dragonImage, stillPainted } from '../../dragons/canvas.js';
+import { createLean } from '../../encounter/lean.js';
+import { detail, fidelity, PLAIN_FROM } from '../../fidelity.js';
+import { createPacer } from '../../games/pace.js';
+import { kitMark } from '../../kit/kit.js';
+import { createLoop } from '../../loop.js';
+import { element } from '../dom.js';
+import { thingSvg } from '../things.js';
+import { gripHollow } from './grip.js';
+import { createHollowScene } from './scene.js';
+import { asideOf, doorAt, firstLook, gripped, hollowOn, pointAt, within } from './window.js';
+
+const SEEN = 3; // so many dragons are seen before an opening
+const SHARP = 160; // px: a small dragon is painted no larger
+const GAP = 83; // ms from picture to picture: it moves on twos, as a drawn film does
+const ASIDE = 12, PANNED = 24; // units the eye moves to a side when the phone is tilted, and at the edge of the picture: near rock passes what lies behind it
+const SWAY = 3, SWAY_SECONDS = 16;
+
+/**
+ * host: the screen. optionsOf(resident) -> how a dragon looks. onOpen(room): an opening was tapped.
+ * -> { node, measure(width, height) -> hollowOn() of it, show({ rooms, facts }), hour(time), fly(camera): the camera is there now (window.js); null: at rest again,
+ *      camera(): where it is now by the child's hand, doorAt(x, y, reach): the cavern at a point of the window,
+ *      rest(on): nothing moves while something else covers it, standOf(friend id), buttonOf(room id), leave() }
+ *    facts: { friendOf(id) -> { friend, resident, needs, asleep, resting, gone, look }, left(room id) -> how much work is left there 0..1, ready(room id) -> it can be done now,
+ *             lights: { room id: colour }, nameOf(room) -> what its sign says, labelOf(room) -> for screen readers }
+ */
+export function createHollow({ host, optionsOf, onOpen }) {
+    const node = element('div', 'base-world'), canvas = element('canvas', 'hollow-stage'), signs = element('div', 'hollow-signs');
+    node.append(canvas, signs);
+    const doors = new Map(), stands = new Map(); // room id -> { button, need, sign, drawn, needs, room }; friend id -> { node (where it is seen), look, picture, room, place }
+    const lean = createLean(), pacer = createPacer();
+    let now = null, scene = null, camera = null, look = null, held = 0, resting = false, gone = false, time = 'day', drawn = '', turn = 0; // camera: in flight; look: where the child has it
+    const size = () => [node.clientWidth, node.clientHeight];
+
+    function flat() {
+        const { unit, middle } = now, { x, y, zoom } = look, [width, height] = size(), [wide, high] = HOLLOW.unit.map((side) => side * unit * zoom);
+        node.style.background = `url("${artPath(`deep/${HOLLOW.picture}`)}") ${width / 2 + (middle[0] - x) * zoom - wide / 2}px ${height / 2 + (middle[1] - y) * zoom - high / 2}px / ${wide}px ${high}px no-repeat`;
+    }
+    const opening = createHollowScene(canvas).then(async (made) => {
+        if (gone || !made) { made?.leave(); if (!gone && now) flat(); canvas.hidden = true; return; }
+        scene = made;
+        scene.hour(time);
+        try { if (now) await scene.seen(now); } catch (error) { console.warn(error); scene.leave(); scene = null; canvas.hidden = true; flat(); return; }
+        fill();
+        loop.start();
+    });
+
+    const loop = createLoop((at, anew) => {
+        if (!scene || !now) return GAP;
+        const moves = camera || at - held < 200, seconds = pacer.due(at, moves ? 0 : GAP);
+        if (seconds === null) return undefined;
+        const still = calm() || detail('scene') >= PLAIN_FROM, moved = still ? 0 : lean.at(seconds), sway = still ? 0 : Math.sin((at / 1000 / SWAY_SECONDS) * Math.PI * 2) * SWAY;
+        const from = camera ?? look, state = `${size()}/${from.x}/${from.y}/${from.zoom}/${turn}`;
+        if (still && !anew && state === drawn) return moves ? 0 : 400; // nothing has changed
+        drawn = state;
+        scene.draw({ camera: from, aside: [asideOf(now, from) * PANNED + moved * ASIDE + sway, 0], seconds: at / 1000, still });
+        return moves ? 0 : GAP;
+    }, () => resting || document.hidden);
+
+    /** The child has moved it: the signs go with the picture. */
+    function follow() {
+        const { x, y, zoom } = look, [width, height] = size();
+        signs.style.transform = `translate(${width / 2 - x * zoom}px, ${height / 2 - y * zoom}px) scale(${zoom})`;
+        signs.style.setProperty('--near', zoom);
+        if (canvas.hidden) flat();
+        held = performance.now();
+        loop.wake();
+    }
+    const letGrip = gripHollow(node, {
+        may: () => Boolean(now) && !camera && !resting,
+        move(from, to, times) { look = gripped(now, look, from, to, times, ...size()); follow(); },
+    });
+
+    function build(room) {
+        const button = element('button', `base-door base-door-${room.id}`), need = element('span', 'base-need'), sign = element('span', 'base-sign');
+        button.type = 'button';
+        need.hidden = true;
+        button.append(need, sign);
+        const door = { button, need, sign, drawn: '', needs: '', room };
+        button.addEventListener('click', (event) => { event.stopPropagation(); onOpen(door.room); });
+        // with the keys one comes to openings that are out of the window
+        button.addEventListener('focus', () => {
+            if (!button.matches(':focus-visible')) return;
+            const { foot, tall } = now.doors[room.id];
+            node.scrollTo(0, 0);
+            look = within(now, { ...look, x: foot.x, y: foot.y - tall / 2 }, ...size());
+            follow();
+        });
+        signs.append(button);
+        doors.set(room.id, door);
+        return door;
+    }
+
+    // Their pictures one after the other: all at once would hold the page up.
+    async function paint(mine) {
+        for (const one of stands.values()) {
+            const size = Math.min(SHARP, Math.max(48, Math.round(now.doors[one.room].tall * 1.1 * Math.min(2, window.devicePixelRatio || 1)))), key = `${one.state.look}/${size}`;
+            if (one.key === key) continue;
+            const picture = dragonImage(one.state.friend, size, optionsOf(one.state.resident));
+            await stillPainted(picture);
+            if (mine !== turn || gone) return;
+            one.key = key;
+            one.picture = picture;
+            bringIn();
+            await new Promise((next) => { setTimeout(next, 0); });
+        }
+    }
+    const bringIn = () => scene?.live([...stands].filter(([, one]) => one.picture).map(([id, one]) => ({ id, room: one.room, place: one.place, picture: one.picture, asleep: one.state.asleep })));
+    function fill() {
+        turn += 1;
+        if (!now) return;
+        scene?.doors([...doors.values()].map(({ room, left, light }) => ({ id: room.id, view: room.view, state: room.state, left, light }))).catch((error) => console.warn(error));
+        bringIn();
+        paint(turn).catch((error) => console.warn(error));
+    }
+    function place() {
+        for (const [id, { button, sign }] of doors) {
+            const box = now.doors[id];
+            sign.style.top = `${Math.max(box.height - 4, box.foot.y - box.y + 4)}px`; // on the edge of the ledge, under the feet of whoever stands there
+            button.style.cssText = `left:${box.x}px;top:${box.y}px;width:${box.width}px;height:${box.height}px`;
+        }
+        for (const one of stands.values()) {
+            const { foot, tall, x, y } = now.doors[one.room], size = Math.max(24, tall * 0.8);
+            one.node.style.cssText = `left:${foot.x - x}px;top:${foot.y - y - size}px;width:${size}px;height:${size}px`;
+        }
+    }
+
+    return {
+        node,
+        measure(width, height) {
+            const before = now && look ? [(look.x - now.middle[0]) / now.unit, (look.y - now.middle[1]) / now.unit] : null;
+            now = hollowOn(width, height);
+            look = before ? within(now, { x: now.middle[0] + before[0] * now.unit, y: now.middle[1] + before[1] * now.unit, zoom: look.zoom }, width, height) : firstLook(now, width, height);
+            follow();
+            if (doors.size) place();
+            if (scene) scene.seen(now).then(fill, (error) => console.warn(error)); else if (canvas.hidden) flat();
+            return now;
+        },
+        show({ rooms, facts }) {
+            const here = new Set();
+            for (const room of rooms) {
+                const door = doors.get(room.id) ?? build(room), left = room.state === 'work' ? facts.left(room.id) : room.state === 'rock' ? 1 : 0, name = facts.nameOf(room), look = `${room.state}/${left}/${name}`;
+                Object.assign(door, { room, left, light: facts.lights[room.id] ?? null });
+                door.button.classList.toggle('base-shut', room.state !== 'open');
+                door.button.classList.toggle('base-undug', room.state === 'rock');
+                door.button.classList.toggle('base-ready', room.state === 'work' && facts.ready(room.id));
+                door.button.setAttribute('aria-label', facts.labelOf(room));
+                if (door.drawn !== look) {
+                    door.drawn = look;
+                    door.sign.textContent = name;
+                    if (room.state === 'work') door.sign.insertAdjacentHTML('beforeend', ` · ${DISCOVERIES.find((one) => one.room === room.id).cost} ${kitMark('star', '⭐')}`);
+                }
+                const atHome = room.friends.map(facts.friendOf).filter((one) => !one.gone), needs = [...new Set(atHome.flatMap((one) => one.needs))].join(' ');
+                if (door.needs !== needs) {
+                    door.needs = needs;
+                    door.need.innerHTML = needs.split(' ').filter(Boolean).map((id) => thingSvg(id)).join('');
+                    door.need.hidden = !needs;
+                }
+                for (const [index, state] of atHome.slice(0, SEEN).entries()) {
+                    const { id } = state.friend, one = stands.get(id) ?? stands.set(id, { node: element('span', 'base-small'), key: '', picture: null }).get(id);
+                    Object.assign(one, { state, room: room.id, place: index });
+                    if (one.node.parentNode !== door.button) door.button.append(one.node);
+                    here.add(id);
+                }
+            }
+            for (const [id, one] of stands) if (!here.has(id)) { one.node.remove(); stands.delete(id); }
+            place();
+            fill();
+        },
+        hour(next) { time = next; scene?.hour(next); turn += 1; },
+        fly(to) { camera = to; host.classList.toggle('base-flying', Boolean(to)); if (to) loop.wake(); },
+        camera: () => look,
+        doorAt: (x, y, reach) => doorAt(now.doors, ...pointAt(look, [x, y], ...size()), reach),
+        rest(on) { resting = on; if (!on) loop.wake(); },
+        standOf: (id) => stands.get(id)?.node,
+        buttonOf: (id) => doors.get(id)?.button,
+        leave() {
+            gone = true;
+            loop.stop();
+            letGrip();
+            lean.stop();
+            opening.finally(() => { scene?.leave(); scene = null; });
+        },
+    };
+}

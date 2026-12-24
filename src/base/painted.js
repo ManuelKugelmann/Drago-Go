@@ -8,7 +8,7 @@ const WAIT = 1500; // ms the home waits for the pictures; later ones show the ne
 const TOYS = ['pyramid', 'compare', 'lovers', 'articles', 'trio', 'clock', 'gems', 'pairs', 'path', 'maze', 'kitchen', 'nests', 'bridge', 'sentence', 'builder', 'ride', 'race', 'ember', 'treasure', 'double', 'dig', 'slice', 'ball'];
 const FILES = {
     ...Object.fromEntries(['basket', 'basket-front', 'pot', 'lectern', 'lantern', 'starlamp', 'slate', 'book-red', 'book-blue', 'book-yellow', 'bowl', 'berry', 'map', 'blanket',
-        'gate', 'plank', 'nest', 'kite', 'tunnel', ...[1, 2, 3, 4, 5].map((n) => `crystal-${n}`), ...[1, 2, 3, 4, 5, 6].map((n) => `stone-${n}`), ...TOYS.map((id) => `toy-${id}`)].map((id) => [id, `things/${id}`])),
+        'gate', 'plank', 'nest', 'kite', 'tunnel', ...[1, 2, 3, 4, 5].map((n) => `crystal-${n}`), ...TOYS.map((id) => `toy-${id}`)].map((id) => [id, `things/${id}`])),
     signpost: 'sprites/signpost', chest: 'adventure/chest-open',
 };
 const addresses = new Map(); // name -> address of a picture that has arrived
@@ -29,8 +29,6 @@ const put = (name, width, x = 0, up = 0, extra = '') =>
 
 const IN_BASKET = [[-13, 45], [2, 47], [15, 44], [-22, 43], [23, 43], [-6, 53], [9, 53], [1, 60]];
 const IN_BOWL = [[-14, 24], [2, 26], [17, 23], [3, 36]];
-
-const HEAP = [[-52, 0, 72], [-8, 0, 91], [44, 0, 72], [-30, 40, 67], [22, 44, 72], [-4, 82, 58]]; // x, foot, width; the last ones roll away first
 
 // the star lantern's cord up to the rock, and its glow
 const STAR_LIGHT = `<path d="M0 -46V-83" fill="none" stroke="#3a2418" stroke-width="2.6" stroke-linecap="round"/><path d="M0 -46V-82" fill="none" stroke="#c98f4e" stroke-width="1" stroke-linecap="round"/>
@@ -59,10 +57,6 @@ const PAINTED = {
     task: { needs: ['slate'], svg: () => put('slate', 24, 0, -1) },
     blanket: { needs: ['blanket'], svg: () => put('blanket', 98, 0, -2) },
     berry: { needs: ['berry'], svg: () => put('berry', 24) },
-    rubble: {
-        needs: [1, 2, 3, 4, 5, 6].map((n) => `stone-${n}`),
-        svg: ({ left = 1 } = {}) => HEAP.slice(0, Math.max(1, Math.ceil(HEAP.length * left))).map(([x, up, width], i) => put(`stone-${i + 1}`, width, x, up)).join(''),
-    },
     tunnel: { needs: ['tunnel'], svg: () => put('tunnel', 120) },
     crystals: {
         needs: ['plank', 'crystal-1', 'crystal-2', 'crystal-3', 'crystal-4', 'crystal-5'],

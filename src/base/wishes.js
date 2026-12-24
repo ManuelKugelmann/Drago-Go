@@ -34,3 +34,15 @@ export function wishes(resident, games, day) {
     if ((day + hashText(resident.friend.id)) % ADVENTURE_EVERY === 0) fun.splice(1, 0, { kind: 'adventure' });
     return [{ kind: 'basket', wanted: berry || resting }, ...needs, ...fun, ...(needs.length ? [] : [{ kind: 'task' }])].filter(once).slice(0, 1 + MOST);
 }
+
+const ON_PAGE = 3; // games beside the chest
+
+/**
+ * The child can propose something else: a chest stands beside the wishes, and what it holds comes page by page, last the dragon's own wishes again.
+ * own: what the dragon would like; games: [{ id, name }] all that fit it. -> [own, …], each a list of wishes that ends with the chest. No other game: only its own.
+ */
+export function proposals(own, games) {
+    const others = games.filter(({ id }) => !own.some((wish) => wish.kind === 'game' && wish.id === id)), pages = [own];
+    for (let i = 0; i < others.length; i += ON_PAGE) pages.push(others.slice(i, i + ON_PAGE).map(({ id, name }) => ({ kind: 'game', id, name })));
+    return pages.length > 1 ? pages.map((page) => [...page, { kind: 'other' }]) : pages;
+}

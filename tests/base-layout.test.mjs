@@ -1,65 +1,108 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { DISCOVERIES, ROOMS, ROOM_FOR_MOOD, SIGNS } from '../src/data/base.js';
-import { ENTRANCES } from '../src/data/entrances.js';
-import { ROCKS } from '../src/data/rock.js';
+import { HOLLOW } from '../src/data/hollow.js';
 import { homeLayout, kinOf, roomsIn } from '../src/base/layout.js';
-import { cameraBetween, doorAt, doorPicture, holeOf, nearShot, rockOn, transformOf, wholeRock } from '../src/base/rock.js';
+import { heapInside, placeOf, rockMesh, unpackFar, vistaBehind } from '../src/base/hollow/relief.js';
+import { cameraBetween, doorAt, eyeOn, firstLook, gripped, hollowOn, nearShot, pointAt, within } from '../src/base/hollow/window.js';
+import { project, windowCamera } from '../src/scene3d/maths.js';
 
 const MOODS = ['hungry', 'happy', 'curious', 'sick'], KINDS = ['fire', 'ice', 'water', 'forest', 'desert', 'mountain', 'sky'];
 const dragons = (count, kindOf = (i) => KINDS[i % KINDS.length], moodOf = (i) => MOODS[i % MOODS.length]) => Array.from({ length: count }, (_, i) => ({ friend: { id: `d${i}`, category: kindOf(i), since: 1000 + i }, mood: moodOf(i) }));
 const where = (rooms) => Object.fromEntries(rooms.flatMap((room) => room.friends.map((id) => [id, room.id])));
 
-test('every cavern has its place in the rock, a painted opening and a view behind it', () => {
+test('every cavern has its opening in the main cavern, and a view behind it', () => {
     const ids = ROOMS.map((room) => room.id).sort();
-    for (const [shape, rock] of Object.entries(ROCKS)) assert.deepEqual(Object.keys(rock.sites).sort(), ids, shape);
+    assert.deepEqual(Object.keys(HOLLOW.doors).sort(), ids);
+    for (const file of [`${HOLLOW.picture}.webp`, `${HOLLOW.picture}.json`]) assert.ok(existsSync(new URL(`../public/art/deep/${file}`, import.meta.url)), file);
+    for (const [id, { box: [left, top, right, bottom], at }] of Object.entries(HOLLOW.doors)) assert.ok(left >= 0 && right <= 1 && top >= 0 && bottom <= 1 && left < right && top < bottom && at[2] < HOLLOW.away / 2, id);
     for (const room of ROOMS) {
-        assert.ok(ENTRANCES[room.door ?? room.id], room.id);
-        for (const file of [doorPicture(room), `base/view-${room.view}`]) assert.ok(existsSync(new URL(`../public/art/${file}.webp`, import.meta.url)), file);
+        assert.ok(existsSync(new URL(`../public/art/base/view-${room.view}.webp`, import.meta.url)), room.view);
         for (const thing of room.things) assert.ok(SIGNS[thing], thing);
-        const { hole, box, ground } = holeOf(room);
-        assert.ok(hole.length > 8 && box.width > 0.4 && box.height > 0.4 && ground > 0.8 && ground < 1, room.id);
     }
     for (const one of DISCOVERIES) assert.ok(ids.includes(one.room), one.id);
 });
 
+test('the elements go upwards: embers at the foot, ice at the top, and they have the large openings', () => {
+    const { doors } = HOLLOW, height = (id) => (doors[id].box[1] + doors[id].box[3]) / 2, large = Object.keys(doors).filter((id) => id.startsWith('cave-'));
+    for (const id of Object.keys(doors)) if (id !== 'cave-ice') assert.ok(height('cave-ice') < height(id) + 0.09, `${id} over the ice`);
+    assert.ok(height('cave-fire') > height('cave-water') && height('cave-desert') > height('cave-forest'));
+    for (const id of Object.keys(doors)) if (!large.includes(id)) for (const one of large) assert.ok(doors[one].half > doors[id].half * 1.2, `${one} beside ${id}`);
+});
+
 const WINDOWS = [[360, 780], [360, 640], [320, 560], [412, 915], [780, 360], [667, 375], [640, 330], [768, 1024], [1024, 768], [1280, 800], [1920, 1080], [600, 600]];
-test('in every window the whole rock is on one screen: each opening large enough for a finger, none over another', () => {
+/** Where a box of the overview is in the window. */
+const seenAt = ({ x, y, width: w, height: h }, camera, width, height) => [(x - camera.x) * camera.zoom + width / 2, (y - camera.y) * camera.zoom + height / 2, w * camera.zoom, h * camera.zoom];
+test('in every window every opening can be brought into sight, large enough for a finger, none over another', () => {
     for (const [width, height] of WINDOWS) {
-        const { doors, front, top } = rockOn(width, height), all = Object.entries(doors);
+        const seen = hollowOn(width, height), all = Object.entries(seen.doors), size = `${width}x${height}`;
         for (const [id, box] of all) {
-            const name = `${id} at ${width}x${height}`;
-            assert.ok(box.width >= 48 && box.height >= 48, `${name}: ${Math.round(box.width)}x${Math.round(box.height)}`);
-            assert.ok(box.x >= -4 && box.x + box.width <= width + 4 && box.y >= top - 8 && box.y + box.height <= height - front + 14, `${name}: ${Object.values(box).map(Math.round)}`);
+            assert.ok(box.width >= 48 && box.height >= 48, `${id} at ${size}: ${Math.round(box.width)}x${Math.round(box.height)}`);
+            const [x, y, w, h] = seenAt(box, within(seen, { x: box.x + box.width / 2, y: box.y + box.height / 2, zoom: 1 }, width, height), width, height), room = [width, height - seen.front];
+            for (const [from, long, whole] of [[x, w, room[0]], [y, h, room[1]]]) assert.ok(from >= -0.12 * long - 8 && from + long <= whole + 0.12 * long + 8, `${id} at ${size}: ${[x, y, w, h].map(Math.round)}`);
         }
-        const inner = ({ x, y, width: w, height: h }) => ({ left: x + w * 0.05, right: x + w * 0.95, top: y + h * 0.06, bottom: y + h * 0.96 }); // leaves may touch
-        for (const [i, [id, box]] of all.entries()) for (const [other, next] of all.slice(i + 1)) {
-            const a = inner(box), b = inner(next);
-            assert.ok(a.left >= b.right || b.left >= a.right || a.top >= b.bottom || b.top >= a.bottom, `${id} and ${other} at ${width}x${height}`);
+        for (const [i, [id, a]] of all.entries()) for (const [other, b] of all.slice(i + 1)) {
+            const x = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x), y = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+            assert.ok(x <= 0 || y <= 0 || x * y < 0.2 * Math.min(a.width * a.height, b.width * b.height), `${id} and ${other} at ${size}`);
         }
     }
 });
 
+test('however the child pans and zooms, the picture never ends in the window, and what a finger holds stays under it', () => {
+    for (const [width, height] of WINDOWS) {
+        const seen = hollowOn(width, height), { unit, middle, front } = seen, [w, h] = HOLLOW.unit.map((side) => (side * unit) / 2), wild = [-1e5, 0, 1e5];
+        for (const zoom of [0.2, 1, 1.6, 9]) for (const x of wild) for (const y of wild) {
+            const camera = within(seen, { x, y, zoom }, width, height), [left, top, wide, high] = seenAt({ x: middle[0] - w, y: middle[1] - h, width: 2 * w, height: 2 * h }, camera, width, height);
+            assert.ok(left <= 0.01 && left + wide >= width - 0.01 && top <= 0.01 && top + high >= height - front, `${width}x${height}: ${[left, top, wide, high].map(Math.round)}`);
+            assert.ok(camera.zoom >= 1 && camera.zoom <= 2.2);
+        }
+        const start = within(seen, { x: middle[0], y: middle[1], zoom: 1.5 }, width, height), held = [width / 2 + 4, height / 2 + 4], next = gripped(seen, start, held, held, 1.2, width, height);
+        const before = pointAt(start, held, width, height), after = pointAt(next, held, width, height);
+        assert.ok(Math.hypot(before[0] - after[0], before[1] - after[1]) < 1, `${width}x${height}`);
+        const first = firstLook(seen, width, height);
+        assert.deepEqual(within(seen, first, width, height), first);
+    }
+});
+
+test('seen from where the eye rests the painting lies on its body exactly as it was painted', () => {
+    const [width, height] = [360, 780], seen = hollowOn(width, height), camera = firstLook(seen, width, height), { eye, window } = eyeOn(seen, camera, [0, 0], width, height), view = windowCamera({ eye, window });
+    for (const [u, v] of [[0.3, 0.4], [0.5, 0.5], [0.62, 0.71]]) for (const far of [700, 1300]) {
+        const { x, y } = project(view, placeOf(HOLLOW, u, v, far)), px = pointAt(camera, [((x + 1) / 2) * width, ((1 - y) / 2) * height], width, height);
+        assert.ok(Math.abs(px[0] - (seen.middle[0] + (u - 0.5) * HOLLOW.unit[0] * seen.unit)) < 0.01 && Math.abs(px[1] - (seen.middle[1] + (v - 0.5) * HOLLOW.unit[1] * seen.unit)) < 0.01, `${px}`);
+    }
+    const { positions, uvs } = rockMesh(HOLLOW, { columns: 2, rows: 1 }, Uint16Array.from([800, 900, 1000, 800, 900, 1000]));
+    assert.equal(positions.length, 36);
+    assert.equal(uvs.length, 24);
+    assert.equal(positions[2], HOLLOW.away - 800);
+});
+
+test('behind an opening there is more of the cavern than is seen of it', () => {
+    for (const [id, door] of Object.entries(HOLLOW.doors)) {
+        const { corners, uv } = vistaBehind(HOLLOW, door, 2), flat = corners.map(([x, y, z]) => [(x * HOLLOW.away) / (HOLLOW.away - z) / HOLLOW.unit[0] + 0.5, 0.5 - (y * HOLLOW.away) / (HOLLOW.away - z) / HOLLOW.unit[1]]);
+        assert.ok(flat[0][0] < door.box[0] && flat[1][0] > door.box[2] && flat[2][1] < door.box[1] && flat[0][1] > door.box[3], id);
+        assert.ok(corners[0][2] < door.at[2] && uv.every((value) => value >= 0 && value <= 1), id);
+    }
+});
+
 test('a finger finds the opening it is on, or the nearest one within reach', () => {
-    const { doors } = rockOn(360, 780), { x, y, width, height } = doors.pantry;
+    const { doors } = hollowOn(360, 780), { x, y, width, height } = doors.pantry;
     assert.equal(doorAt(doors, x + width / 2, y + height / 2), 'pantry');
-    assert.equal(doorAt(doors, 180, 5), null);
+    assert.equal(doorAt(doors, -9000, 5), null);
     assert.equal(doorAt(doors, x + width / 2, y - 200, 10_000) !== null, true);
 });
 
 test('close to an opening its hole fills the window, and the way there never turns back', () => {
     for (const [width, height] of WINDOWS) {
-        const { doors } = rockOn(width, height);
+        const seen = hollowOn(width, height), { doors } = seen;
         for (const room of ROOMS) {
-            const from = wholeRock(width, height), to = nearShot(room, doors[room.id], width, height);
-            assert.ok(to.zoom > 1.5 && to.zoom <= 5, `${room.id} ${to.zoom}`);
+            const from = firstLook(seen, width, height), to = nearShot(doors[room.id], width, height);
+            assert.ok(to.zoom > 1.2 && to.zoom <= 5, `${room.id} ${to.zoom}`);
             assert.deepEqual(cameraBetween(from, to, 0), from);
             assert.deepEqual(cameraBetween(from, to, 1), to);
             let last = 0;
             for (let t = 0; t <= 1; t += 0.1) { const { zoom } = cameraBetween(from, to, t); assert.ok(zoom >= last); last = zoom; }
         }
-        assert.equal(transformOf(wholeRock(width, height), width, height), 'translate3d(0px, 0px, 0) scale(1)');
     }
 });
 
@@ -96,4 +139,16 @@ test('who is visited stays where it is, however it feels meanwhile, and keeps it
     const fed = dragons(8, () => 'sky', () => 'happy'), after = homeLayout(fed, new Set(), new Map(hungry.map((id) => [id, 'pantry'])));
     assert.deepEqual(after.find((room) => room.id === 'pantry').friends, hungry);
     assert.deepEqual(homeLayout([...fed].reverse()).map((room) => room.friends), homeLayout(fed).map((room) => room.friends));
+});
+
+test('the stones that shut a cavern lie behind the rock round about, fill its opening, and sink the more is cleared away', () => {
+    const net = JSON.parse(readFileSync(new URL('../public/art/deep/home.json', import.meta.url))), far = unpackFar(net), relief = { ...net, far };
+    const seen = ([x, y, z]) => { const share = HOLLOW.away / (HOLLOW.away - z); return [(x * share) / HOLLOW.unit[0] + 0.5, 0.5 - (y * share) / HOLLOW.unit[1], HOLLOW.away - z]; };
+    for (const [id, door] of Object.entries(HOLLOW.doors)) {
+        const [left, top, right, bottom] = door.box, [[x0, foot, deep], , , [x1, head]] = heapInside(HOLLOW, relief, door, 1, 2).map(seen);
+        assert.ok(x0 < left && x1 > right && foot > bottom && head < top, id);
+        for (const [u, v] of [[left, top], [right, top], [left, bottom], [right, bottom]]) assert.ok(deep > far[Math.round(v * net.rows) * (net.columns + 1) + Math.round(u * net.columns)], id);
+        const half = seen(heapInside(HOLLOW, relief, door, 0.5, 2)[3]);
+        assert.ok(half[1] > head + 0.2 * (bottom - top) && half[1] < bottom, id);
+    }
 });

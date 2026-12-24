@@ -48,7 +48,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - the library behind the reading nook, `public/art/deep/library-*`, and its stone lectern, `public/art/encounter/lectern.webp`: taken apart from our own painting (`book` in `scripts/gen-art.mjs`); what the lectern hid is painted with FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer, cut with `scripts/cut-places.py`
 - open school bag, `public/art/school/bag*.webp` (cut by `scripts/cut-bag.py`), and ground of the old temple, `public/art/ground-temple.webp`, and in `public/art/game-compare.webp` the table, where small scales stood before: painted with FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer
 - stones to answer with, `public/art/kit/slab-*.webp`, `public/art/kit/flint-*.webp`: `scripts/paint-stones.py`
-- soil, stones and turf of the home: `scripts/paint-soil.py`, `scripts/paint-heap.py`; tufts and pebbles from the generated grounds of the map
+- hollow world of the dragons' home, `public/art/deep/home*.webp`, and the ledge in front, `public/art/base/ledge.webp`: worked out as rock in space and painted by `scripts/build-hollow.py`, `scripts/build-ledge.py`, with textures from the generated grounds of the map; stones before closed caverns: `scripts/paint-heap.py`
 - a thing out of each land for the ways of the dragon book, `public/art/book/`: `scripts/cut-book-things.py`, cut from the generated things of the map, the meetings and the adventure places
 - floor on the castles of the map, `public/art/map/ground/terrace.webp`: `scripts/paint-terrace.py`
 - lit windows of the town, `public/art/encounter/lamps-town.webp`: `scripts/paint-lamps.py`, found in the generated painting

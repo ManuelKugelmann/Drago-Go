@@ -7,7 +7,8 @@ import { sceneRatio } from '../../scene3d/fitted.js';
 import { conditionRow } from '../condition.js';
 import { element } from '../dom.js';
 import { growthBar } from '../growthBar.js';
-import { besideTop, fitWords, wishBubbles } from './bubbles.js';
+import { PROPOSE } from '../../data/wishes.js';
+import { besideTop, fillWishes, fitWords } from './bubbles.js';
 import { CLOSE } from './flight.js';
 
 const LIVE_WIDTH = 450, LIVE_PIXELS = 900; // CSS px of the live dragon before its size is known, and the pixels it is painted with at most; more shows no more, its sheet is not finer
@@ -20,7 +21,7 @@ const WIDE = 0.9; // how far it opens its mouth for a berry
  * node: the cavern's element, stage: its stage, out: its way out. friend, kind: who it is, and what sort of dragon in words. look: { mood, growth, fed }.
  * home: its place in the cavern (room.js), bow: how it comes from there (flight.js). onWish(wish, button, from) (from: bubbles.js).
  * -> null where it cannot be shown, else { stand (an element over the dragon on the screen, for berries and hearts), place() (once the camera is there),
- *    paint() (the stage gets its newest picture), set(look), glows(), say(text) (with its mouth full; it speaks with the next show()), show({ resident, line, look, wishes }),
+ *    paint() (the stage gets its newest picture), set(look), glows(), say(text) (with its mouth full; it speaks with the next show()), show({ resident, line, look, wishes, games }) (games: [{ id, name }] the child can propose),
  *    action(name), pause(on), drop() }
  */
 export function createPartner({ node, stage, out, friend, kind, look, home, bow, onWish }) {
@@ -73,13 +74,18 @@ export function createPartner({ node, stage, out, friend, kind, look, home, bow,
         set(next) { live.set(next); },
         glows: () => live.glows?.() ?? [],
         say(text) { says.textContent = text; spoken = null; },
-        show({ resident, line, look: next, wishes }) {
+        show({ resident, line, look: next, wishes, games }) {
             live.set(next);
             growth.show(resident, condition.show(resident, Date.now()));
             says.textContent = line;
             if (line !== spoken) speak(live, spoken = line);
-            row.replaceChildren(...wishBubbles(wishes, onWish, { screen: node, dragon: stand, mouth: (open) => live.set({ mouth: open ? WIDE : null }) }));
-            if (node.classList.contains('world-there')) place();
+            const settle = () => { if (node.classList.contains('world-there')) place(); };
+            fillWishes(row, wishes, games, onWish, { screen: node, dragon: stand, mouth: (open) => live.set({ mouth: open ? WIDE : null }) }, (open) => {
+                says.textContent = open ? PROPOSE : line;
+                if (open) speak(live, spoken = PROPOSE);
+                settle();
+            });
+            settle();
         },
         action(what) { live.action(what); },
         pause(on) { holder.hidden = on; },

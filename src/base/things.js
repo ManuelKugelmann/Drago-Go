@@ -95,15 +95,6 @@ export const THINGS = {
             <path d="M-22 -10 q8 -6 16 0 M4 -6 q8 -6 16 0" fill="none" stroke="#c9f4ff" stroke-width="3" stroke-linecap="round"/>
             <path d="M-56 0 l10 -14 l12 14 M34 0 l10 -12 l12 12" fill="#8d6f58" ${INK}/>`,
     },
-    rubble: {
-        width: 170, height: 120,
-        // left 0..1: how much of the heap still lies there
-        svg: ({ left = 1 } = {}) => {
-            const stones = [[-52, 0, 30, '#7d6656'], [-8, 0, 38, '#8f7663'], [44, 0, 30, '#756052'], [-30, -40, 28, '#9a826f'], [22, -44, 30, '#84705f'], [-4, -82, 24, '#a08874']];
-            return stones.slice(0, Math.max(1, Math.ceil(stones.length * left))).map(([x, y, r, fill]) =>
-                `<path d="M${x - r} ${y} L${x - r * 0.7} ${y - r * 1.1} L${x + r * 0.5} ${y - r * 1.3} L${x + r} ${y - r * 0.3} L${x + r * 0.8} ${y} Z" fill="${fill}" ${INK}/>`).join('');
-        },
-    },
     lantern: {
         width: 60, height: 80,
         // color: how it shines
@@ -159,4 +150,4 @@ export function thingSvg(id, state) {
 }
 
 /** The picture in a wish bubble. wish: { kind, id? } as in wishes.js */
-export const wishSvg = ({ kind, id, food }) => ({ basket: () => thingSvg('basket', { food }), task: () => thingSvg('slate'), adventure: () => thingSvg('map'), game: () => thingSvg('toy', { game: id }) })[kind]();
+export const wishSvg = ({ kind, id, food }) => ({ basket: () => thingSvg('basket', { food }), task: () => thingSvg('slate'), adventure: () => thingSvg('map'), game: () => thingSvg('toy', { game: id }), other: () => thingSvg('chest') })[kind]();

@@ -1,4 +1,4 @@
-// The dragons' home: a rock full of caverns. Where each one opens in the rock is in data/rock.js, what lies behind the opening in data/worlds.js.
+// The dragons' home: a hollow world full of caverns. Where each one opens in it is in data/hollow.js, what lies behind the opening in data/worlds.js.
 
 /** Where a dragon goes for how it feels. Dragons that find no free place there rest in a nest. */
 export const ROOM_FOR_MOOD = { hungry: 'pantry', sick: 'nest', curious: 'nook', happy: 'play' };
@@ -12,17 +12,17 @@ export const KIN = {
 export const kinText = (kind, name) => `Schau, hier wohnen jetzt mehrere ${kind}. Sie haben sich eine ${name} gegraben!`;
 
 // Every cavern there can ever be, each at its place in the rock from the beginning: the closed ones lie behind boulders.
-// view: its world (data/worlds.js), seen through the opening as public/art/base/view-<view>.webp; door: its opening (data/entrances.js), its own id unless given.
+// view: its world (data/worlds.js), seen through the opening as public/art/base/view-<view>.webp.
 // things: what stands in it and can be used (drawn by src/base/things.js). from: it is dug when so many dragons live here; kind: when so many of one kind do (KIN).
 export const ROOMS = [
     { id: 'pantry', view: 'pantry', name: 'Küche', things: ['basket', 'pot', 'crystals', 'starlamp'] },
-    { id: 'nest', view: 'nests', door: 'nests', name: 'Nester', things: [] },
+    { id: 'nest', view: 'nests', name: 'Nester', things: [] },
     { id: 'play', view: 'play', name: 'Spielwiese', things: ['chest'] },
     { id: 'nook', view: 'nook', name: 'Bücherei', things: ['lectern', 'slate'] },
     { id: 'gate', view: 'play', name: 'Garten', passage: true, things: [] },
     { id: 'sea', view: 'cave-water', name: 'Abenteuer', passage: true, things: [] },
-    { id: 'nest2', view: 'nests', door: 'nests2', name: 'Nester', from: 10, things: [] },
-    { id: 'nest3', view: 'nests', door: 'nests3', name: 'Nester', from: 16, things: [] },
+    { id: 'nest2', view: 'nests', name: 'Nester', from: 10, things: [] },
+    { id: 'nest3', view: 'nests', name: 'Nester', from: 16, things: [] },
     ...Object.entries(KIN.names).map(([kind, name]) => ({ id: `cave-${kind}`, view: `cave-${kind}`, name, kind, things: [] })),
 ];
 

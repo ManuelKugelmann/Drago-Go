@@ -108,7 +108,7 @@ src/storage/            on-device storage; the questions before the map opens (a
                         meadow.js: the meadow in real depth, data in src/data/schoolway.js)
 src/care/               keeping owned dragons healthy, growth, berries, how one is doing (pure rules)
 src/home/               entry to the home (openHome), keeper and task sheet
-src/base/               the 2.5D side-view home: caverns, discoveries, walks, ambience; view.js pans it and flies up close
+src/base/               the home: hollow/ is the overview, one hollow world with an opening for every cavern (made by scripts/build-hollow.py); world/ is a cavern from inside
 src/parallax/           painted layers that move at their own speed (home, garden)
 src/book/               "Drachenbuch": a land for every kind of dragon, the unknown ones as shadows; land.js places everything (data in src/data/bookLands.js), crystals, abilities
 src/garden/             "Drachengarten" and the star balance

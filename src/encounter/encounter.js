@@ -6,9 +6,9 @@ import { throwBerry, showHearts, middleOf } from '../base/feeding.js';
 import { TEXTS } from '../data/base.js';
 import { FULL_REPLY } from '../home/keeper.js';
 import { loadThings } from '../base/painted.js';
-import { besideTop, fitWords, wishBubbles } from '../base/world/bubbles.js';
+import { besideTop, fillWishes, fitWords } from '../base/world/bubbles.js';
+import { PROPOSE } from '../data/wishes.js';
 import { START_FOOD, useFood } from '../care/food.js';
-import { ABILITIES } from '../data/abilities.js';
 import { CATEGORIES } from '../data/dragons.js';
 import { EXPLORE_TEXT, exploreLine } from '../data/explore.js';
 import { LIGHTS } from '../data/light.js';
@@ -156,7 +156,10 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 { kind: 'task' },
                 ...(game ? [{ kind: 'game', id: game.id, name: game.name }] : []),
             ];
-            row.replaceChildren(...wishBubbles(wishes, (wish, button, from = middleOf(button)) => { if (!busy) ({ task: ask, basket: () => feed(from), game: play })[wish.kind](); }, { screen: sheet, dragon: tap, mouth: (open) => live?.set({ mouth: open ? WIDE : null }) }));
+            fillWishes(row, wishes, wishes.length ? gamesFor(dragon, grade) : [], (wish, button, from = middleOf(button)) => { if (!busy) ({ task: ask, basket: () => feed(from), game: () => play(wish.id) })[wish.kind](); }, { screen: sheet, dragon: tap, mouth: (open) => live?.set({ mouth: open ? WIDE : null }) }, (open) => {
+                if (open) say(PROPOSE);
+                lay();
+            });
             tap.setAttribute('aria-label', state.peeps ? 'Da guckt jemand hervor!' : dragon.name);
             lay();
         }
@@ -280,7 +283,8 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             setTimeout(() => { busy = false; if (!closed) speak(live, line('fed')); }, EAT_MS);
         }
 
-        async function play() {
+        async function play(id) {
+            game = gamesFor(dragon, grade).find((each) => each.id === id) ?? game; // the one it wishes for, or what the child proposes
             busy = playing = true; // the game covers the place
             const { won, missing } = await playGame(game.id, { friend: dragon, grade });
             busy = playing = false;
@@ -299,10 +303,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             putAway();
             live?.action('happy');
             showHearts(tap);
-            // what this kind of dragon is good at in the adventure – a reason to take it along
-            // (not for the very first friend: the child has not seen an adventure yet)
-            const can = first ? null : ABILITIES[dragon.category]?.can;
-            say(returning ? exploreLine('found', dragon.name) : `${dragon.name} mag dich und kommt mit!${can ? ` ${can}` : ''}`, { told: true });
+            say(returning ? exploreLine('found', dragon.name) : `${dragon.name} mag dich und kommt mit!`, { told: true });
             $('.encounter-close').hidden = true;
             $('.encounter-done').hidden = false;
             $('.encounter-done').focus();

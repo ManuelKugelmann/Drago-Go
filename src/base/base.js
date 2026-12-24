@@ -1,5 +1,5 @@
-// The dragons' home. Seen from far it is one rock with an opening for every cavern; the child taps one and the camera flies into it: a hollow world that
-// fills the window, with the dragons that live there (world/). Tapped again, a dragon comes to the front and says what it would like.
+// The dragons' home. Seen from far it is one hollow world under ground with an opening for every cavern (hollow/); the child taps one and
+// the camera flies into it: a world of its own that fills the window, with the dragons that live there (world/). Tapped again, a dragon comes to the front and says what it would like.
 import './base.css';
 import { openBook } from '../book/book.js';
 import { openAdventure } from '../adventure/adventure.js';
@@ -11,7 +11,6 @@ import { ISLANDS } from '../data/islands.js';
 import { WORLDS } from '../data/worlds.js';
 import { natureOf } from '../dragons/canvas.js';
 import { emit, on } from '../events.js';
-import { detail } from '../fidelity.js';
 import { gamesFor, playGame } from '../games/games.js';
 import { sayGameMissing } from '../games/missing.js';
 import { earnStars, earnedStars } from '../garden/earn.js';
@@ -27,17 +26,15 @@ import { baseBalance, closedRooms, dig, discover, isOpen, keepsakes, roomLights,
 import { restWhenHidden, showTime, timeOfDay } from './ambience.js';
 import { carryBerries } from './carry.js';
 import { element } from './dom.js';
-import { createDoors } from './doors.js';
 import { middleOf, showHearts, throwBerry } from './feeding.js';
-import { createGround } from './ground.js';
 import { loadThings } from './painted.js';
-import { createPainter } from './pictures.js';
+import { createHollow } from './hollow/hollow.js';
 import { setArt } from '../art.js';
 import { awayId } from '../care/exploring.js';
 import { exploreLine } from '../data/explore.js';
 import { meetOnLedge } from './ledge.js';
 import { kitMark } from '../kit/kit.js';
-import { doorAt, nearShot, rockOn, wholeRock } from './rock.js';
+import { nearShot } from './hollow/window.js';
 import { thingSvg } from './things.js';
 import { wishes } from './wishes.js';
 import { visitCavern } from './world/visit.js';
@@ -46,7 +43,6 @@ const EAT_SECONDS = 3.4; // the live dragon takes about this long for a berry; a
 const CHEER_SECONDS = 2.4, BOARD_SECONDS = 5;
 /** How a care mood looks on the dragon. */
 const RIG_MOOD = { happy: 'happy', hungry: 'grumpy', curious: 'curious', sick: 'sleepy' };
-const MOVING = [6, 5, 3, 2]; // by the step of detail: so many small dragons move in the overview, the others are stills
 const DROP_REACH = 26; // px around an opening where a dropped berry still means it
 /** The day where the child is, as a number: the wishes change with it. */
 const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
@@ -74,15 +70,15 @@ export async function openBase({ berry = false } = {}) {
         screen.setAttribute('role', 'dialog');
         screen.setAttribute('aria-modal', 'true');
         screen.setAttribute('aria-label', 'Drachenhöhle');
-        const world = element('div', 'base-world'), purse = element('p', 'base-stars'), board = element('p', 'base-board'), front = element('div', 'base-front');
+        const purse = element('p', 'base-stars'), board = element('p', 'base-board'), front = element('div', 'base-front');
         board.setAttribute('role', 'status');
-        setArt(front, 'base/soil');
+        setArt(front, 'base/ledge');
         const way = thingButton('exit', SIGNS.exit);
         way.classList.add('base-way');
-        screen.append(world, way, purse, board, front);
+        screen.append(way, purse, board, front);
 
         let residents = [], rooms = []; // who lives here, the neediest first, and the caverns with those who are in them (layout.js)
-        let doors = null; // where the openings are on the screen (rock.js)
+        let doors = null; // where the openings are on the screen (hollow/window.js)
         let home = validBase(homeAtOpen); // what is discovered
         let stars = Math.max(0, earnedAtOpen - spentOnGarden(validGarden(gardenAtOpen))); // earned stars that the garden has not spent
         let inside = null, cavern = null; // the cavern the child is in: its id, and what world/visit.js gives
@@ -149,9 +145,8 @@ export async function openBase({ berry = false } = {}) {
             return { friend: resident.friend, resident, needs: [hungry && 'berry', slate && 'task'].filter(Boolean), resting, asleep: asleep(resident), gone: id === gone, look: `${asleep(resident) ? 'asleep' : resident.mood}/${resident.level}/${resident.friend.fed}` };
         };
 
-        const ground = createGround(world);
-        const painter = createPainter({ root: screen, optionsOf: lookOf, isCurrent: (entry) => rock.entryOf(entry.resident.friend.id) === entry, most: MOVING[detail('scene')] });
-        const rock = createDoors({ world, painter, onOpen: (room) => openRoom(room) });
+        const hollow = createHollow({ host: screen, optionsOf: lookOf, onOpen: (room) => openRoom(room) });
+        screen.prepend(hollow.node);
 
         const workOf = (room) => DISCOVERIES.find((one) => one.room === room.id);
         const facts = () => ({
@@ -170,8 +165,9 @@ export async function openBase({ berry = false } = {}) {
             for (const one of residents) if (isCured(before.get(one.friend.id), one.mood)) cured.add(one.friend.id);
             time = timeOfDay();
             showTime(screen, time);
+            hollow.hour(time);
             rooms = homeLayout(residents, closedRooms(home), staying);
-            rock.show({ rooms, doors, facts: facts() });
+            hollow.show({ rooms, facts: facts() });
             if (cavern) showCavern();
             const basket = front.querySelector('.base-basket');
             if (basket) basket.firstElementChild.outerHTML = thingSvg('basket', { food: keeper.food() });
@@ -202,7 +198,7 @@ export async function openBase({ berry = false } = {}) {
 
         // A dragon that is well again jumps for joy where it stands; the one at the front says so too.
         function celebrate(id) {
-            const button = (cavern ? cavern.buttonOf(id) : rock.entryOf(id)?.button) ?? null;
+            const button = (cavern ? cavern.buttonOf(id) : hollow.standOf(id)) ?? null;
             if (!button || button.classList.contains('base-cured')) return;
             button.classList.add('base-cured');
             setTimeout(() => { button.classList.remove('base-cured'); cured.delete(id); }, CHEER_SECONDS * 1000);
@@ -216,11 +212,9 @@ export async function openBase({ berry = false } = {}) {
             const [width, height] = size();
             if (measured === `${width}/${height}`) return;
             measured = `${width}/${height}`;
-            const { front: ledge, top, doors: next } = rockOn(width, height);
+            const { front: ledge, doors: next } = hollow.measure(width, height);
             doors = next;
             screen.style.setProperty('--front', `${ledge}px`);
-            ground.show(width, height, top);
-            if (rooms.length) rock.show({ rooms, doors, facts: facts() });
         }
 
         /** What lies on the ledge in front: the basket and the book, and between them what can be done now. */
@@ -229,7 +223,7 @@ export async function openBase({ berry = false } = {}) {
             const hint = keeper.food() <= 0 && wantsBerry(residents) ? TEXTS.berriesOutside : residents.length ? TEXTS.tapCavern : NO_FRIENDS_TEXT;
             carryBerries(basket, {
                 screen, canCarry: () => !busy && keeper.food() > 0 && residents.length > 0, missed: () => tell(TEXTS.dropBerry),
-                at: (x, y) => hungriest(roomOf(doorAt(doors, x, y, DROP_REACH))?.friends ?? []), give: (id, from) => feedDragon(id, from),
+                at: (x, y) => hungriest(roomOf(hollow.doorAt(x, y, DROP_REACH))?.friends ?? []), give: (id, from) => feedDragon(id, from),
             }); // first, so the end of a carry is not taken for a tap
             basket.addEventListener('click', () => {
                 if (keeper.food() <= 0 || !residents.length) tell(residents.length ? basketText(0) : `${basketText(keeper.food())} ${NO_FRIENDS_TEXT}`);
@@ -280,7 +274,7 @@ export async function openBase({ berry = false } = {}) {
             partner = chosen = null;
             way.hidden = true; // the way out of the world takes its place, also for the phone's back button
             const next = await visitCavern({
-                host: screen, overview: world, from: () => wholeRock(...size()), to: () => nearShot(room, doors[id], ...size()),
+                host: screen, overview: hollow, from: hollow.camera, to: () => nearShot(doors[id], ...size()),
                 world: WORLDS[room.view], name: room.name, time, onPick: (friend) => tapDragon(friend), onThing: useThing, onLeave: stepBack,
             });
             if (!next) { way.hidden = false; showLedge(); return false; }
@@ -290,6 +284,7 @@ export async function openBase({ berry = false } = {}) {
             staying = new Map(room.friends.map((friend) => [friend, id]));
             showCavern();
             await cavern.open();
+            hollow.rest(true);
             return true;
         }
 
@@ -334,11 +329,12 @@ export async function openBase({ berry = false } = {}) {
                 staying = new Map();
                 const leaving = cavern;
                 cavern = null;
+                hollow.rest(false);
                 settle();
                 showLedge();
                 await leaving.leave();
                 way.hidden = false;
-                rock.buttonOf(from)?.focus({ preventScroll: true }); // who plays with the keyboard goes on from here
+                hollow.buttonOf(from)?.focus({ preventScroll: true }); // who plays with the keyboard goes on from here
             });
             else leave();
         }
@@ -346,12 +342,14 @@ export async function openBase({ berry = false } = {}) {
         // Runs something that covers the home (a task, a game, the book, the garden); nothing moves behind it.
         async function away(visit) {
             cavern?.pause(true);
+            hollow.rest(true);
             if (!cavern) partner?.pause(true);
             try {
                 return await visit();
             } finally {
                 settle();
                 cavern?.pause(false);
+                hollow.rest(Boolean(cavern));
                 if (!cavern) { partner?.pause(false); if (!partner) showLedge(); }
                 showPartner();
                 lookWhoIsAway();
@@ -398,6 +396,7 @@ export async function openBase({ berry = false } = {}) {
                 look: lookOf(resident),
                 resting: needSigns(resident).resting,
                 wishes: wishes(resident, games.map((game) => game.id), today()).map((wish) => ({ ...wish, food: keeper.food(), name: games.find((game) => game.id === wish.id)?.name })),
+                games,
             });
         }
 
@@ -407,7 +406,7 @@ export async function openBase({ berry = false } = {}) {
             else tell(`${residentOf(id).friend.name}: ${cured.has(id) ? TEXTS.cured : says}`);
         }
         /** The element where a dragon is seen now: close up, at its place in the cavern, or in its opening. */
-        const standOf = (id) => (partner && id === chosen ? partner.stand : cavern?.buttonOf(id) ?? rock.entryOf(id)?.button ?? rock.buttonOf(homeOf(id).id));
+        const standOf = (id) => (partner && id === chosen ? partner.stand : cavern?.buttonOf(id) ?? hollow.standOf(id) ?? hollow.buttonOf(homeOf(id).id));
 
         // from: where the berry comes from on the screen – the finger that let it go, the basket or the wish.
         const feedDragon = (id, from) => once(async () => {
@@ -508,7 +507,7 @@ export async function openBase({ berry = false } = {}) {
         }
 
         function showNew(id) {
-            const button = rock.buttonOf(id);
+            const button = hollow.buttonOf(id);
             button.classList.add('base-new');
             setTimeout(() => button.classList.remove('base-new'), CHEER_SECONDS * 1000);
         }
@@ -528,8 +527,6 @@ export async function openBase({ berry = false } = {}) {
         // Coming back to the page may be at another time of day.
         const stopResting = restWhenHidden(screen, () => { if (!closed && !busy) settle(); });
         const watcher = new ResizeObserver(measure);
-        const lookAcross = (event) => { if (!cavern && !busy) { const [width, height] = size(); rock.look((event.clientX / width) * 2 - 1, (event.clientY / height) * 2 - 1); } };
-        screen.addEventListener('pointermove', lookAcross, { passive: true });
 
         function leave() {
             closed = true;
@@ -537,7 +534,7 @@ export async function openBase({ berry = false } = {}) {
             for (const stop of stopListening) stop();
             cavern?.drop();
             if (!cavern) partner?.drop();
-            painter.stop();
+            hollow.leave();
             clearTimeout(boardTimer);
             watcher.disconnect();
             screen.remove();
@@ -565,7 +562,7 @@ export async function openBase({ berry = false } = {}) {
         screen.tabIndex = -1;
         screen.focus({ preventScroll: true });
         measure();
-        // The rock is seen first, the rest a picture later: both at once held a slow phone up for a quarter of a second.
+        // The hollow world is seen first, the rest a picture later: both at once held a slow phone up for a quarter of a second.
         requestAnimationFrame(() => setTimeout(() => { if (!closed) moveIn(); }));
     });
 }

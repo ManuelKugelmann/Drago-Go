@@ -40,7 +40,3 @@ test('the basket and the bowl show how much is in them', () => {
     assert.equal(berries(thingSvg('bowl', { food: 0 })), 0);
 });
 
-test('less rubble lies before a cavern the more is dug, and a last stone until the work is done', () => {
-    assert.ok(thingSvg('rubble', { left: 1 }).length > thingSvg('rubble', { left: 0.3 }).length);
-    assert.ok(thingSvg('rubble', { left: 0 }).includes('<path'));
-});

@@ -465,6 +465,8 @@ export function createStage(canvas, { patient = false } = {}) {
             const one = sheets.get(key);
             if (one && !one.shared) { notWaiting(one.texture); gl.deleteTexture(one.texture); }
             sheets.delete(key);
+            const flat = panels.get(key); // its picture stays, others may show it
+            if (flat) { gl.deleteBuffer(flat.buffer); panels.delete(key); }
         },
         repaint(key) {
             const one = sheets.get(key);

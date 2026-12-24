@@ -6,6 +6,7 @@ export const WISH_LINES = {
     empty: 'Der Korb ist leer',
     task: 'Eine Aufgabe, ja?',
     adventure: 'Auf ins Abenteuer!',
+    other: 'Was anderes?',
     pyramid: 'Zahlen stapeln!',
     compare: 'Was ist mehr?',
     lovers: 'Verliebte Zahlen!',
@@ -21,6 +22,9 @@ export const WISH_LINES = {
     race: 'Eine Runde fliegen!',
     ember: 'Funken sammeln!',
 };
+
+/** What the dragon says when the child opens the chest to propose a game. */
+export const PROPOSE = 'Was möchtest du spielen?';
 
 /** wish: { kind, id?, wanted? } as in base/wishes.js; name: what the game is called; food: how many berries are in the basket */
 export const wishLine = ({ kind, id, name, wanted, food }) => WISH_LINES[kind === 'basket' && (food === 0 ? 'empty' : wanted && 'berry') || (id ?? kind)] ?? name;

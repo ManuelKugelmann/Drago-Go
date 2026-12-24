@@ -182,12 +182,6 @@ def home():
         hazy = Image.blend(islet.convert('RGB'), Image.new('RGB', islet.size, (178, 214, 232)), 0.42)
         hazy.putalpha(islet.getchannel('A'))
         save(fit(hazy, width=260), f'base/islet-{index}')
-    for index, cloud in enumerate(pieces(far, (0, half, far.width, far.height))[:2], 1):
-        r, g, b, a = cloud.split()
-        grey = Image.merge('RGB', (r, g, b)).convert('L')
-        cool = Image.merge('RGB', (grey.point(lambda v: min(255, int(v * 0.985))), grey.point(lambda v: min(255, int(v * 1.0) + 2)), grey.point(lambda v: min(255, int(v * 0.5 + 132)))))
-        cool.putalpha(a.filter(ImageFilter.GaussianBlur(3)).point(lambda v: max(0, min(255, int((v - 60) * 1.31)))))
-        save(fit(cool, width=420), f'base/cloud-{index}')
 
 
 for part in sys.argv[4:] or ['garden', 'home']:

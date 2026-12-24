@@ -4,6 +4,7 @@ import { wishLine } from '../../data/wishes.js';
 import { element } from '../dom.js';
 import { carryBerries, isOn } from '../carry.js';
 import { wishSvg } from '../things.js';
+import { proposals } from '../wishes.js';
 
 const NEAR = 24; // px beside the dragon that still mean the dragon
 const EDGE = 8; // px that stay free under the words
@@ -20,6 +21,7 @@ export function wishBubbles(wishes, onWish, { screen, dragon, mouth }) {
         one.innerHTML = wishSvg(wish);
         one.append(element('span', '', line));
         one.addEventListener('click', () => onWish(wish, one));
+        if (wish.kind === 'other') one.classList.add('world-other');
         if (wish.kind === 'basket') {
             one.classList.add('world-basket');
             carryBerries(one, {
@@ -29,6 +31,21 @@ export function wishBubbles(wishes, onWish, { screen, dragon, mouth }) {
         }
         return one;
     });
+}
+
+/**
+ * Fills the row with what the dragon would like, and beside it the chest out of which the child proposes another game.
+ * own: its wishes; games: all that fit it; turned(open): another page is there, open: not its own wishes. The rest as in wishBubbles().
+ */
+export function fillWishes(row, own, games, onWish, tools, turned) {
+    const pages = proposals(own, games);
+    const show = (page) => row.replaceChildren(...wishBubbles(pages[page], (wish, ...how) => {
+        if (wish.kind !== 'other') return onWish(wish, ...how);
+        const next = (page + 1) % pages.length;
+        show(next);
+        turned(next > 0);
+    }, tools));
+    show(0);
 }
 
 /** How far down the row lies when it is beside a dragon whose feet are at y: the things stand on the same ground, their words below. high: of the screen. All px. */
