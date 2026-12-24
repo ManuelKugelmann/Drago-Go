@@ -26,6 +26,7 @@ const AIR = [0.13, 0.12, 0.13]; // far things sink into the dark
 const FROM_ABOVE = [-0.3, 0.9, 0.3]; // where the light of the cavern's own sun comes from
 const RUNS_OUT = 0.09; // the lowest part of what stands there, as a share of its height, goes over into the ground
 
+const turn = () => new Promise((next) => { setTimeout(next, 0); }); // the page gets its turn: the world is built in pieces, none of them long
 const loadPicture = (name) => unpacked(artPath(name)).catch(() => null);
 const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide / tall; };
 
@@ -95,40 +96,46 @@ function glowOf(colour) {
 
 /**
  * -> { draw(at, sway, { sun, seconds, glows (what shines on the dragon) }), sun, lights(), feet(), others(friends), follow(canvas), lay(buttons), leave() } once the pictures are there, or null where the
- * world cannot be drawn. arrival: a promise; the scene is only built after it, as that takes a moment. follow: the live
+ * world cannot be drawn. arrival: a promise; the scene is only built after it, in pieces, and given out when the graphics card has all of it. follow: the live
  * dragon's own canvas. feet(at): where the dragon is on the screen, px, and its height; in the last picture, or at that place of the flight.
  */
 export async function createWorldStage(canvas, world, arrival) {
-    const ground = world.picture;
+    const ground = world.picture, onScreen = fitted(canvas);
+    onScreen.fit(); // before the stage: a canvas that changes its size waits until the graphics card is done with everything
+    const stage = createStage(canvas, { patient: true }); // its programs are built while the pictures come
+    const leave = () => { onScreen.leave(); stage?.dispose(); };
+    if (!stage) { leave(); return null; }
     const names = [ground.art, world.frame.art, ROCK, ...world.things.map((thing) => thing.art)];
     const [deep, ...loaded] = await Promise.all([loadDeep(ground), ...names.map(async (name) => [name, await loadPicture(name)])]), pictures = new Map(loaded);
     await arrival;
     const picture = pictures.get(ground.art);
-    const stage = picture && createStage(canvas);
-    if (!stage) return null;
+    if (!picture) { leave(); return null; }
     canvas.style.background = ground.shade;
-    const onScreen = fitted(canvas);
-    onScreen.fit(); // before the pictures: a canvas that changes its size waits until the graphics card has taken them all
 
     if (deep && fidelity() !== 'light') {
         stage.forms({ sun: FROM_ABOVE, painted: PAINTED_SUN, ...(world.forms ?? FORMS), ...(deep.shaped ? {} : { sheen: 0 }) });
         stage.around(deep.around(Boolean(world.glows)));
     }
-    if (deep) threshold(stage, pictures.get(ROCK), deep.ends, world.flight.outside.eye[2]);
-    else { buildSides(stage, world, picture); buildAhead(stage, world, picture); }
+    if (deep) {
+        deep.hang(stage, canvas.width / canvas.height);
+        await turn();
+        threshold(stage, pictures.get(ROCK), deep.ends, world.flight.outside.eye[2]);
+    } else { buildSides(stage, world, picture); buildAhead(stage, world, picture); }
+    await turn();
 
     const frame = pictures.get(world.frame.art);
     if (frame) {
         const { width, height: tall, y, z } = world.frame;
         stage.panel('frame', [[-width / 2, y, z], [width / 2, y, z], [-width / 2, y + tall, z], [width / 2, y + tall, z]], frame);
         surround(stage, world.frame, frame, pictures.get(ROCK));
+        await turn();
     }
     for (const [index, thing] of world.things.entries()) {
         const image = pictures.get(thing.art);
         if (!image) continue;
         const width = thing.height * shapeOf(image), at = [thing.x, 0, thing.z];
         stage.sheet(`shadow${index}`, shadowSheet({ at, width, height: thing.height, sun: FROM_ABOVE }));
-        stage.sheet(`thing${index}`, { at, width, height: thing.height, picture: image, foot: thing.height * RUNS_OUT, onTop: true, form: deep && fidelity() !== 'light' ? formOfPicture(image) : null, haze: [...AIR, Math.max(0, Math.min(0.55, -thing.z * 0.025))] });
+        stage.sheet(`thing${index}`, { at, width, height: thing.height, picture: image, foot: thing.height * RUNS_OUT, onTop: true, form: deep && fidelity() !== 'light' ? formOfPicture(image, thing.art) : null, haze: [...AIR, Math.max(0, Math.min(0.55, -thing.z * 0.025))] });
     }
 
     // The sun is a glow of its own, so it can be full or asleep; sparks of its light drift through the valley.
@@ -147,6 +154,7 @@ export async function createWorldStage(canvas, world, arrival) {
     const props = createProps(stage, canvas, () => FROM_ABOVE);
     const cameraAt = (at, sway = 0) => camera({ ...cameraOn(world.flight, at, sway), fovY: FOV, aspect: canvas.width / canvas.height });
     let live = null, liveBelow = 0, view = null, spot = null, lamps = [];
+    if (!await stage.ready()) { leave(); return null; } // the first picture makes nobody wait
     return {
         follow(dragon, floor) { live = dragon; liveBelow = 1 - floor; },
         async others(friends) {
@@ -188,6 +196,6 @@ export async function createWorldStage(canvas, world, arrival) {
             const y = (value) => ((1 - value) / 2) * canvas.clientHeight;
             return { x: ((foot.x + 1) / 2) * canvas.clientWidth, y: y(foot.y), height: y(foot.y) - y(head.y) };
         },
-        leave() { onScreen.leave(); stage.dispose(); pictures.forEach(letGo); deep?.letGo(); },
+        leave() { leave(); pictures.forEach(letGo); deep?.letGo(); },
     };
 }
