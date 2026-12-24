@@ -6,7 +6,7 @@ import { hangBubble } from '../src/encounter/lay.js';
 import { lightOf, weathered } from '../src/encounter/light.js';
 import { FAIR, WEATHERS } from '../src/map/weather.js';
 import { begin, next } from '../src/encounter/roam.js';
-import { hopAt, secondsOf } from '../src/encounter/way.js';
+import { hopAt, secondsAlong } from '../src/encounter/way.js';
 import { facingOn } from '../src/scene3d/facing.js';
 import { existsSync } from 'node:fs';
 import { LIGHTS } from '../src/data/light.js';
@@ -66,7 +66,7 @@ test('hops start and end on the ground, and it looks where it goes', () => {
     assert.deepEqual(hopAt(from, to, 0), from);
     assert.ok(hopAt(from, to, 1).every((value, i) => Math.abs(value - to[i]) < 1e-9));
     assert.ok(hopAt(from, to, 0.5)[1] >= 0);
-    assert.ok(secondsOf(from, to) > secondsOf(from, [0.1, 0, 0]));
+    assert.ok(secondsAlong([from, to]) > secondsAlong([from, [0.1, 0, 0]]));
     const ways = { right: [3, 0, 0], left: [-2, 0, 1], front: [0.5, 0, 5], back: [0.7, 0, -7.5], backRight: to, backLeft: [-2, 0, -2] };
     for (const [facing, spot] of Object.entries(ways)) assert.equal(facingOn(from, spot), facing);
     assert.equal(facingOn(from, [0.1, 0, -0.1], 'left'), 'left');

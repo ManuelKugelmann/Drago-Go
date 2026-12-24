@@ -1,0 +1,49 @@
+// How much room a painted thing takes on the ground (src/space/): beside its picture, not in it.
+// foot: how wide it stands, as a share of its picture's width (measured a little above its lowest painted line).
+// deep: how deep it is, as a share of that foot (the artist's numbers): a bush is nearly as deep as wide, reeds are a thin row.
+// tall: how much of its picture's height is solid; a tree is only its trunk and roots for what stands on the ground.
+// soft: it may touch its like (two clouds). grows: it is a plant; on paving only a low one stands, in a joint.
+const round = (foot, tall = 0.8) => ({ foot, deep: 0.8, tall });
+const heap = (foot) => ({ foot, deep: 0.6, tall: 0.7 });
+const thin = (foot, deep = 0.3) => ({ foot, deep, tall: 0.6 });
+const trunk = (foot) => ({ foot, deep: 1, tall: 0.5, grows: true });
+const plant = (extent) => ({ ...extent, grows: true });
+
+export const EXTENTS = {
+    'encounter/well': { foot: 0.72, deep: 1, tall: 0.9 },
+    'encounter/haystack': { foot: 0.69, deep: 1, tall: 0.9 },
+    'encounter/cactus': plant({ foot: 0.33, deep: 1, tall: 0.9 }),
+    'encounter/bush': plant(round(0.82)),
+    'encounter/berry-bush': plant(round(0.8)),
+    'adventure/snow-bush': plant(round(0.81)),
+    'encounter/rock': round(0.59),
+    'encounter/rock-sand': round(0.59),
+    'encounter/rock-fire': round(0.59),
+    'adventure/snow-rock': round(0.72),
+    'encounter/sand': heap(0.73),
+    'encounter/spikes-fire': heap(0.92),
+    'encounter/spikes-fire-slim': heap(0.99),
+    'encounter/cloud-high': { ...heap(0.76), soft: true },
+    'encounter/cloud-wide': { ...heap(0.69), soft: true },
+    'encounter/reeds': plant(thin(0.77)),
+    'encounter/grass': plant(thin(0.54)),
+    'encounter/flowers': plant(thin(0.65)),
+    'garden/plant-1': plant(thin(0.57)),
+    'garden/plant-2': plant(thin(0.71)),
+    'garden/plant-3': plant(thin(0.62)),
+    'garden/plant-4': plant(thin(0.78)),
+    'sprites/fence': thin(0.91, 0.1),
+    'sprites/tree-apple': trunk(0.48),
+    'sprites/tree-blossom': trunk(0.41),
+    'sprites/tree-fir': trunk(0.38),
+    'sprites/tree-linden': trunk(0.42),
+    'sprites/tree-oak': trunk(0.37),
+    'sprites/tree-poplar': trunk(0.16),
+    'sprites/tree-spruce': trunk(0.43),
+    'adventure/snow-fir': trunk(0.4),
+};
+/** What no line above names: as a bush. */
+export const EXTENT = round(0.7);
+
+/** What of a dragon stands on the ground, as shares of its height: its feet, not head, wings or tail. From its foot point: to each side, to the back, to the front. */
+export const DRAGON_FEET = { side: 0.175, back: 0.225, front: 0.06, tall: 0.2 };
