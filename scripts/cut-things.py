@@ -66,30 +66,61 @@ def paint_berry():
     save('berry', canvas.picture, 96)
 
 
+def grainy(canvas, strength, step=1, across=1):
+    """The surface of what is painted so far: small light and dark spots. step: their size in px, across: how much wider than high."""
+    small = canvas.rng.normal(0, 1, (max(2, canvas.height // step), max(2, canvas.width // (step * across)))).astype(np.float32)
+    spots = np.asarray(Image.fromarray(small).resize((canvas.width, canvas.height), Image.BICUBIC))[..., None]
+    data = np.asarray(canvas.picture, np.float32).copy()
+    data[..., :3] = np.clip(data[..., :3] * (1 + spots * strength), 0, 255)
+    canvas.picture = Image.fromarray(data.astype(np.uint8))
+
+
 def paint_pot(name='pot', soup=True):
+    """Cast iron, black with soot at the bottom, worn light at the rim."""
     canvas = Canvas(260, 230, 5)
     for x, lean in ((82, -12), (178, 12)):
-        canvas.bar([(x, 186), (x + lean, 211)], 11, (84, 92, 104))
+        canvas.bar([(x, 184), (x + lean, 211)], 11, (58, 54, 54))
     body = [*curve((34, 52), (20, 96), (32, 150), (74, 192), (130, 200), (186, 192), (228, 150), (240, 96), (226, 52))]
-    canvas.solid(body, (112, 126, 142), 0.6, 0.09, 6)
-    canvas.glaze(oval(130, 200, 84, 34), (255, 150, 60), 0.5, 12)  # the fire below it
-    canvas.glaze(curve((50, 84), (44, 116), (58, 150), (66, 146), (56, 114), (62, 84)), (226, 236, 244), 0.55, 4)
+    canvas.solid(body, (92, 88, 88), 0.85, 0.16, 4)
+    canvas.glaze(oval(134, 204, 104, 46), (38, 30, 30), 0.7, 14)  # soot
+    canvas.glaze(curve((48, 84), (42, 116), (56, 150), (76, 152), (64, 114), (70, 82)), (196, 190, 180), 0.34, 9)
+    canvas.glaze(curve((222, 92), (222, 130), (200, 166), (190, 160), (208, 128), (210, 94)), (150, 112, 84), 0.4, 8)  # light of the room from behind
+    canvas.line(curve((25, 104), (76, 122), (130, 126), (184, 122), (235, 104)), 3.4, (60, 55, 56), 0.7)  # the seam of the casting
+    canvas.line(curve((26, 101), (76, 119), (130, 123), (184, 119), (234, 101)), 1.6, (160, 152, 142), 0.45)
+    grainy(canvas, 0.035, 2)
     for x, turn in ((26, 1), (234, -1)):
-        canvas.bar(curve((x + 4 * turn, 74), (x - 12 * turn, 84), (x - 10 * turn, 104), (x + 2 * turn, 108)), 7, (118, 130, 144))
-    canvas.solid(oval(130, 48, 112, 26), (134, 148, 164), 0.6, 0.06, 6)
-    canvas.solid(oval(130, 47, 90, 17), (196, 92, 74) if soup else (66, 72, 84), 0.35, 0.1, 4)  # berry soup, or the dark inside
-    if not soup: canvas.glaze(curve((52, 52), (90, 62), (130, 63), (170, 62), (208, 52), (170, 57), (130, 58), (90, 57)), (150, 164, 180), 0.6, 3)
+        canvas.bar(curve((x + 4 * turn, 74), (x - 12 * turn, 84), (x - 10 * turn, 104), (x + 2 * turn, 108)), 7, (84, 79, 78))
+    canvas.solid(oval(130, 48, 112, 26), (118, 112, 108), 0.7, 0.12, 4)
+    canvas.line(curve((22, 44), (60, 28), (118, 23), (170, 26)), 2.6, (206, 198, 184), 0.6)
+    canvas.solid(oval(130, 47, 90, 17), (150, 74, 56) if soup else (48, 42, 42), 0.35, 0.18, 3)  # berry soup, or the dark inside
+    canvas.glaze(curve((42, 45), (72, 32), (130, 29), (188, 32), (218, 45), (188, 39), (130, 36), (72, 39)), (24, 14, 16), 0.6, 3)  # shade of the rim
+    if soup:
+        for x, y, w in ((70, 50, 20), (120, 58, 26), (196, 50, 16)): canvas.line(curve((x - w / 2, y), (x, y + 2.5), (x + w / 2, y)), 1.8, (222, 160, 124), 0.6)
+    else: canvas.glaze(curve((52, 52), (90, 62), (130, 63), (170, 62), (208, 52), (170, 57), (130, 58), (90, 57)), (150, 140, 130), 0.5, 3)
     for x, y, r in ((96, 46, 9), (142, 52, 10), (172, 43, 8)) if soup else ():
         berry(canvas, x, y, r)
     save(name, canvas.picture, 230)
 
 
 def paint_bowl():
+    """Fired clay under a pale glaze that ran down and stopped above the foot."""
     canvas = Canvas(230, 130, 7)
-    canvas.solid([*curve((12, 34), (26, 84), (76, 118), (115, 122), (154, 118), (204, 84), (218, 34))], (222, 190, 140), 0.8, 0.07, 6)
-    canvas.line(curve((26, 68), (70, 92), (115, 98), (160, 92), (204, 68)), 6, (184, 106, 70), 0.75)
-    canvas.solid(oval(115, 34, 103, 21), (240, 214, 168), 0.5, 0.05, 5.5)
-    canvas.solid(oval(115, 35, 86, 14), (150, 108, 72), 0.4, 0.05, 3.5)
+    outside = [*curve((12, 34), (26, 84), (76, 118), (115, 122), (154, 118), (204, 84), (218, 34))]
+    canvas.solid(outside, (164, 116, 82), 0.85, 0.14, 4)
+    ends = [(20 + k * 19, 74 + 27 * math.sin(math.pi * k / 10) + (6 if k % 2 else -3) * (0.4 + k % 3 / 2)) for k in range(11)]
+    glazed = Canvas(230, 130, 8)
+    glazed.solid([*curve((12, 34), (14, 58), ends[0]), *curve(*ends), *curve(ends[-1], (216, 58), (218, 34))], (206, 190, 158), 0.85, 0.12, 0)
+    glazed.picture.putalpha(ImageChops.multiply(glazed.picture.getchannel('A'), canvas.mask(outside)))
+    canvas.picture.alpha_composite(glazed.picture)
+    canvas.line(curve(*ends), 2.2, (132, 98, 72), 0.6)
+    for _ in range(46):  # specks of iron in the glaze
+        x, y = canvas.rng.uniform(24, 206), canvas.rng.uniform(48, 84)
+        canvas.line([(x, y), (x + 0.8, y)], canvas.rng.uniform(1, 2.2), (112, 80, 58), 0.55)
+    canvas.glaze(curve((32, 62), (44, 88), (62, 98), (60, 84), (50, 62)), (255, 250, 234), 0.45, 5)
+    canvas.line(outside, 1.8, edge((164, 116, 82)))
+    canvas.solid(oval(115, 34, 103, 21), (214, 200, 170), 0.6, 0.08, 3.6)
+    canvas.solid(oval(115, 35, 90, 15), (146, 112, 82), 0.5, 0.12, 2.5)
+    canvas.glaze(curve((28, 32), (70, 21), (115, 19), (160, 21), (202, 32), (160, 29), (115, 27), (70, 29)), (66, 44, 34), 0.5, 3)
     save('bowl', canvas.picture, 200)
 
 
@@ -129,32 +160,59 @@ def paint_book(name, colour, seed):
 
 
 def paint_map():
-    canvas = Canvas(180, 190, 13)
-    sheet = [(14, 26), (62, 10), (112, 26), (166, 10), (168, 160), (114, 178), (64, 162), (14, 178)]
-    canvas.solid(sheet, (246, 226, 176), 0.4, 0.07, 5)
-    canvas.glaze([(62, 10), (112, 26), (114, 178), (64, 162)], (150, 104, 60), 0.18, 1)
-    canvas.glaze(curve((22, 96), (60, 74), (112, 104), (164, 66), (166, 100), (114, 140), (62, 112), (20, 134)), (92, 172, 190), 0.6, 2)
-    canvas.glaze(oval(46, 52, 22, 15), (120, 176, 86), 0.65, 2)
-    canvas.glaze(oval(134, 140, 24, 16), (120, 176, 86), 0.65, 2)
-    for k in range(5):
-        x = 40 + k * 19
-        canvas.line([(x, 136 - k * 15 + (k % 2) * 7), (x + 9, 130 - k * 15 + (k % 2) * 7)], 5.5, (176, 60, 56))
-    canvas.line([(132, 40), (152, 58)], 6.5, (176, 60, 56))
-    canvas.line([(152, 38), (133, 60)], 6.5, (176, 60, 56))
-    for x, bottom in ((62, 162), (113, 178)):
-        canvas.line([(x, 14 if x < 100 else 28), (x + 1, bottom)], 2.2, (150, 104, 60), 0.8)
+    """Old paper, folded three times: hills, trees and a river drawn with a pen, the way in red."""
+    canvas, pen = Canvas(180, 190, 13), (112, 78, 52)
+    sheet = [(14, 26), (30, 22), (38, 17), (62, 10), (90, 20), (112, 26), (140, 17), (166, 10), (167, 60), (164, 84), (168, 110), (168, 160), (144, 167), (114, 178), (88, 168), (64, 162), (36, 171), (14, 178), (16, 130), (12, 96), (15, 60)]
+    canvas.solid(sheet, (216, 194, 148), 0.4, 0.14, 3.5)
+    for x, y, r in ((22, 34, 22), (160, 150, 26), (118, 172, 20), (60, 12, 16)): canvas.glaze(oval(x, y, r, r * 0.8), (150, 108, 66), 0.35, 9)  # aged at the corners
+    for field in ([(62, 10), (112, 26), (114, 178), (64, 162)],): canvas.glaze(field, (120, 82, 52), 0.2, 1)
+    canvas.glaze([(46, 14), (62, 10), (64, 162), (48, 166)], (255, 244, 214), 0.3, 5)
+    canvas.glaze([(114, 26), (130, 22), (132, 172), (114, 178)], (255, 244, 214), 0.35, 5)
+    canvas.glaze(curve((22, 100), (60, 80), (112, 108), (166, 74), (166, 94), (114, 128), (62, 100), (20, 120)), (92, 138, 146), 0.6, 1.5)
+    for bank in (((18, 100), (60, 80), (112, 108), (166, 74)), ((17, 120), (62, 100), (114, 128), (166, 94))): canvas.line(curve(*bank), 1.5, (66, 100, 108), 0.75)
+    for x, y, w in ((38, 54, 26), (54, 62, 20), (94, 62, 24), (88, 152, 26)):  # hills, dark on one side
+        canvas.glaze(curve((x - w / 2, y), (x, y - w * 1.1), (x + w / 2, y)), (128, 132, 84), 0.5, 1.5)
+        canvas.glaze([(x, y - w * 0.55), (x + w * 0.28, y - w * 0.3), (x + w / 2, y), (x, y)], (84, 82, 58), 0.5, 2)
+        canvas.line(curve((x - w / 2, y), (x, y - w * 1.1), (x + w / 2, y)), 1.7, pen, 0.85)
+    for x, y in ((130, 142), (143, 148), (152, 136), (32, 154), (43, 148)):
+        canvas.line([(x, y), (x, y + 7)], 1.8, pen, 0.9)
+        canvas.solid(oval(x, y - 3, 6, 7), (112, 128, 78), 0.6, 0.1, 2.4)
+    for k in range(6):
+        x, y = 34 + k * 17, 138 - k * 13 + (k % 2) * 6
+        canvas.line([(x, y), (x + 8, y - 5)], 4.2, (156, 62, 50), 0.92)
+    canvas.line([(134, 38), (152, 57)], 5.4, (156, 62, 50), 0.95)
+    canvas.line([(152, 37), (134, 58)], 5.4, (156, 62, 50), 0.95)
+    for x, y, foot in ((62, 14, 161), (112, 28, 177)):
+        canvas.line([(x, y), (x + 1, foot)], 1.6, (122, 84, 54), 0.7)
+    grainy(canvas, 0.022, 2)
     save('map', canvas.picture, 170)
 
 
 def paint_blanket():
-    canvas = Canvas(270, 150, 17)
-    points = curve((10, 132), (16, 60), (76, 26), (150, 12), (222, 34), (254, 70), (260, 132), (200, 142), (130, 138), (60, 144), (10, 132))
-    canvas.solid(points, (188, 104, 98), 0.6, 0.12, 6)
-    for x0, x1 in ((64, 54), (128, 126), (200, 210)):
-        canvas.line(curve((x0, 34), ((x0 + x1) / 2 - 6, 84), (x1, 134)), 10, (253, 232, 206), 0.85)
-    canvas.line(curve((22, 86), (92, 104), (180, 104), (248, 86)), 9, (253, 232, 206), 0.85)
-    star = [(164 + math.sin(math.radians(k * 36)) * (20 if k % 2 == 0 else 9), 66 - math.cos(math.radians(k * 36)) * (20 if k % 2 == 0 else 9)) for k in range(10)]
-    canvas.solid(star, (226, 178, 92), 0.4, 0.05, 3)
+    """Wool, thrown over somebody: folds from the top to the hem, two broad stripes and a sewn-on star."""
+    canvas = Canvas(270, 160, 17)
+    for k in range(46):  # the fringe, behind the hem
+        x = 14 + k * 5.35
+        foot = 134 + 7 * math.sin(k * 0.62)
+        canvas.line(curve((x, foot - 6), (x + 1, foot + 4), (x + canvas.rng.uniform(-3, 3), foot + 12)), 2.6, (196, 172, 138) if k % 2 else (168, 142, 110))
+    hem = [(260 - k * 10, 134 + 7 * math.sin((46 - k * 1.87) * 0.62)) for k in range(26)]
+    cloth = [*curve((10, 130), (16, 64), (76, 28), (150, 14), (222, 36), (254, 72), hem[0]), *curve(*hem)]
+    canvas.solid(cloth, (150, 84, 76), 0.75, 0.14, 0)
+    inside = canvas.mask(cloth)
+    over = Canvas(270, 160, 18)
+    for low, wide, colour in ((26, 15, (206, 184, 150)), (47, 5, (206, 184, 150))):  # stripes that run along the hem
+        over.line(curve(*((x, y - low - 8 * math.sin(math.pi * (260 - x) / 250)) for x, y in hem)), wide, colour, 0.9)
+    over.picture.putalpha(ImageChops.multiply(over.picture.getchannel('A'), inside))
+    canvas.picture.alpha_composite(over.picture)
+    for top, foot, wide in (((58, 44), (36, 136), 9), ((104, 30), (86, 138), 11), ((150, 28), (140, 136), 10), ((192, 34), (196, 138), 11), ((226, 52), (236, 134), 8)):
+        middle = ((top[0] + foot[0]) / 2 + (foot[0] - top[0]) * 0.2, (top[1] + foot[1]) / 2)
+        fold = curve(top, middle, foot)
+        canvas.glaze([*fold, *[(x + wide * k / len(fold), y) for k, (x, y) in reversed(list(enumerate(fold)))]], (58, 28, 40), 0.62, 3)
+        canvas.glaze([*[(x - 2, y) for x, y in fold], *[(x - 2 - wide * k / len(fold), y) for k, (x, y) in reversed(list(enumerate(fold)))]], (255, 226, 190), 0.3, 3)
+    star = lambda large: [(168 + math.sin(math.radians(k * 36)) * large * (1 if k % 2 == 0 else 0.48), 62 - math.cos(math.radians(k * 36)) * large * (1 if k % 2 == 0 else 0.48)) for k in range(10)]
+    canvas.solid(star(19), (196, 154, 84), 0.5, 0.1, 2.6)
+    grainy(canvas, 0.05, 1, 3)
+    canvas.line([*cloth, cloth[0]], 1.8, edge((150, 84, 76)))
     save('blanket', canvas.picture, 230)
 
 
