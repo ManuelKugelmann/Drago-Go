@@ -108,12 +108,13 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, measured = fal
     const room = Math.max(right - left, bottom - top) * scale, side = over ?? clean(tool, room), pose = poseOf(rig, { ...frame, short: body.short, neck: body.neck, head: body.head, wings: body.wings }), { mood } = frame;
     const { neck } = rig.joints, eyeway = frame.aside ?? 0, places = placesIn(rig, pose, body, { spots, snout, spotAt, cell, ahead: Boolean(frame.ahead && ahead), aside: eyeway });
     const zoom = (2 * scale) / side, middleX = (left + right) / 2;
+    const sole = swell([rig.joints.legs[0][1][0], bottom], places)[1], ground = bottom + (sole - bottom) * (1 - (frame.fly ?? 0)); // what makes it slim or round lifts its foot a little: it stands on the ground all the same
     // the body swells on the graphics card, unless the points are wanted here
-    const swells = warp || measured || places.length > SWELLS ? 0 : places.length, whole = { zoom, tint, show, from: [middleX, bottom], swells };
+    const swells = warp || measured || places.length > SWELLS ? 0 : places.length, whole = { zoom, tint, show, from: [middleX, ground], swells };
     let steep = 0, highest = bottom; // the uppermost point of all that is painted
     const begin = () => {
         gl.bindTexture(gl.TEXTURE_2D, texture);
-        gl.uniform4f(uniform.u_view, zoom, -zoom, -middleX * zoom, -1 + 2 * FOOT + bottom * zoom);
+        gl.uniform4f(uniform.u_view, zoom, -zoom, -middleX * zoom, -1 + 2 * FOOT + ground * zoom);
         dress(tool, tint);
         steep = form(tool, sheet.image, tint.element);
         gl.uniform1f(uniform.u_show, show);
@@ -123,7 +124,7 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, measured = fal
     begin();
     if (!warp) { // on its way into another pose its head is where the two pictures meet (figure.js)
         const [hx, hy] = swell(moved(pose.head, frame.ahead && ahead ? ahead.middle : rig.face.at), places);
-        tool.headSeen = [(hx - middleX) * scale, (bottom - hy) * scale];
+        tool.headSeen = [(hx - middleX) * scale, (ground - hy) * scale];
         headAt(tool, side, FOOT, ...tool.headSeen);
     }
     openJaw(tool, null);
@@ -215,5 +216,5 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, measured = fal
         nearWing();
     }
     paint('arm', followRow(parts.arm.lay, pose.arm));
-    return { canvas, side, floor: side * (1 - FOOT), high: (bottom - highest) * scale };
+    return { canvas, side, floor: side * (1 - FOOT), high: (ground - highest) * scale };
 }

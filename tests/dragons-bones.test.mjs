@@ -58,7 +58,8 @@ for (const species of RIGGED) {
     });
     test(`${species}: walking, every foot stands or is in the air, never in the ground, and the loop closes`, () => {
         const round = Array.from({ length: 41 }, (_, i) => poseOf(rig, loopFrame(i / 40, { action: 'walk' })).body);
-        rig.joints.legs.forEach(([, foot], leg) => {
+        rig.joints.legs.forEach(([, joint], leg) => {
+            const foot = leg ? joint : [joint[0], rig.box[3]]; // the near one goes on to its sole, the lowest of the painting
             const way = round.map((body) => moved(body[1 + leg], foot)), standing = way.filter(([, y]) => Math.abs(y - foot[1]) < 0.01);
             assert.ok(standing.length > 20 && way.every(([, y]) => y < foot[1] + 0.01) && Math.min(...way.map(([, y]) => y)) < foot[1] - 30);
             assert.ok(near(way[0], way.at(-1), 1e-6));

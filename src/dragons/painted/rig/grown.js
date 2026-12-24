@@ -19,7 +19,8 @@ export function grownOf(boxes, points, { body, spots, snout }, share) {
         const rounder = [[...at(haunch, chest), 0.21, body.belly], ...placesOf(all.filter(({ at: name }) => !ON_HEAD.has(name)), spotAt), ...wingPlaces(cell, known, body.wings * foldedOf(body.wingShape)).map(([x, y, ...how]) => [...at([x, y], [x, y]), ...how])];
         const head = spotAt('eye'), still = cell === 'sleep' ? [head[0], spotAt('chin')?.[1] ?? head[1]] : head; // lying its chin stays on the ground
         const size = headSize({ at: head, still, neck: at(nape, chin), share: body.head, lift: cell === 'sleep' || cell === 'stand' ? 0 : -body.neck * share, round: (point) => swell(point, rounder) });
-        return [cell, (point) => size(swell(point, onHead))];
+        const goes = (point) => size(swell(point, onHead)), [, ground] = goes([spotAt(known.foot ? 'foot' : 'belly')?.[0] ?? 0, 0]); // whatever its build: what it sits or lies on stays on the ground
+        return [cell, (point) => { const [x, y] = goes(point); return [x, y - ground]; }];
     }));
     const put = (cell, point) => puts[cell](point);
     // Its build and its age move the points, so the two pictures meet halfway. Standing its legs and its neck do that (pose.js).

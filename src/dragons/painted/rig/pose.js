@@ -27,9 +27,9 @@ export const strideOf = ({ box: [, top, , bottom] }) => STEP / STANDS / (bottom 
 
 const mix = (a, b, share) => a + (b - a) * share;
 
-// A leg in its step. It is pushed along like a stack of cards, not turned: so the sole stays flat on the ground. A longer or shorter one is wider or narrower too, but less.
-function legMove([hip, foot], phase, walk, sink, gait) {
-    const { x, up } = pawAt(phase, STANDS), long = foot[1] - hip[1], slant = (walk * x * STEP * gait.step) / long, tall = 1 - (walk * up * LIFT * gait.lift + sink) / long, wide = (1 - sink / long) ** WIDER;
+// A leg in its step, from the hip to its sole (the near foot is the lowest of the painting). It is pushed along like a stack of cards, not turned: so the sole stays flat on the ground. A longer or shorter one is wider or narrower too, but less.
+function legMove([hip, foot], sole, phase, walk, sink, gait) {
+    const { x, up } = pawAt(phase, STANDS), long = sole - hip[1], slant = (walk * x * STEP * gait.step) / long, tall = 1 - (walk * up * LIFT * gait.lift + sink) / long, wide = (1 - sink / long) ** WIDER;
     return [wide, 0, slant, tall, hip[0] * (1 - wide) - slant * hip[1], hip[1] * (1 - tall) + sink];
 }
 
@@ -64,7 +64,7 @@ export function poseOf(rig, frame) {
         const lower = after(upper, around(joints.arm[1], { turn: mix(rig.arm.rest[1], rig.arm.up[1], up) + sway + flap + greet }));
         return [upper, lower, after(lower, around(joints.arm[2], { turn: sway + flap + greet }))];
     };
-    return { body: [trunk, ...joints.legs.map((line, i) => (fly ? after(trunk, around(line[0], { turn: (FLY.legs + (i === 1 ? FLY.farLeg : 0) + 0.08 * Math.sin(TAU * stride + i)) * fly, tall: 1 - 0.08 * fly })) : legMove(line, stride + BEAT_OF[i], walk, sink, gait))), ...neck, head, ...tail], arm: reach(joints.near, 0, 1, wave), farArm: joints.far && reach(joints.far, 0.9, -0.7, 0), wing, farWing, flex: flex(0), farFlex: flex(0.4), head, face: [FACE.x * gaze.head[0], FACE.y * gaze.head[1]] };
+    return { body: [trunk, ...joints.legs.map((line, i) => (fly ? after(trunk, around(line[0], { turn: (FLY.legs + (i === 1 ? FLY.farLeg : 0) + 0.08 * Math.sin(TAU * stride + i)) * fly, tall: 1 - 0.08 * fly })) : legMove(line, i ? line[1][1] : rig.box[3], stride + BEAT_OF[i], walk, sink, gait))), ...neck, head, ...tail], arm: reach(joints.near, 0, 1, wave), farArm: joints.far && reach(joints.far, 0.9, -0.7, 0), wing, farWing, flex: flex(0), farFlex: flex(0.4), head, face: [FACE.x * gaze.head[0], FACE.y * gaze.head[1]] };
 }
 
 /** A wing is soft: the further from its root [x, y] and the nearer to its tip (reach: px), the more a point turns on by `flex`. */
