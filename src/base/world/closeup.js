@@ -35,13 +35,13 @@ const button = (className, label) => Object.assign(element('button', className),
 /**
  * host: the screen it lies in. world: of data/worlds.js. friend, others: who comes and who lies in the nests behind.
  * kind: what sort of dragon it is, in words. look: { mood, growth } of the live dragon. time: 'day', 'dusk' or 'night'.
- * near: resolves when the camera has come up to the cavern and its world may show.
+ * near: resolves when the camera has come up to the cavern and its world may show. onCover(): from now on the world hides all that lies under it.
  * onWish(wish, button, from), onLeave(): what happens on a tap (from: bubbles.js).
  * -> { node, stand, say(text) (with its mouth full; it speaks with the next show()), show({ resident, line, look, wishes, time }), action(name), pause(on), leave(), drop() }
  *    or null where no world can be drawn. stand: an element that lies over the dragon on the screen (for berries and
  *    hearts). leave() resolves outside again; drop() takes everything away at once.
  */
-export async function openCloseup({ host, world, friend, kind, others, look, time = 'day', near = null, onWish, onLeave }) {
+export async function openCloseup({ host, world, friend, kind, others, look, time = 'day', near = null, onCover, onWish, onLeave }) {
     const node = element('div', 'world'), canvas = element('canvas', 'world-stage'), holder = element('div', 'world-live');
     const stand = element('div', 'world-stand'), bubble = element('div', 'world-bubble'), says = element('p', 'world-says'), row = element('div', 'world-wishes');
     const out = button('world-out', 'Zurück');
@@ -122,8 +122,11 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
     stand.addEventListener('click', () => live.action('happy'));
     stage.others(others);
     loop.start();
+    const arrival = new Promise((done) => { arrived = done; });
     node.classList.add('world-seen');
-    await new Promise((done) => { arrived = done; });
+    await Promise.allSettled(node.getAnimations().map((fade) => fade.finished));
+    onCover?.();
+    await arrival;
 
     let dropped = false, spoken = null; // spoken: the line it said last
     const drop = () => {

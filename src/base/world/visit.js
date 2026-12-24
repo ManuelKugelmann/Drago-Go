@@ -25,13 +25,12 @@ function fly(view, from, to) {
  */
 export async function visitDragon({ host, view, room, sizes, ...closeup }) {
     const overview = view.camera(), shot = cavernShot(room, sizes().high);
-    const near = await openCloseup({ ...closeup, host, near: fly(view, overview, shot) });
+    const near = await openCloseup({ ...closeup, host, near: fly(view, overview, shot), onCover: () => host.classList.add('base-inside') }); // nothing under it has to move while the camera flies on
     if (!near) {
         await fly(view, view.camera(), overview);
         view.free();
         return null;
     }
-    host.classList.add('base-inside');
     return {
         ...near,
         async leave(roomNow = room) {
