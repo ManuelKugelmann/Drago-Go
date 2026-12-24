@@ -9,6 +9,13 @@ const glow = (ctx, radius, stops) => {
     ctx.fillRect(-CELL / 2, -CELL / 2, CELL, CELL);
 };
 
+/** A colour that fades from the middle outwards; stops: [share of the radius, how much of it]. */
+function faded(ctx, radius, colour, stops) {
+    const tone = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+    for (const [at, much] of stops) tone.addColorStop(at, `rgba(${colour},${much})`);
+    return tone;
+}
+
 const PAINT = {
     ember(ctx) {
         glow(ctx, 31, [[0, 'rgba(255,214,110,0.95)'], [0.45, 'rgba(255,170,60,0.6)'], [1, 'rgba(255,140,40,0)']]);
@@ -31,54 +38,43 @@ const PAINT = {
         }
         ctx.fill();
     },
-    flake(ctx) {
-        glow(ctx, 30, [[0, 'rgba(255,255,255,0.85)'], [0.5, 'rgba(214,240,255,0.5)'], [1, 'rgba(200,232,255,0)']]);
-        ctx.strokeStyle = '#5fa9de';
+    flake(ctx) { // a crystal of frost: fine needles that melt away towards their tips
+        glow(ctx, 28, [[0, 'rgba(255,255,255,0.8)'], [0.4, 'rgba(226,243,252,0.4)'], [1, 'rgba(206,232,246,0)']]);
+        ctx.strokeStyle = faded(ctx, 27, '120,170,205', [[0, 0.95], [0.6, 0.8], [1, 0]]);
         ctx.lineCap = 'round';
-        ctx.lineWidth = 4;
         for (let i = 0; i < 6; i++) {
+            const long = i % 2 ? 20 : 27;
             ctx.rotate(Math.PI / 3);
+            ctx.lineWidth = 2.6;
             ctx.beginPath();
-            for (const [x, y] of [[0, 0], [0, 23]]) ctx.lineTo(x, y);
-            ctx.moveTo(-7, 20);
-            ctx.lineTo(0, 13);
-            ctx.lineTo(7, 20);
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, long);
+            ctx.stroke();
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            for (const at of [0.38, 0.62]) { const out = 7 * (1.15 - at); ctx.moveTo(-out, long * at + out); ctx.lineTo(0, long * at); ctx.lineTo(out, long * at + out); }
             ctx.stroke();
         }
     },
-    pebble(ctx) {
-        glow(ctx, 31, [[0, 'rgba(255,240,205,0.8)'], [0.6, 'rgba(255,236,196,0.4)'], [1, 'rgba(255,236,196,0)']]);
-        const tone = ctx.createLinearGradient(-12, -16, 12, 18);
-        tone.addColorStop(0, '#d9c3a0');
-        tone.addColorStop(1, '#80664a');
-        ctx.fillStyle = tone;
-        ctx.beginPath();
-        ctx.moveTo(-19, 4);
-        ctx.quadraticCurveTo(-18, -14, 0, -17);
-        ctx.quadraticCurveTo(20, -14, 19, 3);
-        ctx.quadraticCurveTo(15, 17, -4, 16);
-        ctx.quadraticCurveTo(-18, 15, -19, 4);
-        ctx.fill();
-        ctx.fillStyle = 'rgba(255,248,226,0.65)';
-        ctx.beginPath();
-        ctx.ellipse(-5, -8, 8, 4, -0.4, 0, 7);
-        ctx.fill();
+    pebble(ctx) { // a chip of rock with crumbs about it, lit from the upper left
+        const side = (colour, points) => { ctx.fillStyle = colour; ctx.beginPath(); for (const [x, y] of points) ctx.lineTo(x, y); ctx.fill(); };
+        side('#6b5541', [[-20, 5], [-14, -8], [-1, -14], [13, -9], [20, 3], [12, 11], [-6, 14], [-17, 11]]);
+        side('#a58a69', [[-20, 5], [-14, -8], [-7, -1], [-9, 13], [-17, 11]]);
+        side('#cdb48e', [[-14, -8], [-1, -14], [13, -9], [5, -3], [-7, -1]]);
+        side('#84694e', [[-7, -1], [5, -3], [9, 11.5], [-6, 14], [-9, 13]]);
+        for (const [x, y, r] of [[23, 13, 3.4], [-23, -9, 2.8], [19, -19, 2.2], [-19, 21, 2.4]]) { side('#7c644b', [[x - r, y], [x, y - r], [x + r, y - r * 0.2], [x + r * 0.4, y + r]]); side('#bfa57f', [[x - r, y], [x, y - r], [x + r * 0.3, y - r * 0.1]]); }
     },
     mote(ctx) {
         glow(ctx, 31, [[0, 'rgba(255,240,150,0.9)'], [0.35, 'rgba(255,222,110,0.5)'], [1, 'rgba(255,214,90,0)']]);
         glow(ctx, 11, [[0, '#ffffff'], [0.6, '#fffbdc'], [1, 'rgba(255,248,200,0)']]);
     },
-    spark(ctx) {
-        glow(ctx, 31, [[0, 'rgba(190,240,255,0.9)'], [0.5, 'rgba(140,215,255,0.5)'], [1, 'rgba(120,205,255,0)']]);
-        ctx.fillStyle = '#ffe14a';
-        ctx.beginPath();
-        for (const [x, y] of [[5, -25], [-13, 3], [-2, 3], [-6, 25], [13, -5], [2, -5]]) ctx.lineTo(x, y);
-        ctx.fill();
-        ctx.lineJoin = 'round';
-        ctx.strokeStyle = '#ffe14a';
-        ctx.lineWidth = 3;
-        ctx.closePath();
-        ctx.stroke();
+    spark(ctx) { // a crackle: a fine crooked thread of light with two twigs
+        glow(ctx, 30, [[0, 'rgba(176,226,255,0.6)'], [0.45, 'rgba(140,205,255,0.28)'], [1, 'rgba(120,195,255,0)']]);
+        ctx.lineCap = ctx.lineJoin = 'round';
+        const thread = (points, wide) => { for (const [colour, much] of [['112,176,236', 2.6], ['255,252,226', 1]]) { ctx.strokeStyle = faded(ctx, 30, colour, [[0, 1], [0.7, 0.85], [1, 0]]); ctx.lineWidth = wide * much; ctx.beginPath(); for (const [x, y] of points) ctx.lineTo(x, y); ctx.stroke(); } };
+        thread([[8, -28], [1, -17], [6, -9], [-4, 0], [3, 7], [-5, 16], [-3, 28]], 2.4);
+        thread([[6, -9], [14, -5], [18, 3]], 1.5);
+        thread([[-4, 0], [-12, 4], [-15, 12]], 1.5);
     },
     bubble(ctx) {
         glow(ctx, 27, [[0, 'rgba(226,255,150,0.25)'], [0.62, 'rgba(180,240,80,0.55)'], [0.84, 'rgba(120,200,50,0.95)'], [0.9, 'rgba(120,200,50,0.9)'], [1, 'rgba(120,200,50,0)']]);
@@ -108,34 +104,35 @@ const PAINT = {
         glow(ctx, 31, [[0, 'rgba(120,240,255,0.95)'], [0.4, 'rgba(120,190,255,0.6)'], [1, 'rgba(200,120,255,0)']]);
         glow(ctx, 13, [[0, '#ffffff'], [0.6, '#dffcff'], [1, 'rgba(180,245,255,0)']]);
     },
-    star(ctx) {
-        glow(ctx, 30, [[0, 'rgba(255,244,190,0.85)'], [0.5, 'rgba(210,205,255,0.4)'], [1, 'rgba(200,200,255,0)']]);
-        ctx.fillStyle = '#ffeb9a';
-        ctx.strokeStyle = '#ffeb9a';
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        for (let i = 0; i < 10; i++) { const r = i % 2 ? 9 : 20, a = (i * Math.PI) / 5 - Math.PI / 2; ctx.lineTo(r * Math.cos(a), r * Math.sin(a)); }
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+    star(ctx) { // a twinkle, as in a clear night: four long rays, four short ones
+        glow(ctx, 26, [[0, 'rgba(255,246,206,0.75)'], [0.4, 'rgba(236,224,206,0.28)'], [1, 'rgba(210,206,236,0)']]);
+        ctx.fillStyle = faded(ctx, 30, '255,240,190', [[0, 1], [0.45, 0.9], [1, 0]]);
+        for (const [long, wide, from] of [[30, 3.4, 0], [15, 2.4, Math.PI / 4]]) for (let i = 0; i < 4; i++) {
+            const a = from + (i * Math.PI) / 2, x = Math.cos(a), y = Math.sin(a);
+            ctx.beginPath();
+            ctx.moveTo(-wide * y, wide * x);
+            ctx.lineTo(long * x, long * y);
+            ctx.lineTo(wide * y, -wide * x);
+            ctx.fill();
+        }
+        glow(ctx, 8, [[0, '#fffdf2'], [0.5, 'rgba(255,250,226,0.9)'], [1, 'rgba(255,246,206,0)']]);
     },
-    leaf(ctx) {
-        glow(ctx, 31, [[0, 'rgba(255,255,225,0.75)'], [0.6, 'rgba(255,255,225,0.4)'], [1, 'rgba(255,255,225,0)']]);
-        const tone = ctx.createLinearGradient(-14, -14, 14, 14);
-        tone.addColorStop(0, '#d4ec6e');
-        tone.addColorStop(1, '#5fa83c');
-        ctx.fillStyle = tone;
+    leaf(ctx) { // one half in the light, one in the shade, a stalk and fine veins
+        const half = (colour, bow) => { ctx.fillStyle = colour; ctx.beginPath(); ctx.moveTo(-18, 6); ctx.bezierCurveTo(-12, bow[0], 8, bow[1], 26, -9); ctx.quadraticCurveTo(4, -1, -18, 6); ctx.fill(); };
+        half('#93a653', [-14, -20]);
+        half('#5f7a38', [17, 15]);
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#4a5f2c';
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(-25, 6);
-        ctx.quadraticCurveTo(-8, -21, 25, -6);
-        ctx.quadraticCurveTo(8, 21, -25, 6);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(246,255,200,0.9)';
-        ctx.lineWidth = 2.5;
+        ctx.moveTo(-28, 11);
+        ctx.quadraticCurveTo(-22, 8, -18, 6);
+        ctx.quadraticCurveTo(4, -1, 23, -8);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(70,92,42,0.6)';
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.moveTo(-22, 5);
-        ctx.quadraticCurveTo(0, 2, 20, -4);
+        for (const [x, y] of [[-9, 3], [0, 0], [9, -3]]) { ctx.moveTo(x, y); ctx.lineTo(x + 5, y - 8); ctx.moveTo(x, y); ctx.lineTo(x + 8, y + 6); }
         ctx.stroke();
     },
 };

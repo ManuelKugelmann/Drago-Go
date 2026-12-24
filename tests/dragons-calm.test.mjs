@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { COLOURS } from '../src/data/dragonColours.js';
 import { HELD_BACK, LESS } from '../src/data/dragonCalm.js';
 import { ELEMENTS } from '../src/data/dragonElements.js';
-import { calmed, heldBack } from '../src/dragons/painted/calm.js';
+import { calm, heldBack } from '../src/dragons/painted/calm.js';
 
+const calmed = (lab, much) => { const own = [...lab]; calm(own, much); return own; };
 const strength = ([, a, b]) => Math.hypot(a, b), lost = (lab, much = 1) => 1 - strength(calmed(lab, much)) / strength(lab);
 
 test('nothing held back: every colour stays', () => {

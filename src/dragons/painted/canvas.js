@@ -11,7 +11,7 @@ import { canMorph, createFigure } from './figure.js';
 import { fitted, leapIn } from './headroom.js';
 import { bodyOf, gaitOf, natureOf, tallOf, juvenileOf } from './body.js';
 import { act, createMotion, frameOf, letLookAhead, letMorph, letTurn, lookAt, loopFrame, setBody, setLook, setQuiet, setVoice, step, stillFrame, WINGBEAT_SECONDS } from './motion.js';
-import { coloursOf, recolours } from './colours.js';
+import { coloursOf, prepareColours, recolours } from './colours.js';
 import { mirrored } from './rig/light.js';
 import { hasMarks } from './rig/marks.js';
 import { drawer, makeRoom } from './rig/tool.js';
@@ -56,7 +56,8 @@ export function paintedImage(dragon, size, options = {}, onFail) {
         canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { halo: !!options.compact, shadowed: !options.compact });
     if (juvenileOf(options.growth) || recolours(dragon.look) || hasMarks(dragon.look) || dragon.look?.shape || dragon.look?.stature || dragon.look?.eyes || dragon.look?.wings || dragon.look?.wingShape || wornBy(dragon).length || grownOn(dragon) || finsOf(dragon) || backFinOf(dragon) || tipOf(dragon)) stills.set(canvas, Promise.all([sheet.ready, partsOf(dragon), dressingOf(dragon, options.growth)]).then(([worked, ...found]) => { [parts, dressing] = found;
         if (!worked) return onFail(canvas);
-        // the colours, then each layer of what grows on its head, then the picture: each is work enough for one turn
+        // the colours in two halves, then each layer of what grows on its head, then the picture: each is work enough for one turn
+        inTurn(() => { prepareColours(dragon); });
         inTurn(() => { coloursOf(dragon); });
         for (const layer of dressing) inTurn(() => { layer.on('stand'); });
         return inTurn(paint);

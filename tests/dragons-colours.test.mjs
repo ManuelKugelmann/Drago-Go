@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { COLOURS } from '../src/data/dragonColours.js';
 import { ELEMENTS, STYLES } from '../src/data/dragonElements.js';
 import { SPECIES } from '../src/data/dragons.js';
-import { calmed, heldBack } from '../src/dragons/painted/calm.js';
+import { calm, heldBack } from '../src/dragons/painted/calm.js';
 import { coloursOf, labOf, recolour, recolours, rgbOf, TABLE, tableOf } from '../src/dragons/painted/colours.js';
 
+const calmed = (lab, much) => { const own = [...lab]; calm(own, much); return own; };
 const pixel = (rgb) => Uint8ClampedArray.from([...rgb.map((v) => Math.round(v * 255)), 255]);
 const worn = (species, look, lab) => { const one = pixel(rgbOf(lab)); recolour(one, tableOf(species, look)); return labOf([...one].slice(0, 3).map((v) => v / 255)); };
 const hue = ([, a, b]) => (Math.atan2(b, a) * 180) / Math.PI;

@@ -9,7 +9,7 @@ export const ELEMENTS = {
     poison: { body: '#8a5cc0', belly: '#d6f29a', horns: '#6fbf3a', wing: '#b8e85e' },
     metal: { body: '#8f9db0', belly: '#e3e9f0', horns: '#c98f4e', wing: '#b9c6d6' },
     wood: { body: '#94653f', belly: '#ecd2a0', horns: '#5c8a3c', wing: '#a9cc6a' },
-    plasma: { body: '#d64fa6', belly: '#ffe0f2', horns: '#4fd8e6', wing: '#8f7bff' },
+    plasma: { body: '#8f3f6c', belly: '#efd3dc', horns: '#5fb6c4', wing: '#7a6fb8' },
     night: { body: '#3f4a86', belly: '#c9cdf2', horns: '#e8d9a0', wing: '#7a6fc4' },
     rainbow: { body: '#f4eefb', belly: '#ffe3ee', horns: '#b79cf0', wing: '#d6ecff' },
 };
