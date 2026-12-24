@@ -123,8 +123,8 @@
     z-index: 3;
     width: max-content;
     max-width: min(300px, calc(100vw - 20px));
-    padding: 8px 14px;
-    border: 3px solid #3a2418;
+    padding: calc(11px - var(--line)) calc(17px - var(--line)) calc(11px - var(--line)); /* as large as with the thick line it had */
+    border: var(--line) solid var(--edge);
     border-radius: 16px;
     background: #fffaf0;
     font-size: 16px;
@@ -132,7 +132,7 @@
     line-height: 1.3;
     text-align: center;
 }
-.garden-bubble::after { content: ''; position: absolute; left: var(--tip, 50%); bottom: -10px; width: 14px; height: 14px; border: solid #3a2418; border-width: 0 3px 3px 0; background: #fffaf0; transform: translateX(-50%) rotate(45deg); }
+.garden-bubble::after { content: ''; position: absolute; left: var(--tip, 50%); top: calc(100% - 7px); width: 14px; height: 14px; border: solid var(--edge); border-width: 0 var(--line) var(--line) 0; background: #fffaf0; transform: translateX(-50%) rotate(45deg); }
 .garden-bubble p { margin: 0; }
 .garden-asks { width: min(340px, calc(100vw - 20px)); max-width: none; padding: 8px 8px 6px; }
 .garden-looks { display: flex; gap: 6px; margin-top: 6px; }

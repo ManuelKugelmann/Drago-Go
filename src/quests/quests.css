@@ -93,8 +93,8 @@
 .quests-tag {
     position: relative;
     max-width: 100%;
-    padding: 4px 8px 5px;
-    border: 2px solid #3a2418;
+    padding: 4.5px 8.5px 5.5px;
+    border: var(--line) solid var(--edge);
     border-radius: 6px 12px 8px 11px;
     background: var(--paper);
     color: var(--ink);
@@ -112,8 +112,8 @@
     position: relative;
     max-width: 330px;
     margin: 0;
-    padding: 8px 14px;
-    border: 3px solid #3a2418;
+    padding: calc(11px - var(--line)) calc(17px - var(--line)) calc(11px - var(--line)); /* as large as with the thick line it had */
+    border: var(--line) solid var(--edge);
     border-radius: 16px;
     background: #fffaf0;
     color: var(--ink);
@@ -121,7 +121,7 @@
     text-align: center;
 }
 .quests-says:empty { visibility: hidden; }
-.quests-says::after { content: ''; position: absolute; left: 50%; bottom: -10px; width: 14px; height: 14px; border: solid #3a2418; border-width: 0 3px 3px 0; background: #fffaf0; transform: translateX(-50%) rotate(45deg); }
+.quests-says::after { content: ''; position: absolute; left: 50%; top: calc(100% - 7px); width: 14px; height: 14px; border: solid var(--edge); border-width: 0 var(--line) var(--line) 0; background: #fffaf0; transform: translateX(-50%) rotate(45deg); }
 /* a dragon fills about half of its picture, so the pictures lie over each other */
 .quests-company { --wide: min(56vw, 42dvh, 420px); display: flex; align-items: flex-end; justify-content: center; width: 100%; min-height: calc(var(--wide) * 0.66); }
 .quests-dragon { flex: none; width: var(--wide); margin: 0 calc(var(--wide) * -0.23); }
@@ -143,7 +143,7 @@
     .quests-camp { flex-direction: row; align-items: flex-end; justify-content: center; gap: 18px; padding-top: 4px; }
     .quests-company { --wide: min(24vw, 42dvh); width: auto; order: -1; padding: 0 calc(var(--wide) * 0.2); }
     .quests-says { margin-bottom: 18px; max-width: 300px; }
-    .quests-says::after { left: -10px; bottom: 50%; transform: translateY(50%) rotate(135deg); }
+    .quests-says::after { left: -7.5px; top: auto; bottom: 50%; transform: translateY(50%) rotate(135deg); }
 }
 @media (prefers-reduced-motion: reduce) {
     .quests-lantern { animation: none; }

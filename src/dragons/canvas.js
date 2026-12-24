@@ -5,6 +5,8 @@ import { mountPainted, paintedImage, paintedStripSteps, walkOf as walkAsPainted 
 import { isPainted } from './painted/sheets.js';
 import { drawnImage, drawnStripSteps, mountDrawn } from './rig/canvas.js';
 
+export { TURN_SECONDS } from './painted/motion.js';
+
 export { natureOf, tallOf } from './painted/body.js'; // the mood a dragon has by nature, for good; (growth) -> how tall it is beside a grown one
 export { expectLive } from './painted/canvas.js'; // (width): a live dragon will soon be mounted in a box so wide
 export { stillPainted } from './painted/canvas.js'; // (canvas of dragonImage) -> resolves when the dragon is on it

@@ -193,7 +193,7 @@ export function mountPainted(container, dragon, options, onFail) {
 
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)'); // then its mouth stays shut
 
-    // The views from the front and from behind are fetched when they are first asked for, and for a dragon that plays: it goes round and round.
+    // The views from the front and from behind are fetched when they are first asked for, and for a dragon that plays: it goes round and round. In a scene it walks about: there they come with its parts (below).
     function fetchTurns() {
         if (turns || (!plays && !current.lively && ['left', 'right', undefined].includes(current.facing))) return;
         turnsOf(dragon, formed).then((found) => { if (found && !turns && !gone) { turns = found; renew(); if (formed) turnsOf(dragon, true); } });
@@ -285,6 +285,7 @@ export function mountPainted(container, dragon, options, onFail) {
         partsOf(dragon).then((found) => { parts = found; }),
         dressingOf(dragon, options.growth).then((found) => { dressing = found; }),
         fetchAhead(),
+        options.onPaint && turnsOf(dragon).then((found) => { turns ??= found; }),
     ]).then(() => { if (gone) return; waits = false; fetchForms(); show(); });
     sheet.ready.then((worked) => {
         if (gone) return;

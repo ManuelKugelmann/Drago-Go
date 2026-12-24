@@ -10,7 +10,8 @@ import { AT_REST, swayed } from './signs.js';
 const TAU = Math.PI * 2;
 const SWAP_SECONDS = 0.28; // from one picture to the next: the dragon ducks, changes and stretches up again
 const HURRY = 1.6; // so much faster it gets up when it has something to do
-const TURN_SECONDS = 0.35;
+/** Seconds from looking one way to looking the other. */
+export const TURN_SECONDS = 0.35;
 const CHEER_SECONDS = 1.5, HOP_SECONDS = 0.5, HOP = 0.08; // HOP: share of the standing height
 const EAT_SECONDS = 2.4, FLY_SECONDS = 0.5, BITES = 4;
 const BLINK_SECONDS = 0.16;
