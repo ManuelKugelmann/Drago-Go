@@ -1,6 +1,7 @@
 // Life on the map: birds cross the sky, butterflies flutter by day and fireflies glow in the evening (the shadows of
 // the clouds lie on the ground of the 3D scene), and rain and snow fall. Drawn on a canvas above the map; it never takes taps.
 import { topScreenLately } from '../back.js';
+import { createLoop } from '../loop.js';
 import { drawDownpour } from './downpour.js';
 import { FAIR } from './weather.js';
 
@@ -34,7 +35,7 @@ export function startLife(container) {
     canvas.className = 'map-life';
     container.append(canvas);
     const ctx = canvas.getContext('2d');
-    let width = 0, height = 0, frame = 0, last = 0, sky = FAIR, resting = false;
+    let width = 0, height = 0, last = 0, sky = FAIR, resting = false;
     const glow = document.createElement('canvas'); // the light of a firefly, painted once
 
     const flutter = Array.from({ length: time === 'day' ? 7 : 12 }, () => ({
@@ -114,10 +115,7 @@ export function startLife(container) {
 
     const empty = () => resting && !sky.rain && !sky.snow;
 
-    function tick(ms) {
-        if (empty()) return run();
-        frame = requestAnimationFrame(tick);
-        if (topScreenLately()) return; // a screen lies over the map: nobody sees the sky
+    const loop = createLoop((ms) => {
         const now = ms / 1000;
         if (!sky.rain && ms - last * 1000 < GAP) return;
         const dt = Math.min(0.1, now - last || 0.016);
@@ -127,16 +125,11 @@ export function startLife(container) {
         if (!resting && !sky.rain && !sky.snow && sky.white < 0.5 && sky.fog < 0.5) drawFlutter(dt, now);
         if (!resting) drawFlock(dt, now);
         drawDownpour(ctx, sky, now, width, height);
-    }
+    }, topScreenLately); // a screen lies over the map: nobody sees the sky
 
     function run() {
-        const still = document.hidden || empty();
         canvas.hidden = empty();
-        if (!still && !frame) frame = requestAnimationFrame(tick);
-        if (still && frame) {
-            cancelAnimationFrame(frame);
-            frame = 0;
-        }
+        if (document.hidden || empty()) loop.stop(); else loop.start();
     }
 
     new ResizeObserver(resize).observe(container);

@@ -6,6 +6,7 @@ import { createLean } from '../encounter/lean.js';
 import { createPacer } from '../games/pace.js';
 import { bodyNumbers, bodyPictures, hangBody, letBodyGo } from '../scene3d/body.js';
 import { fidelity } from '../fidelity.js';
+import { createLoop } from '../loop.js';
 import { fitted } from '../scene3d/fitted.js';
 import { windowCamera } from '../scene3d/maths.js';
 import { createPace } from '../scene3d/pace.js';
@@ -30,7 +31,7 @@ export async function createHill(screen, { art, top, dragon, things }) {
     screen.prepend(canvas);
     const near = unpackLayer(numbers.near), size = fitted(canvas), lean = createLean(), pacer = createPacer(), pace = createPace();
     const standing = [dragon, ...things];
-    let hung = null, stands = [], frame = 0, begun = 0, resting = false, drawnFor = null, before = null;
+    let hung = null, stands = [], begun = 0, resting = false, drawnFor = null, before = null;
 
     function lay() {
         const { clientWidth: width, clientHeight: height } = canvas;
@@ -50,7 +51,7 @@ export async function createHill(screen, { art, top, dragon, things }) {
 
     function leave() {
         if (!stage) return;
-        cancelAnimationFrame(frame);
+        loop.stop();
         lean.stop();
         size.leave();
         watcher.disconnect();
@@ -61,10 +62,9 @@ export async function createHill(screen, { art, top, dragon, things }) {
         for (const one of standing) one.style.translate = '';
     }
 
-    function tick(now) {
+    const loop = createLoop((now, anew) => {
         if (!canvas.isConnected) return leave();
-        frame = requestAnimationFrame(tick);
-        if (!hung || resting || document.hidden || topScreenLately(now)) { before = null; return; }
+        if (anew) before = null;
         const seconds = pacer.due(now, GAP);
         if (seconds === null) return;
         begun ||= now;
@@ -79,11 +79,11 @@ export async function createHill(screen, { art, top, dragon, things }) {
         stage.look(windowCamera({ eye: [aside, EYE[1], EYE[2]], window, near: 0.1, far: 100 }));
         stage.draw();
         for (const { one, distance } of stands) one.style.translate = `${(shiftOf(aside, distance) / unit).toFixed(2)}px 0`; // with the ground under its feet
-    }
+    }, () => canvas.isConnected && (!hung || resting || document.hidden || topScreenLately()));
 
     canvas.addEventListener('webglcontextlost', leave);
     lay();
     [canvas, ...things].forEach((one) => watcher.observe(one)); // some of them come later
-    frame = requestAnimationFrame(tick);
+    loop.start();
     return { rest(on) { resting = on; } };
 }

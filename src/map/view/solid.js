@@ -13,6 +13,7 @@
 //   ease(step)             show as much as this step of detail says (map/quality.js)
 import { Mesh, PerspectiveCamera, PlaneGeometry, Scene, SphereGeometry, Vector3, WebGLRenderer } from 'three';
 import { topScreenLately } from '../../back.js';
+import { createLoop } from '../../loop.js';
 import { watchCompass } from '../compass.js';
 import { FAIR, turning } from '../weather.js';
 import { distanceMeters } from '../geo.js';
@@ -246,9 +247,8 @@ export function createView(container, { at, metres, on }) {
         .catch((error) => console.warn(error));
 
     let moving = false; // the picture before was painted because something moved
-    function draw(now) {
-        requestAnimationFrame(draw);
-        if (document.hidden || !width || topScreenLately()) { moving = false; return; }
+    const drawing = createLoop((now, anew) => {
+        if (anew) moving = false;
         // one painting and a few houses at a time
         const gap = now - before, building = skins.step() | world.build(now);
         if (building) dirty = true;
@@ -307,7 +307,7 @@ export function createView(container, { at, metres, on }) {
         greet(now);
         renderer.render(scene, camera);
         shelf?.draw(renderer, { ...view, right }, now);
-    }
+    }, () => document.hidden || !width || topScreenLately());
 
     function showStep({ ratio, bodies, plants, relief: worked, far, strolls }) {
         shared.bodies.value = bodies;
@@ -324,7 +324,7 @@ export function createView(container, { at, metres, on }) {
     layOut();
     look.at(0, 0, true);
     prepared.then(() => {
-        requestAnimationFrame(draw);
+        drawing.start();
         // what is seldom needed comes after the first picture
         return prepare([world.later]);
     }).then(() => { mayOpen = true; }).catch((error) => console.warn(error));

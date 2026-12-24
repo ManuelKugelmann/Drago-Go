@@ -90,6 +90,7 @@ src/dev/                pages for developing: ?games lists every mini-game and a
 src/style.css           global style + colour tokens
 src/events.js           tiny event bus between modules
 src/fidelity.js         how much this device can show, in four steps; map, scenes and every game find their own
+src/loop.js             a loop of pictures that sleeps while another screen covers it: every requestAnimationFrame costs the whole page, even if nothing is drawn
 src/device.js           screen and graphics chip in two lines, for an adult who passes on how smoothly the game runs
 src/data/               game content as data (categories, species, curriculum, words, levels, story, goals)
 src/map/                map, location, dragon spawning, painted look, camp, places, walking reward,
