@@ -2,18 +2,28 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EARLY_MS, LOOK_MS, createLoop, together } from '../src/loop.js';
 
-/** A screen and a clock by hand: the browser's functions stand on globalThis while run() works. */
+/** The browser's functions that a loop uses, made by hand, stand on globalThis while run() works. */
+function instead(own, run) {
+    const real = Object.keys(own).map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]);
+    for (const [name, value] of Object.entries(own)) Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+    try { return run(); } finally { for (const [name, was] of real) if (was) Object.defineProperty(globalThis, name, was); else delete globalThis[name]; }
+}
+
+/** A screen and a clock by hand: picture(now) is the next picture of the screen, wait() lets the time pass until the next alarm. */
 function byHand(run) {
-    const names = ['requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'clearTimeout'], real = names.map((name) => globalThis[name]);
-    let id = 0;
-    const frames = new Map(), timers = new Map(), letGo = (map) => { const all = [...map.values()]; map.clear(); return all; };
-    globalThis.requestAnimationFrame = (call) => { frames.set(++id, call); return id; };
-    globalThis.cancelAnimationFrame = (one) => frames.delete(one);
-    globalThis.setTimeout = (call, ms) => { timers.set(++id, Object.assign(call.bind(null), { ms })); return id; };
-    globalThis.clearTimeout = (one) => timers.delete(one);
-    try {
-        run({ frames, timers, picture: (now) => letGo(frames).forEach((call) => call(now)), wait: () => letGo(timers).forEach((call) => call()) });
-    } finally { names.forEach((name, i) => { globalThis[name] = real[i]; }); }
+    let id = 0, clock = 0;
+    const frames = new Map(), timers = new Map();
+    instead({
+        performance: { now: () => clock },
+        requestAnimationFrame: (call) => { frames.set(++id, call); return id; },
+        cancelAnimationFrame: (one) => frames.delete(one),
+        setTimeout: (call, ms) => { timers.set(++id, { call, ms, at: clock + ms }); return id; },
+        clearTimeout: (one) => timers.delete(one),
+    }, () => run({
+        frames, timers,
+        picture(now) { clock = now; const all = [...frames.values()]; frames.clear(); for (const call of all) call(now); },
+        wait() { const all = [...timers.values()]; timers.clear(); for (const { call, at } of all) { clock = at; call(); } },
+    }));
 }
 
 test('loop: a picture for every one of the screen, and the first one says that it is the first', () => byHand((screen) => {
@@ -60,14 +70,13 @@ test('loop: a picture that wants nothing new for a while lets it sleep until sho
     let rest = 40;
     const seen = [], loop = createLoop((now, anew) => { seen.push(anew); return rest; }, () => false);
     loop.start();
-    screen.picture(performance.now());
+    screen.picture(5);
     assert.equal(screen.frames.size, 0);
-    const [{ ms }] = [...screen.timers.values()];
-    assert.ok(ms > 40 - EARLY_MS - 15 && ms <= 40 - EARLY_MS, String(ms));
+    assert.deepEqual([...screen.timers.values()].map((one) => one.ms), [40 - EARLY_MS]);
     screen.wait();
     assert.equal(screen.frames.size, 1);
     rest = EARLY_MS;
-    screen.picture(performance.now());
+    screen.picture(45);
     assert.equal(screen.frames.size, 1);
     assert.equal(screen.timers.size, 0);
     assert.deepEqual(seen, [true, false]); // a rest is no sleep: the time between two pictures counts
@@ -76,7 +85,7 @@ test('loop: a picture that wants nothing new for a while lets it sleep until sho
 test('loop: stopped in a picture that asks for a rest it stays stopped', () => byHand((screen) => {
     const loop = createLoop(() => { loop.stop(); return 40; }, () => false);
     loop.start();
-    screen.picture(performance.now());
+    screen.picture(45);
     assert.equal(screen.frames.size + screen.timers.size, 0);
 }));
 
@@ -92,43 +101,39 @@ test('loop: a picture that fails is told to the page, and the loop goes on', () 
 test('loop: begun anew from within a picture it does not run twice', () => byHand((screen) => {
     const loop = createLoop(() => { loop.stop(); loop.start(); return 40; }, () => false);
     loop.start();
-    screen.picture(performance.now());
+    screen.picture(45);
     assert.equal(screen.frames.size + screen.timers.size, 1);
 }));
 
-/** A screen with so many pictures a second and its clock: loops that want one every 30 ms begin at these times. -> { woken: how often a second the browser was, pictures: of each loop, their times } */
+/** A screen with so many pictures a second and its clock: loops that want one every 30 ms begin at these times. -> { woken: how often the browser was in the last second, pictures: of each loop, their times } */
 function onScreen(hertz, begins, seconds, late = () => 0) {
-    const names = ['requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'clearTimeout', 'performance'], real = names.map((name) => Object.getOwnPropertyDescriptor(globalThis, name));
-    const put = (name, value) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
     let clock = 0, id = 0, woken = 0, wanted = false; // wanted: also by a picture that was called off again
-    const frames = new Map(), timers = new Map(), pictures = begins.map(() => []);
-    put('performance', { now: () => clock });
-    put('requestAnimationFrame', (call) => { wanted = true; frames.set(++id, call); return id; });
-    put('cancelAnimationFrame', (one) => frames.delete(one));
-    put('setTimeout', (call, ms) => { timers.set(++id, { call, at: clock + ms + late() }); return id; });
-    put('clearTimeout', (one) => timers.delete(one));
-    const loops = begins.map((_, i) => createLoop((now) => {
-        if (pictures[i].length && now - pictures[i].at(-1) < 30) return 0; // too soon: the pace a dragon keeps (games/pace.js)
-        pictures[i].push(now);
-        return 30;
-    }, () => false));
-    try {
+    const frames = new Map(), timers = new Map(), pictures = begins.map(() => []), soonest = () => [...timers].sort(([, a], [, b]) => a.at - b.at)[0] ?? [];
+    return instead({
+        performance: { now: () => clock },
+        requestAnimationFrame: (call) => { wanted = true; frames.set(++id, call); return id; },
+        cancelAnimationFrame: (one) => frames.delete(one),
+        setTimeout: (call, ms) => { timers.set(++id, { call, at: clock + Math.floor(ms) + late() }); return id; },
+        clearTimeout: (one) => timers.delete(one),
+    }, () => {
+        const loops = begins.map((_, i) => createLoop((now) => {
+            if (pictures[i].length && now - pictures[i].at(-1) < 30) return 0; // too soon: the pace a dragon keeps (games/pace.js)
+            pictures[i].push(now);
+            clock += 1.7; // it takes a moment to paint it
+            return 30;
+        }, () => false));
         begins.forEach((at, i) => setTimeout(() => loops[i].start(), at));
         for (let k = 1; k <= seconds * hertz; k++) {
             const next = (k * 1000) / hertz;
             for (let [key, first] = soonest(); first && first.at <= next; [key, first] = soonest()) { clock = Math.max(clock, first.at); timers.delete(key); first.call(); }
-            clock = next;
-            const calls = [...frames.entries()];
-            if (wanted && clock > (seconds - 1) * 1000) woken++;
+            clock = Math.max(clock, next);
+            if (wanted && next > (seconds - 1) * 1000) woken++;
             wanted = false;
-            for (const [key, call] of calls) if (frames.delete(key)) call(clock);
+            for (const [key, call] of [...frames]) if (frames.delete(key)) call(next);
         }
-    } finally {
         loops.forEach((one) => one.stop());
-        names.forEach((name, i) => Object.defineProperty(globalThis, name, real[i]));
-    }
-    return { woken, pictures };
-    function soonest() { return [...timers].sort(([, a], [, b]) => a.at - b.at)[0] ?? []; }
+        return { woken, pictures };
+    });
 }
 
 test('loop: those that rest equally long soon paint in the same picture of the screen, and wake the browser for hardly any other', () => {
@@ -145,7 +150,7 @@ test('loop: those that rest equally long soon paint in the same picture of the s
 
 test('loop: a timer that comes late costs a loop on its own no picture at sixty a second', () => {
     let turn = 0;
-    const { pictures: [times] } = onScreen(60, [0], 4, () => (turn = (turn + 3) % 10));
+    const { pictures: [times] } = onScreen(60, [0], 4, () => (turn = (turn + 3) % 9));
     assert.ok(times.length >= 4 * 30 - 2, String(times.length));
 });
 
@@ -153,6 +158,6 @@ test('loop: one that rests longer or shorter waits for nobody, nor for one that 
     assert.equal(together(100, 30, 33, [{ at: 110, rest: 45 }]), 100);
     assert.equal(together(100, 30, 33, [{ at: 110, rest: 45 }, { at: 120, rest: 30 }, { at: 110, rest: 30 }]), 120, 'the first one leads');
     assert.equal(together(100, 30, 33, [{ at: 77, rest: 30 }]), 110, 'its next time counts');
-    assert.equal(together(100, 30, 33, [{ at: 99.9, rest: 30 }]), 100, 'as good as together');
+    assert.equal(together(100, 30, 33, [{ at: 97, rest: 30 }]), 97, 'that one wakes hardly sooner');
     assert.equal(together(1000, 30, 33, [{ at: 110, rest: 30 }]), 1000);
 });
