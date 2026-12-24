@@ -41,6 +41,7 @@ import { kitMark } from '../kit/kit.js';
 import { placeSigns, shiftInto } from './signs.js';
 import { THINGS, thingSvg } from './things.js';
 import { createHomeView } from './view.js';
+import { startPlaying } from './playmates.js';
 import { isWalking, startWalks, stopWalk } from './walks.js';
 import { nextWalk, stillAway } from './wander.js';
 import { wishes } from './wishes.js';
@@ -159,6 +160,7 @@ export async function openBase({ berry = false } = {}) {
         let crystals = keepsakes(adventureAtOpen, LEVELS); // the glitter crystals found in the adventures
         let starLantern = keptAtOpen?.[STORY.keepsake] === true; // the keepsake of the adventure's last place hangs in the pantry
         let strolling = new Map(); // friend id -> where a dragon went on a walk, away from its place (see wander.js)
+        let mates = null; // the dragons that play with each other (playmates.js)
         let boardTimer = 0, closed = false, busy = false;
         const things = new Map(); // thing id -> button (the tappable ones)
         const dragons = new Map(); // friend id -> { button, picture, look }
@@ -362,6 +364,7 @@ export async function openBase({ berry = false } = {}) {
 
         // Reads who lives here and how they feel, and puts everybody where they belong.
         function settle() {
+            mates?.breakOff();
             const before = new Map(residents.map((one) => [one.friend.id, one.mood]));
             residents = keeper.residents(now());
             for (const one of residents) if (isCured(before.get(one.friend.id), one.mood)) cured.add(one.friend.id);
@@ -612,6 +615,7 @@ export async function openBase({ berry = false } = {}) {
         }
 
         function tapDragon(id) {
+            mates?.breakOff();
             tell('');
             if (id === gone) { tell(goneLine()); return; }
             const thing = asked;
@@ -619,13 +623,22 @@ export async function openBase({ berry = false } = {}) {
             if (thing) { settle(); WITH[thing](id); } else if (id === chosen) part(); else meet(id);
         }
 
+        /** It needs nothing, is there and stands still. */
+        const atLeisure = (id) => { const { mood } = residentOf(id), entry = dragons.get(id); return !['sick', 'hungry'].includes(mood) && id !== chosen && id !== gone && !(entry && isWalking(entry)); };
+        // Now and then two in one cavern play with each other.
+        mates = startPlaying({
+            spots: () => (closed || busy || partner || !layout || time === 'night' ? [] : layout.places.map((place) => ({ id: place.id, room: place.room, x: place.x, ...strolling.get(place.id) }))),
+            ready: (id) => dragons.get(id)?.seen && atLeisure(id),
+            entryOf: (id) => dragons.get(id),
+            unitOf: () => unit,
+        });
+
         // Now and then a dragon walks over to another cavern, or back home.
         const stopWalks = startWalks({
             pick() {
                 if (closed || busy || partner || !layout || time === 'night') return null;
                 // who needs something waits where it is looked after; the dragon at the front stays where it stands
-                const staying = new Set(residents.filter((one) => one.mood === 'sick' || one.mood === 'hungry' || one.friend.id === chosen || one.friend.id === gone
-                    || (dragons.has(one.friend.id) && isWalking(dragons.get(one.friend.id)))).map((one) => one.friend.id));
+                const staying = new Set(residents.map((one) => one.friend.id).filter((id) => !atLeisure(id) || mates.playing(id)));
                 return nextWalk(layout, strolling, staying, Math.random);
             },
             entryOf: (id) => dragons.get(id),
@@ -652,6 +665,7 @@ export async function openBase({ berry = false } = {}) {
             stopListening();
             stopKeepsakes();
             stopWalks();
+            mates.stop();
             partner?.drop();
             painter.stop();
             clearTimeout(boardTimer);
