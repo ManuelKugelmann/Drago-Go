@@ -4,7 +4,7 @@ import './garden.css';
 import { artPath } from '../art.js';
 import { spentOnBase, validBase } from '../base/rules.js';
 import { growthOf } from '../care/growth.js';
-import { STEPS } from '../data/garden.js';
+import { SCENE, STEPS } from '../data/garden.js';
 import { LIGHTS } from '../data/light.js';
 import { kitMark } from '../kit/kit.js';
 import { daytime } from '../map/life.js';
@@ -16,15 +16,16 @@ import { earnedStars } from './earn.js';
 import { createGuide } from './guide.js';
 import { createOffer, lookPicture } from './offers.js';
 import { fetchThings, thingArt } from './painted.js';
-import { finish, validGarden } from './rules.js';
+import { change, finish, validGarden } from './rules.js';
 import { WILD_PLANTS, sceneSvg, shiningSvg } from './scene.js';
 import { createStage } from './stage.js';
-import { beyond, gardenView, guideSpot, missingText, signSpot } from './view.js';
+import { beyond, gardenView, guideSpot, missingText, signSpot, touchBoxes } from './view.js';
 
 const BUILT_MS = 900;
 const WELCOME = 'Der Garten ist ganz zugewachsen. Hilfst du uns, ihn wieder schön zu machen?';
 const NEXT = 'Was machen wir als Nächstes?';
 const COMPLETE = 'Der Garten ist fertig und wunderschön. Danke!';
+const CHANGE = 'Soll etwas anders aussehen? Tipp es an!';
 
 const element = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -54,10 +55,10 @@ export async function openGarden() {
         header.append(title, count, back);
         asSignpost(back);
         const time = daytime(new Date().getHours()), light = LIGHTS[time];
-        const picture = element('div', 'garden-picture'), shining = element('div', 'garden-shining');
+        const picture = element('div', 'garden-picture'), shining = element('div', 'garden-shining'), things = element('div', 'garden-things');
         let guide = null, offers = new Map(), open = [], choosing = null, here = null; // here: the step whose place the guide stands at
         const land = createStage(() => { if (here) guide.place(); else begin(); showEdges(); }), { stage, viewport, scene } = land;
-        scene.append(picture, shining);
+        scene.append(picture, shining, things);
         const edges = Object.fromEntries(['left', 'right'].map((side) => {
             const edge = button(`garden-edge garden-${side}`, '');
             edge.innerHTML = kitMark('star', '⭐');
@@ -101,6 +102,7 @@ export async function openGarden() {
             title.setAttribute('aria-label', `Drachengarten, ${view.done} von ${view.total} geschafft`);
             drawScene();
             fetchThings(Object.entries(garden.done)).then((arrived) => { if (arrived) drawScene(); });
+            showThings();
             offers.forEach(({ node }) => node.remove());
             offers = new Map(open.map((offer) => [offer.step.id, createOffer(offer, () => tapped(offer))]));
             scene.append(...[...offers.values()].map(({ node }) => node));
@@ -111,14 +113,42 @@ export async function openGarden() {
             lead(step);
             choosing = affordable ? step : null;
             if (!affordable) return guide.say(missingText(missing));
+            guide.say(`${step.name}: Wie soll es aussehen?`, looksOf(step, (look) => build(step, look)));
+        }
+        /** The looks of a step to choose from. chosen: the one it has now. */
+        function looksOf(step, choose, chosen = null) {
             const looks = element('div', 'garden-looks');
+            let taken = false; // one choice is one choice, even for a quick finger
             for (const look of step.looks) {
                 const choice = button('garden-look', '');
                 choice.append(lookPicture(step, look), element('span', '', look.name));
-                choice.addEventListener('click', (event) => { event.stopPropagation(); build(step, look); }, { once: true });
+                if (chosen) choice.setAttribute('aria-pressed', String(look.id === chosen));
+                choice.addEventListener('click', (event) => { event.stopPropagation(); if (!taken) { taken = true; choose(look); } });
                 looks.append(choice);
             }
-            guide.say(`${step.name}: Wie soll es aussehen?`, looks);
+            return looks;
+        }
+        /** What is finished can be touched, to look different. */
+        function showThings() {
+            things.replaceChildren(...touchBoxes(garden).map(({ step, box: [x, y, width, height] }) => {
+                const thing = button('garden-thing', '');
+                thing.setAttribute('aria-label', `${step.name}: anders aussehen lassen`);
+                thing.style.cssText = `left:${(x / SCENE.width) * 100}%;top:${(y / SCENE.height) * 100}%;width:${(width / SCENE.width) * 100}%;height:${(height / SCENE.height) * 100}%`;
+                thing.addEventListener('click', (event) => { event.stopPropagation(); lead(step); ask(step); });
+                return thing;
+            }));
+        }
+        /** Another look for a finished thing: it changes at once, and the others can still be tried. */
+        function ask(step) {
+            choosing = step;
+            guide.say('Wie soll es aussehen?', looksOf(step, async (look) => {
+                garden = validGarden(await update('garden', null, (stored) => change(validGarden(stored), step.id, look.id)));
+                if (choosing !== step || !screen.isConnected) return;
+                drawScene();
+                if (await fetchThings([[step.id, look.id]])) drawScene();
+                guide.cheer();
+                if (choosing === step) ask(step);
+            }, garden.done[step.id]));
         }
         async function build(step, look) {
             choosing = null;
@@ -130,11 +160,12 @@ export async function openGarden() {
             guide.cheer();
             setTimeout(() => {
                 if (!screen.isConnected) return;
-                if (showSteps().complete) guide.say(COMPLETE);
+                if (showSteps().complete) guide.say(`${COMPLETE} ${CHANGE}`);
                 if (here === step) lead(step); // out of the way of the new signs
             }, BUILT_MS);
         }
-        const notNow = () => { choosing = null; guide.say(NEXT); };
+        const idle = (view) => (view.complete ? `${COMPLETE} ${CHANGE}` : view.done ? `${NEXT} ${CHANGE}` : WELCOME);
+        const notNow = () => { choosing = null; guide.say(idle(gardenView(stars, garden))); };
 
         viewport.addEventListener('scroll', showEdges, { passive: true });
         viewport.addEventListener('click', () => { if (choosing) notNow(); });
@@ -153,7 +184,7 @@ export async function openGarden() {
         /** As soon as the garden has its size. */
         function begin() {
             const view = gardenView(stars, garden), first = view.steps[0]?.step ?? STEPS[0];
-            guide.say(view.complete ? COMPLETE : view.done ? NEXT : WELCOME);
+            guide.say(idle(view));
             lead(first, 'instant');
         }
     });

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SCENE, STEPS } from '../src/data/garden.js';
 import { openSteps } from '../src/garden/rules.js';
-import { beyond, gardenView, guideSpot, landHeight, missingText, signSpot } from '../src/garden/view.js';
+import { beyond, gardenView, guideSpot, landHeight, missingText, signSpot, touchBoxes } from '../src/garden/view.js';
 
 test('a new garden offers the first step and says how many stars are missing', () => {
     const view = gardenView(1, { done: {} });
@@ -60,4 +60,17 @@ test('the signs at the edges point to the nearest place beyond them', () => {
     assert.deepEqual(beyond([100, 300, 900, 1500], 400, 800), { left: 300, right: 900 });
     assert.deepEqual(beyond([500], 400, 800), { left: null, right: null });
     assert.deepEqual(beyond([], 400, 800), { left: null, right: null });
+});
+
+test('every finished thing can be touched: some of it is free for a finger, whatever else stands there', () => {
+    const FREE = 54; // 48 px on a phone, where the garden is a little smaller than drawn
+    assert.deepEqual(touchBoxes({ done: {} }), []);
+    const boxes = touchBoxes({ done: Object.fromEntries(STEPS.map((step) => [step.id, step.looks[0].id])) });
+    assert.equal(boxes.length, STEPS.length);
+    boxes.forEach(({ step, box: [left, top, width, height] }, i) => {
+        const over = boxes.slice(i + 1).filter(({ box }) => box[0] < left + width && box[0] + box[2] > left && box[1] < top + height && box[1] + box[3] > top);
+        const spots = [];
+        for (let x = left; x <= left + width - FREE; x += 3) for (let y = top; y <= top + height - FREE; y += 3) spots.push([x, y]);
+        assert.ok(spots.some(([x, y]) => over.every(({ box: b }) => b[0] >= x + FREE || b[0] + b[2] <= x || b[1] >= y + FREE || b[1] + b[3] <= y)), `${step.id} is covered`);
+    });
 });

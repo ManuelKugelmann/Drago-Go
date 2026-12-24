@@ -80,6 +80,11 @@
 .garden-layer, .garden-lawn, .garden-picture { filter: var(--light-place, none); }
 .garden-dragon { filter: var(--light-dragon, none); }
 
+/* what is finished can be touched, to look different */
+.garden-things { position: absolute; inset: 0; pointer-events: none; }
+.garden-thing { position: absolute; min-width: 0; min-height: 0; padding: 0; border: 0; border-image: none; border-radius: 16px; background: none; box-shadow: none; pointer-events: auto; }
+.garden-thing:active { background: radial-gradient(closest-side, #fff8d066, #fff8d000); }
+
 /* what can be done: the thing as a light shadow at its place, and a sign that says how many stars it takes */
 .garden-offer { position: absolute; width: 0; height: 0; }
 .garden-shadow { position: absolute; pointer-events: none; filter: brightness(0) invert(1) drop-shadow(0 0 3px #ffe9a0); animation: garden-glimmer 2.6s ease-in-out infinite alternate; }
@@ -153,6 +158,7 @@
     background: url(/art/garden/lawn.webp) 62% 72% / auto 210%, url(/art/garden/sky.webp) center / cover, linear-gradient(#cfeeff 35%, #a9d77a 35%); /* a corner of the garden */
     box-shadow: 0 0 0 1.5px var(--ink);
 }
+.garden-look[aria-pressed='true'] .garden-look-picture { box-shadow: 0 0 0 1.5px var(--ink), 0 0 0 5px #ffd35a; }
 
 /* a phone held sideways has little height */
 @media (max-height: 480px) {

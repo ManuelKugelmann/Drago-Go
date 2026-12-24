@@ -1,5 +1,6 @@
 // What the garden shows for a star count and a garden, and where: pure, so it can be tested and previewed.
 import { SCENE, STEPS } from '../data/garden.js';
+import { GARDEN_ART } from '../data/gardenArt.js';
 import { balance, finishedCount, isComplete, openSteps } from './rules.js';
 
 /** -> { balance, done, total, complete, steps: [{ step, affordable, missing }] } */
@@ -24,6 +25,15 @@ export const landHeight = (width, height) => Math.min(height, (width * SCENE.hei
 const LOW_SIGN = 590;
 /** Where the sign of a step stands, in scene units: at the foot of the thing, a few of them a bit aside. */
 export const signSpot = ({ at: [x, y], sign: [dx, dy] = [0, 34] }) => [x + dx, Math.min(LOW_SIGN, y + dy)];
+
+/** Where the finished things can be touched, to give them another look: [{ step, box: [left, top, width, height] in scene units }]. Small things lie over large ones; none is too small for a finger. */
+const FINGER = 56;
+export function touchBoxes(garden) {
+    return STEPS.filter((step) => garden.done[step.id]).map((step) => {
+        const [x, y, width, height] = GARDEN_ART[step.id].map((n) => n * step.size), wide = Math.max(width, FINGER), high = Math.max(height, FINGER);
+        return { step, box: [step.at[0] + x + (width - wide) / 2, step.at[1] + y + (height - high) / 2, wide, high] };
+    }).sort((a, b) => b.box[2] * b.box[3] - a.box[2] * a.box[3]);
+}
 
 /** The dragon that leads the child stands beside the place of a step: close to it, but not in front of what stands there. taken: [x, y] of the other dragons and signs. */
 const BESIDE = [125, 165, 205], ROOM = 130, BODY = 55, HIGHEST = 480, LOWEST = 612; // BODY: so far its middle is above its feet

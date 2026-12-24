@@ -40,6 +40,11 @@ export function finish(garden, stars, stepId, lookId) {
     return canFinish(garden, stars, stepId, lookId) ? { done: { ...garden.done, [stepId]: lookId } } : garden;
 }
 
+/** The garden after a finished step got another look, which costs nothing and goes as often as one likes; the same garden if that is not possible. */
+export function change(garden, stepId, lookId) {
+    return garden.done[stepId] && stepOf(stepId)?.looks.some((look) => look.id === lookId) ? { done: { ...garden.done, [stepId]: lookId } } : garden;
+}
+
 /** The chosen look of a finished step, or null. */
 export function lookOf(garden, stepId) {
     const step = stepOf(stepId);

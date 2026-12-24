@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AREAS, SCENE, STEPS } from '../src/data/garden.js';
-import { balance, canFinish, finish, finishedCount, isComplete, lookOf, openSteps, spent, validGarden } from '../src/garden/rules.js';
+import { balance, canFinish, change, finish, finishedCount, isComplete, lookOf, openSteps, spent, validGarden } from '../src/garden/rules.js';
 import { STARS_FOR } from '../src/garden/stars.js';
 
 const EMPTY = { done: {} };
@@ -73,4 +73,13 @@ test('a broken stored garden is read as far as it makes sense', () => {
     const first = STEPS[0];
     assert.deepEqual(validGarden({ done: { [first.id]: first.looks[0].id, castle: 'big', [STEPS[1].id]: 'glitter' } }), { done: { [first.id]: first.looks[0].id } });
     assert.equal(balance('viele', EMPTY), 0);
+});
+
+test('what is finished can look different again and again, for no stars; what is not finished stays wild', () => {
+    const [first, second] = STEPS, [one, other] = first.looks, garden = { done: { [first.id]: one.id } };
+    const changed = change(garden, first.id, other.id);
+    assert.equal(lookOf(changed, first.id), other);
+    assert.equal(balance(20, changed), balance(20, garden));
+    assert.deepEqual(change(changed, first.id, one.id), garden);
+    for (const [step, look] of [[first.id, 'no-such-look'], [second.id, second.looks[0].id], ['no-such-step', one.id]]) assert.equal(change(garden, step, look), garden);
 });
