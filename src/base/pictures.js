@@ -3,7 +3,7 @@
 import { dragonImage, dragonStripSteps } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 
-export const BODY = 0.56; // share of a picture's width that can be tapped, so neighbours and things stay reachable
+const BODY = 0.56; // share of a picture's width that the dragon's body takes
 const STRIP_MAX = 128; // px: a moving picture is painted no larger than this and stretched
 const STRIPS_KEPT = 24;
 
@@ -11,12 +11,12 @@ const STRIPS_KEPT = 24;
 const strips = new Map();
 
 /**
- * root: the scrolling element the dragons are seen in. sizeOf(friend) -> px. optionsOf(resident) -> how it looks.
- * isCurrent(entry): whether this entry is still the one shown for its dragon.
- * An entry is { button, picture, look, resident, seen, moving, waiting }.
+ * root: the screen the dragons are seen in. optionsOf(resident) -> how it looks.
+ * isCurrent(entry): whether this entry is still the one shown for its dragon. most: so many move at a time, the others are stills.
+ * An entry is { button (the element over the dragon), picture, size (px), look, resident, seen, moving, waiting }.
  * -> { paint(entry, resident), watch(entry), unwatch(entry), stop() }
  */
-export function createPainter({ root, sizeOf, optionsOf, isCurrent }) {
+export function createPainter({ root, optionsOf, isCurrent, most }) {
     const jobs = []; // pictures still to paint, one per frame
     const watched = new Map(); // button -> entry
     let pump = 0, stopped = false;
@@ -32,9 +32,9 @@ export function createPainter({ root, sizeOf, optionsOf, isCurrent }) {
 
     function paint(entry, resident) {
         const { friend } = resident;
-        const size = sizeOf(friend), look = entry.look;
+        const { size, look } = entry;
         entry.resident = resident;
-        entry.button.style.width = `${Math.max(48, size * BODY)}px`;
+        entry.button.style.width = `${size * BODY}px`;
         entry.button.style.height = `${size}px`;
         entry.picture.style.width = entry.picture.style.height = `${size}px`;
         entry.moving = false;
@@ -55,10 +55,10 @@ export function createPainter({ root, sizeOf, optionsOf, isCurrent }) {
 
     // The still becomes a moving strip; one picture of it per frame.
     function animate(entry) {
-        if (entry.moving || entry.waiting) return;
+        if (entry.moving || entry.waiting || [...watched.values()].filter((one) => one.moving || one.waiting).length >= most) return;
         entry.waiting = true;
         const { friend } = entry.resident, look = entry.look;
-        const key = `${friend.id}/${look}`, size = sizeOf(friend);
+        const key = `${friend.id}/${look}`, { size } = entry;
         let painting = null;
         const step = () => {
             if (stopped || !isCurrent(entry) || entry.look !== look) { entry.waiting = false; return; }

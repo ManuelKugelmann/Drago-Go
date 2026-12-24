@@ -1,43 +1,7 @@
-// The dragons' home: a rock with caverns, seen cut open from the side. Lengths are scene units;
-// the scene is SCENE.height units high and as wide as the rooms need.
-
-export const SCENE = { height: 640, upperFloor: 300, lowerFloor: 560, roomHeight: 204, edge: 40 };
+// The dragons' home: a rock full of caverns. Where each one opens in the rock is in data/rock.js, what lies behind the opening in data/worlds.js.
 
 /** Where a dragon goes for how it feels. Dragons that find no free place there rest in a nest. */
 export const ROOM_FOR_MOOD = { hungry: 'pantry', sick: 'nest', curious: 'nook', happy: 'play' };
-
-// level: 0 = upper caverns, 1 = lower caverns. x, width: the cavern. slots: x of each dragon place.
-// things: what stands in the room, by x; each is drawn by src/base/things.js and may be tapped.
-// view: the world (data/worlds.js) behind it, seen through its opening: public/art/base/view-<view>.webp.
-export const ROOMS = [
-    { id: 'mouth', level: 0, x: 0, width: 300, slots: [], things: [{ id: 'exit', x: 96 }, { id: 'lectern', x: 222 }] },
-    { id: 'pantry', view: 'pantry', level: 0, x: 320, width: 400, slots: [545, 665], things: [{ id: 'basket', x: 385 }, { id: 'pot', x: 450 }, { id: 'crystals', x: 418, lift: 118 }, { id: 'starlamp', x: 610, lift: 96 }] },
-    { id: 'nest', view: 'nests', level: 0, x: 740, width: 400, slots: [810, 940, 1070], things: [{ id: 'nest', x: 810 }, { id: 'nest', x: 940 }, { id: 'nest', x: 1070 }] },
-    { id: 'gate', level: 1, x: 60, width: 240, slots: [], things: [{ id: 'gate', x: 170 }] },
-    { id: 'play', view: 'play', level: 1, x: 320, width: 400, slots: [520, 660], things: [{ id: 'chest', x: 385 }] },
-    { id: 'nook', view: 'nook', level: 1, x: 740, width: 400, slots: [990, 1092], things: [{ id: 'slate', x: 830 }] },
-    { id: 'sea', level: 1, x: 1160, width: 240, slots: [], things: [{ id: 'tunnel', x: 1280 }] },
-];
-
-/** How the lanterns of a discovered room can shine. */
-const LIGHTS = [
-    { id: 'warm', name: 'Goldgelb', color: '#ffd66b' },
-    { id: 'sea', name: 'Meerblau', color: '#8fe3ff' },
-    { id: 'rose', name: 'Rosenrot', color: '#ffb3d1' },
-];
-
-// What the child discovers, with a dragon's help. The home starts with the cave mouth, the pantry and the nests.
-// kind 'room': a cavern is cleared and lit, the child chooses its light. kind 'passage': a way is dug that
-// leads somewhere else (target: 'garden' | 'adventure'; level: which adventure level, an id of data/islands.js
-// that the adventure may not know yet). room: the cavern of ROOMS it opens.
-// cost: stars, paid when the work is done. tasks: how many tasks the child solves while the dragon digs.
-// after: discoveries that must be done first. line: what the dragon says at the end.
-export const DISCOVERIES = [
-    { id: 'play', kind: 'room', room: 'play', name: 'Spielhöhle freiräumen', cost: 2, tasks: 2, after: [], looks: LIGHTS, line: 'So viel Platz zum Toben! Schau, die Spielkiste!' },
-    { id: 'nook', kind: 'room', room: 'nook', name: 'Lesehöhle hell machen', cost: 3, tasks: 2, after: ['play'], looks: LIGHTS, line: 'Jetzt ist es hell. Hier lerne ich gern mit dir!' },
-    { id: 'gate', kind: 'passage', room: 'gate', target: 'garden', name: 'Gang zum Garten graben', cost: 6, tasks: 3, after: ['play'], looks: [], line: 'Riechst du die Blumen? Durch diese Tür geht es in den Garten!' },
-    { id: 'sea', kind: 'passage', room: 'sea', target: 'adventure', level: 'sea', name: 'Tunnel in die Tiefe graben', cost: 12, tasks: 4, after: ['nook'], looks: [], line: 'Hörst du das Rauschen? Da unten liegt ein Meer. Komm, wir gehen auf ein Abenteuer!' },
-];
 
 /** Dragons of one kind that live here together dig a cavern of their own, a small world for them alone: from how many on, and what it is called. Its world is cave-<kind> in data/worlds.js; a kind without such a world is not in the list. */
 export const KIN = {
@@ -47,12 +11,48 @@ export const KIN = {
 /** What the home says when such a cavern is there for the first time. kind: 'Feuerdrachen'. */
 export const kinText = (kind, name) => `Schau, hier wohnen jetzt mehrere ${kind}. Sie haben sich eine ${name} gegraben!`;
 
-/** More friends than places: further caverns are added to the right, lower level first: those of one kind, then more nests. */
-export const EXTRA_ROOM = { width: 400, gap: 20, slots: [80, 200, 320] };
+// Every cavern there can ever be, each at its place in the rock from the beginning: the closed ones lie behind boulders.
+// view: its world (data/worlds.js), seen through the opening as public/art/base/view-<view>.webp; door: its opening (data/entrances.js), its own id unless given.
+// things: what stands in it and can be used (drawn by src/base/things.js). from: it is dug when so many dragons live here; kind: when so many of one kind do (KIN).
+export const ROOMS = [
+    { id: 'pantry', view: 'pantry', name: 'Küche', things: ['basket', 'pot', 'crystals', 'starlamp'] },
+    { id: 'nest', view: 'nests', door: 'nests', name: 'Nester', things: [] },
+    { id: 'play', view: 'play', name: 'Spielwiese', things: ['chest'] },
+    { id: 'nook', view: 'nook', name: 'Bücherei', things: ['lectern', 'slate'] },
+    { id: 'gate', view: 'play', name: 'Garten', passage: true, things: [] },
+    { id: 'sea', view: 'cave-water', name: 'Abenteuer', passage: true, things: [] },
+    { id: 'nest2', view: 'nests', door: 'nests2', name: 'Nester', from: 10, things: [] },
+    { id: 'nest3', view: 'nests', door: 'nests3', name: 'Nester', from: 16, things: [] },
+    ...Object.entries(KIN.names).map(([kind, name]) => ({ id: `cave-${kind}`, view: `cave-${kind}`, name, kind, things: [] })),
+];
+
+/** How the lanterns of a discovered room can shine. */
+const LIGHTS = [
+    { id: 'warm', name: 'Goldgelb', color: '#ffd66b' },
+    { id: 'sea', name: 'Meerblau', color: '#8fe3ff' },
+    { id: 'rose', name: 'Rosenrot', color: '#ffb3d1' },
+];
+
+// What the child discovers, with a dragon's help. The home starts with the kitchen and the nests.
+// kind 'room': a cavern is cleared and lit, the child chooses its light. kind 'passage': a way is dug that
+// leads somewhere else (target: 'garden' | 'adventure'; level: which adventure level, an id of data/islands.js
+// that the adventure may not know yet). room: the cavern of ROOMS it opens.
+// cost: stars, paid when the work is done. tasks: how many tasks the child solves while the dragon digs.
+// after: discoveries that must be done first. line: what the dragon says at the end.
+export const DISCOVERIES = [
+    { id: 'play', kind: 'room', room: 'play', name: 'Spielwiese freiräumen', cost: 2, tasks: 2, after: [], looks: LIGHTS, line: 'So viel Platz zum Toben! Schau, die Spielkiste!' },
+    { id: 'nook', kind: 'room', room: 'nook', name: 'Bücherei hell machen', cost: 3, tasks: 2, after: ['play'], looks: LIGHTS, line: 'Jetzt ist es hell. Hier lerne ich gern mit dir!' },
+    { id: 'gate', kind: 'passage', room: 'gate', target: 'garden', name: 'Gang zum Garten graben', cost: 6, tasks: 3, after: ['play'], looks: [], line: 'Riechst du die Blumen? Durch diese Tür geht es in den Garten!' },
+    { id: 'sea', kind: 'passage', room: 'sea', target: 'adventure', level: 'sea', name: 'Tunnel in die Tiefe graben', cost: 12, tasks: 4, after: ['nook'], looks: [], line: 'Hörst du das Rauschen? Da unten liegt ein Meer. Komm, wir gehen auf ein Abenteuer!' },
+];
+
+/** What the home says about a place in the rock where nobody has dug yet. room: of ROOMS; kind: 'Feuerdrachen'. */
+export const undugText = (room, kind) => (room.kind ? `Hier ist noch Fels. Zwei ${kind} graben sich hier eine ${room.name}!` : 'Hier ist noch Fels. Wenn mehr Drachen bei dir wohnen, graben sie weiter!');
 
 /** The wooden signs: what a thing is called when it is tapped. */
 export const SIGNS = {
     exit: 'Zur Karte',
+    pot: 'Kochtopf',
     basket: 'Beerenkorb',
     gate: 'Zum Garten',
     chest: 'Spielkiste',
@@ -77,11 +77,9 @@ export function growthText(level, tasksLeft) {
 }
 
 export const TEXTS = {
-    pickDragonToFeed: 'Tippe einen Drachen an, dann bekommt er eine Beere!',
-    pickDragonToLearn: 'Tippe erst einen Drachen an. Dann lernen wir zusammen!',
-    pickDragonToPlay: 'Tippe erst einen Drachen an. Dann spielen wir zusammen!',
+    tapCavern: 'Tippe eine Höhle an!',
+    dropBerry: 'Leg die Beere vor eine Höhle, in der ein Drache wohnt!',
     starLantern: 'Die Sternenlaterne von Funkel! Jeden Abend schaut der kleine Stern hier vorbei.',
-    pickDragonToExplore: 'Tippe erst einen Drachen an. Dann gehen wir zusammen los!',
     notYet: 'Hier kommen wir später hin. Erst ist eine andere Höhle dran!',
     digLater: 'Wir machen später weiter. Was schon geschafft ist, bleibt!',
     cured: 'Juhu, ich bin wieder munter! Danke, dass du da bist!',

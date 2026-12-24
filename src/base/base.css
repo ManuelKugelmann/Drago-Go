@@ -1,4 +1,4 @@
-/* The dragons' home: sky behind, the rock with its caverns, vines in front, and a ledge at the bottom. */
+/* The dragons' home: the rock with an opening for every cavern, and a ledge in front with the basket and the book. */
 .base {
     position: fixed;
     inset: 0;
@@ -8,59 +8,47 @@
     color: #3a2418;
 }
 
-.base-far, .base-near {
+/* ---------- the overview: one rock with all its openings ---------- */
+
+.base-world { position: absolute; inset: 0; transform-origin: 0 0; }
+.base-hill { position: absolute; left: 0; right: 0; top: 0; pointer-events: none; }
+.base-hill > * { position: absolute; }
+.base-cloud { width: 118px; height: auto; opacity: 0.9; }
+.base-stone { left: 0; right: 0; bottom: 0; background-size: 285px; }
+/* deeper down the rock is darker, and it is rounded towards its sides */
+.base-shade { left: 0; right: 0; bottom: 0; background: linear-gradient(rgb(255 238 200 / 0.16), transparent 22%, rgb(34 20 26 / 0.42)); }
+.base-turf, .base-top-plant { height: auto; }
+
+.base .base-door { position: absolute; min-width: 48px; min-height: 48px; border-radius: 40% 40% 12px 12px; -webkit-tap-highlight-color: transparent; }
+.base-vista, .base-people, .base-boulders, .base-rim, .base-lamp { position: absolute; pointer-events: none; }
+.base-vista { background: #241a1c; }
+.base-behind { position: absolute; background: 50% 46% / cover no-repeat; transition: transform 0.5s ease-out; }
+.base-rim { inset: 0; display: block; width: 100%; height: 100%; filter: drop-shadow(0 4px 5px rgb(28 16 18 / 0.45)); }
+.base-boulders { left: -14%; right: -14%; bottom: -6%; }
+.base-boulders svg { display: block; width: 100%; height: auto; overflow: visible; }
+.base-shut .base-behind { opacity: 0.18; }
+.base-undug > .base-rim { opacity: 0.7; }
+.base-door:active .base-rim, .base-door:active .base-vista { scale: 0.985; }
+/* the lantern the child has chosen: its light lies in the opening */
+.base-lamp { inset: 8% 12%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--light) 60%, transparent), transparent); mix-blend-mode: soft-light; }
+.base-door .base-sign {
     position: absolute;
-    left: 0;
-    top: 0;
-    height: 0; /* what floats and grows here hangs over; a layer as high as the scene would cost graphics memory */
+    left: 50%;
+    bottom: -7px;
+    padding: 0 7px 1px;
+    translate: -50% 0;
     pointer-events: none;
 }
-.base-plants { top: auto; bottom: var(--front); }
-.base-cloud, .base-islet, .base-vine, .base-plant, .base-light { position: absolute; pointer-events: none; }
-.base-cloud > *, .base-islet > * { display: block; width: 100%; height: auto; }
-.base-vine > * { display: block; width: auto; height: 100%; }
-.base-plant { bottom: -8px; }
-.base-vine { transform: translateX(-50%); transform-origin: 50% 0; transition: opacity 0.5s; }
-.base-naming .base-vine { opacity: 0.15; } /* it hangs in front of everything, also of the names */
-.base-light {
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: radial-gradient(color-mix(in srgb, var(--light, #ffe28c) 70%, transparent), transparent 68%);
-    translate: -50% -50%;
-}
+.base-sign:empty { display: none; }
+.base-door .base-need { bottom: auto; top: 6%; z-index: 4; }
+.base-new { animation: base-hop 0.6s ease-in-out 4; }
+.base-ready .base-sign { animation: base-swing 1.8s ease-in-out infinite; transform-origin: 50% 0; }
 
-.base-scroll {
-    position: absolute;
-    inset: 0 0 var(--front) 0;
-    overflow-x: auto;
-    overflow-y: hidden;
-    overscroll-behavior: contain;
-    scrollbar-width: none;
-}
-.base-scroll::-webkit-scrollbar { display: none; }
-.base-world { position: relative; height: 100%; margin: 0 auto; }
-.base-pans { overflow-x: clip; } /* a dragon at the right end must not make the page longer than the layers know */
-.base-rock { position: absolute; inset: 0; pointer-events: none; }
+.base-small { position: absolute; translate: -50% 0; }
+.base-front, .base-way { transition: opacity 0.25s; }
+.base-flying > :is(.base-way, .base-front), .base-inside > .base-front { opacity: 0; pointer-events: none; }
 
-/* the rock, back to front: the back walls of the caverns, then one still sheet with arches, ladders and the face */
-.base-face, .base-sheet { position: absolute; inset: 0; }
-.base-sheet > svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.base-room, .base-arch { position: absolute; overflow: hidden; }
-.base-wall { position: absolute; inset: 0; background: #3b2a2c center / 100% 100% no-repeat; }
-/* the world behind a cavern, seen through its opening: far away, so a little paler; before it the cavern's ground with its boulders */
-.base-view { background-size: cover; background-position: 50% 46%; filter: brightness(0.94) saturate(0.88); }
-.base-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 45%; background: center bottom / 100% 100% no-repeat; }
-.base-wall > svg { display: block; width: 100%; height: 100%; }
-.base-arch { background: center / 100% 100% no-repeat; }
-.base-corner { position: absolute; bottom: 4px; translate: -50% 0; filter: brightness(0.8) saturate(0.75); } /* it stands back in the cavern */
-.base-top-plant, .base-mouth-plant { position: absolute; translate: -50% 0; }
-/* the cave mouth is open to the left: only the right column stands, and the sky itself shines in */
-.base-arch-mouth { background-size: 150% 100%; background-position: 100% 0; }
-.base-room-mouth, .base-arch-mouth { mask-image: linear-gradient(to right, transparent 24%, #000 58%); }
-.base-arch-closed::after { content: ''; position: absolute; inset: 0; background: rgb(22 15 18 / 0.74); } /* nobody has been in there yet */
-.base-shade { opacity: 0; }
-
-/* ---------- things and dragons in the rooms ---------- */
+/* ---------- things and dragons ---------- */
 
 .base button {
     min-height: 0;
@@ -73,19 +61,9 @@
 }
 .base:focus { outline: none; }
 .base button:focus-visible { outline: 3px solid #fff3b0; outline-offset: 2px; }
-
-.base-thing, .base-decor, .base-dragon {
-    position: absolute;
-    transform: translateX(-50%);
-}
-.base-thing svg, .base-decor svg { display: block; width: 100%; height: auto; overflow: visible; }
-.base-world .base-thing { min-width: 48px; min-height: 48px; display: flex; align-items: flex-end; justify-content: center; }
-.base-world .base-thing svg { animation: base-nudge 5.5s ease-in-out infinite; transform-origin: 50% 100%; filter: drop-shadow(0 0 6px rgb(255 226 140 / 0.75)); }
-.base-world .base-thing:nth-of-type(odd) svg { animation-delay: -2.7s; }
-.base-armed svg { animation: base-hop 0.7s ease-in-out infinite !important; }
+.base-thing svg { display: block; width: 100%; height: auto; overflow: visible; pointer-events: none; } /* its painted pieces have boxes far higher than what is seen */
 
 .base-sign, .base-tag {
-    padding: 3px 9px;
     border: 2px solid #3a2418;
     border-image: url(/art/kit/board.webp) 60 fill / 11px / 1px;
     border-radius: 7px;
@@ -96,47 +74,11 @@
     line-height: 1.2;
     white-space: nowrap;
 }
-.base-sign {
-    position: absolute;
-    left: 50%;
-    bottom: calc(100% + 4px);
-    translate: var(--shift, 0) 0;
-    transform: translateX(-50%) scale(0.6);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s, transform 0.2s;
-}
-.base-named { z-index: 1; } /* no other thing lies over its name */
-.base-named .base-sign { opacity: 1; transform: translateX(-50%); animation: base-swing 1.8s ease-in-out infinite; transform-origin: 50% 0; }
-.base-exit .base-sign { left: 70%; }
 
-.base-dragon {
-    min-width: 48px;
-    min-height: 48px;
-    transition: left 1.6s ease-in-out, bottom 1.6s ease-in-out;
-}
-.base-picture { position: absolute; left: 50%; bottom: 0; overflow: hidden; translate: -50% 0; pointer-events: none; }
-/* Gone exploring: the dragon is not there, footprints lead away from its place. */
-.base-gone > * { visibility: hidden; }
-.base-gone::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    bottom: 16%;
-    width: 60px;
-    height: 30px;
-    translate: -50% 0;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 22' fill='%233a2418' opacity='0.75'%3E%3Cg id='p'%3E%3Cellipse cx='7' cy='15' rx='4' ry='3.2'/%3E%3Ccircle cx='3' cy='10' r='1.4'/%3E%3Ccircle cx='7' cy='8.6' r='1.4'/%3E%3Ccircle cx='11' cy='10' r='1.4'/%3E%3C/g%3E%3Cuse href='%23p' x='15' y='-5'/%3E%3Cuse href='%23p' x='29' y='1'/%3E%3C/svg%3E") center / contain no-repeat;
-}
+.base-door .base-picture, .base-stand .base-picture { position: absolute; left: 50%; bottom: 0; overflow: hidden; translate: -50% 0; pointer-events: none; }
 .base-basket { touch-action: none; }
-.base-way { left: 6px; top: max(6px, env(safe-area-inset-top)); width: 52px; min-height: 52px; transform: none; z-index: 1; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35)); }
+.base-way { position: absolute; left: 6px; top: max(6px, env(safe-area-inset-top)); width: 52px; min-height: 52px; z-index: 1; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35)); }
 .base-turned .base-picture { scale: -1 1; }
-.base-walking .base-picture { animation: base-step 0.38s ease-in-out infinite; }
-@keyframes base-step { 0%, 100% { translate: -50% 0; } 50% { translate: -50% -5%; } }
-.base-chosen .base-picture { filter: drop-shadow(0 0 7px #fff3b0) drop-shadow(0 0 2px #fff3b0); }
-
-.base-ready svg { animation: base-hop 1.6s ease-in-out infinite !important; }
-.base-rubble:not(.base-ready) svg { filter: none !important; animation: none !important; opacity: 0.8; }
 .base-stars {
     position: absolute;
     right: 8px;
@@ -161,6 +103,7 @@
     position: absolute;
     left: 50%;
     top: max(54px, calc(env(safe-area-inset-top) + 48px));
+    z-index: 5; /* also over a cavern */
     width: max-content;
     max-width: calc(100% - 24px);
     margin: 0;
@@ -185,17 +128,18 @@
 .base-front {
     position: absolute;
     inset: auto 0 0 0;
-    height: calc(var(--front) + 14px);
-    padding: 20px 12px max(8px, env(safe-area-inset-bottom));
-    border-top: 6px solid #5c9a4a;
-    border-radius: 26px 26px 0 0;
-    background: linear-gradient(#8cc36c 0 12px, #7a5a44 12px 18px, #6d5343);
-    box-shadow: 0 -6px 14px rgb(0 0 0 / 0.25);
+    z-index: 2;
+    height: var(--front);
+    padding: 6px 14px max(6px, env(safe-area-inset-bottom));
+    background: linear-gradient(#8cc36c 0 8px, #7a5a44 8px 12px, #6d5343);
     display: flex;
-    flex-direction: column;
-    gap: 6px;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
 }
-.base-front:has(> .base-shelf) { height: 230px; } /* a dragon with its wishes, or the lanterns to choose from */
+.base-front > .base-thing { flex: 0 0 auto; height: 100%; min-width: 64px; }
+.base-front > .base-thing svg { display: block; height: 100%; width: auto; overflow: visible; margin: 0 auto; }
+.base-front:has(> .base-top) { height: 230px; flex-direction: column; align-items: stretch; } /* a dragon with its wishes, where no world can be drawn */
 /* the painted ground (scripts/paint-soil.py) over the drawn one; its tufts stand up over the edge */
 .base-front { isolation: isolate; }
 .base-front::before {
@@ -291,53 +235,15 @@
 /* a fed dragon: hearts rise; a full one shakes its head */
 .base-stand { position: relative; }
 
-/* ---------- things that move ---------- */
-
-.base-light { animation: base-flicker 3.1s ease-in-out infinite; }
-/* steam over the pot and the glow of its fire */
-.base-pot::before, .base-pot::after { content: ''; position: absolute; pointer-events: none; }
-.base-pot::before {
-    left: 20%; right: 20%; bottom: 52%; height: 46%;
-    background: radial-gradient(closest-side at 36% 66%, rgb(255 246 230 / 0.75), transparent), radial-gradient(closest-side at 64% 34%, rgb(255 246 230 / 0.6), transparent);
-    animation: base-steam 3.4s ease-in-out infinite;
-}
-.base-pot::after {
-    left: -10%; right: -10%; bottom: -12%; height: 40%;
-    background: radial-gradient(closest-side, rgb(255 170 70 / 0.55), transparent);
-    animation: base-flicker 2.3s ease-in-out infinite;
-}
-.base-cloud { animation: base-drift 38s ease-in-out infinite alternate; }
-.base-vine { animation: base-swing 6s ease-in-out infinite; }
-
-/* water drips from the ceiling of every open cavern */
-.base-drip {
-    position: absolute;
-    width: 5px;
-    height: 8px;
-    border-radius: 50% 50% 50% 50% / 30% 30% 70% 70%;
-    background: #bfe9ff;
-    opacity: 0;
-    pointer-events: none;
-    animation: base-drip 6s ease-in infinite backwards;
-}
-@keyframes base-drip {
-    0%, 70% { opacity: 0; transform: none; }
-    74% { opacity: 0.9; transform: none; }
-    94% { opacity: 0.9; transform: translateY(var(--fall)); }
-    100% { opacity: 0; transform: translateY(var(--fall)) scale(2.6, 0.3); }
-}
-
-/* evening and night: the sky darkens, the lanterns carry the light, sleepers breathe out little z's */
+/* evening and night: the sky darkens and the rock lies in the shadow, sleepers breathe out little z's */
 .base-dusk { background: linear-gradient(#5f6fae, #f0a987 60%, #ffd9a8); }
 .base-night { background: linear-gradient(#0f1a3c, #263a6b 60%, #40548a); }
-.base-dusk .base-far { opacity: 0.6; }
-.base-night .base-far { opacity: 0.25; }
-/* a veil on the rock instead of a filter: its caverns move while the child pans */
-.base-dusk .base-shade { opacity: 0.1; }
-.base-night .base-shade { opacity: 0.32; }
-.base-dusk .base-turf, .base-dusk .base-front::before, .base-dusk .base-plant, .base-dusk .base-vine, .base-dusk .base-top-plant, .base-dusk .base-mouth-plant { filter: brightness(0.88); }
-.base-night .base-turf, .base-night .base-front::before, .base-night .base-plant, .base-night .base-vine, .base-night .base-top-plant, .base-night .base-mouth-plant { filter: brightness(0.6) saturate(0.85); }
-.base-night .base-light, .base-dusk .base-light { scale: 1.35; }
+.base-shade { transition: background-color 1s; }
+.base-dusk .base-shade { background-color: rgb(16 24 60 / 0.14); }
+.base-night .base-shade { background-color: rgb(16 24 60 / 0.42); }
+.base-night .base-cloud { opacity: 0.25; }
+.base-night .base-behind { filter: brightness(0.62) saturate(0.85); }
+.base-night .base-front::before { filter: brightness(0.6) saturate(0.85); }
 .base-starglow { transform-box: fill-box; transform-origin: center; transition: opacity 1s; }
 .base-dusk .base-starglow { opacity: 0.6; }
 .base-night .base-starglow { opacity: 0.85; scale: 1.25; }
@@ -386,11 +292,9 @@
 }
 @keyframes base-need { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
 /* A dragon that rests lies under its blanket until it got its berry and its task. */
-.base-dragon > .base-blanket { left: 46%; bottom: 27%; width: 72%; }
 .base-blanket { position: absolute; left: 48%; bottom: 21%; width: 40%; translate: -50% 0; pointer-events: none; display: none; }
 .base-blanket svg { display: block; width: 100%; height: auto; overflow: visible; }
 .base-resting-dragon > .base-blanket { display: block; }
-.base-stand { position: relative; }
 /* Well again: a little jump and stars. */
 .base-cured .base-picture { animation: base-joy 0.6s ease-in-out 4; }
 .base-cured::before {
@@ -411,16 +315,11 @@
 .base.base-resting *, .base.base-resting *::before, .base.base-resting *::after { animation-play-state: paused !important; }
 
 @keyframes base-strip { to { transform: translateX(-100%); } }
-@keyframes base-flicker { 0%, 100% { opacity: 1; } 40% { opacity: 0.82; } 55% { opacity: 0.95; } 70% { opacity: 0.78; } }
-@keyframes base-steam { 0% { opacity: 0; transform: translateY(8px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
-@keyframes base-drift { to { transform: translateX(60px); } }
 @keyframes base-swing { 0%, 100% { rotate: -2.5deg; } 50% { rotate: 2.5deg; } }
-@keyframes base-nudge { 0%, 86%, 100% { transform: none; } 90% { transform: rotate(-4deg) scale(1.05); } 95% { transform: rotate(4deg) scale(1.05); } }
 @keyframes base-hop { 0%, 100% { transform: none; } 50% { transform: translateY(-8px); } }
 
 @media (prefers-reduced-motion: reduce) {
     .base.base *, .base.base *::before, .base.base *::after { animation: none !important; transition: none !important; }
-    .base-drip { display: none; }
     .base-asleep::after { opacity: 0.9; }
     .base-cured::before { opacity: 1; }
 }

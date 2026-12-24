@@ -55,6 +55,7 @@
     width: auto;
     height: 84px;
     overflow: visible;
+    pointer-events: none; /* its painted pieces have boxes far higher than what is seen: the button is what is tapped */
     filter: drop-shadow(0 0 1px #fffaf0) drop-shadow(0 0 1px #fffaf0);
     transform-origin: 50% 100%;
     animation: world-wish 3.2s ease-in-out 4; /* then it rests: every moving piece has the page styled anew for each picture */

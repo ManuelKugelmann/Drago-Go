@@ -1,105 +1,99 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ROOMS, ROOM_FOR_MOOD, SCENE, SIGNS } from '../src/data/base.js';
-import { baseLayout, homeSize, kinOf, nearestPlace } from '../src/base/layout.js';
+import { test } from 'node:test';
+import { existsSync } from 'node:fs';
+import { DISCOVERIES, ROOMS, ROOM_FOR_MOOD, SIGNS } from '../src/data/base.js';
+import { ENTRANCES } from '../src/data/entrances.js';
+import { ROCKS } from '../src/data/rock.js';
+import { homeLayout, kinOf, roomsIn } from '../src/base/layout.js';
+import { cameraBetween, doorAt, doorPicture, holeOf, nearShot, rockOn, transformOf, wholeRock } from '../src/base/rock.js';
 
-const residents = (...moods) => moods.map((mood, index) => ({ friend: { id: `d${index}` }, mood }));
-const MOODS = ['sick', 'hungry', 'curious', 'happy'];
+const MOODS = ['hungry', 'happy', 'curious', 'sick'], KINDS = ['fire', 'ice', 'water', 'forest', 'desert', 'mountain', 'sky'];
+const dragons = (count, kindOf = (i) => KINDS[i % KINDS.length], moodOf = (i) => MOODS[i % MOODS.length]) => Array.from({ length: count }, (_, i) => ({ friend: { id: `d${i}`, category: kindOf(i), since: 1000 + i }, mood: moodOf(i) }));
+const where = (rooms) => Object.fromEntries(rooms.flatMap((room) => room.friends.map((id) => [id, room.id])));
 
-test('the rooms do not overlap on their level and every tappable thing has a sign', () => {
-    for (const a of ROOMS) {
-        for (const b of ROOMS) {
-            if (a === b || a.level !== b.level) continue;
-            assert.ok(a.x + a.width <= b.x || b.x + b.width <= a.x, `${a.id} and ${b.id} overlap`);
+test('every cavern has its place in the rock, a painted opening and a view behind it', () => {
+    const ids = ROOMS.map((room) => room.id).sort();
+    for (const [shape, rock] of Object.entries(ROCKS)) assert.deepEqual(Object.keys(rock.sites).sort(), ids, shape);
+    for (const room of ROOMS) {
+        assert.ok(ENTRANCES[room.door ?? room.id], room.id);
+        for (const file of [doorPicture(room), `base/view-${room.view}`]) assert.ok(existsSync(new URL(`../public/art/${file}.webp`, import.meta.url)), file);
+        for (const thing of room.things) assert.ok(SIGNS[thing], thing);
+        const { hole, box, ground } = holeOf(room);
+        assert.ok(hole.length > 8 && box.width > 0.4 && box.height > 0.4 && ground > 0.8 && ground < 1, room.id);
+    }
+    for (const one of DISCOVERIES) assert.ok(ids.includes(one.room), one.id);
+});
+
+const WINDOWS = [[360, 780], [360, 640], [320, 560], [412, 915], [780, 360], [667, 375], [640, 330], [768, 1024], [1024, 768], [1280, 800], [1920, 1080], [600, 600]];
+test('in every window the whole rock is on one screen: each opening large enough for a finger, none over another', () => {
+    for (const [width, height] of WINDOWS) {
+        const { doors, front, top } = rockOn(width, height), all = Object.entries(doors);
+        for (const [id, box] of all) {
+            const name = `${id} at ${width}x${height}`;
+            assert.ok(box.width >= 48 && box.height >= 48, `${name}: ${Math.round(box.width)}x${Math.round(box.height)}`);
+            assert.ok(box.x >= -4 && box.x + box.width <= width + 4 && box.y >= top - 8 && box.y + box.height <= height - front + 14, `${name}: ${Object.values(box).map(Math.round)}`);
         }
-        for (const slot of a.slots) assert.ok(slot > a.x + 30 && slot < a.x + a.width - 30, `${a.id}: a place is in the wall`);
-        for (const thing of a.things) assert.ok(thing.x > a.x && thing.x < a.x + a.width, `${a.id}: ${thing.id} is in the wall`);
-    }
-    const things = new Set(ROOMS.flatMap((room) => room.things.map((thing) => thing.id)));
-    for (const id of Object.keys(SIGNS)) assert.ok(things.has(id), `no ${id} in any room`);
-    for (const mood of MOODS) assert.ok(ROOMS.some((room) => room.id === ROOM_FOR_MOOD[mood] && room.slots.length > 0), mood);
-});
-
-test('an empty home has all its rooms and nobody in them', () => {
-    const layout = baseLayout([]);
-    assert.equal(layout.rooms.length, ROOMS.length);
-    assert.deepEqual(layout.places, []);
-    assert.ok(layout.width >= 1000);
-});
-
-test('each dragon goes to the room for its mood', () => {
-    const layout = baseLayout(residents(...MOODS));
-    assert.deepEqual(layout.places.map((place) => place.room), ['nest', 'pantry', 'nook', 'play']);
-    for (const place of layout.places) assert.ok(place.floor === SCENE.upperFloor || place.floor === SCENE.lowerFloor);
-});
-
-test('a full room sends the next dragon to a nest, and nobody shares a place', () => {
-    const layout = baseLayout(residents('hungry', 'hungry', 'hungry', 'hungry'));
-    assert.deepEqual(layout.places.map((place) => place.room), ['pantry', 'pantry', 'nest', 'nest']);
-    assert.equal(new Set(layout.places.map((place) => `${place.x}/${place.floor}`)).size, 4);
-});
-
-test('dragons of one kind dig a cavern of their own with the second of them, and nobody moves in with another kind', () => {
-    const friend = (id, category, since) => ({ friend: { id, category, since }, mood: 'happy' });
-    assert.deepEqual(kinOf([{ category: 'fire', since: 1 }, { category: 'ice', since: 2 }]), []);
-    const who = [friend('a', 'ice', 1), friend('b', 'fire', 2), friend('c', 'fire', 3), friend('d', 'ice', 9), friend('e', 'water', 4)];
-    assert.deepEqual(kinOf(who.map((one) => one.friend)), ['fire', 'ice'], 'the one that was dug first stays first');
-    const { rooms, places } = baseLayout(who);
-    assert.deepEqual(places.map((place) => place.room), ['cave-ice', 'cave-fire', 'cave-fire', 'cave-ice', 'play']);
-    assert.equal(new Set(rooms.map((room) => `${room.level}/${room.x}`)).size, rooms.length);
-    const hungry = baseLayout([{ ...who[1], mood: 'hungry' }, ...who.slice(2)]);
-    assert.equal(hungry.places[0].room, 'pantry', 'who needs something waits where it is looked after');
-    const crowd = baseLayout(Array.from({ length: 40 }, (_, i) => friend(`f${i}`, i < 20 ? 'fire' : 'ice', i)));
-    for (const place of crowd.places) assert.ok(place.room !== (Number(place.id.slice(1)) < 20 ? 'cave-ice' : 'cave-fire'), place.room);
-});
-
-test('one, fourteen and forty dragons all find a place; the home grows to the right', () => {
-    for (const count of [1, 14, 40]) {
-        const layout = baseLayout(residents(...Array.from({ length: count }, (_, index) => MOODS[index % 3 === 0 ? 3 : index % 4])));
-        assert.equal(layout.places.length, count);
-        assert.equal(new Set(layout.places.map((place) => place.id)).size, count);
-        assert.equal(new Set(layout.places.map((place) => `${place.x}/${place.floor}`)).size, count, `${count}: two dragons on one place`);
-        for (const place of layout.places) assert.ok(place.x < layout.width - SCENE.edge);
-        for (const room of layout.rooms) assert.ok(room.x + room.width <= layout.width - SCENE.edge + 0.001);
-    }
-    assert.equal(baseLayout(residents('happy')).width, baseLayout([]).width);
-    assert.ok(baseLayout(residents(...Array(14).fill('happy'))).width > baseLayout([]).width);
-    assert.ok(baseLayout(residents(...Array(40).fill('sick'))).width > baseLayout(residents(...Array(14).fill('sick'))).width);
-});
-
-test('in a home with closed caverns everybody still finds a place, and rubble lies where nobody can go', () => {
-    const closed = new Set(['play', 'nook', 'gate', 'sea']);
-    for (const count of [0, 1, 14]) {
-        const layout = baseLayout(residents(...Array.from({ length: count }, (_, index) => MOODS[index % 4])), closed);
-        assert.equal(layout.places.length, count);
-        assert.equal(new Set(layout.places.map((place) => `${place.x}/${place.floor}`)).size, count);
-        for (const place of layout.places) assert.ok(!closed.has(place.room), `a dragon stands in the closed ${place.room}`);
-        for (const room of layout.rooms) {
-            assert.equal(room.closed, closed.has(room.id));
-            if (room.closed) assert.deepEqual(room.things.map((thing) => thing.id), ['rubble']);
+        const inner = ({ x, y, width: w, height: h }) => ({ left: x + w * 0.05, right: x + w * 0.95, top: y + h * 0.06, bottom: y + h * 0.96 }); // leaves may touch
+        for (const [i, [id, box]] of all.entries()) for (const [other, next] of all.slice(i + 1)) {
+            const a = inner(box), b = inner(next);
+            assert.ok(a.left >= b.right || b.left >= a.right || a.top >= b.bottom || b.top >= a.bottom, `${id} and ${other} at ${width}x${height}`);
         }
-        assert.equal(layout.rooms.filter((room) => room.closed).length, 4);
     }
-    assert.equal(baseLayout([], closed).width, baseLayout([]).width, 'opening a cavern must not move the others');
 });
 
-test('a berry dropped near a dragon finds it, one dropped far away finds nobody', () => {
-    const { places } = baseLayout(residents('hungry', 'happy'));
-    const [hungry, happy] = places;
-    const height = () => 100;
-    assert.equal(nearestPlace(places, hungry.x + 20, hungry.floor - 60, 70, height).id, 'd0');
-    assert.equal(nearestPlace(places, happy.x - 10, happy.floor - 30, 70, height).id, 'd1');
-    assert.equal(nearestPlace(places, hungry.x + 200, hungry.floor - 60, 70, height), null);
-    assert.equal(nearestPlace([], 0, 0, 70), null);
+test('a finger finds the opening it is on, or the nearest one within reach', () => {
+    const { doors } = rockOn(360, 780), { x, y, width, height } = doors.pantry;
+    assert.equal(doorAt(doors, x + width / 2, y + height / 2), 'pantry');
+    assert.equal(doorAt(doors, 180, 5), null);
+    assert.equal(doorAt(doors, x + width / 2, y - 200, 10_000) !== null, true);
 });
 
-test('the home fills its screen: on a large one the ledge is only as high as its hint, on a phone the caverns fit the width', () => {
-    for (const [width, height] of [[320, 568], [360, 640], [360, 780], [412, 915], [768, 1024], [1024, 768], [1440, 900], [1920, 1080]]) {
-        const { unit, front } = homeSize(width, height);
-        assert.ok(Math.abs(unit * SCENE.height + front - height) < 0.01, `${width}x${height}: a gap or an overlap`);
-        assert.ok(front >= 84 && front <= 216, `${width}x${height}: ledge ${front}`);
-        if (width >= 768) assert.equal(front, 84);
-        else assert.ok(front === 216 || unit * 400 <= width, `${width}x${height}: the caverns grew wider than the screen`);
+test('close to an opening its hole fills the window, and the way there never turns back', () => {
+    for (const [width, height] of WINDOWS) {
+        const { doors } = rockOn(width, height);
+        for (const room of ROOMS) {
+            const from = wholeRock(width, height), to = nearShot(room, doors[room.id], width, height);
+            assert.ok(to.zoom > 1.5 && to.zoom <= 5, `${room.id} ${to.zoom}`);
+            assert.deepEqual(cameraBetween(from, to, 0), from);
+            assert.deepEqual(cameraBetween(from, to, 1), to);
+            let last = 0;
+            for (let t = 0; t <= 1; t += 0.1) { const { zoom } = cameraBetween(from, to, t); assert.ok(zoom >= last); last = zoom; }
+        }
+        assert.equal(transformOf(wholeRock(width, height), width, height), 'translate3d(0px, 0px, 0) scale(1)');
     }
-    assert.ok(homeSize(800, 300).unit >= 0.4); // a phone on its side
+});
+
+test('each dragon is where it is looked after for how it feels', () => {
+    const rooms = homeLayout(dragons(4, () => 'sky')), at = where(rooms);
+    for (const [i, mood] of MOODS.entries()) assert.equal(at[`d${i}`], ROOM_FOR_MOOD[mood]);
+});
+
+test('dragons of one kind dig a cavern of their own with the second of them; the happy ones live there and nobody of another kind', () => {
+    const two = [...dragons(1, () => 'fire', () => 'happy'), { friend: { id: 'b', category: 'fire', since: 9 }, mood: 'happy' }, { friend: { id: 'c', category: 'ice', since: 1 }, mood: 'happy' }];
+    const rooms = homeLayout(two), state = (id) => rooms.find((room) => room.id === id).state;
+    assert.deepEqual([state('cave-fire'), state('cave-ice')], ['open', 'rock']);
+    assert.deepEqual(where(rooms), { b: 'cave-fire', d0: 'cave-fire', c: 'play' });
+    assert.deepEqual(kinOf(two.map((one) => one.friend)), ['fire']);
+});
+
+test('one, fourteen and forty dragons all find a place, also while most caverns are closed', () => {
+    const shut = new Set(DISCOVERIES.map((one) => one.room));
+    for (const closed of [new Set(), shut]) for (const count of [0, 1, 14, 40]) for (const kindOf of [undefined, () => 'sky']) {
+        const rooms = homeLayout(dragons(count, kindOf), closed), living = rooms.flatMap((room) => room.friends);
+        assert.equal(living.length, count);
+        assert.equal(new Set(living).size, count);
+        for (const room of rooms) {
+            assert.ok(room.state === 'open' || !room.friends.length, room.id);
+            assert.ok(!room.passage || !room.friends.length, room.id);
+            if (room.view !== 'nests') assert.ok(room.friends.length <= roomsIn(room), room.id);
+            if (closed.has(room.id)) assert.equal(room.state, 'work');
+        }
+    }
+});
+
+test('who is visited stays where it is, however it feels meanwhile, and keeps its place', () => {
+    const before = homeLayout(dragons(8, () => 'sky')), hungry = before.find((room) => room.id === 'pantry').friends;
+    const fed = dragons(8, () => 'sky', () => 'happy'), after = homeLayout(fed, new Set(), new Map(hungry.map((id) => [id, 'pantry'])));
+    assert.deepEqual(after.find((room) => room.id === 'pantry').friends, hungry);
+    assert.deepEqual(homeLayout([...fed].reverse()).map((room) => room.friends), homeLayout(fed).map((room) => room.friends));
 });

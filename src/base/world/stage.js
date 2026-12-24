@@ -1,6 +1,5 @@
 // The picture of a cavern's world: planes, plants and dragons at real depths, seen by one camera.
 import { artPath } from '../../art.js';
-import { dragonImage, stillPainted } from '../../dragons/canvas.js';
 import { fitted } from '../../scene3d/fitted.js';
 import { camera, project } from '../../scene3d/maths.js';
 import { createProps } from '../../scene3d/props.js';
@@ -11,16 +10,17 @@ import { FORMS, PAINTED_SUN } from '../../data/meetings.js';
 import { fidelity } from '../../fidelity.js';
 import { calm } from '../../calm.js';
 import { createStage } from '../../scene3d/stage.js';
-import { cameraOn, dragonOn } from './flight.js';
+import { CLOSE, INSIDE, cameraOn, dragonOn, flightIn } from './flight.js';
+import { looksFrom } from './room.js';
+import { TALL } from './spots.js';
 import { loadDeep } from './deep.js';
 import { surround } from './surround.js';
 import { threshold } from './threshold.js';
 import { letGo, sizeOf, unpacked } from '../../unpacked.js';
 
-const FOV = (50 * Math.PI) / 180;
 const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas and how much of its height the dragon fills
-const TALL = 2; // how high a grown dragon is, in world units
-const STILL = { size: 160, floor: 0.86, figure: 0.8 };
+const STILL = { floor: 0.86, figure: 0.8 }; // where a dragon stands in its still picture, and how much of the picture it fills
+const BREATH = { seconds: 3.1, share: 0.014 }; // those that live there breathe
 const ROCK = 'base-rock'; // the home's own, around the opening
 const AIR = [0.13, 0.12, 0.13]; // far things sink into the dark
 const FROM_ABOVE = [-0.3, 0.9, 0.3]; // where the light of the cavern's own sun comes from
@@ -95,9 +95,17 @@ function glowOf(colour) {
 }
 
 /**
- * -> { draw(at, sway, { sun, seconds, glows (what shines on the dragon) }), sun, lights(), feet(), others(friends), follow(canvas), lay(buttons), leave() } once the pictures are there, or null where the
- * world cannot be drawn. arrival: a promise; the scene is only built after it, in pieces, and given out when the graphics card has all of it. follow: the live
- * dragon's own canvas. feet(at): where the dragon is on the screen, px, and its height; in the last picture, or at that place of the flight.
+ * -> the stage once the pictures are there, or null where the world cannot be drawn. arrival: a promise; the scene is only built after it, in pieces, and
+ * given out when the graphics card has all of it.
+ *   live(list)          who lives there: [{ id, at: [x, y, z], picture: a finished dragonImage() }]; who is not in the next list is gone
+ *   hide(id)            that one is not at its place: it comes to the child (null: all are there)
+ *   follow(canvas, floor, at, bow)   the live dragon's own canvas, where its place is and how it comes from there (flight.js); null: there is none
+ *   draw(at, sway, { sun, seconds, glows (what shines on the live dragon) })   at: as in flight.js
+ *   sun, lights()       where the light comes from, and what shines near the live dragon right now, as dragons/canvas.js wants it
+ *   lay(buttons, at)    the page's things that stand in the scene (scene3d/props.js), once the camera has come to rest at `at`
+ *   seen(spot, at)      where a dragon standing there is on the screen, and how high, px
+ *   feet(at)            the same for the live dragon; without `at` in the last picture
+ *   put(key, sheet), leave()
  */
 export async function createWorldStage(canvas, world, arrival) {
     const ground = world.picture, onScreen = fitted(canvas);
@@ -130,13 +138,25 @@ export async function createWorldStage(canvas, world, arrival) {
         surround(stage, world.frame, frame, pictures.get(ROCK));
         await turn();
     }
-    for (const [index, thing] of world.things.entries()) {
-        const image = pictures.get(thing.art);
-        if (!image) continue;
-        const width = thing.height * shapeOf(image), at = [thing.x, 0, thing.z];
-        stage.sheet(`shadow${index}`, shadowSheet({ at, width, height: thing.height, sun: FROM_ABOVE }));
-        stage.sheet(`thing${index}`, { at, width, height: thing.height, picture: image, foot: thing.height * RUNS_OUT, onTop: true, form: deep && fidelity() !== 'light' ? formOfPicture(image, thing.art) : null, haze: [...AIR, Math.max(0, Math.min(0.55, -thing.z * 0.025))] });
-    }
+    // what is only seen close up grows while the camera comes near: seen from inside it would hang in the air, the painted ground lies lower there
+    let grown = -1;
+    const standThings = (near, share) => {
+        for (const [index, thing] of world.things.entries()) {
+            const image = pictures.get(thing.art);
+            if (!image || Boolean(thing.close) !== near) continue;
+            if (!share) { stage.remove(`shadow${index}`); stage.remove(`thing${index}`); continue; }
+            const height = thing.height * share, width = height * shapeOf(image), at = [thing.x, 0, thing.z];
+            stage.sheet(`shadow${index}`, shadowSheet({ at, width, height, sun: FROM_ABOVE }));
+            stage.sheet(`thing${index}`, { at, width, height, picture: image, foot: height * RUNS_OUT, onTop: true, form: deep && fidelity() !== 'light' ? formOfPicture(image, thing.art) : null, haze: [...AIR, Math.max(0, Math.min(0.55, -thing.z * 0.025))] });
+        }
+    };
+    standThings(false, 1);
+    const growClose = (at) => {
+        const share = Math.max(0, Math.min(1, (at - INSIDE - 0.5) * 2));
+        if (share === grown) return;
+        grown = share;
+        standThings(true, share);
+    };
 
     // The sun is a glow of its own, so it can be full or asleep; sparks of its light drift through the valley.
     const { sun, light = sun } = world, glow = sun && glowOf(sun.colour);
@@ -152,18 +172,26 @@ export async function createWorldStage(canvas, world, arrival) {
     };
 
     const props = createProps(stage, canvas, () => FROM_ABOVE);
-    const cameraAt = (at, sway = 0) => camera({ ...cameraOn(world.flight, at, sway), fovY: FOV, aspect: canvas.width / canvas.height });
-    let live = null, liveBelow = 0, view = null, spot = null, lamps = [];
+    const cameraAt = (at, sway = 0) => {
+        const aspect = canvas.width / canvas.height, { eye, target, fov } = cameraOn(flightIn(world, aspect), at, sway);
+        return camera({ eye, target, fovY: (fov * Math.PI) / 180, aspect });
+    };
+    let live = null, view = null, spot = null, lamps = [], homes = [], away = null;
+    const spotAt = (at) => dragonOn(live?.home ?? world.flight.front, world.flight.front, at, live?.bow).at;
+    const seen = (eye, [x, up, z]) => {
+        const foot = project(eye, [x, up, z]), head = project(eye, [x, up + TALL, z]), y = (value) => ((1 - value) / 2) * canvas.clientHeight;
+        return { x: ((foot.x + 1) / 2) * canvas.clientWidth, y: y(foot.y), height: y(foot.y) - y(head.y) };
+    };
     if (!await stage.ready()) { leave(); return null; } // the first picture makes nobody wait
     return {
-        follow(dragon, floor) { live = dragon; liveBelow = 1 - floor; },
-        async others(friends) {
-            await Promise.all(friends.slice(0, world.others.length).map(async (friend, index) => {
-                const picture = dragonImage(friend, STILL.size, { growth: friend.growth, fed: friend.fed, pose: 'lie' });
-                await stillPainted(picture);
-                const at = world.others[index], size = (TALL * 0.8) / STILL.figure;
-                stage.sheet(`other${index}`, { at, width: size, height: size, below: 1 - STILL.floor, onTop: true, picture, haze: [...AIR, 0.25] });
-            }));
+        live(list) {
+            for (const { id } of homes) if (!list.some((one) => one.id === id)) stage.remove(`home-${id}`);
+            homes = list;
+        },
+        hide(id) { away = id; if (id !== null) stage.remove(`home-${id}`); },
+        follow(canvasOfIt, floor, home, bow) {
+            if (!canvasOfIt && live) stage.remove('dragon');
+            live = canvasOfIt && { picture: canvasOfIt, below: 1 - floor, home, bow };
         },
         /** An upright picture of the caller's own in this world (scene3d/stage.js, sheet), painted anew before every drawing. */
         put(key, sheet) { stage.sheet(key, sheet); stage.repaint(key); },
@@ -172,30 +200,31 @@ export async function createWorldStage(canvas, world, arrival) {
             onScreen.fit();
             deep?.hang(stage, canvas.width / canvas.height);
             view = cameraAt(at, sway);
-            spot = dragonOn(world.flight, at).at;
-            if (live?.width) {
-                const size = TALL / FIGURE;
-                stage.sheet('dragon', { at: spot, width: size * LIVE_ASPECT, height: size, below: liveBelow, picture: live, onTop: true, form: deep ? 'tint' : null });
+            const size = TALL / STILL.figure;
+            for (const [index, { id, at: home, picture: still }] of homes.entries()) {
+                if (id === away) continue;
+                const breath = 1 + Math.sin((seconds / BREATH.seconds + index * 0.37) * Math.PI * 2) * BREATH.share;
+                stage.sheet(`home-${id}`, { at: home, width: looksFrom(home) === 'left' ? -size : size, height: size * breath, below: 1 - STILL.floor, onTop: true, picture: still, haze: [...AIR, Math.min(0.25, Math.max(0, -home[2] / 60))], form: deep ? 'tint' : null });
+            }
+            spot = spotAt(at);
+            growClose(at);
+            if (live?.picture.width) {
+                const tall = TALL / FIGURE;
+                stage.sheet('dragon', { at: spot, width: tall * LIVE_ASPECT, height: tall, below: live.below, picture: live.picture, onTop: true, form: deep ? 'tint' : null });
                 stage.repaint('dragon');
             }
-            if (at === 1) props.draw(now);
+            if (at === INSIDE || at === CLOSE) props.draw(now);
             const embers = breathing(world.glows, now, calm());
             lamps = embers.lamps;
             stage.lamps([...ownGlow(glows, spot, TALL), ...lamps], 1.08 * embers.beat);
             stage.look(view);
             stage.draw();
         },
-        /** Where the light comes from, and what shines near the dragon right now, as dragons/canvas.js wants it. */
         sun: FROM_ABOVE,
         lights: () => seenFrom(lamps, spot, TALL),
-        /** The things before the dragon (scene3d/props.js), once the camera has come to rest. */
-        lay(buttons) { props.lay(buttons, cameraAt(1)); },
-        feet(at = null) {
-            const eye = at === null ? view : cameraAt(at), [x, up, z] = at === null ? spot : dragonOn(world.flight, at).at;
-            const foot = project(eye, [x, up, z]), head = project(eye, [x, up + TALL, z]);
-            const y = (value) => ((1 - value) / 2) * canvas.clientHeight;
-            return { x: ((foot.x + 1) / 2) * canvas.clientWidth, y: y(foot.y), height: y(foot.y) - y(head.y) };
-        },
+        lay(buttons, at) { props.lay(buttons, cameraAt(at)); },
+        seen: (home, at) => seen(cameraAt(at), home),
+        feet: (at = null) => (at === null ? seen(view, spot) : seen(cameraAt(at), spotAt(at))),
         leave() { leave(); pictures.forEach(letGo); deep?.letGo(); },
     };
 }
