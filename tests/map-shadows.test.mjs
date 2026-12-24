@@ -27,15 +27,15 @@ test('a house throws its shadow away from the light, the longer the higher; the 
     const spread = (height, base = 0) => { const { points } = shadowsOf([{ rings: [SQUARE], height, base }]), xs = [...points].filter((_, i) => i % 2 === 0), ys = [...points].filter((_, i) => i % 2); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
     const low = spread(5), high = spread(15);
     assert.ok(LIGHT[0] < 0 && LIGHT[1] < 0, 'it comes from the south-west');
-    assert.ok(low[2] > 12 && low[3] > 12 && high[2] > low[2] + 4 && high[3] > low[3] + 4);
-    assert.ok(low[0] > -2 && low[1] > -2 && low[0] < -1 && low[1] < -1, 'only the seam lies towards the light');
+    assert.ok(low[2] > 12 && low[3] > 12 && high[2] > low[2] + 3 && high[3] > low[3] + 3);
+    assert.ok(low[0] > -3.5 && low[1] > -3.5 && low[0] < -1 && low[1] < -1, 'only the seam lies towards the light');
     assert.ok(spread(15, 10)[0] >= 0, 'what stands on another part has no foot');
     const { points, darks, indices } = shadowsOf([{ rings: [SQUARE], height: 8, base: 0 }, { rings: [SQUARE.map(([x, y]) => [-x - 5, y])], height: 8, base: 0 }]);
     assert.equal(points.length, darks.length * 2);
     assert.ok(points.every(Number.isFinite) && indices.every((i) => i < darks.length));
     // seams come last: what is drawn first at a point stays
     const light = [...darks].findIndex((dark) => dark === 0);
-    assert.ok([...darks].slice(light).every((dark) => dark <= 190) && [...darks].slice(0, light - 1).every((dark) => dark >= 150));
+    assert.ok([...darks].slice(light).every((dark) => dark <= 240) && [...darks].slice(0, light - 1).every((dark) => dark >= 150));
     assert.equal(shadowsOf([]).indices.length, 0);
 });
 

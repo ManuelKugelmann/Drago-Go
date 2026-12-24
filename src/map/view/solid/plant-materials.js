@@ -98,7 +98,7 @@ export function crownMaterial(sheet, side) {
                 vec4 seen;
                 if (part < 0.5) {
                     // the crown throws its shade on the trunk: below -1, the lower the darker (see the fragment shader)
-                    if (part > -0.5) { vSun -= at.y; at *= vec2(stem.y * 2.0, stem.x); }
+                    if (part > -0.5) { vSun -= at.y; vLit.x = 2.0 * at.x; at *= vec2(stem.y * 2.0, stem.x); }
                     seen = viewMatrix * vec4(foot + vec3(right * (at.x + sway * at.y) * spot.z, 0.0) + (part < -0.5 ? upright : vec3(0.0, 0.0, 1.0)) * at.y * tall, 1.0);
                 } else if (stem.w > 0.5) {
                     // a card of a conifer: it leans against the trunk, every tier is turned against the one below, every other card is mirrored
@@ -154,12 +154,21 @@ export function crownMaterial(sheet, side) {
                     leaves = mix(leaves, vec3(0.92, 0.96, 1.0), 0.85 * weather.w * smoothstep(0.5, 0.85, vSun * 0.9 + (tone - 0.55) * 0.8));
                     paint = paint.r - paint.b > 0.12 ? mix(paint, vec3(0.92, 0.96, 1.0), 0.85 * weather.w * smoothstep(0.55, 0.75, tone)) : leaves * mix(0.20, 1.0, smoothstep(0.14, 0.42, tone));
                 }
-                else paint = snowy(mix(paint, paint * vTone, leafy(paint))) * (1.0 - 0.5 * smoothstep(-1.35, -1.95, vSun));
+                else {
+                    // with the trunk some of the painted crown is cut out: of that only an uneven round is left
+                    float up = max(0.0, (-1.4 - vSun) / 0.6), rim = length(vec2(vLit.x, up)) + 0.5 * (paint.g - 0.25);
+                    if (vSun < -1.0) a *= 1.0 - step(0.001, up) * smoothstep(0.66, 0.74, rim);
+                    if (a < 0.05) discard;
+                    paint = snowy(mix(paint, paint * vTone, leafy(paint))) * (1.0 - 0.5 * smoothstep(-1.35, -1.95, vSun));
+                }
                 gl_FragColor = vec4(hazed(paint), a);
             }`,
         side: DoubleSide, ...CUT
     });
 }
+
+/** The shade of a bush begins so far before its foot and ends so far behind it, as shares of the length of its shadow. */
+const UNDER = [-0.7, 1.5];
 
 /** The soft shadow at the foot of every plant; same attribute spot. */
 export function shadowMaterial(sheet, side) {
@@ -171,7 +180,9 @@ export function shadowMaterial(sheet, side) {
                 float tall = spot.z * coming(spot) * min(1.0, grown());
                 // a ghost has a faint one; and the foot of the painting is cut off straight
                 vShade = vec2(max(apart(vec3(spot.xy, land(spot.xy)), tall), ${GHOST.toFixed(2)}), position.y);
-                vec2 at = spot.xy + (vec2(${ax}, ${ay}) * position.x + vec2(${x}, ${y}) * position.y) * tall; vec3 place = vec3(at, land(at)); ${PLACE}
+                // a bush is as deep as it is wide: its shade begins under it, in front of where the picture stands
+                bool deep = spot.w > ${CELLS.bush}.0 - 0.5 && spot.w < ${CELLS.berries}.5; float off = deep ? mix(${UNDER.map((share) => share.toFixed(2)).join(', ')}, position.y) : position.y;
+                vec2 at = spot.xy + (vec2(${ax}, ${ay}) * position.x + vec2(${x}, ${y}) * off) * tall; vec3 place = vec3(at, land(at)); ${PLACE}
                 vec2 cell = vec2(mod(spot.w, ${side}.0), floor(spot.w / ${side}.0));
                 vUv = vec2((cell.x + 0.5 + position.x) / ${side}.0, 1.0 - (cell.y + 1.0 - position.y) / ${side}.0);
                 // a hair nearer to the eye at the same point of the screen: the land under it may bend

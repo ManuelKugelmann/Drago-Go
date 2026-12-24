@@ -415,7 +415,7 @@ export function houseShadowMaterial() {
         vertexShader: `attribute float dark; varying float vDark; ${FAR} ${LAND}
             void main() { vDark = dark * min(1.0, grown()); vec3 place = vec3(position.xy, land(position.xy)); ${PLACE} gl_Position = projectionMatrix * vec4(seen.xyz * 0.997, 1.0); }`,
         fragmentShader: `uniform float lamps; varying float vDark; ${HAZE}
-            void main() { float a = 0.44 * vDark * weather.x * (1.0 - 0.6 * lamps) * (1.0 - far()); if (a < 0.01) discard; gl_FragColor = vec4(0.05, 0.18, 0.24, a); }`,
+            void main() { float a = 0.46 * smoothstep(0.0, 1.0, vDark) * weather.x * (1.0 - 0.6 * lamps) * (1.0 - far()); if (a < 0.01) discard; gl_FragColor = vec4(0.05, 0.18, 0.24, a); }`,
         transparent: true, depthWrite: false, side: DoubleSide, ...ONCE
     });
 }

@@ -9,7 +9,7 @@ const LONG = 0.7;
 /** Where the shadow of a point one metre up lies. */
 export const shadowWay = () => [(-LIGHT[0] / LIGHT[2]) * LONG, (-LIGHT[1] / LIGHT[2]) * LONG];
 /** How dark it is at the wall and at its far end, and the seam (0–255). */
-const AT_WALL = 255, AT_END = 150, SEAM = 190, SEAM_M = 1.5;
+const AT_WALL = 255, AT_END = 150, SEAM = 240, SEAM_M = 2.8;
 
 /** houses: of one block (houses.js). -> { points: Float32Array x, y per corner, darks: Uint8Array how dark it is there, indices } */
 export function shadowsOf(houses) {
