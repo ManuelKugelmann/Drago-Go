@@ -90,19 +90,18 @@ Promise.all([import('./dragons/canvas.js'), greeter(), import('./map/needs.js')]
 }).catch((error) => console.warn(error));
 
 // "Back" closes what lies on top, here already. With nothing open the start screen is left at once, the map only the second time.
-let guarded = false;
-function guard() {
-    if (guarded) return;
-    guarded = true;
-    guardBack({ onMap: () => (playing ? emit('back:map') : history.back()) });
-}
+guardBack({
+    onMap() {
+        if (playing) emit('back:map');
+        return !playing;
+    },
+});
 
 const goButton = document.getElementById('go'), goBoard = goButton.querySelector('.start-board');
 const write = (words) => { goBoard.textContent = words; goBoard.classList.add('long'); };
 goButton.addEventListener('click', async () => {
     // the map of the old version is no longer on the server or in the store
     if (updates?.waiting()) return location.reload();
-    guard();
     playing = true;
     hill?.rest(true);
     goButton.disabled = true;
@@ -135,14 +134,12 @@ soundButton.addEventListener('click', async () => {
 });
 
 document.getElementById('about').addEventListener('click', async () => {
-    guard();
     const { openAbout } = await import('./about.js');
     await openAbout();
 });
 
 const pages = { games: () => import('./dev/lineup.js').then((made) => made.openLineup), dragons: () => import('./dev/dragons.js').then((made) => made.openDragons) };
 const openPage = async (name) => {
-    guard();
     (await pages[name]())();
 };
 const gamesButton = document.getElementById('games');
@@ -158,7 +155,6 @@ const showPlayer = () => {
 };
 showPlayer();
 playerButton.addEventListener('click', async () => {
-    guard();
     const { askPlayer } = await import('./storage/playersPanel.js');
     await askPlayer();
     showPlayer();
@@ -168,7 +164,6 @@ playerButton.addEventListener('click', async () => {
 const gradeButton = document.getElementById('grade');
 import('./storage/storage.js').then(({ load }) => load('grade', null)).then((grade) => { gradeButton.hidden = !grade; }).catch((error) => console.warn(error)).finally(() => gradeButton.parentElement.removeAttribute('data-waits'));
 gradeButton.addEventListener('click', async () => {
-    guard();
     const { askGrade } = await import('./storage/grade.js');
     await askGrade();
 });
