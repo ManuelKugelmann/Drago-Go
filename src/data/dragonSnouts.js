@@ -16,7 +16,7 @@ export const SNOUTS = {
         ahead: [{ off: [0, 0.1], reach: 0.33, grow: 0.36 }],
     },
     hooked: {
-        side: [{ off: [-0.03, -0.04], reach: 0.075, move: [0.02, -0.012] }, { off: [0.03, 0.015], reach: 0.06, move: [0.028, 0.042] }, { off: [0.06, 0.06], reach: 0.05, grow: -0.3 }],
+        side: [{ off: [-0.03, -0.04], reach: 0.075, move: [0.02, -0.012] }, { off: [0.03, 0.015], reach: 0.075, move: [0.024, 0.036] }, { off: [0.06, 0.06], reach: 0.05, grow: -0.12 }],
         ahead: [{ off: [0, 0.05], reach: 0.3, move: [0, 0.13] }, { off: [0, 0.1], reach: 0.32, grow: -0.16 }],
     },
     gecko: {
@@ -28,3 +28,6 @@ export const SNOUTS = {
         ahead: [{ off: [0, -0.05], reach: 0.27, grow: 0.34 }, { off: [0, 0.3], reach: 0.34, move: [0, 0.06] }],
     },
 };
+
+/** Their far eye lies so near to the snout that these would squeeze it to a slit. */
+export const SNOUTS_UNFIT = Object.fromEntries(['pilzhuetchen', 'kieselkopf', 'funkenfloh', 'plitschling'].map((species) => [species, ['fox', 'lizard']]));
