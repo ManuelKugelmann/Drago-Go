@@ -70,7 +70,7 @@ function loadNets(tool, sheet) {
  * ahead: of createHeadAhead (ahead.js), the head it shows while frame.ahead.
  * lids: of lidsOf (eyes.js), the shape of its eyes.
  * worn: [{ image, grows, tail, behind, points, uv, triangles }], what grows and lies on its head or at its tail (worn.js), points: px of the painting.
- * -> { canvas, side, floor } the picture (its upper left square of that side) and how far down in it the feet stand, in the middle; null without WebGL
+ * -> { canvas, side, floor, high } the picture (its upper left square of that side), how far down in it the feet stand, in the middle, and how far up from there it reaches; null without WebGL
  */
 export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over, body = { belly: 0, head: 0, short: 0, wings: 1 }, mouth = null, line = null, spots = [], spotAt, cell, worn = [], lids = lidsOf(null), ahead = null } = {}) {
     const tool = drawer();
@@ -84,7 +84,8 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     const eyeway = frame.aside ?? 0;
     if (eyeway) places.push([...moved(pose.head, rig.face.at), NEARER.head[1], 0, -NEARER.head[0] * eyeway], [...moved(pose.body.at(-1), tail.at(-1)), NEARER.tail[1], 0, NEARER.tail[0] * eyeway]);
     const zoom = (2 * scale) / side, middleX = (left + right) / 2;
-    let steep = 0;
+    let steep = 0, highest = bottom; // the uppermost point of all that is painted
+    const reached = (y) => { if (y < highest) highest = y; };
     const begin = () => {
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.uniform4f(uniform.u_view, zoom, -zoom, -middleX * zoom, -1 + 2 * FOOT + bottom * zoom);
@@ -104,7 +105,7 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     // the markings hang on the thigh; part.eye knows how the painting lies in the sheet
     const markAt = ({ eye: [u, v, wide, tall] }) => { const [x, y] = spotAt('haunch'), unit = Math.hypot(...spotAt('nape').map((at, k) => at - spotAt('haunch')[k])); return { u: u + (x - rig.eye.at[0]) / wide, v: v + (y - rig.eye.at[1]) / tall, wide: wide / unit, tall: tall / unit, turn: 0 }; };
     const paint = (name, place, { light = LIT, shut = 2, part = parts[name] } = {}) => {
-        part.points.forEach((point, i) => { const spot = swell(place(point, i, part), places), [x, y] = warp ? warp(spot) : spot; part.values[i * 2] = x; part.values[i * 2 + 1] = y; });
+        part.points.forEach((point, i) => { const spot = swell(place(point, i, part), places), [x, y] = warp ? warp(spot) : spot; part.values[i * 2] = x; part.values[i * 2 + 1] = y; reached(y); });
         gl.uniform3fv(uniform.u_light, light);
         gl.uniform1f(uniform.u_worn, tint.colours && !EYES.has(name) ? 1 : 0);
         gl.uniform1f(uniform.u_steep, FORMED.has(name) ? steep : 0);
@@ -138,6 +139,7 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
         for (const one of all) {
             const at = inRow(one.points, ([x, y]) => {
                 const deep = atTail ? 0 : depthAt([x, y], rig.face), spot = swell(moved(atTail ? pose.body.at(-1) : pose.head, [x + pose.face[0] * deep, y + pose.face[1] * deep]), places), [px, py] = warp ? warp(spot) : spot;
+                reached(py);
                 return [px - middleX, py - bottom];
             });
             paintNet(tool, one.image, { at, uv: one.uv, triangles: one.triangles, zoom, tint: tintOn(one, tint), show });
@@ -160,7 +162,7 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     const nearWing = () => paint('wing', (point) => wingAt(point, pose.wing, pose.flex));
     if (other) { // it leans out towards the child, before the wing
         nearWing();
-        other(tool, (point) => { const spot = swell(moved(pose.head, point), places), [px, py] = warp ? warp(spot) : spot; return [px - middleX, py - bottom]; }, frame, { zoom, tint, show });
+        other(tool, (point) => { const spot = swell(moved(pose.head, point), places), [px, py] = warp ? warp(spot) : spot; reached(py); return [px - middleX, py - bottom]; }, frame, { zoom, tint, show });
         begin();
     } else {
         const shut = Math.max(frame.lid, lids.lid);
@@ -170,5 +172,5 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
         nearWing();
     }
     paint('arm', (point, i, part) => follows(point, part.follow[i], pose.arm));
-    return { canvas, side, floor: side * (1 - FOOT) };
+    return { canvas, side, floor: side * (1 - FOOT), high: (bottom - highest) * scale };
 }

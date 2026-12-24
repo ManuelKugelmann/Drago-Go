@@ -17,7 +17,7 @@ const element = (tag, className, text) => {
     return node;
 };
 
-export const options = { grows: true };
+export const options = { grows: true, strips: true };
 
 export function start(stage, { friend, grade, random, say, glad, nod, watch, finish, teach = NO_TEACH }) {
     let game = newGame(newRound({ subject: friend.subject, grade, random }));

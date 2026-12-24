@@ -157,6 +157,7 @@ export function lookAt(motion, target) {
  * 'talk': its mouth moves for so many seconds, or until it does something else. A hungry one gets up for it: its mouth moves only standing and sitting.
  */
 export function act(motion, name, { seconds = TALK_SECONDS } = {}) {
+    if (name === 'play' && motion.quiet) return act(motion, 'bow');
     if (name === 'play') {
         const others = GAMES.filter((game) => game !== motion.played);
         return act(motion, (motion.played = others[Math.floor(motion.chance() * others.length)]));

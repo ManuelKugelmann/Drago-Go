@@ -1,6 +1,7 @@
 // Paints one moment of a painted dragon: takes its picture from the sheet, bends it (tail, breath, lean), and sets it
 // on the ground squashed, lifted or turned.
 import { BOXES, SHEET } from '../../data/dragonArt.js';
+import { MOODS } from '../../data/dragonMoods.js';
 import { hashText, seeded } from '../random.js';
 import { POINTS } from '../../data/dragonPoints.js';
 import { FRONT_HEADS } from '../../data/dragonFrontHeads.js';
@@ -15,6 +16,7 @@ import { HATS, TAILS } from '../../data/dragonTails.js';
 import { bodyOf } from './body.js';
 import { coloursOf, markColour, recolour } from './colours.js';
 import { createMorph } from './rig/cells.js';
+import { stillFrame } from './motion.js';
 import { drawRig } from './rig/draw.js';
 import { tallOf } from './body.js';
 import { drawnOf, placesAhead, spotsOf } from './shape.js';
@@ -83,7 +85,7 @@ function spotsIn({ box: [left, top, , bottom] }, species) {
 
 /**
  * image: the loaded sheet. parts: { image, rig } of the species, if it has them (rig/). turns: the strip of its other views (views.js), for frames with a view. dressing: of dressingOf (sheets.js), what grows and lies on its head. dragon: { species, seed }. ahead: its head that looks at the child, of aheadOf (sheets.js) (sheets.js). height: how tall it stands when it is grown, in px of the target canvas; fills: this one is so tall, however young. growth, fed: 0..1, how grown up and how full it is.
- * -> draw(ctx, frame, x, floor, { halo }) paints a frame of motion.js with its feet at x, floor.
+ * -> draw(ctx, frame, x, floor, { halo }) paints a frame of motion.js with its feet at x, floor. draw.reach(): px from its feet to its uppermost point, standing or full of joy, horns and wings and all.
  */
 export function createFigure(image, dragon, { height, growth, fed, fills = false, parts = null, turns = null, dressing = [], ahead = null }) {
     const one = individual(dragon, growth), body = bodyOf(dragon, { growth, fed }), self = { ...one, tall: (fills ? 1 : one.tall) * drawnOf(dragon.look) * body.drawn }, spots = [...body.spots, ...spotsOf(dragon.look)], own = { body: { ...body, ahead: placesAhead(spots), wings: wingsAt(body.wings, dragon.look), wingShape: wingShapeOf(dragon.look), narrowed: narrowedOf(dragon.species), tail: TAILS[dragon.species], hat: HATS[dragon.species] }, mouth: MOUTHS[dragon.species], line: MOUTH_LINES[dragon.species], seated: SEATED[dragon.species], eyes: SEATED_EYES[dragon.species], lids: lidsOf(dragon.look), spots: [HIPS, ...spots], ...(parts && spotsIn(parts.rig, dragon.species)) };
@@ -193,7 +195,10 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
         return from.map((at, i) => at + (to[i] - at) * morph.t);
     };
 
-    return function draw(ctx, frame, x, floor, { halo = false, ground = false, shadowed = true, lit = null } = {}) {
+    draw.reach = () => (parts && Math.max(...[{}, { joy: 1 }, ...(own.ahead ? [{ ahead: true }] : [])].map((moment) => drawRig(parts, { ...stillFrame(), ...moment }, rigScale, tintIn(MOODS.calm), own)?.high ?? 0))) || height * self.tall;
+    return draw;
+
+    function draw(ctx, frame, x, floor, { halo = false, ground = false, shadowed = true, lit = null } = {}) {
         const around = element ? signsAt(element, frame.sign) : null, tool = drawer(), tall = height * self.tall;
         draw.glows = lit && element ? glowOf(element, around, highOf(frame) / tall) : [];
         if (tool) Object.assign(tool, { tall, head: headOf(frame), headSeen: null, lit: lit && gather({ sun: lit.sun, lights: [...together(draw.glows), ...mirrored(lit.lights, frame.flip)], flip: frame.flip }) });
@@ -226,5 +231,5 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
         ctx.restore();
         specks(false);
         if (frame.berry) berry(ctx, frame.berry, picture, x, floor, Math.sign(flip));
-    };
+    }
 }
