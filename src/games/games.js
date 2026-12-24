@@ -27,6 +27,7 @@ export const GAMES = [
     { id: 'treasure', art: 'encounter-water', name: 'Schatzkarte', parts: 'Schatz|karte', subjects: ['math'], fromGrade: 1, load: () => import('./treasure/treasure.js') },
     { id: 'double', art: 'encounter-ice', name: 'Schneeball-Doppel', parts: 'Schnee|ball-Doppel', subjects: ['math'], fromGrade: 1, load: () => import('./double/double.js') },
     { id: 'dig', art: 'base-cavern', name: 'Steinschatz', parts: 'Stein|schatz', subjects: ['math'], fromGrade: 1, load: () => import('./dig/dig.js') },
+    { id: 'slice', art: 'encounter-meadow', name: 'Obstsalat', parts: 'Obst|salat', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./slice/slice.js') },
 ];
 
 // The games that fit the dragon's subject and the grade. Like the tasks, a subject that has no

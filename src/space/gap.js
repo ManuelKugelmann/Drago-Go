@@ -89,5 +89,19 @@ export function gapBetween(ours, theirs) {
     return least;
 }
 
+// A ball round a solid that holds all of it; none round the room behind a plane.
+function ballRound(solid) {
+    if (solid.kind === 'ball') return solid;
+    if (solid.kind === 'box') return { at: solid.at, radius: Math.hypot(...solid.half) };
+    if (solid.kind === 'rod') return { at: along(solid.from, minus(solid.to, solid.from), 0.5), radius: Math.hypot(...minus(solid.to, solid.from)) / 2 + solid.radius };
+    return null;
+}
+
+/** How far a body reaches from its own foot point, seen from above. */
+export const reachOf = (body) => Math.max(0, ...body.map(ballRound).map((round) => (round ? Math.hypot(round.at[0], round.at[2]) + round.radius : 0)));
+
+/** Those of the solids that can be nearer than `far` to the upright line through `at`: all others need not be asked. */
+export const nearby = (solids, at, far) => solids.filter((solid) => { const round = ballRound(solid); return !round || Math.hypot(round.at[0] - at[0], round.at[2] - at[2]) - round.radius <= far; });
+
 /** How far a point is from a solid: less than 0 inside it. */
 export const distance = (solid, point) => gap(solid, { kind: 'ball', at: point, radius: 0 });

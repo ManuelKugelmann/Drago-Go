@@ -1,0 +1,123 @@
+// "Obstsalat" screen: fruit flies up, the finger draws a cut through what fits the sign. Orders in rules.js, the flight in sim.js, the picture in scene.js.
+import './slice.css';
+import { BOWLS, NEEDED, createOrders, isWon, missedWords } from './rules.js';
+import { advance, beginStroke, createRun, crosses, cut } from './sim.js';
+import { createScene, drawScene, fitScene, inSight, lanesFor, nextBowl, signOf, splash, spotOf, trace, warm } from './scene.js';
+import { again, right as cheer } from '../../motion.js';
+import { emit } from '../../events.js';
+import { createLoop } from '../../loop.js';
+import { covered } from '../../dragons/painted/canvas.js';
+import { closed } from '../../storage/learned.js';
+import { RATIOS, createPacer } from '../pace.js';
+import { createDevicePace } from '../device-pace.js';
+import { zoomOf } from '../zoom.js';
+
+const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
+const TAP_ANGLE = -0.45; // a tap cuts, too: along this line
+const MOVED = 7;         // px a finger goes before it cuts; less is a tap
+const CHEERS = ['', '', 'Zwei auf einen Schnitt!', 'Drei auf einen Schnitt!', 'Was für ein Schnitt!'];
+
+export const options = { grows: true, strips: true };
+
+export function start(stage, { friend, grade, random, say, glad = () => {}, nod = () => {}, finish, teach = NO_TEACH }) {
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const root = document.createElement('div');
+    root.className = 'slice';
+    root.innerHTML = `
+        <canvas class="slice-view" tabindex="0" aria-label="Obst mit Zahlen und Wörtern. Wisch durch das richtige, oder drücke 1 bis 6: von links gezählt."></canvas>
+        <div class="slice-top"><b class="slice-sign"></b><ol class="slice-bowls" aria-hidden="true">${'<li></li>'.repeat(BOWLS)}</ol></div>`;
+    stage.append(root);
+    const $ = (selector) => root.querySelector(selector), canvas = $('canvas'), sign = $('.slice-sign'), bowls = [...$('.slice-bowls').children];
+    const scene = createScene(canvas), pacer = createPacer(), pace = createDevicePace('slice');
+    const run = createRun({ orders: createOrders({ subject: friend.subject, grade, random, closed: closed() }), grade, random, calm });
+
+    function fit() {
+        const width = canvas.clientWidth, height = canvas.clientHeight, box = canvas.getBoundingClientRect(), under = $('.slice-top').getBoundingClientRect(), zoom = box.width / width || 1;
+        if (!width || !height) return;
+        run.lanes = Math.max(lanesFor(width, height), 1 + Math.max(-1, ...run.calm ? [] : run.fruit.map((one) => one.lane)));
+        fitScene(scene, { width, height, top: (under.bottom - box.top) / zoom, level: pace.level, ratio: Math.min(RATIOS[pace.level], (window.devicePixelRatio || 1) * zoomOf(canvas)) });
+    }
+
+    function hear(note) {
+        if (note.kind === 'order') {
+            sign.textContent = signOf(run);
+            bowls.forEach((bowl, i) => bowl.classList.toggle('next', i === run.index));
+            if (run.index) nextBowl(scene);
+            say(run.orders[run.index].ask);
+            if (run.index === 0) teach.point(null, 'Wisch mit dem Finger durch das Obst, das zum Schild passt!');
+        }
+        if (note.kind === 'right') {
+            teach.done();
+            emit('slice:right');
+            if (note.inStroke > 1) say(CHEERS[Math.min(note.inStroke, CHEERS.length - 1)]);
+            if (note.full) glad(); else nod();
+        }
+        if (note.kind === 'wrong') { emit('slice:off'); say(note.item.why); again(sign); }
+        if (note.kind === 'bowl') {
+            const bowl = bowls[run.index];
+            bowl.className = note.made ? 'made' : 'left';
+            if (note.made) { emit('slice:bowl'); cheer(bowl); }
+            if (note.missed.length) say(missedWords(note.missed));
+        }
+        if (note.kind !== 'end') return;
+        loop.stop();
+        sizes.disconnect();
+        const won = isWon(run.made), of = `${run.made} von ${BOWLS} Schüsseln voll`;
+        finish(won, won ? `${of}. Das gibt Obstsalat! ${friend.name} freut sich.` : `${of}. Mit ${NEEDED} gibt es Obstsalat. Nochmal?`);
+    }
+
+    function picture(ms, anew) {
+        if (!canvas.isConnected) { loop.stop(); sizes.disconnect(); return; } // the game was closed
+        const dt = pacer.due(ms);
+        if (dt === null) return;
+        if (!anew && pace.add(pacer.gap)) fit();
+        advance(run, anew ? 0 : dt);
+        warm(scene, run);
+        for (const note of run.notes.splice(0)) hear(note);
+        if (!run.done) drawScene(scene, run, dt);
+    }
+    const loop = createLoop(picture, () => covered(canvas)), sizes = new ResizeObserver(fit);
+
+    // ---- the finger ----
+    let last = null, moved = 0;
+    const at = (event) => { const box = canvas.getBoundingClientRect(); return { x: ((event.clientX - box.left) / box.width) * canvas.clientWidth, y: ((event.clientY - box.top) / box.height) * canvas.clientHeight }; };
+    function through(a, b, angle) {
+        const met = run.fruit.map((one) => ({ one, spot: spotOf(scene, run, one) })).filter(({ spot }) => crosses(a, b, spot, spot.r));
+        met.sort((p, q) => Math.hypot(p.spot.x - a.x, p.spot.y - a.y) - Math.hypot(q.spot.x - a.x, q.spot.y - a.y));
+        for (const { one } of a === b ? met.slice(-1) : met) if (cut(run, one.id, angle)) splash(scene, run, one.id);
+    }
+    canvas.addEventListener('pointerdown', (event) => {
+        if (last || event.button) return;
+        canvas.setPointerCapture?.(event.pointerId);
+        last = { ...at(event), id: event.pointerId };
+        moved = 0;
+        beginStroke(run);
+        trace(scene, last.x, last.y, true);
+    });
+    canvas.addEventListener('pointermove', (event) => {
+        if (last?.id !== event.pointerId) return;
+        for (const each of event.getCoalescedEvents?.() ?? [event]) trace(scene, at(each).x, at(each).y);
+        const now = at(event), far = Math.hypot(now.x - last.x, now.y - last.y);
+        if (moved + far < MOVED) return; // the way so far still counts from where the finger came down
+        moved += far;
+        through(last, now, Math.atan2(now.y - last.y, now.x - last.x));
+        Object.assign(last, now);
+    });
+    for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, (event) => {
+        if (last?.id !== event.pointerId) return;
+        const down = last;
+        last = null;
+        if (end === 'pointerup' && moved === 0) through(down, down, TAP_ANGLE);
+    });
+    canvas.addEventListener('keydown', (event) => {
+        const one = inSight(run)[Number(event.key) - 1];
+        if (!one || event.repeat) return;
+        beginStroke(run);
+        if (cut(run, one.id, TAP_ANGLE)) splash(scene, run, one.id);
+    });
+
+    sizes.observe(canvas);
+    fit();
+    canvas.focus({ preventScroll: true });
+    loop.start();
+}

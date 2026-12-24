@@ -4,7 +4,7 @@
 /** The screens that measure themselves, as an adult reads them. No other name is ever kept. */
 export const SCREENS = {
     map: 'Karte', meet: 'Treffen', visit: 'Besuch',
-    ride: 'Reihen-Rutsch', race: 'Drachenflug', ember: 'Funkenfluss', builder: 'Brückenbauer', adventure: 'Abenteuer',
+    ride: 'Reihen-Rutsch', race: 'Drachenflug', ember: 'Funkenfluss', builder: 'Brückenbauer', slice: 'Obstsalat', adventure: 'Abenteuer',
 };
 /** The places in depth find their step of detail (fidelity.js) together, every other screen its own. */
 export const partOf = (screen) => (['meet', 'visit', 'adventure'].includes(screen) ? 'scene' : screen);

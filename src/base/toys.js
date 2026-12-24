@@ -45,6 +45,8 @@ const TOYS = {
     builder: `${block(-32, -24, 16, 22, '#9bd66a')}${block(16, -24, 16, 22, '#9bd66a')}<path d="M-16 -2 q16 -8 32 0" fill="none" stroke="#7ec8e3" stroke-width="6" opacity="0.7"/><path d="M-17 -50 h34 v9 h-34 Z" fill="#c1894f" ${INK}/><path d="M0 -37 v9 M-5 -32 l5 5 5 -5" fill="none" ${INK}/>`,
     // a wing with the wind under it
     race: `<path d="M-28 -14 q2 -36 54 -40 q-6 10 -8 16 q-8 -2 -12 6 q-8 -3 -13 6 q-9 -1 -21 12 Z" fill="#62c7e8" ${INK}/><path d="M-10 -6 h24 M2 -14 h26" fill="none" ${INK}/>`,
+    // half a melon and an orange in a bowl
+    slice: '<circle cx="13" cy="-32" r="14" fill="#ee8d2f"/><path d="M-28 -28 a20 20 0 0 1 38 -8 Z" fill="#4c8a4c"/><path d="M-24 -29 a16 16 0 0 1 30 -6 Z" fill="#e2574f"/><path d="M-32 -28 h64 q-4 28 -32 28 t-32 -28 Z" fill="#c08a55"/><path d="M-32 -28 h64" fill="none" stroke="#e8c795" stroke-width="4" stroke-linecap="round"/>',
     // a spark over the river
     ember: `<path d="M-30 -6 q15 -10 30 0 t30 0" fill="none" stroke="#ff8a3c" stroke-width="7" stroke-linecap="round"/><path d="M0 -60 q20 20 14 34 q-4 10 -14 10 q-10 0 -14 -10 q-3 -10 6 -16 q0 8 5 8 q6 -8 3 -26 Z" fill="#ffd66b" ${INK}/>`,
 };

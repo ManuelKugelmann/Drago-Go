@@ -1,5 +1,5 @@
 // Where a body finds room among what stands there already, and how it has to turn to pass along a way. Pure.
-import { gapBetween } from './gap.js';
+import { gapBetween, nearby, reachOf } from './gap.js';
 import { posed } from './solids.js';
 
 const ROUND = 2 * Math.PI, NEARLY = 1e-9;
@@ -14,6 +14,7 @@ export const turnBetween = (a, b) => { const way = Math.abs(a - b) % ROUND; retu
  *   clear         the room it wants round itself
  *   cost(dx, dz, turn)   what a place costs. Without one: the way to it, and any turn less than a step, so it turns before it moves.
  * -> { at, heading, room } of the cheapest place with room (the wished one when that is free), null where there is none.
+ * room: how much is left round it there, Infinity where nothing stands within its reach.
  */
 export function place(body, wished, standing, { step = 0, reach = 0, turns = [0], clear = 0, cost } = {}) {
     const worth = cost ?? ((dx, dz, turn) => Math.hypot(dx, dz) + (turnBetween(turn, 0) / Math.PI) * (step || 1) * 0.9);
@@ -23,9 +24,10 @@ export function place(body, wished, standing, { step = 0, reach = 0, turns = [0]
         if (Math.hypot(dx, dz) <= reach + NEARLY) for (const turn of turns) tries.push({ dx, dz, turn, cost: worth(dx, dz, turn) });
     }
     tries.sort((a, b) => a.cost - b.cost); // of two that cost the same the first stays first: the same answer every time
+    const near = nearby(standing, wished.at, reach + reachOf(body) + Math.max(0, clear)); // what stands farther off cannot be met
     for (const { dx, dz, turn } of tries) {
         const at = [wished.at[0] + dx, wished.at[1], wished.at[2] + dz], heading = (wished.heading ?? 0) + turn;
-        const room = gapBetween(posed(body, at, heading), standing);
+        const room = gapBetween(posed(body, at, heading), near);
         if (room >= clear) return { at, heading, room };
     }
     return null;

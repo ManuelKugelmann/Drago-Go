@@ -5,7 +5,7 @@ import { artPath } from '../art.js';
 
 const WAIT = 1500; // ms the home waits for the pictures; later ones show the next time a thing is drawn
 // scripts/draw-toys.py; a game that is not here yet shows its drawn toy (toys.js)
-const TOYS = ['pyramid', 'compare', 'lovers', 'articles', 'trio', 'clock', 'gems', 'pairs', 'path', 'maze', 'kitchen', 'nests', 'bridge', 'sentence', 'builder', 'ride', 'race', 'ember', 'treasure', 'double', 'dig', 'ball'];
+const TOYS = ['pyramid', 'compare', 'lovers', 'articles', 'trio', 'clock', 'gems', 'pairs', 'path', 'maze', 'kitchen', 'nests', 'bridge', 'sentence', 'builder', 'ride', 'race', 'ember', 'treasure', 'double', 'dig', 'slice', 'ball'];
 const FILES = {
     ...Object.fromEntries(['basket', 'basket-front', 'pot', 'lectern', 'lantern', 'starlamp', 'slate', 'book-red', 'book-blue', 'book-yellow', 'bowl', 'berry', 'map', 'blanket',
         'gate', 'plank', 'nest', 'kite', 'tunnel', ...[1, 2, 3, 4, 5].map((n) => `crystal-${n}`), ...[1, 2, 3, 4, 5, 6].map((n) => `stone-${n}`), ...TOYS.map((id) => `toy-${id}`)].map((id) => [id, `things/${id}`])),
