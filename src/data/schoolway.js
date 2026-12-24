@@ -33,5 +33,12 @@ export const PLANTS = [
     { art: 'encounter/berry-bush', x: 5.6, z: -5.4, height: 1.3 }, { art: 'encounter/bush', x: -5.4, z: -5, height: 1.4 }, { art: 'encounter/bush', x: 8.4, z: -2.2, height: 1.5 },
     { art: 'encounter/flowers', x: -5.2, z: -0.6, height: 0.8 }, { art: 'encounter/flowers', x: 6.2, z: 0.4, height: 0.9 }, { art: 'encounter/rock', x: -8.2, z: -1.6, height: 1.2 },
 ];
+/** The small things that move there: lines as in data/ambient.js, places in shares of this piece of the plane z = 0. Leaves fall right before the trees, pollen floats over the slope. */
+export const AIR = { left: -8, right: 8, top: 5.8, bottom: -3.2 };
+export const MOVING = [
+    { kind: 'leaf', at: [[0.362, 0.06], [0.385, 0.1], [0.408, 0.07]], away: 20, every: 8, takes: 6.4, size: 0.0125, way: [0.025, 0.15], tint: '#86a650' },
+    { kind: 'leaf', at: [[0.64, 0.07], [0.815, 0.05], [0.245, 0.08], [0.665, 0.1]], away: 20, every: 10.5, takes: 6.4, size: 0.0125, way: [-0.03, 0.14], tint: '#9caf55', seed: 5 },
+    { kind: 'dust', at: [[0.4, 0.42], [0.57, 0.55], [0.62, 0.4], [0.3, 0.55], [0.76, 0.48]], every: 7, takes: 6, size: 0.085, way: [0.015, -0.03], tint: '#fff4c4', seed: 2 },
+];
 /** Small tufts between the rows of stones and before their feet, never over a number: across as a share of the column, down as one of the window. */
 export const TUFTS = [[0.3, 0.8], [0.63, 0.805], [0.255, 0.985], [0.49, 0.982], [0.03, 0.8], [0.985, 0.62], [0.45, 0.615], [0.78, 0.605], [0.02, 0.62], [0.5, 0.435], [0.93, 0.31], [0.42, 0.29], [0.9, 0.995]];

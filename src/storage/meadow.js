@@ -1,10 +1,13 @@
 // The meadow of the first questions (asking.js) as a place in depth: a hill with a trodden way, stones, plants and the live dragon, all in one
 // world. The eye only moves a little to the sides, so near things pass far ones. What it holds: src/data/schoolway.js.
+import { hangInDepth } from '../ambient/deep.js';
+import { BEAT_MS } from '../ambient/timing.js';
 import { artPath } from '../art.js';
 import { calm } from '../calm.js';
-import { EYE, FAR, FORMS, GRASS, HILL, PLANTS, STONE, TALL, TRODDEN, TUFTS, farFor, leanOn } from '../data/schoolway.js';
+import { AIR, EYE, FAR, FORMS, GRASS, HILL, MOVING, PLANTS, STONE, TALL, TRODDEN, TUFTS, farFor, leanOn } from '../data/schoolway.js';
 import { createLean } from '../encounter/lean.js';
 import { hopAt } from '../encounter/way.js';
+import { fidelity } from '../fidelity.js';
 import { fitted } from '../scene3d/fitted.js';
 import { groundMesh, hill, layOn, seenAt, smooth, stoneMesh, wayMesh } from '../scene3d/ground.js';
 import { windowCamera } from '../scene3d/maths.js';
@@ -73,6 +76,8 @@ export async function createMeadow(canvas, { column, lost }) {
     const size = fitted(canvas), lean = createLean(), shadow = softSpot(), carvings = new Map();
     let seen = null, unitPx = 1, listed = null, dragon = null, below = 0.09, at = null, tall = 1, walk = null, drawnAt = 0;
 
+    const airAt = (x, y, away) => [AIR.left + x * (AIR.right - AIR.left), AIR.top - y * (AIR.top - AIR.bottom), 0].map((one, i) => EYE[i] + ((one - EYE[i]) * away) / EYE[2]);
+    const air = hangInDepth(stage, MOVING, { pointAt: airAt, depth: (x, y) => EYE[2] - seenAt(height, { eye: EYE, window: AIR }, x, y)[2], across: (AIR.right - AIR.left) / EYE[2] });
     const share = (x, y) => [x / canvas.clientWidth, y / canvas.clientHeight];
     const placeAt = (x, y) => seenAt(height, { eye: EYE, window: seen }, ...share(x, y));
     const enlarge = (z) => EYE[2] / (EYE[2] - z); // how much larger than in the plane z = 0 a thing is seen
@@ -177,6 +182,8 @@ export async function createMeadow(canvas, { column, lost }) {
                 stage.sheet('dragon', { at, width: high * LIVE_ASPECT, height: high, below, picture: live, onTop: true });
                 stage.repaint('dragon');
             }
+            const beat = BEAT_MS[fidelity()];
+            air(calm() ? null : (Math.floor(now / beat) * beat) / 1000);
             stage.look(windowCamera({ eye: [aside, EYE[1], EYE[2]], window: seen, near: 0.1, far: 120 }));
             stage.draw();
             return (z) => (calm() ? 0 : aside * (1 - enlarge(z)) * unitPx);

@@ -19,11 +19,11 @@ const drawn = (kind, cell, tint) => {
 /** A line of the data -> its drawings, one for each of its pictures, and shines: it only makes brighter. */
 export const picturesOf = ({ kind, tint }) => ({ shines: SHINES.includes(kind), cells: Array.from({ length: CELLS[kind] }, (_, cell) => drawn(kind, cell, tint)) });
 
-/** stage: scene3d/stage.js. name: of the painting. pointAt(x, y, away) -> the point of the world that is seen there in the painting, so far from its painter's eye.
+/** stage: scene3d/stage.js. name: of the painting, or lines of its own. pointAt(x, y, away) -> the point of the world that is seen there in the painting, so far from its painter's eye.
  *  depth(x, y) -> how far what is painted there is; not needed where every line has its `away`. across: units that the painting is wide, one unit away. -> draw(seconds); null: none of them is seen */
 export function hangInDepth(stage, name, { pointAt, depth, across }) {
     if (detail('scene') >= LAST_DETAIL) return () => {};
-    const things = (AMBIENT[name] ?? []).map((thing, i) => ({ thing, key: `ambient${i}`, away: thing.away ?? Math.min(...thing.at.map(([x, y]) => depth(x, y))) * BEFORE, ...picturesOf(thing) }));
+    const things = ((typeof name === 'string' ? AMBIENT[name] : name) ?? []).map((thing, i) => ({ thing, key: `ambient${i}`, away: thing.away ?? Math.min(...thing.at.map(([x, y]) => depth(x, y))) * BEFORE, ...picturesOf(thing) }));
     return (seconds) => {
         for (const { thing, key, shines, away, cells } of things) {
             const moment = seconds === null ? null : momentOf(thing, seconds);
