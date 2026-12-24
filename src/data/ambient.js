@@ -76,7 +76,7 @@ export const AMBIENT = {
     'cave-fire': [
         { ...LAMP, at: [[0.5, 0.42]], size: 0.5 },
         { kind: 'dust', at: [[0.47, 0.5], [0.4, 0.52], [0.52, 0.46]], way: [-0.05, -0.3], every: 5.4, takes: 4.8, size: 0.2, tint: '#ff9d3f' },
-        { kind: 'dust', at: [[0.76, 0.8], [0.18, 0.78]], way: [0.03, -0.2], every: 7.8, takes: 5.4, size: 0.16, tint: '#ff8a34', seed: 4 },
+        { kind: 'spark', at: [[0.76, 0.8], [0.18, 0.78], [0.43, 0.52], [0.5, 0.5]], way: [0.04, -0.24], every: 4.2, takes: 3.6, size: 0.04, seed: 4 },
     ],
     'cave-ice': [
         { ...STAR, at: [[0.21, 0.78], [0.86, 0.8], [0.29, 0.47], [0.75, 0.48], [0.88, 0.2]] },
@@ -86,7 +86,7 @@ export const AMBIENT = {
     'cave-water': [
         { ...GLINT, at: [[0.47, 0.525], [0.42, 0.545], [0.55, 0.55], [0.5, 0.57]], size: 0.09 },
         { ...DUST, at: [[0.6, 0.47], [0.58, 0.5]], way: [-0.03, -0.06], size: 0.2, tint: '#eafcff' },
-        { ...LEAF, at: [[0.3, 0.12], [0.2, 0.18]], way: [0.18, 0.6], tint: '#8a9c4e', away: 7 },
+        { kind: 'drop', at: [[0.44, 0.17], [0.52, 0.19]], way: [0, 0.37], every: 5.4, takes: 3.6, size: 0.075, away: 22 },
     ],
     'cave-desert': [
         { ...DUST, at: [[0.38, 0.3], [0.52, 0.34], [0.45, 0.44]], way: [0.05, 0.07], tint: '#ffe9bf', away: 9 },
@@ -104,7 +104,7 @@ export const AMBIENT = {
     ],
     'cave-pantry': [
         { ...LAMP, at: [[0.505, 0.545]], size: 0.42 },
-        { ...DUST, at: [[0.5, 0.53], [0.47, 0.54]], way: [0.01, -0.12], every: 4.8, takes: 3.6, size: 0.1, tint: '#ffa648' },
+        { kind: 'spark', at: [[0.48, 0.54], [0.53, 0.545], [0.5, 0.53]], way: [0.015, -0.13], every: 3.6, takes: 3, size: 0.032 },
         { ...STAR, at: [[0.1, 0.46]], every: 5.4 },
     ],
     'cave-play': [
