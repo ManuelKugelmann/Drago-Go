@@ -177,5 +177,6 @@ test('a shape of eyes leaves them open, slants the lid, and is the same from the
         assert.ok(y.every((at) => at <= 0.54 + 1e-9));
     }
     assert.equal(lidsOf({ eyes: 'bold' }), EYE_SHAPES.bold);
+    assert.deepEqual([lidsOf({ eyes: 'bold' }, true).lid, lidsOf({ eyes: 'bold' }, true).slant, lidsOf({ eyes: 'gentle' }, true)], [EYE_SHAPES.bold.lid * EYE_SHAPES.bold.overLight, EYE_SHAPES.bold.slant * EYE_SHAPES.bold.overLight, EYE_SHAPES.gentle]); // no slit under a low brow
     for (const look of [null, {}, { eyes: 'toString' }]) assert.equal(lidsOf(look).lid, 0);
 });

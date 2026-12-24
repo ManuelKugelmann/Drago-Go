@@ -3,8 +3,11 @@
 import { EYE_SHAPES } from '../../data/dragonEyeShapes.js';
 
 const ROUND = { lid: 0, slant: 0, brow: 0 };
-/** The shape of its eyes. */
-export const lidsOf = (look) => (Object.hasOwn(EYE_SHAPES, look?.eyes ?? '') ? EYE_SHAPES[look.eyes] : ROUND);
+/** The shape of its eyes. light: they have a light iris (irises/) */
+export function lidsOf(look, light = false) {
+    const shape = Object.hasOwn(EYE_SHAPES, look?.eyes ?? '') ? EYE_SHAPES[look.eyes] : ROUND, share = shape.overLight;
+    return light && share ? { ...shape, lid: shape.lid * share, slant: shape.slant * share } : shape;
+}
 
 const LINES = 12; // so many meshes across an eye
 const MOVE = [0.4, 0.26]; // how far the pupil goes, shares of half the eye
