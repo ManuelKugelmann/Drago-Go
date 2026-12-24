@@ -1,7 +1,7 @@
 // Where dragons, berry bushes and signposts stand: on public ground, never in a garden or a house. Pure.
 // view: { under(lat, lon) -> [{ layer, class }] or null while the map there is not known,
 //         around(lat, lon, gap) -> { ways, houses, water } within so many metres: lines and polygons in metres from the place }
-import { isPrivateGround } from './publicLand.js';
+import { isPrivateGround, isWet } from './publicLand.js';
 import { distanceToLine, inPolygon } from './tiles/ask.js';
 import { createFrame } from './tiles/frame.js';
 
@@ -13,8 +13,11 @@ const STEP_M = 5;
 const BESIDE_WAY_M = [4, 2, 0];
 /** Half the width of a bush: so far it keeps from walls. */
 const ROOM_M = 3;
-/** So many points of the ways are tried for a bush. */
-const TRIES = 60;
+/** Half the width of a dragon on a phone: with less room its picture would cut into a wall. In a narrow street it has to do with what is ENOUGH, or with the widest place there. */
+const DRAGON_ROOM_M = 9;
+export const ENOUGH_M = 6;
+/** So many points of the ways are tried for a bush, and for a dragon. */
+const TRIES = 60, DRAGON_TRIES = 200;
 
 /** Points of the ways within reach of 0, 0, the nearest first: the nearest one of every stretch, and one every few steps. */
 function pointsOnWays(ways, gap) {
@@ -34,7 +37,7 @@ function pointsOnWays(ways, gap) {
 }
 
 /** Polygons with their outer box, so most of them are ruled out at a glance. */
-const boxed = (areas) => areas.map((rings) => {
+export const boxed = (areas) => areas.map((rings) => {
     let left = Infinity, low = Infinity, right = -Infinity, high = -Infinity;
     for (const [x, y] of rings[0]) { left = Math.min(left, x); low = Math.min(low, y); right = Math.max(right, x); high = Math.max(high, y); }
     return { rings, left, low, right, high };
@@ -42,11 +45,11 @@ const boxed = (areas) => areas.map((rings) => {
 const close = (one, x, y, gap) => x >= one.left - gap && x <= one.right + gap && y >= one.low - gap && y <= one.high + gap;
 const within = (areas, x, y) => areas.some((one) => close(one, x, y, 0) && inPolygon(x, y, one.rings));
 
-/** Metres to the nearest wall, 0 inside a house; more than ROOM_M is all the same. */
-function wallAway(houses, x, y) {
-    let away = ROOM_M;
+/** houses: boxed(). Metres to the nearest wall, 0 inside a house; more than `most` is all the same. */
+export function wallAway(houses, x, y, most = ROOM_M) {
+    let away = most;
     for (const one of houses) {
-        if (!close(one, x, y, ROOM_M)) continue;
+        if (!close(one, x, y, away)) continue;
         if (inPolygon(x, y, one.rings)) return 0;
         for (const ring of one.rings) away = Math.min(away, distanceToLine(x, y, ring), distanceToLine(x, y, [ring.at(-1), ring[0]]));
     }
@@ -54,20 +57,27 @@ function wallAway(houses, x, y) {
 }
 
 /**
- * Where a dragon may stand near this point: { under, lat, lon } – the point itself on public ground, the nearest place on a
- * way under the open sky when it is a garden or a house, { under } alone when there is none. null while the map there is
- * not known yet.
+ * Where a dragon may stand near this point: { under, lat, lon } – the point itself on public ground with room around it (or in the water), else
+ * the nearest place on a way under the open sky that has room, or the widest one; { under } alone when a garden or a house has no way near.
+ * null while the map there is not known yet.
  */
 export function standingPlace(view, lat, lon) {
     const under = view?.under(lat, lon) ?? null;
     if (!under) return null;
-    if (!isPrivateGround(under)) return { under, lat, lon };
+    const here = { x: 0, y: 0, away: 0 }, free = !isPrivateGround(under);
+    if (free && isWet(under)) return { under, lat, lon };
+    let best = null, room = 0;
     for (const gap of SEARCH_M) {
-        const { ways, ...areas } = view.around(lat, lon, gap), houses = boxed(areas.houses);
-        const spot = pointsOnWays(ways, gap).find(({ x, y }) => !within(houses, x, y));
-        if (spot) return { under, ...createFrame({ lat, lon }).toPlace(spot.x, spot.y) };
+        const { ways, ...areas } = view.around(lat, lon, gap + DRAGON_ROOM_M), houses = boxed(areas.houses);
+        for (const point of [...(free ? [here] : []), ...pointsOnWays(ways, gap).slice(0, DRAGON_TRIES)]) {
+            const away = wallAway(houses, point.x, point.y, DRAGON_ROOM_M);
+            if (away > room) { best = point; room = away; }
+            if (room === DRAGON_ROOM_M) break;
+        }
+        if (room >= ENOUGH_M) break;
     }
-    return { under };
+    if (!best) return free ? { under, lat, lon } : { under };
+    return { under, ...(best === here ? { lat, lon } : createFrame({ lat, lon }).toPlace(best.x, best.y)) };
 }
 
 /**

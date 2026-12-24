@@ -1,7 +1,8 @@
 // How a dragon strolls on the map: it stands a while, walks to a spot close by, looks around there and walks back.
 // Pure: a view (view/solid.js) is asked for the ground, the time is told.
-import { isPrivateGround } from './publicLand.js';
+import { isPrivateGround, isWet } from './publicLand.js';
 import { hash } from './spawn.js';
+import { ENOUGH_M, boxed, wallAway } from './standing.js';
 import { createFrame } from './tiles/frame.js';
 
 /** A spot is this far away. The dragon is as tall as a large tree, so that is a few of its steps. */
@@ -10,13 +11,12 @@ const NEAR_M = 10, FAR_M = 26;
 const LOOK_M = 3;
 /** So many spots a dragon has at most, their directions at least this far apart, and so many places are tried for them. */
 const MOST = 4, APART = 0.7, TRIES = 30;
+/** On its way it may pass a wall as close as this. */
+const PASSING_M = 3;
 /** Metres in a second. */
 const SPEED = 3.5;
 /** Standing, there, standing and back again takes this many seconds. */
 const ROUND_S = 42;
-
-/** Water, unless a way leads over it. */
-const isWet = (under) => under.find((one) => one.layer === 'water' || one.layer === 'transportation')?.layer === 'water';
 
 /** Places to walk to around 0, 0: along the ways, the farthest first, then in all directions. */
 function placesAround(ways) {
@@ -32,19 +32,21 @@ function placesAround(ways) {
 }
 
 /**
- * Where the dragon that stands at this place may go: [[x, y]] in metres from there. The whole way is public ground, and who
- * stands on dry land stays there. Empty when there is no such place.
+ * Where the dragon that stands at this place may go: [[x, y]] in metres from there. The whole way is public ground away from walls, there is room
+ * for it where it stops, and who stands on dry land stays there. Empty when there is no such place.
  */
 export function strollSpots(view, { lat, lon }) {
     const start = view.under(lat, lon);
     if (!start) return [];
     const frame = createFrame({ lat, lon }), wet = isWet(start), spots = [];
     const free = (x, y) => { const place = frame.toPlace(x, y), under = view.under(place.lat, place.lon); return Boolean(under) && !isPrivateGround(under) && isWet(under) === wet; };
-    for (const [x, y] of placesAround(view.around(lat, lon, FAR_M).ways)) {
+    const { ways, houses } = view.around(lat, lon, FAR_M + ENOUGH_M), walls = boxed(houses);
+    for (const [x, y] of placesAround(ways)) {
         if (spots.length === MOST) break;
         const long = Math.hypot(x, y), steps = Math.ceil(long / LOOK_M);
         if (spots.some(([a, b]) => (a * x + b * y) / (Math.hypot(a, b) * long) > Math.cos(APART))) continue;
-        if (Array.from({ length: steps }, (_, i) => (i + 1) / steps).every((share) => free(x * share, y * share))) spots.push([x, y]);
+        if (wallAway(walls, x, y, ENOUGH_M) < ENOUGH_M) continue;
+        if (Array.from({ length: steps }, (_, i) => (i + 1) / steps).every((share) => wallAway(walls, x * share, y * share, PASSING_M) === PASSING_M && free(x * share, y * share))) spots.push([x, y]);
     }
     return spots;
 }

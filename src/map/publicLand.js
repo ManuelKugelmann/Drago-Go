@@ -15,3 +15,6 @@ export function isPrivateGround(features) {
     if (pile.some((f) => f.layer === 'park')) return false;
     return pile.some((f) => f.layer === 'landuse' && PRIVATE_LANDUSE.has(f.class));
 }
+
+/** Water, unless a way leads over it. */
+export const isWet = (under) => under.find((one) => one.layer === 'water' || one.layer === 'transportation')?.layer === 'water';

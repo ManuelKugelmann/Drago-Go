@@ -26,6 +26,13 @@ test('strolling: on a meadow in several directions, not into the lake, and out o
     for (const [, y] of strollSpots(view(bridge, [[[-50, 0], [50, 0]]]), AT)) assert.ok(Math.abs(y) < 3, 'it stays on the bridge');
 });
 
+test('strolling: it stops where its picture has room, and does not squeeze past a wall', () => {
+    const wall = (x0, y0, x1, y1) => [[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]], town = { ...view(() => MEADOW), around: () => ({ ways: [], houses: [wall(10, -40, 30, 40), wall(-40, 14, 9, 30)], water: [] }) };
+    const spots = strollSpots(town, AT);
+    assert.ok(spots.length >= 1);
+    for (const [x, y] of spots) assert.ok(x <= 4 && y <= 8, `${x} ${y}`);
+});
+
 test('strolling: it walks without a jump, stands about more than it walks, and visits all its spots', () => {
     const spots = [[0, 20], [15, -5], [-12, -8]], seen = new Set();
     let last = strollAt(987654321, 0, spots), walking = 0;

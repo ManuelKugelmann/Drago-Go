@@ -23,10 +23,20 @@ test('a dragon stays on public ground and steps out of a garden or a house to th
     for (const ways of [[], [[[90, -60], [90, 60]]]]) assert.deepEqual(standingPlace(view(GARDEN, { ways }), AT.lat, AT.lon), { under: GARDEN }, 'no way is near');
 });
 
-test('a dragon does not stand where the way runs through a house', () => {
+test('a dragon does not stand where the way runs through a house, nor right before its wall', () => {
     const passage = [[0, -60], [0, 60]], spot = standingPlace(view(HOUSE, { ways: [passage], houses: [box(-20, -12, 20, 12)] }), AT.lat, AT.lon);
     const [x, y] = xy(spot);
-    assert.ok(x === 0 && Math.abs(y) >= 12 && Math.abs(y) < 18, `${x} ${y}`);
+    assert.ok(x === 0 && Math.abs(y) >= 21 && Math.abs(y) <= 26, `${x} ${y}`);
+});
+
+test('a dragon has room for its picture: it leaves the wall for the next open place, and in a narrow street it takes the widest', () => {
+    const wall = [box(-40, 1, 40, 20)], place = (under, more) => xy(standingPlace(view(under, more), AT.lat, AT.lon));
+    assert.deepEqual(place(PARK, { ways: [street], houses: [box(-40, 9, 40, 20)] }), [0, 0], 'room enough');
+    assert.deepEqual(place(PARK, { ways: [[[-60, -12], [60, -12]]], houses: wall }), [0, -12]);
+    assert.deepEqual(place([{ layer: 'water' }], { ways: [street], houses: wall }), [0, 0], 'who swims stays in the water');
+    assert.deepEqual(place(PARK, { houses: wall }), [0, 0], 'no way is near');
+    const lane = [box(-90, -90, -3, 10), box(3, -90, 90, 10), box(-90, 10, -7, 90), box(7, 10, 90, 90)], [x, y] = place(GARDEN, { ways: [[[0, -80], [0, 80]]], houses: lane });
+    assert.ok(x === 0 && y >= 15 && y <= 30, `${x} ${y}`);
 });
 
 test('a bush comes out of the shop and stands beside the way, clear of the walls', () => {
