@@ -120,9 +120,11 @@
 
 /* held sideways (shell.css) */
 @media (min-width: 560px) and (max-height: 480px) {
-    .path-board { width: min(100%, calc(var(--size) * 84px), var(--game-high)); }
+    .path-board { width: min(100%, calc(var(--size) * 84px), var(--game-high) - 4px); } /* the goal's wreath reaches past its stone: room for it under the last row */
     .game .path-cell { min-height: 0; } /* as high as wide */
     .path-ask, .path-now { font-size: 17px; line-height: 1.2; }
+    .path-ask { min-height: min(3.6em, 100dvh - 259px); } /* the narrow column breaks a long rule into three lines: room for them always, so the next
+                                                             way moves nothing (a window lower than 320 px has no room to keep free) */
 
     .path-why { --why-size: 14px; }
 }

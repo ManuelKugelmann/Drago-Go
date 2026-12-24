@@ -77,6 +77,9 @@
     border-bottom: 4px solid rgb(255 255 255 / 0.45);
     font-size: min(26px, 7vw);
     font-weight: 700;
+    /* a letter is as large as its place allows, also where the phone writes larger: a wide one would stand on its neighbour's */
+    -webkit-text-size-adjust: none;
+    text-size-adjust: none;
 }
 
 .bridge-place.filled { border-color: #8fae5d; }
