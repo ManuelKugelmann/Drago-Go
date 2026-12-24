@@ -14,6 +14,7 @@ import { createProps } from '../scene3d/props.js';
 import { breathing, ownGlow, seenFrom } from '../scene3d/glows.js';
 import { shadowSheet } from '../scene3d/shadow.js';
 import { slabMesh, standsAt } from '../scene3d/slab.js';
+import { groundUnder, reachOn } from '../scene3d/under.js';
 import { standApart } from '../scene3d/apart.js';
 import { extentsOf } from '../dragons/extents.js';
 import { createStage } from '../scene3d/stage.js';
@@ -33,6 +34,7 @@ const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas, and how muc
 const RESIZE_SECONDS = 0.4;
 const PEEP = { seconds: 3.4, deep: 0.55, wider: 0.35 }; // how it ducks behind something and comes up again: so far its head goes down (world units), and so much of what it loses in height it gains in width
 
+const GROUND = { left: -8, right: 8, near: 4, far: -13 }, LEVEL = 0.15; // where the painted ground is asked about (world units), and how far from level it may lie where the dragon meets the child
 const SHOWS_BODIES = typeof location !== 'undefined' && new URLSearchParams(location.search).has('solids'); // for developing: the room every thing takes, over the picture
 const WIDEST = 5; // a wider window does not make the eye move farther, world units
 const RUNS_OUT = 0.09; // of its height: so far up a bush or a rock runs out into the ground it stands in
@@ -95,7 +97,11 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
         stage.sheet(`under${i}`, shadowSheet({ at: [stone.x, 0, slab.front], width: stone.wide, height: slab.high, sun: light.sun }));
         return [slab];
     });
-    let { wide, things } = backdrop.hang(stage, { floor: scene.floor, lamps: pictures.get(light.lamps) });
+    let { wide, things, floor } = backdrop.hang(stage, { floor: scene.floor, lamps: pictures.get(light.lamps) });
+    // The painted ground is not level everywhere: what stands, stands on it (under.js). A painting whose ground does not lie where the
+    // dragon meets the child, in the plane the page is laid out on, is taken as level.
+    const groundOf = (triangles) => { const ground = triangles && groundUnder(triangles, GROUND); return ground && Math.abs(ground.heightAt(0, 0) ?? 1) <= LEVEL ? ground : null; };
+    let ground = groundOf(floor);
     const leans = backdrop.deep ? STAGE.lean.deep : STAGE.lean.flat;
     await turn();
 
@@ -103,7 +109,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     const seen = (card) => pictures.get(card.art); // a card whose picture is missing is simply not there
     // no rock of the painting goes through a card; what lies in the ground may be cut by it
     const standing = (card, x, width) => (card.below ? null : standApart(things, { x, z: card.z, width, height: card.height })) ?? { x, z: card.z };
-    const stood = ([x, y, z]) => [x, y + standsAt(slabs, x, z), z];
+    const stood = ([x, y, z]) => [x, y + (standsAt(slabs, x, z) || (ground?.heightAt(x, z) ?? 0)), z]; // on a stone, else on the painted ground
     // Every thing takes room (room.js): none stands in another, in a stone or where the dragon stands. The most important find their
     // room first; what finds none is not there. (What is painted has no body yet: its ground rises towards the back, and a card is
     // kept out of its rocks by standing() above. The things it wishes for neither: they come and go, and nothing may move for that.)
@@ -136,7 +142,8 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
         }
     }
 
-    const spots = { front: [0, 0, 0], far: STAGE.far }; // and hide0, hide1: behind the hides, where its feet have room (placeCards)
+    // and hide0, hide1: behind the hides, where its feet have room (placeCards). It runs off only as far as there is ground to stand on.
+    const spots = { front: [0, 0, 0], far: ground ? reachOn(ground, [0, 0, 0], STAGE.far) : STAGE.far };
     const props = createProps(stage, canvas, () => light.sun);
     const lean = createLean(), pace = createPace(), noteGap = watchSpeed('meet'), size = fitted(canvas);
     let leant = 0, lamps = [], dragon = null, below = 0.09, facing = 'right';
@@ -198,7 +205,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
         fit(next) {
             change = { from: shown, to: next, since: null };
             const wider = backdrop.widen(seenBy(next));
-            if (wider) ({ wide, things } = wider);
+            if (wider) { ({ wide, things, floor } = wider); ground = groundOf(floor); }
             placeCards(next.window);
         },
         /**

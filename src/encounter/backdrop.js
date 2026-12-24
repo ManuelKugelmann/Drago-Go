@@ -28,8 +28,9 @@ async function loadBody(id, seen, relit) {
 const BELOW = 0.2; // of its height
 const SPARE = 0.25; // of the painting's width, past each edge of the window: the eye moves, and what is far moves with it
 function hangDeep(stage, { numbers, pictures, hung }, lamps, seen) {
-    const things = hangBody(stage, numbers, pictures, { hung, eye: STAGE.eye, sides: Math.max(0, seen / hung.wide - 1) / 2 + SPARE, below: BELOW, lamps, front: true });
-    return { wide: hung.wide, things };
+    let floor = null;
+    const things = hangBody(stage, numbers, pictures, { hung, eye: STAGE.eye, sides: Math.max(0, seen / hung.wide - 1) / 2 + SPARE, below: BELOW, lamps, front: true, under: (positions) => { floor = positions; } });
+    return { wide: hung.wide, things, floor };
 }
 
 // The painting hangs so that its floor begins where the far wall stands.
@@ -54,7 +55,7 @@ function hangFlat(stage, painting, floor, lamps) {
  * relit: light may fall on it from elsewhere than in the painting. -> null where there is no picture, else {
  *   deep                                 it has depth of its own
  *   shaped                               it is known which way every spot of it faces
- *   hang(stage, { floor, lamps }) -> { wide: how wide the painting is in the plane z = 0, things: triangles of what stands near in it (scene3d/apart.js) }. floor: where the ground begins in the flat painting (0 top .. 1 bottom);
+ *   hang(stage, { floor, lamps }) -> { wide: how wide the painting is in the plane z = 0, things: triangles of what stands near in it (scene3d/apart.js), floor: triangles of its far layer with the painted ground, null for a flat painting (scene3d/under.js) }. floor: where the ground begins in the flat painting (0 top .. 1 bottom);
  *                                        lamps: picture of what shines on it, or null
  *   widen(seen)                          the window is wider now, because the phone was turned; -> as hang, null where nothing changed
  *   around(glows)                        the colours of the place around what stands in it (scene3d/around.js)
@@ -70,7 +71,7 @@ export async function loadBackdrop(id, art, seen, relit = false) {
         shaped: Boolean(body?.pictures.nearShape && body.pictures.behindShape),
         hang(stage, { floor, lamps }) {
             again = body && (() => hangDeep(stage, body, lamps, hungFor));
-            return body ? again() : { wide: hangFlat(stage, painting, floor, lamps), things: [] };
+            return body ? again() : { wide: hangFlat(stage, painting, floor, lamps), things: [], floor: null };
         },
         widen(now) {
             if (now <= hungFor) return null;
