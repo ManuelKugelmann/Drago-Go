@@ -3,12 +3,14 @@
 // A device that cannot do it gets the rows (drawGround in course.js).
 import { FLOATS, HAZE, MELT, PIECES, bandOf, hide } from './course.js';
 
+const LOWER = 6, GROWS = 32; // css px: where the picture of the ground begins under the horizon at first, and by how much it grows when a hill rises above that
+
 const VERTEX = `#version 300 es
 in vec2 a_place;
 in vec3 a_ground;
-uniform vec2 u_screen;
+uniform vec3 u_screen;
 out highp vec3 v_ground;
-void main() { gl_Position = vec4((a_place.x / u_screen.x * 2.0 - 1.0) * a_ground.z, (1.0 - a_place.y / u_screen.y * 2.0) * a_ground.z, 0.0, a_ground.z); v_ground = a_ground; }`;
+void main() { gl_Position = vec4((a_place.x / u_screen.x * 2.0 - 1.0) * a_ground.z, (1.0 - (a_place.y - u_screen.z) / u_screen.y * 2.0) * a_ground.z, 0.0, a_ground.z); v_ground = a_ground; }`;
 // v_ground: metres from the middle of the way, metres along it, metres from the eye. A picture is only looked at where it is seen.
 const fragment = (levels) => `#version 300 es
 precision highp float;
@@ -49,7 +51,7 @@ function upload(gl, unit, picture) {
     if (slanted) gl.texParameteri(gl.TEXTURE_2D, slanted.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(4, gl.getParameter(slanted.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
 }
 
-/** levels: of prepareGround. haze: a colour, #rrggbb. -> { draw(ctx, view) -> whether it could, drop() }, or null where it cannot be done */
+/** levels: of prepareGround. haze: a colour, #rrggbb. Its canvas has the pixels of the flight, and only as many as the ground needs: nothing over the highest hill so far. -> { draw(ctx, view) -> whether it could, drop() }, or null where it cannot be done */
 export function createSurface(levels, haze) {
     // no smoothing of outlines: every piece ends in a level line
     const canvas = document.createElement('canvas'), gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
@@ -67,17 +69,20 @@ export function createSurface(levels, haze) {
     levels.forEach(({ canvas: picture }, i) => { upload(gl, i, picture); gl.uniform1i(gl.getUniformLocation(made, `u_level${i}`), i); });
     gl.uniform3fv(gl.getUniformLocation(made, 'u_haze'), [1, 3, 5].map((at) => parseInt(haze.slice(at, at + 2), 16) / 255));
     const screen = gl.getUniformLocation(made, 'u_screen');
+    let top = 0, under = null; // where its picture begins, css px, and for which horizon
     return {
         draw(ctx, view) {
             if (gl.isContextLost()) return false;
-            const width = Math.round(view.width * view.ratio), height = Math.round(view.height * view.ratio);
+            if (under !== view.horizon) { under = view.horizon; top = Math.max(0, under + LOWER); }
+            while (top > 0 && view.skyline < top) top = Math.max(0, top - GROWS);
+            const tall = view.height - top, width = Math.round(view.width * view.ratio), height = Math.round(tall * view.ratio);
             if (canvas.width !== width || canvas.height !== height) { Object.assign(canvas, { width, height }); gl.viewport(0, 0, width, height); }
             gl.clear(gl.COLOR_BUFFER_BIT);
-            gl.uniform2f(screen, view.width, view.height);
+            gl.uniform3f(screen, view.width, tall, top);
             const corners = bandOf(view, band);
             gl.bufferSubData(gl.ARRAY_BUFFER, 0, band, 0, corners * FLOATS);
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, corners);
-            ctx.drawImage(canvas, 0, 0, view.width, view.height);
+            ctx.drawImage(canvas, 0, top, view.width, tall);
             hide(view);
             return true;
         },

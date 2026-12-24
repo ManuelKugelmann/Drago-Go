@@ -76,9 +76,14 @@ function sharpen(scene, canvas) { // how many pixels the picture has
     Object.assign(view, { ratio, row: quality < 1 ? 3 : 2 });
 }
 
-/** Slower phones get fewer pixels: call after a stretch of slow frames. -> whether there were pixels left to give up */
+/** Slower phones get fewer pixels: call after a stretch of slow frames. With the fewest it tries the ground in rows, in case the graphics chip is what is slow. -> whether there was something left to give up */
 export function easeQuality(scene, canvas) {
-    if (scene.quality <= 0.5) return false;
+    if (scene.quality <= 0.5) {
+        if (!scene.surface) return false;
+        scene.surface.drop();
+        scene.surface = null;
+        return true;
+    }
     scene.quality = Math.max(0.5, scene.quality * EASED);
     sharpen(scene, canvas);
     return true;
