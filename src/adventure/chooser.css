@@ -41,8 +41,8 @@
     translate: -50% 4px;
     width: max-content;
     max-width: 104px;
-    padding: 2px 7px 3px;
-    border: 2px solid #3a2418;
+    padding: calc(4px - var(--line)) calc(9px - var(--line)) calc(5px - var(--line));
+    border: var(--line) solid var(--edge);
     border-image: url(/art/kit/board.webp) 60 fill / 11px / 1px; /* as the signs at home */
     border-radius: 7px;
     background: #e9c08a padding-box;
@@ -68,8 +68,8 @@
     margin: 0;
     width: max-content;
     max-width: min(420px, calc(100% - 24px));
-    padding: 8px 14px 10px;
-    border: 3px solid #3a2418;
+    padding: calc(11px - var(--line)) calc(17px - var(--line)) calc(13px - var(--line)); /* as large as with the thick line it had */
+    border: var(--line) solid var(--edge);
     border-radius: 20px;
     background: #fffaf0;
     color: #3a2418;
