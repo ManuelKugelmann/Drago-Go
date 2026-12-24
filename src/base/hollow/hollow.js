@@ -17,6 +17,7 @@ import { createHollowScene } from './scene.js';
 import { asideOf, doorAt, firstLook, gripped, hollowOn, pointAt, within } from './window.js';
 
 const SEEN = 3; // so many dragons are seen before an opening
+const NEEDS = { at: 0.06, under: 80 }; // what they need is shown at this share of the opening's height, but so many px below the upper edge: the signpost is there
 const SHARP = 160; // px: a small dragon is painted no larger
 const GAP = 83; // ms from picture to picture: it moves on twos, as a drawn film does
 const ASIDE = 24, ABOVE = 14, PANNED = 22; // units the eye moves to a side and up when the phone is tilted, and to a side at the edge of the picture: near rock passes what lies behind it
@@ -120,8 +121,9 @@ export function createHollow({ host, optionsOf, onOpen }) {
         paint(turn).catch((error) => console.warn(error));
     }
     function place() {
-        for (const [id, { button, sign }] of doors) {
+        for (const [id, { button, need, sign }] of doors) {
             const box = now.doors[id];
+            need.style.top = `${Math.max(box.height * NEEDS.at, NEEDS.under - (box.y - now.top))}px`;
             sign.style.top = `${Math.max(box.height - 4, box.foot.y - box.y + 4)}px`; // on the edge of the ledge, under the feet of whoever stands there
             button.style.cssText = `left:${box.x}px;top:${box.y}px;width:${box.width}px;height:${box.height}px`;
         }

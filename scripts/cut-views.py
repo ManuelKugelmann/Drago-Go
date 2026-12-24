@@ -10,7 +10,7 @@ ART = Path(__file__).resolve().parent.parent / 'public/art'
 OUT = ART / 'base'
 WIDE = 480   # px of a view
 LIGHTER = {'nests': 1.2, 'cave-forest': 1.16, 'cave-mountain': 1.16, 'nook': 1.25}  # what is dim in its painting, so that it invites one to go in
-VIEWS = {'nests': ('world-nests', 0, .54, .50, .77), 'play': ('encounter-meadow', .06, .515, .94, .765), 'nook': ('deep/library-behind', .02, .22, .98, .58),
+VIEWS = {'nests': ('world-nests', 0, .54, .50, .77), 'play': ('cave-play', .08, .36, .92, .62), 'pantry': ('cave-pantry', .06, .42, .94, .72), 'nook': ('deep/library-behind', .02, .22, .98, .58),
          'cave-fire': ('cave-fire', .12, .30, .90, .60), 'cave-ice': ('cave-ice', .06, .30, .90, .62), 'cave-water': ('cave-water', .24, .30, .94, .60), 'cave-desert': ('cave-desert', .10, .32, .92, .62),
          'cave-forest': ('cave-forest', .40, .31, 1, .58), 'cave-mountain': ('cave-mountain', .22, .30, 1, .62)}  # the painting, and the piece of it that shows best what is special there (left, top, right, bottom), never the sky: the caverns lie deep below the ground
 

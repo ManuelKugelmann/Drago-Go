@@ -14,8 +14,9 @@ import { posed } from '../src/space/solids.js';
 
 const steps = (from, to) => Array.from({ length: 21 }, (_, i) => from + ((to - from) * i) / 20);
 const WINDOWS = [360 / 780, 412 / 915, 360 / 640, 0.75, 1, 1.6, 16 / 9, 780 / 360];
-const numbersOf = (world) => JSON.parse(readFileSync(new URL(`../public/art/deep/${world.picture.deep}.json`, import.meta.url)));
-const ALL = Object.entries(WORLDS).map(([id, world]) => ({ id, world, numbers: numbersOf(world) })).map((one) => ({ ...one, homes: homesIn(one.world, depthIn(one.numbers, one.world.picture)) }));
+const numbersOf = (deep) => JSON.parse(readFileSync(new URL(`../public/art/deep/${deep}.json`, import.meta.url)));
+// a cavern with a painting for wide windows counts twice, once on each
+const ALL = Object.entries(WORLDS).flatMap(([id, world]) => [[id, ''], ...(world.picture.wide ? [[`${id}, wide`, '-wide']] : [])].map(([name, more]) => ({ id: name, world, numbers: numbersOf(world.picture.deep + more) }))).map((one) => ({ ...one, homes: homesIn(one.world, depthIn(one.numbers, one.world.picture)) }));
 
 test('the camera flies through the opening, stops where all of the cavern is in sight, and goes on to the dragon', () => {
     for (const { world } of ALL) for (const aspect of WINDOWS) {
@@ -30,10 +31,11 @@ test('the camera flies through the opening, stops where all of the cavern is in 
     }
 });
 
-test('a phone tilted all the way never shows where the painted ground ends', () => {
+test('neither at rest nor with the phone tilted all the way is it seen where the painted ground ends', () => {
     for (const { id, world } of ALL) for (const aspect of WINDOWS) {
         const { eye, horizon } = world.picture, flight = flightIn(world, aspect), edge = [0, 0, eye[2] - eye[1] / ((1 - horizon) * reach(world.picture))];
         const seen = (sway) => { const { fov, ...one } = cameraOn(flight, INSIDE, sway); return project(camera({ ...one, fovY: (fov * Math.PI) / 180, aspect }), edge).y; };
+        assert.ok(seen([0, 0]) < -1.004, `${id} ${aspect.toFixed(2)}: at rest the ground ends at ${seen([0, 0]).toFixed(3)}`);
         for (const sway of [[0, -1], [1, -1], [-1, -0.5], [0, 1]]) assert.ok(seen(sway) <= seen([0, 0]) + 0.004, `${id} ${aspect.toFixed(2)} ${sway}: ${seen(sway).toFixed(3)}, at rest ${seen([0, 0]).toFixed(3)}`);
     }
 });

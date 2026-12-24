@@ -18,7 +18,7 @@ const flat = ([x, y, z]) => { const share = HOLLOW.away / (HOLLOW.away - z); ret
 
 /**
  * width, height: of the window, px. The cavern is larger than most windows: it is as high as an upright one, as wide as a wide one, and is panned the other way.
- * -> { unit: px per unit in the plane z = 0, middle: [x, y] px where the middle of the picture lies when nothing is moved, front: height of the ledge,
+ * -> { unit: px per unit in the plane z = 0, middle: [x, y] px where the middle of the picture lies when nothing is moved, front: height of the ledge, top: y of the highest that is ever seen,
  *      doors: { [room id]: { x, y, width, height, foot: { x, y }, tall } } }: the opening of every cavern in the same px, at least so large that a finger
  *      finds it; foot: where one stands before it; tall: how high a dragon is seen there
  */
@@ -31,7 +31,7 @@ export function hollowOn(width, height) {
         const [x0, y0] = px(left, top), [x1, y1] = px(right, bottom), broad = Math.max(LEAST, x1 - x0), deep = Math.max(LEAST, y1 - y0), [fx, fy] = flat(at);
         return [id, { x: (x0 + x1 - broad) / 2, y: (y0 + y1 - deep) / 2, width: broad, height: deep, foot: { x: middle[0] + fx * unit, y: middle[1] - fy * unit }, tall: dragonHigh(door) * unit * (HOLLOW.away / (HOLLOW.away - at[2])) }];
     }));
-    return { unit, middle, front, doors };
+    return { unit, middle, front, top: middle[1] - (whole / 2 - ABOVE) * unit, doors };
 }
 
 /** The cavern whose opening is at a point, or next to it (within `reach` px); null: only rock there. x, y: px as in hollowOn(). */

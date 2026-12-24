@@ -4,10 +4,11 @@ import { pointIn } from './spots.js';
 
 const NEARER = 0.97; // so much nearer than the rim is painted: it stands before the dragon (BEFORE in room.js), and from where the eye rests it lies exactly on itself
 const ASIDE = 0.05, DOWN = 0.06; // it goes on so far past the opening to both sides, and down below it, as shares of the painting's width and height
+const WIDER = 1.24; // the rim goes on so far beyond the opening, in halves of its width: past it stands who stands beside the nest
 const BENT = 0.25; // how flat the opening is seen: the way from its middle to its front edge, in halves of its width
 const SOFT = 1.5; // px of the painting: the edge of the rim
 
-// A piece of a picture, box = [left, top, right, bottom] as shares; masked: only what lies before the front edge of the opening.
+// A piece of a picture, box = [left, top, right, bottom] as shares; masked: only the rim, between the front edge of the opening and its outer edge.
 function pieceOf(picture, [left, top, right, bottom], masked) {
     const [wide, high] = sizeOf(picture), canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
     canvas.width = Math.round((right - left) * wide);
@@ -18,12 +19,8 @@ function pieceOf(picture, [left, top, right, bottom], masked) {
     ctx.globalCompositeOperation = 'destination-in';
     ctx.filter = `blur(${SOFT}px)`;
     ctx.beginPath();
-    ctx.moveTo(-9, middle[1]);
-    ctx.lineTo(middle[0] - across, middle[1]);
     ctx.ellipse(middle[0], middle[1], across, BENT * half * high, 0, Math.PI, 0, true);
-    ctx.lineTo(canvas.width + 9, middle[1]);
-    ctx.lineTo(canvas.width + 9, canvas.height + 9);
-    ctx.lineTo(-9, canvas.height + 9);
+    ctx.ellipse(middle[0], middle[1], across * WIDER, canvas.height - middle[1], 0, 0, Math.PI);
     ctx.fill();
     return canvas;
 }

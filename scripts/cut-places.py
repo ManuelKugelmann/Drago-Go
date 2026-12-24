@@ -33,6 +33,7 @@ PLACES = {
     'desert': dict(floor=(0.4, 0.9)), 'mountain': dict(floor=(0.2, 0.8), stands=2.6, clear=True), 'meadow': dict(floor=(0.3, 0.6), stands=2.6), 'town': dict(floor=(0.2, 0.8)),
     'nests': dict(art='world-nests', floor=(0.42, 0.6), own='light'), 'library': dict(bare=True, floor=(0.35, 0.65), horizon=0.6),
     **{f'cave-{kind}': dict(art=f'cave-{kind}', floor=(0.42, 0.6), own='light') for kind in ('fire', 'ice', 'water', 'desert', 'mountain', 'forest')},
+    'cave-pantry': dict(art='cave-pantry', bare=True, floor=(0.35, 0.65), horizon=0.53), 'cave-play': dict(art='cave-play', bare=True, floor=(0.35, 0.65), horizon=0.51, gentle=30, drawn=0.8),
     'start': dict(art='start', **HILL), 'start-dusk': dict(art='start-dusk', **HILL), 'start-night': dict(art='start-night', **HILL),
 }
 # the same places, wide
@@ -40,6 +41,7 @@ OPEN = dict(stands=None, bare=True, matched=True)  # matched: the model had made
 WIDE = {
     'water-wide': dict(stands=None, upright=1), 'ice-wide': dict(stands=None, own=True), 'forest-wide': dict(OPEN, gentle=30, drawn=0.75),
     'meadow-wide': OPEN, 'mountain-wide': OPEN, 'desert-wide': OPEN, 'fire-wide': OPEN, 'town-wide': dict(OPEN, way=(0.32, 0.82)),
+    'cave-pantry-wide': OPEN, 'cave-play-wide': OPEN,
 }
 COLUMNS, ROWS = 48, 84  # knots of the net over an upright painting; a wide one has more columns
 UPRIGHT = COLUMNS / ROWS
@@ -49,6 +51,8 @@ GOES_ON = 110  # px: so far the painted ground goes on under what stands on it
 SMOOTH = 14    # px: over this much the near things' own distances are evened out; a blade of grass would else be torn into steps
 STANDS_OUT = 0.05  # so much nearer than what is behind it belongs to the near things, where it is painted differently;
 HEAP = 0.18     # what stands out of the ground less than this is a low heap (`gentle`)
+SPECK = 200      # px: a smaller hole in what stands near is none
+AT_FOOT = (0.07, 0.12)  # so little nearer than what is behind it: there it stands on it; and from here on it is well before it
 END = 0.085      # nearness where a cleared way ends, farther than a dragon runs off
 AROUND = 60      # px: `drawn` looks so far around
 CLEARLY = 0.2      # so much nearer even where both have the same colour
@@ -269,6 +273,8 @@ def cut(model, folder, place):
     behind = behind / about.get('below', 1)
     ground = slope * (np.repeat(np.arange(plate.shape[0])[:, None], plate.shape[1], 1) / plate.shape[0] - horizon)
     solid, near = near_things(painting, near, behind, differs, ground, about.get('upright', NARROW))
+    count, label, stats, _ = cv2.connectedComponentsWithStats((solid < 0.98).astype(np.uint8))
+    solid[np.isin(label, [i for i in range(1, count) if stats[i, cv2.CC_STAT_AREA] < SPECK])] = 1
     if about.get('clear'): solid = solid * (ground < 0)
     sure = cv2.erode((solid > 0.6).astype(np.uint8), square(3)) > 0
     near = evened(near, sure)
@@ -286,6 +292,9 @@ def cut(model, folder, place):
     near = spread(near, sure)
     if about.get('own'):
         gone = cv2.GaussianBlur(cv2.dilate((solid > 0.02).astype(np.uint8), square(9)).astype(np.float32), (0, 0), 3)
+        # where a thing stands on the ground both are equally far away: there the painting stays under its soft edge, else a pale line shows
+        apart = cv2.GaussianBlur(np.clip((near - behind - AT_FOOT[0]) / (AT_FOOT[1] - AT_FOOT[0]), 0, 1).astype(np.float32), (0, 0), 3)
+        gone = gone * apart
         plate = painting * (1 - gone[..., None]) + (toned(plate, painting, gone) if about['own'] == 'light' else going_on(plate, painting, gone, ground)) * gone[..., None]
     if 'below' not in about: behind = flattened(behind, horizon, slope, about.get('gentle', 0))
     if 'drawn' in about: behind = drawn_in(behind, horizon, slope, about['drawn'])

@@ -115,12 +115,13 @@ export async function createWorldStage(canvas, world, arrival) {
     const stage = createStage(canvas, { patient: true }); // its programs are built while the pictures come
     const leave = () => { onScreen.leave(); stage?.dispose(); };
     if (!stage) { leave(); return null; }
-    const names = [ground.art, world.frame.art, ROCK, ...world.things.map((thing) => thing.art)];
-    const [deep, ...loaded] = await Promise.all([loadDeep(ground), ...names.map(async (name) => [name, await loadPicture(name)])]), pictures = new Map(loaded);
+    const names = [world.frame.art, ROCK, ...world.things.map((thing) => thing.art)];
+    const [deep, ...loaded] = await Promise.all([loadDeep(ground, canvas.width / canvas.height), ...names.map(async (name) => [name, await loadPicture(name)])]), pictures = new Map(loaded);
+    const picture = deep ? null : await loadPicture(ground.art); // without depth of its own it is thrown onto floor, sides and far end
+    if (picture) pictures.set(ground.art, picture);
     await arrival;
-    const picture = pictures.get(ground.art);
-    if (!picture) { leave(); return null; }
-    canvas.style.background = ground.shade ?? `linear-gradient(rgb(18 11 9 / 0.72) 0 0), url(${artPath(ROCK)}) top / min(100%, 520px)`; // over a cavern is rock
+    if (!deep && !picture) { leave(); return null; }
+    canvas.style.background = `linear-gradient(rgb(18 11 9 / 0.72) 0 0), url(${artPath(ROCK)}) top / min(100%, 520px)`; // over a cavern is rock
 
     if (deep && fidelity() !== 'light') {
         stage.forms({ sun: FROM_ABOVE, painted: PAINTED_SUN, ...(world.forms ?? FORMS), ...(deep.shaped ? {} : { sheen: 0 }) });

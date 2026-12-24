@@ -5,8 +5,7 @@
 //   its painter "stood" (eye), so the camera can move through it. horizon: the height of the eye in the picture
 //   (0 top .. 1 bottom), fov: how wide it sees, in degrees (a narrower eye makes a deeper world). sides: how the ground rises
 //   to the right (and mirrored to the left), as points [out, up] from the edge of the flat path; wall: where the far end stands,
-//   shade: the colour of what the painting leaves open, under a sky; over a cavern there is none, but the dark rock of the home.
-//   deep: its name in public/art/deep/, where the painting has depth of its own; `sides` and `wall` are only used without it.
+//   deep: its name in public/art/deep/, where the painting has depth of its own; `sides` and `wall` are only used without it. wide: there is one that goes on to both sides, <deep>-wide.
 // frame: the opening the camera flies through. things: upright pictures that stand on the floor; close: only seen close up, they grow while the camera comes near.
 // light: { full, asleep } by day and by night, for a world without such a sun. glows, forms: as in data/meetings.js: what shines near by, and how the light falls on the painted things.
 // homes: where the dragons live in it, as many as have room, seen in the painting, as shares of its width and height (base/world/room.js):
@@ -30,8 +29,6 @@ const homesBy = (nests) => {
     const [left, right, farRight, farLeft] = nests.map(([x, lip, half]) => ({ x, lip, half }));
     return [left, right, { x: 0.465, tall: 0.11 }, farRight, farLeft, { x: 0.575, tall: 0.075 }];
 };
-// on open ground: two in front, one between them farther back, two far off in the gaps
-const GROUND = [{ x: 0.235, tall: 0.15 }, { x: 0.765, tall: 0.145 }, { x: 0.49, tall: 0.092 }, { x: 0.36, tall: 0.08 }, { x: 0.65, tall: 0.074 }];
 const hollow = (art, deep, horizon) => ({ art, deep, eye: HOLLOWS, fov: 58, horizon, sides: [[12, 0], [18, 1], [24, 40]], wall: -34 });
 const cave = ({ art, deep, horizon, nests, ...own }) => ({
     light: { full: [1.03, 1.02, 1], asleep: [0.5, 0.58, 0.86] },
@@ -83,27 +80,25 @@ export const WORLDS = {
         homes: homesBy([[0.224, 0.702, 0.094], [0.8, 0.717, 0.1], [0.702, 0.561, 0.053], [0.33, 0.564, 0.051]]),
         flight: flight(hollow('world-nests', 'nests', 0.51)),
     },
-    // a hill in the evening sun where the fruit trees grow
+    // the kitchen: an oven at the far end, stores on both sides
     pantry: {
-        picture: { art: 'start-dusk', deep: 'start-dusk', eye: [0, 2.4, 6], fov: 58, horizon: 0.481, sides: [[12, 0], [18, 1], [24, 40]], wall: -40, shade: '#4c5a3c' },
-        sun: { at: [2.4, 4.4, -39], size: 8, colour: '#ffb35c', full: [1.02, 1.04, 1.04], asleep: [0.58, 0.63, 0.9], sparks: 14 },
+        picture: { ...hollow('cave-pantry', 'cave-pantry', 0.53), wide: true },
+        light: { full: [1.05, 1.02, 1], asleep: [0.74, 0.68, 0.8] }, // the fire goes on in the night
+        glows: [{ at: [0, 1.5, -10], color: [1, 0.55, 0.2], strength: 1, reach: 8 }],
         frame: { art: 'base/arch', z: 4, width: 11.5, height: 9, y: -0.5 },
-        things: [
-            byFeet(-0.52, 'encounter/rock', 0.2), byFeet(0.12, 'encounter/grass', 0.3),
-        ],
-        homes: GROUND,
-        flight: flight({ eye: [0, 2.4, 6], fov: 58, horizon: 0.481 }),
+        things: [],
+        homes: [{ x: 0.263, tall: 0.147 }, { x: 0.739, tall: 0.155 }, { x: 0.409, tall: 0.123 }, { x: 0.593, tall: 0.113 }],
+        flight: flight(hollow('', '', 0.53)),
     },
-    // a sunny meadow to romp about
+    // moss to romp about on, under a crystal that shines like a sun
     play: {
-        picture: { art: 'encounter-meadow', deep: 'meadow', eye: [0, 2.4, 6], fov: 58, horizon: 0.462, sides: [[12, 0], [18, 1], [24, 40]], wall: -34, shade: '#7f9a4a' },
-        sun: { at: [0, 13, -33], size: 8, colour: '#ffd873', full: [1.04, 1.02, 0.98], asleep: [0.52, 0.58, 0.86], sparks: 10 },
+        picture: { ...hollow('cave-play', 'cave-play', 0.51), wide: true },
+        light: { full: [1.04, 1.02, 0.98], asleep: [0.56, 0.6, 0.86] },
+        glows: [{ at: [0, 5.6, -8], color: [1, 0.8, 0.4], strength: 0.8, reach: 10 }],
         frame: { art: 'base/arch', z: 4, width: 11.5, height: 9, y: -0.5 },
-        things: [
-            byFeet(-0.5, 'encounter/flowers', 0.32), byFeet(0.12, 'encounter/grass', 0.28),
-        ],
-        homes: GROUND,
-        flight: flight({ eye: [0, 2.4, 6], fov: 58, horizon: 0.462 }),
+        things: [byFeet(-0.5, 'encounter/flowers', 0.32), byFeet(0.12, 'encounter/grass', 0.28)],
+        homes: [{ x: 0.27, tall: 0.15 }, { x: 0.772, tall: 0.147 }, { x: 0.552, tall: 0.087 }, { x: 0.436, tall: 0.065 }, { x: 0.643, tall: 0.06 }],
+        flight: flight(hollow('', '', 0.51)),
     },
     // the library in the rock
     nook: {

@@ -25,7 +25,7 @@
     pointer-events: none;
 }
 .base-sign:empty { display: none; }
-.base-door .base-need { bottom: auto; top: 6%; z-index: 4; }
+.base-door .base-need { bottom: auto; z-index: 4; }
 .base-new { animation: base-hop 0.6s ease-in-out 4; }
 .base-ready .base-sign { animation: base-swing 1.8s ease-in-out infinite; transform-origin: 50% 0; }
 
