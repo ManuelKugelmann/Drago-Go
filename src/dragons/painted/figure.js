@@ -89,7 +89,7 @@ function spotsIn({ box: [left, top, , bottom] }, species) {
 
 /**
  * image: the loaded sheet. parts: { image, rig } of the species, if it has them (rig/). turns: the strip of its other views (views.js), for frames with a view. dressing: of dressingOf (sheets.js), what grows and lies on its head. dragon: { species, seed }. ahead: its head that looks at the child, of aheadOf (sheets.js) (sheets.js). height: how tall it stands when it is grown, in px of the target canvas; fills: this one is so tall, however young. growth, fed: 0..1, how grown up and how full it is.
- * -> draw(ctx, frame, x, floor, { halo }) paints a frame of motion.js with its feet at x, floor. draw.reach(): px from its feet to its uppermost point, standing or full of joy, horns and wings and all.
+ * -> draw(ctx, frame, x, floor, { halo }) paints a frame of motion.js with its feet at x, floor. draw.reaches: one after the other they tell the px from its feet to its uppermost point, standing, full of joy and looking at the child, horns and wings and all.
  */
 export function createFigure(image, dragon, { height, growth, fed, fills = false, parts = null, turns = null, dressing = [], ahead = null }) {
     const one = individual(dragon, growth), body = bodyOf(dragon, { growth, fed }), self = { ...one, tall: (fills ? 1 : one.tall) * drawnOf(dragon.look) * body.drawn }, spots = [...body.spots, ...spotsOf(dragon.look)], own = { body: { ...body, ahead: placesAhead(spots), wings: wingsAt(body.wings, dragon.look), wingShape: wingShapeOf(dragon.look), narrowed: narrowedOf(dragon.species), tail: TAILS[dragon.species], hat: HATS[dragon.species] }, mouth: MOUTHS[dragon.species], line: MOUTH_LINES[dragon.species], seated: SEATED[dragon.species], eyes: SEATED_EYES[dragon.species], lids: lidsOf(dragon.look, Boolean(irisOf(dragon))), iris: irisOf(dragon), spots: [HIPS, ...spots], snout: snoutSpots(dragon.look), ...(parts && spotsIn(parts.rig, dragon.species)) };
@@ -189,12 +189,12 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
 
     // The one canvas is shared by all dragons: before anything is drawn on it, it is told how large this one is, where its head is and what light falls on it.
     const takeTool = (frame, lit = null) => {
-        const tool = drawer();
+        const tool = parts || turns ? drawer() : null;
         return tool && Object.assign(tool, { tall: height * self.tall, head: headOf(frame), headSeen: null, lit });
     };
 
-    const reachIn = (moment) => { const frame = { ...stillFrame(), ...moment }; takeTool(frame); return drawRig(parts, frame, rigScale, tintIn(MOODS.calm), own)?.high ?? 0; };
-    draw.reach = () => (parts && Math.max(...[{}, { joy: 1 }, ...(own.ahead ? [{ ahead: true }] : [])].map(reachIn))) || height * self.tall;
+    const reachIn = (moment) => () => { const frame = { ...stillFrame(), ...moment }; takeTool(frame); return drawRig(parts, frame, rigScale, tintIn(MOODS.calm), own)?.high || height * self.tall; };
+    draw.reaches = parts ? [{}, { joy: 1 }, ...(own.ahead ? [{ ahead: true }] : [])].map(reachIn) : [() => height * self.tall];
     return draw;
 
     function draw(ctx, frame, x, floor, { halo = false, ground = false, shadowed = true, lit = null } = {}) {
