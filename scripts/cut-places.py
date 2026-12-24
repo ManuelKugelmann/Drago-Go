@@ -304,9 +304,11 @@ def cut(model, folder, place):
     front[front[..., 3] == 0] = 0  # what is not seen needs no room
     out = ART / 'deep'
     out.mkdir(exist_ok=True)
-    Image.fromarray(front).save(out / f'{place}-near.webp', quality=80, method=6)
+    bare = not front[..., 3].any()  # nothing stands near in it: the game loads no layer for that
+    if bare: (out / f'{place}-near.webp').unlink(missing_ok=True)
+    else: Image.fromarray(front).save(out / f'{place}-near.webp', quality=80, method=6)
     Image.fromarray(plate.astype(np.uint8)).save(out / f'{place}-behind.webp', quality=80, method=6)
-    (out / f'{place}.json').write_text(json.dumps({'horizon': round(float(horizon), 4), 'slope': round(float(slope), 4), 'columns': columns_of(near), 'rows': ROWS, 'near': packed(near, there), 'behind': packed(behind)}))
+    (out / f'{place}.json').write_text(json.dumps({'horizon': round(float(horizon), 4), 'slope': round(float(slope), 4), 'columns': columns_of(near), 'rows': ROWS, 'near': None if bare else packed(near, there), 'behind': packed(behind)}))
     print(place, 'horizon', round(float(horizon), 3), 'slope', round(float(slope), 3))
 
 

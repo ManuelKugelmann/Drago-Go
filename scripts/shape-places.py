@@ -61,15 +61,16 @@ def save(name, normal, glow):
 
 
 def shape(model, place):
-    front, plate = [Image.open(DEEP / f'{place}-{layer}.webp') for layer in ('near', 'behind')]
+    plate, numbers = Image.open(DEEP / f'{place}-behind.webp'), json.loads((DEEP / f'{place}.json').read_text())
+    horizon, bare = numbers['horizon'], numbers['near'] is None
+    front = Image.new('RGBA', plate.size) if bare else Image.open(DEEP / f'{place}-near.webp')
     solid = np.asarray(front.convert('RGBA'), np.float32)[..., 3:] / 255
     whole = Image.fromarray((np.asarray(front.convert('RGB'), np.float32) * solid + np.asarray(plate.convert('RGB'), np.float32) * (1 - solid)).astype(np.uint8))
-    horizon = json.loads((DEEP / f'{place}.json').read_text())['horizon']
     near, behind = places.nearness(model, whole), places.nearness(model, plate.convert('RGB'))
     top = np.percentile(near, 99.8)
-    save(f'{place}-near', facing(near / top, horizon), glowing(place, whole))
+    if not bare: save(f'{place}-near', facing(near / top, horizon), glowing(place, whole))
     save(f'{place}-behind', facing(behind / top, horizon), glowing(place, plate.convert('RGB')))
-    print(place, [round((DEEP / f'{place}-{layer}-shape.webp').stat().st_size / 1024) for layer in ('near', 'behind')], 'KB')
+    print(place, [round((DEEP / f'{place}-{layer}-shape.webp').stat().st_size / 1024) for layer in ('near', 'behind')[bare:]], 'KB')
 
 
 if __name__ == '__main__':

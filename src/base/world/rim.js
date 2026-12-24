@@ -33,7 +33,7 @@ const isThere = (picture, x, y) => {
 /** pictures: of a painted place (scene3d/body.js); depth: depthIn() in spots.js; nests: [{ x, lip, half }], as in data/worlds.js */
 export function hangRims(stage, pictures, picture, depth, nests) {
     for (const [index, nest] of nests.entries()) {
-        const { x, lip, half } = nest, layer = isThere(pictures.near, x, lip + DOWN / 4) ? 'near' : 'behind';
+        const { x, lip, half } = nest, layer = pictures.near && isThere(pictures.near, x, lip + DOWN / 4) ? 'near' : 'behind';
         const box = [Math.max(0, x - half - ASIDE), lip - BENT * half - 0.004, Math.min(1, x + half + ASIDE), lip + DOWN * (half / 0.1)], away = depth(x, lip) * NEARER;
         const [a, b, c, d] = [[box[0], box[3]], [box[2], box[3]], [box[0], box[1]], [box[2], box[1]]].map(([u, v]) => pointIn(picture, u, v, away));
         const shape = pictures[`${layer}Shape`];

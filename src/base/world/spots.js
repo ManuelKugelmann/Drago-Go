@@ -18,9 +18,9 @@ export function pointIn(picture, x, y, away) {
 
 /** numbers: a painting's depth as its file has it -> (x, y) => how far away what is painted there is; x as a share of the upright painting */
 export function depthIn({ slope, columns, rows, near, behind }, picture) {
-    const layers = [near, behind].map(unpackLayer), high = reach(picture), across = PAINTED / (columns / rows); // a wide painting has the upright one in its middle
+    const [far, front] = [behind, near].map((layer) => layer && unpackLayer(layer)), high = reach(picture), across = PAINTED / (columns / rows); // a wide painting has the upright one in its middle
     return (x, y) => {
         const knot = Math.round(y * rows) * (columns + 1) + Math.round((0.5 + (x - 0.5) * across) * columns);
-        return (slope * picture.eye[1]) / (((layers[0][knot] || layers[1][knot]) / 255) * high);
+        return (slope * picture.eye[1]) / (((front?.[knot] || far[knot]) / 255) * high);
     };
 }

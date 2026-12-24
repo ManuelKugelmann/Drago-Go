@@ -25,8 +25,8 @@ export async function loadDeep(picture, aspect) {
     return {
         depth,
         rims(stage, nests) { hangRims(stage, pictures, picture, depth, nests); },
-        shaped: Boolean(pictures.nearShape && pictures.behindShape),
-        around: (glows) => aroundOf(pointsOf([pictures.behind, pictures.near], ...SMALL), ...SMALL, glows),
+        shaped: Boolean((pictures.nearShape || !pictures.near) && pictures.behindShape),
+        around: (glows) => aroundOf(pointsOf([pictures.behind, pictures.near].filter(Boolean), ...SMALL), ...SMALL, glows),
         ends: eye[2] - (eye[1] * eye[2]) / ((1 - numbers.horizon) * hung.high) - UNDER,
         hang(stage, aspect) {
             const sides = Math.max(0, (aspect / numbers.aspect) * (SEES / 2) - 0.5) + SPARE;

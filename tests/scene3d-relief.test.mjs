@@ -87,13 +87,14 @@ test('the net is the same as when every corner of every piece is worked out by i
     }
 });
 
-test('every place in depth has its two pictures and numbers that fit', () => {
+test('every place in depth has its pictures and numbers that fit', () => {
     const folder = new URL('../public/art/deep/', import.meta.url), places = readdirSync(folder).filter((name) => name.endsWith('.json') && name !== `${HOLLOW.picture}.json`).map((name) => name.slice(0, -5));
     assert.ok(places.length > 0);
     for (const place of places) {
         const relief = JSON.parse(readFileSync(new URL(`${place}.json`, folder), 'utf8'));
         assert.ok(relief.horizon > 0.2 && relief.horizon < 0.8 && relief.slope > 0.5, place);
-        for (const layer of ['near', 'behind']) {
+        assert.equal(existsSync(new URL(`${place}-near.webp`, folder)), relief.near !== null, `${place}: only where something stands near is there a layer for it`);
+        for (const layer of relief.near ? ['near', 'behind'] : ['behind']) {
             assert.equal(unpackLayer(relief[layer]).length, (relief.columns + 1) * (relief.rows + 1), `${place} ${layer}`);
             assert.ok(existsSync(new URL(`${place}-${layer}.webp`, folder)), `${place} ${layer}`);
         }
