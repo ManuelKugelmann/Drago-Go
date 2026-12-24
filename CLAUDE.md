@@ -125,7 +125,7 @@ tests/                  node --test
 
 ```bash
 npm ci
-npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map, &weather=rain|fog|snow|white|grey for another weather, &detail=0..3 for a step of detail, ?games for all games on one page, ?dragons for all dragons)
+npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map, &weather=rain|fog|snow|white|grey for another weather, &detail=0..3 for a step of detail, &place=forest&solids for a meeting place with the room every thing in it takes, ?games for all games on one page, ?dragons for all dragons)
 npm test
 npm run build      # -> dist/
 npm run preview    # serves dist/ on :8080 (real service worker)

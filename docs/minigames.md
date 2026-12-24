@@ -51,6 +51,10 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
 - A dragon whose subject has no game for the grade gets the maths games (as with tasks).
 - Winning is reported, not stored: "Meine Drachen" calls `taskSolved` on a won round.
 - **Zahlenmauer** (`pyramid`) cannot be lost; a wrong number is rejected without revealing the right one.
+- **Obstsalat** (`slice`; maths and German from grade 1, English and Italian from grade 3): fruit with numbers or words flies up, the finger cuts what fits the wooden
+  sign (7er-Reihe, = 24, Teiler von 60, der/die/das, Verben, richtig geschrieben, simple past, pairs of words). Right halves fall into the bowl, wrong fruit is rotten
+  inside, with a caterpillar; then all flies slowly while the bubble says why. Several right ones in one stroke count more. Four orders of 6 right and 5 wrong; a bowl needs
+  4 points and at most one wrong; 3 bowls win. Tap and keys 1 to 6 cut, too; with less motion the fruit hangs on branches.
 - **Was ist mehr?** (`compare`): 10 pairs, 8 right win; a wrong tap shows both values and moves on;
   not winning just offers "Nochmal".
 - **Wörter sortieren** (`articles`): 10 words a round, 3 bins, 8 right win; a wrong tap shows the right bin and
