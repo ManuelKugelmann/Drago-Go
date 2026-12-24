@@ -10,12 +10,17 @@ const near = (row, points) => row.length === points.length * 2 && points.flat().
 const points = [[10, 20], [300, 40], [120, 260]], turned = around([50, 60], { turn: 0.4, wide: 1.2 }), aside = around([0, 0], { to: [7, -3] });
 
 test('a row goes where its points would go one by one', () => {
-    const lay = layOf(points, { deep: [0, 0.5, 1], follow: [[0, 1], [0, 0.25, 1, 0.75], [1, 1]] }), face = [4, -8];
+    const lay = layOf(points, { deep: [0, 0.5, 1], follow: [[0, 1], [0, 0.5, 1, 0.5], [1, 1]] }), face = [4, -8];
     assert.ok(near(moveRow(lay, turned, face, 2, 3), points.map(([x, y], i) => moved(turned, [x + 2 + i * 2, y + 3 - i * 4]))));
     const both = points.map(([x, y], i) => [turned, aside].map((move) => moved(move, [x + i * 2, y - i * 4])));
-    assert.ok(near(followRow(lay, [turned, aside], face), both.map(([a, b], i) => [1, 0.25, 0].map((share) => [0, 1].map((k) => a[k] * share + b[k] * (1 - share)))[i])));
+    assert.ok(near(followRow(lay, [turned, aside], face), both.map(([a, b], i) => [1, 0.5, 0].map((share) => [0, 1].map((k) => a[k] * share + b[k] * (1 - share)))[i])));
     const places = [[40, 30, 100, 0.2], [280, 60, 50, 0, 5, -6]];
     assert.ok(near(swellRow(moveRow(lay, STILL), places), points.map((point) => swell(point, places))));
+});
+
+test('a trace of another bone does not pull at a point, and shares that are not together 1 do not shift it', () => {
+    const lay = layOf(points, { follow: [[0, 0.97, 1, 0.02], [0, 0.96], [1, 0.99]] });
+    assert.ok(near(followRow(lay, [turned, aside]), [moved(turned, points[0]), moved(turned, points[1]), moved(aside, points[2])]));
 });
 
 test('a wing bends more towards its tip and stays at its root', () => {

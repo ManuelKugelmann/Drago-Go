@@ -3,16 +3,25 @@
 import { swell } from '../body.js';
 
 const FLAT = [0, 0];
+const LOOSE = 0.06; // a bone that holds a point no more than this lets go of it: a trace of the neck in a cheek would pull at the face
+
+/** The bones of one point, those that hardly hold it taken away, the shares of the others together 1. */
+function heldBy(bones) {
+    const kept = [];
+    let sum = 0;
+    for (let k = 0; k < bones.length; k += 2) if (bones[k + 1] > LOOSE) { kept.push(bones[k], bones[k + 1] - LOOSE); sum += bones[k + 1] - LOOSE; }
+    return kept.map((value, k) => (k % 2 ? value / sum : value));
+}
 
 /**
  * points: [x, y] each. deep: how much each comes along when the face turns. follow: the bones of each, as in skin.js.
  * -> what the functions below take; its `row` is filled by each of them, so it holds until the next one.
  */
 export function layOf(points, { deep = null, follow = null } = {}) {
-    const many = points.length, most = follow ? Math.max(...follow.map((bones) => bones.length / 2)) : 0;
+    const held = follow?.map(heldBy), many = points.length, most = follow ? Math.max(...held.map((bones) => bones.length / 2)) : 0;
     const lay = { many, most, base: new Float64Array(many * 2), deep: deep && Float64Array.from(deep), bones: new Uint8Array(many * most), shares: new Float64Array(many * most), row: new Float32Array(many * 2) };
     points.forEach(([x, y], i) => { lay.base[i * 2] = x; lay.base[i * 2 + 1] = y; });
-    follow?.forEach((bones, i) => { for (let k = 0; k < bones.length / 2; k++) { lay.bones[i * most + k] = bones[k * 2]; lay.shares[i * most + k] = bones[k * 2 + 1]; } });
+    held?.forEach((bones, i) => { for (let k = 0; k < bones.length / 2; k++) { lay.bones[i * most + k] = bones[k * 2]; lay.shares[i * most + k] = bones[k * 2 + 1]; } });
     return lay;
 }
 

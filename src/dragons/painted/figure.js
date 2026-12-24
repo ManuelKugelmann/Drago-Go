@@ -81,7 +81,7 @@ const bendAt = (u, v, frame, cell) => (cell === 'sleep' ? [0, 0] : [leanOf(v, fr
 const ON_BONES = new Set(['stand', 'blink']); // these are drawn from the parts where a species has them
 
 // Where the spots of a species lie in the painting its parts were cut from. -> { spotAt, cell } for drawRig, placeAt: the same for any place in the cell
-function spotsIn({ box: [left, top, , bottom] }, species) {
+export function spotsIn({ box: [left, top, , bottom] }, species) {
     const [l, t, , b] = BOXES[species].stand, cell = (bottom - top) / (b - t), known = POINTS[species]?.stand ?? {};
     const placeAt = ([x, y]) => [left + (x - l) * cell, bottom + (y - b) * cell];
     return { cell, placeAt, spotAt: (name) => known[name] && placeAt(known[name]) };
@@ -207,7 +207,7 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
         const rigged = turned ?? inPose ?? (parts && standing ? drawRig(parts, frame, rigScale, tint, own) : null);
         if ((frame.walk || frame.fly) && !rigged) frame = { ...frame, hop: 0.03 * Math.abs(Math.sin(Math.PI * 2 * frame.stride)) }; // no legs to move: it trips along
         const at = tool?.headSeen ?? headOf(frame).map((v) => v * tall);
-        draw.head = { x: x + (frame.flip < 0 ? -1 : 1) * at[0], y: floor - at[1] - frame.hop * height, size: SKULL * tall * (1 + 0.4 * body.head) };
+        draw.head = { x: x + (frame.flip < 0 ? -1 : 1) * at[0], y: floor - at[1] - frame.hop * height, size: SKULL * tall * (1 + body.head) };
         const [left, , right] = standing ? parts?.rig.box ?? [] : BOXES[dragon.species][frame.cell];
         const picture = turned ? { width: FROM_AHEAD * height * self.tall, height: height * self.tall } : rigged ? { width: (right - left) * (standing ? rigScale : scale * side) * self.wide, height: height * self.tall } : pictureOf(frame.cell), shape = rigged ? null : bend(picture, frame);
         const up = 1 - frame.squash - DUCK * (1 - Math.abs(frame.flip)) + (standing ? 0 : frame.cell === 'sleep' ? BREATH_ASLEEP : BREATH_UP) * frame.breath;
