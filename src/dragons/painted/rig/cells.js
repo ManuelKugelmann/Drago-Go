@@ -111,9 +111,9 @@ export function createMorph(parts, image, boxes, points, bend, own) {
             return at;
         };
         net.uv ??= Float32Array.from(net.shares.flatMap(([u, v]) => [((index % SHEET.columns) + l + u * (r - l)) / SHEET.columns, (Math.floor(index / SHEET.columns) + t + v * (b - t)) / SHEET.rows]));
-        const dressed = (behind) => { for (const one of net.worn) if (one.behind === behind) paintNet(tool, one.image, { at: placed(one), uv: one.uv, triangles: one.triangles, zoom, tint: tintOn(one, tint), show }); };
+        const dressed = (behind) => { for (const one of net.worn) if (one.behind === behind) paintNet(tool, one.image, { at: placed(one), uv: one.uv, stays: true, triangles: one.triangles, zoom, tint: tintOn(one, tint), show }); };
         dressed(true);
-        paintNet(tool, image, { at: placed(net), uv: net.uv, feet: [((index % SHEET.columns) + (l + r) / 2) / SHEET.columns, (Math.floor(index / SHEET.columns) + b) / SHEET.rows], triangles: net.triangles, zoom, tint, show, marks: tint.marks ? marksIn(cell, index) : null, jaw: cell === 'sit' && frame.mouth > 0.01 ? jawOf(index, own.seated, frame.mouth) : null });
+        paintNet(tool, image, { at: placed(net), uv: net.uv, stays: true, feet: [((index % SHEET.columns) + (l + r) / 2) / SHEET.columns, (Math.floor(index / SHEET.columns) + b) / SHEET.rows], triangles: net.triangles, zoom, tint, show, marks: tint.marks ? marksIn(cell, index) : null, jaw: cell === 'sit' && frame.mouth > 0.01 ? jawOf(index, own.seated, frame.mouth) : null });
         if (living) for (const eye of eyes) paintEye(eye, frame, { placed, cell, index, net, zoom, tint, show, tool });
         for (const eye of still[cell] ?? []) light(eye, eye.look.shares, frame, { placed, cell, net, zoom, tint, show, tool });
         dressed(false);

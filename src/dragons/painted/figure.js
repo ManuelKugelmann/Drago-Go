@@ -193,7 +193,7 @@ export function createFigure(image, dragon, { height, growth, fed, fills = false
         return tool && Object.assign(tool, { tall: height * self.tall, head: headOf(frame), headSeen: null, lit });
     };
 
-    const reachIn = (moment) => () => { const frame = { ...stillFrame(), ...moment }; takeTool(frame); return drawRig(parts, frame, rigScale, tintIn(MOODS.calm), own)?.high || height * self.tall; };
+    const reachIn = (moment) => () => { const frame = { ...stillFrame(), ...moment }; takeTool(frame); return drawRig(parts, frame, rigScale, tintIn(MOODS.calm), { ...own, measured: true })?.high || height * self.tall; };
     draw.reaches = parts ? [{}, { joy: 1 }, ...(own.ahead ? [{ ahead: true }] : [])].map(reachIn) : [() => height * self.tall];
     return draw;
 

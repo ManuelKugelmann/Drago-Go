@@ -146,6 +146,9 @@ export function mountPainted(container, dragon, options, onFail) {
         height = width / LIVE_ASPECT;
         ratio = sceneRatio();
         renew();
+        stand();
+    }
+    function stand() {
         setBody(motion, bodyOf(dragon, current));
         if (current.ground) container.style.setProperty('--dragon-floor', `${(LIVE.floor * 100).toFixed(1)}%`);
     }
@@ -161,7 +164,7 @@ export function mountPainted(container, dragon, options, onFail) {
 
     // Its next figure is got ready in pieces; until it is there the one before is painted. What came with it can be shown from then on.
     function renew() {
-        if (sheet.state !== 'ready' || waits) return;
+        if (sheet.state !== 'ready' || waits || !width) return;
         if (work) { again = true; return; } // it is finished first: a box that changes with every picture would never show anything
         const made = { growth: current.growth, fed: current.fed, parts, turns, dressing, ahead, wide: Math.round(width * ratio), tall: Math.round(height * ratio) };
         if (is && Object.keys(made).every((key) => made[key] === is[key])) return;
@@ -213,7 +216,8 @@ export function mountPainted(container, dragon, options, onFail) {
             if (!before && desk.spent >= STEP_MS) return 0; // its first picture is a piece of its own
         }
         if (!figure) return 0;
-        if (pacer.due(ms, rests ? calmGap(usual) : usual) === null) return 0;
+        const gap = rests ? calmGap(usual) : usual;
+        if (pacer.due(ms, gap) === null) return work || !shown ? 0 : Math.max(0, shown.at + gap - ms);
         if (anew) last = ms;
         if (motion.target && ms - touched > WATCH_MS) lookAt(motion, null);
         setQuiet(motion, calm.matches);
@@ -236,7 +240,7 @@ export function mountPainted(container, dragon, options, onFail) {
         head = { x: figure.head.x / wide, y: figure.head.y / tall, size: figure.head.size / tall };
         const placeRests = current.onPaint?.(ms, true) || 0;
         if (work) return 0;
-        if (current.onPaint) return still ? Math.min(placeRests, ALONE_GAP) : 0; // only when both of them are quiet
+        if (current.onPaint) return still ? Math.min(placeRests, Math.max(usual, ALONE_GAP)) : 0; // only when both of them are quiet
         return rests ? calmGap(usual) : usual;
     }
     const loop = createLoop(tick, () => covered(canvas));
@@ -258,12 +262,12 @@ export function mountPainted(container, dragon, options, onFail) {
         running = wanted;
         if (wanted) loop.start(); else loop.stop();
     }
-    const watcher = new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; run(); });
+    const watcher = new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; if (!width) layout(); run(); }); // that comes for a hidden one as well
     const resizer = new ResizeObserver(layout);
     watcher.observe(canvas);
     resizer.observe(canvas);
     document.addEventListener('visibilitychange', run);
-    layout();
+    stand(); // its size is told by the two above once the page has laid itself out: asked for here, the whole new screen would have to be worked out at once
     run();
     fetchTurns();
     // All it is made of comes at about the same time, and each time its figure would have to be got ready anew: so it waits for the last of it.

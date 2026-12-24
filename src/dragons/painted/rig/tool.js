@@ -1,10 +1,12 @@
 // The one hidden WebGL canvas on which all painted dragons are drawn, one after the other; the caller copies the picture.
 import { sceneRatio } from '../../../scene3d/fitted.js';
 import { createShelf } from '../../../shelf.js';
+import { NO_MORE } from '../body.js';
 import { TABLE } from '../colours.js';
 import { mark, MARK_UNIFORMS, MARKS_DECLARED } from './marks.js';
 import { LIGHT_UNIFORMS, shine } from './light.js';
 import { form, RELIEF_DECLARED, RELIEF_UNIFORMS } from './relief.js';
+import { sparing } from './sparing.js';
 
 const GROWS = 64; // px, so that two dragons of almost the same size need it only once
 const FIRST = 0.47, WIDEST = 600; // height of the dragon in a meeting, share of the window's smaller side, of so many px at most. The canvas begins with room for that: to let it grow means to wait for all the graphics card has under way, a second for the first dragon
@@ -12,13 +14,27 @@ const ROOM = 1.7; // the picture is this many times as large as the dragon: room
 export const FOOT = 0.14; // the feet stand this far above the lower edge, share of the side
 // So many pictures and species stay on the graphics card, and besides them all that were drawn a moment ago: in the
 // garden more species than that may be in view, and loading them anew for each picture would be slow.
-const PICTURES = 4, SMALL = 16, SPECIES = 8, MOMENT = { rest: 4000, now: () => performance.now() };
+let begun = 0; // when the picture in work was begun: that is exact enough for a shelf, and no clock is asked forty times
+const PICTURES = 4, SMALL = 16, SPECIES = 8, MOMENT = { rest: 4000, now: () => begun };
 
+export const SWELLS = 32; // so many places can swell on the graphics card
 const VERTEX = `#version 300 es
 in vec2 a_at, a_uv;
 uniform vec4 u_view;
+uniform int u_swells;
+uniform vec4 u_place[${SWELLS}];
+uniform vec2 u_shift[${SWELLS}];
 out vec2 v_uv;
-void main() { gl_Position = vec4(a_at * u_view.xy + u_view.zw, 0.0, 1.0); v_uv = a_uv; }`;
+void main() {
+    vec2 at = a_at;
+    for (int i = 0; i < u_swells; i++) { // swell() of body.js
+        vec2 d = at - u_place[i].xy;
+        float far = dot(d, d) * u_place[i].z;
+        if (far < ${NO_MORE.toFixed(1)}) at += (d * u_place[i].w + u_shift[i]) * exp(-far);
+    }
+    gl_Position = vec4(at * u_view.xy + u_view.zw, 0.0, 1.0);
+    v_uv = a_uv;
+}`;
 // u_table: other colours for the whole painting (colours.js), u_worn: 1 if this dragon wears any. u_tint: turns the colours of this one dragon. u_show: how solid it is.
 // u_eye: where the eye lies in the sheet, px of the painting per sheet (0: no face here); u_mouth: the corner of the mouth, px from the eye;
 // u_jaw: as u_eye, for the mouth that opens; u_gape: x of its corner and of the front lip, px it is open there (0: shut); u_line: y of the line between, a + b t + c t^2 + d t^3
@@ -148,15 +164,17 @@ export function drawer() {
     if (gl.isContextLost()) return null;
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { unable = true; return null; }
     gl.useProgram(program);
+    sparing(gl);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const at = gl.getAttribLocation(program, 'a_at'), uv = gl.getAttribLocation(program, 'a_uv');
     gl.enableVertexAttribArray(at);
     gl.enableVertexAttribArray(uv);
-    const uniform = Object.fromEntries(['u_view', 'u_table', 'u_worn', 'u_tint', 'u_light', 'u_shut', 'u_lid', 'u_show', 'u_eye', 'u_mouth', 'u_look', 'u_jaw', 'u_gape', 'u_line', 'u_deep', 'u_off', ...RELIEF_UNIFORMS, ...LIGHT_UNIFORMS, ...MARK_UNIFORMS].map((name) => [name, gl.getUniformLocation(program, name)]));
+    const uniform = Object.fromEntries(['u_view', 'u_swells', 'u_place', 'u_shift', 'u_table', 'u_worn', 'u_tint', 'u_light', 'u_shut', 'u_lid', 'u_show', 'u_eye', 'u_mouth', 'u_look', 'u_jaw', 'u_gape', 'u_line', 'u_deep', 'u_off', ...RELIEF_UNIFORMS, ...LIGHT_UNIFORMS, ...MARK_UNIFORMS].map((name) => [name, gl.getUniformLocation(program, name)]));
     gl.uniform1i(uniform.u_table, 1); // its own place, beside the painting
     gl.uniform1i(uniform.u_heights, 2);
     shared = { canvas, gl, at, uv, uniform,
+        lying: new WeakMap(), // numbers that never change -> where they lie on the graphics card
         // what lies on the graphics card is freed at once: left to the browser, it may stay for long
         textures: createShelf(PICTURES, { ...MOMENT, free: (texture) => gl.deleteTexture(texture) }),
         small: createShelf(SMALL, { ...MOMENT, free: (texture) => gl.deleteTexture(texture) }),
@@ -210,11 +228,22 @@ export function makeRoom({ canvas }, room) {
 /** Empties a square of that side for the next picture; room: px that must fit into it. -> its side */
 export function clean(tool, room) {
     const { gl, canvas } = tool, side = makeRoom(tool, room);
+    begun = performance.now();
     gl.viewport(0, canvas.height - side, side, side);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     shine(tool, side, FOOT);
     return side;
+}
+
+const placed = new Float32Array(SWELLS * 4), shifts = new Float32Array(SWELLS * 2);
+/** Tells the shader which places swell (as for swell in body.js) in the nets that are painted with swells: their number. */
+export function tellSwells({ gl, uniform }, places) {
+    placed.fill(0);
+    shifts.fill(0);
+    places.forEach(([x, y, reach, share, right = 0, down = 0], i) => { placed.set([x, y, 1 / (reach * reach), share], i * 4); shifts.set([right, down], i * 2); });
+    gl.uniform4fv(uniform.u_place, placed);
+    gl.uniform2fv(uniform.u_shift, shifts);
 }
 
 /** Tells the shader of an open mouth, null: shut. */
@@ -224,17 +253,28 @@ export function openJaw({ gl, uniform }, jaw) {
     if (jaw) { gl.uniform4fv(uniform.u_jaw, jaw.eye); gl.uniform4fv(uniform.u_line, jaw.line); }
 }
 
+const NOWHERE = [0, 0];
+// Numbers that stay as they are lie on the graphics card as long as somebody holds them here.
+function lay({ gl, lying }, kind, values) {
+    const there = lying.get(values), buffer = there ?? gl.createBuffer();
+    gl.bindBuffer(kind, buffer);
+    if (there) return;
+    gl.bufferData(kind, kind === gl.ELEMENT_ARRAY_BUFFER ? new Uint16Array(values) : values, gl.STATIC_DRAW);
+    lying.set(values, buffer);
+}
+
 /**
  * Paints a net with a picture on it; the picture's texture is kept for a while.
- * at: places, x from the middle, y down from the feet; zoom: what one of their units is on the square (2: all of it). uv: places in the picture, feet: the one between its feet.
+ * at: places, x from the middle, y down from the feet, or counted from where `from` says, and swells: so many of tellSwells move them; zoom: what one of their units is on the square (2: all of it). uv: places in the picture, stays: that row is never filled anew nor made anew for a picture; triangles never are. feet: the one between its feet.
  * small: a picture of a few px; those lie on a shelf of their own and push none of the large ones off theirs.
  * jaw: { eye, gape, line } of an open mouth (mouth.js),  for the shader. marks: where its markings hang (marks.js), null: it has none here.
  */
-export function paintNet(tool, image, { at, uv, feet = [0, 0], triangles, zoom, tint, show = 1, small = false, jaw = null, marks = null }) {
+export function paintNet(tool, image, { at, uv, stays = false, feet = [0, 0], triangles, zoom, tint, show = 1, small = false, jaw = null, marks = null, from = NOWHERE, swells = 0 }) {
     const { gl, uniform } = tool;
-    tool.scratch ??= [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()];
+    tool.scratch ??= [gl.createBuffer(), gl.createBuffer()];
     gl.bindTexture(gl.TEXTURE_2D, (small ? tool.small : tool.textures).get(image, () => textureOf(gl, image)));
-    gl.uniform4f(uniform.u_view, zoom, -zoom, 0, -1 + 2 * FOOT);
+    gl.uniform4f(uniform.u_view, zoom, -zoom, -from[0] * zoom, -1 + 2 * FOOT + from[1] * zoom);
+    gl.uniform1i(uniform.u_swells, swells);
     dress(tool, tint);
     form(tool, image, tint.element);
     gl.uniform2fv(uniform.u_feet, feet);
@@ -246,12 +286,14 @@ export function paintNet(tool, image, { at, uv, feet = [0, 0], triangles, zoom, 
     openJaw(tool, jaw);
     mark(tool, tint.marks, marks, marks?.seen);
     for (const [buffer, place, values] of [[tool.scratch[0], tool.at, at], [tool.scratch[1], tool.uv, uv]]) {
-        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-        gl.bufferData(gl.ARRAY_BUFFER, values, gl.DYNAMIC_DRAW);
+        if (stays && values === uv) lay(tool, gl.ARRAY_BUFFER, uv);
+        else {
+            gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+            gl.bufferData(gl.ARRAY_BUFFER, values, gl.DYNAMIC_DRAW);
+        }
         gl.vertexAttribPointer(place, 2, gl.FLOAT, false, 0, 0);
     }
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, tool.scratch[2]);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(triangles), gl.DYNAMIC_DRAW);
+    lay(tool, gl.ELEMENT_ARRAY_BUFFER, triangles);
     gl.drawElements(gl.TRIANGLES, triangles.length, gl.UNSIGNED_SHORT, 0);
 }
 

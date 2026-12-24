@@ -27,6 +27,10 @@ export function netOnEye([x, y, wide, high]) {
     return { shares, parts, triangles };
 }
 
-/** look: [x, y], -1..1, y down. -> where in the cell the net takes its picture from */
-export const lookThrough = (net, [, , wide, high], [x, y]) =>
-    net.shares.map(([u, v], i) => [u - x * MOVE[0] * wide * net.parts[i], v - y * MOVE[1] * high * net.parts[i]]);
+/** How far the pupil goes for a look [x, y], -1..1, y down: shares of the cell. */
+export const wayOfLook = ([, , wide, high], [x, y]) => [x * MOVE[0] * wide, y * MOVE[1] * high];
+/** -> where in the cell the net takes its picture from for such a look */
+export function lookThrough(net, box, look) {
+    const [right, down] = wayOfLook(box, look);
+    return net.shares.map(([u, v], i) => [u - right * net.parts[i], v - down * net.parts[i]]);
+}

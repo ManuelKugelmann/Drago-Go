@@ -66,10 +66,7 @@ export function poseOf(rig, frame) {
 }
 
 /** A wing is soft: the further from its root [x, y] and the nearer to its tip (reach: px), the more a point turns on by `flex`. */
-export function wingPoint([x, y], [rootX, rootY], reach, flex) {
-    const dx = x - rootX, dy = y - rootY, turn = flex * Math.min(1, Math.hypot(dx, dy) / reach) ** 1.5, cos = Math.cos(turn), sin = Math.sin(turn);
-    return [rootX + cos * dx - sin * dy, rootY + sin * dx + cos * dy];
-}
+export const bendOf = ([x, y], [rootX, rootY], reach) => Math.min(1, Math.hypot(x - rootX, y - rootY) / reach) ** 1.5;
 
 /** How much a point of the head comes along when the face turns: the middle most, the edge not at all. */
 export function depthAt([x, y], { at, size }) {

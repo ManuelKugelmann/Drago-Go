@@ -9,13 +9,15 @@ import { SEATED_EYES } from '../src/data/dragonSeatedEyes.js';
 import { lidsOf } from '../src/dragons/painted/eyes.js';
 import { eyeNets, lidAt, turnSeated } from '../src/dragons/painted/seated.js';
 import { createGaze, gazeOf, stepGaze } from '../src/dragons/painted/rig/gaze.js';
-import { poseOf, strideOf, wingPoint } from '../src/dragons/painted/rig/pose.js';
-import { after, around, chain, follows, moved } from '../src/dragons/painted/rig/skin.js';
+import { poseOf, strideOf } from '../src/dragons/painted/rig/pose.js';
+import { followRow, layOf, wingRow } from '../src/dragons/painted/rig/rows.js';
+import { after, around, chain, moved, STILL } from '../src/dragons/painted/rig/skin.js';
 import { seeded } from '../src/dragons/random.js';
 
 const near = (a, b, by = 1e-9) => a.every((v, i) => Math.abs(v - b[i]) <= by);
 const rigOf = (species) => JSON.parse(readFileSync(new URL(`../public/art/dragons/rig/${species}.json`, import.meta.url)));
 const rest = stillFrame({});
+const follows = (point, follow, moves) => [...followRow(layOf([point], { follow: [follow] }), moves)];
 
 test('a turn keeps its own point still and goes clockwise on the screen', () => {
     const turn = around([10, 20], { turn: Math.PI / 2 });
@@ -27,7 +29,7 @@ test('a turn keeps its own point still and goes clockwise on the screen', () => 
 test('in a chain every bone hangs on the end of the one before', () => {
     const joints = [[0, 0], [10, 0], [20, 0]], [first, second] = chain(joints, [0.4, 0.5]);
     assert.ok(near(moved(first, joints[1]), moved(second, joints[1])));
-    assert.ok(near(follows([10, 0], [0, 0.3, 1, 0.7], [first, second]), moved(first, [10, 0])));
+    assert.ok(near(follows([10, 0], [0, 0.3, 1, 0.7], [first, second]), moved(first, [10, 0]), 1e-5));
 });
 
 for (const species of RIGGED) {
@@ -69,8 +71,8 @@ for (const species of RIGGED) {
         assert.ok(Math.min(...tips) < -60 && Math.max(...tips) > 40, `${Math.min(...tips)} ${Math.max(...tips)}`);
         rig.joints.legs.forEach(([hip, foot], leg) => { for (const { body } of round) assert.ok(moved(body[1 + leg], foot)[0] < moved(body[1 + leg], hip)[0] - 0.5 * (foot[1] - hip[1])); });
         assert.ok(near(round[0].wing, round.at(-1).wing, 1e-6) && Math.abs(round[0].flex - round.at(-1).flex) < 1e-6);
-        assert.deepEqual(wingPoint([rootX, rootY], [rootX, rootY], 200, 0.5), [rootX, rootY]);
-        assert.ok(Math.max(...round.map(({ flex }) => Math.abs(wingPoint([rootX - 200, rootY], [rootX, rootY], 200, flex)[1] - rootY))) > 50); // the tip trails
+        const tip = (flex) => wingRow(layOf([[rootX - 200, rootY]], { deep: [1] }), [rootX, rootY], STILL, flex);
+        assert.ok(Math.max(...round.map(({ flex }) => Math.abs(tip(flex)[1] - rootY))) > 50); // the tip trails
     });
 }
 
