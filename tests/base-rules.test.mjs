@@ -33,7 +33,7 @@ test('the home starts with a place to sleep and to eat, and the book is never lo
     const closed = closedRooms(EMPTY);
     for (const mood of ['hungry', 'sick']) assert.ok(!closed.has(ROOM_FOR_MOOD[mood]), mood);
     const open = ROOMS.filter((room) => !closed.has(room.id));
-    for (const thing of ['exit', 'basket', 'lectern', 'nest']) assert.ok(open.some((room) => room.things.some((one) => one.id === thing)), thing);
+    for (const id of ['pantry', 'nest']) assert.ok(open.some((room) => room.id === id), id); // the way out, the basket and the book lie on the ledge in front
 });
 
 test('a new child sees the home change on the first day', () => {

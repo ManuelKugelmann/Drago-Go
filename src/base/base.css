@@ -122,6 +122,8 @@
     pointer-events: none;
 }
 .base-board.base-show { transform: translate(-50%, 0); opacity: 1; }
+/* in the overview what is said lies on the ledge in front, so that no cavern is covered */
+.base:not(.base-inside) > .base-board { top: auto; bottom: max(6px, env(safe-area-inset-bottom)); display: grid; place-items: center; min-height: calc(var(--front) - 14px); min-width: min(100% - 24px, 420px); pointer-events: none; }
 
 /* ---------- the ledge in front ---------- */
 

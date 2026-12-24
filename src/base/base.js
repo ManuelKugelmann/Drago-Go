@@ -21,7 +21,7 @@ import { missingText } from '../garden/view.js';
 import { NO_FRIENDS_TEXT, RESTED_TEXT, basketText, createKeeper } from '../home/keeper.js';
 import { askTask } from '../home/task.js';
 import { load, update } from '../storage/storage.js';
-import { homeLayout } from './layout.js';
+import { homeLayout, roomsIn } from './layout.js';
 import { isCured, needSigns, wantsBerry } from './needs.js';
 import { baseBalance, closedRooms, dig, discover, isOpen, keepsakes, roomLights, tasksLeft, validBase } from './rules.js';
 import { restWhenHidden, showTime, timeOfDay } from './ambience.js';
@@ -86,6 +86,7 @@ export async function openBase({ berry = false } = {}) {
         let home = validBase(homeAtOpen); // what is discovered
         let stars = Math.max(0, earnedAtOpen - spentOnGarden(validGarden(gardenAtOpen))); // earned stars that the garden has not spent
         let inside = null, cavern = null; // the cavern the child is in: its id, and what world/visit.js gives
+        let part = 0; // a cavern with more dragons than places goes on farther back: which part the child is in
         let staying = new Map(); // friend id -> cavern: while the child is there nobody moves out of it
         let chosen = null, partner = null; // the dragon that has come to the child: its id, and world/partner.js, or ledge.js where no world can be drawn
         let wantsOut = false; // the child asked to go back while something was going on
@@ -182,11 +183,19 @@ export async function openBase({ berry = false } = {}) {
         const thingState = { basket: () => ({ food: keeper.food() }), crystals: () => ({ found: crystals }) };
         function showCavern() {
             cavern.look(time);
-            const list = roomOf(inside).friends.map((id) => {
+            const room = roomOf(inside), places = roomsIn(room), list = room.friends.slice(part * places, (part + 1) * places).map((id) => {
                 const one = stateOf(id);
                 return { ...one, look: { mood: lookOf(one.resident).mood, pose: one.asleep || one.resting ? 'lie' : nextPose(id) }, label: one.gone ? goneLine() : `${one.friend.name}: ${one.resident.says}` };
             });
-            cavern.live(list, roomOf(inside).things.filter((id) => id !== 'starlamp' || starLantern).map((id) => ({ id, state: thingState[id]?.() })));
+            const things = [...room.things.filter((id) => id !== 'starlamp' || starLantern), ...(room.friends.length > places ? ['tunnel'] : [])];
+            cavern.live(list, things.map((id) => ({ id, state: thingState[id]?.() })));
+        }
+        /** Into the part of the cavern where a dragon lives (null: into the next one). */
+        function goDeeper(id = null) {
+            const { friends } = roomOf(inside), places = roomsIn(roomOf(inside)), to = id === null ? (part + 1) % Math.ceil(friends.length / places) : Math.max(0, Math.floor(friends.indexOf(id) / places));
+            if (to === part) return;
+            part = to;
+            showCavern();
         }
         // some of them stand, some sit: always the same ones
         const nextPose = (id) => (homeOf(id).friends.indexOf(id) % 3 === 1 ? 'sit' : 'stand');
@@ -276,6 +285,7 @@ export async function openBase({ berry = false } = {}) {
             });
             if (!next) { way.hidden = false; showLedge(); return false; }
             inside = id;
+            part = 0;
             cavern = next;
             staying = new Map(room.friends.map((friend) => [friend, id]));
             showCavern();
@@ -286,6 +296,7 @@ export async function openBase({ berry = false } = {}) {
         const guestOf = (id) => ({ friend: residentOf(id).friend, kind: residentOf(id).kind, look: lookOf(residentOf(id)), onWish: grant });
         /** A dragon of the cavern the child is in comes to the front. */
         async function meet(id) {
+            goDeeper(id);
             chosen = id;
             partner = await cavern.come(guestOf(id));
             if (!partner) { chosen = null; await cavern.back(); return; }
@@ -350,6 +361,7 @@ export async function openBase({ berry = false } = {}) {
         // The things that stand in a cavern: the dragon that lives there does something with them.
         function useThing(id, button, drop) {
             tell('');
+            if (id === 'tunnel') { goDeeper(); return; }
             if (id === 'lectern') { once(() => away(() => openBook())); return; }
             if (id === 'crystals') { tell(keepsakeText(crystals.filter(Boolean).length, crystals.length)); return; }
             if (id === 'starlamp') { tell(TEXTS.starLantern); return; }
@@ -399,6 +411,7 @@ export async function openBase({ berry = false } = {}) {
 
         // from: where the berry comes from on the screen – the finger that let it go, the basket or the wish.
         const feedDragon = (id, from) => once(async () => {
+            if (cavern && roomOf(inside).friends.includes(id)) goDeeper(id);
             const near = id === chosen ? partner : null, stand = standOf(id);
             const { fed, says } = await keeper.feed(id, now());
             if (!fed) {
