@@ -61,7 +61,7 @@ export const PLACES = {
         light: { night: [0.8, 0.66, 0.84] }, // the lava glows by itself
         // the lake of lava behind, and glowing cracks to both sides
         glows: [{ at: [0.4, 0.9, -4.5], color: [1, 0.4, 0.1], strength: 1.1, reach: 4.5 }, { at: [-2.4, 0.1, 0.6], color: [1, 0.32, 0.08], strength: 0.7, reach: 2.2 }, { at: [2.6, 0.1, 0.8], color: [1, 0.32, 0.08], strength: 0.7, reach: 2.2 }],
-        hides: [{ art: 'encounter/rock-fire', x: -1.2, z: -2.4, height: 1.7 }, { art: 'encounter/spikes-fire', x: 1.25, z: -3, height: 2 }],
+        hides: [{ art: 'encounter/rock-fire', x: -1.2, z: -2.4, height: 1.45 }, { art: 'encounter/spikes-fire-slim', x: 1.25, z: -3, height: 2 }], // narrow: upright the rocks of the painting reach far in
         cards: [tuft(1, 'encounter/rock-fire', 0.6), byFeet(-0.46, 'encounter/rock-fire', 0.24), byFeet(0.2, 'encounter/rock-fire', 0.18)],
         flat: [seam(-1, 'encounter/spikes-fire', -0.4, 1.4), seam(-1, 'encounter/rock-fire', 1.8, 0.9), seam(1, 'encounter/rock-fire', 0.4, 1.1), seam(1, 'encounter/spikes-fire', 2.2, 0.9), { art: 'encounter/spikes-fire', x: -3, z: -6.5, height: 2.8 }],
     },

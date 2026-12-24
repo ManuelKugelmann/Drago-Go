@@ -1,6 +1,6 @@
 """Cards for the lands where a dragon is met, made from our own painted pieces: sandstone, sand and a cactus for the
 desert, dark rock with glowing cracks for the land of fire, a flat stone to stand on in the water.
-Writes public/art/encounter/{rock-sand,sand,cactus,rock-fire,spikes-fire,stone-flat}.webp.
+Writes public/art/encounter/{rock-sand,sand,cactus,rock-fire,spikes-fire,spikes-fire-slim,stone-flat}.webp.
 
 python scripts/paint-meeting.py
 """
@@ -65,6 +65,19 @@ def fiery(art, cracks):
     rgb += halo[..., None] * np.array([0.8, 0.2, 0.03], np.float32)
     rgb = rgb * (1 - glow[..., None]) + glow[..., None] * np.array([1.0, 0.66, 0.22], np.float32)
     return rgb, alpha
+
+
+def middle_spikes(rgb, alpha):
+    """Only the two tall spikes in the middle, cut along the seams beside them: narrow enough to stand between the rocks of the painting."""
+    ys, xs = np.nonzero(alpha > 0.03)
+    rgb, alpha = rgb[ys.min():ys.max() + 1, xs.min():xs.max() + 1].copy(), alpha[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    seams = [(91, 0), (91, 158), (84, 186), (70, 226), (46, 268), (40, 286), (300, 286), (286, 262), (272, 246), (258, 218), (249, 202), (249, 0)]
+    big = np.zeros((alpha.shape[0] * 4, alpha.shape[1] * 4), np.uint8)
+    cv2.fillPoly(big, [np.array(seams) * 4], 255)
+    kept = np.minimum(alpha, cv2.resize(big, alpha.shape[::-1], interpolation=cv2.INTER_AREA).astype(np.float32) / 255)
+    rim = 1 - cv2.erode(kept, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))  # the cut edges get the outline of the others
+    dark = np.array([int(BASALT[0][i:i + 2], 16) / 255 for i in (1, 3, 5)], np.float32)
+    return rgb * (1 - rim[..., None]) + dark * rim[..., None], kept
 
 
 def cactus():
@@ -134,5 +147,7 @@ if __name__ == '__main__':
     save('sand', ramp(stretched(light_of(heap), heap[..., 3]), SAND), heap[..., 3])
     save('cactus', *cactus())
     save('rock-fire', *fiery(rock, 1.0))
-    save('spikes-fire', *fiery(read('adventure/cave-stalagmite'), 0.55))
+    spikes = fiery(read('adventure/cave-stalagmite'), 0.55)
+    save('spikes-fire', *spikes)
+    save('spikes-fire-slim', *middle_spikes(*spikes))
     save('stone-flat', *flat_stone())
