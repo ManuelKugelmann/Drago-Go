@@ -11,6 +11,7 @@ import { lidsAt } from '../dragons/form/poses.js';
 import { paceLine, paceOf } from './pace-note.js';
 
 const BODIES = [['lang', 'frostling-long'], ['aufrecht', 'frostling-upright'], ['wie bisher', null]];
+const PAINTINGS = [['2048', 2048], ['1024', 1024]]; // px of the side
 const ACTIONS = [['steht', 'stand'], ['geht', 'walk'], ['fliegt', 'fly']], MANY = [1, 4, 8];
 const TODAY = { species: 'frostling', category: 'ice', seed: 1 };
 const FACINGS = ['front', 'right', 'backRight', 'back', 'backLeft', 'left']; // of the painted one, for a turn of 0, 60 ... degrees
@@ -31,8 +32,8 @@ export function openForm() {
     page.setAttribute('aria-modal', 'true');
     page.setAttribute('aria-label', 'Drache in 3D');
     stage.append(canvas, today);
-    const now = { body: BODIES[0][1], action: 'walk', many: 1, skin: true, talk: false }, rows = [];
-    let turn = 0.8, pitch = 0.2, held = false, dragons = [], shared = null, painted = null, open = true, frame = 0, last = 0, clock = 0, gaps = [], spent = [], measured = '';
+    const now = { body: BODIES[0][1], action: 'walk', many: 1, most: 2048, skin: false, talk: false }, rows = [];
+    let turn = 0.8, pitch = 0.2, held = null, facing = null, dragons = [], shared = null, painted = null, open = true, frame = 0, last = 0, clock = 0, gaps = [], spent = [], measured = '';
 
     const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
     renderer.outputColorSpace = LinearSRGBColorSpace; // the shaders work in the colours of the painting
@@ -81,7 +82,10 @@ export function openForm() {
         if (!held) turn += (SLOW * gap) / 1000;
         clock += gap / 1000;
         gaps.push(gap);
-        if (painted) painted.set({ facing: FACINGS[((Math.round((turn / Math.PI) * 3) % 6) + 6) % 6] });
+        if (painted) {
+            const seen = FACINGS[((Math.round((turn / Math.PI) * 3) % 6) + 6) % 6];
+            if (seen !== facing) painted.set({ facing: facing = seen });
+        }
         else if (dragons.length) {
             const from = performance.now();
             draw();
@@ -94,7 +98,7 @@ export function openForm() {
     function empty() {
         for (const dragon of dragons.splice(0)) { scene.remove(dragon.group); dragon.dispose(); }
         painted?.destroy();
-        painted = null;
+        painted = facing = null;
         today.replaceChildren();
     }
     /** What the keys say, for the dragons that are there. */
@@ -103,14 +107,14 @@ export function openForm() {
         painted?.action(now.talk ? 'talk' : now.action === 'walk' ? 'walk' : 'stand');
     }
     async function show() {
-        const wanted = now.body;
+        const wanted = now.body, { most } = now;
         empty();
         canvas.hidden = !wanted;
-        if (wanted && shared?.name !== wanted) {
-            const form = await loadForm(wanted);
-            if (!open || now.body !== wanted) { form.dispose(); return; }
+        if (wanted && (shared?.name !== wanted || shared.most !== most)) {
+            const form = await loadForm(wanted, most);
+            if (!open || now.body !== wanted || now.most !== most) { form.dispose(); return; }
             shared?.form.dispose();
-            shared = { name: wanted, form };
+            shared = { name: wanted, most, form };
         }
         empty();
         if (wanted) {
@@ -125,7 +129,7 @@ export function openForm() {
         const line = make('div', 'dragons-row'), keys = choices.map(([text, value]) => {
             const button = make('button', 'secondary', text);
             button.type = 'button';
-            button.addEventListener('click', () => { now[id] = value; measured = ''; press(); if (id === 'body' || id === 'many') show().catch(fail); else apply(); });
+            button.addEventListener('click', () => { now[id] = value; measured = ''; press(); if (['body', 'many', 'most'].includes(id)) show().catch(fail); else apply(); });
             return [button, value];
         });
         line.append(make('strong', '', name), ...keys.map(([button]) => button));
@@ -176,16 +180,18 @@ export function openForm() {
     });
     const telling = setInterval(() => { const found = pace(FORGET); if (found && !measure.disabled) note.textContent = measured || paceLine('Gerade', found); else if (measure.disabled) note.textContent = 'Misst, bitte nicht berühren …'; }, 500);
 
-    stage.addEventListener('pointerdown', (event) => { held = true; stage.setPointerCapture(event.pointerId); });
-    stage.addEventListener('pointermove', (event) => { if (!held) return; turn += event.movementX * BY_FINGER; pitch = Math.min(HIGHEST, Math.max(LOWEST, pitch + event.movementY * BY_FINGER)); });
-    for (const end of ['pointerup', 'pointercancel']) stage.addEventListener(end, () => { held = false; });
+    stage.addEventListener('pointerdown', ({ pointerId, clientX: x, clientY: y }) => { if (held) return; held = { pointerId, x, y }; stage.setPointerCapture(pointerId); });
+    stage.addEventListener('pointermove', ({ pointerId, clientX: x, clientY: y }) => {
+        if (held?.pointerId !== pointerId) return;
+        turn += (x - held.x) * BY_FINGER;
+        pitch = Math.min(HIGHEST, Math.max(LOWEST, pitch + (y - held.y) * BY_FINGER));
+        Object.assign(held, { x, y });
+    });
+    for (const end of ['pointerup', 'pointercancel']) stage.addEventListener(end, ({ pointerId }) => { if (held?.pointerId === pointerId) held = null; });
 
-    head.append(make('h2', '', 'Drache in 3D'), leave);
+    head.append(measure, copy, leave);
     const keys = make('div', 'form-keys');
-    keys.append(row('Körper', BODIES, 'body'), row('Er', ACTIONS, 'action'), row('Haut', [['Schuppen', true], ['glatt', false]], 'skin'), row('Mund', [['zu', false], ['spricht', true]], 'talk'), row('Wie viele', MANY.map((many) => [String(many), many]), 'many'));
-    const numbers = make('div', 'dragons-row');
-    numbers.append(measure, copy);
-    keys.append(numbers);
+    keys.append(row('Körper', BODIES, 'body'), row('Er', ACTIONS, 'action'), row('Haut', [['glatt', false], ['Schuppen', true]], 'skin'), row('Bild', PAINTINGS, 'most'), row('Mund', [['zu', false], ['spricht', true]], 'talk'), row('Wie viele', MANY.map((many) => [String(many), many]), 'many'));
     page.append(head, stage, note, keys);
     document.body.append(page);
     press();
