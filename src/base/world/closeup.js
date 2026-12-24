@@ -7,6 +7,7 @@ import { speak } from '../../dragons/speech.js';
 import { asSignpost } from '../../signpost.js';
 import { watchSpeed } from '../../speed.js';
 import { createPacer } from '../../games/pace.js';
+import { createLoop } from '../../loop.js';
 import { sceneRatio, stepDown, stepsSoon } from '../../scene3d/fitted.js';
 import { createPace } from '../../scene3d/pace.js';
 import { element } from '../dom.js';
@@ -22,7 +23,8 @@ const BACK_SECONDS = 1.1;
 const SWAY_SECONDS = 9; // the camera drifts slowly to and fro, so the depth is felt
 const LIVE_ASPECT = 1.5;
 const EDGE = 8; // px that stay free around the bubbles
-const PICTURE_GAP = 14; // ms from picture to picture at least: about sixty a second, also on a faster screen
+const FLIGHT_GAP = 14, CALM_GAP = 30; // ms from picture to picture at least: while the camera flies, and afterwards, when it only drifts and the dragon is painted as seldom
+const ON_PURPOSE = 0.58; // in the calm the judge of slow devices is told less: 33 to 42 ms are meant there, 50 are slow
 const NARROW = 190; // px a bubble needs, so that its lines do not break after every word
 const WIDE = 0.9; // how far it opens its mouth for a berry
 const FADE_MS = 300; // as .world in world.css
@@ -64,7 +66,7 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
 
     let sun = SUN[time];
     let facing = 'right';
-    let at = 0, way = 1, frame = 0, last = performance.now(), paused = false, arrived = null;
+    let at = 0, way = 1, last = performance.now(), paused = false, arrived = null;
     const place = () => {
         const { x, y, height } = stage.feet();
         const floor = parseFloat(holder.style.getPropertyValue('--dragon-floor')) / 100 || 0.91, tall = height / 0.85;
@@ -92,15 +94,15 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
         stage.lay(row.children);
     };
     const pacer = createPacer(), pace = createPace(), noteGap = watchSpeed('visit');
-    const tick = (now) => {
-        frame = requestAnimationFrame(tick);
-        if (pacer.due(now, PICTURE_GAP) === null) return;
-        if (pace.add(now - last, stepsSoon())) stepDown();
-        noteGap(now - last);
+    const loop = createLoop((now, anew) => {
+        const goal = way > 0 ? 1 : 0, flies = at !== goal;
+        if (pacer.due(now, flies ? FLIGHT_GAP : CALM_GAP) === null) return 0;
+        if (anew) last = now;
+        if (pace.add((now - last) * (flies ? 1 : ON_PURPOSE), stepsSoon())) stepDown();
+        if (flies) noteGap(now - last);
         const seconds = Math.min(0.1, (now - last) / 1000);
         last = now;
-        const goal = way > 0 ? 1 : 0;
-        if (at !== goal) {
+        if (flies) {
             at = calm() ? goal : Math.min(1, Math.max(0, at + (seconds * way) / (way > 0 ? FLIGHT_SECONDS : BACK_SECONDS)));
             if (at === goal) { place(); node.classList.toggle('world-there', at === 1); arrived?.(); arrived = null; }
         }
@@ -111,20 +113,15 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
         stage.draw(at, calm() ? 0 : Math.sin((now / 1000 / SWAY_SECONDS) * Math.PI * 2), { sun, seconds: calm() ? 0 : now / 1000, glows: live.glows?.() ?? [] });
         const lights = stage.lights();
         if (lights.length) live.set({ lights });
-    };
-    const run = () => {
-        cancelAnimationFrame(frame);
-        last = performance.now();
-        frame = paused || document.hidden ? 0 : requestAnimationFrame(tick);
-    };
+        return at === goal ? CALM_GAP : 0;
+    }, () => paused || document.hidden);
     const resized = new ResizeObserver(() => { if (at === 1) { stage.draw(at, 0, { sun }); sizeLive(); place(); } });
     for (const each of [node, bubble, row]) resized.observe(each); // longer words make a taller bubble
-    document.addEventListener('visibilitychange', run);
     out.addEventListener('click', onLeave);
     canvas.addEventListener('click', onLeave);
     stand.addEventListener('click', () => live.action('happy'));
     stage.others(others);
-    run();
+    loop.start();
     node.classList.add('world-seen');
     await new Promise((done) => { arrived = done; });
 
@@ -132,14 +129,13 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
     const drop = () => {
         if (dropped) return;
         dropped = true;
-        cancelAnimationFrame(frame);
-        document.removeEventListener('visibilitychange', run);
+        loop.stop();
         resized.disconnect();
         live.destroy();
         stage.leave();
         node.remove();
     };
-    const pause = (on) => { paused = on; holder.hidden = on; run(); };
+    const pause = (on) => { paused = on; holder.hidden = on; if (!on) loop.wake(); };
     return {
         node,
         stand,
@@ -160,6 +156,7 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
             pause(false);
             node.classList.remove('world-there');
             way = -1;
+            loop.wake();
             await new Promise((done) => { arrived = done; });
             node.classList.remove('world-seen');
             await new Promise((done) => { setTimeout(done, FADE_MS); });

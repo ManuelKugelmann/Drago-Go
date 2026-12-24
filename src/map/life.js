@@ -117,7 +117,7 @@ export function startLife(container) {
 
     const loop = createLoop((ms) => {
         const now = ms / 1000;
-        if (!sky.rain && ms - last * 1000 < GAP) return;
+        if (!sky.rain && ms - last * 1000 < GAP) return 0;
         const dt = Math.min(0.1, now - last || 0.016);
         last = now;
         ctx.clearRect(0, 0, width, height);
@@ -125,6 +125,7 @@ export function startLife(container) {
         if (!resting && !sky.rain && !sky.snow && sky.white < 0.5 && sky.fog < 0.5) drawFlutter(dt, now);
         if (!resting) drawFlock(dt, now);
         drawDownpour(ctx, sky, now, width, height);
+        return sky.rain ? 0 : GAP;
     }, topScreenLately); // a screen lies over the map: nobody sees the sky
 
     function run() {

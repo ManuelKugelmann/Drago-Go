@@ -160,4 +160,24 @@ test('loop: one that rests longer or shorter waits for nobody, nor for one that 
     assert.equal(together(100, 30, 33, [{ at: 77, rest: 30 }]), 110, 'its next time counts');
     assert.equal(together(100, 30, 33, [{ at: 97, rest: 30 }]), 97, 'that one wakes hardly sooner');
     assert.equal(together(1000, 30, 33, [{ at: 110, rest: 30 }]), 1000);
+    assert.equal(together(100, 30, 33, [{ at: 110, rest: 60, every: 66 }]), 110, 'twice as long: every second time both');
+    assert.equal(together(100, 60, 66, [{ at: 160, rest: 30, every: 33 }]), 127, 'half as long');
+    assert.equal(together(100, 30, 33, [{ at: 110, rest: 45, every: 50 }]), 100, 'one and a half does not fit');
 });
+
+test('loop: what is new wakes it at once, and it rests as before afterwards', () => byHand((screen) => {
+    const seen = [], loop = createLoop((now) => { seen.push(now); return 40; }, () => false);
+    loop.start();
+    screen.picture(5);
+    assert.equal(screen.frames.size, 0);
+    loop.wake();
+    loop.wake();
+    assert.equal(screen.frames.size, 1);
+    assert.equal(screen.timers.size, 0);
+    screen.picture(12);
+    assert.deepEqual(seen, [5, 12]);
+    assert.deepEqual([...screen.timers.values()].map((one) => one.ms), [40 - 7 * 0.7]);
+    loop.stop();
+    loop.wake();
+    assert.equal(screen.frames.size + screen.timers.size, 0);
+}));

@@ -44,10 +44,12 @@ const PATIENCE_MS = 12000;
 const ASK_AGAIN_MS = 9000, KEEP_AFTER_MS = 3000;
 /** Beyond this the numbers get coarse, and nobody walks there: the world is laid out anew around the new place. */
 const NEW_FRAME_M = 15000;
-/** While nothing but the dragons moves, this many pictures a second are enough. */
-const CALM_FPS = 15;
+/** While nothing but the dragons moves, a picture every so many ms is enough: twice the gap of the birds (life.js), so that both wake together. */
+const CALM_MS = 60;
 /** While a dragon walks in sight. */
-const WALK_FPS = 30;
+const WALK_MS = 30;
+/** So long after the last movement every picture of the screen is still asked for: the finger may go on. */
+const AWAKE_MS = 200;
 /** The view turns to a dragon in this time. */
 const TURN_MS = 600;
 /** The dragons do not come all at once: so long after the first one the view looks for the nearest. */
@@ -78,7 +80,8 @@ export function createView(container, { at, metres, on }) {
     const scene = new Scene(), camera = new PerspectiveCamera(VIEW.angle, 1, 4, FETCH_M * 5);
     const skins = createSkins();
     let dirty = true;
-    const touch = () => { dirty = true; };
+    let drawing = null, stirred = 0; // stirred: when something moved last
+    const touch = () => { dirty = true; drawing?.wake(); };
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const relief = createRelief(), landAt = (x, y) => relief.at(x, y);
     const world = createWorld(scene, { skins: skins.texture, sheet: plantSheet(touch), relief, still });
@@ -247,7 +250,7 @@ export function createView(container, { at, metres, on }) {
         .catch((error) => console.warn(error));
 
     let moving = false; // the picture before was painted because something moved
-    const drawing = createLoop((now, anew) => {
+    drawing = createLoop((now, anew) => {
         if (anew) moving = false;
         // one painting and a few houses at a time
         const gap = now - before, building = skins.step() | world.build(now);
@@ -275,7 +278,11 @@ export function createView(container, { at, metres, on }) {
         const moves = dirty && !building;
         if (moves && moving) on.moved(gap);
         moving = moves;
-        if (!dirty && (still || now - drawnAt < 1000 / (figures.walking() ? WALK_FPS : CALM_FPS))) return;
+        const calm = figures.walking() ? WALK_MS : CALM_MS;
+        if (dirty) stirred = now;
+        const rest = now - stirred < AWAKE_MS ? 0 : calm;
+        if (!dirty && still) return rest;
+        if (!dirty && now - drawnAt < calm) return 0;
         dirty = false;
         drawnAt = now;
         const seconds = still ? 0 : now / 1000;
@@ -307,6 +314,7 @@ export function createView(container, { at, metres, on }) {
         greet(now);
         renderer.render(scene, camera);
         shelf?.draw(renderer, { ...view, right }, now);
+        return dirty ? 0 : rest;
     }, () => document.hidden || !width || topScreenLately());
 
     function showStep({ ratio, bodies, plants, relief: worked, far, strolls }) {

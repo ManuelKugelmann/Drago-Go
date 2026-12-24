@@ -27,7 +27,7 @@ function ring() {
 const wakeAt = (at, wake) => { sleepers.set(wake, at); setAlarm(); };
 const letSleep = (wake) => { if (sleepers.delete(wake)) setAlarm(); };
 
-/** The loops that rest between their pictures, the one that began first in front: loop -> { at: when it wakes, rest: for how long it wanted to }. */
+/** The loops that rest between their pictures, the one that began first in front: loop -> { at: when it wakes, rest: for how long it wanted to, every: ms from picture to picture }. */
 const resting = new Map();
 /** What `resting` knows of those that began before this one. */
 function* before(loop) {
@@ -35,23 +35,29 @@ function* before(loop) {
 }
 /**
  * Four dragons side by side would wake the browser at four different moments, and each time it goes through the whole page. So a loop waits
- * once, for less than the time between two of its pictures, to wake together with the first of the others that rests as long as it does; if
- * that one wakes hardly sooner, it does so, too.
+ * once, for less than the time between two of its pictures, to wake together with the first of the others that rests as long as it does, or
+ * twice, three times as long, or half as long; if that one wakes hardly sooner, it does so, too.
  * every: ms from picture to picture as it is on this screen, whole pictures of it: a rest of 30 ms is 33 at sixty a second. -> when to wake
  */
 export function together(at, rest, every, others) {
     for (const one of others) {
-        if (one.rest !== rest || one.at < at - 3 * every) continue; // that one has not rested for a while
-        const later = (((one.at - at) % every) + every) % every;
-        return later > every - NEAR_MS ? at + later - every : at + later;
+        const beat = one.rest === rest ? every : beatOf(every, one.every);
+        if (!beat || one.at < at - 3 * every) continue; // that one has not rested for a while
+        const later = (((one.at - at) % beat) + beat) % beat;
+        return later > beat - NEAR_MS ? at + later - beat : at + later;
     }
     return at;
+}
+/** Two times from picture to picture of which one fits into the other -> the shorter one, else 0. */
+function beatOf(one, other) {
+    const short = Math.min(one, other), times = Math.max(one, other) / short;
+    return Math.abs(times - Math.round(times)) < 0.08 ? short : 0;
 }
 
 /**
  * picture(now, anew): called for every picture of the screen; anew: it is the first one, or the first after a sleep, so
  * the time since the one before says nothing. It may give back how many ms from now nothing new is wanted.
- * covered(): nobody sees it now. -> { start(), stop() }, both may be called at any time.
+ * covered(): nobody sees it now. -> { start(), stop(), wake() }, all may be called at any time; wake(): something new is to be seen, it rests no longer.
  */
 export function createLoop(picture, covered) {
     let on = false, frame = 0, asleep = false, anew = true, waited = -Infinity;
@@ -59,6 +65,12 @@ export function createLoop(picture, covered) {
     let asked, painted, step, every;
     const loop = {
         start() { on = true; if (!frame && !asleep) next(); },
+        wake() {
+            if (!asleep) return;
+            letSleep(next);
+            painted = undefined; // the time until the next picture says nothing about how long it rests
+            next();
+        },
         stop() {
             on = false;
             cancelAnimationFrame(frame);
@@ -96,7 +108,7 @@ export function createLoop(picture, covered) {
         const known = every < 2 * rest, own = now + (known ? every : rest) - Math.min(EARLY_MS, step * EARLY_SHARE);
         const best = known ? together(own, rest, every, before(loop)) : own, long = best > own + NEAR_MS, at = long && now - waited < PATIENCE_MS ? own : best;
         if (at > own + NEAR_MS) waited = now;
-        resting.set(loop, { at, rest }); // it keeps its place in the row
+        resting.set(loop, { at, rest, every }); // it keeps its place in the row
         asleep = true;
         wakeAt(at, next);
     }
