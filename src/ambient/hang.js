@@ -1,0 +1,60 @@
+// Hangs the small moving things of a painting (data/ambient.js) into a screen that shows it as its background ("center / cover").
+// Every one is a little canvas of its own that is only moved, so nothing large is painted anew; they share one loop, which sleeps
+// between its few pictures. They lie right on the painting, under all the rest, and take no taps.
+import { calm } from '../calm.js';
+import { AMBIENT } from '../data/ambient.js';
+import { covered } from '../dragons/painted/canvas.js';
+import { LAST_DETAIL, detail, fidelity } from '../fidelity.js';
+import { createLoop } from '../loop.js';
+import { drawKind } from './kinds.js';
+import { BEAT_MS, coverOf, momentOf, placesIn } from './timing.js';
+
+const PAINTED = [768, 1344]; // px, all paintings that have some
+const SHARP = 1.5; // px of a little canvas per px of the page: these things are soft
+const CALM_MS = 2000; // who wants less movement is asked again after so long
+
+/** host: the element with the painting; it has to be a stacking context (isolation: isolate). name: of the painting. -> stop() */
+export function hangAmbient(host, name) {
+    const things = AMBIENT[name];
+    if (!things || detail('scene') >= LAST_DETAIL) return () => {};
+    const layer = document.createElement('div');
+    layer.setAttribute('aria-hidden', 'true');
+    layer.style.cssText = 'position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none';
+    const hung = things.map((thing) => {
+        const canvas = layer.appendChild(document.createElement('canvas'));
+        canvas.style.cssText = 'position:absolute;left:0;top:0;opacity:0;will-change:transform,opacity';
+        return { thing, here: null, canvas, cell: null, shown: 0 }; // here: the thing with those of its places that are in the window
+    });
+    host.prepend(layer);
+
+    let place = null; // where the painting lies, coverOf()
+    const sizes = new ResizeObserver(() => {
+        place = coverOf(PAINTED, layer.clientWidth, layer.clientHeight);
+        for (const one of hung) {
+            const at = placesIn(one.thing, PAINTED, place, layer.clientWidth, layer.clientHeight), px = one.thing.size * PAINTED[0] * place.scale;
+            one.here = at.length ? { ...one.thing, at } : null;
+            one.px = px;
+            one.canvas.style.width = one.canvas.style.height = `${px}px`;
+            one.canvas.width = one.canvas.height = Math.max(8, Math.round(px * SHARP));
+            one.cell = null;
+        }
+        loop.wake();
+    });
+    const show = (one, much) => { if (much !== one.shown) one.canvas.style.opacity = one.shown = much; };
+    const loop = createLoop((now) => {
+        if (!place) return CALM_MS;
+        const beat = BEAT_MS[fidelity()], still = calm(), time = (Math.floor(now / beat) * beat) / 1000;
+        for (const one of hung) {
+            const moment = still || !one.here ? null : momentOf(one.here, time);
+            show(one, moment ? Math.round(moment.show * 50) / 50 : 0);
+            if (!one.shown) continue;
+            if (moment.cell !== one.cell) drawKind(one.canvas, one.thing.kind, one.cell = moment.cell, one.thing.tint);
+            const x = place.left + moment.at[0] * PAINTED[0] * place.scale - one.px / 2, y = place.top + moment.at[1] * PAINTED[1] * place.scale - one.px / 2;
+            one.canvas.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${moment.turn.toFixed(2)}rad) scale(${moment.size.toFixed(3)})`;
+        }
+        return still ? CALM_MS : beat;
+    }, () => covered(layer));
+    sizes.observe(layer);
+    loop.start();
+    return () => { sizes.disconnect(); loop.stop(); layer.remove(); };
+}

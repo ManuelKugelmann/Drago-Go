@@ -1,0 +1,60 @@
+// Where a small thing of the background is, by the clock. Pure: seconds in, numbers out, so that any renderer can show it – the
+// flat pictures of the games (hang.js) or a sheet in a scene in depth. Data in data/ambient.js.
+
+/** ms from one picture to the next: held drawings as in an anime, and few of them, as every one wakes the page. By fidelity(). */
+export const BEAT_MS = { full: 150, light: 240 };
+
+/** Pictures in which it was drawn (kinds.js). */
+export const CELLS = { lamp: 1, star: 1, firefly: 1, dust: 1, glint: 1, flake: 1, leaf: 6, bird: 4 };
+
+/** 0..1, always the same for the same two numbers. */
+const chance = (one, two) => { const x = Math.sin(one * 127.1 + two * 311.7) * 43758.5453; return x - Math.floor(x); };
+const soft = (x) => x * x * (3 - 2 * x);
+const arc = (share) => Math.sin(Math.PI * share);
+/** Comes in and goes out in a tenth of its time. */
+const whole = (share) => Math.min(1, share * 10, (1 - share) * 10);
+
+// share: how much of its time is over, 0..1; time: seconds; own: 0..1, another one each time. -> what changes
+const MOVES = {
+    star: (share) => ({ show: 0.75 * arc(share), size: 0.55 + 0.45 * arc(share) }),
+    glint: (share) => ({ show: 0.5 * arc(share), size: 0.6 + 0.4 * share }),
+    firefly: (share, time, own) => ({ off: [0.02 * Math.sin(time * 1.1 + own * 6), 0.014 * Math.sin(time * 1.7)], show: arc(share) * (0.62 + 0.18 * Math.sin(time * 2.1)) }),
+    dust: (share) => ({ show: 0.55 * arc(share) }),
+    flake: (share, time, own) => ({ off: [0.012 * Math.sin(time * 1.3 + own * 6), 0], show: 0.9 * whole(share) }),
+    leaf: (share, time, own) => ({ off: [0.035 * Math.sin(time * 1.5 + own * 6), 0], turn: 0.5 * Math.cos(time * 1.5 + own * 6), cell: Math.floor(time * 3.4), show: 0.9 * whole(share) }),
+    // four beats of the wings, then it glides for as long
+    bird: (share, time) => ({ off: [0, 0.006 * Math.sin(time * 1.2)], cell: Math.floor(time * 6.6) % 16 < 8 ? Math.floor(time * 6.6) : 1, show: 0.8 * whole(share) }),
+};
+
+/** A lantern is always there; its light goes up and down a little, never suddenly. */
+function lamp({ at: [place], seed = 0 }, time) {
+    const slow = time * 1.4, from = Math.floor(slow), one = chance(from, seed), next = chance(from + 1, seed);
+    const light = one + (next - one) * soft(slow - from);
+    return { at: place, turn: 0, cell: 0, show: 0.28 + 0.4 * light, size: 0.92 + 0.12 * light };
+}
+
+/** one: a line of AMBIENT; time: seconds. -> { at: [x, y] in shares of the painting, size: times its own, turn: radians, cell, show: 0..1 }, or null: not to be seen now */
+export function momentOf(one, time) {
+    if (one.kind === 'lamp') return lamp(one, time);
+    const { kind, at, way = [0, 0], every, takes, seed = 0 } = one;
+    const late = time + every * chance(seed, at.length), round = Math.floor(late / every), share = (late - round * every) / takes;
+    if (share >= 1) return null;
+    const [x, y] = at[Math.floor(chance(round, seed + 1) * at.length)];
+    const { off = [0, 0], size = 1, turn = 0, cell = 0, show } = MOVES[kind](share, time, chance(round, seed + 2));
+    return { at: [x + way[0] * share + off[0], y + way[1] * share + off[1]], size, turn, cell: cell % CELLS[kind], show };
+}
+
+/** The places of a line of AMBIENT that are to be seen there: a tall window cuts off the sides of a painting, a wide one its top and foot. A thing on its way counts from halfway. */
+export function placesIn({ kind, at, way = [0, 0], size }, [wide, tall], { scale, left, top }, width, height) {
+    const reach = kind === 'lamp' ? size * wide * scale * 0.35 : 0; // its light is seen when the lantern is not
+    return at.filter(([x, y]) => {
+        const px = left + (x + way[0] / 2) * wide * scale, py = top + (y + way[1] / 2) * tall * scale;
+        return px > -reach && px < width + reach && py > -reach && py < height + reach;
+    });
+}
+
+/** What of a painting is to be seen where it fills a window of width x height ("cover", from its middle): its scale and where its left upper corner lies. */
+export function coverOf([wide, tall], width, height) {
+    const scale = Math.max(width / wide, height / tall);
+    return { scale, left: (width - wide * scale) / 2, top: (height - tall * scale) / 2 };
+}
