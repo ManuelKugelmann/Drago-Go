@@ -7,7 +7,7 @@ import { speak } from '../../dragons/speech.js';
 import { asSignpost } from '../../signpost.js';
 import { watchSpeed } from '../../speed.js';
 import { createPacer } from '../../games/pace.js';
-import { sceneRatio, stepDown } from '../../scene3d/fitted.js';
+import { sceneRatio, stepDown, stepsSoon } from '../../scene3d/fitted.js';
 import { createPace } from '../../scene3d/pace.js';
 import { element } from '../dom.js';
 import { isLow } from '../../encounter/frame.js';
@@ -95,7 +95,7 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
     const tick = (now) => {
         frame = requestAnimationFrame(tick);
         if (pacer.due(now, PICTURE_GAP) === null) return;
-        if (pace.add(now - last)) stepDown();
+        if (pace.add(now - last, stepsSoon())) stepDown();
         noteGap(now - last);
         const seconds = Math.min(0.1, (now - last) / 1000);
         last = now;

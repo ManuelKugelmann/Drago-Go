@@ -15,6 +15,7 @@ import { createStage } from '../scene3d/stage.js';
 import { EYE, distanceAt, shiftOf, windowOn } from './window.js';
 
 const GAP = 30; // ms from picture to picture at least: it moves slowly
+const ON_PURPOSE = 0.8; // a screen with 72 or 75 pictures a second shows every third one then, 42 ms apart: the judge of slow devices is told less
 const LEAN = 0.06, SWAY = 0.02, SWAY_SECONDS = 14; // how far the eye moves to a side, as a share of what the screen shows
 const WIDEST = 2.6; // a wider window does not make the eye move farther, world units
 const SIDES = 0.25; // so much of the painting goes on past its edges
@@ -72,7 +73,7 @@ export async function createHill(screen, { art, top, dragon, things }) {
         const aside = wide * (LEAN * lean.at(seconds) + SWAY * Math.sin(((now - begun) / 1000 / SWAY_SECONDS) * Math.PI * 2));
         if (drawnFor !== null && Math.abs(aside - drawnFor) < unit * 0.2) { before = null; return GAP; } // less than anybody sees
         // only from picture to picture; what is found out here says nothing about the scenes, so their step of detail stays
-        if (before !== null && pace.add(now - before)) return leave();
+        if (before !== null && pace.add((now - before) * ON_PURPOSE)) return leave();
         before = now;
         drawnFor = aside;
         size.fit();
