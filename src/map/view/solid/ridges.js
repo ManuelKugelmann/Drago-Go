@@ -1,4 +1,4 @@
-// The hills and mountains behind the land (three/horizon.js), drawn over the sky and under everything else.
+// The hills and mountains behind the land (three/horizon.js), drawn over the sky and behind everything else.
 import { BufferAttribute, BufferGeometry, Mesh } from 'three';
 import { ROWS, WAYS, footOf } from '../../three/horizon.js';
 import { ridgeMaterial } from './materials.js';

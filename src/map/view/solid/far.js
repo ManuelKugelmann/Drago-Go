@@ -1,8 +1,8 @@
 // The woods and villages far behind the land (three/far.js): upright strips, each painted by the graphics card as a row of
-// treetops or of small houses, over the hills (ridges.js) and under everything else. All of them are drawn in one go.
+// treetops or of small houses, over the hills (ridges.js) and behind everything else. All of them are drawn in one go.
 import { BufferAttribute, CustomBlending, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, SrcAlphaFactor, Vector2, ZeroFactor } from 'three';
 import { CHURCH, FAR_M, FAR_PARTS, NEEDLES, VILLAGE } from '../../three/far.js';
-import { VEIL, shared } from './materials.js';
+import { BEHIND, LEFT_OVER, VEIL, shared } from './materials.js';
 
 const RISE_MS = 1400;
 
@@ -16,7 +16,7 @@ function farMaterial() {
                 float tall = (vKind == ${CHURCH}.0 ? 58.0 : vKind == ${VILLAGE}.0 ? 34.0 : 40.0) * sqrt(spot.w / 160.0) * (0.85 + 0.3 * what.y) * up;
                 vec3 place = (modelMatrix * vec4(spot.xyz + vec3(right * (position.x - 0.5) * spot.w, 0.0) + upright * (position.y - 0.12) * tall, 1.0)).xyz;
                 vRise = (place.z - cameraPosition.z) / distance(place.xy, cameraPosition.xy);
-                gl_Position = projectionMatrix * viewMatrix * vec4(place, 1.0); gl_Position.z = 0.0;
+                gl_Position = projectionMatrix * viewMatrix * vec4(place, 1.0); ${BEHIND}
             }`,
         fragmentShader: `uniform vec3 light; uniform float lamps, up; varying vec2 vAt; varying float vRise, vAway, vKind, vOwn; ${VEIL}
             float dice(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
@@ -65,8 +65,8 @@ function farMaterial() {
                 thick = mix(thick, 0.95, down);
                 gl_FragColor = vec4(mix(mix(c * light, veil(vRise), thick), vec3(1.0, 0.82, 0.46), lamp * (0.8 - 0.5 * down) * (1.0 - smoothstep(0.0, 0.8, weather.z))), all.a * up * smoothstep(0.02, 0.42, vAt.y));
             }`,
-        // it blends, but is not called transparent: three.js draws all that is transparent after the land and the houses, and then it would cover them
-        depthTest: false, depthWrite: false, blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor
+        // it blends, but is not called transparent: three.js draws all that is transparent after the rest, the shadows of the land among it
+        ...LEFT_OVER, blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor
     });
 }
 

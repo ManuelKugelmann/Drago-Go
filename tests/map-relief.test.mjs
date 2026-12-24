@@ -187,19 +187,20 @@ test('squares: together they cover what was poured, and nothing beyond the edge 
     close(sum, 1130 * 1130 + 130 * 130, 60);
 });
 
-test('squares: every triangle lies in one mesh of the net, and what was poured later still comes later', () => {
+test('squares: every triangle lies in one mesh of the net, and what was poured later, on top, comes first', () => {
     const mesh = poured([[0, 0, SQUARE_M, [1, 0.5, 0.25], 1], [20, 30, 200, [0, 1, 0], 4]]), square = squaresOf(mesh, [0, 0, SQUARE_M, SQUARE_M]).find((one) => one.col === 0 && one.row === 0), cut = cutSquare(mesh, square);
     const { relief } = hilly();
-    let last = 0;
+    let last = Infinity;
     for (let i = 0; i < cut.indices.length; i += 3) {
         const corners = [0, 1, 2].map((k) => place(cut, square, cut.indices[i + k])), middle = [0, 1].map((k) => (corners[0][k] + corners[1][k] + corners[2][k]) / 3);
         close(corners.reduce((sum, [x, y]) => sum + relief.at(x, y), 0) / 3, relief.at(...middle), 0.02);
         const surface = cut.looks[cut.indices[i] * 4 + 3];
         assert.ok(surface === 1 || surface === 4);
-        assert.ok(surface >= last);
+        assert.ok(surface <= last);
         last = surface;
     }
-    assert.deepEqual([...cut.looks.slice(0, 4)], [255, 128, 64, 1]);
+    assert.deepEqual([...cut.looks.slice(0, 4)], [0, 255, 0, 4]);
+    assert.deepEqual([...cut.looks.slice(-4)], [255, 128, 64, 1]);
 });
 
 test('eye: over flat land it stays where it was, before a slope it goes up until nothing hides the child', () => {

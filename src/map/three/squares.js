@@ -95,12 +95,12 @@ function wayAt(positions, along, a, b, c) {
 
 /**
  * Makes one square. mesh: { positions, colors, surfaces, along, indices } (ground.js), each triangle of one colour and surface.
- * -> { points: x, y of every corner, 0..FINE across the square, looks: its red, green, blue and surface, ons: where on its way it lies, indices }
+ * -> { points: x, y of every corner, 0..FINE across the square, looks: its red, green, blue and surface, ons: where on its way it lies, indices: what lies on top comes first }
  */
 export function cutSquare({ positions, colors, surfaces, along, indices }, { col, row, edges: [x0, y0, x1, y1], triangles }) {
     const points = [], looks = [], ons = [], corners = [], known = new Map(), kinds = new Map();
     const left = col * SQUARE_M, low = row * SQUARE_M, fine = FINE / SQUARE_M;
-    for (const t of triangles) {
+    for (const t of [...triangles].reverse()) {
         const a = indices[t] * 3, b = indices[t + 1] * 3, c = indices[t + 2] * 3;
         let outline = [positions[a], positions[a + 1], positions[b], positions[b + 1], positions[c], positions[c + 1]];
         if (outline.some((n, i) => (i % 2 ? n < y0 || n > y1 : n < x0 || n > x1))) outline = half(half(half(half(outline, 1, 0, -x0), -1, 0, x1), 0, 1, -y0), 0, -1, y1);

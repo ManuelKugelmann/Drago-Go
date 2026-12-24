@@ -10,10 +10,15 @@ import { CURRENT, CURRENT_STEPS, NOWHERE, WAY_STEPS } from '../../three/squares.
 import { TRIMS } from '../../three/facades.js';
 import { GABLE, HEWN, STONES } from '../../three/marks.js';
 import { FACADES, REPEAT_M, SKIN_PX, SURFACE, WALL_LIGHT, WINDOW_M } from '../../three/surfaces.js';
-import { BackSide, CustomBlending, DoubleSide, EqualStencilFunc, FrontSide, GreaterDepth, IncrementStencilOp, OneFactor, ShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor } from 'three';
+import { BackSide, CustomBlending, DoubleSide, EqualStencilFunc, FrontSide, GreaterDepth, IncrementStencilOp, NotEqualStencilFunc, OneFactor, ReplaceStencilOp, ShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor } from 'three';
 
 /** A soft edge decides how much of the point is covered; the picture itself stays solid, or the page shines through. */
 export const CUT = { alphaToCoverage: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };
+// No point of the ground is painted twice: what lies on top is drawn first, and the highest bit of the stencil remembers where something lies already.
+const TAKEN = { stencilWrite: true, stencilRef: 0x80, stencilFuncMask: 0x80, stencilFunc: NotEqualStencilFunc };
+const TAKES = { ...TAKEN, stencilWriteMask: 0x80, stencilZPass: ReplaceStencilOp };
+/** What lies behind everything – hills far away, the sky – is drawn last, only where nothing else is: it is as far off as can be, BEHIND puts it there. */
+export const LEFT_OVER = { ...TAKEN, stencilWriteMask: 0, depthWrite: false }, BEHIND = 'gl_Position.z = 0.999999 * gl_Position.w;';
 /** Shared by all materials; the view sets them once per picture. */
 export const shared = {
     time: { value: 0 },
@@ -129,26 +134,32 @@ const FIELDS = `float dice(vec2 n) { return fract(sin(dot(n, vec2(127.1, 311.7))
 
 const RING = [1, 0.70, 0.28];
 
+// A place on the land. Where the haze has swallowed it the land falls away, or a hill out there would hide the ridges behind it as a blank shape.
+// Two materials draw the bare land one over the other, so both have to come to the very same numbers.
+const ON_LAND = `invariant gl_Position; uniform vec2 hazeAt; ${FAR} ${LAND}
+    vec3 onLand(vec2 at) { return vec3(at, land(at) - max(0.0, distance(at, cameraPosition.xy) - hazeAt.y)); }`;
+/** The bare land lies a little lower than what is poured on it. */
+const SET_BACK = { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 8 };
+
 // Shadows of clouds drift over land and houses: soft patches some hundred metres wide.
 const CLOUDS = 'uniform float time; float clouds(vec2 at) { vec2 p = at / 95.0 - vec2(time * 0.05, time * 0.02); float n = sin(p.x + 1.3 * sin(p.y * 0.7)) * sin(p.y * 1.1 + 0.9 * sin(p.x * 0.6)); return 1.0 - 0.13 * weather.x * smoothstep(0.15, 0.85, n); }';
 // Snow that lies. bed: the painting under it, 1 in the middle; what is dark there shows through. bare: how much of it is trodden or slides off.
 const SNOW = `vec3 snowed(vec3 c, float bed, float bare) { return mix(c, vec3(0.95, 0.99, 1.04) * (0.84 + 0.16 * bed), weather.w * (1.0 - bare) * smoothstep(0.50, 0.85, bed)); }`;
 
 /**
- * The ground, a square of it at a time (three/squares.js); look: red, green, blue, surface. What was poured later lies on top,
- * so it leaves no depth behind. on: where on its way a corner lies, so paving follows the street and a stream flows;
+ * The ground, a square of it at a time (three/squares.js); look: red, green, blue, surface. Its triangles lie on each other and leave
+ * no depth behind; the topmost come first. on: where on its way a corner lies, so paving follows the street and a stream flows;
  * of a river it tells the current, of a field the direction of its longest edge.
- * bare: the land under it all does leave depth, set back a little; it hides what lies behind a hill.
+ * bare: the land under it all, seen where nothing was poured. Its depth is there before everything else (landDepthMaterial).
  */
 export function groundMaterial(skins, bare = false) {
     return new ShaderMaterial({
         uniforms: skinned(skins),
-        vertexShader: `attribute vec4 look; ${bare ? '' : 'attribute vec2 on;'} varying vec3 vColor, vOn, vDown; varying vec2 vAt; varying float vSurface; uniform vec2 hazeAt; ${FAR} ${LAND}
+        vertexShader: `attribute vec4 look; ${bare ? '' : 'attribute vec2 on;'} varying vec3 vColor, vOn, vDown; varying vec2 vAt; varying float vSurface; ${ON_LAND}
             void main() {
                 vAt = (modelMatrix * vec4(position.xy, 0.0, 1.0)).xy; vColor = look.rgb / 255.0; vSurface = look.a;
                 vOn = ${bare ? 'vec3(vAt, 0.0)' : `on.x > ${NOWHERE - 1}.5 ? vec3(vAt, 0.0) : on.x > ${CURRENT - CURRENT_STEPS - 1}.0 ? vec3((on - ${CURRENT}.0) / ${CURRENT_STEPS}.0, 2.0) : vec3(on / ${WAY_STEPS}.0, 1.0)`};
-                // where the haze has swallowed it the land falls away, or a hill out there would hide the ridges behind it as a blank shape
-                vec3 place = vec3(vAt, land(vAt) - max(0.0, distance(vAt, cameraPosition.xy) - hazeAt.y)); ${PLACE}
+                vec3 place = onLand(vAt); ${PLACE}
                 vDown = vec3(land(vAt + vec2(20.0, 0.0)) - land(vAt - vec2(20.0, 0.0)), land(vAt + vec2(0.0, 20.0)) - land(vAt - vec2(0.0, 20.0)), place.z) * vec3(0.025, 0.025, 1.0);
             }`,
         fragmentShader: `uniform vec3 reach; varying vec3 vColor, vOn, vDown; varying vec2 vAt; varying float vSurface; ${HAZE} ${SKIN} ${CLOUDS} ${SNOW} ${FIELDS} ${LYING} ${SLOPES}
@@ -196,8 +207,18 @@ export function groundMaterial(skins, bare = false) {
                 float ring = max(0.13 * step(off, 0.0), 0.85 * (1.0 - smoothstep(0.9, 0.9 + soft, abs(off))));
                 gl_FragColor = vec4(mix(c, vec3(${RING.map((part) => part.toFixed(2)).join(', ')}), ring * (1.0 - far())), there);
             }`,
-        ...(bare ? {} : CUT),
-        depthWrite: bare, polygonOffset: bare, polygonOffsetFactor: 1, polygonOffsetUnits: 8
+        ...(bare ? { ...LEFT_OVER, ...SET_BACK } : { ...CUT, ...TAKES }),
+        depthWrite: false
+    });
+}
+
+/** How far away the bare land is, and nothing else of it: it hides what lies behind a hill. */
+export function landDepthMaterial() {
+    return new ShaderMaterial({
+        uniforms: shared,
+        vertexShader: `varying vec2 vAt; ${ON_LAND} void main() { vAt = (modelMatrix * vec4(position.xy, 0.0, 1.0)).xy; vec3 place = onLand(vAt); ${PLACE} }`,
+        fragmentShader: 'void main() { gl_FragColor = vec4(0.0); }',
+        colorWrite: false, ...SET_BACK
     });
 }
 
@@ -318,8 +339,8 @@ export function houseMaterial(skins, opens = false) {
     });
 }
 
-// Shadows darken every point of the screen once: the stencil remembers where one was.
-export const ONCE = { stencilWrite: true, stencilFunc: EqualStencilFunc, stencilRef: 0, stencilZPass: IncrementStencilOp };
+// Shadows darken every point of the screen once: the lower bits of the stencil remember where one was.
+export const ONCE = { stencilWrite: true, stencilFunc: EqualStencilFunc, stencilRef: 0, stencilFuncMask: 0x7f, stencilWriteMask: 0x7f, stencilZPass: IncrementStencilOp };
 
 /**
  * The names of the streets, one per entry of the attribute spot (x, y, column and row on the picture); lie: the direction of its
@@ -453,7 +474,7 @@ const SNOW_M = 1700;
 
 /**
  * Hills and mountains in the distance (ridges.js). side: 0 at the foot and 1 at the edge, the row, metres along it; ridge: how high the edge is
- * over the child's ground, how high the mountain is over the sea, and how high the built land ends there. sea: the child's ground over the sea. They have no depth and are never too far to be drawn.
+ * over the child's ground, how high the mountain is over the sea, and how high the built land ends there. sea: the child's ground over the sea. They are never too far to be drawn.
  */
 export function ridgeMaterial(skins) {
     return new ShaderMaterial({
@@ -465,7 +486,7 @@ export function ridgeMaterial(skins) {
                 vRow = side.y; vDown = (edge - high) / away; vRise = (place.z - cameraPosition.z) / distance(place.xy, cameraPosition.xy);
                 vRim = (modelMatrix[3][2] + ridge.z * up - cameraPosition.z) / distance(modelMatrix[3].xy + position.xy / away * ${RIM_M}.0, cameraPosition.xy);
                 vLevel = mix(sea, ridge.y, clamp(high / max(edge, 1.0), 0.0, 1.0)); vAlong = vec2(side.z, high) / away;
-                gl_Position = projectionMatrix * viewMatrix * vec4(place, 1.0); gl_Position.z = 0.0;
+                gl_Position = projectionMatrix * viewMatrix * vec4(place, 1.0); ${BEHIND}
             }`,
         fragmentShader: `varying float vRow, vDown, vRise, vRim, vLevel, vPlain; varying vec2 vAlong; uniform vec3 light; ${VEIL} ${SKIN}
             float dice(vec2 n) { return fract(sin(dot(n, vec2(127.1, 311.7))) * 43758.5453); }
@@ -496,14 +517,14 @@ export function ridgeMaterial(skins) {
                 float thick = max(max(veils[row], (0.66 + 0.07 * vRow) * vPlain), smoothstep(0.0, 0.8, weather.z));
                 gl_FragColor = vec4(mix(c * light, veil(vRise), thick + (1.0 - thick) * valley), 1.0);
             }`,
-        depthTest: false, depthWrite: false
+        ...LEFT_OVER
     });
 }
 
 export function skyMaterial(skins) {
     return new ShaderMaterial({
         uniforms: { ...shared, skins: { value: skins } },
-        vertexShader: 'varying vec3 vTo; void main() { vTo = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); }',
+        vertexShader: 'varying vec3 vTo; void main() { vTo = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); ' + BEHIND + ' }',
         fragmentShader: `precision highp sampler2DArray; uniform sampler2DArray skins; uniform vec3 haze, blue, light; uniform vec4 weather; uniform float time, lamps; varying vec3 vTo;
             void main() {
                 vec3 to = normalize(vTo); float up = max(to.z, 0.0);
@@ -517,6 +538,6 @@ export function skyMaterial(skins) {
                 c += vec3(1.0, 0.95, 0.8) * step(0.93, star) * (1.0 - smoothstep(0.05, 0.16, length(fract(field) - 0.5))) * smoothstep(0.7, 1.0, lamps) * smoothstep(0.05, 0.25, up) * weather.x;
                 gl_FragColor = vec4(c, 1.0);
             }`,
-        side: BackSide, depthTest: false, depthWrite: false
+        side: BackSide, ...LEFT_OVER
     });
 }
