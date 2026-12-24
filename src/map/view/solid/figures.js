@@ -11,6 +11,8 @@ import { LAYER } from './world.js';
 
 /** Buttons are at least this large. */
 const TAP_PX = 48;
+/** See-through ones are laid out this large and scaled, and follow their figures so often: with every picture the page spent more on their styles than on many a tree. */
+const HIT_PX = 100, FOLLOW_SECONDS = 0.1;
 /** The feet of a dragon stand this share above the lower edge of its picture (compact still and strip, dragons/canvas.js). */
 const DRAGON_FOOT = 0.07;
 const HOP_SECONDS = 1.1;
@@ -40,8 +42,14 @@ function textureOf(canvas, once = false) {
 /** hits: the element the buttons live in. world: createWorld(). relief: createRelief(). still: nothing moves by itself, what changes is so at once. onChange(): something looks different now. */
 export function createFigures(scene, { hits, world, relief, still, onChange }) {
     const all = new Set(), blobs = createBlobs(scene);
-    let last = 0, calm = false;
+    let last = 0, followed = -1, calm = false;
     const spot = new Vector3(), size = sizesOn(window.innerWidth, window.innerHeight);
+
+    /** Only what is new is written: the page looks at its styles again after every word. */
+    function write(one, name, value) {
+        one.written ??= {};
+        if (one.written[name] !== value) one.element.style[name] = one.written[name] = value;
+    }
 
     /** Bushes and signposts are drawn from the plant sheet, all in one go. */
     function replant() {
@@ -176,7 +184,8 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
         update(seconds, camera, above, width, height, pixels) {
             const dt = Math.min(0.2, Math.max(0, seconds - last));
             last = seconds;
-            const shaded = [];
+            const shaded = [], follow = still || Math.abs(seconds - followed) > FOLLOW_SECONDS;
+            if (follow) followed = seconds;
             for (const one of all) {
                 if (one.mesh) walk(one, seconds + one.start, dt, above);
                 const deck = world.deck(one.x, one.y);
@@ -199,12 +208,17 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                 spot.project(camera);
                 const seen = spot.z < 1 && Math.abs(spot.x) < 1.3 && Math.abs(spot.y) < 1.4 && (one.mesh?.visible ?? true);
                 one.seen = spot.z < 1 && Math.abs(spot.x) < 0.95 && Math.abs(spot.y) < 0.98;
-                one.element.style.display = seen ? '' : 'none';
                 if (seen && one.mesh) shaded.push({ x: one.x, y: one.y, deck, size: one.tall, hop: one.hop });
+                const unseen = one.element.classList.contains('map-hit');
+                if (unseen && !follow) continue;
+                write(one, 'display', seen ? '' : 'none');
                 if (!seen) continue;
-                one.element.style.width = one.element.style.height = `${box.toFixed(1)}px`;
-                one.element.style.transform = `translate(${((spot.x + 1) / 2 * width - box / 2).toFixed(1)}px, ${((1 - spot.y) / 2 * height - (one.view === 'back' ? box / 2 : box)).toFixed(1)}px)`;
-                one.element.style.zIndex = String(9999 - Math.min(9998, Math.round(away)));
+                const at = `translate(${((spot.x + 1) / 2 * width - box / 2).toFixed(1)}px, ${((1 - spot.y) / 2 * height - (one.view === 'back' ? box / 2 : box)).toFixed(1)}px)`;
+                // a see-through one keeps one size and is scaled: a new width would have the page laid out anew
+                write(one, 'width', `${unseen ? HIT_PX : box.toFixed(1)}px`);
+                write(one, 'height', `${unseen ? HIT_PX : box.toFixed(1)}px`);
+                write(one, 'transform', unseen ? `${at} scale(${(box / HIT_PX).toFixed(2)})` : at);
+                write(one, 'zIndex', String(9999 - Math.min(9998, Math.round(away))));
             }
             blobs.lay(shaded);
         }
