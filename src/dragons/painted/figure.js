@@ -21,7 +21,7 @@ import { drawnOf, placesAhead, spotsOf } from './shape.js';
 import { ON_MAP } from '../../data/dragonSigns.js';
 import { glowOf, signsAt } from './signs.js';
 import { paintSpecks } from './specks.js';
-import { narrowedOf, wingsAt } from './wings.js';
+import { narrowedOf, wingShapeOf, wingsAt } from './wings.js';
 import { wornOn } from './worn.js';
 import { VIEW } from './views.js';
 import { createView } from './rig/views.js';
@@ -86,7 +86,7 @@ function spotsIn({ box: [left, top, , bottom] }, species) {
  * -> draw(ctx, frame, x, floor, { halo }) paints a frame of motion.js with its feet at x, floor.
  */
 export function createFigure(image, dragon, { height, growth, fed, fills = false, parts = null, turns = null, dressing = [], ahead = null }) {
-    const one = individual(dragon, growth), body = bodyOf(dragon, { growth, fed }), self = { ...one, tall: (fills ? 1 : one.tall) * drawnOf(dragon.look) * body.drawn }, spots = [...body.spots, ...spotsOf(dragon.look)], own = { body: { ...body, ahead: placesAhead(spots), wings: wingsAt(body.wings, dragon.look), narrowed: narrowedOf(dragon.species), tail: TAILS[dragon.species], hat: HATS[dragon.species] }, mouth: MOUTHS[dragon.species], line: MOUTH_LINES[dragon.species], seated: SEATED[dragon.species], eyes: SEATED_EYES[dragon.species], lids: lidsOf(dragon.look), spots: [HIPS, ...spots], ...(parts && spotsIn(parts.rig, dragon.species)) };
+    const one = individual(dragon, growth), body = bodyOf(dragon, { growth, fed }), self = { ...one, tall: (fills ? 1 : one.tall) * drawnOf(dragon.look) * body.drawn }, spots = [...body.spots, ...spotsOf(dragon.look)], own = { body: { ...body, ahead: placesAhead(spots), wings: wingsAt(body.wings, dragon.look), wingShape: wingShapeOf(dragon.look), narrowed: narrowedOf(dragon.species), tail: TAILS[dragon.species], hat: HATS[dragon.species] }, mouth: MOUTHS[dragon.species], line: MOUTH_LINES[dragon.species], seated: SEATED[dragon.species], eyes: SEATED_EYES[dragon.species], lids: lidsOf(dragon.look), spots: [HIPS, ...spots], ...(parts && spotsIn(parts.rig, dragon.species)) };
     own.dressed = POINTS[dragon.species] ? dressing : [];
     if (parts) own.worn = wornOn(own.dressed, 'stand').map((one) => ({ ...one, points: one.points.map(own.placeAt) }));
     if (parts && ahead) own.ahead = createHeadAhead(ahead, parts.rig.joints.neck.at(-1), own.dressed, own.lids);
