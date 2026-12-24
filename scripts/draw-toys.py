@@ -1,5 +1,5 @@
 # Draws those toys of the mini-games that need shapes of their own (the others: join-toys.py): public/art/things/toy-<game>.webp, and the
-# ball for a game that has none yet. Shapes as SVG, painted by Chrome, then brushed over (cel.py). A picture is 100 x 100
+# ball for a game that has none yet; and the embers under the pot in the kitchen (embers.webp). Shapes as SVG, painted by Chrome, then brushed over (cel.py). A picture is 100 x 100
 # units, the toy stands at the bottom centre; it is shown about 80 px wide, so shapes are large and few.
 # Also the round number stones of the game Rechen-Trio: public/art/kit/pebble[-pick|-good].webp, filling their picture;
 # and the snow of Schneeball-Doppel: public/art/kit/snow-<step>.webp.
@@ -64,6 +64,14 @@ def ember():
     fire = f'<path d="{flame}" fill="#d9702a"/>' + inner(0.84, '#ee9a3c', 0.95) + inner(0.6, '#f8cf6e', 0.95) + inner(0.36, '#fff3c4', 0.95) + f'<path d="{flame}" fill="none" stroke="{edge("#d9702a")}" stroke-width="{EDGE}" stroke-linejoin="round" opacity="0.7"/>'
     return glow + stone(2, 22, 78, 20, 14) + stone(3, 78, 78, 20, 14) + log(-14) + log(14) + fire + stone(5, 13, 90, 25, 18) + stone(1, 87, 90, 25, 18) + stone(4, 33, 96, 25, 17) + stone(6, 68, 96, 25, 17) + stone(2, 50, 98, 22, 15)
 
+def embers():
+    """What the pot in the kitchen stands over: burnt logs that still glow, between small stones."""
+    log = lambda x, y, wide, turn, seed: f'<g transform="rotate({turn} {x + wide / 2} {y + 4})">{solid(box(x, y, wide, 8, 3.5), "#54413a", grain(0.08, 0.4, 0.9, seed, "#1c1210") + grain(0.12, 0.3, 0.75, seed + 7, "#e8742a"))}</g>'
+    stone = lambda k, x, foot, wide: painting(f'things/stone-{k}', x - wide / 2, foot - wide * 0.7, wide, wide * 0.7)
+    glow = '<radialGradient id="warm"><stop offset="0" stop-color="#ffb45a" stop-opacity="0.8"/><stop offset="0.5" stop-color="#f08a3a" stop-opacity="0.35"/><stop offset="1" stop-color="#f08a3a" stop-opacity="0"/></radialGradient>'
+    light = lambda y, high: f'<ellipse cx="50" cy="{y}" rx="42" ry="{high}" fill="url(#warm)"/>'
+    return glow + light(82, 14) + log(22, 77, 46, 7, 2) + log(34, 78, 44, -9, 4) + log(28, 84, 44, 2, 6) + light(84, 9) + ''.join(stone(*one) for one in ((3, 12, 92, 18), (1, 88, 92, 18), (5, 27, 97, 17), (2, 73, 97, 17), (6, 50, 98, 16)))
+
 def snowball(cx, cy, r, colour, turn=0.3):
     """Pressed by hand: matt and lumpy, a soft shade at its lower right; its middle stays plain, a number lies on it."""
     key, shade = f's{next(keys)}', mix(colour, '#4f74b4', 0.4)
@@ -100,6 +108,8 @@ if __name__ == '__main__':
         out = ART / f'{name}.webp'
         picture.save(out, quality=86, method=6)
         print(out.name, out.stat().st_size)
+    ground = painted([('embers', embers())], PX)['embers']
+    ground.crop(ground.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()).save(ART / 'embers.webp', quality=86, method=6)
     for name, picture in painted([(name, pebble(colour)) for name, colour in PEBBLES.items()], 144).items():
         picture.save(ART.parent / 'kit' / f'{name}.webp', quality=86, method=6)
     for name, picture in painted([(f'snow-{step}', snowball(50, 50, 46, colour)) for step, colour in enumerate(SNOW)], 144).items():
