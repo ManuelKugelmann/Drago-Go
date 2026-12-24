@@ -223,7 +223,7 @@
 }
 
 /* a phone held sideways: the sign stands between the things, so the page is as high as the screen and the dragon stands on the hill */
-@media (max-height: 480px) {
+@media (max-height: 480px) and (orientation: landscape) {
     .start { --edge-top: max(8px, env(safe-area-inset-top)); --thing: 54px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
     .start-sky { padding-top: 0; }
     .start h1 { margin-top: 0; font-size: 12dvh; line-height: 1.1; }
@@ -240,6 +240,17 @@
 @media (max-height: 600px) { .start { --thing: 48px; --post: 18px; } }
 /* a phone whose writing is set large: the name of the game begins below the sign with the player */
 @media (max-width: 300px) {
+    .start { --thing: 42px; }
     .start-sky { padding-top: 58px; }
+    .start-player { padding-inline: 18px; font-size: 14px; }
     .start-thing span { padding: 1px 3px; font-size: 11px; }
+}
+/* and a short one of these: everything a little smaller; which version it is stands in "Über das Spiel" */
+@media (max-width: 300px) and (max-height: 520px) {
+    .start { gap: 3px; }
+    .start h1 { font-size: 30px; }
+    .start-claim { min-height: 2.4em; margin: 0; font-size: 14px; line-height: 1.2; }
+    .start-sign { width: 168px; }
+    .start-board { min-height: 48px; font-size: 18px; }
+    .start-build { display: none; }
 }
