@@ -44,7 +44,7 @@ test('wild dragons of a kind differ in colours and shape, the same dragon always
         for (const name of Object.keys(all)) assert.ok(many[name] / seeds.length > 0.6 * (1 - painted) / Object.keys(all).length, name);
     }
     const plain = seeds.filter((seed) => { const { horns, ...rest } = wildLook(seed, 'frostling') ?? {}; return (!horns || horns === 'buds') && !Object.keys(rest).length; }).length / seeds.length;
-    assert.ok(plain > 0.004 && plain < 0.024, 'about one in eighty has nothing but the head of its kind');
+    assert.ok(plain < 0.02, 'hardly one has nothing but the head of its kind');
     const horned = seeds.map((seed) => wildLook(seed, 'frostling')).filter((look) => look?.horns === 'big');
     assert.ok(Math.abs(horned.length / seeds.length - 0.25) < 0.05);
     assert.ok(horned.every((look) => look.shape !== 'longHorned'), 'large horns are not made longer still');
@@ -132,6 +132,11 @@ test('one wild dragon in four has another head, one that its kind can carry whol
         assert.ok(found.every((look) => look.shape !== 'longHorned'), id);
     }
     assert.ok(!grownFor('sandschnauz').includes('comb'), 'it has a ridge of its own');
+});
+
+test('one in four has narrow wings, whatever else it has, but none with small ones', () => {
+    const looks = SPECIES.flatMap(({ id }) => seeds.map((seed) => wildLook(seed, id))), others = looks.filter((look) => look?.wings !== 'small'), narrow = looks.filter((look) => look?.wingShape === 'narrow');
+    assert.ok(Math.abs(narrow.length / others.length - 0.25) < 0.04 && narrow.every((look) => look.wings !== 'small') && narrow.some((look) => look.wings === 'large'));
 });
 
 test('of those without another head 40 in 100 have horns like those of an animal, each kind of them, where they can grow', () => {

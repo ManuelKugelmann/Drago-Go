@@ -19,10 +19,8 @@ export const wingsOf = (look) => (Object.hasOwn(WINGS, look?.wings ?? '') ? WING
  */
 export const wingsAt = (grown, look, turned) => Math.min(turned ? MOST_TURNED : MOST, (turned ? (1 + grown) / 2 : grown) * wingsOf(look));
 
-const AS_PAINTED = { long: 1, wide: 1 };
-
-/** Its shape: how many times as long and as wide as painted. */
-export const wingShapeOf = (look) => (Object.hasOwn(WING_SHAPES, look?.wingShape ?? '') ? WING_SHAPES[look.wingShape] : AS_PAINTED);
+/** Its shape: how many times as long and as wide as painted; null: as painted. */
+export const wingShapeOf = (look) => (Object.hasOwn(WING_SHAPES, look?.wingShape ?? '') ? WING_SHAPES[look.wingShape] : null);
 
 /** The way from the root of a painted wing to its tip, for shaped(). -> [right, down], one long */
 export function axisOf(points, [rootX, rootY]) {
@@ -40,7 +38,7 @@ export function shaped([x, y], [rootX, rootY], [ax, ay], { long, wide }) {
 export const narrowedOf = (species) => (Object.hasOwn(NARROWED, species) ? NARROWED[species] : 1);
 
 /** Folded there is nothing to stretch along a wing: another shape is only as much larger or smaller as a whole. */
-export const foldedOf = ({ long, wide }) => Math.sqrt(long * wide);
+export const foldedOf = (shape) => (shape ? Math.sqrt(shape.long * shape.wide) : 1);
 
 /** -> places for swell() (body.js) in a picture of the sheet that is not drawn from the parts. known: its spots (data/dragonPoints.js), size: of wingsOf */
 export function wingPlaces(cell, known, size) {

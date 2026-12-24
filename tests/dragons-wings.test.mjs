@@ -15,10 +15,10 @@ test('without other wings nothing moves, an unknown name counts as none', () => 
 });
 
 test('a wing of another shape grows from the same root, is longer or shorter along its way to the tip and wider or narrower across it', () => {
-    for (const look of [undefined, null, {}, { wingShape: 'toString' }]) assert.deepEqual(wingShapeOf(look), { long: 1, wide: 1 });
+    for (const look of [undefined, null, {}, { wingShape: 'toString' }]) assert.equal(wingShapeOf(look), null);
     const root = [300, 200], points = [root, [180, 40], [250, 230], [200, 180]], axis = axisOf(points, root), from = ([x, y]) => [x - root[0], y - root[1]], along = (p) => from(p)[0] * axis[0] + from(p)[1] * axis[1], across = (p) => from(p)[1] * axis[0] - from(p)[0] * axis[1];
     assert.ok(Math.abs(Math.hypot(...axis) - 1) < 1e-9 && Math.abs(along([180, 40]) - 200) < 1e-9);
-    for (const shape of [...Object.values(WING_SHAPES), wingShapeOf(null)]) for (const point of points) {
+    for (const shape of Object.values(WING_SHAPES)) for (const point of points) {
         const there = shaped(point, root, axis, shape);
         assert.ok(Math.abs(along(there) - along(point) * shape.long) < 1e-9 && Math.abs(across(there) - across(point) * shape.wide) < 1e-9);
     }
@@ -28,6 +28,7 @@ test('narrow wings are flatter from the front and from behind, as wide as painte
     const { wide } = WING_SHAPES.narrow, tall = (flat) => { const [top, bottom] = [0.8, 0.5].map((y) => y + wingShift([0.45, y], 'front', 1, 1, flat)[1]); return top - bottom; };
     assert.ok(tall(wide) < 0.75 * tall(1) && tall(wide) > 0.5 * tall(1));
     for (const view of VIEWS) assert.equal(Math.abs(wingShift([0.45, 0.6], view, 1, 1, wide)[0]), 0);
+    assert.equal(foldedOf(null), 1);
     assert.ok(foldedOf(WING_SHAPES.narrow) < 1 && foldedOf(WING_SHAPES.narrow) > 0.8);
 });
 
