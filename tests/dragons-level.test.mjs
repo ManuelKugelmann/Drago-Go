@@ -50,7 +50,7 @@ test('nothing is folded: what is higher stays higher, what is further out stays 
 });
 
 test('every kind has its tail, and its nets show the whole picture', () => {
-    for (const { id } of SPECIES) {
+    for (const { id } of SPECIES.filter((kind) => !kind.painted)) {
         const [left, right, lean] = TAILS[id];
         assert.ok(left < 0 && right > 0 && right - left < 0.16 && Math.abs(lean) <= 0.4, id);
         const nets = levelNets(TAILS[id], HATS[id]);

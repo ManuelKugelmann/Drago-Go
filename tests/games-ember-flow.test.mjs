@@ -531,6 +531,28 @@ test('desert: the wind takes all fluff out of the air, and a cloud with it', () 
     assert.ok(inAir(round, [FLUFF]) > 3, 'then the grey sends fluff again');
 });
 
+test('sky: stars fall on the line of the lane that stood lowest, beside the river, and nothing flies for them', () => {
+    const plain = readied('sky', 25), starry = readied('sky', 25); // the two lanes without the river have long reached the sun
+    const before = lines(starry), low = before.indexOf(Math.min(...before));
+    assert.notEqual(low, 1, `the river holds the middle lane: ${before}`);
+    usePower(starry);
+    let most = 0;
+    for (let t = 0; t < EMBER_POWERS.sky.seconds - 0.05; t += STEP) {
+        run(plain, STEP);
+        run(starry, STEP);
+        assert.equal(starry.power.now, 'sky');
+        most = Math.max(most, inAir(starry, [EMBER]) - inAir(plain, [EMBER]));
+    }
+    assert.equal(starry.power.lane, low, 'it stays in the lane it chose');
+    assert.ok(most < 8, `the stars need no packets: ${most}`);
+    assert.ok(lines(starry)[low] > lines(plain)[low] + 0.08, `lane ${low}: ${lines(plain)[low]} without, ${lines(starry)[low]} with`);
+    assert.ok(Math.abs(lines(starry)[1] - lines(plain)[1]) < 0.05, `the river goes on where it was led: ${lines(plain)[1]} and ${lines(starry)[1]}`);
+    const other = 2 - low;
+    assert.ok(Math.abs(lines(starry)[other] - lines(plain)[other]) < 0.03, 'the third lane gets none');
+    run(starry, 0.2);
+    assert.equal(starry.power.now, null, 'and then it is over');
+});
+
 test('mountain: a rock before the sun – it wakes at once, no fluff lands on it, no line stands low', () => {
     const round = readied('mountain', 25); // the two lanes without the river have long reached the sun
     assert.ok(lines(round)[0] < 0.02 && round.tired > 0.2, `${lines(round)}, tired ${round.tired}`);

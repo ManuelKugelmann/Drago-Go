@@ -7,7 +7,7 @@ from PIL import Image
 
 ART = Path(__file__).parent.parent / "public" / "art"
 SIZE = 144
-THINGS = {"ice": "adventure/snow-fir", "desert": "encounter/cactus", "forest": "sprites/tree-oak", "water": "encounter/reeds", "fire": "encounter/rock-fire", "mountain": "encounter/rock"}
+THINGS = {"ice": "adventure/snow-fir", "desert": "encounter/cactus", "forest": "sprites/tree-oak", "water": "encounter/reeds", "fire": "encounter/rock-fire", "mountain": "encounter/rock", "sky": "encounter/cloud-wide"}
 
 (ART / "book").mkdir(exist_ok=True)
 for category, source in THINGS.items():

@@ -33,6 +33,7 @@ export const STREAK_MOST = 3; // … counted up to this many
 //   forest   – tendrils hold the fluff of the lane the river is in
 //   desert   – a wind blows away all fluff that is in the air, and what comes after it for a moment
 //   mountain – a rock before the sun: no fluff lands on it, and no line stands lower than `least`
+//   sky      – stars fall on the line of the lane that stood lowest when it began: `rate` times the river, in `drops` a second
 // The strengths are small on purpose and measured against each other (tests/games-ember-flow.test.mjs): a child that
 // guesses and taps the power wins as seldom as before, and a child that knows is asked nearly as many tasks.
 export const POWER_NEEDS = 3;
@@ -43,10 +44,11 @@ export const EMBER_POWERS = {
     forest: { seconds: 3 },
     desert: { seconds: 1 },
     mountain: { seconds: 5, least: 0.25 },
+    sky: { seconds: 3, rate: 2, drops: 24 },
 };
 
 // The shape of a spark by the dragon's category (drawn in src/games/ember/sprites.js).
-export const SPARK_SHAPES = { ice: 'crystal', desert: 'star', forest: 'leaf', water: 'drop', fire: 'flame', mountain: 'gem' };
+export const SPARK_SHAPES = { ice: 'crystal', desert: 'star', forest: 'leaf', water: 'drop', fire: 'flame', mountain: 'gem', sky: 'twinkle' };
 
 export const EMBER_TEXT = {
     start: 'Zieh den Funkenfluss mit dem Finger! Er macht das Grau wieder bunt.',
@@ -69,6 +71,7 @@ export const EMBER_TEXT = {
         forest: 'Rankengriff! Hier halten Ranken die Flusen fest.',
         desert: 'Wüstenwind! Er pustet alle Flusen weg.',
         mountain: 'Felsenschild! Die Sonne bleibt eine Weile munter.',
+        sky: 'Sternenregen! Sterne fallen in die Bahn, die Hilfe braucht.',
     },
     cloud: 'Eine Flusenwolke! Lenk die Funken drauf!',
     caught: 'Puff! Aus Flusen wird Licht!',

@@ -197,6 +197,11 @@ const DRAW = {
             const leaf = (x, y, r) => ellipse(ctx, px + T * x, py + T * y, T * r, T * r * 0.8, '#3f7a47');
             if (done) { leaf(0.12, 0.6, 0.14); leaf(0.88, 0.6, 0.14); }
             else { shadow(ctx, px, py, T, 0.44); leaf(0.3, 0.55, 0.26); leaf(0.68, 0.5, 0.28); leaf(0.5, 0.36, 0.24); ellipse(ctx, px + T * 0.44, py + T * 0.34, T * 0.1, T * 0.07, '#6fae5c'); }
+        } else if (needs === 'sky') { // a gap in the ground with a rim of stone; afterwards a cloud lies over it
+            ellipse(ctx, cx, py + T * 0.54, T * 0.46, T * 0.34, STONE);
+            ellipse(ctx, cx, py + T * 0.56, T * 0.36, T * 0.24, '#33405c');
+            ellipse(ctx, cx, py + T * 0.62, T * 0.26, T * 0.13, '#5c7396');
+            if (done) for (const [x, y, r] of [[0.3, 0.56, 0.2], [0.5, 0.48, 0.25], [0.7, 0.56, 0.2], [0.5, 0.62, 0.3]]) ellipse(ctx, px + T * x, py + T * y, T * r, T * r * 0.7, x === 0.5 && y > 0.6 ? '#dfe3ea' : '#f1f2f4');
         } else if (needs === 'desert') {
             if (done) ellipse(ctx, cx, py + T * 0.74, T * 0.36, T * 0.1, '#d9bd84');
             else { shadow(ctx, px, py, T, 0.46); ellipse(ctx, cx, py + T * 0.62, T * 0.44, T * 0.28, '#d9bd84'); ellipse(ctx, cx - T * 0.08, py + T * 0.52, T * 0.26, T * 0.14, '#ecd9a0'); ellipse(ctx, px + T * 0.7, py + T * 0.7, T * 0.08, T * 0.06, STONE); }

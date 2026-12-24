@@ -3,11 +3,13 @@ import { test } from 'node:test';
 import { BOXES } from '../src/data/dragonArt.js';
 import { DRESSING } from '../src/data/dragonDressing.js';
 import { ELEMENTS, STYLES } from '../src/data/dragonElements.js';
+import { GROWN, MISSING } from '../src/data/dragonHeads.js';
 import { MARKS } from '../src/data/dragonMarks.js';
 import { SPECIES } from '../src/data/dragons.js';
 import { SHAPES } from '../src/data/dragonShapes.js';
 import { HORNS, hornsFor, thingsFor, WINGS } from '../src/data/dragonWears.js';
 import { asPainted, lookOf, paintingOf } from '../src/dragons/kinds.js';
+import { baseFor } from '../src/dragons/painted/heads/place.js';
 import { wornBy } from '../src/dragons/painted/worn.js';
 
 const kinds = new Map([['gewitterchen', { id: 'gewitterchen', painted: 'funkenfloh', look: { element: 'lightning', horns: 'big' } }]]);
@@ -48,8 +50,8 @@ test('every kind that uses another painting names one that exists, and a look th
         assert.ok(Object.hasOwn(BOXES, painted) && !Object.hasOwn(BOXES, id), id);
         const { element, style, shape, horns, wings, marks, wears = [], ...rest } = look;
         assert.deepEqual(rest, {}, id);
-        for (const [name, all] of [[element, ELEMENTS], [style, STYLES], [shape, SHAPES], [horns, HORNS], [wings, WINGS], [marks, MARKS]]) assert.ok(name === undefined || Object.hasOwn(all, name), `${id} ${name}`);
-        assert.ok(!horns || hornsFor(painted).includes(horns), `${id} ${horns}`);
+        for (const [name, all] of [[element, ELEMENTS], [style, STYLES], [shape, SHAPES], [horns, { ...HORNS, ...GROWN }], [wings, WINGS], [marks, MARKS]]) assert.ok(name === undefined || Object.hasOwn(all, name), `${id} ${name}`);
+        assert.ok(!horns || hornsFor(painted).includes(horns) || (GROWN[horns]?.own && baseFor(painted) && !MISSING[painted]?.some((part) => GROWN[horns][part])), `${id} ${horns}`);
         for (const thing of [wears].flat()) assert.ok(Object.hasOwn(DRESSING, thing) && (DRESSING[thing].drawn ? DRESSING[thing].of === painted : thingsFor(painted, { horns }).includes(thing)), `${id} ${thing}`);
     }
 });

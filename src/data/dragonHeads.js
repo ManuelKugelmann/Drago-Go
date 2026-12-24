@@ -1,6 +1,6 @@
 /**
  * What can grow there instead of the horns a dragon was painted with (dragon.look.horns). pair, one: horns in the sockets near and far, and brow: { grain: ringed | faceted | grooved (heads/horn.js),
- * long, wide, bend, blunt, barrel, skinned, tines, ahead: what is different from the front and from behind, out: so much nearer to the line }; shield, cap, fringe: true. base: the head a kind starts from, not one of the sets that come up by chance. full: as large and as strongly coloured as it says, on the young too.
+ * long, wide, bend, blunt, barrel, skinned, tines, ahead: what is different from the front and from behind, out: so much nearer to the line }; shield, cap, fringe: true. base: the head a kind starts from, not one of the sets that come up by chance. own: a kind has it always, no other gets it. full: as large and as strongly coloured as it says, on the young too.
  */
 export const GROWN = {
     buds: { base: true, pair: { grain: 'grooved', long: 0.17, wide: 0.17, bend: 6, blunt: 0.4, skinned: 0.12 } },
@@ -15,6 +15,11 @@ export const GROWN = {
     ibex: { animal: true, pair: { grain: 'ringed', long: 1.05, wide: 0.3, bend: 82, turn: -6, skinned: 0.07, ahead: { long: 0.85, wide: 0.28, bend: 60, turn: 4 } } },
     antelope: { animal: true, pair: { grain: 'ringed', long: 1.05, wide: 0.17, bend: 22, turn: 8, skinned: 0.09, ahead: { long: 0.95, wide: 0.17, bend: -18, turn: 14 } } },
     bull: { animal: true, pair: { grain: 'grooved', long: 0.72, wide: 0.24, bend: -95, turn: 46, skinned: 0.1, ahead: { long: 0.72, wide: 0.24, bend: -100, turn: 52 } } },
+    // only for the kinds made of an element: branching like lightning, curved like a sickle, crystals in a row, a frill
+    storm: { own: true, pair: { grain: 'faceted', long: 0.56, wide: 0.17, bend: -30, tines: [{ t: 0.3, turn: -58, long: 0.44, wide: 0.8, bend: 44 }, { t: 0.58, turn: 52, long: 0.42, wide: 0.8, bend: -40 }] } },
+    moon: { own: true, pair: { grain: 'grooved', long: 0.74, wide: 0.24, bend: 118, turn: -44, barrel: 1, ahead: { bend: -112, turn: 48 } } },
+    stars: { own: true, pair: { grain: 'faceted', long: 0.36, wide: 0.2, bend: 0 }, one: { grain: 'faceted', long: 0.52, wide: 0.24, bend: 0 } },
+    rainbow: { own: true, one: { grain: 'ringed', long: 0.26, wide: 0.16, bend: 18 }, shield: true },
 };
 
 /** Heads with a mane, moss, leaves, a sun, stones, a flower or a ridge of their own on them, and those whose back has its own colour: for these parts they have no sockets. What would grow there is left out, the rest of it grows. */

@@ -5,7 +5,7 @@ import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
 import { load, update } from '../storage/storage.js';
 import { distanceMeters } from './geo.js';
-import { BUSH_REST_MS, berriesAt, placesAround } from './places.js';
+import { BUSH_REST_MS, berriesAt, placesAround, towerKind } from './places.js';
 import { isTag } from './tag.js';
 
 /** So long new places are looked up in one go, the nearest first; the others follow a moment later, so nothing on the map stops for them. */
@@ -17,12 +17,12 @@ const STEPS_M = 12;
  * view: the drawn map (view/solid.js). reach(): metres, asked every time because it grows with the speed. onFood(count, { from, gained }): called with the new number of berries; from: the bush they are from, gained: how many.
  * standAt(lat, lon): where a thing of this place stands, { lat, lon }; null while the map there is not known, false for nowhere.
  * walkTo(place, event): sets off to a place out of reach where the child walks by tapping, else false.
- * tag(key): the tag a place is remembered by (never its coordinates). toast(text): shows a short message. -> { refresh(me, news): shows the places around me, returns the lures; news: there is a new piece of the map }
+ * tag(key): the tag a place is remembered by (never its coordinates). toast(text): shows a short message. -> { refresh(me, news): shows the places around me, returns what attracts dragons; news: there is a new piece of the map }
  */
 export async function createPlaceMarkers(view, { viewRadius, standAt, reach, walkTo, tag, tagBefore = null, onFood, toast }) {
     /** Place key -> { place: with the spot it stands on, stood: null when there is no room for it } */
     const shown = new Map();
-    let places = [];
+    let places = [], towers = [];
     let me = null;
     // Bushes picked a moment ago: tag -> time they have berries again. Pruned; old entries with a plain key go.
     const fresh = (all, now) => Object.fromEntries(Object.entries(all).filter(([key, until]) => isTag(key) && until > now));
@@ -113,7 +113,7 @@ export async function createPlaceMarkers(view, { viewRadius, standAt, reach, wal
         }
         paint();
     }
-    const lures = () => places.filter((p) => p.kind === 'lure');
+    const lures = () => [...places.filter((p) => p.kind === 'lure'), ...towers];
     const markers = {
         refresh(position, news = false) {
             me = position;
@@ -125,6 +125,7 @@ export async function createPlaceMarkers(view, { viewRadius, standAt, reach, wal
             const pois = view.pois();
             if (pois) {
                 places = placesAround(pois, me, viewRadius);
+                towers = placesAround(pois, me, viewRadius, towerKind);
                 from = me;
             }
             const live = new Set(places.map((p) => p.key));

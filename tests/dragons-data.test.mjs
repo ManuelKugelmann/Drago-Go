@@ -46,11 +46,12 @@ test('pickSpecies stays inside the category and reaches each of its species', ()
   }
 });
 
-test('pickSpecies without a known category can return every species', () => {
+test('pickSpecies without a known category can return every species but those with rules of their own', () => {
   for (const category of [undefined, null, 'moon']) {
     const found = new Set();
     for (let i = 0; i <= 1000; i++) found.add(pickSpecies(i / 1000, category).id);
-    assert.equal(found.size, SPECIES.length);
+    assert.equal(found.size, SPECIES.filter((species) => !CATEGORIES[species.category].apart).length);
+    assert.ok(!found.has('skymoon'));
   }
 });
 

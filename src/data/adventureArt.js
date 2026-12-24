@@ -58,6 +58,7 @@ export const THING_ART = {
         fire: { closed: 'adventure/spot-ice-block' },
         forest: { closed: 'adventure/spot-leaf-tangle' },
         desert: { closed: 'adventure/spot-sand-heap' },
+        sky: { open: 'adventure/spot-gap-done', closed: 'adventure/spot-gap' },
     },
     themes: {
         cave: {

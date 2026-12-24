@@ -32,6 +32,10 @@ const SHAPES = {
         path(ctx, Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 0.16 : 0.38, a = (i * TAU) / 10; return [Math.sin(a) * r, -Math.cos(a) * r]; }));
         ctx.fill();
     },
+    twinkle(ctx) { // a star with four rays, the upright ones longer
+        path(ctx, Array.from({ length: 8 }, (_, i) => { const r = i % 2 ? 0.1 : i % 4 ? 0.26 : 0.4, a = (i * TAU) / 8; return [Math.sin(a) * r, -Math.cos(a) * r]; }));
+        ctx.fill();
+    },
     leaf(ctx) {
         ctx.beginPath();
         ctx.moveTo(0, -0.38);

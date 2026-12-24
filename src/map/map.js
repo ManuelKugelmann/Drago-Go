@@ -1,6 +1,6 @@
 // The map screen: shows where the player is, lets dragons appear around them, and starts an
 // encounter when a nearby dragon is tapped.
-import { pickSpecies } from '../data/dragons.js';
+import { SPECIES, pickSpecies } from '../data/dragons.js';
 import { dragonImage, dragonStripSteps, natureOf } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { createCamp } from './camp.js';
@@ -31,11 +31,12 @@ import { loadThings } from '../base/painted.js';
 import { distanceMeters, offset, towards } from './geo.js';
 import { awayNow, cameBack } from '../care/exploring.js';
 import { exploreLine } from '../data/explore.js';
-import { startLife } from './life.js';
+import { daytime, startLife } from './life.js';
 import { TEST_START, watchLocation } from './location.js';
 import { createPlaceMarkers } from './placeMarkers.js';
 import { STEPS, watchPictures } from './quality.js';
 import { spawnsAtLure } from './places.js';
+import { skyDragon } from './sky.js';
 import { spawnsAround } from './spawn.js';
 import { needLine, needing } from './needs.js';
 import { isTag, mixSeed, saltFor, tagOf } from './tag.js';
@@ -133,7 +134,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     let view = null;
     let me = null;
     // the child is somewhere else: which weather is there? (watch-weather.js, as soon as there is a map)
-    let tellWeather = () => {};
+    let tellWeather = () => {}, skyNow = FAIR; // the weather over the map
     /** A dragon or a bush can be reached from this distance. Generous on foot (dragons also land on roads and
      *  water) and wider the faster the child travels – see reach.js. The speed only lives in memory. */
     let reach = REACH_WALK_M;
@@ -144,7 +145,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     let calm = false, settling = 0;
     /** Berry bushes and meeting points; set once the map has loaded. */
     let placeMarkers = null;
-    /** Meeting points around the player: each attracts a few extra dragons. */
+    /** Meeting points and towers around the player: each attracts a few extra dragons. */
     let lures = [];
     let toastTimer = 0;
     // The toast lives on the page, not in the map: goals are mostly finished inside the base, a game or a
@@ -154,7 +155,6 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     /** Spawn id -> species id, so a dragon keeps its kind for the whole session. */
     const resolved = new Map();
     /** Spawn id -> { dragon, stood, element } for dragons on the map. */
-    let skyNow = FAIR; // the weather over the map
     const outside = () => ({ time: $('.map-screen').dataset.daytime, weather: skyNow });
     const shown = new Map(), THROWN_NEAR = 26, SMELLS_IT = 2; // px beside a dragon where a berry still reaches it; it comes from so many times as far as the child reaches
     let foodShown = null;
@@ -316,7 +316,9 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         const spot = standingPlace(view, spawn.lat, spawn.lon);
         // Without a map (no network) the dragons still come; their place cannot be checked then.
         if (spot === null) return mapMissing ? { species: pickSpecies(spawn.roll, undefined), lat: spawn.lat, lon: spawn.lon } : null;
-        const species = pickSpecies(spawn.roll, followsTerrain(spawn.seed) ? categoryFromTerrain(spot.under) : undefined);
+        const kind = followsTerrain(spawn.seed) ? categoryFromTerrain(spot.under) : null;
+        const sky = skyDragon(spawn, { time: daytime(new Date().getHours()), weather: skyNow, free: !kind, rise: view.rise(spawn.lat, spawn.lon) });
+        const species = sky ? SPECIES.find(({ id }) => id === sky) : pickSpecies(spawn.roll, kind);
         const home = spot.lat === undefined ? false : { species, lat: spot.lat, lon: spot.lon };
         resolved.set(spawn.id, home);
         return home;

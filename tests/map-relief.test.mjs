@@ -240,3 +240,15 @@ test('the lowest and the highest place of a square hold for every point in it', 
     relief.share = 0.5;
     assert.deepEqual(relief.range(0, 0, 320), [low / 2, high / 2], 'while the land rises');
 });
+
+test('relief: a hill lies above the land around it, a slope and a plain do not, also while the land is still rising', () => {
+    const relief = createRelief(), land = (height) => relief.take({ col: -64, row: -64, heights: Float32Array.from({ length: NET_SIDE ** 2 }, (_, i) => height(((i % NET_SIDE) - 64) * NET_M, (Math.floor(i / NET_SIDE) - 64) * NET_M)) });
+    assert.equal(relief.rise(0, 0), 0);
+    land((x, y) => 40 * Math.exp(-(x * x + y * y) / 150 ** 2));
+    assert.ok(relief.rise(0, 0) > 35);
+    relief.share = 0;
+    assert.ok(relief.rise(0, 0) > 35);
+    assert.ok(relief.rise(300, 0) < 0);
+    land((x) => x * 0.3 + 100);
+    assert.ok(Math.abs(relief.rise(200, 100)) < 1);
+});

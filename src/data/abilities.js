@@ -11,5 +11,6 @@ export const ABILITIES = {
     water: { can: 'Wasserdrachen finden den Weg durchs Wasser.', ground: 'river', who: 'ein Wasserdrache', see: 'Hier ist das Wasser flach, aber es fließt schnell.', use: '{name} schwimmt voraus und zeigt dir den Weg!', done: 'Hier kommst du durch das Wasser.' },
     forest: { can: 'Walddrachen lassen Dornen zur Seite rollen.', ground: 'grass', who: 'ein Walddrache', see: 'Dichte Dornen stehen im Weg.', use: '{name} summt leise. Die Dornen rollen sich zur Seite!', done: 'Die Dornen haben Platz gemacht.' },
     desert: { can: 'Wüstendrachen graben sich durch Sand.', ground: 'grass', who: 'ein Wüstendrache', see: 'Ein großer Haufen Sand liegt im Weg.', use: '{name} buddelt schnell einen Gang hindurch!', done: 'Der Gang ist frei.' },
+    sky: { can: 'Himmelsdrachen fliegen über jede Lücke.', ground: 'grass', who: 'ein Himmelsdrache', see: 'Hier ist eine tiefe Lücke im Boden.', use: '{name} fliegt hinüber. Eine Wolke bleibt als Brücke liegen!', done: 'Eine weiche Wolke liegt als Brücke über der Lücke.' },
     mountain: { can: 'Bergdrachen schieben schwere Felsen weg.', ground: 'grass', who: 'ein Bergdrache', see: 'Ein schwerer Felsen liegt im Weg.', use: '{name} drückt fest dagegen. Der Felsen rollt zur Seite!', done: 'Der Felsen liegt jetzt neben dem Weg.' },
 };

@@ -2,7 +2,7 @@
 the flag of a finished place (place-flag.webp), the cloud over one not reached yet (place-cloud.webp) and the glitter of its crystal (place-sparkle.webp).
 
 Put together from our own pictures (stones, trees, ice, crystals, grounds) and shapes filled with their paint.
-Run by hand: python scripts/draw-places.py [name …]
+Run by hand: python scripts/draw-places.py [name …]; `sky` needs the pictures of draw-cloudplace.py and draw-clouds.py
 """
 import math
 import random
@@ -238,6 +238,19 @@ def summit():
     return out
 
 
+def sky():
+    """A small island of cloud with a tree that carries stars, under a rainbow."""
+    out = new()
+    for k, colour in enumerate(((244, 118, 112), (250, 178, 96), (250, 226, 120), (132, 212, 146), (112, 178, 244), (176, 142, 232))):
+        line(out, [(196 + (150 - k * 9) * math.cos(a), 300 + (236 - k * 9) * math.sin(a)) for a in (math.pi * (1 + n / 40) for n in range(41))], 10, colour, 215)
+    stand(out, cut('encounter/cloud-high'), 292, 340, wide=132, flip=True)
+    stand(out, cut('encounter/cloud-high'), 62, 338, wide=112)
+    stand(out, cut('adventure/sky-tree'), 162, 318, tall=228)
+    stand(out, cut('encounter/cloud-wide'), 182, FOOT + 6, wide=340, tall=128)
+    stand(out, cut('adventure/sky-bush'), 270, FOOT - 26, wide=100)
+    return out
+
+
 def flag():
     """A small red flag on a wooden pole; its foot in the middle of the lower edge."""
     out = new()
@@ -274,7 +287,7 @@ def cloud():
     return out
 
 
-PLACES = {'island': island, 'sea': lambda: cave('sea'), 'cavern': lambda: cave('cavern'), 'crystal': lambda: cave('crystal'), 'forest': forest, 'snow': snow, 'desert': desert, 'summit': summit, 'flag': flag, 'cloud': cloud, 'sparkle': sparkle}
+PLACES = {'island': island, 'sea': lambda: cave('sea'), 'cavern': lambda: cave('cavern'), 'crystal': lambda: cave('crystal'), 'forest': forest, 'snow': snow, 'desert': desert, 'summit': summit, 'sky': sky, 'flag': flag, 'cloud': cloud, 'sparkle': sparkle}
 
 
 def main():

@@ -15,6 +15,8 @@ export const THEMES = {
         look: { far: 'encounter-fire', ground: 'adventure/ground-cave-wall', back: 'adventure/ground-cave-floor', cap: ['#e88a5a', '#c47c74'], plants: ['sprites/tree-blossom', 'sprites/grass-tall', 'sprites/grass-seed'], rock: 'sprites/rock' } },
     mountain: { sky: ['#7d9cc4', '#eef0ea'], sun: '#fffdf0', ridges: ['#c9cdd3', '#a9b0ba', '#8a93a1'], front: ['#f4f1ea', '#c8beb0'], back: ['#ddd6ca', '#aba090'], ink: '#3b3a3f', inkBack: '#7d7a80',
         look: { far: 'encounter-mountain', ground: 'adventure/ground-forest-floor', back: 'adventure/ground-cave-low', cap: ['#b9dc78', '#a9c68c'], plants: ['sprites/tree-fir', 'sprites/tree-spruce', 'sprites/bush-flower', 'sprites/tree-fir'], rock: 'sprites/rock' } },
+    sky: { sky: ['#5b93dc', '#fbe2d6'], sun: '#fffbe6', ridges: ['#e9dcf0', '#d3d6f2', '#b9c6ee'], front: ['#ffffff', '#d9def7'], back: ['#ece8fb', '#c3cbef'], ink: '#3d4580', inkBack: '#7f88c0',
+        look: { far: 'encounter-sky', ground: 'adventure/ground-snow-floor', back: 'adventure/ground-snow-low', cap: ['#ffffff', '#f4ecfb'], plants: ['encounter/cloud-high', 'sprites/tree-blossom', 'encounter/cloud-wide', 'encounter/cloud-high'], rock: 'adventure/snow-rock' } },
 };
 
 export const themeFor = (category) => THEMES[category] ?? THEMES.forest;

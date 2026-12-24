@@ -51,6 +51,13 @@ export const RACE_LANDS = {
         edge: ['#5c3a3c', '#f0b272'], blade: ['#a5552f', '#f0a04c'], dots: ['#ffd27a', '#ff9d4d', '#8a5a4c'], bands: 0.07,
         plants: [[`${ADVENTURE}boulder`, 2.6, 3], [`${SPRITES}bush`, 2.3, 2, 'autumn'], grass, rock, [`${SPRITES}tree-linden`, 5.6, 2, 'autumn']], far: [[`${SPRITES}tree-oak`, 7.5, 3, 'autumn'], [`${SPRITES}tree-linden`, 7, 2, 'autumn'], [`${ADVENTURE}boulder`, 4.6, 2]], row: [`${ADVENTURE}boulder`, 1.7],
     },
+    sky: {
+        sky: ['#4f86d6', '#a9cdf2', '#fbdfd4'], sun: '#fffbe6', haze: '#f3e6f2',
+        ridges: [['woods', '#efd9ea'], ['woods', '#dcd9f3'], ['woods', '#c9d5f4']],
+        ground: { art: `${ADVENTURE}ground-snow-floor`, color: '#f3f4ff', wash: 'rgb(232 228 252 / 0.5)' }, way: { art: `${ADVENTURE}ground-snow-low`, color: '#f6d3e2', wash: 'rgb(250 196 222 / 0.55)' },
+        edge: ['#a79fdc', '#ffffff'], blade: ['#cfd6f6', '#ffffff'], dots: ['#ffffff', '#ffe27a', '#f7bcd8', '#a9d3f7'], bands: 0.05,
+        plants: [['encounter/cloud-high', 2.8, 3], ['encounter/cloud-wide', 3, 3], [`${ADVENTURE}cave-crystal-violet`, 2.2, 1]], far: [['encounter/cloud-high', 7, 4], ['encounter/cloud-wide', 7, 4], [`${SPRITES}tree-blossom`, 6, 1]], row: ['encounter/cloud-wide', 2.2],
+    },
 };
 
 /** The three lanes, left to right: colour of the arch, of its ribbon, and the dark of both. */

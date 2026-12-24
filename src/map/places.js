@@ -1,6 +1,8 @@
 // Places of the real map that matter in the game. Pure.
 // - Meeting points (bus stops, stations, playgrounds) attract extra dragons.
+// - Towers attract dragons of the sky.
 // - Other points of interest are berry bushes: the child picks up food for the dragons there.
+import { TOWERS } from '../data/skyDragons.js';
 import { distanceMeters, offset } from './geo.js';
 import { DURATION_MS, hash } from './spawn.js';
 
@@ -8,7 +10,7 @@ const LURE_CLASSES = new Set(['bus', 'railway', 'playground']);
 const LURE_SUBCLASSES = new Set(['bus_stop', 'bus_station', 'tram_stop', 'station', 'halt', 'subway', 'playground']);
 
 /** Places of one kind closer together than this are merged into one, so the map does not fill up. */
-export const PLACE_GRID_M = { bush: 160, lure: 90 };
+export const PLACE_GRID_M = { bush: 160, lure: 90, tower: 200 };
 /** A berry bush can be picked again after this long. */
 export const BUSH_REST_MS = 5 * 60 * 1000;
 
@@ -17,20 +19,24 @@ export function placeKind(poi) {
     return LURE_CLASSES.has(poi.class) || LURE_SUBCLASSES.has(poi.subclass) ? 'lure' : 'bush';
 }
 
+/** 'tower' for a church, a castle or a viewpoint, null for the rest. A church is a bush as well. */
+export const towerKind = (poi) => (TOWERS.includes(poi.class) || TOWERS.includes(poi.subclass) ? 'tower' : null);
+
 const quant = (degrees) => Math.round(degrees * 1e5);
 
 /**
  * pois: [{ lat, lon, class, subclass, rank }] from the map (duplicates allowed).
  * -> [{ key, kind, lat, lon, distance }] within radius of center, at most one of each kind per grid cell
- * (the most important one), nearest first.
+ * (the most important one), nearest first. kindOf: placeKind or towerKind.
  */
-export function placesAround(pois, center, radius) {
+export function placesAround(pois, center, radius, kindOf = placeKind) {
     const shrink = Math.cos(((Math.floor(center.lat) + 0.5) * Math.PI) / 180);
     const best = new Map();
     for (const poi of pois) {
         const distance = distanceMeters(center, poi);
         if (!(distance <= radius)) continue;
-        const kind = placeKind(poi);
+        const kind = kindOf(poi);
+        if (!kind) continue;
         const cellLat = PLACE_GRID_M[kind] / 111_320;
         const cell = `${kind}:${Math.floor(poi.lat / cellLat)}:${Math.floor(poi.lon / (cellLat / shrink))}`;
         const key = `${kind}:${quant(poi.lat)}:${quant(poi.lon)}`;
@@ -53,7 +59,7 @@ function randomFrom(seed) {
 }
 
 /**
- * The extra dragons a meeting point attracts at time now (ms): 0 to 2, a few steps away from it.
+ * The extra dragons a meeting point attracts at time now (ms): 0 to 2, a few steps away from it; a tower one at most.
  * Same shape as the spawns of spawn.js; deterministic for place and time slot.
  */
 export function spawnsAtLure(lure, now, worldSeed = 0) {
@@ -62,12 +68,13 @@ export function spawnsAtLure(lure, now, worldSeed = 0) {
     const slot = Math.floor((now + shift) / DURATION_MS);
     const rnd = randomFrom(hash(a, b, slot, worldSeed, 12));
     const r = rnd();
-    const count = r < 0.4 ? 0 : r < 0.88 ? 1 : 2;
+    const tower = lure.kind === 'tower', count = r < 0.4 ? 0 : r < 0.88 || tower ? 1 : 2;
     const spawns = [];
     for (let i = 0; i < count; i++) {
         const point = offset(lure, 12 + rnd() * 33, rnd() * 360);
         spawns.push({
-            id: `L-${a}-${b}-${slot}-${i}`,
+            id: `${tower ? 'T' : 'L'}-${a}-${b}-${slot}-${i}`,
+            ...(tower && { tower }),
             lat: point.lat,
             lon: point.lon,
             seed: hash(a, b, slot, worldSeed, 13 + i),

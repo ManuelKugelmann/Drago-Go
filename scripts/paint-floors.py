@@ -53,6 +53,9 @@ FLOORS = {
     'desert-low': lambda: floor(19, ['7fae4c', '92bd56', 'a6ca63', 'bcd676'], 54, over='meadow', share=0.8),
     'desert-wall': lambda: dyed('cave-wall', ['7a3d2a', 'a65a38', 'c97a49', 'e09a62', 'f0b97e']),
     'desert-water': lambda: dyed('island-water', ['2596a4', '35aeb6', '52c3c4', 'a5e8de']),
+    'sky-floor': lambda: floor(23, ['dcd8f4', 'ebe8fb', 'f7f4fe', 'ffffff'], 66, 1.5),
+    'sky-low': lambda: floor(29, ['efc3da', 'f6d3e3', 'fbe3ea', 'fff2ee'], 60, 2.0),
+    'sky-water': lambda: floor(31, ['6ea6e6', '83b6ee', '9ac7f4', 'b8dafa'], 96, 2.6),
     'cave-floor': lambda: floor(13, ['666a8c', '75769a', '8583a6', '9791b1'], 64, 1.6, 'gravel', 0.6),
 }
 
