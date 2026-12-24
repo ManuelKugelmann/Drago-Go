@@ -1,4 +1,4 @@
-import { setArt } from './art.js';
+import { artPath, setArt } from './art.js';
 import { guardBack } from './back.js';
 import { markCovered } from './covered.js';
 import { HILLS } from './data/hills.js';
@@ -7,13 +7,13 @@ import { emit, on } from './events.js';
 import { holdDetail } from './fidelity.js';
 import { greeter } from './greeter.js';
 import { makeLasting } from './storage/lasting.js';
-import './storage/players.css';
 import { getPlayers, sayTo } from './storage/players.js';
 import { currentName } from './storage/players-value.js';
 import { daytime } from './map/life.js';
 import { startQuests } from './quests/watch.js';
 import { startKit } from './kit/kit.js';
 import { setSound, soundOn, startSound } from './sound.js';
+import './start/start.css';
 import { watchUpdates } from './update.js';
 
 /** The map is open: from here on everything needed is loaded (see map.js). */
@@ -42,26 +42,25 @@ if (['0', '1', '2', '3'].includes(step)) holdDetail(Number(step));
 // ?games: all mini-games and adventure places on one page, ?dragons: all dragons (for developing), without a map.
 const page = ['games', 'dragons'].find((name) => new URLSearchParams(location.search).has(name));
 
+// What is tapped at the lower edge stands there as a thing, with its name on a small sign; without its picture the sign is left.
+const thing = (id, picture, name, more = '') => `<button type="button" id="${id}" class="start-thing" ${more}><img src="${artPath(picture)}" alt=""><span>${name}</span></button>`;
+
 app.innerHTML = `
     <div class="start moves">
-        <button type="button" id="player" class="secondary start-player"></button>
+        <button type="button" id="player" class="start-player"></button>
         <div class="start-sky">
             <h1>Drago-Go</h1>
             <p class="start-claim">Drachen finden. Aufgaben lösen. Drachen pflegen.</p>
             <div class="start-dragon" aria-hidden="true"><span class="start-emoji">🐉</span></div>
         </div>
-        <button type="button" id="go">Los geht’s!</button>
-        <div class="start-low">
-            <div class="start-more" data-waits>
-                <button type="button" id="grade" class="secondary" hidden>Meine Klasse ändern</button>
-                <button type="button" id="sound" class="secondary" aria-pressed="true">Töne: an</button>
-            </div>
-            <div class="start-more">
-                <button type="button" id="install" class="secondary" hidden>App installieren</button>
-                <button type="button" id="games" class="secondary" hidden>Alle Spiele (Test)</button>
-            </div>
-            <button type="button" id="about" class="start-about">Über das Spiel</button>
+        <button type="button" id="go" class="start-sign"><span class="start-board">Los geht’s!</span></button>
+        <div class="start-low" data-waits>
+            ${thing('grade', 'school/bag-front', 'Meine Klasse', 'hidden')}
+            ${thing('sound', 'things/bell', 'Töne an', 'aria-pressed="true"')}
+            ${thing('about', 'things/tale', 'Über das Spiel')}
+            ${thing('install', 'things/parcel', 'Installieren', 'hidden')}
         </div>
+        <button type="button" id="games" class="secondary" hidden>Alle Spiele (Test)</button>
         <p class="start-build">Version ${__VERSION__} · Stand ${__BUILD__}</p>
     </div>
 `;
@@ -71,6 +70,8 @@ const painted = HILLS[daytime(new Date().getHours())];
 let hill = null;
 setArt(app.querySelector('.start'), painted.art);
 app.querySelector('.start').style.setProperty('--top', painted.top);
+app.querySelector('.start').style.setProperty('--light', painted.light);
+app.querySelectorAll('.start-thing img').forEach((picture) => { picture.onerror = () => picture.remove(); });
 
 // A live dragon greets the child (greeter.js). The emoji stays if it cannot be drawn.
 Promise.all([import('./dragons/canvas.js'), greeter(), import('./map/needs.js')]).then(([{ mountDragon }, { dragon, growth, mood, own, needs }, { needLine }]) => {
@@ -85,18 +86,27 @@ Promise.all([import('./dragons/canvas.js'), greeter(), import('./map/needs.js')]
     stage.addEventListener('click', () => live.action('happy'));
     setTimeout(() => live.action('happy'), 1200);
     // the hill gets its depth when the dragon is there
-    import('./start/hill.js').then(({ createHill }) => createHill(app.querySelector('.start'), { ...painted, dragon: stage })).then((made) => { hill = made; hill?.rest(playing); }).catch((error) => console.warn(error));
+    import('./start/hill.js').then(({ createHill }) => createHill(app.querySelector('.start'), { ...painted, dragon: stage, things: app.querySelectorAll('.start-sign, .start-thing') })).then((made) => { hill = made; hill?.rest(playing); }).catch((error) => console.warn(error));
 }).catch((error) => console.warn(error));
 
-const goButton = document.getElementById('go');
+// "Back" closes what lies on top, here already. With nothing open the start screen is left at once, the map only the second time.
+let guarded = false;
+function guard() {
+    if (guarded) return;
+    guarded = true;
+    guardBack({ onMap: () => (playing ? emit('back:map') : history.back()) });
+}
+
+const goButton = document.getElementById('go'), goBoard = goButton.querySelector('.start-board');
+const write = (words) => { goBoard.textContent = words; goBoard.classList.add('long'); };
 goButton.addEventListener('click', async () => {
     // the map of the old version is no longer on the server or in the store
     if (updates?.waiting()) return location.reload();
-    if (!playing) guardBack({ onMap: () => emit('back:map') });
+    guard();
     playing = true;
     hill?.rest(true);
     goButton.disabled = true;
-    goButton.textContent = 'Die Karte wird geladen …';
+    write('Gleich geht’s los …');
     try {
         // First start: ask for the school grade, so the tasks fit.
         const { ensureGrade } = await import('./storage/grade.js');
@@ -106,30 +116,33 @@ goButton.addEventListener('click', async () => {
     } catch (error) {
         console.error(error);
         goButton.disabled = false;
-        goButton.textContent = 'Nochmal versuchen';
+        write('Nochmal versuchen');
     }
 });
 
 // Small sounds for right answers, new dragons, berries: on by default, the child can switch them off.
 const soundButton = document.getElementById('sound');
 const showSound = () => {
-    soundButton.textContent = soundOn() ? 'Töne: an' : 'Töne: aus';
+    soundButton.querySelector('span').textContent = soundOn() ? 'Töne an' : 'Töne aus';
+    if (soundButton.querySelector('img')) soundButton.querySelector('img').src = artPath(soundOn() ? 'things/bell' : 'things/bell-quiet');
     soundButton.setAttribute('aria-pressed', String(soundOn()));
 };
 startSound().then(showSound);
 soundButton.addEventListener('click', async () => {
     await setSound(!soundOn());
     showSound();
+    soundButton.classList.toggle('rings', soundOn());
 });
 
 document.getElementById('about').addEventListener('click', async () => {
+    guard();
     const { openAbout } = await import('./about.js');
     await openAbout();
 });
 
 const pages = { games: () => import('./dev/lineup.js').then((made) => made.openLineup), dragons: () => import('./dev/dragons.js').then((made) => made.openDragons) };
 const openPage = async (name) => {
-    guardBack({ onMap: () => {} });
+    guard();
     (await pages[name]())();
 };
 const gamesButton = document.getElementById('games');
@@ -145,6 +158,7 @@ const showPlayer = () => {
 };
 showPlayer();
 playerButton.addEventListener('click', async () => {
+    guard();
     const { askPlayer } = await import('./storage/playersPanel.js');
     await askPlayer();
     showPlayer();
@@ -154,6 +168,7 @@ playerButton.addEventListener('click', async () => {
 const gradeButton = document.getElementById('grade');
 import('./storage/storage.js').then(({ load }) => load('grade', null)).then((grade) => { gradeButton.hidden = !grade; }).catch((error) => console.warn(error)).finally(() => gradeButton.parentElement.removeAttribute('data-waits'));
 gradeButton.addEventListener('click', async () => {
+    guard();
     const { askGrade } = await import('./storage/grade.js');
     await askGrade();
 });

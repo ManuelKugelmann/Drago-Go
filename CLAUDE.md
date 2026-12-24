@@ -76,7 +76,7 @@ are ideas only and lose against the brief. Open decisions are listed in [`docs/b
 ```
 index.html              shell
 src/main.js             start screen, opens the map
-src/start/              the hill of the start screen in real depth (paintings in src/data/hills.js)
+src/start/              the start screen's look: the hill in real depth (paintings in src/data/hills.js), the sign and the things in the grass
 src/about.js            "Über das Spiel": what the game is, privacy, credits (data in src/data/credits.js)
 src/back.js             the phone's back button closes what lies on top, instead of leaving the game
 src/signpost.js         the way out of games and places: a button that looks like the wooden sign of the home

@@ -1,4 +1,4 @@
-/* The wall with the names (playersPanel.js), and the button with the player on the start screen. */
+/* The wall with the names (playersPanel.js). */
 .name-wall {
     position: absolute;
     inset: 0;
@@ -37,26 +37,4 @@
     .players-own { gap: 5px; }
     .players-own input { padding: 0 6px; font-size: 16px; }
     .players-own button { padding: 0 8px; font-size: 14px; }
-}
-
-/* On the start screen: who is playing, top right, out of the way of the big buttons. */
-.start-player {
-    position: absolute;
-    top: max(12px, env(safe-area-inset-top));
-    right: 12px;
-    min-height: 48px;
-    max-width: 60vw;
-    padding: 0 16px;
-    border-radius: 24px;
-    font-size: 16px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-/* a phone held sideways: beside the name of the game, not over it */
-@media (height < 420px) and (width >= 480px) {
-    .start-player {
-        max-width: calc(50vw - 124px);
-    }
 }

@@ -19,7 +19,7 @@ export function topScreenLately(now = performance.now(), root = document) {
 }
 
 /**
- * Starts listening. onMap(): called when "back" was pressed with nothing open (the next one leaves the game).
+ * Starts listening. onMap(): called when "back" was pressed with nothing open, on the map or the start screen (the next one leaves the game).
  * The browser only takes a kept place in the history seriously after a touch, so it is laid down with the
  * next touch each time.
  */
@@ -30,7 +30,7 @@ export function guardBack({ onMap }) {
         kept = true;
         history.pushState({ dragoGo: 'inside' }, '');
     };
-    keep(); // called from the tap on "Los geht’s!"
+    keep(); // called from a tap on the start screen
     window.addEventListener('pointerup', keep, true);
     window.addEventListener('popstate', () => {
         kept = false;

@@ -1,7 +1,7 @@
 // The painted hill of the start screen by the light of the day. top: where the hill is highest in its middle, in hundredths of the painting's height:
-// there the dragon stands, so it lies at the same share of the screen (.start in style.css).
+// there the dragon stands, so it lies at the same share of the screen (src/start/start.css). light: how bright the things before it are, 0 .. 1.
 export const HILLS = {
-    day: { art: 'start', top: 56.6 },
-    dusk: { art: 'start-dusk', top: 57.3 },
-    night: { art: 'start-night', top: 58.2 },
+    day: { art: 'start', top: 56.6, light: 1 },
+    dusk: { art: 'start-dusk', top: 57.3, light: 0.9 },
+    night: { art: 'start-night', top: 58.2, light: 0.74 },
 };

@@ -26,7 +26,7 @@ test('with the eye at rest the painting in depth lies exactly on the painting of
 
 test('the dragon moves as the hill under its feet does', () => {
     const [width, height] = [412, 892], near = new Uint8Array(49 * 85).fill(128), { hung, unit, window } = windowOn(PAINTING, TOP, width, height);
-    const distance = distanceAt(PAINTING, near, TOP, width, height, 500), aside = 0.4;
+    const distance = distanceAt(PAINTING, near, TOP, width, height, { x: 200, y: 500 }), aside = 0.4;
     const x = (eye) => px(project(windowCamera({ eye: [eye, EYE[1], EYE[2]], window, near: 0.1, far: 100 }), [0, 0, EYE[2] - distance]), width, height)[0];
     assert.ok(Math.abs(x(aside) - x(0) - shiftOf(aside, distance) / unit) < 0.01);
     assert.equal(shiftOf(aside, EYE[2]), 0, 'what stands in the plane of the window stays where it is');

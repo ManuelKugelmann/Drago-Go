@@ -10,9 +10,11 @@ import { askPlayer } from './playersPanel.js';
 import { askSubjects, ensureSubjects } from './subjects.js';
 import { askTopics, askDueTopic } from './topics.js';
 import { openAsking } from './asking.js';
+import { asSignpost } from '../signpost.js';
 
 const KEY = 'grade';
 
+/** -> the class; null: it has one already and leaves it as it is */
 function askStone(scene, now) {
     const stones = stonePath(GRADES.length), line = pathLine(stones);
     const world = scene.ask({
@@ -22,9 +24,14 @@ function askStone(scene, now) {
         world: `<svg class="path-way" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${line}"/><path d="${line}"/></svg>
             ${GRADES.map((grade, i) => `<button type="button" class="path-stone${grade === now ? ' now' : ''}" data-grade="${grade}" aria-label="${grade}. Klasse" style="left: ${stones[i].x.toFixed(1)}%; top: ${stones[i].y.toFixed(1)}%; --size: ${stones[i].size.toFixed(2)}">${grade}.</button>`).join('')}`,
     });
+    if (now !== null) {
+        world.insertAdjacentHTML('beforeend', '<button type="button" class="path-back" data-way-out>Zurück</button>');
+        asSignpost(world.querySelector('.path-back'));
+    }
     world.querySelector('button').focus({ preventScroll: true });
     return new Promise((resolve) => {
         world.addEventListener('click', async (event) => {
+            if (event.target.closest('.path-back')) return resolve(null);
             const stone = event.target.closest('[data-grade]');
             if (!stone || world.dataset.chosen) return;
             world.dataset.chosen = 'yes'; // a second tap while the dragon hops must not ask twice
@@ -41,6 +48,7 @@ function askStone(scene, now) {
 export async function askGrade(scene = openAsking()) {
     const before = validGrade(await load(KEY, null));
     const grade = await askStone(scene, before);
+    if (grade === null) { scene.close(); return before; }
     const subjects = await askSubjects(grade, scene);
     // the same grade again on a save from before topics existed: it keeps everything it was asked
     await askTopics(grade, subjects, scene, { known: before === grade });

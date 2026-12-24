@@ -28,5 +28,8 @@
 .asking.deep .path-way { display: none; }
 .asking.deep .path-stone { background: none; filter: none; color: transparent; -webkit-text-stroke: 0; }
 
+/* the way back, for a child that has a class already: a signpost on the free meadow beside the last stone */
+.asking .path-back { position: absolute; left: 50%; top: 14%; margin: 0; translate: -50% -50%; }
+
 /* the class the child is in */
 .asking:not(.deep) .path-stone.now { filter: drop-shadow(0 0 7px #ffd66b) drop-shadow(0 0 3px #ffd66b) drop-shadow(0 3px 2px rgb(40 34 10 / 0.45)); }

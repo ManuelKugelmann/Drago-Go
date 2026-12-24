@@ -14,12 +14,12 @@ import { createStage } from '../scene3d/stage.js';
 import { EYE, distanceAt, shiftOf, windowOn } from './window.js';
 
 const GAP = 30; // ms from picture to picture at least: it moves slowly
-const LEAN = 0.09, SWAY = 0.03, SWAY_SECONDS = 14; // how far the eye moves to a side, as a share of what the screen shows
+const LEAN = 0.06, SWAY = 0.02, SWAY_SECONDS = 14; // how far the eye moves to a side, as a share of what the screen shows
 const WIDEST = 2.6; // a wider window does not make the eye move farther, world units
 const SIDES = 0.25; // so much of the painting goes on past its edges
 
-/** screen: the start screen. art, top: of data/hills.js. dragon: the element the dragon stands in. -> { rest(on) }: nothing moves while something else needs the phone; null where it cannot be shown. It goes with its screen */
-export async function createHill(screen, { art, top, dragon }) {
+/** screen: the start screen. art, top: of data/hills.js. dragon: the element the dragon stands in; things: what else stands on the hill. -> { rest(on) }: nothing moves while something else needs the phone; null where it cannot be shown. It goes with its screen */
+export async function createHill(screen, { art, top, dragon, things }) {
     if (calm() || fidelity() === 'light') return null;
     const [numbers, pictures] = await Promise.all([bodyNumbers(art), bodyPictures(art)]), canvas = document.createElement('canvas');
     canvas.className = 'start-hill';
@@ -29,7 +29,8 @@ export async function createHill(screen, { art, top, dragon }) {
 
     screen.prepend(canvas);
     const near = unpackLayer(numbers.near), size = fitted(canvas), lean = createLean(), pacer = createPacer(), pace = createPace();
-    let hung = null, feet = EYE[2], frame = 0, begun = 0, resting = false, drawnFor = null, before = null;
+    const standing = [dragon, ...things];
+    let hung = null, stands = [], frame = 0, begun = 0, resting = false, drawnFor = null, before = null;
 
     function lay() {
         const { clientWidth: width, clientHeight: height } = canvas;
@@ -37,8 +38,12 @@ export async function createHill(screen, { art, top, dragon }) {
         const first = !hung;
         hung = windowOn(numbers, top / 100, width, height);
         if (first) hangBody(stage, numbers, pictures, { hung: hung.hung, eye: EYE, sides: SIDES, below: 0.1 });
-        const floor = parseFloat(dragon.style.getPropertyValue('--dragon-floor')) / 100 || 0.91;
-        feet = distanceAt(numbers, near, top / 100, width, height, dragon.offsetTop + dragon.offsetHeight * floor);
+        for (const one of standing) one.style.translate = '';
+        const { left, top: above } = canvas.getBoundingClientRect(), floor = parseFloat(dragon.style.getPropertyValue('--dragon-floor')) / 100 || 0.91;
+        stands = standing.map((one) => {
+            const box = (one.querySelector('img') ?? one).getBoundingClientRect(); // the sign with its name lies below a thing
+            return { one, distance: distanceAt(numbers, near, top / 100, width, height, { x: box.left + box.width / 2 - left, y: box.top + box.height * (one === dragon ? floor : 1) - above }) };
+        });
         drawnFor = null;
     }
     const watcher = new ResizeObserver(lay);
@@ -53,7 +58,7 @@ export async function createHill(screen, { art, top, dragon }) {
         stage = null;
         letBodyGo(pictures);
         canvas.remove();
-        dragon.style.translate = '';
+        for (const one of standing) one.style.translate = '';
     }
 
     function tick(now) {
@@ -73,12 +78,12 @@ export async function createHill(screen, { art, top, dragon }) {
         size.fit();
         stage.look(windowCamera({ eye: [aside, EYE[1], EYE[2]], window, near: 0.1, far: 100 }));
         stage.draw();
-        dragon.style.translate = `${(shiftOf(aside, feet) / unit).toFixed(2)}px 0`; // it stands on the hill
+        for (const { one, distance } of stands) one.style.translate = `${(shiftOf(aside, distance) / unit).toFixed(2)}px 0`; // with the ground under its feet
     }
 
     canvas.addEventListener('webglcontextlost', leave);
     lay();
-    watcher.observe(canvas);
+    [canvas, ...things].forEach((one) => watcher.observe(one)); // some of them come later
     frame = requestAnimationFrame(tick);
     return { rest(on) { resting = on; } };
 }

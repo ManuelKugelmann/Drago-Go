@@ -54,6 +54,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - palm and prickly pear of the oasis, `public/art/adventure/desert-*.webp`: `scripts/draw-oasis.py`
 - small head pieces for any dragon (butterfly, shell, acorns, ice crystals, feather), `public/art/dragons/worn/`: `scripts/draw-dressing.py`
 - places, flag, cloud and glitter on the map of the adventures, `public/art/adventure/place-*.webp`: `scripts/draw-places.py`, put together from the painted things above
+- bell, book and parcel of the start screen, `public/art/things/bell*.webp`, `tale.webp`, `parcel.webp`: `scripts/draw-start.py`
 - layers of the ground, turf and hill in "Steinschatz", `public/art/dig/`: `scripts/paint-layers.py`; its finds, `find-*.webp`: `scripts/draw-finds.py`
 - things of the garden: `scripts/paint-garden.py`; its plants from the painted ones in `public/art/sprites/`
 - rocks, sand, cactus and stepping stone where a dragon is met: `scripts/paint-meeting.py`, from the painted pieces in `public/art/encounter/` and `public/art/adventure/`; the cactus by code alone

@@ -1,0 +1,245 @@
+/* The start screen: a dragon on its hill, before it a sign on two posts, and in the grass at the lower edge the things for everything else. */
+
+/* the top of the painted hill lies at --top hundredths of the picture (src/data/hills.js): placed like this it is at the same share of the screen, whatever
+   its shape, and the dragon stands on it; --front: how much farther down its canvas ends, which goes on a little below its feet */
+.start {
+    --top: 57;
+    --light: 1; /* how much of the light of the hour falls on the things */
+    --hill: calc(var(--top) * 1dvh);
+    --dragon: min(76vw, 40dvh, 520px); /* leaves room for the title and the controls on a 360x640 phone */
+    --front: calc(var(--dragon) * 0.06 + 2.5dvh);
+    --edge-top: max(24px, env(safe-area-inset-top));
+    --thing: clamp(56px, 9.5dvh, 104px);
+    --post: 24px;
+    background: var(--art, none) center calc(var(--top) * 1%) / cover no-repeat;
+    text-shadow: 0 2px 6px rgb(0 0 0 / 0.55);
+    position: relative;
+    isolation: isolate; /* the hill and the tone over it lie behind everything else in here */
+    box-sizing: border-box;
+    min-height: 100dvh;
+    padding: var(--edge-top) 24px max(30px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-align: center;
+}
+
+/* the same painting in depth (hill.js); over both a tone, on which the words can be read */
+.start-hill, .start::after { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.start-hill { width: 100%; height: 100%; animation: start-late 0.6s backwards; }
+.start::after {
+    content: '';
+    background: linear-gradient(rgb(12 62 104 / 0.38), rgb(12 62 104 / 0.24) 28%, rgb(12 62 104 / 0) 46%, rgb(13 40 51 / 0) 60%, rgb(13 40 51 / 0.35));
+}
+
+/* the sky ends where the dragon stands, a little in front of the top of the hill */
+.start-sky {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: calc(var(--hill) + var(--front) - var(--edge-top));
+    padding-top: 44px; /* under the sign with the name of the player */
+}
+
+.start-dragon {
+    flex: none;
+    width: var(--dragon);
+    height: calc(var(--dragon) * 2 / 3); /* the room of the painted dragon, before it is there */
+    display: grid;
+    place-items: end center;
+    margin-top: auto;
+    cursor: pointer;
+}
+
+.start-emoji {
+    display: block;
+    font-size: calc(var(--dragon) * 0.45);
+    line-height: 1;
+    /* it is only seen when the painted dragon does not come */
+    animation: float 3.2s ease-in-out infinite, start-late 0.4s 5s backwards;
+}
+
+.start h1 {
+    margin: auto 0 0;
+    font-size: clamp(36px, min(11vw, 13dvh), 72px);
+    letter-spacing: 0.02em;
+}
+
+.start-claim {
+    margin: 0 0 8px; /* two lines must still fit 360x640 */
+    width: min(100%, 17em);
+    min-height: 2.7em; /* two lines, also while there is only one: what the dragon says comes a moment later */
+    font-size: clamp(16px, 4.6vw, 20px);
+    line-height: 1.35;
+    color: var(--text);
+}
+
+@keyframes start-late { from { opacity: 0; } }
+
+/* What stands on the hill has feet there (hill.js moves it with the ground under them) and a shadow at them. */
+.start-sign, .start-thing, .start-dragon { will-change: translate; }
+.start-sign, .start-thing { border: 0; border-image: none; background: none; text-shadow: none; }
+
+/* the big sign: a board on two posts */
+.start-sign {
+    position: relative;
+    flex: none;
+    width: min(224px, 72vw);
+    min-height: 0;
+    padding: 0 0 var(--post);
+    border-radius: 0;
+    filter: brightness(calc(0.35 + 0.65 * var(--light))); /* what is written on it can be read at every hour */
+}
+.start-board {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 56px;
+    box-sizing: border-box;
+    border: 0 solid transparent;
+    border-image: var(--frame-sign);
+    background: linear-gradient(#d29a6b, #c48a5c) center / calc(100% - 16px) calc(100% - 16px) no-repeat; /* the painted board is not straight at its edges */
+    color: #2b190f;
+    font-size: 21px;
+    font-weight: 800;
+    text-shadow: 0 1px 0 rgb(255 232 200 / 0.6);
+}
+.start-board.long { font-size: 17px; white-space: nowrap; }
+.start-sign::before {
+    content: '';
+    position: absolute;
+    inset: 20px 17% 0;
+    --wood: linear-gradient(90deg, #3a2418 2px, #c39263 2px 5px, #9a6a3e 5px 10px, #6f4828 10px 12px, #3a2418 12px);
+    background: var(--wood) left / 14px 100% no-repeat, var(--wood) right / 14px 100% no-repeat;
+}
+/* grass and shade where the posts go into the ground */
+.start-sign::after {
+    content: '';
+    position: absolute;
+    inset: auto 8% -7px;
+    height: 30px;
+    background:
+        url(/art/sprites/grass.webp) 5% 100% / 30px 30px no-repeat, url(/art/sprites/grass.webp) 97% 100% / 26px 26px no-repeat,
+        radial-gradient(closest-side, rgb(20 30 14 / 0.5), rgb(20 30 14 / 0)) 0 100% / 60px 12px no-repeat, radial-gradient(closest-side, rgb(20 30 14 / 0.5), rgb(20 30 14 / 0)) 100% 100% / 60px 12px no-repeat;
+}
+
+/* the things in the grass: each keeps its own place, also while another one is not there */
+.start-low {
+    flex: none;
+    display: grid;
+    grid-template-columns: 1fr 0.85fr 1.15fr 1fr;
+    align-items: start;
+    width: min(calc(100% + 24px), 640px);
+    margin: auto -12px 0;
+}
+.start-low[data-waits] { visibility: hidden; } /* until it is known whether there is a class to change */
+.start-thing {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    min-height: 48px;
+    padding: 0;
+    border-radius: 12px;
+}
+.start-thing img {
+    height: var(--thing);
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    object-position: 50% 100%;
+    filter: brightness(var(--light));
+}
+.start-thing::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: calc(var(--thing) - 9px);
+    width: calc(var(--thing) * 1.25);
+    height: 16px;
+    translate: -50%;
+    background: radial-gradient(closest-side, rgb(16 26 12 / 0.6), rgb(16 26 12 / 0));
+}
+.start-thing span {
+    position: relative;
+    margin-top: 4px;
+    padding: 2px 6px;
+    border: 2px solid #6b4522;
+    border-radius: 6px;
+    background: #a8743f;
+    color: #fff5d9;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+#grade { grid-column: 1; }
+#sound { grid-column: 2; }
+#about { grid-column: 3; }
+#install { grid-column: 4; }
+#grade img { aspect-ratio: 300 / 264; height: calc(var(--thing) * 0.86); margin-top: calc(var(--thing) * 0.14); object-fit: cover; } /* above it is room for its open lid */
+#sound img { transform-origin: 60% 20%; }
+#sound.rings img { animation: start-ring 0.7s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { #sound.rings img { animation: none; } }
+@keyframes start-ring { 20% { rotate: 9deg; } 45% { rotate: -7deg; } 70% { rotate: 4deg; } }
+
+/* who is playing: a sign that hangs from the upper edge, out of the way of everything else */
+.start-player {
+    --rope: max(14px, env(safe-area-inset-top));
+    position: absolute;
+    top: 0;
+    right: 10px;
+    min-width: 132px;
+    min-height: calc(var(--rope) + 40px);
+    max-width: 60vw;
+    padding: calc(var(--rope) + 2px) 26px 4px; /* beside the nails of its ropes */
+    border: 0;
+    border-image: none;
+    border-radius: 0;
+    background:
+        linear-gradient(90deg, #4a3322, #c9ab78 60%, #4a3322) 14% 0 / 3px calc(var(--rope) + 6px) no-repeat, linear-gradient(90deg, #4a3322, #c9ab78 60%, #4a3322) 86% 0 / 3px calc(var(--rope) + 6px) no-repeat,
+        url(/art/school/name-sign.webp) 0 100% / 100% calc(100% - var(--rope)) no-repeat;
+    color: #33200f;
+    font-size: 16px;
+    text-shadow: 0 1px 0 rgb(255 236 206 / 0.6);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#games { position: absolute; left: 10px; top: 34px; min-height: 48px; padding: 0 10px; font-size: 13px; } /* for developing only */
+
+.start-build {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: max(6px, env(safe-area-inset-bottom));
+    margin: 0;
+    font-size: 12px;
+    color: var(--text);
+    opacity: 0.85;
+}
+
+/* a phone held sideways: the sign stands between the things, so the page is as high as the screen and the dragon stands on the hill */
+@media (max-height: 480px) {
+    .start { --edge-top: max(8px, env(safe-area-inset-top)); --thing: 54px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+    .start-sky { padding-top: 0; }
+    .start h1 { margin-top: 0; font-size: 12dvh; line-height: 1.1; }
+    .start-claim { width: auto; min-height: 1.35em; margin: 0; font-size: 16px; }
+    .start-sign { position: absolute; inset: auto 0 max(14px, env(safe-area-inset-bottom)); margin: 0 auto; width: 200px; }
+    .start-low { grid-template-columns: 1fr 1fr 216px 1.2fr 1fr; width: min(100%, 760px); margin: auto 0 0; }
+    #about { grid-column: 4; }
+    #install { grid-column: 5; }
+    .start-player { max-width: calc(50vw - 124px); }
+    .start-build { inset: max(8px, env(safe-area-inset-top)) auto auto 12px; max-width: 30%; text-align: left; }
+}
+/* very small phones */
+@media (max-width: 340px) { .start-thing span { padding: 1px 4px; font-size: 11.5px; } }
+@media (max-height: 600px) { .start { --thing: 48px; --post: 18px; } }
+/* a phone whose writing is set large: the name of the game begins below the sign with the player */
+@media (max-width: 300px) {
+    .start-sky { padding-top: 58px; }
+    .start-thing span { padding: 1px 3px; font-size: 11px; }
+}

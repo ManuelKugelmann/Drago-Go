@@ -8,7 +8,7 @@ import { openAsking, wall } from './asking.js';
 import { woodenSign } from './sign.js';
 
 const PROPOSALS = 5; // with the sign for other names they fill three rows
-const FOOT = (...buttons) => `<div class="asking-foot">${buttons.map(([name, text]) => `<button type="button" class="secondary" data-go="${name}">${text}</button>`).join('')}</div>`;
+const FOOT = (...buttons) => `<div class="asking-foot">${buttons.map(([name, text]) => `<button type="button" class="secondary" data-go="${name}"${text === 'Zurück' ? ' data-way-out' : ''}>${text}</button>`).join('')}</div>`;
 const WALL = wall('<div class="name-wall"><div class="name-signs"></div></div>');
 
 /**
