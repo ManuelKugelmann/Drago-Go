@@ -1,0 +1,76 @@
+// The dragon as a 3D form (src/dragons/form/), on trial: its files fit together, its bones move without tearing, and the page's numbers.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { bonesOf, surfaceOf } from '../src/dragons/form/rig.js';
+import { legTurns, lidsAt, poseOf } from '../src/dragons/form/poses.js';
+import { paceLine, paceOf } from '../src/dev/pace-note.js';
+
+const FORMS = ['frostling-long', 'frostling-upright'], file = (name) => new URL(`../public/art/dragons/form/${name}`, import.meta.url);
+const rigOf = (name) => JSON.parse(readFileSync(file(`${name}.json`)));
+const restOf = (rig) => ({ at: Object.fromEntries(bonesOf(rig.bones).map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at });
+
+test('3D form: every bone hangs on one that comes before it, pairs mirror each other', () => {
+    for (const name of FORMS) {
+        const bones = bonesOf(rigOf(name).bones), seen = new Set();
+        for (const { key, up } of bones) { assert.ok(up === null || seen.has(up), key); seen.add(key); }
+        assert.equal(seen.size, bones.length);
+        const of = (key) => bones.find((bone) => bone.key === key).at;
+        assert.deepEqual(of('hind1R'), [of('hind1L')[0], of('hind1L')[1], -of('hind1L')[2]]);
+    }
+});
+
+test('3D form: the surface is whole, both halves, and every point is held by its bones', () => {
+    for (const name of FORMS) {
+        const rig = rigOf(name), raw = readFileSync(file(`${name}.bin`)), surface = surfaceOf(rig, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), count = bonesOf(rig.bones).length;
+        assert.ok(existsSync(file(`${name}.webp`)));
+        assert.equal(surface.positions.length, rig.points * 6);
+        assert.equal(surface.index.length, rig.triangles * 6);
+        assert.ok(surface.index.every((corner) => corner < rig.points * 2) && surface.bones.every((bone) => bone < count));
+        for (let i = 0; i < rig.points * 2; i++) assert.ok(Math.abs(surface.weights.subarray(i * 4, i * 4 + 4).reduce((sum, one) => sum + one, 0) - 1) < 0.01);
+        assert.equal(surface.positions[rig.points * 3 + 2], -surface.positions[2]);
+        assert.equal(surface.positions[rig.points * 3 + 1], surface.positions[1]);
+    }
+});
+
+test('3D form: a leg reaches the place it wants to', () => {
+    const joints = [[0, 1], [0.2, 0.5], [0, 0]], hip = [0.1, 0.9], goal = [0.3, 0.1], [first, second, third] = legTurns(joints, hip, goal, 0.2, 0.05);
+    const slope = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]), long = Math.hypot(0.2, 0.5), one = slope(joints[0], joints[1]) + first + 0.05, two = slope(joints[1], joints[2]) + first + 0.05 + second;
+    const end = [hip[0] + long * (Math.cos(one) + Math.cos(two)), hip[1] + long * (Math.sin(one) + Math.sin(two))];
+    assert.ok(Math.hypot(end[0] - goal[0], end[1] - goal[1]) < 0.001, String(end));
+    assert.ok(Math.abs(first + second + third + 0.2 + 0.05) < 1e-9, 'the foot rolls as told, whatever the trunk does');
+});
+
+test('3D form: every pose names only bones that exist, is made of numbers, and nothing jumps from picture to picture', () => {
+    for (const name of FORMS) {
+        const rest = restOf(rigOf(name));
+        for (const action of ['stand', 'walk', 'fly']) {
+            let before = null;
+            for (let i = 0; i <= 240; i++) {
+                const { hip, turns } = poseOf(rest, action, i / 120, { look: 0.5 });
+                for (const [key, turn] of Object.entries(turns)) {
+                    assert.ok(key in rest.at, key);
+                    assert.ok(turn.slice(0, 3).every(Number.isFinite), `${name} ${action} ${key}`);
+                    if (before) assert.ok(turn.slice(0, 3).every((value, k) => Math.abs(Math.sin((value - before.turns[key][k]) / 2)) < 0.12), `${name} ${action} ${key} at ${i}`);
+                }
+                assert.ok(hip.every(Number.isFinite));
+                before = { hip, turns };
+            }
+        }
+    }
+});
+
+test('3D form: it blinks now and then, and its eyes are open else', () => {
+    const lids = Array.from({ length: 1000 }, (_, i) => lidsAt(i / 100));
+    assert.ok(Math.max(...lids) > 0.9 && lids.every((lid) => lid >= 0 && lid <= 1));
+    assert.ok(lids.filter((lid) => lid === 0).length > 900);
+});
+
+test('dev pages: how smoothly something ran', () => {
+    assert.equal(paceOf([], []), null);
+    const found = paceOf([...Array(19).fill(10), 30], Array(20).fill(2));
+    assert.equal(found.late, 0.05);
+    assert.equal(found.work, 2);
+    assert.equal(paceLine('1 Drache', found), '1 Drache: 91 Bilder/s, 5 % zu spät, 2,0 bis 2,0 ms');
+    assert.equal(paceLine('1 Drache', paceOf([20, 20], [])), '1 Drache: 50 Bilder/s, 0 % zu spät');
+});

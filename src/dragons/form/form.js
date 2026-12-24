@@ -1,0 +1,87 @@
+// A dragon as a 3D form with its painting laid on, in a three.js scene. On trial: only the page src/dev/form.js shows it.
+import { BackSide, Bone, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Matrix4, Mesh, NoColorSpace, PlaneGeometry, RepeatWrapping, ShaderMaterial, Skeleton, SkinnedMesh, TextureLoader, Vector2, Vector3, Vector4 } from 'three';
+import { poseOf } from './poses.js';
+import { bonesOf, surfaceOf } from './rig.js';
+import { BODY, OUTLINE, SHADOW } from './shade.js';
+
+const address = (file) => `${import.meta.env.BASE_URL}art/dragons/form/${file}`;
+const EYE_SIZE = 0.042, SCALES = { kind: [1, 0, 0, 0], size: 3.4 };
+const JAW = -0.23, HEAD_BACK = 0.07; // turns when the mouth is wide open
+const LONG_TAIL = -0.8; // a tail tip farther back than this throws a longer shadow
+
+async function painting(file) {
+    const texture = await new TextureLoader().loadAsync(address(file));
+    texture.colorSpace = NoColorSpace;
+    texture.anisotropy = 4;
+    return texture;
+}
+
+/** name: of its files. What all dragons of this form share -> { rig, geometry, map, skins, dispose() } */
+export async function loadForm(name) {
+    const fetched = async (kind) => { const answer = await fetch(address(`${name}.${kind}`)); if (!answer.ok) throw new Error(`${name}.${kind}: ${answer.status}`); return answer; };
+    const [rig, raw, map, skins] = await Promise.all([fetched('json').then((answer) => answer.json()), fetched('bin').then((answer) => answer.arrayBuffer()), painting(`${name}.webp`), painting('skins.png')]);
+    map.flipY = false;
+    skins.wrapS = skins.wrapT = RepeatWrapping;
+    const surface = surfaceOf(rig, raw), geometry = new BufferGeometry();
+    for (const [key, values, size] of [['position', surface.positions, 3], ['normal', surface.normals, 3], ['uv', surface.uvs, 2], ['skinIndex', surface.bones, 4], ['skinWeight', surface.weights, 4], ['rough', surface.rough, 1]]) geometry.setAttribute(key, new BufferAttribute(values, size));
+    geometry.setIndex(new BufferAttribute(surface.index, 1));
+    return { rig, geometry, map, skins, dispose() { for (const part of [geometry, map, skins]) part.dispose(); } };
+}
+
+/** -> { group, pose({ action, time, look, nod, talk, shut }), light({ width, height, line, view: towards the eye }), skin(on), dispose() } */
+export function createForm({ rig, geometry, map, skins }) {
+    const list = bonesOf(rig.bones), bones = Object.fromEntries(list.map(({ key }) => [key, new Bone()])), body = new Group(), group = new Group();
+    const rest = { at: Object.fromEntries(list.map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at }, { eyeL } = rig.sockets;
+    for (const { key, up, at } of list) {
+        bones[key].position.set(...at.map((value, i) => value - (up ? rest.at[up][i] : 0)));
+        (up ? bones[up] : body).add(bones[key]);
+    }
+    const uniforms = {
+        map: { value: map }, size: { value: new Vector2(1, 1) }, line: { value: 1 },
+        sun: { value: new Vector3() }, warm: { value: new Color(1.06, 1.045, 1.01) }, cool: { value: new Color(0.8, 0.85, 0.95) },
+        eyeSpot: { value: new Vector3(...eyeL.at) }, eyeFace: { value: new Vector3(...eyeL.to).normalize() }, eyeView: { value: new Vector3(1, 0, 0) }, eyeSize: { value: EYE_SIZE }, gaze: { value: new Vector2() }, shut: { value: 0 },
+        open: { value: 0 }, headAt: { value: new Vector2(...rig.head) }, lips: { value: rig.lips },
+        skins: { value: skins }, skinKind: { value: new Vector4(...SCALES.kind) }, skinSize: { value: SCALES.size }, skinDeep: { value: 1 },
+    };
+    const materials = [new ShaderMaterial({ ...OUTLINE, uniforms, side: BackSide }), new ShaderMaterial({ ...BODY, uniforms, side: DoubleSide }), new ShaderMaterial({ ...SHADOW, transparent: true, depthWrite: false })];
+    body.updateMatrixWorld(true);
+    const skeleton = new Skeleton(list.map(({ key }) => bones[key]));
+    group.add(body, ...materials.slice(0, 2).map((material) => {
+        const mesh = new SkinnedMesh(geometry, material);
+        mesh.frustumCulled = false; // its box is the one at rest
+        mesh.bind(skeleton, new Matrix4());
+        return mesh;
+    }));
+    const shadow = new Mesh(new PlaneGeometry(1, 1), materials[2]), long = rest.tip[0] < LONG_TAIL;
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.set(long ? -0.12 : -0.08, 0.003, 0);
+    shadow.scale.set(long ? 1.35 : 0.95, long ? 0.62 : 0.5, 1);
+    group.add(shadow);
+    const headIndex = list.findIndex(({ key }) => key === 'head'), toHead = new Matrix4();
+
+    return {
+        group,
+        pose({ action = 'stand', time = 0, look = 0, nod = 0, talk = 0, shut = 0 }) {
+            const { hip, wide, turns } = poseOf(rest, action, time, { look, nod });
+            for (const { key } of list) { const [x, y, z, order = 'XYZ'] = turns[key] ?? [0, 0, 0]; bones[key].rotation.set(x, y, z, order); }
+            bones.hip.position.set(...hip);
+            bones.wing1L.scale.setScalar(wide);
+            bones.wing1R.scale.setScalar(wide);
+            bones.jaw.rotation.z = JAW * talk;
+            bones.head.rotation.z += HEAD_BACK * talk;
+            uniforms.open.value = talk;
+            uniforms.shut.value = shut;
+        },
+        /** After pose() and once it stands where it is seen. */
+        light({ width, height, line, view }) {
+            group.updateMatrixWorld(true);
+            uniforms.size.value.set(width, height);
+            uniforms.line.value = line;
+            uniforms.sun.value.set(-0.35, 0.85, 0).addScaledVector(view, 0.4).normalize();
+            toHead.multiplyMatrices(bones.head.matrixWorld, skeleton.boneInverses[headIndex]).invert();
+            uniforms.eyeView.value.copy(view).transformDirection(toHead);
+        },
+        skin(on) { uniforms.skinDeep.value = on ? 1 : 0; },
+        dispose() { for (const material of materials) material.dispose(); shadow.geometry.dispose(); skeleton.dispose(); },
+    };
+}

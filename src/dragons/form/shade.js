@@ -1,0 +1,135 @@
+// The shaders of a dragon as a 3D form (form.js): painting, light, relief of the skin, eyes and mouth. The eyes are drawn here, not painted, so they can look and blink.
+
+const vertex = (outline) => `
+#include <common>
+#include <skinning_pars_vertex>
+attribute float rough;
+uniform vec2 size;
+uniform float line;
+varying vec2 vUv;
+varying vec3 vN, vAt, vP;
+varying float vRough;
+void main() {
+    vUv = uv; vAt = position; vRough = rough;
+    vec3 objectNormal = normal, transformed = position;
+    #include <skinbase_vertex>
+    #include <skinnormal_vertex>
+    #include <skinning_vertex>
+    vec4 place = modelMatrix * vec4(transformed, 1.);
+    vP = place.xyz;
+    vN = normalize(mat3(modelMatrix) * objectNormal);
+    gl_Position = projectionMatrix * viewMatrix * place;
+    ${outline ? `// so many px out of the body, and behind it
+    vec2 away = (projectionMatrix * vec4(normalize(mat3(viewMatrix) * vN), 0.)).xy * size;
+    gl_Position.xy += normalize(away + 1e-6) * line * 2. / size * gl_Position.w;
+    gl_Position.z += .0006 * gl_Position.w;` : ''}
+}`;
+
+const EYE = `
+uniform vec3 eyeSpot, eyeFace, eyeView;
+uniform vec2 gaze;
+uniform float shut, eyeSize;
+float soft(float d) { float w = fwidth(d) * .75 + 1e-5; return 1. - smoothstep(-w, w, d); }
+// Drawn in a plane of its own that leans a little towards who looks at it: so it stays wide from the front and from the side.
+vec4 eyeAt(vec3 skin) {
+    float side = vAt.z < 0. ? -1. : 1.;
+    vec3 d = vec3(vAt.xy, abs(vAt.z)) - eyeSpot;
+    if (dot(d, d) > .016) return vec4(0.);
+    vec3 to = normalize(vec3(eyeView.xy, eyeView.z * side)), n = normalize(mix(eyeFace, to, .62 * smoothstep(-.1, .5, dot(eyeFace, to))));
+    vec3 across = normalize(cross(vec3(0., 1., 0.), n)), up = cross(n, across);
+    vec2 p = vec2(-dot(d, across), dot(d, up)) / eyeSize; // p.x grows towards the ear
+    float round_ = clamp(1. - p.x * p.x * .92, 0., 1.), top = 1.06 * pow(round_, .55) - .03 * p.x, low = -.98 * pow(round_, .62) + .05 * p.x, lid = mix(top, low + .10 * round_, shut);
+    float open = soft(max(max(p.y - lid, low - p.y), abs(p.x) - 1.02));
+    vec2 look = vec2(-gaze.x * side, gaze.y) * vec2(.26, .20) + vec2(-.12, -.02), q = (p - look) / vec2(.68, .86);
+    float h = length(q);
+    vec3 iris = mix(vec3(.86, .60, .33), vec3(.30, .17, .10), smoothstep(-.75, .55, q.y));
+    iris = mix(iris, vec3(.95, .74, .46), .55 * soft(length((q - vec2(.05, -.62)) / vec2(.62, .30)) - 1.) * (1. - h));
+    iris = mix(iris, vec3(.17, .10, .08), smoothstep(.80, .98, h));
+    iris = mix(iris, vec3(.07, .05, .06), soft(length(q / vec2(.44, .52)) - 1.));
+    vec3 c = mix(vec3(.97, .975, .985), vec3(.72, .76, .85), smoothstep(.15, 1.05, p.y / max(lid, .2) * .9)); // the white, in the shade of the lid
+    c = mix(c, iris, soft(h - 1.));
+    c = mix(c, vec3(1.), soft(length((p - look - vec2(-.24, .40)) / vec2(.24, .27)) - 1.));
+    c = mix(c, vec3(1.), .75 * soft(length((p - look - vec2(.26, -.42)) / vec2(.11, .12)) - 1.));
+    float thick = mix(.10, .21, smoothstep(-.9, .8, p.x));
+    float lash = soft(max(abs(p.y - lid - .04) - thick * (1. - .35 * shut), abs(p.x) - 1. - .10 * smoothstep(0., 1., p.x)));
+    float flick = soft(length((p - vec2(1.02, mix(.24, -.30, shut))) * mat2(.86, .5, -.5, .86) / vec2(.26, .085)) - 1.);
+    float under = soft(max(abs(p.y - low) - .035, abs(p.x) - .86)), fold = soft(max(abs(p.y - top - .40 + .10 * p.x * p.x) - .025, abs(p.x) - .62));
+    vec3 ink = vec3(.11, .09, .13);
+    c = mix(c, mix(skin * .55, ink, .35), under * (1. - open) * .8);
+    c = mix(c, ink, max(lash, flick));
+    float whole = max(max(open, under * .8), max(lash, flick));
+    c = mix(c, skin * .62, fold * (1. - whole));
+    whole = max(whole, fold * .7);
+    return vec4(c, whole * step(0., dot(eyeFace, to) + .35));
+}`;
+
+const MOUTH = `
+uniform float open;
+uniform vec2 headAt;
+uniform float lips[5];
+// Between the lips a strip of skin gets wide when the jaw goes down: the inside of the mouth, tongue and small teeth are drawn on it.
+vec4 mouthAt() {
+    if (open < .02 || vAt.x < headAt.x + .05 || vAt.y < headAt.y - .16 || vAt.y > headAt.y) return vec4(0.);
+    float a = atan(abs(vAt.z), vAt.x - headAt.x - .10); // round the snout, 0: in the middle in front
+    if (a > 1.35) return vec4(0.);
+    float low = (((lips[0] * a + lips[1]) * a + lips[2]) * a + lips[3]) * a + lips[4], t = (headAt.y - low - vAt.y - .0012) / .0125, ends = smoothstep(1.32, 1.12, a);
+    float inside = soft(max(-t, t - 1.) * .0125) * ends, tongue = smoothstep(.62, .70, t + .16 * a * a) * step(a, .95), rim = soft((abs(t - 1.) - .09) * .0125);
+    float teeth = max(soft(abs(a - .42) / .085 + t / .36 - 1.), soft(abs(a - .70) / .06 + t / .24 - 1.));
+    vec3 c = mix(vec3(.30, .10, .14), vec3(.46, .17, .20), t);
+    c = mix(c, mix(vec3(.86, .48, .50), vec3(.93, .60, .60), smoothstep(.8, 1., t) * .6), tongue);
+    c = mix(mix(c, vec3(.98, .97, .93), teeth), vec3(.20, .20, .30), rim * .8);
+    return vec4(c, max(inside, rim * ends) * smoothstep(.02, .14, open));
+}`;
+
+const SKIN = `
+uniform sampler2D skins;
+uniform vec4 skinKind; // which of its four channels
+uniform float skinSize, skinDeep;
+// Height of the skin, laid on from three sides as the body was modelled, so it bends with the bones.
+float skinAt(vec3 n) {
+    vec3 w = pow(abs(n), vec3(4.)), p = vAt * skinSize;
+    w /= w.x + w.y + w.z;
+    return dot(vec3(dot(texture2D(skins, p.zy), skinKind), dot(texture2D(skins, p.xz), skinKind), dot(texture2D(skins, p.xy), skinKind)), w);
+}
+vec3 bent(vec3 n, float h) {
+    vec3 a = dFdx(vP), b = dFdy(vP), one = cross(b, n), two = cross(n, a);
+    float d = dot(a, one);
+    return normalize(abs(d) * n - sign(d) * (dFdx(h) * one + dFdy(h) * two));
+}`;
+
+export const BODY = {
+    vertexShader: vertex(false),
+    fragmentShader: `
+uniform sampler2D map;
+uniform vec3 sun, warm, cool;
+varying vec2 vUv;
+varying vec3 vN, vAt, vP;
+varying float vRough;
+${EYE}${MOUTH}${SKIN}
+void main() {
+    vec3 c = texture2D(map, vUv).rgb, n = normalize(vN);
+    vec4 eye = eyeAt(c), mouth = mouthAt();
+    if (skinDeep > 0.) {
+        float h = skinAt(normalize(cross(dFdx(vAt), dFdy(vAt)))), k = vRough * skinDeep * mix(1., .30, smoothstep(-.06, .06, c.r - c.b)); // weak on the warm belly
+        n = bent(n, h * k * .016);
+        c = mix(c, c * c * (1.7 - .7 * c), clamp((.5 - h) * 2.2 * k, 0., .75)) * (1. + max(h - .55, 0.) * .22 * k);
+    }
+    float lit = smoothstep(.18, .72, dot(n, sun) * .5 + .5), low = mix(.88, 1., smoothstep(0., .45, vP.y));
+    c = mix(c, mouth.rgb, mouth.a) * mix(cool, warm, lit) * low;
+    gl_FragColor = vec4(mix(c, eye.rgb, eye.a), 1.);
+}`,
+};
+
+/** Its contour, in a deep tone of what is painted there. */
+export const OUTLINE = {
+    vertexShader: vertex(true),
+    fragmentShader: `
+uniform sampler2D map;
+varying vec2 vUv;
+void main() { vec3 c = texture2D(map, vUv).rgb; gl_FragColor = vec4(c * c * .42, 1.); }`,
+};
+
+export const SHADOW = {
+    vertexShader: 'varying vec2 at; void main() { at = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'varying vec2 at; void main() { gl_FragColor = vec4(.16, .2, .22, smoothstep(1., .15, length(at)) * .42); }',
+};

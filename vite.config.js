@@ -48,7 +48,8 @@ export default defineConfig(({ command }) => ({
                 // the map of the area is one large file (scripts/area/); everything else stays far below
                 maximumFileSizeToCacheInBytes: 10_000_000,
                 globIgnores: [
-                    'art/puppets/**' // a dragon on trial (src/dragons/puppet/), not in the game yet
+                    'art/puppets/**', // a dragon on trial (src/dragons/puppet/), not in the game yet
+                    'art/dragons/form/**' // the next one (src/dragons/form/), only on the page ?form
                 ],
                 // No navigation fallback: the release service worker (/Drago-Go/) would
                 // otherwise answer /Drago-Go/dev/ with the release page.
