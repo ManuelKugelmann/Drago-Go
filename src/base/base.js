@@ -146,7 +146,7 @@ export async function openBase({ berry = false } = {}) {
         const view = createHomeView({ scroller, world }); // pans, and can fly up to a cavern: view.setCamera()
 
         let unit = 1; // px per scene unit
-        let layout = null, drawn = '';
+        let layout = null, drawn = '', furnished = ''; // the last two: for which state the rock is drawn, and the things stand in it
         let residents = [];
         const cured = new Set(); // dragons that became well a moment ago
         let home = validBase(homeAtOpen); // what is discovered
@@ -315,8 +315,10 @@ export async function openBase({ berry = false } = {}) {
                     world.append(node);
                 }
             }
+            for (const entry of dragons.values()) world.append(entry.button); // dragons stand in front of the things
         }
 
+        // The rock with its caverns and all that hangs and floats around it, still without the things.
         function drawWorld() {
             const wide = layout.width * unit;
             world.style.width = `${wide}px`;
@@ -358,13 +360,10 @@ export async function openBase({ berry = false } = {}) {
                 light.style.cssText = `--light:${roomLights(home)[room.id] ?? '#ffe28c'};left:${(room.x + room.width / 2) * unit}px;top:${(room.floor - SCENE.roomHeight + 40) * unit}px;width:${90 * unit}px;animation-delay:${-(room.x % 7) * 0.4}s`;
                 world.append(light);
             }
-            placeThings();
-            for (const entry of dragons.values()) world.append(entry.button); // dragons stand in front of the things
         }
 
-        // Reads who lives here and how they feel, and puts everybody where they belong.
-        function settle() {
-            mates?.breakOff();
+        // Reads who lives here and how they feel; the rock is drawn anew only when it has changed.
+        function arrange() {
             const before = new Map(residents.map((one) => [one.friend.id, one.mood]));
             residents = keeper.residents(now());
             for (const one of residents) if (isCured(before.get(one.friend.id), one.mood)) cured.add(one.friend.id);
@@ -374,6 +373,13 @@ export async function openBase({ berry = false } = {}) {
             strolling = stillAway(layout, strolling);
             const state = `${layout.rooms.map((room) => room.id).join()}/${JSON.stringify(home)}/${crystals.join()}/${starLantern}`;
             if (drawn !== state) { drawn = state; drawWorld(); }
+        }
+
+        // Puts everybody and everything where it belongs.
+        function settle() {
+            mates?.breakOff();
+            arrange();
+            if (furnished !== drawn) { furnished = drawn; placeThings(); }
             things.get('basket').firstElementChild.outerHTML = thingSvg('basket', { food: keeper.food() });
             for (const [id, node] of things) node.classList.toggle('base-armed', id === asked);
             // an empty basket and a dragon that waits for a berry: the way to the map shows itself
@@ -396,7 +402,7 @@ export async function openBase({ berry = false } = {}) {
             if (size.unit === unit && layout) return;
             unit = size.unit;
             screen.style.setProperty('--unit', `${unit}px`);
-            if (layout) { drawWorld(); placeDragons(); }
+            if (layout) { drawWorld(); placeThings(); placeDragons(); }
         }
 
         // ---------- together with one dragon ----------
@@ -676,13 +682,10 @@ export async function openBase({ berry = false } = {}) {
         }
 
         // A cavern that one kind of dragons has dug since the child was here last shows itself.
-        function showNewCave() {
-            const cave = layout.rooms.find((room) => room.kind && !cavesAtOpen.includes(room.kind));
-            if (!cave) return false;
-            tell(kinText(CATEGORIES[cave.kind].name, KIN.names[cave.kind]));
+        const newCave = () => layout.rooms.find((room) => room.kind && !cavesAtOpen.includes(room.kind));
+        function showCave(cave) {
             scroller.scrollTo({ left: (cave.x + cave.width / 2) * unit - scroller.clientWidth / 2, behavior: calm() ? 'instant' : 'smooth' });
             update('caves', [], (known) => [...new Set([...known, cave.kind])]).catch((error) => console.warn(error));
-            return true;
         }
 
         function tapThing(id) {
@@ -720,22 +723,32 @@ export async function openBase({ berry = false } = {}) {
         way.addEventListener('click', leave);
         const watcher = new ResizeObserver(measure);
 
+        // Things and dragons come into the rock, and the child is greeted.
+        function moveIn() {
+            settle();
+            showHint();
+            lookWhoIsAway();
+            const cave = !berry && newCave();
+            if (cave) tell(kinText(CATEGORIES[cave.kind].name, KIN.names[cave.kind]));
+            watcher.observe(screen);
+            if (cave) showCave(cave);
+            else showSigns(WELCOME_SECONDS);
+            const hungry = berry && keeper.food() > 0 && [wantsBerry(residents), ...residents].find((one) => one && one.friend.id !== gone);
+            if (hungry) meet(hungry.friend.id);
+        }
+
         showPurse();
         document.body.append(screen);
+        screen.tabIndex = -1;
+        screen.focus({ preventScroll: true });
         measure();
-        settle();
-        showHint();
-        lookWhoIsAway();
+        arrange();
         // on a tall screen the scene is wide: start where the dragon that needs most can be seen whole
         const first = layout.places.find((place) => place.id === residents[0]?.friend.id);
         if (first && first.x * unit + sizeOf(residents[0].friend) / 2 > scroller.clientWidth - 8) {
             scroller.scrollLeft = first.x * unit - scroller.clientWidth / 2;
         }
-        watcher.observe(screen);
-        if (berry || !showNewCave()) showSigns(WELCOME_SECONDS);
-        const hungry = berry && keeper.food() > 0 && [wantsBerry(residents), ...residents].find((one) => one && one.friend.id !== gone);
-        if (hungry) meet(hungry.friend.id);
-        screen.tabIndex = -1;
-        screen.focus({ preventScroll: true });
+        // The rock is seen first, the rest a picture later: both at once held a slow phone up for a quarter of a second.
+        requestAnimationFrame(() => setTimeout(() => { if (!closed) moveIn(); }));
     });
 }
