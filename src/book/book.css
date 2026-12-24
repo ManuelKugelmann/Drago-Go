@@ -41,7 +41,7 @@
         repeating-linear-gradient(88deg, transparent 0 4px, rgb(70 40 20 / 0.22) 4px 5px, transparent 5px 9px),
         linear-gradient(90deg, #7d5533, #b07c4a 35%, #93683f 60%, #5d3e24);
 }
-.book-sign::after { z-index: 0; top: calc(100% + var(--line) + max(0px, var(--post, 0px)) - 24px); width: 46px; height: 30px; margin-left: -24px; border-radius: 0; background: url(/art/sprites/grass.webp) center bottom / 46px auto no-repeat; } /* it stands in the grass */
+.book-sign::after { z-index: 0; top: calc(100% + var(--line) + max(0px, var(--post, 0px)) - 24px); width: 46px; height: 30px; margin-left: -24px; border-radius: 0; background: url(/art/things/stone-4.webp) center bottom / 46px auto no-repeat; } /* a stone at its foot: that fits sand, snow and grass */
 .book-sign-hangs::before, .book-sign-hangs::after {
     display: block;
     left: 20px;

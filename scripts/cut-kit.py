@@ -115,79 +115,112 @@ def star_shape(cx, cy, r, inner=0.5, points=5):
     return [(cx + math.sin(math.pi * k / points) * r * (1 if k % 2 == 0 else inner), cy - math.cos(math.pi * k / points) * r * (1 if k % 2 == 0 else inner)) for k in range(points * 2)]
 
 
+def facets(c, points, middle, strength=0.4):
+    """Cut like a stone: every side of the outline has a face of its own, light towards the upper left, dark away from it."""
+    for (x0, y0), (x1, y1) in zip(points, points[1:] + points[:1]):
+        out = math.atan2(-(x1 - x0), y1 - y0)  # where this face looks, for points that go round clockwise
+        light = -math.cos(out) * 0.55 - math.sin(out) * 0.83
+        c.glaze([middle, (x0, y0), (x1, y1)], (255, 248, 222) if light > 0 else (74, 40, 44), abs(light) * strength, 0.5)
+
+
+def ridge(c, line, width=1.4):
+    c.line(line, width, (255, 250, 232), 0.55)
+
+
+def laid(c, name, x, foot, wide, turn=0):
+    """One of the painted things, so much smaller."""
+    piece = Image.open(OUT.parent / f'{name}.webp').convert('RGBA')
+    piece = piece.crop(piece.getchannel('A').getbbox()).rotate(turn, Image.BICUBIC, expand=True)
+    piece = piece.resize((wide, round(piece.height * wide / piece.width)), Image.LANCZOS)
+    c.picture.alpha_composite(piece, (round(x - wide / 2), round(foot - piece.height)))
+
+
 def star(c):
-    c.solid(star_shape(48, 52, 43, 0.54), (255, 200, 62), 0.7, 0.06, 5.5)
-    c.glaze(star_shape(41, 43, 15, 0.6), (255, 250, 214), 0.8, 3)
+    points = star_shape(48, 52, 43, 0.52)
+    c.solid(points, (250, 194, 62), 0.3, 0.06, 4)
+    facets(c, points, (48, 52), 0.42)
+    c.glaze(oval(46, 50, 15, 13), (255, 240, 184), 0.6, 5)
 
 
 def star_empty(c):
-    c.solid(star_shape(48, 52, 43, 0.54), (246, 232, 204), 0.3, 0.05, 5.5)
+    """Its place in a pale stone."""
+    c.solid(star_shape(48, 52, 43, 0.54), (190, 184, 174), 0.4, 0.1, 4)
+    c.glaze(star_shape(48, 52, 32, 0.54), (74, 64, 62), 0.75, 1.2)
+    c.glaze(star_shape(49, 55, 26, 0.54), (128, 118, 110), 0.7, 2.5)
 
 
 def tick(c):
     way = curve((15, 54), (28, 64), (39, 78), (54, 48), (82, 18))
-    c.line(way, 20)
-    c.line(way, 11, (112, 190, 92))
-    c.line([(x - 1.5, y - 2) for x, y in way[3:-4]], 3, (206, 240, 180), 0.8)
+    c.line(way, 17.5, (44, 68, 34))
+    c.line(way, 13, (128, 178, 78))
+    c.line([(x - 1.8, y - 2.2) for x, y in way[3:-4]], 3.6, (206, 222, 160), 0.75)
 
 
 def berries(c):
-    c.solid(curve((46, 30), (58, 8), (82, 10), (72, 28), (46, 32)), (120, 176, 78), 0.4, 0.08, 4)
-    berry(c, 32, 62, 24)
-    berry(c, 66, 58, 25)
+    laid(c, 'things/berry', 66, 84, 52, -8)
+    laid(c, 'things/berry', 33, 92, 56, 6)
 
 
 def key(c):
-    for width, colour in ((17, None), (8, (246, 190, 66))):
-        for line in ([(42, 54), (82, 16)], [(70, 28), (82, 40)], [(60, 37), (70, 47)]):
-            c.line(line, width, *([colour] if colour else []))
-    c.solid(oval(30, 64, 23, 23), (246, 190, 66), 0.7, 0.06, 5)
-    c.solid(oval(28, 66, 9, 9), (255, 246, 226), 0.1, 0, 4)
+    brass, deep = (204, 156, 78), (96, 62, 34)
+    lines = [(42, 54), (82, 16)], [(70, 28), (82, 40)], [(60, 37), (70, 47)]
+    for width, colour in ((13, deep), (8.6, brass)):
+        for line in lines: c.line(line, width, colour)
+    c.line([(44, 50), (80, 15.5)], 2.4, (250, 226, 164), 0.8)
+    c.solid([*oval(30, 64, 23, 23)], brass, 0.8, 0.12, 4)
+    c.line(oval(30, 64, 15.5, 15.5), 2, deep, 0.45)
+    hole = c.mask(oval(29, 65, 9, 9))
+    c.picture.putalpha(ImageChops.subtract(c.picture.getchannel('A'), hole))
+    c.line(oval(29, 65, 9.4, 9.4), 1.8, deep)
 
 
 def gem(c):
-    c.solid([(24, 18), (72, 18), (90, 42), (48, 88), (6, 42)], (96, 186, 232), 0.7, 0.08, 5.5)
-    c.glaze([(24, 20), (48, 20), (36, 42), (10, 42)], (232, 250, 255), 0.75, 1.5)
-    c.glaze([(60, 42), (88, 42), (50, 84)], (36, 92, 160), 0.4, 1.5)
-    for line in ([(8, 42), (88, 42)], [(36, 42), (48, 86)], [(60, 42), (48, 86)], [(48, 20), (36, 42)], [(48, 20), (60, 42)]):
-        c.line(line, 2.2, strength=0.75)
+    points, deep = [(24, 18), (72, 18), (90, 42), (48, 88), (6, 42)], (34, 78, 108)
+    c.solid(points, (88, 164, 196), 0.4, 0.1, 4)
+    for face, light in (([(24, 18), (48, 18), (36, 42)], 0.6), ([(24, 18), (36, 42), (6, 42)], 0.32), ([(48, 18), (60, 42), (36, 42)], 0.42), ([(6, 42), (36, 42), (48, 88)], 0.16)): c.glaze(face, (240, 252, 252), light, 0.6)
+    for face, dark in (([(72, 18), (90, 42), (60, 42)], 0.22), ([(60, 42), (90, 42), (48, 88)], 0.5), ([(36, 42), (60, 42), (48, 88)], 0.16)): c.glaze(face, deep, dark, 0.6)
+    for line in ([(8, 42), (88, 42)], [(36, 42), (48, 86)], [(60, 42), (48, 86)], [(48, 20), (36, 42)], [(48, 20), (60, 42)]): ridge(c, line)
 
 
 def crystal(c):
-    for points, colour in (([(16, 86), (6, 54), (18, 36), (34, 54), (38, 86)], (126, 206, 236)), ([(56, 86), (64, 50), (78, 36), (90, 54), (80, 86)], (242, 160, 200)), ([(30, 88), (28, 34), (47, 6), (66, 34), (64, 88)], (196, 156, 240))):
-        c.solid(points, colour, 0.7, 0.08, 5)
-    c.glaze([(32, 36), (46, 14), (46, 80), (34, 82)], (250, 240, 255), 0.6, 2)
-    c.line([(47, 10), (47, 84)], 2, strength=0.6)
+    laid(c, 'things/crystal-1', 22, 88, 32, 10)
+    laid(c, 'things/crystal-4', 76, 88, 32, -10)
+    laid(c, 'things/crystal-2', 49, 91, 40)
 
 
 def compass(c):
-    c.solid(oval(48, 50, 41, 41), (222, 160, 78), 0.6, 0.07, 5.5)
-    c.solid(oval(48, 50, 30, 30), (255, 248, 230), 0.25, 0.03, 3.5)
-    c.solid([(64, 28), (55, 56), (42, 44)], (222, 74, 70), 0.3, 0, 2.5)
-    c.solid([(32, 72), (55, 56), (42, 44)], (96, 140, 168), 0.3, 0, 2.5)
+    c.solid(oval(48, 50, 41, 41), (190, 142, 78), 0.8, 0.12, 4)
+    c.solid(oval(48, 50, 31, 31), (238, 226, 198), 0.35, 0.08, 3)
+    for k in range(4):
+        x, y = math.sin(k * math.pi / 2), math.cos(k * math.pi / 2)
+        c.line([(48 + x * 25, 50 + y * 25), (48 + x * 28, 50 + y * 28)], 2.4, (112, 84, 58))
+    c.solid([(64, 28), (55, 56), (42, 44)], (184, 78, 62), 0.4, 0.05, 2.5)
+    c.solid([(32, 72), (55, 56), (42, 44)], (92, 122, 138), 0.4, 0.05, 2.5)
+    c.solid(oval(48.5, 50, 3.6, 3.6), (206, 164, 96), 0.5, 0, 2)
 
 
 def camera(c):
-    c.solid([(28, 26), (36, 12), (60, 12), (68, 26)], (92, 128, 140), 0.4, 0.05, 5)
-    c.solid(curve((8, 34), (14, 25), (82, 25), (88, 34), (88, 74), (82, 82), (14, 82), (8, 74), (8, 34)), (112, 156, 168), 0.6, 0.07, 5.5)
-    c.solid(oval(48, 53, 22, 22), (255, 246, 226), 0.3, 0.03, 4.5)
-    c.solid(oval(48, 53, 13, 13), (58, 88, 112), 0.7, 0.05, 3.5, 0.8)
-    c.solid(oval(77, 36, 4, 4), (255, 206, 96), 0.2, 0, 2)
+    c.solid([(28, 26), (36, 12), (60, 12), (68, 26)], (148, 118, 84), 0.5, 0.1, 4)
+    c.solid(curve((8, 34), (14, 25), (82, 25), (88, 34), (88, 74), (82, 82), (14, 82), (8, 74), (8, 34)), (104, 124, 124), 0.7, 0.14, 4)
+    c.glaze([(9, 26), (87, 26), (87, 36), (9, 36)], (190, 160, 118), 0.75, 0.8)  # a band of brass over the leather
+    c.solid(oval(48, 55, 22, 22), (196, 168, 122), 0.6, 0.08, 3.5)
+    c.solid(oval(48, 55, 15, 15), (50, 66, 82), 0.7, 0.05, 3, 0.7)
+    c.solid(oval(77, 31, 4, 4), (232, 206, 140), 0.2, 0, 2)
 
 
 def miss(c):
-    for width, colour in ((19, None), (10, (150, 172, 196))):
-        for line in (curve((22, 24), (46, 50), (74, 74)), curve((74, 22), (50, 46), (24, 76))):
-            c.line(line, width, *([colour] if colour else []))
-    c.line([(26, 25), (42, 41)], 3, (222, 234, 244), 0.8)
+    lines = curve((22, 24), (46, 50), (74, 74)), curve((74, 22), (50, 46), (24, 76))
+    for width, colour in ((16.5, (62, 70, 84)), (12, (150, 160, 170))):
+        for line in lines: c.line(line, width, colour)
+    c.line([(26, 25), (42, 41)], 3, (226, 232, 236), 0.8)
 
 
 def gem_empty(c):
     """The hollow in a stone where a gem belongs."""
-    c.solid([(24, 18), (72, 18), (90, 42), (48, 88), (6, 42)], (214, 202, 182), 0.3, 0.07, 5.5)
-    c.glaze([(30, 27), (66, 27), (78, 43), (48, 76), (18, 43)], (88, 74, 70), 0.75, 1.5)
-    c.glaze([(33, 34), (63, 34), (71, 44), (48, 70), (25, 44)], (128, 112, 104), 0.7, 3)
-    c.line([(20, 46), (47, 77), (76, 46)], 2.4, (255, 250, 236), 0.8)
+    c.solid([(24, 18), (72, 18), (90, 42), (48, 88), (6, 42)], (190, 180, 162), 0.6, 0.16, 4)
+    c.glaze([(30, 27), (66, 27), (78, 43), (48, 76), (18, 43)], (62, 52, 50), 0.8, 1.2)
+    c.glaze([(33, 35), (63, 35), (71, 45), (48, 71), (25, 45)], (116, 104, 96), 0.75, 3)
+    c.line([(20, 46), (47, 77), (76, 46)], 2, (244, 236, 218), 0.7)
 
 
 MARKS = {'star': star, 'star-empty': star_empty, 'tick': tick, 'berry': berries, 'key': key, 'gem': gem, 'crystal': crystal, 'compass': compass, 'camera': camera, 'miss': miss, 'gem-empty': gem_empty}
