@@ -229,7 +229,10 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         before.height = canvas.height;
         before.getContext('2d').drawImage(canvas, 0, 0);
         scene.close = 0;
+        scene.layers = {}; // the next land is painted layer by layer, meanwhile the bridge that held stays in the picture
         open();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(before, 0, 0); // a canvas that gets its size is empty, and this moment is seen
         moving = { before, since: 0 };
     }
 
@@ -250,7 +253,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
             for (const event of model.run.events.splice(0)) heard(event);
         }
         if (moving) {
-            moving.since += dt;
+            if (isPainted(scene)) moving.since += dt;
             const way = Math.min(1, moving.since / MOVE_ON), eased = way * way * (3 - 2 * way), wide = view.width;
             drawScene(ctx, scene, model, dt, wide * (1 - eased));
             ctx.setTransform(1, 0, 0, 1, 0, 0);
