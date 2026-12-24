@@ -84,10 +84,10 @@ export function drawStock(ctx, view, left) {
     ctx.font = `800 ${Math.max(15, Math.round(24 * k))}px ${FONT}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.lineWidth = 5 * k;
+    ctx.lineWidth = 4 * k; // a soft light rim, so the number is read on snow, grass and dark earth
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = INK;
+    ctx.strokeStyle = 'rgb(255 247 226 / 0.75)';
     ctx.strokeText(`×${left}`, side + 58 * k, middle);
-    ctx.fillStyle = '#fff7e2';
+    ctx.fillStyle = INK;
     ctx.fillText(`×${left}`, side + 58 * k, middle);
 }

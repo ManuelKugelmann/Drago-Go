@@ -70,4 +70,4 @@ export const RACE_LANDS = {
 };
 
 /** The three lanes, left to right: colour of the arch, of its ribbon, and the dark of both. */
-export const LANE_COLORS = [['#f2785c', '#ffd2c2', '#8f3524'], ['#f4b63a', '#fff0bf', '#8a5a0c'], ['#4aa8dc', '#cfeeff', '#1d5b84']];
+export const LANE_COLORS = [['#cd6a53', '#efcabc', '#8a4636'], ['#d8a546', '#f3e2b7', '#86632c'], ['#5a9bbf', '#cee3ed', '#2f6180']];
