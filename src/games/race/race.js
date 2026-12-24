@@ -3,12 +3,12 @@
 import './race.css';
 import { createGates, isWon, levelFor } from './rules.js';
 import { createRun, advance, board, place } from './sim.js';
-import { allPainted, createScene, resizeScene, drawScene, react, easeQuality, EASED, QUESTION, questionTall } from './scene.js';
+import { allPainted, createScene, resizeScene, drawScene, react, easeQuality, EASED, LEAST, QUESTION, questionTall } from './scene.js';
 import { attachInput } from './input.js';
 import { createPacer } from '../pace.js';
 import { closed } from '../../storage/learned.js';
 import { emit } from '../../events.js';
-import { fidelity, lighten } from '../../fidelity.js';
+import { detail, lower } from '../../fidelity.js';
 import { watchSpeed } from '../../speed.js';
 
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
@@ -41,7 +41,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     say('Gleich geht es los!');
 
     let hovering = 0; // until when, ms
-    let scene = null, shown = '', standing = 0, slow = 0, frames = 0, eased = 0, warm = 0;
+    let scene = null, shown = '', standing = 0, slow = 0, frames = 0, warm = 0;
     const box = { wide: 0, left: -1, top: -1 }; // the question's box as it stands
     const pacer = createPacer(MAX_FRAME), noteGap = watchSpeed('race');
     const measure = () => { box.wide = question.offsetWidth; if (scene) scene.ask.tall = question.offsetHeight; };
@@ -100,13 +100,13 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         if (note.kind === 'finish') say('Im Ziel!');
     }
 
-    // A phone that cannot keep up gets a picture with fewer pixels; the flight itself stays the same. One that had
-    // to give up pixels twice in a flight is remembered as slow (fidelity.js), and begins with fewer the next time.
+    // A phone that cannot keep up gets a picture with fewer pixels; the flight itself stays the same. Every step is
+    // kept (fidelity.js): the next flight begins with as many pixels as this one ended with.
     function watch(dt) {
         if ((warm += dt) < WARMING_UP) return;
         slow += dt;
         if (++frames < WATCH) return;
-        if (slow / frames > SLOW_FRAME && easeQuality(scene, canvas) && ++eased === 2) lighten();
+        if (slow / frames > SLOW_FRAME && easeQuality(scene, canvas)) lower('race');
         slow = frames = 0;
     }
 
@@ -137,7 +137,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
             : `${PLACES[place(run)]} im Ziel! ${of}. Mit ${needed} seid ihr Erster. Nochmal?`);
     }
 
-    createScene(friend, random, fidelity() === 'light' ? EASED : 1).then((made) => {
+    createScene(friend, random, Math.max(LEAST, EASED ** detail('race'))).then((made) => {
         if (!canvas.isConnected) return made.surface?.drop();
         scene = made;
         warmLetters();

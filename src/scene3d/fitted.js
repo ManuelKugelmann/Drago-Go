@@ -1,10 +1,20 @@
 // The size of a scene's canvas on the screen, remembered. Asking the page for it with every picture makes the browser
-// lay the whole page out each time.
-import { fidelity } from '../fidelity.js';
+// lay the whole page out each time. And the step of detail the scenes are at (fidelity.js): how many pixels they paint.
+import { LAST_DETAIL, detail, lower } from '../fidelity.js';
+import { nextStep, ratioAt } from './steps.js';
 
-const RATIO = { full: 2, light: 1.25 }; // pixels per CSS px at most
+/** Pixels per CSS px a scene paints now. */
+export const sceneRatio = () => ratioAt(detail('scene'), window.devicePixelRatio);
 
-/** -> { fit(ratio), leave() }; fit gives the canvas as many pixels as the screen has, fewer where the device cannot keep up. */
+/** The scenes cannot keep up: down to the next step that shows on this screen. -> false: there is none, the scene has to be shown flat */
+export function stepDown() {
+    const to = nextStep(detail('scene'), window.devicePixelRatio);
+    if (to === null) return false;
+    for (let tries = 0; tries < LAST_DETAIL && detail('scene') < to; tries++) lower('scene'); // a step held for developing does not move
+    return true;
+}
+
+/** -> { fit(), leave() }; fit gives the canvas as many pixels as the screen has, fewer where the device cannot keep up. */
 export function fitted(canvas) {
     let width = 0, height = 0;
     const measure = () => { width = canvas.clientWidth; height = canvas.clientHeight; };
@@ -12,7 +22,7 @@ export function fitted(canvas) {
     watcher.observe(canvas);
     return {
         fit() {
-            const ratio = Math.min(RATIO[fidelity()], window.devicePixelRatio || 1);
+            const ratio = sceneRatio();
             if (!width) measure(); // just shown: the watcher has not reported yet
             const wide = Math.round(width * ratio), tall = Math.round(height * ratio);
             if (canvas.width !== wide || canvas.height !== tall) { canvas.width = wide; canvas.height = tall; }
