@@ -12,7 +12,7 @@ import { hintFor } from './hint.js';
 import { attachInput } from './input.js';
 import { dress, lookFor, numberText } from './planks.js';
 import { FALLS, HINT_AFTER, equation, gapText, misfit, roundFor } from './rules.js';
-import { burst, createScene, drawScene, layoutScene } from './scene.js';
+import { burst, createScene, drawScene, isPainted, layoutScene } from './scene.js';
 import { createSite, isClosed, join, joints, laidPlanks, lay, openings, strutFault, takePlank, takeStrut } from './site.js';
 import { themeFor } from './themes.js';
 import { createView, tileOf, toX, toY } from './view.js';
@@ -241,7 +241,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     function frame(ms) {
         if (!canvas.isConnected) return sizes.disconnect(); // the game was closed
         const busy = model.run || moving || input.drag;
-        const dt = pacer.due(ms, busy ? undefined : AT_REST);
+        const dt = pacer.due(ms, busy || !isPainted(scene) ? undefined : AT_REST);
         if (dt === null) return requestAnimationFrame(frame); // the screen offers more pictures than the site needs
         if (busy && !moving && pace.add(pacer.gap)) fit(); // judged while something is built or driven: at rest it paints seldom on purpose
         model.drag = input.drag;
