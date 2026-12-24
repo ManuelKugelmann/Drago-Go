@@ -3,6 +3,7 @@ import { SCENE } from '../data/garden.js';
 import { followPan, paintedLayer, paintedPiece } from '../parallax/layers.js';
 import { layerShift, layerWidth } from '../parallax/maths.js';
 import { BEHIND, FRONT_SPEED, PLANTS, PLANT_SUNK, drawnLayers } from './landscape.js';
+import { leanLayers, roomFor } from './lean.js';
 import { landHeight } from './view.js';
 
 const make = (className) => Object.assign(document.createElement('div'), { className });
@@ -30,7 +31,7 @@ export function createStage(onSize) {
         return { node, x: plant.x };
     });
     stage.append(...behind.map((layer) => layer.node), viewport, front);
-    const moving = [...behind, { node: front, speed: FRONT_SPEED }], pan = followPan(viewport);
+    const moving = [...behind.map((layer) => ({ ...layer, still: layer.id === 'sky' })), { node: front, speed: FRONT_SPEED, still: true }], pan = followPan(viewport);
     let unit = 1;
     const watcher = new ResizeObserver(() => {
         const width = stage.parentElement?.clientWidth ?? 0, height = stage.clientHeight, land = landHeight(width, height), sky = height - land;
@@ -47,11 +48,16 @@ export function createStage(onSize) {
             node.style.height = `${sky + (top + high) * unit - from}px`;
         }
         front.style.height = `${FRONT_HIGH * unit}px`;
-        for (const { node, speed } of moving) node.style.width = `${layerWidth(view, wide, speed)}px`;
-        for (const { node, x } of plants) node.style.left = `${x * unit}px`;
+        for (const { node, speed } of moving) {
+            const room = roomFor(speed) * unit;
+            node.style.left = `${-room}px`;
+            node.style.width = `${layerWidth(view, wide, speed) + 2 * room}px`;
+        }
+        for (const { node, x } of plants) node.style.left = `${(x + roomFor(FRONT_SPEED)) * unit}px`;
         pan.set(moving.map(({ node, speed }) => ({ node, ...layerShift(view, wide, speed) })));
         onSize();
     });
     watcher.observe(stage);
-    return { stage, viewport, scene, unit: () => unit, leave() { watcher.disconnect(); pan.stop(); } };
+    const stopLeaning = leanLayers(stage, moving, () => unit);
+    return { stage, viewport, scene, unit: () => unit, leave() { watcher.disconnect(); pan.stop(); stopLeaning(); } };
 }
