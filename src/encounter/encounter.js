@@ -6,7 +6,7 @@ import { throwBerry, showHearts, middleOf } from '../base/feeding.js';
 import { TEXTS } from '../data/base.js';
 import { FULL_REPLY } from '../home/keeper.js';
 import { loadThings } from '../base/painted.js';
-import { besideTop, fillWishes, fitWords } from '../base/world/bubbles.js';
+import { fillWishes, fitWords } from '../base/world/bubbles.js';
 import { PROPOSE } from '../data/wishes.js';
 import { START_FOOD, useFood } from '../care/food.js';
 import { CATEGORIES } from '../data/dragons.js';
@@ -30,14 +30,15 @@ import { likes } from '../storage/learned.js';
 import { sayTo } from '../storage/players.js';
 import { load, update } from '../storage/storage.js';
 import { cameraSwitch } from './cameraSwitch.js';
-import { TALL, frameFor, isLow, isWide } from './frame.js';
-import { EDGE, TAIL, floorOf, hangBubble, standLive } from './lay.js';
+import { TALL, frameFor, isWide } from './frame.js';
+import { TAIL, floorOf, hangBubble, standLive } from './lay.js';
 import { letFall } from './falling.js';
 import { lightOf, weathered } from './light.js';
 import { NEEDED, applyAnswer, startProgress } from './progress.js';
 import { begin, next } from './roam.js';
 import { buildScene, standOn } from './scene.js';
 import { createMeetingStage } from './stage.js';
+import { wishedRow } from './wished.js';
 import { createTaskPanel } from './taskPanel.js';
 
 const PRAISE = ['Richtig!', 'Super!', 'Genau!', 'Toll gemacht!'];
@@ -114,6 +115,9 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             const box = asking ? { width: width - panel.node.offsetLeft, height: panel.node.offsetHeight } : null;
             speech = asking ? Math.max(speech, bubble.offsetHeight + TAIL) : 0;
             frame = frameFor({ width, height, panel: box, speech, top: named() });
+            // what it wishes for stands where the place lies with nothing over it: that room is the same with a task open, and kept free from the start
+            const plain = asking ? frameFor({ width, height, top: named() }) : frame;
+            frame.wished = { unit: plain.unit, window: plain.window, row: wishedRow({ width, height, feet: plain.y }) };
             standLive(holder, frame);
             standOn(place, frame.y);
             stage?.fit(frame);
@@ -126,9 +130,8 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             const width = sheet.clientWidth;
             hangBubble(bubble, { x, y, height, top: named(), right: asking && isWide(width, sheet.clientHeight) ? panel.node.offsetLeft : width });
             fitWords(row);
-            const low = isLow(width, sheet.clientHeight);
-            row.style.left = low ? `${width * 0.6}px` : '';
-            row.style.top = `${low ? besideTop(row, frame.y, sheet.clientHeight) : Math.min(frame.y + 16, sheet.clientHeight - row.offsetHeight - EDGE)}px`;
+            row.style.left = `${frame.wished.row.left}px`;
+            row.style.top = `${frame.wished.row.top}px`;
             const wide = Math.max(56, height * 1.1), high = Math.max(56, height);
             stage?.lay(row.children);
             tap.style.cssText = `left:${x - wide / 2}px;top:${y - high}px;width:${wide}px;height:${high}px`;

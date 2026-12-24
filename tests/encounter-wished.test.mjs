@@ -1,0 +1,92 @@
+// The things a dragon wishes for: where their row lies on the page, and the room it takes in the place (src/encounter/wished.js).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { PLACES, STAGE } from '../src/data/meetings.js';
+import { frameFor, isLow } from '../src/encounter/frame.js';
+import { wishedRoom, wishedRow } from '../src/encounter/wished.js';
+import { gapBetween } from '../src/space/gap.js';
+import { box, posed } from '../src/space/solids.js';
+import { GROWN, stand } from './meeting-rooms.mjs';
+
+const SIZES = [[246, 437], [320, 568], [360, 780], [412, 915], [568, 320], [844, 390], [768, 1024], [1100, 800], [1366, 768]];
+const laid = ([width, height]) => { const frame = frameFor({ width, height }), row = wishedRow({ width, height, feet: frame.y }); return { frame, row, room: wishedRoom(frame, row, STAGE.eye) }; };
+
+test('the row lies under the dragon\'s feet, in a low window beside it, and nowhere does it follow the words', () => {
+    assert.deepEqual(wishedRow({ width: 360, height: 780, feet: 549 }), { left: 10, right: 350, top: 565, picture: 84, span: 340 });
+    const low = wishedRow({ width: 844, height: 390, feet: 377 });
+    assert.ok(Math.abs(low.left - 506.4) < 1e-9 && low.right === 834 && low.picture === 60);
+    assert.ok(low.top + low.picture < 377 && low.top + low.picture + 10 + 3 * 15 * 1.1 + 8 <= 390 + 1e-9, 'its things stand on the ground behind the dragon, three lines of words have room below');
+    const large = wishedRow({ width: 1100, height: 800, feet: 605 });
+    assert.deepEqual([large.picture, large.span], [116, 666]);
+    assert.ok(large.top > 605 && large.top <= 621);
+    for (const [width, height] of SIZES) {
+        const { frame, row } = laid([width, height]);
+        assert.ok(row.top >= 8 && row.top + row.picture <= height && row.left >= 0 && row.span <= row.right - row.left, `${width}x${height}`);
+        if (!isLow(width, height)) assert.ok(row.top >= frame.y - 12, `${width}x${height}: under its feet`); // on the smallest phones it stands a little over their feet
+    }
+});
+
+test('its numbers are those of bubbles.css', () => {
+    const css = readFileSync(new URL('../src/base/world/bubbles.css', import.meta.url), 'utf8');
+    const short = css.match(/@media \(max-height: (\d+)px\) \{([\s\S]*?)\n\}/), roomy = css.match(/@media \(min-width: (\d+)px\) and \(min-height: (\d+)px\) \{([\s\S]*?)\n\}/);
+    const plain = css.replace(short[0], '').replace(roomy[0], '');
+    const has = (text, pattern, what) => assert.match(text, pattern, what);
+    // { width, height } of a window of each kind, the feet so low that the row lies as low as it may
+    const of = (width, height) => { const row = wishedRow({ width, height, feet: height }); return { ...row, words: height - 8 - row.top - row.picture - 10 }; };
+    const upright = of(700, 1000), lying = of(700, Number(short[1])), wide = of(Number(roomy[1]), Number(roomy[2]));
+    assert.equal(of(700, Number(short[1]) + 1).picture, upright.picture);
+    assert.equal(of(Number(roomy[1]) - 1, Number(roomy[2])).picture, upright.picture);
+    has(plain, new RegExp(`\\.world-wishes \\{[^}]*left: ${upright.left}px; right: ${700 - upright.right}px;[^}]*gap: 8px`), 'the row and its gaps');
+    has(plain, new RegExp(`\\.world-wish svg \\{[^}]*height: ${upright.picture}px`), 'how high a thing is drawn');
+    has(plain, /\.world-wishes \.world-wish:nth-child\(2\) \{ margin-top: 10px; \}/, 'the second stands lower');
+    has(plain, /flex: 0 1 112px/, 'a thing');
+    has(plain, /\.world-wishes \.world-other \{ flex: 0 0 72px; \}/, 'the chest');
+    assert.equal(upright.span, 3 * 112 + 72 + 3 * 8);
+    has(plain, /font-size: 16px;\s*font-weight: 700;\s*line-height: 1\.1;/, 'its word');
+    assert.ok(Math.abs(upright.words - 3 * 16 * 1.1) < 1e-9);
+    has(short[2], new RegExp(`\\.world-wish svg \\{ height: ${lying.picture}px; \\}`), 'in a low window');
+    has(short[2], /font-size: 15px/);
+    assert.ok(Math.abs(lying.words - 3 * 15 * 1.1) < 1e-9);
+    has(roomy[3], new RegExp(`\\.world-wish svg \\{ height: ${wide.picture}px; \\}`), 'in a large window');
+    has(roomy[3], /\.world-wishes \{ gap: 14px; \}/);
+    has(roomy[3], /flex-basis: 156px;[^}]*font-size: 21px/);
+    assert.equal(of(2000, 1200).span, 4 * 156 + 3 * 14);
+    assert.ok(Math.abs(wide.words - 2 * 21 * 1.1) < 1e-9);
+});
+
+test('the room on the ground is where the eye sees the things\' feet: before the dragon, in a low window beside it', () => {
+    const [ex, ey, ez] = STAGE.eye;
+    for (const size of SIZES) {
+        const { frame, row, room } = laid(size), name = size.join('x'), [x, , z] = room.at, [across, high, deep] = room.size;
+        // a spot on the ground, as the window in the plane z = 0 shows it: px
+        const seenAt = (gx, gz) => { const s = ez / (ez - gz); return [(ex + s * (gx - ex) - frame.window.left) * frame.unit, (frame.window.top - (ey - s * ey)) * frame.unit]; };
+        const [px, py] = seenAt(x, z), middle = (row.left + row.right) / 2;
+        assert.ok(Math.abs(px - middle) < row.span / 4 && py > row.top + row.picture * 0.85 && py < row.top + row.picture + 12, `${name}: its middle is seen at the things' feet (${px.toFixed(0)}, ${py.toFixed(0)})`);
+        const [left] = seenAt(x - across / 2, z), [right] = seenAt(x + across / 2, z);
+        assert.ok(left <= middle - row.span / 2 && right >= middle + row.span / 2, `${name}: as wide as all of them`);
+        assert.ok(high > 0.2 && high < 2 && deep > high * 0.5, `${name}: ${high.toFixed(2)} high, ${deep.toFixed(2)} deep`);
+        if (isLow(...size)) assert.ok(x - across / 2 > 2 && z < 0, `${name}: beside it and behind`);
+        else assert.ok(z - deep / 2 > 1 && Math.abs(x) < 1e-9, `${name}: before it`);
+    }
+    assert.equal(wishedRoom(frameFor({ width: 844, height: 390 }), { left: 506, right: 834, top: 20, picture: 60, span: 328 }, STAGE.eye), null, 'no room in the sky');
+});
+
+test('in every place and window nothing stands in that room, and the dragon stands and hides clear of it', () => {
+    let fewer = 0;
+    for (const size of SIZES) {
+        const { frame, room } = laid(size), kept = box(room.at, room.size);
+        for (const heading of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) assert.ok(gapBetween(posed(GROWN, [0, 0, 0], heading), [kept]) > 0.3, `${size.join('x')}: the dragon in front, turned ${heading.toFixed(1)}`);
+        for (const id of Object.keys(PLACES)) for (const deep of [true, false]) {
+            const before = stand(id, frame.window, deep), now = stand(id, frame.window, deep, GROWN, [kept]), name = `${id}, ${size.join('x')}${deep ? ', painting with depth' : ''}`;
+            assert.ok(gapBetween(now.bodies, [kept]) >= 0, `${name}: something stands in it`);
+            for (const spot of now.hiding) assert.ok(gapBetween(posed(GROWN, spot, spot[0] < 0 ? 0 : Math.PI), [kept]) >= 0, `${name}: where it hides`);
+            now.things.forEach((thing, n) => {
+                if (thing.role === 'hide') assert.ok(now.spots[n], `${name}: a hide is gone`);
+                // only what stands far behind on a place without depth may have to go, and only beside the dragon in a low window
+                if (before.spots[n] && !now.spots[n]) { fewer++; assert.ok(thing.role === 'flat' && isLow(...size), `${name}: ${thing.art} (${thing.role}) finds no room any more`); }
+            });
+        }
+    }
+    assert.ok(fewer <= 4, `${fewer} things find no room`);
+});

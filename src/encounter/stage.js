@@ -30,6 +30,7 @@ import { createLean } from './lean.js';
 import { facingOn } from '../scene3d/facing.js';
 import { createTurning } from '../scene3d/turning.js';
 import { dragonBody, feetOf, growsThere, roleOf, roomFor, wayRound, wishedOf } from './room.js';
+import { wishedRoom } from './wished.js';
 import { hopAlong, pieceOf, secondsAlong } from './way.js';
 import { letGo, sizeOf, unpacked } from '../unpacked.js';
 
@@ -124,13 +125,14 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     const stood = ([x, y, z]) => [x, y + (standsAt(slabs, x, z) || (ground?.heightAt(x, z) ?? 0)), z]; // on a stone, else on the painted ground
     // Every thing takes room (room.js): none stands in another, in a stone or where the dragon stands. The most important find their
     // room first; what finds none is not there. (What is painted has no body yet: its ground rises towards the back, and a card is
-    // kept out of its rocks by standing() above. The things it wishes for neither: they come and go, and nothing may move for that.)
+    // kept out of its rocks by standing() above.) The things it wishes for come and go, and nothing may move for that: the room their
+    // row takes is kept free from the start (wished.js).
     const stoneBodies = slabs.map((slab) => box([slab.at[0], 0, slab.at[1]], [slab.across, slab.high, slab.deep]));
     const blank = SHOWS_BODIES && Object.assign(document.createElement('canvas'), { width: 2, height: 2 });
     if (blank) { const ctx = blank.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 2, 2); }
     const body = dragonBody(extentsOf(growth), TALL), stance = extentsOf(growth).rump * TALL * STANCE;
     let inWay = [];
-    function placeCards(window) {
+    function placeCards({ window, wished }) {
         // a hide whose picture is missing is still where the dragon hides
         const wishes = cards.map((card) => {
             const picture = seen(card);
@@ -139,7 +141,8 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             return { art: card.art, role: card.role, x, z, wide: width, tall: card.height };
         });
         // the room is laid out on the level: the painted ground under a spot lifts what is drawn there, not its body
-        const feet = [spots.front, spots.far].flatMap(([x, , z]) => posed(feetOf(TALL), [x, standsAt(slabs, x, z), z])), fixed = stoneBodies;
+        const feet = [spots.front, spots.far].flatMap(([x, , z]) => posed(feetOf(TALL), [x, standsAt(slabs, x, z), z]));
+        const kept = wished && wishedRoom(wished, wished.row, STAGE.eye), fixed = kept ? [...stoneBodies, box(kept.at, kept.size)] : stoneBodies;
         const room = roomFor(wishes.filter(Boolean), [...fixed, ...feet], body);
         room.hiding.forEach((spot, i) => { spots[`hide${i}`] = spot; });
         inWay = room.around; // not the stones: it stands on them
@@ -164,7 +167,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     const turns = createTurning(TURNS.each);
     let at = spots.front, walk = null, peeps = false, peepsSince = 0, ducks = 0; // ducks: how much lower it is right now, as a share of its height
     let shown = frame, change = null, drawnAt = 0, rested = false, drawn = null; // drawn: how it stood in the last picture of the scene
-    placeCards(frame.window);
+    placeCards(frame);
 
     const settled = () => { const done = walk?.done; walk = null; done?.(); };
     // It looks another way: not at once as its own mirror image, but through the picture in between (scene3d/turning.js).
@@ -229,7 +232,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             const wider = backdrop.widen(seesIn(next));
             if (wider) leanMost = wider.lean;
             if (wider?.things) { ({ wide, things, floor } = wider); ground = groundOf(floor); spots.far = farSpot(); }
-            placeCards(next.window);
+            placeCards(next);
         },
         /**
          * fresh: the dragon has painted itself anew. -> for how many ms nothing new is wanted: while nothing of the place moves, the screen
