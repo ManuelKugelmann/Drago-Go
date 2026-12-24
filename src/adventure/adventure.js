@@ -88,14 +88,14 @@ async function playLevel({ friend, grade, level }) {
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
     root.innerHTML = `
-        <header class="adventure-header"><h2></h2><button type="button" class="adventure-close secondary">Zurück</button></header>
+        <header class="adventure-header"><h2 class="hanging-sign"></h2><button type="button" class="adventure-close secondary">Zurück</button></header>
         <canvas class="adventure-map" tabindex="0" aria-label="Das Abenteuer. Tippe, wohin du laufen willst, oder nimm die Pfeiltasten."></canvas>
         <ul class="adventure-bag" aria-label="Das hast du dabei" hidden></ul>
         <ol class="adventure-seats" hidden></ol>
         <div class="adventure-talk"><p role="status"></p><button type="button" class="adventure-do" hidden></button></div>`;
     const $ = (selector) => root.querySelector(selector);
     const canvas = $('.adventure-map'), doButton = $('.adventure-do');
-    $('h2').textContent = (island.parts ?? island.name).replaceAll('|', '\u00ad');
+    $('h2').textContent = island.name;
     const fit = () => { resizeScene(scene, canvas); carried.resized(); draw(); };
     const scene = createScene(fit, island, pictureOf(friend), daytime(new Date().getHours()));
 
