@@ -10,3 +10,26 @@ export function facingOn(from, to, before = 'right') {
     if (Math.abs(x) < STRAIGHT * Math.abs(z)) return z > 0 ? 'front' : 'back';
     return -z > AWAY * Math.abs(x) ? (x > 0 ? 'backRight' : 'backLeft') : side; // the picture for the sides looks a little to the front anyway
 }
+
+// Which way its snout points for each way it can be shown, in degrees round the upright axis: towards the child is a quarter turn.
+const TURNED = { right: 0, front: 90, left: 180, back: -90, backLeft: -135, backRight: -45 }; // the whole pictures first: of two that are as near, the first is taken
+const DIRECT = 90; // a turn of up to so many degrees is shown as it is; a wider one goes through the picture in between
+const round = (degrees) => ((((degrees + 180) % 360) + 360) % 360) - 180; // -180 .. 180
+
+/**
+ * The ways it looks on its turn from one to another, the two themselves left out: who turns round does not become its own mirror
+ * image at once, it shows its face or its back in between. A half turn goes past the child (its face), `away`: past its back,
+ * because it is walking off; from front to back it goes by the side it looked to `before`.
+ */
+export function turnThrough(from, to, { away = false, before = 'right' } = {}) {
+    if (!(from in TURNED) || !(to in TURNED)) return [];
+    let turn = round(TURNED[to] - TURNED[from]);
+    if (Math.abs(turn) <= DIRECT) return [];
+    if (Math.abs(turn) === 180) { // both ways round are as long
+        const sideways = from === 'right' || from === 'left', past = sideways ? (away ? 'back' : 'front') : before === 'left' ? 'left' : 'right';
+        turn = Math.sign(round(TURNED[past] - TURNED[from])) * 180;
+    }
+    const middle = round(TURNED[from] + turn / 2);
+    const between = Object.keys(TURNED).filter((facing) => facing !== from && facing !== to && Math.abs(round(TURNED[facing] - TURNED[from])) < Math.abs(turn) && Math.sign(round(TURNED[facing] - TURNED[from])) === Math.sign(turn));
+    return between.sort((a, b) => Math.abs(round(TURNED[a] - middle)) - Math.abs(round(TURNED[b] - middle))).slice(0, 1);
+}

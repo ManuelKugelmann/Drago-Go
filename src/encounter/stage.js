@@ -26,7 +26,7 @@ import { TALL, betweenFrames, mostSeen, seenBy } from './frame.js';
 import { calm } from '../calm.js';
 import { BEAT_MS } from '../ambient/timing.js';
 import { createLean } from './lean.js';
-import { facingOn } from '../scene3d/facing.js';
+import { facingOn, turnThrough } from '../scene3d/facing.js';
 import { dragonBody, feetOf, growsThere, roleOf, roomFor, wayRound, wishedOf } from './room.js';
 import { hopAlong, pieceOf, secondsAlong } from './way.js';
 import { letGo, sizeOf, unpacked } from '../unpacked.js';
@@ -44,6 +44,7 @@ const HAZE = { from: -4, most: 0.35 }; // far things are paler
 const REST_MS = 30; // while nothing of the place moves: as long as a dragon that only breathes waits for its next picture, so both wake the screen together
 const turn = () => new Promise((next) => { setTimeout(next, 0); }); // the page gets its turn: the place is built in pieces, none of them long
 const SOONER_MS = 4; // a picture of the screen that comes so little before its time is taken
+const TURNS = { each: 0.35, early: 0.12 }; // seconds a picture on its turn is shown (as long as the dragon needs to change it), and how long before a corner it begins
 const STILL_LEAN = 0.002; // of the whole way to one side: less than that cannot be seen
 const RISES = { up: 0.35, down: 0.2 }; // how far the eye goes up and down with the phone's tilt or the mouse, world units, before a painting with depth
 
@@ -63,7 +64,7 @@ const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide
  * -> null where there is no WebGL or no painting, else {
  *   show(dragon, floor)     dragon(): the live dragon's canvas now; floor: the floor in it (0 top .. 1 bottom)
  *   stand(spot, peeps)      puts the dragon there at once
- *   go(spot, turn)          it hops there; turn(facing) with every way it has to look. Resolves when it is there.
+ *   go(spot, turn)          it hops there; turn(facing) with every way it has to look, one after the other where it turns round. Resolves when it is there.
  *   fit(frame)              the place lies differently on the screen, e.g. because a task has come up
  *   painted(now, glows)     to be called whenever the dragon has painted itself: draws the picture; glows: what shines on the dragon (dragons/canvas.js)
  *   lights()                what shines near the dragon right now, as dragons/canvas.js wants it
@@ -157,21 +158,33 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     const spots = { front: [0, 0, 0], far: farSpot() };
     const props = createProps(stage, canvas, () => light.sun, () => light.things); // what is to be tapped is recognised by night, too
     const lean = createLean(), pace = createPace(), noteGap = watchSpeed('meet'), size = fitted(canvas);
-    let leant = 0, lamps = [], dragon = null, below = 0.09, facing = 'right';
+    let leant = 0, lamps = [], dragon = null, below = 0.09, facing = 'right', showing = 'right', sideways = 'right', turning = null; // facing: where it is to look; showing: the picture it has now
     let at = spots.front, walk = null, peeps = false, peepsSince = 0, ducks = 0; // ducks: how much lower it is right now, as a share of its height
     let shown = frame, change = null, drawnAt = 0, rested = false, drawn = null; // drawn: how it stood in the last picture of the scene
     placeCards(frame.window);
 
     const settled = () => { const done = walk?.done; walk = null; done?.(); };
+    // It looks another way: not at once as its own mirror image, but through the picture in between (scene3d/facing.js), one after the other.
+    function look(next, turn, now, away = false) {
+        const via = calm() ? [] : turnThrough(showing, next, { away, before: sideways });
+        if (next === 'right' || next === 'left') sideways = next;
+        facing = next;
+        turning = { turn, steps: [...via, next], due: now };
+    }
     function moveDragon(now) {
         if (walk) {
             walk.since ??= now;
             const t = Math.min(1, (now - walk.since) / 1000 / walk.seconds);
             at = hopAlong(walk.way, t);
-            // it looks where it goes, on every piece of its way anew
-            const piece = pieceOf(walk.way, t);
-            if (piece !== walk.piece) { walk.piece = piece; facing = facingOn(walk.way[piece], walk.way[piece + 1], facing); walk.turn(facing); }
+            // it looks where it goes, on every piece of its way anew; it begins to turn a little before the corner
+            const piece = pieceOf(walk.way, Math.min(1, t + TURNS.early / walk.seconds));
+            if (piece !== walk.piece) { walk.piece = piece; look(facingOn(walk.way[piece], walk.way[piece + 1], facing), walk.turn, now, walk.way[piece + 1][2] < walk.way[piece][2]); }
             if (t === 1) settled();
+        }
+        if (turning && now >= turning.due) {
+            turning.turn(showing = turning.steps.shift());
+            turning.due = now + TURNS.each * 1000;
+            if (!turning.steps.length) turning = null;
         }
         // It ducks on its feet: its picture gets lower and a little wider. (Sunk into the ground, its feet showed under what it hides behind.)
         ducks = peeps && !walk && !calm() ? ((Math.cos(((now - peepsSince) / 1000 / PEEP.seconds) * Math.PI * 2) + 1) / 2) * (PEEP.deep / TALL) : 0;
@@ -196,7 +209,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
 
     return {
         show(canvasNow, floor) { dragon = canvasNow; below = 1 - floor; },
-        stand(spot, waits = false) { settled(); at = spots[spot]; peeps = waits; peepsSince = performance.now(); },
+        stand(spot, waits = false) { settled(); at = spots[spot]; peeps = waits; peepsSince = performance.now(); turning = null; facing = showing = sideways = 'right'; }, // it is simply there, looking to the right
         go(spot, { turn, peeps: waits = false }) {
             settled();
             const to = spots[spot], from = [at[0], 0, at[2]], way = wayRound(from, to, inWay, body); // round what stands between, not through it
@@ -205,8 +218,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
                 // where little movement is wanted it is simply there
                 walk = { way, turn, piece: -1, seconds: calm() ? 0.01 : secondsAlong(way), done: () => {
                     // where it waits or talks it looks to the middle of the place
-                    facing = to[0] > 0.1 ? 'left' : 'right';
-                    turn(facing);
+                    look(to[0] > 0.1 ? 'left' : 'right', turn, performance.now());
                     peeps = waits;
                     peepsSince = performance.now();
                     done();
@@ -227,7 +239,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
         painted(now = performance.now(), glows = [], fresh = true) {
             if (!stage || document.hidden) return 0;
             // the things in front hop no more often than the dragon is painted: asked in between, nothing is new
-            if (rested && !fresh && !change && !walk && now - drawnAt < REST_MS - SOONER_MS) return REST_MS - (now - drawnAt);
+            if (rested && !fresh && !change && !walk && !turning && now - drawnAt < REST_MS - SOONER_MS) return REST_MS - (now - drawnAt);
             const gap = now - drawnAt;
             // how fast the device is shows only between two pictures that were both wanted at once: after a rest the time says nothing
             if (drawnAt && !rested) {
