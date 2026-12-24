@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import { BOXES } from '../src/data/dragonArt.js';
 import { QUARTER_HEADS } from '../src/data/dragonQuarterHeads.js';
-import { headFor, inPicture, mouthAhead, seatOf, tallIn, turnedFace } from '../src/dragons/painted/ahead.js';
+import { feetIn, headFor, inPicture, mouthAhead, seatOf, tallIn, turnedFace } from '../src/dragons/painted/ahead.js';
 import { createMotion, frameOf, letLookAhead, letMorph, lookAt, act, setLook, step } from '../src/dragons/painted/motion.js';
 import { seeded } from '../src/dragons/random.js';
 
@@ -22,6 +22,17 @@ test('every painted dragon has a head that looks at the child, with its eyes and
         for (const [x, y] of eyes) assert.ok(Math.abs(x - middle) < wide / 2 && y > crown && y < chin, species);
         assert.ok(left > 0 && right < 1 && right - left > 0.08 && deep > 0.05, species);
         for (const skin of [false, true]) assert.ok(inPicture(head, eyes.map(([x, y]) => [x, y]), skin).every((at) => at > 0 && at < 1), species);
+    }
+});
+
+test('the rainbow is counted from the same feet in the turned head as in the painting', () => {
+    const joint = [645, 475], foot = [500, 1080], BODY = 780, TALL = 1.5;
+    for (const species of Object.keys(BOXES)) for (const look of LOOKS) {
+        const head = headFor(species, look), { skull: [middle, crown, chin], eyes } = head, tall = tallIn(head) * TALL; // of the dragon, in widths of the picture
+        for (const [at, skin] of [[[middle, (crown + chin) / 2], false], [eyes[0], true]]) {
+            const [u, v] = inPicture(head, [at], skin), [left, down] = feetIn(head, joint, foot, at, skin), [x, y] = seatOf(head, joint)(at);
+            assert.ok(Math.abs((u - left) / tall - (x - foot[0]) / BODY) < 1e-6 && Math.abs(((v - down) * TALL) / tall - (y - foot[1]) / BODY) < 1e-6, species);
+        }
     }
 });
 

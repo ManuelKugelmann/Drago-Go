@@ -1,5 +1,5 @@
 // How a level is shown: at a slant in real depth (deep/deep.js), or flat from above (scene.js) where the device cannot do that.
-import { fidelity } from '../fidelity.js';
+import { LAST_DETAIL, PLAIN_FROM, detail } from '../fidelity.js';
 import { stepDown, stepsSoon } from '../scene3d/fitted.js';
 import { createPace, visit } from '../scene3d/pace.js';
 import { createDeep } from './deep/deep.js';
@@ -14,12 +14,14 @@ export function createScene(refit, ...args) {
 }
 
 /**
- * From now on the dragon in the level is alive: scene.walker (deep/walker.js). It stays a still picture in the flat view and on
- * slow devices. root: the level's screen; draw(): draws the level again.
+ * From now on the dragon in the level is alive: scene.walker (deep/walker.js). It stays a still picture in the flat view and at the
+ * last step of detail, where a device lands only when all else was too much for it; a step before that it lives with fewer pictures
+ * a second. root: the level's screen; draw(): draws the level again.
  */
 export function wakeDragon(scene, root, friend, draw) {
-    if (!scene.deep || fidelity() === 'light') return;
-    try { scene.walker = createWalker(root, friend, draw); } catch (error) { console.warn(error); }
+    const step = detail('scene');
+    if (!scene.deep || step >= LAST_DETAIL) return;
+    try { scene.walker = createWalker(root, friend, draw, step >= PLAIN_FROM); } catch (error) { console.warn(error); }
 }
 
 function restWalker(scene) {
@@ -46,11 +48,11 @@ export function leaveScene(scene) {
 
 /**
  * ms between two pictures of a walk (only those: a level that stands is not drawn). Where the device cannot keep up the
- * picture gets coarser step by step, from the step without new light on the dragon is a still picture; flat only where
- * the last step did not help.
+ * picture gets coarser step by step: from the step without new light on there are fewer pictures of the dragon a second, at the
+ * last step it is a still picture; flat only where the last step did not help.
  */
 export function notePace(scene, gap) {
     if (!scene.deep || !scene.pace.add(gap, stepsSoon())) return;
-    if (!stepDown()) { visit.tooSlow = true; leaveScene(scene); } else if (fidelity() === 'light') restWalker(scene);
+    if (!stepDown()) { visit.tooSlow = true; leaveScene(scene); } else if (detail('scene') >= LAST_DETAIL) restWalker(scene); else if (detail('scene') >= PLAIN_FROM) scene.walker?.slow();
     scene.refit();
 }

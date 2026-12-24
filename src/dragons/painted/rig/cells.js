@@ -87,9 +87,9 @@ export function createMorph(parts, image, boxes, points, bend, own) {
     }
 
     // Its iris goes where it looks, its lid comes down.
-    function paintEye(eye, frame, { placed, cell, index, net, zoom, tint, show, tool }) {
+    function paintEye(eye, frame, { placed, cell, index, net, feet, zoom, tint, show, tool }) {
         const inSheet = (all) => Float32Array.from(all.flatMap(([u, v]) => [((index % SHEET.columns) + u) / SHEET.columns, (Math.floor(index / SHEET.columns) + v) / SHEET.rows]));
-        const lay = (shares, from, triangles) => paintNet(tool, image, { at: placed(bentLike({ points: shares }, cell, net.field)), uv: inSheet(from), triangles, zoom, tint, show });
+        const lay = (shares, from, triangles) => paintNet(tool, image, { at: placed(bentLike({ points: shares }, cell, net.field)), uv: inSheet(from), feet, triangles, zoom, tint, show });
         const seen = seenThrough(eye, frame.gaze.eye);
         lay(eye.look.shares, seen, eye.look.triangles);
         light(eye, seen, frame, { placed, cell, net, zoom, tint, show, tool });
@@ -112,9 +112,10 @@ export function createMorph(parts, image, boxes, points, bend, own) {
         };
         net.uv ??= Float32Array.from(net.shares.flatMap(([u, v]) => [((index % SHEET.columns) + l + u * (r - l)) / SHEET.columns, (Math.floor(index / SHEET.columns) + t + v * (b - t)) / SHEET.rows]));
         const dressed = (behind) => { for (const one of net.worn) if (one.behind === behind) paintNet(tool, one.image, { at: placed(one), uv: one.uv, stays: true, triangles: one.triangles, zoom, tint: tintOn(one, tint), show }); };
+        const feet = [((index % SHEET.columns) + (l + r) / 2) / SHEET.columns, (Math.floor(index / SHEET.columns) + b) / SHEET.rows];
         dressed(true);
-        paintNet(tool, image, { at: placed(net), uv: net.uv, stays: true, feet: [((index % SHEET.columns) + (l + r) / 2) / SHEET.columns, (Math.floor(index / SHEET.columns) + b) / SHEET.rows], triangles: net.triangles, zoom, tint, show, marks: tint.marks ? marksIn(cell, index) : null, jaw: cell === 'sit' && frame.mouth > 0.01 ? jawOf(index, own.seated, frame.mouth) : null });
-        if (living) for (const eye of eyes) paintEye(eye, frame, { placed, cell, index, net, zoom, tint, show, tool });
+        paintNet(tool, image, { at: placed(net), uv: net.uv, stays: true, feet, triangles: net.triangles, zoom, tint, show, marks: tint.marks ? marksIn(cell, index) : null, jaw: cell === 'sit' && frame.mouth > 0.01 ? jawOf(index, own.seated, frame.mouth) : null });
+        if (living) for (const eye of eyes) paintEye(eye, frame, { placed, cell, index, net, feet, zoom, tint, show, tool });
         for (const eye of still[cell] ?? []) light(eye, eye.look.shares, frame, { placed, cell, net, zoom, tint, show, tool });
         dressed(false);
     }
