@@ -47,7 +47,7 @@ const thing = (id, picture, name, more = '') => `<button type="button" id="${id}
 
 app.innerHTML = `
     <div class="start moves">
-        <button type="button" id="player" class="start-player"></button>
+        <button type="button" id="player" class="start-player hanging-sign"></button>
         <div class="start-sky">
             <h1>Drago-Go</h1>
             <p class="start-claim">Drachen finden. Aufgaben lösen. Drachen pflegen.</p>

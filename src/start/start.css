@@ -186,28 +186,14 @@
 @media (prefers-reduced-motion: reduce) { #sound.rings img { animation: none; } }
 @keyframes start-ring { 20% { rotate: 9deg; } 45% { rotate: -7deg; } 70% { rotate: 4deg; } }
 
-/* who is playing: a sign that hangs from the upper edge, out of the way of everything else */
+/* who is playing: a hanging sign (style.css), out of the way of everything else */
 .start-player {
-    --rope: max(14px, env(safe-area-inset-top));
     position: absolute;
     top: 0;
     right: 10px;
     min-width: 132px;
-    min-height: calc(var(--rope) + 40px);
     max-width: 60vw;
-    padding: calc(var(--rope) + 2px) 26px 4px; /* beside the nails of its ropes */
-    border: 0;
-    border-image: none;
-    border-radius: 0;
-    background:
-        linear-gradient(90deg, #4a3322, #c9ab78 60%, #4a3322) 14% 0 / 3px calc(var(--rope) + 6px) no-repeat, linear-gradient(90deg, #4a3322, #c9ab78 60%, #4a3322) 86% 0 / 3px calc(var(--rope) + 6px) no-repeat,
-        url(/art/school/name-sign.webp) 0 100% / 100% calc(100% - var(--rope)) no-repeat;
-    color: #33200f;
     font-size: 16px;
-    text-shadow: 0 1px 0 rgb(255 236 206 / 0.6);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 #games { position: absolute; left: 10px; top: 34px; min-height: 48px; padding: 0 10px; font-size: 13px; } /* for developing only */
 
@@ -242,7 +228,7 @@
 @media (max-width: 300px) {
     .start { --thing: 42px; }
     .start-sky { padding-top: 58px; }
-    .start-player { padding-inline: 18px; font-size: 14px; }
+    .start-player { --nails: 18px; font-size: 14px; }
     .start-thing span { padding: 1px 3px; font-size: 11px; }
 }
 /* and a short one of these: everything a little smaller; which version it is stands in "Über das Spiel" */

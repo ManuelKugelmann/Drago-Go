@@ -120,6 +120,30 @@ button:disabled { opacity: 0.7; }
 .about-number { font-size: 14px; color: #7a6a52; }
 
 
+/* A name on a wooden sign that hangs from the upper edge of the screen by two ropes: who plays, what a place is called. It has to begin at that edge. */
+.hanging-sign {
+    --rope: max(14px, env(safe-area-inset-top));
+    --nails: 26px; /* the writing stays beside the nails of its ropes */
+    --rope-look: linear-gradient(90deg, #4a3322, #c9ab78 60%, #4a3322);
+    box-sizing: border-box;
+    min-height: calc(var(--rope) + 40px);
+    margin: 0;
+    padding: calc(var(--rope) + 2px) var(--nails) 4px;
+    border: 0;
+    border-image: none;
+    border-radius: 0;
+    background:
+        var(--rope-look) 14% 0 / 3px calc(var(--rope) + 6px) no-repeat, var(--rope-look) 86% 0 / 3px calc(var(--rope) + 6px) no-repeat,
+        url(/art/school/name-sign.webp) 0 100% / 100% calc(100% - var(--rope)) no-repeat;
+    color: #33200f;
+    line-height: 34px;
+    text-shadow: 0 1px 0 rgb(255 236 206 / 0.6);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+
 /* ---------- Map screen ---------- */
 
 .map-screen {

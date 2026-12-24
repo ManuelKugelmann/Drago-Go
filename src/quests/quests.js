@@ -103,7 +103,7 @@ export function openQuests() {
         screen.setAttribute('aria-modal', 'true');
         screen.setAttribute('aria-labelledby', 'quests-title');
         setArt(screen, 'start-dusk');
-        const header = element('header', 'quests-header'), title = element('h2', '', TEXT.title), close = element('button', 'quests-close secondary', 'Zurück');
+        const header = element('header', 'quests-header'), title = element('h2', 'hanging-sign', TEXT.title), close = element('button', 'quests-close secondary', 'Zurück');
         title.id = 'quests-title';
         close.type = 'button';
         header.append(title, close);
