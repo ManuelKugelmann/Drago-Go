@@ -26,6 +26,7 @@ const GROWING = [70, 16];    // metres from the eye over which the boards grow t
 const NEAR_GATE = [6.2, 12]; // metres from the eye over which the boards settle on their arches
 const CLIMB = 3;             // metres a second upwards that show as a full climb
 const ROLL = 0.75;           // seconds of a roll of joy
+export const LEAST = 0.5;    // of its pixels (a side), what the picture keeps at the very least
 export const EASED = 0.75;   // of its pixels (a side), what the picture keeps when the phone cannot keep up
 const TAU = Math.PI * 2;
 
@@ -35,7 +36,7 @@ function company(friend, random) {
     return others.slice(0, 3).map((species, i) => ({ species: species.id, category: species.category, seed: 1000 + i, growth: 0.3 }));
 }
 
-/** Loads the pictures and paints what is painted once. quality: 1, or less on a device that is known to be slow. */
+/** Loads the pictures and paints what is painted once. quality: 1, or less where the flight was too slow before (EASED for every step it went down, LEAST at the least). */
 export async function createScene(friend, random, quality = 1) {
     const land = RACE_LANDS[friend.category] ?? RACE_LANDS.forest;
     const [levels, plants] = await Promise.all([prepareGround(land), preparePlants(land)]);
@@ -78,13 +79,13 @@ function sharpen(scene, canvas) { // how many pixels the picture has
 
 /** Slower phones get fewer pixels: call after a stretch of slow frames. With the fewest it tries the ground in rows, in case the graphics chip is what is slow. -> whether there was something left to give up */
 export function easeQuality(scene, canvas) {
-    if (scene.quality <= 0.5) {
+    if (scene.quality <= LEAST) {
         if (!scene.surface) return false;
         scene.surface.drop();
         scene.surface = null;
         return true;
     }
-    scene.quality = Math.max(0.5, scene.quality * EASED);
+    scene.quality = Math.max(LEAST, scene.quality * EASED);
     sharpen(scene, canvas);
     return true;
 }

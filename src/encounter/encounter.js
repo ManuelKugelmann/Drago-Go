@@ -55,10 +55,10 @@ const one = (list) => list[Math.floor(Math.random() * list.length)];
  * Opens the encounter over the map. Resolves with { joined } when it closes.
  * first: the first friend of all – it does not hide. returning: one of the child's own dragons, met on its trip – it
  * comes home, it does not join anew. scene: id from src/data/scenes.js – the surroundings on the map; without it the
- * dragon's own home is shown. flat: the map has found the phone slow – no place in depth.
+ * dragon's own home is shown.
  * treat: the child has thrown it a berry from the map: it comes at once and eats. time, weather: as they are on the map.
  */
-export async function startEncounter(dragon, { first = false, scene = dragon.category, returning = false, flat = false, treat = false, time = daytime(new Date().getHours()), weather = FAIR } = {}) {
+export async function startEncounter(dragon, { first = false, scene = dragon.category, returning = false, treat = false, time = daytime(new Date().getHours()), weather = FAIR } = {}) {
     loadThings(); // the wishes come a little later: their pictures are there by then
     const [grade, cameraWanted, basket] = await Promise.all([load('grade', 1), load('encounterCamera', false), load('food', START_FOOD)]);
     const id = [FORCED_PLACE, scene].find((each) => SCENES[each]) ?? 'meadow';
@@ -347,7 +347,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             sheet.classList.remove('encounter-deep');
             if (!closed) still();
         };
-        const deep = flat ? Promise.resolve(null) : createMeetingStage(canvas, { id, frame, light, bare: () => withCamera(), lost: flatNow });
+        const deep = createMeetingStage(canvas, { id, frame, light, bare: () => withCamera(), lost: flatNow });
         deep.catch((error) => { console.warn(error); return null; }).then((made) => {
             if (closed) { made?.leave(); return; }
             stage = made;

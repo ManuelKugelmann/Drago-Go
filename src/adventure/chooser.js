@@ -6,7 +6,7 @@ import './chooser.css';
 import { calm } from '../calm.js';
 import { ABILITIES } from '../data/abilities.js';
 import { WORLD } from '../data/world.js';
-import { dragonReady } from '../dragons/canvas.js';
+import { stillPainted } from '../dragons/canvas.js';
 import { daytime } from '../map/life.js';
 import { artNames, loadPictures } from './art.js';
 import { asSignpost } from '../signpost.js';
@@ -244,7 +244,7 @@ export function chooseLevel(places, friend, map, { at, picture }) {
         wakeDragon(scene, root, friend, () => { if (!walk.busy()) draw(); });
         sizes.observe(canvas);
         const later = (promise, work) => promise.then((value) => { if (canvas.isConnected) work(value); }).catch((error) => console.warn(error));
-        later(dragonReady(friend), () => requestAnimationFrame(() => { if (canvas.isConnected) draw(); })); // once more when the dragon has been painted
+        later(stillPainted(scene.picture), () => draw()); // once more when the dragon has been painted
         // the painted ground and the places' pictures, when they have loaded; until then, and without them, all is drawn in code
         // (none of them is waited for longer than a level waits for its pictures; then the eye comes down)
         later(loadPictures([...artNames(world.theme), ...placeArt(now.spots.map((spot) => spot.place))]).catch(() => new Map()), (art) => {

@@ -1,5 +1,6 @@
 // How a level is shown: at a slant in real depth (deep/deep.js), or flat from above (scene.js) where the device cannot do that.
-import { fidelity, lighten } from '../fidelity.js';
+import { fidelity } from '../fidelity.js';
+import { stepDown } from '../scene3d/fitted.js';
 import { createPace, visit } from '../scene3d/pace.js';
 import { createDeep } from './deep/deep.js';
 import { createWalker } from './deep/walker.js';
@@ -43,9 +44,13 @@ export function leaveScene(scene) {
     scene.deep = null;
 }
 
-/** ms between two pictures of a walk. Where the device cannot keep up the picture gets coarser; flat only where that does not help. */
+/**
+ * ms between two pictures of a walk (only those: a level that stands is not drawn). Where the device cannot keep up the
+ * picture gets coarser step by step, from the step without new light on the dragon is a still picture; flat only where
+ * the last step did not help.
+ */
 export function notePace(scene, gap) {
     if (!scene.deep || !scene.pace.add(gap)) return;
-    if (fidelity() === 'light') { visit.tooSlow = true; leaveScene(scene); } else { restWalker(scene); lighten(); }
+    if (!stepDown()) { visit.tooSlow = true; leaveScene(scene); } else if (fidelity() === 'light') restWalker(scene);
     scene.refit();
 }

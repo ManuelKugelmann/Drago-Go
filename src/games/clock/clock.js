@@ -70,11 +70,11 @@ export function start(stage, { friend, random, say, nod, grade, finish, teach })
     // touched: what the child answered with (a time, or "Fertig"); it hops and sends a star to the row, or shakes its head.
     function answered(correct, miss, touched) {
         const item = round[current];
-        if (correct) { cheer(touched); fly(item.mode === 'set' ? face : touched, dots[current]); nod(); } else again(touched);
         if (correct && item.mode === 'set') teach.done();
         if (correct) right += 1;
         else if (item.mode === 'set') clock.turnTo(item.time % 720);
         dots[current].className = correct ? 'right' : 'wrong';
+        if (correct) { cheer(touched); fly(item.mode === 'set' ? face : touched, dots[current]); nod(); } else again(touched); // after the dot has its class: the star hides it until it lands
         $('.clock-ask').textContent = item.answer;
         why.textContent = correct ? '' : miss;
         say(correct ? 'Richtig!' : 'Fast! Tippe, dann geht es weiter.');

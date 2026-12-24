@@ -4,11 +4,11 @@ import { artPath } from '../art.js';
 import { LIGHTS } from '../data/light.js';
 import { BLOOMS, FORMS, PAINTED_SUN, PLACES, STAGE } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
-import { fidelity, lighten } from '../fidelity.js';
+import { fidelity } from '../fidelity.js';
 import { watchSpeed } from '../speed.js';
 import { project, windowCamera } from '../scene3d/maths.js';
 import { formOfPicture } from '../scene3d/form.js';
-import { fitted } from '../scene3d/fitted.js';
+import { fitted, stepDown } from '../scene3d/fitted.js';
 import { createPace, visit } from '../scene3d/pace.js';
 import { createProps } from '../scene3d/props.js';
 import { breathing, ownGlow, seenFrom } from '../scene3d/glows.js';
@@ -156,9 +156,8 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             const gap = now - drawnAt;
             if (drawnAt) noteGap(gap);
             if (drawnAt && pace.add(gap)) {
-                // first with less in it; flat only where that does not help
-                if (fidelity() === 'light') { visit.tooSlow = true; leave(); lost(); return; }
-                lighten();
+                // step by step with fewer pixels; flat only where the last step did not help
+                if (!stepDown()) { visit.tooSlow = true; leave(); lost(); return; }
             }
             drawnAt = now;
             if (change) {

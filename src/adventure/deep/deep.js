@@ -2,6 +2,7 @@
 // what is near passes what is far. The 3D picture (scene3d/stage.js) is painted into the level's canvas; light and the end
 // of the story go over it as over the flat picture (scene.js), which stays for devices that cannot show this one.
 import { fidelity } from '../../fidelity.js';
+import { sceneRatio } from '../../scene3d/fitted.js';
 import { visit } from '../../scene3d/pace.js';
 import { createStage } from '../../scene3d/stage.js';
 import { ADVENTURE_LIGHTS } from '../../data/light.js';
@@ -18,7 +19,7 @@ import { FLAT, UPRIGHT, flatPicture, foamPicture, groundPicture, plainPicture, r
 import { drawSky, drawStars } from './sky.js';
 import { LIVING } from './walker.js';
 
-const RATIO = { full: 2, light: 1.25 };
+
 const PIECE_PX = { full: 192, light: 128 }; // a thing's own picture
 const SHARED_PX = 256; // trees and rocks: one picture for all of a kind, with smaller copies for far away
 
@@ -164,7 +165,7 @@ export function createDeep(scene, { lost, ready }) {
     return {
         useArt() { clearTimeout(waits); waits = null; dressed = null; },
         resize(canvas) {
-            const box = canvas.getBoundingClientRect(), ratio = Math.min(RATIO[fidelity()], window.devicePixelRatio || 1);
+            const box = canvas.getBoundingClientRect(), ratio = sceneRatio();
             size = { width: box.width || 328, height: box.height || 400, ratio };
             size.tile = tileOf(island, size.width, size.height);
             scene.walker?.fit(size.tile);
