@@ -64,7 +64,7 @@ const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide
  * -> null where there is no WebGL or no painting, else {
  *   show(dragon, floor)     dragon(): the live dragon's canvas now; floor: the floor in it (0 top .. 1 bottom)
  *   stand(spot, peeps)      puts the dragon there at once
- *   go(spot, turn)          it hops there; turn(facing) with every way it has to look, one after the other where it turns round. Resolves when it is there.
+ *   go(spot, turn)          it hops there; turn(facing) with every way it has to look, one after the other where it turns round (views: it has pictures from the front and from behind). Resolves when it is there.
  *   fit(frame)              the place lies differently on the screen, e.g. because a task has come up
  *   painted(now, glows)     to be called whenever the dragon has painted itself: draws the picture; glows: what shines on the dragon (dragons/canvas.js)
  *   lights()                what shines near the dragon right now, as dragons/canvas.js wants it
@@ -165,8 +165,8 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
 
     const settled = () => { const done = walk?.done; walk = null; done?.(); };
     // It looks another way: not at once as its own mirror image, but through the picture in between (scene3d/facing.js), one after the other.
-    function look(next, turn, now, away = false) {
-        const via = calm() ? [] : turnThrough(showing, next, { away, before: sideways });
+    function look(next, { turn, views }, now, away = false) {
+        const via = calm() || !views ? [] : turnThrough(showing, next, { away, before: sideways });
         if (next === 'right' || next === 'left') sideways = next;
         facing = next;
         turning = { turn, steps: [...via, next], due: now };
@@ -178,7 +178,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             at = hopAlong(walk.way, t);
             // it looks where it goes, on every piece of its way anew; it begins to turn a little before the corner
             const piece = pieceOf(walk.way, Math.min(1, t + TURNS.early / walk.seconds));
-            if (piece !== walk.piece) { walk.piece = piece; look(facingOn(walk.way[piece], walk.way[piece + 1], facing), walk.turn, now, walk.way[piece + 1][2] < walk.way[piece][2]); }
+            if (piece !== walk.piece) { walk.piece = piece; look(facingOn(walk.way[piece], walk.way[piece + 1], facing), walk, now, walk.way[piece + 1][2] < walk.way[piece][2]); }
             if (t === 1) settled();
         }
         if (turning && now >= turning.due) {
@@ -210,15 +210,15 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     return {
         show(canvasNow, floor) { dragon = canvasNow; below = 1 - floor; },
         stand(spot, waits = false) { settled(); at = spots[spot]; peeps = waits; peepsSince = performance.now(); turning = null; facing = showing = sideways = 'right'; }, // it is simply there, looking to the right
-        go(spot, { turn, peeps: waits = false }) {
+        go(spot, { turn, views = true, peeps: waits = false }) {
             settled();
             const to = spots[spot], from = [at[0], 0, at[2]], way = wayRound(from, to, inWay, body); // round what stands between, not through it
             peeps = false;
             return new Promise((done) => {
                 // where little movement is wanted it is simply there
-                walk = { way, turn, piece: -1, seconds: calm() ? 0.01 : secondsAlong(way), done: () => {
+                walk = { way, turn, views, piece: -1, seconds: calm() ? 0.01 : secondsAlong(way), done: () => {
                     // where it waits or talks it looks to the middle of the place
-                    look(to[0] > 0.1 ? 'left' : 'right', turn, performance.now());
+                    look(to[0] > 0.1 ? 'left' : 'right', { turn, views }, performance.now());
                     peeps = waits;
                     peepsSince = performance.now();
                     done();

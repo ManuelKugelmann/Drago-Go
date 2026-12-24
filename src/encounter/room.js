@@ -1,7 +1,7 @@
 // Where the things of a meeting place stand so that none stands in another: each has a coarse body (src/space/, src/data/extents.js),
 // the most important find their room first, and what finds none is left out. Pure.
 import { DRAGON_FEET, EXTENT, EXTENTS } from '../data/extents.js';
-import { facingOn } from '../scene3d/facing.js';
+import { TURNED, facingOn } from '../scene3d/facing.js';
 import { arrange } from '../space/arrange.js';
 import { gap, gapBetween } from '../space/gap.js';
 import { place } from '../space/place.js';
@@ -26,7 +26,7 @@ export function dragonBody({ ahead, behind, rump, tall: high }, tall) {
     return [box([((ahead - behind) / 2) * tall, 0, 0], [(ahead + behind) * tall, high * tall, rump * tall])];
 }
 // Which way its snout points for each way it can be shown (scene3d/facing.js): round the upright axis, towards the child is a quarter turn.
-const HEADINGS = { right: 0, front: Math.PI / 2, back: -Math.PI / 2, left: Math.PI, backRight: -Math.PI / 4, backLeft: (-3 * Math.PI) / 4 };
+const HEADINGS = Object.fromEntries(Object.entries(TURNED).map(([facing, degrees]) => [facing, (degrees * Math.PI) / 180]));
 
 // What each kind of thing may do to find room (place.js): steps and reach in the place's units; what a step costs.
 const aside = (dx, dz) => Math.hypot(dx, dz) + (dz > 0 ? 1 : 0); // a hide moves to a side or back, not towards the child
