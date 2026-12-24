@@ -37,7 +37,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - what a dragon can wear (cap, flower, wreath, pebbles, large horns) in `public/art/dragons/worn/`: `scripts/cut-dressing.py`, cut from the pictures of five of our dragons
 - heads that look at the child half from the side, `public/art/dragons/quarter/`: painted over the laughing heads of our own dragons with FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer, cut with `scripts/cut-quarter-heads.py`
 - heads without their painted horns, `public/art/dragons/bare/`: `scripts/bare-heads.py`, from our own dragons; what grows there instead is drawn in code (`src/dragons/painted/heads/`)
-- toys of the mini-games, `public/art/things/toy-*.webp`, the round number stones `public/art/kit/pebble*.webp` and the snow of Schneeball-Doppel `public/art/kit/snow-*.webp`: `scripts/draw-toys.py`
+- toys of the mini-games, `public/art/things/toy-*.webp`, the round number stones `public/art/kit/pebble*.webp` and the snow of Schneeball-Doppel `public/art/kit/snow-*.webp`: `scripts/draw-toys.py`; `toy-slice.webp` is painted by the game's own `src/games/slice/fruit.js`
 - falling stars of Funkenfluss, `public/art/things/star-rain.webp`: `scripts/paint-star-rain.py`
 - things of the dragons' home in `public/art/things/`: `scripts/cut-things.py`; by code, or cut from our own painted backdrops and icons
 - sacks, weights and cups of the dragon kitchen, its wooden spoon and the scales, `public/art/things/scoop-*.webp`, `spoon.webp`, `scales-*.webp`: painted with FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer, cut with `scripts/cut-scoops.py`

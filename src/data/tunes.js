@@ -31,6 +31,10 @@ export const TUNES = {
     'dig:dig': { steps: [1, 0, 0], gap: 0.13, volume: 0.24, pluck: true },
     'dig:right': { steps: [2, 4, 6], gap: 0.09, volume: 0.42 },
     'dig:off': { steps: [2, 1], gap: 0.14, volume: 0.26 },
+    // "Obstsalat": a clean cut, a rotten one, the bowl is full
+    'slice:right': { steps: [4, 6], gap: 0.04, volume: 0.32, pluck: true },
+    'slice:off': { steps: [1, 0], gap: 0.12, volume: 0.26, pluck: true },
+    'slice:bowl': { steps: [2, 4, 5, 7], gap: 0.08, volume: 0.42 },
     // the race: a gust that lifts, a soft cloud, sparks on the way
     'race:right': { steps: [2, 4, 7], gap: 0.07, volume: 0.45 },
     'race:wrong': { steps: [1, 0], gap: 0.16, volume: 0.28 },
