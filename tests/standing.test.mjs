@@ -1,10 +1,12 @@
 // Nothing floats: what stands in a scene stands on the ground that is painted there.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { PLACES, STAGE } from '../src/data/meetings.js';
+import { wayRound } from '../src/encounter/room.js';
 import { hangRelief, reliefMesh, unpackLayer } from '../src/scene3d/relief.js';
 import { groundUnder, reachOn } from '../src/scene3d/under.js';
+import { GROWN, WINDOWS, stand } from './meeting-rooms.mjs';
 
 const flat = (y, [left, right, far, near]) => [left, y, far, right, y, far, left, y, near, right, y, far, right, y, near, left, y, near];
 const AREA = { left: -4, right: 4, near: 2, far: -6 };
@@ -26,35 +28,45 @@ test('the ground under a point: level, sloping, and none where a wall or a pit i
     assert.ok(Math.abs(groundUnder([...flat(0, [-4, 4, -6, 2]), ...flat(0.5, [-1, 1, -1, 1])], AREA).heightAt(0, 0) - 0.5) < 1e-6);
 });
 
-// the paintings of the meeting places as the stage hangs them (encounter/backdrop.js, encounter/stage.js)
-const TALLEST = 6.6, GROUND = { left: -8, right: 8, near: 4, far: -13 }, LEVEL = 0.15;
+// The paintings of the meeting places as the stage hangs them (TALLEST, SPARE, BELOW of encounter/backdrop.js; GROUND, LEVEL of
+// encounter/stage.js): a window of another shape only adds net past the painting's edges.
+const TALLEST = 6.6, SPARE = 0.25, BELOW = 0.2, GROUND = { left: -8, right: 8, near: 4, far: -13 }, LEVEL = 0.15;
 function groundOf(name) {
     const raw = JSON.parse(readFileSync(new URL(`../public/art/deep/${name}.json`, import.meta.url), 'utf8')), numbers = { ...raw, aspect: raw.columns / raw.rows };
     const hung = hangRelief(numbers, { eye: STAGE.eye, top: STAGE.tallest, bottom: STAGE.lowest, aspect: numbers.aspect, least: TALLEST });
-    return groundUnder(reliefMesh(numbers, unpackLayer(numbers.behind), hung, STAGE.eye, { sides: 0.25, below: 0.2 }).positions, GROUND);
+    return groundUnder(reliefMesh(numbers, unpackLayer(numbers.behind), hung, STAGE.eye, { sides: SPARE, below: BELOW }).positions, GROUND);
 }
 
-test('in every meeting place the dragon has ground under its feet wherever it goes, and the ground has no step in it', () => {
-    const paintings = Object.entries(PLACES).flatMap(([id, place]) => (place.wide ? [id, `${id}-wide`] : [id])), tilted = [];
-    for (const name of paintings) {
-        let ground;
-        try { ground = groundOf(name); } catch { continue; } // a place without a painting of its own depth: its floor is level
-        if (Math.abs(ground.heightAt(0, 0) ?? 1) > LEVEL) { tilted.push(name); continue; }
-        const place = PLACES[name.replace('-wide', '')], far = reachOn(ground, [0, 0, 0], STAGE.far);
+// These are hung level: their painted ground does not lie in the plane where the dragon meets the child, so there it still floats.
+// A painting that is cut anew (scripts/cut-places.py) may leave this list; none may join it.
+const TILTED = ['forest-wide', 'town-wide'];
+const STEP = 0.1, RISE = 0.2; // how fine a way is walked, and how much the ground may rise or fall in one such step: more is a ledge
+
+test('in every meeting place the dragon has ground under its feet on all its ways, and no ledge in them', () => {
+    let walked = 0;
+    for (const [id, place] of Object.entries(PLACES)) for (const name of place.wide ? [id, `${id}-wide`] : [id]) {
+        if (!existsSync(new URL(`../public/art/deep/${name}.json`, import.meta.url))) continue; // no painting with depth: its floor is level
+        const ground = groundOf(name);
+        if (Math.abs(ground.heightAt(0, 0) ?? 1) > LEVEL) { assert.ok(TILTED.includes(name), `${name}: its painted ground lies ${ground.heightAt(0, 0)?.toFixed(2)} from where the dragon meets the child`); continue; }
+        const front = [0, 0, 0], far = reachOn(ground, front, STAGE.far);
         assert.ok(far[2] < -4, `${name}: it can run off only to ${far[2].toFixed(1)}`);
-        // from the child to the back, and to behind each hide and back between them
-        const behind = place.hides.map((hide) => [hide.x - Math.sign(hide.x) * 0.35, 0, hide.z - 1]), ways = [[[0, 0, 0], far], ...behind.flatMap((spot) => [[[0, 0, 0], [0, 0, spot[2]]], [[0, 0, spot[2]], spot]])];
+        const { around, hiding, things, spots } = stand(id, name === id ? WINDOWS.phone : WINDOWS.wide, true);
+        // every thing that stands there stands on ground
+        things.forEach((thing, n) => { if (spots[n] && thing.role !== 'edge') assert.ok(ground.heightAt(spots[n].x, spots[n].z) !== null, `${name}: ${thing.art} at ${spots[n].x.toFixed(1)}, ${spots[n].z.toFixed(1)} has no ground under it`); });
+        // the ways it goes (encounter/roam.js): out of the back and out of a hide to the child, off to the back and into a hide, between the hides
+        const ways = [[far, front], [front, far], ...hiding.flatMap((spot) => [[front, spot], [spot, front], [far, spot]]), [hiding[0], hiding[1]], [hiding[1], hiding[0]]];
         for (const [from, to] of ways) {
+            const way = wayRound(from, to, around, GROWN), steps = Math.max(2, Math.ceil(way.slice(1).reduce((sum, spot, n) => sum + Math.hypot(spot[0] - way[n][0], spot[2] - way[n][2]), 0) / STEP));
             let before = ground.heightAt(from[0], from[2]);
-            for (let n = 1; n <= 60; n++) {
-                const x = from[0] + ((to[0] - from[0]) * n) / 60, z = from[2] + ((to[2] - from[2]) * n) / 60, here = ground.heightAt(x, z);
+            for (let n = 0; n <= steps; n++) {
+                const piece = Math.min(way.length - 2, Math.floor((n / steps) * (way.length - 1))), share = (n / steps) * (way.length - 1) - piece;
+                const x = way[piece][0] + (way[piece + 1][0] - way[piece][0]) * share, z = way[piece][2] + (way[piece + 1][2] - way[piece][2]) * share, here = ground.heightAt(x, z);
                 assert.ok(here !== null, `${name}: no ground at ${x.toFixed(2)}, ${z.toFixed(2)}`);
-                assert.ok(Math.abs(here - before) < 0.2, `${name}: a step of ${(here - before).toFixed(2)} at ${x.toFixed(2)}, ${z.toFixed(2)}`);
+                assert.ok(Math.abs(here - before) < RISE, `${name}: a ledge of ${(here - before).toFixed(2)} at ${x.toFixed(2)}, ${z.toFixed(2)}`);
                 before = here;
             }
+            walked++;
         }
     }
-    // These two are hung level: their painted ground does not lie in the plane where the dragon meets the child. When they are cut anew
-    // (scripts/cut-places.py) they leave this list.
-    assert.deepEqual(tilted, ['forest-wide', 'town-wide']);
+    assert.ok(walked > 80, `only ${walked} ways were walked`);
 });

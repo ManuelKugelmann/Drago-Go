@@ -66,9 +66,10 @@ export function wishedOf(card, wide, window, painted, back) {
     return card.side ? (card.side < 0 ? window.left : window.right) * reach - card.side * wide * 0.3 : card.x;
 }
 const BEHIND = 0.3, ASIDE = 0.35; // where a dragon would like to hide, seen from the thing
+const OVER = 0.1, LOOKS = 0.35; // one that is not this much taller than its hide cannot peep over it: its snout looks out this far at the hide's side
 // It goes back or towards the middle of the place, where it still peeps out at the thing's side; not farther behind the thing, where it
 // could not be seen at all, and not towards the child. side: on which side of the place the thing stands, -1 or 1.
-const hides = (side) => (dx, dz) => Math.hypot(dx * side < 0 ? dx : dx * 4, dz <= 0 ? dz : dz * 6);
+const hides = (side, keeps) => (dx, dz) => Math.hypot(dx * side < 0 && !keeps ? dx : dx * 4, dz <= 0 ? dz : dz * 6); // keeps: it stays where its snout looks out, and rather goes back
 
 /**
  * things: [{ art, role, x, z, wide, tall }] as they are wished; role: one of ORDER. fixed: the solids that stand before all others
@@ -91,8 +92,9 @@ export function roomFor(things, fixed, dragon) {
     const around = stood.flatMap((one, n) => (one && things[order[n]].role !== 'feet' ? one.solids : []));
     const hiding = things.flatMap((thing, index) => {
         if (thing.role !== 'hide') return [];
-        const { x, z } = spots[index], side = Math.sign(thing.x) || 1, wished = [x - side * ASIDE, 0, z - BEHIND];
-        return [place(dragon, { at: wished, heading: side < 0 ? HEADINGS.right : HEADINGS.left }, solids, { step: 0.05, reach: 2, cost: hides(side) })?.at ?? wished];
+        const { x, z } = spots[index], side = Math.sign(thing.x) || 1, [whole] = dragon, snout = whole.at[0] + whole.half[0];
+        const over = whole.half[1] * 2 >= thing.tall + OVER, out = over ? ASIDE : Math.max(ASIDE, thing.wide / 2 - snout + LOOKS), wished = [x - side * out, 0, z - BEHIND];
+        return [place(dragon, { at: wished, heading: side < 0 ? HEADINGS.right : HEADINGS.left }, solids, { step: 0.05, reach: 2, cost: hides(side, !over) })?.at ?? wished];
     });
     return { spots, bodies, around, hiding };
 }

@@ -126,7 +126,8 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             const width = card.height * (picture ? shapeOf(picture) : 1), { x, z } = picture ? standing(card, wishedOf(card, width, window, wide, back), width) : card;
             return { art: card.art, role: card.role, x, z, wide: width, tall: card.height };
         });
-        const feet = [spots.front, spots.far].flatMap((spot) => posed(feetOf(TALL), stood(spot))), fixed = stoneBodies;
+        // the room is laid out on the level: the painted ground under a spot lifts what is drawn there, not its body
+        const feet = [spots.front, spots.far].flatMap(([x, , z]) => posed(feetOf(TALL), [x, standsAt(slabs, x, z), z])), fixed = stoneBodies;
         const room = roomFor(wishes.filter(Boolean), [...fixed, ...feet], body);
         room.hiding.forEach((spot, i) => { spots[`hide${i}`] = spot; });
         inWay = room.around; // not the stones: it stands on them
@@ -143,7 +144,8 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     }
 
     // and hide0, hide1: behind the hides, where its feet have room (placeCards). It runs off only as far as there is ground to stand on.
-    const spots = { front: [0, 0, 0], far: ground ? reachOn(ground, [0, 0, 0], STAGE.far) : STAGE.far };
+    const farSpot = () => (ground ? reachOn(ground, [0, 0, 0], STAGE.far) : STAGE.far);
+    const spots = { front: [0, 0, 0], far: farSpot() };
     const props = createProps(stage, canvas, () => light.sun);
     const lean = createLean(), pace = createPace(), noteGap = watchSpeed('meet'), size = fitted(canvas);
     let leant = 0, lamps = [], dragon = null, below = 0.09, facing = 'right';
@@ -205,7 +207,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
         fit(next) {
             change = { from: shown, to: next, since: null };
             const wider = backdrop.widen(seenBy(next));
-            if (wider) { ({ wide, things, floor } = wider); ground = groundOf(floor); }
+            if (wider) { ({ wide, things, floor } = wider); ground = groundOf(floor); spots.far = farSpot(); }
             placeCards(next.window);
         },
         /**
