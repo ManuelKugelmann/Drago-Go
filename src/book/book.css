@@ -17,7 +17,7 @@
     z-index: 1;
     min-height: 48px;
     padding: 0 8px;
-    border: 3px solid var(--ink);
+    border: var(--line) solid var(--edge);
     border-image: none;
     border-radius: 14px 11px 15px 10px;
     background:
@@ -33,12 +33,12 @@
     position: absolute;
     z-index: -1;
     left: 26px;
-    top: calc(100% + 3px);
+    top: calc(100% + var(--line));
     width: 15px;
     height: max(0px, var(--post, 0px));
     margin-left: -9px;
-    border: solid var(--ink);
-    border-width: 0 3px;
+    border: solid var(--edge);
+    border-width: 0 var(--line);
     background: linear-gradient(90deg, #d39a5c, #a86c38);
 }
 .book-sign::after { display: none; }
@@ -50,7 +50,7 @@
     width: 6px;
     height: calc(var(--rope, 10px) + 4px);
     margin: 0;
-    border: solid var(--ink);
+    border: solid var(--edge);
     border-width: 0 1.5px;
     background: repeating-linear-gradient(35deg, #e9cf9a 0 3px, #b98d52 3px 5px);
 }
@@ -64,7 +64,7 @@
     top: 100%;
     transform: translateX(-50%);
     padding: 1px 9px 2px;
-    border: 2px solid var(--ink);
+    border: var(--line) solid var(--edge);
     border-radius: 12px;
     background: var(--paper);
     font-size: 14px;
@@ -89,7 +89,7 @@
     max-width: min(290px, calc(100% - 16px));
     margin: 0;
     padding: 8px 14px 10px;
-    border: 3px solid var(--ink);
+    border: var(--line) solid var(--edge);
     border-radius: 20px;
     background: #fffaf0;
     font-size: 16px;
@@ -104,8 +104,8 @@
     top: calc(100% - 7px);
     width: 14px;
     height: 14px;
-    border: solid var(--ink);
-    border-width: 0 3px 3px 0;
+    border: solid var(--edge);
+    border-width: 0 var(--line) var(--line) 0;
     background: #fffaf0;
     rotate: 45deg;
 }

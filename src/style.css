@@ -6,13 +6,16 @@
     --muted: #9fbcc2;
     --accent: #eec780;
     --accent-text: #2a1a00;
-    /* what lies on a painting: paper with dark words, inked round the edge */
+    /* what lies on a painting: paper with dark words */
     --paper: #fff6e2;
     --ink: #3a2418;
     --soft-ink: #6f5238;
+    /* the line round a bubble or a sign: thin and brown like the rim of the painted paper, never black. Words keep --ink */
+    --line: 1.5px;
+    --edge: #8b6b4d;
     --good-ink: #2c6b32;
     /* painted frames (public/art/kit/, made by scripts/cut-kit.py) for `border-image`: where in the picture its corners
-       end / how large they are shown / how far they reach over the box, whose own ground must not show outside the ink.
+       end / how large they are shown / how far they reach over the box, whose own ground must not show outside the edge.
        They lie over the plain box, which stays as it is where a picture is missing. */
     --frame-paper: url(/art/kit/paper.webp) 60 fill / 20px / 2px;
     --frame-board: url(/art/kit/board.webp) 60 fill / 26px / 2px;
