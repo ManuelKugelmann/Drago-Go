@@ -86,7 +86,7 @@ const popped = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
 export function createWorld(scene, { skins, sheet, relief, still }) {
     const ground = groundMaterial(skins), bare = groundMaterial(skins, true), depth = landDepthMaterial(), houses = houseMaterial(skins), opened = houseMaterial(skins, true), edgings = edgingMaterial(skins), plants = plantMaterial(sheet, SHEET_SIDE), shadows = shadowMaterial(sheet, SHEET_SIDE), thrown = houseShadowMaterial(), crowns = crownMaterial(sheet, SHEET_SIDE);
     const blades = createBlades(scene, LAYER.plant);
-    const signs = createSigns(scene), country = createCountry(scene, { skins, relief, order: LAYER.country, still }), panorama = createPanorama(scene, { skins, relief, order: LAYER.country - 0.5, still }), afar = createAfar(scene, { skins, relief, order: LAYER.house, up: country.up });
+    const signs = createSigns(scene, skins), country = createCountry(scene, { skins, relief, order: LAYER.country, still }), panorama = createPanorama(scene, { skins, relief, order: LAYER.country - 0.5, still }), afar = createAfar(scene, { skins, relief, order: LAYER.house, up: country.up });
     // key -> { meshes, box: { x, y, side, tall, unit } for what is left out when it is out of sight }; a block also { edging: one of its meshes, for near by }, a grove also { plants: how many, picture, body }
     const up = new Map();
     const rising = new Map(); // key -> { meshes, start }

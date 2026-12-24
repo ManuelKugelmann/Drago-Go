@@ -43,7 +43,7 @@ async function pictureOf(drawing) {
 export function createCampThings({ container, bar, onChange }) {
     const scene = new Scene(), eye = new OrthographicCamera(0, 1, 1, 0, -10, 10), things = new Map(); // button -> what stands for it
     const shadows = textureOf(shadowPicture());
-    let ready = false;
+    let ready = false, lit = null;
 
     function stand(button) {
         const drawing = button.querySelector('.camp-icon').firstElementChild, key = drawing.outerHTML;
@@ -90,6 +90,9 @@ export function createCampThings({ container, bar, onChange }) {
     return {
         draw(renderer, now) {
             if (!ready) return;
+            // their signs are of the page and get the light of the hour from here, never too dark to be read
+            const light = Math.min(1, Math.max(0.72, shared.light.value.toArray().reduce((sum, part) => sum + part, 0) / 3)).toFixed(2);
+            if (light !== lit) bar.style.setProperty('--light', lit = light);
             for (const [button, one] of things) {
                 if (!one.at || !one.mesh.visible) continue;
                 if (button.classList.contains('grew') && !one.hops) one.hops = now;

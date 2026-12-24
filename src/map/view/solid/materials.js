@@ -439,26 +439,31 @@ export const ONCE = { stencilWrite: true, stencilFunc: EqualStencilFunc, stencil
 /**
  * The names of the streets, one per entry of the attribute spot (x, y, column and row on the picture); lie: the direction of its
  * street there, how much the street bends (turn per metre) and its size. cells: [columns, rows] of the picture, metres: how long and
- * high a cell is. A name lies flat on its street, follows its bend and is turned so that it reads from left to right.
+ * high a cell is. A name lies flat on its street, follows its bend and is turned so that it reads from left to right. It is dark paint on the pale stones, worn by many feet.
  */
-export function signMaterial(picture, cells, metres) {
+export function signMaterial(picture, skins, cells, metres) {
     return new ShaderMaterial({
-        uniforms: { ...shared, picture: { value: picture }, cells: { value: new Vector2(...cells) }, metres: { value: new Vector2(...metres) } },
-        vertexShader: `attribute vec4 spot; attribute vec3 lie; uniform vec2 cells, metres, right; varying vec2 vUv; ${FAR} ${LAND}
+        uniforms: { ...skinned(skins), picture: { value: picture }, cells: { value: new Vector2(...cells) }, metres: { value: new Vector2(...metres) } },
+        vertexShader: `attribute vec4 spot; attribute vec3 lie; uniform vec2 cells, metres, right; varying vec2 vUv, vAt; ${FAR} ${LAND}
             void main() {
                 vec2 way = vec2(cos(lie.x), sin(lie.x)); float reads = dot(way, right) < 0.0 ? -1.0 : 1.0; way *= reads;
                 float s = position.x * metres.x * lie.z, bend = lie.y * reads;
                 vec2 up = vec2(-way.y, way.x), at = spot.xy + way * s + up * bend * s * s * 0.5 + normalize(up - way * bend * s) * (position.y - 0.5) * metres.y * lie.z;
                 vUv = vec2((spot.z + 0.5 + position.x) / cells.x, 1.0 - (spot.w + 1.0 - position.y) / cells.y);
+                vAt = at;
                 vec3 place = vec3(at, land(at)); ${PLACE}
                 gl_Position = projectionMatrix * vec4(seen.xyz * 0.997, 1.0);
             }`,
-        fragmentShader: `uniform sampler2D picture; varying vec2 vUv; ${HAZE}
+        fragmentShader: `uniform sampler2D picture; varying vec2 vUv, vAt; ${HAZE} ${SKIN} ${CLOUDS}
             void main() {
                 vec4 c = texture2D(picture, vUv);
-                float a = c.a * clear() * (1.0 - far());
-                if (a < 0.02) discard;
-                gl_FragColor = vec4(c.rgb / max(c.a, 0.01) * mix(vec3(1.0), light, 0.5), a);
+                if (c.a < 0.02) discard;
+                // the joints of the stones and the strokes of the brush show in the paint; from afar it is whole, or nobody could read it
+                float near = 1.0 - smoothstep(140.0, 320.0, length(vSeen)), stones = dot(texture(skins, vec3(vAt / repeat[${SURFACE.paving}], ${SURFACE.paving}.0)).rgb, vec3(0.333)), brush = hand(vAt * 1.7).g;
+                float worn = near * (0.75 * smoothstep(0.42, 0.24, stones) + 0.40 * smoothstep(0.52, 0.78, brush)), paint = c.r * (0.90 - 0.8 * worn), rim = (c.a - c.r) * 0.85;
+                vec3 umber = vec3(0.30, 0.19, 0.13) * (0.80 + 0.5 * stones), lime = vec3(0.97, 0.91, 0.76);
+                float a = paint + rim * (1.0 - paint);
+                gl_FragColor = vec4(hazed(mix(lime, umber, paint / max(a, 0.01)) * clouds(vAt)), a * (1.0 - far()));
             }`,
         side: DoubleSide, transparent: true, depthWrite: false
     });

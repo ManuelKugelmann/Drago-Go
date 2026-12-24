@@ -13,6 +13,7 @@
     filter: drop-shadow(0 4px 2px rgb(30 16 4 / 0.45));
     color: #2a1a00;
     font-size: clamp(14px, min(4.6cqw, 3cqh), 22px);
+    font-family: var(--lettering);
     font-weight: 700;
     line-height: 1;
     text-overflow: ellipsis;
