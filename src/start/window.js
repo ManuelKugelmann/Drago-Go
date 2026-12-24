@@ -17,12 +17,20 @@ export function windowOn({ horizon, aspect }, top, width, height) {
     return { hung: { high: HIGH, wide: HIGH * aspect, low: 1 }, unit, room: { aside: (HIGH * aspect - width * unit) / 2 / FOLLOWS, up: under / FOLLOWS, down: Math.min(over, under) / FOLLOWS }, window: { left: (-width / 2) * unit, right: (width / 2) * unit, top: above, bottom: above - height * unit } };
 }
 
-/** How far from the eye the painting is at a spot of the screen, px. relief: { slope, columns, rows, aspect }; near: the numbers of its near layer. */
-export function distanceAt({ slope, columns, rows, aspect }, near, top, width, height, { x, y }) {
-    const tall = tallOn(aspect, width, height), u = 0.5 + (x - width / 2) / (tall * aspect), v = (y + (tall - height) * top) / tall;
+/** How far from the eye the painting is at a spot of it (shares of its width and height). relief: { slope, columns, rows, aspect }; near: the numbers of its near layer. */
+export function depthAt({ slope, columns, rows }, near, u, v) {
     const at = (share, count) => Math.max(0, Math.min(count, Math.round(share * count)));
     return (slope * EYE[1] * EYE[2]) / (HIGH * Math.max(0.02, near[at(v, rows) * (columns + 1) + at(u, columns)] / 255));
 }
+/** The same at a spot of the screen, px. */
+export function distanceAt(relief, near, top, width, height, { x, y }) {
+    const tall = tallOn(relief.aspect, width, height);
+    return depthAt(relief, near, 0.5 + (x - width / 2) / (tall * relief.aspect), (y + (tall - height) * top) / tall);
+}
+/** So many units wide is the painting, one unit away from the eye. */
+export const acrossOf = ({ aspect }) => (HIGH * aspect) / EYE[2];
+/** The point of the world that is seen at a spot of the painting, so far away from the eye at rest. */
+export const pointOn = ({ horizon, aspect }, u, v, away) => [(u - 0.5) * acrossOf({ aspect }) * away, EYE[1] + ((horizon - v) * HIGH * away) / EYE[2], EYE[2] - away];
 
 /** The eye has moved so far to the side: how far a thing so far away moves on the screen, in the units of `aside`. */
 export const shiftOf = (aside, distance) => aside * (1 - EYE[2] / distance);
