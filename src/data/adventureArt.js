@@ -64,7 +64,7 @@ export const THING_ART = {
     secret: { open: 'adventure/secret-bed', closed: 'adventure/secret-crystal' },
     shrine: { closed: 'adventure/shrine' },
     bridge: { closed: 'adventure/bridge' },
-    bush: { open: 'adventure/berry-bush-empty', closed: 'adventure/berry-bush' },
+    bush: { open: 'sprites/berry-bush-empty', closed: 'sprites/berry-bush' }, // the map's own bush
     boulder: { closed: 'adventure/boulder' },
     guardian: { open: 'adventure/guardian-awake', half: 'adventure/guardian-stirring', closed: 'adventure/guardian-asleep' }, // half: one task solved, one to go
     creature: { open: 'adventure/creature-moss-happy', closed: 'adventure/creature-moss' },
