@@ -14,6 +14,7 @@
 //   ease(step)             show as much as this step of detail says (map/quality.js)
 import { Mesh, PerspectiveCamera, PlaneGeometry, Scene, SphereGeometry, Vector3, WebGLRenderer } from 'three';
 import { topScreenLately } from '../../back.js';
+import { SHORTEST } from '../../games/pace.js';
 import { createLoop } from '../../loop.js';
 import { watchCompass } from '../compass.js';
 import { FAIR, turning } from '../weather.js';
@@ -51,6 +52,8 @@ const NEW_FRAME_M = 15000;
 const CALM_MS = 60;
 /** While a dragon walks in sight. */
 const WALK_MS = 30;
+/** A picture this much sooner than it is due is shown all the same: a screen has its own beat. */
+const SOONER_MS = 5;
 /** So long after the last movement every picture of the screen is still asked for: the finger may go on. */
 const AWAKE_MS = 200;
 /** The view turns to a dragon in this time. */
@@ -84,7 +87,7 @@ export function createView(container, { at, metres, on }) {
     const scene = new Scene(), camera = new PerspectiveCamera(VIEW.angle, 1, 4, FETCH_M * 5);
     const skins = createSkins();
     let dirty = true;
-    let drawing = null, stirred = 0; // stirred: when something moved last
+    let drawing = null, stirred = 0, held = 0, walkGap = 0; // stirred: when something moved last, held: when a finger did it; walkGap: ms from picture to picture while the child walks, by step of detail
     const touch = () => { dirty = true; drawing?.wake(); };
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const relief = createRelief(), landAt = (x, y) => relief.at(x, y);
@@ -125,7 +128,7 @@ export function createView(container, { at, metres, on }) {
     let glide = null, turn = null, before = 0;
     /** When the first dragons were there; Infinity: nobody has to be shown to the child any more. */
     let greeting = null;
-    const look = createLook(VIEW.flattest), byFinger = () => { greeting = Infinity; look.finger(performance.now() / 1000); };
+    const look = createLook(VIEW.flattest), byFinger = () => { greeting = Infinity; held = performance.now(); look.finger(performance.now() / 1000); };
     watchCompass(look.phone);
     const turnTo = (dragon) => { byFinger(); turn = { from: view.bearing, to: view.bearing + sideways(view, dragon.x, dragon.y), start: performance.now() }; };
     /** The map opens, and no dragon is in sight: once the view turns to the nearest one by itself, unless it follows the child's way or the phone. */
@@ -193,6 +196,7 @@ export function createView(container, { at, metres, on }) {
     // ---- fingers ----
     const zoomTo = (distance) => {
         view.distance = Math.min(VIEW.farthest, Math.max(VIEW.nearest, distance));
+        held = performance.now();
         touch();
     };
     container.addEventListener('wheel', (event) => {
@@ -257,8 +261,9 @@ export function createView(container, { at, metres, on }) {
     drawing = createLoop((now, anew) => {
         if (anew) moving = false;
         // one painting and a few houses at a time
-        const gap = now - before, building = skins.step() | world.build(now);
+        const gap = now - before, building = skins.step() | world.build(now), least = walkGap && glide && now - held > AWAKE_MS ? walkGap - SOONER_MS : SHORTEST;
         if (building) dirty = true;
+        if (!anew && gap < least) return 0; // no rest: a sleeper wakes now sooner, now later, and one sees that in a view that moves
         if (glide) {
             const done = Math.min(1, (now - glide.start) / glide.takes), soft = done * (1 + done * (1 - done));
             view.x = glide.from[0] + (glide.to[0] - glide.from[0]) * soft;
@@ -321,7 +326,8 @@ export function createView(container, { at, metres, on }) {
         return dirty ? 0 : rest;
     }, () => document.hidden || !width || topScreenLately());
 
-    function showStep({ ratio, bodies, plants, relief: worked, far, strolls }) {
+    function showStep({ ratio, bodies, plants, relief: worked, far, strolls, walk }) {
+        walkGap = walk;
         shared.bodies.value = bodies;
         shared.worked.value = worked ? 1 : 0;
         world.thin(plants);
