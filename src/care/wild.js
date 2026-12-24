@@ -2,6 +2,7 @@
 // own number, so the same dragon is as old on the map, when it is met, and when it joins: then this is the experience it brings along (growth.js). Pure.
 import { EYE_SHAPES } from '../data/dragonEyeShapes.js';
 import { STYLES, WILD_ELEMENTS } from '../data/dragonElements.js';
+import { GROWN } from '../data/dragonHeads.js';
 import { SPECIES } from '../data/dragons.js';
 import { marksFor } from '../data/dragonMarks.js';
 import { SHAPES } from '../data/dragonShapes.js';
@@ -28,8 +29,8 @@ export function wildXp(seed) {
 /** -> 0 a hatchling … 1 fully grown, for its picture */
 export const wildGrowth = (seed) => growthOf({ xp: wildXp(seed) }).growth;
 
-/** So many out of a hundred are a rare find in the colours of an element, so many of the others have the colours of their kind in one of the styles, so many another shape, so many large horns, so many of those without them another head (dragonHeads.js), so many of those that are left the head their kind starts from, with small buds instead of its painted horns, so many larger or smaller wings, so many another stature, so many another shape of eyes, so many another end of the tail, so many fins (of the water dragons more), so many wear something, and so many have a marking on their skin. The rest is as painted. */
-const IN_ELEMENT = 12.5, IN_STYLE = 60, IN_SHAPE = 50, HORNED = 25, HEADED = 35, BUDDED = 75, WINGED = 30, BUILT = 45, EYED = 40, TAILED = 45, FINNED = { water: 50, others: 25 }, DRESSED = 0 /* until the parts of a head grow together: what joins keeps its look */, MARKED = 20;
+/** So many out of a hundred are a rare find in the colours of an element, so many of the others have the colours of their kind in one of the styles, so many another shape, so many large horns, so many of those without them another head (dragonHeads.js), so many of those that are left horns like an animal's, so many of the rest the head their kind starts from, with small buds instead of its painted horns, so many larger or smaller wings, so many another stature, so many another shape of eyes, so many another end of the tail, so many fins (of the water dragons more), so many wear something, and so many have a marking on their skin. The rest is as painted. */
+const IN_ELEMENT = 12.5, IN_STYLE = 60, IN_SHAPE = 50, HORNED = 25, HEADED = 35, ANIMAL = 0 /* until all agree on the share */, BUDDED = 75, WINGED = 30, BUILT = 45, EYED = 40, TAILED = 45, FINNED = { water: 50, others: 25 }, DRESSED = 0 /* until the parts of a head grow together: what joins keeps its look */, MARKED = 20;
 /** Longer horns would pull at a cap and at a flower. */
 const UNFIT = { pilzhuetchen: ['longHorned'], kaktuskralle: ['longHorned'] };
 
@@ -49,7 +50,8 @@ export function wildLook(seed, kind) {
     const large = pickOf(hornsFor(species), HORNED, seed, 'horns');
     // large horns are not made longer still
     const shape = pickOf(Object.keys(SHAPES).filter((name) => !UNFIT[species]?.includes(name) && !(large && name === 'longHorned')), IN_SHAPE, seed, 'shape');
-    const headed = large ?? (shape === 'longHorned' ? undefined : pickOf(grownFor(species).filter((name) => !Object.hasOwn(HORNS, name)), HEADED, seed, 'head')), base = baseFor(species);
+    const sets = shape === 'longHorned' ? [] : grownFor(species).filter((name) => !Object.hasOwn(HORNS, name)), base = baseFor(species);
+    const headed = large ?? pickOf(sets.filter((name) => !GROWN[name].animal), HEADED, seed, 'head') ?? pickOf(sets.filter((name) => GROWN[name].animal), ANIMAL, seed, 'animal horns');
     const horns = headed ?? (shape === 'longHorned' || !base ? undefined : pickOf([base], BUDDED, seed, 'buds'));
     const wings = pickOf(Object.keys(WINGS), WINGED, seed, 'wings');
     const stature = BUILDS.includes(shape) ? undefined : pickOf(Object.keys(STATURES), BUILT, seed, 'stature');

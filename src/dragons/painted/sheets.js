@@ -107,7 +107,7 @@ function pictureOf(thing, species) {
  */
 export async function dressingOf(dragon, growth) {
     const [bare, ...worn] = await Promise.all([piecesFor(dragon), ...wornBy(dragon).map((thing) => pictureOf(thing, dragon.species))]);
-    return [tipOn(dragon), ...(bare ? layersOn(dragon, growth) : []), finsOn(dragon), ...worn].filter(Boolean);
+    return [tipOn(dragon), finsOn(dragon), ...(bare ? layersOn(dragon, growth) : []), ...worn].filter(Boolean);
 }
 
 /** The parts on bones of this dragon's species, for a dragon that moves: a promise of { species: its name and whether its horns are off, image, rig }, null where there are none. */

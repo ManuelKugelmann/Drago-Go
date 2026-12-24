@@ -52,6 +52,19 @@ const GRAINS = {
     },
 };
 
+const CURLED = 120; // degrees: from here on the tones of a horn go along it, not straight from its root to its tip
+
+function curl(ctx, spine, tones, skin) {
+    const all = skin ? [[0, skin], ...tones] : tones;
+    for (let i = 0; i < STEPS; i++) {
+        const t = (i + 0.5) / STEPS, k = Math.max(1, all.findIndex(([at]) => at >= t)), [[from, a], [to, b]] = [all[k - 1], all[k]], [one, next] = [spine[i], spine[i + 1]];
+        ctx.beginPath();
+        for (const spot of [at(one, -1.15, i ? -1 : 0), at(one, 1.15, i ? -1 : 0), at(next, 1.15), at(next, -1.15)]) ctx.lineTo(...spot);
+        ctx.fillStyle = css(mix(a, b, (t - from) / (to - from)));
+        ctx.fill();
+    }
+}
+
 /** how: { at, turn, long, wide, bend, blunt, barrel, grain, skinned: how far the skin runs up, share of its length, tines: [{ t, turn, long, wide }], hidden: its root is behind the head }. head: place.js. colours: { skin, shade, root, dark, horn, light }. ink: px of the outline. */
 export function horn(ctx, how, head, colours, ink) {
     const { grain = 'grooved', hidden = false, tines = [], bend = 0, skinned = 0.17 } = how, { skin, shade, root, dark, horn: mid, light } = colours, spine = spineOf(how), foot = spine[0], tip = spine.at(-1), lean = Math.atan2(foot.across[1], foot.across[0]), half = foot.half;
@@ -72,6 +85,7 @@ export function horn(ctx, how, head, colours, ink) {
     for (const [t, colour] of [[hidden ? 0 : skinned, mix(root, dark, 0.7)], [skinned + 0.19, mid], [0.72, mix(mid, light, 0.55)], [1, light]]) tone.addColorStop(start + (1 - start) * t, css(colour));
     ctx.fillStyle = tone;
     ctx.fill();
+    if (Math.abs(bend) > CURLED) curl(ctx, spine, [[hidden ? 0 : skinned, mix(root, dark, 0.7)], [skinned + 0.19, mid], [0.72, mix(mid, light, 0.55)], [1, light]], hidden ? null : mix(skin, shade, 0.25));
     ctx.save();
     if (!hidden) { // what makes it horn begins where the skin ends
         ctx.beginPath();

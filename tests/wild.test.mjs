@@ -9,6 +9,7 @@ import { marksFor } from '../src/data/dragonMarks.js';
 import { paintingOf } from '../src/dragons/kinds.js';
 import { SHAPES } from '../src/data/dragonShapes.js';
 import { baseFor, grownFor } from '../src/dragons/painted/heads/place.js';
+import { GROWN } from '../src/data/dragonHeads.js';
 import { finsFor } from '../src/dragons/painted/fins/place.js';
 import { tipsFor } from '../src/dragons/painted/tails/place.js';
 import { EYE_SHAPES } from '../src/data/dragonEyeShapes.js';
@@ -125,10 +126,15 @@ test('one in four has fins behind the cheeks, of the water dragons every second 
 
 test('one wild dragon in four has another head, one that its kind can carry whole (more, where there are no large horns to get)', () => {
     for (const { id } of SPECIES) {
-        const painted = paintingOf(id), can = grownFor(painted).filter((name) => name !== 'big'), looks = seeds.map((seed) => wildLook(seed, id)), found = looks.filter((look) => look?.horns && look.horns !== 'big' && look.horns !== 'buds');
+        const painted = paintingOf(id), can = grownFor(painted).filter((name) => name !== 'big' && !GROWN[name].animal), looks = seeds.map((seed) => wildLook(seed, id)), found = looks.filter((look) => look?.horns && look.horns !== 'big' && look.horns !== 'buds');
         assert.deepEqual([...new Set(found.map((look) => look.horns))].sort(), can.sort(), id);
         if (can.length) assert.ok(found.length / seeds.length > 0.19 && found.length / seeds.length < (hornsFor(painted).length ? 0.29 : 0.38), `${id} ${found.length / seeds.length}`);
         assert.ok(found.every((look) => look.shape !== 'longHorned'), id);
     }
     assert.ok(!grownFor('sandschnauz').includes('comb'), 'it has a ridge of its own');
+});
+
+test('horns like those of animals can grow, but no wild dragon has them yet', () => {
+    assert.deepEqual(grownFor('frostling').filter((name) => GROWN[name].animal), ['ram', 'ibex', 'antelope', 'bull']);
+    for (const { id } of SPECIES) assert.ok(seeds.every((seed) => !GROWN[wildLook(seed, id)?.horns]?.animal), id);
 });
