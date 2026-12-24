@@ -1,6 +1,6 @@
 // The front rim of every nest in a painted cavern as a layer of its own: who lies in the nest lies behind it.
 import { sizeOf } from '../../unpacked.js';
-import { pointIn } from './spots.js';
+import { nestAway, pointIn } from './spots.js';
 
 const NEARER = 0.97; // so much nearer than the rim is painted: it stands before the dragon (BEFORE in room.js), and from where the eye rests it lies exactly on itself
 const ASIDE = 0.05, DOWN = 0.06; // it goes on so far past the opening to both sides, and down below it, as shares of the painting's width and height
@@ -34,7 +34,7 @@ const isThere = (picture, x, y) => {
 export function hangRims(stage, pictures, picture, depth, nests) {
     for (const [index, nest] of nests.entries()) {
         const { x, lip, half } = nest, layer = pictures.near && isThere(pictures.near, x, lip + DOWN / 4) ? 'near' : 'behind';
-        const box = [Math.max(0, x - half - ASIDE), lip - BENT * half - 0.004, Math.min(1, x + half + ASIDE), lip + DOWN * (half / 0.1)], away = depth(x, lip) * NEARER;
+        const box = [Math.max(0, x - half - ASIDE), lip - BENT * half - 0.004, Math.min(1, x + half + ASIDE), lip + DOWN * (half / 0.1)], away = nestAway(depth, nest) * NEARER;
         const [a, b, c, d] = [[box[0], box[3]], [box[2], box[3]], [box[0], box[1]], [box[2], box[1]]].map(([u, v]) => pointIn(picture, u, v, away));
         const shape = pictures[`${layer}Shape`];
         stage.mesh(`rim${index}`, { positions: [...a, ...b, ...c, ...c, ...b, ...d], uvs: [0, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 0] }, pieceOf(pictures[layer], box, nest), { edges: true, shape: shape ? pieceOf(shape, box) : null });

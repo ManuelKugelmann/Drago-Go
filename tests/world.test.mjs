@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { CLOSE, INSIDE, cameraOn, dragonOn, facingAt } from '../src/base/world/flight.js';
 import { flightIn } from '../src/base/world/framing.js';
-import { bowOf, dragonBody, homesIn, restingAt, roomOnWay, thingsIn } from '../src/base/world/room.js';
-import { TALL, depthIn, reach } from '../src/base/world/spots.js';
+import { bedOf, blanketOn, bowOf, dragonBody, homesIn, placesIn, restingAt, roomOnWay, thingsIn } from '../src/base/world/room.js';
+import { PAINTED, TALL, depthIn, nestAway, reach } from '../src/base/world/spots.js';
 import { ROOMS } from '../src/data/base.js';
 import { WORLDS } from '../src/data/worlds.js';
 import { extentsOf } from '../src/dragons/extents.js';
@@ -75,7 +75,29 @@ test('a dragon lies within its nest, behind the front rim, and is as large as th
         if (!nest) continue;
         const { eye, fov } = world.picture, wide = 2 * Math.tan((fov * Math.PI) / 360) * (eye[2] - at[2]) * (768 / 1344), depth = depthIn(numbers, world.picture);
         assert.ok(long * tall <= 2 * nest.half * (1 - 0.1) * wide * 1.02, `${id}: its tail hangs out`);
-        assert.ok(eye[2] - at[2] < depth(nest.x, nest.lip) && eye[2] - at[2] > depth(nest.x, nest.lip) * 0.97, id);
+        const away = eye[2] - at[2], nearest = nestAway(depth, nest);
+        assert.ok(away < nearest && away > nearest * 0.97, `${id}: the side of its nest cuts through it`);
+        assert.ok(nearest <= depth(nest.x, nest.lip) && nearest > depth(nest.x, nest.lip) * 0.8, id);
+    }
+});
+
+test('who stands has the ground under its feet, not the side of a rock', () => {
+    // the paintings of the caverns with nests are not measured sharply enough at the end of their way
+    for (const { id, world, numbers } of ALL.filter(({ world }) => world.homes.every(({ half }) => !half))) for (const { x, y, tall } of placesIn(world)) {
+        const depth = depthIn(numbers, world.picture), ground = TALL / (tall * reach(world.picture));
+        for (const aside of [-0.25, 0, 0.25]) assert.ok(depth(x + (aside * tall) / PAINTED, y) > ground * 0.92, `${id}: the one at ${x} floats`);
+    }
+});
+
+test('the blanket lies over the back of a dragon, behind the rim of its nest, and leaves its face free', () => {
+    const { ahead, long } = extentsOf(1, 'sit');
+    for (const { id, world, homes } of ALL) for (const home of homes) {
+        const { eye } = world.picture, bed = bedOf(home), { at, width } = blanketOn(home, eye), away = (eye[2] - at[2]) / (eye[2] - bed[2]), snout = home.at[0] > 0 ? -1 : 1;
+        assert.ok(away < 1 && away > 0.97 / 0.985, id);
+        assert.equal(Math.sign(width), snout, `${id}: it is turned with the dragon`);
+        const front = (at[0] - bed[0]) * snout + Math.abs(width) / 2, back = (at[0] - bed[0]) * snout - Math.abs(width) / 2;
+        assert.ok(front < ahead * home.tall * 0.5 && back > (ahead - long) * home.tall, id);
+        assert.equal(bed[1] > home.at[1], Boolean(home.nest), `${id}: only in a nest it lies higher than it sits`);
     }
 });
 

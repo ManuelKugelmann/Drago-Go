@@ -27,7 +27,7 @@ const HOLLOWS = [0, 2.6, 4.4];
 // two nests in front, two far off, and two dragons on the way between them; nests: [x, lip, half] of the front left, front right, far right and far left one
 const homesBy = (nests) => {
     const [left, right, farRight, farLeft] = nests.map(([x, lip, half]) => ({ x, lip, half }));
-    return [left, right, { x: 0.465, tall: 0.11 }, farRight, farLeft, { x: 0.575, tall: 0.075 }];
+    return [left, right, { x: 0.465, tall: 0.11 }, farRight, farLeft, { x: 0.56, tall: 0.075 }];
 };
 const hollow = (art, deep, horizon) => ({ art, deep, eye: HOLLOWS, fov: 58, horizon, sides: [[12, 0], [18, 1], [24, 40]], wall: -34 });
 const cave = ({ art, deep, horizon, nests, ...own }) => ({
@@ -97,7 +97,7 @@ export const WORLDS = {
         glows: [{ at: [0, 5.6, -8], color: [1, 0.8, 0.4], strength: 0.8, reach: 10 }],
         frame: { art: 'base/arch', z: 4, width: 11.5, height: 9, y: -0.5 },
         things: [byFeet(-0.5, 'encounter/flowers', 0.32), byFeet(0.12, 'encounter/grass', 0.28)],
-        homes: [{ x: 0.27, tall: 0.15 }, { x: 0.772, tall: 0.147 }, { x: 0.552, tall: 0.087 }, { x: 0.436, tall: 0.065 }, { x: 0.643, tall: 0.06 }],
+        homes: [{ x: 0.397, tall: 0.105 }, { x: 0.68, tall: 0.105 }, { x: 0.484, tall: 0.065 }, { x: 0.571, tall: 0.054 }], // no more than four have grass under their feet and are seen
         flight: flight(hollow('', '', 0.51)),
     },
     // the library in the rock

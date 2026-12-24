@@ -21,10 +21,9 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
     let turn = 0;
 
     function buttonOf(id) {
-        const button = element('button', 'world-home'), need = element('span', 'base-need'), blanket = element('span', 'base-blanket');
+        const button = element('button', 'world-home'), need = element('span', 'base-need');
         button.type = 'button';
-        blanket.innerHTML = thingSvg('blanket');
-        button.append(blanket, need);
+        button.append(need);
         button.addEventListener('click', () => onPick(id));
         all.append(button);
         return { button, need, spot: 0, shown: '', picture: null };
@@ -77,7 +76,7 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
             await new Promise((next) => { setTimeout(next, 0); });
         }
     }
-    const show = () => stage.live([...homes].filter(([, one]) => one.picture && !one.now.gone).map(([id, one]) => ({ id, home: spots[one.spot], picture: one.picture })));
+    const show = () => stage.live([...homes].filter(([, one]) => one.picture && !one.now.gone).map(([id, one]) => ({ id, home: spots[one.spot], picture: one.picture, lies: one.now.look.pose === 'lie', covered: one.now.resting })));
 
     return {
         /**
@@ -88,14 +87,13 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
             turn += 1;
             for (const [id, one] of homes) if (!list.some(({ friend }) => friend.id === id)) { one.button.remove(); homes.delete(id); }
             for (const [index, one] of list.entries()) {
-                const { friend, label, needs, resting, asleep, gone } = one, home = homes.get(friend.id) ?? buttonOf(friend.id);
+                const { friend, label, needs, asleep, gone } = one, home = homes.get(friend.id) ?? buttonOf(friend.id);
                 const look = { ...one.look, pose: spots[index].nest && one.look.pose === 'stand' ? 'sit' : one.look.pose }; // nobody stands in a nest
                 homes.set(friend.id, home);
                 if (home.spot !== index) home.shown = '';
                 Object.assign(home, { spot: index, now: { ...one, look, key: `${look.mood}/${look.pose}/${friend.growth}/${friend.fed}` } });
                 home.button.setAttribute('aria-label', label);
                 home.button.classList.toggle('base-asleep', asleep);
-                home.button.classList.toggle('base-resting-dragon', resting);
                 home.button.classList.toggle('base-gone', gone);
                 home.need.innerHTML = needs.map((id) => thingSvg(id)).join('');
                 home.need.hidden = !needs.length;

@@ -3,10 +3,12 @@ import { extentsOf } from '../../dragons/extents.js';
 import { gapBetween } from '../../space/gap.js';
 import { lying, posed, upright } from '../../space/solids.js';
 import { CLOSE, INSIDE, dragonOn, facingAt } from './flight.js';
-import { TALL, pointIn, reach } from './spots.js';
+import { PAINTED, TALL, groundAway, nestAway, pointIn, reach } from './spots.js';
 
 const TREE = 2.5, TRUNK = 0.12, WIDE = 0.42; // from this height on a thing is a tree, and what stands on the ground is its trunk; how thick a trunk and a bush are, as shares of their height
 const SNUG = 1.28, SINKS = 0.12, INWARD = 0.1; // a grown dragon in a nest: its height, how deep it sits behind the front rim, and how far towards the middle of the cavern, in halves of the nest's opening
+const RAISED = 0.1; // who lies in a nest lies so much higher than one that sits there, as a share of its height: its face looks over the rim
+const BLANKET = { aside: 0.12, up: 0.05, wide: 0.46, nearer: 0.993 }; // over the back of who lies: so far from its middle towards the tail, over the ground, and how wide, as shares of its height; a little before it, and behind the rim of the nest (rim.js)
 const BEFORE = 0.985; // it stands so much nearer than what is painted there: the painting is behind it
 
 /** The places as they are seen in the painting: x, y of the feet and how tall a grown dragon is there, as shares of its width and height. */
@@ -21,7 +23,8 @@ export const placesIn = ({ picture, homes }) => homes.map(({ x, tall, lip, half 
 export function homesIn(world, depth = null) {
     const { picture } = world;
     return placesIn(world).map(({ x, y, tall, nest }) => {
-        const flat = TALL / (tall * reach(picture)), painted = depth ? depth(nest?.x ?? x, nest?.lip ?? y) * BEFORE : flat, away = nest ? painted : Math.min(flat, painted);
+        const flat = TALL / (tall * reach(picture)), body = { x, y, half: (extentsOf(1, 'stand').long * tall) / 2 / PAINTED, up: tall };
+        const away = depth ? (nest ? nestAway(depth, nest) : groundAway(depth, body, flat / BEFORE)) * BEFORE : flat;
         return { at: pointIn(picture, x, y, away), tall: tall * reach(picture) * away, nest };
     });
 }
@@ -31,6 +34,15 @@ const TURNS = { right: 0, front: Math.PI / 2, left: Math.PI, backLeft: -(3 * Mat
 
 /** At its home each looks towards the middle. */
 export const looksFrom = ({ at }) => (at[0] > 0 ? 'left' : 'right');
+
+/** Where one that lies has its feet. */
+export const bedOf = ({ at: [x, y, z], tall, nest }) => (nest ? [x, y + RAISED * tall, z] : [x, y, z]);
+
+/** The blanket over one that lies at home: { at, width }, turned with the dragon (less than none: mirrored). eye: of the painter, from where it lies where it should. */
+export function blanketOn(home, eye) {
+    const [x, y, z] = bedOf(home), { tall } = home, to = looksFrom(home) === 'left' ? -1 : 1, there = [x - to * BLANKET.aside * tall, y + BLANKET.up * tall, z];
+    return { at: there.map((value, i) => eye[i] + (value - eye[i]) * BLANKET.nearer), width: to * BLANKET.wide * tall };
+}
 
 /** A dragon round its feet, its snout towards +x. */
 export function dragonBody(pose = 'stand', tall = TALL) {

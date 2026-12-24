@@ -13,7 +13,7 @@ import { hangInDepth } from '../../ambient/deep.js';
 import { createStage } from '../../scene3d/stage.js';
 import { CLOSE, INSIDE, cameraOn, dragonOn } from './flight.js';
 import { flightIn } from './framing.js';
-import { homesIn, looksFrom } from './room.js';
+import { bedOf, blanketOn, homesIn, looksFrom } from './room.js';
 import { PAINTED, TALL, pointIn, reach } from './spots.js';
 import { loadDeep } from './deep.js';
 import { surround } from './surround.js';
@@ -23,6 +23,7 @@ import { letGo, sizeOf, unpacked } from '../../unpacked.js';
 const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas and how much of its height the dragon fills
 const STILL = { floor: 0.86, figure: 0.8 }; // where a dragon stands in its still picture, and how much of the picture it fills
 const BREATH = { seconds: 3.1, share: 0.014 }; // those that live there breathe
+const BLANKET = 'things/blanket'; // over those that rest until they are well
 const ROCK = 'base-rock'; // the home's own, around the opening
 const AIR = [0.13, 0.12, 0.13]; // far things sink into the dark
 const FROM_ABOVE = [-0.3, 0.9, 0.3]; // where the light of the cavern's own sun comes from
@@ -100,7 +101,7 @@ function glowOf(colour) {
  * -> the stage once the pictures are there, or null where the world cannot be drawn. arrival: a promise; the scene is only built after it, in pieces, and
  * given out when the graphics card has all of it.
  *   homes               where dragons live in it (homesIn in room.js)
- *   live(list)          who lives there: [{ id, home: one of these, picture: a finished dragonImage() }]; who is not in the next list is gone
+ *   live(list)          who lives there: [{ id, home: one of these, picture: a finished dragonImage(), lies, covered: with a blanket }]; who is not in the next list is gone
  *   hide(id)            that one is not at its place: it comes to the child (null: all are there)
  *   follow(canvas, floor, home, bow)   the live dragon's own canvas, where it lives and how it comes from there (flight.js); null: there is none
  *   draw(at, sway, { sun, seconds, glows (what shines on the live dragon) })   at: as in flight.js
@@ -116,7 +117,7 @@ export async function createWorldStage(canvas, world, arrival) {
     const stage = createStage(canvas, { patient: true }); // its programs are built while the pictures come
     const leave = () => { onScreen.leave(); stage?.dispose(); };
     if (!stage) { leave(); return null; }
-    const names = [world.frame.art, ROCK, ...world.things.map((thing) => thing.art)];
+    const names = [world.frame.art, ROCK, BLANKET, ...world.things.map((thing) => thing.art)];
     const [deep, ...loaded] = await Promise.all([loadDeep(ground, canvas.width / canvas.height), ...names.map(async (name) => [name, await loadPicture(name)])]), pictures = new Map(loaded);
     const picture = deep ? null : await loadPicture(ground.art); // without depth of its own it is thrown onto floor, sides and far end
     if (picture) pictures.set(ground.art, picture);
@@ -193,10 +194,10 @@ export async function createWorldStage(canvas, world, arrival) {
     if (!await stage.ready()) { leave(); return null; } // the first picture makes nobody wait
     return {
         live(list) {
-            for (const { id } of living) if (!list.some((one) => one.id === id)) stage.remove(`home-${id}`);
+            for (const { id } of living) { if (!list.some((one) => one.id === id)) stage.remove(`home-${id}`); if (!list.some((one) => one.id === id && one.covered)) stage.remove(`blanket-${id}`); }
             living = list;
         },
-        hide(id) { away = id; if (id !== null) stage.remove(`home-${id}`); },
+        hide(id) { away = id; if (id !== null) for (const what of ['home', 'blanket']) stage.remove(`${what}-${id}`); },
         follow(canvasOfIt, floor, home, bow) {
             if (!canvasOfIt && live) stage.remove('dragon');
             live = canvasOfIt && { picture: canvasOfIt, below: 1 - floor, home, bow };
@@ -208,11 +209,15 @@ export async function createWorldStage(canvas, world, arrival) {
             onScreen.fit();
             deep?.hang(stage, canvas.width / canvas.height);
             view = cameraAt(at, sway);
-            for (const [index, { id, home, picture: still }] of living.entries()) {
+            for (const [index, { id, home, picture: still, lies, covered }] of living.entries()) {
                 if (id === away) continue;
-                const size = home.tall / STILL.figure;
+                const size = home.tall / STILL.figure, haze = [...AIR, Math.min(0.25, Math.max(0, -home.at[2] / 60))];
                 const breath = 1 + Math.sin((seconds / BREATH.seconds + index * 0.37) * Math.PI * 2) * BREATH.share;
-                stage.sheet(`home-${id}`, { at: home.at, width: looksFrom(home) === 'left' ? -size : size, height: size * breath, below: 1 - STILL.floor, onTop: !deep, lies: !home.nest, picture: still, haze: [...AIR, Math.min(0.25, Math.max(0, -home.at[2] / 60))], form: deep ? 'tint' : null });
+                stage.sheet(`home-${id}`, { at: lies ? bedOf(home) : home.at, width: looksFrom(home) === 'left' ? -size : size, height: size * breath, below: 1 - STILL.floor, onTop: !deep, lies: !home.nest, picture: still, haze, form: deep ? 'tint' : null });
+                const wool = covered && pictures.get(BLANKET);
+                if (!wool) continue;
+                const { at: over, width } = blanketOn(home, ground.eye);
+                stage.sheet(`blanket-${id}`, { at: over, width, height: (Math.abs(width) / shapeOf(wool)) * breath, onTop: !deep, picture: wool, haze, form: deep ? 'tint' : null });
             }
             spot = spotAt(at);
             growClose(at);

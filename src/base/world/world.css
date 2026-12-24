@@ -13,7 +13,6 @@
 .world-homes { position: absolute; inset: 0; pointer-events: none; }
 .world .world-home { position: absolute; translate: -50% -94%; border-radius: 50%; pointer-events: auto; }
 .world-home > .base-need { bottom: 92%; }
-.world-home > .base-blanket { left: 50%; bottom: 0; width: 72%; }
 .world-things { justify-content: space-evenly; }
 /* gone exploring: the dragon is not there, footprints lead away from its place */
 .base-gone > * { visibility: hidden; }
