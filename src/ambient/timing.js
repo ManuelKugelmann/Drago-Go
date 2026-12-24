@@ -20,7 +20,7 @@ const FALLS = 0.3; // of its time a drop falls, then its ring opens
 const MOVES = {
     star: (share) => ({ show: 0.75 * arc(share), size: 0.55 + 0.45 * arc(share) }),
     glint: (share) => ({ show: 0.5 * arc(share), size: 0.6 + 0.4 * share }),
-    firefly: (share, time, own) => ({ off: [0.02 * Math.sin(time * 1.1 + own * 6), 0.014 * Math.sin(time * 1.7)], show: arc(share) * (0.62 + 0.18 * Math.sin(time * 2.1)) }),
+    firefly: (share, time, own) => ({ off: [0.02 * Math.sin(time * 1.1 + own * 6), 0.014 * Math.sin(time * 1.7)], show: arc(share) * (0.82 + 0.18 * Math.sin(time * 2.1)) }),
     dust: (share) => ({ show: 0.55 * arc(share) }),
     flake: (share, time, own) => ({ off: [0.012 * Math.sin(time * 1.3 + own * 6), 0], show: 0.9 * whole(share) }),
     // one spark: soon bright, smaller and smaller, gone before it is at its end

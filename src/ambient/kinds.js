@@ -32,12 +32,10 @@ const DRAW = {
         ray(ctx, half, half * 0.92, half * 0.16, 0);
         ray(ctx, half, half * 0.92, half * 0.16, Math.PI / 2);
     },
+    // yellow all through and without an edge: a pale disc looks grey while it comes and goes over a dark lawn
     firefly(ctx, half) {
-        light(ctx, half, '196 240 190', [[0, 0.8], [0.2, 0.4], [0.6, 0.1], [1, 0]]);
-        ctx.fillStyle = '#f3ffe6';
-        ctx.beginPath();
-        ctx.arc(half, half, half * 0.13, 0, 7);
-        ctx.fill();
+        light(ctx, half, '206 226 70', [[0, 0.7], [0.18, 0.45], [0.5, 0.14], [1, 0]]);
+        light(ctx, half, '255 246 120', [[0, 1], [0.1, 0.95], [0.24, 0]]);
     },
     // a handful of motes that hang in the light together
     dust(ctx, half, cell, tint = DUST) {
