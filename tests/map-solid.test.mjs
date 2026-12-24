@@ -446,24 +446,29 @@ test('borders: strips face up, their own ground lies on the side that is asked f
     for (const turned of [square(0, 0, 40), square(0, 0, 40).reverse()]) { const [{ line: [a, b] }] = shoresOf([area('water', 'lake', [turned])], []); assert.ok(inside(...[(a[0] + b[0]) / 2 - (b[1] - a[1]) / 8, (a[1] + b[1]) / 2 + (b[0] - a[0]) / 8], square(0, 0, 40)), 'the water is to the left'); }
 });
 
-test('edging: tiles hang over the eaves and the gables of a house, one row lies on its ridge, and grass stands at its foot', () => {
+test('edging: tiles hang over the eaves and the gables of a house with gutters, boards and pipes, one row lies on its ridge, and grass stands at its foot', () => {
     const builder = createBuilder({ colors: true, surfaces: true, marks: true }), look = { wall: [1, 1, 1], roof: [1, 0.5, 0.3] }, house = square(0, 0, 8).map(([x, y]) => [x * 1.75, y]);
     const lines = (kind) => roofLines(addHouse(builder, house, [], 6, 0, look, kind).triangles), [gabled, hipped] = [lines('gabled'), lines('hipped')];
     assert.deepEqual([gabled.eaves.length, gabled.verges.length, gabled.ridges.length], [2, 4, 1]);
     assert.deepEqual([hipped.eaves.length, hipped.verges.length, hipped.ridges.length], [4, 0, 5], 'the hips are ridges, too');
     for (const { a, out } of gabled.verges) assert.ok(a[0] < 7 ? out[0] < -0.99 : out[0] > 0.99, 'out of the house');
     // a corner that goes in has a valley, no ridge
-    const bent = [[0, 0], [20, 0], [20, 8], [8, 8], [8, 20], [0, 20]], { ridges } = roofLines(addHouse(builder, bent, [], 6, 0, look, 'hipped').triangles);
+    const bent = [[0, 0], [20, 0], [20, 8], [8, 8], [8, 20], [0, 20]], { ridges, valleys } = roofLines(addHouse(builder, bent, [], 6, 0, look, 'hipped').triangles);
     assert.ok(!ridges.some(({ a, b }) => [a, b].some(([x, y, z]) => Math.hypot(x - 8, y - 8) < 0.1 && z < 0.1)));
+    assert.ok(valleys.length > 0 && valleys.some(({ a, b }) => [a, b].some(([x, y, z]) => Math.hypot(x - 8, y - 8) < 0.1 && z < 0.1)) && !gabled.valleys.length && !hipped.valleys.length);
+    for (const { down } of valleys) for (const way of down) assert.ok(way[2] > 0, 'from a valley the way goes up');
     assert.equal(addHouse(builder, house, [], 6, 0, look, 'flat'), null);
 
     const raise = (pick, wall = 6, kind = 'gabled') => { const edging = createBuilder({ colors: true }), stands = []; addEdging(edging, { outline: house, roof: addHouse(builder, house, [], 6, 0, look, kind), tone: look.roof, wall, floor: [0, 0], pick }, (x, y) => stands.push(x, y)); return { ...edging.mesh(), stands }; };
     for (let pick = 0; pick < 60; pick++) {
         const { positions, uvs, stands, indices } = raise(pick, 6, pick % 2 ? 'gabled' : 'hipped');
-        assert.ok(positions.every(Number.isFinite) && stands.length === (positions.length / 3) * 2 && indices.length / 3 < 80);
+        assert.ok(positions.every(Number.isFinite) && stands.length === (positions.length / 3) * 2 && indices.length / 3 < 150);
         for (let i = 0; i < positions.length; i += 3) assert.ok(positions[i] > -1.2 && positions[i] < 15.2 && positions[i + 1] > -1.2 && positions[i + 1] < 9.2 && positions[i + 2] >= 0);
         for (let i = 1; i < uvs.length; i += 2) assert.ok(uvs[i] >= 0 && uvs[i] <= 1);
     }
+    // every house has a pipe down to the ground; what stands on another part has none
+    const metalAt = ({ positions, uvs }, deep) => { let there = false; for (let i = 0; i < uvs.length; i += 2) { const row = Math.floor((1 - uvs[i + 1]) * 8); if (row === 5 && positions[(i / 2) * 3 + 2] < deep) there = true; } return there; };
+    for (let pick = 1; pick < 40; pick++) assert.ok(metalAt(raise(pick), 0.2) && !metalAt(raise(pick, 0), 5));
     const lowest = (mesh) => Math.min(...mesh.positions.filter((_, i) => i % 3 === 2));
     assert.ok(lowest(raise(1)) === 0 && lowest(raise(1, 0)) > 5, 'no grass on a part that stands on another');
 });

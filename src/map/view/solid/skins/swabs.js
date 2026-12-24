@@ -5,10 +5,10 @@ const SWABS = [[90, [70, 150], [20, 34], 0.5], [170, [40, 95], [10, 20], 0.55], 
 
 /**
  * What makes a surface look painted by hand, whatever it is: in red wide dabs of opaque paint that lie over each other, in green hatching with a pen, thin strokes
- * side by side in groups. Middle grey is nothing. The painting of the surface itself is only seen from near by, this at every distance.
+ * side by side in groups, in blue the crowns of a wood from afar, each lit from above and dark at its foot. Middle grey is nothing. The painting of the surface itself is only seen from near by, this at every distance.
  */
 export function swabs(paper) {
-    const { ctx, canvas } = paper, lines = board(4711), read = (from) => from.getImageData(0, 0, SIZE, SIZE);
+    const { ctx, canvas } = paper, lines = board(4711), crowns = board(1212), read = (from) => from.getImageData(0, 0, SIZE, SIZE);
     ctx.fillStyle = 'rgb(128, 128, 128)';
     ctx.fillRect(0, 0, SIZE, SIZE);
     for (const [count, long, wide, strong] of SWABS) {
@@ -36,8 +36,23 @@ export function swabs(paper) {
             }
         });
     }
-    const all = read(ctx), pen = read(lines.ctx);
-    for (let i = 0; i < all.data.length; i += 4) all.data[i + 1] = pen.data[i];
+    crowns.ctx.fillStyle = 'rgb(58, 58, 58)';
+    crowns.ctx.fillRect(0, 0, SIZE, SIZE);
+    for (let i = 0; i < 900; i++) {
+        const r = crowns.between(9, 21) * (1 - i / 2400), grey = crowns.between(96, 176);
+        crowns.at(crowns.between(0, SIZE), crowns.between(0, SIZE), r * 1.3, () => {
+            for (const [part, light, off] of [[1.12, 0.42, 0], [1, 0.78, 0], [0.72, 1.12, 0.2], [0.36, 1.42, 0.34]]) {
+                const tone = Math.min(255, Math.round(grey * light));
+                crowns.ctx.fillStyle = `rgb(${tone}, ${tone}, ${tone})`;
+                crowns.ctx.beginPath();
+                // no crown is round
+                for (let k = 0; k <= 9; k++) { const turn = (k / 9) * TAU, wide = r * part * (1 + 0.16 * Math.sin(k * 2.1 + i)); crowns.ctx.lineTo(Math.cos(turn) * wide - off * r * 0.5, Math.sin(turn) * wide - off * r); }
+                crowns.ctx.fill();
+            }
+        });
+    }
+    const all = read(ctx), pen = read(lines.ctx), wood = read(crowns.ctx);
+    for (let i = 0; i < all.data.length; i += 4) { all.data[i + 1] = pen.data[i]; all.data[i + 2] = wood.data[i]; }
     ctx.putImageData(all, 0, 0);
     return canvas;
 }

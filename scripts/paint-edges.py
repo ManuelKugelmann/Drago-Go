@@ -1,8 +1,8 @@
 # Paints public/art/map/edges.webp: ragged strips that stand over the straight edges of the houses on the 3D map.
 # Run by hand: python scripts/paint-edges.py
 # 512 x 512, eight strips of 512 x 64 from top to bottom; each goes on sideways without a seam (6 m). The edge of the wall or
-# roof lies on a strip's middle line. eaves: the lower half hangs over; gable, ridge, moss, plaster, stones: the upper half
-# stands over; grass, ivy: grow up from the lower edge. Middle grey (128) leaves the colour of the house as it is. For an alpha test
+# roof lies on a strip's middle line. eaves: the lower half hangs over; gable, ridge, moss: the upper half
+# stands over; board, metal: planks and gutters, the whole height of the strip; grass, ivy: grow up from the lower edge. Middle grey (128) leaves the colour of the house as it is. For an alpha test
 # at one half; two pixels at the top and the bottom of a strip stay empty.
 from pathlib import Path
 import cv2
@@ -103,28 +103,32 @@ def moss():
         for _ in range(5): s.shape(blob(x + rnd.uniform(-0.34, 0.34) * wide * big, 31 + rnd.uniform(-7, 5) * big, 7 * big, 5 * big, 6), np.add((98, 134, 56), rnd.uniform(-14, 22)), None)
     return s
 
-def plaster():
-    s, xs = Strip(), np.arange(0, W, 4.0)
-    def way(middle, high):
-        cycles = [(rnd.integers(3, 7), 1), (rnd.integers(9, 17), 0.7), (rnd.integers(25, 45), 0.5)]
-        return middle + high * sum(share * np.sin(2 * np.pi * n * xs / W + rnd.uniform(0, 7)) for n, share in cycles)
-    top, low = way(24, 2.4), way(43, 3)
-    s.shape(np.r_[np.c_[xs, top], [(W, top[0]), (W, low[0])], np.c_[xs, low][::-1]], (134, 133, 131), None)
-    s.stroke(np.r_[np.c_[xs, top], [(W, top[0])]], (92, 90, 92), 1.6)
-    for x, wide in steps(7):  # where it has come off, stones look out
-        if rnd.random() < 0.3: continue
-        s.shape(blob(x, 33, wide * 0.24, 6.5, 5), (104, 101, 98), (84, 82, 82), 1)
-        for off in (-0.1, 0.09): s.shape(blob(x + off * wide, 33 + rnd.uniform(-1, 1), wide * 0.08, 3.6, 4, 0.06), grey(142, 9), None)
+def board():
+    # planks one after the other, painted: grain, a light upper edge, a dark lower one, a nail at each end
+    s = Strip()
+    for x, wide in steps(3):
+        tone, l, r = grey(134, 5), x - wide / 2, x + wide / 2
+        s.shape([(l, 6), (r, 6), (r, 57), (l, 57)], tone, None)
+        for _ in range(7):
+            y, a, b = rnd.uniform(16, 48), rnd.uniform(l, r - 40), rnd.uniform(30, 110)
+            s.stroke([(a, y), (a + b * 0.5, y + rnd.uniform(-1.5, 1.5)), (min(r, a + b), y + rnd.uniform(-1, 1))], np.add(tone, rnd.choice([-20, -14, 16])), rnd.uniform(0.8, 1.8))
+        s.stroke([(l, 11), (r, 11)], np.add(tone, 30), 5)
+        s.shape([(l, 46), (r, 46), (r, 57), (l, 57)], np.add(tone, -26), None)
+        s.stroke([(l, 7), (l, 57)], INK, 1.6)
+        for at in (l + 7, r - 7): s.shape(blob(at, 30, 2.2, 2.2, 3, 0), np.add(tone, -44), None)
+    s.stroke([(0, 57), (W, 57)], INK, 2.2)
+    s.stroke([(0, 6), (W, 6)], INK, 1.4)
     return s
 
-def stones():
+def metal():
+    # a round gutter or pipe in three calm tones, with the clasps that hold it
     s = Strip()
-    for i, (x, wide) in enumerate(steps(14)):
-        low, up, tone = (54 if i % 2 else 42) + rnd.uniform(-2, 2), 20 + rnd.uniform(-2, 2.5), grey(160, 12)
-        l, r, c = x - wide / 2 + 0.8, x + wide / 2 - 0.8, rnd.uniform(2, 5)
-        s.shape([(l + c, up), (r - c, up + rnd.uniform(-1, 1)), (r, up + c), (r, low - c), (r - c, low), (l + c, low + rnd.uniform(-1, 1)), (l, low - c), (l, up + c)], tone)
-        s.stroke([(l + 4, up + 4), (r - 6, up + 4)], np.add(tone, 26), 2.4)
-        s.stroke([(l + 5, low - 4), (r - 5, low - 4)], np.add(tone, -26), 2.4)
+    for (up, low), tone in zip([(6, 14), (14, 25), (25, 41), (41, 58)], (138, 172, 132, 96)): s.shape([(0, up), (W, up), (W, low), (0, low)], [tone] * 3, None)
+    for x in np.arange(3) * W / 3 + 40:
+        s.shape([(x - 5, 5), (x + 5, 5), (x + 5, 58), (x - 5, 58)], [116] * 3, INK, 1.1)
+        s.stroke([(x - 2, 15), (x - 2, 25)], [190] * 3, 2.4)
+    s.stroke([(0, 57), (W, 57)], INK, 2.2)
+    s.stroke([(0, 6), (W, 6)], INK, 1.8)
     return s
 
 def blade(s, x, tall, lean, wide, fill):
@@ -133,16 +137,21 @@ def blade(s, x, tall, lean, wide, fill):
     s.shape(np.r_[mid - np.c_[wide / 2 * (1 - t), 0 * t], (mid + np.c_[wide / 2 * (1 - t), 0 * t])[::-1]], fill, (36, 62, 40), 0.7)
 
 def grass():
-    s, light = Strip(), [(58, 96, 52), (86, 130, 58), (126, 166, 72)]
-    for row, tall in enumerate([40, 30, 20]):
-        for x, wide in steps(44):
-            bush = 0.62 + 0.38 * np.sin(2 * np.pi * 5 * x / W + 1.4 * row)
-            blade(s, x, max(8, tall * bush * rnd.uniform(0.75, 1.3)), rnd.uniform(-9, 9), 6.5, np.add(light[row], rnd.uniform(-10, 10)))
-    for x, _ in steps(9):
-        tall = rnd.uniform(20, 38)
-        blade(s, x, tall, 0, 2.6, (72, 112, 54))
-        for a in np.arange(5) * 1.257: s.shape(blob(x + 3.6 * np.cos(a), 62 - tall + 3.6 * np.sin(a), 2.9, 2.9, 3, 0), (246, 240, 226), None)
-        s.shape(blob(x, 62 - tall, 2.3, 2.3, 3, 0), (238, 184, 62), None)
+    # as with a pen: thin blades in loose groups that lean the same way, short ones between them, here and there a flower
+    s, light = Strip(), [(46, 80, 50), (70, 112, 54), (112, 150, 66)]
+    for row, (tall, many) in enumerate([(50, 9), (34, 13), (17, 30)]):
+        for x, wide in steps(many):
+            lean = rnd.uniform(-0.5, 0.5)
+            for k in range(rnd.integers(3, 7) if row < 2 else 3):
+                blade(s, x + rnd.uniform(-0.42, 0.42) * wide * (0.6 if row < 2 else 1), tall * rnd.uniform(0.45, 1.05), (lean + rnd.uniform(-0.3, 0.3)) * tall * 0.7, rnd.uniform(3.2, 5.2), np.add(light[row], rnd.uniform(-10, 12)))
+    for x, wide in steps(5):
+        if rnd.random() < 0.3: continue
+        petal = [(244, 238, 224), (236, 206, 120), (206, 196, 232)][rnd.integers(3)]
+        for off in rnd.uniform(-9, 9, rnd.integers(1, 4)):
+            tall, lean = rnd.uniform(18, 46), rnd.uniform(-4, 4)
+            blade(s, x + off, tall, lean, 2.2, (66, 102, 52))
+            for a in np.arange(5) * 1.257 + rnd.uniform(0, 1): s.shape(blob(x + off + lean + 2.6 * np.cos(a), 62 - tall + 1.9 * np.sin(a), 2.2, 1.8, 3, 0), petal, None)
+            s.shape(blob(x + off + lean, 62 - tall, 1.4, 1.2, 3, 0), (206, 150, 58), None)
     return s
 
 def ivy():
@@ -176,4 +185,4 @@ def save(paints, out):
     Image.fromarray((np.dstack([colour, flat[..., 3:]]).clip(0, 1) * 255).round().astype(np.uint8)).save(out, quality=90, method=6, exact=True)
     print(out.name, out.stat().st_size)
 
-if __name__ == '__main__': save([eaves, gable, ridge, moss, plaster, stones, grass, ivy], OUT)
+if __name__ == '__main__': save([eaves, gable, ridge, moss, board, metal, grass, ivy], OUT)

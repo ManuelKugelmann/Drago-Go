@@ -105,6 +105,7 @@ export const HAZE = `${VEIL} uniform vec3 light; uniform vec2 ends; varying vec3
 
 /**
  * How the land looks from afar at a place: fields, woods and houses, each with a tone of its own, no finer than a point of the screen. steps: the place again, for its derivatives.
+ * by: how the hand painted it there (hand() in SKIN), so that no edge is straight and no wood a plain colour.
  * cover: where woods and houses are (three/cover.js), around the place in coverAt; beyond it woods stand somewhere.
  */
 const COUNTRY = `uniform sampler2D cover; uniform vec3 coverAt;
@@ -115,19 +116,22 @@ const COUNTRY = `uniform sampler2D cover; uniform vec3 coverAt;
         vec3 c = own < 0.52 ? vec3(0.45, 0.60, 0.28) : own < 0.74 ? vec3(0.56, 0.66, 0.32) : own < 0.90 ? vec3(0.70, 0.65, 0.38) : vec3(0.52, 0.44, 0.32);
         return c * (0.93 + 0.14 * tossed(one + 7.0)) * mix(0.80, 1.0, edge);
     }
-    vec3 country(vec2 at, vec2 steps) {
+    vec3 country(vec2 at, vec2 steps, vec3 by) {
+        float dab = by.r - 0.5;
         vec2 turned = mat2(0.94, 0.34, -0.34, 0.94) * at / vec2(330.0, 190.0), fine = fwidth(mat2(0.94, 0.34, -0.34, 0.94) * steps / vec2(330.0, 190.0));
         // the farther, the wider the fields: their edges stay as far apart on the screen
         float level = max(0.0, log2(max(fine.x, fine.y) * 5.0) * 0.5), low = floor(level);
         vec3 c = mix(fieldsAfar(turned / pow(4.0, low) + low * 7.0), fieldsAfar(turned / pow(4.0, low + 1.0) + low * 7.0 + 7.0), smoothstep(0.35, 0.65, level - low));
         vec2 on = (at - coverAt.xy) / ${REACHES_M[0]}.0, close = (at - coverAt.xy) / ${REACHES_M[1]}.0; float known = coverAt.z > 0.0 ? 1.0 - smoothstep(0.86, 0.98, max(abs(on.x), abs(on.y))) : 0.0;
         float wild = smoothstep(0.30, 0.42, sin(at.x / 610.0 + 1.3 * sin(at.y / 870.0)) * sin(at.y / 540.0 + 0.9 * sin(at.x / 1130.0)) + 0.12 * sin(at.x / 97.0) * sin(at.y / 83.0));
-        vec2 there = vec2(wild, 0.0);
-        if (known > 0.0) there = mix(there, smoothstep(0.35, 0.65, mix(textureLod(cover, close * 0.5 + 0.5, 0.0).ba, textureLod(cover, on * 0.5 + 0.5, 0.0).rg, smoothstep(0.80, 0.93, max(abs(close.x), abs(close.y))))), known);
+        vec2 there = vec2(smoothstep(0.3, 0.7, wild + 0.7 * dab), 0.0);
+        if (known > 0.0) there = mix(there, smoothstep(0.38, 0.62, mix(textureLod(cover, close * 0.5 + 0.5, 0.0).ba, textureLod(cover, on * 0.5 + 0.5, 0.0).rg, smoothstep(0.80, 0.93, max(abs(close.x), abs(close.y)))) + 0.8 * dab), known);
         // a village from afar: roofs, walls and gardens
         float roof = tossed(floor(at / max(26.0, fwidth(steps.x) * 3.0)));
         c = mix(c, roof < 0.42 ? vec3(0.66, 0.38, 0.27) : roof < 0.62 ? vec3(0.80, 0.74, 0.62) : vec3(0.36, 0.50, 0.27), 0.85 * there.y);
-        c = mix(c, vec3(0.19, 0.35, 0.24) * (0.86 + 0.28 * tossed(floor(turned * 2.0))), there.x);
+        c *= 1.0 + dab * vec3(0.56, 0.44, 0.24);
+        // crowns side by side, some of them warmer; the wide dabs make groves of them
+        c = mix(c, mix(vec3(0.15, 0.29, 0.24), vec3(0.33, 0.47, 0.26), clamp(by.b * 1.25 - 0.18 + 0.9 * dab, 0.0, 1.0)), there.x);
         return mix(c, vec3(0.93, 0.96, 1.0) * (0.80 + 0.2 * (1.0 - there.x)), 0.8 * weather.w);
     }`;
 
@@ -135,15 +139,18 @@ const COUNTRY = `uniform sampler2D cover; uniform vec3 coverAt;
 // not look like wallpaper; slabs take the light and shade of the meadow for that, their own joints would lie across them.
 export const SKIN = `precision highp sampler2DArray; uniform sampler2DArray skins; uniform float repeat[${REPEAT_M.length}], worked;
     // The strokes stand out a little: what is painted light is high, and its side towards the sun catches the light. sun: a step that way in metres, much: 0 to 1.
-    // The hand that painted it: dabs of paint that keep their size on the screen, whatever is painted there and however far away it is (skins/swabs.js). near: how much of the
-    // surface's own painting is seen, that lies on top; hatch: how much of a pen, for what lies in the shade.
-    vec3 byHand(vec2 at, float near, float hatch) {
-        vec2 place = at / 9.0, right = dFdx(place), down = dFdy(place);
+    // The hand that painted it: dabs of paint, hatching and crowns that keep their size on the screen, whatever is painted there and however far away it is (skins/swabs.js).
+    // place: 1 is once across the painting; right, down: how it changes from point to point.
+    vec3 hand(vec2 place, vec2 right, vec2 down) {
         float level = clamp(log2(max(length(right), length(down)) * ${(SKIN_PX / 1.3).toFixed(1)}), 0.0, 7.0), low = floor(level), size = exp2(-low);
-        vec2 one = textureGrad(skins, vec3(place * size + low * 0.37, ${SURFACE.swabs}.0), right * size, down * size).rg;
-        if (worked > 0.0) one = mix(one, textureGrad(skins, vec3(place * size * 0.5 + low * 0.37 + 0.37, ${SURFACE.swabs}.0), right * size * 0.5, down * size * 0.5).rg, smoothstep(0.2, 0.8, level - low));
-        float dab = (one.r - 0.5) * mix(0.62, 0.34, near);
-        return (1.0 + dab * vec3(1.12, 1.0, 0.76)) * mix(vec3(1.0), vec3(0.62, 0.68, 0.78), hatch * (1.0 - one.g));
+        vec3 one = textureGrad(skins, vec3(place * size + low * 0.37, ${SURFACE.swabs}.0), right * size, down * size).rgb;
+        if (worked > 0.0) one = mix(one, textureGrad(skins, vec3(place * size * 0.5 + low * 0.37 + 0.37, ${SURFACE.swabs}.0), right * size * 0.5, down * size * 0.5).rgb, smoothstep(0.2, 0.8, level - low));
+        return one;
+    }
+    vec3 hand(vec2 at) { at /= 9.0; return hand(at, dFdx(at), dFdy(at)); }
+    // near: how much of the surface's own painting is seen, that lies on top
+    vec3 byHand(vec2 at, float near) {
+        return 1.0 + (hand(at).r - 0.5) * mix(0.62, 0.34, near) * vec3(1.12, 1.0, 0.76);
     }
     // sun: a step towards the sun, metres; much: how far what is painted light stands out, 0 to 1
     vec3 skin(float surface, vec2 at, vec2 sun, float much) {
@@ -155,7 +162,7 @@ export const SKIN = `precision highp sampler2DArray; uniform sampler2DArray skin
         if (much * worked * near > 0.0) high += 0.6 * near * much * clamp(1.5 * (painted.g - textureGrad(skins, vec3(fine + sun / size, surface), right, down).g), -0.30, 0.34);
         // opaque paint: patches in a few tones with soft edges, and a little of the fine strokes in them
         float patches = mix(1.0, 0.76 + 0.24 * smoothstep(0.33, 0.41, tone) + 0.10 * smoothstep(0.56, 0.66, tone), near);
-        return max(vec3(0.0), patches * (1.0 + (painted - tone) * 1.6) * mix(2.0 * tone, 1.0 + (tone - 0.5) * 0.35, near)) * high * byHand(at, near, 0.0);
+        return max(vec3(0.0), patches * (1.0 + (painted - tone) * 1.6) * mix(2.0 * tone, 1.0 + (tone - 0.5) * 0.35, near)) * high * byHand(at, near);
     }
     vec3 skin(float surface, vec2 at) { return skin(surface, at, vec2(0.0), 0.0); }`;
 export const skinned = (skins) => ({ ...shared, skins: { value: skins }, repeat: { value: REPEAT_M } });
@@ -268,7 +275,7 @@ export function groundMaterial(skins, bare = false) {
                 if (surface == ${SURFACE.grass}.0 || surface == ${SURFACE.wood}.0 || (surface == ${SURFACE.gravel}.0 && vOn.z < 0.5)) c = slopes(c, vAt, hill.y, vDown);
                 if (weather.w > 0.01 && surface != ${SURFACE.water}.0) c = snowed(c, skin(${SURFACE.grass}.0, vAt * 0.7).g, surface == ${SURFACE.border}.0 ? 0.2 : surface == ${SURFACE.paving}.0 || surface == ${SURFACE.gravel}.0 || surface == ${SURFACE.earth}.0 ? 0.5 : 0.12);
                 // where the built land ends it looks like the country behind it
-                c = mix(c, country(vAt, vAt), far());
+                { float gone = far(); if (gone > 0.0) c = mix(c, country(vAt, vAt, hand(vAt)), gone); }
                 // the foreground lies deeper and cooler, as in a painting
                 c *= mix(vec3(0.70, 0.79, 0.80), vec3(1.0), smoothstep(15.0, 95.0, length(vSeen)));
                 c = hazed(c * clouds(vAt) * sunlit(surface == ${SURFACE.water}.0 ? 0.3 * hill.x : hill.x));
@@ -541,19 +548,27 @@ export function flatMaterial(color, alpha) {
  * The country between the built land and the mountains (country.js), drawn where nothing else is. on: the light on the slope, and how high the wood or the houses are that
  * stand there; they rise where the single ones sink (stands()). It is never too far to be drawn.
  */
-export function countryMaterial() {
+export function countryMaterial(skins) {
     return new ShaderMaterial({
-        uniforms: { ...shared, up: { value: 0 } },
-        vertexShader: `attribute vec2 on; uniform float up; uniform vec2 ends; varying vec2 vAt, vOn; ${FAR}
+        uniforms: { ...skinned(skins), up: { value: 0 }, middle: { value: new Vector2() } },
+        vertexShader: `attribute vec2 on; uniform float up; uniform vec2 ends; varying vec2 vAt, vOn; varying float vRise; ${FAR}
             void main() {
                 vec3 place = (modelMatrix * vec4(position.xy, position.z * up, 1.0)).xyz; vAt = place.xy; vOn = on * vec2(1.0, ${(255 * CROWN_STEP).toFixed(2)});
-                place.z += vOn.y * up * smoothstep(0.94 * ends.x, 0.99 * ends.x, distance(place.xy, cameraPosition.xy)); ${PLACE} ${BEHIND}
+                place.z += vOn.y * up * smoothstep(0.94 * ends.x, 0.99 * ends.x, distance(place.xy, cameraPosition.xy)); vRise = place.z; ${PLACE} ${BEHIND}
             }`,
-        fragmentShader: `varying vec2 vAt, vOn; ${HAZE} ${CLOUDS} ${COUNTRY}
+        fragmentShader: `uniform vec2 middle; varying vec2 vAt, vOn; varying float vRise; ${HAZE} ${SKIN} ${CLOUDS} ${COUNTRY}
             void main() {
+                vec3 by = hand(vAt);
+                // a wooded slope is painted as it is seen from the child, or its crowns would be drawn out into stripes: 2^10 times around it, so the painting closes
+                vec2 way = vAt - middle; float turn = atan(way.x, way.y), other = atan(-way.x, -way.y);
+                vec2 place = vec2(turn, vRise / length(way)) * 162.9747, right = dFdx(place), down = dFdy(place);
+                if (abs(turn) > 1.6) { right.x = dFdx(other) * 162.9747; down.x = dFdy(other) * 162.9747; }
+                by.b = hand(place, right, down).b;
+                // light and shade meet in the strokes of the brush
+                float lit = vOn.x + 0.34 * (by.r - 0.5); lit = mix(vOn.x, 0.18 + 0.44 * smoothstep(0.36, 0.44, lit) + 0.38 * smoothstep(0.58, 0.68, lit), 0.55);
                 // the foot of a wood lies in the shade, its crowns in the light
                 float crown = 0.80 + 0.34 * smoothstep(5.0, 24.0, vOn.y) - 0.20 * smoothstep(0.5, 4.0, vOn.y) * (1.0 - smoothstep(4.0, 14.0, vOn.y));
-                gl_FragColor = vec4(airy(country(vAt, vAt) * mix(1.0, crown, smoothstep(0.2, 2.0, vOn.y)) * (0.62 + 0.52 * vOn.x) * clouds(vAt) * light, length(vSeen)), 1.0);
+                gl_FragColor = vec4(airy(country(vAt, vAt, by) * mix(1.0, crown, smoothstep(0.2, 2.0, vOn.y)) * (0.62 + 0.52 * lit) * clouds(vAt) * light, length(vSeen)), 1.0);
             }`,
         ...LEFT_OVER
     });

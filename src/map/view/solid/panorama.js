@@ -3,7 +3,6 @@
 import { BufferAttribute, BufferGeometry, CustomBlending, DataTexture, LinearFilter, Mesh, OneFactor, OneMinusSrcAlphaFactor, RGBAFormat, ShaderMaterial, SrcAlphaFactor, Vector2, ZeroFactor } from 'three';
 import { EYE_M } from '../../three/horizon.js';
 import { HIGH_STEP, TO_M, snowFrom } from '../../three/panorama.js';
-import { SURFACE } from '../../three/surfaces.js';
 import { BEHIND, LEFT_OVER, SKIN, VEIL, skinned } from './materials.js';
 
 const RISE_MS = 1400, PARTS = 96;
@@ -21,16 +20,18 @@ function material(skins) {
             }`,
         fragmentShader: `uniform sampler2D drawn; uniform vec2 point; uniform vec3 light; uniform float snowy; varying vec2 vUv; varying float vRise; ${VEIL} ${SKIN}
             void main() {
-                vec4 seen = texture2D(drawn, vUv);
+                // laid in with a brush: nothing ends where it was measured, but where the stroke does
+                vec3 by = hand(vUv / point * vec2(0.5, 0.8)), wide = hand(vUv / point * vec2(0.17, 0.3) + 31.0); float dab = by.r - 0.5, sweep = wide.r - 0.5;
+                vec2 at = vUv + point * vec2(5.0 * dab + 4.0 * sweep, 2.6 * dab);
+                vec4 seen = texture2D(drawn, at);
                 if (seen.a < 0.02) discard;
-                vec4 over = texture2D(drawn, vUv + vec2(0.0, point.y));
-                vec3 brush = skin(${SURFACE.wood}.0, vUv / point * vec2(0.16, 0.30));
-                float sun = smoothstep(0.60, 0.70, seen.r + 0.10 * (brush.g - 1.0)), high = seen.g * ${255 * HIGH_STEP}.0 + 420.0 * (brush.r - 1.0);
+                vec4 over = texture2D(drawn, at + vec2(0.0, point.y));
+                float lit = seen.r + 0.20 * dab + 0.22 * sweep, sun = 0.42 * smoothstep(0.50, 0.55, lit) + 0.58 * smoothstep(0.64, 0.70, lit), high = seen.g * ${255 * HIGH_STEP}.0 + 900.0 * dab + 500.0 * sweep;
                 vec3 wood = mix(vec3(0.25, 0.37, 0.43), vec3(0.40, 0.53, 0.50), sun), rock = mix(vec3(0.42, 0.49, 0.61), vec3(0.70, 0.71, 0.71), sun), snow = mix(vec3(0.68, 0.77, 0.90), vec3(0.98, 0.97, 0.95), sun);
-                vec3 c = mix(mix(wood, rock, smoothstep(1250.0, 1700.0, high)), snow, max(smoothstep(snowy, snowy + 400.0, high + 500.0 * (sun - 0.5)), 0.7 * weather.w)) * mix(vec3(1.0), brush, 0.35);
-                // the line of a drawing, in a deep tone of the mountain itself: at its edge before the sky and before what is farther
+                vec3 c = mix(mix(wood, rock, smoothstep(1250.0, 1700.0, high)), snow, max(smoothstep(snowy, snowy + 400.0, high + 500.0 * (sun - 0.5)), 0.7 * weather.w)) * (1.0 + (0.7 * dab + 0.5 * sweep) * vec3(0.52, 0.40, 0.26));
+                // a thin line that breaks off, in a deep tone of the mountain itself: at its edge before the sky and before what is farther
                 float line = max(smoothstep(0.012, 0.035, over.b - seen.b), 0.8 * (1.0 - over.a));
-                c = mix(c, c * vec3(0.42, 0.50, 0.66), 0.75 * line);
+                c = mix(c, c * vec3(0.50, 0.58, 0.72), 0.55 * line * smoothstep(-0.20, 0.15, sweep + 0.5 * dab));
                 // the more air the farther; the feet stand in the mist of the plain, and behind clouds little is left
                 c = airy(c * light, seen.b * ${TO_M}.0);
                 // the feet stand in the haze of the plain, and behind clouds little is left
