@@ -1,0 +1,1 @@
+import{Mt as e,Pt as t}from"./index-C6mu5Aoc.js";import{n}from"./speed-Di2nbPo4.js";import{n as r}from"./pace-zVF7nwVc.js";function i(i){let a=r(e(i)),o=a.add.bind(a),s=n(i);return a.add=e=>{s(e);let n=o(e);return n&&t(i),n},a}export{i as t};
