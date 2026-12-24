@@ -23,6 +23,7 @@ import { gamesFor, playGame } from '../games/games.js';
 import { sayGameMissing } from '../games/missing.js';
 import { earnStars } from '../garden/earn.js';
 import { kitMark } from '../kit/kit.js';
+import { asSignpost } from '../signpost.js';
 import { READ_MISSED, pause } from '../pause.js';
 import { likes } from '../storage/learned.js';
 import { sayTo } from '../storage/players.js';
@@ -324,6 +325,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             sheet.remove();
             done({ joined });
         }
+        asSignpost($('.encounter-close')); // the way out is the wooden sign, as everywhere
         $('.encounter-close').addEventListener('click', close);
         $('.encounter-done').addEventListener('click', close);
 
