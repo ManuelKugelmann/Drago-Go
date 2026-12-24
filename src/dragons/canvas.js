@@ -19,7 +19,7 @@ const copy = (from, to) => to.getContext('2d').drawImage(from, 0, 0, to.width, t
 /**
  * A still picture of the dragon: a square canvas of `size` CSS px, transparent. Same dragon, same picture.
  * It has its size at once and is painted when all pictures it needs are there: whoever takes a copy waits for stillPainted(canvas).
- * options: { mood?, pose?, growth?, fed?, compact?: true } – compact fills the square and adds a light halo, so it reads on a busy map;
+ * options: { mood?, pose?, growth?, fed?, compact?: true, shadow?: false (the place has its own) } – compact fills the square and adds a light halo, so it reads on a busy map;
  * it has no shadow, the map lays one on its ground. In every other picture a young dragon is smaller than a grown one (tallOf).
  */
 export function dragonImage(dragon, size, options) {

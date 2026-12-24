@@ -1,6 +1,6 @@
 """Paints what grows and lies on the ledges of the hollow world: python scripts/paint-ledges.py [name ...] -> public/art/base/ledge-<name>.webp
 Run by hand; needs numpy and Pillow. Laid down by this code stroke by stroke, dark ones first and light ones last, as with a flat brush: dull colours,
-no outline, light from the upper left. Things stand on the lower edge; vine and icicle hang from the upper one."""
+no outline, light from the upper left. Things stand on the lower edge."""
 import math, sys
 from multiprocessing import Pool
 from pathlib import Path
@@ -105,17 +105,6 @@ def leaf(sheet, x, y, turn, size, colour, light):
     sheet.stroke(bow(x, y, turn, size * 0.92, 0, 4), size * 0.055, lit(colour, light + 0.4), 0.6, 1)
 
 
-def vine(sheet):
-    dice = sheet.dice
-    for x, long, near in [(62, 215, 0), (150, 250, 0.1), (208, 170, 0.25), (34, 130, 0.45), (108, 296, 0.6), (180, 226, 0.85), (78, 168, 1)]:
-        way = bow(x, -4, math.pi + dice.normal(0, 0.07), long, dice.normal(0, 0.35), 30)
-        sheet.stroke(way, 4.2, lit((104, 84, 58), -0.7 + 0.6 * near), 0.6, 2)
-        for j in range(2, len(way), 2):
-            hand, share = 1 if j % 4 else -1, j / len(way)
-            leaf(sheet, *way[j], math.pi - hand * dice.uniform(0.5, 1.15), (31 - 13 * share) * dice.uniform(0.85, 1.12), (88, 108, 66), -0.62 + 0.72 * near + hand * -0.08 + dice.normal(0, 0.07))
-        leaf(sheet, *way[-1], math.pi, 17, (112, 126, 72), -0.4 + 0.6 * near)
-
-
 def reed(sheet):
     dice = sheet.dice
     for i in range(46):
@@ -194,20 +183,7 @@ def branch(sheet):
     cushion(sheet, [(70, 214, 48, 24), (150, 216, 40, 13)], (104, 114, 60), 420, 6)
 
 
-def icicle(sheet):
-    dice, ice = sheet.dice, (142, 164, 178)
-    for x, long, wide in [(38, 88, 22), (236, 104, 24), (86, 168, 32), (196, 186, 32), (140, 262, 42), (62, 112, 26), (168, 128, 28), (112, 142, 26), (216, 70, 22), (18, 48, 18), (258, 56, 18)]:
-        half = lambda t: wide / 2 * (1 - t) ** 0.72 * (1 + 0.07 * math.sin(t * 19 + x))
-        steps = np.linspace(0, 1, 24)
-        sheet.fill([*[(x - half(t), -2 + t * long) for t in steps], *[(x + half(t), -2 + t * long) for t in steps[::-1]]], lit(ice, -0.3))
-        for _ in range(70):
-            u, t = dice.uniform(-0.92, 0.92), dice.uniform(0, 0.86)
-            end = min(0.98, t + dice.uniform(0.08, 0.24))
-            light = (0.75 if -0.62 < u < -0.3 else 0.12 - 0.62 * max(0, u)) - 0.3 * (1 - t) ** 3
-            sheet.stroke([(x + u * half(k), -2 + k * long) for k in np.linspace(t, end, 5)], wide * 0.1, lit(ice, light + dice.normal(0, 0.1)), 0.7, 2)
-
-
-THINGS = {'fern': (fern, 320, 240, 3), 'moss': (moss, 320, 146, 5), 'vine': (vine, 236, 310, 8), 'reed': (reed, 284, 320, 4), 'crystal': (crystal, 300, 200, 6), 'mushroom': (mushroom, 300, 226, 7), 'branch': (branch, 320, 220, 12), 'icicle': (icicle, 276, 268, 9)}
+THINGS = {'fern': (fern, 320, 240, 3), 'moss': (moss, 320, 146, 5), 'reed': (reed, 284, 320, 4), 'crystal': (crystal, 300, 200, 6), 'mushroom': (mushroom, 300, 226, 7), 'branch': (branch, 320, 220, 12), }
 
 def one(name):
     paint, wide, high, seed = THINGS[name]

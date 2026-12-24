@@ -6,7 +6,7 @@ import { playTogether } from '../dragons/together/play.js';
 
 /** Scene places for them: the first two are the ones that play. */
 export const DRAGON_SPOTS = [[750, 617], [880, 613], [1160, 605], [1480, 500]];
-const SIZE = 140, PX = 180; // in scene units, and painted with so many px
+const SIZE = 150, PX = 190; // in scene units, and painted with so many px
 const PACE = 95; // scene units a second
 
 const share = (n, whole) => `${(n / whole) * 100}%`;
@@ -18,7 +18,7 @@ export function addDragons({ scene, viewport, unit }, friends, awake) {
         const node = Object.assign(document.createElement('div'), { className: 'garden-dragon' }), [x, y] = DRAGON_SPOTS[index];
         Object.assign(node.style, { left: share(x, SCENE.width), top: share(y, SCENE.height), width: share(SIZE, SCENE.width) });
         try {
-            const picture = dragonImage(friend, PX, { compact: true, growth: friend.growth });
+            const picture = dragonImage(friend, PX, { shadow: false, growth: friend.growth });
             node.append(picture);
             scene.append(node);
             const has = (name) => (on) => node.classList.toggle(name, on);

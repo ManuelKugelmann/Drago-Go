@@ -1,5 +1,5 @@
 # Paints the things of the garden in every look: public/art/garden/things/<step>-<look>.webp, and where they lie: src/data/gardenArt.js.
-# Run by hand: python scripts/paint-garden.py
+# Run by hand: python scripts/paint-garden.py, then python scripts/ground-colours.py (calmer colours, thinner lines)
 # What is built is drawn by the game's own code (scripts/draw-garden.mjs) and gets ink, light from the upper left, cool shade and brush
 # marks here; what grows is put together from the painted plants in public/art/sprites/, in the colours of the look.
 import json, subprocess, sys, tempfile
