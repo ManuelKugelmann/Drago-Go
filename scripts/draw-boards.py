@@ -5,7 +5,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image
-from cel import INK, painted
+from cel import edge, painted
 
 ART = Path(__file__).resolve().parent.parent / 'public/art'
 PX = 168
@@ -31,7 +31,7 @@ def gem(colour):
         <g clip-path="url(#in)"><path d="M10 52L52 10H66L10 66Z" fill="#fff" opacity="0.24"/><path d="M10 74L74 10H79L10 79Z" fill="#fff" opacity="0.18"/></g>
         <path d="{flat(inner)}" fill="none" stroke="#fff" stroke-width="1.6" opacity="0.85"/>
         <path d="M17 8L19 13.5L25 15.5L19 17.5L17 23L15 17.5L9 15.5L15 13.5Z" fill="#fff" opacity="0.75"/>
-        <path d="{flat(outer)}" fill="none" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>'''
+        <path d="{flat(outer)}" fill="none" stroke="{edge(colour)}" stroke-width="1.7" stroke-linejoin="round"/>'''
 
 EDGE = 'M48 3C72 1 90 7 95 24C100 42 97 62 94 76C89 93 70 97 49 97C27 98 11 94 6 77C1 60 0 41 6 25C12 8 27 4 48 3Z'
 
@@ -43,7 +43,7 @@ def slab(colour, polished):
     return f'''<radialGradient id="tone" cx="0.36" cy="0.26" r="0.95"><stop offset="0" stop-color="{light}"/><stop offset="0.5" stop-color="{colour}"/><stop offset="1" stop-color="{mix(colour, dark, 0.7)}"/></radialGradient>
         <clipPath id="in"><path d="{EDGE}"/></clipPath><path d="{EDGE}" fill="url(#tone)"/><g clip-path="url(#in)">
         <path d="{EDGE}" fill="none" stroke="{dark}" stroke-width="13" opacity="0.6" transform="translate(-3 -4.5)" clip-path="none"/><path d="{EDGE}" fill="none" stroke="{light}" stroke-width="5" opacity="0.7" transform="translate(1.5 2)"/>{face}{grains}</g>
-        <path d="{EDGE}" fill="none" stroke="{INK}" stroke-width="2.6"/>'''
+        <path d="{EDGE}" fill="none" stroke="{edge(colour)}" stroke-width="1.4"/>'''
 
 def carved(stone):
     """The lying dragon of the painted sheet, cut into the stone: its lines are dark grooves with a light lower edge."""

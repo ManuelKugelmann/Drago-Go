@@ -1,15 +1,25 @@
-"""Small figures and things as SVG in a box of 100 x 100 units, lit as in a cel, painted by Chrome and brushed over.
+"""Small figures and things as SVG in a box of 100 x 100 units, painted by Chrome and brushed over. Soft light from the upper
+left makes them round; the line round a thing is thin and a deep tone of its own colour, never black.
 
 Used by draw-creatures.py and draw-toys.py.
 """
-import math, os, subprocess, tempfile
+import math, os, re, subprocess, tempfile
 from pathlib import Path
 import numpy as np
 from PIL import Image
 
 CHROME = os.environ.get('CHROME', 'C:/Program Files/Google/Chrome/Application/chrome.exe')
 FINE = 3  # how much larger a picture is drawn than it is saved
-INK = '#3a2418'
+INK = '#3a2418'  # eyes, letters, hands of a clock; not for edges
+EDGE = 1.3  # how wide the line round a thing is
+
+def mix(colour, other, share):
+    parts = [[int(c[k:k + 2], 16) for k in (1, 3, 5)] for c in (colour, other)]
+    return '#' + ''.join(f'{round(a + (b - a) * share):02x}' for a, b in zip(*parts))
+
+def edge(colour):
+    """The tone of the line round a thing of this colour."""
+    return mix(colour, '#2b1420', 0.58)
 
 def lumpy(cx, cy, rx, ry, lumps, deep, turn=0.0):
     """An oval of soft round lumps, like moss or fresh snow."""
@@ -22,15 +32,24 @@ def lumpy(cx, cy, rx, ry, lumps, deep, turn=0.0):
     return out + 'Z'
 
 def body(key, path, light, mid, dark, extra=''):
-    """A shape lit from the upper left, with one clear shade on its lower right, as in a cel."""
+    """A round shape lit from the upper left: a soft shade on its lower right, and light thrown back from the ground in it."""
     return f'''<radialGradient id="{key}" cx="0.36" cy="0.26" r="0.85"><stop offset="0" stop-color="{light}"/><stop offset="0.5" stop-color="{mid}"/><stop offset="1" stop-color="{dark}"/></radialGradient>
         <clipPath id="{key}-in"><path d="{path}"/></clipPath><path d="{path}" fill="url(#{key})"/>
-        <g clip-path="url(#{key}-in)"><path d="{path}" fill="none" stroke="{dark}" stroke-width="15" opacity="0.5" transform="translate(4 5)"/>
-        <path d="{path}" fill="none" stroke="#fff" stroke-width="5" opacity="0.4" transform="translate(1.5 2)"/>{extra}</g>
-        <path d="{path}" fill="none" stroke="{INK}" stroke-width="2.3" stroke-linejoin="round"/>'''
+        <filter id="{key}-soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.6"/></filter><filter id="{key}-fine" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="0.9"/></filter>
+        <g clip-path="url(#{key}-in)">{extra}<g filter="url(#{key}-soft)"><path d="{path}" fill="none" stroke="{edge(dark)}" stroke-width="11" opacity="0.5" transform="translate(-3 -4)"/></g>
+        <g filter="url(#{key}-fine)"><path d="{path}" fill="none" stroke="{mix(light, '#fff4d8', 0.6)}" stroke-width="3" opacity="0.55" transform="translate(1.2 1.5)"/><path d="{path}" fill="none" stroke="{light}" stroke-width="2" opacity="0.35" transform="translate(-1 -1.2)"/></g></g>
+        <path d="{path}" fill="none" stroke="{edge(mid)}" stroke-width="{EDGE}" stroke-linejoin="round"/>'''
+
+FILLED = re.compile(rf'fill="(#[0-9a-f]{{6}})" stroke="{INK}" stroke-width="([\d.]+)"')
+BAR = re.compile(rf'(<path d="([^"]+)" fill="none" stroke="){INK}(" stroke-width=")[\d.]+("[^>]*/><path d="\2" fill="none" stroke="(#[0-9a-f]{{6}})" stroke-width="([\d.]+)")')
+
+def own_edges(svg):
+    """An INK line round a filled shape, or under a bar of colour, becomes a thin one in the tone of that colour. Lines that stand alone (eyes, mouths) stay."""
+    svg = FILLED.sub(lambda m: f'fill="{m[1]}" stroke="{edge(m[1])}" stroke-width="{min(EDGE, float(m[2]))}"', svg)
+    return BAR.sub(lambda m: f'{m[1]}{edge(m[5])}{m[3]}{float(m[6]) + 2 * EDGE:.1f}{m[4]}', svg)
 
 def leaf(x, y, long, wide, turn, colour):
-    return f'<g transform="translate({x} {y}) rotate({turn})"><path d="M0 0Q{-wide} {-long * 0.5} 0 {-long}Q{wide} {-long * 0.5} 0 0Z" fill="{colour}" stroke="{INK}" stroke-width="2" stroke-linejoin="round"/><path d="M0 -2L0 {-long * 0.7}" stroke="{INK}" stroke-width="1" opacity="0.55"/></g>'
+    return f'<g transform="translate({x} {y}) rotate({turn})"><path d="M0 0Q{-wide} {-long * 0.5} 0 {-long}Q{wide} {-long * 0.5} 0 0Z" fill="{colour}" stroke="{edge(colour)}" stroke-width="{EDGE}" stroke-linejoin="round"/><path d="M0 -2L0 {-long * 0.7}" stroke="{edge(colour)}" stroke-width="1" opacity="0.55"/></g>'
 
 def brushed(picture, seed, px, rough=0.1):
     """Soft strokes over the clean shapes, and down to size."""
@@ -43,7 +62,7 @@ def brushed(picture, seed, px, rough=0.1):
 def painted(drawings, px, rough=0.1):
     """drawings: [(name, svg markup)]. rough: how strong the brush strokes are, less for white things. -> { name: picture of px x px }"""
     side = px * FINE
-    cells = [(name, svg.replace('id="', f'id="{name}-').replace('url(#', f'url(#{name}-')) for name, svg in drawings]
+    cells = [(name, own_edges(svg).replace('id="', f'id="{name}-').replace('url(#', f'url(#{name}-')) for name, svg in drawings]
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         page, shot = Path(folder, 'page.html'), Path(folder, 'shot.png')
         page.write_text('<!doctype html><style>*{margin:0}body{display:flex}svg{flex:none}</style>' + ''.join(f'<svg width="{side}" height="{side}" viewBox="0 0 100 100">{svg}</svg>' for _, svg in cells), encoding='utf8')

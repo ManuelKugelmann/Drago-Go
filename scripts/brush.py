@@ -1,4 +1,5 @@
-"""A brush for pictures painted by code: solid shapes lit from the upper left with soft patches, inked lines, glazes.
+"""A brush for pictures painted by code: solid shapes lit from the upper left with soft patches, lines, glazes. The line round
+a shape is thin and a deep tone of its own colour, never black.
 
 Used by cut-things.py and cut-kit.py.
 """
@@ -8,6 +9,11 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 INK = (58, 36, 24)
 FINE = 4  # shapes are cut so much larger, then made smaller for soft edges
+
+
+def edge(colour):
+    """The tone of the line round a shape of this colour."""
+    return tuple(round(c * 0.42 + d * 0.58) for c, d in zip(colour, (43, 20, 32)))
 
 
 class Canvas:
@@ -36,7 +42,7 @@ class Canvas:
         return big.resize((self.width, self.height), Image.LANCZOS)
 
     def solid(self, points, colour, round_=0.5, patches=0.06, ink=4, shine=0.0):
-        """round_: how strongly it curves away from the light. shine: a light spot, upper left."""
+        """round_: how strongly it curves away from the light. ink: weight of the line round it. shine: a light spot, upper left."""
         inside = self.mask(points)
         soft = max(6, min(self.width, self.height) * 0.09)
         depth = np.asarray(inside.filter(ImageFilter.GaussianBlur(soft)), np.float32) / 255
@@ -60,7 +66,13 @@ class Canvas:
         layer.putalpha(inside)
         self.picture.alpha_composite(layer)
         if ink:
-            self.line(list(points) + [points[0], points[1]], ink)
+            self.line(list(points) + [points[0], points[1]], max(1.2, ink * 0.42), edge(colour))
+
+    def bar(self, points, width, colour):
+        """A round bar with a thin line on both sides, and light along it."""
+        self.line(points, width + 3.4, edge(colour))
+        self.line(points, width, colour)
+        self.line([(x - width * 0.16, y - width * 0.16) for x, y in points], width * 0.3, tuple(min(255, round(c * 1.35)) for c in colour), 0.7)
 
     def line(self, points, width, colour=INK, strength=1.0):
         """A line that swells and thins."""

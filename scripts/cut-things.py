@@ -3,14 +3,14 @@
 Usage: python scripts/cut-things.py
 Lectern and lantern are cut from two backdrops (scripts/things/), basket, garden gate, caves and goals board are icons
 (scripts/icons/) without their light rim, signpost, chest and boulders come from the map and the adventure. What nobody has painted yet (pot,
-bowl, berry, slate, map, blanket, plank) is painted here: light from the upper left, soft patches, an inked edge.
-Crystals, tunnel and kite are drawings taken as one picture (scripts/things/drawn.webp) and painted over.
+bowl, berry, slate, map, blanket, plank) is painted here: light from the upper left, soft patches, a thin edge of its own tone.
+The tunnel is a drawing (scripts/things/drawn.webp), painted over. The crystals: draw-crystals.py.
 """
 from pathlib import Path
 import math
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
-from brush import FINE, INK, Canvas, berry, curve, oval
+from brush import FINE, INK, Canvas, berry, curve, edge, oval
 
 HERE = Path(__file__).resolve().parent
 ART = HERE.parent / 'public' / 'art'
@@ -62,22 +62,20 @@ def paint_berry():
     canvas.solid(curve((48, 24), (62, 6), (84, 8), (74, 24), (48, 26)), (120, 176, 78), 0.4, 0.08, 3.5)
     canvas.line(curve((50, 23), (62, 16), (74, 12)), 2, (70, 112, 48))
     berry(canvas, 46, 58, 34)
-    canvas.line(curve((46, 26), (44, 14), (38, 6)), 5)
+    canvas.bar(curve((46, 26), (44, 14), (38, 6)), 3, (118, 82, 50))
     save('berry', canvas.picture, 96)
 
 
 def paint_pot(name='pot', soup=True):
     canvas = Canvas(260, 230, 5)
     for x, lean in ((82, -12), (178, 12)):
-        canvas.line([(x, 186), (x + lean, 214)], 17)
-        canvas.line([(x, 186), (x + lean, 211)], 9, (84, 92, 104))
+        canvas.bar([(x, 186), (x + lean, 211)], 11, (84, 92, 104))
     body = [*curve((34, 52), (20, 96), (32, 150), (74, 192), (130, 200), (186, 192), (228, 150), (240, 96), (226, 52))]
     canvas.solid(body, (112, 126, 142), 0.6, 0.09, 6)
     canvas.glaze(oval(130, 200, 84, 34), (255, 150, 60), 0.5, 12)  # the fire below it
     canvas.glaze(curve((50, 84), (44, 116), (58, 150), (66, 146), (56, 114), (62, 84)), (226, 236, 244), 0.55, 4)
     for x, turn in ((26, 1), (234, -1)):
-        canvas.line(curve((x + 4 * turn, 74), (x - 12 * turn, 84), (x - 10 * turn, 104), (x + 2 * turn, 108)), 11)
-        canvas.line(curve((x + 4 * turn, 74), (x - 12 * turn, 84), (x - 10 * turn, 104), (x + 2 * turn, 108)), 5, (128, 140, 154))
+        canvas.bar(curve((x + 4 * turn, 74), (x - 12 * turn, 84), (x - 10 * turn, 104), (x + 2 * turn, 108)), 7, (118, 130, 144))
     canvas.solid(oval(130, 48, 112, 26), (134, 148, 164), 0.6, 0.06, 6)
     canvas.solid(oval(130, 47, 90, 17), (196, 92, 74) if soup else (66, 72, 84), 0.35, 0.1, 4)  # berry soup, or the dark inside
     if not soup: canvas.glaze(curve((52, 52), (90, 62), (130, 63), (170, 62), (208, 52), (170, 57), (130, 58), (90, 57)), (150, 164, 180), 0.6, 3)
@@ -140,9 +138,9 @@ def paint_map():
     canvas.glaze(oval(134, 140, 24, 16), (120, 176, 86), 0.65, 2)
     for k in range(5):
         x = 40 + k * 19
-        canvas.line([(x, 136 - k * 15 + (k % 2) * 7), (x + 9, 130 - k * 15 + (k % 2) * 7)], 5.5, (206, 62, 84))
-    canvas.line([(132, 40), (152, 58)], 6.5, (206, 62, 84))
-    canvas.line([(152, 38), (133, 60)], 6.5, (206, 62, 84))
+        canvas.line([(x, 136 - k * 15 + (k % 2) * 7), (x + 9, 130 - k * 15 + (k % 2) * 7)], 5.5, (176, 60, 56))
+    canvas.line([(132, 40), (152, 58)], 6.5, (176, 60, 56))
+    canvas.line([(152, 38), (133, 60)], 6.5, (176, 60, 56))
     for x, bottom in ((62, 162), (113, 178)):
         canvas.line([(x, 14 if x < 100 else 28), (x + 1, bottom)], 2.2, (150, 104, 60), 0.8)
     save('map', canvas.picture, 170)
@@ -151,12 +149,12 @@ def paint_map():
 def paint_blanket():
     canvas = Canvas(270, 150, 17)
     points = curve((10, 132), (16, 60), (76, 26), (150, 12), (222, 34), (254, 70), (260, 132), (200, 142), (130, 138), (60, 144), (10, 132))
-    canvas.solid(points, (238, 156, 172), 0.6, 0.08, 6)
+    canvas.solid(points, (188, 104, 98), 0.6, 0.12, 6)
     for x0, x1 in ((64, 54), (128, 126), (200, 210)):
         canvas.line(curve((x0, 34), ((x0 + x1) / 2 - 6, 84), (x1, 134)), 10, (253, 232, 206), 0.85)
     canvas.line(curve((22, 86), (92, 104), (180, 104), (248, 86)), 9, (253, 232, 206), 0.85)
     star = [(164 + math.sin(math.radians(k * 36)) * (20 if k % 2 == 0 else 9), 66 - math.cos(math.radians(k * 36)) * (20 if k % 2 == 0 else 9)) for k in range(10)]
-    canvas.solid(star, (255, 218, 116), 0.4, 0.05, 3)
+    canvas.solid(star, (226, 178, 92), 0.4, 0.05, 3)
     save('blanket', canvas.picture, 230)
 
 
@@ -179,8 +177,24 @@ def paint_plank():
     save('plank', canvas.picture, 290)
 
 
-# row and column in drawn.webp; the toys and the star lantern there are drawn anew by draw-toys.py and draw-creatures.py
-DRAWN = {(2, 2): 'tunnel', (2, 3): 'kite', (2, 4): 'crystal-1', (2, 5): 'crystal-2', (2, 6): 'crystal-3', (3, 0): 'crystal-4', (3, 1): 'crystal-5'}
+def paint_kite():
+    """Paper over two sticks: four fields, each turned a little differently to the light, and a tail with bows."""
+    canvas = Canvas(170, 250, 31)
+    top, left, right, foot, middle = (84, 8), (12, 84), (156, 80), (88, 182), (84, 82)
+    canvas.line(curve(foot, (100, 200), (84, 216), (98, 240)), 2.2, (120, 92, 62))
+    for x, y, colour in ((97, 202, (188, 104, 98)), (87, 219, (214, 178, 104)), (96, 234, (188, 104, 98))):
+        canvas.solid([(x, y), (x - 9, y - 5), (x - 8, y + 5)], colour, 0.4, 0.05, 2)
+        canvas.solid([(x, y), (x + 9, y - 5), (x + 8, y + 5)], colour, 0.4, 0.05, 2)
+    for field, colour in (((top, left, middle), (128, 172, 190)), ((top, right, middle), (92, 142, 168)), ((left, foot, middle), (214, 200, 164)), ((right, foot, middle), (182, 164, 128))):
+        canvas.solid(list(field), colour, 0.35, 0.12, 0)
+    canvas.line([top, left, foot, right, top], 2.4, edge((92, 142, 168)))
+    for stick in ((top, foot), (left, right)):
+        canvas.bar(curve(stick[0], middle, stick[1]), 2.6, (150, 108, 66))
+    save('kite', canvas.picture, 150)
+
+
+# row and column in drawn.webp; what else is on it is drawn anew by other scripts
+DRAWN = {(2, 2): 'tunnel'}
 
 
 def paint_over(name, flat, seed):
@@ -238,12 +252,13 @@ if __name__ == '__main__':
     paint_pot('pot-empty', soup=False)
     paint_bowl()
     paint_slate()
-    for name, colour, seed in (('book-red', (206, 84, 74), 21), ('book-blue', (84, 140, 186), 22), ('book-yellow', (234, 186, 84), 23)):
+    for name, colour, seed in (('book-red', (172, 72, 62), 21), ('book-blue', (76, 116, 150), 22), ('book-yellow', (204, 158, 74), 23)):
         paint_book(name, colour, seed)
     paint_map()
     paint_blanket()
     paint_plank()
     paint_nest()
+    paint_kite()
     sheet = Image.open(HERE / 'things' / 'drawn.webp').convert('RGBA')
     for (row, column), name in DRAWN.items():
         paint_over(name, sheet.crop((column * 280, row * 280, column * 280 + 280, row * 280 + 280)), 100 + row * 10 + column)
