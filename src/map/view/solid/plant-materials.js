@@ -2,6 +2,7 @@
 import { DoubleSide, ShaderMaterial, Vector4 } from 'three';
 import { CARDS, TIERS, cutOf } from '../../three/conifers.js';
 import { CLUMPS, CROWNS, FADE_M, TREES } from '../../three/crowns.js';
+import { SOFT, SOFTLY } from '../../three/foliage.js';
 import { LIGHT } from '../../three/light.js';
 import { shadowWay } from '../../three/shadows.js';
 import { CELLS } from '../../three/sheet-cells.js';
@@ -22,6 +23,8 @@ const TONE = `const vec3 greens[${GREENS.length}] = ${list(GREENS)};
     }`;
 // What of a painting is leaves: wood, fruit and petals are not.
 const LEAFY = 'float leafy(vec3 c) { return smoothstep(0.0, 0.1, c.g - max(c.b, c.r * 0.92)); }';
+// How far one looks towards the sun past a plant, 0 .. 1: only the direction over the ground counts, for the eye always looks down.
+const AGAINST = () => `float against(vec2 foot) { return smoothstep(-0.1, 0.95, dot(normalize(cameraPosition.xy - foot), -normalize(vec2(${LIGHT.slice(0, 2).map((part) => part.toFixed(3)).join(', ')})))); }`;
 const CHANCE = 'float chance(float n) { return fract(sin(n * 12.9898 + mod(spot.x, 97.0) * 0.731 + mod(spot.y, 89.0) * 1.377) * 43758.5453); }';
 // How much of a plant is to be seen, always the whole plant alike: a ghost of one that stands right before the eye or between the eye and the child;
 // nothing vanishes, but for the crown the eye itself is in. In parts it would show all the cards it is made of. apart(): the first of the two only.
@@ -42,7 +45,7 @@ const COMING = `uniform vec3 reach; uniform vec2 comingUp;
 export function plantMaterial(sheet, side) {
     return new ShaderMaterial({
         uniforms: { ...shared, sheet: { value: sheet } },
-        vertexShader: `attribute vec4 spot; uniform vec2 right; uniform vec3 upright; uniform float time; varying vec2 vUv; varying float vThere; varying vec3 vTone; varying vec4 vPetals; ${FAR} ${LAND} ${WIND} ${COMING} ${OPEN} ${CHANCE} ${TONE}
+        vertexShader: `attribute vec4 spot; uniform vec2 right; uniform vec3 upright; uniform float time; varying vec2 vUv; varying float vThere; varying vec3 vTone; varying vec4 vPetals; varying float vThrough; ${FAR} ${LAND} ${WIND} ${COMING} ${OPEN} ${CHANCE} ${TONE} ${AGAINST()}
             const vec3 roses[${PETALS.roses.length}] = ${list(PETALS.roses)}, bells[${PETALS.bells.length}] = ${list(PETALS.bells)};
             void main() {
                 float sway = wind(spot.xy) * position.y, tall = spot.z * coming(spot);
@@ -50,6 +53,7 @@ export function plantMaterial(sheet, side) {
                 vThere = open(foot, tall);
                 if (vThere <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
                 vTone = toneOf(spot.xy, chance(1.0), chance(2.0));
+                vThrough = against(foot.xy) * position.y; // through the upper leaves
                 int kind = int(spot.w + 0.5), which = int(chance(3.0) * ${PETALS.roses.length}.0);
                 vPetals = kind == ${CELLS.roses} ? vec4(roses[which], 1.0) : kind == ${CELLS.bells} ? vec4(bells[which], 1.0) : vec4(0.0);
                 vec3 place = foot + vec3(right * (position.x + sway) * tall, 0.0) + upright * position.y * tall * grown();
@@ -57,7 +61,7 @@ export function plantMaterial(sheet, side) {
                 vUv = vec2((cell.x + 0.5 + position.x) / ${side}.0, 1.0 - (cell.y + 1.0 - position.y) / ${side}.0);
                 ${PLACE}
             }`,
-        fragmentShader: `uniform sampler2D sheet; varying vec2 vUv; varying float vThere; varying vec3 vTone; varying vec4 vPetals; ${HAZE} ${SNOWY} ${LEAFY}
+        fragmentShader: `uniform sampler2D sheet; varying vec2 vUv; varying float vThere; varying vec3 vTone; varying vec4 vPetals; varying float vThrough; ${HAZE} ${SNOWY} ${LEAFY} ${SOFT}
             void main() {
                 vec4 c = texture2D(sheet, vUv);
                 float a = clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0) * vThere;
@@ -66,7 +70,7 @@ export function plantMaterial(sheet, side) {
                 vec3 paint = c.rgb / max(c.a, 0.01); float leaf = leafy(paint);
                 // petals of another colour keep the painted light and the dark line around them
                 float petal = vPetals.a * (1.0 - leaf) * smoothstep(0.4, 0.6, max(paint.r, max(paint.g, paint.b)));
-                paint = mix(mix(paint, vPetals.rgb * (0.38 + 0.76 * dot(paint, vec3(0.3, 0.55, 0.15))), petal), paint * vTone, leaf);
+                paint = mix(mix(paint, vPetals.rgb * (0.38 + 0.76 * dot(paint, vec3(0.3, 0.55, 0.15))), petal), softened(paint * vTone, vThrough * weather.x), leaf);
                 gl_FragColor = vec4(hazed(snowy(paint)), a);
             }`,
         side: DoubleSide, ...CUT
@@ -84,19 +88,20 @@ export function crownMaterial(sheet, side) {
         uniforms: { ...shared, sheet: { value: sheet }, body: four(CROWNS.body), trunk: four(CROWNS.trunk), lit: four(CROWNS.lit), dim: four(CROWNS.dim),
             tier: four(TIERS.map(({ low, high, foot, head }) => [low, high, foot, head])), cut: four(TIERS.map(cutOf)), card: four(TIERS.map(({ wide, cell }) => [wide, cell, 0, 0])) },
         vertexShader: `attribute vec4 spot; attribute float part; uniform vec2 right; uniform vec3 upright; uniform float time, bodies; uniform vec4 body[${TREES}], trunk[${TREES}], lit[${TREES}], dim[${TREES}], tier[${TIERS.length}], cut[${TIERS.length}], card[${TIERS.length}];
-            varying vec2 vUv; varying vec3 vLit, vDim, vTone; varying float vSun, vThere; ${FAR} ${LAND} ${WIND} ${OPEN} ${CHANCE} ${TONE}
+            varying vec2 vUv; varying vec3 vLit, vDim, vTone, vSoft; varying float vSun, vThere; ${FAR} ${LAND} ${WIND} ${OPEN} ${CHANCE} ${TONE} ${AGAINST()}
             void main() {
                 vec3 foot = vec3(spot.xy, land(spot.xy));
                 int kind = int(spot.w + 0.5);
                 float afar = smoothstep(bodies, bodies + ${FADE_M}.0, length((viewMatrix * vec4(foot, 1.0)).xyz) + 30.0 * chance(1.0)), cell = spot.w;
-                vThere = (part < -0.5 ? afar : 1.0 - afar) * open(foot, spot.z); vSun = -1.0; vLit = vDim = vec3(0.0);
+                vThere = (part < -0.5 ? afar : 1.0 - afar) * open(foot, spot.z); vSun = -1.0; vLit = vDim = vec3(0.0); vSoft = vec3(1.0, 1.0, 0.0); // how open to the sky, how much it faces up, how much light comes through
                 vTone = kind <= ${CELLS.linden} && chance(41.0) * ${COPPER.oneIn}.0 < 1.0 ? ${vec3(COPPER.tone)} : toneOf(spot.xy, chance(31.0), chance(37.0));
                 if (vThere <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
                 vec4 form = body[kind], stem = trunk[kind];
                 vec2 at = position.xy;
                 float sway = wind(spot.xy), tall = spot.z * grown();
-                vec4 seen;
+                vec4 seen; float sunward = against(foot.xy);
                 if (part < 0.5) {
+                    if (part < -0.5) vSoft.z = sunward * at.y;
                     // the crown throws its shade on the trunk: below -1, the lower the darker (see the fragment shader)
                     if (part > -0.5) { vSun -= at.y; vLit.x = 2.0 * at.x; at *= vec2(stem.y * 2.0, stem.x); }
                     seen = viewMatrix * vec4(foot + vec3(right * (at.x + sway * at.y) * spot.z, 0.0) + (part < -0.5 ? upright : vec3(0.0, 0.0, 1.0)) * at.y * tall, 1.0);
@@ -110,7 +115,8 @@ export function crownMaterial(sheet, side) {
                     vec2 off = way * mix(lie.z, lie.w, at.y) + across * at.x * card[row].x + right * sway * high * 1.4;
                     seen = viewMatrix * vec4(foot + vec3(off * spot.z, high * tall), 1.0);
                     vec3 outward = normalize(vec3(way + across * at.x * 1.2, 0.5));
-                    vSun = (0.5 + 0.5 * dot(outward, vec3(${LIGHT.map((part) => part.toFixed(3)).join(', ')}))) * mix(0.62, 1.08, at.y) * mix(0.86, 1.03, high);
+                    vSun = (0.5 + 0.5 * dot(outward, vec3(${LIGHT.map((part) => part.toFixed(3)).join(', ')}))) ;
+                    vSoft = vec3(mix(0.5, 1.0, at.y) * mix(0.8, 1.0, high), 0.35 + 0.5 * at.y, sunward * smoothstep(0.2, 0.9, abs(at.x) + 0.45 * (1.0 - at.y)));
                     vLit = lit[kind].rgb; vDim = dim[kind].rgb; cell = card[row].y;
                     if (mod(side, 2.0) > 0.5) at.x = -at.x;
                     at = vec2(piece.x + (at.x + 0.5) * piece.z - 0.5, piece.y + at.y * piece.w);
@@ -130,15 +136,17 @@ export function crownMaterial(sheet, side) {
                     seen.xy += turned * size * spot.z * min(1.0, grown());
                     vec3 outward = normalize(vec3(way.xy, way.z * 0.9 + 0.1) + (vec4(turned, 0.0, 0.0) * viewMatrix).xyz * 0.55);
                     vSun = 0.5 + 0.5 * dot(outward, vec3(${LIGHT.map((part) => part.toFixed(3)).join(', ')}));
-                    // underneath, little light comes in
-                    vSun = heart ? 0.06 : vSun * mix(0.42, 1.04, smoothstep(-1.0, 0.45, (way.z * form.z + turned.y * size) / (form.z + size * 0.6)));
+                    // underneath and in the heart little light comes in; at the rim of the crown it shines through the leaves
+                    vec2 aside = vec2(dot(way.xy, right) * form.y + turned.x * size, way.z * form.z + turned.y * size) / (vec2(form.y, form.z) + size * 0.6);
+                    vSoft = heart ? vec3(0.42, 0.3, 0.0) : vec3(mix(0.34, 1.0, smoothstep(-1.0, 0.45, aside.y)), 0.5 + 0.5 * outward.z, sunward * smoothstep(0.45, 1.05, length(aside)));
+                    if (heart) vSun = 0.06;
                     vLit = lit[kind].rgb; vDim = dim[kind].rgb; cell = stem.z;
                 }
                 vec2 place = vec2(mod(cell, ${side}.0), floor(cell / ${side}.0));
                 vUv = vec2((place.x + 0.5 + at.x) / ${side}.0, 1.0 - (place.y + 1.0 - at.y) / ${side}.0);
                 vSeen = seen.xyz; gl_Position = projectionMatrix * seen;
             }`,
-        fragmentShader: `uniform sampler2D sheet; uniform float worked; uniform vec2 right; varying vec2 vUv; varying vec3 vLit, vDim, vTone; varying float vSun, vThere; ${HAZE} ${SNOWY} ${LEAFY}
+        fragmentShader: `uniform sampler2D sheet; uniform float worked; uniform vec2 right; varying vec2 vUv; varying vec3 vLit, vDim, vTone, vSoft; varying float vSun, vThere; ${HAZE} ${SNOWY} ${LEAFY} ${SOFT}
             void main() {
                 vec4 c = texture2D(sheet, vUv);
                 float a = clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0) * vThere;
@@ -149,17 +157,18 @@ export function crownMaterial(sheet, side) {
                     // the leaves have a form: painted light is high, and where the ground falls away towards the sun it catches the light
                     float slope = 0.0;
                     if (worked > 0.0) { vec4 next = texture2D(sheet, vUv + vec2(0.045 * dot(right, vec2(${LIGHT.slice(0, 2).map((part) => part.toFixed(3)).join(', ')})), 0.036) / ${side}.0); slope = clamp(tone - next.g, -0.22, 0.3); }
-                    vec3 leaves = mix(vDim, vLit, smoothstep(0.34, 1.22, vSun * 0.95 + (tone - 0.55) * 1.05 + slope * 0.9)) * vTone;
+                    vec3 own = vLit * vTone;
+                    vec3 leaves = leavesOf(own, vDim * vTone, vSun * mix(0.7, 1.0, vSoft.x) * 0.98 + (tone - 0.55) * 0.85 + slope * 0.75, vSoft.x * mix(${SOFTLY.pocket.toFixed(2)}, 1.0, smoothstep(0.12, 0.46, tone)), vSoft.y, vSoft.z * tone * weather.x);
                     // snow lies where the light falls on it
                     leaves = mix(leaves, vec3(0.92, 0.96, 1.0), 0.85 * weather.w * smoothstep(0.5, 0.85, vSun * 0.9 + (tone - 0.55) * 0.8));
-                    paint = paint.r - paint.b > 0.12 ? mix(paint, vec3(0.92, 0.96, 1.0), 0.85 * weather.w * smoothstep(0.55, 0.75, tone)) : leaves * mix(0.20, 1.0, smoothstep(0.14, 0.42, tone));
+                    paint = paint.r - paint.b > 0.12 ? mix(paint, vec3(0.92, 0.96, 1.0), 0.85 * weather.w * smoothstep(0.55, 0.75, tone)) : leaves;
                 }
                 else {
                     // with the trunk some of the painted crown is cut out: of that only an uneven round is left
                     float up = max(0.0, (-1.4 - vSun) / 0.6), rim = length(vec2(vLit.x, up)) + 0.5 * (paint.g - 0.25);
                     if (vSun < -1.0) a *= 1.0 - step(0.001, up) * smoothstep(0.66, 0.74, rim);
                     if (a < 0.05) discard;
-                    paint = snowy(mix(paint, paint * vTone, leafy(paint))) * (1.0 - 0.5 * smoothstep(-1.35, -1.95, vSun));
+                    paint = snowy(mix(paint, softened(paint * vTone, vSoft.z * weather.x), leafy(paint))) * (1.0 - 0.5 * smoothstep(-1.35, -1.95, vSun));
                 }
                 gl_FragColor = vec4(hazed(paint), a);
             }`,
