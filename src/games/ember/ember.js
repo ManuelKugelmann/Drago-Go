@@ -19,7 +19,7 @@ import { createPainter } from './gl.js';
 import { createPlainPainter } from './flat.js';
 import { MOST_SPARKS, burst, createScene, strew, tintsFor } from './scene.js';
 import { ACROSS, CELL, SHAPE, drawSprites } from './sprites.js';
-import { paintLand } from './around.js';
+import { paintValley } from './valley.js';
 
 export const options = { ownDragon: true };
 
@@ -27,7 +27,6 @@ const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell 
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
 const VALLEY_RATIO = 1.5, WIDE = 960; // the painted valley is soft anyway; a window wider than so many px gets its land at 1
 const ASK_HIGH = 66, ASK_LOW = 50; // px kept free for the task, on a low window, see ember.css
-const FADED = 44; // px at both sides where the picture fades out on a wide window, see ember.css
 const LONG_QUESTION = 16; // letters; longer ones are written smaller
 const GIFT_GROWS = 1.2; // the word over a gate swells to this (ember-rise in ember.css)
 const DANCE = 2.9, SIGH = 1; // seconds the end is shown: the star rises, or the dragon looks at what they reached
@@ -59,7 +58,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
     const sheet = drawSprites(SPARK_SHAPES[friend.category] ?? 'star'), tints = tintsFor(CATEGORIES[friend.category]?.color ?? '#ffcf66');
     root.style.setProperty('--ember', CATEGORIES[friend.category]?.color ?? '#ffcf66');
     const dragon = placeDragon($('.ember-dragon'), friend);
-    let canvas = $('.ember-view'), painter = null, layout = null, valley = null, around = null, across = 0, ending = 0, cloudCaught = false, clouds = 0, tiredSaid = 0;
+    let canvas = $('.ember-view'), painter = null, layout = null, valley = null, ending = 0, cloudCaught = false, clouds = 0, tiredSaid = 0;
     const gifts = {};
     let readySaid = 0, powerSaid = 0, shownPower = null, shownFill = -1, askHigh = ASK_HIGH;
     if (mine) {
@@ -103,24 +102,16 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
 
     const ratio = () => sharpnessOf(root, RATIOS[pace.level]);
     function hangValley() {
-        const land = paintLand(layout, across > WIDE ? 1 : VALLEY_RATIO, across);
-        valley = land.valley;
-        around?.remove();
-        around = land.around;
-        if (around) {
-            around.className = 'ember-around';
-            root.before(around); // under the valley, which fades into it
-        }
+        valley = paintValley({ ...layout, width: layout.across, sunX: layout.across / 2 }, layout.across > WIDE ? 1 : VALLEY_RATIO); // the land fills the window
         painter.resize(layout, ratio(), valley);
     }
     function resize() {
         const { clientWidth: width, clientHeight: height } = root;
-        const wide = game.clientWidth;
-        if (!width || (layout?.width === width && layout.height === height && across === wide)) return;
-        across = wide;
+        const across = game.clientWidth;
+        if (!width || (layout?.width === width && layout.height === height && layout.across === across)) return;
         const top = boxOf(stage).top - boxOf(root).top;
         askHigh = liesSideways(root) ? ASK_LOW : ASK_HIGH;
-        layout = layoutOf(width, height, top + askHigh, getComputedStyle(root).maskImage === 'none' ? 0 : FADED);
+        layout = layoutOf(width, height, top + askHigh, across);
         if (painter) hangValley();
         root.style.setProperty('--ask-top', `${top}px`);
         layout.boxes.forEach((box, i) => {

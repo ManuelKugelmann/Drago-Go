@@ -205,40 +205,6 @@ function rock(ctx, x, y, size, chance) {
     for (let i = 0; i < 6; i++) dab(ctx, x + (chance() - 0.5) * size * 1.2, y - size * (0.4 + 0.2 * chance()), size * 0.24, size * 0.09, (chance() - 0.5) * 0.5);
 }
 
-// The cliffs that hide the valley: dark walls at both edges with ledges, moss and hanging vines.
-function cliffs(ctx, { width }, from, to) {
-    for (const side of [-1, 1]) {
-        const chance = scatter(side < 0 ? 23 : 31), edge = side < 0 ? 0 : width, wide = (y) => 30 - 22 * ((y - from) / (to - from)) ** 2;
-        const steps = Array.from({ length: 11 }, () => 0.75 + 0.6 * chance());
-        const inner = (y) => { const at = ((y - from) / (to - from)) * 10, i = Math.min(9, Math.floor(at)), f = at - i; return edge - side * wide(y) * (steps[i] * (1 - f) + steps[i + 1] * f); };
-        ctx.beginPath();
-        ctx.moveTo(edge, from);
-        for (let y = from; y <= to; y += (to - from) / 20) ctx.lineTo(inner(y), y);
-        ctx.lineTo(edge, to);
-        const fill = ctx.createLinearGradient(edge, 0, edge - side * 40, 0);
-        fill.addColorStop(0, '#33405e');
-        fill.addColorStop(1, '#6d6f8c');
-        ctx.fillStyle = fill;
-        ctx.fill();
-        for (let i = 0; i < 16; i++) { // planes of rock in the last light
-            const y = from + chance() * (to - from) * 0.95;
-            ctx.fillStyle = see(chance() < 0.5 ? '#9a94ac' : '#2c3854', 0.3);
-            dab(ctx, edge - side * wide(y) * 0.5 * chance() * 1.6, y, 9 + 8 * chance(), 3 + 4 * chance(), side * 0.5);
-        }
-        for (let i = 0; i < 9; i++) {
-            const y = from + (0.05 + 0.8 * chance()) * (to - from), x = inner(y), long = 14 + 26 * chance();
-            ctx.strokeStyle = see(mixed(WORLD_COLORS.hedge, '#2a5560', 0.35), 0.85);
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.moveTo(x + side * 4, y);
-            ctx.quadraticCurveTo(x - side * 5, y + long * 0.5, x + side * 1, y + long);
-            ctx.stroke();
-            ctx.fillStyle = see(WORLD_COLORS.wood, 0.7);
-            for (let leaf = 0; leaf < 5; leaf++) dab(ctx, x - side * (1 + 2 * chance()), y + (long * (leaf + 1)) / 5, 2.6, 1.6, chance() * TAU);
-        }
-    }
-}
-
 function foreground(ctx, layout) {
     const chance = scatter(41), { width, height, sunX, sunY } = layout;
     rock(ctx, sunX - 30, height - 4, 17, chance);
@@ -253,15 +219,6 @@ function foreground(ctx, layout) {
         for (let petal = 0; petal < 5; petal++) dab(ctx, x + Math.cos((petal * TAU) / 5) * size, y + Math.sin((petal * TAU) / 5) * size * 0.8, size * 0.62, size * 0.55);
         ctx.fillStyle = '#c98a2e';
         dab(ctx, x, y, size * 0.45, size * 0.4);
-    }
-    for (const [x, lean] of [[width + 4, -1], [width - 26, -0.6], [-6, 1]]) for (let blade = 0; blade < 7; blade++) { // ferns in the corners
-        const turn = lean * (0.15 + blade * 0.17), long = 54 - blade * 3, tipX = x + Math.sin(turn) * long, tipY = height + 6 - Math.cos(turn) * long;
-        ctx.strokeStyle = mixed('#1f4a45', WORLD_COLORS.hedge, 0.12 * (blade % 3));
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.moveTo(x, height + 8);
-        ctx.quadraticCurveTo(x + Math.sin(turn) * long * 0.3, height - long * 0.6, tipX, tipY);
-        ctx.stroke();
     }
 }
 
@@ -296,7 +253,6 @@ export function paintValley(layout, ratio) {
         if (y > lowY + 26) continue;
         tree(ctx, width / 2 + side * (0.17 * Math.min(width, USUAL) + width * (0.22 * near + 0.3 * out)), y, size, chance, width / 2);
     }
-    cliffs(ctx, layout, 0, lowY + 30);
     for (const [x, y, size] of [[0.06, 0.2, 15], [0.95, 0.12, 13], [0.36, 0.42, 9], [0.66, 0.62, 10]]) rock(ctx, x * width, lowY + y * (height - lowY), size, chance);
     foreground(ctx, layout);
     return canvas;

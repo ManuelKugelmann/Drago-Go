@@ -1,5 +1,5 @@
-/* "Funkenfluss": the valley fills the whole screen, the head lies on it. */
-.game:has(.ember) { --tail: 12%; }
+/* "Funkenfluss": the valley fills the whole screen, the head lies on it. The three lanes are at most 480 px wide, in the middle of it. */
+.game:has(.ember) { --tail: 12%; overflow: clip; }
 
 .ember {
     position: absolute;
@@ -8,19 +8,12 @@
     left: 50%;
     width: min(100%, 480px);
     transform: translateX(-50%);
-    overflow: hidden;
+    --out: calc(50% - 50 * var(--vw)); /* from the edge of the lanes to that of the window */
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
 }
-.ember-view { position: absolute; inset: 0; width: 100%; height: 100%; outline: none; }
-/* beside the valley there is room: the land goes on there (around.js), and the valley fades into it */
-.ember-around { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; animation: ember-around 0.4s ease-out; }
-@keyframes ember-around { from { opacity: 0; } }
-@container game (min-width: 560px) {
-    .game:has(.ember) { background: linear-gradient(rgb(44 38 84 / 0.86), rgb(40 48 78 / 0.72) 50%, rgb(30 62 52 / 0.62)), var(--ground, #0d2833); }
-    .ember { mask-image: linear-gradient(90deg, transparent, #000 44px calc(100% - 44px), transparent); }
-}
+.ember-view { position: absolute; inset: 0 var(--out); width: calc(100 * var(--vw)); height: 100%; outline: none; }
 
 .ember-ask {
     position: absolute;
@@ -179,7 +172,7 @@
 .ember-word { font-size: 30px; text-shadow: 0 2px 0 rgb(26 32 74 / 0.9), 0 0 14px var(--ember); }
 
 /* What the power does lies over the valley as a veil while it works (data-power on the valley, ember.js). */
-.ember-veil { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+.ember-veil { position: absolute; inset: 0 var(--out); opacity: 0; pointer-events: none; transition: opacity 0.3s; }
 .ember[data-power]:not([data-power=""]) .ember-veil { opacity: 1; }
 .ember[data-power="ice"] .ember-veil { background: linear-gradient(rgb(196 234 255 / 0.5), rgb(196 234 255 / 0.16) 55%, transparent 80%); }
 .ember[data-power="fire"] .ember-veil { background: radial-gradient(ellipse 80% 62% at 50% 100%, rgb(255 150 70 / 0.5), transparent 70%); }

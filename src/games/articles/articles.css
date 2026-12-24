@@ -51,7 +51,7 @@
     font-size: clamp(20px, 6 * var(--vw), 26px);
     background: #d79a5e padding-box;
     color: var(--ink);
-    border: 3px solid var(--ink);
+    border: 3px solid var(--edge);
     border-image: var(--frame-sign);
 }
 

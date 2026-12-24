@@ -1,19 +1,10 @@
-/* The flight fills the screen to its edges, so there is as much to see and to steer on as possible. */
-.game:has(.race) { padding-bottom: 0; }
+/* The flight is the whole window; the head and what is counted lie on its sky. */
 .game:has(.race) { --tail: 46%; }
 
 .race {
-    position: relative;
-    flex: 1 1 0;
-    min-height: 300px;
-    width: calc(100% + 2 * var(--game-side, 16px));
-    margin: 0 calc(-1 * var(--game-side, 16px));
+    position: absolute;
+    inset: 0;
     overflow: hidden;
-}
-/* beside the flight there is room: a wooden frame around it, outside, so it covers nothing */
-@container game (min-width: 520px) and (min-height: 480px) {
-    .game:has(.race) { padding-bottom: 18px; }
-    .race { margin-top: 10px; border: 0 solid transparent; border-image: url(/art/kit/board.webp) 60 / 26px / 14px; }
 }
 
 .race-view {
@@ -29,7 +20,7 @@
 
 .race-top {
     position: absolute;
-    inset: 6px 8px auto;
+    inset: calc(max(12px, env(safe-area-inset-top)) + var(--head-high) + 12px) 8px auto;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -110,8 +101,6 @@
 @container game (min-width: 560px) and (max-height: 480px) {
     .game:has(> .game-stage:not([hidden]) .race) { --row: max(6px, env(safe-area-inset-top)); --left: max(10px, env(safe-area-inset-left)); --right: max(10px, env(safe-area-inset-right)); padding: 0; }
     .game:has(> .game-stage:not([hidden]) .race) > .game-head { position: absolute; top: var(--row); left: calc(var(--left) + 42%); right: var(--right); width: auto; max-width: none; }
-    .game > .game-stage:not([hidden]):has(.race) { max-width: none; }
-    .race { width: 100%; margin: 0; min-height: 0; }
     .race-top { inset: var(--row) auto auto var(--left); width: 40%; }
     .race-bar { height: 48px; }
 }

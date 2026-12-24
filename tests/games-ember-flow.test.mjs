@@ -626,12 +626,12 @@ test('gates hang far up the river, one in each lane, apart, on the screen and in
 });
 
 test('on a phone held sideways the three gates hang in one row: under the task, over the end of the lanes, each in its lane', () => {
-    // the valley is 480 px wide there, its sides fade out; the task ends at `top`
-    for (const [width, height, top, faded] of [[480, 300, 120, 44], [480, 320, 120, 44], [480, 360, 120, 44], [480, 412, 120, 44], [480, 320, 120, 0]]) {
-        const layout = layoutOf(width, height, top, faded), { boxes } = layout, label = `${width}x${height}`;
+    // the lanes are 480 px wide there, in the middle of a wider window; the task ends at `top`
+    for (const [width, height, top, across] of [[480, 300, 120, 640], [480, 320, 120, 568], [480, 360, 120, 780], [480, 412, 120, 915], [480, 320, 120, 480]]) {
+        const layout = layoutOf(width, height, top, across), { boxes } = layout, label = `${width}x${height}`;
         for (const [i, box] of boxes.entries()) {
             assert.ok(box.width >= 96 && box.height >= 48, `${label}: gate ${i} is ${box.width} px wide`);
-            assert.ok(box.left >= faded + 6 && box.left + box.width <= width - faded - 6, `${label}: gate ${i} is on the picture`);
+            assert.ok(box.left >= 6 && box.left + box.width <= width - 6, `${label}: gate ${i} is on the picture`);
             assert.ok(box.top >= top + 6, `${label}: gate ${i} lies on the task (${box.top}, the task ends at ${top})`);
             assert.ok(box.top + box.height <= layout.lowY + 8, `${label}: gate ${i} hangs over the sun (${box.top + box.height}, the lanes end at ${layout.lowY})`);
             assert.equal(gateAt(layout, box.left + box.width / 2, box.top + box.height / 2), i, label);
@@ -639,6 +639,7 @@ test('on a phone held sideways the three gates hang in one row: under the task, 
             for (const other of boxes.slice(i + 1)) assert.ok(box.left + box.width + 8 <= other.left || other.left + other.width + 8 <= box.left || Math.abs(box.top - other.top) >= box.height + 8, `${label}: gates touch`);
             assert.ok(box.top + box.height + 8 <= layout.power.top || box.left + box.width + 8 <= layout.power.left, `${label}: gate ${i} touches the power's button`);
         }
+        assert.ok(layout.left === (across - width) / 2 && layout.across === across, label);
         if (height <= 330) assert.ok(boxes.every((box) => box.top === boxes[0].top), `${label}: one row`);
         assert.ok(layout.lowY - layout.topY >= 60, label);
     }
@@ -646,10 +647,10 @@ test('on a phone held sideways the three gates hang in one row: under the task, 
 
 test('the button of the dragon\'s power lies in the corner beside the sun: large enough, on the screen, clear of the gates, the sun and the lamps', () => {
     // the valley is never wider than 480 px; on a wide window its sides fade out (44 px)
-    for (const [width, height, top, faded] of [[246, 437, 150, 0], [277, 492, 160, 0], [320, 568, 180, 0], [360, 640, 190, 0], [412, 915, 190, 0], [480, 320, 82, 44], [480, 300, 82, 44], [480, 900, 190, 44]]) {
-        const layout = layoutOf(width, height, top, faded), { power, boxes } = layout, label = `${width}x${height}`;
+    for (const [width, height, top] of [[246, 437, 150], [277, 492, 160], [320, 568, 180], [360, 640, 190], [412, 915, 190], [480, 320, 82], [480, 300, 82], [480, 900, 190]]) {
+        const layout = layoutOf(width, height, top), { power, boxes } = layout, label = `${width}x${height}`;
         assert.ok(power.width >= 48 && power.height >= 48, label);
-        assert.ok(power.left + power.width <= width - faded - 6 && power.top + power.height <= height - 20, `${label}: on the screen, over the lamps`);
+        assert.ok(power.left + power.width <= width - 6 && power.top + power.height <= height - 20, `${label}: on the screen, over the lamps`);
         assert.ok(power.left >= layout.sunX + 44, `${label}: ${power.left - layout.sunX} px beside the middle of the sun`);
         for (const box of boxes) assert.ok(box.top + box.height + 12 <= power.top || box.left + box.width + 12 <= power.left, `${label}: a gate is near`);
         assert.ok(power.top >= layout.lowY - 12, `${label}: under the lanes, where no line and no gate is`);

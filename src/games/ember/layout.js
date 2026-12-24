@@ -15,14 +15,14 @@ const POWER_UP = 22, POWER_IN = 10; // px it keeps from the bottom edge (the lam
 const SOURCE_FREE = 34; // px under the source that stay free of gates: on a low screen it moves up, under the task
 
 /**
- * top: where the free part of the screen begins (under the task). faded: px at both sides where the picture fades out
- * (a wide window), which the gates keep clear of. -> places in px, `boxes`: the gates, `power`: the button
+ * width: of the three lanes. top: where the free part of the screen begins (under the task). across: how wide the window is, with the
+ * lanes in its middle. -> places in px from the left edge of the lanes, which is `left` px into the window; `boxes`: the gates, `power`: the button
  */
-export function layoutOf(width, height, top, faded = 0) {
+export function layoutOf(width, height, top, across = width) {
     const sunY = height - SUN_UP, lowY = sunY - SUN_ROOM;
-    const layout = { width, height, sunX: width / 2, sunY, lowY, topY: Math.min(top + SOURCE_DOWN, lowY - 60) };
-    const boxes = gateBoxes(layout, faded + EDGE, top);
-    const power = { left: width - faded - POWER_IN - POWER_SIZE, top: height - POWER_UP - POWER_SIZE, width: POWER_SIZE, height: POWER_SIZE };
+    const layout = { width, height, across, left: (across - width) / 2, sunX: width / 2, sunY, lowY, topY: Math.min(top + SOURCE_DOWN, lowY - 60) };
+    const boxes = gateBoxes(layout, EDGE, top);
+    const power = { left: width - POWER_IN - POWER_SIZE, top: height - POWER_UP - POWER_SIZE, width: POWER_SIZE, height: POWER_SIZE };
     return { ...layout, topY: Math.min(layout.topY, boxes[1].top - SOURCE_FREE), boxes, power };
 }
 

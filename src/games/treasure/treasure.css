@@ -1,11 +1,3 @@
-/* the lagoon is bright: dusk above it, so the light words can be read */
-.game:has(.treasure) {
-    background:
-        linear-gradient(rgb(8 32 48 / 0.6), rgb(8 32 48 / 0.35) 24%, rgb(8 32 48 / 0.12) 60%),
-        var(--art, none) center / cover no-repeat,
-        var(--ground, #0d2833);
-}
-
 .treasure {
     width: 100%;
     flex: 1;

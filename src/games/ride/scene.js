@@ -26,20 +26,21 @@ const hash = (i) => { const t = Math.sin(i * 127.1 + 311.7) * 43758.5453; return
 
 /** painting: the promise of createPainter (painted.js). */
 export function createScene(theme, riderImage, painting) {
-    const scene = { theme, riderImage, painter: null, cam: { x: 0, y: null }, spray: [], wings: 0, width: 0, height: 0, ratio: 1, scale: 1, vw: 0, vh: 0 };
+    const scene = { theme, riderImage, painter: null, cam: { x: 0, y: null }, spray: [], wings: 0, width: 0, height: 0, ratio: 1, scale: 1, vw: 0, vh: 0, top: 0 };
     painting.then((painter) => { if (scene.width) painter?.fit(scene); scene.painter = painter; }, console.warn); // drawn until then
     return scene;
 }
 
-/** Fits the canvas' pixels to its size on screen. most: device pixels per px at most (fewer on a slow phone). */
-export function resizeScene(scene, canvas, most = 2) {
+/** Fits the canvas' pixels to its size on screen. most: device pixels per px at most (fewer on a slow phone). top: px at the upper edge that head and count cover. */
+export function resizeScene(scene, canvas, most = 2, top = 0) {
     const box = boxOf(canvas);
     scene.ratio = sharpnessOf(canvas, most);
     scene.width = box.width || 320;
     scene.height = box.height || 400;
     canvas.width = Math.round(scene.width * scene.ratio);
     canvas.height = Math.round(scene.height * scene.ratio);
-    scene.scale = Math.min(scene.width / VIEW_WIDTH, scene.height / VIEW_HEIGHT);
+    scene.scale = Math.min(scene.width / VIEW_WIDTH, (scene.height - top) / VIEW_HEIGHT);
+    scene.top = top / scene.scale;
     scene.vw = scene.width / scene.scale;
     scene.vh = scene.height / scene.scale;
     scene.painter?.fit(scene);
@@ -257,7 +258,7 @@ function spray(ctx, scene, run, dt) {
 
 export function drawScene(ctx, scene, run, dt) {
     const p = run.rider, { cam } = scene;
-    const targetY = p.y - scene.vh * 0.4; // the hill ahead lies lower, so keep more room below
+    const targetY = p.y - scene.top - (scene.vh - scene.top) * 0.4; // the hill ahead lies lower, so keep more room below
     cam.x = p.x - scene.vw * RIDER_AT;
     cam.y = cam.y === null ? targetY : cam.y + (targetY - cam.y) * Math.min(1, dt * 6);
     ctx.setTransform(scene.ratio, 0, 0, scene.ratio, 0, 0);

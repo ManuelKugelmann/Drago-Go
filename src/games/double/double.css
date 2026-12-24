@@ -1,10 +1,5 @@
 /* "Schneeball-Doppel": a field of snow with a hollow for every ball, snowballs with numbers on it; below it the numbers found so far, or three answers */
-.game:has(.double) {
-    background:
-        linear-gradient(rgb(10 26 52 / 0.62), rgb(10 26 52 / 0.38) 30%, rgb(10 26 52 / 0.2)),
-        var(--art, none) center / cover no-repeat,
-        var(--ground, #14284a);
-}
+.game:has(.double) { --ground: #14284a; }
 
 /* a sum that is asked or was missed stands large in the dragon's bubble */
 .game:has(.game-stage:not([hidden]) .double[data-sum]) .game-say { font-size: clamp(18px, 5.6 * var(--vw), 24px); font-weight: 800; }
