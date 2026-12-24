@@ -30,7 +30,7 @@ import { lightOf } from '../three/daylight.js';
 import { LIGHT, aimLight } from '../three/light.js';
 import { lightAt } from '../three/sun.js';
 import { eyeOf, firstLook, isFromAbove, overLand, pixelsPerMetre, sideways, turnTowards, uprightOf } from '../three/eye.js';
-import { createShelf } from './solid/shelf.js';
+import { createCampThings } from './solid/camp.js';
 import { createFigures } from './solid/figures.js';
 import { createFliers } from './solid/fliers.js';
 import { HEIGHTS_BY, creditLine } from './credit.js';
@@ -124,7 +124,7 @@ export function createView(container, { at, metres, on }) {
     let gotTile = false;
     /** Where the eye looks now and where it is going: the child. */
     const view = { x: 0, y: 0, distance: VIEW.distance, pitch: VIEW.pitch, bearing: 0 };
-    let shelf = null;
+    let camp = null;
     let above = false;
     let glide = null, turn = null, before = 0;
     /** When the first dragons were there; Infinity: nobody has to be shown to the child any more. */
@@ -326,7 +326,7 @@ export function createView(container, { at, metres, on }) {
         fliers?.update({ seconds, x: view.x, y: view.y, floor, daytime, weather, high: canvas.height });
         greet(now);
         renderer.render(scene, camera);
-        shelf?.draw(renderer, { ...view, right }, now);
+        camp?.draw(renderer, now);
         return dirty ? 0 : rest;
     }, () => document.hidden || !width || topScreenLately());
 
@@ -405,7 +405,7 @@ export function createView(container, { at, metres, on }) {
             lookAround();
         },
         /** The things of the page stand on the ground right before the child. bar: the row of their buttons. */
-        shelf(bar) { shelf = createShelf({ container, bar, onChange: touch }); },
+        camp(bar) { camp = createCampThings({ container, bar, onChange: touch }); },
         /** next: how the weather looks (map/weather.js); real: the credit line names who measured it. */
         weather(next, real) {
             credit.weather(real);

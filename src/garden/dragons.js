@@ -22,7 +22,7 @@ export function addDragons({ scene, viewport, unit }, friends, awake) {
             node.append(picture);
             scene.append(node);
             const has = (name) => (on) => node.classList.toggle(name, on);
-            if (index < 2) mates.push({ node, facing: 'right', live: pictured({ picture, turn: has('garden-turned'), walk: has('garden-walking') }) });
+            if (index < 2) mates.push({ node, growth: friend.growth, facing: 'right', live: pictured({ picture, turn: has('garden-turned'), walk: has('garden-walking') }) });
         } catch {
             // no canvas: the garden simply shows no dragons
         }

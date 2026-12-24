@@ -7,7 +7,7 @@ const WAIT = 1500; // ms the home waits for the pictures; later ones show the ne
 // scripts/draw-toys.py; a game that is not here yet shows its drawn toy (toys.js)
 const TOYS = ['pyramid', 'compare', 'lovers', 'articles', 'trio', 'clock', 'gems', 'pairs', 'path', 'maze', 'kitchen', 'nests', 'bridge', 'sentence', 'builder', 'ride', 'race', 'ember', 'treasure', 'double', 'dig', 'slice', 'ball'];
 const FILES = {
-    ...Object.fromEntries(['basket', 'basket-front', 'pot', 'lectern', 'lantern', 'starlamp', 'slate', 'book-red', 'book-blue', 'book-yellow', 'bowl', 'berry', 'map',
+    ...Object.fromEntries(['basket', 'basket-front', 'pot', 'embers', 'lectern', 'lantern', 'starlamp', 'slate', 'book-red', 'book-blue', 'book-yellow', 'bowl', 'berry', 'map',
         'gate', 'plank', 'nest', 'kite', 'tunnel', ...[1, 2, 3, 4, 5].map((n) => `crystal-${n}`), ...TOYS.map((id) => `toy-${id}`)].map((id) => [id, `things/${id}`])),
     signpost: 'sprites/signpost', chest: 'adventure/chest-open',
 };
@@ -41,7 +41,7 @@ const PAINTED = {
         needs: ['basket', 'basket-front', 'berry'],
         svg: ({ food = 0 } = {}) => put('basket', 78) + IN_BASKET.slice(0, food).map(([x, y]) => put('berry', 16, x, y - 12)).join('') + put('basket-front', 78),
     },
-    pot: { needs: ['pot'], svg: () => `<ellipse cx="0" cy="-1" rx="24" ry="5" fill="#ff9d3c"/>${put('pot', 74)}` },
+    pot: { needs: ['pot', 'embers'], svg: () => `${put('embers', 88, 0, -4)}${put('pot', 74)}` },
     chest: { needs: ['chest', 'toy-ball', 'kite'], svg: () => `${put('kite', 32, 34, 50)}${put('chest', 104)}${put('toy-ball', 30, 33, -2)}` },
     lectern: { needs: ['lectern'], svg: () => put('lectern', 104) },
     slate: {

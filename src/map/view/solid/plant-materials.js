@@ -14,6 +14,8 @@ const WIND = 'float wind(vec2 at) { float gust = 0.55 + 0.45 * sin(time * 0.33 -
 // Snow lies on what is light in the painting of a plant: there the light falls from above.
 const SNOWY = 'vec3 snowy(vec3 c) { return mix(c, vec3(0.92, 0.96, 1.0), 0.8 * weather.w * smoothstep(0.35, 0.72, c.g)); }';
 const vec3 = (row) => `vec3(${row.map((one) => one.toFixed(3)).join(', ')})`, list = (rows) => `vec3[${rows.length}](${rows.map(vec3).join(', ')})`;
+/** Leaves up to this brightness of the painted pad are left out where a crown is thinnest (the coats of clumps.js: 0.17, 0.33, 0.52 …). */
+const THIN = 0.5;
 // Every plant has a green of its own (three/tones.js). own: 0 .. 1, by chance.
 const TONE = `const vec3 greens[${GREENS.length}] = ${list(GREENS)};
     vec3 toneOf(vec2 at, float own, float light) {
@@ -88,12 +90,12 @@ export function crownMaterial(sheet, side) {
         uniforms: { ...shared, sheet: { value: sheet }, body: four(CROWNS.body), trunk: four(CROWNS.trunk), lit: four(CROWNS.lit), dim: four(CROWNS.dim),
             tier: four(TIERS.map(({ low, high, foot, head }) => [low, high, foot, head])), cut: four(TIERS.map(cutOf)), card: four(TIERS.map(({ wide, cell }) => [wide, cell, 0, 0])) },
         vertexShader: `attribute vec4 spot; attribute float part; uniform vec2 right; uniform vec3 upright; uniform float time, bodies; uniform vec4 body[${TREES}], trunk[${TREES}], lit[${TREES}], dim[${TREES}], tier[${TIERS.length}], cut[${TIERS.length}], card[${TIERS.length}];
-            varying vec2 vUv; varying vec3 vLit, vDim, vTone, vSoft; varying float vSun, vThere; ${FAR} ${LAND} ${WIND} ${OPEN} ${CHANCE} ${TONE} ${AGAINST()}
+            varying vec2 vUv; varying vec3 vLit, vDim, vTone, vSoft; varying float vSun, vThere, vThin; ${FAR} ${LAND} ${WIND} ${OPEN} ${CHANCE} ${TONE} ${AGAINST()}
             void main() {
                 vec3 foot = vec3(spot.xy, land(spot.xy));
                 int kind = int(spot.w + 0.5);
                 float afar = smoothstep(bodies, bodies + ${FADE_M}.0, length((viewMatrix * vec4(foot, 1.0)).xyz) + 30.0 * chance(1.0)), cell = spot.w;
-                vThere = (part < -0.5 ? afar : 1.0 - afar) * open(foot, spot.z); vSun = -1.0; vLit = vDim = vec3(0.0); vSoft = vec3(1.0, 1.0, 0.0); // how open to the sky, how much it faces up, how much light comes through
+                vThere = (part < -0.5 ? afar : 1.0 - afar) * open(foot, spot.z); vSun = -1.0; vThin = 0.0; vLit = vDim = vec3(0.0); vSoft = vec3(1.0, 1.0, 0.0); // how open to the sky, how much it faces up, how much light comes through
                 vTone = kind <= ${CELLS.linden} && chance(41.0) * ${COPPER.oneIn}.0 < 1.0 ? ${vec3(COPPER.tone)} : toneOf(spot.xy, chance(31.0), chance(37.0));
                 if (vThere <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
                 vec4 form = body[kind], stem = trunk[kind];
@@ -121,11 +123,12 @@ export function crownMaterial(sheet, side) {
                     if (mod(side, 2.0) > 0.5) at.x = -at.x;
                     at = vec2(piece.x + (at.x + 0.5) * piece.z - 0.5, piece.y + at.y * piece.w);
                 } else {
-                    float n = part - 1.0, high = 1.0 - (n + 0.5) / ${CLUMPS - 1}.0 * 1.55, around = 2.39996 * n + 6.2832 * chance(2.0), size = form.w * (0.88 + 0.24 * chance(part + 3.0));
+                    float airy = chance(51.0); // one tree is dense, through the next one sees the sky here and there
+                    float n = part - 1.0, high = 1.0 - (n + 0.5) / ${CLUMPS - 1}.0 * 1.55, around = 2.39996 * n + 6.2832 * chance(2.0), size = form.w * (0.94 - 0.14 * airy + 0.3 * chance(part + 3.0));
                     vec3 way = vec3(vec2(cos(around), sin(around)) * sqrt(max(0.0, 1.0 - high * high)), high);
                     // the last one is the dark heart of the crown, so nobody looks through between the others
                     bool heart = part > float(${CLUMPS}) - 0.5;
-                    if (heart) { way = vec3(0.0); size = form.w * 1.5; }
+                    if (heart) { way = vec3(0.0); size = form.w * mix(1.5, 1.1, airy); }
                     // every clump moves a little on its own
                     float stir = heart ? 0.0 : 0.010 * sin(time * (1.6 + chance(part + 7.0)) + 6.2832 * chance(part + 11.0));
                     vec3 middle = foot + vec3(way.xy * form.y * spot.z + right * (sway * (form.x + way.z * form.z) * 1.4 + stir) * spot.z, (form.x + way.z * form.z + stir * 0.7) * tall);
@@ -140,13 +143,15 @@ export function crownMaterial(sheet, side) {
                     vec2 aside = vec2(dot(way.xy, right) * form.y + turned.x * size, way.z * form.z + turned.y * size) / (vec2(form.y, form.z) + size * 0.6);
                     vSoft = heart ? vec3(0.42, 0.3, 0.0) : vec3(mix(0.34, 1.0, smoothstep(-1.0, 0.45, aside.y)), 0.5 + 0.5 * outward.z, sunward * smoothstep(0.45, 1.05, length(aside)));
                     if (heart) vSun = 0.06;
+                    // the dark leaves behind the others are left out here and there, most at the rim of the crown: gaps between leaves
+                    else vThin = ${THIN.toFixed(2)} * smoothstep(0.35, 1.25, 0.55 * airy + 0.45 * chance(part + 60.0) + 0.55 * length(aside) - 0.25);
                     vLit = lit[kind].rgb; vDim = dim[kind].rgb; cell = stem.z;
                 }
                 vec2 place = vec2(mod(cell, ${side}.0), floor(cell / ${side}.0));
                 vUv = vec2((place.x + 0.5 + at.x) / ${side}.0, 1.0 - (place.y + 1.0 - at.y) / ${side}.0);
                 vSeen = seen.xyz; gl_Position = projectionMatrix * seen;
             }`,
-        fragmentShader: `uniform sampler2D sheet; uniform float worked; uniform vec2 right; varying vec2 vUv; varying vec3 vLit, vDim, vTone, vSoft; varying float vSun, vThere; ${HAZE} ${SNOWY} ${LEAFY} ${SOFT}
+        fragmentShader: `uniform sampler2D sheet; uniform float worked; uniform vec2 right; varying vec2 vUv; varying vec3 vLit, vDim, vTone, vSoft; varying float vSun, vThere, vThin; ${HAZE} ${SNOWY} ${LEAFY} ${SOFT}
             void main() {
                 vec4 c = texture2D(sheet, vUv);
                 float a = clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0) * vThere;
@@ -154,6 +159,7 @@ export function crownMaterial(sheet, side) {
                 vec3 paint = c.rgb / max(c.a, 0.01);
                 if (vSun >= 0.0) {
                     float tone = paint.g;
+                    if (vThin > 0.0 && paint.r - paint.b < 0.12) { a *= smoothstep(vThin - 0.05, vThin + 0.05, tone); if (a < 0.05) discard; }
                     // the leaves have a form: painted light is high, and where the ground falls away towards the sun it catches the light
                     float slope = 0.0;
                     if (worked > 0.0) { vec4 next = texture2D(sheet, vUv + vec2(0.045 * dot(right, vec2(${LIGHT.slice(0, 2).map((part) => part.toFixed(3)).join(', ')})), 0.036) / ${side}.0); slope = clamp(tone - next.g, -0.22, 0.3); }

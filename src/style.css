@@ -274,7 +274,7 @@ body:has(> [role='dialog']) > .update-now { display: none; }
     border: 0;
 }
 
-/* The things at the lower edge of the map, each with a small wooden sign: they stand on the ground there (view/solid/shelf.js), here only the picture until
+/* The things at the lower edge of the map, each with a small wooden sign: they stand on the ground there (view/solid/camp.js), here only the picture until
    they do, and what is touched. */
 .camp-bar {
     --high: 58px;

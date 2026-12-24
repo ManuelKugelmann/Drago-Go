@@ -1,15 +1,17 @@
 // The leaf pads of the trees with a body (three/crowns.js) for the sheet of plants, painted leaf by leaf as in the painted trees: dark ones behind, light ones
-// above where the sun is, pointed leaves all round the rim. Without colour, because the shader colours every tree in its own; what is redder than
-// blue stays as it is (apples, blossoms). And the bushes: several heads of different height, no ball.
+// above where the sun is; dense in the middle, thinner towards the rim, where single leaves and sprays stand free against the sky. Without colour, because the
+// shader colours every tree in its own; what is redder than blue stays as it is (apples, blossoms). And the bushes: several heads of different height, no ball.
 import { canvasOf } from '../../drawn.js';
 
 /** The heads of a pad, each with leaves of its own: [middle x, y, half its width, height] in shares of the picture. */
 const HEADS = [[0.28, 0.6, 0.2, 0.18], [0.68, 0.62, 0.22, 0.17], [0.48, 0.41, 0.25, 0.19], [0.43, 0.71, 0.21, 0.13], [0.75, 0.43, 0.14, 0.13]];
-/** From behind to the front: how light, how far out from the middle of its head, moved up and to the left towards the sun, how many to a head, how long a leaf is; loose: single leaves that lie on the others. */
+/** From behind to the front: how light, how large the closed middle of a head is, how far out its leaves go, moved up and to the left towards the sun, how many to a head, how long a leaf is. */
 const COATS = [
-    { grey: 44, out: 1.06, up: -0.02, many: 40, long: 0.085 }, { grey: 84, out: 0.94, up: 0.0, many: 40, long: 0.08 },
-    { grey: 132, out: 0.76, up: 0.03, many: 34, long: 0.075 }, { grey: 184, out: 0.6, up: 0.055, many: 30, long: 0.07, loose: true }, { grey: 224, out: 0.42, up: 0.08, many: 13, long: 0.06, loose: true }
+    { grey: 44, core: 0.62, out: 1.16, up: -0.02, many: 74, long: 0.066 }, { grey: 84, core: 0.5, out: 1.06, up: 0.0, many: 64, long: 0.064 },
+    { grey: 132, core: 0.3, out: 0.92, up: 0.025, many: 52, long: 0.062 }, { grey: 184, core: 0, out: 0.76, up: 0.05, many: 40, long: 0.058 }, { grey: 224, core: 0, out: 0.54, up: 0.075, many: 17, long: 0.052 }
 ];
+/** Sprays that reach out of the pad: the foot x, y, where to (turn, 0: to the right, down is more), how long, how light. */
+const SPRAYS = [[0.2, 0.5, 3.45, 0.17, 84], [0.3, 0.36, 4.1, 0.17, 132], [0.5, 0.27, 4.85, 0.16, 132], [0.68, 0.33, 5.5, 0.17, 132], [0.83, 0.46, 6.15, 0.14, 84], [0.84, 0.64, 0.35, 0.13, 44], [0.62, 0.77, 1.2, 0.15, 44], [0.36, 0.8, 1.85, 0.14, 44], [0.14, 0.66, 2.8, 0.12, 44]];
 /** A bush is made of three of its picture, from behind to the front: [left, width, height, mirrored] in shares of a picture 1 wide and WIDE_BUSH high. */
 const BUSHES = [[0, 0.56, 0.72, true], [0.42, 0.58, 1, false], [0.16, 0.6, 0.62, false]], WIDE_BUSH = 0.62;
 const APPLE = { x: 0.58, y: 0.6, r: 0.1 };
@@ -27,15 +29,26 @@ function leaf(ctx, x, y, turn, long, wide) {
 function pad(ctx, size) {
     let step = 0;
     const chance = () => { step = (step * 16807 + 11) % 2147483647; return step / 2147483647; }; // the same leaves on every device
-    for (const { grey, out, up, many, long, loose } of COATS) {
+    const shade = (grey) => { const tone = Math.round(grey + (chance() - 0.5) * 16); return `rgb(${tone} ${tone} ${tone})`; };
+    for (const [x, y, turn, long, grey] of SPRAYS) { // a bent twig with leaves in pairs, smaller and smaller
+        ctx.fillStyle = shade(grey);
+        ctx.beginPath();
+        for (let i = 0; i <= 7; i++) {
+            const along = (i / 7) * long, bent = turn + (i / 7) * 0.5 * Math.cos(turn), at = [(x + Math.cos(bent) * along) * size, (y + Math.sin(bent) * along) * size];
+            for (const side of i === 7 ? [0] : [-1, 1]) leaf(ctx, ...at, bent + side * (0.75 + 0.3 * chance()), 0.056 * (1 - i * 0.05) * size, 0.017 * size);
+        }
+        ctx.fill();
+    }
+    for (const { grey, core, out, up, many, long } of COATS) {
         for (const [mx, my, wide, high] of HEADS) {
-            const x = (mx - up * 0.7) * size, y = (my - up) * size, tone = Math.round(grey + (chance() - 0.5) * 16);
-            ctx.fillStyle = `rgb(${tone} ${tone} ${tone})`;
+            const x = (mx - up * 0.7) * size, y = (my - up) * size;
+            ctx.fillStyle = shade(grey);
             ctx.beginPath();
-            if (!loose) ctx.ellipse(x, y, wide * out * 0.84 * size, high * out * 0.84 * size, 0, 0, Math.PI * 2, true); // the same way round as the leaves, or they would cut holes
+            if (core) ctx.ellipse(x, y, wide * core * size, high * core * size, 0, 0, Math.PI * 2, true); // the same way round as the leaves, or they would cut holes
             for (let i = 0; i < many; i++) {
-                const round = ((i + chance() * 0.8) / many) * Math.PI * 2, far = out * (loose ? 0.15 + 0.8 * chance() : 0.72 + 0.2 * chance());
-                leaf(ctx, x + Math.cos(round) * wide * far * size, y + Math.sin(round) * high * far * size, round + (chance() - 0.5) * 1.3 + 0.45 * Math.cos(round), long * (0.7 + 0.5 * chance()) * size, long * 0.34 * size);
+                // close together near the core, fewer and fewer outwards
+                const round = ((i + chance() * 0.9) / many) * Math.PI * 2, far = core * 0.9 + (out - core * 0.9) * (core ? chance() ** 1.45 * 0.86 : Math.sqrt(chance()));
+                leaf(ctx, x + Math.cos(round) * wide * far * size, y + Math.sin(round) * high * far * size, round + (chance() - 0.5) * 1.5 + 0.45 * Math.cos(round), long * (0.7 + 0.5 * chance()) * size, long * 0.34 * size);
             }
             ctx.fill();
         }

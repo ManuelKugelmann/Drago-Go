@@ -1,5 +1,5 @@
 // The camp: the dragon cave, the garden gate, the goals board and the adventure cave as things at the lower edge of the map, beside the basket
-// (view/solid/shelf.js puts them on the ground there).
+// (view/solid/camp.js puts them there).
 
 const CAVE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 64" width="72" height="64" aria-hidden="true">
 <ellipse cx="36" cy="58" rx="30" ry="5" fill="rgb(40 50 30 / 0.3)"/>

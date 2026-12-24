@@ -122,9 +122,9 @@
 }
 .quests-says:empty { visibility: hidden; }
 .quests-says::after { content: ''; position: absolute; left: 50%; top: calc(100% - 7px); width: 14px; height: 14px; border: solid var(--edge); border-width: 0 var(--line) var(--line) 0; background: #fffaf0; transform: translateX(-50%) rotate(45deg); }
-/* a dragon fills about half of its picture, so the pictures lie over each other */
-.quests-company { --wide: min(56vw, 42dvh, 420px); display: flex; align-items: flex-end; justify-content: center; width: 100%; min-height: calc(var(--wide) * 0.66); }
-.quests-dragon { flex: none; width: var(--wide); margin: 0 calc(var(--wide) * -0.23); }
+/* a dragon fills about half of its picture, a grown one that lies 0.58 of it, so the pictures lie over each other */
+.quests-company { --wide: min(54vw, 42dvh, 420px); display: flex; align-items: flex-end; justify-content: center; width: 100%; min-height: calc(var(--wide) * 0.66); }
+.quests-dragon { flex: none; width: var(--wide); margin: 0 calc(var(--wide) * -0.2); }
 .quests-dragon:nth-child(2) { margin-bottom: -6px; }
 .quests-funkel { width: clamp(84px, 16dvh, 140px); }
 

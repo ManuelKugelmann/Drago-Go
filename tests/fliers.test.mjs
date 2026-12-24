@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BUTTERFLIES, FIREFLIES, FLIERS_M, FLOCK, MOST, flockAt, homesAround, whoFlies } from '../src/map/three/fliers.js';
+import { WRIST, birdForm, flockPlaces } from '../src/map/three/bird.js';
 import { WEATHERS } from '../src/map/weather.js';
 
 const listed = (homes) => Array.from({ length: homes.length / 4 }, (_, i) => homes.slice(i * 4, i * 4 + 4));
@@ -34,6 +35,31 @@ test('a flock comes, passes the child and is gone before the next one', () => {
     assert.ok(nearest < 20 && seen > 20 * 60);
     for (let n = 1; n < 30; n++) assert.equal(flockAt(n * FLOCK.every - 0.01), null);
     assert.ok(Math.hypot(flockAt(FLOCK.every).x, flockAt(FLOCK.every).y) >= FLOCK.from - 1, 'it comes from far away');
+});
+
+test('a flock looks where it flies, also in the bend of its way', () => {
+    for (let t = 0.5; t < FLOCK.every * 12; t += 0.5) {
+        const now = flockAt(t), next = flockAt(t + 0.01);
+        if (!now || next?.nth !== now.nth) continue;
+        const dx = next.x - now.x, dy = next.y - now.y, far = Math.hypot(dx, dy);
+        assert.ok((dx * now.way[0] + dy * now.way[1]) / far > 0.999, `${t}`);
+        assert.ok(Math.abs(now.lean) <= 1);
+    }
+});
+
+test('a bird is the same on both sides, longer than its trunk is thick, and bends its wings at the wrist', () => {
+    const form = birdForm(), corners = Array.from({ length: form.length / 4 }, (_, i) => form.slice(i * 4, i * 4 + 4));
+    assert.equal(corners.length % 3, 0);
+    assert.ok(corners.every((corner) => corner.every(Number.isFinite)));
+    const key = ([x, y, z]) => [x || 0, y, z].join(), there = new Set(corners.map(key));
+    for (const [x, y, z] of corners) assert.ok(there.has(key([-x, y, z])));
+    assert.ok(corners.some(([x, , , tone]) => tone >= 2 && Math.abs(x) === WRIST));
+    assert.ok(Math.max(...corners.map(([, y]) => y)) - Math.min(...corners.map(([, y]) => y)) > 5 * Math.max(...corners.filter(([, , , tone]) => tone <= 1).map(([x]) => Math.abs(x))));
+});
+
+test('no two birds of a flock are within a wing of each other', () => {
+    const places = flockPlaces(FLOCK.birds);
+    places.forEach(([x, y, z], i) => places.slice(i + 1).forEach(([a, b, c]) => assert.ok(Math.hypot(a - x, b - y, c - z) > 7, `${i}`)));
 });
 
 test('butterflies by day, fireflies in the dark, nobody in rain, snow or fog', () => {

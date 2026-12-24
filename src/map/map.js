@@ -737,7 +737,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             cave: () => enterCave()
         });
         for (const id of Object.keys(keepsakes)) camp.keepsake(id);
-        view.shelf($('.camp-bar'));
+        view.camp($('.camp-bar'));
         camp.badge('quests', 'Ziele');
         const showGoals = () => questKeeper.view().then(({ goals }) => camp.lights(goals.map((goal) => goal.done))).catch((error) => console.warn(error));
         showGoals();

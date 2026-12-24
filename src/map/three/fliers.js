@@ -23,15 +23,16 @@ export function homesAround(x, y, { side, share, high: [low, top] }) {
     return homes.slice(0, MOST * 4);
 }
 
-/** A flock comes so often, seconds; it flies so fast, metres a second, from so far before the child to as far behind it, so high above the child's ground. */
-export const FLOCK = { every: 46, speed: 21, from: 280, high: 44, aside: 60, birds: 7 };
+/** A flock comes so often, seconds; it flies so fast, metres a second, from so far before the child to as far behind it, so high above the child's ground; its way bends by at most so many metres. */
+export const FLOCK = { every: 46, speed: 21, from: 280, high: 44, aside: 60, bend: 90, birds: 7 };
 
-/** seconds -> { nth, x, y: from the child's place when it came, way: [x, y] where it flies, birds }; null: none is in the sky. */
+/** seconds -> { nth, x, y: from the child's place when it came, way: [x, y] where it flies, lean: -1..1 into the bend (1: to the left), birds }; null: none is in the sky. */
 export function flockAt(seconds) {
     const nth = Math.floor(seconds / FLOCK.every), gone = (seconds - nth * FLOCK.every) * FLOCK.speed - FLOCK.from;
     if (gone > FLOCK.from) return null;
-    const angle = dice(nth, 5, 1) * Math.PI * 2, way = [Math.cos(angle), Math.sin(angle)], aside = (dice(nth, 5, 2) * 2 - 1) * FLOCK.aside;
-    return { nth, x: way[0] * gone - way[1] * aside, y: way[1] * gone + way[0] * aside, way, birds: 3 + Math.floor(dice(nth, 5, 3) * (FLOCK.birds - 2)) };
+    const angle = dice(nth, 5, 1) * Math.PI * 2, c = Math.cos(angle), s = Math.sin(angle), lean = dice(nth, 5, 4) * 2 - 1, share = gone / FLOCK.from;
+    const aside = (dice(nth, 5, 2) * 2 - 1) * FLOCK.aside * (1 - share * share) + lean * FLOCK.bend * share * share, turn = Math.atan2(2 * share * (lean * FLOCK.bend - (dice(nth, 5, 2) * 2 - 1) * FLOCK.aside), FLOCK.from);
+    return { nth, x: c * gone - s * aside, y: s * gone + c * aside, way: [Math.cos(angle + turn), Math.sin(angle + turn)], lean, birds: 3 + Math.floor(dice(nth, 5, 3) * (FLOCK.birds - 2)) };
 }
 
 /** Who is out: { butterflies, fireflies, birds: 0..1 }. In the wet, the cold and in fog they sit in the bushes. */
