@@ -86,13 +86,13 @@ def guardian(mood):
 def lantern():
     """A star of yellow glass in a bronze frame, on a ring."""
     star = lambda r, inner: 'M' + 'L'.join(f'{50 + math.sin(math.pi * n / 5) * (inner if n % 2 else r):.1f} {64 - math.cos(math.pi * n / 5) * (inner if n % 2 else r):.1f}' for n in range(10)) + 'Z'
-    ring = ''.join(f'<ellipse cx="50" cy="11" rx="6.4" ry="7" fill="none" stroke="{colour}" stroke-width="{wide}"/>' for colour, wide in (('#6b4322', 5.4), ('#d99a45', 3)))
-    frame = ''.join(f'<path d="{star(29, 16.5)}" fill="{colour}" stroke="{colour}" stroke-width="{wide}" stroke-linejoin="round"/>' for colour, wide in (('#6b4322', 10.8), ('#c98238', 8.6), ('#f0b95e', 5.6)))
-    glass = f'<radialGradient id="glass" gradientUnits="userSpaceOnUse" cx="50" cy="66" r="28"><stop offset="0" stop-color="#fffef0"/><stop offset="0.35" stop-color="#fff2a6"/><stop offset="0.75" stop-color="#ffd152"/><stop offset="1" stop-color="#f3a431"/></radialGradient><path d="{star(27, 14.8)}" fill="url(#glass)" stroke="#8a5a22" stroke-width="1.1" stroke-linejoin="round"/>'
-    ribs = ''.join(f'<path d="M50 64L{50 + math.sin(math.pi * n / 5) * 14.4:.1f} {64 - math.cos(math.pi * n / 5) * 14.4:.1f}" stroke="#e59a2e" stroke-width="1.3" opacity="0.55"/>' for n in range(1, 10, 2))
+    ring = ''.join(f'<ellipse cx="50" cy="11" rx="6.4" ry="7" fill="none" stroke="{colour}" stroke-width="{wide}"/>' for colour, wide in (('#5a3a20', 5.4), ('#a87a42', 3)))
+    frame = ''.join(f'<path d="{star(29, 16.5)}" fill="{colour}" stroke="{colour}" stroke-width="{wide}" stroke-linejoin="round"/>' for colour, wide in (('#5a3a20', 10.4), ('#95683a', 8.4), ('#c89a5a', 5.2)))
+    glass = f'<radialGradient id="glass" gradientUnits="userSpaceOnUse" cx="50" cy="66" r="28"><stop offset="0" stop-color="#fff9df"/><stop offset="0.35" stop-color="#fbe6a2"/><stop offset="0.75" stop-color="#eec062"/><stop offset="1" stop-color="#cd8a3a"/></radialGradient><path d="{star(27, 14.8)}" fill="url(#glass)" stroke="#8a5a22" stroke-width="1.1" stroke-linejoin="round"/>'
+    ribs = ''.join(f'<path d="M50 64L{50 + math.sin(math.pi * n / 5) * 14.4:.1f} {64 - math.cos(math.pi * n / 5) * 14.4:.1f}" stroke="#a8702c" stroke-width="1.3" opacity="0.55"/>' for n in range(1, 10, 2))
     glint = '<path d="M42 53Q38.5 57 36 57.4" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" opacity="0.95"/><circle cx="46.4" cy="46.6" r="1.7" fill="#fff"/>'
-    cap = body('cap', 'M43 17H57Q60 17 61 21L64 27Q64 30 60 30H40Q36 30 36 27L39 21Q40 17 43 17Z', '#f6cf85', '#cf8f45', '#8c5528')
-    return ring + frame + glass + ribs + glint + cap
+    cap = body('cap', 'M43 17H57Q60 17 61 21L64 27Q64 30 60 30H40Q36 30 36 27L39 21Q40 17 43 17Z', '#d9b06e', '#a87a42', '#6c4524', surface('cap', 0.3, 0.3, strength=0.5))
+    return ring + frame + f'<clipPath id="star-in"><path d="{star(34, 21)}"/></clipPath><g clip-path="url(#star-in)">{surface("frame", 0.35, 0.35, strength=0.4)}</g>' + glass + ribs + glint + cap
 
 def shrine():
     """A small altar of painted slabs: Funkel sits on it, the gems are laid into the front by the game (`sockets` in things.js)."""

@@ -61,6 +61,9 @@ const seesIn = ({ unit, window }) => {
 };
 const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide / tall; };
 
+/** The light of the hour on a thing that stands in the shade. */
+const shaded = ([r, g, b, faded = 0], [red, green, blue]) => [r * red, g * green, b * blue, faded];
+
 /**
  * canvas: where it is drawn. id: of data/scenes.js. frame: of frame.js. light: of LIGHTS. lost(): the phone cannot show it any longer.
  * growth: of the dragon, 0 .. 1: a small one takes less room.
@@ -154,7 +157,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             const width = wish.wide, { x, z } = spot, pale = Math.max(z < HAZE.from ? Math.min(HAZE.most, (HAZE.from - z) * 0.08) : 0, sight ? Math.max(0, (back - z - sight.near) / (sight.far - sight.near)) : 0);
             const at = stood([x, 0, z]), shadow = shadowSheet({ at, width, height: card.height, sun: light.sun });
             stage.sheet(`shadow${index}`, { ...shadow, at: [shadow.at[0], at[1], shadow.at[2]] });
-            stage.sheet(`card${index}`, { at, width, height: card.height, below: card.below ?? 0.03, picture, onTop: true, haze: [...(sight?.color ?? air), Math.min(1, pale)], foot: card.height * RUNS_OUT, tufts: place.tufts, form: formOf.get(card.art), outside: true });
+            stage.sheet(`card${index}`, { at, width, height: card.height, below: card.below ?? 0.03, picture, onTop: true, haze: [...(sight?.color ?? air), Math.min(1, pale)], foot: card.height * RUNS_OUT, tufts: place.tufts, form: formOf.get(card.art), outside: true, light: card.shade && shaded(light.place, card.shade) });
         }
     }
 

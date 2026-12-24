@@ -26,14 +26,16 @@ const stone = (x, z) => ({ art: 'encounter/stone-flat', x, z, wide: 1.7, top: 0.
 // sun: where the painter's light comes from, [right, up, towards the child]; when the hour has another one, the painted things are lit anew by their
 // shape (public/art/deep/<place>-*-shape). forms: how much of that, how strong and how small the shine on what is smooth.
 // glows: what shines near by and lights the place and all that stands in it, three at most: { at: [x, y, z], color, strength, reach }.
+// shade: a card stands in the shade of the place: so much of the red, green and blue light reaches it.
+const WOODS = [0.62, 0.68, 0.7];
 export const BLOOMS = ['encounter/flowers', 'garden/plant-1', 'garden/plant-2', 'garden/plant-3', 'garden/plant-4']; // not there while snow lies
 export const PAINTED_SUN = [-0.45, 0.6, 0.66], FORMS = { deep: 0.8, sheen: 0.04, gloss: 10 };
 export const PLACES = {
     forest: {
         wide: true,
         tufts: true,
-        hides: [{ art: 'encounter/bush', x: -1.2, z: -1.7, height: 1.55 }, { art: 'encounter/rock', x: 1.25, z: -3, height: 1.75 }],
-        cards: [tuft(-1), tuft(1, 'garden/plant-3', 1.2), byFeet(-0.5, 'encounter/grass', 0.36), byFeet(0.16, 'encounter/rock', 0.2)],
+        hides: [{ art: 'encounter/bush', x: -1.2, z: -1.7, height: 1.55, shade: WOODS }, { art: 'encounter/rock', x: 1.25, z: -3, height: 1.75 }],
+        cards: [{ ...tuft(-1), shade: WOODS }, tuft(1, 'garden/plant-3', 1.2), { ...byFeet(-0.5, 'encounter/grass', 0.36), shade: WOODS }, byFeet(0.16, 'encounter/rock', 0.2)],
         flat: [seam(-1, 'encounter/bush', 0.6, 1.1), seam(-1, 'encounter/rock', 2.6, 0.75), seam(1, 'encounter/bush', 0.2, 1.3), seam(1, 'garden/plant-3', 2.4, 1.2), { art: 'sprites/tree-oak', x: -2.6, z: -6.5, height: 6 }, { art: 'sprites/tree-fir', x: 2.5, z: -5.6, height: 6.4 }, { art: 'sprites/tree-linden', x: 4.6, z: -8, height: 6 }, { art: 'sprites/tree-spruce', x: -5, z: -7.5, height: 6 }],
     },
     meadow: {
@@ -92,7 +94,7 @@ export const PLACES = {
         ground: 'paved', // what the painting's floor is: on paving no bush, tree or tall plant stands (encounter/room.js)
         lamps: 'encounter/lamps-town', // light that shines on the painting from dusk on
         hides: [{ art: 'encounter/well', x: -1.25, z: -2.6, height: 2.1 }, { art: 'encounter/berry-tub', x: 1.25, z: -2.8, height: 2.1 }],
-        cards: [tuft(1, 'encounter/flowers'), byFeet(-0.46, 'encounter/grass', 0.2)],
+        cards: [tuft(1, 'encounter/flowers'), byFeet(-0.46, 'encounter/grass', 0.13)],
         flat: [{ art: 'sprites/tree-linden', x: 3, z: -7, height: 5.4 }, { art: 'sprites/fence', x: -3, z: -5, height: 1.5 }],
     },
 };
