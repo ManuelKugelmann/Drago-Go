@@ -66,14 +66,23 @@ test('the net is the same as when every corner of every piece is worked out by i
         if (holes) pieces.sort((a, b) => depthOf(a) - depthOf(b));
         return { positions: pieces.flat().flatMap(({ at }) => at), uvs: pieces.flat().flatMap(({ uv }) => uv) };
     }
+    // number for number, as exactly as the graphics card takes them
+    const same = (made, wanted) => { assert.equal(made.length, wanted.length); for (let i = 0; i < wanted.length; i++) if (made[i] !== Math.fround(wanted[i])) assert.fail(`number ${i}: ${made[i]} is not ${wanted[i]}`); };
     const hung = hangRelief(flat, { eye, top: 5, bottom: -2.2, aspect: 0.5 });
     const layers = [floorOnly(), floorOnly().map((n, i) => (i % 7 < 3 ? 0 : 40 + ((i * 53) % 200)))];
     for (const near of layers) for (const how of [{}, { sides: 0.3, below: 0.2 }, { holes: true, sides: 0.6 }]) {
         const made = reliefMesh(flat, near, hung, eye, how), wanted = plain(flat, near, hung, how);
-        assert.equal(made.positions.length, wanted.positions.length);
-        assert.equal(made.uvs.length, wanted.uvs.length);
-        wanted.positions.forEach((number, i) => close(made.positions[i], number, 1e-4));
-        wanted.uvs.forEach((number, i) => close(made.uvs[i], number, 1e-6));
+        same(made.positions, wanted.positions);
+        same(made.uvs, wanted.uvs);
+    }
+    // and a real place, both of its layers, hung as a meeting hangs it
+    const numbers = JSON.parse(readFileSync(new URL('../public/art/deep/meadow.json', import.meta.url), 'utf8'));
+    const real = hangRelief(numbers, { eye, top: STAGE.tallest, bottom: STAGE.lowest, aspect: numbers.columns / numbers.rows, least: 6.6 });
+    for (const [layer, how] of [['behind', { sides: 0.4, below: 0.2 }], ['near', { sides: 0.4, holes: true }]]) {
+        const near = unpackLayer(numbers[layer]), made = reliefMesh(numbers, near, real, eye, how), wanted = plain(numbers, near, real, how);
+        assert.ok(made.positions.length > 9000);
+        same(made.positions, wanted.positions);
+        same(made.uvs, wanted.uvs);
     }
 });
 
