@@ -126,7 +126,7 @@ test('one in four has fins behind the cheeks, of the water dragons every second 
 
 test('one wild dragon in four has another head, one that its kind can carry whole (more, where there are no large horns to get)', () => {
     for (const { id } of SPECIES) {
-        const painted = paintingOf(id), can = grownFor(painted).filter((name) => name !== 'big' && !GROWN[name].animal), looks = seeds.map((seed) => wildLook(seed, id)), found = looks.filter((look) => look?.horns && look.horns !== 'big' && look.horns !== 'buds');
+        const painted = paintingOf(id), can = grownFor(painted).filter((name) => name !== 'big' && !GROWN[name].animal), looks = seeds.map((seed) => wildLook(seed, id)), found = looks.filter((look) => look?.horns && look.horns !== 'big' && look.horns !== 'buds' && !GROWN[look.horns].animal);
         assert.deepEqual([...new Set(found.map((look) => look.horns))].sort(), can.sort(), id);
         if (can.length) assert.ok(found.length / seeds.length > 0.19 && found.length / seeds.length < (hornsFor(painted).length ? 0.29 : 0.38), `${id} ${found.length / seeds.length}`);
         assert.ok(found.every((look) => look.shape !== 'longHorned'), id);
@@ -134,7 +134,12 @@ test('one wild dragon in four has another head, one that its kind can carry whol
     assert.ok(!grownFor('sandschnauz').includes('comb'), 'it has a ridge of its own');
 });
 
-test('horns like those of animals can grow, but no wild dragon has them yet', () => {
+test('of those without another head 40 in 100 have horns like those of an animal, each kind of them, where they can grow', () => {
     assert.deepEqual(grownFor('frostling').filter((name) => GROWN[name].animal), ['ram', 'ibex', 'antelope', 'bull']);
-    for (const { id } of SPECIES) assert.ok(seeds.every((seed) => !GROWN[wildLook(seed, id)?.horns]?.animal), id);
+    for (const { id } of SPECIES) {
+        const can = grownFor(paintingOf(id)).filter((name) => GROWN[name].animal), isAnimal = (look) => Boolean(GROWN[look?.horns]?.animal);
+        const left = seeds.map((seed) => wildLook(seed, id)).filter((look) => look?.shape !== 'longHorned' && (!look?.horns || look.horns === 'buds' || isAnimal(look))), found = left.filter(isAnimal);
+        assert.ok(Math.abs(found.length / left.length - (can.length ? 0.4 : 0)) < 0.06, `${id} ${found.length / left.length}`);
+        assert.deepEqual([...new Set(found.map(({ horns }) => horns))].sort(), can.sort(), id);
+    }
 });
