@@ -4,14 +4,14 @@ import './garden.css';
 import { artPath } from '../art.js';
 import { spentOnBase, validBase } from '../base/rules.js';
 import { growthOf } from '../care/growth.js';
-import { SCENE, STEPS } from '../data/garden.js';
+import { STEPS } from '../data/garden.js';
 import { LIGHTS } from '../data/light.js';
-import { dragonImage } from '../dragons/canvas.js';
 import { kitMark } from '../kit/kit.js';
 import { daytime } from '../map/life.js';
 import { hangLights } from '../parallax/light.js';
 import { asSignpost } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
+import { DRAGON_SPOTS, addDragons } from './dragons.js';
 import { earnedStars } from './earn.js';
 import { createGuide } from './guide.js';
 import { createOffer, lookPicture } from './offers.js';
@@ -21,8 +21,6 @@ import { WILD_PLANTS, sceneSvg, shiningSvg } from './scene.js';
 import { createStage } from './stage.js';
 import { beyond, gardenView, guideSpot, missingText, signSpot } from './view.js';
 
-const DRAGON_SPOTS = [[770, 615], [1160, 605], [1480, 500], [70, 470]]; // scene places for the friends beside the one that leads
-const DRAGON_SIZE = 140, DRAGON_PX = 180; // in scene units, and painted with so many px
 const BUILT_MS = 900;
 const WELCOME = 'Der Garten ist ganz zugewachsen. Hilfst du uns, ihn wieder schön zu machen?';
 const NEXT = 'Was machen wir als Nächstes?';
@@ -35,24 +33,9 @@ const element = (tag, className, text) => {
     return node;
 };
 const button = (className, text) => Object.assign(element('button', className, text), { type: 'button' });
-const share = (n, whole) => `${(n / whole) * 100}%`;
 
 // The stars the garden can spend: what was earned, minus what discoveries in the dragons' home have cost.
 const gardenStars = async () => Math.max(0, await earnedStars() - spentOnBase(validBase(await load('base', null))));
-
-/** The dragons that only live here. */
-function addDragons(scene, friends) {
-    friends.forEach((friend, index) => {
-        const spot = element('div', 'garden-dragon'), [x, y] = DRAGON_SPOTS[index];
-        Object.assign(spot.style, { left: share(x, SCENE.width), top: share(y, SCENE.height), width: share(DRAGON_SIZE, SCENE.width) });
-        try {
-            spot.append(dragonImage(friend, DRAGON_PX, { compact: true, growth: friend.growth }));
-            scene.append(spot);
-        } catch {
-            // no canvas: the garden simply shows no dragons
-        }
-    });
-}
 
 /** Opens the garden over the map. Resolves when the child closes it. */
 export async function openGarden() {
@@ -70,7 +53,7 @@ export async function openGarden() {
         title.id = 'garden-title';
         header.append(title, count, back);
         asSignpost(back);
-        const light = LIGHTS[daytime(new Date().getHours())];
+        const time = daytime(new Date().getHours()), light = LIGHTS[time];
         const picture = element('div', 'garden-picture'), shining = element('div', 'garden-shining');
         let guide = null, offers = new Map(), open = [], choosing = null, here = null; // here: the step whose place the guide stands at
         const land = createStage(() => { if (here) guide.place(); else begin(); showEdges(); }), { stage, viewport, scene } = land;
@@ -86,7 +69,7 @@ export async function openGarden() {
         stage.append(edges.left, edges.right);
         screen.append(stage, header);
         if (light !== LIGHTS.day) hangLights(screen, { place: light.place, dragon: light.dragon });
-        addDragons(scene, others);
+        const stopPlaying = addDragons(land, others, time !== 'night');
 
         // the wild places are drawn until the painted plants are there
         let wildArt;
@@ -160,6 +143,7 @@ export async function openGarden() {
             if (choosing) return notNow();
             land.leave();
             guide.stop();
+            stopPlaying();
             screen.remove();
             done();
         });

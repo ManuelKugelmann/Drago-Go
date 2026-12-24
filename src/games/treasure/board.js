@@ -56,6 +56,7 @@ export function createBoard(holder, grid, marks, picked) {
         pitch = clamp(Math.floor(free), SMALLEST, WIDE);
         const width = columns * pitch + 2 * PAD, height = rows * pitch + 2 * PAD;
         for (const [name, value] of Object.entries({ width, height, viewBox: `0 0 ${width} ${height}` })) svg.setAttribute(name, value);
+        for (const [name, value] of Object.entries({ '--sheet-wide': width, '--sheet-high': height })) holder.style.setProperty(name, `${value}px`); // the hint's ring lies round the sheet (treasure.css)
         Object.assign(svg.dataset, { pad: PAD, pitch, fromX: grid.fromX, toY: grid.toY });
         const trace = state.trace ? `<polyline class="treasure-trace" points="${state.trace.map((corner) => `${px(corner.x)},${py(corner.y)}`).join(' ')}"/>` : '';
         const { land, numbers } = ground();

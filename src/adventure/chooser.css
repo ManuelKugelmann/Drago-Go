@@ -5,7 +5,7 @@
 /* the map needs no name over it: the word is read out, the wooden sign in the corner is the way back */
 .chooser .adventure-header { justify-content: flex-end; }
 .chooser .adventure-header h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-/* a spot: as large as its picture, at least 48 px; nothing of its own is seen but the sign and, for the next place, a ring */
+/* a spot: as large as its picture, at least 48 px; nothing of its own is seen but the sign and, for the next place, a halo */
 .chooser-place {
     position: absolute;
     translate: -50% -50%;
@@ -20,14 +20,18 @@
     font: inherit;
     pointer-events: auto;
     cursor: pointer;
-    z-index: 1; /* its sign lies over the ring of the next place */
+    z-index: 1; /* its sign lies over the halo of the next place */
 }
 /* out of sight: it waits at the edge it lies behind, for keys and screen readers; a finger gets the picture's place under it */
 .chooser-place.out { pointer-events: none; z-index: 0; }
-.chooser-place.out.chooser-next { box-shadow: none; animation: none; }
+.chooser-place.out.chooser-next::before, .chooser-place.out.chooser-next::after { display: none; }
 .chooser-place:focus-visible { outline: 4px solid #ffd66b; outline-offset: 2px; }
-.chooser-next { z-index: 0; box-shadow: 0 0 0 3px #fff, 0 0 14px 6px rgb(255 214 107 / 0.9); animation: chooser-next 1.1s ease-in-out infinite alternate; }
-@keyframes chooser-next { to { box-shadow: 0 0 0 3px #fff, 0 0 22px 10px rgb(255 214 107 / 0.55); } }
+/* the next place stands in a warm halo without an edge, behind its sign: a faint one that stays, and a bright one whose opacity
+   moves. That is the graphics card's work; a shadow that changes would be painted anew by the page with every picture. */
+.chooser-next { z-index: 0; }
+.chooser-next::before, .chooser-next::after { content: ''; position: absolute; inset: -34%; z-index: -1; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, rgb(255 236 170 / 0.12) 40%, rgb(255 232 150 / 0.62) 66%, rgb(255 214 107 / 0.4) 78%, rgb(255 214 107 / 0)); }
+.chooser-next::after { inset: -44%; animation: chooser-next 1.1s ease-in-out infinite alternate; }
+@keyframes chooser-next { to { opacity: 0; } }
 
 /* the wooden sign over a place: in front of a place stands the dragon */
 .chooser-sign {
@@ -77,5 +81,5 @@
 }
 .chooser-bubble[hidden] { display: none; }
 
-@media (prefers-reduced-motion: reduce) { .chooser-next { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .chooser-next::after { animation: none; } }
 

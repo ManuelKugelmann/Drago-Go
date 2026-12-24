@@ -20,7 +20,7 @@ import { mountDragon } from '../dragons/canvas.js';
 import { speak } from '../dragons/speech.js';
 import { fidelity } from '../fidelity.js';
 import { fitWords } from '../fit-words.js';
-import { arrive, gather } from '../motion.js';
+import { arrive, gather, ring, unring } from '../motion.js';
 import { lookAt } from '../motion-steps.js';
 import { growWithWindow } from './zoom.js';
 
@@ -79,9 +79,9 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
             get active() { return !taught; },
             point(element, line) {
                 if (taught) return;
-                pointed?.classList.remove('game-point');
+                if (pointed) unring(pointed);
                 pointed = element ?? null;
-                pointed?.classList.add('game-point');
+                if (pointed) ring(pointed, 'game-point'); // once it has come in: motion.js says why
                 if (line) { say(line); words.classList.add('game-tip'); }
             },
             done() {

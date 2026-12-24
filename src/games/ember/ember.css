@@ -167,12 +167,13 @@
 }
 .ember-power-sign { position: absolute; inset: 9%; width: 82%; height: 82%; filter: drop-shadow(0 1px 1px rgb(30 30 70 / 0.45)); }
 .ember-power.ready, .ember-power.waits, .ember-power.runs { opacity: 1; filter: none; }
-.ember-power.ready { animation: ember-lit 0.9s ease-in-out infinite alternate; }
+/* lit: it grows and its glow gets wider. The glow is a thing of its own whose opacity moves, so both are the graphics card's work;
+   a shadow that changes would be painted anew by the page with every picture. */
+.ember-power.ready { box-shadow: 0 3px 0 rgb(20 24 50 / 0.5), 0 0 10px 2px var(--ember); animation: ember-lit 0.9s ease-in-out infinite alternate; }
+.ember-power.ready::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 22px 9px var(--ember); opacity: 0; pointer-events: none; animation: ember-glow 0.9s ease-in-out infinite alternate; }
 .ember-power.waits, .ember-power.runs { box-shadow: 0 3px 0 rgb(20 24 50 / 0.5), 0 0 16px 4px var(--ember); }
-@keyframes ember-lit {
-    from { scale: 1; box-shadow: 0 3px 0 rgb(20 24 50 / 0.5), 0 0 10px 2px var(--ember); }
-    to { scale: 1.12; box-shadow: 0 3px 0 rgb(20 24 50 / 0.5), 0 0 22px 9px var(--ember); }
-}
+@keyframes ember-lit { to { scale: 1.12; } }
+@keyframes ember-glow { to { opacity: 1; } }
 .ember-word { font-size: 30px; text-shadow: 0 2px 0 rgb(26 32 74 / 0.9), 0 0 14px var(--ember); }
 
 /* What the power does lies over the valley as a veil while it works (data-power on the valley, ember.js). */
@@ -239,7 +240,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     .ember-hand { animation-duration: 6s; }
-    .ember-power.ready { animation-duration: 2.4s; }
+    .ember-power.ready, .ember-power.ready::after { animation-duration: 2.4s; }
     .ember[data-power="forest"] .ember-veil, .ember[data-power="mountain"] .ember-veil { animation: none; }
     .ember[data-power="desert"] .ember-veil { animation: none; background-position: 50% 0; }
     .ember-ask, .ember-gate { animation: none; }

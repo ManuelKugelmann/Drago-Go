@@ -8,7 +8,43 @@ import { calm } from './calm.js';
 import { arriveDelays, countAt, flightAt, sparkWays } from './motion-steps.js';
 
 const BOUNCE = 'cubic-bezier(0.2, 1.3, 0.4, 1)';
-const move = (element, frames, options) => (calm() || !element?.isConnected ? null : element.animate(frames, options));
+// A thing may wear an endless ring (a css class with an animation that never ends: the hint for a first play). The ring rests
+// while anything else moves the thing and comes back after: an endless animation that starts beside another one on the same thing
+// stays on the page's own thread (the browser calls them incompatible), 165 rounds of style a second while a child thinks.
+// Started alone it goes to the graphics card and costs next to nothing. A movement that has ended counts as "beside" too, for
+// as long as the browser keeps it; so every movement of this kit is thrown away when it ends (`over`).
+const rings = new WeakMap(); // thing -> the class that is its ring
+const passing = (element) => element.getAnimations().filter((one) => Number.isFinite(one.effect?.getComputedTiming().endTime));
+function rest(element) {
+    const name = rings.get(element);
+    if (!name) return;
+    element.classList.remove(name);
+    // two pictures after the last movement has ended: in the picture it ends in, the browser still counts it as running beside the ring
+    Promise.allSettled(passing(element).map((one) => one.finished)).then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (rings.get(element) !== name) return; // taken off or changed meanwhile
+        if (passing(element).length) rest(element);
+        else element.classList.add(name);
+    })));
+}
+/** The thing wears the ring `name` (a css class) from the moment nothing else moves it. */
+export function ring(element, name) { rings.set(element, name); rest(element); }
+/** Takes the thing's ring off. */
+export function unring(element) {
+    const name = rings.get(element);
+    if (!name) return;
+    rings.delete(element);
+    element.classList.remove(name);
+}
+
+/** A movement that has ended is thrown away: none of them leaves anything behind, the thing stands as its css says. */
+const over = (moving) => { moving.finished.then(() => moving.cancel(), () => {}); return moving; };
+
+function move(element, frames, options) {
+    if (calm() || !element?.isConnected) return null;
+    const moving = over(element.animate(frames, options));
+    rest(element);
+    return moving;
+}
 const middle = (element) => { const box = element.getBoundingClientRect(); return { x: box.left + box.width / 2, y: box.top + box.height / 2 }; };
 
 // What leaves its own box flies in one sheet over everything: it is cut at the screen's edge (so nothing can be
@@ -105,10 +141,13 @@ export function fly(from, to, { ms = 560, size = 22, delay = 0, due = true } = {
 /** Things come in one after the other, a board (`wide` things in a row) by its diagonals, `after` ms from now. They take taps from the start. */
 export function arrive(elements, wide = elements.length, { after = 0 } = {}) {
     if (calm()) return;
-    arriveDelays(elements.length, wide).forEach((delay, index) => elements[index].animate([
-        { opacity: 0, translate: '0 10px', scale: '0.9' },
-        { opacity: 1, translate: '0 0', scale: '1' },
-    ], { duration: 260, delay: after + delay, easing: BOUNCE, fill: 'backwards' }));
+    arriveDelays(elements.length, wide).forEach((delay, index) => {
+        over(elements[index].animate([
+            { opacity: 0, translate: '0 10px', scale: '0.9' },
+            { opacity: 1, translate: '0 0', scale: '1' },
+        ], { duration: 260, delay: after + delay, easing: BOUNCE, fill: 'backwards' }));
+        rest(elements[index]);
+    });
 }
 
 const counting = new WeakMap();

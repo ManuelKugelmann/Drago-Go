@@ -69,8 +69,11 @@
 .garden-picture { position: absolute; inset: 0; }
 .garden-shining { position: absolute; inset: 0; pointer-events: none; }
 :is(.garden-picture, .garden-shining) svg { display: block; width: 100%; height: 100%; }
-.garden-dragon { position: absolute; transform: translate(-50%, -88%); pointer-events: none; }
+.garden-dragon { position: absolute; z-index: 1; transform: translate(-50%, -88%); pointer-events: none; } /* in front of the light shadows, behind the signs */
 .garden-dragon > canvas { display: block; width: 100% !important; height: auto !important; }
+.garden-turned > canvas { scale: -1 1; }
+.garden-walking > canvas { animation: garden-step 0.38s ease-in-out infinite; transform-origin: 50% 88%; }
+@keyframes garden-step { 50% { translate: 0 -5%; } }
 
 /* evening and night; by day there is no filter (garden.js) */
 .garden-layer, .garden-lawn, .garden-picture { filter: var(--light-place, none); }
