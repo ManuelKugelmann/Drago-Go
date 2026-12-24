@@ -1,6 +1,7 @@
 import { setArt } from './art.js';
 import { guardBack } from './back.js';
 import { markCovered } from './covered.js';
+import { HILLS } from './data/hills.js';
 import { startDiary } from './diary.js';
 import { emit, on } from './events.js';
 import { holdDetail } from './fidelity.js';
@@ -50,21 +51,26 @@ app.innerHTML = `
             <div class="start-dragon" aria-hidden="true"><span class="start-emoji">🐉</span></div>
         </div>
         <button type="button" id="go">Los geht’s!</button>
-        <div class="start-more" data-waits>
-            <button type="button" id="grade" class="secondary" hidden>Meine Klasse ändern</button>
-            <button type="button" id="sound" class="secondary" aria-pressed="true">Töne: an</button>
+        <div class="start-low">
+            <div class="start-more" data-waits>
+                <button type="button" id="grade" class="secondary" hidden>Meine Klasse ändern</button>
+                <button type="button" id="sound" class="secondary" aria-pressed="true">Töne: an</button>
+            </div>
+            <div class="start-more">
+                <button type="button" id="install" class="secondary" hidden>App installieren</button>
+                <button type="button" id="games" class="secondary" hidden>Alle Spiele (Test)</button>
+            </div>
+            <button type="button" id="about" class="start-about">Über das Spiel</button>
         </div>
-        <div class="start-more">
-            <button type="button" id="install" class="secondary" hidden>App installieren</button>
-            <button type="button" id="games" class="secondary" hidden>Alle Spiele (Test)</button>
-        </div>
-        <button type="button" id="about" class="start-about">Über das Spiel</button>
         <p class="start-build">Version ${__VERSION__} · Stand ${__BUILD__}</p>
     </div>
 `;
 
 // The picture on the start screen follows the time of day, like the light on the map.
-setArt(app.querySelector('.start'), { day: 'start', dusk: 'start-dusk', night: 'start-night' }[daytime(new Date().getHours())]);
+const painted = HILLS[daytime(new Date().getHours())];
+let hill = null;
+setArt(app.querySelector('.start'), painted.art);
+app.querySelector('.start').style.setProperty('--top', painted.top);
 
 // A live dragon greets the child (greeter.js). The emoji stays if it cannot be drawn.
 Promise.all([import('./dragons/canvas.js'), greeter(), import('./map/needs.js')]).then(([{ mountDragon }, { dragon, growth, mood, own, needs }, { needLine }]) => {
@@ -78,6 +84,8 @@ Promise.all([import('./dragons/canvas.js'), greeter(), import('./map/needs.js')]
     const live = mountDragon(stage, dragon, { mood, growth, ground: true, look: 'child', lively: true });
     stage.addEventListener('click', () => live.action('happy'));
     setTimeout(() => live.action('happy'), 1200);
+    // the hill gets its depth when the dragon is there
+    import('./start/hill.js').then(({ createHill }) => createHill(app.querySelector('.start'), { ...painted, dragon: stage })).then((made) => { hill = made; hill?.rest(playing); }).catch((error) => console.warn(error));
 }).catch((error) => console.warn(error));
 
 const goButton = document.getElementById('go');
@@ -86,6 +94,7 @@ goButton.addEventListener('click', async () => {
     if (updates?.waiting()) return location.reload();
     if (!playing) guardBack({ onMap: () => emit('back:map') });
     playing = true;
+    hill?.rest(true);
     goButton.disabled = true;
     goButton.textContent = 'Die Karte wird geladen …';
     try {
