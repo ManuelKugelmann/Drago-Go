@@ -1,6 +1,7 @@
 // Dragons that are pictures (dragonStripSteps in ../canvas.js) and not live ones can play, too: their moves are hops, bows and turns of the whole picture.
 const DUCKED = 'scale(1.07, 0.86)', TALL = 'scale(0.95, 1.07)';
-const UP = 'translateY(-11%)';
+/** One way of writing them all: otherwise the browser mixes two of them so that the picture gets thin on its way. */
+const hop = (up, wide = 1, high = 1) => `translateY(${-up}%) scale(${wide}, ${high})`;
 // what a picture does for each move of the games: [keyframes of its transform, ms, when each of them is reached (shares), if not evenly]
 const MOVES = {
     happy: [['none', 'translateY(-13%)', DUCKED, 'translateY(-10%)', 'none'], 1000],
@@ -8,7 +9,8 @@ const MOVES = {
     startle: [['none', DUCKED, `translateY(-12%) ${TALL}`, 'none'], 600],
     pounce: [['none', DUCKED, `${DUCKED} rotate(-3deg)`, `${DUCKED} rotate(3deg)`, `translate(7%, -16%) ${TALL}`, DUCKED, 'none'], 1900],
     peek: [['none', TALL, TALL, 'none'], 1500],
-    spin: [['none', DUCKED, UP, `${UP} scaleX(-1)`, 'scaleX(-1)', `${DUCKED} scaleX(-1)`, `${UP} scaleX(-1)`, UP, 'none'], 1900, [0, 0.1, 0.25, 0.25, 0.42, 0.55, 0.72, 0.72, 0.9]], // it flips at the top of a hop, at once: a picture is thin from the side
+    // it flips at the top of a hop, at once: a picture is thin from the side
+    spin: [[hop(0), hop(0, 1.07, 0.86), hop(11), hop(11, -1), hop(0, -1), hop(0, -1.07, 0.86), hop(11, -1), hop(11), hop(0)], 1900, [0, 0.1, 0.25, 0.25, 0.42, 0.55, 0.72, 0.72, 0.9]],
 };
 
 /** What playTogether (play.js) needs of a dragon, for one that is a picture. picture: its element, whose `transform` is free; turn(left), walk(on): the screen shows that. */
