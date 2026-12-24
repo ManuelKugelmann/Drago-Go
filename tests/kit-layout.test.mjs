@@ -17,7 +17,7 @@ test('every mark of the kit gets its rule under kit-on, with the addresses it wa
         marks: { star: { x: 192, y: 0, width: 192, height: 192 }, 'star-empty': { x: 384, y: 0, width: 192, height: 192 } },
     }, (file) => `/art/${file}.webp`);
     assert.match(css, /\.kit-on \.kit-mark\[data-kit="star"\]\{[^}]*url\("\/art\/kit\/kit\.webp"\) 25\.00% 0\.00%\/500\.00% 300\.00%/);
-    assert.match(css, /\.kit-on \.kit-mark\[data-kit="star-empty"\]>span\{visibility:hidden\}/);
+    assert.match(css, /\.kit-on \.kit-mark\[data-kit="star-empty"\]>span\{display:none\}/);
 });
 
 test('a kit that is empty or has odd entries makes no rule for them', () => {

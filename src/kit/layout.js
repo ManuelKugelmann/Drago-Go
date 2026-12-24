@@ -26,7 +26,9 @@ export function kitCss(kit, addressOf) {
         const { size, position } = pieceBackground(piece, sheet);
         rules.push(`.kit-on .kit-mark[data-kit="${name}"]{display:inline-block;width:1em;height:1em;vertical-align:-0.15em;`
             + `background:url("${addressOf(sheet.file)}") ${position}/${size} no-repeat}`
-            + `.kit-on .kit-mark[data-kit="${name}"]>span{visibility:hidden}`);
+            // the drawn mark is not even looked up (a rare character makes the browser search all its fonts); a plain letter holds the line the painted one stands on
+            + `.kit-on .kit-mark[data-kit="${name}"]>span{display:none}`
+            + `.kit-on .kit-mark[data-kit="${name}"]::before{content:"x";visibility:hidden}`);
     }
     return rules.join('\n');
 }
