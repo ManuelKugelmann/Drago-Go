@@ -9,6 +9,8 @@ const FLY = { kind: 'firefly', every: 7.2, takes: 6, size: 0.075, way: [0.09, -0
 const LEAF = { kind: 'leaf', every: 11.4, takes: 7.8, size: 0.062 };
 const DUST = { kind: 'dust', every: 6.6, takes: 6, size: 0.3, way: [0.04, -0.03] };
 const GLINT = { kind: 'glint', every: 2.7, takes: 1.5, size: 0.13 };
+const BIRD = { kind: 'bird', every: 27, takes: 13.5, size: 0.08, way: [1.16, -0.05] };
+const WIDE = 0.4; // a wide painting shows as much more of the place, so things take this share of it
 
 export const AMBIENT = {
     'game-articles': [
@@ -116,6 +118,65 @@ export const AMBIENT = {
         { ...LAMP, at: [[0.115, 0.575]], size: 0.42 },
         { ...DUST, at: [[0.26, 0.6], [0.34, 0.52], [0.2, 0.66]], tint: '#ffdf9e', away: 7 },
     ],
+    // where a dragon is met; "-wide": the painting for wide windows (public/art/deep/<place>-wide-behind.webp)
+    'encounter-forest': [
+        { ...DUST, at: [[0.6, 0.42], [0.55, 0.3], [0.68, 0.5]], tint: '#fff0b8' },
+        { ...LEAF, at: [[0.45, 0.1], [0.7, 0.14]], way: [0.1, 0.6], tint: '#a3a85a' },
+    ],
+    'encounter-forest-wide': [
+        { ...DUST, at: [[0.55, 0.4], [0.5, 0.28], [0.58, 0.5]], way: [0.02, -0.03], size: 0.3 * WIDE, tint: '#fff0b8' },
+        { ...LEAF, at: [[0.46, 0.1], [0.6, 0.16]], way: [0.05, 0.58], size: 0.062 * WIDE, tint: '#a3a85a' },
+        { ...FLY, at: [[0.22, 0.68], [0.78, 0.7], [0.3, 0.78]], way: [0.04, -0.05], size: 0.075 * WIDE },
+    ],
+    'encounter-meadow': [
+        { ...BIRD, at: [[-0.08, 0.2], [-0.08, 0.13]], tint: '#5d6a78' },
+        { ...DUST, at: [[0.3, 0.68], [0.6, 0.62], [0.72, 0.7]], way: [0.08, -0.05], tint: '#fffbe0' },
+    ],
+    'encounter-meadow-wide': [
+        { ...BIRD, at: [[-0.04, 0.33], [-0.04, 0.29]], way: [1.08, -0.03], every: 33, takes: 21, size: 0.08 * WIDE, tint: '#5d6a78' },
+        { ...DUST, at: [[0.3, 0.7], [0.62, 0.66], [0.8, 0.72]], way: [0.04, -0.05], size: 0.3 * WIDE, tint: '#fffbe0' },
+        { ...LEAF, at: [[0.36, 0.34], [0.67, 0.32]], way: [0.05, 0.2], size: 0.045 * WIDE, tint: '#8fae4a' },
+    ],
+    'encounter-fire': [
+        { ...LAMP, at: [[0.55, 0.61]], size: 0.42 },
+        { kind: 'spark', at: [[0.55, 0.6], [0.5, 0.58], [0.61, 0.6]], way: [0.02, -0.26], every: 3.9, takes: 3.6, size: 0.032 },
+        { ...STAR, at: [[0.553, 0.22], [0.795, 0.145], [0.76, 0.093], [0.04, 0.05]], size: 0.04 },
+    ],
+    'encounter-fire-wide': [
+        { ...LAMP, at: [[0.517, 0.615]], size: 0.42 * WIDE },
+        { kind: 'spark', at: [[0.52, 0.61], [0.24, 0.8], [0.82, 0.9]], way: [0.01, -0.24], every: 3.9, takes: 3.6, size: 0.032 * WIDE },
+        { ...STAR, at: [[0.518, 0.22], [0.607, 0.145], [0.35, 0.033]], size: 0.04 * WIDE },
+    ],
+    'encounter-mountain': [
+        { ...BIRD, at: [[-0.08, 0.3], [-0.08, 0.22]], tint: '#56606e' },
+        { ...DUST, at: [[0.3, 0.68], [0.6, 0.63], [0.45, 0.72]], way: [0.08, -0.05], tint: '#fffbe0' },
+    ],
+    'encounter-mountain-wide': [
+        { ...BIRD, at: [[-0.04, 0.4], [-0.04, 0.34]], way: [1.08, -0.04], every: 33, takes: 21, size: 0.08 * WIDE, tint: '#56606e' },
+        { ...DUST, at: [[0.45, 0.72], [0.7, 0.68], [0.25, 0.74]], way: [0.04, -0.05], size: 0.3 * WIDE, tint: '#fffbe0' },
+    ],
+    'encounter-town': [ // petals from the roses
+        { ...BIRD, at: [[-0.08, 0.12], [-0.08, 0.06]], tint: '#6a6470' },
+        { ...LEAF, at: [[0.76, 0.37], [0.27, 0.37], [0.68, 0.38]], way: [-0.05, 0.3], every: 8.4, takes: 6, size: 0.045, tint: '#dc8f98' },
+    ],
+    'encounter-town-wide': [
+        { ...LEAF, at: [[0.28, 0.42], [0.72, 0.42], [0.2, 0.44]], way: [0.03, 0.26], every: 8.4, takes: 6, size: 0.05 * WIDE, tint: '#dc8f98' },
+        { ...LEAF, at: [[0.8, 0.44], [0.35, 0.44]], way: [-0.03, 0.24], every: 10.8, takes: 6, size: 0.042 * WIDE, tint: '#e6a5a6', seed: 3 },
+        { ...GLINT, at: [[0.5, 0.63], [0.47, 0.64], [0.53, 0.64]], size: 0.09 * WIDE },
+    ],
+    'encounter-water-wide': [
+        { ...GLINT, at: [[0.55, 0.6], [0.3, 0.6], [0.7, 0.68], [0.42, 0.78], [0.85, 0.62]], size: 0.13 * WIDE },
+        { ...LEAF, at: [[0.33, 0.12], [0.65, 0.08]], way: [-0.04, 0.56], size: 0.062 * WIDE, tint: '#b9b85a' },
+    ],
+    'encounter-ice-wide': [
+        { ...STAR, at: [[0.92, 0.053], [0.512, 0.36], [0.59, 0.97], [0.73, 0.975]], size: 0.065 * WIDE },
+        { kind: 'flake', at: [[0.15, 0.27], [0.82, 0.26], [0.5, 0.3]], way: [0.02, 0.36], every: 5.4, takes: 5.1, size: 0.03 * WIDE, away: 18 },
+        { kind: 'flake', at: [[0.84, 0.28], [0.17, 0.26], [0.54, 0.3]], way: [-0.02, 0.36], every: 6.6, takes: 6.3, size: 0.022 * WIDE, away: 18, seed: 3 },
+    ],
+    'encounter-desert-wide': [
+        { ...BIRD, at: [[-0.04, 0.34], [-0.04, 0.3]], way: [1.08, -0.04], every: 33, takes: 21, size: 0.09 * WIDE, tint: '#6d5a52' },
+        { ...DUST, at: [[0.3, 0.6], [0.62, 0.58], [0.5, 0.7]], way: [0.06, -0.01], size: 0.3 * WIDE, tint: '#ffe2b0' },
+    ],
     'encounter-ice': [
         { ...STAR, at: [[0.53, 0.36], [0.76, 0.16], [0.88, 0.27], [0.2, 0.83]] },
         { kind: 'flake', at: [[0.42, 0.27], [0.56, 0.25], [0.68, 0.3]], way: [0.05, 0.32], every: 5.4, takes: 4.8, size: 0.03 },
@@ -126,7 +187,7 @@ export const AMBIENT = {
         { ...LEAF, at: [[0.86, 0.05], [0.12, 0.27]], way: [-0.07, 0.56], tint: '#b9b85a' },
     ],
     'encounter-desert': [
-        { kind: 'bird', at: [[-0.08, 0.2], [-0.08, 0.13]], way: [1.16, -0.07], every: 27, takes: 13.5, size: 0.09, tint: '#6d5a52' },
+        { ...BIRD, at: [[-0.08, 0.2], [-0.08, 0.13]], tint: '#6d5a52' },
         { ...DUST, at: [[0.3, 0.55], [0.7, 0.5], [0.5, 0.62]], way: [0.12, -0.01], tint: '#ffe2b0' },
     ],
     'ground-temple': [

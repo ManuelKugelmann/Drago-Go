@@ -10,7 +10,8 @@ const BEAT = 0.15, times = Array.from({ length: 1200 }, (_, i) => i * BEAT); // 
 
 test('every line belongs to a painting that exists, at most three to one', () => {
     for (const [name, things] of Object.entries(AMBIENT)) {
-        assert.ok(existsSync(new URL(`../public/art/${name}.webp`, import.meta.url)), name);
+        const file = name.replace(/^encounter-(\w+)-wide$/, 'deep/$1-wide-behind'); // the wide paintings of the meetings are there in layers only
+        assert.ok(existsSync(new URL(`../public/art/${file}.webp`, import.meta.url)), name);
         assert.ok(things.length <= 3, name);
     }
     for (const { thing, where } of all) {
