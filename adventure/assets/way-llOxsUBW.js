@@ -1,0 +1,1 @@
+var e=(e,t)=>Math.max(.45,Math.hypot(t[0]-e[0],t[2]-e[2])/4.2);function t(e,t,n){let r=Math.max(1,Math.round(Math.hypot(t[0]-e[0],t[2]-e[2])/1.1)),i=e.map((e,r)=>e+(t[r]-e)*n);return i[1]+=Math.abs(Math.sin(n*r*Math.PI))*.3,i}export{e as n,t};
