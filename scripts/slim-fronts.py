@@ -34,8 +34,7 @@ def mover(head, eyes, much):
     """-> (x, y) => where that place goes"""
     (left, top, side), (from_, to, a, b, c, d, _) = head['piece'], head['mouth']
     (x1, y1), (x2, y2) = eyes[0][:2], eyes[1][:2]
-    t = (from_ + to) / 2
-    middle, unit = (left + side * t, ((y1 + y2) / 2 + 2 * (top + side * (a + b * t + c * t * t + d * t ** 3))) / 3), np.hypot(x2 - x1, y2 - y1)
+    middle, unit = (left + side * (from_ + to) / 2, ((y1 + y2) / 2 + 2 * (top + side * (a + b / 2 + c / 4 + d / 8))) / 3), np.hypot(x2 - x1, y2 - y1)
 
     def goes(x, y):
         u, v = np.array(x, float), np.array(y, float)
@@ -100,14 +99,14 @@ def job(args):
         store(path, atlas)
 
     (left, top, _), (from_, to, a, b, c, d, _), (cx, crown, chin, across) = head['piece'], head['mouth'], head['skull']
-    t = np.linspace(from_, to, 24)
-    x, y = goes(left + side * t, top + side * (a + b * t + c * t * t + d * t ** 3))
-    t, y = (x - left) / side, (y - top) / side
-    d, c, b, a = np.polyfit(t, y, 3)
-    chin, middle = float(goes(cx, chin)[1]), (t[0] + t[-1]) / 2
+    t = np.linspace(0, 1, 24)  # along the mouth, from its left end to its right one
+    x, y = goes(left + side * (from_ + (to - from_) * t), top + side * (a + b * t + c * t * t + d * t ** 3))
+    x, y = (x - left) / side, (y - top) / side
+    d, c, b, a = np.polyfit((x - x[0]) / (x[-1] - x[0]), y, 3)
+    chin = float(goes(cx, chin)[1])
     cheek = (eyes[0][1] + chin) / 2
     across = float(goes(cx + across / 2, cheek)[0] - goes(cx - across / 2, cheek)[0])
-    return species, {'piece': head['piece'], 'skull': [cx, crown, chin, across], 'mouth': [t[0], t[-1], a, b, c, d, (chin - top) / side - (a + b * middle + c * middle ** 2 + d * middle ** 3)]}
+    return species, {'piece': head['piece'], 'skull': [cx, crown, chin, across], 'mouth': [x[0], x[-1], a, b, c, d, (chin - top) / side - (a + b / 2 + c / 4 + d / 8)]}
 
 
 if __name__ == '__main__':
