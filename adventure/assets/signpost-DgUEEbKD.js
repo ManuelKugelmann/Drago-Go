@@ -1,0 +1,1 @@
+import{zt as e}from"./index-DG09auI4.js";function t(t){t.classList.add(`way-sign`);let n=new Image;n.alt=``,n.onload=()=>{t.setAttribute(`aria-label`,t.textContent),t.classList.add(`painted`),t.replaceChildren(n)},n.src=e(`sprites/signpost`)}export{t};
