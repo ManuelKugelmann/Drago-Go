@@ -60,11 +60,12 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     let stage = null;
     try { stage = createStage(canvas, { patient: true }); } catch (error) { console.warn(error); } // its programs are built while the pictures come
     if (!stage) return null;
-    const backdrop = await loadBackdrop(id, scene.art, seenBy(frame), Boolean(place.forms) || light !== LIGHTS.day);
+    const orLeft = (coming) => coming.catch((error) => { stage.dispose(); throw error; });
+    const backdrop = await orLeft(loadBackdrop(id, scene.art, seenBy(frame), Boolean(place.forms) || light !== LIGHTS.day));
     if (!backdrop) { stage.dispose(); return null; }
     // a painting with depth has its own trees; those that stand in front of a flat one would cover them
     const cards = [...place.hides, ...place.cards, ...(backdrop?.deep ? [] : place.flat)].filter((card) => !(light.white > 0.5 && BLOOMS.includes(card.art))), names = [...new Set([...cards.map((card) => card.art), light.lamps].filter(Boolean))];
-    const pictures = new Map(await Promise.all(names.map(async (name) => [name, await loadPicture(name)])));
+    const pictures = new Map(await orLeft(Promise.all(names.map(async (name) => [name, await loadPicture(name)]))));
     stage.light(light.place);
     const lit = fidelity() !== 'light', { direct = 1, air: sight = null, white = 0 } = light, own = place.forms ?? FORMS, formsNow = { ...own, deep: own.deep * direct };
     if (lit) stage.forms({ sun: light.sun, painted: place.sun ?? PAINTED_SUN, ...formsNow, ...(backdrop.shaped ? {} : { sheen: 0 }) });

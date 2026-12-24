@@ -22,8 +22,9 @@ let line = Promise.resolve();
 const inTurn = (work) => { const mine = line.then(() => new Promise((next) => { setTimeout(next, 0); })).then(work); line = mine.catch(() => {}); return mine; };
 
 function pictureOf(svg) {
-    const drawing = svg.outerHTML;
-    if (!pictures.has(drawing)) {
+    const drawing = svg.outerHTML, known = pictures.get(drawing);
+    if (known) { pictures.delete(drawing); pictures.set(drawing, known); } // the one not asked for longest is the first to go
+    else {
         const made = {};
         pictures.set(drawing, made);
         if (pictures.size > KEPT) pictures.delete(pictures.keys().next().value);

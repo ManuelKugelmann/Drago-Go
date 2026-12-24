@@ -195,7 +195,15 @@ export function createDeep(scene, { lost, ready }) {
             stage.look(view);
             if (taken === null) {
                 taken = false;
-                stage.ready().then((fine) => { taken = true; if (!fine && stage) { const last = stage; stage = null; last.dispose(); lost(); } });
+                stage.ready().then((fine) => {
+                    taken = true;
+                    if (!stage) return; // left, or lost meanwhile
+                    if (fine) return ready(); // a level in which nothing moves is not drawn again by itself
+                    const last = stage;
+                    stage = null;
+                    last.dispose();
+                    lost();
+                });
             }
             if (!taken) return drawSky(ctx, size, 0, look.air, 0); // the page does not stand still for it; the sky is there meanwhile
             stage.draw();
