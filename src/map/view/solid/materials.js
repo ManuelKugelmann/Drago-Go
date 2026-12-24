@@ -111,7 +111,7 @@ export const HAZE = `${VEIL} uniform vec3 light; uniform vec2 ends; varying vec3
 const COUNTRY = `uniform sampler2D cover; uniform vec3 coverAt;
     float tossed(vec2 n) { return fract(sin(dot(n, vec2(127.1, 311.7))) * 43758.5453); }
     vec3 fieldsAfar(vec2 at) {
-        at += vec2(0.18 * sin(at.y * 1.7), 0.14 * sin(at.x * 2.3)); at.x += 0.5 * mod(floor(at.y), 2.0) + tossed(vec2(floor(at.y), 3.0));
+        at += vec2(0.10 * sin(at.y * 0.9), 0.05 * sin(at.x * 0.7)); at.x += 0.5 * mod(floor(at.y), 2.0) + tossed(vec2(floor(at.y), 3.0));
         vec2 one = floor(at), part = fract(at); float own = tossed(one), edge = smoothstep(0.0, 0.12, part.y) * smoothstep(0.0, 0.07, part.x);
         vec3 c = own < 0.52 ? vec3(0.45, 0.60, 0.28) : own < 0.74 ? vec3(0.56, 0.66, 0.32) : own < 0.90 ? vec3(0.70, 0.65, 0.38) : vec3(0.52, 0.44, 0.32);
         return c * (0.93 + 0.14 * tossed(one + 7.0)) * mix(0.80, 1.0, edge);
@@ -558,12 +558,11 @@ export function countryMaterial(skins) {
             }`,
         fragmentShader: `uniform vec2 middle; varying vec2 vAt, vOn; varying float vRise; ${HAZE} ${SKIN} ${CLOUDS} ${COUNTRY}
             void main() {
-                vec3 by = hand(vAt);
-                // a wooded slope is painted as it is seen from the child, or its crowns would be drawn out into stripes: 2^10 times around it, so the painting closes
+                // the strokes lie as they are seen from the child, or on a slope they would be drawn out into waves: 2^10 times around it, so the painting closes
                 vec2 way = vAt - middle; float turn = atan(way.x, way.y), other = atan(-way.x, -way.y);
                 vec2 place = vec2(turn, vRise / length(way)) * 162.9747, right = dFdx(place), down = dFdy(place);
                 if (abs(turn) > 1.6) { right.x = dFdx(other) * 162.9747; down.x = dFdy(other) * 162.9747; }
-                by.b = hand(place, right, down).b;
+                vec3 by = hand(place, right, down);
                 // light and shade meet in the strokes of the brush
                 float lit = vOn.x + 0.34 * (by.r - 0.5); lit = mix(vOn.x, 0.18 + 0.44 * smoothstep(0.36, 0.44, lit) + 0.38 * smoothstep(0.58, 0.68, lit), 0.55);
                 // the foot of a wood lies in the shade, its crowns in the light

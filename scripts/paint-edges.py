@@ -95,12 +95,13 @@ def blob(x, y, rx, ry, bumps=7, rough=0.13):
     return np.c_[x + rx * r * np.cos(a), y + ry * r * np.sin(a)]
 
 def moss():
+    # thin cushions in the joints of the tiles, of the colour of old moss: no outline, many small ones, here and there nothing
     s = Strip()
-    for x, wide in steps(11):
-        if rnd.random() < 0.22: continue
-        big = rnd.uniform(0.6, 1.1)
-        s.shape(blob(x, 34, wide * 0.62 * big, 14 * big, 9), (66, 98, 44), (36, 56, 32))
-        for _ in range(5): s.shape(blob(x + rnd.uniform(-0.34, 0.34) * wide * big, 31 + rnd.uniform(-7, 5) * big, 7 * big, 5 * big, 6), np.add((98, 134, 56), rnd.uniform(-14, 22)), None)
+    for x, wide in steps(9):
+        if rnd.random() < 0.35: continue
+        for _ in range(rnd.integers(5, 11)):
+            big, tone = rnd.uniform(0.35, 1), np.add((104, 106, 66), rnd.uniform(-14, 14))
+            s.shape(blob(x + rnd.normal(0, 0.24) * wide, 34 + rnd.normal(0, 9), 9 * big, 2.6 * big, 5, 0.3), tone, None)
     return s
 
 def board():

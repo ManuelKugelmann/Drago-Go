@@ -6,7 +6,7 @@ import { shade } from './light.js';
 
 /** How far, in metres on the ground, tiles hang over the wall and reach up the roof; the same at a gable; half the width of a ridge. */
 const EAVES = { over: 0.55, on: 0.3 }, VERGE = { over: 0.32, on: 0.22 }, RIDGE_M = 0.34;
-const MOSS = { from: 1.3, to: 0.35 }, GRASS = { high: 0.75, off: 0.25, lean: 0.12 }, IVY = { high: 3.4, wide: 5.5, off: 0.09 };
+const MOSS = { from: 1.15, to: 0.42 }, GRASS = { high: 0.75, off: 0.25, lean: 0.12 }, IVY = { high: 3.4, wide: 5.5, off: 0.09 };
 /** So flat an angle between two parts of a roof is none; so low is the edge of a roof. */
 const SAME = 0.985, LOW_M = 0.02;
 /** A shorter gutter has no pipe. */
@@ -78,7 +78,7 @@ export function addEdging(builder, { outline, roof, tone, wall, floor, pick }, s
             const wide = Math.max(0.5, 1 + one.out[0] * two.out[0] + one.out[1] * two.out[1]);
             return [0, 1].map((k) => ((one.out[k] + two.out[k]) / wide) * by);
         };
-        const mossy = pick % 5 === 0;
+        const mossy = pick % 7 === 0;
         eaves.forEach(({ a, b, up }, i) => {
             const out = unit([up[0], up[1], 0]), steep = Math.hypot(up[0], up[1]) / Math.max(0.05, up[2]), long = Math.hypot(b[0] - a[0], b[1] - a[1]);
             const inner = (p, on) => [p[0] - out[0] * on, p[1] - out[1] * on, lid + on * steep], outer = (p) => { const [x, y] = over(p, out); return [p[0] + x, p[1] + y, lid - (x * out[0] + y * out[1]) * steep]; };
@@ -86,7 +86,7 @@ export function addEdging(builder, { outline, roof, tone, wall, floor, pick }, s
             const low = lid - EAVES.over * steep, beside = (p, by, z) => { const [x, y] = over(p, out, by); return [p[0] + x, p[1] + y, z]; };
             addGutter(strip, [a, b], out, { low, long, at: at(i), pick, floor }, beside);
             if (wall && long > PIPE_FROM_M && (i === 0 || ((pick >>> (i % 11)) & 1))) addPipe(strip, a, unit([b[0] - a[0], b[1] - a[1], 0]), out, { low, at: at(i), pick, floor });
-            if (mossy && long > 4 && i % 2 === 0) strip('moss', [inner(a, MOSS.from), inner(b, MOSS.from)], [inner(a, MOSS.to), inner(b, MOSS.to)], long, at(i), own(shade(...up)), floor);
+            if (mossy && long > 4 && i % 2 === 0) strip('moss', [inner(a, MOSS.from), inner(b, MOSS.from)], [inner(a, MOSS.to), inner(b, MOSS.to)], long, at(i), own(0.92 * shade(...up)), floor);
         });
         verges.forEach(({ a, b, up, out }, i) => {
             const beside = (p, by) => [p[0] + out[0] * by, p[1] + out[1] * by, lid + p[2] + 0.03];

@@ -38,8 +38,8 @@ export function swabs(paper) {
     }
     crowns.ctx.fillStyle = 'rgb(58, 58, 58)';
     crowns.ctx.fillRect(0, 0, SIZE, SIZE);
-    for (let i = 0; i < 900; i++) {
-        const r = crowns.between(9, 21) * (1 - i / 2400), grey = crowns.between(96, 176);
+    for (let i = 0; i < 1500; i++) {
+        const r = crowns.between(7, 15) * (1 - i / 4000), grey = crowns.between(96, 176);
         crowns.at(crowns.between(0, SIZE), crowns.between(0, SIZE), r * 1.3, () => {
             for (const [part, light, off] of [[1.12, 0.42, 0], [1, 0.78, 0], [0.72, 1.12, 0.2], [0.36, 1.42, 0.34]]) {
                 const tone = Math.min(255, Math.round(grey * light));

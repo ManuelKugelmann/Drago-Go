@@ -1,7 +1,7 @@
 // What the plants of the 3D map are drawn with: pictures that turn to the eye, trees with a body, and the shadows of both.
 import { DoubleSide, ShaderMaterial, Vector4 } from 'three';
 import { CARDS, TIERS, cutOf } from '../../three/conifers.js';
-import { CROWNS, FADE_M, MASSES, TREES } from '../../three/crowns.js';
+import { BRANCHES, CROWNS, FADE_M, MASSES, TREES } from '../../three/crowns.js';
 import { SOFT, SOFTLY } from '../../three/foliage.js';
 import { LIGHT } from '../../three/light.js';
 import { shadowWay } from '../../three/shadows.js';
@@ -123,13 +123,21 @@ export function crownMaterial(sheet, side) {
                     if (mod(side, 2.0) > 0.5) at.x = -at.x;
                     at = vec2(piece.x + (at.x + 0.5) * piece.z - 0.5, piece.y + at.y * piece.w);
                 } else {
-                    if (part > ${MASSES}.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+                    if (part > ${MASSES + BRANCHES.count}.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
                     float airy = chance(51.0); // one tree is dense, through the next one sees the sky here and there
-                    float n = part - 1.0, high = 1.0 - (n + 0.5) / ${MASSES - 1}.0 * 1.55, around = 2.39996 * n + 6.2832 * chance(2.0), size = form.w * (0.94 - 0.14 * airy + 0.3 * chance(part + 3.0));
+                    bool branch = part > ${MASSES}.5;
+                    float n = branch ? part - ${MASSES + 1 - BRANCHES.first}.0 : part - 1.0, high = 1.0 - (n + 0.5) / ${MASSES - 1}.0 * 1.34, around = 2.39996 * n + 6.2832 * chance(2.0), size = form.w * (0.94 - 0.14 * airy + 0.3 * chance(part + 3.0));
                     vec3 way = vec3(vec2(cos(around), sin(around)) * sqrt(max(0.0, 1.0 - high * high)), high);
+                    if (branch) {
+                        // from the trunk up into its clump, thinner and thinner, made of the bark of the painted trunk
+                        vec3 from = foot + vec3(0.0, 0.0, (${BRANCHES.low} + ${BRANCHES.climb} * (n - ${BRANCHES.first}.0)) * tall), to = foot + vec3(way.xy * form.y * 0.8 * spot.z + right * sway * form.x * 1.4 * spot.z, (form.x + way.z * form.z - 0.05) * tall);
+                        vec4 low = viewMatrix * vec4(from, 1.0), end = viewMatrix * vec4(to, 1.0); vec2 along = normalize(end.xy - low.xy + 0.0001);
+                        seen = mix(low, end, at.y); seen.xy += vec2(along.y, -along.x) * at.x * 2.0 * mix(${BRANCHES.foot}, ${BRANCHES.tip}, at.y) * spot.z * min(1.0, grown()) * stands(spot.xy);
+                        vLit.y = 0.22 + 0.34 * at.y; at = vec2(at.x * ${(BRANCHES.bark[0] * 2).toFixed(3)}, ${BRANCHES.bark[1].toFixed(2)} + ${BRANCHES.bark[2]} * at.y);
+                    } else {
                     // the last one is the dark heart of the crown, so nobody looks through between the others
                     bool heart = part > ${MASSES}.0 - 0.5;
-                    if (heart) { way = vec3(0.0); size = form.w * mix(1.5, 1.1, airy); }
+                    if (heart) { way = vec3(0.0, 0.0, 0.2); size = form.w * mix(1.3, 1.0, airy); }
                     // every clump moves a little on its own
                     float stir = heart ? 0.0 : 0.010 * sin(time * (1.6 + chance(part + 7.0)) + 6.2832 * chance(part + 11.0));
                     vec3 middle = foot + vec3(way.xy * form.y * spot.z + right * (sway * (form.x + way.z * form.z) * 1.4 + stir) * spot.z, (form.x + way.z * form.z + stir * 0.7) * tall);
@@ -147,6 +155,7 @@ export function crownMaterial(sheet, side) {
                     // the dark leaves behind the others are left out here and there, most at the rim of the crown: gaps between leaves
                     else vThin = ${THIN.toFixed(2)} * smoothstep(0.35, 1.25, 0.55 * airy + 0.45 * chance(part + 60.0) + 0.55 * length(aside) - 0.25);
                     vLit = lit[kind].rgb; vDim = dim[kind].rgb; cell = stem.z;
+                    }
                 }
                 vec2 place = vec2(mod(cell, ${side}.0), floor(cell / ${side}.0));
                 vUv = vec2((place.x + 0.5 + at.x) / ${side}.0, 1.0 - (place.y + 1.0 - at.y) / ${side}.0);
@@ -175,7 +184,7 @@ export function crownMaterial(sheet, side) {
                     float up = max(0.0, (-1.4 - vSun) / 0.6), rim = length(vec2(vLit.x, up)) + 0.5 * (paint.g - 0.25);
                     if (vSun < -1.0) a *= 1.0 - step(0.001, up) * smoothstep(0.66, 0.74, rim);
                     if (a < 0.05) discard;
-                    paint = snowy(mix(paint, softened(paint * vTone, vSoft.z * weather.x), leafy(paint))) * (1.0 - 0.5 * smoothstep(-1.35, -1.95, vSun));
+                    paint = snowy(mix(paint, softened(paint * vTone, vSoft.z * weather.x), leafy(paint))) * (1.0 - 0.5 * smoothstep(-1.35, -1.95, vSun)) * (1.0 - vLit.y);
                 }
                 gl_FragColor = vec4(hazed(paint), a);
             }`,
