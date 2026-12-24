@@ -267,6 +267,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             stage.lamps([...ownGlow(glows, spot, TALL), ...lamps], 1.08 * embers.beat);
             stage.look(view);
             stage.draw(plain);
+            props.follow(view); // the words and tap areas of the things in front go along with the eye
             return moves ? 0 : REST_MS;
         },
         lights: () => seenFrom(lamps, at, TALL),

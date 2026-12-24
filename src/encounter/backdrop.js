@@ -94,7 +94,7 @@ export async function loadBackdrop(id, art, sees, relit = false) {
     let hungFor = sees, fitFor = null, fit = null, again = null;
     return {
         deep: Boolean(body),
-        shaped: Boolean(body?.pictures.nearShape && body.pictures.behindShape),
+        shaped: Boolean(body && (body.pictures.nearShape || !body.pictures.near) && body.pictures.behindShape),
         hang(stage, { floor, lamps }) {
             fitFor = (seen) => (body ? deepFit(body, seen) : flatFit(painting, floor, seen));
             again = () => (body ? hangDeep(stage, body, lamps, fit) : hangFlat(stage, painting, floor, lamps, fit));
@@ -108,7 +108,7 @@ export async function loadBackdrop(id, art, sees, relit = false) {
             fit = fitFor(hungFor);
             return fit.grows === was.grows && fit.sides === was.sides ? { lean: fit.lean } : again(); // hung anew only where it has to be larger
         },
-        around: (glows) => aroundOf(pointsOf(body ? [body.pictures.behind, body.pictures.near] : [painting], ...SMALL), ...SMALL, glows),
+        around: (glows) => aroundOf(pointsOf(body ? [body.pictures.behind, body.pictures.near].filter(Boolean) : [painting], ...SMALL), ...SMALL, glows),
         letGo() { if (body) letBodyGo(body.pictures); else letGo(painting); },
     };
 }

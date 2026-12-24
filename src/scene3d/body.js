@@ -5,17 +5,25 @@ import { letGo, pointsOf, unpacked } from '../unpacked.js';
 import { solidOf } from './apart.js';
 import { reliefMesh, unpackLayer } from './relief.js';
 
-/** -> { horizon, slope, columns, rows, near, behind, aspect }, null where this place has none */
-export async function bodyNumbers(place) {
-    try {
-        const numbers = await (await fetch(numbersPath(`deep/${place}`))).json();
-        return { ...numbers, aspect: numbers.columns / numbers.rows }; // the knots of the net are as far apart to the side as down
-    } catch { return null; }
+const known = new Map(); // the numbers of the places that were asked for, so nobody fetches them twice
+
+/** -> { horizon, slope, columns, rows, near, behind, aspect }, null where this place has none. near: null where nothing stands near in the painting. */
+export function bodyNumbers(place) {
+    if (!known.has(place)) {
+        known.set(place, fetch(numbersPath(`deep/${place}`)).then((answer) => answer.json())
+            .then((numbers) => ({ ...numbers, aspect: numbers.columns / numbers.rows })) // the knots of the net are as far apart to the side as down
+            .catch(() => { known.delete(place); return null; })); // next time it may be there
+    }
+    return known.get(place);
 }
 
-/** -> the two layers as pictures { near, behind }, with `shaped` also which way they face { nearShape, behindShape } (null where there is none); null where the layers are missing */
+/**
+ * -> the two layers as pictures { near, behind }, with `shaped` also which way they face { nearShape, behindShape } (null where there is none);
+ * null where the layers are missing. A place in whose painting nothing stands near has no near layer: near and nearShape are null, nothing is loaded for them.
+ */
 export async function bodyPictures(place, shaped = false) {
-    const layers = ['near', 'behind'].map((layer) => unpacked(artPath(`deep/${place}-${layer}`))), shapes = !shaped || fidelity() === 'light' ? [] : ['near', 'behind'].map((layer) => unpacked(artPath(`deep/${place}-${layer}-shape`)).catch(() => null));
+    const bare = (await bodyNumbers(place))?.near === null, picture = (layer, ending = '') => (bare && layer === 'near' ? null : unpacked(artPath(`deep/${place}-${layer}${ending}`)));
+    const layers = ['near', 'behind'].map((layer) => picture(layer)), shapes = !shaped || fidelity() === 'light' ? [] : ['near', 'behind'].map((layer) => picture(layer, '-shape')?.catch(() => null) ?? null);
     try {
         const [near, behind] = await Promise.all(layers), [nearShape = null, behindShape = null] = await Promise.all(shapes);
         return { near, behind, nearShape, behindShape };
@@ -33,6 +41,7 @@ export function hangBody(stage, numbers, { near, behind, nearShape, behindShape 
     under?.(far.positions);
     stage.mesh('behind', far, behind, { shape: behindShape });
     if (lamps) stage.mesh('lamps', far, lamps, { soft: true, glow: true });
+    if (!near) return []; // nothing stands near in this painting
     const things = reliefMesh(numbers, unpackLayer(numbers.near), hung, eye, { sides, holes: true });
     stage.mesh('near', things, near, { edges: true, front, shape: nearShape });
     return solidOf(things, solidIn(near, numbers));
