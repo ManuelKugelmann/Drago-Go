@@ -1,6 +1,7 @@
 // "Uhrenturm" screen: a big clock. Either the child sets the hands (by pulling them or with the buttons)
 // to the time asked for and taps "Fertig", or reads the clock and taps one of three times.
 import './clock.css';
+import { fitWords } from '../../fit-words.js';
 import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
 import { pause } from '../../pause.js';
 import { createFace } from './face.js';
@@ -42,6 +43,7 @@ export function start(stage, { friend, random, say, nod, grade, finish, teach })
         dial = item.mode === 'set' ? item.start : item.time % 720;
         board.classList.toggle('clock-setting', item.mode === 'set');
         $('.clock-ask').textContent = item.mode === 'set' ? `Stelle die Uhr auf: ${item.shown}` : item.shown;
+        fitWords($('.clock-ask')); // where it has a fixed height (held sideways) a long line is written smaller
         $('.clock-choices').replaceChildren(...(item.choices ?? []).map((text) => {
             const button = document.createElement('button');
             button.type = 'button';
@@ -76,6 +78,7 @@ export function start(stage, { friend, random, say, nod, grade, finish, teach })
         dots[current].className = correct ? 'right' : 'wrong';
         if (correct) { cheer(touched); fly(item.mode === 'set' ? face : touched, dots[current]); nod(); } else again(touched); // after the dot has its class: the star hides it until it lands
         $('.clock-ask').textContent = item.answer;
+        fitWords($('.clock-ask'));
         why.textContent = correct ? '' : miss;
         say(correct ? 'Richtig!' : 'Fast! Tippe, dann geht es weiter.');
         locked = true;

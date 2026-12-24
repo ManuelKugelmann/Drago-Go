@@ -153,7 +153,15 @@
         border-radius: 0;
     }
     .bridge-places { grid-area: 4 / 1 / 5 / -1; }
+    .bridge-place { max-width: 36px; } /* there is room: a wide letter in large writing stays on its place */
     /* the box keeps its width; its edges leave room for as many stones in a row as the word asks for (--per-row, bridge.js) */
     .bridge-stones { grid-area: 6 / 1 / 7 / -1; box-sizing: border-box; width: 100%; padding-inline: max(0px, (100% - var(--per-row, 8) * 54px) / 2); min-height: 102px; align-content: center; gap: 6px; }
     .bridge-stone { width: 48px; }
+}
+/* lower than any phone held sideways: one with its writing set large (780x360 becomes 600x277). 40 px are 52 px on its glass. */
+@media (min-width: 560px) and (max-height: 300px) {
+    .game-strips:has(.bridge) { --head-high: 72px; }
+    .bridge-stream { padding-block: 4px; }
+    .bridge-stones { min-height: 84px; gap: 4px 6px; }
+    .bridge-stones .bridge-stone { width: 40px; height: 40px; min-height: 40px; }
 }

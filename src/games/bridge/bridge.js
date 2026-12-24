@@ -2,6 +2,7 @@
 // stones to tap for the empty places, in order.
 // Each finished word lays a plank over the stream; a wrong stone wobbles and stays where it is.
 import './bridge.css';
+import { fitWords } from '../../fit-words.js';
 import { again, arrive, land, right } from '../../motion.js';
 import { WOBBLES_ALLOWED, isWon, newGame, newRound, stoneFor, tap } from './rules.js';
 
@@ -44,6 +45,7 @@ export function start(stage, { friend, grade, random, say, glad, nod, watch, fin
         clue.textContent = word.clue;
         clue.classList.remove('solved');
         clue.classList.toggle('sentence', word.clue.length > LONG_CLUE);
+        fitWords(clue); // where its slip has a fixed height (held sideways) a long clue is written smaller
         // a letter that is not asked for stands in its place from the start
         slots = [...word.answer].map((letter, index) => (word.gaps.includes(index) ? element('span', 'bridge-place') : element('span', 'bridge-place given', letter)));
         places.replaceChildren(...(word.lead ? [element('span', 'bridge-lead', word.lead)] : []), ...slots);
@@ -111,6 +113,7 @@ export function start(stage, { friend, grade, random, say, glad, nod, watch, fin
         clue.textContent = word.solved;
         clue.classList.remove('sentence');
         clue.classList.add('solved');
+        fitWords(clue);
         say(result === 'bridge' ? 'Das letzte Brett liegt!' : 'Richtig! Ein Brett liegt.');
         locked = true;
         setTimeout(next, PAUSE);

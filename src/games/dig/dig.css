@@ -205,13 +205,27 @@
     .game .game-stage :is(.dig-cut, .dig-card) { grid-area: 1 / 2 / -1 / 3; align-self: center; width: 100%; height: calc(100dvh - 16px); min-height: 0; }
     /* the shelf has strips (shell.css; shelf.js asks for them while it stands): the tag of a find beside the dragon's bubble, the
        boards of all places side by side over the whole width, each two rows of three, the buttons and the count below */
-    .game-strips:has(.dig) { --head-high: 84px; grid-template-columns: minmax(0, 300px) minmax(0, 420px); justify-content: center; } /* as while digging: dragon and sign stay where they are */
+    /* columns and head as while digging: dragon and sign stay where they are. Three rows: the rack's is as high as the rack at
+       least, so one too high for the window shows, and shelf.js lays fewer boards */
+    .game-strips:has(.dig) { --head-high: 84px; grid-template-columns: minmax(0, 300px) minmax(0, 420px); grid-template-rows: var(--head-high) minmax(max-content, 1fr) max-content; justify-content: center; }
     .game-strips .dig-rack h4 { margin-top: 0; } /* so the boards of all three places fit a small phone */
     .game-strips .dig-shelf { display: contents; }
     .game-strips .dig-shelf .dig-tag { grid-area: 1 / 2; height: var(--head-high); margin: 0; }
-    .game-strips .dig-rack { grid-area: 2 / 1 / 6 / -1; align-self: center; justify-self: stretch; }
+    .game-strips .dig-rack { grid-area: 2 / 1 / 3 / -1; align-self: center; justify-self: stretch; }
     .game-strips .dig-boards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 14px; }
     .game-strips .dig-rack ul { grid-template-columns: repeat(3, 1fr); }
-    .game-strips .dig-shelf-foot { grid-area: 6 / 1; width: min(100%, 260px); }
-    .game-strips .dig-shelf h3 { grid-area: 6 / 2; align-self: center; font-size: 16px; }
+    .game.game-strips .dig-piece { height: 48px; min-height: 48px; } /* with these the three places fit a small phone, in large writing too */
+    /* the buttons take the row but for the count at its right end: "Weiter graben" has room between two arrows, too */
+    .game-strips .dig-shelf-foot { grid-area: 3 / 1 / 4 / -1; justify-self: start; width: calc(100% - 182px); max-width: 420px; }
+    .game-strips .dig-shelf h3 { grid-area: 3 / 1 / 4 / -1; justify-self: end; align-self: center; width: 170px; font-size: 16px; line-height: 1.15; }
+}
+/* lower than any phone held sideways: one with its writing set large (780x360 becomes 600x277). 40 px are 52 px on its glass. */
+@media (min-width: 560px) and (max-height: 300px) {
+    .dig-names { gap: 4px; }
+    .dig-names button { min-height: 40px; }
+}
+/* too low for the boards side by side (a phone with its writing set large): one board of six, the others a page further */
+@media (min-width: 560px) and (max-height: 318px) {
+    .game-strips .dig-boards { display: block; }
+    .game-strips .dig-rack ul { grid-template-columns: repeat(6, 1fr); }
 }

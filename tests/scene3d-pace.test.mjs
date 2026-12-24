@@ -45,6 +45,7 @@ test('a step that is hardly seen is taken sooner: under about 40 pictures a seco
     const feedSoon = (gap) => { const pace = createPace(); for (let at = gap; at <= 60000; at += gap) if (pace.add(gap, true)) return at; return null; };
     assert.equal(feedSoon(16.7), null);
     assert.equal(feedSoon(24), null);
+    assert.equal(feedSoon(1000 / 72 * 2), null, 'every other picture of a screen with 72 a second is the dragon''s own pace');
     assert.ok(feedSoon(SOON_MS + 3) - WARM_MS < 2 * RUN_MS + 100);
     assert.equal(feed(createPace(), SOON_MS + 3, 60000), null, 'a step that shows waits for a really slow phone');
 });
