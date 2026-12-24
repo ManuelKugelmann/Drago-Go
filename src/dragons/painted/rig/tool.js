@@ -1,4 +1,5 @@
 // The one hidden WebGL canvas on which all painted dragons are drawn, one after the other; the caller copies the picture.
+import { sceneRatio } from '../../../scene3d/fitted.js';
 import { createShelf } from '../../../shelf.js';
 import { TABLE } from '../colours.js';
 import { mark, MARK_UNIFORMS, MARKS_DECLARED } from './marks.js';
@@ -6,6 +7,7 @@ import { LIGHT_UNIFORMS, shine } from './light.js';
 import { form, RELIEF_DECLARED, RELIEF_UNIFORMS } from './relief.js';
 
 const GROWS = 64; // px, so that two dragons of almost the same size need it only once
+const FIRST = 0.47, WIDEST = 600; // height of the dragon in a meeting, share of the window's smaller side, of so many px at most. The canvas begins with room for that: to let it grow means to wait for all the graphics card has under way, a second for the first dragon
 const ROOM = 1.7; // the picture is this many times as large as the dragon: room for raised arms and wings
 export const FOOT = 0.14; // the feet stand this far above the lower edge, share of the side
 // So many pictures and species stay on the graphics card, and besides them all that were drawn a moment ago: in the
@@ -107,7 +109,8 @@ let shared = null, ordered = null, unable = false; // unable: no WebGL on this p
 function orderDrawer() {
     if (unable || shared || ordered) return;
     const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true });
+    makeRoom({ canvas }, FIRST * Math.min(window.innerWidth, window.innerHeight, WIDEST) * sceneRatio());
+    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, depth: false });
     if (!gl) { unable = true; return; }
     canvas.addEventListener('webglcontextlost', () => { shared = ordered = null; }, { once: true });
     const program = gl.createProgram();
@@ -117,8 +120,9 @@ function orderDrawer() {
         gl.compileShader(shader);
         gl.attachShader(program, shader);
     }
+    const asks = gl.getExtension('KHR_parallel_shader_compile'); // before it is linked: only then can Chrome tell without waiting, half a second the first time
     gl.linkProgram(program);
-    ordered = { canvas, gl, program };
+    ordered = { canvas, gl, program, asks };
 }
 
 const LOOK_AGAIN_MS = 15;
@@ -127,8 +131,8 @@ export function drawerReady() {
     orderDrawer();
     return new Promise((ready) => {
         (function look() {
-            const { gl, program } = ordered ?? {}, asks = !shared && gl && !gl.isContextLost() && gl.getExtension('KHR_parallel_shader_compile');
-            if (!asks) ready(); // nothing to wait for, or no way to know: the first picture waits then
+            const { gl, program, asks } = ordered ?? {};
+            if (shared || !asks || gl.isContextLost()) ready(); // nothing to wait for, or no way to know: the first picture waits then
             else if (!gl.getProgramParameter(program, asks.COMPLETION_STATUS_KHR)) setTimeout(look, LOOK_AGAIN_MS);
             else { drawer(); ready(); } // what is still to be asked of the graphics card is asked here, not in the middle of a picture
         })();

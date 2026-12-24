@@ -64,6 +64,13 @@ function loadNets(tool, sheet) {
     return { texture, parts, speaks: (line) => parts.jaw ??= load('body', body, { points: roomForJaw(body.points, body.triangles, rig.eye.at, line), triangles: body.triangles }) };
 }
 
+const netsOf = (tool, sheet) => tool.nets.get(sheet.species, () => loadNets(tool, sheet));
+/** Puts them there ahead of the first picture. */
+export function rigReady(sheet) {
+    const tool = drawer();
+    if (tool) netsOf(tool, sheet);
+}
+
 /**
  * sheet: { species, image, rig }. frame: of motion.js. scale: px on the target per px of the painting.
  * warp: bends every point once more. show: how solid. over: the side of the square that is in work already (else a new one).
@@ -77,7 +84,7 @@ function loadNets(tool, sheet) {
 export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over, body = { belly: 0, head: 0, short: 0, wings: 1 }, mouth = null, line = null, spots = [], snout = [], spotAt, cell, worn = [], lids = lidsOf(null), iris = null, ahead = null } = {}) {
     const tool = drawer();
     if (!tool) return null;
-    const { gl, canvas, uniform } = tool, { rig } = sheet, { texture, parts, speaks } = tool.nets.get(sheet.species, () => loadNets(tool, sheet)), [left, top, right, bottom] = rig.box;
+    const { gl, canvas, uniform } = tool, { rig } = sheet, { texture, parts, speaks } = netsOf(tool, sheet), [left, top, right, bottom] = rig.box;
     const room = Math.max(right - left, bottom - top) * scale, side = over ?? clean(tool, room), pose = poseOf(rig, { ...frame, short: body.short, neck: body.neck, wings: body.wings }), { mood } = frame;
     const { neck, tail } = rig.joints, middle = moved(pose.body[0], [(tail[0][0] + 3 * neck[0][0]) / 4, (tail[0][1] + neck[0][1]) / 2]);
     const places = [[...middle, BELLY_REACH, body.belly], [...moved(pose.head, rig.face.at), 1.5 * rig.face.size[0], body.head],

@@ -70,7 +70,7 @@ export function dragonStripSteps(dragon, size, options) {
  * options.aside: -1..1, how far to the right the eye is that sees the scene: the head is nearer to it than the body, tail and far wing are further away, and they shift a little.
  * options.ground: the dragon stands on a painted ground – a stronger shadow under it, and the container gets
  * --dragon-floor, the height of the floor under its feet as a share of the canvas height (e.g. 91.0%).
- * options.onPaint(ms, anew): for a scene that shows the canvas elsewhere, called at every picture of the scene; anew: whether the dragon has painted itself anew for it.
+ * options.onPaint(ms, anew): for a scene that shows the canvas elsewhere, called at every picture of the scene; anew: whether the dragon has painted itself anew for it. It may give back for how many ms the place wants no new picture.
  * A live dragon gets fewer pixels the lower the step of detail of the scenes (fidelity.js), and from step 2 on 30 pictures a second in a scene, too.
  * options.gap: ms between two pictures at least, for a scene that shows fewer of them while little happens.
  * -> { set(options), action('happy' | 'eat' | 'wave' | 'play' (one of the next three by chance) | 'bow' | 'spin' (after its own tail) | 'pounce' | 'startle' | 'peek' | 'nod' (also while it talks), or 'walk' until 'stand'), action('talk', { seconds = 2 }): its mouth moves so long, or until it does something else, glows(), head(): { x, y, size } or null: the middle of its head and how high that is, in shares of the canvas's width, height and height, y from the top, destroy() }

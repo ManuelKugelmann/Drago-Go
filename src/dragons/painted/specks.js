@@ -139,7 +139,8 @@ const PAINT = {
 const KINDS = Object.keys(PAINT);
 let sheet = null;
 
-function sheetOfAll() {
+/** Paints all of them once, ahead of the first dragon that wears any. */
+export function specksReady() {
     if (sheet) return sheet;
     sheet = document.createElement('canvas');
     sheet.width = CELL * KINDS.length;
@@ -166,7 +167,7 @@ export function paintSpecks(ctx, things, x, floor, tall, high, side, larger = 1)
         ctx.translate(x + side * out * tall, floor - y * high);
         ctx.rotate(turn);
         ctx.globalAlpha = light;
-        ctx.drawImage(sheetOfAll(), KINDS.indexOf(kind) * CELL, 0, CELL, CELL, -wide / 2, -wide / 2, wide, wide);
+        ctx.drawImage(specksReady(), KINDS.indexOf(kind) * CELL, 0, CELL, CELL, -wide / 2, -wide / 2, wide, wide);
         ctx.restore();
     }
 }
