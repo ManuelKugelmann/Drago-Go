@@ -143,3 +143,25 @@ test('every step beside the dragon can be tapped, and every thing next to it', (
         }
     }
 });
+
+test('an eye that sways with the phone keeps the dragon where it is, and near things pass far ones', () => {
+    const island = LEVELS[0], size = { width: 388, height: 650, tile: 48 }, dragon = { x: island.width / 2, z: island.height / 2 };
+    const rests = eyeOn(island, dragon, size), same = eyeOn(island, dragon, size, 0, [0, 0]);
+    for (const spot of [[dragon.x, 0, dragon.z], [1, 0, 1], [dragon.x + 2, 1, dragon.z + 3]]) {
+        const a = screenOf(rests, spot, size), b = screenOf(same, spot, size);
+        assert.ok(Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.y - b.y) < 1e-6, 'without a tilt it is the eye as it was');
+    }
+    for (const sway of [[0.35, 0], [-0.35, 0], [0, 0.25], [0, -0.25], [0.35, 0.25]]) {
+        const swayed = eyeOn(island, dragon, size, 0, sway), at = (view, spot) => screenOf(view, spot, size);
+        // the spot it looks at, a little before the dragon on the ground, stays; the dragon's own tile hardly moves
+        const feet = [dragon.x, 0, dragon.z], moved = Math.hypot(at(swayed, feet).x - at(rests, feet).x, at(swayed, feet).y - at(rests, feet).y);
+        assert.ok(moved < 0.12 * size.tile, `the dragon moves ${moved.toFixed(1)} px`);
+        // what stands before it goes against the eye, what stands behind it goes with the eye
+        const near = [dragon.x, 0, dragon.z + 3], far = [dragon.x, 0, dragon.z - 5];
+        if (sway[0]) {
+            const nearGoes = at(swayed, near).x - at(rests, near).x, farGoes = at(swayed, far).x - at(rests, far).x;
+            assert.ok(nearGoes * sway[0] < -1 && farGoes * sway[0] > 1, `near ${nearGoes.toFixed(1)}, far ${farGoes.toFixed(1)} px`);
+            assert.ok(Math.abs(nearGoes) < size.tile / 2 && Math.abs(farGoes) < size.tile / 2, 'only a little');
+        }
+    }
+});

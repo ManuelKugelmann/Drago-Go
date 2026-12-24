@@ -15,6 +15,7 @@ import { passable, thingAt } from '../rules.js';
 import { drawStandingTile } from '../standing.js';
 import { drawThing } from '../things.js';
 import { asideFrom, eyeOn, horizonOf, screenOf, slantOf, tileUnder, uprightTall } from './eye.js';
+import { createLean } from '../../encounter/lean.js';
 import { BEYOND, HEIGHT, crownsOf, groundOf, heightAt, layerOf, sheetOf, sidesOf, topOf } from './land.js';
 import { FLAT, UPRIGHT, flatPicture, foamPicture, groundPicture, plainPicture, ringPicture, shadePicture, shadowPicture, uprightPicture } from './pictures.js';
 import { drawSky, drawStars } from './sky.js';
@@ -34,6 +35,7 @@ const PATIENCE = 600; // ms the level waits for its painted pictures, so it is n
 const LIFT = 0.015; // what lies on the ground is a touch above it
 const DRAGON = 1.7; // tiles, the still picture
 const SIDESTEP = { speed: 4.5, gap: 0.05 }; // when it makes room for what is behind it: tiles a second; a longer gap between two pictures counts as this many seconds
+const SWAY = { aside: 0.35, up: 0.25 }; // tiles the eye goes with the phone's tilt or the mouse
 const HOP = { still: 0.14, living: 0.05 }; // how high it hops from tile to tile: a dragon that moves its legs needs it less
 const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (thing.needs === 'ice' || thing.needs === 'water' || thing.needs === 'sky')); // on the water, or a gap in the ground
 
@@ -61,6 +63,8 @@ export function createDeep(scene, { lost, ready }) {
     let waved = false, aside = 0, stepped = 0, size = null, view = null, drawn = null, dressed = null; // drawn: the state in the picture; dressed: the pictures the ground was made with
     let taken = null; // null: nothing was hung yet; false: the graphics card is still taking what was hung first; true: it can be drawn
     let stoodFor = ''; // the eye the upright pictures were last given their height for
+    const lean = createLean();
+    let leantAt = 0;
     let smallLook = null; // the picture of the small things, and where each kind is in it
 
     // All small things are one net: solid with soft edges, so each covers what stands behind it and is covered by what stands before it.
@@ -198,9 +202,13 @@ export function createDeep(scene, { lost, ready }) {
             if (waits !== null) return drawSky(ctx, size, 0, look.air, 0);
             const up = scene.ending ? gazeAt(scene.ending.seconds) : 0;
             drawn = state;
-            view = eyeOn(island, { x: dragon.x + 0.5, z: (dragon.look ?? dragon.y) + 0.5 }, size, up);
+            const stands = { x: dragon.x + 0.5, z: (dragon.look ?? dragon.y) + 0.5 }, rests = eyeOn(island, stands, size, up), now = performance.now();
+            // The eye goes with the phone's tilt only where the level is drawn again and again anyway: for a dragon that lives.
+            const leant = lean.at(Math.min(0.25, (now - leantAt) / 1000)), sways = scene.walker ? 1 - up : 0;
+            leantAt = now;
+            view = sways ? eyeOn(island, stands, size, up, [leant * SWAY.aside * sways, lean.up() * SWAY.up * sways]) : rests;
             if (dressed !== scene.art) dress();
-            const eye = `${view.eye[1]} ${view.eye[2]} ${view.forward[1]}`; // sideways the eye changes no height
+            const eye = `${rests.eye[1]} ${rests.eye[2]} ${rests.forward[1]}`; // sideways the eye changes no height, and the tilt too little
             if (stoodFor !== eye) {
                 stoodFor = eye;
                 for (const [key, { x, y, size, picture, shared }] of upright) stand(key, { x, y, size }, picture, shared);
@@ -251,6 +259,6 @@ export function createDeep(scene, { lost, ready }) {
         tileAt(x, y) {
             return (view && tileUnder(view, x, y, size, island, drawn, ground)) ?? { x: -1, y: -1 };
         },
-        leave() { clearTimeout(waits); const last = stage; stage = null; last?.dispose(); },
+        leave() { clearTimeout(waits); lean.stop(); const last = stage; stage = null; last?.dispose(); },
     };
 }
