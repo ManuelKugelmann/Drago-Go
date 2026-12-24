@@ -9,11 +9,15 @@ const EYE = 5.1;      // metres from the ground to the eye
 const FOLLOW = 0.42;         // share of the dragon's way to the side that the eye goes along
 const WINGS = 2.4;           // metres from the middle of the dragon to the tip of a wing, and a little air: so much of it always stays in the picture
 export const PIECES = 70;
-const NEAREST = 2.1;
+export const NEAREST = 2.1;
 const SEEN = PIECES * SEGMENT;
 const REPEATS = 96; // metres: after so many every picture of the ground (ground.js) begins anew
 export const MELT = 0.72; // from this share of its width on, a picture of the ground melts into the next coarser one
 export const HAZE = { from: 42, over: 190, most: 0.8 }; // metres from the eye, metres until it would be all haze, and its largest share
+/** Towards the child the ground grows deeper and cooler, as the hill of the title picture does: within so many metres of the eye, and what its colour is multiplied by at the nearest. */
+export const SHADE = { within: 34, tone: [0.72, 0.77, 0.88] };
+/** How much of that shade lies on the ground so far from the eye, 0..1. */
+export const shadeAt = (d) => Math.min(1, Math.max(0, (SHADE.within - d) / (SHADE.within - NEAREST)));
 export const FLOATS = 5; // numbers per corner in bandOf()
 
 export function createView() {
@@ -102,6 +106,8 @@ function strip(ctx, level, left, wide, z, long, top, width, row) {
     ctx.drawImage(level.canvas, (left + level.half) * level.px, sy, wide * level.px, deep, 0, top, width, row);
 }
 
+const SHADE_COLOR = `rgb(${SHADE.tone.map((share) => Math.round(share * 255)).join(' ')})`;
+
 /** Lays down the ground, near to far. Works in device pixels. */
 export function drawGround(ctx, view, levels, haze) {
     const { ratio, focus, eyeX, eyeZ, depth, across, y, clip } = view;
@@ -131,6 +137,11 @@ export function drawGround(ctx, view, levels, haze) {
             const over = (most / levels[k].half - MELT) / (1 - MELT);
             if (over > 0 && k < levels.length - 1) { ctx.globalAlpha = over; strip(ctx, levels[k + 1], left, 2 * reach, eyeZ + d, long, top - row, width, row); ctx.globalAlpha = 1; }
             if (d > HAZE.from) { ctx.globalAlpha = Math.min(HAZE.most, (d - HAZE.from) / HAZE.over); ctx.fillRect(0, top - row, width, row); ctx.globalAlpha = 1; }
+            else if (d < SHADE.within) { // multiplied in at a share: the colour times what lies between 1 and the tone
+                ctx.globalAlpha = shadeAt(d); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = SHADE_COLOR;
+                ctx.fillRect(0, top - row, width, row);
+                ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = haze;
+            }
             top -= row;
         }
     }

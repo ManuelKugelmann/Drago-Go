@@ -1,8 +1,8 @@
 // The land under the "Drachenflug", by the category of the dragon that flies: its home, painted in calm colours.
 // painting: what hangs behind it (public/art/<name>.webp) and where its horizon is (share of its height); from: so much of its width at the left is left out;
-// veil: so much of the haze lies over all of it; wide: another one for windows that are wider than tall. Until it is there, or without it, drawn by code:
+// veil: so much of the haze lies over all of it; own: the land keeps its `haze` instead of the light over the painting's horizon; wide: another one for windows that are wider than tall. Until it is there, or without it, drawn by code:
 // sky: top, middle, at the horizon. sun: its colour. ridges: far to near, with `shape` of the skyline
-// (peaks, hills, dunes, woods, volcano). haze: what far things fade into.
+// (peaks, hills, dunes, woods, volcano). haze: what far things fade into where no painting gives its own light (hazeOf in games/race/far.js).
 // ground, way: painted textures (public/art/<name>.webp) with the colour drawn when a picture is missing, and
 // `wash`, a veil of colour over the texture. edge: [dark rim, light rim] of the way. flow: the way is a river.
 // blade: dark and light of the grass at its rim. dots: small things on the ground (colours of flowers or pebbles). bands: how strongly the ground is striped.
@@ -28,7 +28,7 @@ export const RACE_LANDS = {
         plants: [flowers, flowers, rock, [`${ADVENTURE}boulder`, 2.6, 2], grass, [`${SPRITES}tree-spruce`, 5, 2]], far: [[`${SPRITES}tree-spruce`, 6.5, 4], [`${SPRITES}tree-fir`, 6.5, 3], [`${ADVENTURE}boulder`, 5, 2], rock], row: [fence, 3.4],
     },
     ice: {
-        painting: { art: 'deep/ice-behind', horizon: 0.64, from: 0.13, wide: { art: 'deep/mountain-wide-behind', horizon: 0.53, veil: 0.5 } },
+        painting: { art: 'deep/ice-behind', horizon: 0.64, from: 0.13, own: true, wide: { art: 'deep/mountain-wide-behind', horizon: 0.53, veil: 0.5, own: true } }, // snow stays a cool white
         sky: ['#5aa6e2', '#b3def5', '#fdf3ee'], sun: '#ffffff', haze: '#e4f1fa',
         ridges: [['peaks', '#bcd8ee'], ['peaks', '#9cc3e2'], ['woods', '#a5c8d6']],
         ground: { art: `${ADVENTURE}ground-snow-floor`, color: '#f1f8fd', wash: 'rgb(226 240 252 / 0.4)' }, way: { art: `${ADVENTURE}ground-snow-low`, color: '#b6dcf3', wash: 'rgb(140 200 236 / 0.42)' },

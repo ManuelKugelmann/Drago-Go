@@ -1,7 +1,7 @@
 // The ground as a real surface on the graphics card: a band of pieces (bandOf in course.js), painted with the pictures of
 // ground.js. Edges are smooth at every distance, and one picture of it takes one copy instead of hundreds of rows.
 // A device that cannot do it gets the rows (drawGround in course.js).
-import { FLOATS, HAZE, MELT, PIECES, bandOf, hide } from './course.js';
+import { FLOATS, HAZE, MELT, NEAREST, PIECES, SHADE, bandOf, hide } from './course.js';
 
 const LOWER = 6, GROWS = 32; // css px: where the picture of the ground begins under the horizon at first, and by how much it grows when a hill rises above that
 
@@ -26,6 +26,7 @@ ${levels.map(({ half, deep }, i) => {
         const size = `vec2(${(1 / (2 * half)).toFixed(8)}, ${(1 / deep).toFixed(8)})`, look = `textureGrad(u_level${i}, at * ${size} + vec2(0.5, 0.0), dx * ${size}, dy * ${size}).rgb`, from = i && levels[i - 1].half;
         return `    ${i ? `over = smoothstep(${(from * MELT).toFixed(3)}, ${from.toFixed(3)}, away);\n    if (over > 0.0${i < levels.length - 1 ? ` && away < ${half.toFixed(3)}` : ''}) color = mix(color, ${look}, over);` : `if (away < ${half.toFixed(3)}) color = ${look};`}`;
     }).join('\n')}
+    color *= mix(vec3(1.0), vec3(${SHADE.tone.map((share) => share.toFixed(3)).join(', ')}), clamp((${SHADE.within.toFixed(1)} - v_ground.z) / ${(SHADE.within - NEAREST).toFixed(1)}, 0.0, 1.0)); // shadeAt in course.js
     o_color = vec4(mix(color, u_haze, clamp((v_ground.z - ${HAZE.from.toFixed(1)}) / ${HAZE.over.toFixed(1)}, 0.0, ${HAZE.most})), 1.0);
 }`;
 
