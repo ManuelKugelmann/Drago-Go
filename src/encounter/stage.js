@@ -16,18 +16,23 @@ import { shadowSheet } from '../scene3d/shadow.js';
 import { slabMesh, standsAt } from '../scene3d/slab.js';
 import { standApart } from '../scene3d/apart.js';
 import { createStage } from '../scene3d/stage.js';
+
+import { shownMesh } from '../space/shown.js';
+import { box, posed } from '../space/solids.js';
 import { loadBackdrop } from './backdrop.js';
 import { TALL, betweenFrames } from './frame.js';
 import { calm } from '../calm.js';
 import { createLean } from './lean.js';
 import { facingOn } from '../scene3d/facing.js';
-import { hopAt, secondsOf } from './way.js';
+import { feetOf, growsThere, roleOf, roomFor, wayRound, wishedOf } from './room.js';
+import { hopAlong, secondsAlong } from './way.js';
 import { letGo, sizeOf, unpacked } from '../unpacked.js';
 
 const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas, and how much of its height the dragon fills
 const RESIZE_SECONDS = 0.4;
 const PEEP = { seconds: 3.4, deep: 0.55, wider: 0.35 }; // how it ducks behind something and comes up again: so far its head goes down (world units), and so much of what it loses in height it gains in width
-const BEHIND = 0.3, ASIDE = 0.35; // where it hides, seen from the thing
+
+const SHOWS_BODIES = typeof location !== 'undefined' && new URLSearchParams(location.search).has('solids'); // for developing: the room every thing takes, over the picture
 const WIDEST = 5; // a wider window does not make the eye move farther, world units
 const RUNS_OUT = 0.09; // of its height: so far up a bush or a rock runs out into the ground it stands in
 const HAZE = { from: -4, most: 0.35 }; // far things are paler
@@ -65,7 +70,8 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     const backdrop = await orLeft(loadBackdrop(id, scene.art, seenBy(frame), Boolean(place.forms) || light !== LIGHTS.day));
     if (!backdrop) { stage.dispose(); return null; }
     // a painting with depth has its own trees; those that stand in front of a flat one would cover them
-    const cards = [...place.hides, ...place.cards, ...(backdrop?.deep ? [] : place.flat)].filter((card) => !(light.white > 0.5 && BLOOMS.includes(card.art))), stones = place.stones ?? [];
+    const listed = (list) => place[list].filter((card) => growsThere(card, list, place.ground)).map((card) => ({ ...card, role: roleOf(card, list) })); // what each is there for decides who gives way (room.js)
+    const cards = [...listed('hides'), ...listed('cards'), ...(backdrop.deep ? [] : listed('flat'))].filter((card) => !(light.white > 0.5 && BLOOMS.includes(card.art))), stones = place.stones ?? [];
     const names = [...new Set([...cards.map((card) => card.art), ...stones.map((stone) => stone.art), light.lamps].filter(Boolean))];
     const pictures = new Map(await orLeft(Promise.all(names.map(async (name) => [name, await loadPicture(name)]))));
     stage.light(light.place);
@@ -96,27 +102,38 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     // no rock of the painting goes through a card; what lies in the ground may be cut by it
     const standing = (card, x, width) => (card.below ? null : standApart(things, { x, z: card.z, width, height: card.height })) ?? { x, z: card.z };
     const stood = ([x, y, z]) => [x, y + standsAt(slabs, x, z), z];
+    // Every thing takes room (room.js): none stands in another, in a stone or where the dragon stands. The most important find their
+    // room first; what finds none is not there. (What is painted has no body yet: its ground rises towards the back, and a card is
+    // kept out of its rocks by standing() above. The things it wishes for neither: they come and go, and nothing may move for that.)
+    const stoneBodies = slabs.map((slab) => box([slab.at[0], 0, slab.at[1]], [slab.across, slab.high, slab.deep]));
+    const blank = SHOWS_BODIES && Object.assign(document.createElement('canvas'), { width: 2, height: 2 });
+    if (blank) { const ctx = blank.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 2, 2); }
+    let inWay = [];
     function placeCards(window) {
-        for (const [index, card] of cards.entries()) {
+        // a hide whose picture is missing is still where the dragon hides
+        const wishes = cards.map((card) => {
             const picture = seen(card);
-            if (!picture) continue;
-            const width = card.height * shapeOf(picture), reach = (back - card.z) / back;
-            const wanted = card.seam ? card.seam * (wide / 2) * reach : card.side ? (card.side < 0 ? window.left : window.right) * reach - card.side * width * 0.3 : card.x;
-            const { x, z } = standing(card, wanted, width), pale = Math.max(z < HAZE.from ? Math.min(HAZE.most, (HAZE.from - z) * 0.08) : 0, sight ? Math.max(0, (back - z - sight.near) / (sight.far - sight.near)) : 0);
+            if (!picture && card.role !== 'hide') return null;
+            const width = card.height * (picture ? shapeOf(picture) : 1), { x, z } = picture ? standing(card, wishedOf(card, width, window, wide, back), width) : card;
+            return { art: card.art, role: card.role, x, z, wide: width, tall: card.height };
+        });
+        const feet = [spots.front, spots.far].flatMap((spot) => posed(feetOf(TALL), stood(spot))), fixed = stoneBodies;
+        const room = roomFor(wishes.filter(Boolean), [...fixed, ...feet], TALL);
+        room.hiding.forEach((spot, i) => { spots[`hide${i}`] = spot; });
+        inWay = room.bodies; // not the stones: it stands on them
+        if (blank) stage.mesh('bodies', shownMesh([...fixed, ...feet, ...room.bodies, ...room.hiding.flatMap((spot) => posed(feetOf(TALL), spot))]), blank, { soft: true });
+        let stands = 0;
+        for (const [index, card] of cards.entries()) {
+            const picture = seen(card), wish = wishes[index], spot = wish && room.spots[stands++];
+            if (!picture || !spot) { for (const key of ['shadow', 'card']) stage.remove(`${key}${index}`); continue; }
+            const width = wish.wide, { x, z } = spot, pale = Math.max(z < HAZE.from ? Math.min(HAZE.most, (HAZE.from - z) * 0.08) : 0, sight ? Math.max(0, (back - z - sight.near) / (sight.far - sight.near)) : 0);
             const at = stood([x, 0, z]), shadow = shadowSheet({ at, width, height: card.height, sun: light.sun });
             stage.sheet(`shadow${index}`, { ...shadow, at: [shadow.at[0], at[1], shadow.at[2]] });
             stage.sheet(`card${index}`, { at, width, height: card.height, below: card.below ?? 0.03, picture, onTop: true, haze: [...(sight?.color ?? air), Math.min(1, pale)], foot: card.height * RUNS_OUT, tufts: place.tufts, form: formOf.get(card.art), outside: true });
         }
     }
 
-    const spots = {
-        front: [0, 0, 0],
-        far: STAGE.far,
-        ...Object.fromEntries(place.hides.map((card, i) => {
-            const { x, z } = seen(card) ? standing(card, card.x, card.height * shapeOf(seen(card))) : card;
-            return [`hide${i}`, [x - Math.sign(card.x) * ASIDE, 0, z - BEHIND]];
-        })),
-    };
+    const spots = { front: [0, 0, 0], far: STAGE.far }; // and hide0, hide1: behind the hides, where its feet have room (placeCards)
     const props = createProps(stage, canvas, () => light.sun);
     const lean = createLean(), pace = createPace(), noteGap = watchSpeed('meet'), size = fitted(canvas);
     let leant = 0, lamps = [], dragon = null, below = 0.09, facing = 'right';
@@ -129,7 +146,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
         if (walk) {
             walk.since ??= now;
             const t = Math.min(1, (now - walk.since) / 1000 / walk.seconds);
-            at = hopAt(walk.from, walk.to, t);
+            at = hopAlong(walk.way, t);
             if (t === 1) settled();
         }
         // It ducks on its feet: its picture gets lower and a little wider. (Sunk into the ground, its feet showed under what it hides behind.)
@@ -164,7 +181,8 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             peeps = false;
             return new Promise((done) => {
                 // where little movement is wanted it is simply there
-                walk = { from, to, seconds: calm() ? 0.01 : secondsOf(from, to), done: () => {
+                const way = wayRound(from, to, inWay, TALL); // round what stands between, not through it
+                walk = { way, seconds: calm() ? 0.01 : secondsAlong(way), done: () => {
                     // where it waits or talks it looks to the middle of the place
                     facing = to[0] > 0.1 ? 'left' : 'right';
                     turn(facing);
@@ -174,7 +192,12 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
                 } };
             });
         },
-        fit(next) { change = { from: shown, to: next, since: null }; ({ wide, things } = backdrop.widen(seenBy(next)) ?? { wide, things }); placeCards(next.window); },
+        fit(next) {
+            change = { from: shown, to: next, since: null };
+            const wider = backdrop.widen(seenBy(next));
+            if (wider) ({ wide, things } = wider);
+            placeCards(next.window);
+        },
         /**
          * fresh: the dragon has painted itself anew. -> for how many ms nothing new is wanted: while nothing of the place moves, the screen
          * need not be asked more often than the dragon is painted (asking alone costs a pass over the whole page).

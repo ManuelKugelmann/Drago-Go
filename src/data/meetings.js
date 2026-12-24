@@ -83,6 +83,7 @@ export const PLACES = {
         flat: [{ art: 'encounter/cloud-high', x: -3.2, z: -6.5, height: 3.4 }, { art: 'encounter/cloud-wide', x: 3.2, z: -7.5, height: 3 }],
     },
     town: {
+        ground: 'paved', // what the painting's floor is: on paving no bush, tree or tall plant stands (encounter/room.js)
         lamps: 'encounter/lamps-town', // light that shines on the painting from dusk on
         hides: [{ art: 'encounter/well', x: -1.25, z: -2.6, height: 2.1 }, { art: 'encounter/berry-bush', x: 1.25, z: -2.8, height: 1.6 }],
         cards: [tuft(1, 'encounter/flowers'), byFeet(-0.46, 'encounter/grass', 0.2)],
