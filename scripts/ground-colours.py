@@ -30,7 +30,6 @@ PICTURES = {
     'things/berry': dict(limit=0.145, press=0.3, turn=20, light=0.92),
     'things/pot': dict(only=(5, 24), limit=0.13, press=0.3, turn=18, light=0.93),
     'kit/heart': dict(limit=0.145, press=0.25, turn=12, light=0.95),
-    'adventure/berry-bush': [dict(only=RED, limit=0.15, press=0.3, light=0.95), LEAVES],
     'adventure/snow-bush': dict(only=RED, limit=0.15, press=0.3, light=0.9, lines=THIN),
     'encounter/berry-bush': [dict(only=RED, limit=0.15, press=0.3, light=0.95), LEAVES],
     **dict.fromkeys(('encounter/bush', 'encounter/grass'), dict(limit=0.075, press=0.3, light=0.87)),  # they stand in dark woods, too
@@ -40,7 +39,7 @@ PICTURES = {
     **dict.fromkeys(('adventure/cave-crystal-blue', 'adventure/cave-crystal-violet', 'adventure/secret-crystal', 'things/crystal-cave', *[f'things/crystal-{n}' for n in (1, 2, 3, 4, 5)]), CRYSTAL),
     'things/plank': dict(limit=0.062, press=0.2, light=0.82, lines=THIN),
     'things/gate': dict(limit=0.095, press=0.3, light=0.94, lines=THIN),
-    **dict.fromkeys([f'adventure/{name}' for name in ('berry-bush-empty', 'desert-palm', 'desert-bush', 'desert-bush-empty', 'cave-bush', 'cave-bush-empty',
+    **dict.fromkeys([f'adventure/{name}' for name in ('desert-palm', 'desert-bush', 'desert-bush-empty', 'cave-bush', 'cave-bush-empty',
                                                       'secret-bed', 'spot-leaf-tangle')], LEAVES),
     **dict.fromkeys([f'adventure/{name}' for name in ('boulder', 'cave-exit-closed', 'cave-exit-open', 'cave-stalagmite', 'chest-closed', 'chest-open', 'gate-closed', 'gate-open',
                                                       'snow-bush-empty', 'snow-fir', 'snow-rock', 'spot-gap', 'spot-stepping-stones')], dict(lines=THIN)),

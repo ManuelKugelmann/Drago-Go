@@ -13,40 +13,41 @@ ROUND = 5  # px round a berry that the leaves have to fit to
 PIECE = 13  # px: as large as a berry
 FAR = 60  # px: leaves are taken from no farther away, so they have the light of the place
 
-WOOD = (155, 84, 146)  # below this line, between these columns, brown is the trunk
+WOOD = (37, 84, 146)  # so far above the lower edge, between these columns, brown is the trunk
 
 
-def berries_of(values):
+def berries_of(values, scale=1):
     """Which spots are berries, their dark rims and shines with them."""
     red, green, _ = np.moveaxis(values[..., :3], 2, 0)
     down, across = np.mgrid[:values.shape[0], :values.shape[1]]
-    trunk = (down > WOOD[0]) & (across > WOOD[1]) & (across < WOOD[2]) & (red < green * 2.2)
+    trunk = (down > values.shape[0] - WOOD[0] * scale) & (across > WOOD[1] * scale) & (across < WOOD[2] * scale) & (red < green * 2.2)
     core = (red > green * 1.15) & (red > 0.25) & (values[..., 3] > 0.4) & ~trunk
-    spots = ndi.binary_fill_holes(ndi.binary_dilation(core, iterations=2))
+    spots = ndi.binary_fill_holes(ndi.binary_dilation(core, iterations=round(2 * scale)))
     return spots
 
 
 def picked(values):
-    berry = berries_of(values)
+    scale = values.shape[1] / 192
+    berry, piece_px, around, far = berries_of(values, scale), PIECE * scale, round(ROUND * scale), round(FAR * scale)
     seen, out = values[..., 3], values.copy()
     down, across = np.mgrid[:berry.shape[0], :berry.shape[1]]
     spots = np.zeros(berry.shape, int)  # berries that hang together are covered piece by piece
     for cluster, box in enumerate(ndi.find_objects(ndi.label(berry)[0]), 1):
         here = ndi.label(berry)[0] == cluster
-        rows, columns = [max(1, round((side.stop - side.start) / PIECE)) for side in box]
+        rows, columns = [max(1, round((side.stop - side.start) / piece_px)) for side in box]
         piece = (down - box[0].start) * rows // (box[0].stop - box[0].start) * columns + (across - box[1].start) * columns // (box[1].stop - box[1].start)
         for one in np.unique(piece[here]): spots[here & (piece == one)] = spots.max() + 1
     specks = ndi.binary_dilation(values[..., :3].min(2) > 0.55, iterations=2)  # light that shows through between leaves
     clean = ~berry & ~specks & (seen > 0.95)  # leaves may be taken from here
     for n, box in enumerate(ndi.find_objects(spots), 1):
-        top, left = [max(0, side.start - ROUND) for side in box]
-        low, right = [min(size, side.stop + ROUND) for side, size in zip(box, berry.shape)]
+        top, left = [max(0, side.start - around) for side in box]
+        low, right = [min(size, side.stop + around) for side, size in zip(box, berry.shape)]
         hole = spots[top:low, left:right] == n
         fit = ~berry[top:low, left:right] & (seen[top:low, left:right] > 0.95)
         needs = ndi.binary_dilation(hole, iterations=2) & (seen[top:low, left:right] > 0.02)
         best = None
-        for y in range(max(0, top - FAR), min(berry.shape[0] - (low - top), top + FAR) + 1):
-            for x in range(max(0, left - FAR), min(berry.shape[1] - (right - left), left + FAR) + 1):
+        for y in range(max(0, top - far), min(berry.shape[0] - (low - top), top + far) + 1, max(1, round(scale))):
+            for x in range(max(0, left - far), min(berry.shape[1] - (right - left), left + far) + 1, max(1, round(scale))):
                 free = clean[y:y + low - top, x:x + right - left]
                 if not free[needs].all(): continue
                 both = fit & free

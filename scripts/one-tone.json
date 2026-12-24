@@ -1,6 +1,4 @@
 {
- "adventure/berry-bush": "9f7baaf8e737824cdabeb820e765d95d3f3bae14",
- "adventure/berry-bush-empty": "0f43e51c3eb66bccedb747c67a515b055647e2fb",
  "adventure/boulder": "f6bfe0ef363250bc333ffaf49a9a84b52d656c73",
  "adventure/bridge": "06d911d31cdebf135861c29152d056e67c2ccf6c",
  "adventure/cave-bush": "cb7d7bc9af6d462067639c4ac2feb5491f504186",
@@ -44,8 +42,8 @@
  "adventure/sky-bush": "d8748ac29a2ebd1cf74d822a178a5635ae675174",
  "adventure/sky-bush-empty": "4fdb4653e61a0c0977f6ed93d769aef00c5e56d0",
  "adventure/sky-tree": "4f13ae07945a92290166a079d4f78e18af90e759",
- "adventure/snow-bush": "a4a2ab4f7780fc4093632233cddb36134706fe5c",
- "adventure/snow-bush-empty": "e56174b7c4bab187ab6078550cd1bf6c8d1eb7ec",
+ "adventure/snow-bush": "f1268d92712260ea410e1b21cffba4ea901a597e",
+ "adventure/snow-bush-empty": "991f6aa2ca7e6863762c2cc63d94b6ed4d8f2d84",
  "adventure/snow-fir": "1cdf4c09a0827bb348db89b3a63fa6325676e47a",
  "adventure/snow-rock": "a8aa25213f06a7d98003a421151370bf59c74c43",
  "adventure/spot-gap": "c8a94d62aac44c433aa06ed032bbfe259b183422",
