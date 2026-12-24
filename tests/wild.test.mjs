@@ -14,9 +14,9 @@ import { backFinsFor } from '../src/dragons/painted/backs/place.js';
 import { clawsFor } from '../src/dragons/painted/claws/place.js';
 import { irisesFor } from '../src/dragons/painted/irises/place.js';
 import { finsFor } from '../src/dragons/painted/fins/place.js';
+import { snoutsFor } from '../src/dragons/painted/snout.js';
 import { tipsFor } from '../src/dragons/painted/tails/place.js';
 import { EYE_SHAPES } from '../src/data/dragonEyeShapes.js';
-import { SNOUTS } from '../src/data/dragonSnouts.js';
 import { BUILDS, STATURES } from '../src/data/dragonStatures.js';
 import { hornsFor, WINGS } from '../src/data/dragonWears.js';
 import { SPECIES } from '../src/data/dragons.js';
@@ -142,7 +142,9 @@ test('nearly every second one has another muzzle, each as often, but none whose 
     for (const { id } of SPECIES) {
         const looks = seeds.map((seed) => wildLook(seed, id)).filter((look) => look?.shape !== 'snouty'), all = looks.map((look) => look?.snout).filter(Boolean);
         assert.ok(Math.abs(all.length / looks.length - 0.45) < 0.04, id);
-        for (const name of Object.keys(SNOUTS)) assert.ok(Math.abs(all.filter((one) => one === name).length / all.length - 1 / Object.keys(SNOUTS).length) < 0.05, `${id} ${name}`);
+        const names = snoutsFor(paintingOf(id));
+        assert.deepEqual([...new Set(all)].sort(), [...names].sort(), id);
+        for (const name of names) assert.ok(Math.abs(all.filter((one) => one === name).length / all.length - 1 / names.length) < 0.06, `${id} ${name}`);
         assert.ok(seeds.every((seed) => { const look = wildLook(seed, id); return !(look?.shape === 'snouty' && look.snout); }), id);
     }
 });

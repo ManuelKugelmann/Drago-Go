@@ -1,11 +1,14 @@
 // Another muzzle than the painted one (data/dragonSnouts.js): the painting itself is drawn longer, flatter, blunter. Pure.
 import { FRONT_EYES } from '../../data/dragonEyes.js';
 import { FRONT_HEADS } from '../../data/dragonFrontHeads.js';
-import { SNOUTS } from '../../data/dragonSnouts.js';
+import { SNOUTS, SNOUTS_UNFIT } from '../../data/dragonSnouts.js';
 import { VIEW } from './views.js';
 
 const NONE = { side: [], ahead: [] };
 export const snoutOf = (look) => (Object.hasOwn(SNOUTS, look?.snout ?? '') ? SNOUTS[look.snout] : NONE);
+
+/** The muzzles that suit a dragon of this species (dragon.look.snout). */
+export const snoutsFor = (species) => Object.keys(SNOUTS).filter((name) => !SNOUTS_UNFIT[species]?.includes(name));
 
 /** The spots for a dragon from the side, as in dragonShapes.js */
 export const snoutSpots = (look) => snoutOf(look).side.map((spot) => ({ at: 'snout', ...spot }));
