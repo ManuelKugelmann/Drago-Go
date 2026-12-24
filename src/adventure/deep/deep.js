@@ -5,6 +5,7 @@ import { fidelity } from '../../fidelity.js';
 import { sceneRatio } from '../../scene3d/fitted.js';
 import { visit } from '../../scene3d/pace.js';
 import { createStage } from '../../scene3d/stage.js';
+import { SMALL_ART } from '../../data/adventureArt.js';
 import { ADVENTURE_LIGHTS } from '../../data/light.js';
 import { drawEnding } from '../ending.js';
 import { SEAT, WAVES, asideAt, dragonAside, gazeAt, guardianAside, treeAside } from '../farewell.js';
@@ -17,6 +18,8 @@ import { asideFrom, eyeOn, horizonOf, screenOf, slantOf, tileUnder, uprightTall 
 import { BEYOND, HEIGHT, crownsOf, groundOf, heightAt, layerOf, sheetOf, sidesOf, topOf } from './land.js';
 import { FLAT, UPRIGHT, flatPicture, foamPicture, groundPicture, plainPicture, ringPicture, shadePicture, shadowPicture, uprightPicture } from './pictures.js';
 import { drawSky, drawStars } from './sky.js';
+import { kindFor, smallMesh, smallOf } from './small.js';
+import { smallPicture } from './smallPicture.js';
 import { LIVING } from './walker.js';
 
 
@@ -26,6 +29,7 @@ const SHARED_PX = 256; // trees and rocks: one picture for all of a kind, with s
 const FUNKEL = { up: 0.72, at: 0.45 }; // so many tiles it flies up in the flat view; here to this share of the way to the horizon
 const CROWNS = { thicket: 0.55, rock: 0.1 }; // share of the wood or rock around a level on which a tree or a stone stands
 const WALL_SIDE = { tint: [0.72, 0.72, 0.78], rim: [[1.1, 1.1, 1.1], 0.05] }; // its front is the wall's own picture, darker, with a lit edge on top
+const SMALL = { full: 0.16, light: 0.08 }; // small things on the ground: share of the seams between two free tiles that get a group of them
 const PATIENCE = 600; // ms the level waits for its painted pictures, so it is not built twice; then it comes drawn in code
 const LIFT = 0.015; // what lies on the ground is a touch above it
 const DRAGON = 1.7; // tiles, the still picture
@@ -50,10 +54,22 @@ export function createDeep(scene, { lost, ready }) {
     const layers = { low: layerOf(dry, area), high: layerOf(raised, area), wall: look.closed ? layerOf(walled, area) : [] };
     const plain = plainPicture(), shown = new Map(), upright = new Map(), standing = scene.pieces.filter(({ piece }) => piece.standing).map(({ piece }) => piece);
     if (look.closed) standing.push(...crownsOf(island, lie, (x, y) => speck(x, y, 11), CROWNS[look.closed]).map((tile) => ({ ...tile, kind: island.rocks === 'crystal' ? 'crystal' : 'tree' })));
+    // small things on the ground: where they stand and which they are never changes (not on the adventure's map, where a tile is a whole land)
+    const smallKinds = island.fit ? [] : ['high', 'low'].flatMap((how) => (SMALL_ART[island.theme]?.[how] ?? []).map((kind) => ({ ...kind, lie: how, ground: how === 'high' ? look.floor : look.low })));
+    const small = smallKinds.length ? smallOf(island, ground, standing, speck, SMALL[fidelity()]).map((thing) => ({ ...thing, kind: smallKinds.indexOf(kindFor(smallKinds.filter(({ lie: how }) => how === thing.lie), thing)) })).filter(({ kind }) => kind >= 0) : [];
     let waits = setTimeout(() => { waits = null; ready(); }, PATIENCE);
     let waved = false, aside = 0, stepped = 0, size = null, view = null, drawn = null, dressed = null; // drawn: the state in the picture; dressed: the pictures the ground was made with
     let taken = null; // null: nothing was hung yet; false: the graphics card is still taking what was hung first; true: it can be drawn
     let stoodFor = ''; // the eye the upright pictures were last given their height for
+    let smallLook = null; // the picture of the small things, and where each kind is in it
+
+    // All small things are one net: solid with soft edges, so each covers what stands behind it and is covered by what stands before it.
+    // Like every upright picture each is as tall as its place needs to keep its shape.
+    function standSmall() {
+        if (!smallLook) return;
+        const { picture, cells, shapes } = smallLook, looks = ({ kind }) => ({ cell: cells[kind], shape: shapes[kind], tall: smallKinds[kind].tall });
+        stage.mesh('small', smallMesh(small, looks, (thing, tall) => uprightTall(view, [thing.x, HEIGHT[thing.lie], thing.z], tall)), picture, { edges: true });
+    }
 
     function dress() {
         dressed = scene.art;
@@ -81,6 +97,8 @@ export function createDeep(scene, { lost, ready }) {
         for (const thing of island.things.filter(LYING)) stage.mesh(thing.id, lying(FLAT), plain, { soft: true }); // their pictures come with the things; here they get their turn, under ring and shadow
         stage.mesh('ring', lying(0.72), ringPicture(), { soft: true });
         stage.mesh('shadow', lying(0.95), shadowPicture(), { soft: true });
+        smallLook = small.length ? smallPicture(smallKinds, look, scene.art) : null;
+        standSmall();
         dressStanding();
     }
 
@@ -186,6 +204,7 @@ export function createDeep(scene, { lost, ready }) {
             if (stoodFor !== eye) {
                 stoodFor = eye;
                 for (const [key, { x, y, size, picture, shared }] of upright) stand(key, { x, y, size }, picture, shared);
+                standSmall();
             }
             dressThings(state);
             if (scene.ending) dragon = makeRoom(state, dragon);

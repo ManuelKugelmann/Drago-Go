@@ -39,6 +39,22 @@ export const STANDING_ART = {
     },
 };
 
+// Small things on free ground, nothing to tap (src/adventure/deep/small.js): by theme, then by how the ground lies (low, high).
+// name: its picture; drawn: what stands there without it, 'tuft' | 'flowers' | 'pebble'; tall: [least, most] in tiles, all far smaller
+// than anything that is tapped; often: its share among the kinds of that ground; toGround: how far its colours go towards the ground's;
+// anywhere: it may stand beside a thing that is tapped (flowers look like a small berry bush there, a pebble like a part of a rock pile);
+// dark: so much darker it is made: grass on grass of its own colour would not be seen.
+const grass = { name: 'encounter/grass', drawn: 'tuft', tall: [0.26, 0.4], often: 6, toGround: 0.2, dark: 0.3, anywhere: true };
+const flowers = { name: 'encounter/flowers', drawn: 'flowers', tall: [0.2, 0.25], often: 1, toGround: 0.2, dark: 0.1 };
+const pebble = (name, toGround = 0.22) => ({ name, drawn: 'pebble', tall: [0.12, 0.22], often: 2, toGround });
+export const SMALL_ART = {
+    island: { high: [grass, flowers], low: [pebble('encounter/rock-sand')] },
+    forest: { high: [grass, pebble('encounter/rock')], low: [pebble('encounter/rock')] },
+    snow: { high: [pebble('adventure/snow-rock')], low: [pebble('adventure/snow-rock')] },
+    desert: { high: [pebble('encounter/rock-sand')], low: [{ ...grass, dark: 0.1 }] }, // grass only by the water of the oasis; on that light green darker tufts are little blocks
+    cave: { high: [pebble('encounter/rock', 0.35)], low: [pebble('encounter/rock', 0.35)] }, // its moss is too green for a cave, but taken further to the floor's colour it is not seen
+};
+
 // The things of a level, by kind and state. `themes` holds what looks different in one theme.
 // `power`: the spots for one kind of dragon, by that kind; a state without a picture is drawn in code
 // (the glint on the water before the ice floe, the puddle after the ice block).

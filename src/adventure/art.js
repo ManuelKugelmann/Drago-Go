@@ -1,7 +1,7 @@
 // Loads the painted pictures of a level (src/data/adventureArt.js). A picture that does not load is simply
 // missing from the result, and the level is drawn in code there.
 import { artPath } from '../art.js';
-import { GROUND_ART, STANDING_ART, THING_ART } from '../data/adventureArt.js';
+import { GROUND_ART, SMALL_ART, STANDING_ART, THING_ART } from '../data/adventureArt.js';
 
 const WAIT_MS = 2500; // a level never waits longer than this for its pictures
 const loaded = new Map(); // name -> Promise<HTMLImageElement | null>, kept for the whole session
@@ -24,8 +24,8 @@ const namesIn = (entry) => (typeof entry === 'string' ? [entry] : entry ? Object
 /** The names of all pictures a theme can use. */
 export function artNames(theme) {
     const { themes, ...everywhere } = THING_ART;
-    const standing = Object.values(STANDING_ART[theme] ?? {}).map((entry) => entry.names);
-    return [...new Set([...namesIn(GROUND_ART[theme]), ...namesIn(standing), ...namesIn(everywhere), ...namesIn(themes[theme])])];
+    const standing = Object.values(STANDING_ART[theme] ?? {}).map((entry) => entry.names), small = Object.values(SMALL_ART[theme] ?? {}).flat().map((entry) => entry.name);
+    return [...new Set([...namesIn(GROUND_ART[theme]), ...namesIn(standing), ...small, ...namesIn(everywhere), ...namesIn(themes[theme])])];
 }
 
 /** names: of pictures. -> Map name -> picture, with whatever has loaded in time. */
