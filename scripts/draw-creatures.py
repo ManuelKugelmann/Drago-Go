@@ -1,87 +1,87 @@
 # Draws who lives in the adventure places: the hungry creatures, each hungry and fed (public/art/adventure/creature-<name>[-happy].webp),
 # and the stone guardian asleep, stirring and awake (guardian-*.webp). Also the shrine Funkel sits on
 # (shrine.webp) and the lantern it leaves behind (things/starlamp.webp, 114 : 150, also hangs in the home).
-# Shapes as SVG, painted by Chrome, then brushed over. A picture is 100 x 100 units, the feet stand at the bottom centre.
+# Bodies out of paintings of the game (bush, rock, sand, cloud); the rest as SVG, painted by Chrome, then brushed over. A picture is 100 x 100 units, the feet stand at the bottom centre.
 # Run by hand: python scripts/draw-creatures.py
 import math
 from pathlib import Path
-from cel import INK, body, leaf, lumpy, painted
+from cel import EDGE, INK, body, edge, leaf, lumpy, mix, painted, painting, surface
 
 ART = Path(__file__).resolve().parent.parent / 'public/art/adventure'
 PX = 224
 
 def eyes(cx, cy, apart, iris, happy):
     if happy:
-        return ''.join(f'<path d="M{x - 5.4} {cy + 1.8}Q{x} {cy - 6.4} {x + 5.4} {cy + 1.8}" fill="none" stroke="{INK}" stroke-width="2.6" stroke-linecap="round"/>' for x in (cx - apart, cx + apart))
-    one = lambda x: f'''<ellipse cx="{x}" cy="{cy}" rx="6" ry="7.6" fill="{INK}"/><ellipse cx="{x}" cy="{cy + 2.4}" rx="4.4" ry="4.4" fill="{iris}"/>
-        <ellipse cx="{x}" cy="{cy - 0.2}" rx="2.9" ry="4.2" fill="#1d1210"/><circle cx="{x - 2}" cy="{cy - 3.4}" r="2.3" fill="#fff"/><circle cx="{x + 2.1}" cy="{cy + 3.4}" r="1.2" fill="#fff" opacity="0.9"/>'''
+        return ''.join(f'<path d="M{x - 4.6} {cy + 1.4}Q{x} {cy - 5} {x + 4.6} {cy + 1.4}" fill="none" stroke="{INK}" stroke-width="2.1" stroke-linecap="round"/>' for x in (cx - apart, cx + apart))
+    one = lambda x: f'''<ellipse cx="{x}" cy="{cy}" rx="5.1" ry="6.1" fill="#f4ead6"/><ellipse cx="{x}" cy="{cy + 0.4}" rx="4" ry="4.9" fill="{iris}"/><path d="M{x - 4} {cy}A4 4.9 0 0 1 {x + 4} {cy}Q{x} {cy - 2} {x - 4} {cy}Z" fill="{INK}" opacity="0.35"/>
+        <ellipse cx="{x}" cy="{cy + 0.4}" rx="2.1" ry="3" fill="#1d1210"/><circle cx="{x - 1.4}" cy="{cy - 2}" r="1.7" fill="#fff"/><circle cx="{x + 1.5}" cy="{cy + 2.6}" r="0.8" fill="#fff" opacity="0.85"/><path d="M{x - 4.9} {cy - 2}Q{x} {cy - 9.4} {x + 4.9} {cy - 2}" fill="none" stroke="{INK}" stroke-width="1.5" stroke-linecap="round"/>'''
     return one(cx - apart) + one(cx + apart)
 
-def face(cx, cy, iris, happy, apart=10.5, blush='#f08a86'):
-    cheeks = ''.join(f'<ellipse cx="{x}" cy="{cy + 8.6}" rx="4.6" ry="2.7" fill="{blush}" opacity="0.6"/>' for x in (cx - apart - 5.4, cx + apart + 5.4))
-    mouth = f'<path d="M{cx - 5.4} {cy + 7.6}Q{cx} {cy + 9.4} {cx + 5.4} {cy + 7.6}Q{cx + 4.6} {cy + 15.6} {cx} {cy + 15.6}Q{cx - 4.6} {cy + 15.6} {cx - 5.4} {cy + 7.6}Z" fill="#8c2f38" stroke="{INK}" stroke-width="1.7" stroke-linejoin="round"/><path d="M{cx - 3} {cy + 14}Q{cx} {cy + 11} {cx + 3} {cy + 14}Q{cx} {cy + 16} {cx - 3} {cy + 14}Z" fill="#f08a86"/>' \
-        if happy else f'<ellipse cx="{cx}" cy="{cy + 11}" rx="2.5" ry="3" fill="#8c2f38" stroke="{INK}" stroke-width="1.6"/>'
-    return cheeks + eyes(cx, cy, apart, iris, happy) + mouth
+def face(cx, cy, iris, happy, apart=9.5):
+    mouth = f'<path d="M{cx - 4.4} {cy + 8.2}Q{cx} {cy + 9.8} {cx + 4.4} {cy + 8.2}Q{cx + 3.4} {cy + 13.4} {cx} {cy + 13.4}Q{cx - 3.4} {cy + 13.4} {cx - 4.4} {cy + 8.2}Z" fill="#7a3236" stroke="{INK}" stroke-width="1.3" stroke-linejoin="round"/>' \
+        if happy else f'<ellipse cx="{cx}" cy="{cy + 10}" rx="2" ry="2.3" fill="#7a3236" stroke="{INK}" stroke-width="1.2"/>'
+    hope = '' if happy else ''.join(f'<path d="M{cx + way * (apart + 4)} {cy - 8.6}Q{cx + way * apart} {cy - 11.6} {cx + way * (apart - 4)} {cy - 11.4}" fill="none" stroke="{INK}" stroke-width="1.5" stroke-linecap="round"/>' for way in (-1, 1))  # brows, higher towards the middle
+    return eyes(cx, cy, apart, iris, happy) + hope + mouth
 
 def arms(left, right, y, happy, colour, wide=6.6):
     """Hungry: both paws on the belly. Fed: one waves."""
-    line = lambda d: f'<path d="{d}" fill="none" stroke="{INK}" stroke-width="{wide + 4}" stroke-linecap="round"/><path d="{d}" fill="none" stroke="{colour}" stroke-width="{wide}" stroke-linecap="round"/>'
+    line = lambda d: f'<path d="{d}" fill="none" stroke="{edge(colour)}" stroke-width="{wide + 2 * EDGE}" stroke-linecap="round"/><path d="{d}" fill="none" stroke="{mix(colour, '#2b2a3c', 0.22)}" stroke-width="{wide}" stroke-linecap="round"/><path d="{d}" fill="none" stroke="{colour}" stroke-width="{wide * 0.62}" stroke-linecap="round" transform="translate(-0.7 -0.8)"/>'
     resting = lambda x, way: line(f'M{x} {y}Q{x + way * 1.5} {y + 8} {x + way * 10} {y + 9.5}')
     return resting(left, 1) + (line(f'M{right} {y - 2}Q{right + 7} {y - 8} {right + 8} {y - 18}') if happy else resting(right, -1))
 
 def feet(cx, apart, colour):
-    return ''.join(f'<ellipse cx="{x}" cy="93" rx="8" ry="4.6" fill="{colour}" stroke="{INK}" stroke-width="2.2"/>' for x in (cx - apart, cx + apart))
+    return ''.join(body(f'foot{k}', f'M{x - 8} 95Q{x - 8} 88 {x} 88Q{x + 8} 88 {x + 8} 95Q{x} 98.5 {x - 8} 95Z', mix(colour, '#fff4d8', 0.3), colour, mix(colour, '#2b1420', 0.4)) for k, x in enumerate((cx - apart, cx + apart)))
 
 def moss(happy):
-    tufts = ''.join(f'<path d="M{x} {y}q2.5 -4 5 0q2.5 -4 5 0" fill="none" stroke="#3f7a3c" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>' for x, y in ((24, 48), (66, 44), (70, 70), (19, 66), (44, 36)))
-    belly = '<ellipse cx="50" cy="84" rx="17" ry="13" fill="#e9efb4" opacity="0.85"/>'
-    return feet(50, 13, '#9a6b42') + '<path d="M50 34Q49 24 51 18" fill="none" stroke="#3a2418" stroke-width="4.4" stroke-linecap="round"/><path d="M50 34Q49 24 51 18" fill="none" stroke="#7fae4c" stroke-width="2" stroke-linecap="round"/>' \
-        + leaf(51, 19, 19, 9, -58, '#8fce55') + leaf(51, 19, 17, 8, 48, '#a9dc68') + body('moss', lumpy(50, 61, 31, 29, 13, 0.2, 0.2), '#c4e38a', '#86bf5c', '#4b8a4a', belly + tufts) + face(50, 56, '#5fa04a', happy) + arms(22, 78, 72, happy, '#9ccc69')
+    """A bush that walks: leaves all over, a sprout on its head."""
+    sprout = '<path d="M50 30Q49 22 51 16" fill="none" stroke="#3b4a26" stroke-width="3.6" stroke-linecap="round"/><path d="M50 30Q49 22 51 16" fill="none" stroke="#71874a" stroke-width="1.8" stroke-linecap="round"/>' + leaf(51, 17, 17, 8, -58, '#7f9a4e') + leaf(51, 17, 15, 7, 48, '#94aa5c')
+    clear = '<radialGradient id="clear"><stop offset="0.45" stop-color="#b9bd7c" stop-opacity="0.9"/><stop offset="1" stop-color="#b9bd7c" stop-opacity="0"/></radialGradient><ellipse cx="50" cy="63" rx="24" ry="17" fill="url(#clear)"/>'
+    return feet(50, 13, '#6d5138') + sprout + painting('encounter/bush', 14, 26, 72, 66) + clear + face(50, 60, '#6a7f3a', happy) + arms(23, 77, 73, happy, '#7d9450')
 
 def glow(happy):
-    halo = '<radialGradient id="halo"><stop offset="0" stop-color="#9ff7f0" stop-opacity="0.55"/><stop offset="1" stop-color="#9ff7f0" stop-opacity="0"/></radialGradient>'
-    lamp = lambda x, y, d: f'<path d="{d}" fill="none" stroke="{INK}" stroke-width="4.2" stroke-linecap="round"/><path d="{d}" fill="none" stroke="#6bb8cf" stroke-width="2" stroke-linecap="round"/><circle cx="{x}" cy="{y}" r="13" fill="url(#halo)"/><circle cx="{x}" cy="{y}" r="5.4" fill="#e6fff4" stroke="{INK}" stroke-width="2"/><circle cx="{x}" cy="{y}" r="2.8" fill="#aef9dc"/>'
+    """Lives where it is dark: skin like a wet pebble, spots and feelers that give light."""
+    halo = '<radialGradient id="halo"><stop offset="0" stop-color="#a6f0dc" stop-opacity="0.6"/><stop offset="1" stop-color="#a6f0dc" stop-opacity="0"/></radialGradient>'
+    lamp = lambda x, y, d: f'<path d="{d}" fill="none" stroke="#27405a" stroke-width="3.4" stroke-linecap="round"/><path d="{d}" fill="none" stroke="#5c8a9e" stroke-width="1.7" stroke-linecap="round"/><circle cx="{x}" cy="{y}" r="12" fill="url(#halo)"/><circle cx="{x}" cy="{y}" r="4.4" fill="#d9f7e6" stroke="#4d8a8c" stroke-width="1.2"/>'
     drop = 'M50 26C66 28 80 46 81 66C82 84 70 91 50 91C30 91 18 84 19 66C20 46 34 28 50 26Z'
-    spots = ''.join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="#c9fff0" opacity="0.85"/>' for x, y, r in ((30, 47, 2.6), (37, 38, 1.8), (69, 48, 2.2), (73, 60, 3), (26, 62, 2), (62, 37, 1.6)))
-    return halo + feet(50, 13, '#5a83b8') + lamp(33, 12, 'M42 31Q38 20 33 13') + lamp(67, 12, 'M58 31Q62 20 67 13') \
-        + body('glow', drop, '#b8f0f2', '#6cbcd8', '#5a6fb8', '<ellipse cx="50" cy="84" rx="18" ry="13" fill="#d8fbf4" opacity="0.8"/>' + spots) + face(50, 57, '#3f8fc0', happy, blush='#f39ac0') + arms(22, 78, 73, happy, '#83cfe0')
+    spots = ''.join(f'<circle cx="{x}" cy="{y}" r="{r * 2.4}" fill="url(#halo)"/><circle cx="{x}" cy="{y}" r="{r}" fill="#c5f3e2" opacity="0.9"/>' for x, y, r in ((29, 46, 2.4), (37, 37, 1.6), (70, 48, 2), (74, 61, 2.7), (25, 61, 1.8), (62, 36, 1.5), (68, 78, 1.8), (30, 79, 1.5)))
+    skin = surface('mottled', 0.07, 0.09, '#1c2c4c', 0.6, 3) + surface('pores', 0.5, 0.5, '#cfe9ee', 0.18, 8)
+    return halo + feet(50, 13, '#41587e') + lamp(33, 12, 'M42 31Q38 20 33 13') + lamp(67, 12, 'M58 31Q62 20 67 13') \
+        + body('glow', drop, '#8fbfca', '#4f8199', '#33456e', skin + '<ellipse cx="50" cy="84" rx="17" ry="12" fill="#b9d8d2" opacity="0.45"/>' + spots) + face(50, 56, '#3d7f8f', happy) + arms(22, 78, 73, happy, '#5d93a8')
 
 def mushroom(happy):
     stem = 'M31 50Q27 72 27 82Q28 92 50 92Q72 92 73 82Q73 72 69 50Z'
     cap = 'M9 48C8 34 22 25 34 17C43 10 55 9 64 16C76 24 92 33 91 48C90 56 74 53 50 55C26 57 10 56 9 48Z'
-    grain = ''.join(f'<path d="M{x} {y}q4 -3.4 8 0" fill="none" stroke="#7a4a26" stroke-width="1.8" stroke-linecap="round" opacity="0.6"/>' for x, y in ((24, 36), (44, 25), (62, 33), (76, 43), (40, 42), (57, 46)))
-    return feet(50, 12, '#8f6a44') + body('stem', stem, '#fff6e2', '#f3dfbd', '#cfa97a') + arms(29, 71, 74, happy, '#f6e6c8') + leaf(60, 16, 17, 8, 52, '#e39a3c') + leaf(59, 15, 14, 6.5, -4, '#8fbf55') \
-        + body('cap', cap, '#d9a066', '#b0733f', '#74452a', grain) + face(50, 67, '#8a9a34', happy, 9.5)
+    grain = surface('cap', 0.05, 0.11, '#3a2015', 0.85, 4) + surface('crumbs', 0.45, 0.45, '#e6c79a', 0.25, 9)
+    fibres = surface('fibres', 0.4, 0.025, '#6b4c34', 0.55, 6) + '<path d="M26 50Q50 62 74 50V60Q50 68 26 60Z" fill="#4a3226" opacity="0.4"/>'  # the shade of the cap
+    return feet(50, 12, '#74563a') + body('stem', stem, '#efe4cb', '#d6c4a2', '#a0855f', fibres) + arms(29, 71, 76, happy, '#dccbaa') + leaf(60, 16, 16, 7, 52, '#a8743c') + leaf(59, 15, 13, 6, -4, '#7d9450') \
+        + body('cap', cap, '#b98a5c', '#8a5c38', '#573522', grain) + face(50, 68, '#7a6a34', happy, 8.8)
 
 def snow(happy):
-    star = ''.join(f'<g transform="translate(50 17) rotate({k * 60})"><path d="M0 0V-12M0 -7L-3.4 -10.4M0 -7L3.4 -10.4" fill="none" stroke="{colour}" stroke-width="{wide}" stroke-linecap="round"/></g>' for colour, wide in (('#4f7da3', 4.4), ('#aee6ff', 2.4)) for k in range(6))
-    tufts = ''.join(f'<path d="M{x} {y}q3 4 6.5 0" fill="none" stroke="#8fb4d8" stroke-width="1.8" stroke-linecap="round"/>' for x, y in ((25, 46), (68, 46), (72, 62), (22, 62)))
-    scarf = f'<path d="M23 73Q50 86 77 73L78 80Q50 94 22 80Z" fill="#e8743c" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/><path d="M62 82L73 79L76 93L66 95Z" fill="#f08a4c" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>'
-    return feet(50, 14, '#7ea6d0') + star + body('snow', lumpy(50, 60, 31, 29, 11, 0.24, 0.1), '#ffffff', '#e4f1fb', '#9dbde0', tufts) + scarf + face(50, 54, '#4a90d0', happy) + arms(20, 80, 68, happy, '#eef7ff')
+    star = ''.join(f'<g transform="translate(50 17) rotate({k * 60})"><path d="M0 0V-11M0 -6.4L-3.1 -9.6M0 -6.4L3.1 -9.6" fill="none" stroke="{colour}" stroke-width="{wide}" stroke-linecap="round"/></g>' for colour, wide in (('#5f83a4', 3.4), ('#cfe6f1', 1.8)) for k in range(6))
+    cloth = lambda key, d: body(key, d, '#c98a5c', '#a9603c', '#703a2a', surface(key, 0.5, 0.12, '#3c1c18', 0.55, 5))
+    scarf = cloth('scarf', 'M22 73Q50 85 78 73L79 80Q50 93 21 80Z') + cloth('end', 'M62 81L73 78.5L76 94L66 95.5Z')
+    drift = painting('encounter/cloud-wide', -14, 20, 128, 78)
+    return feet(50, 14, '#6f8fae') + star + body('snow', lumpy(50, 60, 31, 29, 11, 0.24, 0.1), '#ffffff', '#e6edf4', '#a9bcd6', drift) + face(50, 54, '#4f7f9f', happy) + scarf + arms(20, 80, 68, happy, '#e3ebf3')
 
 def sand(happy):
     """Round as a small dune, with large ears for hot days and a cactus flower."""
-    ear = lambda way: f'<g transform="translate({50 + way * 17} 40) rotate({way * 26})"><path d="M-9 4Q-12 -20 {way * 3} -31Q12 -18 9 4Z" fill="#e8b765" stroke="{INK}" stroke-width="2.3" stroke-linejoin="round"/><path d="M-4.6 1Q-6 -14 {way * 2} -22Q6 -13 4.6 1Z" fill="#f2a58c"/></g>'
-    dunes = ''.join(f'<path d="{d}" fill="none" stroke="#c98f45" stroke-width="1.8" stroke-linecap="round" opacity="0.75"/>' for d in ('M22 66q5 -3.4 10 0', 'M69 69q5 -3.4 9 0', 'M24 74q4 -2.6 8 0', 'M66 45q4 -2.8 8 0', 'M27 46q4 -2.8 7 0'))
-    petals = ''.join(f'<ellipse cx="50" cy="24" rx="3.4" ry="6.6" fill="#f0609a" stroke="{INK}" stroke-width="1.7" transform="rotate({k * 60} 50 30)"/>' for k in range(6)) + f'<circle cx="50" cy="30" r="3.8" fill="#ffd75a" stroke="{INK}" stroke-width="1.7"/>'
-    return feet(50, 14, '#b9793f') + ear(-1) + ear(1) + body('sand', lumpy(50, 62, 31, 28, 9, 0.12, 0.2), '#ffe6a6', '#f0c26c', '#bd8240', '<ellipse cx="50" cy="85" rx="18" ry="12" fill="#fff3cf" opacity="0.85"/>' + dunes) + petals + face(50, 57, '#c9822a', happy) + arms(21, 79, 72, happy, '#f2c878')
+    ear = lambda way: f'<g transform="translate({50 + way * 17} 40) rotate({way * 26})">' + body(f'ear{way + 1}', f'M-9 4Q-12 -20 {way * 3} -31Q12 -18 9 4Z', '#e0b67c', '#c08f56', '#84592f') + f'<path d="M-4.6 1Q-6 -14 {way * 2} -22Q6 -13 4.6 1Z" fill="#a8674e" opacity="0.75"/></g>'
+    petals = ''.join(f'<ellipse cx="50" cy="24.4" rx="3" ry="6" fill="{'#c4627c' if k % 2 else '#b4546e'}" stroke="#6b2b42" stroke-width="0.9" transform="rotate({k * 60} 50 30)"/>' for k in range(6)) + '<circle cx="50" cy="30" r="3.2" fill="#d9ae52" stroke="#7a5224" stroke-width="0.9"/>'
+    dune = painting('encounter/sand', -20, 14, 140, 84) + surface('grains', 0.7, 0.7, '#7a4a20', 0.35, 2)
+    return feet(50, 14, '#8f6238') + ear(-1) + ear(1) + body('sand', lumpy(50, 62, 31, 28, 9, 0.12, 0.2), '#e8c48a', '#cf9f62', '#8c5f34', dune + '<ellipse cx="50" cy="85" rx="18" ry="11" fill="#f0dcb0" opacity="0.5"/>') + petals + face(50, 57, '#9a6428', happy) + arms(21, 79, 72, happy, '#d3a468')
 
 def guardian(mood):
-    """A boulder with a face, moss on its head, a spiral on its belly that glows once it is awake."""
+    """A mossy rock with a face, a spiral on its belly that glows once it is awake."""
     awake = mood == 'awake'
-    stone = 'M50 10C68 9 80 20 83 38C86 54 87 70 84 82C82 91 70 93 50 93C30 93 18 91 16 82C13 70 14 54 17 38C20 20 32 9 50 10Z'
-    cracks = ''.join(f'<path d="{d}" fill="none" stroke="#6d675c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>' for d in ('M80 46l-7 3l-2 6', 'M20 60l6 2l2 6l5 1', 'M66 88l3 -6l6 -2'))
-    chips = ''.join(f'<ellipse cx="{x}" cy="{y}" rx="{r}" ry="{r * 0.7}" fill="#8d8676" opacity="0.5"/>' for x, y, r in ((28, 78, 2.6), (75, 68, 2.2), (71, 33, 1.8), (24, 44, 1.7)))
-    spiral = 'M50 78Q53 78 53 75Q53 71 49 71Q44 71 44 76Q44 83 51 83Q59 83 59 75Q59 67 50 66'
-    sign = (f'<path d="{spiral}" fill="none" stroke="#a8fff0" stroke-width="6" stroke-linecap="round" opacity="0.5"/>' if awake else '') + f'<path d="{spiral}" fill="none" stroke="{"#2fb3a8" if awake else "#7b7466"}" stroke-width="2.6" stroke-linecap="round"/>'
-    moss = 'M22 27C26 13 38 6 50 7C64 6 76 14 79 28C76 34 72 28 68 30C64 36 60 27 55 28C50 35 45 27 40 29C36 36 31 28 28 31C25 33 22 31 22 27Z'
-    lid = lambda x: f'<path d="M{x - 6} 46Q{x} 51 {x + 6} 46" fill="none" stroke="{INK}" stroke-width="2.6" stroke-linecap="round"/>'
-    looks = {'asleep': lid(38) + lid(62), 'stirring': eyes(38, 45, 0, '#c98a2e', False) + lid(62), 'awake': eyes(50, 45, 12, '#c98a2e', False)}[mood]
-    mouth = f'<path d="M43 56Q50 63.5 57 56" fill="none" stroke="{INK}" stroke-width="2.4" stroke-linecap="round"/>' if awake else f'<path d="M46.5 57Q50 60 53.5 57" fill="none" stroke="{INK}" stroke-width="2.4" stroke-linecap="round"/>'
-    cheeks = ''.join(f'<ellipse cx="{x}" cy="54" rx="4.6" ry="2.6" fill="#e08a78" opacity="0.5"/>' for x in (29, 71))
-    z = lambda x, y, s: f'<path d="M{x} {y}h{s}l{-s} {s}h{s}" fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M{x} {y}h{s}l{-s} {s}h{s}" fill="none" stroke="{INK}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'
-    return body('stone', stone, '#e2dccb', '#b3ab9a', '#7c7568', cracks + chips + sign) + body('cap', moss, '#b9dc78', '#7fb450', '#4a8444') + cheeks + looks + mouth \
-        + arms(18, 82, 66, awake, '#c0b8a6', 8) + (z(84, 17, 7) + z(92, 6, 5) if mood == 'asleep' else '')
+    spiral = 'M50 80Q53 80 53 77Q53 73 49 73Q44 73 44 78Q44 85 51 85Q59 85 59 77Q59 69 50 68'
+    light = '<radialGradient id="light"><stop offset="0" stop-color="#8ff0dc" stop-opacity="0.65"/><stop offset="1" stop-color="#8ff0dc" stop-opacity="0"/></radialGradient><circle cx="51" cy="76" r="17" fill="url(#light)"/>' if awake else ''
+    sign = light + f'<path d="{spiral}" fill="none" stroke="#2c2a2e" stroke-width="3.4" stroke-linecap="round" opacity="0.7"/><path d="{spiral}" fill="none" stroke="{"#a8f7e6" if awake else "#77746f"}" stroke-width="1.8" stroke-linecap="round"/>'
+    smooth = '<radialGradient id="smooth"><stop offset="0.4" stop-color="#b4b1a8" stop-opacity="0.95"/><stop offset="1" stop-color="#b4b1a8" stop-opacity="0"/></radialGradient><ellipse cx="50" cy="49" rx="27" ry="17" fill="url(#smooth)"/>'
+    lid = lambda x: f'<path d="M{x - 5} 46Q{x} 50.4 {x + 5} 46" fill="none" stroke="{INK}" stroke-width="2.1" stroke-linecap="round"/>'
+    looks = {'asleep': lid(39) + lid(61), 'stirring': eyes(39, 45, 0, '#a8762c', False) + lid(61), 'awake': eyes(50, 45, 11, '#a8762c', False)}[mood]
+    mouth = f'<path d="M{"44.500 55.500Q50 61 55.500 55.500" if awake else "46.500 57Q50 59.500 53.500 57"}" fill="none" stroke="{INK}" stroke-width="1.9" stroke-linecap="round"/>'
+    z = lambda x, y, s: f'<path d="M{x} {y}h{s}l{-s} {s}h{s}" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M{x} {y}h{s}l{-s} {s}h{s}" fill="none" stroke="{INK}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+    return painting('encounter/rock', 11, 8, 78, 87) + smooth + sign + looks + mouth + arms(18, 82, 67, awake, '#8d8b87', 8) + (z(84, 17, 7) + z(92, 6, 5) if mood == 'asleep' else '')
 
 def lantern():
     """A star of yellow glass in a bronze frame, on a ring."""
@@ -95,18 +95,15 @@ def lantern():
     return ring + frame + glass + ribs + glint + cap
 
 def shrine():
-    """A small altar: Funkel sits on the slab, the gems are laid into the front by the game (`sockets` in things.js)."""
-    block = lambda x0, y0, x1, y1, r: f'M{x0 + r} {y0}H{x1 - r}Q{x1} {y0} {x1} {y0 + r}V{y1 - r}Q{x1} {y1} {x1 - r} {y1}H{x0 + r}Q{x0} {y1} {x0} {y1 - r}V{y0 + r}Q{x0} {y0} {x0 + r} {y0}Z'
-    crack = lambda d: f'<path d="{d}" fill="none" stroke="#6d675c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>'
-    panel = f'<path d="{block(13, 61, 87, 81, 6)}" fill="#8b8475" opacity="0.55"/><path d="M19 81H81" stroke="#efe9d8" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>'
-    top = 'M14 35Q50 30 86 35L95 43Q50 47 5 43Z'
-    cushion = '<ellipse cx="50" cy="38.5" rx="25" ry="4.6" fill="#ffe9a0" opacity="0.75"/>'
-    moss = lambda d: f'<path d="{d}" fill="#7fb450" stroke="{INK}" stroke-width="1.8" stroke-linejoin="round"/>'
-    return body('base', block(3, 83, 97, 97, 5), '#d8d1bf', '#a59d8c', '#736c5f', crack('M30 84l3 5l-2 6') + crack('M78 97l-3 -6')) \
-        + body('block', block(9, 50, 91, 86, 5), '#e2dccb', '#b8b09f', '#80796b', panel + crack('M88 58l-6 2l-2 -4') + crack('M12 77l4 3')) \
-        + body('slab', 'M5 43Q50 47 95 43V51Q95 55 90 55H10Q5 55 5 51Z', '#ece6d6', '#c2baa9', '#8a8374', crack('M66 46l-3 4l2 5')) \
-        + f'<path d="{top}" fill="#efe9da" stroke="{INK}" stroke-width="2.3" stroke-linejoin="round"/>' + cushion \
-        + moss('M4 43Q8 36 15 35Q21 37 25 41Q26 46 22 47Q20 52 17 48Q14 56 10 50Q5 51 4 43Z') + moss('M97 84Q92 79 86 82Q80 81 78 86Q82 91 85 88Q88 94 92 90Q97 91 97 84Z')
+    """A small altar of painted slabs: Funkel sits on it, the gems are laid into the front by the game (`sockets` in things.js)."""
+    slab = lambda k, x, y, wide, high: painting(f'kit/slab-{k}', x, y, wide, high)
+    dark = '<path d="M12 53H88V59H12ZM10 81H90V85H10Z" fill="#2c2420" opacity="0.4"/>'  # the shade under what stands out
+    panel = '<path d="M17 63Q17 60 20 60H80Q83 60 83 63V77Q83 80 80 80H20Q17 80 17 77Z" fill="#5f584e" opacity="0.55"/><path d="M19 80.500H81" stroke="#e6dfce" stroke-width="1.200" stroke-linecap="round" opacity="0.6"/>'
+    top = body('top', 'M14 34Q50 30 86 34L96 44Q50 48 4 44Z', '#dcd5c4', '#bdb5a3', '#8b8374', surface('top', 0.06, 0.12, '#4a4238', 0.6, 3))
+    cushion = '<ellipse cx="50" cy="38.500" rx="24" ry="4.200" fill="#e6cf8c" opacity="0.6"/>'
+    moss = lambda x, y, wide, turn: painting('encounter/bush', x, y, wide, wide * 0.6, f'transform="rotate({turn} {x + wide / 2} {y + wide * 0.3})"')
+    block = body('block', 'M12 46H88Q91 46 91 50V86H9V50Q9 46 12 46Z', '#d0c8b6', '#aca492', '#7a7265', surface('block', 0.05, 0.08, '#40382e', 0.7, 6) + surface('pits', 0.4, 0.4, '#40382e', 0.3, 2))
+    return block + slab(1, 1, 81, 98, 18) + panel + dark + top + slab(2, 3, 42, 94, 12) + cushion + moss(2, 34, 20, -8) + moss(80, 82, 18, 6)
 
 CREATURES = {'moss': moss, 'glow': glow, 'mushroom': mushroom, 'snow': snow, 'sand': sand}
 

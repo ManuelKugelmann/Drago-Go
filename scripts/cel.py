@@ -3,12 +3,13 @@ left makes them round; the line round a thing is thin and a deep tone of its own
 
 Used by draw-creatures.py and draw-toys.py.
 """
-import math, os, re, subprocess, tempfile
+import base64, math, os, re, subprocess, tempfile
 from pathlib import Path
 import numpy as np
 from PIL import Image
 
 CHROME = os.environ.get('CHROME', 'C:/Program Files/Google/Chrome/Application/chrome.exe')
+PAINTED = Path(__file__).resolve().parent.parent / 'public/art'
 FINE = 3  # how much larger a picture is drawn than it is saved
 INK = '#3a2418'  # eyes, letters, hands of a clock; not for edges
 EDGE = 1.3  # how wide the line round a thing is
@@ -45,6 +46,11 @@ def surface(key, across, down, colour='#2b1a12', strength=0.5, seed=1):
     r, g, b = (int(colour[k:k + 2], 16) / 255 for k in (1, 3, 5))
     return f'''<filter id="{key}-surface" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency="{across} {down}" numOctaves="3" seed="{seed}"/>
         <feColorMatrix values="0 0 0 0 {r:.3f} 0 0 0 0 {g:.3f} 0 0 0 0 {b:.3f} 4 0 0 0 -1.8"/></filter><rect width="100" height="100" filter="url(#{key}-surface)" opacity="{strength}"/>'''
+
+def painting(file, x, y, wide, high, extra=''):
+    """A picture out of public/art as part of a drawing: a whole thing, or what a shape is made of (in the extra of body())."""
+    data = base64.b64encode((PAINTED / f'{file}.webp').read_bytes()).decode()
+    return f'<image href="data:image/webp;base64,{data}" x="{x}" y="{y}" width="{wide}" height="{high}" preserveAspectRatio="none" {extra}/>'
 
 FILLED = re.compile(rf'fill="(#[0-9a-f]{{6}})" stroke="{INK}" stroke-width="([\d.]+)"')
 BAR = re.compile(rf'(<path d="([^"]+)" fill="none" stroke="){INK}(" stroke-width=")[\d.]+("[^>]*/><path d="\2" fill="none" stroke="(#[0-9a-f]{{6}})" stroke-width="([\d.]+)")')
