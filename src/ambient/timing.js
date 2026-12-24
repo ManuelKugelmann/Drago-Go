@@ -62,6 +62,17 @@ export function placesIn({ kind, at, way = [0, 0], size }, [wide, tall], { scale
     });
 }
 
+/** The line with those of its places that lie between left and right, shares of the width; null: none does. */
+export function inSight(one, [left, right]) {
+    const at = one.at.filter(([x]) => x > left && x < right);
+    return at.length ? { ...one, at } : null;
+}
+/** Whether it may begin now: it is not there yet, or has only just come up. In the middle of its time it would pop up. */
+export function comesSoftly(one, time) {
+    const moment = momentOf(one, time);
+    return !moment || moment.show < 0.12;
+}
+
 /** What of a painting is to be seen where it fills a window of width x height ("cover", from its middle): its scale and where its left upper corner lies. */
 export function coverOf([wide, tall], width, height) {
     const scale = Math.max(width / wide, height / tall);

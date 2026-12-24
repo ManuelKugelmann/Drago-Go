@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { AMBIENT } from '../src/data/ambient.js';
-import { CELLS, coverOf, momentOf, placesIn } from '../src/ambient/timing.js';
+import { AMBIENT_GARDEN } from '../src/data/ambientGarden.js';
+import { CELLS, comesSoftly, coverOf, inSight, momentOf, placesIn } from '../src/ambient/timing.js';
 
 const all = Object.entries(AMBIENT).flatMap(([name, things]) => things.map((thing, i) => ({ thing, where: `${name} ${i} ${thing.kind}` })));
 const BEAT = 0.15, times = Array.from({ length: 1200 }, (_, i) => i * BEAT); // three minutes
@@ -71,4 +72,24 @@ test('on every shape of window each painting has something that moves in it', ()
     }
     const place = coverOf([768, 1344], 360, 780);
     assert.deepEqual(placesIn({ kind: 'star', size: 0.05, at: [[0.02, 0.5], [0.5, 0.5]] }, [768, 1344], place, 360, 780), [[0.5, 0.5]]);
+});
+
+test('garden: wherever the child has panned to, something moves within a while, and it never pops up', () => {
+    for (const [time, lines] of Object.entries(AMBIENT_GARDEN)) {
+        assert.ok(lines.length <= 3, time);
+        for (const line of lines) {
+            assert.ok(line.kind in CELLS, line.kind);
+            for (const [x, y] of line.at) assert.ok(x > 0 && x < 1 && y > 0 && y + line.way[1] < 1, time);
+            for (let left = 0; left <= 0.78; left += 0.06) {
+                const here = inSight(line, [left, left + 0.22]); // an upright phone
+                assert.ok(here, `${time} ${line.kind}: nothing at ${left}`);
+                let begins = null;
+                for (let t = 0; t < line.every && begins === null; t += 0.15) if (comesSoftly(here, t)) begins = t;
+                assert.ok(begins !== null, `${time} ${line.kind}`);
+                const moment = momentOf(here, begins);
+                assert.ok(!moment || moment.show < 0.12);
+            }
+        }
+    }
+    assert.equal(inSight(AMBIENT_GARDEN.day[0], [0.041, 0.1]), null);
 });

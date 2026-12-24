@@ -1,9 +1,11 @@
 // "Drachengarten": the child's dragons live in an overgrown garden that is restored step by step with stars. Everything happens in the
 // garden itself: what can be done stands there as a shadow with a sign (offers.js), and a dragon says and asks (guide.js).
 import './garden.css';
+import { hangAmbient } from '../ambient/hang.js';
 import { artPath } from '../art.js';
 import { spentOnBase, validBase } from '../base/rules.js';
 import { growthOf } from '../care/growth.js';
+import { AMBIENT_GARDEN } from '../data/ambientGarden.js';
 import { SCENE, STEPS } from '../data/garden.js';
 import { LIGHTS } from '../data/light.js';
 import { kitMark } from '../kit/kit.js';
@@ -58,7 +60,8 @@ export async function openGarden() {
         const picture = element('div', 'garden-picture'), shining = element('div', 'garden-shining'), things = element('div', 'garden-things');
         let guide = null, offers = new Map(), open = [], choosing = null, here = null; // here: the step whose place the guide stands at
         const land = createStage(() => { if (here) guide.place(); else begin(); showEdges(); }), { stage, viewport, scene } = land;
-        scene.append(picture, shining, things);
+        const air = element('div', 'garden-air');
+        scene.append(picture, shining, things, air);
         const edges = Object.fromEntries(['left', 'right'].map((side) => {
             const edge = button(`garden-edge garden-${side}`, '');
             edge.innerHTML = kitMark('star', '⭐');
@@ -71,6 +74,8 @@ export async function openGarden() {
         screen.append(stage, header);
         if (light !== LIGHTS.day) hangLights(screen, { place: light.place, dragon: light.dragon });
         const stopPlaying = addDragons(land, others, time !== 'night');
+        const sight = () => [viewport.scrollLeft, viewport.scrollLeft + viewport.clientWidth].map((x) => x / scene.clientWidth); // from where to where the garden is seen, in shares
+        const stopAir = hangAmbient(air, AMBIENT_GARDEN[time], { size: [SCENE.width, SCENE.height], sight });
 
         // the wild places are drawn until the painted plants are there
         let wildArt;
@@ -175,6 +180,7 @@ export async function openGarden() {
             land.leave();
             guide.stop();
             stopPlaying();
+            stopAir();
             screen.remove();
             done();
         });

@@ -7,15 +7,18 @@ import { covered } from '../dragons/painted/canvas.js';
 import { LAST_DETAIL, detail, fidelity } from '../fidelity.js';
 import { createLoop } from '../loop.js';
 import { drawKind } from './kinds.js';
-import { BEAT_MS, coverOf, momentOf, placesIn } from './timing.js';
+import { BEAT_MS, comesSoftly, coverOf, inSight, momentOf, placesIn } from './timing.js';
 
 const PAINTED = [768, 1344]; // px, all paintings that have some
 const SHARP = 1.5; // px of a little canvas per px of the page: these things are soft
 const CALM_MS = 2000; // who wants less movement is asked again after so long
 
-/** host: the element with the painting; it has to be a stacking context (isolation: isolate). name: of the painting. -> stop() */
-export function hangAmbient(host, name) {
-    const things = AMBIENT[name];
+/**
+ * host: the element with the painting; it has to be a stacking context (isolation: isolate). name: of the painting, or lines of its own. -> stop()
+ * size: px, only its shape counts. sight(): for a host that is wider than the window: [left, right] of what is to be seen of it now, in shares; only there something new begins.
+ */
+export function hangAmbient(host, name, { size = PAINTED, sight = null } = {}) {
+    const things = typeof name === 'string' ? AMBIENT[name] : name;
     if (!things || detail('scene') >= LAST_DETAIL) return () => {};
     const layer = document.createElement('div');
     layer.setAttribute('aria-hidden', 'true');
@@ -29,10 +32,10 @@ export function hangAmbient(host, name) {
 
     let place = null; // where the painting lies, coverOf()
     const sizes = new ResizeObserver(() => {
-        place = coverOf(PAINTED, layer.clientWidth, layer.clientHeight);
+        place = coverOf(size, layer.clientWidth, layer.clientHeight);
         for (const one of hung) {
-            const at = placesIn(one.thing, PAINTED, place, layer.clientWidth, layer.clientHeight), px = one.thing.size * PAINTED[0] * place.scale;
-            one.here = at.length ? { ...one.thing, at } : null;
+            const at = placesIn(one.thing, size, place, layer.clientWidth, layer.clientHeight), px = one.thing.size * size[0] * place.scale;
+            one.here = at.length && !sight ? { ...one.thing, at } : null;
             one.px = px;
             one.canvas.style.width = one.canvas.style.height = `${px}px`;
             one.canvas.width = one.canvas.height = Math.max(8, Math.round(px * SHARP));
@@ -45,11 +48,12 @@ export function hangAmbient(host, name) {
         if (!place) return CALM_MS;
         const beat = BEAT_MS[fidelity()], still = calm(), time = (Math.floor(now / beat) * beat) / 1000;
         for (const one of hung) {
+            if (sight && !one.shown) { const next = inSight(one.thing, sight()); one.here = next && comesSoftly(next, time) ? next : null; }
             const moment = still || !one.here ? null : momentOf(one.here, time);
             show(one, moment ? Math.round(moment.show * 50) / 50 : 0);
             if (!one.shown) continue;
             if (moment.cell !== one.cell) drawKind(one.canvas, one.thing.kind, one.cell = moment.cell, one.thing.tint);
-            const x = place.left + moment.at[0] * PAINTED[0] * place.scale - one.px / 2, y = place.top + moment.at[1] * PAINTED[1] * place.scale - one.px / 2;
+            const x = place.left + moment.at[0] * size[0] * place.scale - one.px / 2, y = place.top + moment.at[1] * size[1] * place.scale - one.px / 2;
             one.canvas.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${moment.turn.toFixed(2)}rad) scale(${moment.size.toFixed(3)})`;
         }
         return still ? CALM_MS : beat;
