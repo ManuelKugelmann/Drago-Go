@@ -16,6 +16,7 @@ import { shadowSheet } from '../scene3d/shadow.js';
 import { slabMesh, standsAt } from '../scene3d/slab.js';
 import { groundUnder, reachOn } from '../scene3d/under.js';
 import { standApart } from '../scene3d/apart.js';
+import { TURN_SECONDS } from '../dragons/canvas.js';
 import { extentsOf } from '../dragons/extents.js';
 import { createStage } from '../scene3d/stage.js';
 
@@ -44,7 +45,7 @@ const HAZE = { from: -4, most: 0.35 }; // far things are paler
 const REST_MS = 30; // while nothing of the place moves: as long as a dragon that only breathes waits for its next picture, so both wake the screen together
 const turn = () => new Promise((next) => { setTimeout(next, 0); }); // the page gets its turn: the place is built in pieces, none of them long
 const SOONER_MS = 4; // a picture of the screen that comes so little before its time is taken
-const TURNS = { each: 0.35, early: 0.12 }; // seconds a picture on its turn is shown (as long as the dragon needs to change it), and how long before a corner it begins
+const TURNS = { each: TURN_SECONDS, early: 0.12 }; // seconds a picture on its turn is shown (as long as the dragon needs to change it), and how long before a corner it begins
 const STILL_LEAN = 0.002; // of the whole way to one side: less than that cannot be seen
 const RISES = { up: 0.35, down: 0.2 }; // how far the eye goes up and down with the phone's tilt or the mouse, world units, before a painting with depth
 
