@@ -4,6 +4,7 @@ import './book.css';
 import { setArt } from '../art.js';
 import { topScreen } from '../back.js';
 import { BOOK_LANDS, BOOK_TEXT } from '../data/bookLands.js';
+import { asSignpost } from '../signpost.js';
 import { load } from '../storage/storage.js';
 import { element } from './element.js';
 import { landLayout } from './land.js';
@@ -28,6 +29,7 @@ export async function openBook() {
         const back = element('button', 'book-close secondary', 'Zurück'), lands = element('div', 'book-lands'), ways = element('nav', 'book-ways');
         ways.setAttribute('aria-label', BOOK_TEXT.lands);
         screen.append(back, lands, ways);
+        asSignpost(back);
 
         const wrap = (n) => (n + pages.length) % pages.length;
         function drawWays() {

@@ -14,7 +14,7 @@
     animation: book-near 0.35s ease-out;
 }
 @keyframes book-near { from { opacity: 0; } }
-.book-near > .book-close { position: absolute; top: max(8px, env(safe-area-inset-top)); right: 10px; min-height: 48px; margin: 0; padding: 0 18px; font-size: 16px; }
+.book-near > .book-close { position: absolute; top: max(8px, env(safe-area-inset-top)); right: 10px; margin: 0; }
 
 .book-near-dragon { position: relative; width: var(--size); height: var(--size); min-height: 0; padding: 0; border: 0; border-radius: 40%; background: none; animation: book-step 0.4s ease-out; }
 @keyframes book-step { from { transform: scale(0.6) translateY(-20%); } }

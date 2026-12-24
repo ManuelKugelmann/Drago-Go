@@ -10,6 +10,7 @@ import { dragonImage } from '../dragons/canvas.js';
 import { kitMark } from '../kit/kit.js';
 import { daytime } from '../map/life.js';
 import { hangLights } from '../parallax/light.js';
+import { asSignpost } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
 import { earnedStars } from './earn.js';
 import { createGuide } from './guide.js';
@@ -68,6 +69,7 @@ export async function openGarden() {
         const header = element('header', 'garden-header'), title = element('h2', '', 'Drachengarten'), count = element('p', 'garden-stars'), back = button('garden-close secondary', 'Zurück');
         title.id = 'garden-title';
         header.append(title, count, back);
+        asSignpost(back);
         const light = LIGHTS[daytime(new Date().getHours())];
         const picture = element('div', 'garden-picture'), shining = element('div', 'garden-shining');
         let guide = null, offers = new Map(), open = [], choosing = null, here = null; // here: the step whose place the guide stands at

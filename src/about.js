@@ -3,6 +3,7 @@ import { ABOUT, CREDITS } from './data/credits.js';
 import { diaryEntries } from './diary.js';
 import { deviceNote } from './device.js';
 import { runOn, turnPage, wipeToTurn } from './page-turn.js';
+import { asSignpost } from './signpost.js';
 import { speedNote } from './speed.js';
 import { isLasting } from './storage/lasting.js';
 
@@ -101,6 +102,7 @@ export function openAbout() {
         });
         sheet.addEventListener('keydown', (event) => { if (/^Arrow(Left|Right)$/.test(event.key)) turn(event.key === 'ArrowRight'); });
         wipeToTurn(page, (forward) => { if (!String(getSelection())) turn(forward); }); // who marks words with the mouse does not turn the page
+        asSignpost($('.about-close'));
         $('.about-close').addEventListener('click', () => {
             sizes.disconnect();
             sheet.remove();

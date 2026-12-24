@@ -12,6 +12,7 @@ import { dragonImage, mountDragon } from '../dragons/canvas.js';
 import { on } from '../events.js';
 import { starsFor } from '../garden/stars.js';
 import { homeCards } from '../home/view.js';
+import { asSignpost } from '../signpost.js';
 import { sayTo } from '../storage/players.js';
 import { load } from '../storage/storage.js';
 import { lanternSvg } from './lantern.js';
@@ -100,6 +101,7 @@ export function openQuests() {
         title.id = 'quests-title';
         close.type = 'button';
         header.append(title, close);
+        asSignpost(close);
         const sky = element('div', 'quests-sky'), string = element('div', 'quests-string'), camp = element('div', 'quests-camp'), says = element('p', 'quests-says');
         sky.setAttribute('aria-hidden', 'true');
         says.setAttribute('role', 'status');

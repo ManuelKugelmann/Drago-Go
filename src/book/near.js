@@ -9,6 +9,7 @@ import { discoveries, EXPLORE_TEXT } from '../data/explore.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { speak } from '../dragons/speech.js';
 import { kitMark } from '../kit/kit.js';
+import { asSignpost } from '../signpost.js';
 import { element } from './element.js';
 
 const CRYSTALS = 5; // pictures of them
@@ -72,6 +73,7 @@ export function bringNear(screen, entry, crystals, onClose) {
 
     const close = element('button', 'book-close secondary', 'Zurück');
     near.append(bubble, dragon, ground, close);
+    asSignpost(close);
     screen.append(near);
     screen.classList.add('book-one-near');
 

@@ -2,7 +2,7 @@
 import { BOOK_PLACES } from '../data/bookLands.js';
 
 const EDGE = 10, TAG = 26, LANE = 8; // px: free edge, height of a name under its dragon, room between two things
-const SIGN = { width: 176, height: 54 }, WAY_OUT = { width: 124, height: 60 }; // the sign with the name; "Zurück" at the top right
+const SIGN = { width: 176, height: 54 }, WAY_OUT = { width: 52, height: 60 }; // the sign with the name; the signpost that leads back, at the top right
 export const STONE = 48; // the things that lead to the other lands
 const LARGEST = 300; // px, a dragon: its painting has no more to show
 
@@ -25,7 +25,7 @@ function waysOf(count, width, height) {
  */
 export function landLayout({ ground }, count, width, height, aspect = 768 / 1344) {
     const ways = waysOf(count, width, height), wide = width >= height;
-    const narrow = width < SIGN.width + WAY_OUT.width + 3 * EDGE; // no room beside "Zurück": the sign lies below it
+    const narrow = width < SIGN.width + WAY_OUT.width + 3 * EDGE; // no room beside the signpost: the sign lies below it
     const sign = { left: EDGE, top: narrow ? WAY_OUT.height + LANE : EDGE, width: SIGN.width, height: SIGN.height };
     const roof = sign.top + sign.height + LANE, feet = ways[0].y - STONE / 2 - LANE - TAG, room = feet - roof;
     const lift = Math.min(18, room * 0.06), places = BOOK_PLACES[wide ? 'wide' : 'tall'];
