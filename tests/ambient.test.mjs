@@ -36,6 +36,22 @@ test('each of them is seen again and again, and nothing flashes', () => {
     }
 });
 
+test('a drop falls to the end of its way, faster and faster; its ring opens there and fades', () => {
+    const drop = { kind: 'drop', at: [[0.5, 0.2]], way: [0, 0.4], every: 4, takes: 3, size: 0.1 }, moments = [];
+    for (let time = 0; moments.length < 60 && time < 20; time += 0.05) { const now = momentOf(drop, time); if (now && (moments.length || now.at[1] < 0.21)) moments.push(now); }
+    const falling = moments.filter(({ cell }) => cell === 0), rings = moments.filter(({ cell }) => cell === 1), heights = falling.map(({ at }) => at[1]);
+    assert.ok(falling.length > 10 && rings.length > 20);
+    const steps = heights.slice(1).map((y, i) => y - heights[i]);
+    assert.ok(steps.every((step, i) => i === 0 || step > steps[i - 1]) && heights.at(-1) > 0.52);
+    for (const [i, { at, size, show }] of rings.entries()) assert.ok(Math.abs(at[1] - 0.6) < 1e-9 && (!i || (size > rings[i - 1].size && show < rings[i - 1].show)));
+});
+
+test('a spark rises, grows smaller and has gone out before it is at its end', () => {
+    const spark = { kind: 'spark', at: [[0.5, 0.8]], way: [0, -0.5], every: 4, takes: 3, size: 0.03 }, moments = [];
+    for (let time = 0; time < 12; time += 0.05) { const now = momentOf(spark, time); if (now) moments.push(now); else if (moments.length > 40) break; else moments.length = 0; }
+    assert.ok(moments.at(-1).show < 0.05 && moments.at(-1).at[1] < 0.35 && moments.at(-1).size < 0.5);
+});
+
 test('the same second shows the same picture', () => {
     for (const { thing } of all) assert.deepEqual(momentOf(thing, 47.25), momentOf(thing, 47.25));
 });

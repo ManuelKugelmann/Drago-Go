@@ -5,7 +5,7 @@
 export const BEAT_MS = { full: 150, light: 240 };
 
 /** Pictures in which it was drawn (kinds.js). */
-export const CELLS = { lamp: 1, star: 1, firefly: 1, dust: 1, glint: 1, flake: 1, leaf: 6, bird: 4 };
+export const CELLS = { lamp: 1, star: 1, firefly: 1, dust: 1, glint: 1, flake: 1, spark: 1, drop: 2, leaf: 6, bird: 4 };
 
 /** 0..1, always the same for the same two numbers. */
 const chance = (one, two) => { const x = Math.sin(one * 127.1 + two * 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -14,13 +14,22 @@ const arc = (share) => Math.sin(Math.PI * share);
 /** Comes in and goes out in a tenth of its time. */
 const whole = (share) => Math.min(1, share * 10, (1 - share) * 10);
 
-// share: how much of its time is over, 0..1; time: seconds; own: 0..1, another one each time. -> what changes
+const FALLS = 0.3; // of its time a drop falls, then its ring opens
+
+// share: how much of its time is over, 0..1; time: seconds; own: 0..1, another one each time; way: of the line of AMBIENT. -> what changes
 const MOVES = {
     star: (share) => ({ show: 0.75 * arc(share), size: 0.55 + 0.45 * arc(share) }),
     glint: (share) => ({ show: 0.5 * arc(share), size: 0.6 + 0.4 * share }),
     firefly: (share, time, own) => ({ off: [0.02 * Math.sin(time * 1.1 + own * 6), 0.014 * Math.sin(time * 1.7)], show: arc(share) * (0.62 + 0.18 * Math.sin(time * 2.1)) }),
     dust: (share) => ({ show: 0.55 * arc(share) }),
     flake: (share, time, own) => ({ off: [0.012 * Math.sin(time * 1.3 + own * 6), 0], show: 0.9 * whole(share) }),
+    // one spark: soon bright, smaller and smaller, gone before it is at its end
+    spark: (share, time, own) => ({ off: [0.012 * Math.sin(time * 1.9 + own * 6), 0], size: 1 - 0.55 * share, show: Math.min(1, share * 6) * (1 - share) }),
+    // falls faster and faster to the end of its way; there a ring opens on the water
+    drop(share, time, own, way) {
+        const fallen = Math.min(1, share / FALLS) ** 2, ring = (share - FALLS) / (1 - FALLS), off = way.map((far) => far * (fallen - share));
+        return ring < 0 ? { off, size: 0.6, cell: 0, show: Math.min(0.85, share * 6) } : { off, size: 0.3 + 0.7 * Math.sqrt(ring), cell: 1, show: 0.7 * (1 - ring) };
+    },
     leaf: (share, time, own) => ({ off: [0.035 * Math.sin(time * 1.5 + own * 6), 0], turn: 0.5 * Math.cos(time * 1.5 + own * 6), cell: Math.floor(time * 3.4), show: 0.9 * whole(share) }),
     // four beats of the wings, then it glides for as long
     bird: (share, time) => ({ off: [0, 0.006 * Math.sin(time * 1.2)], cell: Math.floor(time * 6.6) % 16 < 8 ? Math.floor(time * 6.6) : 1, show: 0.8 * whole(share) }),
@@ -40,7 +49,7 @@ export function momentOf(one, time) {
     const late = time + every * chance(seed, at.length), round = Math.floor(late / every), share = (late - round * every) / takes;
     if (share >= 1) return null;
     const [x, y] = at[Math.floor(chance(round, seed + 1) * at.length)];
-    const { off = [0, 0], size = 1, turn = 0, cell = 0, show } = MOVES[kind](share, time, chance(round, seed + 2));
+    const { off = [0, 0], size = 1, turn = 0, cell = 0, show } = MOVES[kind](share, time, chance(round, seed + 2), way);
     return { at: [x + way[0] * share + off[0], y + way[1] * share + off[1]], size, turn, cell: cell % CELLS[kind], show };
 }
 
