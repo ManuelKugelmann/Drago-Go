@@ -110,7 +110,7 @@ export async function createWorldStage(canvas, world, arrival) {
     await arrival;
     const picture = pictures.get(ground.art);
     if (!picture) { leave(); return null; }
-    canvas.style.background = ground.shade;
+    canvas.style.background = ground.shade ?? `linear-gradient(rgb(18 11 9 / 0.72) 0 0), url(${artPath(ROCK)}) top / min(100%, 520px)`; // over a cavern is rock
 
     if (deep && fidelity() !== 'light') {
         stage.forms({ sun: FROM_ABOVE, painted: PAINTED_SUN, ...(world.forms ?? FORMS), ...(deep.shaped ? {} : { sheen: 0 }) });
