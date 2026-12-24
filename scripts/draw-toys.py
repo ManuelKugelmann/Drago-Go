@@ -7,6 +7,7 @@
 import math
 from itertools import count
 from pathlib import Path
+from PIL import Image
 from cel import INK, body, leaf, lumpy, painted
 
 ART = Path(__file__).resolve().parent.parent / 'public/art/things'
@@ -164,7 +165,18 @@ PEBBLES = {'pebble': '#ecd2a4', 'pebble-pick': '#ffc23d', 'pebble-good': '#a9d67
 TOYS = [ball, pyramid, compare, lovers, articles, trio, clock, gems, pairs, path, maze, kitchen, nests, bridge, sentence, builder, ride, race, ember, treasure, double]
 SNOW = ['#dcebf8', '#b9e8d2', '#d3c6f6', '#f7c1d8', '#fbcf9b', '#ffd35c']  # one colour for each doubling
 
+def finds():
+    """The toy of the game Steinschatz: two of its own finds (public/art/dig/), the snail of stone before the crystals."""
+    out = Image.new('RGBA', (PX, PX))
+    for name, wide, x, foot in (('crystal', 138, 62, 190), ('ammonite', 122, 0, 194)):
+        one = Image.open(ART.parent / 'dig' / f'find-{name}.webp').convert('RGBA')
+        one = one.crop(one.getbbox())
+        one = one.resize((wide, round(one.height * wide / one.width)), Image.LANCZOS)
+        out.alpha_composite(one, (x, foot - one.height))
+    return out
+
 if __name__ == '__main__':
+    finds().save(ART / 'toy-dig.webp', quality=86, method=6)
     for name, picture in painted([(f'toy-{toy.__name__}', toy()) for toy in TOYS], PX).items():
         out = ART / f'{name}.webp'
         picture.save(out, quality=86, method=6)
