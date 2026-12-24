@@ -4,10 +4,11 @@ import { ROOT, riseAt } from './place.js';
 
 const PALE = [255, 250, 238], LEANS = 0.55; // how far a ray leans towards the tail, times its length
 
-function raysOf(long, { high, apart }) {
-    const rays = [];
+/** room: at even distances along it, how much of its height it can have there (place.js) */
+function raysOf(long, { high, apart, room }) {
+    const rays = [], free = (at) => { const f = at * (room.length - 1), i = Math.min(room.length - 2, Math.floor(f)); return room[i] + (room[i + 1] - room[i]) * (f - i); };
     for (let x = apart * 0.5; x < 0.97 * long; x += apart) {
-        const tall = high * riseAt(Math.min(1, x / long));
+        const tall = high * riseAt(x / long) * free(x / long);
         if (tall > 3) rays.push({ root: [x, ROOT], tip: [x - LEANS * tall, -tall], tall });
     }
     return rays;
@@ -17,14 +18,14 @@ const between = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
 export const FINS = {
     sail(ctx, long, size, { skin, dark, tip, light }, ink) {
-        const rays = raysOf(long, size), first = rays[0], edge = () => { // hollow from ray to ray
+        const rays = raysOf(long, size), first = rays[0], end = Math.min(long - 1, rays.at(-1).root[0] + size.apart * 0.5), edge = () => { // hollow from ray to ray
             ctx.moveTo(first.root[0] - size.apart * 0.9, 2);
             ctx.quadraticCurveTo(first.tip[0] - 2, -1, ...first.tip);
-            rays.slice(1).forEach((ray, k) => { const [x, y] = between(rays[k].tip, ray.tip, 0.55); ctx.quadraticCurveTo(x + 1, y + 0.2 * Math.min(rays[k].tall, ray.tall) + 2, ...ray.tip); });
+            rays.slice(1).forEach((ray, k) => { const [x, y] = between(rays[k].tip, ray.tip, 0.55); ctx.quadraticCurveTo(x + 1, y + 0.55 * Math.min(rays[k].tall, ray.tall), ...ray.tip); });
+            ctx.quadraticCurveTo((rays.at(-1).tip[0] + end) / 2 + 4, rays.at(-1).tip[1] * 0.75, end, ROOT);
         };
         ctx.beginPath();
         edge();
-        ctx.lineTo(rays.at(-1).root[0], ROOT);
         ctx.lineTo(first.root[0] - size.apart, ROOT);
         ctx.closePath();
         const tone = ctx.createLinearGradient(0, 4, 0, -size.high);
