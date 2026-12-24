@@ -348,6 +348,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             stage = null;
             canvas.hidden = true;
             sheet.classList.remove('encounter-deep');
+            live?.set({ shadow: true }); // no ground of the place lies under it any more
             if (!closed) still();
         };
         const deep = createMeetingStage(canvas, { id, frame, light, bare: () => withCamera(), lost: flatNow, growth: dragon.growth ?? 0 });
@@ -359,6 +360,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 canvas.hidden = false;
                 sheet.classList.add('encounter-deep');
                 stage.show(() => holder.querySelector('canvas'), floorOf(holder));
+                live.set({ shadow: false }); // the place lays its shadow on its own ground, where it stays while the dragon hops
                 stage.stand(start.from, start.state.peeps);
             }
             sheet.classList.add('encounter-here');
