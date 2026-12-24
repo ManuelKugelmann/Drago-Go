@@ -9,7 +9,7 @@ import json
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 slim = SourceFileLoader('slim', str(Path(__file__).with_name('slim-fronts.py'))).load_module()
 NAME, CELL = 'zapfenzahn', slim.CELL
@@ -45,8 +45,24 @@ def beard(parts, skull, jaw, size, scale):
     return sheet
 
 
+def lies_free(art):
+    """Asleep on its side one of them stuck out in front of the snout, away from the ground: out of public/art/dragons/zapfenzahn.webp with it."""
+    sheet, fine = Image.open(art / f'{NAME}.webp').convert('RGBA'), 8
+    left, top, right, foot = 400, 836, 444, 856
+    gone = Image.new('L', ((right - left) * fine, (foot - top) * fine))
+    ImageDraw.Draw(gone).polygon([((x - left) * fine, (y - top) * fine) for x, y in ((413, 840.6), (427, 840.4), (443, 848), (443, 855), (404.4, 850), (404.4, 847), (409, 844.4))], fill=255)
+    pixels = np.asarray(sheet).copy()
+    seen = pixels[top:foot, left:right, 3]
+    seen[:] = (seen * (1 - np.asarray(gone.resize((right - left, foot - top), Image.BOX), np.float32) / 255)).round()
+    Image.fromarray(pixels).save(art / f'{NAME}.webp', quality=92, method=6)
+
+
 if __name__ == '__main__':
     notes, art = json.loads(slim.NOTES.read_text()), slim.ART
+    if 'zapfenzahn, asleep' not in notes:  # after cut-dragons.py
+        lies_free(art)
+        slim.NOTES.write_text(json.dumps({**notes, 'zapfenzahn, asleep': 'done'}, indent=1, sort_keys=True) + '\n', newline='\n')
+        notes = json.loads(slim.NOTES.read_text())
     if 'zapfenzahn, icicles' in notes: raise SystemExit('has them already')
     row = slim.data(slim.HEADS)[NAME]
     (left, top, side), skull, (start, end, a, b, c, d, deep) = row['piece'], row['skull'], row['mouth']
