@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { ROOMS, SCENE } from '../src/data/base.js';
 import { baseLayout } from '../src/base/layout.js';
-import { CLOUD_SVG, ISLET_SVG, cloudSpots, cornerPiece, dripSpots, faceSvg, hollowBox, hollowPath, isletSpots, laddersSvg, ledgePlants, MOUTH_PLANTS, topPlants, vineSpots, vineSvg, wallSvg } from '../src/base/scene.js';
+import { CLOUD_SVG, ISLET_SVG, cloudSpots, cornerPiece, dripSpots, faceSvg, hollowBox, hollowPath, isletSpots, laddersSvg, ledgePlants, MOUTH_PLANTS, rockOutline, topPlants, vineSpots, vineSvg, wallSvg } from '../src/base/scene.js';
 import { THINGS, thingSvg } from '../src/base/things.js';
 import { TOY_GAMES } from '../src/base/toys.js';
 import { GAMES } from '../src/games/games.js';
@@ -105,4 +105,13 @@ test('water drips in every open cavern, inside its walls, from ceiling to floor'
         });
         assert.ok(new Set(drips.map((drip) => `${drip.seconds}/${drip.wait}`)).size > 1, 'all drops fall together');
     }
+});
+
+test('the rock stands on the ground, and vines hang from it, never from the sky beside it', () => {
+    const { width } = baseLayout([]), points = [...rockOutline(width).matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [+m[1], +m[2]]);
+    const foot = points.filter(([, y]) => y > SCENE.height).map(([x]) => x);
+    assert.ok(Math.min(...foot) < 20 && Math.max(...foot) > width - 20);
+    const vines = vineSpots(width + 800, 400);
+    assert.ok(vines.length > 0);
+    for (const { x } of vines) assert.ok(x > 400 && x < width + 400, `a vine at ${x}`);
 });

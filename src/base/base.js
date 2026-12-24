@@ -1,4 +1,4 @@
-// The dragons' home: a floating rock with caverns, seen from the side. The child pans through the rooms and taps a
+// The dragons' home: a rock with caverns, seen from the side. The child pans through the rooms and taps a
 // dragon: the camera flies into its cavern's world, and the dragon comes and says what it would like (world/).
 import './base.css';
 import { openBook } from '../book/book.js';
@@ -339,7 +339,7 @@ export async function openBase({ berry = false } = {}) {
                 islet.style.cssText = `left:${(spot.x - spot.size / 2) * unit}px;top:${(spot.y - ISLETS_TOP) * unit}px;width:${spot.size * unit}px`;
                 return islet;
             }));
-            near.replaceChildren(...vineSpots(across(SPEED.vines)).map((spot, index) => {
+            near.replaceChildren(...vineSpots(across(SPEED.vines), Math.max(0, shown - wide) / 2 / unit).map((spot, index) => {
                 const vine = paintedLayer(element('span', 'base-vine'), spot.art, vineSvg(spot.long), image);
                 vine.style.cssText = `left:${spot.x * unit}px;height:${spot.long * unit}px;animation-delay:${-index * 1.3}s`;
                 return vine;

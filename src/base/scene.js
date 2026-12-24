@@ -1,4 +1,4 @@
-// The dragons' home: a floating rock cut open from the side, in layers from far to near. Pure strings and places;
+// The dragons' home: a rock in the meadow, cut open from the side, in layers from far to near. Pure strings and places;
 // base.js puts the painted pictures between them and moves them.
 import { SCENE } from '../data/base.js';
 import { hangingLantern, ladder } from './painted.js';
@@ -41,14 +41,16 @@ export function hollowPath(room) {
 
 /** The outline of the rock as an SVG path, for a scene W units wide. open: without its top, where the grass grows. */
 export function rockOutline(W, open = false) {
-    // the underside hangs down in soft lumps, like a rock that was pulled out of the ground
-    const lumps = Math.max(5, Math.round(W / 62));
-    const under = Array.from({ length: lumps - 1 }, (_, i) => [W - 26 - ((i + 1 + (bump(i + 60) - 0.5) * 0.7) / lumps) * (W - 52), H - 62 + (bump(i * 3 + 40) ** 1.6) * 52]);
-    const right = [[W - 20, 70], [W - 9, 190], [W - 16, 330], [W - 7, 450], [W - 24, H - 84]];
-    const left = [[24, H - 84], [9, 450], [18, 330], [10, 190], [20, 70]];
-    const round = soft([...right, ...under, ...left]);
+    // it stands in the meadow: its foot spreads a little and goes on below the edge of the grass
+    const right = [[W - 20, 70], [W - 9, 190], [W - 18, 330], [W - 13, 450], [W - 16, H - 70], [W - 4, H + 8]];
+    const left = [[4, H + 8], [16, H - 70], [13, 450], [18, 330], [10, 190], [20, 70]];
+    const round = `${soft(right)} L${left[0][0]} ${left[0][1]} ${soft(left)}`;
     return open ? `M${W - 20} 70 ${round}` : `M20 70 Q${W / 2} 30 ${W - 20} 70 ${round} Z`;
 }
+
+// Two caverns of a level that lie far apart: a ledge leads along the rock from one to the other, for whoever walks there.
+const paths = ({ rooms }) => [0, 1].flatMap((level) => rooms.filter((room) => room.level === level).sort((a, b) => a.x - b.x)
+    .flatMap((room, i, row) => { const from = row[i - 1] && row[i - 1].x + row[i - 1].width, wide = room.x - from; return wide > 60 ? [`M${from} ${room.floor + LEDGE} q${round1(wide / 2)} 5 ${round1(wide)} 0`] : []; }));
 
 /** Where the rock is open between caverns: passages on a level and ladder shafts (ladder: true) between the levels, as boxes. */
 export function rockOpenings(layout) {
@@ -104,7 +106,7 @@ export function faceSvg(layout, lights = {}, art = '', turf = []) {
     const tufts = Array.from({ length: Math.round(W / 46) }, (_, i) => `M${26 + i * 46} 52 l5 -14 l4 14 l6 -10 l3 10`).join(' ');
     const waves = Math.round(W / 27), edge = Array.from({ length: waves + 1 }, (_, i) => { const t = i / waves; return [20 + t * (W - 40), 84 - Math.sin(t * Math.PI) * 18 + bump(i + 90) * 13]; }).reverse();
     const lawn = turf.length ? Array.from({ length: Math.ceil((W - 60) / 108) }, (_, i) => { const x = Math.min(4 + i * 108, W - 164), t = (x + 60) / (W - 40); return `<image href="${turf[i % turf.length]}" x="${x}" y="${round1(50 - 80 * t * (1 - t))}" width="160" height="64"/>`; }).join('') : '';
-    const ledges = layout.rooms.map((room) => { const box = hollowBox(room), y = box.y + box.height; return `M${box.x + 7} ${y} q${box.width / 2 - 7} ${3 + bump(room.x) * 3} ${box.width - 14} 0`; }).join(' ');
+    const ledges = layout.rooms.map((room) => { const box = hollowBox(room), y = box.y + box.height; return `M${box.x + 7} ${y} q${box.width / 2 - 7} ${3 + bump(room.x) * 3} ${box.width - 14} 0`; }).concat(paths(layout)).join(' ');
     return sheet(W, `<defs>
             ${art ? rockPattern(art) : ''}
             <filter id="base-soft" filterUnits="userSpaceOnUse" x="-80" y="0" width="${W + 160}" height="${H}"><feGaussianBlur stdDeviation="7"/></filter>
@@ -157,8 +159,8 @@ export const isletSpots = (width) => Array.from({ length: Math.ceil(width / 310)
 /** One of them drawn by code, 120 x 100 units. */
 export const ISLET_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" aria-hidden="true"><path d="M0 24 Q60 8 120 24 L94 58 L70 94 L42 64 Z" fill="#9db0bf"/><path d="M0 24 Q60 8 120 24 Q60 34 0 24 Z" fill="#a9cf9a"/></svg>';
 
-/** The plants of the near layer, hanging from the grass, short enough to leave the signs below free: [{ x, long, art }] in scene units, for a layer `width` wide. */
-export const vineSpots = (width) => Array.from({ length: Math.ceil(width / 330) }, (_, i) => ({ x: 150 + i * 330, long: 40 + ((i * 53) % 3) * 9, art: `base/hang-${1 + ((i * 2) % 5)}` }));
+/** The plants of the near layer, hanging from the grass, short enough to leave the signs below free: [{ x, long, art }] in scene units, for a layer `width` wide. aside: so much sky lies on each side of the rock. */
+export const vineSpots = (width, aside = 0) => Array.from({ length: Math.ceil(width / 330) }, (_, i) => ({ x: 150 + i * 330, long: 40 + ((i * 53) % 3) * 9, art: `base/hang-${1 + ((i * 2) % 5)}` })).filter(({ x }) => !aside || (x > aside + 60 && x < width - aside - 60));
 
 /** One vine drawn by code, 40 units wide and `long` units high, hanging from the middle of its top edge. */
 export function vineSvg(long) {
