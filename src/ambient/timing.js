@@ -42,11 +42,15 @@ function lamp({ at: [place], seed = 0 }, time) {
     return { at: place, turn: 0, cell: 0, show: 0.28 + 0.4 * light, size: 0.92 + 0.12 * light };
 }
 
+const lateOf = ({ every, seed = 0, at }, time) => time + every * chance(seed, at.length);
+/** How many times a line has come by now: another number each time it comes anew. */
+export const roundOf = (one, time) => Math.floor(lateOf(one, time) / one.every);
+
 /** one: a line of AMBIENT; time: seconds. -> { at: [x, y] in shares of the painting, size: times its own, turn: radians, cell, show: 0..1 }, or null: not to be seen now */
 export function momentOf(one, time) {
     if (one.kind === 'lamp') return lamp(one, time);
     const { kind, at, way = [0, 0], every, takes, seed = 0 } = one;
-    const late = time + every * chance(seed, at.length), round = Math.floor(late / every), share = (late - round * every) / takes;
+    const late = lateOf(one, time), round = Math.floor(late / every), share = (late - round * every) / takes;
     if (share >= 1) return null;
     const [x, y] = at[Math.floor(chance(round, seed + 1) * at.length)];
     const { off = [0, 0], size = 1, turn = 0, cell = 0, show } = MOVES[kind](share, time, chance(round, seed + 2), way);
