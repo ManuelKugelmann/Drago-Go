@@ -22,13 +22,14 @@ ART, HERE = Path(__file__).parent.parent / 'public' / 'art', Path(__file__).pare
 # own: what the near things leave open stays the painting's own ('light': and what is behind them takes on its light); below: what lies behind is a valley far below, so much nearer it looks than it is;
 # upright: what is narrower than this share of the width of an upright painting stands upright, all of it at one distance;
 # bare: nothing near is in it, the painting is out/<place>.png; horizon: where the lines of the painting say it is (the model only knows distances up to a constant)
+# clear: nothing near stands on its ground, it came out in shards (heads of flowers without stems);
 # stands: small things stand about on the ground; what is so many times wider than high lies on it, and feet stand on that
 HILL = dict(floor=(0.2, 0.7), below=4)
 PLACES = {
     'forest': dict(floor=(0.42, 0.66)), 'water': dict(floor=(0.4, 0.95), stands=1.8), 'ice': dict(floor=(0.35, 0.65), stands=2.6), 'fire': dict(floor=(0.35, 0.65)),
-    'desert': dict(floor=(0.4, 0.9)), 'mountain': dict(floor=(0.2, 0.8), stands=2.6), 'meadow': dict(floor=(0.3, 0.6), stands=2.6), 'town': dict(floor=(0.2, 0.8)),
+    'desert': dict(floor=(0.4, 0.9)), 'mountain': dict(floor=(0.2, 0.8), stands=2.6, clear=True), 'meadow': dict(floor=(0.3, 0.6), stands=2.6), 'town': dict(floor=(0.2, 0.8)),
     'nests': dict(art='world-nests', floor=(0.42, 0.6), own='light'), 'library': dict(bare=True, floor=(0.35, 0.65), horizon=0.6),
-    **{f'cave-{kind}': dict(art=f'cave-{kind}', floor=(0.42, 0.6), own='light') for kind in ('fire', 'ice', 'water')},
+    **{f'cave-{kind}': dict(art=f'cave-{kind}', floor=(0.42, 0.6), own='light') for kind in ('fire', 'ice', 'water', 'desert', 'mountain', 'forest')},
     'start': dict(art='start', **HILL), 'start-dusk': dict(art='start-dusk', **HILL), 'start-night': dict(art='start-night', **HILL),
 }
 # the same places, wide
@@ -226,6 +227,7 @@ def cut(model, folder, place):
     behind = behind / about.get('below', 1)
     ground = slope * (np.repeat(np.arange(plate.shape[0])[:, None], plate.shape[1], 1) / plate.shape[0] - horizon)
     solid, near = near_things(painting, near, behind, differs, ground, about.get('upright', NARROW))
+    if about.get('clear'): solid = solid * (ground < 0)
     sure = cv2.erode((solid > 0.6).astype(np.uint8), square(3)) > 0
     near = evened(near, sure)
     if about.get('stands'):
@@ -233,8 +235,9 @@ def cut(model, folder, place):
         empty = laid_over(plate, np.asarray(calmed(place, Image.open(bare).convert('RGB').resize(picture.size)), np.float32))
         small, foot, own = standing(plate, empty, ground, about['stands'])
         own &= solid < 0.3  # before it stands something nearer
-        near[own], solid = foot[own], np.maximum(solid, small * (solid < 0.3))
-        sure |= own
+        if not about.get('clear'):
+            near[own], solid = foot[own], np.maximum(solid, small * (solid < 0.3))
+            sure |= own
         away = cv2.GaussianBlur(cv2.dilate(own.astype(np.uint8), square(9)).astype(np.float32), (0, 0), 2)
         plate = plate * (1 - away[..., None]) + toned(empty, plate, away) * away[..., None]
         print(place, 'small things:', cv2.connectedComponents(own.astype(np.uint8))[0] - 1)

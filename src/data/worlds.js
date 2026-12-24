@@ -23,40 +23,39 @@ const FLIGHT = {
 // The cavern of one kind of dragons (KIN in data/base.js). HOLLOWS: the eye of a painting with hollows to lie in at both sides of the way; close up the camera
 // is not far from it, so the dragon stands on the way between them and its friends lie in those farther back.
 const HOLLOWS = [0, 2.6, 4.4];
-const cave = ({ art, deep, horizon, shade, eye = [0, 2.4, 6], ...own }) => ({
+const cave = ({ art, deep, horizon, shade, ...own }) => ({
     light: { full: [1.03, 1.02, 1], asleep: [0.5, 0.58, 0.86] },
-    picture: { art, deep, eye, fov: 58, horizon, sides: [[12, 0], [18, 1], [24, 40]], wall: -34, shade },
+    picture: { art, deep, eye: HOLLOWS, fov: 58, horizon, sides: [[12, 0], [18, 1], [24, 40]], wall: -34, shade },
     frame: { art: 'base/arch', z: 4, width: 11.5, height: 9, y: -0.5 },
-    others: [[-2.6, 0, -8.6], [2.7, 0, -9]],
     flight: FLIGHT,
     ...own,
 });
 
 export const WORLDS = {
     'cave-fire': cave({
-        art: 'cave-fire', deep: 'cave-fire', horizon: 0.461, shade: '#2c2322', eye: HOLLOWS, others: [[-1.82, 0.78, -10], [1.73, 1.02, -9]], light: { full: [1.1, 1.05, 1], asleep: [0.84, 0.7, 0.84] }, // the lava glows by itself
+        art: 'cave-fire', deep: 'cave-fire', horizon: 0.461, shade: '#2c2322', others: [[-1.82, 0.78, -10], [1.73, 1.02, -9]], light: { full: [1.1, 1.05, 1], asleep: [0.84, 0.7, 0.84] }, // the lava glows by itself
         glows: [{ at: [0, 1.6, -12], color: [1, 0.42, 0.1], strength: 1.2, reach: 7 }, { at: [-2.2, 0.6, -4.4], color: [1, 0.32, 0.08], strength: 0.6, reach: 2.4 }, { at: [2.3, 0.6, -4.4], color: [1, 0.32, 0.08], strength: 0.6, reach: 2.4 }],
         things: [byFeet(-0.52, 'encounter/rock-fire', 0.22), byFeet(0.12, 'encounter/rock-fire', 0.16)],
     }),
     'cave-ice': cave({
-        art: 'cave-ice', deep: 'cave-ice', horizon: 0.503, shade: '#a9cfe6', eye: HOLLOWS, others: [[-1.56, 1.36, -10], [1.71, 1.48, -9]], forms: { deep: 0.8, sheen: 0.4, gloss: 9 },
+        art: 'cave-ice', deep: 'cave-ice', horizon: 0.503, shade: '#a9cfe6', others: [[-1.56, 1.36, -10], [1.71, 1.48, -9]], forms: { deep: 0.8, sheen: 0.4, gloss: 9 },
         things: [byFeet(-0.52, 'adventure/snow-rock', 0.24), byFeet(0.12, 'adventure/snow-rock', 0.16)],
     }),
     'cave-water': cave({
-        art: 'cave-water', deep: 'cave-water', horizon: 0.477, shade: '#7f8a72', eye: HOLLOWS, others: [[-1.51, 1.08, -10], [1.62, 1.32, -8]],
+        art: 'cave-water', deep: 'cave-water', horizon: 0.477, shade: '#7f8a72', others: [[-1.51, 1.08, -10], [1.62, 1.32, -8]],
         things: [byFeet(-0.52, 'encounter/grass', 0.3), byFeet(0.12, 'encounter/rock', 0.16)],
     }),
     'cave-desert': cave({
-        art: 'encounter-desert', deep: 'desert', horizon: 0.5, shade: '#d9ab62',
-        things: [{ art: 'encounter/cactus', x: 2.7, z: -7.5, height: 3 }, { art: 'encounter/rock-sand', x: -2.3, z: -6, height: 1.4 }, byFeet(-0.52, 'encounter/rock-sand', 0.16), byFeet(0.12, 'encounter/rock-sand', 0.2)],
+        art: 'cave-desert', deep: 'cave-desert', horizon: 0.509, shade: '#8a6242', others: [[-1.9, 1.1, -10.5], [1.9, 1.15, -10.5]],
+        things: [byFeet(-0.52, 'encounter/rock-sand', 0.16), byFeet(0.12, 'encounter/rock-sand', 0.2)],
     }),
     'cave-forest': cave({
-        art: 'encounter-forest', deep: 'forest', horizon: 0.566, shade: '#4f8a4a',
-        things: [{ art: 'encounter/bush', x: -2.4, z: -6.2, height: 1.4 }, { art: 'garden/plant-3', x: 1.9, z: -4.4, height: 1.1 }, byFeet(-0.52, 'encounter/grass', 0.34), byFeet(0.12, 'encounter/rock', 0.18)],
+        art: 'cave-forest', deep: 'cave-forest', horizon: 0.521, shade: '#5a5f4c', others: [[-1.84, 1.58, -15], [2.57, 1.8, -12.5]],
+        things: [byFeet(-0.52, 'encounter/grass', 0.34), byFeet(0.12, 'encounter/rock', 0.18)],
     }),
     'cave-mountain': cave({
-        art: 'encounter-mountain', deep: 'mountain', horizon: 0.573, shade: '#8d8f8a',
-        things: [{ art: 'encounter/rock', x: -2.4, z: -6.2, height: 1.6 }, { art: 'encounter/bush', x: 2.4, z: -6, height: 1.3 }, byFeet(-0.52, 'encounter/rock', 0.18), byFeet(0.12, 'encounter/grass', 0.3)],
+        art: 'cave-mountain', deep: 'cave-mountain', horizon: 0.505, shade: '#625f6c', others: [[-1.95, 1.61, -12], [1.94, 1.75, -10.3]],
+        things: [byFeet(-0.52, 'encounter/rock', 0.18), byFeet(0.12, 'encounter/grass', 0.3)],
     }),
     nests: {
         picture: { art: 'world-nests', deep: 'nests', eye: HOLLOWS, fov: 58, horizon: 0.51, sides: [[12, 0], [18, 1], [24, 40]], wall: -34, shade: '#5b5f52' },
