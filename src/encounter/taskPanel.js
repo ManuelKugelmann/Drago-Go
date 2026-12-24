@@ -4,6 +4,7 @@ import { questionText } from '../tasks/question.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
 import { asked, closed } from '../storage/learned.js';
 import { kitMark } from '../kit/kit.js';
+import { again as shake, arrive, hop, right as cheer } from '../motion.js';
 
 const MAX_DIGITS = 5;
 let recent = []; // the last few tasks, with any dragon, so the same one does not come twice in a row
@@ -31,14 +32,18 @@ export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
     question.className = 'encounter-question';
     question.setAttribute('role', 'status');
     const $ = (selector) => node.querySelector(selector);
-    let task = null, entry = '', locked = false;
+    let task = null, entry = '', locked = false, solved = false; // solved: the last answer was the right one
 
     function showEntry(right = false) {
         $('.encounter-entry').textContent = entry || ' ';
         $('.encounter-entry').classList.toggle('right', right);
     }
     const choice = (text) => [...$('.encounter-choices').children].find((button) => button.textContent === text);
-    const answer = (input) => { if (!locked && input !== '') onAnswer(check(task, input), input); };
+    const answer = (input) => {
+        if (locked || input === '') return;
+        solved = check(task, input);
+        onAnswer(solved, input);
+    };
 
     function press(key) {
         if (locked || task?.input === 'choice') return;
@@ -67,6 +72,7 @@ export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
             recent = remembered(recent, task);
             entry = '';
             locked = false;
+            solved = false;
             const isChoice = task.input === 'choice';
             question.textContent = questionText(task);
             // big type only for a short sum; a sentence to read is set smaller, a long one smaller still
@@ -82,20 +88,25 @@ export function createTaskPanel({ subject, grade, onAnswer, onClose }) {
                 button.addEventListener('click', () => answer(text));
                 return button;
             }));
+            arrive([...$('.encounter-choices').children]);
             showEntry();
         },
         again(input) {
             const tapped = choice(input);
             if (tapped) tapped.disabled = true; // this one it is not
+            shake(tapped ?? $('.encounter-entry'));
             entry = '';
             showEntry();
         },
-        /** The right answer, where the child looks: the choice lit, or the number in the entry. */
+        /** The right answer, where the child looks: the choice lit, or the number in the entry. The child's own right answer hops with sparks, one that is only shown hops. */
         showRight() {
-            choice(task.answer)?.classList.add('right');
-            if (task.input === 'choice') return;
-            entry = task.answer;
-            showEntry(true);
+            const shown = task.input === 'choice' ? choice(task.answer) : $('.encounter-entry');
+            shown?.classList.add('right');
+            if (task.input !== 'choice') {
+                entry = task.answer;
+                showEntry(true);
+            }
+            if (shown) (solved ? cheer : hop)(shown);
         },
         lock(on) { locked = on; },
         leave() { window.removeEventListener('keydown', typed); },
