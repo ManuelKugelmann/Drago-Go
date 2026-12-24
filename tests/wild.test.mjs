@@ -16,6 +16,7 @@ import { irisesFor } from '../src/dragons/painted/irises/place.js';
 import { finsFor } from '../src/dragons/painted/fins/place.js';
 import { tipsFor } from '../src/dragons/painted/tails/place.js';
 import { EYE_SHAPES } from '../src/data/dragonEyeShapes.js';
+import { SNOUTS } from '../src/data/dragonSnouts.js';
 import { BUILDS, STATURES } from '../src/data/dragonStatures.js';
 import { hornsFor, WINGS } from '../src/data/dragonWears.js';
 import { SPECIES } from '../src/data/dragons.js';
@@ -88,8 +89,8 @@ test('one wild dragon in five has a marking that suits its kind, by a choice of 
         assert.ok(Math.abs(found.length / seeds.length - 0.2) < 0.03, id);
         assert.deepEqual([...new Set(found)].sort(), marksFor(paintingOf(id)).sort(), id);
     }
-    // as they were before there were markings, other heads, statures, eyes, tails and fins, on the cheeks and on the back, claws and light eyes
-    assert.deepEqual(BEFORE.map(([seed, id]) => { const { marks, wingShape, horns, stature, eyes, tail, fins, back, claws, iris, ...rest } = wildLook(seed, id) ?? {}; return horns === 'big' ? { ...rest, horns } : rest; }), BEFORE.map(([, , look]) => look));
+    // as they were before there were markings, other heads, statures, eyes, tails and fins, on the cheeks and on the back, claws, light eyes and muzzles
+    assert.deepEqual(BEFORE.map(([seed, id]) => { const { marks, wingShape, horns, stature, eyes, tail, fins, back, claws, iris, snout, ...rest } = wildLook(seed, id) ?? {}; return horns === 'big' ? { ...rest, horns } : rest; }), BEFORE.map(([, , look]) => look));
 });
 
 test('most of those without a set of horns have the head their kind starts from, but long painted horns stay', () => {
@@ -135,6 +136,19 @@ test('two in ten have light eyes, all colours as often', () => {
         assert.ok(Math.abs(all.length / seeds.length - 0.2) < 0.03, id);
         for (const name of names) assert.ok(Math.abs(all.filter((one) => one === name).length / all.length - 1 / names.length) < 0.1, `${id} ${name}`);
     }
+});
+
+test('nearly every second one has another muzzle, each as often, but none whose own is drawn longer', () => {
+    for (const { id } of SPECIES) {
+        const looks = seeds.map((seed) => wildLook(seed, id)).filter((look) => look?.shape !== 'snouty'), all = looks.map((look) => look?.snout).filter(Boolean);
+        assert.ok(Math.abs(all.length / looks.length - 0.45) < 0.04, id);
+        for (const name of Object.keys(SNOUTS)) assert.ok(Math.abs(all.filter((one) => one === name).length / all.length - 1 / Object.keys(SNOUTS).length) < 0.05, `${id} ${name}`);
+        assert.ok(seeds.every((seed) => { const look = wildLook(seed, id); return !(look?.shape === 'snouty' && look.snout); }), id);
+    }
+});
+
+test('no curled horns beside round cheeks', () => {
+    for (const { id } of SPECIES) assert.ok(seeds.every((seed) => { const look = wildLook(seed, id); return !(look?.shape === 'roundCheeked' && look.horns === 'ram'); }), id);
 });
 
 test('three in ten have a fin along the back, of the water dragons more and mostly a sail', () => {
