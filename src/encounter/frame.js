@@ -38,12 +38,19 @@ export const seenBy = ({ window }) => 2 * Math.max(-window.left, window.right);
 // how answers.css lays the answers beside the dragon in a wide window: px wide at most, share of the window, px to its edge; roomy from this height on
 const BESIDE = { from: 560, roomy: { width: 400, share: 0.4, edge: 24 }, low: { width: 420, share: 0.46, edge: 0 } };
 
-/** The most a window of this size will see of the place, with the answers beside the dragon or without: so the painting is hung once for both. */
-export function widestSeen({ width, height, top = TOP }) {
-    const plain = seenBy(frameFor({ width, height, top }));
-    if (!isWide(width, height)) return plain;
-    const { width: most, share, edge } = height >= BESIDE.from ? BESIDE.roomy : BESIDE.low;
-    return Math.max(plain, seenBy(frameFor({ width, height, top, panel: { width: Math.min(most, width * share) + edge, height }, speech: SPEECH_SHORT })));
+/**
+ * The most a window of this size will see of the place, with the answers or without, so that the painting is hung once for both:
+ * -> { wide: in the plane of the dragon, across: the window itself, bottom: its lower edge }, world units. Held upright the answers lie
+ * below and the dragon's feet sink behind them: there the window reaches as far down as the place goes.
+ */
+export function mostSeen({ width, height, top = TOP }) {
+    const frames = [frameFor({ width, height, top })], wide = isWide(width, height);
+    if (wide) {
+        const { width: most, share, edge } = height >= BESIDE.from ? BESIDE.roomy : BESIDE.low;
+        frames.push(frameFor({ width, height, top, panel: { width: Math.min(most, width * share) + edge, height }, speech: SPEECH_SHORT }));
+    }
+    const most = (of) => Math.max(...frames.map(of));
+    return { wide: most(seenBy), across: most(({ window }) => window.right - window.left), bottom: wide ? -most(({ window }) => -window.bottom) : -Infinity };
 }
 
 const PAINTING = 768 / 1344; // width by height of the painted places

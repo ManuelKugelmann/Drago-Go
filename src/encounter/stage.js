@@ -22,7 +22,7 @@ import { createStage } from '../scene3d/stage.js';
 import { shownMesh } from '../space/shown.js';
 import { box, posed } from '../space/solids.js';
 import { loadBackdrop } from './backdrop.js';
-import { TALL, betweenFrames, seenBy, widestSeen } from './frame.js';
+import { TALL, betweenFrames, mostSeen, seenBy } from './frame.js';
 import { calm } from '../calm.js';
 import { createLean } from './lean.js';
 import { facingOn } from '../scene3d/facing.js';
@@ -46,13 +46,12 @@ const SOONER_MS = 4; // a picture of the screen that comes so little before its 
 const STILL_LEAN = 0.002; // of the whole way to one side: less than that cannot be seen
 
 const loadPicture = (name) => unpacked(artPath(name)).catch(() => null);
-// What the painting has to cover (backdrop.js): the widest this window will see, with the answers beside the dragon too, so that the
-// painting is hung once; how far the eye would like to lean; the window's lower edge.
-const seesIn = ({ unit, window }) => ({
-    wide: Math.max(seenBy({ window }), widestSeen({ width: (window.right - window.left) * unit, height: (window.top - window.bottom) * unit })),
-    lean: STAGE.lean.deep * Math.min(WIDEST, window.right - window.left),
-    bottom: window.bottom,
-});
+// What the painting has to cover (backdrop.js): the most this window will see, with the answers too, so that the painting is hung
+// once. across: the width of the window that the eye's lean goes by.
+const seesIn = ({ unit, window }) => {
+    const most = mostSeen({ width: (window.right - window.left) * unit, height: (window.top - window.bottom) * unit });
+    return { wide: Math.max(seenBy({ window }), most.wide), across: Math.min(WIDEST, Math.max(window.right - window.left, most.across)), bottom: Math.min(window.bottom, most.bottom) };
+};
 const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide / tall; };
 
 /**
@@ -214,7 +213,8 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
         fit(next) {
             change = { from: shown, to: next, since: null };
             const wider = backdrop.widen(seesIn(next));
-            if (wider) { ({ wide, things, floor, lean: leanMost } = wider); ground = groundOf(floor); spots.far = farSpot(); }
+            if (wider) leanMost = wider.lean;
+            if (wider?.things) { ({ wide, things, floor } = wider); ground = groundOf(floor); spots.far = farSpot(); }
             placeCards(next.window);
         },
         /**

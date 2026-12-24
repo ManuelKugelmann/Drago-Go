@@ -28,15 +28,15 @@ test('the ground under a point: level, sloping, and none where a wall or a pit i
     assert.ok(Math.abs(groundUnder([...flat(0, [-4, 4, -6, 2]), ...flat(0.5, [-1, 1, -1, 1])], AREA).heightAt(0, 0) - 0.5) < 1e-6);
 });
 
-// The paintings of the meeting places as the stage hangs them (TALLEST, SPARE, BELOW of encounter/backdrop.js; GROUND, LEVEL of
+// The paintings of the meeting places as the stage hangs them (TALLEST, BELOW of encounter/backdrop.js; GROUND, LEVEL of
 // encounter/stage.js), at their least size and at their largest.
-const TALLEST = 6.6, SPARE = 0.25, BELOW = 0.2, GROUND = { left: -8, right: 8, near: 4, far: -13 }, LEVEL = 0.15;
+const TALLEST = 6.6, BELOW = 0.2, GROUND = { left: -8, right: 8, near: 4, far: -13 }, LEVEL = 0.15;
 // largest: as large as it ever hangs to cover a wide window (encounter/cover.js), instead of its least size
 function groundOf(name, largest = false) {
     const raw = JSON.parse(readFileSync(new URL(`../public/art/deep/${name}.json`, import.meta.url), 'utf8')), numbers = { ...raw, aspect: raw.columns / raw.rows };
     const hang = (least) => hangRelief(numbers, { eye: STAGE.eye, top: STAGE.tallest, bottom: STAGE.lowest, aspect: numbers.aspect, least }), least = hang(TALLEST);
     const hung = largest ? hang(least.high * least.low) : least;
-    return groundUnder(reliefMesh(numbers, unpackLayer(numbers.behind), hung, STAGE.eye, { sides: largest ? 0 : SPARE, below: BELOW }).positions, GROUND);
+    return groundUnder(reliefMesh(numbers, unpackLayer(numbers.behind), hung, STAGE.eye, { sides: 0, below: BELOW }).positions, GROUND);
 }
 
 // These are hung level: their painted ground does not lie in the plane where the dragon meets the child, so there it still floats.
