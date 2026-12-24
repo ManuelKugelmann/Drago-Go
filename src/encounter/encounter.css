@@ -45,22 +45,33 @@
 .encounter .encounter-tap { position: absolute; min-width: 48px; min-height: 48px; padding: 0; border: 0; border-radius: 40%; background: none; }
 .encounter-moving .encounter-tap { pointer-events: none; }
 
-/* A soft dark veil under the name: it stands there also over a bright sky. */
+/* The dragon's name hangs on the wooden sign (.hanging-sign in style.css), as every screen's name does; what it is and likes is on a small board under it. */
 .encounter-top {
     position: absolute;
     inset: 0 0 auto;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 8px;
-    padding: max(8px, env(safe-area-inset-top)) 10px 22px 14px; /* dark as far as the words reach, also on snow */
-    background: linear-gradient(rgb(13 40 51 / 0.72), rgb(13 40 51 / 0.55) 60%, rgb(13 40 51 / 0));
+    padding: 0 10px 16px 14px; /* below: VEIL in encounter.js, a bubble may lie on that much */
     pointer-events: none;
 }
-.encounter-top button { pointer-events: auto; flex: none; min-height: 48px; }
-.encounter-who { flex: 1; min-width: 0; text-shadow: 0 1px 2px rgb(0 0 0 / 0.9), 0 0 10px rgb(0 0 0 / 0.65); }
-.encounter-who > * { margin: 0; }
-.encounter h2 { font-size: clamp(20px, 6vw, 28px); line-height: 1.15; }
-.encounter-category { color: #e3eef0; font-size: 14px; font-weight: 600; }
+.encounter-top button { pointer-events: auto; flex: none; min-height: 48px; margin-top: max(8px, env(safe-area-inset-top)); }
+.encounter-who { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; margin-right: auto; }
+.encounter h2 { --nails: clamp(12px, 5vw, 26px); max-width: 100%; font-size: clamp(16px, 5vw, 20px); }
+.encounter-category { /* the board of the signs at home and on the island; it may reach under the buttons beside the sign */
+    width: max-content;
+    margin: -3px 0 0 8px;
+    padding: 2px 8px 3px;
+    border: var(--line) solid var(--edge);
+    border-image: url(/art/kit/board.webp) 60 fill / 11px / 1px;
+    border-radius: 7px;
+    background: #e9c08a padding-box;
+    color: #3a2418;
+    font-size: clamp(11px, 3.5vw, 13px);
+    font-weight: 700;
+    line-height: 14px;
+    white-space: nowrap;
+}
 /* the camera picture as the place: the camera itself is the switch, beside the way out; a warm light lies round it while it is on */
 button.encounter-camera { width: 48px; padding: 0; border: 0; border-image: none; border-radius: 0; background: none; box-shadow: none; font-size: 36px; line-height: 1; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.45)); }
 button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe08a) drop-shadow(0 0 7px #ffc94d); }
@@ -94,7 +105,8 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
     .encounter-question.long { font-size: 30px; }
     .encounter-question.wordy { font-size: 26px; }
     .encounter-stars { font-size: 30px; }
-    .encounter-category { font-size: 18px; }
+    .encounter h2 { font-size: 24px; }
+    .encounter-category { font-size: 16px; line-height: 18px; }
 }
 
 /* a small phone with large writing: the dragon needs the height more than its category does */

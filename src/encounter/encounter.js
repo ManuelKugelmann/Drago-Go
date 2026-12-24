@@ -81,7 +81,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             <button type="button" class="encounter-tap"></button>
             <div class="encounter-top">
                 <div class="encounter-who">
-                    <h2></h2>
+                    <h2 class="hanging-sign"></h2>
                     <p class="encounter-category"></p>
                 </div>
                 <button type="button" class="encounter-camera secondary" aria-pressed="false" aria-label="Kamera als Hintergrund" hidden>${kitMark('camera', '📷')}</button>
