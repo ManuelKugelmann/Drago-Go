@@ -699,7 +699,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         // On a phone that cannot keep up, show a little less rather than stutter; one that was slow last time begins with less.
         const showLess = (level) => {
             const step = STEPS[level];
-            if (!step.life) life.stop();
+            if (!step.life) life.rest();
             calm = !step.strolls; // no new animated loops
             view.ease(step);
             return level;

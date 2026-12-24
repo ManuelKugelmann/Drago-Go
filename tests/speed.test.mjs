@@ -36,6 +36,6 @@ test('a line per screen that was seen long enough, in the order of the list', ()
 
 test('a line tells the step of detail its screen is at; the places in depth share theirs', () => {
     const lines = speedLines({ map: row(...many(100, 33.3)), meet: row(...many(100, 16.7)), ride: row(...many(100, 16.7)) }, (part) => ({ map: 1, scene: 3 })[part] ?? 0);
-    assert.deepEqual(lines.map((line) => line.match(/Sparstufe \d$/)?.[0]), ['Sparstufe 1', 'Sparstufe 3', undefined]);
+    assert.deepEqual(lines.map((line) => line.match(/Sparstufe \d$/)?.[0]), ['Sparstufe 1', 'Sparstufe 3', 'Sparstufe 0']);
     assert.deepEqual(Object.keys(SCREENS).map(partOf), ['map', 'scene', 'scene', 'ride', 'race', 'ember', 'builder', 'scene']);
 });

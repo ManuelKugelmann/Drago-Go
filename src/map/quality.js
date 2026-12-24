@@ -3,7 +3,7 @@
 
 /**
  * ratio: pixels per CSS px at most; bodies: so far from the eye the trees have a body, metres (0: they are pictures); plants: how many of them are drawn;
- * relief: brush strokes stand out, walls show their age and houses have grass at their feet; life: birds and butterflies; far: woods and villages behind the land;
+ * relief: brush strokes stand out, walls show their age and houses have grass at their feet; life: birds and butterflies (rain and snow fall at every step); far: woods and villages behind the land;
  * strolls: dragons walk about and get new pictures while one looks.
  */
 export const STEPS = [

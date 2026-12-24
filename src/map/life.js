@@ -15,21 +15,22 @@ export function daytime(hour) {
 }
 
 /**
- * Starts the life layer inside container (the map screen). -> { weather(how it looks, weather.js), stop() }
- * With "reduce motion" set, nothing moves; the light of the time of day is told in any case, also after stop().
+ * Starts the life layer inside container (the map screen). -> { weather(how it looks, weather.js), rest() }
+ * rest(): a slow phone, no birds and butterflies any more; rain and snow still fall. With "reduce motion" set, nothing moves; the light of the time of
+ * day is told in any case.
  */
 export function startLife(container) {
     let time = null;
     const tellTime = () => { container.dataset.daytime = time = daytime(new Date().getHours()); }; // it gets dark while the child is out
     tellTime();
     setInterval(tellTime, 60_000);
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return { weather() {}, stop() {} };
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return { weather() {}, rest() {} };
 
     const canvas = document.createElement('canvas');
     canvas.className = 'map-life';
     container.append(canvas);
     const ctx = canvas.getContext('2d');
-    let width = 0, height = 0, frame = 0, last = 0, sky = FAIR;
+    let width = 0, height = 0, frame = 0, last = 0, sky = FAIR, resting = false;
 
     const flutter = Array.from({ length: time === 'day' ? 7 : 12 }, () => ({
         x: Math.random(), y: Math.random(), phase: Math.random() * TAU, speed: between(0.5, 1.1), hue: Math.floor(between(0, 4))
@@ -104,7 +105,10 @@ export function startLife(container) {
         }
     }
 
+    const empty = () => resting && !sky.rain && !sky.snow;
+
     function tick(ms) {
+        if (empty()) return run();
         frame = requestAnimationFrame(tick);
         if (topScreenLately()) return; // a screen lies over the map: nobody sees the sky
         const now = ms / 1000;
@@ -112,33 +116,28 @@ export function startLife(container) {
         last = now;
         ctx.clearRect(0, 0, width, height);
         // in the wet and the cold they sit in the bushes
-        if (!sky.rain && !sky.snow && sky.white < 0.5 && sky.fog < 0.5) drawFlutter(dt, now);
-        drawFlock(dt, now);
+        if (!resting && !sky.rain && !sky.snow && sky.white < 0.5 && sky.fog < 0.5) drawFlutter(dt, now);
+        if (!resting) drawFlock(dt, now);
         drawDownpour(ctx, sky, now, width, height);
     }
 
     function run() {
-        if (!document.hidden && !frame) frame = requestAnimationFrame(tick);
-        if (document.hidden && frame) {
+        const still = document.hidden || empty();
+        canvas.hidden = empty();
+        if (!still && !frame) frame = requestAnimationFrame(tick);
+        if (still && frame) {
             cancelAnimationFrame(frame);
             frame = 0;
         }
     }
 
-    const resizer = new ResizeObserver(resize);
-    resizer.observe(container);
+    new ResizeObserver(resize).observe(container);
     document.addEventListener('visibilitychange', run);
     resize();
     run();
 
     return {
-        weather(next) { sky = next; },
-        stop() {
-            if (frame) cancelAnimationFrame(frame);
-            frame = 0;
-            resizer.disconnect();
-            document.removeEventListener('visibilitychange', run);
-            canvas.remove();
-        }
+        weather(next) { sky = next; run(); },
+        rest() { resting = true; run(); }
     };
 }

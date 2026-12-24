@@ -50,6 +50,6 @@ export function kept(stored, build) {
 export function speedLines(rows, stepOf = () => 0) {
     return Object.entries(SCREENS).filter(([name]) => rows[name]?.pictures >= ENOUGH).map(([name, words]) => {
         const row = rows[name], late = ((100 * row.late) / row.pictures).toFixed(1).replace('.', ',');
-        return `${words}: ${Math.round(1000 / Math.max(1, middle(row)))} Bilder in der Sekunde, ${late} % ruckeln, längste Pause ${row.longest} ms (${Math.round(row.ms / 1000)} s)${stepOf(partOf(name)) ? `, Sparstufe ${stepOf(partOf(name))}` : ''}`;
+        return `${words}: ${Math.round(1000 / Math.max(1, middle(row)))} Bilder in der Sekunde, ${late} % ruckeln, längste Pause ${row.longest} ms (${Math.round(row.ms / 1000)} s), Sparstufe ${stepOf(partOf(name))}`;
     });
 }
