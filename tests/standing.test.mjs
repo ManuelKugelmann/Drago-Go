@@ -28,13 +28,15 @@ test('the ground under a point: level, sloping, and none where a wall or a pit i
     assert.ok(Math.abs(groundUnder([...flat(0, [-4, 4, -6, 2]), ...flat(0.5, [-1, 1, -1, 1])], AREA).heightAt(0, 0) - 0.5) < 1e-6);
 });
 
-// The paintings of the meeting places as the stage hangs them (TALLEST, SPARE, BELOW of encounter/backdrop.js; GROUND, LEVEL of
-// encounter/stage.js): a window of another shape only adds net past the painting's edges.
-const TALLEST = 6.6, SPARE = 0.25, BELOW = 0.2, GROUND = { left: -8, right: 8, near: 4, far: -13 }, LEVEL = 0.15;
-function groundOf(name) {
+// The paintings of the meeting places as the stage hangs them (TALLEST, BELOW of encounter/backdrop.js; GROUND, LEVEL of
+// encounter/stage.js), at their least size and at their largest.
+const TALLEST = 6.6, BELOW = 0.2, GROUND = { left: -8, right: 8, near: 4, far: -13 }, LEVEL = 0.15;
+// largest: as large as it ever hangs to cover a wide window (encounter/cover.js), instead of its least size
+function groundOf(name, largest = false) {
     const raw = JSON.parse(readFileSync(new URL(`../public/art/deep/${name}.json`, import.meta.url), 'utf8')), numbers = { ...raw, aspect: raw.columns / raw.rows };
-    const hung = hangRelief(numbers, { eye: STAGE.eye, top: STAGE.tallest, bottom: STAGE.lowest, aspect: numbers.aspect, least: TALLEST });
-    return groundUnder(reliefMesh(numbers, unpackLayer(numbers.behind), hung, STAGE.eye, { sides: SPARE, below: BELOW }).positions, GROUND);
+    const hang = (least) => hangRelief(numbers, { eye: STAGE.eye, top: STAGE.tallest, bottom: STAGE.lowest, aspect: numbers.aspect, least }), least = hang(TALLEST);
+    const hung = largest ? hang(least.high * least.low) : least;
+    return groundUnder(reliefMesh(numbers, unpackLayer(numbers.behind), hung, STAGE.eye, { sides: 0, below: BELOW }).positions, GROUND);
 }
 
 // These are hung level: their painted ground does not lie in the plane where the dragon meets the child, so there it still floats.
@@ -44,9 +46,9 @@ const STEP = 0.1, RISE = 0.2; // how fine a way is walked, and how much the grou
 
 test('in every meeting place the dragon has ground under its feet on all its ways, and no ledge in them', () => {
     let walked = 0;
-    for (const [id, place] of Object.entries(PLACES)) for (const name of place.wide ? [id, `${id}-wide`] : [id]) {
+    for (const [id, place] of Object.entries(PLACES)) for (const name of place.wide ? [id, `${id}-wide`] : [id]) for (const largest of [false, true]) {
         if (!existsSync(new URL(`../public/art/deep/${name}.json`, import.meta.url))) continue; // no painting with depth: its floor is level
-        const ground = groundOf(name);
+        const ground = groundOf(name, largest);
         if (Math.abs(ground.heightAt(0, 0) ?? 1) > LEVEL) { assert.ok(TILTED.includes(name), `${name}: its painted ground lies ${ground.heightAt(0, 0)?.toFixed(2)} from where the dragon meets the child`); continue; }
         const front = [0, 0, 0], far = reachOn(ground, front, STAGE.far);
         assert.ok(far[2] < -4, `${name}: it can run off only to ${far[2].toFixed(1)}`);
@@ -68,5 +70,5 @@ test('in every meeting place the dragon has ground under its feet on all its way
             walked++;
         }
     }
-    assert.ok(walked > 80, `only ${walked} ways were walked`);
+    assert.ok(walked > 160, `only ${walked} ways were walked`);
 });

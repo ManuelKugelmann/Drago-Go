@@ -4,38 +4,63 @@ import { artPath } from '../art.js';
 import { PLACES, STAGE } from '../data/meetings.js';
 import { bodyNumbers, bodyPictures, hangBody, letBodyGo } from '../scene3d/body.js';
 import { windowCamera } from '../scene3d/maths.js';
-import { hangRelief } from '../scene3d/relief.js';
+import { edgeShifts, hangRelief, unpackLayer } from '../scene3d/relief.js';
+import { coverWith, shiftAtEdge } from './cover.js';
 import { aroundOf } from '../scene3d/around.js';
 import { letGo, pointsOf, sizeOf, unpacked } from '../unpacked.js';
 
 const SMALL = [24, 42]; // points of the painting that are enough to know its colours
 const FLOOR_WIDE = 40; // how far floor and wall go to each side, world units
-const MIRRORED = 1.3; // the window may be so much wider than the painting; a wider one would show the mirror image beside it
+
 const TALLEST = 6.6; // the painting is at least so high in the plane of the dragon: beside a small one a tree stays a tree
 
 const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide / tall; };
 
-async function loadBody(id, seen, relit) {
-    for (const name of PLACES[id]?.wide ? [id, `${id}-wide`] : [id]) { // the painting for a window held upright, and the one for tablets and desktops
-        const numbers = await bodyNumbers(name), hung = numbers && hangRelief(numbers, { eye: STAGE.eye, top: STAGE.tallest, bottom: STAGE.lowest, aspect: numbers.aspect, least: TALLEST });
-        if (!hung || seen > hung.wide * MIRRORED) continue;
-        const pictures = await bodyPictures(name, relit);
-        if (pictures) return { numbers, pictures, hung };
+const hungAt = (numbers, least) => hangRelief(numbers, { eye: STAGE.eye, top: STAGE.tallest, bottom: STAGE.lowest, aspect: numbers.aspect, least });
+const leanOf = (sees, deep) => (deep ? STAGE.lean.deep : STAGE.lean.flat) * sees.across; // how far the eye would like to go to a side
+const covered = (known, sees) => coverWith(known.map(({ least, edges }) => ({ ...least, shift: shiftAtEdge(edges, STAGE.eye, sees.bottom, STAGE.lowest) })), sees.wide, leanOf(sees, true));
+
+// The painting for a window held upright and the one for tablets and desktops: the one that covers what the window sees (cover.js).
+async function loadBody(id, sees, relit) {
+    const names = PLACES[id]?.wide ? [id, `${id}-wide`] : [id];
+    const known = (await Promise.all(names.map(async (name) => {
+        const numbers = await bodyNumbers(name), least = numbers && hungAt(numbers, TALLEST);
+        return numbers && { name, numbers, least, edges: edgeShifts(numbers, unpackLayer(numbers.behind), least, STAGE.eye) };
+    }))).filter(Boolean);
+    if (!known.length) return null;
+    const best = known[covered(known, sees).index];
+    for (const one of [best, ...known.filter((other) => other !== best)]) {
+        const pictures = await bodyPictures(one.name, relit);
+        if (pictures) return { ...one, pictures };
     }
     return null;
 }
 
 const BELOW = 0.2; // of its height
-const SPARE = 0.25; // of the painting's width, past each edge of the window: the eye moves, and what is far moves with it
-function hangDeep(stage, { numbers, pictures, hung }, lamps, seen) {
+const SPARE = 0.25; // of the painting's width, past each edge of a window that is wider than the largest hang of the painting
+// It hangs as large as the window needs. Only a window that even that does not cover sees the painting go on mirrored beside its edge.
+// -> { grows, sides: net past each edge, of its width, lean: how far the eye may go }
+function deepFit({ least, edges }, sees) {
+    const { grows, covers, lean } = covered([{ least, edges }], sees);
+    return { grows, sides: covers ? 0 : (sees.wide / (least.wide * grows) - 1) / 2 + SPARE, lean: covers ? lean : leanOf(sees, true) };
+}
+function hangDeep(stage, { numbers, pictures, least }, lamps, { grows, sides, lean }) {
+    const hung = grows > 1 ? hungAt(numbers, least.high * grows) : least;
     let floor = null;
-    const things = hangBody(stage, numbers, pictures, { hung, eye: STAGE.eye, sides: Math.max(0, seen / hung.wide - 1) / 2 + SPARE, below: BELOW, lamps, front: true, under: (positions) => { floor = positions; } });
-    return { wide: hung.wide, things, floor };
+    const things = hangBody(stage, numbers, pictures, { hung, eye: STAGE.eye, sides, below: BELOW, lamps, front: true, under: (positions) => { floor = positions; } });
+    return { wide: hung.wide, things, floor, lean };
 }
 
-// The painting hangs so that its floor begins where the far wall stands.
-function hangFlat(stage, painting, floor, lamps) {
-    const [, up, back] = STAGE.eye, line = up - (up * back) / (back - STAGE.wall), high = (STAGE.tallest - line) / floor, wide = high * shapeOf(painting);
+// The painting hangs so that its floor begins where the far wall stands, and so large that the window does not see past it: it grows
+// about the line where its floor begins.
+const FLOOR_LINE = STAGE.eye[1] - (STAGE.eye[1] * STAGE.eye[2]) / (STAGE.eye[2] - STAGE.wall);
+const leastFlat = (floor) => (STAGE.tallest - FLOOR_LINE) / floor; // how high it hangs at least
+function flatFit(painting, floor, sees) {
+    const { grows, lean } = coverWith([{ wide: leastFlat(floor) * shapeOf(painting), low: Infinity, shift: shiftAtEdge([], STAGE.eye, sees.bottom, STAGE.lowest) }], sees.wide, leanOf(sees, false));
+    return { grows, lean };
+}
+function hangFlat(stage, painting, floor, lamps, { grows, lean }) {
+    const [, , back] = STAGE.eye, line = FLOOR_LINE, high = leastFlat(floor) * grows, wide = high * shapeOf(painting);
     // It is thrown on from where the eye rests. On the floor it reaches down to STAGE.lowest, however little of it is ground.
     const drawn = (stretch) => ({
         view: windowCamera({ eye: STAGE.eye, window: { left: -wide / 2, right: wide / 2, top: line + floor * high * stretch, bottom: line - (1 - floor) * high * stretch }, near: 0.1, far: 100 }),
@@ -45,38 +70,43 @@ function hangFlat(stage, painting, floor, lamps) {
     const W = FLOOR_WIDE, front = back - 0.4, deep = (back - STAGE.wall) / back;
     stage.surface('floor', [[-W, 0, front], [W, 0, front], [-W, 0, STAGE.wall], [W, 0, STAGE.wall]], painting, drawn(Math.max(1, (line - STAGE.lowest) / ((1 - floor) * high))));
     stage.surface('wall', [[-W, 0, STAGE.wall], [W, 0, STAGE.wall], [-W, 30, STAGE.wall], [W, 30, STAGE.wall]], painting, drawn(1));
-    // Lamps lie on the far wall as the painting does, and go on mirrored like it.
-    if (lamps) for (const side of [-1, 0, 1]) stage.sheet(`lamps${side}`, { at: [side * wide * deep, 0, STAGE.wall], width: (side ? -1 : 1) * wide * deep, height: high * deep, below: 1 - floor, picture: lamps, onTop: true, glow: 1 });
-    return wide;
+    // Lamps lie on the far wall as the painting does.
+    if (lamps) stage.sheet('lamps', { at: [0, 0, STAGE.wall], width: wide * deep, height: high * deep, below: 1 - floor, picture: lamps, onTop: true, glow: 1 });
+    return { wide, things: [], floor: null, lean };
 }
 
 /**
- * id: of data/scenes.js; art: its painting; seen: how wide the painting has to be in the plane of the dragon to fill the window;
+ * id: of data/scenes.js; art: its painting; sees: { wide: how wide the window sees in the plane of the dragon, across: how wide the
+ * window is that the eye's lean goes by, bottom: the window's lower edge }, all in world units;
  * relit: light may fall on it from elsewhere than in the painting. -> null where there is no picture, else {
  *   deep                                 it has depth of its own
  *   shaped                               it is known which way every spot of it faces
- *   hang(stage, { floor, lamps }) -> { wide: how wide the painting is in the plane z = 0, things: triangles of what stands near in it (scene3d/apart.js), floor: triangles of its far layer with the painted ground, null for a flat painting (scene3d/under.js) }. floor: where the ground begins in the flat painting (0 top .. 1 bottom);
+ *   hang(stage, { floor, lamps }) -> { wide: how wide the painting is in the plane z = 0, lean: how far the eye may go to a side without seeing past the painting, things: triangles of what stands near in it (scene3d/apart.js), floor: triangles of its far layer with the painted ground, null for a flat painting (scene3d/under.js) }. floor: where the ground begins in the flat painting (0 top .. 1 bottom);
  *                                        lamps: picture of what shines on it, or null
- *   widen(seen)                          the window is wider now, because the phone was turned; -> as hang, null where nothing changed
+ *   widen(sees)                          the window sees more now (the phone was turned, the answers lie beside the dragon); -> as hang, only { lean } where the painting hangs as before, null where nothing changed
  *   around(glows)                        the colours of the place around what stands in it (scene3d/around.js)
  *   letGo()
  * }
  */
-export async function loadBackdrop(id, art, seen, relit = false) {
-    const body = await loadBody(id, seen, relit), painting = body ? null : await unpacked(artPath(art)).catch(() => null);
+export async function loadBackdrop(id, art, sees, relit = false) {
+    const body = await loadBody(id, sees, relit), painting = body ? null : await unpacked(artPath(art)).catch(() => null);
     if (!body && !painting) return null;
-    let hungFor = seen, again = null;
+    let hungFor = sees, fitFor = null, fit = null, again = null;
     return {
         deep: Boolean(body),
         shaped: Boolean(body?.pictures.nearShape && body.pictures.behindShape),
         hang(stage, { floor, lamps }) {
-            again = body && (() => hangDeep(stage, body, lamps, hungFor));
-            return body ? again() : { wide: hangFlat(stage, painting, floor, lamps), things: [], floor: null };
+            fitFor = (seen) => (body ? deepFit(body, seen) : flatFit(painting, floor, seen));
+            again = () => (body ? hangDeep(stage, body, lamps, fit) : hangFlat(stage, painting, floor, lamps, fit));
+            fit = fitFor(hungFor);
+            return again();
         },
         widen(now) {
-            if (now <= hungFor) return null;
-            hungFor = now;
-            return again?.();
+            if (!fit || (now.wide <= hungFor.wide && now.across <= hungFor.across && now.bottom >= hungFor.bottom)) return null;
+            hungFor = { wide: Math.max(now.wide, hungFor.wide), across: Math.max(now.across, hungFor.across), bottom: Math.min(now.bottom, hungFor.bottom) };
+            const was = fit;
+            fit = fitFor(hungFor);
+            return fit.grows === was.grows && fit.sides === was.sides ? { lean: fit.lean } : again(); // hung anew only where it has to be larger
         },
         around: (glows) => aroundOf(pointsOf(body ? [body.pictures.behind, body.pictures.near] : [painting], ...SMALL), ...SMALL, glows),
         letGo() { if (body) letBodyGo(body.pictures); else letGo(painting); },

@@ -11,8 +11,10 @@
 // nod() is its small yes for a right step.
 // A screen may export `options`: ownDragon – the dragon stands in the scene of the game, so the bubble in the head points down to it;
 //     in every other game the dragon stands in the head beside its bubble, and glad() makes it hop;
+//   quiet – nothing moves in the painting behind it (data/ambient.js): it paints its own place, or needs quick eyes;
 //   confirmLeave – a long game: "Zurück" asks once before the run is given up;
 // Every game is shown larger as a whole on a larger window (zoom.js): it asks for sizes with `@container game (…)`, --vw and --vh (shell.css).
+import { hangAmbient } from '../ambient/hang.js';
 import { setArt } from '../art.js';
 import { asSignpost } from '../signpost.js';
 import './shell.css';
@@ -32,6 +34,7 @@ const LOOK_SIDE = 0.7; // further to its back it would turn round on the spot
 
 export function openShell(game, screen, { friend, grade, seen = true, learned }) {
     return new Promise((done) => {
+        const options = screen.options ?? {};
         const frame = document.createElement('div'), overlay = frame.appendChild(document.createElement('div'));
         frame.className = 'game-window';
         overlay.className = 'game moves'; // moves: buttons give under the finger (motion.css)
@@ -57,8 +60,8 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
                 <button type="button" class="game-done">Fertig</button>
             </div>`;
         const $ = (selector) => overlay.querySelector(selector);
+        const stopAmbient = options.quiet ? () => {} : hangAmbient(overlay, game.art);
         const memory = {};
-        const options = screen.options ?? {};
         const stopGrowing = growWithWindow(frame);
         let asking = false, said = ''; // while the child is asked about leaving, what the game says waits in `said`
         const words = $('.game-say');
@@ -135,6 +138,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
 
         function close(won) {
             stopGrowing();
+            stopAmbient();
             refit.disconnect();
             clearTimeout(looking);
             company(false);
