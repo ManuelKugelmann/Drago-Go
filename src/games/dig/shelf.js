@@ -74,6 +74,8 @@ export function openShelf(screen, known, shut) {
             sight = pages[at].items[0].id;
             write();
             if (held) page.querySelector('.dig-piece[data-find]')?.focus({ preventScroll: true });
+            // an arrow that has nowhere to turn to is no longer seen: the keys go on from the other one
+            if (document.activeElement === (forward ? on : back) && document.activeElement.style.visibility) (forward ? back : on).focus({ preventScroll: true });
         });
     }
 
@@ -87,8 +89,9 @@ export function openShelf(screen, known, shut) {
     on.addEventListener('click', () => turn(true));
     wipeToTurn(page, turn);
     const watcher = new ResizeObserver(fold);
-    $('.dig-shelf-shut').addEventListener('click', () => { watcher.disconnect(); shelf.remove(); screen.classList.remove('shelved'); shut(); });
+    $('.dig-shelf-shut').addEventListener('click', () => { watcher.disconnect(); shelf.remove(); screen.classList.remove('shelved'); frame.classList.remove('game-strips'); shut(); });
     screen.classList.add('shelved');
+    frame.classList.add('game-strips'); // held sideways the shelf has strips at top and bottom (dig.css), the digging keeps its column
     screen.append(shelf);
     tell(read);
     fold();

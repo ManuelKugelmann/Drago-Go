@@ -57,7 +57,7 @@ export function drawCut(root, { band, layers, clues }) {
             shaft.style.top = share(Math.min(0, depth));
             shaft.style.height = `calc(${share(Math.max(0, depth))} - ${share(Math.min(0, depth))})`;
             found.hidden = !find;
-            if (find) { found.style.top = share(depth); found.innerHTML = findSvg(find); }
+            if (find) { found.style.setProperty('--at', share(depth)); found.innerHTML = findSvg(find); }
         },
         /** Words at the line for a child that plays for the first time; null takes them away. */
         hint(text) {
