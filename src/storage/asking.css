@@ -93,7 +93,7 @@
     inset: auto 6% calc(-1 * var(--post) - 8px);
     height: 24px;
     background:
-        url(/art/sprites/grass.webp) 4% 100% / 24px 24px no-repeat, url(/art/sprites/grass.webp) 97% 100% / 21px 21px no-repeat,
+        url(/art/encounter/grass.webp) 4% 100% / 24px 22px no-repeat, url(/art/encounter/grass.webp) 97% 100% / 21px 21px no-repeat,
         radial-gradient(closest-side, rgb(20 30 14 / 0.5), rgb(20 30 14 / 0)) 0 100% / 46px 10px no-repeat, radial-gradient(closest-side, rgb(20 30 14 / 0.5), rgb(20 30 14 / 0)) 100% 100% / 46px 10px no-repeat;
 }
 .asking-foot .secondary { font-size: 17px; }

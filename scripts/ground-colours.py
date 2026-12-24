@@ -34,6 +34,8 @@ PICTURES = {
     'adventure/snow-bush': dict(only=RED, limit=0.15, press=0.3, light=0.9, lines=THIN),
     'encounter/berry-bush': [dict(only=RED, limit=0.15, press=0.3, light=0.95), LEAVES],
     **dict.fromkeys(('encounter/bush', 'encounter/grass'), dict(limit=0.075, press=0.3, light=0.87)),  # they stand in dark woods, too
+    'encounter/flowers': [dict(only=GREEN, limit=0.08, press=0.2, light=0.86), dict(limit=0.12, press=0.3, light=0.96)],
+    'encounter/reeds': dict(only=GREEN, limit=0.085, press=0.2, light=0.9),
     'sprites/tree-top-blossom': BLOSSOM,
     **dict.fromkeys(('adventure/cave-crystal-blue', 'adventure/cave-crystal-violet', 'adventure/secret-crystal', 'adventure/place-crystal', 'things/crystal-cave', *[f'things/crystal-{n}' for n in (1, 2, 3, 4, 5)]), CRYSTAL),
     'things/plank': dict(limit=0.062, press=0.2, light=0.82, lines=THIN),

@@ -104,7 +104,7 @@ body:has(> .about) .start > :not(.start-hill) { visibility: hidden; }
     box-sizing: border-box;
     border: 0 solid transparent;
     border-image: var(--frame-sign);
-    background: linear-gradient(#d29a6b, #c48a5c) center / calc(100% - 16px) calc(100% - 16px) no-repeat; /* the painted board is not straight at its edges */
+    background: linear-gradient(#b99873, #a98863) center / calc(100% - 16px) calc(100% - 16px) no-repeat; /* the painted board is not straight at its edges */
     color: #2b190f;
     font-size: 21px;
     font-weight: 800;
@@ -125,7 +125,7 @@ body:has(> .about) .start > :not(.start-hill) { visibility: hidden; }
     inset: auto 8% -7px;
     height: 30px;
     background:
-        url(/art/sprites/grass.webp) 5% 100% / 30px 30px no-repeat, url(/art/sprites/grass.webp) 97% 100% / 26px 26px no-repeat,
+        url(/art/encounter/grass.webp) 5% 100% / 30px 28px no-repeat, url(/art/encounter/grass.webp) 97% 100% / 26px 24px no-repeat,
         radial-gradient(closest-side, rgb(20 30 14 / 0.5), rgb(20 30 14 / 0)) 0 100% / 60px 12px no-repeat, radial-gradient(closest-side, rgb(20 30 14 / 0.5), rgb(20 30 14 / 0)) 100% 100% / 60px 12px no-repeat;
 }
 
