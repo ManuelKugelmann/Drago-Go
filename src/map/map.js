@@ -12,7 +12,6 @@ import { sceneAt } from '../encounter/place.js';
 import { openHome } from '../home/home.js';
 import { emit, on } from '../events.js';
 import { PLAIN_FROM, detail, lower } from '../fidelity.js';
-import { topScreen } from '../back.js';
 import { watchSpeed } from '../speed.js';
 import { earnStars } from '../garden/earn.js';
 // Loaded with the map, like the home screen (see there).
@@ -35,7 +34,7 @@ import { exploreLine } from '../data/explore.js';
 import { startLife } from './life.js';
 import { TEST_START, watchLocation } from './location.js';
 import { createPlaceMarkers } from './placeMarkers.js';
-import { STEPS, watchFrameRate } from './quality.js';
+import { STEPS, watchPictures } from './quality.js';
 import { spawnsAtLure } from './places.js';
 import { spawnsAround } from './spawn.js';
 import { needLine, needing } from './needs.js';
@@ -655,6 +654,8 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
 
     function createMap() {
         wait.hidden = true;
+        const noteGap = watchSpeed('map');
+        let judge = null;
         const wishes = {
             at: me,
             metres: reach,
@@ -678,6 +679,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
                     if (explorer) animate(explorer);
                     refresh();
                 },
+                moved: (ms) => { judge?.(ms); noteGap(ms); },
                 tap: walkTo
             }
         };
@@ -702,9 +704,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             view.ease(step);
             return level;
         };
-        const first = showLess(detail('map'));
-        const noteGap = watchSpeed('map');
-        watchFrameRate(() => showLess(lower('map')), first, (times) => { if (!topScreen()) times.forEach(noteGap); });
+        judge = watchPictures(() => showLess(lower('map')), showLess(detail('map')));
         camp = createCamp($('.camp-bar'), {
             // The number of dragons may have changed in there (it cannot today, but the sign stays honest).
             home: () => visitHome(),

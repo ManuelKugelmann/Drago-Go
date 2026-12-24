@@ -60,7 +60,7 @@ const ratioUpTo = (most) => Math.min(window.devicePixelRatio || 1, most);
 
 /**
  * container: the element the map fills. at: { lat, lon } where the child is. metres: the reach at the start.
- * on: { ready() – the game may ask; renewed() – the strips of the dragons are gone and may be made anew; settled() – new parts are known; above() – from now on dragons are seen from the top; missing(is) – it does not load, or does again;
+ * on: { ready() – the game may ask; renewed() – the strips of the dragons are gone and may be made anew; settled() – new parts are known; above() – from now on dragons are seen from the top; missing(is) – it does not load, or does again; moved(ms) – so long after the one before came another picture because something moves;
  *       tap(place, event) – a tap on the ground }
  */
 export function createView(container, { at, metres, on }) {
@@ -245,11 +245,13 @@ export function createView(container, { at, metres, on }) {
         .then(() => new Promise((go) => { renderer.initTexture(skins.texture); setTimeout(go); })) // 22 MB: not in one go with the first picture
         .catch((error) => console.warn(error));
 
+    let moving = false; // the picture before was painted because something moved
     function draw(now) {
         requestAnimationFrame(draw);
-        if (document.hidden || !width || topScreenLately()) return;
+        if (document.hidden || !width || topScreenLately()) { moving = false; return; }
         // one painting and a few houses at a time
-        if (skins.step() | world.build(now)) dirty = true;
+        const gap = now - before, building = skins.step() | world.build(now);
+        if (building) dirty = true;
         if (glide) {
             const done = Math.min(1, (now - glide.start) / glide.takes), soft = done * (1 + done * (1 - done));
             view.x = glide.from[0] + (glide.to[0] - glide.from[0]) * soft;
@@ -270,6 +272,9 @@ export function createView(container, { at, metres, on }) {
             if (round || tilt) dirty = true;
         }
         before = now;
+        const moves = dirty && !building;
+        if (moves && moving) on.moved(gap);
+        moving = moves;
         if (!dirty && (still || now - drawnAt < 1000 / (figures.walking() ? WALK_FPS : CALM_FPS))) return;
         dirty = false;
         drawnAt = now;

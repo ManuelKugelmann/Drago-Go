@@ -278,7 +278,7 @@ test('sounds: every tune stays inside the scale and is shorter than a second', (
 });
 
 import { LAST_DETAIL } from '../src/fidelity.js';
-import { SLOW_FRAME_MS, STEPS, WINDOW, isSlow } from '../src/map/quality.js';
+import { MIN_FRAMES, SLOW_FRAME_MS, STEPS, WINDOW, isSlow, watchPictures } from '../src/map/quality.js';
 
 test('quality: steady slow frames count as stutter, smooth frames and single long gaps do not', () => {
     assert.equal(isSlow(Array(WINDOW).fill(16.7)), false);
@@ -290,6 +290,23 @@ test('quality: steady slow frames count as stutter, smooth frames and single lon
     // a really slow phone shows only about twenty pictures in a spell of two and a half seconds: that must count
     assert.equal(isSlow(Array(20).fill(125)), true, 'eight pictures a second');
     assert.equal(isSlow(Array(5).fill(125)), false, 'too few to judge');
+});
+
+test('quality: two slow spells in a row are one step down, and at the last step nobody asks any more', () => {
+    const steps = (each, seconds, from = 0) => {
+        let step = from, asked = 0;
+        const add = watchPictures(() => { asked += 1; return ++step; }, from);
+        for (let ms = 0; ms < seconds * 1000; ms += each) add(each);
+        return asked;
+    };
+    assert.equal(steps(16.7, 60), 0, 'smooth');
+    assert.equal(steps(30, 60), 1, 'a little slow: only what nobody misses goes');
+    assert.equal(steps(45, 4), 0, 'one spell says nothing');
+    assert.equal(steps(45, 6), 1);
+    assert.equal(steps(45, 60), LAST_DETAIL);
+    assert.equal(steps(45, 60, LAST_DETAIL), 0);
+    assert.equal(steps(390, MIN_FRAMES), 1, 'three pictures a second count as well');
+    assert.equal(steps(500, 60), 0, 'the app was away');
 });
 
 test('quality: there is a step for every level of detail, and none shows more than the one before', () => {
