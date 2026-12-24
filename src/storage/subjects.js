@@ -1,4 +1,5 @@
-// "Was lernst du?": after the grade the child says which foreign languages it learns, by taking the school books. Stored on the device
+// "Was lernst du?": after the grade the child says which foreign languages it learns, by taking the school books: what it takes stands in
+// its school bag at the foot of the wall, and the bag is what goes on. Stored on the device
 // as `subjects`; a save without it gets the defaults of the grade without being asked.
 import './subjects.css';
 import { load, save } from './storage.js';
@@ -6,6 +7,7 @@ import { setLearned } from './learned.js';
 import { SUBJECTS } from '../data/dragons.js';
 import { ALWAYS, SWITCHES, CHOICE_FROM_GRADE, subjectsFor } from './subjects-value.js';
 import { kitMark } from '../kit/kit.js';
+import { land } from '../motion.js';
 import { wall } from './asking.js';
 
 const KEY = 'subjects';
@@ -17,6 +19,7 @@ export async function ensureSubjects(grade) {
     return subjects;
 }
 
+const DROP_MS = 170; // until a book has reached the bottom of the bag
 const cover = (name) => `<span class="book-title">${name}</span>${kitMark('tick', '✓')}`;
 
 /** scene: see asking.js. Resolves with the choice. Grades without a choice are not asked. */
@@ -32,13 +35,24 @@ export async function askSubjects(grade, scene) {
                 ${SWITCHES.map(({ id, name }) => `<button type="button" class="book" data-book="${id}" data-subject="${id}" aria-pressed="${subjects[id]}">${cover(name)}</button>`).join('')}
                 <i class="ledge"></i>
             </div>`)}
-            <div class="asking-foot"><button type="button" class="subjects-done">Fertig</button></div>`,
+            <div class="asking-foot"><button type="button" class="subjects-done school-bag">
+                ${[...ALWAYS, ...SWITCHES.map(({ id }) => id)].map((id) => `<i data-book="${id}"></i>`).join('')}<span>Fertig</span>
+            </button></div>`,
     });
-    world.querySelector('.subjects-done').focus({ preventScroll: true });
+    const bag = world.querySelector('.school-bag');
+    const pack = (id, taken) => bag.querySelector(`[data-book="${id}"]`).classList.toggle('out', !taken);
+    for (const { id } of SWITCHES) pack(id, subjects[id]);
+    bag.focus({ preventScroll: true });
     return new Promise((resolve) => {
         world.addEventListener('click', async (event) => {
             const book = event.target.closest('[data-subject]');
-            if (book) return book.setAttribute('aria-pressed', String(book.getAttribute('aria-pressed') !== 'true'));
+            if (book) {
+                const taken = book.getAttribute('aria-pressed') !== 'true';
+                book.setAttribute('aria-pressed', String(taken));
+                pack(book.dataset.subject, taken);
+                if (taken) land(bag, { delay: DROP_MS });
+                return;
+            }
             if (!event.target.closest('.subjects-done') || world.dataset.done) return;
             world.dataset.done = 'yes';
             const chosen = Object.fromEntries([...world.querySelectorAll('[data-subject]')].map((each) => [each.dataset.subject, each.getAttribute('aria-pressed') === 'true']));
