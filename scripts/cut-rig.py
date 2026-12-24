@@ -52,6 +52,21 @@ def skin_over(picture, mask, lines_too=False):
     return out
 
 
+def two_legged(picture, spec):
+    """Some were painted with a third hind foot behind the others. It goes: third.leg is the middle of the line of the leg before it, which is drawn anew, third.beyond goes round the foot."""
+    if 'third' not in spec: return picture
+    leg, large = spec['third']['leg'], 4
+    ink = Image.new('L', (picture.shape[1] * large, picture.shape[0] * large))
+    pen, way = ImageDraw.Draw(ink), [(x * large, y * large) for x, y in leg]
+    pen.line(way, fill=255, width=20, joint='curve')
+    for x, y in way: pen.ellipse([x - 10, y - 10, x + 10, y + 10], fill=255)
+    ink = np.asarray(ink.resize((picture.shape[1], picture.shape[0]), Image.LANCZOS)).astype(np.float32) / 255
+    out = picture.copy()
+    out[..., :3] = out[..., :3] * (1 - ink[..., None]) + np.array([14, 9, 10]) * ink[..., None]
+    out[..., 3] *= np.maximum(1 - mask_of(leg + spec['third']['beyond'], ink.shape, 0.7), ink)
+    return out
+
+
 def with_shadow(picture, arm):
     """-> what an arm painted on the body covers, together with the shadow it throws on skin and belly"""
     covered = ndi.binary_dilation(arm > 8, iterations=9)
@@ -251,6 +266,7 @@ def turned(points, follow, joints, turns, shoulder):
 def with_arms(folder, species, figure):
     """The standing dragon (cut out, whole picture) with its arms hanging, where the painting left them out."""
     spec = read(species)
+    figure = two_legged(figure, spec)
     if spec['arm'].get('own'): return figure
     for spot in spec.get('erase', []): figure = skin_over(figure, mask_of(spot, figure.shape[:2]) > 0.5, lines_too=True)
     arm, joints = arm_of(folder, species, spec, figure)
@@ -328,7 +344,7 @@ def read(species):
     spec['neck'] = [[610, 610], [(610 + x) / 2, (610 + y) / 2], [x, y]]
     spec['head'] = [[x - 80, y - 170], [x + 30, y - 170], [x + 120, y - 90], [x + 180, y - 60]]
     spec['trunk'] = [[500, 650], [610, 640]]
-    spec['legs'] = [[[foot + 10, 690], [foot - 10, 790], [foot, 880]], [[640, 720], [610, 800], [680, 860]]] + ([[[375, 810], [370, 870]]] if spec.get('third') else [])
+    spec['legs'] = [[[foot + 10, 690], [foot - 10, 790], [foot, 880]], [[640, 720], [610, 800], [680, 860]]]
     spec['face'] = {'at': [x + 55, y - 110], 'size': [165, 150]}
     return spec
 
@@ -399,7 +415,7 @@ def bake(job):
     base = Image.open(folder / f'{species}-base.png')
     by_hand = sheets.EYES_BY_HAND.get(species)
     shut = sheets.drawn_eyes(base, by_hand) if by_hand else sheets.closed_eyes(base, Image.open(folder / f'{species}-blink.png'))
-    whole = sheets.cut(base)
+    whole = two_legged(sheets.cut(base), spec)
     label, _ = ndi.label(whole[..., 3] > 30)
     whole[..., 3] *= label == np.argmax(np.bincount(label.ravel())[1:]) + 1
     blink = np.dstack([np.asarray(shut.convert('RGB')).astype(np.float32), whole[..., 3]])
