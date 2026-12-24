@@ -3,7 +3,7 @@
 # units, the foot stands at the bottom centre. Run by hand: python scripts/draw-oasis.py
 import math, random
 from pathlib import Path
-from cel import INK, body, painted
+from cel import INK, body, edge, painted
 
 ART = Path(__file__).resolve().parent.parent / 'public/art/adventure'
 
@@ -31,7 +31,7 @@ def frond(chance, top, turn, long, drop, colours):
     rib = f'M{curve[0]:.1f} {curve[1]:.1f}Q{curve[2]:.1f} {curve[3]:.1f} {curve[4]:.1f} {curve[5]:.1f}'
     lit, dim = (sides[-1], sides[1]) if math.cos(way) >= 0 else (sides[1], sides[-1])
     everything = ''.join(lit + dim)
-    return (f'<path d="{everything}" fill="{INK}" stroke="{INK}" stroke-width="1.1" stroke-linejoin="round"/><path d="{"".join(dim)}" fill="{shade}"/><path d="{"".join(lit)}" fill="{middle}"/>'
+    return (f'<path d="{everything}" fill="{edge(shade)}" stroke="{edge(shade)}" stroke-width="0.8" stroke-linejoin="round"/><path d="{"".join(dim)}" fill="{shade}"/><path d="{"".join(lit)}" fill="{middle}"/>'
             f'<path d="{"".join(lit[2:12:2])}" fill="{light}"/><path d="{rib}" fill="none" stroke="{light}" stroke-width="1.1" stroke-linecap="round"/>')
 
 def palm():
@@ -45,7 +45,7 @@ def palm():
     dates = ''.join(f'<circle cx="{x}" cy="{y}" r="2.7" fill="{colour}" stroke="{INK}" stroke-width="1.2"/><circle cx="{x - 0.8}" cy="{y - 0.9}" r="0.8" fill="#fff3cf"/>' for x, y, colour in ((49, 44, '#d9772c'), (57, 44.5, '#d9772c'), (53, 47.5, '#e98f3a'), (50, 49.5, '#c9661f'), (56.5, 49, '#e98f3a'), (53.4, 42.6, '#e98f3a')))
     grass = ''.join(f'<path d="M{x} 98Q{x + lean * 0.4} {98 - tall * 0.6} {x + lean} {98 - tall}Q{x + lean * 0.3 + 2} {98 - tall * 0.5} {x + 3.4} 98Z" fill="{colour}" stroke="{INK}" stroke-width="1.1" stroke-linejoin="round"/>'
                     for x, lean, tall, colour in ((39, -5, 8, '#5fb052'), (42, -2, 11, '#8fce5a'), (56, 4, 10, '#5fb052'), (59, 7, 7, '#8fce5a')))
-    return behind + body('trunk', trunk, '#d9a874', '#b07a4a', '#74482a', rings).replace('stroke-width="2.3"', 'stroke-width="1.4"') + before + dates + grass
+    return behind + body('trunk', trunk, '#d9a874', '#b07a4a', '#74482a', rings) + before + dates + grass
 
 def pads(figs):
     """Flat round pads that grow out of one another, with small light thorns."""

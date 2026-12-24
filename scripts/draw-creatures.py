@@ -54,7 +54,7 @@ def mushroom(happy):
         + body('cap', cap, '#d9a066', '#b0733f', '#74452a', grain) + face(50, 67, '#8a9a34', happy, 9.5)
 
 def snow(happy):
-    star = ''.join(f'<g transform="translate(50 17) rotate({k * 60})"><path d="M0 0V-12M0 -7L-3.4 -10.4M0 -7L3.4 -10.4" fill="none" stroke="{colour}" stroke-width="{wide}" stroke-linecap="round"/></g>' for colour, wide in ((INK, 5), ('#aee6ff', 2.4)) for k in range(6))
+    star = ''.join(f'<g transform="translate(50 17) rotate({k * 60})"><path d="M0 0V-12M0 -7L-3.4 -10.4M0 -7L3.4 -10.4" fill="none" stroke="{colour}" stroke-width="{wide}" stroke-linecap="round"/></g>' for colour, wide in (('#4f7da3', 4.4), ('#aee6ff', 2.4)) for k in range(6))
     tufts = ''.join(f'<path d="M{x} {y}q3 4 6.5 0" fill="none" stroke="#8fb4d8" stroke-width="1.8" stroke-linecap="round"/>' for x, y in ((25, 46), (68, 46), (72, 62), (22, 62)))
     scarf = f'<path d="M23 73Q50 86 77 73L78 80Q50 94 22 80Z" fill="#e8743c" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/><path d="M62 82L73 79L76 93L66 95Z" fill="#f08a4c" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>'
     return feet(50, 14, '#7ea6d0') + star + body('snow', lumpy(50, 60, 31, 29, 11, 0.24, 0.1), '#ffffff', '#e4f1fb', '#9dbde0', tufts) + scarf + face(50, 54, '#4a90d0', happy) + arms(20, 80, 68, happy, '#eef7ff')
@@ -86,9 +86,9 @@ def guardian(mood):
 def lantern():
     """A star of yellow glass in a bronze frame, on a ring."""
     star = lambda r, inner: 'M' + 'L'.join(f'{50 + math.sin(math.pi * n / 5) * (inner if n % 2 else r):.1f} {64 - math.cos(math.pi * n / 5) * (inner if n % 2 else r):.1f}' for n in range(10)) + 'Z'
-    ring = ''.join(f'<ellipse cx="50" cy="11" rx="6.4" ry="7" fill="none" stroke="{colour}" stroke-width="{wide}"/>' for colour, wide in ((INK, 6.6), ('#d99a45', 3)))
-    frame = ''.join(f'<path d="{star(29, 16.5)}" fill="{colour}" stroke="{colour}" stroke-width="{wide}" stroke-linejoin="round"/>' for colour, wide in ((INK, 13), ('#c98238', 8.6), ('#f0b95e', 5.6)))
-    glass = f'<radialGradient id="glass" gradientUnits="userSpaceOnUse" cx="50" cy="66" r="28"><stop offset="0" stop-color="#fffef0"/><stop offset="0.35" stop-color="#fff2a6"/><stop offset="0.75" stop-color="#ffd152"/><stop offset="1" stop-color="#f3a431"/></radialGradient><path d="{star(27, 14.8)}" fill="url(#glass)" stroke="{INK}" stroke-width="1.5" stroke-linejoin="round"/>'
+    ring = ''.join(f'<ellipse cx="50" cy="11" rx="6.4" ry="7" fill="none" stroke="{colour}" stroke-width="{wide}"/>' for colour, wide in (('#6b4322', 5.4), ('#d99a45', 3)))
+    frame = ''.join(f'<path d="{star(29, 16.5)}" fill="{colour}" stroke="{colour}" stroke-width="{wide}" stroke-linejoin="round"/>' for colour, wide in (('#6b4322', 10.8), ('#c98238', 8.6), ('#f0b95e', 5.6)))
+    glass = f'<radialGradient id="glass" gradientUnits="userSpaceOnUse" cx="50" cy="66" r="28"><stop offset="0" stop-color="#fffef0"/><stop offset="0.35" stop-color="#fff2a6"/><stop offset="0.75" stop-color="#ffd152"/><stop offset="1" stop-color="#f3a431"/></radialGradient><path d="{star(27, 14.8)}" fill="url(#glass)" stroke="#8a5a22" stroke-width="1.1" stroke-linejoin="round"/>'
     ribs = ''.join(f'<path d="M50 64L{50 + math.sin(math.pi * n / 5) * 14.4:.1f} {64 - math.cos(math.pi * n / 5) * 14.4:.1f}" stroke="#e59a2e" stroke-width="1.3" opacity="0.55"/>' for n in range(1, 10, 2))
     glint = '<path d="M42 53Q38.5 57 36 57.4" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" opacity="0.95"/><circle cx="46.4" cy="46.6" r="1.7" fill="#fff"/>'
     cap = body('cap', 'M43 17H57Q60 17 61 21L64 27Q64 30 60 30H40Q36 30 36 27L39 21Q40 17 43 17Z', '#f6cf85', '#cf8f45', '#8c5528')

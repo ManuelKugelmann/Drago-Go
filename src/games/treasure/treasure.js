@@ -14,8 +14,6 @@ import { drawWhatFails, iconImage } from './icons.js';
 
 const KEYS = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
 
-export const options = { grows: true };
-
 export function start(stage, { friend, grade, random, say, nod, finish, teach }) {
     const screen = document.createElement('div');
     screen.className = 'treasure';

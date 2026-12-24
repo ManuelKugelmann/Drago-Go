@@ -22,7 +22,6 @@ PICTURES = {
     'things/berry': dict(limit=0.145, press=0.3, turn=20, light=0.92),
     'things/pot': dict(only=(5, 24), limit=0.13, press=0.3, turn=18, light=0.93),
     'kit/heart': dict(limit=0.145, press=0.25, turn=12, light=0.95),
-    'things/crystal-2': dict(scale=0.78),
     'adventure/snow-bush': dict(only=RED, limit=0.15, press=0.3, light=0.9),
     'encounter/berry-bush': dict(only=RED, limit=0.15, press=0.3, light=0.95),
     'sprites/tree-top-blossom': BLOSSOM,

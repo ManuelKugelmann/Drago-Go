@@ -36,7 +36,7 @@
     min-height: 0;
     overflow: hidden;
     border-radius: 22px;
-    box-shadow: 0 0 0 3px var(--ink);
+    box-shadow: 0 0 0 var(--line) var(--edge);
     background: radial-gradient(circle at 50% 20%, #cfe6ea, #9cc3b0 80%);
     touch-action: none;
     user-select: none;
@@ -90,8 +90,8 @@
 .photo-look span {
     align-self: stretch;
     padding: 5px 0 4px;
-    border: solid var(--ink);
-    border-width: 2px 0;
+    border: solid var(--edge);
+    border-width: var(--line) 0;
     background: linear-gradient(#c79a68 0 4px, #a97b4c 5px, #98693d);
     color: #fff6e0;
     font-size: 13px;
@@ -99,8 +99,8 @@
     line-height: 16px;
     text-shadow: 0 1px 2px rgb(40 24 12 / 0.9);
 }
-.photo-look:first-child span { border-left-width: 2px; border-radius: 8px 0 0 8px; }
-.photo-look:last-child span { border-right-width: 2px; border-radius: 0 8px 8px 0; }
+.photo-look:first-child span { border-left-width: var(--line); border-radius: 8px 0 0 8px; }
+.photo-look:last-child span { border-right-width: var(--line); border-radius: 0 8px 8px 0; }
 /* the one it shows now stands in a ring of light */
 .photo-look::before { content: ''; position: absolute; left: 50%; bottom: 20px; width: 62px; height: 17px; translate: -50% 0; border-radius: 50%; }
 .photo-look[aria-pressed='true']::before { z-index: 1; border: 3px solid #ffd98a; background: rgb(255 232 160 / 0.55); box-shadow: 0 0 10px 3px rgb(255 226 140 / 0.7); }

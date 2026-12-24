@@ -135,7 +135,7 @@ def ammonite():
             p, q, r = at(a + shift, 0.97), at(a + shift + 0.07, mid), at(a + shift, inner * 1.03)
             ribs += line('M{:.1f} {:.1f}Q{:.1f} {:.1f} {:.1f} {:.1f}'.format(*p, *q, *r), colour, max(0.4, wide * turn(a) / 41), 0.75)
     opening = f'<ellipse cx="{(ax + bx) / 2:.1f}" cy="{(ay + by) / 2:.1f}" rx="{math.hypot(ax - bx, ay - by) / 2:.1f}" ry="5" transform="rotate({math.degrees(math.atan2(ay - by, ax - bx)):.1f} {(ax + bx) / 2:.1f} {(ay + by) / 2:.1f})" fill="#7a4a22" stroke="{INK}" stroke-width="2"/>'
-    return body('shell', outline, '#f7d491', '#d79a49', '#8f5a24', ribs) + line(f'M{curve(at(a, 1) for a in steps)}', INK, 2) + opening
+    return body('shell', outline, '#f7d491', '#d79a49', '#8f5a24', ribs) + line(f'M{curve(at(a, 1) for a in steps)}', '#5f3a18', 1.2) + opening
 
 def ironstone():
     lump = 'M9 50L18 30L42 17L70 19L90 36L91 62L78 80L46 87L18 78Z'
@@ -161,18 +161,18 @@ def granite():
     top, front, side = 'M10 34L40 14L90 24L66 44Z', 'M10 34L66 44L64 88L14 76Z', 'M66 44L90 24L88 66L64 88Z'
     clip = '<clipPath id="all"><path d="M10 34L40 14L90 24L88 66L64 88L14 76Z"/></clipPath>'
     speckle = grains(c, (50, 51, 46, 42), 130, (1.6, 3.8), ['#eba695', '#fdf8f2', '#3d3533', '#f3c4b6', '#c8bab2', '#3d3533'], 'none', 6, 0)
-    return clip + flat(top, '#e6d5cc') + flat(front, '#cdb8af') + flat(side, '#a8928a') + f'<g clip-path="url(#all)">{speckle}</g>' + flat(top, '#fff', 0.28) + flat(side, '#4a3a38', 0.26) + line('M10 34L40 14L90 24L88 66L64 88L14 76ZM10 34L66 44L90 24M66 44L64 88', INK, 2.2)
+    return clip + flat(top, '#e6d5cc') + flat(front, '#cdb8af') + flat(side, '#a8928a') + f'<g clip-path="url(#all)">{speckle}</g>' + flat(top, '#fff', 0.28) + flat(side, '#4a3a38', 0.26) + line('M10 34L40 14L90 24L88 66L64 88L14 76ZM10 34L66 44L90 24M66 44L64 88', '#5a4a4c', 1.2)
 
 def feldspar():
     """Blocky crystals grown together, with slanted ends; they split along flat faces at right angles."""
     def block(points, front, side, top):
         (a, b, c, d, e, f, g) = points  # a: middle, b, c, d: around the front; e, f, g: over the top and the side
         path = lambda *all: 'M' + 'L'.join(f'{x} {y}' for x, y in all) + 'Z'
-        return flat(path(a, b, c, d), front) + flat(path(a, d, e, f), side) + flat(path(a, f, g, b), top) + line(path(b, c, d, e, f, g) + 'M' + f'{b[0]} {b[1]}L{a[0]} {a[1]}L{f[0]} {f[1]}M{a[0]} {a[1]}L{d[0]} {d[1]}', INK, 2.2)
+        return flat(path(a, b, c, d), front) + flat(path(a, d, e, f), side) + flat(path(a, f, g, b), top) + line(path(b, c, d, e, f, g) + 'M' + f'{b[0]} {b[1]}L{a[0]} {a[1]}L{f[0]} {f[1]}M{a[0]} {a[1]}L{d[0]} {d[1]}', '#6b3a34', 1.2)
     back = block(((60, 32), (38, 22), (34, 60), (58, 74), (84, 62), (88, 24), (62, 8)), '#ee9b82', '#c46a54', '#ffcdb9')
     front = block(((46, 58), (12, 44), (10, 74), (45, 91), (74, 80), (76, 50), (40, 37)), '#f3a88f', '#cb745d', '#ffd8c7')
     cleave = line('M22 49V79M34 54V85', '#c97860', 1.2, 0.75) + line('M56 56V86M66 53V83', '#a8553f', 1.1, 0.65) + line('M70 30V68M79 27V64', '#a8553f', 1.1, 0.65) + line('M30 41L62 53.6', '#dd8f77', 1.2, 0.8) + flat('M15 49L20 51V76L13.6 73Z', '#fff', 0.45)
-    step = flat('M60 65L75 60.6L74 80L60 85.4Z', '#b45f49', 0.5) + line('M60 65L75 60.6M60 65V85', INK, 1.2, 0.7)
+    step = flat('M60 65L75 60.6L74 80L60 85.4Z', '#b45f49', 0.5) + line('M60 65L75 60.6M60 65V85', '#6b3a34', 1, 0.7)
     return back + front + cleave + step
 
 def quartz():
@@ -180,7 +180,7 @@ def quartz():
     lump = 'M9 66L16 40L32 34L42 14L60 22L74 18L90 46L86 72L66 86L38 84L18 86Z'
     faces = flat('M42 14L60 22L56 46L36 52L32 34Z', '#fff', 0.95) + flat('M60 22L74 18L90 46L70 54L56 46Z', '#e3e1da') + flat('M56 46L70 54L66 86L38 84L36 52Z', '#f1efe8') + flat('M70 54L90 46L86 72L66 86Z', '#bdbab6') + flat('M16 40L32 34L36 52L38 84L18 86L9 66Z', '#dcd9d2')
     curves = line('M41 58q8 5 15 2M42 64q8 5 14 2M22 54q5 5 11 4M74 60q5 0 9 -4', '#aaa69f', 1.3, 0.8) + line('M46 22L55 26', '#fff', 2.4)
-    return f'<g>{faces}</g>' + line('M36 52L32 34M36 52L56 46L60 22M56 46L70 54L90 46M70 54L66 86M36 52L38 84', '#9d9992', 1.4) + curves + line(lump, INK, 2.3)
+    return f'<g>{faces}</g>' + line('M36 52L32 34M36 52L56 46L60 22M56 46L70 54L90 46M70 54L66 86M36 52L38 84', '#9d9992', 1.4) + curves + line(lump, '#6a6660', 1.2)
 
 def mica():
     """A book of thin sheets, some of them lifting at the corner."""
@@ -201,7 +201,7 @@ def crystal():
         faces = flat(f'M{a} {neck + 3}L{x - wide * 0.35} {neck + 6}V{foot}H{a}Z', '#bfe3f3') + flat(f'M{x - wide * 0.35} {neck + 6}L{x + wide * 0.45} {neck + 6}V{foot}H{x - wide * 0.35}Z', '#eefaff') + flat(f'M{x + wide * 0.45} {neck + 6}L{b} {neck + 3}V{foot}H{x + wide * 0.45}Z', '#8fc3dc')
         tips = flat(f'M{a} {neck + 3}L{x} {tip}L{x - wide * 0.35} {neck + 6}Z', '#d8f1fb') + flat(f'M{x - wide * 0.35} {neck + 6}L{x} {tip}L{x + wide * 0.45} {neck + 6}Z', '#fff') + flat(f'M{x + wide * 0.45} {neck + 6}L{x} {tip}L{b} {neck + 3}Z', '#a9d5e8')
         edges = line(f'M{a} {neck + 3}L{x - wide * 0.35} {neck + 6}L{x + wide * 0.45} {neck + 6}L{b} {neck + 3}M{x - wide * 0.35} {foot}V{neck + 6}L{x} {tip}L{x + wide * 0.45} {neck + 6}V{foot}', '#6fa8c4', 1.1)
-        return f'<g transform="rotate({turn} {x} {foot})">{faces}{tips}{edges}{line(f"M{x - wide * 0.1} {neck + 12}V{foot - 10}", "#fff", 2.2, 0.9)}{line(f"M{a} {foot}V{neck + 3}L{x} {tip}L{b} {neck + 3}V{foot}", INK, 2.2)}</g>'
+        return f'<g transform="rotate({turn} {x} {foot})">{faces}{tips}{edges}{line(f"M{x - wide * 0.1} {neck + 12}V{foot - 10}", "#fff", 2.2, 0.9)}{line(f"M{a} {foot}V{neck + 3}L{x} {tip}L{b} {neck + 3}V{foot}", "#4f7390", 1.2)}</g>'
     rock = body('rock', 'M8 88Q8 76 20 76Q30 68 44 73Q58 67 70 74Q86 72 92 84Q94 92 84 93H16Q8 93 8 88Z', '#cbbcae', '#9b897c', '#63544c', line('M24 84l8 3M60 82l9 4', '#574942', 1.4, 0.7))
     return point(34, 80, 46, 7.5, -22, 'a') + point(70, 80, 44, 7, 22, 'c') + point(51, 82, 74, 11, 0, 'b') + point(84, 84, 24, 4.6, 34, 'd') + point(20, 84, 24, 4.6, -36, 'e') + rock
 

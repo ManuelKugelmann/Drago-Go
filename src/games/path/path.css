@@ -12,8 +12,8 @@
 .path-dots span.wrong { background: var(--muted, #9fbcc2); }
 
 /* what is asked keeps room for two rows from the start, so the stones lie at the same place on every board */
-.path-ask { min-height: 2.4em; margin: 0; display: grid; place-content: center; text-wrap: balance; font-size: clamp(18px, 5.2vw, 22px); line-height: 1.2; font-weight: 700; text-shadow: var(--rim); }
-.path-now { margin: 0; font-size: clamp(17px, 5vw, 21px); color: #ffd66b; text-shadow: var(--rim); }
+.path-ask { min-height: 2.4em; margin: 0; display: grid; place-content: center; text-wrap: balance; font-size: clamp(18px, 5.2 * var(--vw), 22px); line-height: 1.2; font-weight: 700; text-shadow: var(--rim); }
+.path-now { margin: 0; font-size: clamp(17px, 5 * var(--vw), 21px); color: #ffd66b; text-shadow: var(--rim); }
 .path-ask, .path-now, .path-why { width: 100%; } /* each line is as wide as the game whatever stands in it */
 /* nothing in the line moves while the number counts: "3 Steine" stands left and right of the middle, and the sum has
    the room of the number it shall reach (--digits) */
@@ -27,7 +27,7 @@
 
 .path-board {
     position: relative;
-    width: min(100%, calc(var(--size) * 84px), calc(46dvh / var(--game-zoom, 1)));
+    width: min(100%, calc(var(--size) * 84px), 46 * var(--vh));
     display: grid;
     grid-template-columns: repeat(var(--size), 1fr);
     touch-action: none;
@@ -54,7 +54,7 @@
     --plain: #cfc8b8;
     background: var(--now, var(--step)) center / 112% 112% no-repeat, radial-gradient(closest-side, var(--plain) 76%, transparent 78%);
     color: #2a1a00;
-    font-size: clamp(20px, 6vw, 26px);
+    font-size: clamp(20px, 6 * var(--vw), 26px);
 }
 .game .path-cell[data-step='2'] { --step: url(/art/boards/step-2.webp); --step-on: url(/art/boards/step-2-on.webp); --step-good: url(/art/boards/step-2-good.webp); --step-deep: url(/art/boards/step-2-deep.webp); }
 .game .path-cell[data-step='3'] { --step: url(/art/boards/step-3.webp); --step-on: url(/art/boards/step-3-on.webp); --step-good: url(/art/boards/step-3-good.webp); --step-deep: url(/art/boards/step-3-deep.webp); }
@@ -82,7 +82,7 @@
 /* the rule at the start, later why a way was wrong: always two lines of its usual writing high (--why-size), also
    when a long line is written smaller (path.js) */
 .path-why {
-    --why-size: clamp(14px, 4.2vw, 17px);
+    --why-size: clamp(14px, 4.2 * var(--vw), 17px);
     height: calc(2.7 * var(--why-size));
     box-sizing: border-box;
     padding: 0 max(0px, (100% - 264px) / 2); /* about as wide as the stones: it keeps off the painted flowers at the sides */
@@ -105,26 +105,31 @@
 .game .path-again { min-height: 48px; padding: 0 22px; font-size: 16px; white-space: nowrap; }
 
 /* Short phones: the board gives way; its cells stay 48 px and more. */
-@media (max-height: 660px) {
+@container game (max-height: 660px) {
     .path { gap: 6px; }
-    .path-board { width: min(100%, calc(var(--size) * 84px), calc(38dvh / var(--game-zoom, 1))); }
+    .path-board { width: min(100%, calc(var(--size) * 84px), 38 * var(--vh)); }
 }
 /* a small phone with its writing set large (277x492): 40 px are 52 px on the glass there; a low screen of full width keeps 48 px */
-@media (max-height: 520px) and (max-width: 300px) {
+@container game (max-height: 520px) and (max-width: 300px) {
     .path { gap: 4px; }
-    .path-board { width: min(100%, calc(var(--size) * 84px), calc(34dvh / var(--game-zoom, 1))); }
+    .path-board { width: min(100%, calc(var(--size) * 84px), 34 * var(--vh)); }
     .game .path-cell { min-height: 0; }
     .path-ask { min-height: 1.2em; }
     .game .path-again { min-height: 40px; }
 }
 
 /* held sideways (shell.css) */
-@media (min-width: 560px) and (max-height: 480px) {
-    .path-board { width: min(100%, calc(var(--size) * 84px), var(--game-high) - 4px); } /* the goal's wreath reaches past its stone: room for it under the last row */
+@container game (min-width: 560px) and (max-height: 480px) {
+    .path-board { width: min(100%, calc(var(--size) * 84px), var(--beside) - 4px); } /* the goal's wreath reaches past its stone: room for it under the last row */
     .game .path-cell { min-height: 0; } /* as high as wide */
     .path-ask, .path-now { font-size: 17px; line-height: 1.2; }
-    .path-ask { min-height: clamp(2.4em, 100dvh - 259px, 3.6em); } /* the narrow column breaks a long rule into three lines: room for them always, so the next
+    .path-ask { min-height: clamp(2.4em, 100 * var(--vh) - 259px, 3.6em); } /* the narrow column breaks a long rule into three lines: room for them always, so the next
                                                              way moves nothing (a window lower than 320 px has no room to keep free) */
 
     .path-why { --why-size: 14px; }
+}
+/* a wide window, higher than any phone held sideways: larger stones */
+@container game (min-width: 560px) and (min-height: 440px) and (max-height: 480px) {
+    .path-board { width: min(100%, calc(var(--size) * 116px), var(--beside) - 4px); }
+    .game .path-cell { font-size: 32px; }
 }

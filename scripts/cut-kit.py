@@ -1,7 +1,7 @@
 """The painted frames of the interface (public/art/kit/): paper, buttons, a wooden sign and a brick; and its small marks.
 
 Usage: python scripts/cut-kit.py
-Wood and stone (scripts/kit/) come from the first, darker backdrops of two games and are lit here for the day. Paper and buttons are painted here, with an inked edge that swells and thins like one drawn by hand. The style
+Wood and stone (scripts/kit/) come from the first, darker backdrops of two games and are lit here for the day. Paper and buttons are painted here, with a thin edge of their own tone that swells and thins like one drawn by hand. The style
 sheets cut each picture into nine slices (border-image), so its corners keep their shape at every size.
 The heart is one picture. The marks (star, tick, key ...) lie together on marks.webp; kit.json says where each one is (src/kit/).
 """
@@ -10,7 +10,7 @@ import json
 import math
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
-from brush import Canvas, berry, curve, oval
+from brush import Canvas, berry, curve, edge, oval
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / 'public' / 'art' / 'kit'
@@ -51,7 +51,7 @@ def share(mask, blur):
     return np.asarray(mask.filter(ImageFilter.GaussianBlur(blur)), np.float32)[..., None] / 255
 
 
-def painted(name, seed, light, dark, radius, line=7, wobble=1.6, lip=None, patches=0.045):
+def painted(name, seed, light, dark, radius, line=3.4, wobble=1.6, lip=None, patches=0.045):
     """light, dark: its colour at the upper left and the lower right. lip: (px, colour) of a thick lower edge."""
     rng = np.random.default_rng(seed)
     outer, inner = rounded(rng, 3, radius, wobble), rounded(rng, 3 + line, radius - line * 0.8, wobble)
@@ -65,9 +65,9 @@ def painted(name, seed, light, dark, radius, line=7, wobble=1.6, lip=None, patch
         ImageDraw.Draw(top).rectangle((0, SIDE - px, SIDE, SIDE), fill=0)
         above = share(top, 0.8)
         colour = colour * above + np.array(tone, np.float32) * (1 - above)
-    rim = share(ImageChops.subtract(inner, ImageChops.offset(inner, 5, 6)), 1.6)  # light inside the ink, upper left
+    rim = share(ImageChops.subtract(inner, ImageChops.offset(inner, 5, 6)), 1.6)  # light inside the line, upper left
     colour += (255 - colour) * rim * 0.55
-    picture = Image.new('RGB', (SIDE, SIDE), INK)
+    picture = Image.new('RGB', (SIDE, SIDE), edge(dark))
     picture.paste(Image.fromarray(np.clip(colour, 0, 255).astype(np.uint8)), (0, 0), inner)
     picture.putalpha(outer)
     save(name, picture)
@@ -249,7 +249,7 @@ if __name__ == '__main__':
     paint_dial()
     paint_stream()
     painted('paper', 3, (255, 250, 236), (247, 234, 208), 44, patches=0.03)
-    painted('board', 21, (222, 170, 112), (190, 134, 82), 40, line=8, lip=(12, (132, 86, 48)), patches=0.09)
+    painted('board', 21, (222, 170, 112), (190, 134, 82), 40, line=4, lip=(12, (132, 86, 48)), patches=0.09)
     # round buttons, cut at 110 px
     painted('main', 5, (255, 213, 116), (251, 180, 68), 104, lip=(16, (208, 128, 40)))
     painted('main-good', 5, (206, 238, 176), (150, 208, 132), 104, lip=(16, (92, 152, 88)))

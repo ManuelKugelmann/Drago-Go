@@ -21,7 +21,7 @@ const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown:
 
 const NO_TEACH = { active: false, point() {}, done() {} };
 
-export const options = { grows: true, confirmLeave: true }; // a swipe from the edge is the phone's "back": it asks before the round is gone
+export const options = { confirmLeave: true }; // a swipe from the edge is the phone's "back": it asks before the round is gone
 
 export function start(stage, { friend, grade, random, say, nod, finish, teach = NO_TEACH }) {
     const round = newRound({ grade, random, closed: closed() });

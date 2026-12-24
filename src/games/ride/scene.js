@@ -1,4 +1,5 @@
 // Paints the ride: sky, far ridges, the two routes with what stands on them, and the dragon on its board.
+import { boxOf, sharpnessOf } from '../zoom.js';
 import { drawRider } from './rider.js';
 import { rimAt, heightAt, splitAt, inChasm, BUBBLE } from './track.js';
 
@@ -32,8 +33,8 @@ export function createScene(theme, riderImage, painting) {
 
 /** Fits the canvas' pixels to its size on screen. most: device pixels per px at most (fewer on a slow phone). */
 export function resizeScene(scene, canvas, most = 2) {
-    const box = canvas.getBoundingClientRect();
-    scene.ratio = Math.min(most, window.devicePixelRatio || 1);
+    const box = boxOf(canvas);
+    scene.ratio = sharpnessOf(canvas, most);
     scene.width = box.width || 320;
     scene.height = box.height || 400;
     canvas.width = Math.round(scene.width * scene.ratio);

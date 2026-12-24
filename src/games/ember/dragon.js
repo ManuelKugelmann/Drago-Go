@@ -1,6 +1,7 @@
 // The dragon beside the magic sun. Most of the time it is a strip of ready pictures that costs nothing while the sparks
 // fly; only to cheer it comes alive.
 import { dragonStripSteps, mountDragon } from '../../dragons/canvas.js';
+import { zoomOf } from '../zoom.js';
 
 const SIZE = 123; // px: a picture of the strip in which the dragon is as large as the live one 168 px wide (ember.css)
 const FRAMES = 20;
@@ -13,7 +14,7 @@ export function placeDragon(container, friend) {
     box.className = 'ember-strip';
     container.append(alive, box);
     const live = mountDragon(alive, friend, { mood: 'happy', growth: friend.growth });
-    const loop = dragonStripSteps(friend, SIZE, { frames: FRAMES, mood: 'happy', growth: friend.growth });
+    const loop = dragonStripSteps(friend, SIZE, { frames: FRAMES, mood: 'happy', growth: friend.growth, larger: zoomOf(container) });
     box.append(loop.canvas);
     const paint = () => { // one picture at a time; the first one is to be seen at once
         if (!container.isConnected) return;

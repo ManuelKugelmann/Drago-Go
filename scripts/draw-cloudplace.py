@@ -34,7 +34,7 @@ def tree():
     bark = '<path d="M50 92Q51 80 50 72M46 88Q47 82 46.5 76" fill="none" stroke="#6d5a96" stroke-width="1.3" stroke-linecap="round" opacity="0.7"/>'
     crown = [(24, 50, 13), (76, 50, 13), (36, 56, 12), (64, 56, 12), (50, 54, 14), (17, 40, 11), (83, 40, 11), (30, 32, 15), (70, 32, 15), (50, 21, 17), (50, 40, 18)]
     hung = ''.join(star(x, y, 3.6, turn, wide=1) for x, y, turn in ((27, 45, -12), (72, 43, 10), (50, 47, 0), (40, 28, 16), (62, 24, -10)))
-    return body('trunk', trunk, '#c9b3e0', '#9d86c4', '#64528c', bark).replace('stroke-width="2.3"', 'stroke-width="1.5"') + puffs('crown', crown, '#ffffff', '#fbe3ef', '#d9b9e2', 1.1) + hung
+    return body('trunk', trunk, '#c9b3e0', '#9d86c4', '#64528c', bark) + puffs('crown', crown, '#ffffff', '#fbe3ef', '#d9b9e2', 1.1) + hung
 
 
 def bush(berries):

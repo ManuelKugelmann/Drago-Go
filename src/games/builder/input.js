@@ -1,5 +1,6 @@
 // One finger: drag a plank from the pile to the gap, drag from joint to joint for a strut, tap what lies there to take
 // it back. A tap does it, too: on a plank of the pile (it goes to the first open place), on one joint and then another.
+import { pointOn } from '../zoom.js';
 import { jointAt, tapOn, tileAt } from './view.js';
 
 const MOVED = 9; // px until a touch is a drag
@@ -14,7 +15,7 @@ export function attachInput(target, canvas, site, act) {
     const state = { drag: null };
     let finger = null, start = null;
 
-    const place = (event) => { const box = canvas.getBoundingClientRect(); return { x: event.clientX - box.left, y: event.clientY - box.top }; };
+    const place = (event) => pointOn(canvas, event);
 
     target.addEventListener('pointerdown', (event) => {
         const now = site();

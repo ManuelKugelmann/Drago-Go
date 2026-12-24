@@ -22,7 +22,7 @@ const LIKE = { plus: '3 + 4 = 7', minus: '7 − 3 = 4', times: '3 · 4 = 12', di
 const rule = (kind) => `Drei Steine nebeneinander oder über Eck ergeben eine Aufgabe, wie ${LIKE[kind]}.`;
 const AT_ONCE = ['', '', 'Zwei Aufgaben auf einmal!', 'Drei Aufgaben auf einmal!'];
 
-export const options = { confirmLeave: true, grows: true };
+export const options = { confirmLeave: true };
 
 export function start(stage, { friend, grade, random, say, glad, finish, teach }) {
     const boards = boardsFor(grade);
@@ -57,7 +57,7 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
         grid.hidden = true;
         const free = stage.clientHeight - screen.offsetHeight - parseFloat(getComputedStyle(screen).rowGap || 0);
         grid.hidden = false;
-        const { stone, gap } = boardRoom(SIZE, document.documentElement.clientWidth / zoomOf(grid), free);
+        const { stone, gap } = boardRoom(SIZE, stage.closest('.game').clientWidth, free);
         grid.style.setProperty('--stone', `${stone}px`);
         grid.style.setProperty('--gap', `${gap}px`);
     }

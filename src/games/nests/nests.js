@@ -14,8 +14,6 @@ import { TIPS, isSolved, isWon, laid, newRound, resultOf, stateOf, tintsOf, tipF
 const SOLVED = 2000; // ms to look at a board that is done
 const NO_TEACH = { active: false, point() {}, done() {} };
 
-export const options = { grows: true };
-
 export function start(stage, { friend, grade, random, say, glad, nod, finish, teach = NO_TEACH }) {
     const round = newRound({ grade, random, closed: closed() });
     let current = 0, filled = [], fixed = new Set(), chosen = null, tips = 0, busy = false;

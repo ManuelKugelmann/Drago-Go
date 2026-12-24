@@ -20,7 +20,7 @@ const MEAL = 2800; // ms the dragon eats
 const TRIES = 3; // stirs until a way is shown
 const NO_TEACH = { active: false, point() {}, done() {} };
 
-export const options = { grows: true, ownDragon: true };
+export const options = { ownDragon: true };
 
 export function start(stage, { friend, grade, random, say, finish, teach = NO_TEACH, speaker }) {
     const { meals, orders } = newRound({ grade, random, closed: closed() });

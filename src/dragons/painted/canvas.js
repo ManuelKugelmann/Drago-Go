@@ -7,6 +7,7 @@ import { detail, fidelity, PLAIN_FROM } from '../../fidelity.js';
 import { createPacer } from '../../games/pace.js';
 import { createLoop } from '../../loop.js';
 import { sceneRatio } from '../../scene3d/fitted.js';
+import { ratioAt } from '../../scene3d/steps.js';
 import { hashText, seeded } from '../random.js';
 import { berryReady } from './berry.js';
 import { canMorph, createFigure } from './figure.js';
@@ -85,10 +86,10 @@ export function walkOf(dragon, { mood = natureOf(dragon), growth, fed } = {}) {
 }
 
 /** next() paints one picture of the loop; while the pictures are still loading it paints nothing and says there is more to come. */
-export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, ...options } = {}, onFail) {
+export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, larger = 1, ...options } = {}, onFail) {
     const walk = action === 'walk' ? walkOf(dragon, options) : null, body = bodyOf(dragon, options);
     if (walk) options.mood ??= natureOf(dragon);
-    const canvas = document.createElement('canvas'), pixels = Math.round(size * ratioOf(STRIP_RATIO));
+    const canvas = document.createElement('canvas'), pixels = Math.round(size * Math.min(larger * (window.devicePixelRatio || 1), STRIP_RATIO));
     const place = !options.compact ? (options.level ? STRETCHED : SQUARE) : options.view === 'back' ? COMPACT_BACK : COMPACT;
     canvas.width = pixels * frames;
     canvas.height = pixels;
@@ -141,10 +142,13 @@ export function mountPainted(container, dragon, options, onFail) {
     const sheet = sheetOf(dragon);
 
     const make = (made, tall) => createFigure(sheet.image, dragon, { ...made, height: tall });
+    let larger = 1; // how many times its size it is shown: a game may be enlarged as a whole (games/zoom.js)
+    const ratioHere = () => ratioAt(detail('scene'), larger * (window.devicePixelRatio || 1));
     function layout() {
         width = canvas.clientWidth || 200;
+        larger = canvas.currentCSSZoom ?? 1;
         height = width / LIVE_ASPECT;
-        ratio = sceneRatio();
+        ratio = ratioHere();
         renew();
         stand();
     }
@@ -228,7 +232,7 @@ export function mountPainted(container, dragon, options, onFail) {
         setQuiet(motion, calm.matches);
         step(motion, Math.min(MAX_FRAME, Math.max(0, (ms - last) / 1000)));
         last = ms;
-        if (ratio !== sceneRatio()) layout(); // a step down in the middle of the scene
+        if (ratio !== ratioHere()) layout(); // a step down in the middle of the scene
         const own = frameOf(motion), aside = Math.max(-1, Math.min(1, current.aside ?? 0)) * own.flip;
         const still = !anew && shown?.figure === figure && !stirs(shown.frame, { ...own, aside }); // it only breathes
         // in a scene the place may move at every picture, a dragon that only breathes does at every second one

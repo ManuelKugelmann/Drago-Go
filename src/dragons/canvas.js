@@ -35,6 +35,7 @@ export function dragonImage(dragon, size, options) {
  * action 'walk': it walks on the spot, looking right, one round of steps in `seconds`; a round takes it `stride` of `size` ahead.
  * Both depend on its mood (without one: its nature), its age and its build.
  * view: 'side' (default, looking right), 'front', 'halfBack' (going away to the right) or 'back', for idling, 'walk' and 'fly';
+ * larger: how many times its size it is shown (a game that is enlarged, games/zoom.js).
  * mirror 'side' and 'halfBack' for the left. From high above, 'back' laid flat on the ground reads as seen from the top.
  * action 'fly': it flies level, looking right, one beat of the wings in 0.8 seconds.
  * Each next() paints one picture and returns whether more are to come; call it once per animation frame (never in a

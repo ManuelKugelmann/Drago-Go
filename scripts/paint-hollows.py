@@ -14,7 +14,8 @@ from PIL import Image, ImageDraw, ImageFilter
 
 OUT = Path(__file__).resolve().parent.parent / 'public' / 'art' / 'boards'
 patches = import_module('paint-stones').patches
-TILE, FINE, RIM, ROUND = 144, 3, 15, 40  # px of a piece, painted so much larger; width of its rim and radius of its corners
+TILE, FINE, RIM, ROUND = 144, 3, 15, 40  # units of a piece, painted so much larger; width of its rim and radius of its corners
+SAVED = 252  # px of a piece as it is saved: on a large screen it is shown about 230 wide
 TWIGS = [(150, 116, 76), (126, 94, 60), (172, 140, 96), (108, 80, 52), (138, 110, 78)]
 INK = (58, 40, 26)
 MOSS = np.array([156, 164, 112], np.float32)
@@ -103,7 +104,7 @@ def piece(number):
         cut.polygon([tuple(c * FINE for c in TURNED[side](u, v)) for u, v in ((-1, -1), (TILE + 1, -1), (TILE + 1, 4), (-1, 4))], fill=0)
     picture.putalpha(shape)
     picture.alpha_composite(rim(open_at, corners))
-    return picture.resize((TILE, TILE), Image.LANCZOS)
+    return picture.resize((SAVED, SAVED), Image.LANCZOS)
 
 
 def inner(corner):
@@ -117,7 +118,7 @@ def inner(corner):
     keep = Image.new('L', big.size, 0)
     ImageDraw.Draw(keep).polygon([tuple(c * FINE for c in turned(u, v)) for u, v in ((TILE - RIM - 6, 0), (TILE, 0), (TILE, RIM + 6), (TILE - RIM - 6, RIM + 6))], fill=255)
     big.putalpha(Image.fromarray(np.minimum(np.asarray(keep), np.asarray(big.getchannel('A')))))
-    return big.resize((TILE, TILE), Image.LANCZOS)
+    return big.resize((SAVED, SAVED), Image.LANCZOS)
 
 
 def snow_field(cell=180):
