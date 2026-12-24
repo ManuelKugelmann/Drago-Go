@@ -54,7 +54,7 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
     expectLive(LIVE_WIDTH);
     const stage = await createWorldStage(canvas, world, near).catch((error) => { console.warn(error); return null; });
     let live = null;
-    try { live = stage && mountDragon(holder, friend, { ...look, ground: true, look: 'child', sun: stage.sun }); } catch (error) { console.warn(error); }
+    try { live = stage && mountDragon(holder, friend, { ...look, ground: true, look: 'child', lively: true, sun: stage.sun }); } catch (error) { console.warn(error); }
     if (!live) { stage?.leave(); node.remove(); return null; }
 
     let sun = SUN[time];

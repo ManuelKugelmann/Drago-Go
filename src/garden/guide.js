@@ -18,7 +18,7 @@ export function createGuide({ scene, viewport, unit }, friend, below) {
     node.style.width = `calc(var(--unit) * ${WIDE})`;
     scene.append(node, bubble);
     let live = null, at = [0, 0], middle = 0, walking = 0;
-    try { if (friend) live = mountDragon(node, friend, { growth: friend.growth, mood: 'happy', ground: true }); } catch (error) { console.warn(error); }
+    try { if (friend) live = mountDragon(node, friend, { growth: friend.growth, mood: 'happy', ground: true, lively: true }); } catch (error) { console.warn(error); }
     if (!live) {
         const star = Object.assign(make('canvas', 'garden-funkel'), { width: FUNKEL * 2, height: FUNKEL * 2 });
         drawFunkel(star.getContext('2d'), FUNKEL, FUNKEL, FUNKEL * 0.48);

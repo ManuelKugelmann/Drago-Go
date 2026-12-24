@@ -80,7 +80,7 @@ export function bringNear(screen, entry, crystals, onClose) {
         if (!near.clientWidth) return;
         near.style.setProperty('--size', `${sizeIn(near)}px`);
         stand.style.width = `${sizeIn(near) * HOLDER}px`;
-        live ??= mountDragon(stand, entry.dragon, { growth: entry.growth, mood: 'happy', ground: true });
+        live ??= mountDragon(stand, entry.dragon, { growth: entry.growth, mood: 'happy', ground: true, lively: true });
     };
     const sizes = new ResizeObserver(place);
     place();

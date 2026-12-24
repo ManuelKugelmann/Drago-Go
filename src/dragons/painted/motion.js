@@ -21,7 +21,11 @@ const WALK_IN = 0.25; // seconds from standing to walking
 const MOOD_SECONDS = 0.25; // so fast one mood glides into the next
 export const WINGBEAT_SECONDS = 0.8; // one beat of the wings
 // Short turns, each played once: how long they take
-const TURNS = { wave: 1.7, play: 2, startle: 0.8, peek: 2.2 };
+const TURNS = { wave: 1.7, startle: 0.8, peek: 2.2, bow: 2, spin: 2.8, pounce: 2.3 };
+const GAMES = ['bow', 'spin', 'pounce']; // what it does when it is told to play: one of them by chance, not the same twice
+const SPIN_STEPS = 8; // twice round, after its own tail: from the front, the other side, from behind, its own side
+const PLAYS_AFTER = [9, 15]; // seconds a lively dragon stands about before it plays by itself: at least, and up to so many more
+const CONTENT = new Set([undefined, 'calm', 'happy', 'proud', 'curious']); // moods in which it does
 const TALK_SECONDS = 2, YAWN_SECONDS = 1.9;
 const NOD_SECONDS = 0.95, NOD = 0.75; // two dips of its head, the second one smaller, and how far down: a share of the way it can turn it
 const NOD_DUCK = 0.045; // so much lower the whole dragon gets with it, a share of its height
@@ -69,7 +73,7 @@ function loopOf(at, look, body) {
 /** The dragon at rest, for a picture that does not move. */
 export const stillFrame = (look) => still(cellFor(look), moodOf(look?.mood));
 
-/** look: { mood, pose, facing, look: 'child', { x, y } or null }. chance: () => 0..1, decides when it blinks. */
+/** look: { mood, pose, facing, look: 'child', { x, y } or null, lively: it plays by itself now and then }. chance: () => 0..1, decides when it blinks. */
 export function createMotion(look, chance) {
     const cell = cellFor(look);
     return { look: { ...look }, mood: { ...moodOf(look.mood) }, body: PLAIN, chance, cell, next: cell, swap: 1, line: null, side: facingOf(look)[1], view: 'side', views: false, heads: false, ahead: 0, breath: chance() * TAU, wag: chance() * TAU, sway: chance() * TAU,
@@ -108,10 +112,18 @@ function stepAhead(motion, dt) {
     motion.ahead = towards(motion.ahead, wants ? 1 : 0, dt / AHEAD_SECONDS);
 }
 
+// Which way it is on its way round. Without its other views it turns from side to side.
+function spinning({ turn, turnLeft, ahead, spun, views, view }) {
+    if (turn !== 'spin') return null;
+    const step = Math.min(SPIN_STEPS - 1, Math.floor((1 - turnLeft / TURNS.spin) * SPIN_STEPS));
+    if (ahead) return [view, spun]; // first its face comes back from the child
+    return views ? [['front', 1], ['side', -spun], ['back', 1], ['side', spun]][step % 4] : ['side', step % 4 < 2 ? -spun : spun];
+}
+
 // It turns narrow, and where it is narrowest the picture changes. It lies down and eats only when seen from the side.
 function stepSide(motion, dt) {
-    const [view, ahead] = facingOf(motion.look), { look } = motion.look, side = view === 'side' && Math.abs(look?.x ?? 0) > BEHIND ? Math.sign(look.x) : ahead, wanted = motion.views && !motion.eat && cellFor(motion.look) === 'stand' && motion.cell === 'stand' && !morphAt(motion.line ?? 0) ? view : 'side';
-    const by = (2 * dt) / TURN_SECONDS;
+    const [view, ahead] = spinning(motion) ?? facingOf(motion.look), look = motion.turn === 'spin' ? null : motion.look.look, side = view === 'side' && Math.abs(look?.x ?? 0) > BEHIND ? Math.sign(look.x) : ahead, wanted = motion.views && !motion.eat && cellFor(motion.look) === 'stand' && motion.cell === 'stand' && !morphAt(motion.line ?? 0) ? view : 'side';
+    const by = ((motion.turn === 'spin' ? 2.5 : 2) * dt) / TURN_SECONDS;
     if (wanted === motion.view) { motion.side = towards(motion.side, side, by); return; }
     motion.side = towards(motion.side, 0, by);
     if (motion.side === 0) motion.view = wanted;
@@ -139,18 +151,23 @@ export function lookAt(motion, target) {
 
 /**
  * 'happy': hops for joy. 'eat': a berry flies to its mouth, it eats, then it is glad. 'walk': walks on the spot until 'stand'.
- * 'wave', 'play' (bows and hops), 'startle' (a small jump, never afraid), 'peek' (stretches, paws up, looks about): once.
+ * 'play': one of these by chance: 'bow' (and hops), 'spin' (round and round after its tail), 'pounce' (ducks, wriggles and leaps up).
+ * 'wave', 'startle' (a small jump, never afraid), 'peek' (stretches, paws up, looks about): once.
  * 'nod': two dips of its head, standing or sitting, also while it talks.
  * 'talk': its mouth moves for so many seconds, or until it does something else. A hungry one gets up for it: its mouth moves only standing and sitting.
  */
 export function act(motion, name, { seconds = TALK_SECONDS } = {}) {
+    if (name === 'play') {
+        const others = GAMES.filter((game) => game !== motion.played);
+        return act(motion, (motion.played = others[Math.floor(motion.chance() * others.length)]));
+    }
     if (name === 'nod') { motion.nod = NOD_SECONDS; return; }
     if (name === 'talk') { motion.talk = seconds; motion.talked = 0; }
     else if (name !== 'stand') motion.talk = 0;
     if (name === 'walk' || name === 'stand') motion.walking = name === 'walk';
-    else if (TURNS[name]) { motion.turn = name; motion.turnLeft = TURNS[name]; }
+    else if (TURNS[name]) { motion.turn = name; motion.turnLeft = TURNS[name]; motion.spun = facingOf(motion.look)[1]; }
     else if (name === 'happy') motion.cheer = CHEER_SECONDS;
-    else if (name === 'eat' && !motion.eat) { motion.eat = EAT_SECONDS; motion.cheer = 0; }
+    else if (name === 'eat' && !motion.eat) { motion.eat = EAT_SECONDS; motion.cheer = motion.turnLeft = 0; }
 }
 
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -177,6 +194,13 @@ function stepYawn(motion, wanted, dt) {
     else motion.yawn = Math.max(0, motion.yawn - dt);
 }
 
+// look.lively: it plays by itself now and then, while nothing else goes on.
+function stepIdle(motion, dt) {
+    const { look } = motion, idle = look.lively && !motion.quiet && CONTENT.has(look.mood) && cellFor(look) === 'stand' && motion.cell === 'stand' && !motion.turn && !motion.walking && !motion.eat && !motion.cheer && !motion.talk && motion.voice === null && !motion.target && (!look.look || look.look === 'child');
+    motion.idle = idle ? (motion.idle ?? PLAYS_AFTER[0] + PLAYS_AFTER[1] * motion.chance()) - dt : null;
+    if (idle && motion.idle <= 0) act(motion, 'play');
+}
+
 export function step(motion, dt) {
     const asks = (motion.talk > 0 || motion.voice !== null) && !motion.quiet && cellFor(motion.look) === 'hungry'; // for something to eat, and not crossly
     const { mood } = motion, goal = asks ? MOODS.shy : moodOf(motion.look.mood), glide = 1 - Math.exp(-dt / MOOD_SECONDS);
@@ -191,9 +215,10 @@ export function step(motion, dt) {
             motion.eat = Math.max(0, motion.eat - dt);
             if (motion.eat === 0) motion.cheer = CHEER_SECONDS;
         } else motion.cheer = Math.max(0, motion.cheer - dt);
-        motion.turnLeft = Math.max(0, motion.turnLeft - dt);
+        if (motion.turn !== 'spin' || !motion.ahead) motion.turnLeft = Math.max(0, motion.turnLeft - dt);
     }
     if (!motion.turnLeft) motion.turn = null;
+    stepIdle(motion, dt);
     motion.walk = towards(motion.walk, motion.walking && motion.cell === 'stand' && !motion.eat && !morphAt(motion.line ?? 0) ? 1 : 0, dt / WALK_IN);
     motion.stride = motion.walk ? motion.stride + dt / gaitOf(mood, motion.body).seconds : 0;
     motion.nod = Math.max(0, motion.nod - dt);
@@ -254,6 +279,20 @@ function playTurn(frame, turn, at) {
         frame.joy = Math.max(frame.joy, 0.5 * share);
         frame.squash -= 0.04 * share;
         frame.lid = 0;
+    } else if (turn === 'spin') {
+        frame.walk = share;
+        frame.stride = 5 * at;
+        frame.swing = 1.6;
+        frame.gaze = { eye: [-0.7 * share, 0.3 * share], head: [-0.6 * share, 0.2 * share] }; // to its tail
+    } else if (turn === 'pounce') {
+        const low = smooth(Math.min(1, at / 0.14, Math.max(0, (0.6 - at) / 0.05))), leap = Math.max(0, Math.min(1, (at - 0.58) / 0.24)), landed = Math.max(0, (at - 0.82) / 0.18);
+        frame.bow = 0.9 * low;
+        frame.squash += 0.13 * low - 0.05 * Math.sin(Math.PI * leap) + (landed ? 0.1 * (1 - landed) * Math.sin(Math.PI * Math.min(1, landed * 2)) : 0);
+        frame.lean = 1.6 * low * Math.sin(TAU * 9 * at); // its rump wriggles
+        frame.swing = 2.2;
+        frame.hop = 0.15 * Math.sin(Math.PI * leap);
+        frame.joy = Math.max(frame.joy, 0.7 * Math.sin(Math.PI * leap));
+        frame.gaze = { eye: [0.6 * share, 0.35 * share], head: [0.4 * share, 0.3 * low - 0.2 * Math.sin(Math.PI * leap)] };
     } else {
         frame.bow = smooth(Math.min(1, at / 0.15, Math.max(0, (0.5 - at) / 0.12)));
         frame.swing = 2;
