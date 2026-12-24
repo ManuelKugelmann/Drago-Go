@@ -94,6 +94,7 @@ button.secondary {
 button:active { scale: 0.97; } /* not as a transform: many buttons are placed with one */
 button:disabled { opacity: 0.7; }
 
+/* the book that lies on the start hill, open: the hill stays behind it */
 .about {
     position: fixed;
     inset: 0;
@@ -101,8 +102,8 @@ button:disabled { opacity: 0.7; }
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    padding: max(14px, env(safe-area-inset-top)) 20px max(10px, env(safe-area-inset-bottom));
-    background: linear-gradient(#fffaf0, #f7e8c8);
+    padding: max(14px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom));
+    background: rgb(14 22 30 / 0.5);
     color: var(--ink);
     font-size: 17px;
     line-height: 1.45;
@@ -110,11 +111,18 @@ button:disabled { opacity: 0.7; }
 .about > * { width: 100%; max-width: 720px; margin-left: auto; margin-right: auto; } /* lines that can be read in a wide window */
 .about header, .about footer { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .about header { margin-bottom: 8px; }
-.about h2 { margin: 0; font-size: 24px; }
+.about h2 { margin: 0; font-size: 24px; color: #fff; text-shadow: var(--rim); }
 .about header .way-sign { flex: none; }
 .about-book { position: relative; flex: 1; min-height: 0; }
-.about-page { position: absolute; inset: 0; overflow: hidden; } /* while one is turned, two lie on top of each other */
-.about-page.page-turning { background: #fdf4e0; }
+.about-page { /* while one is turned, two lie on top of each other */
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border: solid transparent;
+    border-width: 20px 28px 26px 32px;
+    border-image: url(/art/school/page.webp) 60 60 60 80 fill stretch;
+    background: linear-gradient(#e7ddc2 0 0) border-box center / calc(100% - 14px) calc(100% - 14px) no-repeat; /* also closes the thin lines where the pieces of the picture meet */
+}
 .about-page > * { margin: 0; padding-bottom: 12px; }
 .about h3 { padding: 12px 0 4px; font-size: 18px; }
 .about-page > .about-thanks { padding-bottom: 0; font-size: 15px; }
@@ -123,7 +131,7 @@ button:disabled { opacity: 0.7; }
 /* each link on its own line and tall enough for a thumb */
 .about a { display: block; padding: 13px 0; color: #1f6476; }
 .about-turn { width: 64px; min-height: 48px; padding: 0; font-size: 26px; line-height: 1; }
-.about-number { font-size: 14px; color: #7a6a52; }
+.about-number { font-size: 14px; color: #fff; text-shadow: var(--rim); }
 
 
 /* A name on a wooden sign that hangs from the upper edge of the screen by two ropes: who plays, what a place is called. It has to begin at that edge. */

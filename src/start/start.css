@@ -33,6 +33,9 @@
     background: linear-gradient(rgb(12 62 104 / 0.38), rgb(12 62 104 / 0.24) 28%, rgb(12 62 104 / 0) 46%, rgb(13 40 51 / 0) 60%, rgb(13 40 51 / 0.35));
 }
 
+/* while the book "Über das Spiel" is open (about.js) only the hill is seen around it */
+body:has(> .about) .start > :not(.start-hill) { visibility: hidden; }
+
 /* the sky ends where the dragon stands, a little in front of the top of the hill */
 .start-sky {
     display: flex;
