@@ -1,0 +1,1 @@
+var e=null;function t(){return(e??=globalThis.window?.matchMedia?.(`(prefers-reduced-motion: reduce)`)??{matches:!1}).matches}export{t};
