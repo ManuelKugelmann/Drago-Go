@@ -1,6 +1,6 @@
 // What two dragons play with each other: who does what when. Pure.
 
-const HALF_WAY = 0.25, CLOSE = 0.4, AWAY = -0.15; // shares of the way to the other one, or away from it
+const HALF_WAY = 0.25, CLOSE = 0.4; // shares of the way to the other one
 const PAUSE = [6, 8]; // seconds until they play again: at least, and up to so many more
 
 /**
@@ -17,15 +17,14 @@ const GAMES = {
     twirl: () => [{ at: 0.4, who: 0, does: { act: 'spin' } }, { at: 1.2, who: 1, does: { act: 'peek' } }, { at: 3.5, who: 1, does: { act: 'spin' } }, { at: 6.5, who: 0, does: { act: 'happy' } }, { at: 6.7, who: 1, does: { act: 'happy' } }],
     /** One runs to the other and taps it, now that one runs after it. */
     tag(run) {
-        const there = 0.4 + CLOSE * run, back = there + 0.5, met = back + (CLOSE - AWAY) * run;
+        const there = 0.4 + CLOSE * run, back = there + 0.5, met = back + CLOSE * run;
         return [
             { at: 0.4, who: 0, does: { to: CLOSE, seconds: CLOSE * run } },
             { at: there, who: 1, does: { act: 'startle' } },
-            { at: back, who: 0, does: { to: AWAY, seconds: (CLOSE - AWAY) * run } },
+            { at: back, who: 0, does: { to: 0, seconds: CLOSE * run } },
             { at: back + 0.35, who: 1, does: { to: HALF_WAY, seconds: HALF_WAY * run } },
             { at: met + 0.2, who: 0, does: { act: 'happy' } },
             { at: met + 0.4, who: 1, does: { act: 'happy' } },
-            { at: met + 2.1, who: 0, does: { to: 0, seconds: -AWAY * run } },
             { at: met + 2.1, who: 1, does: { to: 0, seconds: HALF_WAY * run } },
         ];
     },

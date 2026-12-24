@@ -8,8 +8,12 @@ export const visit = { tooSlow: false };
 /** ms at the start of a scene that say nothing about the phone: pictures and shaders are still being unpacked. */
 export const WARM_MS = 3000;
 
-/** A step that is hardly seen (steps.js: hardlySeen) is taken sooner, under about 40 pictures a second; the same number as the map's (map/quality.js). */
-export const SOON_MS = 25;
+/**
+ * A step that is hardly seen (steps.js: hardlySeen) is taken sooner: under about 36 pictures a second. The map's own number is 25 ms
+ * (map/quality.js); a scene moves with its dragon, which leaves out frames that come sooner than 14 ms (dragons/painted/canvas.js), so
+ * a screen with 72 or 75 pictures a second shows every other one, 28 ms apart, and that is no slow phone.
+ */
+export const SOON_MS = 28.5;
 
 /**
  * Takes the gaps between pictures that follow each other (ms) one by one. -> { add(gap, soon) }; add returns true when two spells in a row
