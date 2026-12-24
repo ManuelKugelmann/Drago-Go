@@ -11,6 +11,7 @@ import { SHAPES } from '../src/data/dragonShapes.js';
 import { baseFor, grownFor } from '../src/dragons/painted/heads/place.js';
 import { GROWN } from '../src/data/dragonHeads.js';
 import { backFinsFor } from '../src/dragons/painted/backs/place.js';
+import { clawsFor } from '../src/dragons/painted/claws/place.js';
 import { finsFor } from '../src/dragons/painted/fins/place.js';
 import { tipsFor } from '../src/dragons/painted/tails/place.js';
 import { EYE_SHAPES } from '../src/data/dragonEyeShapes.js';
@@ -86,8 +87,8 @@ test('one wild dragon in five has a marking that suits its kind, by a choice of 
         assert.ok(Math.abs(found.length / seeds.length - 0.2) < 0.03, id);
         assert.deepEqual([...new Set(found)].sort(), marksFor(paintingOf(id)).sort(), id);
     }
-    // as they were before there were markings, other heads, statures, eyes, tails and fins, on the cheeks and on the back
-    assert.deepEqual(BEFORE.map(([seed, id]) => { const { marks, wingShape, horns, stature, eyes, tail, fins, back, ...rest } = wildLook(seed, id) ?? {}; return horns === 'big' ? { ...rest, horns } : rest; }), BEFORE.map(([, , look]) => look));
+    // as they were before there were markings, other heads, statures, eyes, tails and fins, on the cheeks and on the back, and claws
+    assert.deepEqual(BEFORE.map(([seed, id]) => { const { marks, wingShape, horns, stature, eyes, tail, fins, back, claws, ...rest } = wildLook(seed, id) ?? {}; return horns === 'big' ? { ...rest, horns } : rest; }), BEFORE.map(([, , look]) => look));
 });
 
 test('most of those without a set of horns have the head their kind starts from, but long painted horns stay', () => {
@@ -115,6 +116,15 @@ test('nearly every second one has another end of its tail, each as often, but no
         const names = tipsFor(paintingOf(id)), looks = seeds.map((seed) => wildLook(seed, id)?.tail).filter(Boolean);
         assert.ok(Math.abs(looks.length / seeds.length - (names.length ? 0.45 : 0)) < 0.04, id);
         for (const name of names) assert.ok(Math.abs(looks.filter((tail) => tail === name).length / seeds.length - 0.1125) < 0.03, `${id} ${name}`);
+    }
+});
+
+test('three in ten have other claws, of the water dragons half and mostly webbed feet, which no other has', () => {
+    for (const { id, category } of SPECIES) {
+        const all = seeds.map((seed) => wildLook(seed, id)?.claws).filter(Boolean), swims = category === 'water', wanted = !clawsFor(paintingOf(id)).length ? 0 : swims ? 0.5 : 0.3;
+        assert.ok(Math.abs(all.length / seeds.length - wanted) < 0.05, id);
+        if (wanted) assert.ok(Math.abs(all.filter((name) => name === 'webbed').length / all.length - (swims ? 0.75 : 0)) < 0.1, id);
+        assert.ok(!(swims && all.includes('hooves')), id);
     }
 });
 
