@@ -1,7 +1,9 @@
 // A level seen at a slant, in real depth: banks and walls are solid (land.js), things and the dragon stand on the ground,
 // what is near passes what is far. The 3D picture (scene3d/stage.js) is painted into the level's canvas; light and the end
 // of the story go over it as over the flat picture (scene.js), which stays for devices that cannot show this one.
-import { fidelity } from '../../fidelity.js';
+import { BEAT_MS } from '../../ambient/timing.js';
+import { calm } from '../../calm.js';
+import { PLAIN_FROM, detail, fidelity } from '../../fidelity.js';
 import { sceneRatio } from '../../scene3d/fitted.js';
 import { visit } from '../../scene3d/pace.js';
 import { createStage } from '../../scene3d/stage.js';
@@ -14,6 +16,7 @@ import { lookOf, speck, tileOf } from '../look.js';
 import { passable, thingAt } from '../rules.js';
 import { drawStandingTile } from '../standing.js';
 import { drawThing } from '../things.js';
+import { hangDrift } from './drifting.js';
 import { asideFrom, eyeOn, horizonOf, screenOf, slantOf, tileUnder, uprightTall } from './eye.js';
 import { createLean } from '../../encounter/lean.js';
 import { BEYOND, HEIGHT, crownsOf, groundOf, heightAt, layerOf, sheetOf, sidesOf, topOf } from './land.js';
@@ -66,6 +69,8 @@ export function createDeep(scene, { lost, ready }) {
     const lean = createLean();
     let leantAt = 0;
     let smallLook = null; // the picture of the small things, and where each kind is in it
+    // what moves by itself: leaves, flakes, glints on the water (not on the adventure's map, where a tile is a whole land)
+    const beat = BEAT_MS.full, drift = island.fit ? () => {} : hangDrift(stage, island, { wet: (x, y) => lie(x, y) === 'wet', groundAt: (x, z) => heightAt(heightOf, x, z), tallAt: (foot, tall) => uprightTall(view, foot, tall) });
 
     // All small things are one net: solid with soft edges, so each covers what stands behind it and is covered by what stands before it.
     // Like every upright picture each is as tall as its place needs to keep its shape.
@@ -218,6 +223,8 @@ export function createDeep(scene, { lost, ready }) {
             if (scene.ending) dragon = makeRoom(state, dragon);
             dragon = { ...dragon, x: dragon.x + stepAside(state, target) };
             dressDragon(dragon);
+            // small things move only where the level is drawn again and again anyway, and where a device shows all
+            drift(scene.walker && !calm() && detail('scene') < PLAIN_FROM ? (Math.floor(now / beat) * beat) / 1000 : null);
             stage.move('ring', target && [target.x + 0.5, heightOf(target.x, target.y) + LIFT, target.y + 0.55]);
             stage.look(view);
             if (taken === null) {
