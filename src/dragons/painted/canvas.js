@@ -3,8 +3,9 @@
 import { MOODS } from '../../data/dragonMoods.js';
 import { SIGNS } from '../../data/dragonSigns.js';
 import { topScreenLately } from '../../back.js';
-import { fidelity } from '../../fidelity.js';
+import { detail, fidelity, PLAIN_FROM } from '../../fidelity.js';
 import { createPacer } from '../../games/pace.js';
+import { sceneRatio } from '../../scene3d/fitted.js';
 import { hashText, seeded } from '../random.js';
 import { canMorph, createFigure } from './figure.js';
 import { bodyOf, gaitOf, natureOf, tallOf, juvenileOf } from './body.js';
@@ -21,7 +22,7 @@ import { finsOf } from './fins/place.js';
 import { tipOf } from './tails/place.js';
 
 const MAX_FRAME = 0.05; // a longer gap (tab was hidden) counts as this many seconds
-const STILL_RATIO = 3, LIVE_RATIO = 2;
+const STILL_RATIO = 3, STRIP_RATIO = 2;
 const IDLE_SECONDS = 2.4, STRIDE = 0.196; // STRIDE: of its height, one round of plain steps (strideOf in rig/pose.js, about the same for all)
 const LIVE_ASPECT = 1.5;
 const SCENE_GAP = 14, ALONE_GAP = 30; // ms between two pictures at least: in a scene that moves with it, and standing on its own
@@ -38,6 +39,7 @@ const stills = new WeakMap(); // canvas of a still picture -> the promise that i
 /** Resolves when this still picture is on its canvas: what a dragon wears or has grown is painted some turns after its sheet is there. */
 export const stillPainted = (canvas) => stills.get(canvas) ?? Promise.resolve();
 const ratioOf = (most) => Math.min(window.devicePixelRatio || 1, most);
+const sceneGap = () => (detail('scene') < PLAIN_FROM ? SCENE_GAP : ALONE_GAP);
 
 export function paintedImage(dragon, size, options = {}, onFail) {
     const canvas = document.createElement('canvas'), pixels = Math.round(size * ratioOf(STILL_RATIO));
@@ -70,7 +72,7 @@ export function walkOf(dragon, { mood = natureOf(dragon), growth, fed } = {}) {
 export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, ...options } = {}, onFail) {
     const walk = action === 'walk' ? walkOf(dragon, options) : null, body = bodyOf(dragon, options);
     if (walk) options.mood ??= natureOf(dragon);
-    const canvas = document.createElement('canvas'), pixels = Math.round(size * ratioOf(LIVE_RATIO));
+    const canvas = document.createElement('canvas'), pixels = Math.round(size * ratioOf(STRIP_RATIO));
     const place = !options.compact ? (options.level ? STRETCHED : SQUARE) : options.view === 'back' ? COMPACT_BACK : COMPACT;
     canvas.width = pixels * frames;
     canvas.height = pixels;
@@ -101,7 +103,7 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, .
 /** Gets ready for a live dragon in a box so many CSS px wide, before something else keeps the graphics card busy. */
 export function expectLive(width) {
     const tool = drawer();
-    if (tool) makeRoom(tool, (LIVE.height * width * ratioOf(LIVE_RATIO)) / LIVE_ASPECT);
+    if (tool) makeRoom(tool, (LIVE.height * width * sceneRatio()) / LIVE_ASPECT);
 }
 
 /**
@@ -124,7 +126,7 @@ export function mountPainted(container, dragon, options, onFail) {
     function layout() {
         width = canvas.clientWidth || 200;
         height = width / LIVE_ASPECT;
-        ratio = ratioOf(LIVE_RATIO);
+        ratio = sceneRatio();
         if (sheet.state === 'ready') figure = createFigure(sheet.image, dragon, { height: LIVE.height * height * ratio, growth: current.growth, fed: current.fed, parts, turns, dressing, ahead });
         setBody(motion, bodyOf(dragon, current));
         if (current.ground) container.style.setProperty('--dragon-floor', `${(LIVE.floor * 100).toFixed(1)}%`);
@@ -156,12 +158,13 @@ export function mountPainted(container, dragon, options, onFail) {
 
     function tick(ms) {
         frame = requestAnimationFrame(tick);
-        if (pacer.due(ms, current.gap ?? (current.onPaint ? SCENE_GAP : ALONE_GAP)) === null) return;
+        if (pacer.due(ms, current.gap ?? (current.onPaint ? sceneGap() : ALONE_GAP)) === null) return;
         if (covered(canvas)) { last = ms; return; } // nobody sees it: no step, no painting, and no jump afterwards
         if (motion.target && ms - touched > WATCH_MS) lookAt(motion, null);
         setQuiet(motion, calm.matches);
         step(motion, Math.min(MAX_FRAME, Math.max(0, (ms - last) / 1000)));
         last = ms;
+        if (ratio !== sceneRatio()) layout(); // a step down in the middle of the scene
         const wide = Math.round(width * ratio), tall = Math.round(height * ratio);
         if (canvas.width !== wide || canvas.height !== tall) { canvas.width = wide; canvas.height = tall; }
         const ctx = canvas.getContext('2d');

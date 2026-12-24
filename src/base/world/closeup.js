@@ -6,7 +6,7 @@ import { expectLive, mountDragon } from '../../dragons/canvas.js';
 import { speak } from '../../dragons/speech.js';
 import { watchSpeed } from '../../speed.js';
 import { createPacer } from '../../games/pace.js';
-import { stepDown } from '../../scene3d/fitted.js';
+import { sceneRatio, stepDown } from '../../scene3d/fitted.js';
 import { createPace } from '../../scene3d/pace.js';
 import { element } from '../dom.js';
 import { isLow } from '../../encounter/frame.js';
@@ -16,7 +16,7 @@ import { besideTop, fitWords, wishBubbles } from './bubbles.js';
 import { FLIGHT_SECONDS, facingAt } from './flight.js';
 import { createWorldStage } from './stage.js';
 
-const LIVE_WIDTH = 450; // px the live dragon is painted at; more shows no more, its sheet is not finer
+const LIVE_WIDTH = 450, LIVE_PIXELS = 900; // CSS px of the live dragon before its size is known, and the pixels it is painted with at most; more shows no more, its sheet is not finer
 const BACK_SECONDS = 1.1;
 const SWAY_SECONDS = 9; // the camera drifts slowly to and fro, so the depth is felt
 const LIVE_ASPECT = 1.5;
@@ -53,6 +53,9 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
     host.append(node);
     expectLive(LIVE_WIDTH);
     const stage = await createWorldStage(canvas, world, near).catch((error) => { console.warn(error); return null; });
+    // Painted as large as it is seen when the camera has arrived, no larger: a phone on its side shows it small.
+    const sizeLive = () => { holder.style.width = `${Math.min(Math.round(LIVE_PIXELS / sceneRatio()), Math.ceil((stage.feet(1).height / 0.85) * LIVE_ASPECT))}px`; };
+    if (stage) sizeLive();
     let live = null;
     try { live = stage && mountDragon(holder, friend, { ...look, ground: true, look: 'child', lively: true, sun: stage.sun }); } catch (error) { console.warn(error); }
     if (!live) { stage?.leave(); node.remove(); return null; }
@@ -112,7 +115,7 @@ export async function openCloseup({ host, world, friend, kind, others, look, tim
         last = performance.now();
         frame = paused || document.hidden ? 0 : requestAnimationFrame(tick);
     };
-    const resized = new ResizeObserver(() => { if (at === 1) { stage.draw(at, 0, { sun }); place(); } });
+    const resized = new ResizeObserver(() => { if (at === 1) { stage.draw(at, 0, { sun }); sizeLive(); place(); } });
     for (const each of [node, bubble, row]) resized.observe(each); // longer words make a taller bubble
     document.addEventListener('visibilitychange', run);
     out.addEventListener('click', onLeave);

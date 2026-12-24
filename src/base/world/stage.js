@@ -128,7 +128,7 @@ function glowOf(colour) {
 /**
  * -> { draw(at, sway, { sun, seconds, glows (what shines on the dragon) }), sun, lights(), feet(), others(friends), follow(canvas), lay(buttons), leave() } once the pictures are there, or null where the
  * world cannot be drawn. arrival: a promise; the scene is only built after it, as that takes a moment. follow: the live
- * dragon's own canvas. feet: where the dragon is on the screen, px, and its height.
+ * dragon's own canvas. feet(at): where the dragon is on the screen, px, and its height; in the last picture, or at that place of the flight.
  */
 export async function createWorldStage(canvas, world, arrival) {
     const ground = world.room ?? world.picture;
@@ -178,6 +178,7 @@ export async function createWorldStage(canvas, world, arrival) {
     };
 
     const props = createProps(stage, canvas, () => FROM_ABOVE);
+    const cameraAt = (at, sway = 0) => camera({ ...cameraOn(world.flight, at, sway), fovY: FOV, aspect: canvas.width / canvas.height });
     let live = null, liveBelow = 0, view = null, spot = null, lamps = [];
     return {
         follow(dragon, floor) { live = dragon; liveBelow = 1 - floor; },
@@ -195,7 +196,7 @@ export async function createWorldStage(canvas, world, arrival) {
             shine(strength, seconds);
             onScreen.fit();
             deep?.hang(stage, canvas.width / canvas.height);
-            view = camera({ ...cameraOn(world.flight, at, sway), fovY: FOV, aspect: canvas.width / canvas.height });
+            view = cameraAt(at, sway);
             spot = dragonOn(world.flight, at).at;
             if (live?.width) {
                 const size = TALL / FIGURE;
@@ -213,9 +214,10 @@ export async function createWorldStage(canvas, world, arrival) {
         sun: FROM_ABOVE,
         lights: () => seenFrom(lamps, spot, TALL),
         /** The things before the dragon (scene3d/props.js), once the camera has come to rest. */
-        lay(buttons) { props.lay(buttons, camera({ ...cameraOn(world.flight, 1, 0), fovY: FOV, aspect: canvas.width / canvas.height })); },
-        feet() {
-            const foot = project(view, spot), head = project(view, [spot[0], spot[1] + TALL, spot[2]]);
+        lay(buttons) { props.lay(buttons, cameraAt(1)); },
+        feet(at = null) {
+            const eye = at === null ? view : cameraAt(at), [x, up, z] = at === null ? spot : dragonOn(world.flight, at).at;
+            const foot = project(eye, [x, up, z]), head = project(eye, [x, up + TALL, z]);
             const y = (value) => ((1 - value) / 2) * canvas.clientHeight;
             return { x: ((foot.x + 1) / 2) * canvas.clientWidth, y: y(foot.y), height: y(foot.y) - y(head.y) };
         },

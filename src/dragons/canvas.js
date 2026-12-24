@@ -2,7 +2,7 @@
 // and whenever the painting cannot be loaded.
 import { asPainted } from './kinds.js';
 import { mountPainted, paintedImage, paintedStripSteps, walkOf as walkAsPainted } from './painted/canvas.js';
-import { isPainted, sheetOf } from './painted/sheets.js';
+import { isPainted } from './painted/sheets.js';
 import { drawnImage, drawnStripSteps, mountDrawn } from './rig/canvas.js';
 
 export { natureOf, tallOf } from './painted/body.js'; // the mood a dragon has by nature, for good; (growth) -> how tall it is beside a grown one
@@ -15,9 +15,6 @@ const hasPainting = (dragon) => isPainted(asPainted(dragon));
 
 // Puts the finished picture of one canvas onto another of about the same size.
 const copy = (from, to) => to.getContext('2d').drawImage(from, 0, 0, to.width, to.height);
-
-/** Resolves when the pictures of this dragon can be painted at once (also when only the drawn one is to be had). */
-export const dragonReady = (dragon) => (hasPainting(dragon) ? sheetOf(asPainted(dragon)).ready : Promise.resolve(true));
 
 /**
  * A still picture of the dragon: a square canvas of `size` CSS px, transparent. Same dragon, same picture.
@@ -74,6 +71,7 @@ export function dragonStripSteps(dragon, size, options) {
  * options.ground: the dragon stands on a painted ground – a stronger shadow under it, and the container gets
  * --dragon-floor, the height of the floor under its feet as a share of the canvas height (e.g. 91.0%).
  * options.onPaint: called after every picture the dragon has painted of itself (for a scene that shows the canvas elsewhere).
+ * A live dragon gets fewer pixels the lower the step of detail of the scenes (fidelity.js), and from step 2 on 30 pictures a second in a scene, too.
  * options.gap: ms between two pictures at least, for a scene that shows fewer of them while little happens.
  * -> { set(options), action('happy' | 'eat' | 'wave' | 'play' (one of the next three by chance) | 'bow' | 'spin' (after its own tail) | 'pounce' | 'startle' | 'peek' | 'nod' (also while it talks), or 'walk' until 'stand'), action('talk', { seconds = 2 }): its mouth moves so long, or until it does something else, glows(), head(): { x, y, size } or null: the middle of its head and how high that is, in shares of the canvas's width, height and height, y from the top, destroy() }
  */
