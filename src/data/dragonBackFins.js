@@ -6,7 +6,7 @@ export const BACK_FINS = {
     plates: { high: 27, apart: 21, of: 'horns' },
 };
 
-/** Where it begins, counted from the end of the tail, and where it is highest: shares of what is seen of the back (dragonBacks.js). It ends where that ends, under the wing. */
+/** Where it begins, counted from the end of the tail, and where it is highest: shares of what is seen of the back (dragonBackLines.js). It ends where that ends, under the wing. */
 export const RISE = { from: 0.1, top: 0.6 };
 
 /** They were painted with stones on the back. */

@@ -1,5 +1,5 @@
 """Finds the line of the back in the paintings (public/art/dragons/, rig/, turns/): the outline from the end of the tail along its upper side to where the wing covers it.
-Writes src/data/dragonBacks.js, for fins that grow there (src/dragons/painted/backs/).
+Writes src/data/dragonBackLines.js, for fins that grow there (src/dragons/painted/backs/).
 Run from the root of the project, after find-tail-ends.py: python scripts/find-backs.py [check.png]"""
 import json
 import subprocess
@@ -104,7 +104,7 @@ def main():
             for x, y in back:
                 draw.ellipse([left + x / side * 240 - 3, top + y / side * 240 - 3, left + x / side * 240 + 3, top + y / side * 240 + 3], fill=(255, 255, 0))
         lines.append(f"    {species}: {{ {', '.join(out)} }},")
-    with open('src/data/dragonBacks.js', 'w', encoding='utf-8', newline='\n') as file:
+    with open('src/data/dragonBackLines.js', 'w', encoding='utf-8', newline='\n') as file:
         file.write('\n'.join(['// The line of the back in every painting, from the end of the tail along its upper side to where the wing covers it: places [x, y, x, y, ...] at even distances, shares of the picture.',
                               '// For fins that grow there. Written by scripts/find-backs.py, not by hand.', 'export const BACKS = {', *lines, '};', '']))
     if len(sys.argv) > 1:
