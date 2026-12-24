@@ -53,12 +53,18 @@ export function gaitOf({ seconds, step, lift, bob, rock }, { belly, short, pace 
     return { seconds: seconds * pace * (1 - 0.16 * young + 0.12 * heavy), step: step * (1 - 0.14 * young), lift: lift * (1 - 0.15 * heavy), bob, rock: rock + 0.4 * young + 0.8 * heavy };
 }
 
+const NO_MORE = 14; // a place moves nothing that lies further away: less than a millionth of its strength is left there
+
 /** Swells the places [x, y, reach, share] of a picture, or moves them by [.., right, down]; softly, so nothing around them tears. */
-export function swell([x, y], places) {
-    for (const [cx, cy, reach, share, right = 0, down = 0] of places) {
-        const dx = x - cx, dy = y - cy, near = Math.exp(-(dx * dx + dy * dy) / (reach * reach));
-        x += (dx * share + right) * near;
-        y += (dy * share + down) * near;
+export function swell(point, places) {
+    let x = point[0], y = point[1];
+    // hundreds of points in every picture, and most lie far from most places: no exp for those, and nothing is unpacked
+    for (let i = 0; i < places.length; i++) {
+        const place = places[i], dx = x - place[0], dy = y - place[1], far = (dx * dx + dy * dy) / (place[2] * place[2]);
+        if (far > NO_MORE) continue;
+        const near = Math.exp(-far), share = place[3];
+        x += (dx * share + (place[4] ?? 0)) * near;
+        y += (dy * share + (place[5] ?? 0)) * near;
     }
     return [x, y];
 }

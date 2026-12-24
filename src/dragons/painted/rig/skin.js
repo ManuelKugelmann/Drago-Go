@@ -3,7 +3,7 @@
 
 export const STILL = [1, 0, 0, 1, 0, 0];
 
-export const moved = ([a, b, c, d, e, f], [x, y]) => [a * x + c * y + e, b * x + d * y + f];
+export const moved = (move, point) => [move[0] * point[0] + move[2] * point[1] + move[4], move[1] * point[0] + move[3] * point[1] + move[5]]; // for every point of every picture: unpacking both takes longer than the sum
 
 /** First `inner`, then `outer`. */
 export const after = ([a, b, c, d, e, f], [g, h, i, j, k, l]) => [a * g + c * h, b * g + d * h, a * i + c * j, b * i + d * j, a * k + c * l + e, b * k + d * l + f];
@@ -20,13 +20,24 @@ export function chain(joints, turns, base = STILL) {
     return turns.map((turn, i) => (before = after(before, around(joints[i], { turn }))));
 }
 
+/** Points -> the numbers of all of them in one row, each sent through `place` first. (flatMap makes an array for every point.) */
+export function inRow(points, place) {
+    const row = new Float32Array(points.length * 2);
+    for (let i = 0; i < points.length; i++) {
+        const at = place(points[i]);
+        row[i * 2] = at[0];
+        row[i * 2 + 1] = at[1];
+    }
+    return row;
+}
+
 /** Where a point goes; follow: [bone, share, bone, share, ...], the shares together 1. */
 export function follows(point, follow, moves) {
     let x = 0, y = 0;
     for (let i = 0; i < follow.length; i += 2) {
-        const [px, py] = moved(moves[follow[i]], point);
-        x += px * follow[i + 1];
-        y += py * follow[i + 1];
+        const move = moves[follow[i]], share = follow[i + 1];
+        x += (move[0] * point[0] + move[2] * point[1] + move[4]) * share;
+        y += (move[1] * point[0] + move[3] * point[1] + move[5]) * share;
     }
     return [x, y];
 }

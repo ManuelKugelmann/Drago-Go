@@ -8,7 +8,7 @@ import { placesOf } from '../shape.js';
 import { axisOf, shaped } from '../wings.js';
 import { depthAt, poseOf, wingPoint } from './pose.js';
 import { headAt } from './light.js';
-import { follows, moved } from './skin.js';
+import { follows, inRow, moved } from './skin.js';
 import { form } from './relief.js';
 import { mark } from './marks.js';
 import { clean, drawer, dress, FOOT, openJaw, paintNet, textureOf } from './tool.js';
@@ -79,7 +79,7 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     const room = Math.max(right - left, bottom - top) * scale, side = over ?? clean(tool, room), pose = poseOf(rig, { ...frame, short: body.short, neck: body.neck, wings: body.wings }), { mood } = frame;
     const { neck, tail } = rig.joints, middle = moved(pose.body[0], [(tail[0][0] + 3 * neck[0][0]) / 4, (tail[0][1] + neck[0][1]) / 2]);
     const places = [[...middle, BELLY_REACH, body.belly], [...moved(pose.head, rig.face.at), 1.5 * rig.face.size[0], body.head],
-        ...placesOf(spots, (name) => { const at = spotAt(name); return at && moved(ON_HEAD.has(name) ? pose.head : pose.body[0], at); }, cell)];
+        ...placesOf(spots, (name) => { const at = spotAt(name); return at && moved(ON_HEAD.has(name) ? pose.head : pose.body[0], at); }, cell)].filter(([, , , share, right, down]) => share || right || down);
     if (frame.ahead && ahead) places.push([...moved(pose.body[0], [neck.at(-1)[0] + CHEST.at[0], neck.at(-1)[1] + CHEST.at[1]]), CHEST.reach, 0, CHEST.out]);
     const eyeway = frame.aside ?? 0;
     if (eyeway) places.push([...moved(pose.head, rig.face.at), NEARER.head[1], 0, -NEARER.head[0] * eyeway], [...moved(pose.body.at(-1), tail.at(-1)), NEARER.tail[1], 0, NEARER.tail[0] * eyeway]);
@@ -136,10 +136,10 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, show = 1, over
     const dressed = (behind, atTail = false) => {
         const all = worn.filter((one) => one.tail === atTail && one.behind === behind);
         for (const one of all) {
-            const at = Float32Array.from(one.points.flatMap(([x, y]) => {
+            const at = inRow(one.points, ([x, y]) => {
                 const deep = atTail ? 0 : depthAt([x, y], rig.face), spot = swell(moved(atTail ? pose.body.at(-1) : pose.head, [x + pose.face[0] * deep, y + pose.face[1] * deep]), places), [px, py] = warp ? warp(spot) : spot;
                 return [px - middleX, py - bottom];
-            }));
+            });
             paintNet(tool, one.image, { at, uv: one.uv, triangles: one.triangles, zoom, tint: tintOn(one, tint), show });
         }
         if (all.length) begin();

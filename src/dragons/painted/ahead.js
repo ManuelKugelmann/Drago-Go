@@ -1,6 +1,7 @@
 // The head that looks out of the picture at the child, on a body that stands sideways: where it sits, how it turns a little and how its mouth opens.
 // Pure. A head is one of data/dragonFrontHeads.js, full from the front, or of data/dragonQuarterHeads.js, half from the side: { piece, skull, mouth, eyes, lean, kind, path }.
 // Places in it are shares of the painting it was cut from.
+import { inRow } from './rig/skin.js';
 import { FRONT_EYES } from '../../data/dragonEyes.js';
 import { FRONT_HEADS } from '../../data/dragonFrontHeads.js';
 import { QUARTER_HEADS } from '../../data/dragonQuarterHeads.js';
@@ -54,7 +55,7 @@ export function netOfHead({ piece: [left, top, side] }) {
 /** Places in the head -> places in the picture. skin: in the one without eyes */
 export function inPicture({ piece: [left, top, side] }, places, skin = false) {
     const small = skin ? 0.5 : 1;
-    return Float32Array.from(places.flatMap(([u, v]) => [((u - left) / side) * small, (((v - top) / side) * small + (skin ? 1 : 0)) / TALL]));
+    return inRow(places, ([u, v]) => [((u - left) / side) * small, (((v - top) / side) * small + (skin ? 1 : 0)) / TALL]);
 }
 
 /** An open mouth (0..1) for the shader (rig/tool.js): it gapes in the middle and is shut at both ends. */

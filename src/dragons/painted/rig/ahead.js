@@ -3,6 +3,7 @@ import { inPicture, middleOf, mouthAhead, netOfHead, seatOf, turnedFace } from '
 import { lookThrough, netOnEye } from '../eyes.js';
 import { eyeNets, lidAt } from '../seated.js';
 import { tintOn, wornOn } from '../worn.js';
+import { inRow } from './skin.js';
 import { paintNet } from './tool.js';
 
 const CORNERS = 1.4; // a painted eye may have a pointed corner beside the round lid: how far the skin of a shut one goes, times its width
@@ -13,7 +14,7 @@ export function createHeadAhead({ image, head }, joint, dressed, lids) {
     const [left, top, side] = head.piece, quarter = head.kind === 'quarter'; // what grows on that one has its places in its own picture
     const worn = wornOn(dressed, quarter ? 'quarter' : 'front').map((one) => (quarter ? { ...one, points: one.points.map(([x, y]) => [left + x * side, top + y * side]) } : one));
     function draw(tool, place, frame, { zoom, tint, show }) {
-        const face = turnedFace(head, frame.gaze.head), put = (shares) => Float32Array.from(shares.flatMap((share) => place(seat(face(share))))), whole = { zoom, tint, show };
+        const face = turnedFace(head, frame.gaze.head), put = (shares) => inRow(shares, (share) => place(seat(face(share)))), whole = { zoom, tint, show };
         const wear = (behind) => { for (const one of worn) if (one.behind === behind) paintNet(tool, one.image, { ...whole, at: put(one.points), uv: one.uv, triangles: one.triangles, tint: tintOn(one, tint) }); };
         wear(true);
         paintNet(tool, image, { ...whole, at: put(net.shares), uv: net.uv, triangles: net.triangles, jaw: frame.mouth > 0.01 ? mouthAhead(head, frame.mouth) : null });
