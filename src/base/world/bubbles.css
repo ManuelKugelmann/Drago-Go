@@ -4,8 +4,8 @@
     left: 50%;
     width: min(300px, calc(100% - 24px));
     box-sizing: border-box;
-    padding: 8px 14px 10px;
-    border: 3px solid #3a2418;
+    padding: calc(11px - var(--line)) calc(17px - var(--line)) calc(13px - var(--line)); /* as large as with the thick line it had */
+    border: var(--line) solid var(--edge);
     border-radius: 20px;
     background: #fffaf0;
     translate: -50% 0;
@@ -14,11 +14,11 @@
     content: '';
     position: absolute;
     left: 62%;
-    top: calc(100% - 8px);
+    top: calc(100% - 7px);
     width: 14px;
     height: 14px;
-    border: solid #3a2418;
-    border-width: 0 3px 3px 0;
+    border: solid var(--edge);
+    border-width: 0 var(--line) var(--line) 0;
     background: #fffaf0;
     rotate: 45deg;
 }
