@@ -95,12 +95,12 @@ test('in the levels as they are: no pebble and no flowers beside a thing that is
 test('the net: an upright piece for each, on its ground, as wide as its picture is, turned where asked, in the order given', () => {
     const things = [{ x: 2.5, z: 3.9, lie: 'high', size: 0, turned: false }, { x: 4.25, z: 5.1, lie: 'low', size: 1, turned: true }];
     const looks = (thing) => ({ cell: [0.25, 0.1, 0.5, 0.9], shape: 2, tall: thing.lie === 'low' ? [0.1, 0.2] : [0.3, 0.4] });
-    const { positions, uvs, colors } = smallMesh(things, looks, 1.5), corner = (n) => [...positions.slice(n * 3, n * 3 + 3), ...uvs.slice(n * 2, n * 2 + 2)];
+    const { positions, uvs, colors } = smallMesh(things, looks, (thing, tall) => tall * (thing.lie === 'low' ? 1.5 : 2)), corner = (n) => [...positions.slice(n * 3, n * 3 + 3), ...uvs.slice(n * 2, n * 2 + 2)];
     assert.equal(positions.length, 2 * 6 * 3);
     assert.equal(colors.length, 2 * 6 * 4);
     const close = (a, b) => a.forEach((value, i) => assert.ok(Math.abs(value - b[i]) < 1e-9, `${a} is not ${b}`));
     close(corner(0), [2.2, HEIGHT.high, 3.9, 0.25, 0.9]); // lower left: 0.3 tall and twice as wide
-    close(corner(4), [2.8, HEIGHT.high + 0.45, 3.9, 0.5, 0.1]); // upper right: stretched by 1.5
+    close(corner(4), [2.8, HEIGHT.high + 0.6, 3.9, 0.5, 0.1]); // upper right: made twice as tall there
     close(corner(6), [4.05, HEIGHT.low, 5.1, 0.5, 0.9]); // the second, turned: its picture's right side is at the left
     close(corner(10), [4.45, HEIGHT.low + 0.3, 5.1, 0.25, 0.1]);
     for (let n = 0; n < 12; n++) assert.equal(positions[n * 3 + 2], n < 6 ? 3.9 : 5.1); // upright: one depth for each

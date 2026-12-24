@@ -61,6 +61,15 @@ export function createDeep(scene, { lost, ready }) {
     let waved = false, aside = 0, stepped = 0, size = null, view = null, drawn = null, dressed = null; // drawn: the state in the picture; dressed: the pictures the ground was made with
     let taken = null; // null: nothing was hung yet; false: the graphics card is still taking what was hung first; true: it can be drawn
     let stoodFor = ''; // the eye the upright pictures were last given their height for
+    let smallLook = null; // the picture of the small things, and where each kind is in it
+
+    // All small things are one net: solid with soft edges, so each covers what stands behind it and is covered by what stands before it.
+    // Like every upright picture each is as tall as its place needs to keep its shape.
+    function standSmall() {
+        if (!smallLook) return;
+        const { picture, cells, shapes } = smallLook, looks = ({ kind }) => ({ cell: cells[kind], shape: shapes[kind], tall: smallKinds[kind].tall });
+        stage.mesh('small', smallMesh(small, looks, (thing, tall) => uprightTall(view, [thing.x, HEIGHT[thing.lie], thing.z], tall)), picture, { edges: true });
+    }
 
     function dress() {
         dressed = scene.art;
@@ -88,10 +97,8 @@ export function createDeep(scene, { lost, ready }) {
         for (const thing of island.things.filter(LYING)) stage.mesh(thing.id, lying(FLAT), plain, { soft: true }); // their pictures come with the things; here they get their turn, under ring and shadow
         stage.mesh('ring', lying(0.72), ringPicture(), { soft: true });
         stage.mesh('shadow', lying(0.95), shadowPicture(), { soft: true });
-        if (small.length) { // all in one net: solid with soft edges, so each covers what stands behind it and is covered by what stands before it
-            const { picture: sheet, cells, shapes } = smallPicture(smallKinds, look, scene.art);
-            stage.mesh('small', smallMesh(small, ({ kind }) => ({ cell: cells[kind], shape: shapes[kind], tall: smallKinds[kind].tall }), 1 / Math.cos(slantOf())), sheet, { edges: true });
-        }
+        smallLook = small.length ? smallPicture(smallKinds, look, scene.art) : null;
+        standSmall();
         dressStanding();
     }
 
@@ -197,6 +204,7 @@ export function createDeep(scene, { lost, ready }) {
             if (stoodFor !== eye) {
                 stoodFor = eye;
                 for (const [key, { x, y, size, picture, shared }] of upright) stand(key, { x, y, size }, picture, shared);
+                standSmall();
             }
             dressThings(state);
             if (scene.ending) dragon = makeRoom(state, dragon);

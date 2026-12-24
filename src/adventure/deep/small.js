@@ -50,14 +50,14 @@ export function kindFor(kinds, { pick, alone }) {
 
 /**
  * All of them as one net of upright pieces, in the order given. looks(thing) -> { cell: [u0, v0, u1, v1] in the picture, shape: wide / tall,
- * tall: [least, most] tiles }; stretch: so much taller they are made, because the eye looks down on them.
- * -> { positions, uvs, colors } (triangles)
+ * tall: [least, most] tiles }; made(thing, tall): how tall it has to be made to show that tall, because the eye looks down on it
+ * (uprightTall in eye.js). -> { positions, uvs, colors } (triangles)
  */
-export function smallMesh(things, looks, stretch) {
+export function smallMesh(things, looks, made) {
     const positions = [], uvs = [], colors = [];
     for (const thing of things) {
         const { cell: [u0, v0, u1, v1], shape, tall: [least, most] } = looks(thing), tall = least + (most - least) * thing.size;
-        const half = tall * shape / 2, low = HEIGHT[thing.lie], high = low + tall * stretch, [left, right] = thing.turned ? [u1, u0] : [u0, u1];
+        const half = tall * shape / 2, low = HEIGHT[thing.lie], high = low + made(thing, tall), [left, right] = thing.turned ? [u1, u0] : [u0, u1];
         const corners = [[-half, low, left, v1], [half, low, right, v1], [-half, high, left, v0], [half, low, right, v1], [half, high, right, v0], [-half, high, left, v0]];
         for (const [aside, up, u, v] of corners) {
             positions.push(thing.x + aside, up, thing.z);
