@@ -147,13 +147,13 @@ function paintLevel(level, land, art, veil) {
     return { canvas, half, deep, width, height, px, pz };
 }
 
-/** -> the pictures of the ground, finest first. */
-export async function prepareGround(land) {
+/** haze: what the far pictures are veiled with, or a promise of it; the near ones are painted without waiting for it. -> the pictures of the ground, finest first. */
+export async function prepareGround(land, haze = land.haze) {
     const [ground, way] = await Promise.all([picture(land.ground.art), picture(land.way.art)]);
     const levels = [];
     for (const [i, level] of LEVELS.entries()) {
         await breather();
-        levels.push(paintLevel(level, land, { ground, way }, i > 1 ? { haze: land.haze, share: i === 2 ? 0.12 : 0.3 } : null));
+        levels.push(paintLevel(level, land, { ground, way }, i > 1 ? { haze: await haze, share: i === 2 ? 0.12 : 0.3 } : null));
     }
     return levels;
 }

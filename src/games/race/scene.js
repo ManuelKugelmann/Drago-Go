@@ -42,12 +42,12 @@ function company(friend, random) {
 export async function createScene(friend, random, quality = 1) {
     const home = RACE_LANDS[friend.category] ?? RACE_LANDS.forest, others = company(friend, random);
     const behind = (window.innerWidth > window.innerHeight && home.painting.wide) || home.painting;
-    // far ground and far things fade into the painting's own light: the painting comes first
-    const painting = await picture(behind.art), land = { ...home, haze: hazeOf(painting, behind) ?? home.haze };
-    const coming = Promise.all([prepareGround(land), preparePlants(land)]);
+    // far ground and far things fade into the painting's own light; the near ground is painted while the painting still loads
+    const far = picture(behind.art), light = far.then((image) => hazeOf(image, behind) ?? home.haze);
+    const coming = Promise.all([prepareGround(home, light), light.then((haze) => preparePlants({ ...home, haze }))]);
     await breather();
     for (const dragon of [friend, ...others]) expectFlier(dragon);
-    const [levels, plants] = await coming;
+    const [levels, plants] = await coming, painting = await far, land = { ...home, haze: await light };
     await breather();
     const surface = createSurface(levels, land.haze);
     await breather();
