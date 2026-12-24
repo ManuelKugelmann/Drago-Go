@@ -88,7 +88,8 @@ def floor(n, seed):
     return picture
 
 
-STEP, FOOT = 176, 132  # px of the picture of a stepping stone and about of the stone in it
+UNIT = 1.75  # px of a unit: a stone is 176 units wide with its water, on a large screen it is shown about 300 px wide
+STEP, FOOT = round(176 * UNIT), 132 * UNIT  # px of the picture of a stepping stone and about of the stone in it
 WET = np.array([38, 66, 76], np.float32)
 DRY = {'': (196, 192, 178), '-on': (226, 190, 116), '-good': stones.MOSS}
 
@@ -109,24 +110,24 @@ def stepping_stone(seed):
         r = FOOT / 2 * 0.93 * square * (1 + sum(big * np.sin(n * turn + phase) for n, phase, big in waves))
         edge.append((middle + r * np.cos(turn), middle + r * np.sin(turn)))
     size = (STEP, STEP)
-    below = [(x, y + 7) for x, y in ring_of(edge, 5)]
-    foot = np.asarray(stones.filled(size, below).filter(ImageFilter.GaussianBlur(3)), np.float32) / 255  # the part of the stone below the water
+    below = [(x, y + 7 * UNIT) for x, y in ring_of(edge, 5 * UNIT)]
+    foot = np.asarray(stones.filled(size, below).filter(ImageFilter.GaussianBlur(3 * UNIT)), np.float32) / 255  # the part of the stone below the water
     rings = np.zeros((STEP, STEP), np.float32)
     for by, strong in ((7, 0.85), (14, 0.4)):
         line = Image.new('L', (STEP * 3, STEP * 3), 0)
-        points = [(x * 3, (y + 3) * 3) for x, y in ring_of(edge, by)]
-        ImageDraw.Draw(line).line(points + points[:2], fill=255, width=6 if by < 10 else 5, joint='curve')
+        points = [(x * 3, (y + 3 * UNIT) * 3) for x, y in ring_of(edge, by * UNIT)]
+        ImageDraw.Draw(line).line(points + points[:2], fill=255, width=round((6 if by < 10 else 5) * UNIT), joint='curve')
         broken = np.clip(0.5 + 1.9 * stones.patches(rng, size, 7), 0, 1)  # not a drawn circle: it opens here and there
         rings = np.maximum(rings, np.asarray(line.resize(size, Image.LANCZOS), np.float32) / 255 * broken * strong)
     water = np.dstack([WET * (1 - rings[..., None]) + np.array([214, 232, 230]) * rings[..., None], np.maximum(foot * 0.72, rings) * 255])
     water = Image.fromarray(np.clip(water, 0, 255).astype(np.uint8))
     out = {}
     for state, colour in DRY.items():
-        dry = stones.stone(seed, size, colour, 0, 9, 0, 3, 0, 0.3, edge)
+        dry = stones.stone(seed, size, colour, 0, 9 * UNIT, 0, 3, 0, 0.3, edge)
         out[state] = Image.alpha_composite(water, dry)
-    under = np.asarray(out[''].filter(ImageFilter.GaussianBlur(1.6)), np.float32)
+    under = np.asarray(out[''].filter(ImageFilter.GaussianBlur(1.6 * UNIT)), np.float32)
     grey = under[..., :3].mean(2, keepdims=True) / 255
-    shape = np.asarray(stones.filled(size, edge).filter(ImageFilter.GaussianBlur(2.5)), np.float32)[..., None]
+    shape = np.asarray(stones.filled(size, edge).filter(ImageFilter.GaussianBlur(2.5 * UNIT)), np.float32)[..., None]
     out['-deep'] = Image.fromarray(np.dstack([WET * (1 + 0.85 * grey), shape * 0.8]).astype(np.uint8))
     return out
 
@@ -135,21 +136,21 @@ def wreath(seed):
     """Small water flowers and leaves around a stone: here the way ends."""
     rng, middle = np.random.default_rng(seed), STEP / 2
     big = Image.new('RGBA', (STEP * 4, STEP * 4))
-    pen, ink = ImageDraw.Draw(big), (52, 42, 34, 255)
+    pen, px = ImageDraw.Draw(big), 4 * UNIT  # one unit in the large picture
     for k in range(15):
         turn = k / 15 * math.tau + rng.uniform(-0.09, 0.09)
         square = (abs(np.cos(turn)) ** 3.4 + abs(np.sin(turn)) ** 3.4) ** (-1 / 3.4)
-        x, y = (middle + (FOOT / 2 + 8) * square * way(turn) for way in (np.cos, np.sin))
-        x, y = np.clip([x, y], 13, STEP - 13) * 4
+        x, y = (middle + (FOOT / 2 + 8 * UNIT) * square * way(turn) for way in (np.cos, np.sin))
+        x, y = np.clip([x, y], 13 * UNIT, STEP - 13 * UNIT) * 4
         if k % 3:  # a round leaf with its notch
-            r, green, cut = rng.uniform(8, 10.5) * 4, tuple(int(c * rng.uniform(0.9, 1.1)) for c in (112, 140, 84)), rng.uniform(0, 360)
-            pen.pieslice([x - r, y - r, x + r, y + r], cut, cut + 322, fill=green, outline=ink, width=6)
+            r, green, cut = rng.uniform(8, 10.5) * px, tuple(int(c * rng.uniform(0.9, 1.1)) for c in (112, 140, 84)), rng.uniform(0, 360)
+            pen.pieslice([x - r, y - r, x + r, y + r], cut, cut + 322, fill=green, outline=(62, 78, 46), width=round(0.9 * px))
         else:
             for ray in range(7):
                 a = ray / 7 * math.tau + turn
-                px, py, r = x + np.cos(a) * 22, y + np.sin(a) * 22, 15
-                pen.ellipse([px - r, py - r, px + r, py + r], fill=(240, 226, 214, 255), outline=ink, width=4)
-            pen.ellipse([x - 15, y - 15, x + 15, y + 15], fill=(222, 184, 98, 255), outline=ink, width=4)
+                u, v, r = x + np.cos(a) * 5.5 * px, y + np.sin(a) * 5.5 * px, 3.75 * px
+                pen.ellipse([u - r, v - r, u + r, v + r], fill=(240, 226, 214, 255), outline=(150, 118, 104), width=round(0.7 * px))
+            pen.ellipse([x - r, y - r, x + r, y + r], fill=(222, 184, 98, 255), outline=(140, 98, 42), width=round(0.7 * px))
     return big.resize((STEP, STEP), Image.LANCZOS)
 
 
