@@ -32,6 +32,20 @@ export function frameFor({ width, height, panel = null, speech = 0, top = TOP })
     return { unit, x, y, window: { left: -x / unit, right: (width - x) / unit, top: y / unit, bottom: (y - height) / unit } };
 }
 
+/** How wide the place has to be painted for this frame: the painting hangs in the middle, where the dragon stands, the window may lie to one side. */
+export const seenBy = ({ window }) => 2 * Math.max(-window.left, window.right);
+
+// how answers.css lays the answers beside the dragon in a wide window: px wide at most, share of the window, px to its edge; roomy from this height on
+const BESIDE = { from: 560, roomy: { width: 400, share: 0.4, edge: 24 }, low: { width: 420, share: 0.46, edge: 0 } };
+
+/** The most a window of this size will see of the place, with the answers beside the dragon or without: so the painting is hung once for both. */
+export function widestSeen({ width, height, top = TOP }) {
+    const plain = seenBy(frameFor({ width, height, top }));
+    if (!isWide(width, height)) return plain;
+    const { width: most, share, edge } = height >= BESIDE.from ? BESIDE.roomy : BESIDE.low;
+    return Math.max(plain, seenBy(frameFor({ width, height, top, panel: { width: Math.min(most, width * share) + edge, height }, speech: SPEECH_SHORT })));
+}
+
 const PAINTING = 768 / 1344; // width by height of the painted places
 const DEEP = 0.04; // so far into its ground the dragon stands, share of the painting
 const SPARE = 1.05; // it breathes a little and must not show an edge

@@ -28,6 +28,20 @@ const CORNERS = [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]]; // of a piece 
  * height goes on past the edges, as its own mirror image. A layer with holes has soft edges and is painted without looking at the depth, so its farthest
  * pieces come first. -> { positions, uvs }, rows of numbers (Float32Array): this runs while a place opens, so every knot is worked out once
  */
+/**
+ * What is painted at the two side edges of a painting, row by row: near: the numbers of its far layer. -> [{ y: how high it is seen in
+ * the plane z = 0 from where the eye rests, shift: how far it moves there when the eye goes one unit to the side }]. What is far
+ * goes along with the eye, what is nearer than that plane (a trunk at the edge, the floor in front) goes against it.
+ */
+export function edgeShifts({ horizon, slope, columns, rows }, near, { high, low }, eye) {
+    const perUnit = (high * low) / (slope * eye[1] * eye[2]), edges = [];
+    for (let r = 0; r <= rows; r++) for (const column of [0, columns]) {
+        const v = r / rows, distance = Math.min(FAR, 1 / Math.max(1e-4, (near[r * (columns + 1) + column] / 255) * perUnit));
+        edges.push({ y: eye[1] + (horizon - v) * high * (v > horizon ? low : 1), shift: Math.abs(1 - eye[2] / distance) });
+    }
+    return edges;
+}
+
 export function reliefMesh({ horizon, slope, columns, rows }, near, { wide, high, low }, eye, { holes = false, sides = 0, below = 0 } = {}) {
     const extra = Math.ceil(columns * sides), last = rows + (holes ? 0 : Math.ceil(rows * below)), across = columns + 2 * extra + 1;
     // On the floor nearness grows evenly with the row; that gives the distance for every number.

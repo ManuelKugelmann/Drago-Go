@@ -22,7 +22,7 @@ import { createStage } from '../scene3d/stage.js';
 import { shownMesh } from '../space/shown.js';
 import { box, posed } from '../space/solids.js';
 import { loadBackdrop } from './backdrop.js';
-import { TALL, betweenFrames } from './frame.js';
+import { TALL, betweenFrames, seenBy, widestSeen } from './frame.js';
 import { calm } from '../calm.js';
 import { createLean } from './lean.js';
 import { facingOn } from '../scene3d/facing.js';
@@ -46,7 +46,13 @@ const SOONER_MS = 4; // a picture of the screen that comes so little before its 
 const STILL_LEAN = 0.002; // of the whole way to one side: less than that cannot be seen
 
 const loadPicture = (name) => unpacked(artPath(name)).catch(() => null);
-const seenBy = ({ window }) => 2 * Math.max(-window.left, window.right); // the painting hangs in the middle, the window may lie to one side
+// What the painting has to cover (backdrop.js): the widest this window will see, with the answers beside the dragon too, so that the
+// painting is hung once; how far the eye would like to lean; the window's lower edge.
+const seesIn = ({ unit, window }) => ({
+    wide: Math.max(seenBy({ window }), widestSeen({ width: (window.right - window.left) * unit, height: (window.top - window.bottom) * unit })),
+    lean: STAGE.lean.deep * Math.min(WIDEST, window.right - window.left),
+    bottom: window.bottom,
+});
 const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide / tall; };
 
 /**
@@ -72,7 +78,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     try { stage = createStage(canvas, { patient: true }); } catch (error) { console.warn(error); } // its programs are built while the pictures come
     if (!stage) return null;
     const orLeft = (coming) => coming.catch((error) => { stage.dispose(); throw error; });
-    const backdrop = await orLeft(loadBackdrop(id, scene.art, seenBy(frame), Boolean(place.forms) || light !== LIGHTS.day));
+    const backdrop = await orLeft(loadBackdrop(id, scene.art, seesIn(frame), Boolean(place.forms) || light !== LIGHTS.day));
     if (!backdrop) { stage.dispose(); return null; }
     // a painting with depth has its own trees; those that stand in front of a flat one would cover them
     const listed = (list) => place[list].filter((card) => growsThere(card, list, place.ground)).map((card) => ({ ...card, role: roleOf(card, list) })); // what each is there for decides who gives way (room.js)
@@ -98,7 +104,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
         stage.sheet(`under${i}`, shadowSheet({ at: [stone.x, 0, slab.front], width: stone.wide, height: slab.high, sun: light.sun }));
         return [slab];
     });
-    let { wide, things, floor } = backdrop.hang(stage, { floor: scene.floor, lamps: pictures.get(light.lamps) });
+    let { wide, things, floor, lean: leanMost } = backdrop.hang(stage, { floor: scene.floor, lamps: pictures.get(light.lamps) }); // leanMost: so far the eye goes without seeing past the painting
     // The painted ground is not level everywhere: what stands, stands on it (under.js). A painting whose ground does not lie where the
     // dragon meets the child, in the plane the page is laid out on, is taken as level.
     const groundOf = (triangles) => { const ground = triangles && groundUnder(triangles, GROUND); return ground && Math.abs(ground.heightAt(0, 0) ?? 1) <= LEVEL ? ground : null; };
@@ -207,8 +213,8 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
         },
         fit(next) {
             change = { from: shown, to: next, since: null };
-            const wider = backdrop.widen(seenBy(next));
-            if (wider) { ({ wide, things, floor } = wider); ground = groundOf(floor); spots.far = farSpot(); }
+            const wider = backdrop.widen(seesIn(next));
+            if (wider) { ({ wide, things, floor, lean: leanMost } = wider); ground = groundOf(floor); spots.far = farSpot(); }
             placeCards(next.window);
         },
         /**
@@ -243,7 +249,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             rested = !moves; // a picture that was waited for on purpose says nothing about how fast the device is
             if (!moves && !hops && !fresh) return REST_MS; // the picture on the screen is still right
             drawn = moves ? stands : { ...stands, leant: was.leant }; // a lean too small to be seen adds up until it is
-            const aside = drawn.leant * leans * Math.min(WIDEST, shown.window.right - shown.window.left);
+            const aside = drawn.leant * Math.min(leanMost, leans * Math.min(WIDEST, shown.window.right - shown.window.left));
             const view = windowCamera({ eye: [plain ? 0 : aside, up, back], window: shown.window, near: 0.1, far: 100 });
             if (live?.width) {
                 const tall = TALL / FIGURE;
