@@ -106,7 +106,8 @@ test('no window of a phone, tablet or desktop sees past a painting, wherever the
             for (const { window } of frames) assert.ok(window.bottom >= STAGE.lowest, `${at}: the window reaches down to ${window.bottom.toFixed(2)}`);
             // Open: held upright with the answers below, the dragon's feet sink behind them and the window reaches below the painted
             // floor. Under the lowest stones the floor still goes on as its mirror image, until the paintings have that much more floor.
-            if (width < height) assert.ok(STAGE.lowest - frameFor({ width, height, panel: { width, height: 260 }, speech: 94 }).window.bottom < SUNK, `${at}: more than ${SUNK} below the painted floor`);
+            // (The stones with the numbers are 260 px high, less in a small window: measured.)
+            if (width < height) assert.ok(STAGE.lowest - frameFor({ width, height, panel: { width, height: Math.min(260, height * 0.4) }, speech: 94 }).window.bottom < SUNK, `${at}: more than ${SUNK} below the painted floor`);
         }
     }
     assert.ok(looked > 5000, `only ${looked} points of an edge were looked at`);
