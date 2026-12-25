@@ -40,6 +40,7 @@
 /* what the nest wants, or why something does not fit; two lines keep their room */
 .nests-why { display: grid; place-items: center; min-height: 2.5em; margin: 0; font-size: clamp(15px, 4.4 * var(--vw), 18px); font-weight: 700; line-height: 1.25; text-wrap: balance; }
 .nests-rule, .nests-why { width: fit-content; padding: 6px 14px; }
+.nests-why { width: min(100%, 340px); } /* one width, whatever it says: a slip that grew with its words would move with every tap */
 .nests-why:empty { visibility: hidden; }
 
 .nests-eggs { display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); gap: 8px; width: min(100%, calc(var(--count) * 76px)); border-radius: 20px; }
