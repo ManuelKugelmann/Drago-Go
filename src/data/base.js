@@ -21,14 +21,15 @@ export const kinText = (kind, name) => `Schau, hier wohnen jetzt mehrere ${kind}
 
 // Every cavern there can ever be, each at its place in the rock from the beginning: the closed ones lie behind boulders.
 // view: its world (data/worlds.js), seen through the opening as public/art/base/view-<view>.webp.
+// marks: what stands beside its opening, so that one sees from afar what is in there: art (public/art/), side: where, in shares of half the opening's width, tall and up: in shares of its height, back: behind who stands there.
 // things: what stands in it and can be used (drawn by src/base/things.js). from: it is dug when so many dragons live here; kind: when so many of one kind do (KIN).
 export const ROOMS = [
-    { id: 'pantry', view: 'pantry', name: 'Küche', things: ['basket', 'pot', 'crystals', 'starlamp'] },
+    { id: 'pantry', view: 'pantry', name: 'Küche', marks: [{ art: 'things/pot', side: -0.95, tall: 0.4, back: 8 }, { art: 'things/toy-slice', side: 0.92, tall: 0.34, back: 8 }], things: ['basket', 'pot', 'crystals', 'starlamp'] },
     { id: 'nest', view: 'nests', name: 'Nester', things: [] },
-    { id: 'play', view: 'play', name: 'Spielwiese', things: ['chest'] },
-    { id: 'nook', view: 'nook', name: 'Bücherei', things: ['lectern', 'slate'] },
-    { id: 'gate', view: 'play', name: 'Garten', passage: true, things: [] },
-    { id: 'sea', view: 'cave-water', name: 'Abenteuer', passage: true, things: [] },
+    { id: 'play', view: 'play', name: 'Spielwiese', marks: [{ art: 'things/toy-ride', side: 0.92, tall: 0.66, back: 8 }, { art: 'things/toy-ball', side: -1.05, tall: 0.36 }], things: ['chest'] },
+    { id: 'nook', view: 'nook', name: 'Bücherei', marks: [{ art: 'things/book-blue', side: -1.05, tall: 0.12 }, { art: 'things/book-red', side: -1.1, tall: 0.12, up: 0.1 }, { art: 'things/book-yellow', side: -1.02, tall: 0.12, up: 0.2 }, { art: 'things/lantern', side: 1.1, tall: 0.5 }], things: ['lectern', 'slate'] },
+    { id: 'gate', view: 'garden', name: 'Garten', passage: true, marks: [{ art: 'garden/things/arch-red', side: 0, tall: 1.12, back: -26 }], things: [] },
+    { id: 'sea', view: 'sea', name: 'Abenteuer', passage: true, marks: [{ art: 'garden/things/flag-sky', side: 0.98, tall: 0.9, back: -26 }, { art: 'adventure/chest-closed', side: -0.3, tall: 0.4 }], things: [] },
     { id: 'nest2', view: 'nests', name: 'Farnnester', from: 10, things: [] },
     { id: 'nest3', view: 'nests', name: 'Moosnester', from: 16, things: [] },
     ...Object.entries(KIN.names).map(([kind, name]) => ({ id: `cave-${kind}`, view: `cave-${kind}`, name, kind, things: [] })),
@@ -43,13 +44,12 @@ const LIGHTS = [
 
 // What the child discovers, with a dragon's help. The home starts with the kitchen and the nests.
 // kind 'room': a cavern is cleared and lit, the child chooses its light. kind 'passage': a way is dug that
-// leads somewhere else (target: 'garden' | 'adventure'). room: the cavern of ROOMS it opens.
+// leads somewhere else (target: 'adventure'); the way to the garden is open from the first day. room: the cavern of ROOMS it opens.
 // cost: stars, paid when the work is done. tasks: how many tasks the child solves while the dragon digs.
 // after: discoveries that must be done first. line: what the dragon says at the end.
 export const DISCOVERIES = [
     { id: 'play', kind: 'room', room: 'play', name: 'Spielwiese freiräumen', cost: 2, tasks: 2, after: [], looks: LIGHTS, line: 'So viel Platz zum Toben! Schau, die Spielkiste!' },
     { id: 'nook', kind: 'room', room: 'nook', name: 'Bücherei hell machen', cost: 3, tasks: 2, after: ['play'], looks: LIGHTS, line: 'Jetzt ist es hell. Hier lerne ich gern mit dir!' },
-    { id: 'gate', kind: 'passage', room: 'gate', target: 'garden', name: 'Gang zum Garten graben', cost: 6, tasks: 3, after: ['play'], looks: [], line: 'Riechst du die Blumen? Durch diese Tür geht es in den Garten!' },
     { id: 'sea', kind: 'passage', room: 'sea', target: 'adventure', name: 'Tunnel in die Tiefe graben', cost: 12, tasks: 4, after: ['nook'], looks: [], line: 'Hörst du das Rauschen? Dahinter liegt ein Meer mit einer Insel. Komm, wir gehen auf ein Abenteuer!' },
 ];
 
@@ -61,7 +61,7 @@ export const SIGNS = {
     exit: 'Zur Karte',
     pot: 'Kochtopf',
     basket: 'Beerenkorb',
-    gate: 'Zum Garten',
+    goals: 'Ziele für heute',
     chest: 'Spielkiste',
     lectern: 'Drachenbuch',
     slate: 'Aufgaben',
@@ -84,15 +84,13 @@ export function growthText(level, tasksLeft) {
 }
 
 export const TEXTS = {
-    tapCavern: 'Tippe eine Höhle an!',
     dropBerry: 'Leg die Beere vor eine Höhle, in der ein Drache wohnt!',
     starLantern: 'Die Sternenlaterne von Funkel! Jeden Abend schaut der kleine Stern hier vorbei.',
     notYet: 'Hier kommen wir später hin. Erst ist eine andere Höhle dran!',
     digLater: 'Wir machen später weiter. Was schon geschafft ist, bleibt!',
     cured: 'Juhu, ich bin wieder munter! Danke, dass du da bist!',
     berriesOutside: 'Der Korb ist leer. Draußen an den Büschen wachsen neue Beeren!',
-    // on the small board between basket and book: two short lines, also in the narrowest window
-    fetchBerries: 'Hol draußen Beeren!',
     findDragon: 'Finde einen Drachen!',
+    wayFound: 'Schau, der Weg ins Abenteuer ist frei!',
     chooseLight: 'Geschafft! Wie soll die Laterne leuchten?',
 };

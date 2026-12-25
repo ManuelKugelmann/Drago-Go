@@ -305,7 +305,7 @@ body:has(> [role='dialog']) > .update-now { display: none; }
     border: 0;
 }
 
-/* The things at the lower edge of the map, each with a small wooden sign: they stand on the ground there (view/solid/camp.js), here only the picture until
+/* The basket and the gate to the dragons at the lower edge of the map, each with a small wooden sign: they stand on the ground there (view/solid/camp.js), here only the picture until
    they do, and what is touched. */
 .camp-bar {
     --high: 58px;
@@ -316,9 +316,9 @@ body:has(> [role='dialog']) > .update-now { display: none; }
     bottom: calc(14px + env(safe-area-inset-bottom));
     max-width: 760px;
     margin: 0 auto;
-    padding: 0 4px;
+    padding: 0 max(10px, 3vw);
     display: flex;
-    justify-content: space-evenly;
+    justify-content: space-between;
     align-items: flex-end;
     pointer-events: none;
 }
@@ -344,12 +344,13 @@ body:has(> [role='dialog']) > .update-now { display: none; }
     border: 0;
 }
 
-@media (max-height: 480px) { .camp-bar { --high: 50px; } }
-@media (min-width: 700px) and (min-height: 700px) { .camp-bar { --high: 88px; } .camp-sign { font-size: 15px; } }
+.camp-gate { --high: 88px; min-width: 84px; }
+@media (max-height: 480px) { .camp-bar { --high: 54px; } .camp-gate { --high: 72px; } }
+@media (min-width: 700px) and (min-height: 700px) { .camp-bar { --high: 92px; } .camp-gate { --high: 124px; } .camp-sign { font-size: 15px; } }
 
 .camp-marker .glow { animation: twinkle 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 
-/* what a dragon in the cave thinks of: the berry in a small bubble with the thin line of all bubbles */
+/* what a dragon in there thinks of: the berry in a small bubble with the thin line of all bubbles */
 .camp-need {
     position: absolute;
     top: -16px;
@@ -389,7 +390,7 @@ body:has(> [role='dialog']) > .update-now { display: none; }
     .camp-need { animation: none; }
 }
 
-/* the star lantern hangs at the cave and shines by itself */
+/* the star lantern hangs at the gate and shines by itself */
 .camp-keepsake {
     position: absolute;
     top: 6px;
@@ -401,8 +402,8 @@ body:has(> [role='dialog']) > .update-now { display: none; }
 
 .camp-keepsake > * { height: 32px; width: auto; }
 
-/* one little lamp for each goal of the day, on a string below the roof of the goals */
-.camp-marker .lights { --lamp: 13px; position: absolute; top: 20px; left: 50%; flex-wrap: nowrap; transform: translateX(-50%); pointer-events: none; }
+/* one little lamp for each goal of the day, on a string across the arch */
+.camp-marker .lights { --lamp: 13px; position: absolute; top: calc(var(--high) * 0.17); left: 50%; flex-wrap: nowrap; transform: translateX(-50%); pointer-events: none; }
 
 /* a small plank that leans on the thing, in the light of the hour (view/solid/camp.js) */
 .camp-sign {
@@ -420,7 +421,7 @@ body:has(> [role='dialog']) > .update-now { display: none; }
     white-space: nowrap;
     filter: brightness(var(--light, 1)) drop-shadow(0 2px 2px rgb(20 26 12 / 0.45));
 }
-@media (max-width: 300px) { .camp-sign { padding-inline: 8px 5px; font-size: 11px; } } /* as the names in the book: four beside each other */
+@media (max-width: 300px) { .camp-sign { padding-inline: 8px 5px; font-size: 11px; } } /* as the names in the book */
 
 .place-marker {
     min-height: 0;

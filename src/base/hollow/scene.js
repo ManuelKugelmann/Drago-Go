@@ -4,6 +4,7 @@ import { hangInDepth } from '../../ambient/deep.js';
 import { artPath, numbersPath } from '../../art.js';
 import { HEAPS } from '../../data/heaps.js';
 import { HOLLOW } from '../../data/hollow.js';
+import { SHADES } from '../../data/hollowShade.js';
 import { LIGHTS } from '../../data/light.js';
 import { netMesh, unpackFar } from '../../kit/net.js';
 import { eyeOn, pixelsAcross } from '../../kit/pan.js';
@@ -12,12 +13,14 @@ import { fitted, sceneRatio } from '../../scene3d/fitted.js';
 import { windowCamera } from '../../scene3d/maths.js';
 import { createStage } from '../../scene3d/stage.js';
 import { letGo, sizeOf, unpacked } from '../../unpacked.js';
-import { heapInside, vistaBehind } from './relief.js';
+import { heapInside, shadeInside, vistaBehind } from './relief.js';
+import { shadePicture } from './shade.js';
 import { dragonHigh } from './window.js';
 
 const STILL = { floor: 0.86, figure: 0.8 }; // where a dragon stands in its still picture, and how much of the picture it fills
 const LAMPS = { day: { size: 130, bright: 0.3 }, dusk: { size: 250, bright: 0.75 }, night: { size: 330, bright: 1 } }; // the shine of a lantern: units, and how much of it
 const DARK = '#1a1213';
+const LOOKED_INTO = 0.3; // so much of an opening's shade lies on what is seen through it: one shall see where it leads
 const AIR = { color: [0.74, 0.74, 0.7], from: 60, over: 1500, most: 0.42 }; // what stands far back pales as the rock there does: from where on (units behind the plane z = 0), how slowly, how much at most
 const airAt = (z) => [...AIR.color, Math.min(AIR.most, Math.max(0, -z - AIR.from) / AIR.over)];
 const loadPicture = (name, most) => unpacked(artPath(name), most).catch(() => null);
@@ -32,7 +35,7 @@ function plain(colour) {
 /**
  * canvas: fills the window. -> null where it cannot be shown, else {
  *   seen(numbers)      the window has another size (hollowOn of window.js); resolves when the picture hangs
- *   doors(list)        [{ id, view, state: 'open' | 'work' | 'rock', left: share of the stones that still lie there, light: colour or null }]
+ *   doors(list)        [{ id, view, marks (data/base.js), state: 'open' | 'work' | 'rock', left: share of the stones that still lie there, light: colour or null }]
  *   live(list)         [{ id, room, place: 0.., picture: canvas of dragonImage, asleep }]
  *   hour(time)         'day' | 'dusk' | 'night'
  *   draw({ camera (kit/pan.js), aside: [x, y] units, seconds, still })
@@ -75,11 +78,31 @@ export async function createHollowScene(canvas) {
         await furnish();
     }
 
+    const shades = new Map(); // room id and how it is -> picture
+    /** The shade of an opening, darker while stones shut it. */
+    function shadeIn(id, open) {
+        const key = `${id}/${open}`;
+        if (!shades.has(key)) shades.set(key, shadePicture(SHADES[id], open ? LOOKED_INTO : 1));
+        stage.sheet(`shade-${id}`, { ...shadeInside(world, relief, id), picture: shades.get(key), shared: true });
+    }
+    /** What stands beside an opening, so that one knows from afar what is in there. */
+    async function mark(id, marks) {
+        const { at: [x, y, z], half, high } = world.doors[id];
+        for (const [index, { art, side, tall, up = 0, back = 0 }] of marks.entries()) {
+            const key = `mark-${id}-${index}`, one = await picture(art);
+            if (!stage) return;
+            if (!one) continue;
+            const height = tall * high, spot = [x + side * half, y + up * high, z + 3 - back + index * 0.5];
+            stage.sheet(key, { at: spot, width: height * one.shape, height, picture: one.on, haze: airAt(z), light: light.things, shared: true });
+            if (!up) shadeUnder(`under-${key}`, spot, height * one.shape * 0.9);
+        }
+    }
+
     const shadeUnder = (key, [x, y, z], wide) => stage.sheet(key, { at: [x, y, z - 1], width: wide, height: wide * 0.2, below: 0.5, picture: shade, shared: true });
     // what lies behind the openings and before them
     async function furnish() {
         if (!world) return;
-        for (const { id, view, state, left, light } of openings) {
+        for (const { id, view, marks, state, left, light } of openings) {
             const door = world.doors[id], vista = state === 'rock' ? null : await picture(`base/view-${view}`);
             const stones = state === 'open' ? null : (HEAPS[id] && await picture(`base/heap-${HEAPS[id]}`)) || await picture('base/heap');
             if (!stage) return;
@@ -89,6 +112,8 @@ export async function createHollowScene(canvas) {
             const [x, y, z] = door.at;
             if (!stones) stage.remove(`heap-${id}`);
             else { const heap = heapInside(world, relief, id, left, stones.shape); show(`heap-${id}`, heap.corners, stones, heap.uv); }
+            shadeIn(id, !stones);
+            if (state !== 'rock') await mark(id, marks);
             if (!light) { stage.remove(`lamp-${id}`); continue; }
             if (!shines.has(light)) shines.set(light, shineOf(light));
             const size = door.high * 1.5;

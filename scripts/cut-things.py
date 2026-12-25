@@ -240,7 +240,7 @@ if __name__ == '__main__':
     without_rim('basket', 'basket')
     without_rim('basket-front', 'basket-front')
     without_rim('gate', 'garden', 300, white=170)
-    for name, icon in (('cave', 'home'), ('goals', 'goals'), ('crystal-cave', 'adventure')):
+    for name, icon in (('goals', 'goals'), ('crystal-cave', 'adventure')):
         without_rim(name, icon, 200)
     paint_berry()
     paint_pot()

@@ -43,7 +43,7 @@ test('neither at rest nor with the phone tilted all the way is it seen where the
 });
 
 test('every cavern has a world, a view of it for its opening, and every world the pictures it is made of', () => {
-    for (const room of ROOMS) assert.ok(WORLDS[room.view] && existsSync(new URL(`../public/art/base/view-${room.view}.webp`, import.meta.url)), room.id);
+    for (const room of ROOMS.filter(({ passage }) => !passage)) assert.ok(WORLDS[room.view] && existsSync(new URL(`../public/art/base/view-${room.view}.webp`, import.meta.url)), room.id);
     for (const { id, world: { picture, things }, numbers } of ALL) {
         for (const file of [`${picture.art}.webp`, `deep/${picture.deep}.json`, ...things.map((thing) => `${thing.art}.webp`)]) assert.ok(existsSync(new URL(`../public/art/${file}`, import.meta.url)), `${id}: ${file}`);
         assert.ok(Math.abs(numbers.horizon - picture.horizon) < 0.002, `${id}: its depth has the horizon at ${numbers.horizon}`);

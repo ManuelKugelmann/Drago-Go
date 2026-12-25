@@ -27,14 +27,14 @@ const ASIDE = 24, ABOVE = 14, PANNED = 22; // units the eye moves to a side and 
 const SWAY = 3, SWAY_SECONDS = 16;
 
 /**
- * host: the screen. optionsOf(resident) -> how a dragon looks. onOpen(room): an opening was tapped.
+ * host: the screen. optionsOf(resident) -> how a dragon looks. onOpen(room): an opening was tapped. onMoved(): the child has moved the picture.
  * -> { node, measure(width, height) -> hollowOn() of it, show({ rooms, facts }), hour(time), fly(camera): the camera is there now (kit/pan.js); null: at rest again,
  *      camera(): where it is now by the child's hand, doorAt(x, y, reach): the cavern at a point of the window,
  *      rest(on): nothing moves while something else covers it, standOf(friend id), buttonOf(room id), leave() }
  *    facts: { friendOf(id) -> { friend, resident, needs, asleep, resting, gone, look }, left(room id) -> how much work is left there 0..1, ready(room id) -> it can be done now,
  *             lights: { room id: colour }, nameOf(room) -> what its sign says, labelOf(room) -> for screen readers }
  */
-export function createHollow({ host, optionsOf, onOpen }) {
+export function createHollow({ host, optionsOf, onOpen, onMoved }) {
     const node = element('div', 'base-world'), canvas = element('canvas', 'hollow-stage'), signs = element('div', 'hollow-signs');
     node.append(canvas, signs);
     const doors = new Map(), stands = new Map(); // room id -> { button, need, sign, drawn, needs, room }; friend id -> { node (where it is seen), look, picture, room, place }
@@ -82,7 +82,7 @@ export function createHollow({ host, optionsOf, onOpen }) {
     }
     const letGrip = gripPicture(node, {
         may: () => Boolean(now) && !camera && !resting,
-        move(from, to, times) { look = gripped(now, look, from, to, times, ...size()); follow(); },
+        move(from, to, times) { look = gripped(now, look, from, to, times, ...size()); follow(); onMoved(); },
     });
 
     function build(room) {
@@ -123,7 +123,7 @@ export function createHollow({ host, optionsOf, onOpen }) {
     function fill() {
         turn += 1;
         if (!now) return undefined;
-        const furnished = scene?.doors([...doors.values()].map(({ room, left, light }) => ({ id: room.id, view: room.view, state: room.state, left, light }))).catch((error) => console.warn(error));
+        const furnished = scene?.doors([...doors.values()].map(({ room, left, light }) => ({ id: room.id, view: room.view, marks: room.marks ?? [], state: room.state, left, light }))).catch((error) => console.warn(error));
         bringIn();
         paint(turn).catch((error) => console.warn(error));
         return furnished;
@@ -188,6 +188,8 @@ export function createHollow({ host, optionsOf, onOpen }) {
         hour(next) { time = next; scene?.hour(next); if (canvas.hidden && look) flat(); turn += 1; },
         fly(to) { camera = to; host.classList.toggle('base-flying', Boolean(to)); if (to) loop.wake(); },
         camera: () => look,
+        /** How much of the picture's width and height the window shows, 0 .. 1. */
+        seenPart: () => size().map((side, i) => Math.min(1, side / (HOLLOW.unit[i] * now.unit * look.zoom))),
         doorAt: (x, y, reach) => doorAt(now.doors, ...pointAt(look, [x, y], ...size()), reach),
         rest(on) { resting = on; if (!on) loop.wake(); },
         standOf: (id) => stands.get(id)?.node,

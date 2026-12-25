@@ -9,8 +9,8 @@ export function kinOf(friends) {
     return [...came].filter(([, times]) => times.length >= KIN.from).sort(([, a], [, b]) => a[KIN.from - 1] - b[KIN.from - 1]).map(([kind]) => kind);
 }
 const caveOf = (kind) => `cave-${kind}`;
-/** How many dragons have room in a cavern. */
-export const roomsIn = (room) => WORLDS[room.view].homes.length;
+/** How many dragons have room in a cavern; none in a way that leads elsewhere. */
+export const roomsIn = (room) => WORLDS[room.view]?.homes.length ?? 0;
 
 /** Dragons like the cavern of their own kind so much more than another one: it takes twice as many there until one goes elsewhere. */
 const OWN = 0.5;

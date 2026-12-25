@@ -3,6 +3,8 @@
 import { DISCOVERIES } from '../data/base.js';
 import { savedFinished, savedSecrets } from '../adventure/rules.js';
 
+/** How a way is kept that the child came upon by itself, from its other end: nobody dug it, so it cost nothing. */
+const FOUND = 'found';
 const discoveryOf = (id) => DISCOVERIES.find((one) => one.id === id);
 
 /** A stored home with everything unknown or broken removed. */
@@ -10,7 +12,7 @@ export function validBase(value) {
     const done = {}, dug = {};
     for (const one of DISCOVERIES) {
         const look = value?.done?.[one.id];
-        if (look === true ? one.looks.length === 0 : one.looks.some((known) => known.id === look)) done[one.id] = look;
+        if (look === true || look === FOUND ? one.looks.length === 0 : one.looks.some((known) => known.id === look)) done[one.id] = look;
         const count = value?.dug?.[one.id];
         if (!done[one.id] && Number.isInteger(count) && count > 0) dug[one.id] = Math.min(count, one.tasks);
     }
@@ -18,7 +20,7 @@ export function validBase(value) {
 }
 
 /** Stars the discoveries have cost so far. */
-export const spentOnBase = (base) => DISCOVERIES.reduce((sum, one) => sum + (base.done[one.id] ? one.cost : 0), 0);
+export const spentOnBase = (base) => DISCOVERIES.reduce((sum, one) => sum + (base.done[one.id] && base.done[one.id] !== FOUND ? one.cost : 0), 0);
 
 /** Stars left for the home. stars: earned stars minus what the garden has cost. */
 export const baseBalance = (stars, base) => Math.max(0, stars - spentOnBase(base));
@@ -48,6 +50,13 @@ export function discover(base, stars, id, look) {
     const dug = { ...base.dug };
     delete dug[id];
     return { done: { ...base.done, [id]: look }, dug };
+}
+
+/** The home when a child has come upon a way from its other end. */
+export function found(base, id) {
+    if (base.done[id] || discoveryOf(id)?.kind !== 'passage') return base;
+    const { [id]: _, ...dug } = base.dug;
+    return { done: { ...base.done, [id]: FOUND }, dug };
 }
 
 /** Which glitter crystals lie on the shelf: one true/false per adventure level, found by any dragon. */

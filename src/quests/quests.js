@@ -101,7 +101,7 @@ async function company() {
     };
 }
 
-/** Opens the evening hill over the current screen. Resolves when the child leaves: 'home' if it wants to go to its dragons for a goal, else null. */
+/** Opens the evening hill over the current screen. Resolves when the child leaves: 'map' if it wants to go out for a goal, else null. */
 export function openQuests() {
     return new Promise((done) => {
         const screen = element('div', 'quests');
@@ -134,7 +134,7 @@ export function openQuests() {
         }
         function tapped(goal) {
             if (goal.done) { says.textContent = TEXT.done; return friends?.cheer(); }
-            leave(goal.at === 'home' && friends?.any ? 'home' : null);
+            leave(goal.at === 'map' ? 'map' : null);
         }
         async function show() {
             const [view, own] = await Promise.all([questKeeper.view(), load('friends', [])]);

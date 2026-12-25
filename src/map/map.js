@@ -18,10 +18,7 @@ import { PLAIN_FROM, detail, lower } from '../fidelity.js';
 import { watchSpeed } from '../speed.js';
 import { earnStars } from '../garden/earn.js';
 // Loaded with the map, like the home screen (see there).
-import { openGarden } from '../garden/garden.js';
-import { openQuests } from '../quests/quests.js';
 import { questKeeper } from '../quests/watch.js';
-import { openAdventure } from '../adventure/adventure.js';
 import { grow, growthOf } from '../care/growth.js';
 import { wildGrowth, wildLook, wildXp } from '../care/wild.js';
 import { load, save, update } from '../storage/storage.js';
@@ -168,39 +165,22 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     let foodShown = null;
     loadThings().then(() => { if (foodShown !== null) showFood(foodShown); }); // the basket, and the berry a child takes out of it
 
-    /** The cave and the garden gate next to the player; set once the map exists. */
+    /** The gate to the dragons; set once the map exists. */
     let camp = null;
     const showFriends = async () => {
-        camp?.badge('home', friends.length === 1 ? '1 Drache' : `${friends.length} Drachen`);
-        // If a dragon in there is hungry, wants to learn or is unwell, the cave shows it – the child need not
+        camp?.count(friends.length === 1 ? '1 Drache' : `${friends.length} Drachen`);
+        // If a dragon in there is hungry, wants to learn or is unwell, the gate shows it – the child need not
         // open the home to find out.
         const [first] = needing(friends, await load('care', {}), Date.now());
         camp?.need(first ? needLine(first.friend.name, first.mood) : null);
     };
 
-    // A dragon that found the way up out of a cave leaves the entrance open: a cave mouth stands at the camp
-    // and leads back down. Only the level and the dragon are stored, never a place.
-    // What the child has earned for good (the star lantern of the adventure) hangs at the dragon cave.
+    // What the child has earned for good (the star lantern of the adventure) hangs at the gate.
     const keepsakes = await load('keepsakes', {});
     on('keepsake:earned', ({ id }) => {
         keepsakes[id] = true;
         camp?.keepsake(id);
     });
-    let cave = await load('cave', null);
-    on('cave:exit', async ({ friendId, level }) => {
-        cave = { friendId, level };
-        await save('cave', cave);
-        camp?.show('cave');
-        toast('Eine Abenteuerhöhle ist bei dir aufgetaucht!');
-    });
-    async function enterCave() {
-        if (!cave) return;
-        const [list, grade, growthBook] = await Promise.all([load('friends', []), load('grade', 1), load('growth', {})]);
-        const friend = list.find((each) => each.id === cave.friendId) ?? list[0];
-        if (!friend) return;
-        await openAdventure({ friend: { ...friend, growth: growthOf(growthBook[friend.id]).growth }, grade, level: cave.level });
-    }
-
     // A finished daily goal pays berries: show the new count and cheer.
     on('quest:done', async () => {
         const count = await load('food', 0);
@@ -777,22 +757,12 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             return level;
         };
         judge = watchPictures(() => showLess(lower('map')), showLess(detail('map')));
-        camp = createCamp($('.camp-bar'), {
-            // The number of dragons may have changed in there (it cannot today, but the sign stays honest).
-            home: () => visitHome(),
-            garden: () => openGarden(),
-            quests: async () => { if (await openQuests() === 'home') await visitHome(); },
-            cave: () => enterCave()
-        });
+        camp = createCamp($('.camp-bar'), visitHome);
         for (const id of Object.keys(keepsakes)) camp.keepsake(id);
         view.camp($('.camp-bar'));
-        camp.badge('quests', 'Ziele');
         const showGoals = () => questKeeper.view().then(({ goals }) => camp.lights(goals.map((goal) => goal.done))).catch((error) => console.warn(error));
         showGoals();
         on('quests:changed', showGoals);
-        camp.badge('cave', 'Abenteuer'); // not "Höhle": the dragons' home next to it is a cave too
-        if (cave) camp.show('cave');
-        camp.badge('garden', 'Garten');
         showFriends();
         on('back:map', () => toast('Noch einmal zurück beendet das Spiel.'));
         window.addEventListener('offline', () => toast('Kein Internet: Die Karte wächst erst später weiter.'));

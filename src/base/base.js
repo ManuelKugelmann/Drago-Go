@@ -11,8 +11,8 @@ import { ISLANDS } from '../data/islands.js';
 import { WORLDS } from '../data/worlds.js';
 import { natureOf } from '../dragons/canvas.js';
 import { emit, on } from '../events.js';
-import { fitWords } from '../fit-words.js';
 import { gamesFor, playGame } from '../games/games.js';
+import { createHand } from '../games/hand.js';
 import { sayGameMissing } from '../games/missing.js';
 import { earnStars, earnedStars } from '../garden/earn.js';
 import { openGarden } from '../garden/garden.js';
@@ -20,10 +20,11 @@ import { spent as spentOnGarden, validGarden } from '../garden/rules.js';
 import { missingText } from '../garden/view.js';
 import { NO_FRIENDS_TEXT, RESTED_TEXT, basketText, createKeeper } from '../home/keeper.js';
 import { askTask } from '../home/task.js';
-import { load, update } from '../storage/storage.js';
+import { openQuests } from '../quests/quests.js';
+import { load, save, update } from '../storage/storage.js';
 import { homeLayout, roomsIn } from './layout.js';
 import { isCured, needSigns, wantsBerry } from './needs.js';
-import { baseBalance, closedRooms, dig, discover, farthest, isOpen, keepsakes, roomLights, tasksLeft, validBase } from './rules.js';
+import { baseBalance, closedRooms, dig, discover, farthest, found, isOpen, keepsakes, roomLights, tasksLeft, validBase } from './rules.js';
 import { restWhenHidden, showTime, timeOfDay } from './ambience.js';
 import { carryBerries } from './carry.js';
 import { element } from './dom.js';
@@ -33,6 +34,7 @@ import { createHollow } from './hollow/hollow.js';
 import { setArt } from '../art.js';
 import { awayId } from '../care/exploring.js';
 import { exploreLine } from '../data/explore.js';
+import { lightGoals } from './goals.js';
 import { meetOnLedge } from './ledge.js';
 import { appear } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';
@@ -69,7 +71,10 @@ function thingButton(id, label, state) {
  */
 export async function openBase({ berry = false } = {}) {
     const keeper = await createKeeper({ load, update, earnStars, emit });
-    const [earnedAtOpen, gardenAtOpen, homeAtOpen, adventureAtOpen, keptAtOpen, cavesAtOpen] = await Promise.all([earnedStars(), load('garden', null), load('base', null), load('adventure', null), load('keepsakes', null), load('caves', []), loadThings()]);
+    // who has come up from an adventure through a cave has found the way to it (older games kept that cave by itself)
+    const wayFound = () => update('base', null, (stored) => found(validBase(stored), 'sea'));
+    if (await load('cave', null)) { await wayFound(); await save('cave', null); }
+    const [earnedAtOpen, gardenAtOpen, homeAtOpen, adventureAtOpen, keptAtOpen, cavesAtOpen, knowsWay] = await Promise.all([earnedStars(), load('garden', null), load('base', null), load('adventure', null), load('keepsakes', null), load('caves', []), load('homeShown', {}), loadThings()]);
 
     return new Promise((done) => {
         const screen = element('div', 'base moves');
@@ -95,7 +100,7 @@ export async function openBase({ berry = false } = {}) {
         let crystals = keepsakes(adventureAtOpen, LEVELS); // the glitter crystals found in the adventures
         let starLantern = keptAtOpen?.[STORY.keepsake] === true; // the keepsake of the adventure's last place hangs in the kitchen
         let gone = null; // the one dragon that has gone exploring (care/exploring.js)
-        let boardTimer = 0, closed = false, busy = false;
+        let boardTimer = 0, closed = false, busy = false, news = null; // news: what is told when the child is back in the home
         const cured = new Set(); // dragons that became well a moment ago
         const turns = new Map(); // which game the chest gives next, who is next on the ledge
 
@@ -152,7 +157,7 @@ export async function openBase({ berry = false } = {}) {
             return { friend: resident.friend, resident, needs: [hungry && 'berry', slate && 'task'].filter(Boolean), resting, asleep: asleep(resident), gone: id === gone, look: `${asleep(resident) ? 'asleep' : resident.mood}/${resident.level}/${resident.friend.fed}` };
         };
 
-        const hollow = createHollow({ host: screen, optionsOf: lookOf, onOpen: (room) => openRoom(room) });
+        const hollow = createHollow({ host: screen, optionsOf: lookOf, onOpen: (room) => openRoom(room), onMoved: () => learnt('move') });
         screen.prepend(hollow.node);
 
         const workOf = (room) => DISCOVERIES.find((one) => one.room === room.id);
@@ -178,8 +183,8 @@ export async function openBase({ berry = false } = {}) {
             if (cavern) showCavern();
             const basket = front.querySelector('.base-basket');
             if (basket) basket.firstElementChild.outerHTML = thingSvg('basket', { food: keeper.food() });
-            // an empty basket and a dragon that waits for a berry: the way to the map shows itself
-            way.classList.toggle('base-ready', keeper.food() <= 0 && !!wantsBerry(residents));
+            // nobody lives here yet, or a dragon waits for a berry and the basket is empty: the way to the map shows itself
+            way.classList.toggle('base-ready', !residents.length || (keeper.food() <= 0 && !!wantsBerry(residents)));
             for (const id of cured) celebrate(id);
         }
 
@@ -223,14 +228,12 @@ export async function openBase({ berry = false } = {}) {
             const { front: ledge, doors: next } = hollow.measure(width, height);
             doors = next;
             screen.style.setProperty('--front', `${ledge}px`);
-            fitHint();
         }
 
-        const fitHint = () => { const hint = front.querySelector('.base-hint'); if (hint) fitWords(hint); };
-        /** What lies on the ledge in front: the basket and the book, and between them what can be done now. */
+        const showGoals = () => { const goals = front.querySelector('.base-goals'); if (goals) lightGoals(goals).catch((error) => console.warn(error)); };
+        /** What stands on the ledge in front: the basket, the goals of the day and the book. */
         function showLedge() {
-            const basket = thingButton('basket', SIGNS.basket, { food: keeper.food() }), book = thingButton('lectern', SIGNS.lectern);
-            const hint = keeper.food() <= 0 && wantsBerry(residents) ? TEXTS.fetchBerries : residents.length ? TEXTS.tapCavern : TEXTS.findDragon;
+            const basket = thingButton('basket', SIGNS.basket, { food: keeper.food() }), goals = thingButton('goals', SIGNS.goals), book = thingButton('lectern', SIGNS.lectern);
             carryBerries(basket, {
                 screen, canCarry: () => !busy && keeper.food() > 0 && residents.length > 0, missed: () => tell(TEXTS.dropBerry),
                 at: (x, y) => hungriest(roomOf(hollow.doorAt(x, y, DROP_REACH))?.friends ?? []), give: (id, from) => feedDragon(id, from),
@@ -240,8 +243,9 @@ export async function openBase({ berry = false } = {}) {
                 else call(hungriest());
             });
             book.addEventListener('click', () => once(() => away(() => openBook())));
-            front.replaceChildren(basket, element('p', 'base-hint', hint), book);
-            fitHint();
+            goals.addEventListener('click', () => once(async () => { if (await away(() => openQuests()) === 'map') wantsOut = true; }));
+            front.replaceChildren(basket, goals, book);
+            showGoals();
         }
 
         /** Who of them (or of all) wants a berry most, or null. */
@@ -260,8 +264,30 @@ export async function openBase({ berry = false } = {}) {
             if (id) adventureWith(id); else tell(NO_FRIENDS_TEXT);
         }
 
+        // A hand shows at first that an opening is tapped, the one where a dragon lives; and, once the child knows that, that there is more of the cavern than one sees.
+        // Whoever has done it knows it for good.
+        const knows = { ...knowsWay };
+        const hand = createHand(screen);
+        const toDoor = () => {
+            const [width, height] = size(), door = residents.map((one) => hollow.buttonOf(homeOf(one.friend.id)?.id)?.getBoundingClientRect()).find((box) => box && box.left > 0 && box.right < width && box.top > 0 && box.bottom < height);
+            return !door || cavern || busy ? null : { points: [[door.left + door.width / 2, door.top + door.height * 0.6]], taps: true };
+        };
+        const toMove = () => {
+            const [width, height] = size(), [across, down] = hollow.seenPart();
+            if (cavern || busy || Math.min(across, down) > 0.85) return null;
+            return { points: down <= across ? [[width / 2, height * 0.3], [width / 2, height * 0.62]] : [[width * 0.72, height / 2], [width * 0.28, height / 2]] };
+        };
+        const showHow = () => { if (residents.length && !knows.tap) hand.show(toDoor, 1200); else if (knows.tap && !knows.move) hand.show(toMove, 1200); };
+        function learnt(what) {
+            if (knows[what]) return;
+            knows[what] = true;
+            hand.hide();
+            save('homeShown', knows).catch((error) => console.warn(error));
+        }
+
         function openRoom(room) {
             tell('');
+            learnt('tap');
             if (room.state === 'rock') tell(undugText(room, CATEGORIES[room.kind]?.name));
             else if (room.state === 'work') explore(workOf(room));
             else if (room.id === 'gate') once(() => away(async () => { await openGarden(); await readPurse(); }));
@@ -351,6 +377,7 @@ export async function openBase({ berry = false } = {}) {
                 showLedge();
                 await leaving.leave();
                 way.hidden = false;
+                showHow();
                 sign.textContent = HOME;
                 hollow.buttonOf(from)?.focus({ preventScroll: true }); // who plays with the keyboard goes on from here
             });
@@ -371,6 +398,7 @@ export async function openBase({ berry = false } = {}) {
                 if (!cavern) { partner?.pause(false); if (!partner) showLedge(); }
                 showPartner();
                 lookWhoIsAway();
+                if (news) { tell(news); news = null; }
             }
         }
 
@@ -534,6 +562,8 @@ export async function openBase({ berry = false } = {}) {
         // A daily goal finished while the home is open pays stars and berries: show them at once.
         const stopListening = [
             on('keepsake:earned', ({ id }) => { if (id === STORY.keepsake) starLantern = true; }), // given while an adventure lies over the home: the next settle() shows it
+            on('cave:exit', async () => { const before = home; home = await wayFound(); if (!before.done.sea && home.done.sea) news = TEXTS.wayFound; }),
+            on('quests:changed', showGoals),
             on('quest:done', async () => {
                 if (closed) return;
                 await keeper.reload();
@@ -552,6 +582,7 @@ export async function openBase({ berry = false } = {}) {
             cavern?.drop();
             if (!cavern) partner?.drop();
             hollow.leave();
+            hand.stop();
             clearTimeout(boardTimer);
             watcher.disconnect();
             screen.remove();
@@ -571,6 +602,8 @@ export async function openBase({ berry = false } = {}) {
                 showNew(cave.id);
                 update('caves', [], (known) => [...new Set([...known, cave.kind])]).catch((error) => console.warn(error));
             }
+            if (!residents.length) tell(TEXTS.findDragon);
+            else if (!berry) showHow();
             if (berry && keeper.food() > 0) call(hungriest());
         }
 

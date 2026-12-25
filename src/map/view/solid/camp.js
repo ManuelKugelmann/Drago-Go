@@ -1,9 +1,10 @@
-// Basket, cave, garden and goals stand at the lower edge of the map as things, each with its shadow, in the light and the weather of the map. The buttons of
+// The basket and the gate to the dragons stand at the lower edge of the map as things, each with its shadow, in the light and the weather of the map. The buttons of
 // the page stay, unseen, as what is touched, with their signs.
 import { CanvasTexture, Mesh, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial } from 'three';
 import { drawnPicture } from '../../../scene3d/drawn.js';
 import { shadowPicture } from '../../../scene3d/shadow.js';
 import { shared } from './materials.js';
+import { portalPaper } from './portal.js';
 
 const HIGH = 192; // px of the picture of a thing
 const DOWN = 0.1, HOP = { seconds: 0.5, high: 0.16 }; // a finger on it; a berry has come into the basket
@@ -54,7 +55,7 @@ export function createCampThings({ container, bar, onChange }) {
         pictureOf(drawing).then((made) => {
             if (one.key !== key) return;
             if (!one.mesh) {
-                [one.shadow, one.mesh] = [new Mesh(square, paper(shadows)), new Mesh(square, paper(null, 1))];
+                [one.shadow, one.mesh] = [new Mesh(square, paper(shadows)), new Mesh(square, drawing.matches('.camp-gate img') ? portalPaper(null, VERTEX) : paper(null, 1))];
                 one.shadow.renderOrder = 2;
                 one.mesh.renderOrder = 3;
                 scene.add(one.shadow, one.mesh);

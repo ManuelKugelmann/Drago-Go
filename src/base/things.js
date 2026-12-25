@@ -33,14 +33,11 @@ export const THINGS = {
             <ellipse cx="0" cy="-16" rx="36" ry="9" fill="#b98a32"/>
             <path d="M-40 -8 l10 -8 M-12 -2 l8 -9 M20 -3 l9 -8 M38 -12 l8 -4" stroke="#a9792c" stroke-width="3" stroke-linecap="round"/>`,
     },
-    gate: {
-        width: 124, height: 176,
-        svg: () => `<path d="M-52 0 V-92 A52 52 0 0 1 52 -92 V0 Z" fill="${WOOD}" ${INK}/>
-            <path d="M-26 -2 V-136 M0 -2 V-144 M26 -2 V-136" stroke="${WOOD_DARK}" stroke-width="3"/>
-            <path d="M-52 -60 H52 M-52 -108 H52" stroke="${WOOD_DARK}" stroke-width="7"/>
-            <circle cx="34" cy="-76" r="6" fill="#f3c84a" ${INK}/>
-            <path d="M-56 -96 A56 56 0 0 1 56 -96" fill="none" stroke="#5c9a4a" stroke-width="12" stroke-linecap="round"/>
-            ${[[-52, -112, '#ff8fb3'], [-28, -142, '#ffd35a'], [0, -152, '#ff8fb3'], [28, -142, '#fff3f8'], [52, -112, '#ffd35a']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="9" fill="${c}" ${INK}/><circle cx="${x}" cy="${y}" r="3" fill="#f39a2e"/>`).join('')}`,
+    goals: {
+        width: 100, height: 96,
+        svg: () => `<path d="M-30 0V-50M30 0V-50" stroke="${WOOD_DARK}" stroke-width="7" stroke-linecap="round"/>
+            <rect x="-37" y="-62" width="74" height="44" rx="4" fill="${WOOD_LIGHT}" ${INK}/><path d="M-46 -60L0 -84L46 -60Z" fill="#a9543a" ${INK}/>
+            <path d="M-29 -52h18v24h-18zM-7 -53h17v20h-17zM15 -50h15v24h-15z" fill="#fff5d9" stroke="#a98f5c" stroke-width="1.5"/>`,
     },
     chest: {
         width: 104, height: 96,

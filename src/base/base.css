@@ -147,24 +147,14 @@
     mask: var(--art, linear-gradient(transparent, transparent)) top center / cover no-repeat;
     pointer-events: none;
 }
-.base-hint {
-    box-sizing: border-box;
-    max-height: 100%; /* what does not fit is written smaller (fit-words.js) */
-    margin: auto;
-    padding: 10px 16px;
-    border: 3px solid #3a2418;
-    border-image: url(/art/kit/board.webp) 60 fill / 17px / 1px;
-    border-radius: 12px;
-    background: #d7a468 padding-box;
-    font: 700 clamp(13px, 4.6vw, 17px) / 1.3 var(--lettering);
-    text-align: center;
-}
+.base-goals { position: relative; }
+.base-goals .lights { --lamp: 13px; position: absolute; top: 34%; left: 50%; flex-wrap: nowrap; transform: translateX(-50%); pointer-events: none; }
 /* a phone whose writing is set large: the page has few points then, and every letter is seen larger */
 @media (max-width: 300px) {
     .base-name { --nails: 10px; font-size: 11.5px; }
     .base-stars { right: calc(var(--at-right) + var(--way) + 3px); padding: 5px 7px; font-size: 14px; }
     .base-front { padding-inline: 6px; gap: 3px; }
-    .base-hint { padding: 3px 5px; border-width: 2px; font-size: 12px; line-height: 1.25; }
+    .base-front > .base-thing svg { max-width: 29vw; }
     .base-door .base-sign { font-size: 11px; }
 }
 .base-top { display: flex; align-items: flex-end; gap: 8px; min-height: 0; flex: 1; }

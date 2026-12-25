@@ -6,7 +6,7 @@ import { STARS_FOR } from '../src/garden/stars.js';
 import { farthest, keepsakes } from '../src/base/rules.js';
 import { ISLANDS } from '../src/data/islands.js';
 import { SAVE_VERSION } from '../src/adventure/rules.js';
-import { baseBalance, canDiscover, closedRooms, dig, discover, isOpen, roomLights, spentOnBase, tasksLeft, validBase } from '../src/base/rules.js';
+import { baseBalance, canDiscover, closedRooms, dig, discover, found, isOpen, roomLights, spentOnBase, tasksLeft, validBase } from '../src/base/rules.js';
 
 const EMPTY = validBase(null);
 const digAll = (base, id) => { let next = base; for (let i = 0; i < 20; i++) next = dig(next, id); return next; };
@@ -18,7 +18,7 @@ test('the plan is sound: known rooms, reachable in order, kinds and targets fit'
         assert.ok(ROOMS.some((room) => room.id === one.room), `${one.id}: no room ${one.room}`);
         assert.ok(one.cost > 0 && one.tasks > 0 && one.name && one.line);
         for (const before of one.after) assert.ok(ids.has(before) && before !== one.id);
-        if (one.kind === 'passage') assert.ok(['garden', 'adventure'].includes(one.target) && one.looks.length === 0, one.id);
+        if (one.kind === 'passage') assert.ok(one.target === 'adventure' && one.looks.length === 0, one.id);
         else { assert.equal(one.kind, 'room'); assert.ok(one.looks.length >= 2, one.id); }
     }
     let base = EMPTY;
@@ -33,7 +33,7 @@ test('the home starts with a place to sleep and to eat, and the book is never lo
     const closed = closedRooms(EMPTY);
     for (const mood of ['hungry', 'sick']) assert.ok(!closed.has(ROOM_FOR_MOOD[mood]), mood);
     const open = ROOMS.filter((room) => !closed.has(room.id));
-    for (const id of ['pantry', 'nest']) assert.ok(open.some((room) => room.id === id), id); // the way out, the basket and the book lie on the ledge in front
+    for (const id of ['pantry', 'nest', 'gate']) assert.ok(open.some((room) => room.id === id), id); // the way out, the basket and the book lie on the ledge in front
 });
 
 test('a new child sees the home change on the first day', () => {
@@ -71,16 +71,29 @@ test('a discovery needs its tasks, its stars and a light that exists; stars are 
     assert.equal(tasksLeft(done, 'play'), 0);
     assert.deepEqual(roomLights(done), { play: '#8fe3ff' });
     assert.ok(!closedRooms(done).has('play') && closedRooms(done).has('nook'));
-    const gate = digAll(done, 'gate');
-    assert.equal(canDiscover(gate, 99, 'gate', 'warm'), false);
-    assert.equal(discover(gate, 99, 'gate', true).done.gate, true);
+    const way = digAll(discover(digAll(done, 'nook'), 99, 'nook', 'warm'), 'sea');
+    assert.equal(canDiscover(way, 99, 'sea', 'warm'), false);
+    assert.equal(discover(way, 99, 'sea', true).done.sea, true);
+});
+
+test('who comes up through a cave has found the way to the adventure: it is open and costs nothing', () => {
+    const way = found(dig(EMPTY, 'play'), 'sea');
+    assert.ok(!closedRooms(way).has('sea') && closedRooms(way).has('nook'));
+    assert.equal(spentOnBase(way), 0);
+    assert.deepEqual(validBase(way), way, 'it is kept');
+    assert.equal(found(way, 'sea'), way);
+    const dug = { done: { play: 'warm', nook: 'warm', sea: true }, dug: {} };
+    assert.equal(found(dug, 'sea'), dug, 'what was dug stays dug');
+    assert.deepEqual(found({ done: {}, dug: { play: 1, sea: 2 } }, 'sea'), { done: { sea: 'found' }, dug: { play: 1 } });
+    for (const none of ['play', 'nowhere']) assert.equal(found(EMPTY, none), EMPTY);
+    assert.deepEqual(validBase({ done: { play: 'found' } }).done, {}, 'only ways are found');
 });
 
 test('broken storage gives an untouched home; half-done work is kept', () => {
-    for (const broken of [null, 7, 'x', [], { done: 'x' }, { done: { play: 'purple', gate: 'warm', nowhere: true }, dug: { play: -2, nook: 'a' } }]) {
+    for (const broken of [null, 7, 'x', [], { done: 'x' }, { done: { play: 'purple', sea: 'warm', gate: true, nowhere: true }, dug: { play: -2, nook: 'a' } }]) {
         assert.deepEqual(validBase(broken), { done: {}, dug: {} });
     }
-    assert.deepEqual(validBase({ done: { play: 'rose', gate: true }, dug: { play: 1, nook: 99 } }), { done: { play: 'rose', gate: true }, dug: { nook: DISCOVERIES[1].tasks } });
+    assert.deepEqual(validBase({ done: { play: 'rose', sea: true }, dug: { play: 1, nook: 99 } }), { done: { play: 'rose', sea: true }, dug: { nook: DISCOVERIES[1].tasks } });
 });
 
 test('the shelf shows the crystals any dragon found, one place per adventure', () => {

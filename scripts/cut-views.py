@@ -12,10 +12,36 @@ WIDE = 480   # px of a view
 LIGHTER = {'nests': 1.2, 'cave-forest': 1.16, 'cave-mountain': 1.16, 'nook': 1.25}  # what is dim in its painting, so that it invites one to go in
 VIEWS = {'nests': ('world-nests', 0, .54, .50, .77), 'play': ('cave-play', .08, .36, .92, .62), 'pantry': ('cave-pantry', .06, .42, .94, .72), 'nook': ('deep/library-behind', .02, .22, .98, .58),
          'cave-fire': ('cave-fire', .12, .30, .90, .60), 'cave-ice': ('cave-ice', .06, .30, .90, .62), 'cave-water': ('cave-water', .24, .30, .94, .60), 'cave-desert': ('cave-desert', .10, .32, .92, .62),
-         'cave-forest': ('cave-forest', .40, .31, 1, .58), 'cave-mountain': ('cave-mountain', .22, .30, 1, .62)}  # the painting, and the piece of it that shows best what is special there (left, top, right, bottom), never the sky: the caverns lie deep below the ground
+         'cave-forest': ('cave-forest', .40, .31, 1, .58), 'cave-mountain': ('cave-mountain', .22, .30, 1, .62), 'sea': ('deep/island', .04, .08, .98, .98)}  # the painting, and the piece of it that shows best what is special there (left, top, right, bottom), never the sky: the caverns lie deep below the ground
+
+# The garden has no painting of its own: its meadow, trees and things, put together as they stand there. Things: picture, middle, foot, height (shares of the view)
+GARDEN = (720, 430)
+BEYOND = [('garden/things/house-red', .68, .57, .36)]  # beyond the wall
+PLANTED = [('garden/things/bush-white', .15, .60, .20), ('garden/things/tree-blossom', .34, .66, .60), ('garden/things/flowers-yellow', .74, .66, .10), ('garden/things/bush-pink', .90, .70, .26),
+           ('garden/things/flowers-red', .30, .76, .11), ('garden/things/fountain-stone', .57, .84, .34), ('garden/things/flowers-purple', .38, .96, .14), ('garden/things/flowers-yellow', .80, .97, .13)]
+
+
+def garden():
+    wide, high = GARDEN
+    made = Image.new('RGB', GARDEN, '#dfe8cf')
+    def lay(name, middle, foot, tall, pale=0):
+        one = Image.open(ART / f'{name}.webp').convert('RGBA')
+        one = one.resize((round(one.width * tall * high / one.height), round(tall * high)), Image.LANCZOS)
+        if pale: one = Image.composite(Image.blend(one, Image.new('RGBA', one.size, '#e9efd6'), pale), one, one.split()[3]); one.putalpha(Image.open(ART / f'{name}.webp').convert('RGBA').resize(one.size, Image.LANCZOS).split()[3])
+        made.paste(one, (round(middle * wide - one.width / 2), round(foot * high - one.height)), one)
+    lay('garden/trees-far', .30, .54, .50, .45)
+    lay('garden/trees-far', .86, .54, .50, .45)
+    lay('garden/trees', .5, .55, .54, .22)
+    for thing in BEYOND: lay(*thing, .12)
+    lawn = Image.open(ART / 'garden/lawn.webp').convert('RGBA')
+    lawn = lawn.crop((400, lawn.getbbox()[1], 1760, lawn.height)).resize((wide, round(high * .56)), Image.LANCZOS)
+    made.paste(lawn, (0, round(high * .44)), lawn)
+    for thing in PLANTED: lay(*thing)
+    return made
+
 
 def view(name, source, left, top, right, bottom):
-    picture = Image.open(source if Path(source).suffix else ART / f'{source}.webp').convert('RGB')
+    picture = garden() if name == 'garden' else Image.open(source if Path(source).suffix else ART / f'{source}.webp').convert('RGB')
     piece = picture.crop([round(share * side) for share, side in zip((left, top, right, bottom), picture.size * 2)])
     piece = piece.resize((WIDE, round(piece.height * WIDE / piece.width)), Image.LANCZOS)
     piece = ImageEnhance.Brightness(piece).enhance(LIGHTER.get(name, 1))
@@ -24,6 +50,6 @@ def view(name, source, left, top, right, bottom):
 
 
 if __name__ == '__main__':
-    for said in sys.argv[1:] or VIEWS:
+    for said in sys.argv[1:] or [*VIEWS, 'garden']:
         name, _, own = said.partition('=')
-        view(name, *([own, 0, 0, 1, 1] if own else VIEWS[name]))
+        view(name, *([own, 0, 0, 1, 1] if own or name == 'garden' else VIEWS[name]))
