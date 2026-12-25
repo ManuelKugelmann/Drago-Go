@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CLOUD, COLUMNS, EMBER, FLUFF, LANE, LANES, LINE_LOW, PACKETS, createFlow, laneLine, laneOf, laneX, lineAt, lineY, meanLine, moveFlow, send } from '../src/games/ember/flow.js';
-import { ASKED, GATE_WAIT, POWER_WAIT, ROW, SOURCE, START_LINE, STEP, TIRED, advance, createRound, flying, giftFor, holding, riverFlow, sluiceOf, sluiceX, steer, usePower } from '../src/games/ember/sim.js';
+import { ASKED, GATE_WAIT, POWER_WAIT, ROW, SOURCE, START_LINE, STEP, TIRED, advance, createRound, flying, giftFor, holding, release, riverFlow, sluiceOf, sluiceX, steer, usePower } from '../src/games/ember/sim.js';
 import { EMBER_POWERS, EMBER_TEXT, POWER_NEEDS } from '../src/data/ember.js';
 import { POWERS } from '../src/data/powers.js';
 import { CATEGORIES } from '../src/data/dragons.js';
@@ -190,30 +190,43 @@ test('a gate fills from the river that is led into it and runs empty when the ri
     assert.ok(riverFlow(round) > riverFlow({ right: 0, tired: 0 }), 'the river has grown');
 });
 
-test('gates take the river only when it is led on purpose: not in their first moment, not from a finger that rests', () => {
+test('gates take the river only when it is led on purpose and held: not from a finger that rests, not after it is lifted', () => {
     for (let seed = 1; seed <= 12; seed++) {
-        const round = createRound({ subject: 'math', grade: 3, random: seeded(seed) });
-        steer(round, 0.31);
-        while (!round.gates) advance(round, STEP);
-        steer(round, 0.31, true); // a finger that comes down while they appear
-        steer(round, 0.33); // one that trembles where it was
-        advance(round, 0.3);
-        steer(round, 0.9, true);
-        advance(round, 0.2);
-        assert.equal(round.gates.armed, false, 'new gates take nothing');
-        steer(round, 0.31);
-        advance(round, 8);
-        steer(round, 0.33);
-        advance(round, 8);
-        assert.ok(round.gates && round.asked === 1 && round.feeding === -1, `seed ${seed}: a finger that rests chose a gate`);
-        steer(round, 0.31 + 0.2); // led away: now the river fills the gate it points into
-        advance(round, 1);
-        assert.equal(round.feeding, sluiceOf(round, round.aim));
-        advance(round, 4);
-        assert.equal(round.right + round.wrong, 1, `seed ${seed}`);
+        // a finger that was leading the river when the gates came, rests there and trembles
+        const rests = createRound({ subject: 'math', grade: 3, random: seeded(seed) });
+        steer(rests, 0.31, true);
+        while (!rests.gates) advance(rests, STEP);
+        for (let i = 0; i < 16; i++) { steer(rests, i % 2 ? 0.33 : 0.31); advance(rests, 1); }
+        assert.ok(rests.gates && rests.asked === 1 && rests.feeding === -1 && holding(rests), `seed ${seed}: a finger that rests chose a gate`);
+        assert.deepEqual([...rests.gates.charge], [0, 0, 0, 0, 0]);
+        steer(rests, 0.31 + 0.2); // led away: now the river fills the gate it points into
+        advance(rests, 1);
+        assert.equal(rests.feeding, sluiceOf(rests, rests.aim));
+        advance(rests, 4);
+        assert.equal(rests.right + rests.wrong, 1, `seed ${seed}`);
+
+        // a tap: the finger comes down on a gate and leaves again. Nothing is chosen, and what went in runs out
+        const taps = createRound({ subject: 'math', grade: 3, random: seeded(seed) });
+        while (!taps.gates || taps.gates.stands <= GATE_WAIT) advance(taps, STEP);
+        steer(taps, sluiceX(taps, taps.gates.right), true);
+        advance(taps, 0.9);
+        assert.ok(taps.gates.charge[taps.gates.right] > 0 && !holding(taps), `seed ${seed}: the river goes in while the finger holds it`);
+        release(taps);
+        advance(taps, 10);
+        assert.ok(taps.gates && taps.right + taps.wrong === 0 && holding(taps) && taps.feeding === -1, `seed ${seed}: a tap chose a gate`);
+        assert.deepEqual([...taps.gates.charge], [0, 0, 0, 0, 0]);
+
+        // a finger that comes down in the gates' first moment and stays: it counts as soon as that moment is over
+        const early = createRound({ subject: 'math', grade: 3, random: seeded(seed) });
+        while (!early.gates) advance(early, STEP);
+        advance(early, 0.2);
+        steer(early, sluiceX(early, early.gates.right), true);
+        advance(early, 0.2);
+        assert.equal(early.feeding, -1, 'new gates take nothing');
+        while (early.gates) advance(early, STEP);
+        assert.ok(early.right === 1 && early.t < 12, `seed ${seed}: ${early.t} s`);
     }
 });
-
 test('the right gate opens in bounded time from anywhere: tired sun, fluff at the sun, every number of gates, every place', () => {
     const seen = new Set();
     for (let seed = 1; seed <= 40; seed++) {
@@ -233,11 +246,12 @@ test('the right gate opens in bounded time from anywhere: tired sun, fluff at th
     for (let many = LEAST; many <= MOST; many++) assert.ok([...seen].some((each) => each.startsWith(`${many} `)), `${many} gates were seen`);
     assert.ok(seen.size >= 9, `${seen.size} places`);
 });
-test('reading is free: while gates stand and the river is not led into one, the grey only holds, in every lane', () => {
+test('reading is free: while gates stand and no finger holds the river in one, the grey only holds, in every lane', () => {
     for (const seed of [1, 2, 3, 4]) {
         const round = createRound({ subject: 'german', grade: 4, random: seeded(seed) });
         while (!round.gates) advance(round, STEP);
         steer(round, laneX(seed % LANES));
+        release(round); // the finger led the river somewhere and left the screen
         advance(round, 4); // what was in the air has landed
         assert.ok(holding(round));
         const before = lines(round), { tired, woken } = round;

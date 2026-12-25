@@ -1,10 +1,11 @@
 // One finger: the river goes where it points – up a lane, or into the gate that stands there. The river stays where it
-// was sent when the finger is lifted. A gate is never tapped: it fills from the river that is led into it (sim.js).
+// was sent when the finger is lifted. A gate is never tapped: it fills from the river that is led into it and held
+// there, and runs empty again when the finger is lifted (sim.js). Keys hold the river by themselves.
 // The button of the dragon's power takes a finger that comes down on it while it is lit; at any other time the corner
 // belongs to its lane.
 // Keys for the desk: arrows left and right, 1 to 5 for the gates, space to send the river on where it points, Enter for
 // the dragon's power.
-import { sluiceX, steer } from './sim.js';
+import { release, sluiceX, steer } from './sim.js';
 import { powerAt } from './layout.js';
 import { pointOn } from '../zoom.js';
 
@@ -31,7 +32,11 @@ export function attachInput(root, round, view, power = () => false) {
         point(event, true);
     });
     root.addEventListener('pointermove', (event) => { if (event.pointerId === finger) point(event, false); });
-    const lift = (event) => { if (event.pointerId === finger) finger = null; };
+    const lift = (event) => {
+        if (event.pointerId !== finger) return;
+        finger = null;
+        release(round); // a gate fills only while the finger holds the river in it
+    };
     root.addEventListener('pointerup', lift);
     root.addEventListener('pointercancel', lift);
 

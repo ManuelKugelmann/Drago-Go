@@ -106,6 +106,7 @@
 .ember-gate.right .ember-sign, .ember-gate.answer .ember-sign { color: #3a2418; text-shadow: none; background: none; box-shadow: 0 0 12px 2px var(--glow); }
 .ember-gate.wrong { animation: ember-wool 0.8s ease-in 0.5s both; }
 .ember-gate.wrong .ember-board { filter: grayscale(1) brightness(0.6); }
+.ember-gate.wrong .ember-sign { background: none; }
 @keyframes ember-shut { to { opacity: 0; } }
 @keyframes ember-open { 25%, 75% { translate: 0 -16%; opacity: 1; } to { translate: 0 -16%; opacity: 0; } }
 @keyframes ember-wool { to { opacity: 0; translate: 0 16px; } }

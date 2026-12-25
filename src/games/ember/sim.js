@@ -6,7 +6,8 @@
 //   a line at the sun – fluff lands on the sun. It gets tired and the river thinner, never by more than TIRED.most,
 //   and it wakes again when the fluff is pushed away for a moment, or at once with a right gate.
 // The gates are sluices: two to five of them stand in one row across the river and block it. Nothing gets past them
-// while they stand, and the grey only holds until the child leads the river. The river fills the sluice it is led into –
+// while they stand, and the grey only holds until the child leads the river – and again when the finger is lifted:
+// reading is free. The river fills the sluice it is led into for as long as the finger stays –
 // every spark in it is missing in the lanes meanwhile –, and one that it leaves runs empty again. The sluice that is
 // full first is the answer. The right one gives back three times what went
 // in – the river swells for a moment: fanned out over all lanes when one of them needs help, as a strong narrow beam
@@ -68,7 +69,7 @@ export function createRound({ subject, grade, random, closed, fresh = createFres
         tired: 0, calm: 0, sleepy: false, // how tired the sun is (0 .. TIRED.most), seconds since fluff landed, whether it was told
         aim: 0.5, wish: 0.5, feeding: -1, // where the river goes and where the child wants it; the gate it fills just now
         right: 0, wrong: 0, skipped: 0, streak: 0, asked: 0,
-        gates: null, // { question, texts, right, solution, takes, charge, stands, armed, from } while a set stands
+        gates: null, // { question, texts, right, solution, takes, charge, stands, led, armed, from } while a set stands
         shown: null, // { texts, right, picked } of the last set, until the next one comes
         next: hold ? Infinity : PAUSE.start, // seconds until the next gates; held until the child has moved the river once
         gift: null, // what a gate has given and the river carries on top just now
@@ -100,14 +101,20 @@ const note = (round, type, extra) => round.notes.push({ type, ...extra });
 
 /**
  * Sends the river to x (0..1): up its lane, or into the gate that stands there. fresh: a finger that just came down, or a
- * key. Gates take the river once it was led on purpose: by such a touch, or away from where it pointed when they came.
+ * key. Gates take the river once it was led on purpose: by such a touch, or away from where it pointed when they came –
+ * and only as long as the finger stays on the screen (release).
  */
 export function steer(round, x, fresh = false) {
     round.untouched = 0;
     round.wish = Math.min(0.96, Math.max(0.04, x));
     if (round.next === Infinity) round.next = PAUSE.start;
     const { gates } = round;
-    if (gates && !gates.armed && gates.stands > GATE_WAIT && (fresh || Math.abs(round.wish - gates.from) > ARM)) gates.armed = true;
+    if (gates && (fresh || Math.abs(round.wish - gates.from) > ARM)) gates.led = true;
+}
+
+/** The finger has left the screen: the river stays where it points, but no gate takes it any more, and what was in runs out. */
+export function release(round) {
+    if (round.gates) Object.assign(round.gates, { led: false, armed: false, from: round.wish });
 }
 
 /** The gate that stands at x, and where the middle of a gate is. Only while gates stand. */
@@ -189,7 +196,7 @@ function openGates(round) {
     round.asked += 1;
     round.shown = null;
     round.gates = {
-        question, texts: gates, right, solution, stands: 0, armed: false, from: round.wish,
+        question, texts: gates, right, solution, stands: 0, led: false, armed: false, from: round.wish,
         takes: riverFlow(round) * FILLING, charge: new Float32Array(MOST), // sparks a gate takes, and has taken
     };
     // the row blocks the river: what has not passed it yet stops there
@@ -381,6 +388,7 @@ function flowGrey(round, dt) {
 // Which gate the river fills in this step; the others run empty again.
 function fillGates(round, dt) {
     const { gates } = round;
+    if (gates?.led && gates.stands > GATE_WAIT) gates.armed = true; // a finger that came down in their first moment counts once it is over
     round.feeding = gates?.armed ? sluiceOf(round, round.aim) : -1;
     if (!gates) return;
     const out = (gates.takes / EMPTIES) * dt;
