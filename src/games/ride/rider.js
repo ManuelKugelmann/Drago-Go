@@ -9,8 +9,6 @@ const TALL = 92; // world units a grown dragon would stand high; lying it is abo
 const LONG = 1.53, LEAST_LONG = 105; // of its height; and the units even the youngest is long, so it is seen on a small phone
 /** How tall to ask the slider for this dragon: a young one is drawn larger than it is, up to the least length. */
 export const tallFor = (friend) => Math.max(TALL, LEAST_LONG / (LONG * tallOf(friend.growth)));
-/** The most px a unit gets in the dragon's pictures: a young one fills little of its picture, so it must not cost more than a grown one. */
-export const sharpFor = (friend, wanted) => Math.min(wanted, (2 * TALL) / tallFor(friend));
 const LAMPS = Math.round(1 / WINGS.beat); // one lamp is one beat of the wings
 const SPRITE = { wide: 60, high: 72 }; // public/art/kit/lamps.webp: a dark, a lit and a pale lamp side by side
 const LAMP = { wide: 12.5, high: 15 };

@@ -6,7 +6,7 @@ import { atFork } from './track.js';
 import { createRun, advance } from './sim.js';
 import { createPainter } from './painted.js';
 import { createScene, resizeScene, drawScene, pixelsPerUnit } from './scene.js';
-import { sharpFor, tallFor } from './rider.js';
+import { tallFor } from './rider.js';
 import { boxOf } from '../zoom.js';
 import { attachInput } from './input.js';
 import { themeFor } from './themes.js';
@@ -27,7 +27,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
     root.className = 'ride';
     stage.append(root);
     // made ready while the child picks a row: unpacking pictures would stop the first moment of the ride
-    const theme = themeFor(friend.category), painting = createPainter(theme), slider = createSlider(friend, tallFor(friend), { ratio: sharpFor(friend, pixelsPerUnit(stage.closest('.game') ?? stage)) });
+    const theme = themeFor(friend.category), painting = createPainter(theme), slider = createSlider(friend, tallFor(friend), { ratio: pixelsPerUnit(stage.closest('.game') ?? stage) });
     const warm = () => { if (root.isConnected && slider.next()) requestAnimationFrame(warm); }; // one of its pictures a frame, so nothing stops
     requestAnimationFrame(warm);
     let row = memory.row ?? defaultRow(grade, random); // "Nochmal" keeps the row the child chose
