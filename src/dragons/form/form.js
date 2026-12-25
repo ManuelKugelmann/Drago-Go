@@ -28,12 +28,13 @@ async function painting(file, most = Infinity) {
     return texture;
 }
 
-let relief = null; // the skins, one picture for all forms, kept
+let relief = null; // the skins, one picture for all forms that do not have theirs painted on, kept
 const skinsOnce = () => (relief ??= painting('skins.png').then((skins) => { skins.wrapS = skins.wrapT = RepeatWrapping; return skins; }, (error) => { relief = null; throw error; }));
 
-/** name: of its files, most: px of its painting, fins: how many of the kinds of fins it has are drawn (a weak device leaves out the least important ones). What all dragons of this form share -> { rig, geometry, map, skins, dispose() } */
-export async function loadForm(name, most, { fins = Infinity } = {}) {
-    const [rig, raw, map, skins] = await Promise.all([fetched(`${name}.json`).then((answer) => answer.json()), fetched(`${name}.bin`).then((answer) => answer.arrayBuffer()), painting(`${name}.webp`, most), skinsOnce()]);
+/** name: of its files, most: px of its painting, fins: how many of the kinds of fins it has are drawn (a weak device leaves out the least important ones), coarse: the net with a third of the corners and a smaller painting, for the map. What all dragons of this form share -> { rig, geometry, map, skins, dispose() } */
+export async function loadForm(name, most, { fins = Infinity, coarse = false } = {}) {
+    const file = coarse ? `${name}-coarse` : name, [rig, raw, map] = await Promise.all([fetched(`${file}.json`).then((answer) => answer.json()), fetched(`${file}.bin`).then((answer) => answer.arrayBuffer()), painting(`${file}.webp`, most)]);
+    const skins = (rig.skin ?? SMOOTH).deep ? await skinsOnce() : null;
     const surface = surfaceOf(rig, raw), geometry = new BufferGeometry();
     for (const [key, values, size] of [['position', surface.positions, 3], ['normal', surface.normals, 3], ['uv', surface.uvs, 2], ['skinIndex', surface.bones, 4], ['skinWeight', surface.weights, 4], ['rough', surface.rough, 1]]) geometry.setAttribute(key, new BufferAttribute(values, size));
     geometry.setIndex(new BufferAttribute(surface.index, 1));

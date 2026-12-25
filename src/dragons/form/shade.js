@@ -6,6 +6,7 @@ const vertex = (outline) => `
 attribute float rough; // how much of its skin shows, -1: a painted card, cut out by the alpha of its painting
 uniform vec2 size;
 uniform float line;
+${outline ? 'uniform vec3 eyeSpot;' : ''}
 varying vec2 vUv;
 varying vec3 vN, vAt, vP;
 varying float vRough;
@@ -22,7 +23,8 @@ void main() {
     gl_Position = projectionMatrix * viewMatrix * place;
     ${outline ? `// so many px out of the body, and behind it
     vec2 away = (projectionMatrix * vec4(normalize(mat3(viewMatrix) * vN), 0.)).xy * size;
-    gl_Position.xy += normalize(away + 1e-6) * line * 2. / size * gl_Position.w;
+    float thin = smoothstep(.03, .09, distance(vec3(position.xy, abs(position.z)), eyeSpot)); // none across its eye
+    gl_Position.xy += normalize(away + 1e-6) * line * thin * 2. / size * gl_Position.w;
     gl_Position.z += .0006 * gl_Position.w;` : ''}
 }`;
 
