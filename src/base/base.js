@@ -40,7 +40,7 @@ import { meetOnLedge } from './ledge.js';
 import { appear } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';
 import { nearShot } from '../kit/pan.js';
-import { asSignpost } from '../signpost.js';
+import { asSignpost, lightSigns } from '../signpost.js';
 import { thingSvg } from './things.js';
 import { wishes } from './wishes.js';
 import { visitCavern } from './world/visit.js';
@@ -83,9 +83,10 @@ export async function openBase({ berry = false } = {}) {
         screen.setAttribute('role', 'dialog');
         screen.setAttribute('aria-modal', 'true');
         screen.setAttribute('aria-label', HOME);
-        const sign = element('h2', 'hanging-sign base-name', HOME), way = Object.assign(element('button', 'base-way', SIGNS.exit), { type: 'button' }), purse = element('p', 'base-stars'), board = element('p', 'base-board'), front = element('div', 'base-front');
+        const sign = element('h2', 'hanging-sign base-name', HOME), way = Object.assign(element('button', 'base-way', SIGNS.exit), { type: 'button' }), purse = element('p', 'hanging-sign hanging-stars base-stars'), board = element('p', 'base-board'), front = element('div', 'base-front');
         board.setAttribute('role', 'status');
         asSignpost(way);
+        lightSigns(screen, timeOfDay());
         screen.append(sign, way, purse, board, front);
 
         let residents = [], rooms = []; // who lives here, the neediest first, and the caverns with those who are in them (layout.js)

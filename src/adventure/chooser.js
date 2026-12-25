@@ -2,7 +2,7 @@
 // place, and the picture shows how far the child has come (island/marks.js). A tap on a place, or the arrow keys, lets the dragon walk there; then the place opens.
 // Each spot is a real button with its name on a wooden sign. Where nothing can be drawn in depth the same painting lies there flat (island/flat.js).
 import './chooser.css';
-import { asSignpost } from '../signpost.js';
+import { asSignpost, lightSigns } from '../signpost.js';
 import { calm } from '../calm.js';
 import { ABILITIES } from '../data/abilities.js';
 import { ISLAND } from '../data/island.js';
@@ -286,6 +286,7 @@ export function chooseLevel(places, friend, map, { at, picture, shown: seenNow }
             done({ id, close });
         }
         asSignpost(root.querySelector('.adventure-close'));
+        lightSigns(root, daytime(new Date().getHours()));
         root.querySelector('.adventure-close').addEventListener('click', () => leave(null));
 
         document.body.append(root);

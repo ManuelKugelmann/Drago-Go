@@ -79,6 +79,7 @@
     font-size: var(--word, 0.88em);
     text-shadow: var(--worn);
     text-wrap: balance;
+    filter: brightness(calc(0.2 + 0.8 * var(--light, 1))) drop-shadow(0 2px 2px rgb(20 14 20 / 0.4)); /* in the light of the hour: lightSigns in signpost.js */
 }
 /* the thing itself stands in the scene (scene3d/props.js): here only its place and its word */
 .world-wish.in-scene svg { animation: none; }

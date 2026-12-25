@@ -101,6 +101,7 @@
     font: 700 0.92rem/1.2 var(--lettering);
     font-variant-numeric: lining-nums;
     text-shadow: var(--worn);
+    filter: brightness(0.82) drop-shadow(0 2px 2px rgb(20 14 20 / 0.4)); /* an evening light */
 }
 /* the steps to the goal, on a short string of their own */
 .quests-lantern .lights { max-width: 94px; }

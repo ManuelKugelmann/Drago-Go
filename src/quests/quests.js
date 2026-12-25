@@ -14,7 +14,7 @@ import { on } from '../events.js';
 import { detail } from '../fidelity.js';
 import { starsFor } from '../garden/stars.js';
 import { homeCards } from '../home/view.js';
-import { asSignpost } from '../signpost.js';
+import { asSignpost, lightSigns } from '../signpost.js';
 import { sayTo } from '../storage/players.js';
 import { load } from '../storage/storage.js';
 import { appear, pictures } from '../kit/appear.js';
@@ -114,6 +114,7 @@ export function openQuests() {
         close.type = 'button';
         header.append(title, close);
         asSignpost(close);
+        lightSigns(header, 'night'); // it is evening there at every hour
         const sky = element('div', 'quests-sky'), string = element('div', 'quests-string'), camp = element('div', 'quests-camp'), says = element('p', 'quests-says');
         sky.setAttribute('aria-hidden', 'true');
         says.setAttribute('role', 'status');

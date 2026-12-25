@@ -26,7 +26,7 @@ function askStone(scene, now) {
     });
     if (now !== null) {
         world.insertAdjacentHTML('beforeend', '<button type="button" class="path-back" data-way-out>Zurück</button>');
-        asSignpost(world.querySelector('.path-back'));
+        asSignpost(world.querySelector('.path-back'), { stands: true });
     }
     world.querySelector('button').focus({ preventScroll: true });
     return new Promise((resolve) => {

@@ -17,7 +17,8 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | somebody speaks | cream bubble `#fffaf0`, line `--line` / `--edge` | nowhere else |
 
 - Words never lie loose on a picture: they stand on one of these.
-- On every screen the name hangs at the upper left and the way out (`asSignpost()`) stands in the upper right corner, at the same place and of the same size: `--at-left`, `--at-right`, `--at-top`, `--way` in `src/style.css`; size of the writing in `.hanging-sign`. No screen sets its own.
+- On every screen the name hangs at the upper left and the way out (`asSignpost()`), a wooden arrow, hangs in the upper right corner (with a post only where it stands on the ground), at the same place and of the same size: `--at-left`, `--at-right`, `--at-top`, `--way` in `src/style.css`; size of the writing in `.hanging-sign`. No screen sets its own.
+- Every sign is lit by its place: `lightSigns(screen, time)` in `src/signpost.js` sets `--light`, the signs' own CSS does the rest.
 - What belongs to a place in a scene is a thing of that scene: the signs of the caverns hang on ropes from an edge of the rock or stand on posts (`src/base/hollow/signs.js`), in the light that falls there, with a shadow of their exact outline.
 - Exact outlines: only what has an outline of its own (the near layer of a painting, a rim, an opening) covers somebody. The far layer never does (`back` in `src/scene3d/stage.js`), and an opening is clear up to its smooth edge (`shaded` in `scripts/build-hollow.py`).
 - Things to tap at the lower edge stand free, each with its own soft shadow, no bar behind them.

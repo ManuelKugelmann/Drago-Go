@@ -90,27 +90,7 @@
 }
 .book-bubble-below::after { top: -10px; rotate: 225deg; }
 
-/* The ways to the other lands: a thing out of each, standing side by side on a board at the lower edge. Without its picture a dot in the colour of the land. */
-.book-ways::before, .book-ways::after {
-    content: '';
-    position: absolute;
-    z-index: 2;
-    left: calc(var(--shelf-left) - 34px);
-    top: calc(var(--shelf-top) + 17px);
-    width: calc(var(--shelf-width) + 68px);
-    height: 15px;
-    background: url(/art/things/plank.webp) center / 100% 100% no-repeat, linear-gradient(#a5763f, #7c5530) center / 98% 80% no-repeat;
-    filter: drop-shadow(0 3px 3px rgb(40 28 18 / 0.45));
-    pointer-events: none;
-}
-/* its two posts */
-.book-ways::after {
-    z-index: 1;
-    top: calc(var(--shelf-top) + 28px);
-    height: 40px;
-    --post: linear-gradient(90deg, #4a2f1c 1px, #b98a5a 2px 4px, #936539 4px 9px, #6a4527 9px 12px, #4a2f1c 12px);
-    background: var(--post) 12% 0 / 13px 100% no-repeat, var(--post) 88% 0 / 13px 100% no-repeat;
-}
+/* The ways to the other lands: a thing out of each, side by side at the lower edge, nothing behind them but the land. Without its picture a dot in the colour of the land. */
 .book-ways > .book-way {
     position: absolute;
     z-index: 2;
@@ -121,7 +101,7 @@
     border: 0;
     border-radius: 16px;
     background: none;
-    filter: drop-shadow(0 2px 1px rgb(40 28 18 / 0.45));
+    filter: drop-shadow(0 0 1px rgb(40 28 18 / 0.55)) drop-shadow(0 3px 3px rgb(40 28 18 / 0.5));
     transform: translate(-50%, -50%);
 }
 .book-ways > .book-way::before {

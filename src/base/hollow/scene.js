@@ -97,13 +97,13 @@ export async function createHollowScene(canvas) {
         letGo(wood);
         light && lightSigns();
     }
-    /** They hang in the light that falls on the rock there, and pale with it. */
+    /** They hang in the light that falls on the rock there, and pale with it; never so dark that nobody can read them. */
     function lightSigns(seconds = 0, still = true) {
         for (const { id, ready } of named) {
             const one = boards.get(id);
             if (!one) continue;
             const { at: [x, y, z], width, height, sign, shadow: thrown } = one, falls = height * 0.055, swing = ready && !still ? Math.sin((seconds / SWINGS.seconds) * Math.PI * 2) * SWINGS.far : 0;
-            const falling = light.things.map((part, i) => (i < 3 ? part * SIGN_LIGHT[id][i] : part));
+            const falling = light.things.map((part, i) => (i < 3 ? part * (0.4 + 0.6 * SIGN_LIGHT[id][i]) : part));
             stage.sheet(`sign-shadow-${id}`, { at: [x + falls * 0.8 + swing * 0.6, y - falls, z - 0.5], width, height, picture: thrown, shared: true });
             stage.sheet(`sign-${id}`, { at: [x + swing, y, z], width, height, picture: sign, haze: airAt(z), light: falling, shared: true });
         }

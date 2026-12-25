@@ -12,7 +12,7 @@ import { appear, pictures } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';
 import { daytime } from '../map/life.js';
 import { hangLights } from '../parallax/light.js';
-import { asSignpost } from '../signpost.js';
+import { asSignpost, lightSigns } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
 import { DRAGON_SPOTS, addDragons } from './dragons.js';
 import { earnedStars } from './earn.js';
@@ -54,11 +54,12 @@ export async function openGarden() {
         screen.setAttribute('role', 'dialog');
         screen.setAttribute('aria-modal', 'true');
         screen.setAttribute('aria-labelledby', 'garden-title');
-        const header = element('header', 'garden-header'), title = element('h2', 'hanging-sign', 'Drachengarten'), count = element('p', 'garden-stars'), back = button('garden-close secondary', 'Zurück');
+        const header = element('header', 'garden-header'), title = element('h2', 'hanging-sign', 'Drachengarten'), count = element('p', 'hanging-sign hanging-stars garden-stars'), back = button('garden-close secondary', 'Zurück');
         title.id = 'garden-title';
         header.append(title, count, back);
         asSignpost(back);
         const time = daytime(new Date().getHours()), light = LIGHTS[time];
+        lightSigns(screen, time);
         const picture = element('div', 'garden-picture'), shining = element('div', 'garden-shining'), things = element('div', 'garden-things');
         let guide = null, offers = new Map(), open = [], choosing = null, here = null; // here: the step whose place the guide stands at
         const land = createStage(() => { if (here) guide.place(); else begin(); showEdges(); }), { stage, viewport, scene } = land, paintings = ['garden/lawn', ...BEHIND.map((layer) => layer.art)];

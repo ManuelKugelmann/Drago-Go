@@ -24,18 +24,19 @@
     min-width: 0;
 }
 /* the wooden sign of the home */
-.garden-stars, .garden-sign, .garden-edge {
-    border: 3px solid var(--ink);
-    border-image: url(/art/kit/board.webp) 60 fill / 17px / 1px;
-    border-radius: 12px;
-    background: #d7a468 padding-box;
-    color: var(--ink);
+.garden-sign, .garden-edge {
+    border: 1px solid transparent;
+    border-image: var(--frame-label);
+    background: #c79f69 padding-box;
+    color: #2f1c10;
     font-family: var(--lettering);
     font-variant-numeric: lining-nums;
     font-weight: 700;
     white-space: nowrap;
+    text-shadow: var(--worn);
+    filter: brightness(calc(0.2 + 0.8 * var(--light, 1))) drop-shadow(0 2px 2px rgb(20 14 20 / 0.4)); /* in the light of the hour: lightSigns in signpost.js */
 }
-.garden-stars { margin: 0; padding: 6px 12px; font-size: 18px; }
+.garden-header .garden-stars { align-self: flex-start; margin-top: calc(-1 * var(--at-top)); }
 
 /* the landscape: layers behind the scrolling lawn and plants in front of it, sized and moved by stage.js. --unit: px of a scene unit */
 .garden-stage {
@@ -102,7 +103,7 @@
     font-size: 19px;
 }
 /* its post */
-.garden-sign::after { content: ''; position: absolute; z-index: -1; left: calc(50% - 4px); top: 88%; width: 8px; height: 16px; background: #8a5a33; border: solid var(--ink); border-width: 0 2px 2px; }
+.garden-sign::after { content: ''; position: absolute; z-index: -1; left: calc(50% - 4px); top: 92%; width: 9px; height: 18px; background: linear-gradient(90deg, #3f2917 1px, #b58a57 1px 4px, #8a6038 4px 7px, #5c3d20 7px); }
 .garden-later { filter: saturate(0.45) brightness(0.93); }
 
 /* more to do beyond the edge of the screen */

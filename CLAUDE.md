@@ -79,7 +79,7 @@ src/main.js             start screen, opens the map
 src/start/              the start screen's look: the hill in real depth (paintings in src/data/hills.js), the sign and the things in the grass
 src/about.js            "Über das Spiel": what the game is, privacy, credits (data in src/data/credits.js)
 src/back.js             the phone's back button closes what lies on top, instead of leaving the game
-src/signpost.js         the way out of games and places: a button that looks like the wooden sign of the home
+src/signpost.js         the way out of games and places: a wooden arrow that hangs beside the name; the light of the hour on all signs
 src/update.js           new versions: when the page loads itself anew, when a button offers it
 src/greeter.js          which dragon greets the child on the start screen and asks the first questions
 src/fit-words.js        words in a bubble of a fixed size: too long ones are written smaller
