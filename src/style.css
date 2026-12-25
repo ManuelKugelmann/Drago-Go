@@ -147,7 +147,7 @@ button:disabled { opacity: 0.7; }
     box-sizing: border-box;
     min-height: calc(var(--rope) + 40px);
     margin: 0;
-    padding: calc(var(--rope) + 2px) var(--nails) 4px;
+    padding: calc(var(--rope) + 5px) var(--nails) 1px;
     border: 0;
     border-image: none;
     border-radius: 0;

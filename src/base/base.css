@@ -19,7 +19,7 @@
 .base-door .base-sign {
     position: absolute;
     left: 50%;
-    padding: 0 5px;
+    padding: 0 6px 1px 10px;
     font-size: 12.5px;
     translate: -50% 0;
     pointer-events: none;
@@ -49,14 +49,11 @@
 .base-thing svg { display: block; width: 100%; height: auto; overflow: visible; pointer-events: none; } /* its painted pieces have boxes far higher than what is seen */
 
 .base-sign, .base-tag {
-    border: 2px solid #3a2418;
-    border-image: url(/art/kit/board.webp) 60 fill / 11px / 1px;
-    border-radius: 7px;
-    background: #c1894f padding-box;
-    color: #2a1608;
-    font-size: 14px;
-    font-weight: 700;
-    line-height: 1.2;
+    border: 2px solid transparent;
+    border-image: var(--frame-label);
+    background: #c79f69 padding-box;
+    color: #2f1c10;
+    font: 700 13px/1.25 var(--lettering);
     white-space: nowrap;
 }
 
@@ -73,8 +70,7 @@
     border-image: url(/art/kit/board.webp) 60 fill / 17px / 1px;
     border-radius: 12px;
     background: #d7a468 padding-box;
-    font-size: 18px;
-    font-weight: 700;
+    font: 700 18px/1.4 var(--lettering);
 }
 .base-looks { justify-content: center; gap: 18px; }
 .base-looks .base-thing { height: 84px; }
@@ -95,9 +91,7 @@
     border-image: url(/art/kit/board.webp) 60 fill / 17px / 1px;
     border-radius: 12px;
     background: #d7a468 padding-box;
-    font-size: 17px;
-    font-weight: 700;
-    line-height: 1.3;
+    font: 700 16px/1.35 var(--lettering);
     text-align: center;
     transform: translate(-50%, -40px);
     opacity: 0;
@@ -142,9 +136,7 @@
     border-image: url(/art/kit/board.webp) 60 fill / 17px / 1px;
     border-radius: 12px;
     background: #d7a468 padding-box;
-    font-size: clamp(14px, 4.9vw, 18px);
-    line-height: 1.25;
-    font-weight: 700;
+    font: 700 clamp(13px, 4.6vw, 17px) / 1.3 var(--lettering);
     text-align: center;
 }
 .base-top { display: flex; align-items: flex-end; gap: 8px; min-height: 0; flex: 1; }

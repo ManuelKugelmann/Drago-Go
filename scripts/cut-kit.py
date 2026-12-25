@@ -51,14 +51,36 @@ def share(mask, blur):
     return np.asarray(mask.filter(ImageFilter.GaussianBlur(blur)), np.float32)[..., None] / 255
 
 
-def painted(name, seed, light, dark, radius, line=3.4, wobble=1.6, lip=None, patches=0.045):
-    """light, dark: its colour at the upper left and the lower right. lip: (px, colour) of a thick lower edge."""
+def grain(rng):
+    """Worn wood: strokes along the board, most of them near its ends, and a crack from each end. How dark, 0..1."""
+    big = Image.new('L', (SIDE * 4, SIDE * 4), 0)
+    draw = ImageDraw.Draw(big)
+    def stroke(left, y, long, thick, ink, bow=0.):
+        xs = np.linspace(0, 1, 24)
+        for a, b in zip(xs[:-1], xs[1:]):  # thick in its middle, or at the end of the board
+            at = lambda t: ((left + t * long) * 4, (y + bow * np.sin(t * 3.1)) * 4)
+            draw.line((at(a), at(b)), fill=int(255 * ink), width=max(1, round(4 * thick * np.sin(0.25 + a * 2.6) ** 0.7)))
+    for y in np.linspace(24, SIDE - 40, 9):
+        for left in (rng.uniform(8, 16), rng.uniform(176, 196)):
+            if rng.random() < 0.72: stroke(left, y + rng.uniform(-7, 7), rng.uniform(22, 44), rng.uniform(2.2, 3.6), rng.uniform(0.3, 0.62), rng.uniform(-2, 2))
+    for y in (58, 118, 172): stroke(rng.uniform(40, 70), y + rng.uniform(-8, 8), rng.uniform(80, 120), 2.6, 0.22, rng.uniform(-3, 3))
+    for left, y, long, slope in ((4, 142, 62, -5), (SIDE - 74, 92, 70, 6)):  # the cracks
+        ends = [(left, y), (left + long, y + slope)] if left < 50 else [(left + long, y), (left, y + slope)]
+        draw.polygon([(ends[0][0] * 4, (ends[0][1] - 3.6) * 4), (ends[0][0] * 4, (ends[0][1] + 3.6) * 4), (ends[1][0] * 4, ends[1][1] * 4)], fill=225)
+    return np.asarray(big.resize((SIDE, SIDE), Image.LANCZOS), np.float32)[..., None] / 255
+
+
+def painted(name, seed, light, dark, radius, line=3.4, wobble=1.6, lip=None, patches=0.045, wood=False):
+    """light, dark: its colour at the upper left and the lower right. lip: (px, colour) of a thick lower edge. wood: with the strokes of a board."""
     rng = np.random.default_rng(seed)
     outer, inner = rounded(rng, 3, radius, wobble), rounded(rng, 3 + line, radius - line * 0.8, wobble)
     y, x = np.mgrid[0:SIDE, 0:SIDE] / SIDE
     slant = (x * 0.35 + y * 0.65)[..., None]
     colour = np.array(light, np.float32) * (1 - slant) + np.array(dark, np.float32) * slant
     colour *= 1 + cloudy(rng, 4, patches)[..., None]
+    if wood:
+        worn = grain(rng)
+        colour = colour * (1 - worn) + np.array((62, 38, 24), np.float32) * worn
     if lip:
         px, tone = lip
         top = ImageChops.offset(inner, 0, -px)
@@ -282,7 +304,7 @@ if __name__ == '__main__':
     paint_dial()
     paint_stream()
     painted('paper', 3, (255, 250, 236), (247, 234, 208), 44, patches=0.03)
-    painted('board', 21, (222, 170, 112), (190, 134, 82), 40, line=4, lip=(12, (132, 86, 48)), patches=0.09)
+    painted('board', 21, (212, 174, 118), (182, 140, 90), 17, line=4, wobble=2.4, lip=(11, (118, 80, 48)), patches=0.12, wood=True)
     # round buttons, cut at 110 px
     painted('main', 5, (255, 213, 116), (251, 180, 68), 104, lip=(16, (208, 128, 40)))
     painted('main-good', 5, (206, 238, 176), (150, 208, 132), 104, lip=(16, (92, 152, 88)))

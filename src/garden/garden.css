@@ -21,7 +21,7 @@
 }
 .garden-header > * { pointer-events: auto; }
 .garden-header h2 {
-    --nails: clamp(12px, 5vw, 26px);
+    --nails: clamp(14px, 6.4vw, 28px);
     align-self: flex-start;
     margin: calc(-1 * max(8px, env(safe-area-inset-top))) auto 0 0; /* up to the edge */
     min-width: 0;
@@ -34,6 +34,7 @@
     border-radius: 12px;
     background: #d7a468 padding-box;
     color: var(--ink);
+    font-family: var(--lettering);
     font-weight: 700;
     white-space: nowrap;
 }
