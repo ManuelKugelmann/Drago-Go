@@ -26,6 +26,10 @@ with detail on what matters. Toning and reuse only; **no painting run without th
   Until then the one before it stays, and what was tapped glows until then (`src/kit/heard.js`; `appear()` and `playGame()` see to it). A camera that comes in never sees beyond a painting.
 - Things stand in the ground, not on it: every painted thing has its own numbers for it in `src/data/extents.js` (`src/scene3d/rooted.js`). A heap or a cloud grows out of the
   ground, in its colour and without a shadow; a rock lies deep in it; only what was built stands on it.
+- One eye (owner, 2026-12-25: "Ensure correct perspective in all games and scenes"): everything in a scene is seen from one height. A ring that lies `d` below the horizon is as high as
+  `d / FAR` of its width, the same `FAR` for the whole scene; what is round or deep (basin, nest, table, bed) is laid out in depth and drawn from that, not painted as it comes
+  (`Eye` in `scripts/garden_things.py`; in real 3D scenes the camera does it). A board is either seen from straight above with the ground around it also from above, or it stands upright
+  like a wall, or it is a thing in the 3D scene; never a board from above on a path that runs to the horizon.
 - No map or board shows that its rules count squares. Ground is bent when it is drawn (`src/space/bend.js`) and its banks run as lines (`src/adventure/deep/banks.js`); it stays straight
   only where rows and columns are what is learned.
 - A thing that only changes its colour is one picture: the colour is multiplied with it while it is drawn (`.path-cell::before` in `src/games/path/path.css`: `background-blend-mode` with
@@ -40,6 +44,12 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 
 | Screen | What falls out of line | Who | State |
 | --- | --- | --- | --- |
+| perspective: garden | the fountain was seen more from above than the pond it stands in, the nest's rim hung to one side, the bridge ended in the meadow: basin and bowl laid out in depth, rim levelled, bridge from bank to bank | map session | done |
+| perspective: Zahlennester | nests from above lay on a path running to the horizon; now ground seen from above | map session | done |
+| perspective: Zahlenmauer, Wörter sortieren, Buchstaben-Brücke, Satz-Baumeister | stones, planks and letters hang in front of the place instead of standing in it; the artist's sketches put them into it | coder | open |
+| perspective: Steinschatz | a brown frame instead of a cut through the ground | map session | open |
+| perspective: Schneeball-Doppel | a slab of snow upright in a cave with a floor: lay it down or let it be the wall | coder | open |
+| perspective: Brückenbauer | wagon, banks and supports from the side, water and shore a little from above | coder, with the wagon train | open |
 | buttons, keys, parchment, lamps | - | map session | done |
 | goals, camp, hint and messages on the map | the hungry dragon's bubble and the star lantern at the cave were drawn stickers, an emoji hung over the own dragon out exploring, the goal lanterns had thick lines; now painted things, and no mark over a dragon | map session, artist | done |
 | start screen | title and the line under it stay: they belong to the picture like the title on a book | map session | done |

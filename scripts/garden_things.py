@@ -59,8 +59,11 @@ class Sheet:
         h, w = picture.shape[:2]
         pre = picture.astype(np.float32).copy(); pre[..., :3] *= pre[..., 3:] * dim
         at = self.px(corners)
-        turn = cv2.getPerspectiveTransform(np.float32([[0, 0], [w, 0], [w, h], [0, h]]), at)
-        self.over(cv2.warpPerspective(pre, turn, (self.wide, self.high), flags=cv2.INTER_CUBIC).clip(0, 1))
+        x0, y0 = np.clip(np.floor(at.min(0)).astype(int) - 3, 0, (self.wide, self.high)); x1, y1 = np.clip(np.ceil(at.max(0)).astype(int) + 3, 0, (self.wide, self.high))
+        if x1 > x0 and y1 > y0:  # only where it lies: a wall is laid out of hundreds of pieces
+            turn = cv2.getPerspectiveTransform(np.float32([[0, 0], [w, 0], [w, h], [0, h]]), at - np.float32((x0, y0)))
+            one = cv2.warpPerspective(pre, turn, (int(x1 - x0), int(y1 - y0)), flags=cv2.INTER_CUBIC).clip(0, 1)
+            self.pre[y0:y1, x0:x1] = one + self.pre[y0:y1, x0:x1] * (1 - one[..., 3:])
         if line: self.contour(corners, picture[..., :3].reshape(-1, 3).mean(0) * 0.36)
 
     def put(self, picture, x, foot, wide=None, high=None, mirrored=False, turn=0, dim=1.0):
@@ -205,19 +208,77 @@ def bridge(sheet, look, a, b):
     layer.lay(board(1, goal), box_of(-73, 1, 73, 7), line=True, dim=.86); layer.lay(rail, box_of(-73, -33, 73, 5))
     layer.arched(73, 24); sheet.over(layer.pre)
 
+class Eye:
+    """How the eye of the garden sees a thing (SCENE and `at`, `size` in src/data/garden.js): the horizon lies at 250, and a ring lying at 520 is
+    as round as the pond, .377 of its width. What is round is laid out in depth here, so everything is seen from the same height."""
+    HORIZON, FAR = 250, (520 - 250) / .377
+    def __init__(self, foot, size): self.high, self.far = (foot - self.HORIZON) / size, self.FAR / size
+    def on(self, x, up, deep):
+        """A point beside the foot of the thing, over the ground and behind it -> its place on the sheet."""
+        near = self.far / (self.far + deep); return (x * near, -self.high + (self.high - up) * near)
+    def ring(self, r, up, start=0, end=2 * np.pi, steps=72): return [self.on(r * np.cos(a), up, r * np.sin(a)) for a in np.linspace(start, end, steps)]
+
+def masonry(goal):
+    """A row of four painted stones, as on top of the garden's wall, the joints filled."""
+    row = part(toned(load('boards/garden-wall-top'), goal), 0, .02, 1, .76); joint = (row[..., :3] * row[..., 3:]).sum((0, 1)) / row[..., 3].sum() * .42
+    return np.dstack([row[..., :3] * row[..., 3:] + joint * (1 - row[..., 3:]), np.ones(row.shape[:2])]).astype(np.float32)
+
+def around(sheet, eye, row, inner, outer, start, end, stones, shift=0, dim=1.0, lit=.26):
+    """A ring of masonry from start to end (0 right, pi / 2 behind, pi left). inner, outer: [radius, height] of its two edges, the stones stand on the first one."""
+    steps = max(8, round(abs(end - start) * 22)); wide = row.shape[1]; whole = np.concatenate([row] * (int(stones / 4) + 3), 1)
+    share = lambda i: start + (end - start) * i / steps
+    order = sorted(range(steps), key=lambda i: -np.sin(share(i + .5)))  # from behind to the front
+    for i in order:
+        a0, a1 = share(i), share(i + 1.25) if i < steps - 1 else share(i + 1)  # a little over the next piece, so no gap is seen between them
+        at = lambda a: ((a - start) / (end - start) * stones / 4 + shift + 1) * wide
+        cut = whole[:, round(at(a0)):round(at(a1))]
+        middle = (a0 + a1) / 2; light = 1 + lit * (-.75 * np.cos(middle) - .35)  # the light comes from the upper left
+        top, foot = outer, inner
+        point = lambda a, edge: eye.on(edge[0] * np.cos(a), edge[1], edge[0] * np.sin(a))
+        one = np.dstack([(cut[..., :3] * light).clip(0, 1), cut[..., 3]])
+        sheet.lay(one, [point(a0, top), point(a1, top), point(a1, foot), point(a0, foot)], dim=dim)
+
+def moss(sheet, where, seed, much=.16):
+    """Cushions of moss on stone: where, 0..1. Their upper side is light, a dark hem lies under them."""
+    grain = lambda size: (lambda n: n / n.std())(cv2.GaussianBlur(np.random.default_rng(seed).normal(size=where.shape).astype(np.float32), (0, 0), size * sheet.fine))
+    high = grain(3.2) + .35 * grain(.7); from_, soft = np.quantile(high[where > .5], 1 - much), .12
+    cover = np.clip((high - from_) / soft, 0, 1) * where; green = rgb('#7c8a52')
+    under = np.roll(cover, round(.7 * sheet.fine), 0) * where; sheet.fill(under * (1 - cover), green * .35, .6)
+    sheet.fill(cover, green, .95); lift = cover * np.clip(cover - np.roll(cover, round(1.1 * sheet.fine), 0), 0, 1)
+    sheet.fill(cover * np.clip(grain(.5) * .5, 0, 1), green * .72, .5); sheet.fill(cv2.GaussianBlur(lift, (0, 0), sheet.fine * .3) * cover, rgb('#a3ad72'), .6)
+
 def fountain(sheet, look, a, b):
+    """A round basin of the garden's masonry with a bowl on a pillar in it: rings laid out in depth, so that it stands level in the pond."""
     goal = {'stone': None, 'shell': calm('#dfb8a2', .8), 'gold': calm('#d8b05c', .85)}[look]
-    bed = load('adventure/secret-bed'); h, s, v = colours(bed); bed = toned(bed, goal, (s < .28).astype(np.float32))
-    wide, high = 78, 60; foot = 14; at = lambda fx, fy: (fx * wide - wide / 2, foot - high + fy * high)
-    sheet.lay(bed, box_of(*at(0, 0), *at(1, 1))); blue = calm(WATER['clear'], .95)
-    middle = at(.5, .43); water(sheet, round_at(*middle, wide * .345, high * .235), blue, (-40, middle[1] - 18, 40, middle[1] + 18))
-    for kind, x, y, w in ((3, 0, middle[1] + 7, 36), (1, 1, middle[1] - 9, 25), (5, -1, middle[1] - 19, 16)): sheet.put(stone(kind, goal), x, y, wide=w)
-    top = middle[1] - 27
-    for i, reach in enumerate((-25, -15, 15, 25)):
-        t = np.linspace(0, 1, 24); fall = middle[1] + (3 if i in (1, 2) else -1)
-        way = np.stack([reach * t, top - 26 * 4 * t * (1 - t) * .5 + (fall - top) * t ** 2], 1)
-        sheet.contour(way, (.90, .96, .97), 1.2, closed=False, strength=.5); sheet.contour(way[3:16], (1, 1, 1), .5, closed=False, strength=.7)
-        sheet.contour(round_at(reach, fall, 3.6, 1.2, 24), (.95, .98, .98), .5, strength=.45)
+    eye, row = Eye(514, 1.1), masonry(goal); half, full = np.pi, 2 * np.pi; blue = calm(WATER['clear'], .95); line = row[..., :3].reshape(-1, 3).mean(0) * .36
+    pool = lambda r, up: water(sheet, eye.ring(r, up), blue, (-r - 2, eye.on(0, up, r)[1] - 2, r + 2, eye.on(0, up, -r)[1] + 2))
+    edge = lambda r, up, start=0, end=full, width=.5: sheet.contour(eye.ring(r, up, start, end), line, width, closed=end - start == full)
+    LEVEL = 10; around(sheet, eye, row, (31, LEVEL - 4), (31, 15), 0, half, 9, dim=.62); pool(31, LEVEL)
+    sheet.fill(cv2.GaussianBlur(sheet.area(eye.ring(9, LEVEL)), (0, 0), sheet.fine * 1.2), blue * .4, .6)
+    around(sheet, eye, row, (31, 15), (38, 15), 0, half, 7); edge(31, 15, 0, half); edge(38, 15, 0, half)
+    def jets(back):
+        for i in range(8):
+            way = np.pi / 8 + i * np.pi / 4
+            if (np.sin(way) > 0) != back: continue
+            t = np.linspace(0, 1, 24); up = 47 + 16 * 4 * t * (1 - t) * .5 + (LEVEL - 47) * t ** 2
+            points = np.array([eye.on(23 * s * np.cos(way), h, 23 * s * np.sin(way)) for s, h in zip(t, up)])
+            sheet.contour(points, (.90, .96, .97), 1.1, closed=False, strength=.34 if back else .5); sheet.contour(points[3:16], (1, 1, 1), .5, closed=False, strength=.45 if back else .7)
+            fall = [eye.on(23 * np.cos(way) + 3.4 * np.cos(q), LEVEL, 23 * np.sin(way) + 3.4 * np.sin(q)) for q in np.linspace(0, full, 24)]
+            sheet.contour(fall, (.95, .98, .98), .5, strength=.45)
+    jets(True)
+    around(sheet, eye, row, (5.5, LEVEL), (4.5, 30), half, full, 2, dim=.9); edge(5.5, LEVEL, half, full)  # the pillar, then the bowl on it
+    around(sheet, eye, row, (9, 33), (13, 38), 0, half, 4, dim=.6); pool(12, 37)
+    around(sheet, eye, row, (5, 29), (15, 38), half + .1, full - .1, 5, shift=.12, dim=.82, lit=.4)
+    around(sheet, eye, row, (12, 38), (15.5, 38), 0, full, 10, dim=1.05); edge(15.5, 38); edge(12, 38); edge(5, 29, half, full)
+    sheet.contour([eye.on(0, 38, 0), eye.on(0, 47, 0)], (.92, .97, .98), 2, closed=False, strength=.6)
+    moss(sheet, sheet.area(eye.ring(15.5, 38)) - sheet.area(eye.ring(12, 38)), 5)
+    jets(False)
+    for up, shift in ((0, .06), (5.5, .19)): around(sheet, eye, row, (36, up), (36, up + 5.5), half, full, 10, shift=shift, dim=.86); edge(36, up + 5.5, half, full, .3)
+    around(sheet, eye, row, (38, 11), (38, 15), half, full, 7, dim=.92); around(sheet, eye, row, (31, 15), (38, 15), half, full, 7, dim=1.08)
+    edge(31, 15, half, full); edge(38, 15, half, full, .4); edge(38, 11, half, full); edge(36, 0, half, full)
+    front = [*eye.ring(38, 15, half, full), *eye.ring(36, 0, half, full)[::-1]]
+    moss(sheet, (sheet.area(eye.ring(38, 15)) + sheet.area(front)).clip(0, 1) * (1 - sheet.area(eye.ring(31, 15))), 11)
+    for x in (-1, 1): sheet.contour([eye.on(x * 36, 0, 0), eye.on(x * 36, 11, 0)], line, .5, closed=False); sheet.contour([eye.on(x * 38, 11, 0), eye.on(x * 38, 15, 0)], line, .5, closed=False)
 
 def path(sheet, look, a, b):
     way = lambda t: np.array((-115 + t * 230, np.sin(t * np.pi * 1.5) * 14))

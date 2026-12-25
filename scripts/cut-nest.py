@@ -7,6 +7,7 @@ from PIL import Image
 
 ART = Path(__file__).resolve().parent.parent / 'public/art'
 WIDE = 420
+TILT = .10  # share of its height by which the front of its rim is higher at the right end than in the middle
 # its rim and its belly in the painting, in shares of width and height
 SHAPE = np.array([(.187, .63), (.197, .592), (.218, .560), (.248, .533), (.285, .507), (.33, .485), (.39, .469), (.47, .463), (.55, .470), (.62, .490), (.665, .518),
     (.695, .555), (.712, .60), (.716, .655), (.703, .72), (.668, .785), (.61, .838), (.53, .868), (.45, .876), (.37, .866), (.30, .835), (.248, .788), (.212, .725), (.192, .67)])
@@ -24,6 +25,9 @@ _, parts, sizes, _ = cv2.connectedComponentsWithStats(cover); cover = (parts == 
 soft = cv2.GaussianBlur(cv2.erode(cover, np.ones((3, 3), np.uint8)).astype(np.float32), (0, 0), 1.4)
 ys, xs = np.where(soft > .05); cut = np.s_[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 pre = np.dstack([big / 255 * soft[..., None], soft]).astype(np.float32)[cut]
+# the painting looks at it a little from the right: its rim is levelled, the lines of its top and its foot stay where they are
+high, wide = pre.shape[:2]; ys, xs = np.mgrid[:high, :wide].astype(np.float32)
+pre = cv2.remap(pre, xs, ys - TILT * high * (2 * xs / wide - 1) * np.exp(-((ys / high - .43) / .24) ** 2), cv2.INTER_LINEAR)
 small = cv2.resize(pre, (WIDE, round(WIDE * pre.shape[0] / pre.shape[1])), interpolation=cv2.INTER_AREA)
 out = np.dstack([small[..., :3] / np.maximum(small[..., 3:], 1e-3), small[..., 3]]).clip(0, 1)
 Image.fromarray((out * 255).round().astype(np.uint8)).save(ART / 'things/nest.webp', quality=88, method=6)

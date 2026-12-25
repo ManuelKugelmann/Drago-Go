@@ -205,4 +205,7 @@ export const AMBIENT = {
     'ground-temple': [
         { ...LEAF, at: [[0.3, 0.12], [0.62, 0.08], [0.1, 0.4]], way: [0.16, 0.16], tint: '#a8754a', size: 0.066 },
     ],
+    'ground-moss': [
+        { ...LEAF, at: [[0.7, 0.12], [0.38, 0.08], [0.9, 0.4]], way: [-0.16, 0.16], tint: '#8a9c4e', size: 0.066 },
+    ],
 };

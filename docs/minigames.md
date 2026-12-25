@@ -63,6 +63,10 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   of three translations of the same word kind; English adds harder words from grade 5); in grades 1–2 they
   stay on the maths games, as with tasks.
 - **Reihen-Rutsch** (`ride`, port of the owner's runner prototype): fixed course of about 80–95 s, no clock.
+  A finger held on the picture is flown to: over the dragon it takes off and flies there within the strength of its wings, at or under it
+  the dragon presses itself flat and gets fast. A tap jumps and beats the wings. Behind a top two numbers hang one over the other, one of
+  them right. Routes are picked by a quick swipe only. What to do is shown by a hand on the picture, not written: tap, a finger that goes
+  up and stays, a swipe at a fork. The row is another one nearly every time unless the child picks one.
   A right number of the chosen times-table row gives a boost or points; a wrong one slows for 2 s and the
   dragon explains ("37 ist nicht in der 5er-Reihe."). Rocks and gaps only slow. Won with at least 6 right
   numbers and at least 3 right for every wrong one. From grade 2.
