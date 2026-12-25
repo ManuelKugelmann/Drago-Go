@@ -80,12 +80,14 @@ export function horn(ctx, how, head, colours, ink) {
     ctx.save();
     trace(ctx, shape, true);
     ctx.clip();
-    const up = (share) => at(foot, 0, share * how.long), tone = ctx.createLinearGradient(...(hidden ? up(0) : at(foot, 0, -half * 0.7 * near)), tip.x, tip.y), start = hidden ? 0 : (half * 0.7 * near) / (how.long + half * 0.7 * near);
+    // the tip of a curled horn lies beside its foot: there the tones go straight up from the foot, curl() lays the others over them
+    const curled = Math.abs(bend) > CURLED, end = curled ? at(foot, 0, how.long) : [tip.x, tip.y];
+    const tone = ctx.createLinearGradient(...at(foot, 0, hidden ? 0 : -half * 0.7 * near), ...end), start = hidden ? 0 : (half * 0.7 * near) / (how.long + half * 0.7 * near);
     if (!hidden) for (const [t, colour, alpha] of [[0, skin, 0], [start * 0.75, skin, 1], [start + 0.05, mix(skin, shade, 0.25), 1]]) tone.addColorStop(t, css(colour, alpha));
     for (const [t, colour] of [[hidden ? 0 : skinned, mix(root, dark, 0.7)], [skinned + 0.19, mid], [0.72, mix(mid, light, 0.55)], [1, light]]) tone.addColorStop(start + (1 - start) * t, css(colour));
     ctx.fillStyle = tone;
     ctx.fill();
-    if (Math.abs(bend) > CURLED) curl(ctx, spine, [[hidden ? 0 : skinned, mix(root, dark, 0.7)], [skinned + 0.19, mid], [0.72, mix(mid, light, 0.55)], [1, light]], hidden ? null : mix(skin, shade, 0.25));
+    if (curled) curl(ctx, spine, [[hidden ? 0 : skinned, mix(root, dark, 0.7)], [skinned + 0.19, mid], [0.72, mix(mid, light, 0.55)], [1, light]], hidden ? null : mix(skin, shade, 0.25));
     ctx.save();
     if (!hidden) { // what makes it horn begins where the skin ends
         ctx.beginPath();

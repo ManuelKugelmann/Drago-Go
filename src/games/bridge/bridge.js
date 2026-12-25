@@ -32,7 +32,7 @@ export function start(stage, { friend, grade, random, say, glad, nod, watch, fin
     stream.setAttribute('aria-hidden', 'true');
     const planks = Array.from({ length: total }, () => stream.appendChild(element('span', 'bridge-plank')));
     const clue = element('p', 'bridge-clue');
-    const places = element('div', 'bridge-places');
+    const places = element('div', 'bridge-places sheet'); // the word that is being built stands on a sheet
     places.setAttribute('aria-live', 'polite');
     const stones = element('div', 'bridge-stones');
     board.append(stream, clue, places, stones);
