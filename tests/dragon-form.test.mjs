@@ -5,7 +5,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { DRAGON_FORMS } from '../src/data/dragonForms.js';
 import { bonesOf, surfaceOf } from '../src/dragons/form/rig.js';
-import { legTurns, lidsAt, poseOf } from '../src/dragons/form/poses.js';
+import { legTurns, lidsAt, poseOf, strideOf } from '../src/dragons/form/poses.js';
+import { formFor } from '../src/dragons/form/which.js';
 import { paceLine, paceOf } from '../src/dev/pace-note.js';
 
 const FORMS = DRAGON_FORMS.map((form) => form.file), file = (name) => new URL(`../public/art/dragons/form/${name}`, import.meta.url);
@@ -104,4 +105,27 @@ test('dev pages: how smoothly something ran', () => {
     assert.equal(found.work, 2);
     assert.equal(paceLine('1 Drache', found), '1 Drache: 91 Bilder/s, 5 % zu spät, 2,0 bis 2,0 ms');
     assert.equal(paceLine('1 Drache', paceOf([20, 20], [])), '1 Drache: 50 Bilder/s, 0 % zu spät');
+});
+
+test('a paw that stands goes back as far as the dragon goes ahead', () => {
+    for (const name of FORMS) {
+        const list = bonesOf(rigOf(name).bones), at = Object.fromEntries(list.map((bone) => [bone.key, bone.at])), rest = { at, tip: rigOf(name).sockets.tailTip.at }, stride = strideOf(at);
+        assert.ok(stride > 0.1 && stride < 0.4, `${name}: ${stride}`);
+        const ankle = (time) => {
+            const { hip, turns } = poseOf(rest, 'walk', time), [a, b, c] = [1, 2, 3].map((i) => at[`hind${i}L`]), lean = turns.hip[2], away = [a[0] - at.hip[0], a[1] - at.hip[1]];
+            let [x, y, turn] = [hip[0] + Math.cos(lean) * away[0] - Math.sin(lean) * away[1], hip[1] + Math.sin(lean) * away[0] + Math.cos(lean) * away[1], lean];
+            for (const [i, from, to] of [[1, a, b], [2, b, c]]) { turn += turns[`hind${i}L`][2]; const [dx, dy] = [to[0] - from[0], to[1] - from[1]]; x += Math.cos(turn) * dx - Math.sin(turn) * dy; y += Math.sin(turn) * dx + Math.cos(turn) * dy; }
+            return x;
+        };
+        assert.ok(Math.abs(ankle(0.1) - ankle(0.4) - stride * 0.3) < 0.02, `${name}: ${ankle(0.1) - ankle(0.4)} instead of ${stride * 0.3}`);
+    }
+});
+
+test('only a dragon of a kind with a form, and with nothing of its own on, stands as a form', () => {
+    const forms = { frostling: 'frostling' };
+    assert.equal(formFor({ species: 'frostling' }, forms), 'frostling');
+    assert.equal(formFor({ species: 'frostling', look: {} }, forms), 'frostling');
+    assert.equal(formFor({ species: 'frostling', look: { horns: 'ram' } }, forms), null);
+    assert.equal(formFor({ species: 'glutnase' }, forms), null);
+    assert.equal(formFor({ species: 'toString' }, forms), null);
 });

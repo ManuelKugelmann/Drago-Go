@@ -31,8 +31,14 @@ export function legTurns(joints, from, goal, roll, trunk) {
     return [first - trunk, second - first, -roll - second];
 }
 
+const lengthOf = (joints) => Math.hypot(joints[1][0] - joints[0][0], joints[1][1] - joints[0][1]) + Math.hypot(joints[2][0] - joints[1][0], joints[2][1] - joints[1][1]);
+const jointsOf = (at, part, side) => [1, 2, 3].map((i) => at[part + i + side]), stepOf = (joints) => Math.min(LONGEST, lengthOf(joints) * STRIDE);
+
+/** at: { bone: [x, y, z] } at rest -> how far it goes in one round of 'walk', in its own height: so much its paws go back while they stand. */
+export const strideOf = (at) => stepOf(jointsOf(at, 'hind', 'L')) / ON_GROUND;
+
 /**
- * rest: { at: { bone: [x, y, z] }, tip: end of the tail }, action: 'stand', 'walk' or 'fly', time: rounds of steps or wing beats (seconds when it stands),
+ * rest: { at: { bone: [x, y, z] }, tip: end of the tail, wings?: [out, round, back], how its left wing is held on foot }, action: 'stand', 'walk' or 'fly', time: rounds of steps or wing beats (seconds when it stands),
  * look: how far the head is turned to its left, nod: up; radians
  * -> { hip: [x, y, z], wide: size of its wings, turns: { bone: [x, y, z, order] } }, bones that are not named are as at rest
  */
@@ -40,7 +46,7 @@ export function poseOf(rest, action, time, { look = 0, nod = 0 } = {}) {
     return action === 'fly' ? flying(rest, time, look) : onFoot(rest, action === 'walk' ? 1 : 0, time, look, nod);
 }
 
-function onFoot({ at }, walk, time, look, nod) {
+function onFoot({ at, wings }, walk, time, look, nod) {
     const breath = Math.sin(time * TAU * 0.35), sway = walk * Math.sin(time * TAU), twice = walk * Math.sin(time * TAU * 2 + 1), upright = at.fore3L[1] > HANDS_FROM;
     const sinks = walk * (0.012 + 0.008 * Math.cos(time * TAU * 2)) - 0.003 * breath * (1 - walk), lean = walk * 0.012 * Math.sin(time * TAU * 2);
     const hip = [at.hip[0], at.hip[1] - sinks, 0], turns = {
@@ -49,14 +55,14 @@ function onFoot({ at }, walk, time, look, nod) {
     };
     for (let i = 1; i <= 6; i++) turns[`tail${i}`] = [0, (walk ? 0.13 : 0.06) * Math.sin(time * TAU * (walk ? 1 : 0.3) - i * 0.55), 0];
     for (const [side, sign] of SIDES) {
-        turns[`wing1${side}`] = [(HALF_OPEN + 0.04 * breath) * sign, 0, 0];
+        turns[`wing1${side}`] = wings ? [(wings[0] + 0.04 * breath) * sign, wings[1] * sign, wings[2], 'YXZ'] : [(HALF_OPEN + 0.04 * breath) * sign, 0, 0];
         if (upright) Object.assign(turns, { [`fore1${side}`]: [0, 0, 0.28 * sway * sign + 0.03 * breath], [`fore2${side}`]: [0, 0, 0.1 * sway * sign] });
     }
     for (const foot of Object.keys(FEET)) {
         if (upright && foot.startsWith('fore')) continue;
-        const part = foot.slice(0, 4), side = foot[4], [ahead, up, roll] = walk ? pawAt(time - FEET[foot]) : [0, 0, 0], joints = [1, 2, 3].map((i) => at[part + i + side]);
+        const part = foot.slice(0, 4), side = foot[4], [ahead, up, roll] = walk ? pawAt(time - FEET[foot]) : [0, 0, 0], joints = jointsOf(at, part, side);
         const away = [joints[0][0] - at.hip[0], joints[0][1] - at.hip[1]], c = Math.cos(lean), s = Math.sin(lean), stands = walk ? -0.02 : foot === 'hindR' || foot === 'foreL' ? -0.05 : 0.02;
-        const leg = Math.hypot(joints[1][0] - joints[0][0], joints[1][1] - joints[0][1]) + Math.hypot(joints[2][0] - joints[1][0], joints[2][1] - joints[1][1]), stride = Math.min(LONGEST, leg * STRIDE);
+        const stride = stepOf(joints);
         const goal = [joints[2][0] + ahead * stride + stands, joints[2][1] + (up * LIFT + roll * 0.17) * stride];
         legTurns(joints, [hip[0] + c * away[0] - s * away[1], hip[1] + s * away[0] + c * away[1]], goal, roll, lean).forEach((turn, i) => { turns[part + (i + 1) + side] = [0, 0, turn]; });
     }
