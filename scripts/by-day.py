@@ -38,8 +38,32 @@ SCENES = {
     'path': dict(lift=.58, cast=.22, glow=.3, pond=True),  # seen from above, no sky
     'pairs': dict(lift=.80, cast=.8, glow=.5, hearth=True),
 }
-# pieces of the title picture above its towers: left edge, height (shares), the other way round or not; every scene has another one, so no cloud hangs twice in the same place
-SKIES = {'clock': (.58, .34, 0), 'bridge': (.03, .27, 0), 'pyramid': (.45, .34, 1), 'compare': (.63, .34, 0), 'articles': (.54, .34, 1), 'sentence': (.52, .33, 0), 'ride': (.10, .30, 0), 'lovers': (.50, .34, 0)}
+# Three skies, all out of the title picture. Towers: a piece above its towers, left edge, height (shares), the other way round or not.
+TOWERS = {'bridge': (.03, .27, 0), 'compare': (.63, .34, 0)}
+# Else its clear middle, with flat streaks of cloud in it: middle (shares of the backdrop), length, thickness, both in shares of the width.
+STREAKS = {
+    'clock': [(.62, .52, .5, .035)],
+    'pyramid': [(.70, .55, .62, .045), (.30, .60, .34, .022)],
+    'articles': [(.40, .60, .6, .04)],
+    'sentence': [(.62, .30, .7, .05), (.38, .46, .5, .03), (.60, .55, .4, .02)],
+    'ride': [(.30, .20, .75, .055), (.72, .31, .5, .032), (.42, .41, .42, .022)],
+    'lovers': [(.55, .30, .55, .045), (.40, .62, .75, .04), (.68, .70, .4, .02)],
+}
+# What the lamps of the evening lit, in shares: the glass itself (middle, half width, half height), and the warm pools round it, which lie in even sunlight by day.
+GLASS = {
+    'clock': [(.01, .72, .09, .06), (.99, .72, .09, .06)],
+    'pyramid': [(.505, .865, .09, .055)],
+    'compare': [(.97, .62, .09, .05), (.955, .755, .06, .035), (.08, .525, .05, .025)],
+    'lovers': [(.065, .51, .08, .045), (.955, .505, .08, .045)],
+}
+POOLS = {
+    'clock': [(0, .70, .34, .22), (1, .70, .34, .22)],
+    'pyramid': [(.5, .87, .75, .2), (0, .72, .3, .2), (1, .72, .3, .2)],
+    'compare': [(.55, .90, .85, .2), (.95, .68, .4, .1), (.05, .82, .35, .13), (.06, .5, .14, .06)],
+    'lovers': [(.06, .56, .2, .2), (.95, .56, .2, .2), (.12, .94, .25, .05), (.88, .94, .25, .05)],
+    'articles': [(.08, .76, .2, .12), (.92, .76, .2, .12), (.04, .55, .16, .25), (.97, .55, .16, .25), (.48, .91, .42, .1)],
+    'sentence': [(.45, .86, .75, .2), (.05, .6, .35, .2)],
+}
 
 # the two clouds of the title picture, px: their shadow sides are as blue as the sky there and would look like holes
 CLOUDS = [[(0, 45), (45, 50), (85, 85), (105, 130), (103, 180), (128, 205), (150, 180), (190, 168), (235, 190), (262, 240), (268, 305), (300, 320), (316, 370), (305, 430), (310, 460), (345, 470), (370, 510), (374, 560), (0, 560)],
@@ -138,18 +162,81 @@ def stones_of_a_pond(day):
     stone = ndi.binary_fill_holes(stone & (np.bincount(pieces.ravel()) > 2500)[pieces])
     held = np.clip(ndi.gaussian_filter(stone.astype(float), 2.0), 0, 1)[..., None]
     grey = lab * [1, 0.2, 0.12] + [0.03, 0.006, 0.030]
-    shore = ((np.abs(across - 0.5) / 0.40) ** 3 + (np.abs(down - 0.44) / 0.38) ** 3) ** (1 / 3)  # 1 where the water ends
+    wobble = 0.030 * np.sin(across * 21 + 3 * np.sin(down * 9)) + 0.022 * np.sin(down * 37 + 2 * np.sin(across * 13))
+    shore = ((np.abs(across - 0.5) / 0.40) ** 3 + (np.abs(down - 0.44) / 0.38) ** 3) ** (1 / 3) + wobble  # 1 where the water ends
     bloom = np.clip((lab[..., 0] - 0.78) / 0.08, 0, 1) * np.clip((lab[..., 1] + 0.02) / 0.02, 0, 1)
-    grass = np.clip((shore - 0.92) / 0.2, 0, 1)[..., None] * (1 - held) * (1 - bloom[..., None])
+    free = (1 - held) * (1 - bloom[..., None])
+    grass = np.clip((shore - 1.0) / 0.012, 0, 1)[..., None] * free
+    water = np.clip((1.0 - shore) / 0.012, 0, 1)[..., None] * free
     green = lab * [1, 0.5, 0.25] + [0.01, -0.030, 0.062]
-    return to_rgb(lab + (grey - lab) * held + (green - lab) * grass)
+    ink = np.clip((ndi.gaussian_filter(lab[..., 0], 12) - lab[..., 0] - 0.03) / 0.08, 0, 1)[..., None]  # blades of grass stay drawn
+    deep = np.clip((1.0 - shore) / 0.45, 0, 1)[..., None]
+    pool = np.array([0.735, -0.030, -0.042]) + deep * np.array([-0.075, 0.004, -0.018])
+    sheen = np.zeros((high, wide))  # the sky in flat pale strips, near the shore only: the stones with the numbers lie in the middle
+    for x, y, length, thick in ((.36, .115, .34, .006), (.62, .14, .22, .004), (.25, .60, .14, .004), (.76, .30, .13, .004), (.66, .715, .34, .006), (.40, .745, .26, .005), (.50, .69, .16, .003)):
+        along = np.abs(across - x) / (length / 2)
+        sheen = np.maximum(sheen, np.clip((thick * np.sqrt(np.clip(1 - along ** 2, 0, 1)) - np.abs(down - y - 0.0015 * np.sin(across * 60))) / 0.0012, 0, 1))
+    pool = pool + (np.array([0.86, -0.018, -0.026]) - pool) * (0.7 * sheen * np.clip((1.0 - shore) / 0.06, 0, 1))[..., None]
+    rim = np.exp(-((shore - 0.955) / 0.009) ** 2)[..., None]  # a thin bright line where the water touches the shore
+    bank = np.exp(-((shore - 1.004) / 0.012) ** 2)[..., None]  # and the damp earth above it
+    out = lab + (grey - lab) * held + (green - lab) * grass
+    wet = pool + rim * ([0.10, 0.004, 0.02])
+    out += (wet - out) * water * (1 - 0.8 * ink)
+    out += (np.array([0.50, 0.004, 0.030]) - out) * (0.6 * bank) * free
+    return to_rgb(out)
+
+
+def lamps_out(front, name):
+    """No lamplight by day: warm pools become evenly lit ground, the glass is pale and shows no flame."""
+    lab = to_lab(front)
+    high, wide = lab.shape[:2]
+    down, across = np.mgrid[:high, :wide] / [[[high]], [[wide]]]
+    def near(spots, edge):
+        far = [np.hypot((across - x) / rx, (down - y) / ry) for x, y, rx, ry in spots]
+        return np.clip((1 - np.min(far, axis=0)) / edge, 0, 1) if far else np.zeros((high, wide))
+    pool = near(POOLS.get(name, []), 0.5)
+    if pool.any():
+        warm = pool * np.clip((lab[..., 2] - 0.005) / 0.02, 0, 1) * np.clip((lab[..., 1] + 0.03) / 0.03, 0, 1) * np.clip((0.115 - lab[..., 1]) / 0.03, 0, 1)
+        broad = ndi.gaussian_filter(lab, (wide * 0.07, wide * 0.07, 0))
+        lab[..., 0] -= pool * 0.55 * (broad[..., 0] - np.average(broad[..., 0], weights=pool))
+        lab[..., 1:] += (lab[..., 1:] * [0.42, 0.42] + [0.0, 0.006] - lab[..., 1:]) * (0.9 * warm)[..., None]
+    glass = near(GLASS.get(name, []), 0.25) * np.clip((lab[..., 0] - 0.62) / 0.06, 0, 1)
+    pale = np.stack([0.74 + 0.45 * (lab[..., 0] - 0.82), np.full((high, wide), -0.008), np.full((high, wide), 0.004)], -1)
+    return to_rgb(lab + (pale - lab) * glass[..., None])
+
+
+def streak(across, down, x, y, length, thick, seed):
+    """One flat cloud: how much of every spot it covers, and how much of that lies in its own shade. It rises a little to the right, as those of the title do."""
+    along = (across - x) / (length / 2)
+    up = (y - down - 0.05 * (across - x)) / thick  # shares of its thickness above its foot
+    slim = np.clip(1 - np.abs(along) ** 1.6, 0, 1)
+    waves = sum(np.abs(np.sin(along * k + seed * s)) * a for k, s, a in ((4.1, 1.3, .42), (7.3, 2.1, .26), (13.0, 0.7, .10)))
+    top, foot = slim * (0.35 + waves), -0.10 * slim * (1 + np.sin(along * 9 + seed))
+    soft = 0.0016 / thick
+    cover = np.clip((top - up) / soft, 0, 1) * np.clip((up - foot) / soft, 0, 1) * (slim > 0)
+    return cover, cover * np.clip((top * 0.42 + 0.06 * np.sin(along * 11 + seed) - up) / (soft * 3), 0, 1)
+
+
+def flat_sky(name, scene, wide, high):
+    """The clear middle of the title picture's sky and a few streaks of its clouds."""
+    low = round(scene['low'] * high)
+    title = Image.open(ART / 'start.webp').convert('RGB').crop((450, 0, 450 + round(570 * wide / low), 570)).resize((wide, low), Image.LANCZOS)
+    behind = title.crop((0, low - 1, wide, low)).resize((wide, high))
+    behind.paste(title, (0, 0))
+    lab = to_lab(np.asarray(behind, float) / 255)
+    down, across = np.mgrid[:high, :wide] / wide
+    for seed, (x, y, length, thick) in enumerate(STREAKS[name], len(name)):
+        cover, shade = streak(across, down, x, y * high / wide, length, thick, seed * 1.7)
+        lab += ([0.955, 0.0, 0.042] - lab) * (0.94 * cover)[..., None]
+        lab += (CLOUD_SHADE - lab) * (0.8 * shade)[..., None]
+    return to_rgb(lab)
 
 
 def daysky(name, scene, wide, high):
     """The sky of the title picture, as large as the backdrop; below its horizon it goes on in its last colour."""
     title = closed_clouds(Image.open(ART / 'start.webp').convert('RGB'))
     low = round(scene['low'] * high)
-    left, tall, turned = SKIES[name]
+    left, tall, turned = TOWERS[name]
     share = tall * title.height * wide / low / title.width  # as wide as it must be to keep its proportions
     left = min(left, 1 - share)
     title = title.crop([round(at) for at in (left * title.width, 0, (left + share) * title.width, tall * title.height)]).resize((wide, low), Image.LANCZOS)
@@ -169,7 +256,9 @@ def job(task):
     if scene['fade']: sky *= np.clip((scene['fade'][1] - np.arange(high) / high) / (scene['fade'][1] - scene['fade'][0]), 0, 1)[:, None]
     front = to_rgb(daylight(lab, 1 - sky, scene['lamps'], scene['lift'], scene['cast'], scene['glow'], scene['hearth']))
     if scene['pond']: front = stones_of_a_pond(np.clip(front, 0, 1))
-    day = front + (daysky(name, scene, wide, high) - front) * sky[..., None] if scene['sky'] else front
+    if name in POOLS: front = lamps_out(np.clip(front, 0, 1), name)
+    behind = (daysky if name in TOWERS else flat_sky)(name, scene, wide, high) if scene['sky'] else None
+    day = front + (behind - front) * sky[..., None] if scene['sky'] else front
     Image.fromarray((np.clip(day, 0, 1) * 255 + 0.5).astype(np.uint8)).save(Path(folder) / f'game-{name}.webp', quality=88, method=6)
     if scene['sky'] and folder.resolve() != ART: Image.fromarray((np.clip(np.dstack([front, 1 - sky]), 0, 1) * 255 + 0.5).astype(np.uint8)).save(Path(folder) / f'front-{name}.webp', quality=88, method=6)
     return name
