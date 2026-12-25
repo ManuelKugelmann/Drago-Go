@@ -35,6 +35,7 @@ function wheel(ctx, x, y, radius, turn) {
 // The supplies lie on the bed behind the dragon's back, in rows of three, in front of its tail.
 const ACROSS = 3, SUPPLY = 0.3; // a supply's half width, in halves of the wagon
 export const HEAP_MOST = 9;
+const HEAPED = { hay: 1.3 }; // a bale of hay lies a third larger in the heap: so small, it is told from the planks by that
 const TAG = 12, TAG_LEAST = 8; // px of the writing on the wagon's tag: smaller on a small wagon, so the tag stays inside the box
 
 /** strip: from dragonStripSteps. heap: the kinds of supply that lie in it. tag: what hangs on its box, how much it holds. seconds: for the wheels and the dragon. */
@@ -48,7 +49,7 @@ export function drawWagon(ctx, { x, y, tilt, turn, cell, heap, tag, strip, secon
     ctx.drawImage(steps, frame * wide, 0, wide, steps.height, -size * 0.46, floor - tall * 0.42 - size * FEET - hop, size, size);
     for (let i = Math.min(HEAP_MOST, heap.length) - 1; i >= 0; i--) { // the upper rows first, the lower ones lie in front of them
         const row = Math.floor(i / ACROSS), size = half * SUPPLY;
-        drawSupply(ctx, heap[i], half * (-0.74 + (i % ACROSS) * 0.4 + (row % 2) * 0.2), floor - tall - size * (0.35 + row * 1.15), size);
+        drawSupply(ctx, heap[i], half * (-0.74 + (i % ACROSS) * 0.4 + (row % 2) * 0.2), floor - tall - size * (0.35 + row * 1.15), size * (HEAPED[heap[i]] ?? 1));
     }
     // the wooden box in front of its feet
     ctx.beginPath();

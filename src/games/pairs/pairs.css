@@ -11,19 +11,20 @@
     padding: var(--lower) var(--aside);
     gap: 13px 7px;
 }
-/* the stones lie on a page of the dragon's book: old paper with the fold on its left. It reaches 8 px beyond the stones
+/* the stones lie on a page of the dragon's book: old paper with the fold on its left. It reaches 10 px beyond the stones
    into the edge of the game, so it takes no room from them. */
 .pairs::before {
     content: '';
     position: absolute;
-    inset: -8px;
+    inset: -10px -10px -14px -10px;
     z-index: -1;
-    border-radius: 3px 8px 8px 3px;
-    background:
-        linear-gradient(90deg, rgb(86 58 30 / 0.4), rgb(86 58 30 / 0) 16px),
-        repeating-linear-gradient(rgb(120 90 50 / 0) 0 30px, rgb(120 90 50 / 0.12) 30px 31px),
-        linear-gradient(#eadcbb, #dccba5);
-    box-shadow: inset 0 0 0 1px #b79f73, 0 3px 8px rgb(20 12 30 / 0.55);
+    /* the painted page of the story book; under it a plain page of the same size, for the case that the picture is missing */
+    border: solid transparent;
+    border-width: 20px 20px 20px 27px;
+    border-image: url(/art/school/page.webp) 60 60 60 80 fill / 20px 20px 20px 27px stretch;
+    border-radius: 3px;
+    background: linear-gradient(90deg, rgb(86 58 30 / 0.4), rgb(86 58 30 / 0) 16px), linear-gradient(#eadcbb, #dccba5);
+    filter: drop-shadow(0 4px 6px rgb(20 12 30 / 0.5));
     pointer-events: none;
 }
 
@@ -119,5 +120,5 @@
 }
 /* a wide window, higher than any phone held sideways: the stones lie as on an upright phone, broader */
 @container game (min-width: 560px) and (min-height: 440px) and (max-height: 480px) {
-    .game-strips > .game-stage > .pairs { grid-template-columns: repeat(var(--columns), minmax(0, 122px)); grid-template-rows: none; grid-auto-rows: minmax(48px, 78px); justify-content: center; gap: 8px 14px; }
+    .game-strips > .game-stage > .pairs { width: auto; justify-self: center; grid-template-columns: repeat(var(--columns), minmax(0, 122px)); grid-template-rows: none; grid-auto-rows: minmax(48px, 78px); --aside: 9px; gap: 8px 14px; } /* only as wide as its stones: the page ends where they end */
 }
