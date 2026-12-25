@@ -11,6 +11,8 @@ import { WATER, advance, causeOf, createCrossing, isOver, report, stepCrossing, 
 import { FALLS, LONG, equation, gapText, leadsOn, longestSums, misfit, miss, neededOf, roundFor, tallyOf, tripsFor } from '../src/games/builder/rules.js';
 import { LONGEST, dress, lookFor, numberText } from '../src/games/builder/planks.js';
 import { PLACES, SUM_MOST, heldText, judgeLoad, loadFor, loadSum, measured } from '../src/games/builder/load.js';
+import { change, judgePay, moneyText, priceFor, priceSum } from '../src/games/builder/price.js';
+import { MONEY } from '../src/games/coins.js';
 import { hintFor } from '../src/games/builder/hint.js';
 import { createView, jointAt, tapOn, tileAt, tileOf, toX, toY } from '../src/games/builder/view.js';
 import { braced, decked, decksOf, greatestLoad, holding, newSite, strutPairs } from './builder-static.mjs';
@@ -242,6 +244,33 @@ test('every grade and every dragon gets a load that can be laid by hand, in numb
     for (const grade of [1, 2, 3, 4]) assert.ok([...sums].filter((sum) => sum.startsWith(`${grade} `)).length >= 6, `grade ${grade} has few loads`);
 });
 
+// ---------- the price of the struts ----------
+
+test('every grade and every dragon gets a price that the money on the places can pay, with more lying there than is needed', () => {
+    const random = seeded(9), seen = new Set();
+    for (const subject of ['math', 'german', 'english', 'italian']) for (const grade of GRADES) for (const closed of [[], [...TOPICS, 'math:money']]) for (const level of LEVELS) for (let turn = 0; turn < 3; turn++) {
+        const price = priceFor({ subject, grade, turn, random, closed, struts: level.struts }), where = `${subject} ${grade} ${level.id}: ${priceSum(price, true)}`;
+        seen.add(`${grade} ${price.each}`);
+        assert.equal(price.count, level.struts, where);
+        assert.equal(price.cents, price.each * price.count, where);
+        assert.equal(price.pieces.length, PLACES, where);
+        assert.ok(price.pieces.every((piece) => MONEY.includes(piece)), where);
+        const sums = new Set([0]);
+        for (const piece of price.pieces) for (const sum of [...sums]) sums.add(sum + piece);
+        assert.ok(sums.has(price.cents), where); // it can be paid exactly …
+        assert.equal(judgePay(price, price.pieces), 'over', where); // … and not by handing over everything
+        assert.deepEqual([judgePay(price, change(price.cents)), judgePay(price, [])], ['right', 'short'], where);
+        assert.ok(priceSum(price, true).length <= SUM_MOST && BUILDER_TEXT.price(price.count, price.text).length <= 62, where);
+        if (grade <= 3 || closed.length) assert.ok(price.pieces.every((piece) => piece % 100 === 0), where); // whole euros
+        if (grade === 1 || closed.length) assert.ok(price.cents <= 2000, where);
+        if (grade <= 3) assert.ok(price.cents <= 10000, where);
+    }
+    for (const grade of [2, 3, 4]) assert.ok([...seen].filter((each) => each.startsWith(`${grade} `)).length >= 3, `grade ${grade} has few prices`);
+    assert.deepEqual(['english', 'italian'].map((subject) => priceFor({ subject, grade: 4, turn: 0, random, struts: 3 }).text.split(' ')[0]).map((word, index) => Object.values(NUMBER_WORDS[['english', 'italian'][index]]).includes(word)), [true, true]);
+    assert.deepEqual([1200, 450, 50, 10500].map(moneyText), ['12 €', '4,50 €', '50 ct', '105 €']);
+    assert.deepEqual(change(8800), [5000, 2000, 1000, 500, 200, 100]);
+});
+
 test('a load counts once the wagon went, and only if the first one tried was right', () => {
     const site = newSite(levelOf('brook')), id = (cells) => site.planks.find((plank) => plank.cells === cells).id;
     lay(site, id(5), 0);
@@ -249,6 +278,7 @@ test('a load counts once the wagon went, and only if the first one tried was rig
     assert.deepEqual(tallyOf([{ site, missed: [], cargo: { done: false, missed: true } }]), { asked: 2, right: 2 });
     assert.deepEqual(tallyOf([{ site, missed: [], cargo: { done: true, missed: false } }]), { asked: 3, right: 3 });
     assert.deepEqual(tallyOf([{ site, missed: [1], cargo: { done: true, missed: true } }]), { asked: 3, right: 1 });
+    assert.deepEqual(tallyOf([{ site, missed: [], cargo: { done: true, missed: false }, price: { done: true, missed: true } }]), { asked: 4, right: 3 });
 });
 
 // A child that takes the planks as they lie, and one that works out which fit: { asked, right } over the bridges of a round.
@@ -263,7 +293,7 @@ function layDeck(site, missed, choose) {
     }
 }
 
-test('working planks and loads out always gets enough right at the first go, taking them as they come rarely does', () => {
+test('working planks, prices and loads out always gets enough right at the first go, taking them as they come hardly ever does', () => {
     const random = seeded(5), ROUNDS = 200;
     const fits = (site) => (loose) => loose.find((plank) => { if (!lay(site, plank.id, 0)) return false; const good = isClosed(site) || leadsOn(site); takePlank(site, plank.id); return good; });
     const asLaid = () => (loose) => loose.find((plank) => !plank.tried);
@@ -275,6 +305,7 @@ test('working planks and loads out always gets enough right at the first go, tak
             for (const bridge of bridges) {
                 layDeck(bridge.site, bridge.missed, way(bridge.site));
                 bridge.cargo = { done: true, missed: name === 'trying' && integer(random, 1, PLACES) !== 3 }; // a load put in without working it out is right once in six
+                bridge.price = { done: true, missed: name === 'trying' && integer(random, 1, 8) !== 3 }; // money handed over at a guess: a few of the 63 ways to choose pay
             }
             const tally = tallyOf(bridges);
             asked += tally.asked;
@@ -282,7 +313,7 @@ test('working planks and loads out always gets enough right at the first go, tak
         }
         console.log(`# ${trip.levels.join(', ')}: ${(asked / ROUNDS / 2).toFixed(1)} things to work out a round; enough at the first go: trying ${won.trying}, knowing ${won.knowing} of ${ROUNDS}`);
         assert.equal(won.knowing, ROUNDS);
-        assert.ok(won.trying / ROUNDS <= 0.25, `${trip.levels}: ${won.trying}`); // planks and loads
+        assert.ok(won.trying / ROUNDS <= 0.1, `${trip.levels}: ${won.trying}`); // planks, prices and loads
     }
 });
 // ---------- struts ----------

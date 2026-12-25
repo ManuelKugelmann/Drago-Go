@@ -7,17 +7,27 @@ import { drawPumpkin } from './wagon.js';
 
 const WRITING = 14, LEAST = 9; // px of the weight on a pumpkin
 
+// A place in the grass that something lay on.
+function place(ctx, x, y, w, h, size) {
+    ctx.beginPath();
+    ctx.ellipse(x + w / 2, y + h / 2 + 4, size * 0.9, size * 0.66, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgb(60 84 40 / 0.28)';
+    ctx.fill();
+}
+
+/** The places alone: what lies on them is not drawn here (the money of purse.js). */
+export function drawPlaces(ctx, view) {
+    for (let index = 0; index < PLACES; index++) {
+        const { x, y, w, h } = tileOf(view, index);
+        place(ctx, x, y, w, h, Math.min(w * 0.46, h * 0.5));
+    }
+}
+
 /** loaded: the places whose pumpkin is in the wagon. label: what one weighs, '' where they are only counted. call: the dragon asks for them. */
 export function drawDock(ctx, view, loaded, label, time, call) {
     for (let index = 0; index < PLACES; index++) {
         const { x, y, w, h } = tileOf(view, index), size = Math.min(w * 0.46, h * 0.5);
-        if (loaded[index]) { // its place in the grass
-            ctx.beginPath();
-            ctx.ellipse(x + w / 2, y + h / 2 + 4, size * 0.9, size * 0.66, 0, 0, Math.PI * 2);
-            ctx.fillStyle = 'rgb(60 84 40 / 0.28)';
-            ctx.fill();
-            continue;
-        }
+        if (loaded[index]) { place(ctx, x, y, w, h, size); continue; }
         drawPumpkin(ctx, x + w / 2, y + h / 2 + 4, size);
         if (label) {
             ctx.font = `800 ${WRITING}px ${FONT}`;
