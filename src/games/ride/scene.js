@@ -1,13 +1,13 @@
 // Paints the ride: sky, far ridges, the two routes with what stands on them, and the dragon on its board.
 import { boxOf, sharpnessOf } from '../zoom.js';
 import { drawRider } from './rider.js';
+import { MARKS, RINGS } from './themes.js';
 import { rimAt, heightAt, splitAt, inChasm, BUBBLE } from './track.js';
 
 const TAU = Math.PI * 2;
 const VIEW_WIDTH = 560, VIEW_HEIGHT = 400; // world units that are always in view
 const RIDER_AT = 0.13; // the rider stays this far from the left edge, to see far ahead
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-const KIND_COLOR = { boost: '#f2a93b', star: '#a98bf0' };
 const INK = '#1b2b3a';
 
 // Every number is written in one font, made larger or smaller by the canvas: a font the canvas is given anew has
@@ -128,11 +128,11 @@ function route(ctx, scene, track, lane) {
 }
 
 function badge(ctx, kind, x, y, s) {
-    ctx.fillStyle = KIND_COLOR[kind];
+    ctx.fillStyle = RINGS[kind];
     ctx.beginPath();
     ctx.arc(x, y, s * 1.7, 0, TAU);
     ctx.fill();
-    ctx.fillStyle = INK;
+    ctx.fillStyle = MARKS[kind];
     ctx.beginPath();
     if (kind === 'boost') { // a flash
         for (const [dx, dy] of [[0.25, -1], [-0.6, 0.15], [-0.05, 0.15], [-0.25, 1], [0.6, -0.2], [0.05, -0.2]]) ctx.lineTo(x + dx * s, y + dy * s);
@@ -229,7 +229,7 @@ function things(ctx, scene, run, lane) {
             ctx.beginPath();
             ctx.arc(e.x, cy, r, 0, TAU);
             ctx.fill();
-            ctx.strokeStyle = KIND_COLOR[e.kind];
+            ctx.strokeStyle = RINGS[e.kind];
             ctx.lineWidth = 4;
             ctx.beginPath();
             ctx.arc(e.x, cy, r - 2, 0, TAU);

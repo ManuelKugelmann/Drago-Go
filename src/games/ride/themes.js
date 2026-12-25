@@ -19,4 +19,7 @@ export const THEMES = {
         look: { far: 'encounter-sky', ground: 'adventure/ground-snow-floor', back: 'adventure/ground-snow-low', cap: ['#ffffff', '#f4ecfb'], plants: ['encounter/cloud-high', 'sprites/tree-blossom', 'encounter/cloud-wide', 'encounter/cloud-high'], rock: 'adventure/snow-rock' } },
 };
 
+/** The ring round a number: honey for a push, river blue for points; and what is drawn on its small disc: a flash, and the golden star that means points everywhere. */
+export const RINGS = { boost: '#d9963f', star: '#437a96' }, MARKS = { boost: '#fff6e2', star: '#ffd257' };
+
 export const themeFor = (category) => THEMES[category] ?? THEMES.forest;

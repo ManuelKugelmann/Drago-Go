@@ -3,6 +3,7 @@
 // while riding. Until the pictures are there (or without them) scene.js draws everything itself.
 import { artPath } from '../../art.js';
 import { lineTone } from '../line-tone.js';
+import { MARKS, RINGS } from './themes.js';
 
 const TAU = Math.PI * 2;
 export const INK = '#3a2418'; // what is written
@@ -13,7 +14,6 @@ const FAR = 0.04; // how far it moves with the slope, at first
 const TILE = 300; // world units one piece of ground covers
 const PLANT = 104, ROCK = 78; // world units they are high and wide at most
 const DISC = 38; // half a number's picture, world units; its disc is 30
-const KINDS = { boost: '#f2a93b', star: '#a98bf0' };
 // Bands of light and shade on a route's ground: so far under its edge, so thick (world units), and how much light (or, below zero, shade).
 const BANDS = [{ at: 50, thick: 44, light: 0.22 }, { at: 128, thick: 70, light: -0.16 }, { at: 226, thick: 84, light: 0.14 }, { at: 350, thick: 120, light: -0.2 }];
 const SOFT = [1, 0.78, 0.56, 0.34]; // of its thickness, one over the other
@@ -58,9 +58,10 @@ function disc(kind, scale) {
     ctx.translate(0, 3);
     ring(32, 'rgb(27 43 58 / 0.22)');
     ctx.translate(0, -3);
-    const line = lineTone(KINDS[kind]);
+    const line = lineTone(RINGS[kind]);
     ring(31, line);
-    ring(29.5, KINDS[kind]);
+    ring(29.5, RINGS[kind]);
+    ring(29.5, shade(ctx, DISC - 26, DISC + 34, 'rgb(255 246 226 / 0.34)', 'rgb(255 246 226 / 0)', 'rgb(58 36 24 / 0.22)')); // light from above, as on every thing
     ring(24.8, line);
     const paper = ctx.createRadialGradient(DISC - 8, DISC - 6, 4, DISC, DISC + 4, 26);
     paper.addColorStop(0, '#ffffff');
@@ -69,8 +70,8 @@ function disc(kind, scale) {
     ring(24, paper);
     const x = DISC + 23, y = DISC - 20, dot = (r, colour) => { ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); };
     dot(13.4, line);
-    dot(12, KINDS[kind]);
-    ctx.fillStyle = '#fff6e2';
+    dot(12, RINGS[kind]);
+    ctx.fillStyle = MARKS[kind];
     ctx.strokeStyle = line;
     ctx.lineWidth = 1.4;
     ctx.lineJoin = 'round';
