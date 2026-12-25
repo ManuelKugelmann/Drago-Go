@@ -13,11 +13,11 @@ const lying = (half, deep, show) => {
 };
 
 /**
- * stage: scene3d/stage.js. island: the level. wet(x, y): that tile is water; groundAt(x, z): how high the ground is there;
+ * stage: scene3d/stage.js. island: the level. spot(x, y, z): where a point of it is drawn. wet(x, y): that tile is water; groundAt(x, z): how high the ground is there;
  * tallAt(foot, tall): how tall an upright picture has to be there to keep its shape; sees([x, z]): that spot of the ground is in the picture;
  * middle(): [x, z], the middle of what is seen. -> draw(seconds); null: none of them is seen
  */
-export function hangDrift(stage, island, { wet, groundAt, tallAt, sees, middle }) {
+export function hangDrift(stage, island, { spot, wet, groundAt, tallAt, sees, middle }) {
     const things = (AMBIENT_LEVELS[island.theme] ?? []).map((line, i) => ({ line, key: `drift${i}`, places: placesOf(line, island, wet), came: { round: null, place: null }, ...picturesOf(line) }));
     return (seconds) => {
         for (const one of things) {
@@ -31,10 +31,10 @@ export function hangDrift(stage, island, { wet, groundAt, tallAt, sees, middle }
             const [x, z] = one.came.place, ground = groundAt(x, z), size = now.size * (shines ? 1 : Math.min(1, now.show * 1.2));
             if (lies) {
                 stage.mesh(`${key}-lying`, lying(size / 2, line.kind === 'drop' ? RING_DEEP : 1, now.show), cells[now.cell], { soft: true, glow: true });
-                stage.move(`${key}-lying`, [x + now.aside, ground + LIES.over, z]);
+                stage.move(`${key}-lying`, spot(x + now.aside, ground + LIES.over, z));
                 continue;
             }
-            const at = [x + now.aside, ground + now.up, z];
+            const at = spot(x + now.aside, ground + now.up, z);
             stage.sheet(key, { at, width: size, height: tallAt(at, size), below: 0.5, picture: cells[now.cell], shared: true, glow: shines ? 1 : 0, haze: [0, 0, 0, shines ? 1 - now.show : 0] });
         }
     };

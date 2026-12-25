@@ -1,6 +1,5 @@
 // The small pictures a level in depth is made of: ground to repeat, what stands on a tile, what lies on it, a ring and a shadow.
 import { GROUND_ART } from '../../data/adventureArt.js';
-import { addTile } from '../edges.js';
 import { drawnGround } from '../ground.js';
 
 const GROUND_PX = 512; // the sides are powers of two, so the picture can be repeated and gets smaller copies (scene3d/stage.js)
@@ -46,33 +45,37 @@ export function flatPicture(px, draw) {
 const SHADE_PX = 32; // for a tile: shade and foam are soft
 const APART = 10000; // px: the shape itself is painted beside the picture, only its shadow falls into it
 
-// A picture of the whole `area` { x0, y0, x1, y1 }; paint(ctx, path, T) gets the outline of the layer that inside(x, y) describes.
-function layerPicture(inside, { x0, y0, x1, y1 }, paint) {
-    const T = SHADE_PX, path = new Path2D();
-    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) addTile(path, inside, x, y, T);
+// A picture of the whole `area` { x0, y0, x1, y1 }; paint(ctx, { ground, banks }, T) gets a layer (layerOf in banks.js) as two paths: all of it, and its outline.
+function layerPicture(pieces, { x0, y0, x1, y1 }, paint) {
+    const T = SHADE_PX, ground = new Path2D(), banks = new Path2D();
+    const draw = (path, points) => points.forEach(([x, z], n) => (n ? path.lineTo(x * T, z * T) : path.moveTo(x * T, z * T)));
+    for (const { points, ways } of pieces) {
+        draw(ground, points);
+        for (const [from, to] of ways) draw(banks, [from, to]);
+    }
     return canvasOf((x1 - x0) * T, (y1 - y0) * T, (ctx) => {
         ctx.translate(-x0 * T, -y0 * T);
-        paint(ctx, path, T);
+        paint(ctx, { ground, banks }, T);
     });
 }
 
 /** The shade a layer throws on what lies below it: soft, a little to the right and to the front. */
-export const shadePicture = (inside, area, color, wide) => layerPicture(inside, area, (ctx, path, T) => {
+export const shadePicture = (pieces, area, color, wide) => layerPicture(pieces, area, (ctx, { ground }, T) => {
     ctx.shadowColor = color;
     ctx.shadowBlur = wide * T;
     ctx.shadowOffsetX = APART + wide * 0.3 * T;
     ctx.shadowOffsetY = wide * 0.35 * T;
     ctx.translate(-APART, 0);
-    ctx.fill(path);
+    ctx.fill(ground);
 });
 
 /** Light water along a layer's outline. */
-export const foamPicture = (inside, area) => layerPicture(inside, area, (ctx, path, T) => {
-    ctx.lineJoin = 'round';
+export const foamPicture = (pieces, area) => layerPicture(pieces, area, (ctx, { banks }, T) => {
+    ctx.lineCap = 'round';
     for (const [wide, share] of [[0.5, 0.2], [0.24, 0.4]]) {
         ctx.strokeStyle = `rgb(255 255 255 / ${share})`;
         ctx.lineWidth = wide * T;
-        ctx.stroke(path);
+        ctx.stroke(banks);
     }
 });
 

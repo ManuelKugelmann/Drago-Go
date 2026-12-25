@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { asideFrom, eyeOn, horizonOf, screenOf, uprightTall } from '../src/adventure/deep/eye.js';
-import { HEIGHT, broad, crownsOf, fieldOf, groundOf, heightAt, layerOf, sidesOf, topOf } from '../src/adventure/deep/land.js';
+import { layerOf } from '../src/adventure/deep/banks.js';
+import { HEIGHT, broad, crownsOf, fieldOf, groundOf, heightAt, sidesOf, topOf } from '../src/adventure/deep/land.js';
 import { lookOf, tileFor } from '../src/adventure/look.js';
 import { newState, passable, readIsland, thingAt } from '../src/adventure/rules.js';
 import { extentsOf, feetOf } from '../src/dragons/extents.js';
@@ -30,14 +31,15 @@ const areaOf = (mesh) => { // of its triangles, seen from above
 test('a layer covers its tiles, with rounded corners only at its rim', () => {
     const area = { x0: 0, y0: 0, x1: 7, y1: 7 }, block = (x, y) => x > 1 && x < 5 && y > 1 && y < 5;
     const top = topOf(layerOf(block, area), 0.5);
-    assert.ok(areaOf(top) > 8.4 && areaOf(top) < 9.4, `${areaOf(top)} of 9 tiles`);
+    assert.ok(areaOf(top) > 8 && areaOf(top) < 9.4, `${areaOf(top)} of 9 tiles`);
     assert.ok(top.positions.every((value, n) => n % 3 !== 1 || value === 0.5), 'level');
     assert.equal(top.positions.length / 3, top.uvs.length / 2);
     assert.equal(top.positions.length / 3, top.colors.length / 4);
 });
 
 test('the ground beyond a level is one field of corners that two fields share, lit in broad patches', () => {
-    const left = fieldOf({ x0: -40, y0: -40, x1: 0, y1: 16 }, HEIGHT.wall), above = fieldOf({ x0: -40, y0: -40, x1: 56, y1: 0 }, HEIGHT.wall);
+    const level = { width: 16, height: 16 }, flat = { to: (x, z) => [x, z] };
+    const left = fieldOf({ x0: -40, y0: -40, x1: 0, y1: 16 }, HEIGHT.wall, level, flat), above = fieldOf({ x0: -40, y0: -40, x1: 56, y1: 0 }, HEIGHT.wall, level, flat);
     const cornersOf = (mesh) => Array.from({ length: mesh.positions.length / 3 }, (_, n) => ({ x: mesh.positions[n * 3], y: mesh.positions[n * 3 + 1], z: mesh.positions[n * 3 + 2], light: mesh.colors[n * 4] }));
     for (const mesh of [left, above]) {
         assert.equal(mesh.positions.length % 9, 0);

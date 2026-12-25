@@ -9,6 +9,7 @@ const EYE = { down: 40, far: 11, low: 0.16 };
 /** When it looks up to the sky it comes down behind the dragon, and the horizon lies so far above the middle (1: the upper edge). */
 const SKY = { down: 13, horizon: 0.5 };
 const MARGIN = { side: 3, back: 3, front: 1.5 }; // tiles from the rim at which the eye stops following
+const ROOM = 1.2; // tiles that are always seen beside the dragon, in the smallest window too
 const FINGER = 48; // CSS px
 
 const between = (value, low, high) => (low > high ? (low + high) / 2 : Math.max(low, Math.min(high, value)));
@@ -23,7 +24,7 @@ export const slantOf = (up = 0) => (EYE.down + (SKY.down - EYE.down) * up) * Mat
  */
 export function eyeOn(island, dragon, { width, height, tile }, up = 0, sway = [0, 0]) {
     const slant = slantOf(up), half = height / 2 / tile / EYE.far; // tangent of half the opening
-    const x = between(dragon.x, MARGIN.side, island.width - MARGIN.side), z = between(dragon.z, MARGIN.back, island.height - MARGIN.front);
+    const room = Math.max(0, width / 2 / tile - ROOM), x = between(between(dragon.x, MARGIN.side, island.width - MARGIN.side), dragon.x - room, dragon.x + room), z = between(dragon.z, MARGIN.back, island.height - MARGIN.front);
     // the dragon stands a little below the middle: the way ahead is worth more than the way back
     const ahead = z - EYE.low * (1 - up) * half * EYE.far / Math.sin(slant), gaze = slant + (Math.atan(SKY.horizon * half) - slant) * up;
     const rests = [x, Math.sin(slant) * EYE.far, ahead + Math.cos(slant) * EYE.far], eye = [rests[0] + sway[0], rests[1] + sway[1], rests[2]];
@@ -70,23 +71,24 @@ export function asideFrom(island, state, { x, y }) {
 }
 
 // The tile whose ground is seen at a point of the picture; null above the horizon.
-function groundTile(view, px, py, { width, height }, { heightOf }) {
+function groundTile(view, px, py, { width, height }, { heightOf, bend }) {
     const ray = rayThrough(view, px / width * 2 - 1, 1 - py / height * 2);
     if (ray[1] > -1e-3) return null;
     let y = 0, tile = null;
     for (let n = 0; n < 3; n++) { // the ground is not level: look again at the height that was found
         const far = (y - view.eye[1]) / ray[1];
-        tile = { x: Math.floor(view.eye[0] + ray[0] * far), y: Math.floor(view.eye[2] + ray[2] * far) };
+        const [x, z] = bend.from(view.eye[0] + ray[0] * far, view.eye[2] + ray[2] * far);
+        tile = { x: Math.floor(x), y: Math.floor(z) };
         y = heightOf(tile.x, tile.y);
     }
     return tile;
 }
 
 // The thing whose upright picture is seen at a point, the nearest one first, or null. At least as large as a finger.
-function thingUnder(view, px, py, size, things, { heightOf, footOf }) {
+function thingUnder(view, px, py, size, things, { heightOf, footOf, bend }) {
     let found = null;
     for (const thing of things) {
-        const foot = screenOf(view, [thing.x + 0.5, heightOf(thing.x, thing.y), footOf(thing.x, thing.y)], size);
+        const [x, z] = bend.to(thing.x + 0.5, footOf(thing.x, thing.y)), foot = screenOf(view, [x, heightOf(thing.x, thing.y), z], size);
         const wide = Math.max(FINGER, foot.unit * 0.96) / 2, tall = Math.max(FINGER, foot.unit * 0.9);
         const inside = Math.abs(px - foot.x) <= wide && py <= foot.y + foot.unit * 0.08 && py >= foot.y - tall;
         if (inside && (!found || thing.y > found.y)) found = thing;

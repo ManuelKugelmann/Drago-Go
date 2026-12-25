@@ -12,6 +12,7 @@ import { ADVENTURE_LIGHTS } from '../../data/light.js';
 import { drawEnding } from '../ending.js';
 import { SEAT, WAVES, asideAt, dragonAside, gazeAt, guardianAside, treeAside } from '../farewell.js';
 import { KEPT, drawLight, fadeOf, faded, lightTowards } from '../light.js';
+import { bentNet } from '../../space/bend.js';
 import { lookOf, speck, tileFor } from '../look.js';
 import { passable, thingAt } from '../rules.js';
 import { drawStandingTile, standingNames } from '../standing.js';
@@ -20,7 +21,8 @@ import { drawThing } from '../things.js';
 import { hangDrift } from './drifting.js';
 import { asideFrom, eyeOn, horizonOf, screenOf, slantOf, tileUnder, uprightTall } from './eye.js';
 import { createLean } from '../../encounter/lean.js';
-import { BEYOND, HEIGHT, crownsOf, fieldOf, groundOf, heightAt, layerOf, sheetOf, sidesOf, topOf } from './land.js';
+import { bentPieces, layerOf } from './banks.js';
+import { BEYOND, HEIGHT, crownsOf, fieldOf, groundOf, heightAt, sheetOf, sidesOf, topOf } from './land.js';
 import { FLAT, UPRIGHT, flatPicture, foamPicture, groundPicture, plainPicture, ringPicture, shadePicture, shadowPicture, uprightPicture } from './pictures.js';
 import { drawSky, drawStars } from './sky.js';
 import { kindFor, smallMesh, smallOf } from './small.js';
@@ -48,7 +50,7 @@ const OWN = [1, 1, 1, 0]; // the light on the dragon: it keeps all of its colour
 const AROUND = ['wall', 'wall-beyond', 'wall-side']; // the wood or rock around a level: its light can differ from the level's (fadeOf)
 const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (thing.needs === 'ice' || thing.needs === 'water' || thing.needs === 'sky')); // on the water, or a gap in the ground
 
-const lying = (wide) => sheetOf({ x0: -wide / 2, y0: -wide / 2, x1: wide / 2, y1: wide / 2 }, 0, true); // is moved to where it lies
+const lying = (wide) => sheetOf({ x0: -wide / 2, y0: -wide / 2, x1: wide / 2, y1: wide / 2 }, 0, { whole: true }); // is moved to where it lies
 const rgb = (hex) => [1, 3, 5].map((from) => parseInt(hex.slice(from, from + 2), 16) / 255);
 
 /** scene: of createScene in scene.js. -> null where there is no 3D, else { resize, draw, tileAt, useArt, leave }; lost(): it cannot be shown any longer; ready(): it can be drawn now */
@@ -59,10 +61,11 @@ export function createDeep(scene, { lost, ready }) {
     if (!stage) return null;
     glass.addEventListener('webglcontextlost', () => { if (stage) { stage = null; lost(); } });
 
-    const ground = groundOf(island, Boolean(look.closed)), { lie, heightOf, footOf } = ground;
+    const ground = groundOf(island, Boolean(look.closed)), { lie, heightOf, footOf, bend } = ground;
+    const spot = (x, y, z) => { const [bentX, bentZ] = bend.to(x, z); return [bentX, y, bentZ]; }; // where a point of the level is drawn
     const area = { x0: 0, y0: 0, x1: island.width, y1: island.height }, far = { x0: -BEYOND, y0: -BEYOND, x1: island.width + BEYOND, y1: island.height + BEYOND };
     const dry = (x, y) => lie(x, y) !== 'wet', raised = (x, y) => lie(x, y) === 'high' || lie(x, y) === 'wall', walled = (x, y) => lie(x, y) === 'wall';
-    const layers = { low: layerOf(dry, area), high: layerOf(raised, area), wall: look.closed ? layerOf(walled, area) : [] };
+    const bent = (inside, joins) => bentPieces(layerOf(inside, area, joins), bend), layers = { low: bent(dry), high: bent(raised), wall: look.closed ? bent(walled, true) : [] };
     const plain = plainPicture(), shown = new Map(), upright = new Map(), standing = scene.pieces.filter(({ piece }) => piece.standing).map(({ piece }) => piece);
     if (look.closed) { // on the wood or rock around the level they have room: fewer and larger
         const crowns = crownsOf(island, lie, (x, y) => speck(x, y, 11), CROWNS[look.closed]).map((tile) => ({ ...tile, kind: island.rocks === 'crystal' ? 'crystal' : 'tree' }));
@@ -70,7 +73,7 @@ export function createDeep(scene, { lost, ready }) {
     }
     // small things on the ground: where they stand and which they are never changes
     const smallKinds = ['high', 'low'].flatMap((how) => (SMALL_ART[island.theme]?.[how] ?? []).map((kind) => ({ ...kind, lie: how, ground: how === 'high' ? look.floor : look.low })));
-    const small = smallKinds.length ? smallOf(island, ground, standing, speck, SMALL[fidelity()]).map((thing) => ({ ...thing, kind: smallKinds.indexOf(kindFor(smallKinds.filter(({ lie: how }) => how === thing.lie), thing)) })).filter(({ kind }) => kind >= 0) : [];
+    const small = smallKinds.length ? smallOf(island, ground, standing, speck, SMALL[fidelity()]).map((thing) => ({ ...thing, kind: smallKinds.indexOf(kindFor(smallKinds.filter(({ lie: how }) => how === thing.lie), thing)) })).filter(({ kind }) => kind >= 0).map((thing) => { const [x, , z] = spot(thing.x, 0, thing.z); return { ...thing, x, z }; }).sort((a, b) => a.z - b.z) : [];
     let waits = setTimeout(() => { waits = null; ready(); }, PATIENCE);
     let waved = false, aside = 0, stepped = 0, size = null, view = null, drawn = null, dressed = null; // drawn: the state in the picture; dressed: the pictures the ground was made with
     let taken = null; // null: nothing was hung yet; false: the graphics card is still taking what was hung first; true: it can be drawn
@@ -94,9 +97,9 @@ export function createDeep(scene, { lost, ready }) {
         stoodFor = ''; // the things are stood again, with their own light
     }
     // what moves by itself: leaves, flakes, glints on the water
-    const inPicture = ([x, z]) => { const at = screenOf(view, [x, heightAt(heightOf, x, z), z], size); return at.x > 0 && at.x < size.width && at.y > 0 && at.y < size.height; };
+    const inPicture = ([x, z]) => { const at = screenOf(view, spot(x, heightAt(heightOf, x, z), z), size); return at.x > 0 && at.x < size.width && at.y > 0 && at.y < size.height; };
     const beat = BEAT_MS.full, drift = hangDrift(stage, island, {
-        wet: (x, y) => lie(x, y) === 'wet', groundAt: (x, z) => heightAt(heightOf, x, z), tallAt: (foot, tall) => uprightTall(view, foot, tall), sees: inPicture, middle: () => [stoodAt.x, stoodAt.z],
+        spot, wet: (x, y) => lie(x, y) === 'wet', groundAt: (x, z) => heightAt(heightOf, x, z), tallAt: (foot, tall) => uprightTall(view, foot, tall), sees: inPicture, middle: () => bend.from(stoodAt.x, stoodAt.z),
     });
 
     // All small things are one net: solid with soft edges, so each covers what stands behind it and is covered by what stands before it.
@@ -111,7 +114,7 @@ export function createDeep(scene, { lost, ready }) {
         dressed = scene.art;
         shown.clear();
         const picture = (part) => groundPicture(island, part, scene.art);
-        stage.mesh('water', look.closed ? sheetOf(area, HEIGHT.wet) : fieldOf(far, HEIGHT.wet), picture('wet'));
+        stage.mesh('water', look.closed ? sheetOf(area, HEIGHT.wet) : fieldOf(far, HEIGHT.wet, island, bend), picture('wet'));
         stage.mesh('shore', topOf(layers.low, HEIGHT.low), picture('low'));
         stage.mesh('shore-side', sidesOf(layers.low, HEIGHT.low, HEIGHT.wet, rgb(look.lowEdge), [rgb(look.lowEdge), 0.02]), plain);
         stage.mesh('floor', topOf(layers.high, HEIGHT.high), picture('high'));
@@ -120,16 +123,16 @@ export function createDeep(scene, { lost, ready }) {
             const wall = picture('wall');
             stage.mesh('wall', topOf(layers.wall, HEIGHT.wall), wall);
             const { x0, y0, x1, y1 } = far, W = island.width, H = island.height;
-            const rim = [{ x0, y0, x1, y1: 0 }, { x0, y0: H, x1, y1 }, { x0, y0: 0, x1: 0, y1: H }, { x0: W, y0: 0, x1, y1: H }].map((part) => fieldOf(part, HEIGHT.wall));
+            const rim = [{ x0, y0, x1, y1: 0 }, { x0, y0: H, x1, y1 }, { x0, y0: 0, x1: 0, y1: H }, { x0: W, y0: 0, x1, y1: H }].map((part) => fieldOf(part, HEIGHT.wall, island, bend));
             stage.mesh('wall-beyond', { positions: rim.flatMap((part) => part.positions), uvs: rim.flatMap((part) => part.uvs), colors: rim.flatMap((part) => part.colors) }, wall);
             stage.mesh('wall-side', sidesOf(layers.wall, HEIGHT.wall, HEIGHT.low, WALL_SIDE.tint, WALL_SIDE.rim), wall);
         }
         // foam where land meets water, shade at the foot of what stands higher
-        const around = { x0: -1, y0: -1, x1: island.width + 1, y1: island.height + 1 }, laid = (key, height, picture) => stage.mesh(key, sheetOf(around, height + LIFT, true), picture, { soft: true });
-        laid('foam', HEIGHT.wet, foamPicture(dry, around));
-        laid('shade-low', HEIGHT.low, shadePicture(raised, around, 'rgb(20 26 40 / 0.6)', 0.4));
-        if (look.closed) laid('shade-wall', HEIGHT.high, shadePicture(walled, around, 'rgb(12 14 30 / 0.75)', 0.6));
-        for (const thing of island.things.filter(LYING)) stage.mesh(thing.id, lying(FLAT), plain, { soft: true }); // their pictures come with the things; here they get their turn, under ring and shadow
+        const around = { x0: -1, y0: -1, x1: island.width + 1, y1: island.height + 1 }, laid = (key, height, picture) => stage.mesh(key, bentNet(sheetOf(around, height + LIFT, { whole: true, fine: true }), bend), picture, { soft: true });
+        laid('foam', HEIGHT.wet, foamPicture(layerOf(dry, around), around));
+        laid('shade-low', HEIGHT.low, shadePicture(layerOf(raised, around), around, 'rgb(20 26 40 / 0.6)', 0.4));
+        if (look.closed) laid('shade-wall', HEIGHT.high, shadePicture(layerOf(walled, around, true), around, 'rgb(12 14 30 / 0.75)', 0.6));
+        for (const thing of island.things.filter(LYING)) stage.mesh(thing.id, across(thing), plain, { soft: true }); // their pictures come with the things; here they get their turn, under ring and shadow
         stage.mesh('ring', lying(0.72), ringPicture(), { soft: true });
         stage.mesh('shadow', lying(0.95), shadowPicture(), { soft: true });
         smallLook = small.length ? smallPicture(smallKinds, look, scene.art) : null;
@@ -138,12 +141,18 @@ export function createDeep(scene, { lost, ready }) {
         lightAround();
     }
 
+    // what lies on its tile is bent with it, so a bridge reaches from bank to bank
+    function across({ x, y }) {
+        const middle = [x + 0.5, y + 0.5], reach = FLAT / 2, [[x0, y0], [x1, y1]] = [-reach, reach].map((far) => middle.map((one) => one + far));
+        return bentNet(sheetOf({ x0, y0, x1, y1 }, heightOf(x, y) + LIFT, { whole: true, fine: true }), bend);
+    }
+
     // between two tiles something stands as far back as on the one with a wall in front
     const footAt = ({ x, y }) => y + Math.min(...[Math.floor, Math.ceil].map((side) => footOf(side(x), side(y)) - side(y)));
 
     // An upright picture on its tile, as tall as its row needs to keep its shape (uprightTall).
     function stand(key, { x, y }, picture, shared = false, grown = 1) {
-        const at = [x + 0.5, heightAt(heightOf, x + 0.5, y + 0.5), footAt({ x, y })];
+        const at = spot(x + 0.5, heightAt(heightOf, x + 0.5, y + 0.5), footAt({ x, y }));
         upright.set(key, { x, y, picture, shared, grown });
         // trees and rocks belong to the place; a thing of its own is there to be tapped
         stage.sheet(key, { at, width: UPRIGHT.wide * grown, height: uprightTall(view, at, UPRIGHT.tall * grown), picture, shared, light: shared ? null : [1, 1, 1, pale * KEPT] });
@@ -168,8 +177,7 @@ export function createDeep(scene, { lost, ready }) {
             const paint = (ctx, T) => { ctx.translate(-thing.x * T, -thing.y * T); drawThing(ctx, island, state, thing, T, scene.art, Boolean(scene.ending)); };
             const px = PIECE_PX[fidelity()];
             if (LYING(thing)) {
-                stage.mesh(thing.id, lying(FLAT), flatPicture(px, paint), { soft: true });
-                stage.move(thing.id, [thing.x + 0.5, heightOf(thing.x, thing.y) + LIFT, thing.y + 0.5]);
+                stage.mesh(thing.id, across(thing), flatPicture(px, paint), { soft: true });
             } else stand(thing.id, thing, uprightPicture(px, paint));
         }
     }
@@ -204,8 +212,8 @@ export function createDeep(scene, { lost, ready }) {
 
     function dressDragon(dragon) {
         const { picture } = scene, wide = picture.width || picture.naturalWidth, high = picture.height || picture.naturalHeight;
-        const x = dragon.x + 0.5, z = footAt(dragon) + 0.01, y = heightAt(heightOf, x, dragon.y + 0.5);
-        stage.move('shadow', [x, y + LIFT * 2, dragon.y + 0.72]);
+        const y = heightAt(heightOf, dragon.x + 0.5, dragon.y + 0.5), [x, , back] = spot(dragon.x + 0.5, y, footAt(dragon)), z = back + 0.01;
+        stage.move('shadow', spot(dragon.x + 0.5, y + LIFT * 2, dragon.y + 0.72));
         const living = scene.walker?.picture();
         if (living?.width) {
             stage.sheet('dragon', { at: [x, y + dragon.hop * HOP.living, z], width: LIVING.wide, height: uprightTall(view, [x, y, z], LIVING.tall), below: 1 - LIVING.floor - 0.04, picture: living, light: OWN });
@@ -235,7 +243,7 @@ export function createDeep(scene, { lost, ready }) {
             fade(...scene.fade.map((now, n) => now + (nightly[n] - now) * up));
             if (waits !== null) return drawSky(ctx, size, 0, air, 0);
             drawn = state;
-            const stands = { x: dragon.x + 0.5, z: (dragon.look ?? dragon.y) + 0.5 }, rests = eyeOn(island, stands, size, up), now = performance.now();
+            const [standsX, , standsZ] = spot(dragon.x + 0.5, 0, (dragon.look ?? dragon.y) + 0.5), stands = { x: standsX, z: standsZ }, rests = eyeOn(island, stands, size, up), now = performance.now();
             // The eye goes with the phone's tilt only where the level is drawn again and again anyway: for a dragon that lives.
             const leant = lean.at(Math.min(0.25, (now - leantAt) / 1000)), sways = scene.walker ? 1 - up : 0;
             leantAt = now;
@@ -254,7 +262,7 @@ export function createDeep(scene, { lost, ready }) {
             dressDragon(dragon);
             // small things move only where the level is drawn again and again anyway, and where a device shows all
             drift(scene.walker && !calm() && detail('scene') < PLAIN_FROM ? (Math.floor(now / beat) * beat) / 1000 : null);
-            stage.move('ring', target && [target.x + 0.5, heightOf(target.x, target.y) + LIFT, target.y + 0.55]);
+            stage.move('ring', target && spot(target.x + 0.5, heightOf(target.x, target.y) + LIFT, target.y + 0.55));
             stage.look(view);
             if (taken === null) {
                 taken = false;
@@ -273,7 +281,7 @@ export function createDeep(scene, { lost, ready }) {
             const horizon = horizonOf(view, size);
             drawSky(ctx, size, horizon, air, up);
             ctx.drawImage(glass, 0, 0, width, height);
-            const flat = Math.sin(slantOf(up)), light = up ? lightTowards(scene.light, ADVENTURE_LIGHTS.night, up) : scene.light, at = ({ x, y }) => screenOf(view, [x + 0.5, heightAt(heightOf, x + 0.5, y + 0.5), y + 0.5], size);
+            const flat = Math.sin(slantOf(up)), light = up ? lightTowards(scene.light, ADVENTURE_LIGHTS.night, up) : scene.light, at = ({ x, y }) => screenOf(view, spot(x + 0.5, heightAt(heightOf, x + 0.5, y + 0.5), y + 0.5), size);
             drawLight({ ...size, light, glows: scene.glows, shade: scene.shade ??= document.createElement('canvas') }, canvas, dragon, (pool) => {
                 const { x, y, unit } = at(pool);
                 return { x, y: y - unit * 0.3, reach: pool.reach * unit, flat: (1 + flat) / 2 };
@@ -282,7 +290,7 @@ export function createDeep(scene, { lost, ready }) {
             ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
             drawStars(ctx, size, horizon, up);
             // the end of the story is told in the plane the shrine stands in
-            const shrine = island.things.find((thing) => thing.kind === 'shrine'), seat = screenOf(view, [shrine.x + 0.5, heightOf(shrine.x, shrine.y), footOf(shrine.x, shrine.y)], size);
+            const shrine = island.things.find((thing) => thing.kind === 'shrine'), seat = screenOf(view, spot(shrine.x + 0.5, heightOf(shrine.x, shrine.y), footOf(shrine.x, shrine.y)), size);
             const plane = { island, width, height, tile: seat.unit, cameraX: (shrine.x + 0.5) * seat.unit - seat.x, cameraY: (shrine.y + 1) * seat.unit - seat.y };
             plane.lift = 1 + up * Math.max(0, ((shrine.y + SEAT) * seat.unit - plane.cameraY - horizon * FUNKEL.at) / (FUNKEL.up * seat.unit) - 1);
             ctx.setTransform(ratio, 0, 0, ratio, -plane.cameraX * ratio, -plane.cameraY * ratio);
@@ -290,7 +298,7 @@ export function createDeep(scene, { lost, ready }) {
         },
         /** Where the middle of a tile is in the picture: { x, y, unit }; null before the first picture. */
         spotOf({ x, y }) {
-            return view && screenOf(view, [x + 0.5, heightAt(heightOf, x + 0.5, y + 0.5), y + 0.5], size);
+            return view && screenOf(view, spot(x + 0.5, heightAt(heightOf, x + 0.5, y + 0.5), y + 0.5), size);
         },
         tileAt(x, y) {
             return (view && tileUnder(view, x, y, size, island, drawn, ground)) ?? { x: -1, y: -1 };

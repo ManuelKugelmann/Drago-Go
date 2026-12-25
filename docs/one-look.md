@@ -22,6 +22,10 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 - A thing that belongs to the place may carry words instead (the slate in the kitchen, the heart in "Verliebte Zahlen").
 - A screen comes into sight with its first real picture (`appear()` in `src/kit/appear.js`), never as an empty colour, as a place that is another one a moment later, or as a drawing that turns into a painting.
   Until then the one before it stays, and what was tapped shows that it heard. A camera that comes in never sees beyond a painting.
+- Things stand in the ground, not on it: every painted thing has its own numbers for it in `src/data/extents.js` (`src/scene3d/rooted.js`). A heap or a cloud grows out of the
+  ground, in its colour and without a shadow; a rock lies deep in it; only what was built stands on it.
+- No map or board shows that its rules count squares. Ground is bent when it is drawn (`src/space/bend.js`) and its banks run as lines (`src/adventure/deep/banks.js`); it stays straight
+  only where rows and columns are what is learned.
 - Game backdrops are by day. Only "Funkenfluss" keeps its dusk, there it belongs to the game.
 - One light of the hour for every painted place (`LIGHTS` in `src/data/light.js`): garden, home, caverns, island and meetings take it from there. Only sand, snow and clouds, and lava have a night of their own (`NIGHTS`), each the same wherever it lies; the map has the same evening and night, a little lighter (`src/map/three/daylight.js`, a test holds them together); kitchen, library and play meadow have a light that burns on.
   A golden evening; a deep blue-green night like the painted one of the start screen, never violet. Signs and notices on the map dim with it (`--light`).

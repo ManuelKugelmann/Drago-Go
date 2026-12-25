@@ -5,7 +5,8 @@
 // with 'desert': ~ sandstone wall   , grass by the water   . sand   T palm   = the oasis;
 // `berry` names what grows on the bushes there (a feminine word whose plural adds -n);
 // `extra: true`: an outing that holds no piece of the star map (src/adventure/story.js);
-// `rocks: 'crystal'` paints the rocks (R) as crystals.
+// `rocks: 'crystal'` paints the rocks (R) as crystals;
+// `bend`: another way its squares are bent when it is drawn (src/space/bend.js), where the one its id gives brings a tile behind a bush.
 // openAdventure({ level }) opens a level by its id; without one the levels take turns.
 // Things (they stand on grass, the bridge spot on the river):
 //   @ where the dragon starts      S shrine (the gems go here)     C chest (holds chests[n], in reading order)
@@ -50,6 +51,7 @@ export const ISLANDS = [
     },
     {
         id: 'sea',
+        bend: 4,
         name: 'Das Höhlenmeer',
         parts: 'Das Höhlen|meer',
         theme: 'cave',
@@ -110,6 +112,7 @@ export const ISLANDS = [
     },
     {
         id: 'crystal',
+        bend: 5,
         name: 'Die Kristallhalle',
         parts: 'Die Kristall|halle',
         theme: 'cave',
@@ -235,6 +238,7 @@ export const ISLANDS = [
 // Every kind of dragon finds one spot for its ability on the way. tests/story.test.mjs plays it to the end.
 export const FINALE = {
     id: 'summit',
+    bend: 5,
     name: 'Der Sternengipfel',
         parts: 'Der Sternen|gipfel',
     theme: 'snow',
