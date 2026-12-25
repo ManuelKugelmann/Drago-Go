@@ -3,6 +3,7 @@ and what stands in front loses the blue of the night and the light of its lamps.
 
   python scripts/by-day.py <folder> [name ...]     writes game-<name>.webp there, and front-<name>.webp: what stands in front, cut out
   python scripts/by-day.py public/art <name ...>   puts them into the game, without the cut-out; one-tone.py then leaves them alone
+What stands behind the clock tower's window comes from build-tower.py; the den of the pairs has its light from light-den.py.
 The night paintings are taken from the commit NIGHT.
 """
 import hashlib, io, json, subprocess, sys
@@ -19,7 +20,7 @@ from tone import to_lab, to_rgb
 ART, NIGHT = Path(__file__).resolve().parent.parent / 'public' / 'art', 'f66932f7'
 # sky: a rough outline (shares of width and height), the exact edge is found; reach: so far from it, share of the width; low: where the horizon of the sky lies;
 # fade: from here to there it goes over into the haze that is painted; lamps: middle and radius; lift: lighter the smaller; cast: how much of the blue goes; glow: how much of the lamplight goes;
-# gaps: boxes (left, top, right, bottom) where the night sky also shows between leaves and poles; sure: an outline that is sky for certain; hearth: a room by firelight, warm by how light a spot is
+# gaps: boxes (left, top, right, bottom) where the night sky also shows between leaves and poles; sure: an outline that is sky for certain
 SCENES = {
     'clock': dict(sky=[(.18, .159), (.31, .071), (.70, .071), (.846, .155), (.846, .74), (.18, .74)], reach=.012, low=.76, lamps=[(.0, .72, .16), (.98, .72, .16)], lift=.58),
     'bridge': dict(sky=[(.147, 0), (.165, .19), (.227, .274), (.227, .40), (.293, .47), (.293, .525), (.238, .546), (.275, .71), (.385, .86), (.68, .86), (.77, .755), (.86, .567), (.70, .525), (.70, .47), (.835, .42),
@@ -36,7 +37,6 @@ SCENES = {
     'lovers': dict(sky=[(0, 0), (1, 0), (1, .23), (.92, .23), (.80, .29), (.70, .30), (.69, .42), (.75, .47), (.92, .47), (.95, .60), (.97, .80), (.86, .80), (.77, .86), (.20, .86), (.15, .80), (.05, .66), (.04, .60),
                         (.10, .50), (.20, .45), (.30, .49), (.36, .43), (.33, .32), (.22, .26), (.10, .24), (0, .25)], reach=.05, low=.86, fade=(.92, .96), lamps=[(.06, .50, .09), (.95, .50, .09)], lift=.60),
     'path': dict(lift=.58, cast=.22, glow=.3, pond=True),  # seen from above, no sky
-    'pairs': dict(lift=.80, cast=.8, glow=.5, hearth=True),
 }
 # Three skies, all out of the title picture. Towers: a piece above its towers, left edge, height (shares), the other way round or not.
 TOWERS = {'bridge': (.03, .27, 0), 'compare': (.63, .34, 0)}
@@ -112,7 +112,7 @@ def sky_of(picture, outline, reach, gaps, sure):
     return np.clip(ndi.gaussian_filter(sky.astype(float), 1.0) * 1.5 - 0.1, 0, 1)
 
 
-def daylight(lab, front, lamps, lift, cast, glow, hearth):
+def daylight(lab, front, lamps, lift, cast, glow):
     """What stands in front, without the colour of the night and the lamplight; shapes and own colours stay."""
     high, wide = front.shape
     held = front + 1e-3
@@ -126,12 +126,6 @@ def daylight(lab, front, lamps, lift, cast, glow, hearth):
         near = np.clip(1.6 - np.hypot(across - x, down - y * high / wide) / radius, 0, 1) * np.clip((lab[..., 0] - 0.6) / 0.15, 0, 1)
         out += ([0.62, 0.0, 0.03] - out) * (0.75 * near)[..., None]
     out[..., 0] = np.clip(np.clip(out[..., 0], 0, 1) ** lift, 0, 0.95)
-    if hearth:
-        own = out[..., 1:] - ndi.gaussian_filter(out[..., 1:], (wide * 0.05, wide * 0.05, 0))
-        light = np.clip((out[..., 0] - 0.2) / 0.6, 0, 1)[..., None]
-        out[..., 1:] = [0.010, 0.018] + light * [0.010, 0.044] + own * 0.7
-        out[..., 0] = 0.52 + (out[..., 0] - 0.52) * 1.15
-        return out
     out[..., 1:] = out[..., 1:] * 1.3 + [0.0, 0.012]
     pale = np.hypot(out[..., 1], out[..., 2])
     violet = np.clip(out[..., 1] / 0.012, 0, 1) * np.clip((0.012 - out[..., 2]) / 0.012, 0, 1) * np.clip((0.1 - pale) / 0.03, 0, 1)
@@ -247,13 +241,13 @@ def daysky(name, scene, wide, high):
 
 def job(task):
     folder, name = task
-    scene = {'sky': None, 'gaps': [], 'sure': [], 'hearth': False, 'fade': None, 'pond': False, 'lamps': [], 'cast': 0.9, 'glow': 0.6, **SCENES[name]}
+    scene = {'sky': None, 'gaps': [], 'sure': [], 'fade': None, 'pond': False, 'lamps': [], 'cast': 0.9, 'glow': 0.6, **SCENES[name]}
     night = Image.open(io.BytesIO(subprocess.run(['git', 'show', f'{NIGHT}:public/art/game-{name}.webp'], cwd=ART, capture_output=True, check=True).stdout)).convert('RGB')
     if scene['pond']: night = without_fireflies(night)
     (wide, high), lab = night.size, to_lab(np.asarray(night, float) / 255)
     sky = sky_of(night, scene['sky'], scene['reach'], scene['gaps'], scene['sure']) if scene['sky'] else np.zeros((high, wide))
     if scene['fade']: sky *= np.clip((scene['fade'][1] - np.arange(high) / high) / (scene['fade'][1] - scene['fade'][0]), 0, 1)[:, None]
-    front = to_rgb(daylight(lab, 1 - sky, scene['lamps'], scene['lift'], scene['cast'], scene['glow'], scene['hearth']))
+    front = to_rgb(daylight(lab, 1 - sky, scene['lamps'], scene['lift'], scene['cast'], scene['glow']))
     if scene['pond']: front = stones_of_a_pond(np.clip(front, 0, 1))
     if name in POOLS: front = lamps_out(np.clip(front, 0, 1), name)
     behind = (daysky if name in TOWERS else flat_sky)(name, scene, wide, high) if scene['sky'] else None
