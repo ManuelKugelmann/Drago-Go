@@ -35,7 +35,7 @@ SCENES = {
                  reach=.03, low=.66, lift=.52, cast=.55, gaps=[(0, .28, .2, .45), (.86, .28, 1, .45)]),
     'lovers': dict(sky=[(0, 0), (1, 0), (1, .23), (.92, .23), (.80, .29), (.70, .30), (.69, .42), (.75, .47), (.92, .47), (.95, .60), (.97, .80), (.86, .80), (.77, .86), (.20, .86), (.15, .80), (.05, .66), (.04, .60),
                         (.10, .50), (.20, .45), (.30, .49), (.36, .43), (.33, .32), (.22, .26), (.10, .24), (0, .25)], reach=.05, low=.86, fade=(.92, .96), lamps=[(.06, .50, .09), (.95, .50, .09)], lift=.60),
-    'path': dict(lift=.58, cast=.22, glow=.3),  # seen from above, no sky
+    'path': dict(lift=.58, cast=.22, glow=.3, pond=True),  # seen from above, no sky
     'pairs': dict(lift=.80, cast=.8, glow=.5, hearth=True),
 }
 # pieces of the title picture above its towers: left edge, height (shares), the other way round or not; every scene has another one, so no cloud hangs twice in the same place
@@ -116,6 +116,35 @@ def daylight(lab, front, lamps, lift, cast, glow, hearth):
     return out
 
 
+def without_fireflies(night):
+    """The night picture with its yellow lights painted over by what lies round them."""
+    lab = ndi.gaussian_filter(to_lab(np.asarray(night, float) / 255), (2, 2, 0))
+    around = ndi.gaussian_filter(lab, (40, 40, 0))
+    lights = ndi.binary_dilation(lab[..., 2] - around[..., 2] > 0.028, iterations=9)
+    return Image.fromarray(cv2.inpaint(np.asarray(night), lights.astype(np.uint8), 7, cv2.INPAINT_TELEA))
+
+
+def stones_of_a_pond(day):
+    """The blue stones round the pond in the grey of the stones one steps on, the grass between them greener."""
+    lab = to_lab(day)
+    calm = ndi.gaussian_filter(lab, (2, 2, 0))
+    high, wide = calm.shape[:2]
+    down, across = np.mgrid[:high, :wide] / [[[high]], [[wide]]]
+    stone = (calm[..., 1] > -0.0245) & (calm[..., 2] < -0.045) & (down > 0.06)
+    round_ = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31))
+    stone = np.pad(ndi.binary_closing(np.pad(stone, 40, mode='edge'), iterations=4)[40:-40, 40:-40], 40, mode='edge').astype(np.uint8)
+    stone = cv2.morphologyEx(stone, cv2.MORPH_OPEN, round_)[40:-40, 40:-40] > 0
+    pieces, _ = ndi.label(stone)
+    stone = ndi.binary_fill_holes(stone & (np.bincount(pieces.ravel()) > 2500)[pieces])
+    held = np.clip(ndi.gaussian_filter(stone.astype(float), 2.0), 0, 1)[..., None]
+    grey = lab * [1, 0.2, 0.12] + [0.03, 0.006, 0.030]
+    shore = ((np.abs(across - 0.5) / 0.40) ** 3 + (np.abs(down - 0.44) / 0.38) ** 3) ** (1 / 3)  # 1 where the water ends
+    bloom = np.clip((lab[..., 0] - 0.78) / 0.08, 0, 1) * np.clip((lab[..., 1] + 0.02) / 0.02, 0, 1)
+    grass = np.clip((shore - 0.92) / 0.2, 0, 1)[..., None] * (1 - held) * (1 - bloom[..., None])
+    green = lab * [1, 0.5, 0.25] + [0.01, -0.030, 0.062]
+    return to_rgb(lab + (grey - lab) * held + (green - lab) * grass)
+
+
 def daysky(name, scene, wide, high):
     """The sky of the title picture, as large as the backdrop; below its horizon it goes on in its last colour."""
     title = closed_clouds(Image.open(ART / 'start.webp').convert('RGB'))
@@ -132,12 +161,14 @@ def daysky(name, scene, wide, high):
 
 def job(task):
     folder, name = task
-    scene = {'sky': None, 'gaps': [], 'sure': [], 'hearth': False, 'fade': None, 'lamps': [], 'cast': 0.9, 'glow': 0.6, **SCENES[name]}
+    scene = {'sky': None, 'gaps': [], 'sure': [], 'hearth': False, 'fade': None, 'pond': False, 'lamps': [], 'cast': 0.9, 'glow': 0.6, **SCENES[name]}
     night = Image.open(io.BytesIO(subprocess.run(['git', 'show', f'{NIGHT}:public/art/game-{name}.webp'], cwd=ART, capture_output=True, check=True).stdout)).convert('RGB')
+    if scene['pond']: night = without_fireflies(night)
     (wide, high), lab = night.size, to_lab(np.asarray(night, float) / 255)
     sky = sky_of(night, scene['sky'], scene['reach'], scene['gaps'], scene['sure']) if scene['sky'] else np.zeros((high, wide))
     if scene['fade']: sky *= np.clip((scene['fade'][1] - np.arange(high) / high) / (scene['fade'][1] - scene['fade'][0]), 0, 1)[:, None]
     front = to_rgb(daylight(lab, 1 - sky, scene['lamps'], scene['lift'], scene['cast'], scene['glow'], scene['hearth']))
+    if scene['pond']: front = stones_of_a_pond(np.clip(front, 0, 1))
     day = front + (daysky(name, scene, wide, high) - front) * sky[..., None] if scene['sky'] else front
     Image.fromarray((np.clip(day, 0, 1) * 255 + 0.5).astype(np.uint8)).save(Path(folder) / f'game-{name}.webp', quality=88, method=6)
     if scene['sky'] and folder.resolve() != ART: Image.fromarray((np.clip(np.dstack([front, 1 - sky]), 0, 1) * 255 + 0.5).astype(np.uint8)).save(Path(folder) / f'front-{name}.webp', quality=88, method=6)
