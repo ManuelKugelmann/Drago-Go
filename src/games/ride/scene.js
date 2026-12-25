@@ -9,6 +9,7 @@ const VIEW_WIDTH = 560, VIEW_HEIGHT = 400; // world units that are always in vie
 const RIDER_AT = 0.17; // the dragon's chest stays this far from the left edge: its tail is in the picture, and it sees far ahead
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const INK = '#1b2b3a';
+const PLANT_TALL = 2.6, PLANT_CLEAR = 8, PLANT_LEAST = 9; // a plant is this many times its size high; px it stays under the back route; smaller ones are left out
 const LANDING_FLECKS = 9; // thrown up at once when the belly touches down
 
 // Every number is written in one font, made larger or smaller by the canvas: a font the canvas is given anew has
@@ -34,7 +35,7 @@ export function pixelsPerUnit(node, most = 2) {
 
 /** slider: the dragon (src/dragons/slider.js). painting: the promise of createPainter (painted.js). */
 export function createScene(theme, slider, painting) {
-    const scene = { theme, slider, painter: null, cam: { x: 0, y: null }, spray: [], landed: true, slide: 1, wing: 0, turn: null, late: 0, width: 0, height: 0, ratio: 1, scale: 1, vw: 0, vh: 0, top: 0 };
+    const scene = { theme, slider, painter: null, cam: { x: 0, y: null }, spray: [], landed: true, slide: 1, wing: 0, turn: null, late: 0, clear: 1, width: 0, height: 0, ratio: 1, scale: 1, vw: 0, vh: 0, top: 0 };
     painting.then((painter) => { if (scene.width) painter?.fit(scene); scene.painter = painter; }, console.warn); // drawn until then
     return scene;
 }
@@ -128,7 +129,10 @@ function route(ctx, scene, track, lane) {
         for (let k = 0; k < (density > 0.82 ? 3 : density > 0.62 ? 2 : 1); k++) {
             const x = i * 130 + hash(i + lane * 31 + k * 17) * 100;
             if (inChasm(track, lane, x)) continue;
-            const y = heightAt(track, lane, x) + 2, size = (16 + hash(i * 5 + k * 3 + lane) * 24) * (lane ? 0.8 : 1);
+            // where the routes lie apart, a plant of the front route stays lower than the back route: nothing stands before the dragon up there
+            const room = lane || splitAt(track, x) < 0.02 ? Infinity : rimAt(track, 0, x) - rimAt(track, 1, x) - PLANT_CLEAR;
+            const y = heightAt(track, lane, x) + 2, size = Math.min((16 + hash(i * 5 + k * 3 + lane) * 24) * (lane ? 0.8 : 1), room / PLANT_TALL);
+            if (size < PLANT_LEAST) continue;
             if (scene.painter) scene.painter.plant(ctx, x, y, size, lane, i * 7 + k);
             else tree(ctx, x, y, size);
         }
