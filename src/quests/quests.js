@@ -18,7 +18,7 @@ import { asSignpost } from '../signpost.js';
 import { sayTo } from '../storage/players.js';
 import { load } from '../storage/storage.js';
 import { lights } from '../kit/lights.js';
-import { lanternSvg } from './lantern.js';
+import { hangLantern } from './lantern.js';
 import { dayOf, glowOf, lightsOf, starsAt } from './rules.js';
 import { questKeeper } from './watch.js';
 
@@ -49,7 +49,8 @@ function lantern(goal, which, friends) {
     const node = element('button', 'quests-lantern');
     node.type = 'button';
     node.dataset.goal = goal.id;
-    node.innerHTML = `<span class="quests-paper"><span class="quests-glow"></span>${lanternSvg(which)}</span><span class="quests-tag"></span>`;
+    node.innerHTML = `<span class="quests-paper"><span class="quests-glow"></span></span><span class="quests-tag"></span>`;
+    hangLantern(node.firstElementChild, which);
     const way = lights(lightsOf(goal).many);
     node.append(way.node);
     const picture = pictureOf(goal, friends);
