@@ -67,6 +67,9 @@ function invert(matrix) {
     return right;
 }
 
+/** The level with each of its piles in turn (data: pile and piles). */
+export const withPiles = (level) => [level.pile, ...(level.piles ?? [])].map((pile) => ({ ...level, pile }));
+
 const plain = (level) => level.pile.map((cells) => ({ cells, value: cells, text: String(cells) }));
 export const newSite = (level) => createSite(level, plain(level));
 

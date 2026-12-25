@@ -7,7 +7,7 @@ import { dragonStripSteps } from '../../dragons/canvas.js';
 import { emit } from '../../events.js';
 import { closed as closedTopics } from '../../storage/learned.js';
 import { load, update } from '../../storage/storage.js';
-import { pick } from '../../tasks/chance.js';
+import { integer, pick } from '../../tasks/chance.js';
 import { START, advance, causeOf, createCrossing, isOver, report } from './crossing.js';
 import { hintFor } from './hint.js';
 import { attachInput } from './input.js';
@@ -46,12 +46,13 @@ export function start(stage, context) {
     return load(DONE_KEY, 0).catch(() => 0).then((built) => (root.isConnected ? play(root, context, newRound(context, Number(built) || 0)) : null));
 }
 
-function newRound({ friend, grade, random }, built) {
-    const levels = roundFor({ grade, built, random }), { subject } = friend, closed = closedTopics();
+function newRound({ friend, grade, random, fresh }, built) {
+    const levels = roundFor({ grade, built, random, fresh }), { subject } = friend, closed = closedTopics();
+    const shift = integer(random, 0, 5); // which way of writing, load and price a round begins with; its bridges take turns from there
     const sites = levels.map((level, index) => {
-        const look = lookFor({ subject, grade, turn: built * 2 + index, gap: level.gap, closed });
-        const cargo = { ...loadFor({ subject, grade, turn: built * 2 + index, random, closed }), loaded: Array(PLACES).fill(false), done: false, missed: false };
-        const price = { ...priceFor({ subject, grade, turn: built * 2 + index, random, closed, struts: level.struts }), given: Array(PLACES).fill(false), done: false, missed: false };
+        const turn = shift + index, look = lookFor({ subject, grade, turn, gap: level.gap, closed });
+        const cargo = { ...loadFor({ subject, grade, turn, random, closed }), loaded: Array(PLACES).fill(false), done: false, missed: false };
+        const price = { ...priceFor({ subject, grade, turn, random, closed, struts: level.struts }), given: Array(PLACES).fill(false), done: false, missed: false };
         return { count: look.unit === 1, site: createSite(level, dress(level, look, { subject, grade, random, closed })), missed: [], cargo, price }; // missed, cargo, price: rules.js
     });
     return { sites, at: 0, falls: 0, here: 0 }; // falls: splashes in this round, here: at this bridge
@@ -78,6 +79,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         const { site, count, cargo, price } = round.sites[round.at];
         Object.assign(model, { site, count, cargo, price, loading: false, gap: gapText(site), run: null, picked: null, tint: null, mark: null, hint: null });
         model.tags = Object.fromEntries(site.planks.map((plank) => [`p${plank.id}`, plank.text])); // a plank on the bridge says what it said in the pile
+        canvas.dataset.level = site.level.id; // which site this is, for the robots that play it (devlog/tools)
         way.all(round.sites.map(({ missed, cargo: carried, price: paid }, index) => (index >= round.at ? '' : missed.length || carried.missed || paid.missed ? 'low' : 'lit')));
         way.now(round.at);
         fit();

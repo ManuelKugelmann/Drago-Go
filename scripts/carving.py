@@ -11,7 +11,7 @@ ROCK = dict(dark=(66, 65, 74), mid=(132, 129, 126), light=(206, 202, 188), wash=
 CRYSTAL = dict(dark=(92, 100, 150), mid=(148, 170, 214), light=(232, 242, 250), wash=(150, 128, 196), line=(56, 56, 92))
 WOOD = dict(dark=(70, 52, 44), mid=(126, 96, 72), light=(186, 154, 116), wash=(116, 84, 62), line=(46, 34, 32))
 PALE = np.array((222, 190, 138), np.float32)  # wood that was under the bark
-MOSS = [np.array(c, np.float32) for c in ((66, 74, 38), (106, 116, 50), (148, 152, 74))]
+MOSS = [np.array(c, np.float32) for c in ((64, 72, 36), (116, 120, 46), (164, 160, 74))]
 
 
 class Canvas:
@@ -72,16 +72,40 @@ def body(canvas, planes, x, y, rng, tones=ROCK, turn=0, soft=2.2, line=1.1, moss
     rgb = rgb + (np.array(tones['light'], np.float32) * 1.08 - rgb) * (edge * up * 0.62)[..., None]; ink = np.array(tones['line'], np.float32); rgb = rgb + (ink - rgb) * (np.exp(-(second / (0.55 * line)) ** 2) * (1 - up) * broken * 0.6 * (inside > 1.5))[..., None]
     if clear: glow = np.clip(1 - np.abs(u) / max(np.ptp(u[mask]) * 0.42, 1), 0, 1) * np.clip((v - v[mask].min()) / max(np.ptp(v[mask]), 1), 0, 1); rgb = rgb + (np.array((214, 226, 252)) - rgb) * (0.28 * glow)[..., None]
     for points in cracks: rgb = crack(rgb, points, u, v, ink, tones, FINE)
-    if moss: rgb = mossy(rgb, rng, n, inside, moss)
     rim = np.clip((1.5 * line - inside) / 0.7 + 0.5, 0, 1)[..., None] * 0.86; rgb = rgb * (1 - rim) + ink * rim
     canvas.over(rgb.clip(0, 255).astype(np.float32), alpha.astype(np.float32), contact)
+    if moss: moss_on(canvas, mask, -flat[..., 1], rng, moss)
 
 
-def mossy(rgb, rng, n, inside, much):
-    """Cushions of moss, most on what looks up and lies high."""
-    h, w = inside.shape; rows = np.flatnonzero((inside > 0).any(1)); high = np.clip((np.arange(h) - rows[0]) / max(np.ptp(rows), 1), 0, 1)[:, None]; leafy = 0.8 * noise(rng, h, w, 17 * FINE, 30 * FINE) + 0.20 * noise(rng, h, w, 3.2 * FINE, 3.2 * FINE) + 0.10 * noise(rng, h, w, 1.5 * FINE, 1.2 * FINE); there = leafy + 1.1 * cv2.GaussianBlur(np.clip(-n[..., 1], -0.5, 1).astype(np.float32), (0, 0), 5 * FINE) - 0.9 * high - 1.0 + 0.9 * much
-    a = np.clip(there / 0.10, 0, 1)[..., None]; spot = noise(rng, h, w, 4 * FINE, 6 * FINE); tone = np.where((spot > 0.75)[..., None], MOSS[2], np.where((spot < -0.7)[..., None], MOSS[0], MOSS[1])) * (0.78 + 0.34 * np.clip(n @ KEY, 0, 1))[..., None]
-    line = np.exp(-((there - 0.03) / 0.07) ** 2)[..., None] * 0.55; rgb = rgb * (1 - a) + tone * a; return rgb * (1 - line) + np.array((44, 46, 28)) * line
+def moss_on(canvas, mask, up_there, rng, much):
+    """Cushions of moss along the upper edge of a body and on the ledges in it. mask: the body, up_there: how far its faces look up, -1 .. 1; much: 0 .. 1."""
+    h, w = mask.shape; cols = np.arange(w); some = mask.any(0); rows = np.arange(h)[:, None]
+    if some.sum() < 12 * FINE: return
+    top = np.where(some, mask.argmax(0), h).astype(np.float32); inner = cols[some]; edge = cv2.GaussianBlur(np.interp(cols, inner, top[some]).astype(np.float32)[None], (0, 0), 1.5 * FINE)[0]
+    ledge = mask & (up_there > 0.16) & ~np.vstack([(up_there > 0.05)[3 * FINE:], np.ones((3 * FINE, w), bool)]) & np.vstack([mask[8 * FINE:], np.zeros((8 * FINE, w), bool)]) & (rows > top + 15 * FINE)  # where a face that looks up ends in one that does not
+    has = ledge.any(0); beds = [(edge, some, much)]
+    if has.sum() > 14 * FINE: beds.insert(0, (cv2.GaussianBlur(np.interp(cols, cols[has], ledge.argmax(0)[has]).astype(np.float32)[None], (0, 0), 3 * FINE)[0], has, much - 0.45))
+    for line, where, share in beds:
+        steep = np.abs(np.gradient(cv2.GaussianBlur(line[None], (0, 0), 3 * FINE)[0])); thick = np.clip(1.0 * noise(rng, 2, w, 1, 30 * FINE)[0] + share - 0.12, 0, 1.7) * np.clip(1.9 - steep, 0, 1) * cv2.GaussianBlur(where.astype(np.float32)[None], (0, 0), 3 * FINE)[0] ** 3
+        bed(canvas, line, thick * 17 * FINE, rng)
+
+
+def bed(canvas, line, thick, rng):
+    """One cushion: it lies on the line, bulges a little over it and hangs down in tufts, so thick (both in fine px for each column)."""
+    h, w = canvas.alpha.shape; y = np.arange(h, dtype=np.float32)[:, None]; cols = np.arange(w); full = np.clip(thick / (5 * FINE), 0, 1)
+    if thick.max() < 3 * FINE: return
+    hump = np.abs(np.sin(cols / (5.5 * FINE) + 1.6 * noise(rng, 2, w, 1, 14 * FINE)[0])); tuft = cols / (3.4 * FINE) + 0.9 * noise(rng, 2, w, 1, 7 * FINE)[0]; tip = 1 - 2 * np.abs(tuft % 1 - 0.5); long = np.interp(np.floor(tuft), np.arange(-5, w), np.random.default_rng(int(rng.integers(1e6))).uniform(0.2, 1, w + 5))
+    top = line - full * (1.6 + 2.6 * hump) * FINE; low = line + thick * (0.72 + 0.16 * hump) + full * tip * long * 6.5 * FINE; there = np.clip((y - top) / 1.5, 0, 1) * np.clip((low - y) / 1.5, 0, 1) * (thick > 0.6 * FINE)
+    shade = cv2.warpAffine(cv2.GaussianBlur(there.astype(np.float32), (0, 0), 2.2 * FINE), np.float32([[1, 0, 1.2 * FINE], [0, 1, 3.2 * FINE]]), (w, h)); canvas.rgb *= (1 - 0.42 * np.clip(shade * 1.2, 0, 1) * (canvas.alpha > 0.5))[..., None]
+    deep = (y - top) / np.maximum(low - top, 1); soft = noise(rng, h, w, 4.5 * FINE, 5.5 * FINE); hair = noise(rng, h, w, 4 * FINE, 0.8 * FINE)
+    g = np.clip(1.02 - 1.05 * deep + 0.16 * soft + 0.13 * hair + 0.10 * (hump - 0.5), 0, 1)[..., None]; dark, mid, light = MOSS; rgb = np.where(g < 0.5, dark + (mid - dark) * g * 2, mid + (light - mid) * (g * 2 - 1))
+    rim = np.clip(1 - np.abs(y - top - 1.3 * FINE) / (1.1 * FINE), 0, 1)[..., None] * 0.55; rgb = rgb * (1 - rim) + np.array((190, 190, 108)) * rim; under = np.clip(1 - (low - y) / (0.9 * FINE), 0, 1)[..., None] * 0.55; rgb = (rgb * (1 - under) + np.array((40, 44, 28)) * under).astype(np.float32).copy(); alpha = there.astype(np.float32).copy()
+    for x in rng.choice(cols, max(3, round((thick > 5 * FINE).sum() / (7 * FINE)))):  # single blades that stand out of it
+        if thick[x] < 5 * FINE: continue
+        lean, tall = rng.uniform(-0.6, 0.6), rng.uniform(4, 8.5) * FINE; a = (x, top[x] + 3 * FINE); b = (x + lean * tall, top[x] - tall * 0.75); m = np.zeros((h, w), np.uint8)
+        cv2.line(m, tuple(int(v * 8) for v in a), tuple(int(v * 8) for v in ((a[0] + b[0]) / 2 - lean * FINE, (a[1] + b[1]) / 2)), 255, max(1, round(0.9 * FINE)), cv2.LINE_AA, 3); cv2.line(m, tuple(int(v * 8) for v in ((a[0] + b[0]) / 2 - lean * FINE, (a[1] + b[1]) / 2)), tuple(int(v * 8) for v in b), 255, max(1, round(0.5 * FINE)), cv2.LINE_AA, 3)
+        m = m[..., None] / 255; rgb = rgb * (1 - m) + (mid if rng.uniform() < 0.5 else light) * m; alpha = np.maximum(alpha, m[..., 0])
+    canvas.over(rgb.clip(0, 255).astype(np.float32), alpha.astype(np.float32), 0)
 
 
 def crack(rgb, points, u, v, ink, tones, fine):
