@@ -39,6 +39,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - toys of the mini-games, `public/art/things/toy-*.webp`: most are put together from the painted parts listed here by `scripts/join-toys.py`; ball, slide, wings and fire, the embers under the pot `public/art/things/embers.webp`, the round number stones `public/art/kit/pebble*.webp` and the snow of Schneeball-Doppel `public/art/kit/snow-*.webp`: `scripts/draw-toys.py`; `toy-slice.webp` is painted by the game's own `src/games/slice/fruit.js`
 - the supply wagon of the Brückenbauer, its wheel, collar and rope, `public/art/things/wagon*.webp`: `scripts/join-wagon.py`, by code with the grain of our own painted board
 - what the wagon carries, `public/art/things/supply-*.webp`: `scripts/join-supplies.py`, by code; sack, apples and the colours of the hay from our own paintings listed here
+- hill with the river bed and wooden sluice of Funkenfluss, `public/art/ember/`: `scripts/build-river-hill.py`, out of our own title image, painted layers of the ground, rocks and grass listed here
 - falling stars of Funkenfluss, `public/art/things/star-rain.webp`: `scripts/paint-star-rain.py`
 - coin, note and hourglass of the dragon kitchen, `public/art/things/coin.webp`, `note.webp`, `scoop-glass.webp`: `scripts/paint-purse.py`
 - things of the dragons' home in `public/art/things/`: `scripts/cut-things.py`; by code, or cut from our own painted backdrops and icons; the nest, `nest.webp`: off our own painting of the nest cavern by `scripts/cut-nest.py`
