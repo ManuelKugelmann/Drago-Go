@@ -2,6 +2,7 @@
 // is shown, so a wrong tap still teaches; then the next word comes – after a wrong tap later, or on a tap.
 import './articles.css';
 import { showFitted } from '../fit.js';
+import { lights } from '../../kit/lights.js';
 import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
 import { pause, READ_RIGHT, READ_MISSED } from '../../pause.js';
 import { WORDS, NEEDED, newRound, isRight, isWon } from './rules.js';
@@ -17,15 +18,17 @@ export function start(stage, { friend, grade, random, say, nod, finish }) {
     const board = document.createElement('div');
     board.className = 'sort';
     board.innerHTML = `
-        <div class="sort-dots" aria-hidden="true"></div>
         <p class="sort-word"></p>
         <div class="sort-bins"></div>`;
-    const dots = Array.from({ length: items.length }, () => board.querySelector('.sort-dots').appendChild(document.createElement('span')));
+    const way = lights(items.length); // a lamp for every word
+    way.node.classList.add('sort-dots');
+    board.prepend(way.node);
     const word = board.querySelector('.sort-word');
     const bins = board.querySelector('.sort-bins');
 
     function show() {
         const item = items[current];
+        way.now(current);
         showFitted(word, item.word);
         word.classList.remove('solved');
         bins.replaceChildren(...item.bins.map((text) => {
@@ -43,12 +46,12 @@ export function start(stage, { friend, grade, random, say, nod, finish }) {
         const item = items[current];
         const correct = isRight(item, button.textContent);
         if (correct) right += 1;
-        dots[current].className = correct ? 'right' : 'wrong';
+        way.set(current, correct ? 'lit' : 'low');
         button.classList.add('picked');
         const home = [...bins.children].find((each) => each.textContent === item.right);
         home.classList.add('right');
         // right: the bin hops and sends a star to the row; wrong: it shakes its head and the right one shows itself
-        if (correct) { cheer(button); fly(button, dots[current]); nod(); } else { again(button); hop(home, { delay: 250 }); }
+        if (correct) { cheer(button); fly(button, way.node.children[current]); nod(); } else { again(button); hop(home, { delay: 250 }); }
         showFitted(word, item.solved);
         word.classList.add('solved');
         say(correct ? `Richtig!${item.why ? ` ${item.why}` : ''}` : item.why ?? 'Schau, so ist es richtig.');
