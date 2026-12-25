@@ -30,7 +30,7 @@ const stone = (x, z) => ({ art: 'encounter/stone-flat', x, z, wide: 1.7, top: 0.
 // glows: what shines near by and lights the place and all that stands in it, three at most: { at: [x, y, z], color, strength, reach }.
 // shade: a card stands in the shade of the place: so much of the red, green and blue light reaches it.
 const WOODS = [0.62, 0.68, 0.7];
-export const BLOOMS = ['encounter/flowers', 'garden/plant-1', 'garden/plant-2', 'garden/plant-3', 'garden/plant-4']; // not there while snow lies
+export const BLOOMS = ['encounter/flowers', 'encounter/poppies', 'garden/plant-1', 'garden/plant-2', 'garden/plant-3', 'garden/plant-4']; // not there while snow lies
 export const PAINTED_SUN = [-0.45, 0.6, 0.66], FORMS = { deep: 0.8, sheen: 0.04, gloss: 10 };
 export const PLACES = {
     forest: {
@@ -46,6 +46,13 @@ export const PLACES = {
         hides: [{ art: 'encounter/haystack', x: -1.2, z: -2.4, height: 1.75 }, { art: 'encounter/berry-bush', x: 1.25, z: -3, height: 1.65 }],
         cards: [tuft(-1, 'garden/plant-2', 1.2), tuft(1, 'encounter/flowers'), byFeet(-0.44, 'encounter/flowers', 0.34), byFeet(0.18, 'encounter/grass', 0.28)],
         flat: [{ art: 'sprites/tree-apple', x: 2.7, z: -6.5, height: 5.4 }, { art: 'sprites/tree-blossom', x: -4.4, z: -8, height: 5.4 }],
+    },
+    field: { // a track between ripe barley (scripts/build-field.py): the painting's field goes on in what stands there
+        wide: true,
+        tufts: true,
+        hides: [{ art: 'encounter/barley', x: -1.2, z: -2.4, height: 1.8 }, { art: 'encounter/haystack', x: 1.25, z: -3, height: 1.7 }],
+        cards: [tuft(-1, 'encounter/barley-low', 0.85), tuft(1, 'encounter/poppies', 0.7), byFeet(-0.44, 'encounter/grass', 0.28), byFeet(0.2, 'encounter/grass', 0.2)],
+        flat: [seam(-1, 'encounter/barley', 0.6, 1.3), seam(1, 'encounter/barley', 0.4, 1.4)],
     },
     water: {
         forms: { deep: 0.8, sheen: 0.4, gloss: 9 },
