@@ -8,6 +8,7 @@ import { emit } from '../../events.js';
 import { createLoop } from '../../loop.js';
 import { covered } from '../../dragons/painted/canvas.js';
 import { closed } from '../../storage/learned.js';
+import { lights } from '../../kit/lights.js';
 import { RATIOS, createPacer } from '../pace.js';
 import { createDevicePace } from '../device-pace.js';
 import { zoomOf } from '../zoom.js';
@@ -25,9 +26,12 @@ export function start(stage, { friend, grade, random, say, glad = () => {}, nod 
     root.className = 'slice';
     root.innerHTML = `
         <canvas class="slice-view" tabindex="0" aria-label="Obst mit Zahlen und Wörtern. Wisch durch das richtige, oder drücke 1 bis 6: von links gezählt."></canvas>
-        <div class="slice-top"><b class="slice-sign"></b><ol class="slice-bowls" aria-hidden="true">${'<li></li>'.repeat(BOWLS)}</ol></div>`;
+        <div class="slice-top"><b class="slice-sign sheet"></b></div>`;
     stage.append(root);
-    const $ = (selector) => root.querySelector(selector), canvas = $('canvas'), sign = $('.slice-sign'), bowls = [...$('.slice-bowls').children];
+    const $ = (selector) => root.querySelector(selector), canvas = $('canvas'), sign = $('.slice-sign');
+    const way = lights(BOWLS); // a lamp for every bowl
+    way.node.classList.add('slice-bowls');
+    $('.slice-top').append(way.node);
     const scene = createScene(canvas), pacer = createPacer(), pace = createDevicePace('slice');
     const run = createRun({ orders: createOrders({ subject: friend.subject, grade, random, closed: closed() }), grade, random, calm });
 
@@ -41,7 +45,7 @@ export function start(stage, { friend, grade, random, say, glad = () => {}, nod 
     function hear(note) {
         if (note.kind === 'order') {
             sign.textContent = signOf(run);
-            bowls.forEach((bowl, i) => bowl.classList.toggle('next', i === run.index));
+            way.now(run.index);
             if (run.index) nextBowl(scene);
             say(run.orders[run.index].ask);
             if (run.index === 0) teach.point(null, 'Wisch mit dem Finger durch das Obst, das zum Schild passt!');
@@ -54,9 +58,8 @@ export function start(stage, { friend, grade, random, say, glad = () => {}, nod 
         }
         if (note.kind === 'wrong') { emit('slice:off'); say(note.item.why); again(sign); }
         if (note.kind === 'bowl') {
-            const bowl = bowls[run.index];
-            bowl.className = note.made ? 'made' : 'left';
-            if (note.made) { emit('slice:bowl'); cheer(bowl); }
+            way.set(run.index, note.made ? 'lit' : 'low');
+            if (note.made) { emit('slice:bowl'); cheer(way.lamp(run.index)); }
             if (note.missed.length) say(missedWords(note.missed));
         }
         if (note.kind !== 'end') return;
