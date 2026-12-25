@@ -4,6 +4,7 @@ import { carryBerries, isOn } from '../carry.js';
 import { element } from '../dom.js';
 import { thingSvg } from '../things.js';
 import { SIGNS } from '../../data/base.js';
+import { PLAIN_FROM, detail } from '../../fidelity.js';
 import { INSIDE } from './flight.js';
 import { bowOf, restingAt, thingsIn } from './room.js';
 import { fitWords } from './bubbles.js';
@@ -56,6 +57,7 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
 
     /** What lies over the dragons goes along when somebody leans. Where nothing is seen over a dragon only a finger looks for it, and larger steps do. */
     function follow() {
+        all.classList.toggle('still', detail('scene') >= PLAIN_FROM);
         for (const one of homes.values()) {
             if (!one.rest) continue;
             const { x, y } = stage.seen(spots[one.spot], null), step = one.now.needs.length || one.now.asleep || document.activeElement === one.button ? SEEN_STEP : BLIND_STEP;
