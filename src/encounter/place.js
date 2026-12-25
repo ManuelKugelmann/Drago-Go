@@ -3,13 +3,13 @@
 import { categoryFromTerrain } from '../map/terrain.js';
 import { createFrame } from '../map/tiles/frame.js';
 
-const MEADOW = new Set(['grass', 'farmland']);
+const OPEN = { grass: 'meadow', farmland: 'field' };
 const LIKE = { forest: 'forest', water: 'water', mountain: 'mountain', ice: 'mountain' }; // a glacier lies in the mountains; sand is a pit or a playground here
 const NEAR_M = 25, ROUND = 8; // so far around the dragon, at so many spots
 
 /**
  * -> scene id from the map, or null when the map says nothing useful there (a road, nothing loaded).
- * A house wins, then wood, park, water and rock anywhere in the pile (they lie under their own grass), then built-up land, then open grass.
+ * A house wins, then wood, park, water and rock anywhere in the pile (they lie under their own grass), then built-up land, then what lies on top of the open land: grass or a field.
  */
 export function sceneFromTerrain(features) {
     const pile = Array.isArray(features) ? features : [];
@@ -17,14 +17,14 @@ export function sceneFromTerrain(features) {
     const wild = LIKE[categoryFromTerrain(pile)];
     if (wild) return wild;
     if (pile.some((feature) => feature.layer === 'landuse')) return 'town';
-    if (pile.some((feature) => feature.layer === 'landcover' && MEADOW.has(feature.class))) return 'meadow';
-    return null;
+    const land = pile.find((feature) => feature.layer === 'landcover' && OPEN[feature.class]);
+    return land ? OPEN[land.class] : null;
 }
 
 /** here: what lies under the dragon; near: what lies at a few spots around it. On open land the water close by is what a child sees. */
 export function sceneOf(here, near = []) {
     const own = sceneFromTerrain(here), around = near.map(sceneFromTerrain).filter(Boolean);
-    if (own && own !== 'meadow') return own;
+    if (own && !Object.values(OPEN).includes(own)) return own;
     if (around.includes('water')) return 'water';
     const often = (scene) => around.filter((one) => one === scene).length;
     return own ?? around.reduce((most, scene) => (often(scene) > often(most) ? scene : most), around[0] ?? 'meadow');

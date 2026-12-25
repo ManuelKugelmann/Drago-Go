@@ -144,6 +144,15 @@ export const AMBIENT = {
         { ...DUST, at: [[0.3, 0.7], [0.62, 0.66], [0.8, 0.72]], way: [0.04, -0.05], size: 0.3 * WIDE, tint: '#fffbe0' },
         { ...LEAF, at: [[0.36, 0.34], [0.67, 0.32]], way: [0.05, 0.2], size: 0.045 * WIDE, tint: '#8fae4a' },
     ],
+    'encounter-field': [
+        { ...BIRD, at: [[-0.08, 0.22], [-0.08, 0.15]], tint: '#5d6a78' },
+        { ...DUST, at: [[0.2, 0.58], [0.76, 0.6], [0.5, 0.7]], way: [0.08, -0.05], tint: '#fff3c4' },
+    ],
+    'encounter-field-wide': [
+        { ...BIRD, at: [[-0.04, 0.31], [-0.04, 0.27]], way: [1.08, -0.03], every: 33, takes: 21, size: 0.08 * WIDE, tint: '#5d6a78' },
+        { ...DUST, at: [[0.3, 0.66], [0.62, 0.62], [0.8, 0.7]], way: [0.04, -0.05], size: 0.3 * WIDE, tint: '#fff3c4' },
+        { ...LEAF, at: [[0.36, 0.34], [0.67, 0.32]], way: [0.05, 0.2], size: 0.045 * WIDE, tint: '#8fae4a' },
+    ],
     'encounter-fire': [
         { ...LAMP, at: [[0.55, 0.61]], size: 0.42 },
         { kind: 'spark', at: [[0.55, 0.6], [0.5, 0.58], [0.61, 0.6]], way: [0.02, -0.26], every: 3.9, takes: 3.6, size: 0.032 },
