@@ -2,9 +2,10 @@
 and what stands in front loses the blue of the night and the light of its lamps.
 
   python scripts/by-day.py <folder> [name ...]     writes game-<name>.webp there, and front-<name>.webp: what stands in front, cut out
+  python scripts/by-day.py public/art <name ...>   puts them into the game, without the cut-out; one-tone.py then leaves them alone
 The night paintings are taken from the commit NIGHT.
 """
-import io, subprocess, sys
+import hashlib, io, json, subprocess, sys
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -139,7 +140,7 @@ def job(task):
     front = to_rgb(daylight(lab, 1 - sky, scene['lamps'], scene['lift'], scene['cast'], scene['glow'], scene['hearth']))
     day = front + (daysky(name, scene, wide, high) - front) * sky[..., None] if scene['sky'] else front
     Image.fromarray((np.clip(day, 0, 1) * 255 + 0.5).astype(np.uint8)).save(Path(folder) / f'game-{name}.webp', quality=88, method=6)
-    if scene['sky']: Image.fromarray((np.clip(np.dstack([front, 1 - sky]), 0, 1) * 255 + 0.5).astype(np.uint8)).save(Path(folder) / f'front-{name}.webp', quality=88, method=6)
+    if scene['sky'] and folder.resolve() != ART: Image.fromarray((np.clip(np.dstack([front, 1 - sky]), 0, 1) * 255 + 0.5).astype(np.uint8)).save(Path(folder) / f'front-{name}.webp', quality=88, method=6)
     return name
 
 
@@ -147,3 +148,8 @@ if __name__ == '__main__':
     folder = Path(sys.argv[1])
     folder.mkdir(parents=True, exist_ok=True)
     with Pool(4) as pool: print(*pool.map(job, [(folder, name) for name in sys.argv[2:] or SCENES], chunksize=1))
+    if folder.resolve() == ART:
+        notes = Path(__file__).resolve().parent / 'one-tone.json'
+        known = json.loads(notes.read_text())
+        known.update({f'game-{name}': hashlib.sha1((ART / f'game-{name}.webp').read_bytes()).hexdigest() for name in sys.argv[2:]})
+        notes.write_text(json.dumps(known, indent=1, sort_keys=True) + '\n')
