@@ -2,10 +2,12 @@
 
   python scripts/paint-boards.py   -> floor-5, floor-6, slab-1 .. slab-4, slab-pick, slab-good, step-1 .. step-5, step-goal .webp
 A stepping stone lies in the middle of a square picture, with the rings it makes in the water; every one keeps its shape in each state.
-The floor is a square of (n + 2) x (n + 2) equal cells. The n x n in the middle are hollows for the slabs (130 of the
-136 px of a cell); the ring around them is trodden earth that fades out, it may run out of the screen.
+The floor holds n x n hollows for the slabs, which lie in arches (src/games/gems/arches.js says where; node is asked for it), 130 of the
+136 px of a cell each; around them runs one cell of trodden earth that fades out, it may run out of the screen.
 """
+import json
 import math
+import subprocess
 from importlib import import_module
 from pathlib import Path
 import numpy as np
@@ -54,38 +56,48 @@ def moss(rng, size, lines):
     return np.asarray(field.filter(ImageFilter.GaussianBlur(1.2)), np.float32) / 255
 
 
+def arches(n):
+    """Where the slabs of a board lie, and how much room it takes, as the game has it."""
+    ask = f"import('./src/games/gems/arches.js').then((m) => console.log(JSON.stringify([m.roomOf({n}), Array.from({{ length: {n * n} }}, (_, cell) => m.placeOf(cell, {n}))])))"
+    return json.loads(subprocess.run(['node', '-e', ask], cwd=OUT.parents[2], capture_output=True, check=True, text=True).stdout)
+
+
 def floor(n, seed):
-    rng, cells = np.random.default_rng(seed), n + 2
-    size = (cells * CELL, cells * CELL)
-    wide = size[0]
-    grain = 0.11 * stones.patches(rng, size, cells * 3) + 0.1 * stones.patches(rng, size, cells * 14) + 0.07 * (rng.random((wide, wide)).astype(np.float32) - 0.5)
+    rng, (room, places) = np.random.default_rng(seed), arches(n)
+    wide, high = (round((room[side] + 2) * CELL) for side in ('wide', 'high'))
+    size, cells = (wide, high), n + 2
+    grain = 0.11 * stones.patches(rng, size, cells * 3) + 0.1 * stones.patches(rng, size, cells * 14) + 0.07 * (rng.random((high, wide)).astype(np.float32) - 0.5)
     paint = EARTH * (1 + grain[..., None])
+    y, x = np.mgrid[0:high, 0:wide].astype(np.float32)
     # hollows: the walls at the top and at the left throw a shadow, the ones at the bottom and at the right catch light
-    y, x = np.mgrid[0:wide, 0:wide].astype(np.float32)
-    inner = (x > CELL) & (x < wide - CELL) & (y > CELL) & (y < wide - CELL)
-    edge = (CELL - SLAB) / 2
-    left, top = x % CELL - edge, y % CELL - edge
-    deep = np.clip(1 - np.minimum(left, top) / 16, 0, 1) * inner
-    catch = np.clip(1 - (SLAB - np.maximum(left, top)) / 5, 0, 1) * inner
-    joint = ((np.minimum(left, top) < 0) | (np.maximum(left, top) > SLAB)) & inner
+    inside = np.full((high, wide), -1e3, np.float32)  # px inside of the nearest hollow, below 0 in a joint
+    deep, catch, spots = np.zeros_like(inside), np.zeros_like(inside), []
+    for place in places:
+        turn = math.radians(place['tilt'])
+        dx, dy = x - (place['x'] + 1.5) * CELL, y - (place['y'] + 1.5) * CELL
+        u, v = dx * math.cos(turn) + dy * math.sin(turn), dy * math.cos(turn) - dx * math.sin(turn)
+        near = SLAB / 2 - np.maximum(abs(u), abs(v))
+        inside = np.maximum(inside, near)
+        here = near > 0
+        deep = np.where(here, np.clip(1 - (SLAB / 2 + np.minimum(u, v)) / 16, 0, 1), deep)
+        catch = np.where(here, np.clip(1 - (SLAB / 2 - np.maximum(u, v)) / 5, 0, 1), catch)
+        rim = place['x'] < 0.5 or place['x'] > n - 1.5 or place['y'] < 0.7 or place['y'] > n - 1.5
+        for _ in range(int(rng.integers(1, 5)) + 3 * rim):  # moss sits where the joints cross, more of it towards the rim
+            a, b = rng.choice([-1, 1], 2) * CELL / 2
+            a, b = (a + rng.normal(0, 24), b + rng.normal(0, 1.2)) if rng.random() < 0.5 else (a + rng.normal(0, 1.2), b + rng.normal(0, 24))
+            spots.append(((place['x'] + 1.5) * CELL + a * math.cos(turn) - b * math.sin(turn), (place['y'] + 1.5) * CELL + a * math.sin(turn) + b * math.cos(turn)))
     paint = paint * (1 - 0.45 * deep[..., None]) * (1 + 0.35 * catch[..., None])
-    paint = np.where(joint[..., None], np.array([112, 98, 78], np.float32) * (1 + grain[..., None]), paint)
-    # moss sits where the joints cross, more of it towards the rim
-    spots = []
-    for a in range(1, n + 2):
-        for b in range(1, n + 2):
-            for _ in range(int(rng.integers(0, 4)) + 3 * (a in (1, n + 1) or b in (1, n + 1))):
-                along = rng.normal(0, 24)
-                spots.append((a * CELL + along, b * CELL + rng.normal(0, 1.2)) if rng.random() < 0.5 else (a * CELL + rng.normal(0, 1.2), b * CELL + along))
+    joint = np.clip(1 - inside, 0, 1) * np.clip(1.6 + inside / 9, 0, 1)
+    paint = paint * (1 - joint[..., None]) + np.array([112, 98, 78], np.float32) * (1 + grain[..., None]) * joint[..., None]
     grown = moss(rng, size, spots)
     green = MOSS * (1 + 2.2 * grain[..., None] + 0.22 * stones.patches(rng, size, cells * 9)[..., None])
     paint = paint * (1 - grown[..., None]) + green * grown[..., None]
     picture = Image.fromarray(np.clip(paint, 0, 255).astype(np.uint8)).convert('RGBA')
     # around the board: trodden earth that runs out unevenly into the ground of the game (public/art/ground-temple.webp)
-    out = np.maximum(np.maximum(CELL - x, x - wide + CELL), np.maximum(CELL - y, y - wide + CELL)) / CELL  # cells away from the board
+    out = np.clip(-inside / CELL, 0, None)  # cells away from the slabs
     earth = np.clip((0.42 + 0.3 * stones.patches(rng, size, cells * 2) - out) * 2.6, 0, 1)
     picture.putalpha(Image.fromarray(np.uint8(np.where(out <= 0.06, 1, earth) * 255)))
-    return picture
+    return picture.resize((round(wide * 0.75), round(high * 0.75)), Image.LANCZOS)  # earth and moss: soft enough, and the slabs cover most of it
 
 
 UNIT = 1.75  # px of a unit: a stone is 176 units wide with its water, on a large screen it is shown about 300 px wide

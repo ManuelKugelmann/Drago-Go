@@ -1,5 +1,5 @@
 // "Drachensteine" screen: a board of stones. Tap a stone and then a neighbour (or push a stone towards one)
-// to swap them; three or more stones of one class in a straight line are collected.
+// to swap them; three or more stones of one class in a row or a column are collected.
 // Nothing happens unseen: the two stones glide to each other's place (and back when that lays no line), and
 // every group of stones lights up and is named on its own before it goes. The rule of the board stands above it
 // all the time.
@@ -9,6 +9,7 @@ import { BOARDS, COLLECT, GOALS, NEEDED, TRIES, areNeighbours, goalMoves, goalsF
 import { lights } from '../../kit/lights.js';
 import { measureStones } from './fit.js';
 import { boardRoom } from './room.js';
+import { placeOf, roomOf } from './arches.js';
 import { zoomOf } from '../zoom.js';
 import { fitted, newBoard, slabOf } from './stones.js';
 
@@ -49,12 +50,13 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
         grid.hidden = true;
         const free = stage.clientHeight - screen.offsetHeight - parseFloat(getComputedStyle(screen).rowGap || 0);
         grid.hidden = false;
-        const { stone, gap } = boardRoom(board.size, stage.closest('.game').clientWidth, free);
+        const { wide, high } = roomOf(board.size), { stone, gap } = boardRoom(wide, stage.closest('.game').clientWidth, free, high);
         grid.style.setProperty('--stone', `${stone}px`);
         grid.style.setProperty('--gap', `${gap}px`);
     }
     function layStones() {
-        grid.style.setProperty('--size', board.size);
+        const { wide, high } = roomOf(board.size);
+        for (const [name, value] of Object.entries({ size: board.size, wide, high })) grid.style.setProperty(`--${name}`, value);
         grid.dataset.mode = board.mode;
         grid.dataset.size = board.size;
         grid.dataset.gem = index % 3; // every board of a run hides dragon stones of its own colour
@@ -63,6 +65,8 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
             button.type = 'button';
             button.className = 'gems-stone';
             button.dataset.cell = cell;
+            const { x, y, tilt } = placeOf(cell, board.size);
+            button.style.cssText = `--x:${x.toFixed(3)};--y:${y.toFixed(3)};--tilt:${tilt.toFixed(1)}deg`;
             return button;
         });
         grid.replaceChildren(...buttons);
@@ -78,9 +82,9 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
     };
     // what belongs together on this board: stands above it all the time, in two rows on the smallest screen
     const RULE = {
-        words: () => 'In gerader Reihe: drei oder mehr Wörter einer Wortart.',
-        numbers: () => 'In gerader Reihe: drei oder mehr gleiche Ergebnisse.',
-        sums: (goal) => `In gerader Reihe: drei Steine, die zusammen ${goal} ergeben.`,
+        words: () => 'In einer Reihe: drei oder mehr Wörter einer Wortart.',
+        numbers: () => 'In einer Reihe: drei oder mehr gleiche Ergebnisse.',
+        sums: (goal) => `In einer Reihe: drei Steine, die zusammen ${goal} ergeben.`,
     };
     const WRONG = {
         words: 'Das gibt keine Dreierreihe. Welche drei Steine gehören zusammen?',

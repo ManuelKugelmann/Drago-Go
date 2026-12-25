@@ -213,7 +213,8 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   10 later. English and Italian from grade 3: the German word is the clue, the translation is built. Simulated:
   blind tapping wins 0 rounds; a child who knows the words and slips on one letter in twenty wins at least 97 %.
 - **Drachensteine** (`gems`, the first midi game): our own match-three. Swapping two neighbours (tap, tap – or
-  push a stone) is a move when it lays three or more stones that belong together in a straight row; groups go one after the other. Stones are not coloured or
+  push a stone) is a move when it lays three or more stones that belong together in a row or a column (the rows are bowed like
+  the arches of an old pavement); groups go one after the other. Stones are not coloured or
   shaped by what they are: only the writing tells. Three kinds of board (`newBoard` in `stones.js`):
   - *numbers* (6x6, maths and English dragons, boards 1, 2 and 4): four values a board, each stone another writing
     of its value ("6", "4+2", "9−3", "2·3", "12:2", at most 5 characters); no two stones on a fresh board look
@@ -316,7 +317,7 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   (two digits and one digit), the rows of 2, 5 and 10; grade 3 all rows, division, minus to 100; from grade 4 rows from 3, division, tens
   (6 · 70 = 420). No 0 and no 1 where it is multiplied. A board never shows a finished sum and always has a few swaps that make one: 3 to 9
   of the 85 (up to 21 where the board has only the numbers to 10 or 20), so a sum is looked for and not hit blindly.
-  Other than in the prototype: no diagonals, no points, no chains (new stones finish no sum), no colours for an easy mode (the hint does
+  Other than in the prototype: no points, no chains (new stones finish no sum), no colours for an easy mode (the hint does
   that), no pairs to 10 (that is "Verliebte Zahlen"); two sums at once are praised.
 
 ## Idea pool

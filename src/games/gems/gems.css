@@ -27,12 +27,12 @@
 .gems-why.named { height: calc(var(--why) + 22px); color: var(--ink); font-size: 15px; line-height: 1.2; font-weight: 700; }
 .gems-count:has(+ .gems-why.named) { height: 0; visibility: hidden; }
 
-/* --stone and --gap come from room.js: as large as the screen allows; the board may reach into the game's edge */
+/* --stone and --gap come from room.js: as large as the screen allows; the board may reach into the game's edge. The slabs lie in arches
+   (arches.js): --x, --y, --tilt of each, --wide and --high of all of them, counted in slabs */
 .gems-board {
     flex: none;
-    display: grid;
-    grid-template-columns: repeat(var(--size), var(--stone, 48px));
-    gap: var(--gap, 4px);
+    width: calc(var(--wide) * var(--pitch) - var(--gap, 4px));
+    height: calc(var(--high) * var(--pitch) - var(--gap, 4px));
     touch-action: none;
     user-select: none;
 }
@@ -41,13 +41,12 @@
    trodden earth around them). A cell of the picture is a stone and its joint. The floor is half a cell larger than the
    stones on every side and runs out softly over that half cell; it lies under everything that is written. Where it
    passes the edge of the screen it is cut and must not make the page scroll: the game's root clips while the board is
-   shown (the board is fitted to the screen, room.js, so nothing is lost). Without the picture: dark earth. */
+   shown (the board is fitted to the screen, room.js, so nothing is lost). Without the picture the slabs lie on the ground. */
 .game:has(> .game-stage:not([hidden]) .gems) { overflow: clip; }
 .gems-board {
     position: relative;
     --pitch: calc(var(--stone, 48px) + var(--gap, 4px));
     --apron: calc(var(--pitch) / 2); /* how far the floor reaches beyond the stones */
-    --earth: calc(var(--size) * var(--pitch) - var(--gap, 4px) + 8px);
     --gem: url(/art/kit/gem-0.webp); /* what a row turns into: a dragon stone, one colour for each board of a run */
 }
 .gems-board[data-gem='1'] { --gem: url(/art/kit/gem-1.webp); }
@@ -63,14 +62,17 @@
     /* the picture's first hollow begins one cell and half a joint before the first stone */
     --lead: calc(-1 * (var(--apron) + var(--gap, 4px) / 2));
     background:
-        url(/art/boards/floor-6.webp) var(--lead) var(--lead) / calc((var(--size) + 2) * var(--pitch)) auto no-repeat,
-        linear-gradient(#54432f, #463829) calc(var(--apron) - 4px) calc(var(--apron) - 4px) / var(--earth) var(--earth) no-repeat;
+        url(/art/boards/floor-6.webp) var(--lead) var(--lead) / calc((var(--wide) + 2) * var(--pitch)) auto no-repeat;
     pointer-events: none;
 }
-.gems-board[data-size='5']::before { background-image: url(/art/boards/floor-5.webp), linear-gradient(#54432f, #463829); }
+.gems-board[data-size='5']::before { background-image: url(/art/boards/floor-5.webp); }
 .gems-board[hidden] { display: none; }
 
 .game .gems-stone {
+    position: absolute;
+    left: calc(var(--x) * var(--pitch));
+    top: calc(var(--y) * var(--pitch));
+    isolation: isolate; /* the slab lies behind its own writing, not behind the floor */
     width: var(--stone, 48px);
     height: var(--stone, 48px);
     min-height: 0;
@@ -84,7 +86,7 @@
        when it changes places; --plain is the stone that is seen where the picture is missing */
     --slab: url(/art/boards/slab-1.webp);
     --plain: linear-gradient(#ddd2bb, #c9bda4);
-    background: var(--slab) center / 100% 100% no-repeat, var(--plain) center / var(--plain-size, 84%) var(--plain-size, 84%) no-repeat;
+    background: none;
     color: #2a1a00;
     /* one size for every stone of a board; --stone-size when the usual one is too wide for a word (fit.js) */
     font-size: var(--stone-size, clamp(14px, 4.1 * var(--vw), 18px));
@@ -93,6 +95,17 @@
     white-space: nowrap;
     transition: transform 0.3s ease, opacity 0.3s ease;
 }
+/* the slab is turned as its arch runs; what is written on it stays level */
+.game .gems-stone::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--slab) center / 100% 100% no-repeat, var(--plain) center / var(--plain-size, 84%) var(--plain-size, 84%) no-repeat;
+    box-shadow: var(--glow, none);
+    rotate: var(--tilt, 0deg);
+}
 .gems-board[data-size='5'] .gems-stone { letter-spacing: -0.045em; }
 .gems-board[data-mode='sums'] .gems-stone { font-size: var(--stone-size, clamp(16px, 4.8 * var(--vw), 21px)); }
 .game .gems-stone[data-slab='2'] { --slab: url(/art/boards/slab-2.webp); }
@@ -100,13 +113,14 @@
 .game .gems-stone[data-slab='4'] { --slab: url(/art/boards/slab-4.webp); }
 /* picked: the slab is lifted, ochre, in a ring of light, its shadow down and to the right; a row that counts turns into
    dragon stones that glow */
-.game .gems-stone.chosen { --slab: url(/art/boards/slab-pick.webp); --plain: linear-gradient(#e6c57c, #d6b061); box-shadow: 0 0 0 3px #ffd66b, 0 0 10px 3px #ffd66b; filter: drop-shadow(3px 4px 2px rgb(30 20 8 / 0.6)); transform: translate(-1px, -2px) scale(1.06); }
-.game .gems-stone.lit { --slab: var(--gem); --plain: linear-gradient(#f5e1b8, #f5e1b8); --plain-size: 62%; border-radius: 24%; box-shadow: 0 0 12px 3px #ffd66b; transform: scale(1.05); }
-.game .gems-stone.moving { position: relative; z-index: 2; }
+.game .gems-stone.chosen { --slab: url(/art/boards/slab-pick.webp); --plain: linear-gradient(#e6c57c, #d6b061); --glow: 0 0 0 3px #ffd66b, 0 0 10px 3px #ffd66b; filter: drop-shadow(3px 4px 2px rgb(30 20 8 / 0.6)); transform: translate(-1px, -2px) scale(1.06); }
+.game .gems-stone.lit { --slab: var(--gem); --plain: linear-gradient(#f5e1b8, #f5e1b8); --plain-size: 62%; border-radius: 24%; --glow: 0 0 12px 3px #ffd66b; transform: scale(1.05); }
+.game .gems-stone.game-point { z-index: 1; } /* its ring lies over the slabs around it */
+.game .gems-stone.moving { z-index: 2; }
 .game .gems-stone.gone { transform: scale(0.2); opacity: 0; }
 .game .gems-stone.fresh { animation: gems-fall 0.35s ease-out; }
 
-.game .gems-stone.hint { --slab: url(/art/boards/slab-good.webp); --plain: linear-gradient(#b9c99a, #a6b885); box-shadow: 0 0 10px 2px #8fae5d; }
+.game .gems-stone.hint { --slab: url(/art/boards/slab-good.webp); --plain: linear-gradient(#b9c99a, #a6b885); --glow: 0 0 10px 2px #8fae5d; }
 
 @keyframes gems-fall { from { transform: translateY(-40%); opacity: 0.2; } }
 
@@ -122,6 +136,7 @@
     .gems-goal { padding: 4px 8px 5px; }
     .gems-ask { min-height: 2.2em; font-size: 14.5px; line-height: 1.1; }
     .gems-count { font-size: 13.5px; line-height: 17px; }
+    .game .gems-board .gems-stone { font-size: var(--stone-size, 12.5px); }
     .gems .lights { --lamp: 12px; }
 }
 @container game (max-height: 600px) {
@@ -137,7 +152,7 @@
 @container game (min-width: 560px) and (max-height: 480px) {
     .gems-board {
         --gap: 2px !important; /* whatever was measured when the board began: its stones follow the window */
-        --stone: min(74px, calc((var(--beside) + 2px) / var(--size) - 2px)) !important;
+        --stone: min(74px, calc((var(--beside) + 2px) / max(var(--wide), var(--high)) - 2px)) !important;
     }
     .gems-ask { min-height: 0; font-size: 17px; }
 }

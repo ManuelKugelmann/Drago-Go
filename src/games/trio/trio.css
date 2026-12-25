@@ -92,6 +92,7 @@
 }
 .game .trio-stone.chosen { background: url(/art/kit/pebble-pick.webp) center / 100% 100%, linear-gradient(#ffc23d, #ffc23d) center / 84% 84% no-repeat; transform: scale(1.06); }
 .game .trio-stone.lit { background: url(/art/kit/pebble-pick.webp) center / 100% 100%, linear-gradient(#ffc23d, #ffc23d) center / 84% 84% no-repeat; box-shadow: 0 0 12px 3px #ffd66b; transform: scale(1.05); }
+.game .trio-stone.game-point { z-index: 1; } /* its ring lies over the stones around it */
 .game .trio-stone.moving { z-index: 2; }
 .game .trio-stone.gone { transform: scale(0.2); opacity: 0; }
 .game .trio-stone.fresh { animation: trio-grow 0.35s ease-out; }

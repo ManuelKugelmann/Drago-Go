@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { boardRoom, FINGER, EDGE } from '../src/games/gems/room.js';
+import { placeOf, roomOf } from '../src/games/gems/arches.js';
 
 test('Drachensteine: on every phone from 320 px a stone is large enough for a finger, and the board stays on the screen', () => {
     for (const size of [5, 6]) {
@@ -37,5 +38,32 @@ test('Drachensteine: a low screen makes the board smaller instead of pushing it 
     for (const size of [5, 6]) for (let room = 200; room < 440; room++) {
         assert.ok(boardRoom(size, room + 1, 900).stone >= boardRoom(size, room, 900).stone);
         assert.ok(boardRoom(size, 440, room + 1).stone >= boardRoom(size, 440, room).stone);
+    }
+});
+
+// the outline of a slab as large as `part` of a cell, its round corners cut off, turned as it lies
+function corners({ x, y, tilt }, part) {
+    const turn = (tilt * Math.PI) / 180, half = part / 2;
+    return [[-0.92, -1], [0.92, -1], [1, -0.92], [1, 0.92], [0.92, 1], [-0.92, 1], [-1, 0.92], [-1, -0.92]].map(([a, b]) => [x + 0.5 + half * (a * Math.cos(turn) - b * Math.sin(turn)), y + 0.5 + half * (a * Math.sin(turn) + b * Math.cos(turn))]);
+}
+// two shapes without a common point: seen along one of their edges there is room between them
+function apart(one, other) {
+    return [one, other].some((shape) => shape.some(([x, y], at) => {
+        const [u, v] = shape[(at + 1) % shape.length], across = (points) => points.map(([p, q]) => p * (v - y) - q * (u - x)), a = across(one), b = across(other);
+        return Math.max(...a) <= Math.min(...b) || Math.max(...b) <= Math.min(...a);
+    }));
+}
+
+test('Drachensteine: the slabs lie in arches, none over another, and rows and columns are still to be followed', () => {
+    for (const size of [5, 6]) {
+        const places = Array.from({ length: size * size }, (_, cell) => placeOf(cell, size)), { wide, high } = roomOf(size);
+        assert.ok(places[0].y > places[Math.floor(size / 2)].y + 0.2, 'a row is bowed');
+        for (const [cell, place] of places.entries()) {
+            assert.ok(place.x >= 0 && place.x + 1 <= wide + 1e-9 && place.y >= -1e-9 && place.y + 1 <= high + 1e-9, `${cell} is in the board`);
+            assert.ok(Math.abs(place.tilt) < 16);
+            if ((cell + 1) % size) assert.ok(Math.abs(places[cell + 1].y - place.y) < 0.3 && Math.abs(places[cell + 1].x - place.x - 1) < 1e-9, 'the next one in the row lies beside it');
+            if (cell + size < places.length) assert.ok(Math.abs(places[cell + size].y - place.y - 1) < 1e-9 && Math.abs(places[cell + size].x - place.x) < 0.1, 'the next one in the column lies under it');
+            for (let other = cell + 1; other < places.length; other++) assert.ok(apart(corners(place, 0.94), corners(places[other], 0.94)), `${size}: ${cell} lies over ${other}`);
+        }
     }
 });
