@@ -63,7 +63,7 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | Drachenflug (race) | bar becomes lamps; "Platz" on a plank; the three answers one kind of thing | coder | done |
 | Funkenfluss (ember) | lamps from the kit; round power button like the other things | coder | done |
 | Schatzkarte (treasure) | dots are lamps; "Hier graben!" with `act` | map session | done |
-| Schneeball-Doppel (double) | the row of numbers and the arrows | coder | done |
+| Schneeball-Doppel (double) | the row of numbers and the arrows; the balls are snow in six lights instead of six sweets | coder, map session | done |
 | Steinschatz (dig) | depth, hint and the title of the finds on planks, the words about a find on parchment, buttons with `act` | map session | done |
 | Obstsalat (slice) | the rule on a plank or parchment, never cut (246 px); half moons become lamps | coder | done |
 | backdrops of ten games | nine by day, the den of Drachen-Paare in the light of its lamps | artist | done |

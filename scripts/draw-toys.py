@@ -8,6 +8,7 @@ import json
 import math
 from itertools import count
 from pathlib import Path
+import numpy as np
 from PIL import Image
 from cel import EDGE, body, edge, lumpy, mix, painted, painting, surface
 
@@ -90,7 +91,16 @@ def pebble(colour):
 
 PEBBLES = {'pebble': '#ecd2a4', 'pebble-pick': '#ffc23d', 'pebble-good': '#a9d67c'}
 TOYS = [ball, ride, race, ember]
-SNOW = ['#dcebf8', '#b9e8d2', '#d3c6f6', '#f7c1d8', '#fbcf9b', '#ffd35c']  # one colour for each doubling
+SNOW = '#dcebf8'
+# One light for each doubling, on the same snow: day, ice, glacier, dusk, first sun, evening sun.
+LIGHTS = [None, (.84, .94, 1), (.70, .87, .93), (.88, .84, .93), (1, .90, .78), (1, .86, .56)]
+
+def lit(picture, light):
+    if light is None: return picture
+    snow = np.asarray(picture).astype(np.float32) / 255; colour = snow[..., :3]; warm = light[0] > light[2]
+    if warm: colour = colour * .35 + colour.max(2, keepdims=True) * .65  # no blue shade under the sun
+    white = np.clip((colour.min(2, keepdims=True) - .8) / .2, 0, 1) * .3  # what shines stays nearly white
+    return Image.fromarray((np.dstack([colour * (np.array(light) * (1 - white) + white), snow[..., 3]]).clip(0, 1) * 255).round().astype(np.uint8))
 
 def finds():
     """The toy of the game Steinschatz: two of its own finds (public/art/dig/), the snail of stone before the crystals."""
@@ -112,5 +122,5 @@ if __name__ == '__main__':
     ground.crop(ground.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()).save(ART / 'embers.webp', quality=86, method=6)
     for name, picture in painted([(name, pebble(colour)) for name, colour in PEBBLES.items()], 144).items():
         picture.save(ART.parent / 'kit' / f'{name}.webp', quality=86, method=6)
-    for name, picture in painted([(f'snow-{step}', snowball(50, 50, 46, colour)) for step, colour in enumerate(SNOW)], 144).items():
-        picture.save(ART.parent / 'kit' / f'{name}.webp', quality=86, method=6)
+    ball = painted([('snow', snowball(50, 50, 46, SNOW))], 144)['snow']
+    for step, light in enumerate(LIGHTS): lit(ball, light).save(ART.parent / 'kit' / f'snow-{step}.webp', quality=86, method=6)

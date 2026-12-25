@@ -103,11 +103,11 @@
 .double-ball[data-len="3"] { font-size: 19px; }
 .double-ball[data-len="4"] { font-size: 16px; }
 .double-ball[data-len="5"] { font-size: 14px; letter-spacing: -0.6px; }
-.double-ball[data-tone="1"] { --snow: #c6efdc; --ball: url(/art/kit/snow-1.webp); }
-.double-ball[data-tone="2"] { --snow: #dcd3f7; --ball: url(/art/kit/snow-2.webp); }
-.double-ball[data-tone="3"] { --snow: #f7d0e2; --ball: url(/art/kit/snow-3.webp); }
-.double-ball[data-tone="4"] { --snow: #fbdab4; --ball: url(/art/kit/snow-4.webp); }
-.double-ball[data-tone="5"] { --snow: #ffd66b; --ball: url(/art/kit/snow-5.webp); }
+.double-ball[data-tone="1"] { --snow: #cde7f7; --ball: url(/art/kit/snow-1.webp); }
+.double-ball[data-tone="2"] { --snow: #b3d9ea; --ball: url(/art/kit/snow-2.webp); }
+.double-ball[data-tone="3"] { --snow: #d5d3ea; --ball: url(/art/kit/snow-3.webp); }
+.double-ball[data-tone="4"] { --snow: #f3e4ce; --ball: url(/art/kit/snow-4.webp); }
+.double-ball[data-tone="5"] { --snow: #f3dca5; --ball: url(/art/kit/snow-5.webp); }
 .double-ball.open::after { content: ''; position: absolute; inset: -3px; border: 3px solid var(--ring); border-radius: 50%; animation: double-open 0.9s ease-in-out infinite alternate; }
 .double-ball.new { animation: double-new 0.18s ease-out; }
 .double-ball.grown { animation: double-grown 0.22s ease-out; }
