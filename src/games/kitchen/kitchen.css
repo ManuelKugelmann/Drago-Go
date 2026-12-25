@@ -29,13 +29,8 @@
 }
 .kitchen-slate p { position: absolute; left: calc(3 * var(--u)); right: calc(3 * var(--u)); margin: 0; }
 .kitchen-slate .kitchen-meal { top: 5%; height: 20%; display: flex; align-items: center; gap: calc(2 * var(--u)); font-size: max(13px, calc(4.7 * var(--u))); color: #cfe0d2; }
-.kitchen-meal span { flex: 1; text-align: left; }
-.kitchen-meal i { position: relative; width: 16px; height: 16px; border: 2px solid #cfe0d2; border-radius: 5px; opacity: 0.55; }
-.kitchen-meal .now { opacity: 1; border-color: #ffd66b; }
-.kitchen-meal .done, .kitchen-meal .right { opacity: 1; }
-.kitchen-meal .right { background: #ffd66b; border-color: #ffd66b; }
-.kitchen-meal :is(.right, .done)::after { content: ''; position: absolute; left: 3px; top: -1px; width: 5px; height: 9px; border: solid currentcolor; border-width: 0 3px 3px 0; rotate: 42deg; color: #cfe0d2; }
-.kitchen-meal .right::after { color: #2a483f; }
+.kitchen-meal > span:first-child { flex: 1; text-align: left; }
+.kitchen-meal .lights { --lamp: 18px; }
 .kitchen-slate .kitchen-ask { top: 25%; height: 42%; align-content: center; font-size: calc(7.8 * var(--u)); font-weight: 700; line-height: 1.15; text-wrap: balance; }
 .kitchen-slate .kitchen-ask[data-long='1'] { font-size: calc(5.9 * var(--u)); }
 .kitchen-slate .kitchen-ask[data-long='2'] { font-size: calc(5.3 * var(--u)); }

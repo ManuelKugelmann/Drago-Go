@@ -141,7 +141,7 @@ button:disabled { opacity: 0.7; }
 .about > * { width: 100%; max-width: 720px; margin-left: auto; margin-right: auto; } /* lines that can be read in a wide window */
 .about header, .about footer { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .about header { margin-bottom: 8px; }
-.about h2 { margin: 0; font-size: 24px; color: #fff; text-shadow: var(--rim); }
+.about h2 { align-self: flex-start; margin-top: calc(-1 * max(14px, env(safe-area-inset-top))); --nails: clamp(17px, 6vw, 26px); font-size: clamp(14px, 5vw, 19px); }
 .about header .way-sign { flex: none; }
 .about-book { position: relative; flex: 1; min-height: 0; }
 .about-page { /* while one is turned, two lie on top of each other */
@@ -161,7 +161,7 @@ button:disabled { opacity: 0.7; }
 /* each link on its own line and tall enough for a thumb */
 .about a { display: block; padding: 13px 0; color: #1f6476; }
 .about-turn { width: 64px; min-height: 48px; padding: 0; font-size: 26px; line-height: 1; }
-.about-number { font-size: 14px; color: #fff; text-shadow: var(--rim); }
+.about-number { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0; color: var(--soft-ink); font-size: 12.5px; line-height: 14px; text-align: center; pointer-events: none; }
 
 
 /* A name on a wooden sign that hangs from the upper edge of the screen by two ropes: who plays, what a place is called. It has to begin at that edge. */

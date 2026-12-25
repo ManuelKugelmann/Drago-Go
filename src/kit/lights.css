@@ -5,9 +5,10 @@
     display: inline-flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 2px calc(var(--lamp) * 0.2);
+    gap: 2px var(--lamp);
     line-height: 0;
 }
+.lights span { display: inline-flex; flex-wrap: inherit; justify-content: inherit; gap: 2px calc(var(--lamp) * 0.2); }
 .lights i {
     position: relative;
     flex: none;

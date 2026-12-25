@@ -29,24 +29,24 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | --- | --- | --- | --- |
 | buttons, keys, parchment, lamps | - | map session | done |
 | goals, camp, hint and messages on the map | - | map session | done |
-| start screen | the line under the title lies loose on the sky | map session | open |
-| "Über das Spiel", questions before the map, names and classes | look through all pages with the new pieces | map session | open |
+| start screen | title and the line under it stay: they belong to the picture like the title on a book | map session | done |
+| "Über das Spiel", questions before the map, names and classes | look through all pages with the new pieces | map session | done |
 | home, caverns, wishes, keeper sheet | look through; empty and later states | map session | open |
-| garden, book | the book's sign hangs like the garden's; the row of lands at its lower edge is flatter than the rest | map session | open |
+| garden, book | the book's sign hangs like the garden's; the row of lands at its lower edge is flatter than the rest | map session | done |
 | meeting a dragon | stars in the bubble become lamps; "✕" | coder | open |
 | adventure: chooser, levels, ending | look through; words and buttons on the pieces above | coder (levels), map session (chooser) | open |
 | all games: frame | the yellow bubble of the first tip becomes the usual one; `.game-point` takes `var(--ring)` | coder | open |
 | Zahlenmauer (pyramid) | rule on a sheet | coder | open |
-| Was ist mehr? (compare) | iron dots become lamps | map session | open |
+| Was ist mehr? (compare) | iron dots become lamps | map session | done |
 | Verliebte Zahlen (lovers) | "Nicht gepasst" on a sheet | coder | open |
 | Wörter sortieren (articles) | dots become lamps; the word on a sheet instead of a key | coder | open |
 | Rechen-Trio (trio) | dots become lamps; the count beside them | coder | open |
 | Uhrenturm (clock) | time on a sheet, dots become lamps, "Fertig" with `act` | coder | open |
-| Drachensteine (gems) | goal and count on a sheet, dots become lamps | map session | open |
+| Drachensteine (gems) | goal and count on a sheet, dots become lamps | map session | done |
 | Drachen-Paare (pairs) | rule and count on a sheet | coder | open |
 | Zahlenweg (path) | goal and count on a sheet; dots and paws become lamps; "Von vorn" with `act` | coder | open |
 | Rechenhöhle (maze) | numbers over the gates on planks; the crystals that count become lamps | coder | open |
-| Drachenküche (kitchen) | ticks on the slate become lamps | map session | open |
+| Drachenküche (kitchen) | ticks on the slate become lamps | map session | done |
 | Zahlennester (nests) | rule on a sheet; both buttons with `act` | coder | open |
 | Buchstaben-Brücke (bridge) | the word being built on a sheet instead of loose letters | coder | open |
 | Satz-Baumeister (sentence) | dots become lamps | coder | open |
@@ -60,6 +60,10 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | Obstsalat (slice) | not looked at yet | coder | open |
 | backdrops of ten games | by day, finished as pictures; go in when the words of the games stand on sheets | artist | waits |
 | things, boards, kit stones | thin lines, calmer colours | artist | done |
-| dragons | darkest tones lifted to those of the things | techartist | on its way |
+| dragons | darkest tones lifted to those of the things | techartist | done |
 | hungry creatures and stone guardian of the adventure | another hand than the rest; needs a painting run | owner's yes | waits |
-| plants and houses on the map | tone beside the title picture | map session | open |
+| plants on the map | calmer greens | artist | on its way |
+| map: pin of the own place, dragons near the eye | the pin is glossy with a thick line and too large zoomed in; a near dragon is blurred | map session | open |
+| houses on the map | tone beside the title picture | map session | open |
+| plants and stones that exist in several copies (encounter, sprites, book, adventure, garden) | one tone, one file where possible | artist | open |
+| grounds of the adventure (sky, snow, cave) | smoother and more violet than all others | artist | open |

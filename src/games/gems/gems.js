@@ -6,6 +6,7 @@
 import './gems.css';
 import { again, fly, hop } from '../../motion.js';
 import { BOARDS, COLLECT, GOALS, NEEDED, TRIES, areNeighbours, goalMoves, goalsFor, hintFor, isCalm, isWon, newCells, reshuffled, swap } from './rules.js';
+import { lights } from '../../kit/lights.js';
 import { measureStones } from './fit.js';
 import { boardRoom } from './room.js';
 import { zoomOf } from '../zoom.js';
@@ -34,14 +35,13 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
     const screen = document.createElement('div');
     screen.className = 'gems';
     screen.innerHTML = `
-        <div class="gems-goal"><p class="gems-ask"></p><p class="gems-count"></p></div>
-        <div class="gems-dots" aria-hidden="true"></div>
-        <p class="gems-why" aria-live="polite"></p>
+        <div class="gems-goal sheet"><p class="gems-ask"></p><p class="gems-count"></p><p class="gems-why" aria-live="polite"></p></div>
         <div class="gems-board"></div>`;
     const $ = (selector) => screen.querySelector(selector);
     const grid = $('.gems-board'), why = $('.gems-why');
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const dots = Array.from({ length: BOARDS * GOALS }, () => $('.gems-dots').appendChild(document.createElement('span')));
+    const way = lights(BOARDS * GOALS, GOALS); // a string for each board
+    grid.before(way.node);
     // The stones are as large as the screen allows (room.js). The room is measured without the board: what the
     // lines above it leave of the stage.
     function fitBoard() {
@@ -74,7 +74,7 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
     const ASK = {
         words: (goal) => `Sammle ${COLLECT} ${goal}!`,
         numbers: (goal) => `Sammle ${COLLECT} Steine, die ${nameOf(goal)} ergeben!`,
-        sums: (goal) => `Lege Reihen, die ${goal} ergeben!`, // the rule under the dots says: three stones, together
+        sums: (goal) => `Lege Reihen, die ${goal} ergeben!`, // the rule under it says: three stones, together
     };
     // what belongs together on this board: stands above it all the time, in two rows on the smallest screen
     const RULE = {
@@ -129,7 +129,7 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
     }
 
     function nextGoal(wasReached) {
-        dots[index * GOALS + turn].className = wasReached ? 'right' : 'wrong';
+        way.set(index * GOALS + turn, wasReached ? 'lit' : 'low');
         if (wasReached) reached += 1;
         turn += 1;
         if (turn < GOALS) return startGoal(wasReached ? 'Geschafft! Jetzt sammeln wir etwas anderes.' : 'Fast! Jetzt sammeln wir etwas anderes.');
@@ -297,9 +297,9 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
     stage.append(screen);
     // the phone is turned: the whole game has a new size (the stage itself also changes with the board, so it is not watched)
     // The game's window outlives a round ("Nochmal"), and what watches it would keep the old round alive with it: the
-    // dots of this round are watched too, and when they are gone the watching ends.
+    // lamps of this round are watched too, and when they are gone the watching ends.
     const sizes = new ResizeObserver(() => (screen.isConnected ? fitBoard() : sizes.disconnect()));
     sizes.observe(stage.closest('.game') ?? stage);
-    sizes.observe($('.gems-dots'));
-    startBoard('Tausche zwei Steine, damit drei oder mehr in gerader Reihe liegen!'); // what belongs together stands under the dots all the time
+    sizes.observe(way.node);
+    startBoard('Tausche zwei Steine, damit drei oder mehr in gerader Reihe liegen!'); // what belongs together stands above the board all the time
 }

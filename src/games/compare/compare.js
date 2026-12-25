@@ -2,6 +2,7 @@
 // bowl sinks, both values are shown and a line says why, so a wrong tap still teaches; then the next pair comes.
 import './compare.css';
 import { artUrl } from '../../art.js';
+import { lights } from '../../kit/lights.js';
 import { pause, READ_MISSED } from '../../pause.js';
 import { PAIRS, NEEDED, newRound, isRight, isWon, reason } from './rules.js';
 
@@ -17,7 +18,7 @@ export function start(stage, { friend, grade, random, say, finish }) {
 
     const board = document.createElement('div');
     board.className = 'compare';
-    for (const [name, thing] of [['post', 'scales-post'], ['beam', 'scales-beam'], ['bowl', 'scales-bowl'], ['weight', 'scoop-weight-1']]) board.style.setProperty(`--${name}`, artUrl(`things/${thing}`));
+    for (const [name, thing] of [['post', 'scales-post'], ['beam', 'scales-beam'], ['bowl', 'scales-bowl']]) board.style.setProperty(`--${name}`, artUrl(`things/${thing}`));
     board.innerHTML = `
         <div class="compare-scene">
             <i class="compare-post"></i>
@@ -25,14 +26,15 @@ export function start(stage, { friend, grade, random, say, finish }) {
                 <button type="button" class="compare-term" data-side="left"></button>
                 <button type="button" class="compare-term" data-side="right"></button>
             </div>
-            <div class="compare-dots" aria-hidden="true"></div>
         </div>`;
     const beam = board.querySelector('.compare-beam');
     const term = (side) => board.querySelector(`[data-side="${side}"]`);
-    const dots = Array.from({ length: PAIRS }, () => board.querySelector('.compare-dots').appendChild(document.createElement('span')));
+    const way = lights(PAIRS);
+    board.querySelector('.compare-scene').append(way.node);
 
     function show() {
         delete beam.dataset.heavy;
+        way.now(current);
         for (const side of ['left', 'right']) {
             const element = term(side), { text } = pairs[current][side];
             element.classList.remove('larger', 'picked');
@@ -47,7 +49,7 @@ export function start(stage, { friend, grade, random, say, finish }) {
         const pair = pairs[current];
         const correct = isRight(pair, side);
         if (correct) right += 1;
-        dots[current].className = correct ? 'right' : 'wrong';
+        way.set(current, correct ? 'lit' : 'low');
         term(side).classList.add('picked');
         term(pair.larger).classList.add('larger');
         beam.dataset.heavy = pair.larger;

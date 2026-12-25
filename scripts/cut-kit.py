@@ -286,7 +286,7 @@ def paint_lamps():
     """The small paper lamps on a string that count something, side by side: dark, lit, and burnt low (done, but not right)."""
     wide, high = 60, 72
     sheet = Image.new('RGBA', (wide * 3, high), (0, 0, 0, 0))
-    for at, (paper, glow) in enumerate((((122, 104, 88), None), ((246, 196, 104), (255, 222, 140)), ((168, 164, 168), None))):
+    for at, (paper, glow) in enumerate((((166, 144, 116), None), ((246, 196, 104), (255, 222, 140)), ((206, 206, 214), None))):
         lamp = Canvas(wide, high, 65)
         body = oval(30, 39, 20, 21)
         lamp.solid(body, paper, 0.55, 0.05, 4)

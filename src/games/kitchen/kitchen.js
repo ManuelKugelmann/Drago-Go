@@ -10,6 +10,7 @@ import { READ_MISSED, READ_RIGHT, pause } from '../../pause.js';
 import { closed } from '../../storage/learned.js';
 import { pick } from '../../tasks/chance.js';
 import { TAPS, amount, inSmall } from './orders.js';
+import { lights } from '../../kit/lights.js';
 import { FULL, NEEDED, ORDERS, PER_MEAL, isWon, newRound, stir, worked } from './rules.js';
 import { scoopThing } from './scoops.js';
 
@@ -32,7 +33,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     root.className = 'kitchen';
     for (const [name, thing] of [['full', 'pot'], ['empty', 'pot-empty'], ['bowl', 'bowl'], ['spoon', 'spoon'], ['embers', 'embers']]) root.style.setProperty(`--${name}`, artUrl(`things/${thing}`));
     root.innerHTML = `
-        <div class="kitchen-slate"><p class="kitchen-meal"><span></span><i></i><i></i><i></i></p><p class="kitchen-ask"></p><p class="kitchen-in" aria-live="polite"></p></div>
+        <div class="kitchen-slate"><p class="kitchen-meal"><span></span></p><p class="kitchen-ask"></p><p class="kitchen-in" aria-live="polite"></p></div>
         <div class="kitchen-hearth"><div class="kitchen-dragon"></div><div class="kitchen-pot"><b></b></div></div>
         <div class="kitchen-table">
             <div class="kitchen-scoops"></div>
@@ -42,7 +43,8 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
             </div>
         </div>`;
     const $ = (selector) => root.querySelector(selector);
-    const scoops = $('.kitchen-scoops'), potView = $('.kitchen-pot'), ticks = [...root.querySelectorAll('.kitchen-meal i')];
+    const scoops = $('.kitchen-scoops'), potView = $('.kitchen-pot'), way = lights(PER_MEAL);
+    $('.kitchen-meal').append(way.node);
 
     const live = mountDragon($('.kitchen-dragon'), friend, { mood: 'curious', growth: friend.growth, ground: true, facing: 'right' });
     speaker?.(live); // what the bubble says, this dragon says
@@ -67,8 +69,8 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         potView.classList.remove('good');
         root.classList.remove('eats');
         $('.kitchen-meal span').textContent = meals[Math.floor(current / PER_MEAL)];
-        if (at === 0) ticks.forEach((tick) => { tick.className = ''; });
-        ticks[at].className = 'now';
+        if (at === 0) way.all(Array(PER_MEAL).fill(''));
+        way.now(at);
         const line = $('.kitchen-ask');
         line.innerHTML = '<span></span> <strong></strong> <em></em>';
         line.querySelector('span').textContent = `${food}:`;
@@ -123,7 +125,8 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
 
     /** An order is done: on to the next one, or the meal is eaten first. */
     function done(first, wait) {
-        ticks[current % PER_MEAL].className = first ? 'right' : 'done';
+        way.now(-1);
+        way.set(current % PER_MEAL, first ? 'lit' : 'low');
         pause(root, wait, () => {
             if ((current + 1) % PER_MEAL) return next();
             root.classList.add('eats');

@@ -59,11 +59,10 @@ export function openAbout() {
         sheet.setAttribute('aria-modal', 'true');
         sheet.setAttribute('aria-labelledby', 'about-title');
         sheet.innerHTML = `
-            <header><h2 id="about-title">Über das Spiel</h2><button type="button" class="about-close secondary">Zurück</button></header>
-            <div class="about-book"><div class="about-page"></div></div>
+            <header><h2 id="about-title" class="hanging-sign">Über das Spiel</h2><button type="button" class="about-close secondary">Zurück</button></header>
+            <div class="about-book"><div class="about-page"></div><p class="about-number" role="status"></p></div>
             <footer>
                 <button type="button" class="about-turn secondary" data-turn="back" aria-label="Eine Seite zurück">‹</button>
-                <span class="about-number" role="status"></span>
                 <button type="button" class="about-turn secondary" data-turn="on" aria-label="Nächste Seite">›</button>
             </footer>`;
         const $ = (selector) => sheet.querySelector(selector), page = $('.about-page');
