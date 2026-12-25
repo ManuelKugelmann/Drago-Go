@@ -12,6 +12,7 @@ import { TURNED, strollSpots } from './stroll.js';
 import { startEncounter } from '../encounter/encounter.js';
 import { sceneAt } from '../encounter/place.js';
 // Loaded with the map, not on demand: after an app update mid-game an on-demand chunk would be gone.
+import { topScreen } from '../back.js';
 import { openHome } from '../home/home.js';
 import { emit, on } from '../events.js';
 import { PLAIN_FROM, detail, lower } from '../fidelity.js';
@@ -29,7 +30,9 @@ import { flyBerry, middleOf } from '../base/feeding.js';
 import { arrive } from '../motion.js';
 import { loadThings } from '../base/painted.js';
 import { distanceMeters, offset, towards } from './geo.js';
+import { bedtimeHint } from '../care/evening.js';
 import { awayNow, cameBack } from '../care/exploring.js';
+import { EVENING } from '../data/evening.js';
 import { exploreLine } from '../data/explore.js';
 import { daytime, startLife } from './life.js';
 import { TEST_START, watchLocation } from './location.js';
@@ -69,7 +72,7 @@ const TURNED_M = 120;
 const MOVED_ON_M = 12;
 /** So long after the last look from high above the pictures for it are kept. */
 const KEEP_BACK_MS = 30000;
-const REFRESH_MS = 15000;
+const REFRESH_MS = 15000, BED_MS = 60_000;
 /** So long new dragons are put up in one go, and so soon the next ones come. */
 const AT_ONCE_MS = 6, NEXT_MS = 50;
 /** The drawn dragon, where none can be painted. */
@@ -767,6 +770,15 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         on('back:map', () => toast('Noch einmal zurück beendet das Spiel.'));
         window.addEventListener('offline', () => toast('Kein Internet: Die Karte wächst erst später weiter.'));
         setInterval(() => { slowDown(); refresh(); }, REFRESH_MS);
+        setInterval(thinkOfBed, BED_MS);
+        cover.gone.then(thinkOfBed);
+    }
+
+    /** In the evening the dragons at home get tired: the child is told once when it is soon time for bed, and once when it is late. */
+    async function thinkOfBed() {
+        if (document.hidden || topScreen() || !friends.length) return;
+        const how = await bedtimeHint(await load('grade', 1));
+        if (how) toast(EVENING.map[how], 7000);
     }
 
 

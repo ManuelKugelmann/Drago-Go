@@ -351,6 +351,21 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   Other than in the prototype: no points, no chains (new stones finish no sum), no colours for an easy mode (the hint does
   that), no pairs to 10 (that is "Verliebte Zahlen"); two sums at once are praised.
 
+- **Drachengeschichten** (`src/games/story/`, stories in `src/data/stories/`, listed in `src/data/stories.js`; owner, 25 Dec 2026: "Reading trainings ? Text
+  comprehension?"): an open book. A story has four pages of two to four sentences under a painting that is in the game already; the child reads a page, then it asks two
+  things that stand on it, eight a round, six of them right at the first choice. The answers are two to five strips of paper under the text (never more than three
+  lines of them), or the sentence itself is tapped in the text ("Welcher Satz sagt …?"). After every answer the sentence that proves it is marked with
+  a yellow pen, so a wrong one teaches, too. The text stays in sight: it is read again, not remembered. 26 stories, all written for the game: German in seven bands (1–2,
+  2–3, 3–5, 5–8, 8–11, 10–13; tales, factual texts, an essay), English from grade 3, Italian from grade 3 (asked in German up to grade 7).
+  Every page has three questions and asks two, and a story comes again only after the others (`fresh.js`).
+- **Reading aloud** (`src/voice/`; owner, 25 Dec 2026: "Speech to text to monitor reading. Grade fluidity and intonation with bonuses?"): "Ich lese vor" turns the microphone
+  on, the dragon listens, small bars move with the voice. No speech to text: on Android the browser sends the voice to a server for that. The device itself measures how loud
+  and how high the voice is, 50 times a second, and forgets the sound at once: from that come pace, pauses between sentences and melody (`reading.js`).
+  The dragon praises one thing that was fine and gives up to two extra stars; nothing is ever taken away, and "Gelesen" does without a microphone.
+- **Bedtime** (`src/care/bedtime.js`, `src/care/evening.js`, `src/data/evening.js`): the bedtime of the child's grade (19:30 in grade 1 to 22:30 in grade 13); a hatchling falls asleep
+  an hour and a quarter earlier, a grown dragon half an hour later. Three quarters of an hour before it is tired and wishes for a story (a book in its thought bubble); read to, it lies down.
+  Said once when it is soon and once when it is late, at home or on the map. Nothing is locked: a sleeping dragon that is called wakes up.
+
 ## Idea pool
 
 Picked by the owner from this pool (2026-11-16, chat export read on 2026-12-22): "Yes. Sudoku/kenken, alchemy &kitchen, treasure coordinates math

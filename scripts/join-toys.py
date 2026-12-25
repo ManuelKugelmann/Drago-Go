@@ -104,6 +104,17 @@ def sentence():
     return Toy().put('kit/sign', 40, 34, 72, turn=3, text='Ich bin', size=0.5, high=27).put('kit/sign', 60, 64, 50, turn=-3, text='ein', size=0.56, high=27).put('kit/sign', 50, 95, 90, text='Drache.', size=0.56, high=29)
 
 
+def story():
+    """The open book of the lectern, cut from its stone, before a lantern."""
+    whole = Image.open(ART / 'encounter/lectern.webp').convert('RGBA')
+    edge = [(24, 139), (31, 118), (84, 28), (120, 14), (200, 0), (237, 3), (258, 25), (285, 3), (385, 10), (414, 27), (487, 131), (485, 141), (292, 146), (270, 152), (246, 152), (226, 144), (30, 143)]
+    cut = Image.new('L', (whole.width * 4, whole.height * 4))
+    ImageDraw.Draw(cut).polygon([(x * 4, y * 4) for x, y in edge], fill=255)
+    whole.putalpha(Image.fromarray(np.minimum(np.asarray(cut.resize(whole.size, Image.LANCZOS)), np.asarray(whole.getchannel('A')))))
+    book = whole.crop((20, 0, 492, 156))
+    return Toy().put('things/lantern', 70, 66, 29, shade=0).lay(book.resize((98 * FINE, round(98 * FINE * book.height / book.width)), Image.LANCZOS), 50, 94, 0, 0.5)
+
+
 def trio():
     return Toy().put('kit/flint-1', 50, 48, 46, text='5', size=0.62, tone=ROSE).put('kit/flint-2', 25, 95, 46, text='2', size=0.62, tone=SKY).put('kit/flint-3', 75, 95, 46, text='3', size=0.62, tone=MOSS)
 
@@ -190,7 +201,7 @@ def double():
     return Toy().put('kit/snow-0', 37, 90, 66).put('kit/snow-0', 80, 93, 34, turn=40)
 
 
-TOYS = [pyramid, clock, compare, lovers, articles, sentence, trio, gems, pairs, path, maze, kitchen, nests, bridge, builder, treasure, double]
+TOYS = [pyramid, clock, compare, lovers, articles, sentence, story, trio, gems, pairs, path, maze, kitchen, nests, bridge, builder, treasure, double]
 
 if __name__ == '__main__':
     for toy in TOYS:

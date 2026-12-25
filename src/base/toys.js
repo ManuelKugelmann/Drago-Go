@@ -24,6 +24,8 @@ const TOYS = {
     bridge: `<path d="M-30 -6 q30 -34 60 0" fill="none" stroke="#7ec8e3" stroke-width="6" opacity="0.6"/><path d="M-32 -30 h64 v10 h-64 Z" fill="#c1894f" ${INK}/><path d="M-11 -30 v10 M11 -30 v10" ${INK}/><path d="M-28 -20 v16 M28 -20 v16" ${INK}/><rect x="-10" y="-52" width="20" height="20" rx="5" fill="#f6efdc" ${INK}/><path d="M-4 -36 l4 -12 l4 12 M-2 -41 h4" fill="none" stroke="#2a2118" stroke-width="2.5"/>`,
     // three word tiles in a row and a full stop
     sentence: `${block(-32, -40, 22, 18, '#f7efdc')}${block(-8, -26, 16, 18, '#dff2e6')}${block(10, -40, 18, 18, '#f7efdc')}<circle cx="30" cy="-8" r="4" fill="#3a2418"/><path d="M-32 -6 h56" fill="none" ${INK}/>`,
+    // an open book
+    story: `<path d="M0 -8 q-14 -12 -30 -4 v-34 q16 -8 30 4 q14 -12 30 -4 v34 q-16 -8 -30 4 Z" fill="#fff3d6" ${INK}/><path d="M0 -42 v34 M-24 -34 q9 -4 18 1 M-24 -25 q9 -4 18 1 M24 -34 q-9 -4 -18 1 M24 -25 q-9 -4 -18 1" fill="none" stroke="#3a2418" stroke-width="2" stroke-linecap="round"/>`,
     ride: `<path d="M-26 -4 v-48 h14 v48 M-26 -30 h14 M-26 -16 h14" fill="none" ${INK}/><path d="M-12 -52 q30 6 40 48 h-12 q-8 -28 -28 -34 Z" fill="#ff6f61" ${INK}/>`,
     // a way into the rock, with a light deep inside
     maze: `<path d="M-30 -2 v-28 q0 -32 30 -32 q30 0 30 32 v28 Z" fill="#8d93b0" ${INK}/><path d="M-16 -2 v-22 q0 -20 16 -20 q16 0 16 20 v22 Z" fill="#2b2440" ${INK}/><circle cx="0" cy="-18" r="7" fill="#ffd66b"/>`,

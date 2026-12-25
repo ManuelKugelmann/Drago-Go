@@ -1,0 +1,231 @@
+// Stories to read in grades 1 to 4 (all of them ours). A story: { id, from, to, place, title, pages }.
+//   place   the painting over the text: public/art/<place>.webp; at: which part of it, % from its top (46)
+//   a page  { say: its sentences, asks }
+//   an ask  [question, at, right, [wrong ones]] – `at`: the sentence the answer stands in, or several of them
+//           [question, at] – the child taps that sentence itself in the text
+// The grade bands follow LehrplanPLUS Bayern, Grundschule Deutsch, "Lesen – mit Texten und weiteren Medien umgehen": in 1/2 single pieces of
+// information are taken out of short texts, in 3/4 they are put together, and the child shows where something stands.
+export const GERMAN_PRIMARY = [
+    { id: 'mo-am-see', from: 1, to: 2, place: 'encounter-water', title: 'Mo am See', pages: [
+        { say: ['Mo ist ein Drache.', 'Er wohnt am See.', 'Der See ist blau.'], asks: [
+            ['Wo wohnt Mo?', 1, 'am See', ['im Wald', 'im Turm', 'im Garten', 'auf dem Dach']],
+            ['Was ist Mo?', 0, 'ein Drache', ['ein Hase', 'ein Fisch', 'ein Igel', 'ein Esel']],
+            ['Welcher Satz sagt, wie der See aussieht?', 2],
+        ] },
+        { say: ['Mo hat ein Boot.', 'Das Boot ist rot.', 'Mo malt eine Sonne auf das Boot.'], asks: [
+            ['Welche Farbe hat das Boot?', 1, 'rot', ['blau', 'gelb', 'grün', 'lila']],
+            ['Was malt Mo?', 2, 'eine Sonne', ['einen Fisch', 'ein Haus', 'einen Baum', 'ein Rad']],
+            ['Welcher Satz sagt, was Mo malt?', 2],
+        ] },
+        { say: ['Da ruft eine Ente.', 'Sie hat ihr Nest verloren.', 'Mo hilft ihr suchen.'], asks: [
+            ['Wer ruft?', 0, 'eine Ente', ['ein Frosch', 'ein Hund', 'eine Maus', 'ein Kind']],
+            ['Was hat die Ente verloren?', 1, 'ihr Nest', ['ihren Hut', 'ihr Boot', 'einen Ball', 'eine Feder']],
+            ['Was macht Mo?', 2, 'Er hilft.', ['Er schläft.', 'Er lacht.', 'Er fliegt weg.', 'Er isst.']],
+        ] },
+        { say: ['Das Nest liegt im Schilf.', 'Die Ente ist froh.', 'Sie schenkt Mo eine Feder.'], asks: [
+            ['Wo liegt das Nest?', 0, 'im Schilf', ['im Boot', 'im Sand', 'unter dem Stein', 'im Baum']],
+            ['Was bekommt Mo?', 2, 'eine Feder', ['ein Ei', 'einen Fisch', 'eine Blume', 'ein Blatt']],
+            ['Welcher Satz sagt, wie es der Ente geht?', 1],
+        ] },
+    ] },
+    { id: 'der-schnee', from: 1, to: 2, place: 'encounter-ice', title: 'Der erste Schnee', pages: [
+        { say: ['Es ist Winter.', 'Lia schaut aus der Höhle.', 'Alles ist weiß.'], asks: [
+            ['Welche Zeit im Jahr ist es?', 0, 'Winter', ['Sommer', 'Herbst', 'Frühling']],
+            ['Woraus schaut Lia?', 1, 'aus der Höhle', ['aus dem Haus', 'aus dem Auto', 'aus dem Nest', 'aus dem Zelt']],
+            ['Welcher Satz sagt, welche Farbe alles hat?', 2],
+        ] },
+        { say: ['Lia baut einen Drachen aus Schnee.', 'Als Nase nimmt sie eine Möhre.', 'Die Augen sind aus Nüssen.'], asks: [
+            ['Was baut Lia?', 0, 'einen Drachen', ['ein Haus', 'eine Burg', 'einen Turm', 'einen Bären']],
+            ['Woraus sind die Augen?', 2, 'aus Nüssen', ['aus Steinen', 'aus Kohle', 'aus Knöpfen', 'aus Eis']],
+            ['Was ist die Nase?', 1, 'eine Möhre', ['ein Ast', 'ein Apfel', 'eine Birne', 'ein Stein']],
+        ] },
+        { say: ['In der Nacht kommt ein Hase.', 'Er hat Hunger.', 'Am Morgen ist die Nase weg.'], asks: [
+            ['Wann kommt der Hase?', 0, 'in der Nacht', ['am Mittag', 'am Morgen', 'im Sommer', 'am Abend']],
+            ['Was ist am Morgen weg?', 2, 'die Nase', ['die Augen', 'der Schnee', 'der Hase', 'die Höhle']],
+            ['Wer hat wohl die Nase gegessen?', [0, 1], 'der Hase', ['Lia', 'der Schnee', 'ein Vogel', 'niemand']],
+        ] },
+        { say: ['Lia lacht.', 'Sie legt noch eine Möhre in den Schnee.', '„Die ist für dich, Hase!“'], asks: [
+            ['Was legt Lia hin?', 1, 'eine Möhre', ['eine Nuss', 'einen Ball', 'einen Hut', 'ein Blatt']],
+            ['Für wen ist sie?', 2, 'für den Hasen', ['für Lia', 'für den Bären', 'für das Kind', 'für die Maus']],
+            ['Welcher Satz sagt, dass Lia nicht böse ist?', 0],
+        ] },
+    ] },
+    { id: 'im-wald', from: 1, to: 2, place: 'encounter-forest', at: 90, title: 'Die Laterne im Wald', pages: [
+        { say: ['Im Wald ist es dunkel.', 'Nur eine Laterne ist hell.', 'Sie hängt an einem Ast.'], asks: [
+            ['Wie ist es im Wald?', 0, 'dunkel', ['laut', 'heiß', 'bunt', 'nass']],
+            ['Woran hängt die Laterne?', 2, 'an einem Ast', ['an der Wand', 'an einem Haus', 'am Mond', 'an einem Seil']],
+            ['Welcher Satz sagt, was hell ist?', 1],
+        ] },
+        { say: ['Tom, der Igel, geht nach Hause.', 'Er hört ein Rascheln.', 'Tom bleibt stehen.'], asks: [
+            ['Welches Tier ist Tom?', 0, 'ein Igel', ['ein Fuchs', 'ein Reh', 'ein Dachs', 'eine Eule']],
+            ['Was hört Tom?', 1, 'ein Rascheln', ['ein Lied', 'einen Ruf', 'eine Glocke', 'den Regen']],
+            ['Was macht Tom dann?', 2, 'Er bleibt stehen.', ['Er rennt weg.', 'Er singt.', 'Er schläft ein.', 'Er klettert hoch.']],
+        ] },
+        { say: ['Es ist nur ein kleiner Drache.', 'Er sucht seine Mütze.', 'Die Mütze ist grün.'], asks: [
+            ['Wer raschelt da?', 0, 'ein kleiner Drache', ['ein großer Bär', 'der Wind', 'eine Maus', 'ein Vogel']],
+            ['Was sucht er?', 1, 'seine Mütze', ['seinen Schuh', 'einen Weg', 'einen Pilz', 'die Laterne']],
+            ['Welcher Satz sagt, wie die Mütze aussieht?', 2],
+        ] },
+        { say: ['Tom nimmt die Laterne.', 'Zusammen suchen sie im Moos.', 'Da liegt die Mütze!', 'In der Mütze schläft eine Maus.'], asks: [
+            ['Was nimmt Tom mit?', 0, 'die Laterne', ['einen Korb', 'die Mütze', 'einen Stock', 'die Maus']],
+            ['Wer schläft in der Mütze?', 3, 'eine Maus', ['Tom', 'der Drache', 'ein Käfer', 'ein Vogel']],
+            ['Wo suchen sie?', 1, 'im Moos', ['im Wasser', 'im Haus', 'im Sand', 'auf dem Baum']],
+        ] },
+    ] },
+
+    { id: 'fahrrad', from: 2, to: 3, place: 'encounter-town', title: 'Das alte Fahrrad', pages: [
+        { say: ['Im Keller von Frau Berg steht ein altes Fahrrad.', 'Es ist voller Staub, und ein Reifen ist platt.', 'Drache Knox findet es trotzdem schön.', '„Darf ich es reparieren?“, fragt er.'], asks: [
+            ['Wo steht das Fahrrad?', 0, 'im Keller', ['im Garten', 'auf dem Dach', 'vor der Schule', 'im Wald']],
+            ['Was ist an dem Rad kaputt?', 1, 'ein Reifen', ['die Klingel', 'der Sattel', 'das Licht', 'die Kette']],
+            ['Welcher Satz zeigt, dass Knox das Rad mag?', 2],
+        ] },
+        { say: ['Frau Berg freut sich.', 'Sie holt Flickzeug, Öl und einen Lappen.', 'Zuerst putzt Knox den Rahmen.', 'Unter dem Staub ist das Rad knallgelb!'], asks: [
+            ['Was macht Knox zuerst?', 2, 'Er putzt den Rahmen.', ['Er flickt den Reifen.', 'Er ölt die Kette.', 'Er fährt los.', 'Er malt das Rad an.']],
+            ['Welche Farbe hat das Rad?', 3, 'gelb', ['grau', 'rot', 'blau', 'schwarz']],
+            ['Was holt Frau Berg nicht?', 1, 'eine Pumpe', ['Öl', 'Flickzeug', 'einen Lappen']],
+        ] },
+        { say: ['Dann klebt Knox einen Flicken auf den Reifen.', 'Aber wie kommt die Luft hinein?', 'Es gibt keine Pumpe.', 'Knox holt tief Luft und pustet. Pfffff!'], asks: [
+            ['Wie kommt Luft in den Reifen?', 3, 'Knox pustet.', ['mit der Pumpe', 'mit dem Wind', 'Frau Berg pustet.', 'gar nicht']],
+            ['Was fehlt ihnen?', 2, 'eine Pumpe', ['ein Flicken', 'Öl', 'ein Lappen', 'ein Reifen']],
+            ['Welcher Satz ist eine Frage?', 1],
+        ] },
+        { say: ['Am Abend fährt Frau Berg eine Runde um den Brunnen.', 'Sie lacht und klingelt.', '„So schnell war ich seit zwanzig Jahren nicht mehr!“, ruft sie.', 'Knox fliegt neben ihr her.'], asks: [
+            ['Wer fährt mit dem Rad?', 0, 'Frau Berg', ['Knox', 'ein Kind', 'niemand', 'beide zusammen']],
+            ['Worum herum fährt sie?', 0, 'um den Brunnen', ['um die Schule', 'um den See', 'um das Haus', 'um den Baum']],
+            ['Wie lange ist sie wohl nicht so schnell gefahren?', 2, 'zwanzig Jahre', ['zwei Jahre', 'zwölf Tage', 'einen Winter', 'zehn Jahre']],
+        ] },
+    ] },
+    { id: 'regentag', from: 2, to: 3, place: 'encounter-meadow', title: 'Ein Tag im Regen', pages: [
+        { say: ['Seit drei Tagen regnet es.', 'Die Wiese ist eine einzige Pfütze.', 'Die Schnecken finden das wunderbar.', 'Die Grille aber sitzt unter einem Blatt und schimpft.'], asks: [
+            ['Wie lange regnet es schon?', 0, 'drei Tage', ['einen Tag', 'zwei Tage', 'eine Woche', 'dreizehn Tage']],
+            ['Wer mag den Regen?', 2, 'die Schnecken', ['die Grille', 'niemand', 'die Pfütze', 'alle']],
+            ['Welcher Satz zeigt, wer schlechte Laune hat?', 3],
+        ] },
+        { say: ['„Meine Geige wird nass!“, jammert die Grille.', 'Da kommt Drache Bolle vorbei.', 'Er breitet seinen Flügel aus wie einen Schirm.', 'Nun sitzt die Grille im Trockenen.'], asks: [
+            ['Worüber jammert die Grille?', 0, 'über die nasse Geige', ['über den Hunger', 'über Bolle', 'über die Schnecken', 'über die Kälte']],
+            ['Was benutzt Bolle als Schirm?', 2, 'seinen Flügel', ['ein Blatt', 'seinen Schwanz', 'einen Pilz', 'einen Hut']],
+            ['Welcher Satz sagt, dass es der Grille jetzt besser geht?', 3],
+        ] },
+        { say: ['Zum Dank spielt die Grille ein Lied.', 'Es klingt wie Tropfen: plitsch, platsch, plitsch.', 'Ein Frosch quakt den Takt dazu.', 'Bald tanzt die ganze Wiese.'], asks: [
+            ['Warum spielt die Grille?', 0, 'Sie will danke sagen.', ['Sie will üben.', 'Ihr ist kalt.', 'Der Frosch will es.', 'Sie ist allein.']],
+            ['Wer macht den Takt?', 2, 'ein Frosch', ['Bolle', 'der Regen', 'die Schnecke', 'die Grille']],
+            ['Wie klingt das Lied?', 1, 'wie Tropfen', ['wie Donner', 'wie Wind', 'wie Glocken', 'wie Schritte']],
+        ] },
+        { say: ['Niemand merkt, dass der Regen aufhört.', 'Über dem Wald steht ein Regenbogen.', 'Die Grille schaut nach oben und ist fast traurig.', '„Morgen darf es gern wieder regnen“, sagt sie.'], asks: [
+            ['Was steht über dem Wald?', 1, 'ein Regenbogen', ['der Mond', 'eine Wolke', 'ein Stern', 'ein Drache']],
+            ['Was wünscht sich die Grille am Ende?', 3, 'neuen Regen', ['Sonne', 'eine neue Geige', 'einen Schirm', 'Schnee']],
+            ['Warum merkt wohl niemand, dass der Regen aufhört?', 0, 'Alle tanzen und hören Musik.', ['Alle schlafen.', 'Es ist zu dunkel.', 'Alle sind im Wald.', 'Es schneit.']],
+        ] },
+    ] },
+    { id: 'verlorene-zahl', from: 2, to: 3, place: 'encounter-mountain', title: 'Das Echo im Berg', pages: [
+        { say: ['Ida wohnt hoch oben in den Bergen.', 'Dort gibt es ein Echo.', 'Wenn Ida „Hallo“ ruft, ruft der Berg „Hallo“ zurück.', 'Das macht sie jeden Morgen.'], asks: [
+            ['Wo wohnt Ida?', 0, 'in den Bergen', ['am Meer', 'im Dorf', 'auf einer Insel', 'im Wald']],
+            ['Wie oft ruft Ida?', 3, 'jeden Morgen', ['jeden Abend', 'einmal im Jahr', 'nie', 'am Sonntag']],
+            ['Welcher Satz erklärt, was ein Echo macht?', 2],
+        ] },
+        { say: ['Eines Tages ruft Ida wieder „Hallo“.', 'Doch der Berg bleibt still.', 'Ida ruft lauter.', 'Da sagt eine leise Stimme: „Pst, ich habe Halsweh.“'], asks: [
+            ['Was ist an diesem Tag anders?', 1, 'Der Berg antwortet nicht.', ['Ida hat Halsweh.', 'Es ist Nacht.', 'Der Berg ist weg.', 'Ida ruft nicht.']],
+            ['Wer hat Halsweh?', 3, 'das Echo', ['Ida', 'der Drache', 'die Mutter', 'ein Vogel']],
+            ['In welchem Satz spricht das Echo?', 3],
+        ] },
+        { say: ['Ida kocht Tee aus Salbei und Honig.', 'Sie stellt den Becher an den Rand der Schlucht.', 'Am nächsten Tag ist der Becher leer.', 'Daneben liegt ein glatter weißer Stein.'], asks: [
+            ['Was ist im Tee?', 0, 'Salbei und Honig', ['Milch und Zucker', 'Minze und Eis', 'Beeren und Honig', 'Salbei und Salz']],
+            ['Was liegt neben dem Becher?', 3, 'ein Stein', ['ein Brief', 'eine Feder', 'eine Blume', 'ein Löffel']],
+            ['Woran merkt Ida, dass jemand getrunken hat?', 2, 'Der Becher ist leer.', ['Der Tee ist kalt.', 'Der Stein ist weg.', 'Sie hört es.', 'Der Becher ist kaputt.']],
+        ] },
+        { say: ['„Hallo!“, ruft Ida vorsichtig.', '„Hallo!“, ruft der Berg, klar wie eine Glocke.', 'Und dann ruft er noch etwas, das Ida gar nicht gerufen hat.', '„Danke!“'], asks: [
+            ['Wie klingt der Berg jetzt?', 1, 'wie eine Glocke', ['heiser', 'wie ein Bär', 'traurig', 'wie Donner']],
+            ['Was ist an dem „Danke“ besonders?', 2, 'Ida hat es nicht gerufen.', ['Es ist sehr leise.', 'Es kommt aus dem Tal.', 'Es ist falsch.', 'Ida ruft es zweimal.']],
+            ['Wofür bedankt sich der Berg wohl?', 3, 'für den Tee', ['für den Stein', 'für das Lied', 'für die Glocke', 'für den Besuch der Vögel']],
+        ] },
+    ] },
+
+    { id: 'nachtmarkt', from: 3, to: 5, place: 'start-night', at: 48, title: 'Der Nachtmarkt', pages: [
+        { say: ['Einmal im Jahr, in der kürzesten Nacht, öffnet auf dem Marktplatz ein besonderer Markt.', 'Hier bezahlt niemand mit Geld.', 'Wer etwas haben möchte, erzählt dafür eine Geschichte, die noch keiner kennt.', 'Nele war fest entschlossen, sich in diesem Jahr einen Kompass zu holen.'], asks: [
+            ['Womit bezahlt man auf dem Nachtmarkt?', [1, 2], 'mit einer Geschichte', ['mit Münzen', 'mit einem Lied', 'mit einem Kompass', 'mit Beeren']],
+            ['In welche Jahreszeit fällt der Markt?', 0, 'in den Sommer', ['in den Winter', 'in den Herbst', 'in den Frühling']],
+            ['Welcher Satz sagt, was Nele sich wünscht?', 3],
+        ] },
+        { say: ['Der Kompass lag bei einem Drachen mit silbernem Bart.', 'Seine Nadel zeigte nicht nach Norden, sondern immer dorthin, wo jemand Hilfe brauchte.', 'Nele holte Luft und erzählte von dem Tag, an dem sie ihren Hund gefunden hatte.', '„Eine schöne Geschichte“, sagte der Drache, „aber die hast du gestern schon dem Bäcker erzählt.“'], asks: [
+            ['Wohin zeigt die Nadel des Kompasses?', 1, 'zu jemandem, der Hilfe braucht', ['nach Norden', 'nach Hause', 'zum Markt', 'zu einem Schatz']],
+            ['Warum bekommt Nele den Kompass nicht?', 3, 'Die Geschichte ist nicht neu.', ['Die Geschichte ist zu kurz.', 'Sie hat kein Geld.', 'Der Kompass ist verkauft.', 'Sie hat gelogen.']],
+            ['Welcher Satz beschreibt, wie der Verkäufer aussieht?', 0],
+        ] },
+        { say: ['Enttäuscht setzte sich Nele auf die Stufen am Brunnen.', 'Neben ihr saß ein kleiner Junge, der leise weinte.', 'Er hatte in dem Gedränge seine Schwester verloren.', 'Nele nahm ihn an die Hand, und gemeinsam gingen sie von Stand zu Stand, bis sie das Mädchen beim Laternenmacher fanden.'], asks: [
+            ['Warum weint der Junge?', 2, 'Er findet seine Schwester nicht.', ['Er ist müde.', 'Er hat sich wehgetan.', 'Er wollte den Kompass.', 'Er hat Hunger.']],
+            ['Wo war die Schwester?', 3, 'beim Laternenmacher', ['am Brunnen', 'beim Bäcker', 'zu Hause', 'beim Drachen']],
+            ['Wie fühlte sich Nele am Anfang der Seite?', 0, 'enttäuscht', ['stolz', 'wütend', 'gelangweilt', 'fröhlich']],
+        ] },
+        { say: ['Es wurde schon hell, als Nele noch einmal am Stand des Drachen vorbeikam.', '„Jetzt hast du eine Geschichte, die noch keiner kennt“, brummte er.', 'Nele begann zu erzählen, und der Drache hörte bis zum letzten Wort zu.', 'Als sie nach Hause ging, zitterte in ihrer Tasche eine kleine Nadel.'], asks: [
+            ['Welche Geschichte erzählt Nele wohl?', 1, 'wie sie dem Jungen geholfen hat', ['wie sie ihren Hund fand', 'wie der Markt entstand', 'ein Märchen vom Drachen', 'gar keine']],
+            ['Was hat Nele am Ende in der Tasche?', 3, 'den Kompass', ['eine Laterne', 'eine Nähnadel', 'eine Münze', 'einen Brief']],
+            ['Woran erkennt man, dass der Markt bald endet?', 0, 'Es wird hell.', ['Der Drache geht.', 'Es regnet.', 'Die Glocke läutet.', 'Nele ist müde.']],
+        ] },
+    ] },
+    { id: 'biene', from: 3, to: 5, place: 'encounter-meadow', title: 'Warum tanzt die Biene?', pages: [
+        { say: ['Eine Honigbiene hat eine Wiese voller Blüten entdeckt.', 'Allein kann sie den ganzen Nektar nicht holen.', 'Also fliegt sie zurück in den Stock und sagt den anderen Bescheid.', 'Aber wie macht sie das, wenn sie nicht sprechen kann?'], asks: [
+            ['Warum fliegt die Biene zurück?', 2, 'Sie will den anderen Bescheid sagen.', ['Sie ist müde.', 'Es wird Nacht.', 'Sie hat Angst.', 'Sie sucht die Königin.']],
+            ['Was hat die Biene entdeckt?', 0, 'eine Wiese voller Blüten', ['einen neuen Stock', 'einen Bären', 'einen Bach', 'fremde Bienen']],
+            ['Welcher Satz sagt, warum sie Hilfe braucht?', 1],
+        ] },
+        { say: ['Sie tanzt!', 'Auf der dunklen Wabe läuft sie ein Stück geradeaus und wackelt dabei mit dem Hinterleib.', 'Dann kehrt sie im Bogen zurück und beginnt von vorn, einmal links herum, einmal rechts herum.', 'So entsteht eine Figur, die aussieht wie eine Acht.'], asks: [
+            ['Wie sieht die Figur des Tanzes aus?', 3, 'wie eine Acht', ['wie ein Kreis', 'wie ein Stern', 'wie ein Dreieck', 'wie eine Schlange']],
+            ['Wann wackelt die Biene?', 1, 'wenn sie geradeaus läuft', ['wenn sie umkehrt', 'wenn sie fliegt', 'die ganze Zeit', 'nur am Ende']],
+            ['Wo tanzt sie?', 1, 'auf der Wabe', ['auf der Blüte', 'in der Luft', 'vor dem Stock', 'auf einem Blatt']],
+        ] },
+        { say: ['Die Richtung des geraden Stücks verrät, wohin die anderen fliegen müssen.', 'Läuft die Biene senkrecht nach oben, liegt die Wiese genau in Richtung der Sonne.', 'Je länger sie wackelt, desto weiter ist der Weg.', 'Eine Sekunde Wackeln bedeutet ungefähr einen Kilometer.'], asks: [
+            ['Was verrät die Länge des Wackelns?', 2, 'wie weit der Weg ist', ['wie süß der Nektar ist', 'wie viele Blüten es gibt', 'wie das Wetter wird', 'wer mitfliegen soll']],
+            ['Die Biene wackelt zwei Sekunden. Wie weit ist es ungefähr?', 3, 'zwei Kilometer', ['zwei Meter', 'ein halber Kilometer', 'zwanzig Kilometer', 'einen Kilometer']],
+            ['Welcher Satz erklärt, was „senkrecht nach oben“ bedeutet?', 1],
+        ] },
+        { say: ['Der Forscher Karl von Frisch hat diese Sprache entschlüsselt.', 'Er malte Bienen winzige Farbpunkte auf den Rücken, um sie wiederzuerkennen.', 'Im Jahr 1973 bekam er dafür den Nobelpreis.', 'Seine Bienen haben davon nichts gemerkt: Sie tanzten einfach weiter.'], asks: [
+            ['Wozu waren die Farbpunkte gut?', 1, 'um die Bienen wiederzuerkennen', ['um sie zu schmücken', 'um sie zu schützen', 'um sie zu zählen', 'um Blüten nachzumachen']],
+            ['Was bekam Karl von Frisch 1973?', 2, 'den Nobelpreis', ['einen Bienenstock', 'eine Wiese', 'einen Farbkasten', 'einen Stich']],
+            ['Welcher Satz ist ein kleiner Scherz?', 3],
+        ] },
+    ] },
+    { id: 'leuchtturm', from: 3, to: 5, place: 'base/view-sea', title: 'Post für den Leuchtturm', pages: [
+        { say: ['Auf einer winzigen Insel stand ein Leuchtturm, und darin wohnte der alte Drache Hinnerk.', 'Nacht für Nacht zündete er das Licht an, damit kein Schiff auf die Felsen fuhr.', 'Besuch bekam er nie.', 'Nur einmal in der Woche warf das Postboot einen Sack voll Zeitungen ab.'], asks: [
+            ['Wozu ist das Licht da?', 1, 'Es warnt die Schiffe.', ['Es wärmt Hinnerk.', 'Es lockt Fische an.', 'Hinnerk liest dabei.', 'Es ruft das Postboot.']],
+            ['Wie oft kommt das Postboot?', 3, 'einmal in der Woche', ['jeden Tag', 'einmal im Monat', 'nie', 'jede Nacht']],
+            ['Welcher Satz zeigt, dass Hinnerk wohl einsam ist?', 2],
+        ] },
+        { say: ['Eines Morgens lag zwischen den Zeitungen ein Brief.', '„Lieber Leuchtturm“, stand darin in krakeliger Schrift, „ich sehe dich jeden Abend von meinem Fenster aus.', 'Blinkst du nur, oder zwinkerst du mir zu?“', 'Unterschrieben war er mit „Juna, 8 Jahre“.'], asks: [
+            ['An wen ist der Brief gerichtet?', 1, 'an den Leuchtturm', ['an Hinnerk', 'an das Postboot', 'an Juna', 'an die Zeitung']],
+            ['Woher kennt Juna den Turm?', 1, 'Sie sieht ihn vom Fenster aus.', ['Sie war schon dort.', 'Sie las von ihm in der Zeitung.', 'Hinnerk schrieb ihr.', 'Sie fährt daran vorbei.']],
+            ['Wer hat den Brief geschrieben?', 3, 'ein Kind', ['ein Kapitän', 'der Postbote', 'ein Drache', 'Hinnerk selbst']],
+        ] },
+        { say: ['Hinnerk las den Brief siebenmal.', 'Am Abend stieg er die zweihundert Stufen hinauf und legte die Klaue an den Hebel.', 'Lang, kurz, kurz, lang: So hatte das Licht noch nie geblinkt.', 'Dann wartete er und starrte auf die ferne Küste.'], asks: [
+            ['Warum liest er den Brief wohl siebenmal?', 0, 'Er freut sich sehr.', ['Er kann ihn nicht lesen.', 'Ihm ist kalt.', 'Der Brief ist sehr lang.', 'Er sucht einen Fehler.']],
+            ['Was ist an diesem Abend anders?', 2, 'Das Licht blinkt anders.', ['Das Licht bleibt aus.', 'Ein Schiff kommt.', 'Hinnerk schläft.', 'Es stürmt.']],
+            ['Worauf wartet Hinnerk?', 3, 'auf eine Antwort von der Küste', ['auf das Postboot', 'auf den Morgen', 'auf ein Schiff', 'auf den Regen']],
+        ] },
+        { say: ['Weit drüben, zwischen all den gelben Fenstern, ging eines aus.', 'Und an. Und aus. Und wieder an.', 'Hinnerk lachte so laut, dass drei Möwen vom Geländer fielen.', 'Seit jener Nacht hat der Leuchtturm auf der Karte einen eigenen Vermerk: „Zwinkert gelegentlich.“'], asks: [
+            ['Wer lässt das Fenster an- und ausgehen?', [0, 1], 'Juna', ['Hinnerk', 'die Möwen', 'der Kapitän', 'der Wind']],
+            ['Wovon fallen die Möwen vom Geländer?', 2, 'vom lauten Lachen', ['vom Sturm', 'vom hellen Licht', 'vor Müdigkeit', 'vom Postboot']],
+            ['Was bedeutet „gelegentlich“?', 3, 'manchmal', ['immer', 'niemals', 'jede Nacht', 'sehr schnell']],
+        ] },
+    ] },
+    { id: 'igel-winter', from: 3, to: 5, place: 'encounter-forest', title: 'Der lange Schlaf', pages: [
+        { say: ['Wenn die Tage kürzer werden, hat der Igel viel zu tun.', 'Er frisst Käfer, Würmer und Schnecken, bis er rund wie eine Kugel ist.', 'Dieses Fett ist sein Vorrat für den Winter.', 'Ein Igel, der im Herbst zu leicht ist, übersteht die kalte Zeit nicht ohne Hilfe.'], asks: [
+            ['Warum frisst der Igel im Herbst so viel?', 2, 'Das Fett ist sein Vorrat.', ['Ihm ist langweilig.', 'Er will schneller laufen.', 'Er füttert seine Jungen.', 'Es gibt im Winter mehr Feinde.']],
+            ['Was frisst der Igel nicht?', 1, 'Nüsse', ['Käfer', 'Würmer', 'Schnecken']],
+            ['Welcher Satz sagt, wann ein Igel in Not ist?', 3],
+        ] },
+        { say: ['Als Nest sucht er sich einen Haufen aus Laub und Zweigen.', 'Dort rollt er sich ein und fällt in den Winterschlaf.', 'Sein Körper kühlt ab, von 35 Grad auf ungefähr fünf.', 'Das Herz schlägt nur noch achtmal in der Minute statt fast zweihundertmal.'], asks: [
+            ['Wie warm ist der Körper im Winterschlaf ungefähr?', 2, '5 Grad', ['35 Grad', '15 Grad', '0 Grad', '20 Grad']],
+            ['Wie oft schlägt das Herz im Schlaf in einer Minute?', 3, 'achtmal', ['fünfmal', 'zweihundertmal', 'achtzigmal', 'gar nicht']],
+            ['Woraus ist das Nest?', 0, 'aus Laub und Zweigen', ['aus Erde und Moos', 'aus Federn', 'aus Stroh und Steinen', 'aus Schnee']],
+        ] },
+        { say: ['So braucht der Igel kaum Energie.', 'Trotzdem wacht er ab und zu auf, denn wird es im Nest zu kalt, muss sein Körper heizen.', 'Jedes Aufwachen kostet ihn viel Fett.', 'Deshalb soll man schlafende Igel niemals stören.'], asks: [
+            ['Warum soll man Igel im Winter nicht wecken?', 2, 'Aufwachen kostet sie viel Fett.', ['Sie stechen dann.', 'Sie werden böse.', 'Sie finden das Nest nicht mehr.', 'Sie fressen alles auf.']],
+            ['Wann muss der Körper heizen?', 1, 'wenn es im Nest zu kalt wird', ['wenn die Sonne scheint', 'wenn der Igel frisst', 'jede Nacht', 'im Herbst']],
+            ['Welcher Satz gibt einen Rat?', 3],
+        ] },
+        { say: ['Im April wird es wärmer, und der Igel erwacht.', 'Er hat ungefähr ein Drittel seines Gewichts verloren.', 'Hungrig macht er sich auf die Suche nach den ersten Käfern.', 'Wer ihm helfen will, lässt im Garten einen Laubhaufen liegen, und zwar das ganze Jahr.'], asks: [
+            ['Wann wacht der Igel auf?', 0, 'im April', ['im Januar', 'im Juni', 'im Oktober', 'im Februar']],
+            ['Ein Igel wog 900 Gramm. Wie viel hat er ungefähr verloren?', 1, '300 Gramm', ['90 Gramm', '600 Gramm', '900 Gramm', '30 Gramm']],
+            ['Womit hilft man dem Igel?', 3, 'mit einem Laubhaufen', ['mit Milch', 'mit einer Decke', 'mit Nüssen', 'mit einer Lampe']],
+        ] },
+    ] },
+];

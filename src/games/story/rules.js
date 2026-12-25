@@ -1,0 +1,44 @@
+// "Drachengeschichten", pure rules: a story is read page by page, and every page asks for something that stands in it. Chance comes in through `random`.
+import { STORIES } from '../../data/stories.js';
+import { shuffled } from '../../tasks/chance.js';
+import { createFresh } from '../fresh.js';
+import { howMany } from '../how-many.js';
+
+export const EACH = 2; // questions a page asks, of the three and more it has
+export const NEEDED = 6; // of eight answered right at the first choice
+
+/** The stories for a grade; where a subject has none for it, those of the nearest grade. */
+export function storiesFor(subject, grade) {
+    const all = STORIES[subject] ?? STORIES.german, number = Math.min(13, Math.max(1, Math.round(Number(grade)) || 1));
+    const off = (story) => Math.max(0, story.from - number, number - story.to), least = Math.min(...all.map(off));
+    return all.filter((story) => off(story) === least);
+}
+
+const SHORT = 14, ROWS = 3; // letters of an answer that shares its line with another; lines the page has for answers
+const rows = (answers) => { const short = answers.filter((answer) => answer.length <= SHORT).length; return answers.length - short + Math.ceil(short / 2); };
+
+/** `at` of a row as a list of sentence numbers. */
+const places = (at) => (Array.isArray(at) ? at : [at]);
+
+/** An ask of the data -> { ask, proof: [sentence], answers, right } or, where the sentence itself is tapped, { ask, proof, tap: true }. */
+function question(random, [ask, at, right, wrong], many) {
+    if (right === undefined) return { ask, proof: places(at), tap: true };
+    const answers = [right, ...shuffled(random, wrong).slice(0, many - 1)];
+    while (answers.length > 2 && rows(answers) > ROWS) answers.pop();
+    return { ask, proof: places(at), right, answers: shuffled(random, answers) };
+}
+
+/** -> { id, title, place, at, subject, pages: [{ say, asks }] }: another story than the last times, on every page other questions than the last time it was read. */
+export function newRound({ subject, grade, random, fresh = createFresh() }) {
+    const story = fresh.one(random, storiesFor(subject, grade), (one) => one.id), many = howMany(random, story.pages.length * EACH);
+    const pages = story.pages.map((page, number) => {
+        const rows = fresh.take(random, page.asks, EACH, (row) => `${story.id}:${row[0]}`);
+        rows.sort((a, b) => places(a[1])[0] - places(b[1])[0]); // asked in the order it is told
+        return { say: page.say, asks: rows.map((row, k) => question(random, row, many[number * EACH + k])) };
+    });
+    return { id: story.id, title: story.title, place: story.place, at: story.at ?? 46, subject: STORIES[subject] ? subject : 'german', pages };
+}
+
+/** answer: the words of an answer, or the number of the tapped sentence. */
+export const isRight = (question, answer) => (question.tap ? question.proof.includes(answer) : answer === question.right);
+export const isWon = (right) => right >= NEEDED;

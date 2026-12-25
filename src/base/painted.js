@@ -5,7 +5,7 @@ import { artPath } from '../art.js';
 
 const WAIT = 1500; // ms the home waits for the pictures; later ones show the next time a thing is drawn
 // scripts/draw-toys.py; a game that is not here yet shows its drawn toy (toys.js)
-const TOYS = ['pyramid', 'compare', 'lovers', 'articles', 'trio', 'clock', 'gems', 'pairs', 'path', 'maze', 'kitchen', 'nests', 'bridge', 'sentence', 'builder', 'ride', 'race', 'ember', 'treasure', 'double', 'dig', 'slice', 'ball'];
+const TOYS = ['pyramid', 'compare', 'lovers', 'articles', 'trio', 'clock', 'gems', 'pairs', 'path', 'maze', 'kitchen', 'nests', 'bridge', 'sentence', 'story', 'builder', 'ride', 'race', 'ember', 'treasure', 'double', 'dig', 'slice', 'ball'];
 const FILES = {
     ...Object.fromEntries(['basket', 'basket-front', 'pot', 'embers', 'lectern', 'lantern', 'starlamp', 'slate', 'book-red', 'book-blue', 'book-yellow', 'bowl', 'berry', 'map',
         'goals', 'plank', 'nest', 'kite', 'tunnel', ...[1, 2, 3, 4, 5].map((n) => `crystal-${n}`), ...TOYS.map((id) => `toy-${id}`)].map((id) => [id, `things/${id}`])),
@@ -55,6 +55,7 @@ const PAINTED = {
     starlamp: { needs: ['starlamp'], svg: () => STAR_LIGHT + put('starlamp', 36) },
     task: { needs: ['slate'], svg: () => put('slate', 24, 0, -1) },
     berry: { needs: ['berry'], svg: () => put('berry', 24) },
+    tale: { needs: ['toy-story'], svg: () => put('toy-story', 30, 0, -1) },
     tunnel: { needs: ['tunnel'], svg: () => put('tunnel', 120) },
     crystals: {
         needs: ['plank', 'crystal-1', 'crystal-2', 'crystal-3', 'crystal-4', 'crystal-5'],

@@ -24,6 +24,7 @@ export const GAMES = [
     { id: 'nests', art: 'ground-moss', name: 'Zahlennester', parts: 'Zahlen|nester', subjects: ['math'], fromGrade: 1, load: () => import('./nests/nests.js') },
     { id: 'bridge', art: 'game-bridge', sky: true, name: 'Buchstaben-Brücke', parts: 'Buch|staben-Brücke', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./bridge/bridge.js') },
     { id: 'sentence', art: 'game-sentence', sky: true, name: 'Satz-Baumeister', parts: 'Satz-Bau|meister', subjects: ['german', 'english', 'italian'], fromGrade: 2, fromGradeFor: { english: 5, italian: 6 }, load: () => import('./sentence/sentence.js') },
+    { id: 'story', art: 'ground-page', name: 'Drachengeschichten', parts: 'Drachen|geschich|ten', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./story/story.js') },
     { id: 'builder', art: 'game-bridge', name: 'Brückenbauer', parts: 'Brücken|bauer', subjects: ['math', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./builder/builder.js') },
     { id: 'ride', art: 'game-ride', sky: true, name: 'Reihen-Rutsch', subjects: ['math'], fromGrade: 2, load: () => import('./ride/ride.js') },
     { id: 'race', art: 'game-ride', name: 'Drachenflug', parts: 'Drachen|flug', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./race/race.js') },
@@ -51,7 +52,7 @@ export function gamesFor(friend, grade) {
     return own.length > 0 ? own : fits('math');
 }
 
-// Opens the game full-screen over everything else. Resolves with { won } when it closes, or with
+// Opens the game full-screen over everything else. Resolves with { won, ended (played to its end, not left) } when it closes, or with
 // { won: false, missing: true } when the game could not be loaded.
 // Winning is reported, not stored: the caller decides what a won round is worth.
 export async function playGame(id, { friend, grade }) {

@@ -6,7 +6,7 @@ export const ROOM_FOR_MOOD = { hungry: 'pantry', sick: 'nest', curious: 'nook' }
 /** What a dragon that needs nothing is up to in a cavern, by its view, and the games it thinks of there. */
 export const PASTIMES = {
     pantry: { says: 'Hier riecht es so gut! Wollen wir kochen?', games: ['kitchen', 'slice'] },
-    nook: { says: 'Ich blättere in den Büchern. Liest du mit?', games: ['bridge', 'sentence', 'articles', 'pairs'] },
+    nook: { says: 'Ich blättere in den Büchern. Liest du mit?', games: ['story', 'bridge', 'sentence', 'articles', 'pairs'] },
     play: { says: 'Hier ist Platz zum Toben! Spielst du mit?', games: ['ride', 'race', 'double', 'treasure'] },
     nests: { says: 'Hier ist es weich und still. Schön, dass du da bist!', games: ['nests', 'pairs'] },
 };

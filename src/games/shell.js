@@ -144,7 +144,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             $('.game-cheer').replaceChildren();
         }
 
-        function close(won) {
+        function close(won, ended = false) { // ended: the round was played to its end
             keepShown();
             hand.stop();
             stopGrowing();
@@ -154,7 +154,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             company(false);
             calmDown();
             frame.remove();
-            done({ won });
+            done({ won, ended });
         }
 
         function finish(won, text) {
@@ -180,7 +180,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             if (starsIn) setTimeout(() => cheering?.action('happy'), starsIn);
             arrive([...end.querySelectorAll('button:not([hidden])')], 1, { after: Math.min(starsIn, END_WAIT_MS) });
             $('.game-close').hidden = true;
-            $('.game-done').onclick = () => close(won);
+            $('.game-done').onclick = () => close(won, true);
         }
 
         function round() {
