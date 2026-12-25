@@ -41,6 +41,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - what the wagon carries, `public/art/things/supply-*.webp`: `scripts/join-supplies.py`, by code; sack, apples and the colours of the hay from our own paintings listed here
 - hill with the river bed and wooden sluice of Funkenfluss, `public/art/ember/`: `scripts/build-river-hill.py`, out of our own title image, painted layers of the ground, rocks and grass listed here
 - the wide meadow, `public/art/deep/meadow-wide*`, carried on to both sides: `scripts/carry_on.py`, out of that painting itself and our own tree, bush and grass pictures
+- the wide pond, ice cave, town, forest and desert, `public/art/deep/{water,ice,town,forest,desert}-wide*`, carried on to both sides: `scripts/carry_by_seam.py`, out of those paintings themselves
 - the barley field of the meetings, `public/art/deep/field*`, `public/art/encounter-field.webp`, and `barley.webp`, `barley-low.webp`, `poppies.webp` in `public/art/encounter/`: `scripts/build-field.py`; barley, track and flowers by code, sky, hills and trees from our own painted meadow and tree pictures listed here
 - meadow with the forking way and wooden signs of Wörter sortieren, `public/art/sort/`: `scripts/build-fork.py`, out of our own painted meadow and grass listed here
 - gorge with lake, rocks and boards of Buchstaben-Brücke, `public/art/bridge/`: `scripts/build-gorge.py`, out of our own painted gorge and mountains listed here; the water is drawn by code
@@ -62,7 +63,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - a thing out of each land for the ways of the dragon book, `public/art/book/`: `scripts/cut-book-things.py`, cut from the generated things of the map, the meetings and the adventure places
 - heaped clouds in the sky of the map, `public/art/map/clouds.webp`: painted with FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer, cut with `scripts/cut-heaped-clouds.py`
 - floor on the castles of the map, `public/art/map/ground/terrace.webp`: `scripts/paint-terrace.py`
-- lit windows of the town, `public/art/encounter/lamps-town.webp`: `scripts/paint-lamps.py`, found in the generated painting
+- lit windows of the town, `public/art/encounter/lamps-town.webp` and `lamps-town-wide.webp`: `scripts/paint-lamps.py`, found in the generated paintings
 - hungry creatures and stone guardian of the adventure places, `public/art/adventure/creature-*.webp`, `guardian-*.webp`, with the shrine (`shrine.webp`) and the star lantern (`public/art/things/starlamp.webp`): `scripts/draw-creatures.py` (bodies out of the painted bush, rock, sand and cloud listed here)
 - floors of the adventure places: `scripts/paint-floors.py`; tufts and pebbles from the generated grounds of the map; sandstone and water of the oasis from the generated grounds of the cave and the island
 - palm and prickly pear of the oasis, `public/art/adventure/desert-*.webp`: `scripts/draw-oasis.py`

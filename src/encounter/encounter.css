@@ -152,6 +152,7 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
 .encounter.encounter-low .world-wishes .world-thing-crystals { padding-top: 0; }
 .encounter.encounter-low .world-wish svg { grid-row: 2; align-self: end; }
 .encounter.encounter-low .world-wish span { grid-row: 1; align-self: end; margin: 0 0 1px; }
+.encounter.encounter-low .world-wish span::after { content: none; } /* over the things it hangs, it does not stand */
 
 .encounter-done { position: absolute; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); min-width: 10em; min-height: 56px; translate: -50% 0; }
 .encounter-done[hidden] { display: none; }

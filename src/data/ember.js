@@ -51,9 +51,7 @@ export const EMBER_POWERS = {
 export const SPARK_SHAPES = { ice: 'crystal', desert: 'star', forest: 'leaf', water: 'drop', fire: 'flame', mountain: 'gem', sky: 'twinkle' };
 
 export const EMBER_TEXT = {
-    start: 'Zieh den Funkenfluss mit dem Finger! Er macht das Grau wieder bunt.',
     goal: 'Bring die Funken bis ganz nach oben. Dann wacht das Grau auf!',
-    feed: 'Welches Tor ist richtig?',
     ask: ['Welches Tor nehmen wir?', 'Ein Rätsel-Tor! Lenk die Funken hinein!', 'Oh, neue Tore! Welches passt?'],
     more: (sparks) => `${sparks} Funken. Wo werden es am meisten?`,
     gift: { spread: 'Breit! Die Funken schieben überall die Flusen weg.', focus: 'Stark! Jetzt ganz nach oben mit den Funken!' },

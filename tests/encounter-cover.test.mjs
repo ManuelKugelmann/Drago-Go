@@ -87,18 +87,18 @@ const painting = (name, sees) => {
 // Where a point of the world is seen in the plane z = 0 by an eye that went `aside`.
 const seenAt = ([x, y, z], aside) => { const [, up, back] = STAGE.eye, t = back / (back - z); return [aside + (x - aside) * t, up + (y - up) * t]; };
 
-test('no window of a phone, tablet or desktop sees past a painting, wherever the eye leans; a phone held sideways still does in some places', () => {
-    const windows = [[246, 437], [320, 568], [360, 780], [412, 915], [768, 1024], [1024, 768], [1100, 600], [1366, 768], [1920, 1080]], open = [];
+test('no window of a phone, tablet or desktop sees past a painting, wherever the eye leans', () => {
+    const windows = [[246, 437], [320, 568], [360, 780], [412, 915], [768, 1024], [1024, 768], [1100, 600], [1366, 768], [1920, 1080], [568, 320], [844, 390], [2560, 1080]];
     let looked = 0;
     for (const [id, place] of Object.entries(PLACES)) {
         const names = (place.wide ? [id, `${id}-wide`] : [id]).filter((name) => existsSync(new URL(`../public/art/deep/${name}.json`, import.meta.url)));
         if (!names.length) continue;
-        for (const [width, height] of [...windows, [568, 320], [844, 390], [2560, 1080]]) {
+        for (const [width, height] of windows) {
             const plain = frameFor({ width, height }), most = mostSeen({ width, height }), sees = { ...most, across: Math.min(WIDEST, most.across), top: most.top + DOWN, bottom: most.bottom - DOWN * 1.5 }, paintings = names.map((name) => painting(name, sees));
             const hung = coverWith(paintings.map((one) => ({ ...one, shift: shiftAtEdge(one.edges, STAGE.eye, sees.bottom, Math.min(STAGE.lowest, sees.bottom)) })), sees.wide, STAGE.lean.deep * sees.across);
             const one = paintings[hung.index], at = `${id} at ${width}x${height}`;
             assert.ok(hung.grows <= Math.max(1, one.low) + 1e-9, `${at}: its painted floor would come nearer`);
-            if (!hung.covers) { open.push(`${id} ${width}x${height}`); assert.ok(!windows.some((w) => w[0] === width && w[1] === height), `${at} is not covered`); continue; }
+            assert.ok(hung.covers, `${at}: the window sees past the painting`);
             // the real net: its two side edges lie outside the window, from where the eye rests and from as far as it leans
             const { positions, uvs } = one.hungBy(hung.grows), frames = width > height ? [plain, frameFor({ width, height, panel: beside(width, height), speech: 70 })] : [plain];
             for (const { window } of frames) for (const aside of [-hung.lean, 0, hung.lean]) for (let n = 0; n < uvs.length / 2; n++) {
@@ -119,8 +119,4 @@ test('no window of a phone, tablet or desktop sees past a painting, wherever the
         }
     }
     assert.ok(looked > 5000, `only ${looked} points of an edge were looked at`);
-    // What still needs a wider painting (about 2.2 times as wide as high instead of 1.5): there the window still sees the painting go on
-    // mirrored beside its edge. One that gets its painting leaves this list; none may join it.
-    for (const one of open) assert.ok(OPEN.includes(one), `${one}: the window sees past the painting`);
 });
-const OPEN = ['forest 844x390', 'water 568x320', 'water 844x390', 'water 2560x1080', 'ice 844x390', 'desert 568x320', 'desert 844x390', 'desert 2560x1080', 'town 844x390'];

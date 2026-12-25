@@ -92,7 +92,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     // a painting with depth has its own trees; those that stand in front of a flat one would cover them
     const listed = (list) => place[list].filter((card) => growsThere(card, list, place.ground)).map((card) => ({ ...card, role: roleOf(card, list) })); // what each is there for decides who gives way (room.js)
     const cards = [...listed('hides'), ...listed('cards'), ...(backdrop.deep ? [] : listed('flat'))].filter((card) => !(light.white > 0.5 && BLOOMS.includes(card.art))), stones = place.stones ?? [];
-    const names = [...new Set([...cards.map((card) => card.art), ...stones.map((stone) => stone.art), light.lamps].filter(Boolean))];
+    const names = [...new Set([...cards.map((card) => card.art), ...stones.map((stone) => stone.art), light.lamps, light.lamps && `${light.lamps}-wide`].filter(Boolean))];
     const pictures = new Map(await orLeft(Promise.all(names.map(async (name) => [name, await loadPicture(name)]))));
     stage.light(light.place);
     const lit = fidelity() !== 'light', { direct = 1, air: sight = null, white = 0 } = light, own = place.forms ?? FORMS, formsNow = { ...own, deep: own.deep * direct };
@@ -115,7 +115,7 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
         stage.sheet(`under${i}`, shadowSheet({ at: [stone.x, 0, slab.front], width: stone.wide, height: slab.high, sun: light.sun }));
         return [slab];
     });
-    let { wide, things, floor, lean: leanMost } = backdrop.hang(stage, { floor: scene.floor, lamps: pictures.get(light.lamps) }); // leanMost: so far the eye goes without seeing past the painting
+    let { wide, things, floor, lean: leanMost } = backdrop.hang(stage, { floor: scene.floor, lamps: { upright: pictures.get(light.lamps), wide: pictures.get(`${light.lamps}-wide`) } }); // leanMost: so far the eye goes without seeing past the painting
     // The painted ground is not level everywhere: what stands, stands on it (under.js). A painting whose ground does not lie where the
     // dragon meets the child, in the plane the page is laid out on, is taken as level.
     const groundOf = (triangles) => { const ground = triangles && groundUnder(triangles, GROUND); return ground && Math.abs(ground.heightAt(0, 0) ?? 1) <= LEVEL ? ground : null; };
@@ -166,7 +166,8 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     // and hide0, hide1: behind the hides, where its feet have room (placeCards). It runs off only as far as there is ground to stand on.
     const farSpot = () => (ground ? reachOn(ground, [0, 0, 0], STAGE.far) : STAGE.far);
     const spots = { front: [0, 0, 0], far: farSpot() };
-    const props = createProps(stage, canvas, () => light.sun, () => light.things); // what is to be tapped is recognised by night, too
+    const [flat] = stones, footing = place.footing && pictures.get(flat.art) ? { picture: pictures.get(flat.art), form: formOf.get(flat.art), shape: shapeOf(pictures.get(flat.art)), top: flat.top, eye: STAGE.eye } : null;
+    const props = createProps(stage, canvas, () => light.sun, () => light.things, footing); // what is to be tapped is recognised by night, too
     const lean = createLean(), pace = createPace(), noteGap = watchSpeed('meet'), size = fitted(canvas);
     let leant = 0, lamps = [], dragon = null, below = 0.09, facing = 'right', shows = null; // facing: where it is to look; shows(facing): gives the dragon its picture for it
     const turns = createTurning(TURNS.each);

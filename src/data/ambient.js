@@ -11,7 +11,7 @@ const DUST = { kind: 'dust', every: 6.6, takes: 6, size: 0.3, way: [0.04, -0.03]
 const GLINT = { kind: 'glint', every: 2.7, takes: 1.5, size: 0.13 };
 const BIRD = { kind: 'bird', every: 27, takes: 13.5, size: 0.08, way: [1.16, -0.05] };
 const WIDE = 0.4; // a wide painting shows as much more of the place, so things take this share of it
-const WIDER = 0.28; // and of the two that were carried on to both sides (scripts/carry_on.py)
+const WIDER = 0.28; // and of those that were carried on to both sides (scripts/carry_on.py, carry_by_seam.py)
 
 export const AMBIENT = {
     'game-articles': [
@@ -132,9 +132,9 @@ export const AMBIENT = {
         { ...LEAF, at: [[0.45, 0.1], [0.7, 0.14]], way: [0.1, 0.6], tint: '#a3a85a' },
     ],
     'encounter-forest-wide': [
-        { ...DUST, at: [[0.55, 0.4], [0.5, 0.28], [0.58, 0.5]], way: [0.02, -0.03], size: 0.3 * WIDE, tint: '#fff0b8' },
-        { ...LEAF, at: [[0.46, 0.1], [0.6, 0.16]], way: [0.05, 0.58], size: 0.062 * WIDE, tint: '#a3a85a' },
-        { ...FLY, at: [[0.22, 0.68], [0.78, 0.7], [0.3, 0.78]], way: [0.04, -0.05], size: 0.075 * WIDE },
+        { ...DUST, at: [[0.535, 0.4], [0.5, 0.28], [0.556, 0.5]], way: [0.014, -0.03], size: 0.3 * WIDER, tint: '#fff0b8' },
+        { ...LEAF, at: [[0.472, 0.1], [0.57, 0.16]], way: [0.035, 0.58], size: 0.062 * WIDER, tint: '#a3a85a' },
+        { ...FLY, at: [[0.305, 0.68], [0.695, 0.7], [0.361, 0.78]], way: [0.028, -0.05], size: 0.075 * WIDER },
     ],
     'encounter-meadow': [
         { ...BIRD, at: [[-0.08, 0.2], [-0.08, 0.13]], tint: '#5d6a78' },
@@ -177,22 +177,22 @@ export const AMBIENT = {
         { ...LEAF, at: [[0.76, 0.37], [0.27, 0.37], [0.68, 0.38]], way: [-0.05, 0.3], every: 8.4, takes: 6, size: 0.045, tint: '#dc8f98' },
     ],
     'encounter-town-wide': [
-        { ...LEAF, at: [[0.28, 0.42], [0.72, 0.42], [0.2, 0.44]], way: [0.03, 0.26], every: 8.4, takes: 6, size: 0.05 * WIDE, tint: '#dc8f98' },
-        { ...LEAF, at: [[0.8, 0.44], [0.35, 0.44]], way: [-0.03, 0.24], every: 10.8, takes: 6, size: 0.042 * WIDE, tint: '#e6a5a6', seed: 3 },
-        { ...GLINT, at: [[0.5, 0.63], [0.47, 0.64], [0.53, 0.64]], size: 0.09 * WIDE },
+        { ...LEAF, at: [[0.347, 0.42], [0.653, 0.42], [0.291, 0.44]], way: [0.021, 0.26], every: 8.4, takes: 6, size: 0.05 * WIDER, tint: '#dc8f98' },
+        { ...LEAF, at: [[0.709, 0.44], [0.396, 0.44]], way: [-0.021, 0.24], every: 10.8, takes: 6, size: 0.042 * WIDER, tint: '#e6a5a6', seed: 3 },
+        { ...GLINT, at: [[0.5, 0.63], [0.479, 0.64], [0.521, 0.64]], size: 0.09 * WIDER },
     ],
     'encounter-water-wide': [
-        { ...GLINT, at: [[0.55, 0.6], [0.3, 0.6], [0.7, 0.68], [0.42, 0.78], [0.85, 0.62]], size: 0.13 * WIDE },
-        { ...LEAF, at: [[0.33, 0.12], [0.65, 0.08]], way: [-0.04, 0.56], size: 0.062 * WIDE, tint: '#b9b85a' },
+        { ...GLINT, at: [[0.535, 0.6], [0.361, 0.6], [0.639, 0.68], [0.444, 0.78], [0.743, 0.62]], size: 0.13 * WIDER },
+        { ...LEAF, at: [[0.382, 0.12], [0.604, 0.08]], way: [-0.028, 0.56], size: 0.062 * WIDER, tint: '#b9b85a' },
     ],
     'encounter-ice-wide': [
-        { ...STAR, at: [[0.92, 0.053], [0.512, 0.36], [0.59, 0.97], [0.73, 0.975]], size: 0.065 * WIDE },
-        { kind: 'flake', at: [[0.15, 0.27], [0.82, 0.26], [0.5, 0.3]], way: [0.02, 0.36], every: 5.4, takes: 5.1, size: 0.03 * WIDE, away: 18 },
-        { kind: 'flake', at: [[0.84, 0.28], [0.17, 0.26], [0.54, 0.3]], way: [-0.02, 0.36], every: 6.6, takes: 6.3, size: 0.022 * WIDE, away: 18, seed: 3 },
+        { ...STAR, at: [[0.792, 0.053], [0.508, 0.36], [0.563, 0.97], [0.66, 0.975]], size: 0.065 * WIDER },
+        { kind: 'flake', at: [[0.257, 0.27], [0.723, 0.26], [0.5, 0.3]], way: [0.014, 0.36], every: 5.4, takes: 5.1, size: 0.03 * WIDER, away: 18 },
+        { kind: 'flake', at: [[0.737, 0.28], [0.27, 0.26], [0.528, 0.3]], way: [-0.014, 0.36], every: 6.6, takes: 6.3, size: 0.022 * WIDER, away: 18, seed: 3 },
     ],
     'encounter-desert-wide': [
-        { ...BIRD, at: [[-0.04, 0.34], [-0.04, 0.3]], way: [1.08, -0.04], every: 33, takes: 21, size: 0.09 * WIDE, tint: '#6d5a52' },
-        { ...DUST, at: [[0.3, 0.6], [0.62, 0.58], [0.5, 0.7]], way: [0.06, -0.01], size: 0.3 * WIDE, tint: '#ffe2b0' },
+        { ...BIRD, at: [[-0.04, 0.34], [-0.04, 0.3]], way: [1.08, -0.04], every: 33, takes: 21, size: 0.09 * WIDER, tint: '#6d5a52' },
+        { ...DUST, at: [[0.361, 0.6], [0.583, 0.58], [0.5, 0.7]], way: [0.042, -0.01], size: 0.3 * WIDER, tint: '#ffe2b0' },
     ],
     'encounter-ice': [
         { ...STAR, at: [[0.53, 0.36], [0.76, 0.16], [0.88, 0.27], [0.2, 0.83]] },

@@ -96,6 +96,14 @@ export function redirect(flow, slot, toX) {
     flow.toY[slot] = Math.max(LINE_LOW + 0.1, flow.y[slot] + 0.2);
 }
 
+/** Stops a packet that is on its way up at the height toY, where it goes into `gate`: straight on from where it is. */
+export function halt(flow, slot, toY, gate) {
+    flow.gate[slot] = gate;
+    flow.fromX[slot] = flow.toX[slot] = flow.x[slot];
+    flow.fromY[slot] = flow.turnY[slot] = flow.y[slot];
+    flow.toY[slot] = Math.max(toY, flow.y[slot] + 0.001);
+}
+
 function push(flow, x, amount) {
     const middle = clamp(Math.floor(x * COLUMNS), 0, COLUMNS - 1), first = Math.floor(middle / LANE) * LANE;
     for (let away = -2; away <= 2; away++) {

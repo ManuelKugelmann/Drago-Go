@@ -5,9 +5,13 @@ import { drawnPicture } from './drawn.js';
 import { formOfPicture } from './form.js';
 import { groundAt, project } from './maths.js';
 import { shadowSheet } from './shadow.js';
+import { slabMesh } from './slab.js';
 
 const HIGH = 288; // px of a thing's picture
 const HOP = { every: 5.2, apart: 1.1, seconds: 0.5, high: 0.14 }; // now and then each of them hops, one after the other; its own heights
+const FIRM = 1.4; // their shadow: they are heavy and stand near by
+const STONE = { wide: 1.45, sunk: 0.55 }; // what lies under a thing where there is no ground: so many times as wide as it; so much of its front lies in the water
+const NOTHING = { positions: [], uvs: [] };
 const DOWN = 0.12; // so much flatter while a finger is on it
 const ROOM = 4; // px a thing and its word keep to the edge of the screen while the eye leans
 const COMES = { apart: 0.09, seconds: 0.34 }; // they come in one after the other, growing out of the ground
@@ -34,9 +38,20 @@ function pictureOf(svg) {
     return pictures.get(drawing);
 }
 
-/** stage: of stage.js. canvas: where it draws. sun(): where the light comes from, as in shine.js. light(): the light on the things themselves, as stage.light() takes it; without it the light of the place. */
-export function createProps(stage, canvas, sun, light = () => null) {
+/** stage: of stage.js. canvas: where it draws. sun(): where the light comes from, as in shine.js. light(): the light on the things themselves, as stage.light() takes it; without it the light of the place.
+ * footing: where the ground carries nothing (water), the flat stone that lies under each of them, { picture, form, shape, top, eye } (slab.js). */
+export function createProps(stage, canvas, sun, light = () => null, footing = null) {
     let things = [], taken = false; // taken: one of them was taken away since the last picture
+
+    // Its upper side lies level with the ground of the page, so the thing stands on it; it is laid once and stays when the thing hops.
+    function layStone(one, x) {
+        const key = `${x.toFixed(3)} ${one.foot[2].toFixed(3)} ${one.width.toFixed(3)}`;
+        if (one.stone === key) return;
+        one.stone = key;
+        const { mesh, high } = slabMesh({ eye: footing.eye, at: [x, one.foot[2]], wide: one.width * STONE.wide, shape: footing.shape, top: footing.top });
+        for (let i = 1; i < mesh.positions.length; i += 3) mesh.positions[i] -= high * STONE.sunk;
+        stage.mesh(`footing-${one.index}`, mesh, footing.picture, { edges: true, front: true, shape: footing.form });
+    }
 
     return {
         /** buttons: of the page, each with one svg in it; view: the camera as it stands when nothing moves. To be called whenever the page has moved them. */
@@ -55,7 +70,7 @@ export function createProps(stage, canvas, sun, light = () => null) {
                 const whole = button.getBoundingClientRect(), room = [Math.min(0, ROOM - (whole.left - screen.left)), Math.max(0, screen.right - ROOM - whole.right)];
                 return { button, index, word, foot, rest: here, screen, room, unit, slip: 0, off: '', height: box.height / unit, width: box.width / unit, since: before.find((one) => one?.index === index && one.word === word)?.since ?? null };
             });
-            for (const one of before) if (one && !things.some((each) => each?.index === one.index)) { taken = true; for (const key of ['prop', 'shadow']) stage.remove(`${key}-${one.index}`); }
+            for (const one of before) if (one && !things.some((each) => each?.index === one.index)) { taken = true; for (const key of ['prop', 'shadow']) stage.remove(`${key}-${one.index}`); if (footing) stage.mesh(`footing-${one.index}`, NOTHING, footing.picture); }
         },
         /**
          * The camera has moved a little since it stood as lay() had it (somebody leans): the buttons and their words go along with their things.
@@ -87,7 +102,8 @@ export function createProps(stage, canvas, sun, light = () => null) {
                 one.seen = { picture: made.picture, hop, come, flat, slip: one.slip };
                 moved = true;
                 const x = one.foot[0] + one.slip;
-                stage.sheet(`shadow-${one.index}`, { ...shadowSheet({ at: [x, one.foot[1], one.foot[2]], width: one.width * 0.86 * come, height: one.height, sun: sun(), up }), over: true, always: true });
+                if (footing) layStone(one, x);
+                stage.sheet(`shadow-${one.index}`, { ...shadowSheet({ at: [x, one.foot[1], one.foot[2]], width: one.width * 0.86 * come, height: one.height, sun: sun(), up, shade: FIRM }), over: true, always: true });
                 stage.sheet(`prop-${one.index}`, { at: [x, up, one.foot[2]], ...size, below: made.below, picture: made.picture, form: made.form, light: light(), onTop: true, over: true, always: true });
             }
             return moved;

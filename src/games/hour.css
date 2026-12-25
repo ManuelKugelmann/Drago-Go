@@ -1,0 +1,9 @@
+/* The picture of a game by evening and by night (hour.js): it loses some of its colour and is multiplied with the light, once, when it is painted. */
+.game.game-hour { /* stronger than shell.css, whichever is loaded first */
+    background:
+        linear-gradient(var(--hour) 0 0),
+        linear-gradient(rgb(128 128 128 / var(--hour-faded)) 0 0),
+        var(--art, none) var(--art-at, center) / cover no-repeat,
+        var(--ground, #0d2833);
+    background-blend-mode: multiply, saturation, normal, normal;
+}

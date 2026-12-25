@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import test from 'node:test';
+import { LIGHTS, NIGHTS } from '../src/data/light.js';
+import { GAMES } from '../src/games/games.js';
+
+registerHooks({ load: (url, context, next) => (url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context)) });
+const { hourOf } = await import('../src/games/hour.js');
+const game = (id) => GAMES.find((one) => one.id === id);
+
+test('by day every game shows its picture as painted', () => {
+    for (const one of GAMES) assert.equal(hourOf(one, 'day'), null, one.id);
+});
+
+test('outside it gets dusk and night, inside it does not', () => {
+    for (const time of ['dusk', 'night']) {
+        assert.deepEqual(hourOf(game('pyramid'), time), time === 'night' ? NIGHTS.white : LIGHTS.dusk.place); // much sky
+        assert.deepEqual(hourOf(game('path'), time), LIGHTS[time].place);
+        for (const id of ['gems', 'pairs', 'maze', 'kitchen', 'story', 'dig']) assert.equal(hourOf(game(id), time), null, id);
+    }
+});
+
+test('a game at a meeting place has the light of that place', () => {
+    assert.notDeepEqual(hourOf(game('trio'), 'night'), LIGHTS.night.place);
+    assert.equal(hourOf({ id: 'plain' }, 'night'), null);
+});

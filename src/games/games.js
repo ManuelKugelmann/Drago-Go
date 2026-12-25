@@ -3,6 +3,7 @@
 // art: the painted picture behind the game (public/art/), where one exists; without it the plain ground shows.
 // calm: the picture is of a brighter place than those of the other games, some of its colour is taken out (shell.css).
 // sky: the picture has sky over its ground; a wide window, which shows only a band of it, shows the lower one (shell.css).
+// inside: a room, a cave, the page of a book: it does not follow the hour outside (hour.js).
 // parts: the name with | where it may break on a narrow phone.
 // A new game is one line in GAMES plus its folder src/games/<id>/ – see docs/minigames.md.
 import { answered, heard } from '../kit/heard.js';
@@ -16,23 +17,23 @@ export const GAMES = [
     { id: 'articles', art: 'game-articles', sky: true, name: 'Wörter sortieren', parts: 'Wörter sor|tieren', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./articles/articles.js') },
     { id: 'trio', art: 'encounter-desert', name: 'Rechen-Trio', subjects: ['math'], fromGrade: 1, load: () => import('./trio/trio.js') },
     { id: 'clock', art: 'game-clock', sky: true, name: 'Uhrenturm', parts: 'Uhren|turm', subjects: ['math'], fromGrade: 1, load: () => import('./clock/clock.js') },
-    { id: 'gems', art: 'ground-temple', name: 'Drachensteine', parts: 'Drachen|steine', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 2, load: () => import('./gems/gems.js') },
-    { id: 'pairs', art: 'game-pairs', name: 'Drachen-Paare', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./pairs/pairs.js') },
+    { id: 'gems', art: 'ground-temple', inside: true, name: 'Drachensteine', parts: 'Drachen|steine', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 2, load: () => import('./gems/gems.js') },
+    { id: 'pairs', art: 'game-pairs', inside: true, name: 'Drachen-Paare', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./pairs/pairs.js') },
     { id: 'path', art: 'game-path', name: 'Zahlenweg', parts: 'Zahlen|weg', subjects: ['math'], fromGrade: 2, load: () => import('./path/path.js') },
-    { id: 'maze', art: 'cave-mountain', name: 'Rechenhöhle', parts: 'Rechen|höhle', subjects: ['math'], fromGrade: 1, load: () => import('./maze/maze.js') },
-    { id: 'kitchen', art: 'cave-pantry', name: 'Drachenküche', parts: 'Drachen|küche', subjects: ['math'], fromGrade: 1, load: () => import('./kitchen/kitchen.js') },
+    { id: 'maze', art: 'cave-mountain', inside: true, name: 'Rechenhöhle', parts: 'Rechen|höhle', subjects: ['math'], fromGrade: 1, load: () => import('./maze/maze.js') },
+    { id: 'kitchen', art: 'cave-pantry', inside: true, name: 'Drachenküche', parts: 'Drachen|küche', subjects: ['math'], fromGrade: 1, load: () => import('./kitchen/kitchen.js') },
     { id: 'nests', art: 'ground-moss', name: 'Zahlennester', parts: 'Zahlen|nester', subjects: ['math'], fromGrade: 1, load: () => import('./nests/nests.js') },
     { id: 'bridge', art: 'game-bridge', sky: true, name: 'Buchstaben-Brücke', parts: 'Buch|staben-Brücke', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./bridge/bridge.js') },
     { id: 'sentence', art: 'game-sentence', sky: true, name: 'Satz-Baumeister', parts: 'Satz-Bau|meister', subjects: ['german', 'english', 'italian'], fromGrade: 2, fromGradeFor: { english: 5, italian: 6 }, load: () => import('./sentence/sentence.js') },
-    { id: 'story', art: 'ground-page', name: 'Drachengeschichten', parts: 'Drachen|geschich|ten', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./story/story.js') },
+    { id: 'story', art: 'ground-page', inside: true, name: 'Drachengeschichten', parts: 'Drachen|geschich|ten', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./story/story.js') },
     { id: 'builder', art: 'game-bridge', name: 'Brückenbauer', parts: 'Brücken|bauer', subjects: ['math', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./builder/builder.js') },
     { id: 'ride', art: 'game-ride', sky: true, name: 'Reihen-Rutsch', subjects: ['math'], fromGrade: 2, load: () => import('./ride/ride.js') },
     { id: 'race', art: 'game-ride', name: 'Drachenflug', parts: 'Drachen|flug', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./race/race.js') },
     { id: 'ember', art: 'game-ember', name: 'Funkenfluss', parts: 'Funken|fluss', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./ember/ember.js') },
     { id: 'treasure', art: 'encounter-water', name: 'Schatzkarte', parts: 'Schatz|karte', subjects: ['math'], fromGrade: 1, load: () => import('./treasure/treasure.js') },
     { id: 'double', art: 'encounter-ice', name: 'Schneeball-Doppel', parts: 'Schnee|ball-Doppel', subjects: ['math'], fromGrade: 1, load: () => import('./double/double.js') },
-    { id: 'dig', art: 'adventure/ground-cave-wall', name: 'Steinschatz', parts: 'Stein|schatz', subjects: ['math'], fromGrade: 1, load: () => import('./dig/dig.js') },
-    { id: 'tidy', art: 'cave-pantry', name: 'Aufräumhöhle', parts: 'Aufräum|höhle', subjects: ['math'], fromGrade: 1, load: () => import('./tidy/tidy.js') },
+    { id: 'dig', art: 'adventure/ground-cave-wall', inside: true, name: 'Steinschatz', parts: 'Stein|schatz', subjects: ['math'], fromGrade: 1, load: () => import('./dig/dig.js') },
+    { id: 'tidy', art: 'cave-pantry', inside: true, name: 'Aufräumhöhle', parts: 'Aufräum|höhle', subjects: ['math'], fromGrade: 1, load: () => import('./tidy/tidy.js') },
     { id: 'slice', art: 'encounter-meadow', calm: true, name: 'Obstsalat', parts: 'Obst|salat', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./slice/slice.js') },
 ];
 
