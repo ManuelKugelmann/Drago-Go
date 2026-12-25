@@ -7,9 +7,9 @@ import { HOLLOW } from '../src/data/hollow.js';
 import { homeLayout, kinOf, roomsIn } from '../src/base/layout.js';
 import { bedsFirst } from '../src/base/world/room.js';
 import { heapInside, vistaBehind } from '../src/base/hollow/relief.js';
-import { signBox, signSize, signSpot } from '../src/base/hollow/signs.js';
-import { FIRST, doorAt, firstLook, hollowOn } from '../src/base/hollow/window.js';
-import { HOLLOW_SIGNS } from '../src/data/hollowSigns.js';
+import { boardBox, boardShape, pieceMesh, wordsMesh } from '../src/base/hollow/signs.js';
+import { doorAt, firstLook, hollowOn } from '../src/base/hollow/window.js';
+import { HOLLOW_THINGS } from '../src/data/hollowThings.js';
 import { netMesh, placeOf, unpackFar } from '../src/kit/net.js';
 import { cameraBetween, eyeOn, gripped, nearShot, pointAt, within } from '../src/kit/pan.js';
 import { project, windowCamera } from '../src/scene3d/maths.js';
@@ -71,21 +71,23 @@ test('however the child pans and zooms, the picture never ends in the window, an
     }
 });
 
-test('every cavern has its sign on the rock beside its opening: none over another, over an opening or past the edge, its letters large enough to read', () => {
+test('every cavern has its board painted on the rock beside its opening: none over another, over an opening or past the edge, its letters large enough to read', () => {
     const relief = JSON.parse(readFileSync(new URL(`../public/art/deep/${HOLLOW.picture}.json`, import.meta.url))), net = { ...relief, far: unpackFar(relief) };
-    assert.deepEqual(Object.keys(HOLLOW_SIGNS).sort(), Object.keys(HOLLOW.doors).sort());
+    assert.deepEqual(Object.keys(HOLLOW_THINGS).sort(), Object.keys(HOLLOW.doors).sort());
     const over = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
     // the openings are round: the corners of their boxes are rock
     const SPOTS = [0, 0.25, 0.5, 0.75, 1].flatMap((u) => [0, 0.5, 1].map((v) => [u, v])), inRound = (a, [l, t, r, b]) => SPOTS.filter(([u, v]) => Math.hypot(((a[0] + u * (a[2] - a[0])) - (l + r) / 2) / ((r - l) / 2), ((a[1] + v * (a[3] - a[1])) - (t + b) / 2) / ((b - t) / 2)) < 1).length / SPOTS.length;
-    for (const [width, height] of WINDOWS) {
-        const { letters, unit } = hollowOn(width, height), size = `${width}x${height}`, named = ROOMS.map(({ id, name }) => [id, signSize(id, name.length * 0.56)]), boxes = named.map(([id, one]) => [id, signBox(id, one, letters)]);
-        assert.ok(letters * unit * FIRST >= 11, `${size}: ${letters * unit * FIRST}`);
-        for (const [i, [id, box]] of boxes.entries()) {
-            assert.ok(box[0] > 0.01 && box[1] > 0 && box[2] < 0.99 && box[3] < 0.995, `${id} at ${size}: ${box.map((v) => v.toFixed(3))}`);
-            for (const [door, { box: opening }] of Object.entries(HOLLOW.doors)) assert.ok(inRound(box, opening) < 0.2, `${id} over ${door} at ${size}`);
-            for (const [other, one] of boxes.slice(i + 1)) assert.equal(over(box, one), 0, `${id} and ${other} at ${size}`);
-            const { at } = signSpot(net, id, named[i][1], letters);
-            assert.ok(at[2] > -HOLLOW.away && at[2] < HOLLOW.away * 0.6, `${id}: ${at}`);
+    for (const [width, height] of WINDOWS) { const { unit, first } = hollowOn(width, height); assert.ok(17 * unit * first >= 10.99 && first < 2.2, `${width}x${height}: ${17 * unit * first}`); }
+    const ids = Object.keys(HOLLOW_THINGS);
+    for (const [i, id] of ids.entries()) {
+        const box = boardBox(id), [left, top, right, bottom] = HOLLOW_THINGS[id].box;
+        assert.ok(existsSync(new URL(`../public/art/deep/things/${id}.webp`, import.meta.url)), id);
+        assert.ok(left >= 0 && top >= 0 && right <= 1 && bottom <= 1 && box[0] >= left && box[1] >= top && box[2] <= right && box[3] <= bottom, `${id}: the board is on its piece`);
+        assert.ok((box[3] - box[1]) * HOLLOW.unit[1] > 20 && boardShape(id) > 2.4 && boardShape(id) < 9, `${id}: ${boardShape(id)}`);
+        for (const [door, { box: opening }] of Object.entries(HOLLOW.doors)) assert.ok(inRound(box, opening) < 0.2, `${id} over ${door}`);
+        for (const other of ids.slice(i + 1)) assert.equal(over(box, boardBox(other)), 0, `${id} and ${other}`);
+        for (const [mesh, spots] of [[pieceMesh(HOLLOW, net, id), null], [wordsMesh(HOLLOW, net, id), 60]]) {
+            assert.ok(mesh.positions.every(Number.isFinite) && mesh.positions.length / 3 === mesh.uvs.length / 2 && (!spots || mesh.uvs.length / 2 === spots), id);
         }
     }
 });

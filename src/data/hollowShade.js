@@ -16,20 +16,3 @@ export const SHADES = {
     'cave-ice': [[49, 46, 33, 0.17], [40, 41, 37, 0.28], [49, 47, 35, 0.12], [38, 39, 35, 0.16]],
     gate: [[37, 37, 34, 0.24], [50, 43, 32, 0.12], [38, 38, 35, 0.12], [37, 35, 27, 0.12]],
 };
-// The light on the rock where the sign of a cavern hangs (hollowSigns.js): what its red, green and blue are multiplied with.
-export const SIGN_LIGHT = {
-    'cave-ice': [0.85, 0.87, 0.81],
-    gate: [0.89, 0.89, 0.82],
-    nest3: [0.66, 0.67, 0.63],
-    sea: [0.67, 0.68, 0.61],
-    nest2: [0.74, 0.76, 0.75],
-    'cave-mountain': [0.86, 0.85, 0.73],
-    'cave-forest': [0.64, 0.67, 0.66],
-    nook: [0.65, 0.67, 0.64],
-    play: [0.88, 0.87, 0.74],
-    nest: [0.85, 0.84, 0.7],
-    'cave-water': [0.65, 0.67, 0.65],
-    pantry: [0.64, 0.67, 0.67],
-    'cave-fire': [0.63, 0.67, 0.69],
-    'cave-desert': [0.64, 0.67, 0.68],
-};

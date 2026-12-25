@@ -4,7 +4,7 @@ import { hangInDepth } from '../../ambient/deep.js';
 import { artPath, numbersPath } from '../../art.js';
 import { HEAPS } from '../../data/heaps.js';
 import { HOLLOW } from '../../data/hollow.js';
-import { SHADES, SIGN_LIGHT } from '../../data/hollowShade.js';
+import { SHADES } from '../../data/hollowShade.js';
 import { LIGHTS } from '../../data/light.js';
 import { netMesh, unpackFar } from '../../kit/net.js';
 import { eyeOn, pixelsAcross } from '../../kit/pan.js';
@@ -15,7 +15,7 @@ import { createStage } from '../../scene3d/stage.js';
 import { letGo, sizeOf, unpacked } from '../../unpacked.js';
 import { heapInside, shadeInside, vistaBehind } from './relief.js';
 import { shadePicture } from './shade.js';
-import { signPicture, signSpot } from './signs.js';
+import { boardShape, pieceMesh, spotOn, wordsMesh, wordsPicture } from './signs.js';
 import { idling } from './idle.js';
 import { placeBefore } from './window.js';
 
@@ -26,8 +26,7 @@ const LOOKED_INTO = 0.3; // so much of an opening's shade lies on what is seen t
 const AIR = { color: [0.74, 0.74, 0.7], from: 60, over: 1500, most: 0.42 }; // what stands far back pales as the rock there does: from where on (units behind the plane z = 0), how slowly, how much at most
 const airAt = (z) => [...AIR.color, Math.min(AIR.most, Math.max(0, -z - AIR.from) / AIR.over)];
 const SHARP = 1.6; // so many times nearer than the whole of it the painting stays sharp
-const TURNED_AWAY = 0.14; // the light comes from the left: a sign that faces it is brighter, one that faces the other way darker, by so much at most
-const SWINGS = { seconds: 1.8, far: 2.2 }; // the sign of a cavern where work can go on moves to and fro, units
+const GLEAMS = { seconds: 1.8, size: 62, bright: 0.55 }; // the star on the board of a cavern where work can go on: how often, how large (units) and how much
 const loadPicture = (name, most) => unpacked(artPath(name), most).catch(() => null);
 
 function plain(colour) {
@@ -40,8 +39,8 @@ function plain(colour) {
 /**
  * canvas: fills the window. -> null where it cannot be shown, else {
  *   seen(numbers)      the window has another size (hollowOn of window.js); resolves when the picture hangs
- *   doors(list)        [{ id, view, marks (data/base.js), state: 'open' | 'work' | 'rock', left: share of the stones that still lie there, light: colour or null }]
- *   signs(list)        [{ id, text, cost: in stars or 0, size: signSize() of signs.js, ready: it moves }]: the names of the caverns, on wood
+ *   doors(list)        [{ id, view, state: 'open' | 'work' | 'rock', left: share of the stones that still lie there, light: colour or null }]
+ *   signs(list)        [{ id, text, cost: in stars or 0, ready: its star gleams }]: the caverns whose board and things are seen, and what is written there
  *   live(list)         [{ id, room, place: 0.., picture: canvas of dragonImage, asleep }]
  *   travel(ways)       who is on the way or on a visit: friend id -> { at, tall, left, grounded, picture: canvas or null (the still one), changed: there is something else on it }
  *   relief()           how far away the rock is (kit/net.js), or null as long as that is not known
@@ -87,31 +86,41 @@ export async function createHollowScene(canvas) {
         await hangSigns();
     }
 
-    const boards = new Map(); // room id -> { key: what is written on it, at, width, height, sign, shadow }
-    /** Their names on wood; made anew only where another word stands on them or the window has another size. */
+    const pieces = new Set(), boards = new Map(); // ids of the rooms whose painted piece hangs; room id -> { key: what is written on it, star: where its star is, or null }
+    const nightly = () => light === LIGHTS.night;
+    /** Their boards and what stands beside their openings, and on the boards their names; written anew only where the words or the hour are others. */
     async function hangSigns() {
         if (!world) return;
-        const wood = await unpacked(artPath('school/name-sign')).catch(() => null);
+        for (const id of [...pieces]) if (!named.some((one) => one.id === id)) { for (const kind of ['piece', 'words', 'gleam']) stage.remove(`${kind}-${id}`); pieces.delete(id); boards.delete(id); }
+        await Promise.all(named.map(async ({ id }) => {
+            if (pieces.has(id)) return;
+            pieces.add(id);
+            const painted = await loadPicture(`deep/things/${id}`);
+            if (!stage || !painted || !pieces.has(id)) { letGo(painted); return; }
+            stage.mesh(`piece-${id}`, pieceMesh(world, relief, id), painted, { edges: true });
+            letGo(painted);
+        }));
         if (!stage) return;
-        for (const id of boards.keys()) if (!named.some((one) => one.id === id)) { stage.remove(`sign-${id}`); stage.remove(`sign-shadow-${id}`); boards.delete(id); }
-        for (const { id, text, cost, size } of named) {
-            const key = `${text}/${cost}/${numbers.letters}`;
-            if (boards.get(id)?.key !== key) boards.set(id, { key, ...signSpot(relief, id, size, numbers.letters), ...signPicture(id, text, { cost, wood, size }) });
+        for (const { id, text, cost } of named) {
+            const key = `${text}/${cost}/${nightly()}`;
+            if (boards.get(id)?.key === key) continue;
+            const { picture, star } = wordsPicture(text, { cost, shape: boardShape(id), night: nightly() });
+            stage.remove(`words-${id}`);
+            stage.mesh(`words-${id}`, wordsMesh(world, relief, id), picture, { edges: true });
+            if (nightly()) stage.lightOn(`words-${id}`, [1, 1, 1]);
+            boards.set(id, { key, star: cost ? spotOn(world, relief, id, star, 0.5) : null });
         }
-        letGo(wood);
-        light && lightSigns();
     }
-    /** They hang in the light that falls on the rock there, and pale with it; never so dark that nobody can read them. */
-    function lightSigns(seconds = 0, still = true) {
+    /** Where work can go on the star on the board gleams. */
+    function gleam(seconds, still) {
         for (const { id, ready } of named) {
-            const one = boards.get(id);
-            if (!one) continue;
-            const { at: [x, y, z], width, height, turn, sign, shadow: thrown } = one, falls = height * 0.055, swing = ready && !still ? Math.sin((seconds / SWINGS.seconds) * Math.PI * 2) * SWINGS.far : 0;
-            const falling = light.things.map((part, i) => (i < 3 ? part * (0.4 + 0.6 * SIGN_LIGHT[id][i]) * (1 - TURNED_AWAY * Math.sin(turn)) : part));
-            stage.sheet(`sign-shadow-${id}`, { at: [x + falls * 0.8 + swing * 0.6, y - falls, z - 0.5], width, height, turn, picture: thrown, shared: true });
-            stage.sheet(`sign-${id}`, { at: [x + swing, y, z], width, height, turn, picture: sign, haze: airAt(z), light: falling, shared: true });
+            const star = ready && boards.get(id)?.star;
+            if (!star) { stage.remove(`gleam-${id}`); continue; }
+            const [x, y, z] = star, size = GLEAMS.size, much = still ? GLEAMS.bright / 2 : GLEAMS.bright * (0.5 + 0.5 * Math.sin((seconds / GLEAMS.seconds) * Math.PI * 2));
+            stage.sheet(`gleam-${id}`, { at: [x, y - size / 2, z], width: size, height: size, picture: goldShine(), glow: much, shared: true });
         }
     }
+    const goldShine = () => shines.get('#ffc65a') ?? shines.set('#ffc65a', shineOf('#ffc65a')).get('#ffc65a');
 
     const shades = new Map(); // room id and how it is -> picture
     /** The shade of an opening, darker while stones shut it. */
@@ -120,24 +129,11 @@ export async function createHollowScene(canvas) {
         if (!shades.has(key)) shades.set(key, shadePicture(SHADES[id], open ? LOOKED_INTO : 1));
         stage.sheet(`shade-${id}`, { ...shadeInside(world, relief, id), picture: shades.get(key), shared: true });
     }
-    /** What stands beside an opening, so that one knows from afar what is in there. */
-    async function mark(id, marks) {
-        const { at: [x, y, z], half, high } = world.doors[id];
-        for (const [index, { art, side, tall, up = 0, back = 0 }] of marks.entries()) {
-            const key = `mark-${id}-${index}`, one = await picture(art);
-            if (!stage) return;
-            if (!one) continue;
-            const height = tall * high, spot = [x + side * half, y + up * high, z + 3 - back + index * 0.5];
-            stage.sheet(key, { at: spot, width: height * one.shape, height, picture: one.on, haze: airAt(z), light: light.things, shared: true });
-            if (!up) shadeUnder(`under-${key}`, spot, height * one.shape * 0.9);
-        }
-    }
-
     const shadeUnder = (key, [x, y, z], wide) => stage.sheet(key, { at: [x, y, z - 1], width: wide, height: wide * 0.2, below: 0.5, picture: shade, shared: true });
     // what lies behind the openings and before them
     async function furnish() {
         if (!world) return;
-        for (const { id, view, marks, state, left, light } of openings) {
+        for (const { id, view, state, left, light } of openings) {
             const door = world.doors[id], vista = state === 'rock' ? null : await picture(`base/view-${view}`);
             const stones = state === 'open' ? null : (HEAPS[id] && await picture(`base/heap-${HEAPS[id]}`)) || await picture('base/heap');
             if (!stage) return;
@@ -148,7 +144,6 @@ export async function createHollowScene(canvas) {
             if (!stones) stage.remove(`heap-${id}`);
             else { const heap = heapInside(world, relief, id, left, stones.shape); show(`heap-${id}`, heap.corners, stones, heap.uv); }
             shadeIn(id, !stones);
-            if (state !== 'rock') await mark(id, marks);
             if (!light) { stage.remove(`lamp-${id}`); continue; }
             if (!shines.has(light)) shines.set(light, shineOf(light));
             const size = door.high * 1.5;
@@ -164,7 +159,7 @@ export async function createHollowScene(canvas) {
             if (way?.changed) stage.repaint(`dragon-${id}`);
             if (way && !way.grounded) stage.remove(`under-${id}`); else shadeUnder(`under-${id}`, [x, y, z], size * 0.62);
         }
-        const glow = shines.get('#ffc65a') ?? shines.set('#ffc65a', shineOf('#ffc65a')).get('#ffc65a');
+        const glow = goldShine();
         for (const [index, [x, y, z]] of world.lanterns.entries()) { // it flickers on twos, as drawn
             const beat = still ? 1 : 0.86 + 0.14 * Math.sin(Math.floor(seconds * 6) * 1.9 + index * 2.3), size = lamps.size * beat;
             stage.sheet(`light${index}`, { at: [x, y - size / 2, z + 12], width: size, height: size, picture: glow, glow: lamps.bright, shared: true });
@@ -181,13 +176,13 @@ export async function createHollowScene(canvas) {
         },
         travel(next) { ways = next; },
         relief: () => relief,
-        hour(time) { light = LIGHTS[time]; stage?.light(light.place); lamps = LAMPS[time] ?? LAMPS.day; },
+        hour(time) { light = LIGHTS[time]; stage?.light(light.place); lamps = LAMPS[time] ?? LAMPS.day; hangSigns(); },
         draw({ camera, aside = [0, 0], seconds = 0, still = false }) {
             if (!stage || !world) return;
             onScreen.fit();
             const { eye, window } = eyeOn(numbers, camera, aside, ...onScreen.size());
             stand(seconds, still);
-            lightSigns(seconds, still);
+            gleam(seconds, still);
             ambient(still ? null : seconds);
             stage.look(windowCamera({ eye, window, near: 200, far: 5000 }));
             stage.draw();

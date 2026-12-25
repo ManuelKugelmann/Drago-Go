@@ -17,7 +17,7 @@ import { createLoop } from '../../loop.js';
 import { element } from '../dom.js';
 import { hourColour } from '../ambience.js';
 import { createHollowScene } from './scene.js';
-import { signBox, signSize, writingWide } from './signs.js';
+import { boardBox } from './signs.js';
 import { createTravellers } from './travellers.js';
 import { doorAt, firstLook, hollowOn } from './window.js';
 
@@ -59,7 +59,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         scene = made;
         scene.hour(time);
         try { if (now) await scene.seen(now); } catch (error) { console.warn(error); scene.leave(); scene = null; canvas.hidden = true; flat(); return; }
-        node.classList.add('hollow-in-space'); // its signs hang in the painting now; those of the page are only what a finger finds
+        node.classList.add('hollow-in-space'); // its signs are in the painting now; those of the page are only what a finger finds
         if (now && doors.size) place();
         const furnished = fill();
         loop.start();
@@ -170,18 +170,18 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
     function fill() {
         turn += 1;
         if (!now) return undefined;
-        const furnished = scene?.doors([...doors.values()].map(({ room, left, light }) => ({ id: room.id, view: room.view, marks: room.marks ?? [], state: room.state, left, light }))).catch((error) => console.warn(error));
-        scene?.signs([...doors.values()].filter((door) => door.name).map(({ room, name, cost, size, button }) => ({ id: room.id, text: name, cost, size, ready: button.classList.contains('base-ready') }))).catch((error) => console.warn(error));
+        const furnished = scene?.doors([...doors.values()].map(({ room, left, light }) => ({ id: room.id, view: room.view, state: room.state, left, light }))).catch((error) => console.warn(error));
+        scene?.signs([...doors.values()].filter((door) => door.name).map(({ room, name, cost, button }) => ({ id: room.id, text: name, cost, ready: button.classList.contains('base-ready') }))).catch((error) => console.warn(error));
         bringIn();
         paint(turn).catch((error) => console.warn(error));
         return furnished;
     }
     function place() {
-        for (const [id, { button, need, sign, name, size }] of doors) {
+        for (const [id, { button, need, sign, name }] of doors) {
             const box = now.doors[id], [wide, high] = HOLLOW.unit.map((side) => side * now.unit);
             need.style.top = `${Math.max(box.height * NEEDS.at, NEEDS.under - (box.y - now.top))}px`;
             if (scene && name) {
-                const [left, top, right, bottom] = signBox(id, size, now.letters);
+                const [left, top, right, bottom] = boardBox(id);
                 sign.style.cssText = `left:${now.middle[0] + (left - 0.5) * wide - box.x}px;top:${now.middle[1] + (top - 0.5) * high - box.y}px;width:${(right - left) * wide}px;height:${(bottom - top) * high}px`;
             } else sign.style.cssText = `top:${Math.max(box.height - 4, box.foot.y - box.y + 4)}px`; // on the edge of the ledge, under the feet of whoever stands there
             button.style.cssText = `left:${box.x}px;top:${box.y}px;width:${box.width}px;height:${box.height}px`;
@@ -209,7 +209,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
             const here = new Set();
             for (const room of rooms) {
                 const door = doors.get(room.id) ?? build(room), left = room.state === 'work' ? facts.left(room.id) : room.state === 'rock' ? 1 : 0, name = facts.nameOf(room), cost = room.state === 'work' ? DISCOVERIES.find((one) => one.room === room.id).cost : 0, look = `${room.state}/${left}/${name}`;
-                Object.assign(door, { room, left, name, cost, size: name && signSize(room.id, writingWide(name, cost)), light: facts.lights[room.id] ?? null });
+                Object.assign(door, { room, left, name, cost, light: facts.lights[room.id] ?? null });
                 door.button.classList.toggle('base-shut', room.state !== 'open');
                 door.button.classList.toggle('base-undug', room.state === 'rock');
                 door.button.classList.toggle('base-ready', room.state === 'work' && facts.ready(room.id));

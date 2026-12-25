@@ -17,12 +17,6 @@ test('every opening of the cavern has its shade, darker under the arch and at th
     }
 });
 
-test('what stands beside the openings has a picture and leaves the middle to the dragons that live there', () => {
-    for (const { id, view, passage, marks = [] } of ROOMS) {
-        assert.ok(existsSync(new URL(`../public/art/base/view-${view}.webp`, import.meta.url)), `${id}: no view ${view}`);
-        for (const { art, side, tall } of marks) {
-            assert.ok(existsSync(new URL(`../public/art/${art}.webp`, import.meta.url)), `${id}: ${art}`);
-            assert.ok(tall > 0 && tall <= 1.2 && (passage || Math.abs(side) > 0.8), `${id}: ${art} stands in the way`);
-        }
-    }
+test('every opening has a view of what is in there', () => {
+    for (const { id, view } of ROOMS) assert.ok(existsSync(new URL(`../public/art/base/view-${view}.webp`, import.meta.url)), `${id}: no view ${view}`);
 });
