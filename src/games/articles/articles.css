@@ -48,6 +48,7 @@
     min-height: 64px;
     padding: 0 12px;
     border-radius: 20px;
+    font-family: var(--lettering); /* words on wood */
     font-size: clamp(20px, 6 * var(--vw), 26px);
     background: #c49e6e padding-box;
     color: var(--ink);

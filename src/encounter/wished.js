@@ -17,13 +17,15 @@ const UNDER = 16, EDGE = 8; // px between the dragon's feet and the row; px that
 const FOOT = [0.919, 0.949]; // where in its drawing a thing's foot is, from the top, share of its height: the highest and the lowest of them
 const OVER = 0.2, DEEP = 0.25; // a drawing reaches over its button by this share of its height; half as deep as this a thing is
 
+const SMALLEST = 10; // px: letters are never written smaller for the row's sake (a single long word still is, by fitWords)
 const LOW = { ...SHORT, other: 56, gap: 4 }; // beside the dragon (encounter.css): the chest and the gaps are smaller, so that every thing stays wide enough for a finger
 const sizesFor = (width, height) => (isLow(width, height) ? LOW : width >= ROOMY.width && height >= ROOMY.height ? ROOMY : height <= SHORT.below ? SHORT : PLAIN);
 
 /**
  * width, height: of the screen; feet: where the dragon's feet are (frame.y of frameFor). All px.
  * -> { left, right, top: of the row; picture: how high a thing is drawn; span: how wide the things are together at most;
- *      words: px at the top of the row that are kept for the words over the things (a low window; else they stand under them); second: px the second thing stands lower }
+ *      words: px at the top of the row that are kept for the words over the things (a low window; else they stand under them); second: px the second thing stands lower;
+ *      letters: px, how large the words are written in a low window (else as bubbles.css says) }
  */
 export function wishedRow({ width, height, feet }) {
     const { picture, least, basis, other, gap, letters, lines } = sizesFor(width, height), low = isLow(width, height);
@@ -33,9 +35,10 @@ export function wishedRow({ width, height, feet }) {
     const tall = (word) => Math.max(least, picture + lines * Math.min((letters * room) / (room + 2 * WORD_EDGE), room / word) * LINE);
     const span = Math.min(right - left, 3 * basis + other + 3 * gap);
     if (low) { // beside the dragon the things stand on its own line, their feet where its feet are; their words are written over them
-        const words = Math.ceil(Math.max(tall(WORD.any), tall(WORD.second)) - picture);
+        // one size of letters for all of them: so small that the longest word of the task fills its line, and three lines have room
+        const size = Math.min(letters, Math.max(SMALLEST, room / WORD.second)), words = Math.ceil(lines * size * LINE) + 2;
         const stands = Math.min(feet - picture * FOOT[1], height - EDGE - picture);
-        return { left, right, top: Math.max(EDGE, stands - words), picture, span, words, second: 0 };
+        return { left, right, top: Math.max(EDGE, stands - words), picture, span, words, second: 0, letters: size };
     }
     const lowest = height - Math.max(tall(WORD.any), SECOND + tall(WORD.second)) - EDGE;
     return { left, right, top: Math.min(feet + UNDER, lowest), picture, span, words: 0, second: SECOND };

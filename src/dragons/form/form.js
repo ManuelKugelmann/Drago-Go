@@ -8,6 +8,7 @@ const address = (file) => `${import.meta.env.BASE_URL}art/dragons/form/${file}`;
 const EYE_SIZE = 0.042, SMOOTH = { kind: [1, 0, 0, 0], size: 3.4, deep: 0 }; // skins: which channel of skins.png, how small, how deep
 const EYES = { size: 1, slant: 0, fierce: 0, lid: 0, lash: 1, iris: [0.86, 0.6, 0.33] };
 const JAW = -0.23, HEAD_BACK = 0.07; // turns when the mouth is wide open
+const LAMPS = 2; // so many lamps near by light it
 const LONG_TAIL = -0.8; // a tail tip farther back than this throws a longer shadow
 
 async function fetched(file) {
@@ -36,7 +37,7 @@ export async function loadForm(name, most) {
     return { rig, geometry, map, skins, dispose() { for (const part of [geometry, map, skins]) part.dispose(); } };
 }
 
-/** -> { group, pose({ action, time, look, nod, talk, shut }), light({ width, height, line, view: towards the eye }), skin(on), dispose() } */
+/** -> { group, pose({ action, time, look, nod, talk, shut }), light({ width, height, line, view: towards the eye, sun?: where the light of the place comes from, lamps?: [{ at, color, strength }] near by }), skin(on), shadow(on), dispose() } */
 export function createForm({ rig, geometry, map, skins }) {
     const list = bonesOf(rig.bones), bones = Object.fromEntries(list.map(({ key }) => [key, new Bone()])), body = new Group(), group = new Group();
     const rest = { at: Object.fromEntries(list.map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at }, { eyeL } = rig.sockets, { kind, size, deep } = rig.skin ?? SMOOTH, eyes = rig.eye ?? EYES;
@@ -46,7 +47,7 @@ export function createForm({ rig, geometry, map, skins }) {
     }
     const uniforms = {
         map: { value: map }, size: { value: new Vector2(1, 1) }, line: { value: 1 },
-        sun: { value: new Vector3() }, warm: { value: new Color(1.06, 1.045, 1.01) }, cool: { value: new Color(0.8, 0.85, 0.95) },
+        sun: { value: new Vector3() }, lampAt: { value: Array.from({ length: LAMPS }, () => new Vector3()) }, lampTone: { value: Array.from({ length: LAMPS }, () => new Color(0, 0, 0)) }, warm: { value: new Color(1.06, 1.045, 1.01) }, cool: { value: new Color(0.8, 0.85, 0.95) },
         eyeSpot: { value: new Vector3(...eyeL.at) }, eyeFace: { value: new Vector3(...eyeL.to).normalize() }, eyeView: { value: new Vector3(1, 0, 0) }, eyeSize: { value: EYE_SIZE * eyes.size }, eyeLook: { value: new Vector4(eyes.slant, eyes.fierce, eyes.lid, eyes.lash) }, irisTone: { value: new Vector3(...eyes.iris) }, gaze: { value: new Vector2() }, shut: { value: 0 },
         open: { value: 0 }, headAt: { value: new Vector2(...rig.head) }, lips: { value: rig.lips }, mouthFit: { value: new Vector3(...(rig.face ?? [1, 1, 1])) },
         skins: { value: skins }, skinKind: { value: new Vector4(...kind) }, skinSize: { value: size }, skinDeep: { value: deep },
@@ -82,14 +83,19 @@ export function createForm({ rig, geometry, map, skins }) {
             uniforms.shut.value = shut;
         },
         /** After pose() and once it stands where it is seen. */
-        light({ width, height, line, view }) {
+        light({ width, height, line, view, sun = null, lamps = [] }) {
             group.updateMatrixWorld(true);
             uniforms.size.value.set(width, height);
             uniforms.line.value = line;
-            uniforms.sun.value.set(-0.35, 0.85, 0).addScaledVector(view, 0.4).normalize();
+            if (sun) uniforms.sun.value.set(...sun).normalize(); else uniforms.sun.value.set(-0.35, 0.85, 0).addScaledVector(view, 0.4).normalize();
+            uniforms.lampTone.value.forEach((tone, i) => {
+                const lamp = lamps[i];
+                if (lamp) { tone.setRGB(...lamp.color).multiplyScalar(lamp.strength); uniforms.lampAt.value[i].set(...lamp.at); } else tone.setScalar(0);
+            });
             toHead.multiplyMatrices(bones.head.matrixWorld, skeleton.boneInverses[headIndex]).invert();
             uniforms.eyeView.value.copy(view).transformDirection(toHead);
         },
+        shadow(on) { shadow.visible = on; },
         skin(on) { uniforms.skinDeep.value = on ? deep : 0; },
         dispose() { for (const material of materials) material.dispose(); shadow.geometry.dispose(); skeleton.dispose(); },
     };

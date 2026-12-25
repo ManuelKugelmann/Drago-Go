@@ -1,5 +1,5 @@
 /* "Steinschatz": the ground cut open with a scale at its side; below it the tools, a find's card, or three names */
-.game:has(.dig) { --ground: #2a1d14; }
+.game:has(.dig) { --ground: #2a1d14; background: linear-gradient(#8f7862, #665244), var(--art, none) center top / 420px, var(--ground); background-blend-mode: color, normal, normal; }
 
 .dig { width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
 

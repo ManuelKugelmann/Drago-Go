@@ -52,6 +52,7 @@ class Toy:
 
 
 SAND, MOSS, SKY, ROSE = (1.0, 0.9, 0.72), (0.86, 0.95, 0.72), (0.82, 0.94, 1.02), (1.0, 0.84, 0.8)
+BRIGHT = (1.7, 1.55, 1.35)  # dark wood and brass that must be seen in a dark forest
 
 
 def pyramid():
@@ -75,19 +76,19 @@ def clock():
 
 
 def compare():
-    toy = Toy().put('things/scales-post', 50, 97, 32).put('things/scales-beam', 50, 36, 78, turn=-7)
-    for x, foot, berries in ((15.5, 62, ((15.5, 58),)), (84.5, 71, ((79, 67), (90, 67), (84.5, 62)))):
-        toy.put('things/scales-bowl', x, foot, 27)
-        for bx, by in berries: toy.put('things/berry', bx, by, 12)
-        toy.lay(rim(toy, x, foot), x, foot, shade=0)
+    toy = Toy().put('things/scales-post', 50, 97, 44, high=78, tone=BRIGHT).put('things/scales-beam', 50, 33, 78, turn=-7, high=15, tone=BRIGHT)
+    for x, foot, berries in ((18, 70, ((18, 65),)), (82, 80, ((75, 75), (89, 75), (82, 68)))):
+        toy.put('things/scales-bowl', x, foot, 36, tone=BRIGHT)
+        for bx, by in berries: toy.put('things/berry', bx, by, 16)
+        toy.lay(rim(), x, foot, shade=0)
     return toy
 
 
-def rim(toy, x, foot):
+def rim():
     """The front of a bowl again, over the berries that lie in it."""
-    bowl = Toy().put('things/scales-bowl', 50, 50, 27, shade=0).picture
+    bowl = Toy().put('things/scales-bowl', 50, 50, 36, tone=BRIGHT, shade=0).picture
     box = bowl.getbbox()
-    bowl = bowl.crop((box[0], round(box[3] - 5.2 * FINE), box[2], box[3]))
+    bowl = bowl.crop((box[0], round(box[3] - 7 * FINE), box[2], box[3]))
     return bowl
 
 
@@ -114,10 +115,10 @@ def gems():
 
 
 def pairs():
-    toy = Toy().put('kit/back', 50, 72, 46, turn=2, tone=(0.95, 0.88, 0.88))
-    for x, turn in ((28, 12), (72, -12)):
-        card = Toy().put('kit/key', 50, 80, 46, high=56).put('kit/heart', 50, 64, 27, shade=0.15)
-        toy.lay(card.picture.crop(card.picture.getbbox()), x, 97, turn)
+    toy = Toy().put('kit/river-back', 50, 57, 54)
+    for x, turn in ((26, 6), (74, -6)):
+        stone = Toy().put('kit/river', 50, 80, 48).put('kit/heart', 50, 70, 30, shade=0.15)
+        toy.lay(stone.picture.crop(stone.picture.getbbox()), x, 97, turn)
     return toy
 
 

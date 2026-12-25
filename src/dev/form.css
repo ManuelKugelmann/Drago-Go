@@ -7,3 +7,8 @@
 .form-page .form-keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
 .form-note { height: 4.8em; margin: 0; font-size: 14px; line-height: 1.5; white-space: pre-line; user-select: text; }
 .form-page button { padding: 0 9px; }
+.form-pair { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; background: none; cursor: default; }
+.form-pane { position: relative; overflow: hidden; }
+.form-live { position: absolute; opacity: 0; pointer-events: none; }
+.form-page .form-live canvas { position: static; }
+.form-sign { position: absolute; left: 8px; top: 8px; padding: 2px 8px; border-radius: 6px; background: #2b2a33cc; color: #fff; font-size: 14px; }

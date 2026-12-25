@@ -129,12 +129,13 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             const { x, y, height } = stage && !stage.moving() ? stage.where() : { x: frame.x, y: frame.y, height: frame.unit * TALL };
             const width = sheet.clientWidth;
             hangBubble(bubble, { x, y, height, top: named(), right: asking && isWide(width, sheet.clientHeight) ? panel.node.offsetLeft : width });
-            const { left, top, words, picture } = frame.wished.row;
+            const { left, top, words, picture, letters } = frame.wished.row;
             sheet.classList.toggle('encounter-low', words > 0); // beside the dragon: the words stand over the things (encounter.css)
             row.style.left = `${left}px`;
             row.style.top = `${top}px`;
             row.style.setProperty('--wished-words', `${words}px`);
             row.style.setProperty('--wished-picture', `${picture}px`);
+            row.style.setProperty('--wished-letters', letters ? `${letters}px` : '');
             fitWords(row);
             const wide = Math.max(56, height * 1.1), high = Math.max(56, height);
             stage?.lay(row.children);

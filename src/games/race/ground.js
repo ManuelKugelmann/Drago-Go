@@ -14,6 +14,7 @@ const LEVELS = [
 ];
 const TILE = 15; // metres one painted texture covers
 const TAU = Math.PI * 2;
+const SHORT = 0.65; // what lies round on the ground is painted this much shorter along the way: right under the eye the view pulls it long
 
 function layer(ctx, { width, height, half, deep }, art, { color, wash }, veil) {
     ctx.fillStyle = color;
@@ -64,7 +65,7 @@ function paintLevel(level, land, art, veil) {
             if (Math.abs(x) < HALF + 0.9) continue;
             ctx.fillStyle = land.dots[Math.floor(random() * land.dots.length)];
             const bunch = Array.from({ length: 3 + Math.floor(random() * 3) }, () => [(random() - 0.5) * 1.1, (random() - 0.5) * 1.6]);
-            wrapped(z, 2, (at) => { for (const [dx, dz] of bunch) { ctx.beginPath(); ctx.ellipse(X(x + dx), Z(at + dz), r * px, r * pz * 1.5, 0, 0, TAU); ctx.fill(); } });
+            wrapped(z, 2, (at) => { for (const [dx, dz] of bunch) { ctx.beginPath(); ctx.ellipse(X(x + dx), Z(at + dz), r * px, r * pz * SHORT, 0, 0, TAU); ctx.fill(); } });
         }
     }
 
@@ -119,11 +120,11 @@ function paintLevel(level, land, art, veil) {
     const flower = (x, z, size) => {
         const color = land.dots[Math.floor(random() * land.dots.length)], low = quiet(color);
         for (let k = 0; k < 5; k++) {
-            const across = x + Math.cos((k / 5) * TAU) * 0.1 * size, along = z + Math.sin((k / 5) * TAU) * 0.17 * size;
-            spot(across, along, 0.07 * size, 0.12 * size, low);
-            spot(across, along + 0.035 * size, 0.045 * size, 0.07 * size, lit(color, 0.6));
+            const across = x + Math.cos((k / 5) * TAU) * 0.1 * size, along = z + Math.sin((k / 5) * TAU) * 0.1 * size * SHORT;
+            spot(across, along, 0.07 * size, 0.07 * size * SHORT, low);
+            spot(across, along + 0.025 * size, 0.045 * size, 0.045 * size * SHORT, lit(color, 0.6));
         }
-        spot(x, z, 0.05 * size, 0.09 * size, quiet('#fff2b0', 0.35));
+        spot(x, z, 0.05 * size, 0.05 * size * SHORT, quiet('#fff2b0', 0.35));
     };
     // A brushed edge: short dabs lie over the line, so it is no drawn stroke. base, way: as the outline goes (its left side goes the other way).
     const brushed = (base, way, wild, colors) => {
@@ -146,13 +147,12 @@ function paintLevel(level, land, art, veil) {
     for (let i = 0; i < deep * (land.flow ? 3.6 : 4); i++) { // pebbles, or ripples on a river
         const x = (random() * 2 - 1) * (HALF - 0.4), z = random() * deep, r = 0.05 + 0.1 * random();
         if (land.flow) { ctx.strokeStyle = 'rgb(255 255 255 / 0.5)'; ctx.lineWidth = Math.max(1, 0.07 * px); wrapped(z, 3, (at) => { ctx.beginPath(); ctx.moveTo(X(x), Z(at)); ctx.quadraticCurveTo(X(x + 0.25), Z(at + 0.8), X(x), Z(at + 1.7)); ctx.stroke(); }); continue; }
-        spot(x + 0.03, z - 0.08, r * 1.15, r * 1.7, 'rgb(50 30 30 / 0.22)');
-        spot(x, z, r, r * 1.5, i % 3 ? 'rgb(255 250 236 / 0.3)' : 'rgb(120 95 80 / 0.4)');
+        spot(x + 0.03, z - 0.04, r * 1.15, r * 1.15 * SHORT, 'rgb(50 30 30 / 0.22)');
+        spot(x, z, r, r * SHORT, i % 3 ? 'rgb(255 250 236 / 0.3)' : 'rgb(120 95 80 / 0.4)');
     }
     for (const lane of [-LANE / 2, LANE / 2]) { // between the lanes something grows: a strip of grass or snow, lilies on a river
         if (land.flow) {
             continue; // lilies float there, upright (the track's tufts)
-
         }
         const narrow = 0.17;
         filled(land.edge[0], 0.5, lane - narrow, lane + narrow, 0.08, 0.5);
@@ -166,8 +166,8 @@ function paintLevel(level, land, art, veil) {
     for (const side of [-1, 1]) for (let z = 0; z < deep; z += 0.5 + 0.6 * random()) { // the rim grows over a little
         const x = side * (HALF + 0.15 + 0.8 * random());
         if (!land.flow || random() < 0.5) tuft(x, z, 0.8 + 0.7 * random());
-        else spot(x - side * 0.4, z, 0.12, 0.2, '#e9dfc8');
-        if (random() < 0.22) flower(x + side * 0.5, z, 0.9 + 0.45 * random());
+        else spot(x - side * 0.4, z, 0.12, 0.12 * SHORT, '#e9dfc8');
+        if (random() < 0.22) flower(x + side * 0.5, z, 0.65 + 0.3 * random());
     }
     return { canvas, half, deep, width, height, px, pz };
 }
