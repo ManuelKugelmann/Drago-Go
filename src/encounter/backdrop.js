@@ -51,7 +51,7 @@ function deepFit({ numbers }, sees) {
 // moving: the small things that move in it (data/ambient.js, by the name of the painting), each at its own depth; in the flat painting below, too
 function hangDeep(stage, { name, numbers, pictures }, lamps, { hung, sides, lean }) {
     let floor = null;
-    const things = hangBody(stage, numbers, pictures, { hung, eye: STAGE.eye, sides, lamps, front: true, under: (positions) => { floor = positions; } });
+    const things = hangBody(stage, numbers, pictures, { hung, eye: STAGE.eye, sides, lamps: name.endsWith('-wide') ? lamps.wide : lamps.upright, front: true, under: (positions) => { floor = positions; } });
     const spots = reliefSpots(numbers, [numbers.behind, numbers.near].filter(Boolean).map(unpackLayer), hung, STAGE.eye);
     return { wide: hung.wide, things, floor, lean, moving: hangInDepth(stage, `encounter-${name}`, { ...spots, across: hung.wide / STAGE.eye[2] }) };
 }
@@ -99,7 +99,7 @@ const ROUND = 1; // so many points to each side of a spot say which colour the g
  *   deep                                 it has depth of its own
  *   shaped                               it is known which way every spot of it faces
  *   hang(stage, { floor, lamps }) -> { wide: how wide the painting is in the plane z = 0, lean: how far the eye may go to a side without seeing past the painting, things: triangles of what stands near in it (scene3d/apart.js), floor: triangles of its far layer with the painted ground, null for a flat painting (scene3d/under.js) }. floor: where the ground begins in the flat painting (0 top .. 1 bottom);
- *                                        lamps: picture of what shines on it, or null
+ *                                        lamps: { upright, wide }: pictures of what shines on it, for each of its paintings; none where nothing does
  *   widen(sees)                          the window sees more now (the phone was turned, the answers lie beside the dragon); -> as hang, only { lean } where the painting hangs as before, null where nothing changed
  *   ambient(seconds)                     the small things that move in the painting are where they are at that time; null: none of them is seen
  *   around(glows)                        the colours of the place around what stands in it (scene3d/around.js)
@@ -125,7 +125,7 @@ export async function loadBackdrop(id, art, sees, relit = false) {
         hang(stage, { floor, lamps }) {
             floorLine = floor;
             fitFor = (seen) => (body ? deepFit(body, seen) : flatFit(flat, floor, seen));
-            again = () => (body ? hangDeep(stage, body, lamps, fit) : hangFlat(stage, flat, floor, lamps, fit));
+            again = () => (body ? hangDeep(stage, body, lamps, fit) : hangFlat(stage, flat, floor, lamps.upright, fit));
             fit = fitFor(hungFor);
             return hung(again());
         },
