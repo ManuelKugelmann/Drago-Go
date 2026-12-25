@@ -220,11 +220,17 @@ body:has(> .about) .start > :not(.start-hill) { visibility: hidden; }
     .start h1 { margin-top: 0; font-size: 12dvh; line-height: 1.1; }
     .start-claim { width: auto; min-height: 1.35em; margin: 0; font-size: 16px; }
     .start-sign { position: absolute; inset: auto 0 max(14px, env(safe-area-inset-bottom)); margin: 0 auto; width: 200px; }
-    .start-low { grid-template-columns: 1fr 1fr 216px 1.2fr 1fr; width: min(100%, 760px); margin: auto 0 0; }
+    .start-low { grid-template-columns: 0.95fr 0.65fr 208px 1fr 0.95fr; width: min(100%, 760px); margin: auto 0 0; }
     #about { grid-column: 4; }
     #install { grid-column: 5; }
-    .start-player { max-width: calc(50vw - 124px); }
+    .start-player { --nails: clamp(12px, 3vw, 26px); max-width: calc(50vw - 116px); }
     .start-build { inset: max(8px, env(safe-area-inset-top)) auto auto 12px; max-width: 30%; text-align: left; }
+}
+/* a small one of these: two words stand one under the other, so that the signs do not touch */
+@media (max-width: 640px) and (max-height: 480px) and (orientation: landscape) {
+    .start-low { grid-template-columns: 0.8fr 0.7fr 208px 0.88fr 1.05fr; width: calc(100% + 28px); margin-inline: -14px; }
+    .start-thing span { padding: 2px 4px 3px 7px; font-size: 12px; }
+    .start-player { --nails: 12px; font-size: 13px; }
 }
 /* very small phones */
 @media (max-width: 340px) { .start-thing span { padding: 1px 4px; font-size: 11.5px; } }

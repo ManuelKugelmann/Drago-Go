@@ -36,12 +36,14 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | "Über das Spiel", questions before the map, names and classes | look through all pages with the new pieces | map session | done |
 | home, caverns, wishes, task at home | the task at home has the hanging sign and the signpost like a meeting; signs smaller where writing is set large; name on the hanging sign, stars and signpost at the upper right as in the garden, in a cavern its own name | map session | done |
 | garden, book | the book's sign is the hanging one of the other places, in every land; the row of lands at its lower edge is flatter than the rest | map session | done |
+| what is built in the garden (house, pond, bench, nest, bridge, arch ...) | looked modelled, not painted; now put together from paintings the game already has (`scripts/garden_things.py`), in every look to choose from; the house and the flag stand on the treasure map, too | map session | done |
+| map where it cannot be drawn | the painted hill of the start screen in the light of the hour instead of an empty page | map session | done |
 | dragon photo | was not in this list; the picture fills the window, name on the hanging sign, signpost, words on parchment, print over the dimmed place | map session | done |
 | notices, new version, a dragon near by in the book | one board for every notice; the button for a new version under the hint instead of over the camp; the camera was hidden behind its plank | map session | done |
 | meeting a dragon | stars in the bubble become lamps; "Juhu!" beside the dragon in a low window; the whole name in a narrow one | coder | done |
 | adventure: chooser | looked through with none, three and eight places solved; its name on the hanging sign | map session | done |
 | adventure: levels, ending | words and buttons on the pieces above, the star lantern free of the bubble: done. The distance runs out into pale air, the sky at the end is as calm as our nights: done. The oasis by night is blue like the other sandy places | coder | done |
-| all games: frame | the yellow bubble of the first tip becomes the usual one; `.game-point` takes `var(--ring)`; the question about leaving looks like the end of a round: done. Open: held sideways the way out belongs into the upper right corner, too | coder | open |
+| all games: frame | the yellow bubble of the first tip becomes the usual one; `.game-point` takes `var(--ring)`; the question about leaving looks like the end of a round; the way out in the upper right corner, held sideways, too. In a large window a game is enlarged as a whole, and its signpost with it | coder | done |
 | Zahlenmauer (pyramid) | rule on a sheet | coder | done |
 | Was ist mehr? (compare) | iron dots become lamps | map session | done |
 | Verliebte Zahlen (lovers) | "Nicht gepasst" on a sheet | coder | done |
@@ -57,7 +59,7 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | Buchstaben-Brücke (bridge) | the word being built on a sheet instead of loose letters; a rope bridge that gets its planks | coder | done |
 | Satz-Baumeister (sentence) | dots become lamps | coder | done |
 | Brückenbauer (builder) | rings become lamps; "200" and "?" on small planks | coder | done |
-| Reihen-Rutsch (ride) | row on a sheet; count and way become lamps; "Los!" with `act` | coder | done |
+| Reihen-Rutsch (ride) | row on a sheet; count and way become lamps; "Los!" with `act`; the rings round the numbers in honey and river blue instead of neon | coder | done |
 | Drachenflug (race) | bar becomes lamps; "Platz" on a plank; the three answers one kind of thing | coder | done |
 | Funkenfluss (ember) | lamps from the kit; round power button like the other things | coder | done |
 | Schatzkarte (treasure) | dots are lamps; "Hier graben!" with `act` | map session | done |
