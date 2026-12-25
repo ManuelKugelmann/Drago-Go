@@ -48,7 +48,7 @@ export const RACE_LANDS = {
         painting: { art: 'deep/meadow-behind', horizon: 0.49, wide: { art: 'deep/meadow-wide-behind', horizon: 0.475 } },
         sky: ['#4fa9e2', '#a7def0', '#f2f8e4'], sun: '#ffffff', haze: '#d9f0ee', flow: true,
         ridges: [['hills', '#a5d2da'], ['hills', '#86c4b0'], ['woods', '#6fb58a']],
-        ground: { art: `${ADVENTURE}ground-forest-floor`, color: '#a5d488', wash: 'rgb(92 132 52 / 0.4)' }, way: { art: `${ADVENTURE}ground-island-water`, color: '#5bb3dc', wash: 'rgb(48 128 176 / 0.34)' },
+        ground: { art: `${ADVENTURE}ground-forest-floor`, color: '#a5d488', wash: 'rgb(92 132 52 / 0.4)' }, way: { art: `${ADVENTURE}ground-island-water`, color: '#6aa9b0', wash: 'rgb(70 138 132 / 0.5)' },
         edge: ['#d9c48e', '#f3e6bd'], blade: ['#5a9f52', '#a9dc7c'], dots: ['#ffffff', '#ffd34f', '#f59ac0'], bands: 0.06,
         plants: [[`${SPRITES}reeds`, 2.4, 4], flowers, bush, rock, grass], far: [[`${SPRITES}tree-poplar`, 7.5, 3], [`${SPRITES}tree-linden`, 7.5, 2], bush, [`${SPRITES}tree-blossom`, 6.5, 1]], row: [`${SPRITES}reeds`, 2], strip: [['encounter/lily-pad', 0.9, 3], ['encounter/lily-pad', 0.6, 2], ['encounter/lily-flower', 0.55, 2, 'sunk']],
     },
