@@ -234,8 +234,7 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
     ergeben!") and one stone in about five is the word. To twenty in grade 3, tens to a hundred from grade 4
     (`GEMS_NUMBER_WORDS`, words in `src/data/numberwords.js`); only words of at most 7 letters.
   - *sums* (6x6, board 3 from grade 5): plain numbers; three in a line that add up to the goal ("Lege Reihen, die
-    90 ergeben!"). Ranges by grade in `GEMS_BY_GRADE` (grade 2 to 20, grade 3 fives to
-    100, grade 4 fifties to 1000): few different stones, so a board offers about ten moves. With wide ranges a
+    90 ergeben!"). Fifties to 1000 (`GEMS_BY_GRADE`): few different stones, so a board offers about ten moves. With wide ranges a
     board had three, and a simulated child worked out some thirty pairs of stones for each move.
   - *words* (5x5, German from grade 2, Italian from grade 3): the three word kinds, in the dragon's language.
     From grade 3 German boards add words whose kind the ending does not show (`GEMS_TRICKY_WORDS`: "Essen",

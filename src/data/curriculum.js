@@ -110,9 +110,9 @@ export const PATH_BY_GRADE = [
 // Few different stones and round numbers on purpose: a board must offer about ten moves, or the search
 // for one takes a child dozens of additions.
 export const GEMS_BY_GRADE = [
-    { from: 2, boards: ['pairs', 'rows', 'back', 'pairs'], pairs: [{ whole: 20, step: 1, couples: 6 }, { whole: 100, step: 10, couples: 4 }], core: [2, 5, 10], max: 20, forms: ['plus', 'minus'], sums: { stones: [1, 14, 1], goals: [15, 20, 1] } },
-    { from: 3, boards: ['rows', 'pairs', 'back', 'rows'], pairs: [{ whole: 100, step: 1, couples: 6 }, { whole: 50, step: 1, couples: 5 }], max: 40, forms: ['plus', 'minus', 'times'], sums: { stones: [5, 70, 5], goals: [75, 100, 5] } },
-    { from: 4, boards: ['rows', 'back', 'pairs', 'mixed'], pairs: [{ whole: 100, step: 1, couples: 6 }, { whole: 1000, step: 50, couples: 5 }], max: 60, forms: ['plus', 'minus', 'times', 'divide'], sums: { stones: [50, 700, 50], goals: [750, 1000, 50] } },
+    { from: 2, boards: ['pairs', 'rows', 'back', 'pairs'], pairs: [{ whole: 20, step: 1, couples: 6 }, { whole: 100, step: 10, couples: 4 }], core: [2, 5, 10], forms: ['plus', 'minus'] },
+    { from: 3, boards: ['rows', 'pairs', 'back', 'rows'], pairs: [{ whole: 100, step: 1, couples: 6 }, { whole: 50, step: 1, couples: 5 }], forms: ['plus', 'minus', 'times'] },
+    { from: 4, boards: ['rows', 'back', 'pairs', 'mixed'], pairs: [{ whole: 100, step: 1, couples: 6 }, { whole: 1000, step: 50, couples: 5 }], max: 60, forms: ['plus', 'minus', 'times', 'divide'] },
     { from: 5, boards: ['mixed', 'rows', 'sums', 'back'], pairs: [], max: 60, forms: ['plus', 'minus', 'times', 'divide'], sums: { stones: [50, 700, 50], goals: [750, 1000, 50] } },
 ];
 
