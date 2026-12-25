@@ -34,26 +34,27 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | home, caverns, wishes, task at home | the task at home has the hanging sign and the signpost like a meeting; signs smaller where writing is set large | map session | done |
 | garden, book | the book's sign hangs like the garden's; the row of lands at its lower edge is flatter than the rest | map session | done |
 | dragon photo | was not in this list; the picture fills the window, name on the hanging sign, signpost, words on parchment, print over the dimmed place | map session | done |
+| notices, new version, a dragon near by in the book | one board for every notice; the button for a new version under the hint instead of over the camp; the camera was hidden behind its plank | map session | done |
 | meeting a dragon | stars in the bubble become lamps; "✕" | coder | open |
 | adventure: chooser | looked through with none, three and eight places solved; nothing to change | map session | done |
 | adventure: levels, ending | look through; words and buttons on the pieces above | coder | open |
 | all games: frame | the yellow bubble of the first tip becomes the usual one; `.game-point` takes `var(--ring)` | coder | done |
 | Zahlenmauer (pyramid) | rule on a sheet | coder | done |
 | Was ist mehr? (compare) | iron dots become lamps | map session | done |
-| Verliebte Zahlen (lovers) | "Nicht gepasst" on a sheet | coder | open |
+| Verliebte Zahlen (lovers) | "Nicht gepasst" on a sheet | coder | done |
 | Wörter sortieren (articles) | dots become lamps; the word on a sheet instead of a key | coder | done |
 | Rechen-Trio (trio) | three strings of lamps under the sheet with task, count and rule | map session | done |
 | Uhrenturm (clock) | time on a sheet, dots become lamps, "Fertig" with `act` | coder | done |
 | Drachensteine (gems) | goal and count on a sheet, dots become lamps | map session | done |
-| Drachen-Paare (pairs) | rule and count on a sheet | coder | open |
-| Zahlenweg (path) | goal and count on a sheet; dots and paws become lamps; "Von vorn" with `act` | coder | open |
+| Drachen-Paare (pairs) | rule and count on a sheet | coder | done |
+| Zahlenweg (path) | goal and count on a sheet; dots and paws become lamps; "Von vorn" with `act` | coder | done |
 | Rechenhöhle (maze) | the crystals that counted are lamps; stone floor without violet; the numbers over the gates stay light tiles, because they are the answers | map session | done |
 | Drachenküche (kitchen) | ticks on the slate become lamps | map session | done |
 | Zahlennester (nests) | rule and reason on a sheet; both buttons with `act` | map session | done |
 | Buchstaben-Brücke (bridge) | the word being built on a sheet instead of loose letters | coder | done |
 | Satz-Baumeister (sentence) | dots become lamps | coder | done |
 | Brückenbauer (builder) | rings become lamps; "200" and "?" on small planks | coder | open |
-| Reihen-Rutsch (ride) | row on a sheet; count and way become lamps; "Los!" with `act` | coder | open |
+| Reihen-Rutsch (ride) | row on a sheet; count and way become lamps; "Los!" with `act` | coder | done |
 | Drachenflug (race) | bar becomes lamps; "Platz" on a plank; the three answers one kind of thing | coder | open |
 | Funkenfluss (ember) | lamps from the kit; round power button like the other things | coder | open |
 | Schatzkarte (treasure) | dots are lamps; "Hier graben!" with `act` | map session | done |
