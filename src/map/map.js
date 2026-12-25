@@ -244,7 +244,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     const welcome = (friend) => `${friend.name} wohnt jetzt bei dir. Tippe auf „1\u00a0Drache“!`;
     /** The dragons' home. berry: the child comes from the basket, the way leads straight to the dragon that wants a berry most; to: to this one. */
     async function visitHome(options) {
-        if (friends.length === 1) unsay(welcome(friends[0]));
+        hush();
         await openHome(options);
         friends = await load('friends', []);
         showFood(await load('food', START_FOOD));
@@ -327,11 +327,11 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         toastQueue.push({ text, ms });
         if (toastEl.hidden) nextToast();
     }
-    /** The child has done what this message asks for: it goes, and the next one has its turn. */
-    function unsay(text) {
-        const at = toastQueue.findIndex((one) => one.text === text);
-        if (at >= 0) toastQueue.splice(at, 1);
-        if (!toastEl.hidden && toastEl.textContent === text) nextToast();
+    /** What was said was about the map: it does not follow the child into the home. */
+    function hush() {
+        toastQueue.length = 0;
+        clearTimeout(toastTimer);
+        nextToast();
     }
     function nextToast() {
         const next = toastQueue.shift();
