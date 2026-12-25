@@ -477,18 +477,32 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     /** entry: { dragon, element, stood }. Its `lively` is the wish for strips that counts: an older one still in the queue is void. */
     function animate(entry) {
         if (calm || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-        entry.lively = {};
-        order({ entry, wish: entry.lively });
+        const wish = entry.lively = {};
+        const body = detail('map') < PLAIN_FROM ? entry.stood.embody() : Promise.resolve(false);
+        body.then((has) => {
+            if (entry.lively !== wish) return;
+            entry.body = has;
+            if (!has) return order({ entry, wish });
+            // with a body it needs no strips and sets off at once
+            entry.roams = wish;
+            comeNearer(entry);
+        });
+    }
+    /** Back to its still picture. */
+    function rest(entry) {
+        entry.lively = null;
+        entry.body = false;
+        entry.stood.hush();
     }
     /** It walks close by: from now on it shows its back when it goes away and its face when it comes. */
     function turnRound(entry) {
-        if (calm || !entry.lively || entry.roams !== entry.lively || entry.turns === entry.lively || detail('map') >= PLAIN_FROM) return;
+        if (calm || !entry.lively || entry.roams !== entry.lively || entry.turns === entry.lively || entry.body || detail('map') >= PLAIN_FROM) return;
         entry.turns = entry.lively;
         for (const view of TURNED) order({ entry, wish: entry.lively, action: 'walk', view });
     }
     /** Seen from high above, a dragon lies flat on the ground and shows its back. */
     function showBack(entry) {
-        if (calm || !entry.lively || entry.back === entry.lively || detail('map') >= PLAIN_FROM) return;
+        if (calm || !entry.lively || entry.back === entry.lively || entry.body || detail('map') >= PLAIN_FROM) return;
         entry.back = entry.lively;
         order({ entry, wish: entry.lively, action: 'walk', view: 'back' });
     }
@@ -556,7 +570,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             entry.stood.set({ near: away <= reach });
             // the strips of a dragon take more memory than all else about it: only who is near enough to be seen well has them
             if (away < LIVELY_M && !entry.lively) animate(entry);
-            else if (away > LIVELY_M * 1.3 && entry.lively) { entry.lively = null; entry.stood.hush(); }
+            else if (away > LIVELY_M * 1.3 && entry.lively) rest(entry);
             else if (view.above()) showBack(entry);
             else if (away < TURNED_M) turnRound(entry);
             if (entry.back && now - seenAbove > KEEP_BACK_MS) hideBack(entry);
@@ -726,6 +740,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             const step = STEPS[level];
             calm = !step.strolls; // no new animated loops
             view.ease(step);
+            if (level >= PLAIN_FROM) for (const entry of [...shown.values(), explorer]) if (entry?.body) { rest(entry); animate(entry); } // bodies cost more than strips
             return level;
         };
         judge = watchPictures(() => showLess(lower('map')), showLess(detail('map')));

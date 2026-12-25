@@ -487,6 +487,27 @@ export function blobMaterial() {
     });
 }
 
+/** What a dragon with a body (bodies.js) throws on the ground: the body itself, pressed onto the land along the light. foot: how high its feet are, deck: how high over the land they stand. */
+export function bodyShadowMaterial() {
+    return new ShaderMaterial({
+        uniforms: { ...shared, foot: { value: 0 }, deck: { value: 0 }, there: { value: 0 } },
+        vertexShader: `#include <common>
+            #include <skinning_pars_vertex>
+            uniform float foot, deck; ${FAR} ${LAND}
+            void main() {
+                vec3 transformed = position;
+                #include <skinbase_vertex>
+                #include <skinning_vertex>
+                vec3 body = (modelMatrix * vec4(transformed, 1.0)).xyz;
+                vec2 at = body.xy + vec2(${shadowWay().map((part) => part.toFixed(3)).join(', ')}) * max(0.0, body.z - foot);
+                vec3 place = vec3(at, land(at) + deck); ${PLACE} gl_Position = projectionMatrix * vec4(seen.xyz * 0.996, 1.0);
+            }`,
+        fragmentShader: `uniform float lamps, there; ${HAZE}
+            void main() { float a = 0.40 * there * (0.35 + 0.65 * weather.x) * (1.0 - 0.6 * lamps) * (1.0 - far()); if (a < 0.01) discard; gl_FragColor = vec4(0.05, 0.18, 0.24, a); }`,
+        transparent: true, depthWrite: false, side: DoubleSide, ...ONCE
+    });
+}
+
 /** What hangs over the edges of the houses and grows at their feet (three/edging.js): middle grey in the picture is the colour of the vertex. It goes where it is too small to be seen. */
 export function edgingMaterial(skins) {
     return new ShaderMaterial({

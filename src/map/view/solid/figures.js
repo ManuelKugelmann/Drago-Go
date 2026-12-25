@@ -3,6 +3,7 @@
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, PlaneGeometry, Vector3 } from 'three';
 import { stillPainted } from '../../../dragons/canvas.js';
 import { createBlobs } from './blobs.js';
+import { createBodies } from './bodies.js';
 import { figureMaterial, shared } from './materials.js';
 import { comesAt } from '../../curious.js';
 import { TURNED, strollAt, viewOf } from '../../stroll.js';
@@ -27,6 +28,8 @@ const TURN_SECONDS = 0.35;
 const GONE_M = 64, BACK_M = 70, FADE_SECONDS = 0.3;
 /** Seen from above it lies this high over the ground, as a share of its height, and turns by so many radians a second. */
 const LIES = 0.2, WHEELS = 2.5;
+/** From so near a dragon with a body looks at the child; its middle is this high, a share of its height. */
+const WATCHES_M = 90, MIDDLE = 0.42;
 
 const upright = new PlaneGeometry(1, 1).translate(0, 0.5, 0);
 
@@ -42,7 +45,7 @@ function textureOf(canvas, once = false) {
 
 /** hits: the element the buttons live in. world: createWorld(). relief: createRelief(). still: nothing moves by itself, what changes is so at once. onChange(): something looks different now. */
 export function createFigures(scene, { hits, world, relief, still, onChange }) {
-    const all = new Set(), blobs = createBlobs(scene);
+    const all = new Set(), blobs = createBlobs(scene), bodies = createBodies(scene);
     let last = 0, followed = -1, calm = false;
     const spot = new Vector3(), size = sizesOn(window.innerWidth, window.innerHeight);
 
@@ -61,14 +64,12 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
     /**
      * A dragon walks its round, turned to where it goes. With the child close by, or on a slow phone, it stops at the next spot; then it looks at the child.
      * On its way to the child (one.comes) it goes on until it is there; that is its new place then.
-     * above: the eye is high over it. Then one sees its back: that picture is laid flat on the ground, its head points to where it goes.
      */
-    function walk(one, seconds, dt, above) {
-        const { film, side, picture, lies } = one.mesh.material.uniforms, { x: rx, y: ry } = shared.right.value, child = shared.reach.value;
+    function walk(one, dt) {
         if (one.comes) {
             const { spot: to, nth, then } = one.comes, comes = comesAt(one.seed, nth, one.comes.clock += dt, to);
             // who cannot walk, on a slow phone, is there when nobody looks
-            const way = one.walking || !comes.goes && !comes.there ? comes : one.seen ? { x: 0, y: 0, goes: null, gone: 0 } : { ...comes, x: to[0], y: to[1], goes: null, there: true };
+            const way = one.walking || one.body || !comes.goes && !comes.there ? comes : one.seen ? { x: 0, y: 0, goes: null, gone: 0 } : { ...comes, x: to[0], y: to[1], goes: null, there: true };
             one.x = one.home[0] + way.x;
             one.y = one.home[1] + way.y;
             one.stroll = way;
@@ -80,6 +81,11 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
             one.y = one.home[1] + stroll.y;
             one.stroll = stroll;
         }
+    }
+
+    /** Which of its pictures is seen. above: the eye is high over it. Then one sees its back: that picture is laid flat on the ground, its head points to where it goes. */
+    function show(one, seconds, dt, above) {
+        const { film, side, picture, lies } = one.mesh.material.uniforms, { x: rx, y: ry } = shared.right.value, child = shared.reach.value;
         const goes = one.stroll?.goes, view = goes ? viewOf(goes, [rx, ry], one.view) : 'side', wanted = above && one.back ? 'back' : one[view] ? view : 'side';
         // the pictures look to the right
         const sideways = goes ? goes[0] * rx + goes[1] * ry : one.near ? ((child.x - one.x) * rx + (child.y - one.y) * ry) / size.dragon : 0;
@@ -106,6 +112,8 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
     function hush(one) {
         for (const kind of STRIPS) { one[kind]?.texture.dispose(); one[kind] = null; }
         one.view = 'side';
+        one.body?.drop();
+        one.body = null;
         const { picture, film } = one.mesh.material.uniforms;
         picture.value = one.still;
         film.value.set(0, 1);
@@ -157,6 +165,14 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                     one[kind] = { texture: textureOf(canvas, true), frames, seconds, stride };
                     onChange();
                 },
+                /** It gets a body if its kind has one (bodies.js) and needs no strips then. -> whether it has one */
+                async embody() {
+                    const body = one.body ?? await bodies.embody(look.dragon, one.heads);
+                    if (one.body || !all.has(one)) { if (body !== one.body) body?.drop(); return Boolean(one.body); }
+                    one.body = body;
+                    onChange();
+                    return Boolean(body);
+                },
                 /** This strip is not needed any more. */
                 drop(kind) {
                     one[kind]?.texture.dispose();
@@ -191,6 +207,7 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                     element.remove();
                     if (!one.mesh) return replant();
                     scene.remove(one.mesh);
+                    one.body?.drop();
                     for (const texture of [one.still, ...STRIPS.map((kind) => one[kind]?.texture)]) texture?.dispose();
                     one.mesh.material.dispose();
                     onChange();
@@ -200,13 +217,14 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
         /** The dragons in the scene: [{ x, y, seen: it is on the screen }]. Trees and houses may cover them: they hide there. */
         dragons: () => [...all].filter((one) => one.mesh),
         /** Before each picture: the dragons breathe, walk and hop, and the buttons follow. pixels(distance) -> CSS px per metre. share: how much of their size they have now (lessNear in scale.js). */
-        update(seconds, camera, above, width, height, pixels, share) {
+        update(seconds, camera, above, screen, pixels, share) {
             const dt = Math.min(0.2, Math.max(0, seconds - last));
             last = seconds;
+            const { width, height } = screen, child = shared.reach.value;
             const shaded = [], follow = still || Math.abs(seconds - followed) > FOLLOW_SECONDS;
             if (follow) followed = seconds;
             for (const one of all) {
-                if (one.mesh) walk(one, seconds + one.start, dt, above);
+                if (one.mesh) { walk(one, dt); if (!one.body) show(one, seconds + one.start, dt, above); }
                 const deck = world.deck(one.x, one.y);
                 spot.set(one.x, one.y, relief.at(one.x, one.y) + deck);
                 const away = camera.position.distanceTo(spot);
@@ -218,21 +236,28 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                     one.hop = 0.1 * hop;
                     bounce.value.set(1 + 0.05 * hop + 0.015 * Math.sin(t * 1.85), 0.1 * hop);
                     if (away < GONE_M || away > BACK_M) one.gone = away < GONE_M;
-                    there.value = still ? Number(!one.gone) : Math.min(1, Math.max(0, there.value + (one.gone ? -dt : dt) / FADE_SECONDS));
+                    if (one.body) {
+                        const toChild = [child.x - one.x, child.y - one.y], goes = one.stroll?.goes ?? null;
+                        one.body.update({ spot, deck, camera, size: one.tall * share, seconds: t, dt: still ? 1 : dt, goes, gone: one.stroll?.gone ?? 0, faces: one.near ? toChild : null, watches: Math.hypot(...toChild) < WATCHES_M ? toChild : null, hop: one.hop, hidden: one.gone, screen });
+                        one.heads = one.body.heading;
+                    }
+                    const flat = !one.gone && !(one.body?.shown === 1); // its picture stays until its body is all there
+                    there.value = still ? Number(flat) : Math.min(1, Math.max(0, there.value + (flat ? dt : -dt) / FADE_SECONDS));
                     one.mesh.visible = there.value > 0;
                     // farther dragons first, so that nearer ones cover them softly
                     one.mesh.renderOrder = LAYER.figure + 1 - Math.min(0.999, away / 10000);
                 }
+                if (one.body) spot.z += one.tall * share * MIDDLE;
                 const box = Math.max(TAP_PX, (one.tall ? one.tall * share : size[one.kind]) * pixels(away) * (one.mesh ? 0.72 : 1));
                 spot.project(camera);
-                const seen = spot.z < 1 && Math.abs(spot.x) < 1.3 && Math.abs(spot.y) < 1.4 && (one.mesh?.visible ?? true);
+                const seen = spot.z < 1 && Math.abs(spot.x) < 1.3 && Math.abs(spot.y) < 1.4 && (!one.mesh || one.mesh.visible || one.body?.shown > 0);
                 one.seen = spot.z < 1 && Math.abs(spot.x) < 0.95 && Math.abs(spot.y) < 0.98;
                 if (seen && one.mesh) shaded.push({ x: one.x, y: one.y, deck, size: one.tall * share, hop: one.hop });
                 const unseen = one.element.classList.contains('map-hit');
                 if (unseen && !follow) continue;
                 write(one, 'display', seen ? '' : 'none');
                 if (!seen) continue;
-                const at = `translate(${((spot.x + 1) / 2 * width - box / 2).toFixed(1)}px, ${((1 - spot.y) / 2 * height - (one.view === 'back' ? box / 2 : box)).toFixed(1)}px)`;
+                const at = `translate(${((spot.x + 1) / 2 * width - box / 2).toFixed(1)}px, ${((1 - spot.y) / 2 * height - (one.view === 'back' || one.body ? box / 2 : box)).toFixed(1)}px)`;
                 // a see-through one keeps one size and is scaled: a new width would have the page laid out anew
                 write(one, 'width', `${unseen ? HIT_PX : box.toFixed(1)}px`);
                 write(one, 'height', `${unseen ? HIT_PX : box.toFixed(1)}px`);

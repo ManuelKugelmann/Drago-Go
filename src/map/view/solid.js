@@ -339,7 +339,7 @@ export function createView(container, { at, metres, on }) {
         }
         const share = lessNear(view.distance, sizesOn(width, height).less);
         marker.update(view.x, view.y, floor, deck, camera.position.distanceTo({ x: view.x, y: view.y, z: floor }), share, still ? null : seconds, Boolean(glide));
-        figures.update(seconds, camera, above, width, height, (away) => pixelsPerMetre(away, VIEW.angle, height), share);
+        figures.update(seconds, camera, above, { width, height, ratio: renderer.getPixelRatio() }, (away) => pixelsPerMetre(away, VIEW.angle, height), share);
         fliers?.update({ seconds, x: view.x, y: view.y, floor, daytime, weather, high: canvas.height });
         greet(now);
         renderer.render(scene, camera);
@@ -390,6 +390,7 @@ export function createView(container, { at, metres, on }) {
             return {
                 set: one.figure.set,
                 animate: one.figure.animate,
+                embody: one.figure.embody,
                 roam: one.figure.roam,
                 settled: one.figure.settled,
                 come(spot, seed, nth, then) {

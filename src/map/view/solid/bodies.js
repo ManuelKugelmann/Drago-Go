@@ -1,0 +1,92 @@
+// Dragons near by as bodies in the scene (dragons/form/): they turn, walk on their own feet and look round, and the map needs no strips of pictures for them.
+// Farther away, on slow phones and while a kind has no form yet they stay pictures (figures.js), which show the same dragon.
+import { Group, SkinnedMesh, Vector3 } from 'three';
+import { createForm, loadForm } from '../../../dragons/form/form.js';
+import { lidsAt } from '../../../dragons/form/poses.js';
+import { formFor } from '../../../dragons/form/which.js';
+import { closer, glance } from '../../three/stance.js';
+import { LIGHT } from '../../three/light.js';
+import { CUT, VEIL, bodyShadowMaterial, shared } from './materials.js';
+import { LAYER } from './world.js';
+
+/** px a side its painting is large at the most: on the map a dragon is a few hundred points high. */
+const SKIN_PX = 512;
+const FADE_SECONDS = 0.4;
+/** Radians a second it turns, on the spot and on its way. */
+const TURNS = 2.6;
+/** Its contour, points of the screen. */
+const LINE = 0.6;
+/** The air before it, as before its picture, and the points of it that are there already while it comes. */
+const AIR = `${VEIL} uniform vec3 light; uniform float shown, away;
+    vec3 airOver(vec3 c) {
+        if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > shown) discard;
+        return airy(c * mix(vec3(1.0), light, 0.4), 0.6 * away * (1.0 - weather.z));
+    }`;
+
+/** -> { embody(dragon, heading) -> Promise of a body or null, drop(body) } */
+export function createBodies(scene) {
+    const files = new Map(); // form -> { asked: Promise, used: by so many }
+    const view = new Vector3();
+
+    async function filesOf(wanted) {
+        const key = JSON.stringify(wanted), held = files.get(key) ?? { key, used: 0, asked: loadForm(wanted, SKIN_PX) };
+        files.set(key, held);
+        held.used += 1;
+        try { return { held, form: await held.asked }; } catch (error) { console.warn(error); release(held); return null; }
+    }
+    function release(held) {
+        held.used -= 1;
+        if (held.used) return;
+        files.delete(held.key);
+        held.asked.then((form) => form.dispose(), () => {});
+    }
+
+    return {
+        async embody(dragon, heading) {
+            const wanted = formFor(dragon), got = wanted && await filesOf(wanted);
+            if (!got) return null;
+            const air = { uniforms: { ...shared, shown: { value: 0 }, away: { value: 0 } }, code: AIR }, form = createForm(got.form, { air }), root = new Group(), thrown = bodyShadowMaterial(), skinned = [];
+            form.shadow(false); // here it throws its own
+            form.group.traverse((mesh) => { if (!mesh.isSkinnedMesh) return; skinned.push(mesh); mesh.renderOrder = LAYER.figure; if (mesh.material.alphaToCoverage) Object.assign(mesh.material, CUT); });
+            const { geometry, skeleton, bindMatrix } = skinned.at(-1), shadow = new SkinnedMesh(geometry, thrown);
+            shadow.bind(skeleton, bindMatrix);
+            shadow.renderOrder = LAYER.shadow - 0.1; // before the soft edges of those of the trees, or they would show in it as lines
+            shadow.frustumCulled = false;
+            form.group.add(shadow);
+            root.rotation.x = Math.PI / 2; // it was modelled with y up, on the map that is z
+            root.visible = false;
+            root.add(form.group);
+            scene.add(root);
+            let head = 0;
+            return {
+                heading,
+                /** 0: not there yet, 1: all of it is seen. */
+                get shown() { return air.uniforms.shown.value; },
+                /**
+                 * spot: where it stands; deck: how high over the land that is; size: its height, metres; dt: seconds since the last picture; goes: the direction it walks in, or null; gone: metres since it set off; faces: whom it turns to while it stands, or null; watches: whom it looks at;
+                 * hidden: it is not to be seen now; screen: { width, height, ratio }
+                 */
+                update({ spot, deck, camera, size, seconds, dt, goes, gone, faces, watches, hop, hidden, screen }) {
+                    const { shown, away } = air.uniforms, to = goes ?? faces;
+                    shown.value = closer(shown.value, hidden ? 0 : 1, dt / FADE_SECONDS);
+                    root.visible = shown.value > 0;
+                    if (!root.visible) return;
+                    if (to) this.heading = closer(this.heading, this.heading + glance(this.heading, to[0], to[1], Math.PI), TURNS * dt);
+                    head = closer(head, watches ? glance(this.heading, watches[0], watches[1]) : 0, TURNS * dt);
+                    root.position.copy(spot);
+                    root.position.z += hop * size;
+                    form.group.scale.setScalar(size);
+                    form.group.rotation.y = this.heading;
+                    form.pose({ action: goes ? 'walk' : 'stand', time: goes ? gone / (form.stride * size) : seconds, look: head, shut: lidsAt(seconds) });
+                    thrown.uniforms.foot.value = spot.z;
+                    thrown.uniforms.deck.value = deck;
+                    thrown.uniforms.there.value = shown.value;
+                    away.value = view.copy(camera.position).sub(spot).length();
+                    root.updateMatrixWorld(true);
+                    form.light({ width: screen.width * screen.ratio, height: screen.height * screen.ratio, line: LINE * screen.ratio, view: view.normalize(), sun: LIGHT });
+                },
+                drop() { scene.remove(root); form.dispose(); thrown.dispose(); release(got.held); },
+            };
+        },
+    };
+}
