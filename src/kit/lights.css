@@ -1,6 +1,7 @@
-/* Small paper lamps on a string (lights.js). --lamp: how wide one is. They never change their size or place, only their light. */
+/* Small paper lamps on a string (lights.js). --lamp: how wide one is; whoever hangs them up may set it, whichever file comes first.
+   They never change their size or place, only their light. */
+:where(.lights) { --lamp: 15px; }
 .lights {
-    --lamp: 15px;
     position: relative;
     display: inline-flex;
     flex-wrap: wrap;
@@ -14,7 +15,8 @@
     flex: none;
     width: var(--lamp);
     aspect-ratio: 5 / 6;
-    background: url(/art/kit/lamps.webp) 0 0 / 300% 100% no-repeat;
+    /* under the painted lamp one drawn of a single colour, for the case that the picture is missing */
+    background: url(/art/kit/lamps.webp) var(--state, 0) 0 / 300% 100% no-repeat, radial-gradient(closest-side, var(--shade, #8f6f50) 88%, transparent) 50% 62% / 72% 66% no-repeat;
 }
 /* the string goes through the hook of every lamp and over to the next */
 .lights i::before {
@@ -26,8 +28,8 @@
     height: 1.5px;
     background: #5c402c;
 }
-.lights .lit { background-position: 50% 0; }
-.lights .low { background-position: 100% 0; }
+.lights .lit { --state: 50%; --shade: #f3cf7c; }
+.lights .low { --state: 100%; --shade: #c9cdd3; }
 .lights .now::after {
     content: '';
     position: absolute;
