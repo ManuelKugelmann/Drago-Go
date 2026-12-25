@@ -44,3 +44,11 @@ test('the hill fills every window, unstretched, with its bed under the sluice an
         }
     }
 });
+
+test('a colour of the scenery takes the light of the hour, and stays as it is by day', async () => {
+    const { hexInHour } = await import('../src/games/hour-colour.js');
+    assert.equal(hexInHour('#80c0ff', null), '#80c0ff');
+    assert.equal(hexInHour('#808080', [1, 0.5, 0.25, 0]), '#804020');
+    assert.equal(hexInHour('#ff0000', [1, 1, 1, 1]), '#555555', 'all its colour gone');
+    assert.equal(hexInHour('#ffffff', [1.25, 1, 1]), '#ffffff', 'never over white');
+});
