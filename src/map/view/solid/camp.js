@@ -90,9 +90,9 @@ export function createCampThings({ container, bar, onChange }) {
     return {
         draw(renderer, now) {
             if (!ready) return;
-            // their signs are of the page and get the light of the hour from here, never too dark to be read
+            // their signs and the hint are of the page and get the light of the hour from here, never too dark to be read
             const light = Math.min(1, Math.max(0.72, shared.light.value.toArray().reduce((sum, part) => sum + part, 0) / 3)).toFixed(2);
-            if (light !== lit) bar.style.setProperty('--light', lit = light);
+            if (light !== lit) bar.parentElement.style.setProperty('--light', lit = light);
             for (const [button, one] of things) {
                 if (!one.at || !one.mesh.visible) continue;
                 if (button.classList.contains('grew') && !one.hops) one.hops = now;

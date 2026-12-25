@@ -253,6 +253,7 @@ body:has(> [role='dialog']) > .update-now { display: none; }
 }
 
 .map-hint { top: max(12px, env(safe-area-inset-top)); }
+:is(.map-hint, .map-locate) { filter: brightness(var(--light, 1)); }
 
 .map-toast {
     /* on the page, above the base, the games and the caves that open over the map */
@@ -399,6 +400,7 @@ body:has(> [role='dialog']) > .update-now { display: none; }
     white-space: nowrap;
     filter: brightness(var(--light, 1)) drop-shadow(0 2px 2px rgb(20 26 12 / 0.45));
 }
+@media (max-width: 300px) { .camp-sign { padding-inline: 8px 5px; font-size: 11px; } } /* as the names in the book: four beside each other */
 
 .place-marker {
     min-height: 0;
