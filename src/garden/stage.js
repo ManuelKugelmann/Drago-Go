@@ -38,7 +38,6 @@ export function createStage(onSize) {
         if (!land) return;
         unit = land / SCENE.height;
         const wide = SCENE.width * unit, view = Math.min(width, wide);
-        stage.style.maxWidth = `${wide}px`; // a window wider than the garden shows all of it in the middle
         stage.style.setProperty('--unit', `${unit}px`);
         scene.style.height = `${land}px`;
         scene.style.marginTop = `${sky}px`;

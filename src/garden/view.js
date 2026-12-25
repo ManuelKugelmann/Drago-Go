@@ -18,9 +18,12 @@ export function gardenView(stars, garden) {
 /** What to tell a child who cannot pay for a step yet. */
 export const missingText = (missing) => `Dir ${missing === 1 ? 'fehlt noch 1 Stern' : `fehlen noch ${missing} Sterne`}. Löse Aufgaben oder spiele mit deinen Drachen!`;
 
-/** At least so many scene units of the garden's width are in sight, and no more height than the screen has. -> how high the garden is, px; above it is sky */
+/**
+ * How high the garden is, px. At least so many scene units of its width are in sight; above a lower garden is sky. In a window even wider than
+ * the garden it fills the width, and its top lies beyond the upper edge.
+ */
 const SEEN = 400;
-export const landHeight = (width, height) => Math.min(height, (width * SCENE.height) / SEEN);
+export const landHeight = (width, height) => Math.max(Math.min(height, (width * SCENE.height) / SEEN), (width * SCENE.height) / SCENE.width);
 
 const LOW_SIGN = 590;
 /** Where the sign of a step stands, in scene units: at the foot of the thing, a few of them a bit aside. */

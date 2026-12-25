@@ -1,4 +1,5 @@
 // The wagon with the dragon in it. (x, y) is the middle of its wheels on the ground, in CSS px.
+import { boardOver, picture } from './art.js';
 import { AXLE } from './crossing.js';
 import { lineTone } from '../line-tone.js';
 import { TIMBER } from './themes.js';
@@ -69,9 +70,9 @@ export function drawWagon(ctx, { x, y, tilt, turn, cell, cart, strip, seconds, h
         pumpkin(ctx, -half * 0.66, floor - tall * 0.95, cell * 0.44);
         pumpkin(ctx, half * 0.74, floor - tall * 0.85, cell * 0.36);
     } else berries(ctx, -half * 0.64, floor - tall * 0.92, cell * 0.42);
-    const size = dragonSize(cell), picture = strip.canvas, wide = picture.width / FRAMES;
+    const size = dragonSize(cell), steps = strip.canvas, wide = steps.width / FRAMES;
     const frame = Math.floor((seconds / SECONDS) * FRAMES) % FRAMES;
-    ctx.drawImage(picture, frame * wide, 0, wide, picture.height, -size * 0.46, floor - tall * 0.42 - size * FEET - hop, size, size);
+    ctx.drawImage(steps, frame * wide, 0, wide, steps.height, -size * 0.46, floor - tall * 0.42 - size * FEET - hop, size, size);
     // the wooden box in front of its feet
     ctx.beginPath();
     ctx.moveTo(-half, floor - tall);
@@ -79,18 +80,29 @@ export function drawWagon(ctx, { x, y, tilt, turn, cell, cart, strip, seconds, h
     ctx.lineTo(half * 0.9, floor);
     ctx.lineTo(-half * 0.9, floor);
     ctx.closePath();
-    ctx.fillStyle = TIMBER.main;
-    ctx.fill();
+    const painted = picture('kit/board');
     ctx.lineJoin = 'round';
     ctx.lineWidth = 1.8;
     ctx.strokeStyle = TIMBER.line;
-    ctx.stroke();
-    ctx.fillStyle = TIMBER.light;
-    ctx.fillRect(-half * 0.95, floor - tall + 2.5, half * 1.9, tall * 0.24);
+    if (painted) { // the painted board of the planks, cut to the box's slant
+        ctx.save();
+        ctx.clip();
+        boardOver(ctx, painted, 60, Math.min(9, tall / 2 - 1), [-half, floor - tall, half * 2, tall]);
+        ctx.restore();
+        ctx.stroke();
+    } else {
+        ctx.fillStyle = TIMBER.main;
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = TIMBER.light;
+        ctx.fillRect(-half * 0.95, floor - tall + 2.5, half * 1.9, tall * 0.24);
+    }
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(-half * 0.94, floor - tall * 0.5);
-    ctx.lineTo(half * 0.94, floor - tall * 0.5);
+    if (!painted) {
+        ctx.moveTo(-half * 0.94, floor - tall * 0.5);
+        ctx.lineTo(half * 0.94, floor - tall * 0.5);
+    }
     ctx.moveTo(-half * 0.33, floor - tall);
     ctx.lineTo(-half * 0.31, floor);
     ctx.moveTo(half * 0.33, floor - tall);

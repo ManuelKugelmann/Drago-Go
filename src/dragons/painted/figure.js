@@ -58,7 +58,7 @@ export function individual(dragon, growth = 0.3) {
 
 const OPEN_WINGS = 0.98; // no dragon is drawn wider than this from the front or from behind, and none wider than painted where it fills its picture: the wings and the tail end at the edge
 // Nothing floats in front of a face. From the side it is clear by its place (data/dragonSigns.js), but not of a sleeping dragon and from the front. Shares of its height.
-const overFace = ({ cell, view }, { x, y }) => (view === 'front' ? Math.abs(x) < 0.24 && y > 0.5 : cell === 'sleep' && x > 0.1);
+const overFace = ({ cell, view, fly }, { x, y }) => (view === 'front' ? Math.abs(x) < 0.24 && y > 0.5 : (cell === 'sleep' || (fly && view === 'side')) && x > 0.1);
 const FROM_AHEAD = 0.62; // how wide its shadow is drawn when it is seen from the front or from behind, a share of its height
 
 const blank = (canvas, width, height) => {
