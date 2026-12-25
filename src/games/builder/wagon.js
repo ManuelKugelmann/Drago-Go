@@ -3,7 +3,7 @@ import { boardOver, picture } from './art.js';
 import { AXLE } from './crossing.js';
 import { drawSupply } from './supplies.js';
 import { TIMBER } from './themes.js';
-import { drawTag } from './timber.js';
+import { drawTag, tagHalf, tagHigh } from './timber.js';
 
 const TAU = Math.PI * 2;
 const FEET = 0.86; // where the feet stand in the dragon's square picture (SQUARE in src/dragons/painted/canvas.js)
@@ -35,7 +35,7 @@ function wheel(ctx, x, y, radius, turn) {
 // The supplies lie on the bed behind the dragon's back, in rows of three, in front of its tail.
 const ACROSS = 3, SUPPLY = 0.3; // a supply's half width, in halves of the wagon
 export const HEAP_MOST = 9;
-const TAG = 12; // px of the writing on the wagon's tag
+const TAG = 12, TAG_LEAST = 8; // px of the writing on the wagon's tag: smaller on a small wagon, so the tag stays inside the box
 
 /** strip: from dragonStripSteps. heap: the kinds of supply that lie in it. tag: what hangs on its box, how much it holds. seconds: for the wheels and the dragon. */
 export function drawWagon(ctx, { x, y, tilt, turn, cell, heap, tag, strip, seconds, hop = 0 }) {
@@ -87,6 +87,10 @@ export function drawWagon(ctx, { x, y, tilt, turn, cell, heap, tag, strip, secon
     ctx.stroke();
     wheel(ctx, -AXLE * cell, -radius, radius, turn);
     wheel(ctx, AXLE * cell, -radius, radius, turn);
-    if (tag) drawTag(ctx, tag, 0, floor - tall * 0.5, TAG); // on the box, where nothing moves when the heap grows
+    if (tag) { // on the box, where nothing moves when the heap grows
+        let size = Math.max(TAG_LEAST, Math.min(TAG, tall / tagHigh(1)));
+        while (size > TAG_LEAST && tagHalf(ctx, tag, size) > half * 0.9) size -= 0.5;
+        drawTag(ctx, tag, 0, floor - tall * 0.5, size);
+    }
     ctx.restore();
 }
