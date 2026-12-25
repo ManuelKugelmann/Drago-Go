@@ -4,12 +4,13 @@ import { asPainted } from './kinds.js';
 import { createFigure } from './painted/figure.js';
 import { MOMENTS, momentFor } from './painted/moments.js';
 import { stillFrame } from './painted/motion.js';
+import { roomAround } from './painted/room.js';
 import { drawer } from './painted/rig/tool.js';
 import { dressingOf, isPainted, littleRoom, partsOf } from './painted/sheets.js';
 
-const ROOM = { left: 1.1, right: 0.6, up: 0.86, down: 0.48 }; // round the point under its belly, in heights of a grown dragon that stands: tail, nose, horns, wings
+const TRIAL = 64, REACH = 1.6, SPARE = 1.5; // px a grown dragon is tall in the small pictures that tell how much room this one takes; how far they reach round the point under its belly, in heights; px more, for soft edges
 const ACROSS = 5; // moments side by side
-const SHARPEST = 2, IN_LITTLE = 1.5; // px per unit at most: then all of it takes 6 MB, or 3.5
+const SHARPEST = 2, IN_LITTLE = 1.5; // px per unit at most
 const TIPPED = 0.35; // radians: a standing picture leans forward so far, where there are no parts to lay down
 
 /**
@@ -19,11 +20,28 @@ const TIPPED = 0.35; // radians: a standing picture leans forward so far, where 
  */
 export function createSlider(friend, tall, { ratio: wanted = 1, growth = friend.growth } = {}) {
     const ratio = Math.min(wanted, littleRoom() ? IN_LITTLE : SHARPEST), dragon = asPainted(friend), px = tall * ratio;
-    const [left, right, up, down] = [ROOM.left, ROOM.right, ROOM.up, ROOM.down].map((share) => Math.ceil(share * px)), wide = left + right, high = up + down; // whole pixels, or it gets softer
     const standing = dragonImage(friend, tall, { growth, shadow: false });
-    let strip = null, figure = null, found = null, at = 0, dressed = 0, over = !isPainted(dragon);
+    let trial = null, strip = null, figure = null, found = null, at = 0, dressed = 0, over = !isPainted(dragon), left = 0, up = 0, wide = 0, high = 0; // the room of one moment, px
     if (!over) Promise.all([partsOf(dragon), dressingOf(dragon, growth)]).then(([parts, dressing]) => { found = { parts, dressing }; over = !parts || !drawer(); }, () => { over = true; });
     const placeOf = (moment) => [(moment % ACROSS) * wide, Math.floor(moment / ACROSS) * high];
+
+    const paint = (ctx, moment, x, y) => figure(ctx, { ...stillFrame({ mood: 'happy' }), fly: 1, ...MOMENTS[moment] }, x, y, { shadowed: false });
+
+    // All moments small and on top of each other, then one look at them: every kind, look and age takes another room, and what no dragon fills costs memory.
+    const side = Math.ceil(2 * REACH * TRIAL), middle = side / 2;
+    function tryOut() {
+        trial ??= Object.assign(document.createElement('canvas'), { width: side, height: side });
+        figure ??= createFigure(null, dragon, { height: TRIAL, growth, ...found });
+        if (at < MOMENTS.length) { paint(trial.getContext('2d'), at++, middle, middle); return; }
+        const room = roomAround(trial.getContext('2d').getImageData(0, 0, side, side).data, side, side, [middle, middle]);
+        if (!room.left) { over = true; return; } // the graphics card was taken away: it stays the standing picture
+        const [toLeft, toRight, toTop, toBottom] = [room.left, room.right, room.up, room.down].map((far) => Math.ceil(((far + SPARE) * px) / TRIAL)); // whole pixels, or it gets softer
+        [left, up, wide, high] = [toLeft, toTop, toLeft + toRight, toTop + toBottom];
+        figure = createFigure(null, dragon, { height: px, growth, ...found });
+        strip = Object.assign(document.createElement('canvas'), { width: wide * ACROSS, height: high * Math.ceil(MOMENTS.length / ACROSS) });
+        trial = null;
+        at = 0;
+    }
 
     const slider = {
         ready: false,
@@ -31,14 +49,13 @@ export function createSlider(friend, tall, { ratio: wanted = 1, growth = friend.
             if (over) return false;
             if (!found) return true;
             if (dressed < found.dressing.length) { found.dressing[dressed++].on('stand'); return true; }
-            figure ??= createFigure(null, dragon, { height: px, growth, ...found });
-            strip ??= Object.assign(document.createElement('canvas'), { width: wide * ACROSS, height: high * Math.ceil(MOMENTS.length / ACROSS) });
+            if (!strip) { tryOut(); return true; }
             const ctx = strip.getContext('2d'), [x, y] = placeOf(at);
             ctx.save();
             ctx.beginPath();
             ctx.rect(x, y, wide, high);
             ctx.clip();
-            figure(ctx, { ...stillFrame({ mood: 'happy' }), fly: 1, ...MOMENTS[at] }, x + left, y + up, { shadowed: false });
+            paint(ctx, at, x + left, y + up);
             ctx.restore();
             at += 1;
             over = slider.ready = at === MOMENTS.length;
