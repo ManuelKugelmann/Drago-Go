@@ -18,8 +18,7 @@ export function start(stage, { grade, random, say, glad, nod, watch, finish, tea
     const screen = document.createElement('div');
     screen.className = 'pyramid-game';
     screen.innerHTML = `
-        <p class="pyramid-rule">Jeder Stein ist so viel wie die zwei Steine darunter zusammen.</p>
-        <p class="pyramid-why" aria-live="polite"></p>
+        <p class="pyramid-note sheet"><span class="pyramid-rule">Jeder Stein ist so viel wie die zwei Steine darunter zusammen.</span><b class="pyramid-why" aria-live="polite"></b></p>
         <div class="pyramid"></div>`;
     const wall = screen.querySelector('.pyramid'), why = screen.querySelector('.pyramid-why');
     pyramid.bricks.forEach((values, row) => {
