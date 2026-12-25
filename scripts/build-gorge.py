@@ -1,0 +1,60 @@
+"""The gorge of "Buchstaben-Brücke" in three layers, public/art/bridge/: far.webp (sky, mountains and the lake), left.webp and right.webp (the rocks with
+the ends of the bridge, each stands at its side of the window, whatever its shape), and the boards: plank.webp, drift.webp, sign.webp.
+
+Usage: python scripts/by-day.py <folder> bridge && python scripts/build-gorge.py <folder>
+"""
+import sys
+from pathlib import Path
+import cv2
+import numpy as np
+from PIL import Image
+from joinery import ART, OAK, PALE, SHADE, Picture, noise
+
+FAR, SHORE = (1600, 1050), 0.655  # the lake begins at this share of the height
+
+
+def far():
+    w, h = FAR; land = np.asarray(Image.open(ART / 'deep/mountain-wide-behind.webp').convert('RGB').resize((w, h))).astype(np.float32); rng = np.random.default_rng(8)
+    y, x = np.indices((h, w)).astype(np.float32); shore = SHORE * h + 5 * noise(rng, h, w, 1, 60)[:1]; down = np.clip(y - shore, 0, None); share = down / (h - SHORE * h)
+    haze = (y < shore) * (0.16 + 0.40 * np.exp(-((y - shore) / 60) ** 2)); out = land * (1 - haze[..., None]) + np.array((214, 226, 226)) * haze[..., None]
+    wave = noise(rng, h, w, 2, 30) * (3 + 26 * share)  # the mountains lie on the water, drawn long and broken by the waves
+    mirror = cv2.remap(cv2.GaussianBlur(land, (0, 0), 5), x + wave, shore - down * 1.25 + wave * 0.6, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    deep = np.array((126, 168, 186)) * (1 - share)[..., None] + np.array((58, 104, 132)) * share[..., None]
+    mix = (0.50 - 0.28 * share)[..., None]; water = mirror * mix + deep * (1 - mix)
+    streak = noise(rng, h, w, 2, 46); lines = np.clip((streak - 1.15 + 0.3 * share) / 0.35, 0, 1) * (0.25 + 0.3 * share); water = water * (1 - lines[..., None]) + np.array((226, 238, 240)) * lines[..., None]
+    dark = np.clip((-streak - 0.7) / 0.5, 0, 1) * 0.16; water *= 1 - dark[..., None]
+    edge = np.exp(-(down / 3) ** 2) * (y >= shore); water = water * (1 - 0.6 * edge[..., None]) + np.array((236, 243, 242)) * 0.6 * edge[..., None]
+    a = np.clip(y - shore + 0.5, 0, 1)[..., None]; out = out * (1 - a) + water * a
+    return Image.fromarray(out.clip(0, 255).astype(np.uint8))
+
+
+def rocks(folder):
+    """The rocks out of the cut-out of by-day.py; down at the river, where that is not cut, the edge is found between two rough lines."""
+    front = np.asarray(Image.open(folder / 'front-bridge.webp').convert('RGBA')); h, w = front.shape[:2]; alpha = front[..., 3].copy(); top = 880
+    x, y = np.arange(w)[None], np.arange(h)[:, None]; line = lambda points: np.interp(np.arange(h), *zip(*points))[:, None]
+    inner = [line([(880, 196), (1050, 204), (1200, 212), (1343, 226)]), line([(880, 588), (1000, 584), (1100, 556), (1200, 548), (1343, 550)])]; outer = [line([(880, 216), (1050, 226), (1200, 236), (1300, 262), (1343, 278)]), line([(880, 566), (1000, 560), (1070, 536), (1190, 526), (1230, 500), (1250, 460), (1343, 462)])]
+    sure = (x < inner[0]) | (x > inner[1]); never = (x > outer[0]) & (x < outer[1]); mask = np.where(sure, cv2.GC_FGD, np.where(never, cv2.GC_BGD, cv2.GC_PR_BGD)).astype(np.uint8)[top:]
+    cv2.grabCut(cv2.cvtColor(np.asarray(Image.open(ART / 'game-bridge.webp').convert('RGB'))[top:], cv2.COLOR_RGB2BGR), mask, None, np.zeros((1, 65)), np.zeros((1, 65)), 6, cv2.GC_INIT_WITH_MASK)
+    found = ((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD)).astype(np.uint8); found = cv2.morphologyEx(cv2.morphologyEx(found, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+    alpha[top:] = (cv2.GaussianBlur(found.astype(np.float32), (0, 0), 1.1) * 255).astype(np.uint8)
+    rgb = front[..., :3].astype(np.float32); air = (rgb[..., 2] - rgb[..., 0] > 14) & (rgb.mean(2) > 104); air[:600], air[722:] = air[:600] & (y[:600] < 40), False; air[600:, :118] = air[600:, 245:525] = air[600:, 648:] = False
+    alpha[cv2.morphologyEx(air.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0] = 0
+    light = rgb.mean(2, keepdims=True); rgb = (rgb + (light - 98) * 0.34) * np.array((1.20, 1.18, 1.14)) + 8  # more light and shade, like the mountains behind
+    solid = (alpha > 128).astype(np.uint8); rim = np.clip(1 - np.abs(cv2.distanceTransform(np.pad(solid, 1, mode='edge'), cv2.DIST_L2, 5)[1:-1, 1:-1] - 1.4) / 1.7, 0, 1)[..., None] * 0.7
+    rgb = (rgb * (1 - rim) + np.array((44, 42, 48)) * rim).clip(0, 255).astype(np.uint8); whole = Image.fromarray(np.dstack([rgb, alpha]))
+    return whole.crop((0, 0, 300, h)), whole.crop((450, 0, w, h))
+
+
+def boards(wide, high, rows, seed, tone=PALE, nails=()):
+    p = Picture(wide, high); each = (high - 14) / rows
+    if rows > 1: p.lay(SHADE, (12, high / 2), (wide - 12, high / 2), high - 34, seed + 9, shade=0.3)
+    for i in range(rows): p.lay(tone if not i % 2 else OAK, (6 + 2 * i, 7 + each * (i + 0.5)), (wide - 6 - i, 7 + each * (i + 0.5)), each - 1, seed + i, shade=0.35, light=0.7)
+    for x in nails:
+        for i in range(rows): p.nail(x, 7 + each * (i + 0.5), 3)
+    return p.done()
+
+
+if __name__ == '__main__':
+    out = ART / 'bridge'; out.mkdir(exist_ok=True); left, right = rocks(Path(sys.argv[1]))
+    pictures = dict(far=far(), left=left, right=right, plank=boards(120, 72, 1, 3).rotate(-90, expand=True), drift=boards(124, 104, 2, 23), sign=boards(620, 200, 2, 31, nails=(44, 576)))
+    for name, picture in pictures.items(): picture.save(out / f'{name}.webp', quality=84, method=6)
