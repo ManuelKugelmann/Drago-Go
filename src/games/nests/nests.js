@@ -25,7 +25,7 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
         <div class="nests-place"><div class="nests-board"><div class="nests-ground"></div><div class="nests-cells"></div></div></div>
         <p class="nests-why sheet" aria-live="polite"></p>
         <div class="nests-eggs"></div>
-        <div class="nests-foot"><button type="button" class="secondary act nests-out">Ei heraus</button><button type="button" class="secondary act nests-tip"></button></div>`;
+        <div class="nests-foot"><button type="button" class="secondary act nests-out">Ei heraus</button><button type="button" class="secondary act nests-tip"><span></span><span></span></button></div>`;
     const $ = (selector) => root.querySelector(selector);
     const ground = $('.nests-ground'), cells = $('.nests-cells'), eggs = $('.nests-eggs'), why = $('.nests-why');
     const after = (ms, work) => setTimeout(() => { if (root.isConnected) work(); }, ms); // the game may be closed meanwhile
@@ -35,7 +35,9 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
     const eggIn = (cell) => cells.children[cell].querySelector('b');
 
     const wish = (nest) => (nest.kind === 'open' ? TEXT.fixed : TEXT.wants[nest.kind](text(nest.target)));
-    const tipLine = () => { $('.nests-tip').textContent = tips < TIPS ? `Tipp (noch ${TIPS - tips})` : 'Tipp'; };
+    const tipWords = (left) => (left > 0 ? `Tipp (noch ${left})` : 'Tipp');
+    $('.nests-tip span').textContent = tipWords(TIPS); // unseen: the room of the longest words
+    const tipLine = () => { $('.nests-tip span:last-child').textContent = tipWords(TIPS - tips); };
 
     function draw() {
         const { size, nests } = board(), double = twice(size, filled);

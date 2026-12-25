@@ -63,11 +63,15 @@ export function sceneSvg(garden, wildArt, thingArt = () => '') {
 
 const FLAME = [45, -70], SHINE = 170; // the light of the lantern: its middle, and how far it reaches
 
-/** What shines by itself: in the dark the lantern. */
+const WINDOWS = [[-32, -38], [32, -38]], PANE = 8; // the round windows of the tree house (scripts/garden_things.py)
+
+const glow = (id, colour, strong) => `<radialGradient id="${id}"><stop stop-color="${colour}" stop-opacity="${strong}"/><stop offset="0.3" stop-color="#ffd98a" stop-opacity="${strong * 0.42}"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>`;
+const litWindow = ([x, y]) => circle(x, y, PANE, '#f6cf86') + line(`M${x - PANE} ${y}h${2 * PANE}M${x} ${y - PANE}v${2 * PANE}`, '#5a3b28', 1.6) + circle(x, y, PANE * 4, 'url(#garden-window)');
+
+/** What shines by itself: in the dark the lantern, and the windows of the tree house. */
 export function shiningSvg(garden, dark = false) {
-    const lantern = dark && garden.done.lantern && STEPS.find((step) => step.id === 'lantern');
-    const glow = lantern ? `<radialGradient id="garden-glow"><stop stop-color="${lookOf(garden, 'lantern').colors[0]}" stop-opacity="0.9"/><stop offset="0.3" stop-color="#ffd98a" stop-opacity="0.38"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>`
-        + place(lantern, circle(...FLAME, SHINE, 'url(#garden-glow)')) : '';
+    const lit = (id) => dark && garden.done[id] && STEPS.find((step) => step.id === id), lantern = lit('lantern'), house = lit('house');
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SCENE.width} ${SCENE.height}" preserveAspectRatio="xMidYMid slice">`
-        + glow + '</svg>';
+        + (lantern ? glow('garden-glow', lookOf(garden, 'lantern').colors[0], 0.9) + place(lantern, circle(...FLAME, SHINE, 'url(#garden-glow)')) : '')
+        + (house ? glow('garden-window', '#ffe2a0', 0.6) + place(house, WINDOWS.map(litWindow).join('')) : '') + '</svg>';
 }
