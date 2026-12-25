@@ -24,6 +24,13 @@ export function cameraOn({ outside, inside, close }, at, sway = [0, 0]) {
     return { eye, target, fov: from.fov + (to.fov - from.fov) * t };
 }
 
+const BEDSIDE = 1.5; // so much farther away than from a dragon that has come: one sees its bed as well
+/** The flight to a dragon that stays in its bed: the camera comes to it, as it looks at one that has come to the front. home: { at, tall } */
+export function toBed(flight, home) {
+    const share = (home.tall / TALL) * BEDSIDE, beside = (point) => point.map((value, i) => home.at[i] + (value - flight.front[i]) * share);
+    return { ...flight, close: { ...flight.close, eye: beside(flight.close.eye), target: beside(flight.close.target) } };
+}
+
 const LEAPS = 0.45, LEAP = 0.9; // over the rim of a nest: until so far on its way, and so high, world units
 
 /**

@@ -16,6 +16,7 @@ import { createClearing } from './clearing.js';
 import { dimmed, hourIn } from './hours.js';
 import { createHomes } from './homes.js';
 import { createPartner } from './partner.js';
+import { looksFrom } from './room.js';
 import { TALL } from './spots.js';
 import { createWorldStage } from './stage.js';
 
@@ -35,7 +36,7 @@ const FADE_MS = 300; // as .world in world.css
  *    node,
  *    live(homes, things)   who lives here and what stands here (homes.js); buttonOf(id): the element over one of them
  *    open()                the world comes up
- *    come(guest)           a dragon comes to the front: { friend, kind, look, onWish } -> its partner (partner.js) when it is there, null where it cannot be shown
+ *    come(guest)           a dragon comes to the front, or the camera goes to its bed: { friend, kind, look, onWish, stays } -> its partner (partner.js) when it is there, null where it cannot be shown
  *    back()                it goes back to its place; resolves when all of the cavern is in sight
  *    clear(options)        something lies about there: see clearing.js for the options; null: no more. dim(share): so much of the light is there (1: all)
  *    look(time), pause(on) while a task or a game lies over the world nothing here moves
@@ -77,7 +78,7 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
             at = inward ? Math.min(goal, at + step) : Math.max(goal, at - step);
         }
         if (partner) {
-            const looks = facingAt(guest.home, world.flight.front, at, inward);
+            const looks = guest.stays ? looksFrom(guest.home) : facingAt(guest.home, world.flight.front, at, inward);
             if (looks !== facing) { facing = looks; partner.set({ facing }); }
             partner.paint();
         }
@@ -142,14 +143,14 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
             onCover?.();
             await there;
         },
-        async come({ friend, kind, look, onWish }) {
+        async come({ friend, kind, look, onWish, stays = false }) {
             clearing?.rest();
             sendAway();
             const home = homes.placeOf(friend.id) ?? { at: world.flight.front, tall: TALL, nest: null }, bow = homes.bowOf(friend.id, clearing?.solids() ?? []);
-            partner = createPartner({ node, stage, head, friend, kind, look, home, bow, onWish });
+            partner = createPartner({ node, stage, head, friend, kind, look, home, bow, stays, onWish });
             if (!partner) return null;
-            guest = { home };
-            facing = facingAt(home, world.flight.front, INSIDE, true);
+            guest = { home, stays };
+            facing = stays ? looksFrom(home) : facingAt(home, world.flight.front, INSIDE, true);
             partner.set({ facing });
             stage.hide(friend.id);
             await go(CLOSE);

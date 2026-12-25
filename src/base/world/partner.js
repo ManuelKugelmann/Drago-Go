@@ -4,6 +4,7 @@ import { mountDragon } from '../../dragons/canvas.js';
 import { speak } from '../../dragons/speech.js';
 import { isLow } from '../../encounter/frame.js';
 import { sceneRatio } from '../../scene3d/fitted.js';
+import { showSleep } from '../../kit/zzz.js';
 import { element } from '../dom.js';
 import { createStatus } from '../status.js';
 import { PROPOSE } from '../../data/wishes.js';
@@ -17,12 +18,12 @@ const WIDE = 0.9; // how far it opens its mouth for a berry
 
 /**
  * node: the cavern's element, stage: its stage, head(): how far down its sign and its way out hang, px. friend, kind: who it is, and what sort of dragon in words. look: { mood, growth, fed }.
- * home: its place in the cavern (room.js), bow: how it comes from there (flight.js). onWish(wish, button, from) (from: bubbles.js).
+ * home: its place in the cavern (room.js), bow: how it comes from there (flight.js), or it stays there: it is in bed. onWish(wish, button, from) (from: bubbles.js).
  * -> null where it cannot be shown, else { stand (an element over the dragon on the screen, for berries and hearts), place() (once the camera is there),
- *    paint() (the stage gets its newest picture), set(look), glows(), say(text) (with its mouth full; it speaks with the next show()), show({ resident, line, look, wishes, games }) (games: [{ id, name }] the child can propose),
+ *    paint() (the stage gets its newest picture), set(look), glows(), say(text) (with its mouth full; it speaks with the next show()), show({ resident, line, look, asleep, wishes, games }) (games: [{ id, name }] the child can propose),
  *    action(name), pause(on), drop() }
  */
-export function createPartner({ node, stage, head, friend, kind, look, home, bow, onWish }) {
+export function createPartner({ node, stage, head, friend, kind, look, home, bow, stays = false, onWish }) {
     const holder = element('div', 'world-live'), stand = element('div', 'world-stand'), bubble = element('div', 'world-bubble'), says = element('p', 'world-says'), row = element('div', 'world-wishes');
     says.setAttribute('role', 'status');
     let live = null, spoken = null; // spoken: the line it said last
@@ -67,12 +68,13 @@ export function createPartner({ node, stage, head, friend, kind, look, home, bow
     return {
         stand,
         place() { size(); place(); },
-        paint() { stage.follow(holder.querySelector('canvas'), floor(), home, bow); }, // the drawn dragon may have taken the painted one's place
+        paint() { stage.follow(holder.querySelector('canvas'), floor(), home, bow, stays); }, // the drawn dragon may have taken the painted one's place
         set(next) { live.set(next); },
         glows: () => live.glows?.() ?? [],
         say(text) { says.textContent = text; spoken = null; },
-        show({ resident, line, look: next, wishes, games }) {
+        show({ resident, line, look: next, asleep = false, wishes, games }) {
             live.set(next);
+            showSleep(stand, asleep, home.at[0] > 0);
             status.show(resident);
             says.textContent = line;
             if (line !== spoken) speak(live, spoken = line);

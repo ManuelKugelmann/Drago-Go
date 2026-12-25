@@ -5,6 +5,7 @@ import { DISCOVERIES, PASTIMES, ROOMS, ROOM_FOR_MOOD, SIGNS } from '../src/data/
 import { GAMES } from '../src/games/games.js';
 import { HOLLOW } from '../src/data/hollow.js';
 import { homeLayout, kinOf, roomsIn } from '../src/base/layout.js';
+import { bedsFirst } from '../src/base/world/room.js';
 import { heapInside, vistaBehind } from '../src/base/hollow/relief.js';
 import { signBox, signSize, signSpot } from '../src/base/hollow/signs.js';
 import { FIRST, doorAt, firstLook, hollowOn } from '../src/base/hollow/window.js';
@@ -200,4 +201,12 @@ test('the stones that shut a cavern lie behind the rock round about, fill its op
         const half = boxOf(id, 0.5).head;
         assert.ok(half > head + 0.2 * (bottom - top) && half < bottom, id);
     }
+});
+
+test('who lies down takes a nest that is free, everybody else keeps the place of its number', () => {
+    const homes = [{ nest: {} }, { nest: {} }, { nest: null }, { nest: {} }, { nest: {} }, { nest: null }], who = (pose) => ({ look: { pose } });
+    const places = (poses) => bedsFirst(poses.map(who), homes).map(([place]) => place);
+    assert.deepEqual(places(['lie', 'lie', 'lie']), [0, 1, 3]);
+    assert.deepEqual(places(['stand', 'sit', 'stand']), [0, 1, 2]);
+    assert.deepEqual(places(['lie', 'lie', 'lie', 'lie', 'lie', 'lie']), [0, 1, 2, 3, 4, 5]);
 });

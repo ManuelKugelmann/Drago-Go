@@ -6,7 +6,8 @@ import { thingSvg } from '../things.js';
 import { SIGNS } from '../../data/base.js';
 import { PLAIN_FROM, detail } from '../../fidelity.js';
 import { INSIDE } from './flight.js';
-import { bowOf, restingAt, thingsIn } from './room.js';
+import { showSleep } from '../../kit/zzz.js';
+import { bedsFirst, bowOf, looksFrom, restingAt, thingsIn } from './room.js';
 import { fitWords } from './bubbles.js';
 
 const SHARP = 280; // px: a still dragon is painted no larger
@@ -86,12 +87,12 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
     return {
         /**
          * list: [{ friend, look: { mood, pose }, label (for screen readers), needs: ids of things.js over its head, resting, asleep, gone (away exploring) }], six at most,
-         * each keeps its place in the list; things: [{ id, state, name: its word, if not that of SIGNS, key: what onThing() is told, if not the id }], as in things.js
+         * each keeps its place in the list, but who lies down does so in a nest as long as one is free; things: [{ id, state, name: its word, if not that of SIGNS, key: what onThing() is told, if not the id }], as in things.js
          */
         live(list, things) {
             turn += 1;
             for (const [id, one] of homes) if (!list.some(({ friend }) => friend.id === id)) { one.button.remove(); homes.delete(id); }
-            for (const [index, one] of list.entries()) {
+            for (const [index, one] of bedsFirst(list, spots)) {
                 const { friend, label, needs, asleep, gone } = one, home = homes.get(friend.id) ?? buttonOf(friend.id);
                 const look = { ...one.look, pose: spots[index].nest && one.look.pose === 'stand' ? 'sit' : one.look.pose }; // nobody stands in a nest
                 homes.set(friend.id, home);
@@ -99,6 +100,7 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
                 Object.assign(home, { spot: index, now: { ...one, look, key: `${look.mood}/${look.pose}/${friend.growth}/${friend.fed}` } });
                 home.button.setAttribute('aria-label', label);
                 home.button.classList.toggle('base-asleep', asleep);
+                showSleep(home.button, asleep && !gone, looksFrom(spots[index]) === 'left');
                 home.button.classList.toggle('base-gone', gone);
                 home.need.innerHTML = needs.map((id) => thingSvg(id)).join('');
                 home.need.hidden = !needs.length;

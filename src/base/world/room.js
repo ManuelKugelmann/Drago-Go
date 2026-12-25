@@ -7,6 +7,7 @@ import { PAINTED, TALL, groundAway, nestAway, pointIn, reach } from './spots.js'
 
 const TREE = 2.5, TRUNK = 0.12, WIDE = 0.42; // from this height on a thing is a tree, and what stands on the ground is its trunk; how thick a trunk and a bush are, as shares of their height
 const SNUG = 1.28, SINKS = 0.12, INWARD = 0.1; // a grown dragon in a nest: its height, how deep it sits behind the front rim, and how far towards the middle of the cavern, in halves of the nest's opening
+const BACK = 0.14; // and so much farther back, away from where it looks: its snout lies inside the rim
 const RAISED = 0.1; // who lies in a nest lies so much higher than one that sits there, as a share of its height: its face looks over the rim
 const BEFORE = 0.985; // it stands so much nearer than what is painted there: the painting is behind it
 
@@ -56,8 +57,14 @@ const TURNS = { right: 0, front: Math.PI / 2, left: Math.PI, backLeft: -(3 * Mat
 /** At its home each looks towards the middle. */
 export const looksFrom = ({ at }) => (at[0] > 0 ? 'left' : 'right');
 
+/** Who has which place: [[index of the place, who]]. Everybody has the place of its number; who lies (look.pose) and would lie on the ground takes a nest that is free instead. */
+export function bedsFirst(list, homes) {
+    const free = homes.map((home, i) => (home.nest && i >= list.length ? i : -1)).filter((i) => i >= 0);
+    return list.map((one, i) => [one.look.pose === 'lie' && !homes[i].nest && free.length ? free.shift() : i, one]);
+}
+
 /** Where one that lies has its feet. */
-export const bedOf = ({ at: [x, y, z], tall, nest }) => (nest ? [x, y + RAISED * tall, z] : [x, y, z]);
+export const bedOf = ({ at: [x, y, z], tall, nest }) => (nest ? [x + (x > 0 ? BACK : -BACK) * tall, y + RAISED * tall, z] : [x, y, z]);
 
 /** A dragon round its feet, its snout towards +x. */
 export function dragonBody(pose = 'stand', tall = TALL) {

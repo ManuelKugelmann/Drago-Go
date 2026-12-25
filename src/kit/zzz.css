@@ -1,0 +1,16 @@
+/* the letters over a sleeper (zzz.js): --z is the size of the first one */
+.zzz { position: absolute; left: 68%; bottom: 58%; width: 0; height: 0; pointer-events: none; --z: clamp(13px, 9cqw, 20px); --way: 1; }
+.zzz-left { left: 32%; --way: -1; }
+.zzz i {
+    position: absolute; bottom: 0; left: 0; font: 800 var(--z) / 1 var(--letters, Georgia, serif); font-style: normal; color: #fff7e2; opacity: 0;
+    text-shadow: 0 0 3px rgb(24 20 48 / 0.9), 0 1px 2px rgb(24 20 48 / 0.9); translate: -50% 0; animation: zzz 4.2s ease-in-out infinite;
+}
+.zzz i:nth-child(2) { font-size: calc(var(--z) * 1.45); left: calc(var(--way) * var(--z) * 0.95); bottom: calc(var(--z) * 0.85); animation-delay: 0.55s; }
+.zzz i:nth-child(3) { font-size: calc(var(--z) * 2); left: calc(var(--way) * var(--z) * 2.2); bottom: calc(var(--z) * 2.1); animation-delay: 1.1s; }
+@keyframes zzz {
+    0% { opacity: 0; transform: translateY(35%) scale(0.6) rotate(-6deg); }
+    22%, 62% { opacity: 1; transform: none; }
+    88%, 100% { opacity: 0; transform: translateY(-45%) scale(1.08) rotate(6deg); }
+}
+.still .zzz i { animation: none; opacity: 0.9; }
+@media (prefers-reduced-motion: reduce) { .zzz i { animation: none; opacity: 0.9; } }

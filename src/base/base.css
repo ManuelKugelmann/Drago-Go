@@ -201,20 +201,6 @@
 .base-starglow { transform-box: fill-box; transform-origin: center; transition: opacity 1s; }
 .base-dusk .base-starglow { opacity: 0.6; }
 .base-night .base-starglow { opacity: 0.85; scale: 1.25; }
-.base-asleep::after {
-    content: 'z';
-    position: absolute;
-    left: 62%;
-    bottom: 78%;
-    font-size: 15px;
-    font-weight: 800;
-    color: #fff7e2;
-    text-shadow: 0 1px 2px #3a2418;
-    opacity: 0;
-    pointer-events: none;
-    animation: base-zzz 3.4s ease-out infinite;
-}
-@keyframes base-zzz { 0% { opacity: 0; transform: none; } 20% { opacity: 0.9; } 100% { opacity: 0; transform: translate(10px, -22px) scale(1.5); } }
 /* What a dragon needs, in a small thought bubble over its head. */
 .base-need {
     position: absolute;
@@ -265,6 +251,5 @@
 
 @media (prefers-reduced-motion: reduce) {
     .base.base *, .base.base *::before, .base.base *::after { animation: none !important; transition: none !important; }
-    .base-asleep::after { opacity: 0.9; }
     .base-cheer { opacity: 1; }
 }

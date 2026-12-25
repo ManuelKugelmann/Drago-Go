@@ -208,7 +208,7 @@ export async function openBase({ berry = false } = {}) {
             if (work) { cavern.live([], tasksLeft(home, work.id) ? [] : work.looks.map((look) => ({ id: 'lantern', state: { color: look.color }, name: look.name, key: look.id }))); return; }
             const room = roomOf(inside), places = roomsIn(room), list = room.friends.slice(part * places, (part + 1) * places).map((id) => {
                 const one = stateOf(id);
-                return { ...one, look: { mood: lookOf(one.resident).mood, pose: one.asleep || one.resting ? 'lie' : nextPose(id) }, label: one.gone ? goneLine() : one.asleep ? EVENING.asleep.replace('{name}', one.friend.name) : `${one.friend.name}: ${pastimeOf(one.resident)?.says ?? one.resident.says}` };
+                return { ...one, look: { mood: lookOf(one.resident).mood, pose: one.resting || isTired(one.resident) ? 'lie' : nextPose(id) }, label: one.gone ? goneLine() : one.asleep ? EVENING.asleep.replace('{name}', one.friend.name) : `${one.friend.name}: ${pastimeOf(one.resident)?.says ?? one.resident.says}` };
             });
             const things = [...room.things.filter((id) => id !== 'starlamp' || starLantern), ...(room.friends.length > places ? ['tunnel'] : [])];
             cavern.live(list, things.map((id) => ({ id, state: thingState[id]?.() })));
@@ -349,8 +349,10 @@ export async function openBase({ berry = false } = {}) {
             return true;
         }
 
-        const guestOf = (id) => ({ friend: residentOf(id).friend, kind: residentOf(id).kind, look: lookOf(residentOf(id)), onWish: grant });
-        /** A dragon of the cavern the child is in comes to the front. */
+        const guestOf = (id) => ({ friend: residentOf(id).friend, kind: residentOf(id).kind, look: { ...lookOf(residentOf(id)), pose: poseOf(residentOf(id)) }, stays: isTired(residentOf(id)), onWish: grant });
+        /** Who is tired is in its bed and stays there. */
+        const poseOf = (resident) => (isTired(resident) ? 'lie' : 'stand');
+        /** A dragon of the cavern the child is in comes to the front; one that is in bed hears its story there. */
         async function meet(id) {
             goDeeper(id);
             chosen = id;
@@ -463,13 +465,14 @@ export async function openBase({ berry = false } = {}) {
         function showPartner(reply) {
             const resident = residentOf(chosen);
             if (!resident || !partner) return;
-            const well = cured.has(chosen), games = gamesOf(resident), late = isTired(resident), rests = asleep(resident), looks = { ...lookOf(resident), pose: rests ? 'lie' : 'stand' };
+            const well = cured.has(chosen), games = gamesOf(resident), late = isTired(resident), rests = asleep(resident), looks = { ...lookOf(resident), pose: poseOf(resident) };
             const bedtime = rests ? EVENING.asleep.replace('{name}', resident.friend.name) : late && EVENING.tired[today() % EVENING.tired.length];
             if (well) partner.action('happy');
             partner.show({
                 resident,
                 line: (well ? TEXTS.cured : reply) ?? (bedtime || (resident.rested && resident.mood === 'happy' ? RESTED_TEXT : pastimeOf(resident)?.says ?? resident.says)),
                 look: looks,
+                asleep: rests,
                 resting: needSigns(resident).resting,
                 wishes: (rests ? [] : late ? [{ kind: 'game', id: STORY_GAME.id }] : wishes(resident, games.map((game) => game.id), today(), pastimeOf(resident)?.games)).map((wish) => ({ ...wish, food: keeper.food(), name: games.find((game) => game.id === wish.id)?.name })),
                 games: late ? [] : games,

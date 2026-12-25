@@ -15,7 +15,6 @@
 .world-home > .base-need { bottom: 92%; }
 /* a weak device: every moving piece of the page has it styled anew for each picture of the scene */
 .world-homes.still .base-need { animation: none; }
-.world-homes.still .base-asleep::after { animation: none; opacity: 0.9; }
 .world-things { justify-content: space-evenly; }
 /* gone exploring: the dragon is not there, footprints lead away from its place */
 .base-gone > * { visibility: hidden; }

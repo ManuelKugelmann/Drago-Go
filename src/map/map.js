@@ -31,6 +31,7 @@ import { arrive } from '../motion.js';
 import { loadThings } from '../base/painted.js';
 import { distanceMeters, offset, towards } from './geo.js';
 import { bedtimeHint, sleepinessNow } from '../care/evening.js';
+import { showSleep } from '../kit/zzz.js';
 import { awayNow, cameBack } from '../care/exploring.js';
 import { EVENING } from '../data/evening.js';
 import { exploreLine } from '../data/explore.js';
@@ -384,6 +385,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             meetExplorer(event);
         });
         const stood = view.stand(element, at, { kind: 'dragon', dragon, canvas: element.querySelector('canvas') });
+        showSleep(element, asleep);
         explorer = { friend: away.friend, until: away.until, dragon, element, stood, asleep };
         animate(explorer);
         stood.set({ near: !asleep && distanceMeters(me, at) <= reach });
@@ -443,6 +445,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             event.stopPropagation();
             meet(dragon, event);
         });
+        showSleep(element, asleep);
         const entry = { dragon, stood: view.stand(element, dragon, { kind: 'dragon', dragon, canvas: element.querySelector('canvas') }), element, asleep };
         shown.set(dragon.id, entry);
         return entry;
