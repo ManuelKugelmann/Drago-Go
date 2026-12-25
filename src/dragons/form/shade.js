@@ -1,8 +1,19 @@
 // The shaders of a dragon as a 3D form (form.js): painting, light, relief of the skin, eyes and mouth. The eyes are drawn here, not painted, so they can look and blink.
+// OWN: a dragon with a look of its own (reshape.js, tint.js), not just the form of its kind.
+import { TABLE } from '../painted/colours.js';
+import { MARKS_DECLARED } from '../painted/rig/marks.js';
+
+/** Where the painting ends (its places are 0..1): parts of hide with small scales have this there. */
+export const HIDE = 2;
 
 const vertex = (outline) => `
 #include <common>
 #include <skinning_pars_vertex>
+#ifdef OWN
+attribute vec3 made; // where it was on the form of its kind: eyes, mouth and markings are drawn there
+attribute vec4 tone; // a part with a colour of its own, a: 1 and how many rings lie between its root and here
+varying vec4 vTone;
+#endif
 attribute float rough; // how much of its skin shows, -1: a painted card, cut out by the alpha of its painting
 uniform vec2 size;
 uniform float line;
@@ -11,7 +22,12 @@ varying vec2 vUv;
 varying vec3 vN, vAt, vP;
 varying float vRough;
 void main() {
-    vUv = uv; vAt = position; vRough = rough;
+    vUv = uv; vRough = rough;
+#ifdef OWN
+    vAt = made; vTone = tone;
+#else
+    vAt = position;
+#endif
     ${outline ? 'if (rough < 0.) { gl_Position = vec4(2., 2., 2., 1.); return; } // a card has its line painted on' : ''}
     vec3 objectNormal = normal, transformed = position;
     #include <skinbase_vertex>
@@ -23,16 +39,27 @@ void main() {
     gl_Position = projectionMatrix * viewMatrix * place;
     ${outline ? `// so many px out of the body, and behind it
     vec2 away = (projectionMatrix * vec4(normalize(mat3(viewMatrix) * vN), 0.)).xy * size;
-    float thin = smoothstep(.03, .09, distance(vec3(position.xy, abs(position.z)), eyeSpot)); // none across its eye
+    float thin = smoothstep(.03, .09, distance(vec3(vAt.xy, abs(vAt.z)), eyeSpot)); // none across its eye
     gl_Position.xy += normalize(away + 1e-6) * line * thin * 2. / size * gl_Position.w;
     gl_Position.z += .0006 * gl_Position.w;` : ''}
 }`;
+
+// The painting in the colours of this dragon. raw: as it was painted.
+const COLOURED = `
+uniform sampler2D map;
+#ifdef OWN
+uniform highp sampler3D table;
+varying vec4 vTone;
+vec4 colourOf(vec3 raw) { return vTone.a > .5 ? vec4(vTone.rgb, 0.) : texture(table, (raw * ${(TABLE - 1).toFixed(1)} + .5) / ${TABLE.toFixed(1)}); } // a: how much of it is skin
+#else
+vec4 colourOf(vec3 raw) { return vec4(raw, 1.); }
+#endif`;
 
 const EYE = `
 uniform vec3 eyeSpot, eyeFace, eyeView;
 uniform float eyeLean; // how far its plane turns towards who looks at it
 uniform vec2 gaze;
-uniform float shut, eyeSize;
+uniform float shut, eyeSize, slit; // slit: 1 for an upright pupil
 uniform vec3 irisTone;
 uniform vec3 eyeInk; // how thick the line of the lid is; a short brow over the eye; how rosy the cheek under it
 uniform vec4 eyeLook; // slant: how much higher the outer corner is; fierce: how far the brow comes down at the nose; how far the lid hangs; long lashes: 0 or 1
@@ -53,7 +80,7 @@ vec4 eyeAt(vec3 skin) {
     vec3 iris = mix(irisTone, irisTone * vec3(.35, .28, .30), smoothstep(-.75, .55, q.y));
     iris = mix(iris, irisTone * 1.1 + .06, .55 * soft(length((q - vec2(.05, -.62)) / vec2(.62, .30)) - 1.) * (1. - h));
     iris = mix(iris, vec3(.17, .10, .08), smoothstep(.80, .98, h));
-    iris = mix(iris, vec3(.07, .05, .06), soft(length(q / vec2(.44, .52)) - 1.));
+    iris = mix(iris, vec3(.07, .05, .06), soft(length(q / mix(vec2(.44, .52), vec2(.19, .66), slit)) - 1.));
     vec3 c = mix(vec3(.97, .975, .985), vec3(.72, .76, .85), smoothstep(.15, 1.05, p.y / max(lid, .2) * .9)); // the white, in the shade of the lid
     c = mix(c, iris, soft(h - 1.));
     c = mix(c, vec3(1.), soft(length((p - look - vec2(-.24, .40)) / vec2(.24, .27)) - 1.));
@@ -119,7 +146,6 @@ export const inAir = (shader, air) => ({ ...shader, fragmentShader: `${air.code}
 export const BODY = {
     vertexShader: vertex(false),
     fragmentShader: `
-uniform sampler2D map;
 uniform float covered; // 1: the alpha of the painting tells how open the place is to the sky, .5 not at all
 uniform vec3 bellyTone, bellyShade; // its belly has a shade of its own
 uniform vec2 edge; // where its shade ends
@@ -127,23 +153,35 @@ uniform vec3 sun, warm, cool, lampAt[2], lampTone[2];
 varying vec2 vUv;
 varying vec3 vN, vAt, vP;
 varying float vRough;
-${EYE}${MOUTH}${SKIN}
+${COLOURED}${EYE}${MOUTH}${SKIN}
+#ifdef OWN
+${MARKS_DECLARED}
+#endif
 vec3 lamp(vec3 n, vec3 at, vec3 tone) { return tone * smoothstep(-.1, .8, dot(n, normalize(at - vP))); }
 void main() {
-    vec4 paint = texture2D(map, vUv);
-    vec3 c = paint.rgb, n = normalize(vN);
-    bool card = vRough < -.5;
+    vec4 paint = texture2D(map, vUv), colour = colourOf(paint.rgb);
+    vec3 raw = paint.rgb, c = colour.rgb, n = normalize(vN);
+    bool card = vRough < -.5, own = false;
+#ifdef OWN
+    own = vTone.a > .5;
+    if (own) { float ring = abs(fract(vTone.a) - .5) * 2.; paint.a = 1.;
+        if (vUv.y > ${(HIDE - 0.5).toFixed(1)}) { // small scales in rows, each row half a scale farther round
+            float row = floor(vTone.a); vec2 cell = vec2(fract(vUv.x * 7. + row * .5) - .5, fract(vTone.a) - .5);
+            c *= mix(1.04, .74, smoothstep(.30, .52, length(cell * vec2(1., .95))));
+        } else if (vTone.a > 1.001) c *= mix(.74, 1.06, smoothstep(.1, .75, ring)); }
+    else if (u_marked > 0 && !card) c = marked(c, raw, vAt.xy, colour.a * smoothstep(.2, .55, abs(normalize(cross(dFdx(vAt), dFdy(vAt))).z)));
+#endif
     if (!card && eyeInk.z > 0.) { vec3 d = (vec3(vAt.xy, abs(vAt.z)) - eyeSpot - vec3(-.030, -.078, .0)) / vec3(.052, .036, .06); c = mix(c, vec3(.98, .72, .72), eyeInk.z * smoothstep(1., .1, length(d))); }
     vec4 eye = card ? vec4(0.) : eyeAt(c), mouth = card ? vec4(0.) : mouthAt();
     float there = card ? clamp((paint.a - .5) / max(fwidth(paint.a), 1e-3) + .5, 0., 1.) : 1.;
     if (there < .02) discard;
-    if (skinDeep > 0. && !card) {
-        float h = skinAt(normalize(cross(dFdx(vAt), dFdy(vAt)))), k = vRough * skinDeep * mix(1., .30, smoothstep(-.06, .06, c.r - c.b)); // weak on the warm belly
+    if (skinDeep > 0. && !card && !own) {
+        float h = skinAt(normalize(cross(dFdx(vAt), dFdy(vAt)))), k = vRough * skinDeep * mix(1., .30, smoothstep(-.06, .06, raw.r - raw.b)); // weak on the warm belly
         n = bent(n, h * k * .016);
         c = mix(c, c * c * (1.7 - .7 * c), clamp((.5 - h) * 2.2 * k, 0., .75)) * (1. + max(h - .55, 0.) * .22 * k);
     }
     float free = card ? 1. : mix(1., smoothstep(.62, .86, paint.a), covered), lit = card && covered > 0. ? 1. : min(smoothstep(edge.x, edge.y, dot(n, sun) * .5 + .5), free), low = mix(.88, 1., smoothstep(0., .45, vAt.y)); // darker towards its feet
-    vec3 shade = covered > 0. ? mix(cool, bellyShade, smoothstep(.30, .16, distance(c, bellyTone))) : cool;
+    vec3 shade = covered > 0. ? mix(cool, bellyShade, smoothstep(.30, .16, own ? 1. : distance(raw, bellyTone))) : cool;
     c = mix(c, mouth.rgb, mouth.a) * (mix(shade, warm, lit) * low + lamp(n, lampAt[0], lampTone[0]) + lamp(n, lampAt[1], lampTone[1]));
     gl_FragColor = vec4(airOver(mix(c, eye.rgb, eye.a)), 1.) * there;
 }`,
@@ -153,9 +191,9 @@ void main() {
 export const OUTLINE = {
     vertexShader: vertex(true),
     fragmentShader: `
-uniform sampler2D map;
 varying vec2 vUv;
-void main() { vec3 c = texture2D(map, vUv).rgb; gl_FragColor = vec4(airOver(mix(c * c * .42, vec3(.06, .06, .13), .5)), 1.); }`,
+${COLOURED}
+void main() { vec3 c = colourOf(texture2D(map, vUv).rgb).rgb; gl_FragColor = vec4(airOver(mix(c * c * .42, vec3(.06, .06, .13), .5)), 1.); }`,
 };
 
 export const SHADOW = {

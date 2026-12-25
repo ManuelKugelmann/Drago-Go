@@ -15,4 +15,4 @@ export const MATCHED_FORMS = [
 ];
 
 // The painted kinds that walk on the map as a form of their own: species -> name of its files, there with "-coarse". A kind comes in as soon as its form is as good as its painting.
-export const KIND_FORMS = { frostling: 'frostling' };
+export const KIND_FORMS = { frostling: 'frostling', glutnase: 'glutnase' };

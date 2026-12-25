@@ -12,17 +12,16 @@ import { LAYER } from './world.js';
 /** px a side its painting is large at the most: on the map a dragon is a few hundred points high. */
 const SKIN_PX = 512;
 const FADE_SECONDS = 0.4;
+/** So large it is beside its picture, which holds horns and tail as well. */
+const SIZE = 0.86;
 /** Radians a second it turns, on the spot and on its way. */
 const TURNS = 2.6;
 /** Its contour, points of the screen, on one that is so many points high or more; thinner on smaller ones. */
 const LINE = 0.6, LINED = 120;
-/** Its colours are held back by so much, or they would be the strongest on the map. */
-const CALM = 0.13;
 /** The air before it, as before its picture, and the points of it that are there already while it comes. */
 const AIR = `${VEIL} uniform vec3 light; uniform float shown, away;
     vec3 airOver(vec3 c) {
         if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > shown) discard;
-        c = mix(c, vec3(dot(c, vec3(0.30, 0.59, 0.11))), ${CALM});
         return airy(c * mix(vec3(1.0), light, 0.4), 0.6 * away * (1.0 - weather.z));
     }`;
 
@@ -48,7 +47,7 @@ export function createBodies(scene) {
         async embody(dragon, heading) {
             const wanted = formFor(dragon), got = wanted && await filesOf(wanted);
             if (!got) return null;
-            const air = { uniforms: { ...shared, shown: { value: 0 }, away: { value: 0 } }, code: AIR }, form = createForm(got.form, { air }), root = new Group(), thrown = bodyShadowMaterial(), skinned = [];
+            const air = { uniforms: { ...shared, shown: { value: 0 }, away: { value: 0 } }, code: AIR }, form = createForm(got.form, { air, dragon, growth: dragon.growth }), root = new Group(), thrown = bodyShadowMaterial(), skinned = [];
             form.shadow(false); // here it throws its own
             form.group.traverse((mesh) => { if (!mesh.isSkinnedMesh) return; skinned.push(mesh); mesh.renderOrder = LAYER.figure; if (mesh.material.alphaToCoverage) Object.assign(mesh.material, CUT); });
             const { geometry, skeleton, bindMatrix } = skinned.at(-1), shadow = new SkinnedMesh(geometry, thrown);
@@ -69,8 +68,8 @@ export function createBodies(scene) {
                  * spot: where it stands; deck: how high over the land that is; size: its height, metres; dt: seconds since the last picture; goes: the direction it walks in, or null; gone: metres since it set off; faces: whom it turns to while it stands, or null; watches: whom it looks at;
                  * hidden: it is not to be seen now; screen: { width, height, ratio }
                  */
-                update({ spot, deck, camera, size, seconds, dt, goes, gone, faces, watches, hop, hidden, screen }) {
-                    const { shown, away } = air.uniforms, to = goes ?? faces;
+                update({ spot, deck, camera, size: tall, seconds, dt, goes, gone, faces, watches, hop, hidden, screen }) {
+                    const { shown, away } = air.uniforms, to = goes ?? faces, size = tall * SIZE * form.drawn;
                     shown.value = closer(shown.value, hidden ? 0 : 1, dt / FADE_SECONDS);
                     root.visible = shown.value > 0;
                     if (!root.visible) return;
