@@ -1,18 +1,17 @@
 // The berries that lie on the map to lure dragons (rules: bait.js). Each stands there like the bushes do; a tap takes it back into the basket.
 import { artPath } from '../art.js';
-import { flyBerry, middleOf, showHearts } from '../base/feeding.js';
+import { middleOf, showHearts } from '../base/feeding.js';
 import { calm } from '../calm.js';
 import { landsAt } from './bait.js';
 
-const PX = 128, FOOT = 0.06; // points of its picture; its foot stands so far above the lower edge
-const HEARTS_MS = 2600, SMALL = 0.45; // SMALL: on the ground it is that much smaller than in the hand
+const PX = 128, EDGE = 0.04, HEARTS_MS = 2600; // points of its picture, and how much of it stays free all round
 
 /** The berry as a picture: the painted one, or drawn where that did not arrive. */
 function berryPicture(painted) {
-    const canvas = Object.assign(document.createElement('canvas'), { width: PX, height: PX }), pen = canvas.getContext('2d'), high = PX * (1 - 2 * FOOT);
+    const canvas = Object.assign(document.createElement('canvas'), { width: PX, height: PX }), pen = canvas.getContext('2d'), high = PX * (1 - 2 * EDGE);
     if (painted) {
         const wide = high * (painted.naturalWidth / painted.naturalHeight);
-        pen.drawImage(painted, (PX - wide) / 2, PX * FOOT, wide, high);
+        pen.drawImage(painted, (PX - wide) / 2, PX * EDGE, wide, high);
         return canvas;
     }
     pen.fillStyle = '#b5483f';
@@ -42,7 +41,7 @@ export function createBaits(view, { screen, lies, taken }) {
         bait.stood.remove();
         return true;
     }
-    function put(place) {
+    function put(place, from) {
         const element = Object.assign(document.createElement('button'), { type: 'button', className: 'place-marker' }), bait = { place };
         element.setAttribute('aria-label', 'Deine Beere. Tippe, um sie zurückzunehmen.');
         element.addEventListener('click', (event) => {
@@ -50,15 +49,13 @@ export function createBaits(view, { screen, lies, taken }) {
             const from = middleOf(element);
             if (drop(bait)) taken(from);
         });
-        bait.stood = view.stand(element, place, { kind: 'bait', canvas: berryPicture(painted), foot: FOOT });
-        all.push(bait);
-        lies();
+        bait.stood = view.stand(element, place, { kind: 'bait', canvas: berryPicture(painted), from, then() { all.push(bait); lies(); } });
     }
     return {
         all,
         lay(me, to, from) {
             const place = landsAt(view, me, to);
-            if (place) flyBerry(screen, from, view.pointOf(place), { small: SMALL }).then(() => put(place));
+            if (place) put(place, from);
             return Boolean(place);
         },
         eaten(bait, by) {

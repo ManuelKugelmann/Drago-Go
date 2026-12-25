@@ -3,7 +3,7 @@
 import { SPECIES, pickSpecies } from '../data/dragons.js';
 import { dragonImage, dragonStripSteps, natureOf } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
-import { createCamp } from './camp.js';
+import { campCount, createCamp } from './camp.js';
 import { createCover } from './cover.js';
 import { arrivalsAt, isDue, rarest } from './arrivals.js';
 import { besideWay, standingPlace } from './standing.js';
@@ -24,7 +24,7 @@ import { grow, growthOf } from '../care/growth.js';
 import { wildGrowth, wildLook, wildXp } from '../care/wild.js';
 import { load, save, update } from '../storage/storage.js';
 import { keepAwake } from './awake.js';
-import { basketPicture } from './basket.js';
+import { thingSvg } from '../base/things.js';
 import { carryBerries, isOn } from '../base/carry.js';
 import { flyBerry, middleOf } from '../base/feeding.js';
 import { arrive } from '../motion.js';
@@ -121,7 +121,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             <p class="map-hint" hidden></p>
             <button type="button" class="map-locate secondary" hidden>Standort einschalten</button>
             <div class="camp-bar">
-                <button type="button" class="map-food camp-marker" hidden><span class="camp-icon"></span><span class="camp-sign"></span></button>
+                <button type="button" class="map-food camp-marker" hidden><span class="camp-icon"></span>${campCount('berry')}</button>
             </div>
             <p class="map-toast" role="status" hidden></p>
         </div>`);
@@ -178,7 +178,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     /** The gate to the dragons; set once the map exists. */
     let camp = null;
     const showFriends = async () => {
-        camp?.count(friends.length === 1 ? '1 Drache' : `${friends.length} Drachen`);
+        camp?.count(friends.length);
         // If a dragon in there is hungry, wants to learn or is unwell, the gate shows it – the child need not
         // open the home to find out.
         const [first] = needing(friends, await load('care', {}), Date.now());
@@ -201,8 +201,8 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     /** The berry basket in the corner: fuller the more berries there are, with the number on a wooden tag. */
     function showFood(count) {
         const el = $('.map-food');
-        el.querySelector('.camp-icon').innerHTML = basketPicture(count);
-        el.querySelector('.camp-sign').textContent = count;
+        el.querySelector('.camp-icon').innerHTML = thingSvg('basket', { food: count });
+        el.querySelector('.camp-count > :first-child').textContent = count;
         el.setAttribute('aria-label', `${count === 1 ? '1 Beere' : `${count} Beeren`} im Korb. Tippe, um einen Drachen zu füttern.`);
         el.hidden = false;
         if (foodShown !== null && count > foodShown) {
@@ -255,7 +255,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             return true;
         },
         missed: () => toast('Dort kommt kein Drache hin. Wirf die Beere auf eine Wiese oder einen Weg!'),
-        taken: (out) => { $('.map-food .camp-icon').innerHTML = basketPicture(foodShown - (out ? 1 : 0)); },
+        taken: (out) => { $('.map-food .camp-icon').innerHTML = thingSvg('basket', { food: foodShown - (out ? 1 : 0) }); },
     });
 
     /**

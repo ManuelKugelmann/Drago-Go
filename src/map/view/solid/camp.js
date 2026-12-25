@@ -7,7 +7,7 @@ import { shared } from './materials.js';
 import { portalPaper, portalShine } from './portal.js';
 
 const HIGH = 192; // px of the picture of a thing
-const FLOATS = { above: 0.05, sways: 0.018 }; // how high the portal hangs over the ground, in shares of its height, and how far it goes up and down
+const FLOATS = { above: -0.07, sways: 0.015 }; // the portal's rim ends on one line with the foot of the basket, for its picture has air below it; and how far it goes up and down, in shares of its height
 const DOWN = 0.1, HOP = { seconds: 0.5, high: 0.16 }; // a finger on it; a berry has come into the basket
 
 // pictures lie in the memory as they are, the upper edge first: whether a texture is turned over depends on what it is made from

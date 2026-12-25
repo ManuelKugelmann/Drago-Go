@@ -223,7 +223,7 @@ button:disabled { opacity: 0.7; }
 /* The map's credits: one small line at the foot of the map (view/credit.js fits it to the width). */
 .map-credit {
     position: absolute; left: 0; right: 0; bottom: env(safe-area-inset-bottom, 0); z-index: 3; margin: 0; padding: 0 4px 2px;
-    font-size: 8px; line-height: 10px; text-align: center; white-space: nowrap; color: #fff; text-shadow: 0 0 2px #24331f, 0 0 3px #24331f; pointer-events: none;
+    font-size: 8px; line-height: 10px; text-align: center; white-space: nowrap; color: rgb(255 255 255 / 0.62); text-shadow: 0 0 2px rgb(36 51 31 / 0.6); pointer-events: none;
 }
 .map-credit a { color: inherit; text-decoration: none; pointer-events: auto; }
 
@@ -306,8 +306,8 @@ body:has(> [role='dialog']) { overflow: hidden; }
     border: 0;
 }
 
-/* The basket and the gate to the dragons at the lower edge of the map, each with a small wooden sign: they stand on the ground there (view/solid/camp.js), here only the picture until
-   they do, and what is touched. */
+/* The basket and the portal to the dragons at the lower edge of the map: they are things in the scene there (view/solid/camp.js), here only the picture until they are, and what is
+   touched, with what is in them below. */
 .camp-bar {
     --high: 58px;
     z-index: 3;
@@ -347,7 +347,7 @@ body:has(> [role='dialog']) { overflow: hidden; }
 
 .camp-gate { --high: 108px; min-width: 84px; }
 @media (max-height: 480px) { .camp-bar { --high: 54px; } .camp-gate { --high: 84px; } }
-@media (min-width: 700px) and (min-height: 700px) { .camp-bar { --high: 92px; } .camp-gate { --high: 146px; } .camp-sign { font-size: 15px; } }
+@media (min-width: 700px) and (min-height: 700px) { .camp-bar { --high: 92px; } .camp-gate { --high: 146px; } .camp-count { height: 30px; font-size: 24px; } .camp-count > :last-child { height: 32px; } }
 
 .camp-marker .glow { animation: twinkle 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 
@@ -404,28 +404,24 @@ body:has(> [role='dialog']) { overflow: hidden; }
 .camp-keepsake > * { height: 32px; width: auto; }
 
 /* one little lamp for each goal of the day, on the upper rim of the portal */
-.camp-marker .lights { --lamp: 14px; position: absolute; top: calc(var(--high) * 0.02); left: 50%; flex-wrap: nowrap; transform: translateX(-50%); pointer-events: none; }
+.camp-marker .lights { --lamp: 14px; position: absolute; top: calc(var(--high) * 0.15); left: 50%; flex-wrap: nowrap; transform: translateX(-50%); pointer-events: none; }
 .camp-marker .lights span { gap: calc(var(--high) * 0.045); }
 .camp-marker .lights i::before { content: none; }
 .camp-marker .lights i:first-child, .camp-marker .lights i:last-child { translate: 0 calc(var(--high) * 0.055); }
 
-/* a small plank that leans on the thing, in the light of the hour (view/solid/camp.js) */
-.camp-sign {
-    position: relative;
-    min-width: 34px;
-    margin-top: -3px;
-    padding: 2px 6px 3px 10px;
-    border: 1px solid transparent;
-    border-image: var(--frame-label);
-    background: #c79f69 padding-box;
-    color: #2f1c10;
-    font: 700 13px/1.3 var(--lettering);
+/* how many are in there: a number and a small picture of what is counted, under the thing itself */
+.camp-count {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    color: #fff6df;
+    font: 700 19px/1 var(--lettering);
     font-variant-numeric: lining-nums;
-    text-align: center;
-    white-space: nowrap;
-    filter: brightness(var(--light, 1)) drop-shadow(0 2px 2px rgb(20 26 12 / 0.45));
+    text-shadow: 0 0 2px #2b1c12, 0 0 2px #2b1c12, 0 1px 3px #2b1c12, 0 0 6px rgb(43 28 18 / 0.7);
 }
-@media (max-width: 300px) { .camp-sign { padding-inline: 8px 5px; font-size: 11px; } } /* as the names in the book */
+.camp-count > :last-child { height: 26px; line-height: 0; }
+.camp-count > :last-child > * { width: auto; height: 100%; }
 
 .place-marker {
     min-height: 0;

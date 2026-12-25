@@ -1,28 +1,39 @@
 """The way into the hollow world as it stands on the map: a hole in thin air with a cavern behind it, held open by a wreath of light. No stone, no frame.
 python scripts/paint-portal.py   -> public/art/things/portal.webp
 
-Only from a painting we have: the cavern of the forest dragons. On the map the wreath turns (map/view/solid/portal.js draws it, by the same numbers); in the picture it stands still,
+Only from paintings we have: the main cavern with the caverns behind its openings, that is where it leads. On the map the wreath turns (map/view/solid/portal.js draws it, by the same numbers); in the picture it stands still,
 for where nothing can be drawn."""
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
+from scipy import ndimage as ndi
 
 ART = Path(__file__).resolve().parent.parent / 'public/art'
 WIDE, HIGH = 264, 304                        # px of the picture
 HALF = np.float32([.36, .385])               # half of the opening, in shares of the picture: the rest is for the light around it
-WORLD = ('cave-forest', .47, .27, 1.0, .635)  # the painting and the piece of it that is seen: the glowing mushrooms
+WORLD = (.47, .06, .97, .70)                 # the piece of the main cavern that is seen
+VIEWS = [((.835, .37), 'cave-forest'), ((.64, .185), 'cave-water'), ((.545, .37), 'nests'), ((.62, .36), 'nests'), ((.685, .385), 'nests'), ((.575, .52), 'nook'), ((.79, .61), 'nests'), ((.65, .62), 'nook'), ((.535, .66), 'nook')]  # a point in each opening there, and the cavern behind it
 HAZE, DEEP = np.float32([.80, 1, .93]), np.float32([.05, .20, .25])  # light in the middle, dusk at the rim
 COLD, WARM = np.float32([.70, .97, .90]), np.float32([1, .90, .62])  # the threads of the wreath
 
 smooth = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
 
-name, *piece = WORLD
-world = Image.open(ART / f'{name}.webp').convert('RGB')
-world = world.crop([round(share * side) for share, side in zip(piece, world.size * 2)])
-part = min(1, world.height * WIDE / HIGH / world.width)
-world = world.crop((round(world.width * (1 - part) / 2), 0, round(world.width * (1 + part) / 2), world.height)).resize((WIDE, HIGH), Image.LANCZOS)
-seen = np.asarray(world, np.float32) / 255
+whole = Image.open(ART / 'deep/home.webp').convert('RGB')
+rock = np.asarray(whole, np.float32) / 255
+side = rock.shape[0]
+holes, _ = ndi.label(ndi.binary_opening(rock.max(2) < .16, iterations=2))
+for (u, v), view in VIEWS:
+    hole = ndi.binary_dilation(ndi.binary_fill_holes(holes == holes[int(v * side), int(u * side)]), iterations=3) if holes[int(v * side), int(u * side)] else None
+    if hole is None: print('no opening at', u, v); continue
+    rows, columns = np.where(hole)
+    top, bottom, left, right = rows.min(), rows.max() + 1, columns.min(), columns.max() + 1
+    behind = ImageOps.fit(Image.open(ART / f'base/view-{view}.webp').convert('RGB'), (right - left, bottom - top), Image.LANCZOS, centering=(.5, .6))
+    soft = np.clip(ndi.gaussian_filter(hole[top:bottom, left:right].astype(np.float32), 2), 0, 1)[..., None]
+    rock[top:bottom, left:right] = rock[top:bottom, left:right] * (1 - soft) + np.asarray(behind, np.float32) / 255 * soft
+left, top, right, bottom = (round(share * side) for share in WORLD)
+world = Image.fromarray((np.clip(rock, 0, 1) * 255).astype(np.uint8)).crop((left, top, right, bottom))
+seen = np.asarray(ImageOps.fit(world, (WIDE, HIGH), Image.LANCZOS), np.float32) / 255
 grey = seen.mean(2, keepdims=True)
 seen = np.clip((grey + (seen - grey) * 1.3 - .5) * 1.16 + .47, 0, 1)  # small as it is, it needs more colour and depth than the painting
 

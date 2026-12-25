@@ -354,18 +354,11 @@ test('walking: every full stretch pays once; standing, jitter and driving pay no
     assert.equal(movesOn(start, move(start, 11, 0), 20), true);
 });
 
-test('berry basket: empty shows no berry, one berry shows one, a full basket shows all', async () => {
-    const { berriesDrawn, basketPicture } = await import('../src/map/basket.js');
+test('berry basket: one sees as many berries as there are, up to a full one', async () => {
+    const { thingSvg } = await import('../src/base/things.js');
     const { MAX_FOOD: full } = await import('../src/care/food.js');
-    assert.equal(berriesDrawn(0), 0);
-    assert.equal(berriesDrawn(1), 1);
-    assert.equal(berriesDrawn(full), 8);
-    assert.equal(berriesDrawn(full + 50), 8);
-    assert.equal(berriesDrawn('broken'), 0);
-    let before = 0;
-    for (let n = 0; n <= full; n++) { assert.ok(berriesDrawn(n) >= before, String(n)); before = berriesDrawn(n); }
-    const berries = (count) => (basketPicture(count).match(/fill="#d8366f"/g) ?? []).length;
-    assert.deepEqual([berries(0), berries(1), berries(full)], [0, 1, 8]);
+    const berries = (food) => (thingSvg('basket', { food }).match(/fill="#d8366f"/g) ?? []).length;
+    assert.deepEqual([0, 1, 9, full, full + 50, 'broken'].map(berries), [0, 1, 9, full, full, 0]);
 });
 
 test('tags: stable per device, different between devices, and nothing of the coordinates shows', async () => {

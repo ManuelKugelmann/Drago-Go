@@ -3,6 +3,7 @@
 
 import { artPath } from '../art.js';
 import { lights } from '../kit/lights.js';
+import { OUTLINES } from '../kit/outlines.js';
 import { answered, heard } from '../kit/heard.js';
 
 const GATE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 62 72" width="62" height="72" aria-hidden="true">
@@ -13,6 +14,9 @@ const GATE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 62 72" wi
 
 // what hangs at the cave: painted, and drawn where the picture does not load
 const BERRY_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 24" aria-hidden="true"><circle cx="10" cy="15" r="8" fill="#b8443c"/><path d="M10 8c0-3 2-5 6-5-1 3-3 5-6 5z" fill="#4f8a4a"/></svg>`;
+
+/** How many are in there: the number, and what is counted ('berry' or 'dragon'). */
+export const campCount = (what) => `<span class="camp-count"><span></span><span>${OUTLINES[what]}</span></span>`;
 
 /** A painted thing in its holder; the drawn one takes over if the picture does not load. */
 function hang(holder, art, svg) {
@@ -30,7 +34,7 @@ const KEEPSAKES = {
 
 /**
  * Adds the gate to the map screen. bar: the row at its lower edge. enter(): the child goes through it.
- * -> { element, keepsake(id), need(label), count(text), lights(done) }; count: the small sign under it, how many dragons live there;
+ * -> { element, keepsake(id), need(label), count(text), lights(done) }; count: how many dragons live there;
  * lights: one little lantern at its arch for each goal of the day, lit when it is reached.
  */
 export function createCamp(bar, enter) {
@@ -39,8 +43,8 @@ export function createCamp(bar, enter) {
     const element = document.createElement('button');
     element.type = 'button';
     element.className = 'camp-marker camp-gate';
-    element.innerHTML = '<span class="camp-icon"></span><span class="camp-sign"></span>';
-    const sign = element.querySelector('.camp-sign'), name = () => element.setAttribute('aria-label', [LABEL, need, goals].filter(Boolean).join('. '));
+    element.innerHTML = `<span class="camp-icon"></span>${campCount('dragon')}`;
+    const [number] = element.querySelector('.camp-count').children, name = () => element.setAttribute('aria-label', [`${LABEL}: ${number.textContent || 0}`, need, goals].filter(Boolean).join('. '));
     name();
     hang(element.firstElementChild, 'portal', GATE_SVG);
     element.addEventListener('click', async () => {
@@ -90,6 +94,6 @@ export function createCamp(bar, enter) {
             string.all(done.map((is) => (is ? 'lit' : '')));
             element.append(string.node);
         },
-        count(text) { sign.textContent = text; },
+        count(friends) { number.textContent = friends; name(); },
     };
 }

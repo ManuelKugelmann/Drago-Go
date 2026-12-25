@@ -2,6 +2,7 @@
 // same boxes as the drawn ones in things.js: foot at (0, 0), as wide and high as the thing says. A picture that did not
 // arrive leaves its thing drawn.
 import { artPath } from '../art.js';
+import { berriesIn } from './basketful.js';
 
 const WAIT = 1500; // ms the home waits for the pictures; later ones show the next time a thing is drawn
 // scripts/draw-toys.py; a game that is not here yet shows its drawn toy (toys.js)
@@ -27,7 +28,6 @@ export function loadThings() {
 const put = (name, width, x = 0, up = 0, extra = '') =>
     `<image href="${addresses.get(name)}" x="${x - width / 2}" y="${-up - 400}" width="${width}" height="400" preserveAspectRatio="xMidYMax meet"${extra}/>`;
 
-const IN_BASKET = [[-13, 45], [2, 47], [15, 44], [-22, 43], [23, 43], [-6, 53], [9, 53], [1, 60]];
 const IN_BOWL = [[-14, 24], [2, 26], [17, 23], [3, 36]];
 
 // the star lantern's cord up to the rock, and its glow
@@ -38,7 +38,7 @@ const STAR_LIGHT = `<path d="M0 -46V-83" fill="none" stroke="#3a2418" stroke-wid
 const PAINTED = {
     basket: {
         needs: ['basket', 'basket-front', 'berry'],
-        svg: ({ food = 0 } = {}) => put('basket', 78) + IN_BASKET.slice(0, food).map(([x, y]) => put('berry', 16, x, y - 12)).join('') + put('basket-front', 78),
+        svg: ({ food = 0 } = {}) => put('basket', 78) + berriesIn(food).map(([x, y]) => put('berry', 15, x, y - 12)).join('') + put('basket-front', 78),
     },
     pot: { needs: ['pot', 'embers'], svg: () => `${put('embers', 88, 0, -4)}${put('pot', 74)}` },
     chest: { needs: ['chest', 'toy-ball', 'kite'], svg: () => `${put('kite', 32, 34, 50)}${put('chest', 104)}${put('toy-ball', 30, 33, -2)}` },

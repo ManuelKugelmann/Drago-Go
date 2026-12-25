@@ -12,7 +12,6 @@ export function createView(container, { on }) {
         around: () => ({ ways: [], houses: [], water: [] }),
         rise: () => 0,
         placeAt: () => null,
-        pointOf: () => ({ x: 0, y: 0 }),
         pois: () => null,
         stand: (element, place) => ({ set: nothing, animate: nothing, embody: async () => false, roam: nothing, settled: () => false, come: nothing, drop: nothing, hush: nothing, place: () => place, remove: nothing }),
         center: nothing, camp: nothing, reach: nothing, weather: nothing, turn: nothing, ease: nothing, above: () => false

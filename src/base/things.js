@@ -1,6 +1,7 @@
 // The things in the dragons' home, drawn by code. Each is { width, height, svg(state) }: drawn in a box
 // `width` wide and `height` high whose bottom centre (0, 0) stands on the floor. Pure strings.
 
+import { berriesIn } from './basketful.js';
 import { paintedThing } from './painted.js';
 import { toySvg } from './toys.js';
 
@@ -8,13 +9,12 @@ const WOOD = '#9a6a3c', WOOD_DARK = '#6e4726', WOOD_LIGHT = '#c1894f', STRAW = '
 const INK = 'stroke="#3a2418" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
 
 const berry = (x, y, r = 7) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${BERRY}" ${INK}/><circle cx="${x - r * 0.3}" cy="${y - r * 0.35}" r="${r * 0.28}" fill="#ffd0de"/>`;
-const BERRY_SPOTS = [[-14, -46], [2, -50], [16, -45], [-6, -58], [10, -60], [-20, -56], [22, -56], [0, -68]];
 
 export const THINGS = {
     basket: {
         width: 92, height: 84,
         // food: how many berries are in the basket
-        svg: ({ food = 0 } = {}) => `${BERRY_SPOTS.slice(0, Math.min(food, BERRY_SPOTS.length)).map(([x, y]) => berry(x, y)).join('')}
+        svg: ({ food = 0 } = {}) => `${berriesIn(food).map(([x, up]) => berry(x, -up - 3)).join('')}
             <path d="M-34 -44 Q0 -84 34 -44" fill="none" stroke="${WOOD_DARK}" stroke-width="6" stroke-linecap="round"/>
             <path d="M-38 -44 H38 L28 -4 Q0 4 -28 -4 Z" fill="${STRAW}" ${INK}/>
             <path d="M-34 -30 H34 M-31 -16 H31 M-18 -44 L-14 -2 M0 -44 V0 M18 -44 L14 -2" fill="none" stroke="#a9792c" stroke-width="2.5"/>`,

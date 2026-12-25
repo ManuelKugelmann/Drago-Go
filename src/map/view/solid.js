@@ -7,7 +7,7 @@
 //   pois()                 points of interest around: [{ lat, lon, class, subclass, rank }]; null while still loading
 //   stand(element, place, look) puts a thing on the map -> { set({ near, resting }), remove() }, and for a dragon
 //                          animate(strip, 'idle' | 'walking'), roam(spots, seed) (stroll.js), settled(), come(spot, seed, nth, then, how) (curious.js), drop(kind): this strip is not needed any more, hush(): only the still picture is left, place(): where it is now
-//                          look: { kind: 'dragon', dragon, canvas }, { kind: 'bait', canvas, foot } or { kind: 'bush' | 'lure' }; element: the button that follows it
+//                          look: { kind: 'dragon', dragon, canvas }, { kind: 'bait', canvas, from, then } or { kind: 'bush' | 'lure' }; element: the button that follows it
 //   center(place, walks)   the child is here now; the view travels along, and turns to its way if it walks
 //   reach(metres)          the circle around the child
 //   turn(dx, dy)           a finger went this far: the view turns around the child and tilts
@@ -427,9 +427,8 @@ export function createView(container, { at, metres, on }) {
             return { ways: parts('transportation', 'line').filter((one) => WALKABLE_WAYS.has(one.class)).flatMap((one) => one.parts.map(from)), houses: areas('building'), water: areas('water') };
         },
         rise: (lat, lon) => relief.rise(...frame.toXY(lat, lon)),
-        /** The place on earth that is seen at this point of the page, or null for the sky; and the point of the page where a place is seen. */
+        /** The place on earth that is seen at this point of the page, or null for the sky. */
         placeAt(x, y) { const spot = landUnder(x, y); return spot && frame.toPlace(...spot); },
-        pointOf({ lat, lon }) { const { x, y } = onPage(...frame.toXY(lat, lon)); return { x, y }; },
         pois() {
             if (!known.has(me.lat, me.lon)) return null;
             return known.things().filter((one) => one.layer === 'poi').flatMap((one) => one.parts.map(([x, y]) => ({ ...frame.toPlace(x, y), class: one.class, subclass: one.props.subclass, rank: one.props.rank })));
