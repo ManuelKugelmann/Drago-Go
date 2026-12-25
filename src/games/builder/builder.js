@@ -11,8 +11,8 @@ import { pick } from '../../tasks/chance.js';
 import { advance, causeOf, createCrossing, isOver, report } from './crossing.js';
 import { hintFor } from './hint.js';
 import { attachInput } from './input.js';
-import { dress, lookFor, numberText } from './planks.js';
-import { FALLS, HINT_AFTER, LONG, equation, gapText, longestSums, misfit, roundFor } from './rules.js';
+import { dress, lookFor } from './planks.js';
+import { FALLS, HINT_AFTER, LONG, equation, gapText, leadsOn, longestSums, misfit, miss, neededOf, roundFor, tallyOf } from './rules.js';
 import { allThere } from './art.js';
 import { burst, createScene, drawScene, isPainted, layoutScene } from './scene.js';
 import { createSite, isClosed, join, joints, laidPlanks, lay, openings, strutFault, takePlank, takeStrut } from './site.js';
@@ -47,14 +47,14 @@ function newRound({ friend, grade, random }, built) {
     const levels = roundFor({ grade, built, random }), { subject } = friend, closed = closedTopics();
     const sites = levels.map((level, index) => {
         const look = lookFor({ subject, grade, turn: built * 2 + index, gap: level.gap, closed });
-        return { count: look.unit === 1, site: createSite(level, dress(level, look, { subject, grade, random, closed })) };
+        return { count: look.unit === 1, site: createSite(level, dress(level, look, { subject, grade, random, closed })), missed: [] }; // missed: rules.js
     });
     return { sites, at: 0, falls: 0, here: 0 }; // falls: splashes in this round, here: at this bridge
 }
 
 function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH }, round) {
     root.innerHTML = `
-        <canvas class="builder-view" aria-label="Baustelle"></canvas>
+        <canvas class="builder-view"></canvas>
         <div class="builder-top"><p class="builder-sum"></p></div>
         <button type="button" class="builder-go act">Los!</button>`;
     const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d');
@@ -72,8 +72,9 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     function open() {
         const { site, count } = round.sites[round.at];
         Object.assign(model, { site, count, gap: gapText(site), run: null, picked: null, tint: null, mark: null, hint: null });
-        model.tags = Object.fromEntries(site.planks.map((plank) => [`p${plank.id}`, numberText(plank.value)]));
-        way.all(round.sites.map((_, index) => (index < round.at ? 'lit' : '')));
+        model.tags = Object.fromEntries(site.planks.map((plank) => [`p${plank.id}`, plank.text])); // a plank on the bridge says what it said in the pile
+        canvas.setAttribute('aria-label', TEXT.site(model.gap, site.planks.map((plank) => plank.text)));
+        way.all(round.sites.map(({ missed }, index) => (index >= round.at ? '' : missed.length ? 'low' : 'lit')));
         way.now(round.at);
         fit();
         board();
@@ -82,12 +83,13 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         guideOn();
     }
 
-    // The sum's board is as wide as the longest sum of this bridge, before the first plank lies: it never grows while building.
-    // Where that is wider than its room (the window; beside the bubble, less than half of it), this bridge's sums are written smaller.
+    // The sum's board is as wide as the longest sum of any bridge of the round, before the first plank lies: it never grows while
+    // building and keeps its place from bridge to bridge. Where that is wider than its room (the window; beside the bubble, less
+    // than half of it), the sums are written smaller.
     const roomNow = () => Math.floor(root.clientWidth * (liesSideways(root) ? BESIDE : 1));
     function board() {
         const shown = sum.textContent, long = sum.classList.contains('builder-long');
-        const widest = () => Math.max(...longestSums(model.site).map((text) => {
+        const widest = () => Math.max(...round.sites.flatMap(({ site }) => longestSums(site)).map((text) => {
             sum.textContent = text;
             sum.classList.toggle('builder-long', text.length > LONG);
             return sum.offsetWidth;
@@ -170,17 +172,19 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
             ...model.site.struts.map(({ id, a, b }) => { const [ax, ay] = a.split(',').map(Number), [bx, by] = b.split(',').map(Number); return { kind: 'strut', id, ax, ay, bx, by }; })],
     }), {
         plank(id, px) {
-            const { site } = model;
+            const { site } = model, { missed } = round.sites[round.at], step = laidPlanks(site).length;
             model.picked = null;
             if (lay(site, id, px === null ? 0 : (px - view.x0) / view.cell)) {
                 emit('builder:plank');
                 edited();
                 if (isClosed(site)) say(TEXT.closed(gapText(site)));
-                else say(equation(site));
+                else if (leadsOn(site)) say(equation(site));
+                else { miss(missed, step); say(TEXT.stuck); }
             } else {
                 const fault = misfit(site, id);
                 emit('builder:off');
-                say(fault ? TEXT.long(fault.sum, fault.by) : TEXT.noRoom);
+                if (fault) miss(missed, step);
+                say(fault ? TEXT.long(fault.sum, gapText(site)) : TEXT.noRoom);
                 return;
             }
             guideOn();
@@ -244,7 +248,8 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
             if (round.at < round.sites.length) return moveOn();
             memory.round = null;
             update(DONE_KEY, 0, (built) => (Number(built) || 0) + 1).catch(() => {});
-            return finish(true, TEXT.won(friend.name, round.sites.length));
+            const { asked, right } = tallyOf(round.sites), won = right >= neededOf(asked);
+            return finish(won, won ? TEXT.won(friend.name, round.sites.length) : TEXT.held(right, asked, neededOf(asked)));
         }
         round.here += 1;
         round.falls += 1;

@@ -8,7 +8,7 @@ import { mathsTask } from '../src/tasks/maths.js';
 import { STEP, STRENGTH, createTruss, stepTruss } from '../src/games/builder/truss.js';
 import { blueprint, createSite, isClosed, join, joints, laidPlanks, lay, openings, slotFor, strutFault, strutsLeft, takePlank, takeStrut } from '../src/games/builder/site.js';
 import { WATER, advance, causeOf, createCrossing, isOver, report, stepCrossing, testDrive } from '../src/games/builder/crossing.js';
-import { FALLS, LONG, equation, gapText, longestSums, misfit, roundFor, tripsFor } from '../src/games/builder/rules.js';
+import { FALLS, LONG, equation, gapText, leadsOn, longestSums, misfit, miss, neededOf, roundFor, tallyOf, tripsFor } from '../src/games/builder/rules.js';
 import { LONGEST, dress, lookFor, numberText } from '../src/games/builder/planks.js';
 import { hintFor } from '../src/games/builder/hint.js';
 import { createView, jointAt, tapOn, tileAt, tileOf, toX, toY } from '../src/games/builder/view.js';
@@ -164,7 +164,7 @@ test('planks lie against an end, from either side, and fit nowhere when they are
     assert.ok(lay(site, id(3), 0));
     assert.equal(equation(site), '3 + ? + 4 = 10');
     assert.equal(slotFor(site, id(5), 4), null);
-    assert.deepEqual(misfit(site, id(5)), { sum: '3 + 4 + 5 = 12', by: '2' });
+    assert.deepEqual(misfit(site, id(5)), { sum: '3 + 4 + 5 = 12' }); // by how much is the child's to find
     takePlank(site, id(3));
     assert.ok(lay(site, id(6), 2));
     assert.ok(isClosed(site));
@@ -179,6 +179,76 @@ test('a plank that is short enough but has no place is not called too long', () 
     assert.equal(slotFor(site, of(5), 1), null);
     assert.equal(misfit(site, of(5)), null);
 });
+
+// ---------- what counts as learnt ----------
+
+test('the board says what a laid plank is worth, never what is missing, and a plank too long is not told by how much', () => {
+    const level = levelOf('brook'), site = createSite(level, [{ cells: 5, value: 10, text: '2 · 5' }, { cells: 3, value: 6, text: '9 − 3' }, { cells: 4, value: 8, text: '8' }]);
+    lay(site, 0, 0);
+    assert.equal(equation(site), '10 + ? = 16');
+    assert.deepEqual(Object.keys(misfit(site, 2)), ['sum']);
+    lay(site, 1, 8);
+    assert.equal(equation(site), '10 + 6 = 16');
+});
+
+test('a plank that leaves a rest no other plank fills leads nowhere', () => {
+    const site = newSite(levelOf('stone')), id = (cells) => site.planks.find((plank) => plank.cells === cells).id; // gap 10, pile 6 4 5 3 2
+    assert.ok(leadsOn(site));
+    lay(site, id(6), 0);
+    assert.ok(leadsOn(site)); // 4 closes it
+    lay(site, id(3), 10);
+    assert.ok(!leadsOn(site)); // 1 is left, no plank is that short
+    takePlank(site, id(3));
+    lay(site, id(2), 10);
+    assert.ok(!leadsOn(site)); // 2 are left, and the only plank of 2 lies there already
+});
+
+test('a thing to work out counts once, and only when the first choice was right', () => {
+    const site = newSite(levelOf('brook')), missed = [], id = (cells) => site.planks.find((plank) => plank.cells === cells).id; // gap 8, pile 5 3 4
+    assert.deepEqual(tallyOf([{ site, missed }]), { asked: 0, right: 0 }); // nothing counts before the deck is closed
+    lay(site, id(5), 0);
+    miss(missed, 1); // the 4 was tried for the rest
+    miss(missed, 1); // and once more: the same step
+    lay(site, id(3), 8);
+    assert.deepEqual(tallyOf([{ site, missed }]), { asked: 2, right: 1 });
+    takePlank(site, id(3));
+    lay(site, id(3), 8); // laying it again makes nothing good
+    assert.deepEqual(tallyOf([{ site, missed }]), { asked: 2, right: 1 });
+    assert.equal(neededOf(10), 7);
+});
+
+// A child that takes the planks as they lie, and one that works out which fit: { asked, right } over the bridges of a round.
+function layDeck(site, missed, choose) {
+    while (!isClosed(site)) {
+        const step = laidPlanks(site).length, plank = choose(site.planks.filter((each) => each.at === null));
+        if (!lay(site, plank.id, 0)) { miss(missed, step); plank.tried = true; continue; }
+        if (isClosed(site) || leadsOn(site)) { for (const each of site.planks) each.tried = false; continue; }
+        miss(missed, step);
+        takePlank(site, plank.id);
+        plank.tried = true;
+    }
+}
+
+test('working the planks out always gets enough right at the first go, taking them as they lie does not', () => {
+    const random = seeded(5), ROUNDS = 200;
+    const fits = (site) => (loose) => loose.find((plank) => { if (!lay(site, plank.id, 0)) return false; const good = isClosed(site) || leadsOn(site); takePlank(site, plank.id); return good; });
+    const asLaid = () => (loose) => loose.find((plank) => !plank.tried);
+    for (const trip of TRIPS) {
+        const won = { trying: 0, knowing: 0 };
+        let asked = 0;
+        for (let round = 0; round < ROUNDS; round++) for (const [name, way] of [['trying', asLaid], ['knowing', fits]]) {
+            const bridges = trip.levels.map((id) => { const level = levelOf(id); return { site: createSite(level, shuffled(random, level.pile.map((cells) => ({ cells, value: cells, text: String(cells) })))), missed: [] }; });
+            for (const { site, missed } of bridges) layDeck(site, missed, way(site));
+            const tally = tallyOf(bridges);
+            asked += tally.asked;
+            if (tally.right >= neededOf(tally.asked)) won[name] += 1;
+        }
+        console.log(`# ${trip.levels.join(', ')}: ${(asked / ROUNDS / 2).toFixed(1)} planks to work out a round; enough at the first go: trying ${won.trying}, knowing ${won.knowing} of ${ROUNDS}`);
+        assert.equal(won.knowing, ROUNDS);
+        assert.ok(won.trying / ROUNDS <= 0.6, `${trip.levels}: ${won.trying}`); // with the planks alone; small piles are kind to a lucky hand
+    }
+});
+// ---------- struts ----------
 
 test('struts join joints that can move, within reach, and go back to the stock', () => {
     const site = decked(levelOf('hang'), decksOf(levelOf('hang')).get('3+4+3'));
@@ -249,7 +319,7 @@ test('English and Italian dragons have the lengths written as words', () => {
 test('decimals add up on the board without a stray digit', () => {
     const level = levelOf('gorge');
     for (const unit of [0.15, 0.125, 0.25]) {
-        const site = createSite(level, level.pile.map((cells) => ({ cells, value: cells * unit, text: '' })));
+        const site = createSite(level, level.pile.map((cells) => ({ cells, value: cells * unit, text: numberText(cells * unit) })));
         for (const id of decksOf(level).get('5+4+3')) lay(site, id, 0);
         const [sum, gap] = equation(site).split(' = ');
         assert.ok(Math.abs(sum.split(' + ').reduce((all, part) => all + Number(part.replace(',', '.')), 0) - Number(gap.replace(',', '.'))) < 1e-9, equation(site));
@@ -261,7 +331,7 @@ test('decimals add up on the board without a stray digit', () => {
 function numberLines() {
     const said = new Set(), boards = new Set(), units = new Set(BUILDER_BY_GRADE.flatMap((row) => row.looks.map((look) => look.unit)));
     for (const level of LEVELS) for (const unit of units) {
-        const pile = level.pile.map((cells) => ({ cells, value: cells * unit, text: '' }));
+        const pile = level.pile.map((cells) => ({ cells, value: cells * unit, text: numberText(cells * unit) }));
         for (let set = 1; set < 2 ** pile.length; set++) {
             const site = createSite(level, pile), used = pile.map((_, id) => id).filter((id) => (set >> id) & 1);
             if (used.reduce((sum, id) => sum + pile[id].cells, 0) > level.gap) continue;
@@ -270,7 +340,7 @@ function numberLines() {
             said.add(isClosed(site) ? BUILDER_TEXT.closed(gapText(site)) : equation(site));
             for (const plank of site.planks) {
                 const fault = plank.at === null && misfit(site, plank.id);
-                if (fault) said.add(BUILDER_TEXT.long(fault.sum, fault.by));
+                if (fault) said.add(BUILDER_TEXT.long(fault.sum, gapText(site)));
             }
         }
     }

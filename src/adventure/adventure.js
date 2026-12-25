@@ -50,7 +50,6 @@ function pictureOf(friend) {
     }
 }
 
-const FADE_MS = 300; // a screen that has come is see-through for so long (.arrived in style.css): what lay under it goes after that
 const quietly = (promise) => Promise.resolve(promise).catch((error) => console.warn(error));
 
 /**
@@ -69,7 +68,7 @@ export async function openAdventure({ friend, grade, level }) {
         if (!picked) { last(); return { finished }; }
         // the island stays as a still picture until the level is there
         const played = await playLevel({ friend, grade, level: picked, came: close, stays: true }).finally(close);
-        last = () => setTimeout(played.gone, FADE_MS);
+        last = played.gone;
         finished = played.finished || finished;
     }
 }
@@ -335,6 +334,6 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         draw();
     }));
     // the screen before stays until the level stands there painted, with its dragon
-    appear(root, Promise.all([dressed, painted, scene.shown]).then(drawn)).then(() => setTimeout(() => came?.(), FADE_MS));
+    appear(root, Promise.all([dressed, painted, scene.shown]).then(drawn)).then(() => came?.());
     return closed;
 }

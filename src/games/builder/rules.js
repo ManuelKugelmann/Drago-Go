@@ -25,7 +25,8 @@ const unitOf = (site) => site.planks[0].value / site.planks[0].cells;
 /** What the gap measures, as the child reads it. */
 export const gapText = (site) => numberText(site.level.gap * unitOf(site));
 
-/** The planks on the bridge as a sum, a "?" where the deck is open: "4 + ? = 12", "4 + 3 + 5 = 12". */
+/** The planks on the bridge as a sum, a "?" where the deck is open: "4 + ? = 12", "4 + 3 + 5 = 12". A plank that says a task or a word
+ *  stands there as its number: that is told only once the child has laid it, and what is still missing stays the child's to find. */
 export function equation(site) {
     const parts = [...laidPlanks(site).map((plank) => ({ at: plank.at, text: numberText(plank.value) })), ...openings(site).map(({ from }) => ({ at: from, text: '?' }))];
     return `${parts.sort((a, b) => a.at - b.at).map((part) => part.text).join(' + ')} = ${gapText(site)}`;
@@ -45,10 +46,44 @@ export function longestSums(site) {
     return longest.filter(Boolean);
 }
 
-/** What is said when a plank fits nowhere: { sum: "4 + 5 = 9", by: "1" } when the planks are too long together, null when only the place is taken or the deck is full. */
+/** What is said when a plank fits nowhere: { sum: "4 + 5 = 9" } when the planks are too long together (by how much is the child's to find), null when only the place is taken or the deck is full. */
 export function misfit(site, id) {
     const all = [...laidPlanks(site), site.planks[id]], cells = all.reduce((sum, plank) => sum + plank.cells, 0);
     if (cells <= site.level.gap || isClosed(site)) return null;
     const sum = all.map((plank) => numberText(plank.value)).join(' + ');
-    return { sum: all.length > 1 ? `${sum} = ${numberText(cells * unitOf(site))}` : sum, by: numberText((cells - site.level.gap) * unitOf(site)) };
+    return { sum: all.length > 1 ? `${sum} = ${numberText(cells * unitOf(site))}` : sum };
 }
+
+/** Whether the open stretches can still be filled exactly with planks that lie ready. */
+export function leadsOn(site) {
+    const fill = (rooms, planks) => {
+        const [room, ...rest] = rooms;
+        if (room === undefined) return true;
+        if (room === 0) return fill(rest, planks);
+        return planks.some((cells, index) => cells <= room && fill([room - cells, ...rest], planks.filter((_, at) => at !== index)));
+    };
+    return fill(openings(site).map(({ from, to }) => to - from), site.planks.filter((plank) => plank.at === null).map((plank) => plank.cells));
+}
+
+// What counts as learnt: a thing to work out is right when the first choice the child commits to is right. A miss costs that
+// one credit and nothing else. A bridge keeps its misses as the steps at which they happened (how many planks lay before).
+export const SHARE = 0.7; // of the things to work out so many are right at the first go in a round that is won
+
+/** Notes a wrong choice at this step of a bridge. missed: the bridge's list of such steps. */
+export function miss(missed, step) {
+    if (!missed.includes(step)) missed.push(step);
+}
+
+/** bridges: [{ site, missed }] -> { asked: things there were to work out, right: of them at the first go }. Every plank of a closed deck is one. */
+export function tallyOf(bridges) {
+    let asked = 0, right = 0;
+    for (const { site, missed } of bridges) {
+        const steps = isClosed(site) ? laidPlanks(site).length : 0;
+        asked += steps;
+        right += steps - missed.filter((step) => step < steps).length;
+    }
+    return { asked, right };
+}
+
+/** How many must be right at the first go. */
+export const neededOf = (asked) => Math.ceil(asked * SHARE);
