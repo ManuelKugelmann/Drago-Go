@@ -148,6 +148,7 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, measured = fal
         if (measured) return;
         gl.uniform3fv(uniform.u_light, light);
         gl.uniform1f(uniform.u_worn, tint.colours && !EYES.has(name) ? 1 : 0);
+        gl.uniform1f(uniform.u_soft, EYES.has(name) ? 0 : 1);
         gl.uniform1f(uniform.u_steep, FORMED.has(name) ? steep : 0);
         gl.uniform2fv(uniform.u_feet, part.feet);
         mark(tool, tint.marks, name === 'body' && tint.marks && markAt(part));

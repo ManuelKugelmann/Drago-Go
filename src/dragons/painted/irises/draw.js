@@ -48,4 +48,4 @@ function pictureOf(colour, at, mood) {
 }
 
 /** Lays it over a painted eye. at: where the iris lies (data/dragonIrises.js), mood: of data/dragonMoods.js, seen: which places of the cell the net shows, or uv: those in the picture of the iris (place.js), tint: that of the dragon, whose light falls on the eye too, but not the colours of its skin; net: as for paintNet */
-export const paintIris = (tool, { colour }, at, mood, { seen, uv = inIris(seen, at), tint, ...net }) => paintNet(tool, pictureOf(colour, at, mood), { ...net, uv, tint: { matrix: tint.matrix }, small: true });
+export const paintIris = (tool, { colour }, at, mood, { seen, uv = inIris(seen, at), tint, ...net }) => paintNet(tool, pictureOf(colour, at, mood), { ...net, uv, tint: { matrix: tint.matrix }, small: true, eye: true });

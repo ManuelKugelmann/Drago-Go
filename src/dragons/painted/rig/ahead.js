@@ -52,7 +52,7 @@ export function createHeadAhead({ image, head }, { joint, foot }, dressed, lids,
         for (const { box, net: { triangles }, lay, look, lookIris, lid, shutLay, skin, feet: inSkin, iris: lies } of eyes) {
             if (shut < 0.97) {
                 const looks = wayOfLook(box, frame.gaze.eye), over = { ...all, feet, at: put(lay), triangles };
-                paintNet(tool, image, { ...over, uv: look(looks) });
+                paintNet(tool, image, { ...over, uv: look(looks), eye: true });
                 if (lies) paintIris(tool, iris, lies, frame.mood, { ...over, uv: lookIris(looks) });
             }
             if (shut <= 0.02) continue;

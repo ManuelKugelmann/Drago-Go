@@ -77,7 +77,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
         // its width changes with the window, with the game that moves in, and at the end of a round
         const refit = new ResizeObserver(() => fitWords(words));
         refit.observe(words);
-        const say = (text) => { said = text; words.classList.remove('game-tip'); if (!asking) show(text); };
+        const say = (text) => { said = text; if (!asking) show(text); };
         let taught = seen, pointed = null;
         const teach = {
             get active() { return !taught; },
@@ -86,12 +86,11 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
                 if (pointed) unring(pointed);
                 pointed = element ?? null;
                 if (pointed) ring(pointed, 'game-point'); // once it has come in: motion.js says why
-                if (line) { say(line); words.classList.add('game-tip'); }
+                if (line) say(line);
             },
             done() {
                 if (taught) return;
                 teach.point(null);
-                words.classList.remove('game-tip');
                 taught = true;
                 learned?.();
             },

@@ -1,7 +1,7 @@
 """The berry bush after a child has picked it: every berry is covered with leaves of the same painting, those that fit best to what is round it.
 
-  python scripts/pick-berries.py      writes public/art/sprites/berry-bush-empty.webp for the map's bush, and out of the quieter painting of the
-                                      meeting place (encounter/berry-bush.webp) the pair for the levels, adventure/berry-bush.webp and -empty
+  python scripts/pick-berries.py      writes the pair for the levels, public/art/adventure/berry-bush.webp and -empty, out of the painting of
+                                      the meeting place (encounter/berry-bush.webp)
 """
 from pathlib import Path
 
@@ -69,7 +69,6 @@ def picture_of(values): return Image.fromarray((values * 255 + 0.5).astype(np.ui
 
 
 if __name__ == '__main__':
-    picture_of(picked(read('sprites/berry-bush'))).save(ART / 'sprites' / 'berry-bush-empty.webp', quality=90, method=6)
     bush = read('encounter/berry-bush')
     for name, values in (('berry-bush', bush), ('berry-bush-empty', picked(bush))):  # for the levels: in a square, standing at its lower edge
         picture, sheet = picture_of(values), Image.new('RGBA', (LEVEL, LEVEL))

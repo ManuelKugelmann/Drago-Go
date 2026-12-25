@@ -11,7 +11,7 @@ export const ELEMENTS = {
     wood: { body: '#94653f', belly: '#ecd2a0', horns: '#5c8a3c', wing: '#a9cc6a' },
     plasma: { body: '#8f3f6c', belly: '#efd3dc', horns: '#5fb6c4', wing: '#7a6fb8' },
     night: { body: '#3f4a86', belly: '#c9cdf2', horns: '#e8d9a0', wing: '#7a6fc4' },
-    rainbow: { body: '#f4eefb', belly: '#ffe3ee', horns: '#b79cf0', wing: '#d6ecff' },
+    rainbow: { body: '#d8d6d8', belly: '#ebe2dc', horns: '#a59db2', wing: '#c0cace' },
 };
 /** What a wild dragon can come in by chance. The rainbow belongs to a kind of its own and stays something special. */
 export const WILD_ELEMENTS = Object.keys(ELEMENTS).filter((name) => name !== 'rainbow');

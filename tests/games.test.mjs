@@ -34,6 +34,7 @@ test('what a dragon wishes to play may break at the joints of the name of the ga
     assert.equal(jointed('Funken sammeln!', 'ember'), 'Funken sammeln!', 'words without the name stay as they are');
     assert.equal(jointed('Eine Aufgabe, ja?', undefined), 'Eine Aufgabe, ja?');
     for (const game of GAMES) assert.equal(jointed(game.name, game.id).replaceAll('\u00ad', ''), game.name, game.id);
+    for (const game of GAMES) assert.doesNotMatch(jointed(game.name, game.id), /-\u00ad|\u00ad-/, `${game.id}: a hyphen breaks by itself, a soft one beside it shows as a second`);
 });
 
 test('a dragon gets the games of its subject from their grade on', () => {

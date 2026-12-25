@@ -2,6 +2,7 @@
 // to the time asked for and taps "Fertig", or reads the clock and taps one of three times.
 import './clock.css';
 import { fitWords } from '../../fit-words.js';
+import { lights } from '../../kit/lights.js';
 import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
 import { pause } from '../../pause.js';
 import { createFace } from './face.js';
@@ -20,19 +21,20 @@ export function start(stage, { friend, random, say, nod, grade, finish, teach })
     const board = document.createElement('div');
     board.className = 'clock';
     board.innerHTML = `
-        <div class="clock-dots" aria-hidden="true"></div>
-        <p class="clock-ask"></p>
-        <p class="clock-why" aria-live="polite"></p>
+        <p class="clock-ask sheet"></p>
+        <p class="clock-why sheet" aria-live="polite"></p>
         <div class="clock-set">
             <button type="button" class="secondary" data-move="-60" aria-label="Eine Stunde zurück">− Stunde</button>
             <button type="button" class="secondary" data-move="60" aria-label="Eine Stunde vor">+ Stunde</button>
             <button type="button" class="secondary" data-move="-1" aria-label="Minuten zurück">− Minuten</button>
             <button type="button" class="secondary" data-move="1" aria-label="Minuten vor">+ Minuten</button>
-            <button type="button" class="clock-done">Fertig</button>
+            <button type="button" class="clock-done act">Fertig</button>
         </div>
         <div class="clock-choices"></div>`;
     const $ = (selector) => board.querySelector(selector);
-    const dots = Array.from({ length: round.length }, () => $('.clock-dots').appendChild(document.createElement('span')));
+    const way = lights(round.length); // a lamp for every clock
+    way.node.classList.add('clock-dots');
+    board.prepend(way.node);
     const clock = createFace(), face = clock.element, why = $('.clock-why');
     why.before(face);
 
@@ -40,6 +42,7 @@ export function start(stage, { friend, random, say, nod, grade, finish, teach })
 
     function show() {
         const item = round[current];
+        way.now(current);
         dial = item.mode === 'set' ? item.start : item.time % 720;
         board.classList.toggle('clock-setting', item.mode === 'set');
         $('.clock-ask').textContent = item.mode === 'set' ? `Stelle die Uhr auf: ${item.shown}` : item.shown;
@@ -75,8 +78,8 @@ export function start(stage, { friend, random, say, nod, grade, finish, teach })
         if (correct && item.mode === 'set') teach.done();
         if (correct) right += 1;
         else if (item.mode === 'set') clock.turnTo(item.time % 720);
-        dots[current].className = correct ? 'right' : 'wrong';
-        if (correct) { cheer(touched); fly(item.mode === 'set' ? face : touched, dots[current]); nod(); } else again(touched); // after the dot has its class: the star hides it until it lands
+        way.set(current, correct ? 'lit' : 'low');
+        if (correct) { cheer(touched); fly(item.mode === 'set' ? face : touched, way.node.children[current]); nod(); } else again(touched); // after the lamp is lit: the star hides it until it lands
         $('.clock-ask').textContent = item.answer;
         fitWords($('.clock-ask'));
         why.textContent = correct ? '' : miss;

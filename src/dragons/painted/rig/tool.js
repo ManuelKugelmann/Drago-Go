@@ -5,6 +5,7 @@ import { NO_MORE } from '../body.js';
 import { TABLE } from '../colours.js';
 import { mark, MARK_UNIFORMS, MARKS_DECLARED } from './marks.js';
 import { LIGHT_UNIFORMS, shine } from './light.js';
+import { SOFTENED } from './soften.js';
 import { form, RELIEF_DECLARED, RELIEF_UNIFORMS } from './relief.js';
 import { sparing } from './sparing.js';
 
@@ -61,7 +62,7 @@ uniform vec3 u_gape;
 uniform vec4 u_line;
 uniform highp float u_deep;
 uniform vec4 u_off;
-vec3 dressed(vec3 color) { return texture(u_table, min(color, 1.0) * ${((TABLE - 1) / TABLE).toFixed(6)} + ${(0.5 / TABLE).toFixed(6)}).rgb; }${RELIEF_DECLARED}${MARKS_DECLARED}
+vec3 dressed(vec3 color) { return texture(u_table, min(color, 1.0) * ${((TABLE - 1) / TABLE).toFixed(6)} + ${(0.5 / TABLE).toFixed(6)}).rgb; }${RELIEF_DECLARED}${MARKS_DECLARED}${SOFTENED}
 in highp vec2 v_uv;
 out vec4 o_color;
 float near(vec2 at, vec2 size) { vec2 d = at / size; return exp(-dot(d, d)); }
@@ -99,6 +100,7 @@ void main() {
     if (u_worn > 0.5 && color.a > 0.0) color.rgb = dressed(color.rgb / color.a) * color.a;
     if (u_marked > 0 && color.a > 0.01) color.rgb = marked(color.rgb / color.a, painted.rgb / painted.a, v_uv, texture(u_table, min(painted.rgb / painted.a, 1.0) * ${((TABLE - 1) / TABLE).toFixed(6)} + ${(0.5 / TABLE).toFixed(6)}).a) * color.a;
     if (u_steep > 0.0 && u_shaped > 0.5 && color.a > 0.01) color.rgb = formed(color.rgb / color.a, painted.rgb / painted.a, v_uv, across) * color.a;
+    if (u_soft > 0.0) color.rgb = softened(color.rgb, color.a);
     color.rgb = nearHead(color.rgb);
     if (u_lit > 0.5 && color.a > 0.01) {
         highp vec2 rise;
@@ -171,7 +173,7 @@ export function drawer() {
     const at = gl.getAttribLocation(program, 'a_at'), uv = gl.getAttribLocation(program, 'a_uv');
     gl.enableVertexAttribArray(at);
     gl.enableVertexAttribArray(uv);
-    const uniform = Object.fromEntries(['u_view', 'u_swells', 'u_place', 'u_shift', 'u_table', 'u_worn', 'u_tint', 'u_light', 'u_shut', 'u_lid', 'u_show', 'u_eye', 'u_mouth', 'u_look', 'u_jaw', 'u_gape', 'u_line', 'u_deep', 'u_off', ...RELIEF_UNIFORMS, ...LIGHT_UNIFORMS, ...MARK_UNIFORMS].map((name) => [name, gl.getUniformLocation(program, name)]));
+    const uniform = Object.fromEntries(['u_view', 'u_swells', 'u_place', 'u_shift', 'u_table', 'u_worn', 'u_soft', 'u_tint', 'u_light', 'u_shut', 'u_lid', 'u_show', 'u_eye', 'u_mouth', 'u_look', 'u_jaw', 'u_gape', 'u_line', 'u_deep', 'u_off', ...RELIEF_UNIFORMS, ...LIGHT_UNIFORMS, ...MARK_UNIFORMS].map((name) => [name, gl.getUniformLocation(program, name)]));
     gl.uniform1i(uniform.u_table, 1); // its own place, beside the painting
     gl.uniform1i(uniform.u_heights, 2);
     shared = { canvas, gl, at, uv, uniform,
@@ -284,9 +286,10 @@ function lay({ gl, lying }, kind, values) {
  * Paints a net with a picture on it; the picture's texture is kept for a while.
  * at: places, x from the middle, y down from the feet, or counted from where `from` says, and swells: so many of tellSwells move them; zoom: what one of their units is on the square (2: all of it). uv: places in the picture, stays: that row is never filled anew nor made anew for a picture; triangles never are. feet: the one between its feet.
  * small: a picture of a few px; those lie on a shelf of their own and push none of the large ones off theirs.
+ * eye: it is one, its pupil stays as dark as it is painted (soften.js).
  * jaw: { eye, gape, line } of an open mouth (mouth.js),  for the shader. marks: where its markings hang (marks.js), null: it has none here.
  */
-export function paintNet(tool, image, { at, uv, stays = false, feet = [0, 0], triangles, zoom, tint, show = 1, small = false, jaw = null, marks = null, from = NOWHERE, swells = 0 }) {
+export function paintNet(tool, image, { at, uv, stays = false, feet = [0, 0], triangles, zoom, tint, show = 1, small = false, eye = false, jaw = null, marks = null, from = NOWHERE, swells = 0 }) {
     const { gl, uniform } = tool;
     tool.scratch ??= [gl.createBuffer(), gl.createBuffer()];
     gl.bindTexture(gl.TEXTURE_2D, (small ? tool.small : tool.textures).get(image, () => textureOf(gl, image)));
@@ -296,6 +299,7 @@ export function paintNet(tool, image, { at, uv, stays = false, feet = [0, 0], tr
     form(tool, image, tint.element);
     gl.uniform2fv(uniform.u_feet, feet);
     gl.uniform3f(uniform.u_light, 1, 1, 1);
+    gl.uniform1f(uniform.u_soft, eye ? 0 : 1);
     gl.uniform1f(uniform.u_shut, 2);
     gl.uniform4f(uniform.u_lid, 0, 0, 1, 1);
     gl.uniform1f(uniform.u_show, show);

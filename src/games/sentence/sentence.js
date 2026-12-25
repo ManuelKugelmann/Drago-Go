@@ -3,6 +3,7 @@
 // says which word belongs elsewhere, and after the second one the game says so and shows the sentence with its
 // rule, long enough to read. No tile is ever marked right or wrong.
 import './sentence.css';
+import { lights } from '../../kit/lights.js';
 import { again, arrive, fly, land, right as cheer } from '../../motion.js';
 import { pause, READ_MISSED } from '../../pause.js';
 import { CHECKS, NEEDED, ROUND, isRight, isWon, mistake, newRound, written } from './rules.js';
@@ -24,11 +25,12 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
     const board = document.createElement('div');
     board.className = 'sentence';
     board.innerHTML = `
-        <div class="sentence-dots" aria-hidden="true"></div>
-        <p class="sentence-meaning"></p>
+        <p class="sentence-meaning sheet"></p>
         <div class="sentence-line"></div>
         <div class="sentence-bank"></div>`;
-    const dots = Array.from({ length: sentences.length }, () => board.querySelector('.sentence-dots').appendChild(document.createElement('span')));
+    const way = lights(sentences.length); // a lamp for every sentence
+    way.node.classList.add('sentence-dots');
+    board.prepend(way.node);
     const meaning = board.querySelector('.sentence-meaning');
     const line = board.querySelector('.sentence-line');
     const bank = board.querySelector('.sentence-bank');
@@ -60,6 +62,7 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
 
     function show() {
         const sentence = sentences[current];
+        way.now(current);
         misses = 0;
         laid = Array(sentence.places).fill(null);
         meaning.textContent = sentence.meaning ? `„${sentence.meaning}“` : '';
@@ -87,7 +90,7 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
     function solved(byChild) {
         const sentence = sentences[current];
         if (byChild) { right += 1; teach.done(); }
-        dots[current].className = byChild ? 'right' : 'shown';
+        way.set(current, byChild ? 'lit' : 'low');
         line.className = `sentence-line ${byChild ? 'right' : 'shown'}`;
         const whole = document.createElement('p');
         whole.className = 'sentence-whole';
@@ -95,7 +98,7 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
         whole.textContent = byChild ? written([...sentence.fixed, ...laid.slice(sentence.fixed.length).map((button) => button.textContent)], sentence.end) : sentence.solved;
         line.replaceChildren(whole);
         bank.replaceChildren();
-        if (byChild) { cheer(line); fly(line, dots[current]); glad(); }
+        if (byChild) { cheer(line); fly(line, way.node.children[current]); glad(); }
         say(byChild ? 'Richtig gebaut!' : `So heißt der Satz. ${sentence.hint}`);
         pause(board, byChild ? READ : READ_MISSED + READ_A_TILE * sentence.places, next);
     }
