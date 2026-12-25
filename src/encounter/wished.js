@@ -9,13 +9,13 @@ const PLAIN = { picture: 84, least: 112, basis: 112, other: 72, gap: 8, letters:
 const SHORT = { ...PLAIN, picture: 60, least: 88, letters: 15, below: 600 };
 const ROOMY = { picture: 116, least: 156, basis: 156, other: 156, gap: 14, letters: 21, lines: 2, width: 900, height: 700 };
 const INSET = 10, SECOND = 10, LINE = 1.1; // px the row keeps to the sides; px the second thing stands lower; a line of words, in letters
-// A word wider than its thing is written smaller (fitWords in bubbles.js, which leaves WORD_EDGE px at each side). How wide the longest
-// word of a label of three lines is, in letters: under any thing ("Beere,"), and under the second, which is the task ("Aufgabe,").
-const WORD_EDGE = 3, WORD = { any: 2.9, second: 4.3 };
+// A word whose plank is wider than its thing and OVER px at each side is written smaller (fitWords in bubbles.js). How wide the plank of the
+// longest word of a label of three lines is, in letters: under any thing ("Beere,"), and under the second, which is the task ("Aufgabe,").
+const OVER = 1, WORD = { any: 3.4, second: 4.9 };
 const BESIDE = 0.6; // in a low window the row begins here, share of the width (frameFor leaves that side to it)
 const UNDER = 16, EDGE = 8; // px between the dragon's feet and the row; px that stay free under the words
 const FOOT = [0.919, 0.949]; // where in its drawing a thing's foot is, from the top, share of its height: the highest and the lowest of them
-const OVER = 0.2, DEEP = 0.25; // a drawing reaches over its button by this share of its height; half as deep as this a thing is
+const BEYOND = 0.2, DEEP = 0.25; // a drawing reaches over its button by this share of its height; half as deep as this a thing is
 
 const SMALLEST = 10; // px: letters are never written smaller for the row's sake (a single long word still is, by fitWords)
 const LOW = { ...SHORT, other: 56, gap: 4 }; // beside the dragon (encounter.css): the chest and the gaps are smaller, so that every thing stays wide enough for a finger
@@ -31,8 +31,8 @@ export function wishedRow({ width, height, feet }) {
     const { picture, least, basis, other, gap, letters, lines } = sizesFor(width, height), low = isLow(width, height);
     const left = low ? width * BESIDE : INSET, right = width - INSET;
     // how high the row can become, whatever stands in it: three things share what the chest leaves of its width
-    const room = Math.min(basis, (right - left - other - 3 * gap) / 3) - 2 * WORD_EDGE;
-    const tall = (word) => Math.max(least, picture + lines * Math.min((letters * room) / (room + 2 * WORD_EDGE), room / word) * LINE);
+    const room = Math.min(basis, (right - left - other - 3 * gap) / 3) + 2 * OVER;
+    const tall = (word) => Math.max(least, picture + lines * Math.min(letters, room / word) * LINE);
     const span = Math.min(right - left, 3 * basis + other + 3 * gap);
     if (low) { // beside the dragon the things stand on its own line, their feet where its feet are; their words are written over them
         // one size of letters for all of them: so small that the longest word of the task fills its line, and three lines have room
@@ -50,7 +50,7 @@ export function wishedRow({ width, height, feet }) {
  * -> { at: [x, 0, z], size: [across, high, deep] }, or null where the row lies over the sky.
  */
 export function wishedRoom({ unit, window }, row, eye) {
-    const middle = (row.left + row.right) / 2, reach = row.span / 2 + row.picture * OVER;
+    const middle = (row.left + row.right) / 2, reach = row.span / 2 + row.picture * BEYOND;
     const onGround = (px, py) => {
         const x = window.left + px / unit, y = window.top - py / unit, t = eye[1] / (eye[1] - y);
         return y < eye[1] ? { x: eye[0] + t * (x - eye[0]), z: eye[2] * (1 - t), high: (row.picture * t) / unit } : null;

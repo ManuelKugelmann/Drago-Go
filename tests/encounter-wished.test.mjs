@@ -22,7 +22,7 @@ test('the row lies under the dragon\'s feet, in a low window beside it, and nowh
     assert.ok(Math.abs(low.left - 506.4) < 1e-9 && low.right === 834 && low.picture === 60);
     assert.ok(Math.abs(low.top + low.words + low.picture * 0.949 - 377) < 1e-9 && low.words > 40 && low.second === 0, 'its things stand on the line of the dragon, their words over them');
     // as the page laid the row in a browser, on both pages of its things: [width, height, feet, top, the highest the row was]
-    for (const [width, height, feet, top, high] of [[246, 437, 287, 303, 101], [320, 568, 411, 426, 114], [360, 780, 549, 565, 142], [568, 320, 306, 213, 96], [844, 390, 377, 267, 112], [1100, 800, 605, 620, 169]]) {
+    for (const [width, height, feet, top, high] of [[246, 437, 287, 303, 98], [320, 568, 411, 427, 112], [360, 780, 549, 565, 141], [568, 320, 306, 212, 97], [844, 390, 377, 267, 112], [1100, 800, 605, 620, 168]]) {
         const row = wishedRow({ width, height, feet });
         assert.ok(Math.abs(row.top - top) <= 2, `${width}x${height}: at ${row.top.toFixed(1)}, where it was at ${top} with its longest words`);
         assert.ok(row.top + (row.words ? row.words + row.picture : high) <= height - 6, `${width}x${height}: the words have room`);
@@ -35,8 +35,8 @@ test('the row lies under the dragon\'s feet, in a low window beside it, and nowh
     assert.ok((tight.right - tight.left - 56 - 3 * 4) / 3 >= 48 && tight.picture >= 48, 'a finger finds each of them');
     // and all their words are written at one size: the longest word of the task fills its line, three lines have room over the things
     assert.match(css, /font-size: var\(--wished-letters\);/);
-    assert.match(css, /padding: 0 3px;/, 'two words side by side never touch');
-    assert.ok(Math.abs(tight.letters - 44 / 4.3) < 0.1 && tight.words >= 3 * tight.letters * 1.1, `letters of ${tight.letters.toFixed(1)} px`);
+    assert.match(css, /padding: 0 3px;/, 'two planks side by side never touch');
+    assert.ok(Math.abs(tight.letters - 51.7 / 4.9) < 0.1 && tight.words >= 3 * tight.letters * 1.1, `letters of ${tight.letters.toFixed(1)} px`);
     assert.deepEqual([low.letters, wishedRow({ width: 360, height: 780, feet: 549 }).letters], [15, undefined]);
     assert.ok(wishedRow({ width: 480, height: 300, feet: 280 }).letters === 10, 'never smaller than this');
     const large = wishedRow({ width: 1100, height: 800, feet: 605 });
@@ -56,7 +56,7 @@ test('its numbers are those of bubbles.css', () => {
     const has = (text, pattern, what) => assert.match(text, pattern, what);
     // { width, height } of a window of each kind, the feet so low that the row lies as low as it may
     const of = (width, height) => { const row = wishedRow({ width, height, feet: height }); return { ...row, words: height - 8 - row.top - row.picture - 10 }; };
-    const upright = of(700, 1000), lying = of(700, Number(short[1])), wide = of(Number(roomy[1]), Number(roomy[2])), fits = (112 - 6) / 112; // a word that fills its line is written this much smaller
+    const upright = of(700, 1000), lying = of(700, Number(short[1])), wide = of(Number(roomy[1]), Number(roomy[2]));
     assert.equal(of(700, Number(short[1]) + 1).picture, upright.picture);
     assert.equal(of(Number(roomy[1]) - 1, Number(roomy[2])).picture, upright.picture);
     has(plain, new RegExp(`\\.world-wishes \\{[^}]*left: ${upright.left}px; right: ${700 - upright.right}px;[^}]*gap: 8px`), 'the row and its gaps');
@@ -66,16 +66,16 @@ test('its numbers are those of bubbles.css', () => {
     has(plain, /\.world-wishes \.world-other \{ flex: 0 0 72px; \}/, 'the chest');
     assert.equal(upright.span, 3 * 112 + 72 + 3 * 8);
     has(plain, /font-size: 16px;\s*font-weight: 700;\s*line-height: 1\.1;/, 'its word');
-    assert.ok(Math.abs(upright.words - 3 * 16 * fits * 1.1) < 1e-9);
+    assert.ok(Math.abs(upright.words - 3 * 16 * 1.1) < 1e-9);
     has(short[2], new RegExp(`\\.world-wish svg \\{ height: ${lying.picture}px; \\}`), 'in a low window');
     has(short[2], /font-size: 15px/);
-    assert.ok(Math.abs(lying.words - 3 * 15 * fits * 1.1) < 1e-9);
+    assert.ok(Math.abs(lying.words - 3 * 15 * 1.1) < 1e-9);
     has(roomy[3], new RegExp(`\\.world-wish svg \\{ height: ${wide.picture}px; \\}`), 'in a large window');
     has(roomy[3], /\.world-wishes \{ gap: 14px; \}/);
     has(roomy[3], /flex-basis: 156px;[^}]*font-size: 21px/);
     assert.equal(of(2000, 1200).span, 4 * 156 + 3 * 14);
-    assert.ok(Math.abs(wide.words - 2 * 21 * ((156 - 6) / 156) * 1.1) < 1e-9);
-    has(readFileSync(new URL('../src/base/world/bubbles.js', import.meta.url), 'utf8'), /const WORD_EDGE = 3;/, 'what a word keeps to the rim');
+    assert.ok(Math.abs(wide.words - 2 * 21 * 1.1) < 1e-9);
+    has(readFileSync(new URL('../src/base/world/bubbles.js', import.meta.url), 'utf8'), /const OVER = 1;/, 'so far a plank stands out over its thing');
 });
 
 test('the room on the ground is where the eye sees the things\' feet: before the dragon, in a low window beside it', () => {

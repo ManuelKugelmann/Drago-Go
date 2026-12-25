@@ -9,7 +9,8 @@ import { proposals } from '../wishes.js';
 
 const NEAR = 24; // px beside the dragon that still mean the dragon
 const EDGE = 8; // px that stay free under the words
-const WORD_EDGE = 3; // px between a word and the rim of its bubble
+const OVER = 1; // px that a plank may stand out over its thing at each side: two of them never touch
+const LETTERS = 0.88; // of the letters of the row, on the planks (bubbles.css)
 
 /**
  * wishes: [{ kind, id?, name?, food?, wanted? }]. onWish(wish, button, from): from: where a berry was let go, that was taken out of the basket.
@@ -55,10 +56,10 @@ export function besideTop(row, y, high) {
     return Math.max(EDGE, Math.min(y - (picture?.getBoundingClientRect().height ?? 0), high - row.offsetHeight - EDGE));
 }
 
-// A long word in large letters is wider than its bubble on a small phone: then that bubble's letters are a little smaller.
+// A long word in large letters is wider than its thing on a small phone: then its letters are a little smaller.
 export function fitWords(row) {
     const spans = [...row.children].map((one) => one.querySelector('span'));
-    for (const span of spans) span.style.fontSize = '';
-    const shares = spans.map((span) => (span.parentElement.clientWidth - 2 * WORD_EDGE) / span.offsetWidth);
-    spans.forEach((span, i) => { if (shares[i] < 1) span.style.fontSize = `${shares[i]}em`; });
+    for (const span of spans) span.style.removeProperty('--word');
+    const shares = spans.map((span) => (span.parentElement.clientWidth + 2 * OVER) / span.offsetWidth);
+    spans.forEach((span, i) => { if (shares[i] < 1) span.style.setProperty('--word', `${shares[i] * LETTERS}em`); });
 }

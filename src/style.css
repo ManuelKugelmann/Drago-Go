@@ -33,6 +33,7 @@
     --frame-sign-dim: url(/art/kit/sign-dim.webp) 34 40 40 60 fill / 17px 20px 20px 30px / 2px;
     /* a small one, on it what stands above it is called */
     --frame-label: url(/art/kit/sign.webp) 34 40 40 60 fill / 8px 10px 10px 14px / 3px 2px 2px;
+    --worn: 0 0 2px #cba670, 0 0 3px #cba670, 0 0 4px #cba670, 0 0 5px #cba670; /* text-shadow on such a plank: its cracks are worn away under the letters */
     /* what is painted on wood and stone, also the names of the streets (map/view/solid/signs.js) */
     --lettering: Georgia, 'Noto Serif', 'Droid Serif', serif;
     --frame-brick: url(/art/kit/brick.webp) 60 70 fill / 18px 21px / 2px;

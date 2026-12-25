@@ -54,6 +54,7 @@
     background: #c79f69 padding-box;
     color: #2f1c10;
     font: 700 13px/1.25 var(--lettering);
+    text-shadow: var(--worn);
     white-space: nowrap;
 }
 
