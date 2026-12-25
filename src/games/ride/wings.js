@@ -14,6 +14,7 @@ export const WINGS = {
 export const FLY = {
     turn: 2.8, up: -0.8, down: 0.75, // radians a second its way can turn, and how steeply it may climb and dive
     ahead: 70, chest: 20, // the finger counts as at least so far ahead; and the dragon's middle lies so high over the point under its belly
+    clear: 30, rested: 0.35, // on the ground a finger so far over its middle makes it take off, by itself only with so much strength
     level: 0.1, climb: 0.55, // strength a second in level flight, and so much more straight up
     dive: 520, spend: 300, fast: 1.3, // units/s² a dive gains and a climb loses; and how many times the fastest slide a dive may reach
     flap: 0.36, // s between two beats of the wings while it climbs

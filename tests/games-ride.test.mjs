@@ -411,3 +411,19 @@ test('the ride rules stay pure', () => {
         assert.ok(!/Math\.random|Date\.now|document\.|window\./.test(source), file);
     }
 });
+
+test('a finger that comes up from under the dragon makes it take off; one that rests over it takes off again once the wings are rested', () => {
+    const lead = (up) => (run) => { aim(run, { x: run.rider.x + 200, y: run.rider.y - up }); if (!run.hold) press(run); };
+    const lifted = led((run, frame) => lead(frame < 40 ? -40 : 150)(run), 1.5);
+    assert.ok(lifted.flown > 0.5, `flew ${lifted.flown.toFixed(2)} s after the finger came up`);
+    // held over it for a long time: it flies, lands tired, slides until its wings are rested, flies again
+    let flights = 0, air = false, tiredHops = 0;
+    const long = led((run) => {
+        const p = run.rider;
+        if (!p.ground && !air) { flights += 1; if (p.strength < 0.2) tiredHops += 1; }
+        air = !p.ground;
+        lead(150)(run);
+    }, 20);
+    assert.ok(flights >= 3 && tiredHops <= 1, `${flights} flights, ${tiredHops} of them with tired wings`);
+    assert.ok(long.flown < 17.5, `and it rests on the ground in between: ${long.flown.toFixed(1)} of 20 s in the air`);
+});

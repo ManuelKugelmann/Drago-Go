@@ -1,7 +1,7 @@
 // The ride itself: the dragon slides down on its belly, walks up the climbs (gait.js), jumps and flies; routes, and what happens when it meets something.
 // Pure: no DOM, time comes in as seconds, chance from the injected `random`.
 import { groundAt, slopeAt, riseAt, laneOffset, inChasm, rimAt, splitAt, atFork, createTrack, extendTrack, CHASM_DEPTH, BUBBLE } from './track.js';
-import { WINGS, canGlide, glide, canSteer, steer, beat, rest, cheer } from './wings.js';
+import { WINGS, FLY, canGlide, glide, canSteer, steer, beat, rest, cheer } from './wings.js';
 import { WALK, walkSpeed, walksNow } from './gait.js';
 import { paceFor, explain, starPoints, COIN_POINTS, CHECKPOINT_POINTS } from './rules.js';
 
@@ -127,8 +127,11 @@ function step(run, dt) {
         const th = Math.atan(slope(p.x)), climbing = riseAt(track, p.x) < 0;
         rest(p, dt, th);
         p.walking = walksNow(p.walking, climbing, p.s, th, run.pace);
-        p.flat = run.hold && !!run.aim && run.aim.y > p.y - BELLY.chest && !p.walking; // the finger lies at or under it: pressed flat
+        const led = run.hold && !!run.aim, wasFlat = p.flat;
+        p.flat = led && run.aim.y > p.y - BELLY.chest && !p.walking; // the finger lies at or under it: pressed flat
         if (p.flat && run.flap <= 0) run.buffer = 0; // and that is no jump
+        // the finger lies clearly over it: it takes off, when the finger came up from below or the wings are rested enough to fly
+        else if (led && run.aim.y < p.y - BELLY.chest - FLY.clear && (wasFlat || p.strength > FLY.rested)) run.buffer = Math.max(run.buffer, 0.05);
         if (p.walking) { // on its feet: as fast as the climb lets it; a right number makes it run, a swipe a little quicker or slower
             const aim = walkSpeed(th, run.pace) * (run.boost > 0 ? WALK.run : 1) * (run.slow > 0 ? WALK.slowed : 1) * (1 + WALK.push * up - WALK.brake * down);
             p.s += Math.max(-WALK.ease * dt, Math.min(WALK.ease * dt, aim - p.s));
