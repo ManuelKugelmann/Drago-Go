@@ -323,29 +323,11 @@ def paint_dial():
     save('dial', canvas.picture)
 
 
-def paint_stream():
-    """Water for the letters' bridge; its left and right ends meet."""
-    rng, wide, high = np.random.default_rng(63), 480, 92
-    y, x = np.mgrid[0:high, 0:wide]
-    turn = x / wide * 2 * math.pi
-    wave = np.sin(turn * 3 + np.sin(turn * 2 + y * 0.09) * 1.4 + y * 0.16) * 0.5 + np.sin(turn * 7 - y * 0.23 + 1.3) * 0.3 + np.sin(turn * 2 + y * 0.05) * 0.4
-    share = np.clip(0.5 + wave * 0.32 - (y / high - 0.5) * 0.7, 0, 1)[..., None]
-    area = np.array([40, 112, 150]) * (1 - share) + np.array([98, 182, 206]) * share
-    picture = Image.fromarray(np.clip(area, 0, 255).astype(np.uint8)).convert('RGBA')
-    canvas = Canvas(wide, high, 64)
-    canvas.picture = picture
-    for _ in range(26):  # light on the ripples
-        left, top, long = rng.uniform(6, wide - 70), rng.uniform(8, high - 8), rng.uniform(16, 60)
-        canvas.line(curve((left, top), (left + long / 2, top - rng.uniform(2, 5)), (left + long, top)), rng.uniform(1.4, 2.6), (222, 246, 250), rng.uniform(0.35, 0.8))
-    save('stream', canvas.picture.convert('RGB'))
-
-
 if __name__ == '__main__':
     paint_marks()
     paint_heart()
     paint_lamps()
     paint_dial()
-    paint_stream()
     painted('paper', 3, (250, 240, 216), (238, 221, 186), 20, line=2.6, wobble=3.2, patches=0.05, old=True)
     painted('board', 21, (212, 174, 118), (182, 140, 90), 17, line=4, wobble=2.4, lip=(11, (118, 80, 48)), patches=0.12, wood=1)
     # what is tapped is wood, too: honey-coloured where it goes on, weathered and pale beside it

@@ -63,7 +63,7 @@ def carved(stone):
     rgb = pixels[..., :3] * (1 - 0.72 * small(groove)) + (255 - pixels[..., :3]) * 0.6 * small(lit)
     return Image.fromarray(np.concatenate([rgb.clip(0, 255), pixels[..., 3:]], -1).round().astype(np.uint8), 'RGBA')
 
-GEMS = {'gem-0': '#6699b5', 'gem-1': '#9480b0', 'gem-2': '#c08088', 'gem-pick': '#d99a2b', 'gem-good': '#86a656'}  # colours of real stones: one for each board of a run; chosen; a hint, moss green like every "right"
+GEMS = {'gem-0': '#6699b5', 'gem-1': '#9480b0', 'gem-2': '#c08088'}  # colours of real stones: one for each board of a run
 SLABS = {'river-back': ('#7d9db0', False), 'river': ('#ecd9b4', True), 'river-blue': ('#a8c3cc', True), 'river-good': ('#a6ba78', True), 'river-dim': ('#c9bdae', True)}  # not slab-*: those are the field stones of the answers (paint-stones.py)
 
 if __name__ == '__main__':
