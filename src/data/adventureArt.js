@@ -18,7 +18,7 @@ export const GROUND_ART = {
 // size: width of the picture in tiles.
 export const STANDING_ART = {
     cave: {
-        tree: { names: ['adventure/cave-stalagmite'], size: 1.25 },
+        tree: { names: ['adventure/cave-stalagmite', 'adventure/cave-stalagmite-2'], size: 1.25 },
         crystal: { names: ['adventure/cave-crystal-blue', 'adventure/cave-crystal-violet'], size: 1.3 },
     },
     island: {
@@ -30,11 +30,11 @@ export const STANDING_ART = {
         rock: { names: ['sprites/rock'], size: 0.95 },
     },
     desert: {
-        tree: { names: ['adventure/desert-palm'], size: 1.4 },
+        tree: { names: ['adventure/desert-palm', 'adventure/desert-palm-2'], size: 1.4 },
         rock: { names: ['encounter/rock-sand'], size: 0.95 },
     },
     snow: {
-        tree: { names: ['adventure/snow-fir'], size: 1.1 }, // lower: in the summit level things stand right behind the firs
+        tree: { names: ['adventure/snow-fir', 'adventure/snow-fir-2', 'adventure/snow-fir-3'], size: 1.1 }, // lower: in the summit level things stand right behind the firs
         rock: { names: ['adventure/snow-rock'], size: 0.95 },
     },
 };
