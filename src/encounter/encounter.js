@@ -129,9 +129,13 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             const { x, y, height } = stage && !stage.moving() ? stage.where() : { x: frame.x, y: frame.y, height: frame.unit * TALL };
             const width = sheet.clientWidth;
             hangBubble(bubble, { x, y, height, top: named(), right: asking && isWide(width, sheet.clientHeight) ? panel.node.offsetLeft : width });
+            const { left, top, words, picture } = frame.wished.row;
+            sheet.classList.toggle('encounter-low', words > 0); // beside the dragon: the words stand over the things (encounter.css)
+            row.style.left = `${left}px`;
+            row.style.top = `${top}px`;
+            row.style.setProperty('--wished-words', `${words}px`);
+            row.style.setProperty('--wished-picture', `${picture}px`);
             fitWords(row);
-            row.style.left = `${frame.wished.row.left}px`;
-            row.style.top = `${frame.wished.row.top}px`;
             const wide = Math.max(56, height * 1.1), high = Math.max(56, height);
             stage?.lay(row.children);
             tap.style.cssText = `left:${x - wide / 2}px;top:${y - high}px;width:${wide}px;height:${high}px`;
@@ -160,7 +164,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 { kind: 'task' },
                 ...(game ? [{ kind: 'game', id: game.id, name: game.name }] : []),
             ];
-            fillWishes(row, wishes, wishes.length ? gamesFor(dragon, grade) : [], (wish, button, from = middleOf(button)) => { if (!busy) ({ task: ask, basket: () => feed(from), game: () => play(wish.id) })[wish.kind](); }, { screen: sheet, dragon: tap, mouth: (open) => live?.set({ mouth: open ? WIDE : null }) }, (open) => {
+            fillWishes(row, wishes, wishes.length ? gamesFor(dragon, grade) : [], (wish, button, from = middleOf(button.querySelector('svg') ?? button)) => { if (!busy) ({ task: ask, basket: () => feed(from), game: () => play(wish.id) })[wish.kind](); }, { screen: sheet, dragon: tap, mouth: (open) => live?.set({ mouth: open ? WIDE : null }) }, (open) => {
                 if (open) say(PROPOSE);
                 lay();
             });
@@ -202,7 +206,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 peeking = setInterval(() => live?.action('peek'), PEEK_EVERY_MS);
             }
             showWishes();
-            if (treat && !joined) { treat = false; feed(middleOf(row.querySelector('.world-basket'))); }
+            if (treat && !joined) { treat = false; feed(middleOf(row.querySelector('.world-basket svg') ?? row.querySelector('.world-basket'))); }
         }
         const found = () => { if (!busy && state.peeps) follow(next(state, 'found', Math.random)); };
         tap.addEventListener('click', () => {

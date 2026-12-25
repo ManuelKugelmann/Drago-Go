@@ -17,22 +17,28 @@ const SIZES = [[246, 437], [320, 568], [360, 780], [412, 915], [568, 320], [844,
 const laid = ([width, height]) => { const frame = frameFor({ width, height }), row = wishedRow({ width, height, feet: frame.y }); return { frame, row, room: wishedRoom(frame, row, STAGE.eye) }; };
 
 test('the row lies under the dragon\'s feet, in a low window beside it, and nowhere does it follow the words', () => {
-    assert.deepEqual(wishedRow({ width: 360, height: 780, feet: 549 }), { left: 10, right: 350, top: 565, picture: 84, span: 340 });
+    assert.deepEqual(wishedRow({ width: 360, height: 780, feet: 549 }), { left: 10, right: 350, top: 565, picture: 84, span: 340, words: 0, second: 10 });
     const low = wishedRow({ width: 844, height: 390, feet: 377 });
     assert.ok(Math.abs(low.left - 506.4) < 1e-9 && low.right === 834 && low.picture === 60);
-    assert.ok(low.top + low.picture < 377, 'its things stand on the ground behind the dragon');
+    assert.ok(Math.abs(low.top + low.words + low.picture * 0.949 - 377) < 1e-9 && low.words > 40 && low.second === 0, 'its things stand on the line of the dragon, their words over them');
     // as the page laid the row in a browser, on both pages of its things: [width, height, feet, top, the highest the row was]
-    for (const [width, height, feet, top, high] of [[246, 437, 287, 303, 101], [320, 568, 411, 426, 114], [360, 780, 549, 565, 142], [568, 320, 306, 214, 98], [844, 390, 377, 267, 115], [1100, 800, 605, 620, 169]]) {
+    for (const [width, height, feet, top, high] of [[246, 437, 287, 303, 101], [320, 568, 411, 426, 114], [360, 780, 549, 565, 142], [568, 320, 306, 205, 104], [844, 390, 377, 272, 107], [1100, 800, 605, 620, 169]]) {
         const row = wishedRow({ width, height, feet });
         assert.ok(Math.abs(row.top - top) <= 2, `${width}x${height}: at ${row.top.toFixed(1)}, where it was at ${top} with its longest words`);
-        assert.ok(row.top + high <= height - 6, `${width}x${height}: the words have room`);
+        assert.ok(row.top + (row.words ? row.words + row.picture : high) <= height - 6, `${width}x${height}: the words have room`);
     }
+    // beside the dragon every thing stays wide enough for a finger, as encounter.css lays the row there
+    const css = readFileSync(new URL('../src/encounter/encounter.css', import.meta.url), 'utf8'), tight = wishedRow({ width: 568, height: 320, feet: 306 });
+    assert.match(css, /\.encounter\.encounter-low \.world-wishes \{ gap: 4px;/);
+    assert.match(css, /\.encounter\.encounter-low \.world-wishes \.world-other \{ flex: 0 0 56px; \}/);
+    assert.match(css, /grid-template-rows: var\(--wished-words\) var\(--wished-picture\);/);
+    assert.ok((tight.right - tight.left - 56 - 3 * 4) / 3 >= 48 && tight.picture >= 48, 'a finger finds each of them');
     const large = wishedRow({ width: 1100, height: 800, feet: 605 });
     assert.deepEqual([large.picture, large.span], [116, 666]);
     assert.ok(large.top > 605 && large.top <= 621);
     for (const [width, height] of SIZES) {
         const { frame, row } = laid([width, height]);
-        assert.ok(row.top >= 8 && row.top + row.picture <= height && row.left >= 0 && row.span <= row.right - row.left, `${width}x${height}`);
+        assert.ok(row.top >= 8 && row.top + row.words + row.picture <= height && row.left >= 0 && row.span <= row.right - row.left, `${width}x${height}`);
         if (!isLow(width, height)) assert.ok(row.top >= frame.y - 12, `${width}x${height}: under its feet`); // on the smallest phones it stands a little over their feet
     }
 });
@@ -73,15 +79,15 @@ test('the room on the ground is where the eye sees the things\' feet: before the
         // a spot on the ground, as the window in the plane z = 0 shows it: px
         const seenAt = (gx, gz) => { const s = ez / (ez - gz); return [(ex + s * (gx - ex) - frame.window.left) * frame.unit, (frame.window.top - (ey - s * ey)) * frame.unit]; };
         const [, py] = seenAt(x, z), middle = (row.left + row.right) / 2;
-        assert.ok(py > row.top + row.picture * 0.85 && py < row.top + row.picture + 12, `${name}: its middle is seen at the things' feet (${py.toFixed(0)})`);
+        assert.ok(py > row.top + row.words + row.picture * 0.85 && py < row.top + row.words + row.picture + 12, `${name}: its middle is seen at the things' feet (${py.toFixed(0)})`);
         // as wide as all of them, where it is nearest to the eye and where it is farthest
         for (const edge of [z - deep / 2, z + deep / 2]) {
             const [left, low] = seenAt(x - across / 2, edge), [right] = seenAt(x + across / 2, edge);
             assert.ok(left <= middle - row.span / 2 && right >= middle + row.span / 2, `${name}: seen from ${left.toFixed(0)} to ${right.toFixed(0)}`);
-            assert.ok(low > row.top && low < row.top + row.picture * 1.5 + 10, `${name}: seen at ${low.toFixed(0)}`);
+            assert.ok(low > row.top + row.words && low < row.top + row.words + row.picture * 1.5 + 10, `${name}: seen at ${low.toFixed(0)}`);
         }
         assert.ok(high > 0.2 && high < 2 && deep > high * 0.5, `${name}: ${high.toFixed(2)} high, ${deep.toFixed(2)} deep`);
-        if (isLow(...size)) assert.ok(x - across / 2 > 2 && z < 0, `${name}: beside it and behind`);
+        if (isLow(...size)) assert.ok(x - across / 2 > 2 && Math.abs(z) < 0.2, `${name}: beside it, as near as it is`);
         else assert.ok(z - deep / 2 > 1 && Math.abs(x) < 1e-9, `${name}: before it`);
     }
     assert.equal(wishedRoom(frameFor({ width: 844, height: 390 }), { left: 506, right: 834, top: 20, picture: 60, span: 328 }, STAGE.eye), null, 'no room in the sky');

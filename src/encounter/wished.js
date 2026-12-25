@@ -17,11 +17,13 @@ const UNDER = 16, EDGE = 8; // px between the dragon's feet and the row; px that
 const FOOT = [0.919, 0.949]; // where in its drawing a thing's foot is, from the top, share of its height: the highest and the lowest of them
 const OVER = 0.2, DEEP = 0.25; // a drawing reaches over its button by this share of its height; half as deep as this a thing is
 
-const sizesFor = (width, height) => (width >= ROOMY.width && height >= ROOMY.height ? ROOMY : height <= SHORT.below ? SHORT : PLAIN);
+const LOW = { ...SHORT, other: 56, gap: 4 }; // beside the dragon (encounter.css): the chest and the gaps are smaller, so that every thing stays wide enough for a finger
+const sizesFor = (width, height) => (isLow(width, height) ? LOW : width >= ROOMY.width && height >= ROOMY.height ? ROOMY : height <= SHORT.below ? SHORT : PLAIN);
 
 /**
  * width, height: of the screen; feet: where the dragon's feet are (frame.y of frameFor). All px.
- * -> { left, right, top: of the row; picture: how high a thing is drawn; span: how wide the things are together at most }
+ * -> { left, right, top: of the row; picture: how high a thing is drawn; span: how wide the things are together at most;
+ *      words: px at the top of the row that are kept for the words over the things (a low window; else they stand under them); second: px the second thing stands lower }
  */
 export function wishedRow({ width, height, feet }) {
     const { picture, least, basis, other, gap, letters, lines } = sizesFor(width, height), low = isLow(width, height);
@@ -29,10 +31,14 @@ export function wishedRow({ width, height, feet }) {
     // how high the row can become, whatever stands in it: three things share what the chest leaves of its width
     const room = Math.min(basis, (right - left - other - 3 * gap) / 3) - 2 * WORD_EDGE;
     const tall = (word) => Math.max(least, picture + lines * Math.min((letters * room) / (room + 2 * WORD_EDGE), room / word) * LINE);
+    const span = Math.min(right - left, 3 * basis + other + 3 * gap);
+    if (low) { // beside the dragon the things stand on its own line, their feet where its feet are; their words are written over them
+        const words = Math.ceil(Math.max(tall(WORD.any), tall(WORD.second)) - picture);
+        const stands = Math.min(feet - picture * FOOT[1], height - EDGE - picture);
+        return { left, right, top: Math.max(EDGE, stands - words), picture, span, words, second: 0 };
+    }
     const lowest = height - Math.max(tall(WORD.any), SECOND + tall(WORD.second)) - EDGE;
-    // beside the dragon the things stand on its ground, as far as their words have room below; else under its feet
-    const top = low ? Math.max(EDGE, Math.min(feet - picture, lowest)) : Math.min(feet + UNDER, lowest);
-    return { left, right, top, picture, span: Math.min(right - left, 3 * basis + other + 3 * gap) };
+    return { left, right, top: Math.min(feet + UNDER, lowest), picture, span, words: 0, second: SECOND };
 }
 
 /**
@@ -46,7 +52,7 @@ export function wishedRoom({ unit, window }, row, eye) {
         const x = window.left + px / unit, y = window.top - py / unit, t = eye[1] / (eye[1] - y);
         return y < eye[1] ? { x: eye[0] + t * (x - eye[0]), z: eye[2] * (1 - t), high: (row.picture * t) / unit } : null;
     };
-    const feet = [row.top + row.picture * FOOT[0], row.top + SECOND + row.picture * FOOT[1]];
+    const feet = [row.top + row.words + row.picture * FOOT[0], row.top + row.words + row.second + row.picture * FOOT[1]];
     const corners = feet.flatMap((py) => [onGround(middle - reach, py), onGround(middle + reach, py)]);
     if (corners.includes(null)) return null;
     const most = (of) => Math.max(...corners.map(of)), least = (of) => Math.min(...corners.map(of));
