@@ -2,7 +2,8 @@
 import { boardOver, picture } from './art.js';
 import { AXLE } from './crossing.js';
 import { lineTone } from '../line-tone.js';
-import { TIMBER } from './themes.js';
+import { INK, TIMBER } from './themes.js';
+import { FONT } from './timber.js';
 
 const TAU = Math.PI * 2;
 const FEET = 0.86; // where the feet stand in the dragon's square picture (SQUARE in src/dragons/painted/canvas.js)
@@ -31,7 +32,12 @@ function wheel(ctx, x, y, radius, turn) {
     ctx.stroke();
 }
 
-function pumpkin(ctx, x, y, size) {
+// The pumpkins lie on the bed behind the dragon's back, in rows of three, in front of its tail: they are what the child worked out.
+const ACROSS = 3, PUMPKIN = 0.21; // a pumpkin's half width, in halves of the wagon
+export const HEAP_MOST = 9;
+
+/** A pumpkin around (x, y), `size` px wide to each side. */
+export function drawPumpkin(ctx, x, y, size) {
     ctx.fillStyle = '#ef8f35';
     ctx.strokeStyle = lineTone('#b8611c', 0.3);
     ctx.lineWidth = 1.5;
@@ -48,31 +54,48 @@ function pumpkin(ctx, x, y, size) {
     ctx.fillRect(x - 1.5, y - size * 0.8 - 5, 3.5, 6);
 }
 
-function berries(ctx, x, y, size) {
-    ctx.strokeStyle = lineTone('#b32a40');
-    ctx.lineWidth = 1.2;
-    for (let i = 0; i < 6; i++) {
-        ctx.fillStyle = i % 2 ? '#d8434e' : '#b32a40';
-        ctx.beginPath();
-        ctx.arc(x + ((i % 3) - 1) * size * 0.62, y - (i > 2 ? size * 0.5 : 0), size * 0.42, 0, TAU);
-        ctx.fill();
-        ctx.stroke();
-    }
+// A tied sack with what is in it written on it.
+function drawSack(ctx, x, y, size, text) {
+    ctx.fillStyle = '#c9a877';
+    ctx.strokeStyle = lineTone('#7d5c36', 0.3);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x - size * 0.34, y - size * 1.05);
+    ctx.quadraticCurveTo(x - size * 1.25, y - size * 0.2, x - size * 0.8, y + size * 0.8);
+    ctx.lineTo(x + size * 0.8, y + size * 0.8);
+    ctx.quadraticCurveTo(x + size * 1.25, y - size * 0.2, x + size * 0.34, y - size * 1.05);
+    ctx.lineTo(x + size * 0.5, y - size * 1.5);
+    ctx.lineTo(x - size * 0.5, y - size * 1.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x - size * 0.36, y - size * 1.05);
+    ctx.lineTo(x + size * 0.36, y - size * 1.05);
+    ctx.stroke();
+    if (text.length > 2) return; // a number word is wider than the sack: the dragon and the board say it
+    ctx.font = `800 ${Math.max(9, size * 1.15)}px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = INK;
+    ctx.fillText(text, x, y);
 }
 
-/** strip: from dragonStripSteps. cart: how heavy the load is. seconds: for the wheels and the dragon. */
-export function drawWagon(ctx, { x, y, tilt, turn, cell, cart, strip, seconds, hop = 0 }) {
+/** strip: from dragonStripSteps. load: how many pumpkins lie in it. sack: what a sack beside them says, if there is one. seconds: for the wheels and the dragon. */
+export function drawWagon(ctx, { x, y, tilt, turn, cell, load, sack, strip, seconds, hop = 0 }) {
     const radius = cell * 0.42, floor = -radius * 1.5, tall = cell * 0.8, half = Math.max(27, cell * 1.1);
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(-tilt);
-    if (cart > 1) {
-        pumpkin(ctx, -half * 0.66, floor - tall * 0.95, cell * 0.44);
-        pumpkin(ctx, half * 0.74, floor - tall * 0.85, cell * 0.36);
-    } else berries(ctx, -half * 0.64, floor - tall * 0.92, cell * 0.42);
     const size = dragonSize(cell), steps = strip.canvas, wide = steps.width / FRAMES;
     const frame = Math.floor((seconds / SECONDS) * FRAMES) % FRAMES;
     ctx.drawImage(steps, frame * wide, 0, wide, steps.height, -size * 0.46, floor - tall * 0.42 - size * FEET - hop, size, size);
+    const first = sack ? 1 : 0; // the sack takes the first place
+    for (let i = Math.min(HEAP_MOST, load + first) - 1; i >= first; i--) { // the upper rows first, the lower ones lie in front of them
+        const row = Math.floor(i / ACROSS), size = half * PUMPKIN;
+        drawPumpkin(ctx, half * (-0.76 + (i % ACROSS) * 0.39 + (row % 2) * 0.19), floor - tall - size * (0.3 + row * 1.2), size);
+    }
+    if (sack) drawSack(ctx, -half * 0.74, floor - tall - half * PUMPKIN * 0.55, half * PUMPKIN * 1.35, sack);
     // the wooden box in front of its feet
     ctx.beginPath();
     ctx.moveTo(-half, floor - tall);

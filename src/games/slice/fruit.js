@@ -1,15 +1,15 @@
 // "Obstsalat": the fruit, painted in code once per size: from outside, cut open, and cut open when it was a wrong one (rotten, with a guest).
-// No dark contours: a fruit stands out by its light, which comes from the upper left as in all scenes. A radius is 1 in here.
+// As everything else in the game: a thin warm line, the shade laid on in flat brushed tones, dull skin. The light comes from the upper left. A radius is 1 in here.
 const TURN = Math.PI * 2;
 // skin: light, middle, dark; flesh: middle, rim; juice: what splashes
 const LOOKS = {
-    apple: { skin: ['#f2a07a', '#c9413a', '#7c1f2c'], flesh: ['#fbf0d2', '#efdba4'], juice: '#f3e3ae', rx: 1.04, ry: 0.98 },
-    orange: { skin: ['#ffd08a', '#ee8d2f', '#a9501c'], flesh: ['#f9ad4e', '#fce3b4'], juice: '#f8a43c', rx: 1.02, ry: 1 },
+    apple: { skin: ['#e6a07c', '#bf5246', '#83323a'], flesh: ['#fbf0d2', '#efdba4'], juice: '#f3e3ae', rx: 1.04, ry: 0.98 },
+    orange: { skin: ['#f6cd8c', '#e19247', '#b2622f'], flesh: ['#f9ad4e', '#fce3b4'], juice: '#f8a43c', rx: 1.02, ry: 1 },
     melon: { skin: ['#a5c98a', '#4c8a4c', '#1f4a35'], flesh: ['#e2574f', '#dfe8b9'], juice: '#e8655a', rx: 1.12, ry: 0.98 },
     kiwi: { skin: ['#c2a273', '#8a6b45', '#4d3a28'], flesh: ['#8fbb45', '#c6d98a'], juice: '#9cc64f', rx: 1.1, ry: 0.95 },
-    plum: { skin: ['#a793c9', '#5f4a86', '#2f2350'], flesh: ['#e3a64a', '#d98d58'], juice: '#c9547a', rx: 1.06, ry: 0.98 },
-    lemon: { skin: ['#fff0a0', '#ecc63c', '#a98320'], flesh: ['#f7e27a', '#fbf3c8'], juice: '#f5e06a', rx: 1.12, ry: 0.93 },
-    peach: { skin: ['#ffdca8', '#ee9e63', '#b2543f'], flesh: ['#f8c878', '#f5dba0'], juice: '#f6bd6c', rx: 1.03, ry: 1 },
+    plum: { skin: ['#a08fb6', '#6c5786', '#43345e'], flesh: ['#e3a64a', '#d98d58'], juice: '#c9547a', rx: 1.06, ry: 0.98 },
+    lemon: { skin: ['#f7e7a2', '#e2c257', '#b38e3c'], flesh: ['#f7e27a', '#fbf3c8'], juice: '#f5e06a', rx: 1.12, ry: 0.93 },
+    peach: { skin: ['#fad9ac', '#e5a373', '#b96a52'], flesh: ['#f8c878', '#f5dba0'], juice: '#f6bd6c', rx: 1.03, ry: 1 },
 };
 const ROTTEN = { flesh: ['#7d6a48', '#59482f'], juice: '#8a7a4c' };
 export const juiceOf = (kind, right) => (right ? LOOKS[kind].juice : ROTTEN.juice);
@@ -30,11 +30,12 @@ function outline(ctx, kind, scale = 1) {
         ctx.bezierCurveTo(-x * 0.42, y * 1.14, -x * 0.95, y * 0.72, -x, -y * 0.05);
         ctx.bezierCurveTo(-x * 1.06, -y * 0.8, -x * 0.45, -y * 1.16, 0, -y * 0.86);
     } else if (kind === 'lemon') { // a tip at each end
-        ctx.moveTo(-x * 1.04, 0);
-        ctx.bezierCurveTo(-x * 0.86, -y * 0.3, -x * 0.7, -y, 0, -y);
-        ctx.bezierCurveTo(x * 0.7, -y, x * 0.86, -y * 0.3, x * 1.04, 0);
-        ctx.bezierCurveTo(x * 0.86, y * 0.3, x * 0.7, y, 0, y);
-        ctx.bezierCurveTo(-x * 0.7, y, -x * 0.86, y * 0.3, -x * 1.04, 0);
+        ctx.moveTo(-x * 1.06, 0);
+        for (const [side, down] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+            const tip = [side * x * 1.06, down * y * 0.13, side * x * 0.97, down * y * 0.2, side * x * 0.88, down * y * 0.36], round = [side * x * 0.7, down * y * 0.82, side * x * 0.38, down * y];
+            if (side === down) { ctx.bezierCurveTo(...tip); ctx.bezierCurveTo(...round, 0, down * y); } // from a tip to the middle
+            else { ctx.bezierCurveTo(...round.slice(2), ...round.slice(0, 2), ...tip.slice(4)); ctx.bezierCurveTo(...tip.slice(2, 4), ...tip.slice(0, 2), side * x * 1.06, 0); }
+        }
     } else ctx.ellipse(0, 0, x, y, 0, 0, TURN);
     ctx.closePath();
 }
@@ -46,6 +47,8 @@ const glow = (ctx, x, y, r, color, strong) => {
     ctx.fillStyle = light;
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
 };
+
+const channelsOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(' ');
 
 const SKINS = { // what makes each skin its own, painted under the light
     apple(ctx, hand) {
@@ -76,16 +79,19 @@ function leaf(ctx, x, y, turn, long) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(turn);
-    const green = ctx.createLinearGradient(0, -long * 0.3, 0, long * 0.3);
-    green.addColorStop(0, '#9dbd62');
-    green.addColorStop(1, '#4c7a3a');
-    ctx.fillStyle = green;
+    const half = (bow, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(long * 0.45, long * bow, long, 0); ctx.closePath(); ctx.fill(); };
+    half(-0.42, '#92ab63');
+    half(0.32, '#668748');
+    ctx.strokeStyle = LINE.colour;
+    ctx.globalAlpha = 0.8;
+    ctx.lineWidth = LINE.thin;
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.quadraticCurveTo(long * 0.45, -long * 0.42, long, 0);
     ctx.quadraticCurveTo(long * 0.45, long * 0.32, 0, 0);
-    ctx.fill();
-    ctx.strokeStyle = 'rgb(214 228 160 / 0.6)';
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = 'rgb(206 216 158 / 0.6)';
     ctx.lineWidth = 0.02;
     ctx.beginPath();
     ctx.moveTo(0.04, 0);
@@ -98,37 +104,74 @@ function stem(ctx, kind) {
     if (kind === 'kiwi' || kind === 'lemon') return;
     const y = kind === 'apple' ? -0.82 : -0.94;
     if (kind !== 'melon') leaf(ctx, 0.03, y - 0.1, -0.35, 0.52);
-    ctx.strokeStyle = '#6b4d30';
     ctx.lineCap = 'round';
-    ctx.lineWidth = 0.075;
-    ctx.beginPath();
-    ctx.moveTo(0, y + 0.04);
-    ctx.quadraticCurveTo(0, y - 0.12, kind === 'melon' ? 0.16 : 0.07, y - 0.2);
-    ctx.stroke();
+    for (const [color, wide] of [[LINE.colour, 0.12], ['#8a6844', 0.062]]) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = wide;
+        ctx.beginPath();
+        ctx.moveTo(0, y + 0.04);
+        ctx.quadraticCurveTo(0, y - 0.12, kind === 'melon' ? 0.16 : 0.07, y - 0.2);
+        ctx.stroke();
+    }
+}
+
+const LINE = { colour: '#4f2e2a', thin: 0.026, bold: 0.026 }; // round every form; bolder where the shade is
+
+function contour(ctx, kind) {
+    ctx.strokeStyle = LINE.colour;
+    ctx.lineJoin = 'round';
+    for (const [share, wide, off] of [[0.72, LINE.thin, 0], [0.4, LINE.bold, 0.012]]) { ctx.save(); ctx.translate(off, off); ctx.globalAlpha = share; ctx.lineWidth = wide; outline(ctx, kind); ctx.stroke(); ctx.restore(); }
+}
+
+// A tone with a painted edge: all that lies outside of a circle round x, y, in three thin coats.
+function shade(ctx, color, share, x, y, r) {
+    ctx.fillStyle = color;
+    for (const coat of [-0.03, 0, 0.03]) {
+        ctx.globalAlpha = share / 2.2;
+        ctx.beginPath();
+        ctx.rect(-1.4, -1.4, 2.8, 2.8);
+        ctx.ellipse(x, y, r + coat, (r + coat) * 0.96, 0.4, 0, TURN);
+        ctx.fill('evenodd');
+    }
+    ctx.globalAlpha = 1;
+}
+
+// Strokes of a dry brush that follow the round form: light where the light falls, dark away from it.
+function brushed(ctx, [light, , dark], hand) {
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 90; i++) {
+        const far = Math.sqrt(hand()) * 0.98, turn = hand() * TURN, bright = -Math.cos(turn - Math.PI / 4) * far + (hand() - 0.5) * 0.5, long = 0.12 + hand() * 0.2;
+        ctx.strokeStyle = bright > 0.1 ? light : dark;
+        ctx.globalAlpha = 0.05 + 0.13 * Math.min(1, Math.abs(bright - 0.1));
+        ctx.lineWidth = 0.03 + hand() * 0.06;
+        ctx.beginPath();
+        ctx.arc(0, 0, far, turn, turn + long / Math.max(0.3, far));
+        ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
 }
 
 /** A fruit from outside. */
 export function paintWhole(ctx, kind) {
-    const { skin } = LOOKS[kind], hand = handOf(kind);
+    const { skin } = LOOKS[kind], hand = handOf(kind), dull = kind === 'kiwi' || kind === 'peach';
     ctx.save();
     outline(ctx, kind);
     ctx.save();
     ctx.clip();
-    const light = ctx.createRadialGradient(-0.42, -0.48, 0.05, -0.1, -0.1, 1.28);
-    light.addColorStop(0, skin[0]);
-    light.addColorStop(0.45, skin[1]);
-    light.addColorStop(1, skin[2]);
-    ctx.fillStyle = light;
+    ctx.fillStyle = skin[1];
     ctx.fillRect(-1.3, -1.3, 2.6, 2.6);
+    glow(ctx, -0.42, -0.46, 1.1, channelsOf(skin[0]), 0.75);
     SKINS[kind](ctx, hand);
-    const dim = ctx.createRadialGradient(-0.35, -0.4, 0.5, -0.12, -0.14, 1.32); // the shade over the pattern, so it goes round with the form
-    dim.addColorStop(0, 'rgb(56 22 48 / 0)');
-    dim.addColorStop(1, 'rgb(56 22 48 / 0.34)');
-    ctx.fillStyle = dim;
-    ctx.fillRect(-1.3, -1.3, 2.6, 2.6);
-    glow(ctx, 0.5, 0.86, 0.62, '206 232 190', 0.3); // light thrown back from the meadow
-    glow(ctx, -0.46, -0.56, 0.5, '255 255 244', kind === 'kiwi' || kind === 'peach' ? 0.28 : 0.62);
+    shade(ctx, skin[2], 0.5, -0.24, -0.26, 1.06);
+    shade(ctx, skin[2], 0.45, -0.12, -0.14, 1.04);
+    brushed(ctx, skin, hand);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = `rgb(255 252 236 / ${dull ? 0.12 : 0.3})`; // the light on it: one stroke and a dot
+    ctx.lineWidth = 0.1;
+    ctx.beginPath(); ctx.arc(0, 0, 0.76, 3.62, 4.12); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 0.76, 4.34, 4.36); ctx.stroke();
     ctx.restore();
+    contour(ctx, kind);
     stem(ctx, kind);
     ctx.restore();
 }
@@ -231,8 +274,10 @@ export function paintFace(ctx, kind, right, guest = true) {
     ctx.fillStyle = juicy;
     ctx.fillRect(-1.3, -1.3, 2.6, 2.6);
     if (right) FACES[kind](ctx, hand); else rot(ctx, hand, guest);
-    glow(ctx, -0.4, -0.5, 0.7, '255 255 250', right ? 0.34 : 0.12); // wet
+    shade(ctx, middle, 0.35, -0.1, -0.12, 1);
+    glow(ctx, -0.4, -0.5, 0.7, '255 255 250', right ? 0.2 : 0.08); // wet
     ctx.restore();
+    contour(ctx, kind);
     ctx.restore();
 }
 
@@ -256,6 +301,9 @@ export function paintLabel(ctx, text, font, px) {
     ctx.fillStyle = paper;
     box(0);
     ctx.fill();
+    ctx.strokeStyle = 'rgb(79 46 42 / 0.45)';
+    ctx.lineWidth = LINE.thin * px;
+    ctx.stroke();
     ctx.fillStyle = '#3a2418';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -272,14 +320,16 @@ export function paintBowl(ctx, part) {
         inside.addColorStop(1, '#8b6040');
         ctx.fillStyle = '#c99d68';
         ctx.beginPath(); ctx.ellipse(0, 0, 1, RIM + 0.035, 0, 0, TURN); ctx.fill();
+        ctx.strokeStyle = LINE.colour; ctx.lineWidth = LINE.thin; ctx.stroke();
         ctx.fillStyle = inside;
         ctx.beginPath(); ctx.ellipse(0, 0.012, 0.94, RIM - 0.02, 0, 0, TURN); ctx.fill();
         return;
     }
     const wood = ctx.createLinearGradient(-1, 0, 1, 0.4);
-    wood.addColorStop(0, '#e0b67e');
-    wood.addColorStop(0.35, '#c08a55');
-    wood.addColorStop(1, '#6d4429');
+    wood.addColorStop(0.3, '#c4935f'); // two tones with a painted edge between them
+    wood.addColorStop(0.36, '#b58253');
+    wood.addColorStop(0.68, '#a9764a');
+    wood.addColorStop(0.75, '#8a5c3a');
     ctx.fillStyle = wood;
     ctx.beginPath();
     ctx.moveTo(-1, 0);
@@ -288,6 +338,9 @@ export function paintBowl(ctx, part) {
     ctx.ellipse(0, 0, 0.94, RIM - 0.01, 0, 0, Math.PI);
     ctx.closePath();
     ctx.fill('evenodd');
+    ctx.strokeStyle = LINE.colour;
+    ctx.lineWidth = LINE.thin;
+    ctx.stroke();
     ctx.save();
     ctx.clip('evenodd');
     ctx.lineWidth = 0.018;

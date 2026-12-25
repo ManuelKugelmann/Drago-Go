@@ -37,12 +37,14 @@
     border-radius: 12px;
     background: linear-gradient(#e3b278, #c98d50) padding-box;
     color: #3a2418;
-    font-size: calc(var(--sum-size) * var(--fit, 1)); /* --fit: builder.js, where the longest sum of a bridge is wider than its room */
-    --sum-size: clamp(19px, 5.8 * var(--vw), 25px);
+    font-size: calc(var(--sum-size) * var(--fit, 1)); /* --fit: builder.js, where the longest sum of a round is wider than its room */
+    --sum-full: clamp(19px, 5.8 * var(--vw), 25px);
+    --sum-size: var(--sum-full);
+    line-height: calc(1.32 * var(--sum-full)); /* as high with a long sum in smaller writing: what hangs below it stays */
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-    /* builder.js makes it as wide as the longest sum of the bridge from the start: a board that grew with every plank would move */
+    /* builder.js makes it as wide as the longest sum of the round from the start: a board that grew with every plank would move */
     box-sizing: border-box;
     text-align: center;
 }
@@ -86,7 +88,7 @@
     .game:has(> .game-stage:not([hidden]) > .builder) .game-say { flex: 0 1 calc(100% - var(--sum-wide, 228px) - 18px); margin-right: auto; font-size: 15px; } /* the sum's board stands beside it, before the way out */
     .game:has(> .game-stage:not([hidden]) > .builder) > .game-stage { max-width: 760px; }
     .game:has(> .game-stage:not([hidden]) > .builder) .builder-top { position: absolute; top: var(--low-top); right: calc(var(--low-left) + 64px); }
-    .builder-sum { --sum-size: 21px; } /* so the longest sum of three planks leaves the dragon's words two lines */
+    .builder-sum { --sum-full: 21px; } /* so the longest sum of three planks leaves the dragon's words two lines */
     .game:has(> .game-stage:not([hidden]) > .builder) .builder-go { margin-top: auto; }
 }
 
