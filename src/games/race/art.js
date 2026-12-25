@@ -6,6 +6,7 @@ import { turnLeaves } from './autumn.js';
 const WAIT_MS = 2500; // a race never waits longer than this for its pictures
 const SIZES = [192, 88, 36]; // px, for near, middle and far
 const VEIL = [0, 0.2, 0.46]; // how much haze lies over each of them
+const SUNK = 0.1; // of its height, what stands in water has under it (look 'sunk')
 
 /** Lets the page paint and hear a finger between two long pieces of work. */
 export const breather = () => new Promise((done) => setTimeout(done));
@@ -65,7 +66,7 @@ const DRAWN = {
 };
 const standIn = (name) => (DRAWN[name] ? name : /tree|fir/.test(name) ? 'tree' : /rock|boulder|crystal|heap/.test(name) ? 'stone' : 'leaves');
 
-/** One thing beside the way: [near, middle, far] canvases, each square with the foot at the bottom centre. */
+/** One thing beside the way: [near, middle, far] canvases, each square with the foot at the bottom centre. look: 'autumn' | 'sunk' | none. */
 async function prepare(name, look, haze) {
     const image = DRAWN[name] ? null : await picture(name);
     const whole = sheet(192, 192), ctx = whole.getContext('2d');
@@ -77,7 +78,7 @@ async function prepare(name, look, haze) {
     ctx.fill();
     if (image) { // whole and unstretched, standing on the lower edge
         const grown = 192 / Math.max(image.naturalWidth, image.naturalHeight), wide = image.naturalWidth * grown, high = image.naturalHeight * grown;
-        ctx.drawImage(image, (192 - wide) / 2, 192 - high, wide, high);
+        ctx.drawImage(image, (192 - wide) / 2, 192 - high * (look === 'sunk' ? 1 - SUNK : 1), wide, high);
     }
     else DRAWN[standIn(name)](ctx);
     if (look === 'autumn') { const all = ctx.getImageData(0, 0, 192, 192); turnLeaves(all.data); ctx.putImageData(all, 0, 0); }

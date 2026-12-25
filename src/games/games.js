@@ -8,7 +8,7 @@ import { asked } from '../storage/learned.js';
 export const GAMES = [
     { id: 'pyramid', art: 'game-pyramid', name: 'Zahlenmauer', parts: 'Zahlen|mauer', subjects: ['math'], fromGrade: 1, load: () => import('./pyramid/pyramid.js') },
     { id: 'compare', art: 'game-compare', name: 'Was ist mehr?', subjects: ['math'], fromGrade: 1, load: () => import('./compare/compare.js') },
-    { id: 'lovers', art: 'game-lovers', name: 'Verliebte Zahlen', parts: 'Ver|liebte Zahlen', subjects: ['math'], fromGrade: 1, load: () => import('./lovers/lovers.js') },
+    { id: 'lovers', art: 'game-lovers', name: 'Verliebte Zahlen', subjects: ['math'], fromGrade: 1, load: () => import('./lovers/lovers.js') },
     { id: 'articles', art: 'game-articles', name: 'Wörter sortieren', parts: 'Wörter sor|tieren', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./articles/articles.js') },
     { id: 'trio', art: 'encounter-desert', name: 'Rechen-Trio', parts: 'Rechen-|Trio', subjects: ['math'], fromGrade: 1, load: () => import('./trio/trio.js') },
     { id: 'clock', art: 'game-clock', name: 'Uhrenturm', parts: 'Uhren|turm', subjects: ['math'], fromGrade: 1, load: () => import('./clock/clock.js') },
