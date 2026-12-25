@@ -69,6 +69,19 @@ PICTURES = {
     **dict.fromkeys(('encounter-desert', 'encounter/sand', 'encounter/rock-sand'), SAND),
 }
 
+# The same thing in two files: large for places seen close up, small for the map's sheet. Whoever changes one changes the other; a pair that is too far apart is named at the end.
+TWINS = [('encounter/bush', 'sprites/bush-low'), ('encounter/bush', 'sprites/bush'), ('encounter/grass', 'sprites/grass'), ('encounter/reeds', 'sprites/reeds'), ('encounter/rock', 'sprites/rock'),
+         ('encounter/flowers', 'sprites/flowers'), ('encounter/berry-bush', 'sprites/berry-bush'), ('encounter/berry-bush', 'adventure/berry-bush'), ('encounter/rock-fire', 'book/fire'),
+         ('garden/things/tree-green', 'sprites/tree-oak'), ('garden/things/tree-blossom', 'sprites/tree-blossom'), ('garden/things/bush-pink', 'sprites/bush-flower')]
+
+
+def tone_of(name):
+    """-> lightness and colourfulness in the middle"""
+    values = np.asarray(Image.open(ART / f'{name}.webp').convert('RGBA'), np.float64) / 255
+    lab = to_lab(values[..., :3])[values[..., 3] > 0.6]
+    return np.median(np.column_stack([lab[:, 0], np.hypot(lab[:, 1], lab[:, 2])]), axis=0)
+
+
 def calmer(picture, limit=1.0, press=1.0, scale=1.0, turn=0, light=1.0, only=None, lines=0, shine=0, cream=0):
     values = np.asarray(picture.convert('RGBA'), np.float64) / 255
     lab = to_lab(values[..., :3])
@@ -106,3 +119,6 @@ if __name__ == '__main__':
     with Pool(4) as pool: notes.update(pool.map(job, names, chunksize=1))
     print(*names, sep='\n')
     NOTES.write_text(json.dumps(notes, indent=1) + '\n')
+    for pair in TWINS:
+        light, colour = np.abs(tone_of(pair[0]) - tone_of(pair[1]))
+        if light > 0.06 or colour > 0.02: print(f'{pair[0]} and {pair[1]}: lightness {light:.2f}, colour {colour:.3f} apart')
