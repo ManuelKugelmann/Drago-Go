@@ -311,9 +311,9 @@ export function createView(container, { at, metres, on }) {
         camera.lookAt(view.x, view.y, floor);
         const open = SEE_THROUGH && mayOpen ? opening(now, [view.x, view.y, floor + 1], camera.position.toArray()) : 0;
         if (open !== shared.opened.value) { shared.opened.value = open; dirty = true; }
-        world.around(view.x, view.y, camera.position, open > 0);
         shared.reach.value.set(view.x, view.y, reach);
         camera.updateMatrixWorld();
+        world.around(view.x, view.y, camera, open > 0);
         shared.child.value.set(view.x, view.y, floor + 5).applyMatrix4(camera.matrixWorldInverse);
         shared.time.value = seconds % 3600;
         // from farther up one sees farther

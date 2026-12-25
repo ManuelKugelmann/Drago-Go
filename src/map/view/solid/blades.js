@@ -1,21 +1,23 @@
 // Grass one can tell the blades of, around the child (three/blades.js): thin dark tufts and light ones, small flowers on their tips, swaying in the gusts; and single leaves that fall from
 // the trees. The graphics card moves them by itself.
-import { BufferAttribute, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial } from 'three';
+import { BufferAttribute, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, Vector2 } from 'three';
 import { BLADES_M } from '../../three/blades.js';
 import { CLOUDS, FAR, HAZE, LAND, PLACE, shared } from './materials.js';
 import { WIND } from './plant-materials.js';
 
 /** Blades of a tuft, the flowers on it, and how high and wide a blade is seen from the usual distance, metres; from near by it is this share of that, or it would be as tall as a child. */
 const BLADES = 11, FLOWERS = 3, TALL_M = 2.7, WIDE_M = 0.19, FLOWER_M = 0.5, NEAR = 0.6;
+/** The blades one after the other: a slow phone draws only the first ones, FEW, and makes them so many times as wide. The flowers sit on the first three. */
+const ORDER = [1, 4, 7, 0, 10, 5, 9, 2, 8, 3, 6], FEW = 7, FEW_WIDER = 1.4;
 /** Leaves of a tree on their way at once, how long one falls, seconds, how large it is and how far the wind carries it. */
 const LEAVES = 3, FALLS_S = 9, LEAF_M = 0.62, CARRIED_M = 7;
 const float = (number) => number.toFixed(3);
 
-const TUFT = `attribute vec4 spot; attribute vec4 blade; uniform float time; uniform vec3 reach; uniform vec2 right; uniform vec3 upright; varying vec3 vOn; varying float vOwn, vKind; varying vec2 vAt; ${FAR} ${LAND} ${WIND}
+const TUFT = `attribute vec4 spot; attribute vec4 blade; uniform float time; uniform vec3 reach; uniform vec2 right, less; uniform vec3 upright; varying vec3 vOn; varying float vOwn, vKind; varying vec2 vAt; ${FAR} ${LAND} ${WIND}
     float dice(float n) { return fract(sin(n * 12.9898 + spot.w * 78.233 + dot(spot.xy, vec2(0.37, 0.71))) * 43758.5453); }
     void main() {
-        // blade: which one, how far along it, -1 to 1 across, and 1 for a flower
-        float n = blade.x, up = min(blade.y, 1.0), there = 1.0 - smoothstep(${float(BLADES_M[0])}, ${float(BLADES_M[1])}, distance(spot.xy, reach.xy) + 34.0 * dice(77.0)); vKind = floor(spot.w); vOwn = dice(n + 31.0);
+        // blade: which one, how far along it, -1 to 1 across, and 1 for a flower; less: how far the grass reaches, as a share, and how much wider a blade is, on a slow phone
+        float n = blade.x, up = min(blade.y, 1.0), there = 1.0 - smoothstep(${float(BLADES_M[0])}, ${float(BLADES_M[1])}, distance(spot.xy, reach.xy) / less.x + 34.0 * dice(77.0)); vKind = floor(spot.w); vOwn = dice(n + 31.0);
         if (there < 0.02 || (blade.w > 0.5 && vKind < 0.5)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
         float scale = spot.z * there * mix(${float(NEAR)}, 1.0, smoothstep(80.0, 260.0, distance(cameraPosition.xy, spot.xy))), tall = ${float(TALL_M)} * scale * (0.5 + 0.5 * dice(n));
         // they spread out of one foot, the outer ones bend more, and all give way to the wind
@@ -24,7 +26,7 @@ const TUFT = `attribute vec4 spot; attribute vec4 blade; uniform float time; uni
         float along = (side * 0.22 * scale + lean * up * up * tall * 0.75), high = tall * (up - 0.18 * abs(lean) * up * up);
         vec3 place = vec3(spot.xy + right * along + away * (0.4 + up), 0.0); place.z = land(place.xy) - 0.05; place += upright * high;
         if (blade.w > 0.5) { place.xy += right * blade.z * ${float(FLOWER_M)} * scale; place += upright * ((blade.y > 1.5 ? 1.0 : -1.0) * ${float(FLOWER_M)} * scale - (high - tall * 0.86)); vOn = vec3(blade.z, blade.y > 1.5 ? 1.0 : -1.0, 1.0); }
-        else { place.xy += right * blade.z * ${float(WIDE_M / 2)} * scale * (1.0 - up * up); vOn = vec3(blade.z, up, 0.0); }
+        else { place.xy += right * blade.z * ${float(WIDE_M / 2)} * less.y * scale * (1.0 - up * up); vOn = vec3(blade.z, up, 0.0); }
         vAt = spot.xy; ${PLACE}
     }`;
 const TUFT_PAINT = `varying vec3 vOn; varying float vOwn, vKind; varying vec2 vAt; ${HAZE} ${CLOUDS}
@@ -71,14 +73,14 @@ const LEAF_PAINT = `varying vec2 vOn; varying float vOwn, vLight; ${HAZE}
 
 function tuft() {
     const blades = [], indices = [], add = (...corner) => blades.push(...corner) / 4 - 1;
-    for (let n = 0; n < BLADES; n++) {
+    // the flowers sit on the tips of some of them: 1 is their lower edge, 2 their upper one
+    for (const n of ORDER.slice(0, FLOWERS)) {
+        const [a, b, c, d] = [add(n, 1, -1, 1), add(n, 1, 1, 1), add(n, 2, 1, 1), add(n, 2, -1, 1)];
+        indices.push(a, b, c, a, c, d);
+    }
+    for (const n of ORDER) {
         const [a, b, c, d, tip] = [add(n, 0, -1, 0), add(n, 0, 1, 0), add(n, 0.55, -1, 0), add(n, 0.55, 1, 0), add(n, 1, 0, 0)];
         indices.push(a, b, d, a, d, c, c, d, tip);
-    }
-    // the flowers sit on the tips of some of them: 1 is their lower edge, 2 their upper one
-    for (let i = 0; i < FLOWERS; i++) {
-        const n = 1 + i * 3, [a, b, c, d] = [add(n, 1, -1, 1), add(n, 1, 1, 1), add(n, 2, 1, 1), add(n, 2, -1, 1)];
-        indices.push(a, b, c, a, c, d);
     }
     return { name: 'blade', size: 4, corners: blades, indices };
 }
@@ -88,17 +90,17 @@ function leaves() {
     return { name: 'position', size: 3, corners, indices };
 }
 
-/** -> { materials, take({ tufts, leaves }), show(on: whether leaves fall, share: how many of the tufts), clear() } */
+/** -> { materials, take({ tufts, leaves }), show(on: whether leaves fall, share: how many of the tufts, the nearest), clear() } */
 export function createBlades(scene, order) {
-    const kinds = [[tuft(), TUFT, TUFT_PAINT], [leaves(), LEAF, LEAF_PAINT]].map(([shape, vertexShader, fragmentShader]) => {
-        const mesh = new Mesh(new InstancedBufferGeometry(), new ShaderMaterial({ uniforms: { ...shared }, vertexShader, fragmentShader, side: DoubleSide }));
+    const less = { value: new Vector2(1, 1) }, kinds = [[tuft(), TUFT, TUFT_PAINT], [leaves(), LEAF, LEAF_PAINT]].map(([shape, vertexShader, fragmentShader]) => {
+        const mesh = new Mesh(new InstancedBufferGeometry(), new ShaderMaterial({ uniforms: { ...shared, less }, vertexShader, fragmentShader, side: DoubleSide }));
         mesh.renderOrder = order;
         mesh.frustumCulled = mesh.visible = false;
         scene.add(mesh);
         return { shape, mesh };
     });
     let part = 1, falling = true;
-    const count = () => kinds.forEach(({ mesh }, i) => { const all = mesh.geometry.attributes.spot?.count ?? 0; mesh.geometry.instanceCount = i ? all : Math.ceil(all * part); mesh.visible = all > 0 && (i === 0 || falling); });
+    const count = () => kinds.forEach(({ mesh }, i) => { const all = mesh.geometry.attributes.spot?.count ?? 0; mesh.geometry.instanceCount = i ? all : Math.ceil(all * part); mesh.visible = all > 0 && (i === 0 || falling); if (!i) mesh.geometry.setDrawRange(0, part < 1 ? FLOWERS * 6 + FEW * 9 : Infinity); });
     return {
         materials: kinds.map(({ mesh }) => mesh.material),
         take(message) {
@@ -114,7 +116,7 @@ export function createBlades(scene, order) {
             }
             count();
         },
-        show(on, share) { falling = on; part = share; count(); },
+        show(on, share) { falling = on; part = share; less.value.set(Math.sqrt(part), part < 1 ? FEW_WIDER : 1); count(); },
         clear() { for (const { mesh } of kinds) mesh.visible = false; }
     };
 }

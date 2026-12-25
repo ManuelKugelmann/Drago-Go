@@ -2,6 +2,7 @@
 // rows of houses where the coarse map knows a town, and a church in every village. The farther the fewer: one after the other gives way to the dabs of the brush. Pure.
 import { coverAt } from './cover.js';
 import { ROOFS } from './houses.js';
+import { sliceOf } from './slices.js';
 import { templeAfar } from './temple.js';
 import { rgbOf } from '../drawn.js';
 
@@ -9,6 +10,8 @@ import { rgbOf } from '../drawn.js';
 const FROM_M = 220;
 /** The first of them are gone this far away, the last ones here. */
 export const FEWER_M = [1300, 2700];
+/** They are kept in so many slices around the child, so that only those in view are drawn. */
+export const SLICES = 8;
 /** When the child has gone this far it is asked anew. */
 export const AFAR_AGAIN_M = 120;
 /** So many there are at most, the nearest first. */
@@ -58,6 +61,13 @@ function* rows(cover, x, y, known) {
     }
 }
 
+/** The nearest of [how far away, east, north, …], slice after slice, in each the nearest first. -> { all, many: how many there are in every slice } */
+function sliced(all, most) {
+    const slices = Array.from({ length: SLICES }, () => []);
+    for (const one of all.sort((a, b) => a[0] - b[0]).slice(0, most)) slices[sliceOf(one[1], one[2], SLICES)].push(one);
+    return { all: slices.flat(), many: Uint16Array.from(slices, (slice) => slice.length) };
+}
+
 /** The numbers of all houses for the graphics card: spots: x, y, how high the land is there, turn; sizes: wide, long, wall, roof; looks: the colour of the roof, ridge, the colour of the walls, how long it lasts – 255: always. */
 function packHouses(houses, height) {
     const spots = new Float32Array(houses.length * 4), sizes = new Float32Array(houses.length * 4), looks = new Uint8Array(houses.length * 8), byte = (part) => Math.round(255 * Math.min(1, Math.max(0, part)));
@@ -71,7 +81,7 @@ function packHouses(houses, height) {
 
 /**
  * real: the simple houses of the pieces of the map that are there. known(x, y): whether a place lies in one of them. cover: coverAround() or null, places: the villages of the coarse map [[x, y]].
- * x, y: the child. height(x, y): how high the land is painted there. -> packHouses(), the nearest first
+ * x, y: the child. height(x, y): how high the land is painted there. -> packHouses() and many (sliced)
  */
 export function housesAfar({ real, known, cover, places }, x, y, height) {
     const away = (one) => Math.hypot(one.x - x, one.y - y), all = [];
@@ -83,21 +93,21 @@ export function housesAfar({ real, known, cover, places }, x, y, height) {
         for (const place of places) if (!known(...place)) all.push(...villageChurch(place).filter((one) => away(one) >= FROM_M));
         all.push(...rows(cover, x, y, known));
     }
-    return packHouses(all.map((one) => [away(one), one]).sort((a, b) => a[0] - b[0]).slice(0, MOST_HOUSES).map(([, one]) => one), height);
+    const near = sliced(all.map((one) => [away(one), one.x - x, one.y - y, one]), MOST_HOUSES);
+    return { ...packHouses(near.all.map((one) => one[3]), height), many: near.many };
 }
 
-/** Clumps of trees: at the rim of every wood, here and there inside it, in the gardens of the towns, and a few on the fields. cover: coverAround() or null. -> { spots: x, y, how high the land is there, how long it lasts; sizes: wide, high }, the nearest first */
+/** Clumps of trees: at the rim of every wood, here and there inside it, in the gardens of the towns, and a few on the fields. cover: coverAround() or null. -> { spots: x, y, how high the land is there, how long it lasts; sizes: wide, high; many (sliced) } */
 export function clumpsAfar(cover, x, y, height) {
-    const all = [];
-    if (!cover) return { spots: new Float32Array(0), sizes: new Float32Array(0) };
+    const found = [];
+    if (!cover) return { spots: new Float32Array(0), sizes: new Float32Array(0), many: new Uint16Array(SLICES) };
     for (const [i, j] of cells(x, y, CLUMP_M, FEWER_M[1])) {
         const own = (what) => chance(i, j, what), cx = (i + own(1)) * CLUMP_M, cy = (j + own(2)) * CLUMP_M, east = cx - x, north = cy - y, away = Math.hypot(east, north), lasting = own(3);
         if (away < FROM_M || !lasts(lasting, away)) continue;
         const [wood, town] = coverAt(cover, east, north), rim = wood && [[RIM_M, 0], [-RIM_M, 0], [0, RIM_M], [0, -RIM_M]].some(([a, b]) => !coverAt(cover, east + a, north + b)[0]);
         if (!rim && own(4) >= (wood ? CLUMPS.wood : town ? CLUMPS.town : CLUMPS.field)) continue;
-        all.push([away, cx, cy, lasting, ...(rim ? [between(11, 19, own(5)), between(10, 17, own(6))] : wood ? [between(13, 21, own(5)), between(19, 25, own(6))] : [between(7, 13, own(5)), between(6, 11, own(6))])]);
+        found.push([away, east, north, lasting, ...(rim ? [between(11, 19, own(5)), between(10, 17, own(6))] : wood ? [between(13, 21, own(5)), between(19, 25, own(6))] : [between(7, 13, own(5)), between(6, 11, own(6))])]);
     }
-    all.sort((a, b) => a[0] - b[0]);
-    all.length = Math.min(all.length, MOST_CLUMPS);
-    return { spots: Float32Array.from(all.flatMap(([, cx, cy, lasting]) => [cx, cy, height(cx, cy), lasting])), sizes: Float32Array.from(all.flatMap((one) => one.slice(4))) };
+    const { all, many } = sliced(found, MOST_CLUMPS);
+    return { spots: Float32Array.from(all.flatMap(([, east, north, lasting]) => [x + east, y + north, height(x + east, y + north), lasting])), sizes: Float32Array.from(all.flatMap((one) => one.slice(4))), many };
 }

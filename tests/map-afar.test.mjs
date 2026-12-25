@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FEWER_M, clumpsAfar, housesAfar } from '../src/map/three/afar.js';
+import { FEWER_M, SLICES, clumpsAfar, housesAfar } from '../src/map/three/afar.js';
 import { BLADES_M, bladesAround } from '../src/map/three/blades.js';
 import { cloudsAround } from '../src/map/three/clouds.js';
 import { CELLS } from '../src/map/three/sheet-cells.js';
+import { sliceOf } from '../src/map/three/slices.js';
 import { simpleHouse } from '../src/map/three/simple-house.js';
 import { stagesOf, templeAfar, templeTower } from '../src/map/three/temple.js';
 import { createBuilder } from '../src/map/three/builder.js';
@@ -52,10 +53,15 @@ test('roofs of towers face outwards everywhere, also under the belly of a dome',
 test('the middle distance: none near by, the farther the fewer, landmarks for ever', () => {
     const real = [], flat = () => 0;
     for (let i = 0; i < 1200; i++) real.push({ x: 100 + i * 4, y: (i % 7) * 30, turn: 0, wide: 8, long: 12, wall: 6, roof: 3, ridge: 1, tone: [1, 0, 0], walls: [1, 1, 1], tall: i % 100 === 99 });
-    const { spots, sizes, looks } = housesAfar({ real, known: () => true, cover: null, places: [] }, 0, 0, flat), many = spots.length / 4, away = [];
+    const { spots, sizes, looks, many: slices } = housesAfar({ real, known: () => true, cover: null, places: [] }, 0, 0, flat), many = spots.length / 4, away = [];
     for (let i = 0; i < many; i++) away.push(Math.hypot(spots[i * 4], spots[i * 4 + 1]));
     assert.ok(sizes.length === many * 4 && looks.length === many * 8 && Math.min(...away) >= 220);
-    assert.ok(away.every((far, i) => !i || far >= away[i - 1]), 'the nearest first');
+    assert.ok(slices.length === SLICES && slices.reduce((sum, one) => sum + one, 0) === many);
+    let from = 0;
+    for (const [slice, own] of slices.entries()) {
+        for (let i = from; i < from + own; i++) assert.ok(sliceOf(spots[i * 4], spots[i * 4 + 1], SLICES) === slice && (i === from || away[i] >= away[i - 1]), 'slice after slice, the nearest first');
+        from += own;
+    }
     const within = (from, to) => away.filter((far) => far >= from && far < to).length;
     assert.ok(within(600, 1200) > within(1800, 2400) && within(3000, 4900) === real.filter((one) => one.tall && one.x >= 3000).length);
     assert.equal(clumpsAfar(null, 0, 0, flat).spots.length, 0);
@@ -73,6 +79,7 @@ test('blades of grass: around the child, none on ways and houses, tufts at the f
     const { tufts, leaves } = bladesAround(center, frame, grass, trees);
     assert.ok(tufts.length / 4 > 300 && tufts.every(Number.isFinite));
     for (let i = 0; i < tufts.length; i += 4) assert.ok(Math.hypot(tufts[i], tufts[i + 1]) < BLADES_M[1] + 40 && tufts[i + 2] > 0.4 && tufts[i + 2] < 2 && tufts[i + 3] < 5);
+    for (let i = 4; i < tufts.length; i += 4) assert.ok(Math.hypot(tufts[i], tufts[i + 1]) >= Math.hypot(tufts[i - 4], tufts[i - 3]) - 1e-3, 'the nearest first: where only a part is drawn it stands all around the child');
     assert.deepEqual([...leaves].slice(0, 3), [5, 5, 14]);
     assert.equal(leaves.length, 4, 'none falls from a fir');
     assert.equal(bladesAround(center, frame, () => [{ layer: 'transportation', class: 'path' }], []).tufts.length, 0);

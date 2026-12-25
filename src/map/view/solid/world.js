@@ -1,6 +1,6 @@
 // The land in the scene: ground, houses and plants, as the worker sends them (land-worker.js). A little of it is put up
 // per picture, so none has to wait, and houses and trees rise out of the ground.
-import { BufferAttribute, BufferGeometry, DataTexture, FloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, Mesh, RGFormat, RedFormat, Sphere, UnsignedByteType, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, DataTexture, FloatType, Frustum, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, Matrix4, Mesh, RGFormat, RedFormat, Sphere, UnsignedByteType, Vector3 } from 'three';
 import { deckAt, shapeOf } from '../../three/bridges.js';
 import { FADE_M, TREES, treeSquares } from '../../three/crowns.js';
 import { LAND } from '../../three/ground.js';
@@ -93,6 +93,7 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
     const decks = new Map(); // key -> the bridges of that block
     let ready = []; // messages of the worker that wait for their picture
     let share = 1, hills = null;
+    const edges = new Frustum(), sight = new Matrix4();
 
     const add = (geometry, material, order) => {
         const mesh = new Mesh(geometry, material);
@@ -261,13 +262,16 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
                 }
                 if (t === 1) rising.delete(key);
             }
-            afar.follow();
             return country.step(now) | panorama.step(now) | signs.step() || count > 0 || moving;
         },
         plant,
         /** The child is here: the bare land lies around it. eye: where it is seen from; the groves near it have trees with a body, those beyond the built land are left out.
          *  open: a house hides the child, so those between it and the eye get the material with the opening. */
-        around(x, y, eye, open) {
+        around(x, y, camera, open) {
+            const eye = camera.position;
+            edges.setFromProjectionMatrix(sight.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+            country.look(edges.planes);
+            afar.look(edges.planes);
             for (const mesh of [land, landDepth]) lay(mesh, Math.round(x / NET_M) * NET_M, Math.round(y / NET_M) * NET_M, NET_M);
             for (const { picture, body, meshes, edging, house } of up.values()) {
                 if (house) house.material = open && passes(house.geometry.boundingBox, [x, y], [eye.x, eye.y], OPENING_M) ? opened : houses;

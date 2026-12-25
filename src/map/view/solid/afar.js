@@ -1,14 +1,17 @@
 // The middle distance (three/afar.js): simple houses and clumps of trees between the built land and the painted country, every kind drawn in one go. They come up where the built
 // ones sink, and one after the other gives way to the dabs of the brush.
 import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial } from 'three';
-import { FEWER_M } from '../../three/afar.js';
+import { FEWER_M, SLICES } from '../../three/afar.js';
 import { LIGHT } from '../../three/light.js';
+import { createBoxes, mayBeSeen } from '../../three/slices.js';
 import { CLOUDS, FAR, HAZE, PLACE, SKIN, skinned } from './materials.js';
 
 /** It takes so many metres until one is gone, and what is painted afar grows: twice as large so far away (country.js). */
 const GOING_M = 260, TWICE_M = 6000;
 /** Walls and trunks reach this far into the ground: the country is a coarse net. */
 const CELLAR_M = 4;
+/** What stands afar is painted larger by this at most (THERE), and that far a house or a crown stands out over the slice it belongs to, metres. */
+const LARGEST = 2.5, OVER_M = 50;
 const sun = () => `vec3(${LIGHT.map((part) => part.toFixed(3)).join(', ')})`;
 
 /** How far a thing has come up at its place, 0 to 1. lasting: 0 to 1, more: for ever. */
@@ -140,29 +143,60 @@ function looksOf(looks) {
     return { roofs: new InstancedBufferAttribute(parts[0], 4, true), walls: new InstancedBufferAttribute(parts[1], 4, true) };
 }
 
-/** up: how far the country has risen, the uniform of it (country.js). -> { materials, take({ x, y, houses, clumps }), thin(part), follow(), clear() } */
+/** The houses, then the clumps of one slice: from: the first of them, many: how many. */
+const housesOf = ({ spots, sizes, looks }, from, many) => shapeOf(house(), { spot: new InstancedBufferAttribute(spots.subarray(from * 4, (from + many) * 4), 4), size: new InstancedBufferAttribute(sizes.subarray(from * 4, (from + many) * 4), 4), ...looksOf(looks.subarray(from * 8, (from + many) * 8)) });
+const clumpsOf = ({ spots, sizes }, from, many) => shapeOf(clump(), { spot: new InstancedBufferAttribute(spots.subarray(from * 4, (from + many) * 4), 4), size: new InstancedBufferAttribute(sizes.subarray(from * 2, (from + many) * 2), 2) });
+
+/** The boxes around what stands in every slice. */
+function boxesOf(x, y, kinds) {
+    const boxes = createBoxes(SLICES, { spare: OVER_M });
+    for (const { spots, sizes } of kinds) {
+        const wide = sizes.length / (spots.length / 4);
+        for (let i = 0; i < spots.length / 4; i++) {
+            const tall = wide === 4 ? sizes[i * 4 + 2] + sizes[i * 4 + 3] : sizes[i * 2 + 1] * 1.1, land = spots[i * 4 + 2];
+            boxes.add(spots[i * 4] - x, spots[i * 4 + 1] - y, land - CELLAR_M * LARGEST, land + tall * LARGEST);
+        }
+    }
+    return boxes.done();
+}
+
+/** up: how far the country has risen, the uniform of it (country.js). -> { materials, take({ x, y, houses, clumps }), thin(part), look(planes: the edges of the picture), clear() } */
 export function createAfar(scene, { skins, relief, order, up }) {
-    const materials = [houseMaterial(skins, up), clumpMaterial(skins, up)], meshes = materials.map((material) => {
+    const materials = [houseMaterial(skins, up), clumpMaterial(skins, up)], kinds = materials.map((material) => Array.from({ length: SLICES }, () => {
         const mesh = new Mesh(new InstancedBufferGeometry(), material);
         mesh.renderOrder = order;
         mesh.frustumCulled = mesh.visible = false;
         scene.add(mesh);
         return mesh;
-    });
-    let share = 1, at = null;
-    const thin = () => { for (const { geometry } of meshes) geometry.instanceCount = Math.ceil((geometry.attributes.spot?.count ?? 0) * share); };
+    }));
+    let share = 1, at = null, boxes = [];
+    const countOf = ({ geometry }) => geometry.attributes.spot?.count ?? 0, thin = () => { for (const mesh of kinds.flat()) mesh.geometry.instanceCount = Math.ceil(countOf(mesh) * share); };
     return {
         materials,
         take({ x, y, houses, clumps }) {
             at = [x, y];
-            const shapes = [shapeOf(house(), { spot: new InstancedBufferAttribute(houses.spots, 4), size: new InstancedBufferAttribute(houses.sizes, 4), ...looksOf(houses.looks) }), shapeOf(clump(), { spot: new InstancedBufferAttribute(clumps.spots, 4), size: new InstancedBufferAttribute(clumps.sizes, 2) })];
-            meshes.forEach((mesh, i) => { mesh.geometry.dispose(); mesh.geometry = shapes[i]; mesh.visible = shapes[i].attributes.spot.count > 0; });
+            boxes = boxesOf(x, y, [houses, clumps]);
+            for (const [k, [all, shape]] of [[houses, housesOf], [clumps, clumpsOf]].entries()) {
+                let from = 0;
+                for (const [i, mesh] of kinds[k].entries()) {
+                    mesh.geometry.dispose();
+                    mesh.geometry = shape(all, from, all.many[i]);
+                    from += all.many[i];
+                }
+            }
             thin();
         },
         /** part: how many of them are drawn, the nearest first (a slow phone). */
         thin(part) { share = part; thin(); },
-        /** Before each picture: the land under them may have changed. */
-        follow() { if (at) for (const mesh of meshes) mesh.position.z = relief.at(...at); },
-        clear() { at = null; for (const mesh of meshes) mesh.visible = false; }
+        /** Before each picture: the land under them may have changed, and only the slices in view are drawn. */
+        look(planes) {
+            if (!at) return;
+            const z = relief.at(...at);
+            for (let i = 0; i < SLICES; i++) {
+                const seen = boxes[i].some((corners) => mayBeSeen(corners, planes, ...at, z));
+                for (const meshes of kinds) { meshes[i].position.z = z; meshes[i].visible = seen && countOf(meshes[i]) > 0; }
+            }
+        },
+        clear() { at = null; for (const mesh of kinds.flat()) mesh.visible = false; }
     };
 }

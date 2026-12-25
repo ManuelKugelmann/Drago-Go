@@ -48,15 +48,17 @@ export function countryAround(height, x, y, land, crown = () => 0) {
     return { points, on };
 }
 
-/** The corners of its triangles, the farthest first, so that what is near covers what is behind it. */
-export function countryCorners() {
-    const corners = new Uint16Array((RINGS.length - 1) * WAYS * 6);
+/** So many corners its triangles have between one direction and the next. */
+export const CORNERS_A_WAY = (RINGS.length - 1) * 6;
+/** The corners of its triangles, the farthest first, so that what is near covers what is behind it. first, many: only those from one direction on, corners: where they are written. */
+export function countryCorners(first = 0, many = WAYS, corners = new Uint16Array(CORNERS_A_WAY * many)) {
     let i = 0;
     for (let ring = 0; ring < RINGS.length - 1; ring++) {
-        for (let way = 0; way < WAYS; way++) {
-            const next = (way + 1) % WAYS, out = ring * WAYS, into = out + WAYS;
-            corners.set([out + way, into + way, into + next, out + way, into + next, out + next], i);
-            i += 6;
+        const out = ring * WAYS, into = out + WAYS;
+        for (let step = 0; step < many; step++) {
+            const way = (first + step) % WAYS, next = (way + 1) % WAYS;
+            corners[i++] = out + way; corners[i++] = into + way; corners[i++] = into + next;
+            corners[i++] = out + way; corners[i++] = into + next; corners[i++] = out + next;
         }
     }
     return corners;

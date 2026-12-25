@@ -3,7 +3,7 @@ import { hash } from '../spawn.js';
 import { treeSpots } from '../trees.js';
 import { CELLS } from './sheet-cells.js';
 
-/** Whole up to the first distance from the child, gone at the second; planted anew when the child has walked this far. */
+/** Whole up to the first distance from the child, gone at the second (nearer where only a part of them is drawn); planted anew when the child has walked this far. */
 export const BLADES_M = [66, 92], BLADES_AGAIN_M = 18;
 const SPACING_M = 2.9;
 /** How much of the ground has tufts: on a meadow, in a wood, on a field, and anywhere else that is not built on – gardens, squares with grass. They stand together, hardly one alone. */
@@ -34,7 +34,7 @@ const flowerAt = (spot, meadow) => { const patch = patchOf(spot); return patch %
 
 /**
  * under(lat, lon) -> what lies there, the topmost first, or null. trees: [x, y, height, cell] of the trees that are planted.
- * -> { tufts: x, y, size, flowers + a number of its own below 1; leaves: x, y, height of the tree, a number of its own }
+ * -> { tufts: x, y, size, flowers + a number of its own below 1, the nearest first; leaves: x, y, height of the tree, a number of its own }
  */
 export function bladesAround(center, frame, under, trees) {
     const here = frame.toXY(center.lat, center.lon), tufts = [], reach = BLADES_M[1] + BLADES_AGAIN_M;
@@ -45,16 +45,17 @@ export function bladesAround(center, frame, under, trees) {
         const thick = thickness(spot) - (1 - SHARE[is('wood') ? 'wood' : meadow ? 'meadow' : is('farmland') ? 'field' : 'other']);
         if (spot.roll >= (thick > 0 ? 0.55 + 2 * thick : ALONE)) continue;
         const own = (placeNumber(spot) >>> 7) % 1000;
-        tufts.push(...frame.toXY(spot.lat, spot.lon), 0.7 + own / 2200 + Math.min(0.5, Math.max(0, thick) * 1.6), flowerAt(spot, meadow) + own / 1001);
+        tufts.push([...frame.toXY(spot.lat, spot.lon), 0.7 + own / 2200 + Math.min(0.5, Math.max(0, thick) * 1.6), flowerAt(spot, meadow) + own / 1001]);
     }
     const near = trees.map((tree) => [Math.hypot(tree[0] - here[0], tree[1] - here[1]), tree]).filter(([away]) => away < reach).sort((a, b) => a[0] - b[0]);
     for (const [, [x, y]] of near) {
         const pick = hash(Math.round(x * 10), Math.round(y * 10), 97);
         for (let i = 0; i < AT_FOOT; i++) {
             const own = ((pick >>> (i * 5)) & 31) / 32, turn = ((i + own) / AT_FOOT) * 2 * Math.PI, off = FOOT_M[0] + (FOOT_M[1] - FOOT_M[0]) * own;
-            tufts.push(x + Math.cos(turn) * off, y + Math.sin(turn) * off, 0.95 + own * 0.35, own * 0.99);
+            tufts.push([x + Math.cos(turn) * off, y + Math.sin(turn) * off, 0.95 + own * 0.35, own * 0.99]);
         }
     }
     const leaves = near.filter(([, tree]) => !EVERGREEN.has(tree[3])).slice(0, LEAFY).flatMap(([, [x, y, tall]]) => [x, y, tall, (hash(Math.round(x * 10), Math.round(y * 10), 101) % 1000) / 1000]);
-    return { tufts: Float32Array.from(tufts), leaves: Float32Array.from(leaves) };
+    const away = ([x, y]) => Math.hypot(x - here[0], y - here[1]);
+    return { tufts: Float32Array.from(tufts.sort((a, b) => away(a) - away(b)).flat()), leaves: Float32Array.from(leaves) };
 }
