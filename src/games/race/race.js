@@ -44,6 +44,8 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     $('.race-bar').prepend(way.node);
     say('Gleich geht es los!');
 
+    let seen = null; // called with the first picture of the flight
+    const there = new Promise((go) => { seen = go; });
     let hovering = 0; // until when, ms
     let scene = null, shown = '', standing = 0, slow = 0, frames = 0, warm = 0;
     const box = { wide: 0, left: -1, top: -1 }; // the question's box as it stands
@@ -152,6 +154,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         canvas.focus({ preventScroll: true });
         say(`Flieg durchs richtige Tor! Mit ${needed} von ${gates.length} seid ihr Erster.`);
         teach.point(null, 'Leg den Finger links, in die Mitte oder rechts: Flieg durch das richtige Tor!');
-        requestAnimationFrame(frame);
+        requestAnimationFrame((ms) => { frame(ms); seen(); });
     });
+    return there;
 }

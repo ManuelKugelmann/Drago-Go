@@ -9,7 +9,10 @@ import * as flat from './scene.js';
 /** The same as in scene.js. refit(): called when the level is shown in another way from now on and has to be fitted and drawn again. */
 export function createScene(refit, ...args) {
     const scene = flat.createScene(...args);
-    Object.assign(scene, { refit, pace: createPace(), deep: createDeep(scene, { lost() { scene.deep = null; restWalker(scene); refit(); }, ready: refit }) });
+    let shown = null;
+    scene.shown = new Promise((done) => { shown = done; }); // through when the level itself is in the picture, and not only its sky
+    Object.assign(scene, { refit, pace: createPace(), deep: createDeep(scene, { lost() { scene.deep = null; restWalker(scene); refit(); shown(); }, ready: refit, inSight: shown }) });
+    if (!scene.deep) shown(); // flat: with its first drawing
     return scene;
 }
 

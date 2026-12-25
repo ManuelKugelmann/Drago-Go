@@ -16,6 +16,9 @@ export function picture(name, ready) {
     return null;
 }
 
+/** Whether every picture that was asked for has come, or will not come. */
+export const allThere = () => [...pictures.values()].every((image) => image.complete);
+
 /** Lays a painted ground over what the current path has just been filled with: the colours stay, its strokes come. size: px one piece covers. light: 'overlay' for stronger strokes. */
 export function grain(ctx, name, size, ready, light = 'soft-light') {
     const image = picture(name, ready);

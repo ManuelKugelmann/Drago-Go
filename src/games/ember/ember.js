@@ -269,7 +269,8 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
     // What takes long is made one after the other, so that the page never stands still for all of it.
     const making = [() => { painter = openPainter(); }, () => { if (layout) hangValley(); }];
     const pacer = createPacer(MAX_FRAME);
-    let fed = -1;
+    let fed = -1, seen = null; // seen: called with the first picture of the valley
+    const there = new Promise((done) => { seen = done; });
     function frame(ms) {
         if (!root.isConnected) { // the game was closed
             sizes.disconnect();
@@ -298,6 +299,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         if (mine) showPower();
         strew(scene, round, layout, dt);
         painter.draw(scene, round.flow);
+        if (valley) seen();
         if (round.done) {
             ending -= dt;
             if (ending <= 0) {
@@ -322,4 +324,5 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         teach.point(null, EMBER_TEXT.steer);
     }
     requestAnimationFrame(frame);
+    return there;
 }

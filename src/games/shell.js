@@ -1,7 +1,8 @@
 // The frame around every mini-game: the dragon, what it says, the way out and the end of a round.
 // A game screen exports start(stage, { friend, grade, random, say, glad, finish, memory }):
 //   it draws itself into `stage`, tells the child things with say(text) and ends the round with
-//   finish(won, text?). It keeps nothing outside `stage`; the shell empties it. What must survive "Nochmal"
+//   finish(won, text?). A game whose place takes a moment to be painted returns a promise that is through with its first real
+//   picture: until then, and until the painting behind the game is there, the screen before stays to be seen (kit/appear.js). It keeps nothing outside `stage`; the shell empties it. What must survive "Nochmal"
 //   (a choice the child made) goes into `memory`, an object that lives as long as the game stays open.
 // The first time a child plays a game it gets `teach` that works: teach.point(element, line) puts a pulsing
 //   ring on the thing to tap or drag (null takes it away) and shows one line; teach.done() at the first right
@@ -16,6 +17,7 @@
 // Every game is shown larger as a whole on a larger window (zoom.js): it asks for sizes with `@container game (…)`, --vw and --vh (shell.css).
 import { hangAmbient } from '../ambient/hang.js';
 import { setArt } from '../art.js';
+import { appear, drawn, pictures } from '../kit/appear.js';
 import { asSignpost } from '../signpost.js';
 import './shell.css';
 import { mountDragon } from '../dragons/canvas.js';
@@ -182,7 +184,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
             $('.game-stage').replaceChildren();
             say('');
             inScene = null;
-            screen.start($('.game-stage'), { friend, grade, random: Math.random, say, glad, nod, watch, finish, memory, teach, speaker: (live) => { inScene = live; } });
+            return screen.start($('.game-stage'), { friend, grade, random: Math.random, say, glad, nod, watch, finish, memory, teach, speaker: (live) => { inScene = live; } });
         }
 
         // Asking hides the game, so nothing is played meanwhile; "Weiterspielen" shows it again as it was.
@@ -210,6 +212,6 @@ export function openShell(game, screen, { friend, grade, seen = true, learned })
         $('.game-go').addEventListener('click', () => close(false));
         $('.game-again').addEventListener('click', round);
         document.body.append(frame);
-        round();
+        appear(frame, Promise.all([pictures(game.art ? [game.art] : []), round()]).then(drawn));
     });
 }
