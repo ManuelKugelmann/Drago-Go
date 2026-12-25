@@ -6,7 +6,7 @@
 // ground, way: painted textures (public/art/<name>.webp) with the colour drawn when a picture is missing, and
 // `wash`, a veil of colour over the texture. edge: [dark rim, light rim] of the way. flow: the way is a river.
 // blade: dark and light of the grass at its rim. dots: small things on the ground (colours of flowers or pebbles). bands: how strongly the ground is striped.
-// plants, far: what stands beside the way: [picture, width in metres, how often]; row: what stands in rows; strip: the low things on the two strips between the lanes.
+// plants, far: what stands beside the way: [picture, width in metres, how often, look ('autumn': its leaves turned; 'sunk': its foot is under water)]; row: what stands in rows; strip: the low things on the two strips between the lanes.
 const SPRITES = 'sprites/', ADVENTURE = 'adventure/';
 const flowers = [`${SPRITES}flowers`, 1.9, 3], bush = [`${SPRITES}bush`, 2.4, 2], rock = [`${SPRITES}rock`, 2, 1], berries = [`${SPRITES}berry-bush`, 2.3, 1], grass = [`${SPRITES}grass`, 1.6, 2], fence = `${SPRITES}fence`;
 const tuft = ['encounter/grass', 0.9, 1], blooms = ['encounter/flowers', 0.9, 1]; // the quieter paintings of the meeting places
@@ -50,7 +50,7 @@ export const RACE_LANDS = {
         ridges: [['hills', '#a5d2da'], ['hills', '#86c4b0'], ['woods', '#6fb58a']],
         ground: { art: `${ADVENTURE}ground-forest-floor`, color: '#a5d488', wash: 'rgb(92 132 52 / 0.4)' }, way: { art: `${ADVENTURE}ground-island-water`, color: '#5bb3dc', wash: 'rgb(48 128 176 / 0.34)' },
         edge: ['#d9c48e', '#f3e6bd'], blade: ['#5a9f52', '#a9dc7c'], dots: ['#ffffff', '#ffd34f', '#f59ac0'], bands: 0.06,
-        plants: [[`${SPRITES}reeds`, 2.4, 4], flowers, bush, rock, grass], far: [[`${SPRITES}tree-poplar`, 7.5, 3], [`${SPRITES}tree-linden`, 7.5, 2], bush, [`${SPRITES}tree-blossom`, 6.5, 1]], row: [`${SPRITES}reeds`, 2], strip: [['encounter/lily-pad', 0.9, 3], ['encounter/lily-pad', 0.6, 2], ['encounter/lily-flower', 0.55, 2]],
+        plants: [[`${SPRITES}reeds`, 2.4, 4], flowers, bush, rock, grass], far: [[`${SPRITES}tree-poplar`, 7.5, 3], [`${SPRITES}tree-linden`, 7.5, 2], bush, [`${SPRITES}tree-blossom`, 6.5, 1]], row: [`${SPRITES}reeds`, 2], strip: [['encounter/lily-pad', 0.9, 3], ['encounter/lily-pad', 0.6, 2], ['encounter/lily-flower', 0.55, 2, 'sunk']],
     },
     fire: {
         painting: { art: 'deep/fire-wide-behind', horizon: 0.5 },
