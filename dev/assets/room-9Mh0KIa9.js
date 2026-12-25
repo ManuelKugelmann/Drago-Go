@@ -1,0 +1,1 @@
+var e=[4,3,2];function t(t,n,r,i=t){let a=Math.min(n-8,372),o=(e,t,n)=>Math.floor((e-n*(t-1))/t),s=e=>Math.max(1,Math.min(o(a,t,e),o(r,i,e))),c=e.find(e=>s(e)>=48)??e.at(-1),l=s(c);return{stone:l,gap:c,board:Math.floor(l*t+c*(t-1))}}export{t};
