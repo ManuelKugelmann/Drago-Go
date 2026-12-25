@@ -5,6 +5,7 @@
 // drawn cell by cell.
 import './path.css';
 import { fitWords } from '../../fit-words.js';
+import { lights } from '../../kit/lights.js';
 import { again, arrive, count as countTo, fly, land, right } from '../../motion.js';
 import { pause } from '../../pause.js';
 import { BOARDS, GOAL_LINE, TRIES, drawnOut, isRight, isWon, lostLine, newRound, step, stepKind, takenBack, totalOf, triesLine, whyWrong } from './rules.js';
@@ -13,8 +14,6 @@ const PAUSE = 1500; // ms to look at a checked way
 const BACK = 110; // ms a cell when a wrong way rolls back
 const DRAWN = 280; // ms a cell when a right way is shown
 const SHOWN = 5000; // ms to look at the way shown; a tap goes on earlier
-
-const PAW = '<svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="13.5" rx="5.2" ry="4.5"/><circle cx="3.6" cy="8.4" r="2"/><circle cx="7.8" cy="4.6" r="2.1"/><circle cx="12.2" cy="4.6" r="2.1"/><circle cx="16.4" cy="8.4" r="2"/></svg>';
 
 export function start(stage, { friend, grade, random, say, glad, watch, finish, teach }) {
     const round = newRound({ grade, random });
@@ -25,17 +24,17 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
     const screen = document.createElement('div');
     screen.className = 'path';
     screen.innerHTML = `
-        <div class="path-dots" aria-hidden="true"></div>
-        <p class="path-ask"></p>
-        <p class="path-now"><span class="path-count"><b></b><i></i></span><span class="path-sum"><span>Jetzt: <b></b></span><span>·</span><span>Du brauchst: <i></i></span></span></p>
+        <span class="path-dots" role="img"></span>
+        <div class="path-goal sheet">
+            <p class="path-ask"></p>
+            <p class="path-now"><span class="path-count"><b></b><i></i></span><span class="path-sum"><span>Jetzt: <b></b></span><span>·</span><span>Du brauchst: <i></i></span></span></p>
+        </div>
         <div class="path-board"><svg class="path-line" aria-hidden="true"><polyline fill="none"/></svg></div>
-        <p class="path-why" aria-live="polite"></p>
-        <div class="path-foot">
-            <span class="path-tries" role="img">${PAW.repeat(TRIES)}</span>
-            <button type="button" class="secondary path-again">Von vorn</button>
-        </div>`;
+        <p class="path-why sheet" aria-live="polite"></p>
+        <button type="button" class="secondary path-again act">Von vorn</button>`;
     const $ = (selector) => screen.querySelector(selector);
-    const dots = Array.from({ length: BOARDS }, () => $('.path-dots').appendChild(document.createElement('span')));
+    const tried = lights(BOARDS * TRIES, TRIES); // a string for every board, a lamp for every try
+    $('.path-dots').append(tried.node);
     const grid = $('.path-board'), line = $('.path-line'), why = $('.path-why');
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     let cells = [];
@@ -58,12 +57,13 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
         countTo(now.querySelector('b'), sums ? totalOf(board, way) : way.length, { ms: 300 });
     }
 
-    function drawTries() {
-        [...$('.path-tries').children].forEach((paw, index) => paw.classList.toggle('used', index >= TRIES - tries));
-        $('.path-tries').setAttribute('aria-label', triesLine(TRIES - tries));
-    }
-
     const count = () => `Weg ${current + 1} von ${BOARDS}`;
+
+    // the ring is on the lamp of the try that is on now; what the lamps show is said in words as well
+    function drawTries() {
+        tried.now(tries < TRIES ? current * TRIES + tries : -1);
+        $('.path-dots').setAttribute('aria-label', `${count()}. ${triesLine(TRIES - tries)}`);
+    }
 
     function show() {
         const board = round[current];
@@ -89,8 +89,8 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
         $('.path-ask').textContent = board.prompt;
         const first = current === 0;
         say(first ? `${count()}. ${GOAL_LINE}` : count());
-        // the first time the teaching line covers the other one, so the goal stands here as well
-        tell(first ? `Bei den Seerosen wird dein Weg geprüft.${teach.active ? ` ${GOAL_LINE}` : ''}` : '');
+        // the first time the teaching line covers the other one and names the water lilies itself: the goal stands here instead
+        tell(!first ? '' : teach.active ? GOAL_LINE : 'Bei den Seerosen wird dein Weg geprüft.');
         teach.point(cells[board.start], 'Zieh mit dem Finger von Stein zu Stein, bis zum Stein mit den Seerosen.');
         draw();
         drawTries();
@@ -136,16 +136,18 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
         drawing = false;
         if (isRight(board, way)) {
             found += 1;
-            dots[current].className = 'right';
+            for (let lamp = tries; lamp < TRIES; lamp += 1) tried.set(current * TRIES + lamp, 'lit'); // found: the rest of the string shines
+            tried.now(-1);
             screen.classList.add('right');
             teach.done();
             // the stones of the way hop one after the other, the last one throws sparks and a star to the row of ways
             way.forEach((cell, index) => (index < way.length - 1 ? land : right)(cells[cell], { delay: Math.min(index * 60, 420) }));
-            fly(cells[way.at(-1)], dots[current], { delay: Math.min(way.length * 60, 420) + 150 });
+            fly(cells[way.at(-1)], tried.lamp(current * TRIES + tries), { delay: Math.min(way.length * 60, 420) + 150 });
             glad();
             say('Richtig! Der Weg passt.');
             return after(PAUSE, next);
         }
+        tried.set(current * TRIES + tries, 'low');
         tries += 1;
         drawTries();
         const { line: reason, cell } = whyWrong(board, way);
@@ -155,7 +157,6 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
         missed = true;
         screen.classList.add('wrong');
         const last = tries >= TRIES;
-        if (last) dots[current].className = 'wrong';
         say(last ? 'Fast! Gleich siehst du einen Weg.' : 'Fast! Probier einen anderen Weg!');
         after(PAUSE, () => play(takenBack(way), BACK, last ? showSolution : unlock));
     }
