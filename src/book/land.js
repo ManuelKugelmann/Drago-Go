@@ -2,7 +2,7 @@
 import { BOOK_PLACES } from '../data/bookLands.js';
 
 const EDGE = 10, TAG = 26, LANE = 8; // px: free edge, height of a name under its dragon, room between two things
-const SIGN = { width: 232, height: 54 }, WAY_OUT = { width: 52, height: 60 }; // the sign with the name hangs from the upper edge; the signpost that leads back, at the top right
+const SIGN = { width: 300, height: 54 }, WAY_OUT = { width: 52, height: 60 }; // the sign with the name hangs from the upper edge; the signpost that leads back, at the top right
 export const STONE = 48; // the things that lead to the other lands
 const LARGEST = 300; // px, a dragon: its painting has no more to show
 
