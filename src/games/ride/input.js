@@ -1,25 +1,33 @@
-// One finger anywhere on the picture: tap or hold = jump, swipe up/down = pick a route at a fork,
-// swipe right/left = faster/slower. Keys for the desk: Space and the arrows.
+// One finger anywhere on the picture: a tap jumps and, in the air, beats the wings; holding jumps higher and glides;
+// swipe up/down = pick a route at a fork, swipe right/left = faster/slower. Keys for the desk: Space (as the finger) and the arrows.
 import { press, tap, release, chooseLane, thrust } from './sim.js';
 
 const SWIPE = 18; // px a finger must travel to count as a swipe
+const KEY = 'space';
 const TAP_MS = 100, DRIFT_MS = 220; // a touch stays undecided this long, so a swipe does not also jump
 
 /** -> poll(): call it every frame. */
 export function attachInput(canvas, run) {
-    const touches = new Map();
-    let keyHeld = false;
+    const touches = new Map(); // by the pointer's id; the space bar is one more finger that never moves
 
     const jump = () => press(run);
     const syncHold = () => {
-        if (keyHeld || [...touches.values()].some((touch) => touch.state === 'jump')) return;
+        if ([...touches.values()].some((touch) => touch.state === 'jump')) return;
         release(run);
+    };
+    const down = (id, x, y) => touches.set(id, { x, y, cx: x, cy: y, at: performance.now(), state: 'pending', swiped: false });
+    const up = (id) => {
+        const touch = touches.get(id);
+        if (!touch) return;
+        touches.delete(id);
+        if (touch.state === 'pending') tap(run); // short tap: jump, or one beat of the wings, on release
+        syncHold();
     };
 
     canvas.addEventListener('pointerdown', (event) => {
         event.preventDefault();
         canvas.setPointerCapture?.(event.pointerId);
-        touches.set(event.pointerId, { x: event.clientX, y: event.clientY, cx: event.clientX, cy: event.clientY, at: performance.now(), state: 'pending', swiped: false });
+        down(event.pointerId, event.clientX, event.clientY);
     });
     canvas.addEventListener('pointermove', (event) => {
         const touch = touches.get(event.pointerId);
@@ -33,26 +41,18 @@ export function attachInput(canvas, run) {
         else thrust(run, dx > 0 ? 1 : -1);
         if (touch.state === 'pending') touch.state = 'swipe';
     });
-    const lift = (event) => {
-        const touch = touches.get(event.pointerId);
-        if (!touch) return;
-        touches.delete(event.pointerId);
-        if (touch.state === 'pending') tap(run); // short tap: jump on release
-        syncHold();
-    };
+    const lift = (event) => up(event.pointerId);
     canvas.addEventListener('pointerup', lift);
     canvas.addEventListener('pointercancel', lift);
 
     canvas.addEventListener('keydown', (event) => {
-        const action = { Space: () => { if (!event.repeat) { keyHeld = true; jump(); } }, ArrowUp: () => chooseLane(run, 1), ArrowDown: () => chooseLane(run, 0), ArrowRight: () => thrust(run, 1), ArrowLeft: () => thrust(run, -1) }[event.code];
+        const action = { Space: () => { if (!event.repeat) down(KEY, 0, 0); }, ArrowUp: () => chooseLane(run, 1), ArrowDown: () => chooseLane(run, 0), ArrowRight: () => thrust(run, 1), ArrowLeft: () => thrust(run, -1) }[event.code];
         if (!action) return;
         event.preventDefault();
         action();
     });
     canvas.addEventListener('keyup', (event) => {
-        if (event.code !== 'Space') return;
-        keyHeld = false;
-        syncHold();
+        if (event.code === 'Space') up(KEY);
     });
 
     return function poll() {

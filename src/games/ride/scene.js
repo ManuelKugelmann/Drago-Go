@@ -1,4 +1,4 @@
-// Paints the ride: sky, far ridges, the two routes with what stands on them, and the dragon on its board.
+// Paints the ride: sky, far ridges, the two routes with what stands on them, and the dragon that slides and flies.
 import { boxOf, sharpnessOf } from '../zoom.js';
 import { drawRider } from './rider.js';
 import { MARKS, RINGS } from './themes.js';
@@ -6,9 +6,10 @@ import { rimAt, heightAt, splitAt, inChasm, BUBBLE } from './track.js';
 
 const TAU = Math.PI * 2;
 const VIEW_WIDTH = 560, VIEW_HEIGHT = 400; // world units that are always in view
-const RIDER_AT = 0.13; // the rider stays this far from the left edge, to see far ahead
+const RIDER_AT = 0.17; // the dragon's chest stays this far from the left edge: its tail is in the picture, and it sees far ahead
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const INK = '#1b2b3a';
+const LANDING_FLECKS = 9; // thrown up at once when the belly touches down
 
 // Every number is written in one font, made larger or smaller by the canvas: a font the canvas is given anew has
 // to be read anew, and that cost more than all the rest of a number.
@@ -24,9 +25,16 @@ function write(ctx, text, x, y, px) {
 
 const hash = (i) => { const t = Math.sin(i * 127.1 + 311.7) * 43758.5453; return t - Math.floor(t); };
 
-/** painting: the promise of createPainter (painted.js). */
-export function createScene(theme, riderImage, painting) {
-    const scene = { theme, riderImage, painter: null, cam: { x: 0, y: null }, spray: [], wings: 0, width: 0, height: 0, ratio: 1, scale: 1, vw: 0, vh: 0, top: 0 };
+/** How many px of the screen's own one unit of the ride will take in the box of 
+ode: for pictures made ready before the ride. */
+export function pixelsPerUnit(node, most = 2) {
+    const box = boxOf(node);
+    return Math.min((box.width || 320) / VIEW_WIDTH, (box.height || 400) / VIEW_HEIGHT) * sharpnessOf(node, most);
+}
+
+/** slider: the dragon (src/dragons/slider.js). painting: the promise of createPainter (painted.js). */
+export function createScene(theme, slider, painting) {
+    const scene = { theme, slider, painter: null, cam: { x: 0, y: null }, spray: [], landed: true, slide: 1, wing: 0, turn: null, late: 0, width: 0, height: 0, ratio: 1, scale: 1, vw: 0, vh: 0, top: 0 };
     painting.then((painter) => { if (scene.width) painter?.fit(scene); scene.painter = painter; }, console.warn); // drawn until then
     return scene;
 }
@@ -241,10 +249,13 @@ function things(ctx, scene, run, lane) {
     }
 }
 
+// What the belly throws up: snow, sand or grass, in the colour of the ground's edge. A landing throws up more at once.
 function spray(ctx, scene, run, dt) {
     const p = run.rider, list = scene.spray;
-    if (p.ground && !run.done && list.length < 80 && p.s > 90) list.push({ x: p.x - 32, y: p.y - 1, vx: -p.s * 0.15 - hash(run.t * 977) * 40, vy: -30 - hash(run.t * 613) * 70, t: 0.5 });
-    ctx.fillStyle = 'rgb(255 255 255 / 0.85)';
+    const fleck = (i) => list.push({ x: p.x - 18 - hash(run.t * 131 + i) * 30, y: p.y - 1, vx: -p.s * 0.15 - hash(run.t * 977 + i) * 40, vy: -30 - hash(run.t * 613 + i) * 70, t: 0.5 });
+    if (p.ground && !run.done && list.length < 80 && p.s > 90) for (let i = 0; i < (scene.landed ? 1 : LANDING_FLECKS); i++) fleck(i);
+    scene.landed = p.ground;
+    ctx.fillStyle = scene.theme.look.cap[0];
     for (let i = list.length - 1; i >= 0; i--) {
         const q = list[i];
         q.t -= dt;

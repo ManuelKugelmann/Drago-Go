@@ -1,15 +1,16 @@
-// "Reihen-Rutsch" screen: pick a times-table row, then surf down the hill with your dragon and
-// collect only the numbers of that row. Rules in rules.js, the ride in sim.js, the picture in scene.js.
+// "Reihen-Rutsch" screen: pick a times-table row, then your dragon slides down the hill on its belly, jumps and flies, and
+// you collect only the numbers of that row. Rules in rules.js, the ride in sim.js, the picture in scene.js.
 import './ride.css';
 import { ROWS, NEEDED, defaultRow, isWon, advice } from './rules.js';
 import { atFork } from './track.js';
 import { createRun, advance } from './sim.js';
 import { createPainter } from './painted.js';
-import { createScene, resizeScene, drawScene } from './scene.js';
+import { createScene, resizeScene, drawScene, pixelsPerUnit } from './scene.js';
+import { TALL } from './rider.js';
 import { boxOf } from '../zoom.js';
 import { attachInput } from './input.js';
 import { themeFor } from './themes.js';
-import { dragonImage } from '../../dragons/canvas.js';
+import { createSlider } from '../../dragons/slider.js';
 import { kitMark } from '../../kit/kit.js';
 import { lights } from '../../kit/lights.js';
 import { RATIOS, createPacer } from '../pace.js';
@@ -26,7 +27,9 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
     root.className = 'ride';
     stage.append(root);
     // made ready while the child picks a row: unpacking pictures would stop the first moment of the ride
-    const theme = themeFor(friend.category), painting = createPainter(theme), rider = dragonImage(friend, 96, { growth: friend.growth });
+    const theme = themeFor(friend.category), painting = createPainter(theme), slider = createSlider(friend, TALL, { ratio: pixelsPerUnit(stage.closest('.game') ?? stage) });
+    const warm = () => { if (root.isConnected && slider.next()) requestAnimationFrame(warm); }; // one of its pictures a frame, so nothing stops
+    requestAnimationFrame(warm);
     let row = memory.row ?? defaultRow(grade, random); // "Nochmal" keeps the row the child chose
 
     function menu() {
@@ -37,7 +40,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
                     <p class="ride-picked sheet"><b class="ride-row"></b><small class="ride-example"></small></p>
                     <button type="button" class="secondary" data-step="1" aria-label="Größere Reihe">+</button>
                 </div>
-                <p class="ride-how sheet" ${teach.active ? 'hidden' : ''}><strong>Tippen:</strong> springen. <strong>Gedrückt halten:</strong> höher, dann gleiten. <strong>Nochmal tippen:</strong> Salto.</p>
+                <p class="ride-how sheet" ${teach.active ? 'hidden' : ''}><strong>Tippen:</strong> springen, in der Luft flattern. <strong>Halten:</strong> gleiten. Rutschen gibt den Flügeln Kraft.</p>
                 <button type="button" class="ride-go act">Los!</button>
             </div>`;
         const show = () => {
@@ -76,7 +79,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         root.querySelector('.ride-goal').append(goal.node);
         root.querySelector('.ride-hud').append(way.node);
         const run = createRun({ row, grade, random });
-        const scene = createScene(theme, rider, painting);
+        const scene = createScene(theme, slider, painting);
         const poll = attachInput(canvas, run);
         const pacer = createPacer(MAX_FRAME), pace = createDevicePace('ride'); // a phone that cannot keep up gets fewer pixels
         const fit = () => resizeScene(scene, canvas, RATIOS[pace.level], boxOf(root.querySelector('.ride-frame')).top - boxOf(canvas).top);

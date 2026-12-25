@@ -1,17 +1,21 @@
-// The ride itself: the rider's physics, jumps, routes, and what happens when it meets something.
+// The ride itself: the dragon slides on its belly, jumps and flies; routes, and what happens when it meets something.
 // Pure: no DOM, time comes in as seconds, chance from the injected `random`.
 import { groundAt, slopeAt, laneOffset, inChasm, rimAt, splitAt, atFork, createTrack, extendTrack, CHASM_DEPTH, BUBBLE } from './track.js';
-import { GLIDE, canGlide, glide } from './glide.js';
-import { paceFor, explain, starPoints, COIN_POINTS, FLIP_POINTS, CHECKPOINT_POINTS } from './rules.js';
+import { WINGS, canGlide, glide, beat, rest, cheer } from './wings.js';
+import { paceFor, explain, starPoints, COIN_POINTS, CHECKPOINT_POINTS } from './rules.js';
 
 const TAU = Math.PI * 2;
 const STEP = 1 / 120;
 const SECONDS = 75; // about how long a round lasts
 const GRAVITY = 900;
-const BOARD = { drag: 0.0011, min: 150, max: 390, jump: 360, spin: 10 };
+const BELLY = { drag: 0.0011, min: 150, max: 390, jump: 360 };
 const BOOST_SECONDS = 2.5, SLOW_SECONDS = 2;
 const JUMP_TAP = 0.82, SUSTAIN_SECONDS = 0.28, SUSTAIN_LIFT = 0.75; // short tap = low hop, long press = higher
-const AIR_TAP_LIFT = 200, AIR_TAPS = 2;
+// s the dragon slides after a flight of at least FLIGHT s before it can push off again: a tap in that time jumps at its end.
+// Not before a gap: there it always may jump.
+const SETTLE = 0.25, FLIGHT = 0.25, GAP_NEAR = 110;
+const TIP = -0.44; // thrown by a rock the dragon tips its nose up and lands on its belly again
+const NOSE = { up: -0.55, down: 0.6, turn: 5 }; // in the air the nose follows the way of the flight, within these angles
 const GOOD_REACH = BUBBLE + 8, BAD_REACH = BUBBLE - 6; // generous both ways: easy to catch a right number, easy to miss a wrong one
 // A swipe right pushes, a swipe left brakes; both fade out on their own.
 const THRUST = { seconds: 2.6, fastMax: 0.2, fastPush: 140, fastMin: 0.15, slowMax: 0.35, slowPush: 210, slowMin: 0.3 };
@@ -20,21 +24,22 @@ const angle = (a) => { a %= TAU; if (a > Math.PI) a -= TAU; if (a < -Math.PI) a 
 
 export function createRun({ row, grade, random }) {
     const pace = paceFor(grade);
-    const length = Math.round(SECONDS * BOARD.max * pace * 0.85);
+    const length = Math.round(SECONDS * BELLY.max * pace * 0.85);
     // a slower ride is shorter; numbers move a little closer so it still has enough of them
     const track = createTrack({ row, random, length, spacing: (1 + pace) / 2 });
     extendTrack(track, 0);
     return {
         row, pace, length, track, t: 0, rest: 0, points: 0, streak: 0, good: 0, bad: 0, coins: 0,
-        boost: 0, slow: 0, shake: 0, hold: false, buffer: 0, done: false,
+        boost: 0, slow: 0, shake: 0, hold: false, buffer: 0, flap: 0, toldTired: false, done: false,
         notes: [], // { text, tone: 'good' | 'bad' } for the screen to show; it empties the list
-        rider: { x: 0, y: groundAt(0), s: 220 * pace, vx: 0, vy: 0, ground: true, rot: 0, spun: 0, airTime: 0, lane: 0, d: 0, thrust: 0, stun: 0, hop: 0, flipLeft: 0, airTaps: 0, jumpTime: 9, tumble: false, glide: GLIDE.seconds, gliding: false },
+        // strength: of the wings, 0..1 (wings.js). beat: seconds since the last beat. tired: a beat was asked for and there was no strength
+        rider: { x: 0, y: groundAt(0), s: 220 * pace, vx: 0, vy: 0, ground: true, rot: 0, airTime: 0, lane: 0, d: 0, thrust: 0, stun: 0, hop: 0, jumpTime: 9, settle: 0, tumble: false, strength: 1, beat: 9, tired: 0, gliding: false },
     };
 }
 
-// Input. A press may be held; a tap is a press that is already over.
+// Input. On the ground both jump. In the air a tap (a press that is already over) is a beat of the wings, a press that is held glides.
 export function press(run) { run.hold = true; run.buffer = 0.14; }
-export function tap(run) { run.buffer = 0.14; }
+export function tap(run) { run.buffer = 0.14; run.flap = 0.14; }
 export function release(run) { run.hold = false; }
 /** Picks the back (1) or front (0) route; only counts at a fork. */
 export function chooseLane(run, lane) {
@@ -49,7 +54,7 @@ export function thrust(run, direction) { if (!run.done) run.rider.thrust = direc
 const note = (run, text, tone) => run.notes.push({ text, tone });
 
 function leaveGround(p) {
-    Object.assign(p, { ground: false, airTime: 0, spun: 0, flipLeft: 0, airTaps: 0, jumpTime: 9, glide: GLIDE.seconds });
+    Object.assign(p, { ground: false, airTime: 0, jumpTime: 9 });
 }
 
 function stumble(run, text) {
@@ -68,6 +73,7 @@ function collect(run, e) {
     }
     run.streak += 1;
     run.good += 1;
+    cheer(p);
     if (e.kind === 'boost') {
         Object.assign(run, { boost: BOOST_SECONDS, slow: 0 });
         return note(run, `${explain(e.n, run.row)} – Schneller!`, 'good');
@@ -82,7 +88,7 @@ function step(run, dt) {
     const lane = () => (p.d > 0.5 ? 1 : 0);
     const ground = (x) => groundAt(x) + laneOffset(track, p.d, x) + (inChasm(track, lane(), x) ? CHASM_DEPTH : 0);
     const slope = (x) => slopeAt(x) + (laneOffset(track, p.d, x + 1) - laneOffset(track, p.d, x - 1)) / 2;
-    const slowest = BOARD.min * run.pace, fastest = BOARD.max * run.pace;
+    const slowest = BELLY.min * run.pace, fastest = BELLY.max * run.pace;
 
     for (const s of track.splits) {
         if (!s.joined && p.x >= s.b) { s.joined = true; if (!s.chain) p.lane = 0; } // plain join: front route again
@@ -105,22 +111,26 @@ function step(run, dt) {
     if (run.slow > 0) { max *= 0.6; run.slow -= dt; }
     if (run.shake > 0) run.shake -= dt;
     if (p.stun > 0) p.stun -= dt;
-    if (run.buffer > 0) run.buffer -= dt;
+    if (p.settle > 0) p.settle -= dt;
+    else if (run.buffer > 0) run.buffer -= dt;
+    if (run.flap > 0) run.flap -= dt;
+    if (p.tired > 0) p.tired -= dt;
 
     if (p.ground) {
         const th = Math.atan(slope(p.x));
-        p.s += (GRAVITY * Math.sin(th) * 0.55 + pushing - BOARD.drag * p.s * p.s) * dt;
+        rest(p, dt, th);
+        p.s += (GRAVITY * Math.sin(th) * 0.55 + pushing - BELLY.drag * p.s * p.s) * dt;
         if (p.s > max) p.s = Math.max(max, p.s - 500 * dt);
         if (p.s < min) p.s = Math.min(min, p.s + 300 * dt);
         p.vx = p.s * Math.cos(th);
         p.vy = p.s * Math.sin(th);
-        if (run.buffer > 0 && p.stun <= 0) {
-            run.buffer = 0;
-            p.vy -= BOARD.jump * JUMP_TAP;
+        const gap = run.buffer > 0 && track.chasms.some((c) => c.a > p.x && c.a - p.x < GAP_NEAR && (c.lane === 2 || c.lane === p.lane));
+        if (run.buffer > 0 && p.stun <= 0 && (p.settle <= 0 || gap)) {
+            run.buffer = run.flap = 0;
+            p.vy -= BELLY.jump * JUMP_TAP;
             leaveGround(p);
             p.jumpTime = 0;
-            // right before a chasm the jump always carries far enough
-            for (const c of track.chasms) if (c.a > p.x && c.a - p.x < 110 && (c.lane === 2 || c.lane === p.lane)) p.vx = Math.max(p.vx, 235);
+            if (gap) p.vx = Math.max(p.vx, 235); // right before a gap the jump always carries far enough
         } else {
             const nx = p.x + p.vx * dt;
             if (slope(nx) * p.vx > p.vy + GRAVITY * dt + 12 || inChasm(track, p.lane, nx)) leaveGround(p); // the ground drops away
@@ -128,46 +138,38 @@ function step(run, dt) {
         }
     }
     if (!p.ground) {
-        const th = Math.atan(slope(p.x));
         if (run.hold && !p.tumble && p.jumpTime < SUSTAIN_SECONDS && p.vy < 0) p.vy -= GRAVITY * SUSTAIN_LIFT * dt;
         p.jumpTime += dt;
-        // tap again in the air: extra lift and one flip
-        if (run.buffer > 0 && !p.tumble && p.airTime > 0.05 && p.airTaps < AIR_TAPS && !(p.vy > 0 && ground(p.x) - p.y < 28)) {
-            run.buffer = 0;
-            p.airTaps += 1;
-            p.jumpTime = 9;
-            p.vy = Math.max(-BOARD.jump, Math.min(p.vy, 60) - AIR_TAP_LIFT);
-            p.flipLeft += TAU;
+        p.beat += dt;
+        // a tap in the air: one beat of the wings, unless the ground is so near that the tap means the next jump
+        if (run.flap > 0 && !p.tumble && p.airTime > 0.05 && !(p.vy > 0 && ground(p.x) - p.y < 28)) {
+            run.buffer = run.flap = 0;
+            if (beat(p, ground(p.x) - p.y)) p.jumpTime = 9;
+            else if (p.strength <= 0) {
+                p.tired = 0.6;
+                if (!run.toldTired) note(run, 'Müde Flügel! Beim Rutschen ruhen sie sich aus.', 'tip'); // said once a ride
+                run.toldTired = true;
+            }
         }
         p.gliding = canGlide(p, run.hold);
-        if (p.tumble) p.rot += 13 * dt;
+        if (p.tumble) p.rot += (TIP - p.rot) * Math.min(1, 10 * dt);
         else if (p.gliding) glide(p, dt, run.pace);
-        else if (p.flipLeft > 0) {
-            const turn = Math.min(BOARD.spin * dt, p.flipLeft);
-            p.rot -= turn; p.spun += turn; p.flipLeft -= turn;
-        } else {
-            const off = angle(th - p.rot), most = 3 * dt;
+        else {
+            const way = Math.max(NOSE.up, Math.min(NOSE.down, Math.atan2(p.vy, Math.max(p.vx, 1)))), off = angle(way - p.rot), most = NOSE.turn * dt;
             p.rot += Math.abs(off) < most ? off : Math.sign(off) * most;
         }
         if (!p.gliding) p.vy += GRAVITY * dt;
+        if (p.strength <= 0 && !p.tumble) p.vy = Math.min(p.vy, WINGS.tired); // tired wings still carry a little: it sinks, it does not drop
         p.x += p.vx * dt; p.y += p.vy * dt; p.airTime += dt;
         if (inChasm(track, lane(), p.x) && p.y > rimAt(track, lane(), p.x) + 45) { // into a chasm: back on the far rim
             for (const c of track.chasms) if (p.x > c.a && p.x < c.b && (c.lane === 2 || c.lane === lane())) p.x = c.b + 14;
-            Object.assign(p, { ground: true, gliding: false, tumble: false, flipLeft: 0, y: ground(p.x), rot: Math.atan(slope(p.x)), s: slowest * 0.35, stun: 0.8 });
-            stumble(run, 'Hoppla! Über die Lücke musst du springen.');
-        } else if (p.y >= ground(p.x)) { // touchdown
+            Object.assign(p, { ground: true, gliding: false, tumble: false, y: ground(p.x), rot: Math.atan(slope(p.x)), s: slowest * 0.35, stun: 0.8 });
+            stumble(run, 'Hoppla! Über die Lücke musst du springen oder fliegen.');
+        } else if (p.y >= ground(p.x)) { // touchdown, always on the belly
             const landing = Math.atan(slope(p.x));
-            const flips = Math.floor((p.spun + 0.9) / TAU);
             const along = p.vx * Math.cos(landing) + p.vy * Math.sin(landing);
-            const crooked = p.airTime > 0.2 && Math.abs(angle(p.rot - landing)) > 1.05;
-            Object.assign(p, { ground: true, gliding: false, y: ground(p.x), rot: landing, s: Math.min(fastest * 1.4, Math.max(along, slowest * 0.5)) });
+            Object.assign(p, { ground: true, gliding: false, settle: p.airTime > FLIGHT ? SETTLE : 0, y: ground(p.x), rot: landing, s: Math.min(fastest * 1.4, Math.max(along, slowest * 0.5)) });
             if (p.tumble) Object.assign(p, { tumble: false, s: slowest * 0.35, stun: 0.4 });
-            else if (crooked) { Object.assign(p, { s: slowest * 0.35, stun: 0.7 }); stumble(run, 'Hoppla, schief gelandet! Dreh den Salto fertig.'); }
-            else if (flips > 0) {
-                run.points += FLIP_POINTS * flips;
-                run.boost = Math.max(run.boost, 1.2 * flips);
-                note(run, `${flips > 1 ? 'Doppelter Salto' : 'Salto'}! ${FLIP_POINTS * flips} Punkte!`, 'good');
-            }
         }
     }
 

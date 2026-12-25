@@ -8,7 +8,6 @@ const RIGHT_PER_WRONG = 3; // and this many right ones for every wrong one
 export const KINDS = ['boost', 'star']; // what a right number gives: a burst of speed, or points
 
 export const COIN_POINTS = 10;
-export const FLIP_POINTS = 100;
 export const CHECKPOINT_POINTS = 25;
 const STAR_POINTS = 50;
 const FIRST_ROWS = [2, 5, 10]; // the rows grade 2 starts with
