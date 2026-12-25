@@ -8,7 +8,7 @@ import { mathsTask } from '../src/tasks/maths.js';
 import { STEP, STRENGTH, createTruss, stepTruss } from '../src/games/builder/truss.js';
 import { blueprint, createSite, isClosed, join, joints, laidPlanks, lay, openings, slotFor, strutFault, strutsLeft, takePlank, takeStrut } from '../src/games/builder/site.js';
 import { WATER, advance, causeOf, createCrossing, isOver, report, stepCrossing, testDrive } from '../src/games/builder/crossing.js';
-import { FALLS, equation, gapText, misfit, roundFor, tripsFor } from '../src/games/builder/rules.js';
+import { FALLS, LONG, equation, gapText, longestSums, misfit, roundFor, tripsFor } from '../src/games/builder/rules.js';
 import { LONGEST, dress, lookFor, numberText } from '../src/games/builder/planks.js';
 import { hintFor } from '../src/games/builder/hint.js';
 import { createView, jointAt, tapOn, tileAt, tileOf, toX, toY } from '../src/games/builder/view.js';
@@ -282,6 +282,22 @@ test('what is said is short enough for two lines above the picture, the sum for 
     const lines = [...LEVELS.map((level) => bridges(3, level.say)), ...Object.values(texts).flatMap((text) => (typeof text === 'string' ? [text] : Object.values(text))), ...said];
     for (const line of lines) assert.ok(line.length <= 62, `${line.length}: ${line}`);
     for (const line of boards) assert.ok(line.length <= 35, `${line.length}: ${line}`);
+});
+
+test('the board of the sum is as wide as the longest sum a bridge can show: no sum of any deck is longer than the one of its size', () => {
+    for (const level of LEVELS) {
+        const sums = longestSums(newSite(level)), [short, long = ''] = sums[0].length > LONG ? ['', sums[0]] : sums;
+        assert.ok(sums.length >= 1 && sums.every((sum) => sum.endsWith(` = ${gapText(newSite(level))}`)), level.id);
+        assert.ok(equation(newSite(level)).length <= short.length, `${level.id}: the empty bridge`);
+        for (const [, ids] of decksOf(level)) {
+            const laid = newSite(level);
+            for (const id of ids) {
+                assert.ok(lay(laid, id, 0), `${level.id}: plank ${id}`);
+                const sum = equation(laid);
+                assert.ok(sum.length <= (sum.length > LONG ? long : short).length, `${level.id}: ${sum}`);
+            }
+        }
+    }
 });
 
 // ---------- rounds ----------

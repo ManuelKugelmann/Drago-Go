@@ -54,6 +54,7 @@ test('the garden fills a phone held sideways, and upright there is sky above it 
     assert.equal(landHeight(640, 360), 360);
     assert.equal(landHeight(360, 800), 576);
     assert.equal(landHeight(0, 0), 0);
+    assert.equal(landHeight(3600, 700), 2 * SCENE.height); // wider than the garden: it still fills the window
 });
 
 test('the signs at the edges point to the nearest place beyond them', () => {
