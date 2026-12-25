@@ -28,6 +28,7 @@ const GROWING = [70, 16];    // metres from the eye over which the boards grow t
 const NEAR_GATE = [6.2, 12]; // metres from the eye over which the boards settle on their arches
 const CLIMB = 3;             // metres a second upwards that show as a full climb
 const ROLL = 0.75;           // seconds of a roll of joy
+const TUFTS = { until: 46, over: 12 }; // metres from the eye up to which the tufts on the strips stand, and over which they come out of the strip
 export const LEAST = 0.5;    // of its pixels (a side), what the picture keeps at the very least
 export const EASED = 0.75;   // of its pixels (a side), what the picture keeps when the phone cannot keep up
 const TAU = Math.PI * 2;
@@ -57,7 +58,7 @@ export async function createScene(friend, random, quality = 1) {
         backdrop: null, far: null, own: null, others: null, fliers: [], quality, top: 0,
         boards: null, time: 0, roll: 0, rollWay: 1, wind: 0, beat: 0, height: null, climb: 0,
         ask: { tall: QUESTION.tall, x: 0, bottom: 0 }, // tall: set by the page, css px of the question as it stands; x, bottom: where it belongs
-        actors: [],
+        actors: [], tuft: 0, // tuft: the first tuft of the strips that is not behind the eye yet
     };
 }
 
@@ -191,6 +192,12 @@ function drawAlong(ctx, scene, run, dt) {
     run.rivals.forEach((rival, i) => add(run.z + rival.lead, 'rival', i));
     for (const spark of track.sparks) if (!spark.taken) add(spark.z, 'spark', spark);
     add(run.z, 'own', null);
+    if (plants.strip.length) { // the tufts on the strips, only as far as one can tell them from the strip
+        const { tufts } = track;
+        while (scene.tuft > 0 && tufts[scene.tuft - 1].z > view.eyeZ + 1) scene.tuft--; // a new round begins at the start again
+        while (scene.tuft < tufts.length && tufts[scene.tuft].z <= view.eyeZ + 1) scene.tuft++;
+        for (let i = scene.tuft; i < tufts.length && tufts[i].z < view.eyeZ + TUFTS.until; i++) actors.push({ z: tufts[i].z, draw: 'tuft', extra: tufts[i] });
+    }
     actors.sort((a, b) => b.z - a.z);
     let next = 0, last = things.length - 1;
     while (last >= 0 && things[last].z > view.eyeZ + 200) last--;
@@ -198,6 +205,13 @@ function drawAlong(ctx, scene, run, dt) {
         if (actor.draw === 'gate') drawGate(ctx, view, actor.extra, actor.z);
         else if (actor.draw === 'rival') drawRival(ctx, scene, run, actor.extra);
         else if (actor.draw === 'own') drawOwn(ctx, scene, run, dt);
+        else if (actor.draw === 'tuft') {
+            const tuft = actor.extra, spot = project(view, tuft.z, tuft.x);
+            if (!spot) return;
+            let plant = plants.strip[0];
+            for (const each of plants.strip) if (each.until >= tuft.kind) { plant = each; break; }
+            drawStanding(ctx, view, spot, plant.sizes, plant.wide * tuft.size, tuft.flip, TUFTS.until, TUFTS.over);
+        }
         else {
             const spot = project(view, actor.z, actor.extra.x);
             if (!spot || spot.y > spot.clip + 2 || spot.depth > 120) return;

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { drawGate, createGates, wrongNumbers, boardLines, thinkSeconds, levelFor, isWon, placeFor, passMarks, BOARD_LINE, QUESTION_LENGTH } from '../src/games/race/rules.js';
-import { createTrack, curveAt, heightAt, laneX, HALF, SEGMENT } from '../src/games/race/track.js';
+import { createTrack, curveAt, heightAt, laneX, HALF, LANE, SEGMENT } from '../src/games/race/track.js';
 import { createRun, advance, steer, board, place } from '../src/games/race/sim.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
 import { LANGUAGE_BY_GRADE } from '../src/data/curriculum.js';
@@ -219,6 +219,12 @@ test('the course: straight and level before every gate, no wild bends or hills, 
         }
         assert.ok(track.curve.filter((c) => Math.abs(c) > 0.004).length * SEGMENT > track.length * 0.3, 'it winds');
         for (const thing of track.things) assert.ok(Math.abs(thing.x) > HALF + 1, 'nothing stands on the way');
+        assert.ok(track.tufts.length > track.length / 6, 'tufts on the strips');
+        for (const [i, tuft] of track.tufts.entries()) {
+            assert.ok(Math.abs(Math.abs(tuft.x) - LANE / 2) <= 0.15 + 1e-9, 'a tuft stands on a strip between two lanes');
+            assert.ok(track.stops.every((stop) => Math.abs(tuft.z - stop) > 7), 'no tuft under a gate');
+            assert.ok(!i || tuft.z >= track.tufts[i - 1].z, 'near to far');
+        }
         for (const spark of track.sparks) assert.ok(Math.abs(spark.x) <= HALF && track.stops.every((stop) => stop < spark.z || stop - spark.z > track.cruise * 1.5), 'no spark right before a gate');
         assert.deepEqual(track.stops, createTrack({ gates, grade, random: seeded(seed) }).stops);
     }

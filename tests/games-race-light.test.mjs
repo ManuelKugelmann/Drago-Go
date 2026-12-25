@@ -1,6 +1,7 @@
 // The light over a painting's horizon, which far ground fades into.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { lightOf } from '../src/games/race/light.js';
 import { SHADE, shadeAt, NEAREST } from '../src/games/race/course.js';
 import { RACE_LANDS } from '../src/data/raceLands.js';
@@ -19,6 +20,13 @@ test('the light is the bright sky over the horizon, not the hills that stand bef
 test('every land has a haze of its own for where no painting can be read', () => {
     for (const [name, land] of Object.entries(RACE_LANDS)) assert.match(land.haze, /^#[0-9a-f]{6}$/, name);
     assert.ok(RACE_LANDS.ice.painting.own && RACE_LANDS.ice.painting.wide.own, 'snow keeps its cool white');
+});
+
+test('what stands on the strips between the lanes is a picture that is there; a river has none', () => {
+    for (const [name, land] of Object.entries(RACE_LANDS)) {
+        assert.equal(land.strip.length === 0, Boolean(land.flow), name);
+        for (const [art, wide] of land.strip) assert.ok(existsSync(new URL(`../public/art/${art}.webp`, import.meta.url)) && wide <= 1, `${name}: ${art}`);
+    }
 });
 
 test('towards the child the ground grows deeper and cooler, and only there', () => {

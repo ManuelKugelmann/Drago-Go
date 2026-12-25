@@ -35,7 +35,7 @@ export function createTrack({ gates, grade, random }) {
     });
     const length = end + boostMetres(cruise) + cruise * FINISH;
     const count = Math.ceil((length + AHEAD) / SEGMENT) + 1;
-    const track = { cruise, length, stops, count, curve: new Float32Array(count), height: new Float32Array(count + 1), sparks: [], things: [] };
+    const track = { cruise, length, stops, count, curve: new Float32Array(count), height: new Float32Array(count + 1), sparks: [], things: [], tufts: [] };
 
     let height = 0, side = random() < 0.5 ? -1 : 1;
     const bend = (from, to, sharp) => { // eases in, holds, eases out
@@ -80,6 +80,8 @@ function sparkRow(track, random, from, side, cruise) {
     for (let i = 0; i < ROW; i++) track.sparks.push({ z: from + i * step, x: a + (b - a) * ease(i / (ROW - 1)), row, taken: false });
 }
 
+const scattered = (i) => { const t = Math.sin(i * 127.1 + 311.7) * 43758.5453; return t - Math.floor(t); }; // always the same number 0..1 for the same i
+
 // What grows beside the way. `kind` is a number the look of the land turns into a tree or a stone (lands.js).
 function plant(track, random) {
     const free = (z) => track.stops.every((stop) => Math.abs(z - stop) > 7);
@@ -94,6 +96,12 @@ function plant(track, random) {
         for (let k = 0; k < integer(random, 7, 10); k++) track.things.push({ z: from + k * 7, x: side * (HALF + 1.5), kind, size: 1, near: true, row: true, flip: false });
     }
     track.things.sort((a, b) => a.z - b.z);
+    // Low tufts on the two strips between the lanes, near to far. They are in nobody's way, and they are laid out without the
+    // round's dice, so that a round with them is the same round as without.
+    for (const side of [-1, 1]) for (let z = 8, i = side * 4000; z < end; z += 2.4 + 2.6 * scattered(i), i += 5) {
+        if (free(z)) track.tufts.push({ z, x: (side * LANE) / 2 + (scattered(i + 1) - 0.5) * 0.3, kind: scattered(i + 2), size: 0.8 + 0.4 * scattered(i + 3), flip: scattered(i + 4) < 0.5 });
+    }
+    track.tufts.sort((a, b) => a.z - b.z);
 }
 
 const at = (list, z) => { const i = Math.max(0, Math.min(list.length - 2, Math.floor(z / SEGMENT))), t = Math.min(1, Math.max(0, z / SEGMENT - i)); return list[i] + (list[i + 1] - list[i]) * t; };

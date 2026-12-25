@@ -94,7 +94,7 @@ async function prepare(name, look, haze) {
     });
 }
 
-/** Everything that grows in a land: { plants, far, row } with entries { sizes, wide, until }; `until` is where its share of 0..1 ends. */
+/** Everything that grows in a land: { plants, far, strip, row } with entries { sizes, wide, until }; `until` is where its share of 0..1 ends. */
 export async function preparePlants(land) {
     const made = new Map();
     const of = (name, look) => { const key = `${name}|${look ?? ''}`; if (!made.has(key)) made.set(key, prepare(name, look, land.haze)); return made.get(key); };
@@ -103,8 +103,8 @@ export async function preparePlants(land) {
         let until = 0;
         return Promise.all(entries.map(async ([name, wide, often, look]) => { until += often / all; const end = until; return { sizes: await of(name, look), wide, until: end }; }));
     };
-    const [plants, far, row] = await Promise.all([list(land.plants), list(land.far), of(land.row[0])]);
-    return { plants, far, row: { sizes: row, wide: land.row[1] } };
+    const [plants, far, strip, row] = await Promise.all([list(land.plants), list(land.far), list(land.strip), of(land.row[0])]);
+    return { plants, far, strip, row: { sizes: row, wide: land.row[1] } };
 }
 
 /** The size to draw from for `px` device pixels. */

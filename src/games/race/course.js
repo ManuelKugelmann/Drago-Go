@@ -150,13 +150,13 @@ export function drawGround(ctx, view, levels, haze) {
 }
 
 /** A square picture standing on the ground at the projected spot, cut off where a hill hides its foot. */
-export function drawStanding(ctx, view, spot, sizes, wide, flip) {
+export function drawStanding(ctx, view, spot, sizes, wide, flip, until = SEEN - 8, over = 34) {
     const side = wide * spot.scale, left = spot.x - side / 2;
     if (left > view.width || left + side < 0) return;
     const foot = spot.y + side * 0.03, top = foot - side, seen = Math.min(1, (spot.clip - top) / side);
     if (seen <= 0) return;
     const image = fitting(sizes, side * view.ratio);
-    ctx.globalAlpha = Math.min(1, (SEEN - 8 - spot.depth) / 34, (spot.depth - NEAREST + 0.4) / 1.2);
+    ctx.globalAlpha = Math.min(1, (until - spot.depth) / over, (spot.depth - NEAREST + 0.4) / 1.2);
     if (flip) { ctx.save(); ctx.translate(spot.x * 2, 0); ctx.scale(-1, 1); }
     ctx.drawImage(image, 0, 0, image.width, image.height * seen, left, top, side, side * seen);
     if (flip) ctx.restore();

@@ -167,12 +167,7 @@ function paintLevel(level, land, art, veil) {
         ctx.clip();
         layer(ctx, level, art.ground, land.ground, veil);
         ctx.restore();
-        for (let z = 0; z < deep; z += 0.55 + 0.7 * random()) {
-            const x = lane + (random() - 0.5) * 0.7;
-            if (random() < 0.8) tuft(x, z, 0.7 + 0.5 * random());
-            if (random() < 0.3) flower(x + 0.12, z + 0.3, 0.75 + 0.3 * random());
-        }
-        for (const side of [-1, 1]) brushed(lane + side * narrow, side, 0.5, rim);
+        for (const side of [-1, 1]) brushed(lane + side * narrow, side, 0.5, rim); // plain: what grows on it stands upright (the track's tufts)
     }
     for (const side of [-1, 1]) for (let z = 0; z < deep; z += 0.5 + 0.6 * random()) { // the rim grows over a little
         const x = side * (HALF + 0.15 + 0.8 * random());
