@@ -13,8 +13,21 @@ import { fitWords } from './bubbles.js';
 
 const SHARP = 280; // px: a still dragon is painted no larger
 const FIGURE = 0.8; // how much of its picture a dragon fills
+const SHADE = { from: 0.6, to: 0.86, much: 0.55 }; // of a nest's rim on who lies in it: shares of the picture's height, and how dark it is at the rim
 const LEAST = 48, EDGE = 18, NEAR = 18; // px: what can be tapped, what stays free under the things, and how near to a dragon a berry still means it
 const SEEN_STEP = 0.5, BLIND_STEP = 6; // px in which a button follows its dragon: with something to be seen on it, and without. Every step has the page styled anew
+
+/** Who lies in a nest lies in the shade of its rim: darker towards it, so that snout, paw and rim stand apart. picture: canvas with the still dragon. */
+function shadeByRim(picture) {
+    const ctx = picture.getContext('2d'), { width, height } = picture, shade = ctx.createLinearGradient(0, SHADE.from * height, 0, SHADE.to * height);
+    for (const [at, much] of [[0, 0], [0.45, 0.16], [1, SHADE.much]]) shade.addColorStop(at, `rgba(44,24,20,${much})`);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
+}
 
 /** -> { live(list, things), place(), follow(), placeOf(id), solidsBut(id), bowOf(id), buttonOf(id) } */
 export function createHomes({ node, stage, world, onPick, onThing }) {
@@ -77,6 +90,7 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
             const size = Math.min(SHARP, Math.ceil(stage.seen(spots[one.spot], INSIDE).height / FIGURE)), picture = dragonImage(friend, size, { ...look, growth: friend.growth, fed: friend.fed });
             await stillPainted(picture);
             if (mine !== turn) return;
+            if (spots[one.spot].nest) shadeByRim(picture);
             one.shown = key;
             one.picture = picture;
             show();
