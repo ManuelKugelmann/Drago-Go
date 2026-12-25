@@ -1,0 +1,5 @@
+import{t as e}from"./index-Cj2XtsWv.js";var t=`<svg viewBox="0 0 26 20" width="1.3em" height="1em" style="vertical-align:-0.12em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9l-7-8z"/><path d="m12.5 6.5 7 7m0-7-7 7"/></svg>`;function n(n){let r=document.createElement(`div`);return r.className=`game-pad`,r.innerHTML=`
+        ${[1,2,3,4,5,6,7,8,9].map(e=>`<button type="button" data-key="${e}">${e}</button>`).join(``)}
+        <button type="button" data-key="back" aria-label="Löschen">${t}</button>
+        <button type="button" data-key="0">0</button>
+        <button type="button" data-key="ok" aria-label="Fertig">${e(`tick`,`✓`)}</button>`,r.addEventListener(`click`,e=>{let t=e.target.closest(`[data-key]`)?.dataset.key;t&&n(t)}),r}export{n,t};
