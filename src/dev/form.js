@@ -4,7 +4,7 @@ import './lineup.css';
 import './dragons.css';
 import './form.css';
 import { PerspectiveCamera, Scene, LinearSRGBColorSpace, Vector3, WebGLRenderer } from 'three';
-import { DRAGON_FORMS } from '../data/dragonForms.js';
+import { DRAGON_FORMS, MATCHED_FORMS } from '../data/dragonForms.js';
 import { deviceNote } from '../device.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { createForm, loadForm } from '../dragons/form/form.js';
@@ -12,7 +12,8 @@ import { lidsAt } from '../dragons/form/poses.js';
 import { openFormPlace } from './form-place.js';
 import { paceLine, paceOf } from './pace-note.js';
 
-const ALL = 'all', BODIES = [['alle', ALL], ...DRAGON_FORMS.map(({ file, name }) => [name, file]), ['wie bisher', null]];
+const ALL = 'all', KINDS = 'kinds', BODIES = [['nach Bild', KINDS], ['Versuche', ALL], ...DRAGON_FORMS.map(({ file, name }) => [name, file]), ['wie bisher', null]];
+const FINS = [['alle', Infinity], ['wenige', 2], ['keine', 0]]; // kinds of fins that are drawn
 const PAINTINGS = [['2048', 2048], ['1024', 1024]]; // px of the side
 const ACTIONS = [['steht', 'stand'], ['geht', 'walk'], ['fliegt', 'fly']], MANY = [1, 4, 8];
 const TODAY = { species: 'frostling', category: 'ice', seed: 1 };
@@ -36,7 +37,7 @@ export function openForm() {
     page.setAttribute('aria-modal', 'true');
     page.setAttribute('aria-label', 'Drache in 3D');
     stage.append(canvas, today);
-    const now = { body: ALL, action: 'stand', many: 1, most: 1024, skin: true, talk: false }, rows = [];
+    const now = { body: KINDS, action: 'stand', many: 1, most: 2048, fins: Infinity, skin: true, talk: false }, rows = [];
     let aim = 0.65, turn = aim, pitch = 0.2, held = null, facing = null, dragons = [], shared = [], painted = null, open = true, frame = 0, last = 0, clock = 0, gaps = [], spent = [], measured = '';
 
     const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -111,19 +112,19 @@ export function openForm() {
         painted?.action(now.talk ? 'talk' : now.action === 'walk' ? 'walk' : 'stand');
     }
     async function show() {
-        const wanted = now.body, { most } = now;
+        const wanted = now.body, { most, fins } = now;
         empty();
         canvas.hidden = !wanted;
-        const files = wanted === ALL ? DRAGON_FORMS.map(({ file }) => file) : wanted ? [wanted] : [];
-        if (shared.key !== `${files} ${most}`) {
-            const forms = await Promise.all(files.map((file) => loadForm(file, most)));
-            if (!open || now.body !== wanted || now.most !== most) { for (const form of forms) form.dispose(); return; }
+        const files = wanted === ALL ? DRAGON_FORMS.map(({ file }) => file) : wanted === KINDS ? MATCHED_FORMS.map(({ file }) => file) : wanted ? [wanted] : [];
+        if (shared.key !== `${files} ${most} ${fins}`) {
+            const forms = await Promise.all(files.map((file) => loadForm(file, most, { fins })));
+            if (!open || now.body !== wanted || now.most !== most || now.fins !== fins) { for (const form of forms) form.dispose(); return; }
             for (const form of shared) form.dispose();
-            shared = Object.assign(forms, { key: `${files} ${most}` });
+            shared = Object.assign(forms, { key: `${files} ${most} ${fins}` });
         }
         empty();
         if (wanted) {
-            dragons = wanted === ALL ? shared.map((one) => createForm(one)) : Array.from({ length: now.many }, () => createForm(shared[0]));
+            dragons = wanted === ALL ? shared.map((one) => createForm(one)) : Array.from({ length: Math.max(now.many, shared.length) }, (_, i) => createForm(shared[i % shared.length]));
             for (const dragon of dragons) scene.add(dragon.group);
         } else painted = mountDragon(today, TODAY, { growth: 0.5, ground: true });
         apply();
@@ -138,7 +139,7 @@ export function openForm() {
             now[id] = choices[(choices.findIndex(([, value]) => value === now[id]) + 1) % choices.length][1];
             measured = '';
             press();
-            if (['body', 'many', 'most'].includes(id)) show().catch(fail); else apply();
+            if (['body', 'many', 'most', 'fins'].includes(id)) show().catch(fail); else apply();
         });
         rows.push(() => { button.textContent = `${name}: ${choices.find(([, value]) => value === now[id])[0]}`; });
         return button;
@@ -198,7 +199,7 @@ export function openForm() {
 
     head.append(measure, copy, leave);
     const keys = make('div', 'form-keys');
-    keys.append(choice('Körper', BODIES, 'body'), choice('Er', ACTIONS, 'action'), choice('Haut', [['glatt', false], ['eigene', true]], 'skin'), choice('Bild', PAINTINGS, 'most'), choice('Mund', [['zu', false], ['spricht', true]], 'talk'), choice('Wie viele', MANY.map((many) => [String(many), many]), 'many'));
+    keys.append(choice('Körper', BODIES, 'body'), choice('Er', ACTIONS, 'action'), choice('Haut', [['glatt', false], ['eigene', true]], 'skin'), choice('Bild', PAINTINGS, 'most'), choice('Flossen', FINS, 'fins'), choice('Mund', [['zu', false], ['spricht', true]], 'talk'), choice('Wie viele', MANY.map((many) => [String(many), many]), 'many'));
     page.append(head, stage, note, keys);
     document.body.append(page);
     press();

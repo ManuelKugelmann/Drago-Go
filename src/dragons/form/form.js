@@ -31,12 +31,13 @@ async function painting(file, most = Infinity) {
 let relief = null; // the skins, one picture for all forms, kept
 const skinsOnce = () => (relief ??= painting('skins.png').then((skins) => { skins.wrapS = skins.wrapT = RepeatWrapping; return skins; }, (error) => { relief = null; throw error; }));
 
-/** name: of its files, most: px of its painting. What all dragons of this form share -> { rig, geometry, map, skins, dispose() } */
-export async function loadForm(name, most) {
+/** name: of its files, most: px of its painting, fins: how many of the kinds of fins it has are drawn (a weak device leaves out the least important ones). What all dragons of this form share -> { rig, geometry, map, skins, dispose() } */
+export async function loadForm(name, most, { fins = Infinity } = {}) {
     const [rig, raw, map, skins] = await Promise.all([fetched(`${name}.json`).then((answer) => answer.json()), fetched(`${name}.bin`).then((answer) => answer.arrayBuffer()), painting(`${name}.webp`, most), skinsOnce()]);
     const surface = surfaceOf(rig, raw), geometry = new BufferGeometry();
     for (const [key, values, size] of [['position', surface.positions, 3], ['normal', surface.normals, 3], ['uv', surface.uvs, 2], ['skinIndex', surface.bones, 4], ['skinWeight', surface.weights, 4], ['rough', surface.rough, 1]]) geometry.setAttribute(key, new BufferAttribute(values, size));
     geometry.setIndex(new BufferAttribute(surface.index, 1));
+    geometry.setDrawRange(0, surface.ends[Math.min(fins, surface.ends.length - 1)]);
     return { rig, geometry, map, skins, dispose() { geometry.dispose(); map.dispose(); } };
 }
 
@@ -51,7 +52,7 @@ export function createForm({ rig, geometry, map, skins }, { air = CLEAR } = {}) 
     }
     const uniforms = {
         map: { value: map }, size: { value: new Vector2(1, 1) }, line: { value: 1 },
-        sun: { value: new Vector3() }, lampAt: { value: Array.from({ length: LAMPS }, () => new Vector3()) }, lampTone: { value: Array.from({ length: LAMPS }, () => new Color(0, 0, 0)) }, edge: { value: new Vector2(...(rig.shade ? [0.27, 0.43] : [0.34, 0.58])) }, warm: { value: new Color(...(rig.tone ?? [1.06, 1.045, 1.01])) }, cool: { value: new Color(...(rig.shade ?? COOL)) }, covered: { value: rig.shade ? 1 : 0 },
+        sun: { value: new Vector3() }, lampAt: { value: Array.from({ length: LAMPS }, () => new Vector3()) }, lampTone: { value: Array.from({ length: LAMPS }, () => new Color(0, 0, 0)) }, edge: { value: new Vector2(...(rig.shade ? [0.27, 0.43] : [0.34, 0.58])) }, warm: { value: new Color(...(rig.tone ?? [1.06, 1.045, 1.01])) }, cool: { value: new Color(...(rig.shade ?? COOL)) }, covered: { value: rig.shade ? 1 : 0 }, bellyTone: { value: new Vector3(...(rig.belly?.tone ?? [0, 0, 0])) }, bellyShade: { value: new Vector3(...(rig.belly?.shade ?? COOL)) },
         eyeSpot: { value: new Vector3(...eyeL.at) }, eyeFace: { value: new Vector3(...eyeL.to).normalize() }, eyeView: { value: new Vector3(1, 0, 0) }, eyeSize: { value: EYE_SIZE * eyes.size }, eyeLook: { value: new Vector4(eyes.slant, eyes.fierce, eyes.lid, eyes.lash) }, eyeInk: { value: new Vector3(eyes.thin, eyes.brow, eyes.blush) }, eyeLean: { value: eyes.lean ?? LEAN }, irisTone: { value: new Vector3(...eyes.iris) }, gaze: { value: new Vector2() }, shut: { value: 0 },
         open: { value: 0 }, headAt: { value: new Vector2(...rig.head) }, lips: { value: rig.lips }, mouthFit: { value: new Vector3(...(rig.face ?? [1, 1, 1])) },
         skins: { value: skins }, skinKind: { value: new Vector4(...kind) }, skinSize: { value: size }, skinDeep: { value: deep }, ...air.uniforms,

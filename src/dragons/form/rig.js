@@ -19,20 +19,25 @@ function twice(values, mirrored = false) {
 }
 
 /**
- * rig: { points, triangles, bones }, raw: ArrayBuffer with, one after the other, place, direction, place in the painting, weights, roughness, bones and triangles.
- * -> { positions, normals, uvs, weights, rough, bones: four for each point, places in the list of bonesOf(), index }
+ * rig: { points, triangles, bones, fins?: [how many of the last triangles belong to each kind of fin, the most important first] }, raw: ArrayBuffer with, one after the other, place, direction, place in the painting, weights, roughness, bones and triangles.
+ * -> { positions, normals, uvs, weights, rough, bones: four for each point, places in the list of bonesOf(), index: both halves of the body, then of one kind of fin after the other, ends: where the body and each of the fins end in it }
  */
-export function surfaceOf({ points, triangles, bones }, raw) {
+export function surfaceOf({ points, triangles, bones, fins = [] }, raw) {
     let from = 0;
     const take = (Kind, count) => { const part = new Kind(raw, from, count); from += part.byteLength; return part; };
     const positions = take(Float32Array, points * 3), normals = take(Float32Array, points * 3), uvs = take(Float32Array, points * 2), weights = take(Float32Array, points * 4);
     const rough = take(Float32Array, points), held = take(Uint16Array, points * 4), corners = take(Uint16Array, triangles * 3);
     const order = Object.fromEntries(bonesOf(bones).map(({ key }, i) => [key, i])), of = (side) => bones.map(({ name }) => order[paired(name) ? name + side : name]);
-    const left = of('L'), right = of('R'), index = new Uint16Array(triangles * 6);
-    for (let i = 0; i < triangles; i++) {
-        const [a, b, c] = corners.subarray(i * 3);
-        index.set([a, b, c], i * 3);
-        index.set([a + points, c + points, b + points], (triangles + i) * 3); // a mirror image runs the other way round
+    const left = of('L'), right = of('R'), index = new Uint16Array(triangles * 6), ends = [];
+    let done = 0;
+    for (const count of [triangles - fins.reduce((sum, one) => sum + one, 0), ...fins]) {
+        for (let i = 0; i < count; i++) {
+            const [a, b, c] = corners.subarray((done + i) * 3);
+            index.set([a, b, c], (done * 2 + i) * 3);
+            index.set([a + points, c + points, b + points], (done * 2 + count + i) * 3); // a mirror image runs the other way round
+        }
+        done += count;
+        ends.push(done * 6);
     }
-    return { positions: twice(positions, true), normals: twice(normals, true), uvs: twice(uvs), weights: twice(weights), rough: twice(rough), bones: Uint16Array.from([...held].map((bone) => left[bone]).concat([...held].map((bone) => right[bone]))), index };
+    return { positions: twice(positions, true), normals: twice(normals, true), uvs: twice(uvs), weights: twice(weights), rough: twice(rough), bones: Uint16Array.from([...held].map((bone) => left[bone]).concat([...held].map((bone) => right[bone]))), index, ends };
 }

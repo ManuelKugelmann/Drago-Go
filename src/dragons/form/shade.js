@@ -119,6 +119,7 @@ export const BODY = {
     fragmentShader: `
 uniform sampler2D map;
 uniform float covered; // 1: the alpha of the painting tells how open the place is to the sky, .5 not at all
+uniform vec3 bellyTone, bellyShade; // its belly has a shade of its own
 uniform vec2 edge; // where its shade ends
 uniform vec3 sun, warm, cool, lampAt[2], lampTone[2];
 varying vec2 vUv;
@@ -140,7 +141,8 @@ void main() {
         c = mix(c, c * c * (1.7 - .7 * c), clamp((.5 - h) * 2.2 * k, 0., .75)) * (1. + max(h - .55, 0.) * .22 * k);
     }
     float free = card ? 1. : mix(1., smoothstep(.62, .86, paint.a), covered), lit = card && covered > 0. ? 1. : min(smoothstep(edge.x, edge.y, dot(n, sun) * .5 + .5), free), low = mix(.88, 1., smoothstep(0., .45, vAt.y)); // darker towards its feet
-    c = mix(c, mouth.rgb, mouth.a) * (mix(cool, warm, lit) * low + lamp(n, lampAt[0], lampTone[0]) + lamp(n, lampAt[1], lampTone[1]));
+    vec3 shade = covered > 0. ? mix(cool, bellyShade, smoothstep(.30, .16, distance(c, bellyTone))) : cool;
+    c = mix(c, mouth.rgb, mouth.a) * (mix(shade, warm, lit) * low + lamp(n, lampAt[0], lampTone[0]) + lamp(n, lampAt[1], lampTone[1]));
     gl_FragColor = vec4(airOver(mix(c, eye.rgb, eye.a)), 1.) * there;
 }`,
 };

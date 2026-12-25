@@ -8,5 +8,10 @@ export const DRAGON_FORMS = [
     { file: 'runner', name: 'Läufer' },
 ];
 
+// Those made after the painting of a kind: the page ?form shows them side by side.
+export const MATCHED_FORMS = [
+    { file: 'frostling', name: 'Frostling' },
+];
+
 // The painted kinds that stand in the scenes as a form of their own: species -> name of its files. A kind comes in as soon as its form is as good as its painting.
 export const KIND_FORMS = {};
