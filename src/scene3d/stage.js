@@ -240,6 +240,7 @@ const LONGEST_MS = 4000; // a patient stage waits no longer for its programs wit
  *                                    foot: over so much, in the world's units, it runs out unevenly into the ground; cut: above so much of its height; tufts: in tufts, as in grass; soft: else how softly, 0 to 1;
  *                                    light: its own light instead of the one that lies on everything;
  *                                    shared: many sheets show this picture and it never changes;
+ *                                    turn: it does not face the camera but the way a wall does: radians, its right end lies farther back;
  *                                    over: nothing painted ever covers it, it is what the child reaches for;
  *                                    lies: it stands on a mesh that covers sheets (`front`): the part under its feet lies level on that, not in it;
  *                                    form: light falls on it, 'round' or a picture of which way its spots face (blown.js), 'tint': only the colours of the
@@ -394,7 +395,7 @@ export function createStage(canvas, { patient = false } = {}) {
         gl.uniformMatrix4fv(sheetProgram.uniform('u_matrix'), false, view.matrix);
         // upright sheets turn towards the camera around their own foot
         const flat = Math.hypot(view.right[0], view.right[2]);
-        gl.uniform3f(sheetProgram.uniform('u_right'), view.right[0] / flat, 0, view.right[2] / flat);
+        const across = [view.right[0] / flat, 0, view.right[2] / flat];
         gl.bindBuffer(gl.ARRAY_BUFFER, corners);
         const corner = sheetProgram.attribute('a_corner');
         gl.enableVertexAttribArray(corner);
@@ -412,6 +413,7 @@ export function createStage(canvas, { patient = false } = {}) {
             if (one.over || (one.onTop && !front)) gl.disable(gl.DEPTH_TEST); else gl.enable(gl.DEPTH_TEST);
             const misty = air.mist && !one.haze[3] && !one.glow && !one.over;
             gl.uniform3f(sheetProgram.uniform('u_at'), ...one.at);
+            gl.uniform3f(sheetProgram.uniform('u_right'), ...(one.across ?? across));
             gl.uniform3f(sheetProgram.uniform('u_size'), one.width, one.height, one.below);
             gl.uniform4f(sheetProgram.uniform('u_lies'), ...view.eye, one.lies ? 1 : 0);
             gl.uniform4f(sheetProgram.uniform('u_haze'), ...(misty ? [...air.color, airAt(air, project(view, one.at).depth, one.at[0], one.at[2])] : one.haze));
@@ -469,11 +471,11 @@ export function createStage(canvas, { patient = false } = {}) {
         move(key, at) { const one = meshes.get(key); if (one) one.at = at; },
         lightOn(key, colour) { const one = meshes.get(key); if (one) one.light = colour && lightFrom(colour); },
         air(color, near, far, mist = null) { air = { color, reach: [near, far], mist }; },
-        sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0, foot = 0, cut = 0, tufts = false, soft = 0.7, light: own = null, shared = false, form = null, over = false, outside = false, lies = false }) {
+        sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0, foot = 0, cut = 0, tufts = false, soft = 0.7, light: own = null, shared = false, form = null, over = false, turn = null, outside = false, lies = false }) {
             const known = sheets.get(key);
             const made = shared ? sharedOf(picture) : known?.picture === picture ? known.texture : texture(picture);
             if (known && known.texture !== made && !known.shared) { notWaiting(known.texture); gl.deleteTexture(known.texture); }
-            sheets.set(key, { at, width, height, below, picture, onTop, always, haze, glow, foot, cut, tufts, soft, light: own && lightFrom(own), shared, over, outside, lies, form, shape: form && !NO_PICTURE.includes(form) ? textureOf(form) : null, texture: made });
+            sheets.set(key, { at, width, height, below, picture, onTop, always, haze, glow, foot, cut, tufts, soft, light: own && lightFrom(own), shared, over, across: turn === null ? null : [Math.cos(turn), 0, -Math.sin(turn)], outside, lies, form, shape: form && !NO_PICTURE.includes(form) ? textureOf(form) : null, texture: made });
         },
         remove(key) {
             const one = sheets.get(key);

@@ -15,6 +15,13 @@ const LETTERS = { px: 11.5, least: 17, most: 30 }; // on its signs: px at least 
 /** How high a dragon stands before an opening, units. */
 export const dragonHigh = ({ half, high }) => Math.min(high, half * 2, DRAGON);
 
+const PLACES = [[0, 6, 0.82], [-0.62, 2, 0.7], [0.62, -1, 0.64], [1.05, 8, 0.66]]; // before an opening: how far aside (shares of half its width, or of a dragon's height), units nearer to the child, how high; the last one is a visitor's
+/** Where the first, second, third dragon stands before an opening. -> { at, tall } */
+export function placeBefore(id, place) {
+    const { at: [x, y, z], half } = HOLLOW.doors[id], high = dragonHigh(HOLLOW.doors[id]), [aside, nearer, small] = PLACES[Math.min(place, PLACES.length - 1)];
+    return { at: [x + aside * Math.min(half, high), y, z + nearer], tall: high * small };
+}
+
 /** Where a place [x, y, z] of the cavern is seen in the plane z = 0 by the eye at rest. */
 const flat = ([x, y, z]) => { const share = HOLLOW.away / (HOLLOW.away - z); return [x * share, y * share]; };
 

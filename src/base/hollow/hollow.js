@@ -18,29 +18,32 @@ import { hourColour } from '../ambience.js';
 import { thingSvg } from '../things.js';
 import { createHollowScene } from './scene.js';
 import { signBox, signSize, writingWide } from './signs.js';
+import { createTravellers } from './travellers.js';
 import { doorAt, firstLook, hollowOn } from './window.js';
 
 const SEEN = 3; // so many dragons are seen before an opening
 const NEEDS = { at: 0.06, under: 80 }; // what they need is shown at this share of the opening's height, but so many px below the upper edge: the signpost is there
 const SHARP = 160; // px: a small dragon is painted no larger
-const GAP = 83; // ms from picture to picture: it moves on twos, as a drawn film does
+const GAP = 83, ON_THE_WAY = 42; // ms from picture to picture: it moves on twos, as a drawn film does; twice as often while a dragon is on its way
+const TRAVELLERS = [2, 2, 1, 0]; // so many are on the way at once at most, for each step of detail
+const TAPPED = 26; // px round a dragon on its way that a finger finds
 const ASIDE = 24, ABOVE = 14, PANNED = 22; // units the eye moves to a side and up when the phone is tilted, and to a side at the edge of the picture: near rock passes what lies behind it
 const SWAY = 3, SWAY_SECONDS = 16;
 
 /**
- * host: the screen. optionsOf(resident) -> how a dragon looks. onOpen(room): an opening was tapped. onMoved(): the child has moved the picture.
+ * host: the screen. optionsOf(resident) -> how a dragon looks. onOpen(room): an opening was tapped, onDragon(friend id): a dragon on its way. onMoved(): the child has moved the picture.
  * -> { node, measure(width, height) -> hollowOn() of it, show({ rooms, facts }), hour(time), fly(camera): the camera is there now (kit/pan.js); null: at rest again,
  *      camera(): where it is now by the child's hand, doorAt(x, y, reach): the cavern at a point of the window,
  *      rest(on): nothing moves while something else covers it, standOf(friend id), buttonOf(room id), leave() }
  *    facts: { friendOf(id) -> { friend, resident, needs, asleep, resting, gone, look }, left(room id) -> how much work is left there 0..1, ready(room id) -> it can be done now,
  *             lights: { room id: colour }, nameOf(room) -> what its sign says, labelOf(room) -> for screen readers }
  */
-export function createHollow({ host, optionsOf, onOpen, onMoved }) {
+export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
     const node = element('div', 'base-world'), canvas = element('canvas', 'hollow-stage'), signs = element('div', 'hollow-signs');
     node.append(canvas, signs);
     const doors = new Map(), stands = new Map(); // room id -> { button, need, sign, drawn, needs, room }; friend id -> { node (where it is seen), look, picture, room, place }
-    const lean = createLean(), pacer = createPacer();
-    let now = null, scene = null, camera = null, look = null, held = 0, resting = false, gone = false, time = 'day', drawn = '', turn = 0; // camera: in flight; look: where the child has it
+    const lean = createLean(), pacer = createPacer(), travellers = createTravellers();
+    let now = null, scene = null, camera = null, look = null, held = 0, resting = false, gone = false, time = 'day', drawn = '', turn = 0, away = new Map(); // camera: in flight; look: where the child has it
     const size = () => [node.clientWidth, node.clientHeight];
 
     function flat() {
@@ -64,15 +67,39 @@ export function createHollow({ host, optionsOf, onOpen, onMoved }) {
 
     const loop = createLoop((at, anew) => {
         if (!scene || !now) return GAP;
-        const moves = camera || at - held < 200, seconds = pacer.due(at, moves ? 0 : GAP);
+        const moves = camera || at - held < 200, seconds = pacer.due(at, moves ? 0 : away.size && detail('scene') < PLAIN_FROM ? ON_THE_WAY : GAP);
         if (seconds === null) return undefined;
         const still = calm() || detail('scene') >= PLAIN_FROM, moved = still ? 0 : lean.at(seconds), sway = still ? 0 : Math.sin((at / 1000 / SWAY_SECONDS) * Math.PI * 2) * SWAY;
-        const from = camera ?? look, state = `${size()}/${from.x}/${from.y}/${from.zoom}/${turn}`;
-        if (still && !anew && state === drawn) return moves ? 0 : 400; // nothing has changed
+        const from = camera ?? look, state = `${size()}/${from.x}/${from.y}/${from.zoom}/${turn}`, gap = away.size && !still ? ON_THE_WAY : GAP;
+        travel(anew ? 0 : seconds);
+        if (still && !anew && state === drawn && !away.size) return moves ? 0 : 400; // nothing has changed
         drawn = state;
         scene.draw({ camera: from, aside: [asideOf(now, from) * PANNED + moved * ASIDE + sway, still ? 0 : lean.up() * ABOVE], seconds: at / 1000, still });
-        return moves ? 0 : GAP;
+        return moves ? 0 : gap;
     }, () => resting || document.hidden);
+
+    /** Dragons walk and fly from opening to opening. */
+    function travel(seconds) {
+        const most = calm() ? 0 : TRAVELLERS[detail('scene')] ?? 0, relief = scene.relief();
+        if (!relief || camera) return;
+        const free = [...stands].filter(([, one]) => one.picture && !one.state.asleep && !one.state.needs.length).map(([id, one]) => ({ id, room: one.room, place: one.place, friend: one.state.friend, look: optionsOf(one.state.resident) }));
+        away = travellers.step(seconds, { dragons: free, doors: [...doors.values()].filter(({ room }) => room.state === 'open').map(({ room }) => room.id), relief, size: SHARP, most });
+        scene.travel(away);
+    }
+    /** The dragon on its way that is seen at a point of the window, or null. */
+    function travellerAt(x, y) {
+        const [px, py] = pointAt(look, [x, y], ...size());
+        for (const [id, { at: [ax, ay, az], tall }] of away) {
+            const share = (HOLLOW.away / (HOLLOW.away - az)) * now.unit, foot = [now.middle[0] + ax * share, now.middle[1] - ay * share], high = tall * share, reach = TAPPED / look.zoom;
+            if (Math.abs(px - foot[0]) < Math.max(reach, high * 0.6) && Math.abs(py - foot[1] + high / 2) < Math.max(reach, high * 0.6)) return id;
+        }
+        return null;
+    }
+    node.addEventListener('click', (event) => {
+        if (!event.detail || !away.size || camera) return; // by the keys an opening is meant
+        const box = node.getBoundingClientRect(), id = travellerAt(event.clientX - box.left, event.clientY - box.top);
+        if (id !== null) { event.stopPropagation(); onDragon(id); }
+    }, true);
 
     /** The child has moved it: the signs go with the picture. */
     function follow() {

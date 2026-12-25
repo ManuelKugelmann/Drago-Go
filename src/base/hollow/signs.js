@@ -15,21 +15,31 @@ export function signSize(id, wide) {
     return { board, wide: board + 2 * AIR, high: BOARD + (stands ? POST : ROPE) + 2 * AIR };
 }
 
+/** The way its wall faces, radians: its right end lies farther back. */
+export const turnOf = (id) => (HOLLOW_SIGNS[id].turn * Math.PI) / 180;
+/** What the painting shows where a spot of the sign is (shares of the picture): so many units aside of where it is fastened and above it, in its own slant. */
+function seenAt(id, aside, up) {
+    const { at: [u, v] } = HOLLOW_SIGNS[id], { unit: [wide, high], away } = HOLLOW, shrinks = away / (away + aside * Math.sin(turnOf(id)));
+    return [0.5 + ((u - 0.5) * wide + aside * Math.cos(turnOf(id))) * (shrinks / wide), 0.5 - ((0.5 - v) * high + up) * (shrinks / high)];
+}
+/** Where its board begins and ends, above where it is fastened, in heights of its letters. */
+const upOf = (id) => (HOLLOW_SIGNS[id].stands ? [POST, POST + BOARD] : [-ROPE - BOARD, -ROPE]);
+
 /** The part of the painting its board covers, shares of the picture: [left, top, right, bottom]. letters: their height, units. */
 export function signBox(id, size, letters) {
-    const { at: [u, v], stands } = HOLLOW_SIGNS[id], [wide, high] = HOLLOW.unit, half = (size.board * letters) / 2 / wide, tall = (BOARD * letters) / high;
-    const top = stands ? v - (POST * letters) / high - tall : v + (ROPE * letters) / high;
-    return [u - half, top, u + half, top + tall];
+    const corners = [-0.5, 0.5].flatMap((side) => upOf(id).map((up) => seenAt(id, side * size.board * letters, up * letters))), [across, down] = [0, 1].map((i) => corners.map((corner) => corner[i]));
+    return [Math.min(...across), Math.min(...down), Math.max(...across), Math.max(...down)];
 }
 
-/** Where its picture stands in the room, before all the rock behind it. relief: { columns, rows, far } of kit/net.js -> { at, width, height } for stage.sheet */
+/** Where its picture stands in the room, in the slant of its wall and before all the rock behind it. relief: { columns, rows, far } of kit/net.js -> { at, width, height, turn } for stage.sheet */
 export function signSpot({ columns, rows, far }, id, size, letters) {
-    const { at: [u, v], stands } = HOLLOW_SIGNS[id], [left, top, right, bottom] = signBox(id, size, letters), away = HOLLOW.away;
+    const { at: [u, v], stands } = HOLLOW_SIGNS[id], [left, top, right, bottom] = signBox(id, size, letters), { unit: [wide], away } = HOLLOW, turn = turnOf(id);
+    const faces = (share) => Math.cos(turn) - (((share - 0.5) * wide) / away) * Math.sin(turn); // how much its plane faces who looks at this spot
     const cells = (from, to, count) => [Math.max(0, Math.floor(from * count)), Math.min(count, Math.ceil(to * count))], [c0, c1] = cells(left, right, columns), [r0, r1] = cells(Math.min(top, v), Math.max(bottom, v), rows);
     let near = Infinity;
-    for (let row = r0; row <= r1; row++) for (let column = c0; column <= c1; column++) near = Math.min(near, far[row * (columns + 1) + column]);
-    const share = (near - BEFORE) / away, foot = stands ? v + (AIR * letters) / HOLLOW.unit[1] : bottom + (AIR * letters) / HOLLOW.unit[1]; // as large as it is meant in the plane z = 0, however far away it hangs
-    return { at: placeOf(HOLLOW, u, foot, near - BEFORE), width: size.wide * letters * share, height: size.high * letters * share };
+    for (let row = r0; row <= r1; row++) for (let column = c0; column <= c1; column++) near = Math.min(near, ((far[row * (columns + 1) + column] - BEFORE) * faces(column / columns)) / faces(u));
+    const share = near / away, [x, y, z] = placeOf(HOLLOW, u, v, near), down = AIR + (stands ? 0 : ROPE + BOARD); // as large as it is meant in the plane z = 0, however far away it hangs
+    return { at: [x, y - down * letters * share, z], width: size.wide * letters * share, height: size.high * letters * share, turn };
 }
 
 // ---------- the picture ----------

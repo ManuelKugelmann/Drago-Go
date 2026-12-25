@@ -167,7 +167,7 @@ export async function openBase({ berry = false } = {}) {
             return { friend: resident.friend, resident, needs: rests ? [] : [hungry && 'berry', late === 'tired' ? 'tale' : slate && 'task'].filter(Boolean), resting, asleep: rests, gone: id === gone, look: `${rests ? 'asleep' : isTired(resident) ? late : resident.mood}/${resident.level}/${resident.friend.fed}` };
         };
 
-        const hollow = createHollow({ host: screen, optionsOf: lookOf, onOpen: (room) => openRoom(room), onMoved: () => learnt('move') });
+        const hollow = createHollow({ host: screen, optionsOf: lookOf, onOpen: (room) => openRoom(room), onDragon: (id) => { tell(''); learnt('tap'); if (id === gone) tell(goneLine()); else call(id); }, onMoved: () => learnt('move') });
         screen.prepend(hollow.node);
 
         const workOf = (room) => DISCOVERIES.find((one) => one.room === room.id);
