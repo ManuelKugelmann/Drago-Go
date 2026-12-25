@@ -1,6 +1,7 @@
 // The mini-games a child can play with a dragon. This file must stay free of screens and styles
 // (they are loaded when a game is played), so the list can be read and tested anywhere.
 // art: the painted picture behind the game (public/art/), where one exists; without it the plain ground shows.
+// calm: the picture is of a brighter place than those of the other games, some of its colour is taken out (shell.css).
 // sky: the picture has sky over its ground; a wide window, which shows only a band of it, shows the lower one (shell.css).
 // parts: the name with | where it may break on a narrow phone.
 // A new game is one line in GAMES plus its folder src/games/<id>/ – see docs/minigames.md.
@@ -28,7 +29,7 @@ export const GAMES = [
     { id: 'treasure', art: 'encounter-water', name: 'Schatzkarte', parts: 'Schatz|karte', subjects: ['math'], fromGrade: 1, load: () => import('./treasure/treasure.js') },
     { id: 'double', art: 'encounter-ice', name: 'Schneeball-Doppel', parts: 'Schnee|ball-Doppel', subjects: ['math'], fromGrade: 1, load: () => import('./double/double.js') },
     { id: 'dig', art: 'adventure/ground-cave-wall', name: 'Steinschatz', parts: 'Stein|schatz', subjects: ['math'], fromGrade: 1, load: () => import('./dig/dig.js') },
-    { id: 'slice', art: 'encounter-meadow', name: 'Obstsalat', parts: 'Obst|salat', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./slice/slice.js') },
+    { id: 'slice', art: 'encounter-meadow', calm: true, name: 'Obstsalat', parts: 'Obst|salat', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./slice/slice.js') },
 ];
 
 /** text: words with the name of the game `id` in them, or the name itself -> the same, with soft hyphens where that name may break on a narrow phone. */

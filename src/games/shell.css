@@ -26,6 +26,15 @@
     text-align: center;
 }
 
+/* a picture with stronger colours than those of the other games: a grey layer takes some out of it, once, when it is painted */
+.game-calm {
+    background:
+        linear-gradient(rgb(128 128 128 / 0.3) 0 0),
+        var(--art, none) var(--art-at, center) / cover no-repeat,
+        var(--ground, #0d2833);
+    background-blend-mode: saturation, normal, normal;
+}
+
 /* a window wider than high shows only a band of the picture: of one with sky the lower band, so its ground, wall or path is in sight */
 @container game (min-aspect-ratio: 1 / 1) {
     .game-sky { --art-at: 50% 80%; }
