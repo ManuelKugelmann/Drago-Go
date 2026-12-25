@@ -40,6 +40,15 @@ export const QUEST_BERRIES = 2;
 /** Goals drawn per day. */
 export const QUESTS_PER_DAY = 3;
 
+/** What is said about the flame of learning (src/quests/flame.js). */
+export const FLAME_TEXT = {
+    name: 'Lernfeuer',
+    none: 'Löse heute eine Aufgabe, dann brennt hier dein eigenes Feuer.',
+    frozen: (ice) => `Dein Feuer ist eingefroren. ${ice === 1 ? 'Eine richtige Antwort' : `${ice === 2 ? 'Zwei' : 'Drei'} richtige Antworten`}, und das Eis ist weg!`,
+    days: (days) => `Dein Feuer wächst mit jedem Lerntag. ${days === 1 ? 'Heute ist der erste!' : `Schon ${days}!`}`,
+    waits: (days) => `${days === 1 ? 'Ein Lerntag' : `${days} Lerntage`}! Mit einer Aufgabe wächst dein Feuer heute weiter.`,
+};
+
 /** What is said at the camp. */
 export const QUEST_TEXT = {
     title: 'Ziele für heute',

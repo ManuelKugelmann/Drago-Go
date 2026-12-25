@@ -7,7 +7,7 @@ import { artPath, setArt } from '../art.js';
 import { awayId } from '../care/exploring.js';
 import { growthOf } from '../care/growth.js';
 import { SPECIES } from '../data/dragons.js';
-import { FIRST_DAY, QUEST_BERRIES, QUEST_TEXT as TEXT } from '../data/quests.js';
+import { FIRST_DAY, FLAME_TEXT, QUEST_BERRIES, QUEST_TEXT as TEXT } from '../data/quests.js';
 import { dragonImage, mountDragon } from '../dragons/canvas.js';
 import { playTogether } from '../dragons/together/play.js';
 import { on } from '../events.js';
@@ -21,7 +21,8 @@ import { appear, pictures } from '../kit/appear.js';
 import { lights } from '../kit/lights.js';
 import { hangLantern } from './lantern.js';
 import { dayOf, glowOf, lightsOf, starsAt } from './rules.js';
-import { questKeeper } from './watch.js';
+import { createFlame } from './flame-view.js';
+import { flame, questKeeper } from './watch.js';
 
 const LIGHT_UP = [500, 450]; // ms until the first lantern takes its light, and from one to the next
 const COMPANY = 3; // so many dragons come along
@@ -123,12 +124,23 @@ export function openQuests() {
         screen.append(sky, header, string, camp);
         appear(screen, pictures(['start-dusk']));
 
+        const hearth = element('button', 'quests-hearth'), fire = createFlame(Math.round(Math.max(72, Math.min(132, window.innerHeight * 0.15))));
+        let burns = null;
+        hearth.type = 'button';
+        hearth.append(fire.node);
+        hearth.addEventListener('click', (event) => {
+            event.stopPropagation(); // the place itself says its own lines
+            const { days, ice, today } = burns ?? {};
+            says.textContent = !days ? FLAME_TEXT.none : ice ? FLAME_TEXT.frozen(ice) : today ? FLAME_TEXT.days(days) : FLAME_TEXT.waits(days);
+        });
+
         let lanterns = [], goals = [], friends = null, open = true;
         const after = (ms, work) => setTimeout(() => { if (open) work(); }, ms);
         const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         function leave(to) {
             open = false;
             stop();
+            fire.stop();
             friends?.stop();
             screen.remove();
             done(to);
@@ -138,8 +150,10 @@ export function openQuests() {
             leave(goal.at === 'map' ? 'map' : null);
         }
         async function show() {
-            const [view, own] = await Promise.all([questKeeper.view(), load('friends', [])]);
+            const [view, own, burning] = await Promise.all([questKeeper.view(), load('friends', []), flame()]);
             if (!open) return;
+            fire.show(burns = burning);
+            hearth.setAttribute('aria-label', `${FLAME_TEXT.name}: ${burning.days}`);
             const first = !lanterns.length;
             goals = view.goals;
             if (first) {
@@ -169,11 +183,13 @@ export function openQuests() {
         const stop = on('quests:changed', () => show().catch((error) => console.warn(error)));
         close.addEventListener('click', () => leave(null));
         document.body.append(screen);
+        camp.append(hearth);
+        fire.start();
         show().catch((error) => console.warn(error));
         company().then((here) => {
             if (!open) return;
             friends = here;
-            camp.append(here.node);
+            hearth.before(here.node);
             here.start();
         }).catch((error) => console.warn(error));
     });

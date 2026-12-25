@@ -666,6 +666,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             on('keepsake:earned', ({ id }) => { if (id === STORY.keepsake) starLantern = true; }), // given while an adventure lies over the home: the next settle() shows it
             on('cave:exit', async () => { const before = home; home = await wayFound(); if (!before.done.sea && home.done.sea) news = TEXTS.wayFound; }),
             on('quests:changed', showGoals),
+            on('flame:changed', showGoals),
             on('quest:done', async () => {
                 if (closed) return;
                 await keeper.reload();

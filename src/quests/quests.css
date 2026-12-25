@@ -125,6 +125,9 @@
 .quests-company { --wide: min(54vw, 42dvh, 420px); display: flex; align-items: flex-end; justify-content: center; width: 100%; min-height: calc(var(--wide) * 0.66); }
 .quests-dragon { flex: none; width: var(--wide); margin: 0 calc(var(--wide) * -0.2); }
 .quests-dragon:nth-child(2) { margin-bottom: -6px; }
+/* the fire they sit round: it stands before them */
+.quests-hearth { position: relative; flex: none; min-width: 48px; margin: calc(var(--hearth-up, 56px) * -1) 0 0; padding: 0; border: 0; border-radius: 40% 40% 12px 12px; background: none; box-shadow: none; }
+.quests-hearth::before { content: ''; position: absolute; left: 50%; bottom: -5px; width: 92%; height: 18px; translate: -50% 0; background: radial-gradient(closest-side, rgb(18 13 18 / 0.6), transparent); }
 .quests-funkel { width: clamp(84px, 16dvh, 140px); }
 
 /* a very small phone, or one with large writing: one lantern below the other, its words beside it */

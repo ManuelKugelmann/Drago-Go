@@ -135,6 +135,7 @@
 .base-front > .base-thing > svg { position: relative; }
 .base-front > .base-basket { margin-right: auto; } /* what lies in the middle of the cavern stays free */
 .base-goals { position: relative; }
+.base-goals .flame { position: absolute; right: -13px; bottom: -3px; }
 .base-goals .lights { --lamp: 13px; position: absolute; top: 34%; left: 50%; flex-wrap: nowrap; transform: translateX(-50%); pointer-events: none; }
 /* a phone whose writing is set large: the page has few points then, and every letter is seen larger */
 @media (max-width: 300px) {
