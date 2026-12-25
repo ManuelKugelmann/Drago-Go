@@ -14,7 +14,7 @@ export const TUNES = {
     'island:done': { steps: [0, 4, 2, 5, 4, 7], gap: 0.12, volume: 0.55 },
     // the cave of numbers: past a sign, a crystal, a dead end
     'maze:sign': { steps: [3], gap: 0, volume: 0.28, pluck: true },
-    'maze:crystal': { steps: [4, 5, 7], gap: 0.07, volume: 0.42 },
+    'maze:lamp': { steps: [4, 5, 7], gap: 0.07, volume: 0.42 },
     'maze:dead': { steps: [1, 0], gap: 0.16, volume: 0.28 },
     // the kitchen: something falls into the pot, it is right, it is not yet
     'kitchen:drop': { steps: [2], gap: 0, volume: 0.26, pluck: true },

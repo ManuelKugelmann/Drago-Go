@@ -16,16 +16,13 @@
     gap: var(--rows);
 }
 
-/* what is asked, on a slip of paper */
-.trio-words { display: flex; flex-direction: column; gap: 6px; }
+/* what is asked, and what counts on this board */
+.trio-words { width: 100%; max-width: 420px; padding: 6px 14px 8px; }
 .trio-ask { margin: 0; font-size: clamp(17px, 5 * var(--vw), 21px); line-height: 1.2; font-weight: 700; }
 .trio-count { margin: 2px 0 0; color: #8a4d10; font-weight: 700; font-size: clamp(15px, 4.4 * var(--vw), 18px); }
 
-/* eighteen dots: on a narrow screen they get smaller before the row gets wider than the screen */
-.trio-dots { display: flex; justify-content: center; gap: min(5px, 1.2 * var(--vw)); width: 100%; }
-.trio-dots span { width: min(10px, 2.6 * var(--vw)); height: min(10px, 2.6 * var(--vw)); border-radius: 50%; background: rgb(74 48 30 / 0.22); }
-.trio-dots span:nth-child(6n + 1):not(:first-child) { margin-left: min(8px, 2 * var(--vw)); }
-.trio-dots span.right { background: #8fae5d; }
+/* eighteen lamps on three strings: on a narrow screen they get smaller before they take a second row */
+.trio .lights { --lamp: min(15px, 3.7 * var(--vw)); flex: none; }
 
 /* what counts on this board: two rows, more where the writing is set large. The board is fitted to what is left
    when a board starts; the rule of a board never changes after that. */

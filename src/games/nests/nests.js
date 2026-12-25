@@ -21,11 +21,11 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
     const root = document.createElement('div');
     root.className = 'nests';
     root.innerHTML = `
-        <p class="nests-rule game-slip"></p>
+        <p class="nests-rule sheet"></p>
         <div class="nests-place"><div class="nests-board"><div class="nests-ground"></div><div class="nests-cells"></div></div></div>
-        <p class="nests-why game-slip" aria-live="polite"></p>
+        <p class="nests-why sheet" aria-live="polite"></p>
         <div class="nests-eggs"></div>
-        <div class="nests-foot"><button type="button" class="secondary nests-out">Ei heraus</button><button type="button" class="secondary nests-tip"></button></div>`;
+        <div class="nests-foot"><button type="button" class="secondary act nests-out">Ei heraus</button><button type="button" class="secondary act nests-tip"></button></div>`;
     const $ = (selector) => root.querySelector(selector);
     const ground = $('.nests-ground'), cells = $('.nests-cells'), eggs = $('.nests-eggs'), why = $('.nests-why');
     const after = (ms, work) => setTimeout(() => { if (root.isConnected) work(); }, ms); // the game may be closed meanwhile

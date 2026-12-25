@@ -43,9 +43,9 @@ export function start(stage, { friend, grade, random, say, nod, finish, teach = 
             <div class="dig-tools">
                 <button type="button" class="secondary dig-fine" data-way="-1" aria-label="${TEXT.up}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-8 7 8"/></svg></button>
                 <button type="button" class="secondary dig-fine" data-way="1" aria-label="${TEXT.down}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 8 7-8"/></svg></button>
-                <button type="button" class="dig-go" disabled>${TEXT.dig}</button>
+                <button type="button" class="dig-go act" disabled>${TEXT.dig}</button>
             </div>
-            <div class="dig-after" hidden><button type="button" class="secondary dig-open"></button><button type="button" class="dig-on">${TEXT.on}</button></div>
+            <div class="dig-after" hidden><button type="button" class="secondary act dig-open"></button><button type="button" class="dig-on act">${TEXT.on}</button></div>
             <div class="dig-names" tabindex="-1" hidden></div>
         </div>`;
     const $ = (selector) => screen.querySelector(selector);

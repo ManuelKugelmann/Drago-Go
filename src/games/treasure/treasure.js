@@ -3,6 +3,7 @@
 // Some clues go the other way: the map shows the treasure and the child names its point with one of the buttons that then
 // stand in the dig button's place (or with the keys 1, 2, 3).
 import './treasure.css';
+import { lights } from '../../kit/lights.js';
 import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
 import { pause, READ_MISSED, READ_RIGHT } from '../../pause.js';
 import { pick as oneOf } from '../../tasks/chance.js';
@@ -18,14 +19,14 @@ export function start(stage, { friend, grade, random, say, nod, finish, teach })
     const screen = document.createElement('div');
     screen.className = 'treasure';
     screen.innerHTML = `
-        <div class="treasure-dots" aria-hidden="true"></div>
-        <div class="treasure-note"><p class="treasure-title"></p><ol class="treasure-steps"></ol></div>
+        <div class="treasure-note sheet"><p class="treasure-title"></p><ol class="treasure-steps"></ol></div>
         <div class="treasure-map" tabindex="0"></div>
         <div class="treasure-choices" hidden></div>
-        <button type="button" class="treasure-dig" disabled>${TEXT.dig}</button>`;
+        <button type="button" class="treasure-dig act" disabled>${TEXT.dig}</button>`;
     drawWhatFails(screen);
     const $ = (selector) => screen.querySelector(selector);
-    const dots = Array.from({ length: CLUES }, () => $('.treasure-dots').appendChild(document.createElement('span')));
+    const way = lights(CLUES); // a lamp for every treasure
+    screen.prepend(way.node);
     const [title, steps, map, dig, choices] = [$('.treasure-title'), $('.treasure-steps'), $('.treasure-map'), $('.treasure-dig'), $('.treasure-choices')];
     const lined = (lines) => steps.replaceChildren(...lines.map((line) => Object.assign(document.createElement('li'), { textContent: line })));
 
@@ -54,6 +55,7 @@ export function start(stage, { friend, grade, random, say, nod, finish, teach })
 
     function show() {
         const clue = round.clues[current];
+        way.now(current);
         [picked, locked, dig.disabled] = [null, false, true];
         [dig.hidden, choices.hidden] = [reading(), !reading()];
         if (choices.contains(document.activeElement)) map.focus({ preventScroll: true }); // the answer that was clicked goes: the keys stay with the map
@@ -79,7 +81,7 @@ export function start(stage, { friend, grade, random, say, nod, finish, teach })
         if (right) found += 1;
         if (right && !clue.choices) teach.done(); // a lucky answer among three does not end the hints for the mark and the dig
         else teach.point(null);
-        dots[current].className = right ? 'right' : 'wrong';
+        way.set(current, right ? 'lit' : 'low');
         coins.push(clue.at);
         [...choices.children].forEach((button, index) => {
             button.disabled = true;
@@ -87,7 +89,7 @@ export function start(stage, { friend, grade, random, say, nod, finish, teach })
         });
         // what the child answered with (a point to tap, or the spade) hops and sends a star to the row, or shakes its head
         const touched = clue.choices ? choices.children[clue.choices.indexOf(spot)] : dig;
-        if (right) { cheer(touched); fly(touched, dots[current]); nod(); } else {
+        if (right) { cheer(touched); fly(touched, way.lamp(current)); nod(); } else {
             again(touched);
             if (clue.choices) hop(choices.querySelector('.right'), { delay: 250 });
         }

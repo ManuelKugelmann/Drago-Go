@@ -41,23 +41,23 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | Was ist mehr? (compare) | iron dots become lamps | map session | done |
 | Verliebte Zahlen (lovers) | "Nicht gepasst" on a sheet | coder | open |
 | Wörter sortieren (articles) | dots become lamps; the word on a sheet instead of a key | coder | done |
-| Rechen-Trio (trio) | dots become lamps; the count beside them | coder | open |
+| Rechen-Trio (trio) | three strings of lamps under the sheet with task, count and rule | map session | done |
 | Uhrenturm (clock) | time on a sheet, dots become lamps, "Fertig" with `act` | coder | done |
 | Drachensteine (gems) | goal and count on a sheet, dots become lamps | map session | done |
 | Drachen-Paare (pairs) | rule and count on a sheet | coder | open |
 | Zahlenweg (path) | goal and count on a sheet; dots and paws become lamps; "Von vorn" with `act` | coder | open |
-| Rechenhöhle (maze) | numbers over the gates on planks; the crystals that count become lamps | coder | open |
+| Rechenhöhle (maze) | the crystals that counted are lamps; stone floor without violet; the numbers over the gates stay light tiles, because they are the answers | map session | done |
 | Drachenküche (kitchen) | ticks on the slate become lamps | map session | done |
-| Zahlennester (nests) | rule on a sheet; both buttons with `act` | coder | open |
+| Zahlennester (nests) | rule and reason on a sheet; both buttons with `act` | map session | done |
 | Buchstaben-Brücke (bridge) | the word being built on a sheet instead of loose letters | coder | done |
 | Satz-Baumeister (sentence) | dots become lamps | coder | done |
 | Brückenbauer (builder) | rings become lamps; "200" and "?" on small planks | coder | open |
 | Reihen-Rutsch (ride) | row on a sheet; count and way become lamps; "Los!" with `act` | coder | open |
 | Drachenflug (race) | bar becomes lamps; "Platz" on a plank; the three answers one kind of thing | coder | open |
 | Funkenfluss (ember) | lamps from the kit; round power button like the other things | coder | open |
-| Schatzkarte (treasure) | dots become lamps; "Hier graben!" with `act` | coder | open |
+| Schatzkarte (treasure) | dots are lamps; "Hier graben!" with `act` | map session | done |
 | Schneeball-Doppel (double) | the row of numbers and the arrows | coder | open |
-| Steinschatz (dig) | white pills become planks; "Graben!" with `act` | coder | open |
+| Steinschatz (dig) | depth, hint and the title of the finds on planks, the words about a find on parchment, buttons with `act` | map session | done |
 | Obstsalat (slice) | not looked at yet | coder | open |
 | backdrops of ten games | by day, finished as pictures; go in when the words of the games stand on sheets | artist | waits |
 | things, boards, kit stones | thin lines, calmer colours | artist | done |

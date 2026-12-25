@@ -15,15 +15,15 @@
     cursor: ns-resize;
     outline: none;
 }
-.dig.keys .dig-cut:focus-visible { outline: 3px solid #ffd76a; outline-offset: 2px; border-radius: 10px; }
+.dig.keys .dig-cut:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; border-radius: 10px; }
 
 .dig-inner { position: relative; height: 100%; display: grid; grid-template-columns: 62px minmax(0, 1fr); }
 
-.dig-scale { position: relative; border-right: 3px solid #f3f7f4; }
+.dig-scale { position: relative; border-right: 3px solid #f6ead6; }
 .dig-mark, .dig-flag { font-style: normal; }
-.dig-mark { position: absolute; right: 0; width: 6px; height: 0; border-top: 2px solid #f3f7f4; translate: 0 -1px; }
+.dig-mark { position: absolute; right: 0; width: 6px; height: 0; border-top: 2px solid #f6ead6; translate: 0 -1px; }
 .dig-mark.long { width: 11px; }
-.dig-mark b { position: absolute; right: 15px; top: 0; translate: 0 -55%; font-size: 14px; line-height: 1; font-weight: 700; color: #f3f7f4; text-shadow: var(--rim); white-space: nowrap; text-size-adjust: none; }
+.dig-mark b { position: absolute; right: 15px; top: 0; translate: 0 -55%; font-size: 14px; line-height: 1; font-weight: 700; color: #f6ead6; text-shadow: var(--rim); white-space: nowrap; text-size-adjust: none; }
 /* a low cut has room for every second number only */
 @container (max-height: 300px) { .dig-mark.alt b { display: none; } }
 
@@ -79,30 +79,29 @@
 .dig-flag b {
     position: absolute; right: 0; top: 0; translate: 0 -50%;
     min-width: 30px; padding: 4px 8px 4px 16px;
-    background: #a8452f; color: #fff; font-size: 15px; line-height: 1; font-weight: 800; white-space: nowrap; text-size-adjust: none;
+    background: #a8452f; color: #fff3df; font-size: 15px; line-height: 1; font-weight: 800; white-space: nowrap; text-size-adjust: none;
     clip-path: polygon(0 50%, 12px 0, 100% 0, 100% 100%, 12px 100%);
 }
 .dig-flag.read b { font-size: 18px; }
 
 /* the line the child sets, with the depth written where the scale is */
-.dig-marker { position: absolute; left: 0; right: 0; height: 0; border-top: 3px solid #fff; box-shadow: 0 -1px 0 rgb(58 36 24 / 0.75), 0 1px 0 rgb(58 36 24 / 0.75); filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)); pointer-events: none; }
+.dig-marker { position: absolute; left: 0; right: 0; height: 0; border-top: 3px solid #fff3d6; box-shadow: 0 -1px 0 rgb(58 36 24 / 0.75), 0 1px 0 rgb(58 36 24 / 0.75); filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)); pointer-events: none; }
 .dig-marker b {
     position: absolute; left: 0; top: 0; translate: 0 -50%;
-    width: 59px; padding: 5px 0; border-radius: 8px;
-    background: #fff; color: #3a2418; font-size: 14px; line-height: 1; font-weight: 800; text-align: center; white-space: nowrap; text-size-adjust: none;
+    box-sizing: border-box; width: 60px; padding: 4px 0 5px; border: 1px solid transparent; border-image: var(--frame-label);
+    background: #c79f69 padding-box; color: #2f1c10; font-size: 14px; line-height: 1; font-weight: 800; text-align: center; white-space: nowrap; text-size-adjust: none;
 }
-.dig-hint { position: absolute; left: 50%; top: 16px; translate: -50% 0; padding: 5px 10px; border-radius: 10px; background: #fff; color: #3a2418; font-size: 16px; line-height: 1.2; font-weight: 800; font-style: normal; white-space: nowrap; }
+.dig-hint { position: absolute; left: 50%; top: 16px; translate: -50% 0; padding: 5px 12px 6px 14px; border: 1px solid transparent; border-image: var(--frame-label); background: #c79f69 padding-box; color: #2f1c10; font: 700 16px/1.2 var(--lettering); font-style: normal; white-space: nowrap; }
 /* while the first words stand at the line, the names of the layers wait */
 .dig-cut:has(.dig-hint:not([hidden])) .dig-layer span { visibility: hidden; }
-.dig-marker::after { content: ''; position: absolute; right: 50%; top: -1.5px; width: 22px; height: 22px; translate: 50% -50%; border-radius: 50%; background: #fff; border: 3px solid #3a2418; box-sizing: border-box; }
+.dig-marker::after { content: ''; position: absolute; right: 50%; top: -1.5px; width: 22px; height: 22px; translate: 50% -50%; border-radius: 50%; background: radial-gradient(circle at 45% 40%, #f0cf98, #c69a62); border: 2px solid #5a3a22; box-sizing: border-box; }
 
 /* the find, large, with its name and one sentence */
 /* the find itself, large in the light of the lamp, and its tag under it: no card around them */
 .dig-card { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #3a2418; }
 .dig-card :is(svg, img) { width: min(260px, 100%); height: auto; aspect-ratio: 1; flex: 0 1 auto; min-height: 56px; max-height: 260px; object-fit: contain; background: radial-gradient(closest-side, rgb(255 236 180 / 0.55) 35%, rgb(255 236 180 / 0)); filter: drop-shadow(0 6px 6px rgb(20 12 6 / 0.45)); }
-/* a tag of paper on a thread: the name, and what is to know about the find */
-.dig-tag { position: relative; flex: none; margin: 0; padding: 6px 12px 6px 22px; border-radius: 4px 10px 10px 4px; background: #f6ead6; color: #3a2418; font-size: 15px; line-height: 1.3; text-align: left; box-shadow: 0 2px 4px rgb(20 12 6 / 0.4); }
-.dig-tag::before { content: ''; position: absolute; left: 7px; top: 50%; width: 8px; height: 8px; translate: 0 -50%; border-radius: 50%; background: #3d2a1c; } /* the hole for the thread */
+/* a slip of parchment: the name, and what is to know about the find */
+.dig-tag { flex: none; margin: 0; padding: 8px 14px 10px; border: 0 solid transparent; border-image: var(--frame-paper); background: var(--paper) padding-box; color: var(--ink); font-size: 15px; line-height: 1.3; text-align: left; text-wrap: pretty; }
 .dig-card .dig-tag { max-width: 100%; text-align: center; }
 .dig-card b { font-size: 22px; line-height: 1.15; }
 .dig-card p { margin: 0; font-size: 16px; line-height: 1.3; text-wrap: balance; }
@@ -111,9 +110,9 @@
 .dig-tools, .dig-after { display: flex; gap: 8px; }
 .dig-fine { flex: none; width: 54px; min-height: 52px; padding: 0; touch-action: none; }
 .dig-fine svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
-.dig-go, .dig-on { flex: 1; min-width: 0; min-height: 52px; padding: 0 6px; font-size: 19px; font-weight: 800; }
+.dig-go, .dig-on { flex: 1; min-width: 0; min-height: 52px; padding: 0 6px; font-size: 19px; }
 .dig-open { flex: none; min-height: 52px; padding: 0 12px; font-size: 16px; }
-@container game (max-width: 300px) { .dig-tools, .dig-after { gap: 6px; } .dig-fine { width: 50px; } .dig-open { padding: 0 8px; } }
+@container game (max-width: 300px) { .dig-hint { padding: 3px 7px 4px 10px; font-size: 13px; } .dig-tools, .dig-after { gap: 6px; } .dig-fine { width: 50px; } .dig-open { padding: 0 8px; } }
 .dig-names { display: flex; flex-direction: column; gap: 6px; outline: none; }
 .dig-names button { min-height: 48px; font-size: 17px; font-weight: 700; }
 /* the painted frame covers the background, so it is the frame that changes */
@@ -126,7 +125,7 @@
    the others are a page further (shelf.js). Under it the tag of the find that was tapped. */
 .dig.shelved > :not(.dig-shelf) { display: none; }
 .dig-shelf { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; color: #f6ead6; }
-.dig-shelf h3 { flex: none; margin: 0; font-size: 18px; text-align: center; text-shadow: var(--rim); }
+.dig-shelf h3 { flex: none; align-self: center; margin: 0; padding: 3px 14px 5px 18px; border: 1px solid transparent; border-image: var(--frame-label); background: #c79f69 padding-box; color: #2f1c10; font: 700 17px/1.2 var(--lettering); text-align: center; }
 .dig-rack {
     flex: none;
     display: grid; /* the page that is turned lies on the one that comes */
@@ -151,15 +150,14 @@
 .dig-piece.free::before { content: ''; display: block; width: 26px; height: 8px; margin: 40px auto 0; border-radius: 50%; background: rgb(246 234 214 / 0.22); } /* where one will stand */
 /* the one the tag tells about lies in a ring of light */
 .dig-piece[aria-pressed='true']::before { content: ''; position: absolute; left: 50%; bottom: -5px; width: 54px; height: 15px; box-sizing: border-box; margin: 0; translate: -50% 0; border: 3px solid #ffd98a; border-radius: 50%; background: rgb(255 232 160 / 0.45); box-shadow: 0 0 12px 4px rgb(255 226 140 / 0.45); }
-.dig-piece:focus-visible { outline: 3px solid #ffd66b; outline-offset: -3px; }
+.dig-piece:focus-visible { outline: 3px solid var(--ring); outline-offset: -3px; }
 /* three lines high whatever it tells: a longer sentence is written smaller (shelf.js) */
 .dig-shelf .dig-tag { box-sizing: border-box; height: 71px; overflow: hidden; }
 .dig-shelf .dig-tag b { font-size: 1.07em; }
 .dig-shelf .dig-tag b::after { content: ': '; }
-.dig-shelf .dig-tag.free { background: rgb(246 234 214 / 0.16); color: #f6ead6; box-shadow: none; }
-.dig-shelf .dig-tag.free::before { display: none; }
+.dig-shelf .dig-tag.free { filter: brightness(0.86); color: var(--soft-ink); } /* nothing lies there yet */
 .dig-shelf-foot { flex: none; height: 52px; display: flex; gap: 8px; }
-.game .dig-shelf-shut { flex: 1 1 0; min-width: 0; min-height: 52px; padding: 0 8px; font-size: 18px; font-weight: 800; white-space: nowrap; }
+.game .dig-shelf-shut { flex: 1 1 0; min-width: 0; min-height: 52px; padding: 0 8px; font-size: 18px; white-space: nowrap; }
 .game .dig-leaf { flex: none; width: 48px; min-height: 52px; padding: 0; font-size: 28px; line-height: 1; }
 @container game (max-width: 300px) { .game .dig-shelf-shut { padding: 0 2px; font-size: 14px; } }
 
@@ -207,7 +205,7 @@
     .game-strips:has(.dig) { --head-high: 84px; grid-template-columns: minmax(0, 300px) minmax(0, 420px); grid-template-rows: var(--head-high) minmax(max-content, 1fr) max-content; justify-content: center; }
     .game-strips .dig-rack h4 { margin-top: 0; } /* so the boards of all three places fit a small phone */
     .game-strips .dig-shelf { display: contents; }
-    .game-strips .dig-shelf .dig-tag { grid-area: 1 / 2; height: var(--head-high); margin: 0; align-content: center; } /* the words beside the hole for the thread */
+    .game-strips .dig-shelf .dig-tag { grid-area: 1 / 2; height: var(--head-high); margin: 0; align-content: center; }
     .game-strips .dig-rack { grid-area: 2 / 1 / 3 / -1; align-self: center; justify-self: stretch; }
     .game-strips .dig-boards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 14px; }
     .game-strips .dig-rack ul { grid-template-columns: repeat(3, 1fr); }

@@ -18,8 +18,8 @@
     inset: calc(var(--rock) * var(--y)) -20% -2px;
     background:
         linear-gradient(rgb(12 14 30 / 0.45), transparent 9%),
-        linear-gradient(rgb(125 121 158 / 0.62), rgb(125 121 158 / 0.38)), /* takes the restless patches back, more so far away */
-        var(--floor) 50% 0 / calc(560 * var(--u)) calc(330 * var(--u)), #6f6c93;
+        linear-gradient(rgb(118 111 105 / 0.55), rgb(118 111 105 / 0.3)), /* takes the restless patches back, more so far away */
+        var(--floor) 50% 0 / calc(560 * var(--u)) calc(330 * var(--u)), #6c655f;
     border-radius: 50% 50% 0 0 / calc(16 * var(--u));
 }
 .maze-sheet { position: absolute; top: 0; bottom: 0; left: 50%; width: calc(360 * var(--x)); margin-left: calc(-180 * var(--x)); }
@@ -109,8 +109,8 @@
 .maze-signs span:not(:empty) {
     top: calc(19 * var(--u));
     padding: calc(2 * var(--u)) calc(10 * var(--u));
-    border-radius: 99px;
-    background: #fff5d9;
+    border-radius: 6px;
+    background: var(--paper);
     border: var(--line) solid var(--edge);
     color: #2d1a0e;
     font-size: max(14px, calc(20 * var(--u))); /* in a low window still to be read */
@@ -135,9 +135,9 @@
     height: calc(58 * var(--u));
     padding: 0 calc(8 * var(--u));
     border-radius: 99px;
-    border: 3px solid #fff;
-    background: radial-gradient(circle at 35% 30%, #fffbe6, #ffd76b 60%, #f1ab3c);
-    box-shadow: 0 0 calc(18 * var(--u)) rgb(255 208 102 / 0.75);
+    border: 2px solid #6b4428;
+    background: radial-gradient(circle at 50% 45%, #fff3d2, #f6d999 62%, #dcae68); /* a paper lamp, as those that count the caves */
+    box-shadow: 0 0 calc(16 * var(--u)) rgb(255 214 140 / 0.5);
     color: #3a2418;
     font-size: calc(30 * var(--u));
     font-weight: 800;
@@ -145,15 +145,8 @@
     white-space: nowrap;
 }
 
-/* one crystal for every cave gone through at the first try */
-.maze-found { position: absolute; left: 0; right: 0; bottom: max(5px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 5px; margin: 0; pointer-events: none; }
-/* under the painted crystal one drawn of a single colour, for the case that the picture is missing */
-.maze-found i { position: relative; width: min(15px, 3.8 * var(--vw)); aspect-ratio: 15 / 26; filter: grayscale(1) brightness(0.45); opacity: 0.7; }
-.maze-found i::before, .maze-found i::after { content: ''; position: absolute; inset: 0; background: var(--gem) center / contain no-repeat; }
-.maze-found i::before { inset: 8%; background: #8fd4ef; clip-path: polygon(50% 0, 100% 34%, 84% 100%, 16% 100%, 0 34%); }
-.maze-found .now { opacity: 1; filter: grayscale(1) brightness(0.9); }
-.maze-found .found { opacity: 1; filter: none; animation: maze-pop 0.45s cubic-bezier(0.3, 1.8, 0.6, 1); }
-.maze-found .missed { filter: grayscale(1) brightness(0.6); }
+/* the lamps that count the caves */
+.maze > .lights { position: absolute; left: 0; right: 0; bottom: max(8px, env(safe-area-inset-bottom)); display: flex; pointer-events: none; }
 
 /* into the opening and out into the next cave */
 .maze-veil { position: absolute; inset: 0; background: #0d0f1f; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
@@ -162,7 +155,7 @@
 .maze.dark .maze-scene { transform: scale(1.35); transition: transform 0.4s ease-in; }
 
 @media (prefers-reduced-motion: reduce) {
-    .maze-door.next, .maze-door.blocked::after, .maze-signs span:not(:empty), .maze-found .found { animation: none; }
+    .maze-door.next, .maze-door.blocked::after, .maze-signs span:not(:empty) { animation: none; }
     .maze.dark .maze-scene { transform: none; }
 }
 

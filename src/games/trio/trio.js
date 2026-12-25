@@ -5,6 +5,7 @@
 // moves, and after a long look a stone worth moving lights up.
 import './trio.css';
 import { again, fly, hop } from '../../motion.js';
+import { lights } from '../../kit/lights.js';
 import { boardRoom } from '../gems/room.js';
 import { zoomOf } from '../zoom.js';
 import { GOAL, SIZE, areNeighbours, boardsFor, cellsOf, grown, hintFor, newBoard, swap, written } from './rules.js';
@@ -33,16 +34,16 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
     const screen = document.createElement('div');
     screen.className = 'trio';
     screen.innerHTML = `
-        <div class="trio-words game-slip">
-            <div class="trio-goal"><p class="trio-ask"></p><p class="trio-count"></p></div>
-            <div class="trio-dots" aria-hidden="true"></div>
+        <div class="trio-words sheet">
+            <p class="trio-ask"></p><p class="trio-count"></p>
             <p class="trio-rule"></p>
         </div>
         <div class="trio-field"><div class="trio-board"></div><p class="trio-sum" aria-live="polite" hidden></p></div>`;
     const $ = (selector) => screen.querySelector(selector);
     const grid = $('.trio-board'), sum = $('.trio-sum');
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const dots = Array.from({ length: boards.length * GOAL }, () => $('.trio-dots').appendChild(document.createElement('span')));
+    const way = lights(boards.length * GOAL, GOAL); // a string for each board
+    $('.trio-field').before(way.node);
     const buttons = Array.from({ length: SIZE * SIZE }, (_, cell) => {
         const button = document.createElement('button');
         button.type = 'button';
@@ -146,9 +147,11 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
         const [now, ...rest] = sums;
         for (const cell of now.cells) { buttons[cell].classList.add('lit'); hop(buttons[cell], { high: 5 }); }
         float(written(board.kind, now), now.cells);
-        const dot = dots[index * GOAL + have];
-        dot?.classList.add('right');
-        if (dot) fly(buttons[now.cells[Math.floor(now.cells.length / 2)]], dot, { delay: 250 }); // a star takes the sum to the row
+        if (have < GOAL) {
+            const lamp = index * GOAL + have;
+            way.set(lamp, 'lit');
+            fly(buttons[now.cells[Math.floor(now.cells.length / 2)]], way.lamp(lamp), { delay: 250 }); // a star takes the sum to its lamp
+        }
         have += 1;
         $('.trio-count').textContent = `${Math.min(have, GOAL)} von ${GOAL}`;
         after(first ? NAMED : NAMED_MORE, () => {
@@ -247,7 +250,7 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
 
     stage.append(screen);
     // The phone is turned: the whole game has a new size. The game's window outlives a round ("Nochmal"), and what
-    // watches it would keep this round alive with it: the dots of this round are watched too, and when they are gone
+    // watches it would keep this round alive with it: the lamps of this round are watched too, and when they are gone
     // the watching ends, and the wait for a hint with it.
     const sizes = new ResizeObserver(() => {
         if (screen.isConnected) return fitBoard();
@@ -255,6 +258,6 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
         clearTimeout(hintTimer);
     });
     sizes.observe(stage.closest('.game') ?? stage);
-    sizes.observe($('.trio-dots'));
+    sizes.observe(way.node);
     startBoard('Tausche zwei Steine, damit drei eine Aufgabe ergeben!');
 }

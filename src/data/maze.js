@@ -53,9 +53,9 @@ export const MAZE_TEXT = {
     start: 'Rechne ein Schild nach dem anderen!',
     teach: 'Rechne ein Schild nach dem anderen. Wo kommst du an?',
     count: (now, all) => `Höhle ${now} von ${all}`,
-    right: ['Genau, hier geht es weiter!', 'Richtig! Ein Kristall!', 'Stimmt! Weiter hinein!'],
+    right: ['Genau, hier geht es weiter!', 'Richtig! Eine Lampe mehr!', 'Stimmt! Weiter hinein!'],
     dead: ['Eine Sackgasse! Schau mal:', 'Hier geht es nicht weiter. Schau mal:'],
     then: (number) => `Wir tragen die ${number}. Tippe die helle Höhle an!`,
-    won: (right, all) => `Durch die ganze Höhle! ${right} von ${all} Kristallen glitzern in deiner Tasche.`,
-    lost: (right, all, name, needed) => `${right} von ${all} Kristallen gefunden. ${name} geht gern noch einmal mit dir hinein. Schaffst du ${needed}?`,
+    won: (right, all) => `Durch die ganze Höhle! ${right} von ${all} Lampen leuchten.`,
+    lost: (right, all, name, needed) => `${right} von ${all} Lampen leuchten. ${name} geht gern noch einmal mit dir hinein. Schaffst du ${needed}?`,
 };

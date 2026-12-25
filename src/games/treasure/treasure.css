@@ -8,19 +8,6 @@
     gap: 8px;
 }
 
-.treasure-dots { display: flex; gap: 6px; }
-
-.treasure-dots span {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    border: 1.5px solid #3a2418;
-    background: rgb(255 246 226 / 0.55);
-}
-
-.treasure-dots span.right { background: #8fae5d; }
-.treasure-dots span.wrong { background: #7f98a6; }
-
 /* the slip of paper with the clue */
 .treasure-note {
     flex: none;
@@ -30,12 +17,6 @@
     justify-content: center;
     min-width: min(100%, 230px);
     padding: 8px 18px 10px;
-    border: 0 solid transparent;
-    border-image: var(--frame-paper);
-    border-radius: 20px;
-    background: var(--paper) padding-box;
-    color: var(--paper-ink, #3a2418);
-    box-shadow: 0 5px 12px rgb(0 0 0 / 0.28);
     text-align: left;
 }
 
@@ -87,7 +68,7 @@
     height: var(--sheet-high, 0);
     margin: -8px; /* it takes the sheet's room and no more: the map does not move when the ring comes or goes */
     padding: 4px;
-    border: 4px solid #ffd66b;
+    border: 4px solid var(--ring);
     border-radius: 12px;
     pointer-events: none;
     animation: treasure-hint 1.1s ease-in-out infinite alternate;
@@ -163,7 +144,7 @@
 /* a small phone with its writing set large: less air, so the map keeps its room */
 @container game (max-height: 500px) {
     .treasure { gap: 5px; }
-    .treasure-dots { display: none; } /* the dragon says which treasure it is */
+    .treasure > .lights { display: none; } /* the dragon says which treasure it is */
     .treasure-map { min-height: 150px; }
     .treasure-note { padding: 3px 12px 4px; }
     .treasure-title { font-size: 15px; }

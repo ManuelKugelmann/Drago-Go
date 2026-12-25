@@ -17,7 +17,7 @@
 .nests-ground g { isolation: isolate; }
 .nests-ground .tint { mix-blend-mode: color; opacity: 0.6; } /* moss, straw, feathers: neighbours differ in colour */
 .nests-ground .mark { fill: none; stroke: none; stroke-width: 6; }
-.nests-ground .chosen .mark { stroke: #ffd66b; }
+.nests-ground .chosen .mark { stroke: var(--ring); }
 .nests-ground .right .mark { stroke: #8ee08f; }
 .nests-ground .wrong .mark { stroke: #ff9d5c; stroke-dasharray: 12 8; }
 
@@ -39,14 +39,14 @@
 
 /* what the nest wants, or why something does not fit; two lines keep their room */
 .nests-why { display: grid; place-items: center; min-height: 2.5em; margin: 0; font-size: clamp(15px, 4.4 * var(--vw), 18px); font-weight: 700; line-height: 1.25; text-wrap: balance; }
-.nests-rule, .nests-why { width: fit-content; }
+.nests-rule, .nests-why { width: fit-content; padding: 6px 14px; }
 .nests-why:empty { visibility: hidden; }
 
 .nests-eggs { display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); gap: 8px; width: min(100%, calc(var(--count) * 76px)); border-radius: 20px; }
 .game .nests-eggs button { min-height: 62px; padding: 0; border: 0; background: none; display: grid; place-items: center; }
 .nests-eggs b { width: min(100%, 52px); height: 60px; font-size: 24px; box-shadow: 0 3px 6px rgb(8 20 20 / 0.45); }
 .nests-foot { display: flex; justify-content: center; gap: 10px; }
-.game .nests-foot button { min-height: 48px; padding: 0 20px; font-size: 16px; }
+.game .nests-foot button { min-height: 48px; padding: 0 clamp(5px, 5 * var(--vw), 20px); font-size: clamp(13px, 5.2 * var(--vw), 16px); white-space: nowrap; }
 
 @container game (max-height: 520px) {
     .nests { gap: 4px; }
@@ -56,7 +56,7 @@
     .nests-eggs { gap: 5px; }
     .game .nests-eggs button { min-height: 48px; }
     .nests-eggs b { height: 46px; font-size: 19px; }
-    .game .nests-foot button { min-height: 40px; padding: 0 12px; font-size: 14px; }
+    .game .nests-foot button { min-height: 40px; }
 }
 
 
@@ -68,7 +68,8 @@
     .nests-place { position: absolute; z-index: 2; top: calc(50 * var(--vh) - var(--square) / 2); right: max(16px, calc(50% - 380px), env(safe-area-inset-right)); width: var(--square); height: var(--square); max-height: none; }
     .nests-rule, .nests-why { font-size: 15px; }
     .nests-why { min-height: 2.5em; }
-    .game .nests-foot button { min-height: 48px; }
+    .nests-foot { gap: 6px; }
+    .game .nests-foot button { min-height: 48px; padding: 0 8px; font-size: 14px; }
 }
 
 /* beside the board a small phone leaves the bubble little more than 100 px: four lines have to do */

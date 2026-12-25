@@ -4,6 +4,8 @@
 import './maze.css';
 import { artUrl } from '../../art.js';
 import { emit } from '../../events.js';
+import { lights } from '../../kit/lights.js';
+import { fly } from '../../motion.js';
 import { mountDragon } from '../../dragons/canvas.js';
 import { CAVES, MAZE_TEXT as TEXT } from '../../data/maze.js';
 import { closed } from '../../storage/learned.js';
@@ -47,12 +49,11 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
                 <div class="maze-walker"><div class="maze-dragon"></div><output class="maze-number"></output></div>
             </div></div>
         </div>
-        <div class="maze-veil"></div>
-        <p class="maze-found" role="img"></p>`;
+        <div class="maze-veil"></div>`;
     const $ = (selector) => root.querySelector(selector);
     const walker = $('.maze-walker'), number = $('.maze-number'), doors = $('.maze-doors'), signs = $('.maze-signs');
-    const gems = Array.from({ length: TUNNELS }, () => $('.maze-found').appendChild(document.createElement('i')));
-    root.style.setProperty('--gem', artUrl('things/crystal-1'));
+    const lamps = lights(TUNNELS); // a lamp for every cave; it burns when the first opening was the right one
+    root.append(lamps.node);
 
     const live = mountDragon($('.maze-dragon'), friend, { mood: 'curious', growth: friend.growth, gap: GAP.stands });
     speaker?.(live); // what the bubble says, this dragon says
@@ -82,10 +83,6 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         live.set({ gap: GAP.stands });
     }
 
-    function showFound() {
-        $('.maze-found').setAttribute('aria-label', `${found} von ${TUNNELS} Kristallen`);
-    }
-
     function show() {
         const { from, signs: chain, chambers } = round[current], places = signsAt(chain.length), way = trail(chain.length);
         const cave = CAVES[current % CAVES.length];
@@ -104,7 +101,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
             return button;
         }));
         number.textContent = whole(from);
-        gems.forEach((gem, index) => gem.classList.toggle('now', index === current));
+        lamps.now(current);
         place = START;
         walker.style.cssText = `${at(START)};--size:1;transition-duration:0ms`;
         walker.classList.remove('gone');
@@ -158,7 +155,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
 
     function choose(door) {
         if (state !== 'asks' && state !== 'missed') return; // after the last cave there is no next one to ask for
-        const { right } = round[current], button = doors.children[door], gem = gems[current];
+        const { right } = round[current], button = doors.children[door], lamp = current;
         if (state === 'missed') {
             if (door === right) enter(right);
             return;
@@ -170,15 +167,15 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
             say(pick(random, TEXT.right));
             return walk(LEG.right, () => {
                 found += 1;
-                gem.className = 'found';
-                showFound();
-                emit('maze:crystal');
+                lamps.set(lamp, 'lit');
+                fly(button, lamps.lamp(lamp));
+                emit('maze:lamp');
                 live.action('happy');
                 enter(right);
             });
         }
         teach.point(null);
-        gem.className = 'missed';
+        lamps.set(lamp, 'low');
         button.classList.add('blocked');
         emit('maze:dead');
         say(pick(random, TEXT.dead));
@@ -201,6 +198,5 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
     if (words) fit.observe(words);
     fit.observe(root);
     root.style.setProperty('--rock', ROCK);
-    showFound();
     show();
 }

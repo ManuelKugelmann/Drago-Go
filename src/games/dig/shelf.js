@@ -25,7 +25,7 @@ export function openShelf(screen, known, shut) {
         <p class="dig-tag" role="status"></p>
         <div class="dig-shelf-foot">
             <button type="button" class="secondary dig-leaf dig-leaf-back" aria-label="${TEXT.leafBack}">‹</button>
-            <button type="button" class="dig-shelf-shut">${TEXT.shelfShut}</button>
+            <button type="button" class="dig-shelf-shut act">${TEXT.shelfShut}</button>
             <button type="button" class="secondary dig-leaf dig-leaf-on" aria-label="${TEXT.leafOn}">›</button>
         </div>`;
     const $ = (selector) => shelf.querySelector(selector);
