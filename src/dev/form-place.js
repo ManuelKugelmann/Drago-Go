@@ -33,7 +33,7 @@ const FORGET = 200, AT_ONCE = 2; // of several residents so many are painted ane
 
 const make = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
 
-/** Where the dragon stands: a meeting place or a cavern, both with the same few words. In a cavern several are at home there: homes ({ side: 1 or -1, the way its dragon looks, high() }), settle(pictures, floor, which: only these are new). -> { show(canvas, floor), draw(now), shadow: the dragon has to bring its own, sun, lights(), aside(), eye, high() (px), leave() } or null */
+/** Where the dragon stands: a meeting place or a cavern, both with the same few words. In a cavern several are at home there: homes ({ side: 1 or -1, the way its dragon looks, high() }), settle(i, floor, { canvas, across, up }: its picture is the middle of the lower edge of a canvas so many times larger). -> { show(canvas, floor), draw(now), shadow: the dragon has to bring its own, sun, lights(), aside(), eye, high() (px), leave() } or null */
 async function openPlace(canvas, id, time, many) {
     const { width, height } = canvas.getBoundingClientRect();
     if (WORLDS[id]) {
@@ -42,10 +42,10 @@ async function openPlace(canvas, id, time, many) {
         if (!stage) return null;
         draw(0);
         /** One for each of its homes, as large as who lives there. */
-        const settle = (pictures, floor, which) => which.forEach((i) => {
+        const settle = (i, floor, { canvas: picture, across = 1, up = 1 }) => {
             const { at, tall: own, nest } = stage.homes[i], tall = own / LIVE.figure;
-            stage.put(`form${i}`, { at, width: tall * LIVE.aspect, height: tall, below: 1 - floor, picture: pictures[i], onTop: false, lies: !nest, form: 'tint' });
-        });
+            stage.put(`form${i}`, { at, width: tall * LIVE.aspect * across, height: tall * up, below: (1 - floor) / up, picture, onTop: false, lies: !nest, form: 'tint' });
+        };
         return { homes: stage.homes.map((home) => ({ side: home.at[0] > 0 ? -1 : 1, high: () => stage.seen(home, INSIDE).height })), settle, show: (picture, floor) => stage.follow(picture, floor, null), draw, shadow: true, sun: stage.sun, lights: stage.lights, aside: () => 0, eye: eye.map((value, i) => value - front[i]), high: () => stage.feet().height, leave: stage.leave };
     }
     const light = lightOf(id, time), frame = frameFor({ width, height, top: 8 }), stage = await createMeetingStage(canvas, { id, frame, light, bare: () => false, lost: () => {}, growth: GROWTH });
@@ -61,14 +61,14 @@ async function openPane(node, { kind, id, time, many }) {
     const place = await openPlace(canvas, id, time, many);
     if (!place) throw new Error('Der Ort lässt sich hier nicht zeichnen');
     const ratio = sceneRatio(), pacer = createPacer();
-    let gaps = [], spent = [], last = 0, frame = 0, pictures = [], floor = FEET, seen = null, form = null, gone = false;
-    const residents = Boolean(place.homes) && many > 1, homes = residents ? place.homes.slice(0, many) : [{ side: 1, high: place.high }], sides = homes.map(({ side }) => side), lives = [], highs = homes.map(({ high }) => Math.min(MOST_PIXELS, Math.round((high() / LIVE.figure) * ratio)));
+    let gaps = [], spent = [], last = 0, frame = 0, floor = FEET, seen = null, form = null, gone = false;
+    const residents = Boolean(place.homes) && many > 1, homes = residents ? place.homes.slice(0, many) : [{ side: 1, high: place.high }], sides = homes.map(({ side }) => side), lives = [], pictures = [], highs = homes.map(({ high }) => Math.min(MOST_PIXELS, Math.round((high() / LIVE.figure) * ratio)));
     if (kind === 'form') {
         form = await loadForm(BODY, MOST);
         const tall = TALL / LIVE.figure;
         seen = createSeen(Array.from({ length: residents ? sides.length : many }, () => createForm(form)), { room: { wide: tall * LIVE.aspect, tall }, below: 1 - FEET, size: TALL * tallOf(GROWTH) * FITS, eye: place.eye, shadow: place.shadow, apart: residents, sides });
         seen.fit(...highs);
-        ({ pictures } = seen);
+        pictures.push(seen.canvas);
     } else {
         for (const [i, side] of sides.entries()) {
             const holder = make('div', 'form-live');
@@ -86,8 +86,8 @@ async function openPane(node, { kind, id, time, many }) {
         if (document.hidden || pacer.due(now, seen ? FORM_GAP : PAINTED_GAP) === null) return;
         const from = performance.now(), seconds = now / 1000;
         for (const live of lives) live.set({ aside: place.aside(), lights: place.lights() });
-        const fresh = seen?.paint({ action: 'stand', time: seconds, turn: ASIDE, look: HEAD + SWAY * Math.sin(seconds * SWAY_PACE), gaze: [-GAZE, 0], shut: lidsAt(seconds), aside: place.aside() * LEAN, sun: place.sun, lamps: place.lights().map((lamp) => ({ ...lamp, at: lamp.at.map((value) => value * TALL) })), line: LINE * ratio, atOnce: AT_ONCE });
-        if (residents) place.settle(pictures, floor, fresh ?? [...sides.keys()]);
+        seen?.paint({ action: 'stand', time: seconds, turn: ASIDE, look: HEAD + SWAY * Math.sin(seconds * SWAY_PACE), gaze: [-GAZE, 0], shut: lidsAt(seconds), aside: place.aside() * LEAN, sun: place.sun, lamps: place.lights().map((lamp) => ({ ...lamp, at: lamp.at.map((value) => value * TALL) })), line: LINE * ratio, atOnce: AT_ONCE, handOver: (i, picture) => place.settle(i, floor, picture) });
+        if (residents && !seen) pictures.forEach((canvas, i) => place.settle(i, floor, { canvas }));
         place.draw(now);
         spent.push(performance.now() - from);
         if (last) gaps.push(now - last);
