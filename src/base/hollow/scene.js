@@ -5,9 +5,9 @@ import { artPath, numbersPath } from '../../art.js';
 import { HEAPS } from '../../data/heaps.js';
 import { HOLLOW } from '../../data/hollow.js';
 import { netMesh, unpackFar } from '../../kit/net.js';
-import { eyeOn } from '../../kit/pan.js';
+import { eyeOn, pixelsAcross } from '../../kit/pan.js';
 import { shadow, shineOf } from '../../kit/soft.js';
-import { fitted } from '../../scene3d/fitted.js';
+import { fitted, sceneRatio } from '../../scene3d/fitted.js';
 import { windowCamera } from '../../scene3d/maths.js';
 import { createStage } from '../../scene3d/stage.js';
 import { letGo, sizeOf, unpacked } from '../../unpacked.js';
@@ -20,7 +20,7 @@ const LAMPS = { day: { size: 130, bright: 0.3 }, dusk: { size: 250, bright: 0.75
 const DARK = '#1a1213';
 const AIR = { color: [0.74, 0.74, 0.7], from: 60, over: 1500, most: 0.42 }; // what stands far back pales as the rock there does: from where on (units behind the plane z = 0), how slowly, how much at most
 const airAt = (z) => [...AIR.color, Math.min(AIR.most, Math.max(0, -z - AIR.from) / AIR.over)];
-const loadPicture = (name) => unpacked(artPath(name)).catch(() => null);
+const loadPicture = (name, most) => unpacked(artPath(name), most).catch(() => null);
 
 function plain(colour) {
     const canvas = Object.assign(document.createElement('canvas'), { width: 2, height: 2 }), ctx = canvas.getContext('2d');
@@ -45,20 +45,29 @@ export async function createHollowScene(canvas) {
     try { stage = createStage(canvas); } catch (error) { console.warn(error); }
     if (!stage) { onScreen.leave(); return null; }
     const pictures = new Map(), shines = new Map(), dark = plain(DARK), shade = shadow();
-    const picture = async (name) => { if (!pictures.has(name)) pictures.set(name, await loadPicture(name)); return pictures.get(name); };
-    let ambient = null, numbers = null, world = null, hung = null, coming = null, relief = null, openings = [], living = [], lamps = LAMPS.day;
+    // name -> { shape: width by height, on: the picture itself, by which the stage knows what it has shown }, or null
+    async function picture(name) {
+        if (!pictures.has(name)) {
+            const found = await loadPicture(name), size = found && sizeOf(found);
+            pictures.set(name, found && { shape: size[0] / size[1], on: found });
+        }
+        return pictures.get(name);
+    }
+    /** Shows it, or a part of it; then the graphics card has it, and the page needs it no longer. */
+    const show = (key, corners, one, uv) => { stage.panel(key, corners, one.on, uv); letGo(one.on); };
+    let ambient = null, numbers = null, world = null, coming = null, relief = null, openings = [], living = [], lamps = LAMPS.day;
 
     function hang(next) {
         numbers = next;
         return (coming ??= fetchRock());
     }
     async function fetchRock() {
-        const one = HOLLOW, [rock, net] = await Promise.all([loadPicture(`deep/${one.picture}`), fetch(numbersPath(`deep/${one.picture}`)).then((answer) => answer.json()).catch(() => null)]);
+        const one = HOLLOW, most = pixelsAcross(one.unit, canvas.clientWidth, canvas.clientHeight, sceneRatio()), [rock, net] = await Promise.all([loadPicture(`deep/${one.picture}`, most), fetch(numbersPath(`deep/${one.picture}`)).then((answer) => answer.json()).catch(() => null)]);
         if (!stage) { letGo(rock); return; }
         if (!rock || !net) throw new Error('the picture of the home is missing');
         const far = unpackFar(net);
         stage.mesh('rock', netMesh(one, net, far), rock, { edges: true });
-        hung = rock;
+        letGo(rock); // the graphics card has it now
         world = one;
         relief = { ...net, far };
         const [wide, tall] = one.unit, { away: eye } = one;
@@ -74,11 +83,12 @@ export async function createHollowScene(canvas) {
             const door = world.doors[id], vista = state === 'rock' ? null : await picture(`base/view-${view}`);
             const stones = state === 'open' ? null : (HEAPS[id] && await picture(`base/heap-${HEAPS[id]}`)) || await picture('base/heap');
             if (!stage) return;
-            const { corners, uv } = vistaBehind(world, id, vista ? sizeOf(vista)[0] / sizeOf(vista)[1] : 2);
-            stage.panel(`vista-${id}`, corners, vista ?? dark, vista ? uv : [0, 0, 1, 1]);
+            const { corners, uv } = vistaBehind(world, id, vista?.shape ?? 2);
+            if (vista) show(`vista-${id}`, corners, vista, uv);
+            else stage.panel(`vista-${id}`, corners, dark, [0, 0, 1, 1]);
             const [x, y, z] = door.at;
             if (!stones) stage.remove(`heap-${id}`);
-            else { const heap = heapInside(world, relief, id, left, sizeOf(stones)[0] / sizeOf(stones)[1]); stage.panel(`heap-${id}`, heap.corners, stones, heap.uv); }
+            else { const heap = heapInside(world, relief, id, left, stones.shape); show(`heap-${id}`, heap.corners, stones, heap.uv); }
             if (!light) { stage.remove(`lamp-${id}`); continue; }
             if (!shines.has(light)) shines.set(light, shineOf(light));
             const size = door.high * 1.5;
@@ -122,8 +132,7 @@ export async function createHollowScene(canvas) {
             onScreen.leave();
             stage?.dispose();
             stage = null;
-            letGo(hung);
-            pictures.forEach(letGo);
+            pictures.forEach((one) => letGo(one?.on));
         },
     };
 }

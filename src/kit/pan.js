@@ -4,6 +4,7 @@
 // under: px that the picture goes on behind that }
 
 const MOST = 5, BY_HAND = 2.2; // nearer than this a painting is only a blur; so near one comes by hand
+const ROOM = 1.3;
 
 // A camera is { x, y, zoom }: the point (px of the picture at rest) that is in the middle of the window, and how much larger it is seen.
 
@@ -13,6 +14,11 @@ export function within({ unit, middle, size, sides, above: spare, front = 0, und
     const above = height / 2 / near, below = (height / 2 - front + under) / near; // what stands in front covers the lowest part of the window
     return { x: Math.min(middle[0] + w - half, Math.max(middle[0] - w + half, x)), y: Math.min(middle[1] + h - below, Math.max(middle[1] - h + spare * unit + above, y)), zoom: near };
 }
+/**
+ * So many pixels across a painting of this size, units, needs at most in this window or in the same one turned on its side, when it just covers it. ratio: pixels that are painted per px.
+ * It can be brought nearer by hand: up to ROOM times it stays sharp.
+ */
+export const pixelsAcross = ([wide, high], width, height, ratio) => Math.ceil((wide / Math.min(wide, high)) * Math.max(width, height) * ratio * ROOM);
 /** The point of the picture at a point of the window. */
 export const pointAt = ({ x, y, zoom }, [px, py], width, height) => [x + (px - width / 2) / zoom, y + (py - height / 2) / zoom];
 /** Two fingers, or a wheel: what was at `from` of the window is now at `to`, and so many times larger. */

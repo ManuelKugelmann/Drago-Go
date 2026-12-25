@@ -5,9 +5,9 @@ import { artPath, numbersPath } from '../../art.js';
 import { AMBIENT_ISLAND } from '../../data/ambientIsland.js';
 import { ISLAND } from '../../data/island.js';
 import { netMesh, placeOf, unpackFar } from '../../kit/net.js';
-import { eyeOn } from '../../kit/pan.js';
+import { eyeOn, pixelsAcross } from '../../kit/pan.js';
 import { shadow } from '../../kit/soft.js';
-import { fitted } from '../../scene3d/fitted.js';
+import { fitted, sceneRatio } from '../../scene3d/fitted.js';
 import { windowCamera } from '../../scene3d/maths.js';
 import { createStage } from '../../scene3d/stage.js';
 import { letGo, unpacked } from '../../unpacked.js';
@@ -32,13 +32,15 @@ export async function createIslandScene(canvas, time) {
     const onScreen = fitted(canvas), shade = shadow();
     const hour = HOURS[time] ?? HOURS.day, lit = (share) => hour.map((part, i) => part + (SHINING[i] - part) * share), onDragon = lit(LIT);
     stage.light(hour);
-    let numbers = null, hanging = null, hung = null, ambient = null, there = new Set();
+    let numbers = null, hanging = null, hung = false, ambient = null, there = new Set();
 
     async function hang() {
-        const [painting, relief] = await Promise.all([unpacked(artPath(PAINTING)), fetch(numbersPath(PAINTING)).then((answer) => answer.json()).then((one) => ({ ...one, far: unpackFar(one) }))]);
+        const most = pixelsAcross(ISLAND.unit, canvas.clientWidth, canvas.clientHeight, sceneRatio());
+        const [painting, relief] = await Promise.all([unpacked(artPath(PAINTING), most), fetch(numbersPath(PAINTING)).then((answer) => answer.json()).then((one) => ({ ...one, far: unpackFar(one) }))]);
         if (!stage) { letGo(painting); return; }
         stage.mesh('island', netMesh(ISLAND, relief, relief.far), painting, { edges: true });
-        hung = painting;
+        letGo(painting); // the graphics card has it now
+        hung = true;
         const { columns, rows, far } = relief, depth = (u, v) => far[Math.round(v * rows) * (columns + 1) + Math.round(u * columns)];
         ambient = hangInDepth(stage, AMBIENT_ISLAND[time] ?? AMBIENT_ISLAND.day, { pointAt: (u, v, away) => placeOf(ISLAND, u, v, away), depth, across: ISLAND.unit[0] / ISLAND.away });
     }
@@ -71,7 +73,6 @@ export async function createIslandScene(canvas, time) {
             onScreen.leave();
             stage?.dispose();
             stage = null;
-            letGo(hung);
         },
     };
 }
