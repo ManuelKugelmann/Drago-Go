@@ -11,11 +11,11 @@ import { createPacer } from '../../games/pace.js';
 import { drawn } from '../../kit/appear.js';
 import { gripPicture } from '../../kit/grip.js';
 import { kitMark } from '../../kit/kit.js';
+import { needMark } from '../../kit/outlines.js';
 import { asideOf, gripped, pointAt, within } from '../../kit/pan.js';
 import { createLoop } from '../../loop.js';
 import { element } from '../dom.js';
 import { hourColour } from '../ambience.js';
-import { thingSvg } from '../things.js';
 import { createHollowScene } from './scene.js';
 import { signBox, signSize, writingWide } from './signs.js';
 import { createTravellers } from './travellers.js';
@@ -23,6 +23,7 @@ import { doorAt, firstLook, hollowOn } from './window.js';
 
 const SEEN = 3; // so many dragons are seen before an opening
 const NEEDS = { at: 0.06, under: 80 }; // what they need is shown at this share of the opening's height, but so many px below the upper edge: the signpost is there
+const BESIDE = 6, SIGNS_END = 60; // px that stay free beside what one calls, and above it
 const SHARP = 160; // px: a small dragon is painted no larger
 const GAP = 83, ON_THE_WAY = 42; // ms from picture to picture: it moves on twos, as a drawn film does; twice as often while a dragon is on its way
 const TRAVELLERS = [2, 2, 1, 0]; // so many are on the way at once at most, for each step of detail
@@ -31,7 +32,7 @@ const ASIDE = 24, ABOVE = 14, PANNED = 22; // units the eye moves to a side and 
 const SWAY = 3, SWAY_SECONDS = 16;
 
 /**
- * host: the screen. optionsOf(resident) -> how a dragon looks. onOpen(room): an opening was tapped, onDragon(friend id): a dragon on its way. onMoved(): the child has moved the picture.
+ * host: the screen. optionsOf(resident) -> how a dragon looks. onOpen(room): an opening was tapped, onDragon(friend id): a dragon on its way, or the bubble with what one needs. onMoved(): the child has moved the picture.
  * -> { node, measure(width, height) -> hollowOn() of it, show({ rooms, facts }), hour(time), fly(camera): the camera is there now (kit/pan.js); null: at rest again,
  *      camera(): where it is now by the child's hand, doorAt(x, y, reach): the cavern at a point of the window,
  *      rest(on): nothing moves while something else covers it, standOf(friend id), buttonOf(room id), leave() }
@@ -120,8 +121,12 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         button.type = 'button';
         need.hidden = true;
         button.append(need, sign);
-        const door = { button, need, sign, drawn: '', needs: '', room };
-        button.addEventListener('click', (event) => { event.stopPropagation(); onOpen(door.room); });
+        const door = { button, need, sign, drawn: '', needs: '', speaks: null, asks: undefined, room };
+        button.addEventListener('click', (event) => {
+            event.stopPropagation();
+            const asks = need.contains(event.target) ? door.speaks?.id ?? door.asks : undefined;
+            if (asks === undefined) onOpen(door.room); else onDragon(asks);
+        });
         // with the keys one comes to openings that are out of the window
         button.addEventListener('focus', () => {
             if (!button.matches(':focus-visible')) return;
@@ -133,6 +138,18 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         signs.append(button);
         doors.set(room.id, door);
         return door;
+    }
+
+    /** The bubble at an opening: the marks of what is needed there, or what one of them calls out. */
+    function writeNeed({ need, needs, speaks }) {
+        need.innerHTML = (speaks ? [speaks.want] : needs.split(' ').filter(Boolean)).map(needMark).join('');
+        if (speaks) need.append(speaks.text);
+        need.hidden = !needs && !speaks;
+        need.classList.toggle('base-says', Boolean(speaks));
+        need.style.translate = '';
+        if (!speaks) return;
+        const box = need.getBoundingClientRect(), all = node.getBoundingClientRect(), aside = Math.max(0, all.left + BESIDE - box.left) - Math.max(0, box.right - all.right + BESIDE);
+        need.style.translate = `calc(-50% + ${aside / look.zoom}px) ${Math.max(0, all.top + SIGNS_END - box.top) / look.zoom}px`; // neither over the edge of the window nor behind the signs at the top
     }
 
     // Their pictures one after the other: all at once would hold the page up.
@@ -203,10 +220,10 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
                     if (room.state === 'work') door.sign.insertAdjacentHTML('beforeend', ` · ${cost} ${kitMark('star', '⭐')}`);
                 }
                 const atHome = room.friends.map(facts.friendOf).filter((one) => !one.gone), needs = [...new Set(atHome.flatMap((one) => one.needs))].join(' ');
+                door.asks = atHome.find((one) => one.needs.length)?.friend.id;
                 if (door.needs !== needs) {
                     door.needs = needs;
-                    door.need.innerHTML = needs.split(' ').filter(Boolean).map((id) => thingSvg(id)).join('');
-                    door.need.hidden = !needs;
+                    writeNeed(door);
                 }
                 for (const [index, state] of atHome.slice(0, SEEN).entries()) {
                     const { id } = state.friend, one = stands.get(id) ?? stands.set(id, { node: element('span', 'base-small'), key: '', picture: null }).get(id);
@@ -218,6 +235,17 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
             for (const [id, one] of stands) if (!here.has(id)) { one.node.remove(); stands.delete(id); }
             place();
             fill();
+        },
+        /** One of them calls out of its opening: { id: the friend, room, want, text }. null: it is quiet again. -> whether its opening is in the window */
+        call(speaks) {
+            for (const door of doors.values()) if (door.speaks) { door.speaks = null; writeNeed(door); }
+            const door = speaks && doors.get(speaks.room);
+            if (!door) return false;
+            const box = door.button.getBoundingClientRect(), all = node.getBoundingClientRect(), x = box.left + box.width / 2 - all.left, y = box.top + box.height / 2 - all.top;
+            if (x < 0 || y < NEEDS.under || x > all.width || y > all.height) return false;
+            door.speaks = speaks;
+            writeNeed(door);
+            return true;
         },
         hour(next) { time = next; scene?.hour(next); if (canvas.hidden && look) flat(); turn += 1; },
         fly(to) { camera = to; host.classList.toggle('base-flying', Boolean(to)); if (to) loop.wake(); },

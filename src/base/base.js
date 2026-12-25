@@ -5,6 +5,10 @@ import { openBook } from '../book/book.js';
 import { openAdventure } from '../adventure/adventure.js';
 import { DISCOVERIES, KIN, PASTIMES, SIGNS, TEXTS, keepsakeText, kinText, undugText } from '../data/base.js';
 import { CATEGORIES } from '../data/dragons.js';
+import { callText, inOrder, wantOf } from '../care/calls.js';
+import { IN_HOLLOW } from '../data/calls.js';
+import { nowAndThen } from '../kit/now-and-then.js';
+import { topScreen } from '../back.js';
 import { count, fly } from '../motion.js';
 import { STORY } from '../data/story.js';
 import { ISLANDS } from '../data/islands.js';
@@ -75,7 +79,7 @@ function thingButton(id, label, state) {
  * Opens the home over the map. Resolves when the child leaves it by the signpost.
  * berry: the child comes from the basket on the map: the way leads straight to the dragon that wants a berry most.
  */
-export async function openBase({ berry = false } = {}) {
+export async function openBase({ berry = false, to = null } = {}) {
     const keeper = await createKeeper({ load, update, earnStars, emit });
     // who has come up from an adventure through a cave has found the way to it (older games kept that cave by itself)
     const wayFound = () => update('base', null, (stored) => found(validBase(stored), 'sea'));
@@ -166,7 +170,7 @@ export async function openBase({ berry = false } = {}) {
         const lookOf = (resident) => ({ growth: resident.friend.growth, fed: resident.friend.fed, mood: asleep(resident) ? 'sleepy' : isTired(resident) ? 'tired' : resident.mood === 'happy' ? natureOf(resident.friend) : RIG_MOOD[resident.mood] });
         const stateOf = (id) => {
             const resident = residentOf(id), { berry: hungry, slate, resting } = needSigns(resident), late = lateFor(resident), rests = asleep(resident);
-            return { friend: resident.friend, resident, needs: rests ? [] : [hungry && 'berry', late === 'tired' ? 'tale' : slate && 'task'].filter(Boolean), resting, asleep: rests, gone: id === gone, look: `${rests ? 'asleep' : isTired(resident) ? late : resident.mood}/${resident.level}/${resident.friend.fed}` };
+            return { friend: resident.friend, resident, needs: rests ? [] : [hungry && 'food', late === 'tired' ? 'energy' : slate && 'learning'].filter(Boolean), resting, asleep: rests, gone: id === gone, look: `${rests ? 'asleep' : isTired(resident) ? late : resident.mood}/${resident.level}/${resident.friend.fed}` };
         };
 
         const hollow = createHollow({ host: screen, optionsOf: lookOf, onOpen: (room) => openRoom(room), onDragon: (id) => { tell(''); learnt('tap'); if (id === gone) tell(goneLine()); else call(id); }, onMoved: () => learnt('move') });
@@ -180,6 +184,20 @@ export async function openBase({ berry = false } = {}) {
             lights: roomLights(home),
             nameOf: (room) => (room.state === 'rock' ? '' : room.name),
             labelOf: (room) => (room.state === 'rock' ? undugText(room, CATEGORIES[room.kind]?.name) : room.state === 'work' ? `${workOf(room).name}, ${workOf(room).cost} Sterne` : `${room.name}${room.friends.length ? `: ${room.friends.map((id) => residentOf(id).friend.name).join(', ')}` : ''}`),
+        });
+
+        // Now and then one of them calls out of its cavern what it would like; a tap on that leads to it.
+        const wantsNow = () => inOrder(residents.filter((one) => one.friend.id !== gone).map((one) => ({
+            id: one.friend.id, want: asleep(one) ? null : wantOf(Object.fromEntries(['food', 'learning', 'play', 'explore'].map((need) => [need, one[need] / 100])), lateFor(one)),
+        })));
+        const calling = nowAndThen({
+            ...IN_HOLLOW,
+            hide: () => hollow.call(null),
+            show(turn) {
+                if (busy || cavern || partner || document.hidden || topScreen() !== screen) return false;
+                const all = wantsNow();
+                return all.some((_, i) => { const { id, want } = all[(turn + i) % all.length]; return hollow.call({ id, want, room: homeOf(id).id, text: callText(want, turn) }); });
+            },
         });
 
         /** Reads who lives here and how they feel, and shows it. */
@@ -661,6 +679,7 @@ export async function openBase({ berry = false } = {}) {
 
         function leave() {
             closed = true;
+            calling.stop();
             stopResting();
             for (const stop of stopListening) stop();
             cavern?.drop();
@@ -695,6 +714,7 @@ export async function openBase({ berry = false } = {}) {
             if (!residents.length) tell(TEXTS.findDragon);
             else { if (!berry) showHow(); if (!cave) hintAtBed(); }
             if (berry && keeper.food() > 0 && hungriest() !== null) call(hungriest());
+            else if (residentOf(to)) call(to);
         }
 
         showPurse();

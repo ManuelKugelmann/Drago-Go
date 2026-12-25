@@ -346,50 +346,49 @@ body:has(> [role='dialog']) { overflow: hidden; }
 }
 
 .camp-gate { --high: 108px; min-width: 84px; }
-@media (max-height: 480px) { .camp-bar { --high: 54px; } .camp-gate { --high: 84px; } }
-@media (min-width: 700px) and (min-height: 700px) { .camp-bar { --high: 92px; } .camp-gate { --high: 146px; } .camp-count { height: 30px; font-size: 24px; } .camp-count > :last-child { height: 32px; } }
+.camp-call { --high: 108px; }
+@media (max-height: 480px) { .camp-bar { --high: 54px; } .camp-gate { --high: 84px; } .camp-bar .camp-call { --high: 84px; } }
+@media (min-width: 700px) and (min-height: 700px) { .camp-bar { --high: 92px; } .camp-gate { --high: 146px; } .camp-bar .camp-call { --high: 146px; } .camp-count { height: 30px; font-size: 24px; } .camp-count > :last-child { height: 32px; } }
 
 .camp-marker .glow { animation: twinkle 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 
-/* what a dragon in there thinks of: the berry in a small bubble with the thin line of all bubbles */
-.camp-need {
+/* what a dragon calls out of the portal */
+.camp-call {
     position: absolute;
-    top: -16px;
-    left: calc(50% - 42px);
-    width: 32px;
-    height: 28px;
-    box-sizing: border-box;
-    display: grid;
-    place-items: center;
-    line-height: 0;
-    background: var(--paper);
+    right: max(10px, 3vw);
+    bottom: calc(var(--high) + 26px);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 48px;
+    max-width: min(250px, 70vw);
+    padding: 5px 13px 6px 9px;
     border: var(--line) solid var(--edge);
-    border-radius: 14px;
-    pointer-events: none;
-    animation: need-bob 2.2s ease-in-out 5;
+    border-radius: 18px;
+    background: var(--paper);
+    color: var(--ink);
+    text-align: left;
+    pointer-events: auto;
+    transform-origin: calc(100% - 42px) calc(100% + 9px);
+    animation: camp-call 0.32s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
 }
-
-.camp-need > * { position: relative; z-index: 1; height: 20px; width: auto; }
-.camp-need::after {
+.camp-call svg { flex: none; width: 27px; height: 27px; color: #f0d9ac; }
+.camp-call > span { display: grid; font: 600 17px/1.2 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+.camp-call b { font-size: 13px; opacity: 0.75; }
+.camp-call::after {
     content: '';
     position: absolute;
-    left: 13px;
-    bottom: -5px;
-    width: 8px;
-    height: 8px;
+    right: 36px;
+    bottom: -7px;
+    width: 12px;
+    height: 12px;
     background: inherit;
     border: solid var(--edge);
     border-width: 0 var(--line) var(--line) 0;
     rotate: 45deg;
 }
-
-@keyframes need-bob {
-    50% { transform: translateY(-4px); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .camp-need { animation: none; }
-}
+@keyframes camp-call { from { scale: 0.2; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .camp-call { animation: none; } }
 
 /* the star lantern hangs at the gate and shines by itself */
 .camp-keepsake {

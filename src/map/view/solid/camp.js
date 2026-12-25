@@ -45,6 +45,7 @@ async function pictureOf(drawing) {
 export function createCampThings({ container, bar, onChange }) {
     const scene = new Scene(), eye = new OrthographicCamera(0, 1, 1, 0, -10, 10), things = new Map(); // button -> what stands for it
     const shadows = textureOf(shadowPicture());
+    const marks = () => bar.querySelectorAll('.camp-marker'); // now and then a dragon's words stand in the row, too
     let ready = false, lit = null;
 
     function stand(button) {
@@ -74,7 +75,7 @@ export function createCampThings({ container, bar, onChange }) {
         const screen = container.getBoundingClientRect();
         if (!screen.width) return;
         ready = true;
-        for (const button of bar.children) {
+        for (const button of marks()) {
             if (!button.hidden) stand(button);
             const one = things.get(button);
             if (!one?.mesh) continue;
@@ -87,7 +88,7 @@ export function createCampThings({ container, bar, onChange }) {
         onChange();
     }
     const resized = new ResizeObserver(measure);
-    for (const each of [container, bar, ...bar.children]) resized.observe(each);
+    for (const each of [container, bar, ...marks()]) resized.observe(each);
     new MutationObserver(measure).observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
 
     return {

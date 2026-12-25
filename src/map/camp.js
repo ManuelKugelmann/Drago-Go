@@ -13,7 +13,6 @@ const GATE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 62 72" wi
 </svg>`;
 
 // what hangs at the cave: painted, and drawn where the picture does not load
-const BERRY_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 24" aria-hidden="true"><circle cx="10" cy="15" r="8" fill="#b8443c"/><path d="M10 8c0-3 2-5 6-5-1 3-3 5-6 5z" fill="#4f8a4a"/></svg>`;
 
 /** How many are in there: the number, and what is counted ('berry' or 'dragon'). */
 export const campCount = (what) => `<span class="camp-count"><span></span><span>${OUTLINES[what]}</span></span>`;
@@ -74,18 +73,8 @@ export function createCamp(bar, enter) {
             hang(span, thing.art, thing.svg);
             element.append(span);
         },
-        /** A thought bubble with a berry over the gate while a dragon in there needs the child. */
-        need(label) {
-            if (label && need === label) return;
-            element.querySelector('.camp-need')?.remove(); // a new need gets a new bubble: it bobs a few times and then rests
-            need = label;
-            name();
-            if (!label) return;
-            const bubble = document.createElement('span');
-            bubble.className = 'camp-need';
-            hang(bubble, 'berry', BERRY_SVG);
-            element.append(bubble);
-        },
+        /** What a dragon in there needs, for screen readers; now and then it calls that itself (portal-call.js). */
+        need(label) { need = label; name(); },
         lights(done) {
             goals = `Ziele für heute: ${done.filter(Boolean).length} von ${done.length} geschafft`;
             name();

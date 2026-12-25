@@ -1,4 +1,6 @@
 // Small marks as plain outlines in the colour of the words beside them: what a number on the map counts, what a dragon needs. Drawn by code, sharp at every size.
+import { NEEDS } from '../data/condition.js';
+
 const INK = '#2b1c12';
 const outline = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><g fill="currentColor" stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${inner}</g></svg>`;
 
@@ -13,3 +15,6 @@ export const OUTLINES = {
     pencil: outline('<path d="M4.500 43.500L8 30.500L32.500 6C35 3.500 38.500 3.500 41 6C44.200 9.200 44.200 12.500 41.800 15L17.200 39.800Z"/><path d="M8 30.500L17.200 39.800M28 10.500L37.300 19.700M4.500 43.500L10 42L6 38Z" stroke-width="2.400"/>'),
     compass: outline('<circle cx="24" cy="24" r="19.500"/><path d="M34 14L27.500 27.500L14 34L20.500 20.500Z" fill="#2b1c12" stroke-width="1"/><circle cx="24" cy="24" r="2" stroke-width="0"/>'),
 };
+
+/** The mark of something a dragon needs. */
+export const needMark = (need) => OUTLINES[NEEDS.find(({ id }) => id === need).mark];

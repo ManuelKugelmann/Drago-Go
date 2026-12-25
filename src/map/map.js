@@ -43,6 +43,8 @@ import { spawnsAtLure } from './places.js';
 import { skyDragon } from './sky.js';
 import { spawnsAround } from './spawn.js';
 import { needLine, needing } from './needs.js';
+import { callsOf } from '../care/calls.js';
+import { createPortalCall } from './portal-call.js';
 import { isTag, mixSeed, saltFor, tagOf } from './tag.js';
 import { categoryFromTerrain, followsTerrain } from './terrain.js';
 import { FAIR, WEATHERS } from './weather.js';
@@ -185,6 +187,12 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         camp?.need(first ? needLine(first.friend.name, first.mood) : null);
     };
 
+    /** What they call out of the portal just now; who has gone exploring is not in there. */
+    async function callsNow() {
+        const [records, book] = await Promise.all([load('care', {}), load('growth', {})]);
+        return callsOf(friends.filter(({ id }) => id !== explorer?.friend.id), records, Date.now(), ({ id }) => sleepinessNow(grade, growthOf(book[id]).growth));
+    }
+
     // What the child has earned for good (the star lantern of the adventure) hangs at the gate.
     const keepsakes = await load('keepsakes', {});
     on('keepsake:earned', ({ id }) => {
@@ -225,7 +233,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
 
     /** The first friend: what to tap now. */
     const welcome = (friend) => `${friend.name} wohnt jetzt bei dir. Tippe auf „1\u00a0Drache“!`;
-    /** The dragons' home. berry: the child comes from the basket, the way leads straight to the dragon that wants a berry most. */
+    /** The dragons' home. berry: the child comes from the basket, the way leads straight to the dragon that wants a berry most; to: to this one. */
     async function visitHome(options) {
         if (friends.length === 1) unsay(welcome(friends[0]));
         await openHome(options);
@@ -831,6 +839,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         showGoals();
         on('quests:changed', showGoals);
         showFriends();
+        createPortalCall($('.camp-bar'), { may: () => !inEncounter && !document.hidden && !topScreen(), calls: callsNow, go: (id) => visitHome({ to: id }) });
         on('back:map', () => toast('Noch einmal zurück beendet das Spiel.'));
         window.addEventListener('offline', () => toast('Kein Internet: Die Karte wächst erst später weiter.'));
         setInterval(() => { slowDown(); refresh(); refreshHint(); showThrow(); }, REFRESH_MS);

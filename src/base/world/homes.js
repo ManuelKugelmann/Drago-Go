@@ -2,6 +2,7 @@
 import { dragonImage, stillPainted } from '../../dragons/canvas.js';
 import { carryBerries, isOn } from '../carry.js';
 import { element } from '../dom.js';
+import { needMark } from '../../kit/outlines.js';
 import { thingSvg } from '../things.js';
 import { SIGNS } from '../../data/base.js';
 import { PLAIN_FROM, detail } from '../../fidelity.js';
@@ -86,7 +87,7 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
 
     return {
         /**
-         * list: [{ friend, look: { mood, pose }, label (for screen readers), needs: ids of things.js over its head, resting, asleep, gone (away exploring) }], six at most,
+         * list: [{ friend, look: { mood, pose }, label (for screen readers), needs: what it needs (data/condition.js) over its head, resting, asleep, gone (away exploring) }], six at most,
          * each keeps its place in the list, but who lies down does so in a nest as long as one is free; things: [{ id, state, name: its word, if not that of SIGNS, key: what onThing() is told, if not the id }], as in things.js
          */
         live(list, things) {
@@ -102,7 +103,7 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
                 home.button.classList.toggle('base-asleep', asleep);
                 showSleep(home.button, asleep && !gone, looksFrom(spots[index]) === 'left');
                 home.button.classList.toggle('base-gone', gone);
-                home.need.innerHTML = needs.map((id) => thingSvg(id)).join('');
+                home.need.innerHTML = needs.map(needMark).join('');
                 home.need.hidden = !needs.length;
             }
             row.replaceChildren(...things.map(thingOf));
