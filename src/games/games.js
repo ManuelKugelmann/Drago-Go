@@ -30,6 +30,12 @@ export const GAMES = [
     { id: 'slice', art: 'encounter-meadow', name: 'Obstsalat', parts: 'Obst|salat', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./slice/slice.js') },
 ];
 
+/** text: words with the name of the game `id` in them, or the name itself -> the same, with soft hyphens where that name may break on a narrow phone. */
+export function jointed(text, id) {
+    const game = GAMES.find((each) => each.id === id);
+    return game?.parts ? text.replace(game.name, game.parts.replaceAll('|', '\u00ad')) : text;
+}
+
 // The games that fit the dragon's subject and the grade. Like the tasks, a subject that has no
 // game for this grade gets the maths games, so there is always something to play. A dragon whose subject
 // the child does not learn plays the games of the subject it asks instead.

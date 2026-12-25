@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, existsSync } from 'node:fs';
-import { GAMES, gamesFor, playGame } from '../src/games/games.js';
+import { GAMES, gamesFor, jointed, playGame } from '../src/games/games.js';
 import { SUBJECTS } from '../src/data/dragons.js';
 
 const ids = (games) => games.map((game) => game.id);
@@ -26,6 +26,14 @@ test('a long name may break on a narrow phone: its parts are the name, and none 
         assert.equal((game.parts ?? game.name).replaceAll('|', ''), game.name, game.id);
         for (const piece of pieces) assert.ok(piece.length <= 10, `${game.name}: "${piece}" does not fit beside the dragon and "Zurück"`);
     }
+});
+
+test('what a dragon wishes to play may break at the joints of the name of the game', () => {
+    assert.equal(jointed('Zahlennester', 'nests'), 'Zahlen\u00adnester');
+    assert.equal(jointed('Zum Uhrenturm!', 'clock'), 'Zum Uhren\u00adturm!');
+    assert.equal(jointed('Funken sammeln!', 'ember'), 'Funken sammeln!', 'words without the name stay as they are');
+    assert.equal(jointed('Eine Aufgabe, ja?', undefined), 'Eine Aufgabe, ja?');
+    for (const game of GAMES) assert.equal(jointed(game.name, game.id).replaceAll('\u00ad', ''), game.name, game.id);
 });
 
 test('a dragon gets the games of its subject from their grade on', () => {

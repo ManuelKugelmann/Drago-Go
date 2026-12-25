@@ -3,6 +3,7 @@ import './bubbles.css';
 import { wishLine } from '../../data/wishes.js';
 import { element } from '../dom.js';
 import { carryBerries, isOn } from '../carry.js';
+import { jointed } from '../../games/games.js';
 import { wishSvg } from '../things.js';
 import { proposals } from '../wishes.js';
 
@@ -16,7 +17,7 @@ const WORD_EDGE = 3; // px between a word and the rim of its bubble
  */
 export function wishBubbles(wishes, onWish, { screen, dragon, mouth }) {
     return wishes.map((wish) => {
-        const one = element('button', 'world-wish'), line = wishLine(wish);
+        const one = element('button', 'world-wish'), line = jointed(wishLine(wish), wish.id); // a long name of a game may break at its joints
         one.type = 'button';
         one.innerHTML = wishSvg(wish);
         one.append(element('span', '', line));
