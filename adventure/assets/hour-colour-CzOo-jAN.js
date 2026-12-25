@@ -1,0 +1,1 @@
+function e(e,t){if(!t)return e;let n=[1,3,5].map(t=>parseInt(e.slice(t,t+2),16)),r=(n[0]+n[1]+n[2])/3,i=t[3]??0;return`#${n.map((e,n)=>Math.round(Math.min(255,(e+(r-e)*i)*t[n])).toString(16).padStart(2,`0`)).join(``)}`}var t=1.25,n=(e,n)=>e&&n===`night`?[e[0]*t,e[1]*t,e[2]*t,e[3]??0]:e;export{e as n,n as t};
