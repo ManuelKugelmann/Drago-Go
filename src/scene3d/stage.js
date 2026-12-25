@@ -228,6 +228,7 @@ const LONGEST_MS = 4000; // a patient stage waits no longer for its programs wit
  *                                    edges: solid, with soft edges; front: these stand before all the rest: only they cover sheets that are `onTop`;
  *                                    glow: the picture is light, for soft ones; shape: a picture of which way every spot of it faces
  *   move(key, [x, y, z])             puts a mesh somewhere else; null takes it out of the picture
+ *   lightOn(key, [r, g, b, faded])   a light of its own on one mesh, instead of the one that lies on everything; null: that one again
  *   air([r, g, b], near, far, mist)  what is farther than `near` fades into this colour, and is gone at `far` (meshes only; sheets have `haze`);
  *                                    mist: { field: [x0, z0, x1, z1], near, far, soft } – outside that field the air is nearer, and sheets
  *                                    without a haze of their own take the air as the ground under them does
@@ -329,7 +330,7 @@ export function createStage(canvas, { patient = false } = {}) {
             gl.uniform1f(meshProgram.uniform('u_solid'), depthOnly ? 0.5 : 0);
             for (const one of all) {
                 if (one.soft !== soft || one.edges !== edges) continue;
-                gl.uniform4f(meshProgram.uniform('u_light'), ...(one.glow ? PLAIN : light));
+                gl.uniform4f(meshProgram.uniform('u_light'), ...(one.glow ? PLAIN : one.light ?? light));
                 gl.uniform1f(meshProgram.uniform('u_glow'), one.glow ? 1 : 0);
                 gl.uniform3f(meshProgram.uniform('u_move'), ...one.at);
                 gl.uniform4f(meshProgram.uniform('u_forms'), ...(formed && !one.glow && !depthOnly ? forms.how : NO_FORMS));
@@ -462,9 +463,10 @@ export function createStage(canvas, { patient = false } = {}) {
             gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
             gl.bufferData(gl.ARRAY_BUFFER, all, gl.STATIC_DRAW);
             const [wide, tall] = sizeKnown(picture);
-            meshes.set(key, { step: [STEP_PX / wide, STEP_PX / tall], shape: shape && sharedOf(shape), buffer, count, soft, edges, front, glow, at: known?.at ?? [0, 0, 0], texture: sharedOf(picture) });
+            meshes.set(key, { step: [STEP_PX / wide, STEP_PX / tall], shape: shape && sharedOf(shape), buffer, count, soft, edges, front, glow, at: known?.at ?? [0, 0, 0], light: known?.light ?? null, texture: sharedOf(picture) });
         },
         move(key, at) { const one = meshes.get(key); if (one) one.at = at; },
+        lightOn(key, colour) { const one = meshes.get(key); if (one) one.light = colour && lightFrom(colour); },
         air(color, near, far, mist = null) { air = { color, reach: [near, far], mist }; },
         sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0, foot = 0, tufts = false, light: own = null, shared = false, form = null, over = false, outside = false, lies = false }) {
             const known = sheets.get(key);

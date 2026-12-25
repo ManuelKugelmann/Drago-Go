@@ -15,7 +15,7 @@ export function createScene(island, picture, time, art = new Map()) {
     const pieces = [...standingOf(island).map((tile) => ({ ...tile, standing: true })), ...island.things]
         .map((piece) => ({ piece, row: FLAT.has(piece.kind) ? -1 : piece.y }))
         .sort((a, b) => a.row - b.row);
-    return { island, picture, art, pieces, light: lightOf(island.theme, time), fade: fadeOf(island.theme, time), glows: glowsOf(pieces.map(({ piece }) => piece)), tile: 0, ratio: 1, width: 0, height: 0, ground: null, beyond: null, cameraX: 0, cameraY: 0, ending: null };
+    return { island, picture, art, pieces, light: lightOf(island.theme, time), fade: [fadeOf(island.theme, time), fadeOf(island.theme, time, true)], glows: glowsOf(pieces.map(({ piece }) => piece)), tile: 0, ratio: 1, width: 0, height: 0, ground: null, beyond: null, cameraX: 0, cameraY: 0, ending: null };
 }
 
 /** Gives the scene its painted pictures; the ground is painted again with them at the next resizeScene. */

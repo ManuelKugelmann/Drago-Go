@@ -45,6 +45,7 @@ const SIDESTEP = { speed: 4.5, gap: 0.05 }; // when it makes room for what is be
 const SWAY = { aside: 0.35, up: 0.25 }; // tiles the eye goes with the phone's tilt or the mouse
 const HOP = { still: 0.14, living: 0.05 }; // how high it hops from tile to tile: a dragon that moves its legs needs it less
 const OWN = [1, 1, 1, 0]; // the light on the dragon: it keeps all of its colours
+const AROUND = ['wall', 'wall-beyond', 'wall-side']; // the wood or rock around a level: its light can differ from the level's (fadeOf)
 const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (thing.needs === 'ice' || thing.needs === 'water' || thing.needs === 'sky')); // on the water, or a gap in the ground
 
 const lying = (wide) => sheetOf({ x0: -wide / 2, y0: -wide / 2, x1: wide / 2, y1: wide / 2 }, 0, true); // is moved to where it lies
@@ -77,15 +78,18 @@ export function createDeep(scene, { lost, ready }) {
     const lean = createLean();
     let leantAt = 0, stoodAt = { x: 0, z: 0 }; // stoodAt: where the dragon stands, the middle of what is seen
     let smallLook = null; // the picture of the small things, and where each kind is in it
-    let pale = -1, air = look.air; // pale: how much of its own colour the level has lost in the picture; air: its air with that loss, as a CSS colour
-    const nightly = fadeOf(island.theme, 'night');
+    let pale = -1, paleAround = -1, air = look.air; // how much of its own colour the level, and what lies around it, has lost in the picture; air: its air with that loss, as a CSS colour
+    const nightly = [fadeOf(island.theme, 'night'), fadeOf(island.theme, 'night', true)];
     // By night the level loses some of its own colour before the dark is laid over it; the dragon none, the things to tap less.
-    function fade(share) {
-        if (share === pale) return;
+    const lightAround = () => { for (const key of AROUND) stage.lightOn(key, [1, 1, 1, Math.max(0, paleAround)]); }; // also when the ground is made, after the first fade
+    function fade(share, around) {
+        if (share === pale && around === paleAround) return;
         pale = share;
-        const lost = faded(rgb(look.air), share);
+        paleAround = around;
+        const lost = faded(rgb(look.air), around);
         air = `rgb(${lost.map((part) => Math.round(part * 255)).join(' ')})`;
         stage.light([1, 1, 1, share]);
+        lightAround();
         stage.air(lost, AIR.near, AIR.far, { field: [0, 0, island.width, island.height], ...MIST });
         stoodFor = ''; // the things are stood again, with their own light
     }
@@ -131,6 +135,7 @@ export function createDeep(scene, { lost, ready }) {
         smallLook = small.length ? smallPicture(smallKinds, look, scene.art) : null;
         standSmall();
         dressStanding();
+        lightAround();
     }
 
     // between two tiles something stands as far back as on the one with a wall in front
@@ -227,7 +232,7 @@ export function createDeep(scene, { lost, ready }) {
             const ctx = canvas.getContext('2d'), { ratio, width, height } = size;
             ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
             const up = scene.ending ? gazeAt(scene.ending.seconds) : 0;
-            fade(scene.fade + (nightly - scene.fade) * up);
+            fade(...scene.fade.map((now, n) => now + (nightly[n] - now) * up));
             if (waits !== null) return drawSky(ctx, size, 0, air, 0);
             drawn = state;
             const stands = { x: dragon.x + 0.5, z: (dragon.look ?? dragon.y) + 0.5 }, rests = eyeOn(island, stands, size, up), now = performance.now();

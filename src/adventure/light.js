@@ -9,9 +9,10 @@ export const lightOf = (theme, time) => ADVENTURE_LIGHTS[theme === 'cave' ? 'cav
 
 /**
  * How much of its own colour a level loses at that hour, 0..1, before the dark is laid over it: by night as much as the painted places do
- * (data/light.js), sand most of it, or it would turn olive under the blue. A cave keeps its colours. Pure.
+ * (data/light.js). A cave keeps its colours. around: the rock around a desert and its air lose most of it, as sand does everywhere,
+ * or they would turn olive under the blue; the oasis itself keeps its green. Pure.
  */
-export const fadeOf = (theme, time) => (theme === 'cave' || time !== 'night' ? 0 : theme === 'desert' ? NIGHTS.sand[3] : LIGHTS.night.place[3]);
+export const fadeOf = (theme, time, around = false) => (theme === 'cave' || time !== 'night' ? 0 : around && theme === 'desert' ? NIGHTS.sand[3] : LIGHTS.night.place[3]);
 
 /** What the things to tap keep of their colour where the place loses ade: as much more as in a painted place by night. */
 export const KEPT = LIGHTS.night.things[3] / LIGHTS.night.place[3];

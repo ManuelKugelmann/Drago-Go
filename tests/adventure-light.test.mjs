@@ -16,7 +16,9 @@ test('outside the hour gives the light, a cave has its own at every hour', () =>
 test('by night a level loses of its own colour what the painted places lose, sand most; a cave and the day keep theirs', () => {
     for (const { theme } of [...ISLANDS, FINALE]) {
         for (const time of ['day', 'dusk']) assert.equal(fadeOf(theme, time), 0);
-        assert.equal(fadeOf(theme, 'night'), theme === 'cave' ? 0 : theme === 'desert' ? NIGHTS.sand[3] : LIGHTS.night.place[3], theme);
+        assert.equal(fadeOf(theme, 'night'), theme === 'cave' ? 0 : LIGHTS.night.place[3], theme);
+        assert.equal(fadeOf(theme, 'night', true), theme === 'cave' ? 0 : theme === 'desert' ? NIGHTS.sand[3] : LIGHTS.night.place[3], `around: ${theme}`);
+        for (const time of ['day', 'dusk']) assert.equal(fadeOf(theme, time, true), 0);
     }
     assert.ok(KEPT > 0 && KEPT < 1, 'what is tapped keeps more of its colour than its place');
     const sand = [0.91, 0.77, 0.55], lost = faded(sand, NIGHTS.sand[3]), spread = (color) => Math.max(...color) - Math.min(...color);
