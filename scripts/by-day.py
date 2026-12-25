@@ -34,12 +34,12 @@ SCENES = {
     'ride': dict(sky=[(0, 0), (1, 0), (1, .40), (.97, .38), (.93, .45), (.80, .48), (.70, .53), (.66, .60), (.56, .64), (.43, .61), (.36, .60), (.34, .55), (.28, .51), (.20, .46), (.13, .45), (.09, .42), (.05, .36), (0, .38)],
                  reach=.03, low=.66, lift=.52, cast=.55, gaps=[(0, .28, .2, .45), (.86, .28, 1, .45)]),
     'lovers': dict(sky=[(0, 0), (1, 0), (1, .23), (.92, .23), (.80, .29), (.70, .30), (.69, .42), (.75, .47), (.92, .47), (.95, .60), (.97, .80), (.86, .80), (.77, .86), (.20, .86), (.15, .80), (.05, .66), (.04, .60),
-                        (.10, .50), (.20, .45), (.30, .49), (.36, .43), (.33, .32), (.22, .26), (.10, .24), (0, .25)], reach=.05, low=.86, fade=(.60, .82), lamps=[(.06, .50, .09), (.95, .50, .09)], lift=.60),
-    'path': dict(lift=.60, cast=0, glow=.3),  # seen from above, no sky
+                        (.10, .50), (.20, .45), (.30, .49), (.36, .43), (.33, .32), (.22, .26), (.10, .24), (0, .25)], reach=.05, low=.86, fade=(.92, .96), lamps=[(.06, .50, .09), (.95, .50, .09)], lift=.60),
+    'path': dict(lift=.58, cast=.22, glow=.3),  # seen from above, no sky
     'pairs': dict(lift=.80, cast=.8, glow=.5, hearth=True),
 }
 # pieces of the title picture above its towers: left edge, height (shares), the other way round or not; every scene has another one, so no cloud hangs twice in the same place
-SKIES = {'clock': (.58, .34, 0), 'bridge': (.03, .27, 0), 'pyramid': (.45, .34, 1), 'compare': (.63, .34, 0), 'articles': (.54, .34, 1), 'sentence': (.52, .33, 0), 'ride': (.62, .30, 1), 'lovers': (.06, .27, 0)}
+SKIES = {'clock': (.58, .34, 0), 'bridge': (.03, .27, 0), 'pyramid': (.45, .34, 1), 'compare': (.63, .34, 0), 'articles': (.54, .34, 1), 'sentence': (.52, .33, 0), 'ride': (.10, .30, 0), 'lovers': (.50, .34, 0)}
 
 # the two clouds of the title picture, px: their shadow sides are as blue as the sky there and would look like holes
 CLOUDS = [[(0, 45), (45, 50), (85, 85), (105, 130), (103, 180), (128, 205), (150, 180), (190, 168), (235, 190), (262, 240), (268, 305), (300, 320), (316, 370), (305, 430), (310, 460), (345, 470), (370, 510), (374, 560), (0, 560)],
