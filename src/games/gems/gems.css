@@ -107,7 +107,7 @@
     rotate: var(--tilt, 0deg);
 }
 .gems-board[data-size='5'] .gems-stone { letter-spacing: -0.045em; }
-.gems-board[data-mode='sums'] .gems-stone { font-size: var(--stone-size, clamp(16px, 4.8 * var(--vw), 21px)); }
+.gems-board:is([data-mode='sums'], [data-mode='pairs']) .gems-stone { font-size: var(--stone-size, clamp(16px, 4.8 * var(--vw), 21px)); }
 .game .gems-stone[data-slab='2'] { --slab: url(/art/boards/slab-2.webp); }
 .game .gems-stone[data-slab='3'] { --slab: url(/art/boards/slab-3.webp); }
 .game .gems-stone[data-slab='4'] { --slab: url(/art/boards/slab-4.webp); }

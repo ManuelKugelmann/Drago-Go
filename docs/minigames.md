@@ -218,15 +218,22 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
 - **Drachensteine** (`gems`, the first midi game): our own match-three. Swapping two neighbours (tap, tap – or
   push a stone) is a move when it lays three or more stones that belong together in a row or a column (the rows are bowed like
   the arches of an old pavement); groups go one after the other. Stones are not coloured or
-  shaped by what they are: only the writing tells. Three kinds of board (`newBoard` in `stones.js`):
-  - *numbers* (6x6, maths and English dragons, boards 1, 2 and 4): four values a board, each stone another writing
+  shaped by what they are: only the writing tells. Kinds of board (`newBoard` in `stones.js`; which one comes when, by grade: `boards` in
+  `GEMS_BY_GRADE`). Owner, 2026-12-25: "Focus on verliebte zahlen and basic 1×1", "Inversion of 1×1, too .. division under 100", so in grades 2 to 4
+  a run is number pairs, products and quotients:
+  - *pairs* (6x6): two neighbours that make a round number together ("Verliebte Zahlen: immer 100 zusammen!"): 20 and 100 in tens in grade 2, 100 and
+    50 in grade 3, 100 and 1000 in grade 4. Every number on the board has its partner there. Also what comes instead of the next two while the
+    class has not had the times tables or dividing yet.
+  - *rows* (6x6): five products of the times tables ("7·8", "8·7", "56"); goal: "Sammle 6 Steine, die 56 ergeben!" Grade 2: the core rows.
+  - *back* (6x6): the way back: four results, every stone another task of dividing ("56:7", "24:3").
+  - *mixed* (6x6, board 4 in grade 4, board 1 from grade 5): four values a board, each stone another writing
     of its value ("6", "4+2", "9−3", "2·3", "12:2", at most 5 characters); no two stones on a fresh board look
     alike. Goal: "Sammle 6 Steine, die 29 ergeben!"
   - *numbers as words* (5x5, from grade 3: English dragons on boards 1, 2 and 4, Italian ones on boards 2 and
     4): the same, but the goal names the number in the dragon's language ("Sammle 6 Steine, die eleven
     ergeben!") and one stone in about five is the word. To twenty in grade 3, tens to a hundred from grade 4
     (`GEMS_NUMBER_WORDS`, words in `src/data/numberwords.js`); only words of at most 7 letters.
-  - *sums* (6x6, board 3 only): plain numbers; three in a line that add up to the goal ("Lege Reihen, die
+  - *sums* (6x6, board 3 from grade 5): plain numbers; three in a line that add up to the goal ("Lege Reihen, die
     90 ergeben!"). Ranges by grade in `GEMS_BY_GRADE` (grade 2 to 20, grade 3 fives to
     100, grade 4 fifties to 1000): few different stones, so a board offers about ten moves. With wide ranges a
     board had three, and a simulated child worked out some thirty pairs of stones for each move.

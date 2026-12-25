@@ -101,14 +101,19 @@ export const PATH_BY_GRADE = [
 ];
 
 // "Drachensteine" (src/games/gems): which numbers lie on the stones and how they may be written.
-// max: largest value of a stone. forms: plus = "4+2", minus = "9−3", times = "2·3", divide = "12:2".
+// boards: what the four boards of a run ask for. 'pairs': two neighbours that make a round number together ("verliebte Zahlen"),
+// 'rows': products of the times tables, 'back': the way back ("56:7"), 'mixed': the same number written in all ways, 'sums': three that add up.
+// pairs: { whole, step: the numbers are multiples of it, couples: so many of them lie there }, one after the other on a board. core: only these rows, and dividing by them.
+// Owner, 2026-12-25: "Tile based games like match-3 ... Focus on verliebte zahlen and basic 1×1", "Inversion of 1×1, too .. division under 100".
+// max: largest value of a stone on a mixed board. forms: plus = "4+2", minus = "9−3", times = "2·3", divide = "12:2".
 // sums: boards where three stones add up to a goal. stones and goals: [smallest, largest, step].
 // Few different stones and round numbers on purpose: a board must offer about ten moves, or the search
 // for one takes a child dozens of additions.
 export const GEMS_BY_GRADE = [
-    { from: 2, max: 20, forms: ['plus', 'minus'], sums: { stones: [1, 14, 1], goals: [15, 20, 1] } },
-    { from: 3, max: 40, forms: ['plus', 'minus', 'times'], sums: { stones: [5, 70, 5], goals: [75, 100, 5] } },
-    { from: 4, max: 60, forms: ['plus', 'minus', 'times', 'divide'], sums: { stones: [50, 700, 50], goals: [750, 1000, 50] } },
+    { from: 2, boards: ['pairs', 'rows', 'back', 'pairs'], pairs: [{ whole: 20, step: 1, couples: 6 }, { whole: 100, step: 10, couples: 4 }], core: [2, 5, 10], max: 20, forms: ['plus', 'minus'], sums: { stones: [1, 14, 1], goals: [15, 20, 1] } },
+    { from: 3, boards: ['rows', 'pairs', 'back', 'rows'], pairs: [{ whole: 100, step: 1, couples: 6 }, { whole: 50, step: 1, couples: 5 }], max: 40, forms: ['plus', 'minus', 'times'], sums: { stones: [5, 70, 5], goals: [75, 100, 5] } },
+    { from: 4, boards: ['rows', 'back', 'pairs', 'mixed'], pairs: [{ whole: 100, step: 1, couples: 6 }, { whole: 1000, step: 50, couples: 5 }], max: 60, forms: ['plus', 'minus', 'times', 'divide'], sums: { stones: [50, 700, 50], goals: [750, 1000, 50] } },
+    { from: 5, boards: ['mixed', 'rows', 'sums', 'back'], pairs: [], max: 60, forms: ['plus', 'minus', 'times', 'divide'], sums: { stones: [50, 700, 50], goals: [750, 1000, 50] } },
 ];
 
 // Boards of "Drachensteine" with numbers as words, for English and Italian dragons: the largest number by grade.

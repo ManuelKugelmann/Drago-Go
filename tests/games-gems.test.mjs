@@ -4,8 +4,8 @@ import { GEMS_BY_GRADE, GEMS_LATER_KINDS, GEMS_TRICKY_WORDS } from '../src/data/
 import { WORDS_BY_KIND } from '../src/data/german-secondary.js';
 import { NUMBER_WORDS } from '../src/data/numberwords.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
-import { GOALS, alike, areNeighbours, cornerAt, goalMoves, goalsFor, groupsIn, hasCorner, hintFor, isCalm, linesIn, linesOfSwap, movesOn, newCells, reshuffled, swap, triplesIn } from '../src/games/gems/rules.js';
-import { LONGEST, NUMBER_CLASSES, SLABS, fitted, newBoard, slabOf, stoneOf, textsOf } from '../src/games/gems/stones.js';
+import { GOALS, alike, areNeighbours, cornerAt, goalMoves, goalsFor, groupsIn, hasCorner, hintFor, isCalm, linesIn, linesOfSwap, movesOn, newCells, offers, reshuffled, swap, triplesIn } from '../src/games/gems/rules.js';
+import { LONGEST, NUMBER_CLASSES, ROW_CLASSES, SLABS, fitted, newBoard, slabOf, stoneOf, textsOf } from '../src/games/gems/stones.js';
 import { seeded } from './seeded.mjs';
 
 // What a stone's writing comes to: the number behind "2·3" or "12:2".
@@ -20,10 +20,10 @@ const SAME = { mode: 'numbers', size: 6 };
 const lettered = (...rows) => rows.join('').split('').map((letter, index) => ({ value: letter === '.' ? `x${index}` : letter, text: `${letter}${index}` }));
 
 test('number stones of a class are the same number written differently, and stay short', () => {
-    for (let grade = 2; grade <= 8; grade++) {
+    for (const [grade, index] of [[4, 3], [5, 0], [8, 0]]) {
         const random = seeded(grade);
         for (let i = 0; i < 60; i++) {
-            const { mode, size, classes } = newBoard({ subject: i % 2 || grade > 2 ? 'math' : 'english', grade, random, index: [0, 1, 3][i % 3] });
+            const { mode, size, classes } = newBoard({ subject: 'math', grade, random, index });
             assert.deepEqual([mode, size], ['numbers', 6]);
             assert.equal(new Set(classes.map((cls) => cls.value)).size, NUMBER_CLASSES);
             for (const cls of classes) {
@@ -35,12 +35,56 @@ test('number stones of a class are the same number written differently, and stay
                     assert.equal(worth(text), cls.value, `${text} is not ${cls.value}`);
                     assert.ok(text.length <= 5, text);
                 }
-                if (grade === 2) assert.ok(texts.every((text) => !/[·:]/.test(text)));
                 const stone = stoneOf(random, cls, new Set(texts.slice(0, -1)));
                 assert.deepEqual(stone, { value: cls.value, text: texts.at(-1) }, 'the one writing that is not on the board yet');
             }
         }
     }
+});
+
+const boardsOf = (kind) => GEMS_BY_GRADE.flatMap(({ from, boards }) => boards.flatMap((each, index) => (each === kind ? [[from, index]] : [])));
+
+test('boards of products and of the way back are nothing but times tables, in grade 2 the core rows', () => {
+    for (const [kind, sign, count] of [['rows', '·', ROW_CLASSES], ['back', ':', NUMBER_CLASSES]]) {
+        assert.ok(boardsOf(kind).length >= 4);
+        for (const [grade, index] of boardsOf(kind)) for (let i = 0; i < 40; i++) {
+            const board = newBoard({ subject: 'math', grade, random: seeded(i * 7 + grade), index });
+            assert.equal(board.mode, 'numbers');
+            assert.equal(new Set(board.classes.map(({ value }) => value)).size, count);
+            for (const cls of board.classes) {
+                const [plain, ...texts] = textsOf(cls);
+                assert.equal(plain, String(cls.value));
+                assert.ok(texts.length >= 1 && texts.every((text) => text.includes(sign) && worth(text) === cls.value && text.length <= 5), texts.join());
+                for (const text of texts) {
+                    const [a, b] = text.split(sign).map(Number);
+                    assert.ok(a <= 100 && b >= 2 && b <= 10);
+                    if (grade === 2) assert.ok([2, 5, 10].some((core) => core === b || core === (sign === ':' ? cls.value : a)), text);
+                }
+            }
+        }
+    }
+});
+
+test('on a board of number pairs two neighbours make the goal, and every number there has its partner', () => {
+    for (const [grade, index] of boardsOf('pairs')) for (let i = 0; i < 40; i++) {
+        const random = seeded(i * 11 + grade), board = newBoard({ subject: 'math', grade, random, index }), values = board.classes.map(({ value }) => value);
+        assert.equal(board.mode, 'pairs');
+        for (const { value, of } of board.classes) assert.ok(value > 0 && value !== of - value && values.includes(of - value));
+        for (const goal of goalsFor(random, board)) {
+            const cells = newCells(random, board, goal), moves = goalMoves(cells, board, goal);
+            assert.ok(moves.length >= 2);
+            const [{ a, b }] = moves, { steps, gained } = swap(random, cells, a, b, board, goal);
+            assert.ok(gained >= 2);
+            [cells[a], cells[b]] = [cells[b], cells[a]];
+            for (const { cells: line } of steps[0].lines) assert.equal(line.reduce((sum, cell) => sum + cells[cell].value, 0), goal);
+        }
+    }
+});
+
+test('what the class has not had yet is no board', () => {
+    const modes = (closed) => [0, 1, 2, 3].map((index) => newBoard({ subject: 'math', grade: 2, random: seeded(index), index, closed }));
+    assert.ok(modes(['math:times', 'math:divide']).every(({ mode }) => mode === 'pairs'));
+    assert.equal(modes(['math:divide']).filter(({ mode }) => mode === 'numbers').length, 1);
 });
 
 test('English and Italian dragons get numbers named in their language', () => {
@@ -66,13 +110,13 @@ test('English and Italian dragons get numbers named in their language', () => {
         assert.ok(seen.size >= (most === 20 ? 12 : 16), `${subject} ${grade}: only ${seen.size} numbers`);
         assert.equal([...seen].some((value) => value > 20), most === 100);
     }
-    assert.equal(newBoard({ subject: 'english', grade: 2, random: seeded(1), index: 0 }).size, 6, 'no number words before grade 3');
-    assert.equal(newBoard({ subject: 'english', grade: 4, random: seeded(1), index: 2 }).mode, 'sums');
+    assert.equal(newBoard({ subject: 'english', grade: 2, random: seeded(1), index: 0 }).mode, 'pairs', 'no number words before grade 3');
+    assert.equal(newBoard({ subject: 'english', grade: 4, random: seeded(1), index: 2 }).mode, 'pairs');
     assert.equal(newBoard({ subject: 'italian', grade: 4, random: seeded(1), index: 2 }).mode, 'words');
 });
 
-test('the third board of numbers asks for three stones that add up', () => {
-    for (let grade = 2; grade <= 6; grade++) {
+test('from grade 5 the third board of numbers asks for three stones that add up', () => {
+    for (let grade = 5; grade <= 8; grade++) {
         const random = seeded(grade + 40);
         const level = GEMS_BY_GRADE.findLast((each) => each.from <= grade).sums;
         for (let i = 0; i < 40; i++) {
@@ -103,7 +147,7 @@ test('German and Italian dragons sort words by their kind on a smaller board', (
         .filter(([name, words]) => words.some((word) => word[field] === text) || (field === 'de' && GEMS_TRICKY_WORDS[name]?.includes(text))).map(([name]) => name);
     for (const [subject, grade, field] of [['german', 2, 'de'], ['german', 3, 'de'], ['italian', 3, 'it'], ['italian', 5, 'it'], ['english', 2, null], ['italian', 2, null], ['german', 1, null], ['math', 4, null]]) {
         const made = newBoard({ subject, grade, random: seeded(grade), index: 0 });
-        assert.equal(made.mode, field ? 'words' : 'numbers');
+        assert.equal(made.mode === 'words', Boolean(field));
         if (!field) continue;
         assert.equal(made.size, 5);
         assert.deepEqual(made.classes.map((cls) => cls.name), ['Nomen', 'Verben', 'Adjektive']);
@@ -187,7 +231,7 @@ test('a swap counts only when it lays a line; every move is found', () => {
 test('every step of a swap says which lines of three it clears', () => {
     const cells = lettered('aaab..', 'b.....', 'b.....', 'b..ccc', 'b.....', '.....d');
     assert.deepEqual(triplesIn(cells, SAME).map((line) => [line.cells.join(','), line.laid]), [['0,1,2', 'a'], ['6,12,18', 'b'], ['12,18,24', 'b'], ['21,22,23', 'c']]);
-    for (const [subject, grade, index] of [['math', 2, 0], ['math', 3, 2], ['german', 4, 0]]) {
+    for (const [subject, grade, index] of [['math', 2, 0], ['math', 5, 2], ['math', 3, 0], ['german', 4, 0]]) {
         const random = seeded(grade * 31 + index);
         const board = newBoard({ subject, grade, random, index });
         const [goal] = goalsFor(random, board);
@@ -202,9 +246,9 @@ test('every step of a swap says which lines of three it clears', () => {
                 assert.ok(step.lines.length >= 1);
                 assert.deepEqual([...new Set(step.lines.flatMap((line) => line.cells))].sort((a, b) => a - b), [...step.cleared].sort((a, b) => a - b), 'the lines are the cleared stones, no more and no less');
                 for (const line of step.lines) {
-                    const [a, b, c] = line.cells.map((cell) => before[cell]);
-                    if (board.mode === 'sums') assert.equal(a.value + b.value + c.value, line.laid);
-                    else assert.ok(a.value === line.laid && b.value === line.laid && c.value === line.laid);
+                    const values = line.cells.map((cell) => before[cell].value);
+                    if (board.mode === 'sums' || board.mode === 'pairs') assert.equal(values.reduce((sum, value) => sum + value, 0), line.laid);
+                    else assert.ok(values.every((value) => value === line.laid));
                 }
                 before = step.cells;
                 steps += 1;
@@ -244,7 +288,7 @@ test('the groups of a step are its cleared stones, each stone in one group', () 
                 const stones = step.groups.flatMap((group) => group.cells);
                 assert.equal(new Set(stones).size, stones.length, 'no stone in two groups');
                 assert.deepEqual([...stones].sort((a, b) => a - b), [...step.cleared].sort((a, b) => a - b));
-                assert.ok(step.groups.every((group) => group.cells.length >= 3 && group.lines.length >= 1));
+                assert.ok(step.groups.every((group) => group.cells.length >= (board.mode === 'pairs' ? 2 : 3) && group.lines.length >= 1));
                 if (step.groups.length > 1) two += 1;
             }
             const own = result.steps[0].groups.filter((group) => group.laid === goal);
@@ -276,7 +320,7 @@ test('a fresh board, and one laid out anew, has no three stones of a class aroun
     assert.ok(fresh === 240 && corners / again < 0.05, `${corners} of ${again} boards laid out anew have a corner`);
 });
 
-const KINDS = [['english', 3, 0], ['english', 4, 1], ['italian', 4, 1], ['math', 2, 0], ['math', 4, 0], ['math', 2, 2], ['math', 3, 2], ['math', 4, 2], ['german', 2, 0], ['german', 4, 0], ['german', 6, 0], ['german', 9, 1], ['italian', 3, 0]];
+const KINDS = [['english', 3, 0], ['english', 4, 1], ['italian', 4, 1], ['math', 2, 0], ['math', 4, 0], ['math', 2, 2], ['math', 3, 2], ['math', 4, 2], ['math', 5, 2], ['math', 3, 0], ['german', 2, 0], ['german', 4, 0], ['german', 6, 0], ['german', 9, 1], ['italian', 3, 0]];
 
 test('a board starts calm, stays whole, and always offers the goal', () => {
     for (const [subject, grade, index] of KINDS) {
@@ -287,19 +331,22 @@ test('a board starts calm, stays whole, and always offers the goal', () => {
             const goals = goalsFor(random, board);
             assert.equal(new Set(goals).size, GOALS);
             let cells = newCells(random, board, goals[0]);
-            if (board.mode === 'numbers') assert.equal(alike(cells), 0, 'a fresh board of numbers has no two stones alike');
+            // products and tasks of dividing have few writings, all others enough for a whole board
+            const own = board.mode === 'numbers' && !(subject === 'math' && ['rows', 'back'].includes(GEMS_BY_GRADE.findLast(({ from }) => from <= grade).boards[index]));
+            if (own) assert.equal(alike(cells), 0, 'a fresh board of numbers has no two stones alike');
             for (const goal of goals) {
                 if (!isCalm(cells, board, goal)) cells = reshuffled(random, cells, board, goal);
                 for (let turn = 0; turn < 10; turn++) {
                     assert.equal(cells.length, board.size * board.size);
                     assert.ok(isCalm(cells, board, goal), `${subject} ${grade}: the board is not calm`);
-                    if (board.mode === 'numbers') assert.ok(alike(cells) <= 2, `${alike(cells)} stones look like another`);
+                    if (own) assert.ok(alike(cells) <= 2, `${alike(cells)} stones look like another`);
                     const moves = goalMoves(cells, board, goal);
+                    assert.equal(offers(cells, board, goal), moves.length);
                     const hint = hintFor(random, cells, board, goal);
                     assert.ok(moves.some((move) => move.a === hint || move.b === hint));
                     const move = moves[Math.floor(random() * moves.length)];
                     const result = swap(random, cells, move.a, move.b, board, goal);
-                    assert.ok(result.laid && result.gained >= 3);
+                    assert.ok(result.laid && result.gained >= (board.mode === 'pairs' ? 2 : 3));
                     assert.ok(result.steps.length >= 1 && result.steps.every((step) => step.cells.length === cells.length && step.cells.every(Boolean)));
                     falls += result.steps.length - 1; swaps += 1;
                     cells = result.cells;
@@ -313,7 +360,7 @@ test('a board starts calm, stays whole, and always offers the goal', () => {
 
 test('laying out anew keeps the stones', () => {
     const random = seeded(8);
-    const board = newBoard({ subject: 'math', grade: 3, random, index: 0 });
+    const board = newBoard({ subject: 'math', grade: 5, random, index: 0 });
     const cells = newCells(random, board, board.classes[0].value);
     const again = reshuffled(random, cells, board, board.classes[1].value);
     assert.deepEqual(again.map((stone) => stone.text).sort(), cells.map((stone) => stone.text).sort());

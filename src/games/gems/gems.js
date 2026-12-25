@@ -12,6 +12,7 @@ import { boardRoom } from './room.js';
 import { placeOf, roomOf } from './arches.js';
 import { zoomOf } from '../zoom.js';
 import { fitted, newBoard, slabOf } from './stones.js';
+import { closed } from '../../storage/learned.js';
 
 const STEP = 420; // ms for stones to go and new ones to come
 const GLIDE = 300; // ms for two stones to glide to each other's place
@@ -79,17 +80,20 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
         words: (goal) => `Sammle ${COLLECT} ${goal}!`,
         numbers: (goal) => `Sammle ${COLLECT} Steine, die ${nameOf(goal)} ergeben!`,
         sums: (goal) => `Lege Reihen, die ${goal} ergeben!`, // the rule under it says: three stones, together
+        pairs: (goal) => `Verliebte Zahlen: immer ${goal} zusammen!`,
     };
     // what belongs together on this board: stands above it all the time, in two rows on the smallest screen
     const RULE = {
         words: () => 'In einer Reihe: drei oder mehr Wörter einer Wortart.',
         numbers: () => 'In einer Reihe: drei oder mehr gleiche Ergebnisse.',
         sums: (goal) => `In einer Reihe: drei Steine, die zusammen ${goal} ergeben.`,
+        pairs: (goal) => `Zwei Nachbarn, die zusammen ${goal} ergeben.`,
     };
     const WRONG = {
         words: 'Das gibt keine Dreierreihe. Welche drei Steine gehören zusammen?',
         numbers: 'Das gibt keine Dreierreihe. Welche drei Steine gehören zusammen?',
         sums: 'Das passt noch nicht. Welche drei Steine ergeben zusammen die Zahl?',
+        pairs: 'Das passt noch nicht. Welche zwei Zahlen ergeben zusammen die Zahl oben?',
     };
     const after = (ms, work) => setTimeout(() => { if (screen.isConnected) work(); }, ms);
     const showCount = () => { $('.gems-count').textContent = `${Math.min(have, COLLECT)} von ${COLLECT} · noch ${tries} ${tries === 1 ? 'Zug' : 'Züge'}`; };
@@ -162,7 +166,7 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
     }
 
     function startBoard(text) {
-        board = newBoard({ subject: friend.subject, grade, random, index });
+        board = newBoard({ subject: friend.subject, grade, random, index, closed: closed() });
         layStones();
         // the writing of this board in one size that fits every stone; what fits at no size stays away
         grid.style.removeProperty('--stone-size');
@@ -178,7 +182,7 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
     // Why stones go, in words: what the three of a line have in common.
     // "Drei Adjektive: groß, klein, neu" | "4+2, 9−3 und 2·3: alle ergeben 6" | "8 + 5 + 7 = 20"
     function nameOfLines(lines) {
-        if (board.mode === 'sums') return lines.slice(0, 2).map((line) => `${line.cells.map((cell) => cells[cell].text).join(' + ')} = ${line.laid}`).join(' · ');
+        if (board.mode === 'sums' || board.mode === 'pairs') return lines.slice(0, 2).map((line) => `${line.cells.map((cell) => cells[cell].text).join(' + ')} = ${line.laid}`).join(' · ');
         const groups = new Map(); // what is laid -> the writings of its stones
         for (const line of lines) for (const cell of line.cells) groups.set(line.laid, (groups.get(line.laid) ?? new Set()).add(cells[cell].text));
         return [...groups].slice(0, 2).map(([laid, texts]) => {
@@ -305,5 +309,7 @@ export function start(stage, { friend, grade, random, say, glad, finish, teach }
     const sizes = new ResizeObserver(() => (screen.isConnected ? fitBoard() : sizes.disconnect()));
     sizes.observe(stage.closest('.game') ?? stage);
     sizes.observe(way.node);
-    startBoard('Tausche zwei Steine, damit drei oder mehr in gerader Reihe liegen!'); // what belongs together stands above the board all the time
+    // what belongs together stands above the board all the time
+    startBoard('');
+    say(board.mode === 'pairs' ? 'Tausche zwei Steine, damit zwei verliebte Zahlen beieinander liegen!' : 'Tausche zwei Steine, damit drei oder mehr in gerader Reihe liegen!');
 }

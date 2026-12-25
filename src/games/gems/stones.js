@@ -8,6 +8,7 @@ import { WORDS_BY_KIND } from '../../data/german-secondary.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 
 export const NUMBER_CLASSES = 4; // different values on one board of numbers
+export const ROW_CLASSES = 5; // on a board of products: each has only a few writings, so there are more of them
 export const SLABS = 4; // kinds of paving stones a board is laid with
 
 /** Which kind of slab carries this writing, 1 to SLABS: the same writing lies on the same kind wherever it moves. */
@@ -21,7 +22,7 @@ export function slabOf(text) {
 export const LONGEST = { de: 8, en: 7, it: 7 };
 const SIZE = 6, WORD_SIZE = 5; // stones a side; words need wider stones
 const SUM_GOALS = 4; // sums a board of sums can ask for
-const SUM_BOARD = 2; // which board of a run asks for sums: one only, the search for a sum takes a child long
+const LOWEST = 3; // factors on a board of products: this and more, up to 9 (a row of the core comes with any)
 const PLAIN_SHARE = 0.15; // share of stones that show their value outright
 // No English: "run", "drink", "play" and "cold" are of two kinds, so a child's right reading could lay no line.
 const WORDS_FROM_GRADE = { german: 2, italian: 3 };
@@ -58,6 +59,35 @@ function laterClasses(grade) {
         plain: null,
         forms: [WORDS_BY_KIND.filter((row) => row.group === group && (row.from ?? 1) <= grade && row.text.length <= LONGEST.de).map((row) => row.text)],
     }));
+}
+
+// Products of the times tables: "7·8" and "8·7" are 56. Different ones on every board.
+function rowClasses(random, { core }) {
+    const values = new Set();
+    while (values.size < ROW_CLASSES) {
+        const product = (core ? pick(random, core) : integer(random, LOWEST, 9)) * integer(random, LOWEST, 9);
+        if (product > 10) values.add(product);
+    }
+    const factors = (value) => range([2, 10, 1]).filter((a) => value % a === 0 && value / a >= 2 && value / a <= 10 && (!core || core.includes(a) || core.includes(value / a)));
+    return [...values].map((value) => ({ value, name: String(value), plain: String(value), forms: [factors(value).map((a) => `${a}·${value / a}`)] }));
+}
+
+// The way back: every stone is a task of dividing, "56:7", and what comes out is what counts.
+function backClasses(random, { core }) {
+    return shuffled(random, range([2, 9, 1])).slice(0, NUMBER_CLASSES)
+        .map((value) => ({ value, name: String(value), plain: String(value), forms: [range([2, 10, 1]).filter((by) => !core || core.includes(by) || core.includes(value)).map((by) => `${value * by}:${by}`)] }));
+}
+
+// Couples of numbers that make a round number together; the board asks for one round number after the other. of: which one this stone goes with.
+function pairBoard(random, { pairs }) {
+    const classes = new Map();
+    for (const { whole, step, couples } of pairs) {
+        const smaller = shuffled(random, range([step, whole / 2 - step / 2, step]));
+        for (const part of smaller.filter((each) => !classes.has(each) && !classes.has(whole - each)).slice(0, couples)) {
+            for (const value of [part, whole - part]) classes.set(value, { value, name: String(value), plain: String(value), forms: [], of: whole });
+        }
+    }
+    return { mode: 'pairs', size: SIZE, classes: [...classes.values()], targets: pairs.map(({ whole }) => whole) };
 }
 
 // The three kinds of words; every stone is another word of its kind, in the dragon's language.
@@ -100,18 +130,22 @@ function sumBoard(random, grade) {
 }
 
 /**
- * The board number `index` of a run. -> { mode: 'numbers' | 'sums' | 'words', size, classes, targets? }
+ * The board number `index` of a run. -> { mode: 'numbers' | 'pairs' | 'sums' | 'words', size, classes, targets? }
  * German and Italian dragons sort words by their kind (German from grade 2, Italian from grade 3). English
  * dragons, and Italian ones on every second board, get numbers named in their language from grade 3.
- * Everybody else, and they before that, get numbers: the same number written differently, and on the third
- * board three numbers that add up.
+ * Everybody else, and they before that, get the boards of their grade (GEMS_BY_GRADE). closed: topics the class has not had yet: without the
+ * times tables there are number pairs instead of products, without dividing instead of the way back.
  */
-export function newBoard({ subject, grade, random, index = 0 }) {
+const NEEDS = { rows: 'math:times', back: 'math:divide' };
+export function newBoard({ subject, grade, random, index = 0, closed = [] }) {
     const number = Math.round(Number(grade)) || 2;
     if (number >= GEMS_NUMBER_WORDS[0].from && NUMBER_WORD_BOARDS[subject]?.includes(index)) return numberWordBoard(random, number, subject);
     if (FIELD[subject] && number >= WORDS_FROM_GRADE[subject]) return { mode: 'words', size: WORD_SIZE, classes: wordClasses(FIELD[subject], number) };
-    if (index === SUM_BOARD) return sumBoard(random, number);
-    return { mode: 'numbers', size: SIZE, classes: numberClasses(random, number) };
+    const level = levelOf(number), wanted = level.boards[index % level.boards.length], kind = closed.includes(NEEDS[wanted]) ? 'pairs' : wanted;
+    if (kind === 'pairs') return pairBoard(random, level);
+    if (kind === 'sums') return sumBoard(random, number);
+    const classes = { rows: rowClasses, back: backClasses }[kind]?.(random, level) ?? numberClasses(random, number);
+    return { mode: 'numbers', size: SIZE, classes };
 }
 
 /**
