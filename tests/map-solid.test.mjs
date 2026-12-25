@@ -16,7 +16,7 @@ import { addHouse } from '../src/map/three/house.js';
 import { inside } from '../src/map/three/rings.js';
 import { TRIMS, facadeOf } from '../src/map/three/facades.js';
 import { GABLE, HEWN, STONES } from '../src/map/three/marks.js';
-import { besideWays, countedTrees, strewnTrees } from '../src/map/three/plants.js';
+import { besideWays, countedTrees, evenly, strewnTrees } from '../src/map/three/plants.js';
 import { smallPlants } from '../src/map/three/small-plants.js';
 import { hash } from '../src/map/spawn.js';
 import { REPEAT_M, SURFACE } from '../src/map/three/surfaces.js';
@@ -99,6 +99,16 @@ test('houses: a real colour of the map shows, softened; what is no colour change
     assert.ok(Math.min(...wallOf('black', plain), ...wallOf('#000000', plain)) > 0.35, 'never dark');
     assert.ok(wallOf('white', plain).every((part) => part > 0.8 && part < 0.92), 'white is not glaring');
     for (const none of [undefined, '', '#12', 'plaster']) assert.deepEqual(wallOf(none, plain), plain);
+});
+
+test('trees: a slow phone draws the first of a list, and they stand everywhere in the wood', () => {
+    const frame = createFrame(HERE), plants = Array.from({ length: 900 }, (_, i) => [(i % 30) * 8, Math.floor(i / 30) * 8, 10, 0]), order = evenly(plants, frame), first = order.slice(0, 270);
+    assert.equal(new Set(order).size, plants.length);
+    assert.deepEqual(evenly([...plants].reverse(), frame), order, 'whatever order they came in');
+    for (let field = 0; field < 9; field++) {
+        const here = first.filter(([x, y]) => Math.floor(x / 80) === field % 3 && Math.floor(y / 80) === Math.floor(field / 3)).length;
+        assert.ok(here > 15 && here < 48, `field ${field}: ${here} of 100`);
+    }
 });
 
 test('trees: counted ones are thinned, the same way every time, and none stands in water', () => {

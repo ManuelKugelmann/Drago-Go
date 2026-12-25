@@ -8,7 +8,7 @@ import { BLADES_AGAIN_M, BLADES_M, bladesAround } from './blades.js';
 import { blocksOf, raiseBlock } from './houses.js';
 import { simpleHouse } from './simple-house.js';
 import { besideWalls } from './beside-walls.js';
-import { besideWays, countedTrees, grovesOf, isFree, strewnTrees } from './plants.js';
+import { besideWays, countedTrees, evenly, grovesOf, isFree, strewnTrees } from './plants.js';
 import { smallPlants } from './small-plants.js';
 import { COMING_UP_M, FETCH_M, HOUSES_M, SMALL_PLANTS_M, TREES_M } from './scale.js';
 import { signsAround, signsOf } from './signs.js';
@@ -99,7 +99,7 @@ export function createLand(frame, { counted }, send) {
                 wood.planted = clearOfWalls(besideWays(own, near));
                 bladesAt = null;
                 stale = true;
-                for (const [name, plants] of grovesOf(wood.planted)) send({ what: 'grove', key: `${key} ${name}`, spots: Float32Array.from(plants.flat()) });
+                for (const [name, plants] of grovesOf(wood.planted)) send({ what: 'grove', key: `${key} ${name}`, spots: Float32Array.from(evenly(plants, frame).flat()) });
                 wood.things = null;
             }]);
         }
@@ -108,7 +108,7 @@ export function createLand(frame, { counted }, send) {
             jobs.push([key === 'small' ? LATER.small : LATER.trees, () => {
                 one.at = here;
                 one.planted = one.plants(frame.toPlace(...here), one.reach, frame, under, (layer) => known.of(layer));
-                send({ what: 'grove', key, spots: Float32Array.from(one.planted.flat()) });
+                send({ what: 'grove', key, spots: Float32Array.from(evenly(one.planted, frame).flat()) });
             }]);
         }
         if (!bladesAt) {

@@ -100,6 +100,15 @@ export function besideWays(plants, near) {
     return free;
 }
 
+/**
+ * A slow phone draws only the first so many of a list (thin() in view/solid/world.js), and the lists come place by place: in this order the
+ * first ones stand everywhere, so a wood gets lighter instead of losing a corner. A number made of the place on earth decides, so they are the same ones every time.
+ */
+export function evenly(plants, frame) {
+    const turn = ([x, y]) => { const { lat, lon } = frame.toPlace(x, y); return hash(Math.round(lat * 1e5), Math.round(lon * 1e5), 43); };
+    return plants.map((plant) => [turn(plant), plant]).sort((a, b) => a[0] - b[0]).map(([, plant]) => plant);
+}
+
 /** So wide is a grove, the trees that are drawn or left out together. */
 const GROVE_M = 320;
 /** The plants parted into groves -> Map: name -> plants. */
