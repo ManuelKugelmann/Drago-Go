@@ -59,12 +59,12 @@ function hangDeep(stage, { name, numbers, pictures }, lamps, { hung, sides, lean
 // about the line where its floor begins.
 const FLOOR_LINE = STAGE.eye[1] - (STAGE.eye[1] * STAGE.eye[2]) / (STAGE.eye[2] - STAGE.wall);
 const leastFlat = (floor, sees) => (topOf(sees) - FLOOR_LINE) / floor; // how high it hangs at least
-function flatFit(painting, floor, sees) {
-    const { grows, lean } = coverWith([{ wide: leastFlat(floor, sees) * shapeOf(painting), low: Infinity, shift: shiftAtEdge([], STAGE.eye, sees.bottom, reachOf(sees)) }], sees.wide, leanOf(sees, false));
+function flatFit({ shape }, floor, sees) {
+    const { grows, lean } = coverWith([{ wide: leastFlat(floor, sees) * shape, low: Infinity, shift: shiftAtEdge([], STAGE.eye, sees.bottom, reachOf(sees)) }], sees.wide, leanOf(sees, false));
     return { hung: { high: leastFlat(floor, sees) * grows, lowest: reachOf(sees) }, sides: 0, lean };
 }
-function hangFlat(stage, painting, floor, lamps, { hung: { high, lowest }, lean }) {
-    const [, , back] = STAGE.eye, line = FLOOR_LINE, wide = high * shapeOf(painting);
+function hangFlat(stage, { picture: painting, shape }, floor, lamps, { hung: { high, lowest }, lean }) {
+    const [, , back] = STAGE.eye, line = FLOOR_LINE, wide = high * shape;
     // It is thrown on from where the eye rests. On the floor it reaches down to `lowest`, however little of it is ground.
     const drawn = (stretch) => ({
         view: windowCamera({ eye: STAGE.eye, window: { left: -wide / 2, right: wide / 2, top: line + floor * high * stretch, bottom: line - (1 - floor) * high * stretch }, near: 0.1, far: 100 }),
@@ -90,20 +90,27 @@ function hangFlat(stage, painting, floor, lamps, { hung: { high, lowest }, lean 
  *   widen(sees)                          the window sees more now (the phone was turned, the answers lie beside the dragon); -> as hang, only { lean } where the painting hangs as before, null where nothing changed
  *   ambient(seconds)                     the small things that move in the painting are where they are at that time; null: none of them is seen
  *   around(glows)                        the colours of the place around what stands in it (scene3d/around.js)
+ *   handedOver()                         the graphics card has its pictures (the stage's ready()): their pixels, held a second time by the page, are given back.
+ *                                        It can still be hung anew and asked for its colours.
  *   letGo()
  * }
  */
 export async function loadBackdrop(id, art, sees, relit = false) {
     const body = await loadBody(id, sees, relit), painting = body ? null : await unpacked(artPath(art)).catch(() => null);
     if (!body && !painting) return null;
+    // What is asked of the pictures after the graphics card has them is kept, small: the flat one's shape, and the colours of them all.
+    const flat = painting && { picture: painting, shape: shapeOf(painting) };
+    let points = null;
+    const colours = () => (points ??= pointsOf(body ? [body.pictures.behind, body.pictures.near].filter(Boolean) : [painting], ...SMALL));
+    const letAllGo = () => { if (body) letBodyGo(body.pictures); else letGo(painting); };
     let hungFor = sees, fitFor = null, fit = null, again = null, moving = null;
     const hung = (now) => { moving = now.moving ?? null; return now; };
     return {
         deep: Boolean(body),
         shaped: Boolean(body && (body.pictures.nearShape || !body.pictures.near) && body.pictures.behindShape),
         hang(stage, { floor, lamps }) {
-            fitFor = (seen) => (body ? deepFit(body, seen) : flatFit(painting, floor, seen));
-            again = () => (body ? hangDeep(stage, body, lamps, fit) : hangFlat(stage, painting, floor, lamps, fit));
+            fitFor = (seen) => (body ? deepFit(body, seen) : flatFit(flat, floor, seen));
+            again = () => (body ? hangDeep(stage, body, lamps, fit) : hangFlat(stage, flat, floor, lamps, fit));
             fit = fitFor(hungFor);
             return hung(again());
         },
@@ -115,7 +122,8 @@ export async function loadBackdrop(id, art, sees, relit = false) {
             return fit.sides === was.sides && Object.keys(fit.hung).every((key) => fit.hung[key] === was.hung[key]) ? { lean: fit.lean } : hung(again()); // hung anew only where it has to be larger
         },
         ambient(seconds) { moving?.(seconds); },
-        around: (glows) => aroundOf(pointsOf(body ? [body.pictures.behind, body.pictures.near].filter(Boolean) : [painting], ...SMALL), ...SMALL, glows),
-        letGo() { if (body) letBodyGo(body.pictures); else letGo(painting); },
+        around: (glows) => aroundOf(colours(), ...SMALL, glows),
+        handedOver() { colours(); letAllGo(); },
+        letGo: letAllGo,
     };
 }

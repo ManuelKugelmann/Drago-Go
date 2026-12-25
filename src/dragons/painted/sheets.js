@@ -30,8 +30,8 @@ const address = (path) => `${import.meta.env.BASE_URL}art/dragons/${path}`;
 const keyOf = (dragon) => (grownOn(dragon) ? `${dragon.species} bare` : dragon.species);
 const piecesFor = (dragon) => (grownOn(dragon) ? pieces.get(dragon.species, () => unpacked(address(`bare/${dragon.species}.webp`)).catch(() => { pieces.drop(dragon.species); return null; })) : Promise.resolve(null));
 const bared = new WeakSet(); // the paintings without their horns
-async function pictured(dragon, kind, path) {
-    const [image, found] = await Promise.all([unpacked(address(path)), piecesFor(dragon)]);
+async function pictured(dragon, kind, path, most) {
+    const [image, found] = await Promise.all([unpacked(address(path), most), piecesFor(dragon)]);
     if (!found) return image;
     const bare = withBareHead(image, found, dragon.species, kind);
     bared.add(bare);
@@ -43,10 +43,10 @@ export const isPainted = (dragon) => Object.hasOwn(BOXES, dragon.species);
 
 /** -> { image, state: 'loading' | 'ready' | 'failed', ready } of a painted dragon; the first call starts loading. `ready` tells whether it worked, `image` is there from then on. cell: px one of its poses is shown with; where there is little room a small sheet does for a small picture, and takes the place of a large one that is no longer seen. */
 export function sheetOf(dragon, cell = Infinity) {
-    const path = `${dragon.species}.webp`, small = littleRoom() && cell <= SMALL_CELL * ENOUGH && !grownOn(dragon), key = small ? `${dragon.species} small` : keyOf(dragon); // where other horns grow, the pieces have their places in the large one
+    const path = `${dragon.species}.webp`, small = littleRoom() && cell <= SMALL_CELL * ENOUGH, key = keyOf(dragon) + (small ? ' small' : '');
     return sheets.get(key, () => {
         const sheet = { image: null, state: 'loading' };
-        sheet.ready = (small ? unpacked(address(path), SMALL_CELL * SHEET.columns) : pictured(dragon, 'cells', path)).then((image) => {
+        sheet.ready = pictured(dragon, 'cells', path, small ? SMALL_CELL * SHEET.columns : undefined).then((image) => {
             Object.assign(sheet, { image, state: 'ready' });
             return true;
         }, () => {
@@ -116,8 +116,8 @@ export async function dressingOf(dragon, growth) {
     return [clawsOn(dragon), backFinOn(dragon), tipOn(dragon), finsOn(dragon), ...(bare ? layersOn(dragon, growth) : []), ...worn].filter(Boolean);
 }
 
-/** The parts on bones of this dragon's species, for a dragon that moves: a promise of { species: its name and whether its horns are off, image, rig }, null where there are none. */
-export function partsOf(dragon, lit = false) {
+/** The parts on bones of this dragon's species, for a dragon that moves: a promise of { species: its name and whether its horns are off, image, rig }, null where there are none. cell: as for its sheet. */
+export function partsOf(dragon, lit = false, cell = Infinity) {
     const { species } = dragon, key = keyOf(dragon);
     if (!RIGGED.includes(species)) return Promise.resolve(null);
     const drawn = drawerReady();
@@ -125,7 +125,7 @@ export function partsOf(dragon, lit = false) {
         .then(([image, rig]) => ({ species: key, image, rig }), () => { rigs.drop(key); return null; })).then(async (parts) => {
         await drawn;
         if (!parts || !(lit || hasRelief(dragon.look))) return parts;
-        const { box, size, parts: { body } } = parts.rig, sheet = sheetOf(dragon);
+        const { box, size, parts: { body } } = parts.rig, sheet = sheetOf(dragon, cell);
         await sheet.ready;
         await withForms(dragon, 'cells', sheet.image, STANDS, lit);
         return withForms(dragon, 'rig', parts.image, ((box[3] - box[1]) * body.from[3]) / body.size[1] / size[1], lit, parts);

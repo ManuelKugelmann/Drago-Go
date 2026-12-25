@@ -31,7 +31,7 @@ export async function bodyPictures(place, shaped = false) {
 }
 
 /**
- * Puts both layers on a stage; called again it hangs them anew. hung: of hangRelief; eye: where the painter stood; sides: so much of the width
+ * Puts both layers on a stage; called again it hangs them anew, also after the stage has taken the pictures and their pixels were let go. hung: of hangRelief; eye: where the painter stood; sides: so much of the width
  * goes on past each edge, mirrored; lamps: a picture of what shines on it; front: as in stage.mesh.
  * under(positions): is told the triangles of the far layer, the painted ground among them (under.js), for whoever stands something on it.
  * -> the near things as triangles, only where they are solid (apart.js)
@@ -47,9 +47,12 @@ export function hangBody(stage, numbers, { near, behind, nearShape, behindShape 
     return solidOf(things, solidIn(near, numbers));
 }
 
-// How solid a picture is around a point: looked up in a copy as small as the net of the place.
+// How solid a picture is around a point: looked up in a copy as small as the net of the place. The copy is kept, so that a place can
+// be hung anew after the pixels of its pictures were let go.
+const solids = new WeakMap();
 function solidIn(picture, { columns, rows }) {
-    const data = pointsOf([picture], columns, rows), cell = (share, count) => Math.min(count - 1, Math.floor(share * count));
+    if (!solids.has(picture)) solids.set(picture, pointsOf([picture], columns, rows));
+    const data = solids.get(picture), cell = (share, count) => Math.min(count - 1, Math.floor(share * count));
     return (u, v) => data[(cell(v, rows) * columns + cell(u, columns)) * 4 + 3] / 255;
 }
 
