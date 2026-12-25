@@ -3,7 +3,7 @@
 import './lineup.css';
 import './dragons.css';
 import './form.css';
-import { CLOSE } from '../base/world/flight.js';
+import { CLOSE, INSIDE } from '../base/world/flight.js';
 import { TALL } from '../base/world/spots.js';
 import { createWorldStage } from '../base/world/stage.js';
 import { STAGE } from '../data/meetings.js';
@@ -25,22 +25,28 @@ const FRIEND = { species: 'frostling', category: 'ice', seed: 1, name: 'Frostlin
 const LIVE = { aspect: 1.5, figure: 0.85, floor: 0.91 }; // how the stages show the canvas of a live dragon, as they do for the painted one
 const FITS = 0.86, FEET = 0.82; // its form is longer than the painting: so large it fits on that canvas, with its feet at this height, as a paw nearer to the eye stands lower
 const TIMES = [['Tag', 'day'], ['Abend', 'dusk'], ['Nacht', 'night']], SHOWN = [['beide', 'both'], ['gemalt', 'painted'], ['3D', 'form']], MANY = [1, 4, 8], SUN = { day: 1, dusk: 0.65, night: 0.35 };
-const ASIDE = 0.85, SWAY = 0.16, SWAY_PACE = 0.35, LEAN = 0.5; // radians from the front, how far and fast it sways; world units the eye goes aside
-const LINE = 1.1, MOST_PIXELS = 600; // of the canvas's height, as many as the painted one gets
+const ASIDE = 0.95, HEAD = 0.5, SWAY = 0.1, SWAY_PACE = 0.5, LEAN = 0.5; // radians its body is turned from the front, so much of that its head turns back, how far and fast that sways; world units the eye goes aside
+const GAZE = 0.8; // its eyes go the rest of the way to the child
+const LINE = 1.6, MOST_PIXELS = 600; // of the canvas's height, as many as the painted one gets
 const PAINTED_GAP = 28, FORM_GAP = 14; // ms from picture to picture at least
-const FORGET = 200;
+const FORGET = 200, AT_ONCE = 2; // of several residents so many are painted anew in one picture, the others in the next
 
 const make = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
 
-/** Where the dragon stands: a meeting place or a cavern, both with the same few words. -> { show(canvas, floor), draw(now), shadow: the dragon has to bring its own, sun, lights(), aside(), eye, high() (px), leave() } or null */
-async function openPlace(canvas, id, time) {
+/** Where the dragon stands: a meeting place or a cavern, both with the same few words. In a cavern several are at home there: homes ({ side: 1 or -1, the way its dragon looks, high() }), settle(pictures, floor, which: only these are new). -> { show(canvas, floor), draw(now), shadow: the dragon has to bring its own, sun, lights(), aside(), eye, high() (px), leave() } or null */
+async function openPlace(canvas, id, time, many) {
     const { width, height } = canvas.getBoundingClientRect();
     if (WORLDS[id]) {
         const world = WORLDS[id], stage = await createWorldStage(canvas, world, null), { eye } = world.flight.close, { front } = world.flight;
-        const draw = (now) => stage.draw(CLOSE, [0, 0], { sun: SUN[time], seconds: now / 1000, now });
+        const draw = (now) => stage.draw(many > 1 ? INSIDE : CLOSE, [0, 0], { sun: SUN[time], seconds: now / 1000, now });
         if (!stage) return null;
         draw(0);
-        return { show: (picture, floor) => stage.follow(picture, floor, null), draw, shadow: true, sun: stage.sun, lights: stage.lights, aside: () => 0, eye: eye.map((value, i) => value - front[i]), high: () => stage.feet().height, leave: stage.leave };
+        /** One for each of its homes, as large as who lives there. */
+        const settle = (pictures, floor, which) => which.forEach((i) => {
+            const { at, tall: own, nest } = stage.homes[i], tall = own / LIVE.figure;
+            stage.put(`form${i}`, { at, width: tall * LIVE.aspect, height: tall, below: 1 - floor, picture: pictures[i], onTop: false, lies: !nest, form: 'tint' });
+        });
+        return { homes: stage.homes.map((home) => ({ side: home.at[0] > 0 ? -1 : 1, high: () => stage.seen(home, INSIDE).height })), settle, show: (picture, floor) => stage.follow(picture, floor, null), draw, shadow: true, sun: stage.sun, lights: stage.lights, aside: () => 0, eye: eye.map((value, i) => value - front[i]), high: () => stage.feet().height, leave: stage.leave };
     }
     const light = lightOf(id, time), frame = frameFor({ width, height, top: 8 }), stage = await createMeetingStage(canvas, { id, frame, light, bare: () => false, lost: () => {}, growth: GROWTH });
     if (!stage) return null;
@@ -50,31 +56,38 @@ async function openPlace(canvas, id, time) {
 
 /** One of the two pictures. kind: 'painted' or 'form'. -> { line(): how smoothly it runs, leave() } */
 async function openPane(node, { kind, id, time, many }) {
-    const canvas = make('canvas', ''), holder = make('div', 'form-live');
-    node.append(canvas, holder, make('span', 'form-sign', kind === 'form' ? (many > 1 ? `3D, ${many} Drachen` : '3D') : 'gemalt'));
-    const place = await openPlace(canvas, id, time);
+    const canvas = make('canvas', '');
+    node.append(canvas, make('span', 'form-sign', kind === 'form' ? '3D' : 'gemalt'));
+    const place = await openPlace(canvas, id, time, many);
     if (!place) throw new Error('Der Ort lässt sich hier nicht zeichnen');
-    const ratio = sceneRatio(), high = Math.min(MOST_PIXELS, Math.round((place.high() / LIVE.figure) * ratio)), pacer = createPacer();
-    let gaps = [], spent = [], last = 0, frame = 0, picture = null, live = null, seen = null, form = null, gone = false;
+    const ratio = sceneRatio(), pacer = createPacer();
+    let gaps = [], spent = [], last = 0, frame = 0, pictures = [], floor = FEET, seen = null, form = null, gone = false;
+    const residents = Boolean(place.homes) && many > 1, homes = residents ? place.homes.slice(0, many) : [{ side: 1, high: place.high }], sides = homes.map(({ side }) => side), lives = [], highs = homes.map(({ high }) => Math.min(MOST_PIXELS, Math.round((high() / LIVE.figure) * ratio)));
     if (kind === 'form') {
         form = await loadForm(BODY, MOST);
         const tall = TALL / LIVE.figure;
-        seen = createSeen(Array.from({ length: many }, () => createForm(form)), { room: { wide: tall * LIVE.aspect, tall }, below: 1 - FEET, size: TALL * tallOf(GROWTH) * FITS, eye: place.eye, shadow: place.shadow });
-        seen.fit(high);
-        picture = seen.canvas;
+        seen = createSeen(Array.from({ length: residents ? sides.length : many }, () => createForm(form)), { room: { wide: tall * LIVE.aspect, tall }, below: 1 - FEET, size: TALL * tallOf(GROWTH) * FITS, eye: place.eye, shadow: place.shadow, apart: residents, sides });
+        seen.fit(...highs);
+        ({ pictures } = seen);
     } else {
-        holder.style.width = `${(high / ratio) * LIVE.aspect}px`;
-        live = mountDragon(holder, FRIEND, { growth: GROWTH, ground: true, shadow: place.shadow, look: 'child', facing: 'right', sun: place.sun });
-        picture = holder.querySelector('canvas');
+        for (const [i, side] of sides.entries()) {
+            const holder = make('div', 'form-live');
+            holder.style.width = `${(highs[i] / ratio) * LIVE.aspect}px`;
+            node.append(holder);
+            lives.push(mountDragon(holder, FRIEND, { growth: GROWTH, ground: true, shadow: place.shadow, look: 'child', facing: side > 0 ? 'right' : 'left', sun: place.sun }));
+            pictures.push(holder.querySelector('canvas'));
+            floor = parseFloat(holder.style.getPropertyValue('--dragon-floor')) / 100 || LIVE.floor;
+        }
     }
-    place.show(picture, live ? parseFloat(holder.style.getPropertyValue('--dragon-floor')) / 100 || LIVE.floor : FEET);
+    if (!residents) place.show(pictures[0], floor);
     function next(now) {
         if (gone) return;
         frame = requestAnimationFrame(next);
-        if (document.hidden || pacer.due(now, live ? PAINTED_GAP : FORM_GAP) === null) return;
-        const from = performance.now(), seconds = now / 1000, turn = ASIDE + SWAY * Math.sin(seconds * SWAY_PACE);
-        if (live) live.set({ aside: place.aside(), lights: place.lights() });
-        else seen.paint({ action: 'stand', time: seconds, turn, look: turn, shut: lidsAt(seconds), aside: place.aside() * LEAN, sun: place.sun, lamps: place.lights().map((lamp) => ({ ...lamp, at: lamp.at.map((value) => value * TALL) })), line: LINE * ratio });
+        if (document.hidden || pacer.due(now, seen ? FORM_GAP : PAINTED_GAP) === null) return;
+        const from = performance.now(), seconds = now / 1000;
+        for (const live of lives) live.set({ aside: place.aside(), lights: place.lights() });
+        const fresh = seen?.paint({ action: 'stand', time: seconds, turn: ASIDE, look: HEAD + SWAY * Math.sin(seconds * SWAY_PACE), gaze: [-GAZE, 0], shut: lidsAt(seconds), aside: place.aside() * LEAN, sun: place.sun, lamps: place.lights().map((lamp) => ({ ...lamp, at: lamp.at.map((value) => value * TALL) })), line: LINE * ratio, atOnce: AT_ONCE });
+        if (residents) place.settle(pictures, floor, fresh ?? [...sides.keys()]);
         place.draw(now);
         spent.push(performance.now() - from);
         if (last) gaps.push(now - last);
@@ -84,7 +97,7 @@ async function openPane(node, { kind, id, time, many }) {
     frame = requestAnimationFrame(next);
     return {
         line() { const found = paceOf(gaps.slice(-FORGET), spent.slice(-FORGET)); return found ? paceLine(kind === 'form' ? '3D' : 'gemalt', found) : ''; },
-        leave() { gone = true; cancelAnimationFrame(frame); live?.destroy(); seen?.dispose(); form?.dispose(); place.leave(); node.remove(); },
+        leave() { gone = true; cancelAnimationFrame(frame); for (const live of lives) live.destroy(); seen?.dispose(); form?.dispose(); place.leave(); node.remove(); },
     };
 }
 

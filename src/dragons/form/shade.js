@@ -31,6 +31,7 @@ uniform vec3 eyeSpot, eyeFace, eyeView;
 uniform vec2 gaze;
 uniform float shut, eyeSize;
 uniform vec3 irisTone;
+uniform vec3 eyeInk; // how thick the line of the lid is; a short brow over the eye; how rosy the cheek under it
 uniform vec4 eyeLook; // slant: how much higher the outer corner is; fierce: how far the brow comes down at the nose; how far the lid hangs; long lashes: 0 or 1
 float soft(float d) { float w = fwidth(d) * .75 + 1e-5; return 1. - smoothstep(-w, w, d); }
 // Drawn in a plane of its own that leans a little towards who looks at it: so it stays wide from the front and from the side.
@@ -54,14 +55,15 @@ vec4 eyeAt(vec3 skin) {
     c = mix(c, iris, soft(h - 1.));
     c = mix(c, vec3(1.), soft(length((p - look - vec2(-.24, .40)) / vec2(.24, .27)) - 1.));
     c = mix(c, vec3(1.), .75 * soft(length((p - look - vec2(.26, -.42)) / vec2(.11, .12)) - 1.));
-    float thick = mix(.10, .21, smoothstep(-.9, .7, p.x)) * (1. - .75 * smoothstep(.75, 1.08, p.x)) * mix(.8, 1., eyeLook.w);
+    float thick = mix(.10, .21, smoothstep(-.9, .7, p.x)) * (1. - .75 * smoothstep(.75, 1.08, p.x)) * mix(.8, 1., eyeLook.w) * eyeInk.x;
     float lash = soft(max(abs(p.y - lid - .04) - thick * (1. - .35 * shut), abs(p.x) - 1. - .10 * smoothstep(0., 1., p.x)));
     float flick = eyeLook.w * soft(length((p - vec2(1.0, mix(.16, -.30, shut))) * mat2(.86, .5, -.5, .86) / vec2(.26, .085)) - 1.);
-    float under = soft(max(abs(p.y - low) - .035, abs(p.x) - .86)), fold = soft(max(abs(p.y - top - .40 + .10 * p.x * p.x) - .025, abs(p.x) - .62));
+    float under = soft(max(abs(p.y - low) - .035, abs(p.x) - .86)), fold = (1. - eyeInk.y) * soft(max(abs(p.y - top - .40 + .10 * p.x * p.x) - .025, abs(p.x) - .62));
+    float along = (p.x + .05) / .52, brow = eyeInk.y * soft(abs(p.y - 1.78 + .34 * along * along) - .125 * sqrt(max(0., 1. - along * along))) * step(abs(along), 1.);
     vec3 ink = vec3(.11, .09, .13);
     c = mix(c, mix(skin * .55, ink, .35), under * (1. - open) * .8);
-    c = mix(c, ink, max(lash, flick));
-    float whole = max(max(open, under * .8), max(lash, flick));
+    c = mix(c, ink, max(max(lash, flick), brow));
+    float whole = max(max(open, under * .8), max(max(lash, flick), brow));
     c = mix(c, skin * .62, fold * (1. - whole));
     whole = max(whole, fold * .7);
     return vec4(c, whole * step(0., dot(eyeFace, to) + .35));
@@ -74,9 +76,13 @@ uniform float lips[5];
 uniform vec3 mouthFit; // its snout against the painted one: how much longer, lower, broader the mouth lies
 // Between the lips a strip of skin gets wide when the jaw goes down: the inside of the mouth, tongue and small teeth are drawn on it.
 vec4 mouthAt() {
-    if (open < .02 || vAt.x < headAt.x + .05 || vAt.y < headAt.y - .16 * mouthFit.y || vAt.y > headAt.y) return vec4(0.);
+    if (vAt.x < headAt.x + .05 || vAt.y < headAt.y - .16 * mouthFit.y || vAt.y > headAt.y) return vec4(0.);
     float a = atan(abs(vAt.z) / mouthFit.z, (vAt.x - headAt.x - .10) / mouthFit.x); // round the snout, 0: in the middle in front
     if (a > 1.35) return vec4(0.);
+    if (open < .02) { // shut it is one line that ends in a smile
+        float line = (headAt.y - vAt.y) / mouthFit.y - ((((lips[0] * a + lips[1]) * a + lips[2]) * a + lips[3]) * a + lips[4]);
+        return vec4(.12, .10, .15, .85 * eyeInk.y * soft(abs(line) - .0032));
+    }
     float low = (((lips[0] * a + lips[1]) * a + lips[2]) * a + lips[3]) * a + lips[4], t = ((headAt.y - vAt.y) / mouthFit.y - low - .0012) / .0125, ends = smoothstep(1.32, 1.12, a);
     float inside = soft(max(-t, t - 1.) * .0125) * ends, tongue = smoothstep(.62, .70, t + .16 * a * a) * step(a, .95), rim = soft((abs(t - 1.) - .09) * .0125);
     float teeth = max(soft(abs(a - .42) / .085 + t / .36 - 1.), soft(abs(a - .70) / .06 + t / .24 - 1.));
@@ -116,6 +122,7 @@ void main() {
     vec4 paint = texture2D(map, vUv);
     vec3 c = paint.rgb, n = normalize(vN);
     bool card = vRough < -.5;
+    if (!card && eyeInk.z > 0.) { vec3 d = (vec3(vAt.xy, abs(vAt.z)) - eyeSpot - vec3(-.030, -.078, .0)) / vec3(.052, .036, .06); c = mix(c, vec3(.98, .72, .72), eyeInk.z * smoothstep(1., .1, length(d))); }
     vec4 eye = card ? vec4(0.) : eyeAt(c), mouth = card ? vec4(0.) : mouthAt();
     float there = card ? clamp((paint.a - .5) / max(fwidth(paint.a), 1e-3) + .5, 0., 1.) : 1.;
     if (there < .02) discard;

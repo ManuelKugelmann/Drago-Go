@@ -6,7 +6,7 @@ import { BODY, OUTLINE, SHADOW } from './shade.js';
 
 const address = (file) => `${import.meta.env.BASE_URL}art/dragons/form/${file}`;
 const EYE_SIZE = 0.042, SMOOTH = { kind: [1, 0, 0, 0], size: 3.4, deep: 0 }; // skins: which channel of skins.png, how small, how deep
-const EYES = { size: 1, slant: 0, fierce: 0, lid: 0, lash: 1, iris: [0.86, 0.6, 0.33] };
+const EYES = { size: 1, slant: 0, fierce: 0, lid: 0, lash: 1, thin: 1, brow: 0, blush: 0, iris: [0.86, 0.6, 0.33] };
 const JAW = -0.23, HEAD_BACK = 0.07; // turns when the mouth is wide open
 const LAMPS = 2; // so many lamps near by light it
 const LONG_TAIL = -0.8; // a tail tip farther back than this throws a longer shadow
@@ -37,10 +37,10 @@ export async function loadForm(name, most) {
     return { rig, geometry, map, skins, dispose() { for (const part of [geometry, map, skins]) part.dispose(); } };
 }
 
-/** -> { group, pose({ action, time, look, nod, talk, shut }), light({ width, height, line, view: towards the eye, sun?: where the light of the place comes from, lamps?: [{ at, color, strength }] near by }), skin(on), shadow(on), dispose() } */
+/** -> { group, pose({ action, time, look, nod, talk, shut, gaze: [right, up], -1..1, where its eyes look }), light({ width, height, line, view: towards the eye, sun?: where the light of the place comes from, lamps?: [{ at, color, strength }] near by }), skin(on), shadow(on), dispose() } */
 export function createForm({ rig, geometry, map, skins }) {
     const list = bonesOf(rig.bones), bones = Object.fromEntries(list.map(({ key }) => [key, new Bone()])), body = new Group(), group = new Group();
-    const rest = { at: Object.fromEntries(list.map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at }, { eyeL } = rig.sockets, { kind, size, deep } = rig.skin ?? SMOOTH, eyes = rig.eye ?? EYES;
+    const rest = { at: Object.fromEntries(list.map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at }, { eyeL } = rig.sockets, { kind, size, deep } = rig.skin ?? SMOOTH, eyes = { ...EYES, ...rig.eye };
     for (const { key, up, at } of list) {
         bones[key].position.set(...at.map((value, i) => value - (up ? rest.at[up][i] : 0)));
         (up ? bones[up] : body).add(bones[key]);
@@ -48,14 +48,14 @@ export function createForm({ rig, geometry, map, skins }) {
     const uniforms = {
         map: { value: map }, size: { value: new Vector2(1, 1) }, line: { value: 1 },
         sun: { value: new Vector3() }, lampAt: { value: Array.from({ length: LAMPS }, () => new Vector3()) }, lampTone: { value: Array.from({ length: LAMPS }, () => new Color(0, 0, 0)) }, warm: { value: new Color(1.06, 1.045, 1.01) }, cool: { value: new Color(0.8, 0.85, 0.95) },
-        eyeSpot: { value: new Vector3(...eyeL.at) }, eyeFace: { value: new Vector3(...eyeL.to).normalize() }, eyeView: { value: new Vector3(1, 0, 0) }, eyeSize: { value: EYE_SIZE * eyes.size }, eyeLook: { value: new Vector4(eyes.slant, eyes.fierce, eyes.lid, eyes.lash) }, irisTone: { value: new Vector3(...eyes.iris) }, gaze: { value: new Vector2() }, shut: { value: 0 },
+        eyeSpot: { value: new Vector3(...eyeL.at) }, eyeFace: { value: new Vector3(...eyeL.to).normalize() }, eyeView: { value: new Vector3(1, 0, 0) }, eyeSize: { value: EYE_SIZE * eyes.size }, eyeLook: { value: new Vector4(eyes.slant, eyes.fierce, eyes.lid, eyes.lash) }, eyeInk: { value: new Vector3(eyes.thin, eyes.brow, eyes.blush) }, irisTone: { value: new Vector3(...eyes.iris) }, gaze: { value: new Vector2() }, shut: { value: 0 },
         open: { value: 0 }, headAt: { value: new Vector2(...rig.head) }, lips: { value: rig.lips }, mouthFit: { value: new Vector3(...(rig.face ?? [1, 1, 1])) },
         skins: { value: skins }, skinKind: { value: new Vector4(...kind) }, skinSize: { value: size }, skinDeep: { value: deep },
     };
     const materials = [new ShaderMaterial({ ...OUTLINE, uniforms, side: BackSide }), new ShaderMaterial({ ...BODY, uniforms, side: DoubleSide, alphaToCoverage: true }), new ShaderMaterial({ ...SHADOW, transparent: true, depthWrite: false })];
     body.updateMatrixWorld(true);
     const skeleton = new Skeleton(list.map(({ key }) => bones[key]));
-    bones.head.scale.setScalar(rig.big); // young ones have large heads; the form at rest is the painted one
+    bones.head.scale.set(...rig.big); // young ones have large heads; the form at rest is the painted one
     group.add(body, ...materials.slice(0, 2).map((material) => {
         const mesh = new SkinnedMesh(geometry, material);
         mesh.frustumCulled = false; // its box is the one at rest
@@ -71,7 +71,7 @@ export function createForm({ rig, geometry, map, skins }) {
 
     return {
         group,
-        pose({ action = 'stand', time = 0, look = 0, nod = 0, talk = 0, shut = 0 }) {
+        pose({ action = 'stand', time = 0, look = 0, nod = 0, talk = 0, shut = 0, gaze = [0, 0] }) {
             const { hip, wide, turns } = poseOf(rest, action, time, { look, nod });
             for (const { key } of list) { const [x, y, z, order = 'XYZ'] = turns[key] ?? [0, 0, 0]; bones[key].rotation.set(x, y, z, order); }
             bones.hip.position.set(...hip);
@@ -81,6 +81,7 @@ export function createForm({ rig, geometry, map, skins }) {
             bones.head.rotation.z += HEAD_BACK * talk;
             uniforms.open.value = talk;
             uniforms.shut.value = shut;
+            uniforms.gaze.value.set(...gaze);
         },
         /** After pose() and once it stands where it is seen. */
         light({ width, height, line, view, sun = null, lamps = [] }) {
