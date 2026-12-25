@@ -1,14 +1,14 @@
-// "Steinschatz": the bands by grade, the kinds of ground, and the rules that make a round of six clues.
+// "Steinschatz": the bands by grade, the kinds of ground, and the rules that make a round of eight clues.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DIG_BANDS, DIG_FINDS, DIG_PLACES, DIG_TEXT } from '../src/data/dig.js';
-import { CHOICES, CLUES, NEEDED, bandFor, borrows, carries, hard, isRight, isWon, keptWith, knownOf, layersOf, leafOf, mistakes, newRound, quiz, said, seen, shown, snapped } from '../src/games/dig/rules.js';
+import { CHOICES, CLUES, NEEDED, bandsFor, borrows, carries, hard, isRight, isWon, keptWith, knownOf, layersOf, leafOf, mistakes, namesFor, newRound, said, seen, shown, snapped, told } from '../src/games/dig/rules.js';
 
 const seeded = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-const GRADES = [[1, []], [2, []], [2, ['math:range']], [3, []], [4, []], [5, ['math:negativeSums']], [5, []], [9, []]];
+const GRADES = [[1, []], [2, []], [2, ['math:range']], [2, ['math:times', 'math:divide']], [3, []], [4, []], [5, ['math:negativeSums']], [5, []], [9, []]];
 const rounds = (count, work) => { for (const [grade, closed] of GRADES) for (let seed = 1; seed <= count; seed++) work(newRound({ grade, random: seeded(seed * 97 + grade), closed }), grade); };
 
-test('bands: each grade has one, with a source, a cut that its marks divide, and six kinds of clue', () => {
+test('bands: each grade has one or two, with a source, a cut that its marks divide, and eight kinds of clue', () => {
     assert.equal(DIG_BANDS[0].fromGrade, 1);
     for (const band of DIG_BANDS) {
         assert.match(band.source, /^LehrplanPLUS /);
@@ -18,16 +18,20 @@ test('bands: each grade has one, with a source, a cut that its marks divide, and
         assert.ok((band.bottom - band.top) / band.step <= 200, 'at most 200 places for the marker');
         assert.ok(band.heights ? band.top < 0 : band.top === 0);
     }
-    assert.equal(bandFor(2, ['math:range']).bottom, 20, 'a class that has not had the numbers to 100 digs to 20');
-    assert.equal(bandFor(3, ['math:range']).bottom, 100);
-    assert.equal(bandFor(5, ['math:negativeSums']).heights, undefined);
-    assert.equal(bandFor(6, ['math:negativeSums']).heights, true, 'a topic waits only in its own grade');
+    const bottoms = (...of) => bandsFor(...of).map((band) => band.bottom);
+    assert.deepEqual(bottoms(2, ['math:range']), [20], 'a class that has not had the numbers to 100 digs to 20');
+    assert.deepEqual(bottoms(2), [100]);
+    assert.deepEqual(bottoms(3, ['math:range']), [100]);
+    assert.deepEqual([bottoms(3), bottoms(4)], [[100, 1000], [100, 1000]], 'the times tables, and the large numbers');
+    assert.ok(bandsFor(5, ['math:negativeSums']).every((band) => !band.heights));
+    assert.deepEqual(bandsFor(6, ['math:negativeSums']).map((band) => band.heights), [true], 'a topic waits only in its own grade');
 });
 
 test('kinds of ground: every place has six finds, each in a layer of its place; ids and names are told apart', () => {
     for (const place of DIG_PLACES) {
         const finds = DIG_FINDS.filter((find) => find.place === place.id);
-        assert.equal(finds.length, CLUES, place.id);
+        assert.equal(finds.length, 6, place.id);
+        assert.ok(finds.filter((find) => !find.once).length >= CLUES - 6);
         for (const find of finds) assert.ok(place.layers.some((layer) => layer.id === find.layer), `${find.id} lies in no layer of ${place.id}`);
         for (const layer of place.layers) { assert.match(layer.the, /^(Der|Die|Das)$/); assert.ok(layer.name.length <= 11, layer.name); }
     }
@@ -62,11 +66,13 @@ test('layers keep their order, fill the cut and are thick enough for a name', ()
     }
 });
 
-test('a round: six clues, each for another find, in the find\'s own layer, on the marker\'s steps, flags inside the cut', () => {
+test('a round: eight clues, six finds and two of them once more, in the find\'s own layer, on the marker\'s steps, flags inside the cut', () => {
     rounds(60, ({ band, place, layers, clues }) => {
         assert.equal(clues.length, CLUES);
-        assert.equal(new Set(clues.map((clue) => clue.find)).size, CLUES);
-        assert.deepEqual(clues.map((clue) => clue.kind).sort(), [...band.kinds].sort());
+        assert.equal(new Set(clues.slice(0, 6).map((clue) => clue.find)).size, 6);
+        assert.deepEqual(clues.map((clue) => clue.again), clues.map((_, index) => index >= 6));
+        const again = clues.slice(6).map((clue) => clue.find);
+        assert.ok(new Set(again).size === 2 && again.every((id) => !DIG_FINDS.find((find) => find.id === id).once));
         for (const clue of clues) {
             const find = DIG_FINDS.find((each) => each.id === clue.find), layer = layers.find((each) => each.id === find.layer);
             assert.equal(find.place, place.id);
@@ -77,9 +83,9 @@ test('a round: six clues, each for another find, in the find\'s own layer, on th
                 assert.ok(flag.at >= band.top && flag.at <= band.bottom && flag.at !== 0 && flag.at !== clue.at);
                 if (flag.read) { assert.equal(flag.at % band.edge, 0); assert.notEqual(flag.at % band.label, 0); }
             }
-            const reached = clue.kind === 'middle' ? (clue.flags[0].at + clue.flags[1].at) / 2 : clue.steps.reduce((depth, step) => depth + step, clue.flags[0].at);
+            const reached = clue.kind === 'middle' ? (clue.flags[0].at + clue.flags[1].at) / 2 : clue.steps.reduce((depth, step) => depth + step, clue.flags[0]?.at ?? (clue.kind === 'pair' ? band.bottom : 0));
             assert.equal(reached, clue.at, `${clue.kind} leads to ${reached}, not ${clue.at}`);
-            for (const step of clue.steps) assert.ok(Math.abs(step) >= band.far[0], `${clue.kind}: a step of ${step}`);
+            if (clue.flags.length && !clue.sum) for (const step of clue.steps) assert.ok(Math.abs(step) >= band.far[0], `${clue.kind}: a step of ${step}`);
         }
         const depths = clues.map((clue) => clue.at).sort((a, b) => a - b);
         depths.forEach((depth, index) => { if (index) assert.ok(depth - depths[index - 1] >= band.apart * band.step); });
@@ -96,7 +102,7 @@ test('hard sums: as many as the band asks for carry or borrow; with heights they
 });
 
 test('what the child sees: depths as they are, heights with their sign, thousands with a gap', () => {
-    const [deep, high] = [DIG_BANDS[2], DIG_BANDS.find((band) => band.heights)];
+    const [deep, high] = [DIG_BANDS[3], DIG_BANDS.find((band) => band.heights)];
     assert.equal(shown(deep, 425), '425\u00a0m');
     assert.equal(shown(deep, 1000), '1\u00a0000\u00a0m');
     assert.equal(shown(high, 85), '\u221285\u00a0m');
@@ -108,7 +114,7 @@ test('what the child sees: depths as they are, heights with their sign, thousand
     assert.equal(snapped(high, -900), -200);
 });
 
-test('who wins: a child that reckons right always; one with the same mistake every time never, where the round has it twice', () => {
+test('who wins: a child that reckons right always; one that digs at the flag, or up instead of down, never', () => {
     assert.ok(isWon(NEEDED) && !isWon(NEEDED - 1));
     rounds(60, ({ band, clues }, grade) => {
         assert.equal(clues.filter((clue) => isRight(clue, clue.at)).length, CLUES);
@@ -117,26 +123,37 @@ test('who wins: a child that reckons right always; one with the same mistake eve
             assert.notEqual(depth, clue.at, kind);
             assert.equal(snapped(band, depth), depth, kind);
         }
-        for (const kind of ['flag', 'opposite']) assert.ok(wrong(kind) >= 2, `grade ${grade}: "${kind}" would still win`);
-        if (band.hard !== undefined && !band.heights) assert.ok(wrong('carry') >= 2, `grade ${grade}: a forgotten carry would still win`);
-        if (band.kinds.some((kind) => kind.startsWith('read'))) assert.ok(wrong('tick') >= 2);
-        if (band.kinds.filter((kind) => ['downUp', 'upDown', 'middle'].includes(kind)).length >= 2) assert.ok(wrong('half') >= 2);
+        for (const kind of ['flag', 'opposite']) assert.ok(wrong(kind) > CLUES - NEEDED, `grade ${grade}: "${kind}" would still win`);
         if (band.heights) assert.equal(wrong('sign'), CLUES, 'a height without its minus is never right');
     });
 });
 
-test('the dragon asks only for a find the child has seen, with three names, the right one among them', () => {
-    assert.equal(quiz(seeded(1), []), null);
-    assert.equal(quiz(seeded(1), ['ammonite']), null);
+test('number pairs, products and dividing: in grades 1 to 4 half of a round or more, as far as the class has had them', () => {
+    const count = (clues, ...kinds) => clues.filter((clue) => kinds.includes(clue.kind)).length;
+    rounds(60, ({ band, clues }, grade) => {
+        const focus = count(clues, 'pair', 'row', 'shareBelow', 'shareAbove');
+        assert.ok(grade > 4 ? focus === 0 || !band.heights : focus >= 3, `grade ${grade}: ${focus}`);
+        for (const { kind, sum, at, steps } of clues) {
+            if (kind === 'row') { assert.equal(sum[0] * sum[1], at); assert.ok(sum[0] <= 10 && sum[1] / band.tens <= 10); }
+            if (kind.startsWith('share')) { assert.equal(sum[0] / sum[1], Math.abs(steps[0])); assert.ok(sum[0] <= 100 && sum[1] <= 10); }
+        }
+    });
+    for (let seed = 1; seed < 60; seed++) {
+        const { clues } = newRound({ grade: 2, random: seeded(seed), closed: ['math:times', 'math:divide'] });
+        assert.equal(count(clues, 'row', 'shareBelow', 'shareAbove'), 0);
+        assert.equal(count(clues, 'pair'), 3);
+    }
+});
+
+test('the names the dragon offers for a find: three, its own among them, those of finds the child has seen first', () => {
     for (let seed = 1; seed <= 200; seed++) {
-        const known = DIG_FINDS.filter((find, index) => (index * 7 + seed) % 5 < 2).map((find) => find.id), asked = quiz(seeded(seed), known);
-        assert.ok(known.includes(asked.find));
+        const known = DIG_FINDS.filter((find, index) => (index * 7 + seed) % 5 < 2).map((find) => find.id), asked = { find: known[seed % known.length], choices: namesFor(seeded(seed), known[seed % known.length], known) };
         assert.equal(asked.choices.length, CHOICES);
         assert.equal(new Set(asked.choices).size, CHOICES);
         assert.ok(asked.choices.includes(asked.find));
         if (known.length >= CHOICES) for (const id of asked.choices) assert.ok(known.includes(id), 'names of finds it knows come first');
     }
-    assert.equal(quiz(seeded(3), ['ammonite', 'no such find', 'granite']).choices.length, CHOICES, 'an id that is no find any more is left out');
+    assert.equal(namesFor(seeded(3), 'ammonite', ['no such find']).length, CHOICES, 'an id that is no find any more is left out');
 });
 
 test('words: short lines for the dragon, the same round from the same numbers', () => {
@@ -145,13 +162,18 @@ test('words: short lines for the dragon, the same round from the same numbers', 
             const line = said(band, clue);
             assert.ok(line.length <= 54, line);
             assert.doesNotMatch(line, /[+\u2212]\d/, 'a distance has no sign');
-            if (clue.flags[0].read) assert.match(line, /^Lies die Fahne ab/);
+            assert.ok(told(band, clue).length <= 56, told(band, clue));
+            if (clue.flags[0]?.read) assert.match(line, /^Lies die Fahne ab/);
             for (const flag of clue.flags) if (flag.read) assert.equal(flag.at % band.tick, 0, 'a flag that is read stands on a mark');
         }
     });
     for (const line of [DIG_TEXT.ask, DIG_TEXT.named('Eisensandstein'), DIG_TEXT.wrong('\u2212425\u00a0m')]) assert.ok(line.length <= 56, line);
-    assert.equal(said(DIG_BANDS[2], { kind: 'below', flags: [{ at: 340 }], steps: [85] }), 'Der Fund liegt 85\u00a0m unter der Fahne.');
+    assert.equal(said(DIG_BANDS[3], { kind: 'below', flags: [{ at: 340 }], steps: [85] }), 'Der Fund liegt 85\u00a0m unter der Fahne.');
     assert.equal(said(DIG_BANDS[3], { kind: 'upDown', flags: [{ at: 700 }], steps: [-300, 120] }), 'Von der Fahne 300\u00a0m höher, dann 120\u00a0m tiefer.');
+    const hundred = DIG_BANDS[2], words = (clue) => [said(hundred, clue), told(hundred, clue)].map((line) => line.replaceAll('\u00a0', ' '));
+    assert.deepEqual(words({ kind: 'pair', at: 63, flags: [], steps: [-37] }), ['Unter dem Fund sind es noch 37 m bis ganz unten.', '100 \u2212 37 = 63. Der Fund lag bei 63 m.']);
+    assert.deepEqual(words({ kind: 'row', at: 56, flags: [], steps: [56], sum: [7, 8] }), ['7 Leitern zu je 8 m reichen genau bis zum Fund.', '7 \u00b7 8 = 56. Der Fund lag bei 56 m.']);
+    assert.deepEqual(words({ kind: 'shareAbove', at: 21, flags: [{ at: 30 }], steps: [-9], sum: [72, 8] }), ['Der Fund liegt 72 : 8 m über der Fahne.', '72 : 8 = 9. Der Fund lag bei 21 m.']);
     assert.deepEqual(newRound({ grade: 4, random: seeded(5) }), newRound({ grade: 4, random: seeded(5) }));
 });
 

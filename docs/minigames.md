@@ -186,10 +186,13 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   (`starts` in `src/data/double.js`): 1 to 16 in grade 1, up to rows below zero (grade 5) and with a comma (grade 6).
 - **Steinschatz** (`dig`, maths, from grade 1): the ground cut open with a depth scale, the geology variant of the owner's pick. The
   dragon says how far above or below a flag a find lies; the child sets the depth (drag, tap, two fine buttons, arrow keys) and
-  digs. Five of six right wins. Whatever the depth, the find comes up with its name and one true sentence, each stated on two web
-  pages named in `src/data/dig.js`. Grades 1–2: up to 20 m / 100 m, some flags are read off the scale; 3: up to 1000 m in steps
-  of 5; 4: two steps and the middle between two flags; from 5 (when negative numbers are learned): heights above and below the
-  ground. Twice a round the dragon asks for the name of a find the child has already seen; that costs nothing. 18 finds in three
+  digs. Six of eight right wins. Whatever the depth, the find comes up with its name and one true sentence, each stated on two web
+  pages named in `src/data/dig.js`. In grades 1 to 4 half of the depths come from number pairs ("Unter dem Fund sind es noch 37 m bis ganz
+  unten.", the cut is 20, 100 or 1000 m deep), from grade 2 also from products ("7 Leitern zu je 8 m reichen genau bis zum Fund."; one of
+  the ladders is drawn) and dividing ("Der Fund liegt 72 : 8 m unter der Fahne."); a miss is answered with the sum worked out (`told`).
+  Grades 1–2: up to 20 m / 100 m, some flags are read off the scale; 3: by chance the tables up to 100 m or up to 1000 m in steps
+  of 5; 4: the same with two steps and the middle between two flags; from 5 (when negative numbers are learned): heights above and below the
+  ground. The last two finds of a round were there before: then the dragon asks for the name, which costs nothing. 18 finds in three
   kinds of ground (gravel plain, limestone hills, granite hills), chosen by chance, never by where the child is; kept on the
   device (`finds`) and shown on a shelf in the game. The order of the layers is true, how thick they are is not.
 - **Schatzkarte** (`treasure`): 8 treasures, 6 right digs win. A slip of paper says where the treasure lies, the child puts a

@@ -5,24 +5,32 @@
 /**
  * top, bottom: the cut in metres below the ground (above it: below zero); step: what the marker moves by; edge: where layers
  * and read flags may lie; tick: the marks of the scale; label: which marks carry a number; apart: steps between two finds at least; far: how far a find
- * lies from its flag; hard: how many of the plain sums carry or borrow (with heights: go through the ground); kinds: the six
- * clues of a round; heights: numbers are heights with a sign, the ground is 0.
+ * lies from its flag; hard: how many of the plain sums carry or borrow (with heights: go through the ground); kinds: the eight
+ * clues of a round (rules.js); heights: numbers are heights with a sign, the ground is 0.
+ * Number pairs, products and dividing, in grades 1 to 4 (the owner, 2026-12-25: "Focus on verliebte zahlen and basic 1×1", "division under 100"):
+ * pairs: what a find's depth and what is left below it may be made of; rows: the rows of the times table; tens: a product is so many times as deep.
+ * Where a grade has two bands, chance picks one for a round.
  */
+const TABLES = { top: 0, bottom: 100, step: 1, edge: 5, tick: 5, label: 10, apart: 2, far: [12, 48], hard: 1, pairs: 1, rows: [3, 4, 5, 6, 7, 8, 9], tens: 1,
+    kinds: ['below', 'above', 'pair', 'row', 'row', 'row', 'shareBelow', 'shareAbove'],
+    source: 'LehrplanPLUS Grundschule M3/4 1.2: Einmaleins und seine Umkehrung sicher anwenden' };
 export const DIG_BANDS = [
-    { fromGrade: 1, top: 0, bottom: 20, step: 1, edge: 1, tick: 1, label: 5, apart: 1, far: [2, 8],
-        kinds: ['below', 'below', 'above', 'above', 'readBelow', 'readAbove'],
+    { fromGrade: 1, top: 0, bottom: 20, step: 1, edge: 1, tick: 1, label: 5, apart: 1, far: [2, 8], pairs: 1,
+        kinds: ['below', 'below', 'above', 'readBelow', 'readAbove', 'pair', 'pair', 'pair'],
         source: 'LehrplanPLUS Grundschule M1/2 1.2: im Zahlenraum bis 20 addieren und subtrahieren' },
-    { fromGrade: 2, needs: 'math:range', top: 0, bottom: 100, step: 1, edge: 5, tick: 5, label: 10, apart: 2, far: [6, 38], hard: 2,
-        kinds: ['below', 'below', 'above', 'above', 'readBelow', 'readAbove'],
-        source: 'LehrplanPLUS Grundschule M1/2 1.2: im Zahlenraum bis 100 addieren und subtrahieren' },
-    { fromGrade: 3, needs: 'math:range', top: 0, bottom: 1000, step: 5, edge: 10, tick: 50, label: 100, apart: 2, far: [35, 380], hard: 3,
-        kinds: ['below', 'below', 'below', 'above', 'above', 'above'],
+    { fromGrade: 2, needs: 'math:range', top: 0, bottom: 100, step: 1, edge: 5, tick: 5, label: 10, apart: 2, far: [6, 38], hard: 1, pairs: 1, rows: [2, 5, 10], tens: 1,
+        kinds: ['below', 'above', 'readBelow', 'readAbove', 'pair', 'row', 'row', 'shareBelow'],
+        source: 'LehrplanPLUS Grundschule M1/2 1.2: im Zahlenraum bis 100 addieren und subtrahieren, Kernaufgaben des Einmaleins und ihre Umkehrung' },
+    { ...TABLES, fromGrade: 3 },
+    { fromGrade: 3, needs: 'math:range', top: 0, bottom: 1000, step: 5, edge: 10, tick: 50, label: 100, apart: 2, far: [35, 380], hard: 2, pairs: 50, rows: [2, 3, 4, 5, 6, 7, 8, 9], tens: 10,
+        kinds: ['below', 'below', 'above', 'above', 'pair', 'pair', 'row', 'row'],
         source: 'LehrplanPLUS Grundschule M3/4 1.2 und 3.2: Grundrechenarten im Zahlenraum bis zur Million; Längen vergleichen und ordnen' },
-    { fromGrade: 4, top: 0, bottom: 1000, step: 5, edge: 10, tick: 50, label: 100, apart: 2, far: [35, 280], hard: 2,
-        kinds: ['below', 'above', 'above', 'downUp', 'upDown', 'middle'],
+    { ...TABLES, fromGrade: 4 },
+    { fromGrade: 4, top: 0, bottom: 1000, step: 5, edge: 10, tick: 50, label: 100, apart: 2, far: [35, 280], hard: 1, pairs: 5, rows: [3, 4, 6, 7, 8, 9], tens: 10,
+        kinds: ['below', 'above', 'downUp', 'upDown', 'middle', 'pair', 'row', 'row'],
         source: 'LehrplanPLUS Grundschule M3/4 1.2 und 3.2: Grundrechenarten im Zahlenraum bis zur Million; Längen vergleichen und ordnen' },
     { fromGrade: 5, needs: 'math:negativeSums', heights: true, top: -200, bottom: 800, step: 5, edge: 10, tick: 50, label: 100, apart: 2, far: [35, 380], hard: 3,
-        kinds: ['below', 'below', 'below', 'above', 'above', 'downUp'],
+        kinds: ['below', 'below', 'below', 'below', 'above', 'above', 'above', 'downUp'],
         source: 'LehrplanPLUS Gymnasium M5 1.1 und 1.2: Sachsituationen mit negativen ganzen Zahlen; Addition und Subtraktion ganzer Zahlen' },
 ];
 
@@ -52,7 +60,7 @@ export const DIG_PLACES = [
 ];
 
 /**
- * What is found: fact is one true sentence, stated on each of the two pages in sources (read 2026-12-23).
+ * What is found: fact is one true sentence, stated on each of the two pages in sources (read 2026-12-23). once: nobody finds two of it in a round.
  * The ids are kept on children's devices (storage key `finds`): never rename one.
  */
 export const DIG_FINDS = [
@@ -66,11 +74,11 @@ export const DIG_FINDS = [
         sources: [`${WIKI}Nagelfluh`, 'https://www.ubahnbau-muenchen.de/der-muenchner-baugrund'] },
     { id: 'sharktooth', place: 'gravel', layer: 'seasand', name: 'Haizahn', fact: 'Vor etwa 20 Millionen Jahren lebten in Bayern Haie im Meer.',
         sources: ['https://www.innovations-report.de/fachgebiete/biowissenschaften-chemie/bericht-170/', 'https://epub.ub.uni-muenchen.de/22321/'] },
-    { id: 'hotwater', place: 'gravel', layer: 'deeplime', name: 'Heißes Wasser', fact: 'Tief im Kalkstein ist heißes Wasser. Es heizt Häuser.',
+    { id: 'hotwater', place: 'gravel', layer: 'deeplime', once: true, name: 'Heißes Wasser', fact: 'Tief im Kalkstein ist heißes Wasser. Es heizt Häuser.',
         sources: ['https://www.swm.de/unternehmen/magazin/energie/tiefengeothermie-muenchen-interview', `${LFU}wasser/thermische_nutzung/thermalwassernutzung/index.htm`] },
     { id: 'dendrite', place: 'lime', layer: 'slab', name: 'Dendrit', fact: 'Kein Fossil! Eisen und Mangan wachsen wie kleine Farne.',
         sources: [`${WIKI}Dendrit_(Kristallographie)`, 'https://www.steine-und-minerale.de/artikel.php?topic=4&ID=87'] },
-    { id: 'firstbird', place: 'lime', layer: 'slab', name: 'Urvogel', fact: 'Alle Urvögel, die man kennt, lagen in solchem Plattenkalk.',
+    { id: 'firstbird', place: 'lime', layer: 'slab', once: true, name: 'Urvogel', fact: 'Alle Urvögel, die man kennt, lagen in solchem Plattenkalk.',
         sources: [`${WIKI}Solnhofener_Plattenkalk`, `${GEOTOPE}71`] },
     { id: 'sealily', place: 'lime', layer: 'slab', name: 'Seelilie', fact: 'Ein Tier, keine Pflanze! Verwandt mit Seestern und Seeigel.',
         sources: ['https://scilogs.spektrum.de/mente-et-malleo/die-seelilie-encrinus-liliiformis-fossil-des-jahres-2019/', `${WIKI}Seelilien_und_Haarsterne`] },
@@ -99,11 +107,14 @@ export const DIG_TEXT = {
     downUp: (down, up) => `Von der Fahne ${down} tiefer, dann ${up} höher.`,
     upDown: (up, down) => `Von der Fahne ${up} höher, dann ${down} tiefer.`,
     middle: 'Der Fund liegt genau in der Mitte zwischen den Fahnen.',
+    pair: (far) => `Unter dem Fund sind es noch ${far} bis ganz unten.`,
+    row: (count, each) => `${count} Leitern zu je ${each} reichen genau bis zum Fund.`,
+    solved: (sum, depth) => `${sum}. Der Fund lag bei ${depth}.`,
     teach: 'Zieh den Strich!',
     dig: 'Graben!',
     right: ['Gefunden!', 'Genau hier!', 'Volltreffer!'],
     wrong: (depth) => `Hier ist nichts. Der Fund lag bei ${depth}.`,
-    ask: 'Wie heißt dieser Fund?',
+    ask: 'Kennst du den Fund noch? Wie heißt er?',
     named: (name) => `Richtig, das ist: ${name}!`,
     misnamed: (name) => `Das ist: ${name}.`,
     on: 'Weiter',

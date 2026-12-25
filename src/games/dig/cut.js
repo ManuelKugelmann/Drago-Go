@@ -24,10 +24,10 @@ export function drawCut(root, { band, layers, clues }) {
             <div class="dig-shaft"></div>
             <div class="dig-found" hidden></div>
         </div>
-        <div class="dig-flags"></div>
+        <div class="dig-flags"></div><i class="dig-ladder" hidden></i>
         <div class="dig-marker"><b></b><i class="dig-hint" hidden></i></div></div>`;
     const $ = (selector) => root.querySelector(selector);
-    const [ground, shaft, flags, found, marker] = [$('.dig-ground'), $('.dig-shaft'), $('.dig-flags'), $('.dig-found'), $('.dig-marker')];
+    const [ground, shaft, flags, found, marker, ladder] = [$('.dig-ground'), $('.dig-shaft'), $('.dig-flags'), $('.dig-found'), $('.dig-marker'), $('.dig-ladder')];
     const labels = [...root.querySelectorAll('.dig-mark b')];
     const ends = [seen(band, band.top), seen(band, band.bottom)];
     root.setAttribute('aria-valuemin', Math.min(...ends));
@@ -48,8 +48,11 @@ export function drawCut(root, { band, layers, clues }) {
             root.setAttribute('aria-valuenow', seen(band, depth));
             root.setAttribute('aria-valuetext', shown(band, depth));
         },
-        /** The flags of a clue; one that is to be read shows "?" where its number would stand. */
-        flag(list) {
+        /** The flags of a clue; one that is to be read shows "?" where its number would stand. long: a ladder of that length stands in the ground, or 0. */
+        flag(list, long = 0) {
+            ladder.hidden = !long;
+            ladder.style.top = share(0);
+            ladder.style.height = `calc(${share(long)} - ${share(0)})`;
             flags.innerHTML = list.map((flag) => `<i class="dig-flag${flag.read ? ' read' : ''}" style="top:${share(flag.at)}"><b>${flag.read ? '?' : shown(band, flag.at)}</b></i>`).join('');
         },
         /** Digs from the ground to `depth`; shows the find there, or nothing. */

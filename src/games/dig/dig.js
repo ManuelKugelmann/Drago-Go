@@ -1,7 +1,7 @@
 // "Steinschatz" screen: the ground cut open, a flag at a depth, and the dragon's line that says how far from the flag a find
 // lies. The child sets the marker to the depth (a drag or a tap on the cut, the two fine buttons, the arrow keys) and digs.
 // Whatever the depth, the find comes up with its name and one true sentence (read at the child's own pace, then "Weiter"),
-// so every find is seen; only a find dug at its own depth counts for the round. Now and then the dragon asks for the name of a find the child has seen: that costs nothing.
+// so every find is seen; only a find dug at its own depth counts for the round. The last two were there before: then the dragon asks for the name, which costs nothing.
 import './dig.css';
 import { again, arrive, hop, land, right as cheer } from '../../motion.js';
 import { emit } from '../../events.js';
@@ -13,7 +13,7 @@ import { DIG_FINDS, DIG_TEXT as TEXT } from '../../data/dig.js';
 import { drawCut } from './cut.js';
 import { findSvg } from './finds.js';
 import { openShelf } from './shelf.js';
-import { CLUES, isRight, isWon, keptWith, knownOf, newRound, quiz, said, shown, snapped } from './rules.js';
+import { CLUES, isRight, isWon, keptWith, knownOf, namesFor, newRound, said, snapped, told } from './rules.js';
 
 const KEPT = 'finds'; // storage key: { [find id]: true }, only ever added to
 const DIG = 450; // ms the shaft takes
@@ -22,7 +22,6 @@ const FETCH = 900; // ms to see where the find lay, before its card comes
 const ARMED = 400; // ms before "Weiter" and the names take a tap: the tap before may come twice
 const HOLD = [380, 70]; // ms until a held fine button repeats, and between repeats
 const STILL = 300; // ms the line has to rest after a finger moved it, before "Graben!" takes a tap: a slip beside the button digs nothing
-const ASK_AFTER = [2, 4]; // after these clues the dragon asks for a name
 const KEYS = { ArrowUp: -1, ArrowDown: 1, PageUp: -10, PageDown: 10 };
 const NO_TEACH = { active: false, point() {}, done() {} };
 
@@ -78,7 +77,7 @@ export function start(stage, { friend, grade, random, say, nod, finish, teach = 
         go.disabled = true;
         [area.hidden, card.hidden, tools.hidden, afterwards.hidden, names.hidden] = [false, true, false, true, true];
         cut.clear();
-        cut.flag(now.flags);
+        cut.flag(now.flags, now.kind === 'row' ? now.sum[1] : 0);
         cut.mark(0);
         say(said(band, now));
         if (index === 0 && teach.active) cut.hint(TEXT.teach); // at the line; the dragon's own line stays, it is the task
@@ -96,9 +95,9 @@ export function start(stage, { friend, grade, random, say, nod, finish, teach = 
             if (hit) { right += 1; teach.done(); } else teach.point(null);
             emit(hit ? 'dig:right' : 'dig:off');
             if (hit) nod(); else again(go);
-            say(hit ? oneOf(random, TEXT.right) : TEXT.wrong(shown(band, now.at)));
+            say(hit ? oneOf(random, TEXT.right) : told(band, now));
             if (!hit) { cut.mark(now.at); cut.dig(now.at, find.id); } // the dragon fetches it from where it lay
-            after(hit ? FETCH : FETCH + READ_RIGHT, () => show(find));
+            after(hit ? FETCH : FETCH + READ_RIGHT, () => (now.again ? ask(find) : show(find)));
         });
     }
 
@@ -117,22 +116,22 @@ export function start(stage, { friend, grade, random, say, nod, finish, teach = 
     }
 
     /** "Wie heißt dieser Fund?" – one the child has seen, three names. Right or not, the round goes on. */
-    function ask() {
-        const asked = quiz(random, known);
-        if (!asked) return onward();
-        const find = nameOf(asked.find);
+    function ask(find) {
+        const choices = namesFor(random, find.id, known);
+        [area.hidden, card.hidden, tools.hidden] = [true, false, true];
         card.dataset.find = find.id;
         card.innerHTML = findSvg(find.id);
+        land(card.firstElementChild);
         say(TEXT.ask);
         [afterwards.hidden, names.hidden] = [true, false];
         armed(names);
         names.focus({ preventScroll: true }); // "Weiter" is gone: the keys 1, 2, 3 need a place inside the game
-        names.replaceChildren(...asked.choices.map((id) => {
+        names.replaceChildren(...choices.map((id) => {
             const button = Object.assign(document.createElement('button'), { type: 'button', textContent: nameOf(id).name });
             button.addEventListener('click', () => {
                 if (names.classList.contains('waiting') || button.disabled) return;
                 for (const each of names.children) { each.disabled = true; each.className = each === button ? 'chosen' : ''; }
-                const named = names.children[asked.choices.indexOf(find.id)];
+                const named = names.children[choices.indexOf(find.id)];
                 named.className = 'right';
                 if (id === find.id) { cheer(button); nod(); } else { again(button); hop(named, { delay: 250 }); }
                 emit(id === find.id ? 'dig:right' : 'dig:off');
@@ -173,7 +172,7 @@ export function start(stage, { friend, grade, random, say, nod, finish, teach = 
     }
     go.addEventListener('click', dig);
     open.addEventListener('click', () => { if (!afterwards.classList.contains('waiting')) openShelf(screen, known, () => $('.dig-on').focus({ preventScroll: true })); });
-    $('.dig-on').addEventListener('click', () => { if (!afterwards.classList.contains('waiting')) (ASK_AFTER.includes(index) ? ask() : onward()); });
+    $('.dig-on').addEventListener('click', () => { if (!afterwards.classList.contains('waiting')) onward(); });
     screen.addEventListener('keydown', (event) => {
         if (screen.classList.contains('shelved')) return;
         if (!names.hidden) return void names.children[Number(event.key) - 1]?.click(); // the keys 1, 2, 3

@@ -85,6 +85,20 @@
 .dig-flag.read b { font-size: 18px; }
 
 /* the line the child sets, with the depth written where the scale is */
+/* one of the ladders that reach down to the find, as long as it is */
+.dig-ladder {
+    grid-area: 1 / 2;
+    position: absolute;
+    left: calc(50% + 24px);
+    width: 18px;
+    border: solid #cfa36a;
+    border-width: 0 4px;
+    box-sizing: border-box;
+    background: repeating-linear-gradient(transparent 0 5px, #e0ba84 5px 8px);
+    filter: drop-shadow(0 0 1px rgb(58 36 24 / 0.9)) drop-shadow(1px 1px 1px rgb(0 0 0 / 0.5));
+    pointer-events: none;
+}
+.dig-ladder[hidden] { display: none; }
 .dig-marker { position: absolute; left: 0; right: 0; height: 0; border-top: 3px solid #fff3d6; box-shadow: 0 -1px 0 rgb(58 36 24 / 0.75), 0 1px 0 rgb(58 36 24 / 0.75); filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)); pointer-events: none; }
 .dig-marker b {
     position: absolute; left: 0; top: 0; translate: 0 -50%;
