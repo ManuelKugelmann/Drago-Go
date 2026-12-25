@@ -195,7 +195,9 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
 - **Schatzkarte** (`treasure`): 8 treasures, 6 right digs win. A slip of paper says where the treasure lies, the child puts a
   mark on a crossing of the map (tap, slide, arrow keys) and digs with the button. Then the right way is drawn dotted, and the
   dragon names the mistake where the dig shows it (numbers exchanged, a direction turned round, a minus overlooked). Grades by
-  LehrplanPLUS, sources in `src/data/treasure.js`: 1–2 a way of two legs from a flag, 3–4 a plan with landmarks, from 5 a
+  LehrplanPLUS, sources in `src/data/treasure.js`: 1–2 a way of two legs from a flag, 3–4 a plan with landmarks. From the second
+  treasure on the steps of these ways have to be worked out (owner, 2026-12-25: "Every game needs enough learning"): number pairs
+  ("100 − 97 nach oben") and dividing under 100 ("24 : 8 nach rechts"), 14 to 18 of them a round; after the dig the slip shows them solved. From 5 a
   point (x|y), below zero from 6 (in 5 once the class has had negative numbers), from 8 also a line and an x. No coordinates in
   Grundschule: LehrplanPLUS has none there. From grade 5 three of the eight treasures go the other way: the map shows the
   treasure as a cross, the slip says (?|?), and the child names the point with one of three buttons in the place of the dig

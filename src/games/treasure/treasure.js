@@ -93,10 +93,11 @@ export function start(stage, { friend, grade, random, say, nod, finish, teach })
             again(touched);
             if (clue.choices) hop(choices.querySelector('.right'), { delay: 250 });
         }
+        if (clue.note.solved) lined(clue.note.solved);
         if (clue.choices) lined([TEXT.point(clue.at.x, clue.at.y)]);
         board.show({ pick: null, cross: null, holes: right ? [] : [spot], trace: clue.way, coins: [...coins] });
         const hint = TEXT[slip(clue, spot)];
-        say(right ? oneOf(random, TEXT.found) : hint ?? clue.why ?? TEXT.missed);
+        say(right ? oneOf(random, TEXT.found) : hint ?? clue.why ?? (clue.note.solved ? TEXT.miscounted : TEXT.missed));
         pause(screen, right ? READ_RIGHT : READ_MISSED, next);
     }
 

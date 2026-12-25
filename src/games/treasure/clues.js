@@ -1,7 +1,7 @@
 // "Schatzkarte": one clue – a way of steps from a start, a point (x|y), a line and an x, or a point to be read off the map.
 // Pure; chance is handed in.
 // A clue: { kind, start, mark, legs, at, note: { title, lines }, why, way } – `at` is where the treasure lies, `way` the
-// corners of the right way to it (shown after the dig), `note` what stands on the slip of paper. A point and a line also have
+// corners of the right way to it (shown after the dig), `note` what stands on the slip of paper (`solved`: the same with its tasks worked out, for after the dig). A point and a line also have
 // `why`: the way there in words (the steps of a way stand on the slip already). A point to be read (kind 'read') has
 // `choices`: places of which one is `at`; the map shows the treasure and the child names it.
 import { integer, pick, shuffled } from '../../tasks/chance.js';
@@ -53,12 +53,22 @@ export function soundWay({ start, legs, at }, count, taken) {
     return legs.length === count && unlike && x !== 0 && y !== 0 && Math.abs(x) !== Math.abs(y) && !taken.some((place) => same(place, at));
 }
 
-/** A way of `count` legs from `start`; sound (soundWay) unless the map left no such way – the round then starts anew. */
-export function wayClue(random, { grid, start, mark, count, most, taken }) {
+/** So many steps, written as a task of one of these kinds (`steps` of a band). */
+function written(random, steps, kinds) {
+    const pairs = kinds.filter((kind) => kind.whole), { whole, by } = pick(random, steps === 1 && pairs.length ? pairs : kinds); // 8 : 8 is no task
+    return whole ? TEXT.missing(whole, steps) : TEXT.shared(pick(random, by), steps);
+}
+
+/** A way of `count` legs from `start`, its steps written as tasks if there are `kinds` of them; sound (soundWay) unless the map left no such way – the round then starts anew. */
+export function wayClue(random, { grid, start, mark, count, most, taken, kinds = [] }) {
     const { legs, way, at } = drawn(() => walk(random, grid, start, count, most), (made) => soundWay({ start, ...made }, count, taken));
+    const tasks = kinds.length ? legs.map((leg) => written(random, leg.steps, kinds)) : null;
     return {
         kind: 'way', start, mark: mark.id, legs, at, way,
-        note: { title: TEXT.start(mark.at), lines: legs.map((leg) => TEXT.leg(leg.steps, leg.direction)) },
+        note: {
+            title: TEXT.start(mark.at), lines: legs.map((leg, i) => (tasks ? TEXT.legTask(tasks[i], leg.direction) : TEXT.leg(leg.steps, leg.direction))),
+            ...(tasks && { solved: legs.map((leg, i) => TEXT.legSolved(tasks[i], leg.steps, leg.direction)) }),
+        },
     };
 }
 

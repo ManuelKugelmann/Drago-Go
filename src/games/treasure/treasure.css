@@ -19,6 +19,7 @@
     padding: 8px 18px 10px;
     text-align: left;
 }
+.treasure:not(.treasure-points) .treasure-note { width: min(100%, 290px); } /* one width for every clue */
 
 .treasure-title {
     margin: 0;
@@ -36,6 +37,7 @@
     padding-left: 1.5em;
     font-size: 17px;
     line-height: 1.3;
+    white-space: nowrap;
 }
 
 /* a point or a line: no numbered steps, the writing large and in the middle */
@@ -149,7 +151,7 @@
     .treasure-note { padding: 3px 12px 4px; }
     .treasure-title { font-size: 15px; }
     .treasure-icon { width: 26px; height: 26px; }
-    .treasure-steps { font-size: 16px; line-height: 1.2; }
+    .treasure-steps { font-size: min(16px, 5.7 * var(--vw)); line-height: 1.2; }
     .treasure-points .treasure-steps { font-size: 21px; }
     .treasure-dig { min-height: 48px; font-size: 18px; }
     .treasure-choices button { min-height: 48px; font-size: 17px; }

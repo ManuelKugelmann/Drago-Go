@@ -41,17 +41,17 @@ function places(random, grid, count) {
  * Ways for a round, or null when one of them came out unsound (a corner of the map with every place around it taken);
  * with `anyway` such a way is kept, so that a round comes about whatever the map.
  */
-function ways(random, band, grid, anyway = false) {
+function ways(random, band, grid, closed, anyway = false) {
     const kinds = shuffled(random, TREASURE_MARKS).slice(0, band.marks);
     const marks = places(random, grid, band.marks).map((place, index) => ({ ...kinds[index], ...place }));
     const most = Math.min(band.most, Math.max(grid.toX, grid.toY));
-    const clues = [];
+    const clues = [], kindsOfSteps = band.steps.filter((kind) => !closed.includes(kind.needs));
     let flag = anywhere(random, grid), last = null;
     for (let number = 0; number < CLUES; number++) {
         const others = marks.filter((mark) => mark !== last);
         const mark = marks.length > 0 ? pick(random, others.length > 0 ? others : marks) : { ...TREASURE_FLAG, ...flag };
         const taken = [...marks, ...clues.map((clue) => clue.at), ...clues.map((clue) => clue.start)];
-        const count = pick(random, band.legs), clue = wayClue(random, { grid, start: { x: mark.x, y: mark.y }, mark, count, most, taken });
+        const count = pick(random, band.legs), clue = wayClue(random, { grid, start: { x: mark.x, y: mark.y }, mark, count, most, taken, kinds: number ? kindsOfSteps : [] }); // the first one shows how it goes
         if (!anyway && !soundWay(clue, count, taken)) return null;
         clues.push(clue);
         [flag, last] = [clue.at, mark];
@@ -84,8 +84,8 @@ export function newRound({ grade, random, closed = [], fit }) {
     const band = bandFor(grade, closed), grid = gridOf(band, fit);
     if (band.kind !== 'way') return { band, grid, ...points(random, band, grid) };
     let made = null; // one round in a thousand starts anew, on the smallest map
-    for (let tries = 0; !made && tries < ANEW; tries++) made = ways(random, band, grid);
-    return { band, grid, ...(made ?? ways(random, band, grid, true)) };
+    for (let tries = 0; !made && tries < ANEW; tries++) made = ways(random, band, grid, closed);
+    return { band, grid, ...(made ?? ways(random, band, grid, closed, true)) };
 }
 
 export const isRight = (clue, spot) => same(clue.at, spot);

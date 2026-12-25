@@ -9,13 +9,15 @@
 //                  (both ways belong to the "Koordinatendarstellung von Punkten"). Never the first clue of a round. Three,
 //                  so that six treasures need both ways: who sets every point right but always makes the same mistake
 //                  when reading (or the other way round) finds five. Guessing among the three answers can still help.
+//   steps        – how the number of steps is written from the second clue on, one of these by chance: { whole } – what is missing
+//                  to it (100 − 97), { by } – a task of dividing by one of these (24 : 8). One that waits for a topic is left out until then.
 //   needs        – a topic the class must have had (src/tasks/topics.js); until then the band before it stays.
 // Grundschule has no coordinates (LehrplanPLUS M1/2, M3/4): there the game asks ways only.
 export const TREASURE_BANDS = [
-    { fromGrade: 1, kind: 'way', size: 5, legs: [2], most: 3, marks: 0, source: 'LehrplanPLUS Grundschule M1/2 2.1: Lagebegriffe, Wege nach Anweisung verfolgen' },
-    { fromGrade: 2, kind: 'way', size: 5, legs: [2], most: 4, marks: 0, source: 'LehrplanPLUS Grundschule M1/2 2.1: Lagebegriffe, Wege nach Anweisung verfolgen' },
-    { fromGrade: 3, kind: 'way', size: 6, legs: [2, 2, 3], most: 4, marks: 3, source: 'LehrplanPLUS Grundschule M3/4 2.1: Lagepläne zur Orientierung nutzen' },
-    { fromGrade: 4, kind: 'way', size: 6, legs: [2, 3], most: 5, marks: 3, source: 'LehrplanPLUS Grundschule M3/4 2.1: Lagepläne zur Orientierung nutzen' },
+    { fromGrade: 1, kind: 'way', size: 5, legs: [2], most: 3, marks: 0, steps: [{ whole: 10 }], source: 'LehrplanPLUS Grundschule M1/2 2.1: Lagebegriffe, Wege nach Anweisung verfolgen' },
+    { fromGrade: 2, kind: 'way', size: 5, legs: [2], most: 4, marks: 0, steps: [{ whole: 10 }, { whole: 20 }, { whole: 100, needs: 'math:range' }, { by: [2, 5, 10], needs: 'math:divide' }, { by: [2, 5, 10], needs: 'math:divide' }], source: 'LehrplanPLUS Grundschule M1/2 2.1: Lagebegriffe, Wege nach Anweisung verfolgen' },
+    { fromGrade: 3, kind: 'way', size: 6, legs: [2, 2, 3], most: 4, marks: 3, steps: [{ whole: 100 }, { by: [3, 4, 6, 7, 8, 9], needs: 'math:divide' }, { by: [3, 4, 6, 7, 8, 9], needs: 'math:divide' }], source: 'LehrplanPLUS Grundschule M3/4 2.1: Lagepläne zur Orientierung nutzen' },
+    { fromGrade: 4, kind: 'way', size: 6, legs: [2, 3], most: 5, marks: 3, steps: [{ whole: 1000 }, { by: [3, 4, 6, 7, 8, 9] }, { by: [6, 7, 8, 9] }], source: 'LehrplanPLUS Grundschule M3/4 2.1: Lagepläne zur Orientierung nutzen' },
     { fromGrade: 5, kind: 'point', from: 0, to: 6, lines: 0, reads: 3, source: 'LehrplanPLUS Gymnasium M5 2: Koordinatendarstellung von Punkten' },
     { fromGrade: 5, needs: 'math:negativeSums', kind: 'point', from: -3, to: 3, lines: 0, reads: 3, source: 'LehrplanPLUS Gymnasium M5 1.1 (ganze Zahlen) und M5 2 (Koordinatensystem)' },
     { fromGrade: 8, needs: 'math:functionValue', kind: 'point', from: -3, to: 3, lines: 0.5, reads: 3, source: 'LehrplanPLUS Gymnasium M8 2: y = m · x + t als Gerade, Punkte darauf' },
@@ -31,7 +33,7 @@ export const TREASURE_MARKS = [
 ];
 export const TREASURE_FLAG = { id: 'flag', at: 'bei der Fahne' };
 
-const MINUS = '−';
+const MINUS = '−', TO = { right: 'rechts', left: 'links', up: 'oben', down: 'unten' };
 const number = (value) => (value < 0 ? `${MINUS}${-value}` : `${value}`);
 const across = (x) => (x === 0 ? 'gar nicht zur Seite' : `${Math.abs(x)} nach ${x > 0 ? 'rechts' : 'links'}`);
 const upwards = (y) => (y === 0 ? 'gar nicht nach oben' : `${Math.abs(y)} nach ${y > 0 ? 'oben' : 'unten'}`);
@@ -47,12 +49,17 @@ export const TREASURE_TEXT = {
     teachRead: 'Tippe an, was zum Kreuz passt.',
     found: ['Gefunden!', 'Ein Schatz!', 'Genau da!'],
     missed: 'Hier liegt nichts. So geht der Weg.',
+    miscounted: 'Schau, so viele Schritte sind es.',
     swapped: 'Fast! Erst zur Seite, dann nach oben.',
     mirrored: 'Fast! Das war die andere Richtung.',
     sign: 'Fast! Achte auf das Minuszeichen.',
     lost: (right, clues, name, needed) => `${right} von ${clues} Schätzen gefunden. ${name} sucht gern noch einmal mit dir. Schaffst du ${needed}?`,
     start: (at) => `Start ${at}`,
-    leg: (steps, direction) => `${steps === 1 ? '1 Schritt' : `${steps} Schritte`} nach ${{ right: 'rechts', left: 'links', up: 'oben', down: 'unten' }[direction]}`,
+    leg: (steps, direction) => `${steps === 1 ? '1 Schritt' : `${steps} Schritte`} nach ${TO[direction]}`,
+    legTask: (task, direction) => `${task} nach ${TO[direction]}`,
+    legSolved: (task, steps, direction) => `${task} = ${steps} nach ${TO[direction]}`,
+    missing: (whole, steps) => `${whole}\u00a0${MINUS}\u00a0${whole - steps}`, // with no-break spaces
+    shared: (by, steps) => `${by * steps}\u00a0:\u00a0${by}`,
     point: (x, y) => `(${number(x)}|${number(y)})`,
     pointAsk: 'Der Schatz liegt bei',
     pointOpen: '(?|?)', // on the slip while the child reads the point off the map

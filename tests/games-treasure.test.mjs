@@ -244,3 +244,24 @@ test('nobody wins by one fixed mistake or by digging anywhere', () => {
     }
     for (const round of rounds(6, 300)) assert.ok(round.clues.filter((clue) => clue.at.x >= 0 && clue.at.y >= 0).length < NEEDED - 1, 'overlooking every minus');
 });
+
+test('from the second clue on the steps have to be worked out: number pairs and dividing under 100, by grade and by what the class has had', () => {
+    const worked = (task) => { const [a, sign, b] = task.split('\u00a0'); return sign === ':' ? a / b : a - b; };
+    for (const [grade, closed, dividing] of [[1, [], false], [2, [], true], [2, ['math:divide', 'math:range'], false], [3, [], true], [4, [], true]]) {
+        let shared = 0;
+        for (const round of rounds(grade, 60, { closed })) {
+            round.clues.forEach((clue, index) => {
+                assert.equal(Boolean(clue.note.solved), index > 0);
+                clue.legs.forEach(({ steps }, leg) => {
+                    const line = clue.note.lines[leg];
+                    if (!index) return assert.match(line, new RegExp(`^${steps} Schritte? nach `));
+                    const task = line.split(' ')[0];
+                    assert.equal(worked(task), steps, line);
+                    assert.ok(clue.note.solved[leg].startsWith(`${task} = ${steps} nach `));
+                    if (task.includes(':')) { shared += 1; assert.ok(Number.parseInt(task, 10) < 100); }
+                });
+            });
+        }
+        assert.equal(shared > 0, dividing, `grade ${grade}`);
+    }
+});
