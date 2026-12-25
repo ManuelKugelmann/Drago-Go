@@ -292,16 +292,14 @@
 }
 @keyframes base-need { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
 /* Well again: a little jump and stars. */
-.base-cured::before {
-    content: '★ ★ ★';
+.base-cheer {
     position: absolute;
     left: 50%;
     bottom: 70%;
     translate: -50% 0;
     color: #ffe08a;
-    font-size: 16px;
+    font-size: 20px;
     white-space: nowrap;
-    text-shadow: 0 1px 2px #3a2418;
     pointer-events: none;
     animation: base-stars 2.4s ease-out both;
 }
@@ -314,5 +312,5 @@
 @media (prefers-reduced-motion: reduce) {
     .base.base *, .base.base *::before, .base.base *::after { animation: none !important; transition: none !important; }
     .base-asleep::after { opacity: 0.9; }
-    .base-cured::before { opacity: 1; }
+    .base-cheer { opacity: 1; }
 }

@@ -9,7 +9,7 @@ const FLIGHT_MS = 520;
 const HEARTS = 4;
 /** Where the rig puts its food, as shares of the live dragon's picture. */
 const PLATE = { x: 0.84, y: 0.8 };
-const HEART = '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20C4 14 1 10 1 6.5A5.5 5.5 0 0 1 12 4.5A5.5 5.5 0 0 1 23 6.5C23 10 20 14 12 20Z" fill="#ff6f8f" stroke="#3a2418" stroke-width="2" stroke-linejoin="round"/></svg>';
+const HEART = '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20C4 14 1 10 1 6.5A5.5 5.5 0 0 1 12 4.5A5.5 5.5 0 0 1 23 6.5C23 10 20 14 12 20Z" fill="#c9584f" stroke="#8c3a36" stroke-width="1.2" stroke-linejoin="round"/><path d="M4 7.5a3 3 0 0 1 3-3" fill="none" stroke="#f0b3a4" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
 
 /** The middle of an element on the screen: { x, y }. */

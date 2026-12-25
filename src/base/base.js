@@ -200,9 +200,10 @@ export async function openBase({ berry = false } = {}) {
         // A dragon that is well again jumps for joy where it stands; the one at the front says so too.
         function celebrate(id) {
             const button = (cavern ? cavern.buttonOf(id) : hollow.standOf(id)) ?? null;
-            if (!button || button.classList.contains('base-cured')) return;
-            button.classList.add('base-cured');
-            setTimeout(() => { button.classList.remove('base-cured'); cured.delete(id); }, CHEER_SECONDS * 1000);
+            if (!button || button.querySelector('.base-cheer')) return;
+            button.insertAdjacentHTML('beforeend', `<span class="base-cheer">${kitMark('star', '★').repeat(3)}</span>`);
+            const cheer = button.lastElementChild;
+            setTimeout(() => { cheer.remove(); cured.delete(id); }, CHEER_SECONDS * 1000);
         }
 
         // ---------- the overview ----------

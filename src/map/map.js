@@ -367,7 +367,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         const dragon = { ...away.friend, ...at, growth: growthOf(book[away.friend.id]).growth };
         const element = document.createElement('button');
         element.type = 'button';
-        element.className = 'dragon-marker own';
+        element.className = 'dragon-marker';
         element.setAttribute('aria-label', `${dragon.name}, dein Drache. Er ist auf Entdeckungsreise.`);
         try {
             element.append(dragonImage(dragon, picturePx(), { compact: true, growth: dragon.growth, mood: natureOf(dragon) }));
