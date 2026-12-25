@@ -1,5 +1,8 @@
 // A dragon as a 3D form: its bones and the numbers of its surface, out of what the workshop made (one half, the other is its mirror image). Pure.
 
+/** What a point of the net belongs to. */
+export const PIECE = { body: 0, horns: 1, claws: 2, fins: 3, wing: 4 };
+
 const paired = (name) => /^(hind|fore|wing)/.test(name);
 
 /** bones: [{ name, up, at }], those of legs and wings once -> all of them, each after the one it hangs on: [{ key, up, at }], left ones end in L, right ones in R. */
@@ -19,14 +22,14 @@ function twice(values, mirrored = false) {
 }
 
 /**
- * rig: { points, triangles, bones, fins?: [how many of the last triangles belong to each kind of fin, the most important first] }, raw: ArrayBuffer with, one after the other, place, direction, place in the painting, weights, roughness, bones and triangles.
- * -> { positions, normals, uvs, weights, rough, bones: four for each point, places in the list of bonesOf(), index: both halves of the body, then of one kind of fin after the other, ends: where the body and each of the fins end in it }
+ * rig: { points, triangles, bones, fins?: [how many of the last triangles belong to each kind of fin, the most important first] }, raw: ArrayBuffer with, one after the other, place, direction, place in the painting, weights, roughness, bones, triangles and, if it can be dressed (`grow`), what each point belongs to (PIECE).
+ * -> { positions, normals, uvs, weights, rough, bones: four for each point, places in the list of bonesOf(), pieces, index: both halves of the body, then of one kind of fin after the other, ends: where the body and each of the fins end in it }
  */
-export function surfaceOf({ points, triangles, bones, fins = [] }, raw) {
+export function surfaceOf({ points, triangles, bones, fins = [], grow }, raw) {
     let from = 0;
     const take = (Kind, count) => { const part = new Kind(raw, from, count); from += part.byteLength; return part; };
     const positions = take(Float32Array, points * 3), normals = take(Float32Array, points * 3), uvs = take(Float32Array, points * 2), weights = take(Float32Array, points * 4);
-    const rough = take(Float32Array, points), held = take(Uint16Array, points * 4), corners = take(Uint16Array, triangles * 3);
+    const rough = take(Float32Array, points), held = take(Uint16Array, points * 4), corners = take(Uint16Array, triangles * 3), pieces = grow ? take(Uint8Array, points) : new Uint8Array(points);
     const order = Object.fromEntries(bonesOf(bones).map(({ key }, i) => [key, i])), of = (side) => bones.map(({ name }) => order[paired(name) ? name + side : name]);
     const left = of('L'), right = of('R'), index = new Uint16Array(triangles * 6), ends = [];
     let done = 0;
@@ -39,5 +42,5 @@ export function surfaceOf({ points, triangles, bones, fins = [] }, raw) {
         done += count;
         ends.push(done * 6);
     }
-    return { positions: twice(positions, true), normals: twice(normals, true), uvs: twice(uvs), weights: twice(weights), rough: twice(rough), bones: Uint16Array.from([...held].map((bone) => left[bone]).concat([...held].map((bone) => right[bone]))), index, ends };
+    return { positions: twice(positions, true), normals: twice(normals, true), uvs: twice(uvs), weights: twice(weights), rough: twice(rough), pieces: twice(pieces), bones: Uint16Array.from([...held].map((bone) => left[bone]).concat([...held].map((bone) => right[bone]))), index, ends };
 }
