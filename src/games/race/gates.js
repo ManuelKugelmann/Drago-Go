@@ -1,12 +1,15 @@
 // The gates over the way, one arch for each lane, and the three boards with the answers. The boards hang over their
 // gate like kites on strings (scene.js), so they can be read from the moment the question is asked.
 import { fittingSize } from '../../letters.js';
-import { sheet } from './art.js';
+import { picture, sheet } from './art.js';
+import { boardOver } from '../builder/art.js';
 import { boardLines } from './rules.js';
 import { LANE, HALF } from './track.js';
 import { LANE_COLORS } from '../../data/raceLands.js';
 
 const TAU = Math.PI * 2;
+let plank = null; // the painted board of the kit; until it is there, and without it, a board drawn of wood
+picture('kit/board').then((image) => { plank = image; });
 export const ARCH = 6.1;            // metres from the ground to the top of an arch
 export const GATE_WIDE = HALF * 2 + 1.6; // metres the picture of the gates covers
 export const GATE_TALL = 7.5;
@@ -103,7 +106,6 @@ export function prepareBoards(gate, wide, tall, ratio) {
     const size = sizeOf(lines.flat(), lines.some((each) => each.length > 1) ? 19 : 30, wide - 13);
     return gate.choices.map((text, lane) => {
         const canvas = sheet((wide + 2 * PAD) * ratio, (tall + 2 * PAD + 6) * ratio), ctx = canvas.getContext('2d');
-        const [color, light, dark] = LANE_COLORS[lane];
         ctx.scale(ratio, ratio);
         ctx.translate(PAD, PAD);
         ctx.lineJoin = 'round';
@@ -114,30 +116,24 @@ export function prepareBoards(gate, wide, tall, ratio) {
         ctx.fillStyle = 'rgb(40 30 50 / 0.28)';
         ctx.fill();
         ctx.restore();
-        shape();
-        const paper = ctx.createLinearGradient(0, 0, 0, tall); // lit from above
-        paper.addColorStop(0, '#fffaf0');
-        paper.addColorStop(1, '#efe0c4');
-        ctx.fillStyle = paper;
-        ctx.fill();
-        ctx.save();
-        ctx.clip();
-        ctx.fillStyle = color;
-        ctx.fillRect(0, -6, wide, 11);
-        ctx.fillRect(0, tall - 5, wide, 12);
-        ctx.fillStyle = light;
-        ctx.fillRect(0, 5, wide, 2.5);
-        ctx.restore();
-        shape();
-        ctx.strokeStyle = dark;
-        ctx.lineWidth = 1.7;
-        ctx.stroke();
+        if (plank) boardOver(ctx, plank, 60, 13, [0, 0, wide, tall]); // all three the same plank: where it hangs says which gate it is
+        else {
+            shape();
+            const wood = ctx.createLinearGradient(0, 0, 0, tall); // lit from above
+            wood.addColorStop(0, '#e3b278');
+            wood.addColorStop(1, '#c98d50');
+            ctx.fillStyle = wood;
+            ctx.fill();
+            ctx.strokeStyle = '#8f5c30';
+            ctx.lineWidth = 1.7;
+            ctx.stroke();
+        }
         ctx.fillStyle = '#33211f';
         ctx.font = fontOf(size);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         const rows = lines[lane], step = size * 1.08;
-        rows.forEach((line, i) => ctx.fillText(line, wide / 2, tall / 2 + 1.5 + (i - (rows.length - 1) / 2) * step));
+        rows.forEach((line, i) => ctx.fillText(line, wide / 2, tall / 2 + (i - (rows.length - 1) / 2) * step));
         return { canvas, wide: wide + 2 * PAD, tall: tall + 2 * PAD + 6, size };
     });
 }
