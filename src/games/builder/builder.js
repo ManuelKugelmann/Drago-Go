@@ -30,6 +30,8 @@ const MOVE_ON = 0.8; // seconds from one bridge to the next
 const AT_REST = 30; // ms between two pictures while nothing is built or driven: the water alone needs no more
 const DONE_KEY = 'builder'; // rounds won, on the device: later rounds have harder bridges
 const SHORT = 480; // px of height: a phone held sideways, or a small one with its writing set large
+const BESIDE = 0.48; // of the width: the most the sum's board takes where the dragon's words stand beside it
+const SUM_EDGE = 37; // px of the sum's board that are its edges and not writing
 
 export function start(stage, context) {
     const root = document.createElement('div');
@@ -60,7 +62,7 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     way.node.classList.add('builder-dots');
     head.append(way.node);
     const bubble = root.closest('.game')?.querySelector('.game-say');
-    let scene = null, view = null, moving = null;
+    let scene = null, view = null, moving = null, room = 0; // room: px of width the sum's board was fitted to
     const pacer = createPacer(MAX_FRAME), pace = createDevicePace('builder'); // a phone that cannot keep up gets fewer pixels
     const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', count: false, call: null, mark: null, hint: null, guide: null };
 
@@ -78,13 +80,25 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     }
 
     // The sum's board is as wide as the longest sum of this bridge, before the first plank lies: it never grows while building.
+    // Where that is wider than its room (the window; beside the bubble, less than half of it), this bridge's sums are written smaller.
+    const roomNow = () => Math.floor(root.clientWidth * (liesSideways(root) ? BESIDE : 1));
     function board() {
-        sum.style.width = '';
-        const wide = Math.max(...longestSums(model.site).map((text) => {
+        const shown = sum.textContent, long = sum.classList.contains('builder-long');
+        const widest = () => Math.max(...longestSums(model.site).map((text) => {
             sum.textContent = text;
             sum.classList.toggle('builder-long', text.length > LONG);
             return sum.offsetWidth;
         }));
+        room = roomNow();
+        sum.style.width = '';
+        sum.style.removeProperty('--fit');
+        let wide = widest();
+        if (wide > room) {
+            sum.style.setProperty('--fit', (room - SUM_EDGE) / (wide - SUM_EDGE));
+            wide = Math.min(widest(), room);
+        }
+        sum.textContent = shown;
+        sum.classList.toggle('builder-long', long);
         sum.style.width = `${wide}px`;
         root.closest('.game')?.style.setProperty('--sum-wide', `${wide}px`); // beside it, what the dragon says (builder.css)
     }
@@ -256,7 +270,11 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
     }
 
     // ---------- every frame ----------
-    const sizes = new ResizeObserver(() => { if (model.site && root.isConnected) fit(); }); // the end of a round takes the site out of the page
+    const sizes = new ResizeObserver(() => { // the end of a round takes the site out of the page
+        if (!model.site || !root.isConnected) return;
+        if (roomNow() !== room) board(); // the phone was turned, or the window pulled wider
+        fit();
+    });
     sizes.observe(root);
     if (bubble) sizes.observe(bubble); // on a low window it stands beside the board: when it grows, the site gives way
 
