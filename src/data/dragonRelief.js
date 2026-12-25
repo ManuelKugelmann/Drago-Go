@@ -15,5 +15,5 @@ export const RELIEF = {
     wood: { light: 0.5, dark: 0.2, fold: ['#6b9e33', 0.35], proud: ['#e6bd7a', 0.4] },
     plasma: { light: 0.3, fold: ['#80ffff', 0.3], sheen: ['#ffccff', 0.45, 14] },
     night: { light: 0.5, fold: ['#8c99ff', 0.3], proud: ['#bfccff', 0.45] },
-    rainbow: { light: 0.4, rainbow: 0.24, proud: ['#ffffff', 0.35], sheen: ['#ffffff', 0.4, 20] },
+    rainbow: { light: 0.4, rainbow: 0.13, proud: ['#f2efec', 0.2], sheen: ['#f4f0ec', 0.12, 8] },
 };
