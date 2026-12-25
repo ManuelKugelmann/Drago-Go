@@ -90,7 +90,7 @@
         grid-template-rows: var(--head-high) repeat(3, max-content) minmax(0, 1fr) max-content;
         justify-content: center;
     }
-    .game-strips:has(.clock) > .game-head { grid-area: 1 / 2; padding-right: var(--way-out); }
+    .game-strips:not(.game-over):has(.clock) > .game-head { grid-area: 1 / 2; padding-right: var(--way-out); } /* at the end the words stand on the left (shell.css) */
     .clock .clock-face { grid-area: 1 / 1 / -1 / 2; align-self: center; width: 100%; height: auto; }
     .lights.clock-dots { grid-area: 2 / 2; align-self: auto; margin-top: 0; } /* two classes, as the rule for the strips above */
     .clock-ask { grid-area: 3 / 2; height: 60px; font-size: 24px; }

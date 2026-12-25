@@ -77,8 +77,9 @@ export function comesSoftly(one, time) {
     return !moment || moment.show < 0.12;
 }
 
-/** What of a painting is to be seen where it fills a window of width x height ("cover", from its middle): its scale and where its left upper corner lies. */
-export function coverOf([wide, tall], width, height) {
+/** What of a painting is to be seen where it fills a window of width x height ("cover"): its scale and where its left upper corner lies.
+ *  low: which band of it a wide window shows, 0 its top, 0.5 its middle, 1 its foot. */
+export function coverOf([wide, tall], width, height, low = 0.5) {
     const scale = Math.max(width / wide, height / tall);
-    return { scale, left: (width - wide * scale) / 2, top: (height - tall * scale) / 2 };
+    return { scale, left: (width - wide * scale) / 2, top: (height - tall * scale) * low };
 }

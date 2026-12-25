@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { AMBIENT } from '../src/data/ambient.js';
 import { AMBIENT_GARDEN } from '../src/data/ambientGarden.js';
+import { GAMES } from '../src/games/games.js';
 import { CELLS, comesSoftly, coverOf, inSight, momentOf, placesIn } from '../src/ambient/timing.js';
 
 const all = Object.entries(AMBIENT).flatMap(([name, things]) => things.map((thing, i) => ({ thing, where: `${name} ${i} ${thing.kind}` })));
@@ -72,6 +73,15 @@ test('on every shape of window each painting has something that moves in it', ()
     }
     const place = coverOf([768, 1344], 360, 780);
     assert.deepEqual(placesIn({ kind: 'star', size: 0.05, at: [[0.02, 0.5], [0.5, 0.5]] }, [768, 1344], place, 360, 780), [[0.5, 0.5]]);
+});
+
+test('a wide window shows the lower band of a game with sky: what moves is placed on that band, and there is something on it', () => {
+    const { top, scale } = coverOf([768, 1344], 1280, 720, 0.8);
+    assert.ok(Math.abs(top - (720 - 1344 * scale) * 0.8) < 1e-9);
+    for (const { art } of GAMES.filter(({ sky }) => sky)) for (const [w, h] of [[1280, 720], [568, 320], [800, 700]]) {
+        const place = coverOf([768, 1344], w, h, 0.8);
+        assert.ok(AMBIENT[art].some((thing) => placesIn(thing, [768, 1344], place, w, h).length), `${art} in ${w}x${h}`);
+    }
 });
 
 test('garden: wherever the child has panned to, something moves within a while, and it never pops up', () => {
