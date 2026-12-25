@@ -106,11 +106,12 @@ export const BODY = {
     vertexShader: vertex(false),
     fragmentShader: `
 uniform sampler2D map;
-uniform vec3 sun, warm, cool;
+uniform vec3 sun, warm, cool, lampAt[2], lampTone[2];
 varying vec2 vUv;
 varying vec3 vN, vAt, vP;
 varying float vRough;
 ${EYE}${MOUTH}${SKIN}
+vec3 lamp(vec3 n, vec3 at, vec3 tone) { return tone * smoothstep(-.1, .8, dot(n, normalize(at - vP))); }
 void main() {
     vec4 paint = texture2D(map, vUv);
     vec3 c = paint.rgb, n = normalize(vN);
@@ -124,7 +125,7 @@ void main() {
         c = mix(c, c * c * (1.7 - .7 * c), clamp((.5 - h) * 2.2 * k, 0., .75)) * (1. + max(h - .55, 0.) * .22 * k);
     }
     float lit = smoothstep(.34, .58, dot(n, sun) * .5 + .5), low = mix(.88, 1., smoothstep(0., .45, vP.y));
-    c = mix(c, mouth.rgb, mouth.a) * mix(cool, warm, lit) * low;
+    c = mix(c, mouth.rgb, mouth.a) * (mix(cool, warm, lit) * low + lamp(n, lampAt[0], lampTone[0]) + lamp(n, lampAt[1], lampTone[1]));
     gl_FragColor = vec4(mix(c, eye.rgb, eye.a), 1.) * there;
 }`,
 };

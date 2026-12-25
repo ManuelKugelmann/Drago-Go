@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { Vector3 } from 'three';
 import { DRAGON_FORMS } from '../src/data/dragonForms.js';
 import { bonesOf, surfaceOf } from '../src/dragons/form/rig.js';
 import { legTurns, lidsAt, poseOf } from '../src/dragons/form/poses.js';
@@ -31,6 +32,35 @@ test('3D form: the surface is whole, both halves, and every point is held by its
         for (let i = 0; i < rig.points * 2; i++) assert.ok(Math.abs(surface.weights.subarray(i * 4, i * 4 + 4).reduce((sum, one) => sum + one, 0) - 1) < 0.01);
         assert.equal(surface.positions[rig.points * 3 + 2], -surface.positions[2]);
         assert.equal(surface.positions[rig.points * 3 + 1], surface.positions[1]);
+    }
+});
+
+test('3D form: feet go along with their own leg, not with the belly near them', () => {
+    for (const name of FORMS) {
+        const rig = rigOf(name), raw = readFileSync(file(`${name}.bin`)), { positions, weights, bones: held, rough } = surfaceOf(rig, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), bones = bonesOf(rig.bones), { at } = restOf(rig);
+        for (const leg of ['hind', 'fore']) {
+            const ankle = at[`${leg}4L`];
+            if (ankle[1] > 0.1) continue; // hands
+            for (let i = 0; i < rig.points; i++) {
+                const [x, y, z] = positions.subarray(i * 3, i * 3 + 3);
+                if (rough[i] < 0 || y > ankle[1] - 0.02 || Math.hypot(x - ankle[0], z - ankle[2]) > 0.12) continue;
+                for (let k = 0; k < 4; k++) assert.ok(weights[i * 4 + k] < 0.1 || bones[held[i * 4 + k]].key.startsWith(leg), `${name}: ${bones[held[i * 4 + k]].key} holds the foot of ${leg}`);
+            }
+        }
+    }
+});
+
+test('3D form: its triangles face outwards, else the contour lies over the painting', () => {
+    for (const name of FORMS) {
+        const rig = rigOf(name), raw = readFileSync(file(`${name}.bin`)), { positions, normals, index, rough } = surfaceOf(rig, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length));
+        let out = 0, all = 0;
+        for (let i = 0; i < index.length; i += 3) {
+            const [a, b, c] = [0, 1, 2].map((k) => new Vector3().fromArray(positions, index[i + k] * 3));
+            if (rough[index[i]] < 0) continue;
+            all++;
+            if (b.sub(a).cross(c.sub(a)).dot(new Vector3().fromArray(normals, index[i] * 3)) > 0) out++;
+        }
+        assert.ok(out / all > 0.98, `${name}: ${out} of ${all}`);
     }
 });
 

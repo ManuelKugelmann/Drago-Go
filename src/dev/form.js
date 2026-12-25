@@ -9,6 +9,7 @@ import { deviceNote } from '../device.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { createForm, loadForm } from '../dragons/form/form.js';
 import { lidsAt } from '../dragons/form/poses.js';
+import { openFormPlace } from './form-place.js';
 import { paceLine, paceOf } from './pace-note.js';
 
 const ALL = 'all', BODIES = [['alle', ALL], ...DRAGON_FORMS.map(({ file, name }) => [name, file]), ['wie bisher', null]];
@@ -17,34 +18,36 @@ const ACTIONS = [['steht', 'stand'], ['geht', 'walk'], ['fliegt', 'fly']], MANY 
 const TODAY = { species: 'frostling', category: 'ice', seed: 1 };
 const FACINGS = ['front', 'right', 'backRight', 'back', 'backLeft', 'left']; // of the painted one, for a turn of 0, 60 ... degrees
 const SHARP = 2, LINE = 1.1; // px of the picture for one of the screen at the most; width of the contour in px of the screen
-const APART = 1.75, APART_ALL = 1.95, MIDDLE = 0.25, EYE_FAR = 7; // heights of a dragon: from one to the next, its feet from the middle of its length, the eye from it
+const APART = 1.75, APART_ALL = 1.95, BEHIND_ALL = 2.4, MIDDLE = 0.25, EYE_FAR = 7; // heights of a dragon: from one to the next (and to the row behind), its feet from the middle of its length, the eye from it
 const HIGH = { fly: 0.75 }, MID = 0.5; // the eye looks at this height of the scene
 const PACE = { stand: 1, walk: 0.9, fly: 0.9 };
-const BY_FINGER = 0.011, SLOW = 0.4; // radians for a px, and a second while nobody touches it
-const LOWEST = -0.05, HIGHEST = 1.1;
+const BY_FINGER = 0.011, SWAY = 0.45, SWAY_PACE = 0.5; // radians for a px; how far and how fast it sways while nobody touches it, so its face stays in sight
+const LOWEST = -0.05, STEEP = 0.62, HIGHEST = 1.1; // radians the eye looks down; steep for three rows, so none hides the next
 const FORGET = 200, SETTLE_MS = 700, MEASURE_MS = 4000;
 
 const make = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 export function openForm() {
+    const place = new URLSearchParams(location.search).get('place');
+    if (place) { openFormPlace(place); return; }
     const page = make('div', 'lineup form-page'), head = make('header', ''), stage = make('div', 'form-stage'), canvas = make('canvas', ''), today = make('div', 'form-today'), note = make('p', 'form-note', 'Lädt …');
     page.setAttribute('role', 'dialog');
     page.setAttribute('aria-modal', 'true');
     page.setAttribute('aria-label', 'Drache in 3D');
     stage.append(canvas, today);
     const now = { body: ALL, action: 'stand', many: 1, most: 1024, skin: true, talk: false }, rows = [];
-    let turn = -0.9, pitch = 0.2, held = null, facing = null, dragons = [], shared = [], painted = null, open = true, frame = 0, last = 0, clock = 0, gaps = [], spent = [], measured = '';
+    let aim = 0.65, turn = aim, pitch = 0.2, held = null, facing = null, dragons = [], shared = [], painted = null, open = true, frame = 0, last = 0, clock = 0, gaps = [], spent = [], measured = '';
 
     const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
     renderer.outputColorSpace = LinearSRGBColorSpace; // the shaders work in the colours of the painting
-    const scene = new Scene(), camera = new PerspectiveCamera(20, 1, 0.1, 60), view = new Vector3();
+    const scene = new Scene(), camera = new PerspectiveCamera(20, 1, 0.1, 90), view = new Vector3();
     let width = 1, height = 1, ratio = 1;
 
     function look() {
-        const columns = Math.min(dragons.length || 1, now.body === ALL ? (width > height ? 3 : 2) : width > height ? 4 : 2), rowsDeep = Math.ceil((dragons.length || 1) / columns), up = Math.max(pitch, rowsDeep > 1 || columns > 1 ? 0.45 : LOWEST), apart = now.body === ALL ? APART_ALL : APART;
-        const wide = columns * apart + 0.25, high = 1.5 + (rowsDeep - 1) * apart * Math.sin(up), room = Math.max(high, (wide * height) / width), far = EYE_FAR + rowsDeep * apart;
-        dragons.forEach((dragon, i) => dragon.group.position.set(((i % columns) - (columns - 1) / 2) * apart, 0, ((rowsDeep - 1) / 2 - Math.floor(i / columns)) * apart));
+        const columns = Math.min(dragons.length || 1, now.body === ALL ? (width > height ? 3 : 2) : width > height ? 4 : 2), rowsDeep = Math.ceil((dragons.length || 1) / columns), up = Math.max(pitch, rowsDeep > 2 ? STEEP : rowsDeep > 1 || columns > 1 ? 0.45 : LOWEST), apart = now.body === ALL ? APART_ALL : APART, behind = now.body === ALL ? BEHIND_ALL : APART;
+        const wide = columns * apart + 0.25, high = (rowsDeep > 1 ? 1.9 : 1.5) + (rowsDeep - 1) * behind * Math.sin(up), room = Math.max(high, (wide * height) / width), far = (EYE_FAR + rowsDeep * behind) * (rowsDeep > 1 ? 2 : 1); // several rows from further off, else the front one is much larger than the last
+        dragons.forEach((dragon, i) => dragon.group.position.set(((i % columns) - (columns - 1) / 2) * apart, 0, ((rowsDeep - 1) / 2 - Math.floor(i / columns)) * behind));
         view.set(0, Math.sin(up), Math.cos(up));
         camera.fov = (2 * Math.atan(room / 2 / far) * 180) / Math.PI;
         camera.aspect = width / height;
@@ -80,8 +83,8 @@ export function openForm() {
         const gap = at - last;
         last = at;
         if (document.hidden || gap > 1000) return;
-        if (!held) turn += (SLOW * gap) / 1000;
         clock += gap / 1000;
+        turn = aim + SWAY * Math.sin(clock * SWAY_PACE);
         gaps.push(gap);
         if (painted) {
             const seen = FACINGS[((Math.round((turn / Math.PI) * 3) % 6) + 6) % 6];
@@ -187,7 +190,7 @@ export function openForm() {
     stage.addEventListener('pointerdown', ({ pointerId, clientX: x, clientY: y }) => { if (held) return; held = { pointerId, x, y }; stage.setPointerCapture(pointerId); });
     stage.addEventListener('pointermove', ({ pointerId, clientX: x, clientY: y }) => {
         if (held?.pointerId !== pointerId) return;
-        turn += (x - held.x) * BY_FINGER;
+        aim += (x - held.x) * BY_FINGER;
         pitch = Math.min(HIGHEST, Math.max(LOWEST, pitch + (y - held.y) * BY_FINGER));
         Object.assign(held, { x, y });
     });
