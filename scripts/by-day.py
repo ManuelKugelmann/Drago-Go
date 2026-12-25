@@ -171,17 +171,16 @@ def stones_of_a_pond(day):
     green = lab * [1, 0.5, 0.25] + [0.01, -0.030, 0.062]
     ink = np.clip((ndi.gaussian_filter(lab[..., 0], 12) - lab[..., 0] - 0.03) / 0.08, 0, 1)[..., None]  # blades of grass stay drawn
     deep = np.clip((1.0 - shore) / 0.45, 0, 1)[..., None]
-    pool = np.array([0.735, -0.030, -0.042]) + deep * np.array([-0.075, 0.004, -0.018])
-    sheen = np.zeros((high, wide))  # the sky in flat pale strips, near the shore only: the stones with the numbers lie in the middle
-    for x, y, length, thick in ((.36, .115, .34, .006), (.62, .14, .22, .004), (.25, .60, .14, .004), (.76, .30, .13, .004), (.66, .715, .34, .006), (.40, .745, .26, .005), (.50, .69, .16, .003)):
-        along = np.abs(across - x) / (length / 2)
-        sheen = np.maximum(sheen, np.clip((thick * np.sqrt(np.clip(1 - along ** 2, 0, 1)) - np.abs(down - y - 0.0015 * np.sin(across * 60))) / 0.0012, 0, 1))
-    pool = pool + (np.array([0.86, -0.018, -0.026]) - pool) * (0.7 * sheen * np.clip((1.0 - shore) / 0.06, 0, 1))[..., None]
+    # the painted water of the forest's levels, large and calm, its light lines faint: numbers and a way of light lie on it
+    tile = to_lab(np.asarray(Image.open(ART / 'adventure/ground-forest-water.webp').convert('RGB').resize((960, 960), Image.LANCZOS), float) / 255)
+    painted = np.roll(np.tile(tile - np.median(tile, (0, 1)), (2, 1, 1)), (-560, 330), (0, 1))[:high, :wide]
+    painted = ndi.gaussian_filter(np.where(painted[..., :1] > 0, painted * 0.3, painted * 0.9), (5, 5, 0))  # enlarged, its packing would show as blocks
+    pool = np.array([0.700, -0.046, -0.034]) + deep * np.array([-0.075, 0.002, -0.004]) + painted
     rim = np.exp(-((shore - 0.955) / 0.009) ** 2)[..., None]  # a thin bright line where the water touches the shore
     bank = np.exp(-((shore - 1.004) / 0.012) ** 2)[..., None]  # and the damp earth above it
     out = lab + (grey - lab) * held + (green - lab) * grass
     wet = pool + rim * ([0.10, 0.004, 0.02])
-    out += (wet - out) * water * (1 - 0.8 * ink)
+    out += (wet - out) * water * (1 - 0.8 * ink * np.clip((shore[..., None] - 0.90) / 0.06, 0, 1))
     out += (np.array([0.50, 0.004, 0.030]) - out) * (0.6 * bank) * free
     return to_rgb(out)
 
