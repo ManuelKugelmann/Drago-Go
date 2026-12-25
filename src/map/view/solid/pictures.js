@@ -29,9 +29,9 @@ const load = (file, name) => new Promise((done) => {
     painted.src = artPath(`sprites/${file}`);
 });
 
-/** onChange(): another plant is there. */
+/** onChange(): another plant is there. -> { texture, renew(): the graphics card has forgotten it } */
 export function plantSheet(onChange) {
-    const [canvas, ctx] = canvasOf(CELL_PX * SHEET_SIDE, CELL_PX * SHEET_SIDE);
+    const side = CELL_PX * SHEET_SIDE, [canvas, ctx] = canvasOf(side, side);
     const texture = new CanvasTexture(canvas);
     texture.premultiplyAlpha = true;
     texture.minFilter = LinearMipmapLinearFilter;
@@ -42,7 +42,10 @@ export function plantSheet(onChange) {
         last = made.catch(() => {});
         return made;
     };
-    for (const [name, cell] of Object.entries(CELLS)) {
+    let missing = 0; // so many plants are still to come; with the last of them on the graphics card the page need not keep the sheet, too
+    texture.onUpdate = () => { if (!missing) canvas.width = canvas.height = 1; };
+    const paint = () => Object.entries(CELLS).forEach(([name, cell]) => {
+        missing += 1;
         const x = (cell % SHEET_SIDE) * CELL_PX, y = Math.floor(cell / SHEET_SIDE) * CELL_PX;
         const pictures = Promise.all([FILES[name]].flat().map((file) => load(file, name)));
         pictures.then((sources) => (MADE[name] ? inTurn(() => MADE[name](sources)) : sources[0])).then((picture) => {
@@ -50,9 +53,19 @@ export function plantSheet(onChange) {
             // a little air around every picture, or its neighbour shows at the rim from afar
             const scale = (CELL_PX - AIR.side * 2) / Math.max(w, h);
             ctx.drawImage(picture, x + (CELL_PX - w * scale) / 2, y + CELL_PX - AIR.foot - h * scale, w * scale, h * scale);
+        }).catch((error) => console.warn(error)).then(() => {
+            missing -= 1;
             texture.needsUpdate = true;
             onChange();
         });
-    }
-    return texture;
+    });
+    paint();
+    return {
+        texture,
+        renew() {
+            texture.dispose();
+            canvas.width = canvas.height = side;
+            paint();
+        }
+    };
 }

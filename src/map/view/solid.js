@@ -97,7 +97,7 @@ export function createView(container, { at, metres, on }) {
     const touch = () => { dirty = true; drawing?.wake(); };
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const relief = createRelief(), landAt = (x, y) => relief.at(x, y);
-    const world = createWorld(scene, { skins: skins.texture, sheet: plantSheet(touch), relief, still });
+    const plants = plantSheet(touch), world = createWorld(scene, { skins: skins.texture, sheet: plants.texture, relief, still });
     const sky = new Mesh(new SphereGeometry(100, 24, 16), skyMaterial(skins.texture));
     sky.renderOrder = LAYER.sky;
     sky.frustumCulled = false;
@@ -106,7 +106,7 @@ export function createView(container, { at, metres, on }) {
     const figures = createFigures(scene, { hits, world, relief, still, onChange: touch });
 
     // Android takes the graphics away from a page that was out of sight for long: what the page did not keep is made anew
-    canvas.addEventListener('webglcontextrestored', () => { skins.renew(); figures.renew(); on.renewed(); touch(); });
+    canvas.addEventListener('webglcontextrestored', () => { skins.renew(); plants.renew(); figures.renew(); on.renewed(); touch(); });
 
     /** The light of the time of day, the map screen carries it (life.js), in the weather there is; that turns slowly to the one it shall be. */
     const screen = container.closest('.map-screen');
