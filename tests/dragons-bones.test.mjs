@@ -75,6 +75,14 @@ for (const species of RIGGED) {
         const tip = (flex) => wingRow(layOf([[rootX - 200, rootY]], { deep: [1] }), [rootX, rootY], STILL, flex);
         assert.ok(Math.max(...round.map(({ flex }) => Math.abs(tip(flex)[1] - rootY))) > 50); // the tip trails
     });
+    test(`${species}: sliding, it lies: the tail behind the hips, the head up in front of them and not turned, the wing along its back`, () => {
+        const { body, head, wing } = poseOf(rig, { ...loopFrame(0, { action: 'fly' }), slide: 1, wing: 0, bend: 0 }), { neck, tail, wing: root } = rig.joints;
+        const hip = moved(body[1], rig.joints.legs[0][0]), skull = moved(head, rig.face.at), tip = moved(body.at(-1), tail.at(-1));
+        assert.ok(tip[0] < hip[0] - 150 && Math.abs(tip[1] - moved(body[0], tail[0])[1]) < 130, `${tip} ${hip}`);
+        assert.ok(skull[0] > hip[0] + 150 && skull[1] < moved(body[0], neck[0])[1]);
+        assert.ok(Math.abs(Math.atan2(head[1], head[0])) < 0.12);
+        assert.ok(moved(wing, [root[0] - 150, root[1] - 150])[0] < moved(wing, root)[0] - 100);
+    });
 }
 
 test('it looks around by itself: rests, jumps, and the head comes after the eyes', () => {

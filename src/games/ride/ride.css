@@ -35,7 +35,7 @@
 
 .ride-how { padding: 8px 12px 9px; line-height: 1.35; }
 .ride-how[hidden] { display: none; }
-.ride-how strong { white-space: nowrap; } /* "Gedrückt halten:" stays in one line */
+.ride-how strong { white-space: nowrap; }
 
 .ride-go { min-height: 56px; font-size: 22px; }
 

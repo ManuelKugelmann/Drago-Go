@@ -9,6 +9,7 @@ import { tintOn } from '../worn.js';
 import { placesIn } from './places.js';
 import { axisOf, shaped } from '../wings.js';
 import { bendOf, depthAt, poseOf } from './pose.js';
+import { bellyOf } from './soar.js';
 import { headAt } from './light.js';
 import { followRow, layOf, moveRow, swellRow, wingRow } from './rows.js';
 import { followOf, moved } from './skin.js';
@@ -85,6 +86,28 @@ function irisLay(at, face) {
     return irises.get(at);
 }
 
+const STRETCHED = 1.45, WINGS_BELOW = 190; // a flying dragon is so much longer; px of the painting: room under it for its wings
+const FLAT = { under: 50, reach: 170, up: 60 }; // px of the painting: how far below the belly the ground presses, how far round and how much
+const EDGE = 20; // px of the painting: a net is so much larger than what is painted in it, and its belly sinks in a little
+/** The point a dragon that lies or flies is held by: under the middle of its belly. Lying (slide: 0..1) the belly is pressed flat, one more of the places. */
+function restingOn(rig, net, pose, places, slide = 0) {
+    const [x, y] = lowestOf(rig, net, pose, places);
+    if (!slide) return [x, y];
+    places.push([x, y + FLAT.under, FLAT.reach, 0, 0, -FLAT.up * slide]);
+    return [x, lowestOf(rig, net, pose, places)[1]];
+}
+
+function lowestOf({ joints, legs }, { lay }, { body }, places) {
+    const row = swellRow(followRow(lay, body), places), { many, most, bones, shares } = lay, trunk = (bone) => !bone || (bone > legs && bone < legs + joints.neck.length);
+    let lowest = -Infinity;
+    for (let i = 0; i < many; i++) {
+        let held = 0;
+        for (let k = i * most; k < (i + 1) * most; k++) if (trunk(bones[k])) held += shares[k];
+        if (held > 0.5) lowest = Math.max(lowest, row[i * 2 + 1]);
+    }
+    return [moved(body[0], bellyOf(joints))[0], lowest - EDGE];
+}
+
 const netsOf = (tool, sheet) => tool.nets.get(sheet.species, () => loadNets(tool, sheet));
 /** Puts them there ahead of the first picture. */
 export function rigReady(sheet) {
@@ -106,16 +129,16 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, measured = fal
     const tool = drawer();
     if (!tool) return null;
     const { gl, canvas, uniform } = tool, { rig } = sheet, { texture, parts, speaks } = netsOf(tool, sheet), [left, top, right, bottom] = rig.box;
-    const room = Math.max(right - left, bottom - top) * scale, side = over ?? clean(tool, room), pose = poseOf(rig, { ...frame, short: body.short, neck: body.neck, head: body.head, wings: body.wings }), { mood } = frame;
+    const room = Math.max(right - left, bottom - top) * scale * (frame.fly ? STRETCHED : 1), side = over ?? clean(tool, room), pose = poseOf(rig, { ...frame, short: body.short, neck: body.neck, head: body.head, wings: body.wings }), { mood } = frame;
     const { neck } = rig.joints, eyeway = frame.aside ?? 0, places = placesIn(rig, pose, body, { spots, snout, spotAt, cell, ahead: Boolean(frame.ahead && ahead), aside: eyeway });
-    const zoom = (2 * scale) / side, middleX = (left + right) / 2;
-    const sole = swell([rig.joints.legs[0][1][0], bottom], places)[1], ground = bottom + (sole - bottom) * (1 - (frame.fly ?? 0)); // what makes it slim or round lifts its foot a little: it stands on the ground all the same
+    const zoom = (2 * scale) / side, rests = frame.fly ? restingOn(rig, parts.body, pose, places, frame.slide) : null, middleX = rests ? rests[0] : (left + right) / 2;
+    const sole = swell([rig.joints.legs[0][1][0], bottom], places)[1], ground = rests ? rests[1] : sole, below = rests ? WINGS_BELOW : 0; // what makes it slim or round lifts its foot a little: it stands on the ground all the same
     // the body swells on the graphics card, unless the points are wanted here
-    const swells = warp || measured || places.length > SWELLS ? 0 : places.length, whole = { zoom, tint, show, from: [middleX, ground], swells };
+    const swells = warp || measured || places.length > SWELLS ? 0 : places.length, whole = { zoom, tint, show, from: [middleX, ground + below], swells };
     let steep = 0, deep = 0, highest = bottom; // the uppermost point of all that is painted
     const begin = () => {
         gl.bindTexture(gl.TEXTURE_2D, texture);
-        gl.uniform4f(uniform.u_view, zoom, -zoom, -middleX * zoom, -1 + 2 * FOOT + ground * zoom);
+        gl.uniform4f(uniform.u_view, zoom, -zoom, -middleX * zoom, -1 + 2 * FOOT + (ground + below) * zoom);
         dress(tool, tint);
         steep = form(tool, sheet.image, tint.element);
         deep = hide(tool, sheet.image, tint.element);
@@ -220,5 +243,5 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, measured = fal
         nearWing();
     }
     paint('arm', followRow(parts.arm.lay, pose.arm));
-    return { canvas, side, floor: side * (1 - FOOT), high: (ground - highest) * scale };
+    return { canvas, side, floor: side * (1 - FOOT) - below * scale, high: (ground - highest) * scale };
 }

@@ -55,7 +55,7 @@ const still = (cell, mood = MOODS.calm) => ({ cell, mood, gait: MOODS.calm, brea
 
 /**
  * One moment (0..1) of a seamless loop. Idle, about 2.4 seconds: one breath, one swing of the tail, one blink.
- * look.action 'fly', about 0.8 seconds: one beat of the wings, the body level. look.action 'walk': one step of each leg, on the spot, in the way of its mood and its body (body.js).
+ * look.action 'fly', about 0.8 seconds: one beat of the wings, the body level (from the side: rig/soar.js). look.action 'walk': one step of each leg, on the spot, in the way of its mood and its body (body.js).
  */
 export function loopFrame(at, look, body = PLAIN) {
     return { ...loopOf(at, look, body), view: look?.view ?? 'side' };
@@ -63,7 +63,7 @@ export function loopFrame(at, look, body = PLAIN) {
 
 function loopOf(at, look, body) {
     const mood = moodOf(look?.mood);
-    if (look?.action === 'fly') return { ...still('stand', mood), fly: 1, level: look.level ?? 0, sign: swayed(at), stride: at, wag: TAU * at, swing: 1.1, tail: Math.sin(TAU * at), lean: 0.3 * Math.sin(TAU * at) };
+    if (look?.action === 'fly') return { ...still('stand', mood), fly: 1, wing: Math.sin(TAU * at), bend: -Math.cos(TAU * at), level: look.level ?? 0, sign: swayed(at), stride: at, wag: TAU * at, swing: 1.1, tail: Math.sin(TAU * at), lean: 0.3 * Math.sin(TAU * at) };
     if (look?.action === 'walk') return { ...still('stand', mood), gait: gaitOf(mood, body), walk: 1, sign: swayed(at), stride: at, wag: TAU * at, swing: 0.6 + 0.8 * mood.tail, tail: 1.4 * Math.sin(TAU * at), lean: 0.3 * Math.sin(TAU * at) };
     const cell = cellFor(look);
     const blinks = cell === 'stand' && at > 0.7 && at < 0.82;
