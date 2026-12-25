@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { asideFrom, eyeOn, horizonOf, screenOf, uprightTall } from '../src/adventure/deep/eye.js';
-import { HEIGHT, crownsOf, groundOf, heightAt, layerOf, sidesOf, topOf } from '../src/adventure/deep/land.js';
+import { HEIGHT, broad, crownsOf, fieldOf, groundOf, heightAt, layerOf, sidesOf, topOf } from '../src/adventure/deep/land.js';
 import { lookOf, tileFor } from '../src/adventure/look.js';
 import { newState, passable, readIsland, thingAt } from '../src/adventure/rules.js';
 import { extentsOf, feetOf } from '../src/dragons/extents.js';
@@ -34,6 +34,27 @@ test('a layer covers its tiles, with rounded corners only at its rim', () => {
     assert.ok(top.positions.every((value, n) => n % 3 !== 1 || value === 0.5), 'level');
     assert.equal(top.positions.length / 3, top.uvs.length / 2);
     assert.equal(top.positions.length / 3, top.colors.length / 4);
+});
+
+test('the ground beyond a level is one field of corners that two fields share, lit in broad patches', () => {
+    const left = fieldOf({ x0: -40, y0: -40, x1: 0, y1: 16 }, HEIGHT.wall), above = fieldOf({ x0: -40, y0: -40, x1: 56, y1: 0 }, HEIGHT.wall);
+    const cornersOf = (mesh) => Array.from({ length: mesh.positions.length / 3 }, (_, n) => ({ x: mesh.positions[n * 3], y: mesh.positions[n * 3 + 1], z: mesh.positions[n * 3 + 2], light: mesh.colors[n * 4] }));
+    for (const mesh of [left, above]) {
+        assert.equal(mesh.positions.length % 9, 0);
+        assert.equal(mesh.uvs.length / 2, mesh.positions.length / 3);
+        let area = 0;
+        const all = cornersOf(mesh);
+        for (let n = 0; n < all.length; n += 3) area += Math.abs((all[n + 1].x - all[n].x) * (all[n + 2].z - all[n].z) - (all[n + 2].x - all[n].x) * (all[n + 1].z - all[n].z)) / 2;
+        for (const { y, light } of all) { assert.equal(y, HEIGHT.wall); assert.ok(light > 0.8 && light < 1.2, `light ${light}`); }
+        assert.ok(Math.abs(area - (mesh === left ? 40 * 56 : 96 * 40)) < 1e-6, `it covers its whole room once: ${area}`);
+    }
+    // along the edge they share (x = 0 is the corner of both; z = 0 from -40 to 0 belongs to `left` inside, to `above` as its rim)
+    const onEdge = (mesh) => [...new Set(cornersOf(mesh).filter(({ x, z }) => z === 0 && x <= 0).map(({ x }) => x))].sort((a, b) => a - b);
+    assert.deepEqual(onEdge(above), onEdge(left));
+    // the light is the same for everybody at a spot, and broad: from one tile to the next it changes little, over the whole field a lot
+    const lights = [];
+    for (let x = -40; x < 56; x++) { lights.push(broad(x, 5)); assert.ok(Math.abs(broad(x + 1, 5) - broad(x, 5)) < 0.04); }
+    assert.ok(Math.max(...lights) - Math.min(...lights) > 0.1);
 });
 
 test('sides go once around a layer and nowhere through it', () => {

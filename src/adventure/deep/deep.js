@@ -20,7 +20,7 @@ import { drawThing } from '../things.js';
 import { hangDrift } from './drifting.js';
 import { asideFrom, eyeOn, horizonOf, screenOf, slantOf, tileUnder, uprightTall } from './eye.js';
 import { createLean } from '../../encounter/lean.js';
-import { BEYOND, HEIGHT, crownsOf, groundOf, heightAt, layerOf, sheetOf, sidesOf, topOf } from './land.js';
+import { BEYOND, HEIGHT, crownsOf, fieldOf, groundOf, heightAt, layerOf, sheetOf, sidesOf, topOf } from './land.js';
 import { FLAT, UPRIGHT, flatPicture, foamPicture, groundPicture, plainPicture, ringPicture, shadePicture, shadowPicture, uprightPicture } from './pictures.js';
 import { drawSky, drawStars } from './sky.js';
 import { kindFor, smallMesh, smallOf } from './small.js';
@@ -37,6 +37,9 @@ const WALL_SIDE = { tint: [0.72, 0.72, 0.78], rim: [[1.1, 1.1, 1.1], 0.05] }; //
 const SMALL = { full: 0.16, light: 0.08 }; // small things on the ground: share of the seams between two free tiles that get a group of them
 const PATIENCE = 600; // ms the level waits for its painted pictures, so it is not built twice; then it comes drawn in code
 const LIFT = 0.015; // what lies on the ground is a touch above it
+// Tiles from the eye at which the air begins and at which nothing else is left: in the level, where everything can be walked to,
+// and beyond its rim, where the same ground goes on to the horizon (soft: tiles from the rim at which that holds).
+const AIR = { near: 16, far: 34 }, MIST = { near: 11, far: 24, soft: 3 };
 const DRAGON = 1.7; // tiles, the still picture
 const SIDESTEP = { speed: 4.5, gap: 0.05 }; // when it makes room for what is behind it: tiles a second; a longer gap between two pictures counts as this many seconds
 const SWAY = { aside: 0.35, up: 0.25 }; // tiles the eye goes with the phone's tilt or the mouse
@@ -91,8 +94,8 @@ export function createDeep(scene, { lost, ready }) {
         dressed = scene.art;
         shown.clear();
         const picture = (part) => groundPicture(island, part, scene.art);
-        stage.air(rgb(look.air), 16, 34);
-        stage.mesh('water', sheetOf(look.closed ? area : far, HEIGHT.wet), picture('wet'));
+        stage.air(rgb(look.air), AIR.near, AIR.far, { field: [0, 0, island.width, island.height], ...MIST });
+        stage.mesh('water', look.closed ? sheetOf(area, HEIGHT.wet) : fieldOf(far, HEIGHT.wet), picture('wet'));
         stage.mesh('shore', topOf(layers.low, HEIGHT.low), picture('low'));
         stage.mesh('shore-side', sidesOf(layers.low, HEIGHT.low, HEIGHT.wet, rgb(look.lowEdge), [rgb(look.lowEdge), 0.02]), plain);
         stage.mesh('floor', topOf(layers.high, HEIGHT.high), picture('high'));
@@ -101,7 +104,7 @@ export function createDeep(scene, { lost, ready }) {
             const wall = picture('wall');
             stage.mesh('wall', topOf(layers.wall, HEIGHT.wall), wall);
             const { x0, y0, x1, y1 } = far, W = island.width, H = island.height;
-            const rim = [{ x0, y0, x1, y1: 0 }, { x0, y0: H, x1, y1 }, { x0, y0: 0, x1: 0, y1: H }, { x0: W, y0: 0, x1, y1: H }].map((part) => sheetOf(part, HEIGHT.wall));
+            const rim = [{ x0, y0, x1, y1: 0 }, { x0, y0: H, x1, y1 }, { x0, y0: 0, x1: 0, y1: H }, { x0: W, y0: 0, x1, y1: H }].map((part) => fieldOf(part, HEIGHT.wall));
             stage.mesh('wall-beyond', { positions: rim.flatMap((part) => part.positions), uvs: rim.flatMap((part) => part.uvs), colors: rim.flatMap((part) => part.colors) }, wall);
             stage.mesh('wall-side', sidesOf(layers.wall, HEIGHT.wall, HEIGHT.low, WALL_SIDE.tint, WALL_SIDE.rim), wall);
         }
