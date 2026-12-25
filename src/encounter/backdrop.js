@@ -47,7 +47,7 @@ function deepFit({ numbers }, sees) {
     const { least, edges } = leastOf(numbers, sees), { grows, covers, lean } = covered([{ least, edges }], sees);
     return { hung: grows > 1 ? hungAt(numbers, sees, least.high * grows) : least, sides: covers ? 0 : (sees.wide / (least.wide * grows) - 1) / 2 + SPARE, lean: covers ? lean : leanOf(sees, true) };
 }
-// moving: the small things that move in it (data/ambient.js, by the name of the painting), each at its own depth
+// moving: the small things that move in it (data/ambient.js, by the name of the painting), each at its own depth; in the flat painting below, too
 function hangDeep(stage, { name, numbers, pictures }, lamps, { hung, sides, lean }) {
     let floor = null;
     const things = hangBody(stage, numbers, pictures, { hung, eye: STAGE.eye, sides, lamps, front: true, under: (positions) => { floor = positions; } });
@@ -63,7 +63,12 @@ function flatFit({ shape }, floor, sees) {
     const { grows, lean } = coverWith([{ wide: leastFlat(floor, sees) * shape, low: Infinity, shift: shiftAtEdge([], STAGE.eye, sees.bottom, reachOf(sees)) }], sees.wide, leanOf(sees, false));
     return { hung: { high: leastFlat(floor, sees) * grows, lowest: reachOf(sees) }, sides: 0, lean };
 }
-function hangFlat(stage, { picture: painting, shape }, floor, lamps, { hung: { high, lowest }, lean }) {
+// Where a spot of the flat painting is in the world: the small things that move in it lie before its wall and its floor, behind the dragon.
+const flatSpots = (floor, wide, high) => ({
+    pointAt(u, v, away) { const share = away / STAGE.eye[2]; return [STAGE.eye[0] + ((u - 0.5) * wide - STAGE.eye[0]) * share, STAGE.eye[1] + (FLOOR_LINE + (floor - v) * high - STAGE.eye[1]) * share, STAGE.eye[2] - away]; },
+    depth(u, v) { const falls = STAGE.eye[1] - FLOOR_LINE - (floor - v) * high; return Math.min(STAGE.eye[2] - STAGE.wall, falls > 0 ? (STAGE.eye[1] * STAGE.eye[2]) / falls : Infinity); },
+});
+function hangFlat(stage, { name, picture: painting, shape }, floor, lamps, { hung: { high, lowest }, lean }) {
     const [, , back] = STAGE.eye, line = FLOOR_LINE, wide = high * shape;
     // It is thrown on from where the eye rests. On the floor it reaches down to `lowest`, however little of it is ground.
     const drawn = (stretch) => ({
@@ -76,7 +81,7 @@ function hangFlat(stage, { picture: painting, shape }, floor, lamps, { hung: { h
     stage.surface('wall', [[-W, 0, STAGE.wall], [W, 0, STAGE.wall], [-W, 30, STAGE.wall], [W, 30, STAGE.wall]], painting, drawn(1));
     // Lamps lie on the far wall as the painting does.
     if (lamps) stage.sheet('lamps', { at: [0, 0, STAGE.wall], width: wide * deep, height: high * deep, below: 1 - floor, picture: lamps, onTop: true, glow: 1 });
-    return { wide, things: [], floor: null, lean };
+    return { wide, things: [], floor: null, lean, moving: hangInDepth(stage, name, { ...flatSpots(floor, wide, high), across: wide / back }) };
 }
 
 /**
@@ -99,7 +104,7 @@ export async function loadBackdrop(id, art, sees, relit = false) {
     const body = await loadBody(id, sees, relit), painting = body ? null : await unpacked(artPath(art)).catch(() => null);
     if (!body && !painting) return null;
     // What is asked of the pictures after the graphics card has them is kept, small: the flat one's shape, and the colours of them all.
-    const flat = painting && { picture: painting, shape: shapeOf(painting) };
+    const flat = painting && { name: art, picture: painting, shape: shapeOf(painting) };
     let points = null;
     const colours = () => (points ??= pointsOf(body ? [body.pictures.behind, body.pictures.near].filter(Boolean) : [painting], ...SMALL));
     const letAllGo = () => { if (body) letBodyGo(body.pictures); else letGo(painting); };
