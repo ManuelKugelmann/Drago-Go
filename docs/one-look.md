@@ -61,7 +61,7 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | Schneeball-Doppel (double) | the row of numbers and the arrows | coder | open |
 | Steinschatz (dig) | depth, hint and the title of the finds on planks, the words about a find on parchment, buttons with `act` | map session | done |
 | Obstsalat (slice) | not looked at yet | coder | open |
-| backdrops of ten games | by day, finished as pictures; go in when the words of the games stand on sheets | artist | waits |
+| backdrops of ten games | nine by day, the den of Drachen-Paare in the light of its lamps | artist | done |
 | things, boards, kit stones | thin lines, calmer colours | artist | done |
 | dragons | darkest tones lifted to those of the things | techartist | done |
 | hungry creatures and stone guardian of the adventure | another hand than the rest; needs a painting run | owner's yes | waits |
