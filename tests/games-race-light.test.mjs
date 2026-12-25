@@ -22,9 +22,9 @@ test('every land has a haze of its own for where no painting can be read', () =>
     assert.ok(RACE_LANDS.ice.painting.own && RACE_LANDS.ice.painting.wide.own, 'snow keeps its cool white');
 });
 
-test('what stands on the strips between the lanes is a picture that is there; a river has none', () => {
+test('what stands on the strips between the lanes, or floats there on a river, is a low picture that is there', () => {
     for (const [name, land] of Object.entries(RACE_LANDS)) {
-        assert.equal(land.strip.length === 0, Boolean(land.flow), name);
+        assert.ok(land.strip.length, name);
         for (const [art, wide] of land.strip) assert.ok(existsSync(new URL(`../public/art/${art}.webp`, import.meta.url)) && wide <= 1, `${name}: ${art}`);
     }
 });

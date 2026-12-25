@@ -34,7 +34,7 @@ export const RACE_LANDS = {
         ridges: [['peaks', '#bcd8ee'], ['peaks', '#9cc3e2'], ['woods', '#a5c8d6']],
         ground: { art: `${ADVENTURE}ground-snow-floor`, color: '#f1f8fd', wash: 'rgb(200 220 238 / 0.4)' }, way: { art: `${ADVENTURE}ground-snow-low`, color: '#b6dcf3', wash: 'rgb(108 166 210 / 0.42)' },
         edge: ['#7fb2d6', '#ffffff'], blade: ['#a9d2ec', '#ffffff'], dots: ['#ffffff', '#d5e9f8', '#bcdcf2'], bands: 0.05,
-        plants: [[`${ADVENTURE}snow-bush`, 2.4, 2], [`${ADVENTURE}snow-bush-empty`, 2.4, 2], [`${ADVENTURE}snow-rock`, 2.3, 2], [`${ADVENTURE}snow-fir`, 5, 2]], far: [[`${ADVENTURE}snow-fir`, 7, 6], [`${ADVENTURE}snow-rock`, 4, 1], [`${ADVENTURE}cave-crystal-blue`, 4, 1]], row: [`${ADVENTURE}snow-bush`, 2], strip: [[`${ADVENTURE}snow-rock`, 0.7, 2], [`${ADVENTURE}snow-bush-empty`, 0.8, 1]],
+        plants: [[`${ADVENTURE}snow-bush`, 2.4, 2], [`${ADVENTURE}snow-bush-empty`, 2.4, 2], [`${ADVENTURE}snow-rock`, 2.3, 2], [`${ADVENTURE}snow-fir`, 5, 2]], far: [[`${ADVENTURE}snow-fir`, 7, 6], [`${ADVENTURE}snow-rock`, 4, 1], [`${ADVENTURE}cave-crystal-blue`, 4, 1]], row: [`${ADVENTURE}snow-bush`, 2], strip: [[`${ADVENTURE}snow-drift`, 1, 4], [`${ADVENTURE}snow-drift`, 0.7, 3], [`${ADVENTURE}snow-rock`, 0.7, 1]],
     },
     desert: {
         painting: { art: 'deep/desert-wide-behind', horizon: 0.475 },
@@ -50,7 +50,7 @@ export const RACE_LANDS = {
         ridges: [['hills', '#a5d2da'], ['hills', '#86c4b0'], ['woods', '#6fb58a']],
         ground: { art: `${ADVENTURE}ground-forest-floor`, color: '#a5d488', wash: 'rgb(92 132 52 / 0.4)' }, way: { art: `${ADVENTURE}ground-island-water`, color: '#5bb3dc', wash: 'rgb(48 128 176 / 0.34)' },
         edge: ['#d9c48e', '#f3e6bd'], blade: ['#5a9f52', '#a9dc7c'], dots: ['#ffffff', '#ffd34f', '#f59ac0'], bands: 0.06,
-        plants: [[`${SPRITES}reeds`, 2.4, 4], flowers, bush, rock, grass], far: [[`${SPRITES}tree-poplar`, 7.5, 3], [`${SPRITES}tree-linden`, 7.5, 2], bush, [`${SPRITES}tree-blossom`, 6.5, 1]], row: [`${SPRITES}reeds`, 2], strip: [],
+        plants: [[`${SPRITES}reeds`, 2.4, 4], flowers, bush, rock, grass], far: [[`${SPRITES}tree-poplar`, 7.5, 3], [`${SPRITES}tree-linden`, 7.5, 2], bush, [`${SPRITES}tree-blossom`, 6.5, 1]], row: [`${SPRITES}reeds`, 2], strip: [['encounter/lily-pad', 0.9, 3], ['encounter/lily-pad', 0.6, 2], ['encounter/lily-flower', 0.55, 2]],
     },
     fire: {
         painting: { art: 'deep/fire-wide-behind', horizon: 0.5 },

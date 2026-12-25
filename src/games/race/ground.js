@@ -151,14 +151,8 @@ function paintLevel(level, land, art, veil) {
     }
     for (const lane of [-LANE / 2, LANE / 2]) { // between the lanes something grows: a strip of grass or snow, lilies on a river
         if (land.flow) {
-            for (let z = 0.5; z < deep; z += 1.1 + 1.2 * random()) {
-                const x = lane + (random() - 0.5) * 0.7, r = 0.2 + 0.16 * random();
-                spot(x + 0.05, z - 0.16, r * 1.1, r * 1.6, 'rgb(20 60 90 / 0.3)');
-                spot(x, z, r, r * 1.5, mixed('#5fae5a', land.way.color, 0.3));
-                spot(x + 0.03, z + 0.1, r * 0.62, r * 0.85, 'rgb(143 208 122 / 0.6)');
-                if (random() < 0.4) flower(x, z + 0.1, 1.1);
-            }
-            continue;
+            continue; // lilies float there, upright (the track's tufts)
+
         }
         const narrow = 0.17;
         filled(land.edge[0], 0.5, lane - narrow, lane + narrow, 0.08, 0.5);
