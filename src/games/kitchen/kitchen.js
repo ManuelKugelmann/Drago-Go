@@ -75,6 +75,8 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
         line.innerHTML = '<span></span> <strong></strong> <em></em>';
         line.querySelector('span').textContent = `${food}:`;
         line.querySelector('strong').textContent = ask;
+        // what the order comes to is written from the start and only shown once it has been stirred: its room is kept, so nothing on the slate moves then
+        if (worked(order())) Object.assign(line.querySelector('em'), { textContent: `= ${inSmall(unit, order().target)}`, className: 'soon' });
         line.dataset.long = food.length + ask.length > 34 ? 2 : food.length + ask.length > 19 ? 1 : 0;
         scoops.replaceChildren(...ready.map((scoop, rank) => {
             const button = document.createElement('button');
@@ -112,8 +114,7 @@ export function start(stage, { friend, grade, random, say, finish, teach = NO_TE
 
     // What the order comes to stands on the slate once it has been stirred.
     function tell() {
-        const line = worked(order());
-        if (line) $('.kitchen-ask em').textContent = `= ${inSmall(order().unit, order().target)}`;
+        $('.kitchen-ask em').classList.remove('soon');
     }
 
     function next() {
