@@ -18,7 +18,8 @@
     inset: calc(var(--rock) * var(--y)) -20% -2px;
     background:
         linear-gradient(rgb(12 14 30 / 0.45), transparent 9%),
-        var(--floor) 50% 0 / calc(330 * var(--u)) calc(190 * var(--u)), #6f6c93;
+        linear-gradient(rgb(125 121 158 / 0.62), rgb(125 121 158 / 0.38)), /* takes the restless patches back, more so far away */
+        var(--floor) 50% 0 / calc(560 * var(--u)) calc(330 * var(--u)), #6f6c93;
     border-radius: 50% 50% 0 0 / calc(16 * var(--u));
 }
 .maze-sheet { position: absolute; top: 0; bottom: 0; left: 50%; width: calc(360 * var(--x)); margin-left: calc(-180 * var(--x)); }

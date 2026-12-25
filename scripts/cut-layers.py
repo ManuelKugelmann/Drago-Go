@@ -160,9 +160,6 @@ def garden():
 
 
 def home():
-    wall = plate('base-wall-2').convert('RGB')
-    wall = fit(wall.crop((0, round(wall.height * 0.15), wall.width, wall.height)), width=900)
-    save(wall, 'base-cavern')
     arch = keyed(plate('base-arch'))
     floor = round(arch.height * 0.862)  # a thin line the painter drew across the opening
     arch.paste((0, 0, 0, 0), (round(arch.width * 0.25), floor - 8, round(arch.width * 0.782), floor + 8))
