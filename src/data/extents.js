@@ -4,6 +4,7 @@
 // tall: how much of its picture's height is solid; a tree is only its trunk and roots for what stands on the ground.
 // touches: it may touch its like (two clouds). grows: it is a plant; on paving only a low one stands, in a joint.
 // sunk: so much of its height lies in the ground. runs: over so much of it it goes over into the ground (else scene3d/rooted.js). shade: how strong the shadow at its foot is. soft: how softly.
+// takes: so much of the ground's own colour it takes on, 0 to 1: the same heap is pale in one desert and red in another.
 const built = { sunk: 0.03, shade: 1, soft: 0.7 };
 const round = (foot, tall = 0.8) => ({ foot, deep: 0.8, tall, sunk: 0.22, shade: 0.7, soft: 0.4 });
 const heap = (foot) => ({ foot, deep: 0.6, tall: 0.7, sunk: 0.14, runs: 0.175, shade: 0, soft: 0.8 }); // of the ground itself: it grows out of it
@@ -24,11 +25,11 @@ export const EXTENTS = {
     'encounter/rock-sand': round(0.59),
     'encounter/rock-fire': round(0.59),
     'adventure/snow-rock': round(0.72),
-    'encounter/sand': heap(0.73),
+    'encounter/sand': { ...heap(0.73), takes: 0.55 },
     'encounter/spikes-fire': heap(0.92),
     'encounter/spikes-fire-slim': heap(0.99),
-    'encounter/cloud-high': { ...heap(0.76), touches: true },
-    'encounter/cloud-wide': { ...heap(0.69), touches: true },
+    'encounter/cloud-high': { ...heap(0.76), touches: true, takes: 0.5 },
+    'encounter/cloud-wide': { ...heap(0.69), touches: true, takes: 0.5 },
     'encounter/reeds': plant(thin(0.77)),
     'encounter/grass': plant(thin(0.54)),
     'encounter/flowers': plant(thin(0.65)),

@@ -8,6 +8,7 @@ import { edgeShifts, hangRelief, reliefSpots, unpackLayer } from '../scene3d/rel
 import { hangInDepth } from '../ambient/deep.js';
 import { coverWith, shiftAtEdge } from './cover.js';
 import { aroundOf } from '../scene3d/around.js';
+import { meanOf } from '../scene3d/rooted.js';
 import { letGo, pointsOf, sizeOf, unpacked } from '../unpacked.js';
 
 const SMALL = [24, 42]; // points of the painting that are enough to know its colours
@@ -84,6 +85,13 @@ function hangFlat(stage, { name, picture: painting, shape }, floor, lamps, { hun
     return { wide, things: [], floor: null, lean, moving: hangInDepth(stage, name, { ...flatSpots(floor, wide, high), across: wide / back }) };
 }
 
+// Where a spot of the floor is in the painting, seen from where the eye rests: [u, v], shares of it.
+function paintedAt([x, z], { horizon, floor }, { high, wide, low = 1 }) {
+    const [eyeX, eyeY, back] = STAGE.eye, share = back / (back - z), falls = eyeY * share;
+    return [0.5 + (eyeX + (x - eyeX) * share) / wide, horizon === undefined ? floor + (FLOOR_LINE - eyeY + falls) / high : horizon + falls / (high * low)];
+}
+const ROUND = 1; // so many points to each side of a spot say which colour the ground has there
+
 /**
  * id: of data/scenes.js; art: its painting; sees: { wide: how wide the window sees in the plane of the dragon, across: how wide the
  * window is that the eye's lean goes by, top, bottom: the window's upper and lower edge }, all in world units;
@@ -97,6 +105,7 @@ function hangFlat(stage, { name, picture: painting, shape }, floor, lamps, { hun
  *   around(glows)                        the colours of the place around what stands in it (scene3d/around.js)
  *   handedOver()                         the graphics card has its pictures (the stage's ready()): their pixels, held a second time by the page, are given back.
  *                                        It can still be hung anew and asked for its colours.
+ *   toneAt(x, z)                         the colour of the painted ground there, [r, g, b] from 0 to 255
  *   letGo()
  * }
  */
@@ -108,12 +117,13 @@ export async function loadBackdrop(id, art, sees, relit = false) {
     let points = null;
     const colours = () => (points ??= pointsOf(body ? [body.pictures.behind, body.pictures.near].filter(Boolean) : [painting], ...SMALL));
     const letAllGo = () => { if (body) letBodyGo(body.pictures); else letGo(painting); };
-    let hungFor = sees, fitFor = null, fit = null, again = null, moving = null;
+    let floorLine = 0, hungFor = sees, fitFor = null, fit = null, again = null, moving = null;
     const hung = (now) => { moving = now.moving ?? null; return now; };
     return {
         deep: Boolean(body),
         shaped: Boolean(body && (body.pictures.nearShape || !body.pictures.near) && body.pictures.behindShape),
         hang(stage, { floor, lamps }) {
+            floorLine = floor;
             fitFor = (seen) => (body ? deepFit(body, seen) : flatFit(flat, floor, seen));
             again = () => (body ? hangDeep(stage, body, lamps, fit) : hangFlat(stage, flat, floor, lamps, fit));
             fit = fitFor(hungFor);
@@ -128,6 +138,12 @@ export async function loadBackdrop(id, art, sees, relit = false) {
         },
         ambient(seconds) { moving?.(seconds); },
         around: (glows) => aroundOf(colours(), ...SMALL, glows),
+        toneAt(x, z) {
+            const [wide, high] = SMALL, [u, v] = paintedAt([x, z], { horizon: body?.numbers.horizon, floor: floorLine }, body ? fit.hung : { high: fit.hung.high, wide: fit.hung.high * flat.shape });
+            const column = Math.max(ROUND, Math.min(wide - 1 - ROUND, Math.floor(u * wide))), row = Math.max(ROUND, Math.min(high - 1 - ROUND, Math.floor(v * high))), points = colours(), near = [];
+            for (let y = row - ROUND; y <= row + ROUND; y++) near.push(...points.subarray((y * wide + column - ROUND) * 4, (y * wide + column + ROUND + 1) * 4));
+            return meanOf(near);
+        },
         handedOver() { colours(); letAllGo(); },
         letGo: letAllGo,
     };

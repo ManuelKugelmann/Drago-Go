@@ -12,7 +12,7 @@ import { fitted, stepDown, stepsSoon } from '../scene3d/fitted.js';
 import { createPace, visit } from '../scene3d/pace.js';
 import { createProps } from '../scene3d/props.js';
 import { breathing, ownGlow, seenFrom } from '../scene3d/glows.js';
-import { rootedIn } from '../scene3d/rooted.js';
+import { meanOf, rootedIn, tintTo } from '../scene3d/rooted.js';
 import { shadowSheet } from '../scene3d/shadow.js';
 import { slabMesh, standsAt } from '../scene3d/slab.js';
 import { groundUnder, reachOn } from '../scene3d/under.js';
@@ -33,7 +33,7 @@ import { createTurning } from '../scene3d/turning.js';
 import { dragonBody, feetOf, growsThere, roleOf, roomFor, wayRound, wishedOf } from './room.js';
 import { wishedRoom } from './wished.js';
 import { hopAlong, pieceOf, secondsAlong } from './way.js';
-import { letGo, sizeOf, unpacked } from '../unpacked.js';
+import { letGo, pointsOf, sizeOf, unpacked } from '../unpacked.js';
 
 const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas, and how much of its height the dragon fills
 const RESIZE_SECONDS = 0.4;
@@ -100,6 +100,8 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
     if (lit) stage.snow(white);
     if (sight) stage.air(sight.color, sight.near, sight.far);
     if (lit) stage.around(backdrop.around(Boolean(place.glows)));
+    // what grows out of the ground takes on its colour: that of its own foot, asked while its picture is at hand
+    const footOf = new Map([...pictures].filter(([name, picture]) => picture && rootedIn(name, 1).takes).map(([name, picture]) => [name, meanOf(pointsOf([picture], 12, 12), 0.5)]));
     const formOf = new Map(lit ? [...pictures].filter(([, picture]) => picture).map(([name, picture]) => [name, formOfPicture(picture, name)]) : []);
     await turn();
     const [, up, back] = STAGE.eye;
@@ -155,9 +157,9 @@ export async function createMeetingStage(canvas, { id, frame, light = LIGHTS.day
             const picture = seen(card), wish = wishes[index], spot = wish && room.spots[stands++];
             if (!picture || !spot) { for (const key of ['shadow', 'card']) stage.remove(`${key}${index}`); continue; }
             const width = wish.wide, { x, z } = spot, pale = Math.max(z < HAZE.from ? Math.min(HAZE.most, (HAZE.from - z) * 0.08) : 0, sight ? Math.max(0, (back - z - sight.near) / (sight.far - sight.near)) : 0);
-            const at = stood([x, 0, z]), { shade, low, sheet } = rootedIn(card.art, card.height), shadow = shade && shadowSheet({ at, width, height: card.height, sun: light.sun, shade });
-            if (shadow) stage.sheet(`shadow${index}`, { ...shadow, at: [shadow.at[0], at[1] - low, shadow.at[2]] });
-            stage.sheet(`card${index}`, { ...sheet, ...(card.below && { below: card.below }), at, width, height: card.height, picture, onTop: true, haze: [...(sight?.color ?? air), Math.min(1, pale)], tufts: place.tufts, form: formOf.get(card.art), outside: true, light: card.shade && shaded(light.place, card.shade) });
+            const at = stood([x, 0, z]), { shade, takes, sheet } = rootedIn(card.art, card.height), shadow = shade && shadowSheet({ at, width, height: card.height, sun: light.sun, shade });
+            if (shadow) stage.sheet(`shadow${index}`, { ...shadow, at: [shadow.at[0], at[1], shadow.at[2]] });
+            stage.sheet(`card${index}`, { ...sheet, ...(card.below && { below: card.below }), at, width, height: card.height, picture, onTop: true, haze: [...(sight?.color ?? air), Math.min(1, pale)], tufts: place.tufts, form: formOf.get(card.art), outside: true, light: takes ? shaded(light.place, tintTo(backdrop.toneAt(x, z), footOf.get(card.art), takes)) : card.shade && shaded(light.place, card.shade) });
         }
     }
 
