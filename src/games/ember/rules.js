@@ -3,6 +3,7 @@
 import { newTask, remembered } from '../../tasks/tasks.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 import { ambiguous } from '../../tasks/oneRight.js';
+import { asked } from '../../tasks/question.js';
 import { EMBER_BY_GRADE, EMBER_TEXT, MORE_NEEDS } from '../../data/ember.js';
 
 export const GATES = 3;
@@ -68,12 +69,12 @@ function moreTask(random, { sparks, times, plus }) {
 
 const toChoices = (task, random) => (task.input === 'choice'
     ? task
-    : { question: `${task.question} = ?`, answer: task.answer, choices: shuffled(random, [task.answer, ...nearMisses(task.question, task.answer, random)]) });
+    : { question: asked(task.question), answer: task.answer, choices: shuffled(random, [task.answer, ...nearMisses(task.question, task.answer, random)]) });
 
 /** What the dragon says about the right answer: the sum with its result, the gap filled, or the answer itself. */
 export function solutionOf({ question, answer, sparks, makes }) {
     if (makes) return `${sparks} ${answer} = ${makes}. Das ist am meisten.`;
-    if (question.endsWith('= ?')) return `${question.slice(0, -1)}${answer}.`;
+    if (question.includes('= ?') || question.includes('? =')) return `${question.replace('?', answer)}.`;
     const gap = question.split('  ').at(-1).replace(/ \([^)]*\)$/, ''); // without "Was passt?" and without the hint behind it
     if (!gap.includes('___')) return EMBER_TEXT.solution(answer);
     return gap.replace('___', answer).replace(/([^.!?])$/, '$1.');

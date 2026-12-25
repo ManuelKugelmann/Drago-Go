@@ -4,6 +4,7 @@
 import { newTask, remembered } from '../../tasks/tasks.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 import { ambiguous } from '../../tasks/oneRight.js';
+import { asked } from '../../tasks/question.js';
 
 /** A gate's board holds two lines of this many characters; longer answers are not asked here. */
 export const BOARD_LINE = 13;
@@ -71,7 +72,7 @@ export function wrongNumbers(random, question, answer) {
 function toGate(random, task) {
     if (task.input !== 'number') return { question: task.question, answer: task.answer, choices: task.choices, also: task.also };
     const wrong = wrongNumbers(random, task.question, Number(task.answer));
-    return { question: `${task.question} = ?`, answer: task.answer, choices: [task.answer, ...wrong.map(String)] };
+    return { question: asked(task.question), answer: task.answer, choices: [task.answer, ...wrong.map(String)] };
 }
 
 const DRAWS = 60;

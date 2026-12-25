@@ -1,7 +1,7 @@
 // Which maths a grade (Jahrgangsstufe) gets, as data: task kind -> weight (how often it comes).
 // The order of topics follows the Bavarian LehrplanPLUS (Grundschule 1–4, Gymnasium from 5);
 // only what fits a quick answer is in. The owner's brief – times tables, plus/minus up to 1000 –
-// stays the larger part in grades 2 to 4.
+// stays the larger part in grades 1 to 4. Owner, 2026-12-25: "Focus on verliebte zahlen and basic 1×1", "Inversion of 1×1, too .. division under 100".
 // Gymnasium Mathematik, read on lehrplanplus.bayern.de in December 2026 (12 and 13: "erhöhtes Anforderungsniveau"):
 // 5: whole numbers with signs, powers. 6: fractions and decimals in all four operations (1.3, 1.4), percent (3).
 // 7: terms and binomial formulas (1.2), linear equations (3). 8: functions (1, 2), Laplace experiments (5).
@@ -15,12 +15,12 @@
 // remainder, and the tables carried to larger numbers, 6 · 4 -> 60 · 4).
 // Quantities, shapes and word problems (areas 2 and 3 of the same plan) are placed in src/data/tasks/maths-1-4.js.
 export const MATHS_BY_GRADE = [
-    { from: 1, max: 20, kinds: { plus: 1, minus: 1 } },
-    { from: 2, max: 100, rows: [1, 2, 5, 10], kinds: { plus: 3, minus: 3, times: 4, divide: 1, money: 0.7, lengths: 0.7, timeSpans: 0.7, shapes: 0.5, stories: 0.9 } },
-    { from: 3, max: 1000, kinds: { plus: 3, minus: 3, times: 4, divide: 2, remainder: 1, timesTens: 1, money: 0.6, lengths: 0.6, timeSpans: 0.6, weights: 0.4, litres: 0.3, shapes: 0.3, stories: 0.8 } },
-    { from: 4, max: 1000, tensTimesTens: true, kinds: { plus: 3.5, minus: 3.5, times: 4, divide: 2, remainder: 1, timesTens: 1, largeNumbers: 1, money: 0.5, lengths: 0.5, timeSpans: 0.5, weights: 0.4, litres: 0.3, everydayFractions: 0.4, shapes: 0.2, stories: 0.8 } },
-    { from: 5, max: 1000, tensTimesTens: true, kinds: { plus: 1, minus: 1, times: 2, divide: 1, remainder: 1, timesTens: 1, largeNumbers: 1, negativeSums: 2, negativeTimes: 1, power: 2 } },
-    { from: 6, max: 1000, kinds: { times: 1, negativeSums: 1, power: 1, fractionSums: 2, shortenFraction: 2, fractionTimes: 1, fractionDivide: 1, decimalSums: 2, decimalTimes: 1, decimalDivide: 1, percent: 1 } },
+    { from: 1, max: 20, kinds: { numberPairs: 2, plus: 1, minus: 1 } },
+    { from: 2, max: 100, rows: [1, 2, 5, 10], kinds: { numberPairs: 2.5, plus: 1.5, minus: 1.5, times: 5, divide: 3, money: 0.7, lengths: 0.7, timeSpans: 0.7, shapes: 0.5, stories: 0.9 } },
+    { from: 3, max: 1000, kinds: { numberPairs: 2, plus: 1.5, minus: 1.5, times: 5, divide: 4.5, remainder: 0.7, timesTens: 0.7, money: 0.6, lengths: 0.6, timeSpans: 0.6, weights: 0.4, litres: 0.3, shapes: 0.3, stories: 0.8 } },
+    { from: 4, max: 1000, tensTimesTens: true, kinds: { numberPairs: 1.5, plus: 2, minus: 2, times: 4.5, divide: 4, remainder: 1, timesTens: 1, largeNumbers: 0.7, money: 0.5, lengths: 0.5, timeSpans: 0.5, weights: 0.4, litres: 0.3, everydayFractions: 0.4, shapes: 0.2, stories: 0.8 } },
+    { from: 5, max: 1000, tensTimesTens: true, kinds: { plus: 1, minus: 1, times: 2, divide: 2, remainder: 1, timesTens: 1, largeNumbers: 1, negativeSums: 2, negativeTimes: 1, power: 2 } },
+    { from: 6, max: 1000, kinds: { times: 1, divide: 1, negativeSums: 1, power: 1, fractionSums: 2, shortenFraction: 2, fractionTimes: 1, fractionDivide: 1, decimalSums: 2, decimalTimes: 1, decimalDivide: 1, percent: 1 } },
     { from: 7, max: 1000, kinds: { negativeSums: 1, negativeTimes: 2, fractionSums: 1, fractionTimes: 1, decimalSums: 1, decimalTimes: 1, percent: 2, power: 1, equation: 3, binomial: 1 } },
     { from: 8, max: 1000, kinds: { negativeTimes: 1, percent: 2, power: 1, equation: 2, equationWithSigns: 2, functionValue: 2, shortenFraction: 1, binomial: 1, laplace: 2 } },
     { from: 9, max: 1000, kinds: { equationWithSigns: 2, functionValue: 1, binomial: 1, laplace: 1, squareRoot: 2, squareEquation: 1, quadraticValue: 2, rootPower: 1, pythagoras: 2, rightTriangleRatio: 2 } },

@@ -8,6 +8,7 @@
 // NOT_ASKED: word lists that start in a grade are no topic for the same reason; they are asked from the start.
 export const KIND_NAMES = {
     // maths
+    numberPairs: 'verliebte Zahlen',
     plus: 'Plusrechnen',
     minus: 'Minusrechnen',
     times: 'das Einmaleins',

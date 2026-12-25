@@ -7,7 +7,7 @@ import { assertQuantity, isQuantity } from './quantities.mjs';
 
 const GRADES = Array.from({ length: 13 }, (_, index) => index + 1);
 const SUPERSCRIPT = '⁰¹²³⁴⁵⁶';
-const CORE = /^\d+ [+−·] \d+$/; // the brief: plus, minus, times tables
+const CORE = /^\d+ [+−·] (\d+|\? = \d+)$/; // the brief: plus, minus, times tables
 
 // What a number written for the player is worth: '−24', '340 000', '3,65', '5/8'.
 function value(text) {
@@ -31,6 +31,7 @@ function solve(question) {
     }
     if ((m = /^f\(x\) = (\d+) · x \+ (\d+);  f\((\d+)\)$/.exec(question))) return m[1] * m[3] + +m[2];
     if ((m = /^(\d+)([⁰¹²³⁴⁵⁶])$/.exec(question))) return m[1] ** SUPERSCRIPT.indexOf(m[2]);
+    if ((m = /^(\d+) ([+·]) \? = (\d+)$/.exec(question))) return m[2] === '+' ? m[3] - m[1] : m[3] / m[1];
     const upper = solveUpper(question);
     if (upper !== undefined) return upper;
     m = /^([^ ]+) ([+−·:]) ([^ ]+)( = \?)?$/.exec(question);
@@ -146,7 +147,7 @@ test('grades 1 to 3 stay in their number range and type every answer but the rem
             assert.ok(Number(task.answer) >= 1, task.question);
         }
     }
-    assert.ok(tasks(1).every((task) => /^\d+ [+−] \d+$/.test(task.question)));
+    assert.ok(tasks(1).every((task) => /^\d+ [+−] (\d+|\? = [12]0)$/.test(task.question)));
     assert.ok(tasks(2).some((task) => task.question.includes('·')));
     assert.ok(tasks(3).some((task) => Number(task.answer) > 100));
 });
@@ -159,13 +160,22 @@ test('times tables and plus/minus stay the larger part in grades 2 to 4', () => 
     }
 });
 
+test('in grades 1 to 4 most tasks are number pairs, times tables and dividing under 100', () => {
+    const basics = [/^\d+ \+ \? = 10*$|^\d+ \+ \? = 20$/, /^\d{1,2} · \d{1,2}$/, /^\d{1,3} : \d{1,2}$|^\d{1,2} · \? = \d+$/];
+    for (const [grade, least] of [[1, 0.4], [2, 0.5], [3, 0.5], [4, 0.45]]) {
+        const all = tasks(grade, 1000), counts = basics.map((basic) => all.filter((task) => basic.test(task.question)).length);
+        assert.ok(counts.reduce((sum, count) => sum + count) > all.length * least, `grade ${grade}: ${counts}`);
+        assert.ok(counts.slice(0, grade === 1 ? 1 : 3).every((count) => count >= 60), `grade ${grade}: ${counts}`);
+    }
+});
+
 test('each topic first appears in its grade', () => {
     const firstGrade = (pattern) => GRADES.find((grade) => tasks(grade).some((task) => !isQuantity(task) && pattern.test(task.question)));
     assert.equal(firstGrade(/ : \d+$/), 2, 'division');
     assert.equal(firstGrade(/ : \d+ = \?$/), 3, 'division with remainder');
     assert.equal(firstGrade(/^[2-9]0 · [2-9]$/), 3, 'tens times a table number');
     assert.equal(firstGrade(/^[2-9]0 · [2-9]0$/), 4, 'tens times tens');
-    assert.equal(firstGrade(/000/), 4, 'large numbers');
+    assert.equal(firstGrade(/\s000/), 4, 'large numbers');
     assert.equal(firstGrade(/−\d/), 5, 'negative numbers');
     assert.equal(firstGrade(/[²³⁴⁵⁶]/), 5, 'powers');
     assert.equal(firstGrade(/\//), 6, 'fractions');
@@ -206,7 +216,7 @@ test('the edges of random give right tasks too', () => {
 });
 
 test('a missing or odd grade still gives a task', () => {
-    const easy = (task) => /^\d+ [+−] \d+$/.test(task.question) && Number(task.answer) <= 20;
+    const easy = (task) => /^\d+ [+−] (\d+|\? = [12]0)$/.test(task.question) && Number(task.answer) <= 20;
     for (const grade of [undefined, null, '', 'abc', 0, -3]) assert.ok(easy(newTask({ subject: 'math', grade, random: seeded(3) })), String(grade));
     assertTask(newTask({ subject: 'math', grade: '2', random: seeded(3) }));
     assertTask(newTask({ subject: 'math', grade: 99, random: seeded(3) }));

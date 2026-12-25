@@ -2,7 +2,7 @@
 import { shuffled } from './chance.js';
 
 // The pads take digits only, so typed answers are whole numbers from 0 up.
-// The screens add " = ?" to a typed question themselves.
+// The screens add " = ?" to a typed question themselves, unless it has its question mark inside (asked() in question.js).
 export function typed(question, answer) {
     return { question, answer: String(answer), input: 'number' };
 }

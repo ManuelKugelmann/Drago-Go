@@ -19,18 +19,26 @@ export function minus(random, { max }) {
     return typed(`${a} − ${b}`, a - b);
 }
 
+// "Verliebte Zahlen": what is there and what is missing to 10, 20, 100 or 1000. Mostly the round number the grade is at home with.
+const WHOLES = [{ to: 20, wholes: [10, 10, 20] }, { to: 100, wholes: [20, 100, 100] }, { to: 1000, wholes: [100, 100, 100, 1000] }];
+export function numberPairs(random, { max }) {
+    const whole = pick(random, WHOLES.find(({ to }) => max <= to).wholes), step = whole / 100 > 1 ? 50 : 1;
+    const there = integer(random, 1, whole / step - 1) * step;
+    return typed(`${there} + ? = ${whole}`, whole - there);
+}
+
 export function times(random) {
-    const a = integer(random, 1, LARGEST_FACTOR);
-    const b = integer(random, 1, LARGEST_FACTOR);
+    const a = integer(random, 2, LARGEST_FACTOR);
+    const b = integer(random, 2, LARGEST_FACTOR);
     return typed(`${a} · ${b}`, a * b);
 }
 
-// The times tables backwards. With `rows` (grade 2) only the core rows: one of the two numbers is from them.
+// The times tables backwards, as dividing or with the other number missing ("7 · ? = 56"). With `rows` (grade 2) only the core rows: one of the two numbers is from them.
 export function divide(random, { rows } = {}) {
     let divisor = rows ? pick(random, rows) : integer(random, 2, LARGEST_FACTOR);
     let result = integer(random, rows ? 2 : 1, LARGEST_FACTOR);
     if (rows && (divisor === 1 || integer(random, 0, 1))) [divisor, result] = [result, divisor];
-    return typed(`${divisor * result} : ${divisor}`, result);
+    return integer(random, 0, 2) ? typed(`${divisor * result} : ${divisor}`, result) : typed(`${divisor} · ? = ${divisor * result}`, result);
 }
 
 export function remainder(random) {
