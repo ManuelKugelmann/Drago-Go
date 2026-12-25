@@ -40,6 +40,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - the supply wagon of the Brückenbauer, its wheel, collar and rope, `public/art/things/wagon*.webp`: `scripts/join-wagon.py`, by code with the grain of our own painted board
 - what the wagon carries, `public/art/things/supply-*.webp`: `scripts/join-supplies.py`, by code; sack, apples and the colours of the hay from our own paintings listed here
 - hill with the river bed and wooden sluice of Funkenfluss, `public/art/ember/`: `scripts/build-river-hill.py`, out of our own title image, painted layers of the ground, rocks and grass listed here
+- the wide meadow, `public/art/deep/meadow-wide*`, carried on to both sides: `scripts/carry_on.py`, out of that painting itself and our own tree, bush and grass pictures
 - the barley field of the meetings, `public/art/deep/field*`, `public/art/encounter-field.webp`, and `barley.webp`, `barley-low.webp`, `poppies.webp` in `public/art/encounter/`: `scripts/build-field.py`; barley, track and flowers by code, sky, hills and trees from our own painted meadow and tree pictures listed here
 - meadow with the forking way and wooden signs of Wörter sortieren, `public/art/sort/`: `scripts/build-fork.py`, out of our own painted meadow and grass listed here
 - gorge with lake, rocks and boards of Buchstaben-Brücke, `public/art/bridge/`: `scripts/build-gorge.py`, out of our own painted gorge and mountains listed here; the water is drawn by code

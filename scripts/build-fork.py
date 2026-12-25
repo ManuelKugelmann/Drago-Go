@@ -8,12 +8,13 @@ Where the ways end and where the dragon stands is written to src/data/forkMeadow
 import cv2
 import numpy as np
 from PIL import Image
+from carry_on import painted
 from joinery import ART, DARK, OAK, PALE, SHADE, Picture, noise
 
 DATA = ART.parent.parent / 'src/data/forkMeadow.js'
 # start: where the ways part, the dragon stands there. ends: where the three signs stand. hide: the painted way that gives way (ellipses: x, y, half width, half height, turn), shift: where the grass over it comes from
 UPRIGHT = dict(name='meadow', source='deep/meadow-behind', size=(768, 1344), start=(0.5, 0.868), ends=((0.205, 0.690), (0.5, 0.545), (0.795, 0.690)), wide=(0.018, 0.105), hide=((0.46, 0.63, 0.20, 0.09, -20), (0.50, 0.545, 0.10, 0.05, 0)), shift=250 / 780)
-WIDE = dict(name='meadow-wide', source='deep/meadow-wide-behind', size=(1600, 1050), start=(0.5, 0.905), ends=((0.235, 0.735), (0.5, 0.600), (0.765, 0.735)), wide=(0.0085, 0.052), hide=((0.475, 0.63, 0.085, 0.13, -35), (0.46, 0.83, 0.20, 0.15, 0)), shift=None)
+WIDE = dict(name='meadow-wide', size=(1600, 1050), start=(0.5, 0.905), ends=((0.235, 0.735), (0.5, 0.600), (0.765, 0.735)), wide=(0.0085, 0.052), hide=((0.475, 0.63, 0.085, 0.13, -35), (0.46, 0.83, 0.20, 0.15, 0)), shift=None)
 
 
 def way(a, b, bend):
@@ -24,7 +25,7 @@ def way(a, b, bend):
 
 
 def meadow(plan):
-    w, h = plan['size']; picture = Image.open(ART / f"{plan['source']}.webp").convert('RGB').resize((w, h), Image.LANCZOS)
+    w, h = plan['size']; picture = (painted() if 'wide' in plan['name'] else Image.open(ART / f"{plan['source']}.webp").convert('RGB')).resize((w, h), Image.LANCZOS)
     out = np.asarray(picture).astype(np.float32); rng = np.random.default_rng(3); y, x = np.indices((h, w)).astype(np.float32); unit = h / 1344
     for i, (cx, cy, rx, ry, turn) in enumerate(plan['hide']):
         m = np.zeros((h, w), np.float32); cv2.ellipse(m, (round(cx * w), round(cy * h)), (round(rx * w), round(ry * h)), turn, 0, 360, 1, -1); m = cv2.GaussianBlur(m, (0, 0), 13 * unit)[..., None]

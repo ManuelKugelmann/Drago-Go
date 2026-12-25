@@ -123,4 +123,4 @@ test('no window of a phone, tablet or desktop sees past a painting, wherever the
     // mirrored beside its edge. One that gets its painting leaves this list; none may join it.
     for (const one of open) assert.ok(OPEN.includes(one), `${one}: the window sees past the painting`);
 });
-const OPEN = ['forest 844x390', 'meadow 568x320', 'meadow 844x390', 'meadow 2560x1080', 'water 568x320', 'water 844x390', 'water 2560x1080', 'ice 844x390', 'desert 568x320', 'desert 844x390', 'desert 2560x1080', 'town 844x390'];
+const OPEN = ['forest 844x390', 'water 568x320', 'water 844x390', 'water 2560x1080', 'ice 844x390', 'desert 568x320', 'desert 844x390', 'desert 2560x1080', 'town 844x390'];

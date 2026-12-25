@@ -11,6 +11,7 @@ const DUST = { kind: 'dust', every: 6.6, takes: 6, size: 0.3, way: [0.04, -0.03]
 const GLINT = { kind: 'glint', every: 2.7, takes: 1.5, size: 0.13 };
 const BIRD = { kind: 'bird', every: 27, takes: 13.5, size: 0.08, way: [1.16, -0.05] };
 const WIDE = 0.4; // a wide painting shows as much more of the place, so things take this share of it
+const WIDER = 0.28; // and of the two that were carried on to both sides (scripts/carry_on.py)
 
 export const AMBIENT = {
     'game-articles': [
@@ -140,18 +141,18 @@ export const AMBIENT = {
         { ...DUST, at: [[0.3, 0.68], [0.6, 0.62], [0.72, 0.7]], way: [0.08, -0.05], tint: '#fffbe0' },
     ],
     'encounter-meadow-wide': [
-        { ...BIRD, at: [[-0.04, 0.33], [-0.04, 0.29]], way: [1.08, -0.03], every: 33, takes: 21, size: 0.08 * WIDE, tint: '#5d6a78' },
-        { ...DUST, at: [[0.3, 0.7], [0.62, 0.66], [0.8, 0.72]], way: [0.04, -0.05], size: 0.3 * WIDE, tint: '#fffbe0' },
-        { ...LEAF, at: [[0.36, 0.34], [0.67, 0.32]], way: [0.05, 0.2], size: 0.045 * WIDE, tint: '#8fae4a' },
+        { ...BIRD, at: [[-0.04, 0.33], [-0.04, 0.29]], way: [1.08, -0.03], every: 33, takes: 21, size: 0.08 * WIDER, tint: '#5d6a78' },
+        { ...DUST, at: [[0.36, 0.7], [0.58, 0.66], [0.71, 0.72]], way: [0.03, -0.05], size: 0.3 * WIDER, tint: '#fffbe0' },
+        { ...LEAF, at: [[0.4, 0.34], [0.62, 0.32]], way: [0.035, 0.2], size: 0.045 * WIDER, tint: '#8fae4a' },
     ],
     'encounter-field': [
         { ...BIRD, at: [[-0.08, 0.22], [-0.08, 0.15]], tint: '#5d6a78' },
         { ...DUST, at: [[0.2, 0.58], [0.76, 0.6], [0.5, 0.7]], way: [0.08, -0.05], tint: '#fff3c4' },
     ],
     'encounter-field-wide': [
-        { ...BIRD, at: [[-0.04, 0.31], [-0.04, 0.27]], way: [1.08, -0.03], every: 33, takes: 21, size: 0.08 * WIDE, tint: '#5d6a78' },
-        { ...DUST, at: [[0.3, 0.66], [0.62, 0.62], [0.8, 0.7]], way: [0.04, -0.05], size: 0.3 * WIDE, tint: '#fff3c4' },
-        { ...LEAF, at: [[0.36, 0.34], [0.67, 0.32]], way: [0.05, 0.2], size: 0.045 * WIDE, tint: '#8fae4a' },
+        { ...BIRD, at: [[-0.04, 0.31], [-0.04, 0.27]], way: [1.08, -0.03], every: 33, takes: 21, size: 0.08 * WIDER, tint: '#5d6a78' },
+        { ...DUST, at: [[0.36, 0.66], [0.58, 0.62], [0.71, 0.7]], way: [0.03, -0.05], size: 0.3 * WIDER, tint: '#fff3c4' },
+        { ...LEAF, at: [[0.4, 0.34], [0.62, 0.32]], way: [0.035, 0.2], size: 0.045 * WIDER, tint: '#8fae4a' },
     ],
     'encounter-fire': [
         { ...LAMP, at: [[0.55, 0.61]], size: 0.42 },
