@@ -1,7 +1,7 @@
 // What one dragon is like: slim or round, small and big-headed or grown up, and its nature. Pure.
 import { JUVENILE } from '../../data/dragonAges.js';
 import { STATURES } from '../../data/dragonStatures.js';
-import { NATURES } from '../../data/dragonMoods.js';
+import { NATURES, RUN } from '../../data/dragonMoods.js';
 import { hashText, seeded } from '../random.js';
 import { tuckOf } from './level.js';
 
@@ -47,10 +47,11 @@ export function bodyOf(dragon, { growth = 0.3, fed = FED } = {}) {
 /** How tall it is beside a grown one: it shoots up while it is young and slows down later. growth: 0..1 -> YOUNG_TALL..1 */
 export const tallOf = (growth = 0.3) => YOUNG_TALL + (1 - YOUNG_TALL) * Math.sin((Math.PI / 2) * limit(growth, 0, 1));
 
-/** How it walks: the way of its mood (dragonMoods.js), with quick short steps while it is young and a rocking one when it is round. -> { seconds, step, lift, bob, rock } */
-export function gaitOf({ seconds, step, lift, bob, rock }, { belly, short, pace = 1 }) {
+/** How it walks: the way of its mood (dragonMoods.js), with quick short steps while it is young and a rocking one when it is round. runs: it hurries (RUN). -> { seconds, step, lift, bob, rock, stands, ahead } */
+export function gaitOf({ seconds, step, lift, bob, rock, stands, ahead }, { belly, short, pace = 1 }, runs = false) {
     const young = Math.max(0, short / YOUNG_LEGS), heavy = Math.max(0, belly / ROUND);
-    return { seconds: seconds * pace * (1 - 0.16 * young + 0.12 * heavy), step: step * (1 - 0.14 * young), lift: lift * (1 - 0.15 * heavy), bob, rock: rock + 0.4 * young + 0.8 * heavy };
+    const walk = { seconds: seconds * pace * (1 - 0.16 * young + 0.12 * heavy), step: step * (1 - 0.14 * young), lift: lift * (1 - 0.15 * heavy), bob, rock: rock + 0.4 * young + 0.8 * heavy, stands, ahead };
+    return runs ? { seconds: walk.seconds * RUN.seconds, step: walk.step * RUN.step, lift: walk.lift * RUN.lift, bob: walk.bob * RUN.bob, rock: walk.rock * RUN.rock, stands: RUN.stands, ahead: RUN.ahead } : walk;
 }
 
 export const NO_MORE = 14; // a place moves nothing that lies further away: less than a millionth of its strength is left there

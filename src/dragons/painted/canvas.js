@@ -34,7 +34,7 @@ import { tipOf } from './tails/place.js';
 
 const MAX_FRAME = 0.1; // a longer gap (tab was hidden) counts as this many seconds
 const STILL_RATIO = 3, STILL_IN_LITTLE = 2, STRIP_RATIO = 2;
-const IDLE_SECONDS = 2.4, STRIDE = 0.196; // STRIDE: of its height, one round of plain steps (strideOf in rig/pose.js, about the same for all)
+const IDLE_SECONDS = 2.4, STRIDE = 0.268; // STRIDE: of its height, one round of plain steps (strideOf in rig/pose.js, about the same for all)
 const LIVE_ASPECT = 1.5;
 const STEP_MS = 6; // getting a figure ready takes so much of one picture, or one piece of the work if that is longer
 const desk = { at: 0, spent: 0 }; // all dragons share that time: several that come at once are got ready one after the other
@@ -85,9 +85,9 @@ export function paintedImage(dragon, size, options = {}, onFail) {
 }
 
 /** How this dragon walks: seconds for one round of its steps, and how far that takes it, as a share of its height. */
-export function walkOf(dragon, { mood = natureOf(dragon), growth, fed } = {}) {
-    const { seconds, step } = gaitOf(MOODS[mood] ?? MOODS.calm, bodyOf(dragon, { growth, fed }));
-    return { seconds, stride: STRIDE * step };
+export function walkOf(dragon, { mood = natureOf(dragon), growth, fed, runs } = {}) {
+    const { seconds, step, stands } = gaitOf(MOODS[mood] ?? MOODS.calm, bodyOf(dragon, { growth, fed }), runs);
+    return { seconds, stride: (STRIDE * step * MOODS.calm.stands) / stands };
 }
 
 /** next() paints one picture of the loop; while the pictures are still loading it paints nothing and says there is more to come. */
@@ -113,7 +113,7 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, l
         ctx.beginPath();
         ctx.rect(at * pixels, 0, pixels, pixels);
         ctx.clip();
-        figure(ctx, loopFrame(at / frames, { ...options, action }, body), (at + 0.5) * pixels, place.floor * pixels, { shadowed: !options.compact });
+        figure(ctx, loopFrame(at / frames, { ...options, action }, body), (at + 0.5) * pixels, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false });
         ctx.restore();
         at += 1;
         return true;

@@ -9,11 +9,12 @@
 //   pupil            an upright pupil gets so much wider (data/dragonIrisColours.js)
 //   smile, blush     corner of the mouth up or down; red cheeks
 //   colour, light, warm   how strong, bright and warm its colours are (0: as painted)
-//   walk             seconds for one step of each leg; how long and high the steps are, how much it bobs, rocks from side to side
+//   walk             seconds for one step of each leg; how long and high the steps are, how much it bobs, rocks from side to side;
+//                    stands: share of a step a foot is on the ground; ahead: radians it leans forward (these two are the same in every mood)
 const CALM = {
     breath: 0.38, wag: 0.3, tail: 1, lean: 0.4, nod: 0, neck: 0, low: 0, wings: 0, tailUp: 0,
     lid: 0, brow: 0, frown: 0, pupil: 0, smile: -0.5, blush: 0, colour: 0, light: 0, warm: 0,
-    seconds: 0.95, step: 1, lift: 1, bob: 1, rock: 0,
+    seconds: 0.95, step: 1, lift: 1, bob: 1, rock: 0, stands: 0.6, ahead: 0,
 };
 const mood = (changes) => ({ ...CALM, ...changes });
 
@@ -26,6 +27,9 @@ export const MOODS = {
     sleepy: mood({ breath: 0.24, wag: 0.1, tail: 0.3, lean: 0, nod: 0.2, neck: 0.1, low: 10, wings: -0.12, tailUp: -0.25, lid: 0.46, brow: 0.8, frown: -1.4, smile: 0.15, colour: -0.18, light: -0.03, warm: -0.2, seconds: 1.45, step: 0.7, lift: 0.45, bob: 0.8, rock: 0.5 }),
     grumpy: mood({ breath: 0.32, wag: 0.2, tail: 0.5, lean: 0.3, nod: 0.12, neck: 0.06, low: 4, tailUp: -0.12, lid: 0.18, brow: -0.7, frown: 1, smile: -1.2, colour: -0.08, light: -0.02, warm: -0.3, seconds: 0.85, step: 0.85, lift: 1.3, bob: 1.5 }),
 };
+
+/** Running: what it changes in the walk of its mood. seconds, step, lift, bob, rock: times; both feet are in the air for a moment. */
+export const RUN = { seconds: 0.62, step: 1.35, lift: 1.1, bob: 1.9, rock: 0.5, stands: 0.38, ahead: 0.08 };
 
 /** What a dragon of nobody is like by nature; each has one of these for good. */
 export const NATURES = ['calm', 'happy', 'proud', 'curious', 'shy'];

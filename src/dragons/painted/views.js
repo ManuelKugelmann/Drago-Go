@@ -13,7 +13,7 @@ export const STRIP = [...VIEWS, 'frontShut'];
 /** Which cell shows this moment. */
 export const cellOf = (view, frame) => (view === 'front' && (frame.cell === 'blink' || frame.lid > 0.5) ? 'frontShut' : view);
 export const VIEW = { floor: 0.88, tall: 0.76 };
-const TAU = Math.PI * 2, STANDS = 0.6;
+const TAU = Math.PI * 2;
 const LIFT = 0.075, BOB = 0.014, ROCK = 0.035, HIP = 0.3; // a foot rises, the body bobs and rocks, the legs end
 const FLAP = 0.02, WALK_FLAP = 0.05, FLY_FLAP = 0.2, JOY = 0.1; // how far the tip of a wing goes up and down
 const TAIL = 0.05, BREATH = 0.012;
@@ -37,7 +37,7 @@ export function bendView([x, y], view, frame, body, part) {
     const raised = view === 'halfBack' ? ramp(out, 0.2, 0.42) : 0;
     const leg = (1 - ramp(y, 0.08, HIP)) * (1 - hanging) * (1 - raised);
     for (const [foot, late] of [[-1, 0], [1, 0.5]]) {
-        const { up } = pawAt(stride + late, STANDS);
+        const { up } = pawAt(stride + late, gait.stands);
         dy += walk * gait.lift * LIFT * up * leg * ramp(foot * out, -0.04, 0.05);
     }
     const above = 1 - leg;

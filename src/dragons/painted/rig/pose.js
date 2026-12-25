@@ -13,7 +13,8 @@ const TAIL = 0.07, TAIL_LAG = 0.62; // each joint of the tail swings this much, 
 const FLAP = 0.05, BEAT = 0.55;
 const FLEX = 0.3; // radians the tip of a wing trails behind its root
 const SWAY = 0.05; // radians the arms swing
-const STEP = 95, LIFT = 42, STANDS = 0.6; // px of the painting a foot goes in one step and rises; share of the step it stands
+const STEP = 130, LIFT = 56; // px of the painting a foot goes in one step and rises
+const SHORT = 0.55; // a leg is never drawn up further than to this share of its length, or it looks squashed flat
 const CHIN = 46; // px of the painting the chin of a head that looks at the child lies below the top joint of the neck (ahead.js)
 const WIDER = 0.4; // a leg twice as long is so many powers of two wider
 const BOB = 9, ARM_SWING = 0.2; // px the body rises twice in a step; radians the arms swing against the legs
@@ -22,13 +23,13 @@ const BEAT_OF = [0, 0.5, 0.45]; // near leg, far leg and, where one is painted, 
 export const FACE = { x: 34, y: 19 }; // px of the painting: how far the middle of the face moves when it looks to the side
 
 /** How far a walking dragon gets in one round of its steps, as a share of its standing height; times gait.step. */
-export const strideOf = ({ box: [, top, , bottom] }) => STEP / STANDS / (bottom - top);
+export const strideOf = ({ box: [, top, , bottom] }) => STEP / MOODS.calm.stands / (bottom - top);
 
 const mix = (a, b, share) => a + (b - a) * share;
 
 // A leg in its step, from the hip to its sole (the near foot is the lowest of the painting). It is pushed along like a stack of cards, not turned: so the sole stays flat on the ground. A longer or shorter one is wider or narrower too, but less.
 function legMove([hip, foot], sole, phase, walk, sink, gait) {
-    const { x, up } = pawAt(phase, STANDS), long = sole - hip[1], slant = (walk * x * STEP * gait.step) / long, tall = 1 - (walk * up * LIFT * gait.lift + sink) / long, wide = (1 - sink / long) ** WIDER;
+    const { x, up } = pawAt(phase, gait.stands), long = sole - hip[1], slant = (walk * x * STEP * gait.step) / long, tall = Math.max(SHORT, 1 - (walk * up * LIFT * gait.lift + sink) / long), wide = (1 - sink / long) ** WIDER;
     return [wide, 0, slant, tall, hip[0] * (1 - wide) - slant * hip[1], hip[1] * (1 - tall) + sink];
 }
 
@@ -41,7 +42,7 @@ export function poseOf(rig, frame) {
     const { joints } = rig, { breath, lean, gaze, joy = 0, swing = 0, wag = 0, walk = 0, stride = 0, wave = 0, waved = 0, bow = 0, nod = 0, ahead = false, tilt = 0, short = 0, neck: long = 0, head: larger = 0, wings: size = 1, gait = MOODS.calm, mood = MOODS.calm } = frame;
     const hip = [(joints.tail[0][0] + joints.neck[0][0]) / 2, joints.tail[0][1]];
     const step = Math.sin(TAU * stride) * walk, sink = short + mood.low - BOB * gait.bob * walk * Math.abs(Math.sin(TAU * stride));
-    const trunk = around(hip, { to: [hip[0], hip[1] + sink], wide: 1 + 0.008 * breath, tall: 1 + 0.014 * breath, turn: 0.015 * step + ROCK * gait.rock * step - 0.05 * joy + BOW * bow });
+    const trunk = around(hip, { to: [hip[0], hip[1] + sink], wide: 1 + 0.008 * breath, tall: 1 + 0.014 * breath, turn: 0.015 * step + ROCK * gait.rock * step - 0.05 * joy + BOW * bow + gait.ahead * walk });
     const longer = long - DIP * nod;
     const neckBones = joints.neck.length - 1, aside = ahead ? 0 : gaze.head[0], bend = NECK * aside + 0.02 * lean - 0.05 * joy + mood.neck;
     const neck = chain(joints.neck, joints.neck.slice(1).map(() => bend / neckBones), trunk).map((move, i) => after(move, [1, 0, 0, 1, -CURVE * Math.max(0, longer) * Math.sin(Math.PI * (i + 1) / neckBones), -longer * (i + 1) / neckBones]));
