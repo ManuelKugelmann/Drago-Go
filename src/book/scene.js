@@ -7,6 +7,7 @@ import { SCENES } from '../data/scenes.js';
 import { dragonImage, mountDragon } from '../dragons/canvas.js';
 import { speak } from '../dragons/speech.js';
 import { element } from './element.js';
+import { createHide, groundOf } from './hide.js';
 
 const RESTS = 1000, AWAKE = 40; // ms between two pictures of a dragon
 const TURN = { awake: 3200, pause: 1300 }; // ms one dragon is alive, and until the next one is
@@ -49,9 +50,11 @@ export function createScene(page, onDragon) {
         forget = setTimeout(() => bubble?.remove(), 6000);
     }
 
+    const painted = stone || page.entries.every(({ known }) => known) ? null : groundOf(look.art);
     let hidden = 0;
     const spots = page.entries.map((entry, i) => {
         const spot = element('button', `book-spot${entry.known ? '' : ' book-spot-hidden'}`), stand = element('span', 'book-stand');
+        let hide = null;
         if (stone) spot.append(image('book-stone', stone));
         spot.append(stand);
         if (entry.known) {
@@ -59,7 +62,8 @@ export function createScene(page, onDragon) {
             spot.addEventListener('click', () => onDragon(entry, spot));
         } else {
             spot.setAttribute('aria-label', BOOK_TEXT.unknown);
-            spot.append(image('book-hide', hides[hidden++ % hides.length].art));
+            hide = createHide(hides[hidden++ % hides.length].art, painted);
+            spot.append(...hide.nodes);
             spot.addEventListener('click', () => {
                 spot.classList.remove('book-ducks');
                 void spot.offsetWidth; // so that it starts anew
@@ -68,7 +72,7 @@ export function createScene(page, onDragon) {
             });
         }
         root.append(spot);
-        return { entry, spot, stand, live: null, facing: i % 2 ? 'left' : 'right' };
+        return { entry, spot, stand, hide, live: null, facing: i % 2 ? 'left' : 'right' };
     });
     sign.addEventListener('click', () => {
         const speaker = spots.find(({ live }) => live);
@@ -101,6 +105,7 @@ export function createScene(page, onDragon) {
                 const { x, y, size } = places[i];
                 px(one.spot, { left: x - size / 2, top: y - size, width: size, height: size });
                 one.spot.style.zIndex = Math.round(y);
+                one.hide?.stand([(x - left) / width, (y - top) / height]);
                 if (one.entry.known) {
                     one.stand.style.width = `${size * HOLDER}px`;
                     one.live ??= mountDragon(one.stand, one.entry.dragon, { growth: one.entry.growth, facing: one.facing, ground: true, gap: RESTS });
