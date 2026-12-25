@@ -7,17 +7,20 @@ of them anew (cut-kit, cut-things, cut-trees, paint-meeting, draw-toys), run thi
 Colours are handled as OKLab. limit: colourfulness above it is pressed together by `press`; scale: all of it; turn: degrees of hue, above 0
 from red towards yellow and green; light: factor; only: (hue, degrees to each side), the rest of the picture stays as it is.
 A list of such: one after the other. lines: how wide a painted line may be, share of the picture; black ones become a deep tone of what lies beside them.
+shine: how much of a bright spot goes; cream: how far white turns to ivory.
 """
 import hashlib, json
 from multiprocessing import Pool
 from pathlib import Path
 import numpy as np
 from PIL import Image
+from scipy import ndimage as ndi
 from tone import own_lines, to_lab, to_rgb
 
 ART, NOTES = Path(__file__).parent.parent / 'public' / 'art', Path(__file__).with_suffix('.json')
 RED, PINK, GREEN = (22, 38), (350, 45), (128, 42)
 THIN = 0.016  # of `lines`
+IVORY = np.array([0.95, 0.004, 0.03])
 BLOSSOM = dict(only=PINK, scale=0.62, light=1.07)
 GOLD = dict(limit=0.092, press=0.2, light=1.003)  # writing stands on it: not darker than before
 SAND = dict(limit=0.095, press=0.35)
@@ -27,9 +30,14 @@ LEAVES = dict(only=GREEN, limit=0.088, press=0.25, light=0.92, lines=THIN)
 GARDEN = dict(limit=0.088, press=0.3, light=0.96, lines=0.022)  # every look keeps its own colour
 in_garden = lambda which: {f'garden/things/{one.stem}' for one in (ART / 'garden/things').glob(f'{which}.webp')}
 PICTURES = {
-    'things/berry': dict(limit=0.145, press=0.3, turn=20, light=0.92),
+    'things/berry': dict(limit=0.138, press=0.25, shine=0.5),
     'things/pot': dict(only=(5, 24), limit=0.13, press=0.3, turn=18, light=0.93),
-    'kit/heart': dict(limit=0.145, press=0.25, turn=12, light=0.95),
+    'kit/heart': dict(limit=0.13, press=0.2, shine=0.7),
+    'kit/dial': dict(cream=1),
+    'things/toy-ball': dict(limit=0.12, press=0.25, shine=0.7),
+    'things/toy-ember': dict(limit=0.135, press=0.3),
+    'things/toy-slice': dict(limit=0.132, press=0.3, shine=0.5),
+    **dict.fromkeys([f'kit/gem-{name}' for name in ('0', '1', '2', 'pick', 'good')], dict(limit=0.08, press=0.35, shine=0.5, cream=0.5)),
     'adventure/snow-bush': dict(only=RED, limit=0.15, press=0.3, light=0.9, lines=THIN),
     'encounter/berry-bush': [dict(only=RED, limit=0.15, press=0.3, light=0.95), LEAVES],
     **dict.fromkeys(('encounter/bush', 'encounter/grass'), dict(limit=0.075, press=0.3, light=0.87)),  # they stand in dark woods, too
@@ -62,10 +70,16 @@ PICTURES = {
     **dict.fromkeys(('encounter-desert', 'encounter/sand', 'encounter/rock-sand'), SAND),
 }
 
-def calmer(picture, limit=1.0, press=1.0, scale=1.0, turn=0, light=1.0, only=None, lines=0):
+def calmer(picture, limit=1.0, press=1.0, scale=1.0, turn=0, light=1.0, only=None, lines=0, shine=0, cream=0):
     values = np.asarray(picture.convert('RGBA'), np.float64) / 255
     lab = to_lab(values[..., :3])
     if lines: lab = own_lines(lab, values[..., 3], lines)
+    if shine:
+        held, wide = values[..., 3] + 1e-4, 0.07 * max(values.shape[:2])
+        around = ndi.gaussian_filter(lab * held[..., None], (wide, wide, 0)) / ndi.gaussian_filter(held, wide)[..., None]
+        spot = np.clip((lab[..., 0] - around[..., 0] - 0.05) / 0.12, 0, 1)[..., None]
+        lab += (around + [0.05, 0, 0] - lab) * spot * shine
+    if cream: lab += (IVORY - lab) * (cream * np.clip((lab[..., 0] - 0.88) / 0.08, 0, 1))[..., None]
     much, hue = np.hypot(lab[..., 1], lab[..., 2]), np.degrees(np.arctan2(lab[..., 2], lab[..., 1])) % 360
     share = np.ones_like(much)
     if only: share = np.clip((only[1] - np.abs((hue - only[0] + 180) % 360 - 180)) / 12 + 0.5, 0, 1)
