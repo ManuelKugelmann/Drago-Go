@@ -31,7 +31,7 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | goals, camp, hint and messages on the map | - | map session | done |
 | start screen | title and the line under it stay: they belong to the picture like the title on a book | map session | done |
 | "Über das Spiel", questions before the map, names and classes | look through all pages with the new pieces | map session | done |
-| home, caverns, wishes, keeper sheet | look through; empty and later states | map session | open |
+| home, caverns, wishes, task at home | the task at home has the hanging sign and the signpost like a meeting; signs smaller where writing is set large | map session | done |
 | garden, book | the book's sign hangs like the garden's; the row of lands at its lower edge is flatter than the rest | map session | done |
 | meeting a dragon | stars in the bubble become lamps; "✕" | coder | open |
 | adventure: chooser, levels, ending | look through; words and buttons on the pieces above | coder (levels), map session (chooser) | open |
@@ -62,8 +62,8 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | things, boards, kit stones | thin lines, calmer colours | artist | done |
 | dragons | darkest tones lifted to those of the things | techartist | done |
 | hungry creatures and stone guardian of the adventure | another hand than the rest; needs a painting run | owner's yes | waits |
-| plants on the map | calmer greens | artist | on its way |
-| map: pin of the own place, dragons near the eye | the pin is glossy with a thick line and too large zoomed in; a near dragon is blurred | map session | open |
+| plants on the map | calmer greens | artist | done |
+| map: pin of the own place, dragons near the eye | the pin in the wood and clay tones of the signs; near the eye both are smaller, so a dragon stands beside a tree and not over a house, and stays sharp | map session | done |
 | houses on the map | tone beside the title picture | map session | open |
-| plants and stones that exist in several copies (encounter, sprites, book, adventure, garden) | one tone, one file where possible | artist | open |
-| grounds of the adventure (sky, snow, cave) | smoother and more violet than all others | artist | open |
+| plants and stones that exist in several copies (encounter, sprites, book, garden) | one tone; they stay two files, because they are needed in two sizes | artist | done |
+| grounds of the adventure (snow, cave) | drifts and strokes in the snow, stone instead of violet in the caves; the sky grounds were used nowhere and are gone | artist | done |

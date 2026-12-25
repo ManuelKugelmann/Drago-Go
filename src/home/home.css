@@ -1,3 +1,6 @@
 /* One task for a befriended dragon (task.js) looks like the task in a meeting (encounter.css); it lies above the games
    and the adventure (z-index 20), which ask tasks too. The dragons' home itself is src/base/. */
 .encounter.home-task { z-index: 30; }
+/* here nothing lies under the task: the signpost stays where it is, also beside the stones of a phone held sideways */
+.home-task .encounter-top { z-index: 1; }
+.home-task .encounter-top .encounter-close { visibility: visible; }

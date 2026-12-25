@@ -1,7 +1,7 @@
 // The pure parts of the 3D map: the eye, the ground, the houses, the plants. The places are made up.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { VIEW, WAY_M, raised, sizesOn } from '../src/map/three/scale.js';
+import { VIEW, WAY_M, lessNear, raised, sizesOn } from '../src/map/three/scale.js';
 import { dragonPoints, eyeOf, firstLook, isFromAbove, pixelsPerMetre, sideways, turnTowards, uprightOf } from '../src/map/three/eye.js';
 import { LAND, groundOf } from '../src/map/three/ground.js';
 import { blocksOf, raiseBlock, storeyed, wallOf } from '../src/map/three/houses.js';
@@ -547,4 +547,11 @@ test('seen from above: dragons do not flicker between lying and standing while a
     assert.equal(changes, 1);
     assert.equal(isFromAbove(65, true), false);
     assert.equal(isFromAbove(20), true);
+});
+
+test('from close up dragons are smaller beside the houses, but never smaller on the screen', () => {
+    const phone = sizesOn(390, 780).less, large = sizesOn(1100, 800).less;
+    for (const less of [phone, large]) assert.equal(lessNear(VIEW.distance, less), 1, 'at the usual distance as large as ever');
+    assert.ok(lessNear(VIEW.nearest, phone) > 0.5 && lessNear(VIEW.nearest, phone) < 0.6);
+    for (const less of [phone, large]) for (let away = VIEW.nearest; away < VIEW.farthest; away += 5) assert.ok(lessNear(away, less) / away > lessNear(away + 5, less) / (away + 5), `${away}: nearer is larger`);
 });

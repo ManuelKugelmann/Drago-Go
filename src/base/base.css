@@ -145,7 +145,12 @@
     font: 700 clamp(13px, 4.6vw, 17px) / 1.3 var(--lettering);
     text-align: center;
 }
-@media (max-width: 300px) { .base-hint { padding: 6px 7px; font-size: 12.5px; } }
+/* a phone whose writing is set large: the page has few points then, and every letter is seen larger */
+@media (max-width: 300px) {
+    .base-front { padding-inline: 6px; gap: 3px; }
+    .base-hint { padding: 3px 5px; border-width: 2px; font-size: 12px; line-height: 1.25; }
+    .base-door .base-sign { font-size: 11px; }
+}
 .base-top { display: flex; align-items: flex-end; gap: 8px; min-height: 0; flex: 1; }
 .base-stand { flex: 0 0 122px; }
 .base-bubble {

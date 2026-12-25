@@ -13,6 +13,7 @@ import { daytime } from '../map/life.js';
 import { buildScene, standOn } from '../encounter/scene.js';
 import { createTaskPanel } from '../encounter/taskPanel.js';
 import { pause, READ_MISSED } from '../pause.js';
+import { asSignpost } from '../signpost.js';
 import { likes } from '../storage/learned.js';
 
 const TRIES_PER_TASK = 2;
@@ -31,7 +32,10 @@ export function askTask(friend, grade) {
         sheet.setAttribute('aria-label', friend.name);
         sheet.innerHTML = `
             <div class="encounter-picture"></div>
-            <div class="encounter-top"><div class="encounter-who"><h2></h2><p class="encounter-category"></p></div></div>
+            <div class="encounter-top">
+                <div class="encounter-who"><h2 class="hanging-sign"></h2><p class="encounter-category"></p></div>
+                <button type="button" class="encounter-close secondary">Zurück</button>
+            </div>
             <div class="world-bubble encounter-bubble"><p class="world-says" role="status"></p></div>`;
         const $ = (selector) => sheet.querySelector(selector);
         const place = buildScene(friend.category, lightOf(friend.category, daytime(new Date().getHours())));
@@ -41,7 +45,9 @@ export function askTask(friend, grade) {
         sheet.append(panel.node);
         bubble.append(panel.question);
         panel.node.hidden = false;
-        panel.node.querySelector('.encounter-away').dataset.wayOut = ''; // also for the phone's back button
+        panel.node.querySelector('.encounter-away').remove(); // there is only this task: the way out is the wooden sign, as everywhere
+        asSignpost($('.encounter-close'));
+        $('.encounter-close').addEventListener('click', () => close());
         $('h2').textContent = friend.name;
         $('.encounter-category').textContent = `${CATEGORIES[friend.category]?.name ?? ''}\u00a0· ${likes(friend.subject)}`;
 

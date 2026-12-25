@@ -4,7 +4,7 @@
  * How tall the things of the game stand. On a phone a dragon is as large as a big tree, or it would not be found; a large screen
  * shows everything larger, so there it is only a little taller than a house.
  */
-const SIZES = { phone: { dragon: 24, bush: 11, lure: 13, me: 17 }, large: { dragon: 16, bush: 7, lure: 9, me: 13 } };
+const SIZES = { phone: { dragon: 24, bush: 11, lure: 13, me: 17, less: 0.64 }, large: { dragon: 16, bush: 7, lure: 9, me: 13, less: 0.3 } };
 /** Is a screen this small, in points of the page, held in a hand? Either way up. */
 export const isPhone = (width, height) => Math.min(width, height) < 700;
 export const sizesOn = (width, height) => (isPhone(width, height) ? SIZES.phone : SIZES.large);
@@ -19,6 +19,13 @@ export const ME_M = 5;
 
 /** The view: how far the eye is from the child, how steep it looks (0 = straight down, 90 = level with the ground), how wide it sees (degrees, upright). */
 export const VIEW = { distance: 270, nearest: 90, farthest: 320, pitch: 65, flattest: 87, angle: 48 };
+
+/**
+ * Dragons and the child's pin are far larger than life, to be found from up there. When the eye comes close to the child they are made
+ * smaller again, on a phone down to about half: they stand believably among trees and houses, cover less, and their pictures stay sharp. On
+ * the screen they still grow. distance: of the eye from the child. less: how strongly (in SIZES).
+ */
+export const lessNear = (distance, less) => Math.min(1, (distance / 230) ** less);
 
 /** Single houses and trees stand only near by. From here on, metres from the eye, they are lower and lower, and beyond the second number nothing is built: woods and towns are heights of the country there (country.js). */
 export const BUILT = { from: 610, to: 720 };

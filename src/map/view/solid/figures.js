@@ -135,7 +135,6 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                 one.mesh.frustumCulled = false;
                 one.mesh.material.uniforms.foot.value = DRAGON_FOOT;
                 one.tall = size.dragon * (YOUNG + (1 - YOUNG) * 2 * (look.dragon.growth ?? 0));
-                one.mesh.scale.setScalar(one.tall);
                 scene.add(one.mesh);
                 // the still gets its painting a moment after it was made
                 stillPainted(look.canvas).then(() => {
@@ -200,8 +199,8 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
         },
         /** The dragons in the scene: [{ x, y, seen: it is on the screen }]. Trees and houses may cover them: they hide there. */
         dragons: () => [...all].filter((one) => one.mesh),
-        /** Before each picture: the dragons breathe, walk and hop, and the buttons follow. pixels(distance) -> CSS px per metre. */
-        update(seconds, camera, above, width, height, pixels) {
+        /** Before each picture: the dragons breathe, walk and hop, and the buttons follow. pixels(distance) -> CSS px per metre. share: how much of their size they have now (lessNear in scale.js). */
+        update(seconds, camera, above, width, height, pixels, share) {
             const dt = Math.min(0.2, Math.max(0, seconds - last));
             last = seconds;
             const shaded = [], follow = still || Math.abs(seconds - followed) > FOLLOW_SECONDS;
@@ -213,6 +212,7 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                 const away = camera.position.distanceTo(spot);
                 if (one.mesh) {
                     one.mesh.position.copy(spot);
+                    one.mesh.scale.setScalar(one.tall * share);
                     const { bounce, seen: there } = one.mesh.material.uniforms, t = seconds + one.start;
                     const hop = one.near && !one.stroll?.goes ? Math.max(0, Math.sin((t / HOP_SECONDS) * Math.PI * 2)) : 0;
                     one.hop = 0.1 * hop;
@@ -223,11 +223,11 @@ export function createFigures(scene, { hits, world, relief, still, onChange }) {
                     // farther dragons first, so that nearer ones cover them softly
                     one.mesh.renderOrder = LAYER.figure + 1 - Math.min(0.999, away / 10000);
                 }
-                const box = Math.max(TAP_PX, (one.tall ?? size[one.kind]) * pixels(away) * (one.mesh ? 0.72 : 1));
+                const box = Math.max(TAP_PX, (one.tall ? one.tall * share : size[one.kind]) * pixels(away) * (one.mesh ? 0.72 : 1));
                 spot.project(camera);
                 const seen = spot.z < 1 && Math.abs(spot.x) < 1.3 && Math.abs(spot.y) < 1.4 && (one.mesh?.visible ?? true);
                 one.seen = spot.z < 1 && Math.abs(spot.x) < 0.95 && Math.abs(spot.y) < 0.98;
-                if (seen && one.mesh) shaded.push({ x: one.x, y: one.y, deck, size: one.tall, hop: one.hop });
+                if (seen && one.mesh) shaded.push({ x: one.x, y: one.y, deck, size: one.tall * share, hop: one.hop });
                 const unseen = one.element.classList.contains('map-hit');
                 if (unseen && !follow) continue;
                 write(one, 'display', seen ? '' : 'none');

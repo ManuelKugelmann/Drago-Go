@@ -43,7 +43,7 @@ import { createOpening } from './solid/opening.js';
 import { plantSheet } from './solid/pictures.js';
 import { PIECE_ZOOM } from '../three/land.js';
 import { createRelief, hitLand } from '../three/relief.js';
-import { BUILT, COMING_UP_M, VIEW } from '../three/scale.js';
+import { BUILT, COMING_UP_M, VIEW, lessNear, sizesOn } from '../three/scale.js';
 import { SEE_THROUGH } from '../three/sight.js';
 import { createSkins } from './solid/skins.js';
 import { LAYER, createWorld } from './solid/world.js';
@@ -327,8 +327,9 @@ export function createView(container, { at, metres, on }) {
             above = !above;
             if (above) on.above();
         }
-        marker.update(view.x, view.y, floor, deck, camera.position.distanceTo({ x: view.x, y: view.y, z: floor }), still ? null : seconds, Boolean(glide));
-        figures.update(seconds, camera, above, width, height, (away) => pixelsPerMetre(away, VIEW.angle, height));
+        const share = lessNear(view.distance, sizesOn(width, height).less);
+        marker.update(view.x, view.y, floor, deck, camera.position.distanceTo({ x: view.x, y: view.y, z: floor }), share, still ? null : seconds, Boolean(glide));
+        figures.update(seconds, camera, above, width, height, (away) => pixelsPerMetre(away, VIEW.angle, height), share);
         fliers?.update({ seconds, x: view.x, y: view.y, floor, daytime, weather, high: canvas.height });
         greet(now);
         renderer.render(scene, camera);
