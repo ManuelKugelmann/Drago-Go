@@ -4,6 +4,7 @@ import { artPath } from '../../art.js';
 import { calm } from '../../calm.js';
 import { DISCOVERIES } from '../../data/base.js';
 import { HOLLOW } from '../../data/hollow.js';
+import { LIGHTS } from '../../data/light.js';
 import { dragonImage, stillPainted } from '../../dragons/canvas.js';
 import { createLean } from '../../encounter/lean.js';
 import { detail, fidelity, PLAIN_FROM } from '../../fidelity.js';
@@ -42,7 +43,10 @@ export function createHollow({ host, optionsOf, onOpen }) {
 
     function flat() {
         const { unit, middle } = now, { x, y, zoom } = look, [width, height] = size(), [wide, high] = HOLLOW.unit.map((side) => side * unit * zoom);
-        node.style.background = `url("${artPath(`deep/${HOLLOW.picture}`)}") ${width / 2 + (middle[0] - x) * zoom - wide / 2}px ${height / 2 + (middle[1] - y) * zoom - high / 2}px / ${wide}px ${high}px no-repeat`;
+        // the light of the hour lies over the painting, behind its openings it is dark
+        const light = `rgb(${LIGHTS[time].place.slice(0, 3).map((part) => Math.round(part * 255)).join(' ')})`;
+        node.style.background = `linear-gradient(${light}, ${light}), url("${artPath(`deep/${HOLLOW.picture}`)}") ${width / 2 + (middle[0] - x) * zoom - wide / 2}px ${height / 2 + (middle[1] - y) * zoom - high / 2}px / ${wide}px ${high}px no-repeat, #3b3230`;
+        node.style.backgroundBlendMode = 'multiply, normal';
     }
     const opening = createHollowScene(canvas).then(async (made) => {
         if (gone || !made) { made?.leave(); if (!gone && now) flat(); canvas.hidden = true; return; }
@@ -176,7 +180,7 @@ export function createHollow({ host, optionsOf, onOpen }) {
             place();
             fill();
         },
-        hour(next) { time = next; scene?.hour(next); turn += 1; },
+        hour(next) { time = next; scene?.hour(next); if (canvas.hidden && look) flat(); turn += 1; },
         fly(to) { camera = to; host.classList.toggle('base-flying', Boolean(to)); if (to) loop.wake(); },
         camera: () => look,
         doorAt: (x, y, reach) => doorAt(now.doors, ...pointAt(look, [x, y], ...size()), reach),
