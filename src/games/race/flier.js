@@ -10,6 +10,7 @@ import { STRETCHED } from '../../dragons/painted/canvas.js';
 import { tallOf } from '../../dragons/painted/body.js';
 import { drawBack, lookOf, BACK_BOX } from './back.js';
 import { individual } from '../../dragons/painted/figure.js';
+import { roomAround } from '../../dragons/painted/room.js';
 
 const WIDE = BACK_BOX.right - BACK_BOX.left, TALL = BACK_BOX.bottom - BACK_BOX.top;
 const PAD = 6;
@@ -19,6 +20,7 @@ const BEATS = 8; // moments of one wing beat
 const PAINTED = { wide: 1.11 * STRETCHED.height, feet: STRETCHED.floor, up: 0.5 * STRETCHED.height };
 const LEVEL = 0.9;         // how far it is stretched out (dragons/painted/level.js)
 const INTO = 0.22;        // head first into a curve, the tail swings out: how far the picture is sheared at full lean
+const TRIAL = 128;        // px of the small picture that tells how much of its square a dragon fills
 const PITCH = 0.16;       // so much more of its back is seen in a climb, and less in a dive
 
 /** Has the paintings of this dragon fetched, before its flier is made. */
@@ -40,11 +42,23 @@ function orderPainted(flier, kind, span) {
     });
 }
 
+// The pictures of the wing beat without the empty room round them, that is half of it. -> { canvas, x, y: where one begins in its square, wide, high, cell: px }
+function trimmed(strip) {
+    const cell = strip.height, small = sheet(TRIAL, TRIAL), ctx = small.getContext('2d'), middle = TRIAL / 2;
+    for (let i = 0; i < BEATS; i++) ctx.drawImage(strip, i * cell, 0, cell, cell, 0, 0, TRIAL, TRIAL); // all moments on top of each other
+    const { left, right, up, down } = roomAround(ctx.getImageData(0, 0, TRIAL, TRIAL).data, TRIAL, TRIAL, [middle, middle]);
+    const before = (reach) => Math.max(0, Math.floor(((middle - reach - 1) * cell) / TRIAL)), after = (reach) => Math.min(cell, Math.ceil(((middle + reach + 1) * cell) / TRIAL));
+    const x = before(left), y = before(up), wide = after(right) - x, high = after(down) - y, canvas = sheet(wide * BEATS, high), into = canvas.getContext('2d');
+    for (let i = 0; i < BEATS; i++) into.drawImage(strip, i * cell + x, y, wide, high, i * wide, 0, wide, high);
+    strip.width = 0;
+    return { canvas, x, y, wide, high, cell };
+}
+
 /** Paints one more of the ordered pictures, for one of these fliers: call once per picture of the game, so the flight never waits. */
 export function paintOne(fliers) {
     const flier = fliers.find((each) => each.coming);
     if (!flier || flier.coming.next()) return;
-    flier.painted = flier.coming.canvas;
+    flier.painted = trimmed(flier.coming.canvas);
     flier.coming = null;
     flier.awaited = false;
     flier.stock.width = 0; // the drawn ones are given back
@@ -54,9 +68,9 @@ export function paintOne(fliers) {
 export const settled = (fliers) => fliers.every((flier) => !flier.awaited);
 
 function drawPainted(ctx, { painted, tall }, column, span, turn, climb) {
-    const cell = painted.width / BEATS, side = span / (PAINTED.wide * tall);
+    const { canvas, x, y, wide, high, cell } = painted, side = span / (PAINTED.wide * tall), part = side / cell;
     ctx.transform(1, 0, -INTO * turn, 1 + PITCH * climb, 0, 0);
-    ctx.drawImage(painted, column * cell, 0, cell, painted.height, -side / 2, -side * (PAINTED.feet - PAINTED.up * tall), side, side);
+    ctx.drawImage(canvas, column * wide, 0, wide, high, x * part - side / 2, y * part - side * (PAINTED.feet - PAINTED.up * tall), wide * part, high * part);
 }
 
 /** span: width from wing tip to wing tip in device px. turns: the directions it looks, e.g. [-1, 0, 1]. */
