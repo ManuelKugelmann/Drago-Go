@@ -80,7 +80,7 @@ src/start/              the start screen's look: the hill in real depth (paintin
 src/about.js            "Über das Spiel": what the game is, privacy, credits (data in src/data/credits.js)
 src/back.js             the phone's back button closes what lies on top, instead of leaving the game
 src/signpost.js         the way out of games and places: a wooden arrow that hangs beside the name; the light of the hour on all signs
-src/update.js           new versions: when the page loads itself anew, when a button offers it
+src/update.js           new versions: the page loads itself anew as soon as no screen lies on top of it and nobody is touching it, and comes back where the child was
 src/greeter.js          which dragon greets the child on the start screen and asks the first questions
 src/fit-words.js        words in a bubble of a fixed size: too long ones are written smaller
 src/page-turn.js        lists as pages that are turned, by a button or a wiping finger
@@ -92,7 +92,7 @@ src/events.js           tiny event bus between modules
 src/fidelity.js         how much this device can show, in four steps; map, scenes and every game find their own
 src/loop.js             a loop of pictures that sleeps while another screen covers it: every requestAnimationFrame costs the whole page, even if nothing is drawn
 src/device.js           screen and graphics chip in two lines, for an adult who passes on how smoothly the game runs
-src/data/               game content as data (categories, species, curriculum, words, levels, story, goals)
+src/data/               game content as data (categories, species, curriculum, words, levels, story, goals); sizes.js: how large every thing is beside a young dragon (1 metre), for all scenes
 src/map/                map, location, dragon spawning, painted look, camp, places, walking reward,
                         tags for storage (tag.js), Bavaria outline (bavaria.js)
 src/map/view/           what draws the map: solid.js + solid/ (three.js, one 3D scene; workers fetch, build and paint it); blank.js where nothing can be drawn
@@ -120,7 +120,7 @@ src/voice/              the child's voice while it reads aloud, as pace, pauses 
 src/adventure/          adventure places, story and finale; island/: the map where one is chosen, one painted island with a path (data in src/data/island.js, made by
                         scripts/build-island.py); view.js shows a level at a slant in real depth (deep/), or flat from above
                         (scene.js) where a device cannot do that
-src/quests/             three goals a day: lanterns over the evening hill, opened from the board in the home, small lights at the gate on the map
+src/quests/             three goals a day: lanterns over the evening hill, opened from the board in the home, small lights at the gate on the map; flame*.js: the fire of learning that grows with every day, freezes when one is missed and is freed by right answers
 public/manifest.json    PWA manifest (relative paths – release and dev share one origin)
 scripts/gen-icons.mjs   generates PWA icons (prebuild)
 tests/                  node --test
