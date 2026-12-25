@@ -108,6 +108,11 @@ vec3 bent(vec3 n, float h) {
     return normalize(abs(d) * n - sign(d) * (dFdx(h) * one + dFdy(h) * two));
 }`;
 
+/** What lies between a dragon and who sees it, where the place has nothing of its own: nothing. */
+export const CLEAR = { uniforms: {}, code: 'vec3 airOver(vec3 c) { return c; }' };
+/** A material of these with the air of the place in it. */
+export const inAir = (shader, air) => ({ ...shader, fragmentShader: `${air.code}\n${shader.fragmentShader}` });
+
 export const BODY = {
     vertexShader: vertex(false),
     fragmentShader: `
@@ -131,9 +136,9 @@ void main() {
         n = bent(n, h * k * .016);
         c = mix(c, c * c * (1.7 - .7 * c), clamp((.5 - h) * 2.2 * k, 0., .75)) * (1. + max(h - .55, 0.) * .22 * k);
     }
-    float lit = smoothstep(.34, .58, dot(n, sun) * .5 + .5), low = mix(.88, 1., smoothstep(0., .45, vP.y));
+    float lit = smoothstep(.34, .58, dot(n, sun) * .5 + .5), low = mix(.88, 1., smoothstep(0., .45, vAt.y)); // darker towards its feet
     c = mix(c, mouth.rgb, mouth.a) * (mix(cool, warm, lit) * low + lamp(n, lampAt[0], lampTone[0]) + lamp(n, lampAt[1], lampTone[1]));
-    gl_FragColor = vec4(mix(c, eye.rgb, eye.a), 1.) * there;
+    gl_FragColor = vec4(airOver(mix(c, eye.rgb, eye.a)), 1.) * there;
 }`,
 };
 
@@ -143,7 +148,7 @@ export const OUTLINE = {
     fragmentShader: `
 uniform sampler2D map;
 varying vec2 vUv;
-void main() { vec3 c = texture2D(map, vUv).rgb; gl_FragColor = vec4(mix(c * c * .42, vec3(.06, .06, .13), .5), 1.); }`,
+void main() { vec3 c = texture2D(map, vUv).rgb; gl_FragColor = vec4(airOver(mix(c * c * .42, vec3(.06, .06, .13), .5)), 1.); }`,
 };
 
 export const SHADOW = {

@@ -38,6 +38,7 @@ function board(ctx, x, y, w, h) {
 
 export function drawPile(ctx, view, planks, held, time, call) {
     const most = planks.some((plank) => plank.text.length >= 5) ? WORDY : LARGE; // one size for the whole pile
+    const over = []; // words wider than their plank even in the smallest writing: each on a tag of its own over the plank
     planks.forEach((plank, index) => {
         const { x, y, w, h } = tileOf(view, index);
         if (plank.at !== null || held === plank.id) { // its place in the grass
@@ -48,11 +49,15 @@ export function drawPile(ctx, view, planks, held, time, call) {
             return;
         }
         board(ctx, x, y, w, h);
-        ctx.font = `800 ${sizeOf(ctx, plank, w - 9, most)}px ${FONT}`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = INK;
-        ctx.fillText(plank.text, x + w / 2, y + h / 2);
+        const size = sizeOf(ctx, plank, w - 9, most);
+        ctx.font = `800 ${size}px ${FONT}`;
+        if (size === SMALL && ctx.measureText(plank.text).width > w - 5) over.push({ text: plank.text, x: x + w / 2, y: y + h / 2 + (index % 2 ? 0.22 : -0.22) * h });
+        else {
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = INK;
+            ctx.fillText(plank.text, x + w / 2, y + h / 2);
+        }
         if (!call) return;
         ctx.beginPath();
         ctx.roundRect(x - 3, y - 3, w + 6, h + 6, 10);
@@ -62,6 +67,7 @@ export function drawPile(ctx, view, planks, held, time, call) {
         ctx.stroke();
         ctx.globalAlpha = 1;
     });
+    for (const { text, x, y } of over) drawTag(ctx, text, x, y, SMALL); // a little higher and lower by turns, so neighbours do not cover each other
 }
 
 /** How many struts are left: a bundle of beams and a number. */

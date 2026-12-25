@@ -3,14 +3,17 @@
 import { MARGIN, paintFar, paintNear, paintShore } from './backdrop.js';
 import { START, WATER } from './crossing.js';
 import { chips, createEffects, drawEffects, drip, petals, splash } from './effects.js';
+import { drawDock } from './dock.js';
 import { drawFloats } from './floats.js';
 import { drawPile, drawStock } from './pile.js';
-import { drawJoint, drawPlank, drawShade, drawStrut, drawTag } from './timber.js';
+import { drawJoint, drawPlank, drawShade, drawStrut, drawTag, tagHalf, tagHigh } from './timber.js';
 import { GOLD, INK, TIMBER } from './themes.js';
 import { sharpnessOf } from '../zoom.js';
 import { cellX, toX, toY } from './view.js';
 import { drawWagon } from './wagon.js';
 import { REACH, laidPlanks, openings, slotFor, strutFault, strutsLeft } from './site.js';
+
+const TAG = 14; // px of the writing under a plank that lies
 
 const SHOWN = 0.13, SOFT = 0.011; // a joint gives by hundredths of a cell; the picture shows it larger, up to SHOWN cells more
 const CLOSER = 0.09; // how much nearer the camera comes during the drive; the far land comes a third of that
@@ -126,11 +129,20 @@ function bridge(ctx, scene, model, front) {
         return;
     }
     eachBar(scene, model, (kind, ax, ay, bx, by, bow, load) => { if (kind === 'strut') drawStrut(ctx, ax, ay, bx, by, thick, bow, load); });
+    const tags = [];
     eachBar(scene, model, (kind, ax, ay, bx, by, bow, load, id) => {
         if (kind !== 'plank') return;
         drawPlank(ctx, ax, ay, bx, by, deck, bow, load, model.site.planks[Number(id.slice(1))].cells);
-        drawTag(ctx, model.tags[id], (ax + bx) / 2, (ay + by) / 2 + deck + 11 + bow * 2, 14);
+        tags.push({ text: model.tags[id], x: (ax + bx) / 2, y: (ay + by) / 2 + deck + 11 + bow * 2 });
     });
+    // What stands on a plank hangs under it; a long word under a short plank hangs a row lower than its neighbour instead of covering it.
+    let edge = -Infinity, low = false;
+    for (const { text, x, y } of tags.sort((a, b) => a.x - b.x)) {
+        const half = tagHalf(ctx, text, TAG);
+        low = x - half < edge && !low;
+        drawTag(ctx, text, x, y + (low ? tagHigh(TAG) + 2 : 0), TAG);
+        edge = x + half + 2;
+    }
 }
 
 function knots(ctx, scene, model) {
@@ -259,7 +271,7 @@ function lay(ctx, scene, layer) {
     ctx.drawImage(layer, -MARGIN, 0, view.width + 2 * MARGIN, view.height);
 }
 
-/** model: { site, joints, run, drag, picked, tint, tags, gap, count, call, mark, hint, guide, cart } – what the screen knows. shift: px the picture is moved aside. */
+/** model: { site, joints, run, drag, picked, tint, tags, gap, count, call, mark, hint, guide, dock, aboard, sack } – what the screen knows. shift: px the picture is moved aside. */
 export function drawScene(ctx, scene, model, dt, shift = 0) {
     refresh(scene, ctx);
     if (!isPainted(scene)) return ctx.clearRect(0, 0, 1, 1);
@@ -284,7 +296,7 @@ export function drawScene(ctx, scene, model, dt, shift = 0) {
     if (!run) gauge(ctx, scene, model);
     const cheering = wagon.phase === 'cheer', hop = cheering ? Math.abs(Math.sin(wagon.since * 7)) * 15 : 0;
     const riding = wagon.phase === 'roll' && run.vx > 0;
-    const shown = { x: toX(view, wagon.x), y: toY(view, wagon.y) + (riding ? 0.8 * Math.sin(scene.time * 22) : 0), tilt: wagon.tilt, turn: (wagon.x * view.cell) / (view.cell * 0.42), cell: view.cell, cart: scene.level.cart, strip: scene.strip, seconds: scene.time * (riding || cheering ? 1.6 : 1), hop };
+    const shown = { x: toX(view, wagon.x), y: toY(view, wagon.y) + (riding ? 0.8 * Math.sin(scene.time * 22) : 0), tilt: wagon.tilt, turn: (wagon.x * view.cell) / (view.cell * 0.42), cell: view.cell, load: model.aboard, sack: model.sack, strip: scene.strip, seconds: scene.time * (riding || cheering ? 1.6 : 1), hop };
     bridge(ctx, scene, model, true);
     knots(ctx, scene, model);
     drawWagon(ctx, shown);
@@ -296,7 +308,8 @@ export function drawScene(ctx, scene, model, dt, shift = 0) {
     ctx.setTransform(ratio, 0, 0, ratio, shift * ratio, close * (view.height - view.panel.top - 6) * ratio);
     lay(ctx, scene, layers.shore);
     if (close < 0.97) {
-        drawPile(ctx, view, model.site.planks, model.drag?.kind === 'plank' && model.drag.moved ? model.drag.id : -1, scene.time, model.call === 'pile');
+        if (model.dock) drawDock(ctx, view, model.dock.loaded, model.dock.label, scene.time, model.call === 'dock');
+        else drawPile(ctx, view, model.site.planks, model.drag?.kind === 'plank' && model.drag.moved ? model.drag.id : -1, scene.time, model.call === 'pile');
         drawStock(ctx, view, strutsLeft(model.site));
     }
     ctx.setTransform(ratio, 0, 0, ratio, shift * ratio, 0);

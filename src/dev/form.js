@@ -123,7 +123,7 @@ export function openForm() {
         }
         empty();
         if (wanted) {
-            dragons = wanted === ALL ? shared.map(createForm) : Array.from({ length: now.many }, () => createForm(shared[0]));
+            dragons = wanted === ALL ? shared.map((one) => createForm(one)) : Array.from({ length: now.many }, () => createForm(shared[0]));
             for (const dragon of dragons) scene.add(dragon.group);
         } else painted = mountDragon(today, TODAY, { growth: 0.5, ground: true });
         apply();

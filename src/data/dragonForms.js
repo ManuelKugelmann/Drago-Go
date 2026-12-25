@@ -7,3 +7,6 @@ export const DRAGON_FORMS = [
     { file: 'heavy', name: 'schwer' },
     { file: 'runner', name: 'Läufer' },
 ];
+
+// The painted kinds that stand in the scenes as a form of their own: species -> name of its files. A kind comes in as soon as its form is as good as its painting.
+export const KIND_FORMS = {};
