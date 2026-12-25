@@ -5,16 +5,20 @@
 //   a line at the source – the sparks get through and tickle the sleeping grey; enough of them wake it, the round is won;
 //   a line at the sun – fluff lands on the sun. It gets tired and the river thinner, never by more than TIRED.most,
 //   and it wakes again when the fluff is pushed away for a moment, or at once with a right gate.
-// A gate has to be filled; every spark in it is missing in the lanes meanwhile. The right gate gives back three times
-// what went in – the river swells for a moment: fanned out over all lanes when one of them needs help, as a strong
-// narrow beam the child leads otherwise (GATE_GIFTS) – and lets the river itself grow for the rest of the round; a
-// wrong one lets the sparks trickle on.
+// The gates are sluices: two to five of them stand in one row across the river and block it. Nothing gets past them
+// while they stand, and the grey only holds until the child leads the river. The river fills the sluice it is led into –
+// every spark in it is missing in the lanes meanwhile –, and one that it leaves runs empty again. The sluice that is
+// full first is the answer. The right one gives back three times what went
+// in – the river swells for a moment: fanned out over all lanes when one of them needs help, as a strong narrow beam
+// the child leads otherwise (GATE_GIFTS) – and lets the river itself grow for the rest of the round; a wrong one lets
+// the sparks trickle on.
 // The dragon has a power of its own (EMBER_POWERS): right gates make it ready, the child sets it off when it likes.
 // A round in which it is never used runs exactly as one without it.
 // Without right gates the river holds one lane and never gets through: nothing is ever lost for good, there is no
 // clock to fear, and no way to wake the grey without the gates. While the child reads, the grey only holds.
-import { EMBER, FLUFF, CLOUD, PACKETS, LANES, blow, createFlow, laneLine, laneOf, laneX, lift, moveFlow, rain, redirect, send } from './flow.js';
-import { GATES, levelFor, newGates } from './rules.js';
+import { EMBER, FLUFF, CLOUD, PACKETS, LANES, blow, createFlow, halt, laneLine, laneOf, laneX, lift, moveFlow, rain, redirect, send } from './flow.js';
+import { levelFor, newGates } from './rules.js';
+import { MOST, howMany } from '../how-many.js';
 import { EMBER_POWERS, GATE_GIFTS, POWER_NEEDS, SPREAD_WHEN, STREAK_BONUS, STREAK_MOST } from '../../data/ember.js';
 import { integer } from '../../tasks/chance.js';
 import { createFresh } from '../fresh.js';
@@ -22,6 +26,10 @@ import { createFresh } from '../fresh.js';
 export const STEP = 1 / 60;
 export const ASKED = 9; // sets of gates a round has
 const FILLING = 2; // seconds of the whole river that a gate takes in; a grown river finds larger gates
+const EMPTIES = 1.5; // seconds in which a full gate runs empty once the river has left it
+export const GATE_WAIT = 0.6; // seconds new gates take nothing: the finger that was leading the river does not answer
+const ARM = 0.05; // so far (valley widths) the river has to be led from where it pointed when the gates came, to count as led
+const BLOCKED = MOST; // the "gate" of a spark that only stops at the row
 export const START_LINE = 0.3;
 const PATIENCE = 90; // seconds one set of gates stands before its answer is shown and the next one comes
 const WAITED = 2 * PATIENCE; // seconds without a touch, two whole sets of gates, after which the child is not there
@@ -44,22 +52,23 @@ const PAUSE = { start: 3.2, right: 5.5, wrong: 6 }; // seconds until the next ga
 export const POWER_WAIT = 0.6; // seconds the power takes no tap after it became ready: a finger on its way to the lane does not set it off
 const TURN = 1.7; // how fast the river follows the finger (valley widths a second)
 
-/** Where the gates hang: one in each lane, far up the river, the middle one higher so they have room side by side. */
-export const GATE_PLACES = [{ x: laneX(0), y: 0.3 }, { x: laneX(1), y: 0.58 }, { x: laneX(2), y: 0.3 }];
+/** Where the row of gates stands: its height in the valley, and from where to where it reaches across it. */
+export const ROW = { y: 0.34, left: 0.02, right: 0.98 };
 
 /**
- * places: where the gates hang on this screen (layout.js moves them a little on a low one).
+ * row: where the gates stand on this screen (layout.js moves them a little on a low one). most: how many gates have room side by side.
  * power: the kind of the dragon (a key of EMBER_POWERS); without it there is no power in this round.
  */
-export function createRound({ subject, grade, random, closed, fresh = createFresh(), hold = false, places = GATE_PLACES, power }) {
+export function createRound({ subject, grade, random, closed, fresh = createFresh(), hold = false, row = ROW, most = MOST, power }) {
     const round = {
-        subject, grade, random, closed, fresh, level: levelFor(grade), places: places.map((place) => ({ ...place })),
+        subject, grade, random, closed, fresh, level: levelFor(grade), row: { ...row },
+        counts: howMany(random, ASKED, most), // how many gates each set of the round has
         flow: createFlow(START_LINE), t: 0, rest: 0, untouched: 0,
         woken: 0, wokenSaid: 0, // sparks that got through to the source; thirds of the way that were told
         tired: 0, calm: 0, sleepy: false, // how tired the sun is (0 .. TIRED.most), seconds since fluff landed, whether it was told
-        aim: 0.5, wish: 0.5, feeding: -1, // where the river goes and where the child wants it; the gate it flows into
+        aim: 0.5, wish: 0.5, feeding: -1, // where the river goes and where the child wants it; the gate it fills just now
         right: 0, wrong: 0, skipped: 0, streak: 0, asked: 0,
-        gates: null, // { question, texts, right, solution, takes, charge, stands } while a set stands
+        gates: null, // { question, texts, right, solution, takes, charge, stands, armed, from } while a set stands
         shown: null, // { texts, right, picked } of the last set, until the next one comes
         next: hold ? Infinity : PAUSE.start, // seconds until the next gates; held until the child has moved the river once
         gift: null, // what a gate has given and the river carries on top just now
@@ -77,7 +86,7 @@ export function createRound({ subject, grade, random, closed, fresh = createFres
     round.rules = {
         gain: GAIN, caught: CLOUD_CAUGHT,
         onGate(gate, amount) {
-            if (!round.gates) return;
+            if (!round.gates || gate !== round.feeding) return; // what only stopped at the row, or arrives where the river has left
             round.gates.charge[gate] += amount;
             if (round.gates.charge[gate] >= round.gates.takes) round.full = gate;
         },
@@ -89,19 +98,26 @@ const note = (round, type, extra) => round.notes.push({ type, ...extra });
 
 // ---- what the child does ----
 
-/** Sends the river to the line at x (0..1). */
-export function steer(round, x) {
+/**
+ * Sends the river to x (0..1): up its lane, or into the gate that stands there. fresh: a finger that just came down, or a
+ * key. Gates take the river once it was led on purpose: by such a touch, or away from where it pointed when they came.
+ */
+export function steer(round, x, fresh = false) {
     round.untouched = 0;
-    round.feeding = -1;
     round.wish = Math.min(0.96, Math.max(0.04, x));
     if (round.next === Infinity) round.next = PAUSE.start;
+    const { gates } = round;
+    if (gates && !gates.armed && gates.stands > GATE_WAIT && (fresh || Math.abs(round.wish - gates.from) > ARM)) gates.armed = true;
 }
 
-/** Bends the river into a gate. */
-export function feed(round, gate) {
-    if (!round.gates || !(gate in round.gates.texts)) return;
-    round.untouched = 0;
-    round.feeding = gate;
+/** The gate that stands at x, and where the middle of a gate is. Only while gates stand. */
+export function sluiceOf(round, x) {
+    const { left, right } = round.row, many = round.gates.texts.length;
+    return Math.min(many - 1, Math.max(0, Math.floor(((x - left) / (right - left)) * many)));
+}
+export function sluiceX(round, gate) {
+    const { left, right } = round.row;
+    return left + ((gate + 0.5) / round.gates.texts.length) * (right - left);
 }
 
 /**
@@ -168,13 +184,16 @@ function runPower(round, dt) {
 // ---- the course of a round ----
 
 function openGates(round) {
-    const { question, gates, right, solution } = newGates(round);
+    const { subject, grade, random, fresh, closed, flow } = round;
+    const { question, gates, right, solution } = newGates({ subject, grade, random, fresh, closed, many: round.counts[round.asked] });
     round.asked += 1;
     round.shown = null;
     round.gates = {
-        question, texts: gates, right, solution, stands: 0,
-        takes: riverFlow(round) * FILLING, charge: new Float32Array(GATES), // sparks a gate takes, and has taken
+        question, texts: gates, right, solution, stands: 0, armed: false, from: round.wish,
+        takes: riverFlow(round) * FILLING, charge: new Float32Array(MOST), // sparks a gate takes, and has taken
     };
+    // the row blocks the river: what has not passed it yet stops there
+    for (let i = 0; i < flow.top; i++) if (flow.kind[i] === EMBER && flow.y[i] < round.row.y) halt(flow, i, round.row.y, BLOCKED);
     round.cloud.in = Math.max(round.cloud.in, CLOUD_CALM);
     note(round, 'gates');
 }
@@ -225,8 +244,8 @@ function end(round, won, ending) {
 /** How many sparks a second the river carries: more with every right gate, fewer while the sun is tired. */
 export const riverFlow = (round) => RIVER.flow * (1 + RIVER.grows * round.right) * (1 - round.tired);
 
-/** Whether the grey only holds: while the child reads and thinks, and before the very first touch. Thinking takes nothing away. */
-export const holding = (round) => round.next === Infinity || Boolean(round.gates && round.feeding < 0);
+/** Whether the grey only holds: while gates stand and the river was not led into one yet, and before the very first touch. Thinking takes nothing away. */
+export const holding = (round) => round.next === Infinity || Boolean(round.gates && !round.gates.armed);
 
 /** How much fluff a second comes down one lane: the nearer its line is to the source, the more. */
 export const greyFlow = (round, lane) => GREY.low + (GREY.high - GREY.low) * laneLine(round.flow, lane);
@@ -293,10 +312,11 @@ function to(x, y, gate = -1, turnY = packet.y) {
 function flowRiver(round, dt) {
     round.ember += RIVER.packets * dt;
     for (; round.ember >= 1; round.ember -= 1) {
-        const spread = RIVER.spread * (1 + 0.08 * round.right), place = round.places[round.feeding];
+        const spread = RIVER.spread * (1 + 0.08 * round.right), place = round.gates ? round.row : null, gate = round.feeding;
         from(0.5 + sway(round) * 0.012, 0);
         const strong = place ? 1 : EMBER_POWERS[round.power.now]?.times ?? 1; // fire and water: more in the lanes
-        if (place) to(place.x + sway(round) * 0.05, place.y, round.feeding); // through the grey too: a gate is always in reach
+        // through the grey too: the row is always in reach. Into the gate the river is led to, or only up to the row
+        if (place) to(gate >= 0 ? intoGate(round, gate, round.aim + sway(round) * spread) : round.aim + sway(round) * spread * 1.4, place.y, gate >= 0 ? gate : BLOCKED);
         else if (round.power.now === 'water') to(laneX(round.power.sent++ % LANES) + sway(round) * spread * 1.4, BEND); // up every lane in turn
         else if (round.gift?.id === 'spread') to(0.5 + sway(round) * round.gift.width, BEND); // fanned out, the river goes with its gift
         else to(round.aim + sway(round) * spread * 1.4, BEND);
@@ -312,6 +332,12 @@ function flowRiver(round, dt) {
     }
     gift.left -= dt;
     if (gift.left <= 0) round.gift = null;
+}
+
+// Where a spark aimed at x arrives in a gate: inside its opening.
+function intoGate(round, gate, x) {
+    const half = (round.row.right - round.row.left) / round.gates.texts.length / 2, middle = sluiceX(round, gate), room = half * 0.7;
+    return Math.min(middle + room, Math.max(middle - room, x));
 }
 
 /** Fluff comes down its lane (the picture lets it drift out of the source). */
@@ -330,8 +356,9 @@ function flowGrey(round, dt) {
     for (; round.fluff >= 1; round.fluff -= 1) {
         const lane = round.fluffs++ % LANES, place = random(), speed = GREY.speed * (0.85 + random() * 0.3);
         if (back === LANES || back === lane) continue;
-        // while the grey only holds, it sends against the river what the river brings, and empty fluff everywhere else
-        if (held && lane === 0) fall(round, FLUFF, Math.min(0.98, Math.max(0.02, round.aim + (place - 0.5) * 0.08)), riverFlow(round) / each, speed);
+        // while the grey only holds, it sends against the river what the river brings, and empty fluff everywhere else;
+        // a river that stops at the gates brings nothing
+        if (held && lane === 0 && !round.gates) fall(round, FLUFF, Math.min(0.98, Math.max(0.02, round.aim + (place - 0.5) * 0.08)), riverFlow(round) / each, speed);
         else fall(round, FLUFF, (lane + 0.06 + place * 0.88) / LANES, held ? 0 : greyFlow(round, lane) / each, speed);
     }
     // a thick cloud every now and then, down one of the lanes; none while the child is reading
@@ -351,11 +378,21 @@ function flowGrey(round, dt) {
     fall(round, CLOUD, cloud.x + sway(round) * 0.06, round.level.clouds.size / CLOUD_PACKETS, CLOUD_SPEED);
 }
 
+// Which gate the river fills in this step; the others run empty again.
+function fillGates(round, dt) {
+    const { gates } = round;
+    round.feeding = gates?.armed ? sluiceOf(round, round.aim) : -1;
+    if (!gates) return;
+    const out = (gates.takes / EMPTIES) * dt;
+    for (let gate = 0; gate < gates.texts.length; gate++) if (gate !== round.feeding && gates.charge[gate] > 0) gates.charge[gate] = Math.max(0, gates.charge[gate] - out);
+}
+
 function step(round, dt) {
     round.t += dt;
     round.untouched += dt;
     const turn = TURN * dt;
     round.aim += Math.min(turn, Math.max(-turn, round.wish - round.aim));
+    fillGates(round, dt);
     runPower(round, dt);
     flowRiver(round, dt);
     flowGrey(round, dt);
