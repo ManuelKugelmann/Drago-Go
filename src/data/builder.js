@@ -59,7 +59,9 @@ export const BUILDER_TEXT = {
     joined: 'Der Balken sitzt!',
     taken: 'Weg ist er. Du kannst ihn neu setzen.',
     again: 'Da ist deine Brücke wieder. Bau weiter!',
-    long: (sum, by) => `${sum}. Das ist ${by} zu lang!`,
+    long: (sum, gap) => `${sum}. Das ist mehr als ${gap}!`,
+    site: (gap, planks) => 'Baustelle. Lücke: ' + gap + '. Bretter: ' + planks.join('; '), // what the picture shows, for who cannot see it
+    stuck: 'Nun passt kein Brett mehr in den Rest. Tippe eins wieder weg!',
     noRoom: 'Kein Platz dafür. Tippe auf ein Brett, dann kommt es weg.',
     open: 'Hui, da ist noch ein Loch! Welches Brett passt hinein?',
     fault: {
@@ -79,6 +81,7 @@ export const BUILDER_TEXT = {
     },
     hint: 'Tipp: Probier mal die gestrichelte Linie!',
     crossed: ['Juhu, sie hält! Das hat Spaß gemacht!', 'Drüben! Du baust ja super!', 'Hui, war das schön wackelig!'],
+    held: (right, asked, needed) => `Die Brücken halten! ${right} von ${asked} Aufgaben hast du gleich richtig gerechnet. Schaffst du ${needed}?`,
     won: (name, count) => `${count === 2 ? 'Beide' : `Alle ${count}`} Brücken halten! ${name} will am liebsten gleich noch mal rüber.`,
     pause: (name) => `Haha, war das nass! ${name} schüttelt sich trocken. Deine Brücke wartet. Nochmal?`,
 };

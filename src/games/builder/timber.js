@@ -88,12 +88,18 @@ export function drawPlank(ctx, ax, ay, bx, by, thick, sag, load, boards) {
     ctx.fill();
 }
 
+/** Half the width of a tag with this writing, px. Leaves the tag's font set. */
+export function tagHalf(ctx, text, size) {
+    ctx.font = `800 ${size}px ${FONT}`;
+    return ctx.measureText(text).width / 2 + 9;
+}
+export const tagHigh = (size) => size * 1.56;
+
 /** A small plank with a number on it: the painted board of the kit, or plain wood without it. */
 export function drawTag(ctx, text, x, y, size = 15) {
-    ctx.font = `800 ${size}px ${FONT}`;
+    const half = tagHalf(ctx, text, size), high = tagHigh(size), painted = picture('kit/board');
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const half = ctx.measureText(text).width / 2 + 9, high = size * 1.56, painted = picture('kit/board');
     if (painted) boardOver(ctx, painted, 60, Math.min(9, high / 2 - 1), [x - half, y - high / 2, half * 2, high]);
     else {
         ctx.fillStyle = TIMBER.light;

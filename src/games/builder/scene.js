@@ -5,12 +5,14 @@ import { START, WATER } from './crossing.js';
 import { chips, createEffects, drawEffects, drip, petals, splash } from './effects.js';
 import { drawFloats } from './floats.js';
 import { drawPile, drawStock } from './pile.js';
-import { drawJoint, drawPlank, drawShade, drawStrut, drawTag } from './timber.js';
+import { drawJoint, drawPlank, drawShade, drawStrut, drawTag, tagHalf, tagHigh } from './timber.js';
 import { GOLD, INK, TIMBER } from './themes.js';
 import { sharpnessOf } from '../zoom.js';
 import { cellX, toX, toY } from './view.js';
 import { drawWagon } from './wagon.js';
 import { REACH, laidPlanks, openings, slotFor, strutFault, strutsLeft } from './site.js';
+
+const TAG = 14; // px of the writing under a plank that lies
 
 const SHOWN = 0.13, SOFT = 0.011; // a joint gives by hundredths of a cell; the picture shows it larger, up to SHOWN cells more
 const CLOSER = 0.09; // how much nearer the camera comes during the drive; the far land comes a third of that
@@ -126,11 +128,20 @@ function bridge(ctx, scene, model, front) {
         return;
     }
     eachBar(scene, model, (kind, ax, ay, bx, by, bow, load) => { if (kind === 'strut') drawStrut(ctx, ax, ay, bx, by, thick, bow, load); });
+    const tags = [];
     eachBar(scene, model, (kind, ax, ay, bx, by, bow, load, id) => {
         if (kind !== 'plank') return;
         drawPlank(ctx, ax, ay, bx, by, deck, bow, load, model.site.planks[Number(id.slice(1))].cells);
-        drawTag(ctx, model.tags[id], (ax + bx) / 2, (ay + by) / 2 + deck + 11 + bow * 2, 14);
+        tags.push({ text: model.tags[id], x: (ax + bx) / 2, y: (ay + by) / 2 + deck + 11 + bow * 2 });
     });
+    // What stands on a plank hangs under it; a long word under a short plank hangs a row lower than its neighbour instead of covering it.
+    let edge = -Infinity, low = false;
+    for (const { text, x, y } of tags.sort((a, b) => a.x - b.x)) {
+        const half = tagHalf(ctx, text, TAG);
+        low = x - half < edge && !low;
+        drawTag(ctx, text, x, y + (low ? tagHigh(TAG) + 2 : 0), TAG);
+        edge = x + half + 2;
+    }
 }
 
 function knots(ctx, scene, model) {
