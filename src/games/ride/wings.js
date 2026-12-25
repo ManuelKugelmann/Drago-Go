@@ -2,7 +2,7 @@
 // it comes back while the dragon slides on its belly, faster downhill, and a right number gives some. Without strength the
 // dragon neither beats nor glides, it sinks gently. Jumping off the ground is done with the legs and is always free. Pure.
 export const WINGS = {
-    beat: 0.2, lift: 200, most: 360, high: 300, // a beat: what it costs, px/s it lifts, the fastest rise, px over the ground where the air gets too thin
+    beat: 0.2, lift: 200, most: 360, high: 120, // a beat: what it costs, px/s it lifts, the fastest rise, px over the ground above which it lifts no more: the ground stays in the picture
     glide: 0.25, sink: 45, ease: 3.5, speed: 210, nose: 0.15, after: 0.1, rising: -60, // a glide: what a second costs, how it sinks and flies
     rest: 0.14, downhill: 0.55, right: 0.12, // on the belly: strength a second, more by the slope; and what a right number gives
     tired: 230, // px/s: the fastest a dragon without strength sinks
