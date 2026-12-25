@@ -22,6 +22,7 @@ const tuft = (side, art = 'encounter/grass', height = 0.8) => ({ art, side, z: 2
 const seam = (side, art, z, height) => ({ art, seam: side, z, height });
 // It stands nearer to the child than the dragon's toes and covers them a little: the dragon is in the place, not in front of it.
 const byFeet = (x, art = 'encounter/grass', height = 0.3) => ({ art, x, z: 0.22, height });
+// footing: the ground carries nothing; what the dragon wishes for stands on flat stones of its own (scene3d/props.js), like the first of `stones`.
 // To stand on: the painting of a flat stone, laid down as a real one (scene3d/slab.js). x, z: the middle of its upper side; wide: at its front
 // edge; top: so much of the painting's height, from above, shows the upper side.
 const stone = (x, z) => ({ art: 'encounter/stone-flat', x, z, wide: 1.7, top: 0.7 });
@@ -60,6 +61,7 @@ export const PLACES = {
         wide: true,
         hides: [{ art: 'encounter/reeds', x: -1.2, z: -2.2, height: 2.1 }, { art: 'encounter/rock', x: 1.25, z: -2.8, height: 1.75 }],
         stones: [stone(0, 0), stone(STAGE.far[0], STAGE.far[2])],
+        footing: true,
         cards: [tuft(-1, 'encounter/reeds', 1.2), tuft(1, 'encounter/reeds', 1), { art: 'encounter/reeds', x: -1, z: 1.55, height: 0.62 }], // reeds in the water before the stone's left end
         flat: [seam(-1, 'encounter/reeds', 0.8, 1.5), seam(-1, 'encounter/reeds', 2.8, 1.1), { art: 'sprites/tree-poplar', x: -3.2, z: -7, height: 6 }],
     },

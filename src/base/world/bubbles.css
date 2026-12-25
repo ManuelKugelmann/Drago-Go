@@ -64,10 +64,10 @@
 .world-wish:nth-child(2) svg { animation-delay: -1.1s; }
 .world-wish:nth-child(3) svg { animation-delay: -2.2s; }
 .world-wish:active svg { scale: 0.94; }
-/* its word on a small plank, as everywhere: it reads on snow, on grass and in a dark cave. It leans against the foot of the thing. */
+/* its word on a small plank, as everywhere: it reads on snow, on grass and in a dark cave. It stands before the thing on two short pegs, so the foot of the thing is seen. */
 .world-wish > span:not(.kit-mark) {
     position: relative;
-    margin-top: -5px;
+    margin-top: -1px;
     padding: 0.1em 0.3em 0.16em 0.52em;
     border: 1px solid transparent;
     border-image: var(--frame-label);
@@ -78,6 +78,19 @@
     text-shadow: var(--worn);
     text-wrap: balance;
     filter: brightness(calc(0.2 + 0.8 * var(--light, 1))) drop-shadow(0 2px 2px rgb(20 14 20 / 0.4)); /* in the light of the hour: lightSigns in signpost.js */
+}
+/* the pegs, and the plank's shadow on the ground round them */
+.world-wish > span:not(.kit-mark)::after {
+    content: '';
+    position: absolute;
+    left: 2%;
+    right: 2%;
+    top: calc(100% - 1px);
+    height: 11px;
+    background:
+        linear-gradient(90deg, #5d3b20 30%, #8f6237 30% 70%, #6b4526 70%) 16% 0 / 6px 7px no-repeat,
+        linear-gradient(90deg, #5d3b20 30%, #8f6237 30% 70%, #6b4526 70%) 84% 0 / 6px 7px no-repeat,
+        radial-gradient(closest-side, rgb(20 24 30 / 0.6), transparent) 0 100% / 100% 9px no-repeat;
 }
 /* the thing itself stands in the scene (scene3d/props.js): here only its place and its word */
 .world-wish.in-scene svg { animation: none; }
