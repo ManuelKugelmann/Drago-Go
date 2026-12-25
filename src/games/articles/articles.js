@@ -51,7 +51,7 @@ export function start(stage, { friend, grade, random, say, nod, finish }) {
         const home = [...bins.children].find((each) => each.textContent === item.right);
         home.classList.add('right');
         // right: the bin hops and sends a star to the row; wrong: it shakes its head and the right one shows itself
-        if (correct) { cheer(button); fly(button, way.node.children[current]); nod(); } else { again(button); hop(home, { delay: 250 }); }
+        if (correct) { cheer(button); fly(button, way.lamp(current)); nod(); } else { again(button); hop(home, { delay: 250 }); }
         showFitted(word, item.solved);
         word.classList.add('solved');
         say(correct ? `Richtig!${item.why ? ` ${item.why}` : ''}` : item.why ?? 'Schau, so ist es richtig.');

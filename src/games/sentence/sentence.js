@@ -101,7 +101,7 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
         whole.textContent = byChild ? written([...sentence.fixed, ...laid.slice(sentence.fixed.length).map((button) => button.textContent)], sentence.end) : sentence.solved;
         line.replaceChildren(whole);
         bank.replaceChildren();
-        if (byChild) { cheer(line); fly(line, way.node.children[current]); glad(); }
+        if (byChild) { cheer(line); fly(line, way.lamp(current)); glad(); }
         say(byChild ? 'Richtig gebaut!' : `So heißt der Satz. ${sentence.hint}`);
         pause(board, byChild ? READ : READ_MISSED + READ_A_TILE * sentence.places, next);
     }

@@ -79,7 +79,7 @@ export function start(stage, { friend, random, say, nod, grade, finish, teach })
         if (correct) right += 1;
         else if (item.mode === 'set') clock.turnTo(item.time % 720);
         way.set(current, correct ? 'lit' : 'low');
-        if (correct) { cheer(touched); fly(item.mode === 'set' ? face : touched, way.node.children[current]); nod(); } else again(touched); // after the lamp is lit: the star hides it until it lands
+        if (correct) { cheer(touched); fly(item.mode === 'set' ? face : touched, way.lamp(current)); nod(); } else again(touched); // after the lamp is lit: the star hides it until it lands
         $('.clock-ask').textContent = item.answer;
         fitWords($('.clock-ask'));
         why.textContent = correct ? '' : miss;
