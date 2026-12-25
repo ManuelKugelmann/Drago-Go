@@ -18,7 +18,7 @@ export function start(stage, { friend, grade, random, say, glad, nod, watch, fin
 
     const root = document.createElement('div');
     root.className = 'lovers';
-    root.innerHTML = '<p class="lovers-heart"><span></span></p><p class="lovers-misses" aria-live="polite"></p><div class="lovers-stones"></div>';
+    root.innerHTML = '<p class="lovers-heart"><span></span></p><p class="lovers-misses sheet" aria-live="polite"></p><div class="lovers-stones"></div>';
     const heart = root.querySelector('.lovers-heart span'), stones = root.querySelector('.lovers-stones'), misses = root.querySelector('.lovers-misses');
     const board = () => game.boards[game.current];
     const stone = (index) => stones.children[index];
