@@ -17,6 +17,7 @@ import { element } from '../dom.js';
 import { hourColour } from '../ambience.js';
 import { thingSvg } from '../things.js';
 import { createHollowScene } from './scene.js';
+import { signBox, signSize, writingWide } from './signs.js';
 import { doorAt, firstLook, hollowOn } from './window.js';
 
 const SEEN = 3; // so many dragons are seen before an opening
@@ -54,6 +55,8 @@ export function createHollow({ host, optionsOf, onOpen, onMoved }) {
         scene = made;
         scene.hour(time);
         try { if (now) await scene.seen(now); } catch (error) { console.warn(error); scene.leave(); scene = null; canvas.hidden = true; flat(); return; }
+        node.classList.add('hollow-in-space'); // its signs hang in the painting now; those of the page are only what a finger finds
+        if (now && doors.size) place();
         const furnished = fill();
         loop.start();
         await furnished;
@@ -124,15 +127,19 @@ export function createHollow({ host, optionsOf, onOpen, onMoved }) {
         turn += 1;
         if (!now) return undefined;
         const furnished = scene?.doors([...doors.values()].map(({ room, left, light }) => ({ id: room.id, view: room.view, marks: room.marks ?? [], state: room.state, left, light }))).catch((error) => console.warn(error));
+        scene?.signs([...doors.values()].filter((door) => door.name).map(({ room, name, cost, size, button }) => ({ id: room.id, text: name, cost, size, ready: button.classList.contains('base-ready') }))).catch((error) => console.warn(error));
         bringIn();
         paint(turn).catch((error) => console.warn(error));
         return furnished;
     }
     function place() {
-        for (const [id, { button, need, sign }] of doors) {
-            const box = now.doors[id];
+        for (const [id, { button, need, sign, name, size }] of doors) {
+            const box = now.doors[id], [wide, high] = HOLLOW.unit.map((side) => side * now.unit);
             need.style.top = `${Math.max(box.height * NEEDS.at, NEEDS.under - (box.y - now.top))}px`;
-            sign.style.top = `${Math.max(box.height - 4, box.foot.y - box.y + 4)}px`; // on the edge of the ledge, under the feet of whoever stands there
+            if (scene && name) {
+                const [left, top, right, bottom] = signBox(id, size, now.letters);
+                sign.style.cssText = `left:${now.middle[0] + (left - 0.5) * wide - box.x}px;top:${now.middle[1] + (top - 0.5) * high - box.y}px;width:${(right - left) * wide}px;height:${(bottom - top) * high}px`;
+            } else sign.style.cssText = `top:${Math.max(box.height - 4, box.foot.y - box.y + 4)}px`; // on the edge of the ledge, under the feet of whoever stands there
             button.style.cssText = `left:${box.x}px;top:${box.y}px;width:${box.width}px;height:${box.height}px`;
         }
         for (const one of stands.values()) {
@@ -157,8 +164,8 @@ export function createHollow({ host, optionsOf, onOpen, onMoved }) {
         show({ rooms, facts }) {
             const here = new Set();
             for (const room of rooms) {
-                const door = doors.get(room.id) ?? build(room), left = room.state === 'work' ? facts.left(room.id) : room.state === 'rock' ? 1 : 0, name = facts.nameOf(room), look = `${room.state}/${left}/${name}`;
-                Object.assign(door, { room, left, light: facts.lights[room.id] ?? null });
+                const door = doors.get(room.id) ?? build(room), left = room.state === 'work' ? facts.left(room.id) : room.state === 'rock' ? 1 : 0, name = facts.nameOf(room), cost = room.state === 'work' ? DISCOVERIES.find((one) => one.room === room.id).cost : 0, look = `${room.state}/${left}/${name}`;
+                Object.assign(door, { room, left, name, cost, size: name && signSize(room.id, writingWide(name, cost)), light: facts.lights[room.id] ?? null });
                 door.button.classList.toggle('base-shut', room.state !== 'open');
                 door.button.classList.toggle('base-undug', room.state === 'rock');
                 door.button.classList.toggle('base-ready', room.state === 'work' && facts.ready(room.id));
@@ -166,7 +173,7 @@ export function createHollow({ host, optionsOf, onOpen, onMoved }) {
                 if (door.drawn !== look) {
                     door.drawn = look;
                     door.sign.textContent = name;
-                    if (room.state === 'work') door.sign.insertAdjacentHTML('beforeend', ` · ${DISCOVERIES.find((one) => one.room === room.id).cost} ${kitMark('star', '⭐')}`);
+                    if (room.state === 'work') door.sign.insertAdjacentHTML('beforeend', ` · ${cost} ${kitMark('star', '⭐')}`);
                 }
                 const atHome = room.friends.map(facts.friendOf).filter((one) => !one.gone), needs = [...new Set(atHome.flatMap((one) => one.needs))].join(' ');
                 if (door.needs !== needs) {

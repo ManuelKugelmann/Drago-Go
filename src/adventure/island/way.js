@@ -2,7 +2,7 @@
 // The island itself: data/island.js; the camera that is moved over it: kit/pan.js.
 import { ISLAND } from '../../data/island.js';
 
-const SIDES = 10, ABOVE = 5, UNDER = 2.5; // metres at the edges that are never seen: the eye moves a little, and what lies far back moves with it
+const SIDES = 10, ABOVE = 5, BELOW = 2.5; // metres at the edges that are never seen: the eye moves a little, and what lies far back moves with it
 const LEAST = 1.9; // px a metre at least, or two places would lie under one finger: then the island is larger than the window and is panned
 const FINGER = 48; // px
 
@@ -20,7 +20,7 @@ export function onPath(s) {
  */
 export function islandOn(width, height) {
     const size = ISLAND.unit;
-    const unit = Math.max(LEAST, height / (size[1] - ABOVE - UNDER), width / (size[0] - 2 * SIDES)), seen = { unit, middle: [width / 2, height / 2], size, away: ISLAND.away, sides: SIDES, above: ABOVE, under: UNDER * unit };
+    const unit = Math.max(LEAST, height / (size[1] - ABOVE - BELOW), width / (size[0] - 2 * SIDES)), seen = { unit, middle: [width / 2, height / 2], size, away: ISLAND.away, sides: SIDES, above: ABOVE, below: BELOW };
     seen.places = Object.fromEntries(Object.entries(ISLAND.places).map(([id, { at, box: [left, top, right, bottom] }]) => {
         const px = (u, v) => [seen.middle[0] + (u - 0.5) * ISLAND.unit[0] * unit, seen.middle[1] + (v - 0.5) * ISLAND.unit[1] * unit], [x0, y0] = px(left, top), [x1, y1] = px(right, bottom);
         const broad = Math.max(FINGER, x1 - x0), tall = Math.max(FINGER, y1 - y0), [x, y] = seenOn(seen, at);

@@ -31,7 +31,6 @@ import { element } from './dom.js';
 import { middleOf, showHearts, throwBerry } from './feeding.js';
 import { loadThings } from './painted.js';
 import { createHollow } from './hollow/hollow.js';
-import { setArt } from '../art.js';
 import { bedtimeHint, sleepinessNow } from '../care/evening.js';
 import { awayId } from '../care/exploring.js';
 import { EVENING } from '../data/evening.js';
@@ -86,7 +85,6 @@ export async function openBase({ berry = false } = {}) {
         screen.setAttribute('aria-label', HOME);
         const sign = element('h2', 'hanging-sign base-name', HOME), way = Object.assign(element('button', 'base-way', SIGNS.exit), { type: 'button' }), purse = element('p', 'base-stars'), board = element('p', 'base-board'), front = element('div', 'base-front');
         board.setAttribute('role', 'status');
-        setArt(front, 'base/ledge');
         asSignpost(way);
         screen.append(sign, way, purse, board, front);
 
@@ -157,7 +155,7 @@ export async function openBase({ berry = false } = {}) {
         const dozes = (resident) => readTo.has(resident.friend.id) && isTired(resident);
         const asleep = (resident) => dozes(resident) || (lateFor(resident) === 'asleep' && resident.friend.id !== chosen);
         // A dragon that needs nothing is as it is by nature: proud, shy, curious ...
-        const lookOf = (resident) => ({ growth: resident.friend.growth, fed: resident.friend.fed, mood: asleep(resident) ? 'sleepy' : isTired(resident) ? 'calm' : resident.mood === 'happy' ? natureOf(resident.friend) : RIG_MOOD[resident.mood] });
+        const lookOf = (resident) => ({ growth: resident.friend.growth, fed: resident.friend.fed, mood: asleep(resident) ? 'sleepy' : isTired(resident) ? 'tired' : resident.mood === 'happy' ? natureOf(resident.friend) : RIG_MOOD[resident.mood] });
         const stateOf = (id) => {
             const resident = residentOf(id), { berry: hungry, slate, resting } = needSigns(resident), late = lateFor(resident), rests = asleep(resident);
             return { friend: resident.friend, resident, needs: rests ? [] : [hungry && 'berry', late === 'tired' ? 'tale' : slate && 'task'].filter(Boolean), resting, asleep: rests, gone: id === gone, look: `${rests ? 'asleep' : isTired(resident) ? late : resident.mood}/${resident.level}/${resident.friend.fed}` };
@@ -231,13 +229,13 @@ export async function openBase({ berry = false } = {}) {
             const [width, height] = size();
             if (measured === `${width}/${height}`) return;
             measured = `${width}/${height}`;
-            const { front: ledge, doors: next } = hollow.measure(width, height);
+            const { front: high, doors: next } = hollow.measure(width, height);
             doors = next;
-            screen.style.setProperty('--front', `${ledge}px`);
+            screen.style.setProperty('--front', `${high}px`);
         }
 
         const showGoals = () => { const goals = front.querySelector('.base-goals'); if (goals) lightGoals(goals).catch((error) => console.warn(error)); };
-        /** What stands on the ledge in front: the basket, the goals of the day and the book. */
+        /** What stands in front: the basket, the goals of the day and the book. */
         function showLedge() {
             const basket = thingButton('basket', SIGNS.basket, { food: keeper.food() }), goals = thingButton('goals', SIGNS.goals), book = thingButton('lectern', SIGNS.lectern);
             carryBerries(basket, {

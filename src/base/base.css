@@ -1,4 +1,4 @@
-/* The dragons' home: a hollow world with an opening for every cavern, and a ledge in front with the basket and the book. */
+/* The dragons' home: a hollow world with an opening for every cavern, and in front the basket, the goals and the book. */
 .base {
     position: fixed;
     inset: 0;
@@ -14,6 +14,7 @@
 .hollow-stage { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .hollow-signs { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; pointer-events: none; transition: opacity 0.2s; }
 .hollow-signs :is(.base-sign, .base-need) { scale: calc(1 / var(--near, 1)); transform-origin: 50% 0; } /* the picture comes nearer, writing stays as large as it is */
+.hollow-in-space .base-sign { translate: none; scale: none; opacity: 0; pointer-events: auto; } /* it hangs in the painting itself (hollow/signs.js) */
 .base-flying .hollow-signs { opacity: 0; }
 .base .base-door { position: absolute; pointer-events: auto; min-width: 48px; min-height: 48px; border-radius: 40% 40% 12px 12px; -webkit-tap-highlight-color: transparent; }
 .base-door .base-sign {
@@ -113,10 +114,10 @@
     pointer-events: none;
 }
 .base-board.base-show { transform: translate(-50%, 0); opacity: 1; }
-/* in the overview what is said lies on the ledge in front, so that no cavern is covered */
+/* in the overview what is said lies over the things in front, so that no cavern is covered */
 .base:not(.base-inside) > .base-board { top: auto; bottom: max(6px, env(safe-area-inset-bottom)); display: grid; place-items: center; min-height: calc(var(--front) - 14px); min-width: min(100% - 24px, 420px); pointer-events: none; }
 
-/* ---------- the ledge in front ---------- */
+/* ---------- the things in front ---------- */
 
 .base-front {
     position: absolute;
@@ -128,25 +129,19 @@
     align-items: flex-end;
     justify-content: space-between;
     gap: 8px;
+    pointer-events: none; /* between them the cavern is moved */
 }
 .base-front > .base-thing { flex: 0 0 auto; height: 100%; min-width: 64px; }
 .base-front > .base-thing svg { display: block; height: 100%; width: auto; overflow: visible; margin: 0 auto; }
 /* in a narrow window the board lies over them: no handle looks out behind it */
 .base-front > .base-thing { transition: opacity 0.25s; }
 @media (max-width: 640px) { .base:not(.base-inside) > .base-board.base-show + .base-front > .base-thing { opacity: 0; } }
-.base-front:has(> .base-top) { height: 230px; flex-direction: column; align-items: stretch; } /* a dragon with its wishes, where no world can be drawn */
-/* the painted rock (scripts/draw-ledge.py) over the drawn one, both in the light of the hour; its grass stands up over the edge, the drawn one begins below it */
-.base-front { isolation: isolate; background: linear-gradient(var(--hour, #fff), var(--hour, #fff)) 0 16px no-repeat, linear-gradient(#e4d8ba 0 5px, #22303a 5px 7px, #b3b09b 7px, #7f8d90) 0 16px no-repeat; background-blend-mode: multiply, normal; }
-.base-front::before {
-    content: '';
-    position: absolute;
-    inset: -28px 0 0;
-    z-index: -1;
-    background: linear-gradient(var(--hour, #fff), var(--hour, #fff)), var(--art, none) top center / cover no-repeat;
-    background-blend-mode: multiply, normal;
-    mask: var(--art, linear-gradient(transparent, transparent)) top center / cover no-repeat;
-    pointer-events: none;
-}
+.base-front:has(> .base-top) { height: 230px; flex-direction: column; align-items: stretch; background: linear-gradient(transparent, rgb(24 18 22 / 0.7) 60%); pointer-events: auto; } /* a dragon with its wishes, where no world can be drawn */
+/* nothing lies behind them but the cavern: each has its own soft shadow on the rock under it */
+.base-front > .base-thing { position: relative; pointer-events: auto; }
+.base-front > .base-thing::before { content: ''; position: absolute; left: 50%; bottom: -4px; width: 104%; height: 20px; translate: -50% 0; background: radial-gradient(closest-side, rgb(18 13 18 / 0.62), rgb(18 13 18 / 0.34) 55%, transparent); pointer-events: none; }
+.base-front > .base-thing > svg { position: relative; }
+.base-front > .base-basket { margin-right: auto; } /* what lies in the middle of the cavern stays free */
 .base-goals { position: relative; }
 .base-goals .lights { --lamp: 13px; position: absolute; top: 34%; left: 50%; flex-wrap: nowrap; transform: translateX(-50%); pointer-events: none; }
 /* a phone whose writing is set large: the page has few points then, and every letter is seen larger */

@@ -27,7 +27,7 @@ export const ROOMS = [
     { id: 'pantry', view: 'pantry', name: 'Küche', marks: [{ art: 'things/pot', side: -0.95, tall: 0.4, back: 8 }, { art: 'things/toy-slice', side: 0.92, tall: 0.34, back: 8 }], things: ['basket', 'pot', 'crystals', 'starlamp'] },
     { id: 'nest', view: 'nests', name: 'Nester', things: [] },
     { id: 'play', view: 'play', name: 'Spielwiese', marks: [{ art: 'things/toy-ride', side: 0.92, tall: 0.66, back: 8 }, { art: 'things/toy-ball', side: -1.05, tall: 0.36 }], things: ['chest'] },
-    { id: 'nook', view: 'nook', name: 'Bücherei', marks: [{ art: 'things/book-blue', side: -1.05, tall: 0.12 }, { art: 'things/book-red', side: -1.1, tall: 0.12, up: 0.1 }, { art: 'things/book-yellow', side: -1.02, tall: 0.12, up: 0.2 }, { art: 'things/lantern', side: 1.1, tall: 0.5 }], things: ['lectern', 'slate'] },
+    { id: 'nook', view: 'nook', name: 'Bücherei', marks: [{ art: 'things/book-blue', side: -0.84, tall: 0.12 }, { art: 'things/book-red', side: -0.88, tall: 0.12, up: 0.1 }, { art: 'things/book-yellow', side: -0.81, tall: 0.12, up: 0.2 }, { art: 'things/lantern', side: 1.1, tall: 0.5 }], things: ['lectern', 'slate'] },
     { id: 'gate', view: 'garden', name: 'Garten', passage: true, marks: [{ art: 'garden/things/arch-red', side: 0, tall: 1.12, back: -26 }], things: [] },
     { id: 'sea', view: 'sea', name: 'Abenteuer', passage: true, marks: [{ art: 'garden/things/flag-sky', side: 0.98, tall: 0.9, back: -26 }, { art: 'adventure/chest-closed', side: -0.3, tall: 0.4 }], things: [] },
     { id: 'nest2', view: 'nests', name: 'Farnnester', from: 10, things: [] },

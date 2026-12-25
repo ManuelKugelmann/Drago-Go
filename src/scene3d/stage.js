@@ -226,6 +226,7 @@ const LONGEST_MS = 4000; // a patient stage waits no longer for its programs wit
  *                                    with the picture (none: plain white). A picture whose sides are powers of two is repeated.
  *                                    soft: see-through, laid over everything solid in the order they were made;
  *                                    edges: solid, with soft edges; front: these stand before all the rest: only they cover sheets that are `onTop`;
+ *                                    back: the far layer of a painting. Nothing in it has an outline of its own, so it covers nobody: who reaches into it is seen whole;
  *                                    glow: the picture is light, for soft ones; shape: a picture of which way every spot of it faces
  *   move(key, [x, y, z])             puts a mesh somewhere else; null takes it out of the picture
  *   lightOn(key, [r, g, b, faded])   a light of its own on one mesh, instead of the one that lies on everything; null: that one again
@@ -320,9 +321,9 @@ export function createStage(canvas, { patient = false } = {}) {
         gl.enable(gl.DEPTH_TEST);
         const places = [['a_position', 3, 0], ['a_uv', 2, 12], ['a_color', 4, 20]].map(([name, size, from]) => [meshProgram.attribute(name), size, from]);
         for (const [place] of places) gl.enableVertexAttribArray(place);
-        const all = [...meshes.values()].filter((one) => one.at), edged = all.some((one) => one.edges), front = all.some((one) => one.front);
+        const all = [...meshes.values()].filter((one) => one.at), edged = all.some((one) => one.edges), front = all.some((one) => one.front || one.back);
         // what has soft edges comes last, first its colours, then once more only for the depth where it is not see-through
-        for (const [soft, edges, depthOnly] of edged ? [[false, false], [true, false], [false, true], [false, true, true]] : [[false, false], [true, false]]) {
+        for (const [soft, edges, depthOnly] of edged || front ? [[false, false], [true, false], [false, true], [false, true, true]] : [[false, false], [true, false]]) {
             if (front && edges && !depthOnly) { gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); } // the mask holds for clearing, too
             gl.depthFunc(soft ? gl.LEQUAL : gl.LESS); // light may lie exactly on what it shines on
             gl.depthMask(!soft && (!edges || Boolean(depthOnly)));
@@ -451,7 +452,7 @@ export function createStage(canvas, { patient = false } = {}) {
             gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points.flatMap((point, i) => [...point, ...uvs[i]])), gl.STATIC_DRAW);
             panels.set(key, { buffer, texture: textureOf(picture) });
         },
-        mesh(key, { positions, uvs, colors }, picture, { soft = false, edges = false, front = false, glow = false, shape = null } = {}) {
+        mesh(key, { positions, uvs, colors }, picture, { soft = false, edges = false, front = false, back = false, glow = false, shape = null } = {}) {
             if (!gathers && !meshProved) { proved(gl, meshProgram); meshProved = true; }
             const count = positions.length / 3, all = new Float32Array(count * 9);
             for (let n = 0, to = 0; n < count; n++) {
@@ -463,7 +464,7 @@ export function createStage(canvas, { patient = false } = {}) {
             gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
             gl.bufferData(gl.ARRAY_BUFFER, all, gl.STATIC_DRAW);
             const [wide, tall] = sizeKnown(picture);
-            meshes.set(key, { step: [STEP_PX / wide, STEP_PX / tall], shape: shape && sharedOf(shape), buffer, count, soft, edges, front, glow, at: known?.at ?? [0, 0, 0], light: known?.light ?? null, texture: sharedOf(picture) });
+            meshes.set(key, { step: [STEP_PX / wide, STEP_PX / tall], shape: shape && sharedOf(shape), buffer, count, soft, edges, front, back, glow, at: known?.at ?? [0, 0, 0], light: known?.light ?? null, texture: sharedOf(picture) });
         },
         move(key, at) { const one = meshes.get(key); if (one) one.at = at; },
         lightOn(key, colour) { const one = meshes.get(key); if (one) one.light = colour && lightFrom(colour); },

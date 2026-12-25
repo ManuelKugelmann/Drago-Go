@@ -39,7 +39,7 @@ export async function bodyPictures(place, shaped = false) {
 export function hangBody(stage, numbers, { near, behind, nearShape, behindShape }, { hung, eye, sides, lamps, front, under }) {
     const far = reliefMesh(numbers, unpackLayer(numbers.behind), hung, eye, { sides });
     under?.(far.positions);
-    stage.mesh('behind', far, behind, { shape: behindShape });
+    stage.mesh('behind', far, behind, { back: true, shape: behindShape });
     if (lamps) stage.mesh('lamps', far, lamps, { soft: true, glow: true });
     if (!near) return []; // nothing stands near in this painting
     const things = reliefMesh(numbers, unpackLayer(numbers.near), hung, eye, { sides, holes: true });

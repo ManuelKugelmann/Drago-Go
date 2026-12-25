@@ -119,7 +119,7 @@ src/voice/              the child's voice while it reads aloud, as pace, pauses 
 src/adventure/          adventure places, story and finale; island/: the map where one is chosen, one painted island with a path (data in src/data/island.js, made by
                         scripts/build-island.py); view.js shows a level at a slant in real depth (deep/), or flat from above
                         (scene.js) where a device cannot do that
-src/quests/             three goals a day: lanterns over the evening hill, opened from the board on the home's ledge, small lights at the gate on the map
+src/quests/             three goals a day: lanterns over the evening hill, opened from the board in the home, small lights at the gate on the map
 public/manifest.json    PWA manifest (relative paths – release and dev share one origin)
 scripts/gen-icons.mjs   generates PWA icons (prebuild)
 tests/                  node --test

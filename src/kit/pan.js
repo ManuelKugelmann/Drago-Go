@@ -1,7 +1,6 @@
 // A painting that is larger than the window, as numbers: what a camera sees of it that is moved and brought nearer by hand. Pure.
 // seen: how it hangs in this window: { unit: px per unit in the plane z = 0, middle: [x, y] px where its middle lies when nothing is moved, size: [wide, high] units,
-// away: of the eye, units, sides, above: units at either side and at the upper edge that are never seen, front: px that something in front takes at the lower edge,
-// under: px that the picture goes on behind that }
+// away: of the eye, units, sides, above, below: units at either side, at the upper and at the lower edge that are never seen }
 
 const MOST = 5, BY_HAND = 2.2; // nearer than this a painting is only a blur; so near one comes by hand
 const ROOM = 1.3;
@@ -9,16 +8,16 @@ const ROOM = 1.3;
 // A camera is { x, y, zoom }: the point (px of the picture at rest) that is in the middle of the window, and how much larger it is seen.
 
 /** The camera as near to the one asked for as the picture allows: it never ends inside the window. */
-export function within({ unit, middle, size, sides, above: spare, front = 0, under = 0 }, { x, y, zoom }, width, height) {
+export function within({ unit, middle, size, sides, above = 0, below = 0 }, { x, y, zoom }, width, height) {
     const near = Math.min(BY_HAND, Math.max(1, zoom)), w = (size[0] / 2 - sides) * unit, h = (size[1] / 2) * unit, half = width / 2 / near;
-    const above = height / 2 / near, below = (height / 2 - front + under) / near; // what stands in front covers the lowest part of the window
-    return { x: Math.min(middle[0] + w - half, Math.max(middle[0] - w + half, x)), y: Math.min(middle[1] + h - below, Math.max(middle[1] - h + spare * unit + above, y)), zoom: near };
+    const tall = height / 2 / near;
+    return { x: Math.min(middle[0] + w - half, Math.max(middle[0] - w + half, x)), y: Math.min(middle[1] + h - below * unit - tall, Math.max(middle[1] - h + above * unit + tall, y)), zoom: near };
 }
 /**
  * So many pixels across a painting of this size, units, needs at most in this window or in the same one turned on its side, when it just covers it. ratio: pixels that are painted per px.
- * It can be brought nearer by hand: up to ROOM times it stays sharp.
+ * It can be brought nearer by hand: up to `room` times it stays sharp.
  */
-export const pixelsAcross = ([wide, high], width, height, ratio) => Math.ceil((wide / Math.min(wide, high)) * Math.max(width, height) * ratio * ROOM);
+export const pixelsAcross = ([wide, high], width, height, ratio, room = ROOM) => Math.ceil((wide / Math.min(wide, high)) * Math.max(width, height) * ratio * room);
 /** The point of the picture at a point of the window. */
 export const pointAt = ({ x, y, zoom }, [px, py], width, height) => [x + (px - width / 2) / zoom, y + (py - height / 2) / zoom];
 /** Two fingers, or a wheel: what was at `from` of the window is now at `to`, and so many times larger. */

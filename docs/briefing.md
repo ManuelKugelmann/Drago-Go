@@ -139,10 +139,10 @@ Owner, 2026-12-25: "Cross link all gam areas with similar machNisms". What a chi
 | clear | tap the stone, root or thicket itself, solve its small question, it comes loose and flies into the basket as material | thickets, fallen stones | the heap before a closed cavern, stone by stone | weeds, stones, roots on new land | things in the way | `src/clear/` |
 | gather | one basket for all: berries, wood, stone, crystal, fibre | walking, berry bushes | from the heaps | harvest | chests, a good round | `src/care/care.js`, `src/care/materials.js` |
 | spend | things are bought with stars, built with material | - | caverns and things in them | plants, beds, buildings | the wagon's load, the kitchen's shopping | the same two |
-| lure | fruit laid down draws a dragon | on the ground near the child | from the ledge to a dragon | at the gate of the garden | - | `src/map/`, `src/base/` |
+| lure | fruit laid down draws a dragon | on the ground near the child | from the basket to a dragon | at the gate of the garden | - | `src/map/`, `src/base/` |
 | enter | an arch or opening with its typical things beside it | arches and openings on both maps, the gate at the edge | openings in the rock | gate to the endless field | the island's places | `ROOMS[].marks` in `src/data/base.js` |
 | care | a dragon says by a thing over its head what it needs | in a meeting | wishes at home | watering, feeding | partner in games | `src/care/` |
-| how far one is | paper lamps on a string | goals at the gate | goals on the ledge | - | every game | `src/kit/lights.js` |
+| how far one is | paper lamps on a string | goals at the gate | the board with the goals | - | every game | `src/kit/lights.js` |
 | how it is done | a hand on the thing, never a sentence | first walk | first tap, first drag | first planting | first play | `src/games/hand.js` |
 
 ## Contracts

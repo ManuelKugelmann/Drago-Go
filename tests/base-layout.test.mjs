@@ -6,7 +6,9 @@ import { GAMES } from '../src/games/games.js';
 import { HOLLOW } from '../src/data/hollow.js';
 import { homeLayout, kinOf, roomsIn } from '../src/base/layout.js';
 import { heapInside, vistaBehind } from '../src/base/hollow/relief.js';
-import { doorAt, firstLook, hollowOn } from '../src/base/hollow/window.js';
+import { signBox, signSize, signSpot } from '../src/base/hollow/signs.js';
+import { FIRST, doorAt, firstLook, hollowOn } from '../src/base/hollow/window.js';
+import { HOLLOW_SIGNS } from '../src/data/hollowSigns.js';
 import { netMesh, placeOf, unpackFar } from '../src/kit/net.js';
 import { cameraBetween, eyeOn, gripped, nearShot, pointAt, within } from '../src/kit/pan.js';
 import { project, windowCamera } from '../src/scene3d/maths.js';
@@ -43,7 +45,7 @@ test('in every window every opening can be brought into sight, large enough for 
         for (const [id, box] of all) {
             assert.ok(box.width >= 48 && box.height >= 48, `${id} at ${size}: ${Math.round(box.width)}x${Math.round(box.height)}`);
             const [x, y, w, h] = seenAt(box, within(seen, { x: box.x + box.width / 2, y: box.y + box.height / 2, zoom: 1 }, width, height), width, height), room = [width, height - seen.front];
-            for (const [from, long, whole] of [[x, w, room[0]], [y, h, room[1]]]) assert.ok(from >= -0.12 * long - 8 && from + long <= whole + 0.12 * long + 8, `${id} at ${size}: ${[x, y, w, h].map(Math.round)}`);
+            for (const [from, long, whole] of [[x, w, room[0]], [y, h, room[1]]]) assert.ok(from >= -0.15 * long - 8 && from + long <= whole + 0.3 * long + 8, /* in front stand three things, no wall */ `${id} at ${size}: ${[x, y, w, h].map(Math.round)}`);
         }
         for (const [i, [id, a]] of all.entries()) for (const [other, b] of all.slice(i + 1)) {
             const x = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x), y = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
@@ -54,10 +56,10 @@ test('in every window every opening can be brought into sight, large enough for 
 
 test('however the child pans and zooms, the picture never ends in the window, and what a finger holds stays under it', () => {
     for (const [width, height] of WINDOWS) {
-        const seen = hollowOn(width, height), { unit, middle, front } = seen, [w, h] = HOLLOW.unit.map((side) => (side * unit) / 2), wild = [-1e5, 0, 1e5];
+        const seen = hollowOn(width, height), { unit, middle } = seen, [w, h] = HOLLOW.unit.map((side) => (side * unit) / 2), wild = [-1e5, 0, 1e5];
         for (const zoom of [0.2, 1, 1.6, 9]) for (const x of wild) for (const y of wild) {
             const camera = within(seen, { x, y, zoom }, width, height), [left, top, wide, high] = seenAt({ x: middle[0] - w, y: middle[1] - h, width: 2 * w, height: 2 * h }, camera, width, height);
-            assert.ok(left <= 0.01 && left + wide >= width - 0.01 && top <= 0.01 && top + high >= height - front, `${width}x${height}: ${[left, top, wide, high].map(Math.round)}`);
+            assert.ok(left <= 0.01 && left + wide >= width - 0.01 && top <= 0.01 && top + high >= height - 0.01, `${width}x${height}: ${[left, top, wide, high].map(Math.round)}`);
             assert.ok(camera.zoom >= 1 && camera.zoom <= 2.2);
         }
         const start = within(seen, { x: middle[0], y: middle[1], zoom: 1.5 }, width, height), held = [width / 2 + 4, height / 2 + 4], next = gripped(seen, start, held, held, 1.2, width, height);
@@ -65,6 +67,25 @@ test('however the child pans and zooms, the picture never ends in the window, an
         assert.ok(Math.hypot(before[0] - after[0], before[1] - after[1]) < 1, `${width}x${height}`);
         const first = firstLook(seen, width, height);
         assert.deepEqual(within(seen, first, width, height), first);
+    }
+});
+
+test('every cavern has its sign on the rock beside its opening: none over another, over an opening or past the edge, its letters large enough to read', () => {
+    const relief = JSON.parse(readFileSync(new URL(`../public/art/deep/${HOLLOW.picture}.json`, import.meta.url))), net = { ...relief, far: unpackFar(relief) };
+    assert.deepEqual(Object.keys(HOLLOW_SIGNS).sort(), Object.keys(HOLLOW.doors).sort());
+    const over = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+    // the openings are round: the corners of their boxes are rock
+    const SPOTS = [0, 0.25, 0.5, 0.75, 1].flatMap((u) => [0, 0.5, 1].map((v) => [u, v])), inRound = (a, [l, t, r, b]) => SPOTS.filter(([u, v]) => Math.hypot(((a[0] + u * (a[2] - a[0])) - (l + r) / 2) / ((r - l) / 2), ((a[1] + v * (a[3] - a[1])) - (t + b) / 2) / ((b - t) / 2)) < 1).length / SPOTS.length;
+    for (const [width, height] of WINDOWS) {
+        const { letters, unit } = hollowOn(width, height), size = `${width}x${height}`, named = ROOMS.map(({ id, name }) => [id, signSize(id, name.length * 0.56)]), boxes = named.map(([id, one]) => [id, signBox(id, one, letters)]);
+        assert.ok(letters * unit * FIRST >= 11, `${size}: ${letters * unit * FIRST}`);
+        for (const [i, [id, box]] of boxes.entries()) {
+            assert.ok(box[0] > 0.01 && box[1] > 0 && box[2] < 0.99 && box[3] < 0.995, `${id} at ${size}: ${box.map((v) => v.toFixed(3))}`);
+            for (const [door, { box: opening }] of Object.entries(HOLLOW.doors)) assert.ok(inRound(box, opening) < 0.2, `${id} over ${door} at ${size}`);
+            for (const [other, one] of boxes.slice(i + 1)) assert.equal(over(box, one), 0, `${id} and ${other} at ${size}`);
+            const { at } = signSpot(net, id, named[i][1], letters);
+            assert.ok(at[2] > -HOLLOW.away && at[2] < HOLLOW.away * 0.6, `${id}: ${at}`);
+        }
     }
 });
 

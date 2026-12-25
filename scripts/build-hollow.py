@@ -355,12 +355,18 @@ def brushed(picture, flow, depth, fine):
     print(f'{count} strokes, {time.time() - began:.1f} s'); out = picture.copy(); out[..., :3] = (np.clip(canvas, 0, 1) * 255 + .5).astype(np.uint8); return out
 
 def shaded(picture, gone):
-    """a soft shadow just inside every opening, so that the cavern lies behind the rock and not in it"""
+    """every opening see-through with an exact, smooth outline, and a soft shadow just inside it, so that the cavern lies behind the rock and not in it.
+    The shadow stays under one half: what is more solid than that hides what lies behind it (scene3d/stage.js), and a second outline would be seen inside the first"""
     import cv2
-    hole = (gone > 0).astype(np.uint8); inside = cv2.distanceTransform(hole, cv2.DIST_L2, 5); W = gone.shape[1]; out = picture.copy(); reach = .0095 * W; k = round(.006 * W)
+    W = gone.shape[1]; hole = (cv2.GaussianBlur((gone > 0).astype(np.float32), (0, 0), .0007 * W)); open_ = np.clip((hole - .5) * 1.7 + .5, 0, 1)[..., None]; hole = (hole > .5).astype(np.uint8)
+    inside = cv2.distanceTransform(hole, cv2.DIST_L2, 5); reach = .0095 * W; k = round(.006 * W)
     above = cv2.distanceTransform(np.pad(hole, ((k, 0), (k, 0)))[:gone.shape[0], :W] * hole, cv2.DIST_L2, 5)  # deeper under its upper left edge
-    shadow = np.where(hole > 0, np.maximum(np.maximum(.72 * np.exp(-(inside / reach) ** 1.1), .62 * np.exp(-(above / (reach * 1.5)) ** 1.2)), np.exp(-(inside / (.0009 * W)) ** 1.5)), 0)  # the very rim is dark: no light line between rock and cavern
-    out[hole > 0, :3] = (30, 20, 18); out[..., 3] = np.where(hole > 0, (shadow * 255).astype(np.uint8), picture[..., 3]); return out
+    shadow = np.maximum(np.maximum(.48 * np.exp(-(inside / reach) ** 1.1), .44 * np.exp(-(above / (reach * 1.5)) ** 1.2)), .85 * np.exp(-(inside / (.0009 * W)) ** 1.5))[..., None]  # the very rim is dark: no light line between rock and cavern
+    # the rock goes on a little under the edge, so that a spot half in the opening has its colour
+    solid = (gone == 0).astype(np.float32); spread = lambda v: cv2.GaussianBlur(v, (0, 0), .0006 * W); own = picture[..., 3:].astype(np.float32) / 255; paint_ = picture[..., :3].astype(np.float32)
+    rock = np.where(gone[..., None] > 0, spread(paint_ * solid[..., None]) / np.maximum(spread(solid), 1e-4)[..., None], paint_)
+    own = np.where(gone[..., None] > 0, 1, own); solid_ = (1 - open_) * own + open_ * shadow; colour = ((1 - open_) * own * rock + open_ * shadow * np.float32([30, 20, 18])) / np.maximum(solid_, 1e-3)
+    return np.dstack([np.where(solid_ > .004, colour, 30), solid_ * 255]).round().clip(0, 255).astype(np.uint8)
 
 def flow_of(h, points, far, W, H):
     """along which line a painter would draw the brush there: down a cliff, along the edge of a ledge, across the water"""
@@ -380,7 +386,7 @@ def written(path, one): path.write_text(HEAD + 'export const HOLLOW = ' + json.d
 def export(h, picture, points, gone):
     """public/art/deep/home.webp: the painted rock, its openings see-through; home.json: how far away its spots are; src/data/hollow.js: where the caverns open"""
     H, W = gone.shape; columns = 132; rows = round(columns * H / W)
-    Image.fromarray(picture).save(ART / 'deep' / 'home.webp', quality=82, alpha_quality=88, method=6)
+    Image.fromarray(picture).save(ART / 'deep' / 'home.webp', quality=84, alpha_quality=100, method=6)
     ys, xs = (np.arange(rows + 1) / rows * (H - 1)).round().astype(int), (np.arange(columns + 1) / columns * (W - 1)).round().astype(int); eye = h.eye.cpu().numpy(); ahead = h.ahead.cpu().numpy()
     far = ((points - eye) @ ahead)[np.ix_(ys, xs)]  # along the way the eye looks
     (ART / 'deep' / 'home.json').write_text(json.dumps(dict(columns=columns, rows=rows, far=base64.b64encode(far.round().astype('<u2').tobytes()).decode())))
@@ -428,7 +434,7 @@ def check(h, gone):
         px = (xs.max() - xs.min()) / W * h.unit[0], (ys.max() - ys.min()) / H * h.unit[1]; print(f"  {c['id']:14} {px[0]:4.0f} x {px[1]:4.0f}", 'SMALL' if min(px) < 60 else '')
 
 if __name__ == '__main__':
-    said = [a for a in sys.argv[1:] if not a.startswith('--')]; review = ROOT / 'devlog' / 'review' / 'caverns'
+    said = [a for a in sys.argv[1:] if not a.startswith('--')]; review = ROOT / 'devlog' / 'review' / 'caverns'; review.mkdir(parents=True, exist_ok=True)
     if '--painted' in sys.argv:  # the painting instead of the lit form, over the form the last --guide left
         import cv2
         kept = np.load(KEPT / 'hollow-form.npz'); h, flow = Hollow(), None; picture, gone = cut_out(said[0], kept['gone']); points = cv2.resize(kept['points'], gone.shape[::-1], interpolation=cv2.INTER_LINEAR)
