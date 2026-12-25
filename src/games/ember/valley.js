@@ -1,11 +1,13 @@
 // Paints the secluded valley of "Funkenfluss" once, in full evening light; the grey over it is made while playing.
 // A hollow world: at both sides the land climbs up and closes far overhead. Far things are soft and have no lines,
 // near ones a thin one. Colours from the painted world, mixed with dusk.
-import { WORLD_COLORS } from '../../data/palette.js';
+import { MAP_COLORS, WORLD_COLORS } from '../../data/palette.js';
 
 const TAU = Math.PI * 2;
 const USUAL = 480; // px: the widest valley that is played in; a wider painting has more of everything
 const DUSK = '#5b4a86', NIGHT = '#1f2a4d', PEACH = '#ffc79a', INK = 'rgb(38 48 58 / 0.4)';
+const LAND = MAP_COLORS; // the greens of the map: rich enough to stay green under the evening
+const DEEP = '#1e4638'; // what near ground goes to: the shaded hill of the title picture
 
 const channels = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
 const mixed = (a, b, share) => { const [from, to] = [channels(a), channels(b)]; return `#${from.map((each, i) => Math.round(each + (to[i] - each) * share).toString(16).padStart(2, '0')).join('')}`; };
@@ -78,10 +80,10 @@ function slopes(ctx, { width }, foot, rise, color, light, start) {
 
 function floor(ctx, { width, height }, horizon) {
     const chance = scatter(7), deep = height - horizon, fill = ctx.createLinearGradient(0, horizon - 4, 0, height);
-    fill.addColorStop(0, mixed(WORLD_COLORS.grass, PEACH, 0.45));
-    fill.addColorStop(0.16, mixed(WORLD_COLORS.grass, '#88a86a', 0.35));
-    fill.addColorStop(0.55, mixed(WORLD_COLORS.wood, '#3f7a55', 0.35));
-    fill.addColorStop(1, mixed(WORLD_COLORS.hedge, '#1f4a48', 0.5));
+    fill.addColorStop(0, mixed(LAND.grass, PEACH, 0.45));
+    fill.addColorStop(0.16, mixed(LAND.grass, '#88a86a', 0.35));
+    fill.addColorStop(0.55, mixed(LAND.wood, '#3f7a55', 0.35));
+    fill.addColorStop(1, mixed(LAND.hedge, DEEP, 0.6));
     ctx.fillStyle = fill;
     const rim = (x) => horizon - 2 - 30 * Math.abs(x / width - 0.5) ** 2 * 4; // the land climbs up at both sides
     ctx.beginPath();
@@ -92,7 +94,8 @@ function floor(ctx, { width, height }, horizon) {
     // low hills, one behind the other, that climb towards the sides
     const hills = 6;
     for (let i = 0; i < hills; i++) {
-        const near = ((i + 0.55) / hills) ** 1.35, foot = horizon + near * deep, high = 8 + 34 * near, phase = chance() * TAU, tone = mixed(mixed(WORLD_COLORS.grass, PEACH, 0.42 * (1 - near)), WORLD_COLORS.wood, 0.25 + 0.45 * chance());
+        // far hills stand in the evening's warm light, near ones are deeper and cooler
+        const near = ((i + 0.55) / hills) ** 1.35, foot = horizon + near * deep, high = 8 + 34 * near, phase = chance() * TAU, tone = mixed(mixed(mixed(LAND.grass, PEACH, 0.42 * (1 - near)), LAND.wood, 0.25 + 0.45 * chance()), DEEP, 0.12 + 0.4 * near);
         const top = (x) => foot - high * (0.35 * Math.sin((x / width) * (5 + i) + phase) + 0.2 * Math.sin((x / width) * (11 - i) + phase * 2) + 1.9 * Math.abs(x / width - 0.5) ** 1.6 * 2);
         const shade = ctx.createLinearGradient(0, foot - high * 1.6, 0, foot + 26 + 90 * near);
         shade.addColorStop(0, see(mixed(tone, '#fff0b8', 0.3), 0.95));
@@ -111,13 +114,18 @@ function floor(ctx, { width, height }, horizon) {
         ctx.lineTo(width, foot + 30 + 100 * near);
         ctx.fill();
     }
-    const tones = [WORLD_COLORS.grass, mixed(WORLD_COLORS.wood, '#2c5f4c', 0.45), WORLD_COLORS.garden, '#e6e39a', mixed(WORLD_COLORS.hedge, '#29566a', 0.4)];
+    const tones = [LAND.grass, mixed(LAND.wood, '#2c5f4c', 0.45), LAND.garden, '#d8cf7a', mixed(LAND.hedge, '#29566a', 0.4)];
     const more = Math.max(1, width / USUAL);
     for (let i = 0; i < 260 * more; i++) { // broad, flat strokes that grow towards the front
         const near = chance() ** 1.4, y = horizon + near * deep, size = 5 + 44 * near;
         ctx.fillStyle = see(tones[Math.floor(chance() * tones.length)], 0.1 + 0.14 * chance());
         dab(ctx, chance() * width, y, size * (1 + chance()), size * (0.16 + 0.12 * chance()), (chance() - 0.5) * 0.12);
     }
+    const front = ctx.createLinearGradient(0, horizon + deep * 0.35, 0, height); // the foreground lies in the shade of the evening
+    front.addColorStop(0, see(DEEP, 0));
+    front.addColorStop(1, see(DEEP, 0.4));
+    ctx.fillStyle = front;
+    ctx.fillRect(0, horizon, width, deep);
     ctx.lineCap = 'round';
     for (let i = 0; i < 700 * more; i++) { // blades of grass
         const near = 0.08 + 0.92 * chance() ** 0.8, x = chance() * width, y = horizon + near * deep, tall = 2 + 9 * near;
@@ -159,7 +167,7 @@ function river(ctx, layout, horizon) {
 
 function tree(ctx, x, y, size, chance, middle) {
     const lit = x < middle ? 1 : -1, near = Math.min(1, size / 70);
-    const leaf = mixed(mixed(WORLD_COLORS.wood, '#2f6b56', 0.35 + 0.3 * chance()), PEACH, 0.3 * (1 - near));
+    const leaf = mixed(mixed(LAND.wood, '#2f6b56', 0.3 + 0.3 * chance()), PEACH, 0.3 * (1 - near));
     ctx.fillStyle = see('#233b3a', 0.3);
     dab(ctx, x - lit * size * 0.1, y, size * 0.5, size * 0.12);
     ctx.fillStyle = mixed('#7a5a44', '#4c3f5a', 0.4);
