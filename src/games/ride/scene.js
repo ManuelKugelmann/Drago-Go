@@ -36,7 +36,7 @@ export function pixelsPerUnit(node, most = 2) {
 
 /** slider: the dragon on its belly and in the air (src/dragons/slider.js). walker: on its feet (walker.js). painting: the promise of createPainter (painted.js). */
 export function createScene(theme, slider, painting, walker) {
-    const scene = { theme, slider, walker, feet: 0, step: 0, far: 0, shown: 1, head: 0, painter: null, cam: { x: 0, y: null }, spray: [], landed: true, slide: 1, wing: 0, turn: null, clear: 1, width: 0, height: 0, ratio: 1, scale: 1, vw: 0, vh: 0, top: 0 };
+    const scene = { theme, slider, walker, feet: 0, step: 0, far: 0, shown: 1, head: 0, fast: 0, press: 0, lean: 0, face: 'plain', faceFor: 0, good: 0, bad: 0, painter: null, cam: { x: 0, y: null }, spray: [], landed: true, slide: 1, wing: 0, turn: null, clear: 1, width: 0, height: 0, ratio: 1, scale: 1, vw: 0, vh: 0, top: 0 };
     painting.then((painter) => { if (scene.width) painter?.fit(scene); scene.painter = painter; }, console.warn); // drawn until then
     return scene;
 }
