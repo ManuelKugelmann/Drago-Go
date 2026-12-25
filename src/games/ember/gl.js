@@ -29,7 +29,8 @@ void main() {
         + sin(at.x * 0.045 + time * 0.9) * 4.0 + sin(at.x * 0.13 - time * 1.4) * 2.5 + (color.g - 0.5) * 26.0;
     float lit = smoothstep(-20.0, 22.0, at.y - edge);
     float grey = dot(color, vec3(0.32, 0.5, 0.18));
-    vec3 dull = mix(vec3(grey), color, 0.14) * vec3(0.47, 0.47, 0.60) + vec3(0.035, 0.035, 0.075);
+    // by evening and night the grey is darker too, so that the lit land stays the lighter one
+    vec3 dull = (mix(vec3(grey), color, 0.14) * vec3(0.47, 0.47, 0.60) + vec3(0.035, 0.035, 0.075)) * (1.0 - 0.6 * faded);
     vec2 to = at - sun; float far = length(to);
     float warm = exp(-far * far / 48000.0);
     // the light of the hour in the distance, golden round the sun; full light once the star shines
