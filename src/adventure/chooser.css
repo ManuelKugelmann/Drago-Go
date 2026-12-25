@@ -22,7 +22,7 @@
     cursor: pointer;
 }
 .chooser-place:focus-visible { outline: 4px solid #ffd66b; outline-offset: 2px; }
-/* the wooden sign under a place, a little to the outside: at its inner side stands the dragon; it stays as large as it is when the picture comes nearer */
+/* the wooden sign under a place, a little to the side where the dragon does not stand; it stays as large as it is when the picture comes nearer */
 .chooser-sign {
     position: absolute;
     left: calc(50% + var(--out) * 12px);
@@ -34,13 +34,10 @@
     max-width: 104px;
     padding: calc(4px - var(--line)) calc(9px - var(--line)) calc(5px - var(--line));
     border: var(--line) solid var(--edge);
-    border-image: url(/art/kit/board.webp) 60 fill / 11px / 1px; /* as the signs at home */
-    border-radius: 7px;
-    background: #e9c08a padding-box;
-    color: #3a2418;
-    font-size: 14px;
-    line-height: 1.12;
-    font-weight: 700;
+    border-image: var(--frame-label); /* as the signs on the map and at home */
+    background: #c79f69 padding-box;
+    color: #2f1c10;
+    font: 700 13px/1.16 var(--lettering);
     text-align: center;
     hyphens: manual;
     overflow-wrap: break-word;

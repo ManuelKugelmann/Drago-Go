@@ -5,7 +5,7 @@ import { eyeOn } from '../../kit/pan.js';
 import { project, windowCamera } from '../../scene3d/maths.js';
 import { unpacked } from '../../unpacked.js';
 import { drawPlace } from './marks.js';
-import { paintingOf } from './scene.js';
+import { PAINTING } from './scene.js';
 
 const HOURS = { day: null, dusk: 'rgb(150 70 40 / 0.16)', night: 'rgb(16 28 82 / 0.46)' }; // what lies over everything
 const LAND = [[150, '#efdca6'], [122, '#7fae5a'], [11, '#e2c48c']]; // round the path, metres: the beach, the meadow, the path itself
@@ -13,7 +13,7 @@ const LAND = [[150, '#efdca6'], [122, '#7fae5a'], [11, '#e2c48c']]; // round the
 /** The same as createIslandScene() of scene.js. spots(): of islandNow() (way.js), for the places drawn in code. */
 export function createFlatIsland(canvas, time, spots) {
     const ctx = canvas.getContext('2d');
-    let numbers = null, painting = null, gone = false;
+    let numbers = null, painting = null, loading = null;
 
     function ground(at, unit) {
         ctx.fillStyle = '#5b9fc4';
@@ -31,11 +31,9 @@ export function createFlatIsland(canvas, time, spots) {
 
     return {
         async seen(next) {
-            const name = paintingOf(next), other = !numbers || paintingOf(numbers) !== name;
             numbers = next;
-            if (!other) return;
-            const loaded = await unpacked(artPath(name)).catch(() => null);
-            if (!gone && paintingOf(numbers) === name) painting = loaded;
+            loading ??= unpacked(artPath(PAINTING)).catch(() => null);
+            painting = await loading;
         },
         draw({ camera, marks, dragon }) {
             const width = canvas.clientWidth, height = canvas.clientHeight, ratio = Math.min(2, window.devicePixelRatio || 1);
@@ -56,6 +54,6 @@ export function createFlatIsland(canvas, time, spots) {
             ctx.globalCompositeOperation = 'source-over';
             if (HOURS[time]) { ctx.fillStyle = HOURS[time]; ctx.fillRect(0, 0, width, height); }
         },
-        leave() { gone = true; },
+        leave() {},
     };
 }

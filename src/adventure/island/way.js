@@ -5,7 +5,6 @@ import { ISLAND } from '../../data/island.js';
 const SIDES = 10, ABOVE = 5, UNDER = 2.5; // metres at the edges that are never seen: the eye moves a little, and what lies far back moves with it
 const LEAST = 1.9; // px a metre at least, or two places would lie under one finger: then the island is larger than the window and is panned
 const FINGER = 48; // px
-const NEAR_WIDE = ISLAND.unit[0] * ISLAND.near;
 
 /** How long the path is, metres. */
 export const LONG = (ISLAND.path.length - 1) * ISLAND.step;
@@ -17,11 +16,11 @@ export function onPath(s) {
 
 /**
  * width, height: of the window, px. -> how the island hangs there (kit/pan.js), and
- *   { near: the painting of its middle is enough, places: { [id]: { x, y, width, height, foot: { x, y } } } }: every place in px of the picture at rest, at least as large as a finger
+ *   { places: { [id]: { x, y, width, height, foot: { x, y } } } }: every place in px of the picture at rest, at least as large as a finger
  */
 export function islandOn(width, height) {
-    const near = width / height <= (NEAR_WIDE - 2 * SIDES) / (ISLAND.unit[1] - ABOVE - UNDER), size = [near ? NEAR_WIDE : ISLAND.unit[0], ISLAND.unit[1]];
-    const unit = Math.max(LEAST, height / (size[1] - ABOVE - UNDER), width / (size[0] - 2 * SIDES)), seen = { unit, middle: [width / 2, height / 2], size, away: ISLAND.away, sides: SIDES, above: ABOVE, under: UNDER * unit, near };
+    const size = ISLAND.unit;
+    const unit = Math.max(LEAST, height / (size[1] - ABOVE - UNDER), width / (size[0] - 2 * SIDES)), seen = { unit, middle: [width / 2, height / 2], size, away: ISLAND.away, sides: SIDES, above: ABOVE, under: UNDER * unit };
     seen.places = Object.fromEntries(Object.entries(ISLAND.places).map(([id, { at, box: [left, top, right, bottom] }]) => {
         const px = (u, v) => [seen.middle[0] + (u - 0.5) * ISLAND.unit[0] * unit, seen.middle[1] + (v - 0.5) * ISLAND.unit[1] * unit], [x0, y0] = px(left, top), [x1, y1] = px(right, bottom);
         const broad = Math.max(FINGER, x1 - x0), tall = Math.max(FINGER, y1 - y0), [x, y] = seenOn(seen, at);
@@ -45,6 +44,10 @@ export function nearestOn(seen, [x, y]) {
     }
     return best;
 }
+
+const AHEAD = 0.25; // of the window: so far from its middle the dragon may be, that the place it can go to is seen too
+/** Where the eye looks to when the dragon is at x and will go to x = goal (px of the picture at rest) in a window so wide: at the dragon, with room towards the goal. */
+export const lookAhead = (x, goal, width) => x + Math.min(AHEAD * width, Math.max(-AHEAD * width, (goal - x) / 2));
 
 /** The next place along the path from where the dragon stands, way: 1 up, -1 down; null: there is none. */
 export function nextAlong(s, way) {

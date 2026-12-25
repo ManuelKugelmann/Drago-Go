@@ -19,18 +19,16 @@ import { LIVING, createWalker } from './deep/walker.js';
 import { createFlatIsland } from './island/flat.js';
 import { MARKS, markPictures, marksAt } from './island/marks.js';
 import { createIslandScene } from './island/scene.js';
-import { islandNow, islandOn, nearestOn, nextAlong, onPath, seenOn, walkSeconds } from './island/way.js';
+import { islandNow, islandOn, lookAhead, nearestOn, nextAlong, onPath, seenOn, walkSeconds } from './island/way.js';
 
 const OPENING = { seconds: 1.7, zoom: 1.7 }; // on opening the eye comes from the summit back over the whole island, or down to the dragon
 const ENTERING = { seconds: 0.5, zoom: 2.2 }; // and goes near to the place that is entered
 const PARTING = 1.4; // seconds in which the clouds draw aside from a place that is new
 const SAID = 6000; // ms: what the dragon says goes by itself
-const BROAD = 150; // metres: so wide is what has to be seen of the island
 const SHORT = 22; // metres before a place in the clouds the dragon stops, or it would stand in them
 const REACH = 44; // px: so near the path a tap sends the dragon there
 const TALL = 16; // metres of the island for a tile of a level: the dragon is a figure on a map, larger than life
 const STILL = { floor: 0.86, high: 1.55 }; // its still picture: where it stands in it, and how high it is, in such tiles
-const SUMMIT_OUT = 4.6; // the summit lies in the middle: its sign hangs so much farther to the side, away from the place before it
 const TURNS = 6; // metres of the path from one look ahead to the next
 const GAP = 83; // ms from picture to picture while it stands: it moves on twos, as a drawn film does
 const UNCHANGED = 400; // ms: where nothing moves by itself it looks so often whether the window has changed; everything else wakes it
@@ -73,10 +71,10 @@ export function chooseLevel(places, friend, map, { at, picture }) {
         const size = () => [world.clientWidth, world.clientHeight], few = () => calm() || detail('scene') >= PLAIN_FROM;
 
         // ---------- the eye ----------
-        /** The whole island, or as much of it as fits, with the dragon in its middle: to the side only where the island is wider than the window. */
+        /** As much of the island as fits, with the dragon and room towards where it goes, or can go next. */
         function atDragon(zoom = 1) {
-            const [x, y] = seenOn(seen, onPath(stands)), aside = size()[0] < BROAD * seen.unit * zoom;
-            return within(seen, { x: aside ? x : seen.middle[0], y: y - 20 * seen.unit, zoom }, ...size());
+            const [x, y] = seenOn(seen, onPath(stands)), next = spots.find((spot) => spot.next && !spot.finished), goal = way ? onPath(way.to) : next && ISLAND.places[next.id].at;
+            return within(seen, { x: goal ? lookAhead(x, seenOn(seen, goal)[0], size()[0] / zoom) : x, y: y - 20 * seen.unit, zoom }, ...size());
         }
         const atPlace = (id, zoom) => { const box = seen.places[id]; return within(seen, { x: box.x + box.width / 2, y: box.y + box.height / 2, zoom }, ...size()); };
         function follow() {
@@ -119,7 +117,7 @@ export function chooseLevel(places, friend, map, { at, picture }) {
             const beat = still ? null : now / 1000, wide = (id) => { const { box, at: [, , z] } = ISLAND.places[id]; return ((box[2] - box[0]) * ISLAND.unit[0] * (ISLAND.away - z)) / ISLAND.away; };
             scene.draw({
                 camera: look, aside: still ? [0, 0] : [lean.at(seconds) * ASIDE, lean.up() * ABOVE], seconds: beat, dragon: dragonNow(),
-                marks: spots.flatMap((spot) => marksAt(spot, ISLAND.places[spot.id].at, wide(spot.id), marks, beat, spot.next && !spot.begun && !spot.finished ? parted : 1)),
+                marks: spots.flatMap((spot) => marksAt(spot, ISLAND.places[spot.id], wide(spot.id), marks, beat, spot.next && !spot.begun && !spot.finished ? parted : 1)),
             });
             return moves ? 0 : GAP;
         }, () => document.hidden);
@@ -201,7 +199,7 @@ export function chooseLevel(places, friend, map, { at, picture }) {
         function place() {
             for (const [id, button] of buttons) {
                 const { x, y, width, height, foot } = seen.places[id];
-                button.style.cssText = `left:${x}px;top:${y}px;width:${width}px;height:${height}px;--foot:${foot.y - y}px;--out:${Math.sign(ISLAND.places[id].at[0]) || SUMMIT_OUT}`;
+                button.style.cssText = `left:${x}px;top:${y}px;width:${width}px;height:${height}px;--foot:${foot.y - y}px;--out:${ISLAND.places[id].out}`;
             }
         }
 

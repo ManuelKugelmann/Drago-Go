@@ -10,15 +10,15 @@ export function unpackFar({ far, scale = 1 }) {
 /** Where a spot of the painting (u, v: shares from its upper left corner) lies, so far away. */
 export const placeOf = ({ unit: [wide, high], away }, u, v, far) => [((u - 0.5) * wide * far) / away, ((0.5 - v) * high * far) / away, away - far];
 
-/** -> { positions, uvs } for stage.mesh: two triangles for every cell of the net. middle: only so much of its width, in the middle, which the picture shows (then cut out of it). */
-export function netMesh(world, { columns, rows }, far, middle = 1) {
-    const first = Math.max(0, Math.floor(((1 - middle) / 2) * columns)), last = columns - first, wide = last - first, CORNERS = [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]];
-    const positions = new Float32Array(wide * rows * 18), uvs = new Float32Array(wide * rows * 12);
+/** -> { positions, uvs } for stage.mesh: two triangles for every cell of the net. */
+export function netMesh(world, { columns, rows }, far) {
+    const CORNERS = [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]];
+    const positions = new Float32Array(columns * rows * 18), uvs = new Float32Array(columns * rows * 12);
     let p = 0, t = 0;
-    for (let row = 0; row < rows; row++) for (let column = first; column < last; column++) for (const [right, down] of CORNERS) {
-        const u = Math.min((1 + middle) / 2, Math.max((1 - middle) / 2, (column + right) / columns)), v = (row + down) / rows;
+    for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++) for (const [right, down] of CORNERS) {
+        const u = (column + right) / columns, v = (row + down) / rows;
         positions.set(placeOf(world, u, v, far[(row + down) * (columns + 1) + column + right]), p);
-        uvs[t] = (u - (1 - middle) / 2) / middle;
+        uvs[t] = u;
         uvs[t + 1] = v;
         p += 3;
         t += 2;

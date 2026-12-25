@@ -16,12 +16,12 @@ const HOURS = { day: [1, 1, 1, 0], dusk: [1, 0.84, 0.78, 0.04], night: [0.46, 0.
 const SHINING = [1, 1, 1, 0], LIT = 0.45; // what shines by itself; and so much of the evening is taken off the dragon: it is what the child looks at
 const NEARER = 3; // metres the dragon stands before its place on the path: its feet are not in the ground
 
-/** The name of the painting: the middle of the island is enough for an upright window, and sharper. */
-export const paintingOf = ({ near }) => (near ? 'deep/island' : 'deep/island-wide');
+/** The name of the painting. */
+export const PAINTING = 'deep/island';
 
 /**
  * canvas: fills the window; time: 'day' | 'dusk' | 'night'. -> null where it cannot be shown, else {
- *   seen(numbers)   the window has another size (islandOn of way.js); resolves when the painting for it hangs, fails when it does not load
+ *   seen(numbers)   the window has another size (islandOn of way.js); resolves when the painting hangs, fails when it does not load
  *   draw({ camera (kit/pan.js), aside: [x, y] metres, seconds (null: nothing moves), marks (marks.js), dragon: { at, width, height, below, picture, fresh } or null })
  *   leave() }
  */
@@ -32,26 +32,22 @@ export async function createIslandScene(canvas, time) {
     const onScreen = fitted(canvas), shade = shadow();
     const hour = HOURS[time] ?? HOURS.day, lit = (share) => hour.map((part, i) => part + (SHINING[i] - part) * share), onDragon = lit(LIT);
     stage.light(hour);
-    let numbers = null, net = null, hung = null, ambient = null, there = new Set();
+    let numbers = null, hanging = null, hung = null, ambient = null, there = new Set();
 
-    async function hang(next) {
-        const name = paintingOf(next);
-        net ??= fetch(numbersPath('deep/island')).then((answer) => answer.json()).then((one) => ({ ...one, far: unpackFar(one) }));
-        const [painting, relief] = await Promise.all([unpacked(artPath(name)), net]);
-        if (!stage || paintingOf(numbers) !== name) { letGo(painting); return; }
-        stage.mesh('island', netMesh(ISLAND, relief, relief.far, next.near ? ISLAND.near : 1), painting, { edges: true });
-        letGo(hung);
+    async function hang() {
+        const [painting, relief] = await Promise.all([unpacked(artPath(PAINTING)), fetch(numbersPath(PAINTING)).then((answer) => answer.json()).then((one) => ({ ...one, far: unpackFar(one) }))]);
+        if (!stage) { letGo(painting); return; }
+        stage.mesh('island', netMesh(ISLAND, relief, relief.far), painting, { edges: true });
         hung = painting;
-        if (ambient) return;
         const { columns, rows, far } = relief, depth = (u, v) => far[Math.round(v * rows) * (columns + 1) + Math.round(u * columns)];
         ambient = hangInDepth(stage, AMBIENT_ISLAND[time] ?? AMBIENT_ISLAND.day, { pointAt: (u, v, away) => placeOf(ISLAND, u, v, away), depth, across: ISLAND.unit[0] / ISLAND.away });
     }
 
     return {
         seen(next) {
-            const before = numbers && paintingOf(numbers);
             numbers = next;
-            return before === paintingOf(next) ? Promise.resolve() : hang(next);
+            hanging ??= hang();
+            return hanging;
         },
         draw({ camera, aside, seconds, marks, dragon }) {
             if (!stage || !hung) return;

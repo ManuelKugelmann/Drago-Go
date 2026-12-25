@@ -6,7 +6,7 @@ import { AMBIENT_ISLAND } from '../src/data/ambientIsland.js';
 import { ISLAND } from '../src/data/island.js';
 import { FINALE, ISLANDS } from '../src/data/islands.js';
 import { MARKS, marksAt } from '../src/adventure/island/marks.js';
-import { LONG, islandNow, islandOn, nearestOn, nextAlong, onPath, seenOn, walkSeconds } from '../src/adventure/island/way.js';
+import { LONG, islandNow, islandOn, lookAhead, nearestOn, nextAlong, onPath, seenOn, walkSeconds } from '../src/adventure/island/way.js';
 import { levelChoices, newState, readIsland } from '../src/adventure/rules.js';
 import { keyStep } from '../src/adventure/steps.js';
 import { finaleChoice, mapPlaces } from '../src/adventure/story.js';
@@ -20,40 +20,43 @@ const BOOK = { me: { version: 2, finished: { 'four-stones': true, sea: true }, s
 
 test('the island: every level and the finale has its place on it, in their order along the path, the finale at its end', () => {
     assert.deepEqual(Object.entries(ISLAND.places).sort(([, a], [, b]) => a.stand - b.stand).map(([id]) => id), IDS, 'a level without a place on the island, or a place without a level: scripts/build-island.py');
-    for (const file of ['island.webp', 'island-wide.webp', 'island.json']) assert.ok(existsSync(new URL(`../public/art/deep/${file}`, import.meta.url)), file);
+    for (const file of ['island.webp', 'island.json']) assert.ok(existsSync(new URL(`../public/art/deep/${file}`, import.meta.url)), file);
     for (const file of Object.values(MARKS)) assert.ok(existsSync(new URL(`../public/art/${file}.webp`, import.meta.url)), file);
-    for (const [id, { at, stand, box }] of Object.entries(ISLAND.places)) {
+    for (const [id, { at, stand, box, out }] of Object.entries(ISLAND.places)) {
         const [x, y, z] = onPath(stand), apart = Math.hypot(at[0] - x, at[1] - y, at[2] - z);
-        assert.ok(apart > 9 && apart < 34, `${id}: the dragon stands beside it, not in it (${Math.round(apart)} m)`);
-        assert.ok(box[0] < box[2] && box[1] < box[3] && box[0] > 0.5 - ISLAND.near / 2 && box[2] < 0.5 + ISLAND.near / 2, `${id} is on the painting for upright windows`);
+        assert.ok(apart > 15 && apart < 42, `${id}: the dragon stands beside it, not in it (${Math.round(apart)} m)`);
+        assert.ok((x - at[0]) * out < -15, `${id}: its sign hangs at the other side`);
+        assert.ok(box[0] < box[2] && box[1] < box[3] && box[0] > 0.06 && box[2] < 0.94 && box[1] > 0.06 && box[3] < 0.94, `${id} lies well inside the painting`);
     }
 });
 
-test('the path: one line without gaps, it only ever leads up and away', () => {
+test('the path: one line without gaps over all parts of the island, nowhere steeper than a dragon walks, up to the highest place', () => {
     for (let i = 1; i < ISLAND.path.length; i++) {
         const [a, b] = [ISLAND.path[i - 1], ISLAND.path[i]], long = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
         assert.ok(long < ISLAND.step * 1.8, `${i}: ${long}`);
-        assert.ok(b[2] < a[2] + 0.5, `${i} comes back`);
     }
     assert.deepEqual(onPath(-5), ISLAND.path[0]);
     for (const [i, end] of onPath(LONG + 5).entries()) assert.ok(Math.abs(end - ISLAND.path.at(-1)[i]) < 1e-9);
+    const across = ISLAND.path.map(([x]) => x), high = ([, y, z]) => (y * ISLAND.away) / (ISLAND.away - z); // where it is seen
+    assert.ok(Math.max(...across) - Math.min(...across) > ISLAND.unit[0] * 0.55, 'it leads over the whole width');
+    assert.ok(ISLAND.path.every((point) => high(point) <= high(ISLAND.path.at(-1)) + 1));
     assert.ok(walkSeconds(LONG) <= 2.6 && walkSeconds(3) > 0.3);
 });
 
-test('the painting has its depth: the path lies on it, and the upright cut shows the same places', () => {
+test('the painting has its depth: the path lies on it, and fills the picture', () => {
     const net = JSON.parse(readFileSync(new URL('../public/art/deep/island.json', import.meta.url), 'utf8')), far = unpackFar(net), { columns, rows } = net, apart = [];
     assert.equal(far.length, (columns + 1) * (rows + 1));
     for (const [i, [x, y, z]] of ISLAND.path.entries()) {
         const share = ISLAND.away / (ISLAND.away - z), u = 0.5 + (x * share) / ISLAND.unit[0], v = 0.5 - (y * share) / ISLAND.unit[1], there = far[Math.round(v * rows) * (columns + 1) + Math.round(u * columns)];
         apart.push(Math.abs(there - (ISLAND.away - z)));
-        assert.ok(apart[i] < 40, `${i}: ${Math.round(there)} m, not ${Math.round(ISLAND.away - z)}`); // the top of a tree before it at the most
+        assert.ok(apart[i] < 55, `${i}: ${Math.round(there)} m, not ${Math.round(ISLAND.away - z)}`); // the top of a tree before it at the most
     }
     assert.ok(apart.filter((metres) => metres < 6).length > apart.length * 0.8, 'the dragon walks on the ground that is painted there');
-    const { positions, uvs } = netMesh(ISLAND, net, far, ISLAND.near);
+    const { positions, uvs } = netMesh(ISLAND, net, far);
     let [low, high] = [1, 0];
     for (let i = 0; i < uvs.length; i += 2) { low = Math.min(low, uvs[i]); high = Math.max(high, uvs[i]); }
-    assert.ok(Math.abs(low) < 1e-6 && Math.abs(high - 1) < 1e-6, 'the cut fills the picture from edge to edge');
-    assert.ok(positions.length < columns * rows * 18 * 0.4);
+    assert.ok(Math.abs(low) < 1e-6 && Math.abs(high - 1) < 1e-6, 'from edge to edge');
+    assert.equal(positions.length, columns * rows * 18);
     const [x] = placeOf(ISLAND, 0.5, 0.5, 700);
     assert.equal(x, 0);
 });
@@ -69,7 +72,8 @@ test('in every window every place can be brought into sight, large enough for a 
         for (const [i, [id, a]] of all.entries()) for (const [other, b] of all.slice(i + 1)) {
             const x = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x), y = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
             assert.ok(x <= 0 || y <= 0 || x * y < 0.12 * Math.min(a.width * a.height, b.width * b.height), `${id} and ${other} at ${size}`);
-            if (Math.sign(a.foot.x - width / 2) === Math.sign(b.foot.x - width / 2)) assert.ok(Math.abs(a.foot.y - b.foot.y) > 80, `the signs of ${id} and ${other} at ${size}`);
+            const [one, two] = [[id, a], [other, b]].map(([name, { foot }]) => [foot.x + ISLAND.places[name].out * 12, foot.y]); // chooser.css: a sign is 104 px wide at most, three lines high
+            assert.ok(Math.abs(one[0] - two[0]) >= 104 || Math.abs(one[1] - two[1]) >= 60, `the signs of ${id} and ${other} at ${size}`);
         }
         for (const [x, y, zoom] of [[-1e5, -1e5, 1], [1e5, 1e5, 1], [0, 1e5, 3]]) { // the painting never ends in the window
             const camera = within(seen, { x, y, zoom }, width, height), [w, h] = seen.size.map((side) => (side * seen.unit) / 2);
@@ -79,12 +83,18 @@ test('in every window every place can be brought into sight, large enough for a 
     }
 });
 
-test('an upright phone shows the whole island at once', () => {
+test('on an upright phone the island is wider than the window: at the edge of every rest the way to the next place is seen', () => {
     for (const [width, height] of [[360, 780], [390, 780], [412, 915], [360, 640]]) {
-        const seen = islandOn(width, height);
-        assert.ok(seen.near);
-        for (const { x, y, width: w, height: h } of Object.values(seen.places)) assert.ok(x >= 0 && x + w <= width && y >= 0 && y + h <= height, `${width}x${height}`);
+        const seen = islandOn(width, height), all = IDS.map((id) => ISLAND.places[id]);
+        assert.ok(seen.size[0] * seen.unit > width * 2);
+        for (const [i, { stand, at }] of all.entries()) {
+            const [x, y] = seenOn(seen, onPath(stand)), [goal] = i + 1 < all.length ? seenOn(seen, all[i + 1].at) : [x], camera = within(seen, { x: lookAhead(x, goal, width), y, zoom: 1 }, width, height);
+            for (const [what, there] of [['the dragon', x], ['the place', seenOn(seen, at)[0]]]) assert.ok(Math.abs(there - camera.x) < width / 2 - 16, `${IDS[i]} at ${width}x${height}: ${what}`);
+        }
     }
+    assert.equal(lookAhead(100, 100, 400), 100);
+    assert.equal(lookAhead(100, 140, 400), 120, 'both in sight: the eye is between them');
+    assert.equal(lookAhead(100, -9000, 400), 100 - 100);
 });
 
 test('a tap finds the path under it; up and down lead from place to place', () => {
@@ -106,14 +116,15 @@ test('what the island shows: a fresh child sees the first place and clouds; prog
     assert.equal(fresh.spots.at(-1).total, mapPlaces(ISLANDS).length);
     const by = Object.fromEntries(now(BOOK, 'sea').spots.map((spot) => [spot.id, spot])), art = { width: 100, height: 50 };
     const pictures = { cloud: art, mist: art, flag: art, lantern: art, glitter: art, starLit: art, starDark: art, light: art };
-    const there = (id, ...more) => marksAt(by[id], ISLAND.places[id].at, 40, pictures, ...more).map(({ key }) => key.slice(id.length + 1));
-    assert.deepEqual(there('sea', 0), ['flag', 'glitter']);
+    const there = (id, ...more) => marksAt(by[id], ISLAND.places[id], 40, pictures, ...more).map(({ key }) => key.slice(id.length + 1));
+    assert.deepEqual(there('sea', 0), ['flag']);
+    assert.deepEqual(there('four-stones', 0), ['flag', 'glitter'], 'its crystal still waits');
     assert.deepEqual(there('cavern', 0), ['light'], 'here it goes on');
     assert.equal(there('crystal', null).filter((key) => key.startsWith('cloud')).length, 3);
     assert.equal(there('cavern', 0, 0.5).filter((key) => key.startsWith('cloud')).length, 3, 'its clouds draw aside');
     assert.equal(there('summit', 0).filter((key) => key.startsWith('star')).length, mapPlaces(ISLANDS).length);
-    assert.deepEqual(marksAt({ ...by.cavern, begun: true }, [0, 0, 0], 40, pictures, null).map(({ key }) => key), ['cavern-light', 'cavern-lantern']);
-    const keys = now(BOOK).spots.flatMap((spot) => marksAt(spot, ISLAND.places[spot.id].at, 40, pictures, 1).map(({ key }) => key));
+    assert.deepEqual(marksAt({ ...by.cavern, begun: true }, { at: [0, 0, 0], out: 1 }, 40, pictures, null).map(({ key }) => key), ['cavern-light', 'cavern-lantern']);
+    const keys = now(BOOK).spots.flatMap((spot) => marksAt(spot, ISLAND.places[spot.id], 40, pictures, 1).map(({ key }) => key));
     assert.equal(new Set(keys).size, keys.length, 'every thing has a name of its own');
 });
 
@@ -125,7 +136,7 @@ test('where the dragon stands on the island: before the place it was at last; an
 test('what moves over the island: known kinds, on the painting', () => {
     for (const [time, lines] of Object.entries(AMBIENT_ISLAND)) for (const { kind, at, size } of lines) {
         assert.ok(CELLS[kind], `${time}: ${kind}`);
-        assert.ok(size > 0 && size < 0.03);
+        assert.ok(size > 0 && size < (kind === 'lamp' ? 0.1 : 0.03));
         for (const [x, y] of at) assert.ok(x > 0 && x < 1 && y > 0 && y < 1);
     }
 });

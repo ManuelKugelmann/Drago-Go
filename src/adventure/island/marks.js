@@ -1,5 +1,5 @@
 // What stands at the places of the adventure's island and is not in the painting: clouds over what is not reached yet, a flag at a finished place, a lit lantern
-// at a begun one, the glitter of its crystal, and over the summit the pieces of the star map as stars, and a warm light where it goes on. Painted where a picture has loaded, drawn in code otherwise.
+// at a begun one, a glitter where a crystal still waits, and over the summit the pieces of the star map as stars, and a warm light where it goes on. Painted where a picture has loaded, drawn in code otherwise.
 // And the places themselves drawn in code, for the island without its painting (flat.js).
 import { sizeOf } from '../../unpacked.js';
 
@@ -151,11 +151,11 @@ export const markPictures = (pictures = {}) => ({
 const CLOUDS = [['mist', 0.14, 12, 20, 1.02], ['cloud', -0.14, 2, 26, 1.16], ['mist', 0.08, -7, 32, 1.3]];
 const DRIFT = 1.6, BEFORE = 16; // metres
 /**
- * What stands at one place now, as sheets of a scene. spot: of islandNow() (way.js); at: its foot (data/island.js); wide: metres it takes; pictures: of markPictures();
+ * What stands at one place now, as sheets of a scene. spot: of islandNow() (way.js); { at: its foot, out: the side of it where the dragon does not stand } (data/island.js); wide: metres it takes; pictures: of markPictures();
  * seconds: null when nothing moves. parted: 0 .. 1, how far the clouds have drawn aside from an open place. -> [{ key, at, width, height, below, picture, shines: 0 .. 1, so much of the evening does not darken it, glow: 0 .. 1, it is light and only makes brighter }]
  */
-export function marksAt(spot, [x, y, z], wide, pictures, seconds, parted = 1) {
-    const inward = x > 0 ? -1 : 1, still = seconds === null, wave = (speed, phase = 0) => (still ? 0 : Math.sin(seconds * speed + phase)), marks = [];
+export function marksAt(spot, { at: [x, y, z], out }, wide, pictures, seconds, parted = 1) {
+    const still = seconds === null, wave = (speed, phase = 0) => (still ? 0 : Math.sin(seconds * speed + phase)), marks = [];
     const put = (key, [dx, dy, dz], width, picture, shines = 0, glow = 0) => {
         const [w, h] = sizeOf(picture);
         marks.push({ key: `${spot.id}-${key}`, at: [x + dx, y + dy, z + dz], width, height: (width * h) / w, below: 0.02, picture, shines, glow });
@@ -174,11 +174,11 @@ export function marksAt(spot, [x, y, z], wide, pictures, seconds, parted = 1) {
         const size = wide * (1.75 + 0.05 * wave(2.6));
         put('light', [0, 11 - size / 2, -12], size, pictures.light, 1, gone * (0.8 + 0.2 * wave(2.6)));
     }
-    if (spot.finished) put('flag', [-inward * wide * 0.4, -3, BEFORE], 15, pictures.flag, 0.5); // the dragon stands at the inner side
-    else if (spot.begun) put('lantern', [-inward * wide * 0.4, -3, BEFORE], 6, pictures.lantern, 1);
-    if (spot.crystal || (spot.finished && spot.theme !== 'summit')) { // a small glitter: something still waits here
-        const size = (spot.crystal ? 13 : 7) * (0.95 + 0.05 * wave(2.3, x));
-        put('glitter', [inward * wide * 0.2, 19 - size / 2, BEFORE], size, pictures.glitter, 1);
+    if (spot.finished) put('flag', [out * wide * 0.4, -3, BEFORE], 15, pictures.flag, 0.5);
+    else if (spot.begun) put('lantern', [out * wide * 0.4, -3, BEFORE], 6, pictures.lantern, 1);
+    if (spot.finished && !spot.crystal && spot.theme !== 'summit') { // a small glitter: something still waits here
+        const size = 7 * (0.95 + 0.05 * wave(2.3, x));
+        put('glitter', [-out * wide * 0.2, 19 - size / 2, BEFORE], size, pictures.glitter, 1);
     }
     return marks;
 }
