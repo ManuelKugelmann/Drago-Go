@@ -11,9 +11,12 @@ const FORK_LEAD = 420; // a route can be picked from here before the fork
 const LOW = 22, HIGH = 112; // a number sits on the snow or needs a jump
 const SLOT_MIN = 230, SLOT_MAX = 360;
 const SAFE_START = 2500, SAFE_CHASM = 4000; // no rocks / chasms before these
-const GOOD_SHARE = 0.5; // half of the numbers are wrong, so collecting everything never wins
+const GOOD_SHARE = 0.46; // more than half of the numbers are wrong, so collecting everything never wins
 const END_CLEAR = 500; // nothing new this close to the finish
 const CLIMB_NUMBERS = 0.7, CLIMB_GOOD = 0.45; // of the places on a climb hold a number, the others coins; and so many of those numbers are right
+// Behind a top the dragon flies: two numbers hang one over the other there, so high, so far behind the top, at so many of the
+// places; and so far before them the way is clear.
+const SKY = { low: 110, high: 190, from: 260, to: 620, share: 0.7, clear: 330 };
 const OVERHEAD = 125, PAST_TOP = 160; // how high a number hangs over a climb: clear of the head of a grown dragon on its feet, within a hop; units behind a top that still count as the climb
 
 // The hill's large shape is a ridgeline: long descents and, once in every round of the wave, a short steep climb. Three waves
@@ -80,7 +83,7 @@ function numberAt(track, x, lane, good, h) {
 // The signpost before a fork shows the first number of each route; exactly one of the two is right.
 function addFork(track, a) {
     const goodLane = track.random() < 0.5 ? 0 : 1;
-    const gate = [0, 1].map((lane) => numberAt(track, a + RAMP + 40, lane, lane === goodLane, LOW));
+    const gate = [0, 1].map((lane) => ({ ...numberAt(track, a + RAMP + 40, lane, lane === goodLane, LOW), gate: true }));
     track.ents.push(...gate, { type: 'sign', x: a - 30, lane: 0, gate });
 }
 
@@ -126,6 +129,14 @@ function addSlot(track, x) {
             if (random() < CLIMB_NUMBERS) number(lane, OVERHEAD, CLIMB_GOOD);
             else coins(x, lane, 5, 0);
         }
+        return;
+    }
+    // Behind a top it flies far: one number over the other, and only one of the two is right. The finger leads the dragon to it.
+    if (riseAt(track, x - SKY.from) < 0 !== riseAt(track, x - SKY.to) < 0 && random() < SKY.share && !track.chasms.some((c) => c.b > x - SKY.clear)) {
+        // nothing before them asks for a jump: who flies into them has chosen to fly
+        track.ents = track.ents.filter((e) => !((e.type === 'rock' || (e.type === 'num' && !e.gate)) && e.x > x - SKY.clear));
+        const upper = random() < 0.5;
+        for (const lane of k <= 0.05 ? [0] : [0, 1]) for (const high of [false, true]) track.ents.push(numberAt(track, x, lane, high === upper, high ? SKY.high : SKY.low));
         return;
     }
     if (k <= 0.05) { // trunk: one shared line

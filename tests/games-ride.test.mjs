@@ -4,9 +4,10 @@ import { readFileSync } from 'node:fs';
 import { ROWS, NEEDED, defaultRow, paceFor, inRow, goodNumber, badNumber, explain, starPoints, isWon, advice } from '../src/games/ride/rules.js';
 import { createTrack, extendTrack, groundAt, slopeAt, riseAt, splitAt, RAMP } from '../src/games/ride/track.js';
 import { walkSpeed, walksNow } from '../src/games/ride/gait.js';
-import { createRun, advance, press, tap, release, chooseLane, thrust } from '../src/games/ride/sim.js';
+import { createRun, advance, press, tap, release, aim } from '../src/games/ride/sim.js';
 import { WINGS, rest, cheer } from '../src/games/ride/wings.js';
 import { seeded } from '../src/dragons/random.js';
+import { BLIND, attentive, pilot } from './ride-players.mjs';
 
 test('right numbers are in the row, wrong ones never, for every row', () => {
     for (const row of ROWS) {
@@ -101,37 +102,10 @@ function ride(seed, row, grade, play) {
     return run;
 }
 
-const wild = (run, hands) => {
-    const roll = hands();
-    if (roll < 0.03) press(run);
-    else if (roll < 0.06) release(run);
-    else if (roll < 0.08) tap(run);
-    else if (roll < 0.1) chooseLane(run, hands() < 0.5 ? 0 : 1);
-    else if (roll < 0.11) thrust(run, hands() < 0.5 ? 1 : -1);
-};
-// taps all the time: jumps as soon as it may and beats its wings until they are tired
-const beater = (run, hands) => { if (hands() < 0.12) tap(run); };
-// taps and holds without looking
-const flapper = (run, hands) => {
-    const roll = hands();
-    if (roll < 0.08) tap(run);
-    else if (roll < 0.1) press(run);
-    else if (roll < 0.13) release(run);
-};
-// keeps the finger down nearly all the time: jumps as soon as it lands and glides as long as the wings carry
-const holder = (run, hands) => { if (run.rider.ground && hands() < 0.05) press(run); };
-// presses and lets go without looking
-const floaty = (run, hands) => {
-    const roll = hands();
-    if (roll < 0.04) press(run);
-    else if (roll < 0.05) release(run);
-    else if (roll < 0.06) chooseLane(run, hands() < 0.5 ? 0 : 1);
-};
-
 test('every ride reaches the valley in good time, whatever the child presses', () => {
     for (const grade of [2, 3, 4, 7]) {
         for (const row of [2, 7, 10]) {
-            for (const play of [undefined, wild, holder, floaty, beater, flapper]) {
+            for (const play of [undefined, ...Object.values(BLIND), pilot]) {
                 const run = ride(row * 31 + grade, row, grade, play);
                 assert.ok(run.done, `row ${row}, grade ${grade} arrives`);
                 assert.ok(run.t > 40 && run.t < 240, `row ${row}, grade ${grade} takes ${run.t.toFixed(0)} s`);
@@ -143,10 +117,10 @@ test('every ride reaches the valley in good time, whatever the child presses', (
 
 test('riding along without doing anything never wins; pressing at random seldom does', () => {
     // measured over 3000 rides: blind hands win 10 to 13 of 100, not more than with the board and the flip that were here before
-    for (const [play, most] of [[undefined, 2], [wild, 10], [holder, 10], [floaty, 10], [beater, 10], [flapper, 10]]) {
+    for (const [name, play, most] of [['nothing', undefined, 2], ...Object.entries(BLIND).map(([name, play]) => [name, play, 10])]) {
         let won = 0;
         for (let seed = 1; seed <= 60; seed++) if (isWon(ride(seed, 6, 3, play))) won += 1;
-        assert.ok(won <= most, `${won} of 60 rides won without thinking`);
+        assert.ok(won <= most, `${name}: ${won} of 60 rides won without thinking`);
     }
 });
 
@@ -241,7 +215,7 @@ test('strength comes back on the belly, faster downhill, and a right number give
     const run = createRun({ row: 6, grade: 3, random: seeded(3) }), hands = seeded(77);
     let lowest = 1, emptied = 0, wasEmpty = false;
     while (!run.done) {
-        wild(run, hands);
+        BLIND.wild(run, hands);
         if (hands() < 0.2) tap(run);
         advance(run, 1 / 60);
         const { strength } = run.rider;
@@ -261,33 +235,17 @@ test('after a landing the dragon slides a moment before it pushes off again; a t
     while (p.ground) { advance(run, 1 / 120); slid += 1 / 120; }
     assert.ok(slid > 0.2 && slid < 0.35, `slid ${slid.toFixed(2)} s`);
 });
-// A child who knows the row: jumps over wrong numbers, rocks and gaps, reaches for right ones, reads the signpost.
-// With `glides` it also stays in the air as long as no right number waits low ahead.
-const attentive = (glides) => (run) => {
-    const p = run.rider, { track } = run;
-    const low = (e) => e.type === 'num' && e.good && !e.taken && e.h < 60 && e.x - p.x > -20 && e.x - p.x < p.vx * 0.9 && (e.lane === p.lane || splitAt(track, e.x) < 0.3);
-    run.held = Math.max(0, (run.held ?? 0) - 1); // frames the finger stays down for a number that hangs high
-    if (!run.held && (!glides || p.ground || track.ents.some(low))) release(run);
-    for (const e of track.ents) {
-        if (e.type === 'sign') chooseLane(run, e.gate[0].good ? 0 : 1);
-        const ahead = e.x - p.x;
-        if (!p.ground || ahead < 0 || ahead > p.vx * 0.3 || (e.lane !== p.lane && splitAt(track, e.x) >= 0.3)) continue;
-        if (e.type === 'rock' || (e.type === 'num' && !e.good && e.h < 60)) glides ? press(run) : tap(run);
-        if (e.type === 'num' && e.good && e.h > 60) { press(run); run.held = 16; }
-    }
-    for (const c of track.chasms) if (p.ground && c.a > p.x && c.a - p.x < 40 && (c.lane === 2 || c.lane === p.lane)) press(run);
-};
-
 test('a child who knows the row wins nearly every ride, in every grade', () => {
-    for (const [grade, glides] of [[2, false], [3, false], [4, false], [5, false], [2, true], [4, true]]) {
+    // with taps alone, and with a finger that leads the dragon through the air (the child that flies)
+    for (const [grade, glides, how = attentive(false)] of [[2, false], [3, false], [4, false], [5, false], [2, 'finger', pilot], [3, 'finger', pilot], [4, 'finger', pilot], [5, 'finger', pilot]]) {
         let won = 0;
         const tally = [];
         for (let seed = 1; seed <= 60; seed++) {
-            const run = ride(seed, 7, grade, attentive(glides));
+            const run = ride(seed, 7, grade, how);
             tally.push(run.good + ':' + run.bad);
             if (isWon(run)) won += 1;
         }
-        assert.ok(won >= 56, grade + (glides ? ' gliding: ' : ': ') + won + ' of 60 won, right:wrong ' + tally.join(' '));
+        assert.ok(won >= 56, grade + (glides ? ' with a finger: ' : ': ') + won + ' of 60 won, right:wrong ' + tally.join(' '));
     }
 });
 
@@ -379,6 +337,72 @@ test('what it gained on the way down carries it farther over a jump; on its feet
     const fast = leap(false), slow = leap(true);
     assert.ok(fast.far > 3 * slow.far && slow.far > 15, `${fast.far.toFixed(0)} and ${slow.far.toFixed(0)}`);
     assert.ok(slow.rested > 0.3 && fast.rested > slow.rested, 'the wings rest on its feet too, more while it slides down');
+});
+
+// ---------- the finger leads the dragon ----------
+
+// An empty hill; rides until the dragon slides down a descent, then `finger(run)` every frame for `seconds`.
+function led(finger, seconds) {
+    const run = createRun({ row: 5, grade: 3, random: seeded(4) }), p = run.rider;
+    for (const e of run.track.ents) e.x = -999;
+    while (!(p.ground && !p.walking && riseAt(run.track, p.x) > 0.3 && riseAt(run.track, p.x + 700) > 0.1)) advance(run, 1 / 60);
+    const from = { x: p.x, y: p.y, strength: p.strength, s: p.s };
+    let highest = 0, back = false, flown = 0, swift = 0, landed = false, rose = -Infinity;
+    for (let frame = 0; frame < seconds * 60; frame++) {
+        finger(run, frame);
+        advance(run, 1 / 60);
+        if (!p.ground) { flown += 1 / 60; highest = Math.max(highest, groundAt(run.track, p.x) - p.y); rose = Math.max(rose, from.y - p.y); back ||= p.vx <= 0; swift = Math.max(swift, Math.hypot(p.vx, p.vy)); }
+        landed ||= flown > 0.5 && p.ground;
+    }
+    return { run, from, highest, rose, back, flown, swift, landed }; // highest: over the ground under it; rose: over where it started; swift: its fastest in the air
+}
+
+test('a finger held in the air is flown to: up to it, down to it, never back, and climbing costs strength', () => {
+    const lead = (up, ahead = 260) => (run) => { aim(run, { x: run.rider.x + ahead, y: run.rider.y - up }); if (!run.hold) press(run); };
+    const high = led(lead(170), 2.5), level = led(lead(20), 2.5), behind = led(lead(120, -300), 2.5); // 20 over the point under its belly is where its middle is
+    assert.ok(high.flown > 2 && high.rose > 90, `flew ${high.flown.toFixed(1)} s, rose ${high.rose.toFixed(0)}`);
+    assert.ok(level.flown > 2 && level.rose < high.rose - 25, // the jump lifts both; over a hill that falls away a flight may not get far over it
+         `level: rose ${level.rose.toFixed(0)}, high: ${high.rose.toFixed(0)}`);
+    assert.ok(!high.back && !level.back && !behind.back, 'it never flies back');
+    const spent = (flight) => flight.from.strength - flight.run.rider.strength;
+    assert.ok(spent(high) > spent(level) + 0.1 && spent(level) > 0.1, `${spent(high).toFixed(2)} climbing, ${spent(level).toFixed(2)} level`);
+    assert.ok(high.highest < WINGS.high + 60, `the ground stays in the picture: ${high.highest.toFixed(0)} over it`);
+    // a finger moved from the sky to the ground: the dragon dives after it, gets faster and lands
+    const dive = led((run, frame) => lead(frame < 60 ? 170 : -160)(run), 4);
+    assert.ok(dive.landed && dive.swift > high.swift + 30, `it dives to the finger: landed ${dive.landed}, ${dive.swift.toFixed(0)} against ${high.swift.toFixed(0)}`);
+    // without strength it does not climb; with the finger lifted it comes down
+    const tired = led((run) => { run.rider.strength = 0; lead(170)(run); }, 2.5);
+    assert.ok(tired.highest < 110, `tired wings: ${tired.highest.toFixed(0)} high`);
+    const lifted = led((run, frame) => (frame < 50 ? lead(170)(run) : release(run)), 4);
+    assert.ok(lifted.landed);
+});
+
+test('a finger at or under the dragon presses it flat: no jump, and it gets faster than without', () => {
+    const flat = led((run) => { aim(run, { x: run.rider.x + 150, y: run.rider.y + 40 }); if (!run.hold) press(run); }, 1.5);
+    const plain = led(() => {}, 1.5);
+    assert.ok(flat.flown < 0.4 && flat.run.rider.flat, 'it stays on its belly');
+    assert.ok(flat.run.rider.x - flat.from.x > 1.08 * (plain.run.rider.x - plain.from.x), `${(flat.run.rider.x - flat.from.x).toFixed(0)} against ${(plain.run.rider.x - plain.from.x).toFixed(0)}`);
+    // a tap is a jump wherever the finger was
+    const hop = led((run, frame) => { if (frame === 3) tap(run); }, 1);
+    assert.ok(hop.flown > 0.3);
+});
+
+test('behind a top two numbers hang one over the other, one of them right, and nothing before them asks for a jump', () => {
+    let pairs = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+        const track = createTrack({ row: 7, random: seeded(seed), length: 20000 }), all = new Set();
+        for (let x = 0; x <= 20000; x += 400) { extendTrack(track, x); for (const e of track.ents) if (e.x < x + 700) all.add(e); } // what is that near is not taken away any more
+        const numbers = [...all].filter((e) => e.type === 'num' && !e.gate);
+        for (const upper of numbers.filter((e) => e.h > 150)) {
+            const lower = numbers.find((e) => e.x === upper.x && e.lane === upper.lane && e !== upper);
+            assert.ok(lower && lower.h > 90 && upper.h - lower.h >= 70, `pair at ${upper.x}`);
+            assert.notEqual(lower.good, upper.good);
+            assert.ok(riseAt(track, upper.x) >= 0, 'behind a top, not on a climb');
+            assert.ok(![...all].some((e) => (e.type === 'rock' || (e.type === 'num' && !e.gate && e.x !== upper.x)) && e.x > upper.x - 330 && e.x < upper.x), `clear before ${upper.x}`);
+            pairs += 1;
+        }
+    }
+    assert.ok(pairs >= 60, `${pairs} pairs on 20 hills`);
 });
 
 test('the ride rules stay pure', () => {
