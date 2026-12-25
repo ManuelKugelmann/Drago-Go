@@ -26,7 +26,7 @@ const FADE_MS = 300; // as .world in world.css
 const SUN = { day: 1, dusk: 0.65, night: 0.35 }; // how full the magic sun is
 
 /**
- * host: the screen it lies in. world: of data/worlds.js. time: 'day', 'dusk' or 'night'.
+ * host: the screen it lies in, sign: what hangs at its upper left. world: of data/worlds.js. time: 'day', 'dusk' or 'night'.
  * near: resolves when the camera has come up to the opening and the world may show. onCover(): from now on the world hides all that lies under it.
  * onPick(id): a dragon was tapped. onThing(id, button, from): a thing of the cavern (from: where a berry was let go that was taken out of the basket).
  * onLeave(): the way out was tapped, or the ground beside the dragon that has come.
@@ -39,7 +39,7 @@ const SUN = { day: 1, dusk: 0.65, night: 0.35 }; // how full the magic sun is
  *    look(time), pause(on) while a task or a game lies over the world nothing here moves
  *    leave()               resolves outside again; drop() takes everything away at once }
  */
-export async function openCavern({ host, world, name, time = 'day', near = null, onCover, onPick, onThing, onLeave }) {
+export async function openCavern({ host, sign, world, name, time = 'day', near = null, onCover, onPick, onThing, onLeave }) {
     const node = element('div', 'world'), canvas = element('canvas', 'world-stage');
     const out = Object.assign(element('button', 'world-out', 'Zurück'), { type: 'button', ariaLabel: 'Zurück' });
     out.dataset.wayOut = '';
@@ -48,6 +48,7 @@ export async function openCavern({ host, world, name, time = 'day', near = null,
     node.setAttribute('aria-label', name);
     node.append(canvas, out);
     host.append(node);
+    const head = () => Math.max(...[out, sign].map((one) => one.offsetTop + one.offsetHeight)); // so far down hangs something
     expectLive(LIVE_WIDTH);
     const stage = await createWorldStage(canvas, world, near).catch((error) => { console.warn(error); return null; });
     if (!stage) { node.remove(); return null; }
@@ -132,7 +133,7 @@ export async function openCavern({ host, world, name, time = 'day', near = null,
         async come({ friend, kind, look, onWish }) {
             sendAway();
             const home = homes.placeOf(friend.id) ?? { at: world.flight.front, tall: TALL, nest: null }, bow = homes.bowOf(friend.id);
-            partner = createPartner({ node, stage, out, friend, kind, look, home, bow, onWish });
+            partner = createPartner({ node, stage, head, friend, kind, look, home, bow, onWish });
             if (!partner) return null;
             guest = { home };
             facing = facingAt(home, world.flight.front, INSIDE, true);

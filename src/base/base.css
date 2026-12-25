@@ -30,8 +30,8 @@
 .base-ready .base-sign { animation: base-swing 1.8s ease-in-out infinite; transform-origin: 50% 0; }
 
 .base-small { position: absolute; translate: -50% 0; pointer-events: none; }
-.base-front, .base-way { transition: opacity 0.25s; }
-.base-flying > :is(.base-way, .base-front), .base-inside > .base-front { opacity: 0; pointer-events: none; }
+.base-front, .base-way, .base-name { transition: opacity 0.25s; }
+.base-flying > :is(.base-way, .base-front), .base-inside > .base-front, .base-flying:not(.base-inside) > .base-name { opacity: 0; pointer-events: none; }
 
 /* ---------- things and dragons ---------- */
 
@@ -60,10 +60,20 @@
 }
 
 .base-basket { touch-action: none; }
-.base-way { position: absolute; left: 6px; top: max(6px, env(safe-area-inset-top)); width: 52px; min-height: 52px; z-index: 1; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35)); }
+/* at the upper edge as in the garden: the name, the stars, the way out. In a cavern its own name hangs there. */
+.base-name {
+    --nails: clamp(11px, 6.4vw, 26px);
+    position: absolute;
+    left: max(8px, env(safe-area-inset-left));
+    top: 0;
+    z-index: 4;
+    font-size: clamp(12.5px, 4.6vw, 19px);
+    pointer-events: none;
+}
+.base-way { position: absolute; right: max(10px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); width: 52px; min-height: 52px; z-index: 1; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35)); }
 .base-stars {
     position: absolute;
-    right: 8px;
+    right: calc(max(10px, env(safe-area-inset-right)) + 58px);
     top: max(8px, env(safe-area-inset-top));
     z-index: 4; /* seen beside the dragon at the front, too: a star it has earned flies there */
     margin: 0;
@@ -147,6 +157,9 @@
 }
 /* a phone whose writing is set large: the page has few points then, and every letter is seen larger */
 @media (max-width: 300px) {
+    .base-name { --nails: 10px; left: 5px; font-size: 11.5px; }
+    .base-way { right: 6px; width: 40px; }
+    .base-stars { right: 50px; padding: 5px 7px; font-size: 14px; }
     .base-front { padding-inline: 6px; gap: 3px; }
     .base-hint { padding: 3px 5px; border-width: 2px; font-size: 12px; line-height: 1.25; }
     .base-door .base-sign { font-size: 11px; }

@@ -14,17 +14,16 @@ import { CLOSE } from './flight.js';
 const LIVE_WIDTH = 450, LIVE_PIXELS = 900; // CSS px of the live dragon before its size is known, and the pixels it is painted with at most; more shows no more, its sheet is not finer
 const LIVE_ASPECT = 1.5, FIGURE = 0.85, FLOOR = 0.91; // of its canvas; how much of the height the dragon fills, and where its feet are until it says so itself
 const EDGE = 8; // px that stay free around the bubbles
-const NARROW = 190; // px a bubble needs, so that its lines do not break after every word
 const WIDE = 0.9; // how far it opens its mouth for a berry
 
 /**
- * node: the cavern's element, stage: its stage, out: its way out. friend, kind: who it is, and what sort of dragon in words. look: { mood, growth, fed }.
+ * node: the cavern's element, stage: its stage, head(): how far down its sign and its way out hang, px. friend, kind: who it is, and what sort of dragon in words. look: { mood, growth, fed }.
  * home: its place in the cavern (room.js), bow: how it comes from there (flight.js). onWish(wish, button, from) (from: bubbles.js).
  * -> null where it cannot be shown, else { stand (an element over the dragon on the screen, for berries and hearts), place() (once the camera is there),
  *    paint() (the stage gets its newest picture), set(look), glows(), say(text) (with its mouth full; it speaks with the next show()), show({ resident, line, look, wishes, games }) (games: [{ id, name }] the child can propose),
  *    action(name), pause(on), drop() }
  */
-export function createPartner({ node, stage, out, friend, kind, look, home, bow, onWish }) {
+export function createPartner({ node, stage, head, friend, kind, look, home, bow, onWish }) {
     const holder = element('div', 'world-live'), stand = element('div', 'world-stand'), bubble = element('div', 'world-bubble'), says = element('p', 'world-says'), row = element('div', 'world-wishes');
     says.setAttribute('role', 'status');
     let live = null, spoken = null; // spoken: the line it said last
@@ -43,18 +42,17 @@ export function createPartner({ node, stage, out, friend, kind, look, home, bow,
     function place() {
         const { x, y, height } = stage.feet(CLOSE), tall = height / FIGURE;
         stand.style.cssText = `left:${x - (tall * LIVE_ASPECT) / 2}px;top:${y - tall * floor()}px;width:${tall * LIVE_ASPECT}px;height:${tall}px`;
-        // over its head and below its feet, but never under the way out and never off a small screen
+        // over its head and below its feet, but never under the sign and never off a small screen
         fitWords(row);
-        const top = out.offsetTop + out.offsetHeight + EDGE, low = isLow(node.clientWidth, node.clientHeight);
+        const top = head() + EDGE, low = isLow(node.clientWidth, node.clientHeight);
         node.classList.toggle('world-low', low);
         if (low) { // a phone on its side: the bubble before it, the wishes behind it
-            const beside = height * 0.75, middle = (each) => `${Math.max(EDGE, (node.clientHeight - each.offsetHeight) / 2)}px`;
-            const right = x - beside, besideOut = right - out.offsetLeft - out.offsetWidth - EDGE, under = besideOut < NARROW; // too narrow beside the way out: under it
-            bubble.style.width = `${Math.min(300, under ? right - EDGE : besideOut)}px`;
+            const beside = height * 0.75, right = x - beside;
+            bubble.style.width = `${Math.min(300, right - EDGE)}px`;
             bubble.style.left = `${right - bubble.offsetWidth / 2}px`;
             row.style.left = `${x + beside}px`;
             fitWords(row);
-            bubble.style.top = under ? `max(${top}px, ${middle(bubble)})` : middle(bubble);
+            bubble.style.top = `${Math.max(top, (node.clientHeight - bubble.offsetHeight) / 2)}px`;
             row.style.top = `${besideTop(row, y, node.clientHeight)}px`;
         } else {
             bubble.style.width = bubble.style.left = row.style.left = '';

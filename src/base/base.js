@@ -39,6 +39,7 @@ import { thingSvg } from './things.js';
 import { wishes } from './wishes.js';
 import { visitCavern } from './world/visit.js';
 
+const HOME = 'Drachenhöhle'; // the name of all caverns together, on the sign
 const EAT_SECONDS = 3.4; // the live dragon takes about this long for a berry; a change of its size would interrupt it
 const CHEER_SECONDS = 2.4, BOARD_SECONDS = 5;
 /** How a care mood looks on the dragon. */
@@ -69,13 +70,13 @@ export async function openBase({ berry = false } = {}) {
         const screen = element('div', 'base moves');
         screen.setAttribute('role', 'dialog');
         screen.setAttribute('aria-modal', 'true');
-        screen.setAttribute('aria-label', 'Drachenhöhle');
-        const purse = element('p', 'base-stars'), board = element('p', 'base-board'), front = element('div', 'base-front');
+        screen.setAttribute('aria-label', HOME);
+        const sign = element('h2', 'hanging-sign base-name', HOME), purse = element('p', 'base-stars'), board = element('p', 'base-board'), front = element('div', 'base-front');
         board.setAttribute('role', 'status');
         setArt(front, 'base/ledge');
         const way = thingButton('exit', SIGNS.exit);
         way.classList.add('base-way');
-        screen.append(way, purse, board, front);
+        screen.append(sign, way, purse, board, front);
 
         let residents = [], rooms = []; // who lives here, the neediest first, and the caverns with those who are in them (layout.js)
         let doors = null; // where the openings are on the screen (hollow/window.js)
@@ -280,12 +281,13 @@ export async function openBase({ berry = false } = {}) {
             way.hidden = true; // the way out of the world takes its place, also for the phone's back button
             const next = await visitCavern({
                 host: screen, overview: hollow, from: hollow.camera, to: () => nearShot(doors[id], ...size()),
-                world: WORLDS[room.view], name: room.name, time, onPick: (friend) => tapDragon(friend), onThing: useThing, onLeave: stepBack,
+                sign, world: WORLDS[room.view], name: room.name, time, onPick: (friend) => tapDragon(friend), onThing: useThing, onLeave: stepBack,
             });
             if (!next) { way.hidden = false; showLedge(); return false; }
             inside = id;
             part = 0;
             cavern = next;
+            sign.textContent = room.name; // it is out of sight during the flight
             staying = new Map(room.friends.map((friend) => [friend, id]));
             showCavern();
             await cavern.open();
@@ -339,6 +341,7 @@ export async function openBase({ berry = false } = {}) {
                 showLedge();
                 await leaving.leave();
                 way.hidden = false;
+                sign.textContent = HOME;
                 hollow.buttonOf(from)?.focus({ preventScroll: true }); // who plays with the keyboard goes on from here
             });
             else leave();
