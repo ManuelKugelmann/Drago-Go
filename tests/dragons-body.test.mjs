@@ -85,7 +85,7 @@ test('one mood glides into the next, and the moods themselves stay as they are',
     setLook(motion, { mood: 'happy' });
     let before = frameOf(motion).mood.smile;
     for (let i = 0; i < 120; i++) { step(motion, 1 / 60); const { smile } = frameOf(motion).mood; assert.ok(smile >= before && smile - before < 0.1); before = smile; }
-    assert.ok(before > 0.98);
+    assert.ok(before > MOODS.happy.smile - 0.02);
     assert.deepEqual({ ...MOODS.calm }, calm);
 });
 

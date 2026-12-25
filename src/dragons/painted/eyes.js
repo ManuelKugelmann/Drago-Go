@@ -1,11 +1,10 @@
 // Eyes that look around in a painting from the front: a fine net lies over each eye and only the picture on it is moved,
 // all of it in the middle, nothing at the rim. Pure. Places are shares of the cell, y down.
-import { EYE_SHAPES } from '../../data/dragonEyeShapes.js';
+import { AWAKE, EYE_SHAPES } from '../../data/dragonEyeShapes.js';
 
-const ROUND = { lid: 0, slant: 0, brow: 0 };
 /** The shape of its eyes. light: they have a light iris (irises/) */
 export function lidsOf(look, light = false) {
-    const shape = Object.hasOwn(EYE_SHAPES, look?.eyes ?? '') ? EYE_SHAPES[look.eyes] : ROUND, share = shape.overLight;
+    const shape = Object.hasOwn(EYE_SHAPES, look?.eyes ?? '') ? EYE_SHAPES[look.eyes] : AWAKE, share = shape.overLight;
     return light && share ? { ...shape, lid: shape.lid * share, slant: shape.slant * share } : shape;
 }
 

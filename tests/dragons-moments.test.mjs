@@ -21,6 +21,15 @@ test('from sliding to flying and through a beat no step is large', () => {
     }
 });
 
+test('a face is there on the belly and in the air, with the same wings; an unknown one is the plain one', () => {
+    for (const face of ['glad', 'oops']) for (const slide of [0, 1]) for (const wing of [-1, 0, 1]) {
+        const { face: shown, ...pose } = MOMENTS[momentFor({ slide, wing, face })], { face: plain, ...same } = MOMENTS[momentFor({ slide, wing })];
+        assert.deepEqual([shown, plain, pose], [face, 'plain', same]);
+    }
+    assert.equal(MOMENTS[momentFor({ slide: 0.35, face: 'glad' })].face, 'plain');
+    assert.equal(momentFor({ face: 'angry' }), momentFor({}));
+});
+
 test('wings further than they go stay at the end', () => {
     assert.equal(MOMENTS[momentFor({ slide: 0, wing: 3 })].wing, 1);
     assert.equal(MOMENTS[momentFor({ slide: 0, wing: -3 })].wing, -1);

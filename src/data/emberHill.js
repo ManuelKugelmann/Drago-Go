@@ -1,0 +1,3 @@
+// The river bed on the painted hill of "Funkenfluss" (public/art/ember/hill.webp), as shares of the picture. Written by scripts/build-river-hill.py.
+// bed: [height, its middle, half its width] from the crest down to the sun; between them smooth. row: the height where the sluice stands, sun: where the sun lies.
+export const EMBER_HILL = { wide: 1152, high: 1673, crest: 0.577, row: 0.705, sun: 0.93, bed: [[0.572, 0.504, 0.012], [0.59, 0.5045, 0.04], [0.62, 0.505, 0.135], [0.655, 0.506, 0.265], [0.685, 0.506, 0.318], [0.72, 0.506, 0.325], [0.755, 0.506, 0.285], [0.8, 0.505, 0.19], [0.86, 0.504, 0.14], [0.93, 0.503, 0.145], [1.02, 0.503, 0.17]] };

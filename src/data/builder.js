@@ -53,6 +53,17 @@ export const BUILDER_LOADS = [
     ] },
 ];
 
+// What the struts cost, by grade: "3 Balken zu je 4 €", laid down in coins and notes (src/games/coins.js). each: euros a strut may cost.
+// most: euros the whole price may be. Whole euros in grades 1 to 3, with a comma from 4; in grade 1 the price is counted up in
+// twos and fives, from grade 2 it is the times tables. Money is only the dress of the task: nothing is ever bought with what was earned.
+export const BUILDER_PRICES = [
+    { from: 1, looks: [{ each: [2, 5], most: 20 }] },
+    { from: 2, looks: [{ each: [2, 5, 10], most: 100, needs: ['math:times'] }] },
+    { from: 3, looks: [{ each: [2, 3, 4, 5, 6, 7, 8, 9], most: 100, needs: ['math:times'] }] },
+    { from: 4, looks: [{ each: [3, 4, 6, 7, 8, 9], needs: ['math:times'] }, { each: [0.5, 1.5, 2.5], needs: ['math:times', 'math:money'] }] },
+    { from: 5, looks: [{ each: [1.5, 2.5, 3.5, 4.5], needs: ['math:times', 'math:money'] }, { each: [11, 12, 15, 25], needs: ['math:times'] }] },
+];
+
 // What a cell is worth and how the length stands on a plank, by grade; the bridges take turns with them.
 // write: plain = the number itself, tasks = a task of the grade whose answer is the length (src/tasks/maths.js).
 // The numbers stay in the range of the grade: to 20, to 100, to 1000, then decimals (as in MATHS_BY_GRADE).
@@ -80,6 +91,16 @@ export const BUILDER_TEXT = {
     again: 'Da ist deine Brücke wieder. Bau weiter!',
     long: (sum, gap) => `${sum}. Das ist mehr als ${gap}!`,
     site: (gap, planks) => 'Baustelle. Lücke: ' + gap + '. Bretter: ' + planks.join('; '), // what the picture shows, for who cannot see it
+    // the struts are paid for
+    start: 'Los!',
+    pay: 'Zahlen',
+    price: (count, each) => count + ' Balken zu je ' + each + '. Leg das Geld hin und tippe Zahlen!',
+    paid: (sum) => 'Stimmt! ' + sum + '. Jetzt die Balken!',
+    short: 'Das reicht noch nicht. Leg noch Geld dazu!',
+    over: 'Das ist zu viel Geld. Nimm wieder etwas weg!',
+    payFirst: 'Erst bezahlen, dann gibt es die Balken!',
+    planksFirst: 'Erst die Bretter, dann die Balken!',
+    till: (sum, money) => 'Bezahlen: ' + sum + '. Geld: ' + money.join('; '),
     // the wagon is loaded: what the dragon tells, and what it says to a load that is not the most it may take
     loadCount: (given, total) => 'Im Sack sind ' + given + ' Kürbisse. In den Wagen passen ' + total + '!',
     loadWeight: (total, each) => 'Der Wagen trägt ' + total + '. Ein Kürbis wiegt ' + each + '.',

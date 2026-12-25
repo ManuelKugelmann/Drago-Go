@@ -48,6 +48,7 @@ export default defineConfig(({ command }) => ({
                 // the map of the area is one large file (scripts/area/); everything else stays far below
                 maximumFileSizeToCacheInBytes: 10_000_000,
                 globIgnores: [
+                    'art/dragons/{quarter,heads}/**', // heads turned to the child, no kind uses them (src/data/dragonTurnedFaces.js)
                     'art/puppets/**', // a dragon on trial (src/dragons/puppet/), not in the game yet
                     'art/dragons/form/**' // the next one (src/dragons/form/), only on the page ?form
                 ],

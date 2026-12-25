@@ -64,7 +64,7 @@ export function loopFrame(at, look, body = PLAIN) {
 function loopOf(at, look, body) {
     const mood = moodOf(look?.mood);
     if (look?.action === 'fly') return { ...still('stand', mood), fly: 1, wing: Math.sin(TAU * at), bend: -Math.cos(TAU * at), level: look.level ?? 0, sign: swayed(at), stride: at, wag: TAU * at, swing: 1.1, tail: Math.sin(TAU * at), lean: 0.3 * Math.sin(TAU * at) };
-    if (look?.action === 'walk') return { ...still('stand', mood), gait: gaitOf(mood, body), walk: 1, sign: swayed(at), stride: at, wag: TAU * at, swing: 0.6 + 0.8 * mood.tail, tail: 1.4 * Math.sin(TAU * at), lean: 0.3 * Math.sin(TAU * at) };
+    if (look?.action === 'walk') return { ...still('stand', mood), gait: gaitOf(mood, body, look.runs), walk: 1, sign: swayed(at), stride: at, wag: TAU * at, swing: 0.6 + 0.8 * mood.tail, tail: 1.4 * Math.sin(TAU * at), lean: 0.3 * Math.sin(TAU * at) };
     const cell = cellFor(look);
     const blinks = cell === 'stand' && at > 0.7 && at < 0.82;
     const lid = cell === 'sit' && at > 0.7 && at < 0.82 ? { lid: 1 } : null; // sitting it has a lid of its own, not another picture

@@ -1,4 +1,4 @@
-// "Reihen-Rutsch" screen: pick a times-table row, then your dragon slides down the hill on its belly, jumps and flies, and
+// "Reihen-Rutsch" screen: pick a times-table row, then your dragon slides down the hill on its belly, walks up the climbs, jumps and flies, and
 // you collect only the numbers of that row. Rules in rules.js, the ride in sim.js, the picture in scene.js.
 import './ride.css';
 import { ROWS, NEEDED, defaultRow, isWon, advice } from './rules.js';
@@ -7,6 +7,7 @@ import { createRun, advance } from './sim.js';
 import { createPainter } from './painted.js';
 import { createScene, resizeScene, drawScene, pixelsPerUnit } from './scene.js';
 import { tallFor } from './rider.js';
+import { createWalker } from './walker.js';
 import { boxOf } from '../zoom.js';
 import { attachInput } from './input.js';
 import { themeFor } from './themes.js';
@@ -27,8 +28,9 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
     root.className = 'ride';
     stage.append(root);
     // made ready while the child picks a row: unpacking pictures would stop the first moment of the ride
-    const theme = themeFor(friend.category), painting = createPainter(theme), slider = createSlider(friend, tallFor(friend), { ratio: pixelsPerUnit(stage.closest('.game') ?? stage) });
-    const warm = () => { if (root.isConnected && slider.next()) requestAnimationFrame(warm); }; // one of its pictures a frame, so nothing stops
+    const theme = themeFor(friend.category), painting = createPainter(theme), ratio = pixelsPerUnit(stage.closest('.game') ?? stage), slider = createSlider(friend, tallFor(friend), { ratio });
+    const walker = createWalker(friend, tallFor(friend), ratio);
+    const warm = () => { if (root.isConnected && (slider.next() || walker.next())) requestAnimationFrame(warm); }; // one of its pictures a frame, so nothing stops
     requestAnimationFrame(warm);
     let row = memory.row ?? defaultRow(grade, random); // "Nochmal" keeps the row the child chose
 
@@ -40,7 +42,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
                     <p class="ride-picked sheet"><b class="ride-row"></b><small class="ride-example"></small></p>
                     <button type="button" class="secondary" data-step="1" aria-label="Größere Reihe">+</button>
                 </div>
-                <p class="ride-how sheet" ${teach.active ? 'hidden' : ''}><strong>Tippen:</strong> springen, in der Luft flattern. <strong>Halten:</strong> gleiten. Rutschen gibt den Flügeln Kraft.</p>
+                <p class="ride-how sheet" ${teach.active ? 'hidden' : ''}><strong>Tippen:</strong> springen. <strong>Finger halten:</strong> dorthin fliegen. Rutschen gibt den Flügeln Kraft.</p>
                 <button type="button" class="ride-go act">Los!</button>
             </div>`;
         const show = () => {
@@ -64,7 +66,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         memory.row = row;
         root.innerHTML = `
             <div class="ride-hud game-slip">
-                <span class="ride-badge">${row}er</span>
+                <span class="ride-sign">${row}er</span>
                 <span class="ride-count"></span>
                 <span class="ride-goal">${TICK}</span>
             </div>
@@ -79,8 +81,8 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         root.querySelector('.ride-goal').append(goal.node);
         root.querySelector('.ride-hud').append(way.node);
         const run = createRun({ row, grade, random });
-        const scene = createScene(theme, slider, painting);
-        const poll = attachInput(canvas, run);
+        const scene = createScene(theme, slider, painting, walker);
+        const poll = attachInput(canvas, run, (u, v) => ({ x: scene.cam.x + u * scene.vw, y: scene.cam.y + v * scene.vh }));
         const pacer = createPacer(MAX_FRAME), pace = createDevicePace('ride'); // a phone that cannot keep up gets fewer pixels
         const fit = () => resizeScene(scene, canvas, RATIOS[pace.level], boxOf(root.querySelector('.ride-frame')).top - boxOf(canvas).top);
         const sizes = new ResizeObserver(fit);
@@ -90,7 +92,7 @@ export function start(stage, { friend, grade, random, say, finish, memory = {}, 
         say(`Sammle die Zahlen der ${row}er-Reihe!`);
         teach.point(null, 'Tippe, dann springt dein Drache!');
         const first = teach.active; // the first ride: the menu's words on beating and gliding were not shown, so they are said after the first jump
-        const jumped = () => { teach.done(); if (first) say('In der Luft tippen: flattern. Halten: gleiten.'); };
+        const jumped = () => { teach.done(); if (first) say('Halte den Finger in die Luft: Dein Drache fliegt dorthin!'); };
         canvas.addEventListener('pointerdown', jumped, { once: true });
         canvas.addEventListener('keydown', jumped, { once: true });
 

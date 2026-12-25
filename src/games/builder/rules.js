@@ -74,14 +74,14 @@ export function miss(missed, step) {
     if (!missed.includes(step)) missed.push(step);
 }
 
-/** bridges: [{ site, missed, cargo }] -> { asked: things there were to work out, right: of them at the first go }.
- *  Every plank of a closed deck is one, and so is the load of a wagon that went (cargo: { done, missed }). */
+/** bridges: [{ site, missed, cargo, price }] -> { asked: things there were to work out, right: of them at the first go }.
+ *  Every plank of a closed deck is one, and so are the price that was paid and the load of a wagon that went ({ done, missed } each). */
 export function tallyOf(bridges) {
     let asked = 0, right = 0;
-    for (const { site, missed, cargo } of bridges) {
-        const steps = isClosed(site) ? laidPlanks(site).length : 0;
-        asked += steps + (cargo?.done ? 1 : 0);
-        right += steps - missed.filter((step) => step < steps).length + (cargo?.done && !cargo.missed ? 1 : 0);
+    for (const { site, missed, cargo, price } of bridges) {
+        const steps = isClosed(site) ? laidPlanks(site).length : 0, acts = [cargo, price].filter((act) => act?.done);
+        asked += steps + acts.length;
+        right += steps - missed.filter((step) => step < steps).length + acts.filter((act) => !act.missed).length;
     }
     return { asked, right };
 }

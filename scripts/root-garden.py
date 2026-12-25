@@ -1,6 +1,6 @@
 # The foot of what stands on the lawn of the garden is cut by blades of grass, so it stands in the ground and not on it: public/art/garden/things/.
 # Run by hand once after paint-garden.py (ground-colours.py, one-tone.py): python scripts/root-garden.py [step ...]   A second run cuts deeper.
-import sys
+import hashlib, json, sys
 from pathlib import Path
 import cv2
 import numpy as np
@@ -42,9 +42,18 @@ def rooted(picture, tall, seed, legs):
     out = picture.astype(np.float32); out[..., 3] *= 1 - cut
     return out.round().astype(np.uint8)
 
+def noted(files):
+    """What was toned already keeps its notes, so ground-colours.py and one-tone.py do not tone it once more."""
+    for name in ('ground-colours', 'one-tone'):
+        notes = Path(__file__).resolve().parent / f'{name}.json'; known = json.loads(notes.read_text())
+        known.update({key: hashlib.sha1(file.read_bytes()).hexdigest() for file in files if (key := f'garden/things/{file.stem}') in known})
+        notes.write_text(json.dumps(known, indent=1, sort_keys=name == 'one-tone') + '\n')
+
 if __name__ == '__main__':
+    done = []
     for number, (step, tall) in enumerate(BLADES.items()):
         if len(sys.argv) > 1 and step not in sys.argv[1:]: continue
         for file in sorted(OUT.glob(f'{step}-*.webp')):
             Image.fromarray(rooted(np.asarray(Image.open(file).convert('RGBA')), tall, 7 + number, step in LEGS)).save(file, quality=84, method=6)
-            print(file.name)
+            done.append(file); print(file.name)
+    noted(done)

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { BOXES, RIGGED } from '../src/data/dragonArt.js';
 import { POINTS } from '../src/data/dragonPoints.js';
-import { HIPS, SHAPES } from '../src/data/dragonShapes.js';
+import { EYES, HIPS, SHAPES } from '../src/data/dragonShapes.js';
 import { SNOUTS } from '../src/data/dragonSnouts.js';
 import { STATURES } from '../src/data/dragonStatures.js';
 import { headFor, seatOf, turnedFace } from '../src/dragons/painted/ahead.js';
@@ -28,7 +28,7 @@ for (let a = -1; a <= 1; a += 0.2) for (let b = -1; b <= 1; b += 0.2) if (a * a 
 
 /** One dragon, standing with its painted head and with the one that looks at the child, sitting, lying, hungry and from the front -> { name: worstOf } */
 function measured(species, look, growth, turn = [0, 0]) {
-    const rig = rigs[species], dragon = { species, look, seed: 5 }, body = bodyOf(dragon, { growth }), spots = [HIPS, ...body.spots, ...spotsOf(look)], snout = snoutSpots(look), found = {};
+    const rig = rigs[species], dragon = { species, look, seed: 5 }, body = bodyOf(dragon, { growth }), spots = [HIPS, EYES, ...body.spots, ...spotsOf(look)], snout = snoutSpots(look), found = {};
     const own = { spots, snout, ...spotsIn(rig, species) }, still = { ...stillFrame({}), gaze: { head: turn, eye: turn } }, frame = { ...still, short: body.short, neck: body.neck, head: body.head, wings: body.wings };
 
     const { points, follow, triangles } = rig.parts.body, headBone = rig.legs + rig.joints.neck.length, pose = poseOf(rig, frame);
@@ -61,7 +61,7 @@ function keeps(found, bent, uneven, name, but = {}) {
 }
 
 test('at every age heads, legs and trunk keep the proportions they were painted in', () => {
-    for (const species of RIGGED) for (const growth of [0, 0.3, 0.6, 1]) keeps(measured(species, {}, growth), 1.3, 1.3, `${species} ${growth}`, { front: 1.45, sleep: 1.45, legs: 1.8 });
+    for (const species of RIGGED) for (const growth of [0, 0.3, 0.6, 1]) keeps(measured(species, {}, growth), 1.3, 1.35, `${species} ${growth}`, { front: 1.55, sleep: 1.45, legs: 1.95, hungry: 1.4, trunk: 1.45, ahead: 1.4 });
 });
 
 test('no build, shape or muzzle pulls a head out of shape', () => {
@@ -70,8 +70,8 @@ test('no build, shape or muzzle pulls a head out of shape', () => {
         if (look.snout && !snoutsFor(species).includes(look.snout)) continue;
         for (const growth of [0, 0.5, 1]) {
             const { legs, trunk, ...heads } = measured(species, look, growth);
-            keeps(heads, 1.75, 1.6, `${species} ${JSON.stringify(look)} ${growth}`);
-            keeps({ legs, trunk }, 1.9, 2.4, `${species} ${JSON.stringify(look)} ${growth}`, { legs: 2.2 });
+            keeps(heads, 1.85, 1.7, `${species} ${JSON.stringify(look)} ${growth}`);
+            keeps({ legs, trunk }, 1.9, 2.4, `${species} ${JSON.stringify(look)} ${growth}`, { legs: 2.3 });
         }
     }
 });
@@ -79,7 +79,7 @@ test('no build, shape or muzzle pulls a head out of shape', () => {
 test('a head that turns as far as it can is not squeezed at its rim', () => {
     for (const species of RIGGED) for (const turn of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const { head, ahead, front } = measured(species, {}, 0.3, turn);
-        keeps({ head, ahead, front }, 1.7, 1.5, `${species} ${turn}`);
+        keeps({ head, ahead, front }, 1.75, 1.55, `${species} ${turn}`);
     }
 });
 

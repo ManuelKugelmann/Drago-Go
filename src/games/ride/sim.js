@@ -1,14 +1,16 @@
-// The ride itself: the dragon slides on its belly, jumps and flies; routes, and what happens when it meets something.
+// The ride itself: the dragon slides down on its belly, walks up the climbs (gait.js), jumps and flies; routes, and what happens when it meets something.
 // Pure: no DOM, time comes in as seconds, chance from the injected `random`.
-import { groundAt, slopeAt, laneOffset, inChasm, rimAt, splitAt, atFork, createTrack, extendTrack, CHASM_DEPTH, BUBBLE } from './track.js';
-import { WINGS, canGlide, glide, beat, rest, cheer } from './wings.js';
+import { groundAt, slopeAt, riseAt, laneOffset, inChasm, rimAt, splitAt, atFork, createTrack, extendTrack, CHASM_DEPTH, BUBBLE } from './track.js';
+import { WINGS, FLY, canGlide, glide, canSteer, steer, beat, rest, cheer } from './wings.js';
+import { WALK, walkSpeed, walksNow } from './gait.js';
 import { paceFor, explain, starPoints, COIN_POINTS, CHECKPOINT_POINTS } from './rules.js';
 
 const TAU = Math.PI * 2;
 const STEP = 1 / 120;
-const SECONDS = 75; // about how long a round lasts
+const SECONDS = 75, CRUISE = 0.78; // about how long a round lasts, and how much of its fastest the dragon makes on the whole, climbs and all
 const GRAVITY = 900;
-const BELLY = { drag: 0.0011, min: 150, max: 390, jump: 360 };
+const BELLY = { drag: 0.0011, pull: 0.55, min: 150, max: 390, jump: 360, chest: 20 }; // pull: how much of the slope's pull reaches a sliding dragon; chest: what touches it is measured from so high over the ground
+const FLAT = { pull: 0.8, drag: 0.55, fast: 1.18 }; // pressed flat on its belly: more of the slope's pull, less rubbing, a higher fastest
 const BOOST_SECONDS = 2.5, SLOW_SECONDS = 2;
 const JUMP_TAP = 0.82, SUSTAIN_SECONDS = 0.28, SUSTAIN_LIFT = 0.75; // short tap = low hop, long press = higher
 // s the dragon slides after a flight of at least FLIGHT s before it can push off again: a tap in that time jumps at its end.
@@ -16,7 +18,9 @@ const JUMP_TAP = 0.82, SUSTAIN_SECONDS = 0.28, SUSTAIN_LIFT = 0.75; // short tap
 const SETTLE = 0.25, FLIGHT = 0.25, GAP_NEAR = 110;
 const TIP = -0.44; // thrown by a rock the dragon tips its nose up and lands on its belly again
 const NOSE = { up: -0.55, down: 0.6, turn: 5 }; // in the air the nose follows the way of the flight, within these angles
-const GOOD_REACH = BUBBLE + 8, BAD_REACH = BUBBLE - 6; // generous both ways: easy to catch a right number, easy to miss a wrong one
+// Generous both ways: easy to catch a right number, easy to miss a wrong one. In the air a wrong one is nearly as large as it looks:
+// a long flight that takes whatever it meets must not come out ahead.
+const GOOD_REACH = BUBBLE + 8, BAD_REACH = BUBBLE - 6, BAD_IN_AIR = BUBBLE - 3;
 // A swipe right pushes, a swipe left brakes; both fade out on their own.
 const THRUST = { seconds: 2.6, fastMax: 0.2, fastPush: 140, fastMin: 0.15, slowMax: 0.35, slowPush: 210, slowMin: 0.3 };
 
@@ -24,23 +28,26 @@ const angle = (a) => { a %= TAU; if (a > Math.PI) a -= TAU; if (a < -Math.PI) a 
 
 export function createRun({ row, grade, random }) {
     const pace = paceFor(grade);
-    const length = Math.round(SECONDS * BELLY.max * pace * 0.85);
+    const length = Math.round(SECONDS * BELLY.max * pace * CRUISE);
     // a slower ride is shorter; numbers move a little closer so it still has enough of them
     const track = createTrack({ row, random, length, spacing: (1 + pace) / 2 });
     extendTrack(track, 0);
     return {
         row, pace, length, track, t: 0, rest: 0, points: 0, streak: 0, good: 0, bad: 0, coins: 0,
-        boost: 0, slow: 0, shake: 0, hold: false, buffer: 0, flap: 0, toldTired: false, done: false,
+        boost: 0, slow: 0, shake: 0, hold: false, aim: null, buffer: 0, flap: 0, toldTired: false, done: false,
         notes: [], // { text, tone: 'good' | 'bad' } for the screen to show; it empties the list
         // strength: of the wings, 0..1 (wings.js). beat: seconds since the last beat. tired: a beat was asked for and there was no strength
-        rider: { x: 0, y: groundAt(0), s: 220 * pace, vx: 0, vy: 0, ground: true, rot: 0, airTime: 0, lane: 0, d: 0, thrust: 0, stun: 0, hop: 0, jumpTime: 9, settle: 0, tumble: false, strength: 1, beat: 9, tired: 0, gliding: false },
+        rider: { x: 0, y: groundAt(track, 0), s: 220 * pace, walking: false, flat: false, vx: 0, vy: 0, ground: true, rot: 0, airTime: 0, lane: 0, d: 0, thrust: 0, stun: 0, hop: 0, jumpTime: 9, settle: 0, tumble: false, strength: 1, beat: 9, tired: 0, gliding: false },
     };
 }
 
 // Input. On the ground both jump. In the air a tap (a press that is already over) is a beat of the wings, a press that is held glides.
 export function press(run) { run.hold = true; run.buffer = 0.14; }
 export function tap(run) { run.buffer = 0.14; run.flap = 0.14; }
-export function release(run) { run.hold = false; }
+export function release(run) { run.hold = false; run.aim = null; }
+/** Where the finger that is held lies in the world, { x, y }, as often as it is known: in the air the dragon flies there; on the ground a finger
+ *  at or under it presses it flat and makes it fast, one over it takes off. Before press(). null: held without a place (a key). */
+export function aim(run, point) { run.aim = point; }
 /** Picks the back (1) or front (0) route; only counts at a fork. */
 export function chooseLane(run, lane) {
     const p = run.rider;
@@ -54,7 +61,7 @@ export function thrust(run, direction) { if (!run.done) run.rider.thrust = direc
 const note = (run, text, tone) => run.notes.push({ text, tone });
 
 function leaveGround(p) {
-    Object.assign(p, { ground: false, airTime: 0, jumpTime: 9 });
+    Object.assign(p, { ground: false, walking: false, airTime: 0, jumpTime: 9 });
 }
 
 function stumble(run, text) {
@@ -86,8 +93,8 @@ function collect(run, e) {
 function step(run, dt) {
     const { track, rider: p } = run;
     const lane = () => (p.d > 0.5 ? 1 : 0);
-    const ground = (x) => groundAt(x) + laneOffset(track, p.d, x) + (inChasm(track, lane(), x) ? CHASM_DEPTH : 0);
-    const slope = (x) => slopeAt(x) + (laneOffset(track, p.d, x + 1) - laneOffset(track, p.d, x - 1)) / 2;
+    const ground = (x) => groundAt(track, x) + laneOffset(track, p.d, x) + (inChasm(track, lane(), x) ? CHASM_DEPTH : 0);
+    const slope = (x) => slopeAt(track, x) + (laneOffset(track, p.d, x + 1) - laneOffset(track, p.d, x - 1)) / 2;
     const slowest = BELLY.min * run.pace, fastest = BELLY.max * run.pace;
 
     for (const s of track.splits) {
@@ -117,17 +124,31 @@ function step(run, dt) {
     if (p.tired > 0) p.tired -= dt;
 
     if (p.ground) {
-        const th = Math.atan(slope(p.x));
+        const th = Math.atan(slope(p.x)), climbing = riseAt(track, p.x) < 0;
         rest(p, dt, th);
-        p.s += (GRAVITY * Math.sin(th) * 0.55 + pushing - BELLY.drag * p.s * p.s) * dt;
-        if (p.s > max) p.s = Math.max(max, p.s - 500 * dt);
-        if (p.s < min) p.s = Math.min(min, p.s + 300 * dt);
+        p.walking = walksNow(p.walking, climbing, p.s, th, run.pace);
+        const led = run.hold && !!run.aim, wasFlat = p.flat;
+        p.flat = led && run.aim.y > p.y - BELLY.chest && !p.walking; // the finger lies at or under it: pressed flat
+        if (p.flat && run.flap <= 0) run.buffer = 0; // and that is no jump
+        // the finger lies clearly over it: it takes off, when the finger came up from below or the wings are rested enough to fly
+        else if (led && run.aim.y < p.y - BELLY.chest - FLY.clear && (wasFlat || p.strength > FLY.rested)) run.buffer = Math.max(run.buffer, 0.05);
+        if (p.walking) { // on its feet: as fast as the climb lets it; a right number makes it run, a swipe a little quicker or slower
+            const aim = walkSpeed(th, run.pace) * (run.boost > 0 ? WALK.run : 1) * (run.slow > 0 ? WALK.slowed : 1) * (1 + WALK.push * up - WALK.brake * down);
+            p.s += Math.max(-WALK.ease * dt, Math.min(WALK.ease * dt, aim - p.s));
+        } else {
+            // down the hill it gains speed; up a climb what it gained carries it for a while, and nothing holds its speed up there
+            const pull = climbing && th < 0 ? GRAVITY * Math.sin(th) * WALK.pull - WALK.rub : GRAVITY * Math.sin(th) * (p.flat ? FLAT.pull : BELLY.pull);
+            if (p.flat) max *= FLAT.fast;
+            p.s += (pull + pushing - BELLY.drag * (p.flat ? FLAT.drag : 1) * p.s * p.s) * dt;
+            if (p.s > max) p.s = Math.max(max, p.s - 500 * dt);
+            if (!climbing && p.s < min) p.s = Math.min(min, p.s + 300 * dt);
+        }
         p.vx = p.s * Math.cos(th);
         p.vy = p.s * Math.sin(th);
         const gap = run.buffer > 0 && track.chasms.some((c) => c.a > p.x && c.a - p.x < GAP_NEAR && (c.lane === 2 || c.lane === p.lane));
         if (run.buffer > 0 && p.stun <= 0 && (p.settle <= 0 || gap)) {
             run.buffer = run.flap = 0;
-            p.vy -= BELLY.jump * JUMP_TAP;
+            p.vy -= p.walking ? WALK.jump : BELLY.jump * JUMP_TAP;
             leaveGround(p);
             p.jumpTime = 0;
             if (gap) p.vx = Math.max(p.vx, 235); // right before a gap the jump always carries far enough
@@ -151,14 +172,16 @@ function step(run, dt) {
                 run.toldTired = true;
             }
         }
-        p.gliding = canGlide(p, run.hold);
+        const steered = !!run.aim && canSteer(p, run.hold) && p.jumpTime >= SUSTAIN_SECONDS; // first the jump, then the flight
+        p.gliding = steered || canGlide(p, run.hold);
         if (p.tumble) p.rot += (TIP - p.rot) * Math.min(1, 10 * dt);
+        else if (steered) steer(p, run.aim, dt, ground(p.x) - p.y, Math.atan(slope(p.x)), WINGS.speed * run.pace, fastest);
         else if (p.gliding) glide(p, dt, run.pace);
         else {
             const way = Math.max(NOSE.up, Math.min(NOSE.down, Math.atan2(p.vy, Math.max(p.vx, 1)))), off = angle(way - p.rot), most = NOSE.turn * dt;
             p.rot += Math.abs(off) < most ? off : Math.sign(off) * most;
         }
-        if (!p.gliding) p.vy += GRAVITY * dt;
+        if (!p.gliding) p.vy += GRAVITY * (p.vy > 0 && !p.tumble ? WINGS.fall : 1) * dt; // on the way down its half open wings carry it
         if (p.strength <= 0 && !p.tumble) p.vy = Math.min(p.vy, WINGS.tired); // tired wings still carry a little: it sinks, it does not drop
         p.x += p.vx * dt; p.y += p.vy * dt; p.airTime += dt;
         if (inChasm(track, lane(), p.x) && p.y > rimAt(track, lane(), p.x) + 45) { // into a chasm: back on the far rim
@@ -173,14 +196,14 @@ function step(run, dt) {
         }
     }
 
-    const py = p.y - 20;
+    const py = p.y - (p.walking ? WALK.chest : BELLY.chest);
     for (const e of track.ents) {
         const dx = e.x - p.x;
         if (dx > 60 || dx < -60) continue;
         const same = Math.abs(p.d - e.lane) < 0.5 || splitAt(track, e.x) < 0.3;
         if (e.type === 'num' || e.type === 'coin') {
             if (e.taken || !same) continue;
-            const dy = rimAt(track, e.lane, e.x) - e.h - py, radius = e.type === 'coin' ? 20 : e.good ? GOOD_REACH : BAD_REACH;
+            const dy = rimAt(track, e.lane, e.x) - e.h - py, radius = e.type === 'coin' ? 20 : e.good ? GOOD_REACH : p.ground ? BAD_REACH : BAD_IN_AIR;
             if (dx * dx + dy * dy >= radius * radius) continue;
             if (e.type === 'num') collect(run, e);
             else { e.taken = true; run.coins += 1; run.points += COIN_POINTS; }
