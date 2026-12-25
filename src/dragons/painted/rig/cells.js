@@ -69,9 +69,9 @@ export function createMorph(parts, image, boxes, points, bend, own) {
     // Its iris goes where it looks, its lid comes down.
     function paintEye(eye, frame, { placed, cell, index, net, feet, zoom, tint, show, tool }) {
         const inSheet = (all) => Float32Array.from(all.flatMap(([u, v]) => [((index % SHEET.columns) + u) / SHEET.columns, (Math.floor(index / SHEET.columns) + v) / SHEET.rows]));
-        const lay = (shares, from, triangles) => paintNet(tool, image, { at: placed(bentLike({ points: shares }, cell, net.field)), uv: inSheet(from), feet, triangles, zoom, tint, show });
+        const lay = (shares, from, triangles, more) => paintNet(tool, image, { at: placed(bentLike({ points: shares }, cell, net.field)), uv: inSheet(from), feet, triangles, zoom, tint, show, ...more });
         const seen = seenThrough(eye, frame.gaze.eye);
-        lay(eye.look.shares, seen, eye.look.triangles);
+        lay(eye.look.shares, seen, eye.look.triangles, { eye: true });
         light(eye, seen, frame, { placed, cell, net, zoom, tint, show, tool });
         const { lid, slant } = own.lids, shut = Math.max(frame.lid, lid);
         if (shut > 0.02) { const { at, from } = lidAt(eye, shut, shut < 0.9 ? slant : 0); lay(at, from, eye.lid.triangles); }
