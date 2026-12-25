@@ -8,6 +8,8 @@
 //   deep: its name in public/art/deep/, where the painting has depth of its own; `sides` and `wall` are only used without it. wide: there is one that goes on to both sides, <deep>-wide.
 // things: upright pictures that stand on the floor; close: only seen close up, they grow while the camera comes near.
 // light: { day, dusk, night } where it has another one than the hour outside (data/light.js): a fire of its own, sand, snow. glows, forms: as in data/meetings.js: what shines near by, and how the light falls on the painted things.
+// stands: where the things of its room (ROOMS in data/base.js) have their places: the foot of each, as shares of the painting; they are as large as data/sizes.js says and as far away as what is
+//   painted there. What hangs has its place above the horizon. Without a place a thing lies in the row before the child.
 // homes: where the dragons live in it, as many as have room, seen in the painting, as shares of its width and height (base/world/room.js):
 //   { x, tall } stands on the flat floor where a grown dragon is seen so tall; { x, lip, half } lies in a nest: the middle of its opening, its front edge, half its width. flight: the camera inside with all of the cavern in sight, and close up (how it comes in: framing.js); front: where the dragon stops that comes to the child.
 
@@ -86,6 +88,7 @@ export const WORLDS = {
         glows: [{ at: [0, 1.5, -10], color: [1, 0.55, 0.2], strength: 1, reach: 8 }],
         things: [],
         homes: [{ x: 0.263, tall: 0.147 }, { x: 0.739, tall: 0.155 }, { x: 0.409, tall: 0.123 }, { x: 0.593, tall: 0.113 }],
+        stands: { basket: { x: 0.28, y: 0.86 }, pot: { x: 0.74, y: 0.85 }, crystals: { x: 0.52, y: 0.9 }, starlamp: { x: 0.37, y: 0.295 } },
         flight: flight(hollow('', '', 0.53)),
     },
     // moss to romp about on, under a crystal that shines like a sun
@@ -95,6 +98,7 @@ export const WORLDS = {
         glows: [{ at: [0, 5.6, -8], color: [1, 0.8, 0.4], strength: 0.8, reach: 10 }],
         things: [byFeet(-0.5, 'encounter/flowers', 0.32), byFeet(0.12, 'encounter/grass', 0.28)],
         homes: [{ x: 0.397, tall: 0.105 }, { x: 0.68, tall: 0.105 }, { x: 0.484, tall: 0.065 }, { x: 0.571, tall: 0.054 }], // no more than four have grass under their feet and are seen
+        stands: { chest: { x: 0.35, y: 0.83, size: 'toys' } },
         flight: flight(hollow('', '', 0.51)),
     },
     // the way down to the sea, as long as it is blocked: nobody lives here; seen: places that are to be in sight, as homes
@@ -111,7 +115,8 @@ export const WORLDS = {
         picture: { art: 'deep/library-behind', deep: 'library', eye: HOLLOWS, fov: 58, horizon: 0.6, sides: [[12, 0], [18, 1], [24, 40]], wall: -34 },
         light: { day: [1.1, 1.05, 1], night: [0.5, 0.54, 0.68, 0.2] },
         things: [],
-        homes: [{ x: 0.36, tall: 0.17 }, { x: 0.6, tall: 0.115 }], // no more than two have room between the shelves
+        homes: [{ x: 0.36, tall: 0.17 }, { x: 0.6, tall: 0.115 }],
+        stands: { lectern: { x: 0.6, y: 0.92 }, slate: { x: 0.77, y: 0.85, size: 'easel' } }, // no more than two have room between the shelves
         flight: flight(hollow('', '', 0.6)),
     },
 };

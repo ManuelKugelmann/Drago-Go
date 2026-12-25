@@ -15,7 +15,7 @@ import { createStage } from '../../scene3d/stage.js';
 import { CLOSE, INSIDE, cameraOn, dragonOn, toBed } from './flight.js';
 import { flightIn } from './framing.js';
 import { hourIn } from './hours.js';
-import { bedOf, homesIn, looksFrom, pieceIn } from './room.js';
+import { bedOf, homesIn, looksFrom, pieceIn, standsIn } from './room.js';
 import { PAINTED, TALL, pointIn, reach } from './spots.js';
 import { loadDeep } from './deep.js';
 import { letGo, sizeOf, unpacked } from '../../unpacked.js';
@@ -103,7 +103,8 @@ function glowOf(colour) {
  *   follow(canvas, floor, home, bow, stays)   the live dragon's own canvas, where it lives and how it comes from there (flight.js), or it stays there; null: there is none
  *   draw(at, sway, { hour (hours.js), seconds, glows (what shines on the live dragon) })   at: as in flight.js
  *   sun, lights()       where the light comes from, and what shines near the live dragon right now, as dragons/canvas.js wants it
- *   lay(buttons, at)    the page's things that stand in the scene (scene3d/props.js), once the camera has come to rest at `at`
+ *   lay(buttons, at, feet)   the page's things that stand in the scene (scene3d/props.js), once the camera has come to rest at `at`
+ *   stands              where the things of the cavern have their places, { id: { at, tall } } (standsIn in room.js)
  *   seen(home, at)      where the dragon that lives there is on the screen, and how high, px; at null: in the last picture
  *   feet(at)            the same for the live dragon; without `at` in the last picture
  *   put(key, sheet), leave()
@@ -242,7 +243,8 @@ export async function createWorldStage(canvas, world, arrival) {
         },
         sun: FROM_ABOVE,
         lights: () => seenFrom(lamps, spot.at, spot.tall),
-        lay(buttons, at) { props.lay(buttons, cameraAt(at)); },
+        lay(buttons, at, feet) { props.lay(buttons, cameraAt(at), feet); },
+        stands: standsIn(world, deep?.depth),
         seen: (home, at) => seen(at === null ? view : cameraAt(at), home),
         feet: (at = null) => (at === null ? seen(view, spot) : seen(cameraAt(at), spotAt(at))),
         leave() { leave(); pictures.forEach(letGo); deep?.letGo(); },

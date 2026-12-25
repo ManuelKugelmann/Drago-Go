@@ -16,6 +16,10 @@
 /* a weak device: every moving piece of the page has it styled anew for each picture of the scene */
 .world-homes.still .base-need { animation: none; }
 .world-things { justify-content: space-evenly; }
+/* a thing at its place in the cavern: its foot lies on the spot; it is drawn in the scene (scene3d/props.js), the button is only touched */
+.world .world-place { display: block; min-width: 0; min-height: 0; position: absolute; translate: -50% calc(-1 * var(--foot)); box-sizing: content-box; border: 0; background: none; line-height: 0; pointer-events: auto; touch-action: none; }
+.world-place svg { display: block; overflow: visible; pointer-events: none; }
+.world-place.stands svg { opacity: 0; }
 /* gone exploring: the dragon is not there, footprints lead away from its place */
 .base-gone > * { visibility: hidden; }
 .base-gone::after {

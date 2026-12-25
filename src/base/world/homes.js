@@ -33,7 +33,9 @@ function shadeByRim(picture) {
 export function createHomes({ node, stage, world, onPick, onThing }) {
     const spots = stage.homes;
     const all = element('div', 'world-homes'), row = element('div', 'world-wishes world-things');
-    node.append(all, row);
+    // the things that have a place of their own in the cavern (stands of data/worlds.js) stand there; the others lie in a row before the child
+    const placed = element('div', 'world-homes world-placed');
+    node.append(all, placed, row);
     const homes = new Map(); // friend id -> { button, need, spot, shown, picture }
     let turn = 0;
 
@@ -59,15 +61,34 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
         return button;
     }
 
+    /** A thing at its place needs no word: what it is one sees. */
+    function placedOf(thing) {
+        const button = thingOf(thing), word = button.lastElementChild;
+        button.classList.replace('world-wish', 'world-place');
+        button.dataset.thing = thing.id;
+        button.setAttribute('aria-label', word.textContent);
+        word.remove();
+        return button;
+    }
+
     function place() {
         for (const [id, { button, spot }] of homes) {
             const { x, y, height } = stage.seen(spots[spot], INSIDE), size = Math.max(LEAST, height * 0.95);
             button.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px`;
             Object.assign(homes.get(id), { rest: { x, y }, off: '' });
         }
+        const feet = new Map();
+        for (const button of placed.children) {
+            const spot = stage.stands[button.dataset.thing], { x, y, height } = stage.seen(spot, INSIDE), svg = button.querySelector('svg'), { y: over, width, height: high } = svg.viewBox.baseVal;
+            const tall = height * (high / -over), wide = tall * (width / high); // what is drawn below the foot hangs under it
+            svg.style.cssText = `width:${wide}px;height:${tall}px`;
+            button.style.cssText = `left:${x}px;top:${y}px;padding:${Math.max(0, LEAST - tall) / 2}px ${Math.max(0, LEAST - wide) / 2}px`;
+            button.style.setProperty('--foot', `${(tall * -over) / high + Math.max(0, LEAST - tall) / 2}px`);
+            feet.set(button, spot.at);
+        }
         fitWords(row);
         row.style.top = `${node.clientHeight - row.offsetHeight - EDGE}px`;
-        stage.lay(row.children, INSIDE);
+        stage.lay([...placed.children, ...row.children], INSIDE, feet);
     }
 
     /** What lies over the dragons goes along when somebody leans. Where nothing is seen over a dragon only a finger looks for it, and larger steps do. */
@@ -120,7 +141,9 @@ export function createHomes({ node, stage, world, onPick, onThing }) {
                 home.need.innerHTML = needs.map(needMark).join('');
                 home.need.hidden = !needs.length;
             }
-            row.replaceChildren(...things.map(thingOf));
+            const own = ({ id, key }) => !key && stage.stands[id];
+            placed.replaceChildren(...things.filter(own).map((thing) => placedOf(thing)));
+            row.replaceChildren(...things.filter((thing) => !own(thing)).map(thingOf));
             show();
             if (node.classList.contains('world-inside')) place();
             paint(turn).catch((error) => console.warn(error));
