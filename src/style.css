@@ -218,8 +218,9 @@ body:has(> [role='dialog']) .map-screen { visibility: hidden; }
 /* and the page behind an open screen does not scroll under the finger (a start screen longer than a very small phone) */
 body:has(> [role='dialog']) { overflow: hidden; }
 body:has(> [role='dialog']) > .update-now { display: none; }
-/* a new version is there while the child plays (update.js) */
-.update-now { position: fixed; z-index: 5; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); transform: translateX(-50%); min-height: 48px; padding: 8px 18px; font-size: 15px; white-space: nowrap; }
+/* a new version is there while the child plays (update.js): under the hint, for at the lower edge lies the camp */
+.update-now { position: fixed; z-index: 5; left: 50%; top: calc(max(12px, env(safe-area-inset-top)) + 54px); transform: translateX(-50%); min-height: 48px; padding: 8px 18px; font-size: 15px; white-space: nowrap; }
+@media (max-width: 300px) { .update-now { top: calc(max(12px, env(safe-area-inset-top)) + 74px); } } /* its hint takes two lines */
 
 /* Rain and snow: above the map, below the markers' taps. */
 .map-downpour {
@@ -256,7 +257,7 @@ body:has(> [role='dialog']) > .update-now { display: none; }
 .map-toast {
     /* on the page, above the base, the games and the caves that open over the map */
     position: fixed;
-    z-index: 40;
+    z-index: 60;
     bottom: calc(max(16px, env(safe-area-inset-bottom)) + 132px);
     font-size: 17px;
 }

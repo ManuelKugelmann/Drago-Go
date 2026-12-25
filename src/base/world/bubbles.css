@@ -67,7 +67,7 @@
 .world-wish:nth-child(3) svg { animation-delay: -2.2s; }
 .world-wish:active svg { scale: 0.94; }
 /* its word on a small plank, as everywhere: it reads on snow, on grass and in a dark cave. It leans against the foot of the thing. */
-.world-wish span {
+.world-wish > span:not(.kit-mark) {
     position: relative;
     margin-top: -5px;
     padding: 0.1em 0.3em 0.16em 0.52em;
