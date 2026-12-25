@@ -5,13 +5,13 @@ import { FONT, drawTag } from './timber.js';
 import { GOLD, INK, TIMBER } from './themes.js';
 import { PANEL, tileOf } from './view.js';
 
-const LARGE = 24, SMALL = 13;
+const LARGE = 24, WORDY = 20, SMALL = 13; // px of the writing on a plank; WORDY: at most where a plank has five signs or more, so a word does not fill it from edge to edge
 
 // The largest size at which a writing fits its plank; measured once and kept on the plank.
-function sizeOf(ctx, plank, room) {
-    if (plank.room === room) return plank.size;
-    plank.room = room;
-    plank.size = fittingSize(ctx, (size) => `800 ${size}px ${FONT}`, [plank.text], { most: LARGE, least: SMALL, room });
+function sizeOf(ctx, plank, room, most) {
+    if (plank.room === room && plank.most === most) return plank.size;
+    Object.assign(plank, { room, most });
+    plank.size = fittingSize(ctx, (size) => `800 ${size}px ${FONT}`, [plank.text], { most, least: SMALL, room });
     return plank.size;
 }
 
@@ -37,6 +37,7 @@ function board(ctx, x, y, w, h) {
 }
 
 export function drawPile(ctx, view, planks, held, time, call) {
+    const most = planks.some((plank) => plank.text.length >= 5) ? WORDY : LARGE; // one size for the whole pile
     planks.forEach((plank, index) => {
         const { x, y, w, h } = tileOf(view, index);
         if (plank.at !== null || held === plank.id) { // its place in the grass
@@ -47,7 +48,7 @@ export function drawPile(ctx, view, planks, held, time, call) {
             return;
         }
         board(ctx, x, y, w, h);
-        ctx.font = `800 ${sizeOf(ctx, plank, w - 9)}px ${FONT}`;
+        ctx.font = `800 ${sizeOf(ctx, plank, w - 9, most)}px ${FONT}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = INK;

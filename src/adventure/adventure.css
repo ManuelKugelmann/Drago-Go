@@ -17,7 +17,7 @@
     touch-action: manipulation;
     outline: none;
 }
-.adventure-map:focus-visible { outline: 4px solid #ffd66b; outline-offset: -4px; } /* only for who plays by keys */
+.adventure-map:focus-visible { outline: 4px solid var(--ring); outline-offset: -4px; } /* only for who plays by keys */
 .adventure-header {
     --edge: max(10px, env(safe-area-inset-top));
     position: relative;
@@ -26,8 +26,6 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    max-width: 900px;
-    margin: 0 auto;
     padding: var(--edge) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
     pointer-events: none;
 }

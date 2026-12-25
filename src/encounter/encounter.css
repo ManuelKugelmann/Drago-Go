@@ -78,11 +78,13 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
 .encounter-bubble { color: #3a2418; text-align: center; }
 .encounter-bubble::after { left: calc(var(--tail, 60%) - 7px); }
 .encounter-bubble .world-says { margin: 0; }
-.encounter-stars { margin: 2px 0 0; font-size: 24px; line-height: 1; letter-spacing: 0.15em; color: #e08a1e; }
+/* how many tasks are solved: paper lamps under the words */
+.encounter-stars { margin: 2px 0 0; height: 28px; display: grid; place-items: center; }
+.encounter-stars .lights { --lamp: 20px; vertical-align: middle; }
 /* beside a task there is little room: the stars follow the words */
 .encounter-asking .encounter-bubble { width: max-content; max-width: min(340px, calc(100% - 24px)); padding: 5px 16px 7px; }
 .encounter-asking .encounter-bubble > :not(.encounter-question) { display: inline; margin: 0 2px; font-size: 17px; }
-.encounter-asking .encounter-stars { white-space: nowrap; }
+.encounter-asking .encounter-stars .lights { --lamp: 14px; }
 .encounter-question { margin: 2px 0 3px; font-size: clamp(28px, 9vw, 40px); font-weight: 700; line-height: 1.15; }
 .encounter-question.long { font-size: clamp(21px, 6vw, 26px); line-height: 1.2; }
 .encounter-question.wordy { font-size: clamp(18px, 5.2vw, 22px); line-height: 1.25; }
@@ -102,7 +104,9 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
     .encounter-asking .encounter-bubble > :not(.encounter-question) { font-size: 22px; }
     .encounter-question.long { font-size: 30px; }
     .encounter-question.wordy { font-size: 26px; }
-    .encounter-stars { font-size: 30px; }
+    .encounter-stars { height: 34px; }
+    .encounter-stars .lights { --lamp: 25px; }
+    .encounter-asking .encounter-stars .lights { --lamp: 18px; }
     .encounter h2 { font-size: 24px; }
     .encounter-category { font-size: 16px; line-height: 18px; }
 }

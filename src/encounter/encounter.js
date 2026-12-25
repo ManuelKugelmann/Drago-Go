@@ -24,6 +24,7 @@ import { gamesFor, playGame } from '../games/games.js';
 import { sayGameMissing } from '../games/missing.js';
 import { earnStars } from '../garden/earn.js';
 import { kitMark } from '../kit/kit.js';
+import { lights } from '../kit/lights.js';
 import { asSignpost } from '../signpost.js';
 import { READ_MISSED, pause } from '../pause.js';
 import { likes } from '../storage/learned.js';
@@ -87,7 +88,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 <button type="button" class="encounter-camera secondary" aria-pressed="false" aria-label="Kamera als Hintergrund" hidden>${kitMark('camera', '📷')}</button>
                 <button type="button" class="encounter-close secondary">Später</button>
             </div>
-            <div class="world-bubble encounter-bubble"><p class="world-says" role="status"></p><p class="encounter-stars"></p></div>
+            <div class="world-bubble encounter-bubble"><p class="world-says" role="status"></p><p class="encounter-stars" role="img"></p></div>
             <div class="world-wishes"></div>
             <button type="button" class="encounter-done" hidden>Juhu!</button>`;
         const $ = (selector) => sheet.querySelector(selector);
@@ -154,8 +155,10 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             if (!told) speak(live, text);
         }
         const line = (key) => sayTo(MEETING_LINES[key].replace('{n}', NEEDED));
+        const solved = lights(NEEDED); // a lamp for every task it asks for
+        $('.encounter-stars').append(solved.node);
         const showStars = () => {
-            $('.encounter-stars').innerHTML = kitMark('star', '★').repeat(progress.solved) + kitMark('star-empty', '☆').repeat(NEEDED - progress.solved);
+            solved.all(Array.from({ length: NEEDED }, (_, index) => (index < progress.solved ? 'lit' : '')));
             $('.encounter-stars').setAttribute('aria-label', `${progress.solved} von ${NEEDED} Aufgaben gelöst`);
         };
         let game = one(gamesFor(dragon, grade));
