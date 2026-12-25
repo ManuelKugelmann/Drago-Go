@@ -17,11 +17,12 @@ test('book: a low picture fills only part of its room, and its foot is that much
     assert.ok(Math.abs(low.full - tall.full * (0.36 / HIDE)) < 1e-9);
 });
 
-test('book: a heap of sand gets darker on dark ground, never brighter; a rock keeps its colour', () => {
+test('book: a heap of sand gets darker on dark ground, never brighter; a rock takes on less of it', () => {
     const plain = (color, count) => Uint8ClampedArray.from({ length: count * 4 }, (_, i) => [...color, 255][i % 4]);
     const own = plain([240, 210, 150], 144), on = (color) => ({ points: plain(color, 24 * 42), wide: 24, high: 42 });
     const dark = toneOf('encounter/sand', on([150, 90, 70]), own, [1, 1]), bright = toneOf('encounter/sand', on([255, 250, 240]), own, [0, 0]);
     assert.ok(dark.every((one) => one < 0.95 && one > 0.5));
     assert.deepEqual(bright, [1, 1, 1]);
-    assert.equal(toneOf('encounter/rock', on([150, 90, 70]), own, [0.5, 0.5]), null);
+    const rock = toneOf('encounter/rock', on([150, 90, 70]), own, [0.5, 0.5]);
+    assert.ok(rock.every((one, c) => one < 1 && one > dark[c]));
 });
