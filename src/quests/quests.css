@@ -79,6 +79,8 @@
 .quests-paper :is(img, canvas) { position: absolute; left: 27%; top: 27%; width: 46%; height: 46%; object-fit: contain; filter: brightness(calc(0.62 + 0.38 * var(--light))); transition: filter 0.9s ease-out; }
 .quests-paper .quests-shadow { left: 12%; top: 20%; width: 76%; height: 60%; filter: brightness(0) opacity(0.62); }
 .quests-done .quests-shadow { filter: none; }
+.lantern-pictures, .lantern-painted .lantern-drawn { visibility: hidden; }
+.lantern-painted .lantern-pictures { visibility: visible; }
 .lantern-lit { opacity: var(--light); transition: opacity 0.9s ease-out; }
 .quests-glow {
     position: absolute;
