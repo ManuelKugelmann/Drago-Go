@@ -180,10 +180,13 @@ test('holding in the air glides: farther than a plain jump, and it costs strengt
 
 test('a tap in the air is one beat of the wings: it lifts and costs strength, and a beat does not come with a hold', () => {
     const beats = (many) => flight(tap, (run) => { if (many > 0 && run.rider.airTime > 0.2 && run.rider.vy > 0) { many -= 1; tap(run); } });
-    const none = beats(0), one = beats(1), three = beats(3);
+    const none = beats(0), one = beats(1), two = beats(2);
     assert.equal(none.left, 1);
-    assert.ok(Math.abs(one.left - (1 - WINGS.beat)) < 1e-9 && Math.abs(three.left - (1 - 3 * WINGS.beat)) < 1e-9, one.left + ', ' + three.left);
-    assert.ok(one.far > none.far * 1.3 && three.far > one.far * 1.3, `${none.far.toFixed(0)}, ${one.far.toFixed(0)}, ${three.far.toFixed(0)}`);
+    assert.ok(Math.abs(one.left - (1 - WINGS.beat)) < 1e-9 && Math.abs(two.left - (1 - 2 * WINGS.beat)) < 1e-9, one.left + ', ' + two.left);
+    assert.ok(one.far > none.far * 1.3 && two.far > one.far * 1.2, `${none.far.toFixed(0)}, ${one.far.toFixed(0)}, ${two.far.toFixed(0)}`);
+    // high up a beat lifts no more and costs nothing: even with endless strength the dragon stays near the ground (one beat lifts some 70 units, and the slope falls away under a long flight)
+    const endless = flight(tap, (run) => { run.rider.strength = run.rider.airTime > 6 ? 0 : 1; tap(run); });
+    assert.ok(endless.highest > WINGS.high && endless.highest < WINGS.high + 140, `highest ${endless.highest.toFixed(0)}`);
     assert.equal(one.run.notes.filter((note) => note.tone === 'bad').length, 0, 'every landing is a good one');
     // a finger that goes down and stays there glides; it never pays for a beat
     const held = flight(tap, (run) => { if (run.rider.airTime > 0.2 && !run.hold) press(run); });

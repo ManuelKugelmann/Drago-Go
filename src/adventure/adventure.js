@@ -27,6 +27,7 @@ import { keyStep } from './steps.js';
 import { createWalk } from './walk.js';
 import { SAVE_VERSION, approach, complete, levelChoices, readIsland, restore, savedFinished, savedSecrets, savedStates, thingAt, withSecretTaken } from './rules.js';
 import { finaleChoice, mapPieces, mapPlaces, withKeepsake } from './story.js';
+import { appear, drawn } from '../kit/appear.js';
 import { createScene, drawScene, leaveScene, notePace, resizeScene, spotOf, tileAt, useArt, wakeDragon } from './view.js';
 
 
@@ -49,6 +50,7 @@ function pictureOf(friend) {
     }
 }
 
+const FADE_MS = 300; // a screen that has come is see-through for so long (.arrived in style.css): what lay under it goes after that
 const quietly = (promise) => Promise.resolve(promise).catch((error) => console.warn(error));
 
 /**
@@ -58,19 +60,22 @@ const quietly = (promise) => Promise.resolve(promise).catch((error) => console.w
  */
 export async function openAdventure({ friend, grade, level }) {
     if (PLACES.some((place) => place.id === level)) return playLevel({ friend, grade, level });
-    let finished = false;
+    let finished = false, last = () => {}; // last: takes away the level that was left; its last picture stays until the island is there again
     for (;;) {
         const book = (await load('adventure', {})) ?? {};
         const others = Object.keys(book).filter((id) => id !== friend.id).map((id) => book[id]);
         const { id: picked, close } = await chooseLevel(levelChoices(ISLANDS, book[friend.id], others), friend, { ...finaleChoice(book, friend.id, MAP_IDS, FINALE), parts: FINALE.parts },
-            { at: book[friend.id]?.at, picture: pictureOf(friend) });
-        if (!picked) return { finished };
-        close();
-        finished = (await playLevel({ friend, grade, level: picked })).finished || finished;
+            { at: book[friend.id]?.at, picture: pictureOf(friend), shown: last });
+        if (!picked) { last(); return { finished }; }
+        // the island stays as a still picture until the level is there
+        const played = await playLevel({ friend, grade, level: picked, came: close, stays: true }).finally(close);
+        last = () => setTimeout(played.gone, FADE_MS);
+        finished = played.finished || finished;
     }
 }
 
-async function playLevel({ friend, grade, level }) {
+// came(): the level is to be seen now. stays: when it is left its last picture stays, until gone() of the result is called.
+async function playLevel({ friend, grade, level, came, stays = false }) {
     const book = (await load('adventure', {})) ?? {};
     const saved = book[friend.id];
     let islandsDone = Number.isInteger(saved?.count) && saved.count >= 0 ? saved.count : 0;
@@ -105,7 +110,7 @@ async function playLevel({ friend, grade, level }) {
     };
     const scene = createScene(fit, island, pictureOf(friend), daytime(new Date().getHours()));
 
-    let asking = false, finished = false, story = false, held = null; // story: a piece of the story waits for its button; held: the arrow key that is down
+    let asking = false, finished = false, story = false, held = null, left = false; // story: a piece of the story waits for its button; held: the arrow key that is down
     let onDo = null;
 
     const say = (text) => { $('.adventure-talk p').textContent = text; };
@@ -118,6 +123,7 @@ async function playLevel({ friend, grade, level }) {
     const carried = createCarried(root, island);
     const showBag = () => carried.show(state);
     function draw() {
+        if (left) return; // what stays is its last picture
         drawScene(scene, canvas, state, walking.pose(), walking.target());
         carried.lay(scene, walking.pose(), finished);
     }
@@ -299,9 +305,10 @@ async function playLevel({ friend, grade, level }) {
         document.removeEventListener('keyup', onKeyUp);
         window.removeEventListener('blur', onKeyUp);
         sizes.disconnect();
+        left = true;
         leaveScene(scene);
-        root.remove();
-        Promise.resolve(finished ? null : keep()).then(() => done({ finished })); // stored before the chooser reads it
+        if (stays) root.inert = true; else root.remove();
+        Promise.resolve(finished ? null : keep()).then(() => done({ finished, gone: () => root.remove() })); // stored before the chooser reads it
     }
     asSignpost($('.adventure-close'));
     $('.adventure-close').addEventListener('click', close);
@@ -319,13 +326,15 @@ async function playLevel({ friend, grade, level }) {
     sizes.observe(canvas);
     (opening ? doButton : canvas).focus({ preventScroll: true });
     // the level is drawn only when something moves: once more when the dragon has been painted
-    quietly(stillPainted(scene.picture).then(() => { if (canvas.isConnected) draw(); }));
-    // the painted pictures come when they have loaded; until then, and without them, the level is drawn in code
-    quietly(loadArt(island.theme).then((art) => {
-        if (!art.size || !canvas.isConnected) return;
+    const painted = quietly(stillPainted(scene.picture).then(() => { if (canvas.isConnected) draw(); }));
+    // the painted pictures come when they have loaded; without them the level is drawn in code, and waits for them no longer
+    const dressed = quietly(loadArt(island.theme).then((art) => {
+        if (!canvas.isConnected) return;
         useArt(scene, art);
         resizeScene(scene, canvas);
         draw();
     }));
+    // the screen before stays until the level stands there painted, with its dragon
+    appear(root, Promise.all([dressed, painted, scene.shown]).then(drawn)).then(() => setTimeout(() => came?.(), FADE_MS));
     return closed;
 }

@@ -13,6 +13,7 @@ import { hintFor } from './hint.js';
 import { attachInput } from './input.js';
 import { dress, lookFor, numberText } from './planks.js';
 import { FALLS, HINT_AFTER, LONG, equation, gapText, longestSums, misfit, roundFor } from './rules.js';
+import { allThere } from './art.js';
 import { burst, createScene, drawScene, isPainted, layoutScene } from './scene.js';
 import { createSite, isClosed, join, joints, laidPlanks, lay, openings, strutFault, takePlank, takeStrut } from './site.js';
 import { themeFor } from './themes.js';
@@ -39,7 +40,7 @@ export function start(stage, context) {
     stage.append(root);
     const { memory = {} } = context;
     if (memory.round) return play(root, context, memory.round); // "Nochmal": the same bridge, as it was left
-    load(DONE_KEY, 0).catch(() => 0).then((built) => { if (root.isConnected) play(root, context, newRound(context, Number(built) || 0)); });
+    return load(DONE_KEY, 0).catch(() => 0).then((built) => (root.isConnected ? play(root, context, newRound(context, Number(built) || 0)) : null));
 }
 
 function newRound({ friend, grade, random }, built) {
@@ -58,6 +59,8 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
         <button type="button" class="builder-go act">Los!</button>`;
     const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d');
     const sum = root.querySelector('.builder-sum'), head = root.querySelector('.builder-top'), go = root.querySelector('.builder-go');
+    let seen = null; // called when the site is painted
+    const there = new Promise((done) => { seen = done; });
     const way = lights(round.sites.length); // a lamp for every bridge of the round
     way.node.classList.add('builder-dots');
     head.append(way.node);
@@ -303,10 +306,12 @@ function play(root, { friend, random, say, finish, memory = {}, teach = NO_TEACH
             ctx.drawImage(moving.before, -eased * canvas.width, 0);
             if (way >= 1) moving = null;
         } else drawScene(ctx, scene, model, dt);
+        if (isPainted(scene) && !scene.late.size && allThere()) seen(); // the site as it stays: painted, not drawn in plain colours first
         if (model.run && isOver(model.run)) driven();
-        return model.run || moving || input.drag || !isPainted(scene) ? 0 : AT_REST;
+        return model.run || moving || input.drag || !isPainted(scene) || scene.late.size ? 0 : AT_REST;
     }
 
     open();
     loop.start();
+    return there;
 }

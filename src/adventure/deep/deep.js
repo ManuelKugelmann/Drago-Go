@@ -53,8 +53,8 @@ const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (
 const lying = (wide) => sheetOf({ x0: -wide / 2, y0: -wide / 2, x1: wide / 2, y1: wide / 2 }, 0, { whole: true }); // is moved to where it lies
 const rgb = (hex) => [1, 3, 5].map((from) => parseInt(hex.slice(from, from + 2), 16) / 255);
 
-/** scene: of createScene in scene.js. -> null where there is no 3D, else { resize, draw, tileAt, useArt, leave }; lost(): it cannot be shown any longer; ready(): it can be drawn now */
-export function createDeep(scene, { lost, ready }) {
+/** scene: of createScene in scene.js. -> null where there is no 3D, else { resize, draw, tileAt, useArt, leave }; lost(): it cannot be shown any longer; ready(): it can be drawn now; inSight(): it is in the picture */
+export function createDeep(scene, { lost, ready, inSight }) {
     const { island } = scene, look = lookOf(island), glass = document.createElement('canvas');
     let stage = null;
     try { stage = visit.tooSlow ? null : createStage(glass, { patient: true }); } catch (error) { console.warn(error); }
@@ -278,6 +278,7 @@ export function createDeep(scene, { lost, ready }) {
             }
             if (!taken) return drawSky(ctx, size, 0, air, 0); // the page does not stand still for it; the sky is there meanwhile
             stage.draw();
+            inSight();
             const horizon = horizonOf(view, size);
             drawSky(ctx, size, horizon, air, up);
             ctx.drawImage(glass, 0, 0, width, height);
