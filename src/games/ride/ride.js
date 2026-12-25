@@ -59,11 +59,9 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
         root.querySelector('.ride-go').addEventListener('click', ride);
         show();
         say(`Sammle mindestens ${NEEDED} Zahlen aus deiner Reihe. Lass die anderen liegen!`);
-        teach.point(root.querySelector('.ride-go')); // the first time: a ring on the button and a hand that taps it; the rest is shown in the ride
     }
 
     function ride() {
-        teach.point(null);
         root.innerHTML = `
             <div class="ride-hud game-slip">
                 <span class="ride-sign">${row}er</span>
