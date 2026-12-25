@@ -14,22 +14,11 @@
     gap: 8px;
 }
 
-/* the row of numbers that has been found so far; it stands in the foot while nothing is asked */
+/* the numbers that have been found so far, on a slip of paper; it lies in the foot while nothing is asked */
 /* five in one line; six stand as two lines of three, so the longest numbers fit beside each other on a small phone */
-.double-row { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(var(--across), auto); justify-content: center; gap: 4px; }
-
-.double-row li {
-    min-width: 26px;
-    padding: 2px 5px;
-    border-radius: 12px;
-    background: rgb(255 255 255 / 0.2);
-    color: #f3f7f4;
-    font-size: 14px;
-    font-weight: 700;
-    text-align: center;
-}
-
-.double-row li.known { background: #eaf6ff; color: #17304d; }
+.sheet.double-row { justify-self: center; padding: 5px 12px 6px; list-style: none; display: grid; grid-template-columns: repeat(var(--across), auto); justify-content: center; gap: 2px 4px; }
+.double-row li { min-width: 26px; padding: 0 5px; color: rgb(58 36 24 / 0.45); font-size: 15px; font-weight: 700; line-height: 22px; text-align: center; }
+.double-row li.known { color: var(--ink); }
 
 /* the room for the field: the field is the largest square in it. A finger may start anywhere in it */
 .double-field {
@@ -37,7 +26,7 @@
     width: 100%;
     min-height: 0;
     display: grid;
-    place-items: center;
+    place-content: center; /* the field is a little wider than its room: over both edges alike */
     container-type: size;
     touch-action: none;
     -webkit-user-select: none;
@@ -63,30 +52,29 @@
         linear-gradient(#c3d3ea, #c3d3ea) center / 90% 90% no-repeat border-box;
 }
 
-.double.keys .double-field:focus-visible .double-board { outline: 3px solid #ffd66b; outline-offset: 2px; }
+.double.keys .double-field:focus-visible .double-board { outline: 3px solid var(--ring); outline-offset: 2px; }
 /* the first-play ring: the field does not grow over the glass. The ring is a thing of its own whose opacity moves, which is the
    graphics card's work; the colour of an outline would be painted anew by the page with every picture. */
 .game .double-board.game-point { outline: none; animation: none; }
-.double-board.game-point::after { content: ''; position: absolute; inset: 0; border: 4px solid #ffd66b; border-radius: 9%; pointer-events: none; animation: double-open 1.1s ease-in-out infinite alternate; }
+.double-board.game-point::after { content: ''; position: absolute; inset: 0; border: 4px solid var(--ring); border-radius: 9%; pointer-events: none; animation: double-open 1.1s ease-in-out infinite alternate; }
 .double-balls { position: absolute; inset: calc(var(--rim) + var(--gap) / 2); pointer-events: none; }
 
-/* arrows at the four sides: a tap there rolls the balls that way */
-.double-way { /* a small snowball on the rim, between two hollows */
-    --half: 12px;
-    --at: calc(var(--rim) / 2 - var(--half));
+/* arrows at the four sides, pressed into the snow of the rim between two hollows: a tap there rolls the balls that way.
+   Each is drawn for its side, so the light lies below the line on all four. */
+.double-way {
+    --way: max(var(--rim), 20px);
+    --at: calc((var(--rim) - var(--way)) / 2);
+    --mid: calc(50% - var(--way) / 2);
     position: absolute;
-    width: 24px;
-    height: 24px;
-    display: grid;
-    place-items: center;
-    background: url(/art/kit/snow-0.webp) center / 100% 100%, radial-gradient(circle closest-side, #d7ecfa 88%, transparent 92%);
+    width: var(--way);
+    height: var(--way);
+    background: center / 86% 86% no-repeat;
     pointer-events: none;
 }
-.double-way::before { content: ''; width: 7px; height: 7px; margin: 3px 0 0; border: solid #17304d; border-width: 3px 0 0 3px; rotate: 45deg; }
-.double-way[data-way="up"] { left: calc(50% - var(--half)); top: var(--at); }
-.double-way[data-way="down"] { left: calc(50% - var(--half)); bottom: var(--at); rotate: 180deg; }
-.double-way[data-way="left"] { top: calc(50% - var(--half)); left: var(--at); rotate: -90deg; }
-.double-way[data-way="right"] { top: calc(50% - var(--half)); right: var(--at); rotate: 90deg; }
+.double-way[data-way="up"] { left: var(--mid); top: var(--at); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 17 12 10 19 17' stroke='%23fff' stroke-opacity='.9'/%3E%3Cpath d='M5 15.5 12 8.5 19 15.5' stroke='%23456796'/%3E%3C/svg%3E"); }
+.double-way[data-way="down"] { left: var(--mid); bottom: var(--at); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 10 12 17 19 10' stroke='%23fff' stroke-opacity='.9'/%3E%3Cpath d='M5 8.5 12 15.5 19 8.5' stroke='%23456796'/%3E%3C/svg%3E"); }
+.double-way[data-way="left"] { top: var(--mid); left: var(--at); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15.5 6.5 8.5 13.5 15.5 20.5' stroke='%23fff' stroke-opacity='.9'/%3E%3Cpath d='M15.5 5 8.5 12 15.5 19' stroke='%23456796'/%3E%3C/svg%3E"); }
+.double-way[data-way="right"] { top: var(--mid); right: var(--at); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 6.5 15.5 13.5 8.5 20.5' stroke='%23fff' stroke-opacity='.9'/%3E%3Cpath d='M8.5 5 15.5 12 8.5 19' stroke='%23456796'/%3E%3C/svg%3E"); }
 
 .double-ball {
     --snow: #d7ecfa;
@@ -120,7 +108,7 @@
 .double-ball[data-tone="3"] { --snow: #f7d0e2; --ball: url(/art/kit/snow-3.webp); }
 .double-ball[data-tone="4"] { --snow: #fbdab4; --ball: url(/art/kit/snow-4.webp); }
 .double-ball[data-tone="5"] { --snow: #ffd66b; --ball: url(/art/kit/snow-5.webp); }
-.double-ball.open::after { content: ''; position: absolute; inset: -3px; border: 3px solid #ffd66b; border-radius: 50%; animation: double-open 0.9s ease-in-out infinite alternate; }
+.double-ball.open::after { content: ''; position: absolute; inset: -3px; border: 3px solid var(--ring); border-radius: 50%; animation: double-open 0.9s ease-in-out infinite alternate; }
 .double-ball.new { animation: double-new 0.18s ease-out; }
 .double-ball.grown { animation: double-grown 0.22s ease-out; }
 .double-ball.melting { transition: opacity 1.2s, scale 1.2s; opacity: 0; scale: 0.4; }
@@ -151,6 +139,8 @@
     .double { gap: 5px; }
     .double-board { --gap: 4px; }
     .double-foot { min-height: 50px; }
+    .sheet.double-row { padding: 3px 10px 4px; }
+    .double-row li { line-height: 19px; }
     .double-answers button { min-height: 48px; font-size: 17px; }
 }
 
