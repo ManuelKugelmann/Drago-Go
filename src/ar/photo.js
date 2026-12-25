@@ -1,4 +1,4 @@
-// "Drachenfoto": an own dragon poses on a backdrop – a painted picture, or the camera picture once the child
+// "Drachenfoto": an own dragon poses on a backdrop as large as the window – a painted picture, or the camera picture once the child
 // turns the camera on. The child places the dragon, picks a look and presses the shutter.
 // Privacy: the camera is off until asked for, off again when the screen closes or the page is hidden;
 // a photo exists only after the shutter and leaves the game only through the phone's own save or share.
@@ -7,12 +7,14 @@ import { artPath } from '../art.js';
 import { PHOTO_LOOKS, PHOTO_TEXT, photoBackdrop } from '../data/photo.js';
 import { dragonImage, mountDragon } from '../dragons/canvas.js';
 import { kitMark } from '../kit/kit.js';
+import { asSignpost } from '../signpost.js';
 import { cameraBackdrop, FRONT, hasCamera } from './camera.js';
 import { moved, pinched, START_PLACE, startPlace } from './frame.js';
 import { takePhoto } from './snapshot.js';
 
 const FILE_NAME = 'drachenfoto.jpg';
 const SMALL = 66; // px, a dragon on the shelf
+const BESIDE = '(orientation: landscape) and (max-height: 480px)'; // what is tapped lies at the right side (photo.css)
 
 const element = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -35,7 +37,7 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
         screen.setAttribute('aria-label', PHOTO_TEXT.title);
         const header = element('header', 'photo-header');
         const back = button('photo-close secondary', 'Zurück');
-        header.append(element('h2', '', PHOTO_TEXT.title), back);
+        header.append(element('h2', 'hanging-sign', PHOTO_TEXT.title), back);
 
         const stage = element('div', 'photo-stage');
         const painted = new Image();
@@ -46,11 +48,12 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
         const holder = element('div', 'photo-dragon');
         const other = button('photo-other secondary', 'Andere Kamera');
         other.hidden = true;
-        stage.append(painted, holder, other);
+        stage.append(painted, holder);
 
-        const say = element('p', 'photo-say', PHOTO_TEXT.hint);
+        const say = element('p', 'photo-say sheet', PHOTO_TEXT.hint);
         say.setAttribute('role', 'status');
-        const controls = element('div', 'photo-controls');
+        const tell = (text) => { say.textContent = text; say.classList.remove('read'); };
+        const tools = element('div', 'photo-tools'), controls = element('div', 'photo-controls');
         const cameraButton = button('photo-camera secondary', 'Kamera an');
         cameraButton.hidden = !hasCamera();
         const shutter = button('photo-shutter', '');
@@ -58,7 +61,9 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
         shutter.innerHTML = kitMark('camera', '');
         const turn = button('photo-turn secondary', 'Umdrehen');
         controls.append(cameraButton, shutter, turn);
-        screen.append(header, stage, say, controls);
+        tools.append(other, controls);
+        screen.append(stage, header, say, tools);
+        asSignpost(back);
 
         let place = { ...START_PLACE }, camera = null, shown = null, facing = 'right';
         const live = mountDragon(holder, dragon, { mood: PHOTO_LOOKS[0].mood, pose: PHOTO_LOOKS[0].pose, facing, growth });
@@ -96,7 +101,7 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
             return Math.hypot(a.x - b.x, a.y - b.y);
         };
         stage.addEventListener('pointerdown', (event) => {
-            if (event.target.closest('button')) return;
+            say.classList.add('read'); // it has made room; the next words bring it back
             stage.setPointerCapture(event.pointerId);
             fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
         });
@@ -127,10 +132,10 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
                 if (!screen.isConnected || document.hidden) return cameraOff();
                 other.hidden = false;
                 cameraButton.textContent = 'Kamera aus';
-                say.textContent = PHOTO_TEXT.hint;
+                tell(PHOTO_TEXT.hint);
             } catch (error) {
                 cameraOff();
-                say.textContent = error?.name === 'NotAllowedError' ? PHOTO_TEXT.denied : PHOTO_TEXT.missing;
+                tell(error?.name === 'NotAllowedError' ? PHOTO_TEXT.denied : PHOTO_TEXT.missing);
             } finally {
                 cameraButton.disabled = false;
             }
@@ -141,12 +146,12 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
             if (camera) return cameraOff();
             if (asked) return cameraOn();
             asked = true;
-            say.textContent = PHOTO_TEXT.ask;
-            cameraButton.textContent = 'Kamera einschalten';
+            tell(PHOTO_TEXT.ask);
+            cameraButton.textContent = 'Ja, gefragt!';
         });
         other.addEventListener('click', () => {
             other.disabled = true;
-            camera?.turn().catch(() => { say.textContent = PHOTO_TEXT.missing; }).finally(() => { other.disabled = false; });
+            camera?.turn().catch(() => tell(PHOTO_TEXT.missing)).finally(() => { other.disabled = false; });
         });
         const hidden = () => { if (document.hidden) cameraOff(); };
         document.addEventListener('visibilitychange', hidden);
@@ -170,7 +175,7 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
             save.href = url;
             save.download = FILE_NAME;
             save.addEventListener('click', () => { note.textContent = PHOTO_TEXT.saved; });
-            const again = button('secondary', 'Noch eins');
+            const again = button('photo-again secondary', 'Noch eins');
             again.addEventListener('click', forget);
             row.append(save);
             if (navigator.canShare?.({ files: [file] })) {
@@ -179,7 +184,7 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
                 row.append(share);
             }
             row.append(again);
-            const note = element('p', 'photo-result-note', PHOTO_TEXT.taken);
+            const note = element('p', 'photo-result-note sheet', PHOTO_TEXT.taken);
             note.setAttribute('role', 'status');
             panel.append(picture, note, row);
             screen.append(panel);
@@ -196,7 +201,7 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
                 show(await takePhoto({ stage: { width: box.width, height: box.height }, backdrop, dragon: canvas, place }));
             } catch (error) {
                 console.warn(error);
-                say.textContent = PHOTO_TEXT.failed;
+                tell(PHOTO_TEXT.failed);
             } finally {
                 shutter.disabled = false;
             }
@@ -211,7 +216,12 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
             done();
         });
         document.body.append(screen);
-        place = startPlace(stage.clientWidth, stage.clientHeight);
+        const beside = window.matchMedia(BESIDE).matches;
+        place = startPlace(stage.clientWidth, stage.clientHeight, {
+            top: beside ? 0 : say.offsetTop + say.offsetHeight,
+            right: beside ? stage.clientWidth - tools.offsetLeft : 0,
+            bottom: beside ? 0 : stage.clientHeight - tools.offsetTop,
+        });
         layout();
         back.focus({ preventScroll: true });
     });

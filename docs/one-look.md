@@ -33,6 +33,7 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | "Über das Spiel", questions before the map, names and classes | look through all pages with the new pieces | map session | done |
 | home, caverns, wishes, task at home | the task at home has the hanging sign and the signpost like a meeting; signs smaller where writing is set large | map session | done |
 | garden, book | the book's sign hangs like the garden's; the row of lands at its lower edge is flatter than the rest | map session | done |
+| dragon photo | was not in this list; the picture fills the window, name on the hanging sign, signpost, words on parchment, print over the dimmed place | map session | done |
 | meeting a dragon | stars in the bubble become lamps; "✕" | coder | open |
 | adventure: chooser | looked through with none, three and eight places solved; nothing to change | map session | done |
 | adventure: levels, ending | look through; words and buttons on the pieces above | coder | open |

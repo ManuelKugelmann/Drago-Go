@@ -70,3 +70,16 @@ test('at the start all of the dragon is on the stage, whatever its shape', () =>
     }
     assert.deepEqual(startPlace(0, 0), { ...START_PLACE });
 });
+
+test('at the start the dragon stands where no sign and no button lies on it', () => {
+    const inside = (width, height, taken) => {
+        const place = startPlace(width, height, taken), box = dragonBox(place, width, height, 1.5);
+        assert.ok(box.x >= -1 && box.x + box.width <= width - (taken.right ?? 0) + 1, `${width}x${height}: ${box.x} to ${box.x + box.width}`);
+        assert.ok(box.y + box.height <= height - (taken.bottom ?? 0) + 0.12 * box.height, `${width}x${height}: down to ${box.y + box.height}`);
+        assert.ok(box.y >= (taken.top ?? 0) - 0.12 * box.height, `${width}x${height}: up to ${box.y}`);
+    };
+    inside(390, 780, { top: 125, bottom: 170 });
+    inside(246, 437, { top: 120, bottom: 140 });
+    inside(844, 390, { right: 350 });
+    inside(1100, 800, { top: 100, bottom: 170 });
+});

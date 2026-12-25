@@ -1,29 +1,26 @@
+/* The picture fills the window; the name, the way out, the looks and the buttons stand on top of it (photo.js). */
 .photo {
     position: fixed;
     inset: 0;
     z-index: 12;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
-    background: var(--page);
+    overflow: hidden;
     color: var(--ink);
 }
 
 .photo-header {
+    position: absolute;
+    inset: 0 0 auto;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
+    padding: 0 max(10px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+    pointer-events: none;
 }
+.photo-header h2 { font-size: 19px; line-height: 1.2; }
+.photo-header button { pointer-events: auto; margin-top: max(10px, env(safe-area-inset-top)); }
 
-.photo-header h2 {
-    margin: 0;
-    font-size: 20px;
-}
-
-.photo button,
-.photo .button {
+.photo button:not(.way-sign), .photo .button {
     min-height: 48px;
     margin: 0;
     padding: 0 14px;
@@ -31,15 +28,13 @@
 }
 
 .photo-stage {
-    position: relative;
-    flex: 1 1 auto;
-    min-height: 0;
+    position: absolute;
+    inset: 0;
     overflow: hidden;
-    border-radius: 22px;
-    box-shadow: 0 0 0 var(--line) var(--edge);
-    background: radial-gradient(circle at 50% 20%, #cfe6ea, #9cc3b0 80%);
+    background: linear-gradient(#cfe6ea, #9cc3b0);
     touch-action: none;
     user-select: none;
+    -webkit-user-select: none;
 }
 
 .photo-painted {
@@ -61,56 +56,52 @@
     filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.35));
 }
 
-.photo-stage .photo-other {
+/* what is tapped, at the lower edge; a finger between the things reaches the dragon */
+.photo-tools {
     position: absolute;
-    top: 10px;
-    right: 10px;
+    left: 50%;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    translate: -50% 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(100%, 520px);
+    pointer-events: none;
 }
+.photo-tools button { pointer-events: auto; }
 
-.photo-say {
-    margin: 0;
-    font-size: 15px;
-    line-height: 1.3;
-}
+.photo .photo-other { position: absolute; left: 12px; bottom: calc(100% + 6px); } /* only while the camera is on */
+
+/* the words under the name; they lie on the picture, so nothing moves when they come and go */
+.photo-say { position: absolute; left: 12px; right: 12px; top: calc(max(14px, env(safe-area-inset-top)) + 52px); width: fit-content; max-width: 420px; box-sizing: border-box; pointer-events: none; margin: 0 auto; font-size: 15px; text-align: center; text-wrap: balance; transition: opacity 0.25s; }
+.photo-say.read { opacity: 0; }
 
 /* The looks to choose from stand on a wooden shelf, their names on its edge. */
-.photo-shelf {
-    flex: none;
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(58px, 1fr);
-    width: 100%;
-    max-width: 520px;
-    align-self: center;
-    overflow-x: auto;
-    scrollbar-width: none;
-}
-.photo .photo-look { position: relative; display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none; color: var(--ink); }
-.photo-look canvas { position: relative; z-index: 1; margin-bottom: -7px; } /* the feet on the board */
+.photo-shelf { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.photo .photo-shelf .photo-look { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink); }
+.photo-look canvas { position: relative; z-index: 1; max-width: 100%; height: auto; margin-bottom: -7px; filter: drop-shadow(0 2px 2px rgb(30 20 12 / 0.35)); } /* the feet on the board */
 .photo-look span {
     align-self: stretch;
     padding: 5px 0 4px;
-    border: solid var(--edge);
-    border-width: var(--line) 0;
+    border: solid #6b4428;
+    border-width: 1px 0;
     background: linear-gradient(#c79a68 0 4px, #a97b4c 5px, #98693d);
-    color: #fff6e0;
-    font-size: 13px;
-    font-weight: 700;
+    color: #fff1d8;
+    font-size: clamp(9px, 3.1vw, 13px);
     line-height: 16px;
     text-shadow: 0 1px 2px rgb(40 24 12 / 0.9);
 }
-.photo-look:first-child span { border-left-width: var(--line); border-radius: 8px 0 0 8px; }
-.photo-look:last-child span { border-right-width: var(--line); border-radius: 0 8px 8px 0; }
 /* the one it shows now stands in a ring of light */
-.photo-look::before { content: ''; position: absolute; left: 50%; bottom: 20px; width: 62px; height: 17px; translate: -50% 0; border-radius: 50%; }
-.photo-look[aria-pressed='true']::before { z-index: 1; border: 3px solid #ffd98a; background: rgb(255 232 160 / 0.55); box-shadow: 0 0 10px 3px rgb(255 226 140 / 0.7); }
+.photo-look::before { content: ''; position: absolute; left: 50%; bottom: 20px; width: min(62px, 100%); height: 17px; translate: -50% 0; box-sizing: border-box; border-radius: 50%; }
+.photo-look[aria-pressed='true']::before { z-index: 1; border: 3px solid var(--ring); background: rgb(255 232 160 / 0.45); }
 .photo-look[aria-pressed='true'] span { background: linear-gradient(#f0d09a 0 4px, #dcb273 5px, #cfa264); color: var(--ink); text-shadow: none; }
 
 .photo-controls {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
     gap: 12px;
+    padding: 0 12px;
 }
 
 .photo-controls .photo-camera {
@@ -121,7 +112,7 @@
     justify-self: end;
 }
 
-.photo-controls .photo-shutter {
+.photo .photo-controls .photo-shutter {
     grid-column: 2;
     display: grid;
     place-content: center;
@@ -129,7 +120,6 @@
     height: 72px;
     min-height: 72px;
     padding: 0;
-    border-radius: 50%;
     border: 0 solid transparent;
     border-image: url(/art/kit/main.webp) 110 fill / 36px / 2px;
     background: var(--accent) padding-box;
@@ -137,6 +127,7 @@
     line-height: 1;
 }
 
+/* the finished picture, a print lying before the place it was taken in */
 .photo-result {
     position: absolute;
     inset: 0;
@@ -145,24 +136,20 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 12px;
+    gap: 14px;
     padding: 16px;
-    background: rgb(255 246 226 / 0.94);
+    background: rgb(44 32 23 / 0.62);
 }
+.photo:has(.photo-result) > :is(.photo-header, .photo-say, .photo-tools) { visibility: hidden; }
 
 .photo-result img {
-    max-width: 100%;
-    max-height: 62%;
-    border: 6px solid #fff;
-    border-radius: 6px;
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+    box-sizing: border-box;
+    max-width: 92%;
+    max-height: 68%;
+    border: 9px solid #f8efdc;
+    border-radius: 3px;
+    box-shadow: 0 8px 22px rgb(20 12 6 / 0.5);
     transform: rotate(-2deg);
-}
-
-.photo-result-note {
-    margin: 0;
-    font-size: 18px;
-    text-align: center;
 }
 
 .photo-result-row {
@@ -175,9 +162,9 @@
 .photo .photo-save {
     display: inline-flex;
     align-items: center;
-    border-radius: 999px;
     background: var(--accent) padding-box;
     color: var(--accent-text, #2a1a00);
+    font-family: var(--lettering);
     font-weight: 700;
     text-decoration: none;
     border: 0 solid transparent;
@@ -186,17 +173,23 @@
 
 /* a small phone with large writing */
 @media (max-width: 300px) {
-    .photo-say { font-size: 14px; }
-    .photo-controls { gap: 6px; }
-    .photo-controls button { padding: 0 4px; font-size: 13px; }
-    .photo-controls .photo-shutter { width: 60px; height: 60px; min-height: 60px; }
+    .photo-header { gap: 6px; padding: 0 6px; }
+    .photo-header h2 { --nails: 17px; font-size: 15px; }
+    .photo-say { left: 8px; right: 8px; top: 50px; padding: 6px 10px 7px; font-size: 13px; }
+    .photo-tools { gap: 7px; bottom: 7px; }
+    .photo-controls { gap: 6px; padding: 0 6px; }
+    .photo :is(.photo-controls button, .photo-other) { padding: 0 6px; font-size: 13px; }
+    .photo .photo-controls .photo-shutter { width: 60px; height: 60px; min-height: 60px; }
+    .photo-result { gap: 9px; padding: 8px; }
+    .photo-result img { max-height: 56%; }
 }
-/* a phone held sideways: the picture on the left, everything to tap beside it */
+/* a phone held sideways: everything to tap at the right side, the dragon beside it */
 @media (orientation: landscape) and (max-height: 480px) {
-    .photo { display: grid; grid-template: auto auto auto 1fr / 1fr minmax(0, 340px); column-gap: 14px; }
-    .photo-stage { grid-area: 1 / 1 / -1 / 2; }
-    .photo-header, .photo-say, .photo-shelf, .photo-controls { grid-column: 2; }
-    .photo-say { font-size: 14px; }
-    .photo-controls { align-self: end; gap: 8px; }
-    .photo button { padding: 0 10px; font-size: 14px; }
+    .photo-tools { left: auto; right: max(10px, env(safe-area-inset-right)); translate: none; width: min(340px, 50%); }
+    .photo-say { left: auto; right: max(10px, env(safe-area-inset-right)); top: 64px; box-sizing: border-box; width: min(340px, 50%); font-size: 14px; }
+    .photo-controls { gap: 8px; padding: 0; }
+    .photo-look span { font-size: 11.5px; }
+    .photo .photo-controls button { padding: 0 10px; font-size: 14px; }
+    .photo-result { gap: 8px; padding: 8px; }
+    .photo-result img { max-height: 62%; }
 }
