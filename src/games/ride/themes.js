@@ -1,3 +1,5 @@
+import { hexInHour } from '../hour-colour.js';
+
 // The colours of the hill, by the dragon's category: sky top/bottom, sun, three far ridges,
 // the front and the back route (top/bottom), and the dark colour of trees, rocks and posts.
 // look: the pictures (public/art/) the painted ride is made of: the world far behind, the ground of the front and the back
@@ -23,3 +25,10 @@ export const THEMES = {
 export const RINGS = { boost: '#d9963f', star: '#437a96' }, MARKS = { boost: '#fff6e2', star: '#ffd257' };
 
 export const themeFor = (category) => THEMES[category] ?? THEMES.forest;
+
+/** The same hill in the light of dusk or night (hour: of games/hour.js, null by day): its land and sky; the sun, the rings and what is written stay as they are. */
+export function themeInHour(theme, hour) {
+    if (!hour) return theme;
+    const lit = (colour) => hexInHour(colour, hour), all = (colours) => colours.map(lit);
+    return { ...theme, sky: all(theme.sky), ridges: all(theme.ridges), front: all(theme.front), back: all(theme.back), ink: lit(theme.ink), inkBack: lit(theme.inkBack), look: { ...theme.look, cap: all(theme.look.cap) } };
+}

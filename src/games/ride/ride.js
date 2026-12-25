@@ -11,7 +11,8 @@ import { createWalker } from './walker.js';
 import { boxOf } from '../zoom.js';
 import { attachInput } from './input.js';
 import { createHints } from './hints.js';
-import { themeFor } from './themes.js';
+import { hourOf } from '../hour.js';
+import { themeFor, themeInHour } from './themes.js';
 import { createSlider } from '../../dragons/slider.js';
 import { kitMark } from '../../kit/kit.js';
 import { lights } from '../../kit/lights.js';
@@ -25,12 +26,13 @@ const STRETCHES = 8; // lamps for the way down the hill
 const LED = 0.6; // s a finger has led the dragon through the air until the child knows how
 const lit = (many, done) => Array.from({ length: many }, (_, index) => (index < done ? 'lit' : ''));
 
-export function start(stage, { friend, grade, random, fresh, say, finish, memory = {}, teach = NO_TEACH }) {
+export function start(stage, { friend, grade, random, fresh, say, finish, memory = {}, teach = NO_TEACH, time = 'day' }) {
     const root = document.createElement('div');
     root.className = 'ride';
     stage.append(root);
     // made ready while the child picks a row: unpacking pictures would stop the first moment of the ride
-    const theme = themeFor(friend.category), painting = createPainter(theme), ratio = pixelsPerUnit(stage.closest('.game') ?? stage), slider = createSlider(friend, tallFor(friend), { ratio });
+    const theme = themeFor(friend.category), hour = hourOf({ art: theme.look.far, sky: true }, time); // the light of the place whose painting lies behind the hill
+    const painting = createPainter(theme, hour), ratio = pixelsPerUnit(stage.closest('.game') ?? stage), slider = createSlider(friend, tallFor(friend), { ratio });
     const walker = createWalker(friend, tallFor(friend), ratio);
     const warm = () => { if (root.isConnected && (slider.next() || walker.next())) requestAnimationFrame(warm); }; // one of its pictures a frame, so nothing stops
     requestAnimationFrame(warm);
@@ -78,7 +80,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
         root.querySelector('.ride-goal').append(goal.node);
         root.querySelector('.ride-hud').append(way.node);
         const run = createRun({ row, grade, random });
-        const scene = createScene(theme, slider, painting, walker);
+        const scene = createScene(themeInHour(theme, hour), slider, painting, walker);
         const poll = attachInput(canvas, run, (u, v) => ({ x: scene.cam.x + u * scene.vw, y: scene.cam.y + v * scene.vh }));
         const pacer = createPacer(MAX_FRAME), pace = createDevicePace('ride'); // a phone that cannot keep up gets fewer pixels
         const fit = () => resizeScene(scene, canvas, RATIOS[pace.level], boxOf(root.querySelector('.ride-frame')).top - boxOf(canvas).top);
