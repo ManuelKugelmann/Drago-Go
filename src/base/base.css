@@ -139,6 +139,8 @@
 .base-rock-left { left: -14px; aspect-ratio: 374 / 190; }
 .base-rock-right { right: -14px; aspect-ratio: 547 / 190; }
 @media (max-height: 479px) { .base-front:has(> .base-rock) { --lift: 15px; } .base-rock { height: 58px; bottom: calc(env(safe-area-inset-bottom) - 20px); } }
+.base-front:has(> .base-rock) > .base-basket { display: flex; align-items: flex-end; justify-content: center; }
+.base-front:has(> .base-rock) > .base-basket svg { height: 74%; margin: 0; } /* in its true size beside the lectern (data/sizes.js), only nearer */
 .base-front > .base-basket { margin-right: auto; } /* what lies in the middle of the cavern stays free */
 .base-goals { position: relative; }
 .base-goals .flame { position: absolute; right: -13px; bottom: -3px; }

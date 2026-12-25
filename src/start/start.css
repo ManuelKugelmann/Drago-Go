@@ -185,6 +185,29 @@ body:has(> .about) .start > :not(.start-hill) { visibility: hidden; }
     font: 700 13px/1.25 var(--lettering);
     filter: brightness(var(--light));
 }
+/* they stand in the meadow, not on it: blades grow before their feet and before the boards, which are stuck into the ground a little askew */
+.start-thing::after, .start-thing span::after {
+    --tuft: url(/art/encounter/grass.webp);
+    content: '';
+    position: absolute;
+    pointer-events: none;
+}
+.start-thing::after {
+    left: 50%;
+    top: calc(var(--thing) * 0.84);
+    width: calc(var(--thing) * 1.24);
+    height: calc(var(--thing) * 0.26);
+    translate: -50%;
+    background: var(--tuft) 2% 100% / auto 100% no-repeat, var(--tuft) 34% 100% / auto 62% no-repeat, var(--tuft) 96% 100% / auto 86% no-repeat;
+    filter: brightness(var(--light));
+}
+.start-thing span::after { inset: auto -5px -8px; height: 15px; background: var(--tuft) 0 100% / auto 100% no-repeat, var(--tuft) 97% 100% / auto 80% no-repeat; }
+.start-thing span::before { content: ''; position: absolute; inset: auto -4px -9px; height: 10px; z-index: -1; background: radial-gradient(closest-side, rgb(16 26 12 / 0.55), rgb(16 26 12 / 0)); }
+.start-thing span { rotate: -2.2deg; }
+.start-thing:nth-child(2n) span { rotate: 1.6deg; }
+/* no row: every other one stands a little farther back */
+.start-thing:nth-child(2n) { margin-top: calc(var(--thing) * -0.42); scale: 0.93; }
+.start-thing:nth-child(3n) span { rotate: -1deg; }
 #grade { grid-column: 1; }
 #sound { grid-column: 2; }
 #about { grid-column: 3; }
