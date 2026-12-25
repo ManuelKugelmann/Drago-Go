@@ -23,7 +23,7 @@ const PLACES = ['', 'Erster', 'Zweiter', 'Dritter', 'Vierter'];
 const CHEERS = ['Rückenwind! Huiii!', 'Juhu, genau!', 'Jaaa! Wir sind schnell!', 'Richtig! Festhalten!'];
 const CLOUDS = ['Hihi, eine weiche Wolke!', 'Puh, Wolkenwatte!', 'Macht nichts, weiter!'];
 
-export const options = { ownDragon: true };
+export const options = { ownDragon: true, quiet: true };
 
 export function start(stage, { friend, grade, random, say, finish, teach = NO_TEACH }) {
     const gates = createGates({ subject: friend.subject, grade, random, closed: closed() });

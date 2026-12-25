@@ -46,6 +46,11 @@ export const AMBIENT = {
         { ...LEAF, at: [[0.24, 0.2], [0.74, 0.26], [0.5, 0.34]], way: [0.16, 0.44], tint: '#8a9c4e' },
         { ...DUST, at: [[0.28, 0.84], [0.7, 0.86], [0.5, 0.8]], tint: '#ffe9bd' },
     ],
+    'game-ride': [ // snow that the wind takes off the firs
+        { ...BIRD, at: [[-0.08, 0.27], [-0.08, 0.32]], tint: '#5b6b80' },
+        { kind: 'flake', at: [[0.12, 0.4], [0.86, 0.42], [0.2, 0.5]], way: [0.04, 0.34], every: 6, takes: 5.7, size: 0.024 },
+        { kind: 'flake', at: [[0.88, 0.5], [0.15, 0.54], [0.8, 0.46]], way: [-0.03, 0.3], every: 7.2, takes: 6.9, size: 0.017, seed: 3 },
+    ],
     'game-sentence': [
         { ...LEAF, at: [[0.66, 0.36], [0.34, 0.3], [0.52, 0.44]], way: [-0.14, 0.42], tint: '#8a9c4e' },
         { ...DUST, at: [[0.46, 0.84], [0.62, 0.78], [0.36, 0.9]], tint: '#ffe6b8' },
