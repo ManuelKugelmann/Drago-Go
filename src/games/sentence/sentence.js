@@ -57,7 +57,10 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
         const end = document.createElement('span');
         end.className = 'sentence-end';
         end.textContent = sentence.end;
-        line.replaceChildren(...places, end);
+        const last = document.createElement('span'); // the end mark never stands alone in a row
+        last.className = 'sentence-last';
+        last.append(places.pop(), end);
+        line.replaceChildren(...places, last);
     }
 
     function show() {

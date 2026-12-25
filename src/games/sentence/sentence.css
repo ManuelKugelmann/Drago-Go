@@ -42,6 +42,7 @@
     background: rgb(150 116 70 / 0.22) content-box;
 }
 
+.sentence-last { display: inline-flex; align-items: center; gap: 6px; }
 .sentence-end { font-size: 26px; font-weight: 700; }
 
 .sentence-whole {
