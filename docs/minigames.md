@@ -85,9 +85,11 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   dragon's element flows from a small magic sun up the lane the finger points to. They cancel one for one, and each lane has its
   own meeting line. A line at the sun: fluff lands on the sun, it gets tired and the river thinner, never by more than half; it
   wakes when the fluff is pushed away for a moment, and at once with a right gate. A line at the source: the sparks get through
-  and tickle the grey; 160 of them wake it as a star = won, and what got through stays. Three gates with a task hang far up the
-  river, one in each lane; a gate is chosen by a tap (not by a finger passing over it, not in its first 0.6 s) and takes two
-  seconds of the whole river, which is missing in the lanes meanwhile. The right gate gives what the valley needs: "Breit!"
+  and tickle the grey; 160 of them wake it as a star = won, and what got through stays. The gates are a row of two to five
+  sluices across the river, under a beam with the task (`howMany`; language tasks have two or three, sums up to five; a phone narrower than 277 px gets at
+  most four). They block the river. Nothing is tapped: the child leads the river into a sluice and holds it there; the sluice fills, and the one that is full
+  first is the answer. Lifting the finger lets it run empty again and the grey holds, so reading is free. New sluices take nothing in their first 0.6 s, and
+  nothing from a finger that only rests where it was. Keys 1–5 lead the river to a sluice and hold it. The right gate gives what the valley needs: "Breit!"
   while a lane's line is near the sun or the sun is tired (for 2.4 s the whole river goes up all three lanes at once), "Stark!"
   when all lanes are safe (for 1.5 s a narrow beam with 3.3 times what went in, up the lane the child points to); it also lets
   the river grow for the round; a wrong one gives a trickle and the right one is shown. After 9 sets of gates the round ends
@@ -188,6 +190,14 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
   balls is tapped there, or a child that taps on and on would answer unread. The largest ball ends the round; one of four sums
   may be missed. Sliding cannot be lost: where nothing rolls, the dragon melts the small balls. Rows per grade are data
   (`starts` in `src/data/double.js`): 1 to 16 in grade 1, up to rows below zero (grade 5) and with a comma (grade 6).
+- **Aufräumhöhle** (`tidy`, maths, from grade 1; name is ours, open to change): Owner, 2026-12-25: "'Cleanup your room' training games", "Tetris like room cleaning ,
+  cozy room cleaning game". A store in the rock, a shelf with gaps, crates on the floor. A crate shows only its number; how wide it is shows when it stands
+  in the shelf: too wide sticks out over its neighbour, too narrow leaves a gap, and the sheet says why ("27 in 6 Reihen: das geht nicht auf"). Two kinds of
+  shelf (`src/data/tidy.js`): boards as long as a number, one crate missing (6 + ? = 10, up to 1000, decimals, twelfths, percent), and boards on which the
+  things lie in rows (28 things in 4 rows take 7 places: times and dividing in one look; one sees every thing). Three shelves with 3, 3 and 4 gaps, one or two
+  crates too many, at most five; 8 of 10 at the first go win, guessing wins less than 2 %. A crate is dragged, or tapped and then the gap; keys do the same.
+  A full shelf is wiped with the finger (it cleans itself after 5 s). No clock, no waiting row that jams. After the first won round the dragon asks how the
+  child's own room looks; nothing is checked. Research: packing games and tidying with children (devlog, `tidy-up-games.md`).
 - **Steinschatz** (`dig`, maths, from grade 1): the ground cut open with a depth scale, the geology variant of the owner's pick. The
   dragon says how far above or below a flag a find lies; the child sets the depth (drag, tap, two fine buttons, arrow keys) and
   digs. Six of eight right wins. Whatever the depth, the find comes up with its name and one true sentence, each stated on two web
@@ -296,6 +306,11 @@ and `teach.active` is false. A screen may export `options`: `confirmLeave` (ask 
     (asked at the first "Los!": six pumpkins lie on the places, the most the wagon may carry is right, "4 + ? = 10" in
     grades 1 and 2, "? · 8 kg = 40 kg" from grade 3). Rules in `price.js` and `load.js`, what a grade gets in
     `BUILDER_PRICES` and `BUILDER_LOADS`.
+  - *Never the same round*: a round has two bridges of the stage the child has reached; which two, their order and the planks that lie ready are chance.
+    Stages: simple gaps on two rocks or one rock in the middle; knots and hanging; wide and slanted; frames and heavy wagons (from grade 2); the largest
+    (from grade 3).
+  - *Loading the wagon*: eight supplies with weights of their own. Grades 1 and 2 count up to the full number, from grade 3 rows (so many of one kind) and sums
+    (which supplies fill the wagon exactly), up to 100, from grade 4 up to 1000.
   - *What counts*: a thing is right when the first choice that is settled is right (a plank let go over the gap, the
     money at "Zahlen", the load at "Los!"); a miss costs that credit and nothing else. A round is won when the bridges
     hold and 7 of 10 things were right at the first go (`tallyOf`, `neededOf` in `rules.js`); else the dragon says how

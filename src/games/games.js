@@ -32,6 +32,7 @@ export const GAMES = [
     { id: 'treasure', art: 'encounter-water', name: 'Schatzkarte', parts: 'Schatz|karte', subjects: ['math'], fromGrade: 1, load: () => import('./treasure/treasure.js') },
     { id: 'double', art: 'encounter-ice', name: 'Schneeball-Doppel', parts: 'Schnee|ball-Doppel', subjects: ['math'], fromGrade: 1, load: () => import('./double/double.js') },
     { id: 'dig', art: 'adventure/ground-cave-wall', name: 'Steinschatz', parts: 'Stein|schatz', subjects: ['math'], fromGrade: 1, load: () => import('./dig/dig.js') },
+    { id: 'tidy', art: 'cave-pantry', name: 'Aufräumhöhle', parts: 'Aufräum|höhle', subjects: ['math'], fromGrade: 1, load: () => import('./tidy/tidy.js') },
     { id: 'slice', art: 'encounter-meadow', calm: true, name: 'Obstsalat', parts: 'Obst|salat', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./slice/slice.js') },
 ];
 

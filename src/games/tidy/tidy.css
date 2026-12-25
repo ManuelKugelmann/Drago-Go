@@ -1,0 +1,66 @@
+/* "Aufräumhöhle": a shelf of planks against the wall of a store in the rock, crates on the floor before it. --unit: px of one place. */
+.tidy { --wood: #8b5f38; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; flex: 1; min-height: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+.tidy .lights { flex: none; --lamp: 16px; }
+.tidy-sum { flex: none; box-sizing: border-box; width: min(100%, 340px); height: 46px; display: grid; place-content: center; margin: 0; padding: 0 12px; font-size: 16px; font-weight: 700; line-height: 1.2; text-align: center; text-wrap: balance; }
+.tidy-sum:empty { visibility: hidden; }
+.tidy-wall { flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.tidy-shelf { position: relative; padding: 9px 9px 0 34px; }
+.tidy-board { position: relative; display: flex; align-items: flex-end; margin-bottom: 13px; background: rgb(46 28 18 / 0.5); box-shadow: inset 0 7px 9px -3px rgb(20 10 8 / 0.55); }
+/* its two posts, behind the boards */
+.tidy-shelf::before, .tidy-shelf::after { content: ''; position: absolute; top: 0; bottom: -3px; width: 9px; border: 0 solid transparent; border-image: url(/art/kit/board.webp) 26 24 30 24 fill / 5px 3px stretch; filter: brightness(0.62); }
+.tidy-shelf::before { left: 27px; }
+.tidy-shelf::after { right: 0; }
+/* the plank under it, a little longer than what stands on it */
+.tidy-board::after { content: ''; position: absolute; z-index: 0; left: -7px; right: -7px; top: 100%; height: 13px; border: 0 solid transparent; border-image: url(/art/kit/board.webp) 26 24 30 24 fill / 4px 6px stretch; filter: brightness(0.86); }
+.tidy-plate { position: absolute; right: calc(100% + 6px); bottom: 0; min-width: 26px; box-sizing: border-box; padding: 3px 3px; border: 0 solid transparent; border-image: url(/art/boards/strip-1.webp) 30 40 fill / 7px 8px stretch; color: #37261a; font: 700 17px/1.1 var(--lettering); text-align: center; font-variant-numeric: lining-nums; }
+.tidy-long { padding-left: 50px; }
+.tidy-long .tidy-plate { padding-inline: 1px; font-size: 13px; white-space: nowrap; }
+.tidy-long::before { left: 43px; }
+.tidy-rows .tidy-plate::before { content: ''; position: absolute; right: -6px; bottom: 0; width: 4px; height: calc(var(--rows) * var(--unit)); background: repeating-linear-gradient(0deg, #e9cf9c 0 1.5px, transparent 1.5px var(--unit)); }
+.tidy-rows .tidy-plate { bottom: calc(var(--rows) * var(--unit) / 2 - 13px); }
+
+.tidy-crate { position: relative; z-index: 1; flex: none; box-sizing: border-box; height: 100%; display: grid; place-items: center; }
+.tidy-crate b { position: relative; z-index: 2; padding: 1px 5px 2px; border-radius: 5px; background: #f3e6c8; color: #37261a; font: 700 15px/1.1 var(--lettering); font-variant-numeric: lining-nums; box-shadow: 0 1px 2px rgb(30 16 8 / 0.6); white-space: nowrap; }
+/* it stands in the shelf: open, one sees what is in it, thing by thing */
+.tidy-rows .stands { background: var(--thing) 0 0 / var(--unit) var(--unit), #5d3d25; }
+.tidy-whole .stands { border: 0 solid transparent; border-image: url(/art/boards/crate.webp) 14 30 14 30 fill / 5px 11px stretch; }
+.tidy-rows .stands::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--wood); border-radius: 3px; box-shadow: inset 0 0 5px rgb(25 12 6 / 0.75), 0 0 0 1px #3a2418; }
+.tidy-small .stands { background: #7d5836; }
+.stands.wide { z-index: 3; }
+.stands.wide::after, .stands.narrow::after { border-color: #c9703a; }
+
+.game .tidy-gap { position: relative; z-index: 1; flex: none; box-sizing: border-box; min-width: 0; min-height: 0; height: 100%; margin: 0; padding: 0 0 2px; border: 2px dashed rgb(255 226 160 / 0.6); border-radius: 4px; background: rgb(24 13 10 / 0.42); box-shadow: none; color: #ffe9b8; font: 700 16px/1 var(--lettering); font-variant-numeric: lining-nums; display: grid; place-items: end center; }
+.tidy-whole .tidy-gap { place-items: center; font-size: 20px; }
+.game .tidy-gap::before { content: ''; position: absolute; inset: 50% auto auto 50%; width: max(100%, 48px); height: max(100%, 48px); translate: -50% -50%; } /* a narrow one is easy to hit, too */
+.game .tidy-gap:is(.lit, :focus-visible) { border-style: solid; border-color: #ffd66b; background: rgb(255 214 107 / 0.26); }
+
+.tidy-floor { flex: none; width: 100%; min-height: 66px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 6px 8px; padding: 4px 0 6px; }
+.game .loose { min-width: 58px; min-height: 52px; height: 54px; margin: 0; padding: 0 4px; border: 0 solid transparent; border-image: url(/art/boards/crate.webp) 14 30 14 30 fill / 6px 13px stretch; background: none; box-shadow: none; filter: drop-shadow(0 4px 3px rgb(18 10 8 / 0.55)); touch-action: none; cursor: grab; }
+.game .loose b { font-size: 19px; }
+.game .loose.chosen { translate: 0 -7px; filter: drop-shadow(0 10px 5px rgb(18 10 8 / 0.5)) brightness(1.12); }
+.game .loose.lifted { z-index: 5; pointer-events: none; }
+.game .loose.away { visibility: hidden; }
+
+.tidy-dust { position: absolute; z-index: 6; inset: 0 0 0 27px; width: calc(100% - 27px); height: 100%; border-radius: 6px; touch-action: none; transition: opacity 0.35s; cursor: grab; }
+.tidy-dust.gone { opacity: 0; pointer-events: none; }
+
+/* held sideways, and in every wide window: the shelf on the left over the whole height, what is said and the crates beside it */
+@container game (min-width: 560px) and (max-height: 480px) {
+    .game:has(.tidy) { --left: 54 * var(--vw); }
+    .game:has(.tidy):not(.game-over, .game-asked) > .game-head { margin-left: calc(var(--left)); width: calc(100% - var(--left)); max-width: none; }
+    .game:has(.tidy) > .game-stage:not([hidden]) { position: absolute; inset: max(8px, env(safe-area-inset-top)) var(--game-side) 8px; width: auto; max-width: none; pointer-events: none; }
+    .tidy { display: grid; align-items: stretch; justify-items: center; grid-template: var(--head-high) auto auto minmax(0, 1fr) / calc(var(--left) - 16px) minmax(0, 1fr); gap: 5px 16px; }
+    .tidy > * { grid-column: 2; }
+    .tidy .lights { grid-row: 2; }
+    .tidy-sum { grid-row: 3; }
+    .tidy-floor { grid-row: 4; align-content: center; }
+    .tidy > :is(.tidy-wall, .tidy-floor) { pointer-events: auto; }
+    .tidy > .tidy-wall { grid-area: 1 / 1 / -1 / 2; align-items: center; }
+}
+@container game (max-width: 300px) {
+    .tidy-sum { height: 40px; font-size: 14px; }
+    .tidy-crate b { padding: 1px 3px 2px; font-size: 12px; }
+    .game .loose { min-width: 48px; height: 48px; min-height: 48px; }
+    .game .loose b { font-size: 16px; }
+    .tidy-floor { gap: 4px; }
+}

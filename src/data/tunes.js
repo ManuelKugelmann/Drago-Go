@@ -20,6 +20,10 @@ export const TUNES = {
     'kitchen:drop': { steps: [2], gap: 0, volume: 0.26, pluck: true },
     'kitchen:right': { steps: [2, 4, 5], gap: 0.08, volume: 0.42 },
     'kitchen:off': { steps: [2, 1], gap: 0.14, volume: 0.26 },
+    // the shelf: a crate fits, it does not, the shelf is full
+    'tidy:right': { steps: [1, 4], gap: 0.07, volume: 0.36 },
+    'tidy:off': { steps: [2, 1], gap: 0.14, volume: 0.24 },
+    'tidy:shelf': { steps: [0, 2, 4, 5], gap: 0.08, volume: 0.42 },
     // the nests: one comes to its number, all of them do
     'nests:right': { steps: [3, 5], gap: 0.08, volume: 0.36 },
     'nests:solved': { steps: [0, 2, 4, 5], gap: 0.08, volume: 0.42 },
