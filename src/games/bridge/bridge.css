@@ -1,5 +1,6 @@
 .bridge {
     width: 100%;
+    container-type: inline-size; /* a stone is as large as the board's width allows (--stone) */
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -105,17 +106,21 @@
     opacity: 0.85;
 }
 
+/* the room of three rows is always kept, so the bridge, the clue and the word stand where they stood when a word has more stones */
 .bridge-stones {
+    --stone: clamp(48px, calc((100cqw - 4 * 8px) / 5), 56px);
     width: 100%;
+    min-height: calc(3 * var(--stone) + 2 * 8px);
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
+    align-content: flex-start;
     gap: 8px;
 }
 
 /* five stones in a row on every phone (51 px on a 320 px one): thirteen stones are three rows, and all stay on the screen */
 .bridge-stone {
-    width: clamp(48px, calc((100% - 4 * 8px) / 5), 56px);
+    width: var(--stone);
     min-height: 0;
     aspect-ratio: 1;
     padding: 0;
@@ -143,8 +148,8 @@
     .bridge-clue { min-height: 52px; padding: 6px 10px; font-size: clamp(20px, 6.5 * var(--vw), 28px); }
     .bridge-places { min-height: 50px; padding: 3px 6px 5px; }
     .bridge-clue.sentence { font-size: clamp(16px, 5 * var(--vw), 20px); }
-    .bridge-stones { gap: 6px; }
-    .bridge-stone { width: 44px; font-size: 22px; }
+    .bridge-stones { --stone: 44px; min-height: calc(3 * var(--stone) + 2 * 6px); gap: 6px; }
+    .bridge-stone { font-size: 22px; }
 }
 
 /* held sideways (strips in shell.css): the clue beside the dragon's bubble, the stream and the word in the middle, the
