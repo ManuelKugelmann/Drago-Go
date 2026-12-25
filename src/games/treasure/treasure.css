@@ -161,7 +161,7 @@
     .game:has(.treasure) {
         --beside: min(450px, var(--square));
         display: grid;
-        grid-template-columns: minmax(0, 400px) var(--beside);
+        grid-template-columns: var(--beside) minmax(0, 400px);
         grid-template-rows: repeat(6, max-content) minmax(max-content, 1fr);
         justify-content: center;
         justify-items: center;
@@ -177,10 +177,10 @@
         gap: inherit;
         justify-items: center;
     }
-    .game:has(.treasure) > .game-stage::before { content: ''; grid-area: 1 / 1 / 3 / 2; } /* the head and the line lie there */
+    .game:has(.treasure) > .game-stage::before { content: ''; grid-area: 1 / var(--asked) / 3 / span 1; } /* the head and the line lie there */
     .game-stage > .treasure { display: contents; }
     .game .game-stage .treasure-map {
-        grid-area: 1 / 2 / -1 / 3;
+        grid-area: 1 / var(--touched) / -1 / span 1;
         align-self: center;
         width: 100%;
         height: var(--square);
