@@ -4,7 +4,7 @@ import { after, around, chain, moved } from './skin.js';
 // body, neck, head: how far each is turned against the painting, where it stands. long, slim: the trunk, sitting round in the painting, stretches.
 // All that trails is aimed, however it was painted: 0 is straight back, above 0 up. tail: its joints from the root on; legs, arms: the near and the far one; wing: from root to tip. wide, tall: how far the wing is spread. deep: px of the painting the tail grows out lower, or the back tears where it bends down
 const SLIDE = { body: 1.55, long: 1.2, slim: 0.62, neck: 0.62, head: -0.05, tail: [-0.62, -0.62, -0.36, 0.02, 0.24], legs: [-0.2, -0.05], arms: [-3.2, -3.3], wing: 0.02, wide: 1.05, tall: 0.55, deep: 60 };
-const FLY = { body: 1.14, long: 1.24, slim: 0.76, neck: 0.42, head: 0, tail: [0.1, 0.18, 0.2, 0.16, 0.1], legs: [-0.02, 0.1], arms: [-0.3, -0.16], wing: 0.3, wide: 1.45, tall: 1.3, deep: 0 };
+const FLY = { body: 1.14, long: 1.24, slim: 0.76, neck: 0.42, head: 0, tail: [0.1, 0.18, 0.2, 0.16, 0.1], legs: [-0.02, 0.1], arms: [-2.45, -2.75], wing: 0.3, wide: 1.45, tall: 1.3, deep: 0 };
 const LAST = { body: 1.4, tail: 2.2, arms: 0.25, deep: 0.5 }; // it lands on its chest, arms ahead: the rear comes down after it, the tail last
 const STEADY = { wing: 0.42, tall: 0.35 }; // sliding fast it holds its wings a little open: how much higher and wider
 const UP = 0.75, DOWN = 1.15; // how far the wings go from there
