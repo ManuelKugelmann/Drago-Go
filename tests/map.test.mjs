@@ -472,6 +472,9 @@ test('encounter scene: a place like the surroundings on the map, never a fantast
     assert.equal(sceneFromTerrain([{ layer: 'landcover', class: 'wood' }]), 'forest');
     assert.equal(sceneFromTerrain([{ layer: 'transportation', class: 'path' }, { layer: 'water' }]), 'water');
     assert.equal(sceneFromTerrain([{ layer: 'landcover', class: 'grass' }]), 'meadow');
+    assert.equal(sceneFromTerrain([{ layer: 'landcover', class: 'farmland' }]), 'field');
+    assert.equal(sceneFromTerrain([{ layer: 'landcover', class: 'grass' }, { layer: 'landcover', class: 'farmland' }]), 'meadow', 'a strip of grass on farmland');
+    assert.equal(sceneOf([{ layer: 'landcover', class: 'farmland' }], [[{ layer: 'water' }]]), 'water', 'a field on the bank');
     assert.equal(sceneFromTerrain([{ layer: 'landcover', class: 'grass' }, { layer: 'park' }]), 'forest', 'grass lying on a park');
     assert.equal(sceneFromTerrain([{ layer: 'landcover', class: 'grass' }, { layer: 'landcover', class: 'wood' }]), 'forest', 'grass lying on a wood');
     assert.equal(sceneFromTerrain([{ layer: 'building' }, { layer: 'landcover', class: 'wood' }]), 'town');

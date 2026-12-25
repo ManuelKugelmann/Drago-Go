@@ -41,22 +41,46 @@ export const STAGES = [
     { from: 3, rounds: 2, levels: ['long', 'pumpkins'] },
 ];
 
-// What the wagon may carry, by grade; the bridges take turns with the looks of a grade. The child lays pumpkins into the wagon,
-// the most that may come along is asked. story count: so many are in it already, in a sack, so many fit (number pairs to 10 and 20).
-// story weight: the wagon carries a weight, a pumpkin weighs ach, with dragon the dragon's own weight comes first (the times
-// tables backwards). total: the sum is always this. needs: topics the class must have had (kg from grade 3, LehrplanPLUS).
+// The supplies a wagon carries. name, many: as the dragon says one and several. kg: what one may weigh, from … to.
+// Their pictures: public/art/things/supply-<id>.webp; without them supplies.js draws them plainly.
+export const BUILDER_SUPPLIES = [
+    { id: 'pumpkin', name: 'Kürbis', many: 'Kürbisse', kg: [2, 40] },
+    { id: 'apples', name: 'Apfelkiste', many: 'Apfelkisten', kg: [5, 30] },
+    { id: 'flour', name: 'Mehlsack', many: 'Mehlsäcke', kg: [5, 50] },
+    { id: 'water', name: 'Wasserfass', many: 'Wasserfässer', kg: [10, 200] },
+    { id: 'cheese', name: 'Käselaib', many: 'Käselaibe', kg: [2, 40] },
+    { id: 'planks', name: 'Bretterbündel', many: 'Bretterbündel', kg: [8, 150] },
+    { id: 'hay', name: 'Heuballen', many: 'Heuballen', kg: [8, 250] },
+    { id: 'honey', name: 'Honigtopf', many: 'Honigtöpfe', kg: [0.5, 10] },
+];
+
+// What the wagon may carry, by grade; the bridges take turns with the looks of a grade. Supplies lie ready, the child lays
+// into the wagon what makes the sum true. story count: so many of one kind are in it already, in a sack, so many fit (number
+// pairs to 10 and 20). story rows: the wagon carries a weight, every supply of the kind weighs each, with given something
+// that weighs so much is in it already (the times tables backwards). story sum: supplies of many kinds, each with a weight
+// of its own from each[0] to each[1] in steps of step, one or two of them fill the wagon up to a total between total[0]
+// and total[1] (sums to 100 and to 1000). total (count): the sum is always this. needs: topics the class must have had
+// (kg from grade 3, LehrplanPLUS).
 export const BUILDER_LOADS = [
     { from: 1, looks: [{ story: 'count', total: 10, each: [1] }] },
     { from: 2, looks: [{ story: 'count', total: 20, each: [1] }, { story: 'count', total: 10, each: [1] }] },
-    { from: 3, looks: [{ story: 'weight', unit: 'kg', each: [2, 3, 4, 5, 6, 7, 8, 9, 10], needs: ['math:times', 'math:divide', 'math:weights'] }] },
-    { from: 4, looks: [
-        { story: 'weight', unit: 'kg', each: [3, 4, 6, 7, 8, 9], dragon: [10, 20, 30, 40], needs: ['math:times', 'math:divide', 'math:weights'] },
-        { story: 'weight', unit: 'kg', each: [2, 3, 4, 5, 6, 7, 8, 9], needs: ['math:times', 'math:divide', 'math:weights'] },
+    { from: 3, looks: [
+        { story: 'rows', unit: 'kg', each: [2, 3, 4, 5, 6, 7, 8, 9, 10], needs: ['math:times', 'math:divide', 'math:weights'] },
+        { story: 'sum', unit: 'kg', total: [40, 100], each: [5, 50], step: 1, needs: ['math:weights'] },
     ] },
-    { from: 5, looks: [{ story: 'weight', unit: 'kg', each: [12, 15, 20, 25], dragon: [0, 50], needs: ['math:weights'] }] },
+    { from: 4, looks: [
+        { story: 'rows', unit: 'kg', each: [3, 4, 6, 7, 8, 9], given: [10, 20, 30, 40], needs: ['math:times', 'math:divide', 'math:weights'] },
+        { story: 'sum', unit: 'kg', total: [300, 1000], each: [20, 150], step: 10, needs: ['math:weights'] },
+        { story: 'rows', unit: 'kg', each: [2, 3, 4, 5, 6, 7, 8, 9], needs: ['math:times', 'math:divide', 'math:weights'] },
+    ] },
+    { from: 5, looks: [
+        { story: 'rows', unit: 'kg', each: [12, 15, 20, 25], given: [0, 50], needs: ['math:weights'] },
+        { story: 'sum', unit: 'kg', total: [300, 1000], each: [20, 150], step: 5, needs: ['math:weights'] },
+    ] },
     { from: 6, looks: [
-        { story: 'weight', unit: 'kg', each: [0.5, 1.5, 2.5], dragon: [0, 2, 5], needs: ['math:weights', 'math:decimalTimes'] },
-        { story: 'weight', unit: 'kg', each: [12, 15, 20, 25], dragon: [0, 50], needs: ['math:weights'] },
+        { story: 'rows', unit: 'kg', each: [0.5, 1.5, 2.5], given: [0, 2, 5], needs: ['math:weights', 'math:decimalTimes'] },
+        { story: 'sum', unit: 'kg', total: [300, 1000], each: [20, 150], step: 5, needs: ['math:weights'] },
+        { story: 'rows', unit: 'kg', each: [12, 15, 20, 25], given: [0, 50], needs: ['math:weights'] },
     ] },
 ];
 
@@ -109,12 +133,19 @@ export const BUILDER_TEXT = {
     planksFirst: 'Erst die Bretter, dann die Balken!',
     till: (sum, money) => 'Bezahlen: ' + sum + '. Geld: ' + money.join('; '),
     // the wagon is loaded: what the dragon tells, and what it says to a load that is not the most it may take
-    loadCount: (given, total) => 'Im Sack sind ' + given + ' Kürbisse. In den Wagen passen ' + total + '!',
-    loadWeight: (total, each) => 'Der Wagen trägt ' + total + '. Ein Kürbis wiegt ' + each + '.',
-    loadDragon: (total, dragon, each) => 'Der Wagen trägt ' + total + '. Ich wiege ' + dragon + ', ein Kürbis ' + each + '.',
-    heavy: { count: (held) => held + ' Kürbisse! So viele passen nicht hinein.', weight: (held) => held + '! Das ist zu schwer. Nimm wieder etwas heraus!' },
-    light: 'Da passt noch mehr hinein! Ich will so viele wie möglich.',
-    dock: (sum) => 'Wagen laden: ' + sum,
+    // (what is in the wagon already hangs on it as a tag, what a supply weighs stands on it, the sum on the board: the dragon only says how much may come along)
+    load: {
+        count: (total, many) => 'In den Wagen passen ' + total + ' ' + many + '. Wie viele fehlen?',
+        rows: (total, many) => 'Der Wagen trägt ' + total + '. Wie viele ' + many + ' noch?',
+        sum: (total) => 'Der Wagen trägt ' + total + '. Was passt noch genau dazu?',
+    },
+    heavy: {
+        count: (held, many) => held + ' ' + many + '! So viele passen nicht hinein.',
+        rows: (held) => held + '! Das ist zu schwer. Nimm wieder etwas heraus!',
+        sum: (held) => held + '! Das ist zu schwer. Nimm wieder etwas heraus!',
+    },
+    light: { count: 'Da passt noch mehr hinein! Ich will so viele wie möglich.', rows: 'Da passt noch mehr hinein! Ich will so viele wie möglich.', sum: 'Da ist noch Platz! Was passt genau hinein?' },
+    dock: (sum, ready) => 'Wagen laden: ' + sum + '. Bereit: ' + ready.join('; '),
     stuck: 'Nun passt kein Brett mehr in den Rest. Tippe eins wieder weg!',
     noRoom: 'Kein Platz dafür. Tippe auf ein Brett, dann kommt es weg.',
     open: 'Hui, da ist noch ein Loch! Welches Brett passt hinein?',

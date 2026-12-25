@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDER_BY_GRADE, BUILDER_TEXT, LEVELS as PLACES_TO_BUILD, STAGES } from '../src/data/builder.js';
+import { BUILDER_BY_GRADE, BUILDER_SUPPLIES, BUILDER_TEXT, LEVELS as PLACES_TO_BUILD, STAGES } from '../src/data/builder.js';
 import { MATHS_BY_GRADE } from '../src/data/curriculum.js';
 import { NUMBER_WORDS } from '../src/data/numberwords.js';
 import { shuffled, integer, pick } from '../src/tasks/chance.js';
@@ -10,7 +10,7 @@ import { blueprint, createSite, isClosed, join, joints, laidPlanks, lay, opening
 import { WATER, advance, causeOf, createCrossing, isOver, report, stepCrossing, testDrive } from '../src/games/builder/crossing.js';
 import { FALLS, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, roundFor, tallyOf, stagesFor, pilesOf, BRIDGES } from '../src/games/builder/rules.js';
 import { LONGEST, dress, lookFor, numberText } from '../src/games/builder/planks.js';
-import { PLACES, SUM_MOST, heldText, judgeLoad, loadFor, loadSum, measured } from '../src/games/builder/load.js';
+import { PLACES, SACK, SUM_MOST, heldOf, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured } from '../src/games/builder/load.js';
 import { change, judgePay, moneyText, priceFor, priceSum } from '../src/games/builder/price.js';
 import { MONEY } from '../src/games/coins.js';
 import { hintFor } from '../src/games/builder/hint.js';
@@ -231,26 +231,54 @@ test('a thing to work out counts once, and only when the first choice was right'
 
 const TOPICS = ['math:times', 'math:divide', 'math:weights', 'math:decimalTimes', 'math:range'];
 
-test('every grade and every dragon gets a load that can be laid by hand, in numbers it knows, and only the most that fits is right', () => {
-    const random = seeded(3), sums = new Set();
+const places = (count) => Array.from({ length: PLACES }, (_, place) => place < count);
+const chosen = (mask) => Array.from({ length: PLACES }, (_, place) => Boolean((mask >> place) & 1));
+const supplyOf = (kind) => BUILDER_SUPPLIES.find(({ id }) => id === kind);
+
+test('every grade and every dragon gets a load that can be laid by hand, in numbers it knows, and only what makes the sum true is right', () => {
+    const random = seeded(3), sums = new Set(), kinds = new Set(), stories = new Set();
     for (const subject of ['math', 'german', 'english', 'italian']) for (const grade of GRADES) for (const closed of [[], TOPICS]) for (let turn = 0; turn < 12; turn++) {
         const load = loadFor({ subject, grade, turn, random, closed }), sum = loadSum(load), where = `${subject} ${grade}: ${sum}`;
         sums.add(`${grade} ${sum}`);
-        assert.ok(load.most >= 1 && load.most <= PLACES, where);
-        assert.ok(Math.abs(load.dragon + load.most * load.each - load.total) < 1e-9, where);
-        assert.ok(sum.length <= SUM_MOST && sum.includes('?') && !loadSum(load, load.most).includes('?'), where);
-        assert.deepEqual([load.most - 1, load.most, load.most + 1].map((count) => judgeLoad(load, count)), ['light', 'right', 'heavy'], where);
-        const { texts } = load, kg = (text) => measured(load, text);
-        const said = load.story === 'count' ? BUILDER_TEXT.loadCount(texts.dragon, texts.total)
-            : load.dragon ? BUILDER_TEXT.loadDragon(kg(texts.total), kg(texts.dragon), kg(texts.each)) : BUILDER_TEXT.loadWeight(kg(texts.total), kg(texts.each));
-        for (const line of [said, BUILDER_TEXT.heavy[load.story](heldText(load, PLACES)), BUILDER_TEXT.light]) assert.ok(line.length <= 62, `${line.length}: ${line}`);
+        stories.add(`${grade} ${load.story}`);
+        assert.equal(load.items.length, PLACES, where);
+        for (const { kind, worth, text } of load.items) {
+            kinds.add(kind);
+            assert.ok(supplyOf(kind) && worth > 0 && text.length <= 8, `${where}: ${kind} ${text}`);
+            if (load.unit) assert.ok(worth >= supplyOf(kind).kg[0] && worth <= supplyOf(kind).kg[1] && text.endsWith(load.terse ? '' : ' kg'), `${where}: a ${kind} of ${worth} kg`);
+        }
+        assert.ok(sum.length <= SUM_MOST && longestLoadSum(load).length <= SUM_MOST && sum.includes('?'), where);
+        const right = [];
+        for (let mask = 0; mask < 1 << PLACES; mask++) {
+            const loaded = chosen(mask), held = heldOf(load, loaded);
+            assert.equal(judgeLoad(load, loaded), held === load.total ? 'right' : held > load.total ? 'heavy' : 'light', where);
+            if (held === load.total) right.push(loaded);
+        }
+        assert.ok(right.length >= 1 && right.every((loaded) => !loadSum(load, loaded).includes('?') && loadSum(load, loaded).length <= SUM_MOST), `${where}: it can be laid`);
+        if (load.story === 'sum') { // supplies of many kinds: one or two of them fill the wagon, and few of the 63 ways to choose do
+            assert.ok(right.length <= 6 && right.some((loaded) => loaded.filter(Boolean).length <= 2), `${where}: ${right.length} ways`);
+            assert.equal(new Set(load.items.map((item) => item.worth)).size, PLACES, where);
+            assert.ok(load.given > 0 && load.total <= (grade <= 3 ? 100 : 1000) && load.aboard.length >= 1 && load.aboard.every(supplyOf), where);
+            assert.ok(new Set(load.items.map((item) => item.kind)).size >= 3, `${where}: many kinds`);
+        } else { // supplies of one kind: so many of them
+            assert.ok(load.most >= 1 && load.most <= PLACES && Math.abs(load.given + load.most * load.each - load.total) < 1e-9, where);
+            assert.ok(right.every((loaded) => loaded.filter(Boolean).length === load.most) && new Set(load.items.map((item) => item.kind)).size === 1, where);
+            assert.deepEqual([load.most - 1, load.most].map((count) => judgeLoad(load, places(count))), ['light', 'right'], where);
+            if (load.most < PLACES) assert.equal(judgeLoad(load, places(load.most + 1)), 'heavy', where);
+            assert.deepEqual(load.aboard, load.given ? [load.story === 'count' ? SACK : load.aboard[0]] : [], where);
+        }
+        const kg = (text) => measured(load, text), many = supplyOf(load.kind)?.many;
+        const lines = [BUILDER_TEXT.load[load.story](kg(load.texts.total), many), BUILDER_TEXT.heavy[load.story](heldText(load, places(PLACES)), many), BUILDER_TEXT.light[load.story]];
+        for (const line of lines) assert.ok(line.length <= 62 && !line.includes('undefined'), `${line.length}: ${line}`);
         if (grade <= 2 || closed.length) assert.equal(load.story, 'count', where); // no kg before grade 3, and none before the class has had them
-        if (grade <= 4 && !NUMBER_WORDS[subject]) assert.ok(load.total <= 100 && Number.isInteger(load.each), where);
-        if (NUMBER_WORDS[subject] && grade >= 3) assert.ok(Object.values(texts).every((text) => Object.values(NUMBER_WORDS[subject]).includes(text)), where);
+        if (grade <= 4 && !NUMBER_WORDS[subject] && load.story !== 'sum') assert.ok(load.total <= 100 && Number.isInteger(load.each), where);
+        if (NUMBER_WORDS[subject]) assert.notEqual(load.story, 'sum', where); // six weights in words have no room on the places
+        if (NUMBER_WORDS[subject] && grade >= 3) assert.ok(Object.values(load.texts).every((text) => Object.values(NUMBER_WORDS[subject]).includes(text)), where);
     }
     for (const grade of [1, 2, 3, 4]) assert.ok([...sums].filter((sum) => sum.startsWith(`${grade} `)).length >= 6, `grade ${grade} has few loads`);
+    assert.equal(kinds.size, BUILDER_SUPPLIES.length, 'every kind of supply comes up');
+    for (const grade of [3, 4, 5, 6]) assert.ok(stories.has(`${grade} sum`) && stories.has(`${grade} rows`), `grade ${grade}: rows and sums of weights`);
 });
-
 // ---------- the price of the struts ----------
 
 test('every grade and every dragon gets a price that the money on the places can pay, with more lying there than is needed', () => {
@@ -311,7 +339,10 @@ test('working planks, prices and loads out always gets enough right at the first
             const bridges = shuffled(random, trip.levels).slice(0, BRIDGES).map((id) => { const level = pick(random, withPiles(levelOf(id))); return { site: createSite(level, shuffled(random, level.pile.map((cells) => ({ cells, value: cells, text: String(cells) })))), missed: [] }; });
             for (const bridge of bridges) {
                 layDeck(bridge.site, bridge.missed, way(bridge.site));
-                bridge.cargo = { done: true, missed: name === 'trying' && integer(random, 1, PLACES) !== 3 }; // a load put in without working it out is right once in six
+                // a load put in without working it out: so many of one kind, or any of the 63 ways to choose among many kinds
+                const load = loadFor({ subject: 'math', grade: integer(random, 1, 6), turn: integer(random, 0, 5), random });
+                const guess = load.story === 'sum' ? chosen(integer(random, 1, (1 << PLACES) - 1)) : places(integer(random, 1, PLACES));
+                bridge.cargo = { done: true, missed: name === 'trying' && judgeLoad(load, guess) !== 'right' };
                 bridge.price = { done: true, missed: name === 'trying' && integer(random, 1, 8) !== 3 }; // money handed over at a guess: a few of the 63 ways to choose pay
             }
             const tally = tallyOf(bridges);

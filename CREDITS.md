@@ -40,6 +40,8 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - the supply wagon of the Brückenbauer, its wheel, collar and rope, `public/art/things/wagon*.webp`: `scripts/join-wagon.py`, by code with the grain of our own painted board
 - what the wagon carries, `public/art/things/supply-*.webp`: `scripts/join-supplies.py`, by code; sack, apples and the colours of the hay from our own paintings listed here
 - hill with the river bed and wooden sluice of Funkenfluss, `public/art/ember/`: `scripts/build-river-hill.py`, out of our own title image, painted layers of the ground, rocks and grass listed here
+- the wide meadow, `public/art/deep/meadow-wide*`, carried on to both sides: `scripts/carry_on.py`, out of that painting itself and our own tree, bush and grass pictures
+- the barley field of the meetings, `public/art/deep/field*`, `public/art/encounter-field.webp`, and `barley.webp`, `barley-low.webp`, `poppies.webp` in `public/art/encounter/`: `scripts/build-field.py`; barley, track and flowers by code, sky, hills and trees from our own painted meadow and tree pictures listed here
 - meadow with the forking way and wooden signs of Wörter sortieren, `public/art/sort/`: `scripts/build-fork.py`, out of our own painted meadow and grass listed here
 - gorge with lake, rocks and boards of Buchstaben-Brücke, `public/art/bridge/`: `scripts/build-gorge.py`, out of our own painted gorge and mountains listed here; the water is drawn by code
 - hewn stones and flagstones of the walls that are built in games, `public/art/wall/`: drawn by code, `scripts/hew-stones.py`
@@ -68,7 +70,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - land above the clouds, `public/art/encounter-sky.webp`: painted over a drawing of our own with FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer
 - two banks of cloud, `public/art/encounter/cloud-*.webp`, with the bridge of cloud, `public/art/adventure/spot-gap-done.webp`: `scripts/draw-clouds.py`; the gap under it, `spot-gap.webp`: `scripts/draw-gap.py`
 - scales, stone, folds and bark on the skin of the painted dragons, `public/art/dragons/hides.png`: `scripts/paint-hides.py`
-- a dragon as a 3D form, on trial, `public/art/dragons/form/`: form, bones and skin relief (`skins.png`) made by our own scripts, painted over pictures of the form by FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer; `frostling*`: form, fins, claws and scales made by our own scripts after the painting of its kind (above), whose colours it wears
+- a dragon as a 3D form, on trial, `public/art/dragons/form/`: form, bones and skin relief (`skins.png`) made by our own scripts, painted over pictures of the form by FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer; `frostling*`, `glutnase*`: form, fins, claws and scales made by our own scripts after the painting of their kind (above), whose colours they wear
 - island of the adventures, `public/art/deep/island.webp`: its form worked out by `scripts/build-island.py`, painted over by FLUX.2 klein 4B (weights Apache-2.0) in ComfyUI on our own computer; the clouds over it, `public/art/adventure/island-cloud-*.webp`: painted by the same model, cut by `scripts/cut-clouds.py`; flag and glitter on it, `place-*.webp`: `scripts/draw-places.py`
 - bell, book and parcel of the start screen, `public/art/things/bell*.webp`, `tale.webp`, `parcel.webp`: `scripts/draw-start.py`
 - paper lanterns of the goals, `public/art/things/paper-*.webp`: `scripts/draw-lanterns.py`

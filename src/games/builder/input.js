@@ -1,6 +1,6 @@
 // One finger: drag a plank from the pile to the gap, drag from joint to joint for a strut, tap what lies there to take
 // it back. A tap does it, too: on a plank of the pile (it goes to the first open place), on one joint and then another.
-// While the wagon is loaded the pile's places hold pumpkins: a tap on one.
+// While the wagon is loaded the pile's places hold supplies: a tap on one.
 import { pointOn } from '../zoom.js';
 import { jointAt, tapOn, tileAt } from './view.js';
 
@@ -8,8 +8,8 @@ const MOVED = 9; // px until a touch is a drag
 const CATCH = 34; // px around a joint that catch the end of a strut
 
 /**
- * site(): { view, planks, joints, bars, picked: a joint is picked, dock: places with pumpkins, or null } of this moment, or null while nothing may be touched.
- * act: { plank(id, x) (x: px of the finger, or null for a tap), pumpkin(place), strut(from, to), pick(key), take(bar), away(x, y): a tap on nothing of these }
+ * site(): { view, planks, joints, bars, picked: a joint is picked, dock: places with supplies, or null } of this moment, or null while nothing may be touched.
+ * act: { plank(id, x) (x: px of the finger, or null for a tap), supply(place), strut(from, to), pick(key), take(bar), away(x, y): a tap on nothing of these }
  * -> { drag } – what the finger holds: { kind: 'plank', id, x, y, over, moved } | { kind: 'strut', from, to, x, y, moved } | null
  */
 export function attachInput(target, canvas, site, act) {
@@ -23,7 +23,7 @@ export function attachInput(target, canvas, site, act) {
         if (finger !== null || !now || event.target.closest('button')) return;
         const { x, y } = place(event), tile = tileAt(now.view, now.dock ?? now.planks.length, x, y);
         start = { x, y };
-        if (now.dock && tile >= 0) state.drag = { kind: 'pumpkin', index: tile, x, y, moved: false };
+        if (now.dock && tile >= 0) state.drag = { kind: 'supply', index: tile, x, y, moved: false };
         else if (tile >= 0) {
             if (now.planks[tile].at !== null) return;
             state.drag = { kind: 'plank', id: now.planks[tile].id, x, y, over: false, moved: false };
@@ -52,7 +52,7 @@ export function attachInput(target, canvas, site, act) {
         state.drag = null;
         if (!drag || !now || !kept) return;
         if (drag.kind === 'plank') { if (!drag.moved) act.plank(drag.id, null); else if (drag.over) act.plank(drag.id, drag.x); return; }
-        if (drag.kind === 'pumpkin') { if (!drag.moved) act.pumpkin(drag.index); return; }
+        if (drag.kind === 'supply') { if (!drag.moved) act.supply(drag.index); return; }
         if (drag.kind === 'strut' && drag.moved) { if (drag.to) act.strut(drag.from, drag.to); return; }
         const tapped = drag.moved ? null : tapOn(now.view, now.joints, now.bars, drag.x, drag.y, now.picked);
         if (tapped?.joint) act.pick(tapped.joint.key);
