@@ -5,7 +5,7 @@ import { bonesOf, surfaceOf } from './rig.js';
 import { BODY, OUTLINE, SHADOW } from './shade.js';
 
 const address = (file) => `${import.meta.env.BASE_URL}art/dragons/form/${file}`;
-const EYE_SIZE = 0.042, SCALES = { kind: [1, 0, 0, 0], size: 3.4 };
+const EYE_SIZE = 0.042, SMOOTH = { kind: [1, 0, 0, 0], size: 3.4, deep: 0 }; // skins: which channel of skins.png, how small, how deep
 const JAW = -0.23, HEAD_BACK = 0.07; // turns when the mouth is wide open
 const LONG_TAIL = -0.8; // a tail tip farther back than this throws a longer shadow
 
@@ -38,7 +38,7 @@ export async function loadForm(name, most) {
 /** -> { group, pose({ action, time, look, nod, talk, shut }), light({ width, height, line, view: towards the eye }), skin(on), dispose() } */
 export function createForm({ rig, geometry, map, skins }) {
     const list = bonesOf(rig.bones), bones = Object.fromEntries(list.map(({ key }) => [key, new Bone()])), body = new Group(), group = new Group();
-    const rest = { at: Object.fromEntries(list.map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at }, { eyeL } = rig.sockets;
+    const rest = { at: Object.fromEntries(list.map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at }, { eyeL } = rig.sockets, { kind, size, deep } = rig.skin ?? SMOOTH;
     for (const { key, up, at } of list) {
         bones[key].position.set(...at.map((value, i) => value - (up ? rest.at[up][i] : 0)));
         (up ? bones[up] : body).add(bones[key]);
@@ -48,7 +48,7 @@ export function createForm({ rig, geometry, map, skins }) {
         sun: { value: new Vector3() }, warm: { value: new Color(1.06, 1.045, 1.01) }, cool: { value: new Color(0.8, 0.85, 0.95) },
         eyeSpot: { value: new Vector3(...eyeL.at) }, eyeFace: { value: new Vector3(...eyeL.to).normalize() }, eyeView: { value: new Vector3(1, 0, 0) }, eyeSize: { value: EYE_SIZE }, gaze: { value: new Vector2() }, shut: { value: 0 },
         open: { value: 0 }, headAt: { value: new Vector2(...rig.head) }, lips: { value: rig.lips },
-        skins: { value: skins }, skinKind: { value: new Vector4(...SCALES.kind) }, skinSize: { value: SCALES.size }, skinDeep: { value: 1 },
+        skins: { value: skins }, skinKind: { value: new Vector4(...kind) }, skinSize: { value: size }, skinDeep: { value: deep },
     };
     const materials = [new ShaderMaterial({ ...OUTLINE, uniforms, side: BackSide }), new ShaderMaterial({ ...BODY, uniforms, side: DoubleSide, alphaToCoverage: true }), new ShaderMaterial({ ...SHADOW, transparent: true, depthWrite: false })];
     body.updateMatrixWorld(true);
@@ -89,7 +89,7 @@ export function createForm({ rig, geometry, map, skins }) {
             toHead.multiplyMatrices(bones.head.matrixWorld, skeleton.boneInverses[headIndex]).invert();
             uniforms.eyeView.value.copy(view).transformDirection(toHead);
         },
-        skin(on) { uniforms.skinDeep.value = on ? 1 : 0; },
+        skin(on) { uniforms.skinDeep.value = on ? deep : 0; },
         dispose() { for (const material of materials) material.dispose(); shadow.geometry.dispose(); skeleton.dispose(); },
     };
 }

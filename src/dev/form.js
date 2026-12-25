@@ -4,19 +4,20 @@ import './lineup.css';
 import './dragons.css';
 import './form.css';
 import { PerspectiveCamera, Scene, LinearSRGBColorSpace, Vector3, WebGLRenderer } from 'three';
+import { DRAGON_FORMS } from '../data/dragonForms.js';
 import { deviceNote } from '../device.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { createForm, loadForm } from '../dragons/form/form.js';
 import { lidsAt } from '../dragons/form/poses.js';
 import { paceLine, paceOf } from './pace-note.js';
 
-const BODIES = [['lang', 'frostling-long'], ['aufrecht', 'frostling-upright'], ['wie bisher', null]];
+const ALL = 'all', BODIES = [['alle', ALL], ...DRAGON_FORMS.map(({ file, name }) => [name, file]), ['wie bisher', null]];
 const PAINTINGS = [['2048', 2048], ['1024', 1024]]; // px of the side
 const ACTIONS = [['steht', 'stand'], ['geht', 'walk'], ['fliegt', 'fly']], MANY = [1, 4, 8];
 const TODAY = { species: 'frostling', category: 'ice', seed: 1 };
 const FACINGS = ['front', 'right', 'backRight', 'back', 'backLeft', 'left']; // of the painted one, for a turn of 0, 60 ... degrees
 const SHARP = 2, LINE = 1.1; // px of the picture for one of the screen at the most; width of the contour in px of the screen
-const APART = 1.75, MIDDLE = 0.25, EYE_FAR = 7; // heights of a dragon: from one to the next, its feet from the middle of its length, the eye from it
+const APART = 1.75, APART_ALL = 1.95, MIDDLE = 0.25, EYE_FAR = 7; // heights of a dragon: from one to the next, its feet from the middle of its length, the eye from it
 const HIGH = { fly: 0.75 }, MID = 0.5; // the eye looks at this height of the scene
 const PACE = { stand: 1, walk: 0.9, fly: 0.9 };
 const BY_FINGER = 0.011, SLOW = 0.4; // radians for a px, and a second while nobody touches it
@@ -32,8 +33,8 @@ export function openForm() {
     page.setAttribute('aria-modal', 'true');
     page.setAttribute('aria-label', 'Drache in 3D');
     stage.append(canvas, today);
-    const now = { body: BODIES[0][1], action: 'walk', many: 1, most: 2048, skin: false, talk: false }, rows = [];
-    let turn = 0.8, pitch = 0.2, held = null, facing = null, dragons = [], shared = null, painted = null, open = true, frame = 0, last = 0, clock = 0, gaps = [], spent = [], measured = '';
+    const now = { body: ALL, action: 'stand', many: 1, most: 1024, skin: true, talk: false }, rows = [];
+    let turn = -0.9, pitch = 0.2, held = null, facing = null, dragons = [], shared = [], painted = null, open = true, frame = 0, last = 0, clock = 0, gaps = [], spent = [], measured = '';
 
     const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
     renderer.outputColorSpace = LinearSRGBColorSpace; // the shaders work in the colours of the painting
@@ -41,9 +42,9 @@ export function openForm() {
     let width = 1, height = 1, ratio = 1;
 
     function look() {
-        const columns = Math.min(now.many, width > height ? 4 : 2), rowsDeep = Math.ceil(now.many / columns), up = Math.max(pitch, now.many > 1 ? 0.45 : LOWEST);
-        const wide = columns * APART + 0.25, high = 1.5 + (rowsDeep - 1) * APART * Math.sin(up), room = Math.max(high, (wide * height) / width), far = EYE_FAR + rowsDeep * APART;
-        dragons.forEach((dragon, i) => dragon.group.position.set(((i % columns) - (columns - 1) / 2) * APART, 0, ((rowsDeep - 1) / 2 - Math.floor(i / columns)) * APART));
+        const columns = Math.min(dragons.length || 1, now.body === ALL ? (width > height ? 3 : 2) : width > height ? 4 : 2), rowsDeep = Math.ceil((dragons.length || 1) / columns), up = Math.max(pitch, rowsDeep > 1 || columns > 1 ? 0.45 : LOWEST), apart = now.body === ALL ? APART_ALL : APART;
+        const wide = columns * apart + 0.25, high = 1.5 + (rowsDeep - 1) * apart * Math.sin(up), room = Math.max(high, (wide * height) / width), far = EYE_FAR + rowsDeep * apart;
+        dragons.forEach((dragon, i) => dragon.group.position.set(((i % columns) - (columns - 1) / 2) * apart, 0, ((rowsDeep - 1) / 2 - Math.floor(i / columns)) * apart));
         view.set(0, Math.sin(up), Math.cos(up));
         camera.fov = (2 * Math.atan(room / 2 / far) * 180) / Math.PI;
         camera.aspect = width / height;
@@ -110,31 +111,34 @@ export function openForm() {
         const wanted = now.body, { most } = now;
         empty();
         canvas.hidden = !wanted;
-        if (wanted && (shared?.name !== wanted || shared.most !== most)) {
-            const form = await loadForm(wanted, most);
-            if (!open || now.body !== wanted || now.most !== most) { form.dispose(); return; }
-            shared?.form.dispose();
-            shared = { name: wanted, most, form };
+        const files = wanted === ALL ? DRAGON_FORMS.map(({ file }) => file) : wanted ? [wanted] : [];
+        if (shared.key !== `${files} ${most}`) {
+            const forms = await Promise.all(files.map((file) => loadForm(file, most)));
+            if (!open || now.body !== wanted || now.most !== most) { for (const form of forms) form.dispose(); return; }
+            for (const form of shared) form.dispose();
+            shared = Object.assign(forms, { key: `${files} ${most}` });
         }
         empty();
         if (wanted) {
-            dragons = Array.from({ length: now.many }, () => createForm(shared.form));
+            dragons = wanted === ALL ? shared.map(createForm) : Array.from({ length: now.many }, () => createForm(shared[0]));
             for (const dragon of dragons) scene.add(dragon.group);
         } else painted = mountDragon(today, TODAY, { growth: 0.5, ground: true });
         apply();
         gaps = [];
         spent = [];
     }
-    function row(name, choices, id) {
-        const line = make('div', 'dragons-row'), keys = choices.map(([text, value]) => {
-            const button = make('button', 'secondary', text);
-            button.type = 'button';
-            button.addEventListener('click', () => { now[id] = value; measured = ''; press(); if (['body', 'many', 'most'].includes(id)) show().catch(fail); else apply(); });
-            return [button, value];
+    /** One key for one question: every tap takes the next answer. */
+    function choice(name, choices, id) {
+        const button = make('button', 'secondary');
+        button.type = 'button';
+        button.addEventListener('click', () => {
+            now[id] = choices[(choices.findIndex(([, value]) => value === now[id]) + 1) % choices.length][1];
+            measured = '';
+            press();
+            if (['body', 'many', 'most'].includes(id)) show().catch(fail); else apply();
         });
-        line.append(make('strong', '', name), ...keys.map(([button]) => button));
-        rows.push(() => keys.forEach(([button, value]) => button.setAttribute('aria-pressed', String(now[id] === value))));
-        return line;
+        rows.push(() => { button.textContent = `${name}: ${choices.find(([, value]) => value === now[id])[0]}`; });
+        return button;
     }
     const press = () => rows.forEach((refresh) => refresh());
     const fail = (error) => { note.textContent = `Das ging nicht: ${error.message}`; };
@@ -145,7 +149,7 @@ export function openForm() {
         measure.disabled = true;
         const before = { ...now }, lines = [];
         try {
-            for (const many of now.body ? MANY : [1]) {
+            for (const many of now.body && now.body !== ALL ? MANY : [now.many]) {
                 now.many = many;
                 press();
                 await show();
@@ -155,7 +159,7 @@ export function openForm() {
                 await wait(MEASURE_MS);
                 if (!open) return;
                 const found = paceOf(gaps, spent);
-                if (found) lines.push(paceLine(many === 1 ? '1 Drache' : `${many} Drachen`, found));
+                if (found) lines.push(paceLine(dragons.length > 1 ? `${dragons.length} Drachen` : '1 Drache', found));
             }
             measured = lines.join('\n');
             now.many = before.many;
@@ -173,7 +177,7 @@ export function openForm() {
         clearInterval(telling);
         sizes.disconnect();
         empty();
-        shared?.form.dispose();
+        for (const form of shared) form.dispose();
         renderer.dispose();
         renderer.forceContextLoss();
         page.remove();
@@ -191,7 +195,7 @@ export function openForm() {
 
     head.append(measure, copy, leave);
     const keys = make('div', 'form-keys');
-    keys.append(row('Körper', BODIES, 'body'), row('Er', ACTIONS, 'action'), row('Haut', [['glatt', false], ['Schuppen', true]], 'skin'), row('Bild', PAINTINGS, 'most'), row('Mund', [['zu', false], ['spricht', true]], 'talk'), row('Wie viele', MANY.map((many) => [String(many), many]), 'many'));
+    keys.append(choice('Körper', BODIES, 'body'), choice('Er', ACTIONS, 'action'), choice('Haut', [['glatt', false], ['eigene', true]], 'skin'), choice('Bild', PAINTINGS, 'most'), choice('Mund', [['zu', false], ['spricht', true]], 'talk'), choice('Wie viele', MANY.map((many) => [String(many), many]), 'many'));
     page.append(head, stage, note, keys);
     document.body.append(page);
     press();

@@ -2,11 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { DRAGON_FORMS } from '../src/data/dragonForms.js';
 import { bonesOf, surfaceOf } from '../src/dragons/form/rig.js';
 import { legTurns, lidsAt, poseOf } from '../src/dragons/form/poses.js';
 import { paceLine, paceOf } from '../src/dev/pace-note.js';
 
-const FORMS = ['frostling-long', 'frostling-upright'], file = (name) => new URL(`../public/art/dragons/form/${name}`, import.meta.url);
+const FORMS = DRAGON_FORMS.map((form) => form.file), file = (name) => new URL(`../public/art/dragons/form/${name}`, import.meta.url);
 const rigOf = (name) => JSON.parse(readFileSync(file(`${name}.json`)));
 const restOf = (rig) => ({ at: Object.fromEntries(bonesOf(rig.bones).map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at });
 
