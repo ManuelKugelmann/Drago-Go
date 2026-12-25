@@ -116,8 +116,12 @@ function corner(mesh, [x, y, z], [u, v], color) {
     mesh.colors.push(...color);
 }
 
-// Broad light and dark patches, so a repeated picture does not look repeated.
-const patch = (x, z) => 0.96 + 0.05 * Math.sin(x * 0.9 + Math.sin(z * 0.7) * 1.3) * Math.cos(z * 0.8 - x * 0.35);
+// Light and dark patches, so a repeated picture does not look repeated: small ones, and broad ones several tiles wide
+// that are in step with no picture (one covers PICTURE tiles) and go on beyond the level.
+const BROAD = 0.13;
+/** How light the ground is at a spot, around 1. */
+export const broad = (x, z) => 1 + BROAD * (0.62 * Math.sin(x * 0.37 + 1.3 * Math.sin(z * 0.21)) * Math.cos(z * 0.29 - x * 0.13) + 0.38 * Math.sin((x + z) * 0.17 + 2));
+const patch = (x, z) => (0.96 + 0.05 * Math.sin(x * 0.9 + Math.sin(z * 0.7) * 1.3) * Math.cos(z * 0.8 - x * 0.35)) * broad(x, z);
 
 /** The top of a layer, level at `height`, with the ground picture on it. -> { positions, uvs, colors } (triangles) */
 export function topOf(pieces, height) {
@@ -168,6 +172,23 @@ export function sidesOf(pieces, height, foot, tint, rim) {
             const [bright, deep] = rim;
             wall(height, height - deep, bright, bright);
             wall(height - deep, foot, tint, tint.map((part) => part * 0.62));
+        }
+    }
+    return mesh;
+}
+
+const FIELD = 3; // tiles between two corners of a field: its light changes from corner to corner
+
+/** A wide flat piece of ground with the ground picture on it and the broad patches of light over it, from x0, z0 to x1, z1. */
+export function fieldOf({ x0, y0, x1, y1 }, height) {
+    const mesh = empty(), at = (x, z) => { const light = broad(x, z); corner(mesh, [x, height, z], [x / PICTURE, z / PICTURE], [light, light, light, 1]); };
+    // the corners lie on the same lines for every field, so two fields side by side meet without a seam
+    const cuts = (from, to) => [from, ...Array.from({ length: Math.max(0, Math.ceil(to / FIELD) - Math.floor(from / FIELD) - 1) }, (_, n) => (Math.floor(from / FIELD) + 1 + n) * FIELD), to];
+    const xs = cuts(x0, x1), zs = cuts(y0, y1);
+    for (let j = 0; j + 1 < zs.length; j++) {
+        for (let i = 0; i + 1 < xs.length; i++) {
+            at(xs[i], zs[j]); at(xs[i + 1], zs[j]); at(xs[i], zs[j + 1]);
+            at(xs[i + 1], zs[j]); at(xs[i + 1], zs[j + 1]); at(xs[i], zs[j + 1]);
         }
     }
     return mesh;

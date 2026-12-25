@@ -1,9 +1,12 @@
 // The evening sky over a level, seen when the eye looks up at the end of the story.
+import { ADVENTURE_LIGHTS } from '../../data/light.js';
 import { speck } from '../look.js';
 
-const DEEP = '#3c4ea6', STARS = 70;
+const NIGHT = [43, 56, 85], STARS = 70; // the sky as it is seen by night, the colour of the painted nights
+// the night's dark is laid over the whole picture afterwards (light.js), over the sky too: so much brighter it is painted
+const DEEP = `rgb(${NIGHT.map((part, n) => Math.round(part / ADVENTURE_LIGHTS.night.dark[n])).join(' ')})`;
 
-/** Behind everything: from the deep blue at the top to the air of the level at the horizon, CSS px from the top. up: 0..1, how far the eye has looked up. */
+/** Behind everything: from the night's blue at the top to the air of the level at the horizon, CSS px from the top. up: 0..1, how far the eye has looked up. */
 export function drawSky(ctx, { width, height }, horizon, air, up) {
     ctx.fillStyle = air;
     ctx.fillRect(0, 0, width, height);

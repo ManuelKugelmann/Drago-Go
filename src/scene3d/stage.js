@@ -4,6 +4,7 @@
 // another renderer can take its place here without a scene noticing.
 import { fidelity } from '../fidelity.js';
 import { sizeOf } from '../unpacked.js';
+import { airAt } from './air.js';
 import { project } from './maths.js';
 import { SHINE, setShine, sunFrom } from './shine.js';
 
@@ -141,12 +142,15 @@ vec3 formed(vec4 color, vec2 uv, vec3 at) {
     return color.rgb * (1.0 + clamp(dot(normal, u_sun) - u_sun.z, -0.34, 0.42)) + color.a * u_forms.y * shine * smoothstep(0.3, 0.75, dot(color.rgb, vec3(0.3, 0.59, 0.11)));
 }`;
 
-// u_air = where the air begins to lie over things, and where nothing else is left.
+// u_air = where the air begins to lie over things, and where nothing else is left. Outside u_field (x0, z0, x1, z1) u_mist holds instead,
+// its third number world units beyond the rim (airAt in air.js is the same sum).
 const MESH_FRAGMENT = `
 precision mediump float;
 uniform sampler2D u_picture;
 uniform vec3 u_haze;
 uniform vec2 u_air;
+uniform vec4 u_field;
+uniform vec3 u_mist;
 uniform float u_solid; // what is more see-through than this is not there
 uniform float u_glow; // 1: the picture is light and only makes brighter what lies behind it
 ${LIT}
@@ -165,7 +169,8 @@ void main() {
         if (u_white > 0.0) seen = snowed(seen, color.rgb, faces, color.a, u_light.rgb);
         seen = mix(seen + lamplight(color.rgb, faces, v_at) * color.a, color.rgb * u_pulse, shape.b);
     }
-    gl_FragColor = vec4(mix(seen, u_haze * color.a, smoothstep(u_air.x, u_air.y, v_far)), color.a * (1.0 - u_glow));
+    vec2 reach = mix(u_air, u_mist.xy, smoothstep(0.0, u_mist.z, length(max(max(u_field.xy - v_at.xz, v_at.xz - u_field.zw), 0.0))));
+    gl_FragColor = vec4(mix(seen, u_haze * color.a, smoothstep(reach.x, reach.y, v_far)), color.a * (1.0 - u_glow));
 }`;
 
 const NO_PICTURE = ['round', 'tint'];
@@ -223,7 +228,9 @@ const LONGEST_MS = 4000; // a patient stage waits no longer for its programs wit
  *                                    edges: solid, with soft edges; front: these stand before all the rest: only they cover sheets that are `onTop`;
  *                                    glow: the picture is light, for soft ones; shape: a picture of which way every spot of it faces
  *   move(key, [x, y, z])             puts a mesh somewhere else; null takes it out of the picture
- *   air([r, g, b], near, far)        what is farther than `near` fades into this colour, and is gone at `far` (meshes only; sheets have `haze`)
+ *   air([r, g, b], near, far, mist)  what is farther than `near` fades into this colour, and is gone at `far` (meshes only; sheets have `haze`);
+ *                                    mist: { field: [x0, z0, x1, z1], near, far, soft } – outside that field the air is nearer, and sheets
+ *                                    without a haze of their own take the air as the ground under them does
  *   sheet(key, { at, width, height, below, picture, onTop, haze })   an upright picture with its feet at `at`;
  *                                    below: share of its height under the feet; onTop: the ground never covers it;
  *                                    haze: [r, g, b, amount] from 0 to 1 – far things fade into the air;
@@ -299,6 +306,8 @@ export function createStage(canvas, { patient = false } = {}) {
         gl.uniformMatrix4fv(meshProgram.uniform('u_matrix'), false, view.matrix);
         gl.uniform3f(meshProgram.uniform('u_haze'), ...air.color);
         gl.uniform2f(meshProgram.uniform('u_air'), ...air.reach);
+        gl.uniform4f(meshProgram.uniform('u_field'), ...(air.mist?.field ?? [0, 0, 0, 0]));
+        gl.uniform3f(meshProgram.uniform('u_mist'), ...(air.mist ? [air.mist.near, air.mist.far, air.mist.soft] : [...air.reach, 1]));
         const formed = forms && fidelity() !== 'light';
         if (formed) {
             setShine(gl, meshProgram.uniform, forms, lamps);
@@ -399,10 +408,11 @@ export function createStage(canvas, { patient = false } = {}) {
         const order = [...sheets.values()].filter((one) => !bare || one.always).sort((a, b) => a.over - b.over || project(view, b.at).depth - project(view, a.at).depth);
         for (const one of order) {
             if (one.over || (one.onTop && !front)) gl.disable(gl.DEPTH_TEST); else gl.enable(gl.DEPTH_TEST);
+            const misty = air.mist && !one.haze[3] && !one.glow && !one.over;
             gl.uniform3f(sheetProgram.uniform('u_at'), ...one.at);
             gl.uniform3f(sheetProgram.uniform('u_size'), one.width, one.height, one.below);
             gl.uniform4f(sheetProgram.uniform('u_lies'), ...view.eye, one.lies ? 1 : 0);
-            gl.uniform4f(sheetProgram.uniform('u_haze'), ...one.haze);
+            gl.uniform4f(sheetProgram.uniform('u_haze'), ...(misty ? [...air.color, airAt(air, project(view, one.at).depth, one.at[0], one.at[2])] : one.haze));
             gl.uniform1f(sheetProgram.uniform('u_glow'), one.glow);
             gl.uniform3f(sheetProgram.uniform('u_foot'), one.foot / one.height, one.width * (one.tufts ? 34 : 9), one.tufts ? 0.35 : 0.7);
             gl.uniform4f(sheetProgram.uniform('u_light'), ...(one.glow ? PLAIN : one.light ?? light));
@@ -455,7 +465,7 @@ export function createStage(canvas, { patient = false } = {}) {
             meshes.set(key, { step: [STEP_PX / wide, STEP_PX / tall], shape: shape && sharedOf(shape), buffer, count, soft, edges, front, glow, at: known?.at ?? [0, 0, 0], texture: sharedOf(picture) });
         },
         move(key, at) { const one = meshes.get(key); if (one) one.at = at; },
-        air(color, near, far) { air = { color, reach: [near, far] }; },
+        air(color, near, far, mist = null) { air = { color, reach: [near, far], mist }; },
         sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0, foot = 0, tufts = false, light: own = null, shared = false, form = null, over = false, outside = false, lies = false }) {
             const known = sheets.get(key);
             const made = shared ? sharedOf(picture) : known?.picture === picture ? known.texture : texture(picture);
