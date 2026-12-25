@@ -91,7 +91,7 @@
         justify-content: center;
     }
     .clock .clock-face { grid-area: 1 / 2 / -1 / 3; align-self: center; width: 100%; height: auto; }
-    .clock-dots { grid-area: 2 / 1; }
+    .lights.clock-dots { grid-area: 2 / 1; align-self: auto; margin-top: 0; } /* two classes, as the rule for the strips above */
     .clock-ask { grid-area: 3 / 1; height: 60px; font-size: 24px; }
     .clock-why { grid-area: 4 / 1; justify-self: stretch; width: auto; font-size: 16px; text-align: center; }
     .clock-set, .clock-choices { grid-area: 6 / 1; }

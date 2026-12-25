@@ -20,14 +20,14 @@ import { load, update } from '../storage/storage.js';
 import { loadArt, picture } from './art.js';
 import { asSignpost } from '../signpost.js';
 import { chooseLevel } from './chooser.js';
-import { FAREWELL, GROWING } from './farewell.js';
+import { FAREWELL, GROWING, lampRoom } from './farewell.js';
 import { pathNextTo, pathTo } from './path.js';
-import { createCarried } from './carried.js';
+import { HEAD, createCarried } from './carried.js';
 import { keyStep } from './steps.js';
 import { createWalk } from './walk.js';
 import { SAVE_VERSION, approach, complete, levelChoices, readIsland, restore, savedFinished, savedSecrets, savedStates, thingAt, withSecretTaken } from './rules.js';
 import { finaleChoice, mapPieces, mapPlaces, withKeepsake } from './story.js';
-import { createScene, drawScene, leaveScene, notePace, resizeScene, tileAt, useArt, wakeDragon } from './view.js';
+import { createScene, drawScene, leaveScene, notePace, resizeScene, spotOf, tileAt, useArt, wakeDragon } from './view.js';
 
 
 
@@ -96,7 +96,12 @@ async function playLevel({ friend, grade, level }) {
     const $ = (selector) => root.querySelector(selector);
     const canvas = $('.adventure-map'), doButton = $('.adventure-do');
     $('h2').textContent = island.name;
-    const fit = () => { resizeScene(scene, canvas); carried.resized(); draw(); };
+    const fit = () => {
+        resizeScene(scene, canvas);
+        carried.resized();
+        draw();
+        if (scene.ending?.place) { scene.ending.place = lampPlace(); draw(); } // the room for the lantern is another one now
+    };
     const scene = createScene(fit, island, pictureOf(friend), daytime(new Date().getHours()));
 
     let asking = false, finished = false, story = false, held = null; // story: a piece of the story waits for its button; held: the arrow key that is down
@@ -160,7 +165,19 @@ async function playLevel({ friend, grade, level }) {
         const play = () => { if (before === null) requestAnimationFrame(next); };
         play();
         if (lamp) quietly(picture('things/starlamp').then((image) => { ending.image = image; play(); }));
-        return { give() { ending.gift = 0; play(); } };
+        return { give() { ending.place = lampPlace(); ending.gift = 0; play(); } };
+    }
+    // Where the lantern hangs large: in the room that the words, the dragon and the shrine leave free.
+    const STANDS = [{ half: 0.9, up: 1.5 }, { half: 0.6, up: 1.1 }]; // tiles the dragon and the shrine take, from the middle of their tile
+    function lampPlace() {
+        const box = canvas.getBoundingClientRect(), words = $('.adventure-talk').getBoundingClientRect();
+        const stands = [walking.pose(), island.things.find(({ kind }) => kind === 'shrine')].map((tile) => tile && spotOf(scene, tile)).filter(Boolean);
+        const blocks = [
+            { left: words.left - box.left, top: words.top - box.top, right: words.right - box.left, bottom: words.bottom - box.top },
+            ...stands.map(({ x, y, unit }, who) => ({ left: x - unit * STANDS[who].half, top: y - unit * STANDS[who].up, right: x + unit * STANDS[who].half, bottom: y + unit * 0.4 })),
+        ];
+        const unit = stands[0]?.unit ?? box.height / 8;
+        return lampRoom({ width: box.width, height: box.height, top: HEAD }, blocks, { most: Math.min(unit * 2.4, box.height * 0.6), wish: { x: box.width / 2, y: box.height * 0.6 } });
     }
     async function finishIsland() {
         finished = true;
@@ -184,9 +201,9 @@ async function playLevel({ friend, grade, level }) {
         const goodbye = finale ? farewell(lantern) : null;
         const well = lantern ? 'Die Sternenlaterne gehört dir! Sie hängt jetzt bei deinen Drachen.' : island.theme === 'cave' ? 'Geschafft! Du bist wieder oben im Licht.' : 'Geschafft! Alle Edelsteine leuchten.';
         const last = () => {
-            if (lantern) goodbye.give();
             say(`${well}${stars > 0 ? ` Du bekommst ${stars} Sterne.` : ''}`);
             offer('Fertig', () => close());
+            if (lantern) goodbye.give(); // after the words: the lantern hangs where they leave room
         };
         const ending = told ? null : STORY.places[island.id]?.end;
         if (!ending) return last();
