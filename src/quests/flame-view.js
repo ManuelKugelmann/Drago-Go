@@ -6,6 +6,7 @@ import { covered } from '../dragons/painted/canvas.js';
 import { PLAIN_FROM, detail } from '../fidelity.js';
 import { createLoop } from '../loop.js';
 import { unpacked } from '../unpacked.js';
+import { inHour } from '../games/hour.js';
 import { MOST_ICE } from './flame.js';
 
 const WIDE = 100, HIGH = 130, RATIO = 2; // of the picture, points, and pixels for each when it is shown that large
@@ -29,8 +30,8 @@ function drawnFlame(ctx) {
 }
 const drawnSheet = () => { const sheet = Object.assign(document.createElement('canvas'), { width: 100, height: 130 }); drawnFlame(sheet.getContext('2d')); return sheet; };
 
-/** wide: px on the page. -> { node, show(state of flameNow()), start(), stop() } */
-export function createFlame(wide, { bowl = true } = {}) {
+/** wide: px on the page. light: the light its bowl stands in, as of games/hour.js; the flame shines by itself. -> { node, show(state of flameNow()), start(), stop() } */
+export function createFlame(wide, { bowl = true, light = null } = {}) {
     const node = Object.assign(document.createElement('span'), { className: 'flame' }), canvas = document.createElement('canvas'), ctx = canvas.getContext('2d'), number = document.createElement('b');
     const scale = (wide / WIDE) * Math.min(RATIO, window.devicePixelRatio || 1);
     canvas.width = Math.round(WIDE * scale);
@@ -44,7 +45,7 @@ export function createFlame(wide, { bowl = true } = {}) {
         const sheet = fire ?? (fire = drawnSheet()), high = FLAME.high * TALL[state.size], across = high * FLAME.wide, still = state.ice > 0;
         const [sw, sh] = [sheet.width, sheet.height], step = 1 / SLICES;
         if (!still) {
-            const glow = ctx.createRadialGradient(50, FLAME.foot - high * 0.4, 2, 50, FLAME.foot - high * 0.4, high * 0.85);
+            const middle = FLAME.foot - high * 0.4, glow = ctx.createRadialGradient(50, middle, 2, 50, middle, Math.min(high * 0.85, WIDE / 2, HIGH - middle)); // never cut off by the edge of the picture
             glow.addColorStop(0, `rgba(255,186,92,${0.42 + 0.05 * Math.sin(time * 5.1)})`);
             glow.addColorStop(1, 'rgba(255,170,80,0)');
             ctx.fillStyle = glow;
@@ -102,7 +103,7 @@ export function createFlame(wide, { bowl = true } = {}) {
     const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || detail('scene') >= PLAIN_FROM;
     const loop = createLoop((now) => { paint(now); return BEAT; }, () => covered(canvas)), burns = () => !calm && !state.ice && state.size > 0;
     let on = false;
-    painted().then((all) => { [stone, fire, frozen] = [all[0], all[1] ?? fire, all[2]]; paint(performance.now()); });
+    painted().then((all) => { [stone, fire, frozen] = [all[0] && inHour(all[0], light), all[1] ?? fire, all[2]]; paint(performance.now()); });
     return {
         node,
         show(next) {

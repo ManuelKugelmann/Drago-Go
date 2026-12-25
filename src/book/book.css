@@ -34,7 +34,7 @@
 .book-stone { position: absolute; left: 6%; bottom: -15%; width: 88%; height: 30%; object-fit: contain; pointer-events: none; }
 
 /* Not met yet: a soft shadow in the darker colour of the land, half behind something that grows or lies there. */
-.book-spot-hidden .book-stand { bottom: 6%; filter: brightness(0) blur(1.2px); opacity: var(--shade, 0.4); }
+.book-spot-hidden .book-stand { bottom: 0; filter: brightness(0) blur(1.2px); opacity: var(--shade, 0.4); }
 .book-hide { /* its height: HIDE in foot.js, which also says how its foot goes over into the ground */
     position: absolute;
     left: 4%;
