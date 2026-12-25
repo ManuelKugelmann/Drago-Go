@@ -1,6 +1,7 @@
 // Loads the painted sheets (public/art/dragons/), only when a dragon of that species is to be seen, and the one with its poses
 // only when it sits or lies. Unpacked, the pictures of one species take 8 MB, so only those of the species seen last stay ready,
 // and what no dragon in sight is painted from goes after a while; the browser keeps the files.
+import { TURN_FACE } from '../../data/dragonTurnedFaces.js';
 import { FRONT_HEADS } from '../../data/dragonFrontHeads.js';
 import { DRESSING } from '../../data/dragonDressing.js';
 import { BOXES, RIGGED, SHEET } from '../../data/dragonArt.js';
@@ -89,9 +90,9 @@ export function turnsOf(dragon, lit = false) {
     return Promise.all([loading, drawn]).then(([strip]) => withForms(dragon, 'turns', strip, VIEW.tall, lit));
 }
 
-/** The head with which this dragon looks at the child (ahead.js): a promise of { image, head }, null where there is none. */
+/** The head with which this dragon looks at the child (ahead.js): a promise of { image, head }, null where there is none, and where the kind does not turn its face. */
 export function aheadOf(dragon, lit = false) {
-    const { species } = dragon, head = headFor(species, { bare: Boolean(grownOn(dragon)), worn: wornBy(dragon).length > 0 });
+    const { species } = dragon, head = TURN_FACE.includes(species) && headFor(species, { bare: Boolean(grownOn(dragon)), worn: wornBy(dragon).length > 0 });
     if (!head) return Promise.resolve(null);
     const key = `${keyOf(dragon)} ${head.path}`, front = head.kind === 'heads';
     return heads.get(key, () => Promise.all([unpacked(address(`${head.path}/${species}.webp`)), front && piecesFor(dragon)])
