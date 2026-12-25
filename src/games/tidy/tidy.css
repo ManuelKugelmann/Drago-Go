@@ -16,6 +16,7 @@
 .tidy-long { padding-left: 50px; }
 .tidy-long .tidy-plate { padding-inline: 1px; font-size: 13px; white-space: nowrap; }
 .tidy-long::before { left: 43px; }
+.tidy-long .tidy-dust { left: 43px; width: calc(100% - 43px); }
 .tidy-rows .tidy-plate::before { content: ''; position: absolute; right: -6px; bottom: 0; width: 4px; height: calc(var(--rows) * var(--unit)); background: repeating-linear-gradient(0deg, #e9cf9c 0 1.5px, transparent 1.5px var(--unit)); }
 .tidy-rows .tidy-plate { bottom: calc(var(--rows) * var(--unit) / 2 - 13px); }
 

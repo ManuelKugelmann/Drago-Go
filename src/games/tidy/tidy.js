@@ -111,6 +111,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
             nod();
             done += 1;
             if (gaps.every((one) => one.full)) { pause(root, READ_RIGHT, clean); return; }
+            way.now(done);
             busy = false;
             return;
         }

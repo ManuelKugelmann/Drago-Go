@@ -7,7 +7,7 @@ import { integer, pick, shuffled } from '../../tasks/chance.js';
 export const ALL = 10, NEEDED = 8;
 const GAPS = [3, 3, 4];
 const TRIES = 200;
-const LEAST = 0.09; // no crate on a board of a length is shorter than this share of it: a finger has to find its gap
+const LEAST = 0.12; // no crate on a board of a length is shorter than about this share of it: a finger has to find its gap, and a number its room
 
 const FORMS = {
     decimal: (value) => (value / 100).toLocaleString('de-DE'),
@@ -75,7 +75,7 @@ function wholeShelf(random, { whole, step, parts, form }, gaps) {
     for (let n = 0; n < TRIES; n++) {
         const lengths = Array.from({ length: gaps }, () => pick(random, whole)), taken = new Set();
         const boards = lengths.map((length) => {
-            const all = length / step, least = Math.max(1, Math.ceil(all * LEAST)), steps = split(random, all, parts, least, all - (parts - 1) * least), values = steps?.map((one) => one * step), at = values ? integer(random, 0, parts - 1) : 0;
+            const all = length / step, least = Math.max(1, Math.round(all * LEAST)), steps = split(random, all, parts, least, all - (parts - 1) * least), values = steps?.map((one) => one * step), at = values ? integer(random, 0, parts - 1) : 0;
             if (!values || taken.has(values[at])) return null;
             taken.add(values[at]);
             return { rows: 1, whole: length, crates: values.map((value, i) => ({ places: value, value, gap: i === at })) };
