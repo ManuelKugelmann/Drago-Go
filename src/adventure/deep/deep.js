@@ -11,7 +11,7 @@ import { SMALL_ART } from '../../data/adventureArt.js';
 import { ADVENTURE_LIGHTS } from '../../data/light.js';
 import { drawEnding } from '../ending.js';
 import { SEAT, WAVES, asideAt, dragonAside, gazeAt, guardianAside, treeAside } from '../farewell.js';
-import { drawLight, lightTowards } from '../light.js';
+import { KEPT, drawLight, fadeOf, faded, lightTowards } from '../light.js';
 import { lookOf, speck, tileFor } from '../look.js';
 import { passable, thingAt } from '../rules.js';
 import { drawStandingTile, standingNames } from '../standing.js';
@@ -44,6 +44,7 @@ const DRAGON = 1.7; // tiles, the still picture
 const SIDESTEP = { speed: 4.5, gap: 0.05 }; // when it makes room for what is behind it: tiles a second; a longer gap between two pictures counts as this many seconds
 const SWAY = { aside: 0.35, up: 0.25 }; // tiles the eye goes with the phone's tilt or the mouse
 const HOP = { still: 0.14, living: 0.05 }; // how high it hops from tile to tile: a dragon that moves its legs needs it less
+const OWN = [1, 1, 1, 0]; // the light on the dragon: it keeps all of its colours
 const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (thing.needs === 'ice' || thing.needs === 'water' || thing.needs === 'sky')); // on the water, or a gap in the ground
 
 const lying = (wide) => sheetOf({ x0: -wide / 2, y0: -wide / 2, x1: wide / 2, y1: wide / 2 }, 0, true); // is moved to where it lies
@@ -76,6 +77,18 @@ export function createDeep(scene, { lost, ready }) {
     const lean = createLean();
     let leantAt = 0, stoodAt = { x: 0, z: 0 }; // stoodAt: where the dragon stands, the middle of what is seen
     let smallLook = null; // the picture of the small things, and where each kind is in it
+    let pale = -1, air = look.air; // pale: how much of its own colour the level has lost in the picture; air: its air with that loss, as a CSS colour
+    const nightly = fadeOf(island.theme, 'night');
+    // By night the level loses some of its own colour before the dark is laid over it; the dragon none, the things to tap less.
+    function fade(share) {
+        if (share === pale) return;
+        pale = share;
+        const lost = faded(rgb(look.air), share);
+        air = `rgb(${lost.map((part) => Math.round(part * 255)).join(' ')})`;
+        stage.light([1, 1, 1, share]);
+        stage.air(lost, AIR.near, AIR.far, { field: [0, 0, island.width, island.height], ...MIST });
+        stoodFor = ''; // the things are stood again, with their own light
+    }
     // what moves by itself: leaves, flakes, glints on the water
     const inPicture = ([x, z]) => { const at = screenOf(view, [x, heightAt(heightOf, x, z), z], size); return at.x > 0 && at.x < size.width && at.y > 0 && at.y < size.height; };
     const beat = BEAT_MS.full, drift = hangDrift(stage, island, {
@@ -94,7 +107,6 @@ export function createDeep(scene, { lost, ready }) {
         dressed = scene.art;
         shown.clear();
         const picture = (part) => groundPicture(island, part, scene.art);
-        stage.air(rgb(look.air), AIR.near, AIR.far, { field: [0, 0, island.width, island.height], ...MIST });
         stage.mesh('water', look.closed ? sheetOf(area, HEIGHT.wet) : fieldOf(far, HEIGHT.wet), picture('wet'));
         stage.mesh('shore', topOf(layers.low, HEIGHT.low), picture('low'));
         stage.mesh('shore-side', sidesOf(layers.low, HEIGHT.low, HEIGHT.wet, rgb(look.lowEdge), [rgb(look.lowEdge), 0.02]), plain);
@@ -128,7 +140,8 @@ export function createDeep(scene, { lost, ready }) {
     function stand(key, { x, y }, picture, shared = false, grown = 1) {
         const at = [x + 0.5, heightAt(heightOf, x + 0.5, y + 0.5), footAt({ x, y })];
         upright.set(key, { x, y, picture, shared, grown });
-        stage.sheet(key, { at, width: UPRIGHT.wide * grown, height: uprightTall(view, at, UPRIGHT.tall * grown), picture, shared });
+        // trees and rocks belong to the place; a thing of its own is there to be tapped
+        stage.sheet(key, { at, width: UPRIGHT.wide * grown, height: uprightTall(view, at, UPRIGHT.tall * grown), picture, shared, light: shared ? null : [1, 1, 1, pale * KEPT] });
     }
 
     // Trees and rocks never change; all that look the same share a picture.
@@ -190,12 +203,12 @@ export function createDeep(scene, { lost, ready }) {
         stage.move('shadow', [x, y + LIFT * 2, dragon.y + 0.72]);
         const living = scene.walker?.picture();
         if (living?.width) {
-            stage.sheet('dragon', { at: [x, y + dragon.hop * HOP.living, z], width: LIVING.wide, height: uprightTall(view, [x, y, z], LIVING.tall), below: 1 - LIVING.floor - 0.04, picture: living });
+            stage.sheet('dragon', { at: [x, y + dragon.hop * HOP.living, z], width: LIVING.wide, height: uprightTall(view, [x, y, z], LIVING.tall), below: 1 - LIVING.floor - 0.04, picture: living, light: OWN });
             stage.repaint('dragon');
             return;
         }
         if (!wide || !high) return; // the fallback picture is still loading
-        stage.sheet('dragon', { at: [x, y + dragon.hop * HOP.still, z], width: DRAGON * dragon.facing, height: uprightTall(view, [x, y, z], DRAGON * high / wide), below: 0.06, picture });
+        stage.sheet('dragon', { at: [x, y + dragon.hop * HOP.still, z], width: DRAGON * dragon.facing, height: uprightTall(view, [x, y, z], DRAGON * high / wide), below: 0.06, picture, light: OWN });
         stage.repaint('dragon'); // it may have painted itself since
     }
 
@@ -213,8 +226,9 @@ export function createDeep(scene, { lost, ready }) {
             if (!stage || !size) return;
             const ctx = canvas.getContext('2d'), { ratio, width, height } = size;
             ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-            if (waits !== null) return drawSky(ctx, size, 0, look.air, 0);
             const up = scene.ending ? gazeAt(scene.ending.seconds) : 0;
+            fade(scene.fade + (nightly - scene.fade) * up);
+            if (waits !== null) return drawSky(ctx, size, 0, air, 0);
             drawn = state;
             const stands = { x: dragon.x + 0.5, z: (dragon.look ?? dragon.y) + 0.5 }, rests = eyeOn(island, stands, size, up), now = performance.now();
             // The eye goes with the phone's tilt only where the level is drawn again and again anyway: for a dragon that lives.
@@ -249,10 +263,10 @@ export function createDeep(scene, { lost, ready }) {
                     lost();
                 });
             }
-            if (!taken) return drawSky(ctx, size, 0, look.air, 0); // the page does not stand still for it; the sky is there meanwhile
+            if (!taken) return drawSky(ctx, size, 0, air, 0); // the page does not stand still for it; the sky is there meanwhile
             stage.draw();
             const horizon = horizonOf(view, size);
-            drawSky(ctx, size, horizon, look.air, up);
+            drawSky(ctx, size, horizon, air, up);
             ctx.drawImage(glass, 0, 0, width, height);
             const flat = Math.sin(slantOf(up)), light = up ? lightTowards(scene.light, ADVENTURE_LIGHTS.night, up) : scene.light, at = ({ x, y }) => screenOf(view, [x + 0.5, heightAt(heightOf, x + 0.5, y + 0.5), y + 0.5], size);
             drawLight({ ...size, light, glows: scene.glows, shade: scene.shade ??= document.createElement('canvas') }, canvas, dragon, (pool) => {
