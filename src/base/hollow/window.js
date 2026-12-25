@@ -7,11 +7,11 @@ const LOW = 480; // px: a window lower than this has little room for the ledge
 const LEDGE = { low: 66, high: 104 }, UNDER = 22; // px that the ledge in front takes, and how far the picture goes on behind it
 const LEAST = 48; // px: what can be tapped
 const SIDES = 28, ABOVE = 9; // units at either side and at the upper edge that are never seen: the eye moves a little, and what lies far back moves with it
-const DRAGON = 140, PLANT = 85; // units: before a large opening a dragon is no higher than this; what grows there is measured by half an opening, but no wider one
+const DRAGON = 140; // units: before a large opening a dragon is no higher than this
 const START = [0.47, 1]; // shares of the picture: where one comes in
 
-/** How high a dragon stands before an opening, and by what its plants are measured, units. */
-export const dragonHigh = ({ half, high }) => Math.min(high, half * 2, DRAGON), plantWide = ({ half }) => Math.min(half, PLANT);
+/** How high a dragon stands before an opening, units. */
+export const dragonHigh = ({ half, high }) => Math.min(high, half * 2, DRAGON);
 
 /** Where a place [x, y, z] of the cavern is seen in the plane z = 0 by the eye at rest. */
 const flat = ([x, y, z]) => { const share = HOLLOW.away / (HOLLOW.away - z); return [x * share, y * share]; };

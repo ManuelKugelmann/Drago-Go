@@ -4,7 +4,7 @@ no paid service), lit by its lanterns and by what shines out of the openings, an
 
   <python with torch> -u -X utf8 scripts/build-hollow.py [part] [--rough] [--grey] [--kept] [--out]
 part: 0.4 for a small one to look at; --rough: the rock in larger steps; --grey: only its form; --kept: the rock as it was worked out last time;
---out: write public/art/deep/home.webp, home.json and src/data/hollow.js; --places: only where things grow beside the openings, from what is there
+--out: write public/art/deep/home.webp, home.json and src/data/hollow.js
 --guide: only the picture that an image model paints over (devlog/review/caverns/guide.png), and keep the form;
 <painting.png> --painted --out: write the files from that painting, with the depth of the form that was kept
 """
@@ -370,32 +370,11 @@ def flow_of(h, points, far, W, H):
         across = torch.where(across.norm(dim=-1, keepdim=True) < .05, rgb(1., 0., 0.), across); line = down * (1 - flat) + across * flat + (noise(p[part_] * .012)[:, None] - .5) * across * 1.6; out[part_] = torch.atan2(-(line @ h.up), line @ h.right)
     return out.reshape(H, W).cpu().numpy()
 
-def grounds(one, columns, rows, far):
-    """where something can grow beside every opening: on its ledge, left and right of it. All of it is taken from the relief as the game gets it,
-    so that nothing stands beside the rock. one: of data/hollow.js -> { id: { stand: [[x, y, z] ..] } }"""
-    import cv2
-    pitch, away, (wide, high) = math.radians(SITE['pitch']), one['away'], one['unit']; grid = far.reshape(rows + 1, columns + 1).astype(np.float32); fine = 6; H, W = rows * fine, columns * fine
-    vs, us = np.mgrid[0:H, 0:W].astype(np.float32); f = cv2.remap(grid, us / fine, vs / fine, cv2.INTER_LINEAR); x, y, z = (us / W - .5) * wide * f / away, (.5 - vs / H) * high * f / away, away - f
-    level = lambda x_, y_, z_: y_ * math.cos(pitch) + z_ * math.sin(pitch); height = level(x, y, z); out = {}
-    for id, door in one['doors'].items():
-        dx, dy, dz = door['at']; half, tall = door['half'], door['high']; scale = (away - dz) / away; left, top, right, bottom = door['box']; middle, edge = (left + right) / 2, (right - left) / 2
-        on = (np.abs(height - level(dx, dy, dz)) < 4.5 * scale) & (np.hypot(x - dx, z - dz) < half * 1.9); on = cv2.erode(on.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0; stand = []
-        for side in (-1, 1):
-            apart = (us / W - middle) * side; free = on & (apart > edge * .72) & (vs / H > bottom - .03)
-            if free.any(): ys, xs = np.nonzero(free); best = np.argmin(np.abs(apart[ys, xs] - edge * 1.12) * 3 + np.abs(z[ys, xs] - dz) / 900); k = ys[best], xs[best]; stand.append([round(float(v[k])) for v in (x, y, z)])
-        out[id] = dict(stand=stand)
-    return out
-
-def places():
-    """writes grounds() of what is there into src/data/hollow.js"""
-    path = ROOT / 'src' / 'data' / 'hollow.js'; one = json.loads(path.read_text(encoding='utf8').split('export const HOLLOW = ', 1)[1].rstrip().rstrip(';')); net = json.loads((ART / 'deep' / f"{one['picture']}.json").read_text())
-    for id, more in grounds(one, net['columns'], net['rows'], np.frombuffer(base64.b64decode(net['far']), '<u2')).items(): one['doors'][id].update(more)
-    written(path, one)
-
 HEAD = """// Made by scripts/build-hollow.py: where the caverns open in the wall of the main cavern (public/art/deep/home.webp, home.json).
 // The eye is at [0, 0, away] and looks along -z. unit: what the picture shows in the plane z = 0; box: of the opening, in shares of the picture; at: where one
-// stands before it; half, high: half its width, its height; stand: beside it on its ledge, left and right; lanterns: beside the walkways.
+// stands before it; half, high: half its width, its height; lanterns: the painted ones, where they shine.
 """
+LAMPS = (.4636, .190), (.667, .277)  # where the painting has its lanterns, in shares of it
 def written(path, one): path.write_text(HEAD + 'export const HOLLOW = ' + json.dumps(one, separators=(',', ':')).replace('"doors":', '\n"doors":').replace('},"', '},\n"') + ';\n', encoding='utf8')
 
 def export(h, picture, points, gone):
@@ -410,7 +389,7 @@ def export(h, picture, points, gone):
     for c in h.caves:
         yy, xx = np.nonzero(gone == c['n'] + 1); out = c['half'] * .30 + 6 * c['scale']
         doors[c['id']] = dict(box=[share(xx.min(), W), share(yy.min(), H), share(xx.max() + 1, W), share(yy.max() + 1, H)], at=seen([c['x'] + c['sin'] * out, c['y'], c['z'] + c['cos'] * out]), half=round(c['half']), high=round(c['high']))
-    written(ROOT / 'src' / 'data' / 'hollow.js', dict(picture='home', unit=h.unit, away=AWAY, doors=doors, lanterns=[seen(q) for q in h.lanterns.cpu().numpy()])); places()
+    written(ROOT / 'src' / 'data' / 'hollow.js', dict(picture='home', unit=h.unit, away=AWAY, doors=doors, lanterns=[seen(points[round(v * H), round(u * W)]) for u, v in LAMPS]))
 
 def cut_out(path, gone):
     """a painting that was made over the guide: see-through where it shows an opening. What the painter let hang or grow before an opening stays, so its dark is looked
@@ -448,8 +427,7 @@ def check(h, gone):
         if not len(xs): print('  NOT SEEN', c['id']); continue
         px = (xs.max() - xs.min()) / W * h.unit[0], (ys.max() - ys.min()) / H * h.unit[1]; print(f"  {c['id']:14} {px[0]:4.0f} x {px[1]:4.0f}", 'SMALL' if min(px) < 60 else '')
 
-if __name__ == '__main__' and '--places' in sys.argv: places()
-elif __name__ == '__main__':
+if __name__ == '__main__':
     said = [a for a in sys.argv[1:] if not a.startswith('--')]; review = ROOT / 'devlog' / 'review' / 'caverns'
     if '--painted' in sys.argv:  # the painting instead of the lit form, over the form the last --guide left
         import cv2
