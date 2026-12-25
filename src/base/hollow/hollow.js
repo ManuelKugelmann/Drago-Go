@@ -28,7 +28,7 @@ const SHARP = 160; // px: a small dragon is painted no larger
 const GAP = 83, ON_THE_WAY = 42; // ms from picture to picture: it moves on twos, as a drawn film does; twice as often while a dragon is on its way
 const TRAVELLERS = [2, 2, 1, 0]; // so many are on the way at once at most, for each step of detail
 const TAPPED = 26; // px round a dragon on its way that a finger finds
-const ASIDE = 24, ABOVE = 14, PANNED = 22; // units the eye moves to a side and up when the phone is tilted, and to a side at the edge of the picture: near rock passes what lies behind it
+const ASIDE = 24, ABOVE = 14, PANNED = 40; // units the eye moves to a side and up when the phone is tilted, and to a side at the edge of the picture: near rock passes what lies behind it
 const SWAY = 3, SWAY_SECONDS = 16;
 
 /**
@@ -48,11 +48,12 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
     const size = () => [node.clientWidth, node.clientHeight];
 
     function flat() {
-        const { unit, middle } = now, { x, y, zoom } = look, [width, height] = size(), [wide, high] = HOLLOW.unit.map((side) => side * unit * zoom);
+        const { unit, middle } = now, { x, y, zoom } = look, [width, height] = size(), [wide, high] = HOLLOW.unit.map((side) => side * unit * zoom), left = width / 2 + (middle[0] - x) * zoom - wide / 2, top = height / 2 + (middle[1] - y) * zoom - high / 2;
+        const hangs = (picture, [from, to]) => `url("${artPath(`deep/${picture}`)}") ${left + from * wide}px ${top}px / ${(to - from) * wide}px ${high}px no-repeat`;
         // the light of the hour lies over the painting, behind its openings it is dark
         const light = hourColour(time);
-        node.style.background = `linear-gradient(${light}, ${light}), url("${artPath(`deep/${HOLLOW.picture}`)}") ${width / 2 + (middle[0] - x) * zoom - wide / 2}px ${height / 2 + (middle[1] - y) * zoom - high / 2}px / ${wide}px ${high}px no-repeat, #3b3230`;
-        node.style.backgroundBlendMode = 'multiply, normal';
+        node.style.background = `linear-gradient(${light}, ${light}), ${[...HOLLOW.wings.map((one) => hangs(one.picture, one.across)), hangs(HOLLOW.picture, [0, 1])].join(', ')}, #3b3230`;
+        node.style.backgroundBlendMode = ['multiply', ...HOLLOW.wings.map(() => 'normal'), 'normal'].join(', ');
     }
     const opening = createHollowScene(canvas).then(async (made) => {
         if (gone || !made) { made?.leave(); if (!gone && now) flat(); canvas.hidden = true; return; }
@@ -252,7 +253,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         fly(to) { camera = to; host.classList.toggle('base-flying', Boolean(to)); if (to) loop.wake(); },
         camera: () => look,
         /** How much of the picture's width and height the window shows, 0 .. 1. */
-        seenPart: () => size().map((side, i) => Math.min(1, side / (HOLLOW.unit[i] * now.unit * look.zoom))),
+        seenPart: () => size().map((side, i) => Math.min(1, side / (now.size[i] * now.unit * look.zoom))),
         doorAt: (x, y, reach) => doorAt(now.doors, ...pointAt(look, [x, y], ...size()), reach),
         rest(on) { resting = on; if (!on) loop.wake(); },
         standOf: (id) => stands.get(id)?.node,

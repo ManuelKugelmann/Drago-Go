@@ -1,7 +1,7 @@
 // The caverns' names in the main cavern. The wooden boards and what stands beside an opening are painted into the rock: pieces of the painting with soft edges that lie on its
 // relief (public/art/deep/things, made by scripts/hollow-things.py); here is where a piece and a board's words go (pure), and the words' picture.
 import { HOLLOW_THINGS } from '../../data/hollowThings.js';
-import { placeOf } from '../../kit/net.js';
+import { farAt, knotsRound, placeOf } from '../../kit/net.js';
 
 /** The part of the painting a board covers, shares of the picture: [left, top, right, bottom] */
 export function boardBox(id) {
@@ -11,13 +11,6 @@ export function boardBox(id) {
 const long = (id, a, b) => { const { board } = HOLLOW_THINGS[id]; return Math.hypot(board[a][0] - board[b][0], board[a][1] - board[b][1]); };
 /** How wide a board is, in its own heights. */
 export const boardShape = (id) => (long(id, 0, 1) + long(id, 3, 2)) / (long(id, 0, 3) + long(id, 1, 2));
-
-/** How far away the painting is at a spot (shares of it), between the knots of its net. */
-function farAt({ columns, rows, far }, u, v) {
-    const x = Math.min(columns - 1e-4, Math.max(0, u * columns)), y = Math.min(rows - 1e-4, Math.max(0, v * rows)), c = Math.floor(x), r = Math.floor(y), at = (i, j) => far[(r + j) * (columns + 1) + c + i];
-    const [s, t] = [x - c, y - r];
-    return (at(0, 0) * (1 - s) + at(1, 0) * s) * (1 - t) + (at(0, 1) * (1 - s) + at(1, 1) * s) * t;
-}
 
 const NEARER = [2, 4]; // units before the rock: the painted piece, and the words on it
 const CORNERS = [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]];
@@ -33,8 +26,7 @@ function net(world, relief, across, down, nearer, spots) {
 }
 /** The painted piece of a cavern on the relief, from knot to knot of it. -> for stage.mesh */
 export function pieceMesh(world, relief, id) {
-    const [left, top, right, bottom] = HOLLOW_THINGS[id].box, { columns, rows } = relief;
-    const [c0, c1] = [Math.floor(left * columns), Math.ceil(right * columns)], [r0, r1] = [Math.floor(top * rows), Math.ceil(bottom * rows)];
+    const [left, top, right, bottom] = HOLLOW_THINGS[id].box, { columns, rows } = relief, [c0, c1, r0, r1] = knotsRound(relief, [left, right], [top, bottom]);
     return net(world, relief, c1 - c0, r1 - r0, NEARER[0], (i, j) => { const u = (c0 + i) / columns, v = (r0 + j) / rows; return [[u, v], [(u - left) / (right - left), (v - top) / (bottom - top)]]; });
 }
 const onBoard = (id, s, t) => [0, 1].map((k) => { const { board: [a, b, c, d] } = HOLLOW_THINGS[id]; return (a[k] * (1 - s) + b[k] * s) * (1 - t) + (d[k] * (1 - s) + c[k] * s) * t; });

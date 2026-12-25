@@ -1,7 +1,7 @@
 // Made by scripts/build-hollow.py: where the caverns open in the wall of the main cavern (public/art/deep/home.webp, home.json).
 // The eye is at [0, 0, away] and looks along -z. unit: what the picture shows in the plane z = 0; box: of the opening, in shares of the picture; at: where one
 // stands before it; half, high: half its width, its height; lanterns: the painted ones, where they shine.
-export const HOLLOW = {"picture":"home","unit":[1560,1560],"away":1150.0,
+export const HOLLOW = {"picture":"home","unit":[1560,1560],"away":1150.0,"wings":[],
 "doors":{"cave-fire":{"box":[0.0925,0.7454,0.3588,0.8875],"at":[-476,-669,13],"half":208,"high":270},
 "pantry":{"box":[0.405,0.7854,0.5192,0.8521],"at":[-55,-634,-99],"half":91,"high":158},
 "cave-desert":{"box":[0.5675,0.7371,0.7867,0.8438],"at":[376,-632,2],"half":194,"high":238},

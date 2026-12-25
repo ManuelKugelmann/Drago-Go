@@ -26,6 +26,7 @@ const LOOKED_INTO = 0.3; // so much of an opening's shade lies on what is seen t
 const AIR = { color: [0.74, 0.74, 0.7], from: 60, over: 1500, most: 0.42 }; // what stands far back pales as the rock there does: from where on (units behind the plane z = 0), how slowly, how much at most
 const airAt = (z) => [...AIR.color, Math.min(AIR.most, Math.max(0, -z - AIR.from) / AIR.over)];
 const SHARP = 1.6; // so many times nearer than the whole of it the painting stays sharp
+const SOON = 420, OVERLAP = 1.5; // units before a wing comes into sight it is fetched; it lies so far before the painting it goes on from, where both are seen
 const GLEAMS = { seconds: 1.8, size: 62, bright: 0.55 }; // the star on the board of a cavern where work can go on: how often, how large (units) and how much
 const loadPicture = (name, most) => unpacked(artPath(name), most).catch(() => null);
 
@@ -75,15 +76,29 @@ export async function createHollowScene(canvas) {
         const one = HOLLOW, most = pixelsAcross(one.unit, canvas.clientWidth, canvas.clientHeight, sceneRatio(), SHARP), [rock, net] = await Promise.all([loadPicture(`deep/${one.picture}`, most), fetch(numbersPath(`deep/${one.picture}`)).then((answer) => answer.json()).catch(() => null)]);
         if (!stage) { letGo(rock); return; }
         if (!rock || !net) throw new Error('the picture of the home is missing');
-        const far = unpackFar(net);
-        stage.mesh('rock', netMesh(one, net, far), rock, { edges: true });
+        relief = { ...net, far: unpackFar(net) };
+        stage.mesh('rock', netMesh(one, relief), rock, { edges: true });
         letGo(rock); // the graphics card has it now
         world = one;
-        relief = { ...net, far };
         const [wide, tall] = one.unit, { away: eye } = one;
         ambient = hangInDepth(stage, `deep/${one.picture}`, { pointAt: (x, y, away) => [((x - 0.5) * wide * away) / eye, ((0.5 - y) * tall * away) / eye, eye - away], across: wide / eye });
         await furnish();
         await hangSigns();
+    }
+
+    const wings = new Set(); // the pictures of those that hang, or are on their way
+    /** The cavern goes on to both sides: what lies there is fetched when it nearly comes into sight. window: what is seen of the plane z = 0, units */
+    function hangWings({ left, right }) {
+        for (const { picture: name, across: [from, to] } of world.wings ?? []) {
+            const [first, last] = [from, to].map((share) => (share - 0.5) * world.unit[0]);
+            if (wings.has(name) || right + SOON < first || left - SOON > last) continue;
+            wings.add(name);
+            const most = pixelsAcross(world.unit, canvas.clientWidth, canvas.clientHeight, sceneRatio(), SHARP) * (to - from);
+            loadPicture(`deep/${name}`, most).then((painting) => {
+                if (stage && painting) stage.mesh(name, netMesh(world, relief, [from, to].map((share) => Math.round(share * relief.columns)), OVERLAP), painting, { edges: true });
+                letGo(painting);
+            });
+        }
     }
 
     const pieces = new Set(), boards = new Map(); // ids of the rooms whose painted piece hangs; room id -> { key: what is written on it, star: where its star is, or null }
@@ -181,6 +196,7 @@ export async function createHollowScene(canvas) {
             if (!stage || !world) return;
             onScreen.fit();
             const { eye, window } = eyeOn(numbers, camera, aside, ...onScreen.size());
+            hangWings(window);
             stand(seconds, still);
             gleam(seconds, still);
             ambient(still ? null : seconds);

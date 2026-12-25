@@ -8,7 +8,7 @@ part: 0.4 for a small one to look at; --rough: the rock in larger steps; --grey:
 --guide: only the picture that an image model paints over (devlog/review/caverns/guide.png), and keep the form;
 <painting.png> --painted --out: write the files from that painting, with the depth of the form that was kept
 """
-import base64, json, math, sys, tempfile, time
+import base64, json, math, os, sys, tempfile, time
 from pathlib import Path
 import numpy as np, torch
 import torch.nn.functional as F
@@ -21,7 +21,7 @@ KINDS = ['stone', 'fire', 'ice', 'water', 'desert', 'forest', 'mountain', 'warm'
 # unit: what the picture shows in the plane z = 0; safe: the shares below count in this. An opening lies in the wall: middle and ground of it, width and height as
 # seen (shares of the width), what is special about it, how it leans, then further openings of the same cavern: [aside, up, width, height] in halves of its own width.
 # cleft: where the wall falls back into a gorge that leads on into the dark, by height; bridges cross it.
-SITE = dict(size=(2400, 2400), safe=(1500, 1500), unit=(1560, 1560), pitch=7, cleft=((-.2, .54), (.15, .53), (.30, .485), (.40, .40), (.62, .405), (.78, .385), (1.2, .37)), sites=[
+SITE = dict(name='hollow', size=(2400, 2400), safe=(1500, 1500), unit=(1560, 1560), pitch=7, cleft=((-.2, .54), (.15, .53), (.30, .485), (.40, .40), (.62, .405), (.78, .385), (1.2, .37)), sites=[
     ('cave-fire', .185, .915, .245, .170, 'fire', .08, [(1.26, .5, .30, .42)]),
     ('pantry', .470, .905, .112, .100, 'warm', .05, [(-1.34, .15, .34, .5)]),
     ('cave-desert', .755, .925, .260, .160, 'desert', -.05, [(-1.24, .6, .26, .42)]),
@@ -43,8 +43,8 @@ PATHS = [('here', 'pantry'), ('cave-fire', 'pantry'), ('pantry', 'cave-desert'),
          ('cave-forest', 'nest3'), ('nest3', 'sea'), ('nook', 'sea'), ('sea', 'nest2'), ('play', 'nest2'), ('play', 'cave-mountain'), ('cave-water', 'cave-mountain'), ('sea', 'cave-ice'), ('cave-ice', 'gate'), ('nest2', 'gate'), ('gate', 'cave-mountain')]
 AWAY, DEEP = 1150., 620.  # units from the eye to the nearest rock, and from there to the farthest opening
 INTO = .30  # so deep a tunnel is painted, in widths of its opening; what is seen farther in is the cavern itself
-KEPT = Path(tempfile.gettempdir())
-VOXEL = 6. if '--rough' in sys.argv else 3.
+KEPT = Path(os.environ.get('HOLLOW_KEPT', tempfile.gettempdir()))  # the form as it was worked out; that of the painting in the game is in devlog/tools/, for it cannot be made again to the last grain
+VOXEL = 6. if '--rough' in sys.argv else 4. if '--middling' in sys.argv else 3.
 STONES = torch.tensor([.013, .024, .013], device=GPU)  # one over the size of the slabs it is broken into
 SUN = torch.tensor([-0.34, 0.80, 0.50], device=GPU); SUN = SUN / SUN.norm()
 
@@ -86,7 +86,7 @@ class Hollow:
     def __init__(self):
         self.__dict__.update(SITE); pitch = math.radians(self.pitch); W, H = self.unit; w, h = self.safe
         self.ahead = rgb(0., -math.sin(pitch), -math.cos(pitch)); self.up = rgb(0., math.cos(pitch), -math.sin(pitch)); self.right = rgb(1., 0., 0.)
-        self.shine = rgb(-.62, .62, .48); self.shine = self.shine / self.shine.norm(); self.eye = -self.ahead * AWAY; self.reach = (W / 2 / AWAY, H / 2 / AWAY); self.caves = []
+        self.shine = rgb(-.62, .62, .48); self.shine = self.shine / self.shine.norm(); self.eye = -self.ahead * AWAY; self.reach = (W / 2 / AWAY, H / 2 / AWAY); self.shift = 0.; self.caves = []
         self.low, self.roof = float((self.up * (-H / 2))[1]) + 14, float((self.up * (H / 2))[1]) - 6
         for n, (id, u, v, wide, high, kind, lean, more) in enumerate(self.sites):
             far = .3
@@ -96,6 +96,7 @@ class Hollow:
             holes = [(0., 0., half, high * w * scale)] + [(a * half, b * half, c * half, d * half * 1.5) for a, b, c, d in more]
             self.caves.append(dict(id=id, n=n, x=x, y=y, z=z, half=half, high=high * w * scale, scale=scale, kind=KINDS.index(kind), gate=kind == 'gate', lean=lean, cos=math.cos(yaw), sin=math.sin(yaw), holes=holes, seed=n * 1.37 % 7.7))
         here, _ = self.at(.47, 1.03, -.12); self.by = {c['id']: c for c in self.caves}; self.by['here'] = dict(x=float(here[0]), y=self.low + 26, z=float(here[2]), half=30, scale=1., sin=0., cos=1.)
+        for name, u, v, far in SITE.get('anchors', ()): spot, scale = self.at(u, v, far); self.by[name] = dict(x=float(spot[0]), y=float(spot[1]), z=float(spot[2]), half=20, scale=scale, sin=0., cos=1.)  # where a walkway comes in from elsewhere
         self.ways = [self.way(self.by[a], self.by[b], i) for i, (a, b) in enumerate(PATHS)]
         self.lanterns = torch.stack([w['points'][k] + rgb(0., 0., w['wide'] * .6) for w in self.ways for k in (3, 9)])
         print('caves', {c['id']: (round(c['x']), round(c['y']), round(c['z']), round(c['half'])) for c in self.caves}); print(len(self.ways), 'ways')
@@ -294,10 +295,10 @@ def shade(h, p, tex):
     return lit.clamp(0, 1) ** .92
 
 @torch.no_grad()
-def paint(part=1.):
-    began = time.time(); h = Hollow(); h.began = began; h.keep(KEPT / 'hollow.pt', '--kept' in sys.argv); print(f'{time.time() - began:.1f} s for the block'); W, H = (round(v * part) for v in h.size)
+def paint(part=1., form=None):
+    began = time.time(); h = (form or Hollow)(); h.began = began; h.keep(KEPT / f'{h.name}.pt', '--kept' in sys.argv); print(f'{time.time() - began:.1f} s for the block'); W, H = (round(v * part) for v in h.size)
     v, u = torch.meshgrid(1 - (torch.arange(H, device=GPU) + .5) / H * 2, (torch.arange(W, device=GPU) + .5) / W * 2 - 1, indexing='ij')
-    rays = h.ahead + h.right * (u.reshape(-1, 1) * h.reach[0]) + h.up * (v.reshape(-1, 1) * h.reach[1]); rays = rays / rays.norm(dim=-1, keepdim=True)
+    rays = h.ahead + h.right * (u.reshape(-1, 1) * h.reach[0] + h.shift) + h.up * (v.reshape(-1, 1) * h.reach[1]); rays = rays / rays.norm(dim=-1, keepdim=True)
     far, gone = torch.full((W * H,), AWAY * .70, device=GPU), torch.zeros(W * H, dtype=torch.long, device=GPU); lost = torch.zeros(W * H, dtype=torch.bool, device=GPU)
     going = torch.arange(W * H, device=GPU)
     for i in range(220):

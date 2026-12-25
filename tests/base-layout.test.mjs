@@ -98,10 +98,14 @@ test('seen from where the eye rests the painting lies on its body exactly as it 
         const { x, y } = project(view, placeOf(HOLLOW, u, v, far)), px = pointAt(camera, [((x + 1) / 2) * width, ((1 - y) / 2) * height], width, height);
         assert.ok(Math.abs(px[0] - (seen.middle[0] + (u - 0.5) * HOLLOW.unit[0] * seen.unit)) < 0.01 && Math.abs(px[1] - (seen.middle[1] + (v - 0.5) * HOLLOW.unit[1] * seen.unit)) < 0.01, `${px}`);
     }
-    const { positions, uvs } = netMesh(HOLLOW, { columns: 2, rows: 1 }, Uint16Array.from([800, 900, 1000, 800, 900, 1000]));
+    const { positions, uvs } = netMesh(HOLLOW, { columns: 2, rows: 1, far: [800, 900, 1000, 800, 900, 1000] });
     assert.equal(positions.length, 36);
     assert.equal(uvs.length, 24);
     assert.equal(positions[2], HOLLOW.away - 800);
+    // a painting beside it: its columns lie before the first one
+    const beside = netMesh(HOLLOW, { columns: 2, rows: 1, from: -1, to: 2, far: [700, 800, 900, 1000, 700, 800, 900, 1000] }, [-1, 0], 1);
+    assert.equal(beside.positions[2], HOLLOW.away - 699);
+    assert.ok(beside.positions[0] < positions[0] && beside.uvs[0] === 0 && Math.max(...beside.uvs) === 1);
 });
 
 test('behind an opening there is more of the cavern than is seen of it', () => {

@@ -37,7 +37,7 @@ export async function createIslandScene(canvas, time) {
         const most = pixelsAcross(ISLAND.unit, canvas.clientWidth, canvas.clientHeight, sceneRatio());
         const [painting, relief] = await Promise.all([unpacked(artPath(PAINTING), most), fetch(numbersPath(PAINTING)).then((answer) => answer.json()).then((one) => ({ ...one, far: unpackFar(one) }))]);
         if (!stage) { letGo(painting); return; }
-        stage.mesh('island', netMesh(ISLAND, relief, relief.far), painting, { edges: true });
+        stage.mesh('island', netMesh(ISLAND, relief), painting, { edges: true });
         const fine = await stage.ready();
         letGo(painting); // the graphics card has it now
         if (!stage) return;

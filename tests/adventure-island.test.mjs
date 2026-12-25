@@ -52,7 +52,7 @@ test('the painting has its depth: the path lies on it, and fills the picture', (
         assert.ok(apart[i] < 55, `${i}: ${Math.round(there)} m, not ${Math.round(ISLAND.away - z)}`); // the top of a tree before it at the most
     }
     assert.ok(apart.filter((metres) => metres < 6).length > apart.length * 0.8, 'the dragon walks on the ground that is painted there');
-    const { positions, uvs } = netMesh(ISLAND, net, far);
+    const { positions, uvs } = netMesh(ISLAND, { ...net, far });
     let [low, high] = [1, 0];
     for (let i = 0; i < uvs.length; i += 2) { low = Math.min(low, uvs[i]); high = Math.max(high, uvs[i]); }
     assert.ok(Math.abs(low) < 1e-6 && Math.abs(high - 1) < 1e-6, 'from edge to edge');

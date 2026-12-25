@@ -1,7 +1,7 @@
 // How a dragon gets from one opening of the main cavern to another: on foot over the painted ledges and stairs, or through the air. Pure.
 // Its place is found in the painting and brought before all the rock it is seen on, as much smaller as it comes nearer: seen from where the eye rests that is the same.
 import { JOINTS, PATHS } from '../../data/hollowPaths.js';
-import { placeOf } from '../../kit/net.js';
+import { knotAt, knotsRound, placeOf } from '../../kit/net.js';
 
 const BEFORE = 5; // units before the rock
 const WALKS = 88, FLIES = 330, HOPS = 0.42, STARTS = 0.9; // units a second; seconds a hop takes; seconds a flight takes besides
@@ -30,11 +30,11 @@ export function pathBetween(from, to, most = 2) {
     return null;
 }
 
-/** How far away the rock is at the nearest where somebody so wide and high (shares of the picture) stands at a spot of it. relief: { columns, rows, far } */
-function rockAt({ columns, rows, far }, u, v, wide, high) {
-    const cells = (from, to, count) => [Math.max(0, Math.floor(from * count)), Math.min(count, Math.ceil(to * count))], [c0, c1] = cells(u - wide / 2, u + wide / 2, columns), [r0, r1] = cells(v - high, v, rows);
+/** How far away the rock is at the nearest where somebody so wide and high (shares of the picture) stands at a spot of it. relief: a net of kit/net.js */
+function rockAt(relief, u, v, wide, high) {
+    const [c0, c1, r0, r1] = knotsRound(relief, [u - wide / 2, u + wide / 2], [v - high, v]);
     let near = Infinity;
-    for (let row = r0; row <= r1; row++) for (let column = c0; column <= c1; column++) near = Math.min(near, far[row * (columns + 1) + column]);
+    for (let row = r0; row <= r1; row++) for (let column = c0; column <= c1; column++) near = Math.min(near, knotAt(relief, column, row));
     return near;
 }
 

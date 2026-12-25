@@ -10,6 +10,7 @@ const SIDES = 28, ABOVE = 9, BELOW = 4; // units at either side, at the upper an
 const DRAGON = 140; // units: before a large opening a dragon is no higher than this
 const START = [0.47, 1]; // shares of the picture: where one comes in
 const FIRST = 1.55; // and how much nearer than the whole of it: so large that one sees through every opening what is in there
+const END = [Math.min(0, ...HOLLOW.wings.map(({ across }) => across[0])), Math.max(1, ...HOLLOW.wings.map(({ across }) => across[1]))]; // shares of the picture: where its wings end, as far to the left as to the right
 const LETTERS = { px: 11, units: 17 }; // on its signs: px at least as they are seen first, and how high they are painted
 
 /** How high a dragon stands before an opening, units. */
@@ -26,7 +27,7 @@ export function placeBefore(id, place) {
 const flat = ([x, y, z]) => { const share = HOLLOW.away / (HOLLOW.away - z); return [x * share, y * share]; };
 
 /**
- * width, height: of the window, px. The cavern is larger than the window: brought no nearer it is as high as an upright one, as wide as a wide one.
+ * width, height: of the window, px. The cavern is larger than the window: brought no nearer its middle part is as high as an upright one, as wide as a wide one.
  * -> { unit: px per unit in the plane z = 0, middle: [x, y] px where the middle of the picture lies when nothing is moved, front: height of the things in front, first: how much nearer it is seen when one comes in (in a small window nearer, so that the names can be read), top: y of the highest that is ever seen,
  *      doors: { [room id]: { x, y, width, height, foot: { x, y }, tall } } }: the opening of every cavern in the same px, at least so large that a finger
  *      finds it; foot: where one stands before it; tall: how high a dragon is seen there
@@ -40,7 +41,7 @@ export function hollowOn(width, height) {
         const [x0, y0] = px(left, top), [x1, y1] = px(right, bottom), broad = Math.max(LEAST, x1 - x0), deep = Math.max(LEAST, y1 - y0), [fx, fy] = flat(at);
         return [id, { x: (x0 + x1 - broad) / 2, y: (y0 + y1 - deep) / 2, width: broad, height: deep, foot: { x: middle[0] + fx * unit, y: middle[1] - fy * unit }, tall: dragonHigh(door) * unit * (HOLLOW.away / (HOLLOW.away - at[2])) }];
     }));
-    return { unit, middle, size: HOLLOW.unit, away: HOLLOW.away, sides: SIDES, above: ABOVE, below: BELOW, front, first: Math.max(FIRST, LETTERS.px / LETTERS.units / unit), top: middle[1] - (whole / 2 - ABOVE) * unit, doors };
+    return { unit, middle, size: [wide * (END[1] - END[0]), whole], away: HOLLOW.away, sides: SIDES, above: ABOVE, below: BELOW, front, first: Math.max(FIRST, LETTERS.px / LETTERS.units / unit), top: middle[1] - (whole / 2 - ABOVE) * unit, doors };
 }
 
 /** The cavern whose opening is at a point, or next to it (within `reach` px); null: only rock there. x, y: px as in hollowOn(). */

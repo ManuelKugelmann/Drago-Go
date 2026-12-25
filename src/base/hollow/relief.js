@@ -1,5 +1,5 @@
 // What is seen through the openings of the main cavern and what shuts them, as pieces of its painting (kit/net.js) in the room it was worked out in. Pure.
-import { placeOf } from '../../kit/net.js';
+import { knotAt, knotsRound, placeOf } from '../../kit/net.js';
 
 /** Where what lies behind an opening may reach to the left and right: so far past its box (a share of its width), but not into the opening next door. -> [left, right], shares of the picture */
 function roomOf(world, id, past) {
@@ -21,10 +21,10 @@ export function vistaBehind(world, id, aspect) {
 }
 
 /** How far away the farthest rock is round about a piece of the painting. */
-function deepest({ columns, rows, far }, [left, right], [top, bottom]) {
-    const cells = (a, b, count) => [Math.max(0, Math.floor(a * count)), Math.min(count, Math.ceil(b * count))], [c0, c1] = cells(left, right, columns), [r0, r1] = cells(top, bottom, rows);
+function deepest(relief, across, down) {
+    const [c0, c1, r0, r1] = knotsRound(relief, across, down);
     let deep = 0;
-    for (let row = r0; row <= r1; row++) for (let column = c0; column <= c1; column++) deep = Math.max(deep, far[row * (columns + 1) + column]);
+    for (let row = r0; row <= r1; row++) for (let column = c0; column <= c1; column++) deep = Math.max(deep, knotAt(relief, column, row));
     return deep;
 }
 
@@ -39,7 +39,7 @@ export function shadeInside(world, relief, id) {
 const WIDER = 1.24, HIGHER = 1.16, SUNK = 0.04, CLEARED = 0.75; // the heap that shuts an opening: larger than it, its foot a little below its lower edge; and how far it sinks when nearly all is cleared away
 /**
  * What shuts an opening: it lies just behind all the rock round about, so it is seen through the opening only, and what has been cleared away sinks below its edge.
- * relief: { columns, rows, far: of unpackFar() of kit/net.js }; id: of the door; left: 0 .. 1, how much still lies there; aspect: of the picture, which is cut to the opening, never squeezed.
+ * relief: a net of kit/net.js; id: of the door; left: 0 .. 1, how much still lies there; aspect: of the picture, which is cut to the opening, never squeezed.
  * -> { corners, uv } for stage.panel
  */
 export function heapInside(world, relief, id, left, aspect) {
