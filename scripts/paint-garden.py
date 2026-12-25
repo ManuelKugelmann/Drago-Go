@@ -1,66 +1,20 @@
-# Paints the things of the garden in every look: public/art/garden/things/<step>-<look>.webp, and where they lie: src/data/gardenArt.js.
-# Run by hand: python scripts/paint-garden.py, then python scripts/ground-colours.py (calmer colours, thinner lines)
-# What is built is drawn by the game's own code (scripts/draw-garden.mjs) and gets ink, light from the upper left, cool shade and brush
-# marks here; what grows is put together from the painted plants in public/art/sprites/, in the colours of the look.
-import json, subprocess, sys, tempfile
+# The pictures of the things in the garden in every look: public/art/garden/things/<step>-<look>.webp, and where they lie: src/data/gardenArt.js.
+# Run by hand: python scripts/paint-garden.py [step ...]   without a step all of them; then, for what grows, ground-colours.py and one-tone.py.
+# What is built is put together from finished paintings (garden_things.py) and is ready with that; what grows is put together here from the
+# painted plants in public/art/sprites/, in the colours of the look.
+import json, re, subprocess, sys
 from multiprocessing import Pool
-from multiprocessing.pool import ThreadPool
 from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image
+from garden_things import BUILT, built
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT, SPRITES = ROOT / 'public/art/garden/things', ROOT / 'public/art/sprites'
+OUT, SPRITES, PLACES = ROOT / 'public/art/garden/things', ROOT / 'public/art/sprites', ROOT / 'src/data/gardenArt.js'
+BOX, SCALE = [-132, -240, 264, 300], 3  # a picture before it is cut, in the units of the shapes; px to a unit
 cv2.setNumThreads(1)  # one process for each picture is quicker
-INK = np.array((58, 36, 28)) / 255
-LIGHT = np.array((.3, .59, .11))
 blur = lambda a, s: cv2.GaussianBlur(a.astype(np.float32), (0, 0), s)
-
-def noise(rnd, shape, x, y):
-    n = cv2.GaussianBlur(rnd.normal(size=shape).astype(np.float32), (0, 0), sigmaX=x, sigmaY=y)
-    return n / n.std()
-
-def paint(flat, seed):
-    # flat: RGBA 0..1 of an underdrawing -> the same thing painted
-    rnd, (high, wide) = np.random.default_rng(seed), flat.shape[:2]
-    # an unsteady hand
-    ys, xs = np.mgrid[:high, :wide].astype(np.float32)
-    bend = lambda: 1.5 * noise(rnd, (high, wide), 16, 16) + 0.5 * noise(rnd, (high, wide), 4, 4)
-    pre = flat.astype(np.float32).copy(); pre[..., :3] *= pre[..., 3:]
-    pre = cv2.remap(pre, xs + bend().astype(np.float32), ys + bend().astype(np.float32), cv2.INTER_LINEAR)
-    alpha = pre[..., 3]
-    colour = pre[..., :3] / np.maximum(alpha, 1e-3)[..., None]
-    solid = (alpha > 0.5).astype(np.uint8)
-    # pieces: where the colour jumps there is a line
-    grid = (colour * 24).round() * solid[..., None]
-    jump = np.zeros((high, wide), np.uint8)
-    for axis in (0, 1): jump |= (np.abs(np.diff(grid, axis=axis, append=0)).sum(2) > 2).astype(np.uint8)
-    inner = cv2.morphologyEx(jump, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)) & cv2.erode(solid, np.ones((3, 3), np.uint8))
-    # every piece is round: light where it turns to the upper left, shade where it turns away
-    deep = cv2.distanceTransform(((solid > 0) & (inner == 0)).astype(np.uint8), cv2.DIST_L2, 5)
-    hill = blur(np.sqrt(np.minimum(deep, 26) * 26), 2.6)
-    dx, dy = cv2.Sobel(hill, cv2.CV_32F, 1, 0, ksize=3) / 8, cv2.Sobel(hill, cv2.CV_32F, 0, 1, ksize=3) / 8
-    lit = (dx * 0.55 + dy * 0.83) / np.sqrt(1 + dx ** 2 + dy ** 2)
-    whole = cv2.distanceTransform(solid, cv2.DIST_L2, 5)
-    big = blur(np.sqrt(np.minimum(whole, 70) * 70), 8)
-    lit += 0.8 * (cv2.Sobel(big, cv2.CV_32F, 1, 0, ksize=3) * 0.55 + cv2.Sobel(big, cv2.CV_32F, 0, 1, ksize=3) * 0.83) / 8
-    lit += 0.07 * noise(rnd, (high, wide), 7, 2.5)
-    step = lambda edge, soft: np.clip((lit - edge) / soft + 0.5, 0, 1)[..., None]
-    shade, deepest, sun = 1 - step(-0.16, 0.10), 1 - step(-0.46, 0.12), step(0.40, 0.14)
-    out = colour * (1 - shade * (1 - np.array((.74, .77, .88)))) * (1 - deepest * (1 - np.array((.78, .80, .90))))
-    out = out + sun * (np.array((1, .97, .84)) - out) * 0.42
-    out *= 1 + (0.035 * noise(rnd, (high, wide), 11, 2) + 0.025 * noise(rnd, (high, wide), 3, 1))[..., None]
-    # ink: thin inside, strong around
-    thin = np.clip(blur(cv2.dilate(inner, np.ones((2, 2), np.uint8)).astype(np.float32), 0.8) * 1.5, 0, 1)[..., None] * 0.72
-    out = out * (1 - thin) + (0.35 * out + 0.65 * INK * 0.9) * thin
-    around = cv2.dilate(solid, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))
-    body = blur(solid, 0.9)[..., None]
-    cover = np.maximum(blur(around, 0.9), alpha)[..., None]
-    out = INK * (1 - body) + out * body
-    glass = ((alpha > 0.06) & (alpha <= 0.5) & (around == 0))[..., None]  # glows and drops stay as light as they are
-    cover = np.where(glass, alpha[..., None], cover); out = np.where(glass, colour, out)
-    return np.dstack([out.clip(0, 1), cover[..., 0].clip(0, 1)])
 
 hue = lambda c: cv2.cvtColor(np.asarray(c, np.float32).reshape(1, 1, 3), cv2.COLOR_RGB2HSV)[0, 0]
 
@@ -114,40 +68,28 @@ def grown(step, look, cell, scale, box):
         plant, white = tinted('flowers-poppy', a, 'flower'), tinted('flowers-poppy', rgb(WHITE), 'flower')
         for i, (x, foot) in enumerate(((-88, -6), (-44, -12), (4, -7), (50, -13), (92, -5), (-66, 12), (-20, 9), (28, 14), (72, 11))): put(white if i % 4 == 3 else plant, x, foot, 34 + i % 3 * 4, i % 2 == 1)
 
-def store(job):
-    cell, path = job
-    Image.fromarray(cell).save(path, quality=82, method=4)
-
-GROWN = {'tree', 'bush', 'berrybush', 'reeds', 'flowers'}
-
 def work(job):
-    sheet, step, look, index, info, seed = job
-    box, scale = info['box'], info['scale']
-    wide, high = box[2] * scale, box[3] * scale
-    if step in GROWN:
-        cell = np.zeros((high, wide, 4), np.float32); grown(step, look, cell, scale, box)
+    step, look = job
+    if step in BUILT: cell = built(step, look, BOX, SCALE)
     else:
-        x, y = index % info['columns'] * wide, index // info['columns'] * high
-        cell = paint(np.asarray(Image.open(sheet).convert('RGBA').crop((x, y, x + wide, y + high))) / 255, seed)
+        cell = np.zeros((BOX[3] * SCALE, BOX[2] * SCALE, 4), np.float32); grown(step, look, cell, SCALE, BOX)
     return step, look['id'], (cell * 255).round().astype(np.uint8)
 
+def steps_of_the_garden():
+    asked = "import { STEPS } from './src/data/garden.js'; console.log(JSON.stringify(STEPS.map(({ id, looks }) => ({ id, looks }))))"
+    return json.loads(subprocess.run(['node', '--input-type=module', '-e', asked], cwd=ROOT, check=True, capture_output=True, encoding='utf8').stdout)
+
 if __name__ == '__main__':
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-        folder = sys.argv[1] if len(sys.argv) > 1 else folder  # a folder with sheets that are already drawn
-        if len(sys.argv) < 2: subprocess.run(['node', str(ROOT / 'scripts/draw-garden.mjs'), folder], check=True)
-        info = json.loads((Path(folder) / 'steps.json').read_text())
-        jobs = [(str(Path(folder) / f'look-{k}.png'), step['id'], look, i, info, 100 + i) for i, step in enumerate(info['steps']) for k, look in enumerate(step['looks'])]
-        with Pool(6) as pool: cells = pool.map(work, jobs)
-    OUT.mkdir(parents=True, exist_ok=True)
-    places, scale, box, files = {}, info['scale'], info['box'], []
-    for step in [one['id'] for one in info['steps']]:
-        mine = [(look, cell) for name, look, cell in cells if name == step]
-        some = np.any([cell[..., 3] > 8 for _, cell in mine], axis=0)
-        ys, xs = np.where(some); top, bottom, left, right = ys.min() // scale, -(-(ys.max() + 1) // scale), xs.min() // scale, -(-(xs.max() + 1) // scale)
-        places[step] = [int(left + box[0]), int(top + box[1]), int(right - left), int(bottom - top)]
-        files += [(cell[top * scale:bottom * scale, left * scale:right * scale], OUT / f'{step}-{look}.webp') for look, cell in mine]
-    with ThreadPool(8) as threads: threads.map(store, files)
-    lines = ''.join(f"    {step}: [{', '.join(map(str, place))}],\n" for step, place in places.items())
-    (ROOT / 'src/data/gardenArt.js').write_text('// Where the painted things of the garden lie around the place of their step: [x, y, width, height] in the units of the shapes.\n'
-        '// Made by scripts/paint-garden.py together with public/art/garden/things/<step>-<look>.webp.\nexport const GARDEN_ART = {\n' + lines.rstrip(',\n') + '\n};\n', encoding='utf8', newline='\n')
+    steps = steps_of_the_garden(); wanted = [step for step in steps if step['id'] in sys.argv[1:] or len(sys.argv) < 2]
+    with Pool(6) as pool: cells = pool.map(work, [(step['id'], look) for step in wanted for look in step['looks']])
+    places = {step: json.loads(place) for step, place in re.findall(r'^ +(\w+): (\[.*?\])', PLACES.read_text(encoding='utf8'), re.M)}
+    for step in wanted:
+        mine = [(look, cell) for name, look, cell in cells if name == step['id']]
+        ys, xs = np.where(np.any([cell[..., 3] > 8 for _, cell in mine], axis=0))
+        top, bottom, left, right = ys.min() // SCALE, -(-(ys.max() + 1) // SCALE), xs.min() // SCALE, -(-(xs.max() + 1) // SCALE)
+        places[step['id']] = [int(left + BOX[0]), int(top + BOX[1]), int(right - left), int(bottom - top)]
+        for look, cell in mine: Image.fromarray(cell[top * SCALE:bottom * SCALE, left * SCALE:right * SCALE]).save(OUT / f"{step['id']}-{look}.webp", quality=84, method=6)
+    lines = ',\n'.join(f"    {step['id']}: {places[step['id']]}" for step in steps)
+    PLACES.write_text('// Where the painted things of the garden lie around the place of their step: [x, y, width, height] in the units of the shapes.\n'
+        '// Made by scripts/paint-garden.py together with public/art/garden/things/<step>-<look>.webp.\nexport const GARDEN_ART = {\n' + lines + '\n};\n', encoding='utf8', newline='\n')
     print(len(cells), 'pictures,', sum(f.stat().st_size for f in OUT.glob('*.webp')) // 1024, 'kB')

@@ -6,7 +6,7 @@ foreground, thin ink lines in their own tone, colours no stronger than there.
 
 The pieces of a place (deep/<place>-near, -behind, -wide-behind) get what its painting gets, spot by spot, so none shows against its neighbour.
 It notes in one-tone.json what it wrote, so nothing is done twice, and in ground-colours.json, so that script leaves it alone, too.
-Not here: the title image itself, what is made out of toned pictures (the berry bush of the levels, lilies, snow drift), dragons, the map (sprites/, map/), the island, the home, what is made of light.
+Not here: the title image itself, what is made out of toned pictures (the berry bush of the levels, lilies, snow drift, what is built in the garden), dragons, the map (sprites/, map/), the island, the home, what is made of light.
 Order after a picture has been made anew: ground-colours.py, then this.
 """
 import fnmatch, hashlib, io, json, subprocess, sys
@@ -45,7 +45,7 @@ LOOKS = {  # by the name of the place, all its pieces included
     'game-ride': dict(PLACE, most=0.105, calm=0, glow=0, front=0),
     'game-': dict(PLACE, calm=0.2, glow=0, front=0.2),
 }
-WHERE = ('encounter-*.webp', 'game-*.webp', 'cave-*.webp', 'world-*.webp', 'base-*.webp', 'deep/*.webp', 'book/*.webp', 'base/*.webp', 'encounter/*.webp', 'garden/*.webp', 'garden/things/*.webp', 'adventure/*.webp')
+WHERE = ('encounter-*.webp', 'game-*.webp', 'cave-*.webp', 'world-*.webp', 'base-*.webp', 'deep/*.webp', 'book/*.webp', 'base/*.webp', 'encounter/*.webp', 'garden/*.webp', 'garden/things/*bush-*.webp', 'garden/things/flowers-*.webp', 'garden/things/reeds-*.webp', 'garden/things/tree-*.webp', 'adventure/*.webp')
 NOT = ('*-shape', 'adventure/berry-bush*', 'encounter/lily-*', 'adventure/snow-drift', 'adventure/snow-fir-?', 'adventure/desert-palm-?', 'adventure/cave-stalagmite-?', 'deep/start*', 'deep/home*', 'base/ledge', 'deep/island*', 'encounter/lamps-*', 'adventure/island-*', 'adventure/place-*', 'adventure/creature-*', 'adventure/guardian-*')
 WARM, COOL = np.array([0.012, 0.045]), np.array([-0.006, -0.02])  # a and b of the light and of the shade
 

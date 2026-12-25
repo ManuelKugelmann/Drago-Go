@@ -61,7 +61,7 @@ export function sceneSvg(garden, wildArt, thingArt = () => '') {
         + finished.filter((step) => FLAT.has(step.shape)).map(built).join('') + standing.sort(byDepth).map((item) => item.svg).join('') + '</svg>';
 }
 
-const FLAME = [23, -81], SHINE = 170; // the light of the lantern: its middle, and how far it reaches
+const FLAME = [45, -70], SHINE = 170; // the light of the lantern: its middle, and how far it reaches
 
 /** What shines by itself: in the dark the lantern. */
 export function shiningSvg(garden, dark = false) {

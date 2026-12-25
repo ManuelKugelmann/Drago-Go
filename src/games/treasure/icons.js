@@ -6,10 +6,10 @@ import { artPath } from '../../art.js';
 const PAINTED = {
     tree: { art: 'sprites/tree-apple', box: [-17, -23, 34, 34] },
     rock: { art: 'sprites/rock', box: [-15, -18, 30, 30] },
-    hut: { art: 'garden/things/house-red', box: [-16, -19, 32, 29.3] },
+    hut: { art: 'garden/things/house-red', box: [-16.5, -19, 33, 29.6] },
     well: { art: 'sprites/well', box: [-16, -21, 32, 32] },
     signpost: { art: 'sprites/signpost', box: [-16, -21, 32, 32] },
-    flag: { art: 'garden/things/flag-berry', box: [-3, -31, 21.7, 32] },
+    flag: { art: 'garden/things/flag-berry', box: [-2, -31, 16.8, 32] },
     coin: { art: 'adventure/chest-open', box: [-16, -20, 32, 32], glow: true },
 };
 

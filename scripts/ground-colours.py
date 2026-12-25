@@ -27,7 +27,6 @@ MOSS = dict(limit=0.072, press=0.2, light=0.97)  # what is right
 CRYSTAL = dict(limit=0.075, press=0.35, light=0.94, lines=THIN)
 LEAVES = dict(only=GREEN, limit=0.088, press=0.25, light=0.92, lines=THIN)
 meadow = lambda light, turn=0, limit=0.092: [dict(only=GREEN, limit=limit, press=0.32, turn=turn, light=light, lines=THIN), dict(limit=0.115, press=0.3)]  # the green of the title picture; blossoms and berries calmer, too
-GARDEN = dict(limit=0.088, press=0.3, light=0.96, lines=0.022)  # every look keeps its own colour
 in_garden = lambda which: {f'garden/things/{one.stem}' for one in (ART / 'garden/things').glob(f'{which}.webp')}
 PICTURES = {
     'things/berry': dict(limit=0.138, press=0.25, shine=0.5),
@@ -62,7 +61,6 @@ PICTURES = {
     **dict.fromkeys(('kit/brick-pick', 'kit/pebble-pick'), GOLD),
     **dict.fromkeys(('kit/brick-good', 'kit/pebble-good', 'kit/sign-good'), dict(MOSS, turn=-9)),
     **dict.fromkeys(('kit/brick', 'kit/brick-dim'), dict(turn=28, scale=0.8)),  # sandstone, not pink
-    **{name: GARDEN for name in in_garden('*') - in_garden('*bush-*') - in_garden('flowers-*') - in_garden('tree-*') - in_garden('reeds-*')},
     **{name: LEAVES for name in in_garden('*bush-*') | in_garden('flowers-*') | in_garden('tree-*') | in_garden('reeds-*')},
     'garden/things/tree-autumn': dict(limit=0.095, press=0.3, light=0.95, lines=THIN),
     **dict.fromkeys(('encounter-desert', 'encounter/sand', 'encounter/rock-sand'), SAND),
