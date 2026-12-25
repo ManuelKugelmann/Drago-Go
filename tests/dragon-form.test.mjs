@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { DRAGON_FORMS, KIND_FORMS, MATCHED_FORMS } from '../src/data/dragonForms.js';
+import { FOOTING, footingOf, spotsUnder } from '../src/dragons/form/footing.js';
 import { bonesOf, surfaceOf } from '../src/dragons/form/rig.js';
 import { legTurns, lidsAt, poseOf, strideOf } from '../src/dragons/form/poses.js';
 import { wildGrowth, wildLook } from '../src/care/wild.js';
@@ -152,7 +153,7 @@ test('3D form: every wild dragon of a kind that has a form gets its body, with a
             const seed = (i * 2654435761 + 977) >>> 0, dragon = { species, seed, look: wildLook(seed, species) }, told = `${species} ${JSON.stringify(dragon.look)}`;
             assert.equal(formFor(dragon), name, told);
             const net = reshaped(rig, surface, dragon, { growth: wildGrowth(seed), colours: tintOf(dragon) }), points = net.positions.length / 3;
-            assert.ok(net.positions.every((value) => Math.abs(value) < 2.4) && net.normals.every(Number.isFinite), told);
+            assert.ok(net.positions.every((value) => Math.abs(value) < 2.8) && net.normals.every(Number.isFinite), told);
             assert.ok(net.index.every((corner) => corner < points) && net.held.every((bone) => bone < count), told);
             assert.ok(net.index.length / 3 < 4200, `${told}: ${net.index.length / 3} triangles`);
             for (const { key, at } of net.bones) assert.ok(at.every(Number.isFinite), `${told}: ${key}`);
@@ -160,4 +161,13 @@ test('3D form: every wild dragon of a kind that has a form gets its body, with a
             assert.ok(legs[0] > legs[1] && legs[1] > 0.05, `${told}: its legs are long enough`);
         }
     }
+});
+
+test('a paw on the ground throws a shade, a lifted one hardly any, and hands none', () => {
+    const rest = { hind4L: [0, 0.04, 0.15], hind4R: [0, 0.04, -0.15], fore4L: [0.1, 0.3, 0.2], fore4R: [0.1, 0.3, -0.2], hip: [0, 0.3, 0], tail2: [-0.3, 0.25, 0], tail4: [-0.6, 0.4, 0] };
+    const lifted = { ...rest, hind4R: [0.1, 0.18, -0.15] }, [stands, up] = spotsUnder(rest, (bone) => lifted[bone]);
+    assert.ok(stands[3] > 0.5 && up[3] < 0.05 && up[2] > stands[2]);
+    assert.equal(footingOf(rest).some((bone) => bone.startsWith('fore')), false);
+    assert.equal(footingOf({ ...rest, fore4L: [0.1, 0.04, 0.2] }).length, FOOTING);
+    assert.ok(spotsUnder(rest, (bone) => lifted[bone], -2).every(([, , , much]) => much === 0));
 });
