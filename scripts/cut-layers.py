@@ -8,7 +8,6 @@
 #   garden-front 21:9 2 MP: clumps of tall garden plants side by side on magenta, deep greens, clear dark outlines
 #   base-wall-2 3:2: the back wall of a wide cosy cave, warm glow in the middle, sandy floor in the lowest fifth
 #                    (a second run took the lantern out of the first picture)
-#   base-arch 3:2: a natural rock arch with stalactites and columns, its whole middle magenta
 #   base-rock 1:1: rounded brown boulders fitted together, a little moss
 #   base-hang 3:2 2 MP: hanging vines, moss and roots side by side on magenta
 # <old garden.webp>: the picture the garden had before; its colours are the measure for the new lawn (last in the repo at e57baa8, public/art/garden.webp)
@@ -160,10 +159,6 @@ def garden():
 
 
 def home():
-    arch = keyed(plate('base-arch'))
-    floor = round(arch.height * 0.862)  # a thin line the painter drew across the opening
-    arch.paste((0, 0, 0, 0), (round(arch.width * 0.25), floor - 8, round(arch.width * 0.782), floor + 8))
-    save(fit(arch, width=900), 'base/arch')
     rock = seamless(plate('base-rock').convert('RGB').resize((820, 820), Image.LANCZOS), 250)
     rock = seamless(rock.rotate(90, expand=True), 250).rotate(-90, expand=True)
     calm = Image.blend(rock, rock.filter(ImageFilter.GaussianBlur(60)), 0.28)

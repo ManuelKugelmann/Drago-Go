@@ -1,5 +1,5 @@
 // Where the camera is on its way into a cavern's world, and where the dragon is that comes to meet it. Pure.
-// The way has two pieces, `at`: 0 outside the opening .. 1 in the cavern, all of it in sight .. 2 close up with one dragon.
+// The way has two pieces, `at`: 0 at the opening, the middle of the cavern in sight .. 1 in the cavern, all of it in sight .. 2 close up with one dragon.
 import { facingOn } from '../../scene3d/facing.js';
 import { TALL } from './spots.js';
 
@@ -13,7 +13,7 @@ const SETS_OFF = 0.1; // the dragon gets up when the camera has come this share 
 const HOPS = 5, HOP = 0.22;
 const SWAYS = { aside: 0.42, up: 0.3, down: 0.12, near: 3.6, close: 0.4 }; // world units: a small step of the camera; for every unit down it comes nearer, or the painted ground would end inside the window; before a dragon only this share of it all
 
-/** flight: { outside, inside, close }, each { eye, target, fov (degrees) }. sway: [aside, up], about -1..1 -> { eye, target, fov } */
+/** flight: { outside (at the opening), inside, close }, each { eye, target, fov (degrees) }. sway: [aside, up], about -1..1 -> { eye, target, fov } */
 export function cameraOn({ outside, inside, close }, at, sway = [0, 0]) {
     const [from, to, t] = at <= INSIDE ? [outside, inside, smooth(at)] : [inside, close, smooth(at - INSIDE)];
     const eye = between(from.eye, to.eye, t), target = between(from.target, to.target, t);

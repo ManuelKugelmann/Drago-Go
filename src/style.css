@@ -224,7 +224,16 @@ button:disabled { opacity: 0.7; }
 
 /* While a screen lies over the map, the map and everything on it is not drawn: that saves a phone a lot of
    graphics memory. It keeps its size, so nothing has to be built anew afterwards. */
-body:has(> [role='dialog']) .map-screen { visibility: hidden; }
+body:has(> [role='dialog']:not(.arriving, .arrived)) .map-screen { visibility: hidden; }
+/* a screen that opens is not seen before its first picture is there (kit/appear.js) */
+.arriving { opacity: 0; }
+.arriving * { pointer-events: none !important; } /* a second tap meets nothing that cannot be seen */
+.arrived { animation: arrive 0.25s ease-out; }
+@keyframes arrive { from { opacity: 0; } }
+/* what was tapped shows that it opens */
+.camp-marker.opens .camp-sign { animation: sign-knock 0.5s ease-in-out infinite alternate; }
+@keyframes sign-knock { from { rotate: -2.5deg; } to { rotate: 2.5deg; } }
+@media (prefers-reduced-motion: reduce) { .arrived, .camp-marker.opens .camp-sign { animation: none; } }
 /* and the page behind an open screen does not scroll under the finger (a start screen longer than a very small phone) */
 body:has(> [role='dialog']) { overflow: hidden; }
 body:has(> [role='dialog']) > .update-now { display: none; }
@@ -286,25 +295,6 @@ body:has(> [role='dialog']) > .update-now { display: none; }
     .map-food.grew { animation: none; }
 }
 
-.map-wait {
-    position: absolute;
-    inset: 0;
-    padding: 24px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 20px;
-    text-align: center;
-    background: var(--page);
-    color: var(--ink);
-}
-
-.map-wait-text {
-    margin: 0;
-    max-width: 20em;
-    font-size: 20px;
-}
 
 .dragon-marker {
     min-height: 0;
@@ -487,6 +477,7 @@ body:has(> [role='dialog']) > .update-now { display: none; }
 
 /* What lies under another screen holds still: nobody sees it, and it empties the battery. covered.js sets the class; the loops in code do the same (topScreen in back.js). */
 .covered *, .covered ::before, .covered ::after { animation-play-state: paused !important; }
+.covered .camp-marker.opens .camp-sign { animation-play-state: running !important; } /* the screen it opens is not seen yet */
 
 @media (prefers-reduced-motion: reduce) {
     .start-emoji,

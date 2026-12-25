@@ -83,5 +83,8 @@ export const TEXTS = {
     digLater: 'Wir machen später weiter. Was schon geschafft ist, bleibt!',
     cured: 'Juhu, ich bin wieder munter! Danke, dass du da bist!',
     berriesOutside: 'Der Korb ist leer. Draußen an den Büschen wachsen neue Beeren!',
+    // on the small board between basket and book: two short lines, also in the narrowest window
+    fetchBerries: 'Hol draußen Beeren!',
+    findDragon: 'Finde einen Drachen!',
     chooseLight: 'Geschafft! Wie soll die Laterne leuchten?',
 };

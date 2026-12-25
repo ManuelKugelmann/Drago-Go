@@ -17,14 +17,12 @@ import { hourIn } from './hours.js';
 import { bedOf, homesIn, looksFrom } from './room.js';
 import { PAINTED, TALL, pointIn, reach } from './spots.js';
 import { loadDeep } from './deep.js';
-import { surround } from './surround.js';
-import { threshold } from './threshold.js';
 import { letGo, sizeOf, unpacked } from '../../unpacked.js';
 
 const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas and how much of its height the dragon fills
 const STILL = { floor: 0.86, figure: 0.8 }; // where a dragon stands in its still picture, and how much of the picture it fills
 const BREATH = { seconds: 3.1, share: 0.014 }; // those that live there breathe
-const ROCK = 'base-rock'; // the home's own, around the opening
+const ROCK = 'base-rock'; // the home's own
 const AIR = [0.13, 0.12, 0.13]; // far things sink into the dark
 const FROM_ABOVE = [-0.3, 0.9, 0.3]; // where the light of the cavern's own sun comes from
 const RUNS_OUT = 0.09; // the lowest part of what stands there, as a share of its height, goes over into the ground
@@ -61,16 +59,15 @@ function buildSides(stage, world, picture) {
     const half = sides[0][0], [wide, high] = sides.at(-1);
     stage.surface('floor', [[-half, 0, near], [half, 0, near], [-half, 0, wall], [half, 0, wall]], picture, projector);
     stage.surface('back', [[-wide, 0, wall], [wide, 0, wall], [-wide, high, wall], [wide, high, wall]], picture, projector);
-    const rise = Math.min(near, world.frame.z - 0.1); // the slopes begin behind the opening
     for (const [index, [out, up]] of sides.slice(1).entries()) for (const side of [-1, 1]) {
         const [from, low] = sides[index];
-        stage.surface(`side${side}${index}`, [[side * from, low, rise], [side * from, low, wall], [side * out, up, rise], [side * out, up, wall]], picture, projector);
+        stage.surface(`side${side}${index}`, [[side * from, low, near], [side * from, low, wall], [side * out, up, near], [side * out, up, wall]], picture, projector);
     }
 }
 
-// The ground between the painter's feet and the opening.
+// The ground before the painter's feet.
 function buildAhead(stage, world, picture) {
-    const half = world.picture.sides[0][0], from = fadesAt(world.picture), to = world.flight.outside.eye[2];
+    const half = world.picture.sides[0][0], from = fadesAt(world.picture), to = world.picture.eye[2];
     // as wide as the painter sees at the place where the two meet, so path lies on path
     const { eye, fov } = world.picture, reach = (eye[2] - from) * Math.tan((fov * Math.PI) / 360) * shapeOf(picture);
     const ahead = groundAhead(picture), more = Math.ceil((half - reach) / (2 * reach)); // a wide valley: mirrored on to both sides
@@ -117,7 +114,7 @@ export async function createWorldStage(canvas, world, arrival) {
     const stage = createStage(canvas, { patient: true }); // its programs are built while the pictures come
     const leave = () => { onScreen.leave(); stage?.dispose(); };
     if (!stage) { leave(); return null; }
-    const names = [world.frame.art, ROCK, ...world.things.map((thing) => thing.art)];
+    const names = world.things.map((thing) => thing.art);
     const [deep, ...loaded] = await Promise.all([loadDeep(ground, canvas.width / canvas.height), ...names.map(async (name) => [name, await loadPicture(name)])]), pictures = new Map(loaded);
     const picture = deep ? null : await loadPicture(ground.art); // without depth of its own it is thrown onto floor, sides and far end
     if (picture) pictures.set(ground.art, picture);
@@ -129,20 +126,9 @@ export async function createWorldStage(canvas, world, arrival) {
         stage.forms({ sun: FROM_ABOVE, painted: PAINTED_SUN, ...(world.forms ?? FORMS), ...(deep.shaped ? {} : { sheen: 0 }) });
         stage.around(deep.around(Boolean(world.glows)));
     }
-    if (deep) {
-        deep.hang(stage, canvas.width / canvas.height);
-        await turn();
-        threshold(stage, pictures.get(ROCK), deep.ends, world.flight.outside.eye[2]);
-    } else { buildSides(stage, world, picture); buildAhead(stage, world, picture); }
+    if (deep) deep.hang(stage, canvas.width / canvas.height); else { buildSides(stage, world, picture); buildAhead(stage, world, picture); }
     await turn();
 
-    const frame = pictures.get(world.frame.art);
-    if (frame) {
-        const { width, height: tall, y, z } = world.frame;
-        stage.panel('frame', [[-width / 2, y, z], [width / 2, y, z], [-width / 2, y + tall, z], [width / 2, y + tall, z]], frame);
-        surround(stage, world.frame, frame, pictures.get(ROCK));
-        await turn();
-    }
     // what is only seen close up grows while the camera comes near: seen from inside it would hang in the air, the painted ground lies lower there
     let grown = -1;
     const standThings = (near, share) => {

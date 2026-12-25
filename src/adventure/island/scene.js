@@ -26,8 +26,7 @@ export const PAINTING = 'deep/island';
  *   leave() }
  */
 export async function createIslandScene(canvas, time) {
-    let stage = null;
-    try { stage = createStage(canvas); } catch (error) { console.warn(error); }
+    let stage = createStage(canvas, { patient: true });
     if (!stage) return null;
     const onScreen = fitted(canvas), shade = shadow();
     const hour = LIGHTS[time].place, lit = (share) => hour.map((part, i) => part + (SHINING[i] - part) * share), onDragon = lit(LIT);
@@ -39,7 +38,10 @@ export async function createIslandScene(canvas, time) {
         const [painting, relief] = await Promise.all([unpacked(artPath(PAINTING), most), fetch(numbersPath(PAINTING)).then((answer) => answer.json()).then((one) => ({ ...one, far: unpackFar(one) }))]);
         if (!stage) { letGo(painting); return; }
         stage.mesh('island', netMesh(ISLAND, relief, relief.far), painting, { edges: true });
+        const fine = await stage.ready();
         letGo(painting); // the graphics card has it now
+        if (!stage) return;
+        if (!fine) throw new Error('the island cannot be drawn in depth');
         hung = true;
         const { columns, rows, far } = relief, depth = (u, v) => far[Math.round(v * rows) * (columns + 1) + Math.round(u * columns)];
         ambient = hangInDepth(stage, AMBIENT_ISLAND[time] ?? AMBIENT_ISLAND.day, { pointAt: (u, v, away) => placeOf(ISLAND, u, v, away), depth, across: ISLAND.unit[0] / ISLAND.away });

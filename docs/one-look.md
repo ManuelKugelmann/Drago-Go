@@ -20,6 +20,8 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 - On every screen the name hangs at the upper left and the way out (`asSignpost()`) stands in the upper right corner, at the same place and of the same size: `--at-left`, `--at-right`, `--at-top`, `--way` in `src/style.css`; size of the writing in `.hanging-sign`. No screen sets its own.
 - One kind of bubble: a tip is said in the same bubble as everything else.
 - A thing that belongs to the place may carry words instead (the slate in the kitchen, the heart in "Verliebte Zahlen").
+- A screen comes into sight with its first real picture (`appear()` in `src/kit/appear.js`), never as an empty colour, as a place that is another one a moment later, or as a drawing that turns into a painting.
+  Until then the one before it stays, and what was tapped shows that it heard. A camera that comes in never sees beyond a painting.
 - Game backdrops are by day. Only "Funkenfluss" keeps its dusk, there it belongs to the game.
 - One light of the hour for every painted place (`LIGHTS` in `src/data/light.js`): garden, home, caverns, island and meetings take it from there. Only sand, snow and clouds, and lava have a night of their own (`NIGHTS`), each the same wherever it lies; the map has the same evening and night, a little lighter (`src/map/three/daylight.js`, a test holds them together); kitchen, library and play meadow have a light that burns on.
   A golden evening; a deep blue-green night like the painted one of the start screen, never violet. Signs and notices on the map dim with it (`--light`).
@@ -75,3 +77,5 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | houses on the map | roofs and bricks in the tan of the title picture's village, slate grey instead of blue | map session | done |
 | plants and stones that exist in several copies (encounter, sprites, book, garden) | one tone; they stay two files, because they are needed in two sizes | artist | done |
 | grounds of the adventure (snow, cave) | drifts and strokes in the snow, stone instead of violet in the caves; the sky grounds were used nowhere and are gone | artist | done |
+| how screens open: map, home, caverns, garden, goals, meeting, adventure map | empty colours, loose signs, drawn stand-ins and torn picture edges for up to three seconds on a slow phone; now each comes with its first picture | map session | done |
+| how games and adventure places open | Drachenflug black, adventure places an empty colour, Brückenbauer and Funkenfluss another place first | coder | open |

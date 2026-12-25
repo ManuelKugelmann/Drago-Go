@@ -11,6 +11,7 @@ import { ISLANDS } from '../data/islands.js';
 import { WORLDS } from '../data/worlds.js';
 import { natureOf } from '../dragons/canvas.js';
 import { emit, on } from '../events.js';
+import { fitWords } from '../fit-words.js';
 import { gamesFor, playGame } from '../games/games.js';
 import { sayGameMissing } from '../games/missing.js';
 import { earnStars, earnedStars } from '../garden/earn.js';
@@ -33,6 +34,7 @@ import { setArt } from '../art.js';
 import { awayId } from '../care/exploring.js';
 import { exploreLine } from '../data/explore.js';
 import { meetOnLedge } from './ledge.js';
+import { appear } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';
 import { nearShot } from '../kit/pan.js';
 import { asSignpost } from '../signpost.js';
@@ -217,12 +219,14 @@ export async function openBase({ berry = false } = {}) {
             const { front: ledge, doors: next } = hollow.measure(width, height);
             doors = next;
             screen.style.setProperty('--front', `${ledge}px`);
+            fitHint();
         }
 
+        const fitHint = () => { const hint = front.querySelector('.base-hint'); if (hint) fitWords(hint); };
         /** What lies on the ledge in front: the basket and the book, and between them what can be done now. */
         function showLedge() {
             const basket = thingButton('basket', SIGNS.basket, { food: keeper.food() }), book = thingButton('lectern', SIGNS.lectern);
-            const hint = keeper.food() <= 0 && wantsBerry(residents) ? TEXTS.berriesOutside : residents.length ? TEXTS.tapCavern : NO_FRIENDS_TEXT;
+            const hint = keeper.food() <= 0 && wantsBerry(residents) ? TEXTS.fetchBerries : residents.length ? TEXTS.tapCavern : TEXTS.findDragon;
             carryBerries(basket, {
                 screen, canCarry: () => !busy && keeper.food() > 0 && residents.length > 0, missed: () => tell(TEXTS.dropBerry),
                 at: (x, y) => hungriest(roomOf(hollow.doorAt(x, y, DROP_REACH))?.friends ?? []), give: (id, from) => feedDragon(id, from),
@@ -233,6 +237,7 @@ export async function openBase({ berry = false } = {}) {
             });
             book.addEventListener('click', () => once(() => away(() => openBook())));
             front.replaceChildren(basket, element('p', 'base-hint', hint), book);
+            fitHint();
         }
 
         /** Who of them (or of all) wants a berry most, or null. */
@@ -567,6 +572,7 @@ export async function openBase({ berry = false } = {}) {
 
         showPurse();
         document.body.append(screen);
+        appear(screen, hollow.seen());
         screen.tabIndex = -1;
         screen.focus({ preventScroll: true });
         measure();

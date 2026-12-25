@@ -82,9 +82,11 @@ export function createCamp(bar, open) {
             // a second tap while the screen is still opening would open it twice
             if (opening) return;
             opening = true;
+            element.classList.add('opens');
             try {
                 await open[place.kind]();
             } finally {
+                element.classList.remove('opens');
                 opening = false;
             }
         });

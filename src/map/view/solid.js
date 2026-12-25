@@ -71,11 +71,14 @@ const walkMs = (metres) => Math.min(2600, 1000 + metres * 12);
 /** Farther than this at once nobody walked. */
 const JUMP_M = 400;
 
+/** The land is shown when nothing new was put up for so long; or so long after the ground was there: the last houses may be seen growing. */
+const QUIET_MS = 200, GROWS_MS = 1500;
+
 const ratioUpTo = (most) => Math.min(window.devicePixelRatio || 1, most);
 
 /**
  * container: the element the map fills. at: { lat, lon } where the child is. metres: the reach at the start.
- * on: { ready() – the game may ask; renewed() – the strips of the dragons are gone and may be made anew; settled() – new parts are known; above() – from now on dragons are seen from the top; missing(is) – it does not load, or does again; moved(ms) – so long after the one before came another picture because something moves;
+ * on: { ready() – the game may ask; renewed() – the strips of the dragons are gone and may be made anew; settled() – new parts are known; shown() – the land can be seen, once; above() – from now on dragons are seen from the top; missing(is) – it does not load, or does again; moved(ms) – so long after the one before came another picture because something moves;
  *       tap(place, event) – a tap on the ground }
  */
 export function createView(container, { at, metres, on }) {
@@ -268,11 +271,17 @@ export function createView(container, { at, metres, on }) {
         .catch((error) => console.warn(error));
 
     let moving = false; // the picture before was painted because something moved
+    let grew = 0, stood = 0, told = false; // when something new was put up last, since when the ground is there, and whether on.shown was told
     drawing = createLoop((now, anew) => {
         if (anew) moving = false;
         // one painting and a few houses at a time
         const gap = now - before, building = skins.step() | world.build(now), least = glide && now - held > AWAKE_MS ? Math.max(SHORTEST, walkGap - SOONER_MS) : SHORTEST;
-        if (building) dirty = true;
+        if (building) { dirty = true; grew = now; }
+        if (!told && drawnAt && world.stands()) {
+            stood ||= now;
+            told = now - grew > QUIET_MS || now - stood > GROWS_MS;
+            if (told) on.shown();
+        }
         if (!anew && gap < least) return 0; // no rest: a sleeper wakes now sooner, now later, and one sees that in a view that moves
         if (glide) {
             const done = Math.min(1, (now - glide.start) / glide.takes), soft = done * (1 + done * (1 - done));

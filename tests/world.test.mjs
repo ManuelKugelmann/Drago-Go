@@ -18,14 +18,16 @@ const numbersOf = (deep) => JSON.parse(readFileSync(new URL(`../public/art/deep/
 // a cavern with a painting for wide windows counts twice, once on each
 const ALL = Object.entries(WORLDS).flatMap(([id, world]) => [[id, ''], ...(world.picture.wide ? [[`${id}, wide`, '-wide']] : [])].map(([name, more]) => ({ id: name, world, numbers: numbersOf(world.picture.deep + more) }))).map((one) => ({ ...one, homes: homesIn(one.world, depthIn(one.numbers, one.world.picture)) }));
 
-test('the camera flies through the opening, stops where all of the cavern is in sight, and goes on to the dragon', () => {
+test('the camera comes in at the opening and the cavern opens to all sides, it stops where all of the cavern is in sight, and goes on to the dragon', () => {
     for (const { world } of ALL) for (const aspect of WINDOWS) {
-        const flight = flightIn(world, aspect), { frame, picture } = world;
+        const flight = flightIn(world, aspect), { picture } = world;
         assert.deepEqual(cameraOn(flight, 0), flight.outside);
         assert.deepEqual(cameraOn(flight, INSIDE), flight.inside);
         assert.deepEqual(cameraOn(flight, CLOSE), flight.close);
         assert.deepEqual(flight.inside.eye, picture.eye);
-        assert.ok(flight.outside.eye[2] > frame.z && flight.close.eye[2] < frame.z);
+        assert.ok(flight.close.eye[2] < picture.eye[2]);
+        const wide = steps(0, INSIDE).map((at) => cameraOn(flight, at).fov); // never more than inside, where nothing beyond the painting is in sight
+        assert.ok(wide.every((fov, i) => !i || fov >= wide[i - 1]) && wide[0] < 0.7 * wide.at(-1));
         let last = Infinity;
         for (const at of steps(0, CLOSE)) { const z = cameraOn(flight, at).eye[2]; assert.ok(z <= last); last = z; }
     }
@@ -115,12 +117,12 @@ test('a dragon is longer than wide: turned to its way it passes between the othe
 
 test('it leaps out of its nest over the rim, is as tall as its place wants on both ends and never in the camera', () => {
     for (const { id, world, homes } of ALL) for (const home of homes) {
-        const { front } = world.flight, there = dragonOn(home, front, INSIDE), here = dragonOn(home, front, CLOSE);
+        const flight = flightIn(world, 0.5), { front } = flight, there = dragonOn(home, front, INSIDE), here = dragonOn(home, front, CLOSE);
         assert.deepEqual([there.at, there.tall, there.walking, there.within], [home.at, home.tall, false, Boolean(home.nest)]);
         assert.ok(here.at.every((value, i) => Math.abs(value - front[i]) < 1e-9) && here.tall === TALL && !here.walking && !here.within, id);
         for (const at of steps(INSIDE, CLOSE)) {
             const { at: spot, within } = dragonOn(home, front, at);
-            assert.ok(cameraOn(world.flight, at).eye[2] - spot[2] > 2.4, `${id}: ${(cameraOn(world.flight, at).eye[2] - spot[2]).toFixed(1)}`);
+            assert.ok(cameraOn(flight, at).eye[2] - spot[2] > 2.4, `${id}: ${(cameraOn(flight, at).eye[2] - spot[2]).toFixed(1)}`);
             if (home.nest && !within && Math.hypot(spot[0] - home.at[0], spot[2] - home.at[2]) < 0.4) assert.ok(spot[1] > home.at[1], `${id}: it goes through the rim`);
         }
     }

@@ -5,7 +5,7 @@ export function createView(container, { on }) {
     hill.className = 'map-hill';
     container.append(hill);
     // the game may ask at once
-    queueMicrotask(() => { on.missing('never'); on.ready(); });
+    queueMicrotask(() => { on.missing('never'); on.ready(); on.shown(); });
     return {
         pad: container,
         under: () => null,

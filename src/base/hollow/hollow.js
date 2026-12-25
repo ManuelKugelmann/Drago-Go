@@ -8,6 +8,7 @@ import { dragonImage, stillPainted } from '../../dragons/canvas.js';
 import { createLean } from '../../encounter/lean.js';
 import { detail, fidelity, PLAIN_FROM } from '../../fidelity.js';
 import { createPacer } from '../../games/pace.js';
+import { drawn } from '../../kit/appear.js';
 import { gripPicture } from '../../kit/grip.js';
 import { kitMark } from '../../kit/kit.js';
 import { asideOf, gripped, pointAt, within } from '../../kit/pan.js';
@@ -53,8 +54,9 @@ export function createHollow({ host, optionsOf, onOpen }) {
         scene = made;
         scene.hour(time);
         try { if (now) await scene.seen(now); } catch (error) { console.warn(error); scene.leave(); scene = null; canvas.hidden = true; flat(); return; }
-        fill();
+        const furnished = fill();
         loop.start();
+        await furnished;
     });
 
     const loop = createLoop((at, anew) => {
@@ -120,10 +122,11 @@ export function createHollow({ host, optionsOf, onOpen }) {
     const bringIn = () => scene?.live([...stands].filter(([, one]) => one.picture).map(([id, one]) => ({ id, room: one.room, place: one.place, picture: one.picture, asleep: one.state.asleep })));
     function fill() {
         turn += 1;
-        if (!now) return;
-        scene?.doors([...doors.values()].map(({ room, left, light }) => ({ id: room.id, view: room.view, state: room.state, left, light }))).catch((error) => console.warn(error));
+        if (!now) return undefined;
+        const furnished = scene?.doors([...doors.values()].map(({ room, left, light }) => ({ id: room.id, view: room.view, state: room.state, left, light }))).catch((error) => console.warn(error));
         bringIn();
         paint(turn).catch((error) => console.warn(error));
+        return furnished;
     }
     function place() {
         for (const [id, { button, need, sign }] of doors) {
@@ -140,6 +143,8 @@ export function createHollow({ host, optionsOf, onOpen }) {
 
     return {
         node,
+        /** The hollow world is painted: resolves with its first picture. */
+        seen: () => opening.then(drawn),
         measure(width, height) {
             const before = now && look ? [(look.x - now.middle[0]) / now.unit, (look.y - now.middle[1]) / now.unit] : null;
             now = hollowOn(width, height);

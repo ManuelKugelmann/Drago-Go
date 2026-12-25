@@ -232,6 +232,8 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
         later: opened,
         /** The worker has something ready. */
         take(message) { ready.push(message); },
+        /** Is the ground there, with its hills? */
+        stands: () => Boolean(hills),
         /** How high over the land one stands at a place: more than 0 on a bridge. */
         deck(x, y) {
             for (const shapes of decks.values()) { const high = deckAt(shapes, x, y); if (high) return high; }

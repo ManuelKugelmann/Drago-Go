@@ -23,6 +23,7 @@ import { FAIR } from '../map/weather.js';
 import { gamesFor, playGame } from '../games/games.js';
 import { sayGameMissing } from '../games/missing.js';
 import { earnStars } from '../garden/earn.js';
+import { appear, drawn } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';
 import { lights } from '../kit/lights.js';
 import { asSignpost } from '../signpost.js';
@@ -365,7 +366,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             if (!closed) still();
         };
         const deep = createMeetingStage(canvas, { id, frame, light, bare: () => withCamera(), lost: flatNow, growth: dragon.growth ?? 0 });
-        deep.catch((error) => { console.warn(error); return null; }).then((made) => {
+        const placed = deep.catch((error) => { console.warn(error); return null; }).then((made) => {
             if (closed) { made?.leave(); return; }
             stage = made;
             const start = begin({ calm: !stage || first || returning || treat || withCamera(), random: Math.random });
@@ -379,5 +380,6 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             sheet.classList.add('encounter-here');
             follow(start);
         });
+        appear(sheet, placed.then(drawn)); // earlier it would be seen where it does not hide yet
     });
 }

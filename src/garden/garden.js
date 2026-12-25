@@ -8,6 +8,7 @@ import { growthOf } from '../care/growth.js';
 import { AMBIENT_GARDEN } from '../data/ambientGarden.js';
 import { SCENE, STEPS } from '../data/garden.js';
 import { LIGHTS } from '../data/light.js';
+import { appear, pictures } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';
 import { daytime } from '../map/life.js';
 import { hangLights } from '../parallax/light.js';
@@ -16,6 +17,7 @@ import { load, update } from '../storage/storage.js';
 import { DRAGON_SPOTS, addDragons } from './dragons.js';
 import { earnedStars } from './earn.js';
 import { createGuide } from './guide.js';
+import { BEHIND } from './landscape.js';
 import { createOffer, lookPicture } from './offers.js';
 import { fetchThings, thingArt } from './painted.js';
 import { change, finish, validGarden } from './rules.js';
@@ -59,7 +61,7 @@ export async function openGarden() {
         const time = daytime(new Date().getHours()), light = LIGHTS[time];
         const picture = element('div', 'garden-picture'), shining = element('div', 'garden-shining'), things = element('div', 'garden-things');
         let guide = null, offers = new Map(), open = [], choosing = null, here = null; // here: the step whose place the guide stands at
-        const land = createStage(() => { if (here) guide.place(); else begin(); showEdges(); }), { stage, viewport, scene } = land;
+        const land = createStage(() => { if (here) guide.place(); else begin(); showEdges(); }), { stage, viewport, scene } = land, paintings = ['garden/lawn', ...BEHIND.map((layer) => layer.art)];
         const air = element('div', 'garden-air');
         scene.append(picture, shining, things, air);
         const edges = Object.fromEntries(['left', 'right'].map((side) => {
@@ -185,6 +187,7 @@ export async function openGarden() {
             done();
         });
         document.body.append(screen);
+        appear(screen, Promise.all([pictures([...paintings, ...WILD_PLANTS.map((name) => `sprites/${name}`)]), fetchThings(Object.entries(garden.done))]));
         guide = createGuide(land, leader, () => header.offsetHeight);
         showSteps();
         /** As soon as the garden has its size. */

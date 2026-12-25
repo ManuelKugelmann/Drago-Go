@@ -148,6 +148,8 @@
     pointer-events: none;
 }
 .base-hint {
+    box-sizing: border-box;
+    max-height: 100%; /* what does not fit is written smaller (fit-words.js) */
     margin: auto;
     padding: 10px 16px;
     border: 3px solid #3a2418;

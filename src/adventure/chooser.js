@@ -10,6 +10,7 @@ import { stillPainted } from '../dragons/canvas.js';
 import { createLean } from '../encounter/lean.js';
 import { LAST_DETAIL, PLAIN_FROM, detail } from '../fidelity.js';
 import { createPacer } from '../games/pace.js';
+import { appear, drawn } from '../kit/appear.js';
 import { gripPicture } from '../kit/grip.js';
 import { cameraBetween, gripped, pointAt, within } from '../kit/pan.js';
 import { createLoop } from '../loop.js';
@@ -257,6 +258,7 @@ export function chooseLevel(places, friend, map, { at, picture }) {
             if (gone) { made?.leave(); return; }
             if (made) scene = made; else flatten();
             const pictures = loadPictures(Object.values(MARKS)).catch(() => new Map());
+            if (!seen) fit(); // the observer has not told the size yet
             if (made && seen) await made.seen(seen).catch(flatten);
             const loaded = await pictures;
             if (gone) return;
@@ -289,7 +291,7 @@ export function chooseLevel(places, friend, map, { at, picture }) {
         }
         stillPainted(picture).then(() => { fresh = true; }, (error) => console.warn(error));
         sizes.observe(world);
-        begin().catch((error) => console.warn(error));
+        appear(root, begin().then(drawn));
         const ability = ABILITIES[friend?.category];
         if (ability && !at) say(`${friend.name} kommt mit. ${ability.can}`);
         (root.querySelector('.chooser-next') ?? root.querySelector('.adventure-close')).focus({ preventScroll: true });

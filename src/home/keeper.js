@@ -9,7 +9,7 @@ import { homeCards } from './view.js';
 export const REPLIES = { feed: 'Mmh, lecker! Danke!', task: 'Juhu, wieder etwas gelernt!', game: 'Das hat Spaß gemacht!', adventure: 'Das war ein tolles Abenteuer!' };
 export const FULL_REPLY = 'Ich bin satt.';
 export const RESTED_TEXT = 'Heute bin ich genug gewachsen. Morgen geht es weiter!';
-export const NO_FRIENDS_TEXT = 'Du hast noch keinen Drachen-Freund. Geh raus und finde einen!';
+export const NO_FRIENDS_TEXT = 'Finde draußen einen Drachen!';
 
 /** What the berry basket says about itself. */
 export const basketText = (food) => (food > 0

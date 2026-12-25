@@ -8,12 +8,11 @@ import { depthIn } from './spots.js';
 
 const WIDE = 0.7; // a window of this shape and wider ones show the painting that goes on to both sides
 const SEES = 1.6; // so much wider than high a window sees, against the painter's eye, close up
-const UNDER = 0.8; // the cave's floor reaches a little over it, so no gap shows
 const SMALL = [24, 42]; // points of the painting that are enough to know its colours
-const SPARE = 0.3; // of the painting's width past each edge, for the way in and the swaying
+const SPARE = 0.3; // of the painting's width past each edge, for the swaying, and close up
 
 /** picture: of data/worlds.js; deep: its name in public/art/deep/; aspect: the shape of the window now. -> { hang(stage, aspect) (again whenever the window has another shape),
- *  ends: z where its ground ends towards the child, shaped: it is known which way every spot of it faces, around(glows): its colours around what stands
+ *  shaped: it is known which way every spot of it faces, around(glows): its colours around what stands
  *  in it (scene3d/around.js), depth(x, y): of spots.js, rims(stage, nests): the front rims of the nests stand before who lies in them, letGo() }, or null */
 export async function loadDeep(picture, aspect) {
     const { eye, fov } = picture, deep = picture.wide && aspect > WIDE ? `${picture.deep}-wide` : picture.deep;
@@ -27,7 +26,6 @@ export async function loadDeep(picture, aspect) {
         rims(stage, nests) { hangRims(stage, pictures, picture, depth, nests); },
         shaped: Boolean((pictures.nearShape || !pictures.near) && pictures.behindShape),
         around: (glows) => aroundOf(pointsOf([pictures.behind, pictures.near].filter(Boolean), ...SMALL), ...SMALL, glows),
-        ends: eye[2] - (eye[1] * eye[2]) / ((1 - numbers.horizon) * hung.high) - UNDER,
         hang(stage, aspect) {
             const sides = Math.max(0, (aspect / numbers.aspect) * (SEES / 2) - 0.5) + SPARE;
             if (sides <= widest) return;

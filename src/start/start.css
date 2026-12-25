@@ -33,6 +33,10 @@
     background: linear-gradient(rgb(20 52 96 / 0.16), rgb(20 52 96 / 0.12) 28%, rgb(20 52 96 / 0) 42%, rgb(13 40 51 / 0) 70%, rgb(13 40 51 / 0.24));
 }
 
+/* it stays in front of the map until the land stands, and dissolves then (map/cover.js) */
+.start-over { position: fixed; inset: 0; z-index: 6; overflow: hidden; transition: opacity 0.4s ease-out; }
+.start-over.goes { opacity: 0; }
+
 /* while the book "Über das Spiel" is open (about.js) only the hill is seen around it */
 body:has(> .about) .start > :not(.start-hill) { visibility: hidden; }
 

@@ -17,6 +17,7 @@ import { homeCards } from '../home/view.js';
 import { asSignpost } from '../signpost.js';
 import { sayTo } from '../storage/players.js';
 import { load } from '../storage/storage.js';
+import { appear, pictures } from '../kit/appear.js';
 import { lights } from '../kit/lights.js';
 import { hangLantern } from './lantern.js';
 import { dayOf, glowOf, lightsOf, starsAt } from './rules.js';
@@ -119,6 +120,7 @@ export function openQuests() {
         string.innerHTML = '<svg class="quests-rope" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M-2 1 Q50 27 102 1"/></svg>';
         camp.append(says);
         screen.append(sky, header, string, camp);
+        appear(screen, pictures(['start-dusk']));
 
         let lanterns = [], goals = [], friends = null, open = true;
         const after = (ms, work) => setTimeout(() => { if (open) work(); }, ms);

@@ -4,6 +4,7 @@ import { SPECIES, pickSpecies } from '../data/dragons.js';
 import { dragonImage, dragonStripSteps, natureOf } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { createCamp } from './camp.js';
+import { createCover } from './cover.js';
 import { besideWay, standingPlace } from './standing.js';
 import { NOTICES_M, stepNearer } from './curious.js';
 import { TURNED, strollSpots } from './stroll.js';
@@ -100,7 +101,8 @@ const BLOCKED_TEXT = 'Der Standort ist für diese Seite gesperrt. Frag einen Erw
 
 /** Opens the map inside root. test: no GPS, start in a park (or at test = { lat, lon }) and walk by tapping the map, in friendly weather or in the one that is named (weather.js). */
 export async function openMap(root, { test = false, weather = 'fair' } = {}) {
-    root.innerHTML = `
+    const cover = createCover(root);
+    root.insertAdjacentHTML('beforeend', `
         <div class="map-screen moves">
             <div class="map-gl"></div>
             <p class="map-hint" hidden></p>
@@ -109,13 +111,9 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
                 <button type="button" class="map-food camp-marker" hidden><span class="camp-icon"></span><span class="camp-sign"></span></button>
             </div>
             <p class="map-toast" role="status" hidden></p>
-            <div class="map-wait">
-                <p class="map-wait-text">Ich suche deinen Standort …</p>
-            </div>
-        </div>`;
+        </div>`);
     const $ = (selector) => root.querySelector(selector);
     const hint = $('.map-hint');
-    const wait = $('.map-wait');
 
     let friends = await load('friends', []);
     // A random string that stays on this device and is replaced every day. Spawn ids, bush keys and spawn seeds
@@ -678,7 +676,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     }
 
     function createMap() {
-        wait.hidden = true;
+        cover.found();
         const noteGap = watchSpeed('map');
         let judge = null;
         const wishes = {
@@ -695,8 +693,10 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
                         refresh();
                     }, SETTLE_MS);
                 },
+                shown: cover.lift,
                 missing(is) {
                     mapMissing = is;
+                    if (is) cover.lift();
                     refreshHint();
                 },
                 renewed() {

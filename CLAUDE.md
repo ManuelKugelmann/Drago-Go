@@ -110,7 +110,7 @@ src/storage/            on-device storage; the questions before the map opens (a
 src/care/               keeping owned dragons healthy, growth, berries, how one is doing (pure rules)
 src/home/               entry to the home (openHome), keeper and task sheet
 src/base/               the home: hollow/ is the overview, one hollow world with an opening for every cavern (made by scripts/build-hollow.py); world/ is a cavern from inside
-src/kit/                painted marks and buttons; paintings larger than the window: pan.js, grip.js (moved and brought nearer by hand), net.js (on their own relief)
+src/kit/                painted marks and buttons; appear.js: a screen comes into sight with its first picture; paintings larger than the window: pan.js, grip.js (moved and brought nearer by hand), net.js (on their own relief)
 src/parallax/           painted layers that move at their own speed (home, garden)
 src/book/               "Drachenbuch": a land for every kind of dragon, the unknown ones as shadows; land.js places everything (data in src/data/bookLands.js), crystals, abilities
 src/garden/             "Drachengarten" and the star balance

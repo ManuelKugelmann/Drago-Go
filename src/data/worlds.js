@@ -6,10 +6,10 @@
 //   (0 top .. 1 bottom), fov: how wide it sees, in degrees (a narrower eye makes a deeper world). sides: how the ground rises
 //   to the right (and mirrored to the left), as points [out, up] from the edge of the flat path; wall: where the far end stands,
 //   deep: its name in public/art/deep/, where the painting has depth of its own; `sides` and `wall` are only used without it. wide: there is one that goes on to both sides, <deep>-wide.
-// frame: the opening the camera flies through. things: upright pictures that stand on the floor; close: only seen close up, they grow while the camera comes near.
+// things: upright pictures that stand on the floor; close: only seen close up, they grow while the camera comes near.
 // light: { day, dusk, night } where it has another one than the hour outside (data/light.js): a fire of its own, sand, snow. glows, forms: as in data/meetings.js: what shines near by, and how the light falls on the painted things.
 // homes: where the dragons live in it, as many as have room, seen in the painting, as shares of its width and height (base/world/room.js):
-//   { x, tall } stands on the flat floor where a grown dragon is seen so tall; { x, lip, half } lies in a nest: the middle of its opening, its front edge, half its width. flight: the camera outside, inside with all of the cavern in sight, and close up; front: where the dragon stops that comes to the child.
+//   { x, tall } stands on the flat floor where a grown dragon is seen so tall; { x, lip, half } lies in a nest: the middle of its opening, its front edge, half its width. flight: the camera inside with all of the cavern in sight, and close up (how it comes in: framing.js); front: where the dragon stops that comes to the child.
 
 import { NIGHTS } from './light.js';
 
@@ -19,10 +19,10 @@ const byFeet = (x, art, height) => ({ art, x, z: -3.68, height, close: true });
 const FRONT = [-0.06, 0, -3.9];
 const CLOSE = { eye: [0, 2.1, 1.2], target: [0, 1.35, -4], fov: 50 };
 // Inside the camera stands where the painter stood and sees nearly all that was painted, but not its edges.
-const LOOKS = 10, UNDER = 0;
-const flight = ({ eye, fov, horizon }, outside = { eye: [0, 3.4, 14], target: [0, 3.3, -5], fov: 50 }) => ({
-    outside, close: CLOSE, front: FRONT,
-    inside: { eye, target: [eye[0], eye[1] - (0.5 + UNDER - horizon) * 2 * Math.tan((fov * Math.PI) / 360) * LOOKS, eye[2] - LOOKS], fov: fov - 5 },
+const LOOKS = 10;
+const flight = ({ eye, fov, horizon }) => ({
+    close: CLOSE, front: FRONT,
+    inside: { eye, target: [eye[0], eye[1] - (0.5 - horizon) * 2 * Math.tan((fov * Math.PI) / 360) * LOOKS, eye[2] - LOOKS], fov: fov - 5 },
 });
 // The cavern of one kind of dragons (KIN in data/base.js). HOLLOWS: the eye of a painting with hollows to lie in at both sides of the way.
 const HOLLOWS = [0, 2.6, 4.4];
@@ -34,7 +34,6 @@ const homesBy = (nests) => {
 const hollow = (art, deep, horizon) => ({ art, deep, eye: HOLLOWS, fov: 58, horizon, sides: [[12, 0], [18, 1], [24, 40]], wall: -34 });
 const cave = ({ art, deep, horizon, nests, ...own }) => ({
     picture: hollow(art, deep, horizon),
-    frame: { art: 'base/arch', z: 4, width: 11.5, height: 9, y: -0.5 },
     flight: flight(hollow(art, deep, horizon)),
     homes: homesBy(nests),
     ...own,
@@ -76,7 +75,6 @@ export const WORLDS = {
         picture: hollow('world-nests', 'nests', 0.51),
         // the magic sun: where it hangs, how large it is, its colour
         sun: { at: [-7.5, 21, -40], size: 7, colour: '#ffd873', sparks: 18 },
-        frame: { art: 'base/arch', z: 4, width: 11.5, height: 9, y: -0.5 },
         things: [byFeet(-0.52, 'encounter/grass', 0.3), byFeet(0.12, 'encounter/rock', 0.18)],
         homes: homesBy([[0.224, 0.702, 0.094], [0.8, 0.717, 0.1], [0.702, 0.561, 0.053], [0.33, 0.564, 0.051]]),
         flight: flight(hollow('world-nests', 'nests', 0.51)),
@@ -86,7 +84,6 @@ export const WORLDS = {
         picture: { ...hollow('cave-pantry', 'cave-pantry', 0.53), wide: true },
         light: { day: [1.05, 1.02, 1], dusk: [0.94, 0.9, 0.93], night: [0.85, 0.8, 0.87] }, // the fire goes on in the night
         glows: [{ at: [0, 1.5, -10], color: [1, 0.55, 0.2], strength: 1, reach: 8 }],
-        frame: { art: 'base/arch', z: 4, width: 11.5, height: 9, y: -0.5 },
         things: [],
         homes: [{ x: 0.263, tall: 0.147 }, { x: 0.739, tall: 0.155 }, { x: 0.409, tall: 0.123 }, { x: 0.593, tall: 0.113 }],
         flight: flight(hollow('', '', 0.53)),
@@ -96,7 +93,6 @@ export const WORLDS = {
         picture: { ...hollow('cave-play', 'cave-play', 0.51), wide: true },
         light: { night: [0.44, 0.54, 0.72, 0.25] },
         glows: [{ at: [0, 5.6, -8], color: [1, 0.8, 0.4], strength: 0.8, reach: 10 }],
-        frame: { art: 'base/arch', z: 4, width: 11.5, height: 9, y: -0.5 },
         things: [byFeet(-0.5, 'encounter/flowers', 0.32), byFeet(0.12, 'encounter/grass', 0.28)],
         homes: [{ x: 0.397, tall: 0.105 }, { x: 0.68, tall: 0.105 }, { x: 0.484, tall: 0.065 }, { x: 0.571, tall: 0.054 }], // no more than four have grass under their feet and are seen
         flight: flight(hollow('', '', 0.51)),
@@ -105,9 +101,8 @@ export const WORLDS = {
     nook: {
         picture: { art: 'deep/library-behind', deep: 'library', eye: HOLLOWS, fov: 58, horizon: 0.6, sides: [[12, 0], [18, 1], [24, 40]], wall: -34 },
         light: { day: [1.1, 1.05, 1], night: [0.5, 0.54, 0.68, 0.2] },
-        frame: { art: 'base/arch', z: 1.6, width: 8, height: 6.2, y: -0.5 },
         things: [],
         homes: [{ x: 0.36, tall: 0.17 }, { x: 0.6, tall: 0.115 }], // no more than two have room between the shelves
-        flight: flight(hollow('', '', 0.6), { eye: [0, 2.7, 7], target: [0, 2.6, -5], fov: 50 }),
+        flight: flight(hollow('', '', 0.6)),
     },
 };

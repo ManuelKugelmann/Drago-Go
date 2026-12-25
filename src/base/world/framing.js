@@ -7,6 +7,8 @@ const SIDE = 0.012; // of the painting's width, free beside the outermost dragon
 const OVER = 0.05, UNDER = 0.3; // over the highest head, of the painting's height, for what it wishes for; under the lowest feet, of what the window shows, for the things that stand there
 const LEAST = 0.42, FREE = 0.0125, MOST = 1 - 2 * FREE; // so much of the painting's height is seen at least, and at most; its upper and lower edges stay so far out of sight
 
+const CAUGHT = 0.6; // the first the child sees through the opening, as a share of the angle inside: the cavern then opens to all sides, and nothing beyond its painting is ever seen
+
 /** The flight for a window of this shape (width / height). */
 export function flightIn(world, aspect) {
     const { picture, flight } = world, places = placesIn(world), half = extentsOf(1, 'sit').long / 2 / PAINTED;
@@ -16,5 +18,6 @@ export function flightIn(world, aspect) {
     const spare = share - (low - top) / (1 - UNDER), middle = Math.min(1 - FREE - share / 2, Math.max(FREE + share / 2, top - spare / 2 + share / 2));
     // the painter looked straight ahead, the camera looks a little down: the angles from the horizon to the upper and to the lower edge of what it shows
     const { eye, horizon } = picture, far = eye[2] - flight.inside.target[2], [up, down] = [-1, 1].map((side) => Math.atan((horizon - middle - (side * share) / 2) * reach(picture)));
-    return { ...flight, inside: { eye, target: [eye[0], eye[1] + Math.tan((up + down) / 2) * far, flight.inside.target[2]], fov: ((up - down) * 180) / Math.PI } };
+    const inside = { eye, target: [eye[0], eye[1] + Math.tan((up + down) / 2) * far, flight.inside.target[2]], fov: ((up - down) * 180) / Math.PI };
+    return { ...flight, inside, outside: { ...inside, fov: inside.fov * CAUGHT } };
 }
