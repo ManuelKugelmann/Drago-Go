@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { NESTS_BY_GRADE, NESTS_TEXT } from '../src/data/nests.js';
 import { labelOf, nestsSvg, outlineOf, piecesOf, summed, written } from '../src/games/nests/draw.js';
+import { placeOf, roomOf, slantOf } from '../src/games/nests/lie.js';
 import { TIPS, boardsFor, isSolved, isWon, laid, look, newRound, resultOf, stateOf, tintsOf, tipFor, twice } from '../src/games/nests/rules.js';
 import { seeded } from './seeded.mjs';
 
@@ -151,4 +152,22 @@ test('the words fit a phone', () => {
     const { wants, right, solved } = NESTS_TEXT, name = 'Seerosenschweif';
     for (const line of [...Object.values(wants).map((want) => want('385')), ...right, ...solved, NESTS_TEXT.teach, NESTS_TEXT.off('5 · 7 · 11 = 385', '105'), NESTS_TEXT.twice('−3'), NESTS_TEXT.rule]) assert.ok(line.length <= 56, `${line.length}: ${line}`);
     for (const line of [NESTS_TEXT.won(name, 0), NESTS_TEXT.won(name, 2), NESTS_TEXT.lost(name, 12, TIPS)]) assert.ok(line.length <= 130, line);
+});
+
+test('the board lies bent: every cell in its picture, neighbours meet, and rows and columns are still to be followed', () => {
+    for (const size of [3, 4]) {
+        const { wide, high } = roomOf(size), middle = (cell) => placeOf((cell % size) + 0.5, Math.floor(cell / size) + 0.5, size);
+        for (let cell = 0; cell < size * size; cell++) {
+            const column = cell % size, row = Math.floor(cell / size), [x, y] = placeOf(column, row, size), { down, aside } = slantOf(cell, size);
+            assert.ok(Math.abs(down) < 0.2 && Math.abs(aside) < 0.2, 'nothing on it is squashed');
+            for (const [a, b] of [[1, 0], [0, 1], [1, 1]]) { // the slanted picture of the cell ends where the next one begins
+                const [u, v] = placeOf(column + a, row + b, size);
+                assert.ok(Math.abs(x + a + aside * b - u) < 1e-9 && Math.abs(y + b + down * a - v) < 1e-9, `${size}: cell ${cell}`);
+                assert.ok(u >= 0 && u <= wide + 1e-9 && v >= 0 && v <= high + 1e-9);
+            }
+            if (column < size - 1) assert.ok(Math.abs(middle(cell + 1)[1] - middle(cell)[1]) < 0.25, 'the next one of the row lies beside it');
+            if (row < size - 1) assert.ok(Math.abs(middle(cell + size)[0] - middle(cell)[0]) < 0.25, 'the next one of the column lies under it');
+        }
+        assert.ok(Array.from({ length: size }, (_, column) => middle(column)[1]).some((y) => Math.abs(y - middle(0)[1]) > 0.08), 'a row is no straight line');
+    }
 });

@@ -9,6 +9,7 @@ import { NESTS_TEXT as TEXT } from '../../data/nests.js';
 import { closed } from '../../storage/learned.js';
 import { pick } from '../../tasks/chance.js';
 import { labelOf, nestsSvg, summed, written } from './draw.js';
+import { placeOf, roomOf } from './lie.js';
 import { TIPS, isSolved, isWon, laid, newRound, resultOf, stateOf, tintsOf, tipFor, twice } from './rules.js';
 
 const SOLVED = 2000; // ms to look at a board that is done
@@ -65,10 +66,12 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
         chosen = null;
         busy = false;
 
-        root.style.setProperty('--size', size);
+        const { wide, high } = roomOf(size);
+        for (const [name, value] of Object.entries({ size, wide, high })) root.style.setProperty(`--${name}`, value);
+        const lies = (cell) => placeOf((cell % size) + 0.5, Math.floor(cell / size) + 0.5, size); // the middle of a cell
         ground.innerHTML = nestsSvg(board(), tintsOf(board()), (piece) => artPath(`boards/${piece}`));
         const first = new Map(nests.filter(({ kind }) => kind !== 'open').map((nest) => [Math.min(...nest.cells), labelOf(nest, board())]));
-        cells.innerHTML = filled.map((_, cell) => `<button type="button" data-cell="${cell}">${first.has(cell) ? `<span>${first.get(cell).sign ? `<i>${first.get(cell).sign}</i>` : ''}${first.get(cell).number}</span>` : ''}<b></b></button>`).join('');
+        cells.innerHTML = filled.map((_, cell) => `<button type="button" data-cell="${cell}" style="--x:${lies(cell)[0]};--y:${lies(cell)[1]}">${first.has(cell) ? `<span>${first.get(cell).sign ? `<i>${first.get(cell).sign}</i>` : ''}${first.get(cell).number}</span>` : ''}<b></b></button>`).join('');
         eggs.style.setProperty('--count', numbers.length);
         const sorted = numbers.toSorted((a, b) => a - b);
         eggs.innerHTML = `${sorted.map((value) => `<button type="button" data-value="${value}"><b>${written(value, fractions)}</b></button>`).join('')}`;
