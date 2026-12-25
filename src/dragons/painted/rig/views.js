@@ -34,7 +34,7 @@ export function createView(strip, view, body, eyes = [], dressed = [], lids = nu
         else paintNet(tool, strip, { ...whole, at: bent(places), uv: uvs[STRIP.indexOf(shown)], stays: true, triangles });
         if (shown === 'front') for (const eye of looks) {
             const seen = lookThrough(eye.net, eye.box, frame.gaze.eye), over = { at: bent(eye.places), triangles: eye.net.triangles, zoom, tint };
-            paintNet(tool, strip, { ...over, uv: inStrip(seen, 0), feet: inStrip([[0.5, VIEW.floor]], 0) });
+            paintNet(tool, strip, { ...over, uv: inStrip(seen, 0), eye: true, feet: inStrip([[0.5, VIEW.floor]], 0) });
             if (eye.iris) paintIris(tool, iris, eye.iris, frame.mood, { ...over, seen });
         }
         if (shown === 'front') for (const lid of half) paintNet(tool, strip, { at: bent(lid.places), uv: lid.uv, stays: true, feet: inStrip([[0.5, VIEW.floor]], 0), triangles: lid.triangles, zoom, tint });

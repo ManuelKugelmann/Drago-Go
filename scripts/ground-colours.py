@@ -27,6 +27,7 @@ SAND = dict(limit=0.095, press=0.35)
 MOSS = dict(limit=0.072, press=0.2, light=0.97)  # what is right
 CRYSTAL = dict(limit=0.075, press=0.35, light=0.94, lines=THIN)
 LEAVES = dict(only=GREEN, limit=0.088, press=0.25, light=0.92, lines=THIN)
+meadow = lambda light, turn=0: [dict(only=GREEN, limit=0.092, press=0.32, turn=turn, light=light, lines=THIN), dict(limit=0.115, press=0.3)]  # the green of the title picture; blossoms and berries calmer, too
 GARDEN = dict(limit=0.088, press=0.3, light=0.96, lines=0.022)  # every look keeps its own colour
 in_garden = lambda which: {f'garden/things/{one.stem}' for one in (ART / 'garden/things').glob(f'{which}.webp')}
 PICTURES = {
@@ -53,6 +54,10 @@ PICTURES = {
                                                       'snow-bush-empty', 'snow-fir', 'snow-rock', 'spot-gap', 'spot-stepping-stones')], dict(lines=THIN)),
     **dict.fromkeys(('adventure/spot-ice-block', 'adventure/spot-ice-floe'), dict(limit=0.05, press=0.3, lines=THIN)),
     **dict.fromkeys([f'sprites/tree-{name}' for name in ('oak', 'linden', 'apple', 'poplar', 'fir', 'spruce')], dict(only=GREEN, limit=0.092, press=0.3, light=0.93, lines=THIN)),
+    **dict.fromkeys(('sprites/bush', 'sprites/berry-bush', 'sprites/berry-bush-empty', 'sprites/flowers'), meadow(0.89, 3)),
+    **dict.fromkeys(('sprites/bush-low', 'sprites/bush-flower', 'sprites/grass'), meadow(0.92, -1)),
+    **dict.fromkeys([f'sprites/{name}' for name in ('grass-tall', 'grass-seed', 'reeds', 'fir-tier-1', 'fir-tier-2', 'fir-tier-3', 'fir-tier-4')], meadow(0.97, -5)),
+    **dict.fromkeys(('sprites/clover', 'sprites/fern', 'sprites/flowers-poppy', 'sprites/flowers-blue'), meadow(1.0, -9)),
     **dict.fromkeys(('adventure/ground-island-floor', 'adventure/ground-forest-floor'), dict(limit=0.1, press=0.25, light=0.96)),
     'adventure/ground-desert-low': dict(limit=0.105, press=0.25, light=0.95),
     'adventure/ground-desert-wall': dict(limit=0.075, press=0.3, light=1.02),
